@@ -1,10 +1,12 @@
 //! The tabs of a tmux session in control mode, one per window: tmux decides of their panes
 //! and sizes, the workspace only places them.
 
+use crate::i18n::Direction;
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::terminal::tmux::layout::{Cell, Content};
 
+use super::drop::DropTarget;
 use super::tree::{Axis, Divider, Geometry, Layout, Node};
 use super::{Tab, Workspace};
 
@@ -22,6 +24,9 @@ pub enum TabOrigin {
     },
 }
 
+/// Fewest cells of a pane that tmux splits, along the axis: one each side of the border.
+const MIN_SPLIT: u32 = 3;
+
 /// A rectangle of a tmux window, in character cells.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Area {
@@ -35,8 +40,88 @@ struct Area {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Placement {
     panes: Vec<(PaneId, Area)>,
-    /// The border columns between the panes side by side.
-    borders: Vec<Area>,
+    /// The borders between them, those of a split before those inside it.
+    borders: Vec<Border>,
+    /// The size in cells of every pane without the zoom, the hidden ones included.
+    whole: Vec<(PaneId, (u32, u32))>,
+}
+
+/// The border between two neighbours of a tmux window: a column, or the line under the title
+/// bar of the lower panes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Border {
+    /// The axis it moves along.
+    pub axis: Axis,
+    area: Area,
+    /// Where the neighbour before it starts and the one after it ends.
+    start: u32,
+    end: u32,
+    /// The panes of each neighbour.
+    before: Vec<PaneId>,
+    after: Vec<PaneId>,
+    /// The pane tmux resizes to move the border, and whether it is after it. `None` when no
+    /// pane does: each one is in a split of the same axis inside its neighbour.
+    handle: Option<(PaneId, bool)>,
+}
+
+/// The size to give to a pane, in cells, for a border to move.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PaneSize {
+    pub pane: PaneId,
+    pub axis: Axis,
+    pub cells: u32,
+}
+
+impl Border {
+    /// Its column or line in the window.
+    fn position(&self) -> u32 {
+        match self.axis {
+            Axis::Horizontal => self.area.x,
+            Axis::Vertical => self.area.y,
+        }
+    }
+
+    /// The size that moves it to the column or line `position`, a cell being left on each
+    /// side; `None` when it cannot move.
+    fn moved_to(&self, position: i64) -> Option<PaneSize> {
+        let (pane, after) = self.handle?;
+        let (first, last) = (self.start.checked_add(1)?, self.end.checked_sub(2)?);
+        if first > last {
+            return None;
+        }
+        let position = position.clamp(i64::from(first), i64::from(last));
+        let position = u32::try_from(position).ok()?;
+        Some(PaneSize {
+            pane,
+            axis: self.axis,
+            cells: if after {
+                self.end - position - 1
+            } else {
+                position - self.start
+            },
+        })
+    }
+
+    /// The size that moves it under the pixel (`x`, `y`) of the tab laid out in `geometry`.
+    pub fn dragged(&self, x: f32, y: f32, geometry: Geometry) -> Option<PaneSize> {
+        let Geometry { area, cell, .. } = geometry;
+        let position = match self.axis {
+            Axis::Horizontal => ((x - area.x) / cell.width).floor(),
+            // The panes are shown one line lower, under their title bars.
+            Axis::Vertical => ((y - area.y) / cell.height).round() - 1.0,
+        };
+        self.moved_to(position as i64)
+    }
+}
+
+/// A pane of `cell` that tmux resizes along `axis` with the whole cell: no split of that axis
+/// holds it there.
+fn handle(cell: &Cell, axis: Axis) -> Option<u32> {
+    match &cell.content {
+        Content::Pane(pane) => Some(*pane),
+        Content::Split { axis: own, .. } if *own == axis => None,
+        Content::Split { cells, .. } => cells.iter().find_map(|cell| handle(cell, axis)),
+    }
 }
 
 /// The layout of a tmux window, for the workspace.
@@ -58,6 +143,11 @@ impl WindowLayout {
     ) -> Option<Self> {
         let mut placement = Placement::default();
         placement.add(visible, pane_id)?;
+        for (pane, cell) in whole.panes() {
+            placement
+                .whole
+                .push((pane_id(pane)?, (cell.width, cell.height)));
+        }
         Some(Self {
             tree: whole.to_node(pane_id)?,
             zoomed: placement.panes.len() < whole.panes().len(),
@@ -79,13 +169,52 @@ impl Placement {
                 self.panes.push((pane_id(*pane)?, area));
             }
             Content::Split { axis, cells } => {
-                if *axis == Axis::Horizontal {
-                    self.borders.extend(cells.windows(2).map(|pair| Area {
-                        x: pair[0].x.saturating_add(pair[0].width),
-                        y: cell.y,
-                        width: 1,
-                        height: cell.height,
-                    }));
+                for (index, pair) in cells.windows(2).enumerate() {
+                    let (before, after) = (&pair[0], &pair[1]);
+                    // tmux moves the border after a part of the split, or the one before
+                    // its last part.
+                    let last = index + 2 == cells.len();
+                    let handle = handle(before, *axis)
+                        .map(|pane| (pane, false))
+                        .or_else(|| Some((handle(after, *axis).filter(|_| last)?, true)));
+                    let panes = |cell: &Cell| -> Option<Vec<PaneId>> {
+                        let panes = cell.panes();
+                        panes.iter().map(|(pane, _)| pane_id(*pane)).collect()
+                    };
+                    let (area, start, end) = match axis {
+                        Axis::Horizontal => (
+                            Area {
+                                x: before.x.saturating_add(before.width),
+                                y: cell.y,
+                                width: 1,
+                                height: cell.height,
+                            },
+                            before.x,
+                            after.x.saturating_add(after.width),
+                        ),
+                        Axis::Vertical => (
+                            Area {
+                                x: cell.x,
+                                y: before.y.saturating_add(before.height),
+                                width: cell.width,
+                                height: 1,
+                            },
+                            before.y,
+                            after.y.saturating_add(after.height),
+                        ),
+                    };
+                    self.borders.push(Border {
+                        axis: *axis,
+                        area,
+                        start,
+                        end,
+                        before: panes(before)?,
+                        after: panes(after)?,
+                        handle: match handle {
+                            Some((pane, after)) => Some((pane_id(pane)?, after)),
+                            None => None,
+                        },
+                    });
                 }
                 for cell in cells {
                     self.add(cell, pane_id)?;
@@ -128,17 +257,32 @@ impl Placement {
             dividers: self
                 .borders
                 .iter()
-                .map(|&border| {
-                    let column = place(border);
-                    let left = column.x + (column.width - geometry.divider) / 2.0;
+                .map(|border| {
+                    let rect = place(border.area);
+                    let rect = match border.axis {
+                        Axis::Horizontal => {
+                            let left = rect.x + (rect.width - geometry.divider) / 2.0;
+                            Rect {
+                                x: left.floor(),
+                                width: geometry.divider,
+                                ..rect
+                            }
+                        }
+                        // The top edge of the title bars that take its line.
+                        Axis::Vertical => {
+                            let bottom = area.y + area.height;
+                            let top = (rect.y + cell.height).min(bottom);
+                            Rect {
+                                y: top,
+                                height: geometry.divider.min(bottom - top),
+                                ..rect
+                            }
+                        }
+                    };
                     Divider {
                         node_path: Vec::new(),
-                        axis: Axis::Horizontal,
-                        rect: Rect {
-                            x: left.floor(),
-                            width: geometry.divider,
-                            ..column
-                        },
+                        axis: border.axis,
+                        rect,
                     }
                 })
                 .collect(),
@@ -151,6 +295,25 @@ impl Placement {
     fn size_of(&self, id: PaneId) -> Option<(usize, usize)> {
         let (_, area) = self.panes.iter().find(|(pane, _)| *pane == id)?;
         Some((area.width as usize, area.height as usize))
+    }
+
+    /// The size of the pane `id` once the window is no longer zoomed, in cells.
+    fn whole_size(&self, id: PaneId) -> Option<(u32, u32)> {
+        self.whole
+            .iter()
+            .find(|(pane, _)| *pane == id)
+            .map(|(_, size)| *size)
+    }
+
+    /// Whether tmux has room for another pane next to the pane `id`, along `axis`.
+    fn splits(&self, id: PaneId, axis: Axis) -> bool {
+        self.whole_size(id).is_some_and(|(columns, lines)| {
+            let cells = match axis {
+                Axis::Horizontal => columns,
+                Axis::Vertical => lines,
+            };
+            cells >= MIN_SPLIT
+        })
     }
 }
 
@@ -189,6 +352,18 @@ impl Tab {
         }
     }
 
+    fn placement(&self) -> Option<&Placement> {
+        match &self.origin {
+            TabOrigin::Local => None,
+            TabOrigin::Tmux { placement, .. } => Some(placement),
+        }
+    }
+
+    /// Whether tmux has room to split the pane `id` along `axis`, `None` for a local tab.
+    pub(super) fn tmux_splits(&self, id: PaneId, axis: Axis) -> Option<bool> {
+        Some(self.placement()?.splits(id, axis))
+    }
+
     pub(super) fn tmux_layout(&self, geometry: Geometry) -> Option<Layout> {
         match &self.origin {
             TabOrigin::Local => None,
@@ -214,10 +389,89 @@ impl Tab {
 }
 
 impl<P> Workspace<P> {
-    /// Whether the pane `id` is one of tmux: Graphene never moves nor resizes it.
+    /// Whether the pane `id` is one of tmux: Graphene never moves nor resizes it, it asks
+    /// tmux to.
     pub fn is_tmux_pane(&self, id: PaneId) -> bool {
         self.tab_of(id)
             .is_some_and(|index| self.tabs[index].is_tmux())
+    }
+
+    /// The pane controlling the tmux session of the pane `id`, `None` for a local one.
+    pub fn tmux_control_of(&self, id: PaneId) -> Option<PaneId> {
+        self.tabs[self.tab_of(id)?].tmux_control()
+    }
+
+    /// The border of the shown tmux tab that the pixel (`x`, `y`) grabs.
+    pub fn tmux_border_at(&self, x: f32, y: f32, geometry: Geometry) -> Option<&Border> {
+        let placement = self.active_tab()?.placement()?;
+        let layout = placement.layout(geometry);
+        let index = layout.dividers.iter().position(|line| line.hit(x, y))?;
+        placement.borders.get(index)
+    }
+
+    /// The size that grows the active pane of the shown tmux tab by `step` cells toward
+    /// `direction`, as [`Node::resize`] does in a local tab: it moves the border on that
+    /// side, else the one on the opposite side. `None` when nothing would move.
+    pub fn tmux_resize(&self, direction: Direction, step: usize) -> Option<PaneSize> {
+        let tab = self.active_tab()?;
+        let axis = Axis::of(direction);
+        let forward = matches!(direction, Direction::Right | Direction::Down);
+        let step = i64::try_from(step).ok()?;
+        // The innermost ones come last.
+        let find = |before: bool| {
+            tab.placement()?.borders.iter().rev().find(|border| {
+                let side = if before {
+                    &border.before
+                } else {
+                    &border.after
+                };
+                border.axis == axis && side.contains(&tab.active)
+            })
+        };
+        let border = find(forward).or_else(|| find(!forward))?;
+        let position = i64::from(border.position());
+        let size = border.moved_to(position + if forward { step } else { -step })?;
+        (border.moved_to(position) != Some(size)).then_some(size)
+    }
+
+    /// Where a pane dropped on the tab `index` of tmux goes: beside its active pane, on its
+    /// longer side when tmux has room there, else on the other one.
+    pub fn tmux_place_in(&self, index: usize, geometry: Geometry) -> Option<(PaneId, Direction)> {
+        let tab = self.tabs.get(index)?;
+        let placement = tab.placement()?;
+        let (columns, lines) = placement.whole_size(tab.active)?;
+        let wide = columns as f32 * geometry.cell.width > lines as f32 * geometry.cell.height;
+        let sides = if wide {
+            [Direction::Right, Direction::Down]
+        } else {
+            [Direction::Down, Direction::Right]
+        };
+        let side = sides
+            .into_iter()
+            .find(|&side| placement.splits(tab.active, Axis::of(side)))?;
+        Some((tab.active, side))
+    }
+
+    /// Whether tmux can move its pane `id` onto `target`: only inside its session. `None`
+    /// for a local pane.
+    pub(super) fn tmux_can_drop(&self, id: PaneId, target: DropTarget) -> Option<bool> {
+        let control = self.tmux_control_of(id)?;
+        let same = |pane| pane != id && self.tmux_control_of(pane) == Some(control);
+        Some(match target {
+            DropTarget::Edge { pane, side } => {
+                same(pane)
+                    && self
+                        .tab_of(pane)
+                        .and_then(|index| self.tabs[index].tmux_splits(pane, Axis::of(side)))
+                        .unwrap_or(false)
+            }
+            DropTarget::Center { pane } => same(pane),
+            DropTarget::Tab(index) => self
+                .tabs
+                .get(index)
+                .is_some_and(|tab| tab.tmux_control() == Some(control)),
+            DropTarget::NewTab => true,
+        })
     }
 
     /// Index of the tab of the window `window` of the session `control` controls.
@@ -361,10 +615,8 @@ impl<P> Workspace<P> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::i18n::Direction;
     use crate::terminal::layout::CellSize;
     use crate::workspace::DIVIDER_THICKNESS;
-    use crate::workspace::drop::DropTarget;
 
     const CONTROL: PaneId = PaneId(0);
 
@@ -506,8 +758,14 @@ mod tests {
         );
         assert_eq!(layout.title_bar, Some(20.0));
         let dividers: Vec<_> = layout.dividers.iter().map(|d| d.rect).collect();
-        assert_eq!(dividers, [rect(409.0, 30.0, 1.0, 500.0)]);
-        assert!(layout.divider_at(409.5, 100.0).is_none(), "tmux places it");
+        assert_eq!(
+            dividers,
+            [
+                rect(409.0, 30.0, 1.0, 500.0),
+                // On the top edge of the bar of the lower pane.
+                rect(415.0, 270.0, 390.0, 1.0),
+            ]
+        );
         assert_eq!(ws.tabs()[1].tmux_size(id(3)), Some((39, 12)));
         assert_eq!(ws.tabs()[1].tmux_size(CONTROL), None);
         // The focus moves between them.
@@ -616,6 +874,224 @@ mod tests {
         assert!(!ws.remove_tmux_tabs(CONTROL));
     }
 
+    /// 80 x 24: 1 | (2 over 3) | 4.
+    fn three_columns() -> Cell {
+        split(
+            Axis::Horizontal,
+            vec![
+                pane(1, 0, 0, 20, 24),
+                split(
+                    Axis::Vertical,
+                    vec![pane(2, 21, 0, 30, 11), pane(3, 21, 12, 30, 12)],
+                ),
+                pane(4, 52, 0, 28, 24),
+            ],
+        )
+    }
+
+    /// The workspace showing the window 1, laid out as `whole` and `visible`.
+    fn showing(whole: &Cell, visible: &Cell) -> Workspace<&'static str> {
+        let mut ws = workspace();
+        let panes: Vec<_> = whole.panes().iter().map(|(n, _)| (id(*n), "t")).collect();
+        let layout = window(whole, visible);
+        let first = panes[0].0;
+        assert!(ws.insert_tmux_tab((CONTROL, 1), "w", layout, first, panes));
+        ws.select(1);
+        ws
+    }
+
+    fn size(pane: u32, axis: Axis, cells: u32) -> Option<PaneSize> {
+        Some(PaneSize {
+            pane: id(pane),
+            axis,
+            cells,
+        })
+    }
+
+    #[test]
+    fn a_dragged_border_gives_the_size_of_the_pane_before_it() {
+        let cell = three_columns();
+        let ws = showing(&cell, &cell);
+        let g = geometry();
+        // The column 20 is 10 px wide from x = 205, the panes 2 and 3 are in its split.
+        let first = ws.tmux_border_at(209.0, 300.0, g).unwrap();
+        assert_eq!(first.axis, Axis::Horizontal);
+        assert_eq!(
+            first.dragged(209.0, 0.0, g),
+            size(1, Axis::Horizontal, 20),
+            "in place"
+        );
+        assert_eq!(first.dragged(259.0, 0.0, g), size(1, Axis::Horizontal, 25));
+        // A cell stays on each side.
+        assert_eq!(first.dragged(-90.0, 0.0, g), size(1, Axis::Horizontal, 1));
+        assert_eq!(first.dragged(9e9, 0.0, g), size(1, Axis::Horizontal, 49));
+        let second = ws.tmux_border_at(519.0, 300.0, g).unwrap();
+        assert_eq!(second.dragged(519.0, 0.0, g), size(2, Axis::Horizontal, 30));
+        // The line under 11 lines and the bar of the first one: 30 + 12 * 20.
+        let lines = ws.tmux_border_at(300.0, 271.0, g).unwrap();
+        assert_eq!(lines.axis, Axis::Vertical);
+        assert_eq!(lines.dragged(0.0, 271.0, g), size(2, Axis::Vertical, 11));
+        assert_eq!(lines.dragged(0.0, 329.0, g), size(2, Axis::Vertical, 14));
+        // The title of the bar is still there to drag the pane.
+        assert_eq!(ws.tmux_border_at(300.0, 281.0, g), None);
+        let mut ws = ws;
+        ws.select(0);
+        assert_eq!(ws.tmux_border_at(209.0, 300.0, g), None);
+    }
+
+    #[test]
+    fn a_border_no_pane_ends_at_moves_by_the_last_one() {
+        // Each line of the first column is itself split in columns.
+        let row = |ids: [u32; 2], y| {
+            split(
+                Axis::Horizontal,
+                vec![pane(ids[0], 0, y, 20, 11), pane(ids[1], 21, y, 20, 11)],
+            )
+        };
+        let rows = || split(Axis::Vertical, vec![row([1, 2], 0), row([3, 4], 12)]);
+        let cell = split(Axis::Horizontal, vec![rows(), pane(5, 42, 0, 38, 23)]);
+        let g = geometry();
+        let ws = showing(&cell, &cell);
+        let border = ws.tmux_border_at(419.0, 100.0, g).unwrap();
+        assert_eq!(border.dragged(419.0, 0.0, g), size(5, Axis::Horizontal, 38));
+        assert_eq!(border.dragged(399.0, 0.0, g), size(5, Axis::Horizontal, 40));
+        // tmux gives the last pane the border before it, not this one.
+        let cell = split(
+            Axis::Horizontal,
+            vec![rows(), pane(5, 42, 0, 18, 23), pane(6, 61, 0, 19, 23)],
+        );
+        let ws = showing(&cell, &cell);
+        let border = ws.tmux_border_at(419.0, 100.0, g).unwrap();
+        assert_eq!(border.dragged(399.0, 0.0, g), None);
+    }
+
+    #[test]
+    fn the_keyboard_moves_the_border_on_the_side_it_points_to() {
+        let cell = three_columns();
+        let mut ws = showing(&cell, &cell);
+        let resized = |ws: &mut Workspace<_>, pane, direction| {
+            ws.focus(id(pane));
+            let size = ws.tmux_resize(direction, 2);
+            assert_eq!(
+                ws.can_resize_active(direction, 2, geometry()),
+                size.is_some()
+            );
+            size
+        };
+        let across = Axis::Horizontal;
+        assert_eq!(resized(&mut ws, 1, Direction::Right), size(1, across, 22));
+        // On the edge of the window, the other border moves.
+        assert_eq!(resized(&mut ws, 1, Direction::Left), size(1, across, 18));
+        assert_eq!(resized(&mut ws, 4, Direction::Right), size(2, across, 32));
+        assert_eq!(resized(&mut ws, 3, Direction::Right), size(2, across, 32));
+        assert_eq!(resized(&mut ws, 3, Direction::Left), size(1, across, 18));
+        let down = size(2, Axis::Vertical, 13);
+        assert_eq!(resized(&mut ws, 3, Direction::Down), down);
+        assert_eq!(resized(&mut ws, 1, Direction::Down), None);
+        // A border that cannot go further.
+        let narrow = split(
+            Axis::Horizontal,
+            vec![pane(1, 0, 0, 1, 24), pane(2, 2, 0, 78, 24)],
+        );
+        let mut ws = showing(&narrow, &narrow);
+        assert_eq!(resized(&mut ws, 1, Direction::Left), None);
+        // Nothing moves while a pane is zoomed.
+        let cell = three_columns();
+        let mut ws = showing(&cell, &pane(1, 0, 0, 80, 24));
+        assert_eq!(resized(&mut ws, 1, Direction::Right), None);
+    }
+
+    #[test]
+    fn tmux_splits_a_pane_of_three_cells() {
+        let cell = split(
+            Axis::Horizontal,
+            vec![pane(1, 0, 0, 2, 24), pane(2, 3, 0, 77, 24)],
+        );
+        // The room is the one without the zoom.
+        for visible in [&cell, &pane(1, 0, 0, 80, 24)] {
+            let ws = showing(&cell, visible);
+            assert!(!ws.can_split(Axis::Horizontal, geometry()));
+            assert!(ws.can_split(Axis::Vertical, geometry()));
+        }
+    }
+
+    #[test]
+    fn a_pane_of_tmux_only_moves_inside_its_session() {
+        let cell = three_columns();
+        let mut ws = showing(&cell, &cell);
+        insert(&mut ws, 9);
+        // The session of the second local pane.
+        let other = pane(50, 0, 0, 80, 24);
+        let panes = vec![(id(50), "t")];
+        ws.insert_tmux_tab((PaneId(1), 1), "", window(&other, &other), id(50), panes);
+        let g = geometry();
+        let tab = |ws: &Workspace<_>, pane| DropTarget::Tab(ws.tab_of(pane).unwrap());
+        let center = |pane| DropTarget::Center { pane };
+        let left = Direction::Left;
+        for inside in [
+            center(id(2)),
+            center(id(9)),
+            tab(&ws, id(9)),
+            DropTarget::NewTab,
+        ] {
+            assert!(ws.can_drop(id(1), inside), "{inside:?}");
+        }
+        assert!(ws.can_move_pane(id(1), id(2), left, g));
+        assert!(ws.can_move_pane(id(1), id(9), left, g));
+        assert!(!ws.can_move_pane(id(1), id(1), left, g));
+        for (moved, target) in [
+            (id(1), id(50)),
+            (id(1), CONTROL),
+            (id(1), PaneId(1)),
+            (PaneId(1), id(1)),
+            (CONTROL, id(1)),
+        ] {
+            assert!(!ws.can_move_pane(moved, target, left, g), "{moved:?}");
+            assert!(!ws.can_drop(moved, center(target)));
+            assert!(!ws.can_drop(moved, tab(&ws, target)));
+            let side = left;
+            let edge = DropTarget::Edge { pane: target, side };
+            assert!(!ws.can_drop(moved, edge));
+        }
+        // No room beside a pane of two columns.
+        let cell = split(
+            Axis::Horizontal,
+            vec![pane(1, 0, 0, 2, 24), pane(2, 3, 0, 77, 24)],
+        );
+        let ws = showing(&cell, &cell);
+        assert!(!ws.can_move_pane(id(2), id(1), left, g));
+        assert!(ws.can_move_pane(id(2), id(1), Direction::Up, g));
+    }
+
+    #[test]
+    fn a_pane_dropped_on_a_tab_goes_on_the_longer_side_with_room() {
+        let place = |cell: &Cell| {
+            let ws = showing(cell, cell);
+            ws.tmux_place_in(1, geometry())
+        };
+        // 80 columns of 10 px, 24 lines of 20 px.
+        let wide = pane(1, 0, 0, 80, 24);
+        assert_eq!(place(&wide), Some((id(1), Direction::Right)));
+        assert_eq!(
+            place(&pane(1, 0, 0, 40, 24)),
+            Some((id(1), Direction::Down))
+        );
+        assert_eq!(place(&pane(1, 0, 0, 2, 3)), Some((id(1), Direction::Down)));
+        assert_eq!(place(&pane(1, 0, 0, 3, 2)), Some((id(1), Direction::Right)));
+        assert_eq!(place(&pane(1, 0, 0, 2, 2)), None);
+        assert_eq!(workspace().tmux_place_in(1, geometry()), None);
+    }
+
+    #[test]
+    fn a_window_of_one_pane_is_moved_last_as_its_tab() {
+        let mut ws = workspace();
+        insert(&mut ws, 1);
+        assert!(ws.move_pane_to_new_tab(id(1)));
+        assert_eq!(titles(&ws), ["-", "-", "w1"]);
+        assert_eq!(ws.active_index(), 2);
+        assert_eq!(ws.tabs()[2].tmux_window(), Some((CONTROL, 1)));
+    }
+
     #[test]
     fn graphene_does_not_change_the_tabs_of_tmux() {
         let whole = split(
@@ -635,9 +1111,7 @@ mod tests {
         let g = geometry();
         let local = PaneId(1);
         assert_eq!(ws.split(Axis::Horizontal, g, |_| panic!("spawned")), None);
-        assert!(!ws.can_split(Axis::Horizontal, g));
         assert!(!ws.resize_active(Direction::Right, 2, g));
-        assert!(!ws.can_resize_active(Direction::Right, 2, g));
         assert!(!ws.set_divider(&[], 100.0, g));
         assert!(!ws.equalise());
         assert!(!ws.toggle_zoom());
@@ -653,13 +1127,6 @@ mod tests {
         assert!(!ws.move_pane_to_new_tab(id(1)));
         assert_eq!(ws.tabs(), before);
         assert_eq!(ws.active_index(), 1);
-        for target in [
-            DropTarget::Center { pane: id(2) },
-            DropTarget::NewTab,
-            DropTarget::Tab(2),
-        ] {
-            assert!(!ws.can_drop(id(1), target));
-        }
         assert!(!ws.can_drop(local, DropTarget::Tab(1)));
         assert!(!ws.can_drop(local, DropTarget::Center { pane: id(1) }));
         assert!(ws.can_drop(local, DropTarget::Center { pane: CONTROL }));

@@ -7,6 +7,9 @@ use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use crate::terminal::PaneId;
+use crate::terminal::layout::CellSize;
+use crate::workspace::tmux::client_size;
+use crate::workspace::tree::Geometry;
 
 use super::command::{self, MIN_VERSION, Version, Window};
 use super::{Notification, Request, TmuxEvent};
@@ -25,7 +28,7 @@ const DIRECTORY: (&str, &str) = ("graphene-dir", "#{pane_current_path}");
 const SIZE_CALM: Duration = Duration::from_millis(100);
 
 /// The session of a control pane.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct ControlSession {
     /// `None` until tmux answers.
     pub summary: Option<Summary>,
@@ -39,6 +42,13 @@ pub struct ControlSession {
     pub panes: HashMap<u32, PaneId>,
     /// The active pane of each window, as tmux told it or was asked for.
     pub selected: HashMap<u32, u32>,
+    /// The window to show once it has its tab.
+    pub awaited: Option<u32>,
+    /// Font size of its panes, in points from the configured one: tmux sizes them all in
+    /// cells of the same size.
+    pub font_offset: f32,
+    /// The cell of that font, once the panes were laid out.
+    pub cell: Option<CellSize>,
     /// What runs in each pane of tmux, told once: a pane may only be shown later.
     facts: HashMap<u32, PaneFacts>,
 }
@@ -109,10 +119,12 @@ pub enum Step {
     TooOld(Option<String>),
     /// These are the windows of the session, all of them.
     Windows(Vec<Window>),
+    /// This window is to be shown, as soon as it has its tab.
+    Show(u32),
 }
 
 impl Step {
-    fn send(command: impl Into<Cow<'static, str>>, request: Request) -> Self {
+    pub fn send(command: impl Into<Cow<'static, str>>, request: Request) -> Self {
         Self::Send(command.into(), request)
     }
 }
@@ -120,6 +132,8 @@ impl Step {
 impl ControlSession {
     /// The first command of a session.
     pub const FIRST: Step = Step::Send(Cow::Borrowed(command::VERSION), Request::Version);
+    /// Lists the windows again, when tmux does not tell a change.
+    pub const LIST: Step = Step::Send(Cow::Borrowed(command::LIST_WINDOWS), Request::Windows);
 
     pub fn apply(&mut self, event: &TmuxEvent) -> Vec<Step> {
         match event {
@@ -171,6 +185,15 @@ impl ControlSession {
                 vec![Step::Windows(windows)]
             }
             TmuxEvent::Reply {
+                request: Request::NewWindow,
+                result: Ok(lines),
+            } => lines
+                .first()
+                .and_then(|line| command::window_id(line))
+                .map(Step::Show)
+                .into_iter()
+                .collect(),
+            TmuxEvent::Reply {
                 request: Request::Detach,
                 result: Err(_),
             } => {
@@ -192,7 +215,7 @@ impl ControlSession {
         steps.extend([COMMAND, DIRECTORY].map(|(name, format)| {
             Step::send(command::subscribe_panes(name, format), Request::Done)
         }));
-        steps.push(Step::send(command::LIST_WINDOWS, Request::Windows));
+        steps.push(Self::LIST);
         steps
     }
 
@@ -223,10 +246,9 @@ impl ControlSession {
             return Vec::new();
         }
         match notification {
-            Notification::WindowAdd(_) | Notification::SessionChanged { .. } => vec![
-                Step::send(SUMMARY, Request::Summary),
-                Step::send(command::LIST_WINDOWS, Request::Windows),
-            ],
+            Notification::WindowAdd(_) | Notification::SessionChanged { .. } => {
+                vec![Step::send(SUMMARY, Request::Summary), Self::LIST]
+            }
             // tmux may say that a window of the session is unlinked once it is closed.
             Notification::WindowClose(_)
             | Notification::UnlinkedWindowClose(_)
@@ -235,9 +257,24 @@ impl ControlSession {
         }
     }
 
+    /// Its windows have the room of `geometry`, in cells of the font of the session.
+    pub fn want_room(&mut self, geometry: Geometry, now: Instant) {
+        let cell = self.cell.unwrap_or(geometry.cell);
+        self.size
+            .want(client_size(Geometry { cell, ..geometry }), now);
+    }
+
     /// What runs in the pane `pane` of tmux.
     pub fn facts(&self, pane: u32) -> Option<&PaneFacts> {
         self.facts.get(&pane)
+    }
+
+    /// The pane of tmux that the pane `id` shows, `None` when it is not of this session.
+    pub fn number(&self, id: PaneId) -> Option<u32> {
+        self.panes
+            .iter()
+            .find(|(_, shown)| **shown == id)
+            .map(|(pane, _)| *pane)
     }
 
     /// The pane `pane` of tmux gets the focus in the window `window`: the command to tell
@@ -275,7 +312,7 @@ mod tests {
     use super::*;
 
     const ASK: Step = Step::Send(Cow::Borrowed(SUMMARY), Request::Summary);
-    const LIST: Step = Step::Send(Cow::Borrowed(command::LIST_WINDOWS), Request::Windows);
+    const LIST: Step = ControlSession::LIST;
     const LEAVE: Step = Step::Send(Cow::Borrowed(DETACH), Request::Detach);
 
     fn sent(command: &str) -> Step {
@@ -369,6 +406,29 @@ mod tests {
     }
 
     #[test]
+    fn the_room_is_told_in_cells_of_the_font_of_the_session() {
+        use crate::terminal::layout::Rect;
+        let cell = |width, height| CellSize { width, height };
+        let geometry = Geometry {
+            area: Rect::from_size(800, 500),
+            cell: cell(10.0, 20.0),
+            divider: 1.0,
+            title_bar: 30.0,
+        };
+        let now = Instant::now();
+        let mut session = ControlSession::default();
+        session.want_room(geometry, now);
+        session.apply(&reply(Request::Version, "3.4"));
+        // A larger font, once its cell is known.
+        session.cell = Some(cell(20.0, 25.0));
+        session.want_room(geometry, now);
+        assert_eq!(
+            session.size.tick(now + SIZE_CALM),
+            Some(sent("refresh-client -C 40x19"))
+        );
+    }
+
+    #[test]
     fn a_first_size_known_late_is_told_at_once() {
         let now = Instant::now();
         let mut session = ControlSession::default();
@@ -408,6 +468,21 @@ mod tests {
         let changed = Notification::WindowPaneChanged { window: 1, pane: 4 };
         session.apply(&TmuxEvent::Notification(changed));
         assert_eq!(session.select(1, 4), None);
+    }
+
+    #[test]
+    fn a_window_opened_is_to_be_shown() {
+        let mut session = attached(Instant::now());
+        assert_eq!(
+            session.apply(&reply(Request::NewWindow, "@7")),
+            [Step::Show(7)]
+        );
+        assert!(session.apply(&reply(Request::NewWindow, "what")).is_empty());
+        let refused = TmuxEvent::Reply {
+            request: Request::NewWindow,
+            result: Err(vec!["no space for new pane".into()]),
+        };
+        assert!(session.apply(&refused).is_empty());
     }
 
     #[test]

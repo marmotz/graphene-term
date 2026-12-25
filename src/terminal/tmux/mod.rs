@@ -55,6 +55,8 @@ pub enum Request {
     Windows,
     /// A part of what a pane shows, for its [`PaneSink`].
     Capture { pane: u32, part: CapturePart },
+    /// The window just opened, read by [`command::window_id`].
+    NewWindow,
     /// Only an error matters, and is logged.
     Done,
     /// The session is left: no command follows, unless this one fails.
@@ -479,6 +481,34 @@ mod tests {
         TmuxEvent::Reply {
             request,
             result: Ok(lines.iter().map(|&line| line.to_owned()).collect()),
+        }
+    }
+
+    #[test]
+    fn a_pane_no_longer_shown_sends_nothing() {
+        // What dropping the terminal of a pane does, whatever closed it: its program goes on.
+        type Before = fn(&mut Fixture);
+        let cases: [(&str, Before); 4] = [
+            ("attached", |_| {}),
+            ("detaching", |f| {
+                assert!(f.handle.send("detach-client", Request::Detach));
+            }),
+            ("exited", |f| {
+                f.gateway.feed(b"%exit\r\n");
+                f.gateway.exit();
+            }),
+            ("forced", |f| {
+                f.handle.force_exit();
+            }),
+        ];
+        for (name, before) in cases {
+            let mut f = Fixture::new();
+            let recorder = f.recorder(1);
+            before(&mut f);
+            f.written();
+            let sink: Sink = recorder;
+            f.handle.unregister(1, &sink);
+            assert_eq!(f.written(), "", "{name}");
         }
     }
 

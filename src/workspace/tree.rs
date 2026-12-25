@@ -186,8 +186,8 @@ pub struct Layout {
     pub dividers: Vec<Divider>,
     /// Divider thickness the layout was computed with.
     pub divider: f32,
-    /// Height of the title bars when the layout imposes it, that of a tmux window: its
-    /// dividers do not move either. `None` for the one of the interface.
+    /// Height of the title bars when the layout imposes it, that of a tmux window. `None`
+    /// for the one of the interface.
     pub title_bar: Option<f32>,
 }
 
@@ -210,9 +210,6 @@ impl Layout {
 
     /// The divider the pixel (`x`, `y`) grabs.
     pub fn divider_at(&self, x: f32, y: f32) -> Option<&Divider> {
-        if self.title_bar.is_some() {
-            return None;
-        }
         self.dividers.iter().find(|divider| divider.hit(x, y))
     }
 }

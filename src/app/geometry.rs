@@ -178,6 +178,22 @@ impl Session {
         }
     }
 
+    /// [`Self::geometry`] for the tab `index`: a tmux one is laid out in the cells of the font
+    /// of its session.
+    pub(super) fn tab_geometry(&self, index: usize) -> Geometry {
+        let geometry = self.geometry();
+        let cell = self
+            .workspace
+            .tabs()
+            .get(index)
+            .and_then(Tab::tmux_control)
+            .and_then(|control| self.workspace.pane(control)?.tmux.as_ref()?.cell);
+        Geometry {
+            cell: cell.unwrap_or(geometry.cell),
+            ..geometry
+        }
+    }
+
     /// Title bars of the panes of `layout`, the `active` one highlighted.
     pub(super) fn pane_bars(&self, layout: &Layout, active: Option<PaneId>) -> Vec<PaneBarLayout> {
         let metrics = self.ui_metrics(UiFont::Chrome);
@@ -273,8 +289,8 @@ impl Session {
         if self.settings_shown() {
             return Layout::default();
         }
-        self.workspace
-            .layout(self.workspace.active_index(), self.geometry())
+        let index = self.workspace.active_index();
+        self.workspace.layout(index, self.tab_geometry(index))
     }
 
     /// The mouse position as a pixel, in physical pixels.

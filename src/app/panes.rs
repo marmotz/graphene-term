@@ -18,6 +18,7 @@ use crate::terminal::{EventProxy, PaneId, SpawnSpec, Terminal};
 use crate::workspace::tree::Axis;
 use crate::workspace::{self, Workspace};
 
+use super::tmux_actions::{TmuxAction, program_to_kill};
 use super::{Drag, Overlay, Session};
 
 impl Session {
@@ -104,13 +105,19 @@ impl Session {
         }
     }
 
-    /// Splits the active pane along `axis`; the new pane takes the focus.
+    /// Splits the active pane along `axis`; the new pane takes the focus. tmux splits its
+    /// own ones.
     pub(super) fn split(&mut self, axis: Axis) {
+        if let Some(id) = self.active_tmux_pane() {
+            self.act_on_tmux(id, &TmuxAction::Split(id, axis));
+            return;
+        }
         self.split_with(axis, 0.5, PaneStart::default());
     }
 
     /// [`Self::split`], the new pane started as `start` asks and taking the `share` of
-    /// the active one, between 0 and 1. The new pane, `None` when it did not open.
+    /// the active one, between 0 and 1. The new pane, `None` when it did not open: never in a
+    /// tab of tmux, which starts the programs of its panes itself.
     pub(super) fn split_with(
         &mut self,
         axis: Axis,
@@ -171,8 +178,14 @@ impl Session {
         }
     }
 
-    /// Opens a tab after the last one and shows it.
+    /// Opens a tab after the last one and shows it; from a tab of tmux, a window of its
+    /// session.
     pub(super) fn new_tab(&mut self) {
+        if let Some(id) = self.active_tmux_pane() {
+            self.leave_settings();
+            self.act_on_tmux(id, &TmuxAction::NewWindow(id));
+            return;
+        }
         self.new_tab_with(PaneStart::default());
     }
 
@@ -257,17 +270,17 @@ impl Session {
     /// Asks to close `target`: at once when none of its panes runs a program other
     /// than its shell, otherwise once the user confirms in a dialog.
     pub(super) fn request_close(&mut self, target: Target, event_loop: &ActiveEventLoop) {
-        if self.is_tmux_target(&target) {
-            log::debug!("the panes of tmux are not closed from Graphene yet");
-            return;
-        }
+        let tmux = self.tmux_target(&target).is_some();
         let programs: Vec<_> = target
             .panes(&self.workspace)
             .into_iter()
             .map(|id| {
-                self.workspace
-                    .pane(id)
-                    .and_then(|pane| pane.program_to_end())
+                let pane = self.workspace.pane(id)?;
+                if tmux {
+                    program_to_kill(pane)
+                } else {
+                    pane.program_to_end()
+                }
             })
             .collect();
         // The quick terminal starts over when it closes: its programs never go on.
@@ -299,6 +312,12 @@ impl Session {
             Target::Restart => return self.restart_local(event_loop),
             Target::Pane(_) | Target::Tab(_) => {}
         }
+        // The user closed them: tmux ends their programs, then its notifications close them
+        // here. Nothing else ends a program of tmux.
+        if let Some(id) = self.tmux_target(target) {
+            self.act_on_tmux(id, &TmuxAction::Close(target));
+            return;
+        }
         for id in target.panes(&self.workspace) {
             if event_loop.exiting() || self.quick_closed {
                 return;
@@ -307,13 +326,15 @@ impl Session {
         }
     }
 
-    /// Whether `target` is a pane or a tab of tmux.
-    fn is_tmux_target(&self, target: &Target) -> bool {
-        !target.whole_window()
-            && target
-                .panes(&self.workspace)
-                .iter()
-                .any(|&id| self.workspace.is_tmux_pane(id))
+    /// The first pane of `target` when it is a pane or a tab of tmux.
+    fn tmux_target(&self, target: &Target) -> Option<PaneId> {
+        if target.whole_window() {
+            return None;
+        }
+        target
+            .panes(&self.workspace)
+            .into_iter()
+            .find(|&id| self.workspace.is_tmux_pane(id))
     }
 
     /// Closes the pane `id`; the window ends with the last one (see
@@ -329,7 +350,7 @@ impl Session {
         }
         let shown_tab = self.workspace.tab_of(id) == Some(self.workspace.active_index());
         match self.drag {
-            Some(Drag::Divider { .. }) if shown_tab => self.drag = None,
+            Some(Drag::Divider { .. } | Drag::TmuxBorder { .. }) if shown_tab => self.drag = None,
             Some(Drag::Tab { .. }) => self.drag = None,
             _ => {}
         }

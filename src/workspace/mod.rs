@@ -619,8 +619,8 @@ impl<P> Workspace<P> {
         true
     }
 
-    /// Whether [`Self::move_pane`] would accept moving `id` next to `target` on `side`,
-    /// without changing anything.
+    /// Whether [`Self::move_pane`] would accept moving `id` next to `target` on `side`, or
+    /// tmux for one of its panes, without changing anything.
     pub fn can_move_pane(
         &self,
         id: PaneId,
@@ -628,7 +628,11 @@ impl<P> Workspace<P> {
         side: Direction,
         geometry: Geometry,
     ) -> bool {
-        self.moved_tree(id, target, side, geometry).is_some()
+        let edge = DropTarget::Edge { pane: target, side };
+        match self.tmux_can_drop(id, edge) {
+            Some(can) => can,
+            None => self.moved_tree(id, target, side, geometry).is_some(),
+        }
     }
 
     /// The tree of the tab of `target` once `id` is inserted next to it on `side` (and
@@ -657,10 +661,11 @@ impl<P> Workspace<P> {
     }
 
     /// Whether the pane `id` can be dropped on `target`, on the edge of a pane only when
-    /// it fits (see [`Self::can_move_pane`]): neither from nor to a tmux tab.
+    /// it fits (see [`Self::can_move_pane`]): a pane of tmux stays in its session, and no
+    /// other one gets there.
     pub fn can_drop(&self, id: PaneId, target: DropTarget) -> bool {
-        if self.is_tmux_pane(id) {
-            return false;
+        if let Some(can) = self.tmux_can_drop(id, target) {
+            return can;
         }
         match target {
             DropTarget::Edge { pane, .. } | DropTarget::Center { pane } => !self.is_tmux_pane(pane),
@@ -725,9 +730,15 @@ impl<P> Workspace<P> {
     }
 
     /// Moves the pane `id` into a new last tab, and shows it. For the only pane of its
-    /// tab, the tab itself moves last. `false` when the pane is unknown.
+    /// tab, the tab itself moves last. `false` when the pane is unknown, or for one of the
+    /// panes of a tmux tab, which tmux moves.
     pub fn move_pane_to_new_tab(&mut self, id: PaneId) -> bool {
-        let Some(source) = self.tab_of(id).filter(|&index| !self.tabs[index].is_tmux()) else {
+        let Some(source) = self
+            .tab_of(id)
+            .map(|index| (index, &self.tabs[index]))
+            .filter(|(_, tab)| tab.is_single() || !tab.is_tmux())
+            .map(|(index, _)| index)
+        else {
             return false;
         };
         let last = self.tabs.len() - 1;
@@ -902,9 +913,10 @@ impl<P> Workspace<P> {
         } else {
             [Axis::Vertical, Axis::Horizontal]
         };
+        // Only tmux opens panes in its tabs.
         if let Some(axis) = axes
             .into_iter()
-            .find(|&axis| self.can_split(axis, geometry))
+            .find(|&axis| !self.is_tmux_pane(target) && self.can_split(axis, geometry))
         {
             return self.split(axis, geometry, spawn);
         }
@@ -946,25 +958,31 @@ impl<P> Workspace<P> {
         }
     }
 
-    /// Whether [`Self::split`] along `axis` would fit the active pane of the shown tab.
+    /// Whether [`Self::split`] along `axis` would fit the active pane of the shown tab, or
+    /// tmux could split it when it is one of its own.
     pub fn can_split(&self, axis: Axis, geometry: Geometry) -> bool {
         self.can_split_at(axis, 0.5, geometry)
     }
 
     /// Whether [`Self::split_at`] along `axis` would fit the active pane of the shown tab.
     pub fn can_split_at(&self, axis: Axis, share: f32, geometry: Geometry) -> bool {
-        let Some(tab) = self.active_tab().filter(|tab| !tab.is_tmux()) else {
+        let Some(tab) = self.active_tab() else {
             return false;
         };
+        if let Some(can) = tab.tmux_splits(tab.active, axis) {
+            return can;
+        }
         let mut tree = tab.tree.clone();
         let probe = PaneId(self.next_id);
         tree.split_at(tab.active, axis, probe, share, geometry)
     }
 
-    /// Whether [`Self::resize_active`] toward `direction` would move a divider.
+    /// Whether [`Self::resize_active`] toward `direction` would move a divider, or tmux one
+    /// of its borders.
     pub fn can_resize_active(&self, direction: Direction, step: usize, geometry: Geometry) -> bool {
         match self.active_tab() {
-            Some(tab) if !tab.zoomed && !tab.is_tmux() => tab
+            Some(tab) if tab.is_tmux() => self.tmux_resize(direction, step).is_some(),
+            Some(tab) if !tab.zoomed => tab
                 .tree
                 .clone()
                 .resize(tab.active, direction, step, geometry),

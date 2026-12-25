@@ -144,6 +144,7 @@ src/
                      tips seen written to help.json
     tmux.rs          tmux control mode: events of the gateways, tabs of the tmux windows, card of the
                      control panes and its clicks
+    tmux_actions.rs  what the user does to the tabs and panes of tmux, as commands for tmux
   config/
     mod.rs           Config: the model of config.toml, key-by-key parsing and validation
     error.rs         errors found in the files, with their place and key path
@@ -467,7 +468,8 @@ src/
       mod.rs           Gateway (reader thread): replies matched with the commands, output of the
                        tmux panes routed to their sinks; GatewayHandle shared with the UI thread
       command.rs       commands sent to tmux: quoting, `send-keys -H` cut at 512 bytes,
-                       `refresh-client`, `capture-pane`, version (3.2 at least) (pure)
+                       `refresh-client`, `capture-pane`, the windows and panes opened, closed,
+                       moved, sized and named, version (3.2 at least) (pure)
       detect.rs        start (`ESC P1000p`) and end (`%exit`, `ESC \`) of the control mode in the
                        PTY stream, cut between two reads or not (pure)
       layout.rs        layout string of a tmux window: checksum, cells, binary split tree (pure)
@@ -552,7 +554,8 @@ src/
     drop.rs          drop targets of a dragged pane: edge or center of a pane, tab, new tab,
                      highlight (pure)
     tmux.rs          tabs of the tmux windows: origin, rectangles from the cells of tmux, size of the
-                     client, tabs opened, updated and removed (pure)
+                     client, borders and the size that moves them, tabs opened, updated and
+                     removed (pure)
     tree.rs          binary split tree: split, remove, layout, neighbours, resize, equalise (pure)
 themes/            built-in themes, embedded with include_str!
 shell-integration/ zsh, bash and fish scripts (block signals, editor key bindings) and the ssh
@@ -2397,10 +2400,24 @@ or on the multiplexing server, is its **control pane**. Each tmux window is a ta
   of a pane being the line above it (`Layout::title_bar`), a border or the line kept at the top
   of the tab. `GridLayout::exact` has no padding. The client is `refresh-client -C`, one line
   less than the area, told 100 ms after the last change (`ClientSize`).
-- **Not from Graphene yet**: the workspace refuses to split, move, drop, resize, zoom or rename in a
-  tmux tab, and `request_close` ignores its panes. When the control mode ends or its pane closes,
-  `close_tmux_tabs` removes the tabs and tmux keeps the panes. The snapshot of a window (saved session, layout
-  blob) and `graphene ctl` leave the tmux tabs out.
+- **Actions** (`app::tmux_actions`): the workspace never changes a tmux tab by itself. A
+  `TmuxAction` gives the commands (`Session::act_on_tmux`), and the notifications of tmux then
+  change the tabs. `swap-pane` and `join-pane` are followed by `list-windows`: tmux 3.2 does not
+  tell the layouts of two panes exchanged. The window of `new-window` and `break-pane`
+  (`Request::NewWindow`) is kept in `ControlSession::awaited` until it has its tab, then shown.
+- **Ending programs**: only `TmuxAction::Close` builds `kill-pane` and `kill-window`, from
+  `Session::close` on a pane or a tab of tmux, once the user has confirmed. Dropping a `Terminal`
+  never does: a pane also goes away on a detach, `%exit`, **Force exit**, the closing of the
+  window or of the control pane (`close_tmux_tabs`), or because tmux moved or closed it.
+- **Texts in commands**: tmux expands the name of `rename-window` and the directory of `-c` as
+  formats, where `#(...)` runs a command. `command::literal` doubles each `#` before quoting.
+- **Borders** (`workspace::tmux::Border`): `resize-pane` sizes the nearest part of the window that
+  has neighbours along the axis; a border knows which pane to resize for it to move, and does not
+  move when there is none. A drag asks once for each cell.
+- **Font**: one offset for a session (`ControlSession::font_offset`), whose cell
+  (`Session::tab_geometry`) lays its tabs out and gives the size of the client.
+- **Left out**: the snapshot of a window (saved session, layout blob) and `graphene ctl` leave the
+  tmux tabs out. A tab opened with a profile, a layout or `graphene ctl` is a local one.
 - **Nested**: `tmux -CC` in a pane of tmux gets an empty line, which detaches it, and the pane a
   message (`TmuxEvent::Nested`).
 - **Card** (`chrome::tmux_card`): centered over the frozen screen of the pane, faded. The

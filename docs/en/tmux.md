@@ -40,8 +40,17 @@ tmux. The tabs of the session open after its tab.
   [scrollback](configuration.md#scrollback) of Graphene.
 - Type, paste, select, search and [broadcast](tabs-and-panes.md#broadcast) as in any other
   pane. A click on a pane gives it the focus in tmux too.
-- tmux decides of the panes and their sizes: what is split, closed, renamed or zoomed in tmux
-  shows at once in Graphene. tmux fits its windows to the Graphene window.
+- Split, close, move, resize, zoom, equalise and rename with the
+  [usual shortcuts and gestures](tabs-and-panes.md): Graphene asks tmux to do it. A new tab
+  opened from a tmux tab is a new window of the session. What is changed in tmux shows at once
+  in Graphene too.
+- Closing a tmux pane or tab **ends its programs**, after a confirmation when one is running.
+  To leave them running, [leave the session](#leaving-the-session) instead.
+- Dragging a pane moves it inside its session: on another pane, on another tab of the session,
+  or on `+` to give it a window of its own. The order of the tabs is only that of Graphene.
+- A name left empty goes back to the automatic one of tmux.
+- Changing the font size of a tmux pane changes it for the whole session, and tmux fits its
+  windows to the room there is.
 - The title bar of a tmux pane is one line high.
 
 ## Leaving the session
@@ -55,9 +64,11 @@ tmux. The tabs of the session open after its tab.
 
 ## Limits
 
-- Split, close, rename, move, resize and zoom a tmux pane or tab from tmux: Graphene
-  ignores these actions on them for now. A new tab opens outside tmux.
-- The font size of a tmux pane is that of the window.
+- A pane does not move between two sessions, nor between tmux and the other tabs.
+- A new tab opened with a profile or a layout, and the panes opened with
+  [`graphene ctl`](remote-control.md), are outside tmux. A tmux tab cannot be split with a
+  profile, and `graphene ctl` does not see the tabs of tmux.
+- **Equalise panes** evens the active pane with its direct neighbours, not the whole tab.
 - [Command blocks](command-blocks.md) and the [input editor](input-editor.md) do not work in
   the panes of tmux.
 - `tmux -CC` started in a pane of tmux is left at once: use `tmux` without `-CC` there.

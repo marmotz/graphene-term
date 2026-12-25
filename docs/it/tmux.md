@@ -41,8 +41,18 @@ collegamento con tmux. Le schede della sessione si aprono dopo la sua.
   [cronologia](configuration.md#scrollback) di Graphene.
 - Digita, incolla, seleziona, cerca e usa il [broadcast](tabs-and-panes.md#broadcast) come in ogni
   altro riquadro. Un clic su un riquadro gli dà il focus anche in tmux.
-- tmux decide i riquadri e le loro dimensioni: ciò che viene diviso, chiuso, rinominato o ingrandito
-  in tmux si vede subito in Graphene. tmux adatta le sue finestre a quella di Graphene.
+- Dividi, chiudi, sposta, ridimensiona, ingrandisci, uniforma e rinomina con le
+  [scorciatoie e i gesti abituali](tabs-and-panes.md): Graphene lo chiede a tmux. Una nuova scheda
+  aperta da una scheda di tmux è una nuova finestra della sessione. Anche ciò che cambia in tmux si
+  vede subito in Graphene.
+- Chiudere un riquadro o una scheda di tmux **termina i suoi programmi**, dopo una conferma quando
+  ne è in esecuzione uno. Per lasciarli in esecuzione, [lascia la sessione](#lasciare-la-sessione).
+- Trascinare un riquadro lo sposta nella sua sessione: su un altro riquadro, su un'altra scheda
+  della sessione, o su `+` per dargli una finestra propria. L'ordine delle schede è solo quello di
+  Graphene.
+- Un nome vuoto torna a essere quello automatico di tmux.
+- Cambiare la dimensione del carattere di un riquadro di tmux la cambia per tutta la sessione, e
+  tmux adatta le sue finestre allo spazio disponibile.
 - La barra del titolo di un riquadro di tmux è alta una riga.
 
 ## Lasciare la sessione
@@ -56,9 +66,11 @@ collegamento con tmux. Le schede della sessione si aprono dopo la sua.
 
 ## Limiti
 
-- Dividi, chiudi, rinomina, sposta, ridimensiona e ingrandisci un riquadro o una scheda di tmux da
-  tmux: per ora Graphene ignora queste azioni su di essi. Una nuova scheda si apre fuori da tmux.
-- La dimensione del carattere di un riquadro di tmux è quella della finestra.
+- Un riquadro non passa da una sessione a un'altra, né tra tmux e le altre schede.
+- Una nuova scheda aperta con un profilo o un layout, e i riquadri aperti con
+  [`graphene ctl`](remote-control.md), sono fuori da tmux. Una scheda di tmux non si divide con un
+  profilo, e `graphene ctl` non vede le schede di tmux.
+- **Uniforma i riquadri** uniforma il riquadro attivo e i suoi vicini diretti, non tutta la scheda.
 - I [blocchi di comandi](command-blocks.md) e l'[editor di input](input-editor.md) non funzionano
   nei riquadri di tmux.
 - `tmux -CC` avviato in un riquadro di tmux viene lasciato subito: lì usa `tmux` senza `-CC`.

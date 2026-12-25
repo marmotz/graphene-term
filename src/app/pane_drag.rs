@@ -34,7 +34,11 @@ impl Session {
     /// Starts dragging the grabbed pane: its tab is unzoomed, and the tab bar shown
     /// even for a single tab, the panes being laid out again.
     pub(super) fn start_pane_drag(&mut self) {
-        let zoomed = self.workspace.active_tab().is_some_and(|tab| tab.zoomed);
+        // tmux unzooms its windows itself, once the pane is dropped.
+        let zoomed = self
+            .workspace
+            .active_tab()
+            .is_some_and(|tab| tab.zoomed && !tab.is_tmux());
         if zoomed {
             self.workspace.toggle_zoom();
         }
@@ -127,6 +131,7 @@ impl Session {
         }
         let old = self.workspace.active_pane_id();
         let moved = match target {
+            Some(target) if self.workspace.is_tmux_pane(pane) => self.drop_tmux_pane(pane, target),
             Some(DropTarget::Edge { pane: other, side }) => {
                 self.workspace.move_pane(pane, other, side, geometry)
             }

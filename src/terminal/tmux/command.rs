@@ -5,6 +5,9 @@
 
 use std::fmt::Write as _;
 
+use crate::i18n::Direction;
+use crate::workspace::tree::Axis;
+
 /// Longest `send-keys` command, line feed included.
 const MAX_SEND_KEYS: usize = 512;
 
@@ -116,6 +119,110 @@ pub fn subscribe_panes(name: &str, format: &str) -> String {
 /// Gives the focus of its window to the pane.
 pub fn select_pane(pane: u32) -> String {
     format!("select-pane -t %{pane}")
+}
+
+/// `text` in an argument that tmux expands as a format: without the doubled `#`, a title or a
+/// directory could run a command, `#(...)`. Before a `[`, tmux shows them doubled.
+fn literal(text: &str) -> String {
+    quote(&text.replace('#', "##"))
+}
+
+/// Prints the identifier of the window opened, read by [`window_id`].
+const PRINT_WINDOW: &str = "-P -F '#{window_id}'";
+
+/// The option giving the start directory of a program, nothing when tmux would read another
+/// one: it then takes the one of the session.
+fn start_dir(dir: Option<&str>) -> String {
+    dir.filter(|dir| dir.starts_with('/') && !dir.contains("#[") && !dir.contains(char::is_control))
+        .map(|dir| format!(" -c {}", literal(dir)))
+        .unwrap_or_default()
+}
+
+/// Opens a window, its shell starting in `dir`.
+pub fn new_window(dir: Option<&str>) -> String {
+    format!("new-window {PRINT_WINDOW}{}", start_dir(dir))
+}
+
+/// The window named by the reply to [`new_window`] or [`break_pane`].
+pub fn window_id(line: &str) -> Option<u32> {
+    line.trim().strip_prefix('@')?.parse().ok()
+}
+
+/// The option of tmux for two panes next to each other along `axis`.
+fn axis_option(axis: Axis) -> &'static str {
+    match axis {
+        Axis::Horizontal => "-h",
+        Axis::Vertical => "-v",
+    }
+}
+
+/// Opens a pane after `pane`, which it shares the room with, its shell starting in `dir`.
+pub fn split_window(pane: u32, axis: Axis, dir: Option<&str>) -> String {
+    format!(
+        "split-window {} -t %{pane}{}",
+        axis_option(axis),
+        start_dir(dir)
+    )
+}
+
+/// Ends the program of the pane.
+pub fn kill_pane(pane: u32) -> String {
+    format!("kill-pane -t %{pane}")
+}
+
+/// Ends the programs of the window.
+pub fn kill_window(window: u32) -> String {
+    format!("kill-window -t @{window}")
+}
+
+/// Names the window; without a name, tmux names it after its program again.
+pub fn rename_window(window: u32, name: &str) -> String {
+    let name = name.trim();
+    if name.is_empty() {
+        format!("set-option -w -u -t @{window} automatic-rename")
+    } else {
+        format!("rename-window -t @{window} -- {}", literal(name))
+    }
+}
+
+/// Gives `size` cells along `axis` to the pane, or to the part of the window holding it that
+/// has neighbours along that axis.
+pub fn resize_pane(pane: u32, axis: Axis, size: u32) -> String {
+    let option = match axis {
+        Axis::Horizontal => "-x",
+        Axis::Vertical => "-y",
+    };
+    format!("resize-pane {option} {size} -t %{pane}")
+}
+
+/// Shows the pane alone in its window, or all of them again.
+pub fn zoom_pane(pane: u32) -> String {
+    format!("resize-pane -Z -t %{pane}")
+}
+
+/// Shares the room evenly between the pane and its neighbours.
+pub fn spread_panes(pane: u32) -> String {
+    format!("select-layout -E -t %{pane}")
+}
+
+/// Exchanges two panes; each place keeps the focus it had.
+pub fn swap_panes(pane: u32, other: u32) -> String {
+    format!("swap-pane -d -s %{pane} -t %{other}")
+}
+
+/// Moves `pane` next to `target`, on its `side`, with the focus.
+pub fn join_pane(pane: u32, target: u32, side: Direction) -> String {
+    let axis = axis_option(Axis::of(side));
+    let before = match side {
+        Direction::Left | Direction::Up => " -b",
+        Direction::Right | Direction::Down => "",
+    };
+    format!("join-pane {axis}{before} -s %{pane} -t %{target}")
+}
+
+/// Moves the pane to a window of its own.
+pub fn break_pane(pane: u32) -> String {
+    format!("break-pane {PRINT_WINDOW} -s %{pane}")
 }
 
 /// Lists the windows of the session, one per line, read by [`Window::parse`]. The name comes
@@ -327,6 +434,88 @@ mod tests {
             subscribe_panes("path", "#{pane_current_path}"),
             "refresh-client -B 'path:%*:#{pane_current_path}'"
         );
+    }
+
+    #[test]
+    fn builds_the_commands_that_change_the_windows() {
+        let print = "-P -F '#{window_id}'";
+        assert_eq!(new_window(None), format!("new-window {print}"));
+        assert_eq!(
+            new_window(Some("/srv/my app")),
+            format!("new-window {print} -c '/srv/my app'")
+        );
+        assert_eq!(
+            split_window(3, Axis::Horizontal, None),
+            "split-window -h -t %3"
+        );
+        assert_eq!(
+            split_window(3, Axis::Vertical, Some("/tmp")),
+            "split-window -v -t %3 -c '/tmp'"
+        );
+        assert_eq!(kill_pane(3), "kill-pane -t %3");
+        assert_eq!(kill_window(2), "kill-window -t @2");
+        assert_eq!(
+            resize_pane(3, Axis::Horizontal, 40),
+            "resize-pane -x 40 -t %3"
+        );
+        assert_eq!(resize_pane(3, Axis::Vertical, 9), "resize-pane -y 9 -t %3");
+        assert_eq!(zoom_pane(3), "resize-pane -Z -t %3");
+        assert_eq!(spread_panes(3), "select-layout -E -t %3");
+        assert_eq!(swap_panes(3, 4), "swap-pane -d -s %3 -t %4");
+        assert_eq!(break_pane(3), format!("break-pane {print} -s %3"));
+        for (side, options) in [
+            (Direction::Left, "-h -b"),
+            (Direction::Right, "-h"),
+            (Direction::Up, "-v -b"),
+            (Direction::Down, "-v"),
+        ] {
+            assert_eq!(
+                join_pane(3, 4, side),
+                format!("join-pane {options} -s %3 -t %4")
+            );
+        }
+        assert_eq!(window_id("@12\n"), Some(12));
+        assert_eq!((window_id("12"), window_id("")), (None, None));
+    }
+
+    #[test]
+    fn a_name_is_never_read_as_a_format_an_option_or_a_command() {
+        let name = |name| rename_window(1, name);
+        assert_eq!(name(" my work "), "rename-window -t @1 -- 'my work'");
+        assert_eq!(
+            name("#(touch /tmp/x) #{host} #H ##(id)"),
+            "rename-window -t @1 -- '##(touch /tmp/x) ##{host} ##H ####(id)'"
+        );
+        assert_eq!(
+            name("a'; kill-server; 'b"),
+            r"rename-window -t @1 -- 'a'\''; kill-server; '\''b'"
+        );
+        assert_eq!(
+            name("a\nkill-server\r\x1b\u{85}b"),
+            "rename-window -t @1 -- 'a kill-server   b'"
+        );
+        assert_eq!(name("-t @2"), "rename-window -t @1 -- '-t @2'");
+        assert_eq!(
+            name("$HOME \\ \"~"),
+            "rename-window -t @1 -- '$HOME \\ \"~'"
+        );
+        // Back to the automatic name.
+        for empty in ["", "  ", "\n"] {
+            assert_eq!(name(empty), "set-option -w -u -t @1 automatic-rename");
+        }
+    }
+
+    #[test]
+    fn a_directory_is_never_read_as_a_format_or_a_command() {
+        let split = |dir| split_window(1, Axis::Vertical, Some(dir));
+        assert_eq!(
+            split("/a#(id)/it's"),
+            r"split-window -v -t %1 -c '/a##(id)/it'\''s'"
+        );
+        // tmux could not be told these ones exactly.
+        for dir in ["", "relative", "/a\nb", "/a#[b"] {
+            assert_eq!(split(dir), "split-window -v -t %1", "{dir:?}");
+        }
     }
 
     #[test]

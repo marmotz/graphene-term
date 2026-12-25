@@ -23,7 +23,7 @@ use crate::terminal::PaneId;
 use crate::terminal::pane::{Pane, lock};
 use crate::timeline::{Phase, Status};
 use crate::workspace::tree::Axis;
-use crate::workspace::{TitleSource, Workspace};
+use crate::workspace::{Tab, TitleSource, Workspace};
 
 use super::panes::PaneStart;
 use super::quick::WindowMode;
@@ -113,6 +113,15 @@ impl Session {
         launch: &PaneLaunch,
     ) -> Result<Reply, ControlError> {
         let start = pane_start(launch, Path::is_dir)?;
+        // tmux starts the programs of its panes, which have no id here.
+        let tmux = match place {
+            Place::Pane(id) => self.workspace.is_tmux_pane(id),
+            Place::Tab(index) => self.workspace.tabs().get(index).is_some_and(Tab::is_tmux),
+            Place::Window => self.active_tmux_pane().is_some(),
+        };
+        if tmux {
+            return Err(ControlError::Unsupported);
+        }
         let axis = match side {
             SplitSide::Right => Axis::Horizontal,
             SplitSide::Down => Axis::Vertical,
@@ -218,7 +227,9 @@ impl Session {
     pub(super) fn end_drag(&mut self) {
         match self.drag {
             Some(Drag::Pane { .. }) => self.cancel_pane_drag(),
-            Some(Drag::Tab { .. } | Drag::Divider { .. }) => self.drag = None,
+            Some(Drag::Tab { .. } | Drag::Divider { .. } | Drag::TmuxBorder { .. }) => {
+                self.drag = None;
+            }
             _ => {}
         }
     }

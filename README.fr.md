@@ -82,7 +82,8 @@ décommenter la ligne ci-dessous.
   des menus sous macOS) les rouvre ou les arrête :
   [onglets et panneaux](docs/fr/tabs-and-panes.md#fermeture-et-confirmation).
 - **Sessions tmux** : lancez `tmux -CC` et les fenêtres et panes de la session deviennent des
-  onglets et des panneaux de Graphene, avec leur historique, même à travers `ssh` :
+  onglets et des panneaux de Graphene, avec leur historique, même à travers `ssh`. Divisez-les,
+  déplacez-les, redimensionnez-les, renommez-les et fermez-les comme les autres :
   [sessions tmux](docs/fr/tmux.md).
 - **Pilotage** : depuis la ligne de commande ou un script, `graphene ctl` liste les
   fenêtres, onglets et panneaux avec leurs répertoires et leurs commandes en cours, ouvre

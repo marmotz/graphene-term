@@ -116,6 +116,7 @@ impl Session {
         let layout = self.shown_layout();
         let divider = match &self.drag {
             Some(Drag::Divider { axis, .. }) => Some(*axis),
+            Some(Drag::TmuxBorder { border, .. }) => Some(border.axis),
             _ => layout.divider_at(x, y).map(|divider| divider.axis),
         };
         let icon = if let Some(axis) = divider {

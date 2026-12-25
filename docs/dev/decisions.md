@@ -148,6 +148,10 @@ rectangles it gave, in cells, instead of the ratios of a split tree. Its title b
 line of the borders, so that no cell is lost but the first line. A program in such a pane gets
 its answers from tmux: those of Graphene are dropped, or it would read them twice.
 
+Closing a tmux pane sends `kill-pane` from the action of the user, not when its `Terminal` is
+dropped as for the panes of the multiplexing server: a terminal is dropped for many reasons, a
+detach among them, and a kill sent by mistake would destroy remote work.
+
 `tmux -CC` in a pane of tmux is left at once: its gateway would sit behind another one, whose
 keys are commands written one byte at a time.
 

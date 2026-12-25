@@ -20,7 +20,7 @@ use crate::terminal::tmux::session::{ControlSession, Step};
 use crate::terminal::tmux::{Notification, TmuxEvent, layout};
 use crate::terminal::{EventProxy, PaneId, Terminal};
 use crate::workspace::Workspace;
-use crate::workspace::tmux::{WindowLayout, client_size};
+use crate::workspace::tmux::WindowLayout;
 use crate::workspace::tree::{Geometry, Layout};
 
 use super::application::earliest;
@@ -158,8 +158,9 @@ impl Session {
             .is_some_and(|summary| opener::hostname().as_deref() == Some(&summary.host));
         let (proxy, config) = (self.proxy.clone(), self.term_config.clone());
         let geometry = self.geometry();
+        let (cell, font_offset) = (session.cell.unwrap_or(geometry.cell), session.font_offset);
         let mut spawn = |id: PaneId, tmux_pane: u32, (columns, lines): (usize, usize)| {
-            let layout = GridLayout::exact(geometry.area, geometry.cell, columns, lines);
+            let layout = GridLayout::exact(geometry.area, cell, columns, lines);
             let terminal = Terminal::of_tmux(
                 &gateway,
                 tmux_pane,
@@ -168,7 +169,7 @@ impl Session {
                 layout.window_size(),
                 config.clone(),
             );
-            Pane::new(id, terminal, layout, 0.0)
+            Pane::new(id, terminal, layout, font_offset)
         };
         let old = self.workspace.active_pane_id();
         let tabs = tab_ids(&self.workspace);
@@ -186,7 +187,9 @@ impl Session {
         if tabs {
             match self.drag {
                 Some(Drag::Pane { .. }) => self.cancel_pane_drag(),
-                Some(Drag::Tab { .. } | Drag::Divider { .. }) => self.drag = None,
+                Some(Drag::Tab { .. } | Drag::Divider { .. } | Drag::TmuxBorder { .. }) => {
+                    self.drag = None;
+                }
                 _ => {}
             }
             if matches!(self.overlay, Some(Overlay::Menu(_))) {
@@ -251,15 +254,37 @@ impl Session {
         self.run_tmux_steps(control, step.into_iter().collect());
     }
 
-    /// The windows of tmux have the room of `geometry`.
+    /// The windows of tmux have the room of `geometry`, in cells of the font of their session.
     pub(super) fn want_tmux_size(&mut self, geometry: Geometry) {
-        let size = client_size(geometry);
         let now = Instant::now();
         for (_, pane) in self.workspace.panes_mut() {
             if let Some(session) = &mut pane.tmux {
-                session.size.want(size, now);
+                session.want_room(geometry, now);
             }
         }
+    }
+
+    /// Gives every pane of the session of `control`, those to come included, the font offset
+    /// `offset`. `false` when they have it.
+    pub(super) fn set_tmux_font_offset(&mut self, control: PaneId, offset: f32) -> bool {
+        let Some(session) = self
+            .workspace
+            .pane_mut(control)
+            .and_then(|pane| pane.tmux.as_mut())
+        else {
+            return false;
+        };
+        if session.font_offset == offset {
+            return false;
+        }
+        session.font_offset = offset;
+        let shown: Vec<_> = session.panes.values().copied().collect();
+        for id in shown {
+            if let Some(pane) = self.workspace.pane_mut(id) {
+                pane.font_offset = offset;
+            }
+        }
+        true
     }
 
     /// Tells tmux the size of the window once it has settled. When to come back.
@@ -301,7 +326,7 @@ impl Session {
         Some(i18n::text(self.lang, &message).to_string())
     }
 
-    fn run_tmux_steps(&mut self, id: PaneId, steps: Vec<Step>) {
+    pub(super) fn run_tmux_steps(&mut self, id: PaneId, steps: Vec<Step>) {
         for step in steps {
             match step {
                 Step::Send(command, request) => {
@@ -320,6 +345,15 @@ impl Session {
                 Step::Windows(windows) => {
                     self.change_tmux_tabs(id, |workspace, session, spawn| {
                         show_windows(workspace, session, id, &windows, spawn);
+                    });
+                }
+                Step::Show(window) => {
+                    let session = self.workspace.pane_mut(id).and_then(|p| p.tmux.as_mut());
+                    if let Some(session) = session {
+                        session.awaited = Some(window);
+                    }
+                    self.change_tmux_tabs(id, |workspace, session, _| {
+                        show_awaited(workspace, session, id);
                     });
                 }
             }
@@ -399,7 +433,7 @@ impl Session {
 }
 
 /// Opens the pane of the workspace that shows a pane of tmux, of the size it has in cells.
-type Spawn<'a, P> = dyn FnMut(PaneId, u32, (usize, usize)) -> P + 'a;
+pub(super) type Spawn<'a, P> = dyn FnMut(PaneId, u32, (usize, usize)) -> P + 'a;
 
 fn tab_ids<P>(workspace: &Workspace<P>) -> Vec<uuid::Uuid> {
     workspace.tabs().iter().map(|tab| tab.id).collect()
@@ -407,7 +441,7 @@ fn tab_ids<P>(workspace: &Workspace<P>) -> Vec<uuid::Uuid> {
 
 /// Gives the session of the pane `control` one tab for each of `windows`, which are all it
 /// has. The first time, its current window is shown, unless the user went elsewhere.
-fn show_windows<P>(
+pub(super) fn show_windows<P>(
     workspace: &mut Workspace<P>,
     session: &mut ControlSession,
     control: PaneId,
@@ -433,11 +467,22 @@ fn show_windows<P>(
     {
         workspace.select(index);
     }
+    show_awaited(workspace, session, control);
+}
+
+/// Shows the window the session of `control` waits for, once it has its tab.
+fn show_awaited<P>(workspace: &mut Workspace<P>, session: &mut ControlSession, control: PaneId) {
+    if let Some(window) = session.awaited
+        && let Some(index) = workspace.tmux_tab(control, window)
+    {
+        workspace.select(index);
+        session.awaited = None;
+    }
 }
 
 /// Shows the window `window` with its layouts, whole then visible, in its tab, opened when
 /// it has none. `name` is `None` when it did not change.
-fn show_window<P>(
+pub(super) fn show_window<P>(
     workspace: &mut Workspace<P>,
     session: &mut ControlSession,
     control: PaneId,
@@ -595,6 +640,25 @@ mod tests {
         assert_eq!(ws.tmux_windows(CONTROL), [2, 3]);
         assert_eq!(ws.active_index(), 0);
         assert!(!session.panes.contains_key(&0));
+    }
+
+    #[test]
+    fn a_window_asked_for_is_shown_once_it_has_its_tab() {
+        let (mut ws, mut session) = (workspace(), ControlSession::default());
+        let first = window(1, 0, "80x24,0,0,0", true);
+        list(&mut ws, &mut session, std::slice::from_ref(&first));
+        ws.select(0);
+        // Told before its tab is there, then after.
+        session.awaited = Some(2);
+        show_awaited(&mut ws, &mut session, CONTROL);
+        assert_eq!((ws.active_index(), session.awaited), (0, Some(2)));
+        let second = window(2, 1, "80x24,0,0,1", true);
+        list(&mut ws, &mut session, &[first, second]);
+        assert_eq!(Some(ws.active_index()), ws.tmux_tab(CONTROL, 2));
+        assert_eq!(session.awaited, None);
+        session.awaited = Some(1);
+        show_awaited(&mut ws, &mut session, CONTROL);
+        assert_eq!(Some(ws.active_index()), ws.tmux_tab(CONTROL, 1));
     }
 
     #[test]

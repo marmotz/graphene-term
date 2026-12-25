@@ -42,8 +42,17 @@ con tmux. Las pestañas de la sesión se abren después de la suya.
   [historial](configuration.md#scrollback) de Graphene.
 - Escriba, pegue, seleccione, busque y use la [difusión](tabs-and-panes.md#difusión) como en
   cualquier otro panel. Un clic en un panel también le da el foco en tmux.
-- tmux decide los paneles y sus tamaños: lo que se divide, cierra, renombra o amplía en tmux se
-  ve enseguida en Graphene. tmux ajusta sus ventanas a la de Graphene.
+- Divida, cierre, mueva, redimensione, amplíe, iguale y renombre con los
+  [atajos y gestos habituales](tabs-and-panes.md): Graphene se lo pide a tmux. Una pestaña nueva
+  abierta desde una pestaña de tmux es una ventana nueva de la sesión. Lo que cambia en tmux
+  también se ve enseguida en Graphene.
+- Cerrar un panel o una pestaña de tmux **termina sus programas**, tras una confirmación cuando
+  hay alguno en ejecución. Para dejarlos en marcha, [deje la sesión](#dejar-la-sesión).
+- Arrastrar un panel lo mueve dentro de su sesión: a otro panel, a otra pestaña de la sesión, o a
+  `+` para darle su propia ventana. El orden de las pestañas es solo el de Graphene.
+- Un nombre vacío vuelve al nombre automático de tmux.
+- Cambiar el tamaño de letra de un panel de tmux lo cambia en toda la sesión, y tmux ajusta sus
+  ventanas al espacio disponible.
 - La barra de título de un panel de tmux tiene una línea de alto.
 
 ## Dejar la sesión
@@ -57,10 +66,11 @@ con tmux. Las pestañas de la sesión se abren después de la suya.
 
 ## Límites
 
-- Divida, cierre, renombre, mueva, redimensione y amplíe un panel o una pestaña de tmux desde
-  tmux: Graphene ignora por ahora estas acciones en ellos. Una pestaña nueva se abre fuera de
-  tmux.
-- El tamaño de letra de un panel de tmux es el de la ventana.
+- Un panel no pasa de una sesión a otra, ni entre tmux y las demás pestañas.
+- Una pestaña nueva abierta con un perfil o una disposición, y los paneles abiertos con
+  [`graphene ctl`](remote-control.md), quedan fuera de tmux. Una pestaña de tmux no se divide con
+  un perfil, y `graphene ctl` no ve las pestañas de tmux.
+- **Igualar los paneles** iguala el panel activo y sus vecinos directos, no toda la pestaña.
 - Los [bloques de comandos](command-blocks.md) y el [editor de entrada](input-editor.md) no
   funcionan en los paneles de tmux.
 - `tmux -CC` iniciado en un panel de tmux se abandona enseguida: use allí `tmux` sin `-CC`.

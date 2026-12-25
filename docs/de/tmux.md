@@ -42,8 +42,19 @@ Verbindung zu tmux. Die Tabs der Sitzung öffnen sich hinter seinem Tab.
   [Verlauf](configuration.md#scrollback) von Graphene.
 - Tippen, einfügen, auswählen, suchen und [Broadcast](tabs-and-panes.md#broadcast) gehen wie in
   jedem anderen Bereich. Ein Klick in einen Bereich gibt ihm auch in tmux den Fokus.
-- tmux bestimmt die Bereiche und ihre Größen: Was in tmux geteilt, geschlossen, umbenannt oder
-  gezoomt wird, erscheint sofort in Graphene. tmux passt seine Fenster an das von Graphene an.
+- Teilen, schließen, verschieben, vergrößern, zoomen, angleichen und umbenennen Sie mit den
+  [üblichen Tastenkürzeln und Gesten](tabs-and-panes.md): Graphene bittet tmux darum. Ein neuer
+  Tab, der aus einem tmux-Tab geöffnet wird, ist ein neues Fenster der Sitzung. Was sich in tmux
+  ändert, erscheint ebenfalls sofort in Graphene.
+- Das Schließen eines Bereichs oder Tabs von tmux **beendet seine Programme**, nach einer
+  Rückfrage, wenn eines läuft. Damit sie weiterlaufen,
+  [verlassen Sie stattdessen die Sitzung](#die-sitzung-verlassen).
+- Ein gezogener Bereich bleibt in seiner Sitzung: auf einem anderen Bereich, auf einem anderen Tab
+  der Sitzung oder auf `+`, um ein eigenes Fenster zu erhalten. Die Reihenfolge der Tabs ist nur
+  die von Graphene.
+- Ein leerer Name wird wieder zum automatischen Namen von tmux.
+- Die Schriftgröße eines tmux-Bereichs ändert sich für die ganze Sitzung, und tmux passt seine
+  Fenster an den vorhandenen Platz an.
 - Die Titelleiste eines tmux-Bereichs ist eine Zeile hoch.
 
 ## Die Sitzung verlassen
@@ -57,10 +68,13 @@ Verbindung zu tmux. Die Tabs der Sitzung öffnen sich hinter seinem Tab.
 
 ## Grenzen
 
-- Teilen, schließen, umbenennen, verschieben, vergrößern und zoomen Sie einen Bereich oder Tab
-  von tmux in tmux: Graphene ignoriert diese Aktionen dort vorerst. Ein neuer Tab öffnet sich
-  außerhalb von tmux.
-- Die Schriftgröße eines tmux-Bereichs ist die des Fensters.
+- Ein Bereich wechselt weder von einer Sitzung in eine andere noch zwischen tmux und den anderen
+  Tabs.
+- Ein mit einem Profil oder Layout geöffneter neuer Tab und die mit
+  [`graphene ctl`](remote-control.md) geöffneten Bereiche liegen außerhalb von tmux. Ein tmux-Tab
+  lässt sich nicht mit einem Profil teilen, und `graphene ctl` sieht die Tabs von tmux nicht.
+- **Bereiche angleichen** gleicht den aktiven Bereich und seine direkten Nachbarn an, nicht den
+  ganzen Tab.
 - Die [Befehlsblöcke](command-blocks.md) und der [Eingabeeditor](input-editor.md) funktionieren
   in den Bereichen von tmux nicht.
 - Ein in einem tmux-Bereich gestartetes `tmux -CC` wird sofort verlassen: Verwenden Sie dort

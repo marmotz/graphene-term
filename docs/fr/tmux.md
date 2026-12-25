@@ -40,8 +40,18 @@ avec tmux. Les onglets de la session s'ouvrent après le sien.
   l'[historique](configuration.md#scrollback) de Graphene.
 - Tapez, collez, sélectionnez, cherchez et [diffusez](tabs-and-panes.md#diffusion) comme dans
   tout autre panneau. Un clic dans un panneau lui donne aussi le focus dans tmux.
-- tmux décide des panneaux et de leurs tailles : ce qui est divisé, fermé, renommé ou zoomé
-  dans tmux se voit aussitôt dans Graphene. tmux adapte ses fenêtres à celle de Graphene.
+- Divisez, fermez, déplacez, redimensionnez, zoomez, égalisez et renommez avec les
+  [raccourcis et gestes habituels](tabs-and-panes.md) : Graphene le demande à tmux. Un nouvel
+  onglet ouvert depuis un onglet tmux est une nouvelle fenêtre de la session. Ce qui change dans
+  tmux se voit aussi aussitôt dans Graphene.
+- Fermer un panneau ou un onglet tmux **arrête ses programmes**, après confirmation quand l'un
+  d'eux tourne. Pour les laisser tourner, [quittez plutôt la session](#quitter-la-session).
+- Glisser un panneau le déplace dans sa session : sur un autre panneau, sur un autre onglet de la
+  session, ou sur `+` pour lui donner sa propre fenêtre. L'ordre des onglets n'est que celui de
+  Graphene.
+- Un nom laissé vide redevient le nom automatique de tmux.
+- Changer la taille de police d'un panneau tmux la change pour toute la session, et tmux adapte
+  ses fenêtres à la place disponible.
 - La barre de titre d'un panneau tmux fait une ligne de haut.
 
 ## Quitter la session
@@ -55,10 +65,12 @@ avec tmux. Les onglets de la session s'ouvrent après le sien.
 
 ## Limites
 
-- Divisez, fermez, renommez, déplacez, redimensionnez et zoomez un panneau ou un onglet tmux
-  depuis tmux : Graphene ignore ces actions sur eux pour l'instant. Un nouvel onglet s'ouvre
-  hors de tmux.
-- La taille de police d'un panneau tmux est celle de la fenêtre.
+- Un panneau ne passe pas d'une session à une autre, ni de tmux aux autres onglets ou
+  l'inverse.
+- Un nouvel onglet ouvert avec un profil ou une disposition, et les panneaux ouverts avec
+  [`graphene ctl`](remote-control.md), sont hors de tmux. Un onglet tmux ne se divise pas avec un
+  profil, et `graphene ctl` ne voit pas les onglets tmux.
+- **Égaliser les panneaux** égalise le panneau actif et ses voisins directs, pas tout l'onglet.
 - Les [blocs de commande](command-blocks.md) et l'[éditeur de saisie](input-editor.md) ne
   fonctionnent pas dans les panneaux tmux.
 - `tmux -CC` lancé dans un panneau tmux est quitté aussitôt : utilisez-y `tmux` sans `-CC`.

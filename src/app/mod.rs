@@ -33,6 +33,7 @@ mod settings_tab;
 mod ssh;
 mod tips;
 mod tmux;
+mod tmux_actions;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -90,6 +91,7 @@ use crate::timeline::structured::worker::StructuredWorker;
 use crate::timeline::triggers::Triggers;
 use crate::timeline::view::RowSource;
 use crate::workspace::drop::DropTarget;
+use crate::workspace::tmux::{Border, PaneSize};
 use crate::workspace::tree::{Axis, NodePath};
 use crate::workspace::{TabBarPosition, Workspace};
 
@@ -111,6 +113,12 @@ enum Drag {
     },
     /// A divider of the shown tab being moved.
     Divider { node_path: NodePath, axis: Axis },
+    /// A border of the shown tmux tab being moved: tmux moves it, `asked` being the size it
+    /// was last asked for.
+    TmuxBorder {
+        border: Border,
+        asked: Option<PaneSize>,
+    },
     /// Tab `index` of the bar being moved, grabbed `grab_offset` pixels right of its
     /// left edge.
     Tab { index: usize, grab_offset: f32 },

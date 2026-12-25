@@ -791,6 +791,17 @@ impl Terminal {
         }
     }
 
+    /// Whether tmux told the current command of the pane it shows.
+    pub fn tmux_command_known(&self) -> bool {
+        matches!(
+            &self.backend,
+            Backend::Tmux {
+                command: Some(_),
+                ..
+            }
+        )
+    }
+
     /// tmux tells the current command of its pane.
     pub fn set_tmux_command(&mut self, value: &str) {
         if let Backend::Tmux { command, .. } = &mut self.backend {
