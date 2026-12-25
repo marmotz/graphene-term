@@ -5,10 +5,10 @@
 //! process of the computer.
 
 use std::ffi::OsStr;
-use std::fs::DirBuilder;
+use std::fs::{DirBuilder, OpenOptions};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::ops::ControlFlow;
-use std::os::unix::fs::DirBuilderExt;
+use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -109,23 +109,42 @@ pub fn command_failure(said: &str) -> Failure {
 
 /// The whole conversation as one text: the commands keep nothing between two requests.
 pub fn transcript(request: &Request) -> String {
-    let messages: Vec<_> = request.sent().collect();
-    let Some((last, history)) = messages.split_last() else {
+    let mut images = 0;
+    // The images follow the text, numbered in order.
+    let messages: Vec<_> = request
+        .sent()
+        .map(|message| {
+            let mut content = message.content.clone();
+            if !message.images.is_empty() {
+                let names: Vec<_> = message
+                    .images
+                    .iter()
+                    .map(|_| {
+                        images += 1;
+                        format!("Image {images}")
+                    })
+                    .collect();
+                content.push_str(&format!("\n[attached: {}]", names.join(", ")));
+            }
+            (message.role, content)
+        })
+        .collect();
+    let Some(((_, last), history)) = messages.split_last() else {
         return String::new();
     };
     if history.is_empty() {
-        return last.content.clone();
+        return last.clone();
     }
     let mut text = String::from("Conversation so far:\n");
-    for message in history {
-        let author = match message.role {
+    for (role, content) in history {
+        let author = match role {
             Role::User => "User",
             Role::Assistant => "Assistant",
         };
-        text.push_str(&format!("\n{author}:\n{}\n", message.content));
+        text.push_str(&format!("\n{author}:\n{content}\n"));
     }
     text.push_str("\nAnswer this new message from the user:\n\n");
-    text.push_str(&last.content);
+    text.push_str(last);
     text
 }
 
@@ -239,11 +258,37 @@ fn read_errors(mut output: impl Read + Send + 'static) -> io::Result<Receiver<St
     Ok(receiver)
 }
 
-/// Runs `file` in an empty directory, writes `input` to it and gives each line of its
-/// output to `on_line`. Nothing of its process group is left running on return.
+/// [`run_with`] without any file.
 pub fn run(
     file: &Path,
     args: &[&str],
+    input: &str,
+    cancel: &Cancel,
+    on_line: &mut dyn FnMut(&str) -> ControlFlow<()>,
+) -> Result<End, Failure> {
+    run_with(file, args, &[], input, cancel, on_line)
+}
+
+/// Writes `files`, by name and content, in a directory only the user can read.
+fn write_files(directory: &Path, files: &[(String, &[u8])]) -> io::Result<()> {
+    for (name, content) in files {
+        OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(directory.join(name))?
+            .write_all(content)?;
+    }
+    Ok(())
+}
+
+/// Runs `file` in an empty directory, which only holds `files`, writes `input` to it and gives each line of its
+/// output to `on_line`. Nothing of its process group is left running on return, and the
+/// directory is removed.
+pub fn run_with(
+    file: &Path,
+    args: &[&str],
+    files: &[(String, &[u8])],
     input: &str,
     cancel: &Cancel,
     on_line: &mut dyn FnMut(&str) -> ControlFlow<()>,
@@ -253,6 +298,7 @@ pub fn run(
         return Ok(End::Cancelled);
     }
     let directory = WorkDir::create().map_err(failed)?;
+    write_files(&directory.0, files).map_err(failed)?;
     let mut command = Command::new(file);
     command
         .args(args)

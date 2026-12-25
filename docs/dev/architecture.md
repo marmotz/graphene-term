@@ -156,9 +156,12 @@ src/
                      insert one at a prompt (pure)
     chat.rs          assistant of a pane: its conversation, the provider and model picked
                      (`Choice`), the running request, cancelled when the pane is dropped
+    image.rs         an image attached to a question: PNG kept in memory, its limits and its
+                     scaling down (pure but for the dropped file read)
     panel/           side panel (egui)
       mod.rs         header, conversation, draft doubling as preview, question field
       rich.rs        an answer drawn from its Markdown, the buttons of its commands
+      thumbnails.rs  textures of the images shown, freed once no longer drawn
       layout.rs      terminal, assistant and help side by side, or one area with tabs (pure)
     context.rs       which block or selection an action is about, context of a block, a
                      selection or a description, long texts cut (pure)

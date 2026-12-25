@@ -442,6 +442,9 @@ impl Session {
         let selected = self.assistant_choice();
         let (models, default_model) = self.assistant_models(selected.as_ref());
         let (locality, preview_always, additions) = self.assistant_view(selected.as_ref());
+        let reads_images = selected
+            .as_ref()
+            .is_some_and(|choice| self.reads_images(choice));
         // Taken out of its pane for the frame: the panes to draw borrow the workspace.
         let mut chat = assistant_shown
             .then(|| self.workspace.active_pane_id())
@@ -659,6 +662,7 @@ impl Session {
                             preview_always,
                             prompt,
                             additions,
+                            reads_images,
                         };
                         assistant.show(ui, rect_in_points(rect, scale), lang, view);
                     }

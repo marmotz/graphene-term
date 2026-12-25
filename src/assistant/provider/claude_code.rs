@@ -4,8 +4,9 @@
 use std::ffi::OsString;
 use std::ops::ControlFlow;
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
+use crate::assistant::provider::anthropic;
 use crate::assistant::provider::{
     Addition, Cancel, Event, Failure, Locality, Provider, Request, cli, detail,
 };
@@ -65,6 +66,19 @@ fn arguments<'a>(system: &'a str, model: Option<&'a str>) -> Vec<&'a str> {
         args.extend(["--model", model]);
     }
     args
+}
+
+/// The standard input of a request holding images: one user message, the conversation
+/// then each image under its number.
+fn message(request: &Request) -> String {
+    let mut content = vec![json!({"type": "text", "text": cli::transcript(request)})];
+    let images = request.sent().flat_map(|message| &message.images);
+    for (number, image) in (1..).zip(images) {
+        content.push(json!({"type": "text", "text": format!("Image {number}:")}));
+        content.push(anthropic::image_block(image));
+    }
+    let line = json!({"type": "user", "message": {"role": "user", "content": content}});
+    format!("{line}\n")
 }
 
 /// Reads the `stream-json` events of one answer.
@@ -142,10 +156,16 @@ impl ClaudeCode {
     ) -> Result<Option<Event>, Failure> {
         let file = cli::find(self.command.as_deref(), PROGRAM, self.path.as_deref())?;
         cli::check_version(&file, MINIMUM_VERSION, cancel)?;
-        let args = arguments(&request.system, self.model.as_deref());
+        let mut args = arguments(&request.system, self.model.as_deref());
         let mut reader = Reader::default();
         let mut last = None;
-        let input = cli::transcript(request);
+        // Images only go as a structured message.
+        let input = if request.sent().any(|message| !message.images.is_empty()) {
+            args.extend(["--input-format", "stream-json"]);
+            message(request)
+        } else {
+            cli::transcript(request)
+        };
         let end = cli::run(
             &file,
             &args,

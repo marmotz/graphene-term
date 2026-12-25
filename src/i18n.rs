@@ -29,6 +29,7 @@ use intl_memoizer::concurrent::IntlLangMemoizer;
 use unic_langid::LanguageIdentifier;
 
 use crate::assistant::answer::Refusal;
+use crate::assistant::image::ImageError;
 use crate::assistant::provider::{Addition, Failure};
 use crate::config::{
     AiAuth, AiPreview, AiProviderType, BuiltinEffect, Config, CursorShape, Language,
@@ -1179,6 +1180,11 @@ pub enum Msg {
     AssistantSecretsHint,
     /// The list of what a command adds.
     AssistantAlsoSends(String),
+    AssistantImageError(ImageError),
+    AssistantImageHint,
+    AssistantImagesNotMasked,
+    AssistantRemoveImage,
+    AssistantRemoveImages,
     AssistantAddition(Addition),
     AssistantPlaceholder,
     AssistantSend,
@@ -2308,6 +2314,16 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             "assistant-send-clear"
         }
         Msg::AssistantSecretsHint => "assistant-secrets-hint",
+        Msg::AssistantImageError(error) => match error {
+            ImageError::NotAccepted => "assistant-image-not-accepted",
+            ImageError::TooMany => "assistant-image-too-many",
+            ImageError::TooLarge => "assistant-image-too-large",
+            ImageError::Unreadable => "assistant-image-unreadable",
+        },
+        Msg::AssistantImageHint => "assistant-image-hint",
+        Msg::AssistantImagesNotMasked => "assistant-images-not-masked",
+        Msg::AssistantRemoveImage => "assistant-remove-image",
+        Msg::AssistantRemoveImages => "assistant-remove-images",
         Msg::AssistantAlsoSends(list) => {
             args.set("list", list.as_str());
             "assistant-also-sends"
@@ -4052,6 +4068,11 @@ mod tests {
             Msg::AssistantRefusal(_) => 380,
             Msg::AssistantExecute => 386,
             Msg::AssistantDefaultModel => 387,
+            Msg::AssistantImageError(_) => 388,
+            Msg::AssistantImageHint => 389,
+            Msg::AssistantImagesNotMasked => 390,
+            Msg::AssistantRemoveImage => 391,
+            Msg::AssistantRemoveImages => 392,
             Msg::SshHostPlaceholder => 211,
             Msg::SshHostAdd => 212,
             Msg::SshHostRemove => 213,
@@ -4244,7 +4265,7 @@ mod tests {
             Msg::CreateTrigger => 324,
         }
     }
-    const VARIANT_COUNT: usize = 388;
+    const VARIANT_COUNT: usize = 393;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -5054,6 +5075,14 @@ mod tests {
             Msg::AssistantRefusal(Refusal::CannotKeepLine),
             Msg::AssistantExecute,
             Msg::AssistantDefaultModel,
+            Msg::AssistantImageError(ImageError::NotAccepted),
+            Msg::AssistantImageError(ImageError::TooMany),
+            Msg::AssistantImageError(ImageError::TooLarge),
+            Msg::AssistantImageError(ImageError::Unreadable),
+            Msg::AssistantImageHint,
+            Msg::AssistantImagesNotMasked,
+            Msg::AssistantRemoveImage,
+            Msg::AssistantRemoveImages,
             Msg::AssistantError(Failure::MissingKey),
             Msg::AssistantError(Failure::MissingVariable("KEY".into())),
             Msg::AssistantError(Failure::MissingHeader("x-team".into())),

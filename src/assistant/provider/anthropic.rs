@@ -1,8 +1,12 @@
 //! The Messages API of Anthropic. Pure.
 
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD as BASE64;
 use serde_json::{Value, json};
 
 use super::{Failure, Request, Step, role};
+use crate::assistant::Message;
+use crate::assistant::image::Image;
 
 /// Public API, when `base_url` is not set.
 pub const BASE_URL: &str = "https://api.anthropic.com";
@@ -28,7 +32,7 @@ pub fn headers() -> Vec<(&'static str, String)> {
 pub fn body(model: &str, request: &Request) -> Value {
     let messages: Vec<_> = request
         .sent()
-        .map(|message| json!({"role": role(message.role), "content": message.content}))
+        .map(|message| json!({"role": role(message.role), "content": content(message)}))
         .collect();
     json!({
         "model": model,
@@ -37,6 +41,29 @@ pub fn body(model: &str, request: &Request) -> Value {
         "messages": messages,
         "stream": true,
     })
+}
+
+/// The block of an image.
+pub(super) fn image_block(image: &Image) -> Value {
+    json!({"type": "image", "source": {
+        "type": "base64",
+        "media_type": "image/png",
+        "data": BASE64.encode(image.png()),
+    }})
+}
+
+/// The text alone, or the images then the text.
+fn content(message: &Message) -> Value {
+    if message.images.is_empty() {
+        return json!(message.content);
+    }
+    let text = json!({"type": "text", "text": message.content});
+    message
+        .images
+        .iter()
+        .map(image_block)
+        .chain([text])
+        .collect()
 }
 
 /// What one event of the stream says.

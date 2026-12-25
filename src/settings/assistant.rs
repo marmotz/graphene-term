@@ -512,6 +512,7 @@ pub fn test(provider: Box<dyn Provider>, id: u64, cancel: Cancel, replies: Repli
                 messages: vec![Message {
                     role: Role::User,
                     content: TEST_PROMPT.to_owned(),
+                    images: Vec::new(),
                 }],
             };
             let mut result = Err(Failure::Interrupted);

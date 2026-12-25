@@ -154,6 +154,7 @@ fn the_history_is_one_text_ending_with_the_question() {
     let message = |role, content: &str| Message {
         role,
         content: content.to_owned(),
+        images: Vec::new(),
     };
     let mut request = Request {
         session: uuid::Uuid::nil(),

@@ -118,6 +118,31 @@ rilevamento non trova tutti i segreti: leggere l'anteprima.
 Dopo un cambio di fornitore, l'anteprima mostra anche i messaggi precedenti, che il nuovo non
 ha mai ricevuto.
 
+## Immagini
+
+Puoi allegare schermate o altre immagini a una domanda:
+
+- Copia l'immagine e incollala con `Ctrl+V` (o la tua scorciatoia per incollare) quando il
+  pannello ha la tastiera.
+- Oppure rilascia un file PNG sulla finestra con il pannello aperto. Wayland non consegna a
+  Graphene i file rilasciati: lì incolla l'immagine.
+
+Ogni immagine appare come miniatura sopra la domanda; `×` la rimuove. Una domanda accetta al
+massimo 4 immagini e una conversazione 16. Le immagini oltre 2576 pixel vengono ridotte.
+
+Un modello riceve immagini solo se **Accetta immagini** è selezionata per esso nelle
+impostazioni. Con un altro modello non si allega nulla, e una conversazione che contiene
+immagini non può essergli inviata finché non scegli **Rimuovi le immagini** o torni al
+precedente.
+
+**I segreti nelle immagini non vengono mascherati**: guardale prima di inviare. Una domanda
+con immagini non parte mai da sola, e l'anteprima le mostra. Vengono inviate di nuovo con
+ogni domanda successiva della conversazione.
+
+Graphene tiene le immagini solo in memoria e le perde con il riquadro. Codex legge immagini
+solo da file: vengono scritte nella directory privata e vuota della richiesta, leggibili solo
+da te, e rimosse alla fine.
+
 ## Risposte e comandi
 
 Le risposte sono mostrate formattate: testo, elenchi e codice. Le immagini e l'HTML restano

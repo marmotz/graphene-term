@@ -1282,6 +1282,7 @@ impl App {
                 }
             }
             WindowEvent::RedrawRequested => session.redraw(),
+            WindowEvent::DroppedFile(path) => session.drop_on_assistant(&path),
             _ => {}
         }
         session.follow_ime_target();

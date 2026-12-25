@@ -7,7 +7,6 @@ use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{Key, NamedKey};
 
 use crate::input::Action;
-use crate::platform::clipboard;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::settings;
 use crate::terminal::layout::Rect;
@@ -128,7 +127,7 @@ impl Session {
     }
 
     /// Hands the egui layer an event made by a shortcut of the window.
-    fn egui_push(&mut self, event: egui::Event) {
+    pub(super) fn egui_push(&mut self, event: egui::Event) {
         if let Some(layer) = self.egui.as_mut() {
             layer.push_event(event);
         }
@@ -180,13 +179,7 @@ impl Session {
                 return false;
             }
             Some(HelpKey::Shortcut(Action::Paste)) => {
-                if let Some(text) = self
-                    .clipboard
-                    .as_mut()
-                    .and_then(|c| clipboard::text_or_log(c.get_text(), log::Level::Warn))
-                {
-                    self.egui_push(egui::Event::Paste(text));
-                }
+                self.paste_in_assistant();
                 return false;
             }
             Some(HelpKey::Shortcut(action)) if !self.settings_shown() => {

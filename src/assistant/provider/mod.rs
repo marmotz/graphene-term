@@ -282,8 +282,31 @@ fn read_stream(
     });
 }
 
+/// Longest run of base64 characters kept: a server may echo an image of the request.
+const BASE64_RUN: usize = 100;
+
+fn hide_data(text: &str) -> String {
+    let data = |c: char| c.is_ascii_alphanumeric() || matches!(c, '+' | '/' | '=');
+    let mut hidden = String::new();
+    let mut rest = text;
+    while let Some(start) = rest.find(data) {
+        hidden.push_str(&rest[..start]);
+        rest = &rest[start..];
+        let end = rest.find(|c| !data(c)).unwrap_or(rest.len());
+        // Encoded data mixes the cases, unlike a long separator or a repeated letter.
+        let run = &rest[..end];
+        let encoded = end > BASE64_RUN
+            && run.contains(|c: char| c.is_ascii_uppercase())
+            && run.contains(|c: char| c.is_ascii_lowercase());
+        hidden.push_str(if encoded { "[data]" } else { run });
+        rest = &rest[end..];
+    }
+    hidden.push_str(rest);
+    hidden
+}
+
 /// `text`, from a server or the system, fit to be shown: secrets masked, those of the
-/// request removed, then cut.
+/// request removed, image data hidden, then cut.
 fn detail(text: &str, secrets: &[&Secret]) -> String {
     let mut text = text.to_owned();
     for secret in secrets.iter().map(|secret| secret.expose()) {
@@ -291,7 +314,9 @@ fn detail(text: &str, secrets: &[&Secret]) -> String {
             text = text.replace(secret, "[key]");
         }
     }
-    let masked = Masker::default().mask(&text, &BTreeSet::new()).text;
+    let masked = Masker::default()
+        .mask(&hide_data(&text), &BTreeSet::new())
+        .text;
     masked.trim().chars().take(DETAIL_CHARS).collect()
 }
 

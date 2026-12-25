@@ -110,7 +110,8 @@ décommenter la ligne ci-dessous.
   trousseau du système. Ce qui part vers un fournisseur distant est montré avant, secrets masqués, et
   l'assistant n'exécute rien. À votre clic, une commande proposée est insérée à l’invite, ou
   exécutée en conservant ce que vous aviez saisi, et une commande en échec peut être expliquée ou corrigée depuis son bloc :
-  [assistant](docs/fr/assistant.md).
+  Des captures d'écran peuvent être collées ou déposées dans une question, pour les modèles
+  qui acceptent les images : [assistant](docs/fr/assistant.md).
 - **Guide d'utilisation intégré** : cette documentation dans un panneau à droite de la
   fenêtre, hors ligne et avec recherche, clair ou sombre, en anglais, français, espagnol, allemand ou
   italien, ouvert avec `Ctrl+Shift+F1`, avec un aide-mémoire des raccourcis en usage

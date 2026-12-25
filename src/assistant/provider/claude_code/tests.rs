@@ -1,3 +1,5 @@
+use crate::assistant::image::tests::image;
+use serde_json::Value;
 use std::time::{Duration, Instant};
 
 use super::*;
@@ -31,6 +33,7 @@ fn request() -> Request {
         messages: vec![Message {
             role: Role::User,
             content: "question".to_owned(),
+            images: Vec::new(),
         }],
     }
 }
@@ -199,4 +202,24 @@ fn the_real_claude_answers_without_tools() {
     real.command = None;
     let events = answer(&ClaudeCode::new(&real).expect("provider"));
     assert_eq!(events.last(), Some(&Event::Done), "{events:?}");
+}
+
+#[test]
+fn images_are_sent_as_a_structured_message_with_the_same_restrictions() {
+    let fakes = Fakes::new("claude-images");
+    let claude = claude(&fakes, "true");
+    let mut request = request();
+    request.messages[0].images = vec![image()];
+    claude.run(&request, &Cancel::default(), &mut |_| {});
+    let args = fakes.read("args");
+    assert!(args.contains("--input-format\nstream-json\n"), "{args}");
+    assert!(
+        args.starts_with("-p\n--tools\n\n--strict-mcp-config\n"),
+        "{args}"
+    );
+    let sent: Value = serde_json::from_str(&fakes.read("input")).expect("one line of JSON");
+    let content = &sent["message"]["content"];
+    assert_eq!(content[0]["text"], "question\n[attached: Image 1]");
+    assert_eq!(content[1]["text"], "Image 1:");
+    assert_eq!(content[2]["source"]["media_type"], "image/png");
 }

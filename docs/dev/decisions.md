@@ -1376,6 +1376,26 @@ Codex has no option which removes every tool, and no event listing them:
 - An ignored test replays tool calls against the installed `codex`, with a fake server and an
   empty home, so without an account: run it before each release.
 
+### Images of the assistant: PNG in memory
+
+An image is decoded then encoded again as PNG when attached, which drops its metadata, and
+is only kept in the draft and in the messages of its pane. Its type has no `Debug`, and long
+base64 runs a server echoes are hidden from error details, which are logged.
+
+- Only PNG files are read: the `png` crate is already there, and screenshots are PNG. A
+  clipboard image arrives as pixels.
+- Limits: 4 per question; 16 and 20 MiB per request, the history included; 2576 pixels on the
+  longest side (the largest a model reads without scaling it down itself); 5 MiB each.
+- The HTTP APIs get them in the message, before its text. Claude Code gets one structured
+  user message (`--input-format stream-json`) on its standard input, with the same
+  restrictions. Codex only takes files (`--image`): they are written with mode 0600 in the
+  private directory of the request and removed with it.
+- Secrets cannot be masked in pixels: a question holding images never leaves by itself, the
+  preview shows them and says so.
+- A model without **Accepts images** gets none: the sending is refused until they are removed.
+- winit gives no dropped file on Wayland, nor the position of a drop anywhere: a file dropped
+  on the window goes to the assistant while its panel is open.
+
 ### List of models: only on a click
 
 `Api::models` asks `<base_url>/models` (`/v1/models?limit=1000` for Anthropic, whose pages

@@ -5,6 +5,7 @@
 pub mod answer;
 pub mod chat;
 pub mod context;
+pub mod image;
 pub mod panel;
 pub mod prompt;
 pub mod provider;
@@ -14,6 +15,7 @@ pub mod worker;
 use std::collections::BTreeSet;
 
 use crate::assistant::context::Context;
+use crate::assistant::image::{Image, ImageError};
 use crate::assistant::provider::Failure;
 use crate::assistant::secrets::Masker;
 
@@ -50,6 +52,8 @@ pub struct Message {
     pub role: Role,
     /// For a user message, exactly what was sent: masked and cut.
     pub content: String,
+    /// The images of a user message.
+    pub images: Vec<Image>,
 }
 
 /// The next request, before it is sent.
@@ -62,6 +66,8 @@ pub struct Draft {
     pub context: Option<Context>,
     /// Numbers of the secrets sent in clear, for this request only.
     pub restored: BTreeSet<usize>,
+    /// The images attached to the question: no secret is masked in them.
+    pub images: Vec<Image>,
 }
 
 impl Draft {
@@ -71,6 +77,7 @@ impl Draft {
             question: String::new(),
             context,
             restored: BTreeSet::new(),
+            images: Vec::new(),
         }
     }
 }
@@ -132,6 +139,55 @@ impl Conversation {
         self.draft = draft;
     }
 
+    /// Takes `draft` in place of the current one, whose images it keeps.
+    pub fn replace_draft(&mut self, mut draft: Draft) {
+        if let Some(old) = self.draft.take() {
+            draft.images = old.images;
+        }
+        self.draft = Some(draft);
+    }
+
+    /// Attaches `image` to the draft, a free question when there is none.
+    pub fn attach(&mut self, image: Image) -> Result<(), ImageError> {
+        let drafted = self.draft.as_ref().map_or(&[][..], |draft| &draft.images);
+        let resent = self.messages.iter().flat_map(|message| &message.images);
+        let (count, bytes) = resent.chain(drafted).fold((0, 0), |(count, bytes), image| {
+            (count + 1, bytes + image.png().len())
+        });
+        if drafted.len() >= image::MAX_PER_QUESTION || count >= image::MAX_PER_REQUEST {
+            return Err(ImageError::TooMany);
+        }
+        if bytes + image.png().len() > image::MAX_REQUEST_BYTES {
+            return Err(ImageError::TooLarge);
+        }
+        self.draft
+            .get_or_insert_with(|| Draft::new(Action::Ask, None))
+            .images
+            .push(image);
+        Ok(())
+    }
+
+    /// Whether the next request would send an image, attached or resent.
+    pub fn holds_images(&self) -> bool {
+        self.draft
+            .as_ref()
+            .is_some_and(|draft| !draft.images.is_empty())
+            || self
+                .messages
+                .iter()
+                .any(|message| !message.images.is_empty())
+    }
+
+    /// Removes the images of the draft and of the earlier messages.
+    pub fn remove_images(&mut self) {
+        if let Some(draft) = &mut self.draft {
+            draft.images.clear();
+        }
+        for message in &mut self.messages {
+            message.images.clear();
+        }
+    }
+
     /// The exact content the draft would send, `None` without a draft.
     pub fn preview(&self) -> Option<Preview> {
         let draft = self.draft.as_ref()?;
@@ -162,10 +218,12 @@ impl Conversation {
         let preview = self.preview()?;
         let content = preview.content;
         self.masker = preview.masker;
+        let images = draft.images.clone();
         self.sent = self.draft.take();
         self.messages.push(Message {
             role: Role::User,
             content,
+            images,
         });
         self.requests += 1;
         let id = RequestId(self.requests);
@@ -215,6 +273,7 @@ impl Conversation {
             self.messages.push(Message {
                 role: Role::Assistant,
                 content: answer,
+                images: Vec::new(),
             });
         }
         self.state = state;
@@ -224,6 +283,7 @@ impl Conversation {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::assistant::image::tests::image;
 
     fn asking(question: &str) -> Conversation {
         let mut conversation = Conversation::default();
@@ -341,5 +401,45 @@ mod tests {
         let preview = conversation.preview().expect("a draft");
         assert!(!preview.content.contains("hunter22"), "{}", preview.content);
         assert!(preview.content.contains("is [secret 1] weak?"));
+    }
+
+    #[test]
+    fn images_follow_the_question_and_come_back_with_the_draft() {
+        let mut conversation = Conversation::default();
+        assert!(!conversation.holds_images());
+        conversation.attach(image()).expect("attached");
+        conversation.replace_draft(Draft::new(Action::Explain, None));
+        let draft = conversation.draft().expect("a draft");
+        assert_eq!((draft.action, draft.images.len()), (Action::Explain, 1));
+        let id = conversation.send().expect("sent");
+        conversation.fail(id, Failure::Refused);
+        assert_eq!(conversation.draft().map(|d| d.images.len()), Some(1));
+        let id = conversation.send().expect("sent");
+        conversation.receive(id, "seen");
+        conversation.finish(id);
+        assert_eq!(conversation.messages()[0].images.len(), 1);
+        assert!(conversation.holds_images(), "resent with the next question");
+        conversation.remove_images();
+        assert!(!conversation.holds_images());
+    }
+
+    #[test]
+    fn a_question_and_a_request_take_a_limited_number_of_images() {
+        let mut conversation = Conversation::default();
+        let mut attached = 0;
+        while attached < image::MAX_PER_REQUEST {
+            for _ in 0..image::MAX_PER_QUESTION {
+                conversation.attach(image()).expect("attached");
+                attached += 1;
+            }
+            assert_eq!(conversation.attach(image()), Err(ImageError::TooMany));
+            if let Some(draft) = conversation.draft_mut() {
+                draft.question = "what?".into();
+            }
+            let id = conversation.send().expect("sent");
+            conversation.receive(id, "that");
+            conversation.finish(id);
+        }
+        assert_eq!(conversation.attach(image()), Err(ImageError::TooMany));
     }
 }

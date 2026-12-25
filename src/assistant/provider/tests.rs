@@ -101,12 +101,17 @@ fn api(kind: AiProviderType, base_url: &str, key: Option<&str>) -> Api {
     Api::new("name", &provider(kind, base_url), keychain(key)).expect("an API")
 }
 
+use crate::assistant::image::tests::image;
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD as BASE64;
+
 const SESSION: Uuid = Uuid::from_u128(7);
 
 fn request() -> Request {
     let message = |role, content: &str| Message {
         role,
         content: content.to_owned(),
+        images: Vec::new(),
     };
     Request {
         session: SESSION,
@@ -599,4 +604,34 @@ fn a_list_of_models_which_cannot_be_read_is_an_error() {
         assert_eq!(models("200 OK", body), Err(Failure::NoModelList), "{body}");
     }
     assert_eq!(models("200 OK", r#"{"data":[]}"#), Ok(Vec::new()));
+}
+
+#[test]
+fn images_go_before_the_text_of_their_message() {
+    let mut request = request();
+    request.messages[0].images = vec![image()];
+    let data = BASE64.encode(request.messages[0].images[0].png());
+    let body = openai::body("model", &request);
+    assert_eq!(
+        body["messages"][1]["content"],
+        serde_json::json!([
+            {"type": "image_url", "image_url": {"url": format!("data:image/png;base64,{data}")}},
+            {"type": "text", "text": "first"},
+        ])
+    );
+    assert_eq!(body["messages"][2]["content"], "second");
+    let body = anthropic::body("model", &request);
+    assert_eq!(
+        body["messages"][0]["content"],
+        serde_json::json!([
+            {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": data}},
+            {"type": "text", "text": "first"},
+        ])
+    );
+}
+
+#[test]
+fn image_data_echoed_by_a_server_is_not_kept() {
+    let said = format!("bad image {} here", "QUJDabc1".repeat(30));
+    assert_eq!(detail(&said, &[]), "bad image [data] here");
 }

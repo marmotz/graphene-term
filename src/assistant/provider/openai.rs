@@ -1,9 +1,12 @@
 //! The chat completions format of OpenAI, also served by Ollama and compatible
 //! services. Pure.
 
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD as BASE64;
 use serde_json::{Value, json};
 
 use super::{Failure, Request, Step, role};
+use crate::assistant::Message;
 
 /// Public API, when `base_url` is not set.
 pub const BASE_URL: &str = "https://api.openai.com/v1";
@@ -21,12 +24,25 @@ pub fn body(model: &str, request: &Request) -> Value {
     let system = json!({"role": "system", "content": request.system});
     let messages = request
         .sent()
-        .map(|message| json!({"role": role(message.role), "content": message.content}));
+        .map(|message| json!({"role": role(message.role), "content": content(message)}));
     json!({
         "model": model,
         "messages": std::iter::once(system).chain(messages).collect::<Vec<_>>(),
         "stream": true,
     })
+}
+
+/// The text alone, or the images then the text.
+fn content(message: &Message) -> Value {
+    if message.images.is_empty() {
+        return json!(message.content);
+    }
+    let images = message.images.iter().map(|image| {
+        let url = format!("data:image/png;base64,{}", BASE64.encode(image.png()));
+        json!({"type": "image_url", "image_url": {"url": url}})
+    });
+    let text = json!({"type": "text", "text": message.content});
+    images.chain([text]).collect()
 }
 
 /// What one event of the stream says.

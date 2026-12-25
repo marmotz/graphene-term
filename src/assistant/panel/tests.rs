@@ -2,6 +2,7 @@ use egui::{Pos2, RawInput, Shape, pos2, vec2};
 
 use super::*;
 use crate::assistant::context::Context;
+use crate::assistant::image::tests::image;
 use crate::assistant::provider::{Event, Failure};
 
 /// Every text of a frame of `panel` showing `chat`.
@@ -47,6 +48,7 @@ fn drawn(panel: &mut AssistantPanel, chat: Option<&mut Chat>, view: Seen) -> Vec
                 preview_always: false,
                 additions: view.additions,
                 prompt: view.prompt,
+                reads_images: view.reads_images,
             };
             panel.show(ui, rect, Lang::EnUs, view);
         });
@@ -71,6 +73,7 @@ struct Seen {
     models: &'static [Option<&'static str>],
     model: Option<&'static str>,
     default_model: Option<&'static str>,
+    reads_images: bool,
 }
 
 const REMOTE: Seen = Seen {
@@ -85,6 +88,7 @@ const REMOTE: Seen = Seen {
     models: &[None],
     model: None,
     default_model: None,
+    reads_images: false,
 };
 
 fn has(texts: &[String], part: &str) -> bool {
@@ -273,4 +277,121 @@ fn the_models_are_offered_beside_the_provider_when_there_is_a_choice() {
         ..two
     };
     assert!(has(&drawn(&mut panel, None, command), "Default model"));
+}
+
+const SEEING: Seen = Seen {
+    reads_images: true,
+    ..REMOTE
+};
+
+/// Number of textured images among the shapes of a frame of `chat`.
+fn pictures(panel: &mut AssistantPanel, chat: &mut Chat, events: Vec<egui::Event>) -> usize {
+    let ctx = egui::Context::default();
+    let size = vec2(1000.0, 900.0);
+    let rect = Rect::from_min_max(pos2(600.0, 20.0), pos2(1000.0, 880.0));
+    let providers = ["work".to_owned()];
+    let selected = Choice::of("work");
+    let mut count = 0;
+    let mut events = Some(events);
+    for _ in 0..6 {
+        let input = RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)),
+            events: events.take().unwrap_or_default(),
+            ..RawInput::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| {
+            let view = View {
+                chat: Some(&mut *chat),
+                providers: &providers,
+                selected: Some(&selected),
+                models: &[None],
+                default_model: None,
+                locality: Some(Locality::Remote),
+                preview_always: false,
+                additions: &[],
+                prompt: REMOTE.prompt,
+                reads_images: true,
+            };
+            panel.show(ui, rect, Lang::EnUs, view);
+        });
+        output.textures_delta.clear();
+        count = output
+            .shapes
+            .iter()
+            .filter(|clipped| match &clipped.shape {
+                Shape::Rect(shape) => shape.brush.is_some(),
+                Shape::Mesh(mesh) => mesh.texture_id != egui::TextureId::default(),
+                _ => false,
+            })
+            .count();
+    }
+    count
+}
+
+#[test]
+fn a_pasted_image_is_shown_in_the_draft_and_in_what_will_be_sent() {
+    let mut chat = Chat::default();
+    let mut panel = AssistantPanel::default();
+    let pasted = || {
+        let color = egui::ColorImage::filled([8, 8], egui::Color32::RED);
+        vec![egui::Event::PasteImage(std::sync::Arc::new(color))]
+    };
+    // Without the keyboard, the paste is not for the panel.
+    assert_eq!(pictures(&mut panel, &mut chat, pasted()), 0);
+    assert!(!chat.conversation.holds_images());
+    panel.focused = true;
+    // Once in the draft, once in the preview.
+    assert_eq!(pictures(&mut panel, &mut chat, pasted()), 2);
+    let texts = drawn(&mut panel, Some(&mut chat), SEEING);
+    for part in [
+        "Content to be sent",
+        "Secrets in images are not masked",
+        "\u{d7}",
+    ] {
+        assert!(has(&texts, part), "{part} not in {texts:?}");
+    }
+}
+
+#[test]
+fn a_model_without_images_refuses_them_and_offers_to_remove_them() {
+    let mut chat = explaining("ls");
+    let mut panel = AssistantPanel::default();
+    panel.attach(&mut chat, Ok(image()), false);
+    assert!(!chat.conversation.holds_images());
+    let texts = drawn(&mut panel, Some(&mut chat), REMOTE);
+    assert!(has(&texts, "does not accept images"), "{texts:?}");
+    assert!(!has(&texts, "Remove the images"), "{texts:?}");
+
+    // Attached to another model, then kept in the history.
+    panel.attach(&mut chat, Ok(image()), true);
+    let sending = chat.start(&Choice::of("work")).expect("sent");
+    chat.receive(sending.id, Event::Text("a cat".into()));
+    chat.receive(sending.id, Event::Done);
+    let texts = drawn(&mut panel, Some(&mut chat), REMOTE);
+    for part in ["does not accept images", "Remove the images"] {
+        assert!(has(&texts, part), "{part} not in {texts:?}");
+    }
+    let texts = drawn(&mut panel, Some(&mut chat), SEEING);
+    assert!(!has(&texts, "does not accept images"), "{texts:?}");
+    assert!(has(&texts, "Paste an image to attach it"), "{texts:?}");
+}
+
+#[test]
+fn the_history_shown_to_another_provider_holds_its_images() {
+    let mut chat = Chat::default();
+    let mut panel = AssistantPanel::default();
+    panel.attach(&mut chat, Ok(image()), true);
+    if let Some(draft) = chat.conversation.draft_mut() {
+        draft.question = "what?".into();
+    }
+    let sending = chat.start(&Choice::of("other")).expect("sent");
+    chat.receive(sending.id, Event::Text("a cat".into()));
+    chat.receive(sending.id, Event::Done);
+    let mut draft = Draft::new(Action::Ask, None);
+    draft.question = "sure?".into();
+    chat.conversation.set_draft(Some(draft));
+    // Under its message, and again in the history to be sent.
+    assert_eq!(pictures(&mut panel, &mut chat, Vec::new()), 2);
+    let texts = drawn(&mut panel, Some(&mut chat), SEEING);
+    assert!(has(&texts, "Secrets in images are not masked"), "{texts:?}");
 }

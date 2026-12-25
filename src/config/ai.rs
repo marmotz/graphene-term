@@ -180,10 +180,6 @@ impl AiProvider {
     }
 
     /// Whether the model asked when `picked` was chosen reads images.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used once images can be attached to a question")
-    )]
     pub fn reads_images(&self, picked: Option<&str>) -> bool {
         let asked = self.offered(picked).or(self.model.as_deref());
         self.models

@@ -5,6 +5,7 @@
 
 pub mod layout;
 mod rich;
+mod thumbnails;
 
 #[cfg(test)]
 mod tests;
@@ -18,7 +19,9 @@ use egui::{
 
 use crate::assistant::answer::Prompt;
 use crate::assistant::chat::{Chat, Choice};
+use crate::assistant::image::{Image, ImageError, Pixels};
 use crate::assistant::panel::layout::Side;
+use crate::assistant::panel::thumbnails::Thumbnails;
 use crate::assistant::provider::{Addition, Locality};
 use crate::assistant::{Action, Draft, Role, State};
 use crate::help::MIN_WIDTH;
@@ -51,6 +54,8 @@ pub struct View<'a> {
     pub additions: &'a [Addition],
     /// What the shell of the pane can receive.
     pub prompt: Prompt,
+    /// Whether the model chosen accepts images.
+    pub reads_images: bool,
 }
 
 /// What the user asked in the last frames.
@@ -85,6 +90,9 @@ pub struct AssistantPanel {
     /// Give the question field the keyboard in the next frame.
     focus_question: bool,
     requests: Requests,
+    /// Why the last image was not attached.
+    notice: Option<ImageError>,
+    thumbnails: Thumbnails,
 }
 
 impl Default for AssistantPanel {
@@ -96,6 +104,8 @@ impl Default for AssistantPanel {
             resizing: false,
             focus_question: false,
             requests: Requests::default(),
+            notice: None,
+            thumbnails: Thumbnails::default(),
         }
     }
 }
@@ -122,6 +132,19 @@ impl AssistantPanel {
         self.focused = false;
         self.resizing = false;
         self.focus_question = false;
+        self.notice = None;
+        self.thumbnails = Thumbnails::default();
+    }
+
+    /// Attaches `image` to the draft of `chat`, when the model `reads` images, else
+    /// says why not.
+    pub fn attach(&mut self, chat: &mut Chat, image: Result<Image, ImageError>, reads: bool) {
+        let attached = if reads {
+            image.and_then(|image| chat.conversation.attach(image))
+        } else {
+            Err(ImageError::NotAccepted)
+        };
+        self.notice = attached.err();
     }
 
     /// The width wanted, in logical points.
@@ -173,17 +196,109 @@ impl AssistantPanel {
                     .stick_to_bottom(true)
                     .show(ui, |ui| {
                         if let Some(chat) = &mut chat {
-                            conversation(ui, lang, chat, view.prompt, &mut self.requests);
+                            conversation(
+                                ui,
+                                lang,
+                                chat,
+                                view.prompt,
+                                &mut self.requests,
+                                &mut self.thumbnails,
+                            );
                             if !chat.is_running() {
                                 let history =
                                     view.selected.is_some_and(|to| chat.shows_history(to));
-                                preview(ui, lang, chat, &view, history);
+                                preview(ui, lang, chat, &view, history, &mut self.thumbnails);
                             }
                         }
                     });
             });
             self.grip(ui, rect);
         });
+        // The textures of what is no longer shown are freed.
+        self.thumbnails.keep_shown();
+    }
+
+    /// Attaches the images egui got from a paste in the panel.
+    fn pasted(&mut self, ui: &Ui, chat: &mut Chat, reads: bool) {
+        if !self.focused {
+            return;
+        }
+        let images: Vec<_> = ui.input(|input| {
+            input
+                .events
+                .iter()
+                .filter_map(|event| match event {
+                    egui::Event::PasteImage(image) => Some(image.clone()),
+                    _ => None,
+                })
+                .collect()
+        });
+        for image in images {
+            let pixels = Pixels {
+                width: u32::try_from(image.width()).unwrap_or(u32::MAX),
+                height: u32::try_from(image.height()).unwrap_or(u32::MAX),
+                rgba: image
+                    .pixels
+                    .iter()
+                    .flat_map(|color| color.to_srgba_unmultiplied())
+                    .collect(),
+            };
+            self.attach(chat, Image::from_pixels(pixels), reads);
+        }
+    }
+
+    /// The images of the draft, each with its removal, and why one cannot be used.
+    fn attachments(&mut self, ui: &mut Ui, lang: Lang, chat: &mut Chat, view: &View<'_>) {
+        let images = chat
+            .conversation
+            .draft()
+            .map_or(&[][..], |draft| &draft.images);
+        let mut removed = None;
+        if !images.is_empty() {
+            ui.horizontal_wrapped(|ui| {
+                for (index, image) in images.iter().enumerate() {
+                    ui.horizontal_top(|ui| {
+                        ui.spacing_mut().item_spacing.x = 2.0;
+                        self.thumbnails.show(ui, image);
+                        if ui
+                            .show_button(UiText::symbol("\u{d7}"))
+                            .on_hover_text(i18n::text(lang, &Msg::AssistantRemoveImage))
+                            .clicked()
+                        {
+                            removed = Some(index);
+                        }
+                    });
+                }
+            });
+        }
+        if let (Some(index), Some(draft)) = (removed, chat.conversation.draft_mut()) {
+            draft.images.remove(index);
+            self.notice = None;
+        }
+        if view.reads_images && self.notice == Some(ImageError::NotAccepted) {
+            self.notice = None;
+        }
+        let refused =
+            view.selected.is_some() && !view.reads_images && chat.conversation.holds_images();
+        let error = if refused {
+            Some(ImageError::NotAccepted)
+        } else {
+            self.notice
+        };
+        if let Some(error) = error {
+            let color = ui.visuals().warn_fg_color;
+            let message = Msg::AssistantImageError(error);
+            ui.show_label(i18n::text(lang, &message).color(color).small());
+        }
+        if refused
+            && !chat.is_running()
+            && ui
+                .show_button(i18n::text(lang, &Msg::AssistantRemoveImages))
+                .clicked()
+        {
+            chat.conversation.remove_images();
+            self.notice = None;
+        }
     }
 
     fn header(&mut self, ui: &mut Ui, lang: Lang, view: &View<'_>) {
@@ -264,13 +379,17 @@ impl AssistantPanel {
             }
             State::Idle | State::Running(_) => {}
         }
+        self.pasted(ui, chat, view.reads_images);
+        self.attachments(ui, lang, chat, view);
         let running = chat.is_running();
+        let refused = !view.reads_images && chat.conversation.holds_images();
         let draft = chat.conversation.draft();
         let mut question = draft
             .map(|draft| draft.question.clone())
             .unwrap_or_default();
         let sendable = view.selected.is_some()
             && !running
+            && !refused
             && draft.map_or(!question.trim().is_empty(), |draft| {
                 !draft.action.needs_question() || !draft.question.trim().is_empty()
             });
@@ -286,6 +405,7 @@ impl AssistantPanel {
             response.request_focus();
         }
         if response.changed() {
+            self.notice = None;
             match chat.conversation.draft_mut() {
                 Some(draft) => draft.question.clone_from(&question),
                 None => {
@@ -311,7 +431,13 @@ impl AssistantPanel {
                     .clicked();
                 if sendable && (clicked || entered) {
                     self.requests.send = true;
+                    self.notice = None;
                 }
+            }
+            if view.reads_images && !running {
+                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                    ui.show_label(i18n::text(lang, &Msg::AssistantImageHint).weak().small());
+                });
             }
         });
     }
@@ -349,7 +475,14 @@ impl AssistantPanel {
 }
 
 /// The messages of the conversation, then the answer being received.
-fn conversation(ui: &mut Ui, lang: Lang, chat: &Chat, prompt: Prompt, requests: &mut Requests) {
+fn conversation(
+    ui: &mut Ui,
+    lang: Lang,
+    chat: &Chat,
+    prompt: Prompt,
+    requests: &mut Requests,
+    thumbnails: &mut Thumbnails,
+) {
     for (index, message) in chat.conversation.messages().iter().enumerate() {
         let author = match message.role {
             Role::User => Msg::AssistantYou,
@@ -368,6 +501,7 @@ fn conversation(ui: &mut Ui, lang: Lang, chat: &Chat, prompt: Prompt, requests: 
         } else {
             ui.show_label(UiText::user(&message.content));
         }
+        thumbnails.row(ui, &message.images);
         ui.add_space(8.0);
     }
     if chat.is_running() {
@@ -388,14 +522,20 @@ fn conversation(ui: &mut Ui, lang: Lang, chat: &Chat, prompt: Prompt, requests: 
 /// What the draft will send, under the conversation, when it is more than the text typed: the context, the
 /// masked secrets and, after a change of provider, the history. Shown open before a
 /// sending that leaves this computer.
-fn preview(ui: &mut Ui, lang: Lang, chat: &mut Chat, view: &View<'_>, history: bool) {
+fn preview(
+    ui: &mut Ui,
+    lang: Lang,
+    chat: &mut Chat,
+    view: &View<'_>,
+    history: bool,
+    thumbnails: &mut Thumbnails,
+) {
     let Some(preview) = chat.conversation.preview() else {
         return;
     };
-    let typed = chat
-        .conversation
-        .draft()
-        .map_or("", |draft| draft.question.trim());
+    let draft = chat.conversation.draft();
+    let typed = draft.map_or("", |draft| draft.question.trim());
+    let images = draft.map_or(&[][..], |draft| &draft.images);
     if !view.additions.is_empty() {
         let list = view
             .additions
@@ -409,7 +549,7 @@ fn preview(ui: &mut Ui, lang: Lang, chat: &mut Chat, view: &View<'_>, history: b
                 .small(),
         );
     }
-    if preview.content == typed && !history {
+    if preview.content == typed && !history && images.is_empty() {
         return;
     }
     let open = view.preview_always || view.locality != Some(Locality::Local);
@@ -433,12 +573,27 @@ fn preview(ui: &mut Ui, lang: Lang, chat: &mut Chat, view: &View<'_>, history: b
                                 );
                                 for message in chat.conversation.messages() {
                                     ui.add(Label::new(marked(ui, &message.content)));
+                                    thumbnails.row(ui, &message.images);
                                     ui.separator();
                                 }
                             }
                             ui.add(Label::new(marked(ui, &preview.content)));
+                            thumbnails.row(ui, images);
                         });
                 });
+            let resent = history
+                && chat
+                    .conversation
+                    .messages()
+                    .iter()
+                    .any(|message| !message.images.is_empty());
+            if resent || !images.is_empty() {
+                ui.show_label(
+                    i18n::text(lang, &Msg::AssistantImagesNotMasked)
+                        .weak()
+                        .small(),
+                );
+            }
         });
     if preview.secrets.is_empty() {
         return;

@@ -115,6 +115,30 @@ find every secret: read the preview.
 After a change of provider, the preview also shows the earlier messages, which the new one
 never received.
 
+## Images
+
+You can attach screenshots or other images to a question:
+
+- Copy the image, then paste it with `Ctrl+V` (or your paste shortcut) while the panel has
+  the keyboard.
+- Or drop a PNG file on the window while the panel is open. Wayland does not deliver
+  dropped files to Graphene: paste the image there.
+
+Each image shows as a thumbnail above the question; `×` removes it. A question takes at
+most 4 images and a conversation 16. Images larger than 2576 pixels are scaled down.
+
+A model takes images only when **Accepts images** is ticked for it in the settings. With
+another model, nothing is attached, and a conversation that holds images cannot be sent to
+it until you choose **Remove the images** or switch back.
+
+**Secrets in images are not masked**: look at them before sending. A question with images
+never leaves by itself, and the preview shows them. They are sent again with each following
+question of the conversation.
+
+Graphene keeps images in memory only and loses them with the pane. Codex only reads images
+from files: they are written in the private, empty directory of the request, readable by
+you alone, and removed when it ends.
+
 ## Answers and commands
 
 Answers are shown formatted: text, lists and code. Images and HTML stay text and nothing is

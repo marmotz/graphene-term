@@ -100,7 +100,8 @@ uncomment the line below.
   keychain. The content sent to a remote provider is previewed, secrets masked, and the
   assistant runs nothing. On your click, a proposed command is inserted at the prompt, or
   executed while what you had typed is kept, and a failed command can
-  be explained or fixed from its block: [assistant](docs/en/assistant.md).
+  be explained or fixed from its block. Screenshots can be pasted or dropped into a
+  question for models that accept images: [assistant](docs/en/assistant.md).
 - **Built-in user guide**: this documentation in a panel on the right of the window,
   offline and searchable, light or dark, in English, French, Spanish, German or Italian, opened with
   `Ctrl+Shift+F1`, with a cheat sheet of the shortcuts in use (`Ctrl+Shift+?`):

@@ -119,6 +119,30 @@ encuentra todos los secretos: revise la vista previa.
 Tras cambiar de proveedor, la vista previa muestra también los mensajes anteriores, que el
 nuevo nunca recibió.
 
+## Imágenes
+
+Puede adjuntar capturas de pantalla u otras imágenes a una pregunta:
+
+- Copie la imagen y péguela con `Ctrl+V` (o su atajo de pegado) cuando el panel tenga el
+  teclado.
+- O suelte un archivo PNG en la ventana con el panel abierto. Wayland no entrega a Graphene
+  los archivos soltados: pegue allí la imagen.
+
+Cada imagen aparece como miniatura sobre la pregunta; `×` la quita. Una pregunta admite 4
+imágenes como máximo y una conversación 16. Las imágenes de más de 2576 píxeles se reducen.
+
+Un modelo solo recibe imágenes si **Acepta imágenes** está marcada para él en los ajustes.
+Con otro modelo no se adjunta nada, y una conversación que contiene imágenes no puede
+enviársele hasta que elija **Quitar las imágenes** o vuelva al anterior.
+
+**Los secretos de las imágenes no se ocultan**: mírelas antes de enviar. Una pregunta con
+imágenes nunca sale por sí sola, y la vista previa las muestra. Se vuelven a enviar con cada
+pregunta siguiente de la conversación.
+
+Graphene guarda las imágenes solo en memoria y las pierde con el panel. Codex solo lee
+imágenes de archivos: se escriben en el directorio privado y vacío de la petición, legibles
+solo por usted, y se borran al terminar.
+
 ## Respuestas y comandos
 
 Las respuestas se muestran con formato: texto, listas y código. Las imágenes y el HTML

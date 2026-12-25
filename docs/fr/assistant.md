@@ -120,6 +120,32 @@ La détection ne repère pas tous les secrets : relisez l'aperçu.
 Après un changement de fournisseur, l'aperçu montre aussi les messages précédents, que le
 nouveau n'a jamais reçus.
 
+## Images
+
+Vous pouvez joindre des captures d'écran ou d'autres images à une question :
+
+- Copiez l'image, puis collez-la avec `Ctrl+V` (ou votre raccourci de collage) quand le
+  panneau a le clavier.
+- Ou déposez un fichier PNG sur la fenêtre quand le panneau est ouvert. Wayland ne transmet
+  pas les fichiers déposés à Graphene : collez-y l'image.
+
+Chaque image apparaît en vignette au-dessus de la question ; `×` la retire. Une question
+prend au plus 4 images et une conversation 16. Les images de plus de 2576 pixels sont
+réduites.
+
+Un modèle ne reçoit des images que si **Accepte les images** est coché pour lui dans les
+réglages. Avec un autre modèle, rien n'est joint, et une conversation qui contient des images
+ne peut pas lui être envoyée tant que vous n'avez pas choisi **Retirer les images** ou
+repris le précédent.
+
+**Les secrets dans les images ne sont pas masqués** : regardez-les avant d'envoyer. Une
+question avec des images ne part jamais d'elle-même, et l'aperçu les montre. Elles sont
+renvoyées avec chaque question suivante de la conversation.
+
+Graphene garde les images en mémoire seulement et les perd avec le volet. Codex ne lit les
+images que dans des fichiers : ils sont écrits dans le répertoire privé et vide de la demande,
+lisibles par vous seul, et supprimés à la fin.
+
 ## Réponses et commandes
 
 Les réponses sont mises en forme : texte, listes et code. Les images et le HTML restent du

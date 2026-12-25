@@ -1,3 +1,4 @@
+use crate::assistant::image::tests::image;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
@@ -40,6 +41,7 @@ fn request() -> Request {
         messages: vec![Message {
             role: Role::User,
             content: "question".to_owned(),
+            images: Vec::new(),
         }],
     }
 }
@@ -298,10 +300,15 @@ fn the_real_codex_cannot_use_its_tools() {
         ),
     );
     let mut lines = Vec::new();
-    let end = cli::run(
+    let mut asked = request();
+    asked.messages[0].images = vec![image()];
+    let mut args = arguments(None);
+    args.insert(args.len() - 1, "--image=image-1.png");
+    let end = cli::run_with(
         &wrapper,
-        &arguments(None),
-        &input(&request()),
+        &args,
+        &images(&asked),
+        &input(&asked),
         &Cancel::default(),
         &mut |line| {
             lines.push(line.to_owned());
@@ -320,6 +327,11 @@ fn the_real_codex_cannot_use_its_tools() {
         .map(|request| serde_json::from_str(&request.body).expect("json"))
         .collect();
     assert_eq!(requests.len(), 2, "{lines:?}");
+    assert!(
+        requests[0].to_string().contains("data:image/png;base64,"),
+        "{}",
+        requests[0]
+    );
     for request in &requests {
         let body = request.to_string();
         assert!(!body.contains("UNSEEN-LINE"), "{body}");
@@ -355,4 +367,25 @@ fn the_real_codex_cannot_use_its_tools() {
         output("right").replace("GUESSED-LINE", "?"),
         output("wrong").replace("ANOTHER-LINE", "?")
     );
+}
+
+#[test]
+fn images_are_private_files_of_the_directory_removed_with_it() {
+    let fakes = Fakes::new("codex-images");
+    let directory = fakes.0.display().to_string();
+    let codex = codex(
+        &fakes,
+        &format!(
+            "pwd > '{directory}/cwd'\nstat -c '%a' image-1.png > '{directory}/mode'\ncp image-1.png '{directory}/copy'"
+        ),
+    );
+    let mut request = request();
+    request.messages[0].images = vec![image()];
+    codex.run(&request, &Cancel::default(), &mut |_| {});
+    let args = fakes.read("args");
+    assert!(args.ends_with("--image=image-1.png\n-\n"), "{args}");
+    assert_eq!(fakes.read("mode").trim(), "600");
+    let copy = std::fs::read(fakes.0.join("copy")).expect("copy");
+    assert_eq!(copy, request.messages[0].images[0].png());
+    assert!(!std::path::Path::new(fakes.read("cwd").trim()).exists());
 }

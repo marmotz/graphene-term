@@ -99,6 +99,15 @@ fn arguments(model: Option<&str>) -> Vec<&str> {
     args
 }
 
+/// The images of the request as files of the directory it runs in, in order.
+fn images(request: &Request) -> Vec<(String, &[u8])> {
+    let images = request.sent().flat_map(|message| &message.images);
+    (1..)
+        .zip(images)
+        .map(|(number, image)| (format!("image-{number}.png"), image.png()))
+        .collect()
+}
+
 /// The command takes no system prompt: it leads the text.
 fn input(request: &Request) -> String {
     format!("{}\n\n{}", request.system, cli::transcript(request))
@@ -162,12 +171,23 @@ impl Codex {
         }
         let file = cli::find(self.command.as_deref(), PROGRAM, self.path.as_deref())?;
         cli::check_version(&file, MINIMUM_VERSION, cancel)?;
-        let args = arguments(self.model.as_deref());
+        let images = images(request);
+        let attached: Vec<_> = images
+            .iter()
+            .map(|(name, _)| format!("--image={name}"))
+            .collect();
+        let mut args = arguments(self.model.as_deref());
+        // Before the `-` which names the standard input.
+        args.splice(
+            args.len() - 1..args.len() - 1,
+            attached.iter().map(String::as_str),
+        );
         let mut reader = Reader::default();
         let mut last = None;
-        let end = cli::run(
+        let end = cli::run_with(
             &file,
             &args,
+            &images,
             &input(request),
             cancel,
             &mut |line| match reader.read(line, emit) {

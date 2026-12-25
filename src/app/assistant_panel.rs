@@ -4,12 +4,14 @@
 //! that asked.
 
 use std::collections::{HashMap, HashSet};
+use std::path::Path;
 use std::thread;
 
 use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
 
 use crate::assistant::chat::Choice;
+use crate::assistant::image::{Image, ImageError};
 use crate::assistant::panel::AssistantPanel;
 use crate::assistant::panel::layout::{self, Side, Sides};
 use crate::assistant::provider::{self, Event, Failure, Locality, Request};
@@ -394,7 +396,8 @@ impl Session {
                 .assistant
                 .conversation
                 .draft()
-                .is_some_and(|draft| sends_directly(locality, preview, draft.action));
+                .is_some_and(|draft| sends_directly(locality, preview, draft.action))
+                && !pane.assistant.conversation.holds_images();
             if direct {
                 self.send_assistant(id, &choice);
             }
@@ -423,9 +426,12 @@ impl Session {
         let Some(pane) = self.workspace.pane_mut(id) else {
             return;
         };
-        pane.assistant.conversation.set_draft(Some(draft));
+        pane.assistant.conversation.replace_draft(draft);
+        let images = pane.assistant.conversation.holds_images();
         pane.assistant.pending = locality.is_none();
+        // Images are always looked at before they leave.
         if let (Some(choice), Some(locality)) = (choice, locality)
+            && !images
             && sends_directly(locality, preview, action)
         {
             self.send_assistant(id, &choice);
@@ -466,6 +472,7 @@ impl Session {
         else {
             return;
         };
+        let reads = self.reads_images(choice);
         let Some(chat) = self
             .workspace
             .pane_mut(pane)
@@ -473,6 +480,11 @@ impl Session {
         else {
             return;
         };
+        if !reads && chat.conversation.holds_images() {
+            // The panel says why.
+            chat.pending = false;
+            return;
+        }
         let Some(sending) = chat.start(choice) else {
             return;
         };
@@ -518,6 +530,67 @@ impl Session {
             pane.assistant.receive(id, event);
             self.window.request_redraw();
         }
+    }
+
+    /// Pastes the text of the clipboard in the question field, or attaches its image.
+    pub(super) fn paste_in_assistant(&mut self) {
+        let Some(clipboard) = self.clipboard.as_mut() else {
+            return;
+        };
+        let event = match clipboard.get_text() {
+            Ok(text) if !text.is_empty() => egui::Event::Paste(text),
+            text => match clipboard.get_image() {
+                Ok(image) => egui::Event::PasteImage(std::sync::Arc::new(
+                    egui::ColorImage::from_rgba_unmultiplied(
+                        [image.width, image.height],
+                        &image.bytes,
+                    ),
+                )),
+                Err(error) => {
+                    log::debug!("no image to paste: {error}");
+                    if let Err(error) = text {
+                        log::warn!("cannot read the clipboard: {error}");
+                    }
+                    return;
+                }
+            },
+        };
+        self.egui_push(event);
+    }
+
+    /// Attaches a file dropped on the window while the assistant is shown. Its
+    /// position is not known: no system gives it during a drag.
+    pub(super) fn drop_on_assistant(&mut self, path: &Path) {
+        if self.side_layout().assistant.is_none() || self.overlay.is_some() {
+            return;
+        }
+        let choice = self.assistant_choice();
+        let reads = choice.is_some_and(|choice| self.reads_images(&choice));
+        // A file the model cannot receive is not even read.
+        let image = if reads {
+            Image::from_file(path)
+        } else {
+            Err(ImageError::NotAccepted)
+        };
+        if let Some(pane) = self
+            .workspace
+            .active_pane_id()
+            .and_then(|id| self.workspace.pane_mut(id))
+        {
+            self.assistant
+                .panel
+                .attach(&mut pane.assistant, image, reads);
+            self.window.request_redraw();
+        }
+    }
+
+    /// Whether the model of `choice` accepts images.
+    pub(super) fn reads_images(&self, choice: &Choice) -> bool {
+        self.assistant
+            .config
+            .providers
+            .get(&choice.provider)
+            .is_some_and(|provider| provider.reads_images(choice.model.as_deref()))
     }
 
     /// Carries out what the panel asked in the last egui frame.

@@ -122,6 +122,30 @@ Erkennung findet nicht jedes Geheimnis: Lies die Vorschau.
 Nach einem Wechsel des Anbieters zeigt die Vorschau auch die früheren Nachrichten, die der
 neue nie erhalten hat.
 
+## Bilder
+
+Sie können einer Frage Bildschirmfotos oder andere Bilder anhängen:
+
+- Kopieren Sie das Bild und fügen Sie es mit `Ctrl+V` (oder Ihrem Einfügekürzel) ein,
+  während das Panel die Tastatur hat.
+- Oder legen Sie eine PNG-Datei auf dem Fenster ab, während das Panel offen ist. Wayland
+  liefert abgelegte Dateien nicht an Graphene: fügen Sie das Bild dort ein.
+
+Jedes Bild erscheint als Miniatur über der Frage; `×` entfernt es. Eine Frage nimmt
+höchstens 4 Bilder und eine Unterhaltung 16. Bilder über 2576 Pixel werden verkleinert.
+
+Ein Modell erhält Bilder nur, wenn in den Einstellungen **Nimmt Bilder an** für es angekreuzt
+ist. Bei einem anderen Modell wird nichts angehängt, und eine Unterhaltung mit Bildern kann
+erst an es gesendet werden, wenn Sie **Bilder entfernen** wählen oder zurückwechseln.
+
+**Geheimnisse in Bildern werden nicht verdeckt**: sehen Sie sie vor dem Senden an. Eine
+Frage mit Bildern wird nie von selbst gesendet, und die Vorschau zeigt sie. Sie werden mit
+jeder folgenden Frage der Unterhaltung erneut gesendet.
+
+Graphene behält Bilder nur im Speicher und verliert sie mit dem Bereich. Codex liest Bilder
+nur aus Dateien: sie werden in das private, leere Verzeichnis der Anfrage geschrieben, nur
+für Sie lesbar, und am Ende gelöscht.
+
 ## Antworten und Befehle
 
 Antworten werden formatiert angezeigt: Text, Listen und Code. Bilder und HTML bleiben Text,
