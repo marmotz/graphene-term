@@ -832,6 +832,11 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [color-not-string] texte "#rrggbb" attendu
     [not-a-color] `{ $text }` n'est pas une couleur "#rrggbb"
     [variable-name] n'est pas un nom de variable
+    [header-name] ce n’est pas un nom d’en-tête HTTP
+    [header-reserved] Graphene écrit lui-même cet en-tête
+    [header-secret] sa valeur est secrète et ne peut pas être écrite en clair
+    [header-value] uniquement des caractères sans accent sur une ligne
+    [header-twice] cet en-tête est déjà défini, quelle que soit sa casse
     [font-size] une taille de { $min } à { $max }, ou une chaîne signée comme "+2"
     [not-one-of] valeur invalide « { $value } », valeurs possibles : { $expected }
     [provider-name] un nom de fournisseur ne contient que des lettres sans accent, des chiffres, « - » et « _ »
@@ -1191,6 +1196,12 @@ settings-ai-key-variable = Variable de la clé
 settings-ai-key-variable-hint = Variable d’environnement qui contient la clé. Si elle est renseignée, le trousseau n’est pas lu.
 settings-ai-auth = En-tête de la clé
 settings-ai-auth-hint = Façon d'envoyer la clé. Chaque format a la sienne par défaut.
+settings-ai-headers = En-têtes HTTP
+settings-ai-headers-hint = Envoyés en clair avec chaque demande. {"{session_id}"} désigne un identifiant de la conversation.
+settings-ai-header-name = Nom
+settings-ai-header-value = Valeur
+settings-ai-header-add = Ajouter un en-tête
+settings-ai-header-remove = Retirer
 settings-ai-key = Clé d’API
 settings-ai-key-hint = Enregistrée dans le trousseau du système, jamais réaffichée.
 settings-ai-key-placeholder = Saisir une clé à enregistrer

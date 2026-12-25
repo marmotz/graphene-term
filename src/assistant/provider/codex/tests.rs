@@ -25,6 +25,7 @@ fn provider(command: &str) -> AiProvider {
         base_url: None,
         api_key_env: None,
         auth: None,
+        headers: Default::default(),
         command: Some(command.to_owned()),
         preview: AiPreview::Auto,
     }
@@ -32,6 +33,7 @@ fn provider(command: &str) -> AiProvider {
 
 fn request() -> Request {
     Request {
+        session: uuid::Uuid::nil(),
         system: "be brief".to_owned(),
         messages: vec![Message {
             role: Role::User,

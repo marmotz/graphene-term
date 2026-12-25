@@ -1308,6 +1308,12 @@ on a thread per request. The Anthropic requests use the API version `2026-10-21`
 - The header of the key (`auth`) is separate from the format: compatible services
   expect either `Authorization: Bearer` or `x-api-key` with any of them. Unset, it is the
   usual one of the format, so that existing files keep their behaviour.
+- Configured headers (`headers`) replace those Graphene sends under the same name, and are
+  merged before the request is built, since `ureq` adds a repeated header. Those carrying a
+  credential are refused in clear, as `api_key` is. A table of names and values is used rather
+  than an array of `name`/`value`/`secret` entries, which would let a secret sit in the file.
+- `{session_id}` is a UUID v7 kept by the conversation of the pane: services may ask for an
+  identifier stable over a conversation, which a fixed value cannot give.
 - No proxy of the environment is used to reach this computer.
 - An error body is masked, the key removed, then cut at 500 characters. The logs only get the
   kind of the failure, since a server may quote the request.

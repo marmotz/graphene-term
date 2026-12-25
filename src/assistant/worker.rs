@@ -199,6 +199,7 @@ mod tests {
     fn a_request_runs_on_its_thread() {
         let (seen, events) = mpsc::channel();
         let request = Request {
+            session: uuid::Uuid::nil(),
             system: String::new(),
             messages: Vec::new(),
         };

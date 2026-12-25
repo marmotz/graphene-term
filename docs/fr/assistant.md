@@ -33,6 +33,11 @@ confirmation.
 Une API la reçoit dans l'en-tête habituel de son format ; **En-tête de la clé** choisit l'autre,
 pour un service qui l'attend.
 
+**En-têtes HTTP** ajoute des en-têtes à chaque demande, pour un service qui les exige. Leurs
+valeurs sont écrites en clair dans le fichier de configuration : aucun secret n’y a sa place.
+`{session_id}` dans une valeur désigne un identifiant qui reste le même pour une conversation et
+change à chaque nouvelle.
+
 La même chose s'écrit dans le fichier de configuration :
 
 ```toml

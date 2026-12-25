@@ -35,6 +35,11 @@ einer Bestätigung.
 Eine API erhält ihn im üblichen Header ihres Formats; **Header für den Schlüssel** wählt den
 anderen, für einen Dienst, der ihn erwartet.
 
+**HTTP-Header** fügt jeder Anfrage Header hinzu, für einen Dienst, der sie verlangt. Ihre Werte
+stehen im Klartext in der Konfigurationsdatei, Geheimnisse gehören also nicht hinein.
+`{session_id}` in einem Wert steht für eine Kennung, die während einer Unterhaltung gleich bleibt
+und sich mit jeder neuen ändert.
+
 Dasselbe lässt sich in die Konfigurationsdatei schreiben:
 
 ```toml

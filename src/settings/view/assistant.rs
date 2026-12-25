@@ -294,6 +294,14 @@ impl View {
                             form.auth = (auth != usual).then_some(auth);
                         }
                     });
+                    row(ui, AiText::Headers, AiText::HeadersHint, &mut |ui| {
+                        header_lines(ui, lang, &mut form.headers);
+                        for problem in &problems {
+                            if matches!(problem, Problem::Header(_)) {
+                                error_label(ui, problem_text(lang, problem));
+                            }
+                        }
+                    });
                     row(ui, AiText::Key, AiText::KeyHint, &mut |ui| {
                         ui.horizontal(|ui| {
                             ui.add(
@@ -428,6 +436,33 @@ impl View {
     }
 }
 
+/// One line per header, name then value, then the button adding one.
+fn header_lines(ui: &mut Ui, lang: Lang, headers: &mut Vec<(String, String)>) {
+    let label = |text: AiText| i18n::text(lang, &Msg::AiSettings(text));
+    let mut removed = None;
+    for (index, (name, value)) in headers.iter_mut().enumerate() {
+        ui.horizontal(|ui| {
+            let edit = |text, hint, width| {
+                TextEdit::singleline(text)
+                    .hint_text(hint)
+                    .desired_width(width)
+            };
+            let width = (FIELD_WIDTH - COLUMN_GAP) / 2.0;
+            ui.add(edit(name, label(AiText::HeaderName), width));
+            ui.add(edit(value, label(AiText::HeaderValue), width));
+            if ui.show_button(label(AiText::HeaderRemove)).clicked() {
+                removed = Some(index);
+            }
+        });
+    }
+    if let Some(index) = removed {
+        headers.remove(index);
+    }
+    if ui.show_button(label(AiText::HeaderAdd)).clicked() {
+        headers.push((String::new(), String::new()));
+    }
+}
+
 fn key_status(ui: &mut Ui, lang: Lang, status: Option<&Result<KeyDone, KeychainError>>) {
     let label = |text: AiText| i18n::text(lang, &Msg::AiSettings(text));
     match status {
@@ -464,6 +499,7 @@ fn problem_text(lang: Lang, problem: &Problem) -> UiText {
         Problem::Model => invalid("model", ValueError::NotEmpty),
         Problem::Address(reason) => invalid("base_url", reason.clone()),
         Problem::KeyVariable => invalid("api_key_env", ValueError::VariableName),
+        Problem::Header(reason) => invalid("headers", reason.clone()),
     }
 }
 

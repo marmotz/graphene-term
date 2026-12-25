@@ -67,6 +67,11 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [color-not-string] expected a "#rrggbb" string
     [not-a-color] `{ $text }` is not a "#rrggbb" colour
     [variable-name] not a variable name
+    [header-name] not an HTTP header name
+    [header-reserved] Graphene writes this header itself
+    [header-secret] its value is secret and cannot be written in clear
+    [header-value] only unaccented characters on one line
+    [header-twice] this header is already set, whatever its case
     [font-size] a size from { $min } to { $max }, or a signed string such as "+2"
     [not-one-of] invalid value "{ $value }", expected one of { $expected }
     [provider-name] a provider name only has unaccented letters, digits, "-" and "_"

@@ -2,6 +2,8 @@
 //! running request. It lives in the pane, so it follows a pane moved to another tab and
 //! is lost with it, the request cancelled.
 
+use uuid::Uuid;
+
 use crate::assistant::provider::{Cancel, Event, Failure};
 use crate::assistant::{Conversation, Message, RequestId, State};
 
@@ -11,6 +13,8 @@ pub struct Sending {
     pub cancel: Cancel,
     /// The conversation, ending with the question.
     pub messages: Vec<Message>,
+    /// The identifier of the conversation, what `{session_id}` of a header stands for.
+    pub session: Uuid,
 }
 
 #[derive(Default)]
@@ -19,6 +23,8 @@ pub struct Chat {
     /// The provider picked in the panel, `None` for the default one.
     pub provider: Option<String>,
     cancel: Option<Cancel>,
+    /// Created by the first request, then kept whatever the provider.
+    session: Option<Uuid>,
     /// The provider the history was last sent to.
     sent_to: Option<String>,
     /// Send the draft as soon as its provider is known to be local.
@@ -49,6 +55,7 @@ impl Chat {
             id,
             cancel,
             messages: self.conversation.messages().to_vec(),
+            session: *self.session.get_or_insert_with(Uuid::now_v7),
         })
     }
 
@@ -131,6 +138,20 @@ mod tests {
         chat.receive(sending.id, Event::Done);
         assert!(!chat.shows_history("a"));
         assert!(chat.shows_history("b"));
+    }
+
+    #[test]
+    fn a_conversation_keeps_its_session() {
+        let mut chat = Chat::default();
+        ask(&mut chat, "why?");
+        let first = chat.start("a").expect("sent");
+        chat.receive(first.id, Event::Text("because".into()));
+        chat.receive(first.id, Event::Done);
+        ask(&mut chat, "and?");
+        assert_eq!(chat.start("b").expect("sent").session, first.session);
+        let mut other = Chat::default();
+        ask(&mut other, "why?");
+        assert_ne!(other.start("a").expect("sent").session, first.session);
     }
 
     #[test]

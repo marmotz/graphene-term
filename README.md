@@ -96,7 +96,7 @@ uncomment the line below.
   [snippets](docs/en/snippets.md).
 - **AI assistant** (optional, off by default): ask a question in a panel beside the
   terminal (`Ctrl+Shift+A`), with Claude Code, Codex, Ollama or an OpenAI or Anthropic
-  API. The content sent to a remote provider is previewed, secrets masked, and nothing is
+  API, with extra HTTP headers when a service asks for them. The content sent to a remote provider is previewed, secrets masked, and nothing is
   run. A proposed command can be inserted at the prompt, never run, and a failed command can
   be explained or fixed from its block: [assistant](docs/en/assistant.md).
 - **Built-in user guide**: this documentation in a panel on the right of the window,

@@ -1521,7 +1521,12 @@ impl SettingsModel {
         if !providers.is_empty() {
             texts.extend([AiText::Name, AiText::Type, AiText::Model, AiText::Preview]);
             if providers.values().any(|provider| !provider.kind.is_cli()) {
-                texts.extend([AiText::Address, AiText::KeyVariable, AiText::Key]);
+                texts.extend([
+                    AiText::Address,
+                    AiText::KeyVariable,
+                    AiText::Headers,
+                    AiText::Key,
+                ]);
             }
             if providers.values().any(|provider| provider.kind.is_cli()) {
                 texts.push(AiText::Command);

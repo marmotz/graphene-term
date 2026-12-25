@@ -2,15 +2,18 @@
 //! is wrong with it, then the writes to the keychain and the test request, each on a
 //! thread of its own.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 
+use uuid::Uuid;
+
 use crate::assistant::provider::{self, Api, Cancel, Event, Failure, Provider, Request};
 use crate::assistant::{Message, Role};
 use crate::config::{AiAuth, AiPreview, AiProvider, AiProviderType};
-use crate::config::{check_base_url, is_provider_name, is_variable_name};
+use crate::config::{check_base_url, check_header, is_provider_name, is_variable_name};
 use crate::i18n::ValueError;
 use crate::platform::keychain::{self, Keychain, KeychainError, Secret};
 
@@ -44,6 +47,7 @@ pub enum Problem {
     Model,
     Address(ValueError),
     KeyVariable,
+    Header(ValueError),
 }
 
 /// The fields of the provider being edited, as typed.
@@ -59,6 +63,8 @@ pub struct Form {
     pub command: String,
     /// `None` follows the type.
     pub auth: Option<AiAuth>,
+    /// The lines of the headers, name then value.
+    pub headers: Vec<(String, String)>,
     pub preview: AiPreview,
 }
 
@@ -74,6 +80,7 @@ impl Form {
             api_key_env: String::new(),
             command: String::new(),
             auth: None,
+            headers: Vec::new(),
             preview: AiPreview::default(),
         }
     }
@@ -90,6 +97,11 @@ impl Form {
             api_key_env: text(&provider.api_key_env),
             command: text(&provider.command),
             auth: provider.auth,
+            headers: provider
+                .headers
+                .iter()
+                .map(|(name, value)| (name.clone(), value.clone()))
+                .collect(),
             preview: provider.preview,
         }
     }
@@ -112,8 +124,36 @@ impl Form {
             api_key_env: text(&self.api_key_env, api),
             command: text(&self.command, !api),
             auth: self.auth.filter(|_| api),
+            headers: self
+                .header_lines()
+                .filter(|_| api)
+                .map(|(name, value)| (name.to_owned(), value.to_owned()))
+                .collect::<BTreeMap<_, _>>(),
             preview: self.preview,
         }
+    }
+
+    /// The header lines with something typed in them, trimmed.
+    fn header_lines(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.headers
+            .iter()
+            .map(|(name, value)| (name.trim(), value.trim()))
+            .filter(|(name, value)| !name.is_empty() || !value.is_empty())
+    }
+
+    /// The first thing wrong with each header line.
+    fn header_problems(&self) -> impl Iterator<Item = Problem> {
+        let mut seen = BTreeSet::new();
+        self.header_lines().filter_map(move |(name, value)| {
+            let checked = check_header(name, value).and_then(|()| {
+                if seen.insert(name.to_ascii_lowercase()) {
+                    Ok(())
+                } else {
+                    Err(ValueError::HeaderTwice)
+                }
+            });
+            checked.err().map(Problem::Header)
+        })
     }
 
     /// Whether the fields differ from the file.
@@ -148,6 +188,9 @@ impl Form {
             .is_some_and(|name| !is_variable_name(name))
         {
             problems.push(Problem::KeyVariable);
+        }
+        if !self.kind.is_cli() {
+            problems.extend(self.header_problems());
         }
         problems
     }
@@ -278,6 +321,7 @@ pub fn test(provider: Box<dyn Provider>, id: u64, cancel: Cancel, replies: Repli
         .name("assistant-test".to_owned())
         .spawn(move || {
             let request = Request {
+                session: Uuid::now_v7(),
                 system: TEST_SYSTEM.to_owned(),
                 messages: vec![Message {
                     role: Role::User,

@@ -832,6 +832,11 @@ config-invalid-value = valore non valido per `{ $path }`: { $reason ->
     [color-not-string] atteso un testo "#rrggbb"
     [not-a-color] `{ $text }` non è un colore "#rrggbb"
     [variable-name] non è un nome di variabile
+    [header-name] non è un nome di intestazione HTTP
+    [header-reserved] Graphene scrive da sé questa intestazione
+    [header-secret] il suo valore è segreto e non può essere scritto in chiaro
+    [header-value] solo caratteri senza accenti su una riga
+    [header-twice] questa intestazione è già impostata, maiuscole o minuscole
     [font-size] una dimensione da { $min } a { $max }, o una stringa con segno come "+2"
     [not-one-of] valore non valido «{ $value }», valori possibili: { $expected }
     [provider-name] il nome di un provider contiene solo lettere senza accenti, cifre, «-» e «_»
@@ -1191,6 +1196,12 @@ settings-ai-key-variable = Variabile della chiave
 settings-ai-key-variable-hint = Variabile d’ambiente che contiene la chiave. Se indicata, il portachiavi non viene letto.
 settings-ai-auth = Intestazione della chiave
 settings-ai-auth-hint = Come viene inviata la chiave. Ogni formato ha la sua abituale.
+settings-ai-headers = Intestazioni HTTP
+settings-ai-headers-hint = Inviate in chiaro con ogni richiesta. {"{session_id}"} indica un identificativo della conversazione.
+settings-ai-header-name = Nome
+settings-ai-header-value = Valore
+settings-ai-header-add = Aggiungi un’intestazione
+settings-ai-header-remove = Rimuovi
 settings-ai-key = Chiave API
 settings-ai-key-hint = Salvata nel portachiavi di sistema e mai più mostrata.
 settings-ai-key-placeholder = Scrivi una chiave da salvare

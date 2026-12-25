@@ -6799,6 +6799,8 @@ mod tests {
             AiText::Address,
             AiText::KeyVariable,
             AiText::Auth,
+            AiText::Headers,
+            AiText::HeaderAdd,
             AiText::Key,
             AiText::KeyRemove,
             AiText::KeyPlaceholder,

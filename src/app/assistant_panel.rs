@@ -395,6 +395,7 @@ impl Session {
         let request = Request {
             system: prompt::system(prompt::language_name(self.lang)),
             messages: sending.messages,
+            session: sending.session,
         };
         let id = sending.id;
         let spawned = provider::create(name, config).map(|provider| {

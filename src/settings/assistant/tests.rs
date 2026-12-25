@@ -72,6 +72,45 @@ fn the_key_header_follows_the_type_unless_chosen() {
 }
 
 #[test]
+fn the_header_lines_give_the_table_and_their_problems() {
+    let mut form = api_form();
+    form.headers = [(" x-a ", " 1 "), ("", ""), ("x-b", "{session_id}")]
+        .map(|(name, value)| (name.to_owned(), value.to_owned()))
+        .into();
+    assert_eq!(form.problems(false), []);
+    let provider = form.provider();
+    assert_eq!(
+        provider.headers.into_iter().collect::<Vec<_>>(),
+        [("x-a", "1"), ("x-b", "{session_id}")]
+            .map(|(name, value)| (name.to_owned(), value.to_owned()))
+    );
+    let shown = Form::of("work", &form.provider());
+    assert_eq!(shown.headers.len(), 2);
+    assert!(!shown.modified());
+
+    form.headers = [
+        ("authorization", "1"),
+        ("", "1"),
+        ("x-a", "1"),
+        ("X-A", "2"),
+    ]
+    .map(|(name, value)| (name.to_owned(), value.to_owned()))
+    .into();
+    assert_eq!(
+        form.problems(false),
+        [
+            ValueError::HeaderSecret,
+            ValueError::HeaderName,
+            ValueError::HeaderTwice
+        ]
+        .map(Problem::Header)
+    );
+    form.kind = AiProviderType::Codex;
+    assert_eq!(form.problems(false), []);
+    assert!(form.provider().headers.is_empty());
+}
+
+#[test]
 fn what_is_wrong_with_a_form_is_listed() {
     let form = Form {
         name: "a b".into(),

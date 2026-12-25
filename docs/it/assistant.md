@@ -32,6 +32,11 @@ conversazione. **Elimina** rimuove un fornitore e la chiave salvata, dopo una co
 Un'API la riceve nell'intestazione abituale del suo formato; **Intestazione della chiave** sceglie
 l'altra, per un servizio che la richiede.
 
+**Intestazioni HTTP** aggiunge intestazioni a ogni richiesta, per un servizio che le richiede. I
+loro valori sono scritti in chiaro nel file di configurazione, quindi nessun segreto va lì.
+`{session_id}` in un valore indica un identificativo che resta lo stesso per una conversazione e
+cambia a ogni nuova.
+
 Lo stesso si può scrivere nel file di configurazione:
 
 ```toml

@@ -31,6 +31,10 @@ and its stored key, after a confirmation.
 An API receives it in the usual header of its format;
 **Key header** chooses the other one, for a service that expects it.
 
+**HTTP headers** adds headers to each request, for a service that asks for them. Their values
+are written in clear in the configuration file, so no secret goes there. `{session_id}` in a value
+stands for an identifier which stays the same for a conversation and changes with each one.
+
 The same can be written in the configuration file:
 
 ```toml

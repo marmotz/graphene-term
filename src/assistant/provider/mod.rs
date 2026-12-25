@@ -8,7 +8,7 @@ pub mod codex;
 pub mod openai;
 pub mod sse;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::io::Read;
 use std::sync::Arc;
@@ -17,6 +17,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 use ureq::http::Uri;
+use uuid::Uuid;
 
 use crate::assistant::secrets::Masker;
 use crate::assistant::{Message, Role};
@@ -170,6 +171,8 @@ pub struct Request {
     pub system: String,
     /// The conversation, ending with the question.
     pub messages: Vec<Message>,
+    /// The identifier of the conversation, new for a request outside of one.
+    pub session: Uuid,
 }
 
 impl Request {
@@ -311,6 +314,9 @@ fn key_header(auth: AiAuth, key: &str) -> (&'static str, String) {
     }
 }
 
+/// Replaced in the value of a configured header by the identifier of the conversation.
+const SESSION_ID: &str = "{session_id}";
+
 /// An HTTP API, as an `[ai.providers.<name>]` table describes it.
 pub struct Api {
     format: Format,
@@ -321,6 +327,8 @@ pub struct Api {
     name: String,
     api_key_env: Option<String>,
     auth: AiAuth,
+    /// The configured headers, as written.
+    extra_headers: BTreeMap<String, String>,
     keychain: Box<dyn Keychain>,
     env: fn(&str) -> Option<String>,
 }
@@ -341,6 +349,7 @@ impl Api {
             name: name.to_owned(),
             api_key_env: provider.api_key_env.clone(),
             auth: provider.auth.unwrap_or(provider.kind.default_auth()),
+            extra_headers: provider.headers.clone(),
             keychain,
             env: |name| std::env::var(name).ok(),
         })
@@ -350,6 +359,32 @@ impl Api {
 impl Api {
     fn address(&self) -> Option<Uri> {
         self.base_url.parse().ok()
+    }
+
+    /// The headers of a request of the conversation `session`: those of Graphene, then
+    /// the configured ones, which replace those of the same name.
+    fn headers(&self, key: Option<&Secret>, session: Uuid) -> Vec<(String, String)> {
+        let mut headers = vec![(
+            "user-agent".to_owned(),
+            format!("graphene/{}", crate::VERSION),
+        )];
+        let format = match self.format {
+            Format::OpenAi => Vec::new(),
+            Format::Anthropic => anthropic::headers(),
+        };
+        let key = key.map(|key| key_header(self.auth, key.expose()));
+        headers.extend(
+            format
+                .into_iter()
+                .chain(key)
+                .map(|(name, value)| (name.to_owned(), value)),
+        );
+        let session = session.to_string();
+        for (name, value) in &self.extra_headers {
+            headers.retain(|(sent, _)| !sent.eq_ignore_ascii_case(name));
+            headers.push((name.clone(), value.replace(SESSION_ID, &session)));
+        }
+        headers
     }
 
     fn is_local_host(&self) -> bool {
@@ -462,26 +497,21 @@ impl Provider for Api {
         if cancel.is_cancelled() {
             return;
         }
-        let exposed = key.as_ref().map(Secret::expose);
-        let (url, mut headers, body) = match self.format {
+        let (url, body) = match self.format {
             Format::OpenAi => (
                 openai::url(&self.base_url),
-                Vec::new(),
                 openai::body(&self.model, request),
             ),
             Format::Anthropic => (
                 anthropic::url(&self.base_url),
-                anthropic::headers(),
                 anthropic::body(&self.model, request),
             ),
         };
-        headers.extend(exposed.map(|key| key_header(self.auth, key)));
         let mut post = self
             .agent(None)
             .post(&url)
-            .header("content-type", "application/json")
-            .header("user-agent", format!("graphene/{}", crate::VERSION));
-        for (name, value) in headers {
+            .header("content-type", "application/json");
+        for (name, value) in self.headers(key.as_ref(), request.session) {
             post = post.header(name, value);
         }
         let response = post.send(body.to_string());

@@ -832,6 +832,11 @@ config-invalid-value = ungültiger Wert für `{ $path }`: { $reason ->
     [color-not-string] Text "#rrggbb" erwartet
     [not-a-color] `{ $text }` ist keine Farbe "#rrggbb"
     [variable-name] kein Variablenname
+    [header-name] kein Name eines HTTP-Headers
+    [header-reserved] Graphene schreibt diesen Header selbst
+    [header-secret] sein Wert ist geheim und darf nicht im Klartext stehen
+    [header-value] nur Zeichen ohne Akzente in einer Zeile
+    [header-twice] dieser Header ist bereits gesetzt, unabhängig von der Schreibweise
     [font-size] eine Größe von { $min } bis { $max } oder eine Zeichenkette mit Vorzeichen wie "+2"
     [not-one-of] ungültiger Wert „{ $value }“, möglich sind { $expected }
     [provider-name] ein Anbietername enthält nur Buchstaben ohne Akzente, Ziffern, „-“ und „_“
@@ -1191,6 +1196,12 @@ settings-ai-key-variable = Schlüsselvariable
 settings-ai-key-variable-hint = Umgebungsvariable mit dem Schlüssel. Ist sie angegeben, wird der Schlüsselbund nicht gelesen.
 settings-ai-auth = Header für den Schlüssel
 settings-ai-auth-hint = Wie der Schlüssel gesendet wird. Jedes Format hat seinen üblichen.
+settings-ai-headers = HTTP-Header
+settings-ai-headers-hint = Werden im Klartext mit jeder Anfrage gesendet. {"{session_id}"} steht für eine Kennung der Unterhaltung.
+settings-ai-header-name = Name
+settings-ai-header-value = Wert
+settings-ai-header-add = Header hinzufügen
+settings-ai-header-remove = Entfernen
 settings-ai-key = API-Schlüssel
 settings-ai-key-hint = Wird im Schlüsselbund des Systems gespeichert und nie wieder angezeigt.
 settings-ai-key-placeholder = Schlüssel zum Speichern eingeben

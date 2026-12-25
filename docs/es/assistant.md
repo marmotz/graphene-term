@@ -33,6 +33,11 @@ proveedores, **Proveedor predeterminado** elige aquel con el que empieza una con
 Una API la recibe en la cabecera habitual de su formato; **Cabecera de la clave** elige la otra,
 para un servicio que la espere.
 
+**Cabeceras HTTP** añade cabeceras a cada petición, para un servicio que las exija. Sus valores
+se escriben en claro en el archivo de configuración, así que no debe haber secretos en ellos.
+`{session_id}` en un valor representa un identificador que se mantiene durante una conversación y
+cambia en cada una.
+
 Lo mismo se puede escribir en el archivo de configuración:
 
 ```toml

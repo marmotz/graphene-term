@@ -1,7 +1,7 @@
 //! The `[ai]` section: the assistant, off by default, and its providers, one free
 //! `[ai.providers.<name>]` table each.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::net::{Ipv4Addr, Ipv6Addr};
 
 use toml::Spanned;
@@ -63,7 +63,7 @@ impl AiProviderType {
     /// Whether the key `key` of a provider means something for this type.
     fn takes(self, key: &str) -> bool {
         match key {
-            "base_url" | "api_key_env" | "auth" => !self.is_cli(),
+            "base_url" | "api_key_env" | "auth" | "headers" => !self.is_cli(),
             "command" => self.is_cli(),
             _ => true,
         }
@@ -131,6 +131,8 @@ pub struct AiProvider {
     pub command: Option<String>,
     /// How the API receives its key, `None` for the usual way of its type.
     pub auth: Option<AiAuth>,
+    /// Extra HTTP headers of an API, sent in clear. Names are unique whatever their case.
+    pub headers: BTreeMap<String, String>,
     pub preview: AiPreview,
 }
 
@@ -205,6 +207,35 @@ pub fn is_variable_name(name: &str) -> bool {
     !name.starts_with(|c: char| c.is_ascii_digit())
         && !name.is_empty()
         && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+/// Headers Graphene writes itself: a configured one would break the request.
+const RESERVED_HEADERS: [&str; 5] = [
+    "content-type",
+    "content-length",
+    "host",
+    "connection",
+    "transfer-encoding",
+];
+
+/// Headers whose value is a secret, never written in the file.
+const SECRET_HEADERS: [&str; 4] = ["authorization", "x-api-key", "api-key", "cookie"];
+
+/// Checks a configured HTTP header. The error never holds the value.
+pub fn check_header(name: &str, value: &str) -> Result<(), ValueError> {
+    let is = |names: &[&str]| names.iter().any(|n| name.eq_ignore_ascii_case(n));
+    let token = |b: u8| b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b);
+    if name.is_empty() || !name.bytes().all(token) {
+        Err(ValueError::HeaderName)
+    } else if is(&RESERVED_HEADERS) {
+        Err(ValueError::HeaderReserved)
+    } else if is(&SECRET_HEADERS) {
+        Err(ValueError::HeaderSecret)
+    } else if !value.bytes().all(|b| b == b' ' || b.is_ascii_graphic()) {
+        Err(ValueError::HeaderValue)
+    } else {
+        Ok(())
+    }
 }
 
 /// The value of `values` named `value`.
@@ -290,6 +321,7 @@ impl Reader<'_> {
         let mut api_key_env = None;
         let mut command = None;
         let mut auth = None;
+        let mut headers = BTreeMap::new();
         let mut preview = AiPreview::default();
         for (key, value) in table.iter() {
             let name = key.get_ref().as_ref();
@@ -301,7 +333,14 @@ impl Reader<'_> {
             }
             if !matches!(
                 name,
-                "type" | "model" | "base_url" | "api_key_env" | "command" | "auth" | "preview"
+                "type"
+                    | "model"
+                    | "base_url"
+                    | "api_key_env"
+                    | "command"
+                    | "auth"
+                    | "headers"
+                    | "preview"
             ) {
                 self.unknown_key(
                     Some(path),
@@ -309,6 +348,10 @@ impl Reader<'_> {
                     matches!(value.get_ref(), DeValue::Table(_)),
                     Some(key.span()),
                 );
+                continue;
+            }
+            if name == "headers" {
+                valid &= self.read_ai_headers(value, &key_path, &mut headers);
                 continue;
             }
             let read = match value.get_ref() {
@@ -371,8 +414,53 @@ impl Reader<'_> {
             api_key_env: api_key_env.filter(|_| kind.takes("api_key_env")),
             command: command.filter(|_| kind.takes("command")),
             auth: auth.filter(|_| kind.takes("auth")),
+            headers: if kind.takes("headers") {
+                headers
+            } else {
+                BTreeMap::new()
+            },
             preview,
         })
+    }
+
+    /// Reads a `headers` table into `headers`, `false` when one of them is refused.
+    fn read_ai_headers(
+        &mut self,
+        value: &Spanned<DeValue<'_>>,
+        path: &str,
+        headers: &mut BTreeMap<String, String>,
+    ) -> bool {
+        let DeValue::Table(table) = value.get_ref() else {
+            let detail = ConfigMsg::MustBeTable(path.to_owned());
+            self.ai_error(value, path.to_owned(), detail);
+            return false;
+        };
+        let mut valid = true;
+        let mut seen = BTreeSet::new();
+        for (key, value) in table.iter() {
+            let name = key.get_ref().as_ref();
+            let read = match value.get_ref() {
+                DeValue::String(text) => check_header(name, text).and_then(|()| {
+                    if seen.insert(name.to_ascii_lowercase()) {
+                        headers.insert(name.to_owned(), text.to_string());
+                        Ok(())
+                    } else {
+                        Err(ValueError::HeaderTwice)
+                    }
+                }),
+                _ => Err(ValueError::NotString),
+            };
+            if let Err(reason) = read {
+                valid = false;
+                let key_path = format!("{path}.{name}");
+                let detail = ConfigMsg::InvalidValue {
+                    path: key_path.clone(),
+                    reason,
+                };
+                self.ai_error(value, key_path, detail);
+            }
+        }
+        valid
     }
 
     /// Reports an `ai.provider` that names none of the tables of the file. A table that
@@ -444,6 +532,7 @@ mod tests {
             api_key_env: None,
             command: None,
             auth: None,
+            headers: BTreeMap::new(),
             preview: AiPreview::Auto,
         }
     }
@@ -463,6 +552,46 @@ mod tests {
         let (ai, errors) = parse("[ai.providers.c]\ntype = \"codex\"\nauth = \"bearer\"\n");
         assert_eq!(ai.providers["c"].auth, None);
         assert_eq!(places(&errors), [(3, "ai.providers.c.auth")]);
+    }
+
+    #[test]
+    fn extra_headers_of_an_api_are_read() {
+        let table =
+            "[ai.providers.a]\ntype = \"openai\"\nmodel = \"m\"\n[ai.providers.a.headers]\n";
+        let (ai, errors) = parse(&format!(
+            "{table}x-session = \"ses_{{session_id}}\"\nUser-Agent = \"me\"\n"
+        ));
+        assert_eq!(errors, []);
+        let headers = &ai.providers["a"].headers;
+        assert_eq!(headers["x-session"], "ses_{session_id}");
+        assert_eq!(headers["User-Agent"], "me");
+        let (ai, errors) = parse("[ai.providers.c]\ntype = \"codex\"\nheaders = { x-a = \"b\" }\n");
+        assert!(ai.providers["c"].headers.is_empty());
+        assert_eq!(places(&errors), [(3, "ai.providers.c.headers")]);
+    }
+
+    #[test]
+    fn a_refused_header_drops_the_provider_without_showing_its_value() {
+        let table =
+            "[ai.providers.a]\ntype = \"openai\"\nmodel = \"m\"\n[ai.providers.a.headers]\n";
+        for line in [
+            "Content-Type = \"hidden\"",
+            "Authorization = \"hidden\"",
+            "X-Api-Key = \"hidden\"",
+            "cookie = \"hidden\"",
+            "\"a b\" = \"hidden\"",
+            "x-a = \"hidden\\n\"",
+            "x-a = 3",
+            "x-a = \"1\"\nX-A = \"hidden\"",
+        ] {
+            let (ai, errors) = parse(&format!("{table}{line}\n"));
+            assert!(ai.providers.is_empty(), "{line}");
+            assert_eq!(errors.len(), 1, "{line}");
+            let message = errors[0].message(Lang::EnUs).to_string();
+            assert!(!format!("{message}{errors:?}").contains("hidden"), "{line}");
+        }
+        let (_, errors) = parse("[ai.providers.a]\ntype = \"openai\"\nheaders = 3\n");
+        assert_eq!(places(&errors), [(3, "ai.providers.a.headers")]);
     }
 
     #[test]

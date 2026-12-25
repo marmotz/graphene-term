@@ -880,6 +880,11 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [color-not-string] expected a "#rrggbb" string
     [not-a-color] `{ $text }` is not a "#rrggbb" color
     [variable-name] not a variable name
+    [header-name] not an HTTP header name
+    [header-reserved] Graphene writes this header itself
+    [header-secret] its value is secret and cannot be written in clear
+    [header-value] only unaccented characters on one line
+    [header-twice] this header is already set, whatever its case
     [font-size] a size from { $min } to { $max }, or a signed string such as "+2"
     [not-one-of] invalid value "{ $value }", expected one of { $expected }
     [provider-name] a provider name only has unaccented letters, digits, "-" and "_"
@@ -1240,6 +1245,12 @@ settings-ai-key-variable = Key variable
 settings-ai-key-variable-hint = Environment variable holding the key. When set, the keychain is not read.
 settings-ai-auth = Key header
 settings-ai-auth-hint = How the key is sent. Each format has its usual one.
+settings-ai-headers = HTTP headers
+settings-ai-headers-hint = Sent with each request, in clear. {"{session_id}"} stands for an identifier of the conversation.
+settings-ai-header-name = Name
+settings-ai-header-value = Value
+settings-ai-header-add = Add a header
+settings-ai-header-remove = Remove
 settings-ai-key = API key
 settings-ai-key-hint = Saved to the system keychain, never shown again.
 settings-ai-key-placeholder = Type a key to store it

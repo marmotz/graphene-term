@@ -156,6 +156,7 @@ fn the_history_is_one_text_ending_with_the_question() {
         content: content.to_owned(),
     };
     let mut request = Request {
+        session: uuid::Uuid::nil(),
         system: "system".to_owned(),
         messages: vec![message(Role::User, "first")],
     };

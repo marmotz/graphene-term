@@ -317,6 +317,12 @@ pub enum AiText {
     KeyVariableHint,
     Auth,
     AuthHint,
+    Headers,
+    HeadersHint,
+    HeaderName,
+    HeaderValue,
+    HeaderAdd,
+    HeaderRemove,
     Key,
     KeyHint,
     KeyPlaceholder,
@@ -340,7 +346,7 @@ pub enum AiText {
 
 impl AiText {
     #[cfg(test)]
-    pub const ALL: [AiText; 36] = [
+    pub const ALL: [AiText; 42] = [
         AiText::FirstProvider,
         AiText::ProvidersHint,
         AiText::NoProviders,
@@ -358,6 +364,12 @@ impl AiText {
         AiText::KeyVariableHint,
         AiText::Auth,
         AiText::AuthHint,
+        AiText::Headers,
+        AiText::HeadersHint,
+        AiText::HeaderName,
+        AiText::HeaderValue,
+        AiText::HeaderAdd,
+        AiText::HeaderRemove,
         AiText::Key,
         AiText::KeyHint,
         AiText::KeyPlaceholder,
@@ -799,6 +811,16 @@ pub enum ValueError {
     NotAColor(String),
     /// A name that cannot be an environment variable.
     VariableName,
+    /// A name that cannot be an HTTP header.
+    HeaderName,
+    /// A header Graphene writes itself.
+    HeaderReserved,
+    /// A header whose value is a secret, refused in clear.
+    HeaderSecret,
+    /// A header value with a control or non-ASCII character.
+    HeaderValue,
+    /// The same header twice, whatever the case.
+    HeaderTwice,
     /// The `font.size` of a profile: points from `min` to `max`, or a signed string.
     FontSize {
         min: f64,
@@ -3411,6 +3433,11 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
             "not-a-color"
         }
         ValueError::VariableName => "variable-name",
+        ValueError::HeaderName => "header-name",
+        ValueError::HeaderReserved => "header-reserved",
+        ValueError::HeaderSecret => "header-secret",
+        ValueError::HeaderValue => "header-value",
+        ValueError::HeaderTwice => "header-twice",
         ValueError::FontSize { min, max } => {
             args.set("min", *min);
             args.set("max", *max);
@@ -3636,6 +3663,12 @@ fn ai_key(text: AiText) -> &'static str {
         AiText::KeyVariableHint => "settings-ai-key-variable-hint",
         AiText::Auth => "settings-ai-auth",
         AiText::AuthHint => "settings-ai-auth-hint",
+        AiText::Headers => "settings-ai-headers",
+        AiText::HeadersHint => "settings-ai-headers-hint",
+        AiText::HeaderName => "settings-ai-header-name",
+        AiText::HeaderValue => "settings-ai-header-value",
+        AiText::HeaderAdd => "settings-ai-header-add",
+        AiText::HeaderRemove => "settings-ai-header-remove",
         AiText::Key => "settings-ai-key",
         AiText::KeyHint => "settings-ai-key-hint",
         AiText::KeyPlaceholder => "settings-ai-key-placeholder",
@@ -4282,9 +4315,14 @@ mod tests {
             ValueError::ProviderName => 26,
             ValueError::BaseUrl => 27,
             ValueError::RemoteHttp => 28,
+            ValueError::HeaderName => 29,
+            ValueError::HeaderReserved => 30,
+            ValueError::HeaderSecret => 31,
+            ValueError::HeaderValue => 32,
+            ValueError::HeaderTwice => 33,
         }
     }
-    const REASON_COUNT: usize = 29;
+    const REASON_COUNT: usize = 34;
 
     /// Every reason of a rejected value.
     fn reasons() -> Vec<ValueError> {
@@ -4300,6 +4338,11 @@ mod tests {
             ValueError::ProviderName,
             ValueError::BaseUrl,
             ValueError::RemoteHttp,
+            ValueError::HeaderName,
+            ValueError::HeaderReserved,
+            ValueError::HeaderSecret,
+            ValueError::HeaderValue,
+            ValueError::HeaderTwice,
             ValueError::NotANumber,
             ValueError::NotNegative,
             ValueError::AtLeast(1.0),

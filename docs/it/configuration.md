@@ -502,6 +502,7 @@ Ogni tabella `[ai.providers.<nome>]` descrive un provider. Il suo nome contiene 
 | `base_url` | API | Indirizzo dell'API, in `https`. `http` è accettato solo verso questo computer (`localhost`, `127.0.0.0/8`, `::1`). Senza, l'API pubblica di OpenAI o di Anthropic. |
 | `api_key_env` | API | Nome della variabile d'ambiente che contiene la chiave API. Senza, la chiave viene dal portachiavi del sistema. |
 | `auth` | API | Intestazione che porta la chiave: `"bearer"` (`Authorization: Bearer`) o `"x-api-key"`. Senza, `bearer` per `openai` e `x-api-key` per `anthropic`. |
+| `headers` | API | Tabella di intestazioni HTTP aggiuntive, inviate in chiaro con ogni richiesta. Una con lo stesso nome di un’intestazione di Graphene la sostituisce. `{session_id}` in un valore è sostituito da un identificativo della conversazione. `content-type`, `content-length`, `host`, `connection` e `transfer-encoding` sono rifiutate, così come `authorization`, `x-api-key`, `api-key` e `cookie`, il cui valore è segreto. |
 | `command` | comando | Percorso del comando, quando non è nel `PATH` di Graphene. |
 | `preview` | tutti | `"auto"` (predefinito) mostra il contenuto prima dell'invio a un provider remoto, `"always"` anche a uno locale. |
 
@@ -526,6 +527,9 @@ model = "<model>"
 type = "anthropic"
 model = "<model>"
 api_key_env = "ANTHROPIC_API_KEY"
+
+[ai.providers.work.headers]
+x-session = "{session_id}"
 ```
 
 ## Controllo degli aggiornamenti

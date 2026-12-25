@@ -78,6 +78,7 @@ fn provider(kind: AiProviderType, base_url: &str) -> AiProvider {
         base_url: Some(base_url.to_owned()),
         api_key_env: None,
         auth: None,
+        headers: Default::default(),
         command: None,
         preview: AiPreview::Auto,
     }
@@ -97,12 +98,15 @@ fn api(kind: AiProviderType, base_url: &str, key: Option<&str>) -> Api {
     Api::new("name", &provider(kind, base_url), keychain(key)).expect("an API")
 }
 
+const SESSION: Uuid = Uuid::from_u128(7);
+
 fn request() -> Request {
     let message = |role, content: &str| Message {
         role,
         content: content.to_owned(),
     };
     Request {
+        session: SESSION,
         system: "system".to_owned(),
         messages: vec![
             message(Role::User, "first"),
@@ -443,4 +447,29 @@ fn a_local_content_is_only_previewed_when_asked() {
     assert!(Locality::Remote.needs_preview(AiPreview::Auto));
     assert!(!Locality::Local.needs_preview(AiPreview::Auto));
     assert!(Locality::Local.needs_preview(AiPreview::Always));
+}
+
+#[test]
+fn configured_headers_are_sent_with_the_session_and_replace_those_of_graphene() {
+    let (url, received) = serve(|_| stream(&[ANTHROPIC_TEXT, ANTHROPIC_STOP]));
+    let mut table = provider(AiProviderType::Anthropic, &url);
+    table.headers = [
+        ("x-session", "ses_{session_id}"),
+        ("Anthropic-Version", "mine"),
+        ("User-Agent", "other"),
+    ]
+    .map(|(name, value)| (name.to_owned(), value.to_owned()))
+    .into();
+    let api = Api::new("name", &table, keychain(Some("the-key"))).expect("an API");
+    run(&api);
+    let head = received.recv().expect("a request").head;
+    assert!(
+        head.contains(&format!("x-session: ses_{SESSION}\r\n")),
+        "{head}"
+    );
+    for (name, value) in [("anthropic-version", "mine"), ("user-agent", "other")] {
+        assert_eq!(head.matches(&format!("{name}:")).count(), 1, "{head}");
+        assert!(head.contains(&format!("{name}: {value}\r\n")), "{head}");
+    }
+    assert!(head.contains("x-api-key: the-key\r\n"), "{head}");
 }

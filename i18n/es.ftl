@@ -832,6 +832,11 @@ config-invalid-value = valor no válido para `{ $path }`: { $reason ->
     [color-not-string] se espera un texto "#rrggbb"
     [not-a-color] `{ $text }` no es un color "#rrggbb"
     [variable-name] no es un nombre de variable
+    [header-name] no es un nombre de cabecera HTTP
+    [header-reserved] Graphene escribe esta cabecera por sí mismo
+    [header-secret] su valor es secreto y no puede escribirse en claro
+    [header-value] solo caracteres sin acentos en una línea
+    [header-twice] esta cabecera ya está definida, sin distinguir mayúsculas
     [font-size] un tamaño de { $min } a { $max }, o una cadena con signo como "+2"
     [not-one-of] valor no válido «{ $value }», valores posibles: { $expected }
     [provider-name] el nombre de un proveedor solo admite letras sin acento, cifras, «-» y «_»
@@ -1188,6 +1193,12 @@ settings-ai-key-variable = Variable de la clave
 settings-ai-key-variable-hint = Variable de entorno que contiene la clave. Si se indica, no se lee el llavero.
 settings-ai-auth = Cabecera de la clave
 settings-ai-auth-hint = Cómo se envía la clave. Cada formato tiene la suya habitual.
+settings-ai-headers = Cabeceras HTTP
+settings-ai-headers-hint = Se envían en claro con cada petición. {"{session_id}"} representa un identificador de la conversación.
+settings-ai-header-name = Nombre
+settings-ai-header-value = Valor
+settings-ai-header-add = Añadir una cabecera
+settings-ai-header-remove = Quitar
 settings-ai-key = Clave de API
 settings-ai-key-hint = Se guarda en el llavero del sistema y no se vuelve a mostrar.
 settings-ai-key-placeholder = Escriba una clave para guardarla

@@ -1,6 +1,7 @@
 //! The changes the settings make to the `[ai.providers.<name>]` tables of `config.toml`,
 //! keeping its comments.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use super::{ConfigEdit, default_file_text, write};
@@ -65,6 +66,7 @@ fn set(edit: &mut ConfigEdit, name: &str, provider: &AiProvider) -> Result<(), C
         api_key_env,
         command,
         auth,
+        headers,
         preview,
     } = provider;
     // `auto` is the default: it is not written.
@@ -85,6 +87,32 @@ fn set(edit: &mut ConfigEdit, name: &str, provider: &AiProvider) -> Result<(), C
             None => edit.remove(&path),
         }
     }
+    set_headers(edit, name, headers)
+}
+
+/// Writes the `headers` table key by key, so that its comments stay.
+fn set_headers(
+    edit: &mut ConfigEdit,
+    name: &str,
+    headers: &BTreeMap<String, String>,
+) -> Result<(), ConfigError> {
+    let table = ["ai", "providers", name, "headers"];
+    if headers.is_empty() {
+        edit.remove(&table);
+        return Ok(());
+    }
+    let written: Vec<String> = edit
+        .keys(&table)
+        .into_iter()
+        .filter(|key| !headers.contains_key(key))
+        .collect();
+    for key in written {
+        edit.remove(&["ai", "providers", name, "headers", &key]);
+    }
+    for (key, value) in headers {
+        let path = ["ai", "providers", name, "headers", key];
+        edit.set(&path, value.as_str())?;
+    }
     Ok(())
 }
 
@@ -102,6 +130,7 @@ mod tests {
             api_key_env: None,
             command: None,
             auth: None,
+            headers: BTreeMap::new(),
             preview: AiPreview::Auto,
         }
     }
@@ -210,5 +239,27 @@ mod tests {
         let text = std::fs::read_to_string(dir.join(CONFIG_FILE)).unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(read(&text).ai.providers["a"], ollama());
+    }
+
+    #[test]
+    fn headers_are_written_and_removed_keeping_the_comments() {
+        let mut sent = ollama();
+        sent.headers = [("x-a", "1"), ("x-b", "{session_id}")]
+            .map(|(k, v)| (k.to_owned(), v.to_owned()))
+            .into();
+        let text = apply("", &op("local", sent.clone()));
+        let (config, errors) = Config::parse(&text, &Config::default(), Path::new(CONFIG_FILE));
+        assert_eq!(errors, []);
+        assert_eq!(config.ai.providers["local"].headers, sent.headers);
+
+        let text = text.replace("x-a = \"1\"", "# keep\nx-a = \"1\"");
+        sent.headers.remove("x-b");
+        let text = apply(&text, &op("local", sent.clone()));
+        assert!(text.contains("# keep\nx-a = \"1\""), "{text}");
+        assert!(!text.contains("x-b"), "{text}");
+
+        sent.headers.clear();
+        let text = apply(&text, &op("local", sent));
+        assert!(!text.contains("headers"), "{text}");
     }
 }
