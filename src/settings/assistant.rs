@@ -9,7 +9,7 @@ use std::thread;
 
 use crate::assistant::provider::{self, Api, Cancel, Event, Failure, Provider, Request};
 use crate::assistant::{Message, Role};
-use crate::config::{AiPreview, AiProvider, AiProviderType};
+use crate::config::{AiAuth, AiPreview, AiProvider, AiProviderType};
 use crate::config::{check_base_url, is_provider_name, is_variable_name};
 use crate::i18n::ValueError;
 use crate::platform::keychain::{self, Keychain, KeychainError, Secret};
@@ -57,6 +57,8 @@ pub struct Form {
     pub base_url: String,
     pub api_key_env: String,
     pub command: String,
+    /// `None` follows the type.
+    pub auth: Option<AiAuth>,
     pub preview: AiPreview,
 }
 
@@ -71,6 +73,7 @@ impl Form {
             base_url: String::new(),
             api_key_env: String::new(),
             command: String::new(),
+            auth: None,
             preview: AiPreview::default(),
         }
     }
@@ -86,6 +89,7 @@ impl Form {
             base_url: text(&provider.base_url),
             api_key_env: text(&provider.api_key_env),
             command: text(&provider.command),
+            auth: provider.auth,
             preview: provider.preview,
         }
     }
@@ -107,6 +111,7 @@ impl Form {
             base_url: text(&self.base_url, api),
             api_key_env: text(&self.api_key_env, api),
             command: text(&self.command, !api),
+            auth: self.auth.filter(|_| api),
             preview: self.preview,
         }
     }

@@ -24,7 +24,7 @@ mod triggers;
 mod values;
 pub mod watcher;
 pub use self::ai::{
-    AiConfig, AiPreview, AiProvider, AiProviderType, check_base_url, is_local_host,
+    AiAuth, AiConfig, AiPreview, AiProvider, AiProviderType, check_base_url, is_local_host,
     is_provider_name, is_variable_name,
 };
 pub use self::error::{ConfigError, ConfigErrorKind, key_path};
@@ -1016,6 +1016,7 @@ when = 'user == "root"'
                             model: None,
                             base_url: None,
                             api_key_env: None,
+                            auth: None,
                             command: None,
                             preview: AiPreview::Auto,
                         },

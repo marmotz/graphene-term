@@ -15,12 +15,8 @@ pub fn url(base_url: &str) -> String {
     format!("{base_url}/v1/messages")
 }
 
-pub fn headers(key: Option<&str>) -> Vec<(&'static str, String)> {
-    let mut headers = vec![("anthropic-version", VERSION.to_owned())];
-    if let Some(key) = key {
-        headers.push(("x-api-key", key.to_owned()));
-    }
-    headers
+pub fn headers() -> Vec<(&'static str, String)> {
+    vec![("anthropic-version", VERSION.to_owned())]
 }
 
 /// No `temperature`, `top_p` nor `top_k`: this version of the API refuses them.

@@ -28,6 +28,9 @@ in an environment variable and name it in **Key variable**. With several provide
 **Default provider** picks the one a conversation starts with. **Delete** removes a provider
 and its stored key, after a confirmation.
 
+An API receives it in the usual header of its format;
+**Key header** chooses the other one, for a service that expects it.
+
 The same can be written in the configuration file:
 
 ```toml

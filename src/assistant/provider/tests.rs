@@ -77,6 +77,7 @@ fn provider(kind: AiProviderType, base_url: &str) -> AiProvider {
         model: Some("model".to_owned()),
         base_url: Some(base_url.to_owned()),
         api_key_env: None,
+        auth: None,
         command: None,
         preview: AiPreview::Auto,
     }
@@ -179,6 +180,34 @@ fn an_anthropic_request_is_sent_and_its_stream_read() {
     assert_eq!(body["messages"].as_array().map(Vec::len), Some(2));
     for refused in ["temperature", "top_p", "top_k"] {
         assert!(body.get(refused).is_none());
+    }
+}
+
+#[test]
+fn the_key_goes_in_the_chosen_header() {
+    let cases = [
+        (
+            AiProviderType::OpenAi,
+            AiAuth::XApiKey,
+            "x-api-key: the-key",
+        ),
+        (
+            AiProviderType::Anthropic,
+            AiAuth::Bearer,
+            "authorization: bearer the-key",
+        ),
+    ];
+    for (kind, auth, sent) in cases {
+        let (url, received) = serve(|_| stream(&["[DONE]"]));
+        let table = AiProvider {
+            auth: Some(auth),
+            ..provider(kind, &url)
+        };
+        let api = Api::new("name", &table, keychain(Some("the-key"))).expect("an API");
+        run(&api);
+        let received = received.recv().expect("a request");
+        assert!(received.head.contains(sent), "{}", received.head);
+        assert_eq!(received.head.matches("the-key").count(), 1);
     }
 }
 

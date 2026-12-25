@@ -480,6 +480,7 @@ Each `[ai.providers.<name>]` table describes a provider. Its name only has unacc
 | `model` | all | Name of the model. Required for an API; a command has its own default. |
 | `base_url` | API | Address of the API, in `https`. `http` is only accepted for this computer (`localhost`, `127.0.0.0/8`, `::1`). Without it, the public API of OpenAI or Anthropic. |
 | `api_key_env` | API | Name of the environment variable holding the API key. Without it, the key comes from the system keychain. |
+| `auth` | API | Header carrying the key: `"bearer"` (`Authorization: Bearer`) or `"x-api-key"`. Without it, `bearer` for `openai` and `x-api-key` for `anthropic`. |
 | `command` | command | Path of the command, when it is not in the `PATH` of Graphene. |
 | `preview` | all | `"auto"` (default) shows the content before it is sent to a remote provider, `"always"` to a local one too. |
 

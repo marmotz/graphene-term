@@ -502,6 +502,7 @@ Chaque table `[ai.providers.<nom>]` décrit un fournisseur. Son nom ne contient 
 | `model` | tous | Nom du modèle. Obligatoire pour une API ; une commande a le sien par défaut. |
 | `base_url` | API | Adresse de l'API, en `https`. `http` n'est accepté que vers cet ordinateur (`localhost`, `127.0.0.0/8`, `::1`). Sans elle, l'API publique d'OpenAI ou d'Anthropic. |
 | `api_key_env` | API | Nom de la variable d'environnement qui contient la clé d'API. Sans elle, la clé vient du trousseau du système. |
+| `auth` | API | En-tête qui porte la clé : `"bearer"` (`Authorization: Bearer`) ou `"x-api-key"`. Sans elle, `bearer` pour `openai` et `x-api-key` pour `anthropic`. |
 | `command` | commande | Chemin de la commande, quand elle n'est pas dans le `PATH` de Graphene. |
 | `preview` | tous | `"auto"` (par défaut) montre le contenu avant l'envoi à un fournisseur distant, `"always"` aussi à un fournisseur local. |
 

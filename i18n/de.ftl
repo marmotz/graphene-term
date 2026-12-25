@@ -1166,6 +1166,10 @@ choice-ai-type = { $kind ->
     [openai] OpenAI-kompatible API
     [anthropic] Anthropic-API
 }
+choice-ai-auth = { $auth ->
+   *[bearer] Authorization: Bearer
+    [x-api-key] x-api-key
+}
 choice-ai-preview = { $preview ->
    *[auto] Vor dem Senden an einen entfernten Anbieter
     [always] Vor jedem Senden
@@ -1185,6 +1189,8 @@ settings-ai-address = Adresse
 settings-ai-address-hint = Standard: die öffentliche Adresse der API. http nur zu diesem Rechner.
 settings-ai-key-variable = Schlüsselvariable
 settings-ai-key-variable-hint = Umgebungsvariable mit dem Schlüssel. Ist sie angegeben, wird der Schlüsselbund nicht gelesen.
+settings-ai-auth = Header für den Schlüssel
+settings-ai-auth-hint = Wie der Schlüssel gesendet wird. Jedes Format hat seinen üblichen.
 settings-ai-key = API-Schlüssel
 settings-ai-key-hint = Wird im Schlüsselbund des Systems gespeichert und nie wieder angezeigt.
 settings-ai-key-placeholder = Schlüssel zum Speichern eingeben

@@ -31,9 +31,9 @@ use unic_langid::LanguageIdentifier;
 use crate::assistant::answer::Refusal;
 use crate::assistant::provider::{Addition, Failure};
 use crate::config::{
-    AiPreview, AiProviderType, BuiltinEffect, Config, CursorShape, Language, NotPrivateReason,
-    OnClose, OpenMode, QuickTerminalEdge, SshMode, StartupMode, TabPosition, UpdateInterval,
-    WindowScope, WindowStartup,
+    AiAuth, AiPreview, AiProviderType, BuiltinEffect, Config, CursorShape, Language,
+    NotPrivateReason, OnClose, OpenMode, QuickTerminalEdge, SshMode, StartupMode, TabPosition,
+    UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::help::tips::Tip;
@@ -315,6 +315,8 @@ pub enum AiText {
     AddressHint,
     KeyVariable,
     KeyVariableHint,
+    Auth,
+    AuthHint,
     Key,
     KeyHint,
     KeyPlaceholder,
@@ -338,7 +340,7 @@ pub enum AiText {
 
 impl AiText {
     #[cfg(test)]
-    pub const ALL: [AiText; 34] = [
+    pub const ALL: [AiText; 36] = [
         AiText::FirstProvider,
         AiText::ProvidersHint,
         AiText::NoProviders,
@@ -354,6 +356,8 @@ impl AiText {
         AiText::AddressHint,
         AiText::KeyVariable,
         AiText::KeyVariableHint,
+        AiText::Auth,
+        AiText::AuthHint,
         AiText::Key,
         AiText::KeyHint,
         AiText::KeyPlaceholder,
@@ -1783,6 +1787,7 @@ pub enum ChoiceMsg {
     WindowScope(WindowScope),
     AiProviderType(AiProviderType),
     AiPreview(AiPreview),
+    AiAuth(AiAuth),
 }
 
 macro_rules! choice_from {
@@ -1807,7 +1812,8 @@ choice_from!(
     OpenMode,
     WindowScope,
     AiProviderType,
-    AiPreview
+    AiPreview,
+    AiAuth
 );
 
 /// Every language, in [`Lang`] order.
@@ -3003,6 +3009,10 @@ fn choice_fluent(choice: ChoiceMsg, args: &mut FluentArgs) -> &'static str {
             args.set("preview", preview.name());
             "choice-ai-preview"
         }
+        ChoiceMsg::AiAuth(auth) => {
+            args.set("auth", auth.name());
+            "choice-ai-auth"
+        }
         ChoiceMsg::SshMode(mode) => {
             args.set("mode", mode.name());
             "choice-ssh-mode"
@@ -3624,6 +3634,8 @@ fn ai_key(text: AiText) -> &'static str {
         AiText::AddressHint => "settings-ai-address-hint",
         AiText::KeyVariable => "settings-ai-key-variable",
         AiText::KeyVariableHint => "settings-ai-key-variable-hint",
+        AiText::Auth => "settings-ai-auth",
+        AiText::AuthHint => "settings-ai-auth-hint",
         AiText::Key => "settings-ai-key",
         AiText::KeyHint => "settings-ai-key-hint",
         AiText::KeyPlaceholder => "settings-ai-key-placeholder",
@@ -4165,6 +4177,7 @@ mod tests {
             list(&WindowScope::VALUES),
             list(&AiProviderType::VALUES),
             list(&AiPreview::VALUES),
+            list(&AiAuth::VALUES),
         ];
         for (i, choices) in lists.iter().enumerate() {
             let index = match choices[0] {
@@ -4182,6 +4195,7 @@ mod tests {
                 ChoiceMsg::WindowScope(_) => 11,
                 ChoiceMsg::AiProviderType(_) => 12,
                 ChoiceMsg::AiPreview(_) => 13,
+                ChoiceMsg::AiAuth(_) => 14,
             };
             assert_eq!(index, i);
         }
@@ -5727,6 +5741,9 @@ mod tests {
             // Product names.
             Msg::Choice(ChoiceMsg::AiProviderType(AiProviderType::ClaudeCode)),
             Msg::Choice(ChoiceMsg::AiProviderType(AiProviderType::Codex)),
+            // HTTP header names.
+            Msg::Choice(ChoiceMsg::AiAuth(AiAuth::Bearer)),
+            Msg::Choice(ChoiceMsg::AiAuth(AiAuth::XApiKey)),
             Msg::LayoutTag,
             Msg::ModesTitle,
             Msg::SnippetGlobal,

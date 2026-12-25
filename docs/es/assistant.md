@@ -30,6 +30,9 @@ póngala en una variable de entorno e indique su nombre en **Variable de la clav
 proveedores, **Proveedor predeterminado** elige aquel con el que empieza una conversación.
 **Eliminar** quita un proveedor y su clave guardada, tras una confirmación.
 
+Una API la recibe en la cabecera habitual de su formato; **Cabecera de la clave** elige la otra,
+para un servicio que la espere.
+
 Lo mismo se puede escribir en el archivo de configuración:
 
 ```toml

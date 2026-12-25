@@ -1163,6 +1163,10 @@ choice-ai-type = { $kind ->
     [openai] API compatible con OpenAI
     [anthropic] API de Anthropic
 }
+choice-ai-auth = { $auth ->
+   *[bearer] Authorization: Bearer
+    [x-api-key] x-api-key
+}
 choice-ai-preview = { $preview ->
    *[auto] Antes de enviar a un proveedor remoto
     [always] Antes de cada envío
@@ -1182,6 +1186,8 @@ settings-ai-address = Dirección
 settings-ai-address-hint = Predeterminado: la dirección pública de la API. http solo hacia este equipo.
 settings-ai-key-variable = Variable de la clave
 settings-ai-key-variable-hint = Variable de entorno que contiene la clave. Si se indica, no se lee el llavero.
+settings-ai-auth = Cabecera de la clave
+settings-ai-auth-hint = Cómo se envía la clave. Cada formato tiene la suya habitual.
 settings-ai-key = Clave de API
 settings-ai-key-hint = Se guarda en el llavero del sistema y no se vuelve a mostrar.
 settings-ai-key-placeholder = Escriba una clave para guardarla

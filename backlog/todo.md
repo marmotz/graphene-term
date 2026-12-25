@@ -50,11 +50,11 @@ _tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ �
 
 ## Fournisseurs d'IA personnalisés  ·  [overview](features/ai-custom-providers/overview.md)
 
-_tâches créées — voir [technical.md](features/ai-custom-providers/technical.md)_ — 0/4 tasks done
+_tâches créées — voir [technical.md](features/ai-custom-providers/technical.md)_ — 1/4 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
-| [ ]  | [#528](https://github.com/marmotz/graphene-term/issues/528) | feat(assistant): choose how the API key is sent | #352 |
+| [x]  | [#528](https://github.com/marmotz/graphene-term/issues/528) | feat(assistant): choose how the API key is sent | #352 |
 | [ ]  | [#529](https://github.com/marmotz/graphene-term/issues/529) | feat(assistant): send custom HTTP headers | #528 |
 | [ ]  | [#530](https://github.com/marmotz/graphene-term/issues/530) | feat(assistant): keep secret HTTP headers in the keychain | #529 |
 | [ ]  | [#531](https://github.com/marmotz/graphene-term/issues/531) | feat(settings): load the models of a provider | #530 |

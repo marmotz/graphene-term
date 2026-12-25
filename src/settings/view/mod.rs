@@ -6798,6 +6798,7 @@ mod tests {
         for shown in [
             AiText::Address,
             AiText::KeyVariable,
+            AiText::Auth,
             AiText::Key,
             AiText::KeyRemove,
             AiText::KeyPlaceholder,
@@ -6805,6 +6806,8 @@ mod tests {
             assert_eq!(count(&texts, &assistant_text(shown)), 1, "{shown:?}");
         }
         assert_eq!(count(&texts, &assistant_text(AiText::Command)), 0);
+        // The usual header of the format is chosen, without being written.
+        assert_eq!(count(&texts, "x-api-key"), 1);
     }
 
     #[test]

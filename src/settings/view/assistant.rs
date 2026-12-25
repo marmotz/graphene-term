@@ -5,7 +5,7 @@ use egui::{ComboBox, Grid, TextEdit, Ui};
 
 use super::{FIELD_WIDTH, HINT_GAP, ROW_GAP, View, error_label, group, warn_label};
 use crate::assistant::provider::{Cancel, Failure};
-use crate::config::{AiPreview, AiProvider, AiProviderType};
+use crate::config::{AiAuth, AiPreview, AiProvider, AiProviderType};
 use crate::i18n::{
     self, AiText, ChoiceMsg, ConfigMsg, Lang, Msg, SettingsGroup, UiText, ValueError,
 };
@@ -277,6 +277,23 @@ impl View {
                             });
                         },
                     );
+                    row(ui, AiText::Auth, AiText::AuthHint, &mut |ui| {
+                        let usual = form.kind.default_auth();
+                        let mut auth = form.auth.unwrap_or(usual);
+                        let shown = auth;
+                        combo(
+                            ui,
+                            lang,
+                            "settings_ai_auth",
+                            &mut auth,
+                            &AiAuth::VALUES,
+                            ChoiceMsg::AiAuth,
+                        );
+                        if auth != shown {
+                            // The usual way is not written, and follows the type.
+                            form.auth = (auth != usual).then_some(auth);
+                        }
+                    });
                     row(ui, AiText::Key, AiText::KeyHint, &mut |ui| {
                         ui.horizontal(|ui| {
                             ui.add(

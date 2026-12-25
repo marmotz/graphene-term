@@ -32,6 +32,9 @@ Schlüsselbund legst du ihn in eine Umgebungsvariable und nennst sie unter
 Gespräch beginnt. **Löschen** entfernt einen Anbieter und seinen gespeicherten Schlüssel, nach
 einer Bestätigung.
 
+Eine API erhält ihn im üblichen Header ihres Formats; **Header für den Schlüssel** wählt den
+anderen, für einen Dienst, der ihn erwartet.
+
 Dasselbe lässt sich in die Konfigurationsdatei schreiben:
 
 ```toml

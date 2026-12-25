@@ -30,6 +30,9 @@ la clé**. Avec plusieurs fournisseurs, **Fournisseur par défaut** désigne cel
 commence une conversation. **Supprimer** retire un fournisseur et sa clé enregistrée, après
 confirmation.
 
+Une API la reçoit dans l'en-tête habituel de son format ; **En-tête de la clé** choisit l'autre,
+pour un service qui l'attend.
+
 La même chose s'écrit dans le fichier de configuration :
 
 ```toml

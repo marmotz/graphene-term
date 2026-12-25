@@ -12,10 +12,6 @@ pub fn url(base_url: &str) -> String {
     format!("{base_url}/chat/completions")
 }
 
-pub fn headers(key: &str) -> Vec<(&'static str, String)> {
-    vec![("authorization", format!("Bearer {key}"))]
-}
-
 pub fn body(model: &str, request: &Request) -> Value {
     let system = json!({"role": "system", "content": request.system});
     let messages = request

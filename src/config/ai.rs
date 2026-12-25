@@ -52,10 +52,18 @@ impl AiProviderType {
         matches!(self, Self::ClaudeCode | Self::Codex)
     }
 
+    /// How an API of this type usually receives its key.
+    pub fn default_auth(self) -> AiAuth {
+        match self {
+            Self::Anthropic => AiAuth::XApiKey,
+            _ => AiAuth::Bearer,
+        }
+    }
+
     /// Whether the key `key` of a provider means something for this type.
     fn takes(self, key: &str) -> bool {
         match key {
-            "base_url" | "api_key_env" => !self.is_cli(),
+            "base_url" | "api_key_env" | "auth" => !self.is_cli(),
             "command" => self.is_cli(),
             _ => true,
         }
@@ -86,6 +94,29 @@ impl AiPreview {
     }
 }
 
+/// The header an API receives its key in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AiAuth {
+    /// `Authorization: Bearer <key>`.
+    Bearer,
+    /// `x-api-key: <key>`.
+    XApiKey,
+}
+
+impl AiAuth {
+    /// Accepted values, in the order shown to the user.
+    pub const VALUES: [(&'static str, AiAuth); 2] =
+        [("bearer", AiAuth::Bearer), ("x-api-key", AiAuth::XApiKey)];
+
+    /// The value of `config.toml`.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Bearer => "bearer",
+            Self::XApiKey => "x-api-key",
+        }
+    }
+}
+
 /// An `[ai.providers.<name>]` table.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AiProvider {
@@ -98,6 +129,8 @@ pub struct AiProvider {
     pub api_key_env: Option<String>,
     /// Path of the command, `None` to look for it in `PATH`.
     pub command: Option<String>,
+    /// How the API receives its key, `None` for the usual way of its type.
+    pub auth: Option<AiAuth>,
     pub preview: AiPreview,
 }
 
@@ -256,6 +289,7 @@ impl Reader<'_> {
         let mut base_url = None;
         let mut api_key_env = None;
         let mut command = None;
+        let mut auth = None;
         let mut preview = AiPreview::default();
         for (key, value) in table.iter() {
             let name = key.get_ref().as_ref();
@@ -267,7 +301,7 @@ impl Reader<'_> {
             }
             if !matches!(
                 name,
-                "type" | "model" | "base_url" | "api_key_env" | "command" | "preview"
+                "type" | "model" | "base_url" | "api_key_env" | "command" | "auth" | "preview"
             ) {
                 self.unknown_key(
                     Some(path),
@@ -288,6 +322,7 @@ impl Reader<'_> {
                     }
                     "api_key_env" => Err(ValueError::VariableName),
                     "command" => not_empty(text).map(|v| command = Some(v)),
+                    "auth" => choice(text, &AiAuth::VALUES).map(|v| auth = Some(v)),
                     _ => choice(text, &AiPreview::VALUES).map(|v| preview = v),
                 },
                 _ => Err(ValueError::NotString),
@@ -335,6 +370,7 @@ impl Reader<'_> {
             base_url: base_url.filter(|_| kind.takes("base_url")),
             api_key_env: api_key_env.filter(|_| kind.takes("api_key_env")),
             command: command.filter(|_| kind.takes("command")),
+            auth: auth.filter(|_| kind.takes("auth")),
             preview,
         })
     }
@@ -407,8 +443,32 @@ mod tests {
             base_url: None,
             api_key_env: None,
             command: None,
+            auth: None,
             preview: AiPreview::Auto,
         }
+    }
+
+    #[test]
+    fn auth_chooses_the_header_of_the_key_of_an_api() {
+        let table = "[ai.providers.a]\ntype = \"openai\"\nmodel = \"m\"\n";
+        let (ai, errors) = parse(table);
+        assert_eq!((ai.providers["a"].auth, errors), (None, vec![]));
+        for (name, auth) in AiAuth::VALUES {
+            let (ai, errors) = parse(&format!("{table}auth = \"{name}\"\n"));
+            assert_eq!((ai.providers["a"].auth, errors), (Some(auth), vec![]));
+        }
+        let (ai, errors) = parse(&format!("{table}auth = \"basic\"\n"));
+        assert!(ai.providers.is_empty());
+        assert_eq!(places(&errors), [(4, "ai.providers.a.auth")]);
+        let (ai, errors) = parse("[ai.providers.c]\ntype = \"codex\"\nauth = \"bearer\"\n");
+        assert_eq!(ai.providers["c"].auth, None);
+        assert_eq!(places(&errors), [(3, "ai.providers.c.auth")]);
+    }
+
+    #[test]
+    fn each_api_format_has_its_usual_header() {
+        assert_eq!(AiProviderType::OpenAi.default_auth(), AiAuth::Bearer);
+        assert_eq!(AiProviderType::Anthropic.default_auth(), AiAuth::XApiKey);
     }
 
     #[test]

@@ -499,6 +499,7 @@ Cada tabla `[ai.providers.<nombre>]` describe un proveedor. Su nombre solo admit
 | `model` | todos | Nombre del modelo. Obligatorio para una API; un comando tiene el suyo por defecto. |
 | `base_url` | API | Dirección de la API, en `https`. `http` solo se acepta hacia este equipo (`localhost`, `127.0.0.0/8`, `::1`). Sin ella, la API pública de OpenAI o de Anthropic. |
 | `api_key_env` | API | Nombre de la variable de entorno que contiene la clave de API. Sin ella, la clave viene del llavero del sistema. |
+| `auth` | API | Cabecera que lleva la clave: `"bearer"` (`Authorization: Bearer`) o `"x-api-key"`. Sin ella, `bearer` para `openai` y `x-api-key` para `anthropic`. |
 | `command` | comando | Ruta del comando, cuando no está en el `PATH` de Graphene. |
 | `preview` | todos | `"auto"` (predeterminado) muestra el contenido antes de enviarlo a un proveedor remoto, `"always"` también a uno local. |
 

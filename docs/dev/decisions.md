@@ -1305,6 +1305,9 @@ on a thread per request. The Anthropic requests use the API version `2026-10-21`
 - No limit on the whole request, which would cut a long answer: 10 s to connect, then 120 s
   for each read.
 - No redirect is followed, so the key and the content only reach the configured host.
+- The header of the key (`auth`) is separate from the format: compatible services
+  expect either `Authorization: Bearer` or `x-api-key` with any of them. Unset, it is the
+  usual one of the format, so that existing files keep their behaviour.
 - No proxy of the environment is used to reach this computer.
 - An error body is masked, the key removed, then cut at 500 characters. The logs only get the
   kind of the failure, since a server may quote the request.

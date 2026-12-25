@@ -1215,6 +1215,10 @@ choice-ai-type = { $kind ->
     [openai] OpenAI-compatible API
     [anthropic] Anthropic API
 }
+choice-ai-auth = { $auth ->
+   *[bearer] Authorization: Bearer
+    [x-api-key] x-api-key
+}
 choice-ai-preview = { $preview ->
    *[auto] Before sending to a remote provider
     [always] Before every sending
@@ -1234,6 +1238,8 @@ settings-ai-address = Address
 settings-ai-address-hint = Default: the public address of the API. http only for this computer.
 settings-ai-key-variable = Key variable
 settings-ai-key-variable-hint = Environment variable holding the key. When set, the keychain is not read.
+settings-ai-auth = Key header
+settings-ai-auth-hint = How the key is sent. Each format has its usual one.
 settings-ai-key = API key
 settings-ai-key-hint = Saved to the system keychain, never shown again.
 settings-ai-key-placeholder = Type a key to store it

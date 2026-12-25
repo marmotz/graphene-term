@@ -24,6 +24,7 @@ fn provider(command: &str) -> AiProvider {
         model: None,
         base_url: None,
         api_key_env: None,
+        auth: None,
         command: Some(command.to_owned()),
         preview: AiPreview::Auto,
     }

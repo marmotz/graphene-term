@@ -64,6 +64,7 @@ fn set(edit: &mut ConfigEdit, name: &str, provider: &AiProvider) -> Result<(), C
         base_url,
         api_key_env,
         command,
+        auth,
         preview,
     } = provider;
     // `auto` is the default: it is not written.
@@ -74,6 +75,7 @@ fn set(edit: &mut ConfigEdit, name: &str, provider: &AiProvider) -> Result<(), C
         ("base_url", base_url.as_deref()),
         ("api_key_env", api_key_env.as_deref()),
         ("command", command.as_deref()),
+        ("auth", auth.map(|auth| auth.name())),
         ("preview", preview),
     ];
     for (key, value) in keys {
@@ -89,7 +91,7 @@ fn set(edit: &mut ConfigEdit, name: &str, provider: &AiProvider) -> Result<(), C
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::ai::AiProviderType;
+    use crate::config::ai::{AiAuth, AiProviderType};
     use crate::config::{Config, DEFAULT_CONFIG};
 
     fn provider(kind: AiProviderType) -> AiProvider {
@@ -99,6 +101,7 @@ mod tests {
             base_url: None,
             api_key_env: None,
             command: None,
+            auth: None,
             preview: AiPreview::Auto,
         }
     }
@@ -108,6 +111,7 @@ mod tests {
             model: Some("local".into()),
             base_url: Some("http://localhost:11434/v1".into()),
             preview: AiPreview::Always,
+            auth: Some(AiAuth::XApiKey),
             ..provider(AiProviderType::OpenAi)
         }
     }

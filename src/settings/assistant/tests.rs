@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use super::*;
 use crate::assistant::provider::Locality;
+use crate::config::AiAuth;
 use crate::platform::keychain::fake::FakeKeychain;
 
 fn replies() -> (Replies, Receiver<Reply>) {
@@ -54,6 +55,20 @@ fn the_keys_of_the_other_type_and_the_blank_ones_are_left_out() {
     .provider();
     assert_eq!(cli.base_url, None);
     assert_eq!(cli.command.as_deref(), Some("/usr/bin/claude"));
+}
+
+#[test]
+fn the_key_header_follows_the_type_unless_chosen() {
+    let mut form = api_form();
+    assert_eq!(form.provider().auth, None);
+    form.auth = Some(AiAuth::Bearer);
+    assert_eq!(form.provider().auth, Some(AiAuth::Bearer));
+    assert_eq!(
+        Form::of("work", &form.provider()).auth,
+        Some(AiAuth::Bearer)
+    );
+    form.kind = AiProviderType::ClaudeCode;
+    assert_eq!(form.provider().auth, None);
 }
 
 #[test]

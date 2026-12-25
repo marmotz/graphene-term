@@ -20,7 +20,7 @@ use ureq::http::Uri;
 
 use crate::assistant::secrets::Masker;
 use crate::assistant::{Message, Role};
-use crate::config::{AiPreview, AiProvider, AiProviderType, is_local_host};
+use crate::config::{AiAuth, AiPreview, AiProvider, AiProviderType, is_local_host};
 use crate::platform::keychain::{Keychain, KeychainError, Secret, SystemKeychain};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -303,6 +303,14 @@ enum Format {
     Anthropic,
 }
 
+/// The header carrying the key.
+fn key_header(auth: AiAuth, key: &str) -> (&'static str, String) {
+    match auth {
+        AiAuth::Bearer => ("authorization", format!("Bearer {key}")),
+        AiAuth::XApiKey => ("x-api-key", key.to_owned()),
+    }
+}
+
 /// An HTTP API, as an `[ai.providers.<name>]` table describes it.
 pub struct Api {
     format: Format,
@@ -312,6 +320,7 @@ pub struct Api {
     /// The account of the key in the keychain.
     name: String,
     api_key_env: Option<String>,
+    auth: AiAuth,
     keychain: Box<dyn Keychain>,
     env: fn(&str) -> Option<String>,
 }
@@ -331,6 +340,7 @@ impl Api {
             model: provider.model.clone()?,
             name: name.to_owned(),
             api_key_env: provider.api_key_env.clone(),
+            auth: provider.auth.unwrap_or(provider.kind.default_auth()),
             keychain,
             env: |name| std::env::var(name).ok(),
         })
@@ -453,18 +463,19 @@ impl Provider for Api {
             return;
         }
         let exposed = key.as_ref().map(Secret::expose);
-        let (url, headers, body) = match self.format {
+        let (url, mut headers, body) = match self.format {
             Format::OpenAi => (
                 openai::url(&self.base_url),
-                exposed.map(openai::headers).unwrap_or_default(),
+                Vec::new(),
                 openai::body(&self.model, request),
             ),
             Format::Anthropic => (
                 anthropic::url(&self.base_url),
-                anthropic::headers(exposed),
+                anthropic::headers(),
                 anthropic::body(&self.model, request),
             ),
         };
+        headers.extend(exposed.map(|key| key_header(self.auth, key)));
         let mut post = self
             .agent(None)
             .post(&url)

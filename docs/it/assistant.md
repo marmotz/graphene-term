@@ -29,6 +29,9 @@ portachiavi, metterla in una variabile d'ambiente e indicarne il nome in **Varia
 chiave**. Con più fornitori, **Fornitore predefinito** sceglie quello con cui inizia una
 conversazione. **Elimina** rimuove un fornitore e la chiave salvata, dopo una conferma.
 
+Un'API la riceve nell'intestazione abituale del suo formato; **Intestazione della chiave** sceglie
+l'altra, per un servizio che la richiede.
+
 Lo stesso si può scrivere nel file di configurazione:
 
 ```toml
