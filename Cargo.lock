@@ -1501,6 +1501,7 @@ dependencies = [
  "polling",
  "pollster",
  "pulldown-cmark",
+ "regex",
  "regex-syntax",
  "rfd",
  "secret-service",

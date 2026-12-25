@@ -4,6 +4,7 @@
 #![cfg_attr(test, allow(clippy::let_underscore_must_use))]
 
 mod app;
+mod assistant;
 #[cfg(test)]
 mod build_version;
 mod config;

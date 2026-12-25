@@ -32,11 +32,11 @@ _terminé — voir [technical.md](features/tmux-control-mode/technical.md)_ — 
 
 ## Assistant IA optionnel ·  [overview](features/ai-assistant/overview.md)
 
-_tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ — 3/11 tasks done
+_tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ — 4/11 tasks done
 
 | Done | Issue                                                       | Title                                                       | Blocked by                   |
 |------|-------------------------------------------------------------|-------------------------------------------------------------|------------------------------|
-| [ ]  | [#342](https://github.com/marmotz/graphene-term/issues/342) | feat(assistant): build the request context and mask secrets | #341                         |
+| [x]  | [#342](https://github.com/marmotz/graphene-term/issues/342) | feat(assistant): build the request context and mask secrets | #341                         |
 | [x]  | [#343](https://github.com/marmotz/graphene-term/issues/343) | feat(config): add the assistant and its providers           | —                            |
 | [x]  | [#344](https://github.com/marmotz/graphene-term/issues/344) | feat(platform): store secrets in the system keychain        | —                            |
 | [ ]  | [#345](https://github.com/marmotz/graphene-term/issues/345) | feat(assistant): call OpenAI-compatible and Anthropic APIs  | #342, #343, #344             |

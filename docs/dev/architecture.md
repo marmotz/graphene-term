@@ -57,6 +57,7 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 
 | Family      | Role                                                                          |
 |-------------|-------------------------------------------------------------------------------|
+| `assistant` | Assistant: conversation of a pane, request context, secret masking, prompts   |
 | `config`    | Configuration files: parsing, text-preserving edits, hot reload               |
 | `input`     | Keys, shortcuts, input method and mouse turned into actions or terminal bytes |
 | `platform`  | System and desktop: files, CLI output, clipboard, notifications, keychain     |
@@ -146,6 +147,12 @@ src/
     tmux.rs          tmux control mode: events of the gateways, tabs of the tmux windows, card of the
                      control panes and its clicks
     tmux_actions.rs  what the user does to the tabs and panes of tmux, as commands for tmux
+  assistant/
+    mod.rs           Conversation of a pane: messages, draft, preview, state of the request (pure,
+                     kept in memory only)
+    context.rs       context of a block, a selection or a description, long texts cut (pure)
+    prompt.rs        system prompt and text of each action (pure)
+    secrets.rs       secret detection and masking, one number per value (pure)
   config/
     mod.rs           Config: the model of config.toml, key-by-key parsing and validation
     ai.rs            the [ai] section: assistant and [ai.providers.<name>] tables, their checks (pure)
