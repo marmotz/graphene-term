@@ -210,7 +210,7 @@ fn find_program(program: &str, path: Option<&str>, directory: Option<&Path>) -> 
     found.unwrap_or_else(|| PathBuf::from(program))
 }
 
-fn is_executable(file: &Path) -> bool {
+pub(crate) fn is_executable(file: &Path) -> bool {
     file.metadata()
         .is_ok_and(|metadata| metadata.is_file() && metadata.permissions().mode() & 0o111 != 0)
 }

@@ -1,7 +1,9 @@
-//! What answers a request: the common types, and the HTTP APIs. A call blocks until the
+//! What answers a request: the common types, the HTTP APIs and the commands. A call blocks until the
 //! whole answer is there: it runs on a thread of its own, see `assistant::worker`.
 
 pub mod anthropic;
+pub mod claude_code;
+pub mod cli;
 pub mod openai;
 pub mod sse;
 
@@ -76,6 +78,17 @@ pub enum Failure {
     Refused,
     /// The answer reached its longest size.
     Truncated,
+    /// The command of a provider was found neither in `PATH` nor at `command`.
+    NotFound(String),
+    /// The command is older than the version whose restrictions were checked.
+    OldVersion {
+        found: String,
+        needed: String,
+    },
+    /// The command announced tools or MCP servers, and was stopped.
+    Unrestricted,
+    /// The command failed, with what it said.
+    Command(String),
 }
 
 /// For the logs: without what the server said, which may quote the request.
@@ -92,8 +105,25 @@ impl fmt::Display for Failure {
             Self::Interrupted => f.write_str("the answer was interrupted"),
             Self::Refused => f.write_str("the model declined to answer"),
             Self::Truncated => f.write_str("the answer was cut off"),
+            Self::NotFound(name) => write!(f, "the command {name} was not found"),
+            Self::OldVersion { found, needed } => {
+                write!(f, "version {found} of the command is older than {needed}")
+            }
+            Self::Unrestricted => f.write_str("the command was not limited to answering"),
+            Self::Command(_) => f.write_str("the command failed"),
         }
     }
+}
+
+/// What a command sends by itself, along with the content Graphene gives it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Addition {
+    AccountEmail,
+    WorkingDirectory,
+    System,
+    Shell,
+    Model,
+    Date,
 }
 
 /// What a running request tells. `Done` or `Failed` comes last, and nothing after a
@@ -160,6 +190,15 @@ pub trait Provider: Send {
         expect(dead_code, reason = "used by the assistant panel (#349)")
     )]
     fn locality(&self) -> Locality;
+
+    /// What is sent besides the request, listed in the preview.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used by the assistant panel (#349)")
+    )]
+    fn additions(&self) -> &'static [Addition] {
+        &[]
+    }
 
     /// Sends `request` and gives the answer to `emit` as it comes.
     fn run(&self, request: &Request, cancel: &Cancel, emit: &mut dyn FnMut(Event));

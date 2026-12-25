@@ -159,6 +159,9 @@ src/
       openai.rs      chat completions format: request body, stream events (pure)
       anthropic.rs   Messages API format: request body, stream events (pure)
       sse.rs         server-sent events cut at any byte (pure)
+      cli.rs         what the command providers share: search, version, empty directory,
+                     standard input, process group
+      claude_code.rs the `claude` command: arguments, `stream-json` events, restriction check
     worker.rs        thread of a request, texts grouped, `UserEvent::Assistant`
   config/
     mod.rs           Config: the model of config.toml, key-by-key parsing and validation
@@ -1308,6 +1311,9 @@ Renderer::render(pane frames, interface rects)
   threads, which send nothing more and end at the next read, at the latest when the read
   times out (120 s). Where the content of a local API goes (`Provider::locality`) asks its
   server, so it is never read on the UI thread either.
+- A command provider (`assistant::provider::cli`) also starts `assistant-stdin`,
+  `assistant-stdout` and `assistant-stderr`, which move the pipes of the command, so that
+  `assistant-read` sees a cancellation within 50 ms and kills the process group.
 - A `keychain` thread (`platform::keychain::in_background`) runs one access to the system
   keychain, then ends: the call blocks for as long as the system asks the user to unlock the
   keychain, so it never runs on the UI thread. The job hands its result over itself. Code

@@ -1293,6 +1293,24 @@ on a thread per request. The Anthropic requests use the API version `2026-10-21`
 - An error body is masked, the key removed, then cut at 500 characters. The logs only get the
   kind of the failure, since a server may quote the request.
 
+### Commands of the assistant: checked, not trusted
+
+A command such as `claude` can read files and run programs. Graphene only uses it when it can
+take that away, and checks that it did:
+
+- Claude Code runs with no tool, no MCP server, no setting and no slash command. Its first
+  event lists its tools and servers: anything but two empty lists kills it, and so does an
+  answer which comes without that event.
+- A version older than the one checked is refused, since the guarantees depend on it.
+- It works in an empty directory, removed after, and gets the conversation on its standard
+  input: arguments are visible in the process list. Only the fixed system prompt is one.
+- It runs in its own process group, killed on cancellation and at the end of the request.
+- `--bare` is not used: it ignores the connected account and needs an API key.
+
+It adds by itself the e-mail of the account, the working directory, the system, the shell,
+the model and the date, which no option removes: `Provider::additions` lists them for the
+preview.
+
 ### Local or remote: ask Ollama
 
 An API on a local host is local, except that Ollama also serves remote models from
