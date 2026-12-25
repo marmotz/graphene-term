@@ -1,0 +1,660 @@
+//! The `[ai]` section: the assistant, off by default, and its providers, one free
+//! `[ai.providers.<name>]` table each.
+
+use std::collections::BTreeMap;
+use std::net::{Ipv4Addr, Ipv6Addr};
+
+use toml::Spanned;
+use toml::de::{DeTable, DeValue};
+use ureq::http::Uri;
+
+use super::error::{ConfigErrorKind, key_path};
+use super::reader::Reader;
+use crate::i18n::{ConfigMsg, ValueError};
+
+/// The table of the providers, as written in the file.
+const PROVIDERS: &str = "ai.providers";
+
+/// How a provider is reached.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AiProviderType {
+    /// The `claude` command, with its own account.
+    ClaudeCode,
+    /// The `codex` command, with its own account.
+    Codex,
+    /// An HTTP API in the OpenAI format (OpenAI, Ollama...).
+    OpenAi,
+    /// The HTTP API of Anthropic.
+    Anthropic,
+}
+
+impl AiProviderType {
+    /// Accepted values, in the order shown to the user.
+    pub const VALUES: [(&'static str, AiProviderType); 4] = [
+        ("claude-code", AiProviderType::ClaudeCode),
+        ("codex", AiProviderType::Codex),
+        ("openai", AiProviderType::OpenAi),
+        ("anthropic", AiProviderType::Anthropic),
+    ];
+
+    /// The value of `config.toml`.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::ClaudeCode => "claude-code",
+            Self::Codex => "codex",
+            Self::OpenAi => "openai",
+            Self::Anthropic => "anthropic",
+        }
+    }
+
+    /// Whether it is a command of the system, and not an HTTP API.
+    pub fn is_cli(self) -> bool {
+        matches!(self, Self::ClaudeCode | Self::Codex)
+    }
+
+    /// Whether the key `key` of a provider means something for this type.
+    fn takes(self, key: &str) -> bool {
+        match key {
+            "base_url" | "api_key_env" => !self.is_cli(),
+            "command" => self.is_cli(),
+            _ => true,
+        }
+    }
+}
+
+/// When the content is shown before it is sent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AiPreview {
+    /// Before each sending to a remote provider.
+    #[default]
+    Auto,
+    /// Before each sending, to a local provider too.
+    Always,
+}
+
+impl AiPreview {
+    /// Accepted values, in the order shown to the user.
+    pub const VALUES: [(&'static str, AiPreview); 2] =
+        [("auto", AiPreview::Auto), ("always", AiPreview::Always)];
+
+    /// The value of `config.toml`.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::Always => "always",
+        }
+    }
+}
+
+/// An `[ai.providers.<name>]` table.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AiProvider {
+    pub kind: AiProviderType,
+    /// Always set for an API; a command has its own default.
+    pub model: Option<String>,
+    /// Address of the API, `None` for the public one of its type.
+    pub base_url: Option<String>,
+    /// Environment variable holding the API key, `None` for the system keychain.
+    pub api_key_env: Option<String>,
+    /// Path of the command, `None` to look for it in `PATH`.
+    pub command: Option<String>,
+    pub preview: AiPreview,
+}
+
+/// The `[ai]` section.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AiConfig {
+    pub enabled: bool,
+    /// Name of the default provider, `None` when it is not set.
+    pub provider: Option<String>,
+    pub providers: BTreeMap<String, AiProvider>,
+}
+
+impl AiConfig {
+    /// The default provider with its name: the one `provider` names, or the first one
+    /// when it is not set. A name without a provider gives none, never another one.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used by the assistant panel (#349)")
+    )]
+    pub fn default_provider(&self) -> Option<(&str, &AiProvider)> {
+        match &self.provider {
+            Some(name) => self.providers.get_key_value(name),
+            None => self.providers.first_key_value(),
+        }
+        .map(|(name, provider)| (name.as_str(), provider))
+    }
+}
+
+/// Whether `name` can name a provider: a TOML key without quotes, which is also the
+/// account of its key in the keychain.
+pub fn is_provider_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+}
+
+/// Whether `host`, the one of a URL, is this computer. A private network is not.
+pub fn is_local_host(host: &str) -> bool {
+    let address = host
+        .strip_prefix('[')
+        .and_then(|host| host.strip_suffix(']'));
+    if let Some(address) = address {
+        return address.parse() == Ok(Ipv6Addr::LOCALHOST);
+    }
+    host.eq_ignore_ascii_case("localhost")
+        || host
+            .parse::<Ipv4Addr>()
+            .is_ok_and(|address| address.is_loopback())
+}
+
+/// Checks the address of an API: `https`, or `http` to this computer only, since the key
+/// and the content would travel in clear.
+pub fn check_base_url(url: &str) -> Result<(), ValueError> {
+    // `Uri` drops the fragment without a word.
+    let uri = (!url.contains('#'))
+        .then(|| url.parse::<Uri>().ok())
+        .flatten()
+        .ok_or(ValueError::BaseUrl)?;
+    let host = uri.host().filter(|host| !host.is_empty());
+    let credentials = uri.authority().is_some_and(|a| a.as_str().contains('@'));
+    let (Some(host), false, None) = (host, credentials, uri.query()) else {
+        return Err(ValueError::BaseUrl);
+    };
+    match uri.scheme_str() {
+        Some("https") => Ok(()),
+        Some("http") if is_local_host(host) => Ok(()),
+        Some("http") => Err(ValueError::RemoteHttp),
+        _ => Err(ValueError::BaseUrl),
+    }
+}
+
+/// Whether `name` can be an environment variable. Strict, so that a key pasted here by
+/// mistake is refused.
+pub fn is_variable_name(name: &str) -> bool {
+    !name.starts_with(|c: char| c.is_ascii_digit())
+        && !name.is_empty()
+        && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+/// The value of `values` named `value`.
+fn choice<T: Copy>(value: &str, values: &[(&str, T)]) -> Result<T, ValueError> {
+    values
+        .iter()
+        .find(|(name, _)| *name == value)
+        .map(|&(_, choice)| choice)
+        .ok_or_else(|| ValueError::NotOneOf {
+            value: value.to_owned(),
+            expected: values
+                .iter()
+                .map(|(name, _)| format!("\"{name}\""))
+                .collect::<Vec<_>>()
+                .join(", "),
+        })
+}
+
+fn not_empty(value: &str) -> Result<String, ValueError> {
+    if value.trim().is_empty() {
+        Err(ValueError::NotEmpty)
+    } else {
+        Ok(value.to_owned())
+    }
+}
+
+impl Reader<'_> {
+    /// Reads the `[ai.providers.<name>]` tables. A provider with an invalid value keeps
+    /// the one of `previous` as a whole, or is dropped: falling back to a default value
+    /// key by key could send the content to another host or without its preview.
+    pub(super) fn read_ai_providers(
+        &mut self,
+        value: &Spanned<DeValue<'_>>,
+        providers: &mut BTreeMap<String, AiProvider>,
+        previous: &BTreeMap<String, AiProvider>,
+    ) {
+        let DeValue::Table(tables) = value.get_ref() else {
+            self.ai_error(
+                value,
+                PROVIDERS.to_owned(),
+                ConfigMsg::MustBeTable(PROVIDERS.to_owned()),
+            );
+            providers.clone_from(previous);
+            return;
+        };
+        for (key, value) in tables.iter() {
+            let name = key.get_ref().as_ref();
+            let path = key_path(&["ai", "providers", name]);
+            if !is_provider_name(name) {
+                let reason = ValueError::ProviderName;
+                self.ai_error(
+                    value,
+                    path.clone(),
+                    ConfigMsg::InvalidValue { path, reason },
+                );
+                continue;
+            }
+            let provider = match value.get_ref() {
+                DeValue::Table(table) => self.read_ai_provider(value, table, &path),
+                _ => {
+                    self.ai_error(value, path.clone(), ConfigMsg::MustBeTable(path));
+                    None
+                }
+            };
+            if let Some(provider) = provider.or_else(|| previous.get(name).cloned()) {
+                providers.insert(name.to_owned(), provider);
+            }
+        }
+    }
+
+    /// The provider of `table`, `None` when one of its values is invalid or a required
+    /// key is missing.
+    fn read_ai_provider(
+        &mut self,
+        item: &Spanned<DeValue<'_>>,
+        table: &DeTable<'_>,
+        path: &str,
+    ) -> Option<AiProvider> {
+        let mut valid = true;
+        let mut kind = None;
+        let mut model = None;
+        let mut base_url = None;
+        let mut api_key_env = None;
+        let mut command = None;
+        let mut preview = AiPreview::default();
+        for (key, value) in table.iter() {
+            let name = key.get_ref().as_ref();
+            let key_path = format!("{path}.{name}");
+            if name == "api_key" {
+                // Neither the message nor the log ever holds the value.
+                self.ai_error(value, key_path.clone(), ConfigMsg::ApiKeyInFile(key_path));
+                continue;
+            }
+            if !matches!(
+                name,
+                "type" | "model" | "base_url" | "api_key_env" | "command" | "preview"
+            ) {
+                self.unknown_key(
+                    Some(path),
+                    name,
+                    matches!(value.get_ref(), DeValue::Table(_)),
+                    Some(key.span()),
+                );
+                continue;
+            }
+            let read = match value.get_ref() {
+                DeValue::String(text) => match name {
+                    "type" => choice(text, &AiProviderType::VALUES).map(|v| kind = Some(v)),
+                    "model" => not_empty(text).map(|v| model = Some(v)),
+                    "base_url" => check_base_url(text).map(|()| base_url = Some(text.to_string())),
+                    "api_key_env" if is_variable_name(text) => {
+                        api_key_env = Some(text.to_string());
+                        Ok(())
+                    }
+                    "api_key_env" => Err(ValueError::VariableName),
+                    "command" => not_empty(text).map(|v| command = Some(v)),
+                    _ => choice(text, &AiPreview::VALUES).map(|v| preview = v),
+                },
+                _ => Err(ValueError::NotString),
+            };
+            if let Err(reason) = read {
+                valid = false;
+                let detail = ConfigMsg::InvalidValue {
+                    path: key_path.clone(),
+                    reason,
+                };
+                self.ai_error(value, key_path, detail);
+            }
+        }
+        // One error is enough: the keys below depend on the type.
+        if !valid {
+            return None;
+        }
+        let missing = match kind {
+            None => Some("type"),
+            Some(kind) if !kind.is_cli() && model.is_none() => Some("model"),
+            Some(_) => None,
+        };
+        if let Some(key) = missing {
+            let detail = ConfigMsg::ProviderMissingKey {
+                path: path.to_owned(),
+                key: key.to_owned(),
+            };
+            self.ai_error(item, path.to_owned(), detail);
+        }
+        let kind = kind.filter(|_| missing.is_none())?;
+        for (key, value) in table.iter() {
+            let name = key.get_ref().as_ref();
+            if !kind.takes(name) {
+                let key_path = format!("{path}.{name}");
+                let detail = ConfigMsg::ProviderUnusedKey {
+                    path: key_path.clone(),
+                    kind: kind.name().to_owned(),
+                };
+                self.ai_error(value, key_path, detail);
+            }
+        }
+        Some(AiProvider {
+            kind,
+            model,
+            base_url: base_url.filter(|_| kind.takes("base_url")),
+            api_key_env: api_key_env.filter(|_| kind.takes("api_key_env")),
+            command: command.filter(|_| kind.takes("command")),
+            preview,
+        })
+    }
+
+    /// Reports an `ai.provider` that names none of the tables of the file. A table that
+    /// is there but invalid has its own error.
+    pub(super) fn check_ai_provider(&mut self, ai: &DeTable<'_>) {
+        let find = |key: &str| {
+            ai.iter()
+                .find(|(name, _)| name.get_ref().as_ref() == key)
+                .map(|(_, value)| value)
+        };
+        let Some(value) = find("provider") else {
+            return;
+        };
+        let DeValue::String(name) = value.get_ref() else {
+            return;
+        };
+        let known = match find("providers").map(Spanned::get_ref) {
+            Some(DeValue::Table(tables)) => tables
+                .iter()
+                .any(|(key, _)| key.get_ref().as_ref() == name.as_ref()),
+            _ => false,
+        };
+        if !name.is_empty() && !known {
+            let detail = ConfigMsg::UnknownProvider(name.to_string());
+            self.ai_error(value, "ai.provider".to_owned(), detail);
+        }
+    }
+
+    fn ai_error(&mut self, value: &Spanned<DeValue<'_>>, key: String, detail: ConfigMsg) {
+        self.error(
+            Some(value.span()),
+            Some(key),
+            ConfigErrorKind::InvalidValue,
+            detail,
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::*;
+    use crate::config::{Config, ConfigError};
+    use crate::i18n::Lang;
+
+    fn parse_over(text: &str, previous: &Config) -> (AiConfig, Vec<ConfigError>) {
+        let (config, errors) = Config::parse(text, previous, Path::new("config.toml"));
+        (config.ai, errors)
+    }
+
+    fn parse(text: &str) -> (AiConfig, Vec<ConfigError>) {
+        parse_over(text, &Config::default())
+    }
+
+    /// The line and the key of each error.
+    fn places(errors: &[ConfigError]) -> Vec<(usize, &str)> {
+        errors
+            .iter()
+            .map(|error| (error.line.unwrap(), error.key.as_deref().unwrap()))
+            .collect()
+    }
+
+    fn cli(kind: AiProviderType) -> AiProvider {
+        AiProvider {
+            kind,
+            model: None,
+            base_url: None,
+            api_key_env: None,
+            command: None,
+            preview: AiPreview::Auto,
+        }
+    }
+
+    #[test]
+    fn the_assistant_is_off_without_a_provider_by_default() {
+        let (ai, errors) = parse("");
+        assert_eq!((ai, errors), (AiConfig::default(), vec![]));
+        assert!(!AiConfig::default().enabled);
+    }
+
+    #[test]
+    fn providers_of_each_type_are_read() {
+        let (ai, errors) = parse(
+            r#"
+[ai]
+enabled = true
+provider = "ollama"
+[ai.providers.claude]
+type = "claude-code"
+[ai.providers.codex]
+type = "codex"
+command = "/opt/codex"
+model = "small"
+[ai.providers.ollama]
+type = "openai"
+base_url = "http://localhost:11434/v1"
+model = "local"
+preview = "always"
+[ai.providers.work]
+type = "anthropic"
+model = "large"
+api_key_env = "ANTHROPIC_API_KEY"
+"#,
+        );
+        assert_eq!(errors, []);
+        assert!(ai.enabled);
+        assert_eq!(ai.provider.as_deref(), Some("ollama"));
+        let expected = [
+            ("claude", cli(AiProviderType::ClaudeCode)),
+            (
+                "codex",
+                AiProvider {
+                    command: Some("/opt/codex".into()),
+                    model: Some("small".into()),
+                    ..cli(AiProviderType::Codex)
+                },
+            ),
+            (
+                "ollama",
+                AiProvider {
+                    base_url: Some("http://localhost:11434/v1".into()),
+                    model: Some("local".into()),
+                    preview: AiPreview::Always,
+                    ..cli(AiProviderType::OpenAi)
+                },
+            ),
+            (
+                "work",
+                AiProvider {
+                    model: Some("large".into()),
+                    api_key_env: Some("ANTHROPIC_API_KEY".into()),
+                    ..cli(AiProviderType::Anthropic)
+                },
+            ),
+        ];
+        assert_eq!(
+            ai.providers,
+            expected.map(|(name, p)| (name.to_owned(), p)).into()
+        );
+    }
+
+    #[test]
+    fn choices_are_the_accepted_names() {
+        for (name, kind) in AiProviderType::VALUES {
+            assert_eq!(kind.name(), name);
+        }
+        for (name, preview) in AiPreview::VALUES {
+            assert_eq!(preview.name(), name);
+        }
+    }
+
+    #[test]
+    fn an_api_key_in_the_file_is_refused_without_showing_it() {
+        let (ai, errors) = parse(
+            "[ai.providers.work]\ntype = \"anthropic\"\nmodel = \"m\"\napi_key = \"sk-hidden\"\n",
+        );
+        assert!(ai.providers.contains_key("work"));
+        assert_eq!(places(&errors), [(4, "ai.providers.work.api_key")]);
+        let message = errors[0].message(Lang::EnUs).to_string();
+        assert!(message.contains("keychain"), "{message}");
+        assert!(!format!("{message}{errors:?}").contains("sk-hidden"));
+    }
+
+    #[test]
+    fn a_key_pasted_as_a_variable_name_is_refused_without_showing_it() {
+        let (ai, errors) = parse(
+            "[ai.providers.work]\ntype = \"anthropic\"\nmodel = \"m\"\napi_key_env = \"sk-hidden\"\n",
+        );
+        assert!(ai.providers.is_empty());
+        assert_eq!(places(&errors), [(4, "ai.providers.work.api_key_env")]);
+        assert!(!format!("{errors:?}").contains("sk-hidden"));
+    }
+
+    #[test]
+    fn an_invalid_value_drops_the_provider_alone() {
+        for (key, line) in [
+            ("type", "type = \"gemini\""),
+            ("model", "model = \" \""),
+            ("model", "model = 3"),
+            ("base_url", "base_url = \"http://192.168.1.4/v1\""),
+            ("preview", "preview = \"never\""),
+            ("command", "command = \"\""),
+        ] {
+            let (ai, errors) = parse(&format!(
+                "[ai.providers.bad]\n{line}\n[ai.providers.good]\ntype = \"codex\"\n"
+            ));
+            assert_eq!(places(&errors), [(2, &*format!("ai.providers.bad.{key}"))]);
+            assert_eq!(ai.providers.keys().collect::<Vec<_>>(), ["good"], "{line}");
+        }
+    }
+
+    #[test]
+    fn a_required_key_is_reported_at_the_provider() {
+        for text in ["model = \"m\"", "type = \"openai\"", "type = \"anthropic\""] {
+            let (ai, errors) = parse(&format!("[ai.providers.work]\n{text}\n"));
+            assert!(ai.providers.is_empty(), "{text}");
+            assert_eq!(places(&errors), [(1, "ai.providers.work")], "{text}");
+        }
+    }
+
+    #[test]
+    fn a_key_of_another_type_is_reported_and_ignored() {
+        let (ai, errors) = parse(
+            "[ai.providers.a]\ntype = \"codex\"\nbase_url = \"https://example.com\"\n\
+             [ai.providers.b]\ntype = \"openai\"\nmodel = \"m\"\ncommand = \"/bin/b\"\n",
+        );
+        assert_eq!(
+            places(&errors),
+            [
+                (3, "ai.providers.a.base_url"),
+                (7, "ai.providers.b.command")
+            ]
+        );
+        assert_eq!(ai.providers["a"].base_url, None);
+        assert_eq!(ai.providers["b"].command, None);
+    }
+
+    #[test]
+    fn names_are_bare_keys() {
+        let (ai, errors) = parse("[ai.providers.\"a.b\"]\ntype = \"codex\"\n");
+        assert!(ai.providers.is_empty());
+        assert_eq!(places(&errors), [(1, "ai.providers.\"a.b\"")]);
+        assert!(is_provider_name("my-local_2"));
+        assert!(!is_provider_name(""));
+    }
+
+    #[test]
+    fn a_default_provider_without_a_table_is_reported() {
+        let (_, errors) = parse("[ai]\nprovider = \"work\"\n");
+        assert_eq!(places(&errors), [(2, "ai.provider")]);
+        // Its table is there: only the error of the table is reported.
+        let (_, errors) =
+            parse("[ai]\nprovider = \"work\"\n[ai.providers.work]\ntype = \"openai\"\n");
+        assert_eq!(places(&errors), [(3, "ai.providers.work")]);
+        assert_eq!(
+            parse("[ai]\nprovider = \"\"\n"),
+            (AiConfig::default(), vec![])
+        );
+    }
+
+    #[test]
+    fn the_first_provider_is_the_default_unless_another_is_named() {
+        let tables = "[ai.providers.b]\ntype = \"codex\"\n[ai.providers.a]\ntype = \"codex\"\n";
+        let default = |head: &str| {
+            let (ai, _) = parse(&format!("{head}{tables}"));
+            ai.default_provider().map(|(name, _)| name.to_owned())
+        };
+        assert_eq!(default("").as_deref(), Some("a"));
+        assert_eq!(default("[ai]\nprovider = \"b\"\n").as_deref(), Some("b"));
+        assert_eq!(default("[ai]\nprovider = \"c\"\n"), None);
+        assert_eq!(AiConfig::default().default_provider(), None);
+    }
+
+    #[test]
+    fn the_providers_must_be_tables() {
+        let (_, errors) = parse("[ai]\nproviders = 3\n");
+        assert_eq!(places(&errors), [(2, "ai.providers")]);
+        let (_, errors) = parse("[ai.providers]\nwork = 3\n");
+        assert_eq!(places(&errors), [(2, "ai.providers.work")]);
+    }
+
+    #[test]
+    fn a_reload_keeps_the_whole_provider_before_an_invalid_value() {
+        let good = "[ai]\nenabled = true\n[ai.providers.a]\ntype = \"openai\"\nmodel = \"m\"\n\
+                    base_url = \"http://localhost/v1\"\n";
+        let (previous, errors) = Config::parse(good, &Config::default(), Path::new("config.toml"));
+        assert_eq!(errors, []);
+        let (ai, errors) = parse_over(
+            "[ai.providers.a]\ntype = \"openai\"\nmodel = \"new\"\nbase_url = \"ftp://x\"\n",
+            &previous,
+        );
+        assert_eq!(places(&errors), [(4, "ai.providers.a.base_url")]);
+        assert_eq!(ai.providers, previous.ai.providers);
+        assert!(!ai.enabled, "a missing key takes its default");
+        // A removed table is not kept.
+        assert_eq!(parse_over("", &previous), (AiConfig::default(), vec![]));
+    }
+
+    #[test]
+    fn base_urls_are_https_or_local() {
+        for url in [
+            "https://api.example.com/v1",
+            "https://192.168.1.4:8443",
+            "http://localhost:11434/v1",
+            "http://LOCALHOST",
+            "http://127.0.0.1:8080/",
+            "http://127.1.2.3",
+            "http://[::1]:8080/v1",
+        ] {
+            assert_eq!(check_base_url(url), Ok(()), "{url}");
+        }
+        for url in [
+            "http://192.168.1.4/v1",
+            "http://example.com",
+            "http://localhost.example.com",
+            "http://127.0.0.1.example.com",
+            "http://0.0.0.0",
+            "http://[::2]",
+        ] {
+            assert_eq!(check_base_url(url), Err(ValueError::RemoteHttp), "{url}");
+        }
+        for url in [
+            "",
+            "localhost:11434",
+            "/v1",
+            "ftp://localhost",
+            "http://localhost@example.com",
+            "https://user:secret@example.com",
+            "https://example.com/v1?key=secret",
+            "https://example.com/#a",
+            "https://exa mple.com",
+        ] {
+            assert_eq!(check_base_url(url), Err(ValueError::BaseUrl), "{url}");
+        }
+    }
+}

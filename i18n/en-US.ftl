@@ -871,6 +871,10 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [not-a-color] `{ $text }` is not a "#rrggbb" color
     [variable-name] not a variable name
     [font-size] a size from { $min } to { $max }, or a signed string such as "+2"
+    [not-one-of] invalid value "{ $value }", expected one of { $expected }
+    [provider-name] a provider name only has unaccented letters, digits, "-" and "_"
+    [base-url] expected an https:// address without a user name, "?" nor "#"
+    [remote-http] http is only accepted for this computer, use https
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }`: { $value } is out of { $min } to { $max }, using { $used }
@@ -999,6 +1003,10 @@ config-hint-pattern-missing-key = { $path }: the pattern has no "{ $key }" and i
 config-hint-pattern-name = `{ $path }`: expected a name; the pattern is ignored
 config-hint-pattern-regex = `{ $path }`: invalid regular expression; the pattern is ignored
 config-hint-pattern-empty = `{ $path }`: the regular expression matches an empty text; the pattern is ignored
+config-unknown-provider = `ai.provider`: no provider named "{ $name }"
+config-provider-missing-key = `{ $path }`: the provider has no "{ $key }" and is ignored
+config-provider-unused-key = `{ $path }`: a provider of type "{ $type }" does not use this key; it is ignored
+config-api-key-in-file = `{ $path }`: an API key does not go in this file and is ignored; store it in the system keychain, or give the name of an environment variable in `api_key_env`
 config-no-default-layout = no default layout is set
 
 layout-editor = { $label ->

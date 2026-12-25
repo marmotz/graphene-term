@@ -489,6 +489,45 @@ patterns = [
 
 Beide Schlüssel lassen sich auch im Bereich **Hints** der Einstellungen bearbeiten: die Buchstaben der Marken, darunter eine Tabelle mit einer Zeile je Muster. Eine Zeile wird geschrieben, sobald sie einen Namen und einen gültigen Ausdruck hat. Das Bearbeiten der Tabelle schreibt die Liste neu: Kommentare darin und als ungültig ignorierte Muster werden entfernt.
 
+### `[ai]`
+
+| Einstellung | Standard | Werte |
+|---|---|---|
+| `enabled` | `false` | `true` oder `false`: der KI-Assistent. |
+| `provider` | `""` | Standardanbieter: der Name einer Tabelle `[ai.providers.<name>]`. Leer für den ersten in alphabetischer Reihenfolge. |
+
+Jede Tabelle `[ai.providers.<name>]` beschreibt einen Anbieter. Sein Name enthält nur Buchstaben ohne Akzente, Ziffern, `-` und `_`.
+
+| Schlüssel | Typen | Werte |
+|---|---|---|
+| `type` | alle | `"claude-code"` oder `"codex"` für den gleichnamigen Befehl mit seinem eigenen Konto, `"openai"` oder `"anthropic"` für eine API in diesem Format. Erforderlich. |
+| `model` | alle | Name des Modells. Für eine API erforderlich; ein Befehl hat seinen eigenen Standard. |
+| `base_url` | API | Adresse der API, mit `https`. `http` ist nur zu diesem Computer erlaubt (`localhost`, `127.0.0.0/8`, `::1`). Ohne sie die öffentliche API von OpenAI oder Anthropic. |
+| `api_key_env` | API | Name der Umgebungsvariable mit dem API-Schlüssel. Ohne sie kommt der Schlüssel aus dem Schlüsselbund des Systems. |
+| `command` | Befehl | Pfad des Befehls, wenn er nicht im `PATH` von Graphene liegt. |
+| `preview` | alle | `"auto"` (Standard) zeigt den Inhalt vor dem Senden an einen entfernten Anbieter, `"always"` auch an einen lokalen. |
+
+Ein API-Schlüssel gehört nie in diese Datei: ein Schlüssel `api_key` wird gemeldet und ignoriert. Ein Anbieter mit einem ungültigen Wert oder ohne einen erforderlichen Schlüssel wird ganz ignoriert oder bleibt beim Neuladen der Datei, wie er war.
+
+```toml
+[ai]
+enabled = true
+provider = "claude"
+
+[ai.providers.claude]
+type = "claude-code"
+
+[ai.providers.ollama]
+type = "openai"
+base_url = "http://localhost:11434/v1"
+model = "<model>"
+
+[ai.providers.work]
+type = "anthropic"
+model = "<model>"
+api_key_env = "ANTHROPIC_API_KEY"
+```
+
 ## Suche nach Aktualisierungen
 
 Solange `updates.check` `true` ist, fragt Graphene im Hintergrund bei GitHub nach, ob es

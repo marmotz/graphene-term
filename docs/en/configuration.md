@@ -465,6 +465,45 @@ patterns = [
 
 Both keys can also be edited in the **Hints** section of the settings: the label letters, then a table with one row per pattern. A row is written once it has a name and a valid regex. Editing the table rewrites the list: comments inside it and patterns ignored as invalid are removed.
 
+### `[ai]`
+
+| Setting | Default | Values |
+|---|---|---|
+| `enabled` | `false` | `true` or `false`: the AI assistant. |
+| `provider` | `""` | Default provider: the name of an `[ai.providers.<name>]` table. Empty for the first one in alphabetical order. |
+
+Each `[ai.providers.<name>]` table describes a provider. Its name only has unaccented letters, digits, `-` and `_`.
+
+| Key | Types | Values |
+|---|---|---|
+| `type` | all | `"claude-code"` or `"codex"` for the command of that name and its own account, `"openai"` or `"anthropic"` for an API in that format. Required. |
+| `model` | all | Name of the model. Required for an API; a command has its own default. |
+| `base_url` | API | Address of the API, in `https`. `http` is only accepted for this computer (`localhost`, `127.0.0.0/8`, `::1`). Without it, the public API of OpenAI or Anthropic. |
+| `api_key_env` | API | Name of the environment variable holding the API key. Without it, the key comes from the system keychain. |
+| `command` | command | Path of the command, when it is not in the `PATH` of Graphene. |
+| `preview` | all | `"auto"` (default) shows the content before it is sent to a remote provider, `"always"` to a local one too. |
+
+An API key never goes in this file: an `api_key` key is reported and ignored. A provider with an invalid value or without a required key is ignored as a whole, or stays as it was when the file is reloaded.
+
+```toml
+[ai]
+enabled = true
+provider = "claude"
+
+[ai.providers.claude]
+type = "claude-code"
+
+[ai.providers.ollama]
+type = "openai"
+base_url = "http://localhost:11434/v1"
+model = "<model>"
+
+[ai.providers.work]
+type = "anthropic"
+model = "<model>"
+api_key_env = "ANTHROPIC_API_KEY"
+```
+
 ## Update check
 
 While `updates.check` is `true`, Graphene asks GitHub in the background whether a newer

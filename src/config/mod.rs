@@ -10,6 +10,7 @@ use toml::de::{DeTable, DeValue};
 
 use crate::i18n::ConfigMsg;
 
+mod ai;
 pub mod edit;
 mod error;
 mod files;
@@ -22,6 +23,7 @@ mod ssh;
 mod triggers;
 mod values;
 pub mod watcher;
+pub use self::ai::{AiConfig, AiPreview, AiProvider};
 pub use self::error::{ConfigError, ConfigErrorKind, key_path};
 pub(crate) use self::files::reload_from;
 pub use self::files::{load, reload};
@@ -127,6 +129,7 @@ pub struct Config {
     pub layouts: LayoutsConfig,
     pub links: LinksConfig,
     pub hints: HintsConfig,
+    pub ai: AiConfig,
     /// The entries of `triggers.toml`, in the order of the file.
     pub triggers: Vec<TriggerConfig>,
 }
@@ -208,6 +211,7 @@ impl Default for Config {
             layouts: LayoutsConfig::default(),
             links: LinksConfig::default(),
             hints: HintsConfig::default(),
+            ai: AiConfig::default(),
             triggers: Vec::new(),
         }
     }
@@ -268,7 +272,8 @@ impl Config {
                 ),
                 "font" | "window" | "scrollback" | "cursor" | "keyboard" | "selection" | "tabs"
                 | "theme" | "updates" | "notifications" | "quick_terminal" | "help"
-                | "snippets" | "effects" | "ssh" | "profiles" | "layouts" | "links" | "hints" => {
+                | "snippets" | "effects" | "ssh" | "profiles" | "layouts" | "links" | "hints"
+                | "ai" => {
                     let DeValue::Table(table) = value.get_ref() else {
                         reader.error(
                             Some(value.span()),
@@ -280,6 +285,9 @@ impl Config {
                     };
                     for (sub_key, sub_value) in table.iter() {
                         reader.read_section_key(name, sub_key, sub_value, &mut config, previous);
+                    }
+                    if name == "ai" {
+                        reader.check_ai_provider(table);
                     }
                 }
                 _ => reader.unknown_key(
@@ -914,6 +922,12 @@ open = [{ extensions = ["md"], command = "nvim {file}", mode = "pane" }]
 [profiles]
 default = "work"
 
+[ai]
+enabled = true
+provider = "claude"
+[ai.providers.claude]
+type = "claude-code"
+
 [[profiles.rules]]
 profile = "danger"
 when = 'user == "root"'
@@ -988,6 +1002,21 @@ when = 'user == "root"'
                     animation_ms: 0,
                     hide_on_focus_loss: false,
                     autostart: true,
+                },
+                ai: AiConfig {
+                    enabled: true,
+                    provider: Some("claude".to_owned()),
+                    providers: BTreeMap::from([(
+                        "claude".to_owned(),
+                        AiProvider {
+                            kind: ai::AiProviderType::ClaudeCode,
+                            model: None,
+                            base_url: None,
+                            api_key_env: None,
+                            command: None,
+                            preview: AiPreview::Auto,
+                        },
+                    )]),
                 },
                 help: HelpConfig { tips: false },
                 snippets: SnippetsConfig {

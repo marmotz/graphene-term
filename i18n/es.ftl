@@ -823,6 +823,10 @@ config-invalid-value = valor no válido para `{ $path }`: { $reason ->
     [not-a-color] `{ $text }` no es un color "#rrggbb"
     [variable-name] no es un nombre de variable
     [font-size] un tamaño de { $min } a { $max }, o una cadena con signo como "+2"
+    [not-one-of] valor no válido «{ $value }», valores posibles: { $expected }
+    [provider-name] el nombre de un proveedor solo admite letras sin acento, cifras, «-» y «_»
+    [base-url] se espera una dirección https:// sin nombre de usuario, «?» ni «#»
+    [remote-http] http solo se acepta hacia este equipo, use https
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }`: { $value } está fuera del intervalo de { $min } a { $max }, se usa { $used }
@@ -947,6 +951,10 @@ config-hint-pattern-missing-key = { $path }: el patrón no tiene «{ $key }» y 
 config-hint-pattern-name = `{ $path }`: se esperaba un nombre; se ignora el patrón
 config-hint-pattern-regex = `{ $path }`: expresión regular no válida; se ignora el patrón
 config-hint-pattern-empty = `{ $path }`: la expresión regular acepta un texto vacío; se ignora el patrón
+config-unknown-provider = `ai.provider`: no hay ningún proveedor llamado «{ $name }»
+config-provider-missing-key = `{ $path }`: el proveedor no tiene «{ $key }» y se ignora
+config-provider-unused-key = `{ $path }`: un proveedor de tipo «{ $type }» no usa esta clave; se ignora
+config-api-key-in-file = `{ $path }`: una clave de API no se escribe en este archivo y se ignora; guárdela en el llavero del sistema o indique el nombre de una variable de entorno en `api_key_env`
 config-no-default-layout = no hay ninguna disposición predeterminada
 
 layout-editor = { $label ->

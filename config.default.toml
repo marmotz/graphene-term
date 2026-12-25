@@ -159,3 +159,9 @@
 # animated = false
 ## Turn every animation off (true or false).
 # reduced_motion = false
+
+# [ai]
+## Turn the AI assistant on (true or false). Nothing is ever sent without an action of yours.
+# enabled = false
+## Default provider: the name of one of your [ai.providers.<name>] tables, described in the guide; empty for the first one.
+# provider = ""

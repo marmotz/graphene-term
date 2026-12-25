@@ -484,6 +484,45 @@ patterns = [
 
 Las dos claves también se pueden editar en la sección **Hints** de los ajustes: las letras de las etiquetas y, después, una tabla con una fila por patrón. Una fila se escribe en cuanto tiene un nombre y una expresión válida. Editar la tabla reescribe la lista: se eliminan los comentarios que contiene y los patrones ignorados por no ser válidos.
 
+### `[ai]`
+
+| Ajuste | Predeterminado | Valores |
+|---|---|---|
+| `enabled` | `false` | `true` o `false`: el asistente de IA. |
+| `provider` | `""` | Proveedor predeterminado: el nombre de una tabla `[ai.providers.<nombre>]`. Vacío para el primero en orden alfabético. |
+
+Cada tabla `[ai.providers.<nombre>]` describe un proveedor. Su nombre solo admite letras sin acento, cifras, `-` y `_`.
+
+| Clave | Tipos | Valores |
+|---|---|---|
+| `type` | todos | `"claude-code"` o `"codex"` para el comando de ese nombre y su propia cuenta, `"openai"` o `"anthropic"` para una API con ese formato. Obligatorio. |
+| `model` | todos | Nombre del modelo. Obligatorio para una API; un comando tiene el suyo por defecto. |
+| `base_url` | API | Dirección de la API, en `https`. `http` solo se acepta hacia este equipo (`localhost`, `127.0.0.0/8`, `::1`). Sin ella, la API pública de OpenAI o de Anthropic. |
+| `api_key_env` | API | Nombre de la variable de entorno que contiene la clave de API. Sin ella, la clave viene del llavero del sistema. |
+| `command` | comando | Ruta del comando, cuando no está en el `PATH` de Graphene. |
+| `preview` | todos | `"auto"` (predeterminado) muestra el contenido antes de enviarlo a un proveedor remoto, `"always"` también a uno local. |
+
+Una clave de API nunca se escribe en este archivo: una clave `api_key` se señala y se ignora. Un proveedor con un valor no válido o sin una clave obligatoria se ignora por completo, o queda como estaba cuando se recarga el archivo.
+
+```toml
+[ai]
+enabled = true
+provider = "claude"
+
+[ai.providers.claude]
+type = "claude-code"
+
+[ai.providers.ollama]
+type = "openai"
+base_url = "http://localhost:11434/v1"
+model = "<model>"
+
+[ai.providers.work]
+type = "anthropic"
+model = "<model>"
+api_key_env = "ANTHROPIC_API_KEY"
+```
+
 ## Comprobación de actualizaciones
 
 Mientras `updates.check` es `true`, Graphene pregunta a GitHub en segundo plano si

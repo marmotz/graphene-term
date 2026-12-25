@@ -248,6 +248,11 @@ impl Reader<'_> {
             ("links", "file_paths") => self.set(value, key_segments, path, &mut config.links.file_paths, &previous.links.file_paths, Checked::Valid),
             ("links", "open") => self.read_open_rules(value, &mut config.links.open, &previous.links.open),
             ("hints", "patterns") => self.read_hint_patterns(value, &mut config.hints.patterns, &previous.hints.patterns),
+            ("ai", "enabled") => self.set(value, key_segments, path, &mut config.ai.enabled, &previous.ai.enabled, Checked::Valid),
+            ("ai", "provider") => self.set(value, key_segments, path, &mut config.ai.provider, &previous.ai.provider, |name: String| {
+                Checked::Valid(Some(name).filter(|name| !name.is_empty()))
+            }),
+            ("ai", "providers") => self.read_ai_providers(value, &mut config.ai.providers, &previous.ai.providers),
             ("tabs", "position") => self.set(value, key_segments, path, &mut config.tab_position, &previous.tab_position, Checked::Valid),
             ("theme", "name") => self.set(value, key_segments, path, &mut config.theme.name, &previous.theme.name, non_empty),
             ("theme", "light") => self.set(value, key_segments, path, &mut config.theme.light, &previous.theme.light, |name: String| non_empty(name).map(Some)),

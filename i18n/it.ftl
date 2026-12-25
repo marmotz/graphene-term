@@ -823,6 +823,10 @@ config-invalid-value = valore non valido per `{ $path }`: { $reason ->
     [not-a-color] `{ $text }` non è un colore "#rrggbb"
     [variable-name] non è un nome di variabile
     [font-size] una dimensione da { $min } a { $max }, o una stringa con segno come "+2"
+    [not-one-of] valore non valido «{ $value }», valori possibili: { $expected }
+    [provider-name] il nome di un provider contiene solo lettere senza accenti, cifre, «-» e «_»
+    [base-url] previsto un indirizzo https:// senza nome utente, «?» né «#»
+    [remote-http] http è accettato solo verso questo computer, usa https
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }`: { $value } è fuori dall'intervallo da { $min } a { $max }, si usa { $used }
@@ -950,6 +954,10 @@ config-hint-pattern-missing-key = { $path }: il modello non ha «{ $key }» ed �
 config-hint-pattern-name = `{ $path }`: è previsto un nome; il modello è ignorato
 config-hint-pattern-regex = `{ $path }`: espressione regolare non valida; il modello è ignorato
 config-hint-pattern-empty = `{ $path }`: l’espressione regolare accetta un testo vuoto; il modello è ignorato
+config-unknown-provider = `ai.provider`: nessun provider chiamato «{ $name }»
+config-provider-missing-key = `{ $path }`: il provider non ha «{ $key }» ed è ignorato
+config-provider-unused-key = `{ $path }`: un provider di tipo «{ $type }» non usa questa chiave; è ignorata
+config-api-key-in-file = `{ $path }`: una chiave API non va scritta in questo file ed è ignorata; salvala nel portachiavi del sistema o indica il nome di una variabile d'ambiente in `api_key_env`
 config-no-default-layout = nessun layout predefinito impostato
 
 layout-editor = { $label ->

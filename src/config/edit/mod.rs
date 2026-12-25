@@ -13,6 +13,7 @@ use crate::i18n::ConfigMsg;
 use crate::input::keybindings::{Launch, SWITCH_MODE_PREFIX};
 use crate::platform::atomic_file::write_atomic;
 
+pub mod ai;
 mod completion;
 pub mod layouts;
 mod migration;

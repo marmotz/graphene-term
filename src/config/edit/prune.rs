@@ -619,6 +619,24 @@ mod tests {
     }
 
     #[test]
+    fn prune_removes_the_unknown_keys_of_a_provider() {
+        let (directory, path) = temporary_config(Some(
+            "[ai.providers.my-api]\ntype = \"codex\" # kept\nfuture = 1\n",
+        ));
+        let outcome = prune_one(&path, PruneKind::Config, |keys| {
+            assert_eq!(keys, &["config.toml: ai.providers.my-api.future"]);
+            true
+        })
+        .unwrap();
+        assert!(matches!(outcome, PruneOutcome::Pruned(_)));
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            "[ai.providers.my-api]\ntype = \"codex\" # kept\n"
+        );
+        remove_temporary_config(directory);
+    }
+
+    #[test]
     fn prune_removes_the_unknown_keys_of_the_rate_limit() {
         for (original, expected) in [
             (

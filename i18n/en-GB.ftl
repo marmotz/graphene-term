@@ -67,6 +67,10 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [not-a-color] `{ $text }` is not a "#rrggbb" colour
     [variable-name] not a variable name
     [font-size] a size from { $min } to { $max }, or a signed string such as "+2"
+    [not-one-of] invalid value "{ $value }", expected one of { $expected }
+    [provider-name] a provider name only has unaccented letters, digits, "-" and "_"
+    [base-url] expected an https:// address without a user name, "?" nor "#"
+    [remote-http] http is only accepted for this computer, use https
    *[detail] { $detail }
 }
 

@@ -505,6 +505,14 @@ pub enum ConfigMsg {
     MustBeTable(String),
     /// The keyboard shortcuts of `config.toml` now live in this file.
     KeybindingsMoved(String),
+    /// `ai.provider` names a provider that has no table.
+    UnknownProvider(String),
+    /// A provider has no `type`, or an API no `model`: it is ignored.
+    ProviderMissingKey { path: String, key: String },
+    /// The key `path` of a provider means nothing for its type, `kind`.
+    ProviderUnusedKey { path: String, kind: String },
+    /// An API key is written in the file, at this path.
+    ApiKeyInFile(String),
     /// `profiles.default` names a profile that has no file.
     UnknownProfile(String),
     /// A profile names a theme that does not exist.
@@ -707,6 +715,17 @@ pub enum ValueError {
     Ratio,
     /// The `tab` key of a layout is not a list of tables.
     TabTables,
+    /// A value that is not one of `expected`.
+    NotOneOf {
+        value: String,
+        expected: String,
+    },
+    /// The name of a provider of the assistant.
+    ProviderName,
+    /// Not the address of an API.
+    BaseUrl,
+    /// An `http` address of another computer.
+    RemoteHttp,
 }
 
 /// Labels and hints of the layout editor of the settings tab.
@@ -2858,6 +2877,24 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
             args.set("path", path.as_str());
             "config-must-be-table"
         }
+        ConfigMsg::UnknownProvider(name) => {
+            args.set("name", name.as_str());
+            "config-unknown-provider"
+        }
+        ConfigMsg::ProviderMissingKey { path, key } => {
+            args.set("path", path.as_str());
+            args.set("key", key.as_str());
+            "config-provider-missing-key"
+        }
+        ConfigMsg::ProviderUnusedKey { path, kind } => {
+            args.set("path", path.as_str());
+            args.set("type", kind.as_str());
+            "config-provider-unused-key"
+        }
+        ConfigMsg::ApiKeyInFile(path) => {
+            args.set("path", path.as_str());
+            "config-api-key-in-file"
+        }
         ConfigMsg::UnknownProfile(name) => {
             args.set("name", name.as_str());
             "config-unknown-profile"
@@ -3084,6 +3121,14 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
         ValueError::Direction => "direction",
         ValueError::Ratio => "ratio",
         ValueError::TabTables => "tab-tables",
+        ValueError::NotOneOf { value, expected } => {
+            args.set("value", value.as_str());
+            args.set("expected", expected.as_str());
+            "not-one-of"
+        }
+        ValueError::ProviderName => "provider-name",
+        ValueError::BaseUrl => "base-url",
+        ValueError::RemoteHttp => "remote-http",
         ValueError::InvalidFeature(item) => {
             args.set("item", item.as_str());
             "invalid-feature"
@@ -3876,9 +3921,13 @@ mod tests {
             ConfigMsg::InvalidOpenRule { .. } => 32,
             ConfigMsg::InvalidHintPattern { .. } => 33,
             ConfigMsg::InvalidTrigger { .. } => 34,
+            ConfigMsg::UnknownProvider(_) => 35,
+            ConfigMsg::ProviderMissingKey { .. } => 36,
+            ConfigMsg::ProviderUnusedKey { .. } => 37,
+            ConfigMsg::ApiKeyInFile(_) => 38,
         }
     }
-    const CONFIG_COUNT: usize = 35;
+    const CONFIG_COUNT: usize = 39;
 
     /// Index of the reason, through an exhaustive match: a new variant fails to
     /// compile here until `reasons` covers it.
@@ -3909,9 +3958,13 @@ mod tests {
             ValueError::SequenceInMode => 22,
             ValueError::UnknownMode(_) => 23,
             ValueError::ModeName => 24,
+            ValueError::NotOneOf { .. } => 25,
+            ValueError::ProviderName => 26,
+            ValueError::BaseUrl => 27,
+            ValueError::RemoteHttp => 28,
         }
     }
-    const REASON_COUNT: usize = 25;
+    const REASON_COUNT: usize = 29;
 
     /// Every reason of a rejected value.
     fn reasons() -> Vec<ValueError> {
@@ -3920,6 +3973,13 @@ mod tests {
             ValueError::Direction,
             ValueError::Ratio,
             ValueError::TabTables,
+            ValueError::NotOneOf {
+                value: "gemini".into(),
+                expected: "\"openai\", \"codex\"".into(),
+            },
+            ValueError::ProviderName,
+            ValueError::BaseUrl,
+            ValueError::RemoteHttp,
             ValueError::NotANumber,
             ValueError::NotNegative,
             ValueError::AtLeast(1.0),
@@ -3961,6 +4021,16 @@ mod tests {
             ConfigMsg::CannotReadTheme("Permission denied (os error 13)".into()),
             ConfigMsg::CannotWrite("No space left on device (os error 28)".into()),
             ConfigMsg::NoConfigDir,
+            ConfigMsg::UnknownProvider("work".into()),
+            ConfigMsg::ProviderMissingKey {
+                path: "ai.providers.work".into(),
+                key: "model".into(),
+            },
+            ConfigMsg::ProviderUnusedKey {
+                path: "ai.providers.work.command".into(),
+                kind: "openai".into(),
+            },
+            ConfigMsg::ApiKeyInFile("ai.providers.work.api_key".into()),
             ConfigMsg::UnknownProfile("work".into()),
             ConfigMsg::UnknownProfileTheme("neon".into()),
             ConfigMsg::UnknownLayout("dev".into()),

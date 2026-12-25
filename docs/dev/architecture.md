@@ -147,6 +147,7 @@ src/
     tmux_actions.rs  what the user does to the tabs and panes of tmux, as commands for tmux
   config/
     mod.rs           Config: the model of config.toml, key-by-key parsing and validation
+    ai.rs            the [ai] section: assistant and [ai.providers.<name>] tables, their checks (pure)
     error.rs         errors found in the files, with their place and key path
     files.rs         loading and reloading of the files: creation, completion, migration
     layouts.rs       layout files of layouts/: reading, writing, conversion from and to the trees
@@ -163,6 +164,7 @@ src/
     edit/
       mod.rs           text-preserving config.toml edits (toml_edit): ConfigEdit set / remove of one
                        key and atomic write
+      ai.rs            writes of the [ai.providers.<name>] tables (AiOp)
       completion.rs    missing options added, commented, with their documentation
       migration.rs     shortcuts moved from config.toml to their own file
       layouts.rs       tree operations of the layout editor (pure), writes of the layout files (LayoutOp)
@@ -566,7 +568,7 @@ benches/
   fixtures/        recorded PTY output (btop, cat, vim) and the recorder script
 ```
 
-Pure modules (`config/mod`, `config/reader`, `config/values`, `i18n`, `input/ime`,
+Pure modules (`config/ai`, `config/mod`, `config/reader`, `config/values`, `i18n`, `input/ime`,
 `input/input_editor`, `input/keybindings`, `input/line_edit`, `input/mod`, `input/mouse`, `renderer/atlas`,
 `renderer/banner`, `renderer/chrome`, `renderer/cursor_blink`, `renderer/frame`,
 `renderer/graphics/sequence`, `renderer/graphics/store`, `renderer/scene`, `search/mod`,

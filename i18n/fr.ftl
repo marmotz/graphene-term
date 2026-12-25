@@ -823,6 +823,10 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [not-a-color] `{ $text }` n'est pas une couleur "#rrggbb"
     [variable-name] n'est pas un nom de variable
     [font-size] une taille de { $min } à { $max }, ou une chaîne signée comme "+2"
+    [not-one-of] valeur invalide « { $value } », valeurs possibles : { $expected }
+    [provider-name] un nom de fournisseur ne contient que des lettres sans accent, des chiffres, « - » et « _ »
+    [base-url] une adresse https:// sans nom d'utilisateur, « ? » ni « # » attendue
+    [remote-http] http n'est accepté que vers cet ordinateur, utilisez https
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }` : { $value } est hors de l'intervalle { $min } à { $max }, { $used } est utilisé
@@ -950,6 +954,10 @@ config-hint-pattern-missing-key = { $path } : le motif n’a pas de « { $key } 
 config-hint-pattern-name = `{ $path }` : un nom est attendu ; le motif est ignoré
 config-hint-pattern-regex = `{ $path }` : expression régulière non valide ; le motif est ignoré
 config-hint-pattern-empty = `{ $path }` : l’expression régulière accepte un texte vide ; le motif est ignoré
+config-unknown-provider = `ai.provider` : aucun fournisseur nommé « { $name } »
+config-provider-missing-key = `{ $path }` : le fournisseur n'a pas de « { $key } » et est ignoré
+config-provider-unused-key = `{ $path }` : un fournisseur de type « { $type } » n'utilise pas cette clé ; elle est ignorée
+config-api-key-in-file = `{ $path }` : une clé d'API ne s'écrit pas dans ce fichier et est ignorée ; enregistrez-la dans le trousseau du système, ou donnez le nom d'une variable d'environnement dans `api_key_env`
 config-no-default-layout = aucun layout par défaut n’est défini
 
 layout-editor = { $label ->

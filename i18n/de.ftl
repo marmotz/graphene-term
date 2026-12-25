@@ -823,6 +823,10 @@ config-invalid-value = ungültiger Wert für `{ $path }`: { $reason ->
     [not-a-color] `{ $text }` ist keine Farbe "#rrggbb"
     [variable-name] kein Variablenname
     [font-size] eine Größe von { $min } bis { $max } oder eine Zeichenkette mit Vorzeichen wie "+2"
+    [not-one-of] ungültiger Wert „{ $value }“, möglich sind { $expected }
+    [provider-name] ein Anbietername enthält nur Buchstaben ohne Akzente, Ziffern, „-“ und „_“
+    [base-url] eine https://-Adresse ohne Benutzernamen, „?“ und „#“ erwartet
+    [remote-http] http ist nur zu diesem Computer erlaubt, verwenden Sie https
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }`: { $value } liegt außerhalb von { $min } bis { $max }, { $used } wird verwendet
@@ -950,6 +954,10 @@ config-hint-pattern-missing-key = { $path }: dem Muster fehlt „{ $key }“, es
 config-hint-pattern-name = `{ $path }`: ein Name wird erwartet; das Muster wird ignoriert
 config-hint-pattern-regex = `{ $path }`: ungültiger regulärer Ausdruck; das Muster wird ignoriert
 config-hint-pattern-empty = `{ $path }`: der reguläre Ausdruck passt auf leeren Text; das Muster wird ignoriert
+config-unknown-provider = `ai.provider`: kein Anbieter namens „{ $name }“
+config-provider-missing-key = `{ $path }`: dem Anbieter fehlt „{ $key }“, er wird ignoriert
+config-provider-unused-key = `{ $path }`: ein Anbieter vom Typ „{ $type }“ verwendet diesen Schlüssel nicht; er wird ignoriert
+config-api-key-in-file = `{ $path }`: ein API-Schlüssel gehört nicht in diese Datei und wird ignoriert; speichern Sie ihn im Schlüsselbund des Systems oder geben Sie in `api_key_env` den Namen einer Umgebungsvariable an
 config-no-default-layout = kein Standardlayout festgelegt
 
 layout-editor = { $label ->

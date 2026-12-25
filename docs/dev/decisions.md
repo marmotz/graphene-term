@@ -1255,3 +1255,11 @@ key would otherwise be delayed or lost. A user frees it with `"none"` first.
 A tree leaf is a `Command`: what an action or a launch does, entering a mode or leaving
 it. Modes are not an `Action`: they are named by strings of the file, and `Action` stays
 `Copy` with a fixed list.
+
+### Providers of the assistant: all or nothing
+
+Everywhere else an invalid value of the configuration falls back key by key. A provider of
+`[ai.providers.<name>]` does not: without its `base_url` the content would go to the public
+API, and without its `preview` it could leave unseen. One invalid value ignores the whole
+provider, or keeps the one before a reload. For the same reason an `ai.provider` that names
+nothing gives no provider rather than another one.
