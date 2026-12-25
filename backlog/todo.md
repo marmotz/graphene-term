@@ -48,6 +48,17 @@ _tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ �
 | [x]  | [#352](https://github.com/marmotz/graphene-term/issues/352) | feat(settings): configure the assistant                     | #343, #344, #346, #347, #399 |
 | [x]  | [#348](https://github.com/marmotz/graphene-term/issues/348) | refactor(settings): share the egui drawing with other views | —                            |
 
+## Fournisseurs d'IA personnalisés  ·  [overview](features/ai-custom-providers/overview.md)
+
+_tâches créées — voir [technical.md](features/ai-custom-providers/technical.md)_ — 0/4 tasks done
+
+| Done | Issue | Title | Blocked by |
+|------|-------|-------|------------|
+| [ ]  | [#528](https://github.com/marmotz/graphene-term/issues/528) | feat(assistant): choose how the API key is sent | #352 |
+| [ ]  | [#529](https://github.com/marmotz/graphene-term/issues/529) | feat(assistant): send custom HTTP headers | #528 |
+| [ ]  | [#530](https://github.com/marmotz/graphene-term/issues/530) | feat(assistant): keep secret HTTP headers in the keychain | #529 |
+| [ ]  | [#531](https://github.com/marmotz/graphene-term/issues/531) | feat(settings): load the models of a provider | #530 |
+
 ## Réorganisation des paramètres  ·  [overview](features/settings-reorganization/overview.md)
 
 _terminé, voir [technical.md](features/settings-reorganization/technical.md)_ — 5/5 tasks done
