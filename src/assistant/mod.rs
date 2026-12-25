@@ -2,6 +2,7 @@
 //! request and the state of the running one. Pure: nothing is sent from here, and the
 //! conversation is only kept in memory.
 
+pub mod answer;
 pub mod chat;
 pub mod context;
 pub mod panel;

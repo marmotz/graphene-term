@@ -439,6 +439,11 @@ impl Session {
                     std::mem::take(&mut self.workspace.pane_mut(id)?.assistant),
                 ))
             });
+        let prompt = chat
+            .as_ref()
+            .and_then(|(id, _)| self.workspace.pane(*id))
+            .map(Pane::prompt_state)
+            .unwrap_or_default();
         let fonts: Vec<_> = shown
             .iter()
             .filter_map(|&id| Some((id, self.pane_font(id)?)))
@@ -637,6 +642,7 @@ impl Session {
                             selected: selected.as_deref(),
                             locality,
                             preview_always,
+                            prompt,
                             additions,
                         };
                         assistant.show(ui, rect_in_points(rect, scale), lang, view);

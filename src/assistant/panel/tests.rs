@@ -35,6 +35,7 @@ fn drawn(panel: &mut AssistantPanel, chat: Option<&mut Chat>, view: Seen) -> Vec
                 locality: view.locality,
                 preview_always: false,
                 additions: view.additions,
+                prompt: view.prompt,
             };
             panel.show(ui, rect, Lang::EnUs, view);
         });
@@ -55,12 +56,17 @@ struct Seen {
     providers: &'static [&'static str],
     locality: Option<Locality>,
     additions: &'static [Addition],
+    prompt: Prompt,
 }
 
 const REMOTE: Seen = Seen {
     providers: &["work"],
     locality: Some(Locality::Remote),
     additions: &[],
+    prompt: Prompt {
+        editing: true,
+        bracketed: false,
+    },
 };
 
 fn has(texts: &[String], part: &str) -> bool {
@@ -141,6 +147,7 @@ fn without_provider_the_panel_says_where_to_add_one() {
         providers: &[],
         locality: None,
         additions: &[],
+        ..REMOTE
     };
     let texts = drawn(
         &mut AssistantPanel::default(),
@@ -177,4 +184,43 @@ fn the_tabs_name_both_panels() {
         })
         .collect();
     assert!(has(&texts, "Assistant") && has(&texts, "Help"), "{texts:?}");
+}
+
+/// A chat with `answer` received whole.
+fn answered(answer: &str) -> Chat {
+    let mut chat = Chat::default();
+    let mut draft = Draft::new(Action::Ask, None);
+    draft.question = "how?".into();
+    chat.conversation.set_draft(Some(draft));
+    let sending = chat.start("work").expect("sent");
+    chat.receive(sending.id, Event::Text(answer.into()));
+    chat.receive(sending.id, Event::Done);
+    chat
+}
+
+#[test]
+fn an_answer_is_drawn_from_its_markdown_with_the_buttons_of_its_command() {
+    let mut chat =
+        answered("Use **this** [doc](https://example.com):\n\n- one\n\n```sh\nls -la\n```\n");
+    let texts = drawn(&mut AssistantPanel::default(), Some(&mut chat), REMOTE);
+    for part in [
+        "Use this doc:",
+        "https://example.com",
+        "one",
+        "ls -la",
+        "Insert",
+        "Copy",
+    ] {
+        assert!(has(&texts, part), "{part} not in {texts:?}");
+    }
+    assert!(!has(&texts, "```") && !has(&texts, "**"), "{texts:?}");
+}
+
+#[test]
+fn a_block_that_is_no_command_can_only_be_copied() {
+    for answer in ["```rust\nfn main() {}\n```", "```sh\nrm -rf /tmp/x"] {
+        let mut chat = answered(answer);
+        let texts = drawn(&mut AssistantPanel::default(), Some(&mut chat), REMOTE);
+        assert!(has(&texts, "Copy") && !has(&texts, "Insert"), "{texts:?}");
+    }
 }

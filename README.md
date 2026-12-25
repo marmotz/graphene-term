@@ -97,7 +97,7 @@ uncomment the line below.
 - **AI assistant** (optional, off by default): ask a question in a panel beside the
   terminal (`Ctrl+Shift+A`), with Claude Code, Codex, Ollama or an OpenAI or Anthropic
   API. The content sent to a remote provider is previewed, secrets masked, and nothing is
-  run: [assistant](docs/en/assistant.md).
+  run: [assistant](docs/en/assistant.md). A proposed command can be inserted at the prompt, never run.
 - **Built-in user guide**: this documentation in a panel on the right of the window,
   offline and searchable, light or dark, in English, French, Spanish, German or Italian, opened with
   `Ctrl+Shift+F1`, with a cheat sheet of the shortcuts in use (`Ctrl+Shift+?`):

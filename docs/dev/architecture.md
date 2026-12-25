@@ -152,10 +152,13 @@ src/
   assistant/
     mod.rs           Conversation of a pane: messages, draft, preview, state of the request (pure,
                      kept in memory only)
+    answer.rs        Markdown of an answer, the commands it proposes, the conditions to
+                     insert one at a prompt (pure)
     chat.rs          assistant of a pane: its conversation, the provider picked, the running
                      request, cancelled when the pane is dropped
     panel/           side panel (egui)
       mod.rs         header, conversation, draft doubling as preview, question field
+      rich.rs        an answer drawn from its Markdown, the buttons of its commands
       layout.rs      terminal, assistant and help side by side, or one area with tabs (pure)
     context.rs       context of a block, a selection or a description, long texts cut (pure)
     prompt.rs        system prompt and text of each action (pure)

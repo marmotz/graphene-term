@@ -11,6 +11,7 @@ los ajustes y nunca se envía nada.
 - [Activarlo](#activarlo)
 - [El panel](#el-panel)
 - [Qué se envía](#qué-se-envía)
+- [Respuestas y comandos](#respuestas-y-comandos)
 - [Con el panel de ayuda](#con-el-panel-de-ayuda)
 
 ## Activarlo
@@ -58,6 +59,23 @@ encuentra todos los secretos: revise la vista previa.
 
 Tras cambiar de proveedor, la vista previa muestra también los mensajes anteriores, que el
 nuevo nunca recibió.
+
+## Respuestas y comandos
+
+Las respuestas se muestran con formato: texto, listas y código. Las imágenes y el HTML
+siguen siendo texto y no se descarga nada. La dirección de un enlace aparece bajo su párrafo
+y solo se abre con un clic.
+
+Cada comando propuesto tiene dos botones:
+
+- **Insertar** lo escribe en el cursor del prompt del panel activo, y solo en ese, incluso
+  cuando la escritura se difunde. No se ejecuta: revíselo y pulse `Enter` usted mismo.
+- **Copiar** lo pone en el portapapeles.
+
+**Insertar** aparece atenuado, con el motivo al pasar el ratón, cuando el comando podría
+ejecutarse solo: el shell no está esperando en su prompt (o no tiene
+[integración del shell](command-blocks.md#integración-con-el-shell)), el comando contiene caracteres de control, o
+tiene varias líneas que el shell no recibe como un pegado.
 
 ## Con el panel de ayuda
 

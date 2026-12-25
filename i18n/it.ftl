@@ -1140,3 +1140,7 @@ assistant-error-old-version = La versione { $found } del comando è troppo vecch
 assistant-error-unrestricted = Il comando non era limitato a rispondere ed è stato fermato.
 assistant-error-unsupported = Questo comando non è supportato su questo sistema.
 assistant-error-command = Il comando è fallito: { $detail }
+assistant-insert = Inserisci
+assistant-insert-not-at-prompt = La shell deve essere in attesa al prompt, con l’integrazione della shell.
+assistant-insert-control-character = Questo comando contiene caratteri di controllo: copialo e controllalo.
+assistant-insert-several-lines = Più righe: senza «bracketed paste» verrebbero eseguite.

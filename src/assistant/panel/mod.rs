@@ -4,6 +4,7 @@
 //! window in [`Requests`].
 
 pub mod layout;
+mod rich;
 
 #[cfg(test)]
 mod tests;
@@ -15,6 +16,7 @@ use egui::{
     TextStyle, Ui, UiBuilder,
 };
 
+use crate::assistant::answer::Prompt;
 use crate::assistant::chat::Chat;
 use crate::assistant::panel::layout::Side;
 use crate::assistant::provider::{Addition, Locality};
@@ -43,6 +45,8 @@ pub struct View<'a> {
     pub preview_always: bool,
     /// What it sends by itself.
     pub additions: &'a [Addition],
+    /// What the shell of the pane can receive.
+    pub prompt: Prompt,
 }
 
 /// What the user asked in the last frames.
@@ -57,6 +61,12 @@ pub struct Requests {
     pub width: bool,
     /// The grip was released.
     pub resized: bool,
+    /// The command to insert at the prompt of the pane.
+    pub insert: Option<String>,
+    /// The command to copy.
+    pub copy: Option<String>,
+    /// The address clicked, a web page.
+    pub link: Option<String>,
 }
 
 /// What the panel keeps while the window lives.
@@ -157,7 +167,7 @@ impl AssistantPanel {
                     .stick_to_bottom(true)
                     .show(ui, |ui| {
                         if let Some(chat) = &mut chat {
-                            conversation(ui, lang, chat);
+                            conversation(ui, lang, chat, view.prompt, &mut self.requests);
                             if !chat.is_running() {
                                 let history =
                                     view.selected.is_some_and(|name| chat.shows_history(name));
@@ -307,7 +317,7 @@ impl AssistantPanel {
 }
 
 /// The messages of the conversation, then the answer being received.
-fn conversation(ui: &mut Ui, lang: Lang, chat: &Chat) {
+fn conversation(ui: &mut Ui, lang: Lang, chat: &Chat, prompt: Prompt, requests: &mut Requests) {
     for (index, message) in chat.conversation.messages().iter().enumerate() {
         let author = match message.role {
             Role::User => Msg::AssistantYou,
@@ -315,7 +325,11 @@ fn conversation(ui: &mut Ui, lang: Lang, chat: &Chat) {
         };
         ui.show_label(i18n::text(lang, &author).small().strong());
         let long = message.content.lines().count() > FOLDED_LINES;
-        if message.role == Role::User && long {
+        if message.role == Role::Assistant {
+            ui.push_id(("assistant_answer", index), |ui| {
+                rich::show(ui, lang, &message.content, prompt, requests);
+            });
+        } else if long {
             CollapsingHeader::new(i18n::text(lang, &Msg::AssistantSent))
                 .id_salt(("assistant_sent", index))
                 .show(ui, |ui| ui.show_label(UiText::user(&message.content)));
@@ -332,7 +346,9 @@ fn conversation(ui: &mut Ui, lang: Lang, chat: &Chat) {
                 ui.show_label(i18n::text(lang, &Msg::AssistantWaiting).weak());
             });
         } else {
-            ui.show_label(UiText::user(chat.conversation.answer()));
+            ui.push_id("assistant_receiving", |ui| {
+                rich::show(ui, lang, chat.conversation.answer(), prompt, requests);
+            });
         }
     }
 }

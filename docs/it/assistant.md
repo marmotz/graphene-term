@@ -11,6 +11,7 @@ impostazioni non compare nulla di esso e non viene mai inviato nulla.
 - [Attivarlo](#attivarlo)
 - [Il pannello](#il-pannello)
 - [Cosa viene inviato](#cosa-viene-inviato)
+- [Risposte e comandi](#risposte-e-comandi)
 - [Con il pannello di aiuto](#con-il-pannello-di-aiuto)
 
 ## Attivarlo
@@ -59,6 +60,24 @@ rilevamento non trova tutti i segreti: leggere l'anteprima.
 
 Dopo un cambio di fornitore, l'anteprima mostra anche i messaggi precedenti, che il nuovo non
 ha mai ricevuto.
+
+## Risposte e comandi
+
+Le risposte sono mostrate formattate: testo, elenchi e codice. Le immagini e l'HTML restano
+testo e nulla viene scaricato. L'indirizzo di un link è mostrato sotto il suo paragrafo e si
+apre solo con un clic.
+
+Ogni comando proposto ha due pulsanti:
+
+- **Inserisci** lo scrive al cursore del prompt del riquadro attivo, e solo in quello, anche
+  quando la digitazione è trasmessa a più riquadri. Non viene eseguito: rileggerlo, poi
+  premere `Enter`.
+- **Copia** lo mette negli appunti.
+
+**Inserisci** è disattivato, con il motivo al passaggio del mouse, quando il comando potrebbe
+eseguirsi da solo: la shell non è in attesa al prompt (o non ha
+l'[integrazione della shell](command-blocks.md#integrazione-con-la-shell)), il comando contiene caratteri di
+controllo, o ha più righe che la shell non riceve come un incollaggio.
 
 ## Con il pannello di aiuto
 

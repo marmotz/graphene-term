@@ -107,7 +107,7 @@ décommenter la ligne ci-dessous.
 - **Assistant IA** (facultatif, désactivé par défaut) : posez une question dans un panneau à
   côté du terminal (`Ctrl+Shift+A`), avec Claude Code, Codex, Ollama ou une API OpenAI ou
   Anthropic. Ce qui part vers un fournisseur distant est montré avant, secrets masqués, et
-  rien n'est exécuté : [assistant](docs/fr/assistant.md).
+  rien n'est exécuté : [assistant](docs/fr/assistant.md). Une commande proposée peut être insérée à l’invite, sans être lancée.
 - **Guide d'utilisation intégré** : cette documentation dans un panneau à droite de la
   fenêtre, hors ligne et avec recherche, clair ou sombre, en anglais, français, espagnol, allemand ou
   italien, ouvert avec `Ctrl+Shift+F1`, avec un aide-mémoire des raccourcis en usage

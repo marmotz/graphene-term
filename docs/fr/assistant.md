@@ -9,6 +9,7 @@ réglages et rien n'est jamais envoyé.
 - [L'activer](#lactiver)
 - [Le panneau](#le-panneau)
 - [Ce qui est envoyé](#ce-qui-est-envoyé)
+- [Réponses et commandes](#réponses-et-commandes)
 - [Avec le panneau d'aide](#avec-le-panneau-daide)
 
 ## L'activer
@@ -57,6 +58,24 @@ La détection ne repère pas tous les secrets : relisez l'aperçu.
 
 Après un changement de fournisseur, l'aperçu montre aussi les messages précédents, que le
 nouveau n'a jamais reçus.
+
+## Réponses et commandes
+
+Les réponses sont mises en forme : texte, listes et code. Les images et le HTML restent du
+texte et rien n'est téléchargé. L'adresse d'un lien est affichée sous son paragraphe et ne
+s'ouvre qu'au clic.
+
+Chaque commande proposée a deux boutons :
+
+- **Insérer** l'écrit au curseur de l'invite du panneau actif, et de lui seul, même quand la
+  saisie est diffusée. Elle n'est pas exécutée : relisez-la, puis appuyez vous-même sur
+  `Entrée`.
+- **Copier** la met dans le presse-papiers.
+
+**Insérer** est grisé, avec la raison au survol, quand la commande pourrait s'exécuter
+d'elle-même : le shell n'attend pas à son invite (ou n'a pas
+[l'intégration shell](command-blocks.md#intégration-shell)), la commande contient des caractères de
+contrôle, ou elle tient sur plusieurs lignes que le shell ne reçoit pas comme un collage.
 
 ## Avec le panneau d'aide
 

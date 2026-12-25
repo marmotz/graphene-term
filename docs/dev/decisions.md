@@ -1067,6 +1067,14 @@ Like the help panel, resizing it resizes the panes during the drag. The conversa
 the pane and is taken out of it for the frame that draws it, since the panes being drawn
 borrow the workspace.
 
+An answer is drawn by Graphene from the events of `pulldown-cmark`, with its own blocks
+rather than those of the guide (`help::markdown`), which follow its search and take the text
+as trusted. `egui_commonmark` was rejected: it needs another version of egui. A command is
+inserted with the paste of the pane of the conversation alone, after `answer::insertion`: the
+shell must be at its prompt as told by its integration, without control characters, and on one
+line unless bracketed paste is on. Only a fenced shell block received whole has **Insert**,
+so a half-streamed or truncated command is never offered.
+
 ## Configuration
 
 ### Configuration parsed key by key

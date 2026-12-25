@@ -28,6 +28,7 @@ use intl_memoizer::Memoizable;
 use intl_memoizer::concurrent::IntlLangMemoizer;
 use unic_langid::LanguageIdentifier;
 
+use crate::assistant::answer::Refusal;
 use crate::assistant::provider::{Addition, Failure};
 use crate::config::{
     BuiltinEffect, Config, CursorShape, Language, NotPrivateReason, OnClose, OpenMode,
@@ -1031,6 +1032,10 @@ pub enum Msg {
     AssistantWaiting,
     AssistantCancelled,
     AssistantError(Failure),
+    /// The button of a proposed command.
+    AssistantInsert,
+    /// Why a proposed command cannot be inserted.
+    AssistantRefusal(Refusal),
     // Existing terminal actions.
     Copy,
     Paste,
@@ -2149,6 +2154,12 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::AssistantWaiting => "assistant-waiting",
         Msg::AssistantCancelled => "assistant-cancelled",
         Msg::AssistantError(failure) => assistant_error(failure, &mut args),
+        Msg::AssistantInsert => "assistant-insert",
+        Msg::AssistantRefusal(refusal) => match refusal {
+            Refusal::NotAtPrompt => "assistant-insert-not-at-prompt",
+            Refusal::ControlCharacter => "assistant-insert-control-character",
+            Refusal::SeveralLines => "assistant-insert-several-lines",
+        },
         Msg::Copy => "copy",
         Msg::CreateTrigger => "create-trigger",
         Msg::Paste => "paste",
@@ -3770,6 +3781,8 @@ mod tests {
             Msg::AssistantWaiting => 376,
             Msg::AssistantCancelled => 377,
             Msg::AssistantError(_) => 378,
+            Msg::AssistantInsert => 379,
+            Msg::AssistantRefusal(_) => 380,
             Msg::SshHostPlaceholder => 211,
             Msg::SshHostAdd => 212,
             Msg::SshHostRemove => 213,
@@ -3962,7 +3975,7 @@ mod tests {
             Msg::CreateTrigger => 324,
         }
     }
-    const VARIANT_COUNT: usize = 379;
+    const VARIANT_COUNT: usize = 381;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -4738,6 +4751,10 @@ mod tests {
             Msg::AssistantSend,
             Msg::AssistantWaiting,
             Msg::AssistantCancelled,
+            Msg::AssistantInsert,
+            Msg::AssistantRefusal(Refusal::NotAtPrompt),
+            Msg::AssistantRefusal(Refusal::ControlCharacter),
+            Msg::AssistantRefusal(Refusal::SeveralLines),
             Msg::AssistantError(Failure::MissingKey),
             Msg::AssistantError(Failure::MissingVariable("KEY".into())),
             Msg::AssistantError(Failure::Keychain(KeychainError::Missing)),

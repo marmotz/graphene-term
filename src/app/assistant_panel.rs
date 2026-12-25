@@ -15,6 +15,7 @@ use crate::assistant::provider::{self, Event, Failure, Locality, Request};
 use crate::assistant::{Action as Asked, Draft, RequestId, prompt, worker};
 use crate::config::{AiConfig, AiPreview};
 use crate::help::MIN_COLUMNS;
+use crate::platform::opener;
 use crate::terminal::layout::Rect;
 use crate::terminal::{PaneId, UserEvent};
 
@@ -434,6 +435,25 @@ impl Session {
             && let Some(name) = self.assistant_provider()
         {
             self.send_assistant(id, &name);
+        }
+        if let Some(command) = requests.insert
+            && let Some(pane) = active.and_then(|id| self.workspace.pane_mut(id))
+        {
+            // The shell may have left its prompt since the frame.
+            match pane.insert_command(&command) {
+                Ok(()) => {
+                    self.reset_blink();
+                    self.unfocus_assistant();
+                }
+                Err(refusal) => log::warn!("the command was not inserted: {refusal:?}"),
+            }
+            self.window.request_redraw();
+        }
+        if let Some(command) = requests.copy {
+            self.set_clipboard(Some(command));
+        }
+        if let Some(address) = requests.link {
+            opener::open(&address);
         }
         if requests.width {
             self.relayout();

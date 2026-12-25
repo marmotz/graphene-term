@@ -11,6 +11,7 @@ Einstellungen nichts von ihm, und es wird nie etwas gesendet.
 - [Einschalten](#einschalten)
 - [Das Panel](#das-panel)
 - [Was gesendet wird](#was-gesendet-wird)
+- [Antworten und Befehle](#antworten-und-befehle)
 - [Mit dem Hilfe-Panel](#mit-dem-hilfe-panel)
 
 ## Einschalten
@@ -59,6 +60,24 @@ Erkennung findet nicht jedes Geheimnis: Lies die Vorschau.
 
 Nach einem Wechsel des Anbieters zeigt die Vorschau auch die früheren Nachrichten, die der
 neue nie erhalten hat.
+
+## Antworten und Befehle
+
+Antworten werden formatiert angezeigt: Text, Listen und Code. Bilder und HTML bleiben Text,
+und nichts wird heruntergeladen. Die Adresse eines Links steht unter seinem Absatz und wird
+erst beim Klicken geöffnet.
+
+Jeder vorgeschlagene Befehl hat zwei Schaltflächen:
+
+- **Einfügen** schreibt ihn an den Cursor des Prompts des aktiven Bereichs, und nur in
+  diesen, auch wenn die Eingabe an mehrere Bereiche geht. Er wird nicht ausgeführt: Lies ihn
+  und drücke dann selbst `Enter`.
+- **Kopieren** legt ihn in die Zwischenablage.
+
+**Einfügen** ist ausgegraut, mit dem Grund beim Überfahren, wenn der Befehl von selbst etwas
+ausführen könnte: Die Shell wartet nicht an ihrem Prompt (oder hat keine
+[Shell-Integration](command-blocks.md#shell-integration)), der Befehl enthält Steuerzeichen, oder er hat
+mehrere Zeilen, die die Shell nicht als Einfügung entgegennimmt.
 
 ## Mit dem Hilfe-Panel
 

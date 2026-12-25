@@ -1140,3 +1140,7 @@ assistant-error-old-version = Version { $found } des Befehls ist zu alt: nötig 
 assistant-error-unrestricted = Der Befehl war nicht auf das Antworten beschränkt und wurde beendet.
 assistant-error-unsupported = Dieser Befehl wird auf diesem System nicht unterstützt.
 assistant-error-command = Der Befehl ist fehlgeschlagen: { $detail }
+assistant-insert = Einfügen
+assistant-insert-not-at-prompt = Die Shell muss an ihrem Prompt warten, mit Shell-Integration.
+assistant-insert-control-character = Dieser Befehl enthält Steuerzeichen: Kopieren und prüfen Sie ihn.
+assistant-insert-several-lines = Mehrere Zeilen: Ohne „Bracketed Paste“ würden sie ausgeführt.

@@ -9,6 +9,7 @@ and nothing is ever sent.
 - [Turning it on](#turning-it-on)
 - [The panel](#the-panel)
 - [What is sent](#what-is-sent)
+- [Answers and commands](#answers-and-commands)
 - [With the help panel](#with-the-help-panel)
 
 ## Turning it on
@@ -57,6 +58,22 @@ find every secret: read the preview.
 
 After a change of provider, the preview also shows the earlier messages, which the new one
 never received.
+
+## Answers and commands
+
+Answers are shown formatted: text, lists and code. Images and HTML stay text and nothing is
+downloaded. The address of a link is shown under its paragraph and opens only on a click.
+
+Each proposed command has two buttons:
+
+- **Insert** writes it at the cursor of the prompt of the active pane, and only that one,
+  even while typing is broadcast. It is not run: read it, then press `Enter` yourself.
+- **Copy** puts it in the clipboard.
+
+**Insert** is greyed out, with the reason on hover, when it could run something by itself:
+the shell is not waiting at its prompt (or has no
+[shell integration](command-blocks.md#shell-integration)), the command holds control characters, or it has
+several lines and the shell does not take them as a paste.
 
 ## With the help panel
 
