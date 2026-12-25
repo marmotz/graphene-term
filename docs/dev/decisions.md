@@ -1263,3 +1263,18 @@ Everywhere else an invalid value of the configuration falls back key by key. A p
 API, and without its `preview` it could leave unseen. One invalid value ignores the whole
 provider, or keeps the one before a reload. For the same reason an `ai.provider` that names
 nothing gives no provider rather than another one.
+
+### System keychain: one crate per platform
+
+The secrets go through `secret-service` 6 on Linux and `security-framework` 3 on macOS,
+behind the `Keychain` trait. The `keyring` crate covers both, but its Linux backend depends
+on `zbus` 5, a second copy next to the `zbus` 6 of Graphene. `security-framework` brings a
+second `core-foundation` on macOS, next to the one of winit.
+
+The session with the Secret Service is encrypted (`EncryptionType::Dh`): the bus and its logs
+only see encrypted values. A `Secret` does not show its value with `Debug` and has no
+`Display`, so neither a log nor an error can quote it by accident.
+
+An unlock dialog the user closes is a locked keychain, not a failure: nothing is retried.
+Writing replaces the item that reading returns, whichever collection it is in, so an older
+copy never hides the new value.

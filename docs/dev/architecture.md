@@ -48,6 +48,7 @@ choices are in [decisions.md](decisions.md).
 | Config directory watcher          | `notify`                                                 | 8       |
 | System appearance (XDG portal)    | `zbus`                                                   | 6       |
 | UI language on macOS              | `sys-locale`                                             | 0.3     |
+| System keychain                   | `secret-service` (Linux) + `security-framework` (macOS)  | 6, 3    |
 
 ## Modules
 
@@ -58,7 +59,7 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 |-------------|-------------------------------------------------------------------------------|
 | `config`    | Configuration files: parsing, text-preserving edits, hot reload               |
 | `input`     | Keys, shortcuts, input method and mouse turned into actions or terminal bytes |
-| `platform`  | System and desktop: files, CLI output, clipboard, notifications, hotkey       |
+| `platform`  | System and desktop: files, CLI output, clipboard, notifications, keychain     |
 | `renderer`  | Everything drawn: frame capture, interface (`chrome`), images, effects, GPU   |
 | `search`    | History search and text selection                                             |
 | `snippets`  | Snippet files: format, `{{name}}` parameters, discovery from a directory      |
@@ -248,6 +249,8 @@ src/
     clock.rs         local date (`LocalDate`) and time left until midnight, from `localtime_r`
     editor.rs        application opening a file (rule, desktop, VISUAL/EDITOR) and its command line,
                      syntax of the known editors
+    keychain.rs      secrets kept by the system (`Secret`, `Keychain`, `SystemKeychain`): Secret
+                     Service on Linux, Keychain on macOS, blocking calls run `in_background`
     opener.rs        opens a URI with xdg-open (open on macOS) from a detached thread
     x11_window.rs    X11 _NET_WM_STATE (maximized, quick terminal) written on the hidden window
                      before it is mapped, cursor position (QueryPointer), keyboard focus of the
@@ -1283,6 +1286,10 @@ Renderer::render(pane frames, interface rects)
   them), the padding, the background
   opacity, the palette and the keybindings, then lays the panes out again. `width`,
   `height` and `startup_mode` only affect windows created afterwards.
+- A `keychain` thread (`platform::keychain::in_background`) runs one access to the system
+  keychain, then ends: the call blocks for as long as the system asks the user to unlock the
+  keychain, so it never runs on the UI thread. The job hands its result over itself. Code
+  already on a thread of its own calls the `Keychain` directly.
 - The `appearance` thread (`src/theme/appearance.rs`) follows the system light/dark
   appearance: winit 0.30 does not report the theme on X11 or Wayland, so it reads
   `color-scheme` from `org.freedesktop.portal.Settings` (`ReadOne`, else `Read` on older
