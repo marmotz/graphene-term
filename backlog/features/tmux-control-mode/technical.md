@@ -140,15 +140,15 @@ un `Mutex`, poussée avant l'écriture).
 |----------------------|---------------|
 | Attachement, rattachement | `display-message -p '#{version}'`, `refresh-client -f pause-after=10`, `refresh-client -C WxH`, `refresh-client -B` sur `#{pane_current_command}` et `#{pane_current_path}` (`%*`), `list-windows -F ...` |
 | Touche, collage, diffusion | `send-keys -t %N -H 1b 5b 41 ...`, découpé en commandes de 512 octets au plus |
-| Nouvel onglet depuis un onglet tmux | `new-window` |
+| Nouvel onglet depuis un onglet tmux | `new-window -P -F '#{window_id}'`, pour montrer la fenêtre créée |
 | Découpe | `split-window -h` / `-v -t %N` |
 | Fermer un pane / un onglet | `kill-pane -t %N` / `kill-window -t @N` |
-| Renommer l'onglet | `rename-window -t @N 'titre'` |
+| Renommer l'onglet | `rename-window -t @N -- 'titre'`, chaque `#` doublé (tmux développe les formats) ; titre vide : `set-option -w -u -t @N automatic-rename` |
 | Focus d'un pane | `select-pane -t %N` |
 | Glisser un séparateur, redimensionner au clavier | `resize-pane -t %N -x C` / `-y L` |
-| Égaliser | `select-layout -E` |
+| Égaliser | `select-layout -E -t %N` (le pane et ses voisins directs) |
 | Zoom d'un pane | `resize-pane -Z -t %N` |
-| Glisser un pane : échange / bord d'un pane / nouvel onglet | `swap-pane` / `join-pane -h\|-v -s %A -t %B` / `break-pane -s %N` |
+| Glisser un pane : échange / bord d'un pane / nouvel onglet | `swap-pane -d` puis `select-pane` / `join-pane -h\|-v [-b] -s %A -t %B` / `break-pane -s %N` ; `list-windows` ensuite, tmux 3.2 n'annonçant pas l'échange |
 | Taille de la fenêtre ou de la police | `refresh-client -C WxH` |
 | **Détacher**, fermer le pane de contrôle, fermer la fenêtre | `detach-client` |
 
@@ -172,8 +172,9 @@ un `Mutex`, poussée avant l'écriture).
   - `foreground_program` et `current_dir` lisent le cache des abonnements `-B`
     (`pane_current_command`, `pane_current_path`) : la confirmation de fermeture suit donc
     la règle locale (`request_close`, [src/app/panes.rs:182](../../../src/app/panes.rs)) ;
-  - `Drop` ([src/terminal/mod.rs:811](../../../src/terminal/mod.rs)) envoie `kill-pane`,
-    sauf quand la `Gateway` est en train de détacher ou de quitter, ou pendant un panic.
+  - `Drop` ([src/terminal/mod.rs](../../../src/terminal/mod.rs)) n'envoie jamais `kill-pane` :
+    un `Terminal` disparaît aussi au détachement, à `%exit` ou quand tmux déplace le pane.
+    Seule l'action de fermeture (`TmuxAction::Close`) envoie `kill-pane` ou `kill-window`.
 - Nouvel onglet et découpe (`split`, `new_tab`, [src/app/panes.rs:91](../../../src/app/panes.rs))
   regardent l'onglet actif : tmux, ils envoient la commande et n'ouvrent rien ; le pane
   apparaît quand tmux renvoie `%layout-change` ou `%window-add`.
