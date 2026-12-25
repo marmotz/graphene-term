@@ -222,13 +222,22 @@ un `Mutex`, poussée avant l'écriture).
 
 Pour chaque pane tmux nouveau (ou en pause, ou rattaché) :
 
-1. `display-message -p -t %N '#{alternate_on} #{cursor_x} #{cursor_y} #{pane_width} #{pane_height}'`
-2. `capture-pane -p -e -J -S - -E - -t %N` : historique et écran normal ;
-   si `alternate_on`, aussi `capture-pane -p -e -a -t %N`.
-3. Le tout est écrit dans un `Term` neuf : historique puis écran, passage à l'écran
-   alterné si besoin, curseur placé (`CUP`).
+1. `display-message -p -t %N` : taille, historique, curseur, écran alterné, curseur
+   sauvegardé, région de défilement et modes (souris, clavier, etc.) ;
+2. `capture-pane -p -e -J -S -<n> -E -1 -t %N` : l'historique ;
+3. `capture-pane -p -e -J -a -q -t %N` : l'écran normal sauvegardé pendant que l'écran
+   alterné est affiché (vide sans écran alterné) ;
+4. `capture-pane -p -e -J -t %N` : l'écran affiché, **alterné compris**. Sans `-a`, tmux
+   donne toujours l'écran affiché ; `-a` donne l'écran normal sauvegardé.
 
-- Les `%output` du pane reçus entre l'envoi de la capture et son `%end` sont jetés : la
+Les commandes partent en une seule écriture : rien ne change dans le pane entre deux. Le tout
+est écrit dans un `Term` neuf : historique, écran normal sauvegardé puis passage à l'écran
+alterné si besoin, écran affiché, modes, curseur placé (`CUP`).
+
+`bracket_paste_flag` n'existe pas dans tmux 3.6 et antérieurs : le collage entre crochets déjà
+actif à l'attachement n'y est pas connu.
+
+- Les `%output` du pane reçus entre l'envoi de la capture et le dernier `%end` sont jetés : la
   capture contient déjà leur effet. Ceux d'après sont appliqués.
 - `-J` joint les lignes repliées : l'historique se replie à la largeur Graphene.
 - La capture la plus longue est bornée par `scrolling_history` : `-S -<n>`.
