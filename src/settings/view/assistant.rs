@@ -297,33 +297,6 @@ impl View {
                         ChoiceMsg::AiProviderType,
                     );
                 });
-                let hint = match form.kind {
-                    AiProviderType::ClaudeCode => AiText::ModelHintClaude,
-                    AiProviderType::Codex => AiText::ModelHintCodex,
-                    AiProviderType::OpenAi | AiProviderType::Anthropic => AiText::ModelHint,
-                };
-                row(ui, AiText::Model, hint, &mut |ui| {
-                    ui.horizontal(|ui| {
-                        ui.add(field(&mut form.model));
-                        if form.kind.is_cli() {
-                            return;
-                        }
-                        let idle = !matches!(state.models, Models::Running(..));
-                        ui.add_enabled_ui(loadable && idle, |ui| {
-                            load = ui.show_button(label(AiText::ModelsLoad)).clicked();
-                        });
-                    });
-                    show(ui, &form.model, |problem| *problem == Problem::Model);
-                    if !form.kind.is_cli() {
-                        model_list(
-                            ui,
-                            lang,
-                            &mut state.models,
-                            &mut state.filter,
-                            &mut form.model,
-                        );
-                    }
-                });
                 if form.kind.is_cli() {
                     row(ui, AiText::Command, AiText::CommandHint, &mut |ui| {
                         ui.add(field(&mut form.command));
@@ -334,6 +307,21 @@ impl View {
                         show(ui, &form.base_url, |problem| {
                             matches!(problem, Problem::Address(_))
                         });
+                    });
+                    row(ui, AiText::Key, AiText::KeyHint, &mut |ui| {
+                        ui.horizontal(|ui| {
+                            ui.add(
+                                TextEdit::singleline(&mut state.key.0)
+                                    .id_salt(("settings_ai_key", state.generation))
+                                    .password(true)
+                                    .hint_text(label(AiText::KeyPlaceholder))
+                                    .desired_width(FIELD_WIDTH),
+                            );
+                            if !new && ui.show_button(label(AiText::KeyRemove)).clicked() {
+                                remove_key = true;
+                            }
+                        });
+                        key_status(ui, lang, state.key_status.as_ref());
                     });
                     row(
                         ui,
@@ -371,22 +359,35 @@ impl View {
                             }
                         }
                     });
-                    row(ui, AiText::Key, AiText::KeyHint, &mut |ui| {
-                        ui.horizontal(|ui| {
-                            ui.add(
-                                TextEdit::singleline(&mut state.key.0)
-                                    .id_salt(("settings_ai_key", state.generation))
-                                    .password(true)
-                                    .hint_text(label(AiText::KeyPlaceholder))
-                                    .desired_width(FIELD_WIDTH),
-                            );
-                            if !new && ui.show_button(label(AiText::KeyRemove)).clicked() {
-                                remove_key = true;
-                            }
-                        });
-                        key_status(ui, lang, state.key_status.as_ref());
-                    });
                 }
+                // Last, so that the server can be reached to list its models.
+                let hint = match form.kind {
+                    AiProviderType::ClaudeCode => AiText::ModelHintClaude,
+                    AiProviderType::Codex => AiText::ModelHintCodex,
+                    AiProviderType::OpenAi | AiProviderType::Anthropic => AiText::ModelHint,
+                };
+                row(ui, AiText::Model, hint, &mut |ui| {
+                    ui.horizontal(|ui| {
+                        ui.add(field(&mut form.model));
+                        if form.kind.is_cli() {
+                            return;
+                        }
+                        let idle = !matches!(state.models, Models::Running(..));
+                        ui.add_enabled_ui(loadable && idle, |ui| {
+                            load = ui.show_button(label(AiText::ModelsLoad)).clicked();
+                        });
+                    });
+                    show(ui, &form.model, |problem| *problem == Problem::Model);
+                    if !form.kind.is_cli() {
+                        model_list(
+                            ui,
+                            lang,
+                            &mut state.models,
+                            &mut state.filter,
+                            &mut form.model,
+                        );
+                    }
+                });
                 row(ui, AiText::Preview, AiText::PreviewHint, &mut |ui| {
                     combo(
                         ui,

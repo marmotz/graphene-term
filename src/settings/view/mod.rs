@@ -6837,7 +6837,19 @@ mod tests {
         let load = rect_of(&texts, &assistant_text(AiText::ModelsLoad));
         let hint = |text| count(&texts, &assistant_text(text));
         assert_eq!(hint(AiText::ModelHint), 1);
-        assert!(load.bottom() <= rect_of(&texts, &assistant_text(AiText::Address)).top());
+        // Everything that reaches the server comes before what it is asked to list.
+        let top = |text| rect_of(&texts, &assistant_text(text)).top();
+        let order = [
+            AiText::Address,
+            AiText::Key,
+            AiText::KeyVariable,
+            AiText::Auth,
+            AiText::Headers,
+            AiText::Model,
+            AiText::Preview,
+        ];
+        assert!(order.windows(2).all(|pair| top(pair[0]) < top(pair[1])));
+        assert!(load.top() > rect_of(&texts, &assistant_text(AiText::HeaderAdd)).bottom());
 
         let (texts, _) = section_texts(View::default(), SettingsSection::Assistant, PROVIDERS);
         let texts = in_section(&texts);
