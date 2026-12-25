@@ -1059,6 +1059,14 @@ directly was rejected (two implementations to maintain), as was a path field in 
 window. Without a portal or `zenity`, `rfd` answers like a dismissed dialog and only logs
 the error, so Graphene cannot report it: the installation page states the need.
 
+The assistant panel is drawn in the same egui layer as the help panel, the two laid out from
+the width of the window alone (`assistant::panel::layout`): side by side, or sharing one
+area with tabs, without any state to restore. Its preview scrolls with the conversation and
+only the question field stays at the bottom: in a bottom panel, a long preview hid **Send**.
+Like the help panel, resizing it resizes the panes during the drag. The conversation is in
+the pane and is taken out of it for the frame that draws it, since the panes being drawn
+borrow the workspace.
+
 ## Configuration
 
 ### Configuration parsed key by key

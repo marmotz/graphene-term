@@ -104,6 +104,10 @@ décommenter la ligne ci-dessous.
   dans un projet, listées dans la palette de commandes et insérées au prompt avec
   `Ctrl+Shift+S`, avec une popup pour remplir leurs paramètres `{{nom}}` dans la commande elle-même, et créés, rangés par catégories et modifiés dans l'onglet
   des paramètres : [snippets](docs/fr/snippets.md).
+- **Assistant IA** (facultatif, désactivé par défaut) : posez une question dans un panneau à
+  côté du terminal (`Ctrl+Shift+A`), avec Claude Code, Codex, Ollama ou une API OpenAI ou
+  Anthropic. Ce qui part vers un fournisseur distant est montré avant, secrets masqués, et
+  rien n'est exécuté : [assistant](docs/fr/assistant.md).
 - **Guide d'utilisation intégré** : cette documentation dans un panneau à droite de la
   fenêtre, hors ligne et avec recherche, clair ou sombre, en anglais, français, espagnol, allemand ou
   italien, ouvert avec `Ctrl+Shift+F1`, avec un aide-mémoire des raccourcis en usage

@@ -583,6 +583,7 @@ action-description = { $action ->
     [font-size-reset-all] Devuelve todos los paneles al tamaño de fuente configurado.
     [open-settings] Ajusta Graphene en una pestaña, sin editar ningún archivo.
     [toggle-help] Abre la guía junto al terminal, o la cierra.
+    [toggle-assistant] Abre el asistente junto al terminal, o lo cierra.
     [show-shortcuts] Lista todos los atajos por grupo, tal como están definidos.
     [show-welcome] Abre la ayuda en la página de bienvenida: las funciones clave de un vistazo.
     [changelog] Abre la ayuda en el registro de versiones: lo que cambió cada versión, de la más reciente a la primera.
@@ -1092,3 +1093,47 @@ config-trigger-boolean = `{ $path }`: se esperaba true o false; el disparador se
 config-trigger-regex = `{ $path }`: expresión regular no válida; el disparador se ignora
 config-trigger-preset-key = `{ $path }`: un disparador integrado mantiene el suyo; la clave se ignora
 config-trigger-unknown = `{ $path }`: valor "{ $value }" no válido, se esperaba uno de { $expected }; el disparador se ignora
+
+## Assistant
+
+toggle-assistant = Asistente
+assistant-title = Asistente
+assistant-local = local
+assistant-remote = remoto
+assistant-checking = comprobando…
+assistant-no-provider = No hay ningún proveedor configurado. Añade uno en las tablas [ai.providers] del archivo de configuración.
+assistant-you = Tú
+assistant-sent = Contenido enviado
+assistant-will-send = Contenido que se enviará
+assistant-history = Mensajes anteriores, también se envían
+assistant-send-clear = Enviar [secret { $number }] sin ocultar
+assistant-secrets-hint = La detección no encuentra todos los secretos.
+assistant-also-sends = El comando también envía: { $list }.
+assistant-addition-email = el correo de tu cuenta
+assistant-addition-directory = un directorio de trabajo
+assistant-addition-system = el sistema
+assistant-addition-shell = el shell
+assistant-addition-model = el modelo
+assistant-addition-date = la fecha
+assistant-addition-codex = sus propias instrucciones (varios miles de tokens)
+assistant-placeholder = Haz una pregunta
+assistant-send = Enviar
+assistant-waiting = Esperando la respuesta…
+assistant-cancelled = Solicitud cancelada.
+assistant-error-missing-key = No hay clave de API: guárdala en el llavero del sistema o define api_key_env.
+assistant-error-missing-variable = La variable { $name } no está definida.
+assistant-error-keychain-unavailable = No hay ningún llavero del sistema disponible.
+assistant-error-keychain-locked = El llavero del sistema está bloqueado.
+assistant-error-keychain = El llavero ha fallado: { $detail }
+assistant-error-network = El servidor no respondió: { $detail }
+assistant-error-redirected = El servidor redirigió la solicitud y no se sigue.
+assistant-error-status = Error HTTP { $code }: { $detail }
+assistant-error-server = El servidor informó de un error: { $detail }
+assistant-error-interrupted = La respuesta se interrumpió.
+assistant-error-refused = El modelo se negó a responder.
+assistant-error-truncated = La respuesta se cortó al alcanzar su tamaño máximo.
+assistant-error-not-found = No se encontró el comando { $name }. Indica su ruta con la clave command.
+assistant-error-old-version = La versión { $found } del comando es demasiado antigua: se necesita la { $needed } o una posterior.
+assistant-error-unrestricted = El comando no estaba limitado a responder y se detuvo.
+assistant-error-unsupported = Este comando no es compatible con este sistema.
+assistant-error-command = El comando falló: { $detail }

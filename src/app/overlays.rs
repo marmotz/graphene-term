@@ -207,6 +207,7 @@ impl Session {
                 .panes()
                 .any(|(_, pane)| pane.font_offset != 0.0),
             quick: self.quick,
+            assistant: self.assistant_enabled(),
         };
         let snippets = self.snippets_here();
         let home = std::env::var_os("HOME").map(PathBuf::from);

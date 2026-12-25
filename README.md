@@ -94,6 +94,10 @@ uncomment the line below.
   their `{{name}}` parameters in the command itself, and created, sorted into categories and edited in the
   settings tab:
   [snippets](docs/en/snippets.md).
+- **AI assistant** (optional, off by default): ask a question in a panel beside the
+  terminal (`Ctrl+Shift+A`), with Claude Code, Codex, Ollama or an OpenAI or Anthropic
+  API. The content sent to a remote provider is previewed, secrets masked, and nothing is
+  run: [assistant](docs/en/assistant.md).
 - **Built-in user guide**: this documentation in a panel on the right of the window,
   offline and searchable, light or dark, in English, French, Spanish, German or Italian, opened with
   `Ctrl+Shift+F1`, with a cheat sheet of the shortcuts in use (`Ctrl+Shift+?`):

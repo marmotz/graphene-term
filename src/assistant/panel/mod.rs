@@ -1,0 +1,478 @@
+//! The side panel of the assistant, drawn in the egui layer: the provider picked, the
+//! conversation of the active pane and the draft of the next request, which is also the
+//! preview of what will be sent. It only draws: what the user asks is left for the
+//! window in [`Requests`].
+
+pub mod layout;
+
+#[cfg(test)]
+mod tests;
+
+use egui::text::LayoutJob;
+use egui::{
+    Align, CentralPanel, CollapsingHeader, ComboBox, CursorIcon, Frame, Id, Key, KeyboardShortcut,
+    Label, Layout, Margin, Modifiers, Panel, Rect, ScrollArea, Sense, Stroke, TextEdit, TextFormat,
+    TextStyle, Ui, UiBuilder,
+};
+
+use crate::assistant::chat::Chat;
+use crate::assistant::panel::layout::Side;
+use crate::assistant::provider::{Addition, Locality};
+use crate::assistant::{Action, Draft, Role, State};
+use crate::help::MIN_WIDTH;
+use crate::i18n::{self, Lang, Msg, UiText};
+use crate::renderer::egui_layer::text::{Style, Texts};
+
+/// Width of the panel when it was never resized, in logical points.
+pub const DEFAULT_WIDTH: f32 = 380.0;
+const GRIP_WIDTH: f32 = 4.0;
+/// Longest message shown whole: a longer one, mostly its context, is folded.
+const FOLDED_LINES: usize = 6;
+
+/// What the panel shows, gathered by the window.
+pub struct View<'a> {
+    /// The chat of the active pane, `None` without one.
+    pub chat: Option<&'a mut Chat>,
+    /// Names of the providers configured.
+    pub providers: &'a [String],
+    /// The provider of the chat.
+    pub selected: Option<&'a str>,
+    /// Where its content goes, `None` while it is being asked.
+    pub locality: Option<Locality>,
+    /// Whether it asks for the preview even when local.
+    pub preview_always: bool,
+    /// What it sends by itself.
+    pub additions: &'a [Addition],
+}
+
+/// What the user asked in the last frames.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Requests {
+    pub close: bool,
+    pub send: bool,
+    pub cancel: bool,
+    /// The provider picked.
+    pub provider: Option<String>,
+    /// The grip was moved.
+    pub width: bool,
+    /// The grip was released.
+    pub resized: bool,
+}
+
+/// What the panel keeps while the window lives.
+pub struct AssistantPanel {
+    open: bool,
+    width: f32,
+    /// Whether it has the keyboard.
+    pub focused: bool,
+    resizing: bool,
+    /// Give the question field the keyboard in the next frame.
+    focus_question: bool,
+    requests: Requests,
+}
+
+impl Default for AssistantPanel {
+    fn default() -> Self {
+        Self {
+            open: false,
+            width: DEFAULT_WIDTH,
+            focused: false,
+            resizing: false,
+            focus_question: false,
+            requests: Requests::default(),
+        }
+    }
+}
+
+impl AssistantPanel {
+    pub fn is_open(&self) -> bool {
+        self.open
+    }
+
+    /// Shows the panel, with the keyboard.
+    pub fn open(&mut self) {
+        self.open = true;
+        self.focus();
+    }
+
+    /// Gives the panel the keyboard, in its question field.
+    pub fn focus(&mut self) {
+        self.focused = true;
+        self.focus_question = true;
+    }
+
+    pub fn close(&mut self) {
+        self.open = false;
+        self.focused = false;
+        self.resizing = false;
+        self.focus_question = false;
+    }
+
+    /// The width wanted, in logical points.
+    pub fn width(&self) -> f32 {
+        self.width
+    }
+
+    pub fn set_width(&mut self, width: f32) {
+        self.width = width;
+    }
+
+    pub fn resizing(&self) -> bool {
+        self.resizing
+    }
+
+    pub fn take_requests(&mut self) -> Requests {
+        std::mem::take(&mut self.requests)
+    }
+
+    /// Lays the panel out in `rect`, in points, its texts in `lang`.
+    pub fn show(&mut self, ui: &mut Ui, rect: Rect, lang: Lang, mut view: View<'_>) {
+        let mut chat = view.chat.take();
+        ui.scope_builder(UiBuilder::new().max_rect(rect), |ui| {
+            ui.set_clip_rect(rect);
+            let fill = ui.visuals().panel_fill;
+            ui.painter().rect_filled(rect, 0.0, fill);
+            let frame = Frame::new().fill(fill).inner_margin(Margin {
+                left: 14,
+                right: 12,
+                top: 10,
+                bottom: 10,
+            });
+            Panel::top("assistant_header")
+                .resizable(false)
+                .frame(frame)
+                .show(ui, |ui| self.header(ui, lang, &view));
+            Panel::bottom("assistant_draft")
+                .resizable(false)
+                .frame(frame)
+                .show(ui, |ui| {
+                    if let Some(chat) = chat.as_deref_mut() {
+                        self.draft(ui, lang, chat, &view);
+                    }
+                });
+            CentralPanel::default().frame(frame).show(ui, |ui| {
+                ScrollArea::vertical()
+                    .id_salt("assistant_conversation")
+                    .auto_shrink([false, false])
+                    .stick_to_bottom(true)
+                    .show(ui, |ui| {
+                        if let Some(chat) = &mut chat {
+                            conversation(ui, lang, chat);
+                            if !chat.is_running() {
+                                let history =
+                                    view.selected.is_some_and(|name| chat.shows_history(name));
+                                preview(ui, lang, chat, &view, history);
+                            }
+                        }
+                    });
+            });
+            self.grip(ui, rect);
+        });
+    }
+
+    fn header(&mut self, ui: &mut Ui, lang: Lang, view: &View<'_>) {
+        ui.horizontal(|ui| {
+            ui.show_label(i18n::text(lang, &Msg::AssistantTitle).strong());
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if ui
+                    .show_button(UiText::symbol("\u{d7}"))
+                    .on_hover_text(i18n::text(lang, &Msg::Close))
+                    .clicked()
+                {
+                    self.requests.close = true;
+                }
+            });
+        });
+        if view.providers.is_empty() {
+            ui.show_label(i18n::text(lang, &Msg::AssistantNoProvider).weak());
+            return;
+        }
+        ui.horizontal(|ui| {
+            let selected = view.selected.unwrap_or_default();
+            ComboBox::from_id_salt("assistant_provider")
+                .selected_text(UiText::user(selected))
+                .show_ui(ui, |ui| {
+                    for name in view.providers {
+                        let chosen = name == selected;
+                        if ui.show_selectable(chosen, UiText::user(name)).clicked() && !chosen {
+                            self.requests.provider = Some(name.clone());
+                        }
+                    }
+                });
+            if view.selected.is_some() {
+                let place = match view.locality {
+                    Some(Locality::Local) => Msg::AssistantLocal,
+                    Some(Locality::Remote) => Msg::AssistantRemote,
+                    None => Msg::AssistantChecking,
+                };
+                ui.show_label(i18n::text(lang, &place).weak());
+            }
+        });
+    }
+
+    fn draft(&mut self, ui: &mut Ui, lang: Lang, chat: &mut Chat, view: &View<'_>) {
+        match chat.conversation.state() {
+            State::Failed(failure) => {
+                let color = ui.visuals().error_fg_color;
+                let error = Msg::AssistantError(failure.clone());
+                ui.show_label(i18n::text(lang, &error).color(color));
+            }
+            State::Cancelled => {
+                ui.show_label(i18n::text(lang, &Msg::AssistantCancelled).weak());
+            }
+            State::Idle | State::Running(_) => {}
+        }
+        let running = chat.is_running();
+        let draft = chat.conversation.draft();
+        let mut question = draft
+            .map(|draft| draft.question.clone())
+            .unwrap_or_default();
+        let sendable = view.selected.is_some()
+            && !running
+            && draft.map_or(!question.trim().is_empty(), |draft| {
+                !draft.action.needs_question() || !draft.question.trim().is_empty()
+            });
+        let response = ui.add(
+            TextEdit::multiline(&mut question)
+                .id(Id::unique("assistant_question"))
+                .hint_text(i18n::text(lang, &Msg::AssistantPlaceholder))
+                .desired_rows(3)
+                .desired_width(f32::INFINITY)
+                .return_key(KeyboardShortcut::new(Modifiers::SHIFT, Key::Enter)),
+        );
+        if std::mem::take(&mut self.focus_question) {
+            response.request_focus();
+        }
+        if response.changed() {
+            match chat.conversation.draft_mut() {
+                Some(draft) => draft.question.clone_from(&question),
+                None => {
+                    let mut draft = Draft::new(Action::Ask, None);
+                    draft.question.clone_from(&question);
+                    chat.conversation.set_draft(Some(draft));
+                }
+            }
+        }
+        let entered = response.has_focus()
+            && ui.input(|input| input.key_pressed(Key::Enter) && input.modifiers.is_none());
+        ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+            if running {
+                if ui.show_button(i18n::text(lang, &Msg::Cancel)).clicked() {
+                    self.requests.cancel = true;
+                }
+            } else {
+                let clicked = ui
+                    .add_enabled_ui(sendable, |ui| {
+                        ui.show_button(i18n::text(lang, &Msg::AssistantSend))
+                    })
+                    .inner
+                    .clicked();
+                if sendable && (clicked || entered) {
+                    self.requests.send = true;
+                }
+            }
+        });
+    }
+
+    /// The grip on the left edge of `rect`, dragged to resize the panel.
+    fn grip(&mut self, ui: &mut Ui, rect: Rect) {
+        let grip = Rect::from_min_max(
+            rect.left_top(),
+            egui::pos2(rect.left() + GRIP_WIDTH, rect.bottom()),
+        );
+        let response = ui
+            .interact(grip, Id::unique("assistant_grip"), Sense::drag())
+            .on_hover_and_drag_cursor(CursorIcon::ResizeColumn);
+        let stroke = if response.hovered() || response.dragged() {
+            Stroke::new(2.0, ui.visuals().selection.stroke.color)
+        } else {
+            ui.visuals().widgets.noninteractive.bg_stroke
+        };
+        ui.painter()
+            .vline(rect.left() + stroke.width / 2.0, rect.y_range(), stroke);
+        self.resizing = response.dragged();
+        if response.dragged()
+            && let Some(pointer) = response.interact_pointer_pos()
+        {
+            let width = (rect.right() - pointer.x).max(MIN_WIDTH);
+            if width != self.width {
+                self.width = width;
+                self.requests.width = true;
+            }
+        }
+        if response.drag_stopped() {
+            self.requests.resized = true;
+        }
+    }
+}
+
+/// The messages of the conversation, then the answer being received.
+fn conversation(ui: &mut Ui, lang: Lang, chat: &Chat) {
+    for (index, message) in chat.conversation.messages().iter().enumerate() {
+        let author = match message.role {
+            Role::User => Msg::AssistantYou,
+            Role::Assistant => Msg::AssistantTitle,
+        };
+        ui.show_label(i18n::text(lang, &author).small().strong());
+        let long = message.content.lines().count() > FOLDED_LINES;
+        if message.role == Role::User && long {
+            CollapsingHeader::new(i18n::text(lang, &Msg::AssistantSent))
+                .id_salt(("assistant_sent", index))
+                .show(ui, |ui| ui.show_label(UiText::user(&message.content)));
+        } else {
+            ui.show_label(UiText::user(&message.content));
+        }
+        ui.add_space(8.0);
+    }
+    if chat.is_running() {
+        ui.show_label(i18n::text(lang, &Msg::AssistantTitle).small().strong());
+        if chat.conversation.answer().is_empty() {
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.show_label(i18n::text(lang, &Msg::AssistantWaiting).weak());
+            });
+        } else {
+            ui.show_label(UiText::user(chat.conversation.answer()));
+        }
+    }
+}
+
+/// What the draft will send, under the conversation, when it is more than the text typed: the context, the
+/// masked secrets and, after a change of provider, the history. Shown open before a
+/// sending that leaves this computer.
+fn preview(ui: &mut Ui, lang: Lang, chat: &mut Chat, view: &View<'_>, history: bool) {
+    let Some(preview) = chat.conversation.preview() else {
+        return;
+    };
+    let typed = chat
+        .conversation
+        .draft()
+        .map_or("", |draft| draft.question.trim());
+    if !view.additions.is_empty() {
+        let list = view
+            .additions
+            .iter()
+            .map(|&addition| i18n::text(lang, &Msg::AssistantAddition(addition)).to_string())
+            .collect::<Vec<_>>()
+            .join(", ");
+        ui.show_label(
+            i18n::text(lang, &Msg::AssistantAlsoSends(list))
+                .weak()
+                .small(),
+        );
+    }
+    if preview.content == typed && !history {
+        return;
+    }
+    let open = view.preview_always || view.locality != Some(Locality::Local);
+    CollapsingHeader::new(i18n::text(lang, &Msg::AssistantWillSend))
+        .id_salt("assistant_preview")
+        .default_open(open)
+        .show(ui, |ui| {
+            Frame::new()
+                .fill(ui.visuals().extreme_bg_color)
+                .inner_margin(Margin::same(8))
+                .corner_radius(4)
+                .show(ui, |ui| {
+                    ScrollArea::vertical()
+                        .id_salt("assistant_preview_scroll")
+                        .max_height(220.0)
+                        .show(ui, |ui| {
+                            if history {
+                                ui.show_label(
+                                    i18n::text(lang, &Msg::AssistantHistory).weak().small(),
+                                );
+                                for message in chat.conversation.messages() {
+                                    ui.add(Label::new(marked(ui, &message.content)));
+                                    ui.separator();
+                                }
+                            }
+                            ui.add(Label::new(marked(ui, &preview.content)));
+                        });
+                });
+        });
+    if preview.secrets.is_empty() {
+        return;
+    }
+    let mut toggled = None;
+    for &number in &preview.secrets {
+        let restored = chat
+            .conversation
+            .draft()
+            .is_some_and(|draft| draft.restored.contains(&number));
+        let mut checked = restored;
+        let label = i18n::text(lang, &Msg::AssistantSendClear(number));
+        let mut response = ui.checkbox(&mut checked, label);
+        if let Some(value) = preview.masker.value(number) {
+            response = response.on_hover_text(UiText::user(value));
+        }
+        if response.changed() {
+            toggled = Some(number);
+        }
+    }
+    if let Some(number) = toggled
+        && let Some(draft) = chat.conversation.draft_mut()
+        && !draft.restored.remove(&number)
+    {
+        draft.restored.insert(number);
+    }
+    ui.show_label(i18n::text(lang, &Msg::AssistantSecretsHint).weak().small());
+}
+
+/// `text` in a fixed font, its masked secrets highlighted.
+fn marked(ui: &Ui, text: &str) -> LayoutJob {
+    let plain = TextFormat::simple(
+        TextStyle::Monospace.resolve(ui.style()),
+        ui.visuals().text_color(),
+    );
+    let mut secret = plain.clone();
+    secret.background = ui.visuals().selection.bg_fill;
+    let mut job = LayoutJob::default();
+    job.wrap.max_width = ui.available_width();
+    let mut rest = text;
+    while let Some(start) = rest.find("[secret ") {
+        let Some(length) = rest[start..].find(']') else {
+            break;
+        };
+        job.append(&rest[..start], 0.0, plain.clone());
+        job.append(&rest[start..=start + length], 0.0, secret.clone());
+        rest = &rest[start + length + 1..];
+    }
+    job.append(rest, 0.0, plain);
+    job
+}
+
+/// The strip of tabs of the two panels sharing one area, in `rect`: the panel picked.
+pub fn tabs(ui: &mut Ui, rect: Rect, lang: Lang, front: Side) -> Option<Side> {
+    let mut picked = None;
+    ui.scope_builder(UiBuilder::new().max_rect(rect), |ui| {
+        ui.set_clip_rect(rect);
+        ui.painter()
+            .rect_filled(rect, 0.0, ui.visuals().faint_bg_color);
+        ui.painter().hline(
+            rect.x_range(),
+            rect.bottom() - 0.5,
+            ui.visuals().widgets.noninteractive.bg_stroke,
+        );
+        ui.scope_builder(
+            UiBuilder::new()
+                .max_rect(rect.shrink2(egui::vec2(10.0, 4.0)))
+                .layout(Layout::left_to_right(Align::Center)),
+            |ui| {
+                for (side, label) in [
+                    (Side::Assistant, Msg::AssistantTitle),
+                    (Side::Help, Msg::ToggleHelp),
+                ] {
+                    if ui
+                        .show_selectable(side == front, i18n::text(lang, &label))
+                        .clicked()
+                        && side != front
+                    {
+                        picked = Some(side);
+                    }
+                }
+            },
+        );
+    });
+    picked
+}

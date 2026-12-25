@@ -249,7 +249,7 @@ impl Session {
         self.menu_theme = None;
         self.theme = new.theme.clone();
         // The ids of the modes follow the table: the active one is found again by name.
-        let keybindings = Keybindings::with_modes(&new.keybindings, &new.modes);
+        let keybindings = Keybindings::for_window(new);
         if self.keys.reload(&self.keybindings, &keybindings) {
             self.window.request_redraw();
         }
@@ -258,6 +258,7 @@ impl Session {
         self.key_hints_delay_ms = new.keyboard.key_hints_delay_ms;
         self.snippets = new.snippets.clone();
         self.lang = new.language.resolve(Lang::detect);
+        self.apply_assistant_config(&new.ai);
         self.triggers = self.triggers.updated(&new.triggers, self.lang);
         self.sync_triggers();
         self.notifications = new.notifications.clone();

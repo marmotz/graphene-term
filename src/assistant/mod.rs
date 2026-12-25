@@ -2,7 +2,9 @@
 //! request and the state of the running one. Pure: nothing is sent from here, and the
 //! conversation is only kept in memory.
 
+pub mod chat;
 pub mod context;
+pub mod panel;
 pub mod prompt;
 pub mod provider;
 pub mod secrets;
@@ -18,7 +20,7 @@ use crate::assistant::secrets::Masker;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(
     not(test),
-    expect(dead_code, reason = "used by the assistant panel (#349)")
+    expect(dead_code, reason = "built by the block actions (#351)")
 )]
 pub enum Action {
     Explain,
@@ -31,7 +33,7 @@ pub enum Action {
 
 impl Action {
     /// Whether the request says nothing without a typed text.
-    fn needs_question(self) -> bool {
+    pub fn needs_question(self) -> bool {
         matches!(self, Action::Suggest | Action::Ask)
     }
 }
@@ -65,10 +67,6 @@ pub struct Draft {
     pub restored: BTreeSet<usize>,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the assistant panel (#349)")
-)]
 impl Draft {
     pub fn new(action: Action, context: Option<Context>) -> Self {
         Draft {
@@ -84,11 +82,10 @@ impl Draft {
 pub struct Preview {
     pub content: String,
     /// Numbers of the secrets found, the restored ones included.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the assistant panel (#349)")
-    )]
     pub secrets: BTreeSet<usize>,
+    /// The numbering with these secrets, kept by the conversation once sent: a value
+    /// typed halfway takes no number.
+    pub masker: Masker,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -101,10 +98,6 @@ pub enum State {
 }
 
 #[derive(Default)]
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the assistant panel (#349)")
-)]
 pub struct Conversation {
     messages: Vec<Message>,
     draft: Option<Draft>,
@@ -117,10 +110,6 @@ pub struct Conversation {
     requests: u64,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the assistant panel (#349)")
-)]
 impl Conversation {
     pub fn messages(&self) -> &[Message] {
         &self.messages
@@ -132,10 +121,6 @@ impl Conversation {
 
     pub fn state(&self) -> &State {
         &self.state
-    }
-
-    pub fn secrets(&self) -> &Masker {
-        &self.masker
     }
 
     pub fn draft(&self) -> Option<&Draft> {
@@ -151,17 +136,19 @@ impl Conversation {
     }
 
     /// The exact content the draft would send, `None` without a draft.
-    pub fn preview(&mut self) -> Option<Preview> {
+    pub fn preview(&self) -> Option<Preview> {
         let draft = self.draft.as_ref()?;
+        let mut masker = self.masker.clone();
         let mut secrets = BTreeSet::new();
         let context = draft.context.as_ref().map_or_else(String::new, |context| {
-            context.render(&mut self.masker, &draft.restored, &mut secrets)
+            context.render(&mut masker, &draft.restored, &mut secrets)
         });
-        let question = self.masker.mask(&draft.question, &draft.restored);
+        let question = masker.mask(&draft.question, &draft.restored);
         secrets.extend(question.found);
         Some(Preview {
             content: prompt::message(draft.action, &question.text, &context),
             secrets,
+            masker,
         })
     }
 
@@ -175,7 +162,9 @@ impl Conversation {
         if draft.action.needs_question() && draft.question.trim().is_empty() {
             return None;
         }
-        let content = self.preview()?.content;
+        let preview = self.preview()?;
+        let content = preview.content;
+        self.masker = preview.masker;
         self.sent = self.draft.take();
         self.messages.push(Message {
             role: Role::User,
@@ -334,7 +323,7 @@ mod tests {
         let preview = conversation.preview().expect("a draft");
         assert_eq!(preview.content, "is TOKEN=[secret 1] valid?");
         assert_eq!(preview.secrets, BTreeSet::from([1]));
-        assert_eq!(conversation.secrets().value(1), Some("abcdef"));
+        assert_eq!(preview.masker.value(1), Some("abcdef"));
         if let Some(draft) = conversation.draft_mut() {
             draft.restored.insert(1);
         }

@@ -91,7 +91,10 @@ fn the_command_is_restricted_and_reads_the_question_on_its_input() {
     assert!(args.contains("--disable\nshell_tool\n"));
     assert!(!args.contains("question") && !args.contains("be brief"));
     assert_eq!(codex.locality(), Locality::Remote);
-    assert_eq!(codex.additions(), ADDITIONS);
+    assert_eq!(
+        crate::assistant::provider::additions(AiProviderType::Codex),
+        ADDITIONS
+    );
 }
 
 #[test]

@@ -583,6 +583,7 @@ action-description = { $action ->
     [font-size-reset-all] Riporta tutti i riquadri alla dimensione del carattere configurata.
     [open-settings] Regola Graphene in una scheda, senza modificare alcun file.
     [toggle-help] Apre la guida accanto al terminale, o la chiude.
+    [toggle-assistant] Apre l'assistente accanto al terminale, o lo chiude.
     [show-shortcuts] Elenca tutte le scorciatoie per gruppo, come sono impostate ora.
     [show-welcome] Apre l'aiuto sulla pagina di benvenuto: le funzioni principali a colpo d'occhio.
     [changelog] Apre l'aiuto sul registro delle versioni: cosa ha cambiato ogni versione, dalla più recente alla prima.
@@ -1095,3 +1096,47 @@ config-trigger-boolean = `{ $path }`: è previsto true o false; il trigger viene
 config-trigger-regex = `{ $path }`: espressione regolare non valida; il trigger viene ignorato
 config-trigger-preset-key = `{ $path }`: un trigger integrato mantiene la propria; la chiave viene ignorata
 config-trigger-unknown = `{ $path }`: valore "{ $value }" non valido, previsto uno tra { $expected }; il trigger viene ignorato
+
+## Assistant
+
+toggle-assistant = Assistente
+assistant-title = Assistente
+assistant-local = locale
+assistant-remote = remoto
+assistant-checking = verifica…
+assistant-no-provider = Nessun fornitore è configurato. Aggiungine uno nelle tabelle [ai.providers] del file di configurazione.
+assistant-you = Tu
+assistant-sent = Contenuto inviato
+assistant-will-send = Contenuto da inviare
+assistant-history = Messaggi precedenti, inviati anche questi
+assistant-send-clear = Invia [secret { $number }] in chiaro
+assistant-secrets-hint = Il rilevamento non trova tutti i segreti.
+assistant-also-sends = Il comando invia anche: { $list }.
+assistant-addition-email = l'e-mail del tuo account
+assistant-addition-directory = una cartella di lavoro
+assistant-addition-system = il sistema
+assistant-addition-shell = la shell
+assistant-addition-model = il modello
+assistant-addition-date = la data
+assistant-addition-codex = le proprie istruzioni (diverse migliaia di token)
+assistant-placeholder = Fai una domanda
+assistant-send = Invia
+assistant-waiting = In attesa della risposta…
+assistant-cancelled = Richiesta annullata.
+assistant-error-missing-key = Nessuna chiave API: salvane una nel portachiavi di sistema o imposta api_key_env.
+assistant-error-missing-variable = La variabile { $name } non è definita.
+assistant-error-keychain-unavailable = Nessun portachiavi di sistema disponibile.
+assistant-error-keychain-locked = Il portachiavi di sistema è bloccato.
+assistant-error-keychain = Errore del portachiavi: { $detail }
+assistant-error-network = Il server non ha risposto: { $detail }
+assistant-error-redirected = Il server ha reindirizzato la richiesta, che non viene seguita.
+assistant-error-status = Errore HTTP { $code }: { $detail }
+assistant-error-server = Il server ha segnalato un errore: { $detail }
+assistant-error-interrupted = La risposta è stata interrotta.
+assistant-error-refused = Il modello ha rifiutato di rispondere.
+assistant-error-truncated = La risposta è stata troncata alla dimensione massima.
+assistant-error-not-found = Comando { $name } non trovato. Indicane il percorso con la chiave command.
+assistant-error-old-version = La versione { $found } del comando è troppo vecchia: serve la { $needed } o una successiva.
+assistant-error-unrestricted = Il comando non era limitato a rispondere ed è stato fermato.
+assistant-error-unsupported = Questo comando non è supportato su questo sistema.
+assistant-error-command = Il comando è fallito: { $detail }

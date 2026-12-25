@@ -113,6 +113,8 @@ pub struct Pane {
     pub id: PaneId,
     pub terminal: Terminal,
     pub layout: GridLayout,
+    /// The assistant of the pane: its conversation and its running request.
+    pub assistant: crate::assistant::chat::Chat,
     /// Last title set by the shell or a program (OSC 0/2), `None` after a reset.
     pub title: Option<String>,
     /// Gap, in logical points, between the pane's font size and the configured one:
@@ -231,6 +233,7 @@ impl Pane {
     pub fn new(id: PaneId, terminal: Terminal, layout: GridLayout, font_offset: f32) -> Self {
         Self {
             id,
+            assistant: Default::default(),
             terminal,
             layout,
             title: None,

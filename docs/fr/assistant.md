@@ -1,0 +1,66 @@
+[English](../en/assistant.md) · [Español](../es/assistant.md) · [Deutsch](../de/assistant.md) · [Italiano](../it/assistant.md)
+
+# Assistant
+
+L'assistant répond aux questions à côté du terminal, avec le modèle que vous choisissez.
+Il est facultatif et désactivé par défaut : tant qu'il l'est, rien n'en apparaît hors des
+réglages et rien n'est jamais envoyé.
+
+- [L'activer](#lactiver)
+- [Le panneau](#le-panneau)
+- [Ce qui est envoyé](#ce-qui-est-envoyé)
+- [Avec le panneau d'aide](#avec-le-panneau-daide)
+
+## L'activer
+
+Mettez `enabled = true` et décrivez un fournisseur dans le fichier de configuration : une
+commande que vous utilisez déjà (Claude Code, Codex), une API locale comme Ollama, ou une
+API distante avec votre clé.
+
+```toml
+[ai]
+enabled = true
+
+[ai.providers.ollama]
+type = "openai"
+base_url = "http://localhost:11434/v1"
+model = "<model>"
+```
+
+Chaque clé est décrite dans [Configuration](configuration.md). Codex n'est pas disponible
+sous macOS.
+
+## Le panneau
+
+`Ctrl+Shift+A` ouvre le panneau à droite de la fenêtre, ou le ferme ; la palette de
+commandes propose aussi **Assistant**. Les panneaux du terminal rétrécissent pour lui
+laisser la place. Tirez son bord gauche pour changer sa largeur.
+
+- Chaque panneau du terminal a sa conversation : l'assistant montre celle du panneau actif,
+  et la fermeture du panneau la perd.
+- La liste du haut choisit le fournisseur, indiqué **local** ou **distant**.
+- Saisissez une question, puis `Entrée` pour l'envoyer ; `Maj+Entrée` ajoute une ligne.
+- **Annuler** arrête la réponse en cours de réception.
+- `Échap`, ou un clic dans un panneau du terminal, rend le clavier au terminal.
+
+## Ce qui est envoyé
+
+Le brouillon sous la conversation est l'aperçu : il montre exactement ce qui part, et rien
+ne part vers un fournisseur distant avant **Envoyer**. Un fournisseur est local quand son
+adresse est cet ordinateur, sauf pour les modèles distants qu'un Ollama local sert. Une
+commande compte toujours comme distante, et le panneau liste ce qu'elle ajoute d'elle-même,
+comme l'e-mail de votre compte et la date.
+
+Les secrets reconnus (clés, jetons, mots de passe) sont remplacés par `[secret N]`. Vous
+pouvez en envoyer un en clair, pour cette demande seulement, quand il a été reconnu à tort.
+La détection ne repère pas tous les secrets : relisez l'aperçu.
+
+Après un changement de fournisseur, l'aperçu montre aussi les messages précédents, que le
+nouveau n'a jamais reçus.
+
+## Avec le panneau d'aide
+
+Quand le [panneau d'aide](getting-started.md#le-panneau-daide) est ouvert aussi, la fenêtre
+montre le terminal, l'assistant, puis l'aide. Dans une fenêtre trop étroite pour les deux,
+ils partagent une seule place avec un onglet pour chacun ; rien n'est perdu en passant de
+l'un à l'autre.

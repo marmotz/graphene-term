@@ -600,6 +600,7 @@ action-description = { $action ->
     [font-size-reset-all] Puts every pane back to the configured font size.
     [open-settings] Changes Graphene in a tab, without editing a file.
     [toggle-help] Opens the user guide beside the terminal, or closes it.
+    [toggle-assistant] Opens the assistant beside the terminal, or closes it.
     [show-shortcuts] Lists every shortcut by group, as they are set now.
     [show-welcome] Opens the help on the welcome page: the key features at a glance.
     [changelog] Opens the help on the version log: what each version changed, from the latest to the first.
@@ -1144,3 +1145,47 @@ config-trigger-boolean = `{ $path }`: expected true or false; the trigger is ign
 config-trigger-regex = `{ $path }`: invalid regular expression; the trigger is ignored
 config-trigger-preset-key = `{ $path }`: a built-in trigger keeps its own; the key is ignored
 config-trigger-unknown = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; the trigger is ignored
+
+## Assistant
+
+toggle-assistant = Assistant
+assistant-title = Assistant
+assistant-local = local
+assistant-remote = remote
+assistant-checking = checking…
+assistant-no-provider = No provider is configured. Add one in the [ai.providers] tables of the configuration file.
+assistant-you = You
+assistant-sent = Content sent
+assistant-will-send = Content to be sent
+assistant-history = Earlier messages, sent too
+assistant-send-clear = Send [secret { $number }] in clear
+assistant-secrets-hint = Detection does not find every secret.
+assistant-also-sends = The command also sends: { $list }.
+assistant-addition-email = your account email
+assistant-addition-directory = a working directory
+assistant-addition-system = the system
+assistant-addition-shell = the shell
+assistant-addition-model = the model
+assistant-addition-date = the date
+assistant-addition-codex = its own instructions (several thousand tokens)
+assistant-placeholder = Ask a question
+assistant-send = Send
+assistant-waiting = Waiting for the answer…
+assistant-cancelled = Request cancelled.
+assistant-error-missing-key = No API key: store one in the system keychain or set api_key_env.
+assistant-error-missing-variable = The variable { $name } is not set.
+assistant-error-keychain-unavailable = No system keychain is available.
+assistant-error-keychain-locked = The system keychain is locked.
+assistant-error-keychain = The keychain failed: { $detail }
+assistant-error-network = The server did not answer: { $detail }
+assistant-error-redirected = The server redirected the request, which is not followed.
+assistant-error-status = HTTP error { $code }: { $detail }
+assistant-error-server = The server reported an error: { $detail }
+assistant-error-interrupted = The answer was interrupted.
+assistant-error-refused = The model declined to answer.
+assistant-error-truncated = The answer was cut off at its longest size.
+assistant-error-not-found = The command { $name } was not found. Set its path with the command key.
+assistant-error-old-version = Version { $found } of the command is too old: { $needed } or newer is needed.
+assistant-error-unrestricted = The command was not limited to answering and was stopped.
+assistant-error-unsupported = This command is not supported on this system.
+assistant-error-command = The command failed: { $detail }

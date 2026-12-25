@@ -277,6 +277,8 @@ pub struct Context {
     pub any_pane_font_changed: bool,
     /// The window is the quick terminal.
     pub quick: bool,
+    /// The assistant is on.
+    pub assistant: bool,
 }
 
 /// Whether `action` would do something now, in `workspace` laid out in `geometry`.
@@ -301,6 +303,7 @@ pub fn available<P>(
         | Action::Quit
         | Action::Restart => true,
         Action::QuitQuickTerminal => context.quick,
+        Action::ToggleAssistant => context.assistant,
         Action::RenameTab => workspace.active_tab().is_some(),
         Action::GoToTab(number) => usize::from(number) <= workspace.tabs().len(),
         Action::SplitRight => workspace.can_split(Axis::Horizontal, geometry),
@@ -1874,6 +1877,7 @@ mod tests {
             default_font_size: 12.0,
             any_pane_font_changed: false,
             quick: false,
+            assistant: false,
         }
     }
 
@@ -2106,6 +2110,7 @@ mod tests {
         let full = Context {
             pane: Some(everything),
             paste: true,
+            assistant: true,
             ..context()
         };
         let shown = actions(&ws, &full);
@@ -2131,6 +2136,11 @@ mod tests {
             assert_eq!(shown.contains(&action), expected, "{action:?}");
         }
         // Without a pane, there is nothing to paste into.
+        let off = Context {
+            assistant: false,
+            ..full
+        };
+        assert!(!available(Action::ToggleAssistant, &ws, geometry(), &off));
         let no_pane = Context { pane: None, ..full };
         assert!(!available(Action::Paste, &ws, geometry(), &no_pane));
     }

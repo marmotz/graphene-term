@@ -1,0 +1,68 @@
+[English](../en/assistant.md) · [Français](../fr/assistant.md) · [Español](../es/assistant.md) · [Deutsch](../de/assistant.md)
+
+> Tradotto da un'IA dalla versione inglese, non revisionato.
+
+# Assistente
+
+L'assistente risponde alle domande accanto al terminale, con il modello che si sceglie. È
+facoltativo e disattivato per impostazione predefinita: finché lo è, fuori dalle
+impostazioni non compare nulla di esso e non viene mai inviato nulla.
+
+- [Attivarlo](#attivarlo)
+- [Il pannello](#il-pannello)
+- [Cosa viene inviato](#cosa-viene-inviato)
+- [Con il pannello di aiuto](#con-il-pannello-di-aiuto)
+
+## Attivarlo
+
+Impostare `enabled = true` e descrivere un fornitore nel file di configurazione: un comando
+già in uso (Claude Code, Codex), un'API locale come Ollama, o un'API remota con la propria
+chiave.
+
+```toml
+[ai]
+enabled = true
+
+[ai.providers.ollama]
+type = "openai"
+base_url = "http://localhost:11434/v1"
+model = "<model>"
+```
+
+Ogni chiave è descritta in [Configurazione](configuration.md). Codex non è disponibile su
+macOS.
+
+## Il pannello
+
+`Ctrl+Shift+A` apre il pannello a destra della finestra, o lo chiude; anche la tavolozza dei
+comandi elenca **Assistente**. I riquadri si restringono per lasciargli spazio. Trascinare il
+bordo sinistro per cambiarne la larghezza.
+
+- Ogni riquadro ha la sua conversazione: il pannello mostra quella del riquadro attivo, e
+  chiudendo il riquadro si perde.
+- L'elenco in alto sceglie il fornitore, indicato come **locale** o **remoto**.
+- Scrivere una domanda e premere `Enter` per inviarla; `Shift+Enter` aggiunge una riga.
+- **Annulla** ferma la risposta in arrivo.
+- `Escape`, o un clic in un riquadro, restituisce la tastiera al terminale.
+
+## Cosa viene inviato
+
+La bozza sotto la conversazione è l'anteprima: mostra esattamente ciò che parte, e nulla
+parte verso un fornitore remoto prima di **Invia**. Un fornitore è locale quando il suo
+indirizzo è questo computer, tranne per i modelli remoti serviti da un Ollama locale. Un
+comando conta sempre come remoto, e il pannello elenca ciò che aggiunge da sé, come l'e-mail
+dell'account e la data.
+
+I segreti riconosciuti (chiavi, token, password) sono sostituiti da `[secret N]`. Se uno è
+stato riconosciuto per errore, si può inviarlo in chiaro, solo per quella richiesta. Il
+rilevamento non trova tutti i segreti: leggere l'anteprima.
+
+Dopo un cambio di fornitore, l'anteprima mostra anche i messaggi precedenti, che il nuovo non
+ha mai ricevuto.
+
+## Con il pannello di aiuto
+
+Con aperto anche il [pannello di aiuto](getting-started.md#il-pannello-di-aiuto), la finestra
+mostra il terminale, l'assistente e poi l'aiuto. In una finestra troppo stretta per entrambi,
+condividono un solo spazio con una scheda ciascuno; passando dall'uno all'altro non si perde
+nulla.

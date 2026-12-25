@@ -102,17 +102,13 @@ pub struct Masked {
 /// The secrets met so far: the number of a value is its position, from 1.
 ///
 /// Not `Debug`: the values must not reach the logs.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Masker {
     values: Vec<String>,
 }
 
 impl Masker {
     /// The value numbered `number`.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the assistant panel (#349)")
-    )]
     pub fn value(&self, number: usize) -> Option<&str> {
         self.values.get(number.checked_sub(1)?).map(String::as_str)
     }

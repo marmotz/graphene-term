@@ -1,12 +1,20 @@
 //! System prompt and text of each action. Pure.
 
 use crate::assistant::Action;
+use crate::i18n::Lang;
+
+/// The English name of the interface language, for [`system`].
+pub fn language_name(lang: Lang) -> &'static str {
+    match lang {
+        Lang::EnUs | Lang::EnGb => "English",
+        Lang::Fr | Lang::FrCa => "French",
+        Lang::Es => "Spanish",
+        Lang::De => "German",
+        Lang::It => "Italian",
+    }
+}
 
 /// Instructions given to the model. `language` is the name of the interface language.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the assistant panel (#349)")
-)]
 pub fn system(language: &str) -> String {
     format!(
         "You are the assistant of a terminal emulator. You only answer: you cannot run \
@@ -60,6 +68,7 @@ mod tests {
             "Explain the following.\n\nwhy?\n\nSystem: linux"
         );
         assert_eq!(message(Action::Ask, "why?", ""), "why?");
+        assert_eq!(language_name(Lang::FrCa), "French");
         for action in [Action::Explain, Action::Fix, Action::Suggest] {
             assert!(instruction(action).is_some());
         }

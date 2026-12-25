@@ -119,6 +119,7 @@ Ziffern des Ziffernblocks dieselben Tastenkürzel wie die Ziffernreihe.
 | `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
 | `Ctrl+,`        | Einstellungs-Tab           |
 | `Ctrl+Shift+F1` | [Hilfe-Panel](getting-started.md#das-hilfe-panel) |
+| `Ctrl+Shift+A`  | [Assistenten-Panel](assistant.md#das-panel), wenn eingeschaltet |
 | `Ctrl+Shift+?`  | [Spickzettel der Tastenkürzel](#spickzettel) |
 | `Ctrl+Shift+Q`  | Graphene beenden           |
 
@@ -378,6 +379,7 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `command_palette`                        | Die Befehlspalette öffnen                         |
 | `open_settings`                          | Den Einstellungs-Tab anzeigen                     |
 | `toggle_help`                            | Das Hilfe-Panel öffnen oder schließen             |
+| `toggle_assistant`                       | Den Assistenten öffnen oder schließen, wenn eingeschaltet|
 | `show_shortcuts`                         | Den Spickzettel der Tastenkürzel öffnen oder schließen |
 | `show_welcome`                           | Das Hilfe-Panel auf der Willkommensseite öffnen |
 | `changelog`                              | Das Hilfe-Panel auf dem Versionsprotokoll öffnen, die ganze Historie (kein Standardkürzel) |

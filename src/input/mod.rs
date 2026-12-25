@@ -88,6 +88,8 @@ pub enum Action {
     OpenSettings,
     /// Opens the help panel on the page seen last, or closes it.
     ToggleHelp,
+    /// Opens the assistant panel, or closes it; nothing while the assistant is off.
+    ToggleAssistant,
     /// Opens the help panel on the cheat sheet of the shortcuts, or closes it.
     ShowShortcuts,
     /// Opens the help panel on the welcome page.
@@ -106,7 +108,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 60] = [
+    pub const ALL: [Action; 61] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -161,6 +163,7 @@ impl Action {
         Action::FontSizeResetAll,
         Action::OpenSettings,
         Action::ToggleHelp,
+        Action::ToggleAssistant,
         Action::ShowShortcuts,
         Action::ShowWelcome,
         Action::Changelog,
@@ -231,6 +234,7 @@ impl Action {
             Action::Snippets => "snippets",
             Action::OpenSettings => "open_settings",
             Action::ToggleHelp => "toggle_help",
+            Action::ToggleAssistant => "toggle_assistant",
             Action::ShowShortcuts => "show_shortcuts",
             Action::ShowWelcome => "show_welcome",
             Action::Changelog => "changelog",
@@ -311,6 +315,7 @@ impl Action {
             Action::Snippets => Msg::InsertSnippet,
             Action::OpenSettings => Msg::OpenSettings,
             Action::ToggleHelp => Msg::ToggleHelp,
+            Action::ToggleAssistant => Msg::ToggleAssistant,
             Action::ShowShortcuts => Msg::ShowShortcuts,
             Action::ShowWelcome => Msg::ShowWelcome,
             Action::Changelog => Msg::WhatsNewTitle,
@@ -351,6 +356,13 @@ impl ActionGroup {
         Self::Font,
         Self::Application,
     ];
+}
+
+impl Action {
+    /// Whether the action only exists while the assistant is on.
+    pub fn is_assistant(self) -> bool {
+        self == Action::ToggleAssistant
+    }
 }
 
 impl Action {
@@ -409,6 +421,7 @@ impl Action {
             | Action::Snippets
             | Action::OpenSettings
             | Action::ToggleHelp
+            | Action::ToggleAssistant
             | Action::ShowShortcuts
             | Action::ShowWelcome
             | Action::Changelog

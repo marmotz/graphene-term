@@ -115,6 +115,8 @@ src/
                      the egui layer (view.rs, pure)
     geometry.rs      banner, tab bar, pane bars and what lies under the mouse
     hints.rs         entering the hint mode, its keys, its action menu and what the menu does
+    assistant_panel.rs  assistant panel: opened and closed, keyboard focus, locality asked off
+                     the UI thread, requests sent and their events, configuration applied
     help_panel.rs    help panel: placed right of the window below the banner, opened and
                      closed, egui layer created and dropped with it, keyboard focus and keys
                      (pure), links clicked, width and shade saved to help.json
@@ -150,6 +152,11 @@ src/
   assistant/
     mod.rs           Conversation of a pane: messages, draft, preview, state of the request (pure,
                      kept in memory only)
+    chat.rs          assistant of a pane: its conversation, the provider picked, the running
+                     request, cancelled when the pane is dropped
+    panel/           side panel (egui)
+      mod.rs         header, conversation, draft doubling as preview, question field
+      layout.rs      terminal, assistant and help side by side, or one area with tabs (pure)
     context.rs       context of a block, a selection or a description, long texts cut (pure)
     prompt.rs        system prompt and text of each action (pure)
     secrets.rs       secret detection and masking, one number per value (pure)
@@ -1315,6 +1322,9 @@ Renderer::render(pane frames, interface rects)
 - A command provider (`assistant::provider::cli`) also starts `assistant-stdin`,
   `assistant-stdout` and `assistant-stderr`, which move the pipes of the command, so that
   `assistant-read` sees a cancellation within 50 ms and kills the process group.
+- An `assistant-locality` thread asks an API provider where its content goes, then sends
+  `UserEvent::AssistantLocality(name, generation, locality)`. The generation drops the answer
+  of a provider changed meanwhile.
 - A `keychain` thread (`platform::keychain::in_background`) runs one access to the system
   keychain, then ends: the call blocks for as long as the system asks the user to unlock the
   keychain, so it never runs on the UI thread. The job hands its result over itself. Code

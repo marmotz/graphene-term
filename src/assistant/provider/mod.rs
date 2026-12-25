@@ -21,7 +21,7 @@ use ureq::http::Uri;
 use crate::assistant::secrets::Masker;
 use crate::assistant::{Message, Role};
 use crate::config::{AiPreview, AiProvider, AiProviderType, is_local_host};
-use crate::platform::keychain::{Keychain, KeychainError, Secret};
+use crate::platform::keychain::{Keychain, KeychainError, Secret, SystemKeychain};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 /// Longest silence of a server. No limit on the whole request, which would cut a long
@@ -45,10 +45,6 @@ pub enum Locality {
 
 impl Locality {
     /// Whether the content is shown to the user before it is sent.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the assistant panel (#349)")
-    )]
     pub fn needs_preview(self, preview: AiPreview) -> bool {
         self == Locality::Remote || preview == AiPreview::Always
     }
@@ -158,10 +154,6 @@ impl fmt::Debug for Event {
 pub struct Cancel(Arc<AtomicBool>);
 
 impl Cancel {
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the assistant panel (#349)")
-    )]
     pub fn cancel(&self) {
         self.0.store(true, Ordering::Relaxed);
     }
@@ -191,23 +183,31 @@ impl Request {
 
 pub trait Provider: Send {
     /// Where the content goes. May ask the server: never on the UI thread.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the assistant panel (#349)")
-    )]
     fn locality(&self) -> Locality;
-
-    /// What is sent besides the request, listed in the preview.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the assistant panel (#349)")
-    )]
-    fn additions(&self) -> &'static [Addition] {
-        &[]
-    }
 
     /// Sends `request` and gives the answer to `emit` as it comes.
     fn run(&self, request: &Request, cancel: &Cancel, emit: &mut dyn FnMut(Event));
+}
+
+/// The provider an `[ai.providers.<name>]` table describes. `None` when the table lacks
+/// what its type needs.
+pub fn create(name: &str, provider: &AiProvider) -> Option<Box<dyn Provider>> {
+    Some(match provider.kind {
+        AiProviderType::ClaudeCode => Box::new(claude_code::ClaudeCode::new(provider)?),
+        AiProviderType::Codex => Box::new(codex::Codex::new(provider)?),
+        AiProviderType::OpenAi | AiProviderType::Anthropic => {
+            Box::new(Api::new(name, provider, Box::new(SystemKeychain))?)
+        }
+    })
+}
+
+/// What a provider of this type sends by itself, known without creating it.
+pub fn additions(kind: AiProviderType) -> &'static [Addition] {
+    match kind {
+        AiProviderType::ClaudeCode => &claude_code::ADDITIONS,
+        AiProviderType::Codex => &codex::ADDITIONS,
+        AiProviderType::OpenAi | AiProviderType::Anthropic => &[],
+    }
 }
 
 fn role(role: Role) -> &'static str {
@@ -316,10 +316,6 @@ pub struct Api {
     env: fn(&str) -> Option<String>,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the assistant panel (#349)")
-)]
 impl Api {
     /// The API of the provider `name`, `None` for a command or without a model.
     pub fn new(name: &str, provider: &AiProvider, keychain: Box<dyn Keychain>) -> Option<Self> {

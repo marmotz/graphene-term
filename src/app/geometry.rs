@@ -46,10 +46,10 @@ impl Session {
         BannerLayout::stack(&banners, self.renderer.cell_size(), width)
     }
 
-    /// The window below the banner strip and left of the help panel: where the tab bar
+    /// The window below the banner strip and left of the side panels: where the tab bar
     /// and the panes are laid out.
     pub(super) fn chrome_area(&self) -> Rect {
-        self.help_split().0
+        self.side_layout().terminal
     }
 
     /// Handles a left press on a banner, before any selection. Returns whether a banner

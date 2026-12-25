@@ -113,10 +113,6 @@ pub struct AiConfig {
 impl AiConfig {
     /// The default provider with its name: the one `provider` names, or the first one
     /// when it is not set. A name without a provider gives none, never another one.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the assistant panel (#349)")
-    )]
     pub fn default_provider(&self) -> Option<(&str, &AiProvider)> {
         match &self.provider {
             Some(name) => self.providers.get_key_value(name),

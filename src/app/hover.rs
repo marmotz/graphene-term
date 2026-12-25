@@ -93,7 +93,9 @@ impl Session {
             }
             return;
         }
-        if self.overlay.is_none() && (self.over_help(x, y) || self.help.resizing()) {
+        if self.overlay.is_none()
+            && (self.over_side(x, y) || self.help.resizing() || self.assistant.panel.resizing())
+        {
             if let Some(icon) = self.egui.as_ref().and_then(EguiLayer::pointer) {
                 self.set_pointer(icon);
             }

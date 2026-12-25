@@ -32,10 +32,6 @@ pub struct ClaudeCode {
     path: Option<OsString>,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the assistant panel (#349)")
-)]
 impl ClaudeCode {
     /// `None` for a provider of another type.
     pub fn new(provider: &AiProvider) -> Option<Self> {
@@ -179,10 +175,6 @@ impl ClaudeCode {
 impl Provider for ClaudeCode {
     fn locality(&self) -> Locality {
         Locality::Remote
-    }
-
-    fn additions(&self) -> &'static [Addition] {
-        &ADDITIONS
     }
 
     fn run(&self, request: &Request, cancel: &Cancel, emit: &mut dyn FnMut(Event)) {

@@ -90,10 +90,6 @@ pub trait Keychain: Send {
 }
 
 /// The keychain of the system.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the providers of the assistant (#345)")
-)]
 #[derive(Debug, Clone, Copy)]
 pub struct SystemKeychain;
 

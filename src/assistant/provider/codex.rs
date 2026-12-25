@@ -63,10 +63,6 @@ pub struct Codex {
     supported: bool,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the assistant panel (#349)")
-)]
 impl Codex {
     /// `None` for a provider of another type.
     pub fn new(provider: &AiProvider) -> Option<Self> {
@@ -200,10 +196,6 @@ impl Codex {
 impl Provider for Codex {
     fn locality(&self) -> Locality {
         Locality::Remote
-    }
-
-    fn additions(&self) -> &'static [Addition] {
-        &ADDITIONS
     }
 
     fn run(&self, request: &Request, cancel: &Cancel, emit: &mut dyn FnMut(Event)) {

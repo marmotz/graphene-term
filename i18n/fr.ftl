@@ -583,6 +583,7 @@ action-description = { $action ->
     [font-size-reset-all] Remet tous les panneaux à la taille de police configurée.
     [open-settings] Règle Graphene dans un onglet, sans éditer de fichier.
     [toggle-help] Ouvre le guide à côté du terminal, ou le ferme.
+    [toggle-assistant] Ouvre l'assistant à côté du terminal, ou le ferme.
     [show-shortcuts] Liste tous les raccourcis par groupe, tels qu'ils sont réglés.
     [show-welcome] Ouvre l'aide sur la page d'accueil : les fonctions clés en un coup d'œil.
     [changelog] Ouvre l'aide sur le journal des versions : ce que chaque version a changé, de la plus récente à la première.
@@ -1095,3 +1096,47 @@ config-trigger-boolean = `{ $path }` : true ou false est attendu ; le trigger es
 config-trigger-regex = `{ $path }` : expression régulière invalide ; le trigger est ignoré
 config-trigger-preset-key = `{ $path }` : un trigger intégré garde la sienne ; la clé est ignorée
 config-trigger-unknown = `{ $path }` : valeur « { $value } » invalide, valeurs attendues : { $expected } ; le trigger est ignoré
+
+## Assistant
+
+toggle-assistant = Assistant
+assistant-title = Assistant
+assistant-local = local
+assistant-remote = distant
+assistant-checking = vérification…
+assistant-no-provider = Aucun fournisseur n'est configuré. Ajoutez-en un dans les tables [ai.providers] du fichier de configuration.
+assistant-you = Vous
+assistant-sent = Contenu envoyé
+assistant-will-send = Contenu à envoyer
+assistant-history = Messages précédents, envoyés aussi
+assistant-send-clear = Envoyer [secret { $number }] en clair
+assistant-secrets-hint = La détection ne repère pas tous les secrets.
+assistant-also-sends = La commande envoie aussi : { $list }.
+assistant-addition-email = l'e-mail de votre compte
+assistant-addition-directory = un dossier de travail
+assistant-addition-system = le système
+assistant-addition-shell = le shell
+assistant-addition-model = le modèle
+assistant-addition-date = la date
+assistant-addition-codex = ses propres consignes (plusieurs milliers de jetons)
+assistant-placeholder = Posez une question
+assistant-send = Envoyer
+assistant-waiting = En attente de la réponse…
+assistant-cancelled = Demande annulée.
+assistant-error-missing-key = Pas de clé d'API : enregistrez-en une dans le trousseau du système ou renseignez api_key_env.
+assistant-error-missing-variable = La variable { $name } n'est pas définie.
+assistant-error-keychain-unavailable = Aucun trousseau système n'est disponible.
+assistant-error-keychain-locked = Le trousseau du système est verrouillé.
+assistant-error-keychain = Le trousseau a échoué : { $detail }
+assistant-error-network = Le serveur n'a pas répondu : { $detail }
+assistant-error-redirected = Le serveur a redirigé la demande, ce qui n'est pas suivi.
+assistant-error-status = Erreur HTTP { $code } : { $detail }
+assistant-error-server = Le serveur a signalé une erreur : { $detail }
+assistant-error-interrupted = La réponse a été interrompue.
+assistant-error-refused = Le modèle a refusé de répondre.
+assistant-error-truncated = La réponse a été coupée à sa taille maximale.
+assistant-error-not-found = La commande { $name } est introuvable. Indiquez son chemin avec la clé command.
+assistant-error-old-version = La version { $found } de la commande est trop ancienne : il faut la { $needed } ou une plus récente.
+assistant-error-unrestricted = La commande n'était pas limitée à répondre et a été arrêtée.
+assistant-error-unsupported = Cette commande n'est pas prise en charge sur ce système.
+assistant-error-command = La commande a échoué : { $detail }

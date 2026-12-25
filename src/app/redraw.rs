@@ -8,6 +8,7 @@ use alacritty_terminal::index::Point;
 use alacritty_terminal::term::Term;
 use winit::dpi::PhysicalSize;
 
+use crate::assistant::panel as assistant_panel;
 use crate::help::HelpTopic;
 use crate::i18n::{self, Lang, Msg};
 use crate::input::ime::Preedit;
@@ -420,6 +421,24 @@ impl Session {
         let chrome_metrics = self.ui_metrics(UiFont::Chrome);
         let tab_bar_rect = self.tab_bar().rect;
         let hint_help = self.hint_help(tab_bar_rect);
+        // The pane or the provider may have changed since the last frame.
+        let assistant_shown = self.side_layout().assistant.is_some();
+        if assistant_shown {
+            self.probe_provider();
+        }
+        let providers = self.assistant_providers();
+        let selected = self.assistant_provider();
+        let (locality, preview_always, additions) = self.assistant_view(selected.as_deref());
+        // Taken out of its pane for the frame: the panes to draw borrow the workspace.
+        let mut chat = assistant_shown
+            .then(|| self.workspace.active_pane_id())
+            .flatten()
+            .and_then(|id| {
+                Some((
+                    id,
+                    std::mem::take(&mut self.workspace.pane_mut(id)?.assistant),
+                ))
+            });
         let fonts: Vec<_> = shown
             .iter()
             .filter_map(|&id| Some((id, self.pane_font(id)?)))
@@ -438,6 +457,12 @@ impl Session {
             .collect();
         // A frame without its panes waits for them, unless it shows the settings tab.
         if panes.is_empty() && !self.settings_shown() {
+            drop(panes);
+            if let Some((id, chat)) = chat
+                && let Some(pane) = self.workspace.pane_mut(id)
+            {
+                pane.assistant = chat;
+            }
             return;
         }
         let mut bar = self.tab_bar();
@@ -548,13 +573,18 @@ impl Session {
             chrome::scene::tooltip(tooltip, &self.palette.ui, self.renderer.is_srgb(), &mut ui);
         }
         let settings_area = self.settings_shown().then(|| self.settings_area());
-        let help_area = self.help_area();
+        let sides = self.side_layout();
+        let help_area = sides.help;
+        let assistant_area = sides.assistant;
+        let tabs_area = sides.tabs;
+        let front = self.assistant.front;
         // The export window is drawn over everything.
         let export_area = self.export_open().then(|| {
             let size = self.window.inner_size();
             Rect::from_size(size.width, size.height)
         });
-        let area = export_area.unwrap_or_else(|| egui_area(settings_area, help_area));
+        let area = export_area
+            .unwrap_or_else(|| egui_area(&[settings_area, help_area, assistant_area, tabs_area]));
         let scale = self.window.scale_factor() as f32;
         let lang = self.lang;
         let gpu = self.renderer.gpu().clone();
@@ -576,10 +606,12 @@ impl Session {
         let mut asked = crate::settings::HelpRequest::default();
         let mut capture = None;
         let mut export_request = None;
+        let mut picked = None;
         let rendered = match self.egui.as_mut() {
             Some(layer) => {
                 let settings = &mut self.settings;
                 let help = &mut self.help;
+                let assistant = &mut self.assistant.panel;
                 let mut export = match &mut self.overlay {
                     Some(Overlay::Export(window)) => Some(window),
                     _ => None,
@@ -593,6 +625,21 @@ impl Session {
                         ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
                             settings.show(ui);
                         });
+                    }
+                    if let Some(rect) = tabs_area {
+                        let rect = rect_in_points(rect, scale);
+                        picked = picked.or(assistant_panel::tabs(ui, rect, lang, front));
+                    }
+                    if let Some(rect) = assistant_area {
+                        let view = assistant_panel::View {
+                            chat: chat.as_mut().map(|(_, chat)| chat),
+                            providers: &providers,
+                            selected: selected.as_deref(),
+                            locality,
+                            preview_always,
+                            additions,
+                        };
+                        assistant.show(ui, rect_in_points(rect, scale), lang, view);
                     }
                     if let Some(rect) = help_area {
                         help.show(ui, rect_in_points(rect, scale), lang, keys);
@@ -616,6 +663,11 @@ impl Session {
             }
             None => self.renderer.render(&panes, &ui),
         };
+        if let Some((id, chat)) = chat
+            && let Some(pane) = self.workspace.pane_mut(id)
+        {
+            pane.assistant = chat;
+        }
         self.open_links(links);
         if let Some(name) = capture {
             self.write_layout(&name);
@@ -624,6 +676,10 @@ impl Session {
             }
         }
         self.after_help_frame();
+        self.after_assistant_frame();
+        if let Some(side) = picked {
+            self.show_side(side);
+        }
         if let Some(request) = export_request {
             self.export_request(request);
         }
@@ -637,7 +693,11 @@ impl Session {
             self.show_help_topic(&HelpTopic::WhatsNew(None));
         }
         // The egui frame gave the pointer shape it wants.
-        if self.settings_shown() || self.help.is_open() || self.export_open() {
+        if self.settings_shown()
+            || self.help.is_open()
+            || self.assistant.panel.is_open()
+            || self.export_open()
+        {
             self.update_pointer();
         }
         match rendered {

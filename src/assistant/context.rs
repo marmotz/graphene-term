@@ -15,6 +15,10 @@ const TAIL: usize = 16 * 1024;
 
 /// What the context is about.
 #[derive(Clone, PartialEq, Eq)]
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "built by the block actions (#351)")
+)]
 pub enum Source {
     Block {
         command: String,
@@ -36,11 +40,11 @@ pub struct Context {
 }
 
 impl Context {
-    /// The block `id`, `None` when it has neither command nor output.
     #[cfg_attr(
         not(test),
-        expect(dead_code, reason = "used by the assistant panel (#349)")
+        expect(dead_code, reason = "used by the block actions (#351)")
     )]
+    /// The block `id`, `None` when it has neither command nor output.
     pub fn block(timeline: &Timeline, id: BlockId, shell: Option<String>) -> Option<Context> {
         let command = block_actions::text(timeline, id, Part::Command);
         let output = block_actions::text(timeline, id, Part::Output);
@@ -64,7 +68,7 @@ impl Context {
 
     #[cfg_attr(
         not(test),
-        expect(dead_code, reason = "used by the assistant panel (#349)")
+        expect(dead_code, reason = "used by the block actions (#351)")
     )]
     pub fn selection(text: String, directory: Option<String>, shell: Option<String>) -> Context {
         Self::new(Source::Selection(text), directory, shell)
@@ -72,12 +76,16 @@ impl Context {
 
     #[cfg_attr(
         not(test),
-        expect(dead_code, reason = "used by the assistant panel (#349)")
+        expect(dead_code, reason = "used by the block actions (#351)")
     )]
     pub fn description(directory: Option<String>, shell: Option<String>) -> Context {
         Self::new(Source::Description, directory, shell)
     }
 
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used by the block actions (#351)")
+    )]
     fn new(source: Source, directory: Option<String>, shell: Option<String>) -> Context {
         Context {
             source,

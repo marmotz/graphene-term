@@ -1,6 +1,7 @@
 //! The application: its windows, their creation from the configuration, and the routing of the event loop to them.
 
 use super::SettingsRequest;
+use super::assistant_panel::AssistantUi;
 use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
 use std::time::{Instant, SystemTime};
@@ -473,7 +474,7 @@ impl App {
             default_profile: self.config.profiles.default.clone(),
             rules: self.config.profiles.rules.clone(),
             tab_position: self.config.tab_position.into(),
-            keybindings: Keybindings::with_modes(&self.config.keybindings, &self.config.modes),
+            keybindings: Keybindings::for_window(&self.config),
             keys: Default::default(),
             sequence_timeout_ms: self.config.keyboard.sequence_timeout_ms,
             key_hints_delay_ms: self.config.keyboard.key_hints_delay_ms,
@@ -490,6 +491,7 @@ impl App {
             settings_memory: Default::default(),
             egui: None,
             help: HelpPanel::default(),
+            assistant: AssistantUi::new(self.config.ai.clone()),
             welcome: WelcomeGate::default(),
             tips: Tips::new(
                 self.config.help.tips,
@@ -1054,6 +1056,7 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::Terminal(..)
             | UserEvent::Tmux(..)
             | UserEvent::Assistant(..)
+            | UserEvent::AssistantLocality(..)
             | UserEvent::Control(_)
             | UserEvent::Watching(_)
             | UserEvent::PathFound { .. }
@@ -1088,8 +1091,10 @@ impl ApplicationHandler<UserEvent> for App {
                 session.handle_terminal_event(pane, event, event_loop)
             }
             UserEvent::Tmux(pane, event) => session.handle_tmux_event(pane, &event),
-            // No pane holds a conversation yet: the panel brings them.
-            UserEvent::Assistant(..) => {}
+            UserEvent::Assistant(pane, id, event) => session.assistant_event(pane, id, event),
+            UserEvent::AssistantLocality(name, generation, locality) => {
+                session.set_locality(name, generation, locality);
+            }
             UserEvent::Control(command) => session.control(command, self.mode, event_loop),
             UserEvent::Watching(watching) => session.set_watched(watching, self.mode),
             UserEvent::Update(release) => {

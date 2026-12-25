@@ -1,0 +1,67 @@
+[English](../en/assistant.md) · [Français](../fr/assistant.md) · [Español](../es/assistant.md) · [Italiano](../it/assistant.md)
+
+> Von einer KI aus der englischen Fassung übersetzt, nicht geprüft.
+
+# Assistent
+
+Der Assistent beantwortet Fragen neben dem Terminal, mit dem Modell deiner Wahl. Er ist
+optional und standardmäßig ausgeschaltet: Solange er aus ist, erscheint außerhalb der
+Einstellungen nichts von ihm, und es wird nie etwas gesendet.
+
+- [Einschalten](#einschalten)
+- [Das Panel](#das-panel)
+- [Was gesendet wird](#was-gesendet-wird)
+- [Mit dem Hilfe-Panel](#mit-dem-hilfe-panel)
+
+## Einschalten
+
+Setze `enabled = true` und beschreibe in der Konfigurationsdatei einen Anbieter: einen
+Befehl, den du schon nutzt (Claude Code, Codex), eine lokale API wie Ollama oder eine
+entfernte API mit deinem Schlüssel.
+
+```toml
+[ai]
+enabled = true
+
+[ai.providers.ollama]
+type = "openai"
+base_url = "http://localhost:11434/v1"
+model = "<model>"
+```
+
+Alle Schlüssel sind in [Konfiguration](configuration.md) beschrieben. Codex ist unter macOS
+nicht verfügbar.
+
+## Das Panel
+
+`Ctrl+Shift+A` öffnet das Panel rechts im Fenster oder schließt es; die Befehlspalette
+führt **Assistent** ebenfalls auf. Die Bereiche werden schmaler und machen ihm Platz. Ziehe
+an seinem linken Rand, um die Breite zu ändern.
+
+- Jeder Bereich hat sein eigenes Gespräch: Das Panel zeigt das des aktiven Bereichs, und mit
+  dem Schließen des Bereichs geht es verloren.
+- Die Liste oben wählt den Anbieter, angezeigt als **lokal** oder **entfernt**.
+- Tippe eine Frage und drücke `Enter`, um sie zu senden; `Shift+Enter` fügt eine Zeile ein.
+- **Abbrechen** stoppt die Antwort, die gerade eintrifft.
+- `Escape` oder ein Klick in einen Bereich gibt die Tastatur an das Terminal zurück.
+
+## Was gesendet wird
+
+Der Entwurf unter dem Gespräch ist die Vorschau: Er zeigt genau, was gesendet wird, und an
+einen entfernten Anbieter geht nichts vor **Senden**. Ein Anbieter ist lokal, wenn seine
+Adresse dieser Rechner ist, außer bei den entfernten Modellen, die ein lokales Ollama
+bereitstellt. Ein Befehl gilt immer als entfernt, und das Panel führt auf, was er selbst
+hinzufügt, etwa die E-Mail-Adresse deines Kontos und das Datum.
+
+Erkannte Geheimnisse (Schlüssel, Token, Passwörter) werden durch `[secret N]` ersetzt. Wurde
+eines irrtümlich erkannt, kannst du es nur für diese Anfrage im Klartext senden. Die
+Erkennung findet nicht jedes Geheimnis: Lies die Vorschau.
+
+Nach einem Wechsel des Anbieters zeigt die Vorschau auch die früheren Nachrichten, die der
+neue nie erhalten hat.
+
+## Mit dem Hilfe-Panel
+
+Ist auch das [Hilfe-Panel](getting-started.md#das-hilfe-panel) geöffnet, zeigt das Fenster
+das Terminal, den Assistenten und dann die Hilfe. In einem Fenster, das für beide zu schmal
+ist, teilen sie sich einen Platz mit je einem Reiter; beim Wechseln geht nichts verloren.

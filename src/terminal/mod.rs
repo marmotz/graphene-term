@@ -66,12 +66,14 @@ pub enum UserEvent {
     /// `config.toml` or a theme file changed on disk.
     ConfigChanged,
     /// What the request of the assistant of a pane tells.
-    #[expect(dead_code, reason = "used by the assistant panel (#349)")]
     Assistant(
         PaneId,
         crate::assistant::RequestId,
         crate::assistant::provider::Event,
     ),
+    /// Where the content of an assistant provider goes: its name and the generation of
+    /// the configuration asked.
+    AssistantLocality(String, u64, crate::assistant::provider::Locality),
     /// The system light/dark appearance, at startup and on each change.
     Appearance(crate::theme::appearance::Appearance),
     /// The user clicked the desktop notification of a pane.

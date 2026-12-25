@@ -28,6 +28,7 @@ use intl_memoizer::Memoizable;
 use intl_memoizer::concurrent::IntlLangMemoizer;
 use unic_langid::LanguageIdentifier;
 
+use crate::assistant::provider::{Addition, Failure};
 use crate::config::{
     BuiltinEffect, Config, CursorShape, Language, NotPrivateReason, OnClose, OpenMode,
     QuickTerminalEdge, SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope,
@@ -37,6 +38,7 @@ use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::help::tips::Tip;
 use crate::input::keybindings::Launch;
 use crate::input::{Action, ActionGroup};
+use crate::platform::keychain::KeychainError;
 use crate::theme::{ColorGroup, ColorKey, NameError};
 use crate::update::changelog::ChangeType;
 
@@ -1006,6 +1008,29 @@ impl SnippetHint {
 /// A translatable label. Messages carrying a value have fields.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Msg {
+    // The assistant panel.
+    ToggleAssistant,
+    AssistantTitle,
+    AssistantLocal,
+    AssistantRemote,
+    /// Whether the provider is local is being asked.
+    AssistantChecking,
+    AssistantNoProvider,
+    AssistantYou,
+    AssistantSent,
+    AssistantWillSend,
+    AssistantHistory,
+    /// The number of a masked secret.
+    AssistantSendClear(usize),
+    AssistantSecretsHint,
+    /// The list of what a command adds.
+    AssistantAlsoSends(String),
+    AssistantAddition(Addition),
+    AssistantPlaceholder,
+    AssistantSend,
+    AssistantWaiting,
+    AssistantCancelled,
+    AssistantError(Failure),
     // Existing terminal actions.
     Copy,
     Paste,
@@ -2033,12 +2058,97 @@ pub fn text(lang: Lang, msg: &Msg) -> UiText {
     }
 }
 
+/// Fluent identifier and arguments of a request of the assistant that failed.
+fn assistant_error<'a>(failure: &'a Failure, args: &mut FluentArgs<'a>) -> &'static str {
+    match failure {
+        Failure::MissingKey | Failure::Keychain(KeychainError::Missing) => {
+            "assistant-error-missing-key"
+        }
+        Failure::MissingVariable(name) => {
+            args.set("name", name.as_str());
+            "assistant-error-missing-variable"
+        }
+        Failure::Keychain(KeychainError::Unavailable) => "assistant-error-keychain-unavailable",
+        Failure::Keychain(KeychainError::Locked) => "assistant-error-keychain-locked",
+        Failure::Keychain(KeychainError::Failed(detail)) => {
+            args.set("detail", detail.as_str());
+            "assistant-error-keychain"
+        }
+        Failure::Network(detail) => {
+            args.set("detail", detail.as_str());
+            "assistant-error-network"
+        }
+        Failure::Redirected => "assistant-error-redirected",
+        Failure::Status { code, detail } => {
+            // As text: a status code takes no thousands separator.
+            args.set("code", code.to_string());
+            args.set("detail", detail.as_str());
+            "assistant-error-status"
+        }
+        Failure::Server(detail) => {
+            args.set("detail", detail.as_str());
+            "assistant-error-server"
+        }
+        Failure::Interrupted => "assistant-error-interrupted",
+        Failure::Refused => "assistant-error-refused",
+        Failure::Truncated => "assistant-error-truncated",
+        Failure::NotFound(name) => {
+            args.set("name", name.as_str());
+            "assistant-error-not-found"
+        }
+        Failure::OldVersion { found, needed } => {
+            args.set("found", found.as_str());
+            args.set("needed", needed.as_str());
+            "assistant-error-old-version"
+        }
+        Failure::Unrestricted => "assistant-error-unrestricted",
+        Failure::Unsupported => "assistant-error-unsupported",
+        Failure::Command(detail) => {
+            args.set("detail", detail.as_str());
+            "assistant-error-command"
+        }
+    }
+}
+
 /// Fluent identifier of `msg` and its arguments. Exhaustive: a new [`Msg`] variant
 /// fails to compile here until it gets an identifier, and the tests then require it
 /// in the file of every language.
 fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
     let mut args = FluentArgs::new();
     let id = match msg {
+        Msg::ToggleAssistant => "toggle-assistant",
+        Msg::AssistantTitle => "assistant-title",
+        Msg::AssistantLocal => "assistant-local",
+        Msg::AssistantRemote => "assistant-remote",
+        Msg::AssistantChecking => "assistant-checking",
+        Msg::AssistantNoProvider => "assistant-no-provider",
+        Msg::AssistantYou => "assistant-you",
+        Msg::AssistantSent => "assistant-sent",
+        Msg::AssistantWillSend => "assistant-will-send",
+        Msg::AssistantHistory => "assistant-history",
+        Msg::AssistantSendClear(number) => {
+            args.set("number", *number);
+            "assistant-send-clear"
+        }
+        Msg::AssistantSecretsHint => "assistant-secrets-hint",
+        Msg::AssistantAlsoSends(list) => {
+            args.set("list", list.as_str());
+            "assistant-also-sends"
+        }
+        Msg::AssistantAddition(addition) => match addition {
+            Addition::AccountEmail => "assistant-addition-email",
+            Addition::WorkingDirectory => "assistant-addition-directory",
+            Addition::System => "assistant-addition-system",
+            Addition::Shell => "assistant-addition-shell",
+            Addition::Model => "assistant-addition-model",
+            Addition::Date => "assistant-addition-date",
+            Addition::CodexInstructions => "assistant-addition-codex",
+        },
+        Msg::AssistantPlaceholder => "assistant-placeholder",
+        Msg::AssistantSend => "assistant-send",
+        Msg::AssistantWaiting => "assistant-waiting",
+        Msg::AssistantCancelled => "assistant-cancelled",
+        Msg::AssistantError(failure) => assistant_error(failure, &mut args),
         Msg::Copy => "copy",
         Msg::CreateTrigger => "create-trigger",
         Msg::Paste => "paste",
@@ -3641,6 +3751,25 @@ mod tests {
             Msg::TmuxTooOld(_) => 357,
             Msg::TmuxTab { .. } => 358,
             Msg::TmuxNested => 359,
+            Msg::ToggleAssistant => 360,
+            Msg::AssistantTitle => 361,
+            Msg::AssistantLocal => 362,
+            Msg::AssistantRemote => 363,
+            Msg::AssistantChecking => 364,
+            Msg::AssistantNoProvider => 365,
+            Msg::AssistantYou => 366,
+            Msg::AssistantSent => 367,
+            Msg::AssistantWillSend => 368,
+            Msg::AssistantHistory => 369,
+            Msg::AssistantSendClear(_) => 370,
+            Msg::AssistantSecretsHint => 371,
+            Msg::AssistantAlsoSends(_) => 372,
+            Msg::AssistantAddition(_) => 373,
+            Msg::AssistantPlaceholder => 374,
+            Msg::AssistantSend => 375,
+            Msg::AssistantWaiting => 376,
+            Msg::AssistantCancelled => 377,
+            Msg::AssistantError(_) => 378,
             Msg::SshHostPlaceholder => 211,
             Msg::SshHostAdd => 212,
             Msg::SshHostRemove => 213,
@@ -3833,7 +3962,7 @@ mod tests {
             Msg::CreateTrigger => 324,
         }
     }
-    const VARIANT_COUNT: usize = 360;
+    const VARIANT_COUNT: usize = 379;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -4585,6 +4714,54 @@ mod tests {
                 host: "prod".into(),
             },
             Msg::TmuxNested,
+            Msg::ToggleAssistant,
+            Msg::AssistantTitle,
+            Msg::AssistantLocal,
+            Msg::AssistantRemote,
+            Msg::AssistantChecking,
+            Msg::AssistantNoProvider,
+            Msg::AssistantYou,
+            Msg::AssistantSent,
+            Msg::AssistantWillSend,
+            Msg::AssistantHistory,
+            Msg::AssistantSendClear(2),
+            Msg::AssistantSecretsHint,
+            Msg::AssistantAlsoSends("the date".into()),
+            Msg::AssistantAddition(Addition::AccountEmail),
+            Msg::AssistantAddition(Addition::WorkingDirectory),
+            Msg::AssistantAddition(Addition::System),
+            Msg::AssistantAddition(Addition::Shell),
+            Msg::AssistantAddition(Addition::Model),
+            Msg::AssistantAddition(Addition::Date),
+            Msg::AssistantAddition(Addition::CodexInstructions),
+            Msg::AssistantPlaceholder,
+            Msg::AssistantSend,
+            Msg::AssistantWaiting,
+            Msg::AssistantCancelled,
+            Msg::AssistantError(Failure::MissingKey),
+            Msg::AssistantError(Failure::MissingVariable("KEY".into())),
+            Msg::AssistantError(Failure::Keychain(KeychainError::Missing)),
+            Msg::AssistantError(Failure::Keychain(KeychainError::Unavailable)),
+            Msg::AssistantError(Failure::Keychain(KeychainError::Locked)),
+            Msg::AssistantError(Failure::Keychain(KeychainError::Failed("x".into()))),
+            Msg::AssistantError(Failure::Network("x".into())),
+            Msg::AssistantError(Failure::Redirected),
+            Msg::AssistantError(Failure::Status {
+                code: 401,
+                detail: "x".into(),
+            }),
+            Msg::AssistantError(Failure::Server("x".into())),
+            Msg::AssistantError(Failure::Interrupted),
+            Msg::AssistantError(Failure::Refused),
+            Msg::AssistantError(Failure::Truncated),
+            Msg::AssistantError(Failure::NotFound("claude".into())),
+            Msg::AssistantError(Failure::OldVersion {
+                found: "1.0.0".into(),
+                needed: "2.0.0".into(),
+            }),
+            Msg::AssistantError(Failure::Unrestricted),
+            Msg::AssistantError(Failure::Unsupported),
+            Msg::AssistantError(Failure::Command("x".into())),
         ]);
         messages.push(Msg::TipBadge);
         messages.extend(Tip::ALL.map(Msg::TipTitle));
@@ -5353,6 +5530,9 @@ mod tests {
             Msg::Section(SettingsSection::Hints),
             Msg::ActionGroup(ActionGroup::Application),
             Msg::TipViaPalette,
+            Msg::ToggleAssistant,
+            Msg::AssistantTitle,
+            Msg::AssistantLocal,
             Msg::LayoutTag,
             Msg::ModesTitle,
             Msg::SnippetGlobal,

@@ -89,6 +89,10 @@ macro_rules! pages {
                 include_str!(concat!("../../docs/", $folder, "/quick-terminal.md")),
             ),
             (
+                "assistant.md",
+                include_str!(concat!("../../docs/", $folder, "/assistant.md")),
+            ),
+            (
                 "tmux.md",
                 include_str!(concat!("../../docs/", $folder, "/tmux.md")),
             ),
@@ -116,11 +120,11 @@ macro_rules! pages {
     };
 }
 
-const EN: [Page; 21] = pages!("en");
-const FR: [Page; 21] = pages!("fr");
-const ES: [Page; 21] = pages!("es");
-const DE: [Page; 21] = pages!("de");
-const IT: [Page; 21] = pages!("it");
+const EN: [Page; 22] = pages!("en");
+const FR: [Page; 22] = pages!("fr");
+const ES: [Page; 22] = pages!("es");
+const DE: [Page; 22] = pages!("de");
+const IT: [Page; 22] = pages!("it");
 
 /// A language the guide is written in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

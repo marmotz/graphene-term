@@ -1,0 +1,66 @@
+[English](../en/assistant.md) · [Français](../fr/assistant.md) · [Deutsch](../de/assistant.md) · [Italiano](../it/assistant.md)
+
+> Traducido por IA a partir de la versión en inglés, sin revisar.
+
+# Asistente
+
+El asistente responde preguntas junto al terminal, con el modelo que elija. Es opcional y
+está desactivado de forma predeterminada: mientras lo esté, no aparece nada suyo fuera de
+los ajustes y nunca se envía nada.
+
+- [Activarlo](#activarlo)
+- [El panel](#el-panel)
+- [Qué se envía](#qué-se-envía)
+- [Con el panel de ayuda](#con-el-panel-de-ayuda)
+
+## Activarlo
+
+Ponga `enabled = true` y describa un proveedor en el archivo de configuración: un comando
+que ya use (Claude Code, Codex), una API local como Ollama, o una API remota con su clave.
+
+```toml
+[ai]
+enabled = true
+
+[ai.providers.ollama]
+type = "openai"
+base_url = "http://localhost:11434/v1"
+model = "<model>"
+```
+
+Cada clave se describe en [Configuración](configuration.md). Codex no está disponible en
+macOS.
+
+## El panel
+
+`Ctrl+Shift+A` abre el panel a la derecha de la ventana, o lo cierra; la paleta de comandos
+también muestra **Asistente**. Los paneles del terminal se estrechan para dejarle sitio.
+Arrastre su borde izquierdo para cambiar su anchura.
+
+- Cada panel del terminal tiene su conversación: el asistente muestra la del panel activo, y
+  al cerrar el panel se pierde.
+- La lista de arriba elige el proveedor, indicado como **local** o **remoto**.
+- Escriba una pregunta y pulse `Enter` para enviarla; `Shift+Enter` añade una línea.
+- **Cancelar** detiene la respuesta que se está recibiendo.
+- `Escape`, o un clic en un panel del terminal, devuelve el teclado al terminal.
+
+## Qué se envía
+
+El borrador bajo la conversación es la vista previa: muestra exactamente lo que sale, y nada
+sale hacia un proveedor remoto antes de **Enviar**. Un proveedor es local cuando su
+dirección es este equipo, salvo los modelos remotos que sirve un Ollama local. Un comando
+cuenta siempre como remoto, y el panel enumera lo que añade por sí mismo, como el correo de
+su cuenta y la fecha.
+
+Los secretos reconocidos (claves, tokens, contraseñas) se sustituyen por `[secret N]`. Puede
+enviar uno sin ocultar, solo para esa solicitud, si se reconoció por error. La detección no
+encuentra todos los secretos: revise la vista previa.
+
+Tras cambiar de proveedor, la vista previa muestra también los mensajes anteriores, que el
+nuevo nunca recibió.
+
+## Con el panel de ayuda
+
+Con el [panel de ayuda](getting-started.md#el-panel-de-ayuda) abierto también, la ventana
+muestra el terminal, el asistente y la ayuda. En una ventana demasiado estrecha para ambos,
+comparten una sola zona con una pestaña para cada uno; no se pierde nada al cambiar.

@@ -16,7 +16,6 @@ use crate::terminal::{PaneId, UserEvent};
 const GROUP: Duration = Duration::from_millis(30);
 
 /// Where the events of the request `id` of `pane` go: to the UI thread.
-#[expect(dead_code, reason = "used by the assistant panel (#349)")]
 pub fn to_ui(
     proxy: EventLoopProxy<UserEvent>,
     pane: PaneId,
@@ -33,10 +32,6 @@ pub fn to_ui(
 
 /// Runs `request` on a thread of its own. `emit` receives nothing once cancelled; the
 /// thread then ends at the next read of the provider.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the assistant panel (#349)")
-)]
 pub fn spawn(
     provider: Box<dyn Provider>,
     request: Request,

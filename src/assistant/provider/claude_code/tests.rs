@@ -78,7 +78,10 @@ fn the_command_is_restricted_and_reads_the_question_on_its_input() {
          --output-format\nstream-json\n--include-partial-messages\n--verbose\n"
     );
     assert_eq!(claude.locality(), Locality::Remote);
-    assert_eq!(claude.additions(), ADDITIONS);
+    assert_eq!(
+        crate::assistant::provider::additions(AiProviderType::ClaudeCode),
+        ADDITIONS
+    );
 }
 
 #[test]

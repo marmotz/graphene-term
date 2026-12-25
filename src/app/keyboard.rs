@@ -66,6 +66,7 @@ impl Session {
                 }
             }
             Action::ToggleHelp => self.toggle_help(event_loop),
+            Action::ToggleAssistant => self.toggle_assistant(event_loop),
             Action::ShowShortcuts => self.toggle_shortcuts(event_loop),
             Action::ShowWelcome => self.show_welcome(event_loop),
             Action::Changelog => self.show_changelog(event_loop, None),
@@ -435,7 +436,7 @@ impl Session {
             Some(_) => return ImeTarget::Other,
             None => {}
         }
-        if self.settings_shown() {
+        if self.settings_shown() || self.assistant.panel.focused {
             return ImeTarget::Other;
         }
         match self.workspace.active_pane_id() {
@@ -535,7 +536,7 @@ impl Session {
     pub(super) fn set_ime_allowed(&mut self, allowed: bool) {
         self.ime_allowed = allowed;
         self.ime_area = None;
-        if !self.settings_shown() {
+        if !self.settings_shown() && !self.assistant.panel.focused {
             self.window.set_ime_allowed(allowed);
         }
         if !allowed {
@@ -1009,6 +1010,7 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::Snippets
         | Action::OpenSettings
         | Action::ToggleHelp
+        | Action::ToggleAssistant
         | Action::ShowShortcuts
         | Action::ShowWelcome
         | Action::Changelog

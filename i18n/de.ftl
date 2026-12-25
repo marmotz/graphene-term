@@ -583,6 +583,7 @@ action-description = { $action ->
     [font-size-reset-all] Setzt alle Bereiche auf die eingestellte Schriftgröße zurück.
     [open-settings] Stellt Graphene in einem Tab ein, ohne eine Datei zu bearbeiten.
     [toggle-help] Öffnet das Handbuch neben dem Terminal, oder schließt es.
+    [toggle-assistant] Öffnet den Assistenten neben dem Terminal oder schließt ihn.
     [show-shortcuts] Listet alle Tastenkürzel nach Gruppen, wie sie eingestellt sind.
     [show-welcome] Öffnet die Hilfe auf der Willkommensseite: die wichtigsten Funktionen auf einen Blick.
     [changelog] Öffnet die Hilfe auf dem Versionsprotokoll: was jede Version geändert hat, von der neuesten bis zur ersten.
@@ -1095,3 +1096,47 @@ config-trigger-boolean = `{ $path }`: true oder false wird erwartet; der Trigger
 config-trigger-regex = `{ $path }`: ungültiger regulärer Ausdruck; der Trigger wird ignoriert
 config-trigger-preset-key = `{ $path }`: ein integrierter Trigger behält seinen eigenen; der Schlüssel wird ignoriert
 config-trigger-unknown = `{ $path }`: ungültiger Wert „{ $value }“, erwartet wird einer von { $expected }; der Trigger wird ignoriert
+
+## Assistant
+
+toggle-assistant = Assistent
+assistant-title = Assistent
+assistant-local = lokal
+assistant-remote = entfernt
+assistant-checking = wird geprüft…
+assistant-no-provider = Kein Anbieter ist eingerichtet. Lege einen in den Tabellen [ai.providers] der Konfigurationsdatei an.
+assistant-you = Du
+assistant-sent = Gesendeter Inhalt
+assistant-will-send = Zu sendender Inhalt
+assistant-history = Frühere Nachrichten, ebenfalls gesendet
+assistant-send-clear = [secret { $number }] im Klartext senden
+assistant-secrets-hint = Die Erkennung findet nicht jedes Geheimnis.
+assistant-also-sends = Der Befehl sendet außerdem: { $list }.
+assistant-addition-email = die E-Mail-Adresse deines Kontos
+assistant-addition-directory = ein Arbeitsverzeichnis
+assistant-addition-system = das System
+assistant-addition-shell = die Shell
+assistant-addition-model = das Modell
+assistant-addition-date = das Datum
+assistant-addition-codex = eigene Anweisungen (mehrere tausend Token)
+assistant-placeholder = Stelle eine Frage
+assistant-send = Senden
+assistant-waiting = Warte auf die Antwort…
+assistant-cancelled = Anfrage abgebrochen.
+assistant-error-missing-key = Kein API-Schlüssel: speichere einen im Schlüsselbund des Systems oder setze api_key_env.
+assistant-error-missing-variable = Die Variable { $name } ist nicht gesetzt.
+assistant-error-keychain-unavailable = Es ist kein Schlüsselbund verfügbar.
+assistant-error-keychain-locked = Der Schlüsselbund ist gesperrt.
+assistant-error-keychain = Der Schlüsselbund meldet einen Fehler: { $detail }
+assistant-error-network = Der Server hat nicht geantwortet: { $detail }
+assistant-error-redirected = Der Server hat die Anfrage umgeleitet, was nicht befolgt wird.
+assistant-error-status = HTTP-Fehler { $code }: { $detail }
+assistant-error-server = Der Server meldet einen Fehler: { $detail }
+assistant-error-interrupted = Die Antwort wurde unterbrochen.
+assistant-error-refused = Das Modell hat die Antwort abgelehnt.
+assistant-error-truncated = Die Antwort wurde bei ihrer Höchstlänge abgeschnitten.
+assistant-error-not-found = Der Befehl { $name } wurde nicht gefunden. Gib seinen Pfad mit dem Schlüssel command an.
+assistant-error-old-version = Version { $found } des Befehls ist zu alt: nötig ist { $needed } oder neuer.
+assistant-error-unrestricted = Der Befehl war nicht auf das Antworten beschränkt und wurde beendet.
+assistant-error-unsupported = Dieser Befehl wird auf diesem System nicht unterstützt.
+assistant-error-command = Der Befehl ist fehlgeschlagen: { $detail }
