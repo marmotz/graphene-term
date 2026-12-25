@@ -74,12 +74,20 @@ impl Session {
             };
         }
         let scale = self.window.scale_factor() as f32;
-        let mut reserved =
-            f32::from(MIN_COLUMNS) * self.renderer.cell_size().width + 2.0 * self.padding * scale;
+        let mut chrome = 2.0 * self.padding * scale;
         if self.tab_position.is_vertical() {
-            reserved += self.tab_bar_thickness();
+            chrome += self.tab_bar_thickness();
         }
-        layout::split(area, scale, reserved, assistant, help, self.assistant.front)
+        let kept = |columns| f32::from(columns) * self.renderer.cell_size().width + chrome;
+        layout::split(
+            area,
+            scale,
+            kept(MIN_COLUMNS),
+            kept(layout::BESIDE_COLUMNS),
+            assistant,
+            help,
+            self.assistant.front,
+        )
     }
 
     pub(super) fn assistant_enabled(&self) -> bool {

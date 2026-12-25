@@ -136,5 +136,5 @@ the shell, nothing is run and the bell rings.
 ## With the help panel
 
 With the [help panel](getting-started.md#the-help-panel) open too, the window shows the
-terminal, the assistant, then the help. In a window too narrow for both, they share one
+terminal, the assistant, then the help. When the terminal would be left with fewer than 60 columns, they share one
 area with a tab for each; nothing is lost when switching.

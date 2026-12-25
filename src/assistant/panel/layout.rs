@@ -10,6 +10,9 @@ use crate::terminal::layout::Rect;
 const MAX_SHARE: f32 = 0.5;
 /// Height of the strip of tabs shared by the two panels, in logical points.
 pub const TAB_HEIGHT: f32 = 34.0;
+/// Columns the terminal keeps for the two panels to go side by side: with fewer, they
+/// share one area. A panel alone leaves it [`help::MIN_COLUMNS`] only.
+pub const BESIDE_COLUMNS: u16 = 60;
 
 /// One of the two panels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -31,12 +34,13 @@ pub struct Sides {
 }
 
 /// Splits `area` for the panels open, each with the width wanted in logical points, on a
-/// screen of `scale`. The terminal keeps `reserved` pixels. `front` is the panel shown
-/// when the two share one area.
+/// screen of `scale`. The terminal keeps `reserved` pixels beside one area, and
+/// `beside` pixels beside two. `front` is the panel shown when the two share one area.
 pub fn split(
     area: Rect,
     scale: f32,
     reserved: f32,
+    beside: f32,
     assistant: Option<f32>,
     help: Option<f32>,
     front: Side,
@@ -68,7 +72,7 @@ pub fn split(
         }
         (Some(assistant), Some(help_wanted)) => {
             let min = MIN_WIDTH * scale;
-            let room = area.width - reserved;
+            let room = area.width - beside;
             if room >= 2.0 * min {
                 let (assistant, help_width) = shared(
                     width(Side::Assistant, assistant).max(min),
@@ -154,6 +158,7 @@ mod tests {
                 window(width),
                 1.0,
                 200.0,
+                200.0,
                 Some(wanted),
                 None,
                 Side::Assistant,
@@ -165,7 +170,7 @@ mod tests {
         // A narrow window: what the terminal leaves.
         assert_eq!(one(420.0, 380.0), (210.0, Some(210.0), None));
         assert_eq!(one(400.0, 380.0), (200.0, Some(200.0), None));
-        let closed = split(window(1200.0), 1.0, 200.0, None, None, Side::Help);
+        let closed = split(window(1200.0), 1.0, 200.0, 200.0, None, None, Side::Help);
         assert_eq!(closed.terminal, window(1200.0));
         assert_eq!(
             (closed.assistant, closed.help, closed.tabs),
@@ -178,6 +183,7 @@ mod tests {
         let sides = split(
             window(1600.0),
             1.0,
+            200.0,
             200.0,
             Some(380.0),
             Some(420.0),
@@ -196,6 +202,7 @@ mod tests {
                 window(width),
                 1.0,
                 200.0,
+                200.0,
                 Some(a),
                 Some(b),
                 Side::Help,
@@ -213,8 +220,17 @@ mod tests {
 
     #[test]
     fn a_narrow_window_shows_one_panel_under_a_strip_of_tabs() {
-        let one =
-            |front, scale| split(window(759.0), scale, 200.0, Some(380.0), Some(420.0), front);
+        let one = |front, scale| {
+            split(
+                window(759.0),
+                scale,
+                200.0,
+                200.0,
+                Some(380.0),
+                Some(420.0),
+                front,
+            )
+        };
         let assistant = one(Side::Assistant, 1.0);
         // Half of the window at most, as alone.
         assert_eq!(widths(assistant), (380.0, Some(379.0), None));
@@ -233,6 +249,7 @@ mod tests {
             window(1600.0),
             1.0,
             200.0,
+            200.0,
             Some(380.0),
             Some(420.0),
             Side::Help,
@@ -243,10 +260,28 @@ mod tests {
             window(1300.0),
             2.0,
             200.0,
+            200.0,
             Some(380.0),
             Some(420.0),
             Side::Help,
         );
         assert!(scaled.tabs.is_some());
+    }
+
+    #[test]
+    fn the_terminal_keeps_more_beside_two_panels_than_beside_one() {
+        let both = |width| {
+            split(
+                window(width),
+                1.0,
+                200.0,
+                600.0,
+                Some(380.0),
+                Some(420.0),
+                Side::Assistant,
+            )
+        };
+        assert!(both(1159.0).tabs.is_some());
+        assert_eq!(widths(both(1160.0)), (600.0, Some(280.0), Some(280.0)));
     }
 }

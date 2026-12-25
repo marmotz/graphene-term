@@ -146,5 +146,5 @@ ertönt.
 ## Mit dem Hilfe-Panel
 
 Ist auch das [Hilfe-Panel](getting-started.md#das-hilfe-panel) geöffnet, zeigt das Fenster
-das Terminal, den Assistenten und dann die Hilfe. In einem Fenster, das für beide zu schmal
-ist, teilen sie sich einen Platz mit je einem Reiter; beim Wechseln geht nichts verloren.
+das Terminal, den Assistenten und dann die Hilfe. Blieben dem Terminal weniger als 60 Spalten,
+teilen sie sich einen Platz mit je einem Reiter; beim Wechseln geht nichts verloren.

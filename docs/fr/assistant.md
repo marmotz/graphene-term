@@ -143,6 +143,6 @@ continuation) ou dans la recherche du shell, rien n'est exécuté et la cloche s
 ## Avec le panneau d'aide
 
 Quand le [panneau d'aide](getting-started.md#le-panneau-daide) est ouvert aussi, la fenêtre
-montre le terminal, l'assistant, puis l'aide. Dans une fenêtre trop étroite pour les deux,
-ils partagent une seule place avec un onglet pour chacun ; rien n'est perdu en passant de
+montre le terminal, l'assistant, puis l'aide. S'il devait rester moins de 60 colonnes au
+terminal, ils partagent une seule place avec un onglet pour chacun ; rien n'est perdu en passant de
 l'un à l'autre.

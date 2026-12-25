@@ -141,6 +141,6 @@ continuazione) o nella ricerca della shell, non viene eseguito nulla e suona il 
 ## Con il pannello di aiuto
 
 Con aperto anche il [pannello di aiuto](getting-started.md#il-pannello-di-aiuto), la finestra
-mostra il terminale, l'assistente e poi l'aiuto. In una finestra troppo stretta per entrambi,
+mostra il terminale, l'assistente e poi l'aiuto. Se al terminale restassero meno di 60 colonne,
 condividono un solo spazio con una scheda ciascuno; passando dall'uno all'altro non si perde
 nulla.

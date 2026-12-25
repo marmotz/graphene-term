@@ -141,5 +141,5 @@ búsqueda del shell, no se ejecuta nada y suena la campana.
 ## Con el panel de ayuda
 
 Con el [panel de ayuda](getting-started.md#el-panel-de-ayuda) abierto también, la ventana
-muestra el terminal, el asistente y la ayuda. En una ventana demasiado estrecha para ambos,
+muestra el terminal, el asistente y la ayuda. Si al terminal le quedaran menos de 60 columnas,
 comparten una sola zona con una pestaña para cada uno; no se pierde nada al cambiar.
