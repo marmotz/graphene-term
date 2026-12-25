@@ -142,7 +142,8 @@ src/
                      the mode dialog, its requests waiting their turn
     tips.rs          contextual tips of the session: triggers, bubble shown, laid out, clicked,
                      tips seen written to help.json
-    tmux.rs          tmux control mode: events of the gateways, card of the control panes, its clicks
+    tmux.rs          tmux control mode: events of the gateways, tabs of the tmux windows, card of the
+                     control panes and its clicks
   config/
     mod.rs           Config: the model of config.toml, key-by-key parsing and validation
     error.rs         errors found in the files, with their place and key path
@@ -470,6 +471,8 @@ src/
       detect.rs        start (`ESC P1000p`) and end (`%exit`, `ESC \`) of the control mode in the
                        PTY stream, cut between two reads or not (pure)
       layout.rs        layout string of a tmux window: checksum, cells, binary split tree (pure)
+      pane.rs          PaneOutput: the sink of a tmux pane, its capture and output into a Term, held
+                       while the UI thread has not given it its new size
       protocol.rs      lines of the protocol: notifications, replies to the commands, octal escapes
                        of `%output` (pure)
       session.rs       ControlSession: what the window knows of a session, the commands its events
@@ -548,6 +551,8 @@ src/
                      set, title fallback, pane moves (pure)
     drop.rs          drop targets of a dragged pane: edge or center of a pane, tab, new tab,
                      highlight (pure)
+    tmux.rs          tabs of the tmux windows: origin, rectangles from the cells of tmux, size of the
+                     client, tabs opened, updated and removed (pure)
     tree.rs          binary split tree: split, remove, layout, neighbours, resize, equalise (pure)
 themes/            built-in themes, embedded with include_str!
 shell-integration/ zsh, bash and fish scripts (block signals, editor key bindings) and the ssh
@@ -2347,8 +2352,8 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
 ### tmux control mode
 
 `tmux -CC` writes a text protocol instead of drawing its screen. The pane it runs in, local
-or on the multiplexing server, is its **control pane**. The tmux windows are not shown as
-tabs yet.
+or on the multiplexing server, is its **control pane**. Each tmux window is a tab
+(`TabOrigin::Tmux`), after the one of the control pane.
 
 - **Detection**: `tmux::detect::Detector`, in the `OutputReader`, cuts each piece of the
   output before the image splitter: the bytes before `ESC P1000p` go to the `Term` as usual,
@@ -2359,8 +2364,8 @@ tabs yet.
   `parse` runs `OutputReader::dispatch_tmux`, which hands the lines to `tmux::Gateway`. It
   matches each reply with the oldest command waiting (`Request`; a reply nobody waits for,
   and the block of the command tmux was started with, are ignored), sends the output of each
-  tmux pane to its `PaneSink` (kept until the pane is registered, 1 MiB at most, then dropped
-  whole), and passes the rest as `UserEvent::Tmux(PaneId, TmuxEvent)`.
+  tmux pane to its `PaneSink` (dropped without one: the pane is captured once registered), gives
+  the sinks the parts of their capture and their new size, and passes the rest as `UserEvent::Tmux(PaneId, TmuxEvent)`.
 - **GatewayHandle** (`Terminal::tmux`): shared with the UI thread. `send` queues the request
   then writes the command, both under one lock (`turn`), so that the two orders are the
   same; the reader thread never takes that lock, and so never waits for a write. After a
@@ -2374,6 +2379,30 @@ tabs yet.
   for the version (`tmux::command::VERSION`), then for the session, its host and its number of
   windows, again at each window added or closed. Under 3.2, or with an unreadable version, it
   detaches and shows a banner (`Shown::Tmux`): the card goes away with the control mode.
+- **Attach**: a supported version is answered with the size of the client, the subscriptions to
+  the command and directory of the panes, and `list-windows`. `show_windows` then gives each
+  window its tab; `%window-add` lists them again, `%layout-change`, `%window-close`,
+  `%window-renamed` and `%window-pane-changed` change one. `ControlSession` keeps the pane of
+  the workspace that shows each pane of tmux, and the active pane of each window: `select-pane`
+  is only sent when it differs.
+- **Panes** (`Backend::Tmux`): `write` is `send-keys -H`, `resize` only resizes the grid, and
+  dropping the `Terminal` only unregisters its sink. The answers of its `Term` to the program
+  are dropped (`EventProxy::of_tmux`): tmux gave them.
+- **Capture** (`command::capture`, `PaneOutput`): the state of the pane, its history, the normal
+  screen saved behind an alternate one, then the screen shown, asked in one write. The output
+  is dropped until the last reply. After a `%layout-change`, it is held until the UI thread
+  resizes the grid (1 MiB at most). The timeouts of the synchronized updates are those of the
+  loop that reads the control pane.
+- **Layout** (`workspace::tmux::Placement`): the rectangles are the cells of tmux, the title bar
+  of a pane being the line above it (`Layout::title_bar`), a border or the line kept at the top
+  of the tab. `GridLayout::exact` has no padding. The client is `refresh-client -C`, one line
+  less than the area, told 100 ms after the last change (`ClientSize`).
+- **Not from Graphene yet**: the workspace refuses to split, move, drop, resize, zoom or rename in a
+  tmux tab, and `request_close` ignores its panes. When the control mode ends or its pane closes,
+  `close_tmux_tabs` removes the tabs and tmux keeps the panes. The snapshot of a window (saved session, layout
+  blob) and `graphene ctl` leave the tmux tabs out.
+- **Nested**: `tmux -CC` in a pane of tmux gets an empty line, which detaches it, and the pane a
+  message (`TmuxEvent::Nested`).
 - **Card** (`chrome::tmux_card`): centered over the frozen screen of the pane, faded. The
   layout drawn last (`Session.tmux_cards_drawn`) is the one the mouse hits; the rest of the
   pane takes no click. **Detach** sends `detach-client`. **Force exit**

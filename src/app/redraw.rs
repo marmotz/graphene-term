@@ -564,12 +564,12 @@ impl Session {
             let dirs = self
                 .workspace
                 .panes()
-                .filter_map(|(_, pane)| pane.terminal.title_dir())
+                .filter_map(|(_, pane)| pane.terminal.local_dir())
                 .collect();
             let active = self
                 .workspace
                 .active_pane()
-                .and_then(|pane| pane.terminal.title_dir());
+                .and_then(|pane| pane.terminal.local_dir());
             settings.set_snippet_dirs(dirs, active);
         }
         let mut links = Vec::new();

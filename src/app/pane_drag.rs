@@ -75,6 +75,7 @@ impl Session {
         // Dropping a pane on its own tab changes nothing: no target there.
         let own_tab = self.workspace.tab_of(pane);
         let found = found
+            .filter(|&found| self.workspace.can_drop(pane, found))
             .filter(|found| !matches!(found, DropTarget::Tab(index) if Some(*index) == own_tab));
         let shown = self.workspace.active_index();
         if let Some(Drag::Pane {

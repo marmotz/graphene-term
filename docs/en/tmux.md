@@ -1,0 +1,66 @@
+[Français](../fr/tmux.md) · [Español](../es/tmux.md) · [Deutsch](../de/tmux.md) · [Italiano](../it/tmux.md)
+
+# tmux sessions
+
+Run `tmux -CC` and each window of the tmux session becomes a tab of Graphene, each tmux
+pane a pane, with its history, its colors and the mouse. The session goes on in tmux when
+you leave it.
+
+- [Opening a session](#opening-a-session)
+- [Tabs and panes of tmux](#tabs-and-panes-of-tmux)
+- [Leaving the session](#leaving-the-session)
+- [Limits](#limits)
+
+## Opening a session
+
+tmux 3.2 or newer is required, on the machine it runs on: yours, or a host reached with
+`ssh`.
+
+```bash
+tmux -CC new-session -s work
+```
+
+```bash
+tmux -CC attach-session -t work
+```
+
+```bash
+ssh -t host tmux -CC attach-session -t work
+```
+
+The pane where you type the command becomes the **control pane**: it shows a card with the
+name of the session, its host and its number of windows. Keep it open, it is the link with
+tmux. The tabs of the session open after its tab.
+
+## Tabs and panes of tmux
+
+- An icon in the tab tells a tmux tab from the others. Hover the tab to see its session and
+  its host. Its title is the name of the tmux window.
+- Each pane opens with the history tmux kept, up to the
+  [scrollback](configuration.md#scrollback) of Graphene.
+- Type, paste, select, search and [broadcast](tabs-and-panes.md#broadcast) as in any other
+  pane. A click on a pane gives it the focus in tmux too.
+- tmux decides of the panes and their sizes: what is split, closed, renamed or zoomed in tmux
+  shows at once in Graphene. tmux fits its windows to the Graphene window.
+- The title bar of a tmux pane is one line high.
+
+## Leaving the session
+
+- **Detach**, on the card of the control pane, closes the tabs of the session. tmux keeps the
+  session and its programs.
+- Closing the control pane does the same.
+- **Force exit** is for a tmux that no longer answers.
+
+`tmux -CC attach-session` brings the tabs back, with their history.
+
+## Limits
+
+- Split, close, rename, move, resize and zoom a tmux pane or tab from tmux: Graphene
+  ignores these actions on them for now. A new tab opens outside tmux.
+- The font size of a tmux pane is that of the window.
+- [Command blocks](command-blocks.md) and the [input editor](input-editor.md) do not work in
+  the panes of tmux.
+- `tmux -CC` started in a pane of tmux is left at once: use `tmux` without `-CC` there.
+- The tabs of tmux are not part of the restored session: attach again.
+- With tmux 3.6 or older, a program already waiting for a paste when you attach gets the
+  pasted text as if it were typed, until it redraws its prompt.

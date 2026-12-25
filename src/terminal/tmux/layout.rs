@@ -53,10 +53,6 @@ impl fmt::Display for LayoutError {
 impl std::error::Error for LayoutError {}
 
 /// Reads a layout string, its checksum included.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the tmux tabs, not written yet")
-)]
 pub fn parse(layout: &str) -> Result<Cell, LayoutError> {
     let (sum, cells) = layout.split_once(',').ok_or(LayoutError::Syntax)?;
     let sum = u16::from_str_radix(sum, 16).map_err(|_| LayoutError::Syntax)?;
@@ -178,10 +174,6 @@ impl Cell {
     /// The binary tree of the layout: a split of more than two cells nests its first ones
     /// (`((a b) c)`). `pane_id` gives the pane that shows a tmux pane; `None` when one has
     /// none.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the tmux tabs, not written yet")
-    )]
     pub fn to_node(&self, pane_id: &impl Fn(u32) -> Option<PaneId>) -> Option<Node> {
         let (axis, cells) = match &self.content {
             Content::Pane(pane) => return pane_id(*pane).map(Node::Leaf),
@@ -217,15 +209,19 @@ impl Cell {
 }
 
 #[cfg(test)]
+pub mod testing {
+    /// `cells` with its checksum, as tmux writes a layout.
+    pub fn layout(cells: &str) -> String {
+        format!("{:04x},{cells}", super::checksum(cells))
+    }
+}
+
+#[cfg(test)]
 mod tests {
+    use super::testing::layout as summed;
     use super::*;
     use crate::terminal::layout::{CellSize, Rect};
     use crate::workspace::tree::Geometry;
-
-    /// `cells` with its checksum.
-    fn summed(cells: &str) -> String {
-        format!("{:04x},{cells}", checksum(cells))
-    }
 
     fn pane(id: u32, x: u32, y: u32, width: u32, height: u32) -> Cell {
         Cell {

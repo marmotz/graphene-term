@@ -34,7 +34,7 @@ use crate::timeline::signals::{Chunk, Scanner};
 const READ_BUFFER_SIZE: usize = 0x10_0000;
 
 /// Max bytes parsed while holding the `Term` lock.
-const MAX_LOCKED_READ: usize = u16::MAX as usize;
+pub(super) const MAX_LOCKED_READ: usize = u16::MAX as usize;
 
 /// Poller keys registered by alacritty's unix `Pty` (`pub(crate)` there).
 const PTY_READ_WRITE_TOKEN: usize = 0;
@@ -517,6 +517,25 @@ impl OutputReader {
         self.processor.sync_timeout().sync_timeout()
     }
 
+    /// Whether the last bytes parsed are in the protocol of `tmux -CC`.
+    pub fn in_tmux(&self) -> bool {
+        self.detector.in_control()
+    }
+
+    /// When the first synchronized update in progress in the panes of the tmux session of
+    /// this one, if any, times out.
+    pub fn tmux_sync_deadline(&self) -> Option<Instant> {
+        self.tmux.as_ref()?.handle().sync_deadline()
+    }
+
+    /// Ends the synchronized updates of the tmux panes that timed out at `now`. To call
+    /// without any terminal locked.
+    pub fn end_tmux_syncs(&self, now: Instant) {
+        if let Some(gateway) = &self.tmux {
+            gateway.handle().end_syncs(now);
+        }
+    }
+
     /// Ends the synchronized update in progress, on its timeout: the bytes it held are
     /// applied.
     pub fn stop_sync<L: EventListener>(&mut self, term: &mut Term<L>, timeline: &mut Timeline) {
@@ -632,10 +651,14 @@ where
         let mut peeked: Option<Msg> = None;
 
         'event_loop: loop {
-            let timeout = state
-                .reader
-                .sync_deadline()
-                .map(|deadline| deadline.saturating_duration_since(Instant::now()));
+            let timeout = [
+                state.reader.sync_deadline(),
+                state.reader.tmux_sync_deadline(),
+            ]
+            .into_iter()
+            .flatten()
+            .min()
+            .map(|deadline| deadline.saturating_duration_since(Instant::now()));
 
             events.clear();
             if let Err(err) = self.poller.wait(&mut events, timeout) {
@@ -646,12 +669,19 @@ where
                 break;
             }
 
+            // The output of the other panes of tmux must not delay the update of one.
+            state.reader.end_tmux_syncs(Instant::now());
+
             // Synchronized update timeout: flush what the update held back.
             if events.is_empty() {
                 if peeked.is_none() {
                     peeked = self.rx.try_recv().ok();
                 }
                 if peeked.is_none() {
+                    if state.reader.sync_deadline().is_none() {
+                        // The timeout was the one of a tmux pane, or a spurious wake-up.
+                        continue;
+                    }
                     let mut term = self.term.lock();
                     state
                         .reader
@@ -1015,6 +1045,229 @@ sleep 5"#;
         input.send(Msg::Shutdown);
         thread.join().unwrap();
         assert!(screen(&term.lock()).starts_with("back"));
+    }
+
+    /// A tmux server of its own, stopped at the end of the test.
+    struct TmuxServer(String);
+
+    impl TmuxServer {
+        /// The command `tmux` on this server, without the configuration of the user.
+        fn command(&self) -> std::process::Command {
+            let mut command = std::process::Command::new("tmux");
+            command.args(["-L", &self.0, "-f", "/dev/null"]);
+            command.env_remove("TMUX");
+            command
+        }
+
+        fn run(&self, args: &[&str]) -> String {
+            let output = self.command().args(args).output().unwrap();
+            assert!(output.status.success(), "tmux {args:?}: {output:?}");
+            String::from_utf8_lossy(&output.stdout).into_owned()
+        }
+    }
+
+    impl Drop for TmuxServer {
+        fn drop(&mut self) {
+            if let Err(error) = self.command().arg("kill-server").output() {
+                eprintln!("the tmux server {} is not stopped: {error}", self.0);
+            }
+        }
+    }
+
+    /// Attaches to a real tmux, shows its pane with the history, and types in it. Skipped
+    /// without tmux.
+    #[test]
+    fn a_real_tmux_shows_its_history_and_takes_keys() {
+        use super::super::tmux::command::{self, CapturePart};
+        use super::super::tmux::layout::parse;
+        use super::super::tmux::pane::PaneOutput;
+        use super::super::tmux::session::{ControlSession, Step};
+        use super::super::tmux::{Notification, lock};
+        use alacritty_terminal::grid::Dimensions;
+        use std::time::Duration;
+
+        if std::process::Command::new("tmux")
+            .arg("-V")
+            .output()
+            .is_err()
+        {
+            eprintln!("skipped: tmux is not installed");
+            return;
+        }
+        let text = |term: &Term<VoidListener>| -> String {
+            term.grid().display_iter().map(|cell| cell.c).collect()
+        };
+        let server = TmuxServer(format!("graphene-test-{}", std::process::id()));
+        let program = "seq 1 50; exec cat";
+        server.run(&[
+            "new-session",
+            "-d",
+            "-s",
+            "work",
+            "-x",
+            "60",
+            "-y",
+            "12",
+            program,
+        ]);
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while !server
+            .run(&["capture-pane", "-p", "-t", "work"])
+            .contains("50")
+        {
+            assert!(Instant::now() < deadline, "the program did not start");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+
+        let size = |num_cols: usize, num_lines: usize| WindowSize {
+            num_lines: num_lines as u16,
+            num_cols: num_cols as u16,
+            cell_width: 8,
+            cell_height: 16,
+        };
+        let script = format!(
+            "unset TMUX; exec tmux -L {} -f /dev/null -CC attach-session -t work",
+            server.0
+        );
+        let options = tty::Options {
+            shell: Some(tty::Shell::new("/bin/sh".into(), vec!["-c".into(), script])),
+            env: [("TERM".to_owned(), "xterm-256color".to_owned())].into(),
+            ..Default::default()
+        };
+        let handle = GatewayHandle::default();
+        let (sender, events) = mpsc::channel();
+        let pty_loop = PtyLoop::new(
+            Arc::new(FairMutex::new(term())),
+            Arc::new(Mutex::new(Timeline::new(100))),
+            TOKEN.to_owned(),
+            Arc::new(Mutex::new(ImageStore::new())),
+            size(20, 5),
+            VoidListener,
+            tty::new(&options, size(20, 5), 0).unwrap(),
+        )
+        .unwrap()
+        .with_tmux(Gateway::new(handle.clone(), move |event| {
+            // The test may be over.
+            if sender.send(event).is_err() {
+                eprintln!("event after the end of the test");
+            }
+        }));
+        let input = pty_loop.sender();
+        handle.connect({
+            let input = input.clone();
+            move |bytes| input.send(Msg::Input(bytes.into()))
+        });
+        let thread = pty_loop.spawn();
+
+        // The pane of tmux, as the window opens it.
+        let config = Config {
+            scrolling_history: 100,
+            ..Config::default()
+        };
+        let shown = Arc::new(FairMutex::new(Term::new(
+            config,
+            &TermSize::new(40, 8),
+            VoidListener,
+        )));
+        let output = Arc::new(Mutex::new(PaneOutput::new(
+            shown.clone(),
+            Arc::new(Mutex::new(Timeline::new(100))),
+            Arc::new(Mutex::new(ImageStore::new())),
+            TOKEN.to_owned(),
+            size(40, 8),
+            VoidListener,
+            || {},
+        )));
+        let mut session = ControlSession::default();
+        session.size.want(Some((40, 8)), Instant::now());
+        let mut pane = None;
+        let mut exited = false;
+        let mut until =
+            |session: &mut ControlSession,
+             pane: &mut Option<u32>,
+             done: &dyn Fn(&ControlSession, Option<u32>, bool) -> bool| {
+                let deadline = Instant::now() + Duration::from_secs(20);
+                while !done(session, *pane, exited) {
+                    assert!(
+                        Instant::now() < deadline,
+                        "tmux did not answer: {session:?}, {:?}",
+                        text(&shown.lock())
+                    );
+                    let Ok(event) = events.recv_timeout(Duration::from_millis(50)) else {
+                        continue;
+                    };
+                    exited |= matches!(event, TmuxEvent::Exited(_));
+                    if let TmuxEvent::Notification(Notification::LayoutChange { visible, .. }) =
+                        &event
+                    {
+                        let cell = parse(visible).unwrap();
+                        lock(&output).resize(size(cell.width as usize, cell.height as usize));
+                    }
+                    let steps = match event {
+                        TmuxEvent::Started => vec![ControlSession::FIRST],
+                        event => session.apply(&event),
+                    };
+                    for step in steps {
+                        match step {
+                            Step::Send(command, request) => assert!(handle.send(&command, request)),
+                            Step::TooOld(version) => panic!("tmux is too old: {version:?}"),
+                            Step::Windows(windows) => {
+                                assert_eq!(windows.len(), 1);
+                                let cell = parse(&windows[0].visible).unwrap();
+                                let cells = size(cell.width as usize, cell.height as usize);
+                                lock(&output).resize(cells);
+                                let number = windows[0].pane;
+                                handle.register(number, output.clone());
+                                let capture: Vec<(String, Request)> = command::capture(number, 100)
+                                    .into_iter()
+                                    .map(|(command, part): (String, CapturePart)| {
+                                        (command, Request::Capture { pane: number, part })
+                                    })
+                                    .collect();
+                                assert!(handle.send_all(&capture));
+                                *pane = Some(number);
+                            }
+                        }
+                    }
+                }
+            };
+
+        until(&mut session, &mut pane, &|_, _, _| {
+            let term = shown.lock();
+            term.screen_lines() == 8 && text(&term).contains("50")
+        });
+        {
+            let term = shown.lock();
+            assert_eq!((term.columns(), term.screen_lines()), (40, 8));
+            // The 50 lines and the one of the cursor.
+            assert_eq!(term.history_size(), 51 - 8);
+            assert_eq!(term.grid()[term.topmost_line()][Column(0)].c, '1');
+        }
+        assert_eq!(session.summary.as_ref().unwrap().name, "work");
+        let keys: Vec<_> = command::send_keys(pane.unwrap(), b"typed\r")
+            .into_iter()
+            .map(|command| (command, Request::Done))
+            .collect();
+        assert!(handle.send_all(&keys));
+        // Once echoed by the terminal, once written by the program.
+        until(&mut session, &mut pane, &|_, _, _| {
+            text(&shown.lock()).matches("typed").count() == 2
+        });
+        until(&mut session, &mut pane, &|session, pane, _| {
+            session
+                .facts(pane.unwrap())
+                .is_some_and(|facts| !facts.dir.is_empty())
+        });
+
+        let Some(Step::Send(command, request)) = session.detach() else {
+            panic!("nothing to detach");
+        };
+        assert!(handle.send(&command, request));
+        until(&mut session, &mut pane, &|_, _, exited| exited);
+        // The session goes on without the client.
+        assert!(server.run(&["list-sessions"]).starts_with("work:"));
+        input.send(Msg::Shutdown);
+        thread.join().unwrap();
     }
 
     /// A kitty image sent by temporary file, between `ab` and `cd`, the sequence it

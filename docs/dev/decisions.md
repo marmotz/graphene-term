@@ -143,6 +143,14 @@ The protocol is read once the terminal of the control pane is released, not whil
 parsed: the output of the tmux panes goes to terminals of their own, and no thread ever holds
 two of them.
 
+tmux is the only one to decide of the windows, layouts and sizes: a tmux tab keeps the
+rectangles it gave, in cells, instead of the ratios of a split tree. Its title bars take the
+line of the borders, so that no cell is lost but the first line. A program in such a pane gets
+its answers from tmux: those of Graphene are dropped, or it would read them twice.
+
+`tmux -CC` in a pane of tmux is left at once: its gateway would sit behind another one, whose
+keys are commands written one byte at a time.
+
 The end of the control mode is `ESC \` at the start of a line. A tmux killed without writing it
 leaves the pane in control mode: that is what **Force exit** is for, no timeout can tell it from
 a quiet session.

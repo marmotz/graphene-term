@@ -144,6 +144,8 @@ pub struct EventProxy {
     wakeup: WakeupGate,
     /// Holds the events back while the output of the pane is replayed.
     replay: ReplayGate,
+    /// The pane is one of tmux, which answers the queries of its programs.
+    of_tmux: bool,
 }
 
 impl EventProxy {
@@ -153,24 +155,49 @@ impl EventProxy {
             pane,
             wakeup: WakeupGate::default(),
             replay: ReplayGate::default(),
+            of_tmux: false,
+        }
+    }
+
+    /// The proxy of a pane of tmux.
+    pub fn of_tmux(proxy: EventLoopProxy<UserEvent>, pane: PaneId) -> Self {
+        Self {
+            of_tmux: true,
+            ..Self::new(proxy, pane)
         }
     }
 
     /// The gateway of the pane, for its reader thread, sharing `handle` with the UI thread.
     fn gateway(&self, handle: &GatewayHandle) -> Gateway {
-        let (proxy, pane) = (self.proxy.clone(), self.pane);
-        Gateway::new(handle.clone(), move |event| {
-            #[expect(
-                clippy::let_underscore_must_use,
-                reason = "the event loop may already be closed during shutdown"
-            )]
-            let _ = proxy.send_event(UserEvent::Tmux(pane, event));
-        })
+        let proxy = self.clone();
+        Gateway::new(handle.clone(), move |event| proxy.send_tmux(event))
     }
+
+    fn send_tmux(&self, event: TmuxEvent) {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "the event loop may already be closed during shutdown"
+        )]
+        let _ = self.proxy.send_event(UserEvent::Tmux(self.pane, event));
+    }
+}
+
+/// Whether `event` asks to write an answer to the program.
+fn answers_the_program(event: &Event) -> bool {
+    matches!(
+        event,
+        Event::PtyWrite(_)
+            | Event::ColorRequest(..)
+            | Event::TextAreaSizeRequest(_)
+            | Event::ClipboardLoad(..)
+    )
 }
 
 impl EventListener for EventProxy {
     fn send_event(&self, event: Event) {
+        if self.of_tmux && answers_the_program(&event) {
+            return;
+        }
         let Some(event) = self.replay.filter(event) else {
             return;
         };
@@ -489,6 +516,18 @@ enum Backend {
         /// blocks are found again when the pane is taken back.
         token: String,
     },
+    /// A pane of tmux, shown through the control mode of another pane.
+    Tmux {
+        gateway: GatewayHandle,
+        /// Its identifier for tmux.
+        pane: u32,
+        output: Arc<Mutex<tmux::pane::PaneOutput<EventProxy>>>,
+        /// tmux runs on this machine: its directories are those of this machine.
+        here: bool,
+        /// The current command and directory, as tmux last told them.
+        command: Option<String>,
+        dir: Option<PathBuf>,
+    },
 }
 
 pub struct Terminal {
@@ -690,11 +729,87 @@ impl Terminal {
         }
     }
 
+    /// The terminal of the tmux pane `pane`, controlled through `gateway`: it asks tmux for
+    /// what the pane shows. `here` when tmux runs on this machine.
+    pub fn of_tmux(
+        gateway: &GatewayHandle,
+        pane: u32,
+        here: bool,
+        proxy: EventProxy,
+        size: WindowSize,
+        config: Config,
+    ) -> Self {
+        let history = config.scrolling_history;
+        let dims = TermSize::new(size.num_cols as usize, size.num_lines as usize);
+        let timeline = Arc::new(Mutex::new(Timeline::new(history)));
+        let wakeup = proxy.wakeup.clone();
+        let term = Arc::new(FairMutex::new(Term::new(config, &dims, proxy.clone())));
+        let images = Arc::new(Mutex::new(ImageStore::new()));
+        let events = proxy.clone();
+        let output = tmux::pane::PaneOutput::new(
+            term.clone(),
+            timeline.clone(),
+            images.clone(),
+            session_token(),
+            size,
+            proxy,
+            move || events.send_tmux(TmuxEvent::Nested),
+        );
+        let modify_other_keys = output.modify_other_keys();
+        let output = Arc::new(Mutex::new(output));
+        gateway.register(pane, output.clone());
+        let capture: Vec<_> = tmux::command::capture(pane, history)
+            .into_iter()
+            .map(|(command, part)| (command, tmux::Request::Capture { pane, part }))
+            .collect();
+        gateway.send_all(&capture);
+        Self {
+            term,
+            timeline,
+            images,
+            modify_other_keys,
+            tmux: GatewayHandle::default(),
+            backend: Backend::Tmux {
+                gateway: gateway.clone(),
+                pane,
+                output,
+                here,
+                command: None,
+                dir: None,
+            },
+            wakeup,
+            integrated: false,
+            editor: None,
+        }
+    }
+
+    /// The tmux pane this terminal shows, `None` for another terminal.
+    pub fn tmux_pane(&self) -> Option<u32> {
+        match &self.backend {
+            Backend::Tmux { pane, .. } => Some(*pane),
+            _ => None,
+        }
+    }
+
+    /// tmux tells the current command of its pane.
+    pub fn set_tmux_command(&mut self, value: &str) {
+        if let Backend::Tmux { command, .. } = &mut self.backend {
+            *command = (!value.is_empty()).then(|| value.to_owned());
+        }
+    }
+
+    /// tmux tells the current directory of its pane.
+    pub fn set_tmux_dir(&mut self, value: &str) {
+        if let Backend::Tmux { dir, .. } = &mut self.backend {
+            *dir = (!value.is_empty()).then(|| value.into());
+        }
+    }
+
     /// The pane of the multiplexing server this terminal shows, `None` when it runs in
     /// this process.
     pub fn server_pane(&self) -> Option<ServerPaneId> {
         match &self.backend {
-            Backend::Local { .. } => None,
+            Backend::Local { .. } | Backend::Tmux { .. } => None,
             Backend::Remote { pane, .. } => Some(*pane),
         }
     }
@@ -702,7 +817,7 @@ impl Terminal {
     /// The id of this terminal shown to the user, `None` when it runs in this process.
     pub fn uuid(&self) -> Option<uuid::Uuid> {
         match &self.backend {
-            Backend::Local { .. } => None,
+            Backend::Local { .. } | Backend::Tmux { .. } => None,
             Backend::Remote {
                 connection, pane, ..
             } => connection.pane_uuid(*pane),
@@ -713,7 +828,7 @@ impl Terminal {
     /// `None` when it runs in this process.
     pub fn layout(&self) -> Option<crate::mux::layout::PaneLayout> {
         match &self.backend {
-            Backend::Local { .. } => None,
+            Backend::Local { .. } | Backend::Tmux { .. } => None,
             Backend::Remote {
                 pane,
                 shell_name,
@@ -756,6 +871,15 @@ impl Terminal {
             Backend::Remote {
                 connection, pane, ..
             } => connection.current_dir(*pane),
+            Backend::Tmux { .. } => self.local_dir(),
+        }
+    }
+
+    /// [`Self::title_dir`] when it is a directory of this machine.
+    pub fn local_dir(&self) -> Option<PathBuf> {
+        match &self.backend {
+            Backend::Tmux { here: false, .. } => None,
+            _ => self.title_dir(),
         }
     }
 
@@ -772,6 +896,7 @@ impl Terminal {
                 proxy,
                 ..
             } => connection.cached_dir(*pane, dir, proxy),
+            Backend::Tmux { dir, .. } => dir.clone(),
         }
     }
 
@@ -780,6 +905,7 @@ impl Terminal {
         match &self.backend {
             Backend::Local { shell_pid, .. } => process::program_name(*shell_pid),
             Backend::Remote { shell_name, .. } => shell_name.clone(),
+            Backend::Tmux { command, .. } => command.clone(),
         }
     }
 
@@ -796,6 +922,9 @@ impl Terminal {
             Backend::Remote {
                 connection, pane, ..
             } => connection.foreground(*pane).map(|program| program.name),
+            Backend::Tmux { command, .. } => command
+                .clone()
+                .filter(|command| !tmux::pane::is_shell(command)),
         };
         running_program(foreground, self.editor.as_deref())
     }
@@ -828,11 +957,23 @@ impl Terminal {
             Backend::Remote {
                 connection, pane, ..
             } => connection.input(*pane, bytes.into_owned()),
+            Backend::Tmux { gateway, pane, .. } => {
+                let commands: Vec<_> = tmux::command::send_keys(*pane, &bytes)
+                    .into_iter()
+                    .map(|command| (command, tmux::Request::Done))
+                    .collect();
+                gateway.send_all(&commands);
+            }
         }
     }
 
-    /// Resizes both the terminal grid and the PTY.
+    /// Resizes both the terminal grid and the PTY. tmux already resized the one of its
+    /// panes.
     pub fn resize(&self, size: WindowSize) {
+        if let Backend::Tmux { output, .. } = &self.backend {
+            tmux::lock(output).resize(size);
+            return;
+        }
         let dims = TermSize::new(size.num_cols as usize, size.num_lines as usize);
         self.term.lock().resize(dims);
         match &self.backend {
@@ -840,6 +981,7 @@ impl Terminal {
             Backend::Remote {
                 connection, pane, ..
             } => connection.resize(*pane, size),
+            Backend::Tmux { .. } => {}
         }
     }
 }
@@ -1052,6 +1194,16 @@ impl Drop for Terminal {
             Backend::Remote {
                 connection, pane, ..
             } => connection.close_pane(*pane),
+            // The pane goes on in tmux.
+            Backend::Tmux {
+                gateway,
+                pane,
+                output,
+                ..
+            } => {
+                let output: tmux::Sink = output.clone();
+                gateway.unregister(*pane, &output);
+            }
         }
     }
 }
@@ -1071,6 +1223,18 @@ mod tests {
             .recv_timeout(std::time::Duration::from_secs(5))
             .expect("the timeline must be locked once");
         assert_eq!(marks, (Vec::new(), Vec::new()));
+    }
+
+    #[test]
+    fn tmux_answers_the_queries_of_its_programs() {
+        assert!(answers_the_program(&Event::PtyWrite(String::new())));
+        assert!(answers_the_program(&Event::ColorRequest(
+            0,
+            Arc::new(|_| String::new())
+        )));
+        assert!(!answers_the_program(&Event::Wakeup));
+        assert!(!answers_the_program(&Event::Bell));
+        assert!(!answers_the_program(&Event::Title(String::new())));
     }
 
     #[test]

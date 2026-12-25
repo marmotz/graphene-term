@@ -74,6 +74,8 @@ uncomment the line below.
   again with its screens, scrollback and command blocks, even after an update. An icon
   in the notification area (the menu bar on macOS) reopens them or stops them:
   [tabs and panes](docs/en/tabs-and-panes.md#closing-and-confirmation).
+- **tmux sessions**: run `tmux -CC` and the windows and panes of the session are tabs and
+  panes of Graphene, with their history, even through `ssh`: [tmux sessions](docs/en/tmux.md).
 - **Remote control**: from the command line or a script, `graphene ctl` lists the windows,
   tabs and panes with their directories and running commands, opens windows and tabs, with a
   profile or a whole layout, splits, focuses and closes panes, types text or keys in them, reads their screen,
@@ -188,6 +190,7 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 | Programs survive closing or a crash of the window | ✅ | ❌ | ❌ | ⚠️¹⁰ | ❌ | ❌ |
 | List the windows, tabs and panes from the command line | ✅ | ❌ | ⚠️²¹ | ✅ | ⚠️²² | ❌ |
 | Type in a pane and read its text from the command line | ✅ | ❌ | ⚠️²¹ | ✅ | ❌ | ❌ |
+| tmux windows as tabs and panes (`tmux -CC`) | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | **Interaction** | | | | | | |
 | Clickable links (OSC 8 and detected URLs) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Keyboard hints: label URLs on screen to copy or open them | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |

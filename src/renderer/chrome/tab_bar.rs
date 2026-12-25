@@ -43,6 +43,9 @@ impl UiMetrics {
     }
 }
 
+/// Side of the icon of a tmux tab, as a share of a line.
+const TMUX_ICON_SHARE: f32 = 0.6;
+
 /// Size of the chevron along the bar, as a share of a line.
 const CHEVRON_SHARE: f32 = 0.7;
 
@@ -100,6 +103,28 @@ pub struct TabSlot {
     pub pill: Option<Pill>,
     /// Progress of the tab's active pane, on the tab's bottom edge.
     pub progress: Option<ProgressBar>,
+    /// The icon of a tmux tab, before its title; `None` for a local tab.
+    pub tmux_icon: Option<Rect>,
+}
+
+impl TabSlot {
+    /// Puts the tmux icon before the title. A tab too narrow for both has no icon drawn
+    /// over its button.
+    fn add_tmux_icon(&mut self, metrics: UiMetrics) {
+        let side = (metrics.line_height * TMUX_ICON_SHARE).round();
+        let room = side + (metrics.padding() / 2.0).round();
+        let shown = if room <= self.title_width { side } else { 0.0 };
+        self.tmux_icon = Some(Rect {
+            x: self.title_x.round(),
+            y: self.rect.y + ((self.rect.height - side) / 2.0).round(),
+            width: shown,
+            height: shown,
+        });
+        if shown > 0.0 {
+            self.title_x += room;
+            self.title_width -= room;
+        }
+    }
 }
 
 /// The bar on its edge of the window, in pixels.
@@ -283,6 +308,14 @@ impl TabBarLayout {
             .collect();
     }
 
+    /// Marks the tabs of tmux, those `true` in order, with an icon: the title gives it its
+    /// room.
+    pub fn set_tmux(&mut self, tmux: &[bool]) {
+        for (tab, _) in self.tabs.iter_mut().zip(tmux).filter(|(_, tmux)| **tmux) {
+            tab.add_tmux_icon(self.metrics);
+        }
+    }
+
     /// Shows on each tab, in order, its progress from `progress` (`None`: no bar), on
     /// its bottom edge, along a horizontal bar as along a side one.
     pub fn set_progress(&mut self, progress: &[Option<ProgressView>], colors: ProgressColors) {
@@ -299,7 +332,11 @@ impl TabBarLayout {
         let progress = tab
             .progress
             .map(|bar| ProgressBar::along_bottom(slot.rect, bar.rect.height, bar.view, bar.colors));
-        TabSlot { progress, ..slot }
+        let mut slot = TabSlot { progress, ..slot };
+        if tab.tmux_icon.is_some() {
+            slot.add_tmux_icon(self.metrics);
+        }
+        slot
     }
 
     /// The tab of `title` starting at `start` along the bar, with `badge` unseen
@@ -336,6 +373,7 @@ impl TabBarLayout {
             badge,
             pill,
             progress: None,
+            tmux_icon: None,
         }
     }
 
@@ -436,6 +474,55 @@ mod tests {
         line_height: 18.0,
         scale: 1.0,
     };
+
+    #[test]
+    fn the_icon_of_a_tmux_tab_takes_its_room_from_the_title() {
+        for position in [TabBarPosition::Top, TabBarPosition::Left] {
+            let plain = bar_at(position, 3);
+            let mut bar = plain.clone();
+            bar.set_tmux(&[false, true]);
+            assert_eq!(bar.tabs[0], plain.tabs[0]);
+            assert_eq!(bar.tabs[2], plain.tabs[2]);
+            let (tab, before) = (&bar.tabs[1], &plain.tabs[1]);
+            let icon = tab.tmux_icon.unwrap();
+            assert_eq!((icon.width, icon.height), (11.0, 11.0));
+            assert_eq!(icon.x, before.title_x);
+            assert!(icon.x + icon.width < tab.title_x);
+            // Centered on the line of the title.
+            let middle = tab.title_y + METRICS.line_height / 2.0;
+            assert!((icon.y + icon.height / 2.0 - middle).abs() <= 1.0);
+            assert_eq!(
+                tab.title_x + tab.title_width,
+                before.title_x + before.title_width
+            );
+            assert_eq!(tab.close, before.close);
+        }
+    }
+
+    #[test]
+    fn a_tmux_tab_keeps_its_icon_when_laid_out_again() {
+        let mut bar = bar_at(TabBarPosition::Top, 3);
+        bar.set_tmux(&[true]);
+        let title_width = bar.tabs[0].title_width;
+        bar.set_badges(&[3, 0, 0]);
+        let tab = &bar.tabs[0];
+        assert!(tab.pill.is_some() && tab.tmux_icon.is_some());
+        assert!(tab.title_width < title_width);
+        // Dragged last, it is drawn last with its icon.
+        bar.dragged(0, 10_000.0);
+        let moved = bar.tabs.last().unwrap();
+        let icon = moved.tmux_icon.unwrap();
+        assert!(moved.rect.contains(icon.x, icon.y));
+        assert_eq!(bar.tabs.iter().filter(|t| t.tmux_icon.is_some()).count(), 1);
+    }
+
+    #[test]
+    fn a_tab_too_narrow_hides_its_icon() {
+        let mut bar = top(300.0, &titles(10), 0, METRICS);
+        bar.set_tmux(&[true]);
+        assert_eq!(bar.tabs[0].tmux_icon.unwrap().width, 0.0);
+        assert!(bar.tabs[0].title_width >= 0.0);
+    }
 
     fn titles(count: usize) -> Vec<String> {
         (0..count).map(|i| format!("tab {i}")).collect()

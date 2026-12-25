@@ -33,6 +33,7 @@ son las de la interfaz en español: consulte el ajuste `language` en
 | [Snippets](snippets.md)                                   | Comandos guardados en archivos, insertados desde la paleta de comandos |
 | [Editor de snippets](snippet-editor.md)                   | Crear y editar snippets en la pestaña de ajustes |
 | [Quick terminal](quick-terminal.md)                       | Un terminal residente anclado a un borde de la pantalla, mostrado con un comando |
+| [Sesiones de tmux](tmux.md)                               | Las ventanas de `tmux -CC` como pestañas y paneles: abrir, usar, dejar |
 | [Control remoto](remote-control.md)                       | Controlar las ventanas, pestañas y paneles desde la línea de comandos o un script |
 
 ## Personalizar Graphene

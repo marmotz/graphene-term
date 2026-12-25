@@ -2,13 +2,27 @@
 //! gateway (pure): the commands to send next, and what the card of the control pane
 //! shows.
 
-use super::command::{self, MIN_VERSION, Version};
+use std::borrow::Cow;
+use std::collections::HashMap;
+use std::time::{Duration, Instant};
+
+use crate::terminal::PaneId;
+
+use super::command::{self, MIN_VERSION, Version, Window};
 use super::{Notification, Request, TmuxEvent};
 
 /// Lists what [`ControlSession`] shows: the name comes last, it may hold spaces.
 const SUMMARY: &str = "display-message -p '#{session_windows} #{host} #{session_name}'";
 
 const DETACH: &str = "detach-client";
+
+/// Subscriptions to the current command and directory of the panes, by name and format.
+const COMMAND: (&str, &str) = ("graphene-command", "#{pane_current_command}");
+const DIRECTORY: (&str, &str) = ("graphene-dir", "#{pane_current_path}");
+
+/// How long the size of the window has to stay the same before tmux is told: every program
+/// of the session redraws then.
+const SIZE_CALM: Duration = Duration::from_millis(100);
 
 /// The session of a control pane.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -17,6 +31,67 @@ pub struct ControlSession {
     pub summary: Option<Summary>,
     /// tmux was asked to detach and did not leave yet.
     pub detaching: bool,
+    /// The windows were listed: they have their tabs.
+    pub attached: bool,
+    /// The room there is for the windows.
+    pub size: ClientSize,
+    /// The panes showing those of tmux, by the number of the latter.
+    pub panes: HashMap<u32, PaneId>,
+    /// The active pane of each window, as tmux told it or was asked for.
+    pub selected: HashMap<u32, u32>,
+    /// What runs in each pane of tmux, told once: a pane may only be shown later.
+    facts: HashMap<u32, PaneFacts>,
+}
+
+/// What tmux tells of what runs in a pane.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PaneFacts {
+    pub command: String,
+    pub dir: String,
+}
+
+/// The size of the client told to tmux: at once the first time, then when it has settled.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ClientSize {
+    /// tmux takes commands.
+    ready: bool,
+    sent: Option<(usize, usize)>,
+    wanted: Option<(usize, usize)>,
+    due: Option<Instant>,
+}
+
+impl ClientSize {
+    /// The windows have room for `size`, in cells; `None` when not even one fits.
+    pub fn want(&mut self, size: Option<(usize, usize)>, now: Instant) {
+        if size.is_none() || size == self.wanted {
+            return;
+        }
+        self.wanted = size;
+        self.due = match self.sent {
+            _ if self.wanted == self.sent => None,
+            None => Some(now),
+            Some(_) => Some(now + SIZE_CALM),
+        };
+    }
+
+    /// The command telling the size, once it is due.
+    pub fn tick(&mut self, now: Instant) -> Option<Step> {
+        if !self.ready || self.due? > now {
+            return None;
+        }
+        self.due = None;
+        self.sent = self.wanted;
+        let (columns, lines) = self.sent?;
+        Some(Step::send(
+            command::client_size(columns, lines),
+            Request::Done,
+        ))
+    }
+
+    /// When [`Self::tick`] has something to say.
+    pub fn deadline(&self) -> Option<Instant> {
+        self.due.filter(|_| self.ready)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,14 +104,22 @@ pub struct Summary {
 /// What an event asks for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Step {
-    Send(&'static str, Request),
+    Send(Cow<'static, str>, Request),
     /// tmux is older than [`MIN_VERSION`]: its version, `None` when it is unreadable.
     TooOld(Option<String>),
+    /// These are the windows of the session, all of them.
+    Windows(Vec<Window>),
+}
+
+impl Step {
+    fn send(command: impl Into<Cow<'static, str>>, request: Request) -> Self {
+        Self::Send(command.into(), request)
+    }
 }
 
 impl ControlSession {
     /// The first command of a session.
-    pub const FIRST: Step = Step::Send(command::VERSION, Request::Version);
+    pub const FIRST: Step = Step::Send(Cow::Borrowed(command::VERSION), Request::Version);
 
     pub fn apply(&mut self, event: &TmuxEvent) -> Vec<Step> {
         match event {
@@ -51,7 +134,7 @@ impl ControlSession {
                     .map(String::as_str);
                 let version = text.and_then(Version::parse);
                 if version.is_some_and(|version| version >= MIN_VERSION) {
-                    return vec![Step::Send(SUMMARY, Request::Summary)];
+                    return self.attach();
                 }
                 let shown = text.filter(|_| version.is_some()).map(str::to_owned);
                 let mut steps = vec![Step::TooOld(shown)];
@@ -68,22 +151,102 @@ impl ControlSession {
                 Vec::new()
             }
             TmuxEvent::Reply {
+                request: Request::Windows,
+                result: Ok(lines),
+            } => {
+                let windows: Vec<_> = lines
+                    .iter()
+                    .filter_map(|line| {
+                        let window = Window::parse(line);
+                        if window.is_none() {
+                            log::warn!("unreadable tmux window: {line:?}");
+                        }
+                        window
+                    })
+                    .collect();
+                self.selected = windows
+                    .iter()
+                    .map(|window| (window.id, window.pane))
+                    .collect();
+                vec![Step::Windows(windows)]
+            }
+            TmuxEvent::Reply {
                 request: Request::Detach,
                 result: Err(_),
             } => {
                 self.detaching = false;
                 Vec::new()
             }
-            // tmux may say that a window of the session is unlinked once it is closed.
-            TmuxEvent::Notification(
-                Notification::WindowAdd(_)
-                | Notification::WindowClose(_)
-                | Notification::UnlinkedWindowClose(_)
-                | Notification::SessionChanged { .. }
-                | Notification::SessionRenamed,
-            ) if self.summary.is_some() => vec![Step::Send(SUMMARY, Request::Summary)],
+            TmuxEvent::Notification(notification) => self.notified(notification),
             _ => Vec::new(),
         }
+    }
+
+    /// The commands that open the session: the size first, for the windows to be listed with
+    /// it.
+    fn attach(&mut self) -> Vec<Step> {
+        self.size.ready = true;
+        let size = self.size.due.and_then(|due| self.size.tick(due));
+        let mut steps = vec![Step::send(SUMMARY, Request::Summary)];
+        steps.extend(size);
+        steps.extend([COMMAND, DIRECTORY].map(|(name, format)| {
+            Step::send(command::subscribe_panes(name, format), Request::Done)
+        }));
+        steps.push(Step::send(command::LIST_WINDOWS, Request::Windows));
+        steps
+    }
+
+    fn notified(&mut self, notification: &Notification) -> Vec<Step> {
+        match notification {
+            Notification::WindowPaneChanged { window, pane } => {
+                self.selected.insert(*window, *pane);
+                return Vec::new();
+            }
+            Notification::SubscriptionChanged {
+                name,
+                pane: Some(pane),
+                value,
+                ..
+            } => {
+                let facts = self.facts.entry(*pane).or_default();
+                if name == COMMAND.0 {
+                    facts.command.clone_from(value);
+                } else if name == DIRECTORY.0 {
+                    facts.dir.clone_from(value);
+                }
+                return Vec::new();
+            }
+            _ => {}
+        }
+        // Nothing is asked before the version is known.
+        if !self.size.ready {
+            return Vec::new();
+        }
+        match notification {
+            Notification::WindowAdd(_) | Notification::SessionChanged { .. } => vec![
+                Step::send(SUMMARY, Request::Summary),
+                Step::send(command::LIST_WINDOWS, Request::Windows),
+            ],
+            // tmux may say that a window of the session is unlinked once it is closed.
+            Notification::WindowClose(_)
+            | Notification::UnlinkedWindowClose(_)
+            | Notification::SessionRenamed => vec![Step::send(SUMMARY, Request::Summary)],
+            _ => Vec::new(),
+        }
+    }
+
+    /// What runs in the pane `pane` of tmux.
+    pub fn facts(&self, pane: u32) -> Option<&PaneFacts> {
+        self.facts.get(&pane)
+    }
+
+    /// The pane `pane` of tmux gets the focus in the window `window`: the command to tell
+    /// it, unless tmux knows.
+    pub fn select(&mut self, window: u32, pane: u32) -> Option<Step> {
+        if self.selected.insert(window, pane) == Some(pane) {
+            return None;
+        }
+        Some(Step::send(command::select_pane(pane), Request::Done))
     }
 
     /// Asks tmux to leave the session, once.
@@ -92,7 +255,7 @@ impl ControlSession {
             return None;
         }
         self.detaching = true;
-        Some(Step::Send(DETACH, Request::Detach))
+        Some(Step::send(DETACH, Request::Detach))
     }
 }
 
@@ -111,8 +274,21 @@ impl Summary {
 mod tests {
     use super::*;
 
-    const ASK: Step = Step::Send(SUMMARY, Request::Summary);
-    const LEAVE: Step = Step::Send(DETACH, Request::Detach);
+    const ASK: Step = Step::Send(Cow::Borrowed(SUMMARY), Request::Summary);
+    const LIST: Step = Step::Send(Cow::Borrowed(command::LIST_WINDOWS), Request::Windows);
+    const LEAVE: Step = Step::Send(Cow::Borrowed(DETACH), Request::Detach);
+
+    fn sent(command: &str) -> Step {
+        Step::send(command.to_owned(), Request::Done)
+    }
+
+    /// A session whose version was read, with room for 80x24.
+    fn attached(now: Instant) -> ControlSession {
+        let mut session = ControlSession::default();
+        session.size.want(Some((80, 24)), now);
+        session.apply(&reply(Request::Version, "3.4"));
+        session
+    }
 
     fn reply(request: Request, line: &str) -> TmuxEvent {
         TmuxEvent::Reply {
@@ -122,9 +298,19 @@ mod tests {
     }
 
     #[test]
-    fn a_supported_version_asks_for_the_summary() {
+    fn a_supported_version_opens_the_session() {
         let mut session = ControlSession::default();
-        assert_eq!(session.apply(&reply(Request::Version, "3.2a")), [ASK]);
+        session.size.want(Some((80, 24)), Instant::now());
+        assert_eq!(
+            session.apply(&reply(Request::Version, "3.2a")),
+            [
+                ASK,
+                sent("refresh-client -C 80x24"),
+                sent("refresh-client -B 'graphene-command:%*:#{pane_current_command}'"),
+                sent("refresh-client -B 'graphene-dir:%*:#{pane_current_path}'"),
+                LIST,
+            ]
+        );
         assert!(
             session
                 .apply(&reply(Request::Summary, "3 prod.example my own work"))
@@ -138,8 +324,10 @@ mod tests {
                 windows: 3,
             })
         );
+        let added = TmuxEvent::Notification(Notification::WindowAdd(1));
+        assert_eq!(session.apply(&added), [ASK, LIST]);
         for change in [
-            Notification::WindowAdd(1),
+            Notification::WindowClose(1),
             Notification::UnlinkedWindowClose(1),
             Notification::SessionRenamed,
         ] {
@@ -153,6 +341,97 @@ mod tests {
     fn nothing_is_asked_before_the_version_is_known() {
         let added = TmuxEvent::Notification(Notification::WindowAdd(1));
         assert!(ControlSession::default().apply(&added).is_empty());
+    }
+
+    #[test]
+    fn the_size_is_told_once_it_has_settled() {
+        let start = Instant::now();
+        let mut session = attached(start);
+        assert_eq!(session.size.deadline(), None);
+        let at = |ms| start + Duration::from_millis(ms);
+        session.size.want(Some((90, 24)), at(0));
+        session.size.want(Some((100, 30)), at(50));
+        // The same size again does not put it off.
+        session.size.want(Some((100, 30)), at(120));
+        // Too small for a single cell: nothing to tell.
+        session.size.want(None, at(130));
+        assert_eq!(session.size.deadline(), Some(at(150)));
+        assert_eq!(session.size.tick(at(149)), None);
+        assert_eq!(
+            session.size.tick(at(150)),
+            Some(sent("refresh-client -C 100x30"))
+        );
+        assert_eq!(session.size.deadline(), None);
+        // Back to the size told before it was due.
+        session.size.want(Some((90, 30)), at(200));
+        session.size.want(Some((100, 30)), at(210));
+        assert_eq!(session.size.tick(at(900)), None);
+    }
+
+    #[test]
+    fn a_first_size_known_late_is_told_at_once() {
+        let now = Instant::now();
+        let mut session = ControlSession::default();
+        assert_eq!(session.apply(&reply(Request::Version, "3.4")).len(), 4);
+        session.size.want(Some((80, 24)), now);
+        assert_eq!(
+            session.size.tick(now),
+            Some(sent("refresh-client -C 80x24"))
+        );
+        // Nothing goes out before the version is known.
+        let mut session = ControlSession::default();
+        session.size.want(Some((80, 24)), now);
+        assert_eq!(
+            (session.size.tick(now), session.size.deadline()),
+            (None, None)
+        );
+    }
+
+    #[test]
+    fn the_windows_are_read_with_their_active_pane() {
+        let mut session = attached(Instant::now());
+        let steps = session.apply(&TmuxEvent::Reply {
+            request: Request::Windows,
+            result: Ok(vec![
+                "@1 %4 1 aaaa,80x24,0,0,4 aaaa,80x24,0,0,4 my shell".into(),
+                "nonsense".into(),
+            ]),
+        });
+        let [Step::Windows(windows)] = &steps[..] else {
+            panic!("{steps:?}");
+        };
+        assert_eq!((windows.len(), windows[0].name.as_str()), (1, "my shell"));
+        // tmux already knows its active pane, then the one it was told.
+        assert_eq!(session.select(1, 4), None);
+        assert_eq!(session.select(1, 5), Some(sent("select-pane -t %5")));
+        assert_eq!(session.select(1, 5), None);
+        let changed = Notification::WindowPaneChanged { window: 1, pane: 4 };
+        session.apply(&TmuxEvent::Notification(changed));
+        assert_eq!(session.select(1, 4), None);
+    }
+
+    #[test]
+    fn what_runs_in_a_pane_is_kept_until_it_is_shown() {
+        let mut session = attached(Instant::now());
+        for (name, value) in [(COMMAND.0, "vim"), (DIRECTORY.0, "/tmp"), ("other", "x")] {
+            session.apply(&TmuxEvent::Notification(
+                Notification::SubscriptionChanged {
+                    name: name.into(),
+                    session: 0,
+                    window: Some(1),
+                    pane: Some(7),
+                    value: value.into(),
+                },
+            ));
+        }
+        assert_eq!(
+            session.facts(7),
+            Some(&PaneFacts {
+                command: "vim".into(),
+                dir: "/tmp".into()
+            })
+        );
+        assert_eq!(session.facts(8), None);
     }
 
     #[test]

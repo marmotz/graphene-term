@@ -1048,6 +1048,9 @@ fn tabs(bar: &TabBarLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLay
         if tab.close_hovered {
             button_hover(tab.close, text, ui);
         }
+        if let Some(icon) = tab.tmux_icon {
+            tmux_icon(icon, text, ui);
+        }
         if let Some(pill) = &tab.pill {
             let (fill, label) = badge_colors(colors, colors.palette_match);
             badge(pill, fill, label, srgb_target, ui);
@@ -1095,6 +1098,35 @@ fn tabs(bar: &TabBarLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLay
         text,
     ));
     chevron(bar, text, ui);
+}
+
+/// The icon of a tmux tab: a window split in two panes, over its status line.
+fn tmux_icon(icon: Rect, color: [f32; 4], ui: &mut UiLayer) {
+    let stroke = (icon.width * PLUS_STROKE).round().max(1.0);
+    ui.rects.extend(border(icon, stroke, color));
+    let status = (icon.height / 4.0).round().max(stroke);
+    let inner = Rect {
+        x: icon.x + stroke,
+        y: icon.y + stroke,
+        width: icon.width - 2.0 * stroke,
+        height: icon.height - 2.0 * stroke - status,
+    };
+    ui.rects.push(rect(
+        Rect {
+            x: (icon.x + (icon.width - stroke) / 2.0).round(),
+            width: stroke,
+            ..inner
+        },
+        color,
+    ));
+    ui.rects.push(rect(
+        Rect {
+            y: inner.y + inner.height,
+            height: status,
+            ..inner
+        },
+        color,
+    ));
 }
 
 /// The chevron opening the new tab menu: a small triangle pointing down, its rows
@@ -1170,6 +1202,8 @@ pub fn panes(
     if layout.panes.len() < 2 {
         return;
     }
+    // In a tmux window the grids touch their edges: the bar alone tells the active pane.
+    let active = active.filter(|_| layout.title_bar.is_none());
     let [r, g, b, _] = gpu_color(colors.tab_inactive_text, srgb_target);
     let divider = [r, g, b, DIVIDER_OPACITY];
     ui.rects
@@ -1305,6 +1339,7 @@ fn border(r: Rect, thickness: f32, color: [f32; 4]) -> [RectInstance; 4] {
 
 #[cfg(test)]
 mod tests {
+    use crate::renderer::chrome::pane_bar;
     use alacritty_terminal::vte::ansi::Rgb;
 
     use super::*;
@@ -1354,6 +1389,7 @@ mod tests {
                 rect: area(100.0, 0.0, 1.0, 100.0),
             }],
             divider: 1.0,
+            title_bar: None,
         }
     }
 
@@ -1384,6 +1420,7 @@ mod tests {
             panes: vec![(PaneId(1), area(0.0, 0.0, 200.0, 100.0))],
             dividers: Vec::new(),
             divider: 1.0,
+            title_bar: None,
         };
         assert!(pane_rects(&layout, Some(PaneId(1)), &[], &colors(), false).is_empty());
         assert_eq!(
@@ -1465,6 +1502,7 @@ mod tests {
             panes: vec![(PaneId(1), area(0.0, 30.0, 1000.0, 100.0))],
             dividers: Vec::new(),
             divider: 1.0,
+            title_bar: None,
         };
         let bar = bar();
         let ui = build(
@@ -1526,6 +1564,7 @@ mod tests {
             panes: vec![(PaneId(1), area(0.0, 30.0, 1000.0, 100.0))],
             dividers: Vec::new(),
             divider: 1.0,
+            title_bar: None,
         };
         let colors = UiColors {
             palette_background: LABEL,
@@ -1602,6 +1641,53 @@ mod tests {
 
     const LABEL: Rgb = Rgb { r: 70, g: 0, b: 0 };
 
+    #[test]
+    fn a_tmux_window_draws_its_dividers_but_no_active_border() {
+        let layout = Layout {
+            title_bar: Some(18.0),
+            ..two_columns()
+        };
+        let colors = tab_colors();
+        let bars = pane_bars_of(&layout, Some(PaneId(2)));
+        let rects = pane_rects(&layout, Some(PaneId(2)), &bars, &colors, false);
+        // The two bars, the active one in the accent color, then the divider.
+        assert_eq!(rects.len(), 3);
+        assert_eq!(rects[1].color, gpu_color(ACCENT, false));
+    }
+
+    #[test]
+    fn a_tmux_tab_shows_a_split_window_before_its_title() {
+        let titles = ["one".to_owned(), "two".to_owned()];
+        let window = area(0.0, 0.0, 1000.0, 600.0);
+        let metrics = pane_bar_metrics();
+        let mut bar = TabBarLayout::new(window, TabBarPosition::Top, &titles, 0, metrics);
+        let plain = bar_rects(&bar);
+        bar.set_tmux(&[true, false]);
+        let icon = bar.tabs[0].tmux_icon.unwrap();
+        let rects: Vec<_> = bar_rects(&bar)
+            .into_iter()
+            .filter(|rect| !plain.contains(rect))
+            .collect();
+        // The frame, the border between the panes and the status line, all in the icon.
+        assert_eq!(rects.len(), 4 + 2);
+        for (position, size) in &rects {
+            assert!(position[0] >= icon.x && position[1] >= icon.y);
+            assert!(position[0] + size[0] <= icon.x + icon.width);
+            assert!(position[1] + size[1] <= icon.y + icon.height);
+            assert!(size.iter().all(|side| *side >= 1.0));
+        }
+        let (split, status) = (rects[4], rects[5]);
+        assert_eq!(split.0[1] + split.1[1], status.0[1], "they touch");
+        assert!(icon.x + icon.width < bar.tabs[0].title_x);
+    }
+
+    /// Position and size of the rectangles of a tab bar.
+    fn bar_rects(bar: &TabBarLayout) -> Vec<([f32; 2], [f32; 2])> {
+        let mut ui = UiLayer::default();
+        tabs(bar, &tab_colors(), false, &mut ui);
+        ui.rects.iter().map(|r| (r.position, r.size)).collect()
+    }
+
     fn pane_bar_metrics() -> UiMetrics {
         UiMetrics {
             line_height: 18.0,
@@ -1615,7 +1701,14 @@ mod tests {
             .iter()
             .map(|&(id, rect)| {
                 let title = format!("pane {}", id.0);
-                PaneBarLayout::new(id, rect, title, Some(id) == active, pane_bar_metrics())
+                PaneBarLayout::new(
+                    id,
+                    rect,
+                    title,
+                    Some(id) == active,
+                    pane_bar::height(pane_bar_metrics()),
+                    pane_bar_metrics(),
+                )
             })
             .collect()
     }
@@ -1626,6 +1719,7 @@ mod tests {
             panes: vec![(PaneId(1), area(0.0, 0.0, 200.0, 100.0))],
             dividers: Vec::new(),
             divider: 1.0,
+            title_bar: None,
         };
         let colors = UiColors {
             palette_background: LABEL,
@@ -1969,6 +2063,7 @@ mod tests {
             panes: vec![(PaneId(1), area(0.0, 30.0, 1000.0, 100.0))],
             dividers: Vec::new(),
             divider: 1.0,
+            title_bar: None,
         };
         let mut bar = bar();
         bar.tabs[0].close_hovered = true;
@@ -1994,6 +2089,7 @@ mod tests {
             panes: vec![(PaneId(1), area(0.0, 30.0, 1000.0, 100.0))],
             dividers: Vec::new(),
             divider: 1.0,
+            title_bar: None,
         };
         let mut bar = bar();
         bar.new_tab_hovered = true;

@@ -26,29 +26,44 @@ impl Session {
     /// only panes whose cell count or cell size changed resize their shell. Each grid
     /// fills the pane under its title bar, with the cells of the pane's own font size;
     /// the space is shared between the panes in cells of the configured size. The hidden
-    /// panes of a zoomed tab keep their last size.
+    /// panes of a zoomed tab keep their last size. tmux sizes its own panes: it is told
+    /// the room there is.
     pub(super) fn relayout(&mut self) {
         let geometry = self.geometry();
         let metrics = self.ui_metrics(UiFont::Chrome);
         let padding = self.padding * self.window.scale_factor() as f32;
         for index in 0..self.workspace.tabs().len() {
-            for (id, rect) in self.workspace.layout(index, geometry).panes {
-                let (_, content) = pane_bar::split(rect, metrics);
+            let layout = self.workspace.layout(index, geometry);
+            let height = pane_bar::height_in(&layout, metrics);
+            for (id, rect) in layout.panes {
+                let (_, content) = pane_bar::split(rect, height);
+                let imposed = self.workspace.tabs()[index].tmux_size(id);
                 let Some(font) = self.pane_font(id) else {
                     continue;
                 };
                 let cell = self.renderer.cell_size_at(font);
                 if let Some(pane) = self.workspace.pane_mut(id) {
-                    pane.resize(GridLayout::new(content, cell, padding));
+                    pane.resize(match imposed {
+                        Some((columns, lines)) => GridLayout::exact(content, cell, columns, lines),
+                        None => GridLayout::new(content, cell, padding),
+                    });
                 }
             }
         }
+        self.want_tmux_size(geometry);
         self.window.request_redraw();
     }
 
     /// Grid font of the pane `id`: the family and size of its profile, its zoom on top,
-    /// at the scale of the window.
+    /// at the scale of the window. The panes of tmux share the one of the window: their
+    /// sizes are in cells of the same size.
     pub(super) fn pane_font(&mut self, id: PaneId) -> Option<renderer::GridFont> {
+        if self.workspace.is_tmux_pane(id) {
+            return Some(renderer::GridFont {
+                family: self.renderer.family_id(None),
+                size: grid_size(self.font_size, 0.0, self.window.scale_factor() as f32),
+            });
+        }
         let pane = self.workspace.pane(id)?;
         let font = self
             .appearances
@@ -78,6 +93,9 @@ impl Session {
 
     /// Sets the font offset of the pane `id` and lays the panes out again for it.
     pub(super) fn set_pane_font_offset(&mut self, id: PaneId, offset: f32) {
+        if self.workspace.is_tmux_pane(id) {
+            return;
+        }
         let Some(pane) = self.workspace.pane_mut(id) else {
             return;
         };

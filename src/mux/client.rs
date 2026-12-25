@@ -1587,7 +1587,11 @@ impl<L: EventListener + Clone> Inner<L> {
         let panes: Vec<_> = lock(&self.panes).values().cloned().collect();
         panes
             .iter()
-            .filter_map(|output| lock(output).reader.sync_deadline())
+            .flat_map(|output| {
+                let reader = &lock(output).reader;
+                [reader.sync_deadline(), reader.tmux_sync_deadline()]
+            })
+            .flatten()
             .min()
     }
 
@@ -1599,6 +1603,7 @@ impl<L: EventListener + Clone> Inner<L> {
             .collect();
         for (pane, output) in panes {
             let mut output = lock(&output);
+            output.reader.end_tmux_syncs(now);
             if output
                 .reader
                 .sync_deadline()
@@ -2119,6 +2124,7 @@ mod tests {
 
     use crate::mux::journal::Journal;
     use crate::renderer::graphics::ImageStore;
+    use crate::terminal::tmux::command::CapturePart;
     use crate::terminal::tmux::{Gateway, GatewayHandle, Notification, PaneSink, TmuxEvent};
     use crate::timeline::PaneNotice;
     use crate::timeline::testing::{TOKEN, end, prompt, start, texts};
@@ -2587,6 +2593,12 @@ mod tests {
             fn output(&mut self, _: &[u8]) {
                 self.1 = self.0.try_lock_unfair().is_some();
             }
+            fn captured(&mut self, _: CapturePart, _: Option<Vec<Vec<u8>>>) {}
+            fn resized(&mut self, _: usize, _: usize) {}
+            fn sync_deadline(&self) -> Option<Instant> {
+                None
+            }
+            fn end_sync(&mut self, _: Instant) {}
         }
         let (mut output, handle, _events) = tmux_pane();
         output.parse(b"\x1bP1000p");

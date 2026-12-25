@@ -339,6 +339,10 @@ impl Session {
                     self.relayout();
                     self.update_pointer();
                 }
+                // tmux places its panes.
+                if self.workspace.is_tmux_pane(pane) {
+                    return;
+                }
                 // The pane is dragged once the pointer moves past the threshold.
                 self.drag = Some(Drag::Pane {
                     pane,

@@ -43,6 +43,7 @@ impl Session {
                 }
             }
         }
+        self.select_tmux_pane();
         self.relayout();
         self.refresh_title();
         self.update_pointer();
@@ -256,13 +257,17 @@ impl Session {
     /// Asks to close `target`: at once when none of its panes runs a program other
     /// than its shell, otherwise once the user confirms in a dialog.
     pub(super) fn request_close(&mut self, target: Target, event_loop: &ActiveEventLoop) {
+        if self.is_tmux_target(&target) {
+            log::debug!("the panes of tmux are not closed from Graphene yet");
+            return;
+        }
         let programs: Vec<_> = target
             .panes(&self.workspace)
             .into_iter()
             .map(|id| {
                 self.workspace
                     .pane(id)
-                    .and_then(|pane| pane.terminal.foreground_program())
+                    .and_then(|pane| pane.program_to_end())
             })
             .collect();
         // The quick terminal starts over when it closes: its programs never go on.
@@ -302,9 +307,20 @@ impl Session {
         }
     }
 
+    /// Whether `target` is a pane or a tab of tmux.
+    fn is_tmux_target(&self, target: &Target) -> bool {
+        !target.whole_window()
+            && target
+                .panes(&self.workspace)
+                .iter()
+                .any(|&id| self.workspace.is_tmux_pane(id))
+    }
+
     /// Closes the pane `id`; the window ends with the last one (see
     /// [`Session::end_window`]).
     pub(super) fn close_pane(&mut self, id: PaneId, event_loop: &ActiveEventLoop) {
+        // The tabs of the session it controls go with it: tmux keeps them.
+        self.close_tmux_tabs(id);
         // The closed pane's selection, and a divider of the tree it leaves, are dropped.
         // A dragged tab may be the one closing: the drag is dropped. A dragged pane is
         // put back, whichever pane closes: the tab indices it holds may shift.
@@ -313,11 +329,6 @@ impl Session {
         }
         let shown_tab = self.workspace.tab_of(id) == Some(self.workspace.active_index());
         match self.drag {
-            Some(Drag::Selection { pane, .. } | Drag::BroadcastClick { pane, .. })
-                if pane == id =>
-            {
-                self.drag = None
-            }
             Some(Drag::Divider { .. }) if shown_tab => self.drag = None,
             Some(Drag::Tab { .. }) => self.drag = None,
             _ => {}
@@ -327,7 +338,19 @@ impl Session {
             self.end_window(event_loop);
             return;
         }
-        // The closed pane's unseen notices leave the window's total.
+        self.forget_closed_panes();
+        // The new active pane gets the focus-in; the closed one is gone.
+        self.focus_changed(old);
+    }
+
+    /// Drops what the window still does with panes that are gone.
+    pub(super) fn forget_closed_panes(&mut self) {
+        if let Some(Drag::Selection { pane, .. } | Drag::BroadcastClick { pane, .. }) = self.drag
+            && self.workspace.pane(pane).is_none()
+        {
+            self.drag = None;
+        }
+        // The closed panes' unseen notices leave the window's total.
         self.sync_badge(Instant::now());
         // A dialog about panes that are all gone has nothing left to close.
         if let Some(Overlay::Confirm(confirm)) = &self.overlay
@@ -338,12 +361,10 @@ impl Session {
         }
         // Nothing waits for the mode in a closed pane.
         if let Some(Overlay::SshMode(request)) = &self.overlay
-            && request.pane == id
+            && self.workspace.pane(request.pane).is_none()
         {
             self.overlay = None;
         }
-        // The new active pane gets the focus-in; the closed one is gone.
-        self.focus_changed(old);
     }
 }
 

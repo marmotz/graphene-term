@@ -464,6 +464,7 @@ impl App {
             ssh_unsupported: None,
             tmux_too_old: None,
             tmux_cards_drawn: Vec::new(),
+            hovered_tmux_tab: None,
             restart_banner: RestartBanner::default(),
             server_lost: false,
             update: UpdateBanner::default(),
@@ -622,7 +623,7 @@ impl App {
         }
         let (_, content) = pane_bar::split(
             banner::below_banner(Rect::from_size(size.width, size.height), banner_height),
-            ui,
+            pane_bar::height(ui),
         );
         let layout = GridLayout::new(
             content,
@@ -997,6 +998,7 @@ impl ApplicationHandler<UserEvent> for App {
             let deadline = earliest(deadline, session.rules_tick(now));
             let deadline = earliest(deadline, session.hint_tick(now));
             let deadline = earliest(deadline, session.keys_tick(now));
+            let deadline = earliest(deadline, session.tmux_tick(now));
             session.flush_panes();
             if !event_loop.exiting() {
                 session.tell_changes(self.mode);

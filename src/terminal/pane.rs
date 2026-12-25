@@ -266,6 +266,15 @@ impl Pane {
         }
     }
 
+    /// The program that closing the pane ends, `None` when it only runs its shell or goes on
+    /// in tmux.
+    pub fn program_to_end(&self) -> Option<String> {
+        if self.terminal.tmux_pane().is_some() {
+            return None;
+        }
+        self.terminal.foreground_program()
+    }
+
     /// Types [`Self::startup_line`] once, when the shell reads a line.
     pub fn type_startup_line(&mut self) {
         if self.startup_line.is_some()
@@ -277,9 +286,8 @@ impl Pane {
         }
     }
 
-    /// Writes the end message of the program, `text`, in the live grid, and redraws.
-    /// The PTY loop has stopped, so nothing else writes there.
-    pub fn show_exit(&self, text: &str) {
+    /// Writes the message `text` on lines of its own in the live grid, and redraws.
+    pub fn show_message(&self, text: &str) {
         write_exit(&mut self.terminal.term.lock(), text);
         self.request_redraw();
     }
@@ -640,7 +648,7 @@ impl Pane {
             source,
             point,
             || self.terminal.foreground_program(),
-            || self.terminal.title_dir(),
+            || self.terminal.local_dir(),
         )?;
         Some(PathKey {
             pane: self.id,
@@ -666,7 +674,7 @@ impl Pane {
         );
         drop(timeline);
         known
-            .or_else(|| self.terminal.title_dir())
+            .or_else(|| self.terminal.local_dir())
             .into_iter()
             .collect()
     }

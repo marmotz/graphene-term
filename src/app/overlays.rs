@@ -276,7 +276,13 @@ impl Session {
 
     /// Opens the box renaming the tab `index`, prefilled with its shown title.
     pub(super) fn open_rename_tab(&mut self, index: usize) {
-        let Some(tab) = self.workspace.tabs().get(index) else {
+        // tmux names its windows.
+        let Some(tab) = self
+            .workspace
+            .tabs()
+            .get(index)
+            .filter(|tab| !tab.is_tmux())
+        else {
             return;
         };
         let pane = tab.active;

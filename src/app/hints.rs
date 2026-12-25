@@ -115,7 +115,7 @@ impl Session {
                         source,
                         lines,
                         || pane.terminal.foreground_program(),
-                        || pane.terminal.title_dir(),
+                        || pane.terminal.local_dir(),
                     )
                 },
             );

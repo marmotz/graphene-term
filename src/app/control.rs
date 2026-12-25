@@ -176,7 +176,7 @@ impl Session {
             && self
                 .workspace
                 .panes()
-                .any(|(_, pane)| pane.terminal.foreground_program().is_some());
+                .any(|(_, pane)| pane.program_to_end().is_some());
         if keeps_programs(self.on_close, background) {
             self.close_keeping(event_loop);
         } else {
@@ -215,7 +215,7 @@ impl Session {
     }
 
     /// Gives up a gesture on the tabs or the panes, about to change under it.
-    fn end_drag(&mut self) {
+    pub(super) fn end_drag(&mut self) {
         match self.drag {
             Some(Drag::Pane { .. }) => self.cancel_pane_drag(),
             Some(Drag::Tab { .. } | Drag::Divider { .. }) => self.drag = None,
@@ -390,6 +390,7 @@ fn shape<P>(
     Shape {
         tabs: tabs
             .iter()
+            .filter(|tab| !tab.is_tmux())
             .map(|tab| {
                 let panes = tab.tree.leaves().into_iter().filter_map(uuid).collect();
                 (tab.id, panes)
@@ -506,6 +507,8 @@ fn tabs<P: TitleSource>(
         .tabs()
         .iter()
         .enumerate()
+        // The server knows nothing of the panes of tmux.
+        .filter(|(_, tab)| !tab.is_tmux())
         .map(|(index, tab)| TabInfo {
             id: tab.id,
             title: workspace.tab_title(index).unwrap_or_default(),

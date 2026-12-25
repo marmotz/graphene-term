@@ -323,14 +323,14 @@ mod tests {
     }
 
     fn session(detaching: bool) -> ControlSession {
-        ControlSession {
-            summary: Some(Summary {
-                name: "work".into(),
-                host: "prod.example.com".into(),
-                windows: 3,
-            }),
-            detaching,
-        }
+        let mut session = ControlSession::default();
+        session.summary = Some(Summary {
+            name: "work".into(),
+            host: "prod.example.com".into(),
+            windows: 3,
+        });
+        session.detaching = detaching;
+        session
     }
 
     fn laid_out(content: &TmuxCardContent, width: f32, height: f32, scale: f32) -> TmuxCardLayout {

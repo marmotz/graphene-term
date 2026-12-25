@@ -65,6 +65,8 @@ with the [keys of a text field](keybindings.md#text-fields).
 
 To move, split or resize several times in a row, or to manage tabs, bind a shortcut to the `panes`, `resize` or `tabs` [mode](keybindings.md#modes).
 
+The windows of a tmux session can be tabs too: see [tmux sessions](tmux.md).
+
 ## Pane title bar
 
 Every pane has a title bar at the top showing its title (set by the shell or the

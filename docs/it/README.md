@@ -33,6 +33,7 @@ in [Configurazione](configuration.md#generale).
 | [Snippet](snippets.md)                                     | Comandi salvati in file, inseriti dalla tavolozza dei comandi              |
 | [Editor degli snippet](snippet-editor.md)                  | Creare e modificare gli snippet nella scheda delle impostazioni |
 | [Quick terminal](quick-terminal.md)                        | Un terminale residente agganciato a un bordo dello schermo, mostrato da un comando |
+| [Sessioni tmux](tmux.md)                                   | Le finestre di `tmux -CC` come schede e riquadri: aprire, usare, lasciare |
 | [Controllo remoto](remote-control.md)                      | Controllare finestre, schede e riquadri dalla riga di comando o da uno script |
 
 ## Personalizzare Graphene

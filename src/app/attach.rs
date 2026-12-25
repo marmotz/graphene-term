@@ -235,6 +235,8 @@ impl Session {
             .workspace
             .tabs()
             .iter()
+            // As the snapshot, which the panes follow in order.
+            .filter(|tab| !tab.is_tmux())
             .flat_map(|tab| tab.tree.leaves())
             .map(|id| {
                 self.workspace

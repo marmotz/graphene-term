@@ -174,6 +174,24 @@ impl GridLayout {
         }
     }
 
+    /// The grid of `columns` x `lines` cells filling `rect` from its corner, without
+    /// padding nor margins: that of a tmux pane, whose size is not ours.
+    pub fn exact(rect: Rect, cell: CellSize, columns: usize, lines: usize) -> Self {
+        Self {
+            rect,
+            cell,
+            padding: 0.0,
+            origin: (0.0, 0.0),
+            margin: 0.0,
+            card_pad: 0.0,
+            chevron_width: 0.0,
+            bookmark_width: 0.0,
+            card_pad_right: 0.0,
+            columns: columns.max(MIN_COLUMNS),
+            lines: lines.max(MIN_SCREEN_LINES),
+        }
+    }
+
     /// Smallest rectangle size, in whole physical pixels, in which [`GridLayout::new`]
     /// lays out `columns` x `lines` cells: the inverse of `new`. Below the minimum grid
     /// size, `new` still lays out the minimum.
@@ -377,6 +395,23 @@ mod tests {
 
     fn layout() -> GridLayout {
         GridLayout::new(Rect::from_size(WIDTH, HEIGHT), CELL, 8.0)
+    }
+
+    #[test]
+    fn an_exact_grid_starts_at_the_corner_whatever_the_room() {
+        let rect = Rect {
+            x: 30.0,
+            y: 50.0,
+            width: 95.0,
+            height: 45.0,
+        };
+        let layout = GridLayout::exact(rect, CELL, 9, 2);
+        assert_eq!((layout.cell_x(0), layout.content_top()), (30.0, 50.0));
+        assert_eq!((layout.columns, layout.lines), (9, 2));
+        assert_eq!(layout.grid_right(), 120.0);
+        // Never under the minimum of a terminal.
+        let layout = GridLayout::exact(rect, CELL, 1, 1);
+        assert_eq!((layout.columns, layout.lines), (MIN_COLUMNS, 1));
     }
 
     #[test]

@@ -336,6 +336,8 @@ struct Session {
     tmux_too_old: Option<Option<String>>,
     /// The cards of the tmux control panes as drawn last, for the mouse.
     tmux_cards_drawn: Vec<TmuxCardLayout>,
+    /// The control pane of the tmux tab under the mouse, whose tooltip shows.
+    hovered_tmux_tab: Option<PaneId>,
     /// Whether the banner saying that the programs stop with the window shows: the
     /// panes run in this process, and the user did not close it.
     local_banner: bool,

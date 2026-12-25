@@ -704,6 +704,10 @@ tmux-force-exit = Forzar la salida
 # Banner. $version: the version of tmux.
 tmux-too-old = tmux { $version } es demasiado antiguo para tmux -CC: se requiere la versión 3.2 o posterior
 tmux-unreadable = No se puede leer la versión de tmux: tmux -CC requiere la versión 3.2 o posterior
+# Tooltip of a tmux tab. $session: the tmux session, $host: the machine it runs on.
+tmux-tab = Sesión de tmux { $session } en { $host }
+# Written in a pane of tmux where tmux -CC is started again.
+tmux-nested = tmux -CC no funciona en un panel de tmux: inicie tmux sin -CC
 
 ## Icono de las ventanas mantenidas en segundo plano
 

@@ -68,6 +68,11 @@ impl Session {
             }
             return;
         }
+        let tmux_tab = self.tmux_tab_under_mouse();
+        if tmux_tab != self.hovered_tmux_tab {
+            self.hovered_tmux_tab = tmux_tab;
+            self.window.request_redraw();
+        }
         let button = self.button_under_mouse();
         if button != self.hovered_button {
             self.hovered_button = button;
@@ -163,14 +168,14 @@ impl Session {
         let (x, y) = self.mouse_pixel();
         let layout = self.shown_layout();
         let metrics = self.ui_metrics(UiFont::Chrome);
-        chrome::button_at(Some(&self.tab_bar()), &layout.panes, x, y, metrics).or_else(
-            || match self.tmux_card_under_mouse()? {
+        chrome::button_at(Some(&self.tab_bar()), &layout, x, y, metrics).or_else(|| {
+            match self.tmux_card_under_mouse()? {
                 (pane, TmuxCardHit::Button(button)) => {
                     Some(chrome::ChromeButton::Tmux(pane, button))
                 }
                 (_, TmuxCardHit::Backdrop) => None,
-            },
-        )
+            }
+        })
     }
 
     /// Looks the link under the mouse up again when the grid cell under it changed, or
@@ -296,14 +301,15 @@ impl Session {
             .filter(|_| hovered.link.explicit && !self.tooltip_hidden)
     }
 
-    /// The link tooltip laid out near the mouse, `None` while no tooltip is shown.
+    /// The tooltip of the link, or of the tmux tab, under the mouse laid out near it, `None`
+    /// while no tooltip is shown.
     pub(super) fn tooltip_layout(&mut self) -> Option<TooltipLayout> {
         let uri = match self.tooltip_uri() {
             Some(uri) => uri.to_owned(),
             None if self.slow_view_hovered => {
                 i18n::text(self.lang, &Msg::StructuredSlow).to_string()
             }
-            None => return None,
+            None => self.tmux_tab_tooltip()?,
         };
         let size = self.window.inner_size();
         let metrics = self.ui_metrics(UiFont::Chrome);
@@ -329,6 +335,9 @@ impl Session {
         }
         self.update_pointer();
         self.slow_view_hovered = false;
+        if self.hovered_tmux_tab.take().is_some() {
+            self.window.request_redraw();
+        }
         if self.hovered_button.take().is_some() {
             self.window.request_redraw();
         }

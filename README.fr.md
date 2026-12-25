@@ -81,6 +81,9 @@ décommenter la ligne ci-dessous.
   commande, même après une mise à jour. Une icône de la zone de notification (la barre
   des menus sous macOS) les rouvre ou les arrête :
   [onglets et panneaux](docs/fr/tabs-and-panes.md#fermeture-et-confirmation).
+- **Sessions tmux** : lancez `tmux -CC` et les fenêtres et panes de la session deviennent des
+  onglets et des panneaux de Graphene, avec leur historique, même à travers `ssh` :
+  [sessions tmux](docs/fr/tmux.md).
 - **Pilotage** : depuis la ligne de commande ou un script, `graphene ctl` liste les
   fenêtres, onglets et panneaux avec leurs répertoires et leurs commandes en cours, ouvre
   des fenêtres et des onglets, avec un profil ou tout un layout, divise, ferme les panneaux ou leur donne le focus, y tape
@@ -203,6 +206,7 @@ machine de test et la façon de les reproduire sont dans
 | Programmes qui survivent à la fermeture ou au plantage de la fenêtre                        | ✅             | ❌               | ❌           | ⚠️¹⁰             | ❌               | ❌                    |
 | Lister les fenêtres, onglets et panneaux en ligne de commande                               | ✅             | ❌               | ⚠️²¹        | ✅               | ⚠️²²            | ❌                    |
 | Écrire dans un panneau et lire son texte depuis la ligne de commande                        | ✅             | ❌               | ⚠️²¹        | ✅               | ❌               | ❌                    |
+| Fenêtres tmux en onglets et panneaux (`tmux -CC`)                                           | ✅             | ❌               | ❌           | ✅               | ❌               | ❌                    |
 | **Interaction**                                                                             |                |                  |              |                  |                  |                       |
 | Liens cliquables (OSC 8 et URL détectées)                                                   | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
 | Hints au clavier : étiquettes sur les URL à l'écran pour les copier ou les ouvrir | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |

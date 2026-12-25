@@ -1559,6 +1559,13 @@ pub enum Msg {
     /// Banner of a tmux too old for its control mode: its version, `None` when it is
     /// unreadable.
     TmuxTooOld(Option<String>),
+    /// Tooltip of a tmux tab.
+    TmuxTab {
+        session: String,
+        host: String,
+    },
+    /// Written in a pane of tmux where `tmux -CC` is started again.
+    TmuxNested,
     // Icon of the windows kept in the background.
     /// Entry of the menu of the icon, and action of its notification: opens Graphene,
     /// which takes the detached windows back.
@@ -2621,6 +2628,12 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             args.set("version", version.as_str());
             "tmux-too-old"
         }
+        Msg::TmuxTab { session, host } => {
+            args.set("session", session.as_str());
+            args.set("host", host.as_str());
+            "tmux-tab"
+        }
+        Msg::TmuxNested => "tmux-nested",
         Msg::Reopen => "reopen",
         Msg::WindowsInBackground(count) => {
             args.set("count", *count);
@@ -3581,6 +3594,8 @@ mod tests {
             Msg::TmuxDetaching => 355,
             Msg::TmuxForceExit => 356,
             Msg::TmuxTooOld(_) => 357,
+            Msg::TmuxTab { .. } => 358,
+            Msg::TmuxNested => 359,
             Msg::SshHostPlaceholder => 211,
             Msg::SshHostAdd => 212,
             Msg::SshHostRemove => 213,
@@ -3773,7 +3788,7 @@ mod tests {
             Msg::CreateTrigger => 324,
         }
     }
-    const VARIANT_COUNT: usize = 358;
+    const VARIANT_COUNT: usize = 360;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -4495,6 +4510,11 @@ mod tests {
             Msg::TmuxForceExit,
             Msg::TmuxTooOld(Some("3.1c".into())),
             Msg::TmuxTooOld(None),
+            Msg::TmuxTab {
+                session: "work".into(),
+                host: "prod".into(),
+            },
+            Msg::TmuxNested,
         ]);
         messages.push(Msg::TipBadge);
         messages.extend(Tip::ALL.map(Msg::TipTitle));

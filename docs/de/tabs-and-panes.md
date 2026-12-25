@@ -70,6 +70,8 @@ Das Feld wird mit den [Tasten eines Textfelds](keybindings.md#textfelder) bearbe
 
 Um mehrmals hintereinander zu wechseln, zu teilen oder die Größe zu ändern oder Tabs zu verwalten, binden Sie ein Kürzel an den [Modus](keybindings.md#modi) `panes`, `resize` oder `tabs`.
 
+Die Fenster einer tmux-Sitzung können ebenfalls Tabs sein: siehe [tmux-Sitzungen](tmux.md).
+
 ## Titelleiste des Bereichs
 
 Jeder Bereich hat oben eine Titelleiste mit seinem Titel (von der Shell oder dem

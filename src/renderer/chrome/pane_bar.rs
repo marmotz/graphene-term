@@ -13,16 +13,23 @@ use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::terminal::progress::{self, ProgressBar, ProgressColors, ProgressView};
 use crate::theme::palette::{Palette, UiColors};
+use crate::workspace::tree::Layout;
 
 /// Height of a pane bar, in pixels: a line of interface text and its padding.
 pub fn height(metrics: UiMetrics) -> f32 {
     metrics.bar_height()
 }
 
-/// `pane` cut into its title bar, at the top, and the content under it. A pane lower
-/// than the bar is all bar.
-pub fn split(pane: Rect, metrics: UiMetrics) -> (Rect, Rect) {
-    let bar_height = height(metrics).min(pane.height).max(0.0);
+/// Height of the pane bars of `layout`, in pixels: that of its lines for a tmux window,
+/// whose bars take the place of the borders.
+pub fn height_in(layout: &Layout, metrics: UiMetrics) -> f32 {
+    layout.title_bar.unwrap_or_else(|| height(metrics))
+}
+
+/// `pane` cut into its title bar, at the top and `height` pixels high, and the content
+/// under it. A pane lower than the bar is all bar.
+pub fn split(pane: Rect, height: f32) -> (Rect, Rect) {
+    let bar_height = height.min(pane.height).max(0.0);
     let bar = Rect {
         height: bar_height,
         ..pane
@@ -93,9 +100,17 @@ impl PaneBarLayout {
         self
     }
 
-    /// The bar of the pane `pane` laid out in `rect`, titled `title`.
-    pub fn new(pane: PaneId, rect: Rect, title: String, active: bool, metrics: UiMetrics) -> Self {
-        let (bar, _) = split(rect, metrics);
+    /// The bar of the pane `pane` laid out in `rect`, titled `title` and `height` pixels
+    /// high.
+    pub fn new(
+        pane: PaneId,
+        rect: Rect,
+        title: String,
+        active: bool,
+        height: f32,
+        metrics: UiMetrics,
+    ) -> Self {
+        let (bar, _) = split(rect, height);
         let padding = metrics.padding();
         let side = metrics.line_height.min(bar.width).min(bar.height).max(0.0);
         let close = Rect {
@@ -164,16 +179,12 @@ fn title_width(close: Rect, title_x: f32, room: f32, metrics: UiMetrics) -> f32 
     (close.x - metrics.padding() / 2.0 - room - title_x).max(0.0)
 }
 
-/// The bar under the pixel `(x, y)` among the panes `panes` (pane and rectangle, as a
-/// split layout gives them): its pane and what the pixel is over.
-pub fn hit_at(
-    panes: &[(PaneId, Rect)],
-    x: f32,
-    y: f32,
-    metrics: UiMetrics,
-) -> Option<(PaneId, PaneBarHit)> {
-    panes.iter().find_map(|&(pane, rect)| {
-        PaneBarLayout::new(pane, rect, String::new(), false, metrics)
+/// The bar under the pixel `(x, y)` among the panes of `layout`: its pane and what the
+/// pixel is over.
+pub fn hit_at(layout: &Layout, x: f32, y: f32, metrics: UiMetrics) -> Option<(PaneId, PaneBarHit)> {
+    let height = height_in(layout, metrics);
+    layout.panes.iter().find_map(|&(pane, rect)| {
+        PaneBarLayout::new(pane, rect, String::new(), false, height, metrics)
             .hit(x, y)
             .map(|hit| (pane, hit))
     })
@@ -253,7 +264,7 @@ mod tests {
 
     #[test]
     fn split_puts_the_bar_on_top_and_the_content_under_it() {
-        let (bar, content) = split(pane(), METRICS);
+        let (bar, content) = split(pane(), height(METRICS));
         assert_eq!(
             bar,
             Rect {
@@ -280,7 +291,7 @@ mod tests {
             height: 10.0,
             ..pane()
         };
-        let (bar, content) = split(low, METRICS);
+        let (bar, content) = split(low, height(METRICS));
         assert_eq!(bar, low);
         assert_eq!(content.height, 0.0);
         assert_eq!(content.y, low.y + low.height);
@@ -288,7 +299,14 @@ mod tests {
 
     #[test]
     fn title_and_close_button_sit_in_the_bar() {
-        let bar = PaneBarLayout::new(PaneId(3), pane(), "vim".to_owned(), true, METRICS);
+        let bar = PaneBarLayout::new(
+            PaneId(3),
+            pane(),
+            "vim".to_owned(),
+            true,
+            height(METRICS),
+            METRICS,
+        );
         assert_eq!(bar.pane, PaneId(3));
         assert!(bar.active);
         assert_eq!(bar.rect.height, 30.0);
@@ -310,7 +328,14 @@ mod tests {
 
     #[test]
     fn a_badge_takes_its_room_from_the_title() {
-        let plain = PaneBarLayout::new(PaneId(3), pane(), "vim".to_owned(), false, METRICS);
+        let plain = PaneBarLayout::new(
+            PaneId(3),
+            pane(),
+            "vim".to_owned(),
+            false,
+            height(METRICS),
+            METRICS,
+        );
         // At 0, the bar is unchanged.
         assert_eq!(plain.clone().with_badge(0, METRICS), plain);
         let bar = plain.clone().with_badge(12, METRICS);
@@ -332,8 +357,15 @@ mod tests {
             width: 40.0,
             ..pane()
         };
-        let bar = PaneBarLayout::new(PaneId(1), narrow, "t".to_owned(), false, METRICS)
-            .with_badge(5, METRICS);
+        let bar = PaneBarLayout::new(
+            PaneId(1),
+            narrow,
+            "t".to_owned(),
+            false,
+            height(METRICS),
+            METRICS,
+        )
+        .with_badge(5, METRICS);
         assert_eq!(bar.title_width, 0.0);
     }
 
@@ -343,14 +375,28 @@ mod tests {
             width: 20.0,
             ..pane()
         };
-        let bar = PaneBarLayout::new(PaneId(1), narrow, "title".to_owned(), false, METRICS);
+        let bar = PaneBarLayout::new(
+            PaneId(1),
+            narrow,
+            "title".to_owned(),
+            false,
+            height(METRICS),
+            METRICS,
+        );
         assert_eq!(bar.title_width, 0.0);
         assert!(bar.close.width <= narrow.width);
     }
 
     #[test]
     fn hit_finds_the_close_button_before_the_title() {
-        let bar = PaneBarLayout::new(PaneId(1), pane(), "t".to_owned(), false, METRICS);
+        let bar = PaneBarLayout::new(
+            PaneId(1),
+            pane(),
+            "t".to_owned(),
+            false,
+            height(METRICS),
+            METRICS,
+        );
         let (cx, cy) = (bar.close.x + 1.0, bar.close.y + 1.0);
         assert_eq!(bar.hit(cx, cy), Some(PaneBarHit::Close));
         assert_eq!(bar.hit(bar.title_x, cy), Some(PaneBarHit::Title));
@@ -371,12 +417,23 @@ mod tests {
     #[test]
     fn hit_at_finds_the_bar_of_the_pane_under_the_pixel() {
         let right = Rect { x: 500.0, ..pane() };
-        let panes = [(PaneId(1), pane()), (PaneId(2), right)];
+        let panes = Layout {
+            panes: vec![(PaneId(1), pane()), (PaneId(2), right)],
+            ..Layout::default()
+        };
         assert_eq!(
             hit_at(&panes, 120.0, 60.0, METRICS),
             Some((PaneId(1), PaneBarHit::Title))
         );
-        let close = PaneBarLayout::new(PaneId(2), right, String::new(), false, METRICS).close;
+        let close = PaneBarLayout::new(
+            PaneId(2),
+            right,
+            String::new(),
+            false,
+            height(METRICS),
+            METRICS,
+        )
+        .close;
         assert_eq!(
             hit_at(&panes, close.x + 1.0, close.y + 1.0, METRICS),
             Some((PaneId(2), PaneBarHit::Close))
@@ -384,7 +441,28 @@ mod tests {
         // The content under the bars and the space outside the panes have no bar.
         assert_eq!(hit_at(&panes, 120.0, 200.0, METRICS), None);
         assert_eq!(hit_at(&panes, 50.0, 60.0, METRICS), None);
-        assert_eq!(hit_at(&[], 120.0, 60.0, METRICS), None);
+        assert_eq!(hit_at(&Layout::default(), 120.0, 60.0, METRICS), None);
+    }
+
+    #[test]
+    fn the_bars_of_a_tmux_window_are_one_line_high() {
+        let layout = Layout {
+            panes: vec![(PaneId(1), pane())],
+            title_bar: Some(17.0),
+            ..Layout::default()
+        };
+        assert_eq!(height_in(&layout, METRICS), 17.0);
+        assert_eq!(height_in(&Layout::default(), METRICS), height(METRICS));
+        let bar = PaneBarLayout::new(PaneId(1), pane(), "t".into(), true, 17.0, METRICS);
+        assert_eq!(bar.rect.height, 17.0);
+        // The button shrinks to the bar, centered with the title.
+        assert_eq!((bar.close.y, bar.close.height), (50.0, 17.0));
+        assert!((bar.title_y + METRICS.line_height / 2.0 - 58.5).abs() <= 1.0);
+        assert_eq!(
+            hit_at(&layout, 120.0, 66.0, METRICS),
+            Some((PaneId(1), PaneBarHit::Title))
+        );
+        assert_eq!(hit_at(&layout, 120.0, 68.0, METRICS), None);
     }
 
     #[test]

@@ -69,6 +69,8 @@ onglet commence avec le titre automatique. La boîte se modifie avec les
 
 Pour vous déplacer, diviser ou redimensionner plusieurs fois de suite, ou gérer les onglets, liez un raccourci au [mode](keybindings.md#modes) `panes`, `resize` ou `tabs`.
 
+Les fenêtres d'une session tmux peuvent aussi être des onglets : voir [Sessions tmux](tmux.md).
+
 ## Barre de titre d'un panneau
 
 Chaque panneau a en haut une barre de titre qui affiche son titre (défini par le shell

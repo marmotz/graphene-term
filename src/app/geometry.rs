@@ -17,8 +17,8 @@ use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::terminal::pane::{self, Pane};
 use crate::terminal::progress::ProgressColors;
-use crate::workspace::DIVIDER_THICKNESS;
 use crate::workspace::tree::{Geometry, Layout};
+use crate::workspace::{DIVIDER_THICKNESS, Tab};
 
 use super::{DEFAULT_TITLE, Drag, Session};
 
@@ -146,6 +146,8 @@ impl Session {
             self.ui_metrics(UiFont::Chrome),
         );
         bar.set_badges(&badges);
+        let tmux: Vec<_> = self.workspace.tabs().iter().map(Tab::is_tmux).collect();
+        bar.set_tmux(&tmux);
         let now = Instant::now();
         let progress: Vec<_> = (0..count)
             .map(|index| {
@@ -181,6 +183,7 @@ impl Session {
         let metrics = self.ui_metrics(UiFont::Chrome);
         let colors = self.progress_colors();
         let now = Instant::now();
+        let height = pane_bar::height_in(layout, metrics);
         layout
             .panes
             .iter()
@@ -194,9 +197,10 @@ impl Session {
                     .workspace
                     .pane_progress(id)
                     .map(|progress| self.progress_view(progress, now));
-                let mut bar = PaneBarLayout::new(id, rect, title, Some(id) == active, metrics)
-                    .with_badge(unseen, metrics)
-                    .with_progress(progress, colors, metrics);
+                let mut bar =
+                    PaneBarLayout::new(id, rect, title, Some(id) == active, height, metrics)
+                        .with_badge(unseen, metrics)
+                        .with_progress(progress, colors, metrics);
                 let (rules, profile) = self.workspace.pane(id).map_or((&[][..], None), |pane| {
                     (&pane.rule_profiles[..], pane.profile.as_deref())
                 });
@@ -220,6 +224,7 @@ impl Session {
     pub(super) fn search_bars(&mut self, layout: &Layout) -> Vec<SearchBarLayout> {
         let metrics = self.ui_metrics(UiFont::Chrome);
         let lang = self.lang;
+        let height = pane_bar::height_in(layout, metrics);
         let renderer = &mut self.renderer;
         layout
             .panes
@@ -228,7 +233,7 @@ impl Session {
                 let pane = self.workspace.pane(id)?;
                 let search = pane.search.as_ref()?;
                 let filters = search::filters_available(&pane::lock(&pane.terminal.timeline));
-                let (_, content) = pane_bar::split(rect, metrics);
+                let (_, content) = pane_bar::split(rect, height);
                 Some(SearchBarLayout::new(
                     id,
                     content,
@@ -296,6 +301,6 @@ impl Session {
         x: f32,
         y: f32,
     ) -> Option<(PaneId, PaneBarHit)> {
-        pane_bar::hit_at(&layout.panes, x, y, self.ui_metrics(UiFont::Chrome))
+        pane_bar::hit_at(layout, x, y, self.ui_metrics(UiFont::Chrome))
     }
 }
