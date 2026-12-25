@@ -174,6 +174,26 @@ error: could not compile `app`
 
 Los bloques necesitan la [integración con el shell](command-blocks.md#integración-con-el-shell).
 
+## Actuar sobre una ventana separada
+
+Una ventana cerrada conservando sus programas en segundo plano también responde, sin abrirse:
+
+```bash
+graphene ctl get-text --match title:build
+graphene ctl show --match title:build
+```
+
+- `send-text`, `send-key` y `get-text` funcionan como en una ventana abierta.
+- `close` detiene los programas del panel, la pestaña o la ventana, sea cual sea el valor de
+  `on_close`.
+- `show` vuelve a abrir la ventana, con sus programas aún en ejecución. Una ventana ya
+  abierta queda como está, pero `show` se rechaza en un
+  [quick terminal](quick-terminal.md) abierto.
+- `new-tab`, `split` y `focus` se rechazan: vuelva a abrir antes la ventana con `show`.
+
+`get-text` y `send-key` recorren toda la salida conservada del panel: tras una salida muy
+larga, pueden tardar unos segundos. Se abandonan con un error al cabo de 10 segundos.
+
 ## Usarlo en un script
 
 `--json` muestra un objeto JSON. El de `list` contiene `windows`, cada una con sus `tabs`,
@@ -228,11 +248,11 @@ El cambio se aplica al comando siguiente, sin reiniciar Graphene.
 
 ## Límites
 
-- Una ventana separada solo se lista: vuelva a abrirla antes de actuar sobre ella o leerla.
 - Un historial de más de unos 80 MB, colores incluidos, se rechaza: lea la pantalla o un
   bloque.
 - Una ventana que no responde en 2 segundos se abandona con un error, pero aún puede
-  realizar la acción más tarde. Una ventana nueva tiene 10 segundos para abrirse.
+  realizar la acción más tarde. Una ventana nueva, o reabierta, tiene 10 segundos
+  para abrirse.
 - Una ventana que ejecuta ella misma sus programas, como dice el aviso en su parte superior
   (consulte [Cierre](tabs-and-panes.md#cierre-y-confirmación)), no se lista.
 - Tras una actualización de Graphene, el primer `graphene ctl` pasa el proceso en segundo

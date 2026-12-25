@@ -309,6 +309,12 @@ impl OutputReader {
         self.graphics.set_inline_media(inline);
     }
 
+    /// Leaves alone the image sources that reading them deletes: the output is parsed for
+    /// its text only, and a window may still show the images.
+    pub fn keep_image_sources(&mut self) {
+        self.graphics.set_keep_sources(true);
+    }
+
     /// Whether the images are rewritten in line (see [`OutputReader::set_inline_images`]).
     pub fn inline_images(&self) -> bool {
         self.graphics.inline_media()

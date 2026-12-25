@@ -5,12 +5,15 @@
 //! titles live in the windows. It relays [`Action::Describe`] to each attached window
 //! and puts their answers together with what it reads in the layout blob of the
 //! detached ones. An action on a pane, a tab or a window is resolved on that state, then
-//! relayed to the window concerned. Nothing blocks its loop: a request waits in
-//! [`Relays`] for the windows, [`RELAY_TIMEOUT`] at most for each of the two steps.
+//! relayed to the window concerned, or done here for a detached one
+//! ([`replays`](super::replays) when its output must be read). Nothing blocks its loop: a
+//! request waits in [`Relays`] for the windows, [`RELAY_TIMEOUT`] at most for each of the
+//! two steps.
 //!
 //! The server never starts a window itself, for its display, folder and environment are
 //! not those of the command: it has the `graphene ctl` that wants one do it
-//! ([`Reply::Open`]), and recognizes the window by its token.
+//! ([`Reply::Open`]), and recognizes the window by its token. It does the same to open a
+//! detached window again ([`Reply::Attach`]).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -21,8 +24,8 @@ use uuid::Uuid;
 use super::Server;
 use super::registry::{ClientId, Window};
 use crate::mux::control::{
-    Action, ControlError, Created, Level, PaneInfo, Reply, Request, Snapshot, TabInfo, Target,
-    WindowInfo, target,
+    Action, ControlError, Created, Kind, Level, PaneInfo, Reply, Request, Snapshot, TabInfo,
+    Target, WindowInfo, target,
 };
 use crate::mux::layout::Layout;
 use crate::mux::protocol::{CONTROL_HANDOFF_FORMAT, ServerMessage, ServerPaneId, WindowId};
@@ -54,6 +57,15 @@ pub(super) struct Relays {
     lists: Vec<PendingList>,
     actions: Vec<PendingAction>,
     windows: Vec<PendingWindow>,
+    shows: Vec<PendingShow>,
+}
+
+/// A detached window that a `graphene ctl` was told to open again.
+struct PendingShow {
+    client: ClientId,
+    request: u64,
+    window: WindowId,
+    deadline: Instant,
 }
 
 /// A window that a `graphene ctl` was told to start.
@@ -117,6 +129,7 @@ impl Relays {
             .map(|list| list.deadline)
             .chain(self.actions.iter().map(|action| action.deadline))
             .chain(self.windows.iter().map(|window| window.deadline))
+            .chain(self.shows.iter().map(|show| show.deadline))
             .map(|deadline| deadline.saturating_duration_since(now))
             .min()
     }
@@ -188,7 +201,7 @@ fn shown_in(window: Uuid, info: &WindowInfo) -> Option<Created> {
 /// The level `action` applies to on `target`, `None` for one that is not relayed.
 fn level_of(action: &Action, target: &Target) -> Option<Level> {
     match action {
-        Action::NewTab { .. } => Some(Level::Window),
+        Action::NewTab { .. } | Action::Show => Some(Level::Window),
         Action::Split { .. }
         | Action::SendText { .. }
         | Action::SendKey { .. }
@@ -332,7 +345,7 @@ impl Server {
     /// `request` of `id`, a `list` or `action`: [`Server::settle_controls`] goes on once
     /// they answered. An action whose window is known only asks that one, so that
     /// another one, stuck, does not hold it back.
-    fn describe_windows(
+    pub(super) fn describe_windows(
         &mut self,
         id: ClientId,
         request: u64,
@@ -409,8 +422,11 @@ impl Server {
     /// Goes on with the requests that wait for nothing more at `now`: every window asked
     /// answered or left, or the time is up. Called at the end of each turn of the loop.
     pub(super) fn settle_controls(&mut self, now: Instant) {
+        // Before the lists: an action may be handed to the window that took its pane back.
+        self.settle_replays(now);
         self.settle_actions(now);
         self.settle_windows(now);
+        self.settle_shows(now);
         let mut lists = std::mem::take(&mut self.relays.lists);
         lists.retain_mut(|list| {
             if !self.clients.contains_key(&list.client) {
@@ -437,6 +453,7 @@ impl Server {
             false
         });
         self.relays.lists = lists;
+        self.start_replays();
     }
 
     /// Answers the actions whose window answered or left, or whose time is up at `now`.
@@ -496,8 +513,36 @@ impl Server {
         self.relays.windows = windows;
     }
 
+    /// Answers the requests whose window was taken back or closed, or whose time is up at
+    /// `now`.
+    fn settle_shows(&mut self, now: Instant) {
+        let mut shows = std::mem::take(&mut self.relays.shows);
+        shows.retain(|show| {
+            if !self.clients.contains_key(&show.client) {
+                return false;
+            }
+            let result = match self.registry.get(show.window) {
+                None => Err(ControlError::WindowGone),
+                Some(window) if window.client.is_some() => Ok(Reply::Done),
+                Some(_) if now >= show.deadline => {
+                    log::warn!("the window {} was not taken back", show.window.0);
+                    Err(ControlError::NotOpened)
+                }
+                Some(_) => return true,
+            };
+            self.answer(show.client, show.request, result);
+            false
+        });
+        self.relays.shows = shows;
+    }
+
     /// Answers the request numbered `request` of `id` at once.
-    fn answer(&mut self, id: ClientId, request: u64, result: Result<Reply, ControlError>) {
+    pub(super) fn answer(
+        &mut self,
+        id: ClientId,
+        request: u64,
+        result: Result<Reply, ControlError>,
+    ) {
         self.reply(id, request, result);
         if let Some(client) = self.clients.get_mut(&id) {
             client.flush();
@@ -505,7 +550,7 @@ impl Server {
     }
 
     /// Finds in `snapshot` what the request `list` designates for `action`, and relays it
-    /// to its window with the ids found.
+    /// to its window with the ids found, or does it when the window is detached.
     fn relay(
         &mut self,
         list: &PendingList,
@@ -513,12 +558,21 @@ impl Server {
         snapshot: &Snapshot,
         now: Instant,
     ) -> Result<(), ControlError> {
-        let (window, target) = {
-            let owner = list
-                .owner
-                .and_then(|owner| self.registry.get(owner))
-                .map(|window| window.uuid);
-            resolve(snapshot, &action, &list.target, owner)?
+        let owner = list
+            .owner
+            .and_then(|owner| self.registry.get(owner))
+            .map(|window| window.uuid);
+        let (window, target) = match resolve(snapshot, &action, &list.target, owner)? {
+            Destination::Attached { window, target } => (window, target),
+            Destination::Shown => {
+                self.answer(list.client, list.request, Ok(Reply::Done));
+                return Ok(());
+            }
+            Destination::Detached {
+                window,
+                kind,
+                panes,
+            } => return self.do_detached(list, action, window, kind, &panes, now),
         };
         let (window, asked) = self
             .registry
@@ -542,6 +596,58 @@ impl Server {
             result: None,
             deadline: now + RELAY_TIMEOUT,
         });
+        Ok(())
+    }
+
+    /// Does `action`, asked by `list`, on `panes`, those it applies to in the detached
+    /// window `window` of this `kind`.
+    fn do_detached(
+        &mut self,
+        list: &PendingList,
+        action: Action,
+        window: Uuid,
+        kind: Kind,
+        panes: &[Uuid],
+        now: Instant,
+    ) -> Result<(), ControlError> {
+        let (client, request) = (list.client, list.request);
+        let panes: Vec<_> = self
+            .panes
+            .iter()
+            .filter(|(_, pane)| panes.contains(&pane.uuid))
+            .map(|(id, _)| *id)
+            .collect();
+        match action {
+            Action::Show => {
+                let (id, _) = self
+                    .registry
+                    .windows()
+                    .iter()
+                    .find(|(_, state)| state.uuid == window)
+                    .ok_or(ControlError::WindowGone)?;
+                let window = *id;
+                self.relays.shows.push(PendingShow {
+                    client,
+                    request,
+                    window,
+                    deadline: now + OPEN_TIMEOUT,
+                });
+                let window = window.0;
+                self.answer(client, request, Ok(Reply::Attach { window, kind }));
+            }
+            Action::Close => {
+                // The window goes with its last pane.
+                for pane in panes {
+                    self.registry.remove_pane(pane);
+                    self.close_pane(pane);
+                }
+                self.answer(client, request, Ok(Reply::Done));
+            }
+            action => {
+                let pane = panes.first().ok_or(ControlError::NotFound)?;
+                self.act_on_detached(client, request, *pane, action);
+            }
+        }
         Ok(())
     }
 
@@ -631,15 +737,29 @@ impl Server {
     }
 }
 
-/// The id of the window to relay `action` to, and its target there: the one thing that
-/// `target` designates in `snapshot`, by its id. `owner` is the window of the pane
-/// designated, when the server knows it.
+/// Where an action is done.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Destination {
+    /// In the attached window of this id, with its target there.
+    Attached { window: Uuid, target: Target },
+    /// Nowhere: the window to show is.
+    Shown,
+    /// By the server, on `panes` of the detached window `window`.
+    Detached {
+        window: Uuid,
+        kind: Kind,
+        panes: Vec<Uuid>,
+    },
+}
+
+/// Where to do `action`, on the one thing that `target` designates in `snapshot`, by its
+/// id. `owner` is the window of the pane designated, when the server knows it.
 fn resolve(
     snapshot: &Snapshot,
     action: &Action,
     target: &Target,
     owner: Option<Uuid>,
-) -> Result<(Uuid, Target), ControlError> {
+) -> Result<Destination, ControlError> {
     let level = level_of(action, target).ok_or(ControlError::Unsupported)?;
     // The window that had the focus last may be one that did not answer: no guess.
     if !target.is_explicit()
@@ -655,7 +775,29 @@ fn resolve(
         error => error,
     })?;
     if !found.window.attached {
-        return Err(ControlError::Detached);
+        let panes = |tab: &TabInfo| tab.panes.iter().map(|pane| pane.id).collect::<Vec<_>>();
+        return match action {
+            // They need the layout, which only a window changes.
+            Action::NewTab { .. } | Action::Split { .. } | Action::Focus => {
+                Err(ControlError::Detached)
+            }
+            _ => Ok(Destination::Detached {
+                window: found.window.id,
+                kind: found.window.kind,
+                panes: match level {
+                    Level::Window => found.window.tabs.iter().flat_map(panes).collect(),
+                    Level::Tab => panes(found.tab),
+                    Level::Pane => vec![found.pane.id],
+                },
+            }),
+        };
+    }
+    if *action == Action::Show {
+        return match found.window.kind {
+            Kind::Normal => Ok(Destination::Shown),
+            // It may be hidden.
+            Kind::Quick => Err(ControlError::Unsupported),
+        };
     }
     let mut relayed = Target::default();
     match level {
@@ -663,7 +805,10 @@ fn resolve(
         Level::Tab => relayed.tab = Some(found.tab.id),
         Level::Pane => relayed.pane = Some(found.pane.id),
     }
-    Ok((found.window.id, relayed))
+    Ok(Destination::Attached {
+        window: found.window.id,
+        target: relayed,
+    })
 }
 
 /// The state of the detached window `window`, saved as `layout`: `running` tells the id,
@@ -763,7 +908,6 @@ fn leaves(node: &NodeSnapshot) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mux::control::Kind;
     use crate::mux::layout::PaneLayout;
     use crate::state::session::{SESSION_VERSION, TabSnapshot, WindowKind, WindowSnapshot};
     use crate::state::window_state::WindowState;
@@ -1011,9 +1155,12 @@ mod tests {
             ],
         };
         let relayed = |snapshot: &Snapshot, action: &Action, target: &Target| {
-            resolve(snapshot, action, target, None).map(|(window, target)| {
-                assert_eq!(window, Uuid::from_u128(1));
-                (target.window, target.tab, target.pane)
+            resolve(snapshot, action, target, None).map(|destination| match destination {
+                Destination::Attached { window, target } => {
+                    assert_eq!(window, Uuid::from_u128(1));
+                    (target.window, target.tab, target.pane)
+                }
+                other => panic!("not relayed: {other:?}"),
             })
         };
         let new_tab = Action::NewTab {
@@ -1034,14 +1181,6 @@ mod tests {
             relayed(&snapshot, &Action::Focus, &by_tab),
             Ok((None, id(11), None))
         );
-        let detached = Target {
-            pane: id(211),
-            ..Target::default()
-        };
-        assert_eq!(
-            relayed(&snapshot, &Action::Close, &detached),
-            Err(ControlError::Detached)
-        );
         // The silent window may be the one that had the focus last.
         snapshot.windows.push(WindowInfo {
             id: Uuid::from_u128(3),
@@ -1057,6 +1196,74 @@ mod tests {
             relayed(&snapshot, &Action::Close, &by_tab),
             Ok((None, id(11), None))
         );
+    }
+
+    #[test]
+    fn the_server_acts_on_the_panes_of_a_detached_window() {
+        use crate::mux::control::tests::{pane, tab, window};
+        let id = |id| Some(Uuid::from_u128(id));
+        let one = |id| pane(id, "", "/", None);
+        let mut kept = window(
+            2,
+            None,
+            vec![
+                tab(21, "", 1, vec![one(211), one(212)]),
+                tab(22, "", 0, vec![one(221)]),
+            ],
+        );
+        kept.attached = false;
+        let mut open = window(1, Some(5), vec![tab(11, "", 0, vec![one(111)])]);
+        open.kind = Kind::Quick;
+        let mut snapshot = Snapshot {
+            windows: vec![kept, open],
+        };
+        let panes = |action: &Action, target: &Target| {
+            resolve(&snapshot, action, target, None).map(|destination| match destination {
+                Destination::Detached { window, panes, .. } => {
+                    assert_eq!(window, Uuid::from_u128(2));
+                    panes.iter().map(Uuid::as_u128).collect::<Vec<_>>()
+                }
+                other => panic!("not detached: {other:?}"),
+            })
+        };
+        let by_window = Target {
+            window: id(2),
+            ..Target::default()
+        };
+        let by_tab = Target {
+            tab: id(21),
+            ..Target::default()
+        };
+        let by_pane = Target {
+            pane: id(211),
+            ..Target::default()
+        };
+        let close = Action::Close;
+        assert_eq!(panes(&close, &by_window), Ok(vec![211, 212, 221]));
+        assert_eq!(panes(&close, &by_tab), Ok(vec![211, 212]));
+        assert_eq!(panes(&close, &by_pane), Ok(vec![211]));
+        assert_eq!(panes(&Action::Show, &by_pane), Ok(vec![211, 212, 221]));
+        let text = Action::SendText { text: "a".into() };
+        assert_eq!(panes(&text, &by_tab), Ok(vec![212]));
+        let split = Action::Split {
+            side: Default::default(),
+            share: Default::default(),
+            launch: Default::default(),
+        };
+        assert_eq!(panes(&split, &by_pane), Err(ControlError::Detached));
+        assert_eq!(panes(&Action::Focus, &by_tab), Err(ControlError::Detached));
+
+        // An open window is shown already, but the quick terminal may be hidden.
+        let show = |snapshot: &Snapshot| {
+            let target = Target {
+                window: id(1),
+                ..Target::default()
+            };
+            resolve(snapshot, &Action::Show, &target, None)
+        };
+        assert_eq!(show(&snapshot), Err(ControlError::Unsupported));
+        snapshot.windows[1].kind = Kind::Normal;
+        assert_eq!(show(&snapshot), Ok(Destination::Shown));
     }
 
     #[test]

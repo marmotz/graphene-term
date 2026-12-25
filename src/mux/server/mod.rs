@@ -12,12 +12,14 @@
 //! While a window is detached, the server shows an icon ([`tray`]) whose menu reopens
 //! Graphene or stops the programs of the detached windows.
 //!
-//! `graphene ctl` connects too, to list the windows ([`control`]).
+//! `graphene ctl` connects too, to list the windows and act on them ([`control`]). The
+//! panes of the detached ones are read in a thread ([`replays`]).
 
 mod control;
 mod handoff;
 mod pty;
 mod registry;
+mod replays;
 mod tray;
 mod wake;
 
@@ -37,6 +39,7 @@ use self::control::{Relays, Role};
 use self::handoff::{Header, KeptState, PaneState, WindowState};
 use self::pty::{PanePty, pty_size};
 use self::registry::{ClientId, Registry, Window};
+use self::replays::Replays;
 use self::tray::Tray;
 use self::wake::Wake;
 use super::client::close_on_exec_from;
@@ -420,6 +423,8 @@ struct Server {
     registry: Registry,
     /// What `graphene ctl` waits for the windows to answer.
     relays: Relays,
+    /// What it waits for in the detached panes.
+    replays: Replays,
     next_client: u64,
     next_pane: u64,
     started: Instant,
@@ -447,6 +452,7 @@ impl Server {
             panes: BTreeMap::new(),
             registry: Registry::new(),
             relays: Relays::default(),
+            replays: Replays::default(),
             next_client: 0,
             next_pane: 0,
             started: Instant::now(),
@@ -604,6 +610,7 @@ impl Server {
         startup
             .into_iter()
             .chain(self.relays.timeout(now))
+            .chain(self.replays.timeout(now))
             .min()
             // Rounded up, not to wake right before the deadline.
             .map_or(-1, |wait| {

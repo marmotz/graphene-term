@@ -72,6 +72,7 @@ enum Verb {
     SendText,
     SendKey,
     GetText,
+    Show,
 }
 
 impl Verb {
@@ -81,7 +82,7 @@ impl Verb {
     }
 }
 
-const ACTIONS: [ActionSpec; 9] = [
+const ACTIONS: [ActionSpec; 10] = [
     ActionSpec {
         verb: Verb::List,
         name: "list",
@@ -142,7 +143,7 @@ new pane runs <program>, or your shell without one.
         help: "\
 Closes the target without asking, even while a program runs in it: the window of
 --window, the tab of --tab, else a pane. A window keeps its programs in the background
-only when window.on_close is \"keep\".
+only when window.on_close is \"keep\"; what is closed in a detached window stops.
 ",
     },
     ActionSpec {
@@ -190,6 +191,16 @@ Prints the text of the target pane: its screen, or what one of these options ask
   --block <number>     A finished command: its command line, its output and its exit code;
                        1 is the last one, 2 the one before
   --ansi               Keep the colors and the text attributes, as ANSI sequences
+",
+    },
+    ActionSpec {
+        verb: Verb::Show,
+        name: "show",
+        usage: "[target] [options]",
+        summary: "Open a detached window again",
+        help: "\
+Opens the target window again when it is detached, with its programs still running. Does
+nothing to a window already open.
 ",
     },
 ];
@@ -461,6 +472,7 @@ impl Extras {
                 range: self.range.unwrap_or_default(),
                 ansi: self.ansi,
             },
+            Verb::Show => Action::Show,
         })
     }
 }
@@ -551,9 +563,13 @@ pub fn output(reply: Reply, json: bool) -> String {
         Reply::Block(block) if json => to_json(&block),
         Reply::Block(block) => block_lines(&block),
         // The server asks the windows for the first one, and never forwards it; the
-        // client answers the second itself.
-        Reply::Described(_) | Reply::Open { .. } | Reply::Done if json => "{}\n".to_owned(),
-        Reply::Described(_) | Reply::Open { .. } | Reply::Done => String::new(),
+        // client answers the next two itself.
+        Reply::Described(_) | Reply::Open { .. } | Reply::Attach { .. } | Reply::Done if json => {
+            "{}\n".to_owned()
+        }
+        Reply::Described(_) | Reply::Open { .. } | Reply::Attach { .. } | Reply::Done => {
+            String::new()
+        }
     }
 }
 
@@ -853,6 +869,12 @@ mod tests {
     }
 
     #[test]
+    fn show_takes_a_target_and_no_option() {
+        assert_eq!(action(&["show", "--window", ID]), (Action::Show, false));
+        assert_eq!(output(Reply::Done, false), "");
+    }
+
+    #[test]
     fn texts_are_printed_as_they_are_or_as_json() {
         let json =
             |reply| -> serde_json::Value { serde_json::from_str(&output(reply, true)).unwrap() };
@@ -981,6 +1003,7 @@ mod tests {
             (&["get-text", "--screen", "--history"], "takes one of"),
             (&["get-text", "--", "x"], "unknown argument '--'"),
             (&["list", "--ansi"], "unknown argument '--ansi'"),
+            (&["show", "--cwd", "/"], "unknown argument '--cwd'"),
         ] {
             let error = parsed(args).expect_err(expected);
             assert!(error.contains(expected), "{args:?}: {error}");

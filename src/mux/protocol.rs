@@ -1401,6 +1401,17 @@ mod tests {
                 request: 15,
                 result: Err(ControlError::NoBlock { count: 3 }),
             },
+            ServerMessage::ControlReply {
+                request: 16,
+                result: Ok(Reply::Attach {
+                    window: 4,
+                    kind: Kind::Quick,
+                }),
+            },
+            ServerMessage::ControlReply {
+                request: 17,
+                result: Err(ControlError::ReplayTimeout),
+            },
         ]
     }
 

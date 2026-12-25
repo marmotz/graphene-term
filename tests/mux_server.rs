@@ -16,9 +16,10 @@ use std::time::{Duration, Instant};
 
 use graphene::mux_protocol::{
     Action, AttachedPane, AttachedWindow, BlockStatus, BlockText, CONTROL_HANDOFF_FORMAT,
-    ClientMessage, ControlError, Created, HANDOFF_FORMAT, Hello, KEEP_HANDOFF_FORMAT, PaneInfo,
-    PaneLaunch, PtySize, Reply, Request, ServerMessage, ServerPaneId, Spawn, SpawnedPane, TabInfo,
-    Target, TextRange, WindowId, WindowInfo, read_frame, write_frame,
+    ClientMessage, ControlError, Created, HANDOFF_FORMAT, Hello, KEEP_HANDOFF_FORMAT, Kind,
+    PaneInfo, PaneLaunch, PtySize, Reply, Request, ServerMessage, ServerPaneId, Share, Spawn,
+    SpawnedPane, SplitSide, TabInfo, Target, TextRange, WindowId, WindowInfo, read_frame,
+    write_frame,
 };
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -1363,10 +1364,6 @@ fn ctl_only_waits_for_the_window_it_acts_on() {
     let mut older = server.connect_reading(CONTROL_HANDOFF_FORMAT - 1);
     let (id, older_uuid) = older.create_identified_window();
     older.spawn(id, "sleep", &["60"]);
-    let mut kept = server.connect();
-    let (id, _) = kept.create_identified_window();
-    let kept_pane = kept.spawn_in(id, "sleep", &["60"], None);
-    kept.send(ClientMessage::Detach);
     let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
     let (id, _) = window.create_identified_window();
     let pane = window.spawn_in(id, "sleep", &["60"], None);
@@ -1385,7 +1382,6 @@ fn ctl_only_waits_for_the_window_it_acts_on() {
         assert!(stderr.contains(reason), "{stderr}");
     };
     refused("--window", older_uuid, "too old");
-    refused("--pane", kept_pane.uuid, "detached");
     refused("--window", stuck_uuid, "did not answer in time");
     refused("--pane", stuck_pane.uuid, "did not answer in time");
     let started = Instant::now();
@@ -1701,4 +1697,329 @@ fn a_connection_is_the_one_of_a_window_or_of_ctl_never_both() {
     );
     control.send(ClientMessage::CreateWindow { token: None });
     control.wait_closed();
+}
+
+/// The token of the block signals in the layouts of [`Client::keep`].
+const TOKEN: &str = "0123456789abcdef";
+
+/// A detached window of one tab per pane.
+struct Kept {
+    window: WindowId,
+    uuid: Uuid,
+    panes: Vec<SpawnedPane>,
+}
+
+impl Server {
+    /// A detached window whose panes each ran a script of `scripts`, up to its `ready`.
+    fn keep(&self, scripts: &[&str]) -> Kept {
+        let mut client = self.connect();
+        let (window, uuid) = client.create_identified_window();
+        let panes: Vec<_> = scripts
+            .iter()
+            .map(|script| {
+                client.output.clear();
+                let pane = client.spawn_in(window, "sh", &["-c", script], None);
+                client.wait_output("ready");
+                pane
+            })
+            .collect();
+        let ids: Vec<_> = panes.iter().map(|pane| pane.pane).collect();
+        let mut layout: Value = serde_json::from_str(&layout_of(&ids, true)).unwrap();
+        for pane in layout["panes"].as_array_mut().unwrap() {
+            pane["token"] = json!(TOKEN);
+        }
+        client.send(ClientMessage::SetLayout {
+            layout: layout.to_string(),
+        });
+        client.send(ClientMessage::Detach);
+        // Answered once the window is detached.
+        client.send(ClientMessage::ListDetached);
+        assert!(matches!(
+            client.recv_control(),
+            ServerMessage::Windows { .. }
+        ));
+        Kept {
+            window,
+            uuid,
+            panes,
+        }
+    }
+
+    /// A `graphene ctl` that asked `action` on `target`.
+    fn ask(&self, action: Action, target: Target) -> Client {
+        let mut ctl = self.connect();
+        ctl.send(control_request(action, target));
+        ctl
+    }
+}
+
+/// Prints enough for its replay to take a while, then `ready`, then shows what it reads.
+const LONG: &str = "yes 'a line of the long output of a program' | head -n 40000; \
+     printf '\\033[?1hready\\n'; exec cat";
+
+fn screen() -> Action {
+    Action::GetText {
+        range: TextRange::Screen,
+        ansi: false,
+    }
+}
+
+fn up() -> Action {
+    Action::SendKey {
+        keys: vec!["up".into()],
+    }
+}
+
+fn typed(text: &str) -> Action {
+    Action::SendText { text: text.into() }
+}
+
+fn on_window(uuid: Uuid) -> Target {
+    Target {
+        window: Some(uuid),
+        ..Target::default()
+    }
+}
+
+/// Whether `answer` is a text that holds `text`.
+fn holds(answer: &Result<Reply, ControlError>, text: &str) -> bool {
+    matches!(answer, Ok(Reply::Text { text: read }) if read.contains(text))
+}
+
+#[test]
+fn ctl_reads_a_detached_pane() {
+    let server = Server::start();
+    let script = format!(
+        "s() {{ printf '\\033]6973;{TOKEN};%s\\007' \"$1\"; }}
+         s prompt; printf '$ make\\n'; s \"start;$(printf make | base64)\"
+         printf '\\033[31mfailed\\033[0m\\n'; s 'end;2'; s prompt; printf ready; exec sleep 60"
+    );
+    let kept = server.keep(&[&script]);
+    let pane = kept.panes[0].uuid.to_string();
+    let read = |options: &[&str]| {
+        let args = [&["get-text", "--pane", &pane], options].concat();
+        run_ctl(&server, &args)
+    };
+    let (code, history, stderr) = read(&["--history"]);
+    assert_eq!(code, 0, "{stderr}");
+    assert!(
+        history.contains("failed\n") && history.ends_with("ready\n"),
+        "{history:?}"
+    );
+    let (_, colored, _) = read(&["--history", "--ansi"]);
+    assert!(colored.contains("\u{1b}["), "{colored:?}");
+    let (_, block, _) = read(&["--block", "1"]);
+    assert_eq!(block, "make\nfailed\n[exit code 2]\n");
+    let (code, _, stderr) = read(&["--block", "2"]);
+    assert_eq!(code, 1);
+    assert!(stderr.contains("block"), "{stderr}");
+    // The window stays detached, and its pane as it was.
+    assert_eq!(
+        listed(run_ctl(&server, &["list", "--json"]))[0]["attached"],
+        false
+    );
+}
+
+#[test]
+fn ctl_types_in_a_detached_pane_in_order_and_in_the_mode_of_its_program() {
+    let server = Server::start();
+    let kept = server.keep(&[LONG]);
+    let target = on_pane(kept.panes[0]);
+    // The keys wait for the mode; the text sent after them does not pass them.
+    let mut key = server.ask(up(), target.clone());
+    let mut text = server.ask(typed("then\n"), target.clone());
+    assert_eq!(key.answered(), Ok(Reply::Done));
+    assert_eq!(text.answered(), Ok(Reply::Done));
+    // What the terminal echoes of `ESC O A`.
+    let deadline = Instant::now() + TIMEOUT;
+    while !holds(&server.ask(screen(), target.clone()).answered(), "^[OAthen") {
+        assert!(Instant::now() < deadline, "nothing was typed");
+    }
+    let keys = vec!["a".into(), "nokey".into()];
+    assert_eq!(
+        server.ask(Action::SendKey { keys }, target).answered(),
+        Err(ControlError::InvalidKey {
+            key: "nokey".into()
+        })
+    );
+}
+
+#[test]
+fn ctl_closes_a_detached_pane_tab_or_window_with_its_programs() {
+    let server = Server::start();
+    let _other = server.connect();
+    let script = "printf 'pid=%s ready' $$; exec sleep 60";
+    let kept = server.keep(&[script, script, script]);
+    let pid = |pane: SpawnedPane| match server.ask(screen(), on_pane(pane)).answered() {
+        Ok(Reply::Text { text }) => printed_pid(text.as_bytes()),
+        other => panic!("expected a text, got {other:?}"),
+    };
+    let pids: Vec<_> = kept.panes.iter().map(|pane| pid(*pane)).collect();
+    let tabs = || {
+        let windows = listed(run_ctl(&server, &["list", "--json"]));
+        windows
+            .first()
+            .map_or(0, |window| window["tabs"].as_array().unwrap().len())
+    };
+    assert_eq!(tabs(), 3);
+    let by_tab = Target {
+        tab: Some(Uuid::from_u128(2)),
+        ..Target::default()
+    };
+    let close = |target| server.ask(Action::Close, target).answered();
+    assert_eq!(close(on_pane(kept.panes[0])), Ok(Reply::Done));
+    assert!(process_ends(pids[0]));
+    assert_eq!(close(by_tab), Ok(Reply::Done));
+    assert!(process_ends(pids[1]));
+    assert_eq!(tabs(), 1);
+    assert_eq!(close(on_window(kept.uuid)), Ok(Reply::Done));
+    assert!(process_ends(pids[2]));
+    assert_eq!(tabs(), 0);
+}
+
+#[test]
+fn ctl_does_not_change_the_layout_of_a_detached_window() {
+    let server = Server::start();
+    let kept = server.keep(&["printf ready; exec sleep 60"]);
+    let split = Action::Split {
+        side: SplitSide::default(),
+        share: Share::default(),
+        launch: PaneLaunch::default(),
+    };
+    let new_tab = Action::NewTab {
+        title: None,
+        launch: PaneLaunch::default(),
+    };
+    for action in [split, new_tab, Action::Focus] {
+        assert_eq!(
+            server.ask(action, on_window(kept.uuid)).answered(),
+            Err(ControlError::Detached)
+        );
+    }
+}
+
+#[test]
+fn ctl_opens_a_detached_window_again() {
+    let server = Server::start();
+    let kept = server.keep(&["printf ready; exec sleep 60"]);
+    let show = || server.ask(Action::Show, on_window(kept.uuid));
+    let told = Ok(Reply::Attach {
+        window: kept.window.0,
+        kind: Kind::Normal,
+    });
+    let mut ctl = show();
+    assert_eq!(ctl.answered(), told);
+    // One that leaves is forgotten.
+    let mut gone = show();
+    assert_eq!(gone.answered(), told);
+    drop(gone);
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    window.attach(kept.window, kept.panes[0].pane);
+    assert_eq!(ctl.answered(), Ok(Reply::Done));
+
+    // Open already: nothing to start.
+    let mut ctl = show();
+    let request = window.asked_to_describe();
+    window.describe(request, &kept.panes);
+    assert_eq!(ctl.answered(), Ok(Reply::Done));
+
+    // Closed instead of opened.
+    window.send(ClientMessage::Detach);
+    window.send(ClientMessage::ListDetached);
+    window.recv_control();
+    let mut ctl = show();
+    assert_eq!(ctl.answered(), told);
+    let mut close = server.ask(Action::Close, on_window(kept.uuid));
+    assert_eq!(close.answered(), Ok(Reply::Done));
+    assert_eq!(ctl.answered(), Err(ControlError::WindowGone));
+}
+
+// On macOS, the window would open on the screen of the user.
+#[cfg(target_os = "linux")]
+#[test]
+fn ctl_tells_that_a_detached_window_cannot_open_again() {
+    let server = Server::start();
+    let kept = server.keep(&["printf ready; exec sleep 60"]);
+    let window = kept.uuid.to_string();
+    let show = ctl(&server.root, &["show", "--window", &window])
+        // No screen to open a window on.
+        .env_remove("DISPLAY")
+        .env_remove("WAYLAND_DISPLAY")
+        .env_remove("WAYLAND_SOCKET")
+        .env("XDG_STATE_HOME", server.root.join("state"))
+        .spawn()
+        .unwrap();
+    let (code, _, stderr) = outcome(show);
+    assert_eq!(code, 1, "{stderr}");
+    assert!(stderr.contains("ended before it opened"), "{stderr}");
+    let read = server.ask(screen(), on_pane(kept.panes[0])).answered();
+    assert!(holds(&read, "ready"), "{read:?}");
+}
+
+#[test]
+fn replays_are_done_one_after_the_other_whatever_becomes_of_the_others() {
+    let server = Server::start();
+    let kept = server.keep(&[LONG, "printf ready; exec sleep 60"]);
+    let [long, short] = [0, 1].map(|index| on_pane(kept.panes[index]));
+    let mut first = server.ask(screen(), long.clone());
+    // One whose command leaves while it waits, and one while it runs.
+    drop(server.ask(screen(), long.clone()));
+    let mut key = server.ask(up(), long.clone());
+    let mut last = server.ask(screen(), short);
+    // The pane ends while the first is read: its text is still good, but no key can be
+    // pressed any more.
+    let mut close = server.ask(Action::Close, long);
+    assert_eq!(close.answered(), Ok(Reply::Done));
+    assert!(holds(&first.answered(), "ready"));
+    assert_eq!(key.answered(), Err(ControlError::NotFound));
+    assert!(holds(&last.answered(), "ready"));
+}
+
+#[test]
+fn a_window_taken_back_does_the_actions_that_waited_for_a_replay() {
+    let server = Server::start();
+    let kept = server.keep(&[LONG]);
+    let target = on_pane(kept.panes[0]);
+    let mut key = server.ask(up(), target.clone());
+    let mut text = server.ask(typed("then"), target.clone());
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    window.attach(kept.window, kept.panes[0].pane);
+    // The window describes itself for both, then gets them in order.
+    let asked = [window.asked_to_describe(), window.asked_to_describe()];
+    for request in asked {
+        window.describe(request, &kept.panes);
+    }
+    for (ctl, expected) in [(&mut key, up()), (&mut text, typed("then"))] {
+        match window.recv_control() {
+            ServerMessage::Command {
+                request,
+                action,
+                target: relayed,
+            } => {
+                assert_eq!((action, relayed.pane), (expected, target.pane));
+                window.done(request, Ok(Reply::Done));
+            }
+            other => panic!("expected Command, got {other:?}"),
+        }
+        assert_eq!(ctl.answered(), Ok(Reply::Done));
+    }
+}
+
+#[test]
+fn a_handover_during_a_replay_ends_the_command_and_not_the_programs() {
+    let server = Server::start();
+    let mut window = server.connect_reading(HANDOFF_FORMAT);
+    window.create_window();
+    let kept = server.keep(&[LONG]);
+    let target = on_pane(kept.panes[0]);
+    let mut running = server.ask(screen(), target.clone());
+    let mut queued = server.ask(up(), target.clone());
+    window.send(ClientMessage::Upgrade {
+        exe: env!("CARGO_BIN_EXE_graphene").into(),
+    });
+    window.wait_closed();
+    running.wait_closed();
+    queued.wait_closed();
+    let mut again = server.ask(screen(), target);
+    assert!(holds(&again.answered(), "ready"));
 }

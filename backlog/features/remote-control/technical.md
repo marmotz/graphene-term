@@ -44,7 +44,9 @@ Tout rejoint des familles existantes (`docs/dev/architecture.md`, **Modules**) :
 | `mux::control::client`     | Connexion, `Hello`, passation à un serveur plus ancien, requête, flux `watch` |
 | `mux::control::target`     | Résolution d'une cible (id, filtres, pane courant) sur un `Snapshot` (pur) |
 | `mux::control::text`       | Réponse de `get-text` depuis un `Term` et sa `Timeline` (pur)         |
+| `mux::control::typing`     | Octets écrits par `send-text` et `send-key` (pur)                     |
 | `mux::control::headless`   | Rejeu d'un journal dans un `Term` + `Timeline` sans affichage (fenêtres détachées) |
+| `mux::server::replays`     | Actions sur les panes détachés : file d'attente et thread de rejeu    |
 | `mux::server::control`     | Côté serveur : clients de pilotage, relais, attente des réponses, abonnés |
 | `app::control`             | Côté fenêtre : exécution d'une `Request`, description de l'état, événements |
 
@@ -189,10 +191,14 @@ les règles des autres options. `--help` sur `ctl` et sur chaque action.
 - **Résolution de la cible** : sur ce même `Snapshot`, par `control::target` (pur, testé
   seul). Une action sur une cible attachée devient un `Command` vers sa fenêtre ; sur une
   cible détachée, le serveur l'exécute.
-- **Actions sur une fenêtre détachée** : `send-text` / `send-key` écrivent dans la file
-  d'entrée du pane ; `close` réutilise `Registry::close` ; `show` relance
-  `graphene --attach <window>` comme **Reopen** de l'icône
-  ([src/mux/server/mod.rs:245](../../../src/mux/server/mod.rs)) ; `get-text` passe par le rejeu.
+- **Actions sur une fenêtre détachée** : `send-text` écrit dans la file d'entrée du pane ;
+  `send-key` aussi, après un rejeu qui donne le mode du terminal ; un `send-text` attend
+  derrière un `send-key` du même pane, pour garder l'ordre ; `close` retire les panes du
+  registre et arrête leurs programmes, quel que soit `on_close` ; `get-text` passe par le
+  rejeu. `show` : le serveur ne lance pas de fenêtre (l'affichage et l'environnement sont
+  ceux de la commande), il répond `Reply::Attach { window, kind }`, `graphene ctl` lance
+  `graphene [--quick] --attach <window>`, et la réponse finale vient au rattachement (10 s au
+  plus). Fenêtre normale déjà ouverte : succès immédiat.
   `new-tab`, `split`, `focus`, `open-layout` : `ControlError::Detached`.
 - **Événements du serveur** : `window-opened` (`CreateWindow`, `Attach`), `window-detached`,
   `window-closed`, `pane-exited` (`PaneExited`, avec le code de sortie). Ceux des fenêtres
@@ -200,18 +206,23 @@ les règles des autres options. `--help` sur `ctl` et sur chaque action.
 
 ### Rejeu headless (fenêtres détachées)
 
-`mux::control::headless::replay(journal, size) -> (Term<VoidListener>, Timeline)` : un
-`Term` de la taille du PTY (gardée par le serveur depuis `Resize`) et une `Timeline` de la
+`mux::control::headless::run(recording, config, action) -> Outcome` : le `PaneOutput` des
+fenêtres avec un `Term<VoidListener>` de la taille du PTY (lue sur le PTY ; les tailles
+précédentes ne sont pas dans le journal) et une `Timeline` de la
 taille d'historique configurée, nourris par le même `OutputReader`
 ([src/terminal/pty.rs:251](../../../src/terminal/pty.rs)) que le thread `mux reader` utilise
 pour un `Replay`. Construits à la demande, jetés après la réponse : aucun état gardé.
 
-- Le jeton de session du pane (dans `PaneLayout`) est donné à la `Timeline`, sans quoi les
-  signaux de bloc seraient ignorés.
+- Le jeton de session du pane (dans `PaneLayout`) est donné à l'`OutputReader`, sans quoi les
+  signaux de bloc seraient ignorés. Les segments gardés pour les marque-pages sont rejoués
+  avant le journal.
+- Les fichiers temporaires et mémoires partagées d'images, que leur lecture supprime, sont
+  laissés à la fenêtre qui reprendra le pane.
 - Le coût (jusqu'à 64 Mio de journal) bloque la boucle : le rejeu tourne dans un thread
   `mux-control-replay`, qui reçoit une copie du journal et renvoie le texte par un canal
   réveillant la boucle par le tube de `wake.rs`. Un seul rejeu à la fois ; les suivants
-  attendent.
+  attendent, 10 s au plus (`ReplayTimeout`). Un thread qui panique ou ne démarre pas répond
+  `ReplayFailed`. Fenêtre reprise entre-temps : l'action lui est relayée.
 
 ## Côté fenêtre
 

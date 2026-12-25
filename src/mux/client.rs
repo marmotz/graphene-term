@@ -569,7 +569,7 @@ impl ReplayGate {
 
 /// What the window sends back to the server once a pane's output is parsed.
 #[derive(Debug, Default)]
-struct Parsed {
+pub(super) struct Parsed {
     /// The kitty graphics replies, for the program.
     replies: Vec<u8>,
     /// The images rewritten in line, for the journal: sent before `trim`, whose offset
@@ -655,7 +655,7 @@ impl<L: EventListener> PaneOutput<L> {
     /// Parses `bytes`, a range the server kept of output its journal dropped, which
     /// starts at the absolute offset `start`. The ranges come oldest first, before
     /// [`PaneOutput::replay`].
-    fn replay_kept(&mut self, start: u64, bytes: &[u8]) {
+    pub(super) fn replay_kept(&mut self, start: u64, bytes: &[u8]) {
         if !lock(&self.timeline).is_replaying() {
             self.begin_replay();
         }
@@ -698,7 +698,7 @@ impl<L: EventListener> PaneOutput<L> {
     /// folds are applied. An image sent by file while no window was attached is
     /// rewritten in line if its source is still there. Returns what to send back: no
     /// replies, the program does not wait for them any more.
-    fn replay(&mut self, from_offset: u64, truncated: bool, bytes: &[u8]) -> Parsed {
+    pub(super) fn replay(&mut self, from_offset: u64, truncated: bool, bytes: &[u8]) -> Parsed {
         let kept = lock(&self.timeline).is_replaying();
         if !kept {
             self.begin_replay();

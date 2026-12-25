@@ -171,6 +171,24 @@ error: could not compile `app`
 
 Blocks need the [shell integration](command-blocks.md#shell-integration).
 
+## Act on a detached window
+
+A window closed with its programs kept in the background answers too, without opening:
+
+```bash
+graphene ctl get-text --match title:build
+graphene ctl show --match title:build
+```
+
+- `send-text`, `send-key` and `get-text` work as in an open window.
+- `close` stops the programs of the pane, tab or window, whatever `on_close` says.
+- `show` opens the window again, with its programs still running. A window already open is
+  left as it is, but `show` is refused on an open [quick terminal](quick-terminal.md).
+- `new-tab`, `split` and `focus` are refused: `show` the window first.
+
+`get-text` and `send-key` go through all the output kept for the pane: after a very long
+output, they may take a few seconds. They are given up with an error after 10 seconds.
+
 ## Use it in a script
 
 `--json` prints a JSON object. The one of `list` holds `windows`, each with its `tabs`,
@@ -225,10 +243,10 @@ The change applies to the next command, without restarting Graphene.
 
 ## Limits
 
-- A detached window is only listed: open it again before acting on it or reading it.
 - A history of more than about 80 MB, colors included, is refused: read the screen or a block.
 - A window that does not answer within 2 seconds is given up with an error, but may still
-  do the action later. A new window has 10 seconds to open.
+  do the action later. A new window, or one opened again, has 10 seconds
+  to open.
 - A window that runs its programs itself, as the banner at its top says (see
   [Closing](tabs-and-panes.md#closing-and-confirmation)), is not listed.
 - After an update of Graphene, the first `graphene ctl` moves the background process to

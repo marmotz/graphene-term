@@ -175,6 +175,27 @@ error: could not compile `app`
 
 I blocchi richiedono l'[integrazione con la shell](command-blocks.md#integrazione-con-la-shell).
 
+## Agire su una finestra staccata
+
+Anche una finestra chiusa conservando i suoi programmi in background risponde, senza aprirsi:
+
+```bash
+graphene ctl get-text --match title:build
+graphene ctl show --match title:build
+```
+
+- `send-text`, `send-key` e `get-text` funzionano come in una finestra aperta.
+- `close` ferma i programmi del riquadro, della scheda o della finestra, qualunque sia il
+  valore di `on_close`.
+- `show` riapre la finestra, con i suoi programmi ancora in esecuzione. Una finestra già
+  aperta resta com'è, ma `show` viene rifiutato su un
+  [quick terminal](quick-terminal.md) aperto.
+- `new-tab`, `split` e `focus` vengono rifiutati: riapri prima la finestra con `show`.
+
+`get-text` e `send-key` percorrono tutto l'output conservato del riquadro: dopo un output
+molto lungo, possono richiedere qualche secondo. Vengono abbandonati con un errore dopo 10
+secondi.
+
 ## Usarlo in uno script
 
 `--json` mostra un oggetto JSON. Quello di `list` contiene `windows`, ognuna con le sue
@@ -230,11 +251,11 @@ La modifica vale dal comando successivo, senza riavviare Graphene.
 
 ## Limiti
 
-- Una finestra staccata è soltanto elencata: riaprila prima di agire su di essa o leggerla.
 - Una cronologia di oltre 80 MB circa, colori inclusi, viene rifiutata: leggi lo schermo o
   un blocco.
 - Una finestra che non risponde entro 2 secondi viene abbandonata con un errore, ma può
-  ancora eseguire l'azione più tardi. Una nuova finestra ha 10 secondi per aprirsi.
+  ancora eseguire l'azione più tardi. Una finestra nuova, o riaperta, ha 10 secondi
+  per aprirsi.
 - Una finestra che esegue da sola i suoi programmi, come dice l'avviso in alto (vedi
   [Chiusura](tabs-and-panes.md#chiusura-e-conferma)), non è elencata.
 - Dopo un aggiornamento di Graphene, il primo `graphene ctl` porta il processo in background

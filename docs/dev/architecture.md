@@ -198,8 +198,11 @@ src/
                        windows that `--json` prints (pure)
       cli.rs           `graphene ctl`: actions, arguments, help, readable tree and JSON (pure)
       client.rs        one request to the server and its answer, failures and exit codes
+      headless.rs      a detached pane replayed from a copy of its journal, to read it or to
+                       encode keys for the mode of its program
       target.rs        what a target (ids, filters, current pane) designates in a Snapshot (pure)
       text.rs          what `get-text` answers, from a Term and its Timeline (pure)
+      typing.rs        what `send-text` and `send-key` write to a pane (pure)
     journal.rs       per-pane journal of the server: raw output ring in absolute offsets, trim, 64
                      MiB cap cut at a newline, patch, protected ranges kept as segments (pure)
     layout.rs        layout blob of a window kept by the server: saved window and, per pane, its
@@ -212,6 +215,7 @@ src/
                        (Upgrade, --resume)
       control.rs       connections of `graphene ctl`, targets resolved and actions relayed to the
                        windows, detached windows described from their layout
+      replays.rs       actions on detached panes: queue, replay thread, one at a time
       handoff.rs       state handed over to the new binary through exec: header and pane bytes, one
                        reader per format (pure)
       pty.rs           PanePty: openpty + fork/setsid/TIOCSCTTY/exec, resize, foreground
@@ -2464,6 +2468,30 @@ command line and its JSON are for the users.
   `block_actions::text`), styled text what the ANSI export draws (`export::styled_lines`,
   `export::ansi`). A text over `MAX_TEXT`, 1 MiB under the largest frame, is refused
   (`TextTooLong`): the peer would close the connection.
+- **Detached windows** (`mux::server::replays`): `target::resolve` finds the target as for
+  the others, and `Destination::Detached` has the server do the action itself. `close` takes
+  the panes out of the registry and hangs them up, whatever `on_close` says; `send-text`
+  writes to the input queue of the pane; `new-tab`, `split` and `focus` are refused
+  (`ControlError::Detached`), for only a window changes its layout. `get-text` and `send-key`
+  need the terminal, which nobody keeps up to date: `mux::control::headless::run` replays the
+  journal, and the segments kept for the bookmarks, with the `PaneOutput` of the windows, at
+  the size of the PTY and with the block token of the layout. It then answers with
+  `text::read`, or encodes the keys for the mode found. What a window would send back
+  (`Trim`, image patches) is dropped, and the image files that reading deletes are left for
+  the window that takes the pane back (`OutputReader::keep_image_sources`).
+- **Replay thread**: `mux-control-replay` works on a copy of the journal, made when its turn
+  comes, sends its outcome on a channel and wakes the loop through the pipe of `wake.rs`,
+  even when it panics (`ReplayFailed`). One runs at a time, the others wait in order. Each
+  action has 10 s (`REPLAY_TIMEOUT`, `ReplayTimeout`), its wait included; a thread cannot be
+  stopped, so one given up keeps its place until it ends. A `send-text` waits behind the keys
+  of the same pane, to keep the order, and only then. If the window is taken back meanwhile,
+  what is left to do is relayed to it; if the pane ended, a text already read is still
+  answered. A handover closes the connection of the command, like those of the windows.
+- **`show`**: the server never starts a window, whose display and environment are those of
+  the command: it answers `Reply::Attach { window, kind }`, and the command starts `graphene
+  --attach <id>` (with `--quick` for the quick terminal) as it does for `new-window`. The
+  final answer comes once a window attached it, under the same 10 s. A normal window already
+  attached is answered at once.
 - **Who knows what**: the window gives its tabs, titles, focus and the command line of the
   running block; the server adds the UUID of the window, and the directory and foreground
   program of each pane, read from its PTYs, so that the UI thread never waits for them.

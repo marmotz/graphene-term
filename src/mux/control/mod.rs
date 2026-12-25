@@ -8,14 +8,18 @@
 //! - [`client`]: the connection of the command to the server.
 //! - [`target`]: which windows, tabs and panes a [`Target`] designates.
 //! - [`text`]: what [`Action::GetText`] reads in a pane.
+//! - [`typing`]: what is written to a pane to type a text or press keys.
+//! - [`headless`]: a detached pane replayed without a window, to read it or type in it.
 //!
 //! The server side is `mux::server::control`, the window side `app::control`. These
 //! messages are internal: only the command line is documented for the users.
 
 pub mod cli;
 pub mod client;
+pub mod headless;
 pub mod target;
 pub mod text;
+pub mod typing;
 
 use std::fmt;
 
@@ -99,6 +103,9 @@ pub enum Action {
         #[serde(default)]
         ansi: bool,
     },
+    /// Opens a detached window again, answered by [`Reply::Attach`] then
+    /// [`Reply::Done`]; at once by the latter for a window already open.
+    Show,
     #[default]
     #[serde(other)]
     Unknown,
@@ -306,6 +313,13 @@ pub enum Reply {
     Open {
         token: Uuid,
     },
+    /// The command is to start a window that takes back the detached window `window`;
+    /// [`Reply::Done`] follows once it did.
+    Attach {
+        /// The internal id of the window, for `--attach`.
+        window: u64,
+        kind: Kind,
+    },
     Created(Created),
     Focused(Focused),
     /// The text of the screen or of the history. The name of the field is the one of
@@ -400,6 +414,10 @@ pub enum ControlError {
     NoBlock { count: usize },
     /// The text does not fit in a message.
     TextTooLong,
+    /// The output of a detached pane could not be replayed.
+    ReplayFailed,
+    /// The output of a detached pane was not replayed in time.
+    ReplayTimeout,
 }
 
 /// One of the matches of an ambiguous target.
@@ -444,9 +462,9 @@ impl fmt::Display for ControlError {
                 "the window runs a version of Graphene too old to be controlled; \
                  close it and open it again",
             ),
-            Self::Detached => {
-                f.write_str("the window is detached: open it again to do this action in it")
-            }
+            Self::Detached => f.write_str(
+                "the window is detached: open it again with 'show' to do this action in it",
+            ),
             Self::NoRoom => f.write_str("the pane is too small to be split this way"),
             Self::SpawnFailed => f.write_str("the program of the new pane cannot be started"),
             Self::NoDirectory { path } => {
@@ -466,6 +484,10 @@ impl fmt::Display for ControlError {
             }
             Self::TextTooLong => {
                 f.write_str("the text is too long to be sent; read the screen or a block instead")
+            }
+            Self::ReplayFailed => f.write_str("the output of the detached pane cannot be read"),
+            Self::ReplayTimeout => {
+                f.write_str("the output of the detached pane took too long to read")
             }
         }
     }

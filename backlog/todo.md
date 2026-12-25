@@ -4,7 +4,7 @@
 
 ## Pilotage externe ·  [overview](features/remote-control/overview.md)
 
-_tâches créées — voir [technical.md](features/remote-control/technical.md)_ — 5/9 tasks done
+_tâches créées — voir [technical.md](features/remote-control/technical.md)_ — 6/9 tasks done
 
 | Done | Issue                                                       | Title                                                                         | Blocked by             |
 |------|-------------------------------------------------------------|-------------------------------------------------------------------------------|------------------------|
@@ -13,7 +13,7 @@ _tâches créées — voir [technical.md](features/remote-control/technical.md)_
 | [x]  | [#418](https://github.com/marmotz/graphene-term/issues/418) | Pilotage : ouvrir, fermer, focus et envoi de texte dans une fenêtre attachée  | #417                   |
 | [x]  | [#419](https://github.com/marmotz/graphene-term/issues/419) | Pilotage : nouvelle fenêtre et démarrage du serveur par graphene ctl          | #418                   |
 | [x]  | [#420](https://github.com/marmotz/graphene-term/issues/420) | Pilotage : lire l'écran, l'historique et les blocs d'un pane attaché          | #417                   |
-| [ ]  | [#421](https://github.com/marmotz/graphene-term/issues/421) | Pilotage : fenêtres détachées (rejeu headless, texte, fermeture, réouverture) | #418, #420             |
+| [x]  | [#421](https://github.com/marmotz/graphene-term/issues/421) | Pilotage : fenêtres détachées (rejeu headless, texte, fermeture, réouverture) | #418, #420             |
 | [ ]  | [#422](https://github.com/marmotz/graphene-term/issues/422) | Pilotage : flux d'événements graphene ctl watch                               | #417                   |
 | [ ]  | [#423](https://github.com/marmotz/graphene-term/issues/423) | Pilotage : terminal rapide (list, show, hide)                                 | #418                   |
 | [ ]  | [#424](https://github.com/marmotz/graphene-term/issues/424) | Pilotage : layouts et profils (--profile, --layout, open-layout)              | #418, #419, #382, #384 |

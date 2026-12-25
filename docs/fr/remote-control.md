@@ -172,6 +172,26 @@ error: could not compile `app`
 
 Les blocs ont besoin de l'[intégration shell](command-blocks.md#intégration-shell).
 
+## Agir sur une fenêtre détachée
+
+Une fenêtre fermée en gardant ses programmes en arrière-plan répond aussi, sans s'ouvrir :
+
+```bash
+graphene ctl get-text --match title:build
+graphene ctl show --match title:build
+```
+
+- `send-text`, `send-key` et `get-text` fonctionnent comme dans une fenêtre ouverte.
+- `close` arrête les programmes du panneau, de l'onglet ou de la fenêtre, quelle que soit la
+  valeur de `on_close`.
+- `show` rouvre la fenêtre, ses programmes toujours en cours. Une fenêtre déjà ouverte reste
+  telle quelle, mais `show` est refusé sur un [quick terminal](quick-terminal.md) ouvert.
+- `new-tab`, `split` et `focus` sont refusés : rouvrez d'abord la fenêtre avec `show`.
+
+`get-text` et `send-key` parcourent toute la sortie gardée pour le panneau : après une très
+longue sortie, ils peuvent prendre quelques secondes. Ils sont abandonnés avec une erreur au
+bout de 10 secondes.
+
 ## L'utiliser dans un script
 
 `--json` affiche un objet JSON. Celui de `list` contient `windows`, chacune avec ses
@@ -227,11 +247,11 @@ Le changement s'applique à la commande suivante, sans redémarrer Graphene.
 
 ## Limites
 
-- Une fenêtre détachée est seulement listée : rouvrez-la avant d'agir dessus ou de la lire.
 - Un historique de plus de 80 Mo environ, couleurs comprises, est refusé : lisez l'écran ou
   un bloc.
 - Une fenêtre qui ne répond pas en 2 secondes est abandonnée avec une erreur, mais peut
-  encore exécuter l'action plus tard. Une nouvelle fenêtre a 10 secondes pour s'ouvrir.
+  encore exécuter l'action plus tard. Une fenêtre nouvelle ou rouverte a 10 secondes pour
+  s'ouvrir.
 - Une fenêtre qui fait tourner ses programmes elle-même, comme le dit le bandeau en haut
   (voir [Fermeture](tabs-and-panes.md#fermeture-et-confirmation)), n'est pas listée.
 - Après une mise à jour de Graphene, le premier `graphene ctl` fait passer le processus

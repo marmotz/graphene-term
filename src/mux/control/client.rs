@@ -1,6 +1,7 @@
 //! The connection of `graphene ctl` to the multiplexing server: one request, one
 //! answer, and the window it opens in between when the server asks for one.
 
+use std::ffi::OsString;
 use std::fmt;
 use std::io::{self, Read};
 use std::net::Shutdown;
@@ -10,13 +11,14 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use super::{Action, ControlError, ControlLaunch, Reply, Request, Target, WindowStart};
+use super::{Action, ControlError, ControlLaunch, Kind, Reply, Request, Target, WindowStart};
 use crate::mux::client::{ConnectError, Launcher, open_running, receive, send, unexpected};
 use crate::mux::protocol::{CONTROL_HANDOFF_FORMAT, ClientMessage, ServerMessage};
 
-/// How long the answer may take: longer than the server waits for the windows, first to
-/// describe themselves, then to do the action.
-const ANSWER_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long the answer may take: longer than the server waits for the windows to describe
+/// themselves, for a detached pane to be replayed, then for the window that took it back
+/// meanwhile to do the action.
+const ANSWER_TIMEOUT: Duration = Duration::from_secs(18);
 /// How long a new window may take: longer than the server waits for it.
 const OPEN_TIMEOUT: Duration = Duration::from_secs(12);
 /// How long the server has to tell what became of a window whose process ended: it may
@@ -129,9 +131,16 @@ pub fn request(
             else {
                 return Err(Failure::Refused(ControlError::Unsupported));
             };
+            if let Some(path) = &launch.cwd
+                && !Path::new(path).is_dir()
+            {
+                let path = path.clone();
+                return Err(Failure::Refused(ControlError::NoDirectory { path }));
+            }
             let start = WindowStart { title, launch };
-            open_window(stream, launcher, ControlLaunch { token, start })
+            open_window(stream, launcher, &ControlLaunch { token, start }.args())
         }
+        Reply::Attach { window, kind } => open_window(stream, launcher, &attach_args(window, kind)),
         reply => Ok(reply),
     }
 }
@@ -144,26 +153,29 @@ fn answer(stream: &mut UnixStream) -> Result<Reply, Failure> {
     }
 }
 
-/// Starts the window of `launch`, then waits for the server to tell its ids on `stream`.
-/// A window whose process ends is not waited for any longer.
+/// The arguments of the window that takes back the detached `window`.
+fn attach_args(window: u64, kind: Kind) -> Vec<OsString> {
+    let quick = (kind == Kind::Quick).then(|| "--quick".into());
+    quick
+        .into_iter()
+        .chain(["--attach".into(), window.to_string().into()])
+        .collect()
+}
+
+/// Starts a window with `args`, then waits for the server to tell on `stream` that it
+/// opened. A window whose process ends is not waited for any longer.
 fn open_window(
     mut stream: UnixStream,
     launcher: impl Fn() -> io::Result<Launcher>,
-    launch: ControlLaunch,
+    args: &[OsString],
 ) -> Result<Reply, Failure> {
-    if let Some(path) = &launch.start.launch.cwd
-        && !Path::new(path).is_dir()
-    {
-        let path = path.clone();
-        return Err(Failure::Refused(ControlError::NoDirectory { path }));
-    }
     let broken = |error| Failure::Server(ConnectError::Unreachable(error));
     stream
         .set_read_timeout(Some(OPEN_TIMEOUT))
         .map_err(broken)?;
     let watched = stream.try_clone().map_err(broken)?;
     let mut window = launcher()
-        .and_then(|launcher| launcher.open_window(&launch.args()))
+        .and_then(|launcher| launcher.open_window(args))
         .map_err(|error| Failure::Window(format!("cannot start the new window: {error}")))?;
     let ended = Arc::new(AtomicBool::new(false));
     let tell = ended.clone();
@@ -243,6 +255,12 @@ mod tests {
         let answer = request(&dir.0, Launcher::current, Action::List, Target::default());
         server.join().unwrap();
         answer
+    }
+
+    #[test]
+    fn a_quick_terminal_is_taken_back_as_one() {
+        assert_eq!(attach_args(12, Kind::Normal), ["--attach", "12"]);
+        assert_eq!(attach_args(12, Kind::Quick), ["--quick", "--attach", "12"]);
     }
 
     #[test]

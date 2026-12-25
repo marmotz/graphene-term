@@ -177,6 +177,28 @@ error: could not compile `app`
 
 Blöcke brauchen die [Shell-Integration](command-blocks.md#shell-integration).
 
+## Auf ein abgetrenntes Fenster einwirken
+
+Auch ein Fenster, das geschlossen wurde und dessen Programme im Hintergrund weiterlaufen,
+antwortet, ohne sich zu öffnen:
+
+```bash
+graphene ctl get-text --match title:build
+graphene ctl show --match title:build
+```
+
+- `send-text`, `send-key` und `get-text` funktionieren wie in einem offenen Fenster.
+- `close` beendet die Programme des Bereichs, des Tabs oder des Fensters, unabhängig von
+  `on_close`.
+- `show` öffnet das Fenster wieder, seine Programme laufen weiter. Ein bereits offenes
+  Fenster bleibt, wie es ist, bei einem offenen [Quick terminal](quick-terminal.md) wird
+  `show` jedoch abgelehnt.
+- `new-tab`, `split` und `focus` werden abgelehnt: Öffnen Sie das Fenster zuerst mit `show`.
+
+`get-text` und `send-key` gehen die gesamte für den Bereich behaltene Ausgabe durch: Nach
+einer sehr langen Ausgabe kann das einige Sekunden dauern. Nach 10 Sekunden werden sie mit
+einem Fehler aufgegeben.
+
 ## In einem Skript verwenden
 
 `--json` gibt ein JSON-Objekt aus. Das von `list` enthält `windows`, jedes mit seinen
@@ -232,13 +254,11 @@ Die Änderung gilt ab dem nächsten Befehl, ohne Neustart von Graphene.
 
 ## Grenzen
 
-- Ein abgetrenntes Fenster wird nur aufgelistet: Öffnen Sie es wieder, bevor Sie darauf
-  einwirken oder es lesen.
 - Ein Verlauf von mehr als etwa 80 MB, Farben eingeschlossen, wird abgelehnt: Lesen Sie den
   Bildschirm oder einen Block.
 - Ein Fenster, das nicht innerhalb von 2 Sekunden antwortet, wird mit einem Fehler
-  aufgegeben, kann die Aktion aber später noch ausführen. Ein neues Fenster hat 10 Sekunden,
-  um sich zu öffnen.
+  aufgegeben, kann die Aktion aber später noch ausführen. Ein neues oder wieder geöffnetes
+  Fenster hat 10 Sekunden, um sich zu öffnen.
 - Ein Fenster, das seine Programme selbst ausführt, wie der Hinweis an seinem oberen Rand
   sagt (siehe [Schließen](tabs-and-panes.md#schließen-und-bestätigung)), wird nicht
   aufgelistet.
