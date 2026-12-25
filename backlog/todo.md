@@ -20,7 +20,7 @@ _terminé — voir [technical.md](features/remote-control/technical.md)_ — 9/9
 
 ## Intégration tmux -CC ·  [overview](features/tmux-control-mode/overview.md)
 
-_tâches créées — voir [technical.md](features/tmux-control-mode/technical.md)_ — 4/5 tasks done
+_terminé — voir [technical.md](features/tmux-control-mode/technical.md)_ — 5/5 tasks done
 
 | Done | Issue                                                       | Title                                                            | Blocked by |
 |------|-------------------------------------------------------------|------------------------------------------------------------------|------------|
@@ -28,7 +28,7 @@ _tâches créées — voir [technical.md](features/tmux-control-mode/technical.m
 | [x]  | [#426](https://github.com/marmotz/graphene-term/issues/426) | tmux -CC : détection, passerelle et pane de contrôle             | #425       |
 | [x]  | [#427](https://github.com/marmotz/graphene-term/issues/427) | tmux -CC : onglets et panes tmux (affichage, saisie, historique) | #426       |
 | [x]  | [#428](https://github.com/marmotz/graphene-term/issues/428) | tmux -CC : actions sur tmux depuis Graphene                      | #427       |
-| [ ]  | [#429](https://github.com/marmotz/graphene-term/issues/429) | tmux -CC : détachement, rattachement et persistance              | #427       |
+| [x]  | [#429](https://github.com/marmotz/graphene-term/issues/429) | tmux -CC : détachement, rattachement et persistance              | #427       |
 
 ## Assistant IA optionnel ·  [overview](features/ai-assistant/overview.md)
 
