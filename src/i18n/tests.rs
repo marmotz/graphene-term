@@ -284,6 +284,7 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::TipText(_) => 161,
         Msg::TipViaPalette => 162,
         Msg::PasteCleaned => 395,
+        Msg::HiddenCharactersRefused(_) => 396,
         Msg::WhatsNewTitle => 164,
         Msg::WhatsNewSince(_) => 165,
         Msg::WhatsNewAll => 166,
@@ -417,7 +418,7 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::ViewSettings => 394,
     }
 }
-const VARIANT_COUNT: usize = 396;
+const VARIANT_COUNT: usize = 397;
 
 /// Every entry of a choice list, by list, through an exhaustive match: a new kind
 /// fails to compile here until it is listed.
@@ -1224,6 +1225,7 @@ fn all_messages() -> Vec<Msg> {
         Msg::AssistantWaiting,
         Msg::AssistantCancelled,
         Msg::AssistantInsert,
+        Msg::AssistantRefusal(Refusal::HiddenCharacter),
         Msg::AssistantRefusal(Refusal::NotAtPrompt),
         Msg::AssistantRefusal(Refusal::ControlCharacter),
         Msg::AssistantRefusal(Refusal::SeveralLines),
@@ -1270,6 +1272,7 @@ fn all_messages() -> Vec<Msg> {
     messages.extend(Tip::ALL.map(Msg::TipText));
     messages.push(Msg::TipViaPalette);
     messages.push(Msg::PasteCleaned);
+    messages.push(Msg::HiddenCharactersRefused("<U+202E>".into()));
     messages.push(Msg::WhatsNewTitle);
     messages.push(Msg::WhatsNewSince("0.6.1".into()));
     messages.push(Msg::WhatsNewAll);

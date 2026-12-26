@@ -7,6 +7,8 @@
 
 use pulldown_cmark::{CodeBlockKind, Event, Parser, Tag, TagEnd};
 
+use crate::input::hidden;
+
 /// Deepest quotes and lists read as such: what is nested deeper stays at this level.
 const MAX_DEPTH: usize = 8;
 
@@ -298,6 +300,8 @@ pub struct Prompt {
 /// Why a command cannot be inserted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Refusal {
+    /// The command does not read as it is: bidirectional or invisible characters.
+    HiddenCharacter,
     NotAtPrompt,
     ControlCharacter,
     /// A line break would run the command.
@@ -308,6 +312,10 @@ pub enum Refusal {
 
 /// The text to paste to insert `command` at `prompt`, without running it.
 pub fn insertion(command: &str, prompt: Prompt) -> Result<String, Refusal> {
+    // First, so that the reason shown does not depend on the state of the shell.
+    if !hidden::find(command).is_empty() {
+        return Err(Refusal::HiddenCharacter);
+    }
     if !prompt.editing {
         return Err(Refusal::NotAtPrompt);
     }

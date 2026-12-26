@@ -95,14 +95,15 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **Snippets**: commands saved in TOML files, global or kept in a project, listed in the
   command palette and inserted at the prompt with `Ctrl+Shift+S`, with a popup to fill
   their `{{name}}` parameters in the command itself, and created, sorted into categories and edited in the
-  settings tab:
+  settings tab; one holding hidden characters is not inserted:
   [snippets](docs/en/snippets.md).
 - **AI assistant** (optional, off by default): ask a question in a panel beside the
   terminal (`Ctrl+Shift+A`), with Claude Code, Codex, Ollama or an OpenAI or Anthropic
   API (its models loaded from the server, the one asked chosen in the panel), with extra HTTP headers when a service asks for them, secret ones kept in the system
   keychain. The content sent to a remote provider is previewed, secrets masked, and the
   assistant runs nothing. On your click, a proposed command is inserted at the prompt, or
-  executed while what you had typed is kept, and a failed command can
+  executed while what you had typed is kept (never a command holding hidden characters, which
+  is shown with them written out), and a failed command can
   be explained or fixed from its block. Screenshots can be pasted or dropped into a
   question for models that accept images: [assistant](docs/en/assistant.md).
 - **Built-in user guide**: this documentation in a panel on the right of the window,
@@ -122,7 +123,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   opens at its line in your editor, in a split pane for a terminal editor, with your own
   rules by extension: [file paths](docs/en/images-and-links.md#file-paths).
 - **Hints**: `Ctrl+Shift+Space` labels the URLs, file paths, identifiers, numbers and your own
-  patterns on screen, to copy, open or insert one or several from the keyboard:
+  patterns on screen, to copy, open or insert one or several from the keyboard (never a text
+  holding hidden characters):
   [hints](docs/en/hints.md).
 - **Mouse selection**, including rectangular selection, and mouse reporting to
   applications: [selection and clipboard](docs/en/selection-and-clipboard.md).

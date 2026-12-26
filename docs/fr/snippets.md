@@ -27,10 +27,22 @@ listés dans la palette complète (`Ctrl+Shift+P`), après les actions et avant 
   telle qu'elle est écrite. Avec une [diffusion](tabs-and-panes.md#diffusion) active, il
   va dans chaque panneau qui reçoit votre saisie.
 - Un snippet avec des paramètres ouvre d'abord une [popup](#remplir-les-paramètres).
+- Un snippet contenant des [caractères cachés](#caractères-cachés) n'est pas inséré.
 - Les snippets ne s'ajoutent pas aux actions récentes de la palette.
 
 Les snippets proposés sont ceux du dossier courant du panneau actif. Ils sont relus à
 chaque ouverture de la palette.
+
+### Caractères cachés
+
+Une commande contenant des contrôles bidirectionnels, qui réordonnent le texte affiché, ou des
+caractères invisibles n'est peut-être pas celle que vous lisez. Un tel snippet n'est inséré
+dans aucun panneau, que les caractères viennent de sa commande ou des valeurs de ses
+paramètres, valeurs par défaut comprises. Une bannière le signale et montre la partie
+concernée, chacun de ces caractères écrit sous la forme `<U+202E>` ; `×` la ferme, de même que
+le snippet ou le hint inséré ensuite. Les emoji et les écritures qui lient ou font varier leurs
+caractères sont acceptés. Les drapeaux de subdivision, comme celui de l'Écosse, et un liant en
+fin de mot sont refusés.
 
 ## Remplir les paramètres
 

@@ -108,9 +108,14 @@ this computer, except for the remote models a local Ollama serves. A command alw
 counts as remote, and the panel lists what it adds by itself, such as your account email
 and the date.
 
-Recognized secrets (keys, tokens, passwords) are replaced by `[secret N]`. You can send
-one in clear, for that request only, when it was recognized by mistake. Detection does not
-find every secret: read the preview.
+Recognized secrets (keys, tokens, passwords) are replaced by `[secret N]`. Graphene looks
+for private keys, the tokens of GitHub, GitLab, AWS, Slack, Stripe, OpenAI, Anthropic,
+Google, npm and Hugging Face, JWTs, `Authorization` headers, passwords in a URL or given to
+`curl -u`, values assigned to a name such as `API_KEY` or `DB_PASS`, and the value after an
+option such as `--password` or `--token`.
+
+You can send one in clear, for that request only, when it was recognized by mistake.
+Detection does not find every secret: read the preview.
 
 After a change of provider, the preview also shows the earlier messages, which the new one
 never received.
@@ -165,6 +170,13 @@ aside: zsh, fish, or bash 4.4 or later with bracketed paste, with a
 [shell integration](command-blocks.md#shell-integration) started by this version of Graphene (open a new
 pane after an update). In an unfinished command (a continuation line) or in the search of
 the shell, nothing is run and the bell rings.
+
+A command holding hidden characters (bidirectional controls, which reorder the text shown,
+or invisible characters) may not be what you read, so it is neither inserted nor run,
+whatever the shell is doing. Each of these characters is shown as `<U+202E>`, with the reason
+under the command, and **Copy** copies the command as it is shown. Emoji and scripts which
+join or vary their characters are accepted. Flags of subdivisions, such as Scotland's, and a
+joiner at the end of a word are refused.
 
 ## With the help panel
 

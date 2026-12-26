@@ -44,6 +44,10 @@ Les couleurs du mode se règlent avec le
 
 `Entrée` copie. Les flèches parcourent le menu, et `Échap` revient aux étiquettes.
 
+**Insérer** ne colle rien quand le texte contient des [caractères cachés](snippets.md#caractères-cachés),
+qu'un programme peut avoir affichés pour qu'il se lise autrement : une bannière le signale et
+montre la partie concernée, et `×` la ferme. **Copier** n'est pas concerné.
+
 ## Sélectionner plusieurs cibles
 
 Une cible tapée passe au vert aussitôt, et son menu s'ouvre sous elle. Tapez une étiquette, puis `Espace` dans le menu (ou son entrée **Cocher**) : le menu se ferme,

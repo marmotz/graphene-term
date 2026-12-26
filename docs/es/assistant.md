@@ -112,9 +112,14 @@ dirección es este equipo, salvo los modelos remotos que sirve un Ollama local. 
 cuenta siempre como remoto, y el panel enumera lo que añade por sí mismo, como el correo de
 su cuenta y la fecha.
 
-Los secretos reconocidos (claves, tokens, contraseñas) se sustituyen por `[secret N]`. Puede
-enviar uno sin ocultar, solo para esa solicitud, si se reconoció por error. La detección no
-encuentra todos los secretos: revise la vista previa.
+Los secretos reconocidos (claves, tokens, contraseñas) se sustituyen por `[secret N]`.
+Graphene busca las claves privadas, los tokens de GitHub, GitLab, AWS, Slack, Stripe, OpenAI,
+Anthropic, Google, npm y Hugging Face, los JWT, las cabeceras `Authorization`, las
+contraseñas de una URL o las que se pasan a `curl -u`, los valores asignados a un nombre como
+`API_KEY` o `DB_PASS`, y el valor que sigue a una opción como `--password` o `--token`.
+
+Puede enviar uno sin ocultar, solo para esa solicitud, si se reconoció por error. La
+detección no encuentra todos los secretos: revise la vista previa.
 
 Tras cambiar de proveedor, la vista previa muestra también los mensajes anteriores, que el
 nuevo nunca recibió.
@@ -170,6 +175,13 @@ escrito: zsh, fish o bash 4.4 o posterior con el pegado entre corchetes, con una
 [integración del shell](command-blocks.md#integración-con-el-shell) iniciada por esta versión de Graphene (abra un panel
 nuevo después de actualizar). En un comando sin terminar (línea de continuación) o en la
 búsqueda del shell, no se ejecuta nada y suena la campana.
+
+Un comando con caracteres ocultos (controles bidireccionales, que reordenan el texto
+mostrado, o caracteres invisibles) puede no ser el que usted lee: no se inserta ni se
+ejecuta, esté como esté el shell. Cada uno de esos caracteres se muestra como `<U+202E>`,
+con el motivo bajo el comando, y **Copiar** copia el comando tal como se muestra. Se admiten
+los emoji y las escrituras que unen o varían sus caracteres. Se rechazan las banderas de
+subdivisiones, como la de Escocia, y un carácter de unión al final de una palabra.
 
 ## Con el panel de ayuda
 

@@ -6,7 +6,7 @@ fn mask(text: &str) -> String {
 
 #[test]
 fn every_pattern_compiles() {
-    assert_eq!(PATTERNS.len(), 12);
+    assert_eq!(PATTERNS.len(), 18);
 }
 
 #[test]
@@ -122,6 +122,130 @@ fn harmless_assignments_are_kept() {
         "if token == other",
         "Enter your password:",
         "PATH=/usr/bin",
+    ] {
+        assert_eq!(mask(text), text);
+    }
+}
+
+#[test]
+fn google_npm_and_hugging_face_tokens_are_masked() {
+    let tail = "a1B2".repeat(9);
+    for token in [
+        format!("AIza{}", &tail[..35]),
+        format!("npm_{tail}"),
+        format!("hf_{}", &tail[..34]),
+    ] {
+        assert_eq!(
+            mask(&format!("key {token} end")),
+            "key [secret 1] end",
+            "{token}"
+        );
+    }
+    for text in [
+        "AIzaTooShort",
+        "npm_config_registry_of_the_project_is_set",
+        "npm_short",
+        "hf_hub_download",
+    ] {
+        assert_eq!(mask(text), text);
+    }
+}
+
+#[test]
+fn values_of_secret_options_are_masked() {
+    for (text, expected) in [
+        (
+            "mysql --password hunter2 db",
+            "mysql --password [secret 1] db",
+        ),
+        ("x --passwd  'a b c'", "x --passwd  '[secret 1]'"),
+        (r#"x --token "abc.def""#, r#"x --token "[secret 1]""#),
+        ("x --api-key abc;ls", "x --api-key [secret 1];ls"),
+        ("x --client-secret s3cr3t", "x --client-secret [secret 1]"),
+        // Accepted false positive: the preview lets the user restore it.
+        (
+            "use --password to set it",
+            "use --password [secret 1] set it",
+        ),
+    ] {
+        assert_eq!(mask(text), expected);
+    }
+    for text in [
+        "x --password --verbose",
+        "x --password -",
+        "x --password-stdin registry",
+        "x --token $TOKEN",
+        r#"x --token "$TOKEN""#,
+        "x --password <password>",
+        "x --token | grep a",
+        "x --password\nnext line",
+        "x --tokens 16000",
+    ] {
+        assert_eq!(mask(text), text);
+    }
+}
+
+#[test]
+fn names_ending_in_pass_or_pwd_are_masked() {
+    for (text, expected) in [
+        ("DB_PASS=hunter2", "DB_PASS=[secret 1]"),
+        ("export ROOT_PWD='a b c'", "export ROOT_PWD='[secret 1]'"),
+        ("smtp-pass: s3cr3t", "smtp-pass: [secret 1]"),
+        ("x --db-pwd=xyz", "x --db-pwd=[secret 1]"),
+        (r#"{"db_pass":"abc.def"}"#, r#"{"db_pass":"[secret 1]"}"#),
+    ] {
+        assert_eq!(mask(text), expected);
+    }
+    for text in [
+        "PWD=/home/bob",
+        "OLDPWD=/tmp",
+        "PASSTHROUGH=yes",
+        "GPU_PASSTHROUGH=enabled",
+        "BY_PASSED=abc",
+        "DB_PASS=$OTHER",
+        "tests_pass: 12",
+    ] {
+        assert_eq!(mask(text), text);
+    }
+}
+
+#[test]
+fn curl_user_passwords_are_masked() {
+    for (text, expected) in [
+        (
+            "curl -u bob:hunter2 https://x",
+            "curl -u bob:[secret 1] https://x",
+        ),
+        ("curl --user bob:hunter2 x", "curl --user bob:[secret 1] x"),
+        ("curl --user=bob:hunter2 x", "curl --user=bob:[secret 1] x"),
+        ("curl -sSu bob:hunter2 x", "curl -sSu bob:[secret 1] x"),
+        ("curl -ubob:hunter2 x", "curl -ubob:[secret 1] x"),
+        (r#"curl -u "bob:a b:c" x"#, r#"curl -u "bob:[secret 1]" x"#),
+        ("curl -u 'bob:a b' x", "curl -u 'bob:[secret 1]' x"),
+        (r#"curl -u bob:"a b" x"#, r#"curl -u bob:"[secret 1]" x"#),
+        ("curl -u bob:'a b' x", "curl -u bob:'[secret 1]' x"),
+        (
+            r#"curl "https://x?a=1&b=2" -u bob:hunter2"#,
+            r#"curl "https://x?a=1&b=2" -u bob:[secret 1]"#,
+        ),
+        (
+            "curl https://x \\\n  -u bob:hunter2",
+            "curl https://x \\\n  -u bob:[secret 1]",
+        ),
+    ] {
+        assert_eq!(mask(text), expected);
+    }
+    for text in [
+        "curl -u bob https://x",
+        "curl -u bob:$PASSWORD x",
+        r#"curl -u "bob:${PASSWORD}" x"#,
+        "curl --user-agent a:b x",
+        "curl -U proxy x",
+        "curl https://x | docker run -u 1000:1000 img",
+        "curl https://x && docker run -u 1000:1000 img",
+        "curl https://x; docker run -u 1000:1000 img",
+        "curl https://x\ndocker run -u 1000:1000 img",
+        "docker run -u 1000:1000 img",
     ] {
         assert_eq!(mask(text), text);
     }

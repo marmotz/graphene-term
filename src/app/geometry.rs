@@ -24,11 +24,13 @@ use super::{DEFAULT_TITLE, Drag, Session, SettingsRequest};
 
 impl Session {
     /// Banners shown at the top of the window, top to bottom: the configuration errors,
-    /// the host without command blocks, the tmux too old, the programs that stop with the
-    /// window, the newer version installed, then the update notice.
+    /// the text refused for its hidden characters, the host without command blocks, the
+    /// tmux too old, the programs that stop with the window, the newer version installed,
+    /// then the update notice.
     pub(super) fn shown_banners(&self) -> Vec<Shown> {
         Shown::all(
             self.config_banner.as_ref(),
+            self.refused_text.as_deref(),
             self.ssh_unsupported.as_ref(),
             self.tmux_too_old.as_ref(),
             self.local_banner,
@@ -74,6 +76,8 @@ impl Session {
                 Some(ConfigAction::Close) => self.config_banner = None,
                 None => {}
             },
+            (Shown::Refused(_), BannerHit::Action(_)) => self.refused_text = None,
+            (Shown::Refused(_), BannerHit::Body) => {}
             (Shown::Ssh(_), BannerHit::Action(_)) => self.ssh_unsupported = None,
             (Shown::Ssh(_), BannerHit::Body) => {}
             (Shown::Tmux(_), BannerHit::Action(_)) => self.tmux_too_old = None,

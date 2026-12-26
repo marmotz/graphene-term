@@ -1118,6 +1118,29 @@ shell must be at its prompt as told by its integration, without control characte
 line unless bracketed paste is on. Only a fenced shell block received whole has **Insert**,
 so a half-streamed or truncated command is never offered.
 
+### Hidden characters: the command is refused, not cleaned
+
+A bidirectional control or an invisible character makes a command read differently from what
+it holds, and an answer may repeat what a program printed. `answer::insertion` refuses it
+first, so the reason does not depend on the shell; the panel writes each one as `<U+XXXX>`,
+in the block and in what **Copy** takes. Removing them was rejected: what would be inserted
+would still not be what the model wrote. The rule is in `input::hidden`, for any text the user
+did not type: the commands of the assistant, the snippets (personal ones too) and the Insert
+action of the hints. A refused snippet or hint shows a banner with an excerpt: a modal dialog
+would interrupt typing, and the log alone would make the action seem to do nothing. The
+clipboard is not concerned.
+
+- bidirectional controls and most default ignorable code points are always refused;
+- U+200C and U+200D pass between two characters beyond ASCII which are not joiners (emoji,
+  Indic and Persian scripts);
+- a variation selector passes after a character beyond ASCII which is neither a selector nor a
+  joiner, or before U+20E3 (keycaps);
+- control characters keep their own rule, and non-ASCII spaces show as blanks.
+
+Accepted consequences: subdivision flags (tag characters) and a Persian U+200C at the end of a
+word are refused. The list is written in the module: `unicode-normalization` and
+`unicode-width` do not give `Default_Ignorable_Code_Point`.
+
 ## Configuration
 
 ### Configuration parsed key by key

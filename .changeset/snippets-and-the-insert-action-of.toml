@@ -1,0 +1,22 @@
+type = "security"
+guide = "snippets.md#hidden-characters"
+
+en = """
+Snippets and the Insert action of hints no longer paste a text holding hidden characters (bidirectional or invisible ones), which could read differently from what it does; a banner shows where they are.
+"""
+
+fr = """
+Les snippets et l'action Insérer des hints ne collent plus un texte contenant des caractères cachés (bidirectionnels ou invisibles), qui pourrait se lire autrement que ce qu'il fait ; une bannière montre où ils sont.
+"""
+
+es = """
+Los snippets y la acción Insertar de los hints ya no pegan un texto con caracteres ocultos (bidireccionales o invisibles), que podría leerse de otro modo que lo que hace; un aviso muestra dónde están.
+"""
+
+de = """
+Snippets und die Aktion Einfügen der Hinweise fügen keinen Text mit versteckten Zeichen (bidirektionalen oder unsichtbaren) mehr ein, da er anders zu lesen sein könnte, als er wirkt; ein Banner zeigt, wo sie stehen.
+"""
+
+it = """
+Gli snippet e l'azione Inserisci degli hint non incollano più un testo con caratteri nascosti (bidirezionali o invisibili), che potrebbe leggersi diversamente da ciò che fa; un banner mostra dove si trovano.
+"""

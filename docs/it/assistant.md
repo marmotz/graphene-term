@@ -111,9 +111,14 @@ indirizzo è questo computer, tranne per i modelli remoti serviti da un Ollama l
 comando conta sempre come remoto, e il pannello elenca ciò che aggiunge da sé, come l'e-mail
 dell'account e la data.
 
-I segreti riconosciuti (chiavi, token, password) sono sostituiti da `[secret N]`. Se uno è
-stato riconosciuto per errore, si può inviarlo in chiaro, solo per quella richiesta. Il
-rilevamento non trova tutti i segreti: leggere l'anteprima.
+I segreti riconosciuti (chiavi, token, password) sono sostituiti da `[secret N]`. Graphene
+cerca le chiavi private, i token di GitHub, GitLab, AWS, Slack, Stripe, OpenAI, Anthropic,
+Google, npm e Hugging Face, i JWT, le intestazioni `Authorization`, le password di un URL o
+passate a `curl -u`, i valori assegnati a un nome come `API_KEY` o `DB_PASS`, e il valore che
+segue un'opzione come `--password` o `--token`.
+
+Se uno è stato riconosciuto per errore, si può inviarlo in chiaro, solo per quella
+richiesta. Il rilevamento non trova tutti i segreti: leggere l'anteprima.
 
 Dopo un cambio di fornitore, l'anteprima mostra anche i messaggi precedenti, che il nuovo non
 ha mai ricevuto.
@@ -171,6 +176,13 @@ quanto digitato: zsh, fish o bash 4.4 o successivo con il bracketed paste, con
 un'[integrazione della shell](command-blocks.md#integrazione-con-la-shell) avviata da questa versione di Graphene
 (aprite un nuovo riquadro dopo un aggiornamento). In un comando non terminato (riga di
 continuazione) o nella ricerca della shell, non viene eseguito nulla e suona il campanello.
+
+Un comando con caratteri nascosti (controlli bidirezionali, che riordinano il testo
+mostrato, o caratteri invisibili) può non essere quello che leggete: non viene né inserito né
+eseguito, in qualunque stato sia la shell. Ognuno di questi caratteri è mostrato come
+`<U+202E>`, con il motivo sotto il comando, e **Copia** copia il comando così com'è
+mostrato. Sono accettate le emoji e le scritture che legano o variano i loro caratteri. Sono
+rifiutate le bandiere di suddivisioni, come quella della Scozia, e un legante a fine parola.
 
 ## Con il pannello di aiuto
 

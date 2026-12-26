@@ -1775,6 +1775,9 @@ pub enum Msg {
     /// Banner of a tmux too old for its control mode: its version, `None` when it is
     /// unreadable.
     TmuxTooOld(Option<String>),
+    /// Banner of a snippet or a hint not inserted: the part of it showing its hidden
+    /// characters.
+    HiddenCharactersRefused(String),
     /// Tooltip of a tmux tab.
     TmuxTab {
         session: String,
@@ -2356,6 +2359,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::AssistantExecute => "assistant-execute",
         Msg::AssistantDefaultModel => "assistant-default-model",
         Msg::AssistantRefusal(refusal) => match refusal {
+            Refusal::HiddenCharacter => "assistant-insert-hidden-character",
             Refusal::NotAtPrompt => "assistant-insert-not-at-prompt",
             Refusal::ControlCharacter => "assistant-insert-control-character",
             Refusal::SeveralLines => "assistant-insert-several-lines",
@@ -2965,6 +2969,10 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::TmuxDetach => "tmux-detach",
         Msg::TmuxDetaching => "tmux-detaching",
         Msg::TmuxForceExit => "tmux-force-exit",
+        Msg::HiddenCharactersRefused(text) => {
+            args.set("text", text.as_str());
+            "hidden-characters-refused"
+        }
         Msg::TmuxTooOld(None) => "tmux-unreadable",
         Msg::TmuxTooOld(Some(version)) => {
             args.set("version", version.as_str());

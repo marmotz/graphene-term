@@ -716,6 +716,8 @@ tmux-detaching = Desacoplando…
 tmux-force-exit = Forzar la salida
 # Banner. $version: the version of tmux.
 tmux-too-old = tmux { $version } es demasiado antiguo para tmux -CC: se requiere la versión 3.2 o posterior
+# Banner of a snippet or a hint not inserted. $text: the part of it showing its hidden characters.
+hidden-characters-refused = No insertado, caracteres ocultos: { $text }
 tmux-unreadable = No se puede leer la versión de tmux: tmux -CC requiere la versión 3.2 o posterior
 # Tooltip of a tmux tab. $session: the tmux session, $host: the machine it runs on.
 tmux-tab = Sesión de tmux { $session } en { $host }
@@ -1176,6 +1178,7 @@ assistant-error-unrestricted = El comando no estaba limitado a responder y se de
 assistant-error-unsupported = Este comando no es compatible con este sistema.
 assistant-error-command = El comando falló: { $detail }
 assistant-insert = Insertar
+assistant-insert-hidden-character = Esta orden contiene caracteres ocultos, mostrados como <U+…>: solo se puede copiar.
 assistant-insert-not-at-prompt = El shell debe estar esperando en su prompt, con la integración del shell.
 assistant-insert-control-character = Esta orden contiene caracteres de control: cópiela y revísela.
 assistant-insert-several-lines = Varias líneas: sin «bracketed paste», se ejecutarían.

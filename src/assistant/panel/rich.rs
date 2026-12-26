@@ -9,6 +9,7 @@ use super::Requests;
 use crate::assistant::answer::{self, Block, Code, Inline, Prompt, Refusal};
 use crate::help::theme::Faces;
 use crate::i18n::{self, Lang, Msg, UiText};
+use crate::input::hidden;
 use crate::renderer::egui_layer::text::{Style, Texts};
 
 const BLOCK_GAP: f32 = 6.0;
@@ -126,7 +127,14 @@ impl View<'_> {
         }
     }
 
+    /// A code block. A command is shown and copied with its hidden characters written
+    /// out, and says under it why it cannot be inserted.
     fn code(&mut self, ui: &mut Ui, code: &Code) {
+        let shown = if code.command {
+            hidden::reveal(&code.text)
+        } else {
+            code.text.clone()
+        };
         Frame::new()
             .fill(ui.visuals().extreme_bg_color)
             .inner_margin(Margin::same(8))
@@ -134,11 +142,11 @@ impl View<'_> {
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.add(Label::new(
-                    egui::RichText::new(UiText::user(&code.text)).monospace(),
+                    egui::RichText::new(UiText::user(&shown)).monospace(),
                 ));
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                     if ui.show_button(i18n::text(self.lang, &Msg::Copy)).clicked() {
-                        self.requests.copy = Some(code.text.clone());
+                        self.requests.copy = Some(shown.clone());
                     }
                     if code.command {
                         self.insert(ui, &code.text);
@@ -146,6 +154,10 @@ impl View<'_> {
                     }
                 });
             });
+        if code.command && !hidden::find(&code.text).is_empty() {
+            let reason = Msg::AssistantRefusal(Refusal::HiddenCharacter);
+            ui.show_label(i18n::text(self.lang, &reason).small().weak());
+        }
     }
 
     /// The **Insert** button of `command`, greyed with the reason when it cannot be.

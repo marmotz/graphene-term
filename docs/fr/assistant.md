@@ -113,9 +113,14 @@ adresse est cet ordinateur, sauf pour les modèles distants qu'un Ollama local s
 commande compte toujours comme distante, et le panneau liste ce qu'elle ajoute d'elle-même,
 comme l'e-mail de votre compte et la date.
 
-Les secrets reconnus (clés, jetons, mots de passe) sont remplacés par `[secret N]`. Vous
-pouvez en envoyer un en clair, pour cette demande seulement, quand il a été reconnu à tort.
-La détection ne repère pas tous les secrets : relisez l'aperçu.
+Les secrets reconnus (clés, jetons, mots de passe) sont remplacés par `[secret N]`.
+Graphene cherche les clés privées, les jetons de GitHub, GitLab, AWS, Slack, Stripe, OpenAI,
+Anthropic, Google, npm et Hugging Face, les JWT, les en-têtes `Authorization`, les mots de
+passe d'une URL ou donnés à `curl -u`, les valeurs affectées à un nom comme `API_KEY` ou
+`DB_PASS`, et la valeur qui suit une option comme `--password` ou `--token`.
+
+Vous pouvez en envoyer un en clair, pour cette demande seulement, quand il a été reconnu à
+tort. La détection ne repère pas tous les secrets : relisez l'aperçu.
 
 Après un changement de fournisseur, l'aperçu montre aussi les messages précédents, que le
 nouveau n'a jamais reçus.
@@ -174,6 +179,14 @@ saisie de côté : zsh, fish, ou bash 4.4 ou plus récent avec le collage entre 
 une [intégration shell](command-blocks.md#intégration-shell) lancée par cette version de Graphene (ouvrez
 un nouveau panneau après une mise à jour). Dans une commande inachevée (ligne de
 continuation) ou dans la recherche du shell, rien n'est exécuté et la cloche sonne.
+
+Une commande contenant des caractères cachés (contrôles bidirectionnels, qui réordonnent le
+texte affiché, ou caractères invisibles) n'est peut-être pas celle que vous lisez : elle
+n'est ni insérée ni exécutée, quel que soit l'état du shell. Chacun de ces caractères est
+montré sous la forme `<U+202E>`, avec la raison sous la commande, et **Copier** copie la
+commande telle qu'elle est affichée. Les emoji et les écritures qui lient ou font varier
+leurs caractères sont acceptés. Les drapeaux de subdivision, comme celui de l'Écosse, et un
+liant en fin de mot sont refusés.
 
 ## Avec le panneau d'aide
 
