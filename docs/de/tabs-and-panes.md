@@ -33,9 +33,10 @@ sie zu ändern.
 | Tab-Menü (neuer Tab, schließen, umbenennen, Einstellungen, Designs) | Rechtsklick auf einen Tab |
 
 Die Tableiste wird immer angezeigt. Ihr erster Platz, ein Schieberegler-Symbol, ist der
-[Einstellungs-Tab](configuration.md#einstellungs-tab): Er wird nie geschlossen, und die
-Tab-Tastenkürzel (`Alt+1` bis `Alt+9`, nächster, vorheriger) zählen nur die anderen
-Tabs. Ihren Rand legt `position` im Abschnitt `[tabs]` der
+[Einstellungs-Tab](configuration.md#einstellungs-tab). Die Tab-Tastenkürzel (`Alt+1` bis
+`Alt+9`, nächster, vorheriger) wirken auch von dort und zählen nur die anderen Tabs;
+**Tab schließen** verlässt ihn.
+Den Rand der Tableiste legt `position` im Abschnitt `[tabs]` der
 [Konfiguration](configuration.md#tabs) fest: `"top"` (Standard), `"bottom"`, `"left"`
 oder `"right"`. Links oder rechts werden die Tabs gestapelt.
 
@@ -176,6 +177,8 @@ dann Ihre [Snippets](snippets.md), dann die offenen Tabs und Bereiche, um zu ein
 - Kürzlich ausgeführte Aktionen kommen zuerst. Sie werden zwischen Starts gespeichert.
 - `Ctrl+Shift+S` öffnet die Palette nur mit den [Snippets](snippets.md), wie der Eintrag
   «Snippet einfügen».
+- Aus dem [Einstellungs-Tab](configuration.md#einstellungs-tab) geöffnet, verlässt sie die
+  Einstellungen vor einem Eintrag, der sich auf das Terminal bezieht.
 
 Aktionen ohne Standard-Tastenkürzel, wie **Bereiche angleichen** und
 **Bereich in einen neuen Tab verschieben**, werden von hier ausgeführt (oder bekommen

@@ -101,9 +101,36 @@ dopo un prefisso tradotto.
 Le impostazioni sono la prima scheda della finestra, l'icona a cursori all'inizio della
 barra delle schede. Mostrala con un clic sull'icona, `Ctrl+,`, **Impostazioni** nella
 [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), o il menu del clic
-destro; lasciala con un clic su un'altra scheda o con `Escape`. Non viene mai chiusa. Ogni modifica
-viene scritta subito in `config.toml`, o in `keybindings.toml` per le scorciatoie da
-tastiera, conservando i commenti dei file, poi applicata come una modifica a mano.
+destro; lasciala con un clic su un'altra scheda, con `Escape` o con una
+[scorciatoia delle schede](tabs-and-panes.md#schede). Ogni modifica viene scritta subito
+in `config.toml`, o in `keybindings.toml` per le scorciatoie da tastiera, conservando i
+commenti dei file, poi applicata come una modifica a mano.
+
+Dalla scheda delle impostazioni, le scorciatoie delle schede funzionano come da un
+terminale:
+
+| Scorciatoia di | Dalla scheda delle impostazioni |
+|---|---|
+| Andare alla scheda da 1 a 9 | Mostra quella scheda di terminale; nulla se non esiste |
+| Scheda successiva / precedente | Mostra la prima / ultima scheda di terminale |
+| Nuova scheda | Apre una scheda e la mostra |
+| Chiudi la scheda | Lascia le impostazioni, senza chiudere alcun terminale |
+| Sposta la scheda a sinistra, a destra | Non fa nulla |
+| Tavolozza dei comandi | Apre la tavolozza sopra le impostazioni (vedi sotto) |
+
+Finché un campo di testo ha la tastiera, i tasti che ne scrivono o modificano il testo
+restano al campo, anche se sono una scorciatoia delle schede: i tasti senza `Ctrl`, `Alt`
+o `Super` tranne i tasti funzione, `Ctrl` o `Super` con `A`, `C`, `X`, `V`, `Z` o `Y`, e
+`Ctrl`, `Alt` o `Super` con le frecce, `Home`, `End`, `Backspace` o `Canc`. Mentre si
+registra una scorciatoia, tutti i tasti vanno alla registrazione. Le altre scorciatoie
+(riquadri, copia, scorrimento) non fanno nulla nella scheda delle impostazioni.
+
+Nella [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi) aperta dalle
+impostazioni, una voce che riguarda il terminale (un'azione come **Incolla** o **Dividi a
+destra**, un riquadro, uno snippet, un layout, un profilo o una modalità) lascia le
+impostazioni, poi viene eseguita. Le azioni delle schede si comportano come le loro
+scorciatoie; scheda successiva e precedente sono proposte anche con una sola scheda di
+terminale, e lo spostamento di una scheda non è proposto.
 
 La barra laterale presenta le sezioni per gruppi:
 

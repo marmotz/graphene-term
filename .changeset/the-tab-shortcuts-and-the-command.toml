@@ -1,0 +1,22 @@
+type = "fix"
+guide = "configuration.md#settings-tab"
+
+en = """
+The tab shortcuts and the command palette work from the Settings tab, instead of typing into its search field.
+"""
+
+fr = """
+Les raccourcis d'onglets et la palette de commandes fonctionnent depuis l'onglet Paramètres, au lieu d'écrire dans son champ de recherche.
+"""
+
+es = """
+Los atajos de pestañas y la paleta de comandos funcionan desde la pestaña de ajustes, en lugar de escribir en su campo de búsqueda.
+"""
+
+de = """
+Die Tab-Tastenkürzel und die Befehlspalette funktionieren aus dem Einstellungs-Tab, statt in sein Suchfeld zu schreiben.
+"""
+
+it = """
+Le scorciatoie delle schede e la tavolozza dei comandi funzionano dalla scheda delle impostazioni, invece di scrivere nel suo campo di ricerca.
+"""

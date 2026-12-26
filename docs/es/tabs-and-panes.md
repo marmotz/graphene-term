@@ -33,9 +33,10 @@ Todos los atajos de abajo son los de por defecto; consulte
 | Menú de la pestaña (nueva pestaña, cerrar, renombrar, ajustes, temas) | Clic derecho en una pestaña |
 
 La barra de pestañas se muestra siempre. Su primer hueco, un icono de controles
-deslizantes, es la [pestaña de ajustes](configuration.md#pestaña-de-ajustes): nunca se
-cierra y los atajos de pestañas (`Alt+1` a `Alt+9`, siguiente, anterior) solo cuentan
-las demás pestañas. Su borde lo fija `position` en la sección `[tabs]` de la
+deslizantes, es la [pestaña de ajustes](configuration.md#pestaña-de-ajustes). Los atajos
+de pestañas (`Alt+1` a `Alt+9`, siguiente, anterior) también funcionan desde ella y solo
+cuentan las demás pestañas; **Cerrar la pestaña** sale de ella.
+El borde de la barra de pestañas lo fija `position` en la sección `[tabs]` de la
 [configuración](configuration.md#tabs): `"top"` (por defecto), `"bottom"`, `"left"` o
 `"right"`. A la izquierda o a la derecha, las pestañas se apilan.
 
@@ -170,6 +171,8 @@ snippet», luego sus [snippets](snippets.md) y luego las pestañas y paneles abi
 - Las acciones ejecutadas recientemente aparecen primero. Se recuerdan entre inicios.
 - `Ctrl+Shift+S` abre la paleta solo con los [snippets](snippets.md), como la entrada
   «Insertar un snippet».
+- Abierta desde la [pestaña de ajustes](configuration.md#pestaña-de-ajustes), sale de los
+  ajustes antes de una entrada dirigida al terminal.
 
 Las acciones sin atajo por defecto, como **Igualar los paneles** y
 **Mover el panel a una pestaña nueva**, se ejecutan desde aquí (o se les asigna un

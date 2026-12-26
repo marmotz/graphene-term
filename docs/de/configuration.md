@@ -101,10 +101,37 @@ Englisch, nach einem übersetzten Präfix.
 Die Einstellungen sind der erste Tab des Fensters, das Schieberegler-Symbol am Anfang der
 Tableiste. Zeigen Sie ihn mit einem Klick auf das Symbol, `Ctrl+,`, **Einstellungen**
 in der [Befehlspalette](tabs-and-panes.md#befehlspalette) oder dem Kontextmenü an;
-verlassen Sie ihn mit einem Klick auf einen anderen Tab oder mit `Escape`. Er wird nie geschlossen. Jede Änderung
-wird sofort in `config.toml` geschrieben, oder in `keybindings.toml` für die
-Tastenkürzel, unter Beibehaltung der Kommentare der Dateien, und dann wie eine
-Bearbeitung von Hand angewendet.
+verlassen Sie ihn mit einem Klick auf einen anderen Tab, mit `Escape` oder mit einem
+[Tab-Tastenkürzel](tabs-and-panes.md#tabs). Jede Änderung wird sofort in `config.toml`
+geschrieben, oder in `keybindings.toml` für die Tastenkürzel, unter Beibehaltung der
+Kommentare der Dateien, und dann wie eine Bearbeitung von Hand angewendet.
+
+Aus dem Einstellungs-Tab wirken die Tab-Tastenkürzel wie aus einem Terminal:
+
+| Tastenkürzel für | Aus dem Einstellungs-Tab |
+|---|---|
+| Zu Tab 1 bis 9 gehen | Zeigt diesen Terminal-Tab; nichts, wenn es ihn nicht gibt |
+| Nächster / vorheriger Tab | Zeigt den ersten / letzten Terminal-Tab |
+| Neuer Tab | Öffnet einen Tab und zeigt ihn |
+| Tab schließen | Verlässt die Einstellungen, ohne ein Terminal zu schließen |
+| Tab nach links, rechts verschieben | Tut nichts |
+| Befehlspalette | Öffnet die Palette über den Einstellungen (siehe unten) |
+
+Solange ein Textfeld die Tastatur hat, bleiben die Tasten, die seinen Text eingeben oder
+bearbeiten, bei ihm, auch wenn sie ein Tab-Tastenkürzel sind: Tasten ohne `Ctrl`, `Alt`
+oder `Super` außer den Funktionstasten, `Ctrl` oder `Super` mit `A`, `C`, `X`, `V`, `Z`
+oder `Y`, sowie `Ctrl`, `Alt` oder `Super` mit den Pfeiltasten, `Home`, `End`, der
+Rücktaste oder `Delete`. Während ein Tastenkürzel aufgenommen wird, gehen alle Tasten an
+die Aufnahme. Die anderen Tastenkürzel (Bereiche, Kopieren, Scrollen) tun im
+Einstellungs-Tab nichts.
+
+In der aus den Einstellungen geöffneten
+[Befehlspalette](tabs-and-panes.md#befehlspalette) verlässt ein Eintrag, der sich auf das
+Terminal bezieht (eine Aktion wie **Einfügen** oder **Rechts teilen**, ein Bereich,
+ein Snippet, ein Layout, ein Profil oder ein Modus), die Einstellungen und wird dann
+ausgeführt. Die Tab-Aktionen verhalten sich wie ihre Tastenkürzel; nächster und
+vorheriger Tab werden schon bei nur einem Terminal-Tab angeboten, das Verschieben eines
+Tabs nicht.
 
 Die Seitenleiste zeigt die Abschnitte in Gruppen:
 
