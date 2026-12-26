@@ -521,7 +521,10 @@ fn remote_shells_send_their_signals() {
         }
         let signals = sandbox.run(
             &["prod"],
-            &[("FAKE_REMOTE_SHELL", program.to_str().unwrap())],
+            &[
+                ("FAKE_REMOTE_SHELL", program.to_str().unwrap()),
+                ("LC_ALL", "C.UTF-8"),
+            ],
             &[("cache", Duration::ZERO)],
             Some("exit\r"),
         );

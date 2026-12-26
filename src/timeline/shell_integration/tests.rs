@@ -415,6 +415,8 @@ mod shells {
             let mut env: HashMap<String, String> = injection.env.into_iter().collect();
             env.insert("HOME".to_owned(), home_str.clone());
             env.insert("TERM".to_owned(), "xterm-256color".to_owned());
+            // The results must not depend on the locale of the machine.
+            env.insert("LC_ALL".to_owned(), "C.UTF-8".to_owned());
             if shell == "bash" && std::env::var_os("GRAPHENE_TEST_BASH_DEBUG_FALLBACK").is_some() {
                 env.insert("GRAPHENE_BASH_DEBUG_FALLBACK".to_owned(), "1".to_owned());
             }
@@ -856,7 +858,12 @@ mod shells {
             return;
         }
         let home = TempDir::new("zsh-prompt-sp");
-        fs::write(home.0.join(".zshrc"), format!("PS1='%# '\n{ZSH_READY}")).unwrap();
+        // The default mark is `#` for root: set it so that the user does not matter.
+        fs::write(
+            home.0.join(".zshrc"),
+            format!("PS1='%# '\nPROMPT_EOL_MARK='%B%S%%%s%b'\n{ZSH_READY}"),
+        )
+        .unwrap();
         let mut session = Session::spawn("zsh", &home.0);
         let from = session.output.len();
         session.run("printf nonl");
