@@ -52,6 +52,13 @@ impl Session {
         if button == mouse::Button::Left && self.banner_press(event_loop) {
             return;
         }
+        // The toast is over everything on the panes: a click closes it.
+        if self.toast_under_mouse() {
+            if button == mouse::Button::Left {
+                self.close_toast();
+            }
+            return;
+        }
         // The bubble of a tip is over the panes: it takes every press on it.
         if self.tip_under_mouse().is_some() {
             if button == mouse::Button::Left {

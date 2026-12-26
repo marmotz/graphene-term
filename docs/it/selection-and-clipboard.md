@@ -78,7 +78,9 @@ esegue le righe incollate una per una.
 
 I caratteri di controllo vengono rimossi dal testo incollato, tranne le tabulazioni e le
 interruzioni di riga, così il programma non ne prende mai una parte per la pressione di
-un tasto.
+un tasto. Quando ne vengono rimossi, un
+piccolo avviso in basso a destra dei riquadri lo segnala; si chiude dopo 5 secondi, o con
+un clic.
 
 ## Quando un programma usa il mouse
 

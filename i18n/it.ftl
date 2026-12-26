@@ -646,6 +646,9 @@ tip-text = { $tip ->
 # Prima dei tasti della tavolozza dei comandi, per un'azione senza scorciatoia propria.
 tip-via-palette = Tavolozza
 
+## Avviso in basso a destra dei riquadri
+paste-cleaned = Dal testo incollato sono stati rimossi dei caratteri di controllo.
+
 ## Version log page of the help panel
 whats-new-title = Registro delle versioni
 whats-new-since = Novità dalla versione { $version }

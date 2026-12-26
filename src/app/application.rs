@@ -509,6 +509,9 @@ impl App {
             ),
             tip_drawn: None,
             tip_hovered: None,
+            toast: Default::default(),
+            toast_drawn: None,
+            toast_hovered: false,
             sized_by_grid: self.grid.is_set(),
             konami: KonamiDetector::default(),
             honeycomb: None,
@@ -1017,6 +1020,7 @@ impl ApplicationHandler<UserEvent> for App {
             let deadline = earliest(deadline, session.effects_tick(now));
             let deadline = earliest(deadline, session.sync_layout(now));
             let deadline = earliest(deadline, session.tips_tick(now));
+            let deadline = earliest(deadline, session.toast_tick(now));
             let deadline = earliest(deadline, session.select_all_tick(now));
             let deadline = earliest(deadline, session.rules_tick(now));
             let deadline = earliest(deadline, session.hint_tick(now));

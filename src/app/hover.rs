@@ -49,6 +49,18 @@ impl Session {
     }
 
     fn update_pointer_shape(&mut self) {
+        let toast = self.drag.is_none() && self.overlay.is_none() && self.toast_under_mouse();
+        if toast != self.toast_hovered {
+            self.toast_hovered = toast;
+            self.window.request_redraw();
+        }
+        if toast {
+            self.set_pointer(winit::window::CursorIcon::Pointer);
+            if self.tip_hovered.take().is_some() | self.hovered_button.take().is_some() {
+                self.window.request_redraw();
+            }
+            return;
+        }
         let tip = if self.drag.is_none() {
             self.tip_under_mouse()
         } else {

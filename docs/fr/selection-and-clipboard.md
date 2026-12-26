@@ -75,7 +75,9 @@ collé est marqué comme un collage (« bracketed paste ») : le programme n'ex�
 pas les lignes collées une par une.
 
 Les caractères de contrôle sont retirés du texte collé, sauf les tabulations et les sauts
-de ligne : le programme n'en prend ainsi jamais une partie pour une frappe au clavier.
+de ligne : le programme n'en prend ainsi jamais une partie pour une frappe au clavier. Quand des
+caractères sont retirés, un petit encart en bas à droite des panneaux le signale ; il se
+ferme au bout de 5 secondes, ou d'un clic.
 
 ## Quand un programme utilise la souris
 
