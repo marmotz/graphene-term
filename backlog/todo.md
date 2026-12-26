@@ -53,11 +53,11 @@ _terminé — voir [technical.md](bugs/readme-outdated/technical.md)_ — 4/4 ta
 
 ### Les raccourcis d'onglets ne marchent pas dans l'onglet Réglages ·  [overview](bugs/settings-tab-shortcuts/overview.md)
 
-_tâches créées, voir [technical.md](bugs/settings-tab-shortcuts/technical.md)_ — 0/2 tasks done
+_tâches créées, voir [technical.md](bugs/settings-tab-shortcuts/technical.md)_ — 1/2 tasks done
 
 | Done | Issue                                                       | Title                                                                           | Blocked by |
 |------|-------------------------------------------------------------|---------------------------------------------------------------------------------|------------|
-| [ ]  | [#548](https://github.com/marmotz/graphene-term/issues/548) | Tab shortcuts do nothing in the Settings tab                                    | —          |
+| [x]  | [#548](https://github.com/marmotz/graphene-term/issues/548) | Tab shortcuts do nothing in the Settings tab                                    | —          |
 | [ ]  | [#549](https://github.com/marmotz/graphene-term/issues/549) | Command palette actions opened from the Settings tab act on the hidden terminal | #548       |
 
 ### Jetons propres à chaque connexion SSH ·  [overview](bugs/ssh-connection-tokens/overview.md)

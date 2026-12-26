@@ -106,6 +106,11 @@ impl EguiLayer {
         self.ctx().memory(|memory| memory.focused().is_some())
     }
 
+    /// Whether a text field of egui has the focus, unlike a button or a switch.
+    pub fn text_edit_focused(&self) -> bool {
+        self.ctx().text_edit_focused()
+    }
+
     /// Whether egui handles `Escape` itself: it closes a popup or drops a widget's focus.
     pub fn uses_escape(&self) -> bool {
         let ctx = self.ctx();

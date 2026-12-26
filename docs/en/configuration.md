@@ -95,9 +95,28 @@ that cannot be read or written) stay in English, after a translated prefix.
 The settings are the first tab of the window, the sliders icon at the start of the tab
 bar. Show it with a click on the icon, `Ctrl+,`, **Settings** in the
 [command palette](tabs-and-panes.md#command-palette), or the right-click menu; leave it
-with a click on another tab or with `Escape`. It is never closed. Each change is
-written at once to `config.toml`, or to `keybindings.toml` for keyboard shortcuts, keeping
-the files' comments, then applied like a hand edit.
+with a click on another tab, with `Escape` or with a
+[tab shortcut](tabs-and-panes.md#tabs). Each change is written at once to `config.toml`, or
+to `keybindings.toml` for keyboard shortcuts, keeping the files' comments, then applied
+like a hand edit.
+
+From the settings tab, the tab shortcuts work as from a terminal:
+
+| Shortcut of          | From the settings tab                                  |
+|----------------------|--------------------------------------------------------|
+| Go to tab 1 to 9     | Shows that terminal tab; nothing when there is none    |
+| Next / previous tab  | Shows the first / last terminal tab                    |
+| New tab              | Opens a tab and shows it                               |
+| Close tab            | Leaves the settings, closing no terminal               |
+| Move tab left, right | Does nothing                                           |
+| Command palette      | Opens the palette over the settings                    |
+
+While a text field has the keyboard, the keys that type or edit its text stay with it,
+even when they are a tab shortcut: keys without `Ctrl`, `Alt` or `Super` other than the
+function keys, `Ctrl` or `Super` with `A`, `C`, `X`, `V`, `Z` or `Y`, and `Ctrl`, `Alt`
+or `Super` with the arrows, `Home`, `End`, `Backspace` or `Delete`. While a shortcut is
+being captured, every key goes to the capture. The other shortcuts (panes, copy,
+scrolling) do nothing in the settings tab.
 
 The sidebar lists the sections in groups:
 

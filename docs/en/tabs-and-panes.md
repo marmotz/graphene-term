@@ -30,8 +30,9 @@ them.
 | Tab menu (new tab, close, rename, settings, themes) | Right click on a tab                |
 
 The tab bar is always shown. Its first slot, a sliders icon, is the
-[settings tab](configuration.md#settings-tab): it is never closed and the tab shortcuts
-(`Alt+1` to `Alt+9`, next, previous) only count the other tabs. Its edge is set by `position` in the
+[settings tab](configuration.md#settings-tab). The tab shortcuts (`Alt+1` to `Alt+9`,
+next, previous) work from it too and only count the other tabs; **Close tab** leaves it.
+The tab bar's edge is set by `position` in the
 `[tabs]` section of the [configuration](configuration.md#tabs): `"top"` (default),
 `"bottom"`, `"left"` or `"right"`. On the left or right, the tabs are stacked.
 
