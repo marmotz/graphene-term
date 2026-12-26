@@ -246,40 +246,6 @@ scripts/benchmark-terminals.py render results.json        # print the tables aga
   the `fire` and `throughput` payloads, the launch command of every terminal, the
   Terminator configuration copy, and the release build that `run` starts.
 
-#### Latest results
-
-These numbers track regressions; the README only gives a summary of them. Lower is
-better, except refresh rate.
-
-| Terminal       | Throughput (s) | Refresh rate (fps) | Startup (ms) | Memory idle (MiB) | Memory under load (MiB) |
-|----------------|----------------|--------------------|--------------|-------------------|-------------------------|
-| **Graphene**   | 0.22           | 3679.4             | 461          | 140.1             | 94.9                    |
-| Alacritty      | 0.20           | **6412.5**         | **230**      | 39.4              | 64.5                    |
-| Kitty          | **0.16**       | 4865.8             | 463          | 98.0              | 108.9                   |
-| WezTerm        | 0.48           | 2452.4             | 231          | 66.7              | 80.3                    |
-| Terminator     | 0.29           | 3765.5             | 463          | 52.6              | 54.4                    |
-| GNOME Terminal | 0.28           | 3790.0             | 357          | **25.7**          | **26.3**                |
-
-Machine:
-
-- CPU: AMD Ryzen 5 5600G with Radeon Graphics
-- GPU: NVIDIA Corporation AD104 [GeForce RTX 4070 Ti] (rev a1)
-- Kernel: 7.3.4-1-cachyos
-- Session: x11
-- Resolution: 5120x1440
-- Runs: median of 5
-- Versions:
-    - graphene 0.1.3-dev.20261119203421
-    - alacritty 0.17.0 (94e7c887)
-    - kitty 0.50.0 created by Kovid Goyal
-    - wezterm 20260716-195552-76b606ec
-    - terminator 2.1.6
-    - GNOME Terminal 3.60.0 using VTE 0.84.1 +BIDI +GNUTLS +ICU +SYSTEMD
-
-Two columns look wrong and need checking before they are trusted: startup values
-cluster around multiples of about 230 ms, and Graphene's idle memory is higher than its
-memory under load.
-
 ## Manual check on X11
 
 The app can be driven with `xdotool` and captured with `import` (ImageMagick):

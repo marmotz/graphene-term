@@ -161,11 +161,6 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 
 Graphene compared with other Linux terminals, each with its default configuration.
 
-**Performance**: Graphene is in the same range as the other terminals: it takes 0.22 s
-to `cat` an 11 MB text file (measured on 0.1.3), against 0.16 s to 0.48 s for the others. It starts slower
-and uses more memory than Alacritty. Measurements, the test machine and how to
-reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-terminals).
-
 ✅ supported, ❌ not supported, ⚠️ partial (see the notes under the table).
 
 | Feature | Graphene 0.5.0 | Alacritty 0.17.0 | Kitty 0.50.0 | WezTerm 20260716 | Terminator 2.1.6 | GNOME Terminal 3.60.0 |

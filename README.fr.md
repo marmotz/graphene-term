@@ -177,12 +177,6 @@ panneaux.
 
 Graphene comparé à d'autres terminaux Linux, chacun dans sa configuration par défaut.
 
-**Performances** : Graphene est dans la moyenne des autres terminaux : il met 0,22 s à
-afficher avec `cat` un fichier texte de 11 Mo (mesuré sur la 0.1.3), contre 0,16 s à 0,48 s pour les autres.
-Il démarre plus lentement et consomme plus de mémoire qu'Alacritty. Les mesures, la
-machine de test et la façon de les reproduire sont dans
-[Comparing terminals](docs/dev/development.md#comparing-terminals) (en anglais).
-
 ✅ pris en charge, ❌ non pris en charge, ⚠️ partiel (voir les notes sous le tableau).
 
 | Fonctionnalité                                                                              | Graphene 0.5.0 | Alacritty 0.17.0 | Kitty 0.50.0 | WezTerm 20260716 | Terminator 2.1.6 | GNOME Terminal 3.60.0 |
