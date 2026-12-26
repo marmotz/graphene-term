@@ -1179,6 +1179,7 @@ assistant-error-unrestricted = La commande n'était pas limitée à répondre et
 assistant-error-unsupported = Cette commande n'est pas prise en charge sur ce système.
 assistant-error-command = La commande a échoué : { $detail }
 assistant-insert = Insérer
+assistant-insert-hidden-character = Cette commande contient des caractères cachés, montrés sous la forme <U+…> : elle ne peut être que copiée.
 assistant-insert-not-at-prompt = Le shell doit attendre à son invite, avec l’intégration shell.
 assistant-insert-control-character = Cette commande contient des caractères de contrôle : copiez-la et vérifiez-la.
 assistant-insert-several-lines = Plusieurs lignes : sans « bracketed paste », elles s’exécuteraient.

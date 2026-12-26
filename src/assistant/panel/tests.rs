@@ -395,3 +395,109 @@ fn the_history_shown_to_another_provider_holds_its_images() {
     let texts = drawn(&mut panel, Some(&mut chat), SEEING);
     assert!(has(&texts, "Secrets in images are not masked"), "{texts:?}");
 }
+
+/// Where the text holding `part` is drawn in the panel showing `chat`.
+fn placed(chat: &mut Chat, part: &str) -> Rect {
+    ask(chat, part, false).0
+}
+
+/// What clicking the button `label` of the answer of `chat` asks for, at a shell ready
+/// to run it.
+fn clicked(chat: &mut Chat, label: &str) -> Requests {
+    ask(chat, label, true).1
+}
+
+/// Where the text holding `part` is, and what the panel asks once it is clicked.
+fn ask(chat: &mut Chat, part: &str, click: bool) -> (Rect, Requests) {
+    let ctx = egui::Context::default();
+    let rect = Rect::from_min_max(pos2(600.0, 20.0), pos2(1000.0, 880.0));
+    let providers = ["work".to_owned()];
+    let selected = Choice::of("work");
+    let mut panel = AssistantPanel::default();
+    let mut frame = |events: Vec<egui::Event>| {
+        let input = RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1000.0, 900.0))),
+            events,
+            ..RawInput::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| {
+            let view = View {
+                chat: Some(&mut *chat),
+                providers: &providers,
+                selected: Some(&selected),
+                models: &[None],
+                default_model: None,
+                locality: Some(Locality::Remote),
+                preview_always: false,
+                additions: &[],
+                prompt: REMOTE.prompt,
+                reads_images: false,
+            };
+            panel.show(ui, rect, Lang::EnUs, view);
+        });
+        output.textures_delta.clear();
+        let at = output
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                Shape::Text(text) if text.galley.text().contains(part) => {
+                    Some(text.galley.rect.translate(text.pos.to_vec2()))
+                }
+                _ => None,
+            });
+        (at, panel.take_requests())
+    };
+    for _ in 0..5 {
+        frame(Vec::new());
+    }
+    let found = frame(Vec::new()).0.expect("drawn");
+    if !click {
+        return (found, Requests::default());
+    }
+    let pos = found.center();
+    let button = |pressed| egui::Event::PointerButton {
+        pos,
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    };
+    frame(vec![egui::Event::PointerMoved(pos), button(true)]);
+    (found, frame(vec![button(false)]).1)
+}
+
+#[test]
+fn a_command_with_hidden_characters_is_shown_revealed_and_can_only_be_copied() {
+    const REASON: &str = "hidden characters";
+    let mut chat = answered("```sh\necho \u{202E}olleh\n```\n");
+    let texts = drawn(&mut AssistantPanel::default(), Some(&mut chat), REMOTE);
+    assert!(has(&texts, "echo <U+202E>olleh"), "{texts:?}");
+    assert!(has(&texts, REASON), "{texts:?}");
+    assert!(!has(&texts, "\u{202E}"), "{texts:?}");
+    // The reason is under the block and its buttons, wrapped within the panel.
+    let reason = placed(&mut chat, REASON);
+    assert!(reason.top() >= placed(&mut chat, "Copy").bottom());
+    assert!(reason.left() >= 600.0 && reason.right() <= 1000.0);
+
+    assert_eq!(clicked(&mut chat, "Insert").insert, None);
+    assert_eq!(clicked(&mut chat, "Execute").run, None);
+    assert_eq!(
+        clicked(&mut chat, "Copy").copy.as_deref(),
+        Some("echo <U+202E>olleh")
+    );
+
+    // A command without any keeps its buttons, and no reason is written.
+    let mut chat = answered("```sh\nls\n```\n");
+    let texts = drawn(&mut AssistantPanel::default(), Some(&mut chat), REMOTE);
+    assert!(!has(&texts, REASON), "{texts:?}");
+    assert_eq!(clicked(&mut chat, "Insert").insert.as_deref(), Some("ls"));
+    assert_eq!(clicked(&mut chat, "Execute").run.as_deref(), Some("ls"));
+}
+
+#[test]
+fn a_block_that_is_no_command_is_copied_as_it_is() {
+    let mut chat = answered("```text\na\u{200B}b\n```\n");
+    assert_eq!(
+        clicked(&mut chat, "Copy").copy.as_deref(),
+        Some("a\u{200B}b")
+    );
+}

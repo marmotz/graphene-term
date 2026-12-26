@@ -218,6 +218,7 @@ src/
   input/
     mod.rs           per-pane key resolution (editor command, shortcut, input), actions and their
                      ids, paste filtering and wrapping
+    hidden.rs        bidirectional and invisible characters: found, revealed (pure)
     ime.rs           input method: composition state and the target it belongs to, delivery of the
                      committed text to the input targets (pure)
     input_editor.rs  rich input editor: rich mode, prompt shortcuts, private key sequences, buffer
@@ -621,7 +622,7 @@ benches/
 ```
 
 Pure modules (`config/ai`, `config/mod`, `config/reader`, `config/values`, `i18n`, `input/ime`,
-`input/input_editor`, `input/keybindings`, `input/line_edit`, `input/mod`, `input/mouse`, `renderer/atlas`,
+`input/hidden`, `input/input_editor`, `input/keybindings`, `input/line_edit`, `input/mod`, `input/mouse`, `renderer/atlas`,
 `renderer/banner`, `renderer/chrome`, `renderer/cursor_blink`, `renderer/frame`,
 `renderer/graphics/sequence`, `renderer/graphics/store`, `renderer/scene`, `search/mod`,
 `search/pane_search`, `search/selection`, `settings/model`, `settings/search`, `renderer/egui_layer/visuals`,

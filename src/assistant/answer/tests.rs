@@ -163,3 +163,27 @@ fn a_command_runs_only_in_a_shell_which_puts_the_typed_line_aside() {
     assert_eq!(execution("ls", running), Err(Refusal::NotAtPrompt));
     assert_eq!(execution("a\x03", prompt), Err(Refusal::ControlCharacter));
 }
+
+#[test]
+fn a_command_with_hidden_characters_is_refused_whatever_the_shell() {
+    let ready = Prompt {
+        editing: true,
+        bracketed: true,
+        runnable: true,
+    };
+    let busy = Prompt::default();
+    for command in ["ls \u{202E}fr-", "r\u{200B}m x", "a\x03\u{2066}"] {
+        for at in [ready, busy] {
+            assert_eq!(
+                insertion(command, at),
+                Err(Refusal::HiddenCharacter),
+                "{command:?}"
+            );
+            assert_eq!(
+                execution(command, at),
+                Err(Refusal::HiddenCharacter),
+                "{command:?}"
+            );
+        }
+    }
+}

@@ -177,6 +177,13 @@ un'[integrazione della shell](command-blocks.md#integrazione-con-la-shell) avvia
 (aprite un nuovo riquadro dopo un aggiornamento). In un comando non terminato (riga di
 continuazione) o nella ricerca della shell, non viene eseguito nulla e suona il campanello.
 
+Un comando con caratteri nascosti (controlli bidirezionali, che riordinano il testo
+mostrato, o caratteri invisibili) può non essere quello che leggete: non viene né inserito né
+eseguito, in qualunque stato sia la shell. Ognuno di questi caratteri è mostrato come
+`<U+202E>`, con il motivo sotto il comando, e **Copia** copia il comando così com'è
+mostrato. Sono accettate le emoji e le scritture che legano o variano i loro caratteri. Sono
+rifiutate le bandiere di suddivisioni, come quella della Scozia, e un legante a fine parola.
+
 ## Con il pannello di aiuto
 
 Con aperto anche il [pannello di aiuto](getting-started.md#il-pannello-di-aiuto), la finestra

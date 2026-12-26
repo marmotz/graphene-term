@@ -180,6 +180,14 @@ une [intégration shell](command-blocks.md#intégration-shell) lancée par cette
 un nouveau panneau après une mise à jour). Dans une commande inachevée (ligne de
 continuation) ou dans la recherche du shell, rien n'est exécuté et la cloche sonne.
 
+Une commande contenant des caractères cachés (contrôles bidirectionnels, qui réordonnent le
+texte affiché, ou caractères invisibles) n'est peut-être pas celle que vous lisez : elle
+n'est ni insérée ni exécutée, quel que soit l'état du shell. Chacun de ces caractères est
+montré sous la forme `<U+202E>`, avec la raison sous la commande, et **Copier** copie la
+commande telle qu'elle est affichée. Les emoji et les écritures qui lient ou font varier
+leurs caractères sont acceptés. Les drapeaux de subdivision, comme celui de l'Écosse, et un
+liant en fin de mot sont refusés.
+
 ## Avec le panneau d'aide
 
 Quand le [panneau d'aide](getting-started.md#le-panneau-daide) est ouvert aussi, la fenêtre

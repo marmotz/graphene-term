@@ -112,7 +112,8 @@ panneaux.
   Anthropic (ses modèles chargés depuis le serveur, celui interrogé choisi dans le panneau), avec des en-têtes HTTP en plus quand un service les demande, les secrets dans le
   trousseau du système. Ce qui part vers un fournisseur distant est montré avant, secrets masqués, et
   l'assistant n'exécute rien. À votre clic, une commande proposée est insérée à l’invite, ou
-  exécutée en conservant ce que vous aviez saisi, et une commande en échec peut être expliquée ou corrigée depuis son bloc :
+  exécutée en conservant ce que vous aviez saisi (jamais une commande contenant des caractères cachés,
+  affichée avec ces caractères écrits en clair), et une commande en échec peut être expliquée ou corrigée depuis son bloc :
   Des captures d'écran peuvent être collées ou déposées dans une question, pour les modèles
   qui acceptent les images : [assistant](docs/fr/assistant.md).
 - **Guide d'utilisation intégré** : cette documentation dans un panneau à droite de la

@@ -1224,6 +1224,7 @@ fn all_messages() -> Vec<Msg> {
         Msg::AssistantWaiting,
         Msg::AssistantCancelled,
         Msg::AssistantInsert,
+        Msg::AssistantRefusal(Refusal::HiddenCharacter),
         Msg::AssistantRefusal(Refusal::NotAtPrompt),
         Msg::AssistantRefusal(Refusal::ControlCharacter),
         Msg::AssistantRefusal(Refusal::SeveralLines),

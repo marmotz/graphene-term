@@ -1230,6 +1230,7 @@ assistant-error-unrestricted = The command was not limited to answering and was 
 assistant-error-unsupported = This command is not supported on this system.
 assistant-error-command = The command failed: { $detail }
 assistant-insert = Insert
+assistant-insert-hidden-character = This command holds hidden characters, shown as <U+…>: it can only be copied.
 assistant-insert-not-at-prompt = The shell must be waiting at its prompt, with shell integration.
 assistant-insert-control-character = This command holds control characters: copy and check it.
 assistant-insert-several-lines = Several lines: without bracketed paste, they would run.

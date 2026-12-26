@@ -181,6 +181,14 @@ können: zsh, fish oder bash ab 4.4 mit Bracketed Paste, mit einer
 (Fortsetzungszeile) oder in der Suche der Shell wird nichts ausgeführt, und die Glocke
 ertönt.
 
+Ein Befehl mit versteckten Zeichen (bidirektionale Steuerzeichen, die den angezeigten Text
+umordnen, oder unsichtbare Zeichen) ist vielleicht nicht der, den du liest: Er wird weder
+eingefügt noch ausgeführt, in welchem Zustand die Shell auch ist. Jedes dieser Zeichen wird
+als `<U+202E>` angezeigt, mit dem Grund unter dem Befehl, und **Kopieren** kopiert den Befehl
+so, wie er angezeigt wird. Emoji und Schriften, die ihre Zeichen verbinden oder variieren,
+werden angenommen. Flaggen von Unterteilungen, etwa die Schottlands, und ein Verbinder am
+Wortende werden abgelehnt.
+
 ## Mit dem Hilfe-Panel
 
 Ist auch das [Hilfe-Panel](getting-started.md#das-hilfe-panel) geöffnet, zeigt das Fenster

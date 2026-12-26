@@ -171,6 +171,13 @@ aside: zsh, fish, or bash 4.4 or later with bracketed paste, with a
 pane after an update). In an unfinished command (a continuation line) or in the search of
 the shell, nothing is run and the bell rings.
 
+A command holding hidden characters (bidirectional controls, which reorder the text shown,
+or invisible characters) may not be what you read, so it is neither inserted nor run,
+whatever the shell is doing. Each of these characters is shown as `<U+202E>`, with the reason
+under the command, and **Copy** copies the command as it is shown. Emoji and scripts which
+join or vary their characters are accepted. Flags of subdivisions, such as Scotland's, and a
+joiner at the end of a word are refused.
+
 ## With the help panel
 
 With the [help panel](getting-started.md#the-help-panel) open too, the window shows the

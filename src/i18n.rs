@@ -2356,6 +2356,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::AssistantExecute => "assistant-execute",
         Msg::AssistantDefaultModel => "assistant-default-model",
         Msg::AssistantRefusal(refusal) => match refusal {
+            Refusal::HiddenCharacter => "assistant-insert-hidden-character",
             Refusal::NotAtPrompt => "assistant-insert-not-at-prompt",
             Refusal::ControlCharacter => "assistant-insert-control-character",
             Refusal::SeveralLines => "assistant-insert-several-lines",

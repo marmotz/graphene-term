@@ -1,5 +1,6 @@
 //! Translation of keyboard input into PTY bytes and application actions.
 
+pub mod hidden;
 pub mod ime;
 pub mod input_editor;
 pub mod keybindings;
