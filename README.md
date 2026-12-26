@@ -52,6 +52,9 @@ uncomment the line below.
 - **Input methods (IME)**: Chinese, Japanese and Korean text, emoji and composed
   characters, composed at the cursor and in the command palette:
   [input methods](docs/en/input-editor.md#input-methods-ime).
+- **Drag and drop**: a file or a folder dropped on the terminal inserts its path, quoted
+  for the shell, except under Wayland:
+  [dropping files](docs/en/selection-and-clipboard.md#dropping-files).
 - **Tabs and split panes**, drag panes to rearrange them, zoom a pane, type in several
   panes at once: [tabs and panes](docs/en/tabs-and-panes.md),
   [broadcast](docs/en/tabs-and-panes.md#broadcast).

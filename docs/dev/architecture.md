@@ -113,6 +113,8 @@ src/
     export/          export window (`Overlay::Export`): blocks captured at opening, preview of
                      each format, picture drawn when first selected, copy and save (mod.rs); drawing in
                      the egui layer (view.rs, pure)
+    file_drop.rs     a file dropped on the window: ignored, attached to the assistant or its
+                     quoted path pasted in the terminal (routing and quoting pure)
     geometry.rs      banner, tab bar, pane bars and what lies under the mouse
     hints.rs         entering the hint mode, its keys, its action menu and what the menu does
     assistant_panel.rs  assistant panel: opened and closed, keyboard focus, locality asked off

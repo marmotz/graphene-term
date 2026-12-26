@@ -18,6 +18,7 @@ mod copy_paste;
 mod effects;
 mod egui;
 mod export;
+mod file_drop;
 mod help_panel;
 mod hints;
 mod hover;
