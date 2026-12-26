@@ -111,9 +111,14 @@ indirizzo è questo computer, tranne per i modelli remoti serviti da un Ollama l
 comando conta sempre come remoto, e il pannello elenca ciò che aggiunge da sé, come l'e-mail
 dell'account e la data.
 
-I segreti riconosciuti (chiavi, token, password) sono sostituiti da `[secret N]`. Se uno è
-stato riconosciuto per errore, si può inviarlo in chiaro, solo per quella richiesta. Il
-rilevamento non trova tutti i segreti: leggere l'anteprima.
+I segreti riconosciuti (chiavi, token, password) sono sostituiti da `[secret N]`. Graphene
+cerca le chiavi private, i token di GitHub, GitLab, AWS, Slack, Stripe, OpenAI, Anthropic,
+Google, npm e Hugging Face, i JWT, le intestazioni `Authorization`, le password di un URL o
+passate a `curl -u`, i valori assegnati a un nome come `API_KEY` o `DB_PASS`, e il valore che
+segue un'opzione come `--password` o `--token`.
+
+Se uno è stato riconosciuto per errore, si può inviarlo in chiaro, solo per quella
+richiesta. Il rilevamento non trova tutti i segreti: leggere l'anteprima.
 
 Dopo un cambio di fornitore, l'anteprima mostra anche i messaggi precedenti, che il nuovo non
 ha mai ricevuto.

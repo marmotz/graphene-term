@@ -112,9 +112,14 @@ dirección es este equipo, salvo los modelos remotos que sirve un Ollama local. 
 cuenta siempre como remoto, y el panel enumera lo que añade por sí mismo, como el correo de
 su cuenta y la fecha.
 
-Los secretos reconocidos (claves, tokens, contraseñas) se sustituyen por `[secret N]`. Puede
-enviar uno sin ocultar, solo para esa solicitud, si se reconoció por error. La detección no
-encuentra todos los secretos: revise la vista previa.
+Los secretos reconocidos (claves, tokens, contraseñas) se sustituyen por `[secret N]`.
+Graphene busca las claves privadas, los tokens de GitHub, GitLab, AWS, Slack, Stripe, OpenAI,
+Anthropic, Google, npm y Hugging Face, los JWT, las cabeceras `Authorization`, las
+contraseñas de una URL o las que se pasan a `curl -u`, los valores asignados a un nombre como
+`API_KEY` o `DB_PASS`, y el valor que sigue a una opción como `--password` o `--token`.
+
+Puede enviar uno sin ocultar, solo para esa solicitud, si se reconoció por error. La
+detección no encuentra todos los secretos: revise la vista previa.
 
 Tras cambiar de proveedor, la vista previa muestra también los mensajes anteriores, que el
 nuevo nunca recibió.

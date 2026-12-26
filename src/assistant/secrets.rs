@@ -22,7 +22,18 @@ enum Check {
     Assignment,
 }
 
-/// The secret is the group `v` (or `d`, `s` when quoted), the whole match without one.
+/// What follows the name of an assigned secret. An unquoted value after `:` needs a space,
+/// so that `secrets.rs:12` is left alone.
+macro_rules! assigned_value {
+    () => {
+        r#"["']?(?:\s*[:=]\s*(?:"(?P<d>[^"\n]+)"|'(?P<s>[^'\n]+)')|(?:\s*=\s*|\s*:\s+)(?P<v>[^\s"'&;,)]+))"#
+    };
+}
+
+/// Groups that may hold the secret; `od` and `os` are a password quoted after the user name.
+const GROUPS: [&str; 5] = ["v", "d", "s", "od", "os"];
+
+/// The secret is one of the [`GROUPS`], the whole match without one.
 static PATTERNS: LazyLock<Vec<(Regex, Check)>> = LazyLock::new(|| {
     [
         (
@@ -38,6 +49,10 @@ static PATTERNS: LazyLock<Vec<(Regex, Check)>> = LazyLock::new(|| {
         (r"\b[rs]k_(?:live|test)_[A-Za-z0-9]{16,}", Check::Any),
         // OpenAI and Anthropic.
         (r"\bsk-[A-Za-z0-9_-]{20,}", Check::HasDigit),
+        // Google, npm and Hugging Face.
+        (r"\bAIza[0-9A-Za-z_-]{35}", Check::Any),
+        (r"\bnpm_[A-Za-z0-9]{36,}", Check::Any),
+        (r"\bhf_[A-Za-z0-9]{30,}", Check::Any),
         // JWT.
         (
             r"\beyJ[A-Za-z0-9_-]{5,}\.eyJ[A-Za-z0-9_-]{2,}\.[A-Za-z0-9_-]{5,}",
@@ -52,11 +67,32 @@ static PATTERNS: LazyLock<Vec<(Regex, Check)>> = LazyLock::new(|| {
             r#"\b[A-Za-z][A-Za-z0-9+.-]*://[^\s/:@"']*:(?P<v>[^\s/"']+)@"#,
             Check::Password,
         ),
-        // Assignments. An unquoted value after `:` needs a space, so that
-        // `secrets.rs:12` is left alone.
+        // Assignments.
         (
-            r#"(?i)[A-Za-z0-9_.-]*(?:password|passwd|secret|token|api[_-]?key)[A-Za-z0-9_.-]*["']?(?:\s*[:=]\s*(?:"(?P<d>[^"\n]+)"|'(?P<s>[^'\n]+)')|(?:\s*=\s*|\s*:\s+)(?P<v>[^\s"'&;,)]+))"#,
+            concat!(
+                r"(?i)[A-Za-z0-9_.-]*(?:password|passwd|secret|token|api[_-]?key)[A-Za-z0-9_.-]*",
+                assigned_value!()
+            ),
             Check::Assignment,
+        ),
+        // Names ending in `pass` or `pwd`. The separator leaves `PWD` and `OLDPWD` alone.
+        (
+            concat!(
+                r"(?i)[A-Za-z0-9_.-]*[_-](?:pass|pwd)",
+                assigned_value!()
+            ),
+            Check::Assignment,
+        ),
+        // Options followed by their value. The `=` forms are assignments.
+        (
+            r#"(?i)--(?:password|passwd|token|api-key|client-secret)[ \t]+(?:"(?P<d>[^"\n]+)"|'(?P<s>[^'\n]+)'|(?P<v>[^\s"'&;|<>,)-][^\s"'&;|<>,)]*))"#,
+            Check::Assignment,
+        ),
+        // `curl -u name:password`, within one command: quoted arguments and continued
+        // lines are skipped over, a separator ends it.
+        (
+            r#"\bcurl\b(?:[^\n;|&"'\\]|\\[\s\S]|"(?:\\.|[^"\\\n])*"|'[^'\n]*')*?[ \t](?:-[A-Za-z]*u[ \t]*|--user(?:=|[ \t]+))(?:"[^"\n:]*:(?P<d>[^"\n]+)"|'[^'\n:]*:(?P<s>[^'\n]+)'|[^\s"':;|&]*:(?:"(?P<od>[^"\n]+)"|'(?P<os>[^'\n]+)'|(?P<v>[^\s"';|&)]+)))"#,
+            Check::Password,
         ),
     ]
     .into_iter()
@@ -139,7 +175,7 @@ impl Masker {
         let mut spans = Vec::new();
         for (regex, check) in PATTERNS.iter() {
             for captures in regex.captures_iter(text) {
-                let found = ["v", "d", "s"]
+                let found = GROUPS
                     .iter()
                     .find_map(|name| captures.name(name))
                     .or_else(|| captures.get(0));

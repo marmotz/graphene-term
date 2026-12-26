@@ -115,8 +115,13 @@ Adresse dieser Rechner ist, außer bei den entfernten Modellen, die ein lokales 
 bereitstellt. Ein Befehl gilt immer als entfernt, und das Panel führt auf, was er selbst
 hinzufügt, etwa die E-Mail-Adresse deines Kontos und das Datum.
 
-Erkannte Geheimnisse (Schlüssel, Token, Passwörter) werden durch `[secret N]` ersetzt. Wurde
-eines irrtümlich erkannt, kannst du es nur für diese Anfrage im Klartext senden. Die
+Erkannte Geheimnisse (Schlüssel, Token, Passwörter) werden durch `[secret N]` ersetzt.
+Graphene sucht nach privaten Schlüsseln, den Token von GitHub, GitLab, AWS, Slack, Stripe,
+OpenAI, Anthropic, Google, npm und Hugging Face, JWTs, `Authorization`-Headern, Passwörtern
+in einer URL oder für `curl -u`, Werten, die einem Namen wie `API_KEY` oder `DB_PASS`
+zugewiesen werden, und dem Wert nach einer Option wie `--password` oder `--token`.
+
+Wurde eines irrtümlich erkannt, kannst du es nur für diese Anfrage im Klartext senden. Die
 Erkennung findet nicht jedes Geheimnis: Lies die Vorschau.
 
 Nach einem Wechsel des Anbieters zeigt die Vorschau auch die früheren Nachrichten, die der

@@ -113,9 +113,14 @@ adresse est cet ordinateur, sauf pour les modèles distants qu'un Ollama local s
 commande compte toujours comme distante, et le panneau liste ce qu'elle ajoute d'elle-même,
 comme l'e-mail de votre compte et la date.
 
-Les secrets reconnus (clés, jetons, mots de passe) sont remplacés par `[secret N]`. Vous
-pouvez en envoyer un en clair, pour cette demande seulement, quand il a été reconnu à tort.
-La détection ne repère pas tous les secrets : relisez l'aperçu.
+Les secrets reconnus (clés, jetons, mots de passe) sont remplacés par `[secret N]`.
+Graphene cherche les clés privées, les jetons de GitHub, GitLab, AWS, Slack, Stripe, OpenAI,
+Anthropic, Google, npm et Hugging Face, les JWT, les en-têtes `Authorization`, les mots de
+passe d'une URL ou donnés à `curl -u`, les valeurs affectées à un nom comme `API_KEY` ou
+`DB_PASS`, et la valeur qui suit une option comme `--password` ou `--token`.
+
+Vous pouvez en envoyer un en clair, pour cette demande seulement, quand il a été reconnu à
+tort. La détection ne repère pas tous les secrets : relisez l'aperçu.
 
 Après un changement de fournisseur, l'aperçu montre aussi les messages précédents, que le
 nouveau n'a jamais reçus.

@@ -108,9 +108,14 @@ this computer, except for the remote models a local Ollama serves. A command alw
 counts as remote, and the panel lists what it adds by itself, such as your account email
 and the date.
 
-Recognized secrets (keys, tokens, passwords) are replaced by `[secret N]`. You can send
-one in clear, for that request only, when it was recognized by mistake. Detection does not
-find every secret: read the preview.
+Recognized secrets (keys, tokens, passwords) are replaced by `[secret N]`. Graphene looks
+for private keys, the tokens of GitHub, GitLab, AWS, Slack, Stripe, OpenAI, Anthropic,
+Google, npm and Hugging Face, JWTs, `Authorization` headers, passwords in a URL or given to
+`curl -u`, values assigned to a name such as `API_KEY` or `DB_PASS`, and the value after an
+option such as `--password` or `--token`.
+
+You can send one in clear, for that request only, when it was recognized by mistake.
+Detection does not find every secret: read the preview.
 
 After a change of provider, the preview also shows the earlier messages, which the new one
 never received.
