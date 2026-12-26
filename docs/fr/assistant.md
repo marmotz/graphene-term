@@ -126,8 +126,9 @@ Vous pouvez joindre des captures d'écran ou d'autres images à une question :
 
 - Copiez l'image, puis collez-la avec `Ctrl+V` (ou votre raccourci de collage) quand le
   panneau a le clavier.
-- Ou déposez un fichier PNG sur la fenêtre quand le panneau est ouvert. Wayland ne transmet
-  pas les fichiers déposés à Graphene : collez-y l'image.
+- Ou déposez un fichier PNG sur la fenêtre quand le panneau a le clavier. Quand c'est le
+  terminal qui l'a, le [chemin du fichier](selection-and-clipboard.md#déposer-des-fichiers)
+  y est inséré.
 
 Chaque image apparaît en vignette au-dessus de la question ; `×` la retire. Une question
 prend au plus 4 images et une conversation 16. Les images de plus de 2576 pixels sont

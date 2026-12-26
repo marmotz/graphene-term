@@ -57,6 +57,9 @@ décommenter la ligne ci-dessous.
 - **Méthodes de saisie (IME)** : texte chinois, japonais et coréen, emoji et caractères
   composés, composés au curseur et dans la palette de commandes :
   [méthodes de saisie](docs/fr/input-editor.md#méthodes-de-saisie-ime).
+- **Glisser-déposer** : un fichier ou un dossier déposé sur le terminal insère son chemin,
+  protégé pour le shell :
+  [déposer des fichiers](docs/fr/selection-and-clipboard.md#déposer-des-fichiers).
 - **Onglets et panneaux**, déplacement des panneaux à la souris, zoom sur un panneau,
   saisie dans plusieurs panneaux à la fois : [onglets et panneaux](docs/fr/tabs-and-panes.md),
   [diffusion](docs/fr/tabs-and-panes.md#diffusion).

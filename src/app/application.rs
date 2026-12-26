@@ -405,6 +405,9 @@ impl App {
             perf::mark("window shown");
         }
         let taskbar = crate::platform::taskbar::spawn(&window);
+        #[cfg(target_os = "linux")]
+        let wayland_drop =
+            crate::platform::wayland_drop::WaylandDrop::spawn(&window, self.proxy.clone());
         let maximize_hold = maximized.then(|| {
             redraw::MaximizeHold::new(initial_size.to_physical(scale.into()), Instant::now())
         });
@@ -415,6 +418,8 @@ impl App {
         let lang = self.config.language.resolve(Lang::detect);
 
         let mut session = Session {
+            #[cfg(target_os = "linux")]
+            wayland_drop,
             window,
             proxy: self.proxy.clone(),
             term_config: self.config.term_config(),
@@ -961,6 +966,11 @@ impl ApplicationHandler<UserEvent> for App {
     }
 
     fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        // Its thread uses the display connection, which closes with the event loop.
+        #[cfg(target_os = "linux")]
+        if let Some(session) = self.session.as_mut() {
+            session.wayland_drop = None;
+        }
         // The window closes: its programs stop, as they would in it, unless the user
         // kept them in the background. A crash never gets here, and leaves them running
         // in the server.
@@ -1085,6 +1095,7 @@ impl ApplicationHandler<UserEvent> for App {
             | UserEvent::StructuredCopy(_)
             | UserEvent::Update(_)
             | UserEvent::NotificationClicked(_)
+            | UserEvent::FilesDropped { .. }
             | UserEvent::ExportPath { .. } => {}
         }
         if let UserEvent::Control(command) = &event
@@ -1126,6 +1137,7 @@ impl ApplicationHandler<UserEvent> for App {
                 session.relayout();
             }
             UserEvent::NotificationClicked(pane) => session.notification_clicked(pane),
+            UserEvent::FilesDropped { surface, paths } => session.drop_on_surface(surface, &paths),
             UserEvent::ExportPath { window, path } => session.export_path(window, path),
             UserEvent::PathFound { key, found } => session.path_found(&key, found),
             UserEvent::PathsFound { key, found } => session.paths_found(key, &found),

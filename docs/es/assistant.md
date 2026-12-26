@@ -125,8 +125,9 @@ Puede adjuntar capturas de pantalla u otras imágenes a una pregunta:
 
 - Copie la imagen y péguela con `Ctrl+V` (o su atajo de pegado) cuando el panel tenga el
   teclado.
-- O suelte un archivo PNG en la ventana con el panel abierto. Wayland no entrega a Graphene
-  los archivos soltados: pegue allí la imagen.
+- O suelte un archivo PNG en la ventana cuando el panel tenga el teclado. Cuando lo tiene
+  el terminal, se inserta en él la
+  [ruta del archivo](selection-and-clipboard.md#soltar-archivos).
 
 Cada imagen aparece como miniatura sobre la pregunta; `×` la quita. Una pregunta admite 4
 imágenes como máximo y una conversación 16. Las imágenes de más de 2576 píxeles se reducen.

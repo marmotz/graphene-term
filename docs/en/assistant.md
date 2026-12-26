@@ -123,8 +123,7 @@ You can attach screenshots or other images to a question:
   the keyboard.
 - Or drop a PNG file on the window while the panel has the keyboard. While the terminal
   has it, the [path of the file](selection-and-clipboard.md#dropping-files) is inserted
-  there instead. Wayland does not deliver dropped files to Graphene: paste the image
-  there.
+  there instead.
 
 Each image shows as a thumbnail above the question; `×` removes it. A question takes at
 most 4 images and a conversation 16. Images larger than 2576 pixels are scaled down.

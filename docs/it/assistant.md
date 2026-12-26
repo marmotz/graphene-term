@@ -124,8 +124,9 @@ Puoi allegare schermate o altre immagini a una domanda:
 
 - Copia l'immagine e incollala con `Ctrl+V` (o la tua scorciatoia per incollare) quando il
   pannello ha la tastiera.
-- Oppure rilascia un file PNG sulla finestra con il pannello aperto. Wayland non consegna a
-  Graphene i file rilasciati: lì incolla l'immagine.
+- Oppure rilascia un file PNG sulla finestra mentre il pannello ha la tastiera. Se ce l'ha
+  il terminale, vi viene invece inserito il
+  [percorso del file](selection-and-clipboard.md#rilasciare-file).
 
 Ogni immagine appare come miniatura sopra la domanda; `×` la rimuove. Una domanda accetta al
 massimo 4 immagini e una conversazione 16. Le immagini oltre 2576 pixel vengono ridotte.

@@ -6,6 +6,7 @@
 - [Copier](#copier)
 - [Ce qui est copié](#ce-qui-est-copié)
 - [Coller](#coller)
+- [Déposer des fichiers](#déposer-des-fichiers)
 - [Quand un programme utilise la souris](#quand-un-programme-utilise-la-souris)
 
 ## Sélectionner à la souris
@@ -73,6 +74,23 @@ d'images ou une messagerie donne l'image.
 Quand le programme le demande (la plupart des shells et des éditeurs le font), le texte
 collé est marqué comme un collage (« bracketed paste ») : le programme n'exécute donc
 pas les lignes collées une par une.
+
+## Déposer des fichiers
+
+Déposez un fichier ou un dossier sur la fenêtre pour insérer son chemin là où vous tapez.
+Le chemin est collé, protégé pour le shell quand il le faut et suivi d'une espace : rien
+ne s'exécute avant que vous n'appuyiez sur `Enter`. Plusieurs fichiers donnent leurs
+chemins à la suite.
+
+- Le chemin va aux mêmes panneaux qu'un collage : le panneau actif, ou tous les panneaux
+  de l'onglet pendant la [diffusion](tabs-and-panes.md#diffusion) de la saisie.
+- Dans une session `ssh`, le chemin reste celui de votre ordinateur, utilisable par `scp`.
+- Quand le [panneau de l'assistant](assistant.md#images) a le clavier, le fichier est joint
+  à la question.
+- Le dépôt est ignoré tant qu'un dialogue, un menu, la palette de commandes, les réglages,
+  la fenêtre d'export, la barre de recherche ou le filtre d'une vue a le clavier.
+- Un fichier dont le nom contient un caractère de contrôle (un saut de ligne, par exemple)
+  ou n'est pas en UTF-8 valide n'est pas inséré ; les autres le sont.
 
 ## Quand un programme utilise la souris
 

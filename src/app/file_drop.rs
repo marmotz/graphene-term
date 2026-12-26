@@ -1,7 +1,7 @@
 //! A file or a folder dropped on the window: its path pasted in the terminal, or the
 //! file attached to the assistant when the panel has the keyboard.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::Session;
 
@@ -55,6 +55,29 @@ fn insertion(path: &Path) -> Option<String> {
 }
 
 impl Session {
+    /// Takes the files dropped on a Wayland surface: nothing happens when it is not the one
+    /// of the window, a border of the decorations for instance.
+    pub(super) fn drop_on_surface(&mut self, surface: usize, paths: &[PathBuf]) {
+        #[cfg(target_os = "linux")]
+        let ours = self
+            .wayland_drop
+            .as_ref()
+            .is_some_and(|listener| listener.is_window(surface));
+        #[cfg(not(target_os = "linux"))]
+        let ours = {
+            let _ = surface;
+            false
+        };
+        if !ours {
+            log::debug!("files dropped outside the window: {paths:?}");
+            return;
+        }
+        for path in paths {
+            self.drop_file(path);
+        }
+        self.follow_ime_target();
+    }
+
     /// Takes a file or a folder dropped on the window, one call per path.
     pub(super) fn drop_file(&mut self, path: &Path) {
         let context = DropContext {

@@ -46,6 +46,7 @@ choices are in [decisions.md](decisions.md).
 | Settings tab widgets              | `egui` + `egui-winit` + `egui-wgpu`                      | 0.37    |
 | PTY thread polling                | `polling`                                                | 3       |
 | Config directory watcher          | `notify`                                                 | 8       |
+| Dropped files under Wayland       | `wayland-client` + `wayland-backend` (`wl_data_device`)  | 0.31, 0.3 |
 | System appearance (XDG portal)    | `zbus`                                                   | 6       |
 | UI language on macOS              | `sys-locale`                                             | 0.3     |
 | System keychain                   | `secret-service` (Linux) + `security-framework` (macOS)  | 6, 3    |
@@ -289,6 +290,8 @@ src/
     keychain.rs      secrets kept by the system (`Secret`, `Keychain`, `SystemKeychain`): Secret
                      Service on Linux, Keychain on macOS, blocking calls run `in_background`
     opener.rs        opens a URI with xdg-open (open on macOS) from a detached thread
+    wayland_drop.rs  files dropped under Wayland, which winit does not report: thread with its
+                     own event queue on the connection of winit, `text/uri-list` parsing (pure)
     x11_window.rs    X11 _NET_WM_STATE (maximized, quick terminal) written on the hidden window
                      before it is mapped, cursor position (QueryPointer), keyboard focus of the
                      quick terminal dock window (SetInputFocus)
@@ -1159,6 +1162,12 @@ RedrawRequested, for each pane shown by the active tab:
 Renderer::render(pane frames, interface rects)
 ```
 
+- Under Wayland, the `wayland-drop` thread of a window (`platform::wayland_drop`) has its
+  own event queue on the connection of winit, as the clipboard of `egui-winit` has. It
+  receives the drags over the window, reads the list of the dropped files and sends
+  `UserEvent::FilesDropped` with the surface, which `Session::drop_on_surface` compares to
+  the one of the window. It is stopped and joined in `App::exiting`, before the event loop
+  closes the connection.
 - The `path-lookup` thread of a window (`terminal::path_lookup`) is the only one that
   touches the files shown in a pane, so a stalled network mount cannot freeze the window.
   It gets lookups, hint mode batches and clicks on a channel, handles every click, the

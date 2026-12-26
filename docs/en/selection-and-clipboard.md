@@ -87,7 +87,6 @@ until you press `Enter`. Several files give their paths one after the other.
   export window, the search bar or the filter of a view takes the keyboard.
 - A file whose name holds a control character (a line break, for instance) or is not
   valid UTF-8 is not inserted; the other files are.
-- Wayland does not deliver dropped files to Graphene.
 
 ## When a program uses the mouse
 
