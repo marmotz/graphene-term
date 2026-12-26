@@ -1739,3 +1739,20 @@ fn the_quick_terminal_hotkey_refuses_a_sequence() {
     assert_eq!(errors.len(), 1);
     assert_eq!(config.quick_terminal.hotkey, "");
 }
+
+#[test]
+fn a_value_instead_of_a_list_of_tables_says_what_to_write() {
+    for (text, path) in [
+        ("[profiles]\nrules = 1\n", "profiles.rules"),
+        ("[links]\nopen = 1\n", "links.open"),
+        ("[hints.patterns]\nname = \"x\"\n", "hints.patterns"),
+    ] {
+        let (_, errors) = parse(text);
+        assert_eq!(errors.len(), 1, "{text}");
+        assert_eq!(errors[0].key.as_deref(), Some(path));
+        assert_eq!(
+            errors[0].message(Lang::EnUs),
+            format!("`{path}` must be a list of tables: write `[[{path}]]`")
+        );
+    }
+}

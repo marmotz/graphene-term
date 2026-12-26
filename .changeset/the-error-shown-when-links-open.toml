@@ -1,0 +1,21 @@
+type = "fix"
+
+en = """
+The error shown when `links.open`, `profiles.rules`, `hints.patterns` or `trigger` is not a list of tables now says what to write, for instance `[[links.open]]`.
+"""
+
+fr = """
+L’erreur affichée quand `links.open`, `profiles.rules`, `hints.patterns` ou `trigger` n’est pas une liste de tables dit maintenant quoi écrire, par exemple `[[links.open]]`.
+"""
+
+es = """
+El error que aparece cuando `links.open`, `profiles.rules`, `hints.patterns` o `trigger` no es una lista de tablas ahora dice qué escribir, por ejemplo `[[links.open]]`.
+"""
+
+de = """
+Die Fehlermeldung, wenn `links.open`, `profiles.rules`, `hints.patterns` oder `trigger` keine Liste von Tabellen ist, sagt jetzt, was zu schreiben ist, zum Beispiel `[[links.open]]`.
+"""
+
+it = """
+L’errore mostrato quando `links.open`, `profiles.rules`, `hints.patterns` o `trigger` non è un elenco di tabelle ora dice cosa scrivere, per esempio `[[links.open]]`.
+"""

@@ -639,6 +639,8 @@ pub enum ConfigMsg {
     UnknownKey(String),
     /// A key, by its path, that holds a value instead of a table.
     MustBeTable(String),
+    /// A key, by its path, that does not hold the list of tables it expects.
+    MustBeTableList(String),
     /// The keyboard shortcuts of `config.toml` now live in this file.
     KeybindingsMoved(String),
     /// `ai.provider` names a provider that has no table.
@@ -3211,6 +3213,10 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
         ConfigMsg::MustBeTable(path) => {
             args.set("path", path.as_str());
             "config-must-be-table"
+        }
+        ConfigMsg::MustBeTableList(path) => {
+            args.set("path", path.as_str());
+            "config-must-be-table-list"
         }
         ConfigMsg::UnknownProvider(name) => {
             args.set("name", name.as_str());

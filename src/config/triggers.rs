@@ -126,7 +126,7 @@ pub(super) fn parse(
                 Some(value.span()),
                 Some(name.to_owned()),
                 ConfigErrorKind::InvalidValue,
-                ConfigMsg::MustBeTable(name.to_owned()),
+                ConfigMsg::MustBeTableList(name.to_owned()),
             );
             triggers = previous.to_vec();
             continue;

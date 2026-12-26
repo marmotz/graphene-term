@@ -852,6 +852,7 @@ config-cannot-write = cannot write the file: { $detail }
 config-no-config-dir = cannot resolve the configuration file path
 config-unknown-key = unknown key `{ $path }`
 config-must-be-table = `{ $path }` must be a table
+config-must-be-table-list = `{ $path }` must be a list of tables: write `[[{ $path }]]`
 config-unknown-profile = `profiles.default`: no profile named "{ $name }"
 config-unknown-profile-theme = no theme named "{ $name }": the colors of the window stay
 config-keybindings-moved = keyboard shortcuts moved to { $file }

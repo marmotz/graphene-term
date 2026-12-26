@@ -330,12 +330,17 @@ fn with_rules(
     document: &mut DocumentMut,
     change: impl FnOnce(&mut ArrayOfTables, Option<String>),
 ) -> Result<(), ConfigError> {
-    let not_a_table = || ConfigError {
+    let error = |key: &str, detail: ConfigMsg| ConfigError {
         file: file.to_path_buf(),
         line: None,
-        key: Some("profiles.rules".to_owned()),
+        key: Some(key.to_owned()),
         kind: ConfigErrorKind::InvalidValue,
-        detail: Box::new(ConfigMsg::MustBeTable("profiles.rules".to_owned())),
+        detail: Box::new(detail),
+    };
+    let not_a_table = || error("profiles", ConfigMsg::MustBeTable("profiles".to_owned()));
+    let not_a_list = || {
+        let key = "profiles.rules";
+        error(key, ConfigMsg::MustBeTableList(key.to_owned()))
     };
     let mut trailing = None;
     if !document.contains_key("profiles") {
@@ -356,17 +361,17 @@ fn with_rules(
     if !profiles.contains_key("rules") {
         profiles.insert("rules", Item::ArrayOfTables(ArrayOfTables::new()));
     }
-    let item = profiles.get_mut("rules").ok_or_else(not_a_table)?;
+    let item = profiles.get_mut("rules").ok_or_else(not_a_list)?;
     if !item.is_array_of_tables() {
         match std::mem::take(item).into_array_of_tables() {
             Ok(rules) => *item = Item::ArrayOfTables(rules),
             Err(other) => {
                 *item = other;
-                return Err(not_a_table());
+                return Err(not_a_list());
             }
         }
     }
-    let rules = item.as_array_of_tables_mut().ok_or_else(not_a_table)?;
+    let rules = item.as_array_of_tables_mut().ok_or_else(not_a_list)?;
     change(rules, trailing);
     Ok(())
 }

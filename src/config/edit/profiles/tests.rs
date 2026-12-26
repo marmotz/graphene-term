@@ -224,3 +224,29 @@ fn a_first_rule_goes_after_the_commented_defaults_and_is_read() {
     assert_eq!(read_rules(&dir).len(), 2);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn a_rule_cannot_be_written_over_a_value_of_another_type() {
+    let dir = temporary("wrong-type");
+    for (text, key, detail) in [
+        (
+            "profiles = 1\n",
+            "profiles",
+            ConfigMsg::MustBeTable("profiles".to_owned()),
+        ),
+        (
+            "[profiles]\nrules = 1\n",
+            "profiles.rules",
+            ConfigMsg::MustBeTableList("profiles.rules".to_owned()),
+        ),
+    ] {
+        std::fs::write(dir.join(CONFIG_FILE), text).unwrap();
+        let error = ProfileOp::AddRule(rule("work", "host:a"))
+            .write(&dir)
+            .unwrap_err();
+        assert_eq!(error.key.as_deref(), Some(key));
+        assert_eq!(*error.detail, detail);
+        assert_eq!(config(&dir), text);
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}

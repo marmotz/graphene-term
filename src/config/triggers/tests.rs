@@ -180,4 +180,8 @@ fn a_syntax_error_keeps_the_previous_triggers() {
     let (triggers, errors) = parse("trigger = 1\n", &previous, Path::new("triggers.toml"));
     assert_eq!(triggers, previous);
     assert_eq!(errors.len(), 1);
+    assert_eq!(
+        *errors[0].detail,
+        ConfigMsg::MustBeTableList("trigger".to_owned())
+    );
 }
