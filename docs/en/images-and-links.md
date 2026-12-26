@@ -57,10 +57,19 @@ Links open with your desktop's default application for them: your browser for we
 links, your mail program for `mailto:`. A `file:` link to a file opens like a
 [file path](#file-paths); one to a folder opens in your file manager.
 
-For safety, a `file://` link naming another machine (`file://other-host/...`) is not
-opened: only files on your own machine are. Links set by programs may use any other
-scheme (`ssh:`, `vscode:`...), as long as your desktop knows how to open it; detected
-URLs are limited to the four schemes above.
+For safety, a program cannot make a click do anything it likes:
+
+- `http`, `https`, `mailto` and `file` links open directly;
+- a link set by a program with any other scheme (`ssh:`, `vscode:`...) asks first. The
+  box shows the whole address, over several lines if needed, a very long one with its
+  middle cut out. Blanks and every character outside plain ASCII are written `%XX`, so
+  that none passes for another; the address opened is the original one. **Cancel** has
+  the focus: click **Open**, or press `Tab` then `Enter`;
+- an address without a scheme is never opened;
+- a `file://` link naming another machine (`file://other-host/...`) is not opened: only
+  files on your own machine are.
+
+Detected URLs are limited to the four schemes above.
 
 ## File paths
 

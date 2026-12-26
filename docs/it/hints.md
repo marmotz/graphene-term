@@ -78,5 +78,6 @@ Vengono esaminate solo le righe a schermo, senza gli output compressi.
 I percorsi vengono rilevati come i
 [percorsi cliccabili](images-and-links.md#percorsi-di-file): si etichettano solo i file
 esistenti, nessuno in una sessione remota né nel comando che si sta digitando, e **Apri**
-li apre come un clic, alla loro riga. Le etichette aspettano il disco al massimo 150 ms:
+li apre come un clic, alla loro riga. I link che
+[chiedono prima di aprirsi](images-and-links.md#link-cliccabili) sono riuniti in un unico riquadro. Le etichette aspettano il disco al massimo 150 ms:
 oltre, compaiono senza i percorsi non ancora verificati.

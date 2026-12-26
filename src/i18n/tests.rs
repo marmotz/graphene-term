@@ -424,9 +424,11 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::Copied => 402,
         Msg::ClipboardDialogTitle => 403,
         Msg::ClipboardDialogMessage => 404,
+        Msg::OpenLinksDialogTitle(_) => 405,
+        Msg::OpenLinksDialogMessage => 406,
     }
 }
-const VARIANT_COUNT: usize = 405;
+const VARIANT_COUNT: usize = 407;
 
 /// Every entry of a choice list, by list, through an exhaustive match: a new kind
 /// fails to compile here until it is listed.
@@ -1160,6 +1162,8 @@ fn all_messages() -> Vec<Msg> {
         Msg::Copied,
         Msg::ClipboardDialogTitle,
         Msg::ClipboardDialogMessage,
+        Msg::OpenLinksDialogTitle(2),
+        Msg::OpenLinksDialogMessage,
     ];
     messages.extend(DIRECTIONS.map(Msg::FocusPane));
     messages.extend(DIRECTIONS.map(Msg::ResizePane));

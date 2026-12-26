@@ -729,6 +729,12 @@ paste-dialog-title = { $count ->
 paste-dialog-message = The program may run each line as soon as it receives it.
 clipboard-dialog-title = A program wants to copy
 clipboard-dialog-message = This text will replace what the clipboard holds.
+# $count: the addresses to open.
+open-links-dialog-title = { $count ->
+    [one] Open this address?
+   *[other] Open these { $count } addresses?
+}
+open-links-dialog-message = The application set for this kind of address will receive it.
 # $count: the lines the preview leaves out.
 preview-more-lines = { $count ->
     [one] + { $count } line

@@ -61,11 +61,20 @@ pour les liens web, votre messagerie pour `mailto:`. Un lien `file:` vers un fic
 s'ouvre comme un [chemin de fichier](#chemins-de-fichiers) ; vers un dossier, il s'ouvre
 dans votre gestionnaire de fichiers.
 
-Par sécurité, un lien `file://` qui désigne une autre machine (`file://autre-hote/...`)
-n'est pas ouvert : seuls les fichiers de votre propre machine le sont. Les liens définis
-par les programmes peuvent utiliser n'importe quel autre schéma (`ssh:`, `vscode:`...),
-du moment que votre bureau sait l'ouvrir ; les URL détectées se limitent aux quatre
-schémas ci-dessus.
+Par sécurité, un programme ne peut pas faire faire n'importe quoi à un clic :
+
+- les liens `http`, `https`, `mailto` et `file` s'ouvrent directement ;
+- un lien défini par un programme avec un autre schéma (`ssh:`, `vscode:`...) demande
+  d'abord. La boîte affiche l'adresse entière, sur plusieurs lignes au besoin, une très
+  longue adresse avec son milieu coupé. Les espaces et tous les caractères hors ASCII
+  simple y sont écrits `%XX`, pour qu'aucun ne passe pour un autre ; l'adresse ouverte est
+  l'originale. **Annuler** a le focus : cliquez sur **Ouvrir**, ou appuyez sur `Tab` puis
+  `Entrée` ;
+- une adresse sans schéma n'est jamais ouverte ;
+- un lien `file://` qui désigne une autre machine (`file://autre-hote/...`) n'est pas
+  ouvert : seuls les fichiers de votre propre machine le sont.
+
+Les URL détectées se limitent aux quatre schémas ci-dessus.
 
 ## Chemins de fichiers
 

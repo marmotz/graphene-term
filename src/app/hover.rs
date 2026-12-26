@@ -7,6 +7,7 @@ use crate::i18n::{self, Msg};
 use crate::input::mouse;
 use crate::platform::editor::{self, Plan};
 use crate::platform::opener;
+use crate::renderer::chrome::dialog::GuardRequest;
 use crate::renderer::chrome::search_bar::SearchBarHit;
 use crate::renderer::chrome::tip::TipHit;
 use crate::renderer::chrome::tmux_card::TmuxCardHit;
@@ -19,7 +20,7 @@ use crate::terminal::links::{self, Link, Target};
 use crate::terminal::path_lookup::{self, FoundPath, OpenRequest, OpenTarget, PathKey};
 use crate::timeline::view::RowSource;
 
-use super::{Drag, HoveredLink, LinkPress, PathHover, Session};
+use super::{Drag, HoveredLink, LinkPress, Overlay, PathHover, Session};
 
 fn path_link(found: &FoundPath) -> Link {
     Link {
@@ -372,7 +373,7 @@ impl Session {
     }
 
     /// End of a left press on a link: opens it when the click calls for it (see
-    /// [`links::click_opens`]) and it may be opened (see [`links::may_open`]).
+    /// [`links::click_opens`]), as far as it may be (see [`Self::follow_links`]).
     pub(super) fn release_link(&mut self, press: LinkPress) {
         if self.pane_under_mouse() != Some(press.pane) {
             return;
@@ -388,14 +389,34 @@ impl Session {
         if !links::click_opens(&press.press, &cell, same) {
             return;
         }
-        if links::may_open(&press.link, opener::hostname().as_deref()) {
-            self.open_link(press.pane, cell.0, press.link);
-        } else {
-            log::warn!(
-                "not opening {}: a file on another host",
-                press.link.uri().unwrap_or_default()
-            );
+        self.follow_links(press.pane, vec![(cell.0, press.link)]);
+    }
+
+    /// Follows `links` of the pane `id`, each with the row it came from, as their
+    /// [`links::may_open`] verdict says: opened at once, gathered in one dialog, or
+    /// refused and logged.
+    pub(super) fn follow_links(&mut self, id: PaneId, links: Vec<(RowSource, Link)>) {
+        let followed = links::follow(links, opener::hostname().as_deref());
+        for (address, reason) in followed.refused {
+            log::warn!("not opening {address:?}: {reason}");
         }
+        for (source, link) in followed.open {
+            self.open_link(id, source, link);
+        }
+        if followed.confirm.is_empty() {
+            return;
+        }
+        // The content of an open box never changes under the user's click.
+        if self.overlay.is_some() {
+            log::warn!("address not opened: a box is open over the window");
+            return;
+        }
+        self.overlay = Some(Overlay::Guard(GuardRequest::open_links(
+            followed.confirm,
+            id,
+        )));
+        self.window.request_redraw();
+        self.update_pointer();
     }
 
     /// Opens a clicked link: a file goes to the lookup thread, which chooses the

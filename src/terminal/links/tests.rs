@@ -256,18 +256,100 @@ fn file_links_open_on_this_machine_only() {
         "file://Box/etc",
         "file:/etc",
     ] {
-        assert!(may_open(&link(uri, true), Some("box")), "{uri}");
+        assert_eq!(
+            may_open(&link(uri, true), Some("box")),
+            Verdict::Open,
+            "{uri}"
+        );
     }
-    assert!(!may_open(&link("file://other/etc", true), Some("box")));
-    assert!(!may_open(&link("file://box/etc", true), None));
-    assert!(!may_open(&link("file://other/etc", false), Some("box")));
+    let remote = Verdict::Refuse(Refusal::RemoteFile);
+    assert_eq!(
+        may_open(&link("file://other/etc", true), Some("box")),
+        remote
+    );
+    assert_eq!(may_open(&link("FILE://box/etc", true), None), remote);
+    assert_eq!(
+        may_open(&link("file://other/etc", false), Some("box")),
+        remote
+    );
 }
 
 #[test]
-fn explicit_links_open_with_any_scheme_detected_ones_with_four() {
-    assert!(may_open(&link("ssh://host", true), None));
-    assert!(!may_open(&link("ssh://host", false), None));
-    for uri in ["http://a", "HTTPS://a", "mailto:a@b", "file:///a"] {
-        assert!(may_open(&link(uri, false), None), "{uri}");
+fn the_four_trusted_schemes_open_whatever_their_case() {
+    for explicit in [true, false] {
+        for uri in ["http://a", "HTTPS://a", "Mailto:a@b", "file:///a"] {
+            assert_eq!(may_open(&link(uri, explicit), None), Verdict::Open, "{uri}");
+        }
     }
+}
+
+#[test]
+fn another_scheme_asks_for_an_osc_8_link_and_is_refused_for_a_detected_one() {
+    for uri in [
+        "ssh://host",
+        "vscode:x",
+        "x-man-page://ls",
+        "a+b.c:d",
+        "C:x",
+    ] {
+        assert_eq!(may_open(&link(uri, true), None), Verdict::Confirm, "{uri}");
+        assert_eq!(
+            may_open(&link(uri, false), None),
+            Verdict::Refuse(Refusal::Scheme),
+            "{uri}"
+        );
+    }
+}
+
+#[test]
+fn an_address_without_a_scheme_is_refused() {
+    for uri in [
+        "",
+        "-a",
+        "-a:Calculator",
+        "--args",
+        "/etc/passwd",
+        "example.com",
+        "1http://a",
+        " http://a",
+        "a b:c",
+        "é:x",
+        ":x",
+    ] {
+        for explicit in [true, false] {
+            assert_eq!(
+                may_open(&link(uri, explicit), None),
+                Verdict::Refuse(Refusal::NoScheme),
+                "{uri}"
+            );
+        }
+    }
+}
+
+#[test]
+fn links_followed_together_are_sorted_by_verdict() {
+    let links = [
+        "https://a",
+        "ssh://b",
+        "-c",
+        "vscode:d",
+        "file://elsewhere/e",
+    ];
+    let followed = follow(
+        links
+            .into_iter()
+            .enumerate()
+            .map(|(n, u)| (n, link(u, true))),
+        Some("box"),
+    );
+    let opened: Vec<_> = followed.open.iter().map(|(n, l)| (*n, l.uri())).collect();
+    assert_eq!(opened, [(0, Some("https://a"))]);
+    assert_eq!(followed.confirm, ["ssh://b", "vscode:d"]);
+    assert_eq!(
+        followed.refused,
+        [
+            ("-c".to_owned(), Refusal::NoScheme),
+            ("file://elsewhere/e".to_owned(), Refusal::RemoteFile),
+        ]
+    );
 }

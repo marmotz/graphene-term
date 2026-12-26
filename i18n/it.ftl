@@ -705,6 +705,11 @@ paste-dialog-title = { $count ->
 paste-dialog-message = Il programma potrebbe eseguire ogni riga appena la riceve.
 clipboard-dialog-title = Un programma vuole copiare
 clipboard-dialog-message = Questo testo sostituirà il contenuto degli appunti.
+open-links-dialog-title = { $count ->
+    [one] Aprire questo indirizzo?
+   *[other] Aprire questi { $count } indirizzi?
+}
+open-links-dialog-message = Lo riceverà l'applicazione impostata per questo tipo di indirizzo.
 # $count: le righe che l'anteprima non mostra.
 preview-more-lines = { $count ->
     [one] + { $count } riga

@@ -79,6 +79,7 @@ Nur die Zeilen auf dem Bildschirm werden durchsucht, ohne eingeklappte Ausgaben.
 
 Pfade werden wie die [anklickbaren Dateipfade](images-and-links.md#dateipfade) erkannt:
 Nur vorhandene Dateien werden beschriftet, keine in einer entfernten Sitzung oder auf dem
-gerade getippten Befehl, und **Öffnen** öffnet sie wie ein Klick an ihrer Zeile. Die
+gerade getippten Befehl, und **Öffnen** öffnet sie wie ein Klick an ihrer Zeile. Links, die
+[vor dem Öffnen nachfragen](images-and-links.md#anklickbare-links), werden in einem einzigen Fenster gesammelt. Die
 Beschriftungen warten höchstens 150 ms auf die Festplatte: Danach erscheinen sie ohne die
 noch nicht geprüften Pfade.

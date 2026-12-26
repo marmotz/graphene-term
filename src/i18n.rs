@@ -1705,6 +1705,10 @@ pub enum Msg {
     /// The dialog showing the text a program asks to put in the clipboard.
     ClipboardDialogTitle,
     ClipboardDialogMessage,
+    // Dialog asking before addresses a program chose are opened.
+    /// Title, counting the addresses.
+    OpenLinksDialogTitle(usize),
+    OpenLinksDialogMessage,
     /// The lines a preview leaves out.
     PreviewMoreLines(usize),
     // Dialog asking how to integrate the shell of an `ssh` host.
@@ -2888,6 +2892,11 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::PasteDialogMessage => "paste-dialog-message",
         Msg::ClipboardDialogTitle => "clipboard-dialog-title",
         Msg::ClipboardDialogMessage => "clipboard-dialog-message",
+        Msg::OpenLinksDialogTitle(count) => {
+            args.set("count", *count);
+            "open-links-dialog-title"
+        }
+        Msg::OpenLinksDialogMessage => "open-links-dialog-message",
         Msg::PreviewMoreLines(count) => {
             args.set("count", *count);
             "preview-more-lines"

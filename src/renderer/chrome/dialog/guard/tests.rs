@@ -140,3 +140,60 @@ fn a_clipboard_write_is_abandoned_once_its_pane_is_gone() {
     assert!(!request.abandoned(|id| id == PaneId(1)));
     assert!(request.abandoned(|id| id == PaneId(2)));
 }
+
+fn opening(addresses: &[&str]) -> GuardRequest {
+    GuardRequest::open_links(addresses.iter().map(|&a| a.to_owned()).collect(), PaneId(1))
+}
+
+#[test]
+fn opening_links_asks_with_cancel_focused_and_counts_the_addresses() {
+    let mut request = opening(&["ssh://host"]);
+    assert_eq!(request.title(Lang::EnUs), "Open this address?");
+    assert_eq!(request.accept_label(Lang::EnUs), "Open");
+    assert!(!request.offers_dont_ask());
+    assert_eq!(press(&mut request, NamedKey::Enter), Some(Answer::Cancel));
+    assert_eq!(
+        opening(&["a:1", "b:2"]).title(Lang::EnUs),
+        "Open these 2 addresses?"
+    );
+    assert!(!request.abandoned(|id| id == PaneId(1)));
+    assert!(request.abandoned(|_| false));
+}
+
+#[test]
+fn a_previewed_address_is_written_in_printable_ascii_and_opened_as_it_is() {
+    let address = "ssh://h\u{0430}st/a b\u{202E}\x1b%41";
+    let request = opening(&[address]);
+    assert_eq!(
+        request.preview.lines,
+        ["ssh://h%D0%B0st/a%20b%E2%80%AE%1B%41"]
+    );
+    assert_eq!(
+        request.action,
+        GuardAction::OpenLinks {
+            addresses: vec![address.to_owned()],
+            pane: PaneId(1),
+        }
+    );
+}
+
+#[test]
+fn an_address_is_folded_whole_while_it_fits() {
+    let lines = fold_addresses(&["abcdefghij".to_owned(), "k:l".to_owned()], 4, 12);
+    assert_eq!(lines, ["abcd", "efgh", "ij", "", "k:l"]);
+}
+
+#[test]
+fn a_long_address_keeps_its_start_and_its_end() {
+    let address = format!("start{}end", "x".repeat(1000));
+    let lines = fold_addresses(std::slice::from_ref(&address), 10, ADDRESS_LINES);
+    assert_eq!(lines.len(), ADDRESS_LINES);
+    assert!(lines[0].starts_with("start"));
+    assert!(lines[ADDRESS_LINES - 1].ends_with("end"));
+    assert_eq!(lines.iter().filter(|line| *line == "…").count(), 1);
+    // Too few lines for a line of its own: the cut is inside the only one.
+    for limit in [1, 2] {
+        let lines = fold_addresses(std::slice::from_ref(&address), 11, limit);
+        assert_eq!(lines, ["start…xxend"], "{limit}");
+    }
+}

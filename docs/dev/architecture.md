@@ -1321,6 +1321,11 @@ Renderer::render(pane frames, interface rects)
   overlay is open and closes with its pane. The toast (`app/toast.rs`, `ToastNotice`)
   tells of each write and refusal. `alacritty_terminal` stays at `Osc52::OnlyCopy`: the
   rule applies in the session, so a reload covers the panes already open.
+- Links (a click, or the Open action of the hints) go through `Session::follow_links`
+  (`app/hover.rs`), which sorts them with `links::follow`: opened, refused and logged, or
+  gathered in the `OpenLinks` variant of the guard dialog, never opened over another
+  overlay and closed with its pane. `DialogLayout::guard` folds the escaped addresses
+  (`dialog::guard::fold_addresses`) to the width and height of the window.
 - Banners stack in the order of `banner::Shown`. `Session.ssh_unsupported` holds the last
   `ssh` host without command blocks (`Shown::Ssh`, after the configuration errors), with
   the reason sent by the bootstrap script; only its "×" closes it.

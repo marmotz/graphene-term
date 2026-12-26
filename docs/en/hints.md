@@ -74,5 +74,6 @@ Only the lines on screen are searched, folded output excluded.
 
 Paths are detected like the [clickable file paths](images-and-links.md#file-paths): only
 files that exist are labelled, none in a remote session or on the command being typed,
-and **Open** opens them as a click does, at their line. The labels wait for the disk at
+and **Open** opens them as a click does, at their line. Links which
+[ask before opening](images-and-links.md#clickable-links) are gathered in a single box. The labels wait for the disk at
 most 150 ms: past that, they are shown without the paths not checked yet.

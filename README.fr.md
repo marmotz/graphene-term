@@ -138,8 +138,8 @@ panneaux.
   tout l'historique est à un clic :
   [journal des versions](docs/fr/getting-started.md#le-journal-des-versions).
 - **Images dans le terminal** (protocole graphique de kitty avec animations, sixel) et **liens cliquables** (OSC 8 et
-  URL détectées) :
-  [images et liens](docs/fr/images-and-links.md).
+  URL détectées), un schéma inhabituel demandant avant de s'ouvrir :
+  [images et liens](docs/fr/images-and-links.md#liens-cliquables).
 - **Chemins de fichiers cliquables** : `src/main.rs:12:5` dans la sortie d'un compilateur ou
   de `grep -n` s'ouvre à sa ligne dans votre éditeur, dans un panneau divisé pour un
   éditeur de terminal, avec vos règles par extension :

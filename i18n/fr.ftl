@@ -705,6 +705,11 @@ paste-dialog-title = { $count ->
 paste-dialog-message = Le programme risque d'exécuter chaque ligne dès sa réception.
 clipboard-dialog-title = Un programme veut copier
 clipboard-dialog-message = Ce texte remplacera le contenu du presse-papiers.
+open-links-dialog-title = { $count ->
+    [one] Ouvrir cette adresse ?
+   *[other] Ouvrir ces { $count } adresses ?
+}
+open-links-dialog-message = L'application prévue pour ce type d'adresse la recevra.
 # $count : les lignes que l'aperçu ne montre pas.
 preview-more-lines = { $count ->
     [one] + { $count } ligne

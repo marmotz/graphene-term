@@ -705,6 +705,11 @@ paste-dialog-title = { $count ->
 paste-dialog-message = Das Programm führt möglicherweise jede Zeile sofort beim Empfang aus.
 clipboard-dialog-title = Ein Programm möchte kopieren
 clipboard-dialog-message = Dieser Text ersetzt den Inhalt der Zwischenablage.
+open-links-dialog-title = { $count ->
+    [one] Diese Adresse öffnen?
+   *[other] Diese { $count } Adressen öffnen?
+}
+open-links-dialog-message = Die für diese Art von Adresse festgelegte Anwendung erhält sie.
 # $count: die Zeilen, die die Vorschau auslässt.
 preview-more-lines = { $count ->
     [one] + { $count } Zeile

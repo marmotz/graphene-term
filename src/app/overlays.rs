@@ -132,6 +132,11 @@ impl Session {
             self.stop_paste_questions();
         }
         match request.action {
+            GuardAction::OpenLinks { addresses, .. } => {
+                for address in addresses {
+                    opener::open(&address);
+                }
+            }
             GuardAction::ClipboardWrite { text, .. } => {
                 if self.set_clipboard(Some(text)) {
                     self.show_toast(ToastNotice::Copied);

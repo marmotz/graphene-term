@@ -63,10 +63,20 @@ los enlaces web, su programa de correo para `mailto:`. Un enlace `file:` a un ar
 abre como una [ruta de archivo](#rutas-de-archivos); a una carpeta, en su gestor de
 archivos.
 
-Por seguridad, un enlace `file://` que nombra otra máquina (`file://other-host/...`) no
-se abre: solo se abren los archivos de su propia máquina. Los enlaces definidos por los
-programas pueden usar cualquier otro esquema (`ssh:`, `vscode:`...), siempre que su
-escritorio sepa abrirlo; las URL detectadas se limitan a los cuatro esquemas de arriba.
+Por seguridad, un programa no puede hacer que un clic haga cualquier cosa:
+
+- los enlaces `http`, `https`, `mailto` y `file` se abren directamente;
+- un enlace definido por un programa con otro esquema (`ssh:`, `vscode:`...) pregunta
+  antes. El cuadro muestra la dirección completa, en varias líneas si hace falta, una muy
+  larga con la parte central recortada. Los espacios y todos los caracteres que no son
+  ASCII simple se escriben como `%XX`, para que ninguno pase por otro; la dirección que se
+  abre es la original. **Cancelar** tiene el foco: haga clic en **Abrir**, o pulse `Tab` y
+  luego `Enter`;
+- una dirección sin esquema nunca se abre;
+- un enlace `file://` que nombra otra máquina (`file://other-host/...`) no se abre: solo se
+  abren los archivos de su propia máquina.
+
+Las URL detectadas se limitan a los cuatro esquemas de arriba.
 
 ## Rutas de archivos
 

@@ -77,5 +77,6 @@ Seules les lignes à l'écran sont parcourues, sorties repliées exclues.
 Les chemins sont détectés comme les
 [chemins cliquables](images-and-links.md#chemins-de-fichiers) : seuls les fichiers
 existants sont étiquetés, aucun dans une session distante ni sur la commande en cours de
-saisie, et **Ouvrir** les ouvre comme un clic, à leur ligne. Les étiquettes attendent le
+saisie, et **Ouvrir** les ouvre comme un clic, à leur ligne. Les liens qui
+[demandent avant de s'ouvrir](images-and-links.md#liens-cliquables) sont réunis dans une seule boîte. Les étiquettes attendent le
 disque au plus 150 ms : passé ce délai, elles s'affichent sans les chemins non vérifiés.

@@ -19,6 +19,7 @@ use crate::workspace::Workspace;
 
 pub mod guard;
 
+use guard::GuardAction;
 pub use guard::{GuardRequest, Preview};
 
 /// Space between the box edges and its content, in logical pixels.
@@ -371,12 +372,23 @@ struct Content {
 
 /// The preview of a dialog, before it is placed.
 struct PreviewContent {
-    preview: Preview,
+    text: PreviewText,
     lang: Lang,
     /// Height of a line in the font of the preview.
     line_height: f32,
-    /// Width of the widest line of the preview.
-    width: f32,
+}
+
+/// The text of a preview, before it is placed.
+enum PreviewText {
+    /// Lines cut in width, and the width of the widest one.
+    Lines { preview: Preview, width: f32 },
+    /// Addresses, folded at `columns` characters of `char_width` pixels, on as many
+    /// lines as the window has room for.
+    Addresses {
+        addresses: Vec<String>,
+        columns: usize,
+        char_width: f32,
+    },
 }
 
 /// What the mouse is over in the dialog.
@@ -481,12 +493,25 @@ impl DialogLayout {
         mono: UiMetrics,
         mut measure: impl FnMut(UiFont, &str) -> f32,
     ) -> Self {
-        let width = request
-            .preview
-            .lines
-            .iter()
-            .map(|line| measure(UiFont::Mono, line))
-            .fold(0.0, f32::max);
+        let preview = request.preview.clone();
+        let text = if matches!(request.action, GuardAction::OpenLinks { .. }) {
+            // The width the margins and paddings of the widest dialog of this window
+            // leave to the lines, one pixel less as it is placed on whole pixels.
+            let room = window.width - (2.0 * (MARGIN + PADDING) + 2.0 * GAP) * metrics.scale - 1.0;
+            let char_width = measure(UiFont::Mono, "0000000000") / 10.0;
+            PreviewText::Addresses {
+                addresses: preview.lines,
+                columns: ((room / char_width) as usize).clamp(1, guard::ADDRESS_COLUMNS),
+                char_width,
+            }
+        } else {
+            let width = preview
+                .lines
+                .iter()
+                .map(|line| measure(UiFont::Mono, line))
+                .fold(0.0, f32::max);
+            PreviewText::Lines { preview, width }
+        };
         let content = Content {
             title: request.title(lang),
             message: request.message(lang),
@@ -500,10 +525,9 @@ impl DialogLayout {
                 .offers_dont_ask()
                 .then(|| (i18n::text(lang, &Msg::DontAskAgain), request.dont_ask)),
             preview: Some(PreviewContent {
-                preview: request.preview.clone(),
+                text,
                 lang,
                 line_height: mono.line_height,
-                width,
             }),
         };
         Self::place(content, window, metrics, |text| {
@@ -559,12 +583,34 @@ impl DialogLayout {
         // The preview shows the lines the window has room for, and counts the others.
         let preview = preview.and_then(|content| {
             let PreviewContent {
-                preview: Preview { mut lines, more },
+                text,
                 lang,
                 line_height,
-                width,
             } = content;
             let room = window.height - 2.0 * MARGIN * scale - fixed - 2.0 * gap;
+            let (mut lines, more, width) = match text {
+                PreviewText::Lines { preview, width } => (preview.lines, preview.more, width),
+                PreviewText::Addresses {
+                    addresses,
+                    columns,
+                    char_width,
+                } => {
+                    // Fewer lines per address until they all fit, so that a short window
+                    // cuts their middle rather than their end.
+                    let mut limit = guard::ADDRESS_LINES;
+                    let lines = loop {
+                        let lines = guard::fold_addresses(&addresses, columns, limit);
+                        let fits = (lines.len() as f32 * line_height + 2.0 * gap).round() <= room;
+                        if fits || limit == 1 {
+                            break lines;
+                        }
+                        limit -= 1;
+                    };
+                    let longest = lines.iter().map(String::len).max().unwrap_or(0);
+                    // Rounded up: a line cut in width would hide the end of an address.
+                    (lines, 0, (longest as f32 * char_width).ceil() + 1.0)
+                }
+            };
             let count = lines.len() + more;
             let notice = |shown: usize| {
                 (count > shown).then(|| i18n::text(lang, &Msg::PreviewMoreLines(count - shown)))

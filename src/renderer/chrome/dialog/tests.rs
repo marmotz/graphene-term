@@ -662,3 +662,44 @@ fn a_clipboard_write_dialog_shows_its_text_and_no_box() {
         ]
     );
 }
+
+fn opening(address: &str) -> GuardRequest {
+    GuardRequest::open_links(vec![address.to_owned()], PaneId(1))
+}
+
+fn preview_lines(layout: &DialogLayout) -> Vec<&str> {
+    let preview = layout.preview.as_ref().expect("a preview");
+    preview
+        .lines
+        .iter()
+        .map(|(line, _)| line.as_str())
+        .collect()
+}
+
+#[test]
+fn a_link_dialog_folds_its_address_within_the_window() {
+    let address = format!("ssh://{}/end", "h".repeat(150));
+    for window_width in [1000.0, 400.0] {
+        let layout = guard_layout(&opening(&address), window_width, 600.0);
+        assert!(layout.check.is_none());
+        assert!(inside(layout.rect, window(window_width, 600.0)));
+        let lines = preview_lines(&layout);
+        assert!(lines.len() > 1);
+        assert_eq!(lines.concat(), address);
+        let text_width = layout.preview.as_ref().map(|p| p.text_width);
+        assert!(lines.iter().all(|line| Some(width(line)) <= text_width));
+    }
+}
+
+#[test]
+fn a_short_window_cuts_the_middle_of_an_address_not_its_end() {
+    let address = format!("ssh://{}/end", "h".repeat(2000));
+    let layout = guard_layout(&opening(&address), 1000.0, 300.0);
+    assert!(layout.rect.height <= 300.0);
+    let lines = preview_lines(&layout);
+    assert!(lines.len() < 12);
+    assert!(lines[0].starts_with("ssh://"));
+    assert!(lines.last().is_some_and(|line| line.ends_with("/end")));
+    assert!(lines.contains(&"…"));
+    assert!(layout.preview.as_ref().is_some_and(|p| p.more.is_none()));
+}

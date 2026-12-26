@@ -124,7 +124,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   banner, in the language of the interface; the whole history is one click away:
   [version log](docs/en/getting-started.md#the-version-log).
 - **Inline images** (kitty graphics protocol with animations, sixel) and **clickable
-  links** (OSC 8 and detected URLs): [images and links](docs/en/images-and-links.md).
+  links** (OSC 8 and detected URLs), an unusual scheme asking before it opens:
+  [images and links](docs/en/images-and-links.md#clickable-links).
 - **Clickable file paths**: `src/main.rs:12:5` in the output of a compiler or `grep -n`
   opens at its line in your editor, in a split pane for a terminal editor, with your own
   rules by extension: [file paths](docs/en/images-and-links.md#file-paths).

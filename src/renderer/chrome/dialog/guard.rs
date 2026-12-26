@@ -17,6 +17,13 @@ const PREVIEW_LINES: usize = 8;
 const PREVIEW_COLUMNS: usize = 512;
 /// What a tab of a previewed line shows as.
 const TAB: &str = "    ";
+/// Most lines one address takes.
+pub(super) const ADDRESS_LINES: usize = 12;
+/// Most characters of a line of an address, whatever the width of the window.
+pub(super) const ADDRESS_COLUMNS: usize = 80;
+/// Stands for the middle of an address cut out; addresses are written in ASCII, so it
+/// cannot be one of their characters.
+const CUT: char = '…';
 
 /// The lines framed in the dialog of a [`GuardRequest`].
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -53,6 +60,16 @@ impl Preview {
         }
     }
 
+    /// One line per address of `addresses`, whole, everything but printable ASCII
+    /// written `%XX` so that no character passes for another. The layout folds them
+    /// (see [`fold_addresses`]).
+    fn of_addresses(addresses: &[String]) -> Self {
+        Self {
+            lines: addresses.iter().map(|a| escaped_address(a)).collect(),
+            more: 0,
+        }
+    }
+
     /// Every line, shown or left out.
     fn count(&self) -> usize {
         self.lines.len() + self.more
@@ -80,6 +97,58 @@ fn shown_line(line: &str, show_controls: bool) -> String {
     shown
 }
 
+/// `address` with every byte but printable ASCII written `%XX`, blanks included.
+fn escaped_address(address: &str) -> String {
+    let mut escaped = String::with_capacity(address.len());
+    for byte in address.bytes() {
+        if byte.is_ascii_graphic() {
+            escaped.push(char::from(byte));
+        } else {
+            escaped.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    escaped
+}
+
+/// The lines of the escaped `addresses`, each folded at `columns` characters on at most
+/// `limit` lines, its middle cut out beyond, a blank line between two addresses.
+pub(super) fn fold_addresses(addresses: &[String], columns: usize, limit: usize) -> Vec<String> {
+    let mut lines = Vec::new();
+    for address in addresses {
+        if !lines.is_empty() {
+            lines.push(String::new());
+        }
+        lines.extend(fold_address(address, columns.max(3), limit.max(1)));
+    }
+    lines
+}
+
+/// One escaped, hence ASCII, `address` folded: its start and end are always shown.
+fn fold_address(address: &str, columns: usize, limit: usize) -> Vec<String> {
+    let chunks = |text: &str| -> Vec<String> {
+        text.as_bytes()
+            .chunks(columns)
+            .map(|chunk| String::from_utf8_lossy(chunk).into_owned())
+            .collect()
+    };
+    if address.len() <= columns.saturating_mul(limit) {
+        return chunks(address);
+    }
+    // Too few lines to give the cut its own: it goes in the middle of one.
+    if limit < 3 {
+        let kept = columns - 1;
+        let (head, tail) = (kept - kept / 2, kept / 2);
+        let end = &address[address.len() - tail..];
+        return vec![format!("{}{CUT}{end}", &address[..head])];
+    }
+    let kept = limit - 1;
+    let (head, tail) = (kept - kept / 2, kept / 2);
+    let mut lines = chunks(&address[..head * columns]);
+    lines.push(CUT.to_string());
+    lines.extend(chunks(&address[address.len() - tail * columns..]));
+    lines
+}
+
 /// What the dialog allows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GuardAction {
@@ -87,6 +156,11 @@ pub enum GuardAction {
     Paste { text: String, targets: Vec<PaneId> },
     /// Writing `text`, copied by a program of `pane`, to the clipboard.
     ClipboardWrite { text: String, pane: PaneId },
+    /// Opening `addresses`, set by a program of `pane` with a scheme which asks first.
+    OpenLinks {
+        addresses: Vec<String>,
+        pane: PaneId,
+    },
 }
 
 /// An action waiting for the user's answer.
@@ -124,6 +198,12 @@ impl GuardRequest {
         Self::new(GuardAction::ClipboardWrite { text, pane }, preview)
     }
 
+    /// The confirmation before `addresses`, links of a program of `pane`, are opened.
+    pub fn open_links(addresses: Vec<String>, pane: PaneId) -> Self {
+        let preview = Preview::of_addresses(&addresses);
+        Self::new(GuardAction::OpenLinks { addresses, pane }, preview)
+    }
+
     /// Handles `key`: `Tab` and the arrows move the focus, `Enter` gives the answer of
     /// the focused button, `Escape` cancels, `Space` toggles "Don't ask again". `None`
     /// for a key that answers nothing.
@@ -156,7 +236,7 @@ impl GuardRequest {
     pub fn offers_dont_ask(&self) -> bool {
         match self.action {
             GuardAction::Paste { .. } => true,
-            GuardAction::ClipboardWrite { .. } => false,
+            GuardAction::ClipboardWrite { .. } | GuardAction::OpenLinks { .. } => false,
         }
     }
 
@@ -173,7 +253,9 @@ impl GuardRequest {
     pub fn abandoned(&self, open: impl Fn(PaneId) -> bool) -> bool {
         match &self.action {
             GuardAction::Paste { targets, .. } => !targets.iter().any(|&id| open(id)),
-            GuardAction::ClipboardWrite { pane, .. } => !open(*pane),
+            GuardAction::ClipboardWrite { pane, .. } | GuardAction::OpenLinks { pane, .. } => {
+                !open(*pane)
+            }
         }
     }
 
@@ -183,6 +265,9 @@ impl GuardRequest {
                 i18n::text(lang, &Msg::PasteDialogTitle(self.preview.count()))
             }
             GuardAction::ClipboardWrite { .. } => i18n::text(lang, &Msg::ClipboardDialogTitle),
+            GuardAction::OpenLinks { .. } => {
+                i18n::text(lang, &Msg::OpenLinksDialogTitle(self.preview.count()))
+            }
         }
     }
 
@@ -190,6 +275,7 @@ impl GuardRequest {
         match self.action {
             GuardAction::Paste { .. } => i18n::text(lang, &Msg::PasteDialogMessage),
             GuardAction::ClipboardWrite { .. } => i18n::text(lang, &Msg::ClipboardDialogMessage),
+            GuardAction::OpenLinks { .. } => i18n::text(lang, &Msg::OpenLinksDialogMessage),
         }
     }
 
@@ -198,6 +284,7 @@ impl GuardRequest {
         match self.action {
             GuardAction::Paste { .. } => i18n::text(lang, &Msg::Paste),
             GuardAction::ClipboardWrite { .. } => i18n::text(lang, &Msg::Copy),
+            GuardAction::OpenLinks { .. } => i18n::text(lang, &Msg::HintOpen),
         }
     }
 }
