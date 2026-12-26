@@ -1,5 +1,26 @@
 # Graphene Term
 
+## Ticket workflow
+
+While implementing a ticket, write English only: `docs/en/`, `README.md`, `docs/dev/` and
+`i18n/en-US.ftl`. Check with `cargo check` and targeted tests (`cargo test <module>`).
+These tests fail until the translations exist, which is expected: do not fix them before
+the last step.
+
+- the missing-message tests of the `i18n` module;
+- the guide structure test of `help::guide` and the anchor tests of `help`;
+- the changeset test of `tests/changeset_script.rs`.
+
+Last step of each ticket, before stopping for review, or before the last commit of the
+ticket when several tickets are implemented in a row:
+
+1. Translate the docs, `README.fr.md` and every `i18n/*.ftl` file (`en-GB` and `fr-CA`
+   included when they differ).
+2. Add the changeset, in the five languages.
+3. Run the full checks once: `cargo fmt`, `cargo clippy --all-targets` and `cargo test`.
+
+The rules below describe the state of the ticket after this last step.
+
 ## Documentation
 
 Every change that adds, removes or changes a user-visible feature, shortcut, setting or
@@ -24,13 +45,14 @@ default, old option name).
 ## Settings
 
 Every new configuration key MUST have its control in the settings window
-(`src/settings/`), in the same change, with its label and hint in every language and a
-test. A key that has no sensible control needs the user's agreement first.
+(`src/settings/`), in the same change, with its label and hint and a test (in English
+first, translated in the last step of the ticket). A key that has no sensible control needs the user's agreement first.
 
 ## Changesets
 
 Every pull request MUST add at least one changeset in `.changeset/`, one per change the
-users can notice (format and types in `.changeset/README.md`):
+users can notice (format and types in `.changeset/README.md`), created in the last step
+of the ticket:
 
 - `node scripts/changeset.mjs add --type <type> --message <text> --fr <text> --es <text>
   --de <text> --it <text>`, with the type `breaking`, `removed`, `feature`, `deprecated`,
