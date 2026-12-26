@@ -296,6 +296,30 @@ sleep 2; import -window $W shot.png
 Things worth checking after rendering changes: htop bottom bar (background/text
 alignment), wide characters, box drawing, colors, cursor in vim.
 
+## README screenshots
+
+`scripts/screenshots.mjs` captures `docs/images/screenshot-dark.png` (`graphene-night`)
+and `docs/images/screenshot-light.png` (`graphene-day`) from the real window. It needs
+Linux with an X11 session, `xdotool` and ImageMagick `import`.
+
+```bash
+node scripts/screenshots.mjs                    # writes to docs/images
+node scripts/screenshots.mjs --out /tmp/shots   # writes elsewhere
+```
+
+It runs `cargo build --release`, then, for each theme, starts that binary with its own
+temporary `HOME` and XDG folders and no access to the session bus: the instance sees
+neither your configuration, your session nor your background process, and the screen
+shows neither your user name nor your machine name. The demo (layout, project, commands)
+is in the constants at the top of the script. Each instance and its programs are stopped
+and its folders removed, on failure too. Both images are written only when both captures
+succeed.
+
+Do not touch the keyboard nor the mouse while it runs: what you type would go into the
+captured window, and the script stops when that window loses the focus. Check both
+images by eye before committing them; `tests/screenshots_script.rs` covers the script
+with a fake `cargo`, `graphene`, `xdotool` and `import`.
+
 ## Manual check of input methods
 
 The input method cannot be driven from the tests: check it by hand after changes to
