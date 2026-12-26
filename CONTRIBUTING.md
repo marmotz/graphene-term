@@ -41,8 +41,9 @@ cargo test
 - The lints are declared in `Cargo.toml`: no `unwrap`, `expect` or `println!` outside of the
   tests, and a `// SAFETY:` comment above each `unsafe` block. See
   [Lint policy](docs/dev/decisions.md#lint-policy-in-cargotoml).
-- Add or update tests with every change: unit tests next to the code in a
-  `#[cfg(test)] mod tests`, integration tests in `tests/`. See
+- Add or update tests with every change: unit tests in a file next
+  to the code (`foo/tests.rs` for `foo.rs`, declared by `#[cfg(test)] mod tests;`,
+  never inline), integration tests in `tests/`. See
   [Tests](docs/dev/development.md#tests).
 - When you add or change a configuration key, update `config.default.toml` and the
   configuration pages ([en](docs/en/configuration.md), [fr](docs/fr/configuration.md),

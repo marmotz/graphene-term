@@ -129,8 +129,11 @@ in `src/input/keybindings.rs`.
 
 ## Tests
 
-- **Unit tests** live next to the code, in a `#[cfg(test)] mod tests` at the bottom of
-  nearly every module of `src/`. Logic is kept in pure functions (no window, GPU, PTY
+- **Unit tests** live next to the code, in a file of their own: `foo.rs` and
+  `foo/mod.rs` end with `#[cfg(test)] mod tests;`, written in `foo/tests.rs`. Test
+  helpers follow the same rule (`foo/testing.rs`). `lib.rs` uses `src/tests.rs`, and
+  `main.rs`, which shares its directory, `src/main_tests.rs`. `tests/test_layout.rs`
+  refuses a test module written inline. Logic is kept in pure functions (no window, GPU, PTY
   or system access) so it can be tested there; many module doc comments state what the
   module does not touch.
 - **Emulator tests** (`frame`, `timeline`, `selection`, `graphics`...) build a
@@ -144,7 +147,7 @@ in `src/input/keybindings.rs`.
   `arch_package_script.rs`, `changeset_script.rs`), and check invariants of the release
   workflow (`release_workflow.rs`), the pinning of the actions in every workflow
   (`workflow_actions.rs`) and the policy of the [dependency audit](#dependency-audit)
-  (`dependency_audit.rs`).
+  (`dependency_audit.rs`). `test_layout.rs` checks where the unit tests are written.
 
 Run one module's tests with its path, `cargo test <family>::<module>::` (for example
 `cargo test terminal::pty::`), one integration file with `cargo test --test <name>`.

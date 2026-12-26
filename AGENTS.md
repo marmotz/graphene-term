@@ -61,6 +61,12 @@ Every change to a window, panel or dialog MUST look polished, not just work:
 - Every new module joins one of the families listed in `docs/dev/architecture.md`
   (**Modules** section), not the root of `src/`; update that section in the same change.
 
+## Tests
+
+- Unit tests and test helpers never go inline in a source file: `foo.rs` and
+  `foo/mod.rs` declare `#[cfg(test)] mod tests;`, written in `foo/tests.rs`
+  (`tests/test_layout.rs` checks it).
+
 ## Dead code
 
 - Code waiting for its integration carries `#[expect(dead_code, reason = "...")]` on the
