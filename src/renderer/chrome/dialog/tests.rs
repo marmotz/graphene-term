@@ -703,3 +703,26 @@ fn a_short_window_cuts_the_middle_of_an_address_not_its_end() {
     assert!(lines.contains(&"…"));
     assert!(layout.preview.as_ref().is_some_and(|p| p.more.is_none()));
 }
+
+#[test]
+fn a_message_of_a_fractional_width_is_never_cut() {
+    // Rounding the box to the nearest pixel could leave less room than the message.
+    let request = pasted("cd /tmp\nls\n");
+    let message = request.message(Lang::EnUs);
+    let measured = 500.2;
+    let layout = DialogLayout::guard(
+        &request,
+        Lang::EnUs,
+        window(1000.0, 600.0),
+        METRICS,
+        MONO,
+        |_, text| {
+            if text == &*message {
+                measured
+            } else {
+                width(text)
+            }
+        },
+    );
+    assert!(layout.text_width >= measured);
+}

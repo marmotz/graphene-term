@@ -643,7 +643,8 @@ impl DialogLayout {
         let width = (content + 2.0 * padding)
             .max(MIN_WIDTH * scale)
             .min(widest)
-            .round();
+            // Never rounded down: the widest line would be cut.
+            .ceil();
         let height = (fixed + preview_row).round();
         let rect = Rect {
             x: (window.x + (window.width - width) / 2.0).round(),
