@@ -514,9 +514,10 @@ fn config_index(detail: &ConfigMsg) -> usize {
         ConfigMsg::ProviderMissingKey { .. } => 36,
         ConfigMsg::ProviderUnusedKey { .. } => 37,
         ConfigMsg::ApiKeyInFile(_) => 38,
+        ConfigMsg::MustBeTableList(_) => 39,
     }
 }
-const CONFIG_COUNT: usize = 39;
+const CONFIG_COUNT: usize = 40;
 
 /// Index of the reason, through an exhaustive match: a new variant fails to
 /// compile here until `reasons` covers it.
@@ -645,6 +646,7 @@ fn config_messages() -> Vec<ConfigMsg> {
         ConfigMsg::InvalidLayoutName("a/b".into()),
         ConfigMsg::UnknownKey("font.sise".into()),
         ConfigMsg::MustBeTable("font".into()),
+        ConfigMsg::MustBeTableList("links.open".into()),
         ConfigMsg::KeybindingsMoved("keybindings.toml".into()),
         ConfigMsg::OutOfRange {
             path: "font.size".into(),

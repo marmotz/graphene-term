@@ -110,27 +110,27 @@ fn entries<'a>(
     file: &Path,
     document: &'a mut DocumentMut,
 ) -> Result<&'a mut ArrayOfTables, ConfigError> {
-    let not_a_table = || ConfigError {
+    let not_a_list = || ConfigError {
         file: file.to_path_buf(),
         line: None,
         key: Some(KEY.to_owned()),
         kind: ConfigErrorKind::InvalidValue,
-        detail: Box::new(ConfigMsg::MustBeTable(KEY.to_owned())),
+        detail: Box::new(ConfigMsg::MustBeTableList(KEY.to_owned())),
     };
     if !document.contains_key(KEY) {
         document.insert(KEY, Item::ArrayOfTables(ArrayOfTables::new()));
     }
-    let item = document.get_mut(KEY).ok_or_else(not_a_table)?;
+    let item = document.get_mut(KEY).ok_or_else(not_a_list)?;
     if !item.is_array_of_tables() {
         match std::mem::take(item).into_array_of_tables() {
             Ok(tables) => *item = Item::ArrayOfTables(tables),
             Err(other) => {
                 *item = other;
-                return Err(not_a_table());
+                return Err(not_a_list());
             }
         }
     }
-    item.as_array_of_tables_mut().ok_or_else(not_a_table)
+    item.as_array_of_tables_mut().ok_or_else(not_a_list)
 }
 
 /// Appends `table` after everything, the comments ending the file included.

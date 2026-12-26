@@ -478,7 +478,7 @@ impl Reader<'_> {
                 Some(value.span()),
                 Some(PATH.to_owned()),
                 ConfigErrorKind::InvalidValue,
-                ConfigMsg::MustBeTable(PATH.to_owned()),
+                ConfigMsg::MustBeTableList(PATH.to_owned()),
             );
             rules.clear();
             rules.extend_from_slice(previous);
@@ -568,7 +568,7 @@ impl Reader<'_> {
                 Some(value.span()),
                 Some(PATH.to_owned()),
                 ConfigErrorKind::InvalidValue,
-                ConfigMsg::MustBeTable(PATH.to_owned()),
+                ConfigMsg::MustBeTableList(PATH.to_owned()),
             );
             rules.clear();
             rules.extend_from_slice(previous);
@@ -651,7 +651,7 @@ impl Reader<'_> {
                 Some(value.span()),
                 Some(PATH.to_owned()),
                 ConfigErrorKind::InvalidValue,
-                ConfigMsg::MustBeTable(PATH.to_owned()),
+                ConfigMsg::MustBeTableList(PATH.to_owned()),
             );
             patterns.clear();
             patterns.extend_from_slice(previous);

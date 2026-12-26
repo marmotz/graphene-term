@@ -805,6 +805,7 @@ config-cannot-write = Datei kann nicht geschrieben werden: { $detail }
 config-no-config-dir = Pfad der Konfigurationsdatei kann nicht ermittelt werden
 config-unknown-key = unbekannter Schlüssel `{ $path }`
 config-must-be-table = `{ $path }` muss eine Tabelle sein
+config-must-be-table-list = `{ $path }` muss eine Liste von Tabellen sein: schreiben Sie `[[{ $path }]]`
 config-unknown-profile = `profiles.default`: kein Profil namens „{ $name }“
 config-unknown-profile-theme = kein Theme namens „{ $name }“: die Farben des Fensters bleiben
 config-keybindings-moved = Tastenkürzel nach { $file } verschoben

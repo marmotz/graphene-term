@@ -160,3 +160,16 @@ fn a_file_that_is_not_toml_is_left_untouched() {
     );
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn a_trigger_cannot_be_added_over_a_value_of_another_type() {
+    let dir = dir("wrong-type");
+    std::fs::write(dir.join(TRIGGERS_FILE), "trigger = 1\n").unwrap();
+    let error = TriggerOp::Add(trigger("x")).write(&dir).unwrap_err();
+    assert_eq!(error.key.as_deref(), Some("trigger"));
+    assert_eq!(
+        *error.detail,
+        ConfigMsg::MustBeTableList("trigger".to_owned())
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+}
