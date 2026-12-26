@@ -82,6 +82,9 @@ El diálogo ofrece **Guardar en caché** (`Enter`), **Sin dejar rastro** y **Des
 y recuerda la elección en la configuración. `Escape` conecta sin integración y no
 recuerda nada.
 
+Cuando el `ssh` se ha iniciado desde un host, una línea bajo el título lo indica:
+**Solicitado desde user@host**.
+
 ## Bloques
 
 Cada bloque es una tarjeta que contiene el prompt y el comando que escribió, y luego su

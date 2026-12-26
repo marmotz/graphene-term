@@ -4,6 +4,7 @@
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use crate::config::{self, ConfigError, SshConfig, SshMode};
 use crate::i18n::ConfigMsg;
@@ -83,8 +84,19 @@ fn settle(
 
 impl Session {
     /// Answers the `ssh` of `pane` asking for the mode of `host`.
-    pub(super) fn ssh_mode_requested(&mut self, pane: PaneId, id: u64, host: String) {
-        let request = SshModeRequest { pane, id, host };
+    pub(super) fn ssh_mode_requested(
+        &mut self,
+        pane: PaneId,
+        id: u64,
+        host: String,
+        from: Option<Arc<str>>,
+    ) {
+        let request = SshModeRequest {
+            pane,
+            id,
+            host,
+            from,
+        };
         let text = self.ssh_requests.receive(&self.ssh, request);
         self.send_to_pane(pane, text);
         self.open_ssh_dialog();

@@ -7,6 +7,7 @@ fn request(pane: u64, id: u64, host: &str) -> SshModeRequest {
         pane: PaneId(pane),
         id,
         host: host.to_owned(),
+        from: None,
     }
 }
 

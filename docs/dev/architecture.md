@@ -1537,7 +1537,10 @@ Renderer::render(pane frames, interface rects)
   the host of the level it was opened in (`Block::host`).
   `ssh-mode;<id>;<user@host>;<connection token>` and
   `unsupported;<user@host>;<reason>` (reason cut at 64 characters) are queued as `SshEvent`s for the UI thread, which
-  answers the former (see below) and shows a banner for the latter; a journal replay
+  answers the former (see below) and shows a banner for the latter. A mode request carries
+  `from`, the host of the connection which signed it (none from the local shell), that the
+  dialog names under its title; announced hosts lose their control and invisible
+  characters, and the dialog cuts the middle of a long one. A journal replay
   rebuilds the levels and drops the events. Text fields are base64, numbers decimal.
 - Signal origins: a host never gets the session token. The wrapper draws a token of 32
   hex characters for each connection, announces it in `ssh-mode`, signed with the token

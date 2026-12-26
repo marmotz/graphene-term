@@ -78,6 +78,9 @@ The dialog offers **Keep cached** (`Enter`), **Leave no trace** and **Disable**,
 remembers the choice in the configuration. `Escape` connects without integration and
 remembers nothing.
 
+When the `ssh` was started from a host, a line under the title says so: **Requested from
+user@host**.
+
 ## Blocks
 
 Each block is a card holding the prompt and the command you typed, then its output.

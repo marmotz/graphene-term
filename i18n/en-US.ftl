@@ -715,6 +715,8 @@ dont-ask-again = Don't ask again
 
 # $host: the user@hostname ssh connects to.
 ssh-dialog-title = Shell integration on { $host }
+# Shown when another host asks, not this computer. $host: its user@hostname.
+ssh-dialog-origin = Requested from { $host }
 ssh-dialog-message = Command blocks on this host. Your choice is remembered; Esc connects without.
 ssh-keep-cache = Keep cached
 ssh-no-trace = Leave no trace

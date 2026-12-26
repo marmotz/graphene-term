@@ -102,7 +102,12 @@ pub struct Level {
 pub enum SshEvent {
     /// The wrapper asks which integration mode applies to `host`, and waits for the
     /// answer on its terminal.
-    ModeRequest { id: u64, host: String },
+    /// `from` is the `user@host` of the connection asking, `None` for the local shell.
+    ModeRequest {
+        id: u64,
+        host: String,
+        from: Option<Arc<str>>,
+    },
     /// No command blocks on `host`.
     Unsupported { host: String, reason: String },
 }
@@ -165,6 +170,29 @@ fn reason(field: &[u8]) -> Option<String> {
     )
 }
 
+/// Whether `c` draws nothing, or changes the order of what surrounds it (the bidirectional
+/// controls): a name carrying one could read as another.
+fn is_invisible(c: char) -> bool {
+    matches!(
+        c,
+        '\u{ad}'
+            | '\u{34f}'
+            | '\u{61c}'
+            | '\u{115f}'..='\u{1160}'
+            | '\u{17b4}'..='\u{17b5}'
+            | '\u{180b}'..='\u{180f}'
+            | '\u{200b}'..='\u{200f}'
+            | '\u{2028}'..='\u{202e}'
+            | '\u{2060}'..='\u{206f}'
+            | '\u{3164}'
+            | '\u{fe00}'..='\u{fe0f}'
+            | '\u{feff}'
+            | '\u{ffa0}'
+            | '\u{fff0}'..='\u{fffb}'
+            | '\u{e0000}'..='\u{e0fff}'
+    )
+}
+
 fn number<T: std::str::FromStr>(field: &[u8]) -> Option<T> {
     std::str::from_utf8(field).ok()?.parse().ok()
 }
@@ -174,10 +202,10 @@ fn text(field: &[u8]) -> Option<String> {
 }
 
 /// A `user@host` field: never empty, drawn as it is and saved with the connection, so
-/// bounded and without control characters.
+/// bounded and without control or invisible characters.
 fn host(field: &[u8]) -> Option<String> {
     let mut host = text(field)?;
-    host.retain(|c| !c.is_control());
+    host.retain(|c| !c.is_control() && !is_invisible(c));
     if let Some((end, _)) = host.char_indices().nth(MAX_HOST_LEN) {
         host.truncate(end);
     }
@@ -301,7 +329,9 @@ impl Timeline {
             // Only a shell opened before connection tokens announces none.
             return;
         }
-        self.ssh_events.push(SshEvent::ModeRequest { id, host });
+        let from = parent.and_then(|parent| self.link_host(parent));
+        self.ssh_events
+            .push(SshEvent::ModeRequest { id, host, from });
     }
 
     /// Drops the oldest ended connection which no other one was opened from, to make

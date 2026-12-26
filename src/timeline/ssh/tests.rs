@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use super::*;
 use crate::timeline::signals::{Chunk, Scanner};
 use crate::timeline::testing::{
@@ -243,7 +245,8 @@ fn ssh_events_are_queued_until_taken() {
         [
             SshEvent::ModeRequest {
                 id: 7,
-                host: "me@prod".to_owned()
+                host: "me@prod".to_owned(),
+                from: None,
             },
             SshEvent::Unsupported {
                 host: "me@prod".to_owned(),
@@ -510,7 +513,8 @@ fn a_shell_opened_before_connection_tokens_still_works() {
         session.timeline.take_ssh_events(),
         [SshEvent::ModeRequest {
             id: 1,
-            host: "me@prod".to_owned()
+            host: "me@prod".to_owned(),
+            from: None,
         }]
     );
     session.feed(&enter(1, "me@prod"));
@@ -707,4 +711,39 @@ fn an_oversized_home_is_not_saved() {
     ));
     let link = &session.timeline.saved_links()[0];
     assert!(format!("{link:?}").contains("home: None"));
+}
+
+/// The `from` of the queued mode requests.
+fn origins(session: &mut Session) -> Vec<Option<Arc<str>>> {
+    session
+        .timeline
+        .take_ssh_events()
+        .into_iter()
+        .filter_map(|event| match event {
+            SshEvent::ModeRequest { from, .. } => Some(from),
+            SshEvent::Unsupported { .. } => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_mode_request_names_the_connection_it_comes_from() {
+    let mut session = connecting();
+    session.feed(&announce(TOKEN, 1, "me@prod", TOKEN_A));
+    assert_eq!(origins(&mut session), [None]);
+    session.feed(&enter_from(TOKEN_A, 1, "me@prod"));
+    session.feed(&announce(TOKEN_A, 2, "me@db", TOKEN_B));
+    assert_eq!(origins(&mut session), [Some("me@prod".into())]);
+}
+
+#[test]
+fn an_announced_host_has_no_invisible_character() {
+    let mut session = connecting();
+    let host = "me@\u{202e}pr\u{200b}o\u{2066}d\u{feff}\u{7}";
+    session.feed(&announce(TOKEN, 1, host, TOKEN_A));
+    let events = session.timeline.take_ssh_events();
+    let [SshEvent::ModeRequest { host, .. }] = &events[..] else {
+        panic!("{events:?}");
+    };
+    assert_eq!(host, "me@prod");
 }
