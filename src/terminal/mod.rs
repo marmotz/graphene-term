@@ -582,11 +582,7 @@ impl Terminal {
             program,
             env: extra_env,
         } = spec;
-        let mut env = HashMap::from([
-            ("TERM".to_owned(), "xterm-256color".to_owned()),
-            ("COLORTERM".to_owned(), "truecolor".to_owned()),
-            ("TERM_PROGRAM".to_owned(), "graphene".to_owned()),
-        ]);
+        let mut env = terminal_env();
         env.extend(extra_env);
         // The hooks put this token in their block signals: a signal printed by a program
         // carries another one.
@@ -1170,6 +1166,16 @@ fn remote_env(
     extra.sort();
     env.extend(extra);
     env
+}
+
+/// The variables that tell the programs of a pane which terminal they run in.
+fn terminal_env() -> HashMap<String, String> {
+    HashMap::from([
+        ("TERM".to_owned(), "xterm-256color".to_owned()),
+        ("COLORTERM".to_owned(), "truecolor".to_owned()),
+        ("TERM_PROGRAM".to_owned(), "graphene".to_owned()),
+        ("TERM_PROGRAM_VERSION".to_owned(), crate::VERSION.to_owned()),
+    ])
 }
 
 /// The variables `env` of a pane run by this process, which the server does not know: its

@@ -2,6 +2,18 @@
 
 # Backlog
 
+## Bugs
+
+### Graphene ne s'identifie pas complètement auprès du bureau et des programmes ·  [overview](bugs/desktop-identity/overview.md)
+
+_terminé, voir [technical.md](bugs/desktop-identity/technical.md)_ — 3/3 tasks done
+
+| Done | Issue                                                       | Title                                 | Blocked by |
+|------|-------------------------------------------------------------|---------------------------------------|------------|
+| [x]  | [#543](https://github.com/marmotz/graphene-term/issues/543) | Set the window app_id and X11 class   | —          |
+| [x]  | [#544](https://github.com/marmotz/graphene-term/issues/544) | Set TERM_PROGRAM_VERSION for programs | —          |
+| [x]  | [#545](https://github.com/marmotz/graphene-term/issues/545) | Answer the XTVERSION query            | #544       |
+
 ## Accélérer le développement des features ·  [overview](features/dev-speed/overview.md)
 
 _terminé, voir [technical.md](features/dev-speed/technical.md)_ — 3/3 tasks done

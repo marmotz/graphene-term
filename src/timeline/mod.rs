@@ -929,7 +929,7 @@ impl Timeline {
                 self.progress = Progress::apply(self.progress, report, now);
             }
             // Keyboard requests, handled by the PTY thread.
-            Chunk::ModifyOtherKeys(_) | Chunk::ModifyOtherKeysQuery => {}
+            Chunk::ModifyOtherKeys(_) | Chunk::ModifyOtherKeysQuery | Chunk::VersionQuery => {}
         }
     }
 

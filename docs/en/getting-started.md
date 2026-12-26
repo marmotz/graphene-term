@@ -193,6 +193,23 @@ and the `window` settings: `graphene --columns 120 --lines 40 -e htop`.
   (`window.startup_mode = "remember"`).
 - The window manager may still refuse the size, a tiling one for instance.
 
+## How programs recognise Graphene
+
+Some programs adapt to the terminal they run in. Graphene sets these variables in the
+environment of the programs of each pane:
+
+| Variable               | Value                                          |
+|------------------------|------------------------------------------------|
+| `TERM_PROGRAM`         | `graphene`                                     |
+| `TERM_PROGRAM_VERSION` | The version, as `graphene --version` prints it |
+| `TERM`                 | `xterm-256color`                               |
+| `COLORTERM`            | `truecolor`                                    |
+
+A program that does not receive these variables, on a remote host reached over SSH for
+instance, can ask the terminal itself with the XTVERSION query (`CSI > q`). Graphene
+answers with its name and version, `graphene(<version>)`. In a tmux pane, tmux answers
+instead.
+
 ## Next steps
 
 - [Keyboard shortcuts](keybindings.md): the full list, and how to change them.

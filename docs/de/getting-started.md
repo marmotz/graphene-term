@@ -217,6 +217,23 @@ unabhängig von der Schrift und den `window`-Einstellungen:
   nicht gespeichert (`window.startup_mode = "remember"`).
 - Der Fenstermanager kann die Größe dennoch ablehnen, etwa ein Tiling-Fenstermanager.
 
+## Wie Programme Graphene erkennen
+
+Manche Programme passen sich dem Terminal an, in dem sie laufen. Graphene setzt diese
+Variablen in der Umgebung der Programme jedes Bereichs:
+
+| Variable               | Wert                                              |
+|------------------------|---------------------------------------------------|
+| `TERM_PROGRAM`         | `graphene`                                        |
+| `TERM_PROGRAM_VERSION` | Die Version, wie `graphene --version` sie ausgibt |
+| `TERM`                 | `xterm-256color`                                  |
+| `COLORTERM`            | `truecolor`                                       |
+
+Ein Programm, das diese Variablen nicht erhält, etwa auf einem per SSH erreichten
+entfernten Rechner, kann das Terminal selbst mit der XTVERSION-Abfrage (`CSI > q`)
+befragen. Graphene antwortet mit seinem Namen und seiner Version,
+`graphene(<version>)`. In einem tmux-Bereich antwortet stattdessen tmux.
+
 ## Nächste Schritte
 
 - [Tastenkürzel](keybindings.md): die vollständige Liste und wie man sie ändert.

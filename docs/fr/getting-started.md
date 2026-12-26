@@ -212,6 +212,23 @@ grille, quels que soient la police et les réglages `window` :
 - Le gestionnaire de fenêtres peut tout de même refuser la taille, un gestionnaire en
   mosaïque par exemple.
 
+## Comment les programmes reconnaissent Graphene
+
+Certains programmes s’adaptent au terminal dans lequel ils tournent. Graphene définit
+ces variables dans l’environnement des programmes de chaque panneau :
+
+| Variable               | Valeur                                               |
+|------------------------|------------------------------------------------------|
+| `TERM_PROGRAM`         | `graphene`                                           |
+| `TERM_PROGRAM_VERSION` | La version, telle que l’affiche `graphene --version` |
+| `TERM`                 | `xterm-256color`                                     |
+| `COLORTERM`            | `truecolor`                                          |
+
+Un programme qui ne reçoit pas ces variables, sur une machine distante jointe par SSH par
+exemple, peut interroger le terminal lui-même avec la requête XTVERSION (`CSI > q`).
+Graphene répond avec son nom et sa version, `graphene(<version>)`. Dans un panneau tmux,
+c’est tmux qui répond.
+
 ## Pour aller plus loin
 
 - [Raccourcis clavier](keybindings.md) : la liste complète, et comment les modifier.

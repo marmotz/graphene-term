@@ -79,9 +79,13 @@ pub fn feed<L: EventListener>(processor: &mut Processor, term: &mut Term<L>, byt
     processor.advance(term, bytes);
 }
 
-/// The program's keyboard requests found in the stream, which `Term` does not
-/// implement: its modifyOtherKeys level, and the replies to its queries, to write to
-/// the PTY after the read.
+/// The reply to XTVERSION, `DCS > | <name>(<version>) ST`, with the name of
+/// `TERM_PROGRAM`.
+const VERSION_REPORT: &str = concat!("\x1bP>|graphene(", env!("GRAPHENE_VERSION"), ")\x1b\\");
+
+/// The program's requests found in the stream, which `Term` does not implement: its
+/// modifyOtherKeys level, and the replies to its queries (modifyOtherKeys, XTVERSION),
+/// to write to the PTY after the read.
 #[derive(Debug, Default)]
 pub struct Keyboard {
     pub modify_other_keys: ModifyOtherKeys,
@@ -90,8 +94,8 @@ pub struct Keyboard {
 
 /// Parses `bytes` into `term` and applies the block signals and screen clears found in
 /// them to `timeline`, each one right after the bytes of its sequence, so the live grid
-/// holds everything the shell wrote before it. The modifyOtherKeys requests go to
-/// `keyboard`. `now` is the time of the read.
+/// holds everything the shell wrote before it. The modifyOtherKeys requests and the
+/// XTVERSION query go to `keyboard`. `now` is the time of the read.
 pub fn process<L: EventListener>(
     scanner: &mut Scanner,
     processor: &mut Processor,
@@ -112,6 +116,9 @@ pub fn process<L: EventListener>(
                 let report = keyboard.modify_other_keys.report();
                 keyboard.replies.extend_from_slice(&report);
             }
+            Chunk::VersionQuery => keyboard
+                .replies
+                .extend_from_slice(VERSION_REPORT.as_bytes()),
             chunk => {
                 // A synchronized update holds bytes back: flush them so the live grid is
                 // up to date.

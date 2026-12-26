@@ -49,6 +49,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Links: a simple click opens, `xdg-open`, local files only](#links-a-simple-click-opens-xdg-open-local-files-only)
 - [Interface](#interface)
   - [Tabs and splits: binary split tree](#tabs-and-splits-binary-split-tree)
+  - [Window identifier: the name of the desktop entry](#window-identifier-the-name-of-the-desktop-entry)
   - [Current directory and foreground program from `/proc`](#current-directory-and-foreground-program-from-proc)
   - [Translations in Fluent files](#translations-in-fluent-files)
   - [Numbers and dates of the language: ICU4X](#numbers-and-dates-of-the-language-icu4x)
@@ -103,8 +104,15 @@ event) mirror alacritty's unix `tty`, where they are `pub(crate)`.
 
 ### Environment for the shell
 
-`TERM=xterm-256color`, `COLORTERM=truecolor`, `TERM_PROGRAM=graphene`. We do not call
-`alacritty_terminal::tty::setup_env`, which would select the `alacritty` terminfo.
+`TERM=xterm-256color`, `COLORTERM=truecolor`, `TERM_PROGRAM=graphene`,
+`TERM_PROGRAM_VERSION` (`crate::VERSION`, the version of the binary, which tells the
+pre-releases apart, unlike `CARGO_PKG_VERSION`). They replace the values inherited from
+a parent terminal. The name stays `graphene` in debug builds, unlike the window
+identifier. Programs that do not get these variables (remote ones) can ask with
+XTVERSION (`CSI > q`), answered `DCS > | graphene(<VERSION>) ST`: see
+[modifyOtherKeys caught by the block signals scanner](#modifyotherkeys-caught-by-the-block-signals-scanner),
+which finds that query too. We do not call `alacritty_terminal::tty::setup_env`, which would select the
+`alacritty` terminfo.
 
 A pane of the multiplexing server gets the whole environment of its window (the server
 was started by another window, whose variables may differ), less
@@ -698,6 +706,12 @@ aside: the trait has dozens of methods to forward, for two sequences.
 - Checked against Vim 9.2 (`TERM=xterm-256color`): it writes `CSI > 4 ; 2 m` at start
   and `CSI > 4 ; m` at exit; the test `vim_9_modify_other_keys_start_and_exit` replays
   those bytes.
+- XTVERSION (`CSI > q`, `CSI > 0 q`), handled by neither `vte` nor `alacritty_terminal`,
+  takes the same path (`Chunk::VersionQuery`). Its reply leaves from the PTY thread,
+  while the DA1 reply of `alacritty_terminal` goes through the event loop: a program
+  sending XTVERSION then DA1 as a sentinel gets the version first, the reverse order is
+  not guaranteed. In tmux panes and when a window replays the output of the server, the
+  replies are dropped.
 
 ### Input editor: shell bindings for private sequences
 
@@ -823,6 +837,16 @@ touches one node and its children, where an n-ary tree would have to rebalance s
 Equalise computes the ratios from leaf counts, so three columns made of two splits
 still get equal widths. Positions are rounded to whole cells, and a split is refused
 when a pane would get fewer than 10 columns or 3 rows.
+
+### Window identifier: the name of the desktop entry
+
+On Linux, the Wayland `app_id` and the X11 class of every window, quick terminal
+included, are `graphene`, the file name of the installed `graphene.desktop`: this is how
+the desktop finds the icon and groups the windows, without `StartupWMClass`. Debug builds
+use `graphene-dev` so that they are not grouped with the installed version, and have no
+desktop entry, hence no icon. The test is `debug_assertions` and not the build channel:
+packaged pre-releases are on the `dev` channel and must be `graphene`. Since the name is
+given to winit, `RESOURCE_NAME` no longer changes the X11 instance name.
 
 ### Current directory and foreground program from `/proc`
 

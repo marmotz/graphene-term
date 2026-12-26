@@ -30,9 +30,10 @@
 //! (`ESC ] 9 ; 4 ; <state> [; <value>] ST`), reported as [`Chunk::Progress`] whatever
 //! the token, so a program run without shell integration is still seen. xterm's
 //! modifyOtherKeys requests (`CSI > 4 ; <level> m`, `CSI ? 4 m`) are found here too:
-//! `alacritty_terminal` does not implement them. The scanner is incremental (a
-//! sequence split across reads is still found) and never consumes bytes: every byte, signals included, comes back as
-//! [`Chunk::Bytes`] so the `vte` parser still sees the whole stream.
+//! `alacritty_terminal` does not implement them, nor the XTVERSION query (`CSI > q`,
+//! `CSI > 0 q`), found here as well. The scanner is incremental (a sequence split across
+//! reads is still found) and never consumes bytes: every byte, signals included, comes
+//! back as [`Chunk::Bytes`] so the `vte` parser still sees the whole stream.
 
 use std::time::Duration;
 
@@ -57,8 +58,8 @@ const MAX_SIGNAL_LEN: usize = MAX_COMMAND_LEN.div_ceil(3) * 4 + 256;
 /// Longest title or body of a notification, in characters.
 pub const MAX_NOTICE_LEN: usize = 256;
 
-/// Parameter bytes kept for a CSI sequence; longer parameters are never a clear nor a
-/// modifyOtherKeys request.
+/// Parameter bytes kept for a CSI sequence; longer parameters are never a sequence of
+/// interest.
 const MAX_CSI_PARAMS: usize = 16;
 
 const ESC: u8 = 0x1b;
@@ -142,6 +143,9 @@ pub enum Chunk<'a> {
     /// `CSI ? 4 m`: the program asks for the modifyOtherKeys level, ending with the
     /// previous `Bytes` chunk.
     ModifyOtherKeysQuery,
+    /// `CSI > q` or `CSI > 0 q` (XTVERSION): the program asks for the name and version
+    /// of the terminal, ending with the previous `Bytes` chunk.
+    VersionQuery,
 }
 
 /// What a finished sequence reports.
@@ -152,6 +156,7 @@ enum Event {
     Progress(ProgressReport),
     ModifyOtherKeys(u8),
     ModifyOtherKeysQuery,
+    VersionQuery,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -377,6 +382,7 @@ fn csi_event(params: &[u8], final_byte: u8) -> Option<Event> {
     match (final_byte, params) {
         (b'J', b"2" | b"3") => Some(Event::Clear),
         (b'm', b"?4") => Some(Event::ModifyOtherKeysQuery),
+        (b'q', b">" | b">0") => Some(Event::VersionQuery),
         (b'm', [b'>', b'4', rest @ ..]) => {
             let level = match rest {
                 [] | [b';'] => 0,
@@ -409,6 +415,7 @@ impl<'a> Iterator for Split<'_, 'a> {
                 Event::Progress(report) => Chunk::Progress(report),
                 Event::ModifyOtherKeys(level) => Chunk::ModifyOtherKeys(level),
                 Event::ModifyOtherKeysQuery => Chunk::ModifyOtherKeysQuery,
+                Event::VersionQuery => Chunk::VersionQuery,
             });
         }
         if self.pos >= self.bytes.len() {

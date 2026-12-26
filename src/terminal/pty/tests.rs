@@ -718,6 +718,23 @@ fn handle_output_sets_and_reports_the_modify_other_keys_level() {
 }
 
 #[test]
+fn handle_output_replies_to_the_version_query() {
+    let reply = format!("\x1bP>|graphene({})\x1b\\", crate::VERSION);
+    for query in ["\x1b[>q", "\x1b[>0q"] {
+        let bytes = format!("a{query}b");
+        for split in [1, 3, bytes.len()] {
+            let (term, _, keyboard, _) = handle_with_keyboard(bytes.as_bytes(), split);
+            assert_eq!(
+                keyboard.replies,
+                reply.as_bytes(),
+                "{query:?} split {split}"
+            );
+            assert_eq!(texts(&term)[0], "ab");
+        }
+    }
+}
+
+#[test]
 fn full_reset_turns_modify_other_keys_off() {
     let (_, _, keyboard, _) = handle_with_keyboard(b"\x1b[>4;2m\x1bcx", 1);
     assert_eq!(keyboard.modify_other_keys.level(), 0);

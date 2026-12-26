@@ -328,6 +328,13 @@ impl App {
                     .with_position(placement.position);
             }
         }
+        #[cfg(target_os = "linux")]
+        {
+            use crate::platform::app_id::APP_ID;
+            use winit::platform::wayland::WindowAttributesExtWayland;
+            // Sets the X11 class too. Qualified: the X11 trait has the same method.
+            attributes = WindowAttributesExtWayland::with_name(attributes, APP_ID, APP_ID);
+        }
         let window = Arc::new(event_loop.create_window(attributes)?);
         // winit leaves the input method off: without it, no composition reaches the
         // window, and on macOS the dead keys do not combine.
