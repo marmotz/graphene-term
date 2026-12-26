@@ -203,6 +203,7 @@ src/
       layouts.rs       tree operations of the layout editor (pure), writes of the layout files (LayoutOp)
       profiles.rs      writes of the profiles section: profile files, [[profiles.rules]] (ProfileOp)
       prune.rs         removal of the unknown keys, after confirmation
+      unknown.rs       removal of one unknown key from any configuration, theme or profile file
   easter_eggs/
     mod.rs           hidden features
     art.rs           ASCII drawing of graphene and its box (pure)

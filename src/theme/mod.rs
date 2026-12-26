@@ -17,7 +17,7 @@ use alacritty_terminal::vte::ansi::Rgb;
 use toml::Spanned;
 use toml::de::{DeTable, DeValue};
 
-use crate::config::{CONFIG_FILE, ConfigError, ConfigErrorKind};
+use crate::config::{CONFIG_FILE, ConfigError, ConfigErrorKind, key_path};
 use crate::i18n::{ConfigMsg, ValueError};
 use crate::renderer::frame::blend;
 use crate::theme::palette::{Palette, build_indexed};
@@ -584,7 +584,7 @@ pub fn parse(text: &str, base: &Palette, file: &Path) -> (Palette, Vec<ConfigErr
                     hint_keys.extend(ColorKey::from_path(&["ui", name]));
                 }
             }
-            _ => reader.unknown(key, name),
+            _ => reader.unknown(key, &[name]),
         }
     }
     derive_hint_colors(&mut palette, &hint_keys);
@@ -649,12 +649,12 @@ impl<'a> Reader<'a> {
         });
     }
 
-    fn unknown(&mut self, key: &Spanned<std::borrow::Cow<'_, str>>, path: &str) {
+    fn unknown(&mut self, key: &Spanned<std::borrow::Cow<'_, str>>, segments: &[&str]) {
         self.error(
             Some(key.span()),
-            Some(path),
+            Some(&key_path(segments)),
             ConfigErrorKind::UnknownKey,
-            ConfigMsg::UnknownKey(path.to_owned()),
+            ConfigMsg::UnknownKey(segments.join(".")),
         );
     }
 
@@ -732,7 +732,7 @@ impl<'a> Reader<'a> {
                     self.color(value, &dotted, slot);
                 }
             }
-            None => self.unknown(key, &dotted),
+            None => self.unknown(key, path),
         }
     }
 

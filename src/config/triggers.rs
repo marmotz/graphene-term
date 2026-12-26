@@ -6,7 +6,7 @@ use std::path::Path;
 use toml::Spanned;
 use toml::de::{DeTable, DeValue};
 
-use super::error::{ConfigError, ConfigErrorKind};
+use super::error::{ConfigError, ConfigErrorKind, key_path};
 use super::reader::Reader;
 use crate::i18n::{ConfigMsg, TriggerError};
 use crate::search::{self, Query};
@@ -168,7 +168,7 @@ fn entry(
             "bookmark" => &mut keys.bookmark,
             "enabled" => &mut keys.enabled,
             name => {
-                let key_path = format!("{path}.{name}");
+                let key_path = format!("{path}.{}", key_path(&[name]));
                 reader.error(
                     Some(key.span()),
                     Some(key_path.clone()),

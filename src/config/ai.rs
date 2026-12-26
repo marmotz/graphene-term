@@ -542,7 +542,7 @@ impl Reader<'_> {
             return self.refuse_ai_model(value, path, ValueError::ModelList);
         };
         let mut valid = true;
-        for item in items.iter() {
+        for (index, item) in items.iter().enumerate() {
             let DeValue::Table(table) = item.get_ref() else {
                 valid = self.refuse_ai_model(item, path, ValueError::ModelList);
                 continue;
@@ -555,8 +555,9 @@ impl Reader<'_> {
                     ("images", DeValue::Boolean(images)) => model.images = *images,
                     ("name", _) => read = Err(ValueError::NotString),
                     ("images", _) => read = Err(ValueError::ModelList),
-                    (name, _) => self.unknown_key(
-                        Some(path),
+                    (name, _) => self.unknown_entry_key(
+                        path,
+                        index,
                         name,
                         matches!(value.get_ref(), DeValue::Table(_)),
                         Some(key.span()),

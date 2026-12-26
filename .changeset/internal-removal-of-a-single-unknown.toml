@@ -1,0 +1,21 @@
+type = "none"
+
+en = """
+Internal: removal of a single unknown key from any configuration file, not yet reachable from the interface.
+"""
+
+fr = """
+Interne : suppression d'une clé inconnue de n'importe quel fichier de configuration, pas encore accessible depuis l'interface.
+"""
+
+es = """
+Interno: eliminación de una clave desconocida de cualquier archivo de configuración, aún no accesible desde la interfaz.
+"""
+
+de = """
+Intern: Entfernen eines unbekannten Schlüssels aus jeder Konfigurationsdatei, noch nicht über die Oberfläche erreichbar.
+"""
+
+it = """
+Interno: rimozione di una chiave sconosciuta da qualsiasi file di configurazione, non ancora accessibile dall'interfaccia.
+"""

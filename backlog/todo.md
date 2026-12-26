@@ -14,10 +14,10 @@ _terminé, voir [technical.md](features/dev-speed/technical.md)_ — 3/3 tasks d
 
 ## Clés de configuration inconnues ·  [overview](features/unknown-config-keys/overview.md)
 
-_tâches créées, voir [technical.md](features/unknown-config-keys/technical.md)_ — 0/3 tasks done
+_tâches créées, voir [technical.md](features/unknown-config-keys/technical.md)_ — 1/3 tasks done
 
 | Done | Issue                                                       | Title                                             | Blocked by |
 |------|-------------------------------------------------------------|---------------------------------------------------|------------|
-| [ ]  | [#532](https://github.com/marmotz/graphene-term/issues/532) | Remove an unknown key from any configuration file | —          |
+| [x]  | [#532](https://github.com/marmotz/graphene-term/issues/532) | Remove an unknown key from any configuration file | —          |
 | [ ]  | [#533](https://github.com/marmotz/graphene-term/issues/533) | Delete unknown keys from the settings window      | #532       |
 | [ ]  | [#534](https://github.com/marmotz/graphene-term/issues/534) | Neutral banner for unknown configuration keys     | —          |
