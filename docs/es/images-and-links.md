@@ -82,7 +82,9 @@ enlaces.
   actual del shell.
 - Una ruta con espacios se reconoce entre comillas, o con sus espacios escapados con `\`.
 - No se detecta nada en una sesión SSH (`ssh`, `mosh`...), donde la ruta nombra un archivo
-  de otra máquina, ni en la línea de comandos que está escribiendo.
+  de otra máquina, ni en la línea de comandos que está escribiendo. Lo mismo vale para lo
+  que el [`ssh` integrado](command-blocks.md#sesiones-ssh) muestra en su propio bloque,
+  como el mensaje de bienvenida del host, aunque se inicie mediante un alias.
 - Otras formas como `archivo(12,5)` abren el archivo sin ir a la línea.
 
 Graphene elige la aplicación en este orden, para las rutas y los enlaces `file:`:

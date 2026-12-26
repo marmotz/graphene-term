@@ -75,7 +75,9 @@ under the pointer and opens at its line. The same clicks as for links apply.
   shell.
 - A path with spaces is recognized between quotes, or with its spaces escaped by `\`.
 - Nothing is detected in an SSH session (`ssh`, `mosh`...), where the path names a file
-  of another machine, nor in the command line you are typing.
+  of another machine, nor in the command line you are typing. The same goes for what
+  the [integrated `ssh`](command-blocks.md#ssh-sessions) prints in its own block, such as
+  the welcome message of the host, even when you start it through an alias.
 - Other forms such as `file(12,5)` open the file without going to the line.
 
 Graphene chooses the application in this order, for paths and `file:` links:

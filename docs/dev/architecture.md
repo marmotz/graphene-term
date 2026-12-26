@@ -1543,6 +1543,10 @@ Renderer::render(pane frames, interface rects)
   dialog names under its title; announced hosts lose their control and invisible
   characters, and the dialog cuts the middle of a long one. A journal replay
   rebuilds the levels and drops the events. Text fields are base64, numbers decimal.
+  An `ssh-mode` also marks the current block (`Block::remote_output`), where no path is
+  detected: `ssh` started through an alias is not recognized from the command line, and a
+  host may never send `enter`. A replayed announce marks its block again; a refused one
+  does not, except for want of room in the registry.
 - Signal origins: a host never gets the session token. The wrapper draws a token of 32
   hex characters for each connection, announces it in `ssh-mode`, signed with the token
   of its own shell, and gives only that one to the host; `leave` keeps the token of the

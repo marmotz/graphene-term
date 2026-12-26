@@ -289,9 +289,10 @@ impl Timeline {
         }
     }
 
-    /// An `ssh-mode` sent with the token of `origin`: records the connection and queues
-    /// the request. Ignored when `id` or `token` is already that of a connection, a
-    /// repeated announce included.
+    /// An `ssh-mode` sent with the token of `origin`: records the connection, marks the
+    /// current block as showing remote output and queues the request. Ignored when `id`
+    /// or `token` is already that of a connection; a repeated announce, as replayed, only
+    /// marks the block.
     pub(super) fn request_mode(
         &mut self,
         origin: &Origin,
@@ -307,13 +308,19 @@ impl Timeline {
             },
         };
         if let Some(token) = token {
-            if self
+            let mut taken = self
                 .links
                 .iter()
-                .any(|link| link.id == id || link.token == token)
-            {
+                .filter(|link| link.id == id || link.token == token)
+                .peekable();
+            if taken.peek().is_some() {
+                // The block of a connection already recorded, replayed.
+                self.current.remote_output |=
+                    taken.any(|link| link.id == id && link.token == token);
                 return;
             }
+            // Even without room to record it: `ssh` runs all the same.
+            self.current.remote_output = true;
             if self.links.len() >= MAX_LINKS && !self.forget_link() {
                 return;
             }
@@ -328,6 +335,8 @@ impl Timeline {
         } else if parent.is_some() {
             // Only a shell opened before connection tokens announces none.
             return;
+        } else {
+            self.current.remote_output = true;
         }
         let from = parent.and_then(|parent| self.link_host(parent));
         self.ssh_events

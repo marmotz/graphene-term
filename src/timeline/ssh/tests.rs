@@ -764,3 +764,88 @@ fn an_announced_host_has_no_invisible_character() {
     };
     assert_eq!(host, "me@prod");
 }
+
+/// The `remote_output` of the finished blocks.
+fn marks(session: &Session) -> Vec<bool> {
+    session
+        .timeline
+        .blocks()
+        .iter()
+        .map(|block| block.remote_output)
+        .collect()
+}
+
+#[test]
+fn an_announce_marks_the_block_running_ssh() {
+    let mut session = connecting();
+    assert!(!session.timeline.current().remote_output);
+    session.feed(&announce(TOKEN, 1, "me@prod", TOKEN_A));
+    assert!(session.timeline.current().remote_output);
+    // The host never enters: the block ends as the local one it is.
+    session.feed(&format!("{}{}$ ", end(0), prompt()));
+    assert_eq!(marks(&session), [true]);
+    assert!(!session.timeline.current().remote_output);
+}
+
+#[test]
+fn only_the_block_running_ssh_is_marked_around_a_session() {
+    let mut session = linked();
+    run_from(&mut session, TOKEN_A, "ls");
+    session.feed(&leave(1, 0));
+    session.command("ls", &["a"], 0);
+    // The blocks of the host are told apart by their host.
+    assert_eq!(marks(&session), [true, false, false, false]);
+}
+
+#[test]
+fn an_announce_without_token_marks_the_block() {
+    let mut session = connecting();
+    session.feed(&signal(&format!("ssh-mode;1;{}", b64("me@prod"))));
+    assert!(session.timeline.current().remote_output);
+}
+
+#[test]
+fn a_refused_announce_marks_nothing() {
+    let mut saved = linked();
+    saved.command("make", &["a"], 0);
+    let links = saved.timeline.saved_links();
+    let mut session = Session::new(100);
+    session.timeline.restore_links(links);
+    session.feed(&format!("$ cat log\r\n{}", start("cat log")));
+    session.feed(&format!(
+        "{}{}{}{}",
+        // A token and an id of the connection, never both.
+        announce(TOKEN, 2, "me@prod", TOKEN_A),
+        announce(TOKEN, 1, "me@prod", TOKEN_B),
+        // Signed with an unknown token.
+        announce(TOKEN_B, 3, "me@prod", TOKEN_B),
+        // A host announces its connections with a token.
+        from(TOKEN_A, &format!("ssh-mode;4;{}", b64("me@other"))),
+    ));
+    assert!(!session.timeline.current().remote_output);
+}
+
+#[test]
+fn an_announce_over_the_limit_still_marks_the_block() {
+    let mut session = connecting();
+    let token = |id: u64| format!("{id:032x}");
+    for id in 0..MAX_LINKS as u64 {
+        session.feed(&announce(TOKEN, id, "me@prod", &token(id)));
+    }
+    session.feed(&format!("{}{}$ ", end(0), prompt()));
+    session.feed(&format!("ssh prod\r\n{}", start("ssh prod")));
+    session.timeline.take_ssh_events();
+    session.feed(&announce(TOKEN, 100, "me@prod", &token(100)));
+    assert!(session.timeline.take_ssh_events().is_empty());
+    assert!(session.timeline.current().remote_output);
+}
+
+#[test]
+fn a_replayed_announce_marks_its_block_again() {
+    let saved = linked();
+    let mut session = replaying(&saved);
+    session.feed(&format!("$ myssh\r\n{}", start("myssh")));
+    session.feed(&announce(TOKEN, 1, "me@prod", TOKEN_A));
+    session.feed(&enter_from(TOKEN_A, 1, "me@prod"));
+    assert_eq!(marks(&session), [true]);
+}

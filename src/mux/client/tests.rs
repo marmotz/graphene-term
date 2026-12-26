@@ -1429,6 +1429,18 @@ fn a_connection_comes_back_from_a_journal_cut_after_its_start() {
 }
 
 #[test]
+fn a_reattach_marks_the_block_running_ssh_again() {
+    let (live, stream, _) = remote_session();
+    let (mut replayed, _) = pane(100);
+    replayed.links = lock(&live.timeline).saved_links();
+    replayed.replay(0, false, stream.as_bytes());
+
+    let timeline = lock(&replayed.timeline);
+    let marks: Vec<bool> = timeline.blocks().iter().map(|b| b.remote_output).collect();
+    assert_eq!(marks, [true, false]);
+}
+
+#[test]
 fn a_connection_ended_while_detached_stays_ended_after_the_replay() {
     let (mut live, mut stream, cut) = remote_session();
     let closing = format!("{}{}{}$ ", leave(1, 0), end(0), prompt());

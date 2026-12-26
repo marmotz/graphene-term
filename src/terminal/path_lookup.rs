@@ -144,7 +144,8 @@ pub fn words<L>(
 }
 
 /// Where the relative paths shown by `source` are looked for; `None` where no path is
-/// detected: headers and fold summaries, the prompt being edited and remote sessions.
+/// detected: headers and fold summaries, the prompt being edited, remote sessions and
+/// the blocks where `ssh` ran.
 /// `foreground` and `current_dir` are only read when the shell integration says nothing.
 fn directories_for(
     timeline: &Timeline,
@@ -152,7 +153,7 @@ fn directories_for(
     foreground: impl FnOnce() -> Option<String>,
     current_dir: impl FnOnce() -> Option<PathBuf>,
 ) -> Option<Vec<PathBuf>> {
-    let (command, directories, host) = match source {
+    let (command, directories, host, remote_output) = match source {
         RowSource::Live => {
             let current = timeline.current();
             if current.editing {
@@ -162,6 +163,7 @@ fn directories_for(
                 current.command.as_str(),
                 [&current.directory, &current.end_directory],
                 &current.host,
+                current.remote_output,
             )
         }
         // The view of the running command: what it shows comes from that command.
@@ -171,6 +173,7 @@ fn directories_for(
                 current.command.as_str(),
                 [&current.directory, &current.end_directory],
                 &current.host,
+                current.remote_output,
             )
         }
         RowSource::Output(id) | RowSource::Structured(id) => {
@@ -179,11 +182,12 @@ fn directories_for(
                 block.command.as_str(),
                 [&block.directory, &block.end_directory],
                 &block.host,
+                block.remote_output,
             )
         }
         RowSource::Header(_) | RowSource::Summary(_) => return None,
     };
-    if host.is_some() {
+    if host.is_some() || remote_output {
         return None;
     }
     let remote = if command.is_empty() {

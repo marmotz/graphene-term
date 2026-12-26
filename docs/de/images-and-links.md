@@ -82,7 +82,9 @@ Klicks wie bei Links.
 - Ein Pfad mit Leerzeichen wird in Anführungszeichen erkannt oder mit durch `\`
   maskierten Leerzeichen.
 - In einer SSH-Sitzung (`ssh`, `mosh`...), wo der Pfad eine Datei eines anderen Rechners
-  nennt, und in der Befehlszeile, die Sie tippen, wird nichts erkannt.
+  nennt, und in der Befehlszeile, die Sie tippen, wird nichts erkannt. Das gilt auch für
+  das, was das [integrierte `ssh`](command-blocks.md#ssh-sitzungen) in seinem eigenen
+  Block ausgibt, etwa die Begrüßung des Hosts, selbst wenn es über einen Alias startet.
 - Andere Formen wie `datei(12,5)` öffnen die Datei, ohne zur Zeile zu springen.
 
 Graphene wählt die Anwendung in dieser Reihenfolge, für Pfade und `file:`-Links:

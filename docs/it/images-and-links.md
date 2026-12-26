@@ -80,7 +80,9 @@ clic dei link.
   cartella corrente della shell.
 - Un percorso con spazi è riconosciuto tra virgolette, o con gli spazi preceduti da `\`.
 - Non viene rilevato nulla in una sessione SSH (`ssh`, `mosh`...), dove il percorso indica
-  un file di un'altra macchina, né nella riga di comando che stai scrivendo.
+  un file di un'altra macchina, né nella riga di comando che stai scrivendo. Lo stesso
+  vale per ciò che l'[`ssh` integrato](command-blocks.md#sessioni-ssh) stampa nel proprio
+  blocco, come il messaggio di benvenuto dell'host, anche se avviato tramite un alias.
 - Altre forme come `file(12,5)` aprono il file senza andare alla riga.
 
 Graphene sceglie l'applicazione in quest'ordine, per i percorsi e i link `file:`:

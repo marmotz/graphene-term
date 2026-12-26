@@ -82,7 +82,9 @@ pour les liens s'appliquent.
 - Un chemin avec espaces est reconnu entre guillemets, ou avec ses espaces échappés par
   `\`.
 - Rien n'est détecté dans une session SSH (`ssh`, `mosh`...), où le chemin désigne un
-  fichier d'une autre machine, ni dans la ligne de commande que vous tapez.
+  fichier d'une autre machine, ni dans la ligne de commande que vous tapez. Il en va de
+  même pour ce que le [`ssh` intégré](command-blocks.md#sessions-ssh) affiche dans son
+  propre bloc, comme le message d'accueil de l'hôte, même lancé par un alias.
 - D'autres formes comme `fichier(12,5)` ouvrent le fichier sans aller à la ligne.
 
 Graphene choisit l'application dans cet ordre, pour les chemins et les liens `file:` :

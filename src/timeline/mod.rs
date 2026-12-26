@@ -124,6 +124,9 @@ pub struct Block {
     pub bookmark: Option<Bookmark>,
     /// `user@host` of the remote shell the block was run in, `None` for a local one.
     pub host: Option<Arc<str>>,
+    /// An `ssh` of the integration ran in the block: its output may come from another
+    /// machine, so it names no local file.
+    pub remote_output: bool,
     /// Structured data found in the output.
     pub structured: Structured,
 }
@@ -189,6 +192,8 @@ pub struct Current {
     pub bookmark: Option<Bookmark>,
     /// See [`Block::host`].
     pub host: Option<Arc<str>>,
+    /// See [`Block::remote_output`].
+    pub remote_output: bool,
     /// See [`Block::structured`].
     pub structured: Structured,
     /// Analysis of the output while the command runs.
@@ -222,6 +227,7 @@ impl Current {
             opened,
             bookmark: None,
             host: None,
+            remote_output: false,
             structured: Structured::default(),
             live_scan: LiveScan::default(),
             fired: HashSet::new(),
@@ -1119,6 +1125,7 @@ impl Timeline {
             closed: offset,
             bookmark: current.bookmark,
             host: current.host,
+            remote_output: current.remote_output,
             structured,
         });
         &mut self.blocks[index]

@@ -1,0 +1,22 @@
+type = "security"
+guide = "images-and-links.md#file-paths"
+
+en = """
+No file path is clickable in the block of an integrated ssh command, even when it is started through an alias.
+"""
+
+fr = """
+Aucun chemin de fichier n’est cliquable dans le bloc d’une commande ssh intégrée, même lancée par un alias.
+"""
+
+es = """
+Ninguna ruta de archivo se puede pulsar en el bloque de un comando ssh integrado, aunque se inicie mediante un alias.
+"""
+
+de = """
+Im Block eines integrierten ssh-Befehls ist kein Dateipfad anklickbar, auch wenn er über einen Alias gestartet wird.
+"""
+
+it = """
+Nessun percorso di file è cliccabile nel blocco di un comando ssh integrato, anche se avviato tramite un alias.
+"""
