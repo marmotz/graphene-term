@@ -53,6 +53,30 @@ Con del testo selezionato, **Crea un trigger**, sotto **Copia** nel menu del cli
 crea un [trigger](triggers.md#creare-un-trigger-da-una-selezione) che cerca la sua prima
 riga.
 
+### Programmi che copiano del testo
+
+Un programma può scrivere negli appunti (OSC 52): è così che copiano Neovim o tmux, anche
+via SSH. Può farlo solo il programma del riquadro attivo di una finestra con il focus:
+altrimenti non viene scritto nulla. La lettura degli appunti per questa via è sempre
+rifiutata.
+
+**Scrittura degli appunti da parte dei programmi**, nella sezione **Selezione** delle
+impostazioni (`clipboard.program_write` nella
+[configurazione](configuration.md#clipboard)), decide cosa succede:
+
+| Valore                     | Effetto |
+|----------------------------|---------|
+| **Consenti** (predefinito) | Il testo viene copiato |
+| **Chiedi**                 | Una finestra di dialogo mostra il testo e attende il tuo consenso |
+| **Rifiuta**                | Non viene copiato nulla, senza alcun messaggio |
+
+Una piccola nota in basso a destra dei riquadri segnala ogni testo copiato e ogni scrittura
+rifiutata, tranne con **Rifiuta**. La finestra di dialogo si usa come quella che precede
+l'[incollaggio di più righe](#incollare-più-righe): **Annulla** ha il focus all'apertura.
+Mostra le prime otto righe, con i caratteri di controllo e invisibili scritti come
+`<U+001B>`. Finché è aperta una finestra o un menu, una scrittura da confermare viene
+rifiutata.
+
 ## Cosa viene copiato
 
 Il testo copiato viene ripulito perché si incolli bene:

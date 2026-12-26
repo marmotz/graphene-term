@@ -33,8 +33,8 @@ use crate::assistant::image::ImageError;
 use crate::assistant::provider::{Addition, Failure};
 use crate::config::{
     AiAuth, AiPreview, AiProviderType, BuiltinEffect, Config, CursorShape, Language,
-    NotPrivateReason, OnClose, OpenMode, QuickTerminalEdge, SshMode, StartupMode, TabPosition,
-    UpdateInterval, WindowScope, WindowStartup,
+    NotPrivateReason, OnClose, OpenMode, ProgramWrite, QuickTerminalEdge, SshMode, StartupMode,
+    TabPosition, UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::help::tips::Tip;
@@ -501,6 +501,7 @@ pub enum SettingsField {
     KeyboardSequenceTimeout,
     KeyboardKeyHintsDelay,
     WordSeparators,
+    ProgramWrite,
     ConfirmPaste,
     /// Whether the paths of existing files are clickable.
     FilePaths,
@@ -537,7 +538,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 57] = [
+    pub const ALL: [SettingsField; 58] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -565,6 +566,7 @@ impl SettingsField {
         SettingsField::KeyboardSequenceTimeout,
         SettingsField::KeyboardKeyHintsDelay,
         SettingsField::WordSeparators,
+        SettingsField::ProgramWrite,
         SettingsField::ConfirmPaste,
         SettingsField::FilePaths,
         SettingsField::TabPosition,
@@ -1495,6 +1497,12 @@ pub enum Msg {
     TipViaPalette,
     /// Toast saying that control characters were removed from a paste.
     PasteCleaned,
+    /// Toast saying that a program wrote the clipboard.
+    ProgramCopied,
+    /// Toast saying that a program was not let write the clipboard.
+    ProgramCopyRefused,
+    /// Toast saying that the copy the user allowed is done.
+    Copied,
     /// Title of the version log page of the help panel, and the entry of its menu.
     WhatsNewTitle,
     /// Title of the version log page after an update: the version seen last.
@@ -1694,6 +1702,9 @@ pub enum Msg {
     /// Title, counting the lines of the text.
     PasteDialogTitle(usize),
     PasteDialogMessage,
+    /// The dialog showing the text a program asks to put in the clipboard.
+    ClipboardDialogTitle,
+    ClipboardDialogMessage,
     /// The lines a preview leaves out.
     PreviewMoreLines(usize),
     // Dialog asking how to integrate the shell of an `ssh` host.
@@ -1867,6 +1878,7 @@ pub enum ChoiceMsg {
     UpdateInterval(UpdateInterval),
     QuickTerminalEdge(QuickTerminalEdge),
     OnClose(OnClose),
+    ProgramWrite(ProgramWrite),
     SshMode(SshMode),
     OpenMode(OpenMode),
     /// A built-in effect, `None` for no effect.
@@ -1895,6 +1907,7 @@ choice_from!(
     UpdateInterval,
     QuickTerminalEdge,
     OnClose,
+    ProgramWrite,
     SshMode,
     OpenMode,
     WindowScope,
@@ -2653,6 +2666,9 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         }
         Msg::TipViaPalette => "tip-via-palette",
         Msg::PasteCleaned => "paste-cleaned",
+        Msg::ProgramCopied => "program-copied",
+        Msg::ProgramCopyRefused => "program-copy-refused",
+        Msg::Copied => "copied",
         Msg::WhatsNewTitle => "whats-new-title",
         Msg::WhatsNewSince(version) => {
             args.set("version", version.as_str());
@@ -2870,6 +2886,8 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             "paste-dialog-title"
         }
         Msg::PasteDialogMessage => "paste-dialog-message",
+        Msg::ClipboardDialogTitle => "clipboard-dialog-title",
+        Msg::ClipboardDialogMessage => "clipboard-dialog-message",
         Msg::PreviewMoreLines(count) => {
             args.set("count", *count);
             "preview-more-lines"
@@ -3160,6 +3178,17 @@ fn choice_fluent(choice: ChoiceMsg, args: &mut FluentArgs) -> &'static str {
                 },
             );
             "choice-on-close"
+        }
+        ChoiceMsg::ProgramWrite(choice) => {
+            args.set(
+                "choice",
+                match choice {
+                    ProgramWrite::Allow => "allow",
+                    ProgramWrite::Ask => "ask",
+                    ProgramWrite::Deny => "deny",
+                },
+            );
+            "choice-program-write"
         }
         ChoiceMsg::UpdateInterval(interval) => {
             // Fluent keys cannot start with a digit.
@@ -3722,6 +3751,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::KeyboardSequenceTimeout => "keyboard-sequence-timeout",
         SettingsField::KeyboardKeyHintsDelay => "keyboard-key-hints-delay",
         SettingsField::WordSeparators => "word-separators",
+        SettingsField::ProgramWrite => "program-write",
         SettingsField::ConfirmPaste => "confirm-paste",
         SettingsField::FilePaths => "file-paths",
         SettingsField::TabPosition => "tab-position",

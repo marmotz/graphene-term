@@ -3,6 +3,7 @@
 mod application;
 mod assistant_panel;
 mod attach;
+mod clipboard_policy;
 mod control;
 mod geometry;
 mod hotkey;
@@ -52,7 +53,8 @@ use winit::window::Window;
 use crate::config::rules::Rule;
 use crate::config::{HintsConfig, LinksConfig};
 use crate::config::{
-    NotPrivateDir, NotificationsConfig, OnClose, SnippetsConfig, SshConfig, ThemeConfig,
+    NotPrivateDir, NotificationsConfig, OnClose, ProgramWrite, SnippetsConfig, SshConfig,
+    ThemeConfig,
 };
 use crate::easter_eggs::{honeycomb::Honeycomb, konami::KonamiDetector, special_days::Decoration};
 use crate::help::HelpPanel;
@@ -430,7 +432,7 @@ struct Session {
     tip_drawn: Option<TipLayout>,
     /// What of the bubble is under the mouse, drawn hovered.
     tip_hovered: Option<TipHit>,
-    /// The notice that characters were removed from a paste.
+    /// The short notice in the corner of the panes.
     toast: toast::ToastTimer,
     /// The toast as drawn last, for the mouse.
     toast_drawn: Option<ToastLayout>,
@@ -479,6 +481,8 @@ struct Session {
     layout_sync: attach::LayoutSync,
     /// `window.on_close`: what closing the window does to its running programs.
     on_close: OnClose,
+    /// `clipboard.program_write`: what a program which copies text may do.
+    program_write: ProgramWrite,
     /// `clipboard.confirm_paste`: asks before a paste which may run lines at once.
     confirm_paste: bool,
     /// `[ssh]`: the integration mode of each host.

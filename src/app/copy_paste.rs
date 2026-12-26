@@ -11,6 +11,8 @@ use crate::terminal::pane::Pane;
 use crate::timeline::block_actions::Part;
 use alacritty_terminal::term::TermMode;
 
+use super::clipboard_policy::{self, Decision};
+use super::toast::ToastNotice;
 use super::{Overlay, Session};
 
 impl Session {
@@ -49,6 +51,36 @@ impl Session {
         self.update_pointer();
     }
 
+    /// A program of `pane` asks to put `text` in the clipboard (OSC 52).
+    pub(super) fn program_copies(&mut self, pane: PaneId, text: String) {
+        let active = self.workspace.active_pane_id() == Some(pane);
+        match clipboard_policy::decide(self.program_write, self.focused, active) {
+            Decision::Write => {
+                if self.set_clipboard(Some(text)) {
+                    self.show_toast(ToastNotice::ProgramCopied);
+                }
+            }
+            // The content of an open box never changes under the user's click.
+            Decision::Ask if self.overlay.is_some() => {
+                self.refuse_program_copy("a box is open over the window");
+            }
+            Decision::Ask => {
+                self.overlay = Some(Overlay::Guard(GuardRequest::clipboard_write(text, pane)));
+                self.window.request_redraw();
+                self.update_pointer();
+            }
+            Decision::RefuseUnfocused => {
+                self.refuse_program_copy("it is not in the active pane of a focused window");
+            }
+            Decision::Deny => log::debug!("a program's clipboard write was denied"),
+        }
+    }
+
+    fn refuse_program_copy(&mut self, reason: &str) {
+        log::warn!("a program's clipboard write was refused: {reason}");
+        self.show_toast(ToastNotice::ProgramCopyRefused);
+    }
+
     /// Pastes `text`, made by Graphene itself (a dropped path), at once into every pane
     /// typed input goes to.
     pub(super) fn paste_text(&mut self, text: &str) {
@@ -66,7 +98,7 @@ impl Session {
                 .is_some_and(|pane| pane.send_paste(text))
         });
         if removed {
-            self.show_paste_toast();
+            self.show_toast(ToastNotice::PasteCleaned);
         }
     }
 
@@ -100,7 +132,9 @@ impl Session {
     /// still swallowed so it never sends `^C`.
     pub(super) fn copy(&mut self) {
         match self.workspace.active_pane().and_then(Pane::copy_content) {
-            Some(Content::Text(text)) => self.set_clipboard(Some(text)),
+            Some(Content::Text(text)) => {
+                self.set_clipboard(Some(text));
+            }
             Some(Content::Image { text, png }) => {
                 #[cfg(target_os = "linux")]
                 let result = clipboard::set_text_and_image(text.clone(), png);
@@ -130,12 +164,18 @@ impl Session {
         self.set_clipboard(text);
     }
 
-    pub(super) fn set_clipboard(&mut self, text: Option<String>) {
+    /// Writes `text`, if any, to the clipboard; whether it got there.
+    pub(super) fn set_clipboard(&mut self, text: Option<String>) -> bool {
         let Some(text) = text else {
-            return;
+            return false;
         };
-        if let Some(Err(error)) = self.clipboard.as_mut().map(|c| c.set_text(text)) {
-            log::warn!("copy failed: {error}");
+        match self.clipboard.as_mut().map(|c| c.set_text(text)) {
+            Some(Ok(())) => true,
+            Some(Err(error)) => {
+                log::warn!("copy failed: {error}");
+                false
+            }
+            None => false,
         }
     }
 

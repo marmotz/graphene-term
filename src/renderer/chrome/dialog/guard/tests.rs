@@ -107,3 +107,36 @@ fn a_request_is_abandoned_once_all_its_panes_are_gone() {
     assert!(!request.abandoned(|id| id == PaneId(2)));
     assert!(request.abandoned(|_| false));
 }
+
+fn copy(text: &str) -> GuardRequest {
+    GuardRequest::clipboard_write(text.to_owned(), PaneId(1))
+}
+
+#[test]
+fn a_clipboard_write_asks_with_cancel_focused_and_no_box() {
+    let mut request = copy("secret");
+    assert_eq!(request.title(Lang::EnUs), "A program wants to copy");
+    assert_eq!(request.accept_label(Lang::EnUs), "Copy");
+    assert!(!request.offers_dont_ask());
+    assert_eq!(press(&mut request, NamedKey::Space), None);
+    assert!(!request.dont_ask);
+    assert!(!request.stops_paste_questions(Answer::Accept));
+    assert_eq!(press(&mut request, NamedKey::Enter), Some(Answer::Cancel));
+}
+
+#[test]
+fn the_preview_of_a_copy_writes_out_what_reaches_the_clipboard() {
+    let request = copy("\tmake\x1b[31m\x07\necho \u{202E}hi\x08\n");
+    assert_eq!(
+        request.preview.lines,
+        ["    make<U+001B>[31m<U+0007>", "echo <U+202E>hi<U+0008>"]
+    );
+    assert_eq!(copy("").preview, Preview::default());
+}
+
+#[test]
+fn a_clipboard_write_is_abandoned_once_its_pane_is_gone() {
+    let request = copy("text");
+    assert!(!request.abandoned(|id| id == PaneId(1)));
+    assert!(request.abandoned(|id| id == PaneId(2)));
+}

@@ -51,6 +51,30 @@ Avec du texte sélectionné, **Créer un trigger**, sous **Copier** dans le menu
 droit, crée un [trigger](triggers.md#créer-un-trigger-depuis-une-sélection) qui cherche sa
 première ligne.
 
+### Les programmes qui copient du texte
+
+Un programme peut écrire dans le presse-papiers (OSC 52) : c'est ainsi que Neovim ou tmux
+copient, aussi par SSH. Seul le programme du panneau actif d'une fenêtre qui a le focus le
+peut : ailleurs, rien n'est écrit. La lecture du presse-papiers par ce moyen est toujours
+refusée.
+
+**Écritures du presse-papiers par les programmes**, dans la section **Sélection** des
+paramètres (`clipboard.program_write` dans la
+[configuration](configuration.md#clipboard)), décide de ce qui se passe :
+
+| Valeur                  | Effet |
+|-------------------------|-------|
+| **Autoriser** (défaut)  | Le texte est copié |
+| **Demander**            | Une boîte de dialogue montre le texte et attend votre accord |
+| **Refuser**             | Rien n'est copié, sans message |
+
+Une petite note en bas à droite des panneaux signale chaque texte copié et chaque écriture
+refusée, sauf avec **Refuser**. La boîte de dialogue s'utilise comme celle qui précède un
+[collage de plusieurs lignes](#coller-plusieurs-lignes) : **Annuler** a le focus à
+l'ouverture. Elle montre les huit premières lignes, caractères de contrôle et invisibles
+écrits sous la forme `<U+001B>`. Tant qu'une boîte ou un menu est ouvert, une écriture
+qu'il faudrait confirmer est refusée.
+
 ## Ce qui est copié
 
 Le texte copié est nettoyé pour bien se coller :

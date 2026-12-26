@@ -49,6 +49,29 @@ To paste a whole command block with its colors, or as a picture, use the
 With text selected, **Create a trigger** under **Copy** in the right-click menu starts a
 [trigger](triggers.md#creating-a-trigger-from-a-selection) that looks for its first line.
 
+### Programs which copy text
+
+A program can write to the clipboard (OSC 52): this is how Neovim or tmux copy, over SSH
+too. Only the program of the active pane of a focused window may do it: otherwise nothing
+is written. Reading the clipboard this way is always refused.
+
+**Clipboard writes by programs**, in the **Selection** section of the settings
+(`clipboard.program_write` in the [configuration](configuration.md#clipboard)), decides
+what happens:
+
+| Value               | Effect |
+|---------------------|--------|
+| **Allow** (default) | The text is copied |
+| **Ask**             | A dialog shows the text and waits for your agreement |
+| **Refuse**          | Nothing is copied, without a message |
+
+A small note in the bottom right corner of the panes tells about each copied text and each
+refused write, except with **Refuse**. The dialog works like the one before
+[a paste of several lines](#pasting-several-lines): **Cancel** is highlighted when it
+opens. It shows the first eight lines, with control and invisible characters written as
+`<U+001B>`. While a box or a menu is open, a write which would need your agreement is
+refused.
+
 ## What gets copied
 
 Copied text is cleaned up so it pastes well:

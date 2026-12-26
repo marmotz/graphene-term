@@ -637,6 +637,11 @@ hence of the host in an ssh session.
   editor take them as key presses, inside the brackets too. Filtered in
   `input::paste_bytes`, which every paste goes through and which reports whether
   something was removed.
+- A program may write the clipboard (OSC 52) only from the active pane of a focused
+  window, so output read in the background or printed by a file cannot replace what the
+  user copied unseen. The default allows it, for copy from Neovim or tmux over SSH, and a
+  toast tells of it. Refusing it in `alacritty_terminal` (`Osc52::Disabled`) was rejected:
+  no toast and no `ask` mode would be possible.
 - A paste with a line break into a program without bracketed paste asks first: it may run
   each line at once. `Cancel` has the focus, so a key typed in a hurry allows nothing.
   Snippets and the commands of the assistant are not asked: the user chose them in

@@ -444,6 +444,7 @@ ime = false
 [selection]
 word_separators = " ,"
 [clipboard]
+program_write = "ask"
 confirm_paste = false
 
 [tabs]
@@ -560,6 +561,7 @@ when = 'user == "root"'
             },
             word_separators: " ,".to_owned(),
             clipboard: ClipboardConfig {
+                program_write: ProgramWrite::Ask,
                 confirm_paste: false,
             },
             tab_position: TabPosition::Left,
@@ -1287,6 +1289,22 @@ fn multi_line_pastes_are_confirmed_by_default() {
     let (config, errors) = parse("[clipboard]\nconfirm_paste = \"no\"\n");
     assert_eq!(errors.len(), 1);
     assert!(config.clipboard.confirm_paste);
+}
+
+#[test]
+fn programs_may_write_the_clipboard_by_default() {
+    assert_eq!(
+        Config::default().clipboard.program_write,
+        ProgramWrite::Allow
+    );
+    for (name, value) in ProgramWrite::VALUES {
+        let (config, errors) = parse(&format!("[clipboard]\nprogram_write = \"{name}\"\n"));
+        assert_eq!(errors, Vec::new());
+        assert_eq!(config.clipboard.program_write, value);
+    }
+    let (config, errors) = parse("[clipboard]\nprogram_write = \"never\"\n");
+    assert_eq!(errors.len(), 1);
+    assert_eq!(config.clipboard.program_write, ProgramWrite::Allow);
 }
 
 #[test]

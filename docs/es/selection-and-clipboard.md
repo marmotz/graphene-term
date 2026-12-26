@@ -53,6 +53,30 @@ Con texto seleccionado, **Crear un disparador**, bajo **Copiar** en el menú del
 derecho, crea un [disparador](triggers.md#crear-un-disparador-desde-una-selección) que
 busca su primera línea.
 
+### Programas que copian texto
+
+Un programa puede escribir en el portapapeles (OSC 52): así copian Neovim o tmux, también
+por SSH. Solo puede hacerlo el programa del panel activo de una ventana que tiene el foco:
+en cualquier otro caso no se escribe nada. La lectura del portapapeles por esta vía se
+rechaza siempre.
+
+**Escritura en el portapapeles por programas**, en la sección **Selección** de los ajustes
+(`clipboard.program_write` en la [configuración](configuration.md#clipboard)), decide lo
+que ocurre:
+
+| Valor                      | Efecto |
+|----------------------------|--------|
+| **Permitir** (por defecto) | El texto se copia |
+| **Preguntar**              | Un cuadro de diálogo muestra el texto y espera su conformidad |
+| **Rechazar**               | No se copia nada, sin ningún aviso |
+
+Una pequeña nota en la esquina inferior derecha de los paneles indica cada texto copiado y
+cada escritura rechazada, salvo con **Rechazar**. El cuadro de diálogo funciona como el que
+precede al [pegado de varias líneas](#pegar-varias-líneas): **Cancelar** tiene el foco al
+abrirse. Muestra las ocho primeras líneas, con los caracteres de control e invisibles
+escritos como `<U+001B>`. Mientras haya un cuadro o un menú abierto, una escritura que
+habría que confirmar se rechaza.
+
 ## Qué se copia
 
 El texto copiado se limpia para que se pegue bien:

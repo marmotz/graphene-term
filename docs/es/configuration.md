@@ -323,6 +323,7 @@ doble clic.
 
 | Ajuste | Por defecto | Valores |
 |---|---|---|
+| `program_write` | `"allow"` | `"allow"`, `"ask"` o `"deny"`: permitir, preguntar o rechazar que un programa copie texto. Véase [Programas que copian texto](selection-and-clipboard.md#programas-que-copian-texto). |
 | `confirm_paste` | `true` | `true` o `false`: preguntar antes de pegar varias líneas en un programa que ejecutaría cada una al momento. Véase [Pegar varias líneas](selection-and-clipboard.md#pegar-varias-líneas). |
 
 ### `[tabs]`

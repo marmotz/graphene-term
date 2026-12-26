@@ -21,8 +21,9 @@ use crate::config::{
     self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, CursorShape, EffectSource,
     HintPattern, Language, MAX_FONT_SIZE, MAX_KEY_HINTS_DELAY_MS, MAX_QUICK_TERMINAL_ANIMATION_MS,
     MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES, MAX_SEQUENCE_TIMEOUT_MS, MIN_FONT_SIZE,
-    MIN_QUICK_TERMINAL_SIZE, OnClose, OpenMode, OpenRule, QuickTerminalEdge, QuickTerminalScreen,
-    SshMode, StartupMode, TabPosition, TriggerConfig, UpdateInterval, WindowScope, WindowStartup,
+    MIN_QUICK_TERMINAL_SIZE, OnClose, OpenMode, OpenRule, ProgramWrite, QuickTerminalEdge,
+    QuickTerminalScreen, SshMode, StartupMode, TabPosition, TriggerConfig, UpdateInterval,
+    WindowScope, WindowStartup,
 };
 use crate::i18n::{
     self, AiText, ChoiceMsg, HintPatternError, Lang, LayoutMsg, Msg, ProfileMsg,
@@ -407,7 +408,10 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
         Section::Effects => const { &[(None, section_fields(Section::Effects))] },
         Section::Selection => &[
             (None, &[Field::WordSeparators]),
-            (Some(SettingsGroup::Clipboard), &[Field::ConfirmPaste]),
+            (
+                Some(SettingsGroup::Clipboard),
+                &[Field::ProgramWrite, Field::ConfirmPaste],
+            ),
         ],
         Section::Links => const { &[(None, section_fields(Section::Links))] },
         Section::Hints => const { &[(None, section_fields(Section::Hints))] },
@@ -474,7 +478,11 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::EffectsAnimated,
             Field::EffectsReducedMotion,
         ],
-        Section::Selection => &[Field::WordSeparators, Field::ConfirmPaste],
+        Section::Selection => &[
+            Field::WordSeparators,
+            Field::ProgramWrite,
+            Field::ConfirmPaste,
+        ],
         Section::Links => &[Field::FilePaths],
         Section::Hints => &[],
         Section::Tabs => &[Field::TabPosition],
@@ -552,6 +560,7 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::KeyboardSequenceTimeout => &["keyboard", "sequence_timeout_ms"],
         Field::KeyboardKeyHintsDelay => &["keyboard", "key_hints_delay_ms"],
         Field::WordSeparators => &["selection", "word_separators"],
+        Field::ProgramWrite => &["clipboard", "program_write"],
         Field::ConfirmPaste => &["clipboard", "confirm_paste"],
         Field::FilePaths => &["links", "file_paths"],
         Field::TabPosition => &["tabs", "position"],
@@ -620,6 +629,7 @@ pub fn widget(field: Field) -> Widget {
         | Field::WindowStartup
         | Field::DefaultLayout
         | Field::OnClose
+        | Field::ProgramWrite
         | Field::CursorShape
         | Field::EffectsCursor
         | Field::EffectsWindow
@@ -1465,6 +1475,7 @@ impl SettingsModel {
                 Value::Integer(i64::from(c.keyboard.key_hints_delay_ms))
             }
             Field::WordSeparators => text(&c.word_separators),
+            Field::ProgramWrite => text(name_of(&ProgramWrite::VALUES, c.clipboard.program_write)),
             Field::ConfirmPaste => Value::Bool(c.clipboard.confirm_paste),
             Field::FilePaths => Value::Bool(c.links.file_paths),
             Field::TabPosition => text(name_of(&TabPosition::VALUES, c.tab_position)),
@@ -1705,6 +1716,7 @@ impl SettingsModel {
                 choices
             }
             Field::OnClose => names(&OnClose::VALUES),
+            Field::ProgramWrite => names(&ProgramWrite::VALUES),
             Field::SshIntegration => names(&SshMode::VALUES),
             Field::DefaultProfile => {
                 let mut choices = vec![Choice {

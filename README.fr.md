@@ -60,6 +60,10 @@ panneaux.
 - **Confirmation des collages** : un texte avec un saut de ligne, collé dans un programme
   qui exécuterait chaque ligne aussitôt, est d'abord montré et attend votre accord :
   [coller plusieurs lignes](docs/fr/selection-and-clipboard.md#coller-plusieurs-lignes).
+- **Contrôle du presse-papiers** : un programme ne copie du texte (OSC 52) que depuis le
+  panneau actif de la fenêtre qui a le focus, chaque copie est signalée, et un réglage
+  permet de demander ou de refuser :
+  [les programmes qui copient du texte](docs/fr/selection-and-clipboard.md#les-programmes-qui-copient-du-texte).
 - **Glisser-déposer** : un fichier ou un dossier déposé sur le terminal insère son chemin,
   protégé pour le shell :
   [déposer des fichiers](docs/fr/selection-and-clipboard.md#déposer-des-fichiers).

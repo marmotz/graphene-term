@@ -103,6 +103,8 @@ src/
                      reload
     attach.rs        a detached window taken back (layout rebuilt, panes attached), the others
                      reopened with --attach, the layout kept on the server
+    clipboard_policy.rs  what a program's clipboard write (OSC 52) does, pure: written,
+                     asked, or refused
     control.rs       remote control: the actions the server asks for `graphene ctl` (open, split,
                      close, focus, type, read), the window described with the ids of its tabs and panes,
                      its events told while `graphene ctl watch` runs
@@ -1311,6 +1313,14 @@ Renderer::render(pane frames, interface rects)
   paths (`Session::paste_text`) and the commands of the assistant are sent at once. The
   check is made in the session rather than in `Pane::send_paste`, which has no overlay and
   would ask once per pane of a broadcast.
+- A program's clipboard write (`TermEvent::ClipboardStore`, OSC 52) goes through
+  `Session::program_copies`, which follows `app/clipboard_policy.rs`: with
+  `clipboard.program_write` at `deny` nothing happens; a pane which is not the active one
+  of a focused window is refused; otherwise the text is written (`allow`) or held in the
+  `ClipboardWrite` variant of the guard dialog (`ask`), which is refused while another
+  overlay is open and closes with its pane. The toast (`app/toast.rs`, `ToastNotice`)
+  tells of each write and refusal. `alacritty_terminal` stays at `Osc52::OnlyCopy`: the
+  rule applies in the session, so a reload covers the panes already open.
 - Banners stack in the order of `banner::Shown`. `Session.ssh_unsupported` holds the last
   `ssh` host without command blocks (`Shown::Ssh`, after the configuration errors), with
   the reason sent by the bootstrap script; only its "×" closes it.

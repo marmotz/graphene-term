@@ -271,6 +271,7 @@ impl Session {
         }
         self.workspace.set_progress_shown(new.window.progress);
         self.on_close = new.window.on_close;
+        self.program_write = new.clipboard.program_write;
         self.confirm_paste = new.clipboard.confirm_paste;
         self.ssh = new.ssh.clone();
         self.tips.set_enabled(new.help.tips);

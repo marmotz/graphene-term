@@ -55,6 +55,9 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **Paste confirmation**: a text with a line break, pasted into a program which would run
   each line at once, is shown first and waits for your agreement:
   [pasting several lines](docs/en/selection-and-clipboard.md#pasting-several-lines).
+- **Clipboard control**: a program copies text (OSC 52) only from the active pane of the
+  focused window, each copy is told, and a setting can ask first or refuse:
+  [programs which copy text](docs/en/selection-and-clipboard.md#programs-which-copy-text).
 - **Drag and drop**: a file or a folder dropped on the terminal inserts its path, quoted
   for the shell:
   [dropping files](docs/en/selection-and-clipboard.md#dropping-files).

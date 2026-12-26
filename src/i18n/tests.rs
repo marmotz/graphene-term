@@ -419,9 +419,14 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::PasteDialogTitle(_) => 397,
         Msg::PasteDialogMessage => 398,
         Msg::PreviewMoreLines(_) => 399,
+        Msg::ProgramCopied => 400,
+        Msg::ProgramCopyRefused => 401,
+        Msg::Copied => 402,
+        Msg::ClipboardDialogTitle => 403,
+        Msg::ClipboardDialogMessage => 404,
     }
 }
-const VARIANT_COUNT: usize = 400;
+const VARIANT_COUNT: usize = 405;
 
 /// Every entry of a choice list, by list, through an exhaustive match: a new kind
 /// fails to compile here until it is listed.
@@ -438,6 +443,7 @@ fn choice_lists() -> Vec<Vec<ChoiceMsg>> {
         list(&UpdateInterval::VALUES),
         list(&QuickTerminalEdge::VALUES),
         list(&OnClose::VALUES),
+        list(&ProgramWrite::VALUES),
         list(&SshMode::VALUES),
         list(&OpenMode::VALUES),
         [
@@ -463,13 +469,14 @@ fn choice_lists() -> Vec<Vec<ChoiceMsg>> {
             ChoiceMsg::UpdateInterval(_) => 5,
             ChoiceMsg::QuickTerminalEdge(_) => 6,
             ChoiceMsg::OnClose(_) => 7,
-            ChoiceMsg::SshMode(_) => 8,
-            ChoiceMsg::OpenMode(_) => 9,
-            ChoiceMsg::Effect(_) => 10,
-            ChoiceMsg::WindowScope(_) => 11,
-            ChoiceMsg::AiProviderType(_) => 12,
-            ChoiceMsg::AiPreview(_) => 13,
-            ChoiceMsg::AiAuth(_) => 14,
+            ChoiceMsg::ProgramWrite(_) => 8,
+            ChoiceMsg::SshMode(_) => 9,
+            ChoiceMsg::OpenMode(_) => 10,
+            ChoiceMsg::Effect(_) => 11,
+            ChoiceMsg::WindowScope(_) => 12,
+            ChoiceMsg::AiProviderType(_) => 13,
+            ChoiceMsg::AiPreview(_) => 14,
+            ChoiceMsg::AiAuth(_) => 15,
         };
         assert_eq!(index, i);
     }
@@ -1148,6 +1155,11 @@ fn all_messages() -> Vec<Msg> {
         Msg::PasteDialogTitle(2),
         Msg::PasteDialogMessage,
         Msg::PreviewMoreLines(3),
+        Msg::ProgramCopied,
+        Msg::ProgramCopyRefused,
+        Msg::Copied,
+        Msg::ClipboardDialogTitle,
+        Msg::ClipboardDialogMessage,
     ];
     messages.extend(DIRECTIONS.map(Msg::FocusPane));
     messages.extend(DIRECTIONS.map(Msg::ResizePane));

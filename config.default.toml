@@ -60,6 +60,8 @@
 # word_separators = ",│`|\"' ()[]{}<>\t"
 
 # [clipboard]
+## Clipboard writes (OSC 52) by the active pane of the focused window: "allow", "ask" or "deny".
+# program_write = "allow"
 ## Ask before pasting several lines into a program which would run each one at once (true or false).
 # confirm_paste = true
 

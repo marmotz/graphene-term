@@ -640,3 +640,25 @@ fn a_wide_preview_widens_the_dialog_up_to_the_window() {
     assert!(inside(preview.rect, narrow.rect));
     assert!(preview.text_width < 600.0);
 }
+
+#[test]
+fn a_clipboard_write_dialog_shows_its_text_and_no_box() {
+    let request = GuardRequest::clipboard_write("secret".to_owned(), PaneId(1));
+    let layout = guard_layout(&request, 1000.0, 600.0);
+    assert!(layout.check.is_none());
+    let preview = layout.preview.as_ref().expect("a preview");
+    assert_eq!(preview.lines.len(), 1);
+    assert!(inside(preview.rect, layout.rect));
+    let buttons: Vec<_> = layout
+        .buttons
+        .iter()
+        .map(|b| (b.label.to_string(), b.answer, b.default))
+        .collect();
+    assert_eq!(
+        buttons,
+        [
+            ("Cancel".to_owned(), Answer::Cancel, true),
+            ("Copy".to_owned(), Answer::Accept, false),
+        ]
+    );
+}

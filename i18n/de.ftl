@@ -239,6 +239,7 @@ settings-field = { $field ->
     [keyboard-sequence-timeout] Zeit zwischen den Tasten einer Folge (ms)
     [keyboard-key-hints-delay] Verzögerung der Tastenhilfe (ms)
     [word-separators] Worttrennzeichen
+    [program-write] Schreiben in die Zwischenablage durch Programme
     [confirm-paste] Mehrzeiliges Einfügen bestätigen
     [tab-position] Position
     [theme-follow] Dem Erscheinungsbild des Systems folgen
@@ -322,6 +323,7 @@ settings-field-hint = { $field ->
     [keyboard-sequence-timeout] Zeit für die nächste Taste einer Folge; 0 wartet unbegrenzt. Standard: { $default }.
     [keyboard-key-hints-delay] Wartezeit, bevor die nächsten Tasten einer Folge oder eines Modus aufgelistet werden. Standard: { $default }.
     [word-separators] Zeichen, die bei einem Doppelklick ein Wort beenden.
+    [program-write] Was ein Programm, das Text kopiert, aus dem aktiven Bereich des Fensters mit dem Fokus tun darf. Standard: erlauben.
     [confirm-paste] Fragt nach, bevor mehrere Zeilen in ein Programm eingefügt werden, das jede sofort ausführen würde. Standard: an.
     [tab-position] Fensterrand, an dem die Tableiste liegt. Standard: oben.
     [theme-follow] Wechselt mit dem System zwischen einem hellen und einem dunklen Theme. Standard: aus.
@@ -651,6 +653,9 @@ tip-via-palette = Palette
 
 ## Hinweis unten rechts in den Bereichen
 paste-cleaned = Steuerzeichen wurden aus dem eingefügten Text entfernt.
+program-copied = Ein Programm hat Text in die Zwischenablage kopiert.
+program-copy-refused = Ein Programm durfte nicht in die Zwischenablage schreiben.
+copied = Der Text wurde in die Zwischenablage kopiert.
 
 ## Version log page of the help panel
 whats-new-title = Versionsprotokoll
@@ -698,6 +703,8 @@ paste-dialog-title = { $count ->
    *[other] { $count } Zeilen einfügen?
 }
 paste-dialog-message = Das Programm führt möglicherweise jede Zeile sofort beim Empfang aus.
+clipboard-dialog-title = Ein Programm möchte kopieren
+clipboard-dialog-message = Dieser Text ersetzt den Inhalt der Zwischenablage.
 # $count: die Zeilen, die die Vorschau auslässt.
 preview-more-lines = { $count ->
     [one] + { $count } Zeile
@@ -920,6 +927,11 @@ choice-on-close = { $choice ->
    *[ask] Fragen
     [keep] Programme im Hintergrund behalten
     [stop] Programme beenden
+}
+choice-program-write = { $choice ->
+   *[allow] Erlauben
+    [ask] Fragen
+    [deny] Ablehnen
 }
 choice-update-interval = { $interval ->
    *[auto] Automatisch

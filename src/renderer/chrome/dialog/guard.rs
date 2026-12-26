@@ -30,9 +30,23 @@ impl Preview {
     /// The first lines of the pasted `text`, control characters left out as the paste
     /// leaves them out, hidden characters written as `<U+XXXX>`.
     fn of_text(text: &str) -> Self {
+        Self::of_lines(text, false)
+    }
+
+    /// The first lines of a `text` a program copies: it reaches the clipboard as it
+    /// is, so control characters are written as `<U+XXXX>` too.
+    fn of_copy(text: &str) -> Self {
+        Self::of_lines(text, true)
+    }
+
+    fn of_lines(text: &str, show_controls: bool) -> Self {
         let text = text.replace("\r\n", "\n").replace('\r', "\n");
         let mut all = text.lines();
-        let lines = all.by_ref().take(PREVIEW_LINES).map(shown_line).collect();
+        let lines = all
+            .by_ref()
+            .take(PREVIEW_LINES)
+            .map(|line| shown_line(line, show_controls))
+            .collect();
         Self {
             lines,
             more: all.count(),
@@ -45,11 +59,21 @@ impl Preview {
     }
 }
 
-/// One line of a pasted text as the preview shows it.
-fn shown_line(line: &str) -> String {
-    let mut chars = line.chars().filter(|&c| !c.is_control() || c == '\t');
+/// One line of a text as the preview shows it, control characters but tabs written
+/// out with `show_controls`, left out without.
+fn shown_line(line: &str, show_controls: bool) -> String {
+    let mut chars = line
+        .chars()
+        .filter(|&c| show_controls || !c.is_control() || c == '\t');
     let kept: String = chars.by_ref().take(PREVIEW_COLUMNS).collect();
-    let mut shown = hidden::reveal(&kept).replace('\t', TAB);
+    let mut shown = String::new();
+    for c in hidden::reveal(&kept).chars() {
+        match c {
+            '\t' => shown.push_str(TAB),
+            c if c.is_control() => shown.push_str(&format!("<U+{:04X}>", u32::from(c))),
+            c => shown.push(c),
+        }
+    }
     if chars.next().is_some() {
         shown.push('…');
     }
@@ -61,6 +85,8 @@ fn shown_line(line: &str) -> String {
 pub enum GuardAction {
     /// Pasting `text` into `targets`, the panes input went to when the paste was asked.
     Paste { text: String, targets: Vec<PaneId> },
+    /// Writing `text`, copied by a program of `pane`, to the clipboard.
+    ClipboardWrite { text: String, pane: PaneId },
 }
 
 /// An action waiting for the user's answer.
@@ -89,6 +115,13 @@ impl GuardRequest {
     pub fn paste(text: String, targets: Vec<PaneId>) -> Self {
         let preview = Preview::of_text(&text);
         Self::new(GuardAction::Paste { text, targets }, preview)
+    }
+
+    /// The confirmation before `text`, copied by a program of `pane`, reaches the
+    /// clipboard.
+    pub fn clipboard_write(text: String, pane: PaneId) -> Self {
+        let preview = Preview::of_copy(&text);
+        Self::new(GuardAction::ClipboardWrite { text, pane }, preview)
     }
 
     /// Handles `key`: `Tab` and the arrows move the focus, `Enter` gives the answer of
@@ -123,6 +156,7 @@ impl GuardRequest {
     pub fn offers_dont_ask(&self) -> bool {
         match self.action {
             GuardAction::Paste { .. } => true,
+            GuardAction::ClipboardWrite { .. } => false,
         }
     }
 
@@ -139,6 +173,7 @@ impl GuardRequest {
     pub fn abandoned(&self, open: impl Fn(PaneId) -> bool) -> bool {
         match &self.action {
             GuardAction::Paste { targets, .. } => !targets.iter().any(|&id| open(id)),
+            GuardAction::ClipboardWrite { pane, .. } => !open(*pane),
         }
     }
 
@@ -147,12 +182,14 @@ impl GuardRequest {
             GuardAction::Paste { .. } => {
                 i18n::text(lang, &Msg::PasteDialogTitle(self.preview.count()))
             }
+            GuardAction::ClipboardWrite { .. } => i18n::text(lang, &Msg::ClipboardDialogTitle),
         }
     }
 
     pub fn message(&self, lang: Lang) -> UiText {
         match self.action {
             GuardAction::Paste { .. } => i18n::text(lang, &Msg::PasteDialogMessage),
+            GuardAction::ClipboardWrite { .. } => i18n::text(lang, &Msg::ClipboardDialogMessage),
         }
     }
 
@@ -160,6 +197,7 @@ impl GuardRequest {
     pub fn accept_label(&self, lang: Lang) -> UiText {
         match self.action {
             GuardAction::Paste { .. } => i18n::text(lang, &Msg::Paste),
+            GuardAction::ClipboardWrite { .. } => i18n::text(lang, &Msg::Copy),
         }
     }
 }

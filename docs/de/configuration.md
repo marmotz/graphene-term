@@ -330,6 +330,7 @@ ganz ausgewählt wird.
 
 | Einstellung | Standard | Werte |
 |---|---|---|
+| `program_write` | `"allow"` | `"allow"`, `"ask"` oder `"deny"`: erlauben, nachfragen oder ablehnen, wenn ein Programm Text kopiert. Siehe [Programme, die Text kopieren](selection-and-clipboard.md#programme-die-text-kopieren). |
 | `confirm_paste` | `true` | `true` oder `false`: nachfragen, bevor mehrere Zeilen in ein Programm eingefügt werden, das jede sofort ausführen würde. Siehe [Mehrere Zeilen einfügen](selection-and-clipboard.md#mehrere-zeilen-einfügen). |
 
 ### `[tabs]`

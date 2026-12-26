@@ -48,9 +48,9 @@ pub use self::values::WindowScope;
 pub use self::values::{BuiltinEffect, EffectSource};
 pub use self::values::{
     ClipboardConfig, CursorShape, EffectsConfig, FontConfig, FontFeatureList, HelpConfig, Language,
-    NotificationsConfig, OnClose, QuickTerminalConfig, QuickTerminalEdge, QuickTerminalScreen,
-    RateLimit, SnippetsConfig, StartupMode, TabPosition, ThemeConfig, UpdateInterval,
-    UpdatesConfig, WindowConfig, WindowStartup,
+    NotificationsConfig, OnClose, ProgramWrite, QuickTerminalConfig, QuickTerminalEdge,
+    QuickTerminalScreen, RateLimit, SnippetsConfig, StartupMode, TabPosition, ThemeConfig,
+    UpdateInterval, UpdatesConfig, WindowConfig, WindowStartup,
 };
 use self::values::{CursorConfig, KeyboardConfig};
 pub use self::values::{LayoutsConfig, ProfilesConfig};
@@ -172,6 +172,7 @@ impl Default for Config {
             },
             word_separators: SEMANTIC_ESCAPE_CHARS.to_owned(),
             clipboard: ClipboardConfig {
+                program_write: ProgramWrite::Allow,
                 confirm_paste: true,
             },
             tab_position: TabPosition::Top,

@@ -328,6 +328,7 @@ un doppio clic.
 
 | Impostazione | Predefinito | Valori |
 |---|---|---|
+| `program_write` | `"allow"` | `"allow"`, `"ask"` o `"deny"`: consentire, chiedere o rifiutare che un programma copi del testo. Vedi [Programmi che copiano del testo](selection-and-clipboard.md#programmi-che-copiano-del-testo). |
 | `confirm_paste` | `true` | `true` o `false`: chiedere prima di incollare più righe in un programma che le eseguirebbe una per una. Vedi [Incollare più righe](selection-and-clipboard.md#incollare-più-righe). |
 
 ### `[tabs]`

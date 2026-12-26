@@ -309,6 +309,7 @@ word_separators = ",│`|\"' ()[]{}<>\t"
 
 | Setting | Default | Values |
 |---|---|---|
+| `program_write` | `"allow"` | `"allow"`, `"ask"` or `"deny"`: allow, ask about or refuse a program copying text. See [Programs which copy text](selection-and-clipboard.md#programs-which-copy-text). |
 | `confirm_paste` | `true` | `true` or `false`: ask before pasting several lines into a program which would run each one at once. See [Pasting several lines](selection-and-clipboard.md#pasting-several-lines). |
 
 ### `[tabs]`

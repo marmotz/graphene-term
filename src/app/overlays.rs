@@ -45,6 +45,7 @@ use crate::timeline::BlockId;
 use crate::timeline::structured::copy::Extract;
 use crate::workspace::tree::Axis;
 
+use super::toast::ToastNotice;
 use super::{Drag, MenuTheme, MenuThemeStep, Overlay, Session, menu_theme_step};
 
 impl Session {
@@ -131,6 +132,11 @@ impl Session {
             self.stop_paste_questions();
         }
         match request.action {
+            GuardAction::ClipboardWrite { text, .. } => {
+                if self.set_clipboard(Some(text)) {
+                    self.show_toast(ToastNotice::Copied);
+                }
+            }
             GuardAction::Paste { text, targets } => {
                 self.reset_blink();
                 self.send_paste_to(&text, &targets);

@@ -54,6 +54,30 @@ Bei ausgewähltem Text erstellt **Trigger erstellen**, unter **Kopieren** im
 Rechtsklickmenü, einen [Trigger](triggers.md#einen-trigger-aus-einer-auswahl-erstellen),
 der nach dessen erster Zeile sucht.
 
+### Programme, die Text kopieren
+
+Ein Programm kann in die Zwischenablage schreiben (OSC 52): So kopieren Neovim oder tmux,
+auch über SSH. Das darf nur das Programm des aktiven Bereichs eines Fensters mit dem Fokus:
+Sonst wird nichts geschrieben. Das Lesen der Zwischenablage auf diesem Weg wird immer
+abgelehnt.
+
+**Schreiben in die Zwischenablage durch Programme** im Abschnitt **Auswahl** der
+Einstellungen (`clipboard.program_write` in der
+[Konfiguration](configuration.md#clipboard)) legt fest, was geschieht:
+
+| Wert                    | Wirkung |
+|-------------------------|---------|
+| **Erlauben** (Standard) | Der Text wird kopiert |
+| **Fragen**              | Ein Dialog zeigt den Text und wartet auf Ihre Zustimmung |
+| **Ablehnen**            | Nichts wird kopiert, ohne Meldung |
+
+Eine kleine Meldung unten rechts in den Bereichen zeigt jeden kopierten Text und jedes
+abgelehnte Schreiben an, außer bei **Ablehnen**. Der Dialog wird wie der vor dem
+[Einfügen mehrerer Zeilen](#mehrere-zeilen-einfügen) bedient: **Abbrechen** ist beim Öffnen
+hervorgehoben. Er zeigt die ersten acht Zeilen, Steuerzeichen und unsichtbare Zeichen als
+`<U+001B>` geschrieben. Solange ein Dialog oder ein Menü offen ist, wird ein Schreiben, das
+bestätigt werden müsste, abgelehnt.
+
 ## Was kopiert wird
 
 Kopierter Text wird bereinigt, damit er sich gut einfügen lässt:
