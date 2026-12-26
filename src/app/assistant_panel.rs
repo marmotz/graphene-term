@@ -558,8 +558,9 @@ impl Session {
         self.egui_push(event);
     }
 
-    /// Attaches a file dropped on the window while the assistant is shown. Its
-    /// position is not known: no system gives it during a drag.
+    /// Attaches a file dropped on the window while the assistant has the keyboard (see
+    /// [`Session::drop_file`]). Its position is not known: no system gives it during a
+    /// drag.
     pub(super) fn drop_on_assistant(&mut self, path: &Path) {
         if self.side_layout().assistant.is_none() || self.overlay.is_some() {
             return;

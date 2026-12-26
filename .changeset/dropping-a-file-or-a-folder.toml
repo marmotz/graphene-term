@@ -1,0 +1,22 @@
+type = "fix"
+guide = "selection-and-clipboard.md#dropping-files"
+
+en = """
+Dropping a file or a folder on the terminal inserts its path, quoted for the shell, under Wayland too, where the assistant also receives dropped images.
+"""
+
+fr = """
+Déposer un fichier ou un dossier sur le terminal insère son chemin, protégé pour le shell, y compris sous Wayland, où l'assistant reçoit aussi les images déposées.
+"""
+
+es = """
+Al soltar un archivo o una carpeta en el terminal se inserta su ruta, entrecomillada para el shell, también en Wayland, donde el asistente recibe además las imágenes soltadas.
+"""
+
+de = """
+Wird eine Datei oder ein Ordner auf dem Terminal abgelegt, wird der für die Shell maskierte Pfad eingefügt, auch unter Wayland, wo der Assistent nun ebenfalls abgelegte Bilder erhält.
+"""
+
+it = """
+Rilasciando un file o una cartella sul terminale se ne inserisce il percorso, protetto per la shell, anche in Wayland, dove l'assistente riceve ora anche le immagini rilasciate.
+"""

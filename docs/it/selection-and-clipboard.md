@@ -8,6 +8,7 @@
 - [Copiare](#copiare)
 - [Cosa viene copiato](#cosa-viene-copiato)
 - [Incollare](#incollare)
+- [Rilasciare file](#rilasciare-file)
 - [Quando un programma usa il mouse](#quando-un-programma-usa-il-mouse)
 
 ## Selezionare con il mouse
@@ -81,6 +82,24 @@ interruzioni di riga, così il programma non ne prende mai una parte per la pres
 un tasto. Quando ne vengono rimossi, un
 piccolo avviso in basso a destra dei riquadri lo segnala; si chiude dopo 5 secondi, o con
 un clic.
+
+## Rilasciare file
+
+Rilascia un file o una cartella sulla finestra per inserirne il percorso dove stai
+scrivendo. Il percorso viene incollato, protetto per la shell quando serve e seguito da
+uno spazio: non viene eseguito nulla finché non premi `Enter`. Più file danno i loro
+percorsi uno dopo l'altro.
+
+- Il percorso va agli stessi riquadri di un incolla: il riquadro attivo, o tutti i
+  riquadri della scheda mentre la digitazione è in [broadcast](tabs-and-panes.md#broadcast).
+- In una sessione `ssh`, il percorso resta quello del tuo computer, che `scp` può usare.
+- Mentre il [pannello dell'assistente](assistant.md#immagini) ha la tastiera, il file viene
+  invece allegato alla domanda.
+- Il rilascio è ignorato mentre una finestra di dialogo, un menu, la tavolozza dei comandi,
+  le impostazioni, la finestra di esportazione, la barra di ricerca o il filtro di una
+  vista ha la tastiera.
+- Un file il cui nome contiene un carattere di controllo (un a capo, per esempio) o non è
+  UTF-8 valido non viene inserito; gli altri sì.
 
 ## Quando un programma usa il mouse
 

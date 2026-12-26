@@ -47,6 +47,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Input editor: shell bindings for private sequences](#input-editor-shell-bindings-for-private-sequences)
   - [Input editor: rich mode at the prompt](#input-editor-rich-mode-at-the-prompt)
   - [Links: a simple click opens, `xdg-open`, local files only](#links-a-simple-click-opens-xdg-open-local-files-only)
+  - [Dropped files under Wayland: our own data device](#dropped-files-under-wayland-our-own-data-device)
 - [Interface](#interface)
   - [Tabs and splits: binary split tree](#tabs-and-splits-binary-split-tree)
   - [Window identifier: the name of the desktop entry](#window-identifier-the-name-of-the-desktop-entry)
@@ -832,6 +833,19 @@ on each connection in both modes, since knowing whether a cache exists would tak
 first connection. The session token shows in `ps` on the host for a moment: it only
 guards against accidental signals (`cat` of a file), it does not authenticate.
 
+### Dropped files under Wayland: our own data device
+
+The Wayland backend of winit 0.30 has no `wl_data_device`, so `platform::wayland_drop`
+binds one itself, on a thread with its own event queue on the connection of winit, as
+`smithay-clipboard` does. A fork of winit would have to be maintained, winit 0.31 changes
+the API of the whole application and its drop support was not checked, and forcing
+XWayland would degrade the display.
+
+The data device of `smithay-clipboard`, which exists while an egui view does, belongs to
+the same client. Checked on mutter 51 (headless): our device receives the drag whether it
+was created before or after it, and the surface of `enter` is the pointer given by
+`raw-window-handle`. KDE was not checked.
+
 ## Interface
 
 ### Tabs and splits: binary split tree
@@ -1422,8 +1436,8 @@ base64 runs a server echoes are hidden from error details, which are logged.
 - Secrets cannot be masked in pixels: a question holding images never leaves by itself, the
   preview shows them and says so.
 - A model without **Accepts images** gets none: the sending is refused until they are removed.
-- winit gives no dropped file on Wayland, nor the position of a drop anywhere: a file dropped
-  on the window goes to the assistant while its panel is open.
+- winit gives no position of a drop: the keyboard focus, not the place, decides whether a
+  file dropped on the window goes to the assistant or its path to the terminal.
 
 ### List of models: only on a click
 

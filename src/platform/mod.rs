@@ -14,4 +14,6 @@ pub mod notifications;
 pub mod opener;
 pub mod taskbar;
 #[cfg(target_os = "linux")]
+pub mod wayland_drop;
+#[cfg(target_os = "linux")]
 pub mod x11_window;

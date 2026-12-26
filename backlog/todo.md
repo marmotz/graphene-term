@@ -24,12 +24,12 @@ _terminé, voir [technical.md](bugs/desktop-identity/technical.md)_ — 3/3 task
 
 ### Un fichier déposé sur la fenêtre est ignoré ·  [overview](bugs/file-drop-path/overview.md)
 
-_tâches créées, voir [technical.md](bugs/file-drop-path/technical.md)_ — 1/2 tasks done
+_terminé, voir [technical.md](bugs/file-drop-path/technical.md)_ — 2/2 tasks done
 
 | Done | Issue                                                       | Title                                             | Blocked by |
 |------|-------------------------------------------------------------|---------------------------------------------------|------------|
 | [x]  | [#546](https://github.com/marmotz/graphene-term/issues/546) | Insert the path of a file dropped on the terminal | —          |
-| [ ]  | [#547](https://github.com/marmotz/graphene-term/issues/547) | Receive dropped files under Wayland               | #546       |
+| [x]  | [#547](https://github.com/marmotz/graphene-term/issues/547) | Receive dropped files under Wayland               | #546       |
 
 ### Un texte collé peut exécuter une commande sans `Entrée` ·  [overview](bugs/paste-control-characters/overview.md)
 

@@ -18,6 +18,7 @@ mod copy_paste;
 mod effects;
 mod egui;
 mod export;
+mod file_drop;
 mod help_panel;
 mod hints;
 mod hover;
@@ -248,6 +249,10 @@ enum SettingsRequest {
 }
 
 struct Session {
+    /// Receives the dropped files under Wayland. First, so that it stops before the window
+    /// and the display connection close.
+    #[cfg(target_os = "linux")]
+    wayland_drop: Option<crate::platform::wayland_drop::WaylandDrop>,
     window: Arc<Window>,
     /// Hands the events of new panes' terminals to the event loop.
     proxy: EventLoopProxy<UserEvent>,

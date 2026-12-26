@@ -8,6 +8,7 @@
 - [Copiar](#copiar)
 - [Qué se copia](#qué-se-copia)
 - [Pegar](#pegar)
+- [Soltar archivos](#soltar-archivos)
 - [Cuando un programa usa el ratón](#cuando-un-programa-usa-el-ratón)
 
 ## Seleccionar con el ratón
@@ -80,6 +81,24 @@ Los caracteres de control se eliminan del texto pegado, excepto las tabulaciones
 saltos de línea, para que el programa nunca tome una parte por una pulsación de tecla. Cuando se
 eliminan algunos, un pequeño aviso en la esquina inferior derecha de los paneles lo indica;
 se cierra a los 5 segundos, o al hacer clic en él.
+
+## Soltar archivos
+
+Suelte un archivo o una carpeta en la ventana para insertar su ruta donde está
+escribiendo. La ruta se pega, entrecomillada para el shell cuando hace falta y seguida de
+un espacio: no se ejecuta nada hasta que pulse `Enter`. Varios archivos dan sus rutas una
+tras otra.
+
+- La ruta va a los mismos paneles que un pegado: el panel activo, o todos los paneles de
+  la pestaña mientras la escritura está en [difusión](tabs-and-panes.md#difusión).
+- En una sesión `ssh`, la ruta sigue siendo la de su ordenador, que `scp` puede usar.
+- Cuando el [panel del asistente](assistant.md#imágenes) tiene el teclado, el archivo se
+  adjunta a la pregunta.
+- Se ignora lo que se suelta mientras un diálogo, un menú, la paleta de comandos, los
+  ajustes, la ventana de exportación, la barra de búsqueda o el filtro de una vista tiene
+  el teclado.
+- Un archivo cuyo nombre contiene un carácter de control (un salto de línea, por ejemplo)
+  o no es UTF-8 válido no se inserta; los demás sí.
 
 ## Cuando un programa usa el ratón
 

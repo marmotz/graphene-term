@@ -82,6 +82,15 @@ pub enum UserEvent {
     ),
     /// The system light/dark appearance, at startup and on each change.
     Appearance(crate::theme::appearance::Appearance),
+    /// Files dropped on a Wayland surface, identified by its pointer.
+    #[cfg_attr(
+        not(target_os = "linux"),
+        allow(dead_code, reason = "sent by the Wayland drag and drop thread")
+    )]
+    FilesDropped {
+        surface: usize,
+        paths: Vec<std::path::PathBuf>,
+    },
     /// The user clicked the desktop notification of a pane.
     #[cfg_attr(
         not(any(target_os = "linux", target_os = "macos")),

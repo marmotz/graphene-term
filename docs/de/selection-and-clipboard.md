@@ -8,6 +8,7 @@
 - [Kopieren](#kopieren)
 - [Was kopiert wird](#was-kopiert-wird)
 - [Einfügen](#einfügen)
+- [Dateien ablegen](#dateien-ablegen)
 - [Wenn ein Programm die Maus verwendet](#wenn-ein-programm-die-maus-verwendet)
 
 ## Mit der Maus auswählen
@@ -81,6 +82,25 @@ Steuerzeichen werden aus dem eingefügten Text entfernt, außer Tabulatoren und
 Zeilenumbrüchen, damit das Programm nie einen Teil davon als Tastendruck auffasst. Werden welche
 entfernt, weist ein kleiner Hinweis unten rechts in den Bereichen darauf hin; er schließt
 sich nach 5 Sekunden oder wenn du darauf klickst.
+
+## Dateien ablegen
+
+Legen Sie eine Datei oder einen Ordner auf dem Fenster ab, um den Pfad dort einzufügen, wo
+Sie gerade tippen. Der Pfad wird eingefügt, bei Bedarf für die Shell maskiert und von
+einem Leerzeichen gefolgt: Nichts wird ausgeführt, bevor Sie `Enter` drücken. Mehrere
+Dateien ergeben ihre Pfade nacheinander.
+
+- Der Pfad geht an dieselben Bereiche wie eine Einfügung: den aktiven Bereich oder alle
+  Bereiche des Tabs, solange die Eingabe per [Broadcast](tabs-and-panes.md#broadcast)
+  verteilt wird.
+- In einer `ssh`-Sitzung ist es weiterhin der Pfad Ihres Rechners, den `scp` nutzen kann.
+- Solange das [Panel des Assistenten](assistant.md#bilder) die Tastatur hat, wird die
+  Datei stattdessen an die Frage angehängt.
+- Das Ablegen wird ignoriert, solange ein Dialog, ein Menü, die Befehlspalette, die
+  Einstellungen, das Exportfenster, die Suchleiste oder der Filter einer Ansicht die
+  Tastatur hat.
+- Eine Datei, deren Name ein Steuerzeichen (etwa einen Zeilenumbruch) enthält oder kein
+  gültiges UTF-8 ist, wird nicht eingefügt; die anderen schon.
 
 ## Wenn ein Programm die Maus verwendet
 
