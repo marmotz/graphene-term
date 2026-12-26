@@ -227,7 +227,7 @@ fn x11_presentation_packs_the_drawn_pixels_as_argb() {
         ligature_break: None,
         anchor: None,
         background: BLACK,
-        banner: None,
+        banners: Vec::new(),
         lang: crate::i18n::Lang::EnUs,
         images: Vec::new(),
         progress_colors: crate::terminal::progress::ProgressColors {
@@ -275,7 +275,7 @@ fn x11_readback_finishes_once_and_one_at_a_time() {
         ligature_break: None,
         anchor: None,
         background: BLACK,
-        banner: None,
+        banners: Vec::new(),
         lang: crate::i18n::Lang::EnUs,
         images: Vec::new(),
         progress_colors: crate::terminal::progress::ProgressColors {
@@ -327,7 +327,7 @@ fn grid_glyph_pixels_reach_the_target_inside_their_cell() {
         ligature_break: None,
         anchor: None,
         background: BLACK,
-        banner: None,
+        banners: Vec::new(),
         lang: crate::i18n::Lang::EnUs,
         images: Vec::new(),
         progress_colors: crate::terminal::progress::ProgressColors {
@@ -393,7 +393,7 @@ fn rounded_card_leaves_its_corner_pixel_at_the_background() {
         ligature_break: None,
         anchor: None,
         background: BLACK,
-        banner: None,
+        banners: Vec::new(),
         lang: crate::i18n::Lang::EnUs,
         images: Vec::new(),
         progress_colors: crate::terminal::progress::ProgressColors {
@@ -464,7 +464,7 @@ fn blank_frame(rows: Vec<Vec<FrameCell>>) -> Frame {
         ligature_break: None,
         anchor: None,
         background: BLACK,
-        banner: None,
+        banners: Vec::new(),
         lang: crate::i18n::Lang::EnUs,
         images: Vec::new(),
         progress_colors: crate::terminal::progress::ProgressColors {

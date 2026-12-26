@@ -5465,3 +5465,68 @@ fn a_provider_is_removed_only_once_confirmed() {
         }]
     );
 }
+
+#[test]
+fn each_unknown_key_has_its_delete_button_on_its_line() {
+    let model = model("colour = 1\n[font]\nweight = 3\n");
+    let mut view = View {
+        section: SettingsSection::Font,
+        ..View::default()
+    };
+    let ctx = context();
+    // The grid lays its rows out from the sizes of the frame before.
+    frame(&ctx, &mut view, &model, vec![]);
+    let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+        view.show(ui, Lang::Fr, &model);
+    });
+    output.textures_delta.clear();
+    let texts = in_section(&drawn_texts(&output));
+    let delete = i18n::text(Lang::Fr, &Msg::Delete);
+    let buttons: Vec<Rect> = texts
+        .iter()
+        .filter(|(text, _)| delete == *text)
+        .map(|(_, rect)| *rect)
+        .collect();
+    assert_eq!(buttons.len(), 2, "{texts:?}");
+    assert!((buttons[0].left() - buttons[1].left()).abs() < 1.0);
+    for ((key, line), button) in [("colour", 1), ("font.weight", 3)]
+        .into_iter()
+        .zip(&buttons)
+    {
+        let entry = i18n::text(
+            Lang::Fr,
+            &Msg::KeyAtLine {
+                key: key.to_owned(),
+                line,
+            },
+        )
+        .after("config.toml: ");
+        let entry = rect_of(&texts, &entry);
+        assert!(entry.right() < button.left(), "{entry:?} vs {button:?}");
+        assert!((entry.center().y - button.center().y).abs() <= 2.0);
+    }
+
+    let pos = buttons[1].center();
+    let button = |pressed| egui::Event::PointerButton {
+        pos,
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    };
+    frame(
+        &ctx,
+        &mut view,
+        &model,
+        vec![egui::Event::PointerMoved(pos)],
+    );
+    frame(&ctx, &mut view, &model, vec![button(true)]);
+    let edits = frame(&ctx, &mut view, &model, vec![button(false)]);
+    assert_eq!(
+        edits.key_removals,
+        [(
+            std::path::PathBuf::from("/tmp/config.toml"),
+            "font.weight".to_owned()
+        )]
+    );
+    assert!(!edits.is_empty());
+}

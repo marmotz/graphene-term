@@ -203,6 +203,7 @@ src/
       layouts.rs       tree operations of the layout editor (pure), writes of the layout files (LayoutOp)
       profiles.rs      writes of the profiles section: profile files, [[profiles.rules]] (ProfileOp)
       prune.rs         removal of the unknown keys, after confirmation
+      unknown.rs       removal of one unknown key from any configuration, theme or profile file
   easter_eggs/
     mod.rs           hidden features
     art.rs           ASCII drawing of graphene and its box (pure)
@@ -981,7 +982,9 @@ and HTTP code (`update::fetch_latest`) stay thin.
 - Errors (`App.load_errors`: the configuration's and the theme's, kept apart): a value
   error under its field (by `ConfigError.key`), a key of a section with no field
   (`font = 3`, a keybinding) at the top of its section, theme errors in the Theme
-  section, unknown keys and a failed write at the top of the tab. A syntax or read
+  section, unknown keys and a failed write at the top of the tab. The unknown keys of
+  the configuration, theme and profile errors are listed there only, each with a
+  **Delete** button (`Edits.key_removals`, `config::edit::unknown`). A syntax or read
   error shows the error, the file path and a "fix it by hand" note, and disables every
   field until a reload reads the file again.
 - Look: egui's bundled fonts; `egui_layer::visuals` maps the active palette to egui
@@ -1827,9 +1830,11 @@ same glyph cache and atlas as the grid, under keys marked with their `UiFont`.
 
 ### Banner
 
-`Frame.banner` holds one `BannerLayout` per banner shown (from `renderer/banner.rs`,
-stacked by `BannerLayout::stack`, each shifted down by the height of the ones above) and
-the theme colors (`ui.banner_background`, `ui.banner_text`). They cover the top of the
+`Frame.banners` holds one `FrameBanner` per banner shown: its `BannerLayout` (from
+`renderer/banner.rs`, stacked by `BannerLayout::stack`, each shifted down by the height of
+the ones above) and its colors, picked by its `BannerTone`: `ui.banner_background` and
+`ui.banner_text` for `Error`, `ui.palette_background` and `ui.palette_text` for `Info`
+(every theme defines them, so no new theme key). They cover the top of the
 window, over the grid (the grid does not move), in the frame of the active pane: their
 rects go to the scene's overlay rects and their text to its overlay glyphs (one
 character per cell width), drawn after every pane and the interface, unclipped, under
@@ -1838,10 +1843,14 @@ hit-tests every banner before starting a selection. The panes, the tab bar and t
 panel start under all of them (`BannerLayout::stack_height`). A message too
 long for the window is cut with `…`, so that the actions stay in it.
 
-The configuration error banner shows the first error of `config.toml` and the theme
-file, with the count of the others when there are several (`Msg::MoreConfigErrors`, a
-plural), in the interface language; every error is also logged, in English. A click
-hides it.
+The configuration banner shows the first error of `config.toml`, the theme and the profile
+files, with the count of the others when there are several (`Msg::MoreConfigErrors`, a
+plural), in the interface language; every error is also logged, in English. It is of tone
+`Error`, and any click hides it, unless every error is an unknown key listed by the
+settings (not one of a layout file): it is then of tone `Info`, says that the key is
+ignored (`Msg::ConfigKeyIgnored`) and only its actions take a click (`ConfigAction`, run
+from `Banner::config_press`): **View** asks for the settings tab and hides it, "×" hides
+it.
 
 `Shown::all` returns the banners to stack, top to bottom: configuration errors, the one of an `ssh` host without
 command blocks (`Shown::Ssh`), the one of a tmux too old (`Shown::Tmux`), then the one of a window whose

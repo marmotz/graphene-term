@@ -89,7 +89,7 @@ Der Dateiname ohne `.toml` ist der Name des Designs: `themes/my-theme.toml` wird
 - Eine Design-Datei braucht nur die Farben, die sie ändert: Jede fehlende Farbe kommt
   aus `graphene-night`.
 - Das Speichern der Datei des verwendeten Designs wendet es sofort an.
-- Eine ungültige Farbe oder ein unbekannter Schlüssel wird im Fehlerhinweis gemeldet und
+- Eine ungültige Farbe oder ein unbekannter Schlüssel wird im Hinweis gemeldet und
   ignoriert; ein Name, der zu keinem Design passt, fällt auf `graphene-night` zurück.
 
 Um ein Design zu erstellen oder zu ändern, ohne seine Datei von Hand zu bearbeiten,

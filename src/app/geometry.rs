@@ -8,7 +8,7 @@ use winit::event_loop::ActiveEventLoop;
 use crate::easter_eggs::special_days;
 use crate::platform::opener;
 use crate::renderer::UiFont;
-use crate::renderer::banner::{BannerHit, BannerLayout, Shown, UpdateEffect};
+use crate::renderer::banner::{BannerHit, BannerLayout, ConfigAction, Shown, UpdateEffect};
 use crate::renderer::chrome::pane_bar::{self, PaneBarHit, PaneBarLayout};
 use crate::renderer::chrome::search_bar::{SearchBarHit, SearchBarLayout};
 use crate::renderer::chrome::tab_bar::{self, TabBarLayout, UiMetrics};
@@ -20,7 +20,7 @@ use crate::terminal::progress::ProgressColors;
 use crate::workspace::tree::{Geometry, Layout};
 use crate::workspace::{DIVIDER_THICKNESS, Tab};
 
-use super::{DEFAULT_TITLE, Drag, Session};
+use super::{DEFAULT_TITLE, Drag, Session, SettingsRequest};
 
 impl Session {
     /// Banners shown at the top of the window, top to bottom: the configuration errors,
@@ -66,8 +66,14 @@ impl Session {
             return false;
         };
         match (shown, hit) {
-            // The configuration error banner has no action: any click dismisses it.
-            (Shown::Config(_), _) => self.config_banner = None,
+            (Shown::Config(banner), hit) => match banner.config_press(hit) {
+                Some(ConfigAction::View) => {
+                    self.settings_requested = Some(SettingsRequest::Open);
+                    self.config_banner = None;
+                }
+                Some(ConfigAction::Close) => self.config_banner = None,
+                None => {}
+            },
             (Shown::Ssh(_), BannerHit::Action(_)) => self.ssh_unsupported = None,
             (Shown::Ssh(_), BannerHit::Body) => {}
             (Shown::Tmux(_), BannerHit::Action(_)) => self.tmux_too_old = None,

@@ -75,13 +75,21 @@ e ricarica il file quando la destinazione cambia. Lo stesso vale per i file di t
 shader, profilo, layout e snippet.
 
 Un errore nel file non ferma Graphene. Un avviso in cima alla finestra descrive ogni
-problema (fai clic su di esso per nasconderlo):
+problema (fai clic su di esso per nasconderlo; vedi sotto quando gli unici problemi sono
+impostazioni sconosciute):
 
 - un'impostazione con un valore non valido mantiene il suo valore predefinito, o il suo
   valore precedente quando il file viene ricaricato;
 - un numero fuori intervallo viene riportato nell'intervallo;
 - un'impostazione sconosciuta viene ignorata;
 - un errore di sintassi TOML fa ignorare tutto il file finché non viene corretto.
+
+Quando gli unici problemi sono impostazioni sconosciute, l'avviso prende invece i colori
+neutri della tavolozza dei comandi: dice che l'impostazione viene ignorata e propone
+**Mostra**, che apre la [scheda delle impostazioni](#scheda-delle-impostazioni) dove puoi
+[eliminarla](#rimuovere-le-impostazioni-sconosciute), e **×**, che nasconde l'avviso. Un
+clic altrove sull'avviso non fa nulla. Ritorna a ogni avvio finché l'impostazione resta
+nel suo file. Un'impostazione sconosciuta in un file di layout mantiene l'avviso di errore.
 
 L'avviso e la scheda delle impostazioni scrivono questi errori nella lingua
 dell'interfaccia (`language`). Il dettaglio di un errore di sintassi TOML e il testo di
@@ -166,7 +174,8 @@ chiusura.
   nominate nella propria lingua (**Français (Canada)**), qualunque sia la lingua
   dell'interfaccia.
 - I problemi del file sono mostrati sotto l'impostazione interessata; le impostazioni
-  sconosciute sono elencate in alto.
+  sconosciute sono elencate in alto, ognuna con il suo file, la sua riga e un pulsante
+  **Elimina** (vedi [Rimuovere le impostazioni sconosciute](#rimuovere-le-impostazioni-sconosciute)).
 - Finché un file ha un errore di sintassi, la scheda lo mostra e blocca ciò che dipende
   da quel file (l'elenco delle scorciatoie da tastiera per `keybindings.toml`, le altre
   impostazioni, comprese quelle della sezione **Tastiera**, per `config.toml`) finché non correggi il file a mano.
@@ -174,8 +183,14 @@ chiusura.
 ## Rimuovere le impostazioni sconosciute
 
 Le impostazioni che Graphene non conosce (un errore di battitura, o un'impostazione di
-una versione precedente) vengono ignorate e conservate nel file. Questo riguarda
-`config.toml` e `keybindings.toml`. Per elencarle e rimuoverle:
+una versione precedente) vengono ignorate e conservate nel file finché non le rimuovi.
+
+La [scheda delle impostazioni](#scheda-delle-impostazioni) elenca quelle di
+`config.toml`, `keybindings.toml`, `triggers.toml`, del tema in uso e dei tuoi profili.
+**Elimina** ne toglie una dal suo file subito, conservando i commenti e la formattazione
+del resto.
+
+La riga di comando le rimuove tutte in una volta da `config.toml` e `keybindings.toml`:
 
 ```bash
 graphene --prune-config

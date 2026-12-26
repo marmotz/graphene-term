@@ -412,9 +412,11 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::TriggerColor(_) => 322,
         Msg::TriggerPreviewCount { .. } => 323,
         Msg::CreateTrigger => 324,
+        Msg::ConfigKeyIgnored(_) => 393,
+        Msg::ViewSettings => 394,
     }
 }
-const VARIANT_COUNT: usize = 393;
+const VARIANT_COUNT: usize = 395;
 
 /// Every entry of a choice list, by list, through an exhaustive match: a new kind
 /// fails to compile here until it is listed.
@@ -1134,6 +1136,8 @@ fn all_messages() -> Vec<Msg> {
             first: "config.toml:3: unknown key `a`".into(),
             more: 2,
         },
+        Msg::ConfigKeyIgnored("config.toml:3: unknown key `a`".into()),
+        Msg::ViewSettings,
     ];
     messages.extend(DIRECTIONS.map(Msg::FocusPane));
     messages.extend(DIRECTIONS.map(Msg::ResizePane));

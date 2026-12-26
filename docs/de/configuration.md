@@ -74,13 +74,22 @@ Datei neu, wenn sich das Ziel ändert. Dasselbe gilt für Design-, Shader-, Prof
 Layout- und Snippet-Dateien.
 
 Ein Fehler in der Datei hält Graphene nicht an. Ein Hinweis oben im Fenster beschreibt
-jedes Problem (klicken Sie darauf, um ihn auszublenden):
+jedes Problem (klicken Sie darauf, um ihn auszublenden; siehe unten, wenn die einzigen
+Probleme unbekannte Einstellungen sind):
 
 - eine Einstellung mit ungültigem Wert behält ihren Standardwert, oder ihren vorherigen
   Wert, wenn die Datei neu geladen wird;
 - eine Zahl außerhalb des Bereichs wird in den Bereich zurückgeholt;
 - eine unbekannte Einstellung wird ignoriert;
 - ein TOML-Syntaxfehler lässt die ganze Datei ignorieren, bis er behoben ist.
+
+Sind die einzigen Probleme unbekannte Einstellungen, nimmt der Hinweis stattdessen die
+neutralen Farben der Befehlspalette an: Er sagt, dass die Einstellung ignoriert wird, und
+bietet **Anzeigen**, das den [Einstellungs-Tab](#einstellungs-tab) öffnet, in dem Sie sie
+[entfernen](#unbekannte-einstellungen-entfernen) können, und **×**, das den Hinweis
+ausblendet. Ein Klick an anderer Stelle des Hinweises bewirkt nichts. Er erscheint bei
+jedem Start wieder, solange die Einstellung in ihrer Datei bleibt. Eine unbekannte
+Einstellung in einer Layout-Datei behält den Fehlerhinweis.
 
 Der Hinweis und der Einstellungs-Tab schreiben diese Fehler in der Sprache der
 Oberfläche (`language`). Das Detail eines TOML-Syntaxfehlers und der Text eines
@@ -166,7 +175,8 @@ eigene Position, bis es geschlossen wird.
   eigenen Sprache genannt (**Français (Canada)**), unabhängig von der Sprache der
   Oberfläche.
 - Probleme in der Datei werden unter der betroffenen Einstellung angezeigt; unbekannte
-  Einstellungen werden oben aufgelistet.
+  Einstellungen werden oben aufgelistet, jede mit ihrer Datei, ihrer Zeile und einer
+  Schaltfläche **Löschen** (siehe [Unbekannte Einstellungen entfernen](#unbekannte-einstellungen-entfernen)).
 - Solange eine Datei einen Syntaxfehler hat, zeigt der Tab ihn und sperrt, was von
   dieser Datei abhängt (die Liste der Tastenkürzel für `keybindings.toml`, die anderen
   Einstellungen, auch die des Abschnitts **Tastatur**, für `config.toml`), bis Sie die Datei von Hand korrigieren.
@@ -174,8 +184,14 @@ eigene Position, bis es geschlossen wird.
 ## Unbekannte Einstellungen entfernen
 
 Einstellungen, die Graphene nicht kennt (ein Tippfehler oder eine Einstellung einer
-älteren Version), werden ignoriert und in der Datei behalten. Das betrifft
-`config.toml` und `keybindings.toml`. Um sie aufzulisten und zu entfernen:
+älteren Version), werden ignoriert und in der Datei behalten, bis Sie sie entfernen.
+
+Der [Einstellungs-Tab](#einstellungs-tab) listet die von `config.toml`,
+`keybindings.toml`, `triggers.toml`, dem verwendeten Design und Ihren Profilen auf.
+**Löschen** entfernt eine davon sofort aus ihrer Datei und behält die Kommentare und die
+Formatierung des Rests bei.
+
+Die Befehlszeile entfernt alle auf einmal aus `config.toml` und `keybindings.toml`:
 
 ```bash
 graphene --prune-config

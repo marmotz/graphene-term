@@ -899,23 +899,22 @@ pub fn build(
     // pane's.
     let mut overlay_rects = Vec::new();
     let mut overlay = Vec::new();
-    if let Some(banner) = &frame.banner {
+    for banner in &frame.banners {
         let color = gpu_color(banner.text, srgb_target);
-        for layout in &banner.layouts {
-            let rect = layout.rect;
-            overlay_rects.push(RectInstance::new(
-                [rect.x, rect.y],
-                [rect.width, rect.height],
-                gpu_color(banner.background, srgb_target),
-            ));
-            for placed in &layout.texts {
-                let characters = placed.text.chars().enumerate().filter(|(_, c)| *c != ' ');
-                overlay.extend(characters.map(|(index, c)| GlyphInstance {
-                    origin: [placed.x + index as f32 * layout.advance, placed.y],
-                    key: GlyphKey::grid(c, base_size, false, false),
-                    color,
-                }));
-            }
+        let layout = &banner.layout;
+        let rect = layout.rect;
+        overlay_rects.push(RectInstance::new(
+            [rect.x, rect.y],
+            [rect.width, rect.height],
+            gpu_color(banner.background, srgb_target),
+        ));
+        for placed in &layout.texts {
+            let characters = placed.text.chars().enumerate().filter(|(_, c)| *c != ' ');
+            overlay.extend(characters.map(|(index, c)| GlyphInstance {
+                origin: [placed.x + index as f32 * layout.advance, placed.y],
+                key: GlyphKey::grid(c, base_size, false, false),
+                color,
+            }));
         }
     }
 

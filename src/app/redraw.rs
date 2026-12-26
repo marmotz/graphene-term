@@ -45,7 +45,7 @@ pub(super) struct FrameKey {
     cursor_visible: bool,
     dimmed: bool,
     lang: Lang,
-    banner: Option<FrameBanner>,
+    banners: Vec<FrameBanner>,
     link: Option<(RowSource, RangeInclusive<Point>)>,
     /// Block under the pointer, whose card offers to mark it.
     hovered: Option<BlockId>,
@@ -220,12 +220,19 @@ impl Session {
         } else {
             None
         };
-        let layouts = self.banner_layouts(&self.shown_banners());
-        let mut banner = (!layouts.is_empty()).then_some(FrameBanner {
-            layouts,
-            background: self.palette.ui.banner_background,
-            text: self.palette.ui.banner_text,
-        });
+        let shown_banners = self.shown_banners();
+        let mut banners: Vec<FrameBanner> = shown_banners
+            .iter()
+            .zip(self.banner_layouts(&shown_banners))
+            .map(|(shown, layout)| {
+                let (background, text) = shown.banner().tone.colors(&self.palette.ui);
+                FrameBanner {
+                    layout,
+                    background,
+                    text,
+                }
+            })
+            .collect();
         let layout = self.shown_layout();
         let active = self.workspace.active_pane_id();
         let several = layout.panes.len() > 1;
@@ -265,7 +272,11 @@ impl Session {
                     .appearances
                     .of_layers(&pane.rule_profiles, pane.profile.as_deref())
                     .palette;
-                let banner = if is_active { banner.take() } else { None };
+                let banners = if is_active {
+                    std::mem::take(&mut banners)
+                } else {
+                    Vec::new()
+                };
                 let lang = self.lang;
                 let key = FrameKey {
                     revision: 0,
@@ -275,7 +286,7 @@ impl Session {
                     cursor_visible: false,
                     dimmed: false,
                     lang,
-                    banner: banner.clone(),
+                    banners: banners.clone(),
                     link: None,
                     hovered: None,
                     assistant: None,
@@ -289,7 +300,7 @@ impl Session {
                     let mut frame = mode.base.clone();
                     frame.with_hints(&mode.rows, &mode.view(), &palette.ui);
                     frame.lang = lang;
-                    frame.banner = banner;
+                    frame.banners = banners;
                     frame
                 });
                 continue;
@@ -321,7 +332,11 @@ impl Session {
             let cursor_visible =
                 !is_active || self.cursor_blink.visible() || self.effects.fades(self.focused);
             let dimmed = several && !is_active;
-            let banner = if is_active { banner.take() } else { None };
+            let banners = if is_active {
+                std::mem::take(&mut banners)
+            } else {
+                Vec::new()
+            };
             let link = link
                 .as_ref()
                 .filter(|(pane, ..)| *pane == id)
@@ -353,7 +368,7 @@ impl Session {
                 cursor_visible,
                 dimmed,
                 lang: self.lang,
-                banner: banner.clone(),
+                banners: banners.clone(),
                 link: link.clone(),
                 hovered,
                 assistant,
@@ -404,7 +419,7 @@ impl Session {
                 if dimmed {
                     frame = frame.dimmed(INACTIVE_PANE_DIM);
                 }
-                frame.banner = banner;
+                frame.banners = banners;
                 frame
             });
         }

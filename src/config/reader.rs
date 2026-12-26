@@ -49,12 +49,38 @@ impl Reader<'_> {
         whole_section: bool,
         span: Option<Range<usize>>,
     ) {
-        let path = section.map_or_else(|| key.to_owned(), |section| format!("{section}.{key}"));
         let segments: Vec<&str> = section
             .into_iter()
             .flat_map(|section| section.split('.'))
             .chain([key])
             .collect();
+        let error_key = key_path(&segments);
+        self.report_unknown_key(section, key, whole_section, span, error_key);
+    }
+
+    /// Like [`Self::unknown_key`], for a key of the entry `index` of the array `section`:
+    /// the key of the error tells which entry holds it (`profiles.rules[1].name`).
+    pub(super) fn unknown_entry_key(
+        &mut self,
+        section: &str,
+        index: usize,
+        key: &str,
+        whole_section: bool,
+        span: Option<Range<usize>>,
+    ) {
+        let error_key = format!("{section}[{index}].{}", key_path(&[key]));
+        self.report_unknown_key(Some(section), key, whole_section, span, error_key);
+    }
+
+    fn report_unknown_key(
+        &mut self,
+        section: Option<&str>,
+        key: &str,
+        whole_section: bool,
+        span: Option<Range<usize>>,
+        error_key: String,
+    ) {
+        let path = section.map_or_else(|| key.to_owned(), |section| format!("{section}.{key}"));
         self.unknown_keys.push(UnknownConfigKey {
             section: section.map(str::to_owned),
             key: key.to_owned(),
@@ -63,7 +89,7 @@ impl Reader<'_> {
         });
         self.error(
             span,
-            Some(key_path(&segments)),
+            Some(error_key),
             ConfigErrorKind::UnknownKey,
             ConfigMsg::UnknownKey(path),
         );
@@ -477,7 +503,7 @@ impl Reader<'_> {
                     "profile" => &mut profile,
                     "when" => &mut when,
                     _ => {
-                        self.unknown_key(Some(PATH), name, false, Some(key.span()));
+                        self.unknown_entry_key(PATH, index, name, false, Some(key.span()));
                         continue;
                     }
                 };
@@ -569,7 +595,7 @@ impl Reader<'_> {
                     "mode" => mode = Some(value),
                     // Not listed in `unknown_keys`: `--prune-config` cannot edit an array.
                     name => {
-                        let key_path = format!("{path}.{name}");
+                        let key_path = format!("{path}.{}", key_path(&[name]));
                         self.error(
                             Some(key.span()),
                             Some(key_path.clone()),
@@ -650,7 +676,7 @@ impl Reader<'_> {
                     "regex" => regex = Some(value),
                     // Not listed in `unknown_keys`: `--prune-config` cannot edit an array.
                     other => {
-                        let key_path = format!("{path}.{other}");
+                        let key_path = format!("{path}.{}", key_path(&[other]));
                         self.error(
                             Some(key.span()),
                             Some(key_path.clone()),

@@ -6,11 +6,14 @@
 
 use semver::Version;
 
-use crate::config::{ConfigError, NotPrivateDir};
+use crate::config::layouts::LAYOUTS_DIR;
+use crate::config::{ConfigError, ConfigErrorKind, NotPrivateDir};
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::renderer;
 use crate::terminal::layout::{CellSize, Rect};
+use crate::theme::palette::UiColors;
 use crate::update::{self, Release};
+use alacritty_terminal::vte::ansi::Rgb;
 
 /// Label of the action closing a banner.
 const CLOSE_SYMBOL: &str = "×";
@@ -21,13 +24,75 @@ pub struct Banner {
     pub text: UiText,
     /// Labels of the click targets, drawn after the text, left to right.
     pub actions: Vec<UiText>,
+    pub tone: BannerTone,
+}
+
+/// What the colors of a banner say.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum BannerTone {
+    /// The banner colors of the theme.
+    #[default]
+    Error,
+    /// The neutral colors of the theme: nothing is wrong enough to alarm.
+    Info,
+}
+
+impl BannerTone {
+    /// Background and text colors of a banner of this tone.
+    pub fn colors(self, ui: &UiColors) -> (Rgb, Rgb) {
+        match self {
+            BannerTone::Error => (ui.banner_background, ui.banner_text),
+            BannerTone::Info => (ui.palette_background, ui.palette_text),
+        }
+    }
+}
+
+/// Click targets of the configuration banner of [`BannerTone::Info`], left to right.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConfigAction {
+    /// Opens the settings, which list the unknown keys, and closes the banner.
+    View,
+    /// Closes the banner.
+    Close,
+}
+
+impl ConfigAction {
+    pub const ALL: [ConfigAction; 2] = [ConfigAction::View, ConfigAction::Close];
+}
+
+/// Whether the settings list `error` with a button to delete it: an unknown key, outside
+/// the layout files, which the settings do not show.
+fn is_listed_unknown_key(error: &ConfigError) -> bool {
+    error.kind == ConfigErrorKind::UnknownKey
+        && error
+            .file
+            .parent()
+            .and_then(|folder| folder.file_name())
+            .is_none_or(|folder| folder != LAYOUTS_DIR)
 }
 
 impl Banner {
     /// Banner reporting configuration errors in `lang`: the first one, plus the count
     /// of the others when there are several. `None` when there is no error.
+    ///
+    /// When every error is an unknown key listed by the settings, the banner is of
+    /// [`BannerTone::Info`], says that the key is ignored and has the actions of
+    /// [`ConfigAction`].
     pub fn config_errors(errors: &[ConfigError], lang: Lang) -> Option<Self> {
-        let first = errors.first()?.text(lang);
+        let mut first = errors.first()?.text(lang);
+        let (tone, actions) = if errors.iter().all(is_listed_unknown_key) {
+            first = i18n::text(lang, &Msg::ConfigKeyIgnored(first.into()));
+            let actions = ConfigAction::ALL
+                .iter()
+                .map(|action| match action {
+                    ConfigAction::View => i18n::text(lang, &Msg::ViewSettings),
+                    ConfigAction::Close => UiText::symbol(CLOSE_SYMBOL),
+                })
+                .collect();
+            (BannerTone::Info, actions)
+        } else {
+            (BannerTone::Error, Vec::new())
+        };
         let text = match errors.len() - 1 {
             0 => first,
             more => i18n::text(
@@ -40,8 +105,19 @@ impl Banner {
         };
         Some(Self {
             text,
-            actions: Vec::new(),
+            actions,
+            tone,
         })
+    }
+
+    /// What a click on this configuration banner asks: `None` to leave it, else the
+    /// action to run. A banner of [`BannerTone::Error`] is closed by any click.
+    pub fn config_press(&self, hit: BannerHit) -> Option<ConfigAction> {
+        match (self.tone, hit) {
+            (BannerTone::Error, _) => Some(ConfigAction::Close),
+            (BannerTone::Info, BannerHit::Action(index)) => ConfigAction::ALL.get(index).copied(),
+            (BannerTone::Info, BannerHit::Body) => None,
+        }
     }
 }
 
@@ -58,6 +134,7 @@ impl Banner {
                     UpdateAction::Close => UiText::symbol(CLOSE_SYMBOL),
                 })
                 .collect(),
+            tone: BannerTone::Error,
         }
     }
 }
@@ -77,6 +154,7 @@ impl Banner {
         Self {
             text: i18n::text(lang, &msg),
             actions: vec![UiText::symbol(CLOSE_SYMBOL)],
+            tone: BannerTone::Error,
         }
     }
 }
@@ -94,6 +172,7 @@ impl Banner {
                     RestartAction::Close => UiText::symbol(CLOSE_SYMBOL),
                 })
                 .collect(),
+            tone: BannerTone::Error,
         }
     }
 }
@@ -114,6 +193,7 @@ impl Banner {
                 },
             ),
             actions: vec![UiText::symbol(CLOSE_SYMBOL)],
+            tone: BannerTone::Error,
         }
     }
 }
@@ -125,6 +205,7 @@ impl Banner {
         Self {
             text: i18n::text(lang, &Msg::TmuxTooOld(version.map(str::to_owned))),
             actions: vec![UiText::symbol(CLOSE_SYMBOL)],
+            tone: BannerTone::Error,
         }
     }
 }

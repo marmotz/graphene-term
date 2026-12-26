@@ -865,6 +865,8 @@ more-config-errors = { $more ->
     [one] { $first } (+{ $more } weiterer)
    *[other] { $first } (+{ $more } weitere)
 }
+config-key-ignored = { $error }, wird ignoriert
+view-settings = Anzeigen
 
 ## Settings lists
 

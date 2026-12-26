@@ -27,7 +27,7 @@ fn frame(background: u8) -> Frame {
         ligature_break: None,
         anchor: None,
         background: color,
-        banner: None,
+        banners: Vec::new(),
         lang: Lang::EnUs,
         images: Vec::new(),
         progress_colors: crate::terminal::progress::ProgressColors {

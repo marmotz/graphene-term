@@ -1826,6 +1826,11 @@ pub enum Msg {
         first: String,
         more: usize,
     },
+    /// Banner of unknown keys only: the first error, as written, followed by what becomes
+    /// of the key.
+    ConfigKeyIgnored(String),
+    /// Action of that banner: opens the settings.
+    ViewSettings,
     // Settings lists.
     /// An entry of a choice list of the settings, for the value it writes.
     Choice(ChoiceMsg),
@@ -3017,6 +3022,11 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             args.set("more", *more);
             "more-config-errors"
         }
+        Msg::ConfigKeyIgnored(error) => {
+            args.set("error", error.as_str());
+            "config-key-ignored"
+        }
+        Msg::ViewSettings => "view-settings",
         Msg::Choice(choice) => choice_fluent(*choice, &mut args),
     };
     (id, args)
