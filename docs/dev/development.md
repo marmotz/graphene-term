@@ -320,6 +320,9 @@ captured window, and the script stops when that window loses the focus. Check bo
 images by eye before committing them; `tests/screenshots_script.rs` covers the script
 with a fake `cargo`, `graphene`, `xdotool` and `import`.
 
+`node scripts/changeset.mjs release` runs this script before its first write (see
+[Releases](#releases)).
+
 ## Manual check of input methods
 
 The input method cannot be driven from the tests: check it by hand after changes to
@@ -371,7 +374,8 @@ Intel macOS. To release:
 
 1. On `develop`, run `node scripts/changeset.mjs release`. It computes the version from the
    changesets and updates `changelog.toml`, the Markdown changelogs, `Cargo.toml` and
-   `Cargo.lock`.
+   `Cargo.lock`. It first captures the [README screenshots](#readme-screenshots): a failed
+   capture changes no file, and `--no-screenshots` releases without them.
 2. Review the diff, reword `changelog.toml` if needed (then run
    `node scripts/changeset.mjs render`), and commit it as `Bump to vX.Y.Z`.
 3. Merge `develop` into `main`, then create and push a `vX.Y.Z` tag on that commit.

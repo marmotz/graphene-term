@@ -42,12 +42,12 @@ _tâches créées, voir [technical.md](bugs/paste-control-characters/technical.m
 
 ### README périmé et sans image ·  [overview](bugs/readme-outdated/overview.md)
 
-_tâches créées, voir [technical.md](bugs/readme-outdated/technical.md)_ — 1/4 tasks done
+_tâches créées, voir [technical.md](bugs/readme-outdated/technical.md)_ — 2/4 tasks done
 
 | Done | Issue                                                       | Title                                                          | Blocked by |
 |------|-------------------------------------------------------------|----------------------------------------------------------------|------------|
 | [x]  | [#554](https://github.com/marmotz/graphene-term/issues/554) | Script that captures the README screenshots                    | —          |
-| [ ]  | [#555](https://github.com/marmotz/graphene-term/issues/555) | Capture the screenshots during the release                     | #554       |
+| [x]  | [#555](https://github.com/marmotz/graphene-term/issues/555) | Capture the screenshots during the release                     | #554       |
 | [ ]  | [#556](https://github.com/marmotz/graphene-term/issues/556) | Show the light and dark screenshots in the READMEs             | #554       |
 | [ ]  | [#557](https://github.com/marmotz/graphene-term/issues/557) | Refresh the README comparison and drop the performance figures | —          |
 
