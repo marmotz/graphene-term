@@ -1536,7 +1536,8 @@ Renderer::render(pane frames, interface rects)
   while the command runs. Each block records
   the host of the level it was opened in (`Block::host`).
   `ssh-mode;<id>;<user@host>;<connection token>` and
-  `unsupported;<user@host>;<reason>` (reason cut at 64 characters) are queued as `SshEvent`s for the UI thread, which
+  `unsupported;<user@host>;<reason>` (reason cut at 64 characters, without control or
+  invisible characters) are queued as `SshEvent`s for the UI thread, which
   answers the former (see below) and shows a banner for the latter. A mode request carries
   `from`, the host of the connection which signed it (none from the local shell), that the
   dialog names under its title; announced hosts lose their control and invisible

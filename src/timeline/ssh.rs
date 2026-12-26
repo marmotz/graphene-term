@@ -158,13 +158,13 @@ pub(super) fn connection_token(field: &[u8]) -> Option<String> {
 }
 
 /// The reason of `unsupported`, text of the host shown in a banner: bounded, without
-/// control characters.
+/// control or invisible characters.
 fn reason(field: &[u8]) -> Option<String> {
     let reason = text(field)?;
     Some(
         reason
             .chars()
-            .filter(|c| !c.is_control())
+            .filter(|&c| !c.is_control() && !is_invisible(c))
             .take(MAX_REASON_LEN)
             .collect(),
     )

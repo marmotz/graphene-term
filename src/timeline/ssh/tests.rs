@@ -365,6 +365,23 @@ fn the_reason_of_unsupported_is_bounded_and_printable() {
 }
 
 #[test]
+fn the_reason_of_unsupported_has_no_invisible_character() {
+    let mut session = linked();
+    let reason = "\u{202e}wri\u{200b}te\u{2066}\u{feff}";
+    session.feed(&from(
+        TOKEN_A,
+        &format!("unsupported;{};{}", b64("me@prod"), b64(reason)),
+    ));
+    assert_eq!(
+        session.timeline.take_ssh_events(),
+        [SshEvent::Unsupported {
+            host: "me@prod".to_owned(),
+            reason: "write".to_owned()
+        }]
+    );
+}
+
+#[test]
 fn a_host_cannot_end_its_connection_nor_set_the_local_variables() {
     let mut session = linked();
     // The connection stays open, so that no block of the host passes for a local one.
