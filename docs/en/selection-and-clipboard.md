@@ -77,6 +77,29 @@ program never takes a part of it as a key press. When some are removed, a small 
 the bottom right corner of the panes says so; it closes after 5 seconds, or when you click
 it.
 
+### Pasting several lines
+
+A program which does not protect pastes runs each pasted line as it arrives. When the
+text to paste holds a line break, even a single one at its end, and such a program would
+receive it, Graphene asks first: the dialog shows the first eight lines and counts the
+others. This covers the clipboard, the primary selection and **Insert** of the
+[hints](hints.md#the-action-menu); snippets and the commands of the
+[assistant](assistant.md) are not concerned.
+
+| Key                       | In the dialog                       |
+|---------------------------|-------------------------------------|
+| `Enter`                   | Presses the highlighted button      |
+| `Tab`, `Shift+Tab`, arrows | Move the highlight                  |
+| `Escape`                  | Cancels                             |
+| `Space`                   | Checks **Don't ask again**          |
+
+**Cancel** is highlighted when the dialog opens, so `Enter` pastes nothing by itself: click
+**Paste**, or move to it first. While input is
+[broadcast](tabs-and-panes.md#broadcast), one dialog covers every pane. **Don't ask again**
+takes effect when you paste; **Confirm multi-line pastes**, in the **Selection** section of
+the settings (`clipboard.confirm_paste` in the
+[configuration](configuration.md#clipboard)), brings the question back.
+
 ## Dropping files
 
 Drop a file or a folder on the window to insert its path where you are typing. The path

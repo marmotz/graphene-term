@@ -175,7 +175,7 @@ haben, und eingeklappte Snippet-Ordner bleiben eingeklappt. Jedes Fenster behäl
 eigene Position, bis es geschlossen wird.
 
 - Die Einstellungen stehen in Rahmen. **Fenster**, **Cursor**, **Benachrichtigungen**
-  und **Quick terminal** haben mehrere, mit Titeln.
+  und **Quick terminal** haben mehrere, mit Titeln, ebenso **Auswahl**.
 - Der Cursor-Effekt steht auch unter **Cursor**, der Fenster-Effekt und sein Bereich auch
   unter **Fenster**: Es sind dieselben Einstellungen wie unter **Effekte**.
 - Unter jeder Einstellung sagt eine kurze Zeile, was sie bewirkt, und nennt ihren
@@ -325,6 +325,12 @@ word_separators = ",│`|\"' ()[]{}<>\t"
 
 `:` steht nicht in der Liste, sodass eine URL oder ein `host:port` mit einem Doppelklick
 ganz ausgewählt wird.
+
+### `[clipboard]`
+
+| Einstellung | Standard | Werte |
+|---|---|---|
+| `confirm_paste` | `true` | `true` oder `false`: nachfragen, bevor mehrere Zeilen in ein Programm eingefügt werden, das jede sofort ausführen würde. Siehe [Mehrere Zeilen einfügen](selection-and-clipboard.md#mehrere-zeilen-einfügen). |
 
 ### `[tabs]`
 

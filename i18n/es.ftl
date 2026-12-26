@@ -239,6 +239,7 @@ settings-field = { $field ->
     [keyboard-sequence-timeout] Tiempo entre las teclas de una secuencia (ms)
     [keyboard-key-hints-delay] Espera antes de la ayuda de teclas (ms)
     [word-separators] Separadores de palabras
+    [confirm-paste] Confirmar el pegado de varias líneas
     [tab-position] Posición
     [theme-follow] Seguir la apariencia del sistema
     [theme-name] Tema
@@ -281,6 +282,7 @@ settings-group = { $group ->
     [effects] Efectos
     [closing] Cierre
     [remote-control] Control remoto
+    [clipboard] Portapapeles
     [triggers] Activadores
     [limits] Límites
     [display] Visualización
@@ -320,6 +322,7 @@ settings-field-hint = { $field ->
     [keyboard-sequence-timeout] Tiempo para pulsar la siguiente tecla de una secuencia; 0 espera sin límite. Por defecto: { $default }.
     [keyboard-key-hints-delay] Espera antes de mostrar las teclas siguientes de una secuencia o de un modo. Por defecto: { $default }.
     [word-separators] Caracteres que terminan una palabra al hacer doble clic.
+    [confirm-paste] Pregunta antes de pegar varias líneas en un programa que ejecutaría cada una al momento. Predeterminado: activado.
     [tab-position] Borde de la ventana donde está la barra de pestañas. Predeterminado: arriba.
     [theme-follow] Cambia entre un tema claro y uno oscuro con el sistema. Predeterminado: desactivado.
     [theme-name] Tema del terminal y de la interfaz. Predeterminado: Graphene Night.
@@ -686,6 +689,20 @@ cancel = Cancelar
 keep-in-background = Mantener en segundo plano
 stop-all = Detener todo
 dont-ask-again = No volver a preguntar
+
+## Diálogo antes de pegar varias líneas
+
+# $count: las líneas del texto.
+paste-dialog-title = { $count ->
+    [one] ¿Pegar { $count } línea?
+   *[other] ¿Pegar { $count } líneas?
+}
+paste-dialog-message = El programa puede ejecutar cada línea en cuanto la reciba.
+# $count: las líneas que la vista previa no muestra.
+preview-more-lines = { $count ->
+    [one] + { $count } línea
+   *[other] + { $count } líneas
+}
 
 ssh-dialog-title = Integración del shell en { $host }
 ssh-dialog-message = Bloques de comandos en este host. La elección se recuerda; Esc conecta sin ellos.

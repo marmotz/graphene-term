@@ -83,6 +83,29 @@ Zeilenumbrüchen, damit das Programm nie einen Teil davon als Tastendruck auffas
 entfernt, weist ein kleiner Hinweis unten rechts in den Bereichen darauf hin; er schließt
 sich nach 5 Sekunden oder wenn du darauf klickst.
 
+### Mehrere Zeilen einfügen
+
+Ein Programm, das Einfügungen nicht schützt, führt jede eingefügte Zeile sofort beim
+Eintreffen aus. Enthält der einzufügende Text einen Zeilenumbruch, auch nur einen am Ende,
+und würde ein solches Programm ihn erhalten, fragt Graphene zuerst nach: Der Dialog zeigt
+die ersten acht Zeilen und zählt die übrigen. Das betrifft die Zwischenablage, die primäre
+Auswahl und **Einfügen** der [Hints](hints.md#das-aktionsmenü); Snippets und die Befehle
+des [Assistenten](assistant.md) sind nicht betroffen.
+
+| Taste                             | Im Dialog                            |
+|-----------------------------------|--------------------------------------|
+| `Eingabetaste`                    | Drückt die hervorgehobene Schaltfläche |
+| `Tab`, `Umschalt+Tab`, Pfeiltasten | Verschieben die Hervorhebung         |
+| `Esc`                             | Bricht ab                            |
+| `Leertaste`                       | Markiert **Nicht mehr fragen**       |
+
+Beim Öffnen ist **Abbrechen** hervorgehoben, die `Eingabetaste` allein fügt also nichts
+ein: Klicke auf **Einfügen** oder gehe zuerst dorthin. Während die
+[Broadcast](tabs-and-panes.md#broadcast) läuft, gilt ein Dialog für alle Bereiche.
+**Nicht mehr fragen** wirkt, wenn du einfügst; **Mehrzeiliges Einfügen bestätigen** im
+Abschnitt **Auswahl** der Einstellungen (`clipboard.confirm_paste` in der
+[Konfiguration](configuration.md#clipboard)) stellt die Nachfrage wieder her.
+
 ## Dateien ablegen
 
 Legen Sie eine Datei oder einen Ordner auf dem Fenster ab, um den Pfad dort einzufügen, wo

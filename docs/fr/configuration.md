@@ -173,7 +173,8 @@ dossiers de snippets repliés le restent. Chaque fenêtre garde sa propre positi
 sa fermeture.
 
 - Les paramètres sont présentés dans des cadres. **Fenêtre**, **Curseur**,
-  **Notifications** et **Quick terminal** en ont plusieurs, avec des titres.
+  **Notifications** et **Quick terminal** en ont plusieurs, avec des titres, tout comme
+  **Sélection**.
 - L'effet du curseur est aussi dans **Curseur**, l'effet de fenêtre et sa zone aussi
   dans **Fenêtre** : ce sont les mêmes paramètres que dans **Effets**.
 - Sous chaque paramètre, une ligne courte dit ce qu'il fait et donne sa valeur par
@@ -323,6 +324,12 @@ word_separators = ",│`|\"' ()[]{}<>\t"
 
 `:` n'est pas dans la liste : une URL ou un `hôte:port` est donc sélectionné en entier
 par un double clic.
+
+### `[clipboard]`
+
+| Paramètre | Défaut | Valeurs |
+|---|---|---|
+| `confirm_paste` | `true` | `true` ou `false` : demander avant de coller plusieurs lignes dans un programme qui les exécuterait une à une. Voir [Coller plusieurs lignes](selection-and-clipboard.md#coller-plusieurs-lignes). |
 
 ### `[tabs]`
 

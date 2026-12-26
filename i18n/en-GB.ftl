@@ -20,6 +20,7 @@ settings-group = { $group ->
     [effects] Effects
     [closing] Closing
     [remote-control] Remote control
+    [clipboard] Clipboard
     [triggers] Triggers
     [limits] Limits
     [display] Display

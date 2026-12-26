@@ -4069,6 +4069,7 @@ fn the_box_titles_are_highlighted() {
     for (section, title) in [
         (SettingsSection::Window, SettingsGroup::Closing),
         (SettingsSection::Window, SettingsGroup::RemoteControl),
+        (SettingsSection::Selection, SettingsGroup::Clipboard),
         (SettingsSection::Links, SettingsGroup::OpenRules),
         (SettingsSection::Hints, SettingsGroup::HintPatterns),
         (SettingsSection::Ssh, SettingsGroup::Hosts),

@@ -106,7 +106,8 @@ src/
     control.rs       remote control: the actions the server asks for `graphene ctl` (open, split,
                      close, focus, type, read), the window described with the ids of its tabs and panes,
                      its events told while `graphene ctl watch` runs
-    copy_paste.rs    clipboard and primary selection, paste fan-out to the broadcast targets
+    copy_paste.rs    clipboard and primary selection, paste fan-out to the broadcast targets,
+                     paste held for the user's answer
     effects.rs       Effects: what the cursor effect paints and when its next frame is due
     egui.rs          egui layer of the session: created for a view and dropped without any,
                      route of the window events between egui and the window (pure), events
@@ -377,8 +378,10 @@ src/
       command_palette.rs  palette entries and their descriptions, fuzzy matching, keys, layout
                           with the foot, recent actions file (pure)
       context_menu.rs  pane and tab context menus: entries, submenus, keys, layout (pure)
-      dialog.rs        close confirmation (targeted panes, messages) and ssh mode dialog:
-                       box layout, hit-testing, keys (pure)
+      dialog.rs        close confirmation (targeted panes, messages), ssh mode dialog and the
+                       box of every dialog: preview, buttons, hit-testing, keys (pure)
+      dialog/guard.rs  an action held until the user allows it: texts, preview, focus of
+                       the buttons, keys (pure)
       pane_bar.rs      pane title bar: bar / content split, title and close button layout,
                        hit-testing, press routing (pure)
       key_hints.rs     layout of the mode badge and of the list of the next keys (pure)
@@ -757,7 +760,7 @@ and HTTP code (`update::fetch_latest`) stay thin.
   without highlighting them. They are not in the recent actions file. `Ctrl+Shift+S`
   (`Action::Snippets`, outside `Action::ALL` like the palette) opens a palette reduced
   to the snippets, with its own search hint. Choosing a snippet without parameter pastes
-  it (`Session::paste_text`, so at the cursor of the prompt and to the broadcast).
+  it (`Session::insert_untyped`, so at the cursor of the prompt and to the broadcast).
 - Choosing a snippet with parameters (`Snippet::insertion` gives `None`) replaces the
   palette by `Overlay::SnippetPopup(snippets::fill::SnippetFill)`. The model (pure) holds
   one `input::line_edit::LineEdit` per parameter (`Snippet::fields`: declaration
@@ -768,7 +771,7 @@ and HTTP code (`update::fetch_latest`) stay thin.
   (`PopupHit`; every one line field turns a click into an offset with
   `line_edit::offset_at`). Copy, cut, paste and select all go through `line_edit::classify`, as in the
   palette, and the popup highlights the selected cells only. `Session::snippet_popup_outcome` closes the overlay and pastes with
-  `Session::paste_text`, as for a snippet without parameter. Nothing is written in the
+  `Session::insert_untyped`, as for a snippet without parameter. Nothing is written in the
   terminal before. `SnippetPopupLayout` is laid out like the palette (`TOP`, `PADDING`)
   but `WIDTH` wide: title and description, the command on a grid of fixed-width columns
   (`SnippetFill::pieces` put cell by cell, wide characters on two columns, wrapped at the
@@ -1290,11 +1293,24 @@ Renderer::render(pane frames, interface rects)
   window that appears (`App::resumed`, or `App::show_quick` for a quick terminal started
   hidden) takes them (`App::show_pending_whats_new`) and opens the help panel on the
   version log (`Session::show_changelog`).
-- Snippets (`app/overlays.rs`) and the Insert action of the hints (`app/hints.rs`) paste
-  through `Session::insert_untyped` (`app/copy_paste.rs`): a text holding hidden
-  characters reaches no pane and `Session.refused_text` holds its `hidden::excerpt`, shown
-  by `Shown::Refused` until closed or until another one is inserted. The clipboard keeps
-  `paste_text`, which does not check.
+- Snippets (`app/overlays.rs`, `Session::insert_untyped`) and the Insert action of the
+  hints (`app/hints.rs`) go through `Session::accept_untyped` (`app/copy_paste.rs`): a
+  text holding hidden characters reaches no pane and `Session.refused_text` holds its
+  `hidden::excerpt`, shown by `Shown::Refused` until closed or until another one is
+  inserted. The clipboard is not checked.
+- Text from outside (clipboard, primary selection, the hint insert) goes through
+  `Session::paste_external`. It is held when `clipboard.confirm_paste` is on, the text has
+  a line break (`\n` or `\r`) and a target pane is not in bracketed paste mode:
+  `Overlay::Guard(GuardRequest)` (`chrome::dialog::guard`, laid out by
+  `DialogLayout::guard`) keeps the text and the target panes, frozen at that moment, one
+  dialog for the whole broadcast. It is never opened over another overlay (the paste is
+  dropped), and it closes once none of its targets is left. "Cancel" has the focus when it
+  opens (`GuardRequest.focus`): `Enter` gives the focused button, `Tab` and the arrows move
+  it, `Escape` cancels, `Space` toggles "Don't ask again", which writes
+  `clipboard.confirm_paste = false` only when the paste is allowed. Snippets, dropped
+  paths (`Session::paste_text`) and the commands of the assistant are sent at once. The
+  check is made in the session rather than in `Pane::send_paste`, which has no overlay and
+  would ask once per pane of a broadcast.
 - Banners stack in the order of `banner::Shown`. `Session.ssh_unsupported` holds the last
   `ssh` host without command blocks (`Shown::Ssh`, after the configuration errors), with
   the reason sent by the bootstrap script; only its "×" closes it.

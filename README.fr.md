@@ -57,6 +57,9 @@ panneaux.
 - **Méthodes de saisie (IME)** : texte chinois, japonais et coréen, emoji et caractères
   composés, composés au curseur et dans la palette de commandes :
   [méthodes de saisie](docs/fr/input-editor.md#méthodes-de-saisie-ime).
+- **Confirmation des collages** : un texte avec un saut de ligne, collé dans un programme
+  qui exécuterait chaque ligne aussitôt, est d'abord montré et attend votre accord :
+  [coller plusieurs lignes](docs/fr/selection-and-clipboard.md#coller-plusieurs-lignes).
 - **Glisser-déposer** : un fichier ou un dossier déposé sur le terminal insère son chemin,
   protégé pour le shell :
   [déposer des fichiers](docs/fr/selection-and-clipboard.md#déposer-des-fichiers).

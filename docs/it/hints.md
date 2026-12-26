@@ -47,6 +47,7 @@ I colori della modalità si impostano con il
 **Inserisci** non incolla nulla quando il testo contiene [caratteri nascosti](snippets.md#caratteri-nascosti),
 che un programma può aver stampato perché si legga diversamente: un banner lo segnala e mostra
 la parte interessata, e `×` lo chiude. **Copia** non è interessato.
+Un testo di più righe può essere [prima confermato](selection-and-clipboard.md#incollare-più-righe).
 
 ## Selezionare più elementi
 

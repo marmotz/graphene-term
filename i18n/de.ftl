@@ -239,6 +239,7 @@ settings-field = { $field ->
     [keyboard-sequence-timeout] Zeit zwischen den Tasten einer Folge (ms)
     [keyboard-key-hints-delay] Verzögerung der Tastenhilfe (ms)
     [word-separators] Worttrennzeichen
+    [confirm-paste] Mehrzeiliges Einfügen bestätigen
     [tab-position] Position
     [theme-follow] Dem Erscheinungsbild des Systems folgen
     [theme-name] Design
@@ -281,6 +282,7 @@ settings-group = { $group ->
     [effects] Effekte
     [closing] Schließen
     [remote-control] Fernsteuerung
+    [clipboard] Zwischenablage
     [triggers] Auslöser
     [limits] Grenzen
     [display] Anzeige
@@ -320,6 +322,7 @@ settings-field-hint = { $field ->
     [keyboard-sequence-timeout] Zeit für die nächste Taste einer Folge; 0 wartet unbegrenzt. Standard: { $default }.
     [keyboard-key-hints-delay] Wartezeit, bevor die nächsten Tasten einer Folge oder eines Modus aufgelistet werden. Standard: { $default }.
     [word-separators] Zeichen, die bei einem Doppelklick ein Wort beenden.
+    [confirm-paste] Fragt nach, bevor mehrere Zeilen in ein Programm eingefügt werden, das jede sofort ausführen würde. Standard: an.
     [tab-position] Fensterrand, an dem die Tableiste liegt. Standard: oben.
     [theme-follow] Wechselt mit dem System zwischen einem hellen und einem dunklen Theme. Standard: aus.
     [theme-name] Theme des Terminals und der Oberfläche. Standard: Graphene Night.
@@ -686,6 +689,20 @@ cancel = Abbrechen
 keep-in-background = Im Hintergrund behalten
 stop-all = Alle beenden
 dont-ask-again = Nicht mehr fragen
+
+## Dialog vor dem Einfügen mehrerer Zeilen
+
+# $count: die Zeilen des Textes.
+paste-dialog-title = { $count ->
+    [one] { $count } Zeile einfügen?
+   *[other] { $count } Zeilen einfügen?
+}
+paste-dialog-message = Das Programm führt möglicherweise jede Zeile sofort beim Empfang aus.
+# $count: die Zeilen, die die Vorschau auslässt.
+preview-more-lines = { $count ->
+    [one] + { $count } Zeile
+   *[other] + { $count } Zeilen
+}
 
 ssh-dialog-title = Shell-Integration auf { $host }
 ssh-dialog-message = Befehlsblöcke auf diesem Host. Die Wahl wird gemerkt; Esc verbindet ohne.

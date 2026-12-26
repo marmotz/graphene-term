@@ -539,6 +539,7 @@ impl App {
             ime_area: None,
             layout_sync: LayoutSync::default(),
             on_close: self.config.window.on_close,
+            confirm_paste: self.config.clipboard.confirm_paste,
             ssh: self.config.ssh.clone(),
             ssh_requests: Default::default(),
             keep_programs: false,

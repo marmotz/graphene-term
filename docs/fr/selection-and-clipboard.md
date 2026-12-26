@@ -80,6 +80,29 @@ de ligne : le programme n'en prend ainsi jamais une partie pour une frappe au cl
 caractères sont retirés, un petit encart en bas à droite des panneaux le signale ; il se
 ferme au bout de 5 secondes, ou d'un clic.
 
+### Coller plusieurs lignes
+
+Un programme qui ne protège pas les collages exécute chaque ligne collée dès qu'elle
+arrive. Quand le texte à coller contient un saut de ligne, même un seul à la fin, et qu'un
+tel programme le recevrait, Graphene demande d'abord : le dialogue montre les huit
+premières lignes et compte les autres. Cela concerne le presse-papiers, la sélection
+primaire et **Insérer** des [hints](hints.md#le-menu-daction) ; les snippets et les
+commandes de l'[assistant](assistant.md) ne sont pas concernés.
+
+| Touche                        | Dans le dialogue                      |
+|-------------------------------|---------------------------------------|
+| `Entrée`                      | Active le bouton en surbrillance      |
+| `Tab`, `Maj+Tab`, les flèches | Déplacent la surbrillance             |
+| `Échap`                       | Annule                                |
+| `Espace`                      | Coche **Ne plus demander**            |
+
+**Annuler** est en surbrillance à l'ouverture : `Entrée` ne colle donc rien à elle seule,
+cliquez sur **Coller** ou allez d'abord dessus. Pendant la
+[diffusion](tabs-and-panes.md#diffusion), un seul dialogue vaut pour tous les panneaux.
+**Ne plus demander** prend effet quand vous collez ; **Confirmer les collages de plusieurs
+lignes**, dans la section **Sélection** des paramètres (`clipboard.confirm_paste` dans la
+[configuration](configuration.md#clipboard)), rétablit la question.
+
 ## Déposer des fichiers
 
 Déposez un fichier ou un dossier sur la fenêtre pour insérer son chemin là où vous tapez.

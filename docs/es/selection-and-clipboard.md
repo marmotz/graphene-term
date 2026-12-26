@@ -82,6 +82,29 @@ saltos de línea, para que el programa nunca tome una parte por una pulsación d
 eliminan algunos, un pequeño aviso en la esquina inferior derecha de los paneles lo indica;
 se cierra a los 5 segundos, o al hacer clic en él.
 
+### Pegar varias líneas
+
+Un programa que no protege el pegado ejecuta cada línea pegada en cuanto llega. Cuando el
+texto que se va a pegar contiene un salto de línea, aunque sea solo uno al final, y un
+programa así lo recibiría, Graphene pregunta antes: el diálogo muestra las ocho primeras
+líneas y cuenta las demás. Esto incluye el portapapeles, la selección primaria e
+**Insertar** de los [hints](hints.md#el-menú-de-acciones); los snippets y los comandos del
+[asistente](assistant.md) no se ven afectados.
+
+| Tecla                          | En el diálogo                       |
+|--------------------------------|-------------------------------------|
+| `Intro`                        | Pulsa el botón resaltado            |
+| `Tab`, `Mayús+Tab`, flechas    | Mueven el resaltado                 |
+| `Esc`                          | Cancela                             |
+| `Espacio`                      | Marca **No volver a preguntar**     |
+
+**Cancelar** está resaltado al abrirse el diálogo, así que `Intro` por sí solo no pega
+nada: haz clic en **Pegar** o ve primero hasta él. Con la
+[difusión](tabs-and-panes.md#difusión), un solo diálogo vale para todos los paneles. **No
+volver a preguntar** surte efecto al pegar; **Confirmar el pegado de varias líneas**, en la
+sección **Selección** de los ajustes (`clipboard.confirm_paste` en la
+[configuración](configuration.md#clipboard)), recupera la pregunta.
+
 ## Soltar archivos
 
 Suelte un archivo o una carpeta en la ventana para insertar su ruta donde está

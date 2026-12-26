@@ -52,6 +52,9 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **Input methods (IME)**: Chinese, Japanese and Korean text, emoji and composed
   characters, composed at the cursor and in the command palette:
   [input methods](docs/en/input-editor.md#input-methods-ime).
+- **Paste confirmation**: a text with a line break, pasted into a program which would run
+  each line at once, is shown first and waits for your agreement:
+  [pasting several lines](docs/en/selection-and-clipboard.md#pasting-several-lines).
 - **Drag and drop**: a file or a folder dropped on the terminal inserts its path, quoted
   for the shell:
   [dropping files](docs/en/selection-and-clipboard.md#dropping-files).

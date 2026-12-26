@@ -525,3 +525,118 @@ fn replacing_a_layout_offers_cancel_and_replace() {
     assert_eq!(buttons, [(Answer::Cancel, false), (Answer::Replace, true)]);
     assert!(layout.title.to_string().contains("dev"));
 }
+
+const MONO: UiMetrics = UiMetrics {
+    line_height: 16.0,
+    scale: 1.0,
+};
+
+fn guard_layout(request: &GuardRequest, window_width: f32, window_height: f32) -> DialogLayout {
+    DialogLayout::guard(
+        request,
+        Lang::EnUs,
+        window(window_width, window_height),
+        METRICS,
+        MONO,
+        |_, text| width(text),
+    )
+}
+
+fn pasted(text: &str) -> GuardRequest {
+    GuardRequest::paste(text.to_owned(), vec![PaneId(1)])
+}
+
+/// Whether `inner` lies inside `outer`.
+fn inside(inner: Rect, outer: Rect) -> bool {
+    inner.x >= outer.x
+        && inner.y >= outer.y
+        && inner.x + inner.width <= outer.x + outer.width
+        && inner.y + inner.height <= outer.y + outer.height
+}
+
+#[test]
+fn a_paste_dialog_frames_its_preview_between_the_message_and_the_box() {
+    let layout = guard_layout(&pasted("cd /tmp\nls\n"), 1000.0, 600.0);
+    let preview = layout.preview.as_ref().expect("a preview");
+    let lines: Vec<_> = preview
+        .lines
+        .iter()
+        .map(|(line, _)| line.as_str())
+        .collect();
+    assert_eq!(lines, ["cd /tmp", "ls"]);
+    assert_eq!(preview.more, None);
+    assert!(inside(preview.rect, layout.rect));
+    assert!(preview.rect.y >= layout.message_y + METRICS.line_height);
+    assert_eq!(preview.lines[1].1 - preview.lines[0].1, MONO.line_height);
+    assert!(preview.lines[1].1 + MONO.line_height <= preview.rect.y + preview.rect.height);
+    let check = layout.check.as_ref().expect("Don't ask again");
+    assert!(check.square.y >= preview.rect.y + preview.rect.height);
+    for button in &layout.buttons {
+        assert!(button.rect.y >= check.square.y + check.square.height);
+        assert!(inside(button.rect, layout.rect));
+    }
+}
+
+#[test]
+fn a_paste_dialog_highlights_the_focused_button() {
+    let mut request = pasted("ls\n");
+    let highlighted = |request: &GuardRequest| -> Vec<(String, Answer, bool)> {
+        guard_layout(request, 1000.0, 600.0)
+            .buttons
+            .iter()
+            .map(|b| (b.label.to_string(), b.answer, b.default))
+            .collect()
+    };
+    assert_eq!(
+        highlighted(&request),
+        [
+            ("Cancel".to_owned(), Answer::Cancel, true),
+            ("Paste".to_owned(), Answer::Accept, false)
+        ]
+    );
+    request.key(&Key::Named(NamedKey::Tab));
+    assert!(highlighted(&request)[1].2);
+}
+
+#[test]
+fn a_long_paste_counts_the_lines_left_out_under_the_preview() {
+    let text = "ls\n".repeat(20);
+    let layout = guard_layout(&pasted(&text), 1000.0, 600.0);
+    let preview = layout.preview.expect("a preview");
+    assert_eq!(preview.lines.len(), 8);
+    let (notice, y) = preview.more.expect("a notice");
+    assert_eq!(notice.to_string(), "+ 12 lines");
+    assert!(y >= preview.lines[7].1 + MONO.line_height);
+    assert!(y + METRICS.line_height <= preview.rect.y + preview.rect.height);
+}
+
+#[test]
+fn a_short_window_shows_fewer_lines_and_counts_the_others() {
+    let text = "ls\n".repeat(8);
+    let layout = guard_layout(&pasted(&text), 1000.0, 300.0);
+    assert!(layout.rect.y >= 0.0 && layout.rect.height <= 300.0);
+    let preview = layout.preview.expect("a preview");
+    assert!(preview.lines.len() < 8);
+    let (notice, _) = preview.more.expect("a notice");
+    assert_eq!(
+        notice.to_string(),
+        format!("+ {} lines", 8 - preview.lines.len())
+    );
+    // Too short for any line: the dialog still asks.
+    let tiny = guard_layout(&pasted(&text), 1000.0, 120.0);
+    assert!(tiny.preview.is_none());
+    assert_eq!(tiny.buttons.len(), 2);
+}
+
+#[test]
+fn a_wide_preview_widens_the_dialog_up_to_the_window() {
+    let request = pasted(&format!("{}\n", "x".repeat(60)));
+    let wide = guard_layout(&request, 1000.0, 600.0);
+    let preview = wide.preview.as_ref().expect("a preview");
+    assert!(preview.text_width >= 600.0);
+    let narrow = guard_layout(&request, 400.0, 600.0);
+    let preview = narrow.preview.as_ref().expect("a preview");
+    assert!(inside(narrow.rect, window(400.0, 600.0)));
+    assert!(inside(preview.rect, narrow.rect));
+    assert!(preview.text_width < 600.0);
+}

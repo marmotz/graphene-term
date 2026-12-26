@@ -173,7 +173,7 @@ chiuse restano chiuse. Ogni finestra conserva la propria posizione fino alla sua
 chiusura.
 
 - Le impostazioni sono raccolte in riquadri. **Finestra**, **Cursore**, **Notifiche** e
-  **Quick terminal** ne hanno diversi, con dei titoli.
+  **Quick terminal** ne hanno diversi, con dei titoli, come anche **Selezione**.
 - L'effetto del cursore è anche in **Cursore**, l'effetto finestra e la sua area anche in
   **Finestra**: sono le stesse impostazioni di **Effetti**.
 - Sotto ogni impostazione, una riga breve dice cosa fa e ne dà il valore predefinito.
@@ -323,6 +323,12 @@ word_separators = ",│`|\"' ()[]{}<>\t"
 
 `:` non è nell'elenco, quindi un URL o un `host:port` viene selezionato per intero con
 un doppio clic.
+
+### `[clipboard]`
+
+| Impostazione | Predefinito | Valori |
+|---|---|---|
+| `confirm_paste` | `true` | `true` o `false`: chiedere prima di incollare più righe in un programma che le eseguirebbe una per una. Vedi [Incollare più righe](selection-and-clipboard.md#incollare-più-righe). |
 
 ### `[tabs]`
 

@@ -49,6 +49,7 @@ Beschriftungen zurück.
 **Einfügen** fügt nichts ein, wenn der Text [versteckte Zeichen](snippets.md#versteckte-zeichen)
 enthält, die ein Programm ausgegeben haben kann, damit er sich anders liest: Ein Banner meldet
 es und zeigt die betroffene Stelle, `×` schließt es. **Kopieren** ist davon nicht betroffen.
+Ein mehrzeiliger Text wird unter Umständen [zuerst bestätigt](selection-and-clipboard.md#mehrere-zeilen-einfügen).
 
 ## Mehrere Ziele auswählen
 

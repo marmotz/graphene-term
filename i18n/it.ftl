@@ -239,6 +239,7 @@ settings-field = { $field ->
     [keyboard-sequence-timeout] Tempo tra i tasti di una sequenza (ms)
     [keyboard-key-hints-delay] Ritardo dell'aiuto tasti (ms)
     [word-separators] Separatori di parole
+    [confirm-paste] Conferma l'incollaggio di più righe
     [tab-position] Posizione
     [theme-follow] Segui l'aspetto del sistema
     [theme-name] Tema
@@ -281,6 +282,7 @@ settings-group = { $group ->
     [effects] Effetti
     [closing] Chiusura
     [remote-control] Controllo remoto
+    [clipboard] Appunti
     [triggers] Attivazione
     [limits] Limiti
     [display] Visualizzazione
@@ -320,6 +322,7 @@ settings-field-hint = { $field ->
     [keyboard-sequence-timeout] Tempo per digitare il tasto successivo di una sequenza; 0 attende senza limite. Predefinito: { $default }.
     [keyboard-key-hints-delay] Attesa prima di elencare i tasti successivi di una sequenza o di una modalità. Predefinito: { $default }.
     [word-separators] Caratteri che terminano una parola con un doppio clic.
+    [confirm-paste] Chiede prima di incollare più righe in un programma che le eseguirebbe una per una. Predefinito: attivo.
     [tab-position] Bordo della finestra dove si trova la barra delle schede. Predefinito: in alto.
     [theme-follow] Passa da un tema chiaro a uno scuro insieme al sistema. Predefinito: disattivo.
     [theme-name] Tema del terminale e dell'interfaccia. Predefinito: Graphene Night.
@@ -686,6 +689,20 @@ cancel = Annulla
 keep-in-background = Mantieni in background
 stop-all = Arresta tutto
 dont-ask-again = Non chiedere più
+
+## Finestra di dialogo prima di incollare più righe
+
+# $count: le righe del testo.
+paste-dialog-title = { $count ->
+    [one] Incollare { $count } riga?
+   *[other] Incollare { $count } righe?
+}
+paste-dialog-message = Il programma potrebbe eseguire ogni riga appena la riceve.
+# $count: le righe che l'anteprima non mostra.
+preview-more-lines = { $count ->
+    [one] + { $count } riga
+   *[other] + { $count } righe
+}
 
 ssh-dialog-title = Integrazione della shell su { $host }
 ssh-dialog-message = Blocchi di comando su questo host. La scelta viene ricordata; Esc connette senza.

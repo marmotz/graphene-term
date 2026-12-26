@@ -391,7 +391,12 @@ impl Session {
             }
             HintAction::Check => {}
             // The active pane only, even while input is broadcast.
-            HintAction::Insert => self.insert_untyped(&joined_text(targets), &[id]),
+            HintAction::Insert => {
+                let text = joined_text(targets);
+                if self.accept_untyped(&text) {
+                    self.paste_external(text, vec![id]);
+                }
+            }
         }
     }
 }

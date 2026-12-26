@@ -726,6 +726,10 @@ fn choice_toggle_and_text_edits_write_their_key() {
         Ok(set(&["selection", "word_separators"], text(" ;")))
     );
     assert_eq!(
+        m.edit(Field::ConfirmPaste, Input::Toggle(false)),
+        Ok(set(&["clipboard", "confirm_paste"], Value::Bool(false)))
+    );
+    assert_eq!(
         m.edit(Field::ThemeName, Input::Choice("gruvbox-dark".into())),
         Ok(set(&["theme", "name"], text("gruvbox-dark")))
     );
@@ -2045,4 +2049,17 @@ fn the_assistant_fields_write_their_keys_and_list_the_providers() {
     let texts = model.box_texts(Section::Assistant);
     assert!(texts.contains(&Msg::AiSettings(AiText::Command)));
     assert!(!texts.contains(&Msg::AiSettings(AiText::Key)));
+}
+
+#[test]
+fn the_paste_confirmation_has_its_own_box_in_the_selection_section() {
+    assert_eq!(
+        section_groups(Section::Selection).last(),
+        Some(&(Some(SettingsGroup::Clipboard), &[Field::ConfirmPaste][..]))
+    );
+    assert_eq!(model("").value(Field::ConfirmPaste), Value::Bool(true));
+    assert_eq!(
+        model("[clipboard]\nconfirm_paste = false\n").value(Field::ConfirmPaste),
+        Value::Bool(false)
+    );
 }

@@ -542,6 +542,13 @@ pub struct UpdatesConfig {
     pub whats_new: bool,
 }
 
+/// `[clipboard]`: what goes in and out of the terminal through the clipboard.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClipboardConfig {
+    /// Ask before a paste of several lines which a program would run at once.
+    pub confirm_paste: bool,
+}
+
 /// `[notifications]`: which events raise a desktop notification.
 #[derive(Debug, Clone, PartialEq)]
 pub struct NotificationsConfig {

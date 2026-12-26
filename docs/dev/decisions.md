@@ -637,6 +637,10 @@ hence of the host in an ssh session.
   editor take them as key presses, inside the brackets too. Filtered in
   `input::paste_bytes`, which every paste goes through and which reports whether
   something was removed.
+- A paste with a line break into a program without bracketed paste asks first: it may run
+  each line at once. `Cancel` has the focus, so a key typed in a hurry allows nothing.
+  Snippets and the commands of the assistant are not asked: the user chose them in
+  Graphene. The dialog is not a banner, which would resize the panes.
 - Program output clears the selection only when the selected text really changes. `Term`
   clears it on erase sequences even when the same text is redrawn (prompt redraws,
   status lines), and keeps it when a cell is overwritten by a different character.

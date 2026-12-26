@@ -416,9 +416,12 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::CreateTrigger => 324,
         Msg::ConfigKeyIgnored(_) => 393,
         Msg::ViewSettings => 394,
+        Msg::PasteDialogTitle(_) => 397,
+        Msg::PasteDialogMessage => 398,
+        Msg::PreviewMoreLines(_) => 399,
     }
 }
-const VARIANT_COUNT: usize = 397;
+const VARIANT_COUNT: usize = 400;
 
 /// Every entry of a choice list, by list, through an exhaustive match: a new kind
 /// fails to compile here until it is listed.
@@ -1142,6 +1145,9 @@ fn all_messages() -> Vec<Msg> {
         },
         Msg::ConfigKeyIgnored("config.toml:3: unknown key `a`".into()),
         Msg::ViewSettings,
+        Msg::PasteDialogTitle(2),
+        Msg::PasteDialogMessage,
+        Msg::PreviewMoreLines(3),
     ];
     messages.extend(DIRECTIONS.map(Msg::FocusPane));
     messages.extend(DIRECTIONS.map(Msg::ResizePane));

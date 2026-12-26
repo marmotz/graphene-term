@@ -997,6 +997,68 @@ fn the_ssh_dialog_dims_its_explanation_and_highlights_the_default() {
 }
 
 #[test]
+fn the_paste_dialog_draws_its_preview_in_a_frame() {
+    use crate::i18n::Lang;
+    use crate::renderer::UiFont;
+    use crate::renderer::chrome::dialog::GuardRequest;
+    let colors = UiColors {
+        palette_background: DIALOG_BACKGROUND,
+        palette_text: DIALOG_TEXT,
+        ..tab_colors()
+    };
+    let metrics = UiMetrics {
+        line_height: 18.0,
+        scale: 1.0,
+    };
+    let request = GuardRequest::paste("ls\n".repeat(10), vec![PaneId(1)]);
+    let dialog = DialogLayout::guard(
+        &request,
+        Lang::EnUs,
+        area(0.0, 0.0, 1000.0, 600.0),
+        metrics,
+        metrics,
+        |_, t| t.chars().count() as f32 * 8.0,
+    );
+    let ui = build(
+        &two_columns(),
+        Some(PaneId(1)),
+        &[],
+        None,
+        Some(Overlay::Dialog(&dialog)),
+        &colors,
+        false,
+    );
+    let color = |c| gpu_color(c, false);
+    let preview = dialog.preview.as_ref().expect("a preview");
+    // Box and border, the preview and its border, the square's sides, then the buttons.
+    assert_eq!(ui.overlay_rects.len(), 5 + 5 + 4 + 2);
+    assert_eq!(
+        ui.overlay_rects[5].position,
+        [preview.rect.x, preview.rect.y]
+    );
+    assert_eq!(ui.overlay_rects[5].color, color(BAR));
+    // "Cancel" has the focus.
+    assert_eq!(ui.overlay_rects[14].color, color(ACCENT));
+    let lines: Vec<_> = ui
+        .overlay_texts
+        .iter()
+        .filter(|t| t.font == UiFont::Mono)
+        .collect();
+    assert_eq!(lines.len(), 8);
+    assert!(
+        lines
+            .iter()
+            .all(|t| t.text == "ls" && t.x == preview.text_x)
+    );
+    let notice = ui
+        .overlay_texts
+        .iter()
+        .find(|t| t.text == "+ 2 lines")
+        .expect("a notice");
+    assert_eq!(notice.color, color(colors.tab_inactive_text));
+}
+
+#[test]
 fn the_keep_dialog_draws_its_box_to_check_then_three_buttons() {
     use crate::i18n::Lang;
     use crate::renderer::chrome::dialog::{ConfirmClose, Target};

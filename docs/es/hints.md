@@ -47,6 +47,7 @@ Los colores del modo se ajustan con el
 **Insertar** no pega nada cuando el texto contiene [caracteres ocultos](snippets.md#caracteres-ocultos),
 que un programa puede haber mostrado para que se lea de otro modo: un aviso lo indica y muestra
 la parte afectada, y `×` lo cierra. **Copiar** no se ve afectado.
+Un texto de varias líneas puede [confirmarse antes](selection-and-clipboard.md#pegar-varias-líneas).
 
 ## Seleccionar varios objetivos
 

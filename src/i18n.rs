@@ -429,6 +429,7 @@ pub enum SettingsGroup {
     Effects,
     Closing,
     RemoteControl,
+    Clipboard,
     Triggers,
     Limits,
     Display,
@@ -446,12 +447,13 @@ pub enum SettingsGroup {
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 18] = [
+    pub const ALL: [SettingsGroup; 19] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
         SettingsGroup::Effects,
         SettingsGroup::Closing,
         SettingsGroup::RemoteControl,
+        SettingsGroup::Clipboard,
         SettingsGroup::Triggers,
         SettingsGroup::Limits,
         SettingsGroup::Display,
@@ -499,6 +501,7 @@ pub enum SettingsField {
     KeyboardSequenceTimeout,
     KeyboardKeyHintsDelay,
     WordSeparators,
+    ConfirmPaste,
     /// Whether the paths of existing files are clickable.
     FilePaths,
     TabPosition,
@@ -534,7 +537,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 56] = [
+    pub const ALL: [SettingsField; 57] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -562,6 +565,7 @@ impl SettingsField {
         SettingsField::KeyboardSequenceTimeout,
         SettingsField::KeyboardKeyHintsDelay,
         SettingsField::WordSeparators,
+        SettingsField::ConfirmPaste,
         SettingsField::FilePaths,
         SettingsField::TabPosition,
         SettingsField::ThemeFollow,
@@ -1686,6 +1690,12 @@ pub enum Msg {
     StopAll,
     /// The box that makes the answer the `window.on_close` setting.
     DontAskAgain,
+    // Dialog asking before a paste which may run lines at once.
+    /// Title, counting the lines of the text.
+    PasteDialogTitle(usize),
+    PasteDialogMessage,
+    /// The lines a preview leaves out.
+    PreviewMoreLines(usize),
     // Dialog asking how to integrate the shell of an `ssh` host.
     /// Title, naming the `user@host`.
     SshDialogTitle(String),
@@ -2855,6 +2865,15 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::KeepInBackground => "keep-in-background",
         Msg::StopAll => "stop-all",
         Msg::DontAskAgain => "dont-ask-again",
+        Msg::PasteDialogTitle(count) => {
+            args.set("count", *count);
+            "paste-dialog-title"
+        }
+        Msg::PasteDialogMessage => "paste-dialog-message",
+        Msg::PreviewMoreLines(count) => {
+            args.set("count", *count);
+            "preview-more-lines"
+        }
         Msg::SshDialogTitle(host) => {
             args.set("host", host.as_str());
             "ssh-dialog-title"
@@ -3589,6 +3608,7 @@ fn group_key(group: SettingsGroup) -> &'static str {
         SettingsGroup::Effects => "effects",
         SettingsGroup::Closing => "closing",
         SettingsGroup::RemoteControl => "remote-control",
+        SettingsGroup::Clipboard => "clipboard",
         SettingsGroup::Triggers => "triggers",
         SettingsGroup::Limits => "limits",
         SettingsGroup::Display => "display",
@@ -3702,6 +3722,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::KeyboardSequenceTimeout => "keyboard-sequence-timeout",
         SettingsField::KeyboardKeyHintsDelay => "keyboard-key-hints-delay",
         SettingsField::WordSeparators => "word-separators",
+        SettingsField::ConfirmPaste => "confirm-paste",
         SettingsField::FilePaths => "file-paths",
         SettingsField::TabPosition => "tab-position",
         SettingsField::ThemeFollow => "theme-follow",

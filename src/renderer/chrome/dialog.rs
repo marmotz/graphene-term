@@ -1,5 +1,6 @@
-//! Close confirmation dialog (pure, no GPU access): what a close request targets, the
-//! programs it would kill, the text shown and where the box and its buttons sit.
+//! Dialogs (pure, no GPU access): what a close request targets, the programs it would
+//! kill, the text of each dialog and where its box, preview and buttons sit. The actions
+//! held until the user allows them are in [`guard`].
 //!
 //! A close asks for confirmation only while a targeted pane runs a program other than
 //! its shell in the foreground; otherwise it happens at once. A shell exit never asks.
@@ -11,9 +12,14 @@ use winit::keyboard::{Key, NamedKey};
 use super::tab_bar::UiMetrics;
 use crate::config::{OnClose, SshMode};
 use crate::i18n::{self, CloseTarget, Lang, Msg, UiText};
+use crate::renderer::UiFont;
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::workspace::Workspace;
+
+pub mod guard;
+
+pub use guard::{GuardRequest, Preview};
 
 /// Space between the box edges and its content, in logical pixels.
 pub(crate) const PADDING: f32 = 16.0;
@@ -195,7 +201,7 @@ impl ConfirmClose {
         match answer {
             Answer::Keep => Some(OnClose::Keep),
             Answer::Stop => Some(OnClose::Stop),
-            Answer::Cancel | Answer::Ssh(_) | Answer::Replace => None,
+            Answer::Cancel | Answer::Ssh(_) | Answer::Replace | Answer::Accept => None,
         }
     }
 
@@ -281,6 +287,8 @@ pub enum Answer {
     Ssh(SshMode),
     /// Replaces the layout file of the same name.
     Replace,
+    /// Allows the action of a [`GuardRequest`].
+    Accept,
 }
 
 /// A button of the dialog.
@@ -291,7 +299,8 @@ pub struct Button {
     /// Left edge of the label, centered in the button.
     pub label_x: f32,
     pub answer: Answer,
-    /// The answer `Enter` gives, drawn highlighted.
+    /// The answer `Enter` gives, drawn highlighted: the focused button where the focus
+    /// moves.
     pub default: bool,
 }
 
@@ -307,6 +316,20 @@ pub struct CheckBox {
     pub label_y: f32,
     /// Where a click toggles it: the square and its label.
     pub area: Rect,
+}
+
+/// The framed preview of a dialog, between its message and its buttons.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PreviewBox {
+    pub rect: Rect,
+    /// Left edge of the lines.
+    pub text_x: f32,
+    /// Width the lines are truncated to.
+    pub text_width: f32,
+    /// The lines and their top, drawn with the fixed-width interface font.
+    pub lines: Vec<(String, f32)>,
+    /// How many lines are left out, and the top of that notice.
+    pub more: Option<(UiText, f32)>,
 }
 
 /// The dialog placed in a window, in physical pixels.
@@ -327,6 +350,8 @@ pub struct DialogLayout {
     pub label_y: f32,
     /// Cancel, then the answers that close, the default one at the right edge.
     pub buttons: Vec<Button>,
+    /// What the action would do, between the message and the buttons.
+    pub preview: Option<PreviewBox>,
     /// "Don't ask again", between the message and the buttons, when offered.
     pub check: Option<CheckBox>,
 }
@@ -341,6 +366,17 @@ struct Content {
     default: Answer,
     /// The box to check: its label, and whether it is checked.
     check: Option<(UiText, bool)>,
+    preview: Option<PreviewContent>,
+}
+
+/// The preview of a dialog, before it is placed.
+struct PreviewContent {
+    preview: Preview,
+    lang: Lang,
+    /// Height of a line in the font of the preview.
+    line_height: f32,
+    /// Width of the widest line of the preview.
+    width: f32,
 }
 
 /// What the mouse is over in the dialog.
@@ -375,6 +411,7 @@ impl DialogLayout {
             check: dialog
                 .background
                 .then(|| (i18n::text(lang, &Msg::DontAskAgain), dialog.dont_ask)),
+            preview: None,
         };
         Self::place(content, window, metrics, measure)
     }
@@ -402,6 +439,7 @@ impl DialogLayout {
                 .into(),
             default: SshModeRequest::DEFAULT,
             check: None,
+            preview: None,
         };
         Self::place(content, window, metrics, measure)
     }
@@ -427,8 +465,50 @@ impl DialogLayout {
                 .into(),
             default: Answer::Replace,
             check: None,
+            preview: None,
         };
         Self::place(content, window, metrics, measure)
+    }
+
+    /// Lays the dialog of `request` out like [`Self::new`], with its preview: "Cancel",
+    /// then the action, the focused one highlighted. The preview lines are measured with
+    /// the fixed-width font, whose lines are `mono.line_height` high.
+    pub fn guard(
+        request: &GuardRequest,
+        lang: Lang,
+        window: Rect,
+        metrics: UiMetrics,
+        mono: UiMetrics,
+        mut measure: impl FnMut(UiFont, &str) -> f32,
+    ) -> Self {
+        let width = request
+            .preview
+            .lines
+            .iter()
+            .map(|line| measure(UiFont::Mono, line))
+            .fold(0.0, f32::max);
+        let content = Content {
+            title: request.title(lang),
+            message: request.message(lang),
+            secondary_message: true,
+            answers: vec![
+                (Answer::Cancel, i18n::text(lang, &Msg::Cancel)),
+                (Answer::Accept, request.accept_label(lang)),
+            ],
+            default: request.focus,
+            check: request
+                .offers_dont_ask()
+                .then(|| (i18n::text(lang, &Msg::DontAskAgain), request.dont_ask)),
+            preview: Some(PreviewContent {
+                preview: request.preview.clone(),
+                lang,
+                line_height: mono.line_height,
+                width,
+            }),
+        };
+        Self::place(content, window, metrics, |text| {
+            measure(UiFont::Chrome, text)
+        })
     }
 
     fn place(
@@ -444,6 +524,7 @@ impl DialogLayout {
             answers: labels,
             default,
             check,
+            preview,
         } = content;
         let scale = metrics.scale;
         let line = metrics.line_height;
@@ -473,16 +554,51 @@ impl DialogLayout {
             0.0
         };
 
+        // Height of everything but the preview.
+        let fixed = 2.0 * padding + 2.0 * line + 3.0 * gap + check_row + button_height;
+        // The preview shows the lines the window has room for, and counts the others.
+        let preview = preview.and_then(|content| {
+            let PreviewContent {
+                preview: Preview { mut lines, more },
+                lang,
+                line_height,
+                width,
+            } = content;
+            let room = window.height - 2.0 * MARGIN * scale - fixed - 2.0 * gap;
+            let count = lines.len() + more;
+            let notice = |shown: usize| {
+                (count > shown).then(|| i18n::text(lang, &Msg::PreviewMoreLines(count - shown)))
+            };
+            let height = |shown: usize| {
+                let notice_height = if count > shown { line } else { 0.0 };
+                (shown as f32 * line_height + notice_height + 2.0 * gap).round()
+            };
+            let mut shown = lines.len();
+            while shown > 0 && height(shown) > room {
+                shown -= 1;
+            }
+            lines.truncate(shown);
+            (shown > 0).then(|| (lines, notice(shown), line_height, width, height(shown)))
+        });
+        let preview_width = preview.as_ref().map_or(0.0, |(_, more, _, width, _)| {
+            let notice = more.as_ref().map_or(0.0, |notice| measure(notice));
+            width.max(notice) + 2.0 * gap
+        });
+        let preview_row = preview
+            .as_ref()
+            .map_or(0.0, |&(.., height)| height + 2.0 * gap);
+
         let content = measure(&title)
             .max(measure(&message))
             .max(buttons_width)
-            .max(check_width);
+            .max(check_width)
+            .max(preview_width);
         let widest = (window.width - 2.0 * MARGIN * scale).max(0.0);
         let width = (content + 2.0 * padding)
             .max(MIN_WIDTH * scale)
             .min(widest)
             .round();
-        let height = (2.0 * padding + 2.0 * line + 3.0 * gap + check_row + button_height).round();
+        let height = (fixed + preview_row).round();
         let rect = Rect {
             x: (window.x + (window.width - width) / 2.0).round(),
             y: (window.y + (window.height - height) / 2.0).round(),
@@ -517,8 +633,29 @@ impl DialogLayout {
             .collect();
         buttons.reverse();
         let text_x = rect.x + padding;
+        let preview = preview.map(|(lines, more, line_height, _, height)| {
+            let area = Rect {
+                x: text_x,
+                y: (message_y + line + 2.0 * gap).round(),
+                width: (rect.width - 2.0 * padding).max(0.0),
+                height,
+            };
+            let top = area.y + gap;
+            let more_y = (top + lines.len() as f32 * line_height).round();
+            PreviewBox {
+                rect: area,
+                text_x: area.x + gap,
+                text_width: (area.width - 2.0 * gap).max(0.0),
+                lines: lines
+                    .into_iter()
+                    .enumerate()
+                    .map(|(index, text)| (text, (top + index as f32 * line_height).round()))
+                    .collect(),
+                more: more.map(|notice| (notice, more_y)),
+            }
+        });
         let check = check_label.map(|label| {
-            let y = (message_y + line + 2.0 * gap).round();
+            let y = (message_y + line + 2.0 * gap + preview_row).round();
             let label_x = text_x + square + gap;
             let label_width = measure(&label);
             CheckBox {
@@ -551,6 +688,7 @@ impl DialogLayout {
             text_width: (rect.width - 2.0 * padding).max(0.0),
             label_y: (button_y + (button_height - line) / 2.0).round(),
             buttons,
+            preview,
             check,
         }
     }

@@ -239,6 +239,7 @@ settings-field = { $field ->
     [keyboard-sequence-timeout] Délai entre les touches d'une séquence (ms)
     [keyboard-key-hints-delay] Délai avant l'aide des touches (ms)
     [word-separators] Séparateurs de mots
+    [confirm-paste] Confirmer les collages de plusieurs lignes
     [tab-position] Emplacement
     [theme-follow] Suivre l'apparence du système
     [theme-name] Thème
@@ -281,6 +282,7 @@ settings-group = { $group ->
     [effects] Effets
     [closing] Fermeture
     [remote-control] Pilotage
+    [clipboard] Presse-papiers
     [triggers] Déclencheurs
     [limits] Limites
     [display] Affichage
@@ -320,6 +322,7 @@ settings-field-hint = { $field ->
     [keyboard-sequence-timeout] Temps pour taper la touche suivante d'une séquence ; 0 attend sans limite. Défaut : { $default }.
     [keyboard-key-hints-delay] Attente avant d'afficher les suites d'une séquence ou d'un mode. Défaut : { $default }.
     [word-separators] Caractères qui terminent un mot lors d'un double-clic.
+    [confirm-paste] Demande avant de coller plusieurs lignes dans un programme qui les exécuterait une à une. Par défaut : activé.
     [tab-position] Bord de la fenêtre où se trouve la barre d'onglets. Par défaut : en haut.
     [theme-follow] Passe d'un thème clair à un thème sombre avec le système. Par défaut : désactivé.
     [theme-name] Thème du terminal et de l'interface. Par défaut : Graphene Night.
@@ -686,6 +689,20 @@ cancel = Annuler
 keep-in-background = Garder en arrière-plan
 stop-all = Tout arrêter
 dont-ask-again = Ne plus demander
+
+## Dialogue avant un collage de plusieurs lignes
+
+# $count : les lignes du texte.
+paste-dialog-title = { $count ->
+    [one] Coller { $count } ligne ?
+   *[other] Coller { $count } lignes ?
+}
+paste-dialog-message = Le programme risque d'exécuter chaque ligne dès sa réception.
+# $count : les lignes que l'aperçu ne montre pas.
+preview-more-lines = { $count ->
+    [one] + { $count } ligne
+   *[other] + { $count } lignes
+}
 
 ssh-dialog-title = Intégration shell sur { $host }
 ssh-dialog-message = Blocs de commande sur cet hôte. Le choix est mémorisé ; Échap connecte sans.

@@ -16,3 +16,10 @@ confirm-close-title = { $target ->
     [restart] Redémarrer Graphene?
    *[window] Fermer la fenêtre?
 }
+
+## Dialogue avant un collage de plusieurs lignes
+
+paste-dialog-title = { $count ->
+    [one] Coller { $count } ligne?
+   *[other] Coller { $count } lignes?
+}

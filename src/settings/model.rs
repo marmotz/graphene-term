@@ -298,7 +298,7 @@ impl InputError {
 }
 
 /// Section of the file holding the keys of each settings section.
-const SECTION_KEYS: [(&str, Section); 22] = [
+const SECTION_KEYS: [(&str, Section); 23] = [
     ("language", Section::Language),
     ("font", Section::Font),
     ("window", Section::Window),
@@ -306,6 +306,7 @@ const SECTION_KEYS: [(&str, Section); 22] = [
     ("cursor", Section::Cursor),
     ("effects", Section::Effects),
     ("selection", Section::Selection),
+    ("clipboard", Section::Selection),
     ("links", Section::Links),
     ("hints", Section::Hints),
     ("tabs", Section::Tabs),
@@ -404,7 +405,10 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
         Section::Font => const { &[(None, section_fields(Section::Font))] },
         Section::Scrollback => const { &[(None, section_fields(Section::Scrollback))] },
         Section::Effects => const { &[(None, section_fields(Section::Effects))] },
-        Section::Selection => const { &[(None, section_fields(Section::Selection))] },
+        Section::Selection => &[
+            (None, &[Field::WordSeparators]),
+            (Some(SettingsGroup::Clipboard), &[Field::ConfirmPaste]),
+        ],
         Section::Links => const { &[(None, section_fields(Section::Links))] },
         Section::Hints => const { &[(None, section_fields(Section::Hints))] },
         Section::Tabs => const { &[(None, section_fields(Section::Tabs))] },
@@ -470,7 +474,7 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::EffectsAnimated,
             Field::EffectsReducedMotion,
         ],
-        Section::Selection => &[Field::WordSeparators],
+        Section::Selection => &[Field::WordSeparators, Field::ConfirmPaste],
         Section::Links => &[Field::FilePaths],
         Section::Hints => &[],
         Section::Tabs => &[Field::TabPosition],
@@ -548,6 +552,7 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::KeyboardSequenceTimeout => &["keyboard", "sequence_timeout_ms"],
         Field::KeyboardKeyHintsDelay => &["keyboard", "key_hints_delay_ms"],
         Field::WordSeparators => &["selection", "word_separators"],
+        Field::ConfirmPaste => &["clipboard", "confirm_paste"],
         Field::FilePaths => &["links", "file_paths"],
         Field::TabPosition => &["tabs", "position"],
         Field::ThemeFollow => return None,
@@ -696,6 +701,7 @@ pub fn widget(field: Field) -> Widget {
         | Field::SnippetsProject
         | Field::HelpTips
         | Field::FilePaths
+        | Field::ConfirmPaste
         | Field::AiEnabled => Widget::Toggle,
         Field::WordSeparators | Field::FontFeatures => Widget::Text,
         Field::QuickTerminalHotkey => Widget::Shortcut,
@@ -1459,6 +1465,7 @@ impl SettingsModel {
                 Value::Integer(i64::from(c.keyboard.key_hints_delay_ms))
             }
             Field::WordSeparators => text(&c.word_separators),
+            Field::ConfirmPaste => Value::Bool(c.clipboard.confirm_paste),
             Field::FilePaths => Value::Bool(c.links.file_paths),
             Field::TabPosition => text(name_of(&TabPosition::VALUES, c.tab_position)),
             Field::ThemeFollow => Value::Bool(c.theme.follows_appearance()),

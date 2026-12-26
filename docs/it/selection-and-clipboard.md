@@ -83,6 +83,29 @@ un tasto. Quando ne vengono rimossi, un
 piccolo avviso in basso a destra dei riquadri lo segnala; si chiude dopo 5 secondi, o con
 un clic.
 
+### Incollare più righe
+
+Un programma che non protegge gli incollaggi esegue ogni riga incollata appena arriva.
+Quando il testo da incollare contiene un'interruzione di riga, anche una sola alla fine, e
+un programma del genere lo riceverebbe, Graphene chiede prima conferma: la finestra di
+dialogo mostra le prime otto righe e conta le altre. Riguarda gli appunti, la selezione
+primaria e **Inserisci** degli [hints](hints.md#il-menu-delle-azioni); gli snippet e i
+comandi dell'[assistente](assistant.md) non sono interessati.
+
+| Tasto                           | Nella finestra di dialogo           |
+|---------------------------------|-------------------------------------|
+| `Invio`                         | Preme il pulsante evidenziato       |
+| `Tab`, `Maiusc+Tab`, frecce     | Spostano l'evidenziazione           |
+| `Esc`                           | Annulla                             |
+| `Spazio`                        | Seleziona **Non chiedere più**      |
+
+All'apertura è evidenziato **Annulla**, quindi `Invio` da solo non incolla nulla: fai clic
+su **Incolla** o spostati prima su di esso. Con la
+[broadcast](tabs-and-panes.md#broadcast), una sola finestra vale per tutti i
+riquadri. **Non chiedere più** ha effetto quando incolli; **Conferma l'incollaggio di più
+righe**, nella sezione **Selezione** delle impostazioni (`clipboard.confirm_paste` nella
+[configurazione](configuration.md#clipboard)), ripristina la domanda.
+
 ## Rilasciare file
 
 Rilascia un file o una cartella sulla finestra per inserirne il percorso dove stai

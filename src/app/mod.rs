@@ -71,7 +71,7 @@ use crate::renderer::banner::{Banner, RestartBanner, SshUnsupported, UpdateBanne
 use crate::renderer::chrome;
 use crate::renderer::chrome::command_palette::CommandPalette;
 use crate::renderer::chrome::context_menu::ContextMenu;
-use crate::renderer::chrome::dialog::{ConfirmClose, SshModeRequest};
+use crate::renderer::chrome::dialog::{ConfirmClose, GuardRequest, SshModeRequest};
 use crate::renderer::chrome::name_box::NameBox;
 use crate::renderer::chrome::tip::{TipHit, TipLayout};
 use crate::renderer::chrome::tmux_card::TmuxCardLayout;
@@ -185,6 +185,8 @@ enum Overlay {
     Confirm(ConfirmClose),
     /// The integration mode of an `ssh` host, asked to the user.
     SshMode(SshModeRequest),
+    /// An action held until the user allows it.
+    Guard(GuardRequest),
     /// The command palette, with the snippets its `Command::Snippet` entries index.
     Palette {
         palette: Box<CommandPalette>,
@@ -477,6 +479,8 @@ struct Session {
     layout_sync: attach::LayoutSync,
     /// `window.on_close`: what closing the window does to its running programs.
     on_close: OnClose,
+    /// `clipboard.confirm_paste`: asks before a paste which may run lines at once.
+    confirm_paste: bool,
     /// `[ssh]`: the integration mode of each host.
     ssh: SshConfig,
     /// The `ssh` commands waiting for the mode dialog.

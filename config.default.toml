@@ -59,6 +59,10 @@
 ## Characters that end a word on double-click.
 # word_separators = ",│`|\"' ()[]{}<>\t"
 
+# [clipboard]
+## Ask before pasting several lines into a program which would run each one at once (true or false).
+# confirm_paste = true
+
 # [tabs]
 ## Tab bar position: "top", "bottom", "left", "right".
 # position = "top"
