@@ -74,13 +74,22 @@ Datei neu, wenn sich das Ziel ändert. Dasselbe gilt für Design-, Shader-, Prof
 Layout- und Snippet-Dateien.
 
 Ein Fehler in der Datei hält Graphene nicht an. Ein Hinweis oben im Fenster beschreibt
-jedes Problem (klicken Sie darauf, um ihn auszublenden):
+jedes Problem (klicken Sie darauf, um ihn auszublenden; siehe unten, wenn die einzigen
+Probleme unbekannte Einstellungen sind):
 
 - eine Einstellung mit ungültigem Wert behält ihren Standardwert, oder ihren vorherigen
   Wert, wenn die Datei neu geladen wird;
 - eine Zahl außerhalb des Bereichs wird in den Bereich zurückgeholt;
 - eine unbekannte Einstellung wird ignoriert;
 - ein TOML-Syntaxfehler lässt die ganze Datei ignorieren, bis er behoben ist.
+
+Sind die einzigen Probleme unbekannte Einstellungen, nimmt der Hinweis stattdessen die
+neutralen Farben der Befehlspalette an: Er sagt, dass die Einstellung ignoriert wird, und
+bietet **Anzeigen**, das den [Einstellungs-Tab](#einstellungs-tab) öffnet, in dem Sie sie
+[entfernen](#unbekannte-einstellungen-entfernen) können, und **×**, das den Hinweis
+ausblendet. Ein Klick an anderer Stelle des Hinweises bewirkt nichts. Er erscheint bei
+jedem Start wieder, solange die Einstellung in ihrer Datei bleibt. Eine unbekannte
+Einstellung in einer Layout-Datei behält den Fehlerhinweis.
 
 Der Hinweis und der Einstellungs-Tab schreiben diese Fehler in der Sprache der
 Oberfläche (`language`). Das Detail eines TOML-Syntaxfehlers und der Text eines

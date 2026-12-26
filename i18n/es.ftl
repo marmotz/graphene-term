@@ -862,6 +862,8 @@ config-hotkey-no-key = el atajo global "{ $hotkey }" no tiene tecla en este sist
 config-hotkey-taken = el atajo global "{ $hotkey }" ya lo usa otra aplicación
 config-hotkey-failed = no se puede registrar el atajo global: { $detail }
 more-config-errors = { $first } (+{ $more } más)
+config-key-ignored = { $error }, ignorada
+view-settings = Ver
 
 ## Settings lists
 

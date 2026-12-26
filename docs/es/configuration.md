@@ -75,13 +75,21 @@ archivo cuando el destino cambia. Lo mismo ocurre con los archivos de tema, shad
 perfil, disposición y snippets.
 
 Un error en el archivo no detiene Graphene. Un aviso arriba de la ventana describe cada
-problema (haga clic en él para ocultarlo):
+problema (haga clic en él para ocultarlo; véase más abajo cuando los únicos problemas son
+ajustes desconocidos):
 
 - un ajuste con un valor no válido conserva su valor por defecto, o su valor anterior
   cuando el archivo se recarga;
 - un número fuera de rango se devuelve al rango;
 - un ajuste desconocido se ignora;
 - un error de sintaxis TOML hace ignorar todo el archivo hasta que se corrija.
+
+Cuando los únicos problemas son ajustes desconocidos, el aviso toma en su lugar los
+colores neutros de la paleta de comandos: indica que el ajuste se ignora y ofrece
+**Ver**, que abre la [pestaña de ajustes](#pestaña-de-ajustes), donde puede
+[eliminarlo](#eliminar-los-ajustes-desconocidos), y **×**, que oculta el aviso. Un clic
+en otra parte del aviso no hace nada. Vuelve en cada arranque mientras el ajuste siga en
+su archivo. Un ajuste desconocido en un archivo de disposición conserva el aviso de error.
 
 El aviso y la pestaña de ajustes escriben estos errores en el idioma de la interfaz
 (`language`). El detalle de un error de sintaxis TOML y el texto de un error del sistema

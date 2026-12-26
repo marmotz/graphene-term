@@ -75,13 +75,21 @@ e ricarica il file quando la destinazione cambia. Lo stesso vale per i file di t
 shader, profilo, layout e snippet.
 
 Un errore nel file non ferma Graphene. Un avviso in cima alla finestra descrive ogni
-problema (fai clic su di esso per nasconderlo):
+problema (fai clic su di esso per nasconderlo; vedi sotto quando gli unici problemi sono
+impostazioni sconosciute):
 
 - un'impostazione con un valore non valido mantiene il suo valore predefinito, o il suo
   valore precedente quando il file viene ricaricato;
 - un numero fuori intervallo viene riportato nell'intervallo;
 - un'impostazione sconosciuta viene ignorata;
 - un errore di sintassi TOML fa ignorare tutto il file finché non viene corretto.
+
+Quando gli unici problemi sono impostazioni sconosciute, l'avviso prende invece i colori
+neutri della tavolozza dei comandi: dice che l'impostazione viene ignorata e propone
+**Mostra**, che apre la [scheda delle impostazioni](#scheda-delle-impostazioni) dove puoi
+[eliminarla](#rimuovere-le-impostazioni-sconosciute), e **×**, che nasconde l'avviso. Un
+clic altrove sull'avviso non fa nulla. Ritorna a ogni avvio finché l'impostazione resta
+nel suo file. Un'impostazione sconosciuta in un file di layout mantiene l'avviso di errore.
 
 L'avviso e la scheda delle impostazioni scrivono questi errori nella lingua
 dell'interfaccia (`language`). Il dettaglio di un errore di sintassi TOML e il testo di

@@ -85,7 +85,7 @@ The file name, without `.toml`, is the theme name: `themes/my-theme.toml` is use
 - A theme file only needs the colors it changes: every missing color comes from
   `graphene-night`.
 - Saving the theme file in use applies it at once.
-- An invalid color or an unknown key is reported in the error banner and ignored; a
+- An invalid color or an unknown key is reported in the banner and ignored; a
   name that matches no theme falls back to `graphene-night`.
 
 To create or change a theme without editing its file by hand, use the

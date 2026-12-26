@@ -1830,9 +1830,11 @@ same glyph cache and atlas as the grid, under keys marked with their `UiFont`.
 
 ### Banner
 
-`Frame.banner` holds one `BannerLayout` per banner shown (from `renderer/banner.rs`,
-stacked by `BannerLayout::stack`, each shifted down by the height of the ones above) and
-the theme colors (`ui.banner_background`, `ui.banner_text`). They cover the top of the
+`Frame.banners` holds one `FrameBanner` per banner shown: its `BannerLayout` (from
+`renderer/banner.rs`, stacked by `BannerLayout::stack`, each shifted down by the height of
+the ones above) and its colors, picked by its `BannerTone`: `ui.banner_background` and
+`ui.banner_text` for `Error`, `ui.palette_background` and `ui.palette_text` for `Info`
+(every theme defines them, so no new theme key). They cover the top of the
 window, over the grid (the grid does not move), in the frame of the active pane: their
 rects go to the scene's overlay rects and their text to its overlay glyphs (one
 character per cell width), drawn after every pane and the interface, unclipped, under
@@ -1841,10 +1843,14 @@ hit-tests every banner before starting a selection. The panes, the tab bar and t
 panel start under all of them (`BannerLayout::stack_height`). A message too
 long for the window is cut with `…`, so that the actions stay in it.
 
-The configuration error banner shows the first error of `config.toml` and the theme
-file, with the count of the others when there are several (`Msg::MoreConfigErrors`, a
-plural), in the interface language; every error is also logged, in English. A click
-hides it.
+The configuration banner shows the first error of `config.toml`, the theme and the profile
+files, with the count of the others when there are several (`Msg::MoreConfigErrors`, a
+plural), in the interface language; every error is also logged, in English. It is of tone
+`Error`, and any click hides it, unless every error is an unknown key listed by the
+settings (not one of a layout file): it is then of tone `Info`, says that the key is
+ignored (`Msg::ConfigKeyIgnored`) and only its actions take a click (`ConfigAction`, run
+from `Banner::config_press`): **View** asks for the settings tab and hides it, "×" hides
+it.
 
 `Shown::all` returns the banners to stack, top to bottom: configuration errors, the one of an `ssh` host without
 command blocks (`Shown::Ssh`), the one of a tmux too old (`Shown::Tmux`), then the one of a window whose

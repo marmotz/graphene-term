@@ -88,7 +88,7 @@ con `name = "my-theme"`, y aparece en el menú de temas y en la pestaña de ajus
 - Un archivo de tema solo necesita los colores que cambia: cada color que falta viene de
   `graphene-night`.
 - Guardar el archivo del tema en uso lo aplica al instante.
-- Un color no válido o una clave desconocida se indica en el aviso de errores y se
+- Un color no válido o una clave desconocida se indica en el aviso y se
   ignora; un nombre que no corresponde a ningún tema vuelve a `graphene-night`.
 
 Para crear o cambiar un tema sin editar su archivo a mano, use el

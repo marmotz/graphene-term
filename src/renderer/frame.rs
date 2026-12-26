@@ -98,12 +98,11 @@ pub struct BakedBlock {
     pub bg: Rgb,
 }
 
-/// Banners drawn at the top of the window, stacked in the strip left above the tab bar and
-/// panes.
+/// One of the banners drawn at the top of the window, stacked in the strip left above the
+/// tab bar and panes.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FrameBanner {
-    /// One per banner, top to bottom.
-    pub layouts: Vec<BannerLayout>,
+    pub layout: BannerLayout,
     pub background: Rgb,
     pub text: Rgb,
 }
@@ -486,7 +485,8 @@ pub struct Frame {
     /// composition of the input method starts.
     pub anchor: Option<CursorAnchor>,
     pub background: Rgb,
-    pub banner: Option<FrameBanner>,
+    /// Top to bottom.
+    pub banners: Vec<FrameBanner>,
     /// Language of the fold summaries.
     pub lang: Lang,
     /// The image placements shown by the cells of `rows`, once [`Frame::attach_images`]
@@ -617,7 +617,7 @@ impl Frame {
             ligature_break,
             anchor,
             background,
-            banner: None,
+            banners: Vec::new(),
             lang: Lang::default(),
             images: Vec::new(),
             progress_colors: ProgressColors::resolve(palette, overrides),
@@ -691,7 +691,7 @@ impl Frame {
             ligature_break: None,
             anchor: None,
             background,
-            banner: None,
+            banners: Vec::new(),
             lang,
             images: Vec::new(),
             progress_colors: ProgressColors::resolve(palette, overrides),

@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use super::*;
-use crate::config::NotPrivateReason;
+use crate::config::{ConfigErrorKind, NotPrivateReason};
 
 /// An unknown key `path` at `line` of `config.toml`.
 fn error(line: usize, path: &str) -> ConfigError {
@@ -9,7 +9,7 @@ fn error(line: usize, path: &str) -> ConfigError {
         file: PathBuf::from("/home/me/.config/graphene/config.toml"),
         line: Some(line),
         key: None,
-        kind: crate::config::ConfigErrorKind::UnknownKey,
+        kind: ConfigErrorKind::UnknownKey,
         detail: Box::new(crate::i18n::ConfigMsg::UnknownKey(path.to_owned())),
     }
 }
@@ -27,21 +27,121 @@ fn no_error_gives_no_banner() {
 #[test]
 fn one_error_is_shown_as_is() {
     let banner = Banner::config_errors(&[error(12, "font.sise")], Lang::EnUs).unwrap();
-    assert_eq!(banner.text, "config.toml:12: unknown key `font.sise`");
-    assert!(banner.actions.is_empty());
+    assert_eq!(
+        banner.text,
+        "config.toml:12: unknown key `font.sise`, ignored"
+    );
     let banner = Banner::config_errors(&[error(12, "font.sise")], Lang::Fr).unwrap();
-    assert_eq!(banner.text, "config.toml:12: clé inconnue `font.sise`");
+    assert_eq!(
+        banner.text,
+        "config.toml:12: clé inconnue `font.sise`, ignorée"
+    );
+}
+
+/// An invalid value of `config.toml`.
+fn invalid_value() -> ConfigError {
+    ConfigError {
+        kind: ConfigErrorKind::InvalidValue,
+        ..error(3, "font.size")
+    }
+}
+
+#[test]
+fn unknown_keys_only_give_a_neutral_banner_with_its_actions() {
+    let banner = Banner::config_errors(&[error(2, "a"), error(5, "b")], Lang::EnUs).unwrap();
+    assert_eq!(banner.tone, BannerTone::Info);
+    assert_eq!(banner.actions, vec!["View", "×"]);
+    let banner = Banner::config_errors(&[error(2, "a")], Lang::Fr).unwrap();
+    assert_eq!(banner.actions, vec!["Voir", "×"]);
+}
+
+#[test]
+fn any_other_error_keeps_the_error_banner_without_action() {
+    for kind in [
+        ConfigErrorKind::InvalidValue,
+        ConfigErrorKind::Syntax,
+        ConfigErrorKind::Read,
+        ConfigErrorKind::Write,
+    ] {
+        let other = ConfigError {
+            kind,
+            ..error(3, "x")
+        };
+        for errors in [vec![other.clone()], vec![error(2, "a"), other.clone()]] {
+            let banner = Banner::config_errors(&errors, Lang::EnUs).unwrap();
+            assert_eq!(banner.tone, BannerTone::Error, "{kind:?}");
+            assert!(banner.actions.is_empty());
+            assert!(!banner.text.to_string().contains("ignored"));
+        }
+    }
+}
+
+#[test]
+fn an_unknown_key_of_a_layout_keeps_the_error_banner() {
+    let layout = ConfigError {
+        file: PathBuf::from("/home/me/.config/graphene/layouts/work.toml"),
+        ..error(2, "a")
+    };
+    let banner = Banner::config_errors(&[layout], Lang::EnUs).unwrap();
+    assert_eq!(banner.tone, BannerTone::Error);
+    assert!(banner.actions.is_empty());
+}
+
+#[test]
+fn a_click_on_the_error_banner_closes_it_anywhere() {
+    let banner = Banner::config_errors(&[invalid_value()], Lang::EnUs).unwrap();
+    assert_eq!(
+        banner.config_press(BannerHit::Body),
+        Some(ConfigAction::Close)
+    );
+}
+
+#[test]
+fn only_the_actions_of_the_neutral_banner_take_a_click() {
+    let banner = Banner::config_errors(&[error(2, "a")], Lang::EnUs).unwrap();
+    let layout = BannerLayout::new(&banner, CELL, 2000.0);
+    let click = |index: usize| {
+        let target = &layout.actions[index];
+        banner.config_press(layout.hit(target.x + 1.0, 1.0).unwrap())
+    };
+    assert_eq!(click(0), Some(ConfigAction::View));
+    assert_eq!(click(1), Some(ConfigAction::Close));
+    assert_eq!(banner.config_press(BannerHit::Body), None);
+    assert_eq!(banner.config_press(BannerHit::Action(2)), None);
+}
+
+#[test]
+fn the_tone_picks_the_colors_of_the_theme() {
+    let (palette, _) = crate::theme::load("graphene-night", None);
+    let ui = &palette.ui;
+    assert_eq!(
+        BannerTone::Error.colors(ui),
+        (ui.banner_background, ui.banner_text)
+    );
+    assert_eq!(
+        BannerTone::Info.colors(ui),
+        (ui.palette_background, ui.palette_text)
+    );
 }
 
 #[test]
 fn several_errors_show_the_first_and_a_count() {
     let errors = [error(2, "a"), error(5, "b"), error(9, "c")];
     let banner = Banner::config_errors(&errors, Lang::EnUs).unwrap();
-    assert_eq!(banner.text, "config.toml:2: unknown key `a` (+2 more)");
+    assert_eq!(
+        banner.text,
+        "config.toml:2: unknown key `a`, ignored (+2 more)"
+    );
     let banner = Banner::config_errors(&errors, Lang::Fr).unwrap();
-    assert_eq!(banner.text, "config.toml:2: clé inconnue `a` (+2 autres)");
+    assert_eq!(
+        banner.text,
+        "config.toml:2: clé inconnue `a`, ignorée (+2 autres)"
+    );
     let banner = Banner::config_errors(&errors[..2], Lang::Fr).unwrap();
-    assert_eq!(banner.text, "config.toml:2: clé inconnue `a` (+1 autre)");
+    assert_eq!(
+        banner.text,
+        "config.toml:2: clé inconnue `a`, ignorée (+1 autre)"
+    );
 }
 
 fn release(tag: &str) -> Release {
@@ -470,6 +570,7 @@ fn layout_spans_the_window_top() {
     let banner = Banner {
         text: UiText::user("hello"),
         actions: Vec::new(),
+        tone: BannerTone::Error,
     };
     let layout = BannerLayout::new(&banner, CELL, 800.0);
     assert_eq!(
@@ -497,6 +598,7 @@ fn actions_follow_the_text() {
     let banner = Banner {
         text: UiText::user("abc"),
         actions: vec![UiText::user("open"), UiText::user("x")],
+        tone: BannerTone::Error,
     };
     let layout = BannerLayout::new(&banner, CELL, 800.0);
     // Text from 20 to 50, then a 20 px gap before each action.
@@ -513,10 +615,12 @@ fn stacked_banners_sit_one_under_the_other() {
     let first = Banner {
         text: UiText::user("abc"),
         actions: vec![UiText::user("open"), UiText::user("x")],
+        tone: BannerTone::Error,
     };
     let second = Banner {
         text: UiText::user("def"),
         actions: vec![UiText::user("x")],
+        tone: BannerTone::Error,
     };
     let height = BannerLayout::height(CELL);
     assert_eq!(height, 30.0);
@@ -555,6 +659,7 @@ fn hit_testing() {
     let banner = Banner {
         text: UiText::user("abc"),
         actions: vec![UiText::user("open"), UiText::user("x")],
+        tone: BannerTone::Error,
     };
     let layout = BannerLayout::new(&banner, CELL, 800.0);
     assert_eq!(layout.hit(30.0, 10.0), Some(BannerHit::Body));
@@ -569,6 +674,7 @@ fn layout_height_does_not_depend_on_the_text() {
     let short = Banner {
         text: UiText::user("a"),
         actions: Vec::new(),
+        tone: BannerTone::Error,
     };
     let long = Banner::update(&release("v0.2.0"), Lang::EnUs);
     let height = BannerLayout::height(CELL);

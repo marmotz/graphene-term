@@ -90,8 +90,8 @@ Il nome del file, senza `.toml`, è il nome del tema: `themes/my-theme.toml` si 
 - Un file di tema contiene solo i colori che cambia: ogni colore mancante viene da
   `graphene-night`.
 - Salvare il file del tema in uso lo applica subito.
-- Un colore non valido o una chiave sconosciuta vengono segnalati nell'avviso degli
-  errori e ignorati; un nome che non corrisponde ad alcun tema ripiega su
+- Un colore non valido o una chiave sconosciuta vengono segnalati nell'avviso e
+  ignorati; un nome che non corrisponde ad alcun tema ripiega su
   `graphene-night`.
 
 Per creare o cambiare un tema senza modificarne il file a mano, usa

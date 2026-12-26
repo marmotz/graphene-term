@@ -70,13 +70,21 @@ writes to the target of the link, which stays a link, and reloads the file when 
 target changes. The same goes for theme, shader, profile, layout and snippet files.
 
 A mistake in the file does not stop Graphene. A banner at the top of the window
-describes each problem (click it to hide it):
+describes each problem (click it to hide it; see below when the only problems are unknown
+settings):
 
 - a setting with an invalid value keeps its default value, or its previous value when
   the file is reloaded;
 - a number out of range is brought back into range;
 - an unknown setting is ignored;
 - a TOML syntax error ignores the whole file until it is fixed.
+
+When the only problems are unknown settings, the banner takes the neutral colors of the
+command palette instead: it says that the setting is ignored, and has **View**, which
+opens the [settings tab](#settings-tab) where you can
+[delete it](#removing-unknown-settings), and **×**, which hides the banner. A click
+elsewhere on it does nothing. It comes back at each launch while the setting stays in its
+file. An unknown setting in a layout file keeps the error banner.
 
 The banner and the Settings tab write these errors in the interface language
 (`language`). The detail of a TOML syntax error and the text of a system error (a file

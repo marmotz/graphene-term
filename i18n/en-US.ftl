@@ -912,6 +912,10 @@ config-hotkey-taken = the global hotkey "{ $hotkey }" is already used by another
 config-hotkey-failed = cannot register the global hotkey: { $detail }
 # Banner of several errors: the first one ($first), then the count of the others.
 more-config-errors = { $first } (+{ $more } more)
+# $error: the first error, when every error is an unknown key.
+config-key-ignored = { $error }, ignored
+# Button of the banner of unknown keys: opens the settings.
+view-settings = View
 
 ## Settings lists
 

@@ -89,7 +89,7 @@ l'onglet des paramètres.
 - Un fichier de thème n'a besoin que des couleurs qu'il change : chaque couleur absente
   vient de `graphene-night`.
 - Enregistrer le fichier du thème en cours l'applique aussitôt.
-- Une couleur invalide ou une clé inconnue est signalée dans le bandeau d'erreur et
+- Une couleur invalide ou une clé inconnue est signalée dans le bandeau et
   ignorée ; un nom qui ne correspond à aucun thème revient à `graphene-night`.
 
 Pour créer ou modifier un thème sans éditer son fichier à la main, utilisez
