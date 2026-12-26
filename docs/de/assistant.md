@@ -128,8 +128,9 @@ Sie können einer Frage Bildschirmfotos oder andere Bilder anhängen:
 
 - Kopieren Sie das Bild und fügen Sie es mit `Ctrl+V` (oder Ihrem Einfügekürzel) ein,
   während das Panel die Tastatur hat.
-- Oder legen Sie eine PNG-Datei auf dem Fenster ab, während das Panel offen ist. Wayland
-  liefert abgelegte Dateien nicht an Graphene: fügen Sie das Bild dort ein.
+- Oder legen Sie eine PNG-Datei auf dem Fenster ab, während das Panel die Tastatur hat.
+  Hat sie das Terminal, wird dort stattdessen der
+  [Pfad der Datei](selection-and-clipboard.md#dateien-ablegen) eingefügt.
 
 Jedes Bild erscheint als Miniatur über der Frage; `×` entfernt es. Eine Frage nimmt
 höchstens 4 Bilder und eine Unterhaltung 16. Bilder über 2576 Pixel werden verkleinert.

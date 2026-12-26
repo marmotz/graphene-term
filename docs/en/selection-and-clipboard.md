@@ -6,6 +6,7 @@
 - [Copying](#copying)
 - [What gets copied](#what-gets-copied)
 - [Pasting](#pasting)
+- [Dropping files](#dropping-files)
 - [When a program uses the mouse](#when-a-program-uses-the-mouse)
 
 ## Selecting with the mouse
@@ -75,6 +76,22 @@ Control characters are removed from the pasted text, except tabs and line breaks
 program never takes a part of it as a key press. When some are removed, a small note in
 the bottom right corner of the panes says so; it closes after 5 seconds, or when you click
 it.
+
+## Dropping files
+
+Drop a file or a folder on the window to insert its path where you are typing. The path
+is pasted, quoted for the shell when it needs it and followed by a space: nothing runs
+until you press `Enter`. Several files give their paths one after the other.
+
+- The path goes to the same panes as a paste: the active pane, or every pane of the tab
+  while input is [broadcast](tabs-and-panes.md#broadcast).
+- In an `ssh` session, the path is still that of your computer, which `scp` can use.
+- While the [assistant panel](assistant.md#images) has the keyboard, the file is attached
+  to the question instead.
+- The drop is ignored while a dialog, a menu, the command palette, the settings, the
+  export window, the search bar or the filter of a view takes the keyboard.
+- A file whose name holds a control character (a line break, for instance) or is not
+  valid UTF-8 is not inserted; the other files are.
 
 ## When a program uses the mouse
 
