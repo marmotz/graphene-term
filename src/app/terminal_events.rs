@@ -112,7 +112,7 @@ impl Session {
                 self.window.request_redraw();
             }
             TermEvent::PtyWrite(text) => pane.terminal.write(text.into_bytes()),
-            TermEvent::ClipboardStore(_, text) => self.set_clipboard(Some(text)),
+            TermEvent::ClipboardStore(_, text) => self.program_copies(id, text),
             TermEvent::ClipboardLoad(_, format) => {
                 let text = self
                     .clipboard

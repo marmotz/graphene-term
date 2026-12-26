@@ -384,6 +384,12 @@ impl Session {
         {
             self.overlay = None;
         }
+        // A held action whose panes are all gone is dropped.
+        if let Some(Overlay::Guard(request)) = &self.overlay
+            && request.abandoned(|id| self.workspace.pane(id).is_some())
+        {
+            self.overlay = None;
+        }
         // Nothing waits for the mode in a closed pane.
         if let Some(Overlay::SshMode(request)) = &self.overlay
             && self.workspace.pane(request.pane).is_none()

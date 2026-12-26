@@ -53,6 +53,30 @@ Con texto seleccionado, **Crear un disparador**, bajo **Copiar** en el menú del
 derecho, crea un [disparador](triggers.md#crear-un-disparador-desde-una-selección) que
 busca su primera línea.
 
+### Programas que copian texto
+
+Un programa puede escribir en el portapapeles (OSC 52): así copian Neovim o tmux, también
+por SSH. Solo puede hacerlo el programa del panel activo de una ventana que tiene el foco:
+en cualquier otro caso no se escribe nada. La lectura del portapapeles por esta vía se
+rechaza siempre.
+
+**Escritura en el portapapeles por programas**, en la sección **Selección** de los ajustes
+(`clipboard.program_write` en la [configuración](configuration.md#clipboard)), decide lo
+que ocurre:
+
+| Valor                      | Efecto |
+|----------------------------|--------|
+| **Permitir** (por defecto) | El texto se copia |
+| **Preguntar**              | Un cuadro de diálogo muestra el texto y espera su conformidad |
+| **Rechazar**               | No se copia nada, sin ningún aviso |
+
+Una pequeña nota en la esquina inferior derecha de los paneles indica cada texto copiado y
+cada escritura rechazada, salvo con **Rechazar**. El cuadro de diálogo funciona como el que
+precede al [pegado de varias líneas](#pegar-varias-líneas): **Cancelar** tiene el foco al
+abrirse. Muestra las ocho primeras líneas, con los caracteres de control e invisibles
+escritos como `<U+001B>`. Mientras haya un cuadro o un menú abierto, una escritura que
+habría que confirmar se rechaza.
+
 ## Qué se copia
 
 El texto copiado se limpia para que se pegue bien:
@@ -81,6 +105,29 @@ Los caracteres de control se eliminan del texto pegado, excepto las tabulaciones
 saltos de línea, para que el programa nunca tome una parte por una pulsación de tecla. Cuando se
 eliminan algunos, un pequeño aviso en la esquina inferior derecha de los paneles lo indica;
 se cierra a los 5 segundos, o al hacer clic en él.
+
+### Pegar varias líneas
+
+Un programa que no protege el pegado ejecuta cada línea pegada en cuanto llega. Cuando el
+texto que se va a pegar contiene un salto de línea, aunque sea solo uno al final, y un
+programa así lo recibiría, Graphene pregunta antes: el diálogo muestra las ocho primeras
+líneas y cuenta las demás. Esto incluye el portapapeles, la selección primaria e
+**Insertar** de los [hints](hints.md#el-menú-de-acciones); los snippets y los comandos del
+[asistente](assistant.md) no se ven afectados.
+
+| Tecla                          | En el diálogo                       |
+|--------------------------------|-------------------------------------|
+| `Intro`                        | Pulsa el botón resaltado            |
+| `Tab`, `Mayús+Tab`, flechas    | Mueven el resaltado                 |
+| `Esc`                          | Cancela                             |
+| `Espacio`                      | Marca **No volver a preguntar**     |
+
+**Cancelar** está resaltado al abrirse el diálogo, así que `Intro` por sí solo no pega
+nada: haz clic en **Pegar** o ve primero hasta él. Con la
+[difusión](tabs-and-panes.md#difusión), un solo diálogo vale para todos los paneles. **No
+volver a preguntar** surte efecto al pegar; **Confirmar el pegado de varias líneas**, en la
+sección **Selección** de los ajustes (`clipboard.confirm_paste` en la
+[configuración](configuration.md#clipboard)), recupera la pregunta.
 
 ## Soltar archivos
 

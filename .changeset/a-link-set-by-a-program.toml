@@ -1,0 +1,22 @@
+type = "security"
+guide = "images-and-links.md#clickable-links"
+
+en = """
+A link set by a program with an unusual scheme, such as `ssh:`, now shows its whole address and asks before it opens. An address without a scheme is never opened.
+"""
+
+fr = """
+Un lien défini par un programme avec un schéma inhabituel, comme `ssh:`, affiche désormais son adresse entière et demande avant de s'ouvrir. Une adresse sans schéma n'est jamais ouverte.
+"""
+
+es = """
+Un enlace definido por un programa con un esquema poco habitual, como `ssh:`, ahora muestra su dirección completa y pregunta antes de abrirse. Una dirección sin esquema nunca se abre.
+"""
+
+de = """
+Ein von einem Programm gesetzter Link mit einem ungewöhnlichen Schema wie `ssh:` zeigt jetzt seine ganze Adresse und fragt vor dem Öffnen nach. Eine Adresse ohne Schema wird nie geöffnet.
+"""
+
+it = """
+Un link impostato da un programma con uno schema insolito, come `ssh:`, ora mostra l'intero indirizzo e chiede conferma prima di aprirsi. Un indirizzo senza schema non viene mai aperto.
+"""

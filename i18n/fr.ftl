@@ -239,6 +239,8 @@ settings-field = { $field ->
     [keyboard-sequence-timeout] Délai entre les touches d'une séquence (ms)
     [keyboard-key-hints-delay] Délai avant l'aide des touches (ms)
     [word-separators] Séparateurs de mots
+    [program-write] Écritures du presse-papiers par les programmes
+    [confirm-paste] Confirmer les collages de plusieurs lignes
     [tab-position] Emplacement
     [theme-follow] Suivre l'apparence du système
     [theme-name] Thème
@@ -281,6 +283,7 @@ settings-group = { $group ->
     [effects] Effets
     [closing] Fermeture
     [remote-control] Pilotage
+    [clipboard] Presse-papiers
     [triggers] Déclencheurs
     [limits] Limites
     [display] Affichage
@@ -320,6 +323,8 @@ settings-field-hint = { $field ->
     [keyboard-sequence-timeout] Temps pour taper la touche suivante d'une séquence ; 0 attend sans limite. Défaut : { $default }.
     [keyboard-key-hints-delay] Attente avant d'afficher les suites d'une séquence ou d'un mode. Défaut : { $default }.
     [word-separators] Caractères qui terminent un mot lors d'un double-clic.
+    [program-write] Ce qu'un programme qui copie du texte peut faire, depuis le panneau actif de la fenêtre qui a le focus. Par défaut : autoriser.
+    [confirm-paste] Demande avant de coller plusieurs lignes dans un programme qui les exécuterait une à une. Par défaut : activé.
     [tab-position] Bord de la fenêtre où se trouve la barre d'onglets. Par défaut : en haut.
     [theme-follow] Passe d'un thème clair à un thème sombre avec le système. Par défaut : désactivé.
     [theme-name] Thème du terminal et de l'interface. Par défaut : Graphene Night.
@@ -648,6 +653,9 @@ tip-via-palette = Palette
 
 ## Encart en bas à droite des panneaux
 paste-cleaned = Des caractères de contrôle ont été retirés du texte collé.
+program-copied = Un programme a copié du texte dans le presse-papiers.
+program-copy-refused = Un programme n'a pas été autorisé à écrire dans le presse-papiers.
+copied = Le texte a été copié dans le presse-papiers.
 
 ## Version log page of the help panel
 whats-new-title = Journal des versions
@@ -686,6 +694,27 @@ cancel = Annuler
 keep-in-background = Garder en arrière-plan
 stop-all = Tout arrêter
 dont-ask-again = Ne plus demander
+
+## Dialogue avant un collage de plusieurs lignes
+
+# $count : les lignes du texte.
+paste-dialog-title = { $count ->
+    [one] Coller { $count } ligne ?
+   *[other] Coller { $count } lignes ?
+}
+paste-dialog-message = Le programme risque d'exécuter chaque ligne dès sa réception.
+clipboard-dialog-title = Un programme veut copier
+clipboard-dialog-message = Ce texte remplacera le contenu du presse-papiers.
+open-links-dialog-title = { $count ->
+    [one] Ouvrir cette adresse ?
+   *[other] Ouvrir ces { $count } adresses ?
+}
+open-links-dialog-message = L'application prévue pour ce type d'adresse la recevra.
+# $count : les lignes que l'aperçu ne montre pas.
+preview-more-lines = { $count ->
+    [one] + { $count } ligne
+   *[other] + { $count } lignes
+}
 
 ssh-dialog-title = Intégration shell sur { $host }
 ssh-dialog-origin = Demandé depuis { $host }
@@ -904,6 +933,11 @@ choice-on-close = { $choice ->
    *[ask] Demander
     [keep] Garder les programmes en arrière-plan
     [stop] Arrêter les programmes
+}
+choice-program-write = { $choice ->
+   *[allow] Autoriser
+    [ask] Demander
+    [deny] Refuser
 }
 choice-update-interval = { $interval ->
    *[auto] Automatique

@@ -205,6 +205,14 @@ impl Session {
                 }
                 return;
             }
+            Some(Overlay::Guard(request)) => {
+                match request.key(&event.logical_key) {
+                    Some(answer) => self.answer_dialog(answer, event_loop),
+                    // The focus or the box may have changed.
+                    None => self.window.request_redraw(),
+                }
+                return;
+            }
             Some(Overlay::Palette { palette, .. }) => {
                 match palette.key(&event.logical_key, event.text.as_deref(), self.modifiers) {
                     Some(outcome) => self.palette_outcome(outcome, event_loop),

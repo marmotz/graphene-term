@@ -637,6 +637,15 @@ hence of the host in an ssh session.
   editor take them as key presses, inside the brackets too. Filtered in
   `input::paste_bytes`, which every paste goes through and which reports whether
   something was removed.
+- A program may write the clipboard (OSC 52) only from the active pane of a focused
+  window, so output read in the background or printed by a file cannot replace what the
+  user copied unseen. The default allows it, for copy from Neovim or tmux over SSH, and a
+  toast tells of it. Refusing it in `alacritty_terminal` (`Osc52::Disabled`) was rejected:
+  no toast and no `ask` mode would be possible.
+- A paste with a line break into a program without bracketed paste asks first: it may run
+  each line at once. `Cancel` has the focus, so a key typed in a hurry allows nothing.
+  Snippets and the commands of the assistant are not asked: the user chose them in
+  Graphene. The dialog is not a banner, which would resize the panes.
 - Program output clears the selection only when the selected text really changes. `Term`
   clears it on erase sequences even when the same text is redrawn (prompt redraws,
   status lines), and keeps it when a cell is overwritten by a different character.
@@ -816,11 +825,21 @@ inside a link stays possible by dragging, double or triple-clicking, or holding
 `Shift`, and a click is no less deliberate than `Ctrl` + click. Where the application
 captures the mouse the click is its own, so only `Ctrl` + click opens there and is
 never reported. Links open with `xdg-open` (`open` on macOS) from a detached thread that waits for it,
-like the update banner: the desktop's handler for each scheme, no zombie. Detected
-URLs are limited to `http`, `https`, `file` and `mailto`; OSC 8 links, set on purpose
-by the application, open with any scheme, except a `file://` URI naming a host other
-than empty, `localhost` or this machine's (`gethostname`): the file
-would be looked up locally under a remote name, so it is refused and logged.
+like the update banner: the desktop's handler for each scheme, no zombie.
+
+A click must not let what is on screen act outside the terminal unnoticed, and the
+address of an OSC 8 link need not be its text. `links::may_open` therefore gives a
+`Verdict`: `http`, `https`, `mailto` and `file` open at once (a `file://` URI naming a
+host other than empty, `localhost` or this machine's (`gethostname`) is refused: the
+file would be looked up locally under a remote name). Another scheme is refused for a
+detected URL and asks first for an OSC 8 link: opening any scheme at once was the
+former rule, dropped because a handler may run a program; refusing them all would lose
+`ssh:` or `vscode:` links. An address without a valid scheme is refused, so that one
+starting with `-` cannot be read as an option by `open` on macOS. The box writes every
+byte but printable ASCII as `%XX` (no look-alike or reordering character), and folds
+the address instead of cutting its end, where the telling part often is. The
+assistant's links need no question: only `http` and `https` open, and what is clicked
+is the address itself.
 
 ### Remote shells: the `ssh` command as transport, in POSIX sh
 

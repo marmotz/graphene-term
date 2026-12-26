@@ -47,6 +47,7 @@ Les couleurs du mode se règlent avec le
 **Insérer** ne colle rien quand le texte contient des [caractères cachés](snippets.md#caractères-cachés),
 qu'un programme peut avoir affichés pour qu'il se lise autrement : une bannière le signale et
 montre la partie concernée, et `×` la ferme. **Copier** n'est pas concerné.
+Un texte de plusieurs lignes peut être [d'abord confirmé](selection-and-clipboard.md#coller-plusieurs-lignes).
 
 ## Sélectionner plusieurs cibles
 
@@ -76,5 +77,6 @@ Seules les lignes à l'écran sont parcourues, sorties repliées exclues.
 Les chemins sont détectés comme les
 [chemins cliquables](images-and-links.md#chemins-de-fichiers) : seuls les fichiers
 existants sont étiquetés, aucun dans une session distante ni sur la commande en cours de
-saisie, et **Ouvrir** les ouvre comme un clic, à leur ligne. Les étiquettes attendent le
+saisie, et **Ouvrir** les ouvre comme un clic, à leur ligne. Les liens qui
+[demandent avant de s'ouvrir](images-and-links.md#liens-cliquables) sont réunis dans une seule boîte. Les étiquettes attendent le
 disque au plus 150 ms : passé ce délai, elles s'affichent sans les chemins non vérifiés.

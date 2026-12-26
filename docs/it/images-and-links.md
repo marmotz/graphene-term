@@ -61,10 +61,20 @@ I link si aprono con l'applicazione predefinita del tuo desktop: il browser per 
 web, il programma di posta per `mailto:`. Un link `file:` a un file si apre come un
 [percorso di file](#percorsi-di-file); a una cartella, nel gestore di file.
 
-Per sicurezza, un link `file://` che nomina un'altra macchina (`file://other-host/...`)
-non viene aperto: si aprono solo i file della tua macchina. I link impostati dai
-programmi possono usare qualsiasi altro schema (`ssh:`, `vscode:`...), purché il tuo
-desktop sappia aprirlo; gli URL rilevati sono limitati ai quattro schemi di sopra.
+Per sicurezza, un programma non può far fare qualsiasi cosa a un clic:
+
+- i link `http`, `https`, `mailto` e `file` si aprono direttamente;
+- un link impostato da un programma con un altro schema (`ssh:`, `vscode:`...) chiede
+  prima conferma. Il riquadro mostra l'indirizzo completo, su più righe se necessario, uno
+  molto lungo con la parte centrale tagliata. Gli spazi e tutti i caratteri fuori
+  dall'ASCII semplice sono scritti come `%XX`, perché nessuno passi per un altro;
+  l'indirizzo aperto è quello originale. **Annulla** ha il focus: fai clic su **Apri**, o
+  premi `Tab` e poi `Invio`;
+- un indirizzo senza schema non viene mai aperto;
+- un link `file://` che nomina un'altra macchina (`file://other-host/...`) non viene
+  aperto: si aprono solo i file della tua macchina.
+
+Gli URL rilevati sono limitati ai quattro schemi di sopra.
 
 Nell'output di un'altra macchina (una sessione SSH, o il blocco di un
 [`ssh` integrato](command-blocks.md#sessioni-ssh)), un link `file:` non è un link:

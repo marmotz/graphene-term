@@ -28,7 +28,8 @@ use crate::renderer::chrome::context_menu::AssistantState;
 use crate::renderer::chrome::context_menu::{
     self, BlockTarget, Command as MenuCommand, ContextMenu, MenuContext, MenuHit, MenuLayout,
 };
-use crate::renderer::chrome::dialog::{Answer, DialogHit, DialogLayout, Target};
+use crate::renderer::chrome::dialog::guard::GuardAction;
+use crate::renderer::chrome::dialog::{Answer, DialogHit, DialogLayout, GuardRequest, Target};
 use crate::renderer::chrome::name_box::{NameBox, NameBoxLayout, NameOutcome};
 use crate::renderer::chrome::snippet_popup::{
     LineHeights, PopupHit, PopupText, SnippetPopupLayout,
@@ -44,6 +45,7 @@ use crate::timeline::BlockId;
 use crate::timeline::structured::copy::Extract;
 use crate::workspace::tree::Axis;
 
+use super::toast::ToastNotice;
 use super::{Drag, MenuTheme, MenuThemeStep, Overlay, Session, menu_theme_step};
 
 impl Session {
@@ -52,7 +54,18 @@ impl Session {
         let size = self.window.inner_size();
         let window = Rect::from_size(size.width, size.height);
         let metrics = self.ui_metrics(UiFont::Chrome);
+        let mono = self.ui_metrics(UiFont::Mono);
         let renderer = &mut self.renderer;
+        if let Some(Overlay::Guard(request)) = &self.overlay {
+            return Some(DialogLayout::guard(
+                request,
+                self.lang,
+                window,
+                metrics,
+                mono,
+                |font, text| renderer.ui_text_width(font, text),
+            ));
+        }
         let measure = |text: &str| renderer.ui_text_width(UiFont::Chrome, text);
         match &self.overlay {
             Some(Overlay::Confirm(confirm)) => Some(DialogLayout::new(
@@ -87,6 +100,12 @@ impl Session {
                 }
                 return;
             }
+            Some(Overlay::Guard(request)) => {
+                self.window.request_redraw();
+                self.update_pointer();
+                self.answer_guard(request, answer);
+                return;
+            }
             other => {
                 self.overlay = other;
                 return;
@@ -100,16 +119,44 @@ impl Session {
         match answer {
             Answer::Keep => self.close_keeping(event_loop),
             Answer::Stop => self.close(&confirm.target, event_loop),
-            Answer::Cancel | Answer::Ssh(_) | Answer::Replace => {}
+            Answer::Cancel | Answer::Ssh(_) | Answer::Replace | Answer::Accept => {}
+        }
+    }
+
+    /// Does the action of `request` when the user allowed it.
+    fn answer_guard(&mut self, request: GuardRequest, answer: Answer) {
+        if answer != Answer::Accept {
+            return;
+        }
+        if request.stops_paste_questions(answer) {
+            self.stop_paste_questions();
+        }
+        match request.action {
+            GuardAction::OpenLinks { addresses, .. } => {
+                for address in addresses {
+                    opener::open(&address);
+                }
+            }
+            GuardAction::ClipboardWrite { text, .. } => {
+                if self.set_clipboard(Some(text)) {
+                    self.show_toast(ToastNotice::Copied);
+                }
+            }
+            GuardAction::Paste { text, targets } => {
+                self.reset_blink();
+                self.send_paste_to(&text, &targets);
+            }
         }
     }
 
     /// Checks or unchecks "Don't ask again" in the open dialog.
     pub(super) fn toggle_dont_ask(&mut self) {
-        if let Some(Overlay::Confirm(confirm)) = &mut self.overlay {
-            confirm.toggle_dont_ask();
-            self.window.request_redraw();
+        match &mut self.overlay {
+            Some(Overlay::Confirm(confirm)) => confirm.toggle_dont_ask(),
+            Some(Overlay::Guard(request)) => request.toggle_dont_ask(),
+            _ => return,
         }
+        self.window.request_redraw();
     }
 
     /// Makes `choice` the `window.on_close` setting, at once for this window and in the
@@ -122,6 +169,20 @@ impl Session {
             return;
         };
         if let Err(error) = write_on_close(&file, choice) {
+            self.show_config_error(error);
+        }
+    }
+
+    /// Turns `clipboard.confirm_paste` off, at once for this window and in the
+    /// configuration file for the next ones. A failed write shows in the config banner.
+    fn stop_paste_questions(&mut self) {
+        self.confirm_paste = false;
+        let Some(file) = config::config_file() else {
+            let error = ConfigError::read(PathBuf::from("config.toml"), ConfigMsg::NoConfigDir);
+            self.show_config_error(error);
+            return;
+        };
+        if let Err(error) = write_confirm_paste(&file, false) {
             self.show_config_error(error);
         }
     }
@@ -1008,6 +1069,16 @@ pub(super) fn write_on_close(file: &std::path::Path, choice: OnClose) -> Result<
         file,
         config::edit::default_file_text,
         |edit: &mut ConfigEdit| edit.set(&["window", "on_close"], name),
+    )
+}
+
+/// Writes `confirm` as `clipboard.confirm_paste` in the configuration `file`, keeping
+/// the rest of it as it is.
+fn write_confirm_paste(file: &std::path::Path, confirm: bool) -> Result<(), ConfigError> {
+    config::edit::write(
+        file,
+        config::edit::default_file_text,
+        |edit: &mut ConfigEdit| edit.set(&["clipboard", "confirm_paste"], confirm),
     )
 }
 

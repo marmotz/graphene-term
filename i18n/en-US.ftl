@@ -248,6 +248,8 @@ settings-field = { $field ->
     [keyboard-sequence-timeout] Time between the keys of a sequence (ms)
     [keyboard-key-hints-delay] Delay before the key hints (ms)
     [word-separators] Word separators
+    [program-write] Clipboard writes by programs
+    [confirm-paste] Confirm multi-line pastes
     [tab-position] Position
     [theme-follow] Follow the system appearance
     [theme-name] Theme
@@ -290,6 +292,7 @@ settings-group = { $group ->
     [effects] Effects
     [closing] Closing
     [remote-control] Remote control
+    [clipboard] Clipboard
     [triggers] Triggers
     [limits] Limits
     [display] Display
@@ -329,6 +332,8 @@ settings-field-hint = { $field ->
     [keyboard-sequence-timeout] Time to type the next key of a shortcut sequence; 0 waits forever. Default: { $default }.
     [keyboard-key-hints-delay] Wait before the next keys of a sequence or a mode are listed. Default: { $default }.
     [word-separators] Characters that end a word when you double-click.
+    [program-write] What a program which copies text may do, from the active pane of the focused window. Default: allow.
+    [confirm-paste] Asks before pasting several lines into a program which would run each one at once. Default: on.
     [tab-position] Edge of the window the tab bar is on. Default: top.
     [theme-follow] Switches between a light and a dark theme with the system. Default: off.
     [theme-name] Theme of the terminal and the interface. Default: Graphene Night.
@@ -666,6 +671,9 @@ tip-via-palette = Palette
 
 ## Toast in the bottom right corner of the panes
 paste-cleaned = Control characters were removed from the pasted text.
+program-copied = A program copied text to the clipboard.
+program-copy-refused = A program was not allowed to write to the clipboard.
+copied = The text was copied to the clipboard.
 
 ## Version log page of the help panel
 # Title of the page, and its entry in the menu of the pages.
@@ -710,6 +718,28 @@ keep-in-background = Keep in background
 stop-all = Stop all
 # Check box of the close dialog: its answer becomes the window.on_close setting.
 dont-ask-again = Don't ask again
+
+## Dialog before a paste of several lines
+
+# $count: the lines of the text.
+paste-dialog-title = { $count ->
+    [one] Paste { $count } line?
+   *[other] Paste { $count } lines?
+}
+paste-dialog-message = The program may run each line as soon as it receives it.
+clipboard-dialog-title = A program wants to copy
+clipboard-dialog-message = This text will replace what the clipboard holds.
+# $count: the addresses to open.
+open-links-dialog-title = { $count ->
+    [one] Open this address?
+   *[other] Open these { $count } addresses?
+}
+open-links-dialog-message = The application set for this kind of address will receive it.
+# $count: the lines the preview leaves out.
+preview-more-lines = { $count ->
+    [one] + { $count } line
+   *[other] + { $count } lines
+}
 
 ## Shell integration dialog of an ssh host
 
@@ -956,6 +986,11 @@ choice-on-close = { $choice ->
    *[ask] Ask
     [keep] Keep the programs in the background
     [stop] Stop the programs
+}
+choice-program-write = { $choice ->
+   *[allow] Allow
+    [ask] Ask
+    [deny] Refuse
 }
 choice-update-interval = { $interval ->
    *[auto] Automatic

@@ -43,3 +43,20 @@ fn a_missing_configuration_starts_from_the_default_file() {
     assert_eq!(config.window.on_close, OnClose::Stop);
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn dont_ask_again_turns_the_paste_confirmation_off_in_the_file() {
+    let dir = temp_dir("confirm-paste");
+    let file = dir.join("config.toml");
+    std::fs::write(&file, "# mine\n[window]\nwidth = 700\n").unwrap();
+    write_confirm_paste(&file, false).unwrap();
+    let text = std::fs::read_to_string(&file).unwrap();
+    assert!(
+        text.starts_with("# mine\n[window]\nwidth = 700\n"),
+        "{text}"
+    );
+    let (config, errors) = Config::parse(&text, &Config::default(), &file);
+    assert!(errors.is_empty(), "{errors:?}");
+    assert!(!config.clipboard.confirm_paste);
+    std::fs::remove_dir_all(&dir).unwrap();
+}

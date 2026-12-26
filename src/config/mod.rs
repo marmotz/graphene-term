@@ -46,13 +46,13 @@ pub use self::values::HintsConfig;
 pub use self::values::LinksConfig;
 pub use self::values::WindowScope;
 pub use self::values::{BuiltinEffect, EffectSource};
-use self::values::{CursorConfig, KeyboardConfig};
 pub use self::values::{
-    CursorShape, EffectsConfig, FontConfig, FontFeatureList, HelpConfig, Language,
-    NotificationsConfig, OnClose, QuickTerminalConfig, QuickTerminalEdge, QuickTerminalScreen,
-    RateLimit, SnippetsConfig, StartupMode, TabPosition, ThemeConfig, UpdateInterval,
-    UpdatesConfig, WindowConfig, WindowStartup,
+    ClipboardConfig, CursorShape, EffectsConfig, FontConfig, FontFeatureList, HelpConfig, Language,
+    NotificationsConfig, OnClose, ProgramWrite, QuickTerminalConfig, QuickTerminalEdge,
+    QuickTerminalScreen, RateLimit, SnippetsConfig, StartupMode, TabPosition, ThemeConfig,
+    UpdateInterval, UpdatesConfig, WindowConfig, WindowStartup,
 };
+use self::values::{CursorConfig, KeyboardConfig};
 pub use self::values::{LayoutsConfig, ProfilesConfig};
 pub use self::values::{OpenMode, OpenRule};
 pub use crate::input::keybindings::ModeTables;
@@ -115,6 +115,7 @@ pub struct Config {
     pub cursor: CursorConfig,
     pub keyboard: KeyboardConfig,
     pub word_separators: String,
+    pub clipboard: ClipboardConfig,
     pub tab_position: TabPosition,
     pub theme: ThemeConfig,
     /// Valid `"keys" = "action"` pairs, applied on top of the default shortcuts by
@@ -170,6 +171,10 @@ impl Default for Config {
                 key_hints_delay_ms: DEFAULT_KEY_HINTS_DELAY_MS,
             },
             word_separators: SEMANTIC_ESCAPE_CHARS.to_owned(),
+            clipboard: ClipboardConfig {
+                program_write: ProgramWrite::Allow,
+                confirm_paste: true,
+            },
             tab_position: TabPosition::Top,
             theme: ThemeConfig {
                 name: "graphene-night".to_owned(),
@@ -275,9 +280,9 @@ impl Config {
                     ConfigMsg::KeybindingsMoved(KEYBINDINGS_FILE.to_owned()),
                 ),
                 "font" | "window" | "scrollback" | "cursor" | "keyboard" | "selection" | "tabs"
-                | "theme" | "updates" | "notifications" | "quick_terminal" | "help"
-                | "snippets" | "effects" | "ssh" | "profiles" | "layouts" | "links" | "hints"
-                | "ai" => {
+                | "clipboard" | "theme" | "updates" | "notifications" | "quick_terminal"
+                | "help" | "snippets" | "effects" | "ssh" | "profiles" | "layouts" | "links"
+                | "hints" | "ai" => {
                     let DeValue::Table(table) = value.get_ref() else {
                         reader.error(
                             Some(value.span()),

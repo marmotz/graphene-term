@@ -103,6 +103,24 @@ fn open_needs_every_target_to_be_openable() {
 }
 
 #[test]
+fn a_link_which_asks_first_is_still_offered_to_open() {
+    let ssh = target(
+        "host",
+        Kind::Explicit {
+            uri: "ssh://host".to_owned(),
+        },
+    );
+    assert_eq!(actions(&[url("https://example.com"), ssh]), ALL);
+    let option = target(
+        "run",
+        Kind::Explicit {
+            uri: "-a".to_owned(),
+        },
+    );
+    assert_eq!(actions(&[option]), NO_OPEN);
+}
+
+#[test]
 fn paths_are_offered_to_open_with_their_position() {
     let path = target(
         "src/main.rs:12",

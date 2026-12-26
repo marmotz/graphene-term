@@ -443,6 +443,9 @@ ime = false
 
 [selection]
 word_separators = " ,"
+[clipboard]
+program_write = "ask"
+confirm_paste = false
 
 [tabs]
 position = "left"
@@ -557,6 +560,10 @@ when = 'user == "root"'
                 ..Config::default().keyboard
             },
             word_separators: " ,".to_owned(),
+            clipboard: ClipboardConfig {
+                program_write: ProgramWrite::Ask,
+                confirm_paste: false,
+            },
             tab_position: TabPosition::Left,
             theme: ThemeConfig {
                 name: "gruvbox-dark".to_owned(),
@@ -1271,6 +1278,33 @@ fn wrong_type_is_an_invalid_value() {
         parse("[cursor]\nblinking = \"yes\"\n[selection]\nword_separators = 3\n");
     assert_eq!(config, Config::default());
     assert_eq!(errors.len(), 2);
+}
+
+#[test]
+fn multi_line_pastes_are_confirmed_by_default() {
+    assert!(Config::default().clipboard.confirm_paste);
+    let (config, errors) = parse("[clipboard]\nconfirm_paste = false\n");
+    assert_eq!(errors, Vec::new());
+    assert!(!config.clipboard.confirm_paste);
+    let (config, errors) = parse("[clipboard]\nconfirm_paste = \"no\"\n");
+    assert_eq!(errors.len(), 1);
+    assert!(config.clipboard.confirm_paste);
+}
+
+#[test]
+fn programs_may_write_the_clipboard_by_default() {
+    assert_eq!(
+        Config::default().clipboard.program_write,
+        ProgramWrite::Allow
+    );
+    for (name, value) in ProgramWrite::VALUES {
+        let (config, errors) = parse(&format!("[clipboard]\nprogram_write = \"{name}\"\n"));
+        assert_eq!(errors, Vec::new());
+        assert_eq!(config.clipboard.program_write, value);
+    }
+    let (config, errors) = parse("[clipboard]\nprogram_write = \"never\"\n");
+    assert_eq!(errors.len(), 1);
+    assert_eq!(config.clipboard.program_write, ProgramWrite::Allow);
 }
 
 #[test]

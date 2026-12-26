@@ -5,11 +5,15 @@ use arboard::{GetExtLinux, LinuxClipboardKind, SetExtLinux};
 
 use crate::input::hidden;
 use crate::platform::clipboard::{self, Content};
+use crate::renderer::chrome::dialog::GuardRequest;
 use crate::terminal::PaneId;
 use crate::terminal::pane::Pane;
 use crate::timeline::block_actions::Part;
+use alacritty_terminal::term::TermMode;
 
-use super::Session;
+use super::clipboard_policy::{self, Decision};
+use super::toast::ToastNotice;
+use super::{Overlay, Session};
 
 impl Session {
     pub(super) fn paste(&mut self) {
@@ -21,46 +25,105 @@ impl Session {
         else {
             return;
         };
-        self.paste_text(&text);
+        let targets = self.workspace.input_targets();
+        self.paste_external(text, targets);
     }
 
-    /// Pastes `text` into every pane typed input goes to, each bracketing it with its
-    /// own mode.
-    pub(super) fn paste_text(&mut self, text: &str) {
-        let mut removed = false;
-        for id in self.workspace.input_targets() {
-            if let Some(pane) = self.workspace.pane_mut(id) {
-                // Not `||`: every pane gets the text.
-                removed |= pane.send_paste(text);
+    /// Pastes `text`, which comes from outside (clipboard, primary selection, hint),
+    /// into `targets`. A text with a line break which one of them would run at once
+    /// waits for the user's answer first, unless `clipboard.confirm_paste` is off.
+    pub(super) fn paste_external(&mut self, text: String, targets: Vec<PaneId>) {
+        let bracketed = targets.iter().filter_map(|&id| {
+            let pane = self.workspace.pane(id)?;
+            Some(pane.mode().contains(TermMode::BRACKETED_PASTE))
+        });
+        if !needs_confirmation(self.confirm_paste, &text, bracketed) {
+            self.send_paste_to(&text, &targets);
+            return;
+        }
+        // The content of an open box never changes under the user's click.
+        if self.overlay.is_some() {
+            log::warn!("text not pasted: a box is open over the window");
+            return;
+        }
+        self.overlay = Some(Overlay::Guard(GuardRequest::paste(text, targets)));
+        self.window.request_redraw();
+        self.update_pointer();
+    }
+
+    /// A program of `pane` asks to put `text` in the clipboard (OSC 52).
+    pub(super) fn program_copies(&mut self, pane: PaneId, text: String) {
+        let active = self.workspace.active_pane_id() == Some(pane);
+        match clipboard_policy::decide(self.program_write, self.focused, active) {
+            Decision::Write => {
+                if self.set_clipboard(Some(text)) {
+                    self.show_toast(ToastNotice::ProgramCopied);
+                }
             }
-        }
-        if removed {
-            self.show_paste_toast();
+            // The content of an open box never changes under the user's click.
+            Decision::Ask if self.overlay.is_some() => {
+                self.refuse_program_copy("a box is open over the window");
+            }
+            Decision::Ask => {
+                self.overlay = Some(Overlay::Guard(GuardRequest::clipboard_write(text, pane)));
+                self.window.request_redraw();
+                self.update_pointer();
+            }
+            Decision::RefuseUnfocused => {
+                self.refuse_program_copy("it is not in the active pane of a focused window");
+            }
+            Decision::Deny => log::debug!("a program's clipboard write was denied"),
         }
     }
 
-    /// Pastes `text`, which the user did not type (a snippet, a hint), into `targets`,
-    /// unless it holds hidden characters: it then reaches no pane, and a banner shows it.
-    pub(super) fn insert_untyped(&mut self, text: &str, targets: &[PaneId]) {
+    fn refuse_program_copy(&mut self, reason: &str) {
+        log::warn!("a program's clipboard write was refused: {reason}");
+        self.show_toast(ToastNotice::ProgramCopyRefused);
+    }
+
+    /// Pastes `text`, made by Graphene itself (a dropped path), at once into every pane
+    /// typed input goes to.
+    pub(super) fn paste_text(&mut self, text: &str) {
+        let targets = self.workspace.input_targets();
+        self.send_paste_to(text, &targets);
+    }
+
+    /// Pastes `text` into each of `targets` still open, each bracketing it with its own
+    /// mode.
+    pub(super) fn send_paste_to(&mut self, text: &str, targets: &[PaneId]) {
         let workspace = &mut self.workspace;
-        let sent = send_untyped(text, targets, |id| {
+        let removed = send_each(targets, |id| {
             workspace
                 .pane_mut(id)
                 .is_some_and(|pane| pane.send_paste(text))
         });
-        match sent {
-            Ok(removed) => {
+        if removed {
+            self.show_toast(ToastNotice::PasteCleaned);
+        }
+    }
+
+    /// Pastes `text`, a snippet, into `targets`, unless it holds hidden characters.
+    pub(super) fn insert_untyped(&mut self, text: &str, targets: &[PaneId]) {
+        if self.accept_untyped(text) {
+            self.send_paste_to(text, targets);
+        }
+    }
+
+    /// Whether `text`, which the user did not type (a snippet, a hint), may be pasted:
+    /// one holding hidden characters reaches no pane, and a banner shows it.
+    pub(super) fn accept_untyped(&mut self, text: &str) -> bool {
+        match check_untyped(text) {
+            Ok(()) => {
                 if self.refused_text.take().is_some() {
                     self.relayout();
                 }
-                if removed {
-                    self.show_paste_toast();
-                }
+                true
             }
             Err(excerpt) => {
                 log::warn!("text not inserted: it holds hidden characters");
                 self.refused_text = Some(excerpt);
                 self.relayout();
+                false
             }
         }
     }
@@ -69,7 +132,9 @@ impl Session {
     /// still swallowed so it never sends `^C`.
     pub(super) fn copy(&mut self) {
         match self.workspace.active_pane().and_then(Pane::copy_content) {
-            Some(Content::Text(text)) => self.set_clipboard(Some(text)),
+            Some(Content::Text(text)) => {
+                self.set_clipboard(Some(text));
+            }
             Some(Content::Image { text, png }) => {
                 #[cfg(target_os = "linux")]
                 let result = clipboard::set_text_and_image(text.clone(), png);
@@ -99,12 +164,18 @@ impl Session {
         self.set_clipboard(text);
     }
 
-    pub(super) fn set_clipboard(&mut self, text: Option<String>) {
+    /// Writes `text`, if any, to the clipboard; whether it got there.
+    pub(super) fn set_clipboard(&mut self, text: Option<String>) -> bool {
         let Some(text) = text else {
-            return;
+            return false;
         };
-        if let Some(Err(error)) = self.clipboard.as_mut().map(|c| c.set_text(text)) {
-            log::warn!("copy failed: {error}");
+        match self.clipboard.as_mut().map(|c| c.set_text(text)) {
+            Some(Ok(())) => true,
+            Some(Err(error)) => {
+                log::warn!("copy failed: {error}");
+                false
+            }
+            None => false,
         }
     }
 
@@ -145,26 +216,38 @@ impl Session {
                     return;
                 }
             };
-            self.paste_text(&text);
+            let targets = self.workspace.input_targets();
+            self.paste_external(text, targets);
         }
     }
 }
 
-/// Runs `send`, which pastes `text`, on each of `targets`, unless `text` holds hidden
-/// characters: the error is then what to show of it. Otherwise, whether a `send`
-/// removed control characters.
-fn send_untyped(
+/// Whether pasting `text` waits for the user's answer: `confirm` is
+/// `clipboard.confirm_paste`, `bracketed` says for each target pane whether it protects
+/// pastes.
+fn needs_confirmation(
+    confirm: bool,
     text: &str,
-    targets: &[PaneId],
-    mut send: impl FnMut(PaneId) -> bool,
-) -> Result<bool, String> {
-    if !hidden::find(text).is_empty() {
-        return Err(hidden::excerpt(text));
+    mut bracketed: impl Iterator<Item = bool>,
+) -> bool {
+    confirm && text.contains(['\n', '\r']) && bracketed.any(|protected| !protected)
+}
+
+/// The error is what to show of `text` when it holds hidden characters.
+fn check_untyped(text: &str) -> Result<(), String> {
+    if hidden::find(text).is_empty() {
+        Ok(())
+    } else {
+        Err(hidden::excerpt(text))
     }
+}
+
+/// Runs `send` on each of `targets`; whether one of them removed control characters.
+fn send_each(targets: &[PaneId], mut send: impl FnMut(PaneId) -> bool) -> bool {
     // Not `any`: every pane gets the text.
-    Ok(targets
+    targets
         .iter()
-        .fold(false, |removed, &id| send(id) | removed))
+        .fold(false, |removed, &id| send(id) | removed)
 }
 
 #[cfg(test)]

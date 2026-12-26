@@ -57,6 +57,13 @@ panneaux.
 - **Méthodes de saisie (IME)** : texte chinois, japonais et coréen, emoji et caractères
   composés, composés au curseur et dans la palette de commandes :
   [méthodes de saisie](docs/fr/input-editor.md#méthodes-de-saisie-ime).
+- **Confirmation des collages** : un texte avec un saut de ligne, collé dans un programme
+  qui exécuterait chaque ligne aussitôt, est d'abord montré et attend votre accord :
+  [coller plusieurs lignes](docs/fr/selection-and-clipboard.md#coller-plusieurs-lignes).
+- **Contrôle du presse-papiers** : un programme ne copie du texte (OSC 52) que depuis le
+  panneau actif de la fenêtre qui a le focus, chaque copie est signalée, et un réglage
+  permet de demander ou de refuser :
+  [les programmes qui copient du texte](docs/fr/selection-and-clipboard.md#les-programmes-qui-copient-du-texte).
 - **Glisser-déposer** : un fichier ou un dossier déposé sur le terminal insère son chemin,
   protégé pour le shell :
   [déposer des fichiers](docs/fr/selection-and-clipboard.md#déposer-des-fichiers).
@@ -131,8 +138,8 @@ panneaux.
   tout l'historique est à un clic :
   [journal des versions](docs/fr/getting-started.md#le-journal-des-versions).
 - **Images dans le terminal** (protocole graphique de kitty avec animations, sixel) et **liens cliquables** (OSC 8 et
-  URL détectées) :
-  [images et liens](docs/fr/images-and-links.md).
+  URL détectées), un schéma inhabituel demandant avant de s'ouvrir :
+  [images et liens](docs/fr/images-and-links.md#liens-cliquables).
 - **Chemins de fichiers cliquables** : `src/main.rs:12:5` dans la sortie d'un compilateur ou
   de `grep -n` s'ouvre à sa ligne dans votre éditeur, dans un panneau divisé pour un
   éditeur de terminal, avec vos règles par extension :

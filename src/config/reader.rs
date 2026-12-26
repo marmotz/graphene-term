@@ -264,6 +264,8 @@ impl Reader<'_> {
                 }
             }),
             ("selection", "word_separators") => self.set(value, key_segments, path, &mut config.word_separators, &previous.word_separators, Checked::Valid),
+            ("clipboard", "program_write") => self.set(value, key_segments, path, &mut config.clipboard.program_write, &previous.clipboard.program_write, Checked::Valid),
+            ("clipboard", "confirm_paste") => self.set(value, key_segments, path, &mut config.clipboard.confirm_paste, &previous.clipboard.confirm_paste, Checked::Valid),
             ("profiles", "default") => self.set(value, key_segments, path, &mut config.profiles.default, &previous.profiles.default, |name: String| {
                 Checked::Valid(Some(name).filter(|name| !name.is_empty()))
             }),

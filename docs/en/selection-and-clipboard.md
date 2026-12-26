@@ -49,6 +49,29 @@ To paste a whole command block with its colors, or as a picture, use the
 With text selected, **Create a trigger** under **Copy** in the right-click menu starts a
 [trigger](triggers.md#creating-a-trigger-from-a-selection) that looks for its first line.
 
+### Programs which copy text
+
+A program can write to the clipboard (OSC 52): this is how Neovim or tmux copy, over SSH
+too. Only the program of the active pane of a focused window may do it: otherwise nothing
+is written. Reading the clipboard this way is always refused.
+
+**Clipboard writes by programs**, in the **Selection** section of the settings
+(`clipboard.program_write` in the [configuration](configuration.md#clipboard)), decides
+what happens:
+
+| Value               | Effect |
+|---------------------|--------|
+| **Allow** (default) | The text is copied |
+| **Ask**             | A dialog shows the text and waits for your agreement |
+| **Refuse**          | Nothing is copied, without a message |
+
+A small note in the bottom right corner of the panes tells about each copied text and each
+refused write, except with **Refuse**. The dialog works like the one before
+[a paste of several lines](#pasting-several-lines): **Cancel** is highlighted when it
+opens. It shows the first eight lines, with control and invisible characters written as
+`<U+001B>`. While a box or a menu is open, a write which would need your agreement is
+refused.
+
 ## What gets copied
 
 Copied text is cleaned up so it pastes well:
@@ -76,6 +99,29 @@ Control characters are removed from the pasted text, except tabs and line breaks
 program never takes a part of it as a key press. When some are removed, a small note in
 the bottom right corner of the panes says so; it closes after 5 seconds, or when you click
 it.
+
+### Pasting several lines
+
+A program which does not protect pastes runs each pasted line as it arrives. When the
+text to paste holds a line break, even a single one at its end, and such a program would
+receive it, Graphene asks first: the dialog shows the first eight lines and counts the
+others. This covers the clipboard, the primary selection and **Insert** of the
+[hints](hints.md#the-action-menu); snippets and the commands of the
+[assistant](assistant.md) are not concerned.
+
+| Key                       | In the dialog                       |
+|---------------------------|-------------------------------------|
+| `Enter`                   | Presses the highlighted button      |
+| `Tab`, `Shift+Tab`, arrows | Move the highlight                  |
+| `Escape`                  | Cancels                             |
+| `Space`                   | Checks **Don't ask again**          |
+
+**Cancel** is highlighted when the dialog opens, so `Enter` pastes nothing by itself: click
+**Paste**, or move to it first. While input is
+[broadcast](tabs-and-panes.md#broadcast), one dialog covers every pane. **Don't ask again**
+takes effect when you paste; **Confirm multi-line pastes**, in the **Selection** section of
+the settings (`clipboard.confirm_paste` in the
+[configuration](configuration.md#clipboard)), brings the question back.
 
 ## Dropping files
 

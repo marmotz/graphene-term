@@ -45,6 +45,7 @@ The colors of the mode are set by the
 **Insert** pastes nothing when the text holds [hidden characters](snippets.md#hidden-characters),
 which a program may have printed to make it read differently: a banner says so and shows the
 part concerned, and `×` closes it. **Copy** is not concerned.
+A text of several lines may be [confirmed first](selection-and-clipboard.md#pasting-several-lines).
 
 ## Selecting several targets
 
@@ -73,5 +74,6 @@ Only the lines on screen are searched, folded output excluded.
 
 Paths are detected like the [clickable file paths](images-and-links.md#file-paths): only
 files that exist are labelled, none in a remote session or on the command being typed,
-and **Open** opens them as a click does, at their line. The labels wait for the disk at
+and **Open** opens them as a click does, at their line. Links which
+[ask before opening](images-and-links.md#clickable-links) are gathered in a single box. The labels wait for the disk at
 most 150 ms: past that, they are shown without the paths not checked yet.

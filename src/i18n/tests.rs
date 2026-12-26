@@ -285,7 +285,7 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::TipViaPalette => 162,
         Msg::PasteCleaned => 395,
         Msg::HiddenCharactersRefused(_) => 396,
-        Msg::SshDialogOrigin(_) => 397,
+        Msg::SshDialogOrigin(_) => 407,
         Msg::WhatsNewTitle => 164,
         Msg::WhatsNewSince(_) => 165,
         Msg::WhatsNewAll => 166,
@@ -417,9 +417,19 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::CreateTrigger => 324,
         Msg::ConfigKeyIgnored(_) => 393,
         Msg::ViewSettings => 394,
+        Msg::PasteDialogTitle(_) => 397,
+        Msg::PasteDialogMessage => 398,
+        Msg::PreviewMoreLines(_) => 399,
+        Msg::ProgramCopied => 400,
+        Msg::ProgramCopyRefused => 401,
+        Msg::Copied => 402,
+        Msg::ClipboardDialogTitle => 403,
+        Msg::ClipboardDialogMessage => 404,
+        Msg::OpenLinksDialogTitle(_) => 405,
+        Msg::OpenLinksDialogMessage => 406,
     }
 }
-const VARIANT_COUNT: usize = 398;
+const VARIANT_COUNT: usize = 408;
 
 /// Every entry of a choice list, by list, through an exhaustive match: a new kind
 /// fails to compile here until it is listed.
@@ -436,6 +446,7 @@ fn choice_lists() -> Vec<Vec<ChoiceMsg>> {
         list(&UpdateInterval::VALUES),
         list(&QuickTerminalEdge::VALUES),
         list(&OnClose::VALUES),
+        list(&ProgramWrite::VALUES),
         list(&SshMode::VALUES),
         list(&OpenMode::VALUES),
         [
@@ -461,13 +472,14 @@ fn choice_lists() -> Vec<Vec<ChoiceMsg>> {
             ChoiceMsg::UpdateInterval(_) => 5,
             ChoiceMsg::QuickTerminalEdge(_) => 6,
             ChoiceMsg::OnClose(_) => 7,
-            ChoiceMsg::SshMode(_) => 8,
-            ChoiceMsg::OpenMode(_) => 9,
-            ChoiceMsg::Effect(_) => 10,
-            ChoiceMsg::WindowScope(_) => 11,
-            ChoiceMsg::AiProviderType(_) => 12,
-            ChoiceMsg::AiPreview(_) => 13,
-            ChoiceMsg::AiAuth(_) => 14,
+            ChoiceMsg::ProgramWrite(_) => 8,
+            ChoiceMsg::SshMode(_) => 9,
+            ChoiceMsg::OpenMode(_) => 10,
+            ChoiceMsg::Effect(_) => 11,
+            ChoiceMsg::WindowScope(_) => 12,
+            ChoiceMsg::AiProviderType(_) => 13,
+            ChoiceMsg::AiPreview(_) => 14,
+            ChoiceMsg::AiAuth(_) => 15,
         };
         assert_eq!(index, i);
     }
@@ -1144,6 +1156,16 @@ fn all_messages() -> Vec<Msg> {
         },
         Msg::ConfigKeyIgnored("config.toml:3: unknown key `a`".into()),
         Msg::ViewSettings,
+        Msg::PasteDialogTitle(2),
+        Msg::PasteDialogMessage,
+        Msg::PreviewMoreLines(3),
+        Msg::ProgramCopied,
+        Msg::ProgramCopyRefused,
+        Msg::Copied,
+        Msg::ClipboardDialogTitle,
+        Msg::ClipboardDialogMessage,
+        Msg::OpenLinksDialogTitle(2),
+        Msg::OpenLinksDialogMessage,
     ];
     messages.extend(DIRECTIONS.map(Msg::FocusPane));
     messages.extend(DIRECTIONS.map(Msg::ResizePane));

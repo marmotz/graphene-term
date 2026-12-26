@@ -648,8 +648,8 @@ pub fn search_bar(
         .extend(border(bar.rect, DIALOG_BORDER, color(edge)));
 }
 
-/// The dialog, in the overlay: its box and border, its title and message, its "Don't
-/// ask again" box (a bordered square, filled in the accent color when checked, then its
+/// The dialog, in the overlay: its box and border, its title and message, its framed
+/// preview, its "Don't ask again" box (a bordered square, filled in the accent color when checked, then its
 /// label), then its buttons, the default one in the accent color.
 fn dialog(dialog: &DialogLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
     let color = |c| gpu_color(c, srgb_target);
@@ -682,6 +682,32 @@ fn dialog(dialog: &DialogLayout, colors: &UiColors, srgb_target: bool, ui: &mut 
             max_width: dialog.text_width,
             font: UiFont::Chrome,
         });
+    }
+    if let Some(preview) = &dialog.preview {
+        ui.overlay_rects
+            .push(rect(preview.rect, color(colors.tab_bar_background)));
+        ui.overlay_rects.extend(border(
+            preview.rect,
+            DIALOG_BORDER,
+            color(colors.pane_border),
+        ));
+        let mut item = |line: String, y, line_color, font| {
+            ui.overlay_texts.push(UiTextItem {
+                text: line,
+                x: preview.text_x,
+                y,
+                color: line_color,
+                max_width: preview.text_width,
+                font,
+            });
+        };
+        for (line, y) in &preview.lines {
+            item(line.clone(), *y, text, UiFont::Mono);
+        }
+        if let Some((notice, y)) = &preview.more {
+            let dimmed = color(colors.tab_inactive_text);
+            item(notice.to_string(), *y, dimmed, UiFont::Chrome);
+        }
     }
     if let Some(check) = &dialog.check {
         ui.overlay_rects.extend(border(

@@ -170,7 +170,7 @@ de los atajos y los grupos y modos desplegados tal como los dejó, y las carpeta
 plegadas siguen plegadas. Cada ventana conserva su propia posición hasta que se cierra.
 
 - Los ajustes se muestran en recuadros. **Ventana**, **Cursor**, **Notificaciones** y
-  **Quick terminal** tienen varios, con títulos.
+  **Quick terminal** tienen varios, con títulos, igual que **Selección**.
 - El efecto del cursor está también en **Cursor**, y el efecto de ventana y su zona
   también en **Ventana**: son los mismos ajustes que en **Efectos**.
 - Bajo cada ajuste, una línea corta dice qué hace y da su valor predeterminado. **Más
@@ -318,6 +318,13 @@ word_separators = ",│`|\"' ()[]{}<>\t"
 
 `:` no está en la lista, así que una URL o un `host:port` se selecciona entero con un
 doble clic.
+
+### `[clipboard]`
+
+| Ajuste | Por defecto | Valores |
+|---|---|---|
+| `program_write` | `"allow"` | `"allow"`, `"ask"` o `"deny"`: permitir, preguntar o rechazar que un programa copie texto. Véase [Programas que copian texto](selection-and-clipboard.md#programas-que-copian-texto). |
+| `confirm_paste` | `true` | `true` o `false`: preguntar antes de pegar varias líneas en un programa que ejecutaría cada una al momento. Véase [Pegar varias líneas](selection-and-clipboard.md#pegar-varias-líneas). |
 
 ### `[tabs]`
 

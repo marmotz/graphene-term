@@ -161,7 +161,7 @@ filter and the unfolded groups and modes as you left them, and the closed snippe
 Each window keeps its own position until it is closed.
 
 - The settings are shown in boxes. **Window**, **Cursor**, **Notifications** and **Quick
-  terminal** have several, with titles.
+  terminal** have several, with titles, and so does **Selection**.
 - The cursor effect is also in **Cursor**, the window effect and its area also in
   **Window**: they are the same settings as in **Effects**.
 - Under each setting, a short line says what it does and gives its default. **Learn
@@ -304,6 +304,13 @@ word_separators = ",│`|\"' ()[]{}<>\t"
 ```
 
 `:` is not in the list, so a URL or `host:port` is selected whole by a double-click.
+
+### `[clipboard]`
+
+| Setting | Default | Values |
+|---|---|---|
+| `program_write` | `"allow"` | `"allow"`, `"ask"` or `"deny"`: allow, ask about or refuse a program copying text. See [Programs which copy text](selection-and-clipboard.md#programs-which-copy-text). |
+| `confirm_paste` | `true` | `true` or `false`: ask before pasting several lines into a program which would run each one at once. See [Pasting several lines](selection-and-clipboard.md#pasting-several-lines). |
 
 ### `[tabs]`
 

@@ -726,6 +726,14 @@ fn choice_toggle_and_text_edits_write_their_key() {
         Ok(set(&["selection", "word_separators"], text(" ;")))
     );
     assert_eq!(
+        m.edit(Field::ProgramWrite, Input::Choice("deny".into())),
+        Ok(set(&["clipboard", "program_write"], text("deny")))
+    );
+    assert_eq!(
+        m.edit(Field::ConfirmPaste, Input::Toggle(false)),
+        Ok(set(&["clipboard", "confirm_paste"], Value::Bool(false)))
+    );
+    assert_eq!(
         m.edit(Field::ThemeName, Input::Choice("gruvbox-dark".into())),
         Ok(set(&["theme", "name"], text("gruvbox-dark")))
     );
@@ -1238,6 +1246,7 @@ fn choices_keep_the_current_value() {
     );
     assert_eq!(values(Field::CursorShape), ["block", "beam", "underline"]);
     assert_eq!(values(Field::OnClose), ["ask", "keep", "stop"]);
+    assert_eq!(values(Field::ProgramWrite), ["allow", "ask", "deny"]);
     assert_eq!(
         values(Field::Language),
         ["auto", "en-US", "en-GB", "fr", "fr-CA", "es", "de", "it"]
@@ -2045,4 +2054,25 @@ fn the_assistant_fields_write_their_keys_and_list_the_providers() {
     let texts = model.box_texts(Section::Assistant);
     assert!(texts.contains(&Msg::AiSettings(AiText::Command)));
     assert!(!texts.contains(&Msg::AiSettings(AiText::Key)));
+}
+
+#[test]
+fn the_clipboard_settings_have_their_own_box_in_the_selection_section() {
+    assert_eq!(
+        section_groups(Section::Selection).last(),
+        Some(&(
+            Some(SettingsGroup::Clipboard),
+            &[Field::ProgramWrite, Field::ConfirmPaste][..]
+        ))
+    );
+    assert_eq!(model("").text(Field::ProgramWrite), "allow");
+    assert_eq!(
+        model("[clipboard]\nprogram_write = \"ask\"\n").text(Field::ProgramWrite),
+        "ask"
+    );
+    assert_eq!(model("").value(Field::ConfirmPaste), Value::Bool(true));
+    assert_eq!(
+        model("[clipboard]\nconfirm_paste = false\n").value(Field::ConfirmPaste),
+        Value::Bool(false)
+    );
 }

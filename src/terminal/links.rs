@@ -4,6 +4,7 @@
 //! No window, process or system access.
 
 use std::cell::RefCell;
+use std::fmt;
 use std::ops::RangeInclusive;
 use std::path::PathBuf;
 
@@ -257,28 +258,116 @@ pub fn click_opens<C: PartialEq>(press: &Press<C>, release: &C, same_link: bool)
     press.clicks == 1 && !press.mods.shift_key()
 }
 
-/// Whether `link` may be opened, `hostname` being the local host name: detected URLs
-/// only with the four detected schemes; `file` URIs only on this machine (empty host,
-/// `localhost` or the local host name).
-pub fn may_open(link: &Link, hostname: Option<&str>) -> bool {
-    let Some(uri) = link.uri() else {
-        return true;
-    };
-    let lower = uri.to_ascii_lowercase();
-    if !link.explicit
-        && !["http://", "https://", "file:", "mailto:"]
-            .iter()
-            .any(|scheme| lower.starts_with(scheme))
-    {
-        return false;
+/// Schemes whose links open without a question.
+const TRUSTED_SCHEMES: [&str; 4] = ["http", "https", "mailto", "file"];
+
+/// What may be done with a link.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verdict {
+    Open,
+    /// Opened only once the user allowed it: the application chose any scheme.
+    Confirm,
+    Refuse(Refusal),
+}
+
+/// Why a link is not opened.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Refusal {
+    /// A `file` URI naming another host.
+    RemoteFile,
+    /// No valid scheme: the opener could read it as a path, or as one of its options.
+    NoScheme,
+    /// A URL detected in the text with a scheme Graphene does not detect.
+    Scheme,
+}
+
+impl fmt::Display for Refusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::RemoteFile => "a file on another host",
+            Self::NoScheme => "an address without a scheme",
+            Self::Scheme => "a detected address with another scheme",
+        })
     }
+}
+
+/// The scheme of `uri`: a letter, then letters, digits, `+`, `.` or `-`, before a `:`.
+fn scheme(uri: &str) -> Option<&str> {
+    let (scheme, _) = uri.split_once(':')?;
+    let mut bytes = scheme.bytes();
+    let valid = bytes.next()?.is_ascii_alphabetic()
+        && bytes.all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'.' | b'-'));
+    valid.then_some(scheme)
+}
+
+/// What may be done with `link`, `hostname` being the local host name. The `http`,
+/// `https`, `mailto` and `file` schemes open, `file` URIs only on this machine (empty
+/// host, `localhost` or the local host name); any other scheme asks first for an OSC 8
+/// link and is refused for a detected URL.
+pub fn may_open(link: &Link, hostname: Option<&str>) -> Verdict {
+    let Some(uri) = link.uri() else {
+        return Verdict::Open;
+    };
+    let Some(scheme) = scheme(uri) else {
+        return Verdict::Refuse(Refusal::NoScheme);
+    };
+    if !TRUSTED_SCHEMES
+        .iter()
+        .any(|trusted| trusted.eq_ignore_ascii_case(scheme))
+    {
+        return if link.explicit {
+            Verdict::Confirm
+        } else {
+            Verdict::Refuse(Refusal::Scheme)
+        };
+    }
+    let lower = uri.to_ascii_lowercase();
     let Some(rest) = lower.strip_prefix("file://") else {
-        return true;
+        return Verdict::Open;
     };
     let host = &rest[..rest.find('/').unwrap_or(rest.len())];
-    host.is_empty()
+    let local = host.is_empty()
         || host == "localhost"
-        || hostname.is_some_and(|name| name.eq_ignore_ascii_case(host))
+        || hostname.is_some_and(|name| name.eq_ignore_ascii_case(host));
+    if local {
+        Verdict::Open
+    } else {
+        Verdict::Refuse(Refusal::RemoteFile)
+    }
+}
+
+/// Links followed together, sorted by their [`Verdict`], each with what came with it.
+#[derive(Debug)]
+pub struct Followed<T> {
+    pub open: Vec<(T, Link)>,
+    /// The addresses to ask about.
+    pub confirm: Vec<String>,
+    /// The addresses refused, and why.
+    pub refused: Vec<(String, Refusal)>,
+}
+
+/// Sorts `links` by what [`may_open`] allows.
+pub fn follow<T>(
+    links: impl IntoIterator<Item = (T, Link)>,
+    hostname: Option<&str>,
+) -> Followed<T> {
+    let mut followed = Followed {
+        open: Vec::new(),
+        confirm: Vec::new(),
+        refused: Vec::new(),
+    };
+    for (with, link) in links {
+        let verdict = may_open(&link, hostname);
+        match (verdict, link.uri()) {
+            (Verdict::Confirm, Some(uri)) => followed.confirm.push(uri.to_owned()),
+            (Verdict::Refuse(reason), Some(uri)) => {
+                followed.refused.push((uri.to_owned(), reason));
+            }
+            // A link without an address is a file, which always opens.
+            _ => followed.open.push((with, link)),
+        }
+    }
+    followed
 }
 
 #[cfg(test)]

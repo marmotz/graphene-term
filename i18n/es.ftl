@@ -239,6 +239,8 @@ settings-field = { $field ->
     [keyboard-sequence-timeout] Tiempo entre las teclas de una secuencia (ms)
     [keyboard-key-hints-delay] Espera antes de la ayuda de teclas (ms)
     [word-separators] Separadores de palabras
+    [program-write] Escritura en el portapapeles por programas
+    [confirm-paste] Confirmar el pegado de varias líneas
     [tab-position] Posición
     [theme-follow] Seguir la apariencia del sistema
     [theme-name] Tema
@@ -281,6 +283,7 @@ settings-group = { $group ->
     [effects] Efectos
     [closing] Cierre
     [remote-control] Control remoto
+    [clipboard] Portapapeles
     [triggers] Activadores
     [limits] Límites
     [display] Visualización
@@ -320,6 +323,8 @@ settings-field-hint = { $field ->
     [keyboard-sequence-timeout] Tiempo para pulsar la siguiente tecla de una secuencia; 0 espera sin límite. Por defecto: { $default }.
     [keyboard-key-hints-delay] Espera antes de mostrar las teclas siguientes de una secuencia o de un modo. Por defecto: { $default }.
     [word-separators] Caracteres que terminan una palabra al hacer doble clic.
+    [program-write] Lo que puede hacer un programa que copia texto, desde el panel activo de la ventana con el foco. Predeterminado: permitir.
+    [confirm-paste] Pregunta antes de pegar varias líneas en un programa que ejecutaría cada una al momento. Predeterminado: activado.
     [tab-position] Borde de la ventana donde está la barra de pestañas. Predeterminado: arriba.
     [theme-follow] Cambia entre un tema claro y uno oscuro con el sistema. Predeterminado: desactivado.
     [theme-name] Tema del terminal y de la interfaz. Predeterminado: Graphene Night.
@@ -648,6 +653,9 @@ tip-via-palette = Paleta
 
 ## Aviso en la esquina inferior derecha de los paneles
 paste-cleaned = Se han eliminado caracteres de control del texto pegado.
+program-copied = Un programa ha copiado texto en el portapapeles.
+program-copy-refused = No se ha permitido a un programa escribir en el portapapeles.
+copied = El texto se ha copiado en el portapapeles.
 
 ## Version log page of the help panel
 whats-new-title = Registro de versiones
@@ -686,6 +694,27 @@ cancel = Cancelar
 keep-in-background = Mantener en segundo plano
 stop-all = Detener todo
 dont-ask-again = No volver a preguntar
+
+## Diálogo antes de pegar varias líneas
+
+# $count: las líneas del texto.
+paste-dialog-title = { $count ->
+    [one] ¿Pegar { $count } línea?
+   *[other] ¿Pegar { $count } líneas?
+}
+paste-dialog-message = El programa puede ejecutar cada línea en cuanto la reciba.
+clipboard-dialog-title = Un programa quiere copiar
+clipboard-dialog-message = Este texto sustituirá el contenido del portapapeles.
+open-links-dialog-title = { $count ->
+    [one] ¿Abrir esta dirección?
+   *[other] ¿Abrir estas { $count } direcciones?
+}
+open-links-dialog-message = La aplicación asignada a este tipo de dirección la recibirá.
+# $count: las líneas que la vista previa no muestra.
+preview-more-lines = { $count ->
+    [one] + { $count } línea
+   *[other] + { $count } líneas
+}
 
 ssh-dialog-title = Integración del shell en { $host }
 ssh-dialog-origin = Solicitado desde { $host }
@@ -901,6 +930,11 @@ choice-on-close = { $choice ->
    *[ask] Preguntar
     [keep] Mantener los programas en segundo plano
     [stop] Detener los programas
+}
+choice-program-write = { $choice ->
+   *[allow] Permitir
+    [ask] Preguntar
+    [deny] Rechazar
 }
 choice-update-interval = { $interval ->
    *[auto] Automático

@@ -54,6 +54,30 @@ Bei ausgewähltem Text erstellt **Trigger erstellen**, unter **Kopieren** im
 Rechtsklickmenü, einen [Trigger](triggers.md#einen-trigger-aus-einer-auswahl-erstellen),
 der nach dessen erster Zeile sucht.
 
+### Programme, die Text kopieren
+
+Ein Programm kann in die Zwischenablage schreiben (OSC 52): So kopieren Neovim oder tmux,
+auch über SSH. Das darf nur das Programm des aktiven Bereichs eines Fensters mit dem Fokus:
+Sonst wird nichts geschrieben. Das Lesen der Zwischenablage auf diesem Weg wird immer
+abgelehnt.
+
+**Schreiben in die Zwischenablage durch Programme** im Abschnitt **Auswahl** der
+Einstellungen (`clipboard.program_write` in der
+[Konfiguration](configuration.md#clipboard)) legt fest, was geschieht:
+
+| Wert                    | Wirkung |
+|-------------------------|---------|
+| **Erlauben** (Standard) | Der Text wird kopiert |
+| **Fragen**              | Ein Dialog zeigt den Text und wartet auf Ihre Zustimmung |
+| **Ablehnen**            | Nichts wird kopiert, ohne Meldung |
+
+Eine kleine Meldung unten rechts in den Bereichen zeigt jeden kopierten Text und jedes
+abgelehnte Schreiben an, außer bei **Ablehnen**. Der Dialog wird wie der vor dem
+[Einfügen mehrerer Zeilen](#mehrere-zeilen-einfügen) bedient: **Abbrechen** ist beim Öffnen
+hervorgehoben. Er zeigt die ersten acht Zeilen, Steuerzeichen und unsichtbare Zeichen als
+`<U+001B>` geschrieben. Solange ein Dialog oder ein Menü offen ist, wird ein Schreiben, das
+bestätigt werden müsste, abgelehnt.
+
 ## Was kopiert wird
 
 Kopierter Text wird bereinigt, damit er sich gut einfügen lässt:
@@ -82,6 +106,29 @@ Steuerzeichen werden aus dem eingefügten Text entfernt, außer Tabulatoren und
 Zeilenumbrüchen, damit das Programm nie einen Teil davon als Tastendruck auffasst. Werden welche
 entfernt, weist ein kleiner Hinweis unten rechts in den Bereichen darauf hin; er schließt
 sich nach 5 Sekunden oder wenn du darauf klickst.
+
+### Mehrere Zeilen einfügen
+
+Ein Programm, das Einfügungen nicht schützt, führt jede eingefügte Zeile sofort beim
+Eintreffen aus. Enthält der einzufügende Text einen Zeilenumbruch, auch nur einen am Ende,
+und würde ein solches Programm ihn erhalten, fragt Graphene zuerst nach: Der Dialog zeigt
+die ersten acht Zeilen und zählt die übrigen. Das betrifft die Zwischenablage, die primäre
+Auswahl und **Einfügen** der [Hints](hints.md#das-aktionsmenü); Snippets und die Befehle
+des [Assistenten](assistant.md) sind nicht betroffen.
+
+| Taste                             | Im Dialog                            |
+|-----------------------------------|--------------------------------------|
+| `Eingabetaste`                    | Drückt die hervorgehobene Schaltfläche |
+| `Tab`, `Umschalt+Tab`, Pfeiltasten | Verschieben die Hervorhebung         |
+| `Esc`                             | Bricht ab                            |
+| `Leertaste`                       | Markiert **Nicht mehr fragen**       |
+
+Beim Öffnen ist **Abbrechen** hervorgehoben, die `Eingabetaste` allein fügt also nichts
+ein: Klicke auf **Einfügen** oder gehe zuerst dorthin. Während die
+[Broadcast](tabs-and-panes.md#broadcast) läuft, gilt ein Dialog für alle Bereiche.
+**Nicht mehr fragen** wirkt, wenn du einfügst; **Mehrzeiliges Einfügen bestätigen** im
+Abschnitt **Auswahl** der Einstellungen (`clipboard.confirm_paste` in der
+[Konfiguration](configuration.md#clipboard)) stellt die Nachfrage wieder her.
 
 ## Dateien ablegen
 

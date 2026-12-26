@@ -1,5 +1,5 @@
-//! The toast of a session: the notice that characters were removed from a paste, how
-//! long it shows, where it is and what closes it.
+//! The toast of a session: a short notice (about a paste or a program's copy), how long
+//! it shows, where it is and what closes it.
 
 use std::time::{Duration, Instant};
 
@@ -15,29 +15,53 @@ use super::Session;
 /// How long a toast shows.
 const DURATION: Duration = Duration::from_secs(5);
 
-/// Whether the toast shows, and until when.
+/// What a toast says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum ToastNotice {
+    /// Control characters were removed from the pasted text.
+    PasteCleaned,
+    /// A program wrote the clipboard.
+    ProgramCopied,
+    /// A program was not let write the clipboard.
+    ProgramCopyRefused,
+    /// The user allowed a program's write, and it is done.
+    Copied,
+}
+
+impl ToastNotice {
+    fn message(self) -> Msg {
+        match self {
+            Self::PasteCleaned => Msg::PasteCleaned,
+            Self::ProgramCopied => Msg::ProgramCopied,
+            Self::ProgramCopyRefused => Msg::ProgramCopyRefused,
+            Self::Copied => Msg::Copied,
+        }
+    }
+}
+
+/// The toast shown, and until when.
 #[derive(Debug, Default)]
 pub(super) struct ToastTimer {
-    until: Option<Instant>,
+    shown: Option<(ToastNotice, Instant)>,
 }
 
 impl ToastTimer {
-    /// Shows the toast for [`DURATION`] from `now`, starting over when it already shows.
-    fn show(&mut self, now: Instant) {
-        self.until = Some(now + DURATION);
+    /// Shows `notice` for [`DURATION`] from `now`, in place of the toast already shown.
+    fn show(&mut self, notice: ToastNotice, now: Instant) {
+        self.shown = Some((notice, now + DURATION));
     }
 
-    fn shown(&self) -> bool {
-        self.until.is_some()
+    fn notice(&self) -> Option<ToastNotice> {
+        self.shown.map(|(notice, _)| notice)
     }
 
     fn close(&mut self) {
-        self.until = None;
+        self.shown = None;
     }
 
     /// Closes the toast once its time is up: returns whether it just did.
     fn expire(&mut self, now: Instant) -> bool {
-        let expired = self.until.is_some_and(|until| until <= now);
+        let expired = self.deadline().is_some_and(|until| until <= now);
         if expired {
             self.close();
         }
@@ -46,7 +70,7 @@ impl ToastTimer {
 
     /// When the toast is due to close, `None` without toast.
     fn deadline(&self) -> Option<Instant> {
-        self.until
+        self.shown.map(|(_, until)| until)
     }
 }
 
@@ -63,9 +87,9 @@ fn above(area: Rect, floor: Option<f32>) -> Rect {
 }
 
 impl Session {
-    /// Says that characters were removed from the text just pasted.
-    pub(super) fn show_paste_toast(&mut self) {
-        self.toast.show(Instant::now());
+    /// Shows `notice` in the corner of the panes.
+    pub(super) fn show_toast(&mut self, notice: ToastNotice) {
+        self.toast.show(notice, Instant::now());
         self.window.request_redraw();
     }
 
@@ -84,9 +108,7 @@ impl Session {
         tip: Option<&TipLayout>,
         key_hints: Option<&KeyHintsLayout>,
     ) -> Option<ToastLayout> {
-        if !self.toast.shown() || self.settings_shown() {
-            return None;
-        }
+        let notice = self.toast.notice().filter(|_| !self.settings_shown())?;
         let floor = tip.map(|tip| tip.rect.y).or_else(|| {
             key_hints.map(|hints| {
                 let badge = hints.badge.rect.y;
@@ -96,7 +118,7 @@ impl Session {
                     .map_or(badge, |help| help.rect.y.min(badge))
             })
         });
-        let message = i18n::text(self.lang, &Msg::PasteCleaned);
+        let message = i18n::text(self.lang, &notice.message());
         let area = self.geometry().area;
         let metrics = self.ui_metrics(UiFont::Chrome);
         let renderer = &mut self.renderer;

@@ -18,7 +18,7 @@ use crate::renderer::graphics;
 use crate::terminal::PaneId;
 use crate::terminal::hints::{self, HintKey, HintMode, HintOutcome, Kind, Phase};
 use crate::terminal::layout::{GridLayout, Rect};
-use crate::terminal::links::{self, Link};
+use crate::terminal::links::{self, Link, Verdict};
 use crate::terminal::pane;
 use crate::terminal::path_lookup::{self, BatchKey, FoundPath};
 use crate::timeline::triggers::highlights;
@@ -384,15 +384,20 @@ impl Session {
                 self.set_primary(text);
             }
             HintAction::Open => {
-                for target in targets {
-                    if let Some(link) = link_of(target) {
-                        self.open_link(id, target.source, link);
-                    }
-                }
+                let links = targets
+                    .iter()
+                    .filter_map(|target| Some((target.source, link_of(target)?)))
+                    .collect();
+                self.follow_links(id, links);
             }
             HintAction::Check => {}
             // The active pane only, even while input is broadcast.
-            HintAction::Insert => self.insert_untyped(&joined_text(targets), &[id]),
+            HintAction::Insert => {
+                let text = joined_text(targets);
+                if self.accept_untyped(&text) {
+                    self.paste_external(text, vec![id]);
+                }
+            }
         }
     }
 }
@@ -440,8 +445,8 @@ fn link_of(target: &Target) -> Option<Link> {
     })
 }
 
-/// The entries of the menu for `targets`: "Open" only when all of them may be opened on
-/// the host `hostname` and none is `blocked` where it is shown.
+/// The entries of the menu for `targets`: "Open" only when none of them is refused on
+/// the host `hostname`, nor `blocked` where it is shown.
 fn menu_items(
     targets: &[Target],
     hostname: Option<&str>,
@@ -457,8 +462,10 @@ fn menu_items(
         command: Command::Hint(action),
     };
     let openable = targets.iter().all(|target| {
-        link_of(target)
-            .is_some_and(|link| links::may_open(&link, hostname) && !blocked(target.source, &link))
+        link_of(target).is_some_and(|link| {
+            !matches!(links::may_open(&link, hostname), Verdict::Refuse(_))
+                && !blocked(target.source, &link)
+        })
     });
     let mut items = vec![entry(Msg::Copy, 'c', HintAction::Copy)];
     if openable {

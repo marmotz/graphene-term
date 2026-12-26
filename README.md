@@ -52,6 +52,12 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **Input methods (IME)**: Chinese, Japanese and Korean text, emoji and composed
   characters, composed at the cursor and in the command palette:
   [input methods](docs/en/input-editor.md#input-methods-ime).
+- **Paste confirmation**: a text with a line break, pasted into a program which would run
+  each line at once, is shown first and waits for your agreement:
+  [pasting several lines](docs/en/selection-and-clipboard.md#pasting-several-lines).
+- **Clipboard control**: a program copies text (OSC 52) only from the active pane of the
+  focused window, each copy is told, and a setting can ask first or refuse:
+  [programs which copy text](docs/en/selection-and-clipboard.md#programs-which-copy-text).
 - **Drag and drop**: a file or a folder dropped on the terminal inserts its path, quoted
   for the shell:
   [dropping files](docs/en/selection-and-clipboard.md#dropping-files).
@@ -118,7 +124,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   banner, in the language of the interface; the whole history is one click away:
   [version log](docs/en/getting-started.md#the-version-log).
 - **Inline images** (kitty graphics protocol with animations, sixel) and **clickable
-  links** (OSC 8 and detected URLs): [images and links](docs/en/images-and-links.md).
+  links** (OSC 8 and detected URLs), an unusual scheme asking before it opens:
+  [images and links](docs/en/images-and-links.md#clickable-links).
 - **Clickable file paths**: `src/main.rs:12:5` in the output of a compiler or `grep -n`
   opens at its line in your editor, in a split pane for a terminal editor, with your own
   rules by extension: [file paths](docs/en/images-and-links.md#file-paths).

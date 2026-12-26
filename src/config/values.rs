@@ -542,6 +542,38 @@ pub struct UpdatesConfig {
     pub whats_new: bool,
 }
 
+/// `clipboard.program_write`: what a program which copies text (OSC 52) may do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ProgramWrite {
+    /// The text goes to the clipboard, and a toast says so.
+    #[default]
+    Allow,
+    /// A dialog shows the text first.
+    Ask,
+    /// The clipboard stays as it is.
+    Deny,
+}
+
+impl ProgramWrite {
+    /// Accepted values, in the order shown to the user.
+    pub const VALUES: [(&'static str, ProgramWrite); 3] = [
+        ("allow", ProgramWrite::Allow),
+        ("ask", ProgramWrite::Ask),
+        ("deny", ProgramWrite::Deny),
+    ];
+}
+
+/// `[clipboard]`: what goes in and out of the terminal through the clipboard.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClipboardConfig {
+    /// What a program which copies text may do, in the active pane of the focused
+    /// window; elsewhere it is always refused.
+    pub program_write: ProgramWrite,
+    /// Ask before a paste of several lines which a program would run at once.
+    pub confirm_paste: bool,
+}
+
 /// `[notifications]`: which events raise a desktop notification.
 #[derive(Debug, Clone, PartialEq)]
 pub struct NotificationsConfig {

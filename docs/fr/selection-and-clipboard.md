@@ -51,6 +51,30 @@ Avec du texte sélectionné, **Créer un trigger**, sous **Copier** dans le menu
 droit, crée un [trigger](triggers.md#créer-un-trigger-depuis-une-sélection) qui cherche sa
 première ligne.
 
+### Les programmes qui copient du texte
+
+Un programme peut écrire dans le presse-papiers (OSC 52) : c'est ainsi que Neovim ou tmux
+copient, aussi par SSH. Seul le programme du panneau actif d'une fenêtre qui a le focus le
+peut : ailleurs, rien n'est écrit. La lecture du presse-papiers par ce moyen est toujours
+refusée.
+
+**Écritures du presse-papiers par les programmes**, dans la section **Sélection** des
+paramètres (`clipboard.program_write` dans la
+[configuration](configuration.md#clipboard)), décide de ce qui se passe :
+
+| Valeur                  | Effet |
+|-------------------------|-------|
+| **Autoriser** (défaut)  | Le texte est copié |
+| **Demander**            | Une boîte de dialogue montre le texte et attend votre accord |
+| **Refuser**             | Rien n'est copié, sans message |
+
+Une petite note en bas à droite des panneaux signale chaque texte copié et chaque écriture
+refusée, sauf avec **Refuser**. La boîte de dialogue s'utilise comme celle qui précède un
+[collage de plusieurs lignes](#coller-plusieurs-lignes) : **Annuler** a le focus à
+l'ouverture. Elle montre les huit premières lignes, caractères de contrôle et invisibles
+écrits sous la forme `<U+001B>`. Tant qu'une boîte ou un menu est ouvert, une écriture
+qu'il faudrait confirmer est refusée.
+
 ## Ce qui est copié
 
 Le texte copié est nettoyé pour bien se coller :
@@ -79,6 +103,29 @@ Les caractères de contrôle sont retirés du texte collé, sauf les tabulations
 de ligne : le programme n'en prend ainsi jamais une partie pour une frappe au clavier. Quand des
 caractères sont retirés, un petit encart en bas à droite des panneaux le signale ; il se
 ferme au bout de 5 secondes, ou d'un clic.
+
+### Coller plusieurs lignes
+
+Un programme qui ne protège pas les collages exécute chaque ligne collée dès qu'elle
+arrive. Quand le texte à coller contient un saut de ligne, même un seul à la fin, et qu'un
+tel programme le recevrait, Graphene demande d'abord : le dialogue montre les huit
+premières lignes et compte les autres. Cela concerne le presse-papiers, la sélection
+primaire et **Insérer** des [hints](hints.md#le-menu-daction) ; les snippets et les
+commandes de l'[assistant](assistant.md) ne sont pas concernés.
+
+| Touche                        | Dans le dialogue                      |
+|-------------------------------|---------------------------------------|
+| `Entrée`                      | Active le bouton en surbrillance      |
+| `Tab`, `Maj+Tab`, les flèches | Déplacent la surbrillance             |
+| `Échap`                       | Annule                                |
+| `Espace`                      | Coche **Ne plus demander**            |
+
+**Annuler** est en surbrillance à l'ouverture : `Entrée` ne colle donc rien à elle seule,
+cliquez sur **Coller** ou allez d'abord dessus. Pendant la
+[diffusion](tabs-and-panes.md#diffusion), un seul dialogue vaut pour tous les panneaux.
+**Ne plus demander** prend effet quand vous collez ; **Confirmer les collages de plusieurs
+lignes**, dans la section **Sélection** des paramètres (`clipboard.confirm_paste` dans la
+[configuration](configuration.md#clipboard)), rétablit la question.
 
 ## Déposer des fichiers
 

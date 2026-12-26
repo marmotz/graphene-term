@@ -539,6 +539,8 @@ impl App {
             ime_area: None,
             layout_sync: LayoutSync::default(),
             on_close: self.config.window.on_close,
+            program_write: self.config.clipboard.program_write,
+            confirm_paste: self.config.clipboard.confirm_paste,
             ssh: self.config.ssh.clone(),
             ssh_requests: Default::default(),
             keep_programs: false,
@@ -1147,7 +1149,9 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::PathFound { key, found } => session.path_found(&key, found),
             UserEvent::PathsFound { key, found } => session.paths_found(key, &found),
             UserEvent::OpenFile { pane, plan } => session.open_planned(pane, plan),
-            UserEvent::StructuredCopy(text) => session.set_clipboard(Some(text)),
+            UserEvent::StructuredCopy(text) => {
+                session.set_clipboard(Some(text));
+            }
             UserEvent::Structured(pane, block, detection) => {
                 if let Some(pane) = session.workspace.pane_mut(pane) {
                     pane.set_detection(block, detection);
