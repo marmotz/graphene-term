@@ -62,6 +62,10 @@ opened: only files on your own machine are. Links set by programs may use any ot
 scheme (`ssh:`, `vscode:`...), as long as your desktop knows how to open it; detected
 URLs are limited to the four schemes above.
 
+In the output of another machine (an SSH session, or the block of an
+[integrated `ssh`](command-blocks.md#ssh-sessions)), a `file:` link is not a link at all:
+it would open a file of your machine chosen by the other one. Other links work there.
+
 ## File paths
 
 The path of an existing file shown in the output, such as `src/main.rs:12:5` in the

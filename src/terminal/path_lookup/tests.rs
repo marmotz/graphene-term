@@ -3,6 +3,7 @@ use std::fs;
 use alacritty_terminal::index::Column;
 
 use super::*;
+use crate::terminal::links::Target;
 use crate::timeline::BlockId;
 use crate::timeline::testing::{
     Session, TOKEN_A, TOKEN_B, base64, end, signal, signal_from, start,
@@ -448,4 +449,39 @@ fn a_host_gets_no_path_clicked_nor_the_editor_set_through_nested_connections() {
     session.feed(&format!("{}{}", signal("leave;1;0"), signal("prompt")));
     session.feed(&format!("$ make\r\n{}/etc/passwd:1\r\n", start("make")));
     assert!(live_path(&session).is_some());
+}
+
+fn uri_link(uri: &str) -> Link {
+    Link {
+        range: Point::new(Line(0), Column(0))..=Point::new(Line(0), Column(1)),
+        target: Target::Uri(uri.to_owned()),
+        explicit: true,
+    }
+}
+
+fn blocked(session: &Session, source: RowSource, uri: &str) -> bool {
+    blocks_link(&session.timeline, source, &uri_link(uri), || None)
+}
+
+#[test]
+fn a_file_link_of_remote_output_is_blocked_and_no_other_link() {
+    let mut session = aliased_ssh();
+    for uri in ["file:///etc/passwd", "FILE:///etc", "file:relative"] {
+        assert!(blocked(&session, RowSource::Live, uri), "{uri}");
+    }
+    assert!(!blocked(&session, RowSource::Live, "https://example.com"));
+
+    session.feed(&format!("{}{}", signal("leave;1;0"), end(0)));
+    for source in [
+        RowSource::Output(BlockId(0)),
+        RowSource::Structured(BlockId(0)),
+    ] {
+        assert!(blocked(&session, source, "file:///etc/passwd"));
+    }
+}
+
+#[test]
+fn a_file_link_of_local_output_is_not_blocked() {
+    let session = session(&format!("{}$ make\r\n{}out\r\n", cwd("/a"), start("make")));
+    assert!(!blocked(&session, RowSource::Live, "file:///etc/passwd"));
 }

@@ -67,6 +67,11 @@ par les programmes peuvent utiliser n'importe quel autre schéma (`ssh:`, `vscod
 du moment que votre bureau sait l'ouvrir ; les URL détectées se limitent aux quatre
 schémas ci-dessus.
 
+Dans la sortie d'une autre machine (une session SSH, ou le bloc d'un
+[`ssh` intégré](command-blocks.md#sessions-ssh)), un lien `file:` n'est pas un lien : il
+ouvrirait un fichier de votre machine choisi par l'autre. Les autres liens y
+fonctionnent.
+
 ## Chemins de fichiers
 
 Le chemin d'un fichier existant affiché dans une sortie, comme `src/main.rs:12:5` dans le

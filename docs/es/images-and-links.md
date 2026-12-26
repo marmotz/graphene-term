@@ -68,6 +68,10 @@ se abre: solo se abren los archivos de su propia máquina. Los enlaces definidos
 programas pueden usar cualquier otro esquema (`ssh:`, `vscode:`...), siempre que su
 escritorio sepa abrirlo; las URL detectadas se limitan a los cuatro esquemas de arriba.
 
+En la salida de otra máquina (una sesión SSH, o el bloque de un
+[`ssh` integrado](command-blocks.md#sesiones-ssh)), un enlace `file:` no es un enlace:
+abriría un archivo de su máquina elegido por la otra. Los demás enlaces funcionan.
+
 ## Rutas de archivos
 
 La ruta de un archivo existente mostrada en la salida, como `src/main.rs:12:5` en el

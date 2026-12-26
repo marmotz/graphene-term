@@ -66,6 +66,10 @@ non viene aperto: si aprono solo i file della tua macchina. I link impostati dai
 programmi possono usare qualsiasi altro schema (`ssh:`, `vscode:`...), purché il tuo
 desktop sappia aprirlo; gli URL rilevati sono limitati ai quattro schemi di sopra.
 
+Nell'output di un'altra macchina (una sessione SSH, o il blocco di un
+[`ssh` integrato](command-blocks.md#sessioni-ssh)), un link `file:` non è un link:
+aprirebbe un file della tua macchina scelto dall'altra. Gli altri link funzionano.
+
 ## Percorsi di file
 
 Il percorso di un file esistente mostrato nell'output, come `src/main.rs:12:5` nel

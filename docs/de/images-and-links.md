@@ -68,6 +68,11 @@ geöffnet. Von Programmen gesetzte Links können jedes andere Schema verwenden (
 `vscode:`...), sofern Ihr Desktop es öffnen kann; erkannte URLs sind auf die vier
 obigen Schemata beschränkt.
 
+In der Ausgabe eines anderen Rechners (eine SSH-Sitzung oder der Block eines
+[integrierten `ssh`](command-blocks.md#ssh-sitzungen)) ist ein `file:`-Link kein Link:
+Er würde eine Datei Ihres Rechners öffnen, die der andere auswählt. Andere Links
+funktionieren dort.
+
 ## Dateipfade
 
 Der Pfad einer vorhandenen Datei in der Ausgabe, etwa `src/main.rs:12:5` in der Meldung

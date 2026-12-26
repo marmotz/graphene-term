@@ -1547,6 +1547,8 @@ Renderer::render(pane frames, interface rects)
   detected: `ssh` started through an alias is not recognized from the command line, and a
   host may never send `enter`. A replayed announce marks its block again; a refused one
   does not, except for want of room in the registry.
+  `path_lookup::blocks_link` applies the same notion of remote output to `file:` links:
+  `Pane::link_at` drops them there, and `open_link` checks it again for the hint mode.
 - Signal origins: a host never gets the session token. The wrapper draws a token of 32
   hex characters for each connection, announces it in `ssh-mode`, signed with the token
   of its own shell, and gives only that one to the host; `leave` keeps the token of the
