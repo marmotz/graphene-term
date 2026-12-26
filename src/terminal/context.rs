@@ -110,43 +110,4 @@ impl Terminal {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn level(host: &str, cwd: &str) -> Level {
-        Level {
-            id: 1,
-            host: host.into(),
-            home: "/home/deploy".into(),
-            cwd: cwd.into(),
-        }
-    }
-
-    #[test]
-    fn an_ssh_session_gives_its_user_host_and_directory() {
-        let context = RuleContext::remote(
-            &level("root@prod", "/srv/app"),
-            Some("LANG=C /usr/bin/vim x"),
-        );
-        assert_eq!(context.user.as_deref(), Some("root"));
-        assert_eq!(context.host.as_deref(), Some("prod"));
-        assert_eq!(context.dir.as_deref(), Some("/srv/app"));
-        assert_eq!(context.home.as_deref(), Some("/home/deploy"));
-        assert_eq!(context.command.as_deref(), Some("vim"));
-    }
-
-    #[test]
-    fn an_ssh_prompt_has_no_command_nor_an_unknown_directory() {
-        let context = RuleContext::remote(&level("prod", ""), None);
-        assert_eq!(context.user, None);
-        assert_eq!(context.host.as_deref(), Some("prod"));
-        assert_eq!(context.dir, None);
-        assert_eq!(context.command, None);
-    }
-
-    #[test]
-    fn a_command_line_of_assignments_runs_no_program() {
-        assert_eq!(program_of("A=1 B=2"), None);
-        assert_eq!(program_of("./build.sh --x=1").as_deref(), Some("build.sh"));
-    }
-}
+mod tests;
