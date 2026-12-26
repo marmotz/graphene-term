@@ -254,7 +254,7 @@ src/
     journal.rs       per-pane journal of the server: raw output ring in absolute offsets, trim, 64
                      MiB cap cut at a newline, patch, protected ranges kept as segments (pure)
     layout.rs        layout blob of a window kept by the server: saved window and, per pane, its
-                     server pane, block token, folds and editor (pure)
+                     server pane, block token, folds, editor and `ssh` connections (pure)
     protocol.rs      window <-> `graphene --mux` server protocol: frames, JSON control messages, raw
                      pane streams, incremental FrameDecoder (pure)
     server/
@@ -1560,8 +1560,18 @@ Renderer::render(pane frames, interface rects)
 
   `ssh-mode` is ignored when its id or token is already recorded, `leave` ends the
   connection and those opened from it, and a level takes the host of its connection,
-  not the one `enter` carries. A replay whose start was cut has no `ssh-mode` for the
-  connections opened before it: what their hosts send is ignored.
+  not the one `enter` carries. A pane records at most 64 connections (`MAX_LINKS`), of
+  hosts cut at 512 characters: a new one then replaces the oldest ended one from which no
+  other was opened, and is ignored when there is none.
+- Connections across a reattach: the window layout keeps them (`PaneLayout::links`, with
+  their tokens, `Timeline::saved_links`), since the journal replayed may start after
+  their `ssh-mode` and `enter`. `PaneOutput::begin_replay` gives them back
+  (`Timeline::restore_links`), all open. During that replay only, a signal of a
+  connection which entered but has no level first rebuilds it and the levels around it
+  (`Timeline::rebuild_for`, with the saved host and home; the directory comes with the
+  next `cwd`), as does the local `leave` of one. At its end (`set_replaying`), the ended
+  ones are closed again with their levels, and the levels of the last open one are
+  rebuilt even if the replay holds no signal of it. `Link` hides its token from `Debug`.
 - A remote block's card names its `user@host` (`Card::host`, `scene::host_labels`):
   small dim text at the right of its first row, cut at a quarter of the card and left out
   when the command reaches it. While a level is open and no program set a title, the pane
@@ -2648,7 +2658,8 @@ or on the multiplexing server, is its **control pane**. Each tmux window is a ta
   replay opens at the first one and ends with `Replay`, under one `ReplayGate`. Each
   range is parsed at its own offset (`Timeline::start_at`, which starts the current
   block and the remote levels afresh after a gap), with inline images off. At its end,
-  an open synchronized update is flushed, the alternate screen left, and a block still
+  an open synchronized update is flushed, the alternate screen left, the remote levels
+  dropped (`Timeline::end_kept_range`), and a block still
   open closed as `Cancelled` (`Timeline::close_unfinished`: a line abandoned with Ctrl+C
   whose `prompt` came before the range, so that its `cancel` is ignored). No full reset
   then: the terminal is fresh, and a reset could drop the images of the ranges.

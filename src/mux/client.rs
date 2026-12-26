@@ -49,6 +49,7 @@ use super::server::{HANDOFF_FORMAT, socket_path};
 use crate::terminal::pty::{OutputPatch, OutputReader};
 use crate::terminal::tmux::detect::starts_inside;
 use crate::timeline::Timeline;
+use crate::timeline::ssh::Link;
 
 /// How long a window waits for a server it started to listen.
 pub const CONNECT_WAIT: Duration = Duration::from_secs(1);
@@ -604,6 +605,8 @@ pub struct PaneOutput<L: EventListener> {
     /// `tmux -CC` ran in the pane when its layout was saved: a journal whose beginning was
     /// cut may start inside its protocol.
     pub tmux_control: bool,
+    /// The `ssh` connections of the pane, given back to the timeline before the replay.
+    pub links: Vec<Link>,
 }
 
 impl<L: EventListener> PaneOutput<L> {
@@ -637,7 +640,8 @@ impl<L: EventListener> PaneOutput<L> {
     /// Opens the replay of the journal, at its first message: the events whose effects
     /// already happened are held back (see [`ReplayGate`]), the terminal takes the
     /// recorded size of the pane when the server told it ([`PaneOutput::recorded`]),
-    /// and the timeline is given the saved bookmarks, before the first byte.
+    /// and the timeline is given the saved bookmarks and `ssh` connections, before the
+    /// first byte.
     fn begin_replay(&mut self) {
         self.gate.begin();
         let mut term = self.term.lock();
@@ -658,6 +662,7 @@ impl<L: EventListener> PaneOutput<L> {
                 .iter()
                 .map(|bookmark| (bookmark.opened, bookmark.name.clone())),
         );
+        timeline.restore_links(self.links.clone());
         timeline.set_replaying(true);
     }
 
@@ -692,6 +697,7 @@ impl<L: EventListener> PaneOutput<L> {
                 .parse(&mut term, &mut timeline, LEAVE_ALTERNATE_SCREEN, now);
         }
         timeline.close_unfinished(&mut term, end);
+        timeline.end_kept_range();
         // The range may stop in the middle of a tmux session.
         self.reader.leave_tmux();
         self.reader.set_inline_images(inline);

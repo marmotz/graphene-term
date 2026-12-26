@@ -336,6 +336,9 @@ pub struct Timeline {
     levels: Vec<Level>,
     /// The `ssh` connections announced in the pane, in the order of their `ssh-mode`.
     links: Vec<Link>,
+    /// While connections given back by [`Timeline::restore_links`] are replayed: those
+    /// which had ended.
+    restored_closed: Option<Vec<u64>>,
     /// See [`Timeline::shell_env`].
     env: ShellEnv,
     /// Events of the remote sessions not yet collected by the UI thread, oldest first.
@@ -373,6 +376,7 @@ impl Timeline {
             notices: Vec::new(),
             levels: Vec::new(),
             links: Vec::new(),
+            restored_closed: None,
             env: ShellEnv::default(),
             ssh_events: Vec::new(),
             progress: None,
@@ -433,6 +437,7 @@ impl Timeline {
         self.replaying = replaying;
         if !replaying {
             self.restoring.clear();
+            self.end_restore();
             self.keep_changed = true;
         }
     }
@@ -948,6 +953,7 @@ impl Timeline {
         replayed: bool,
         now: Instant,
     ) {
+        self.rebuild_for(&origin, &signal);
         if !self.permits(&origin, &signal) {
             return;
         }

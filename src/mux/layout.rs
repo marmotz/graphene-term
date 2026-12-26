@@ -2,8 +2,8 @@
 //! when a later window takes it back: the saved window of the session (tabs, split
 //! trees and ratios, active tab and panes, custom titles, zoom, window size and place)
 //! and, for each pane, what is needed to show it again (its server pane, the token of
-//! its block signals, its folded blocks). The server only reads it to describe a detached
-//! window to `graphene ctl`.
+//! its block signals, its folded blocks, its `ssh` connections). The server only reads it
+//! to describe a detached window to `graphene ctl`.
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -13,6 +13,7 @@ use crate::state::session::{
     NodeSnapshot, SESSION_VERSION, TabSnapshot, WindowKind, WindowSnapshot,
 };
 use crate::state::window_state::WindowState;
+use crate::timeline::ssh::Link;
 
 /// Version of the blob written; a blob of another version is not used.
 pub const LAYOUT_VERSION: u32 = 1;
@@ -36,6 +37,8 @@ pub struct PaneLayout {
     pub tmux_control: bool,
     /// Font size of the panes of that session, in points from the configured one.
     pub tmux_font_offset: f32,
+    /// The `ssh` connections announced in the pane.
+    pub links: Vec<Link>,
 }
 
 /// A bookmarked block of a pane.

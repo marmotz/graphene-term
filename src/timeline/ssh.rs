@@ -20,13 +20,19 @@
 //! sends carries the connection token. The timeline records the connections and ignores
 //! what a token may not do ([`Timeline::permits`]): the signals of a host only act on
 //! its connection and those opened from it.
+//!
+//! The window layout keeps the connections of a pane ([`Link`]): the output replayed on
+//! a reattach may start after their `ssh-mode` and `enter`, and the levels are then
+//! rebuilt from them ([`Timeline::restore_links`]).
 
+use std::fmt;
 use std::time::Instant;
 
 use std::sync::Arc;
 
 use alacritty_terminal::event::EventListener;
 use alacritty_terminal::term::Term;
+use serde::{Deserialize, Serialize};
 
 use crate::timeline::signals::{Origin, Signal, decode_base64};
 use crate::timeline::{Phase, Status, Timeline, detach};
@@ -41,18 +47,40 @@ const TOKEN_LEN: usize = 32;
 /// Longest reason of an `unsupported` signal kept, in characters.
 pub(super) const MAX_REASON_LEN: usize = 64;
 
+/// Longest `user@host` kept, in characters.
+pub(super) const MAX_HOST_LEN: usize = 512;
+
+/// Most connections recorded for a pane: a host announces as many as it wants, and they
+/// are all saved in the window layout.
+pub(super) const MAX_LINKS: usize = 64;
+
 /// A connection announced by `ssh-mode`.
-#[derive(Debug)]
-pub(super) struct Link {
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Link {
     id: u64,
     /// The token given to the host.
     token: String,
     /// The connection it was opened from, `None` from the local shell.
     parent: Option<u64>,
     /// `user@host`.
-    host: Arc<str>,
+    host: String,
+    /// The home directory on the host, from `enter`; `None` before it.
+    home: Option<String>,
     /// Ended by a `leave`: its token is worth nothing anymore.
     closed: bool,
+}
+
+/// Without the token, which must not reach the logs.
+impl fmt::Debug for Link {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Link")
+            .field("id", &self.id)
+            .field("parent", &self.parent)
+            .field("host", &self.host)
+            .field("home", &self.home)
+            .field("closed", &self.closed)
+            .finish_non_exhaustive()
+    }
 }
 
 /// A remote shell the pane is in.
@@ -145,10 +173,14 @@ fn text(field: &[u8]) -> Option<String> {
     decode_base64(field).map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
 }
 
-/// A `user@host` field: never empty, and drawn as it is, so without control characters.
+/// A `user@host` field: never empty, drawn as it is and saved with the connection, so
+/// bounded and without control characters.
 fn host(field: &[u8]) -> Option<String> {
     let mut host = text(field)?;
     host.retain(|c| !c.is_control());
+    if let Some((end, _)) = host.char_indices().nth(MAX_HOST_LEN) {
+        host.truncate(end);
+    }
     (!host.is_empty()).then_some(host)
 }
 
@@ -170,23 +202,25 @@ impl Timeline {
             .find(|link| !link.closed && link.token == token)
     }
 
+    fn link(&self, id: u64) -> Option<&Link> {
+        self.links.iter().find(|link| link.id == id)
+    }
+
     /// The `user@host` of the connection `id`, as announced by `ssh-mode`.
     pub(super) fn link_host(&self, id: u64) -> Option<Arc<str>> {
-        let link = self.links.iter().find(|link| link.id == id)?;
-        Some(Arc::clone(&link.host))
+        self.link(id).map(|link| link.host.as_str().into())
     }
 
     /// The `user@host` of the open connection whose token is `token`.
     pub(super) fn token_host(&self, token: &str) -> Option<Arc<str>> {
-        self.open_link(token).map(|link| Arc::clone(&link.host))
+        self.open_link(token).map(|link| link.host.as_str().into())
     }
 
     /// Whether the connection `id` is `ancestor`, or was opened from it.
     fn descends(&self, mut id: u64, ancestor: u64) -> bool {
         // A parent is always recorded before its children: no cycle.
         while id != ancestor {
-            let link = self.links.iter().find(|link| link.id == id);
-            let Some(parent) = link.and_then(|link| link.parent) else {
+            let Some(parent) = self.link(id).and_then(|link| link.parent) else {
                 return false;
             };
             id = parent;
@@ -252,11 +286,15 @@ impl Timeline {
             {
                 return;
             }
+            if self.links.len() >= MAX_LINKS && !self.forget_link() {
+                return;
+            }
             self.links.push(Link {
                 id,
                 token,
                 parent,
-                host: host.as_str().into(),
+                host: host.clone(),
+                home: None,
                 closed: false,
             });
         } else if parent.is_some() {
@@ -264,6 +302,148 @@ impl Timeline {
             return;
         }
         self.ssh_events.push(SshEvent::ModeRequest { id, host });
+    }
+
+    /// Drops the oldest ended connection which no other one was opened from, to make
+    /// room for a new one. `false` when there is none.
+    fn forget_link(&mut self) -> bool {
+        let ended = |link: &Link| {
+            link.closed
+                || self
+                    .restored_closed
+                    .as_ref()
+                    .is_some_and(|closed| closed.contains(&link.id))
+        };
+        let unused = self.links.iter().position(|link| {
+            ended(link)
+                && !self.levels.iter().any(|level| level.id == link.id)
+                && !self.links.iter().any(|child| child.parent == Some(link.id))
+        });
+        unused.map(|index| self.links.remove(index)).is_some()
+    }
+
+    /// The connections of the pane, for the window layout.
+    pub fn saved_links(&self) -> Vec<Link> {
+        let mut links = self.links.clone();
+        // A replay holds the ended ones open until it is over.
+        if let Some(closed) = &self.restored_closed {
+            for link in &mut links {
+                link.closed |= closed.contains(&link.id);
+            }
+        }
+        links
+    }
+
+    /// Gives back the connections saved by [`Timeline::saved_links`], before the replay
+    /// of the pane's output, which may start after their `ssh-mode` and `enter`. All are
+    /// open until the replay ends ([`Timeline::set_replaying`]), for it may hold the
+    /// output of those which ended since.
+    pub fn restore_links(&mut self, links: Vec<Link>) {
+        let closed = links.iter().filter(|link| link.closed);
+        self.restored_closed = Some(closed.map(|link| link.id).collect());
+        self.links = links;
+        for link in &mut self.links {
+            link.closed = false;
+        }
+    }
+
+    /// Ends a replayed range the server kept apart: its remote shells say nothing about
+    /// what follows.
+    pub fn end_kept_range(&mut self) {
+        self.levels.clear();
+        // Even for the block opened where the range ends.
+        self.current.host = None;
+    }
+
+    /// Ends the replay of the restored connections: those which had ended are closed
+    /// again, and the pane is back in the remote shell of the last one still open.
+    pub(super) fn end_restore(&mut self) {
+        let Some(closed) = self.restored_closed.take() else {
+            return;
+        };
+        for id in closed {
+            self.close_links(id);
+        }
+        let gone = self
+            .levels
+            .iter()
+            .position(|level| self.link(level.id).is_some_and(|link| link.closed));
+        if let Some(depth) = gone {
+            self.levels.truncate(depth);
+            self.current.host = self.levels.last().map(|level| level.host.clone());
+        }
+        let entered = self
+            .links
+            .iter()
+            .rfind(|link| !link.closed && link.home.is_some());
+        if let Some(id) = entered.map(|link| link.id) {
+            self.rebuild_levels(id);
+        }
+    }
+
+    /// While the restored connections are replayed, opens again the levels `signal`
+    /// comes from, whose `enter` may be before the start of the replay.
+    pub(super) fn rebuild_for(&mut self, origin: &Origin, signal: &Signal) {
+        if self.restored_closed.is_none() {
+            return;
+        }
+        let signer = match origin {
+            Origin::Local => None,
+            Origin::Connection(token) => match self.open_link(token) {
+                Some(link) => Some((link.id, link.parent)),
+                None => return,
+            },
+        };
+        let id = match (signal, signer) {
+            // Its own level is what it opens.
+            (Signal::Enter { id, .. }, Some((own, parent))) if *id == own => parent,
+            (Signal::Leave { id, .. }, None) => Some(*id),
+            (Signal::Leave { id, .. }, Some((own, _))) => {
+                (*id != own && self.descends(*id, own)).then_some(*id)
+            }
+            // Sent without a level.
+            (Signal::Unsupported { .. } | Signal::Env { .. } | Signal::Enter { .. }, _) => None,
+            (_, signer) => signer.map(|(own, _)| own),
+        };
+        if let Some(id) = id {
+            self.rebuild_levels(id);
+        }
+    }
+
+    /// Opens the levels of the connection `id` and of those it was opened from, unless
+    /// one of them ended or never entered.
+    fn rebuild_levels(&mut self, id: u64) {
+        if self.levels.iter().any(|level| level.id == id) {
+            return;
+        }
+        let mut chain = Vec::new();
+        let mut next = Some(id);
+        while let Some(id) = next {
+            let Some(link) = self.link(id).filter(|link| !link.closed) else {
+                return;
+            };
+            let Some(home) = &link.home else {
+                return;
+            };
+            chain.push(Level {
+                id,
+                host: link.host.as_str().into(),
+                home: home.clone(),
+                cwd: String::new(),
+            });
+            next = link.parent;
+        }
+        chain.reverse();
+        let common = self
+            .levels
+            .iter()
+            .zip(&chain)
+            .take_while(|(open, wanted)| open.id == wanted.id)
+            .count();
+        self.levels.truncate(common);
+        self.levels.extend(chain.drain(common..));
+        // The current block is drawn by that shell.
+        self.current.host = self.levels.last().map(|level| level.host.clone());
     }
 
     /// Ends the connection `id` and those opened from it.
@@ -288,6 +468,9 @@ impl Timeline {
     ) {
         if self.current.phase != Phase::Running {
             return;
+        }
+        if let Some(link) = self.links.iter_mut().find(|link| link.id == level.id) {
+            link.home = Some(level.home.clone()).filter(|home| home.len() <= MAX_DIRECTORY_LEN);
         }
         self.levels.push(level);
         self.progress = None;

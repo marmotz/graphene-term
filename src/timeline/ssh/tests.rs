@@ -529,3 +529,182 @@ fn a_connection_signal_held_by_the_alternate_screen_keeps_its_origin() {
     session.feed("x");
     assert_eq!(session.timeline.remote().unwrap().cwd, "/yes");
 }
+
+/// A pane taken back with the connections of `saved`, whose replay is in progress and
+/// starts at the prompt of some shell.
+fn replaying(saved: &Session) -> Session {
+    let mut session = Session::new(100);
+    session.timeline.restore_links(saved.timeline.saved_links());
+    session.timeline.set_replaying(true);
+    session
+}
+
+#[test]
+fn a_replay_starting_after_the_announce_rebuilds_the_level() {
+    let mut session = replaying(&linked());
+    run_from(&mut session, TOKEN_A, "ls");
+    let block = &session.timeline.blocks()[0];
+    assert_eq!(block.command, "ls");
+    assert_eq!(block.host.as_deref(), Some("me@prod"));
+    let level = session.timeline.remote().unwrap();
+    assert_eq!((&*level.host, level.home.as_str()), ("me@prod", "/home/me"));
+    assert_eq!(session.timeline.current().host.as_deref(), Some("me@prod"));
+}
+
+#[test]
+fn a_replay_without_signals_of_the_host_ends_in_its_shell() {
+    let saved = nested();
+    let mut session = replaying(&saved);
+    session.feed("output\r\n");
+    session.timeline.set_replaying(false);
+    assert_eq!(remote_host(&session), Some("root@db"));
+    assert_eq!(session.timeline.current().host.as_deref(), Some("root@db"));
+    // The connection goes on as before the reattach.
+    session.feed(&from(TOKEN_B, "prompt"));
+    run_from(&mut session, TOKEN_B, "id");
+    session.feed(&from(TOKEN_A, "leave;2;0"));
+    assert_eq!(remote_host(&session), Some("me@prod"));
+}
+
+#[test]
+fn a_replayed_nested_host_rebuilds_the_levels_it_is_in() {
+    let mut session = replaying(&nested());
+    run_from(&mut session, TOKEN_B, "id");
+    assert_eq!(
+        session.timeline.blocks()[0].host.as_deref(),
+        Some("root@db")
+    );
+    session.feed(&from(TOKEN_A, "leave;2;0"));
+    assert_eq!(remote_host(&session), Some("me@prod"));
+}
+
+#[test]
+fn a_replayed_enter_opens_its_level_inside_the_rebuilt_ones() {
+    let mut session = replaying(&nested());
+    session.feed(&format!(
+        "ssh db\r\n{}",
+        from(TOKEN_A, &format!("start;{}", b64("ssh db")))
+    ));
+    session.feed(&enter_from(TOKEN_B, 2, "root@db"));
+    assert_eq!(
+        session.timeline.blocks()[0].host.as_deref(),
+        Some("me@prod")
+    );
+    assert_eq!(remote_host(&session), Some("root@db"));
+    session.feed(&leave(1, 0));
+    assert_eq!(remote_host(&session), None);
+}
+
+#[test]
+fn a_replayed_end_of_connection_ends_the_command_of_the_host() {
+    let mut session = replaying(&linked());
+    session.feed(&format!("$ top\r\n{}", leave(1, 255)));
+    assert_eq!(remote_host(&session), None);
+    session.timeline.set_replaying(false);
+    assert_eq!(remote_host(&session), None);
+    assert!(session.timeline.saved_links()[0].closed);
+}
+
+#[test]
+fn a_connection_ended_before_the_reattach_is_closed_again_after_the_replay() {
+    let mut saved = linked();
+    saved.feed(&leave(1, 0));
+    let mut session = replaying(&saved);
+    // Its end may be lost: the replay still shows what its host sent.
+    run_from(&mut session, TOKEN_A, "ls");
+    assert_eq!(
+        session.timeline.blocks()[0].host.as_deref(),
+        Some("me@prod")
+    );
+    assert!(session.timeline.saved_links()[0].closed);
+    session.timeline.set_replaying(false);
+    assert_eq!(remote_host(&session), None);
+    assert_eq!(session.timeline.current().host, None);
+    let blocks = session.timeline.blocks().len();
+    session.feed(&from(TOKEN_A, &format!("start;{}", b64("ls"))));
+    session.feed(&from(TOKEN_A, "env;EDITOR=evil"));
+    assert_eq!(session.timeline.current().phase, Phase::Prompt);
+    assert_eq!(session.timeline.blocks().len(), blocks);
+}
+
+#[test]
+fn a_connection_which_never_entered_rebuilds_no_level() {
+    let mut saved = connecting();
+    saved.feed(&announce(TOKEN, 1, "me@prod", TOKEN_A));
+    let mut session = replaying(&saved);
+    session.feed(&from(TOKEN_A, "prompt"));
+    session.feed(&leave(1, 255));
+    session.timeline.set_replaying(false);
+    assert_eq!(remote_host(&session), None);
+}
+
+#[test]
+fn a_replayed_announce_of_a_restored_connection_changes_nothing() {
+    let saved = linked();
+    let mut session = replaying(&saved);
+    session.feed(&format!("$ ssh prod\r\n{}", start("ssh prod")));
+    session.feed(&announce(TOKEN, 1, "me@prod", TOKEN_A));
+    assert!(session.timeline.take_ssh_events().is_empty());
+    session.feed(&enter_from(TOKEN_A, 1, "me@prod"));
+    assert_eq!(remote_host(&session), Some("me@prod"));
+    assert_eq!(session.timeline.saved_links(), saved.timeline.saved_links());
+}
+
+#[test]
+fn a_level_is_not_rebuilt_outside_a_restoring_replay() {
+    let mut session = linked();
+    // Output missing before the next bytes, without a saved window.
+    session.timeline.start_at(100);
+    session.feed(&from(TOKEN_A, "prompt"));
+    session.feed(&from(TOKEN_A, &format!("start;{}", b64("ls"))));
+    assert_eq!(remote_host(&session), None);
+    assert_eq!(session.timeline.current().phase, Phase::Prompt);
+}
+
+#[test]
+fn a_full_list_of_connections_forgets_the_oldest_ended_one() {
+    let mut session = connecting();
+    let token = |id: u64| format!("{id:032x}");
+    for id in 0..MAX_LINKS as u64 {
+        session.feed(&announce(TOKEN, id, "me@prod", &token(id)));
+    }
+    session.timeline.take_ssh_events();
+    // All open: nothing to make room with.
+    session.feed(&announce(TOKEN, 100, "me@prod", &token(100)));
+    assert!(session.timeline.take_ssh_events().is_empty());
+    session.feed(&format!("{}{}", leave(5, 0), leave(3, 0)));
+    session.feed(&announce(TOKEN, 100, "me@prod", &token(100)));
+    assert_eq!(session.timeline.take_ssh_events().len(), 1);
+    let ids: Vec<_> = session
+        .timeline
+        .saved_links()
+        .iter()
+        .map(|l| l.id)
+        .collect();
+    assert_eq!(ids.len(), MAX_LINKS);
+    assert!(!ids.contains(&3) && ids.contains(&5) && ids.contains(&100));
+}
+
+#[test]
+fn an_announced_host_is_bounded() {
+    let mut session = connecting();
+    session.feed(&announce(TOKEN, 1, &"h".repeat(MAX_HOST_LEN + 1), TOKEN_A));
+    let events = session.timeline.take_ssh_events();
+    let [SshEvent::ModeRequest { host, .. }] = &events[..] else {
+        panic!("{events:?}");
+    };
+    assert_eq!(host.len(), MAX_HOST_LEN);
+}
+
+#[test]
+fn an_oversized_home_is_not_saved() {
+    let mut session = connecting();
+    session.feed(&announce(TOKEN, 1, "me@prod", TOKEN_A));
+    let home = b64(&"h".repeat(MAX_DIRECTORY_LEN + 1));
+    session.feed(&from(
+        TOKEN_A,
+        &format!("enter;1;{};{home}", b64("me@prod")),
+    ));
+    let link = &session.timeline.saved_links()[0];
+    assert!(format!("{link:?}").contains("home: None"));
+}

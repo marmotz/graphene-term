@@ -839,7 +839,11 @@ deriving it from the session token would need cryptography in sh. It stays in th
 arguments of the local `ssh`, visible in `ps`, for as long as the connection lasts, and
 goes through the remote command on the host. Sending it through the terminal instead
 would make the bootstrap more fragile, and all it allows is to draw blocks for that
-connection.
+connection. The window layout keeps the connections of each pane, tokens included, beside
+the session token it already holds: the server keeps it in memory, sends it over its
+socket and hands it over in a `memfd`, never in a file. Restoring them is what lets a
+replay cut after the start of a connection keep its integration. Their number is bounded,
+for a host announces as many as it wants.
 
 ### Dropped files under Wayland: our own data device
 

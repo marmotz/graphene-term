@@ -446,7 +446,9 @@ use crate::renderer::graphics::ImageStore;
 use crate::terminal::tmux::command::CapturePart;
 use crate::terminal::tmux::{Gateway, GatewayHandle, Notification, PaneSink, TmuxEvent};
 use crate::timeline::PaneNotice;
-use crate::timeline::testing::{TOKEN, end, prompt, start, texts};
+use crate::timeline::testing::{
+    TOKEN, TOKEN_A, base64, end, leave, prompt, signal, signal_from, start, texts,
+};
 
 /// Keeps the events of a pane, through its replay gate.
 #[derive(Clone)]
@@ -522,6 +524,7 @@ fn pane_of_size(
         folds: Vec::new(),
         bookmarks: Vec::new(),
         tmux_control: false,
+        links: Vec::new(),
     };
     (output, events, images)
 }
@@ -1371,6 +1374,100 @@ fn a_range_left_on_the_alternate_screen_is_closed_on_the_main_one() {
         timeline.blocks()[0].status,
         crate::timeline::Status::Cancelled
     );
+}
+
+/// A live pane in a `ssh` session, its output, and the offset of a command of the host:
+/// a journal trimmed there holds neither `ssh-mode` nor `enter`.
+fn remote_session() -> (PaneOutput<Recorder>, String, usize) {
+    let host = base64(b"me@prod");
+    let mut stream = format!(
+        "{}$ ssh prod\r\n{}{}Welcome\r\n{}{}$ ",
+        prompt(),
+        start("ssh prod"),
+        signal(&format!("ssh-mode;1;{host};{TOKEN_A}")),
+        signal_from(TOKEN_A, &format!("enter;1;{host};{}", base64(b"/home/me"))),
+        signal_from(TOKEN_A, "prompt"),
+    );
+    let cut = stream.len();
+    stream += &format!(
+        "ls\r\n{}a\r\n{}{}$ ",
+        signal_from(TOKEN_A, &format!("start;{}", base64(b"ls"))),
+        signal_from(TOKEN_A, "end;0"),
+        signal_from(TOKEN_A, "prompt"),
+    );
+    let (mut live, _) = pane(100);
+    live.parse(stream.as_bytes());
+    (live, stream, cut)
+}
+
+fn replayed_hosts(output: &PaneOutput<Recorder>) -> (Vec<Option<String>>, Option<String>) {
+    let timeline = lock(&output.timeline);
+    let blocks = timeline.blocks();
+    (
+        blocks
+            .iter()
+            .map(|block| block.host.as_deref().map(str::to_owned))
+            .collect(),
+        timeline.remote().map(|level| level.host.to_string()),
+    )
+}
+
+#[test]
+fn a_connection_comes_back_from_a_journal_cut_after_its_start() {
+    let (live, stream, cut) = remote_session();
+    let prod = Some("me@prod".to_owned());
+
+    let (mut replayed, _) = pane(100);
+    replayed.links = lock(&live.timeline).saved_links();
+    replayed.replay(cut as u64, true, &stream.as_bytes()[cut..]);
+
+    assert_eq!(replayed_hosts(&replayed), (vec![prod.clone()], prod));
+    // The connection ends once reattached, as in the former window.
+    let end = format!("{}{}{}$ ", leave(1, 0), end(0), prompt());
+    replayed.parse(end.as_bytes());
+    assert_eq!(replayed_hosts(&replayed).1, None);
+}
+
+#[test]
+fn a_connection_ended_while_detached_stays_ended_after_the_replay() {
+    let (mut live, mut stream, cut) = remote_session();
+    let closing = format!("{}{}{}$ ", leave(1, 0), end(0), prompt());
+    live.parse(closing.as_bytes());
+    stream += &closing;
+
+    let (mut replayed, _) = pane(100);
+    replayed.links = lock(&live.timeline).saved_links();
+    replayed.replay(cut as u64, true, &stream.as_bytes()[cut..]);
+    assert_eq!(replayed_hosts(&replayed).1, None);
+    replayed.parse(signal_from(TOKEN_A, "prompt").as_bytes());
+    replayed.parse(signal_from(TOKEN_A, &format!("start;{}", base64(b"ls"))).as_bytes());
+    assert_eq!(replayed_hosts(&replayed).1, None);
+    assert_eq!(
+        lock(&replayed.timeline).current().phase,
+        crate::timeline::Phase::Prompt
+    );
+}
+
+#[test]
+fn the_host_of_a_kept_range_does_not_carry_over_to_what_follows() {
+    let (live, stream, cut) = remote_session();
+    let mut links = lock(&live.timeline).saved_links();
+    // Ended in the output the server dropped.
+    let closed = serde_json::to_string(&links)
+        .unwrap()
+        .replace("\"closed\":false", "\"closed\":true");
+    links = serde_json::from_str(&closed).unwrap();
+
+    let (mut replayed, _) = pane(100);
+    replayed.links = links;
+    replayed.replay_kept(cut as u64, &stream.as_bytes()[cut..]);
+    assert_eq!(replayed_hosts(&replayed).1, None);
+    let after = format!("$ pwd\r\n{}{}{}$ ", start("pwd"), end(0), prompt());
+    replayed.replay(stream.len() as u64, true, after.as_bytes());
+
+    // `ls` and the line the range ends on, then the local command.
+    let prod = Some("me@prod".to_owned());
+    assert_eq!(replayed_hosts(&replayed).0, [prod.clone(), prod, None]);
 }
 
 #[test]

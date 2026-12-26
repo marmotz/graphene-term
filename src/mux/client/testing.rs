@@ -117,6 +117,7 @@ fn output(size: WindowSize) -> Output {
         folds: Vec::new(),
         bookmarks: Vec::new(),
         tmux_control: false,
+        links: Vec::new(),
     };
     (output, term, timeline, events, images, tmux, tmux_events)
 }
