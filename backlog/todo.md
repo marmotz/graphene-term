@@ -73,8 +73,8 @@ _tâches créées, voir [technical.md](bugs/ssh-connection-tokens/technical.md)_
 
 ### Des tests zsh dépendent de l'environnement ·  [overview](bugs/zsh-tests-environment/overview.md)
 
-_tâches créées, voir [technical.md](bugs/zsh-tests-environment/technical.md)_ — 0/1 tasks done
+_tâches créées, voir [technical.md](bugs/zsh-tests-environment/technical.md)_ — 1/1 tasks done
 
 | Done | Issue                                                       | Title                                                                    | Blocked by |
 |------|-------------------------------------------------------------|--------------------------------------------------------------------------|------------|
-| [ ]  | [#542](https://github.com/marmotz/graphene-term/issues/542) | test(shell-integration): make shell tests independent of user and locale | —          |
+| [x]  | [#542](https://github.com/marmotz/graphene-term/issues/542) | test(shell-integration): make shell tests independent of user and locale | —          |
