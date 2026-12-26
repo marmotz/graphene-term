@@ -76,6 +76,10 @@ Quando il programma lo richiede (la maggior parte delle shell e degli editor lo 
 testo incollato viene marcato come incollato ("bracketed paste"), così il programma non
 esegue le righe incollate una per una.
 
+I caratteri di controllo vengono rimossi dal testo incollato, tranne le tabulazioni e le
+interruzioni di riga, così il programma non ne prende mai una parte per la pressione di
+un tasto.
+
 ## Quando un programma usa il mouse
 
 Alcuni programmi (`vim`, `htop`, `tmux`, `mc`...) usano il mouse da soli. Nel loro

@@ -194,7 +194,7 @@ fn line_bytes(timeline: &mut Timeline, mode: TermMode) -> Option<Vec<u8>> {
     let reading = mode.contains(TermMode::BRACKETED_PASTE);
     Some(match timeline.line_run.take(reading)? {
         LineAction::Run(command) => {
-            let mut bytes = input::paste_bytes(&command, mode);
+            let mut bytes = input::paste_bytes(&command, mode).bytes;
             bytes.push(b'\r');
             bytes
         }

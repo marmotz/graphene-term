@@ -513,15 +513,36 @@ impl Delivery {
     }
 }
 
-/// Wraps pasted text according to the terminal mode.
-pub fn paste_bytes(text: &str, mode: TermMode) -> Vec<u8> {
-    if mode.contains(TermMode::BRACKETED_PASTE) {
-        // Strip escape characters to prevent breaking out of the bracket.
-        let sanitized: String = text.chars().filter(|&c| c != '\x1b').collect();
+/// A paste, ready to be written to the program.
+#[derive(Debug, PartialEq, Eq)]
+pub struct PasteBytes {
+    pub bytes: Vec<u8>,
+    /// Whether control characters were taken out of the text.
+    pub removed: bool,
+}
+
+/// Filters pasted text and wraps it according to the terminal mode.
+///
+/// Line breaks (`CR`, `CRLF`) become `\n`, then every control character (C0, `DEL`, C1)
+/// but tab and newline is removed, bracketed paste or not: the shell would take them as
+/// key presses.
+pub fn paste_bytes(text: &str, mode: TermMode) -> PasteBytes {
+    let text = text.replace("\r\n", "\n").replace('\r', "\n");
+    let mut removed = false;
+    let sanitized: String = text
+        .chars()
+        .filter(|&c| {
+            let keep = !c.is_control() || c == '\t' || c == '\n';
+            removed |= !keep;
+            keep
+        })
+        .collect();
+    let bytes = if mode.contains(TermMode::BRACKETED_PASTE) {
         format!("\x1b[200~{sanitized}\x1b[201~").into_bytes()
     } else {
-        text.replace("\r\n", "\r").replace('\n', "\r").into_bytes()
-    }
+        sanitized.replace('\n', "\r").into_bytes()
+    };
+    PasteBytes { bytes, removed }
 }
 
 #[cfg(test)]

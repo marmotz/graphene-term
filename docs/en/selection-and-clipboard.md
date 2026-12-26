@@ -71,6 +71,9 @@ gives the image.
 When the program asks for it (most shells and editors do), the pasted text is marked as
 a paste ("bracketed paste"), so the program does not run pasted lines one by one.
 
+Control characters are removed from the pasted text, except tabs and line breaks, so the
+program never takes a part of it as a key press.
+
 ## When a program uses the mouse
 
 Some programs (`vim`, `htop`, `tmux`, `mc`...) use the mouse themselves. In their

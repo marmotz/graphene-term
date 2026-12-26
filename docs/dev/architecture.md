@@ -213,7 +213,7 @@ src/
     special_days.rs  special days that decorate the window title
   input/
     mod.rs           per-pane key resolution (editor command, shortcut, input), actions and their
-                     ids, paste wrapping
+                     ids, paste filtering and wrapping
     ime.rs           input method: composition state and the target it belongs to, delivery of the
                      committed text to the input targets (pure)
     input_editor.rs  rich input editor: rich mode, prompt shortcuts, private key sequences, buffer

@@ -226,6 +226,7 @@ fn scripts_bind_every_editor_sequence() {
 /// is not installed.
 mod shells {
     use super::*;
+    use crate::input::paste_bytes;
     use crate::timeline::signals::{Chunk, EnvName, Scanner, Signal};
     use alacritty_terminal::event::WindowSize;
     use alacritty_terminal::event::{Event, EventListener};
@@ -1538,6 +1539,54 @@ mod shells {
             .unwrap();
             assert_eq!(Session::spawn("bash", &home.0).runs, offered, "{setting}");
         }
+    }
+
+    /// Pastes a text holding a `^C` between two lines, then abandons the line: had the
+    /// control character reached the shell, the second line would have run.
+    fn check_paste_runs_nothing(mut session: Session) {
+        wait_editor(&mut session);
+        let from = session.output.len();
+        let paste = paste_bytes(
+            "echo hi\x03\ntouch pasted-marker\n",
+            TermMode::BRACKETED_PASTE,
+        );
+        session.write(std::str::from_utf8(&paste.bytes).unwrap());
+        // Both lines wait at the prompt: nothing interrupted the first one.
+        session.read_until("the pasted text", |s| {
+            let echo = &s.output[from..];
+            count(echo, b"echo hi") > 0 && count(echo, b"pasted-marker") > 0
+        });
+        let prompts = session.prompts();
+        session.write("\x03");
+        session.read_until("the prompt after Ctrl+C", |s| s.prompts() > prompts);
+        session.run("true");
+        assert_eq!(started(&session), ["true"]);
+    }
+
+    #[test]
+    fn zsh_paste_with_control_characters_runs_nothing() {
+        if find("zsh").is_none() {
+            eprintln!("zsh not installed, skipped");
+            return;
+        }
+        let home = TempDir::new("zsh-paste-controls");
+        fs::write(home.0.join(".zshrc"), format!("PS1='%# '\n{ZSH_READY}")).unwrap();
+        check_paste_runs_nothing(Session::spawn("zsh", &home.0));
+    }
+
+    #[test]
+    fn bash_paste_with_control_characters_runs_nothing() {
+        if !bash_rich_input_available() {
+            eprintln!("Bash PS0 is required for Readline editor callbacks, skipped");
+            return;
+        }
+        let home = TempDir::new("bash-paste-controls");
+        fs::write(
+            home.0.join(".bashrc"),
+            format!("bind 'set enable-bracketed-paste on'\nPS1='$ '\n{BASH_READY}"),
+        )
+        .unwrap();
+        check_paste_runs_nothing(Session::spawn("bash", &home.0));
     }
 
     #[test]

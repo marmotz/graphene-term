@@ -74,6 +74,9 @@ Quand le programme le demande (la plupart des shells et des éditeurs le font), 
 collé est marqué comme un collage (« bracketed paste ») : le programme n'exécute donc
 pas les lignes collées une par une.
 
+Les caractères de contrôle sont retirés du texte collé, sauf les tabulations et les sauts
+de ligne : le programme n'en prend ainsi jamais une partie pour une frappe au clavier.
+
 ## Quand un programme utilise la souris
 
 Certains programmes (`vim`, `htop`, `tmux`, `mc`...) utilisent eux-mêmes la souris.
