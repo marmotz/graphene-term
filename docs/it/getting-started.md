@@ -215,6 +215,18 @@ qualunque siano il carattere e le impostazioni di `window`:
 - Il gestore delle finestre può comunque rifiutare la dimensione, uno a tasselli per
   esempio.
 
+## Come i programmi riconoscono Graphene
+
+Alcuni programmi si adattano al terminale in cui vengono eseguiti. Graphene imposta
+queste variabili nell’ambiente dei programmi di ogni riquadro:
+
+| Variabile              | Valore                                           |
+|------------------------|--------------------------------------------------|
+| `TERM_PROGRAM`         | `graphene`                                       |
+| `TERM_PROGRAM_VERSION` | La versione, come la mostra `graphene --version` |
+| `TERM`                 | `xterm-256color`                                 |
+| `COLORTERM`            | `truecolor`                                      |
+
 ## Prossimi passi
 
 - [Scorciatoie da tastiera](keybindings.md): l'elenco completo, e come cambiarle.

@@ -104,8 +104,12 @@ event) mirror alacritty's unix `tty`, where they are `pub(crate)`.
 
 ### Environment for the shell
 
-`TERM=xterm-256color`, `COLORTERM=truecolor`, `TERM_PROGRAM=graphene`. We do not call
-`alacritty_terminal::tty::setup_env`, which would select the `alacritty` terminfo.
+`TERM=xterm-256color`, `COLORTERM=truecolor`, `TERM_PROGRAM=graphene`,
+`TERM_PROGRAM_VERSION` (`crate::VERSION`, the version of the binary, which tells the
+pre-releases apart, unlike `CARGO_PKG_VERSION`). They replace the values inherited from
+a parent terminal. The name stays `graphene` in debug builds, unlike the window
+identifier. We do not call `alacritty_terminal::tty::setup_env`, which would select the
+`alacritty` terminfo.
 
 A pane of the multiplexing server gets the whole environment of its window (the server
 was started by another window, whose variables may differ), less

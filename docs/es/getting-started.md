@@ -212,6 +212,18 @@ sean cuales sean la fuente y los ajustes de `window`:
   (`window.startup_mode = "remember"`).
 - El gestor de ventanas puede rechazar el tamaño, uno de tipo mosaico por ejemplo.
 
+## Cómo reconocen los programas a Graphene
+
+Algunos programas se adaptan al terminal en el que se ejecutan. Graphene define estas
+variables en el entorno de los programas de cada panel:
+
+| Variable               | Valor                                                |
+|------------------------|------------------------------------------------------|
+| `TERM_PROGRAM`         | `graphene`                                           |
+| `TERM_PROGRAM_VERSION` | La versión, tal como la muestra `graphene --version` |
+| `TERM`                 | `xterm-256color`                                     |
+| `COLORTERM`            | `truecolor`                                          |
+
 ## Siguientes pasos
 
 - [Atajos de teclado](keybindings.md): la lista completa, y cómo cambiarlos.

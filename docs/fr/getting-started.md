@@ -212,6 +212,18 @@ grille, quels que soient la police et les réglages `window` :
 - Le gestionnaire de fenêtres peut tout de même refuser la taille, un gestionnaire en
   mosaïque par exemple.
 
+## Comment les programmes reconnaissent Graphene
+
+Certains programmes s’adaptent au terminal dans lequel ils tournent. Graphene définit
+ces variables dans l’environnement des programmes de chaque panneau :
+
+| Variable               | Valeur                                               |
+|------------------------|------------------------------------------------------|
+| `TERM_PROGRAM`         | `graphene`                                           |
+| `TERM_PROGRAM_VERSION` | La version, telle que l’affiche `graphene --version` |
+| `TERM`                 | `xterm-256color`                                     |
+| `COLORTERM`            | `truecolor`                                          |
+
 ## Pour aller plus loin
 
 - [Raccourcis clavier](keybindings.md) : la liste complète, et comment les modifier.
