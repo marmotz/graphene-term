@@ -914,12 +914,14 @@ impl EventListener for Events {
 /// Runs `script` with `sh -c` in a real PTY driven by `PtyLoop`, sends `input`, and
 /// returns the screen text once the child exits.
 fn run_in_pty(script: &str, input: &'static [u8]) -> String {
+    run_in_busy_pty(script, input, std::time::Duration::ZERO)
+}
+
+/// [`run_in_pty`], with the terminal locked for `busy` while the script starts, as the
+/// window does while it draws.
+fn run_in_busy_pty(script: &str, input: &'static [u8], busy: std::time::Duration) -> String {
     use std::time::Duration;
 
-    // Like alacritty's loop without `drain_on_exit`, the loop stops on the child
-    // exit without reading what is left: the scripts wait a little after their
-    // output so the tests do not depend on the order of the two poll events under
-    // load.
     let options = tty::Options {
         shell: Some(tty::Shell::new(
             "sh".to_owned(),
@@ -953,7 +955,10 @@ fn run_in_pty(script: &str, input: &'static [u8]) -> String {
     )
     .unwrap();
     let sender = pty_loop.sender();
+    let locked = term.lock();
     let handle = pty_loop.spawn();
+    std::thread::sleep(busy);
+    drop(locked);
 
     if !input.is_empty() {
         sender.send(Msg::Input(Cow::Borrowed(input)));
@@ -978,9 +983,17 @@ fn run_in_pty(script: &str, input: &'static [u8]) -> String {
         .collect()
 }
 
+/// The program is gone before the terminal can be locked: its output is still shown.
+#[test]
+fn real_pty_keeps_the_last_output_of_a_program_that_exited() {
+    let busy = std::time::Duration::from_millis(500);
+    let text = run_in_busy_pty("printf 'last words'", b"", busy);
+    assert!(text.contains("last words"), "{text:?}");
+}
+
 #[test]
 fn real_pty_round_trip_until_child_exit() {
-    let text = run_in_pty("read l; printf 'got:%s' \"$l\"; sleep 0.3", b"abc\n");
+    let text = run_in_pty("read l; printf 'got:%s' \"$l\"", b"abc\n");
     assert!(text.contains("got:abc"), "{text:?}");
 }
 
@@ -991,7 +1004,7 @@ fn real_pty_modify_other_keys_query_gets_its_reply() {
         "stty -icanon -echo; \
              printf '\\033[>4;2m\\033[?4m'; \
              r=$(dd bs=1 count=7 2>/dev/null); \
-             printf 'got:%s' \"$r\" | tr '\\033' E; sleep 0.3",
+             printf 'got:%s' \"$r\" | tr '\\033' E",
         b"",
     );
     assert!(text.contains("got:E[>4;2m"), "{text:?}");
@@ -1005,7 +1018,7 @@ fn real_pty_kitty_keyboard_query_gets_the_pushed_mode() {
         "stty -icanon -echo; \
              printf '\\033[?u'; a=$(dd bs=1 count=5 2>/dev/null); \
              printf '\\033[>1u\\033[?u'; b=$(dd bs=1 count=5 2>/dev/null); \
-             printf 'got:%s%s' \"$a\" \"$b\" | tr '\\033' E; sleep 0.3",
+             printf 'got:%s%s' \"$a\" \"$b\" | tr '\\033' E",
         b"",
     );
     assert!(text.contains("got:E[?0uE[?1u"), "{text:?}");
@@ -1018,7 +1031,7 @@ fn real_pty_kitty_query_gets_its_reply() {
         "stty -icanon -echo; \
              printf '\\033_Ga=q,i=31,f=24,s=1,v=1;AAAA\\033\\\\'; \
              r=$(dd bs=1 count=12 2>/dev/null); \
-             printf 'got:%s' \"$r\" | tr '\\033' E; sleep 0.3",
+             printf 'got:%s' \"$r\" | tr '\\033' E",
         b"",
     );
     assert!(text.contains("got:E_Gi=31;OKE\\"), "{text:?}");

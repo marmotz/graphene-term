@@ -801,6 +801,8 @@ where
                 match event.key {
                     PTY_CHILD_EVENT_TOKEN => {
                         if let Some(tty::ChildEvent::Exited(status)) = self.pty.next_child_event() {
+                            // The program may be gone before its last output is read.
+                            self.drain_output(&mut state, &mut buf);
                             if let Some(status) = status {
                                 self.event_proxy.send_event(Event::ChildExit(status));
                             }
@@ -884,9 +886,12 @@ where
 
     /// Reads available PTY output and parses it into `Term`, without holding the lock
     /// for more than `MAX_LOCKED_READ` bytes.
-    fn read(&mut self, state: &mut State, buf: &mut [u8]) -> io::Result<()> {
+    /// Returns the length read. An error that follows some output is left to the next
+    /// call.
+    fn read(&mut self, state: &mut State, buf: &mut [u8]) -> io::Result<usize> {
         let mut unprocessed = 0;
         let mut processed = 0;
+        let mut failed = None;
 
         // Reserve the next lock for the PTY thread.
         let _lease = self.term.lease();
@@ -902,14 +907,22 @@ where
                             break;
                         }
                     }
-                    _ => return Err(err),
+                    _ => {
+                        failed = Some(err);
+                        if unprocessed == 0 {
+                            break;
+                        }
+                    }
                 },
             }
 
             let term = match &mut term {
                 Some(term) => term,
                 None => term.insert(match self.term.try_lock_unfair() {
-                    None if unprocessed >= READ_BUFFER_SIZE => self.term.lock_unfair(),
+                    // After an error nothing more comes: what was read is parsed now.
+                    None if unprocessed >= READ_BUFFER_SIZE || failed.is_some() => {
+                        self.term.lock_unfair()
+                    }
                     None => continue,
                     Some(term) => term,
                 }),
@@ -929,7 +942,7 @@ where
             processed += unprocessed;
             unprocessed = 0;
 
-            if processed >= MAX_LOCKED_READ {
+            if failed.is_some() || processed >= MAX_LOCKED_READ {
                 break;
             }
         }
@@ -941,7 +954,27 @@ where
         if state.reader.shows(processed) {
             self.event_proxy.send_event(Event::Wakeup);
         }
-        Ok(())
+        match failed {
+            Some(err) if processed == 0 => Err(err),
+            _ => Ok(processed),
+        }
+    }
+
+    /// Reads what an exited program left in the PTY. Bounded: a process it left behind
+    /// may write without end.
+    fn drain_output(&mut self, state: &mut State, buf: &mut [u8]) {
+        let mut drained = 0;
+        while drained < READ_BUFFER_SIZE {
+            match self.read(state, buf) {
+                Ok(0) => break,
+                Ok(processed) => drained += processed,
+                // On Linux, the way the end of the output is told.
+                Err(err) => {
+                    debug!("PTY drained: {err}");
+                    break;
+                }
+            }
+        }
     }
 }
 
