@@ -5,10 +5,10 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 
 [Français](README.fr.md)
 
-<!-- Screenshot: put the image in docs/images/ (see docs/images/README.md), then
-uncomment the line below.
-![Graphene Term](docs/images/screenshot.png)
--->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png">
+  <img alt="Graphene Term" src="docs/images/screenshot-light.png">
+</picture>
 
 - [Features](#features)
 - [Comparison](#comparison)

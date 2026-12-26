@@ -6,10 +6,10 @@ panneaux.
 
 [English](README.md)
 
-<!-- Capture : mettre l'image dans docs/images/ (voir docs/images/README.md), puis
-décommenter la ligne ci-dessous.
-![Graphene Term](docs/images/screenshot.png)
--->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png">
+  <img alt="Graphene Term" src="docs/images/screenshot-light.png">
+</picture>
 
 - [Fonctionnalités](#fonctionnalités)
 - [Comparatif](#comparatif)
