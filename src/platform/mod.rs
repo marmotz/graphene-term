@@ -1,6 +1,7 @@
 //! Integration with the operating system and the desktop: files, command-line output,
 //! windows, clipboard, notifications, global shortcuts and keychain.
 
+#[cfg(any(target_os = "linux", test))]
 pub mod app_id;
 pub mod atomic_file;
 pub mod cli_output;
