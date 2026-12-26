@@ -38,8 +38,8 @@ use alacritty_terminal::vte::ansi::Color;
 use crate::search::selection::clean_copied_text;
 use crate::terminal::progress::Progress;
 use crate::timeline::bookmarks::Bookmark;
-use crate::timeline::signals::{Chunk, EnvName, Notice, Signal};
-use crate::timeline::ssh::{Level, SshEvent};
+use crate::timeline::signals::{Chunk, EnvName, Notice, Origin, Signal};
+use crate::timeline::ssh::{Level, Link, SshEvent};
 use crate::timeline::structured::copy::{self, Extract, Job, ViewMenu};
 use crate::timeline::structured::live::LiveScan;
 use crate::timeline::structured::{Detection, Format, Structured, StructuredView};
@@ -312,7 +312,7 @@ pub struct Timeline {
     scrollback: usize,
     /// Signals received on the alternate screen, applied once it is left, each with
     /// the offset of its end and whether it was replayed.
-    pending: Vec<(Signal, u64, bool)>,
+    pending: Vec<(Origin, Signal, u64, bool)>,
     /// The bytes being applied are a replay of the pane's output.
     replaying: bool,
     /// Absolute offset in the pane's output of the end of the bytes being applied: the
@@ -334,6 +334,8 @@ pub struct Timeline {
     notices: Vec<PaneNotice>,
     /// The remote shells the pane is in, outermost first.
     levels: Vec<Level>,
+    /// The `ssh` connections announced in the pane, in the order of their `ssh-mode`.
+    links: Vec<Link>,
     /// See [`Timeline::shell_env`].
     env: ShellEnv,
     /// Events of the remote sessions not yet collected by the UI thread, oldest first.
@@ -370,6 +372,7 @@ impl Timeline {
             keep_changed: false,
             notices: Vec::new(),
             levels: Vec::new(),
+            links: Vec::new(),
             env: ShellEnv::default(),
             ssh_events: Vec::new(),
             progress: None,
@@ -908,17 +911,18 @@ impl Timeline {
     pub fn apply<L: EventListener>(&mut self, term: &mut Term<L>, chunk: Chunk<'_>, now: Instant) {
         let alt = term.mode().contains(TermMode::ALT_SCREEN);
         if !alt && !self.pending.is_empty() {
-            for (signal, offset, replayed) in mem::take(&mut self.pending) {
-                self.signal(term, signal, offset, replayed, now);
+            for (origin, signal, offset, replayed) in mem::take(&mut self.pending) {
+                self.signal(term, origin, signal, offset, replayed, now);
             }
         }
         match chunk {
             Chunk::Bytes(_) => self.current.live_scan.bytes_arrived(),
-            Chunk::Signal(signal) if alt => {
-                self.pending.push((signal, self.offset, self.replaying));
+            Chunk::Signal(origin, signal) if alt => {
+                self.pending
+                    .push((origin, signal, self.offset, self.replaying));
             }
-            Chunk::Signal(signal) => {
-                self.signal(term, signal, self.offset, self.replaying, now);
+            Chunk::Signal(origin, signal) => {
+                self.signal(term, origin, signal, self.offset, self.replaying, now);
             }
             Chunk::Clear if alt => {}
             Chunk::Clear => self.clear(term),
@@ -933,15 +937,20 @@ impl Timeline {
         }
     }
 
-    /// Applies `signal`, whose sequence ends at the absolute offset `offset`.
+    /// Applies `signal`, sent with the token of `origin`, whose sequence ends at the
+    /// absolute offset `offset`. Ignored when that token may not send it.
     fn signal<L: EventListener>(
         &mut self,
         term: &mut Term<L>,
+        origin: Origin,
         signal: Signal,
         offset: u64,
         replayed: bool,
         now: Instant,
     ) {
+        if !self.permits(&origin, &signal) {
+            return;
+        }
         match (signal, self.current.phase) {
             (Signal::Start { command }, Phase::Prompt) => {
                 self.line_run.new_line(false);
@@ -1008,9 +1017,10 @@ impl Timeline {
                 self.current.prompt_indented = indented;
             }
             (Signal::Enter { id, host, home }, _) => {
+                // The announced host, not what the host says of itself.
                 let level = Level {
+                    host: self.link_host(id).unwrap_or_else(|| host.into()),
                     id,
-                    host: host.into(),
                     home,
                     cwd: String::new(),
                 };
@@ -1038,10 +1048,16 @@ impl Timeline {
                 };
                 *slot = Some(value);
             }
-            (Signal::SshMode { id, host }, _) => {
-                self.ssh_events.push(SshEvent::ModeRequest { id, host });
+            (Signal::SshMode { id, host, token }, _) => {
+                self.request_mode(&origin, id, host, token);
             }
             (Signal::Unsupported { host, reason }, _) => {
+                let host = match &origin {
+                    Origin::Local => host,
+                    Origin::Connection(token) => self
+                        .token_host(token)
+                        .map_or(host, |announced| announced.to_string()),
+                };
                 self.ssh_events.push(SshEvent::Unsupported { host, reason });
             }
             // A start while running (missed end), an end or a cancel at the prompt, a

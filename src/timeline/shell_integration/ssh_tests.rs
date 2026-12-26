@@ -2,7 +2,7 @@
 //! and the remote command it builds runs here, as the login shell of a host would.
 
 use super::*;
-use crate::timeline::signals::{Chunk, Scanner, Signal};
+use crate::timeline::signals::{Chunk, Origin, Scanner, Signal};
 use alacritty_terminal::event::WindowSize;
 use alacritty_terminal::tty::{self, EventedReadWrite};
 use std::io::{ErrorKind, Read, Write};
@@ -109,6 +109,17 @@ impl Sandbox {
         replies: &[(&str, Duration)],
         on_cwd: Option<&str>,
     ) -> Vec<Signal> {
+        without_origins(self.run_with_origins(args, extra, replies, on_cwd))
+    }
+
+    /// [`Self::run`], each signal with its origin.
+    fn run_with_origins(
+        &self,
+        args: &[&str],
+        extra: &[(&str, &str)],
+        replies: &[(&str, Duration)],
+        on_cwd: Option<&str>,
+    ) -> Vec<(Origin, Signal)> {
         let mut full = vec![self.text("integration/ssh/graphene-ssh")];
         full.extend(args.iter().map(|arg| (*arg).to_owned()));
         let options = tty::Options {
@@ -149,7 +160,7 @@ impl Sandbox {
                 pty.writer().write_all(b"\x1b[?62c").unwrap();
             }
             for chunk in scanner.split(read) {
-                let Chunk::Signal(signal) = chunk else {
+                let Chunk::Signal(origin, signal) = chunk else {
                     continue;
                 };
                 if let Signal::SshMode { id, .. } = &signal {
@@ -162,16 +173,16 @@ impl Sandbox {
                     pty.writer().write_all(text.as_bytes()).unwrap();
                     typed = true;
                 }
-                signals.push(signal);
+                signals.push((origin, signal));
             }
         }
         signals
     }
 
-    /// The remote command of a connection in `mode`.
-    fn remote_command(&self, mode: &str) -> String {
-        self.run(&["prod"], &[], &[(mode, Duration::ZERO)], None);
-        self.args().pop().unwrap()
+    /// The remote command of a connection in `mode`, and the token of the connection.
+    fn remote_command(&self, mode: &str) -> (String, String) {
+        let signals = self.run(&["prod"], &[], &[(mode, Duration::ZERO)], None);
+        (self.args().pop().unwrap(), connection_token(&signals))
     }
 
     /// Runs `command` as the host would, with `shell` as the login shell of the user.
@@ -183,6 +194,17 @@ impl Sandbox {
         shell: &str,
         extra: &[(&str, &str)],
     ) -> Vec<Signal> {
+        without_origins(self.on_host_with_origins(program, command, shell, extra))
+    }
+
+    /// [`Self::on_host`], each signal with its origin.
+    fn on_host_with_origins(
+        &self,
+        program: &str,
+        command: &str,
+        shell: &str,
+        extra: &[(&str, &str)],
+    ) -> Vec<(Origin, Signal)> {
         let shell = self.executable(&format!("shells/{shell}"), FAKE_SHELL);
         let output = Command::new(program)
             .args(["-c", command])
@@ -199,7 +221,7 @@ impl Sandbox {
         Scanner::new(TOKEN)
             .split(&output.stdout)
             .filter_map(|chunk| match chunk {
-                Chunk::Signal(signal) => Some(signal),
+                Chunk::Signal(origin, signal) => Some((origin, signal)),
                 _ => None,
             })
             .collect()
@@ -232,10 +254,24 @@ fn find(shell: &str) -> Option<PathBuf> {
         .find(|path| path.is_file())
 }
 
+fn without_origins(signals: Vec<(Origin, Signal)>) -> Vec<Signal> {
+    signals.into_iter().map(|(_, signal)| signal).collect()
+}
+
+/// The token announced by the `ssh-mode` of `signals`.
+fn connection_token(signals: &[Signal]) -> String {
+    match signals.first() {
+        Some(Signal::SshMode {
+            token: Some(token), ..
+        }) => token.clone(),
+        other => panic!("no announced token: {other:?}"),
+    }
+}
+
 /// Id and host of the single `ssh-mode` of `signals`.
 fn mode_request(signals: &[Signal]) -> (u64, String) {
     match signals.first() {
-        Some(Signal::SshMode { id, host }) => (*id, host.clone()),
+        Some(Signal::SshMode { id, host, .. }) => (*id, host.clone()),
         other => panic!("no ssh-mode: {other:?}"),
     }
 }
@@ -328,11 +364,44 @@ fn cache_answer_runs_the_bootstrap_and_signals_leave() {
         .unwrap();
     assert!(!quoted.contains(['\'', '\\', '!', '\n']), "{quoted}");
     assert!(quoted.contains("graphene_mode=cache;"));
+    // The host gets the token of the connection, never the one of this shell.
+    let connection = connection_token(&signals);
+    assert_eq!(connection.len(), 32, "{connection}");
+    assert_ne!(connection, TOKEN);
+    assert!(quoted.contains(&format!("graphene_token={connection};")));
+    assert!(!quoted.contains(TOKEN), "{quoted}");
     assert!(remote.len() < 64 * 1024, "{} bytes", remote.len());
     for (path, _) in SCRIPTS {
         assert!(quoted.contains(&format!("{path} ")), "{path}");
     }
     assert!(quoted.contains(&format!("{VERSION_FILE} ")));
+}
+
+#[test]
+fn each_connection_has_its_own_token() {
+    let sandbox = Sandbox::new("tokens");
+    let connect = || {
+        let replies = [("cache", Duration::ZERO)];
+        sandbox.run_with_origins(&["prod"], &[], &replies, None)
+    };
+    let (first, second) = (connect(), connect());
+    // `ssh-mode` and `leave` are signed by this shell.
+    for signals in [&first, &second] {
+        assert!(
+            matches!(
+                &signals[..],
+                [
+                    (Origin::Local, Signal::SshMode { .. }),
+                    (Origin::Local, Signal::Leave { .. }),
+                ]
+            ),
+            "{signals:?}"
+        );
+    }
+    assert_ne!(
+        connection_token(&without_origins(first)),
+        connection_token(&without_origins(second))
+    );
 }
 
 #[test]
@@ -364,7 +433,7 @@ fn no_answer_runs_plain_ssh() {
 #[test]
 fn cache_mode_injects_each_shell_and_reuses_the_folder() {
     let sandbox = Sandbox::new("cache");
-    let command = sandbox.remote_command("cache");
+    let (command, connection) = sandbox.remote_command("cache");
     let version = fingerprint(&SCRIPTS);
     let dir = sandbox.cache().join(&version);
     let shown = dir.to_str().unwrap();
@@ -385,7 +454,15 @@ fn cache_mode_injects_each_shell_and_reuses_the_folder() {
             .success()
     );
 
-    let signals = sandbox.on_host("sh", &command, "zsh", &[("ZDOTDIR", "/home/me/.zsh")]);
+    let signals =
+        sandbox.on_host_with_origins("sh", &command, "zsh", &[("ZDOTDIR", "/home/me/.zsh")]);
+    assert!(
+        signals
+            .iter()
+            .all(|(origin, _)| *origin == Origin::Connection(connection.clone())),
+        "{signals:?}"
+    );
+    let signals = without_origins(signals);
     assert!(
         matches!(&signals[..], [Signal::Enter { host, home, .. }]
             if host == "prod" && *home == sandbox.text("remote")),
@@ -397,7 +474,7 @@ fn cache_mode_injects_each_shell_and_reuses_the_folder() {
         format!("ZDOTDIR={shown}/zsh"),
         "GRAPHENE_ZDOTDIR=/home/me/.zsh".to_owned(),
         format!("{DIR_VAR}={shown}"),
-        format!("{TOKEN_VAR}={TOKEN}"),
+        format!("{TOKEN_VAR}={connection}"),
     ] {
         assert!(log.contains(&line), "{line}: {log:?}");
     }
@@ -431,7 +508,7 @@ fn cache_mode_injects_each_shell_and_reuses_the_folder() {
 #[test]
 fn other_login_shells_parse_the_remote_command() {
     let sandbox = Sandbox::new("login-shells");
-    let command = sandbox.remote_command("cache");
+    let (command, _) = sandbox.remote_command("cache");
     for shell in ["bash", "zsh", "fish", "tcsh"] {
         if find(shell).is_none() {
             eprintln!("{shell} not installed, skipped");
@@ -448,7 +525,7 @@ fn other_login_shells_parse_the_remote_command() {
 #[test]
 fn ephemeral_mode_leaves_nothing_behind() {
     let sandbox = Sandbox::new("ephemeral");
-    let command = sandbox.remote_command("ephemeral");
+    let (command, _) = sandbox.remote_command("ephemeral");
     for extra in [&[][..], &[("HUP_PARENT", "1")]] {
         let signals = sandbox.on_host("sh", &command, "bash", extra);
         assert!(
@@ -468,7 +545,7 @@ fn ephemeral_mode_leaves_nothing_behind() {
 #[test]
 fn unsupported_hosts_get_their_plain_shell() {
     let sandbox = Sandbox::new("unsupported");
-    let command = sandbox.remote_command("cache");
+    let (command, connection) = sandbox.remote_command("cache");
     let unsupported = |reason: &str| {
         [Signal::Unsupported {
             host: "prod".to_owned(),
@@ -478,7 +555,7 @@ fn unsupported_hosts_get_their_plain_shell() {
     let plain = |sandbox: &Sandbox| {
         let log = sandbox.shell_log();
         assert!(log.contains(&"args=-l".to_owned()), "{log:?}");
-        let injected = format!("{TOKEN_VAR}={TOKEN}");
+        let injected = format!("{TOKEN_VAR}={connection}");
         assert!(!log.contains(&injected), "{log:?}");
     };
 
@@ -519,7 +596,7 @@ fn remote_shells_send_their_signals() {
         for name in [".zshrc", ".bash_profile"] {
             fs::write(sandbox.path("remote").join(name), "").unwrap();
         }
-        let signals = sandbox.run(
+        let signals = sandbox.run_with_origins(
             &["prod"],
             &[
                 ("FAKE_REMOTE_SHELL", program.to_str().unwrap()),
@@ -528,6 +605,21 @@ fn remote_shells_send_their_signals() {
             &[("cache", Duration::ZERO)],
             Some("exit\r"),
         );
+        let host = signals.len() - 1;
+        let remote = signals[1..host].iter().map(|(origin, _)| origin);
+        let connection = match &signals[0].1 {
+            Signal::SshMode {
+                token: Some(token), ..
+            } => Origin::Connection(token.clone()),
+            other => panic!("{shell}: no announced token: {other:?}"),
+        };
+        assert!(
+            remote.clone().all(|origin| *origin == connection),
+            "{shell}: {signals:?}"
+        );
+        assert_eq!(signals[0].0, Origin::Local, "{shell}");
+        assert_eq!(signals[host].0, Origin::Local, "{shell}");
+        let signals = without_origins(signals);
         let (id, _) = mode_request(&signals);
         assert!(
             matches!(&signals[1], Signal::Enter { id: entered, .. } if *entered == id),

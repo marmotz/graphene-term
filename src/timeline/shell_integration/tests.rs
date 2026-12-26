@@ -490,7 +490,7 @@ mod shells {
                     Ok(n) => {
                         let read = &buf[..n];
                         for chunk in self.scanner.split(read) {
-                            if let Chunk::Signal(signal) = &chunk {
+                            if let Chunk::Signal(_, signal) = &chunk {
                                 if matches!(signal, Signal::Start { .. }) {
                                     let dir = self.cwds.last().filter(|_| self.after_cwd);
                                     self.start_dirs.push(dir.cloned());
@@ -503,13 +503,13 @@ mod shells {
                                 self.after_cwd = matches!(signal, Signal::Cwd { .. });
                             }
                             match chunk {
-                                Chunk::Signal(Signal::Cwd { path }) => self.cwds.push(path),
-                                Chunk::Signal(Signal::Env { name, value }) => {
+                                Chunk::Signal(_, Signal::Cwd { path }) => self.cwds.push(path),
+                                Chunk::Signal(_, Signal::Env { name, value }) => {
                                     self.envs.push((name, value))
                                 }
                                 // Kept apart: its value changes from run to run.
                                 // Always just before its `end`.
-                                Chunk::Signal(Signal::Duration { duration }) => {
+                                Chunk::Signal(_, Signal::Duration { duration }) => {
                                     let ends = self
                                         .signals
                                         .iter()
@@ -517,12 +517,12 @@ mod shells {
                                         .count();
                                     self.durations.push((ends, duration));
                                 }
-                                Chunk::Signal(Signal::Prompt { run, restore, .. }) => {
+                                Chunk::Signal(_, Signal::Prompt { run, restore, .. }) => {
                                     self.runs = run;
                                     self.prompt_signals += 1;
                                     self.restore = restore;
                                 }
-                                Chunk::Signal(signal) => self.signals.push(signal),
+                                Chunk::Signal(_, signal) => self.signals.push(signal),
                                 _ => {}
                             }
                         }

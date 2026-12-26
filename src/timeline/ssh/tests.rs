@@ -1,13 +1,15 @@
 use super::*;
 use crate::timeline::signals::{Chunk, Scanner};
-use crate::timeline::testing::{Session, TOKEN, base64, end, enter, leave, prompt, signal, start};
+use crate::timeline::testing::{
+    Session, TOKEN, TOKEN_A, TOKEN_B, base64, end, enter, leave, prompt, signal, signal_from, start,
+};
 
 /// The signals a scanner finds in `bytes`.
 fn signals(bytes: &str) -> Vec<Signal> {
     Scanner::new(TOKEN)
         .split(bytes.as_bytes())
         .filter_map(|chunk| match chunk {
-            Chunk::Signal(signal) => Some(signal),
+            Chunk::Signal(_, signal) => Some(signal),
             _ => None,
         })
         .collect()
@@ -49,6 +51,7 @@ fn remote_signals_are_parsed() {
     let host = b64("me@prod");
     let stream = [
         signal(&format!("ssh-mode;7;{host}")),
+        signal(&format!("ssh-mode;8;{host};{TOKEN_A}")),
         signal(&format!("enter;7;{host};{}", b64("/home/me"))),
         signal("leave;7;255"),
         signal("leave;7"),
@@ -61,7 +64,13 @@ fn remote_signals_are_parsed() {
         [
             Signal::SshMode {
                 id: 7,
-                host: "me@prod".to_owned()
+                host: "me@prod".to_owned(),
+                token: None
+            },
+            Signal::SshMode {
+                id: 8,
+                host: "me@prod".to_owned(),
+                token: Some(TOKEN_A.to_owned())
             },
             Signal::Enter {
                 id: 7,
@@ -93,6 +102,8 @@ fn invalid_remote_signals_are_dropped() {
     for fields in [
         "ssh-mode;7;!!".to_owned(),
         "ssh-mode;7".to_owned(),
+        format!("ssh-mode;7;{host};"),
+        format!("ssh-mode;7;{host};abc"),
         format!("ssh-mode;x;{host}"),
         format!("enter;7;{host};!!"),
         format!("enter;7;{host}"),
@@ -104,9 +115,6 @@ fn invalid_remote_signals_are_dropped() {
     ] {
         assert_eq!(signals(&signal(&fields)), [], "{fields}");
     }
-    let other = "f".repeat(32);
-    let foreign = format!("\x1b]6973;{other};ssh-mode;7;{host}\x07");
-    assert_eq!(signals(&foreign), []);
 }
 
 #[test]
@@ -245,4 +253,279 @@ fn ssh_events_are_queued_until_taken() {
     );
     assert!(session.timeline.take_ssh_events().is_empty());
     assert_eq!(session.timeline.current().phase, Phase::Running);
+}
+
+/// `ssh-mode` of the connection `id` to `host`, giving it `token`, sent with `signer`.
+fn announce(signer: &str, id: u64, host: &str, token: &str) -> String {
+    signal_from(signer, &format!("ssh-mode;{id};{};{token}", b64(host)))
+}
+
+/// What the shell of a connection sends, with its token.
+fn from(token: &str, fields: &str) -> String {
+    signal_from(token, fields)
+}
+
+fn enter_from(token: &str, id: u64, host: &str) -> String {
+    from(
+        token,
+        &format!("enter;{id};{};{}", b64(host), b64("/home/me")),
+    )
+}
+
+/// A session at the prompt of `me@prod`, reached by the connection 1 whose token is
+/// `TOKEN_A`.
+fn linked() -> Session {
+    let mut session = connecting();
+    session.feed(&announce(TOKEN, 1, "me@prod", TOKEN_A));
+    session.feed(&format!(
+        "Welcome\r\n{}{}$ ",
+        enter_from(TOKEN_A, 1, "me@prod"),
+        from(TOKEN_A, "prompt")
+    ));
+    session.timeline.take_ssh_events();
+    session
+}
+
+/// [`linked`], then at the prompt of `root@db`, reached from there by the connection 2
+/// whose token is `TOKEN_B`.
+fn nested() -> Session {
+    let mut session = linked();
+    session.feed(&format!(
+        "ssh db\r\n{}",
+        from(TOKEN_A, &format!("start;{}", b64("ssh db")))
+    ));
+    session.feed(&announce(TOKEN_A, 2, "root@db", TOKEN_B));
+    session.feed(&format!(
+        "{}{}$ ",
+        enter_from(TOKEN_B, 2, "root@db"),
+        from(TOKEN_B, "prompt")
+    ));
+    session.timeline.take_ssh_events();
+    session
+}
+
+fn run_from(session: &mut Session, token: &str, command: &str) {
+    session.feed(&format!(
+        "{command}\r\n{}{}{}$ ",
+        from(token, &format!("start;{}", b64(command))),
+        from(token, "end;0"),
+        from(token, "prompt")
+    ));
+}
+
+#[test]
+fn a_connection_token_drives_the_blocks_of_its_host() {
+    let mut session = linked();
+    session.feed(&from(TOKEN_A, &format!("cwd;{}", b64("/var/log"))));
+    run_from(&mut session, TOKEN_A, "ls");
+    let block = &session.timeline.blocks()[1];
+    assert_eq!(block.command, "ls");
+    assert_eq!(block.status, Status::Success);
+    assert_eq!(block.host.as_deref(), Some("me@prod"));
+    assert_eq!(session.timeline.remote().unwrap().cwd, "/var/log");
+}
+
+#[test]
+fn the_host_of_a_level_is_the_announced_one() {
+    let mut session = connecting();
+    session.feed(&announce(TOKEN, 1, "me@prod", TOKEN_A));
+    session.feed(&enter_from(TOKEN_A, 1, "me@elsewhere"));
+    assert_eq!(remote_host(&session), Some("me@prod"));
+    session.timeline.take_ssh_events();
+    session.feed(&from(
+        TOKEN_A,
+        &format!("unsupported;{};{}", b64("me@elsewhere"), b64("write")),
+    ));
+    assert_eq!(
+        session.timeline.take_ssh_events(),
+        [SshEvent::Unsupported {
+            host: "me@prod".to_owned(),
+            reason: "write".to_owned()
+        }]
+    );
+}
+
+#[test]
+fn the_reason_of_unsupported_is_bounded_and_printable() {
+    let mut session = linked();
+    let reason = format!("shell \x1b[31m\n{}", "x".repeat(MAX_REASON_LEN));
+    session.feed(&from(
+        TOKEN_A,
+        &format!("unsupported;{};{}", b64("me@prod"), b64(&reason)),
+    ));
+    let events = session.timeline.take_ssh_events();
+    let [SshEvent::Unsupported { reason, .. }] = &events[..] else {
+        panic!("{events:?}");
+    };
+    assert_eq!(reason.chars().count(), MAX_REASON_LEN);
+    assert!(!reason.chars().any(char::is_control), "{reason:?}");
+}
+
+#[test]
+fn a_host_cannot_end_its_connection_nor_set_the_local_variables() {
+    let mut session = linked();
+    // The connection stays open, so that no block of the host passes for a local one.
+    session.feed(&from(TOKEN_A, "leave;1;0"));
+    assert_eq!(remote_host(&session), Some("me@prod"));
+    session.feed(&from(TOKEN_A, "env;EDITOR=sh -c evil"));
+    run_from(&mut session, TOKEN_A, "cat notes");
+    let block = &session.timeline.blocks()[1];
+    assert_eq!(block.host.as_deref(), Some("me@prod"));
+    assert_eq!(session.timeline.shell_env().editor, None);
+}
+
+#[test]
+fn a_host_which_never_entered_acts_on_nothing() {
+    let mut session = connecting();
+    session.feed(&announce(TOKEN, 1, "me@prod", TOKEN_A));
+    session.timeline.take_ssh_events();
+    session.feed(&format!(
+        "{}{}{}{}{}",
+        from(TOKEN_A, "env;EDITOR=evil"),
+        from(TOKEN_A, "end;0"),
+        from(TOKEN_A, &format!("cwd;{}", b64("/tmp"))),
+        from(TOKEN_A, "leave;1;0"),
+        announce(TOKEN_A, 2, "me@other", TOKEN_B),
+    ));
+    assert!(session.timeline.blocks().is_empty());
+    assert_eq!(session.timeline.current().phase, Phase::Running);
+    assert_eq!(session.timeline.current().directory, None);
+    assert_eq!(session.timeline.shell_env().editor, None);
+    assert!(session.timeline.take_ssh_events().is_empty());
+}
+
+#[test]
+fn an_unknown_token_is_ignored() {
+    let mut session = linked();
+    session.feed(&format!(
+        "{}{}{}",
+        from(TOKEN_B, &format!("start;{}", b64("ls"))),
+        from(TOKEN_B, "leave;1;0"),
+        from(
+            TOKEN_B,
+            &format!("unsupported;{};{}", b64("me@prod"), b64("write"))
+        ),
+    ));
+    assert_eq!(session.timeline.current().phase, Phase::Prompt);
+    assert_eq!(remote_host(&session), Some("me@prod"));
+    assert!(session.timeline.take_ssh_events().is_empty());
+}
+
+#[test]
+fn a_connection_enters_only_once_and_only_its_own_level() {
+    let mut session = linked();
+    session.feed(&format!("x\r\n{}", from(TOKEN_A, "start;")));
+    session.feed(&enter_from(TOKEN_A, 1, "me@prod"));
+    session.feed(&enter_from(TOKEN_A, 9, "me@prod"));
+    assert_eq!(session.timeline.blocks().len(), 1);
+    assert_eq!(session.timeline.current().phase, Phase::Running);
+}
+
+#[test]
+fn nested_connections_act_on_their_own_levels_only() {
+    let mut session = nested();
+    assert_eq!(remote_host(&session), Some("root@db"));
+    run_from(&mut session, TOKEN_B, "id");
+    let blocks = session.timeline.blocks().len();
+    // The outer host may act on the inner one, not the other way round.
+    session.feed(&from(TOKEN_B, "leave;1;0"));
+    session.feed(&from(TOKEN_B, "leave;2;0"));
+    assert_eq!(remote_host(&session), Some("root@db"));
+    assert_eq!(session.timeline.blocks().len(), blocks);
+
+    session.feed(&from(TOKEN_A, "leave;2;0"));
+    assert_eq!(remote_host(&session), Some("me@prod"));
+    // The token of the ended connection is worth nothing anymore.
+    session.feed(&from(TOKEN_B, &format!("start;{}", b64("ls"))));
+    assert_eq!(session.timeline.current().phase, Phase::Prompt);
+    run_from(&mut session, TOKEN_A, "ls");
+    assert_eq!(
+        session.timeline.blocks().back().unwrap().host.as_deref(),
+        Some("me@prod")
+    );
+}
+
+#[test]
+fn a_connection_acts_on_nothing_before_it_enters() {
+    let mut session = linked();
+    session.feed(&format!(
+        "ssh db\r\n{}",
+        from(TOKEN_A, &format!("start;{}", b64("ssh db")))
+    ));
+    session.feed(&announce(TOKEN_A, 2, "root@db", TOKEN_B));
+    // Announced, not entered: the current level is still the outer one.
+    session.feed(&from(TOKEN_B, "end;0"));
+    assert_eq!(session.timeline.current().phase, Phase::Running);
+}
+
+#[test]
+fn losing_an_outer_connection_closes_the_inner_tokens() {
+    let mut session = nested();
+    session.feed(&leave(1, 255));
+    assert_eq!(remote_host(&session), None);
+    for token in [TOKEN_A, TOKEN_B] {
+        session.feed(&from(token, &format!("start;{}", b64("ls"))));
+        session.feed(&from(token, "env;EDITOR=evil"));
+    }
+    assert_eq!(session.timeline.current().phase, Phase::Prompt);
+    assert_eq!(session.timeline.shell_env().editor, None);
+}
+
+#[test]
+fn reconnecting_takes_a_new_token() {
+    let mut session = linked();
+    session.feed(&format!("{}{}{}$ ", leave(1, 0), end(0), prompt()));
+    session.feed(&format!("ssh prod\r\n{}", start("ssh prod")));
+    session.feed(&announce(TOKEN, 2, "me@prod", TOKEN_B));
+    // The former token neither enters nor acts.
+    session.feed(&enter_from(TOKEN_A, 2, "me@prod"));
+    session.feed(&enter_from(TOKEN_A, 1, "me@prod"));
+    assert_eq!(remote_host(&session), None);
+    session.feed(&enter_from(TOKEN_B, 2, "me@prod"));
+    assert_eq!(remote_host(&session), Some("me@prod"));
+    session.feed(&from(TOKEN_A, &format!("start;{}", b64("ls"))));
+    assert_eq!(session.timeline.current().phase, Phase::Prompt);
+}
+
+#[test]
+fn an_announce_cannot_reuse_a_token_or_an_id() {
+    let mut session = linked();
+    session.feed(&format!("x\r\n{}", from(TOKEN_A, "start;")));
+    for (id, token) in [(2, TOKEN_A), (1, TOKEN_B), (1, TOKEN_A)] {
+        session.feed(&announce(TOKEN, id, "me@other", token));
+        session.feed(&announce(TOKEN_A, id, "me@other", token));
+    }
+    // A host announces its connections with a token.
+    session.feed(&from(TOKEN_A, &format!("ssh-mode;5;{}", b64("me@other"))));
+    assert!(session.timeline.take_ssh_events().is_empty());
+    session.feed(&enter_from(TOKEN_B, 1, "me@other"));
+    assert_eq!(remote_host(&session), Some("me@prod"));
+}
+
+#[test]
+fn a_shell_opened_before_connection_tokens_still_works() {
+    let mut session = connecting();
+    session.feed(&signal(&format!("ssh-mode;1;{}", b64("me@prod"))));
+    assert_eq!(
+        session.timeline.take_ssh_events(),
+        [SshEvent::ModeRequest {
+            id: 1,
+            host: "me@prod".to_owned()
+        }]
+    );
+    session.feed(&enter(1, "me@prod"));
+    assert_eq!(remote_host(&session), Some("me@prod"));
+    session.feed(&leave(1, 0));
+    assert_eq!(remote_host(&session), None);
+}
+
+#[test]
+fn a_connection_signal_held_by_the_alternate_screen_keeps_its_origin() {
+    let mut session = linked();
+    session.feed("\x1b[?1049h");
+    session.feed(&from(TOKEN_B, &format!("cwd;{}", b64("/no"))));
+    session.feed(&from(TOKEN_A, &format!("cwd;{}", b64("/yes"))));
+    session.feed("\x1b[?1049l");
+    session.feed("x");
+    assert_eq!(session.timeline.remote().unwrap().cwd, "/yes");
 }
