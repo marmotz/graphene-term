@@ -301,6 +301,8 @@ pub struct Context {
     pub quick: bool,
     /// The assistant is on.
     pub assistant: bool,
+    /// The settings tab is shown, outside the terminal tabs.
+    pub settings: bool,
 }
 
 /// Whether `action` would do something now, in `workspace` laid out in `geometry`.
@@ -334,9 +336,15 @@ pub fn available<P>(
         Action::SplitRight => workspace.can_split(Axis::Horizontal, geometry),
         Action::SplitDown => workspace.can_split(Axis::Vertical, geometry),
         Action::ClosePane => workspace.active_pane_id().is_some(),
-        Action::NextTab | Action::PreviousTab => workspace.tabs().len() > 1,
-        Action::MoveTabLeft => workspace.active_index() > 0,
-        Action::MoveTabRight => workspace.active_index() + 1 < workspace.tabs().len(),
+        // From the settings tab, any terminal tab is another one.
+        Action::NextTab | Action::PreviousTab => {
+            workspace.tabs().len() > usize::from(!context.settings)
+        }
+        // The settings tab does not move.
+        Action::MoveTabLeft => !context.settings && workspace.active_index() > 0,
+        Action::MoveTabRight => {
+            !context.settings && workspace.active_index() + 1 < workspace.tabs().len()
+        }
         Action::NextPane => workspace.next_pane().is_some(),
         Action::PreviousPane => workspace.previous_pane().is_some(),
         Action::FocusPane(direction) => workspace.neighbour(direction, geometry).is_some(),

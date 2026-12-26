@@ -8,6 +8,7 @@ use winit::keyboard::{ModifiersState, NamedKey};
 
 use crate::input::Action;
 use crate::input::keybindings::{KeyId, Shortcut};
+use crate::renderer::chrome::command_palette::Command;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::settings::SettingsTab;
 use crate::terminal::layout::Rect;
@@ -136,6 +137,22 @@ pub(super) fn settings_effect(action: Action, tab_count: usize) -> SettingsEffec
         | Action::Changelog
         | Action::OpenSettings => SettingsEffect::Run,
         _ => SettingsEffect::LeaveAndRun,
+    }
+}
+
+/// Whether the settings tab is left before running `command`, chosen in the command
+/// palette opened over it: what it opens or changes is in the terminal. An action has its
+/// own rule (see [`settings_effect`]), showing a tab leaves already, and a hidden entry
+/// opens its page from anywhere.
+pub(super) fn leaves_settings(command: &Command) -> bool {
+    match command {
+        Command::Launch(_)
+        | Command::Mode(_)
+        | Command::Pane(_)
+        | Command::Snippet(_)
+        | Command::Bookmark(..)
+        | Command::Startup(_) => true,
+        Command::Action(_) | Command::Tab(_) | Command::Secret(_) => false,
     }
 }
 

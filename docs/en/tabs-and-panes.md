@@ -163,6 +163,8 @@ the [layouts and profiles](profiles-and-layouts.md#shortcuts-palette-and-menu), 
 - Actions you ran recently come first. They are remembered between launches.
 - `Ctrl+Shift+S` opens the palette on the [snippets](snippets.md) only, like the
   **Insert a snippet** entry.
+- Opened from the [settings tab](configuration.md#settings-tab), it leaves the settings
+  before an entry that targets the terminal.
 
 Actions without a default shortcut, such as **Equalise panes** and
 **Move pane to a new tab**, are run from here (or given a shortcut, see

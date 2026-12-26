@@ -109,7 +109,7 @@ From the settings tab, the tab shortcuts work as from a terminal:
 | New tab              | Opens a tab and shows it                               |
 | Close tab            | Leaves the settings, closing no terminal               |
 | Move tab left, right | Does nothing                                           |
-| Command palette      | Opens the palette over the settings                    |
+| Command palette      | Opens the palette over the settings (see below)        |
 
 While a text field has the keyboard, the keys that type or edit its text stay with it,
 even when they are a tab shortcut: keys without `Ctrl`, `Alt` or `Super` other than the
@@ -117,6 +117,12 @@ function keys, `Ctrl` or `Super` with `A`, `C`, `X`, `V`, `Z` or `Y`, and `Ctrl`
 or `Super` with the arrows, `Home`, `End`, `Backspace` or `Delete`. While a shortcut is
 being captured, every key goes to the capture. The other shortcuts (panes, copy,
 scrolling) do nothing in the settings tab.
+
+In the [command palette](tabs-and-panes.md#command-palette) opened from the settings, an
+entry that targets the terminal (an action such as **Paste** or **Split right**, a pane,
+a snippet, a layout, a profile or a mode) leaves the settings, then runs. The tab actions
+behave as their shortcuts do; next and previous tab are offered even with a single
+terminal tab, and moving a tab is not offered.
 
 The sidebar lists the sections in groups:
 

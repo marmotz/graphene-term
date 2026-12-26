@@ -1,4 +1,9 @@
 use super::*;
+use crate::easter_eggs::secrets::Secret;
+use crate::input::keybindings::Launch;
+use crate::renderer::chrome::command_palette::StartupChoice;
+use crate::timeline::BlockId;
+use crate::workspace::Workspace;
 
 const NONE: ModifiersState = ModifiersState::empty();
 const CTRL: ModifiersState = ModifiersState::CONTROL;
@@ -154,5 +159,32 @@ fn window_actions_run_and_terminal_actions_leave_first() {
     }
     for action in [Action::Paste, Action::SplitRight, Action::ClosePane] {
         assert_eq!(settings_effect(action, 1), SettingsEffect::LeaveAndRun);
+    }
+}
+
+#[test]
+fn a_palette_entry_that_acts_on_the_terminal_leaves_the_settings() {
+    let mut workspace = Workspace::<()>::new();
+    let pane = workspace.allocate_id();
+    for command in [
+        Command::Launch(Launch::SaveLayout),
+        Command::Mode("resize".to_owned()),
+        Command::Pane(pane),
+        Command::Snippet(0),
+        Command::Bookmark(pane, BlockId(0)),
+        Command::Startup(StartupChoice::EmptyWindow),
+    ] {
+        assert!(leaves_settings(&command), "{command:?}");
+    }
+}
+
+#[test]
+fn a_palette_entry_with_its_own_rule_does_not_leave_the_settings_first() {
+    for command in [
+        Command::Action(Action::Paste),
+        Command::Tab(0),
+        Command::Secret(Secret::Graphene),
+    ] {
+        assert!(!leaves_settings(&command), "{command:?}");
     }
 }
