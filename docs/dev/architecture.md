@@ -60,7 +60,7 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 | `assistant` | Assistant: conversation of a pane, request context, secret masking, prompts, providers   |
 | `config`    | Configuration files: parsing, text-preserving edits, hot reload               |
 | `input`     | Keys, shortcuts, input method and mouse turned into actions or terminal bytes |
-| `platform`  | System and desktop: files, CLI output, clipboard, notifications, keychain     |
+| `platform`  | System and desktop: files, CLI output, window identifier, clipboard, notifications, keychain |
 | `renderer`  | Everything drawn: frame capture, interface (`chrome`), images, effects, GPU   |
 | `search`    | History search and text selection                                             |
 | `snippets`  | Snippet files: format, `{{name}}` parameters, discovery from a directory      |
@@ -277,6 +277,8 @@ src/
                          mux-server
   platform/
     mod.rs           declarations only
+    app_id.rs        identifier of the windows (Wayland `app_id`, X11 class): `graphene`,
+                     `graphene-dev` in debug builds
     atomic_file.rs   files replaced atomically: written next to their target (symbolic links followed), then renamed over it
     cli_output.rs    output of the command-line options, the only module that prints
     clock.rs         local date (`LocalDate`) and time left until midnight, from `localtime_r`

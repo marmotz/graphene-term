@@ -49,6 +49,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Links: a simple click opens, `xdg-open`, local files only](#links-a-simple-click-opens-xdg-open-local-files-only)
 - [Interface](#interface)
   - [Tabs and splits: binary split tree](#tabs-and-splits-binary-split-tree)
+  - [Window identifier: the name of the desktop entry](#window-identifier-the-name-of-the-desktop-entry)
   - [Current directory and foreground program from `/proc`](#current-directory-and-foreground-program-from-proc)
   - [Translations in Fluent files](#translations-in-fluent-files)
   - [Numbers and dates of the language: ICU4X](#numbers-and-dates-of-the-language-icu4x)
@@ -823,6 +824,16 @@ touches one node and its children, where an n-ary tree would have to rebalance s
 Equalise computes the ratios from leaf counts, so three columns made of two splits
 still get equal widths. Positions are rounded to whole cells, and a split is refused
 when a pane would get fewer than 10 columns or 3 rows.
+
+### Window identifier: the name of the desktop entry
+
+On Linux, the Wayland `app_id` and the X11 class of every window, quick terminal
+included, are `graphene`, the file name of the installed `graphene.desktop`: this is how
+the desktop finds the icon and groups the windows, without `StartupWMClass`. Debug builds
+use `graphene-dev` so that they are not grouped with the installed version, and have no
+desktop entry, hence no icon. The test is `debug_assertions` and not the build channel:
+packaged pre-releases are on the `dev` channel and must be `graphene`. Since the name is
+given to winit, `RESOURCE_NAME` no longer changes the X11 instance name.
 
 ### Current directory and foreground program from `/proc`
 
