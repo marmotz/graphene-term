@@ -227,6 +227,11 @@ queste variabili nell’ambiente dei programmi di ogni riquadro:
 | `TERM`                 | `xterm-256color`                                 |
 | `COLORTERM`            | `truecolor`                                      |
 
+Un programma che non riceve queste variabili, ad esempio su una macchina remota
+raggiunta tramite SSH, può interrogare il terminale stesso con la richiesta XTVERSION
+(`CSI > q`). Graphene risponde con il proprio nome e la propria versione,
+`graphene(<version>)`. In un riquadro tmux risponde tmux.
+
 ## Prossimi passi
 
 - [Scorciatoie da tastiera](keybindings.md): l'elenco completo, e come cambiarle.

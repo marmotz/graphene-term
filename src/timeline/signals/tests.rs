@@ -12,6 +12,7 @@ enum Seen {
     Progress(ProgressReport),
     ModifyOtherKeys(u8),
     ModifyOtherKeysQuery,
+    VersionQuery,
 }
 
 /// Feeds `reads` through one scanner; returns the concatenated bytes and the events.
@@ -29,6 +30,7 @@ fn scan(reads: &[&[u8]]) -> (Vec<u8>, Vec<Seen>) {
                 Chunk::Progress(p) => seen.push(Seen::Progress(p)),
                 Chunk::ModifyOtherKeys(level) => seen.push(Seen::ModifyOtherKeys(level)),
                 Chunk::ModifyOtherKeysQuery => seen.push(Seen::ModifyOtherKeysQuery),
+                Chunk::VersionQuery => seen.push(Seen::VersionQuery),
             }
         }
     }
@@ -432,6 +434,42 @@ fn other_modify_other_keys_sequences_are_ignored() {
     // intermediate byte, another final byte, another query, an aborted sequence.
     let stream = b"\x1b[>4;3m\x1b[>4;1;2m\x1b[>4;12m\x1b[>5;1m\x1b[4;1m\x1b[4m\
             \x1b[>4;1 m\x1b[>4;1n\x1b[?4n\x1b[?4;1m\x1b[?14m\x1b[>4;1\x18m";
+    assert!(events(&[stream]).is_empty());
+}
+
+#[test]
+fn version_query() {
+    for query in [&b"\x1b[>q"[..], b"\x1b[>0q"] {
+        assert_eq!(events(&[query]), [Seen::VersionQuery], "{query:?}");
+        for cut in 1..query.len() {
+            assert_eq!(
+                events(&[&query[..cut], &query[cut..]]),
+                [Seen::VersionQuery],
+                "{query:?} cut at {cut}"
+            );
+        }
+    }
+}
+
+#[test]
+fn version_query_follows_the_bytes_of_its_sequence() {
+    let mut scanner = Scanner::new(TOKEN);
+    let chunks: Vec<_> = scanner.split(b"a\x1b[>qb").collect();
+    assert_eq!(
+        chunks,
+        [
+            Chunk::Bytes(b"a\x1b[>q"),
+            Chunk::VersionQuery,
+            Chunk::Bytes(b"b"),
+        ]
+    );
+}
+
+#[test]
+fn other_q_sequences_are_not_a_version_query() {
+    // Cursor shape (`CSI SP q`), another parameter, DECLL, another private marker,
+    // an aborted query.
+    let stream = b"\x1b[ q\x1b[2 q\x1b[> q\x1b[>1q\x1b[>0;0q\x1b[q\x1b[0q\x1b[?q\x1b[>\x18q";
     assert!(events(&[stream]).is_empty());
 }
 

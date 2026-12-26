@@ -224,6 +224,11 @@ variables en el entorno de los programas de cada panel:
 | `TERM`                 | `xterm-256color`                                     |
 | `COLORTERM`            | `truecolor`                                          |
 
+Un programa que no recibe estas variables, por ejemplo en una máquina remota a la que se
+accede por SSH, puede preguntar al propio terminal con la consulta XTVERSION (`CSI > q`).
+Graphene responde con su nombre y su versión, `graphene(<version>)`. En un panel de tmux,
+responde tmux.
+
 ## Siguientes pasos
 
 - [Atajos de teclado](keybindings.md): la lista completa, y cómo cambiarlos.

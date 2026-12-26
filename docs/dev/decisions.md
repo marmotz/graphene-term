@@ -108,7 +108,10 @@ event) mirror alacritty's unix `tty`, where they are `pub(crate)`.
 `TERM_PROGRAM_VERSION` (`crate::VERSION`, the version of the binary, which tells the
 pre-releases apart, unlike `CARGO_PKG_VERSION`). They replace the values inherited from
 a parent terminal. The name stays `graphene` in debug builds, unlike the window
-identifier. We do not call `alacritty_terminal::tty::setup_env`, which would select the
+identifier. Programs that do not get these variables (remote ones) can ask with
+XTVERSION (`CSI > q`), answered `DCS > | graphene(<VERSION>) ST`: see
+[modifyOtherKeys caught by the block signals scanner](#modifyotherkeys-caught-by-the-block-signals-scanner),
+which finds that query too. We do not call `alacritty_terminal::tty::setup_env`, which would select the
 `alacritty` terminfo.
 
 A pane of the multiplexing server gets the whole environment of its window (the server
@@ -703,6 +706,12 @@ aside: the trait has dozens of methods to forward, for two sequences.
 - Checked against Vim 9.2 (`TERM=xterm-256color`): it writes `CSI > 4 ; 2 m` at start
   and `CSI > 4 ; m` at exit; the test `vim_9_modify_other_keys_start_and_exit` replays
   those bytes.
+- XTVERSION (`CSI > q`, `CSI > 0 q`), handled by neither `vte` nor `alacritty_terminal`,
+  takes the same path (`Chunk::VersionQuery`). Its reply leaves from the PTY thread,
+  while the DA1 reply of `alacritty_terminal` goes through the event loop: a program
+  sending XTVERSION then DA1 as a sentinel gets the version first, the reverse order is
+  not guaranteed. In tmux panes and when a window replays the output of the server, the
+  replies are dropped.
 
 ### Input editor: shell bindings for private sequences
 

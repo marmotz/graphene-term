@@ -229,6 +229,11 @@ Variablen in der Umgebung der Programme jedes Bereichs:
 | `TERM`                 | `xterm-256color`                                  |
 | `COLORTERM`            | `truecolor`                                       |
 
+Ein Programm, das diese Variablen nicht erhält, etwa auf einem per SSH erreichten
+entfernten Rechner, kann das Terminal selbst mit der XTVERSION-Abfrage (`CSI > q`)
+befragen. Graphene antwortet mit seinem Namen und seiner Version,
+`graphene(<version>)`. In einem tmux-Bereich antwortet stattdessen tmux.
+
 ## Nächste Schritte
 
 - [Tastenkürzel](keybindings.md): die vollständige Liste und wie man sie ändert.

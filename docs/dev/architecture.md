@@ -581,7 +581,8 @@ src/
       render.rs      view drawn into a grid like a frozen output, with the meaning and the
                      clickable zones of each line
     signals.rs       incremental scanner of the private block signals, screen clears, OSC 9 / 777
-                     notifications, OSC 9;4 progress and xterm modifyOtherKeys requests (pure)
+                     notifications, OSC 9;4 progress, xterm modifyOtherKeys requests and
+                     XTVERSION query (pure)
     view.rs          view rows over the timeline: source grid and line of each row, caps, block and
                      timeline scrolls, mouse point mapping (pure)
   update/
@@ -1147,6 +1148,7 @@ keyboard / mouse  --pty::Sender(Msg)-->   writes to PTY (WriteQueue)
                                           pty::feed parses VT into Term,
                                           Timeline::apply handles each signal,
                                           pty::Keyboard the modifyOtherKeys requests
+                                          and the XTVERSION query
 request_redraw   <--UserEvent::Terminal-- EventProxy::send_event(Wakeup, Title, ...)
 RedrawRequested, for each pane shown by the active tab:
   lock Term (FairMutex), then Timeline
@@ -1240,7 +1242,8 @@ Renderer::render(pane frames, interface rects)
   `keyboard_protocol::ModifyOtherKeys` (an `Arc<AtomicU8>` shared with `Terminal`, read
   through `Pane::modify_other_keys` without locking `Term`), the query reply
   `CSI > 4 ; n m` is pushed to the `WriteQueue` after the read, and a full reset
-  (`ESC c`) sets the level back to 0. The `Term` lock is leased before reading and held for at most 64 KiB of parsing.
+  (`ESC c`) sets the level back to 0. The XTVERSION query (`CSI > q`) takes the same
+  path, its reply `DCS > | graphene(<version>) ST` pushed to the `WriteQueue` too. The `Term` lock is leased before reading and held for at most 64 KiB of parsing.
 - The `update-check` thread (started in `App::resumed` when `updates.check` is true)
   wakes up when a check is due, reloads `update.json`, calls GitHub only when the last
   check is one interval old or dated in the future (a wrong system clock: caught up at
