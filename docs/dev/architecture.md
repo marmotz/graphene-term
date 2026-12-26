@@ -146,6 +146,7 @@ src/
                      the mode dialog, its requests waiting their turn
     tips.rs          contextual tips of the session: triggers, bubble shown, laid out, clicked,
                      tips seen written to help.json
+    toast.rs         toast of a paste with characters removed: shown 5 seconds, closed by a click
     tmux.rs          tmux control mode: events of the gateways, tabs of the tmux windows, card of the
                      control panes and its clicks
     tmux_actions.rs  what the user does to the tabs and panes of tmux, as commands for tmux
@@ -213,7 +214,7 @@ src/
     special_days.rs  special days that decorate the window title
   input/
     mod.rs           per-pane key resolution (editor command, shortcut, input), actions and their
-                     ids, paste wrapping
+                     ids, paste filtering and wrapping
     ime.rs           input method: composition state and the target it belongs to, delivery of the
                      committed text to the input targets (pure)
     input_editor.rs  rich input editor: rich mode, prompt shortcuts, private key sequences, buffer
@@ -387,6 +388,7 @@ src/
       tab_bar.rs       tab bar layout, hit-testing, dragged tab slots (pure)
       tip.rs           bubble of a contextual tip: card in the bottom right corner of the panes,
                        label, title, wrapped text, rows of key caps, link, hit-testing (pure)
+      toast.rs         toast: short notice in the bottom right corner of the panes (pure)
       tmux_card.rs     card of a tmux control pane: session, host, windows, buttons, details left out
                        of a small pane, hit-testing (pure)
       tooltip.rs       link tooltip layout: box near the mouse, inside the window, URI truncated

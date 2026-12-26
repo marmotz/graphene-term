@@ -13,6 +13,7 @@ pub mod snippet_popup;
 pub mod tab_bar;
 pub mod tip;
 pub mod tmux_card;
+pub mod toast;
 pub mod tooltip;
 
 use crate::terminal::PaneId;

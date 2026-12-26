@@ -646,6 +646,9 @@ tip-text = { $tip ->
 # Vor den Tasten der Befehlspalette, für eine Aktion ohne eigenes Tastenkürzel.
 tip-via-palette = Palette
 
+## Hinweis unten rechts in den Bereichen
+paste-cleaned = Steuerzeichen wurden aus dem eingefügten Text entfernt.
+
 ## Version log page of the help panel
 whats-new-title = Versionsprotokoll
 whats-new-since = Neuigkeiten seit Version { $version }

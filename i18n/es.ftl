@@ -646,6 +646,9 @@ tip-text = { $tip ->
 # Antes de las teclas de la paleta de comandos, para una acción sin atajo propio.
 tip-via-palette = Paleta
 
+## Aviso en la esquina inferior derecha de los paneles
+paste-cleaned = Se han eliminado caracteres de control del texto pegado.
+
 ## Version log page of the help panel
 whats-new-title = Registro de versiones
 whats-new-since = Novedades desde la versión { $version }

@@ -1,0 +1,22 @@
+type = "security"
+guide = "selection-and-clipboard.md#pasting"
+
+en = """
+Control characters, except tabs and line breaks, are removed from pasted text, so that it can no longer act on the shell like a key press.
+"""
+
+fr = """
+Les caractères de contrôle, sauf les tabulations et les sauts de ligne, sont retirés du texte collé, qui ne peut plus agir sur le shell comme une frappe au clavier.
+"""
+
+es = """
+Los caracteres de control, salvo las tabulaciones y los saltos de línea, se eliminan del texto pegado, que ya no puede actuar sobre el shell como una pulsación de tecla.
+"""
+
+de = """
+Steuerzeichen, außer Tabulatoren und Zeilenumbrüchen, werden aus eingefügtem Text entfernt, sodass er nicht mehr wie ein Tastendruck auf die Shell wirken kann.
+"""
+
+it = """
+I caratteri di controllo, tranne le tabulazioni e le interruzioni di riga, vengono rimossi dal testo incollato, che non può più agire sulla shell come la pressione di un tasto.
+"""

@@ -77,6 +77,11 @@ Wenn das Programm es verlangt (die meisten Shells und Editoren tun das), wird de
 eingefügte Text als Einfügung markiert ("bracketed paste"), damit das Programm
 eingefügte Zeilen nicht einzeln ausführt.
 
+Steuerzeichen werden aus dem eingefügten Text entfernt, außer Tabulatoren und
+Zeilenumbrüchen, damit das Programm nie einen Teil davon als Tastendruck auffasst. Werden welche
+entfernt, weist ein kleiner Hinweis unten rechts in den Bereichen darauf hin; er schließt
+sich nach 5 Sekunden oder wenn du darauf klickst.
+
 ## Wenn ein Programm die Maus verwendet
 
 Einige Programme (`vim`, `htop`, `tmux`, `mc`...) verwenden die Maus selbst. In ihrem

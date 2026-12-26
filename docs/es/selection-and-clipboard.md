@@ -76,6 +76,11 @@ Cuando el programa lo pide (la mayoría de shells y editores lo hacen), el texto
 se marca como pegado ("bracketed paste"), para que el programa no ejecute las líneas
 pegadas una por una.
 
+Los caracteres de control se eliminan del texto pegado, excepto las tabulaciones y los
+saltos de línea, para que el programa nunca tome una parte por una pulsación de tecla. Cuando se
+eliminan algunos, un pequeño aviso en la esquina inferior derecha de los paneles lo indica;
+se cierra a los 5 segundos, o al hacer clic en él.
+
 ## Cuando un programa usa el ratón
 
 Algunos programas (`vim`, `htop`, `tmux`, `mc`...) usan el ratón ellos mismos. En su

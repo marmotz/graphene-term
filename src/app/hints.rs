@@ -392,8 +392,10 @@ impl Session {
             HintAction::Check => {}
             // The active pane only, even while input is broadcast.
             HintAction::Insert => {
-                if let Some(pane) = self.workspace.pane_mut(id) {
-                    pane.send_paste(&joined_text(targets));
+                if let Some(pane) = self.workspace.pane_mut(id)
+                    && pane.send_paste(&joined_text(targets))
+                {
+                    self.show_paste_toast();
                 }
             }
         }
