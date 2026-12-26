@@ -138,7 +138,8 @@ uncomment the line below.
   ended by `graphene --quick-quit`:
   [quick terminal](docs/en/quick-terminal.md).
 - **Settings window** with a search field, each setting explained with a link to its help,
-  live config reload, remembered window size, update notification, restart on the version just
+  live config reload, unknown settings deleted in one click, remembered window size, update
+  notification, restart on the version just
   installed with the tabs and programs kept, or on demand with
   `graphene --restart` or the command palette:
   [configuration](docs/en/configuration.md).

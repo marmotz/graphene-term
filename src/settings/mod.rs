@@ -259,6 +259,7 @@ impl SettingsTab {
         self.write_profile_ops(&edits.profile_ops);
         self.write_layout_ops(&edits.layout_ops);
         self.write_trigger_ops(&edits.trigger_ops);
+        remove_unknown_keys(&self.dir, &mut self.model, &edits.key_removals);
         self.run_assistant_ops(&edits.assistant_ops);
         if let Some(name) = &edits.save_layout {
             self.save_layout = Some(name.clone());
@@ -557,6 +558,30 @@ impl SettingsTab {
             self.write(&edits);
         }
         request
+    }
+}
+
+/// Deletes the unknown keys of `removals` from their files, then reads the
+/// configuration of `dir` again. A key that cannot be removed stays listed.
+fn remove_unknown_keys(dir: &Path, model: &mut SettingsModel, removals: &[(PathBuf, String)]) {
+    if removals.is_empty() {
+        return;
+    }
+    let mut failed = None;
+    for (file, key) in removals {
+        // `false`, a key already gone, leaves a report as stale as a removal does.
+        match config::edit::unknown::remove_unknown_key(file, key) {
+            Ok(_) => model.forget_unknown_key(file, key),
+            Err(error) => {
+                log::warn!("{}", error.text(Lang::EnUs));
+                failed = Some(error);
+            }
+        }
+    }
+    let (config, errors) = config::reload_from(dir, model.config());
+    model.written(config, errors);
+    if let Some(error) = failed {
+        model.write_failed(&error);
     }
 }
 

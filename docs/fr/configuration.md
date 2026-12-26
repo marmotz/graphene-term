@@ -164,7 +164,8 @@ sa fermeture.
   Les langues sont nommées dans leur propre langue (**English (UK)**), quelle que soit
   la langue de l'interface.
 - Les problèmes du fichier s'affichent sous le paramètre concerné ; les paramètres
-  inconnus sont listés en haut.
+  inconnus sont listés en haut, chacun avec son fichier, sa ligne et un bouton
+  **Supprimer** (voir [Retirer les paramètres inconnus](#retirer-les-paramètres-inconnus)).
 - Tant qu'un fichier contient une erreur de syntaxe, l'onglet l'affiche et verrouille
   ce qui en dépend (la liste des raccourcis clavier pour `keybindings.toml`, les autres
   paramètres, ceux de la section **Clavier** compris, pour `config.toml`) jusqu'à ce que vous corrigiez le fichier à la main.
@@ -172,8 +173,15 @@ sa fermeture.
 ## Retirer les paramètres inconnus
 
 Les paramètres que Graphene ne connaît pas (une faute de frappe, ou un paramètre d'une
-ancienne version) sont ignorés et conservés dans le fichier. Cela concerne `config.toml`
-et `keybindings.toml`. Pour les lister et les retirer :
+ancienne version) sont ignorés et conservés dans le fichier jusqu'à ce que vous les
+retiriez.
+
+L'[onglet des paramètres](#onglet-des-paramètres) liste ceux de `config.toml`,
+`keybindings.toml`, `triggers.toml`, du thème utilisé et de vos profils. **Supprimer**
+en retire un de son fichier immédiatement, en conservant les commentaires et la mise en
+forme du reste.
+
+La ligne de commande les retire tous à la fois de `config.toml` et `keybindings.toml` :
 
 ```bash
 graphene --prune-config

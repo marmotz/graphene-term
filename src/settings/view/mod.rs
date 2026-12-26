@@ -215,6 +215,8 @@ pub struct Edits {
     pub layout_ops: Vec<LayoutOp>,
     /// Changes to `triggers.toml`.
     pub trigger_ops: Vec<TriggerOp>,
+    /// Unknown keys to delete, each with the file holding it.
+    pub key_removals: Vec<(PathBuf, String)>,
     /// What the assistant section asks of the file, the keychain and the providers.
     pub assistant_ops: Vec<AssistantOp>,
     /// The name the window is to be saved under, as a layout.
@@ -240,6 +242,7 @@ impl Edits {
             && self.profile_ops.is_empty()
             && self.layout_ops.is_empty()
             && self.trigger_ops.is_empty()
+            && self.key_removals.is_empty()
             && self.assistant_ops.is_empty()
             && self.save_layout.is_none()
             && self.edit_theme.is_none()
@@ -491,7 +494,7 @@ impl View {
                 area = area.vertical_scroll_offset(offset);
             }
             let output = area.show(ui, |ui| {
-                file_problems(ui, lang, model, self.section);
+                file_problems(ui, lang, model, self.section, &mut edits);
                 ui.show_heading(label(Msg::Section(self.section)));
                 ui.separator();
                 // The keyboard section covers two files: each block locks on its own.
@@ -1429,7 +1432,13 @@ impl Search {
 
 /// The problems of the files: why `section` or a part of it is locked, a failed write, unknown keys and
 /// errors tied to no section.
-fn file_problems(ui: &mut Ui, lang: Lang, model: &SettingsModel, section: SettingsSection) {
+fn file_problems(
+    ui: &mut Ui,
+    lang: Lang,
+    model: &SettingsModel,
+    section: SettingsSection,
+    edits: &mut Edits,
+) {
     let label = |msg: Msg| i18n::text(lang, &msg);
     let mut shown = false;
     let shortcuts = (section == SettingsSection::Keyboard)
@@ -1457,16 +1466,27 @@ fn file_problems(ui: &mut Ui, lang: Lang, model: &SettingsModel, section: Settin
     let unknown = model.unknown_keys();
     if !unknown.is_empty() {
         ui.show_label(label(Msg::UnknownKeys).strong());
-        for (key, line) in unknown {
-            let text = match line {
-                Some(line) => label(Msg::KeyAtLine {
-                    key: key.to_owned(),
-                    line,
-                }),
-                None => UiText::user(key),
-            };
-            warn_label(ui, text);
-        }
+        Grid::new("settings_unknown_keys")
+            .num_columns(2)
+            .spacing([16.0, ROW_GAP])
+            .show(ui, |ui| {
+                for entry in unknown {
+                    let text = match entry.line {
+                        Some(line) => label(Msg::KeyAtLine {
+                            key: entry.key.to_owned(),
+                            line,
+                        }),
+                        None => UiText::user(entry.key),
+                    };
+                    warn_label(ui, text.after(format!("{}: ", model.file_name(entry.file))));
+                    if ui.show_button(label(Msg::Delete)).clicked() {
+                        edits
+                            .key_removals
+                            .push((entry.file.to_owned(), entry.key.to_owned()));
+                    }
+                    ui.end_row();
+                }
+            });
         shown = true;
     }
     for message in model.other_errors() {

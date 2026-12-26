@@ -982,7 +982,9 @@ and HTTP code (`update::fetch_latest`) stay thin.
 - Errors (`App.load_errors`: the configuration's and the theme's, kept apart): a value
   error under its field (by `ConfigError.key`), a key of a section with no field
   (`font = 3`, a keybinding) at the top of its section, theme errors in the Theme
-  section, unknown keys and a failed write at the top of the tab. A syntax or read
+  section, unknown keys and a failed write at the top of the tab. The unknown keys of
+  the configuration, theme and profile errors are listed there only, each with a
+  **Delete** button (`Edits.key_removals`, `config::edit::unknown`). A syntax or read
   error shows the error, the file path and a "fix it by hand" note, and disables every
   field until a reload reads the file again.
 - Look: egui's bundled fonts; `egui_layer::visuals` maps the active palette to egui

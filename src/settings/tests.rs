@@ -468,3 +468,55 @@ fn a_trigger_change_is_written_and_read_back() {
     assert_eq!(config.triggers.len(), 1);
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn unknown_keys_are_deleted_from_their_files_and_a_failure_is_shown() {
+    let dir = std::env::temp_dir().join(format!(
+        "graphene-settings-unknown-keys-{}",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_dir_all(&dir);
+    let themes = dir.join(theme::THEMES_DIR);
+    std::fs::create_dir_all(&themes).unwrap();
+    let file = dir.join(config::CONFIG_FILE);
+    std::fs::write(&file, "# mine\ncolour = 1\n[font]\nsize = 16.0\n").unwrap();
+    let theme_file = themes.join("mine.toml");
+    std::fs::write(&theme_file, "[colors]\nglow = \"#ffffff\"\n").unwrap();
+    let (config, errors) = config::reload_from(&dir, &Config::default());
+    let (_, theme_errors) = theme::load("mine", Some(&dir));
+    let load_errors = LoadErrors {
+        config: errors,
+        theme: theme_errors,
+        ..LoadErrors::default()
+    };
+    let mut model = SettingsModel::new(&config, &load_errors, Some(dir.clone()), Appearance::Dark);
+    let listed = |model: &SettingsModel| -> Vec<(PathBuf, String)> {
+        model
+            .unknown_keys()
+            .iter()
+            .map(|unknown| (unknown.file.to_owned(), unknown.key.to_owned()))
+            .collect()
+    };
+    let removals = listed(&model);
+    assert_eq!(removals.len(), 2, "{removals:?}");
+
+    remove_unknown_keys(&dir, &mut model, &removals);
+    assert_eq!(listed(&model), []);
+    assert_eq!(model.write_error(), None);
+    assert_eq!(
+        std::fs::read_to_string(&file).unwrap(),
+        "# mine\n[font]\nsize = 16.0\n"
+    );
+    assert!(
+        !std::fs::read_to_string(&theme_file)
+            .unwrap()
+            .contains("glow")
+    );
+
+    // A file that cannot be read back: nothing is removed, the failure is shown.
+    let broken = dir.join(theme::THEMES_DIR).join("folder.toml");
+    std::fs::create_dir_all(&broken).unwrap();
+    remove_unknown_keys(&dir, &mut model, &[(broken, "colors.glow".to_owned())]);
+    assert!(model.write_error().is_some());
+    std::fs::remove_dir_all(&dir).unwrap();
+}

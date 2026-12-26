@@ -153,7 +153,8 @@ décommenter la ligne ci-dessous.
   quitté par `graphene --quick-quit` :
   [quick terminal](docs/fr/quick-terminal.md).
 - **Fenêtre des paramètres** avec un champ de recherche, chaque paramètre expliqué avec un
-  lien vers son aide, rechargement à chaud de la configuration, taille de fenêtre mémorisée, notification de
+  lien vers son aide, rechargement à chaud de la configuration, paramètres inconnus supprimés en un clic,
+  taille de fenêtre mémorisée, notification de
   mise à jour, redémarrage sur la version qui vient d'être installée en gardant onglets
   et programmes, ou à la demande avec `graphene --restart` ou la palette de commandes :
   [configuration](docs/fr/configuration.md).

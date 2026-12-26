@@ -45,6 +45,15 @@ pub struct LoadErrors {
     pub profiles: Vec<ConfigError>,
 }
 
+/// A key the application does not know, in the file it was found in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UnknownKey<'a> {
+    pub file: &'a Path,
+    /// The [`ConfigError::key`] of its report.
+    pub key: &'a str,
+    pub line: Option<usize>,
+}
+
 /// How a field is edited.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Widget {
@@ -1840,32 +1849,79 @@ impl SettingsModel {
             .collect()
     }
 
-    /// The errors of the profile files, in the language of the model.
+    /// The errors of the profile files but their unknown keys, listed by
+    /// [`Self::unknown_keys`], in the language of the model.
     pub fn profile_errors(&self) -> Vec<UiText> {
         self.errors
             .profiles
             .iter()
+            .filter(|error| error.kind != ConfigErrorKind::UnknownKey)
             .map(|error| error.text(self.lang))
             .collect()
     }
 
-    /// Errors of the theme file and theme name, shown in the Theme section.
+    /// Errors of the theme file and theme name but their unknown keys, shown in the
+    /// Theme section.
     pub fn theme_errors(&self) -> Vec<UiText> {
         self.errors
             .theme
             .iter()
+            .filter(|error| error.kind != ConfigErrorKind::UnknownKey)
             .map(|error| error.text(self.lang))
             .collect()
     }
 
-    /// Unknown keys of the file, with their line.
-    pub fn unknown_keys(&self) -> Vec<(&str, Option<usize>)> {
-        self.errors
+    /// Unknown keys of the configuration, theme and profile files, each once.
+    pub fn unknown_keys(&self) -> Vec<UnknownKey<'_>> {
+        let mut keys: Vec<UnknownKey<'_>> = Vec::new();
+        let errors = &self.errors;
+        for error in errors
             .config
             .iter()
-            .filter(|error| error.kind == ConfigErrorKind::UnknownKey)
-            .map(|error| (error.key.as_deref().unwrap_or_default(), error.line))
-            .collect()
+            .chain(&errors.theme)
+            .chain(&errors.profiles)
+        {
+            let Some(key) = error.key.as_deref() else {
+                continue;
+            };
+            let unknown = UnknownKey {
+                file: &error.file,
+                key,
+                line: error.line,
+            };
+            // A theme used by a profile reports its keys twice.
+            if error.kind == ConfigErrorKind::UnknownKey && !keys.contains(&unknown) {
+                keys.push(unknown);
+            }
+        }
+        keys
+    }
+
+    /// The name of `file` as shown to the user: from the config directory when in it,
+    /// which tells a theme from a profile of the same name.
+    pub fn file_name(&self, file: &Path) -> String {
+        let relative = self
+            .dir
+            .as_deref()
+            .and_then(|dir| file.strip_prefix(dir).ok());
+        relative
+            .or_else(|| file.file_name().map(Path::new))
+            .unwrap_or(file)
+            .display()
+            .to_string()
+    }
+
+    /// Drops the report of the unknown key `key` of `file`, once it is gone from the
+    /// file: the theme and profile errors are only read again by the reload.
+    pub fn forget_unknown_key(&mut self, file: &Path, key: &str) {
+        let errors = &mut self.errors;
+        for list in [&mut errors.config, &mut errors.theme, &mut errors.profiles] {
+            list.retain(|error| {
+                error.kind != ConfigErrorKind::UnknownKey
+                    || error.file != file
+                    || error.key.as_deref() != Some(key)
+            });
+        }
     }
 
     /// Value errors tied to neither a field nor a section.

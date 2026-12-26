@@ -882,12 +882,68 @@ fn a_section_that_is_not_a_table_is_a_section_error() {
 #[test]
 fn unknown_keys_are_listed_with_their_line() {
     let m = model("\nfoo = 1\n[font]\nweight = 3");
+    let listed: Vec<_> = m
+        .unknown_keys()
+        .iter()
+        .map(|unknown| (m.file_name(unknown.file), unknown.key, unknown.line))
+        .collect();
+    let name = || "config.toml".to_owned();
     assert_eq!(
-        m.unknown_keys(),
-        [("foo", Some(2)), ("font.weight", Some(4))]
+        listed,
+        [(name(), "foo", Some(2)), (name(), "font.weight", Some(4))]
     );
     assert!(m.field_errors(Field::FontFamily).is_empty());
     assert!(m.section_errors(Section::Font).is_empty());
+}
+
+fn unknown_error(file: &str, key: &str) -> ConfigError {
+    ConfigError {
+        file: PathBuf::from(file),
+        line: Some(3),
+        key: Some(key.into()),
+        kind: ConfigErrorKind::UnknownKey,
+        detail: Box::new(ConfigMsg::UnknownKey(key.into())),
+    }
+}
+
+#[test]
+fn unknown_keys_of_themes_and_profiles_are_listed_once_and_forgotten() {
+    let theme = unknown_error("/c/themes/mine.toml", "colors.glow");
+    let profile = unknown_error("/c/profiles/mine.toml", "shel");
+    let mut m = SettingsModel::new(
+        &Config::default(),
+        &LoadErrors {
+            config: Vec::new(),
+            theme: vec![theme.clone()],
+            // A profile using the theme reports its key again.
+            profiles: vec![profile.clone(), theme.clone()],
+        },
+        Some(PathBuf::from("/c")),
+        Appearance::Dark,
+    );
+    let names: Vec<_> = m
+        .unknown_keys()
+        .iter()
+        .map(|unknown| (m.file_name(unknown.file), unknown.key))
+        .collect();
+    assert_eq!(
+        names,
+        [
+            ("themes/mine.toml".to_owned(), "colors.glow"),
+            ("profiles/mine.toml".to_owned(), "shel"),
+        ]
+    );
+    // Listed once only: not repeated with the errors of their section.
+    assert!(m.theme_errors().is_empty());
+    assert!(m.profile_errors().is_empty());
+
+    m.forget_unknown_key(&theme.file, "colors.glow");
+    assert_eq!(m.unknown_keys().len(), 1);
+    // The same key of another file stays.
+    m.forget_unknown_key(&theme.file, "shel");
+    assert_eq!(m.unknown_keys().len(), 1);
+    m.forget_unknown_key(&profile.file, "shel");
+    assert!(m.unknown_keys().is_empty());
 }
 
 #[test]

@@ -152,7 +152,8 @@ Each window keeps its own position until it is closed.
   **Every 2 days** for `2d`); the file keeps the value. Languages are named in
   themselves (**Français (Canada)**), whatever the interface language.
 - Problems in the file are shown under the setting concerned; unknown settings are
-  listed at the top.
+  listed at the top, each with its file, its line and a **Delete** button (see
+  [Removing unknown settings](#removing-unknown-settings)).
 - While a file has a syntax error, the tab shows it and locks what depends on that
   file (the list of keyboard shortcuts for `keybindings.toml`, the other settings, those of
   the **Keyboard** section included, for `config.toml`) until you fix the file by hand.
@@ -160,8 +161,13 @@ Each window keeps its own position until it is closed.
 ## Removing unknown settings
 
 Settings that Graphene does not know (a typo, or a setting from an older version) are
-ignored and kept in the file. This covers `config.toml` and `keybindings.toml`. To list
-and remove them:
+ignored and kept in the file until you remove them.
+
+The [settings tab](#settings-tab) lists those of `config.toml`, `keybindings.toml`,
+`triggers.toml`, the theme in use and your profiles. **Delete** removes one of them from
+its file at once, keeping the comments and the layout of the rest.
+
+The command line removes them all at once from `config.toml` and `keybindings.toml`:
 
 ```bash
 graphene --prune-config

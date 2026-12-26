@@ -166,7 +166,8 @@ chiusura.
   nominate nella propria lingua (**Français (Canada)**), qualunque sia la lingua
   dell'interfaccia.
 - I problemi del file sono mostrati sotto l'impostazione interessata; le impostazioni
-  sconosciute sono elencate in alto.
+  sconosciute sono elencate in alto, ognuna con il suo file, la sua riga e un pulsante
+  **Elimina** (vedi [Rimuovere le impostazioni sconosciute](#rimuovere-le-impostazioni-sconosciute)).
 - Finché un file ha un errore di sintassi, la scheda lo mostra e blocca ciò che dipende
   da quel file (l'elenco delle scorciatoie da tastiera per `keybindings.toml`, le altre
   impostazioni, comprese quelle della sezione **Tastiera**, per `config.toml`) finché non correggi il file a mano.
@@ -174,8 +175,14 @@ chiusura.
 ## Rimuovere le impostazioni sconosciute
 
 Le impostazioni che Graphene non conosce (un errore di battitura, o un'impostazione di
-una versione precedente) vengono ignorate e conservate nel file. Questo riguarda
-`config.toml` e `keybindings.toml`. Per elencarle e rimuoverle:
+una versione precedente) vengono ignorate e conservate nel file finché non le rimuovi.
+
+La [scheda delle impostazioni](#scheda-delle-impostazioni) elenca quelle di
+`config.toml`, `keybindings.toml`, `triggers.toml`, del tema in uso e dei tuoi profili.
+**Elimina** ne toglie una dal suo file subito, conservando i commenti e la formattazione
+del resto.
+
+La riga di comando le rimuove tutte in una volta da `config.toml` e `keybindings.toml`:
 
 ```bash
 graphene --prune-config

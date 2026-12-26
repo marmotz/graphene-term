@@ -166,7 +166,8 @@ eigene Position, bis es geschlossen wird.
   eigenen Sprache genannt (**Français (Canada)**), unabhängig von der Sprache der
   Oberfläche.
 - Probleme in der Datei werden unter der betroffenen Einstellung angezeigt; unbekannte
-  Einstellungen werden oben aufgelistet.
+  Einstellungen werden oben aufgelistet, jede mit ihrer Datei, ihrer Zeile und einer
+  Schaltfläche **Löschen** (siehe [Unbekannte Einstellungen entfernen](#unbekannte-einstellungen-entfernen)).
 - Solange eine Datei einen Syntaxfehler hat, zeigt der Tab ihn und sperrt, was von
   dieser Datei abhängt (die Liste der Tastenkürzel für `keybindings.toml`, die anderen
   Einstellungen, auch die des Abschnitts **Tastatur**, für `config.toml`), bis Sie die Datei von Hand korrigieren.
@@ -174,8 +175,14 @@ eigene Position, bis es geschlossen wird.
 ## Unbekannte Einstellungen entfernen
 
 Einstellungen, die Graphene nicht kennt (ein Tippfehler oder eine Einstellung einer
-älteren Version), werden ignoriert und in der Datei behalten. Das betrifft
-`config.toml` und `keybindings.toml`. Um sie aufzulisten und zu entfernen:
+älteren Version), werden ignoriert und in der Datei behalten, bis Sie sie entfernen.
+
+Der [Einstellungs-Tab](#einstellungs-tab) listet die von `config.toml`,
+`keybindings.toml`, `triggers.toml`, dem verwendeten Design und Ihren Profilen auf.
+**Löschen** entfernt eine davon sofort aus ihrer Datei und behält die Kommentare und die
+Formatierung des Rests bei.
+
+Die Befehlszeile entfernt alle auf einmal aus `config.toml` und `keybindings.toml`:
 
 ```bash
 graphene --prune-config

@@ -164,7 +164,8 @@ plegadas siguen plegadas. Cada ventana conserva su propia posición hasta que se
   nombran en su propio idioma (**Français (Canada)**), sea cual sea el idioma de la
   interfaz.
 - Los problemas del archivo se muestran bajo el ajuste afectado; los ajustes
-  desconocidos se listan arriba.
+  desconocidos se listan arriba, cada uno con su archivo, su línea y un botón
+  **Eliminar** (consulte [Eliminar los ajustes desconocidos](#eliminar-los-ajustes-desconocidos)).
 - Mientras un archivo tiene un error de sintaxis, la pestaña lo muestra y bloquea lo que
   depende de ese archivo (la lista de atajos de teclado para `keybindings.toml`, los demás
   ajustes, incluidos los de la sección **Teclado**, para `config.toml`) hasta que corrija el archivo a mano.
@@ -172,8 +173,13 @@ plegadas siguen plegadas. Cada ventana conserva su propia posición hasta que se
 ## Eliminar los ajustes desconocidos
 
 Los ajustes que Graphene no conoce (una errata, o un ajuste de una versión antigua) se
-ignoran y se conservan en el archivo. Esto abarca `config.toml` y `keybindings.toml`.
-Para listarlos y eliminarlos:
+ignoran y se conservan en el archivo hasta que los elimine.
+
+La [pestaña de ajustes](#pestaña-de-ajustes) lista los de `config.toml`,
+`keybindings.toml`, `triggers.toml`, el tema en uso y sus perfiles. **Eliminar** quita
+uno de su archivo al instante, conservando los comentarios y el formato del resto.
+
+La línea de comandos los elimina todos a la vez de `config.toml` y `keybindings.toml`:
 
 ```bash
 graphene --prune-config

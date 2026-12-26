@@ -26,10 +26,6 @@ struct Step {
 /// Removes the unknown key `key` (the [`ConfigError::key`] of its report) from `file`,
 /// keeping the comments and the formatting of the rest. The file is read again: when
 /// the key is no longer reported as unknown, nothing is written and `false` is returned.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "called by the settings window, not wired yet")
-)]
 pub fn remove_unknown_key(file: &Path, key: &str) -> Result<bool, ConfigError> {
     let text = match fs::read_to_string(file) {
         Ok(text) => text,
