@@ -717,6 +717,7 @@ preview-more-lines = { $count ->
 }
 
 ssh-dialog-title = Integrazione della shell su { $host }
+ssh-dialog-origin = Richiesto da { $host }
 ssh-dialog-message = Blocchi di comando su questo host. La scelta viene ricordata; Esc connette senza.
 ssh-keep-cache = Conserva in cache
 ssh-no-trace = Senza tracce

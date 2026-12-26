@@ -1,0 +1,21 @@
+type = "security"
+
+en = """
+Harden the SSH integration: each connection now has its own token, limited to that connection. Reconnect the SSH sessions opened before the update.
+"""
+
+fr = """
+Renforce l’intégration SSH : chaque connexion a désormais son propre jeton, limité à cette connexion. Reconnectez les sessions SSH ouvertes avant la mise à jour.
+"""
+
+es = """
+Refuerza la integración SSH: cada conexión tiene ahora su propio token, limitado a esa conexión. Vuelva a conectar las sesiones SSH abiertas antes de la actualización.
+"""
+
+de = """
+Die SSH-Integration ist besser abgesichert: Jede Verbindung hat jetzt ein eigenes Token, das auf diese Verbindung beschränkt ist. Verbinden Sie vor der Aktualisierung geöffnete SSH-Sitzungen neu.
+"""
+
+it = """
+Rafforza l’integrazione SSH: ogni connessione ha ora il proprio token, limitato a quella connessione. Riconnettere le sessioni SSH aperte prima dell’aggiornamento.
+"""

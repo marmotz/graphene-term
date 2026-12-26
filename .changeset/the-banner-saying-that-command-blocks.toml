@@ -1,0 +1,21 @@
+type = "fix"
+
+en = """
+The banner saying that command blocks are unavailable on a host no longer shows invisible characters in its reason.
+"""
+
+fr = """
+La bannière indiquant que les blocs de commandes sont indisponibles sur un hôte n’affiche plus de caractères invisibles dans son motif.
+"""
+
+es = """
+El aviso que indica que los bloques de comandos no están disponibles en un host ya no muestra caracteres invisibles en su motivo.
+"""
+
+de = """
+Das Banner, das meldet, dass auf einem Host keine Befehlsblöcke verfügbar sind, zeigt in seiner Begründung keine unsichtbaren Zeichen mehr an.
+"""
+
+it = """
+Il banner che segnala che i blocchi dei comandi non sono disponibili su un host non mostra più caratteri invisibili nel motivo.
+"""

@@ -479,6 +479,7 @@ fn the_ssh_dialog_names_the_host_and_offers_three_modes() {
         pane: PaneId(0),
         id: 7,
         host: "deploy@prod".to_owned(),
+        from: None,
     };
     let layout = DialogLayout::ssh(&request, Lang::EnUs, window(1400.0, 600.0), METRICS, width);
     assert_eq!(layout.title, "Shell integration on deploy@prod");
@@ -725,4 +726,48 @@ fn a_message_of_a_fractional_width_is_never_cut() {
         },
     );
     assert!(layout.text_width >= measured);
+}
+
+/// The request of an `ssh` to `me@db` run on `from`.
+fn ssh_from(from: Option<&str>) -> SshModeRequest {
+    SshModeRequest {
+        pane: PaneId(0),
+        id: 1,
+        host: "me@db".to_owned(),
+        from: from.map(Into::into),
+    }
+}
+
+#[test]
+fn the_ssh_dialog_says_which_host_asks_on_a_line_under_the_title() {
+    let layout = |from| {
+        let request = ssh_from(from);
+        DialogLayout::ssh(&request, Lang::EnUs, window(1400.0, 600.0), METRICS, width)
+    };
+    let local = layout(None);
+    assert_eq!(local.origin, None);
+    let remote = layout(Some("me@prod"));
+    assert_eq!(remote.origin.as_deref(), Some("Requested from me@prod"));
+    // Its own row: the rest moves down by a line and a gap.
+    let row = METRICS.line_height + GAP;
+    assert_eq!(remote.origin_y, remote.title_y + row);
+    assert_eq!(remote.message_y, remote.origin_y + row);
+    assert_eq!(remote.rect.height, local.rect.height + row);
+    let buttons = remote.buttons[0].rect;
+    assert!(remote.message_y + METRICS.line_height < buttons.y);
+    assert!(buttons.y + buttons.height <= remote.rect.y + remote.rect.height - PADDING);
+}
+
+#[test]
+fn a_long_host_keeps_its_two_ends_in_the_ssh_dialog() {
+    let from = format!("me@{}.example.org", "a".repeat(600));
+    let request = ssh_from(Some(&from));
+    let layout = DialogLayout::ssh(&request, Lang::EnUs, window(1400.0, 600.0), METRICS, width);
+    let origin = layout.origin.expect("the origin is named");
+    let shown = origin.strip_prefix("Requested from ").expect("the host");
+    assert_eq!(shown.chars().count(), MAX_SHOWN_HOST_LEN);
+    assert!(shown.starts_with("me@aaa"), "{shown}");
+    assert!(shown.ends_with("a.example.org"), "{shown}");
+    assert!(shown.contains(ELLIPSIS), "{shown}");
+    assert!(layout.rect.width < 1400.0 - 2.0 * MARGIN);
 }

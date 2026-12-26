@@ -45,7 +45,9 @@ impl Session {
                 let mut unsupported = None;
                 for event in ssh_events {
                     match event {
-                        SshEvent::ModeRequest { id, host } => mode_requests.push((id, host)),
+                        SshEvent::ModeRequest { id, host, from } => {
+                            mode_requests.push((id, host, from));
+                        }
                         SshEvent::Unsupported { host, reason } => {
                             log::warn!("no command blocks on {host}: {reason}");
                             unsupported = Some(SshUnsupported { host, reason });
@@ -85,8 +87,8 @@ impl Session {
                     // The banner takes a strip above the panes.
                     self.relayout();
                 }
-                for (connection, host) in mode_requests {
-                    self.ssh_mode_requested(id, connection, host);
+                for (connection, host, from) in mode_requests {
+                    self.ssh_mode_requested(id, connection, host, from);
                 }
             }
             TermEvent::MouseCursorDirty | TermEvent::CursorBlinkingChange => {

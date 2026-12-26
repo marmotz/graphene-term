@@ -347,6 +347,7 @@ impl Session {
         let items = menu_items(
             &targets,
             opener::hostname().as_deref(),
+            |source, link| pane.blocks_link(source, link),
             mode.can_check(),
             self.lang,
         );
@@ -445,10 +446,11 @@ fn link_of(target: &Target) -> Option<Link> {
 }
 
 /// The entries of the menu for `targets`: "Open" only when none of them is refused on
-/// the host `hostname`.
+/// the host `hostname`, nor `blocked` where it is shown.
 fn menu_items(
     targets: &[Target],
     hostname: Option<&str>,
+    blocked: impl Fn(RowSource, &Link) -> bool,
     checkable: bool,
     lang: Lang,
 ) -> Vec<Item> {
@@ -460,8 +462,10 @@ fn menu_items(
         command: Command::Hint(action),
     };
     let openable = targets.iter().all(|target| {
-        link_of(target)
-            .is_some_and(|link| !matches!(links::may_open(&link, hostname), Verdict::Refuse(_)))
+        link_of(target).is_some_and(|link| {
+            !matches!(links::may_open(&link, hostname), Verdict::Refuse(_))
+                && !blocked(target.source, &link)
+        })
     });
     let mut items = vec![entry(Msg::Copy, 'c', HintAction::Copy)];
     if openable {

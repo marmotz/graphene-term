@@ -82,6 +82,9 @@ Le dialogue propose **Garder en cache** (`Enter`), **Sans trace** et **Désactiv
 mémorise le choix dans la configuration. `Escape` connecte sans intégration et ne
 mémorise rien.
 
+Quand le `ssh` a été lancé depuis un hôte, une ligne sous le titre l'indique : **Demandé
+depuis user@host**.
+
 ## Blocs
 
 Chaque bloc est une carte qui contient l'invite et la commande que vous avez tapée, puis

@@ -422,6 +422,14 @@ impl Session {
     /// Opens a clicked link: a file goes to the lookup thread, which chooses the
     /// application; anything else to the desktop.
     pub(super) fn open_link(&mut self, id: PaneId, source: RowSource, link: Link) {
+        // The hint mode reads the text of a block itself, not through `Pane::link_at`.
+        if self
+            .workspace
+            .pane(id)
+            .is_none_or(|pane| pane.blocks_link(source, &link))
+        {
+            return;
+        }
         let target = match link.target {
             Target::File { path, line, column } => OpenTarget::File { path, line, column },
             Target::Uri(uri) if path_lookup::file_of_uri(&uri).is_some() => OpenTarget::Uri(uri),

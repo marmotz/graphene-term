@@ -84,6 +84,11 @@ fi
 id=$(od -An -N4 -tu4 /dev/urandom 2>/dev/null | tr -d ' \n')
 [ -n "$id" ] || id=$$
 
+# The host gets a token of its own, announced to Graphene with `ssh-mode`: the one of
+# this shell never leaves it. Without a random one, no integration.
+connection=$(od -An -N16 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n')
+[ ${#connection} -eq 32 ] || exec ssh "$@"
+
 b64() { printf '%s' "$1" | base64 | tr -d '\r\n'; }
 encode() { base64 <"$1" | tr -d '\r\n'; }
 
@@ -116,7 +121,7 @@ trap 'stty "$saved"; exit 130' INT
 trap 'stty "$saved"; exit 143' HUP TERM
 # Three seconds for a first answer, and no echo of it.
 stty -echo -icanon min 0 time 30
-printf '\033]6973;%s;ssh-mode;%s;%s\033\\' "$token" "$id" "$(b64 "$host")"
+printf '\033]6973;%s;ssh-mode;%s;%s;%s\033\\' "$token" "$id" "$(b64 "$host")" "$connection"
 if read_answer && [ "$answer" = ask ]; then
   # A dialog is open: wait for the user.
   stty min 1 time 0
@@ -139,11 +144,11 @@ for file in zsh/.zshenv bash/graphene.bash fish/vendor_conf.d/graphene.fish \
   package="$package$file $data;"
 done
 bootstrap=$(encode "$dir/ssh/bootstrap.sh")
-message="%c]6973;$token;unsupported;$(b64 "$host");$(b64 base64)%c%c"
+message="%c]6973;$connection;unsupported;$(b64 "$host");$(b64 base64)%c%c"
 
 # The login shell of the host runs this: sh, bash, zsh, fish or tcsh. Hence a single
 # quoted line, without quote, backslash nor exclamation mark inside.
-remote="exec sh -c 'graphene_token=$token; graphene_id=$id; graphene_mode=$answer; \
+remote="exec sh -c 'graphene_token=$connection; graphene_id=$id; graphene_mode=$answer; \
 graphene_host=$(b64 "$host"); graphene_package=\"$package\"; graphene_b64d=-d; \
 [ \"\$(echo Zw== | base64 -d 2>/dev/null)\" = g ] || graphene_b64d=-D; \
 if [ \"\$(echo Zw== | base64 \$graphene_b64d 2>/dev/null)\" = g ]; \

@@ -32,7 +32,7 @@ fn labels(items: &[Item]) -> Vec<(String, Option<char>)> {
 }
 
 fn actions(targets: &[Target]) -> Vec<Command> {
-    menu_items(targets, Some("here"), false, Lang::EnUs)
+    menu_items(targets, Some("here"), |_, _| false, false, Lang::EnUs)
         .into_iter()
         .filter_map(|item| match item {
             Item::Entry { command, .. } => Some(command),
@@ -53,7 +53,7 @@ const NO_OPEN: [Command; 2] = [
 
 #[test]
 fn a_labelled_target_can_be_checked_from_the_menu() {
-    let items = menu_items(&[url("a")], None, true, Lang::EnUs);
+    let items = menu_items(&[url("a")], None, |_, _| false, true, Lang::EnUs);
     assert!(matches!(
         items.last(),
         Some(Item::Entry {
@@ -72,7 +72,13 @@ fn urls_and_links_are_offered_to_open() {
         },
     );
     assert_eq!(actions(&[url("https://example.com"), explicit]), ALL);
-    let items = menu_items(&[url("http://a.example")], None, false, Lang::EnUs);
+    let items = menu_items(
+        &[url("http://a.example")],
+        None,
+        |_, _| false,
+        false,
+        Lang::EnUs,
+    );
     assert_eq!(
         labels(&items),
         [
@@ -194,5 +200,23 @@ fn the_menu_goes_under_the_first_visible_cell_of_the_target() {
     assert_eq!(
         menu_anchor(&layout, &both[1..], &url("a")),
         (layout.cell_x(0), layout.row_top(2) + 20.0)
+    );
+}
+
+#[test]
+fn a_target_blocked_where_it_is_shown_is_not_offered_to_open() {
+    let items = menu_items(
+        &[url("file:///etc/passwd")],
+        None,
+        |_, _| true,
+        false,
+        Lang::EnUs,
+    );
+    assert_eq!(
+        labels(&items),
+        [
+            ("Copy".to_owned(), Some('c')),
+            ("Insert".to_owned(), Some('i')),
+        ]
     );
 }

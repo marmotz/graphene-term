@@ -82,6 +82,9 @@ La finestra di dialogo offre **Conserva in cache** (`Enter`), **Senza tracce** e
 **Disattiva**, e ricorda la scelta nella configurazione. `Escape` connette senza
 integrazione e non ricorda nulla.
 
+Quando `ssh` è stato avviato da un host, una riga sotto il titolo lo indica: **Richiesto
+da user@host**.
+
 ## Blocchi
 
 Ogni blocco è una card che contiene il prompt e il comando digitato, poi il suo

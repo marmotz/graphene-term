@@ -15,6 +15,7 @@ use percent_encoding::percent_decode_str;
 use winit::event_loop::EventLoopProxy;
 
 use super::UserEvent;
+use super::links::Link;
 use super::paths::{self, PathCandidate};
 use crate::config::OpenRule;
 use crate::platform::editor::{self, FileTarget, Plan, Variables};
@@ -144,7 +145,8 @@ pub fn words<L>(
 }
 
 /// Where the relative paths shown by `source` are looked for; `None` where no path is
-/// detected: headers and fold summaries, the prompt being edited and remote sessions.
+/// detected: headers and fold summaries, the prompt being edited and remote output
+/// (see [`is_remote`]).
 /// `foreground` and `current_dir` are only read when the shell integration says nothing.
 fn directories_for(
     timeline: &Timeline,
@@ -152,54 +154,86 @@ fn directories_for(
     foreground: impl FnOnce() -> Option<String>,
     current_dir: impl FnOnce() -> Option<PathBuf>,
 ) -> Option<Vec<PathBuf>> {
-    let (command, directories, host) = match source {
-        RowSource::Live => {
-            let current = timeline.current();
-            if current.editing {
-                return None;
-            }
-            (
-                current.command.as_str(),
-                [&current.directory, &current.end_directory],
-                &current.host,
-            )
-        }
-        // The view of the running command: what it shows comes from that command.
-        RowSource::Structured(id) if id == timeline.current().id => {
-            let current = timeline.current();
-            (
-                current.command.as_str(),
-                [&current.directory, &current.end_directory],
-                &current.host,
-            )
-        }
-        RowSource::Output(id) | RowSource::Structured(id) => {
+    if matches!(source, RowSource::Live) && timeline.current().editing {
+        return None;
+    }
+    if is_remote(timeline, source, foreground) {
+        return None;
+    }
+    let directories = match source {
+        RowSource::Output(id) | RowSource::Structured(id) if id != timeline.current().id => {
             let block = timeline.block(id)?;
-            (
-                block.command.as_str(),
-                [&block.directory, &block.end_directory],
-                &block.host,
-            )
+            [&block.directory, &block.end_directory]
         }
-        RowSource::Header(_) | RowSource::Summary(_) => return None,
+        _ => {
+            let current = timeline.current();
+            [&current.directory, &current.end_directory]
+        }
     };
-    if host.is_some() {
-        return None;
-    }
-    let remote = if command.is_empty() {
-        foreground().is_some_and(|program| paths::is_remote_program(&program))
-    } else {
-        paths::runs_remote_session(command)
-    };
-    if remote {
-        return None;
-    }
     let mut known: Vec<PathBuf> = directories.into_iter().flatten().cloned().collect();
     known.dedup();
     if known.is_empty() {
         known.extend(current_dir());
     }
     Some(known)
+}
+
+/// Whether what `source` shows may come from another machine: remote sessions and the
+/// blocks where `ssh` ran. Also true where there is nothing to tell it from: headers,
+/// fold summaries and blocks that are gone.
+/// `foreground` is only read when the shell integration says nothing.
+fn is_remote(
+    timeline: &Timeline,
+    source: RowSource,
+    foreground: impl FnOnce() -> Option<String>,
+) -> bool {
+    let (command, host, remote_output) = match source {
+        RowSource::Output(id) | RowSource::Structured(id) if id != timeline.current().id => {
+            let Some(block) = timeline.block(id) else {
+                return true;
+            };
+            (block.command.as_str(), &block.host, block.remote_output)
+        }
+        // The running command, on the live grid or in its view.
+        RowSource::Live | RowSource::Structured(_) => {
+            let current = timeline.current();
+            (
+                current.command.as_str(),
+                &current.host,
+                current.remote_output,
+            )
+        }
+        RowSource::Output(id) => {
+            let Some(block) = timeline.block(id) else {
+                return true;
+            };
+            (block.command.as_str(), &block.host, block.remote_output)
+        }
+        RowSource::Header(_) | RowSource::Summary(_) => return true,
+    };
+    if host.is_some() || remote_output {
+        return true;
+    }
+    if command.is_empty() {
+        foreground().is_some_and(|program| paths::is_remote_program(&program))
+    } else {
+        paths::runs_remote_session(command)
+    }
+}
+
+/// Whether `link`, shown by `source`, is a `file:` link of remote output: it would open
+/// a file of this machine chosen by another one, so it is not a link there.
+pub fn blocks_link(
+    timeline: &Timeline,
+    source: RowSource,
+    link: &Link,
+    foreground: impl FnOnce() -> Option<String>,
+) -> bool {
+    let is_file = |uri: &str| {
+        uri.get(..5)
+            .is_some_and(|scheme| scheme.eq_ignore_ascii_case("file:"))
+    };
+    link.uri().is_some_and(is_file) && is_remote(timeline, source, foreground)
 }
 
 /// The first file among the candidates of `key`, each tried in every directory; `~/` is

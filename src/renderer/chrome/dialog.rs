@@ -7,12 +7,15 @@
 //! Closing a window whose programs can go on in the background follows
 //! `window.on_close`: the dialog then offers to keep them, and to remember the answer.
 
+use std::sync::Arc;
+
 use winit::keyboard::{Key, NamedKey};
 
 use super::tab_bar::UiMetrics;
 use crate::config::{OnClose, SshMode};
 use crate::i18n::{self, CloseTarget, Lang, Msg, UiText};
 use crate::renderer::UiFont;
+use crate::renderer::ui_text::ELLIPSIS;
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::workspace::Workspace;
@@ -244,6 +247,25 @@ pub struct SshModeRequest {
     pub id: u64,
     /// `user@hostname`.
     pub host: String,
+    /// The `user@host` of the connection `ssh` runs on, `None` from the local shell.
+    pub from: Option<Arc<str>>,
+}
+
+/// Longest `user@host` shown, in characters.
+const MAX_SHOWN_HOST_LEN: usize = 64;
+
+/// `host` as the dialog names it: a long one loses its middle, as both the user and the
+/// end of the host name tell where it is.
+fn shown_host(host: &str) -> String {
+    let count = host.chars().count();
+    if count <= MAX_SHOWN_HOST_LEN {
+        return host.to_owned();
+    }
+    let head = MAX_SHOWN_HOST_LEN / 2;
+    let tail = MAX_SHOWN_HOST_LEN - head - 1;
+    let start = host.chars().take(head);
+    let end = host.chars().skip(count - tail);
+    start.chain([ELLIPSIS]).chain(end).collect()
 }
 
 impl SshModeRequest {
@@ -338,6 +360,10 @@ pub struct PreviewBox {
 pub struct DialogLayout {
     pub rect: Rect,
     pub title: UiText,
+    /// Who asks, on its own line under the title, when it is not the local shell.
+    pub origin: Option<UiText>,
+    /// Top of `origin`.
+    pub origin_y: f32,
     pub message: UiText,
     /// The message only explains the title: drawn dimmed.
     pub secondary_message: bool,
@@ -360,6 +386,7 @@ pub struct DialogLayout {
 /// What a dialog says, before it is placed.
 struct Content {
     title: UiText,
+    origin: Option<UiText>,
     message: UiText,
     secondary_message: bool,
     /// The buttons, left to right.
@@ -412,6 +439,7 @@ impl DialogLayout {
     ) -> Self {
         let content = Content {
             title: dialog.title(lang),
+            origin: None,
             message: dialog.message(lang),
             secondary_message: false,
             answers: dialog
@@ -443,7 +471,11 @@ impl DialogLayout {
             (SshMode::Cache, Msg::SshKeepCache),
         ];
         let content = Content {
-            title: i18n::text(lang, &Msg::SshDialogTitle(request.host.clone())),
+            title: i18n::text(lang, &Msg::SshDialogTitle(shown_host(&request.host))),
+            origin: request
+                .from
+                .as_deref()
+                .map(|from| i18n::text(lang, &Msg::SshDialogOrigin(shown_host(from)))),
             message: i18n::text(lang, &Msg::SshDialogMessage),
             secondary_message: true,
             answers: answers
@@ -470,6 +502,7 @@ impl DialogLayout {
         ];
         let content = Content {
             title: i18n::text(lang, &Msg::ReplaceLayoutTitle(name.to_owned())),
+            origin: None,
             message: i18n::text(lang, &Msg::ReplaceLayoutMessage),
             secondary_message: true,
             answers: answers
@@ -514,6 +547,7 @@ impl DialogLayout {
         };
         let content = Content {
             title: request.title(lang),
+            origin: None,
             message: request.message(lang),
             secondary_message: true,
             answers: vec![
@@ -543,6 +577,7 @@ impl DialogLayout {
     ) -> Self {
         let Content {
             title,
+            origin,
             message,
             secondary_message,
             answers: labels,
@@ -578,8 +613,11 @@ impl DialogLayout {
             0.0
         };
 
+        // The line of the origin, with the gap below it.
+        let origin_row = if origin.is_some() { line + gap } else { 0.0 };
+
         // Height of everything but the preview.
-        let fixed = 2.0 * padding + 2.0 * line + 3.0 * gap + check_row + button_height;
+        let fixed = 2.0 * padding + 2.0 * line + 3.0 * gap + origin_row + check_row + button_height;
         // The preview shows the lines the window has room for, and counts the others.
         let preview = preview.and_then(|content| {
             let PreviewContent {
@@ -635,6 +673,7 @@ impl DialogLayout {
             .map_or(0.0, |&(.., height)| height + 2.0 * gap);
 
         let content = measure(&title)
+            .max(origin.as_ref().map_or(0.0, |origin| measure(origin)))
             .max(measure(&message))
             .max(buttons_width)
             .max(check_width)
@@ -654,7 +693,8 @@ impl DialogLayout {
         };
 
         let title_y = rect.y + padding;
-        let message_y = (title_y + line + gap).round();
+        let origin_y = (title_y + line + gap).round();
+        let message_y = (origin_y + origin_row).round();
         let button_y = rect.y + rect.height - padding - button_height;
         let mut right = rect.x + rect.width - padding;
         let mut buttons: Vec<Button> = labels
@@ -727,6 +767,8 @@ impl DialogLayout {
         Self {
             rect,
             title,
+            origin,
+            origin_y,
             message,
             secondary_message,
             text_x,

@@ -665,10 +665,15 @@ fn dialog(dialog: &DialogLayout, colors: &UiColors, srgb_target: bool, ui: &mut 
     } else {
         text
     };
-    for (line, y, line_color) in [
-        (&dialog.title, dialog.title_y, text),
-        (&dialog.message, dialog.message_y, message),
-    ] {
+    let origin = dialog
+        .origin
+        .as_ref()
+        .map(|origin| (origin, dialog.origin_y, text));
+    for (line, y, line_color) in [(&dialog.title, dialog.title_y, text)]
+        .into_iter()
+        .chain(origin)
+        .chain([(&dialog.message, dialog.message_y, message)])
+    {
         ui.overlay_texts.push(UiTextItem {
             text: line.to_string(),
             x: dialog.text_x,
