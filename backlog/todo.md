@@ -4,11 +4,11 @@
 
 ## Accélérer le développement des features ·  [overview](features/dev-speed/overview.md)
 
-_tâches créées, voir [technical.md](features/dev-speed/technical.md)_ — 0/3 tasks done
+_tâches créées, voir [technical.md](features/dev-speed/technical.md)_ — 1/3 tasks done
 
 | Done | Issue                                                       | Title                                                                     | Blocked by |
 |------|-------------------------------------------------------------|---------------------------------------------------------------------------|------------|
-| [ ]  | [#536](https://github.com/marmotz/graphene-term/issues/536) | refactor(tests): move unit tests out of the source files                  | —          |
+| [x]  | [#536](https://github.com/marmotz/graphene-term/issues/536) | refactor(tests): move unit tests out of the source files                  | —          |
 | [ ]  | [#537](https://github.com/marmotz/graphene-term/issues/537) | docs(agents): translate and run the full checks at the end of each ticket | —          |
 | [ ]  | [#538](https://github.com/marmotz/graphene-term/issues/538) | feat(implement-issues): run each issue in a fresh subagent                | —          |
 
