@@ -68,6 +68,11 @@ geöffnet. Von Programmen gesetzte Links können jedes andere Schema verwenden (
 `vscode:`...), sofern Ihr Desktop es öffnen kann; erkannte URLs sind auf die vier
 obigen Schemata beschränkt.
 
+In der Ausgabe eines anderen Rechners (eine SSH-Sitzung oder der Block eines
+[integrierten `ssh`](command-blocks.md#ssh-sitzungen)) ist ein `file:`-Link kein Link:
+Er würde eine Datei Ihres Rechners öffnen, die der andere auswählt. Andere Links
+funktionieren dort.
+
 ## Dateipfade
 
 Der Pfad einer vorhandenen Datei in der Ausgabe, etwa `src/main.rs:12:5` in der Meldung
@@ -82,7 +87,9 @@ Klicks wie bei Links.
 - Ein Pfad mit Leerzeichen wird in Anführungszeichen erkannt oder mit durch `\`
   maskierten Leerzeichen.
 - In einer SSH-Sitzung (`ssh`, `mosh`...), wo der Pfad eine Datei eines anderen Rechners
-  nennt, und in der Befehlszeile, die Sie tippen, wird nichts erkannt.
+  nennt, und in der Befehlszeile, die Sie tippen, wird nichts erkannt. Das gilt auch für
+  das, was das [integrierte `ssh`](command-blocks.md#ssh-sitzungen) in seinem eigenen
+  Block ausgibt, etwa die Begrüßung des Hosts, selbst wenn es über einen Alias startet.
 - Andere Formen wie `datei(12,5)` öffnen die Datei, ohne zur Zeile zu springen.
 
 Graphene wählt die Anwendung in dieser Reihenfolge, für Pfade und `file:`-Links:

@@ -1689,6 +1689,8 @@ pub enum Msg {
     // Dialog asking how to integrate the shell of an `ssh` host.
     /// Title, naming the `user@host`.
     SshDialogTitle(String),
+    /// The `user@host` the request comes from, under the title.
+    SshDialogOrigin(String),
     SshDialogMessage,
     SshKeepCache,
     SshNoTrace,
@@ -2858,6 +2860,10 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::SshDialogTitle(host) => {
             args.set("host", host.as_str());
             "ssh-dialog-title"
+        }
+        Msg::SshDialogOrigin(host) => {
+            args.set("host", host.as_str());
+            "ssh-dialog-origin"
         }
         Msg::SshDialogMessage => "ssh-dialog-message",
         Msg::SshKeepCache => "ssh-keep-cache",

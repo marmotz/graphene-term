@@ -965,6 +965,7 @@ fn the_ssh_dialog_dims_its_explanation_and_highlights_the_default() {
         pane: PaneId(1),
         id: 1,
         host: "deploy@prod".to_owned(),
+        from: None,
     };
     let metrics = UiMetrics {
         line_height: 18.0,
@@ -994,6 +995,49 @@ fn the_ssh_dialog_dims_its_explanation_and_highlights_the_default() {
     assert_eq!(ui.overlay_texts[0].color, color(DIALOG_TEXT));
     assert_eq!(ui.overlay_texts[1].color, color(colors.tab_inactive_text));
     assert_eq!(ui.overlay_texts.len(), 5);
+}
+
+#[test]
+fn the_ssh_dialog_draws_the_origin_between_the_title_and_the_explanation() {
+    use crate::i18n::Lang;
+    use crate::renderer::chrome::dialog::SshModeRequest;
+    let colors = UiColors {
+        palette_background: DIALOG_BACKGROUND,
+        palette_text: DIALOG_TEXT,
+        ..tab_colors()
+    };
+    let request = SshModeRequest {
+        pane: PaneId(1),
+        id: 1,
+        host: "deploy@db".to_owned(),
+        from: Some("deploy@prod".into()),
+    };
+    let metrics = UiMetrics {
+        line_height: 18.0,
+        scale: 1.0,
+    };
+    let dialog = DialogLayout::ssh(
+        &request,
+        Lang::EnUs,
+        area(0.0, 0.0, 1400.0, 600.0),
+        metrics,
+        |t| t.chars().count() as f32 * 8.0,
+    );
+    let ui = build(
+        &two_columns(),
+        Some(PaneId(1)),
+        &[],
+        None,
+        Some(Overlay::Dialog(&dialog)),
+        &colors,
+        false,
+    );
+    let origin = &ui.overlay_texts[1];
+    assert_eq!(origin.text, "Requested from deploy@prod");
+    // Not dimmed like the explanation below it.
+    assert_eq!(origin.color, gpu_color(DIALOG_TEXT, false));
+    assert!(ui.overlay_texts[0].y < origin.y && origin.y < ui.overlay_texts[2].y);
+    assert_eq!(ui.overlay_texts.len(), 6);
 }
 
 #[test]

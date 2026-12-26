@@ -49,6 +49,7 @@ fn layout() -> Layout {
                 }],
                 editor: Some("vim".into()),
                 tmux_control: true,
+                links: Vec::new(),
                 tmux_font_offset: 1.5,
             }),
             None,
@@ -69,6 +70,22 @@ fn a_pane_layout_of_an_older_version_is_still_read() {
     assert_eq!(pane.editor, None);
     assert!(!pane.tmux_control && pane.tmux_font_offset == 0.0);
     assert_eq!(pane.folded, [1]);
+    assert!(pane.links.is_empty());
+}
+
+#[test]
+fn the_ssh_connections_of_a_pane_come_back_from_the_blob() {
+    let link: Link = serde_json::from_str(
+        r#"{"id":1,"token":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","parent":null,
+            "host":"me@prod","home":"/home/me","closed":false}"#,
+    )
+    .unwrap();
+    let mut layout = layout();
+    layout.panes[0].as_mut().unwrap().links = vec![link.clone()];
+    let read = Layout::from_blob(&layout.to_blob()).unwrap();
+    assert_eq!(read.panes[0].as_ref().unwrap().links, [link]);
+    // Its token stays out of the logs.
+    assert!(!format!("{:?}", read.panes[0].as_ref().unwrap().links).contains("aaaa"));
 }
 
 #[test]

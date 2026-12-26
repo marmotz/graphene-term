@@ -5,12 +5,12 @@ fn saving_the_marks_of_a_pane_does_not_deadlock() {
     let (sender, receiver) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let timeline = Mutex::new(Timeline::new(100));
-        let _ = sender.send(saved_marks(&timeline));
+        let _ = sender.send(saved_state(&timeline));
     });
     let marks = receiver
         .recv_timeout(std::time::Duration::from_secs(5))
         .expect("the timeline must be locked once");
-    assert_eq!(marks, (Vec::new(), Vec::new()));
+    assert_eq!(marks, (Vec::new(), Vec::new(), Vec::new()));
 }
 
 #[test]

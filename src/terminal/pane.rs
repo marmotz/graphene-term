@@ -692,10 +692,23 @@ impl Pane {
     pub fn link_at(&self, source: RowSource, point: Point) -> Option<Link> {
         let term = self.terminal.term.lock();
         let timeline = lock(&self.terminal.timeline);
-        match source {
+        let link = match source {
             RowSource::Live => links::link_at(&*term, point),
             source => view::frozen_term(&timeline, source).and_then(|t| links::link_at(t, point)),
-        }
+        }?;
+        let blocked = path_lookup::blocks_link(&timeline, source, &link, || {
+            self.terminal.foreground_program()
+        });
+        (!blocked).then_some(link)
+    }
+
+    /// Whether `link` of the grid shown by `source` must not be opened (see
+    /// [`path_lookup::blocks_link`]).
+    pub fn blocks_link(&self, source: RowSource, link: &Link) -> bool {
+        let timeline = lock(&self.terminal.timeline);
+        path_lookup::blocks_link(&timeline, source, link, || {
+            self.terminal.foreground_program()
+        })
     }
 
     /// The path lookup of the cell at `point` of the grid shown by `source` (see

@@ -285,6 +285,7 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::TipViaPalette => 162,
         Msg::PasteCleaned => 395,
         Msg::HiddenCharactersRefused(_) => 396,
+        Msg::SshDialogOrigin(_) => 397,
         Msg::WhatsNewTitle => 164,
         Msg::WhatsNewSince(_) => 165,
         Msg::WhatsNewAll => 166,
@@ -418,7 +419,7 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::ViewSettings => 394,
     }
 }
-const VARIANT_COUNT: usize = 397;
+const VARIANT_COUNT: usize = 398;
 
 /// Every entry of a choice list, by list, through an exhaustive match: a new kind
 /// fails to compile here until it is listed.
@@ -963,6 +964,7 @@ fn all_messages() -> Vec<Msg> {
         Msg::StopAll,
         Msg::DontAskAgain,
         Msg::SshDialogTitle("deploy@prod".into()),
+        Msg::SshDialogOrigin("me@bastion".into()),
         Msg::SshDialogMessage,
         Msg::SshKeepCache,
         Msg::SshNoTrace,

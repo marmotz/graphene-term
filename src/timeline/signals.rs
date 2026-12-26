@@ -2,7 +2,8 @@
 //! clears, in the PTY byte stream.
 //!
 //! The shell hooks tell Graphene when a command starts and ends with a private OSC
-//! carrying the session token:
+//! carrying the session token, or on a host reached by `ssh` the token of that
+//! connection ([`Origin`]):
 //!
 //! ```text
 //! ESC ] 6973 ; <token> ; start ; <command line, base64> ST
@@ -68,6 +69,17 @@ const BEL: u8 = 0x07;
 const CAN: u8 = 0x18;
 const SUB: u8 = 0x1a;
 
+/// Whose token a signal carries: what it may do depends on it
+/// (see [`crate::timeline::ssh`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Origin {
+    /// The session token, which never leaves this machine.
+    Local,
+    /// The token of an `ssh` connection, held by the host it reaches. Nothing says yet
+    /// that such a connection exists.
+    Connection(String),
+}
+
 /// A block signal sent by the shell hooks.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Signal {
@@ -93,8 +105,14 @@ pub enum Signal {
     },
     /// The typed line is put aside: the command line is empty.
     Stashed,
-    /// The `ssh` wrapper asks for the integration mode of `host` (`user@host`).
-    SshMode { id: u64, host: String },
+    /// The `ssh` wrapper asks for the integration mode of `host` (`user@host`), and
+    /// announces the token it gives the host. `token` is `None` from a wrapper which
+    /// predates these tokens.
+    SshMode {
+        id: u64,
+        host: String,
+        token: Option<String>,
+    },
     /// The shell integration runs on `host`, whose home directory is `home`.
     Enter { id: u64, host: String, home: String },
     /// The connection `id` ended, with the exit status of `ssh` when given.
@@ -130,7 +148,7 @@ pub enum Chunk<'a> {
     /// Bytes to hand to the parser, in order.
     Bytes(&'a [u8]),
     /// A signal whose sequence ends with the previous `Bytes` chunk.
-    Signal(Signal),
+    Signal(Origin, Signal),
     /// `CSI 2 J` or `CSI 3 J`, ending with the previous `Bytes` chunk.
     Clear,
     /// A notification whose sequence ends with the previous `Bytes` chunk.
@@ -150,7 +168,7 @@ pub enum Chunk<'a> {
 
 /// What a finished sequence reports.
 enum Event {
-    Signal(Signal),
+    Signal(Origin, Signal),
     Clear,
     Notify(Notice),
     Progress(ProgressReport),
@@ -181,8 +199,10 @@ enum State {
 /// reads.
 #[derive(Debug)]
 pub struct Scanner {
-    /// `6973;<token>;`: the prefix of every signal of this session.
+    /// `6973;`: the prefix of every signal; empty without a session token.
     prefix: Vec<u8>,
+    /// The session token.
+    token: String,
     state: State,
     payload: Vec<u8>,
     /// The signal payload went over [`MAX_SIGNAL_LEN`]: the rest was dropped.
@@ -192,16 +212,17 @@ pub struct Scanner {
 }
 
 impl Scanner {
-    /// A scanner reporting only the signals carrying `token`. An empty token matches
-    /// no signal. Notifications and progress carry no token and are always reported.
+    /// A scanner reporting the signals of the session of `token`, and those carrying
+    /// the token of a connection. An empty token matches no signal. Notifications and progress carry no token and are always reported.
     pub fn new(token: &str) -> Self {
         let prefix = if token.is_empty() {
             Vec::new()
         } else {
-            format!("{GRAPHENE_OSC};{token};").into_bytes()
+            format!("{GRAPHENE_OSC};").into_bytes()
         };
         Self {
             prefix,
+            token: token.to_owned(),
             state: State::Ground,
             payload: Vec::new(),
             overflowed: false,
@@ -352,7 +373,7 @@ impl Scanner {
         }
     }
 
-    /// Whether the payload collected so far is a signal of this session.
+    /// Whether the payload collected so far is a block signal.
     fn is_signal(&self) -> bool {
         !self.prefix.is_empty() && self.payload.starts_with(&self.prefix)
     }
@@ -366,7 +387,7 @@ impl Scanner {
     /// Ends the current OSC and parses its payload.
     fn finish(&mut self) -> Option<Event> {
         let event = if self.is_signal() {
-            parse(&self.payload[self.prefix.len()..], self.overflowed).map(Event::Signal)
+            self.signal()
         } else if let Some(report) = parse_progress(&self.payload) {
             Some(Event::Progress(report))
         } else {
@@ -374,6 +395,29 @@ impl Scanner {
         };
         self.reset();
         event
+    }
+
+    /// The signal of the collected payload, `6973;<token>;...`, with its origin.
+    fn signal(&self) -> Option<Event> {
+        let rest = &self.payload[self.prefix.len()..];
+        let end = rest.iter().position(|&byte| byte == b';')?;
+        let (token, rest) = (&rest[..end], &rest[end + 1..]);
+        let origin = if token == self.token.as_bytes() {
+            Origin::Local
+        } else {
+            Origin::Connection(ssh::connection_token(token)?)
+        };
+        let signal = parse(rest, self.overflowed)?;
+        // A host must never get the session token.
+        if let Signal::SshMode {
+            token: Some(announced),
+            ..
+        } = &signal
+            && *announced == self.token
+        {
+            return None;
+        }
+        Some(Event::Signal(origin, signal))
     }
 }
 
@@ -409,7 +453,7 @@ impl<'a> Iterator for Split<'_, 'a> {
     fn next(&mut self) -> Option<Chunk<'a>> {
         if let Some(event) = self.pending.take() {
             return Some(match event {
-                Event::Signal(signal) => Chunk::Signal(signal),
+                Event::Signal(origin, signal) => Chunk::Signal(origin, signal),
                 Event::Clear => Chunk::Clear,
                 Event::Notify(notice) => Chunk::Notify(notice),
                 Event::Progress(report) => Chunk::Progress(report),

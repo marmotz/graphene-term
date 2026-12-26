@@ -83,6 +83,9 @@ Der Dialog bietet **Im Cache behalten** (`Enter`), **Ohne Spuren** und **Deaktiv
 an und merkt sich die Wahl in der Konfiguration. `Escape` verbindet ohne Integration und
 merkt sich nichts.
 
+Wurde das `ssh` von einem Host aus gestartet, sagt das eine Zeile unter dem Titel:
+**Angefordert von user@host**.
+
 ## Blöcke
 
 Jeder Block ist eine Karte mit dem Prompt und dem eingegebenen Befehl, dann seiner

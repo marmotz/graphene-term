@@ -62,6 +62,10 @@ opened: only files on your own machine are. Links set by programs may use any ot
 scheme (`ssh:`, `vscode:`...), as long as your desktop knows how to open it; detected
 URLs are limited to the four schemes above.
 
+In the output of another machine (an SSH session, or the block of an
+[integrated `ssh`](command-blocks.md#ssh-sessions)), a `file:` link is not a link at all:
+it would open a file of your machine chosen by the other one. Other links work there.
+
 ## File paths
 
 The path of an existing file shown in the output, such as `src/main.rs:12:5` in the
@@ -75,7 +79,9 @@ under the pointer and opens at its line. The same clicks as for links apply.
   shell.
 - A path with spaces is recognized between quotes, or with its spaces escaped by `\`.
 - Nothing is detected in an SSH session (`ssh`, `mosh`...), where the path names a file
-  of another machine, nor in the command line you are typing.
+  of another machine, nor in the command line you are typing. The same goes for what
+  the [integrated `ssh`](command-blocks.md#ssh-sessions) prints in its own block, such as
+  the welcome message of the host, even when you start it through an alias.
 - Other forms such as `file(12,5)` open the file without going to the line.
 
 Graphene chooses the application in this order, for paths and `file:` links:

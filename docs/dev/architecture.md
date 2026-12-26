@@ -254,7 +254,7 @@ src/
     journal.rs       per-pane journal of the server: raw output ring in absolute offsets, trim, 64
                      MiB cap cut at a newline, patch, protected ranges kept as segments (pure)
     layout.rs        layout blob of a window kept by the server: saved window and, per pane, its
-                     server pane, block token, folds and editor (pure)
+                     server pane, block token, folds, editor and `ssh` connections (pure)
     protocol.rs      window <-> `graphene --mux` server protocol: frames, JSON control messages, raw
                      pane streams, incremental FrameDecoder (pure)
     server/
@@ -1525,8 +1525,8 @@ Renderer::render(pane frames, interface rects)
   blocks, after which the output is continuous. Blocks can thus go from the middle of
   the timeline, even below the view: `view::follow` then takes the block at the top of
   the view as its reference, instead of the block that was current.
-- Remote sessions (`timeline/ssh.rs`): five more signals carry a session over `ssh`, with
-  the same token. `enter;<id>;<user@host>;<home>` ends the running block as a success,
+- Remote sessions (`timeline/ssh.rs`): five more signals carry a session over `ssh`.
+  `enter;<id>;<user@host>;<home>` ends the running block as a success,
   without a `CommandFinished` notice, pushes a level (`Timeline::levels`, read by
   `Timeline::remote`) and opens a block at the prompt. `leave;<id>;<status>` ends the
   current block (with the status of `ssh` when a command runs, as empty at the prompt)
@@ -1534,10 +1534,54 @@ Renderer::render(pane frames, interface rects)
   ignored. `cwd;<path>` (at most 4096 bytes) sets the directory of the innermost level
   and of the current block: `Block::directory` at the prompt, `Block::end_directory`
   while the command runs. Each block records
-  the host of the level it was opened in (`Block::host`). `ssh-mode;<id>;<user@host>` and
-  `unsupported;<user@host>;<reason>` are queued as `SshEvent`s for the UI thread, which
-  answers the former (see below) and shows a banner for the latter; a journal replay
+  the host of the level it was opened in (`Block::host`).
+  `ssh-mode;<id>;<user@host>;<connection token>` and
+  `unsupported;<user@host>;<reason>` (reason cut at 64 characters, without control or
+  invisible characters) are queued as `SshEvent`s for the UI thread, which
+  answers the former (see below) and shows a banner for the latter. A mode request carries
+  `from`, the host of the connection which signed it (none from the local shell), that the
+  dialog names under its title; announced hosts lose their control and invisible
+  characters, and the dialog cuts the middle of a long one. A journal replay
   rebuilds the levels and drops the events. Text fields are base64, numbers decimal.
+  An `ssh-mode` also marks the current block (`Block::remote_output`), where no path is
+  detected: `ssh` started through an alias is not recognized from the command line, and a
+  host may never send `enter`. A replayed announce marks its block again; a refused one
+  does not, except for want of room in the registry.
+  `path_lookup::blocks_link` applies the same notion of remote output to `file:` links:
+  `Pane::link_at` drops them there, and `open_link` checks it again for the hint mode.
+- Signal origins: a host never gets the session token. The wrapper draws a token of 32
+  hex characters for each connection, announces it in `ssh-mode`, signed with the token
+  of its own shell, and gives only that one to the host; `leave` keeps the token of the
+  shell. `Scanner` reports each signal with its `Origin`: `Local` for the session token,
+  `Connection(token)` for any other token of that form (none without a session token),
+  and drops an `ssh-mode` announcing the session token. The registry is
+  `Timeline::links`, not the scanner, which tmux panes recreate: id, token, parent,
+  host and whether it ended. `Timeline::permits` applies this table before any signal; a
+  token unknown or ended does nothing.
+
+  | Signal | Session token | Token of the connection `c` |
+  |---|---|---|
+  | `start`, `duration`, `end`, `cancel`, `prompt`, `stashed`, `cwd` | always | current level is `c` or opened from it |
+  | `ssh-mode` | always | same, recorded as a child of `c` |
+  | `enter <id>` | always (shells opened before connection tokens) | `id` is `c`, not entered yet |
+  | `leave <id>` | always | `id` was opened from `c` |
+  | `unsupported` | always | always, with the host of `c` |
+  | `env` | outside remote levels | never |
+
+  `ssh-mode` is ignored when its id or token is already recorded, `leave` ends the
+  connection and those opened from it, and a level takes the host of its connection,
+  not the one `enter` carries. A pane records at most 64 connections (`MAX_LINKS`), of
+  hosts cut at 512 characters: a new one then replaces the oldest ended one from which no
+  other was opened, and is ignored when there is none.
+- Connections across a reattach: the window layout keeps them (`PaneLayout::links`, with
+  their tokens, `Timeline::saved_links`), since the journal replayed may start after
+  their `ssh-mode` and `enter`. `PaneOutput::begin_replay` gives them back
+  (`Timeline::restore_links`), all open. During that replay only, a signal of a
+  connection which entered but has no level first rebuilds it and the levels around it
+  (`Timeline::rebuild_for`, with the saved host and home; the directory comes with the
+  next `cwd`), as does the local `leave` of one. At its end (`set_replaying`), the ended
+  ones are closed again with their levels, and the levels of the last open one are
+  rebuilt even if the replay holds no signal of it. `Link` hides its token from `Debug`.
 - A remote block's card names its `user@host` (`Card::host`, `scene::host_labels`):
   small dim text at the right of its first row, cut at a quarter of the card and left out
   when the command reaches it. While a level is open and no program set a title, the pane
@@ -1551,7 +1595,7 @@ Renderer::render(pane frames, interface rects)
   line only when answered, so a dialog another overlay replaced comes back; the
   requests of closed panes are dropped, and those a choice settles are answered at once.
 - Each hook script defines an `ssh` function, unless the user has one, which runs
-  `shell-integration/ssh/graphene-ssh` (POSIX sh) with the session token and the folder
+  `shell-integration/ssh/graphene-ssh` (POSIX sh) with the token of the shell and the folder
   of the scripts (`GRAPHENE_INTEGRATION_DIR`, kept like the token); `command ssh`
   bypasses it. The hooks also send `cwd` before each `prompt` and
   before each `start`, so that a block keeps the directory its command ran in, and again
@@ -1567,7 +1611,7 @@ Renderer::render(pane frames, interface rects)
   `ssh-mode` and reads `ESC ] 6973 ; <id> ; <mode> ST` on the terminal, with `mode` among
   `cache`, `ephemeral`, `off` and `ask` (a dialog is open, the real answer follows). It
   waits 3 seconds for the first answer, without limit after `ask`; no answer or `off`
-  runs plain `ssh`.
+  runs plain `ssh`, as does a connection token which cannot be drawn.
   It then runs `ssh -t` with the remote command and sends `leave` with the status of
   `ssh`.
 - The remote command is one line, `exec sh -c '...'`, without `'`, `\` nor `!` so that
@@ -2624,7 +2668,8 @@ or on the multiplexing server, is its **control pane**. Each tmux window is a ta
   replay opens at the first one and ends with `Replay`, under one `ReplayGate`. Each
   range is parsed at its own offset (`Timeline::start_at`, which starts the current
   block and the remote levels afresh after a gap), with inline images off. At its end,
-  an open synchronized update is flushed, the alternate screen left, and a block still
+  an open synchronized update is flushed, the alternate screen left, the remote levels
+  dropped (`Timeline::end_kept_range`), and a block still
   open closed as `Cancelled` (`Timeline::close_unfinished`: a line abandoned with Ctrl+C
   whose `prompt` came before the range, so that its `cancel` is ignored). No full reset
   then: the terminal is fresh, and a reset could drop the images of the ranges.

@@ -7,6 +7,7 @@ const TOKEN: &str = "0123456789abcdef0123456789abcdef";
 #[derive(Debug, PartialEq, Eq)]
 enum Seen {
     Signal(Signal),
+    Remote(String, Signal),
     Clear,
     Notify(Notice),
     Progress(ProgressReport),
@@ -24,7 +25,8 @@ fn scan(reads: &[&[u8]]) -> (Vec<u8>, Vec<Seen>) {
         for chunk in scanner.split(read) {
             match chunk {
                 Chunk::Bytes(b) => bytes.extend_from_slice(b),
-                Chunk::Signal(s) => seen.push(Seen::Signal(s)),
+                Chunk::Signal(Origin::Local, s) => seen.push(Seen::Signal(s)),
+                Chunk::Signal(Origin::Connection(token), s) => seen.push(Seen::Remote(token, s)),
                 Chunk::Clear => seen.push(Seen::Clear),
                 Chunk::Notify(n) => seen.push(Seen::Notify(n)),
                 Chunk::Progress(p) => seen.push(Seen::Progress(p)),
@@ -138,18 +140,57 @@ fn signal_follows_the_bytes_of_its_sequence() {
         chunks,
         [
             Chunk::Bytes(&end.as_bytes()[..end.len() - 2]),
-            Chunk::Signal(Signal::End { status: Some(0) }),
+            Chunk::Signal(Origin::Local, Signal::End { status: Some(0) }),
             Chunk::Bytes(b"cd"),
         ]
     );
 }
 
 #[test]
-fn wrong_or_missing_token_is_passed_through() {
+fn a_connection_token_is_reported_as_the_origin() {
     let other = "ffffffffffffffffffffffffffffffff";
+    let stream = format!("\x1b]6973;{other};end;0\x07\x1b]6973;{TOKEN};end;1\x07");
+    assert_eq!(
+        events(&[stream.as_bytes()]),
+        [
+            Seen::Remote(other.to_owned(), Signal::End { status: Some(0) }),
+            ended(Some(1)),
+        ]
+    );
+}
+
+#[test]
+fn a_long_signal_of_a_connection_is_collected() {
+    let other = "ffffffffffffffffffffffffffffffff";
+    let command = "x".repeat(MAX_COMMAND_LEN);
     let stream = format!(
-        "\x1b]6973;{other};end;0\x07\x1b]6973;;end;0\x07\x1b]6973;end;0\x07\
-             \x1b]6973;{TOKEN}x;end;0\x07"
+        "\x1b]6973;{other};start;{}\x07",
+        encode_base64(command.as_bytes())
+    );
+    assert_eq!(
+        events(&[stream.as_bytes()]),
+        [Seen::Remote(other.to_owned(), Signal::Start { command })]
+    );
+}
+
+#[test]
+fn an_announce_of_the_session_token_is_dropped() {
+    let other = "ffffffffffffffffffffffffffffffff";
+    let host = encode_base64(b"me@prod");
+    let stream = format!(
+        "\x1b]6973;{TOKEN};ssh-mode;7;{host};{TOKEN}\x07\
+             \x1b]6973;{other};ssh-mode;7;{host};{TOKEN}\x07"
+    );
+    assert!(events(&[stream.as_bytes()]).is_empty());
+}
+
+#[test]
+fn wrong_or_missing_token_is_passed_through() {
+    let short = "f".repeat(31);
+    let upper = "F".repeat(32);
+    let stream = format!(
+        "\x1b]6973;{short};end;0\x07\x1b]6973;{upper};end;0\x07\x1b]6973;;end;0\x07\
+             \x1b]6973;end;0\x07\x1b]6973;{TOKEN}x;end;0\x07"
     );
     assert!(events(&[stream.as_bytes()]).is_empty());
 }
@@ -160,6 +201,12 @@ fn empty_token_matches_nothing() {
     assert!(
         scanner
             .split(b"\x1b]6973;;end;0\x07")
+            .all(|chunk| matches!(chunk, Chunk::Bytes(_)))
+    );
+    let other = format!("\x1b]6973;{TOKEN};end;0\x07");
+    assert!(
+        scanner
+            .split(other.as_bytes())
             .all(|chunk| matches!(chunk, Chunk::Bytes(_)))
     );
 }

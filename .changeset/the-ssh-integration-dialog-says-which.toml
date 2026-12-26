@@ -1,0 +1,22 @@
+type = "change"
+guide = "command-blocks.md#ssh-sessions"
+
+en = """
+The SSH integration dialog says which host the request comes from when ssh was started from a remote host.
+"""
+
+fr = """
+Le dialogue d’intégration SSH indique de quel hôte vient la demande quand ssh a été lancé depuis un hôte distant.
+"""
+
+es = """
+El diálogo de integración SSH indica de qué host viene la solicitud cuando ssh se ha iniciado desde un host remoto.
+"""
+
+de = """
+Der Dialog zur SSH-Integration nennt den Host, von dem die Anfrage kommt, wenn ssh von einem entfernten Host aus gestartet wurde.
+"""
+
+it = """
+La finestra di integrazione SSH indica da quale host proviene la richiesta quando ssh è stato avviato da un host remoto.
+"""

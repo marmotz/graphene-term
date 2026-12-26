@@ -45,6 +45,7 @@ use crate::terminal::pty::{Msg, OutputReader, PtyLoop};
 use crate::terminal::tmux::{Gateway, GatewayHandle, TmuxEvent};
 use crate::timeline::Timeline;
 use crate::timeline::shell_integration;
+use crate::timeline::ssh::Link;
 
 /// Identifies a pane, and so the terminal running in it, for the whole session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -656,6 +657,7 @@ impl Terminal {
                     folds: Vec::new(),
                     bookmarks: Vec::new(),
                     tmux_control: false,
+                    links: Vec::new(),
                 };
                 let current_dir = std::env::current_dir()
                     .inspect_err(|error| log::debug!("cannot read the current folder: {error}"))
@@ -730,6 +732,7 @@ impl Terminal {
                 folds: saved.folded.clone(),
                 bookmarks: saved.bookmarks.clone(),
                 tmux_control: saved.tmux_control,
+                links: saved.links.clone(),
             },
         );
         Self {
@@ -883,7 +886,7 @@ impl Terminal {
                 token,
                 ..
             } => {
-                let (folded, bookmarks) = saved_marks(&self.timeline);
+                let (folded, bookmarks, links) = saved_state(&self.timeline);
                 Some(crate::mux::layout::PaneLayout {
                     pane: *pane,
                     token: token.clone(),
@@ -894,6 +897,7 @@ impl Terminal {
                     tmux_control: self.tmux.active(),
                     // Of the session of the pane, not of its terminal.
                     tmux_font_offset: 0.0,
+                    links,
                 })
             }
         }
@@ -1137,8 +1141,9 @@ fn shell_name(launch: &Launch, user: &ShellUser) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// The folded blocks and the bookmarks to save in the window layout, read under one lock.
-fn saved_marks(timeline: &Mutex<Timeline>) -> (Vec<u64>, Vec<BookmarkLayout>) {
+/// The folded blocks, the bookmarks and the `ssh` connections to save in the window
+/// layout, read under one lock.
+fn saved_state(timeline: &Mutex<Timeline>) -> (Vec<u64>, Vec<BookmarkLayout>, Vec<Link>) {
     let timeline = timeline
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -1147,7 +1152,7 @@ fn saved_marks(timeline: &Mutex<Timeline>) -> (Vec<u64>, Vec<BookmarkLayout>) {
         .into_iter()
         .map(|(opened, name)| BookmarkLayout { opened, name })
         .collect();
-    (timeline.folded_offsets(), bookmarks)
+    (timeline.folded_offsets(), bookmarks, timeline.saved_links())
 }
 
 /// The environment of a remote pane: this window's (`vars`), as a local PTY inherits

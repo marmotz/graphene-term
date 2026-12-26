@@ -830,8 +830,20 @@ as the kitty `ssh` kitten does, would hide them from `ps` but needs the bootstra
 read 40 KiB from a raw terminal. The wrapper and the bootstrap are POSIX sh, not Rust:
 they also run on every nested host, where Graphene does not exist. The package travels
 on each connection in both modes, since knowing whether a cache exists would take a
-first connection. The session token shows in `ps` on the host for a moment: it only
-guards against accidental signals (`cat` of a file), it does not authenticate.
+first connection.
+
+A host only gets a token drawn for its connection, never the session token, and the
+timeline decides what each token may do: what a host sends acts on its own connection and
+on those opened from it. The wrapper draws it and announces it in `ssh-mode`, since
+deriving it from the session token would need cryptography in sh. It stays in the
+arguments of the local `ssh`, visible in `ps`, for as long as the connection lasts, and
+goes through the remote command on the host. Sending it through the terminal instead
+would make the bootstrap more fragile, and all it allows is to draw blocks for that
+connection. The window layout keeps the connections of each pane, tokens included, beside
+the session token it already holds: the server keeps it in memory, sends it over its
+socket and hands it over in a `memfd`, never in a file. Restoring them is what lets a
+replay cut after the start of a connection keep its integration. Their number is bounded,
+for a host announces as many as it wants.
 
 ### Dropped files under Wayland: our own data device
 

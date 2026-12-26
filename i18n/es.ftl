@@ -688,6 +688,7 @@ stop-all = Detener todo
 dont-ask-again = No volver a preguntar
 
 ssh-dialog-title = Integración del shell en { $host }
+ssh-dialog-origin = Solicitado desde { $host }
 ssh-dialog-message = Bloques de comandos en este host. La elección se recuerda; Esc conecta sin ellos.
 ssh-keep-cache = Guardar en caché
 ssh-no-trace = Sin dejar rastro

@@ -68,6 +68,10 @@ se abre: solo se abren los archivos de su propia máquina. Los enlaces definidos
 programas pueden usar cualquier otro esquema (`ssh:`, `vscode:`...), siempre que su
 escritorio sepa abrirlo; las URL detectadas se limitan a los cuatro esquemas de arriba.
 
+En la salida de otra máquina (una sesión SSH, o el bloque de un
+[`ssh` integrado](command-blocks.md#sesiones-ssh)), un enlace `file:` no es un enlace:
+abriría un archivo de su máquina elegido por la otra. Los demás enlaces funcionan.
+
 ## Rutas de archivos
 
 La ruta de un archivo existente mostrada en la salida, como `src/main.rs:12:5` en el
@@ -82,7 +86,9 @@ enlaces.
   actual del shell.
 - Una ruta con espacios se reconoce entre comillas, o con sus espacios escapados con `\`.
 - No se detecta nada en una sesión SSH (`ssh`, `mosh`...), donde la ruta nombra un archivo
-  de otra máquina, ni en la línea de comandos que está escribiendo.
+  de otra máquina, ni en la línea de comandos que está escribiendo. Lo mismo vale para lo
+  que el [`ssh` integrado](command-blocks.md#sesiones-ssh) muestra en su propio bloque,
+  como el mensaje de bienvenida del host, aunque se inicie mediante un alias.
 - Otras formas como `archivo(12,5)` abren el archivo sin ir a la línea.
 
 Graphene elige la aplicación en este orden, para las rutas y los enlaces `file:`:

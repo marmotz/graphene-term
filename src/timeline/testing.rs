@@ -5,6 +5,9 @@ use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
 use crate::timeline::signals::Scanner;
 
 pub const TOKEN: &str = "0123456789abcdef0123456789abcdef";
+/// Tokens of two `ssh` connections.
+pub const TOKEN_A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+pub const TOKEN_B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 pub const COLUMNS: usize = 20;
 pub const LINES: usize = 5;
 
@@ -98,7 +101,12 @@ pub fn prompt_indented() -> String {
 }
 
 pub fn signal(fields: &str) -> String {
-    format!("\x1b]6973;{TOKEN};{fields}\x07")
+    signal_from(TOKEN, fields)
+}
+
+/// The signal `fields` sent with `token`.
+pub fn signal_from(token: &str, fields: &str) -> String {
+    format!("\x1b]6973;{token};{fields}\x07")
 }
 
 pub fn enter(id: u64, host: &str) -> String {
