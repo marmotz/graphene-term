@@ -14,6 +14,7 @@ pub mod bookmarks;
 pub mod export;
 pub mod fold_animation;
 pub mod pane_text;
+pub mod run;
 pub mod shell_integration;
 pub mod signals;
 pub mod ssh;
@@ -172,6 +173,9 @@ pub struct Current {
     /// The shell indents the lines after the first one of the command by the width of
     /// the prompt (`prompt;indented`, fish): those blanks are drawn, not typed.
     prompt_indented: bool,
+    /// The script of the shell puts the typed line aside on demand (`prompt;run`): a
+    /// command can be run without it (see [`run`]).
+    pub runnable: bool,
     /// When the command started (`start` signal). `None` at the prompt.
     started: Option<Instant>,
     /// The command started during a replay: `started` says nothing about it.
@@ -211,6 +215,7 @@ impl Current {
             editing: false,
             prompt_start: None,
             prompt_indented: false,
+            runnable: false,
             started: None,
             replayed: false,
             duration: None,
@@ -340,6 +345,8 @@ pub struct Timeline {
     filter_label: String,
     /// See [`Timeline::set_triggers`].
     triggers: Triggers,
+    /// The command Graphene runs for the user, and the typed line to put back.
+    pub line_run: run::LineRun,
 }
 
 impl Timeline {
@@ -347,6 +354,7 @@ impl Timeline {
     /// of the session's terminal.
     pub fn new(scrollback: usize) -> Self {
         Timeline {
+            line_run: run::LineRun::default(),
             blocks: VecDeque::new(),
             current: Current::new(BlockId(0), 0),
             next_id: 1,
@@ -936,6 +944,7 @@ impl Timeline {
     ) {
         match (signal, self.current.phase) {
             (Signal::Start { command }, Phase::Prompt) => {
+                self.line_run.new_line(false);
                 self.current.header = Some(detach_header(term, self.scrollback));
                 self.current.command = command;
                 self.current.phase = Phase::Running;
@@ -974,7 +983,17 @@ impl Timeline {
             (Signal::Cancel, Phase::Prompt) if self.current.editing => {
                 self.finish_prompt(term, Status::Cancelled, offset);
             }
-            (Signal::Prompt { indented }, Phase::Prompt) => {
+            (Signal::Stashed, Phase::Prompt) if !replayed => self.line_run.stashed(now),
+            (
+                Signal::Prompt {
+                    indented,
+                    run,
+                    restore,
+                },
+                Phase::Prompt,
+            ) => {
+                // A replayed request was answered by the window which saw it live.
+                self.line_run.new_line(restore && !replayed);
                 // A new prompt with no command run since the last one: the command line
                 // was empty.
                 if self.current.editing {
@@ -984,6 +1003,7 @@ impl Timeline {
                 let cursor = grid.cursor.point;
                 let line = (grid.history_size() as i32 + cursor.line.0).max(0) as usize;
                 self.current.editing = true;
+                self.current.runnable = run;
                 self.current.prompt_start = Some((line, cursor.column));
                 self.current.prompt_indented = indented;
             }

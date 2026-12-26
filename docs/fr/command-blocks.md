@@ -137,6 +137,8 @@ sélectionné applique le menu à toute la sélection ; sur un autre bloc, à ce
 Le texte part dans le presse-papiers, nettoyé comme pour toute copie (voir
 [Sélection et presse-papiers](selection-and-clipboard.md#ce-qui-est-copié)).
 
+L'assistant peut être interrogé sur un bloc : voir [Depuis un bloc](assistant.md#depuis-un-bloc).
+
 ## Exporter des blocs
 
 `Ctrl+Shift+Alt+S`, ou **Exporter le bloc…** dans le menu du clic droit, ouvre une

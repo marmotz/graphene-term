@@ -202,6 +202,7 @@ settings-section = { $section ->
     [links] Links
     [hints] Hints
    *[updates] Aktualisierungen
+    [assistant] KI-Assistent
 }
 settings-sidebar-group = { $group ->
     [appearance] Darstellung
@@ -265,6 +266,8 @@ settings-field = { $field ->
     [default-profile] Standardprofil
     [file-paths] Anklickbare Dateipfade
    *[quick-terminal-autostart] Mit der Sitzung starten
+    [ai-enabled] Assistenten einschalten
+    [ai-provider] Standardanbieter
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
@@ -285,6 +288,7 @@ settings-group = { $group ->
     [open-rules] Öffnungsregeln
     [hint-patterns] Eigene Muster
    *[behavior] Verhalten
+    [providers] Anbieter
 }
 # Zeile unter jedem Feld des Einstellungs-Tabs: seine Wirkung und sein Standardwert.
 # $default: Standardwert eines Zahlenfelds, im Format der Sprache.
@@ -343,6 +347,8 @@ settings-field-hint = { $field ->
     [default-profile] Profil der Bereiche, die ohne Profil geöffnet werden, aus dem Ordner profiles. Standard: keines.
     [file-paths] Pfade vorhandener Dateien in der Ausgabe öffnen sich in Ihrem Editor, in der richtigen Zeile. Standardmäßig an.
    *[quick-terminal-autostart] Startet es verborgen bei der Anmeldung. Standard: aus.
+    [ai-enabled] Ein Modell einen Befehl erklären, berichtigen oder vorschlagen lassen. Standard: aus.
+    [ai-provider] Anbieter, mit dem ein Gespräch beginnt. Standard: der erste.
 }
 choice-effect = { $effect ->
    *[off] Aus
@@ -583,6 +589,10 @@ action-description = { $action ->
     [font-size-reset-all] Setzt alle Bereiche auf die eingestellte Schriftgröße zurück.
     [open-settings] Stellt Graphene in einem Tab ein, ohne eine Datei zu bearbeiten.
     [toggle-help] Öffnet das Handbuch neben dem Terminal, oder schließt es.
+    [toggle-assistant] Öffnet den Assistenten neben dem Terminal oder schließt ihn.
+    [assistant-explain] Lässt den Assistenten die Auswahl oder den ausgewählten bzw. letzten Befehl erklären.
+    [assistant-fix] Lässt den Assistenten den fehlgeschlagenen Befehl korrigieren, den ausgewählten oder letzten.
+    [assistant-suggest] Fragt den Assistenten nach einem Befehl zu Ihrer Beschreibung.
     [show-shortcuts] Listet alle Tastenkürzel nach Gruppen, wie sie eingestellt sind.
     [show-welcome] Öffnet die Hilfe auf der Willkommensseite: die wichtigsten Funktionen auf einen Blick.
     [changelog] Öffnet die Hilfe auf dem Versionsprotokoll: was jede Version geändert hat, von der neuesten bis zur ersten.
@@ -822,7 +832,19 @@ config-invalid-value = ungültiger Wert für `{ $path }`: { $reason ->
     [color-not-string] Text "#rrggbb" erwartet
     [not-a-color] `{ $text }` ist keine Farbe "#rrggbb"
     [variable-name] kein Variablenname
+    [header-name] kein Name eines HTTP-Headers
+    [header-reserved] Graphene schreibt diesen Header selbst
+    [header-secret] sein Wert ist geheim und darf nicht im Klartext stehen
+    [header-value] nur Zeichen ohne Akzente in einer Zeile
+    [header-twice] dieser Header ist bereits gesetzt, unabhängig von der Schreibweise
+    [model-list] eine Liste von Tabellen, jede mit einem name und bei Bedarf images = true oder false
+    [model-twice] dieses Modell steht schon in der Liste
+    [header-list] eine Liste von Header-Namen wird erwartet
     [font-size] eine Größe von { $min } bis { $max } oder eine Zeichenkette mit Vorzeichen wie "+2"
+    [not-one-of] ungültiger Wert „{ $value }“, möglich sind { $expected }
+    [provider-name] ein Anbietername enthält nur Buchstaben ohne Akzente, Ziffern, „-“ und „_“
+    [base-url] eine https://-Adresse ohne Benutzernamen, „?“ und „#“ erwartet
+    [remote-http] http ist nur zu diesem Computer erlaubt, verwenden Sie https
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }`: { $value } liegt außerhalb von { $min } bis { $max }, { $used } wird verwendet
@@ -950,6 +972,10 @@ config-hint-pattern-missing-key = { $path }: dem Muster fehlt „{ $key }“, es
 config-hint-pattern-name = `{ $path }`: ein Name wird erwartet; das Muster wird ignoriert
 config-hint-pattern-regex = `{ $path }`: ungültiger regulärer Ausdruck; das Muster wird ignoriert
 config-hint-pattern-empty = `{ $path }`: der reguläre Ausdruck passt auf leeren Text; das Muster wird ignoriert
+config-unknown-provider = `ai.provider`: kein Anbieter namens „{ $name }“
+config-provider-missing-key = `{ $path }`: dem Anbieter fehlt „{ $key }“, er wird ignoriert
+config-provider-unused-key = `{ $path }`: ein Anbieter vom Typ „{ $type }“ verwendet diesen Schlüssel nicht; er wird ignoriert
+config-api-key-in-file = `{ $path }`: ein API-Schlüssel gehört nicht in diese Datei und wird ignoriert; speichern Sie ihn im Schlüsselbund des Systems oder geben Sie in `api_key_env` den Namen einer Umgebungsvariable an
 config-no-default-layout = kein Standardlayout festgelegt
 
 layout-editor = { $label ->
@@ -1087,3 +1113,141 @@ config-trigger-boolean = `{ $path }`: true oder false wird erwartet; der Trigger
 config-trigger-regex = `{ $path }`: ungültiger regulärer Ausdruck; der Trigger wird ignoriert
 config-trigger-preset-key = `{ $path }`: ein integrierter Trigger behält seinen eigenen; der Schlüssel wird ignoriert
 config-trigger-unknown = `{ $path }`: ungültiger Wert „{ $value }“, erwartet wird einer von { $expected }; der Trigger wird ignoriert
+
+## Assistant
+
+toggle-assistant = Assistent
+assistant-explain = Vom Assistenten erklären lassen
+assistant-fix = Vom Assistenten korrigieren lassen
+assistant-suggest = Befehl vorschlagen
+assistant-ask-about = Dem Assistenten eine Frage stellen
+assistant-title = Assistent
+assistant-local = lokal
+assistant-remote = entfernt
+assistant-checking = wird geprüft…
+assistant-no-provider = Kein Anbieter eingerichtet. Fügen Sie einen in den Einstellungen unter KI-Assistent hinzu.
+assistant-you = Du
+assistant-default-model = Standardmodell
+assistant-sent = Gesendeter Inhalt
+assistant-will-send = Zu sendender Inhalt
+assistant-history = Frühere Nachrichten, ebenfalls gesendet
+assistant-send-clear = [secret { $number }] im Klartext senden
+assistant-secrets-hint = Die Erkennung findet nicht jedes Geheimnis.
+assistant-also-sends = Der Befehl sendet außerdem: { $list }.
+assistant-addition-email = die E-Mail-Adresse deines Kontos
+assistant-addition-directory = ein Arbeitsverzeichnis
+assistant-addition-system = das System
+assistant-addition-shell = die Shell
+assistant-addition-model = das Modell
+assistant-addition-date = das Datum
+assistant-addition-codex = eigene Anweisungen (mehrere tausend Token)
+assistant-image-not-accepted = Dieses Modell akzeptiert keine Bilder. Entferne sie oder wähle ein anderes Modell („Nimmt Bilder an“ in den Einstellungen).
+assistant-image-too-many = Zu viele Bilder: höchstens 4 pro Frage und 16 pro Unterhaltung.
+assistant-image-too-large = Dieses Bild ist zu groß.
+assistant-image-unreadable = Diese Datei kann nicht gelesen werden: nur PNG-Bilder werden unterstützt.
+assistant-image-hint = Füge ein Bild ein, um es anzuhängen
+assistant-images-not-masked = Geheimnisse in Bildern werden nicht verdeckt: prüfe sie vor dem Senden.
+assistant-remove-image = Dieses Bild entfernen
+assistant-remove-images = Bilder entfernen
+assistant-placeholder = Stelle eine Frage
+assistant-send = Senden
+assistant-waiting = Warte auf die Antwort…
+assistant-cancelled = Anfrage abgebrochen.
+assistant-error-missing-key = Kein API-Schlüssel: speichere einen im Schlüsselbund des Systems oder setze api_key_env.
+assistant-error-missing-variable = Die Variable { $name } ist nicht gesetzt.
+assistant-error-keychain-unavailable = Es ist kein Schlüsselbund verfügbar.
+assistant-error-keychain-locked = Der Schlüsselbund ist gesperrt.
+assistant-error-keychain = Der Schlüsselbund meldet einen Fehler: { $detail }
+assistant-error-network = Der Server hat nicht geantwortet: { $detail }
+assistant-error-redirected = Der Server hat die Anfrage umgeleitet, was nicht befolgt wird.
+assistant-error-no-model-list = Der Server hat nicht mit einer Modellliste geantwortet.
+assistant-error-status = HTTP-Fehler { $code }: { $detail }
+assistant-error-server = Der Server meldet einen Fehler: { $detail }
+assistant-error-interrupted = Die Antwort wurde unterbrochen.
+assistant-error-refused = Das Modell hat die Antwort abgelehnt.
+assistant-error-truncated = Die Antwort wurde bei ihrer Höchstlänge abgeschnitten.
+assistant-error-not-found = Der Befehl { $name } wurde nicht gefunden. Gib seinen Pfad mit dem Schlüssel command an.
+assistant-error-missing-header = Der Schlüsselbund hat keinen Wert für den Header { $name }. Gib ihn in den Einstellungen des Anbieters ein.
+assistant-error-old-version = Version { $found } des Befehls ist zu alt: nötig ist { $needed } oder neuer.
+assistant-error-unrestricted = Der Befehl war nicht auf das Antworten beschränkt und wurde beendet.
+assistant-error-unsupported = Dieser Befehl wird auf diesem System nicht unterstützt.
+assistant-error-command = Der Befehl ist fehlgeschlagen: { $detail }
+assistant-insert = Einfügen
+assistant-insert-not-at-prompt = Die Shell muss an ihrem Prompt warten, mit Shell-Integration.
+assistant-insert-control-character = Dieser Befehl enthält Steuerzeichen: Kopieren und prüfen Sie ihn.
+assistant-insert-several-lines = Mehrere Zeilen: Ohne „Bracketed Paste“ würden sie ausgeführt.
+assistant-execute = Ausführen
+assistant-execute-cannot-keep-line = Diese Shell kann die Eingabe nicht zurücklegen: Öffnen Sie einen neuen Bereich mit Shell-Integration und Bracketed Paste.
+
+## Assistant section of the settings
+
+choice-ai-type = { $kind ->
+   *[claude-code] Claude Code
+    [codex] Codex
+    [openai] OpenAI-kompatible API
+    [anthropic] Anthropic-API
+}
+choice-ai-auth = { $auth ->
+   *[bearer] Authorization: Bearer
+    [x-api-key] x-api-key
+}
+choice-ai-preview = { $preview ->
+   *[auto] Vor dem Senden an einen entfernten Anbieter
+    [always] Vor jedem Senden
+}
+settings-ai-first-provider = Der erste in der Liste
+settings-ai-last-used-provider = Der zuletzt verwendete
+settings-ai-providers-hint = Die Modelle, die der Assistent fragen kann: ein bereits installierter Befehl oder eine API.
+settings-ai-no-providers = Noch kein Anbieter.
+settings-ai-new-provider = Neuer Anbieter
+settings-ai-name = Name
+settings-ai-name-hint = Buchstaben, Ziffern, - und _. Er lässt sich später nicht ändern.
+settings-ai-name-taken = Ein Anbieter heißt bereits so.
+settings-ai-type = Typ
+settings-ai-type-hint = Ein Befehl nutzt sein eigenes Konto; eine API braucht einen Schlüssel, außer sie ist lokal.
+settings-ai-model = Modell
+settings-ai-model-hint = Erforderlich. Geben Sie einen Namen ein oder laden Sie die Liste des Servers.
+settings-ai-model-hint-claude = Leer für das Standardmodell des Befehls, ein Alias wie sonnet oder opus oder ein vollständiger Name wie claude-sonnet-5-6.
+settings-ai-model-hint-codex = Leer für das Standardmodell des Befehls oder der vollständige Name eines Modells.
+settings-ai-models-load = Modelle laden
+settings-ai-models-loading = Modelle werden geladen…
+settings-ai-models-filter = Modelle filtern
+settings-ai-models-empty = Der Server listet kein Modell auf.
+settings-ai-models-no-match = Kein Modell passt.
+settings-ai-address = Adresse
+settings-ai-address-hint = Standard: die öffentliche Adresse der API. http nur zu diesem Rechner.
+settings-ai-key-variable = Schlüsselvariable
+settings-ai-key-variable-hint = Umgebungsvariable mit dem Schlüssel. Ist sie angegeben, wird der Schlüsselbund nicht gelesen.
+settings-ai-auth = Header für den Schlüssel
+settings-ai-auth-hint = Wie der Schlüssel gesendet wird. Jedes Format hat seinen üblichen.
+settings-ai-headers = HTTP-Header
+settings-ai-headers-hint = Werden mit jeder Anfrage gesendet. {"{session_id}"} steht für eine Kennung der Unterhaltung. Der Wert eines geheimen Headers liegt im Schlüsselbund des Systems, nicht in der Datei, und wird nie wieder angezeigt.
+settings-ai-header-name = Name
+settings-ai-header-value = Wert
+settings-ai-header-add = Header hinzufügen
+settings-ai-header-remove = Entfernen
+settings-ai-header-secret = Geheim
+settings-ai-header-stored = Im Schlüsselbund gespeichert
+settings-ai-offered = Angebotene Modelle
+settings-ai-offered-hint = Werden im Panel zusammen mit dem Standardmodell aufgeführt. Geben Sie ihre Namen ein, oder laden Sie die Liste des Servers und haken Sie sie an.
+settings-ai-offered-add = Modell hinzufügen
+settings-ai-offered-images = Nimmt Bilder an
+settings-ai-key = API-Schlüssel
+settings-ai-key-hint = Wird im Schlüsselbund des Systems gespeichert und nie wieder angezeigt.
+settings-ai-key-placeholder = Schlüssel zum Speichern eingeben
+settings-ai-key-remove = Schlüssel entfernen
+settings-ai-key-stored = Im Schlüsselbund gespeichert.
+settings-ai-key-removed = Aus dem Schlüsselbund entfernt.
+settings-ai-use-variable = Ohne Schlüsselbund legen Sie den Schlüssel in eine Umgebungsvariable und nennen sie oben.
+settings-ai-command = Befehl
+settings-ai-command-hint = Pfad des Befehls. Standard: wird in PATH gesucht.
+settings-ai-preview = Inhalt anzeigen
+settings-ai-preview-hint = Eine lokale API erhält ihn sofort, außer bei „vor jedem Senden“.
+settings-ai-save = Speichern
+settings-ai-delete = Löschen
+settings-ai-delete-confirm = Diesen Anbieter und das, was der Schlüsselbund für ihn speichert, löschen?
+settings-ai-cancel = Abbrechen
+settings-ai-test = Testen
+settings-ai-test-hint = Sendet einen festen Satz, nichts aus Ihrem Terminal.
+settings-ai-testing = Test läuft…
+settings-ai-test-ok = Der Anbieter hat geantwortet.

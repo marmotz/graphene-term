@@ -119,6 +119,7 @@ cifras del teclado numérico son los mismos atajos que la fila de cifras.
 | `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
 | `Ctrl+,`        | Pestaña de ajustes         |
 | `Ctrl+Shift+F1` | [Panel de ayuda](getting-started.md#el-panel-de-ayuda) |
+| `Ctrl+Shift+A`  | [Panel del asistente](assistant.md#el-panel), si está activado |
 | `Ctrl+Shift+?`  | [Hoja de referencia de los atajos](#hoja-de-referencia) |
 | `Ctrl+Shift+Q`  | Salir de Graphene          |
 
@@ -370,6 +371,10 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `command_palette`                        | Abrir la paleta de comandos                       |
 | `open_settings`                          | Mostrar la pestaña de ajustes                     |
 | `toggle_help`                            | Abrir o cerrar el panel de ayuda                  |
+| `toggle_assistant`                       | Abrir o cerrar el asistente, si está activado     |
+| `assistant_explain`                      | Pedir al asistente que explique un bloque o la selección |
+| `assistant_fix`                          | Pedir al asistente que corrija un comando fallido |
+| `assistant_suggest`                      | Pedir un comando al asistente                     |
 | `show_shortcuts`                         | Abrir o cerrar la hoja de referencia de los atajos |
 | `show_welcome`                           | Abrir el panel de ayuda en la página de bienvenida |
 | `changelog`                              | Abrir el panel de ayuda en el registro de versiones, todo el historial (sin atajo por defecto) |

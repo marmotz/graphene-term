@@ -12,6 +12,7 @@ use cosmic_text::fontdb;
 use winit::keyboard::{Key, ModifiersState, PhysicalKey};
 
 use super::snippets;
+use crate::config::LAST_USED;
 use crate::config::edit::profiles::RuleEntry;
 use crate::config::layouts::{self, LayoutFile};
 use crate::config::profiles;
@@ -24,8 +25,8 @@ use crate::config::{
     SshMode, StartupMode, TabPosition, TriggerConfig, UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::i18n::{
-    self, ChoiceMsg, HintPatternError, Lang, LayoutMsg, Msg, ProfileMsg, SettingsField as Field,
-    SettingsGroup, SettingsSection as Section, UiText,
+    self, AiText, ChoiceMsg, HintPatternError, Lang, LayoutMsg, Msg, ProfileMsg,
+    SettingsField as Field, SettingsGroup, SettingsSection as Section, UiText,
 };
 use crate::input::keybindings::{
     self, Binding, KeySequence, Keybindings, Launch, ModeId, NONE_ACTION,
@@ -288,7 +289,7 @@ impl InputError {
 }
 
 /// Section of the file holding the keys of each settings section.
-const SECTION_KEYS: [(&str, Section); 21] = [
+const SECTION_KEYS: [(&str, Section); 22] = [
     ("language", Section::Language),
     ("font", Section::Font),
     ("window", Section::Window),
@@ -310,6 +311,7 @@ const SECTION_KEYS: [(&str, Section); 21] = [
     ("layouts", Section::Layouts),
     ("updates", Section::Updates),
     ("help", Section::Help),
+    ("ai", Section::Assistant),
 ];
 
 /// A box of fields of a section, with its title if it has one.
@@ -321,6 +323,7 @@ pub type FieldGroup = (Option<SettingsGroup>, &'static [Field]);
 pub fn section_groups(section: Section) -> &'static [FieldGroup] {
     match section {
         Section::Layouts => &[(None, &[Field::DefaultLayout])],
+        Section::Assistant => &[(None, &[Field::AiEnabled]), (None, &[Field::AiProvider])],
         Section::Window => &[
             (
                 Some(SettingsGroup::Startup),
@@ -413,6 +416,7 @@ fn own_boxes(section: Section) -> &'static [SettingsGroup] {
         Section::Links => &[SettingsGroup::OpenRules],
         Section::Hints => &[SettingsGroup::HintPatterns],
         Section::Ssh => &[SettingsGroup::Hosts],
+        Section::Assistant => &[SettingsGroup::Providers],
         Section::Profiles => &[SettingsGroup::ProfileList, SettingsGroup::Rules],
         Section::Layouts => &[SettingsGroup::LayoutList],
         Section::Triggers => &[SettingsGroup::BuiltInTriggers, SettingsGroup::OwnTriggers],
@@ -430,6 +434,7 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::FontFeatures,
         ],
         Section::Layouts => &[Field::DefaultLayout],
+        Section::Assistant => &[Field::AiEnabled, Field::AiProvider],
         Section::Window => &[
             Field::WindowStartup,
             Field::StartupMode,
@@ -561,6 +566,8 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::HelpTips => &["help", "tips"],
         Field::SshIntegration => &["ssh", "integration"],
         Field::DefaultProfile => &["profiles", "default"],
+        Field::AiEnabled => &["ai", "enabled"],
+        Field::AiProvider => &["ai", "provider"],
     })
 }
 
@@ -610,6 +617,7 @@ pub fn widget(field: Field) -> Widget {
         | Field::UpdatesInterval
         | Field::SshIntegration
         | Field::DefaultProfile
+        | Field::AiProvider
         | Field::QuickTerminalEdge
         | Field::QuickTerminalScreen => Widget::Choice,
         Field::FontSize => Widget::Number(NumberRange {
@@ -678,7 +686,8 @@ pub fn widget(field: Field) -> Widget {
         | Field::QuickTerminalAutostart
         | Field::SnippetsProject
         | Field::HelpTips
-        | Field::FilePaths => Widget::Toggle,
+        | Field::FilePaths
+        | Field::AiEnabled => Widget::Toggle,
         Field::WordSeparators | Field::FontFeatures => Widget::Text,
         Field::QuickTerminalHotkey => Widget::Shortcut,
     }
@@ -1295,6 +1304,7 @@ impl SettingsModel {
         };
         match section {
             Section::Ssh => vec![Msg::SshHostsHint, Msg::SshHostNew],
+            Section::Assistant => self.assistant_texts(),
             Section::Links => {
                 let mut texts = vec![Msg::OpenRulesHint];
                 texts.extend(columns(
@@ -1382,6 +1392,7 @@ impl SettingsModel {
         match section {
             Section::Profiles => self.profile_names().to_vec(),
             Section::Layouts => self.layout_names().to_vec(),
+            Section::Assistant => self.ai_provider_names(),
             Section::Snippets => self
                 .snippet_roots
                 .iter()
@@ -1476,6 +1487,8 @@ impl SettingsModel {
             Field::HelpTips => Value::Bool(c.help.tips),
             Field::SshIntegration => text(c.ssh.integration.name()),
             Field::DefaultProfile => text(c.profiles.default.as_deref().unwrap_or_default()),
+            Field::AiEnabled => Value::Bool(c.ai.enabled),
+            Field::AiProvider => text(c.ai.provider.as_deref().unwrap_or_default()),
         }
     }
 
@@ -1494,6 +1507,47 @@ impl SettingsModel {
                 String::new()
             }
         }
+    }
+
+    /// The names of the providers of the assistant.
+    fn ai_provider_names(&self) -> Vec<String> {
+        self.config.ai.providers.keys().cloned().collect()
+    }
+
+    /// The fixed texts of the providers box: those of the form only while there is a
+    /// provider to show, with the keys their types use.
+    fn assistant_texts(&self) -> Vec<Msg> {
+        let providers = &self.config.ai.providers;
+        let mut texts = vec![AiText::ProvidersHint, AiText::NewProvider];
+        if !providers.is_empty() {
+            texts.extend([
+                AiText::Name,
+                AiText::Type,
+                AiText::Model,
+                AiText::Offered,
+                AiText::OfferedAdd,
+                AiText::Preview,
+            ]);
+            if providers
+                .values()
+                .any(|provider| !provider.models.is_empty())
+            {
+                texts.push(AiText::OfferedImages);
+            }
+            if providers.values().any(|provider| !provider.kind.is_cli()) {
+                texts.extend([
+                    AiText::ModelsLoad,
+                    AiText::Address,
+                    AiText::KeyVariable,
+                    AiText::Headers,
+                    AiText::Key,
+                ]);
+            }
+            if providers.values().any(|provider| provider.kind.is_cli()) {
+                texts.push(AiText::Command);
+            }
+        }
+        texts.into_iter().map(Msg::AiSettings).collect()
     }
 
     /// The exceptions of `[ssh.hosts]`, by host.
@@ -1642,6 +1696,18 @@ impl SettingsModel {
                     label: Some(Msg::NoProfile),
                 }];
                 choices.extend(named(&self.profile_choices));
+                choices
+            }
+            Field::AiProvider => {
+                let mut choices = vec![Choice {
+                    value: String::new(),
+                    label: Some(Msg::AiSettings(AiText::FirstProvider)),
+                }];
+                choices.push(Choice {
+                    value: LAST_USED.to_owned(),
+                    label: Some(Msg::AiSettings(AiText::LastUsedProvider)),
+                });
+                choices.extend(named(&self.ai_provider_names()));
                 choices
             }
             Field::CursorShape => names(&CursorShape::VALUES),
@@ -3975,5 +4041,35 @@ per_second = 0.2
         let model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark);
         let ctrl_alt = ModifiersState::CONTROL | ModifiersState::ALT;
         assert_eq!(action(&model, "y", KeyCode::KeyY, ctrl_alt), search);
+    }
+
+    #[test]
+    fn the_assistant_fields_write_their_keys_and_list_the_providers() {
+        let model =
+            model("[ai.providers.b]\ntype = \"codex\"\n[ai.providers.a]\ntype = \"claude-code\"\n");
+        assert_eq!(widget(Field::AiEnabled), Widget::Toggle);
+        assert!(!model.on(Field::AiEnabled));
+        assert_eq!(
+            model.edit(Field::AiEnabled, Input::Toggle(true)),
+            Ok(set(&["ai", "enabled"], Value::Bool(true)))
+        );
+        let choices: Vec<String> = model
+            .choices(Field::AiProvider)
+            .into_iter()
+            .map(|choice| choice.value)
+            .collect();
+        assert_eq!(choices, ["", "@last-used", "a", "b"]);
+        assert_eq!(
+            model.edit(Field::AiProvider, Input::Choice("@last-used".to_owned())),
+            Ok(set(&["ai", "provider"], text("@last-used")))
+        );
+        assert_eq!(
+            model.edit(Field::AiProvider, Input::Choice("b".to_owned())),
+            Ok(set(&["ai", "provider"], text("b")))
+        );
+        assert_eq!(model.entry_names(Section::Assistant), ["a", "b"]);
+        let texts = model.box_texts(Section::Assistant);
+        assert!(texts.contains(&Msg::AiSettings(AiText::Command)));
+        assert!(!texts.contains(&Msg::AiSettings(AiText::Key)));
     }
 }

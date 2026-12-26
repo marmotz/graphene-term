@@ -1059,6 +1059,22 @@ directly was rejected (two implementations to maintain), as was a path field in 
 window. Without a portal or `zenity`, `rfd` answers like a dismissed dialog and only logs
 the error, so Graphene cannot report it: the installation page states the need.
 
+The assistant panel is drawn in the same egui layer as the help panel, the two laid out from
+the width of the window alone (`assistant::panel::layout`): side by side, or sharing one
+area with tabs, without any state to restore. Its preview scrolls with the conversation and
+only the question field stays at the bottom: in a bottom panel, a long preview hid **Send**.
+Like the help panel, resizing it resizes the panes during the drag. The conversation is in
+the pane and is taken out of it for the frame that draws it, since the panes being drawn
+borrow the workspace.
+
+An answer is drawn by Graphene from the events of `pulldown-cmark`, with its own blocks
+rather than those of the guide (`help::markdown`), which follow its search and take the text
+as trusted. `egui_commonmark` was rejected: it needs another version of egui. A command is
+inserted with the paste of the pane of the conversation alone, after `answer::insertion`: the
+shell must be at its prompt as told by its integration, without control characters, and on one
+line unless bracketed paste is on. Only a fenced shell block received whole has **Insert**,
+so a half-streamed or truncated command is never offered.
+
 ## Configuration
 
 ### Configuration parsed key by key
@@ -1255,3 +1271,153 @@ key would otherwise be delayed or lost. A user frees it with `"none"` first.
 A tree leaf is a `Command`: what an action or a launch does, entering a mode or leaving
 it. Modes are not an `Action`: they are named by strings of the file, and `Action` stays
 `Copy` with a fixed list.
+
+### Providers of the assistant: all or nothing
+
+Everywhere else an invalid value of the configuration falls back key by key. A provider of
+`[ai.providers.<name>]` does not: without its `base_url` the content would go to the public
+API, and without its `preview` it could leave unseen. One invalid value ignores the whole
+provider, or keeps the one before a reload. For the same reason an `ai.provider` that names
+nothing gives no provider rather than another one.
+
+### System keychain: one crate per platform
+
+The secrets go through `secret-service` 6 on Linux and `security-framework` 3 on macOS,
+behind the `Keychain` trait. The `keyring` crate covers both, but its Linux backend depends
+on `zbus` 5, a second copy next to the `zbus` 6 of Graphene. `security-framework` brings a
+second `core-foundation` on macOS, next to the one of winit.
+
+The session with the Secret Service is encrypted (`EncryptionType::Dh`): the bus and its logs
+only see encrypted values. A `Secret` does not show its value with `Debug` and has no
+`Display`, so neither a log nor an error can quote it by accident.
+
+An unlock dialog the user closes is a locked keychain, not a failure: nothing is retried.
+Writing replaces the item that reading returns, whichever collection it is in, so an older
+copy never hides the new value.
+
+### Assistant APIs: `ureq` and no SDK
+
+There is no official Rust SDK for all the accepted services, and both formats come down to one
+JSON request and one stream of server-sent events: `ureq`, already used by the update check,
+on a thread per request. The Anthropic requests use the API version `2026-10-21`, which refuses
+`temperature`, `top_p` and `top_k`: none is sent.
+
+- No limit on the whole request, which would cut a long answer: 10 s to connect, then 120 s
+  for each read.
+- No redirect is followed, so the key and the content only reach the configured host.
+- The header of the key (`auth`) is separate from the format: compatible services
+  expect either `Authorization: Bearer` or `x-api-key` with any of them. Unset, it is the
+  usual one of the format, so that existing files keep their behaviour.
+- Configured headers (`headers`) replace those Graphene sends under the same name, and are
+  merged before the request is built, since `ureq` adds a repeated header. Those carrying a
+  credential are refused in clear, as `api_key` is. A table of names and values is used rather
+  than an array of `name`/`value`/`secret` entries, which would let a secret sit in the file.
+- Secret headers are only names in the file (`secret_headers`). Their values are keychain
+  entries under `<provider>/<header in lowercase>`, which no key account can be since a
+  provider name holds no `/`. A missing one stops the request before it is sent, and one of
+  the authenticating headers makes the key optional. The settings never read a value back.
+- `{session_id}` is a UUID v7 kept by the conversation of the pane: services may ask for an
+  identifier stable over a conversation, which a fixed value cannot give.
+- No proxy of the environment is used to reach this computer.
+- An error body is masked, the key removed, then cut at 500 characters. The logs only get the
+  kind of the failure, since a server may quote the request.
+
+### Running a proposed command: the shell puts the typed line aside
+
+**Execute** is a click of the user: the assistant runs nothing. The command must run alone
+even when a line is half typed, and Graphene cannot read that line reliably from the grid,
+so the shell integration handles it (`timeline::run`):
+
+- Graphene sends a private sequence only. The script saves the line, empties it, leaves vi
+  command mode and answers `stashed`; the command is pasted and entered only then. A shell
+  which does not answer (binding removed, continuation line, pager) is sent nothing to run.
+- Scripts offer it with `prompt;run`, so a shell started by an older version, without the
+  binding, has the button disabled. Without it Graphene never runs a command: it cannot
+  tell whether something is typed.
+- zsh restores the line in `zle-line-init` and fish on `fish_prompt`. readline cannot be
+  filled before it reads, so bash says `prompt;restore` and Graphene answers with a second
+  sequence once bracketed paste is on, which is readline reading. bash therefore offers to
+  run only with bracketed paste.
+- `Ctrl+U` and the kill ring are not used: their meaning depends on the keymap and they
+  would replace what the user killed.
+- A command block of its own, outside the shell, was rejected: the command must run in the
+  user's shell, with its directory and variables.
+
+Limits: keys typed while the command runs come after the restored line; if the window is
+closed while bash holds the line, it is asked back at the next prompt seen live.
+
+### Commands of the assistant: checked, not trusted
+
+A command such as `claude` can read files and run programs. Graphene only uses it when it can
+take that away, and checks that it did:
+
+- Claude Code runs with no tool, no MCP server, no setting and no slash command. Its first
+  event lists its tools and servers: anything but two empty lists kills it, and so does an
+  answer which comes without that event.
+- A version older than the one checked is refused, since the guarantees depend on it.
+- It works in an empty directory, removed after, and gets the conversation on its standard
+  input: arguments are visible in the process list. Only the fixed system prompt is one.
+- It runs in its own process group, killed on cancellation and at the end of the request.
+- `--bare` is not used: it ignores the connected account and needs an API key.
+
+It adds by itself the e-mail of the account, the working directory, the system, the shell,
+the model and the date, which no option removes: `Provider::additions` lists them for the
+preview.
+
+Codex has no option which removes every tool, and no event listing them:
+
+- Its tool features are turned off, and it gets a permission profile which only reads the
+  basic system files. `-s read-only` is not enough: `apply_patch` then confirms a guessed
+  line of any file.
+- The first item which is not a message, a reasoning or a warning kills it.
+- It takes no system prompt: ours leads the text. It adds its own, of several thousand
+  tokens, which the preview tells.
+- It is refused on macOS, where this was not checked.
+- An ignored test replays tool calls against the installed `codex`, with a fake server and an
+  empty home, so without an account: run it before each release.
+
+### Images of the assistant: PNG in memory
+
+An image is decoded then encoded again as PNG when attached, which drops its metadata, and
+is only kept in the draft and in the messages of its pane. Its type has no `Debug`, and long
+base64 runs a server echoes are hidden from error details, which are logged.
+
+- Only PNG files are read: the `png` crate is already there, and screenshots are PNG. A
+  clipboard image arrives as pixels.
+- Limits: 4 per question; 16 and 20 MiB per request, the history included; 2576 pixels on the
+  longest side (the largest a model reads without scaling it down itself); 5 MiB each.
+- The HTTP APIs get them in the message, before its text. Claude Code gets one structured
+  user message (`--input-format stream-json`) on its standard input, with the same
+  restrictions. Codex only takes files (`--image`): they are written with mode 0600 in the
+  private directory of the request and removed with it.
+- Secrets cannot be masked in pixels: a question holding images never leaves by itself, the
+  preview shows them and says so.
+- A model without **Accepts images** gets none: the sending is refused until they are removed.
+- winit gives no dropped file on Wayland, nor the position of a drop anywhere: a file dropped
+  on the window goes to the assistant while its panel is open.
+
+### List of models: only on a click
+
+`Api::models` asks `<base_url>/models` (`/v1/models?limit=1000` for Anthropic, whose pages
+default to 20) with the headers and the key of a request, on the `assistant-models` thread. It
+is never asked by itself, so that nothing leaves the computer without an action of the user, and
+the model can always be typed: not every server has a list. A command has none, so its hint
+only says which names it takes.
+
+### Local or remote: ask Ollama
+
+An API on a local host is local, except that Ollama also serves remote models from
+`localhost`: those named `:cloud` or `-cloud`, and those `GET /api/tags` gives a
+`remote_host`. Every doubt counts as remote (no answer, model not listed, no list on a server
+that says it is Ollama), since the cost is only a preview. A local relay to an external
+service cannot be detected: `preview = "always"` is there for it.
+
+### The model is chosen beside the provider, not a provider per model
+
+A provider is an access (address, key, headers); duplicating it for each model would copy
+those and its keychain entries. It keeps one default `model` and may list others
+(`[[ai.providers.<name>.models]]`), and the panel picks a `Choice` of provider and model.
+What depends on the model is keyed by that choice: whether the content leaves the computer
+(Ollama serves local and remote models) and the history shown before a sending, since the
+new model never received it. Which model reads images is declared by the user: compatible
+servers do not announce it reliably.

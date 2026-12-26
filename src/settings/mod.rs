@@ -3,6 +3,7 @@
 //! `config.toml` at once; the hot reload applies it to the terminal and refreshes the
 //! tab.
 
+mod assistant;
 mod model;
 mod search;
 mod snippets;
@@ -19,18 +20,23 @@ use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::window::Window;
 
 use crate::config::edit::ConfigEdit;
+use crate::config::edit::ai::AiOp;
 use crate::config::edit::layouts::LayoutOp;
 use crate::config::edit::profiles::ProfileOp;
 use crate::config::edit::triggers::TriggerOp;
 use crate::config::{self, Config, ConfigError};
 use crate::i18n::{Lang, SettingsField, SettingsSection};
 use crate::input::Action;
+use crate::platform::keychain::SystemKeychain;
 use crate::platform::opener;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::theme;
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
 
+use crate::platform::keychain::header_account;
+use assistant::AssistantOp;
+pub use assistant::{Replies, Reply};
 use model::{Change, SettingsModel, ThemeOp};
 pub use model::{LoadErrors, reference};
 use snippets::SnippetOp;
@@ -58,6 +64,8 @@ pub struct SettingsTab {
     modifiers: ModifiersState,
     /// The colors shown in the terminal while a color of the active theme is picked.
     preview: LivePreview,
+    /// Where the keychain and the test request of the assistant section reply.
+    replies: Replies,
     /// The edits of the last pass of the egui frame, written once the frame has run.
     shown: Edits,
     /// Whether the snippets section was shown at the last frame.
@@ -83,6 +91,7 @@ impl SettingsTab {
         dir: PathBuf,
         memory: ViewMemory,
         preview: Option<PreviewSource>,
+        replies: Replies,
     ) -> Self {
         let mut model = SettingsModel::new(config, errors, Some(dir.clone()), appearance);
         model.set_font_families(model::monospace_families(fonts));
@@ -107,6 +116,7 @@ impl SettingsTab {
             lang,
             modifiers: ModifiersState::empty(),
             preview: LivePreview::default(),
+            replies,
             shown: Edits::default(),
             snippets_shown: false,
             save_layout: None,
@@ -249,6 +259,7 @@ impl SettingsTab {
         self.write_profile_ops(&edits.profile_ops);
         self.write_layout_ops(&edits.layout_ops);
         self.write_trigger_ops(&edits.trigger_ops);
+        self.run_assistant_ops(&edits.assistant_ops);
         if let Some(name) = &edits.save_layout {
             self.save_layout = Some(name.clone());
         }
@@ -329,6 +340,138 @@ impl SettingsTab {
             log::warn!("{}", error.text(Lang::EnUs));
             self.model.write_failed(&error);
         }
+    }
+
+    /// Does what the assistant section asks: the file at once, the keychain and the test
+    /// request on their own threads.
+    fn run_assistant_ops(&mut self, ops: &[AssistantOp]) {
+        for op in ops {
+            match op {
+                AssistantOp::Save {
+                    name,
+                    provider,
+                    key,
+                    headers,
+                    forgotten,
+                } => {
+                    let write = AiOp::Set {
+                        name: name.clone(),
+                        provider: provider.clone(),
+                    };
+                    if self.write_ai(&write) {
+                        self.view.provider_saved(name, provider);
+                        let mut writes: Vec<_> = headers
+                            .iter()
+                            .map(|(header, value)| (header_account(name, header), value.clone()))
+                            .collect();
+                        writes.extend(key.clone().map(|key| (name.clone(), key)));
+                        let deletes = forgotten
+                            .iter()
+                            .map(|header| header_account(name, header))
+                            .collect();
+                        let replies = Some(self.replies.clone());
+                        assistant::change_keychain(
+                            SystemKeychain,
+                            name.clone(),
+                            writes,
+                            deletes,
+                            replies,
+                        );
+                    }
+                }
+                AssistantOp::Remove {
+                    name,
+                    kind,
+                    headers,
+                } => {
+                    if self.write_ai(&AiOp::Remove(name.clone())) && !kind.is_cli() {
+                        let mut deletes: Vec<_> = headers
+                            .iter()
+                            .map(|header| header_account(name, header))
+                            .collect();
+                        deletes.push(name.clone());
+                        assistant::change_keychain(
+                            SystemKeychain,
+                            name.clone(),
+                            Vec::new(),
+                            deletes,
+                            None,
+                        );
+                    }
+                }
+                AssistantOp::RemoveKey(name) => {
+                    let replies = Some(self.replies.clone());
+                    let deletes = vec![name.clone()];
+                    assistant::change_keychain(
+                        SystemKeychain,
+                        name.clone(),
+                        Vec::new(),
+                        deletes,
+                        replies,
+                    );
+                }
+                AssistantOp::Models {
+                    id,
+                    name,
+                    provider,
+                    key,
+                    headers,
+                } => {
+                    let Some(cancel) = self.view.models_cancel(*id) else {
+                        continue;
+                    };
+                    // The name of the model, which may not be typed yet, is not sent.
+                    let mut provider = provider.clone();
+                    provider.model.get_or_insert_default();
+                    match assistant::typed_api(name, &provider, key.clone(), headers.clone()) {
+                        Some(api) => {
+                            assistant::load_models(api, *id, cancel, self.replies.clone());
+                        }
+                        // The button is only shown for an API.
+                        None => log::warn!("the provider {name} has no list of models"),
+                    }
+                }
+                AssistantOp::Test {
+                    id,
+                    name,
+                    provider,
+                    key,
+                    headers,
+                } => {
+                    let Some(cancel) = self.view.test_cancel(*id) else {
+                        continue;
+                    };
+                    match assistant::tested(name, provider, key.clone(), headers.clone()) {
+                        Some(tested) => {
+                            assistant::test(tested, *id, cancel, self.replies.clone());
+                        }
+                        // The button is disabled for a table lacking what its type needs.
+                        None => log::warn!("the provider {name} cannot be tested"),
+                    }
+                }
+            }
+        }
+    }
+
+    /// Writes `op` to the file and reads it again; `false` when it cannot be written.
+    fn write_ai(&mut self, op: &AiOp) -> bool {
+        let result = op.write(&self.dir);
+        let (config, errors) = config::reload_from(&self.dir, self.model.config());
+        self.model.written(config, errors);
+        match result {
+            Ok(()) => true,
+            Err(error) => {
+                log::warn!("{}", error.text(Lang::EnUs));
+                self.model.write_failed(&error);
+                false
+            }
+        }
+    }
+
+    /// Shows what a thread of the assistant section replied.
+    pub fn assistant_reply(&mut self, reply: Reply) {
+        self.view.assistant_reply(reply);
+        self.window.request_redraw();
     }
 
     /// The name the window is to be saved under, as asked by the layouts section.

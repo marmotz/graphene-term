@@ -9,7 +9,8 @@ use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{Key, NamedKey};
 
-use crate::help::{self, DEFAULT_WIDTH, HelpTopic, MIN_COLUMNS, PanelRequests};
+use crate::assistant::panel::layout::Side;
+use crate::help::{DEFAULT_WIDTH, HelpTopic, PanelRequests};
 use crate::i18n::SettingsSection;
 use crate::input::Action;
 use crate::platform::opener;
@@ -59,30 +60,9 @@ impl Session {
         banner::below_banner(Rect::from_size(size.width, size.height), height)
     }
 
-    /// Width of the help panel, in pixels: none while it is closed.
-    fn help_width(&self) -> f32 {
-        if !self.help.is_open() {
-            return 0.0;
-        }
-        let scale = self.window.scale_factor() as f32;
-        let window = self.below_banner().width;
-        let mut reserved =
-            f32::from(MIN_COLUMNS) * self.renderer.cell_size().width + 2.0 * self.padding * scale;
-        if self.tab_position.is_vertical() {
-            reserved += self.tab_bar_thickness();
-        }
-        help::panel_width(self.help.width(), scale, window, reserved)
-    }
-
-    /// The window below the banner and left of the help panel, and the help panel: an
-    /// empty one while it is closed.
-    pub(super) fn help_split(&self) -> (Rect, Rect) {
-        help::beside_panel(self.below_banner(), self.help_width())
-    }
-
-    /// Where the help panel is laid out, while it is open.
+    /// Where the help panel is laid out, while it is shown.
     pub(super) fn help_area(&self) -> Option<Rect> {
-        self.help.is_open().then(|| self.help_split().1)
+        self.side_layout().help
     }
 
     /// Whether the help panel is open and under the pixel `(x, y)`.
@@ -90,9 +70,14 @@ impl Session {
         self.help_area().is_some_and(|area| area.contains(x, y))
     }
 
+    /// Whether the help panel is open behind the assistant's tab.
+    fn help_behind(&self) -> bool {
+        self.side_layout().tabs.is_some() && self.assistant.front == Side::Assistant
+    }
+
     /// Opens the help panel, or closes it.
     pub(super) fn toggle_help(&mut self, event_loop: &ActiveEventLoop) {
-        if self.help.is_open() {
+        if self.help.is_open() && !self.help_behind() {
             self.close_help();
         } else {
             self.open_help(event_loop);
@@ -102,7 +87,7 @@ impl Session {
     /// Opens the help panel on the cheat sheet of the shortcuts, or closes it when it
     /// shows it already.
     pub(super) fn toggle_shortcuts(&mut self, event_loop: &ActiveEventLoop) {
-        if self.help.showing_shortcuts() {
+        if self.help.showing_shortcuts() && !self.help_behind() {
             self.close_help();
             return;
         }
@@ -165,6 +150,7 @@ impl Session {
     /// Opens the help panel on the page seen last, at the width remembered in
     /// `help.json`, and creates the egui layer it is drawn in when needed.
     pub(super) fn open_help(&mut self, event_loop: &ActiveEventLoop) {
+        self.show_side(Side::Help);
         if self.help.is_open() {
             return;
         }
@@ -175,6 +161,7 @@ impl Session {
     /// Opens the help panel at the width remembered in `help.json`, in the egui layer
     /// of the window, already there.
     fn open_help_panel(&mut self) {
+        self.show_side(Side::Help);
         let state = help_state::path()
             .map(|file| HelpState::load(&file))
             .unwrap_or_default();
@@ -187,6 +174,7 @@ impl Session {
     /// Shows `topic` in the help panel, opened beside the egui view that asked for it:
     /// the egui layer is there.
     pub(super) fn show_help_topic(&mut self, topic: &HelpTopic) {
+        self.show_side(Side::Help);
         if !self.help.is_open() {
             self.open_help_panel();
         }
@@ -303,7 +291,10 @@ impl Session {
         if resized {
             // The width shown, not the one dragged past the bounds of the window.
             let scale = self.window.scale_factor() as f32;
-            let shown = self.help_width() / scale;
+            let width = self
+                .help_area()
+                .map_or(self.help.width() * scale, |area| area.width);
+            let shown = width / scale;
             self.help.set_width(shown);
             if let Some(file) = help_state::path() {
                 save(

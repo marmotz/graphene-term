@@ -1790,6 +1790,7 @@ mod tests {
                 status: None,
                 chevron: None,
                 bookmark: None,
+                assistant: None,
                 fold_progress: 1.0,
                 selected: false,
                 scroll: None,

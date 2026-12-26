@@ -139,6 +139,8 @@ einen anderen Block nur auf diesen.
 Der Text geht in die Zwischenablage, bereinigt wie jede Kopie (siehe
 [Auswahl und Zwischenablage](selection-and-clipboard.md#was-kopiert-wird)).
 
+Zu einem Block kann der Assistent befragt werden: siehe [Von einem Block aus](assistant.md#von-einem-block-aus).
+
 ## Blöcke exportieren
 
 `Ctrl+Shift+Alt+S` oder **Block exportieren…** im Kontextmenü öffnet ein Fenster, das die

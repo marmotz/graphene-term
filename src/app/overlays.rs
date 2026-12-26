@@ -7,6 +7,7 @@ use std::time::Instant;
 
 use winit::event_loop::ActiveEventLoop;
 
+use crate::assistant::Action as Asked;
 use crate::config::edit::ConfigEdit;
 use crate::config::{self, ConfigError, ConfigErrorKind, OnClose, layouts, profiles};
 use crate::easter_eggs;
@@ -22,6 +23,7 @@ use crate::renderer::banner::Banner;
 use crate::renderer::chrome::command_palette::{
     self, Command, CommandPalette, Outcome, PaletteHit, PaletteLayout,
 };
+use crate::renderer::chrome::context_menu::AssistantState;
 use crate::renderer::chrome::context_menu::{
     self, BlockTarget, Command as MenuCommand, ContextMenu, MenuContext, MenuHit, MenuLayout,
 };
@@ -207,6 +209,7 @@ impl Session {
                 .panes()
                 .any(|(_, pane)| pane.font_offset != 0.0),
             quick: self.quick,
+            assistant: self.assistant_enabled(),
         };
         let snippets = self.snippets_here();
         let home = std::env::var_os("HOME").map(PathBuf::from);
@@ -398,6 +401,16 @@ impl Session {
         };
         let block = pane.block_at(&hit).and_then(|id| pane.block_menu_state(id));
         let view = pane.view_menu(&hit);
+        let assistant = self.assistant_enabled().then(|| {
+            let clicked = pane.block_at(&hit);
+            // A click off the blocks only asks about a selection.
+            let explain = (clicked.is_some() || pane.selected_text().is_some())
+                && pane.assistant_target(Asked::Explain, clicked).is_some();
+            explain.then(|| AssistantState {
+                clicked,
+                fix: clicked.is_some() && pane.assistant_target(Asked::Fix, clicked).is_some(),
+            })
+        });
         let items = {
             let tab = self.workspace.tabs().get(tab_index);
             let themes = theme::available(config::config_dir().as_deref(), &self.theme.unlocked);
@@ -416,6 +429,7 @@ impl Session {
                 zoomed: tab.is_some_and(|tab| tab.zoomed),
                 only_tab: self.workspace.tabs().len() == 1,
                 block,
+                assistant: assistant.flatten(),
                 view: view.as_ref().map(|(id, menu)| (*id, menu)),
                 themes: &themes,
                 theme_rows,
@@ -446,6 +460,7 @@ impl Session {
             zoomed: tab.zoomed,
             only_tab: self.workspace.tabs().len() == 1,
             block: None,
+            assistant: None,
             view: None,
             themes: &themes,
             theme_rows: self.theme_rows(),
@@ -487,6 +502,7 @@ impl Session {
         };
         match command {
             MenuCommand::Action(action) => self.run_action(action, event_loop),
+            MenuCommand::Assistant(action, clicked) => self.ask_about(event_loop, action, clicked),
             MenuCommand::Hint(action) => {
                 if let Some((id, targets)) = hint {
                     self.run_hint_action(id, action, &targets);

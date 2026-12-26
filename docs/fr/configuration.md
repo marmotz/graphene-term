@@ -487,6 +487,60 @@ patterns = [
 
 Les deux clés se modifient aussi dans la section **Hints** des réglages : les lettres des étiquettes, puis un tableau avec une ligne par motif. Une ligne est écrite dès qu’elle a un nom et une expression valide. Modifier le tableau réécrit la liste : les commentaires qu’elle contient et les motifs ignorés car non valides sont retirés.
 
+### `[ai]`
+
+| Paramètre | Défaut | Valeurs |
+|---|---|---|
+| `enabled` | `false` | `true` ou `false` : l'assistant IA. |
+| `provider` | `""` | Fournisseur par défaut : le nom d'une table `[ai.providers.<nom>]`. Vide pour le premier dans l'ordre alphabétique. `"@last-used"` pour celui de la dernière demande envoyée. Avec `"@last-used"`, le modèle choisi est retenu aussi. |
+
+Chaque table `[ai.providers.<nom>]` décrit un fournisseur. Son nom ne contient que des lettres sans accent, des chiffres, `-` et `_`.
+
+| Clé | Types | Valeurs |
+|---|---|---|
+| `type` | tous | `"claude-code"` ou `"codex"` pour la commande de ce nom et son propre compte, `"openai"` ou `"anthropic"` pour une API à ce format. Obligatoire. |
+| `model` | tous | Nom du modèle. Obligatoire pour une API ; une commande a le sien par défaut. |
+| `models` | tous | Modèles proposés dans le panneau en plus de `model` : une table `[[ai.providers.<nom>.models]]` chacun, avec `name` et `images` (`true` quand le modèle lit les images, `false` par défaut). Aucun nom en double. |
+| `base_url` | API | Adresse de l'API, en `https`. `http` n'est accepté que vers cet ordinateur (`localhost`, `127.0.0.0/8`, `::1`). Sans elle, l'API publique d'OpenAI ou d'Anthropic. |
+| `api_key_env` | API | Nom de la variable d'environnement qui contient la clé d'API. Sans elle, la clé vient du trousseau du système. |
+| `auth` | API | En-tête qui porte la clé : `"bearer"` (`Authorization: Bearer`) ou `"x-api-key"`. Sans elle, `bearer` pour `openai` et `x-api-key` pour `anthropic`. |
+| `headers` | API | Table d’en-têtes HTTP supplémentaires, envoyés en clair avec chaque demande. Un en-tête de même nom qu’un de ceux de Graphene le remplace. `{session_id}` dans une valeur est remplacé par un identifiant de la conversation. `content-type`, `content-length`, `host`, `connection` et `transfer-encoding` sont refusés, ainsi que `authorization`, `x-api-key`, `api-key` et `cookie`, dont la valeur est secrète et va dans `secret_headers`. |
+| `secret_headers` | API | Noms des en-têtes HTTP dont la valeur est secrète, comme `["authorization"]`. Les valeurs sont dans le trousseau du système, saisies dans les réglages, jamais dans ce fichier. Une demande s’arrête quand l’une manque. Avec `authorization`, `x-api-key` ou `api-key`, la clé d’API est facultative. |
+| `command` | commande | Chemin de la commande, quand elle n'est pas dans le `PATH` de Graphene. |
+| `preview` | tous | `"auto"` (par défaut) montre le contenu avant l'envoi à un fournisseur distant, `"always"` aussi à un fournisseur local. |
+
+Une clé d'API ne s'écrit jamais dans ce fichier : une clé `api_key` est signalée et ignorée. Un fournisseur avec une valeur invalide ou sans une clé obligatoire est ignoré en entier, ou reste tel qu'il était quand le fichier est rechargé.
+
+Ces clés ont aussi leurs contrôles dans la section **Assistant IA** des réglages, qui enregistre une clé d’API dans le trousseau du système et teste un fournisseur.
+
+Pour une API, les réglages peuvent aussi charger la liste des modèles du serveur (`GET <base_url>/models`, ou `<base_url>/v1/models` pour `anthropic`), avec la clé et les en-têtes d’une demande.
+
+```toml
+[ai]
+enabled = true
+provider = "claude"
+
+[ai.providers.claude]
+type = "claude-code"
+
+[ai.providers.ollama]
+type = "openai"
+base_url = "http://localhost:11434/v1"
+model = "<model>"
+
+[ai.providers.work]
+type = "anthropic"
+model = "<model>"
+api_key_env = "ANTHROPIC_API_KEY"
+
+[[ai.providers.work.models]]
+name = "<model>"
+images = true
+
+[ai.providers.work.headers]
+x-session = "{session_id}"
+```
+
 ## Recherche de mises à jour
 
 Tant que `updates.check` vaut `true`, Graphene demande en arrière-plan à GitHub si une

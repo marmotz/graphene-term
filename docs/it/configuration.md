@@ -486,6 +486,60 @@ patterns = [
 
 Entrambe le chiavi si possono modificare anche nella sezione **Hints** delle impostazioni: le lettere delle etichette, poi una tabella con una riga per modello. Una riga viene scritta appena ha un nome e un’espressione valida. Modificare la tabella riscrive l’elenco: i commenti al suo interno e i modelli ignorati perché non validi vengono rimossi.
 
+### `[ai]`
+
+| Impostazione | Predefinito | Valori |
+|---|---|---|
+| `enabled` | `false` | `true` o `false`: l'assistente IA. |
+| `provider` | `""` | Provider predefinito: il nome di una tabella `[ai.providers.<nome>]`. Vuoto per il primo in ordine alfabetico. `"@last-used"` per quello dell’ultima richiesta inviata. Con `"@last-used"` viene ricordato anche il modello scelto. |
+
+Ogni tabella `[ai.providers.<nome>]` descrive un provider. Il suo nome contiene solo lettere senza accenti, cifre, `-` e `_`.
+
+| Chiave | Tipi | Valori |
+|---|---|---|
+| `type` | tutti | `"claude-code"` o `"codex"` per il comando con quel nome e il suo account, `"openai"` o `"anthropic"` per un'API in quel formato. Obbligatorio. |
+| `model` | tutti | Nome del modello. Obbligatorio per un'API; un comando ha il proprio predefinito. |
+| `models` | tutti | Modelli proposti nel pannello oltre a `model`: una tabella `[[ai.providers.<nome>.models]]` ciascuno, con `name` e `images` (`true` quando il modello legge le immagini, `false` per impostazione predefinita). Nessun nome ripetuto. |
+| `base_url` | API | Indirizzo dell'API, in `https`. `http` è accettato solo verso questo computer (`localhost`, `127.0.0.0/8`, `::1`). Senza, l'API pubblica di OpenAI o di Anthropic. |
+| `api_key_env` | API | Nome della variabile d'ambiente che contiene la chiave API. Senza, la chiave viene dal portachiavi del sistema. |
+| `auth` | API | Intestazione che porta la chiave: `"bearer"` (`Authorization: Bearer`) o `"x-api-key"`. Senza, `bearer` per `openai` e `x-api-key` per `anthropic`. |
+| `headers` | API | Tabella di intestazioni HTTP aggiuntive, inviate in chiaro con ogni richiesta. Una con lo stesso nome di un’intestazione di Graphene la sostituisce. `{session_id}` in un valore è sostituito da un identificativo della conversazione. `content-type`, `content-length`, `host`, `connection` e `transfer-encoding` sono rifiutate, così come `authorization`, `x-api-key`, `api-key` e `cookie`, il cui valore è segreto e va in `secret_headers`. |
+| `secret_headers` | API | Nomi delle intestazioni HTTP il cui valore è segreto, come `["authorization"]`. I valori sono nel portachiavi di sistema, inseriti nelle impostazioni, mai in questo file. Una richiesta si ferma se ne manca uno. Con `authorization`, `x-api-key` o `api-key`, la chiave API è facoltativa. |
+| `command` | comando | Percorso del comando, quando non è nel `PATH` di Graphene. |
+| `preview` | tutti | `"auto"` (predefinito) mostra il contenuto prima dell'invio a un provider remoto, `"always"` anche a uno locale. |
+
+Una chiave API non va mai scritta in questo file: una chiave `api_key` viene segnalata e ignorata. Un provider con un valore non valido o senza una chiave obbligatoria viene ignorato per intero, o resta com'era quando il file viene ricaricato.
+
+Queste chiavi hanno anche i loro controlli nella sezione **Assistente IA** delle impostazioni, che salva una chiave API nel portachiavi di sistema e prova un fornitore.
+
+Per un’API, le impostazioni possono anche caricare l’elenco dei modelli del server (`GET <base_url>/models`, o `<base_url>/v1/models` per `anthropic`), con la chiave e le intestazioni di una richiesta.
+
+```toml
+[ai]
+enabled = true
+provider = "claude"
+
+[ai.providers.claude]
+type = "claude-code"
+
+[ai.providers.ollama]
+type = "openai"
+base_url = "http://localhost:11434/v1"
+model = "<model>"
+
+[ai.providers.work]
+type = "anthropic"
+model = "<model>"
+api_key_env = "ANTHROPIC_API_KEY"
+
+[[ai.providers.work.models]]
+name = "<model>"
+images = true
+
+[ai.providers.work.headers]
+x-session = "{session_id}"
+```
+
 ## Controllo degli aggiornamenti
 
 Finché `updates.check` è `true`, Graphene chiede a GitHub in background se esiste una

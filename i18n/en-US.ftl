@@ -210,6 +210,7 @@ settings-section = { $section ->
     [links] Links
     [hints] Hints
    *[updates] Updates
+    [assistant] Assistant
 }
 # Title of a group of sections in the sidebar of the settings.
 settings-sidebar-group = { $group ->
@@ -274,6 +275,8 @@ settings-field = { $field ->
     [default-profile] Default profile
     [file-paths] Clickable file paths
    *[quick-terminal-autostart] Start with the session
+    [ai-enabled] Turn the assistant on
+    [ai-provider] Default provider
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
@@ -294,6 +297,7 @@ settings-group = { $group ->
     [open-rules] Open rules
     [hint-patterns] Custom patterns
    *[behavior] Behavior
+    [providers] Providers
 }
 # Line under each field of the settings tab: what it does and its default.
 # $default: the default of a number field, formatted for the language.
@@ -352,6 +356,8 @@ settings-field-hint = { $field ->
     [default-profile] Profile of the panes opened without one, from the profiles folder. Default: none.
     [file-paths] Paths of existing files in the output open in your editor, at their line. On by default.
    *[quick-terminal-autostart] Starts it hidden when you log in. Default: off.
+    [ai-enabled] Ask a model to explain, correct or propose a command. Default: off.
+    [ai-provider] The provider a conversation starts with. Default: the first one.
 }
 choice-effect = { $effect ->
    *[off] Off
@@ -600,6 +606,10 @@ action-description = { $action ->
     [font-size-reset-all] Puts every pane back to the configured font size.
     [open-settings] Changes Graphene in a tab, without editing a file.
     [toggle-help] Opens the user guide beside the terminal, or closes it.
+    [toggle-assistant] Opens the assistant beside the terminal, or closes it.
+    [assistant-explain] Asks the assistant to explain the selection, or the selected or last command.
+    [assistant-fix] Asks the assistant to correct the failed command, the selected or last one.
+    [assistant-suggest] Asks the assistant for a command from your description.
     [show-shortcuts] Lists every shortcut by group, as they are set now.
     [show-welcome] Opens the help on the welcome page: the key features at a glance.
     [changelog] Opens the help on the version log: what each version changed, from the latest to the first.
@@ -870,7 +880,19 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [color-not-string] expected a "#rrggbb" string
     [not-a-color] `{ $text }` is not a "#rrggbb" color
     [variable-name] not a variable name
+    [header-name] not an HTTP header name
+    [header-reserved] Graphene writes this header itself
+    [header-secret] its value is secret and cannot be written in clear
+    [header-value] only unaccented characters on one line
+    [header-twice] this header is already set, whatever its case
+    [model-list] a list of tables, each with a name and, if wanted, images = true or false
+    [model-twice] this model is already listed
+    [header-list] expected a list of header names
     [font-size] a size from { $min } to { $max }, or a signed string such as "+2"
+    [not-one-of] invalid value "{ $value }", expected one of { $expected }
+    [provider-name] a provider name only has unaccented letters, digits, "-" and "_"
+    [base-url] expected an https:// address without a user name, "?" nor "#"
+    [remote-http] http is only accepted for this computer, use https
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }`: { $value } is out of { $min } to { $max }, using { $used }
@@ -999,6 +1021,10 @@ config-hint-pattern-missing-key = { $path }: the pattern has no "{ $key }" and i
 config-hint-pattern-name = `{ $path }`: expected a name; the pattern is ignored
 config-hint-pattern-regex = `{ $path }`: invalid regular expression; the pattern is ignored
 config-hint-pattern-empty = `{ $path }`: the regular expression matches an empty text; the pattern is ignored
+config-unknown-provider = `ai.provider`: no provider named "{ $name }"
+config-provider-missing-key = `{ $path }`: the provider has no "{ $key }" and is ignored
+config-provider-unused-key = `{ $path }`: a provider of type "{ $type }" does not use this key; it is ignored
+config-api-key-in-file = `{ $path }`: an API key does not go in this file and is ignored; store it in the system keychain, or give the name of an environment variable in `api_key_env`
 config-no-default-layout = no default layout is set
 
 layout-editor = { $label ->
@@ -1136,3 +1162,141 @@ config-trigger-boolean = `{ $path }`: expected true or false; the trigger is ign
 config-trigger-regex = `{ $path }`: invalid regular expression; the trigger is ignored
 config-trigger-preset-key = `{ $path }`: a built-in trigger keeps its own; the key is ignored
 config-trigger-unknown = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; the trigger is ignored
+
+## Assistant
+
+toggle-assistant = Assistant
+assistant-explain = Explain with the assistant
+assistant-fix = Fix with the assistant
+assistant-suggest = Propose a command
+assistant-ask-about = Ask the assistant a question
+assistant-title = Assistant
+assistant-local = local
+assistant-remote = remote
+assistant-checking = checking…
+assistant-no-provider = No provider is configured. Add one in the settings, under Assistant.
+assistant-you = You
+assistant-default-model = Default model
+assistant-sent = Content sent
+assistant-will-send = Content to be sent
+assistant-history = Earlier messages, sent too
+assistant-send-clear = Send [secret { $number }] in clear
+assistant-secrets-hint = Detection does not find every secret.
+assistant-also-sends = The command also sends: { $list }.
+assistant-addition-email = your account email
+assistant-addition-directory = a working directory
+assistant-addition-system = the system
+assistant-addition-shell = the shell
+assistant-addition-model = the model
+assistant-addition-date = the date
+assistant-addition-codex = its own instructions (several thousand tokens)
+assistant-placeholder = Ask a question
+assistant-image-not-accepted = This model does not accept images. Remove them or pick another model ("Accepts images" in the settings).
+assistant-image-too-many = Too many images: at most 4 per question and 16 per conversation.
+assistant-image-too-large = This image is too large.
+assistant-image-unreadable = This file cannot be read: only PNG images are supported.
+assistant-image-hint = Paste an image to attach it
+assistant-images-not-masked = Secrets in images are not masked: check them before sending.
+assistant-remove-image = Remove this image
+assistant-remove-images = Remove the images
+assistant-send = Send
+assistant-waiting = Waiting for the answer…
+assistant-cancelled = Request cancelled.
+assistant-error-missing-key = No API key: store one in the system keychain or set api_key_env.
+assistant-error-missing-variable = The variable { $name } is not set.
+assistant-error-keychain-unavailable = No system keychain is available.
+assistant-error-keychain-locked = The system keychain is locked.
+assistant-error-keychain = The keychain failed: { $detail }
+assistant-error-network = The server did not answer: { $detail }
+assistant-error-redirected = The server redirected the request, which is not followed.
+assistant-error-no-model-list = The server did not answer with a list of models.
+assistant-error-status = HTTP error { $code }: { $detail }
+assistant-error-server = The server reported an error: { $detail }
+assistant-error-interrupted = The answer was interrupted.
+assistant-error-refused = The model declined to answer.
+assistant-error-truncated = The answer was cut off at its longest size.
+assistant-error-not-found = The command { $name } was not found. Set its path with the command key.
+assistant-error-missing-header = The keychain has no value for the header { $name }. Type it in the settings of the provider.
+assistant-error-old-version = Version { $found } of the command is too old: { $needed } or newer is needed.
+assistant-error-unrestricted = The command was not limited to answering and was stopped.
+assistant-error-unsupported = This command is not supported on this system.
+assistant-error-command = The command failed: { $detail }
+assistant-insert = Insert
+assistant-insert-not-at-prompt = The shell must be waiting at its prompt, with shell integration.
+assistant-insert-control-character = This command holds control characters: copy and check it.
+assistant-insert-several-lines = Several lines: without bracketed paste, they would run.
+assistant-execute = Execute
+assistant-execute-cannot-keep-line = This shell cannot set aside what is typed: open a new pane, with shell integration and bracketed paste.
+
+## Assistant section of the settings
+
+choice-ai-type = { $kind ->
+   *[claude-code] Claude Code
+    [codex] Codex
+    [openai] OpenAI-compatible API
+    [anthropic] Anthropic API
+}
+choice-ai-auth = { $auth ->
+   *[bearer] Authorization: Bearer
+    [x-api-key] x-api-key
+}
+choice-ai-preview = { $preview ->
+   *[auto] Before sending to a remote provider
+    [always] Before every sending
+}
+settings-ai-first-provider = First in the list
+settings-ai-last-used-provider = The last one used
+settings-ai-providers-hint = The models the assistant can ask: a command already installed, or an API.
+settings-ai-no-providers = No provider yet.
+settings-ai-new-provider = New provider
+settings-ai-name = Name
+settings-ai-name-hint = Letters, digits, - and _. It cannot be changed afterwards.
+settings-ai-name-taken = A provider already has this name.
+settings-ai-type = Type
+settings-ai-type-hint = A command uses its own account; an API needs a key, unless it is local.
+settings-ai-model = Model
+settings-ai-model-hint = Required. Type a name, or load the list of the server.
+settings-ai-model-hint-claude = Empty for the default of the command, an alias such as sonnet or opus, or a full name such as claude-sonnet-5-6.
+settings-ai-model-hint-codex = Empty for the default of the command, or the full name of a model.
+settings-ai-models-load = Load models
+settings-ai-models-loading = Loading the models…
+settings-ai-models-filter = Filter the models
+settings-ai-models-empty = The server lists no model.
+settings-ai-models-no-match = No model matches.
+settings-ai-address = Address
+settings-ai-address-hint = Default: the public address of the API. http only for this computer.
+settings-ai-key-variable = Key variable
+settings-ai-key-variable-hint = Environment variable holding the key. When set, the keychain is not read.
+settings-ai-auth = Key header
+settings-ai-auth-hint = How the key is sent. Each format has its usual one.
+settings-ai-headers = HTTP headers
+settings-ai-headers-hint = Sent with each request. {"{session_id}"} stands for an identifier of the conversation. The value of a secret header is kept in the system keychain, not in the file, and never shown again.
+settings-ai-header-name = Name
+settings-ai-header-value = Value
+settings-ai-header-add = Add a header
+settings-ai-header-remove = Remove
+settings-ai-header-secret = Secret
+settings-ai-header-stored = Stored in the keychain
+settings-ai-offered = Offered models
+settings-ai-offered-hint = Listed in the panel, with the default model. Type their names, or load the list of the server and tick them.
+settings-ai-offered-add = Add a model
+settings-ai-offered-images = Accepts images
+settings-ai-key = API key
+settings-ai-key-hint = Saved to the system keychain, never shown again.
+settings-ai-key-placeholder = Type a key to store it
+settings-ai-key-remove = Remove the key
+settings-ai-key-stored = Saved to the keychain.
+settings-ai-key-removed = Removed from the keychain.
+settings-ai-use-variable = Without a keychain, put the key in an environment variable and name it above.
+settings-ai-command = Command
+settings-ai-command-hint = Path of the command. Default: searched in PATH.
+settings-ai-preview = Show the content
+settings-ai-preview-hint = A local API receives it at once unless set to every sending.
+settings-ai-save = Save
+settings-ai-delete = Delete
+settings-ai-delete-confirm = Delete this provider and what the keychain holds for it?
+settings-ai-cancel = Cancel
+settings-ai-test = Test
+settings-ai-test-hint = Sends one fixed sentence, nothing from your terminal.
+settings-ai-testing = Testing…
+settings-ai-test-ok = The provider answered.

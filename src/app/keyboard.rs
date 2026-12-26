@@ -8,6 +8,7 @@ use winit::event::{Ime, KeyEvent};
 use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
 
+use crate::assistant::Action as Asked;
 use crate::easter_eggs::honeycomb::Honeycomb;
 use crate::input::ime;
 use crate::input::keybindings::{Binding, Command};
@@ -66,6 +67,10 @@ impl Session {
                 }
             }
             Action::ToggleHelp => self.toggle_help(event_loop),
+            Action::ToggleAssistant => self.toggle_assistant(event_loop),
+            Action::AssistantExplain => self.ask_about(event_loop, Asked::Explain, None),
+            Action::AssistantFix => self.ask_about(event_loop, Asked::Fix, None),
+            Action::AssistantSuggest => self.ask_about(event_loop, Asked::Suggest, None),
             Action::ShowShortcuts => self.toggle_shortcuts(event_loop),
             Action::ShowWelcome => self.show_welcome(event_loop),
             Action::Changelog => self.show_changelog(event_loop, None),
@@ -435,7 +440,7 @@ impl Session {
             Some(_) => return ImeTarget::Other,
             None => {}
         }
-        if self.settings_shown() {
+        if self.settings_shown() || self.assistant.panel.focused {
             return ImeTarget::Other;
         }
         match self.workspace.active_pane_id() {
@@ -535,7 +540,7 @@ impl Session {
     pub(super) fn set_ime_allowed(&mut self, allowed: bool) {
         self.ime_allowed = allowed;
         self.ime_area = None;
-        if !self.settings_shown() {
+        if !self.settings_shown() && !self.assistant.panel.focused {
             self.window.set_ime_allowed(allowed);
         }
         if !allowed {
@@ -1009,6 +1014,10 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::Snippets
         | Action::OpenSettings
         | Action::ToggleHelp
+        | Action::ToggleAssistant
+        | Action::AssistantExplain
+        | Action::AssistantFix
+        | Action::AssistantSuggest
         | Action::ShowShortcuts
         | Action::ShowWelcome
         | Action::Changelog

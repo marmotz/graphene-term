@@ -8,6 +8,7 @@ use winit::event::{ElementState, MouseButton, MouseScrollDelta};
 use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::ModifiersState;
 
+use crate::assistant::Action as Asked;
 use crate::input::mouse;
 use crate::renderer::UiFont;
 use crate::renderer::chrome::dialog::Target;
@@ -129,6 +130,19 @@ impl Session {
         if pane.blur_search() | pane.blur_filter() {
             self.window.request_redraw();
         }
+        if button == mouse::Button::Left
+            && self.assistant_enabled()
+            && let Some(block) = self
+                .workspace
+                .pane(target)
+                .and_then(|pane| pane.assistant_button_at(position))
+        {
+            self.ask_about(event_loop, Asked::Fix, Some(block));
+            return;
+        }
+        let Some(pane) = self.workspace.pane_mut(target) else {
+            return;
+        };
         let (hit, _) = pane.pointer_hit(position);
         let link = match hit {
             Hit::Cell {

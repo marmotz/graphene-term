@@ -5,7 +5,9 @@ Source: `src/regular/Phosphor.ttf` of the npm package `@phosphor-icons/web` 2.1.
 Usage: scripts/subset-icon-font.py <Phosphor.ttf> assets/fonts/phosphor-subset.ttf
 
 Add a code point (see `style.css` of the same package) to `CODE_POINTS` when a new
-icon is needed, and keep `section_icon` of the settings view in step.
+icon is needed, and keep `section_icon` of the settings view in step. The glyphs of
+`DRAWN` are not Phosphor ones: they are drawn here, so the subset itself can be given
+as the source to add one.
 """
 
 import struct
@@ -33,7 +35,60 @@ CODE_POINTS = [
     0xE7D8,  # cursor-text
     0xEAE8,  # terminal-window
     0xEB7A,  # scroll
+    0xF000,  # robot, drawn below
 ]
+
+
+def box(left, bottom, right, top, hole=False, cut=0):
+    """A contour of a rectangle with its corners cut; a hole turns the other way."""
+    points = [
+        (left, bottom + cut),
+        (left, top - cut),
+        (left + cut, top),
+        (right - cut, top),
+        (right, top - cut),
+        (right, bottom + cut),
+        (right - cut, bottom),
+        (left + cut, bottom),
+    ]
+    if not cut:
+        points = points[::2]
+    return points[::-1] if hole else points
+
+
+# Glyphs drawn here, on the 1024 units grid of the font: the contours of each.
+DRAWN = {
+    0xF000: [  # robot: head, eyes, mouth, antenna and ears
+        box(144, 64, 880, 672, cut=96),
+        box(208, 128, 816, 608, hole=True, cut=48),
+        box(320, 368, 416, 464),
+        box(608, 368, 704, 464),
+        box(352, 208, 672, 272),
+        box(480, 640, 544, 800),
+        box(448, 768, 576, 896, cut=40),
+        box(64, 256, 144, 480, cut=24),
+        box(880, 256, 960, 480, cut=24),
+    ],
+}
+
+
+def drawn_glyph(contours):
+    """A simple TrueType glyph of straight contours."""
+    points = [point for contour in contours for point in contour]
+    xs, ys = zip(*points)
+    glyph = struct.pack(">hhhhh", len(contours), min(xs), min(ys), max(xs), max(ys))
+    end = -1
+    for contour in contours:
+        end += len(contour)
+        glyph += struct.pack(">H", end)
+    glyph += struct.pack(">H", 0)  # no instructions
+    glyph += b"\x01" * len(points)  # on the curve, coordinates on two bytes
+    for values in (xs, ys):
+        previous = 0
+        for value in values:
+            glyph += struct.pack(">h", value - previous)
+            previous = value
+    return glyph
 
 
 def read_tables(data):
@@ -101,7 +156,7 @@ def checksum(data):
 def subset(data):
     tables = read_tables(data)
     mapping = glyph_ids(tables["cmap"])
-    old_ids = [0] + [mapping[code] for code in CODE_POINTS]
+    codes = [None] + CODE_POINTS
 
     long_loca = struct.unpack_from(">h", tables["head"], 50)[0]
     loca = tables["loca"]
@@ -112,7 +167,14 @@ def subset(data):
 
     metrics_count = struct.unpack_from(">H", tables["hhea"], 34)[0]
     glyf, new_offsets, hmtx = b"", [0], b""
-    for old in old_ids:
+    for code in codes:
+        if code in DRAWN:
+            glyph = drawn_glyph(DRAWN[code])
+            glyf += glyph + b"\0" * (-len(glyph) % 4)
+            new_offsets.append(len(glyf))
+            hmtx += struct.pack(">Hh", 1024, min(x for c in DRAWN[code] for x, _ in c))
+            continue
+        old = 0 if code is None else mapping[code]
         glyph = tables["glyf"][offsets[old] : offsets[old + 1]]
         if glyph and struct.unpack_from(">h", glyph)[0] < 0:
             raise SystemExit(f"glyph {old} is composite: not handled")
@@ -130,9 +192,9 @@ def subset(data):
     struct.pack_into(">I", head, 8, 0)
     struct.pack_into(">h", head, 50, 1)
     hhea = bytearray(tables["hhea"])
-    struct.pack_into(">H", hhea, 34, len(old_ids))
+    struct.pack_into(">H", hhea, 34, len(codes))
     maxp = bytearray(tables["maxp"])
-    struct.pack_into(">H", maxp, 4, len(old_ids))
+    struct.pack_into(">H", maxp, 4, len(codes))
     os2 = bytearray(tables["OS/2"])
     struct.pack_into(">HH", os2, 64, CODE_POINTS[0], CODE_POINTS[-1])
 

@@ -40,6 +40,7 @@ impl Session {
         if self.egui.is_none() {
             self.egui = layer;
         }
+        self.unfocus_assistant();
         self.settings = Some(settings);
         // egui allows the input method while one of its text fields has the keyboard.
         self.clear_composition();
@@ -61,7 +62,7 @@ impl Session {
         self.settings_memory = settings.memory();
         // Unless the help panel is open, no other view of the layer is shown: it is
         // dropped with its GPU resources.
-        if !self.help.is_open() {
+        if !self.help.is_open() && !self.assistant.panel.is_open() {
             self.egui = None;
         }
         // The terminal takes the input method back from egui.
@@ -69,6 +70,10 @@ impl Session {
         self.ime_area = None;
         if let Some(palette) = settings.take_preview() {
             self.preview_palette(&palette);
+        }
+        // The assistant panel is back: the panes leave it its place.
+        if self.assistant.panel.is_open() {
+            self.relayout();
         }
         self.update_hover(false);
         self.update_pointer();

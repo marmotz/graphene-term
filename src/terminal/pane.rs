@@ -20,6 +20,9 @@ use winit::event::MouseScrollDelta;
 use winit::keyboard::{ModifiersState, PhysicalKey};
 
 use super::path_lookup::{self, PathKey};
+use crate::assistant::Action as Asked;
+use crate::assistant::answer::{self, Prompt, Refusal};
+use crate::assistant::context::{self as block_context, Context};
 use crate::config::{MAX_FONT_SIZE, MIN_FONT_SIZE};
 use crate::i18n::{self, Lang, Msg};
 use crate::input;
@@ -113,6 +116,8 @@ pub struct Pane {
     pub id: PaneId,
     pub terminal: Terminal,
     pub layout: GridLayout,
+    /// The assistant of the pane: its conversation and its running request.
+    pub assistant: crate::assistant::chat::Chat,
     /// Last title set by the shell or a program (OSC 0/2), `None` after a reset.
     pub title: Option<String>,
     /// Gap, in logical points, between the pane's font size and the configured one:
@@ -231,6 +236,7 @@ impl Pane {
     pub fn new(id: PaneId, terminal: Terminal, layout: GridLayout, font_offset: f32) -> Self {
         Self {
             id,
+            assistant: Default::default(),
             terminal,
             layout,
             title: None,
@@ -598,6 +604,58 @@ impl Pane {
         (hit, over_control)
     }
 
+    /// What `action` of the assistant is about on this pane, asked on the `clicked`
+    /// block or on none (see [`block_context::target`]).
+    pub fn assistant_target(
+        &self,
+        action: Asked,
+        clicked: Option<BlockId>,
+    ) -> Option<block_context::Target> {
+        let timeline = lock(&self.terminal.timeline);
+        block_context::target(
+            &timeline,
+            &self.block_selection,
+            self.selection.is_some(),
+            action,
+            clicked,
+        )
+    }
+
+    /// What a request of `action` sends about this pane, `None` when there is nothing
+    /// to ask about.
+    pub fn assistant_context(&self, action: Asked, clicked: Option<BlockId>) -> Option<Context> {
+        let shell = self.terminal.shell_name();
+        let directory = || {
+            let directory = self.terminal.current_dir()?;
+            Some(directory.to_string_lossy().into_owned())
+        };
+        if action == Asked::Suggest {
+            return Some(Context::description(directory(), shell));
+        }
+        match self.assistant_target(action, clicked)? {
+            block_context::Target::Block(id) => {
+                Context::block(&lock(&self.terminal.timeline), id, shell)
+            }
+            block_context::Target::Selection => Some(Context::selection(
+                self.selected_text()?,
+                directory(),
+                shell,
+            )),
+        }
+    }
+
+    /// Block whose assistant button is under the pixel `position`.
+    pub fn assistant_button_at(&self, position: PhysicalPosition<f64>) -> Option<BlockId> {
+        let term = self.terminal.term.lock();
+        let mut timeline = lock(&self.terminal.timeline);
+        let rows = shown_rows(&self.anchor, &term, &mut timeline);
+        let (x, y) = (position.x as f32, position.y as f32);
+        frame::assistant_buttons(&*term, &timeline, &rows)
+            .into_iter()
+            .find(|&(row, _)| self.layout.over_card_button(x, y, rows[row].top))
+            .map(|(_, id)| id)
+    }
+
     /// Block of the card under the pixel `position`, `None` off the cards.
     pub fn card_under(&self, position: PhysicalPosition<f64>) -> Option<BlockId> {
         let term = self.terminal.term.lock();
@@ -893,6 +951,37 @@ impl Pane {
         let bytes = input::paste_bytes(text, self.mode());
         self.scroll_to_bottom();
         self.terminal.write(bytes);
+    }
+
+    /// What the shell can receive now.
+    pub fn prompt_state(&self) -> Prompt {
+        let mode = self.mode();
+        prompt_state(&lock(&self.terminal.timeline), mode)
+    }
+
+    /// Pastes `command`, proposed by the assistant, at the cursor of the prompt of this
+    /// pane only, without running it. What is typed stays.
+    pub fn insert_command(&mut self, command: &str) -> Result<(), Refusal> {
+        let text = answer::insertion(command, self.prompt_state())?;
+        self.send_paste(&text);
+        Ok(())
+    }
+
+    /// Runs `command`, proposed by the assistant, on the click of the user, at the prompt
+    /// of this pane only. What is typed is put aside by the shell, which puts it back at
+    /// the next prompt; the command is sent once it has (see [`crate::timeline::run`]).
+    pub fn execute_command(&mut self, command: &str) -> Result<(), Refusal> {
+        let text = answer::execution(command, self.prompt_state())?;
+        if !lock(&self.terminal.timeline)
+            .line_run
+            .request(text, Instant::now())
+        {
+            return Ok(());
+        }
+        self.clear_selection();
+        self.scroll_to_bottom();
+        self.terminal.write(input_editor::STASH_LINE);
+        Ok(())
     }
 
     /// Cleaned text of the selected blocks, or of the text selection.
@@ -1844,6 +1933,16 @@ fn first_line(text: &str) -> Option<String> {
     (!line.is_empty()).then(|| line.to_owned())
 }
 
+/// [`Pane::prompt_state`] of a pane with `timeline`, in `mode`.
+fn prompt_state(timeline: &Timeline, mode: TermMode) -> Prompt {
+    let current = timeline.current();
+    Prompt {
+        editing: current.phase == Phase::Prompt && current.editing,
+        bracketed: mode.contains(TermMode::BRACKETED_PASTE),
+        runnable: current.runnable,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1851,10 +1950,24 @@ mod tests {
     use crate::terminal::layout::{CellSize, Rect};
     use crate::timeline::BlockId;
     use crate::timeline::structured::copy::{Scope, Spot};
-    use crate::timeline::testing::{Session as TimelineSession, start};
+    use crate::timeline::testing::{Session as TimelineSession, TOKEN, start};
     use crate::timeline::view::RowSource;
     use alacritty_terminal::index::{Line, Side};
     use alacritty_terminal::selection::SelectionType;
+
+    #[test]
+    fn a_command_is_only_inserted_while_the_shell_reads_its_line() {
+        let mode = TermMode::BRACKETED_PASTE;
+        let mut session = TimelineSession::sized(40, 10, 1000);
+        // No signal yet: a shell without the integration.
+        assert!(!prompt_state(&session.timeline, mode).editing);
+        session.feed(&format!("\x1b]6973;{TOKEN};prompt\x07$ "));
+        let state = prompt_state(&session.timeline, mode);
+        assert!(state.editing && state.bracketed);
+        assert!(!prompt_state(&session.timeline, TermMode::empty()).bracketed);
+        session.feed(&start("sleep 1"));
+        assert!(!prompt_state(&session.timeline, mode).editing);
+    }
 
     #[test]
     fn a_trigger_pattern_is_the_first_line_of_the_selection_trimmed() {

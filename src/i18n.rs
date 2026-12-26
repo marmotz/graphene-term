@@ -28,15 +28,19 @@ use intl_memoizer::Memoizable;
 use intl_memoizer::concurrent::IntlLangMemoizer;
 use unic_langid::LanguageIdentifier;
 
+use crate::assistant::answer::Refusal;
+use crate::assistant::image::ImageError;
+use crate::assistant::provider::{Addition, Failure};
 use crate::config::{
-    BuiltinEffect, Config, CursorShape, Language, NotPrivateReason, OnClose, OpenMode,
-    QuickTerminalEdge, SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope,
-    WindowStartup,
+    AiAuth, AiPreview, AiProviderType, BuiltinEffect, Config, CursorShape, Language,
+    NotPrivateReason, OnClose, OpenMode, QuickTerminalEdge, SshMode, StartupMode, TabPosition,
+    UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::help::tips::Tip;
 use crate::input::keybindings::Launch;
 use crate::input::{Action, ActionGroup};
+use crate::platform::keychain::KeychainError;
 use crate::theme::{ColorGroup, ColorKey, NameError};
 use crate::update::changelog::ChangeType;
 
@@ -198,6 +202,7 @@ pub enum SettingsSection {
     Snippets,
     Triggers,
     QuickTerminal,
+    Assistant,
     Profiles,
     Layouts,
     Ssh,
@@ -208,7 +213,7 @@ pub enum SettingsSection {
 
 impl SettingsSection {
     /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 21] = [
+    pub const ALL: [SettingsSection; 22] = [
         SettingsSection::Theme,
         SettingsSection::Font,
         SettingsSection::Cursor,
@@ -224,6 +229,7 @@ impl SettingsSection {
         SettingsSection::Snippets,
         SettingsSection::Triggers,
         SettingsSection::QuickTerminal,
+        SettingsSection::Assistant,
         SettingsSection::Profiles,
         SettingsSection::Layouts,
         SettingsSection::Ssh,
@@ -276,6 +282,7 @@ impl SidebarGroup {
                 SettingsSection::Snippets,
                 SettingsSection::Triggers,
                 SettingsSection::QuickTerminal,
+                SettingsSection::Assistant,
             ],
             SidebarGroup::Sessions => &[
                 SettingsSection::Profiles,
@@ -289,6 +296,129 @@ impl SidebarGroup {
             ],
         }
     }
+}
+
+/// A fixed text of the providers of the assistant section of the settings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AiText {
+    FirstProvider,
+    LastUsedProvider,
+    ProvidersHint,
+    NoProviders,
+    NewProvider,
+    Name,
+    NameHint,
+    NameTaken,
+    Type,
+    TypeHint,
+    Model,
+    ModelHint,
+    ModelHintClaude,
+    ModelHintCodex,
+    ModelsLoad,
+    ModelsLoading,
+    ModelsFilter,
+    ModelsEmpty,
+    ModelsNoMatch,
+    Address,
+    AddressHint,
+    KeyVariable,
+    KeyVariableHint,
+    Auth,
+    AuthHint,
+    Headers,
+    HeadersHint,
+    HeaderName,
+    HeaderValue,
+    HeaderAdd,
+    HeaderRemove,
+    HeaderSecret,
+    HeaderStored,
+    Offered,
+    OfferedHint,
+    OfferedAdd,
+    OfferedImages,
+    Key,
+    KeyHint,
+    KeyPlaceholder,
+    KeyRemove,
+    KeyStored,
+    KeyRemoved,
+    UseVariable,
+    Command,
+    CommandHint,
+    Preview,
+    PreviewHint,
+    Save,
+    Delete,
+    DeleteConfirm,
+    Cancel,
+    Test,
+    TestHint,
+    Testing,
+    TestOk,
+}
+
+impl AiText {
+    #[cfg(test)]
+    pub const ALL: [AiText; 56] = [
+        AiText::FirstProvider,
+        AiText::LastUsedProvider,
+        AiText::ProvidersHint,
+        AiText::NoProviders,
+        AiText::NewProvider,
+        AiText::Name,
+        AiText::NameHint,
+        AiText::NameTaken,
+        AiText::Type,
+        AiText::TypeHint,
+        AiText::Model,
+        AiText::ModelHint,
+        AiText::ModelHintClaude,
+        AiText::ModelHintCodex,
+        AiText::ModelsLoad,
+        AiText::ModelsLoading,
+        AiText::ModelsFilter,
+        AiText::ModelsEmpty,
+        AiText::ModelsNoMatch,
+        AiText::Address,
+        AiText::AddressHint,
+        AiText::KeyVariable,
+        AiText::KeyVariableHint,
+        AiText::Auth,
+        AiText::AuthHint,
+        AiText::Headers,
+        AiText::HeadersHint,
+        AiText::HeaderName,
+        AiText::HeaderValue,
+        AiText::HeaderAdd,
+        AiText::HeaderRemove,
+        AiText::HeaderSecret,
+        AiText::HeaderStored,
+        AiText::Offered,
+        AiText::OfferedHint,
+        AiText::OfferedAdd,
+        AiText::OfferedImages,
+        AiText::Key,
+        AiText::KeyHint,
+        AiText::KeyPlaceholder,
+        AiText::KeyRemove,
+        AiText::KeyStored,
+        AiText::KeyRemoved,
+        AiText::UseVariable,
+        AiText::Command,
+        AiText::CommandHint,
+        AiText::Preview,
+        AiText::PreviewHint,
+        AiText::Save,
+        AiText::Delete,
+        AiText::DeleteConfirm,
+        AiText::Cancel,
+        AiText::Test,
+        AiText::TestHint,
+        AiText::Testing,
+        AiText::TestOk,
+    ];
 }
 
 /// A titled group of fields in a section of the settings tab.
@@ -311,11 +441,12 @@ pub enum SettingsGroup {
     LayoutList,
     BuiltInTriggers,
     OwnTriggers,
+    Providers,
 }
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 17] = [
+    pub const ALL: [SettingsGroup; 18] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
         SettingsGroup::Effects,
@@ -333,6 +464,7 @@ impl SettingsGroup {
         SettingsGroup::LayoutList,
         SettingsGroup::BuiltInTriggers,
         SettingsGroup::OwnTriggers,
+        SettingsGroup::Providers,
     ];
 }
 
@@ -396,11 +528,13 @@ pub enum SettingsField {
     SshIntegration,
     DefaultProfile,
     HelpTips,
+    AiEnabled,
+    AiProvider,
 }
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 54] = [
+    pub const ALL: [SettingsField; 56] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -455,6 +589,8 @@ impl SettingsField {
         SettingsField::SshIntegration,
         SettingsField::DefaultProfile,
         SettingsField::HelpTips,
+        SettingsField::AiEnabled,
+        SettingsField::AiProvider,
     ];
 }
 
@@ -505,6 +641,14 @@ pub enum ConfigMsg {
     MustBeTable(String),
     /// The keyboard shortcuts of `config.toml` now live in this file.
     KeybindingsMoved(String),
+    /// `ai.provider` names a provider that has no table.
+    UnknownProvider(String),
+    /// A provider has no `type`, or an API no `model`: it is ignored.
+    ProviderMissingKey { path: String, key: String },
+    /// The key `path` of a provider means nothing for its type, `kind`.
+    ProviderUnusedKey { path: String, kind: String },
+    /// An API key is written in the file, at this path.
+    ApiKeyInFile(String),
     /// `profiles.default` names a profile that has no file.
     UnknownProfile(String),
     /// A profile names a theme that does not exist.
@@ -696,6 +840,22 @@ pub enum ValueError {
     NotAColor(String),
     /// A name that cannot be an environment variable.
     VariableName,
+    /// A name that cannot be an HTTP header.
+    HeaderName,
+    /// A header Graphene writes itself.
+    HeaderReserved,
+    /// A header whose value is a secret, refused in clear.
+    HeaderSecret,
+    /// A header value with a control or non-ASCII character.
+    HeaderValue,
+    /// The same header twice, whatever the case.
+    HeaderTwice,
+    /// `models` of a provider which is not a list of tables with a name and `images`.
+    ModelList,
+    /// The same model twice.
+    ModelTwice,
+    /// `secret_headers` which is not a list.
+    HeaderList,
     /// The `font.size` of a profile: points from `min` to `max`, or a signed string.
     FontSize {
         min: f64,
@@ -707,6 +867,17 @@ pub enum ValueError {
     Ratio,
     /// The `tab` key of a layout is not a list of tables.
     TabTables,
+    /// A value that is not one of `expected`.
+    NotOneOf {
+        value: String,
+        expected: String,
+    },
+    /// The name of a provider of the assistant.
+    ProviderName,
+    /// Not the address of an API.
+    BaseUrl,
+    /// An `http` address of another computer.
+    RemoteHttp,
 }
 
 /// Labels and hints of the layout editor of the settings tab.
@@ -987,6 +1158,47 @@ impl SnippetHint {
 /// A translatable label. Messages carrying a value have fields.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Msg {
+    // The assistant panel.
+    ToggleAssistant,
+    AssistantExplain,
+    AssistantFix,
+    AssistantSuggest,
+    /// The menu entry of a free question.
+    AssistantAskAbout,
+    AssistantTitle,
+    AssistantLocal,
+    AssistantRemote,
+    /// Whether the provider is local is being asked.
+    AssistantChecking,
+    AssistantNoProvider,
+    AssistantYou,
+    AssistantSent,
+    AssistantWillSend,
+    AssistantHistory,
+    /// The number of a masked secret.
+    AssistantSendClear(usize),
+    AssistantSecretsHint,
+    /// The list of what a command adds.
+    AssistantAlsoSends(String),
+    AssistantImageError(ImageError),
+    AssistantImageHint,
+    AssistantImagesNotMasked,
+    AssistantRemoveImage,
+    AssistantRemoveImages,
+    AssistantAddition(Addition),
+    AssistantPlaceholder,
+    AssistantSend,
+    AssistantWaiting,
+    AssistantCancelled,
+    AssistantError(Failure),
+    AiSettings(AiText),
+    /// The button of a proposed command.
+    AssistantInsert,
+    AssistantExecute,
+    /// The default model of a provider which names none.
+    AssistantDefaultModel,
+    /// Why a proposed command cannot be inserted.
+    AssistantRefusal(Refusal),
     // Existing terminal actions.
     Copy,
     Paste,
@@ -1638,6 +1850,9 @@ pub enum ChoiceMsg {
     /// A built-in effect, `None` for no effect.
     Effect(Option<BuiltinEffect>),
     WindowScope(WindowScope),
+    AiProviderType(AiProviderType),
+    AiPreview(AiPreview),
+    AiAuth(AiAuth),
 }
 
 macro_rules! choice_from {
@@ -1660,7 +1875,10 @@ choice_from!(
     OnClose,
     SshMode,
     OpenMode,
-    WindowScope
+    WindowScope,
+    AiProviderType,
+    AiPreview,
+    AiAuth
 );
 
 /// Every language, in [`Lang`] order.
@@ -2014,12 +2232,126 @@ pub fn text(lang: Lang, msg: &Msg) -> UiText {
     }
 }
 
+/// Fluent identifier and arguments of a request of the assistant that failed.
+fn assistant_error<'a>(failure: &'a Failure, args: &mut FluentArgs<'a>) -> &'static str {
+    match failure {
+        Failure::MissingKey | Failure::Keychain(KeychainError::Missing) => {
+            "assistant-error-missing-key"
+        }
+        Failure::MissingVariable(name) => {
+            args.set("name", name.as_str());
+            "assistant-error-missing-variable"
+        }
+        Failure::Keychain(KeychainError::Unavailable) => "assistant-error-keychain-unavailable",
+        Failure::Keychain(KeychainError::Locked) => "assistant-error-keychain-locked",
+        Failure::Keychain(KeychainError::Failed(detail)) => {
+            args.set("detail", detail.as_str());
+            "assistant-error-keychain"
+        }
+        Failure::Network(detail) => {
+            args.set("detail", detail.as_str());
+            "assistant-error-network"
+        }
+        Failure::Redirected => "assistant-error-redirected",
+        Failure::Status { code, detail } => {
+            // As text: a status code takes no thousands separator.
+            args.set("code", code.to_string());
+            args.set("detail", detail.as_str());
+            "assistant-error-status"
+        }
+        Failure::Server(detail) => {
+            args.set("detail", detail.as_str());
+            "assistant-error-server"
+        }
+        Failure::Interrupted => "assistant-error-interrupted",
+        Failure::Refused => "assistant-error-refused",
+        Failure::Truncated => "assistant-error-truncated",
+        Failure::NoModelList => "assistant-error-no-model-list",
+        Failure::MissingHeader(name) => {
+            args.set("name", name.as_str());
+            "assistant-error-missing-header"
+        }
+        Failure::NotFound(name) => {
+            args.set("name", name.as_str());
+            "assistant-error-not-found"
+        }
+        Failure::OldVersion { found, needed } => {
+            args.set("found", found.as_str());
+            args.set("needed", needed.as_str());
+            "assistant-error-old-version"
+        }
+        Failure::Unrestricted => "assistant-error-unrestricted",
+        Failure::Unsupported => "assistant-error-unsupported",
+        Failure::Command(detail) => {
+            args.set("detail", detail.as_str());
+            "assistant-error-command"
+        }
+    }
+}
+
 /// Fluent identifier of `msg` and its arguments. Exhaustive: a new [`Msg`] variant
 /// fails to compile here until it gets an identifier, and the tests then require it
 /// in the file of every language.
 fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
     let mut args = FluentArgs::new();
     let id = match msg {
+        Msg::ToggleAssistant => "toggle-assistant",
+        Msg::AssistantExplain => "assistant-explain",
+        Msg::AssistantFix => "assistant-fix",
+        Msg::AssistantSuggest => "assistant-suggest",
+        Msg::AssistantAskAbout => "assistant-ask-about",
+        Msg::AssistantTitle => "assistant-title",
+        Msg::AssistantLocal => "assistant-local",
+        Msg::AssistantRemote => "assistant-remote",
+        Msg::AssistantChecking => "assistant-checking",
+        Msg::AssistantNoProvider => "assistant-no-provider",
+        Msg::AssistantYou => "assistant-you",
+        Msg::AssistantSent => "assistant-sent",
+        Msg::AssistantWillSend => "assistant-will-send",
+        Msg::AssistantHistory => "assistant-history",
+        Msg::AssistantSendClear(number) => {
+            args.set("number", *number);
+            "assistant-send-clear"
+        }
+        Msg::AssistantSecretsHint => "assistant-secrets-hint",
+        Msg::AssistantImageError(error) => match error {
+            ImageError::NotAccepted => "assistant-image-not-accepted",
+            ImageError::TooMany => "assistant-image-too-many",
+            ImageError::TooLarge => "assistant-image-too-large",
+            ImageError::Unreadable => "assistant-image-unreadable",
+        },
+        Msg::AssistantImageHint => "assistant-image-hint",
+        Msg::AssistantImagesNotMasked => "assistant-images-not-masked",
+        Msg::AssistantRemoveImage => "assistant-remove-image",
+        Msg::AssistantRemoveImages => "assistant-remove-images",
+        Msg::AssistantAlsoSends(list) => {
+            args.set("list", list.as_str());
+            "assistant-also-sends"
+        }
+        Msg::AssistantAddition(addition) => match addition {
+            Addition::AccountEmail => "assistant-addition-email",
+            Addition::WorkingDirectory => "assistant-addition-directory",
+            Addition::System => "assistant-addition-system",
+            Addition::Shell => "assistant-addition-shell",
+            Addition::Model => "assistant-addition-model",
+            Addition::Date => "assistant-addition-date",
+            Addition::CodexInstructions => "assistant-addition-codex",
+        },
+        Msg::AssistantPlaceholder => "assistant-placeholder",
+        Msg::AssistantSend => "assistant-send",
+        Msg::AssistantWaiting => "assistant-waiting",
+        Msg::AssistantCancelled => "assistant-cancelled",
+        Msg::AssistantError(failure) => assistant_error(failure, &mut args),
+        Msg::AiSettings(text) => ai_key(*text),
+        Msg::AssistantInsert => "assistant-insert",
+        Msg::AssistantExecute => "assistant-execute",
+        Msg::AssistantDefaultModel => "assistant-default-model",
+        Msg::AssistantRefusal(refusal) => match refusal {
+            Refusal::NotAtPrompt => "assistant-insert-not-at-prompt",
+            Refusal::ControlCharacter => "assistant-insert-control-character",
+            Refusal::SeveralLines => "assistant-insert-several-lines",
+            Refusal::CannotKeepLine => "assistant-execute-cannot-keep-line",
+        },
         Msg::Copy => "copy",
         Msg::CreateTrigger => "create-trigger",
         Msg::Paste => "paste",
@@ -2752,6 +3084,18 @@ fn choice_fluent(choice: ChoiceMsg, args: &mut FluentArgs) -> &'static str {
             );
             "choice-window-startup"
         }
+        ChoiceMsg::AiProviderType(kind) => {
+            args.set("kind", kind.name());
+            "choice-ai-type"
+        }
+        ChoiceMsg::AiPreview(preview) => {
+            args.set("preview", preview.name());
+            "choice-ai-preview"
+        }
+        ChoiceMsg::AiAuth(auth) => {
+            args.set("auth", auth.name());
+            "choice-ai-auth"
+        }
         ChoiceMsg::SshMode(mode) => {
             args.set("mode", mode.name());
             "choice-ssh-mode"
@@ -2857,6 +3201,24 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
         ConfigMsg::MustBeTable(path) => {
             args.set("path", path.as_str());
             "config-must-be-table"
+        }
+        ConfigMsg::UnknownProvider(name) => {
+            args.set("name", name.as_str());
+            "config-unknown-provider"
+        }
+        ConfigMsg::ProviderMissingKey { path, key } => {
+            args.set("path", path.as_str());
+            args.set("key", key.as_str());
+            "config-provider-missing-key"
+        }
+        ConfigMsg::ProviderUnusedKey { path, kind } => {
+            args.set("path", path.as_str());
+            args.set("type", kind.as_str());
+            "config-provider-unused-key"
+        }
+        ConfigMsg::ApiKeyInFile(path) => {
+            args.set("path", path.as_str());
+            "config-api-key-in-file"
         }
         ConfigMsg::UnknownProfile(name) => {
             args.set("name", name.as_str());
@@ -3084,6 +3446,14 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
         ValueError::Direction => "direction",
         ValueError::Ratio => "ratio",
         ValueError::TabTables => "tab-tables",
+        ValueError::NotOneOf { value, expected } => {
+            args.set("value", value.as_str());
+            args.set("expected", expected.as_str());
+            "not-one-of"
+        }
+        ValueError::ProviderName => "provider-name",
+        ValueError::BaseUrl => "base-url",
+        ValueError::RemoteHttp => "remote-http",
         ValueError::InvalidFeature(item) => {
             args.set("item", item.as_str());
             "invalid-feature"
@@ -3124,6 +3494,14 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
             "not-a-color"
         }
         ValueError::VariableName => "variable-name",
+        ValueError::HeaderName => "header-name",
+        ValueError::HeaderReserved => "header-reserved",
+        ValueError::HeaderSecret => "header-secret",
+        ValueError::HeaderValue => "header-value",
+        ValueError::HeaderTwice => "header-twice",
+        ValueError::ModelList => "model-list",
+        ValueError::ModelTwice => "model-twice",
+        ValueError::HeaderList => "header-list",
         ValueError::FontSize { min, max } => {
             args.set("min", *min);
             args.set("max", *max);
@@ -3196,6 +3574,7 @@ fn group_key(group: SettingsGroup) -> &'static str {
         SettingsGroup::LayoutList => "layout-list",
         SettingsGroup::BuiltInTriggers => "built-in-triggers",
         SettingsGroup::OwnTriggers => "own-triggers",
+        SettingsGroup::Providers => "providers",
     }
 }
 
@@ -3229,6 +3608,7 @@ fn section_key(section: SettingsSection) -> &'static str {
         SettingsSection::Notifications => "notifications",
         SettingsSection::Triggers => "triggers",
         SettingsSection::QuickTerminal => "quick-terminal",
+        SettingsSection::Assistant => "assistant",
         SettingsSection::Snippets => "snippets",
         SettingsSection::Ssh => "ssh",
         SettingsSection::Updates => "updates",
@@ -3322,6 +3702,70 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::SshIntegration => "ssh-integration",
         SettingsField::DefaultProfile => "default-profile",
         SettingsField::HelpTips => "help-tips",
+        SettingsField::AiEnabled => "ai-enabled",
+        SettingsField::AiProvider => "ai-provider",
+    }
+}
+
+/// Fluent identifier of a text of the providers of the assistant.
+fn ai_key(text: AiText) -> &'static str {
+    match text {
+        AiText::FirstProvider => "settings-ai-first-provider",
+        AiText::LastUsedProvider => "settings-ai-last-used-provider",
+        AiText::ProvidersHint => "settings-ai-providers-hint",
+        AiText::NoProviders => "settings-ai-no-providers",
+        AiText::NewProvider => "settings-ai-new-provider",
+        AiText::Name => "settings-ai-name",
+        AiText::NameHint => "settings-ai-name-hint",
+        AiText::NameTaken => "settings-ai-name-taken",
+        AiText::Type => "settings-ai-type",
+        AiText::TypeHint => "settings-ai-type-hint",
+        AiText::Model => "settings-ai-model",
+        AiText::ModelHint => "settings-ai-model-hint",
+        AiText::ModelHintClaude => "settings-ai-model-hint-claude",
+        AiText::ModelHintCodex => "settings-ai-model-hint-codex",
+        AiText::ModelsLoad => "settings-ai-models-load",
+        AiText::ModelsLoading => "settings-ai-models-loading",
+        AiText::ModelsFilter => "settings-ai-models-filter",
+        AiText::ModelsEmpty => "settings-ai-models-empty",
+        AiText::ModelsNoMatch => "settings-ai-models-no-match",
+        AiText::Address => "settings-ai-address",
+        AiText::AddressHint => "settings-ai-address-hint",
+        AiText::KeyVariable => "settings-ai-key-variable",
+        AiText::KeyVariableHint => "settings-ai-key-variable-hint",
+        AiText::Auth => "settings-ai-auth",
+        AiText::AuthHint => "settings-ai-auth-hint",
+        AiText::Headers => "settings-ai-headers",
+        AiText::HeadersHint => "settings-ai-headers-hint",
+        AiText::HeaderName => "settings-ai-header-name",
+        AiText::HeaderValue => "settings-ai-header-value",
+        AiText::HeaderAdd => "settings-ai-header-add",
+        AiText::HeaderRemove => "settings-ai-header-remove",
+        AiText::HeaderSecret => "settings-ai-header-secret",
+        AiText::HeaderStored => "settings-ai-header-stored",
+        AiText::Offered => "settings-ai-offered",
+        AiText::OfferedHint => "settings-ai-offered-hint",
+        AiText::OfferedAdd => "settings-ai-offered-add",
+        AiText::OfferedImages => "settings-ai-offered-images",
+        AiText::Key => "settings-ai-key",
+        AiText::KeyHint => "settings-ai-key-hint",
+        AiText::KeyPlaceholder => "settings-ai-key-placeholder",
+        AiText::KeyRemove => "settings-ai-key-remove",
+        AiText::KeyStored => "settings-ai-key-stored",
+        AiText::KeyRemoved => "settings-ai-key-removed",
+        AiText::UseVariable => "settings-ai-use-variable",
+        AiText::Command => "settings-ai-command",
+        AiText::CommandHint => "settings-ai-command-hint",
+        AiText::Preview => "settings-ai-preview",
+        AiText::PreviewHint => "settings-ai-preview-hint",
+        AiText::Save => "settings-ai-save",
+        AiText::Delete => "settings-ai-delete",
+        AiText::DeleteConfirm => "settings-ai-delete-confirm",
+        AiText::Cancel => "settings-ai-cancel",
+        AiText::Test => "settings-ai-test",
+        AiText::TestHint => "settings-ai-test-hint",
+        AiText::Testing => "settings-ai-testing",
+        AiText::TestOk => "settings-ai-test-ok",
     }
 }
 
@@ -3596,6 +4040,39 @@ mod tests {
             Msg::TmuxTooOld(_) => 357,
             Msg::TmuxTab { .. } => 358,
             Msg::TmuxNested => 359,
+            Msg::ToggleAssistant => 360,
+            Msg::AssistantExplain => 381,
+            Msg::AssistantFix => 382,
+            Msg::AssistantSuggest => 383,
+            Msg::AssistantAskAbout => 384,
+            Msg::AssistantTitle => 361,
+            Msg::AssistantLocal => 362,
+            Msg::AssistantRemote => 363,
+            Msg::AssistantChecking => 364,
+            Msg::AssistantNoProvider => 365,
+            Msg::AssistantYou => 366,
+            Msg::AssistantSent => 367,
+            Msg::AssistantWillSend => 368,
+            Msg::AssistantHistory => 369,
+            Msg::AssistantSendClear(_) => 370,
+            Msg::AssistantSecretsHint => 371,
+            Msg::AssistantAlsoSends(_) => 372,
+            Msg::AssistantAddition(_) => 373,
+            Msg::AssistantPlaceholder => 374,
+            Msg::AssistantSend => 375,
+            Msg::AssistantWaiting => 376,
+            Msg::AssistantCancelled => 377,
+            Msg::AssistantError(_) => 378,
+            Msg::AiSettings(_) => 385,
+            Msg::AssistantInsert => 379,
+            Msg::AssistantRefusal(_) => 380,
+            Msg::AssistantExecute => 386,
+            Msg::AssistantDefaultModel => 387,
+            Msg::AssistantImageError(_) => 388,
+            Msg::AssistantImageHint => 389,
+            Msg::AssistantImagesNotMasked => 390,
+            Msg::AssistantRemoveImage => 391,
+            Msg::AssistantRemoveImages => 392,
             Msg::SshHostPlaceholder => 211,
             Msg::SshHostAdd => 212,
             Msg::SshHostRemove => 213,
@@ -3788,7 +4265,7 @@ mod tests {
             Msg::CreateTrigger => 324,
         }
     }
-    const VARIANT_COUNT: usize = 360;
+    const VARIANT_COUNT: usize = 393;
 
     /// Every entry of a choice list, by list, through an exhaustive match: a new kind
     /// fails to compile here until it is listed.
@@ -3816,6 +4293,9 @@ mod tests {
             .map(ChoiceMsg::Effect)
             .to_vec(),
             list(&WindowScope::VALUES),
+            list(&AiProviderType::VALUES),
+            list(&AiPreview::VALUES),
+            list(&AiAuth::VALUES),
         ];
         for (i, choices) in lists.iter().enumerate() {
             let index = match choices[0] {
@@ -3831,6 +4311,9 @@ mod tests {
                 ChoiceMsg::OpenMode(_) => 9,
                 ChoiceMsg::Effect(_) => 10,
                 ChoiceMsg::WindowScope(_) => 11,
+                ChoiceMsg::AiProviderType(_) => 12,
+                ChoiceMsg::AiPreview(_) => 13,
+                ChoiceMsg::AiAuth(_) => 14,
             };
             assert_eq!(index, i);
         }
@@ -3876,9 +4359,13 @@ mod tests {
             ConfigMsg::InvalidOpenRule { .. } => 32,
             ConfigMsg::InvalidHintPattern { .. } => 33,
             ConfigMsg::InvalidTrigger { .. } => 34,
+            ConfigMsg::UnknownProvider(_) => 35,
+            ConfigMsg::ProviderMissingKey { .. } => 36,
+            ConfigMsg::ProviderUnusedKey { .. } => 37,
+            ConfigMsg::ApiKeyInFile(_) => 38,
         }
     }
-    const CONFIG_COUNT: usize = 35;
+    const CONFIG_COUNT: usize = 39;
 
     /// Index of the reason, through an exhaustive match: a new variant fails to
     /// compile here until `reasons` covers it.
@@ -3909,9 +4396,21 @@ mod tests {
             ValueError::SequenceInMode => 22,
             ValueError::UnknownMode(_) => 23,
             ValueError::ModeName => 24,
+            ValueError::NotOneOf { .. } => 25,
+            ValueError::ProviderName => 26,
+            ValueError::BaseUrl => 27,
+            ValueError::RemoteHttp => 28,
+            ValueError::HeaderName => 29,
+            ValueError::HeaderReserved => 30,
+            ValueError::HeaderSecret => 31,
+            ValueError::HeaderValue => 32,
+            ValueError::HeaderTwice => 33,
+            ValueError::ModelList => 35,
+            ValueError::ModelTwice => 36,
+            ValueError::HeaderList => 34,
         }
     }
-    const REASON_COUNT: usize = 25;
+    const REASON_COUNT: usize = 37;
 
     /// Every reason of a rejected value.
     fn reasons() -> Vec<ValueError> {
@@ -3920,6 +4419,21 @@ mod tests {
             ValueError::Direction,
             ValueError::Ratio,
             ValueError::TabTables,
+            ValueError::NotOneOf {
+                value: "gemini".into(),
+                expected: "\"openai\", \"codex\"".into(),
+            },
+            ValueError::ProviderName,
+            ValueError::BaseUrl,
+            ValueError::RemoteHttp,
+            ValueError::HeaderName,
+            ValueError::HeaderReserved,
+            ValueError::HeaderSecret,
+            ValueError::HeaderValue,
+            ValueError::HeaderTwice,
+            ValueError::ModelList,
+            ValueError::ModelTwice,
+            ValueError::HeaderList,
             ValueError::NotANumber,
             ValueError::NotNegative,
             ValueError::AtLeast(1.0),
@@ -3961,6 +4475,16 @@ mod tests {
             ConfigMsg::CannotReadTheme("Permission denied (os error 13)".into()),
             ConfigMsg::CannotWrite("No space left on device (os error 28)".into()),
             ConfigMsg::NoConfigDir,
+            ConfigMsg::UnknownProvider("work".into()),
+            ConfigMsg::ProviderMissingKey {
+                path: "ai.providers.work".into(),
+                key: "model".into(),
+            },
+            ConfigMsg::ProviderUnusedKey {
+                path: "ai.providers.work.command".into(),
+                kind: "openai".into(),
+            },
+            ConfigMsg::ApiKeyInFile("ai.providers.work.api_key".into()),
             ConfigMsg::UnknownProfile("work".into()),
             ConfigMsg::UnknownProfileTheme("neon".into()),
             ConfigMsg::UnknownLayout("dev".into()),
@@ -4466,6 +4990,7 @@ mod tests {
         messages.extend(DIRECTIONS.map(Msg::ResizePane));
         messages.extend(TARGETS.map(Msg::ConfirmCloseTitle));
         messages.extend(SettingsSection::ALL.map(Msg::Section));
+        messages.extend(AiText::ALL.map(Msg::AiSettings));
         messages.extend(SidebarGroup::ALL.map(Msg::SidebarGroup));
         messages.extend(SettingsGroup::ALL.map(Msg::SettingsGroup));
         messages.extend(SettingsField::ALL.map(Msg::Field));
@@ -4515,6 +5040,75 @@ mod tests {
                 host: "prod".into(),
             },
             Msg::TmuxNested,
+            Msg::ToggleAssistant,
+            Msg::AssistantExplain,
+            Msg::AssistantFix,
+            Msg::AssistantSuggest,
+            Msg::AssistantAskAbout,
+            Msg::AssistantTitle,
+            Msg::AssistantLocal,
+            Msg::AssistantRemote,
+            Msg::AssistantChecking,
+            Msg::AssistantNoProvider,
+            Msg::AssistantYou,
+            Msg::AssistantSent,
+            Msg::AssistantWillSend,
+            Msg::AssistantHistory,
+            Msg::AssistantSendClear(2),
+            Msg::AssistantSecretsHint,
+            Msg::AssistantAlsoSends("the date".into()),
+            Msg::AssistantAddition(Addition::AccountEmail),
+            Msg::AssistantAddition(Addition::WorkingDirectory),
+            Msg::AssistantAddition(Addition::System),
+            Msg::AssistantAddition(Addition::Shell),
+            Msg::AssistantAddition(Addition::Model),
+            Msg::AssistantAddition(Addition::Date),
+            Msg::AssistantAddition(Addition::CodexInstructions),
+            Msg::AssistantPlaceholder,
+            Msg::AssistantSend,
+            Msg::AssistantWaiting,
+            Msg::AssistantCancelled,
+            Msg::AssistantInsert,
+            Msg::AssistantRefusal(Refusal::NotAtPrompt),
+            Msg::AssistantRefusal(Refusal::ControlCharacter),
+            Msg::AssistantRefusal(Refusal::SeveralLines),
+            Msg::AssistantRefusal(Refusal::CannotKeepLine),
+            Msg::AssistantExecute,
+            Msg::AssistantDefaultModel,
+            Msg::AssistantImageError(ImageError::NotAccepted),
+            Msg::AssistantImageError(ImageError::TooMany),
+            Msg::AssistantImageError(ImageError::TooLarge),
+            Msg::AssistantImageError(ImageError::Unreadable),
+            Msg::AssistantImageHint,
+            Msg::AssistantImagesNotMasked,
+            Msg::AssistantRemoveImage,
+            Msg::AssistantRemoveImages,
+            Msg::AssistantError(Failure::MissingKey),
+            Msg::AssistantError(Failure::MissingVariable("KEY".into())),
+            Msg::AssistantError(Failure::MissingHeader("x-team".into())),
+            Msg::AssistantError(Failure::Keychain(KeychainError::Missing)),
+            Msg::AssistantError(Failure::Keychain(KeychainError::Unavailable)),
+            Msg::AssistantError(Failure::Keychain(KeychainError::Locked)),
+            Msg::AssistantError(Failure::Keychain(KeychainError::Failed("x".into()))),
+            Msg::AssistantError(Failure::Network("x".into())),
+            Msg::AssistantError(Failure::Redirected),
+            Msg::AssistantError(Failure::NoModelList),
+            Msg::AssistantError(Failure::Status {
+                code: 401,
+                detail: "x".into(),
+            }),
+            Msg::AssistantError(Failure::Server("x".into())),
+            Msg::AssistantError(Failure::Interrupted),
+            Msg::AssistantError(Failure::Refused),
+            Msg::AssistantError(Failure::Truncated),
+            Msg::AssistantError(Failure::NotFound("claude".into())),
+            Msg::AssistantError(Failure::OldVersion {
+                found: "1.0.0".into(),
+                needed: "2.0.0".into(),
+            }),
+            Msg::AssistantError(Failure::Unrestricted),
+            Msg::AssistantError(Failure::Unsupported),
+            Msg::AssistantError(Failure::Command("x".into())),
         ]);
         messages.push(Msg::TipBadge);
         messages.extend(Tip::ALL.map(Msg::TipTitle));
@@ -5283,6 +5877,21 @@ mod tests {
             Msg::Section(SettingsSection::Hints),
             Msg::ActionGroup(ActionGroup::Application),
             Msg::TipViaPalette,
+            Msg::ToggleAssistant,
+            Msg::AssistantExplain,
+            Msg::AssistantFix,
+            Msg::AssistantSuggest,
+            Msg::AssistantAskAbout,
+            Msg::AssistantTitle,
+            Msg::AssistantLocal,
+            Msg::AiSettings(AiText::Type),
+            Msg::AiSettings(AiText::HeaderSecret),
+            // Product names.
+            Msg::Choice(ChoiceMsg::AiProviderType(AiProviderType::ClaudeCode)),
+            Msg::Choice(ChoiceMsg::AiProviderType(AiProviderType::Codex)),
+            // HTTP header names.
+            Msg::Choice(ChoiceMsg::AiAuth(AiAuth::Bearer)),
+            Msg::Choice(ChoiceMsg::AiAuth(AiAuth::XApiKey)),
             Msg::LayoutTag,
             Msg::ModesTitle,
             Msg::SnippetGlobal,

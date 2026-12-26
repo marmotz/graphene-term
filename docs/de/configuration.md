@@ -489,6 +489,60 @@ patterns = [
 
 Beide Schlüssel lassen sich auch im Bereich **Hints** der Einstellungen bearbeiten: die Buchstaben der Marken, darunter eine Tabelle mit einer Zeile je Muster. Eine Zeile wird geschrieben, sobald sie einen Namen und einen gültigen Ausdruck hat. Das Bearbeiten der Tabelle schreibt die Liste neu: Kommentare darin und als ungültig ignorierte Muster werden entfernt.
 
+### `[ai]`
+
+| Einstellung | Standard | Werte |
+|---|---|---|
+| `enabled` | `false` | `true` oder `false`: der KI-Assistent. |
+| `provider` | `""` | Standardanbieter: der Name einer Tabelle `[ai.providers.<name>]`. Leer für den ersten in alphabetischer Reihenfolge. `"@last-used"` für den der zuletzt gesendeten Anfrage. Mit `"@last-used"` wird auch das gewählte Modell gemerkt. |
+
+Jede Tabelle `[ai.providers.<name>]` beschreibt einen Anbieter. Sein Name enthält nur Buchstaben ohne Akzente, Ziffern, `-` und `_`.
+
+| Schlüssel | Typen | Werte |
+|---|---|---|
+| `type` | alle | `"claude-code"` oder `"codex"` für den gleichnamigen Befehl mit seinem eigenen Konto, `"openai"` oder `"anthropic"` für eine API in diesem Format. Erforderlich. |
+| `model` | alle | Name des Modells. Für eine API erforderlich; ein Befehl hat seinen eigenen Standard. |
+| `models` | alle | Im Panel zusätzlich zu `model` angebotene Modelle: je eine Tabelle `[[ai.providers.<name>.models]]` mit `name` und `images` (`true`, wenn das Modell Bilder liest, standardmäßig `false`). Kein Name doppelt. |
+| `base_url` | API | Adresse der API, mit `https`. `http` ist nur zu diesem Computer erlaubt (`localhost`, `127.0.0.0/8`, `::1`). Ohne sie die öffentliche API von OpenAI oder Anthropic. |
+| `api_key_env` | API | Name der Umgebungsvariable mit dem API-Schlüssel. Ohne sie kommt der Schlüssel aus dem Schlüsselbund des Systems. |
+| `auth` | API | Header mit dem Schlüssel: `"bearer"` (`Authorization: Bearer`) oder `"x-api-key"`. Ohne Angabe `bearer` für `openai` und `x-api-key` für `anthropic`. |
+| `headers` | API | Tabelle zusätzlicher HTTP-Header, die im Klartext mit jeder Anfrage gesendet werden. Ein Header mit demselben Namen wie einer von Graphene ersetzt diesen. `{session_id}` in einem Wert wird durch eine Kennung der Unterhaltung ersetzt. `content-type`, `content-length`, `host`, `connection` und `transfer-encoding` werden abgelehnt, ebenso `authorization`, `x-api-key`, `api-key` und `cookie`, deren Wert geheim ist und in `secret_headers` gehört. |
+| `secret_headers` | API | Namen der HTTP-Header mit geheimem Wert, etwa `["authorization"]`. Die Werte liegen im Schlüsselbund des Systems, in den Einstellungen eingegeben, nie in dieser Datei. Fehlt einer, wird die Anfrage abgebrochen. Mit `authorization`, `x-api-key` oder `api-key` ist der API-Schlüssel optional. |
+| `command` | Befehl | Pfad des Befehls, wenn er nicht im `PATH` von Graphene liegt. |
+| `preview` | alle | `"auto"` (Standard) zeigt den Inhalt vor dem Senden an einen entfernten Anbieter, `"always"` auch an einen lokalen. |
+
+Ein API-Schlüssel gehört nie in diese Datei: ein Schlüssel `api_key` wird gemeldet und ignoriert. Ein Anbieter mit einem ungültigen Wert oder ohne einen erforderlichen Schlüssel wird ganz ignoriert oder bleibt beim Neuladen der Datei, wie er war.
+
+Diese Schlüssel haben auch Bedienelemente im Abschnitt **KI-Assistent** der Einstellungen, der einen API-Schlüssel im Schlüsselbund des Systems speichert und einen Anbieter testet.
+
+Bei einer API können die Einstellungen auch die Modellliste des Servers laden (`GET <base_url>/models`, für `anthropic` `<base_url>/v1/models`), mit dem Schlüssel und den Headern einer Anfrage.
+
+```toml
+[ai]
+enabled = true
+provider = "claude"
+
+[ai.providers.claude]
+type = "claude-code"
+
+[ai.providers.ollama]
+type = "openai"
+base_url = "http://localhost:11434/v1"
+model = "<model>"
+
+[ai.providers.work]
+type = "anthropic"
+model = "<model>"
+api_key_env = "ANTHROPIC_API_KEY"
+
+[[ai.providers.work.models]]
+name = "<model>"
+images = true
+
+[ai.providers.work.headers]
+x-session = "{session_id}"
+```
+
 ## Suche nach Aktualisierungen
 
 Solange `updates.check` `true` ist, fragt Graphene im Hintergrund bei GitHub nach, ob es

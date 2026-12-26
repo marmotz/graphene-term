@@ -33,6 +33,7 @@ Einstellungen) sind die der deutschen Oberfläche: siehe die Einstellung `langua
 | [Snippets](snippets.md)                                    | In Dateien gespeicherte Befehle, über die Befehlspalette eingefügt         |
 | [Snippet-Editor](snippet-editor.md)                        | Snippets im Einstellungs-Tab anlegen und bearbeiten |
 | [Quick terminal](quick-terminal.md)                        | Ein residentes Terminal an einem Bildschirmrand, per Befehl eingeblendet   |
+| [Assistent](assistant.md)                                  | Fragen an ein Modell neben dem Terminal, standardmäßig aus                  |
 | [tmux-Sitzungen](tmux.md)                                  | Die Fenster von `tmux -CC` als Tabs und Bereiche: öffnen, nutzen, verlassen |
 | [Fernsteuerung](remote-control.md)                         | Fenster, Tabs und Bereiche von der Befehlszeile oder einem Skript aus steuern |
 

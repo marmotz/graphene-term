@@ -116,6 +116,7 @@ are the same shortcuts as the digit row.
 | `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
 | `Ctrl+,`        | Settings tab               |
 | `Ctrl+Shift+F1` | [Help panel](getting-started.md#the-help-panel) |
+| `Ctrl+Shift+A`  | [Assistant panel](assistant.md#the-panel), when on |
 | `Ctrl+Shift+?`  | [Cheat sheet of the shortcuts](#cheat-sheet) |
 | `Ctrl+Shift+Q`  | Quit Graphene              |
 
@@ -355,6 +356,10 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `command_palette`                        | Open the command palette                          |
 | `open_settings`                          | Show the settings tab                             |
 | `toggle_help`                            | Open or close the help panel                      |
+| `toggle_assistant`                       | Open or close the assistant panel, when on        |
+| `assistant_explain`                      | Ask the assistant to explain a block or the selection |
+| `assistant_fix`                          | Ask the assistant to fix a failed command         |
+| `assistant_suggest`                      | Ask the assistant for a command                   |
 | `show_shortcuts`                         | Open or close the cheat sheet of the shortcuts    |
 | `show_welcome`                           | Open the help panel on the welcome page |
 | `changelog`                              | Open the help panel on the version log, the whole history (no default shortcut) |

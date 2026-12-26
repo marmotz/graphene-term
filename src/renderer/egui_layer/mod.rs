@@ -112,6 +112,21 @@ impl EguiLayer {
         egui::Popup::is_any_open(ctx) || self.has_focus()
     }
 
+    /// Takes the keyboard back from the widget that has it.
+    pub fn surrender_focus(&self) {
+        self.ctx().memory_mut(|memory| {
+            if let Some(id) = memory.focused() {
+                memory.surrender_focus(id);
+            }
+        });
+    }
+
+    /// Hands `event`, made by a shortcut of the window, to the next frame.
+    pub fn push_event(&mut self, event: egui::Event) {
+        self.egui.egui_input_mut().events.push(event);
+        self.window.request_redraw();
+    }
+
     /// Next time the layer wants a frame, when egui asked for a delayed one.
     pub fn deadline(&self) -> Option<Instant> {
         self.repaint_at

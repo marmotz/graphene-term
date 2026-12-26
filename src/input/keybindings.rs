@@ -16,6 +16,7 @@ use winit::keyboard::{
     Key, KeyCode, KeyLocation, ModifiersState, NamedKey, NativeKeyCode, PhysicalKey,
 };
 
+use crate::config::Config;
 use crate::i18n::{self, ConfigMsg, Direction, Lang, Msg, UiText, ValueError};
 use crate::input::Action;
 use crate::input::keyboard_protocol::{KeyEventKind, KeyInput};
@@ -169,6 +170,7 @@ const DEFAULTS: &[(&str, Action)] = &[
     // Not `F1` alone: a shortcut comes before the program, and htop or Midnight
     // Commander use it.
     ("Ctrl+Shift+F1", Action::ToggleHelp),
+    ("Ctrl+Shift+A", Action::ToggleAssistant),
     // `Ctrl+Shift+?` as typed: Shift is dropped for a symbol, so the key typing `?`
     // with `Ctrl` (`Shift+/` in QWERTY, `Shift+,` in AZERTY).
     ("Ctrl+?", Action::ShowShortcuts),
@@ -754,6 +756,18 @@ enum Node {
     Branch(HashMap<Shortcut, Node>),
 }
 
+/// Removes from `tree` the shortcuts and sequences running an action of the assistant.
+fn unbind_assistant(tree: &mut HashMap<Shortcut, Node>) {
+    tree.retain(|_, node| match node {
+        Node::Leaf(Command::Binding(Binding::Action(action))) => !action.is_assistant(),
+        Node::Leaf(_) => true,
+        Node::Branch(branch) => {
+            unbind_assistant(branch);
+            !branch.is_empty()
+        }
+    });
+}
+
 /// Binds `keys` in `tree`; `Err` with the sequence that is both a shortcut and the
 /// start of another one.
 fn insert(
@@ -821,6 +835,8 @@ pub struct Keybindings {
     /// the first of them still bound to it.
     order: Vec<KeySequence>,
     modes: Vec<Mode>,
+    /// The assistant is off: see [`Self::without_assistant`].
+    no_assistant: bool,
 }
 
 impl Default for Keybindings {
@@ -836,6 +852,24 @@ impl Keybindings {
     /// The defaults with the `[keybindings]` entries of the configuration applied.
     pub fn new(config: &BTreeMap<String, String>) -> Self {
         Self::with_modes(config, &ModeTables::new())
+    }
+
+    /// The keys of a window: those of `config`, without the assistant while it is off.
+    pub fn for_window(config: &Config) -> Self {
+        let keys = Self::with_modes(&config.keybindings, &config.modes);
+        if config.ai.enabled {
+            keys
+        } else {
+            keys.without_assistant()
+        }
+    }
+
+    /// Unbinds the actions of the assistant, so that their keys reach the program, and
+    /// leaves them out of [`Self::rows`].
+    fn without_assistant(mut self) -> Self {
+        unbind_assistant(&mut self.tree);
+        self.no_assistant = true;
+        self
     }
 
     /// [`Self::new`] with the `[modes.*]` tables. An invalid entry (already reported by
@@ -868,6 +902,7 @@ impl Keybindings {
                 .iter()
                 .map(|&(name, _)| Mode::new(name, true))
                 .collect(),
+            no_assistant: false,
         };
         for name in modes.keys() {
             if !is_mode_name(name) {
@@ -1188,6 +1223,7 @@ impl Keybindings {
             .into_iter()
             .chain([Action::CommandPalette, Action::Snippets])
             .chain((1..=9).map(Action::GoToTab))
+            .filter(|action| !(self.no_assistant && action.is_assistant()))
             .collect();
         for sequence in &self.order {
             if let Some(&Binding::Action(action)) = self.leaf(sequence)
@@ -1582,6 +1618,9 @@ mod tests {
                             | Action::RenameTab
                             | Action::NameBookmark
                             | Action::ListBookmarks
+                            | Action::AssistantExplain
+                            | Action::AssistantFix
+                            | Action::AssistantSuggest
                             | Action::CreateTrigger
                             | Action::ShowWelcome
                             | Action::Changelog
@@ -1915,9 +1954,24 @@ mod tests {
     #[test]
     fn unmapped_ctrl_shift_letters_stay_with_the_shell() {
         let bindings = defaults();
-        for letter in ["A", "D", "G", "N"] {
+        for letter in ["D", "G", "N"] {
             assert_eq!(action_for(&bindings, &ch(letter), cs()), None, "{letter}");
         }
+    }
+
+    #[test]
+    fn the_assistant_keys_stay_with_the_shell_while_it_is_off() {
+        let mut config = Config::default();
+        let off = Keybindings::for_window(&config);
+        assert_eq!(action_for(&off, &ch("A"), cs()), None);
+        assert!(off.rows().iter().all(|(action, _)| !action.is_assistant()));
+        config.ai.enabled = true;
+        let on = Keybindings::for_window(&config);
+        assert_eq!(
+            action_for(&on, &ch("A"), cs()),
+            Some(Action::ToggleAssistant)
+        );
+        assert!(on.rows().iter().any(|(action, _)| action.is_assistant()));
     }
 
     #[test]

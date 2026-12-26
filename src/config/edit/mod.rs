@@ -13,6 +13,7 @@ use crate::i18n::ConfigMsg;
 use crate::input::keybindings::{Launch, SWITCH_MODE_PREFIX};
 use crate::platform::atomic_file::write_atomic;
 
+pub mod ai;
 mod completion;
 pub mod layouts;
 mod migration;
@@ -310,6 +311,18 @@ impl ConfigEdit {
             table = table.get(parent)?.as_table_like()?;
         }
         table.get(key)?.as_value()
+    }
+
+    /// The keys of the table at `path`, none when there is no such table.
+    pub(crate) fn keys(&self, path: &[&str]) -> Vec<String> {
+        let mut table: &dyn toml_edit::TableLike = self.document.as_table();
+        for segment in path {
+            match table.get(segment).and_then(toml_edit::Item::as_table_like) {
+                Some(child) => table = child,
+                None => return Vec::new(),
+            }
+        }
+        table.iter().map(|(key, _)| key.to_owned()).collect()
     }
 
     /// Removes the key at `path`, if present. An emptied `[keybindings]` table that holds

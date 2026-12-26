@@ -1,6 +1,7 @@
 //! The application: its windows, their creation from the configuration, and the routing of the event loop to them.
 
 use super::SettingsRequest;
+use super::assistant_panel::AssistantUi;
 use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
 use std::time::{Instant, SystemTime};
@@ -439,6 +440,7 @@ impl App {
             mouse_position: PhysicalPosition::default(),
             hovered_cell: None,
             hovered_card: None,
+            hovered_assistant: None,
             hovered_link: None,
             path_hover: None,
             lookup: PathLookup::spawn(self.proxy.clone()),
@@ -473,7 +475,7 @@ impl App {
             default_profile: self.config.profiles.default.clone(),
             rules: self.config.profiles.rules.clone(),
             tab_position: self.config.tab_position.into(),
-            keybindings: Keybindings::with_modes(&self.config.keybindings, &self.config.modes),
+            keybindings: Keybindings::for_window(&self.config),
             keys: Default::default(),
             sequence_timeout_ms: self.config.keyboard.sequence_timeout_ms,
             key_hints_delay_ms: self.config.keyboard.key_hints_delay_ms,
@@ -490,6 +492,7 @@ impl App {
             settings_memory: Default::default(),
             egui: None,
             help: HelpPanel::default(),
+            assistant: AssistantUi::new(self.config.ai.clone()),
             welcome: WelcomeGate::default(),
             tips: Tips::new(
                 self.config.help.tips,
@@ -845,6 +848,14 @@ impl App {
                 &self.palette,
             )
         });
+        let proxy = self.proxy.clone();
+        let replies: crate::settings::Replies = std::sync::Arc::new(move |reply| {
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "it only fails once the application is closing"
+            )]
+            let _ = proxy.send_event(UserEvent::AssistantSettings(reply));
+        });
         let settings = SettingsTab::open(
             event_loop,
             session.window.clone(),
@@ -861,6 +872,7 @@ impl App {
                     pane.terminal.timeline.clone(),
                 )
             }),
+            replies,
         );
         session.show_settings(settings, layer);
     }
@@ -1053,6 +1065,9 @@ impl ApplicationHandler<UserEvent> for App {
             }
             UserEvent::Terminal(..)
             | UserEvent::Tmux(..)
+            | UserEvent::Assistant(..)
+            | UserEvent::AssistantLocality(..)
+            | UserEvent::AssistantSettings(..)
             | UserEvent::Control(_)
             | UserEvent::Watching(_)
             | UserEvent::PathFound { .. }
@@ -1087,6 +1102,15 @@ impl ApplicationHandler<UserEvent> for App {
                 session.handle_terminal_event(pane, event, event_loop)
             }
             UserEvent::Tmux(pane, event) => session.handle_tmux_event(pane, &event),
+            UserEvent::Assistant(pane, id, event) => session.assistant_event(pane, id, event),
+            UserEvent::AssistantSettings(reply) => {
+                if let Some(settings) = session.settings.as_mut() {
+                    settings.assistant_reply(reply);
+                }
+            }
+            UserEvent::AssistantLocality(name, generation, locality) => {
+                session.set_locality(name, generation, locality);
+            }
             UserEvent::Control(command) => session.control(command, self.mode, event_loop),
             UserEvent::Watching(watching) => session.set_watched(watching, self.mode),
             UserEvent::Update(release) => {
@@ -1258,6 +1282,7 @@ impl App {
                 }
             }
             WindowEvent::RedrawRequested => session.redraw(),
+            WindowEvent::DroppedFile(path) => session.drop_on_assistant(&path),
             _ => {}
         }
         session.follow_ime_target();

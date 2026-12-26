@@ -23,12 +23,15 @@ use log::{debug, error, warn};
 use polling::{Event as PollingEvent, Events, PollMode, Poller};
 
 use crate::input::keyboard_protocol::ModifyOtherKeys;
+use crate::input::{self, input_editor};
 use crate::renderer::graphics::sequence::{self, Splitter};
 use crate::renderer::graphics::{Handler, Image, ImageStore, StoreHandler};
 use crate::terminal::tmux::Gateway;
 use crate::terminal::tmux::detect::{self, Detector};
 use crate::timeline::Timeline;
+use crate::timeline::run::LineAction;
 use crate::timeline::signals::{Chunk, Scanner};
+use alacritty_terminal::term::TermMode;
 
 /// Max bytes read from the PTY before forcing the `Term` lock.
 const READ_BUFFER_SIZE: usize = 0x10_0000;
@@ -177,6 +180,19 @@ fn flush_sync<L: EventListener>(
         // meanwhile.
         timeline.apply(term, Chunk::Bytes(&[]), now);
     }
+}
+
+/// What [`Timeline::line_run`] has to write to the shell now.
+fn line_bytes(timeline: &mut Timeline, mode: TermMode) -> Option<Vec<u8>> {
+    let reading = mode.contains(TermMode::BRACKETED_PASTE);
+    Some(match timeline.line_run.take(reading)? {
+        LineAction::Run(command) => {
+            let mut bytes = input::paste_bytes(&command, mode);
+            bytes.push(b'\r');
+            bytes
+        }
+        LineAction::Restore => input_editor::RESTORE_LINE.to_vec(),
+    })
 }
 
 /// Pending writes to the PTY, in order.
@@ -468,6 +484,9 @@ impl OutputReader {
             self.after_esc = last == 0x1b;
         }
         let mut replies = self.graphics.take_replies();
+        if let Some(line) = line_bytes(timeline, *term.mode()) {
+            replies.get_or_insert_with(Vec::new).extend(line);
+        }
         if !self.keyboard.replies.is_empty() {
             let keyboard = std::mem::take(&mut self.keyboard.replies);
             replies.get_or_insert_with(Vec::new).extend(keyboard);
@@ -1074,6 +1093,49 @@ mod tests {
             text.push('\n');
         }
         text
+    }
+
+    /// The **Execute** button: what the reader writes back when the shell answers, and
+    /// when it asks for its line.
+    #[test]
+    fn a_command_is_written_once_stashed_and_the_line_asked_back_once_the_editor_reads() {
+        let size = WindowSize {
+            num_lines: 5,
+            num_cols: 20,
+            cell_width: 8,
+            cell_height: 16,
+        };
+        let mut reader = OutputReader::new(TOKEN, Arc::default(), size);
+        let mut term = term();
+        let mut timeline = Timeline::new(100);
+        let now = Instant::now();
+        let mut feed = |timeline: &mut Timeline, text: String| {
+            reader.parse(&mut term, timeline, text.as_bytes(), now)
+        };
+        let signal = |kind: &str| format!("\x1b]6973;{TOKEN};{kind}\x07");
+
+        // An older integration says nothing of running a command.
+        assert_eq!(feed(&mut timeline, signal("prompt")), None);
+        assert!(!timeline.current().runnable);
+
+        feed(&mut timeline, signal("prompt;run"));
+        assert!(timeline.current().runnable);
+        assert!(timeline.line_run.request("ls".to_owned(), now));
+        assert_eq!(
+            feed(&mut timeline, format!("\x1b[?2004h{}", signal("stashed"))),
+            Some(b"\x1b[200~ls\x1b[201~\r".to_vec())
+        );
+        // A second `stashed` finds nothing waiting.
+        assert_eq!(feed(&mut timeline, signal("stashed")), None);
+
+        let after = format!("\x1b[?2004l{}{}", start("ls"), end(0));
+        feed(&mut timeline, after);
+        assert_eq!(feed(&mut timeline, signal("prompt;run;restore")), None);
+        assert_eq!(
+            feed(&mut timeline, "\x1b[?2004h".to_owned()),
+            Some(input_editor::RESTORE_LINE.to_vec())
+        );
+        assert_eq!(feed(&mut timeline, "$ ".to_owned()), None);
     }
 
     #[test]

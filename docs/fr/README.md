@@ -31,6 +31,7 @@ paramètres) sont ceux de l'interface en français : voir le paramètre `languag
 | [Snippets](snippets.md)                                     | Commandes enregistrées dans des fichiers, insérées depuis la palette de commandes |
 | [Éditeur de snippets](snippet-editor.md)                    | Créer et modifier les snippets dans l'onglet des paramètres |
 | [Quick terminal](quick-terminal.md)                        | Un terminal résident attaché à un bord de l'écran, affiché par une commande |
+| [Assistant](assistant.md)                                  | Des questions à un modèle à côté du terminal, désactivé par défaut            |
 | [Sessions tmux](tmux.md)                                   | Les fenêtres de `tmux -CC` en onglets et panneaux : ouvrir, utiliser, quitter |
 | [Pilotage](remote-control.md)                              | Piloter les fenêtres, onglets et panneaux depuis la ligne de commande ou un script |
 

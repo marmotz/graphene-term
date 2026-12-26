@@ -1,0 +1,22 @@
+type = "feature"
+guide = "assistant.md#images"
+
+en = """
+Attach screenshots to a question of the assistant: paste them or drop PNG files, for models that accept images
+"""
+
+fr = """
+Joignez des captures d'écran à une question de l'assistant : collez-les ou déposez des fichiers PNG, pour les modèles qui acceptent les images
+"""
+
+es = """
+Adjunte capturas de pantalla a una pregunta del asistente: péguelas o suelte archivos PNG, para los modelos que aceptan imágenes
+"""
+
+de = """
+Hängen Sie Bildschirmfotos an eine Frage an den Assistenten an: einfügen oder PNG-Dateien ablegen, für Modelle, die Bilder annehmen
+"""
+
+it = """
+Allega schermate a una domanda dell'assistente: incollale o rilascia file PNG, per i modelli che accettano immagini
+"""

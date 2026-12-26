@@ -134,6 +134,8 @@ alone.
 The text goes to the clipboard, cleaned like any copy (see
 [Selection and clipboard](selection-and-clipboard.md#what-gets-copied)).
 
+The assistant can be asked about a block: see [From a block](assistant.md#from-a-block).
+
 ## Exporting blocks
 
 `Ctrl+Shift+Alt+S`, or **Export block…** in the right-click menu, opens a window that

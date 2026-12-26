@@ -209,7 +209,7 @@ Le brouillon **est** l'aperçu : il n'y a pas de dialogue en plus.
 
 ### Commande proposée
 
-La consigne demande une commande par bloc de code ` ```sh `. Chacun a les boutons **Insérer** et **Copier**.
+La consigne demande une commande par bloc de code ` ```sh `. Chacun a les boutons **Exécuter**, **Insérer** et **Copier**.
 
 **Insérer** écrit dans le pane de la conversation seul, jamais dans les panes en diffusion, et seulement si :
 
@@ -218,6 +218,8 @@ La consigne demande une commande par bloc de code ` ```sh `. Chacun a les bouton
 3. elle tient sur une ligne, ou le pane est en bracketed paste.
 
 Sinon le bouton est grisé, avec la raison en infobulle. Les sauts de ligne finaux sont retirés. Le texte s'insère au curseur, sans effacer la saisie en cours. Sans intégration shell, seul **Copier** est disponible.
+
+**Exécuter** est une action de l'utilisateur, aux mêmes conditions. Graphene demande d'abord à l'intégration shell de mettre la saisie de côté et n'envoie la commande qu'à sa réponse (`stashed`) ; le shell remet ensuite la saisie au prompt suivant (`src/timeline/run.rs`). Le bouton est grisé si l'intégration ne l'annonce pas (`prompt;run`).
 
 ### Réponse
 

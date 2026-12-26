@@ -1,6 +1,7 @@
 //! Window and event handling.
 
 mod application;
+mod assistant_panel;
 mod attach;
 mod control;
 mod geometry;
@@ -291,6 +292,8 @@ struct Session {
     hovered_cell: Option<HoverCell>,
     /// Card under the pointer, which offers to mark its block.
     hovered_card: Option<(PaneId, BlockId)>,
+    /// The assistant button under the pointer.
+    hovered_assistant: Option<(PaneId, BlockId)>,
     /// Link under the mouse, Graphene's or not (see [`Session::active_link`]).
     hovered_link: Option<HoveredLink>,
     /// Lookup of the path under the pointer, kept during a press on it.
@@ -405,6 +408,8 @@ struct Session {
     egui: Option<EguiLayer>,
     /// The help panel, on the right of the window while it is open.
     help: HelpPanel,
+    /// The assistant panel, beside the terminal while it is open.
+    assistant: assistant_panel::AssistantUi,
     /// Whether the window opened the welcome page at its first appearance.
     welcome: WelcomeGate,
     /// The contextual tips: what triggers them, the one shown.

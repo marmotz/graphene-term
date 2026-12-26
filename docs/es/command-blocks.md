@@ -138,6 +138,8 @@ bloque.
 El texto va al portapapeles, limpiado como cualquier copia (consulte
 [Selección y portapapeles](selection-and-clipboard.md#qué-se-copia)).
 
+Se puede preguntar al asistente por un bloque: vea [Desde un bloque](assistant.md#desde-un-bloque).
+
 ## Exportar bloques
 
 `Ctrl+Shift+Alt+S`, o **Exportar bloque…** en el menú del clic derecho, abre una ventana

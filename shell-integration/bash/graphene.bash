@@ -98,8 +98,20 @@ if [[ -n $_graphene_token ]]; then
     fi
     _graphene_prompt_pwd=$PWD
     _graphene_cwd
+    _graphene_continued=
     if [[ $_graphene_rich_input == 1 ]]; then
-      builtin printf '\e]6973;%s;prompt\e\\' "$_graphene_token"
+      local flags=
+      # `run`: Graphene may put the typed line aside and run a command. It needs
+      # bracketed paste, whose start says that readline reads, to time the `restore`,
+      # and PS2 expansions, which tell a continuation line.
+      if shopt -q promptvars \
+        && [[ $(builtin bind -v 2>/dev/null) == *'set enable-bracketed-paste on'* ]]; then
+        flags=';run'
+        [[ ${PS2-} == *_graphene_continued=1* ]] \
+          || PS2="${PS2-}"'${_graphene_unset[_graphene_continued=1]-}'
+        [[ -z ${_graphene_stashed+set} ]] || flags+=';restore'
+      fi
+      builtin printf '\e]6973;%s;prompt%s\e\\' "$_graphene_token" "$flags"
     fi
     _graphene_histcmd=$HISTCMD
     return "$ret"
@@ -251,7 +263,48 @@ if [[ -n $_graphene_token ]]; then
     READLINE_POINT=$((READLINE_POINT + 1))
   }
 
+  # Running a command from Graphene (the Execute button of the assistant): what is
+  # typed is put aside, and `stashed` tells Graphene that the line is empty and takes
+  # text. Only then does it send the command. After it, `prompt;restore` asks Graphene
+  # for the text back: readline cannot be filled before it reads. A continuation line
+  # cannot be emptied: the bell rings and nothing is sent.
+  _graphene_stash() {
+    if [[ -n $_graphene_continued ]]; then
+      builtin printf '\a'
+      return 0
+    fi
+    if [[ -n $READLINE_LINE ]]; then
+      _graphene_stashed=$READLINE_LINE
+      _graphene_stashed_point=$READLINE_POINT
+    fi
+    READLINE_LINE=
+    READLINE_POINT=0
+    builtin printf '\e]6973;%s;stashed\e\\' "$_graphene_token"
+  }
+  _graphene_unstash() {
+    [[ -n ${_graphene_stashed+set} ]] || return 0
+    if [[ -z $READLINE_LINE ]]; then
+      READLINE_LINE=$_graphene_stashed
+      READLINE_POINT=$_graphene_stashed_point
+    else
+      READLINE_LINE=$_graphene_stashed$READLINE_LINE
+      READLINE_POINT=${#READLINE_LINE}
+    fi
+    unset _graphene_stashed _graphene_stashed_point
+  }
+
   if [[ $_graphene_rich_input == 1 ]]; then
+    for _graphene_keymap in emacs vi-insert; do
+      {
+        builtin bind -m "$_graphene_keymap" -x '"\e[59150u": _graphene_stash'
+        builtin bind -m "$_graphene_keymap" -x '"\e[59151u": _graphene_unstash'
+      } 2>/dev/null
+    done
+    {
+      # In vi command mode, the command would be read as vi commands: insert first.
+      builtin bind -m vi-command '"\e[59150u": "i\e[59150u"'
+      builtin bind -m vi-command -x '"\e[59151u": _graphene_unstash'
+    } 2>/dev/null
     for _graphene_keymap in emacs vi-insert; do
       {
         builtin bind -m "$_graphene_keymap" -x '"\e[59136u": _graphene_char_left'

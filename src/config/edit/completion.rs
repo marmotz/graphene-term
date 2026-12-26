@@ -787,6 +787,16 @@ mod tests {
     }
 
     #[test]
+    fn a_file_with_a_provider_gets_the_assistant_options_once() {
+        let original = "[ai.providers.work]\ntype = \"codex\"\n";
+        let updated = complete_defaults(original).unwrap().unwrap();
+        assert!(updated.contains(original), "{updated}");
+        assert_eq!(updated.matches("# [ai]\n").count(), 1);
+        assert_eq!(updated.matches("# provider = \"\"\n").count(), 1);
+        assert_eq!(complete_defaults(&updated).unwrap(), None);
+    }
+
+    #[test]
     fn keybindings_completion_adds_documentation_and_default_shortcuts() {
         let completed = complete_keybindings_defaults("").unwrap().unwrap();
         for documentation in keybinding_documentation() {

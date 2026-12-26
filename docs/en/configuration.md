@@ -465,6 +465,60 @@ patterns = [
 
 Both keys can also be edited in the **Hints** section of the settings: the label letters, then a table with one row per pattern. A row is written once it has a name and a valid regex. Editing the table rewrites the list: comments inside it and patterns ignored as invalid are removed.
 
+### `[ai]`
+
+| Setting | Default | Values |
+|---|---|---|
+| `enabled` | `false` | `true` or `false`: the AI assistant. |
+| `provider` | `""` | Default provider: the name of an `[ai.providers.<name>]` table. Empty for the first one in alphabetical order. `"@last-used"` for the one the last request was sent to. With `"@last-used"`, the chosen model is remembered too. |
+
+Each `[ai.providers.<name>]` table describes a provider. Its name only has unaccented letters, digits, `-` and `_`.
+
+| Key | Types | Values |
+|---|---|---|
+| `type` | all | `"claude-code"` or `"codex"` for the command of that name and its own account, `"openai"` or `"anthropic"` for an API in that format. Required. |
+| `model` | all | Name of the model. Required for an API; a command has its own default. |
+| `models` | all | Models offered in the panel besides `model`: one `[[ai.providers.<name>.models]]` table each, with `name` and `images` (`true` when the model reads images, `false` by default). No name twice. |
+| `base_url` | API | Address of the API, in `https`. `http` is only accepted for this computer (`localhost`, `127.0.0.0/8`, `::1`). Without it, the public API of OpenAI or Anthropic. |
+| `api_key_env` | API | Name of the environment variable holding the API key. Without it, the key comes from the system keychain. |
+| `auth` | API | Header carrying the key: `"bearer"` (`Authorization: Bearer`) or `"x-api-key"`. Without it, `bearer` for `openai` and `x-api-key` for `anthropic`. |
+| `headers` | API | Table of extra HTTP headers, sent in clear with each request. One of the same name as a header of Graphene replaces it. `{session_id}` in a value is replaced by an identifier of the conversation. `content-type`, `content-length`, `host`, `connection` and `transfer-encoding` are refused, and so are `authorization`, `x-api-key`, `api-key` and `cookie`, whose value is secret and goes in `secret_headers`. |
+| `secret_headers` | API | Names of the HTTP headers whose value is secret, such as `["authorization"]`. The values are in the system keychain, typed in the settings, never in this file. A request stops when one is missing. With `authorization`, `x-api-key` or `api-key`, the API key is optional. |
+| `command` | command | Path of the command, when it is not in the `PATH` of Graphene. |
+| `preview` | all | `"auto"` (default) shows the content before it is sent to a remote provider, `"always"` to a local one too. |
+
+An API key never goes in this file: an `api_key` key is reported and ignored. A provider with an invalid value or without a required key is ignored as a whole, or stays as it was when the file is reloaded.
+
+These keys also have their controls in the **Assistant** section of the settings, which saves an API key to the system keychain and tests a provider.
+
+For an API, the settings can also load the list of the models of the server (`GET <base_url>/models`, or `<base_url>/v1/models` for `anthropic`), with the key and the headers of a request.
+
+```toml
+[ai]
+enabled = true
+provider = "claude"
+
+[ai.providers.claude]
+type = "claude-code"
+
+[ai.providers.ollama]
+type = "openai"
+base_url = "http://localhost:11434/v1"
+model = "<model>"
+
+[ai.providers.work]
+type = "anthropic"
+model = "<model>"
+api_key_env = "ANTHROPIC_API_KEY"
+
+[[ai.providers.work.models]]
+name = "<model>"
+images = true
+
+[ai.providers.work.headers]
+x-session = "{session_id}"
+```
+
 ## Update check
 
 While `updates.check` is `true`, Graphene asks GitHub in the background whether a newer

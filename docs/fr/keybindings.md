@@ -121,6 +121,7 @@ disposition (en AZERTY aussi, sans `Shift`). `Ctrl+0` et `Ctrl+Shift+0` aussi ; 
 | `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
 | `Ctrl+,`        | Onglet des paramètres      |
 | `Ctrl+Shift+F1` | [Panneau d'aide](getting-started.md#le-panneau-daide) |
+| `Ctrl+Shift+A`  | [Panneau de l'assistant](assistant.md#le-panneau), s'il est activé |
 | `Ctrl+Shift+?`  | [Aide-mémoire des raccourcis](#aide-mémoire) |
 | `Ctrl+Shift+Q`  | Quitter Graphene           |
 
@@ -377,6 +378,10 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `command_palette`                        | Ouvrir la palette de commandes                    |
 | `open_settings`                          | Afficher l'onglet des paramètres                  |
 | `toggle_help`                            | Ouvrir ou fermer le panneau d'aide                |
+| `toggle_assistant`                       | Ouvrir ou fermer l'assistant, s'il est activé     |
+| `assistant_explain`                      | Demander à l'assistant d'expliquer un bloc ou la sélection |
+| `assistant_fix`                          | Demander à l'assistant de corriger une commande en échec |
+| `assistant_suggest`                      | Demander une commande à l'assistant               |
 | `show_shortcuts`                         | Ouvrir ou fermer l'aide-mémoire des raccourcis    |
 | `show_welcome`                           | Ouvrir le panneau d'aide sur la page d'accueil |
 | `changelog`                              | Ouvrir le panneau d'aide sur le journal des versions, tout l'historique (sans raccourci par défaut) |

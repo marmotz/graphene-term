@@ -201,6 +201,7 @@ settings-section = { $section ->
     [links] Liens
     [hints] Hints
    *[updates] Mises à jour
+    [assistant] Assistant IA
 }
 # Titre d'un groupe de sections dans la barre latérale des réglages.
 settings-sidebar-group = { $group ->
@@ -265,6 +266,8 @@ settings-field = { $field ->
     [default-profile] Profil par défaut
     [file-paths] Chemins de fichiers cliquables
    *[quick-terminal-autostart] Démarrer avec la session
+    [ai-enabled] Activer l'assistant
+    [ai-provider] Fournisseur par défaut
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
@@ -285,6 +288,7 @@ settings-group = { $group ->
     [open-rules] Règles d’ouverture
     [hint-patterns] Motifs personnalisés
    *[behavior] Comportement
+    [providers] Fournisseurs
 }
 # Ligne sous chaque champ de l'onglet réglages : son effet et sa valeur par défaut.
 # $default : valeur par défaut d'un champ numérique, formatée pour la langue.
@@ -343,6 +347,8 @@ settings-field-hint = { $field ->
     [default-profile] Profil des panes ouverts sans profil, pris dans le dossier profiles. Par défaut : aucun.
     [file-paths] Les chemins de fichiers existants affichés s’ouvrent dans votre éditeur, à la bonne ligne. Activé par défaut.
    *[quick-terminal-autostart] Le lance masqué à l'ouverture de la session. Par défaut : désactivé.
+    [ai-enabled] Demander à un modèle d’expliquer, corriger ou proposer une commande. Par défaut : désactivé.
+    [ai-provider] Fournisseur avec lequel commence une conversation. Par défaut : le premier.
 }
 choice-effect = { $effect ->
    *[off] Aucun
@@ -583,6 +589,10 @@ action-description = { $action ->
     [font-size-reset-all] Remet tous les panneaux à la taille de police configurée.
     [open-settings] Règle Graphene dans un onglet, sans éditer de fichier.
     [toggle-help] Ouvre le guide à côté du terminal, ou le ferme.
+    [toggle-assistant] Ouvre l'assistant à côté du terminal, ou le ferme.
+    [assistant-explain] Demande à l’assistant d’expliquer la sélection, ou la commande sélectionnée ou la dernière.
+    [assistant-fix] Demande à l’assistant de corriger la commande en échec, sélectionnée ou la dernière.
+    [assistant-suggest] Demande à l’assistant une commande à partir de votre description.
     [show-shortcuts] Liste tous les raccourcis par groupe, tels qu'ils sont réglés.
     [show-welcome] Ouvre l'aide sur la page d'accueil : les fonctions clés en un coup d'œil.
     [changelog] Ouvre l'aide sur le journal des versions : ce que chaque version a changé, de la plus récente à la première.
@@ -822,7 +832,19 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [color-not-string] texte "#rrggbb" attendu
     [not-a-color] `{ $text }` n'est pas une couleur "#rrggbb"
     [variable-name] n'est pas un nom de variable
+    [header-name] ce n’est pas un nom d’en-tête HTTP
+    [header-reserved] Graphene écrit lui-même cet en-tête
+    [header-secret] sa valeur est secrète et ne peut pas être écrite en clair
+    [header-value] uniquement des caractères sans accent sur une ligne
+    [header-twice] cet en-tête est déjà défini, quelle que soit sa casse
+    [model-list] une liste de tables, chacune avec un name et au besoin images = true ou false
+    [model-twice] ce modèle est déjà dans la liste
+    [header-list] une liste de noms d’en-têtes est attendue
     [font-size] une taille de { $min } à { $max }, ou une chaîne signée comme "+2"
+    [not-one-of] valeur invalide « { $value } », valeurs possibles : { $expected }
+    [provider-name] un nom de fournisseur ne contient que des lettres sans accent, des chiffres, « - » et « _ »
+    [base-url] une adresse https:// sans nom d'utilisateur, « ? » ni « # » attendue
+    [remote-http] http n'est accepté que vers cet ordinateur, utilisez https
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }` : { $value } est hors de l'intervalle { $min } à { $max }, { $used } est utilisé
@@ -950,6 +972,10 @@ config-hint-pattern-missing-key = { $path } : le motif n’a pas de « { $key } 
 config-hint-pattern-name = `{ $path }` : un nom est attendu ; le motif est ignoré
 config-hint-pattern-regex = `{ $path }` : expression régulière non valide ; le motif est ignoré
 config-hint-pattern-empty = `{ $path }` : l’expression régulière accepte un texte vide ; le motif est ignoré
+config-unknown-provider = `ai.provider` : aucun fournisseur nommé « { $name } »
+config-provider-missing-key = `{ $path }` : le fournisseur n'a pas de « { $key } » et est ignoré
+config-provider-unused-key = `{ $path }` : un fournisseur de type « { $type } » n'utilise pas cette clé ; elle est ignorée
+config-api-key-in-file = `{ $path }` : une clé d'API ne s'écrit pas dans ce fichier et est ignorée ; enregistrez-la dans le trousseau du système, ou donnez le nom d'une variable d'environnement dans `api_key_env`
 config-no-default-layout = aucun layout par défaut n’est défini
 
 layout-editor = { $label ->
@@ -1087,3 +1113,141 @@ config-trigger-boolean = `{ $path }` : true ou false est attendu ; le trigger es
 config-trigger-regex = `{ $path }` : expression régulière invalide ; le trigger est ignoré
 config-trigger-preset-key = `{ $path }` : un trigger intégré garde la sienne ; la clé est ignorée
 config-trigger-unknown = `{ $path }` : valeur « { $value } » invalide, valeurs attendues : { $expected } ; le trigger est ignoré
+
+## Assistant
+
+toggle-assistant = Assistant
+assistant-explain = Expliquer avec l’assistant
+assistant-fix = Corriger avec l’assistant
+assistant-suggest = Proposer une commande
+assistant-ask-about = Poser une question à l’assistant
+assistant-title = Assistant
+assistant-local = local
+assistant-remote = distant
+assistant-checking = vérification…
+assistant-no-provider = Aucun fournisseur n'est configuré. Ajoutez-en un dans les réglages, sous Assistant IA.
+assistant-you = Vous
+assistant-default-model = Modèle par défaut
+assistant-sent = Contenu envoyé
+assistant-will-send = Contenu à envoyer
+assistant-history = Messages précédents, envoyés aussi
+assistant-send-clear = Envoyer [secret { $number }] en clair
+assistant-secrets-hint = La détection ne repère pas tous les secrets.
+assistant-also-sends = La commande envoie aussi : { $list }.
+assistant-addition-email = l'e-mail de votre compte
+assistant-addition-directory = un dossier de travail
+assistant-addition-system = le système
+assistant-addition-shell = le shell
+assistant-addition-model = le modèle
+assistant-addition-date = la date
+assistant-addition-codex = ses propres consignes (plusieurs milliers de jetons)
+assistant-image-not-accepted = Ce modèle n’accepte pas les images. Retirez-les ou choisissez un autre modèle (« Accepte les images » dans les réglages).
+assistant-image-too-many = Trop d’images : 4 au plus par question et 16 par conversation.
+assistant-image-too-large = Cette image est trop grande.
+assistant-image-unreadable = Ce fichier est illisible : seules les images PNG sont prises en charge.
+assistant-image-hint = Collez une image pour la joindre
+assistant-images-not-masked = Les secrets dans les images ne sont pas masqués : vérifiez-les avant l’envoi.
+assistant-remove-image = Retirer cette image
+assistant-remove-images = Retirer les images
+assistant-placeholder = Posez une question
+assistant-send = Envoyer
+assistant-waiting = En attente de la réponse…
+assistant-cancelled = Demande annulée.
+assistant-error-missing-key = Pas de clé d'API : enregistrez-en une dans le trousseau du système ou renseignez api_key_env.
+assistant-error-missing-variable = La variable { $name } n'est pas définie.
+assistant-error-keychain-unavailable = Aucun trousseau système n'est disponible.
+assistant-error-keychain-locked = Le trousseau du système est verrouillé.
+assistant-error-keychain = Le trousseau a échoué : { $detail }
+assistant-error-network = Le serveur n'a pas répondu : { $detail }
+assistant-error-redirected = Le serveur a redirigé la demande, ce qui n'est pas suivi.
+assistant-error-no-model-list = Le serveur n’a pas répondu avec une liste de modèles.
+assistant-error-status = Erreur HTTP { $code } : { $detail }
+assistant-error-server = Le serveur a signalé une erreur : { $detail }
+assistant-error-interrupted = La réponse a été interrompue.
+assistant-error-refused = Le modèle a refusé de répondre.
+assistant-error-truncated = La réponse a été coupée à sa taille maximale.
+assistant-error-not-found = La commande { $name } est introuvable. Indiquez son chemin avec la clé command.
+assistant-error-missing-header = Le trousseau n’a pas de valeur pour l’en-tête { $name }. Saisissez-la dans les réglages du fournisseur.
+assistant-error-old-version = La version { $found } de la commande est trop ancienne : il faut la { $needed } ou une plus récente.
+assistant-error-unrestricted = La commande n'était pas limitée à répondre et a été arrêtée.
+assistant-error-unsupported = Cette commande n'est pas prise en charge sur ce système.
+assistant-error-command = La commande a échoué : { $detail }
+assistant-insert = Insérer
+assistant-insert-not-at-prompt = Le shell doit attendre à son invite, avec l’intégration shell.
+assistant-insert-control-character = Cette commande contient des caractères de contrôle : copiez-la et vérifiez-la.
+assistant-insert-several-lines = Plusieurs lignes : sans « bracketed paste », elles s’exécuteraient.
+assistant-execute = Exécuter
+assistant-execute-cannot-keep-line = Ce shell ne peut pas mettre la saisie de côté : ouvrez un nouveau pane, avec l’intégration shell et le collage entre crochets.
+
+## Assistant section of the settings
+
+choice-ai-type = { $kind ->
+   *[claude-code] Claude Code
+    [codex] Codex
+    [openai] API au format OpenAI
+    [anthropic] API Anthropic
+}
+choice-ai-auth = { $auth ->
+   *[bearer] Authorization: Bearer
+    [x-api-key] x-api-key
+}
+choice-ai-preview = { $preview ->
+   *[auto] Avant un envoi à un fournisseur distant
+    [always] Avant chaque envoi
+}
+settings-ai-first-provider = Le premier de la liste
+settings-ai-last-used-provider = Le dernier utilisé
+settings-ai-providers-hint = Les modèles que l’assistant peut interroger : une commande déjà installée, ou une API.
+settings-ai-no-providers = Aucun fournisseur pour l’instant.
+settings-ai-new-provider = Nouveau fournisseur
+settings-ai-name = Nom
+settings-ai-name-hint = Lettres, chiffres, - et _. Il ne peut plus être changé ensuite.
+settings-ai-name-taken = Un fournisseur porte déjà ce nom.
+settings-ai-type = Type
+settings-ai-type-hint = Une commande utilise son propre compte ; une API demande une clé, sauf si elle est locale.
+settings-ai-model = Modèle
+settings-ai-model-hint = Obligatoire. Saisissez un nom, ou chargez la liste du serveur.
+settings-ai-model-hint-claude = Vide pour le modèle par défaut de la commande, un alias comme sonnet ou opus, ou un nom complet comme claude-sonnet-5-6.
+settings-ai-model-hint-codex = Vide pour le modèle par défaut de la commande, ou le nom complet d’un modèle.
+settings-ai-models-load = Charger les modèles
+settings-ai-models-loading = Chargement des modèles…
+settings-ai-models-filter = Filtrer les modèles
+settings-ai-models-empty = Le serveur ne liste aucun modèle.
+settings-ai-models-no-match = Aucun modèle ne correspond.
+settings-ai-address = Adresse
+settings-ai-address-hint = Par défaut : l’adresse publique de l’API. http seulement vers cet ordinateur.
+settings-ai-key-variable = Variable de la clé
+settings-ai-key-variable-hint = Variable d’environnement qui contient la clé. Si elle est renseignée, le trousseau n’est pas lu.
+settings-ai-auth = En-tête de la clé
+settings-ai-auth-hint = Façon d'envoyer la clé. Chaque format a la sienne par défaut.
+settings-ai-headers = En-têtes HTTP
+settings-ai-headers-hint = Envoyés avec chaque demande. {"{session_id}"} désigne un identifiant de la conversation. La valeur d’un en-tête secret est gardée dans le trousseau du système, pas dans le fichier, et n’est jamais réaffichée.
+settings-ai-header-name = Nom
+settings-ai-header-value = Valeur
+settings-ai-header-add = Ajouter un en-tête
+settings-ai-header-remove = Retirer
+settings-ai-header-secret = Secret
+settings-ai-header-stored = Enregistrée dans le trousseau
+settings-ai-offered = Modèles proposés
+settings-ai-offered-hint = Listés dans le panneau, avec le modèle par défaut. Saisissez leurs noms, ou chargez la liste du serveur et cochez-les.
+settings-ai-offered-add = Ajouter un modèle
+settings-ai-offered-images = Accepte les images
+settings-ai-key = Clé d’API
+settings-ai-key-hint = Enregistrée dans le trousseau du système, jamais réaffichée.
+settings-ai-key-placeholder = Saisir une clé à enregistrer
+settings-ai-key-remove = Retirer la clé
+settings-ai-key-stored = Enregistré dans le trousseau.
+settings-ai-key-removed = Retiré du trousseau.
+settings-ai-use-variable = Sans trousseau, placez la clé dans une variable d’environnement et indiquez son nom ci-dessus.
+settings-ai-command = Commande
+settings-ai-command-hint = Chemin de la commande. Par défaut : cherchée dans le PATH.
+settings-ai-preview = Montrer le contenu
+settings-ai-preview-hint = Une API locale le reçoit directement, sauf avec « avant chaque envoi ».
+settings-ai-save = Enregistrer
+settings-ai-delete = Supprimer
+settings-ai-delete-confirm = Supprimer ce fournisseur et ce que le trousseau garde pour lui ?
+settings-ai-cancel = Annuler
+settings-ai-test = Tester
+settings-ai-test-hint = Envoie une phrase fixe, rien de votre terminal.
+settings-ai-testing = Test en cours…
+settings-ai-test-ok = Le fournisseur a répondu.

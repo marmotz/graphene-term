@@ -3,6 +3,7 @@
 use winit::keyboard::{Key, NamedKey};
 
 use super::tab_bar::UiMetrics;
+use crate::assistant::Action as Asked;
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::Action;
 use crate::input::keybindings::{Binding, Keybindings, Launch};
@@ -43,6 +44,8 @@ pub enum Command {
     /// Opens the export window.
     BlockExport(BlockTarget),
     Theme(String),
+    /// Asks the assistant about the clicked block, or the selection.
+    Assistant(Asked, Option<BlockId>),
     /// An action on the targets chosen in hint mode.
     Hint(HintAction),
 }
@@ -109,6 +112,15 @@ pub struct BlockState {
     pub structured: Option<(Format, bool)>,
 }
 
+/// What the assistant can be asked from a pane menu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AssistantState {
+    /// The block under the click.
+    pub clicked: Option<BlockId>,
+    /// The clicked block is a failed command.
+    pub fix: bool,
+}
+
 /// Facts captured when a menu opens. Borrowed theme strings keep this context `Copy`.
 #[derive(Debug, Clone, Copy)]
 pub struct MenuContext<'a> {
@@ -120,6 +132,8 @@ pub struct MenuContext<'a> {
     pub zoomed: bool,
     pub only_tab: bool,
     pub block: Option<BlockState>,
+    /// What the assistant can be asked, `None` while it is off or has no target.
+    pub assistant: Option<AssistantState>,
     /// The structured view under the click: its block and what can be copied there.
     pub view: Option<(BlockId, &'a ViewMenu)>,
     pub themes: &'a [String],
@@ -350,6 +364,31 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
             Command::BlockNameBookmark(block.clicked),
             lang,
         ));
+        items.push(Item::Separator);
+    }
+    if let Some(assistant) = context.assistant {
+        let ask = |label: Msg, shortcut: Option<String>, asked: Asked| {
+            entry(
+                label,
+                shortcut,
+                true,
+                Command::Assistant(asked, assistant.clicked),
+                lang,
+            )
+        };
+        items.push(ask(
+            Msg::AssistantExplain,
+            keybindings.label(Action::AssistantExplain),
+            Asked::Explain,
+        ));
+        if assistant.fix {
+            items.push(ask(
+                Msg::AssistantFix,
+                keybindings.label(Action::AssistantFix),
+                Asked::Fix,
+            ));
+        }
+        items.push(ask(Msg::AssistantAskAbout, None, Asked::Ask));
         items.push(Item::Separator);
     }
     items.extend([action(
@@ -1123,6 +1162,7 @@ mod tests {
             zoomed: false,
             only_tab: false,
             block: None,
+            assistant: None,
             view: None,
             themes: Box::leak(vec!["Dark".into(), "Light".into()].into_boxed_slice()),
             theme_rows: 30,
@@ -2043,5 +2083,42 @@ mod tests {
         assert!(x >= layout.rows[0].text_x + width("Copy the targets") + SHORTCUT_GAP);
         assert!(x + width(&letter) <= layout.rect.x + layout.rect.width);
         assert_eq!(layout.rows[1].shortcut, None);
+    }
+
+    #[test]
+    fn the_assistant_entries_only_show_with_a_target() {
+        let labels = |assistant| {
+            let context = MenuContext {
+                assistant,
+                ..context()
+            };
+            pane_menu(&context, &Keybindings::default(), Lang::EnUs)
+                .into_iter()
+                .filter_map(|item| match item {
+                    Item::Entry {
+                        command: Command::Assistant(action, clicked),
+                        ..
+                    } => Some((action, clicked)),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        let clicked = Some(BlockId(3));
+        assert_eq!(labels(None), []);
+        assert_eq!(
+            labels(Some(AssistantState {
+                clicked,
+                fix: false
+            })),
+            [(Asked::Explain, clicked), (Asked::Ask, clicked)]
+        );
+        assert_eq!(
+            labels(Some(AssistantState { clicked, fix: true })),
+            [
+                (Asked::Explain, clicked),
+                (Asked::Fix, clicked),
+                (Asked::Ask, clicked)
+            ]
+        );
     }
 }

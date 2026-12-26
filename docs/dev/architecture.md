@@ -48,6 +48,7 @@ choices are in [decisions.md](decisions.md).
 | Config directory watcher          | `notify`                                                 | 8       |
 | System appearance (XDG portal)    | `zbus`                                                   | 6       |
 | UI language on macOS              | `sys-locale`                                             | 0.3     |
+| System keychain                   | `secret-service` (Linux) + `security-framework` (macOS)  | 6, 3    |
 
 ## Modules
 
@@ -56,9 +57,10 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 
 | Family      | Role                                                                          |
 |-------------|-------------------------------------------------------------------------------|
+| `assistant` | Assistant: conversation of a pane, request context, secret masking, prompts, providers   |
 | `config`    | Configuration files: parsing, text-preserving edits, hot reload               |
 | `input`     | Keys, shortcuts, input method and mouse turned into actions or terminal bytes |
-| `platform`  | System and desktop: files, CLI output, clipboard, notifications, hotkey       |
+| `platform`  | System and desktop: files, CLI output, clipboard, notifications, keychain     |
 | `renderer`  | Everything drawn: frame capture, interface (`chrome`), images, effects, GPU   |
 | `search`    | History search and text selection                                             |
 | `snippets`  | Snippet files: format, `{{name}}` parameters, discovery from a directory      |
@@ -113,6 +115,8 @@ src/
                      the egui layer (view.rs, pure)
     geometry.rs      banner, tab bar, pane bars and what lies under the mouse
     hints.rs         entering the hint mode, its keys, its action menu and what the menu does
+    assistant_panel.rs  assistant panel: opened and closed, keyboard focus, locality asked off
+                     the UI thread, requests sent and their events, configuration applied
     help_panel.rs    help panel: placed right of the window below the banner, opened and
                      closed, egui layer created and dropped with it, keyboard focus and keys
                      (pure), links clicked, width and shade saved to help.json
@@ -145,8 +149,38 @@ src/
     tmux.rs          tmux control mode: events of the gateways, tabs of the tmux windows, card of the
                      control panes and its clicks
     tmux_actions.rs  what the user does to the tabs and panes of tmux, as commands for tmux
+  assistant/
+    mod.rs           Conversation of a pane: messages, draft, preview, state of the request (pure,
+                     kept in memory only)
+    answer.rs        Markdown of an answer, the commands it proposes, the conditions to
+                     insert one at a prompt (pure)
+    chat.rs          assistant of a pane: its conversation, the provider and model picked
+                     (`Choice`), the running request, cancelled when the pane is dropped
+    image.rs         an image attached to a question: PNG kept in memory, its limits and its
+                     scaling down (pure but for the dropped file read)
+    panel/           side panel (egui)
+      mod.rs         header, conversation, draft doubling as preview, question field
+      rich.rs        an answer drawn from its Markdown, the buttons of its commands
+      thumbnails.rs  textures of the images shown, freed once no longer drawn
+      layout.rs      terminal, assistant and help side by side, or one area with tabs (pure)
+    context.rs       which block or selection an action is about, context of a block, a
+                     selection or a description, long texts cut (pure)
+    prompt.rs        system prompt and text of each action (pure)
+    secrets.rs       secret detection and masking, one number per value (pure)
+    provider/        what answers a request
+      mod.rs         `Provider`, `Request`, `Event`, `Failure`, `Locality`; `Api`: the HTTP call,
+                     its key, its timeouts, and whether a local server serves a remote model
+      openai.rs      chat completions format: request body, stream events (pure)
+      anthropic.rs   Messages API format: request body, stream events (pure)
+      sse.rs         server-sent events cut at any byte (pure)
+      cli.rs         what the command providers share: search, version, empty directory,
+                     standard input, process group
+      claude_code.rs the `claude` command: arguments, `stream-json` events, restriction check
+      codex.rs       the `codex` command: options, JSON events, stopped at its first tool
+    worker.rs        thread of a request, texts grouped, `UserEvent::Assistant`
   config/
     mod.rs           Config: the model of config.toml, key-by-key parsing and validation
+    ai.rs            the [ai] section: assistant and [ai.providers.<name>] tables, their checks (pure)
     error.rs         errors found in the files, with their place and key path
     files.rs         loading and reloading of the files: creation, completion, migration
     layouts.rs       layout files of layouts/: reading, writing, conversion from and to the trees
@@ -163,6 +197,7 @@ src/
     edit/
       mod.rs           text-preserving config.toml edits (toml_edit): ConfigEdit set / remove of one
                        key and atomic write
+      ai.rs            writes of the [ai.providers.<name>] tables (AiOp)
       completion.rs    missing options added, commented, with their documentation
       migration.rs     shortcuts moved from config.toml to their own file
       layouts.rs       tree operations of the layout editor (pure), writes of the layout files (LayoutOp)
@@ -246,6 +281,8 @@ src/
     clock.rs         local date (`LocalDate`) and time left until midnight, from `localtime_r`
     editor.rs        application opening a file (rule, desktop, VISUAL/EDITOR) and its command line,
                      syntax of the known editors
+    keychain.rs      secrets kept by the system (`Secret`, `Keychain`, `SystemKeychain`): Secret
+                     Service on Linux, Keychain on macOS, blocking calls run `in_background`
     opener.rs        opens a URI with xdg-open (open on macOS) from a detached thread
     x11_window.rs    X11 _NET_WM_STATE (maximized, quick terminal) written on the hidden window
                      before it is mapped, cursor position (QueryPointer), keyboard focus of the
@@ -411,6 +448,8 @@ src/
                      changes to write (pure)
     search.rs        what the search field finds: Query, the sections holding a match and what
                      matches in each (pure)
+    assistant.rs     assistant section: the provider being edited and its problems (pure), the
+                     keychain writes, the test request and the list of models, each on its own thread
     model/modes.rs   the modes of the keyboard section: rows and changes of keybindings.toml (pure)
     trigger_editor.rs  the trigger being edited (pure but for the locks of PreviewSource):
                      validity, the TriggerOps saving it, the preview of its pattern
@@ -426,6 +465,7 @@ src/
       modes.rs         modes list under it: the keys of each mode, new, renamed, deleted and
                        restored modes
       marks.rs         what a search highlights in the page: marked texts, place of the first one
+      assistant.rs     assistant section: the providers, the form of one, its key and its test
       ssh.rs           SSH section: the [ssh.hosts] exceptions, under the mode field
       profiles.rs      profiles section: list of profiles, their fields, the ordered rules
       layouts.rs       layouts section: default layout, list, tabs, scaled preview and pane fields
@@ -443,6 +483,7 @@ src/
     window_state.rs  window.json state file: last window size and maximized state
                      (window.startup_mode)
     export.rs        export.json state file: format of the last export
+    assistant.rs     assistant.json state file: the provider used last
     help.rs          help.json state file: help panel width and shade, welcome page and tips seen,
                      merged with the file on each save (the quick terminal writes it too)
   terminal/
@@ -519,6 +560,8 @@ src/
       html.rs        HTML with inline styles, colors of the active theme
       ansi.rs        text with SGR sequences, from the colors the program set
     fold_animation.rs  fold chevron animations, per pane (pure, time passed in)
+    run.rs           command run for the user (**Execute** of the assistant): the typed line put
+                     aside by the shell, the command and the restore written after its answers (pure)
     shell_integration.rs  zsh / bash / fish integration: scripts written at startup, injection env
     ssh.rs           remote sessions: levels pushed by the ssh signals, events for the UI thread (pure)
     structured/      structured output of a command (pure, apart from its detection thread)
@@ -566,7 +609,7 @@ benches/
   fixtures/        recorded PTY output (btop, cat, vim) and the recorder script
 ```
 
-Pure modules (`config/mod`, `config/reader`, `config/values`, `i18n`, `input/ime`,
+Pure modules (`config/ai`, `config/mod`, `config/reader`, `config/values`, `i18n`, `input/ime`,
 `input/input_editor`, `input/keybindings`, `input/line_edit`, `input/mod`, `input/mouse`, `renderer/atlas`,
 `renderer/banner`, `renderer/chrome`, `renderer/cursor_blink`, `renderer/frame`,
 `renderer/graphics/sequence`, `renderer/graphics/store`, `renderer/scene`, `search/mod`,
@@ -1281,6 +1324,30 @@ Renderer::render(pane frames, interface rects)
   them), the padding, the background
   opacity, the palette and the keybindings, then lays the panes out again. `width`,
   `height` and `startup_mode` only affect windows created afterwards.
+- A request of the assistant runs on two threads (`assistant::worker`). `assistant-read` runs
+  the provider: the key, the HTTP call and the blocking reads of the stream. `assistant`
+  takes its events from a channel, groups the texts received within 30 ms and sends
+  `UserEvent::Assistant(pane, request, event)` to the UI thread, which ignores a request
+  that is no longer the current one. `Cancel` is an atomic flag: the UI does not wait for the
+  threads, which send nothing more and end at the next read, at the latest when the read
+  times out (120 s). Where the content of a local API goes (`Provider::locality`) asks its
+  server, so it is never read on the UI thread either.
+- A command provider (`assistant::provider::cli`) also starts `assistant-stdin`,
+  `assistant-stdout` and `assistant-stderr`, which move the pipes of the command, so that
+  `assistant-read` sees a cancellation within 50 ms and kills the process group.
+- An `assistant-locality` thread asks an API provider where its content goes, then sends
+  `UserEvent::AssistantLocality(name, generation, locality)`. The generation drops the answer
+  of a provider changed meanwhile.
+- A `keychain` thread (`platform::keychain::in_background`) runs one access to the system
+  keychain, then ends: the call blocks for as long as the system asks the user to unlock the
+  keychain, so it never runs on the UI thread. The job hands its result over itself. Code
+  already on a thread of its own calls the `Keychain` directly.
+- An `assistant-models` thread (`settings::assistant::load_models`) asks an API for its list
+  of models, on a click, and replies by the same event as the test below.
+- An `assistant-test` thread (`settings::assistant::test`) runs the test request of the
+  settings. It and the `keychain` threads started there reply with
+  `UserEvent::AssistantSettings`, dropped once the settings tab is closed; closing it or
+  editing the provider cancels the test.
 - The `appearance` thread (`src/theme/appearance.rs`) follows the system light/dark
   appearance: winit 0.30 does not report the theme on X11 or Wayland, so it reads
   `color-scheme` from `org.freedesktop.portal.Settings` (`ReadOne`, else `Read` on older

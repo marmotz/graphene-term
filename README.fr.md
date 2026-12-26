@@ -104,6 +104,14 @@ décommenter la ligne ci-dessous.
   dans un projet, listées dans la palette de commandes et insérées au prompt avec
   `Ctrl+Shift+S`, avec une popup pour remplir leurs paramètres `{{nom}}` dans la commande elle-même, et créés, rangés par catégories et modifiés dans l'onglet
   des paramètres : [snippets](docs/fr/snippets.md).
+- **Assistant IA** (facultatif, désactivé par défaut) : posez une question dans un panneau à
+  côté du terminal (`Ctrl+Shift+A`), avec Claude Code, Codex, Ollama ou une API OpenAI ou
+  Anthropic (ses modèles chargés depuis le serveur, celui interrogé choisi dans le panneau), avec des en-têtes HTTP en plus quand un service les demande, les secrets dans le
+  trousseau du système. Ce qui part vers un fournisseur distant est montré avant, secrets masqués, et
+  l'assistant n'exécute rien. À votre clic, une commande proposée est insérée à l’invite, ou
+  exécutée en conservant ce que vous aviez saisi, et une commande en échec peut être expliquée ou corrigée depuis son bloc :
+  Des captures d'écran peuvent être collées ou déposées dans une question, pour les modèles
+  qui acceptent les images : [assistant](docs/fr/assistant.md).
 - **Guide d'utilisation intégré** : cette documentation dans un panneau à droite de la
   fenêtre, hors ligne et avec recherche, clair ou sombre, en anglais, français, espagnol, allemand ou
   italien, ouvert avec `Ctrl+Shift+F1`, avec un aide-mémoire des raccourcis en usage
@@ -209,6 +217,7 @@ machine de test et la façon de les reproduire sont dans
 | Lister les fenêtres, onglets et panneaux en ligne de commande                               | ✅             | ❌               | ⚠️²¹        | ✅               | ⚠️²²            | ❌                    |
 | Écrire dans un panneau et lire son texte depuis la ligne de commande                        | ✅             | ❌               | ⚠️²¹        | ✅               | ❌               | ❌                    |
 | Fenêtres tmux en onglets et panneaux (`tmux -CC`)                                           | ✅             | ❌               | ❌           | ✅               | ❌               | ❌                    |
+| Assistant IA sur vos blocs de commande (facultatif) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Interaction**                                                                             |                |                  |              |                  |                  |                       |
 | Liens cliquables (OSC 8 et URL détectées)                                                   | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
 | Hints au clavier : étiquettes sur les URL à l'écran pour les copier ou les ouvrir | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |

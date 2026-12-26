@@ -451,6 +451,54 @@ fn chevrons(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<RectIn
     rects
 }
 
+/// Opacity of the disc behind the assistant button, at rest and under the pointer.
+const ASSISTANT_ALPHA: f32 = 0.12;
+const ASSISTANT_HOVER_ALPHA: f32 = 0.35;
+
+/// Assistant buttons: a `?` over a faint disc of the status color, stronger under the
+/// pointer, centered in the chevron's column.
+fn assistant_buttons(
+    frame: &Frame,
+    layout: &GridLayout,
+    font: GridFont,
+    srgb_target: bool,
+) -> (Vec<RectInstance>, Vec<GlyphInstance>) {
+    let zone = layout.card_right() - layout.chevron_left();
+    let side = zone.min(layout.cell.height);
+    let center_x = layout.chevron_left() + zone / 2.0;
+    let mut discs = Vec::new();
+    let mut marks = Vec::new();
+    for card in &frame.cards {
+        let Some(button) = card.assistant else {
+            continue;
+        };
+        let top = layout.row_top(frame.row_tops[button.row]);
+        let mut color = gpu_color(control_color(frame, card), srgb_target);
+        marks.push(GlyphInstance {
+            origin: [(center_x - layout.cell.width / 2.0).round(), top],
+            key: GlyphKey::grid('?', font, true, false),
+            color,
+        });
+        color[3] = if button.hovered {
+            ASSISTANT_HOVER_ALPHA
+        } else {
+            ASSISTANT_ALPHA
+        };
+        discs.push(
+            RectInstance::new(
+                [
+                    (center_x - side / 2.0).round(),
+                    (top + (layout.cell.height - side) / 2.0).round(),
+                ],
+                [side.round(), side.round()],
+                color,
+            )
+            .with_radius((side / 2.0).round()),
+        );
+    }
+    (discs, marks)
+}
+
 /// Quads of the image cells of `cells`, frame row `line`: one per run of cells showing
 /// consecutive columns of one row of one placement. The image is scaled to fit its
 /// placement's box of cells, keeping its aspect ratio, and centered in it; each quad
@@ -810,6 +858,9 @@ pub fn build(
 
     over.extend(chevrons(frame, layout, srgb_target));
     over.extend(bookmarks(frame, layout, srgb_target));
+    let (discs, marks) = assistant_buttons(frame, layout, font, srgb_target);
+    over.extend(discs);
+    glyphs.extend(marks);
     glyphs.extend(name_glyphs(frame, layout, font, &names, srgb_target));
     glyphs.extend(host_labels(frame, layout, font, &names, srgb_target));
 
@@ -914,8 +965,8 @@ mod tests {
     use crate::renderer::banner::{Banner, BannerLayout};
     use crate::renderer::frame::HintBadge;
     use crate::renderer::frame::{
-        BakedBlock, BlockColors, Card, CursorAnchor, Fold, FrameBanner, FrameCell, FrameCursor,
-        RowDecoration, ScrollBar,
+        AssistantButton, BakedBlock, BlockColors, Card, CursorAnchor, Fold, FrameBanner, FrameCell,
+        FrameCursor, RowDecoration, ScrollBar,
     };
     use crate::renderer::rects::Shape;
     use crate::terminal::layout::CellSize;
@@ -1029,6 +1080,7 @@ mod tests {
             status,
             chevron: None,
             bookmark: None,
+            assistant: None,
             fold_progress: 1.0,
             selected: false,
             scroll: None,
@@ -1735,11 +1787,13 @@ mod tests {
             Card {
                 chevron: Some(Fold::Folded),
                 bookmark: None,
+                assistant: None,
                 ..card(0..2, Some(Status::Failure(1)))
             },
             Card {
                 chevron: Some(Fold::Unfolded),
                 bookmark: None,
+                assistant: None,
                 fold_progress: 0.5,
                 selected: true,
                 ..card(2..4, Some(Status::Unknown))
@@ -2188,5 +2242,31 @@ mod tests {
         let scene = build_base(&frame, &layout(), false, true);
         let cursors: Vec<_> = scene.runs.iter().map(|run| run.cursor).collect();
         assert_eq!(cursors, [None, Some(0), None]);
+    }
+
+    #[test]
+    fn the_assistant_button_is_a_mark_over_a_disc_in_the_chevron_column() {
+        let mut f = frame(vec![vec![cell(' ')]; 2]);
+        f.row_tops = vec![0, 2];
+        let l = margin_layout();
+        let button = |hovered| Card {
+            assistant: Some(AssistantButton { row: 1, hovered }),
+            ..card(0..2, Some(Status::Failure(1)))
+        };
+        let drawn = |f: &Frame| {
+            let scene = build_base(f, &l, false, false);
+            (scene.over[0], scene.glyphs.len())
+        };
+        f.cards = vec![button(false)];
+        let (disc, glyphs) = drawn(&f);
+        let center = (l.chevron_left() + l.card_right()) / 2.0;
+        let row = l.row_top(2)..l.row_top(4);
+        assert!((disc.position[0] + disc.size[0] / 2.0 - center).abs() <= 1.0);
+        assert!(disc.position[1] >= row.start && disc.position[1] + disc.size[1] <= row.end);
+        assert!(disc.position[0] >= l.chevron_left());
+        assert!(disc.position[0] + disc.size[0] <= l.card_right());
+        assert_eq!(glyphs, 1);
+        f.cards = vec![button(true)];
+        assert!(drawn(&f).0.color[3] > disc.color[3]);
     }
 }

@@ -32,21 +32,32 @@ _terminé — voir [technical.md](features/tmux-control-mode/technical.md)_ — 
 
 ## Assistant IA optionnel ·  [overview](features/ai-assistant/overview.md)
 
-_tâches créées — voir [technical.md](features/ai-assistant/technical.md)_ — 1/11 tasks done
+_terminé — voir [technical.md](features/ai-assistant/technical.md)_ — 11/11 tasks done
 
 | Done | Issue                                                       | Title                                                       | Blocked by                   |
 |------|-------------------------------------------------------------|-------------------------------------------------------------|------------------------------|
-| [ ]  | [#342](https://github.com/marmotz/graphene-term/issues/342) | feat(assistant): build the request context and mask secrets | #341                         |
-| [ ]  | [#343](https://github.com/marmotz/graphene-term/issues/343) | feat(config): add the assistant and its providers           | —                            |
-| [ ]  | [#344](https://github.com/marmotz/graphene-term/issues/344) | feat(platform): store secrets in the system keychain        | —                            |
-| [ ]  | [#345](https://github.com/marmotz/graphene-term/issues/345) | feat(assistant): call OpenAI-compatible and Anthropic APIs  | #342, #343, #344             |
-| [ ]  | [#346](https://github.com/marmotz/graphene-term/issues/346) | feat(assistant): answer with Claude Code                    | #345                         |
-| [ ]  | [#347](https://github.com/marmotz/graphene-term/issues/347) | feat(assistant): answer with Codex                          | #346                         |
-| [ ]  | [#349](https://github.com/marmotz/graphene-term/issues/349) | feat(assistant): add the side panel                         | #342, #345, #399             |
-| [ ]  | [#350](https://github.com/marmotz/graphene-term/issues/350) | feat(assistant): insert suggested commands at the prompt    | #349                         |
-| [ ]  | [#351](https://github.com/marmotz/graphene-term/issues/351) | feat(assistant): explain and fix a command from its block   | #349, #341                   |
-| [ ]  | [#352](https://github.com/marmotz/graphene-term/issues/352) | feat(settings): configure the assistant                     | #343, #344, #346, #347, #399 |
+| [x]  | [#342](https://github.com/marmotz/graphene-term/issues/342) | feat(assistant): build the request context and mask secrets | #341                         |
+| [x]  | [#343](https://github.com/marmotz/graphene-term/issues/343) | feat(config): add the assistant and its providers           | —                            |
+| [x]  | [#344](https://github.com/marmotz/graphene-term/issues/344) | feat(platform): store secrets in the system keychain        | —                            |
+| [x]  | [#345](https://github.com/marmotz/graphene-term/issues/345) | feat(assistant): call OpenAI-compatible and Anthropic APIs  | #342, #343, #344             |
+| [x]  | [#346](https://github.com/marmotz/graphene-term/issues/346) | feat(assistant): answer with Claude Code                    | #345                         |
+| [x]  | [#347](https://github.com/marmotz/graphene-term/issues/347) | feat(assistant): answer with Codex                          | #346                         |
+| [x]  | [#349](https://github.com/marmotz/graphene-term/issues/349) | feat(assistant): add the side panel                         | #342, #345, #399             |
+| [x]  | [#350](https://github.com/marmotz/graphene-term/issues/350) | feat(assistant): insert suggested commands at the prompt    | #349                         |
+| [x]  | [#351](https://github.com/marmotz/graphene-term/issues/351) | feat(assistant): explain and fix a command from its block   | #349, #341                   |
+| [x]  | [#352](https://github.com/marmotz/graphene-term/issues/352) | feat(settings): configure the assistant                     | #343, #344, #346, #347, #399 |
 | [x]  | [#348](https://github.com/marmotz/graphene-term/issues/348) | refactor(settings): share the egui drawing with other views | —                            |
+
+## Fournisseurs d'IA personnalisés  ·  [overview](features/ai-custom-providers/overview.md)
+
+_terminé — voir [technical.md](features/ai-custom-providers/technical.md)_ — 4/4 tasks done
+
+| Done | Issue | Title | Blocked by |
+|------|-------|-------|------------|
+| [x]  | [#528](https://github.com/marmotz/graphene-term/issues/528) | feat(assistant): choose how the API key is sent | #352 |
+| [x]  | [#529](https://github.com/marmotz/graphene-term/issues/529) | feat(assistant): send custom HTTP headers | #528 |
+| [x]  | [#530](https://github.com/marmotz/graphene-term/issues/530) | feat(assistant): keep secret HTTP headers in the keychain | #529 |
+| [x]  | [#531](https://github.com/marmotz/graphene-term/issues/531) | feat(settings): load the models of a provider | #530 |
 
 ## Réorganisation des paramètres  ·  [overview](features/settings-reorganization/overview.md)
 

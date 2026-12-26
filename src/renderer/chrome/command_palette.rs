@@ -24,6 +24,8 @@ use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::term::{Term, TermMode};
 
 use super::tab_bar::UiMetrics;
+use crate::assistant::Action as Asked;
+use crate::assistant::context as block_context;
 use crate::config::{MAX_FONT_SIZE, MIN_FONT_SIZE};
 use crate::easter_eggs::secrets::{self, Secret};
 use crate::help::HelpTopic;
@@ -187,6 +189,10 @@ pub struct PaneContext {
     pub search: bool,
     /// The text selection gives a pattern for a new trigger.
     pub create_trigger: bool,
+    /// Something for the assistant to explain.
+    pub assistant_explain: bool,
+    /// A failed command for the assistant to fix.
+    pub assistant_fix: bool,
 }
 
 impl PaneContext {
@@ -230,6 +236,22 @@ impl PaneContext {
                 ScrollTarget::Timeline => (timeline_scroll < max_timeline, timeline_scroll > 0),
             };
         Self {
+            assistant_explain: block_context::target(
+                timeline,
+                selection,
+                has_selection,
+                Asked::Explain,
+                None,
+            )
+            .is_some(),
+            assistant_fix: block_context::target(
+                timeline,
+                selection,
+                has_selection,
+                Asked::Fix,
+                None,
+            )
+            .is_some(),
             copy: has_selection
                 || block_actions::blocks_text(timeline, &selection.present(timeline)).is_some(),
             copy_command: part(Part::Command).is_some(),
@@ -277,6 +299,8 @@ pub struct Context {
     pub any_pane_font_changed: bool,
     /// The window is the quick terminal.
     pub quick: bool,
+    /// The assistant is on.
+    pub assistant: bool,
 }
 
 /// Whether `action` would do something now, in `workspace` laid out in `geometry`.
@@ -301,6 +325,10 @@ pub fn available<P>(
         | Action::Quit
         | Action::Restart => true,
         Action::QuitQuickTerminal => context.quick,
+        Action::ToggleAssistant => context.assistant,
+        Action::AssistantExplain => context.assistant && pane.assistant_explain,
+        Action::AssistantFix => context.assistant && pane.assistant_fix,
+        Action::AssistantSuggest => context.assistant && context.pane.is_some(),
         Action::RenameTab => workspace.active_tab().is_some(),
         Action::GoToTab(number) => usize::from(number) <= workspace.tabs().len(),
         Action::SplitRight => workspace.can_split(Axis::Horizontal, geometry),
@@ -1874,6 +1902,7 @@ mod tests {
             default_font_size: 12.0,
             any_pane_font_changed: false,
             quick: false,
+            assistant: false,
         }
     }
 
@@ -2082,6 +2111,8 @@ mod tests {
     fn pane_and_clipboard_actions_follow_the_context() {
         let ws = single_pane();
         let everything = PaneContext {
+            assistant_explain: true,
+            assistant_fix: true,
             copy: true,
             copy_command: true,
             copy_output: true,
@@ -2106,6 +2137,7 @@ mod tests {
         let full = Context {
             pane: Some(everything),
             paste: true,
+            assistant: true,
             ..context()
         };
         let shown = actions(&ws, &full);
@@ -2131,6 +2163,11 @@ mod tests {
             assert_eq!(shown.contains(&action), expected, "{action:?}");
         }
         // Without a pane, there is nothing to paste into.
+        let off = Context {
+            assistant: false,
+            ..full
+        };
+        assert!(!available(Action::ToggleAssistant, &ws, geometry(), &off));
         let no_pane = Context { pane: None, ..full };
         assert!(!available(Action::Paste, &ws, geometry(), &no_pane));
     }
@@ -2177,6 +2214,7 @@ mod tests {
         assert_eq!(
             context,
             PaneContext {
+                assistant_explain: true,
                 copy: true,
                 ..search
             }
@@ -3271,5 +3309,40 @@ mod tests {
         assert_eq!(composing.caret.x, composing.text_x + 20.0);
         let line = composing.composition.expect("line");
         assert_eq!((line.x, line.width), (composing.text_x + 10.0, 10.0));
+    }
+
+    #[test]
+    fn the_assistant_actions_need_the_assistant_and_something_to_ask_about() {
+        let ws = single_pane();
+        let asked = [
+            Action::AssistantExplain,
+            Action::AssistantFix,
+            Action::AssistantSuggest,
+        ];
+        let off = Context {
+            pane: Some(PaneContext {
+                assistant_explain: true,
+                assistant_fix: true,
+                ..PaneContext::default()
+            }),
+            assistant: false,
+            ..context()
+        };
+        let empty = Context {
+            pane: Some(PaneContext::default()),
+            assistant: true,
+            ..context()
+        };
+        for action in asked {
+            assert!(!available(action, &ws, geometry(), &off));
+        }
+        assert!(!available(
+            Action::AssistantExplain,
+            &ws,
+            geometry(),
+            &empty
+        ));
+        assert!(!available(Action::AssistantFix, &ws, geometry(), &empty));
+        assert!(available(Action::AssistantSuggest, &ws, geometry(), &empty));
     }
 }

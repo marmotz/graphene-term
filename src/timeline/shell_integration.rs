@@ -516,6 +516,10 @@ mod tests {
             durations: Vec<(usize, Duration)>,
             /// `prompt` signals received.
             prompt_signals: usize,
+            /// The last one asked for the typed line to be put back.
+            restore: bool,
+            /// The last one offered to put the typed line aside.
+            runs: bool,
             /// Directories of the `cwd` signals, kept apart from `signals`.
             cwds: Vec<String>,
             /// For each `start`, the directory of the `cwd` just before it.
@@ -673,6 +677,8 @@ mod tests {
                     signals: Vec::new(),
                     durations: Vec::new(),
                     prompt_signals: 0,
+                    restore: false,
+                    runs: false,
                     cwds: Vec::new(),
                     start_dirs: Vec::new(),
                     after_cwd: false,
@@ -742,8 +748,10 @@ mod tests {
                                             .count();
                                         self.durations.push((ends, duration));
                                     }
-                                    Chunk::Signal(Signal::Prompt { .. }) => {
-                                        self.prompt_signals += 1
+                                    Chunk::Signal(Signal::Prompt { run, restore, .. }) => {
+                                        self.runs = run;
+                                        self.prompt_signals += 1;
+                                        self.restore = restore;
                                     }
                                     Chunk::Signal(signal) => self.signals.push(signal),
                                     _ => {}
@@ -1318,7 +1326,7 @@ mod tests {
             Suggestion,
         }
 
-        use crate::input::input_editor::Sequence;
+        use crate::input::input_editor::{RESTORE_LINE, STASH_LINE, Sequence};
         use Input::{Repeat, Seq, Suggestion, Text};
         use Sequence::*;
 
@@ -1568,6 +1576,224 @@ mod tests {
                     })
                 });
                 check_editor_in(session, "fish", true);
+            }
+        }
+
+        /// Waits for the line editor of the last prompt to read.
+        fn wait_editor(session: &mut Session) {
+            const BRACKETED_PASTE_ON: &[u8] = b"\x1b[?2004h";
+            session.read_until("the line editor", |s| {
+                let last = s
+                    .output
+                    .windows(READY.len())
+                    .rposition(|w| w == READY)
+                    .map_or(0, |at| at + READY.len());
+                count(&s.output[last..], BRACKETED_PASTE_ON) > 0
+            });
+        }
+
+        fn stashed(session: &Session) -> usize {
+            session
+                .signals
+                .iter()
+                .filter(|signal| **signal == Signal::Stashed)
+                .count()
+        }
+
+        /// Runs `command` as the **Execute** button does: the line put aside first, the
+        /// command once the shell says so, then the line asked back if the shell wants.
+        fn execute(session: &mut Session, command: &str) {
+            let before = stashed(session);
+            session.write(std::str::from_utf8(STASH_LINE).unwrap());
+            session.read_until("the line put aside", |s| stashed(s) > before);
+            let (ends, prompts) = (session.ends(), session.prompts());
+            session.write(&format!("\x1b[200~{command}\x1b[201~\r"));
+            session.read_until(command, |s| s.ends() > ends && s.prompts() > prompts);
+            wait_editor(session);
+            if session.restore {
+                session.write(std::str::from_utf8(RESTORE_LINE).unwrap());
+            }
+        }
+
+        /// Types `text` once the line editor reads.
+        fn type_text(session: &mut Session, text: &str) {
+            wait_editor(session);
+            session.write(text);
+        }
+
+        fn started(session: &Session) -> Vec<&str> {
+            session
+                .signals
+                .iter()
+                .filter_map(|signal| match signal {
+                    Signal::Start { command } => Some(command.as_str()),
+                    _ => None,
+                })
+                .collect()
+        }
+
+        /// The command of the button runs alone, then what was typed comes back with its
+        /// cursor: on an empty line, a line with the cursor inside, several lines, and in
+        /// vi command mode.
+        fn check_execute(mut session: Session, shell: &str, vi: bool) {
+            let left = std::str::from_utf8(CharLeft.bytes()).unwrap();
+            let newline = std::str::from_utf8(InsertNewline.bytes()).unwrap();
+            // What is typed, the output of the line once `Z` is typed at its cursor.
+            let cases = [
+                ("", None),
+                ("printf '<%s>\\n' abcd", Some((2, "<abZcd>"))),
+                (
+                    &format!("printf '<%s>\\n' 'one{newline}two'"),
+                    Some((5, "<oneZ\r\ntwo>")),
+                ),
+            ];
+            let answer = if shell == "fish" {
+                "echo ran-(math 40+2)"
+            } else {
+                "echo ran-$((40+2))"
+            };
+            for command_mode in [false, true] {
+                if command_mode && !vi {
+                    continue;
+                }
+                for (typed, after) in &cases {
+                    let from = session.output.len();
+                    type_text(&mut session, typed);
+                    if let Some((back, _)) = after {
+                        session.write(&left.repeat(*back));
+                    }
+                    if command_mode {
+                        std::thread::sleep(Duration::from_millis(100));
+                        session.write("\x1b");
+                        std::thread::sleep(Duration::from_millis(800));
+                    }
+                    let commands = started(&session).len();
+                    execute(&mut session, answer);
+                    assert_eq!(started(&session)[commands..], [answer], "{shell} {typed:?}");
+                    let output = String::from_utf8_lossy(&session.output[from..]).into_owned();
+                    assert!(output.contains("ran-42"), "{shell}: {output:?}");
+                    if let Some((_, expected)) = after {
+                        // The cursor of vi command mode stands on a character.
+                        if command_mode {
+                            std::thread::sleep(Duration::from_millis(200));
+                        }
+                        let from = session.output.len();
+                        let commands = started(&session).len();
+                        session.run("Z");
+                        let output = String::from_utf8_lossy(&session.output[from..]).into_owned();
+                        if command_mode {
+                            assert!(
+                                started(&session)[commands].contains('Z'),
+                                "{shell} {typed:?}: {output:?}"
+                            );
+                        } else {
+                            assert!(
+                                output.contains(expected),
+                                "{shell} {typed:?}: expected {expected:?} in {output:?}"
+                            );
+                        }
+                    }
+                }
+            }
+            // A command of several lines runs whole.
+            let from = session.output.len();
+            type_text(&mut session, "");
+            execute(&mut session, "echo first\necho second");
+            let output = String::from_utf8_lossy(&session.output[from..]).into_owned();
+            assert!(output.contains("first\r\n"), "{shell}: {output:?}");
+            assert!(output.contains("second\r\n"), "{shell}: {output:?}");
+        }
+
+        /// A continuation line cannot be emptied: the shell does not answer.
+        fn check_execute_refused(mut session: Session, shell: &str) {
+            type_text(&mut session, "echo \"open\r");
+            std::thread::sleep(Duration::from_millis(500));
+            let from = session.output.len();
+            session.write(std::str::from_utf8(STASH_LINE).unwrap());
+            // Not the `BEL` ending an OSC: the one the shell rings.
+            session.read_until("the bell", |s| count(&s.output[from..], b"\x07") > 0);
+            assert_eq!(stashed(&session), 0, "{shell}");
+            let prompts = session.prompts();
+            session.write("\x03");
+            session.read_until("the prompt after Ctrl+C", |s| s.prompts() > prompts);
+            type_text(&mut session, "");
+            execute(&mut session, "echo after");
+            assert_eq!(started(&session), ["echo after"], "{shell}");
+        }
+
+        #[test]
+        fn zsh_runs_a_command_and_keeps_the_typed_line() {
+            if find("zsh").is_none() {
+                eprintln!("zsh not installed, skipped");
+                return;
+            }
+            for (name, keymap, vi) in [("emacs", "bindkey -e", false), ("vi", "bindkey -v", true)] {
+                let home = TempDir::new(&format!("zsh-execute-{name}"));
+                fs::write(
+                    home.0.join(".zshrc"),
+                    format!("{keymap}\nPS1='%# '\n{ZSH_READY}"),
+                )
+                .unwrap();
+                check_execute(Session::spawn("zsh", &home.0), "zsh", vi);
+                check_execute_refused(Session::spawn("zsh", &home.0), "zsh");
+            }
+        }
+
+        #[test]
+        fn bash_runs_a_command_and_keeps_the_typed_line() {
+            if !bash_rich_input_available() {
+                eprintln!("Bash PS0 is required for Readline editor callbacks, skipped");
+                return;
+            }
+            for (name, mode, vi) in [("emacs", "set -o emacs", false), ("vi", "set -o vi", true)] {
+                let home = TempDir::new(&format!("bash-execute-{name}"));
+                fs::write(
+                    home.0.join(".bashrc"),
+                    format!("{mode}\nbind 'set enable-bracketed-paste on'\nPS1='$ '\n{BASH_READY}"),
+                )
+                .unwrap();
+                check_execute(Session::spawn("bash", &home.0), "bash", vi);
+                check_execute_refused(Session::spawn("bash", &home.0), "bash");
+            }
+        }
+
+        /// Without bracketed paste nothing would tell when readline reads again: the
+        /// line cannot be put back, so bash does not offer to run a command.
+        #[test]
+        fn bash_without_bracketed_paste_does_not_offer_to_run() {
+            if !bash_rich_input_available() {
+                eprintln!("Bash PS0 is required for Readline editor callbacks, skipped");
+                return;
+            }
+            for (setting, offered) in [("on", true), ("off", false)] {
+                let home = TempDir::new(&format!("bash-execute-paste-{setting}"));
+                fs::write(
+                    home.0.join(".bashrc"),
+                    format!("bind 'set enable-bracketed-paste {setting}'\nPS1='$ '\n{BASH_READY}"),
+                )
+                .unwrap();
+                assert_eq!(Session::spawn("bash", &home.0).runs, offered, "{setting}");
+            }
+        }
+
+        #[test]
+        fn fish_runs_a_command_and_keeps_the_typed_line() {
+            if find("fish").is_none() {
+                eprintln!("fish not installed, skipped");
+                return;
+            }
+            for (name, bindings, vi) in
+                [("emacs", "", false), ("vi", "fish_vi_key_bindings\n", true)]
+            {
+                let home = TempDir::new(&format!("fish-execute-{name}"));
+                let dir = home.0.join(".config").join("fish");
+                fs::create_dir_all(&dir).unwrap();
+                fs::write(
+                    dir.join("config.fish"),
+                    format!("{bindings}function fish_prompt; echo -n '> '; end\n{FISH_READY}"),
+                )
+                .unwrap();
+                check_execute(Session::spawn("fish", &home.0), "fish", vi);
             }
         }
     }

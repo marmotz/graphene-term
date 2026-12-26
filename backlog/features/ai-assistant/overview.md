@@ -1,6 +1,6 @@
 # Assistant IA optionnel
 
-**Statut** : tâches créées — voir [technical.md](technical.md)
+**Statut** : terminé — voir [technical.md](technical.md)
 
 ## Contexte
 
@@ -23,7 +23,7 @@ Proposer un assistant IA entièrement optionnel, désactivé par défaut, qui tr
 - **Corriger** la commande d'un bloc en échec.
 - **Proposer** une commande à partir d'une description en langage naturel.
 - **Question libre** sur un bloc ou une sélection.
-- **Commande proposée** : un bouton l'insère au prompt sans l'exécuter. L'utilisateur la relit et la valide lui-même.
+- **Commande proposée** : **Insérer** la met au prompt sans l'exécuter, **Exécuter** l'insère et la lance au clic de l'utilisateur, sans confirmation, en remettant ensuite ce qu'il avait saisi. L'IA n'exécute jamais rien.
 
 ### Panneau
 
