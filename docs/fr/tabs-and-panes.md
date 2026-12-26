@@ -31,9 +31,10 @@ Tous les raccourcis ci-dessous sont ceux par défaut ; voir
 | Menu de l'onglet (nouvel onglet, fermer, renommer, paramètres, thèmes) | Clic droit sur un onglet |
 
 La barre d'onglets est toujours affichée. Sa première case, une icône de réglages, est
-l'[onglet des paramètres](configuration.md#onglet-des-paramètres) : il ne se ferme
-jamais et les raccourcis d'onglets (`Alt+1` à `Alt+9`, suivant, précédent) ne comptent
-que les autres onglets. Son bord est défini par
+l'[onglet des paramètres](configuration.md#onglet-des-paramètres). Les raccourcis
+d'onglets (`Alt+1` à `Alt+9`, suivant, précédent) agissent aussi depuis lui et ne
+comptent que les autres onglets ; **Fermer l'onglet** le quitte. Le bord de la barre
+d'onglets est défini par
 `position` dans la section `[tabs]` de la [configuration](configuration.md#tabs) :
 `"top"` (par défaut), `"bottom"`, `"left"` ou `"right"`. À gauche ou à droite, les
 onglets sont empilés.
@@ -172,6 +173,8 @@ directement à l'un d'eux. Elle propose aussi « Entrer dans le mode … » pour
   lancement à l'autre.
 - `Ctrl+Shift+S` ouvre la palette sur les seuls [snippets](snippets.md), comme l'entrée
   « Insérer un snippet ».
+- Ouverte depuis l'[onglet des paramètres](configuration.md#onglet-des-paramètres), elle
+  quitte les paramètres avant une entrée qui vise le terminal.
 
 Les actions sans raccourci par défaut, comme **Égaliser les panneaux** et
 **Déplacer le panneau dans un nouvel onglet**, se lancent d'ici (ou attribuez-leur un

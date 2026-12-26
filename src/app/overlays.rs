@@ -2,6 +2,7 @@
 
 use super::SettingsRequest;
 use super::panes::PaneStart;
+use super::settings_tab;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -210,6 +211,7 @@ impl Session {
                 .any(|(_, pane)| pane.font_offset != 0.0),
             quick: self.quick,
             assistant: self.assistant_enabled(),
+            settings: self.settings_shown(),
         };
         let snippets = self.snippets_here();
         let home = std::env::var_os("HOME").map(PathBuf::from);
@@ -664,10 +666,17 @@ impl Session {
             }
             Outcome::Close => return,
         };
+        if settings_tab::leaves_settings(&command) {
+            self.leave_settings();
+        }
         match command {
             Command::Action(action) => {
                 save_recent(&command_palette::remember(palette.recent(), action));
-                self.run_action(action, event_loop);
+                if self.settings_shown() {
+                    self.run_from_settings(action, event_loop);
+                } else {
+                    self.run_action(action, event_loop);
+                }
             }
             Command::Launch(launch) => {
                 save_recent(&command_palette::remember(palette.recent(), launch.clone()));

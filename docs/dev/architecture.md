@@ -842,6 +842,18 @@ and HTTP code (`update::fetch_latest`) stay thin.
   (`App::open_settings`): `App` holds the configuration the tab is opened with. Shown,
   it lives in `Session.settings` (`settings::SettingsTab`); the workspace keeps its
   active tab, the one shown again when the settings tab is left.
+- Shortcuts while shown: `Session::settings_shortcut` reads them before egui.
+  `settings_tab::window_shortcut` passes the tab shortcuts, the command palette,
+  quitting and the help, none while a shortcut is captured; the tab shortcuts and the
+  palette stay with a focused text field (`EguiLayer::text_edit_focused`) when the
+  combination types or edits text (`settings_tab::edits_text`). They run through
+  `Session::run_from_settings`, whose rule is `settings_tab::settings_effect`: close tab
+  only leaves the settings, next and previous show the first and last terminal tab, the
+  moves and a missing tab number do nothing. An action chosen in the palette opened over
+  the tab goes through `run_from_settings` too; before a launch, mode, pane, snippet,
+  bookmark or startup entry (`settings_tab::leaves_settings`), `palette_outcome` leaves
+  the tab. `command_palette::Context::settings` offers next and previous tab from one
+  terminal tab on and leaves the tab moves out.
 - Left by `Escape` alone (unless egui uses it), a click on a terminal tab, a new tab
   (`Session::change_tab`, `Session::new_tab`): `Session::leave_settings` writes a color
   being picked, gives the terminal the theme's colors back and drops the tab, rebuilt

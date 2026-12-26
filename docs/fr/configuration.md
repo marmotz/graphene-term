@@ -101,10 +101,37 @@ traduit.
 Les paramètres sont le premier onglet de la fenêtre, l'icône de réglages au début de la
 barre d'onglets. Affichez-le d'un clic sur l'icône, avec `Ctrl+,`, avec **Paramètres**
 dans la [palette de commandes](tabs-and-panes.md#palette-de-commandes), ou depuis le
-menu du clic droit ; quittez-le d'un clic sur un autre onglet ou avec `Échap`. Il ne se
-ferme jamais. Chaque changement est écrit aussitôt dans `config.toml`, ou dans
-`keybindings.toml` pour les raccourcis clavier, en conservant les commentaires des
-fichiers, puis appliqué comme une modification à la main.
+menu du clic droit ; quittez-le d'un clic sur un autre onglet, avec `Échap` ou avec un
+[raccourci d'onglets](tabs-and-panes.md#onglets). Chaque changement est écrit aussitôt
+dans `config.toml`, ou dans `keybindings.toml` pour les raccourcis clavier, en conservant
+les commentaires des fichiers, puis appliqué comme une modification à la main.
+
+Depuis l'onglet des paramètres, les raccourcis d'onglets agissent comme depuis un
+terminal :
+
+| Raccourci de | Depuis l'onglet des paramètres |
+|---|---|
+| Aller à l'onglet 1 à 9 | Affiche cet onglet de terminal ; rien s'il n'existe pas |
+| Onglet suivant / précédent | Affiche le premier / dernier onglet de terminal |
+| Nouvel onglet | Ouvre un onglet et l'affiche |
+| Fermer l'onglet | Quitte les paramètres, sans fermer de terminal |
+| Déplacer l'onglet à gauche, à droite | Ne fait rien |
+| Palette de commandes | Ouvre la palette par-dessus les paramètres (voir plus bas) |
+
+Tant qu'un champ de texte a le clavier, les touches qui saisissent ou modifient son texte
+lui restent, même si elles sont un raccourci d'onglets : les touches sans `Ctrl`, `Alt`
+ni `Super` hors touches de fonction, `Ctrl` ou `Super` avec `A`, `C`, `X`, `V`, `Z` ou
+`Y`, et `Ctrl`, `Alt` ou `Super` avec les flèches, `Home`, `End`, `Retour arrière` ou
+`Suppr`. Pendant la capture d'un raccourci, toutes les touches vont à la capture. Les
+autres raccourcis (panneaux, copie, défilement) n'ont pas d'effet dans l'onglet des
+paramètres.
+
+Dans la [palette de commandes](tabs-and-panes.md#palette-de-commandes) ouverte depuis les
+paramètres, une entrée qui vise le terminal (une action comme **Coller** ou **Scinder à
+droite**, un panneau, un snippet, un layout, un profil ou un mode) quitte les paramètres,
+puis s'exécute. Les actions d'onglets font comme leurs raccourcis ; onglet suivant et
+précédent sont proposés même avec un seul onglet de terminal, et le déplacement d'onglet
+n'est pas proposé.
 
 La barre latérale présente les sections par groupes :
 

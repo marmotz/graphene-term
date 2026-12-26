@@ -165,7 +165,7 @@ impl Session {
             return false;
         }
         if let Some(action) = self.settings_shortcut(event) {
-            self.run_action(action, event_loop);
+            self.run_from_settings(action, event_loop);
             return false;
         }
         match self.assistant_key(event) {

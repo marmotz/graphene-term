@@ -560,6 +560,7 @@ fn context() -> Context {
         any_pane_font_changed: false,
         quick: false,
         assistant: false,
+        settings: false,
     }
 }
 
@@ -669,6 +670,33 @@ fn restarting_is_offered_in_every_window() {
     for quick in [false, true] {
         let context = Context { quick, ..context() };
         assert!(actions(&single_pane(), &context).contains(&Action::Restart));
+    }
+}
+
+#[test]
+fn from_the_settings_one_terminal_tab_is_enough_to_switch_and_none_moves() {
+    let settings = Context {
+        settings: true,
+        ..context()
+    };
+    let mut ws = single_pane();
+    let offered = actions(&ws, &settings);
+    assert!(offered.contains(&Action::NextTab));
+    assert!(offered.contains(&Action::PreviousTab));
+    // From a terminal, a lone tab has no other one to show.
+    assert!(!actions(&ws, &context()).contains(&Action::NextTab));
+    assert!(!actions(&ws, &context()).contains(&Action::PreviousTab));
+
+    let id = ws.allocate_id();
+    ws.new_tab(id, Fake(None));
+    let id = ws.allocate_id();
+    ws.new_tab(id, Fake(None));
+    assert!(ws.select(1));
+    let from_terminal = actions(&ws, &context());
+    let from_settings = actions(&ws, &settings);
+    for action in [Action::MoveTabLeft, Action::MoveTabRight] {
+        assert!(from_terminal.contains(&action), "{action:?}");
+        assert!(!from_settings.contains(&action), "{action:?}");
     }
 }
 

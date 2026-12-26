@@ -101,10 +101,35 @@ traducido.
 Los ajustes son la primera pestaña de la ventana, el icono de controles deslizantes al
 principio de la barra de pestañas. Muéstrela con un clic en el icono, `Ctrl+,`,
 **Ajustes** en la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos), o el menú
-del clic derecho; salga con un clic en otra pestaña o con `Escape`. Nunca se cierra. Cada cambio
-se escribe al instante en `config.toml`, o en `keybindings.toml` para los atajos de
-teclado, conservando los comentarios de los archivos, y luego se aplica como una edición
-a mano.
+del clic derecho; salga con un clic en otra pestaña, con `Escape` o con un
+[atajo de pestañas](tabs-and-panes.md#pestañas). Cada cambio se escribe al instante en
+`config.toml`, o en `keybindings.toml` para los atajos de teclado, conservando los
+comentarios de los archivos, y luego se aplica como una edición a mano.
+
+Desde la pestaña de ajustes, los atajos de pestañas funcionan como desde un terminal:
+
+| Atajo de | Desde la pestaña de ajustes |
+|---|---|
+| Ir a la pestaña 1 a 9 | Muestra esa pestaña de terminal; nada si no existe |
+| Pestaña siguiente / anterior | Muestra la primera / última pestaña de terminal |
+| Pestaña nueva | Abre una pestaña y la muestra |
+| Cerrar la pestaña | Sale de los ajustes, sin cerrar ningún terminal |
+| Mover la pestaña a la izquierda, a la derecha | No hace nada |
+| Paleta de comandos | Abre la paleta sobre los ajustes (véase más abajo) |
+
+Mientras un campo de texto tiene el teclado, las teclas que escriben o editan su texto se
+quedan en él, aunque sean un atajo de pestañas: las teclas sin `Ctrl`, `Alt` ni `Super`
+salvo las teclas de función, `Ctrl` o `Super` con `A`, `C`, `X`, `V`, `Z` o `Y`, y
+`Ctrl`, `Alt` o `Super` con las flechas, `Home`, `End`, `Retroceso` o `Supr`. Mientras se
+captura un atajo, todas las teclas van a la captura. Los demás atajos (paneles, copia,
+desplazamiento) no hacen nada en la pestaña de ajustes.
+
+En la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos) abierta desde los
+ajustes, una entrada dirigida al terminal (una acción como **Pegar** o **Dividir a la
+derecha**, un panel, un snippet, una disposición, un perfil o un modo) sale de los ajustes
+y luego se ejecuta. Las acciones de pestañas hacen lo mismo que sus atajos; pestaña
+siguiente y anterior se ofrecen aunque solo haya una pestaña de terminal, y mover la
+pestaña no se ofrece.
 
 La barra lateral presenta las secciones por grupos:
 
