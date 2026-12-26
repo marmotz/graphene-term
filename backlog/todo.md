@@ -42,14 +42,14 @@ _tâches créées, voir [technical.md](bugs/paste-control-characters/technical.m
 
 ### README périmé et sans image ·  [overview](bugs/readme-outdated/overview.md)
 
-_tâches créées, voir [technical.md](bugs/readme-outdated/technical.md)_ — 0/4 tasks done
+_terminé — voir [technical.md](bugs/readme-outdated/technical.md)_ — 4/4 tasks done
 
 | Done | Issue                                                       | Title                                                          | Blocked by |
 |------|-------------------------------------------------------------|----------------------------------------------------------------|------------|
-| [ ]  | [#554](https://github.com/marmotz/graphene-term/issues/554) | Script that captures the README screenshots                    | —          |
-| [ ]  | [#555](https://github.com/marmotz/graphene-term/issues/555) | Capture the screenshots during the release                     | #554       |
-| [ ]  | [#556](https://github.com/marmotz/graphene-term/issues/556) | Show the light and dark screenshots in the READMEs             | #554       |
-| [ ]  | [#557](https://github.com/marmotz/graphene-term/issues/557) | Refresh the README comparison and drop the performance figures | —          |
+| [x]  | [#554](https://github.com/marmotz/graphene-term/issues/554) | Script that captures the README screenshots                    | —          |
+| [x]  | [#555](https://github.com/marmotz/graphene-term/issues/555) | Capture the screenshots during the release                     | #554       |
+| [x]  | [#556](https://github.com/marmotz/graphene-term/issues/556) | Show the light and dark screenshots in the READMEs             | #554       |
+| [x]  | [#557](https://github.com/marmotz/graphene-term/issues/557) | Refresh the README comparison and drop the performance figures | —          |
 
 ### Les raccourcis d'onglets ne marchent pas dans l'onglet Réglages ·  [overview](bugs/settings-tab-shortcuts/overview.md)
 

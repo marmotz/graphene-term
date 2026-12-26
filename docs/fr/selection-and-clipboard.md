@@ -75,6 +75,11 @@ Quand le programme le demande (la plupart des shells et des éditeurs le font), 
 collé est marqué comme un collage (« bracketed paste ») : le programme n'exécute donc
 pas les lignes collées une par une.
 
+Les caractères de contrôle sont retirés du texte collé, sauf les tabulations et les sauts
+de ligne : le programme n'en prend ainsi jamais une partie pour une frappe au clavier. Quand des
+caractères sont retirés, un petit encart en bas à droite des panneaux le signale ; il se
+ferme au bout de 5 secondes, ou d'un clic.
+
 ## Déposer des fichiers
 
 Déposez un fichier ou un dossier sur la fenêtre pour insérer son chemin là où vous tapez.

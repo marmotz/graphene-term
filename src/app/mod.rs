@@ -36,6 +36,7 @@ mod ssh;
 mod tips;
 mod tmux;
 mod tmux_actions;
+mod toast;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -74,6 +75,7 @@ use crate::renderer::chrome::dialog::{ConfirmClose, SshModeRequest};
 use crate::renderer::chrome::name_box::NameBox;
 use crate::renderer::chrome::tip::{TipHit, TipLayout};
 use crate::renderer::chrome::tmux_card::TmuxCardLayout;
+use crate::renderer::chrome::toast::ToastLayout;
 use crate::renderer::cursor_blink::CursorBlink;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::frame_cache::FrameCache;
@@ -423,6 +425,12 @@ struct Session {
     tip_drawn: Option<TipLayout>,
     /// What of the bubble is under the mouse, drawn hovered.
     tip_hovered: Option<TipHit>,
+    /// The notice that characters were removed from a paste.
+    toast: toast::ToastTimer,
+    /// The toast as drawn last, for the mouse.
+    toast_drawn: Option<ToastLayout>,
+    /// Whether the mouse is over the toast, drawn hovered.
+    toast_hovered: bool,
     /// Whether the window was sized by `--columns` or `--lines`: its size is then not
     /// saved to `window.json`.
     sized_by_grid: bool,

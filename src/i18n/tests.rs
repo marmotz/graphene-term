@@ -283,6 +283,7 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::TipTitle(_) => 160,
         Msg::TipText(_) => 161,
         Msg::TipViaPalette => 162,
+        Msg::PasteCleaned => 395,
         Msg::WhatsNewTitle => 164,
         Msg::WhatsNewSince(_) => 165,
         Msg::WhatsNewAll => 166,
@@ -416,7 +417,7 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::ViewSettings => 394,
     }
 }
-const VARIANT_COUNT: usize = 395;
+const VARIANT_COUNT: usize = 396;
 
 /// Every entry of a choice list, by list, through an exhaustive match: a new kind
 /// fails to compile here until it is listed.
@@ -1268,6 +1269,7 @@ fn all_messages() -> Vec<Msg> {
     messages.extend(Tip::ALL.map(Msg::TipTitle));
     messages.extend(Tip::ALL.map(Msg::TipText));
     messages.push(Msg::TipViaPalette);
+    messages.push(Msg::PasteCleaned);
     messages.push(Msg::WhatsNewTitle);
     messages.push(Msg::WhatsNewSince("0.6.1".into()));
     messages.push(Msg::WhatsNewAll);

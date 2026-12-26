@@ -632,6 +632,11 @@ hence of the host in an ssh session.
   (the live grid, the whole window on the alternate screen) are reserved for it;
   `Shift` forces a local selection. Over frozen blocks the mouse stays Graphene's.
 - Keystrokes sent to the shell and pastes clear the selection; app shortcuts keep it.
+- A paste loses every control character but tab and newline (`CR` and `CRLF` become
+  newline first), with or without bracketed paste: the line discipline and the line
+  editor take them as key presses, inside the brackets too. Filtered in
+  `input::paste_bytes`, which every paste goes through and which reports whether
+  something was removed.
 - Program output clears the selection only when the selected text really changes. `Term`
   clears it on erase sequences even when the same text is redrawn (prompt redraws,
   status lines), and keeps it when a cell is overwritten by a different character.

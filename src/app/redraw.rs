@@ -220,6 +220,7 @@ impl Session {
         } else {
             None
         };
+        let toast = self.toast_layout(tip.as_ref(), key_hints.as_ref());
         let shown_banners = self.shown_banners();
         let mut banners: Vec<FrameBanner> = shown_banners
             .iter()
@@ -604,6 +605,10 @@ impl Session {
             }
         }
         self.tip_drawn = tip;
+        if let Some(toast) = &toast {
+            chrome::scene::toast(toast, &self.palette.ui, self.renderer.is_srgb(), &mut ui);
+        }
+        self.toast_drawn = toast;
         self.tmux_cards_drawn = tmux_cards;
         if let Some(tooltip) = &tooltip {
             chrome::scene::tooltip(tooltip, &self.palette.ui, self.renderer.is_srgb(), &mut ui);

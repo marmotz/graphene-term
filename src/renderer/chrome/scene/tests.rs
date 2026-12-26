@@ -1681,6 +1681,52 @@ fn a_tip_is_a_rounded_card_over_a_soft_shadow_in_the_overlay() {
 }
 
 #[test]
+fn a_toast_is_a_rounded_card_with_its_message_under_the_overlay() {
+    let colors = UiColors {
+        palette_background: DIALOG_BACKGROUND,
+        palette_text: DIALOG_TEXT,
+        ..colors()
+    };
+    let metrics = UiMetrics {
+        line_height: 18.0,
+        scale: 1.0,
+    };
+    let mut layout = ToastLayout::new(
+        "Characters removed",
+        area(0.0, 0.0, 1000.0, 600.0),
+        metrics,
+        |t| t.chars().count() as f32 * 8.0,
+    )
+    .unwrap();
+    let drawn = |layout: &ToastLayout| {
+        let mut ui = UiLayer::default();
+        toast(layout, &colors, false, &mut ui);
+        assert!(ui.overlay_rects.is_empty() && ui.overlay_texts.is_empty());
+        ui
+    };
+
+    let ui = drawn(&layout);
+    let (border, face) = (
+        &ui.rects[TIP_SHADOW_LAYERS],
+        &ui.rects[TIP_SHADOW_LAYERS + 1],
+    );
+    assert_eq!(border.position, [layout.rect.x, layout.rect.y]);
+    assert_eq!(border.size, [layout.rect.width, layout.rect.height]);
+    assert_eq!(border.radius, TOAST_RADIUS);
+    assert_eq!(border.color, gpu_color(BORDER, false));
+    assert_eq!(face.color, gpu_color(DIALOG_BACKGROUND, false));
+    assert_eq!(ui.texts.len(), 1);
+    assert_eq!(ui.texts[0].text, "Characters removed");
+    assert_eq!(ui.texts[0].color, gpu_color(DIALOG_TEXT, false));
+
+    layout.hovered = true;
+    assert_eq!(
+        drawn(&layout).rects[TIP_SHADOW_LAYERS].color,
+        gpu_color(ACCENT, false)
+    );
+}
+
+#[test]
 fn a_tmux_card_is_drawn_over_its_faded_pane_under_the_overlay() {
     use crate::renderer::chrome::tmux_card::TmuxCardContent;
     let colors = UiColors {

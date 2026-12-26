@@ -946,11 +946,13 @@ impl Pane {
     }
 
     /// Sends a paste to the shell. Like a keystroke, it clears the selection.
-    pub fn send_paste(&mut self, text: &str) {
+    /// Returns whether control characters were removed from `text`.
+    pub fn send_paste(&mut self, text: &str) -> bool {
         self.clear_selection();
-        let bytes = input::paste_bytes(text, self.mode());
+        let paste = input::paste_bytes(text, self.mode());
         self.scroll_to_bottom();
-        self.terminal.write(bytes);
+        self.terminal.write(paste.bytes);
+        paste.removed
     }
 
     /// What the shell can receive now.

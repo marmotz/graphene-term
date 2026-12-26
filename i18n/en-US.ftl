@@ -664,6 +664,9 @@ tip-text = { $tip ->
 # Before the keys of the command palette, for an action without a shortcut of its own.
 tip-via-palette = Palette
 
+## Toast in the bottom right corner of the panes
+paste-cleaned = Control characters were removed from the pasted text.
+
 ## Version log page of the help panel
 # Title of the page, and its entry in the menu of the pages.
 whats-new-title = Version log

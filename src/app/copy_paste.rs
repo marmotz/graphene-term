@@ -25,10 +25,15 @@ impl Session {
     /// Pastes `text` into every pane typed input goes to, each bracketing it with its
     /// own mode.
     pub(super) fn paste_text(&mut self, text: &str) {
+        let mut removed = false;
         for id in self.workspace.input_targets() {
             if let Some(pane) = self.workspace.pane_mut(id) {
-                pane.send_paste(text);
+                // Not `||`: every pane gets the text.
+                removed |= pane.send_paste(text);
             }
+        }
+        if removed {
+            self.show_paste_toast();
         }
     }
 

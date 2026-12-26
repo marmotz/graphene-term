@@ -1489,6 +1489,8 @@ pub enum Msg {
     /// Before the keys of the command palette, in a tip, for an action without a
     /// shortcut of its own: the palette finds it.
     TipViaPalette,
+    /// Toast saying that control characters were removed from a paste.
+    PasteCleaned,
     /// Title of the version log page of the help panel, and the entry of its menu.
     WhatsNewTitle,
     /// Title of the version log page after an update: the version seen last.
@@ -2636,6 +2638,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             "tip-text"
         }
         Msg::TipViaPalette => "tip-via-palette",
+        Msg::PasteCleaned => "paste-cleaned",
         Msg::WhatsNewTitle => "whats-new-title",
         Msg::WhatsNewSince(version) => {
             args.set("version", version.as_str());

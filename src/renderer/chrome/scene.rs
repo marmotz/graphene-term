@@ -19,6 +19,7 @@ use super::tip::{CAP_RADIUS as TIP_CAP_RADIUS, RADIUS as TIP_RADIUS, TextLine, T
 use super::tmux_card::{
     BUTTON_RADIUS as TMUX_BUTTON_RADIUS, RADIUS as TMUX_RADIUS, TmuxButton, TmuxCardLayout,
 };
+use super::toast::{RADIUS as TOAST_RADIUS, ToastLayout};
 use super::tooltip::TooltipLayout;
 use crate::easter_eggs::art::ArtLayout;
 use crate::i18n::UiText;
@@ -843,24 +844,15 @@ pub fn tip(tip: &TipLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLay
     let px = |logical: f32| (logical * scale).round();
     let radius = px(TIP_RADIUS);
     let card = tip.rect;
-    for layer in (1..=TIP_SHADOW_LAYERS).rev() {
-        let spread = px(layer as f32);
-        let shadow = Rect {
-            x: card.x - spread,
-            y: card.y - spread + px(TIP_SHADOW_DROP),
-            width: card.width + 2.0 * spread,
-            height: card.height + 2.0 * spread,
-        };
-        ui.overlay_rects
-            .push(rect(shadow, [0.0, 0.0, 0.0, TIP_SHADOW_OPACITY]).with_radius(radius + spread));
-    }
-    let border_width = px(1.0).max(1.0);
-    ui.overlay_rects
-        .push(rect(card, color(colors.pane_border)).with_radius(radius));
-    ui.overlay_rects.push(
-        rect(inset(card, border_width), color(colors.palette_background))
-            .with_radius((radius - border_width).max(0.0)),
+    floating_card(
+        card,
+        radius,
+        scale,
+        color(colors.pane_border),
+        color(colors.palette_background),
+        &mut ui.overlay_rects,
     );
+    let border_width = px(1.0).max(1.0);
 
     let accent = colors.palette_match;
     ui.overlay_rects.push(
@@ -944,6 +936,61 @@ pub fn tip(tip: &TipLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLay
         };
         ui.overlay_rects.push(rect(underline, color(accent)));
     }
+}
+
+/// A toast, over the panes: a soft shadow, the rounded card and its border, in the
+/// accent color while hovered, then the message.
+pub fn toast(toast: &ToastLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
+    let color = |c| gpu_color(c, srgb_target);
+    let border_color = if toast.hovered {
+        colors.palette_match
+    } else {
+        colors.pane_border
+    };
+    floating_card(
+        toast.rect,
+        (TOAST_RADIUS * toast.scale).round(),
+        toast.scale,
+        color(border_color),
+        color(colors.palette_background),
+        &mut ui.rects,
+    );
+    ui.texts.extend(toast.lines.iter().map(|line| UiTextItem {
+        text: line.text.clone(),
+        x: line.x,
+        y: line.y,
+        color: color(colors.palette_text),
+        max_width: line.width,
+        font: UiFont::Chrome,
+    }));
+}
+
+/// A card floating over the panes: a soft shadow, then its border and its face, both
+/// rounded.
+fn floating_card(
+    card: Rect,
+    radius: f32,
+    scale: f32,
+    border_color: [f32; 4],
+    face_color: [f32; 4],
+    rects: &mut Vec<RectInstance>,
+) {
+    let px = |logical: f32| (logical * scale).round();
+    for layer in (1..=TIP_SHADOW_LAYERS).rev() {
+        let spread = px(layer as f32);
+        let shadow = Rect {
+            x: card.x - spread,
+            y: card.y - spread + px(TIP_SHADOW_DROP),
+            width: card.width + 2.0 * spread,
+            height: card.height + 2.0 * spread,
+        };
+        rects.push(rect(shadow, [0.0, 0.0, 0.0, TIP_SHADOW_OPACITY]).with_radius(radius + spread));
+    }
+    let border_width = px(1.0).max(1.0);
+    rects.push(rect(card, border_color).with_radius(radius));
+    rects.push(
+        rect(inset(card, border_width), face_color).with_radius((radius - border_width).max(0.0)),
+    );
 }
 
 /// Opacity of the background over the frozen screen of a tmux control pane.

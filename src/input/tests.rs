@@ -242,9 +242,49 @@ fn the_palette_lists_every_action_but_itself_and_the_tab_numbers() {
 
 #[test]
 fn paste_is_bracketed_when_requested() {
+    let paste = paste_bytes("a\nb", TermMode::BRACKETED_PASTE);
+    assert_eq!(paste.bytes, b"\x1b[200~a\nb\x1b[201~");
+    assert!(!paste.removed);
+    let paste = paste_bytes("a\nb", TermMode::empty());
+    assert_eq!(paste.bytes, b"a\rb");
+    assert!(!paste.removed);
+}
+
+/// What `paste_bytes` writes for `text`, with and without bracketed paste.
+fn assert_pastes(text: &str, expected: &str, removed: bool) {
+    let bracketed = paste_bytes(text, TermMode::BRACKETED_PASTE);
     assert_eq!(
-        paste_bytes("a\x1bb", TermMode::BRACKETED_PASTE),
-        b"\x1b[200~ab\x1b[201~".to_vec()
+        bracketed.bytes,
+        format!("\x1b[200~{expected}\x1b[201~").into_bytes(),
+        "{text:?}"
     );
-    assert_eq!(paste_bytes("a\nb", TermMode::empty()), b"a\rb".to_vec());
+    assert_eq!(bracketed.removed, removed, "{text:?}");
+    let plain = paste_bytes(text, TermMode::empty());
+    assert_eq!(
+        plain.bytes,
+        expected.replace('\n', "\r").into_bytes(),
+        "{text:?}"
+    );
+    assert_eq!(plain.removed, removed, "{text:?}");
+}
+
+#[test]
+fn paste_keeps_tabs_and_turns_line_breaks_into_newlines() {
+    assert_pastes("a\tb\nc", "a\tb\nc", false);
+    assert_pastes("a\r\nb\rc\n", "a\nb\nc\n", false);
+    assert_pastes("a\r\r\nb", "a\n\nb", false);
+    assert_pastes("é\u{a0}漢", "é\u{a0}漢", false);
+}
+
+#[test]
+fn paste_removes_every_other_control_character() {
+    let controls = (0..=0x1f_u32)
+        .chain(0x7f..=0x9f)
+        .filter_map(char::from_u32)
+        .filter(|c| !matches!(c, '\t' | '\n' | '\r'));
+    for control in controls {
+        assert_pastes(&format!("a{control}b"), "ab", true);
+        assert_pastes(&format!("a{control}\nb"), "a\nb", true);
+        assert_pastes(&control.to_string(), "", true);
+    }
 }
