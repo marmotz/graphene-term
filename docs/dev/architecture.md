@@ -1246,7 +1246,7 @@ Renderer::render(pane frames, interface rects)
   `EventLoop`: one `polling::Poller` for the PTY, the child exit and the channel;
   `Msg::{Input, Resize, Shutdown}` sent through `pty::Sender` (mpsc + `poller.notify()`);
   a `WriteQueue` resumed on partial writes; `EIO` on read ignored until the child exit
-  event; synchronized updates flushed with `stop_sync` on their timeout. Each read goes
+  event, where what is left in the PTY is read before the loop stops; synchronized updates flushed with `stop_sync` on their timeout. Each read goes
   through `pty::OutputReader::parse` (which counts the bytes it parses, the absolute
   offset of the pane stream) and so `pty::handle_output`: `graphics::sequence::Splitter` first cuts the kitty
   graphics commands (`ESC _ G ... ESC \`) and sixel images (DCS with final `q`) out of
