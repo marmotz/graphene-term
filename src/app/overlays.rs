@@ -761,7 +761,8 @@ impl Session {
     /// parameters opens the popup that fills them first.
     fn insert_snippet(&mut self, snippet: &Snippet) {
         if let Some(command) = snippet.insertion() {
-            self.paste_text(&command);
+            let targets = self.workspace.input_targets();
+            self.insert_untyped(&command, &targets);
             return;
         }
         self.overlay = Some(Overlay::SnippetPopup(SnippetFill::new(snippet)));
@@ -805,7 +806,8 @@ impl Session {
         self.window.request_redraw();
         self.update_pointer();
         if let FillOutcome::Insert(command) = outcome {
-            self.paste_text(&command);
+            let targets = self.workspace.input_targets();
+            self.insert_untyped(&command, &targets);
         }
     }
 

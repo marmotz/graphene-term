@@ -1278,6 +1278,11 @@ Renderer::render(pane frames, interface rects)
   window that appears (`App::resumed`, or `App::show_quick` for a quick terminal started
   hidden) takes them (`App::show_pending_whats_new`) and opens the help panel on the
   version log (`Session::show_changelog`).
+- Snippets (`app/overlays.rs`) and the Insert action of the hints (`app/hints.rs`) paste
+  through `Session::insert_untyped` (`app/copy_paste.rs`): a text holding hidden
+  characters reaches no pane and `Session.refused_text` holds its `hidden::excerpt`, shown
+  by `Shown::Refused` until closed or until another one is inserted. The clipboard keeps
+  `paste_text`, which does not check.
 - Banners stack in the order of `banner::Shown`. `Session.ssh_unsupported` holds the last
   `ssh` host without command blocks (`Shown::Ssh`, after the configuration errors), with
   the reason sent by the bootstrap script; only its "×" closes it.
@@ -1871,11 +1876,12 @@ ignored (`Msg::ConfigKeyIgnored`) and only its actions take a click (`ConfigActi
 from `Banner::config_press`): **View** asks for the settings tab and hides it, "×" hides
 it.
 
-`Shown::all` returns the banners to stack, top to bottom: configuration errors, the one of an `ssh` host without
+`Shown::all` returns the banners to stack, top to bottom: configuration errors, the one of a snippet or a hint
+refused for its hidden characters (`Shown::Refused`), the one of an `ssh` host without
 command blocks (`Shown::Ssh`), the one of a tmux too old (`Shown::Tmux`), then the one of a window whose
 programs run in it rather than in the multiplexing server (`Shown::Local`, closed by
 its "×"), then the one of a newer version installed (`Shown::Restart`), then the update
-banner, which leaves out a release already installed (at most six, one per kind; closing
+banner, which leaves out a release already installed (at most seven, one per kind; closing
 one leaves the others). When `config::runtime_dir_refusal` tells that the
 runtime folder is refused (`Session.runtime_refusal`), the `Shown::Local` one names the folder
 and the reason (`Msg::LocalProgramsRefused`), the path last since the end is what a

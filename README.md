@@ -95,7 +95,7 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **Snippets**: commands saved in TOML files, global or kept in a project, listed in the
   command palette and inserted at the prompt with `Ctrl+Shift+S`, with a popup to fill
   their `{{name}}` parameters in the command itself, and created, sorted into categories and edited in the
-  settings tab:
+  settings tab; one holding hidden characters is not inserted:
   [snippets](docs/en/snippets.md).
 - **AI assistant** (optional, off by default): ask a question in a panel beside the
   terminal (`Ctrl+Shift+A`), with Claude Code, Codex, Ollama or an OpenAI or Anthropic
@@ -123,7 +123,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   opens at its line in your editor, in a split pane for a terminal editor, with your own
   rules by extension: [file paths](docs/en/images-and-links.md#file-paths).
 - **Hints**: `Ctrl+Shift+Space` labels the URLs, file paths, identifiers, numbers and your own
-  patterns on screen, to copy, open or insert one or several from the keyboard:
+  patterns on screen, to copy, open or insert one or several from the keyboard (never a text
+  holding hidden characters):
   [hints](docs/en/hints.md).
 - **Mouse selection**, including rectangular selection, and mouse reporting to
   applications: [selection and clipboard](docs/en/selection-and-clipboard.md).

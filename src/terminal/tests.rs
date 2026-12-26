@@ -181,6 +181,7 @@ fn an_unreachable_server_leaves_the_programs_in_the_window_with_a_banner() {
         None,
         None,
         None,
+        None,
         host.is_local(),
         None,
         &crate::renderer::banner::RestartBanner::default(),

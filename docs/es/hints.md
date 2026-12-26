@@ -44,6 +44,10 @@ Los colores del modo se ajustan con el
 
 `Enter` copia. Las flechas recorren el menú y `Escape` vuelve a las etiquetas.
 
+**Insertar** no pega nada cuando el texto contiene [caracteres ocultos](snippets.md#caracteres-ocultos),
+que un programa puede haber mostrado para que se lea de otro modo: un aviso lo indica y muestra
+la parte afectada, y `×` lo cierra. **Copiar** no se ve afectado.
+
 ## Seleccionar varios objetivos
 
 Un objetivo escrito se vuelve verde al momento y su menú se abre debajo. Escribe una etiqueta y después `Espacio` en el menú (o su entrada **Marcar**): el menú se

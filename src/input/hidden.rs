@@ -105,10 +105,6 @@ const BEFORE: usize = 24;
 const AFTER: usize = 40;
 
 /// The revealed text on one line, cut around its first refused character.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "for the banner of a refused snippet or hint")
-)]
 pub fn excerpt(text: &str) -> String {
     let chars: Vec<(usize, char, bool)> = scan(text).collect();
     let first = chars.iter().position(|&(.., refused)| refused).unwrap_or(0);

@@ -3,7 +3,9 @@
 #[cfg(target_os = "linux")]
 use arboard::{GetExtLinux, LinuxClipboardKind, SetExtLinux};
 
+use crate::input::hidden;
 use crate::platform::clipboard::{self, Content};
+use crate::terminal::PaneId;
 use crate::terminal::pane::Pane;
 use crate::timeline::block_actions::Part;
 
@@ -34,6 +36,32 @@ impl Session {
         }
         if removed {
             self.show_paste_toast();
+        }
+    }
+
+    /// Pastes `text`, which the user did not type (a snippet, a hint), into `targets`,
+    /// unless it holds hidden characters: it then reaches no pane, and a banner shows it.
+    pub(super) fn insert_untyped(&mut self, text: &str, targets: &[PaneId]) {
+        let workspace = &mut self.workspace;
+        let sent = send_untyped(text, targets, |id| {
+            workspace
+                .pane_mut(id)
+                .is_some_and(|pane| pane.send_paste(text))
+        });
+        match sent {
+            Ok(removed) => {
+                if self.refused_text.take().is_some() {
+                    self.relayout();
+                }
+                if removed {
+                    self.show_paste_toast();
+                }
+            }
+            Err(excerpt) => {
+                log::warn!("text not inserted: it holds hidden characters");
+                self.refused_text = Some(excerpt);
+                self.relayout();
+            }
         }
     }
 
@@ -121,3 +149,23 @@ impl Session {
         }
     }
 }
+
+/// Runs `send`, which pastes `text`, on each of `targets`, unless `text` holds hidden
+/// characters: the error is then what to show of it. Otherwise, whether a `send`
+/// removed control characters.
+fn send_untyped(
+    text: &str,
+    targets: &[PaneId],
+    mut send: impl FnMut(PaneId) -> bool,
+) -> Result<bool, String> {
+    if !hidden::find(text).is_empty() {
+        return Err(hidden::excerpt(text));
+    }
+    // Not `any`: every pane gets the text.
+    Ok(targets
+        .iter()
+        .fold(false, |removed, &id| send(id) | removed))
+}
+
+#[cfg(test)]
+mod tests;

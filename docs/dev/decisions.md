@@ -1125,7 +1125,10 @@ it holds, and an answer may repeat what a program printed. `answer::insertion` r
 first, so the reason does not depend on the shell; the panel writes each one as `<U+XXXX>`,
 in the block and in what **Copy** takes. Removing them was rejected: what would be inserted
 would still not be what the model wrote. The rule is in `input::hidden`, for any text the user
-did not type:
+did not type: the commands of the assistant, the snippets (personal ones too) and the Insert
+action of the hints. A refused snippet or hint shows a banner with an excerpt: a modal dialog
+would interrupt typing, and the log alone would make the action seem to do nothing. The
+clipboard is not concerned.
 
 - bidirectional controls and most default ignorable code points are always refused;
 - U+200C and U+200D pass between two characters beyond ASCII which are not joiners (emoji,

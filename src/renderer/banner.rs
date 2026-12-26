@@ -210,6 +210,18 @@ impl Banner {
     }
 }
 
+impl Banner {
+    /// Banner telling that a snippet or a hint holding hidden characters was not
+    /// inserted, `excerpt` showing where they are. Its only action closes it.
+    pub fn hidden_characters(excerpt: &str, lang: Lang) -> Self {
+        Self {
+            text: i18n::text(lang, &Msg::HiddenCharactersRefused(excerpt.to_owned())),
+            actions: vec![UiText::symbol(CLOSE_SYMBOL)],
+            tone: BannerTone::Error,
+        }
+    }
+}
+
 /// A host reached by `ssh` without command blocks.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SshUnsupported {
@@ -220,11 +232,12 @@ pub struct SshUnsupported {
 }
 
 /// The banners shown, stacked from the top of the window in this order: the configuration
-/// error banner, the one of a host without command blocks, the one of a tmux too old, the
+/// error banner, the one of a text refused for its hidden characters, the one of a host without command blocks, the one of a tmux too old, the
 /// one of the programs that stop with the window, the one of a newer version installed, then the update banner.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Shown {
     Config(Banner),
+    Refused(Banner),
     Ssh(Banner),
     Tmux(Banner),
     Local(Banner),
@@ -233,13 +246,15 @@ pub enum Shown {
 }
 
 impl Shown {
-    /// The banners to show, top to bottom. `local` says that the programs of the window
+    /// The banners to show, top to bottom. `refused` is what shows of the text refused for
+    /// its hidden characters, `local` says that the programs of the window
     /// stop with it and the user did not close that banner, `refusal` that it is because
     /// the runtime folder is refused. A release already installed is not announced again
     /// by the update banner.
     #[expect(clippy::too_many_arguments, reason = "what each kind of banner needs")]
     pub fn all(
         config: Option<&Banner>,
+        refused: Option<&str>,
         ssh: Option<&SshUnsupported>,
         tmux: Option<&Option<String>>,
         local: bool,
@@ -248,9 +263,12 @@ impl Shown {
         update: &UpdateBanner,
         lang: Lang,
     ) -> Vec<Self> {
-        let mut shown = Vec::with_capacity(6);
+        let mut shown = Vec::with_capacity(7);
         if let Some(banner) = config {
             shown.push(Shown::Config(banner.clone()));
+        }
+        if let Some(excerpt) = refused {
+            shown.push(Shown::Refused(Banner::hidden_characters(excerpt, lang)));
         }
         if let Some(SshUnsupported { host, reason }) = ssh {
             shown.push(Shown::Ssh(Banner::ssh_unsupported(host, reason, lang)));
@@ -273,6 +291,7 @@ impl Shown {
     pub fn banner(&self) -> &Banner {
         match self {
             Shown::Config(banner)
+            | Shown::Refused(banner)
             | Shown::Ssh(banner)
             | Shown::Tmux(banner)
             | Shown::Local(banner)

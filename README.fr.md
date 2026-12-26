@@ -106,7 +106,8 @@ panneaux.
 - **Snippets** : des commandes enregistrées dans des fichiers TOML, globaux ou rangés
   dans un projet, listées dans la palette de commandes et insérées au prompt avec
   `Ctrl+Shift+S`, avec une popup pour remplir leurs paramètres `{{nom}}` dans la commande elle-même, et créés, rangés par catégories et modifiés dans l'onglet
-  des paramètres : [snippets](docs/fr/snippets.md).
+  des paramètres ; un snippet contenant des caractères cachés n'est pas inséré :
+  [snippets](docs/fr/snippets.md).
 - **Assistant IA** (facultatif, désactivé par défaut) : posez une question dans un panneau à
   côté du terminal (`Ctrl+Shift+A`), avec Claude Code, Codex, Ollama ou une API OpenAI ou
   Anthropic (ses modèles chargés depuis le serveur, celui interrogé choisi dans le panneau), avec des en-têtes HTTP en plus quand un service les demande, les secrets dans le
@@ -137,7 +138,8 @@ panneaux.
   éditeur de terminal, avec vos règles par extension :
   [chemins de fichiers](docs/fr/images-and-links.md#chemins-de-fichiers).
 - **Hints** : `Ctrl+Shift+Space` étiquette les URL, chemins de fichiers, identifiants, nombres et vos propres
-  motifs à l'écran, pour en copier, ouvrir ou insérer un ou plusieurs au clavier :
+  motifs à l'écran, pour en copier, ouvrir ou insérer un ou plusieurs au clavier (jamais un
+  texte contenant des caractères cachés) :
   [hints](docs/fr/hints.md).
 - **Sélection à la souris**, y compris rectangulaire, et transmission de la souris aux
   applications : [sélection et presse-papiers](docs/fr/selection-and-clipboard.md).

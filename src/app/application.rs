@@ -475,6 +475,7 @@ impl App {
             slow_view_hovered: false,
             window_title: title,
             config_banner: self.config_banner.clone(),
+            refused_text: None,
             ssh_unsupported: None,
             tmux_too_old: None,
             tmux_cards_drawn: Vec::new(),

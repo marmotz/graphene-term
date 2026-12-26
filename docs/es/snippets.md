@@ -29,10 +29,21 @@ paleta completa (`Ctrl+Shift+P`), después de las acciones y antes de las pesta�
   está escrito. Con una [difusión](tabs-and-panes.md#difusión) activa, va a cada panel que
   recibe lo que usted escribe.
 - Un snippet con parámetros abre primero una [ventana emergente](#rellenar-los-parámetros).
+- Un snippet con [caracteres ocultos](#caracteres-ocultos) no se inserta.
 - Los snippets no se añaden a las acciones recientes de la paleta.
 
 Los snippets ofrecidos son los del directorio actual del panel activo. Se vuelven a leer
 cada vez que se abre la paleta.
+
+### Caracteres ocultos
+
+Un comando con controles bidireccionales, que reordenan el texto mostrado, o caracteres
+invisibles puede no ser el que usted lee. Un snippet así no se inserta en ningún panel, ya
+vengan los caracteres de su comando o de los valores de sus parámetros, valores por defecto
+incluidos. Un aviso lo indica y muestra la parte afectada, con cada uno de esos caracteres
+escrito como `<U+202E>`; `×` lo cierra, igual que el siguiente snippet o hint insertado. Se
+admiten los emoji y las escrituras que unen o varían sus caracteres. Se rechazan las banderas
+de subdivisiones, como la de Escocia, y un carácter de unión al final de una palabra.
 
 ## Rellenar los parámetros
 

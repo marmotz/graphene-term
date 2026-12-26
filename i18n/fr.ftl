@@ -716,6 +716,8 @@ tmux-detaching = Détachement…
 tmux-force-exit = Forcer la sortie
 # Banner. $version: the version of tmux.
 tmux-too-old = tmux { $version } est trop ancien pour tmux -CC : la version 3.2 ou plus récente est requise
+# Banner of a snippet or a hint not inserted. $text: the part of it showing its hidden characters.
+hidden-characters-refused = Non inséré, caractères cachés : { $text }
 tmux-unreadable = La version de tmux est illisible : tmux -CC demande la version 3.2 ou plus récente
 # Tooltip of a tmux tab. $session: the tmux session, $host: the machine it runs on.
 tmux-tab = Session tmux { $session } sur { $host }

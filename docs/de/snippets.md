@@ -30,10 +30,22 @@ vollständigen Palette (`Ctrl+Shift+P`), nach den Aktionen und vor den Tabs.
   eingefügt, wie er geschrieben ist. Bei aktivem [Broadcast](tabs-and-panes.md#broadcast)
   geht es an jeden Bereich, der Ihre Eingaben erhält.
 - Ein Snippet mit Parametern öffnet zuerst ein [Popup](#die-parameter-ausfüllen).
+- Ein Snippet mit [versteckten Zeichen](#versteckte-zeichen) wird nicht eingefügt.
 - Snippets werden nicht zu den zuletzt verwendeten Aktionen der Palette hinzugefügt.
 
 Angeboten werden die Snippets des aktuellen Verzeichnisses des aktiven Bereichs. Sie
 werden bei jedem Öffnen der Palette neu gelesen.
+
+### Versteckte Zeichen
+
+Ein Befehl mit bidirektionalen Steuerzeichen, die den angezeigten Text umordnen, oder
+unsichtbaren Zeichen ist vielleicht nicht der, den du liest. Ein solches Snippet wird in keinen
+Bereich eingefügt, ob die Zeichen aus seinem Befehl oder aus den Werten seiner Parameter
+stammen, Standardwerte eingeschlossen. Ein Banner meldet es und zeigt die betroffene Stelle,
+jedes dieser Zeichen als `<U+202E>` geschrieben; `×` schließt es, ebenso das nächste eingefügte
+Snippet oder der nächste Hinweis. Emoji und Schriften, die ihre Zeichen verbinden oder
+variieren, werden angenommen. Flaggen von Unterteilungen, etwa die Schottlands, und ein
+Verbinder am Wortende werden abgelehnt.
 
 ## Die Parameter ausfüllen
 

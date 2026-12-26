@@ -347,6 +347,9 @@ struct Session {
     window_title: String,
     /// Configuration error banner; `None` once dismissed or without error.
     config_banner: Option<Banner>,
+    /// What shows of the last snippet or hint refused for its hidden characters; shown by
+    /// a banner until closed or until another one is inserted.
+    refused_text: Option<String>,
     /// The last `ssh` host without command blocks, shown by a banner until closed.
     ssh_unsupported: Option<SshUnsupported>,
     /// The version of the last tmux too old for its control mode, `None` inside when it is

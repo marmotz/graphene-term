@@ -42,6 +42,10 @@ The colors of the mode are set by the
 
 `Enter` copies. The arrows move in the menu, and `Escape` goes back to the labels.
 
+**Insert** pastes nothing when the text holds [hidden characters](snippets.md#hidden-characters),
+which a program may have printed to make it read differently: a banner says so and shows the
+part concerned, and `×` closes it. **Copy** is not concerned.
+
 ## Selecting several targets
 
 A typed target turns green at once, and its menu opens under it. Type a label, then `Space` in the menu (or its **Check** entry): the menu closes, the target

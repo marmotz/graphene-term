@@ -44,6 +44,10 @@ I colori della modalità si impostano con il
 
 `Enter` copia. Le frecce scorrono il menu ed `Escape` torna alle etichette.
 
+**Inserisci** non incolla nulla quando il testo contiene [caratteri nascosti](snippets.md#caratteri-nascosti),
+che un programma può aver stampato perché si legga diversamente: un banner lo segnala e mostra
+la parte interessata, e `×` lo chiude. **Copia** non è interessato.
+
 ## Selezionare più elementi
 
 Un elemento digitato diventa subito verde e il suo menu si apre sotto. Digita un'etichetta, poi `Spazio` nel menu (o la voce **Seleziona**): il menu si chiude,

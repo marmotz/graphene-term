@@ -46,6 +46,10 @@ Die Farben des Modus legt das
 `Enter` kopiert. Die Pfeiltasten bewegen sich im Menü, `Escape` führt zu den
 Beschriftungen zurück.
 
+**Einfügen** fügt nichts ein, wenn der Text [versteckte Zeichen](snippets.md#versteckte-zeichen)
+enthält, die ein Programm ausgegeben haben kann, damit er sich anders liest: Ein Banner meldet
+es und zeigt die betroffene Stelle, `×` schließt es. **Kopieren** ist davon nicht betroffen.
+
 ## Mehrere Ziele auswählen
 
 Ein getipptes Ziel wird sofort grün, und sein Menü öffnet sich darunter. Tippe eine Beschriftung und dann `Leertaste` im Menü (oder den Eintrag **Markieren**): Das Menü
