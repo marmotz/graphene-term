@@ -1,5 +1,18 @@
 # How to release
 
+## Prerequisites
+
+`changeset.mjs release` first captures the README screenshots
+(`scripts/screenshots.mjs`), before it changes any file. It needs:
+
+- Linux with an X11 session;
+- `xdotool` and ImageMagick (`import`).
+
+Do not touch the keyboard nor the mouse during the capture. If it fails, nothing is
+released. Check both images of `docs/images/` by eye before committing. On a machine
+without an X11 session, `./scripts/changeset.mjs release --no-screenshots` keeps the
+current images.
+
 ## Prepare code
 
 ```

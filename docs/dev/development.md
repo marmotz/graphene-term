@@ -246,40 +246,6 @@ scripts/benchmark-terminals.py render results.json        # print the tables aga
   the `fire` and `throughput` payloads, the launch command of every terminal, the
   Terminator configuration copy, and the release build that `run` starts.
 
-#### Latest results
-
-These numbers track regressions; the README only gives a summary of them. Lower is
-better, except refresh rate.
-
-| Terminal       | Throughput (s) | Refresh rate (fps) | Startup (ms) | Memory idle (MiB) | Memory under load (MiB) |
-|----------------|----------------|--------------------|--------------|-------------------|-------------------------|
-| **Graphene**   | 0.22           | 3679.4             | 461          | 140.1             | 94.9                    |
-| Alacritty      | 0.20           | **6412.5**         | **230**      | 39.4              | 64.5                    |
-| Kitty          | **0.16**       | 4865.8             | 463          | 98.0              | 108.9                   |
-| WezTerm        | 0.48           | 2452.4             | 231          | 66.7              | 80.3                    |
-| Terminator     | 0.29           | 3765.5             | 463          | 52.6              | 54.4                    |
-| GNOME Terminal | 0.28           | 3790.0             | 357          | **25.7**          | **26.3**                |
-
-Machine:
-
-- CPU: AMD Ryzen 5 5600G with Radeon Graphics
-- GPU: NVIDIA Corporation AD104 [GeForce RTX 4070 Ti] (rev a1)
-- Kernel: 7.3.4-1-cachyos
-- Session: x11
-- Resolution: 5120x1440
-- Runs: median of 5
-- Versions:
-    - graphene 0.1.3-dev.20261119203421
-    - alacritty 0.17.0 (94e7c887)
-    - kitty 0.50.0 created by Kovid Goyal
-    - wezterm 20260716-195552-76b606ec
-    - terminator 2.1.6
-    - GNOME Terminal 3.60.0 using VTE 0.84.1 +BIDI +GNUTLS +ICU +SYSTEMD
-
-Two columns look wrong and need checking before they are trusted: startup values
-cluster around multiples of about 230 ms, and Graphene's idle memory is higher than its
-memory under load.
-
 ## Manual check on X11
 
 The app can be driven with `xdotool` and captured with `import` (ImageMagick):
@@ -295,6 +261,33 @@ sleep 2; import -window $W shot.png
 
 Things worth checking after rendering changes: htop bottom bar (background/text
 alignment), wide characters, box drawing, colors, cursor in vim.
+
+## README screenshots
+
+`scripts/screenshots.mjs` captures `docs/images/screenshot-dark.png` (`graphene-night`)
+and `docs/images/screenshot-light.png` (`graphene-day`) from the real window. It needs
+Linux with an X11 session, `xdotool` and ImageMagick `import`.
+
+```bash
+node scripts/screenshots.mjs                    # writes to docs/images
+node scripts/screenshots.mjs --out /tmp/shots   # writes elsewhere
+```
+
+It runs `cargo build --release`, then, for each theme, starts that binary with its own
+temporary `HOME` and XDG folders and no access to the session bus: the instance sees
+neither your configuration, your session nor your background process, and the screen
+shows neither your user name nor your machine name. The demo (layout, project, commands)
+is in the constants at the top of the script. Each instance and its programs are stopped
+and its folders removed, on failure too. Both images are written only when both captures
+succeed.
+
+Do not touch the keyboard nor the mouse while it runs: what you type would go into the
+captured window, and the script stops when that window loses the focus. Check both
+images by eye before committing them; `tests/screenshots_script.rs` covers the script
+with a fake `cargo`, `graphene`, `xdotool` and `import`.
+
+`node scripts/changeset.mjs release` runs this script before its first write (see
+[Releases](#releases)).
 
 ## Manual check of input methods
 
@@ -347,7 +340,8 @@ Intel macOS. To release:
 
 1. On `develop`, run `node scripts/changeset.mjs release`. It computes the version from the
    changesets and updates `changelog.toml`, the Markdown changelogs, `Cargo.toml` and
-   `Cargo.lock`.
+   `Cargo.lock`. It first captures the [README screenshots](#readme-screenshots): a failed
+   capture changes no file, and `--no-screenshots` releases without them.
 2. Review the diff, reword `changelog.toml` if needed (then run
    `node scripts/changeset.mjs render`), and commit it as `Bump to vX.Y.Z`.
 3. Merge `develop` into `main`, then create and push a `vX.Y.Z` tag on that commit.

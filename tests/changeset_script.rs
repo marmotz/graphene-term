@@ -144,6 +144,18 @@ fn header() -> String {
     format!("# Changelog\n\n{NOTICE}\n\n")
 }
 
+/// Stands for `scripts/screenshots.mjs`: records the version it saw at each call, then
+/// fails when the file `screenshots.fail` exists.
+const FAKE_SCREENSHOTS: &str = r#"import { appendFileSync, existsSync, readFileSync } from "node:fs";
+
+const version = readFileSync("Cargo.toml", "utf8").match(/^version = "(.+)"$/m)[1];
+appendFileSync("screenshots.log", `${version}\n`);
+if (existsSync("screenshots.fail")) {
+  console.error("screenshots: no display");
+  process.exit(1);
+}
+"#;
+
 /// A repository with one commit, tagged `base`.
 struct Sandbox(PathBuf);
 
@@ -173,6 +185,7 @@ impl Sandbox {
         sandbox.write("Cargo.toml", MANIFEST);
         sandbox.write("Cargo.lock", LOCKFILE);
         sandbox.write("changelog.toml", &journal());
+        sandbox.write("scripts/screenshots.mjs", FAKE_SCREENSHOTS);
         sandbox.write(".changeset/README.md", "# Changesets\n");
         sandbox.write(
             ".changeset/earlier.toml",
@@ -252,6 +265,15 @@ impl Sandbox {
             .output()
             .unwrap();
         String::from_utf8(output.stdout).unwrap()[..40].to_string()
+    }
+
+    /// The calls of the fake screenshot script: the version each one saw.
+    fn screenshot_calls(&self) -> Vec<String> {
+        fs::read_to_string(self.0.join("screenshots.log"))
+            .unwrap_or_default()
+            .lines()
+            .map(str::to_string)
+            .collect()
     }
 
     fn write(&self, path: &str, content: &str) {
@@ -1136,6 +1158,55 @@ fn release_dry_run_writes_nothing() {
     assert!(output.starts_with("0.5.0 -> 0.5.1"), "{output}");
     assert!(output.contains("### Fixes\n\n- Earlier."), "{output}");
     assert_eq!((sandbox.release_files(), sandbox.changesets()), before);
+    assert!(sandbox.screenshot_calls().is_empty());
+}
+
+#[test]
+fn release_captures_the_screenshots_before_writing() {
+    let Some(sandbox) = Sandbox::new() else {
+        return;
+    };
+    fs::create_dir(sandbox.0.join("src")).unwrap();
+    // From a subdirectory: the script of the repository is found and runs at its root.
+    let output = Command::new("node")
+        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/changeset.mjs"))
+        .arg("release")
+        .current_dir(sandbox.0.join("src"))
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(sandbox.screenshot_calls(), ["0.5.0"]);
+    assert!(sandbox.read("Cargo.toml").contains("version = \"0.5.1\""));
+}
+
+#[test]
+fn release_changes_no_file_when_the_screenshots_fail() {
+    let Some(sandbox) = Sandbox::new() else {
+        return;
+    };
+    sandbox.write("screenshots.fail", "");
+    let before = (sandbox.release_files(), sandbox.changesets());
+    let error = sandbox.fail(&["release"]);
+    assert!(error.contains("screenshots: no display"), "{error}");
+    assert!(error.contains("--no-screenshots"), "{error}");
+    assert_eq!(sandbox.screenshot_calls(), ["0.5.0"]);
+    assert_eq!((sandbox.release_files(), sandbox.changesets()), before);
+}
+
+#[test]
+fn release_without_screenshots_does_not_run_the_script() {
+    let Some(sandbox) = Sandbox::new() else {
+        return;
+    };
+    sandbox.write("screenshots.fail", "");
+    sandbox.succeed(&["release", "--no-screenshots"]);
+    assert!(sandbox.screenshot_calls().is_empty());
+    assert!(sandbox.read("Cargo.toml").contains("version = \"0.5.1\""));
 }
 
 #[test]

@@ -23,7 +23,9 @@ const USAGE = `usage: node scripts/changeset.mjs <command>
   add [--type <type>] [--message <en>] [--fr <text>] [--es <text>] [--de <text>] [--it <text>]
       [--guide <page.md#anchor>]           create a changeset, asking for what is missing
   check --base <ref>                       require a changeset added since <ref>
-  release [--as <X.Y.Z>] [--dry-run]       turn the changesets into a version and its changelog
+  release [--as <X.Y.Z>] [--dry-run] [--no-screenshots]
+                                           turn the changesets into a version and its changelog,
+                                           after capturing the README screenshots
   render                                   regenerate the Markdown changelogs from changelog.toml
   notes <X.Y.Z>                            print the changelog of a version
 
@@ -36,6 +38,7 @@ const MANIFEST = "Cargo.toml";
 const LOCKFILE = "Cargo.lock";
 const PACKAGE = "graphene";
 const GUIDE_DIRECTORY = "docs/en";
+const SCREENSHOTS = "scripts/screenshots.mjs";
 /** The languages of the texts, English first. */
 const LANGUAGES = ["en", "fr", "es", "de", "it"];
 const LANGUAGE_NAMES = {
@@ -845,10 +848,26 @@ or, when it has no effect for them (internal documentation, CI, refactoring):
   node scripts/changeset.mjs add --type none`);
 }
 
+/** Runs the screenshot script of the repository, which writes the images of the README. */
+function captureScreenshots(root) {
+  try {
+    execFileSync(process.execPath, [join(root, SCREENSHOTS)], { cwd: root, stdio: "inherit" });
+  } catch {
+    // The script has already said what went wrong.
+    throw new Error(
+      `${SCREENSHOTS} failed: nothing is released (--no-screenshots releases without them)`,
+    );
+  }
+}
+
 function release(args) {
   const { values } = parseArgs({
     args,
-    options: { as: { type: "string" }, "dry-run": { type: "boolean" } },
+    options: {
+      as: { type: "string" },
+      "dry-run": { type: "boolean" },
+      "no-screenshots": { type: "boolean" },
+    },
   });
   const root = repositoryRoot();
   const read = (path) => readFileSync(join(root, path), "utf8");
@@ -891,6 +910,10 @@ function release(args) {
     const section = renderVersion(added, "en", repository);
     console.log(`${current} -> ${version} (dry run, nothing is written)\n\n${section.trimEnd()}`);
     return;
+  }
+  // Before the first write: a failed capture changes no file.
+  if (!values["no-screenshots"]) {
+    captureScreenshots(root);
   }
   for (const [path, content] of Object.entries(files)) {
     writeFileSync(join(root, path), content);
