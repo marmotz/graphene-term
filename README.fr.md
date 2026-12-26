@@ -179,65 +179,65 @@ Graphene comparé à d'autres terminaux Linux, chacun dans sa configuration par 
 
 ✅ pris en charge, ❌ non pris en charge, ⚠️ partiel (voir les notes sous le tableau).
 
-| Fonctionnalité                                                                              | Graphene 0.5.0 | Alacritty 0.17.0 | Kitty 0.50.0 | WezTerm 20260716 | Terminator 2.1.6 | GNOME Terminal 3.60.0 |
-|---------------------------------------------------------------------------------------------|----------------|------------------|--------------|------------------|------------------|-----------------------|
-| **Rendu**                                                                                   |                |                  |              |                  |                  |                       |
-| Rendu GPU                                                                                   | ✅             | ✅               | ✅           | ✅               | ❌               | ❌                    |
-| Truecolor                                                                                   | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
-| Images dans le terminal (protocole graphique de kitty, avec animations)                     | ✅             | ❌               | ✅           | ⚠️¹              | ❌               | ❌                    |
-| Images sixel                                                                                | ✅             | ❌               | ❌           | ✅               | ✅               | ⚠️²                   |
-| Fond transparent                                                                            | ✅             | ✅               | ✅           | ✅               | ✅               | ❌                    |
-| Vos propres shaders                                                                         | ✅             | ❌               | ✅           | ❌               | ❌               | ❌                    |
-| **Shell**                                                                                   |                |                  |              |                  |                  |                       |
-| Blocs de commande avec code de retour                                                       | ✅             | ❌               | ❌           | ❌               | ❌               | ❌                    |
-| Replier / déplier les sorties                                                               | ✅             | ❌               | ❌           | ❌               | ❌               | ❌                    |
-| Signets sur les blocs de commande, gardés quand l'historique est plein                       | ✅             | ❌               | ❌           | ❌               | ❌               | ❌                    |
-| Surligner la sortie selon vos propres motifs | ✅ | ❌ | ⚠️²⁰ | ❌ | ❌ | ❌ |
-| Copier une commande ou sa sortie                                                            | ✅             | ❌               | ⚠️³          | ⚠️⁴              | ❌               | ❌                    |
-| Exporter une commande et sa sortie (Markdown, HTML, ANSI, image) | ✅ | ❌ | ⚠️¹⁷ | ❌ | ❌ | ⚠️¹⁸ |
-| Vue structurée de la sortie d'un bloc (JSON, YAML, TOML, CSV, tableaux) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Intégration shell automatique (zsh, bash, fish) sans modifier les fichiers de configuration | ✅             | ❌               | ✅           | ❌               | ❌               | ❌                    |
-| Intégration shell via SSH, rien à installer sur l'hôte | ✅ | ❌ | ⚠️¹¹ | ❌ | ❌ | ❌ |
-| Éditeur d'invite enrichi (curseur à la souris, sélection, raccourcis d'éditeur)             | ✅             | ❌               | ⚠️⁵          | ❌               | ❌               | ❌                    |
-| **Disposition**                                                                             |                |                  |              |                  |                  |                       |
-| Onglets                                                                                     | ✅             | ❌               | ✅           | ✅               | ✅               | ✅                    |
-| Panneaux                                                                                    | ✅             | ❌               | ✅           | ✅               | ✅               | ❌                    |
-| Déplacer les panneaux à la souris                                                           | ✅             | ❌               | ✅           | ❌               | ✅               | ❌                    |
-| Zoom sur un panneau                                                                         | ✅             | ❌               | ✅           | ✅               | ✅               | ❌                    |
-| Profils (commande, répertoire, couleurs, police par panneau)                                | ✅             | ❌               | ⚠️¹²        | ⚠️¹³            | ✅               | ⚠️¹⁴                 |
-| Layouts enregistrés (onglets, splits, ce que lance chaque panneau)                          | ✅             | ❌               | ✅           | ⚠️¹⁵            | ✅               | ❌                    |
-| Changement de profil automatique par règles                                                 | ✅             | ❌               | ❌           | ⚠️¹⁶            | ❌               | ❌                    |
-| Palette de commandes (recherche approximative)                                              | ✅             | ❌               | ✅           | ✅               | ❌               | ❌                    |
-| Programmes qui survivent à la fermeture ou au plantage de la fenêtre                        | ✅             | ❌               | ❌           | ⚠️¹⁰             | ❌               | ❌                    |
-| Lister les fenêtres, onglets et panneaux en ligne de commande                               | ✅             | ❌               | ⚠️²¹        | ✅               | ⚠️²²            | ❌                    |
-| Écrire dans un panneau et lire son texte depuis la ligne de commande                        | ✅             | ❌               | ⚠️²¹        | ✅               | ❌               | ❌                    |
-| Fenêtres tmux en onglets et panneaux (`tmux -CC`)                                           | ✅             | ❌               | ❌           | ✅               | ❌               | ❌                    |
-| Assistant IA sur vos blocs de commande (facultatif) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Interaction**                                                                             |                |                  |              |                  |                  |                       |
-| Liens cliquables (OSC 8 et URL détectées)                                                   | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
-| Hints au clavier : étiquettes sur les URL à l'écran pour les copier ou les ouvrir | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
-| Ouvrir d'un clic un chemin de fichier à sa ligne dans l'éditeur                             | ✅             | ❌               | ⚠️¹⁹        | ❌               | ❌               | ❌                    |
-| Sélection rectangulaire                                                                     | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
-| Transmission de la souris aux applications                                                  | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
-| Raccourcis clavier modifiables                                                              | ✅             | ✅               | ✅           | ✅               | ✅               | ✅                    |
-| Séquences de touches et raccourcis modaux                                                   | ✅             | ❌               | ✅           | ✅               | ❌               | ❌                    |
-| **Configuration**                                                                           |                |                  |              |                  |                  |                       |
-| Fenêtre des paramètres (interface graphique)                                                | ✅             | ❌               | ❌           | ❌               | ✅               | ✅                    |
-| Rechargement à chaud de la configuration                                                    | ✅             | ✅               | ⚠️⁶          | ✅               | ✅               | ✅                    |
-| Thèmes qui suivent le mode clair/sombre du système                                          | ✅             | ❌               | ✅           | ⚠️⁷              | ❌               | ⚠️⁸                   |
-| Thèmes intégrés                                                                             | ✅             | ❌               | ✅           | ✅               | ✅               | ✅                    |
-| Interface traduite (en, fr)                                                                 | ✅             | ❌               | ❌           | ❌               | ✅               | ✅                    |
-| Taille de fenêtre mémorisée                                                                 | ✅             | ❌               | ✅           | ❌               | ❌               | ❌                    |
-| Notification de mise à jour                                                                 | ✅             | ❌               | ⚠️⁹          | ✅               | ❌               | ❌                    |
+| Fonctionnalité                                                                              | Graphene | Alacritty 0.17.0 | Kitty 0.51.1 | Ghostty 1.4.0 | WezTerm nightly 20261223 | Terminator 2.1.6 | GNOME Terminal 3.60.0 |
+|---------------------------------------------------------------------------------------------|----------|------------------|--------------|---------------|--------------------------|------------------|-----------------------|
+| **Rendu**                                                                                   |          |                  |              |               |                          |                  |                       |
+| Rendu GPU                                                                                   | ✅        | ✅                | ✅            | ✅             | ✅                        | ❌                | ❌                     |
+| Truecolor                                                                                   | ✅        | ✅                | ✅            | ✅             | ✅                        | ✅                | ✅                     |
+| Images dans le terminal (protocole graphique de kitty, avec animations)                     | ✅        | ❌                | ✅            | ✅             | ⚠️¹                      | ❌                | ❌                     |
+| Images sixel                                                                                | ✅        | ❌                | ❌            | ❌             | ✅                        | ✅                | ⚠️²                   |
+| Fond transparent                                                                            | ✅        | ✅                | ✅            | ✅             | ✅                        | ✅                | ❌                     |
+| Vos propres shaders                                                                         | ✅        | ❌                | ✅            | ✅             | ❌                        | ❌                | ❌                     |
+| **Shell**                                                                                   |          |                  |              |               |                          |                  |                       |
+| Blocs de commande avec code de retour                                                       | ✅        | ❌                | ❌            | ❌             | ❌                        | ❌                | ❌                     |
+| Replier / déplier les sorties                                                               | ✅        | ❌                | ❌            | ❌             | ❌                        | ❌                | ❌                     |
+| Signets sur les blocs de commande, gardés quand l'historique est plein                      | ✅        | ❌                | ❌            | ❌             | ❌                        | ❌                | ❌                     |
+| Surligner la sortie selon vos propres motifs                                                | ✅        | ❌                | ⚠️²⁰         | ❌             | ❌                        | ❌                | ❌                     |
+| Copier une commande ou sa sortie                                                            | ✅        | ❌                | ⚠️³          | ⚠️²³          | ⚠️⁴                      | ❌                | ❌                     |
+| Exporter une commande et sa sortie (Markdown, HTML, ANSI, image)                            | ✅        | ❌                | ⚠️¹⁷         | ⚠️²³          | ❌                        | ❌                | ⚠️¹⁸                  |
+| Vue structurée de la sortie d'un bloc (JSON, YAML, TOML, CSV, tableaux)                     | ✅        | ❌                | ❌            | ❌             | ❌                        | ❌                | ❌                     |
+| Intégration shell automatique (zsh, bash, fish) sans modifier les fichiers de configuration | ✅        | ❌                | ✅            | ✅             | ⚠️²⁵                     | ❌                | ❌                     |
+| Intégration shell via SSH, rien à installer sur l'hôte                                      | ✅        | ❌                | ⚠️¹¹         | ❌             | ❌                        | ❌                | ❌                     |
+| Éditeur d'invite enrichi (curseur à la souris, sélection, raccourcis d'éditeur)             | ✅        | ❌                | ⚠️⁵          | ⚠️⁵           | ❌                        | ❌                | ❌                     |
+| **Disposition**                                                                             |          |                  |              |               |                          |                  |                       |
+| Onglets                                                                                     | ✅        | ❌                | ✅            | ✅             | ✅                        | ✅                | ✅                     |
+| Panneaux                                                                                    | ✅        | ❌                | ✅            | ✅             | ✅                        | ✅                | ❌                     |
+| Déplacer les panneaux à la souris                                                           | ✅        | ❌                | ✅            | ✅             | ❌                        | ✅                | ❌                     |
+| Zoom sur un panneau                                                                         | ✅        | ❌                | ✅            | ✅             | ✅                        | ✅                | ❌                     |
+| Profils (commande, répertoire, couleurs, police par panneau)                                | ✅        | ❌                | ⚠️¹²         | ❌             | ⚠️¹³                     | ✅                | ⚠️¹⁴                  |
+| Layouts enregistrés (onglets, splits, ce que lance chaque panneau)                          | ✅        | ❌                | ✅            | ❌             | ⚠️¹⁵                     | ✅                | ❌                     |
+| Changement de profil automatique par règles                                                 | ✅        | ❌                | ❌            | ❌             | ⚠️¹⁶                     | ❌                | ❌                     |
+| Palette de commandes (recherche approximative)                                              | ✅        | ❌                | ✅            | ⚠️²⁴          | ✅                        | ❌                | ❌                     |
+| Programmes qui survivent à la fermeture ou au plantage de la fenêtre                        | ✅        | ❌                | ❌            | ❌             | ⚠️¹⁰                     | ❌                | ❌                     |
+| Lister les fenêtres, onglets et panneaux en ligne de commande                               | ✅        | ❌                | ⚠️²¹         | ❌             | ✅                        | ⚠️²²             | ❌                     |
+| Écrire dans un panneau et lire son texte depuis la ligne de commande                        | ✅        | ❌                | ⚠️²¹         | ❌             | ✅                        | ❌                | ❌                     |
+| Fenêtres tmux en onglets et panneaux (`tmux -CC`)                                           | ✅        | ❌                | ❌            | ❌             | ✅                        | ❌                | ❌                     |
+| Assistant IA sur vos blocs de commande (facultatif)                                         | ✅        | ❌                | ❌            | ❌             | ❌                        | ❌                | ❌                     |
+| **Interaction**                                                                             |          |                  |              |               |                          |                  |                       |
+| Liens cliquables (OSC 8 et URL détectées)                                                   | ✅        | ✅                | ✅            | ✅             | ✅                        | ✅                | ✅                     |
+| Hints au clavier : étiquettes sur les URL à l'écran pour les copier ou les ouvrir           | ✅        | ✅                | ✅            | ❌             | ✅                        | ❌                | ❌                     |
+| Ouvrir d'un clic un chemin de fichier à sa ligne dans l'éditeur                             | ✅        | ❌                | ⚠️¹⁹         | ❌             | ❌                        | ❌                | ❌                     |
+| Sélection rectangulaire                                                                     | ✅        | ✅                | ✅            | ✅             | ✅                        | ✅                | ✅                     |
+| Transmission de la souris aux applications                                                  | ✅        | ✅                | ✅            | ✅             | ✅                        | ✅                | ✅                     |
+| Raccourcis clavier modifiables                                                              | ✅        | ✅                | ✅            | ✅             | ✅                        | ✅                | ✅                     |
+| Séquences de touches et raccourcis modaux                                                   | ✅        | ❌                | ✅            | ✅             | ✅                        | ❌                | ❌                     |
+| **Configuration**                                                                           |          |                  |              |               |                          |                  |                       |
+| Fenêtre des paramètres (interface graphique)                                                | ✅        | ❌                | ❌            | ❌             | ❌                        | ✅                | ✅                     |
+| Rechargement à chaud de la configuration                                                    | ✅        | ✅                | ✅            | ⚠️⁶           | ✅                        | ✅                | ✅                     |
+| Thèmes qui suivent le mode clair/sombre du système                                          | ✅        | ❌                | ✅            | ✅             | ⚠️⁷                      | ❌                | ⚠️⁸                   |
+| Thèmes intégrés                                                                             | ✅        | ❌                | ✅            | ✅             | ✅                        | ✅                | ✅                     |
+| Interface traduite (en, fr, es, de, it)                                                     | ✅        | ❌                | ❌            | ✅             | ❌                        | ✅                | ✅                     |
+| Taille de fenêtre mémorisée                                                                 | ✅        | ❌                | ✅            | ❌             | ❌                        | ❌                | ❌                     |
+| Notification de mise à jour                                                                 | ✅        | ❌                | ⚠️⁹          | ❌             | ✅                        | ❌                | ❌                     |
 
 1. WezTerm implémente une partie du protocole graphique de kitty.
 2. GNOME Terminal : désactivé par défaut, à activer dans les préférences du profil.
 3. Kitty copie ou affiche la sortie de la dernière commande avec un raccourci, pas la
    commande.
-4. WezTerm sélectionne une commande ou sa sortie une fois son intégration shell ajoutée
-   à vos fichiers de configuration.
-5. Kitty déplace le curseur au clic dans l'invite, sans sélection à la souris.
-6. Kitty recharge sa configuration avec un raccourci (`Ctrl+Shift+F5`), pas tout seul.
+4. WezTerm sélectionne une commande ou sa sortie une fois son intégration shell en place
+   (voir la note 25).
+5. Kitty et Ghostty déplacent le curseur au clic dans l'invite, sans sélection à la souris.
+6. Ghostty recharge sa configuration avec un raccourci (`Ctrl+Shift+,`), pas tout seul.
 7. WezTerm demande quelques lignes de Lua dans la configuration.
 8. GNOME Terminal suit le mode du système uniquement avec les couleurs du thème système.
 9. Kitty ne vérifie les mises à jour que dans ses versions officielles, pas dans les
@@ -259,6 +259,12 @@ Graphene comparé à d'autres terminaux Linux, chacun dans sa configuration par 
 21. Kitty : avec `kitten @`, une fois `allow_remote_control` activé.
 22. Terminator : `remotinator` liste les identifiants des terminaux, puis donne l'onglet et
     la fenêtre d'un seul à la fois.
+23. Ghostty : `Ctrl` + triple clic sélectionne la sortie d'une commande, sans la commande,
+    pour la copier en texte, HTML ou ANSI.
+24. Ghostty : la palette de commandes cherche le texte tel que saisi, sans recherche
+    approximative.
+25. WezTerm : certains paquets (Fedora, Debian, Arch) activent son intégration shell pour
+    bash et zsh ; sinon il faut l'ajouter à vos fichiers de configuration.
 
 ## Installation
 

@@ -163,64 +163,64 @@ Graphene compared with other Linux terminals, each with its default configuratio
 
 ✅ supported, ❌ not supported, ⚠️ partial (see the notes under the table).
 
-| Feature | Graphene 0.5.0 | Alacritty 0.17.0 | Kitty 0.50.0 | WezTerm 20260716 | Terminator 2.1.6 | GNOME Terminal 3.60.0 |
-|---|---|---|---|---|---|---|
-| **Rendering** | | | | | | |
-| GPU rendering | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
-| Truecolor | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Inline images (kitty graphics protocol, with animations) | ✅ | ❌ | ✅ | ⚠️¹ | ❌ | ❌ |
-| Sixel images | ✅ | ❌ | ❌ | ✅ | ✅ | ⚠️² |
-| Translucent background | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
-| Your own shaders | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
-| **Shell** | | | | | | |
-| Command blocks with exit status | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Fold / unfold outputs | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Bookmark command blocks, kept when the history is full | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Highlight output matching your own patterns | ✅ | ❌ | ⚠️²⁰ | ❌ | ❌ | ❌ |
-| Copy a command or its output | ✅ | ❌ | ⚠️³ | ⚠️⁴ | ❌ | ❌ |
-| Export a command and its output (Markdown, HTML, ANSI, image) | ✅ | ❌ | ⚠️¹⁷ | ❌ | ❌ | ⚠️¹⁸ |
-| Structured view of a block output (JSON, YAML, TOML, CSV, tables) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Automatic shell integration (zsh, bash, fish) without editing dotfiles | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
-| Shell integration over SSH, nothing to install on the host | ✅ | ❌ | ⚠️¹¹ | ❌ | ❌ | ❌ |
-| Rich prompt editor (mouse cursor, selection, editor shortcuts) | ✅ | ❌ | ⚠️⁵ | ❌ | ❌ | ❌ |
-| **Layout** | | | | | | |
-| Tabs | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
-| Split panes | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ |
-| Drag panes to rearrange | ✅ | ❌ | ✅ | ❌ | ✅ | ❌ |
-| Zoom a pane | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ |
-| Profiles (command, directory, colors, font per pane) | ✅ | ❌ | ⚠️¹² | ⚠️¹³ | ✅ | ⚠️¹⁴ |
-| Saved layouts (tabs, splits, what each pane starts) | ✅ | ❌ | ✅ | ⚠️¹⁵ | ✅ | ❌ |
-| Automatic profile switching by rules | ✅ | ❌ | ❌ | ⚠️¹⁶ | ❌ | ❌ |
-| Command palette (fuzzy) | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
-| Programs survive closing or a crash of the window | ✅ | ❌ | ❌ | ⚠️¹⁰ | ❌ | ❌ |
-| List the windows, tabs and panes from the command line | ✅ | ❌ | ⚠️²¹ | ✅ | ⚠️²² | ❌ |
-| Type in a pane and read its text from the command line | ✅ | ❌ | ⚠️²¹ | ✅ | ❌ | ❌ |
-| tmux windows as tabs and panes (`tmux -CC`) | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ |
-| AI assistant on your command blocks (optional) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Interaction** | | | | | | |
-| Clickable links (OSC 8 and detected URLs) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Keyboard hints: label URLs on screen to copy or open them | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
-| Open a file path in the editor at its line, with a click | ✅ | ❌ | ⚠️¹⁹ | ❌ | ❌ | ❌ |
-| Rectangular selection | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Mouse reporting to applications | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Remappable keybindings | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Key sequences and modal keybindings | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
-| **Configuration** | | | | | | |
-| Settings window (GUI) | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
-| Live config reload | ✅ | ✅ | ⚠️⁶ | ✅ | ✅ | ✅ |
-| Themes following the system light/dark mode | ✅ | ❌ | ✅ | ⚠️⁷ | ❌ | ⚠️⁸ |
-| Built-in themes | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
-| Interface translated (en, fr) | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
-| Remembered window size | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
-| Update notification | ✅ | ❌ | ⚠️⁹ | ✅ | ❌ | ❌ |
+| Feature | Graphene | Alacritty 0.17.0 | Kitty 0.51.1 | Ghostty 1.4.0 | WezTerm nightly 20261223 | Terminator 2.1.6 | GNOME Terminal 3.60.0 |
+|---|---|---|---|---|---|---|---|
+| **Rendering** |  |  |  |  |  |  |  |
+| GPU rendering | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Truecolor | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Inline images (kitty graphics protocol, with animations) | ✅ | ❌ | ✅ | ✅ | ⚠️¹ | ❌ | ❌ |
+| Sixel images | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ | ⚠️² |
+| Translucent background | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Your own shaders | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| **Shell** |  |  |  |  |  |  |  |
+| Command blocks with exit status | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Fold / unfold outputs | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Bookmark command blocks, kept when the history is full | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Highlight output matching your own patterns | ✅ | ❌ | ⚠️²⁰ | ❌ | ❌ | ❌ | ❌ |
+| Copy a command or its output | ✅ | ❌ | ⚠️³ | ⚠️²³ | ⚠️⁴ | ❌ | ❌ |
+| Export a command and its output (Markdown, HTML, ANSI, image) | ✅ | ❌ | ⚠️¹⁷ | ⚠️²³ | ❌ | ❌ | ⚠️¹⁸ |
+| Structured view of a block output (JSON, YAML, TOML, CSV, tables) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Automatic shell integration (zsh, bash, fish) without editing dotfiles | ✅ | ❌ | ✅ | ✅ | ⚠️²⁵ | ❌ | ❌ |
+| Shell integration over SSH, nothing to install on the host | ✅ | ❌ | ⚠️¹¹ | ❌ | ❌ | ❌ | ❌ |
+| Rich prompt editor (mouse cursor, selection, editor shortcuts) | ✅ | ❌ | ⚠️⁵ | ⚠️⁵ | ❌ | ❌ | ❌ |
+| **Layout** |  |  |  |  |  |  |  |
+| Tabs | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Split panes | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Drag panes to rearrange | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ |
+| Zoom a pane | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Profiles (command, directory, colors, font per pane) | ✅ | ❌ | ⚠️¹² | ❌ | ⚠️¹³ | ✅ | ⚠️¹⁴ |
+| Saved layouts (tabs, splits, what each pane starts) | ✅ | ❌ | ✅ | ❌ | ⚠️¹⁵ | ✅ | ❌ |
+| Automatic profile switching by rules | ✅ | ❌ | ❌ | ❌ | ⚠️¹⁶ | ❌ | ❌ |
+| Command palette (fuzzy) | ✅ | ❌ | ✅ | ⚠️²⁴ | ✅ | ❌ | ❌ |
+| Programs survive closing or a crash of the window | ✅ | ❌ | ❌ | ❌ | ⚠️¹⁰ | ❌ | ❌ |
+| List the windows, tabs and panes from the command line | ✅ | ❌ | ⚠️²¹ | ❌ | ✅ | ⚠️²² | ❌ |
+| Type in a pane and read its text from the command line | ✅ | ❌ | ⚠️²¹ | ❌ | ✅ | ❌ | ❌ |
+| tmux windows as tabs and panes (`tmux -CC`) | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| AI assistant on your command blocks (optional) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Interaction** |  |  |  |  |  |  |  |
+| Clickable links (OSC 8 and detected URLs) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Keyboard hints: label URLs on screen to copy or open them | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
+| Open a file path in the editor at its line, with a click | ✅ | ❌ | ⚠️¹⁹ | ❌ | ❌ | ❌ | ❌ |
+| Rectangular selection | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Mouse reporting to applications | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Remappable keybindings | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Key sequences and modal keybindings | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| **Configuration** |  |  |  |  |  |  |  |
+| Settings window (GUI) | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Live config reload | ✅ | ✅ | ✅ | ⚠️⁶ | ✅ | ✅ | ✅ |
+| Themes following the system light/dark mode | ✅ | ❌ | ✅ | ✅ | ⚠️⁷ | ❌ | ⚠️⁸ |
+| Built-in themes | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Interface translated (en, fr, es, de, it) | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ |
+| Remembered window size | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Update notification | ✅ | ❌ | ⚠️⁹ | ❌ | ✅ | ❌ | ❌ |
 
 1. WezTerm implements part of the kitty graphics protocol.
 2. GNOME Terminal: off by default, to turn on in the profile preferences.
 3. Kitty copies or shows the last command's output with a shortcut, not the command.
-4. WezTerm selects a command or its output once you add its shell integration to your
-   dotfiles.
-5. Kitty moves the cursor to a click in the prompt, without mouse selection.
-6. Kitty reloads its configuration with a shortcut (`Ctrl+Shift+F5`), not by itself.
+4. WezTerm selects a command or its output once its shell integration is set up (see
+   note 25).
+5. Kitty and Ghostty move the cursor to a click in the prompt, without mouse selection.
+6. Ghostty reloads its configuration with a shortcut (`Ctrl+Shift+,`), not by itself.
 7. WezTerm needs a few lines of Lua in the configuration.
 8. GNOME Terminal follows the system mode only with the system theme colors.
 9. Kitty checks for updates only in its official builds, not in distribution packages.
@@ -241,6 +241,11 @@ Graphene compared with other Linux terminals, each with its default configuratio
 21. Kitty: with `kitten @`, once `allow_remote_control` is on.
 22. Terminator: `remotinator` lists the ids of the terminals, then tells the tab and the
     window of one at a time.
+23. Ghostty: `Ctrl` + triple-click selects the output of a command, without the command,
+    to copy it as text, HTML or ANSI.
+24. Ghostty: the command palette searches for the text as typed, not fuzzily.
+25. WezTerm: some packages (Fedora, Debian, Arch) turn its shell integration on for bash
+    and zsh; otherwise you add it to your dotfiles.
 
 ## Install
 
