@@ -3,7 +3,8 @@
 ## Ticket workflow
 
 While implementing a ticket, write English only: `docs/en/`, `README.md`, `docs/dev/`,
-`i18n/en-US.ftl` and `site/` (of the landing page content, only `en.yaml`). Check with
+`i18n/en-US.ftl` and `site/` (of the landing and download page content, only `en.yaml`).
+Check with
 `cargo check` and targeted tests (`cargo test <module>`).
 These tests fail until the translations exist, which is expected: do not fix them before
 the last step.
@@ -11,13 +12,14 @@ the last step.
 - the missing-message tests of the `i18n` module;
 - the guide structure test of `help::guide` and the anchor tests of `help`;
 - the changeset test of `tests/changeset_script.rs`;
-- the parity test of the landing page content (`npm test` in `site/`).
+- the parity tests of the landing and download page content (`npm test` in `site/`).
 
 Last step of each ticket, before stopping for review, or before the last commit of the
 ticket when several tickets are implemented in a row:
 
 1. Translate the docs, `README.fr.md`, every `i18n/*.ftl` file (`en-GB` and `fr-CA`
-   included when they differ) and `site/src/content/landing/*.yaml`.
+   included when they differ), `site/src/content/landing/*.yaml` and
+   `site/src/content/download/*.yaml`.
 2. Add the changeset, in the five languages.
 3. Run the full checks once: `cargo fmt`, `cargo clippy --all-targets` and `cargo test`,
    plus `npm test && npm run build` in `site/` when `site/`, `docs/<lang>/` or a heading
@@ -42,6 +44,8 @@ command-line option MUST update, in the same change:
 - `site/src/content/landing/<lang>.yaml`, the content of the landing page of the site, in
   the five languages, when a feature it highlights is added, changed or removed (same
   steps as the translations: English during the ticket, the others in the last step).
+- `site/src/content/download/<lang>.yaml`, the content of the download page of the site, in
+  the five languages, when a package, a supported system or an installation step changes.
 
 The five languages stay in sync: same content, same structure (a test checks the files,
 the heading levels and the number of tables). The Spanish, German and Italian pages are
