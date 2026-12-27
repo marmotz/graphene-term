@@ -188,6 +188,9 @@ programa. Cuando solo se ejecuta el shell, se cierra al instante. En macOS, el c
 solo pregunta en una ventana sin el aviso descrito abajo; en una ventana con él, el
 cierre nunca pregunta.
 
+En macOS, la entrada **Quit** del menú de aplicación hace lo mismo que cerrar la ventana.
+Salir desde el Dock, o al cerrar la sesión, no pregunta nada.
+
 Cuando el shell de un panel termina (`exit`, `Ctrl+D`), el panel se cierra; cuando se
 cierra el último panel de la ventana, Graphene se cierra.
 

@@ -194,6 +194,9 @@ und nennt das Programm. Läuft nur die Shell, schließt es sofort. Unter macOS f
 Schließen nur in einem Fenster ohne den unten beschriebenen Hinweis; in einem Fenster
 mit ihm fragt das Schließen nie.
 
+Unter macOS bewirkt **Quit** im Programmmenü dasselbe wie das Schließen des Fensters.
+Das Beenden über das Dock oder beim Abmelden fragt nicht nach.
+
 Wenn die Shell eines Bereichs endet (`exit`, `Ctrl+D`), schließt sich der Bereich; wenn
 sich der letzte Bereich des Fensters schließt, beendet sich Graphene.
 

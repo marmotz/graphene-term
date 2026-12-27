@@ -179,6 +179,9 @@ it (an editor, the one [opened from a path](images-and-links.md#file-paths) incl
 only the shell is running, it closes at once. On macOS, closing asks only in a window
 without the banner below; in a window with it, closing never asks.
 
+On macOS, **Quit** in the application menu does the same as closing the window. Quitting
+from the Dock, or by logging out, does not ask.
+
 When the shell of a pane exits (`exit`, `Ctrl+D`), the pane closes; when the last pane
 of the window closes, Graphene quits.
 

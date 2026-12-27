@@ -255,6 +255,8 @@ src/
     mod.rs           declarations only
     app_id.rs        identifier of the windows (Wayland `app_id`, X11 class): `graphene`,
                      `graphene-dev` in debug builds
+    app_menu.rs      macOS: Quit entry of the application menu of winit, pointed to
+                     `UserEvent::QuitRequested` (locating the entry is pure)
     atomic_file.rs   files replaced atomically: written next to their target (symbolic links followed), then renamed over it
     cli_output.rs    output of the command-line options, the only module that prints
     clock.rs         local date (`LocalDate`) and time left until midnight, from `localtime_r`

@@ -193,6 +193,9 @@ programma. Quando è in esecuzione solo la shell, si chiude subito. Su macOS, la
 chiusura chiede solo in una finestra senza l'avviso descritto sotto; in una finestra con
 esso, la chiusura non chiede mai.
 
+Su macOS, la voce **Quit** del menu dell'applicazione fa la stessa cosa della chiusura
+della finestra. Uscire dal Dock, o al termine della sessione, non chiede nulla.
+
 Quando la shell di un riquadro termina (`exit`, `Ctrl+D`), il riquadro si chiude; quando
 si chiude l'ultimo riquadro della finestra, Graphene esce.
 

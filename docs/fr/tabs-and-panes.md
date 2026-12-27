@@ -190,6 +190,9 @@ programme. Quand seul le shell tourne, la fermeture est immédiate. Sous macOS, 
 fermeture ne demande confirmation que dans une fenêtre sans le bandeau ci-dessous ;
 dans une fenêtre qui l'affiche, elle ne demande jamais confirmation.
 
+Sous macOS, l'entrée **Quit** du menu d'application fait la même chose que fermer la
+fenêtre. Quitter depuis le Dock, ou en fermant la session, ne demande rien.
+
 Quand le shell d'un panneau se termine (`exit`, `Ctrl+D`), le panneau se ferme ; quand
 le dernier panneau de la fenêtre se ferme, Graphene quitte.
 

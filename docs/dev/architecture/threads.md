@@ -27,6 +27,9 @@ Renderer::render(pane frames, interface rects)
   `UserEvent::FilesDropped` with the surface, which `Session::drop_on_surface` compares to
   the one of the window. It is stopped and joined in `App::exiting`, before the event loop
   closes the connection.
+- On macOS, the Quit entry of the application menu (`platform::app_menu`) sends
+  `UserEvent::QuitRequested` from the UI thread itself, in place of `terminate:`: it runs
+  `request_close(Target::Window)` as the close button of the window does.
 - The `path-lookup` thread of a window (`terminal::path_lookup`) is the only one that
   touches the files shown in a pane, so a stalled network mount cannot freeze the window.
   It gets lookups, hint mode batches and clicks on a channel, handles every click, the

@@ -4,7 +4,7 @@
 
 ## Raccourcis `Cmd` sur macOS ·  [overview](features/macos-shortcuts/overview.md)
 
-_tâches créées, voir [technical.md](features/macos-shortcuts/technical.md)_ — 4/5 tasks done
+_terminé — voir [technical.md](features/macos-shortcuts/technical.md)_ — 5/5 tasks done
 
 | Done | Issue                                                       | Title                                               | Blocked by |
 |------|-------------------------------------------------------------|-----------------------------------------------------|------------|
@@ -12,7 +12,7 @@ _tâches créées, voir [technical.md](features/macos-shortcuts/technical.md)_ �
 | [x]  | [#582](https://github.com/marmotz/graphene-term/issues/582) | Show macOS shortcut symbols                         | #581       |
 | [x]  | [#583](https://github.com/marmotz/graphene-term/issues/583) | macOS editing keys in text fields and at the prompt | #581       |
 | [x]  | [#584](https://github.com/marmotz/graphene-term/issues/584) | Use Cmd and Option for mouse gestures on macOS      | #581       |
-| [ ]  | [#585](https://github.com/marmotz/graphene-term/issues/585) | Ask before quitting from the macOS application menu | #581       |
+| [x]  | [#585](https://github.com/marmotz/graphene-term/issues/585) | Ask before quitting from the macOS application menu | #581       |
 
 ## Gestion des fenêtres et des onglets ·  [overview](features/window-tab-management/overview.md)
 

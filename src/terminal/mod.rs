@@ -98,6 +98,12 @@ pub enum UserEvent {
         allow(dead_code, reason = "sent by the OS notification backends")
     )]
     NotificationClicked(PaneId),
+    /// The Quit entry of the application menu of macOS was chosen.
+    #[cfg_attr(
+        not(target_os = "macos"),
+        allow(dead_code, reason = "sent by the application menu of macOS")
+    )]
+    QuitRequested,
     /// Whether `graphene ctl watch` wants the events of the window.
     Watching(crate::mux::client::Watching),
     /// The answer of the save dialog of an export window: `None` when dismissed.
