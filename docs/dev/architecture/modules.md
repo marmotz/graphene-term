@@ -599,7 +599,8 @@ benches/
   fixtures/        recorded PTY output (btop, cat, vim) and the recorder script
 fuzz/              `cargo fuzz` crate, its own workspace: the targets `images`, `sixel`,
                    `kitty`, `signals` and `tmux` (fuzz_targets/), and their seeds (seeds/),
-                   replayed by `src/tests.rs`
+                   replayed by `src/tests.rs`; run weekly by `.github/workflows/fuzz.yml`,
+                   which emails a failure with `scripts/send-fuzz-report.sh`
 ```
 
 Pure modules (`config/ai`, `config/mod`, `config/reader`, `config/values`, `i18n`, `input/ime`,

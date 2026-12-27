@@ -1,0 +1,84 @@
+name: Fuzz
+
+# The repository is public: nothing about a failure may show in the logs, the artifacts or
+# the caches, only the name of the failing target. The report is sent by email.
+
+on:
+  schedule:
+    - cron: "0 3 * * 6"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_FUZZ_VERSION: 0.13.2
+  # A dated nightly: a newer one must not break the weekly run unnoticed.
+  NIGHTLY: nightly-2026-12-27
+
+jobs:
+  fuzz:
+    name: fuzz (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [images, sixel, kitty, signals, tmux]
+    runs-on: ubuntu-latest
+    # The build, the 10 minutes of fuzzing and the report.
+    timeout-minutes: 90
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the nightly toolchain
+        run: rustup toolchain install "$NIGHTLY" --profile minimal
+
+      - name: Install cargo-fuzz
+        # Outside the repository: its rust-toolchain.toml does not apply to tools.
+        working-directory: ${{ runner.temp }}
+        run: cargo "+$NIGHTLY" install cargo-fuzz --version "$CARGO_FUZZ_VERSION" --locked
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: fuzz/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            fuzz-corpus-${{ matrix.target }}-
+
+      # A step of its own, with its log: a build error is not a crash.
+      - name: Build the target
+        run: cargo "+$NIGHTLY" fuzz build "$TARGET"
+
+      # The output holds the trace and the input: it goes to a file that is never printed
+      # nor uploaded.
+      - name: Fuzz
+        id: fuzz
+        run: |
+          mkdir -p "fuzz/corpus/$TARGET"
+          if ! cargo "+$NIGHTLY" fuzz run "$TARGET" "fuzz/corpus/$TARGET" "fuzz/seeds/$TARGET" \
+            -- -max_total_time=600 -max_len=65536 -timeout=60 > "$RUNNER_TEMP/fuzz.log" 2>&1; then
+            echo "::error::Fuzz target $TARGET failed. The details are not shown here."
+            exit 1
+          fi
+
+      # The only step that sees the secrets.
+      - name: Email the report
+        if: failure() && steps.fuzz.outcome == 'failure'
+        env:
+          FUZZ_SMTP_URL: ${{ secrets.FUZZ_SMTP_URL }}
+          FUZZ_SMTP_USER: ${{ secrets.FUZZ_SMTP_USER }}
+          FUZZ_SMTP_PASSWORD: ${{ secrets.FUZZ_SMTP_PASSWORD }}
+          FUZZ_REPORT_TO: ${{ secrets.FUZZ_REPORT_TO }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: scripts/send-fuzz-report.sh "$TARGET" "$RUNNER_TEMP/fuzz.log" "fuzz/artifacts/$TARGET"
+
+      # On success only: the corpus of a failed run is not kept.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: success()
+        with:
+          path: fuzz/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}

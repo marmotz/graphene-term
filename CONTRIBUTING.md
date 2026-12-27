@@ -79,6 +79,9 @@ failed. `cargo test` replays them all, so add the input of a failure there with 
 The first byte of an `images`, `signals` or `tmux` input says where the rest is cut into
 two reads, and the payloads of a `kitty` input are separated by `ESC`.
 
+CI also runs every target weekly, and emails a failure to the maintainer instead of
+showing it (see [Weekly fuzzing](docs/dev/architecture.md#weekly-fuzzing)).
+
 A failure may be a vulnerability: report it as described in the
 [security policy](SECURITY.md), never in a public issue or pull request before the fix is
 released.

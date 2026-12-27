@@ -32,6 +32,7 @@ choices are in [decisions.md](decisions.md).
   - [tmux control mode](architecture/multiplexing.md#tmux-control-mode)
   - [Detached windows](architecture/multiplexing.md#detached-windows)
   - [Remote control](architecture/multiplexing.md#remote-control)
+- [Weekly fuzzing](#weekly-fuzzing)
 
 ## Stack
 
@@ -56,3 +57,22 @@ choices are in [decisions.md](decisions.md).
 | System appearance (XDG portal)    | `zbus`                                                   | 6       |
 | UI language on macOS              | `sys-locale`                                             | 0.3     |
 | System keychain                   | `secret-service` (Linux) + `security-framework` (macOS)  | 6, 3    |
+
+## Weekly fuzzing
+
+`.github/workflows/fuzz.yml` runs each target of `fuzz/` for 10 minutes every week, and on
+demand, with `cargo-fuzz` 0.13.2 and a dated nightly. The inputs found are cached from one
+week to the next, and saved after a successful run only.
+
+The repository is public, so a failure must not be published before its fix:
+
+- the build has a step and a log of its own, a build error not being a crash;
+- the output of `cargo fuzz run` goes to a file that is never printed; the logs only name
+  the failing target, and no artifact is uploaded;
+- `scripts/send-fuzz-report.sh` emails that output and the failing input with `curl`, over
+  SMTP with mandatory TLS. It needs the repository secrets `FUZZ_SMTP_URL`
+  (`smtp://host:587`, upgraded with STARTTLS, or `smtps://host:465`), `FUZZ_SMTP_USER`,
+  `FUZZ_SMTP_PASSWORD` and `FUZZ_REPORT_TO`. A missing secret or a failed delivery fails
+  the job without printing anything of the report: reproduce the failure locally.
+
+A third-party mail action was not used, as it would receive the secrets.
