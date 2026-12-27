@@ -159,11 +159,11 @@ Part of the [architecture](../architecture.md).
   to resolve them in (the block's start and end directories, else `Terminal::title_dir`),
   or nothing on a header, a fold summary, the prompt being edited, a remote block or a
   command running `ssh` and the like. `Session` sends that `PathKey` to the lookup thread
-  once, keeps it in `path_hover`, and drops an answer whose key is no longer the hovered
+  once, keeps it in `Hover::path`, and drops an answer whose key is no longer the hovered
   one. The priority is OSC 8, URL, then path.
 - Hover: `Session::update_hover` looks the link up again when the cell under the mouse
   changes (`CursorMoved`, wheel, release) and always on a `Wakeup` of the hovered pane,
-  and keeps `hovered_link`; none while an overlay is open or a gesture is in progress.
+  and keeps `Hover::link`; none while an overlay is open or a gesture is in progress.
   The link is Graphene's (`Session::active_link`, `links::active`) except over rows
   where the application captures the mouse (`Pane::captures`), where `Ctrl` must be
   held. An active link turns the pointer into the hand and is underlined by
@@ -175,7 +175,7 @@ Part of the [architecture](../architecture.md).
   reported). The release opens the link when `links::click_opens` allows it (same
   cell, same link, simple click without `Shift`, or the consumed `Ctrl` + click) and
   `links::may_open` too. A press and its release read the link with
-  `Session::link_under`, which takes the found path from `path_hover`. A URI goes to
+  `Session::link_under`, which takes the found path from `Hover::path`. A URI goes to
   `opener::open`; a path, and a `file:` URI, go to the lookup thread, which reads the
   file (`platform::editor::plan`) and answers with the desktop, a program of its own or a
   pane (`Session::open_editor`). A `file:` URI naming a folder or nothing stays with the
@@ -185,5 +185,5 @@ Part of the [architecture](../architecture.md).
   pointer, moved left to stay in the window, above the pointer near the bottom edge,
   at most the window width with the URI cut by an ellipsis) drawn last in the overlay.
   It goes away with the hovered link (mouse moved off it, `CursorLeft`, content
-  changed on `Wakeup`) and on a wheel event (`tooltip_hidden`, cleared by the next
+  changed on `Wakeup`) and on a wheel event (`Hover::tooltip_hidden`, cleared by the next
   mouse move).

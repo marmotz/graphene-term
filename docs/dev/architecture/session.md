@@ -14,7 +14,8 @@ Part of the [architecture](../architecture.md).
 - `Session` owns the window and what is shared by every pane: the renderer, the
   clipboard, the modifiers, the configured font size (each pane draws at its own
   `font_offset` from it), the banners, the mouse gesture in progress
-  (`Drag`) and the open overlay. Its `Workspace<Pane>` holds the tabs; each tab is a
+  (`Drag`) and the open overlay. What the pointer is on, and the shape it takes, are
+  grouped in `Session::hover` (`app::hover::Hover`). Its `Workspace<Pane>` holds the tabs; each tab is a
   binary split tree (`workspace::tree::Node`) whose leaves are `PaneId`s, with its
   active pane and zoom flag.
 - `Pane` owns everything about one shell: its `Terminal`, its `GridLayout` (the pane's

@@ -77,7 +77,7 @@ src/
                      (pure), links clicked, width and shade saved to help.json
     hotkey.rs        global hotkey of the quick terminal process, its hidden start and autostart
                      entry
-    hover.rs         pointer shape, hovered links and tooltips
+    hover.rs         what the pointer is on (`Hover`): pointer shape, hovered links and tooltips
     keyboard.rs      key presses, the actions they run, key fan-out to the broadcast targets
     key_hints.rs     badge and list of the next keys of the sequence or mode: their content
     key_state.rs     sequence being typed or active mode: where each key goes

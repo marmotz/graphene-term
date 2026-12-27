@@ -73,7 +73,7 @@ impl Session {
                 if visible || progress && self.workspace.progress_on_screen(id) {
                     self.window.request_redraw();
                 }
-                let hovered = self.hovered_cell.is_some_and(|(pane, ..)| pane == id);
+                let hovered = self.hover.cell.is_some_and(|(pane, ..)| pane == id);
                 if hovered {
                     self.update_hover(true);
                 }

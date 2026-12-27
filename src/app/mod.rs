@@ -70,7 +70,6 @@ use crate::platform::notifications::limit::Bucket;
 use crate::platform::taskbar::Taskbar;
 use crate::renderer::Renderer;
 use crate::renderer::banner::{Banner, RestartBanner, SshUnsupported, UpdateBanner};
-use crate::renderer::chrome;
 use crate::renderer::chrome::command_palette::CommandPalette;
 use crate::renderer::chrome::context_menu::ContextMenu;
 use crate::renderer::chrome::dialog::{ConfirmClose, GuardRequest, SshModeRequest};
@@ -88,7 +87,7 @@ use crate::snippets::fill::SnippetFill;
 use crate::terminal::appearance::Appearances;
 use crate::terminal::links::{self, Link};
 use crate::terminal::pane::Pane;
-use crate::terminal::path_lookup::{BatchKey, FoundPath, PathKey, PathLookup};
+use crate::terminal::path_lookup::{BatchKey, PathLookup};
 use crate::terminal::{Host, PaneId, UserEvent};
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
@@ -129,7 +128,8 @@ enum Drag {
     /// left edge.
     Tab { index: usize, grab_offset: f32 },
     /// A pane grabbed by its title bar: pending until the pointer moves past
-    /// [`pane_bar::PANE_DRAG_THRESHOLD`](chrome::pane_bar::PANE_DRAG_THRESHOLD), then
+    /// [`pane_bar::PANE_DRAG_THRESHOLD`](crate::renderer::chrome::pane_bar::PANE_DRAG_THRESHOLD),
+    /// then
     /// dragged onto a drop target.
     Pane {
         pane: PaneId,
@@ -146,7 +146,7 @@ enum Drag {
     },
     /// A left press with `Ctrl` in the content of a pane, never reported to the
     /// application: a click toggles the pane in the broadcast set; a drag past
-    /// [`pane_bar::PANE_DRAG_THRESHOLD`](chrome::pane_bar::PANE_DRAG_THRESHOLD) outside
+    /// [`pane_bar::PANE_DRAG_THRESHOLD`](crate::renderer::chrome::pane_bar::PANE_DRAG_THRESHOLD) outside
     /// the captured areas becomes a rectangular selection, and does nothing inside them.
     BroadcastClick {
         pane: PaneId,
@@ -155,23 +155,6 @@ enum Drag {
         /// The press was in an area the application owns.
         captured: bool,
     },
-}
-
-/// Grid cell under the mouse: its pane, the grid shown there and the point in it.
-type HoverCell = (PaneId, RowSource, Point);
-
-/// The link under the mouse, in the grid shown by `source` in the pane `pane`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct HoveredLink {
-    pane: PaneId,
-    source: RowSource,
-    link: Link,
-}
-
-/// The path lookup of the word under the pointer, and its answer once received.
-struct PathHover {
-    key: PathKey,
-    found: Option<FoundPath>,
 }
 
 /// A left press on a link, waiting for its release to decide whether it opens.
@@ -299,16 +282,10 @@ struct Session {
     padding: f32,
     /// Last known cursor position, in physical pixels.
     mouse_position: PhysicalPosition<f64>,
-    /// Grid cell `hovered_link` was looked up for; `None` off the cells.
-    hovered_cell: Option<HoverCell>,
-    /// Card under the pointer, which offers to mark its block.
-    hovered_card: Option<(PaneId, BlockId)>,
     /// The assistant button under the pointer.
     hovered_assistant: Option<(PaneId, BlockId)>,
-    /// Link under the mouse, Graphene's or not (see [`Session::active_link`]).
-    hovered_link: Option<HoveredLink>,
-    /// Lookup of the path under the pointer, kept during a press on it.
-    path_hover: Option<PathHover>,
+    /// What the pointer is on, and the shape it takes.
+    hover: hover::Hover,
     /// The `path-lookup` thread of the window.
     lookup: PathLookup,
     /// The `structured` thread of the window.
@@ -337,16 +314,6 @@ struct Session {
     tab_bar_clicks: ClickTracker<usize>,
     /// Fraction of a font size step left by the pixel deltas of `Ctrl`+wheel.
     font_wheel_accumulator: f64,
-    /// Whether the link tooltip stays hidden: set by the wheel, cleared when the mouse
-    /// moves.
-    tooltip_hidden: bool,
-    /// Pointer shape last applied to the window; `None` before the first update.
-    pointer: Option<winit::window::CursorIcon>,
-    /// Close button of a tab or a pane bar, or `+` button, under the mouse: drawn
-    /// hovered.
-    hovered_button: Option<chrome::ChromeButton>,
-    /// The pointer is on the label of a structured view that warns of its size.
-    slow_view_hovered: bool,
     /// Title last applied to the window.
     window_title: String,
     /// Configuration error banner; `None` once dismissed or without error.

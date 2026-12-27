@@ -528,7 +528,7 @@ impl Session {
             self.update_pointer();
             return;
         }
-        if std::mem::take(&mut self.tooltip_hidden) && self.tooltip_uri().is_some() {
+        if std::mem::take(&mut self.hover.tooltip_hidden) && self.tooltip_uri().is_some() {
             self.window.request_redraw();
         }
         self.update_hover(false);
@@ -668,10 +668,10 @@ impl Session {
             }
         }
         // Scrolling moves another cell under the mouse, and hides the link tooltip.
-        if !self.tooltip_hidden && self.tooltip_uri().is_some() {
+        if !self.hover.tooltip_hidden && self.tooltip_uri().is_some() {
             self.window.request_redraw();
         }
-        self.tooltip_hidden = true;
+        self.hover.tooltip_hidden = true;
         self.update_hover(false);
         self.update_pointer();
     }

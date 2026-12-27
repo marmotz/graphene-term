@@ -157,7 +157,7 @@ impl Session {
         }
         self.hint_lookup = lookup.map(|detection| (key, detection));
         self.clear_composition();
-        self.hovered_link = None;
+        self.hover.link = None;
         if let Some(pane) = self.workspace.pane_mut(id) {
             pane.hints = Some(mode);
         }

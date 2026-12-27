@@ -347,7 +347,8 @@ impl Session {
                 .filter(|(pane, ..)| *pane == id)
                 .map(|(_, source, range)| (*source, range.clone()));
             let hovered = self
-                .hovered_card
+                .hover
+                .card
                 .filter(|(pane, _)| *pane == id)
                 .map(|(_, block)| block);
             let assistant = self.assistant_enabled().then(|| {
@@ -512,7 +513,7 @@ impl Session {
             bar.dragged(*index, bar.along(x, y) - grab_offset);
         }
         let mut pane_bars = self.pane_bars(&layout, active);
-        match self.hovered_button {
+        match self.hover.button {
             Some(chrome::ChromeButton::Settings) => bar.settings_hovered = true,
             Some(chrome::ChromeButton::TabClose(index)) => {
                 if let Some(tab) = bar.tabs.get_mut(index) {
@@ -547,7 +548,7 @@ impl Session {
         );
         ui.background = Some(gpu_color(self.palette.background, self.renderer.is_srgb()));
         for card in &tmux_cards {
-            let hovered = match self.hovered_button {
+            let hovered = match self.hover.button {
                 Some(chrome::ChromeButton::Tmux(pane, button)) if pane == card.pane => Some(button),
                 _ => None,
             };

@@ -2,6 +2,7 @@
 
 use super::SettingsRequest;
 use super::assistant_panel::AssistantUi;
+use super::hover::Hover;
 use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
 use std::time::{Instant, SystemTime};
@@ -454,11 +455,8 @@ impl App {
             font_size: self.config.font.size,
             padding: self.config.window.padding,
             mouse_position: PhysicalPosition::default(),
-            hovered_cell: None,
-            hovered_card: None,
+            hover: Hover::default(),
             hovered_assistant: None,
-            hovered_link: None,
-            path_hover: None,
             lookup: PathLookup::spawn(self.proxy.clone()),
             structured: StructuredWorker::spawn(self.proxy.clone()),
             links: self.config.links.clone(),
@@ -473,10 +471,6 @@ impl App {
             tab_bar_clicks: ClickTracker::default(),
             bookmark_name_clicks: ClickTracker::default(),
             font_wheel_accumulator: 0.0,
-            tooltip_hidden: false,
-            pointer: None,
-            hovered_button: None,
-            slow_view_hovered: false,
             window_title: title,
             config_banner: self.config_banner.clone(),
             refused_text: None,
@@ -1293,7 +1287,7 @@ impl App {
             WindowEvent::ModifiersChanged(modifiers) => {
                 session.modifiers = modifiers.state();
                 // `Ctrl` makes a link active where the application captures the mouse.
-                if session.hovered_link.is_some() {
+                if session.hover.link.is_some() {
                     session.update_pointer();
                     session.window.request_redraw();
                 }

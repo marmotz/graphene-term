@@ -221,7 +221,7 @@ Part of the [architecture](../architecture.md).
   block starts above the view (or is cut by its cap) keeps its top corners above the
   view. Left of the chevron, a card whose first row is shown has a bookmark icon
   (`Card::bookmark`, `Shape::Bookmark`): filled on a marked block, outlined on the card
-  under the pointer when its block can be marked (`Session::hovered_card`, part of
+  under the pointer when its block can be marked (`Hover::card`, part of
   `FrameKey`, `frame::offer_bookmark`). A click on it (`Hit::Bookmark`) is always
   Graphene's. The context menu also opens on the running command, with the bookmark
   entry alone. A bookmark name is drawn in the grid font at the right of that first row
