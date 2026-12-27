@@ -13,7 +13,7 @@ use super::{
     ADD_MARK, Capture, FIELD_WIDTH, HINT_GAP, LABEL_SHARE, ROW_MARGIN, SHORTCUTS_GAP, View, chip,
     chip_width, column, error_label, square_button, warn_label,
 };
-use crate::i18n::{self, Lang, Msg, UiText};
+use crate::i18n::{self, Lang, Msg, SettingsMsg, UiText};
 use crate::input::keybindings::{KeySequence, Shortcut, Target};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::{Change, ModeRow, SettingsModel, ShortcutConflict, target_label};
@@ -104,15 +104,25 @@ impl View {
         ui.spacing_mut().item_spacing.y = ui.ctx().global_style().spacing.item_spacing.y;
         ui.add_space(ui.spacing().item_spacing.y * 2.0);
         ui.horizontal(|ui| {
-            let title = self.marks.text(label(Msg::ModesTitle)).strong();
+            let title = self
+                .marks
+                .text(label(Msg::Settings(SettingsMsg::ModesTitle)))
+                .strong();
             self.marks.label(ui, title);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if ui.show_button(label(Msg::NewMode)).clicked() {
+                if ui
+                    .show_button(label(Msg::Settings(SettingsMsg::NewMode)))
+                    .clicked()
+                {
                     self.start_naming_mode(None);
                 }
             });
         });
-        let hint = self.marks.text(label(Msg::ModesHint)).weak().small();
+        let hint = self
+            .marks
+            .text(label(Msg::Settings(SettingsMsg::ModesHint)))
+            .weak()
+            .small();
         self.marks.label(ui, hint);
         if self
             .modes_ui
@@ -180,14 +190,24 @@ impl View {
         let label = |msg: Msg| i18n::text(lang, &msg);
         ui.horizontal(|ui| {
             if !mode.builtin {
-                if ui.show_button(label(Msg::Rename)).clicked() {
+                if ui
+                    .show_button(label(Msg::Settings(SettingsMsg::Rename)))
+                    .clicked()
+                {
                     self.start_naming_mode(Some(mode.name.clone()));
                 }
-                if ui.show_button(label(Msg::Delete)).clicked() {
+                if ui
+                    .show_button(label(Msg::Settings(SettingsMsg::Delete)))
+                    .clicked()
+                {
                     self.modes_ui.naming = None;
                     self.modes_ui.confirm_delete = Some(mode.name.clone());
                 }
-            } else if mode.modified && ui.show_button(label(Msg::Restore)).clicked() {
+            } else if mode.modified
+                && ui
+                    .show_button(label(Msg::Settings(SettingsMsg::Restore)))
+                    .clicked()
+            {
                 self.modes_ui.conflict = None;
                 changes.push(SettingsModel::restore_mode(&mode.name));
             }
@@ -201,9 +221,17 @@ impl View {
             self.mode_naming_row(ui, lang, model, changes);
         }
         if self.modes_ui.confirm_delete.as_ref() == Some(&mode.name) {
-            warn_label(ui, label(Msg::ConfirmDeleteMode(mode.name.clone())));
+            warn_label(
+                ui,
+                label(Msg::Settings(SettingsMsg::ConfirmDeleteMode {
+                    name: mode.name.clone(),
+                })),
+            );
             ui.horizontal(|ui| {
-                if ui.show_button(label(Msg::Delete)).clicked() {
+                if ui
+                    .show_button(label(Msg::Settings(SettingsMsg::Delete)))
+                    .clicked()
+                {
                     changes.extend(model.delete_mode(&mode.name));
                     self.modes_ui.confirm_delete = None;
                     self.modes_ui.unfolded.remove(&mode.name);
@@ -268,7 +296,7 @@ impl View {
                                     view.capturing = None;
                                 }
                             } else if square_button(ui, ADD_MARK)
-                                .on_hover_text(label(Msg::AddShortcutHint))
+                                .on_hover_text(label(Msg::Settings(SettingsMsg::AddShortcutHint)))
                                 .clicked()
                             {
                                 view.capture_mode_key(&mode.name, target.clone());
@@ -280,14 +308,21 @@ impl View {
                                 let chip = self.marks.chip(ui, &key.label());
                                 if ui
                                     .add(chip.min_size(Vec2::new(slot_width, 0.0)))
-                                    .on_hover_text(label(Msg::RemoveShortcut))
+                                    .on_hover_text(label(Msg::Settings(
+                                        SettingsMsg::RemoveShortcut,
+                                    )))
                                     .clicked()
                                 {
                                     self.modes_ui.conflict = None;
                                     changes.extend(model.remove_mode_key(&mode.name, key));
                                 }
                                 if target != Target::ExitMode
-                                    && ui.checkbox(&mut exit, label(Msg::LeaveAfter)).changed()
+                                    && ui
+                                        .checkbox(
+                                            &mut exit,
+                                            label(Msg::Settings(SettingsMsg::LeaveAfter)),
+                                        )
+                                        .changed()
                                 {
                                     changes
                                         .extend(model.set_mode_key(&mode.name, key, &target, exit));
@@ -301,7 +336,7 @@ impl View {
                             ui.horizontal(|ui| add(self, ui));
                         }
                         if capturing {
-                            ui.show_label(label(Msg::PressShortcut).weak());
+                            ui.show_label(label(Msg::Settings(SettingsMsg::PressShortcut)).weak());
                         }
                     }));
                     ui.advance_cursor_after_rect(Rect::from_min_max(
@@ -332,11 +367,11 @@ impl View {
         let mut shortcuts = model.mode_shortcuts(name);
         self.added_last(&mut shortcuts);
         ui.horizontal_wrapped(|ui| {
-            ui.show_label(label(Msg::ModeShortcut));
+            ui.show_label(label(Msg::Settings(SettingsMsg::ModeShortcut)));
             for shortcut in shortcuts {
                 if ui
                     .add(chip(shortcut.label()))
-                    .on_hover_text(label(Msg::RemoveShortcut))
+                    .on_hover_text(label(Msg::Settings(SettingsMsg::RemoveShortcut)))
                     .clicked()
                 {
                     self.modes_ui.shortcut_conflict = None;
@@ -355,7 +390,7 @@ impl View {
                     self.capturing = None;
                 }
             } else if square_button(ui, ADD_MARK)
-                .on_hover_text(label(Msg::AddShortcutHint))
+                .on_hover_text(label(Msg::Settings(SettingsMsg::AddShortcutHint)))
                 .clicked()
             {
                 self.conflict = None;
@@ -365,7 +400,7 @@ impl View {
             }
         });
         if typed.is_some() {
-            ui.show_label(label(Msg::PressKeys).weak());
+            ui.show_label(label(Msg::Settings(SettingsMsg::PressKeys)).weak());
         }
         let Some((_, shortcut, conflict)) = self
             .modes_ui
@@ -431,7 +466,7 @@ impl View {
             // The list scrolls under the field, which stays in place.
             .height(f32::INFINITY)
             .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
-            .selected_text(label(Msg::AddModeKey).to_string())
+            .selected_text(label(Msg::Settings(SettingsMsg::AddModeKey)).to_string())
             .show_ui(ui, |ui| {
                 let opened = !matches!(&self.modes_ui.adding, Some((of, _)) if *of == mode.name);
                 if opened {
@@ -442,7 +477,7 @@ impl View {
                 };
                 let field = ui.add(
                     TextEdit::singleline(filter)
-                        .hint_text(label(Msg::FilterActions))
+                        .hint_text(label(Msg::Settings(SettingsMsg::FilterActions)))
                         .desired_width(f32::INFINITY),
                 );
                 if opened {
@@ -504,10 +539,10 @@ impl View {
         };
         warn_label(
             ui,
-            label(Msg::AlreadyUsedBy {
+            label(Msg::Settings(SettingsMsg::AlreadyUsedBy {
                 shortcut: conflict.shortcut.label(),
                 action: target_label(lang, modes, &conflict.other).to_string(),
-            }),
+            })),
         );
         ui.horizontal(|ui| {
             if ui.show_button(label(Msg::Replace)).clicked() {
@@ -539,15 +574,17 @@ impl View {
         };
         let (mut confirm, mut cancel) = (false, false);
         ui.horizontal(|ui| {
-            ui.show_label(label(Msg::ModeName));
+            ui.show_label(label(Msg::Settings(SettingsMsg::ModeName)));
             let response = ui.add(TextEdit::singleline(&mut naming.text).desired_width(NAME_WIDTH));
             confirm =
                 response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-            confirm |= ui.show_button(label(Msg::Confirm)).clicked();
+            confirm |= ui
+                .show_button(label(Msg::Settings(SettingsMsg::Confirm)))
+                .clicked();
             cancel = ui.show_button(label(Msg::Cancel)).clicked();
         });
         if let Some(error) = naming.error {
-            error_label(ui, label(Msg::ModeNameError(error)));
+            error_label(ui, label(Msg::Settings(SettingsMsg::ModeNameError(error))));
         }
         ui.add_space(HINT_GAP);
         if cancel {

@@ -5,7 +5,7 @@
 //! the API of the code: [`fluent`] maps each variant to its Fluent identifier and
 //! arguments through an exhaustive `match`, and the tests check that every identifier
 //! exists in every file. A domain has its own enum in a module of `i18n`, declared
-//! with `messages!` and held by a variant of [`Msg`] ([`AssistantMsg`]).
+//! with `messages!` and held by a variant of [`Msg`] ([`AssistantMsg`], [`SettingsMsg`]).
 //!
 //! Numbers and dates follow the conventions of the language through ICU4X: the
 //! numbers of the Fluent messages ([`text`]), the number fields of the settings
@@ -14,7 +14,6 @@
 use std::sync::LazyLock;
 
 use crate::timeline::export::Format;
-use crate::timeline::triggers::{HighlightMode, TriggerColor, TriggerPreset};
 use fluent_bundle::concurrent::FluentBundle;
 use fluent_bundle::memoizer::MemoizerKind;
 use fluent_bundle::{FluentArgs, FluentError, FluentResource, FluentValue};
@@ -32,19 +31,20 @@ use unic_langid::LanguageIdentifier;
 #[macro_use]
 mod macros;
 mod assistant;
+mod settings;
 
 pub use assistant::AssistantMsg;
-
-use crate::config::{
-    AiAuth, AiPreview, AiProviderType, BuiltinEffect, Config, CursorShape, Language,
-    NotPrivateReason, OnClose, OpenMode, ProgramWrite, QuickTerminalEdge, SshMode, StartupMode,
-    TabPosition, UpdateInterval, WindowScope, WindowStartup,
+pub use settings::{
+    AiText, ChoiceMsg, LayoutMsg, ProfileMsg, SettingsField, SettingsGroup, SettingsMsg,
+    SettingsSection, SidebarGroup, SnippetHint, SnippetLabel,
 };
+
+use crate::config::NotPrivateReason;
 use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::help::tips::Tip;
 use crate::input::keybindings::Launch;
 use crate::input::{Action, ActionGroup};
-use crate::theme::{ColorGroup, ColorKey, NameError};
+use crate::theme::NameError;
 use crate::update::changelog::ChangeType;
 
 /// Language of the user interface. A regional variant only defines the texts that
@@ -184,423 +184,6 @@ pub enum CloseTarget {
     QuickTerminal,
     /// The window, reopened by the installed version.
     Restart,
-}
-
-/// A section of the settings tab, in sidebar order.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum SettingsSection {
-    #[default]
-    Theme,
-    Font,
-    Cursor,
-    Effects,
-    Window,
-    Tabs,
-    Scrollback,
-    Selection,
-    Links,
-    Hints,
-    Notifications,
-    Keyboard,
-    Snippets,
-    Triggers,
-    QuickTerminal,
-    Assistant,
-    Profiles,
-    Layouts,
-    Ssh,
-    Language,
-    Updates,
-    Help,
-}
-
-impl SettingsSection {
-    /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 22] = [
-        SettingsSection::Theme,
-        SettingsSection::Font,
-        SettingsSection::Cursor,
-        SettingsSection::Effects,
-        SettingsSection::Window,
-        SettingsSection::Tabs,
-        SettingsSection::Scrollback,
-        SettingsSection::Selection,
-        SettingsSection::Links,
-        SettingsSection::Hints,
-        SettingsSection::Notifications,
-        SettingsSection::Keyboard,
-        SettingsSection::Snippets,
-        SettingsSection::Triggers,
-        SettingsSection::QuickTerminal,
-        SettingsSection::Assistant,
-        SettingsSection::Profiles,
-        SettingsSection::Layouts,
-        SettingsSection::Ssh,
-        SettingsSection::Language,
-        SettingsSection::Updates,
-        SettingsSection::Help,
-    ];
-}
-
-/// A titled group of sections in the sidebar of the settings tab.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum SidebarGroup {
-    Appearance,
-    Terminal,
-    Automation,
-    Sessions,
-    Application,
-}
-
-impl SidebarGroup {
-    /// Every group, in sidebar order.
-    pub const ALL: [SidebarGroup; 5] = [
-        SidebarGroup::Appearance,
-        SidebarGroup::Terminal,
-        SidebarGroup::Automation,
-        SidebarGroup::Sessions,
-        SidebarGroup::Application,
-    ];
-
-    /// The sections of the group, in sidebar order.
-    pub fn sections(self) -> &'static [SettingsSection] {
-        match self {
-            SidebarGroup::Appearance => &[
-                SettingsSection::Theme,
-                SettingsSection::Font,
-                SettingsSection::Cursor,
-                SettingsSection::Effects,
-                SettingsSection::Window,
-                SettingsSection::Tabs,
-            ],
-            SidebarGroup::Terminal => &[
-                SettingsSection::Scrollback,
-                SettingsSection::Selection,
-                SettingsSection::Links,
-                SettingsSection::Hints,
-                SettingsSection::Notifications,
-            ],
-            SidebarGroup::Automation => &[
-                SettingsSection::Keyboard,
-                SettingsSection::Snippets,
-                SettingsSection::Triggers,
-                SettingsSection::QuickTerminal,
-                SettingsSection::Assistant,
-            ],
-            SidebarGroup::Sessions => &[
-                SettingsSection::Profiles,
-                SettingsSection::Layouts,
-                SettingsSection::Ssh,
-            ],
-            SidebarGroup::Application => &[
-                SettingsSection::Language,
-                SettingsSection::Updates,
-                SettingsSection::Help,
-            ],
-        }
-    }
-}
-
-/// A fixed text of the providers of the assistant section of the settings.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AiText {
-    FirstProvider,
-    LastUsedProvider,
-    ProvidersHint,
-    NoProviders,
-    NewProvider,
-    Name,
-    NameHint,
-    NameTaken,
-    Type,
-    TypeHint,
-    Model,
-    ModelHint,
-    ModelHintClaude,
-    ModelHintCodex,
-    ModelsLoad,
-    ModelsLoading,
-    ModelsFilter,
-    ModelsEmpty,
-    ModelsNoMatch,
-    Address,
-    AddressHint,
-    KeyVariable,
-    KeyVariableHint,
-    Auth,
-    AuthHint,
-    Headers,
-    HeadersHint,
-    HeaderName,
-    HeaderValue,
-    HeaderAdd,
-    HeaderRemove,
-    HeaderSecret,
-    HeaderStored,
-    Offered,
-    OfferedHint,
-    OfferedAdd,
-    OfferedImages,
-    Key,
-    KeyHint,
-    KeyPlaceholder,
-    KeyRemove,
-    KeyStored,
-    KeyRemoved,
-    UseVariable,
-    Command,
-    CommandHint,
-    Preview,
-    PreviewHint,
-    Save,
-    Delete,
-    DeleteConfirm,
-    Cancel,
-    Test,
-    TestHint,
-    Testing,
-    TestOk,
-}
-
-impl AiText {
-    #[cfg(test)]
-    pub const ALL: [AiText; 56] = [
-        AiText::FirstProvider,
-        AiText::LastUsedProvider,
-        AiText::ProvidersHint,
-        AiText::NoProviders,
-        AiText::NewProvider,
-        AiText::Name,
-        AiText::NameHint,
-        AiText::NameTaken,
-        AiText::Type,
-        AiText::TypeHint,
-        AiText::Model,
-        AiText::ModelHint,
-        AiText::ModelHintClaude,
-        AiText::ModelHintCodex,
-        AiText::ModelsLoad,
-        AiText::ModelsLoading,
-        AiText::ModelsFilter,
-        AiText::ModelsEmpty,
-        AiText::ModelsNoMatch,
-        AiText::Address,
-        AiText::AddressHint,
-        AiText::KeyVariable,
-        AiText::KeyVariableHint,
-        AiText::Auth,
-        AiText::AuthHint,
-        AiText::Headers,
-        AiText::HeadersHint,
-        AiText::HeaderName,
-        AiText::HeaderValue,
-        AiText::HeaderAdd,
-        AiText::HeaderRemove,
-        AiText::HeaderSecret,
-        AiText::HeaderStored,
-        AiText::Offered,
-        AiText::OfferedHint,
-        AiText::OfferedAdd,
-        AiText::OfferedImages,
-        AiText::Key,
-        AiText::KeyHint,
-        AiText::KeyPlaceholder,
-        AiText::KeyRemove,
-        AiText::KeyStored,
-        AiText::KeyRemoved,
-        AiText::UseVariable,
-        AiText::Command,
-        AiText::CommandHint,
-        AiText::Preview,
-        AiText::PreviewHint,
-        AiText::Save,
-        AiText::Delete,
-        AiText::DeleteConfirm,
-        AiText::Cancel,
-        AiText::Test,
-        AiText::TestHint,
-        AiText::Testing,
-        AiText::TestOk,
-    ];
-}
-
-/// A titled group of fields in a section of the settings tab.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum SettingsGroup {
-    Startup,
-    Appearance,
-    Effects,
-    Closing,
-    RemoteControl,
-    Clipboard,
-    Triggers,
-    Limits,
-    Display,
-    Behavior,
-    Hosts,
-    OpenRules,
-    HintPatterns,
-    ProfileList,
-    Rules,
-    LayoutList,
-    BuiltInTriggers,
-    OwnTriggers,
-    Providers,
-}
-
-impl SettingsGroup {
-    #[cfg(test)]
-    pub const ALL: [SettingsGroup; 19] = [
-        SettingsGroup::Startup,
-        SettingsGroup::Appearance,
-        SettingsGroup::Effects,
-        SettingsGroup::Closing,
-        SettingsGroup::RemoteControl,
-        SettingsGroup::Clipboard,
-        SettingsGroup::Triggers,
-        SettingsGroup::Limits,
-        SettingsGroup::Display,
-        SettingsGroup::Behavior,
-        SettingsGroup::Hosts,
-        SettingsGroup::OpenRules,
-        SettingsGroup::HintPatterns,
-        SettingsGroup::ProfileList,
-        SettingsGroup::Rules,
-        SettingsGroup::LayoutList,
-        SettingsGroup::BuiltInTriggers,
-        SettingsGroup::OwnTriggers,
-        SettingsGroup::Providers,
-    ];
-}
-
-/// A field of the settings tab, one per setting of the file but the keyboard
-/// shortcuts.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum SettingsField {
-    Language,
-    FontFamily,
-    FontSize,
-    FontLigatures,
-    FontFeatures,
-    StartupMode,
-    WindowWidth,
-    WindowHeight,
-    Padding,
-    BackgroundOpacity,
-    WindowProgress,
-    WindowStartup,
-    DefaultLayout,
-    OnClose,
-    RemoteControl,
-    ScrollbackLines,
-    CursorShape,
-    CursorBlinking,
-    EffectsCursor,
-    EffectsWindow,
-    EffectsWindowScope,
-    EffectsAnimated,
-    EffectsReducedMotion,
-    KeyboardIme,
-    KeyboardSequenceTimeout,
-    KeyboardKeyHintsDelay,
-    WordSeparators,
-    ProgramWrite,
-    ConfirmPaste,
-    /// Whether the paths of existing files are clickable.
-    FilePaths,
-    TabPosition,
-    /// "Follow the system appearance": sets or removes `theme.light` and `theme.dark`.
-    ThemeFollow,
-    ThemeName,
-    ThemeLight,
-    ThemeDark,
-    UpdatesCheck,
-    UpdatesInterval,
-    UpdatesWhatsNew,
-    NotificationsProgram,
-    NotificationsCommandFinished,
-    NotificationsCommandThreshold,
-    NotificationsBell,
-    NotificationsBurstCount,
-    NotificationsPerSecond,
-    QuickTerminalEnabled,
-    QuickTerminalHotkey,
-    QuickTerminalEdge,
-    QuickTerminalSize,
-    QuickTerminalScreen,
-    QuickTerminalAnimation,
-    QuickTerminalHideOnFocusLoss,
-    QuickTerminalAutostart,
-    SnippetsProject,
-    SshIntegration,
-    DefaultProfile,
-    HelpTips,
-    AiEnabled,
-    AiProvider,
-}
-
-impl SettingsField {
-    /// Every field.
-    pub const ALL: [SettingsField; 58] = [
-        SettingsField::Language,
-        SettingsField::FontFamily,
-        SettingsField::FontSize,
-        SettingsField::FontLigatures,
-        SettingsField::FontFeatures,
-        SettingsField::StartupMode,
-        SettingsField::WindowWidth,
-        SettingsField::WindowHeight,
-        SettingsField::Padding,
-        SettingsField::BackgroundOpacity,
-        SettingsField::WindowProgress,
-        SettingsField::WindowStartup,
-        SettingsField::DefaultLayout,
-        SettingsField::OnClose,
-        SettingsField::RemoteControl,
-        SettingsField::ScrollbackLines,
-        SettingsField::CursorShape,
-        SettingsField::CursorBlinking,
-        SettingsField::EffectsCursor,
-        SettingsField::EffectsWindow,
-        SettingsField::EffectsWindowScope,
-        SettingsField::EffectsAnimated,
-        SettingsField::EffectsReducedMotion,
-        SettingsField::KeyboardIme,
-        SettingsField::KeyboardSequenceTimeout,
-        SettingsField::KeyboardKeyHintsDelay,
-        SettingsField::WordSeparators,
-        SettingsField::ProgramWrite,
-        SettingsField::ConfirmPaste,
-        SettingsField::FilePaths,
-        SettingsField::TabPosition,
-        SettingsField::ThemeFollow,
-        SettingsField::ThemeName,
-        SettingsField::ThemeLight,
-        SettingsField::ThemeDark,
-        SettingsField::UpdatesCheck,
-        SettingsField::UpdatesInterval,
-        SettingsField::UpdatesWhatsNew,
-        SettingsField::NotificationsProgram,
-        SettingsField::NotificationsCommandFinished,
-        SettingsField::NotificationsCommandThreshold,
-        SettingsField::NotificationsBell,
-        SettingsField::NotificationsBurstCount,
-        SettingsField::NotificationsPerSecond,
-        SettingsField::QuickTerminalEnabled,
-        SettingsField::QuickTerminalHotkey,
-        SettingsField::QuickTerminalEdge,
-        SettingsField::QuickTerminalSize,
-        SettingsField::QuickTerminalScreen,
-        SettingsField::QuickTerminalAnimation,
-        SettingsField::QuickTerminalHideOnFocusLoss,
-        SettingsField::QuickTerminalAutostart,
-        SettingsField::SnippetsProject,
-        SettingsField::SshIntegration,
-        SettingsField::DefaultProfile,
-        SettingsField::HelpTips,
-        SettingsField::AiEnabled,
-        SettingsField::AiProvider,
-    ];
 }
 
 /// How a program run by `-E` ended, shown by the message of its pane.
@@ -891,281 +474,6 @@ pub enum ValueError {
     RemoteHttp,
 }
 
-/// Labels and hints of the layout editor of the settings tab.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LayoutMsg {
-    New,
-    SaveWindow,
-    NoLayouts,
-    Broken,
-    NameTaken,
-    AddTab,
-    RemoveTab,
-    MoveTabLeft,
-    MoveTabRight,
-    TabTitle,
-    TabTitleExample,
-    TabShown,
-    Hint,
-    SplitRight,
-    SplitDown,
-    RemovePane,
-    PaneProfile,
-    DefaultPaneProfile,
-    PaneActive,
-    Shell,
-}
-
-impl LayoutMsg {
-    #[cfg(test)]
-    pub const ALL: [LayoutMsg; 20] = [
-        LayoutMsg::New,
-        LayoutMsg::SaveWindow,
-        LayoutMsg::NoLayouts,
-        LayoutMsg::Broken,
-        LayoutMsg::NameTaken,
-        LayoutMsg::AddTab,
-        LayoutMsg::RemoveTab,
-        LayoutMsg::MoveTabLeft,
-        LayoutMsg::MoveTabRight,
-        LayoutMsg::TabTitle,
-        LayoutMsg::TabTitleExample,
-        LayoutMsg::TabShown,
-        LayoutMsg::Hint,
-        LayoutMsg::SplitRight,
-        LayoutMsg::SplitDown,
-        LayoutMsg::RemovePane,
-        LayoutMsg::PaneProfile,
-        LayoutMsg::DefaultPaneProfile,
-        LayoutMsg::PaneActive,
-        LayoutMsg::Shell,
-    ];
-
-    fn key(self) -> &'static str {
-        match self {
-            Self::New => "new",
-            Self::SaveWindow => "save-window",
-            Self::NoLayouts => "no-layouts",
-            Self::Broken => "broken",
-            Self::NameTaken => "name-taken",
-            Self::AddTab => "add-tab",
-            Self::RemoveTab => "remove-tab",
-            Self::MoveTabLeft => "move-tab-left",
-            Self::MoveTabRight => "move-tab-right",
-            Self::TabTitle => "tab-title",
-            Self::TabTitleExample => "tab-title-example",
-            Self::TabShown => "tab-shown",
-            Self::Hint => "hint",
-            Self::SplitRight => "split-right",
-            Self::SplitDown => "split-down",
-            Self::RemovePane => "remove-pane",
-            Self::PaneProfile => "pane-profile",
-            Self::DefaultPaneProfile => "default-pane-profile",
-            Self::PaneActive => "pane-active",
-            Self::Shell => "shell",
-        }
-    }
-}
-
-/// Labels and hints of the profile and rule editors of the settings tab.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ProfileMsg {
-    Command,
-    CommandExample,
-    CommandUnterminated,
-    Directory,
-    DirectoryExample,
-    Environment,
-    VariableName,
-    VariableValue,
-    Theme,
-    WindowTheme,
-    FontFamily,
-    GlobalFont,
-    FontSize,
-    GlobalSize,
-    Points,
-    Relative,
-    SizeInvalid,
-    Colors,
-    AddColor,
-    RemoveValue,
-    Add,
-    New,
-    NewName,
-    NoProfiles,
-    RulesHint,
-    NoRules,
-    ConditionExample,
-    NewRule,
-    AddRule,
-    MoveUp,
-    MoveDown,
-    RemoveRule,
-}
-
-impl ProfileMsg {
-    #[cfg(test)]
-    pub const ALL: [ProfileMsg; 32] = [
-        ProfileMsg::Command,
-        ProfileMsg::CommandExample,
-        ProfileMsg::CommandUnterminated,
-        ProfileMsg::Directory,
-        ProfileMsg::DirectoryExample,
-        ProfileMsg::Environment,
-        ProfileMsg::VariableName,
-        ProfileMsg::VariableValue,
-        ProfileMsg::Theme,
-        ProfileMsg::WindowTheme,
-        ProfileMsg::FontFamily,
-        ProfileMsg::GlobalFont,
-        ProfileMsg::FontSize,
-        ProfileMsg::GlobalSize,
-        ProfileMsg::Points,
-        ProfileMsg::Relative,
-        ProfileMsg::SizeInvalid,
-        ProfileMsg::Colors,
-        ProfileMsg::AddColor,
-        ProfileMsg::RemoveValue,
-        ProfileMsg::Add,
-        ProfileMsg::New,
-        ProfileMsg::NewName,
-        ProfileMsg::NoProfiles,
-        ProfileMsg::RulesHint,
-        ProfileMsg::NoRules,
-        ProfileMsg::ConditionExample,
-        ProfileMsg::NewRule,
-        ProfileMsg::AddRule,
-        ProfileMsg::MoveUp,
-        ProfileMsg::MoveDown,
-        ProfileMsg::RemoveRule,
-    ];
-
-    fn key(self) -> &'static str {
-        match self {
-            Self::Command => "command",
-            Self::CommandExample => "command-example",
-            Self::CommandUnterminated => "command-unterminated",
-            Self::Directory => "directory",
-            Self::DirectoryExample => "directory-example",
-            Self::Environment => "environment",
-            Self::VariableName => "variable-name",
-            Self::VariableValue => "variable-value",
-            Self::Theme => "theme",
-            Self::WindowTheme => "window-theme",
-            Self::FontFamily => "font-family",
-            Self::GlobalFont => "global-font",
-            Self::FontSize => "font-size",
-            Self::GlobalSize => "global-size",
-            Self::Points => "points",
-            Self::Relative => "relative",
-            Self::SizeInvalid => "size-invalid",
-            Self::Colors => "colors",
-            Self::AddColor => "add-color",
-            Self::RemoveValue => "remove",
-            Self::Add => "add",
-            Self::New => "new",
-            Self::NewName => "new-name",
-            Self::NoProfiles => "no-profiles",
-            Self::RulesHint => "rules-hint",
-            Self::NoRules => "no-rules",
-            Self::ConditionExample => "condition-example",
-            Self::NewRule => "new-rule",
-            Self::AddRule => "add-rule",
-            Self::MoveUp => "move-up",
-            Self::MoveDown => "move-down",
-            Self::RemoveRule => "remove-rule",
-        }
-    }
-}
-
-/// A label of the snippet form of the settings tab.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SnippetLabel {
-    Name,
-    Category,
-    Command,
-    Description,
-    Tags,
-    Author,
-    Url,
-    Mail,
-    Params,
-    ParamDefault,
-    ParamHelp,
-}
-
-impl SnippetLabel {
-    /// Every label.
-    #[cfg(test)]
-    pub const ALL: [SnippetLabel; 11] = [
-        SnippetLabel::Name,
-        SnippetLabel::Category,
-        SnippetLabel::Command,
-        SnippetLabel::Description,
-        SnippetLabel::Tags,
-        SnippetLabel::Author,
-        SnippetLabel::Url,
-        SnippetLabel::Mail,
-        SnippetLabel::Params,
-        SnippetLabel::ParamDefault,
-        SnippetLabel::ParamHelp,
-    ];
-
-    fn key(self) -> &'static str {
-        match self {
-            SnippetLabel::Name => "name",
-            SnippetLabel::Category => "category",
-            SnippetLabel::Command => "command",
-            SnippetLabel::Description => "description",
-            SnippetLabel::Tags => "tags",
-            SnippetLabel::Author => "author",
-            SnippetLabel::Url => "url",
-            SnippetLabel::Mail => "mail",
-            SnippetLabel::Params => "params",
-            SnippetLabel::ParamDefault => "param-default",
-            SnippetLabel::ParamHelp => "param-help",
-        }
-    }
-}
-
-/// A short help of the snippet form, shown under the field it explains.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SnippetHint {
-    Name,
-    Command,
-    Description,
-    Tags,
-    /// Author, URL and e-mail: optional, they credit a shared snippet.
-    Credits,
-    /// The parameters found in the command.
-    Params,
-}
-
-impl SnippetHint {
-    /// Every hint.
-    #[cfg(test)]
-    pub const ALL: [SnippetHint; 6] = [
-        SnippetHint::Name,
-        SnippetHint::Command,
-        SnippetHint::Description,
-        SnippetHint::Tags,
-        SnippetHint::Credits,
-        SnippetHint::Params,
-    ];
-
-    fn key(self) -> &'static str {
-        match self {
-            SnippetHint::Name => "name",
-            SnippetHint::Command => "command",
-            SnippetHint::Description => "description",
-            SnippetHint::Tags => "tags",
-            SnippetHint::Credits => "credits",
-            SnippetHint::Params => "params",
-        }
-    }
-}
-
 /// A translatable label. Messages carrying a value have fields.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Msg {
@@ -1173,7 +481,6 @@ pub enum Msg {
     ToggleAssistant,
     /// The texts of the assistant panel.
     Assistant(AssistantMsg),
-    AiSettings(AiText),
     // Existing terminal actions.
     Copy,
     Paste,
@@ -1292,77 +599,10 @@ pub enum Msg {
     EmptyWindow,
     /// Right of a layout in that list.
     LayoutTag,
-    /// Entry of the default layout choice that sets none.
-    NoLayout,
     /// Reminder of the keys of the popup filling a snippet in place.
     SnippetPopupKeys,
     /// Right of a snippet of the palette: it comes from the global folder.
     SnippetGlobal,
-    /// Button adding a folder of snippets to the list.
-    Add,
-    /// Button removing a folder of snippets from the list.
-    Remove,
-    /// Location of the snippet selector: the global folder of snippets.
-    SnippetsGlobalRoot,
-    /// Location of the snippet selector: the snippets of a project, named by its folder.
-    SnippetsProjectRoot(String),
-    /// Button opening the field that adds a location of snippets.
-    SnippetsAddFolder,
-    /// What the field adding a folder accepts.
-    SnippetsAddFolderHint,
-    /// The typed folder does not exist.
-    SnippetsFolderMissing,
-    /// Button creating `.graphene/snippets` in the current folder.
-    SnippetsCreateProjectDir,
-    /// Button creating a category (a folder) in the snippet tree.
-    SnippetsNewCategory,
-    /// Button creating a category inside a category.
-    SnippetsSubcategory,
-    /// Button adding a snippet to a category or to the root.
-    SnippetsNewSnippet,
-    /// Name of the root of a location: snippets that are in no category.
-    SnippetsNoCategory,
-    /// Hint of the search field of the snippet tree.
-    SnippetsSearch,
-    /// Button moving a category into another one.
-    SnippetsMove,
-    /// Title of the block listing what is wrong in the files of a location.
-    SnippetsWarnings,
-    /// Title of the folded optional fields of the snippet form.
-    SnippetsAdvanced,
-    /// A category or snippet name is empty or has a slash.
-    SnippetsNameInvalid,
-    /// A category or snippet name is already used.
-    SnippetsNameTaken,
-    /// Confirmation of the deletion of a category or a snippet.
-    SnippetsConfirmDelete(String),
-    /// Shown under a root that holds nothing.
-    SnippetsEmpty,
-    /// Label of the snippet form.
-    SnippetLabel(SnippetLabel),
-    /// A label of the profile and rule editors.
-    ProfileEditor(ProfileMsg),
-    LayoutEditor(LayoutMsg),
-    ConfirmDeleteLayout(String),
-    /// Asks to confirm the deletion of the profile of this name.
-    ConfirmDeleteProfile(String),
-    /// Why a profile name is refused.
-    ProfileNameError(NameError),
-    /// Short help under a field of the snippet form.
-    SnippetHint(SnippetHint),
-    /// Button saving the snippet form.
-    SnippetSave,
-    /// Button opening a snippet in the form.
-    Edit,
-    /// Under the parameters of the snippet form: where they come from.
-    SnippetParamsHint,
-    /// A snippet is ignored: an earlier file defines the name.
-    SnippetNoticeDuplicate(String),
-    /// A declared parameter the command does not use.
-    SnippetNoticeUnused {
-        snippet: String,
-        param: String,
-    },
     EqualisePanes,
     DetachPane,
     /// The rename action, the tab menu entry and the heading of the rename box.
@@ -1373,8 +613,6 @@ pub enum Msg {
     Launch(Launch),
     /// The default profile in the menu of the new tab button.
     DefaultProfileEntry(String),
-    /// Heading of the shortcuts of the layouts and the profiles.
-    LayoutsAndProfiles,
     /// Question before a layout of the same name is replaced.
     ReplaceLayoutTitle(String),
     ReplaceLayoutMessage,
@@ -1439,20 +677,6 @@ pub enum Msg {
     /// The palette entry entering the mode of that title.
     EnterMode(String),
     ExitMode,
-    /// Title of the modes list of the keyboard section.
-    ModesTitle,
-    ModesHint,
-    NewMode,
-    /// Label of the field naming a mode.
-    ModeName,
-    ModeShortcut,
-    ModeNameError(NameError),
-    /// Checkbox of a key of a mode: the mode is left once it ran.
-    LeaveAfter,
-    /// Choice of what a new key of a mode runs.
-    AddModeKey,
-    ConfirmDeleteMode(String),
-    Restore,
     /// The small label above the title of a contextual tip.
     TipBadge,
     /// Title of a contextual tip.
@@ -1480,53 +704,6 @@ pub enum Msg {
     ChangeGroup(ChangeType),
     /// A folded group of fixes of the version log: how many it holds.
     FixesCount(usize),
-    /// Sidebar entry of the settings tab.
-    Section(SettingsSection),
-    /// Title of a group of sections in the sidebar of the settings tab.
-    SidebarGroup(SidebarGroup),
-    /// Title of a group of settings fields.
-    SettingsGroup(SettingsGroup),
-    /// Label of a settings field.
-    Field(SettingsField),
-    /// Line under a settings field: what it does and its default.
-    FieldHint(SettingsField),
-    /// Font family choice that leaves `font.family` empty.
-    SystemMonospace,
-    /// Screen choice under the mouse cursor (`quick_terminal.screen = "active"`).
-    ActiveScreen,
-    /// Primary screen choice (`quick_terminal.screen = "primary"`).
-    PrimaryScreen,
-    /// Profile choice that leaves `profiles.default` empty.
-    NoProfile,
-    /// Heading of the unknown keys of the file.
-    UnknownKeys,
-    /// An unknown key of the file and its 1-based line.
-    KeyAtLine {
-        key: String,
-        line: usize,
-    },
-    /// Note shown when the file cannot be parsed and the settings are disabled.
-    FixFileByHand,
-    /// Why the quick terminal section is disabled under Wayland.
-    QuickTerminalUnavailableOnWayland,
-    /// Why the other quick terminal settings are disabled while it is turned off, and
-    /// when turning it on applies.
-    QuickTerminalDisabled,
-    /// An error writing the file, as written.
-    CannotSave(String),
-    /// A number field holds text that is not a number.
-    /// The entry of an effect list for a user shader.
-    EffectFile,
-    NotAShaderFile,
-    /// Link of the effects section to the guide.
-    EffectsGuide,
-    NotANumber,
-    /// An integer field holds a fractional number.
-    NotAWholeNumber,
-    /// A number field is below its minimum.
-    AtLeast(f64),
-    /// A number field is above its maximum.
-    AtMost(f64),
     /// A duration below a minute, in seconds (`42 s`).
     DurationSeconds(u64),
     /// A duration below an hour, in minutes and seconds (`2 min 13 s`).
@@ -1555,88 +732,10 @@ pub enum Msg {
     /// Button of the export window saving to a file.
     ExportSave,
     ExportSaveFailed(String),
-    /// Button setting the shortcut of an empty shortcut field.
-    AddShortcut,
-    /// Tooltip of the button adding a shortcut to an action.
-    AddShortcutHint,
-    /// Button capturing a new shortcut in place of the current one.
-    ChangeShortcut,
-    /// Tooltip of the button removing a shortcut.
-    RemoveShortcut,
-    /// An action without shortcut.
-    NoShortcut,
-    /// Shown while the next key press is captured as a shortcut.
-    PressShortcut,
-    PressKeys,
-    /// A captured shortcut (its key names) is bound to this other action (its label).
-    AlreadyUsedBy {
-        shortcut: String,
-        action: String,
-    },
-    /// A captured shortcut (its key names) overlaps the sequence `other`: one starts
-    /// the other.
-    SequenceConflict {
-        shortcut: String,
-        other: String,
-    },
     /// Button binding a captured shortcut over the other action.
     Replace,
-    /// Hint of the field filtering the shortcuts list by action name.
-    FilterActions,
-    /// No action name contains the filter text.
-    NoActionMatches,
-    /// Button capturing a shortcut to find the actions bound to it.
-    SearchShortcut,
-    /// No action is bound to the shortcut searched for.
-    NoActionForShortcut,
     /// Name of a group of actions in the shortcuts list.
     ActionGroup(ActionGroup),
-    /// Heading of a group of actions: its name and the count of its shortcuts.
-    ActionGroupCount {
-        group: ActionGroup,
-        count: usize,
-    },
-    /// Button unfolding every group of the shortcuts list.
-    /// Title of the shortcuts list, under the keyboard settings.
-    ShortcutsTitle,
-    UnfoldAll,
-    /// Button folding every group of the shortcuts list.
-    FoldAll,
-    // Theme editor of the settings tab.
-    /// Heading of the theme editor block.
-    ThemeEditor,
-    /// What the theme editor is for, under its heading.
-    ThemeEditorIntro,
-    /// How to change a color, above the colors.
-    ThemeColorsHint,
-    /// A typed color code is not `#rrggbb`.
-    InvalidHexColor,
-    /// Button opening the user themes folder.
-    OpenThemesFolder,
-    /// Label of the theme editor's theme selector.
-    EditedTheme,
-    /// Button copying the edited theme to a new user theme.
-    Duplicate,
-    /// Button renaming the edited user theme.
-    Rename,
-    /// Button deleting the edited user theme.
-    Delete,
-    /// Label of the name field of a copy or a rename.
-    NewThemeName,
-    /// Button confirming the name of a copy or a rename.
-    Confirm,
-    /// Confirmation of the deletion of this theme.
-    ConfirmDeleteTheme(String),
-    /// Hint shown for a built-in theme, which cannot be changed.
-    BuiltInTheme,
-    /// Checkbox leaving the selection foreground empty.
-    KeepTextColor,
-    /// Heading of a group of colors.
-    ThemeColorGroup(ColorGroup),
-    /// Label of a theme color.
-    ThemeColor(ColorKey),
-    /// Why a theme name is refused.
-    ThemeNameError(NameError),
     /// Hint shown in the command palette's empty search field.
     PalettePlaceholder,
     // Secret command palette entries.
@@ -1687,67 +786,6 @@ pub enum Msg {
     SshKeepCache,
     SshNoTrace,
     SshDisable,
-    SshHostPlaceholder,
-    SshHostAdd,
-    SshHostNew,
-    SshHostRemove,
-    SshHostsEmpty,
-    SshHostsHint,
-    OpenRulesHint,
-    OpenRulesEmpty,
-    OpenRuleExtensions,
-    OpenRuleCommand,
-    OpenRuleMode,
-    OpenRuleAdd,
-    OpenRuleRemove,
-    OpenRuleNeedsExtensions,
-    OpenRuleNeedsCommand,
-    OpenRuleOpenQuote,
-    HintPatternsHint,
-    HintPatternsEmpty,
-    HintPatternName,
-    HintPatternRegex,
-    HintPatternAdd,
-    /// Name of a built-in trigger.
-    TriggerPreset(TriggerPreset),
-    /// What a built-in trigger looks for, under its switch in the settings.
-    TriggerPresetDescription(TriggerPreset),
-    /// What a match of a trigger does, in the settings.
-    TriggerHighlightsMatch(TriggerColor),
-    TriggerHighlightsLine(TriggerColor),
-    TriggerNotifies,
-    TriggerBookmarks,
-    TriggerDoesNothing,
-    TriggersEmpty,
-    TriggersGuide,
-    ConfirmDeleteTrigger(String),
-    TriggerAdd,
-    TriggerEdit,
-    TriggerCustomize,
-    TriggerEditorNew,
-    TriggerEditorExisting,
-    TriggerName,
-    TriggerPattern,
-    TriggerRegex,
-    TriggerCaseSensitive,
-    TriggerInvalidRegex,
-    TriggerHighlight,
-    TriggerHighlightMode(HighlightMode),
-    TriggerColor(TriggerColor),
-    TriggerNotify,
-    TriggerBookmark,
-    TriggerSave,
-    TriggerPreviewTitle,
-    TriggerPreviewCount {
-        count: usize,
-        capped: bool,
-    },
-    TriggerPreviewNone,
-    HintPatternRemove,
-    HintPatternNeedsName,
-    HintPatternNeedsRegex,
-    HintPatternInvalid,
-    HintPatternMatchesEmpty,
     /// Banner of an `ssh` host without command blocks. `reason` is the code sent by the
     /// bootstrap script, `detail` its argument (the shell name).
     SshUnsupported {
@@ -1832,62 +870,9 @@ pub enum Msg {
     ConfigKeyIgnored(String),
     /// Action of that banner: opens the settings.
     ViewSettings,
-    // Settings lists.
-    /// An entry of a choice list of the settings, for the value it writes.
-    Choice(ChoiceMsg),
+    /// The texts of the settings tab.
+    Settings(SettingsMsg),
 }
-
-/// A value of a choice list of the settings, shown by its label rather than by the
-/// value written to the file.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum ChoiceMsg {
-    /// A language is shown by its name in itself, the same in every language; `auto`
-    /// is translated.
-    Language(Language),
-    CursorShape(CursorShape),
-    TabPosition(TabPosition),
-    StartupMode(StartupMode),
-    WindowStartup(WindowStartup),
-    UpdateInterval(UpdateInterval),
-    QuickTerminalEdge(QuickTerminalEdge),
-    OnClose(OnClose),
-    ProgramWrite(ProgramWrite),
-    SshMode(SshMode),
-    OpenMode(OpenMode),
-    /// A built-in effect, `None` for no effect.
-    Effect(Option<BuiltinEffect>),
-    WindowScope(WindowScope),
-    AiProviderType(AiProviderType),
-    AiPreview(AiPreview),
-    AiAuth(AiAuth),
-}
-
-macro_rules! choice_from {
-    ($($kind:ident),*) => {
-        $(impl From<$kind> for ChoiceMsg {
-            fn from(value: $kind) -> Self {
-                ChoiceMsg::$kind(value)
-            }
-        })*
-    };
-}
-choice_from!(
-    Language,
-    CursorShape,
-    TabPosition,
-    StartupMode,
-    WindowStartup,
-    UpdateInterval,
-    QuickTerminalEdge,
-    OnClose,
-    ProgramWrite,
-    SshMode,
-    OpenMode,
-    WindowScope,
-    AiProviderType,
-    AiPreview,
-    AiAuth
-);
 
 /// Every language, in [`Lang`] order.
 pub const LANGS: [Lang; 7] = [
@@ -2249,7 +1234,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
     let id = match msg {
         Msg::ToggleAssistant => "toggle-assistant",
         Msg::Assistant(msg) => msg.fluent(&mut args),
-        Msg::AiSettings(text) => ai_key(*text),
+        Msg::Settings(msg) => msg.fluent(&mut args),
         Msg::Copy => "copy",
         Msg::CreateTrigger => "create-trigger",
         Msg::Paste => "paste",
@@ -2355,75 +1340,8 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::RestoreLastSession => "restore-last-session",
         Msg::EmptyWindow => "empty-window",
         Msg::LayoutTag => "layout-tag",
-        Msg::NoLayout => "no-layout",
         Msg::SnippetPopupKeys => "snippet-popup-keys",
         Msg::SnippetGlobal => "snippet-global",
-        Msg::Add => "add",
-        Msg::Remove => "remove",
-        Msg::SnippetsGlobalRoot => "snippets-global-root",
-        Msg::SnippetsProjectRoot(name) => {
-            args.set("name", name.as_str());
-            "snippets-project-root"
-        }
-        Msg::SnippetsAddFolder => "snippets-add-folder",
-        Msg::SnippetsAddFolderHint => "snippets-add-folder-hint",
-        Msg::SnippetsFolderMissing => "snippets-folder-missing",
-        Msg::SnippetsCreateProjectDir => "snippets-create-project-dir",
-        Msg::SnippetsNewCategory => "snippets-new-category",
-        Msg::SnippetsSubcategory => "snippets-subcategory",
-        Msg::SnippetsNoCategory => "snippets-no-category",
-        Msg::SnippetsSearch => "snippets-search",
-        Msg::SnippetsMove => "snippets-move",
-        Msg::SnippetsWarnings => "snippets-warnings",
-        Msg::SnippetsAdvanced => "snippets-advanced",
-        Msg::SnippetsNewSnippet => "snippets-new-snippet",
-        Msg::SnippetsNameInvalid => "snippets-name-invalid",
-        Msg::SnippetsNameTaken => "snippets-name-taken",
-        Msg::SnippetsConfirmDelete(name) => {
-            args.set("name", name.as_str());
-            "snippets-confirm-delete"
-        }
-        Msg::SnippetsEmpty => "snippets-empty",
-        Msg::LayoutEditor(label) => {
-            args.set("label", label.key());
-            "layout-editor"
-        }
-        Msg::ConfirmDeleteLayout(name) => {
-            args.set("name", name.as_str());
-            "confirm-delete-layout"
-        }
-        Msg::ProfileEditor(label) => {
-            args.set("label", label.key());
-            "profile-editor"
-        }
-        Msg::ConfirmDeleteProfile(name) => {
-            args.set("name", name.clone());
-            "confirm-delete-profile"
-        }
-        Msg::ProfileNameError(error) => {
-            args.set("error", name_error_key(*error));
-            "profile-name-error"
-        }
-        Msg::SnippetLabel(label) => {
-            args.set("label", label.key());
-            "snippet-label"
-        }
-        Msg::SnippetHint(hint) => {
-            args.set("hint", hint.key());
-            "snippet-hint"
-        }
-        Msg::SnippetSave => "snippet-save",
-        Msg::Edit => "edit",
-        Msg::SnippetParamsHint => "snippet-params-hint",
-        Msg::SnippetNoticeDuplicate(name) => {
-            args.set("name", name.as_str());
-            "snippet-notice-duplicate"
-        }
-        Msg::SnippetNoticeUnused { snippet, param } => {
-            args.set("snippet", snippet.as_str());
-            args.set("param", param.as_str());
-            "snippet-notice-unused"
-        }
         Msg::EqualisePanes => "equalise-panes",
         Msg::DetachPane => "detach-pane",
         Msg::RenameTab => "rename-tab",
@@ -2443,7 +1361,6 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             args.set("name", name.as_str());
             "default-profile-entry"
         }
-        Msg::LayoutsAndProfiles => "layouts-and-profiles",
         Msg::ReplaceLayoutTitle(name) => {
             args.set("name", name.as_str());
             "replace-layout-title"
@@ -2501,22 +1418,6 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             "enter-mode"
         }
         Msg::ExitMode => "exit-mode",
-        Msg::ModesTitle => "modes-title",
-        Msg::ModesHint => "modes-hint",
-        Msg::NewMode => "new-mode",
-        Msg::ModeName => "mode-name",
-        Msg::ModeShortcut => "mode-shortcut",
-        Msg::ModeNameError(error) => {
-            args.set("error", name_error_key(*error));
-            "mode-name-error"
-        }
-        Msg::LeaveAfter => "leave-after",
-        Msg::AddModeKey => "add-mode-key",
-        Msg::ConfirmDeleteMode(name) => {
-            args.set("name", name.as_str());
-            "confirm-delete-mode"
-        }
-        Msg::Restore => "restore",
         Msg::TipBadge => "tip-badge",
         Msg::TipTitle(tip) => {
             args.set("tip", tip.id().replace('_', "-"));
@@ -2544,59 +1445,6 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::FixesCount(count) => {
             args.set("count", *count);
             "fixes-count"
-        }
-        Msg::Section(section) => {
-            args.set("section", section_key(*section));
-            "settings-section"
-        }
-        Msg::SidebarGroup(group) => {
-            args.set("group", sidebar_group_key(*group));
-            "settings-sidebar-group"
-        }
-        Msg::SettingsGroup(group) => {
-            args.set("group", group_key(*group));
-            "settings-group"
-        }
-        Msg::Field(field) => {
-            args.set("field", field_key(*field));
-            "settings-field"
-        }
-        Msg::FieldHint(field) => {
-            args.set("field", field_key(*field));
-            if let Some(default) = field_default(*field) {
-                args.set("default", default);
-            }
-            "settings-field-hint"
-        }
-        Msg::SystemMonospace => "system-monospace",
-        Msg::NoProfile => "no-profile",
-        Msg::ActiveScreen => "active-screen",
-        Msg::PrimaryScreen => "primary-screen",
-        Msg::UnknownKeys => "unknown-keys",
-        Msg::KeyAtLine { key, line } => {
-            args.set("key", key.as_str());
-            args.set("line", *line);
-            "key-at-line"
-        }
-        Msg::FixFileByHand => "fix-file-by-hand",
-        Msg::QuickTerminalUnavailableOnWayland => "quick-terminal-unavailable-on-wayland",
-        Msg::QuickTerminalDisabled => "quick-terminal-disabled",
-        Msg::CannotSave(error) => {
-            args.set("error", error.as_str());
-            "cannot-save"
-        }
-        Msg::NotANumber => "not-a-number",
-        Msg::EffectFile => "effect-file",
-        Msg::NotAShaderFile => "not-a-shader-file",
-        Msg::EffectsGuide => "effects-guide",
-        Msg::NotAWholeNumber => "not-a-whole-number",
-        Msg::AtLeast(min) => {
-            args.set("min", *min);
-            "at-least"
-        }
-        Msg::AtMost(max) => {
-            args.set("max", *max);
-            "at-most"
         }
         Msg::DurationSeconds(seconds) => {
             args.set("s", *seconds);
@@ -2651,68 +1499,10 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             args.set("error", error.clone());
             "export-save-failed"
         }
-        Msg::AddShortcut => "add-shortcut",
-        Msg::AddShortcutHint => "add-shortcut-hint",
-        Msg::ChangeShortcut => "change-shortcut",
-        Msg::RemoveShortcut => "remove-shortcut",
-        Msg::NoShortcut => "no-shortcut",
-        Msg::PressShortcut => "press-shortcut",
-        Msg::PressKeys => "press-keys",
-        Msg::AlreadyUsedBy { shortcut, action } => {
-            args.set("shortcut", shortcut.as_str());
-            args.set("action", action.as_str());
-            "already-used-by"
-        }
-        Msg::SequenceConflict { shortcut, other } => {
-            args.set("shortcut", shortcut.as_str());
-            args.set("other", other.as_str());
-            "sequence-conflict"
-        }
         Msg::Replace => "replace",
-        Msg::FilterActions => "filter-actions",
-        Msg::NoActionMatches => "no-action-matches",
-        Msg::SearchShortcut => "search-shortcut",
-        Msg::NoActionForShortcut => "no-action-for-shortcut",
         Msg::ActionGroup(group) => {
             args.set("group", action_group_key(*group));
             "action-group"
-        }
-        Msg::ActionGroupCount { group, count } => {
-            args.set("group", action_group_key(*group));
-            args.set("count", *count);
-            "action-group-count"
-        }
-        Msg::ShortcutsTitle => "settings-shortcuts-title",
-        Msg::UnfoldAll => "unfold-all",
-        Msg::FoldAll => "fold-all",
-        Msg::ThemeEditor => "theme-editor",
-        Msg::ThemeEditorIntro => "theme-editor-intro",
-        Msg::ThemeColorsHint => "theme-colors-hint",
-        Msg::InvalidHexColor => "invalid-hex-color",
-        Msg::OpenThemesFolder => "open-themes-folder",
-        Msg::EditedTheme => "edited-theme",
-        Msg::Duplicate => "duplicate",
-        Msg::Rename => "rename",
-        Msg::Delete => "delete",
-        Msg::NewThemeName => "new-theme-name",
-        Msg::Confirm => "confirm",
-        Msg::ConfirmDeleteTheme(name) => {
-            args.set("name", name.as_str());
-            "confirm-delete-theme"
-        }
-        Msg::BuiltInTheme => "built-in-theme",
-        Msg::KeepTextColor => "keep-text-color",
-        Msg::ThemeColorGroup(group) => {
-            args.set("group", color_group_key(*group));
-            "theme-color-group"
-        }
-        Msg::ThemeColor(key) => {
-            args.set("key", color_key(*key));
-            "theme-color"
-        }
-        Msg::ThemeNameError(error) => {
-            args.set("error", name_error_key(*error));
-            "theme-name-error"
         }
         Msg::PalettePlaceholder => "palette-placeholder",
         Msg::SecretAnswer => "secret-answer",
@@ -2771,91 +1561,6 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::SshKeepCache => "ssh-keep-cache",
         Msg::SshNoTrace => "ssh-no-trace",
         Msg::SshDisable => "ssh-disable",
-        Msg::SshHostPlaceholder => "ssh-host-placeholder",
-        Msg::SshHostAdd => "ssh-host-add",
-        Msg::SshHostNew => "ssh-host-new",
-        Msg::SshHostRemove => "ssh-host-remove",
-        Msg::SshHostsEmpty => "ssh-hosts-empty",
-        Msg::SshHostsHint => "ssh-hosts-hint",
-        Msg::OpenRulesHint => "open-rules-hint",
-        Msg::OpenRulesEmpty => "open-rules-empty",
-        Msg::OpenRuleExtensions => "open-rule-extensions",
-        Msg::OpenRuleCommand => "open-rule-command",
-        Msg::OpenRuleMode => "open-rule-mode",
-        Msg::OpenRuleAdd => "open-rule-add",
-        Msg::OpenRuleRemove => "open-rule-remove",
-        Msg::OpenRuleNeedsExtensions => "open-rule-needs-extensions",
-        Msg::OpenRuleNeedsCommand => "open-rule-needs-command",
-        Msg::OpenRuleOpenQuote => "open-rule-open-quote",
-        Msg::HintPatternsHint => "hint-patterns-hint",
-        Msg::HintPatternsEmpty => "hint-patterns-empty",
-        Msg::HintPatternName => "hint-pattern-name",
-        Msg::HintPatternRegex => "hint-pattern-regex",
-        Msg::HintPatternAdd => "hint-pattern-add",
-        Msg::TriggerPreset(preset) => match preset {
-            TriggerPreset::Errors => "trigger-preset-errors",
-            TriggerPreset::Warnings => "trigger-preset-warnings",
-            TriggerPreset::BuildFinished => "trigger-preset-build-finished",
-            TriggerPreset::Password => "trigger-preset-password",
-        },
-        Msg::TriggerPresetDescription(preset) => {
-            args.set("preset", preset.id());
-            "trigger-preset-description"
-        }
-        Msg::TriggerHighlightsMatch(color) => {
-            args.set("color", color.name());
-            "trigger-highlights-match"
-        }
-        Msg::TriggerHighlightsLine(color) => {
-            args.set("color", color.name());
-            "trigger-highlights-line"
-        }
-        Msg::TriggerNotifies => "trigger-notifies",
-        Msg::TriggerBookmarks => "trigger-bookmarks",
-        Msg::TriggerDoesNothing => "trigger-does-nothing",
-        Msg::TriggersEmpty => "triggers-empty",
-        Msg::TriggersGuide => "triggers-guide",
-        Msg::ConfirmDeleteTrigger(name) => {
-            args.set("name", name.as_str());
-            "confirm-delete-trigger"
-        }
-        Msg::TriggerAdd => "trigger-add",
-        Msg::TriggerEdit => "trigger-edit",
-        Msg::TriggerCustomize => "trigger-customize",
-        Msg::TriggerEditorNew => "trigger-editor-new",
-        Msg::TriggerEditorExisting => "trigger-editor-existing",
-        Msg::TriggerName => "trigger-name",
-        Msg::TriggerPattern => "trigger-pattern",
-        Msg::TriggerRegex => "trigger-regex",
-        Msg::TriggerCaseSensitive => "trigger-case-sensitive",
-        Msg::TriggerInvalidRegex => "trigger-invalid-regex",
-        Msg::TriggerHighlight => "trigger-highlight",
-        Msg::TriggerNotify => "trigger-notify",
-        Msg::TriggerBookmark => "trigger-bookmark",
-        Msg::TriggerSave => "trigger-save",
-        Msg::TriggerPreviewTitle => "trigger-preview-title",
-        Msg::TriggerPreviewNone => "trigger-preview-none",
-        Msg::TriggerHighlightMode(mode) => {
-            args.set("mode", mode.name());
-            "trigger-highlight-mode"
-        }
-        Msg::TriggerColor(color) => {
-            args.set("color", color.name());
-            "trigger-color"
-        }
-        Msg::TriggerPreviewCount { count, capped } => {
-            args.set("count", *count as i64);
-            if *capped {
-                "trigger-preview-capped"
-            } else {
-                "trigger-preview-count"
-            }
-        }
-        Msg::HintPatternRemove => "hint-pattern-remove",
-        Msg::HintPatternNeedsName => "hint-pattern-needs-name",
-        Msg::HintPatternNeedsRegex => "hint-pattern-needs-regex",
-        Msg::HintPatternInvalid => "hint-pattern-invalid",
-        Msg::HintPatternMatchesEmpty => "hint-pattern-matches-empty",
         Msg::SshUnsupported {
             host,
             reason,
@@ -2948,160 +1653,8 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             "config-key-ignored"
         }
         Msg::ViewSettings => "view-settings",
-        Msg::Choice(choice) => choice_fluent(*choice, &mut args),
     };
     (id, args)
-}
-
-/// Fluent identifier of a choice of the settings, its arguments set in `args`.
-#[expect(clippy::too_many_lines, reason = "one arm per message")]
-fn choice_fluent(choice: ChoiceMsg, args: &mut FluentArgs) -> &'static str {
-    match choice {
-        ChoiceMsg::Language(language) => language.lang().map_or("language-auto", language_id),
-        ChoiceMsg::CursorShape(shape) => {
-            args.set(
-                "shape",
-                match shape {
-                    CursorShape::Block => "block",
-                    CursorShape::Beam => "beam",
-                    CursorShape::Underline => "underline",
-                },
-            );
-            "choice-cursor-shape"
-        }
-        ChoiceMsg::TabPosition(position) => {
-            args.set(
-                "side",
-                match position {
-                    TabPosition::Top => "top",
-                    TabPosition::Bottom => "bottom",
-                    TabPosition::Left => "left",
-                    TabPosition::Right => "right",
-                },
-            );
-            "choice-side"
-        }
-        ChoiceMsg::QuickTerminalEdge(edge) => {
-            args.set(
-                "side",
-                match edge {
-                    QuickTerminalEdge::Top => "top",
-                    QuickTerminalEdge::Bottom => "bottom",
-                    QuickTerminalEdge::Left => "left",
-                    QuickTerminalEdge::Right => "right",
-                },
-            );
-            "choice-side"
-        }
-        ChoiceMsg::StartupMode(mode) => {
-            args.set(
-                "mode",
-                match mode {
-                    StartupMode::Default => "default",
-                    StartupMode::Maximized => "maximized",
-                    StartupMode::Remember => "remember",
-                },
-            );
-            "choice-startup-mode"
-        }
-        ChoiceMsg::WindowStartup(mode) => {
-            args.set(
-                "mode",
-                match mode {
-                    WindowStartup::Session => "session",
-                    WindowStartup::Layout => "layout",
-                    WindowStartup::Picker => "picker",
-                    WindowStartup::Fresh => "fresh",
-                },
-            );
-            "choice-window-startup"
-        }
-        ChoiceMsg::AiProviderType(kind) => {
-            args.set("kind", kind.name());
-            "choice-ai-type"
-        }
-        ChoiceMsg::AiPreview(preview) => {
-            args.set("preview", preview.name());
-            "choice-ai-preview"
-        }
-        ChoiceMsg::AiAuth(auth) => {
-            args.set("auth", auth.name());
-            "choice-ai-auth"
-        }
-        ChoiceMsg::SshMode(mode) => {
-            args.set("mode", mode.name());
-            "choice-ssh-mode"
-        }
-        ChoiceMsg::OpenMode(mode) => {
-            let name = OpenMode::VALUES
-                .iter()
-                .find(|(_, value)| *value == mode)
-                .map_or("", |(name, _)| name);
-            args.set("mode", name);
-            "choice-open-mode"
-        }
-        ChoiceMsg::OnClose(choice) => {
-            args.set(
-                "choice",
-                match choice {
-                    OnClose::Ask => "ask",
-                    OnClose::Keep => "keep",
-                    OnClose::Stop => "stop",
-                },
-            );
-            "choice-on-close"
-        }
-        ChoiceMsg::ProgramWrite(choice) => {
-            args.set(
-                "choice",
-                match choice {
-                    ProgramWrite::Allow => "allow",
-                    ProgramWrite::Ask => "ask",
-                    ProgramWrite::Deny => "deny",
-                },
-            );
-            "choice-program-write"
-        }
-        ChoiceMsg::UpdateInterval(interval) => {
-            // Fluent keys cannot start with a digit.
-            args.set(
-                "interval",
-                match interval {
-                    UpdateInterval::Auto => "auto",
-                    UpdateInterval::Hours6 => "hours-6",
-                    UpdateInterval::Hours12 => "hours-12",
-                    UpdateInterval::Hours24 => "hours-24",
-                    UpdateInterval::Days2 => "days-2",
-                    UpdateInterval::Days3 => "days-3",
-                    UpdateInterval::Week1 => "week-1",
-                },
-            );
-            "choice-update-interval"
-        }
-        ChoiceMsg::Effect(effect) => {
-            args.set(
-                "effect",
-                match effect {
-                    None => "off",
-                    Some(BuiltinEffect::Glide) => "glide",
-                    Some(BuiltinEffect::Fade) => "fade",
-                    Some(BuiltinEffect::Crt) => "crt",
-                },
-            );
-            "choice-effect"
-        }
-        ChoiceMsg::WindowScope(scope) => {
-            args.set(
-                "scope",
-                match scope {
-                    WindowScope::Terminal => "terminal",
-                    WindowScope::Interface => "interface",
-                    WindowScope::Window => "window",
-                },
-            );
-            "choice-window-scope"
-        }
-    }
 }
 
 /// Identifier of the name of `lang` in `languages.ftl`.
@@ -3502,224 +2055,6 @@ fn change_key(kind: ChangeType) -> &'static str {
     }
 }
 
-/// Selector key of a settings section in the Fluent files.
-fn group_key(group: SettingsGroup) -> &'static str {
-    match group {
-        SettingsGroup::Startup => "startup",
-        SettingsGroup::Appearance => "appearance",
-        SettingsGroup::Effects => "effects",
-        SettingsGroup::Closing => "closing",
-        SettingsGroup::RemoteControl => "remote-control",
-        SettingsGroup::Clipboard => "clipboard",
-        SettingsGroup::Triggers => "triggers",
-        SettingsGroup::Limits => "limits",
-        SettingsGroup::Display => "display",
-        SettingsGroup::Behavior => "behavior",
-        SettingsGroup::Hosts => "hosts",
-        SettingsGroup::OpenRules => "open-rules",
-        SettingsGroup::HintPatterns => "hint-patterns",
-        SettingsGroup::ProfileList => "profile-list",
-        SettingsGroup::Rules => "rules",
-        SettingsGroup::LayoutList => "layout-list",
-        SettingsGroup::BuiltInTriggers => "built-in-triggers",
-        SettingsGroup::OwnTriggers => "own-triggers",
-        SettingsGroup::Providers => "providers",
-    }
-}
-
-/// Selector key of a group of the settings sidebar in the Fluent files.
-fn sidebar_group_key(group: SidebarGroup) -> &'static str {
-    match group {
-        SidebarGroup::Appearance => "appearance",
-        SidebarGroup::Terminal => "terminal",
-        SidebarGroup::Automation => "automation",
-        SidebarGroup::Sessions => "sessions",
-        SidebarGroup::Application => "application",
-    }
-}
-
-fn section_key(section: SettingsSection) -> &'static str {
-    match section {
-        SettingsSection::Language => "language",
-        SettingsSection::Font => "font",
-        SettingsSection::Window => "window",
-        SettingsSection::Scrollback => "scrollback",
-        SettingsSection::Cursor => "cursor",
-        SettingsSection::Effects => "effects",
-        SettingsSection::Selection => "selection",
-        SettingsSection::Links => "links",
-        SettingsSection::Hints => "hints",
-        SettingsSection::Tabs => "tabs",
-        SettingsSection::Theme => "theme",
-        SettingsSection::Profiles => "profiles",
-        SettingsSection::Layouts => "layouts",
-        SettingsSection::Keyboard => "keyboard",
-        SettingsSection::Notifications => "notifications",
-        SettingsSection::Triggers => "triggers",
-        SettingsSection::QuickTerminal => "quick-terminal",
-        SettingsSection::Assistant => "assistant",
-        SettingsSection::Snippets => "snippets",
-        SettingsSection::Ssh => "ssh",
-        SettingsSection::Updates => "updates",
-        SettingsSection::Help => "help",
-    }
-}
-
-/// The default of a number field, shown in its hint; `None` for the other fields,
-/// whose hint names their default itself.
-fn field_default(field: SettingsField) -> Option<f64> {
-    static DEFAULTS: LazyLock<Config> = LazyLock::new(Config::default);
-    let config = &*DEFAULTS;
-    Some(match field {
-        SettingsField::FontSize => f64::from(config.font.size),
-        SettingsField::WindowWidth => f64::from(config.window.width),
-        SettingsField::WindowHeight => f64::from(config.window.height),
-        SettingsField::Padding => f64::from(config.window.padding),
-        SettingsField::BackgroundOpacity => f64::from(config.window.background_opacity),
-        SettingsField::ScrollbackLines => config.scrollback_lines as f64,
-        SettingsField::NotificationsCommandThreshold => {
-            config.notifications.command_threshold as f64
-        }
-        SettingsField::NotificationsBurstCount => {
-            f64::from(config.notifications.rate_limit.burst_count)
-        }
-        SettingsField::NotificationsPerSecond => {
-            f64::from(config.notifications.rate_limit.per_second)
-        }
-        SettingsField::QuickTerminalSize => f64::from(config.quick_terminal.size),
-        SettingsField::QuickTerminalAnimation => f64::from(config.quick_terminal.animation_ms),
-        SettingsField::KeyboardSequenceTimeout => f64::from(config.keyboard.sequence_timeout_ms),
-        SettingsField::KeyboardKeyHintsDelay => f64::from(config.keyboard.key_hints_delay_ms),
-        _ => return None,
-    })
-}
-
-/// Selector key of a settings field in the Fluent files.
-fn field_key(field: SettingsField) -> &'static str {
-    match field {
-        SettingsField::Language => "language",
-        SettingsField::FontFamily => "font-family",
-        SettingsField::FontSize => "font-size",
-        SettingsField::FontLigatures => "font-ligatures",
-        SettingsField::FontFeatures => "font-features",
-        SettingsField::StartupMode => "startup-mode",
-        SettingsField::WindowWidth => "window-width",
-        SettingsField::WindowHeight => "window-height",
-        SettingsField::Padding => "padding",
-        SettingsField::BackgroundOpacity => "background-opacity",
-        SettingsField::WindowProgress => "window-progress",
-        SettingsField::WindowStartup => "window-startup",
-        SettingsField::DefaultLayout => "default-layout",
-        SettingsField::OnClose => "on-close",
-        SettingsField::RemoteControl => "remote-control",
-        SettingsField::ScrollbackLines => "scrollback-lines",
-        SettingsField::CursorShape => "cursor-shape",
-        SettingsField::CursorBlinking => "cursor-blinking",
-        SettingsField::EffectsCursor => "effects-cursor",
-        SettingsField::EffectsWindow => "effects-window",
-        SettingsField::EffectsWindowScope => "effects-window-scope",
-        SettingsField::EffectsAnimated => "effects-animated",
-        SettingsField::EffectsReducedMotion => "effects-reduced-motion",
-        SettingsField::KeyboardIme => "keyboard-ime",
-        SettingsField::KeyboardSequenceTimeout => "keyboard-sequence-timeout",
-        SettingsField::KeyboardKeyHintsDelay => "keyboard-key-hints-delay",
-        SettingsField::WordSeparators => "word-separators",
-        SettingsField::ProgramWrite => "program-write",
-        SettingsField::ConfirmPaste => "confirm-paste",
-        SettingsField::FilePaths => "file-paths",
-        SettingsField::TabPosition => "tab-position",
-        SettingsField::ThemeFollow => "theme-follow",
-        SettingsField::ThemeName => "theme-name",
-        SettingsField::ThemeLight => "theme-light",
-        SettingsField::ThemeDark => "theme-dark",
-        SettingsField::UpdatesCheck => "updates-check",
-        SettingsField::UpdatesInterval => "updates-interval",
-        SettingsField::UpdatesWhatsNew => "updates-whats-new",
-        SettingsField::NotificationsProgram => "notifications-program",
-        SettingsField::NotificationsCommandFinished => "notifications-command-finished",
-        SettingsField::NotificationsCommandThreshold => "notifications-command-threshold",
-        SettingsField::NotificationsBell => "notifications-bell",
-        SettingsField::NotificationsBurstCount => "notifications-burst-count",
-        SettingsField::NotificationsPerSecond => "notifications-per-second",
-        SettingsField::QuickTerminalEnabled => "quick-terminal-enabled",
-        SettingsField::QuickTerminalHotkey => "quick-terminal-hotkey",
-        SettingsField::QuickTerminalEdge => "quick-terminal-edge",
-        SettingsField::QuickTerminalSize => "quick-terminal-size",
-        SettingsField::QuickTerminalScreen => "quick-terminal-screen",
-        SettingsField::QuickTerminalAnimation => "quick-terminal-animation",
-        SettingsField::QuickTerminalHideOnFocusLoss => "quick-terminal-hide-on-focus-loss",
-        SettingsField::QuickTerminalAutostart => "quick-terminal-autostart",
-        SettingsField::SnippetsProject => "snippets-project",
-        SettingsField::SshIntegration => "ssh-integration",
-        SettingsField::DefaultProfile => "default-profile",
-        SettingsField::HelpTips => "help-tips",
-        SettingsField::AiEnabled => "ai-enabled",
-        SettingsField::AiProvider => "ai-provider",
-    }
-}
-
-/// Fluent identifier of a text of the providers of the assistant.
-fn ai_key(text: AiText) -> &'static str {
-    match text {
-        AiText::FirstProvider => "settings-ai-first-provider",
-        AiText::LastUsedProvider => "settings-ai-last-used-provider",
-        AiText::ProvidersHint => "settings-ai-providers-hint",
-        AiText::NoProviders => "settings-ai-no-providers",
-        AiText::NewProvider => "settings-ai-new-provider",
-        AiText::Name => "settings-ai-name",
-        AiText::NameHint => "settings-ai-name-hint",
-        AiText::NameTaken => "settings-ai-name-taken",
-        AiText::Type => "settings-ai-type",
-        AiText::TypeHint => "settings-ai-type-hint",
-        AiText::Model => "settings-ai-model",
-        AiText::ModelHint => "settings-ai-model-hint",
-        AiText::ModelHintClaude => "settings-ai-model-hint-claude",
-        AiText::ModelHintCodex => "settings-ai-model-hint-codex",
-        AiText::ModelsLoad => "settings-ai-models-load",
-        AiText::ModelsLoading => "settings-ai-models-loading",
-        AiText::ModelsFilter => "settings-ai-models-filter",
-        AiText::ModelsEmpty => "settings-ai-models-empty",
-        AiText::ModelsNoMatch => "settings-ai-models-no-match",
-        AiText::Address => "settings-ai-address",
-        AiText::AddressHint => "settings-ai-address-hint",
-        AiText::KeyVariable => "settings-ai-key-variable",
-        AiText::KeyVariableHint => "settings-ai-key-variable-hint",
-        AiText::Auth => "settings-ai-auth",
-        AiText::AuthHint => "settings-ai-auth-hint",
-        AiText::Headers => "settings-ai-headers",
-        AiText::HeadersHint => "settings-ai-headers-hint",
-        AiText::HeaderName => "settings-ai-header-name",
-        AiText::HeaderValue => "settings-ai-header-value",
-        AiText::HeaderAdd => "settings-ai-header-add",
-        AiText::HeaderRemove => "settings-ai-header-remove",
-        AiText::HeaderSecret => "settings-ai-header-secret",
-        AiText::HeaderStored => "settings-ai-header-stored",
-        AiText::Offered => "settings-ai-offered",
-        AiText::OfferedHint => "settings-ai-offered-hint",
-        AiText::OfferedAdd => "settings-ai-offered-add",
-        AiText::OfferedImages => "settings-ai-offered-images",
-        AiText::Key => "settings-ai-key",
-        AiText::KeyHint => "settings-ai-key-hint",
-        AiText::KeyPlaceholder => "settings-ai-key-placeholder",
-        AiText::KeyRemove => "settings-ai-key-remove",
-        AiText::KeyStored => "settings-ai-key-stored",
-        AiText::KeyRemoved => "settings-ai-key-removed",
-        AiText::UseVariable => "settings-ai-use-variable",
-        AiText::Command => "settings-ai-command",
-        AiText::CommandHint => "settings-ai-command-hint",
-        AiText::Preview => "settings-ai-preview",
-        AiText::PreviewHint => "settings-ai-preview-hint",
-        AiText::Save => "settings-ai-save",
-        AiText::Delete => "settings-ai-delete",
-        AiText::DeleteConfirm => "settings-ai-delete-confirm",
-        AiText::Cancel => "settings-ai-cancel",
-        AiText::Test => "settings-ai-test",
-        AiText::TestHint => "settings-ai-test-hint",
-        AiText::Testing => "settings-ai-testing",
-        AiText::TestOk => "settings-ai-test-ok",
-    }
-}
-
 /// Selector key of a group of actions in the Fluent files.
 fn action_group_key(group: ActionGroup) -> &'static str {
     match group {
@@ -3730,62 +2065,6 @@ fn action_group_key(group: ActionGroup) -> &'static str {
         ActionGroup::Scroll => "scroll",
         ActionGroup::Font => "font",
         ActionGroup::Application => "application",
-    }
-}
-
-/// Selector key of a group of theme colors in the Fluent files.
-fn color_group_key(group: ColorGroup) -> &'static str {
-    match group {
-        ColorGroup::Terminal => "terminal",
-        ColorGroup::Normal => "normal",
-        ColorGroup::Bright => "bright",
-        ColorGroup::Interface => "interface",
-    }
-}
-
-/// Selector key of a theme color in the Fluent files.
-fn color_key(key: ColorKey) -> &'static str {
-    match key {
-        ColorKey::Foreground => "foreground",
-        ColorKey::Background => "background",
-        ColorKey::Cursor => "cursor",
-        ColorKey::CursorText => "cursor-text",
-        ColorKey::SelectionBackground => "selection-background",
-        ColorKey::SelectionForeground => "selection-foreground",
-        ColorKey::NormalBlack => "normal-black",
-        ColorKey::NormalRed => "normal-red",
-        ColorKey::NormalGreen => "normal-green",
-        ColorKey::NormalYellow => "normal-yellow",
-        ColorKey::NormalBlue => "normal-blue",
-        ColorKey::NormalMagenta => "normal-magenta",
-        ColorKey::NormalCyan => "normal-cyan",
-        ColorKey::NormalWhite => "normal-white",
-        ColorKey::BrightBlack => "bright-black",
-        ColorKey::BrightRed => "bright-red",
-        ColorKey::BrightGreen => "bright-green",
-        ColorKey::BrightYellow => "bright-yellow",
-        ColorKey::BrightBlue => "bright-blue",
-        ColorKey::BrightMagenta => "bright-magenta",
-        ColorKey::BrightCyan => "bright-cyan",
-        ColorKey::BrightWhite => "bright-white",
-        ColorKey::TabBarBackground => "tab-bar-background",
-        ColorKey::TabActiveBackground => "tab-active-background",
-        ColorKey::TabActiveText => "tab-active-text",
-        ColorKey::TabInactiveText => "tab-inactive-text",
-        ColorKey::PaneBorder => "pane-border",
-        ColorKey::PaneBroadcast => "pane-broadcast",
-        ColorKey::PaletteBackground => "palette-background",
-        ColorKey::PaletteText => "palette-text",
-        ColorKey::PaletteMatch => "palette-match",
-        ColorKey::PaletteSelectionBackground => "palette-selection-background",
-        ColorKey::BannerBackground => "banner-background",
-        ColorKey::BannerText => "banner-text",
-        ColorKey::SearchMatchBackground => "search-match-background",
-        ColorKey::SearchCurrentBackground => "search-current-background",
-        ColorKey::HintLabelForeground => "hint-label-foreground",
-        ColorKey::HintLabelBackground => "hint-label-background",
-        ColorKey::HintTargetBackground => "hint-target-background",
-        ColorKey::HintCheckedBackground => "hint-checked-background",
     }
 }
 

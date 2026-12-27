@@ -9,7 +9,7 @@ use winit::keyboard::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey};
 
 use super::model::{LoadErrors, Value};
 use crate::config::Config;
-use crate::i18n::{SettingsGroup, SnippetHint, SnippetLabel};
+use crate::i18n::{SettingsGroup, SettingsMsg, SnippetHint, SnippetLabel};
 use crate::renderer::egui_layer::visuals;
 use crate::settings::trigger_editor::{PreviewSource, Target, TriggerEditor};
 use crate::theme::appearance::Appearance;
@@ -740,7 +740,10 @@ fn the_sidebar_rows_show_an_icon_column_then_the_name() {
     let mut name_lefts = Vec::new();
     for section in SettingsSection::ALL {
         let icon = ink_of(&shapes, &section_icon(section).to_string());
-        let name = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::Section(section)));
+        let name = rect_of(
+            &texts,
+            &i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::Section(section))),
+        );
         assert!(
             icon.right() <= name.left(),
             "{section:?}: {icon:?} vs {name:?}"
@@ -772,14 +775,16 @@ fn each_sidebar_group_has_a_small_title_above_its_sections() {
     let texts = drawn_texts(&output);
     let mut above = f32::NEG_INFINITY;
     for group in SidebarGroup::ALL {
-        let title = i18n::text(Lang::De, &Msg::SidebarGroup(group)).into_string();
+        let title =
+            i18n::text(Lang::De, &Msg::Settings(SettingsMsg::SidebarGroup(group))).into_string();
         let shape = text_shape(&output, &title);
         assert_eq!(shape.galley.rows.len(), 1, "{title:?}");
         let title = rect_of(&texts, &title);
         assert!(title.top() > above, "{group:?}: {title:?}");
         above = title.bottom();
         for &section in group.sections() {
-            let name = i18n::text(Lang::De, &Msg::Section(section)).into_string();
+            let name =
+                i18n::text(Lang::De, &Msg::Settings(SettingsMsg::Section(section))).into_string();
             let name_shape = text_shape(&output, &name);
             let size =
                 |text: &egui::epaint::TextShape| text.galley.job.sections[0].format.font_id.size;
@@ -807,7 +812,10 @@ fn a_click_on_a_group_title_changes_nothing() {
     output.textures_delta.clear();
     let pos = rect_of(
         &drawn_texts(&output),
-        &i18n::text(Lang::Fr, &Msg::SidebarGroup(SidebarGroup::Terminal)),
+        &i18n::text(
+            Lang::Fr,
+            &Msg::Settings(SettingsMsg::SidebarGroup(SidebarGroup::Terminal)),
+        ),
     )
     .center();
     let button = |pressed| egui::Event::PointerButton {
@@ -835,7 +843,11 @@ fn the_sidebar_icons_are_twice_the_text_and_centered_on_the_names() {
         view.show(ui, Lang::Fr, &model);
     });
     output.textures_delta.clear();
-    let name = i18n::text(Lang::Fr, &Msg::Section(SettingsSection::Cursor)).into_string();
+    let name = i18n::text(
+        Lang::Fr,
+        &Msg::Settings(SettingsMsg::Section(SettingsSection::Cursor)),
+    )
+    .into_string();
     let icon = section_icon(SettingsSection::Cursor).to_string();
     let (name, icon) = (text_shape(&output, &name), text_shape(&output, &icon));
     let size = |text: &egui::epaint::TextShape| text.galley.job.sections[0].format.font_id.size;
@@ -869,7 +881,8 @@ fn the_section_names_fit_one_line_in_every_language() {
         });
         output.textures_delta.clear();
         for section in SettingsSection::ALL {
-            let name = i18n::text(lang, &Msg::Section(section)).into_string();
+            let name =
+                i18n::text(lang, &Msg::Settings(SettingsMsg::Section(section))).into_string();
             let rows = text_shape(&output, &name).galley.rows.len();
             assert_eq!(rows, 1, "{lang:?}: {name:?}");
         }
@@ -895,7 +908,11 @@ fn a_low_window_keeps_the_version_below_the_sections() {
         if let Shape::Text(text) = &clipped.shape
             && text.pos.x < SIDEBAR_WIDTH
             && text.galley.text()
-                == i18n::text(Lang::Fr, &Msg::Section(SettingsSection::Language)).into_string()
+                == i18n::text(
+                    Lang::Fr,
+                    &Msg::Settings(SettingsMsg::Section(SettingsSection::Language)),
+                )
+                .into_string()
         {
             assert!(
                 clipped.clip_rect.bottom() <= version.top(),
@@ -931,7 +948,10 @@ fn a_click_at_the_right_end_of_a_row_opens_its_section() {
     output.textures_delta.clear();
     let name = rect_of(
         &drawn_texts(&output),
-        &i18n::text(Lang::Fr, &Msg::Section(SettingsSection::Cursor)),
+        &i18n::text(
+            Lang::Fr,
+            &Msg::Settings(SettingsMsg::Section(SettingsSection::Cursor)),
+        ),
     );
     let pos = Pos2::new(SIDEBAR_WIDTH - 12.0, name.center().y);
     let button = |pressed| egui::Event::PointerButton {
@@ -1295,26 +1315,37 @@ fn the_file_paths_switch_heads_the_open_rules_which_stay_editable_when_off() {
     let toml = "[links]\nfile_paths = false\n\
                     open = [{ extensions = [\"md\"], command = \"nvim {file}\" }]\n";
     let (texts, _) = section_texts(View::default(), SettingsSection::Links, toml);
-    let switch = rect_of(&texts, &french(Msg::Field(Field::FilePaths)));
-    let explained = rect_of(&texts, &french(Msg::FieldHint(Field::FilePaths)));
+    let switch = rect_of(
+        &texts,
+        &french(Msg::Settings(SettingsMsg::Field(Field::FilePaths))),
+    );
+    let explained = rect_of(
+        &texts,
+        &french(Msg::Settings(SettingsMsg::FieldHint(Field::FilePaths))),
+    );
     let title = rect_of(
         &texts,
-        &french(Msg::SettingsGroup(SettingsGroup::OpenRules)),
+        &french(Msg::Settings(SettingsMsg::SettingsGroup(
+            SettingsGroup::OpenRules,
+        ))),
     );
-    let add = rect_of(&texts, &french(Msg::OpenRuleAdd));
+    let add = rect_of(&texts, &french(Msg::Settings(SettingsMsg::OpenRuleAdd)));
     assert!(switch.bottom() <= explained.top());
     assert!(explained.bottom() < title.top());
     for header in [
-        Msg::OpenRuleExtensions,
-        Msg::OpenRuleCommand,
-        Msg::OpenRuleMode,
+        Msg::Settings(SettingsMsg::OpenRuleExtensions),
+        Msg::Settings(SettingsMsg::OpenRuleCommand),
+        Msg::Settings(SettingsMsg::OpenRuleMode),
     ] {
         let header = rect_of(&texts, &french(header));
         assert!(title.bottom() <= header.top() && header.bottom() < add.top());
     }
     let extensions = rect_of(&texts, "md");
     let command = rect_of(&texts, "nvim {file}");
-    let mode = rect_of(&texts, &french(Msg::Choice(OpenMode::Auto.into())));
+    let mode = rect_of(
+        &texts,
+        &french(Msg::Settings(SettingsMsg::Choice(OpenMode::Auto.into()))),
+    );
     let remove = rect_of(&texts, "\u{d7}");
     for cell in [command, mode, remove] {
         assert!(
@@ -1324,7 +1355,10 @@ fn the_file_paths_switch_heads_the_open_rules_which_stay_editable_when_off() {
     }
     assert!(extensions.right() < command.left() && command.right() < mode.left());
     assert!(mode.right() < remove.left());
-    assert_eq!(count(&texts, &french(Msg::OpenRulesEmpty)), 0);
+    assert_eq!(
+        count(&texts, &french(Msg::Settings(SettingsMsg::OpenRulesEmpty))),
+        0
+    );
 }
 
 #[test]
@@ -1361,10 +1395,15 @@ fn the_hint_patterns_table_has_one_line_per_pattern() {
     let (texts, _) = section_texts(View::default(), SettingsSection::Hints, toml);
     let title = rect_of(
         &texts,
-        &french(Msg::SettingsGroup(SettingsGroup::HintPatterns)),
+        &french(Msg::Settings(SettingsMsg::SettingsGroup(
+            SettingsGroup::HintPatterns,
+        ))),
     );
-    let add = rect_of(&texts, &french(Msg::HintPatternAdd));
-    for header in [Msg::HintPatternName, Msg::HintPatternRegex] {
+    let add = rect_of(&texts, &french(Msg::Settings(SettingsMsg::HintPatternAdd)));
+    for header in [
+        Msg::Settings(SettingsMsg::HintPatternName),
+        Msg::Settings(SettingsMsg::HintPatternRegex),
+    ] {
         let header = rect_of(&texts, &french(header));
         assert!(title.bottom() <= header.top() && header.bottom() < add.top());
     }
@@ -1378,10 +1417,22 @@ fn the_hint_patterns_table_has_one_line_per_pattern() {
         );
     }
     assert!(name.right() < regex.left() && regex.right() < remove.left());
-    assert_eq!(count(&texts, &french(Msg::HintPatternsEmpty)), 0);
+    assert_eq!(
+        count(
+            &texts,
+            &french(Msg::Settings(SettingsMsg::HintPatternsEmpty))
+        ),
+        0
+    );
 
     let (texts, _) = section_texts(View::default(), SettingsSection::Hints, "");
-    assert_eq!(count(&texts, &french(Msg::HintPatternsEmpty)), 1);
+    assert_eq!(
+        count(
+            &texts,
+            &french(Msg::Settings(SettingsMsg::HintPatternsEmpty))
+        ),
+        1
+    );
 }
 
 #[test]
@@ -1412,20 +1463,23 @@ fn the_hint_patterns_fit_the_default_window_in_every_language() {
 
 #[test]
 fn a_links_section_without_rules_says_so() {
-    let empty = i18n::text(Lang::Fr, &Msg::OpenRulesEmpty).into_string();
+    let empty = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::OpenRulesEmpty)).into_string();
     let (texts, _) = section_texts(View::default(), SettingsSection::Links, "");
     assert_eq!(count(&texts, &empty), 1);
 }
 
 #[test]
 fn the_quick_terminal_switch_heads_its_section_above_its_hint() {
-    let switch = i18n::text(Lang::Fr, &Msg::Field(Field::QuickTerminalEnabled));
-    let hint = i18n::text(Lang::Fr, &Msg::QuickTerminalDisabled);
+    let switch = i18n::text(
+        Lang::Fr,
+        &Msg::Settings(SettingsMsg::Field(Field::QuickTerminalEnabled)),
+    );
+    let hint = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::QuickTerminalDisabled));
     let next = model::section_fields(SettingsSection::QuickTerminal)
         .iter()
         .find(|&&field| field != Field::QuickTerminalEnabled)
         .unwrap();
-    let next = i18n::text(Lang::Fr, &Msg::Field(*next));
+    let next = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::Field(*next)));
 
     let (texts, _) = section_texts(View::default(), SettingsSection::QuickTerminal, "");
     assert_eq!(count(&texts, &switch), 1);
@@ -1452,9 +1506,9 @@ fn the_quick_terminal_switch_heads_its_section_above_its_hint() {
 #[test]
 fn the_quick_terminal_switch_explains_itself_between_it_and_the_disabled_hint() {
     let field = Field::QuickTerminalEnabled;
-    let switch = i18n::text(Lang::Fr, &Msg::Field(field));
-    let explained = i18n::text(Lang::Fr, &Msg::FieldHint(field));
-    let disabled = i18n::text(Lang::Fr, &Msg::QuickTerminalDisabled);
+    let switch = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::Field(field)));
+    let explained = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::FieldHint(field)));
+    let disabled = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::QuickTerminalDisabled));
     let (texts, _) = section_texts(View::default(), SettingsSection::QuickTerminal, "");
     assert_eq!(count(&texts, &explained), 1);
     let (switch, explained, disabled) = (
@@ -1507,8 +1561,14 @@ fn each_field_explains_itself_under_its_control_above_the_next_field() {
             for (index, &field) in fields.iter().enumerate() {
                 // The last text of the name: the heading of a one-field section
                 // has it too.
-                let label = last_rect_of(&texts, &i18n::text(Lang::Fr, &Msg::Field(field)));
-                let hint = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::FieldHint(field)));
+                let label = last_rect_of(
+                    &texts,
+                    &i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::Field(field))),
+                );
+                let hint = rect_of(
+                    &texts,
+                    &i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::FieldHint(field))),
+                );
                 // In the right column, under the top of its row.
                 assert!(
                     label.right() < hint.left(),
@@ -1516,7 +1576,10 @@ fn each_field_explains_itself_under_its_control_above_the_next_field() {
                 );
                 assert!(label.top() < hint.top(), "{field:?}: {label:?} vs {hint:?}");
                 if let Some(&next) = fields.get(index + 1) {
-                    let next = last_rect_of(&texts, &i18n::text(Lang::Fr, &Msg::Field(next)));
+                    let next = last_rect_of(
+                        &texts,
+                        &i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::Field(next))),
+                    );
                     assert!(
                         hint.bottom() < next.top(),
                         "{field:?}: {hint:?} vs {next:?}"
@@ -1532,15 +1595,15 @@ fn the_effects_section_stacks_its_lists_its_switches_and_the_guide_link() {
     let text = |msg: Msg| i18n::text(Lang::Fr, &msg);
     let (texts, width) = section_texts(View::default(), SettingsSection::Effects, "");
     let texts = in_section(&texts);
-    let label = |field| last_rect_of(&texts, &text(Msg::Field(field)));
-    let hint = |field| rect_of(&texts, &text(Msg::FieldHint(field)));
+    let label = |field| last_rect_of(&texts, &text(Msg::Settings(SettingsMsg::Field(field))));
+    let hint = |field| rect_of(&texts, &text(Msg::Settings(SettingsMsg::FieldHint(field))));
     let order = [
         label(Field::EffectsCursor),
         label(Field::EffectsWindow),
         label(Field::EffectsWindowScope),
         label(Field::EffectsAnimated),
         label(Field::EffectsReducedMotion),
-        rect_of(&texts, &text(Msg::EffectsGuide)),
+        rect_of(&texts, &text(Msg::Settings(SettingsMsg::EffectsGuide))),
     ];
     for pair in order.windows(2) {
         assert!(pair[0].bottom() < pair[1].top(), "{pair:?}");
@@ -1555,7 +1618,10 @@ fn the_effects_section_stacks_its_lists_its_switches_and_the_guide_link() {
 
 #[test]
 fn the_cursor_and_window_sections_repeat_their_effects_in_a_titled_box() {
-    let title = i18n::text(Lang::Fr, &Msg::SettingsGroup(SettingsGroup::Effects));
+    let title = i18n::text(
+        Lang::Fr,
+        &Msg::Settings(SettingsMsg::SettingsGroup(SettingsGroup::Effects)),
+    );
     for (section, fields) in [
         (SettingsSection::Cursor, &[Field::EffectsCursor][..]),
         (
@@ -1570,7 +1636,10 @@ fn the_cursor_and_window_sections_repeat_their_effects_in_a_titled_box() {
             .find(|frame| frame.top() >= title.bottom())
             .expect("a box under the title");
         for &field in fields {
-            let hint = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::FieldHint(field)));
+            let hint = rect_of(
+                &texts,
+                &i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::FieldHint(field))),
+            );
             assert!(
                 frame.contains_rect(hint),
                 "{field:?}: {hint:?} vs {frame:?}"
@@ -1671,13 +1740,19 @@ fn the_updates_section_ends_with_the_version_log_button_under_its_last_hint() {
     let last = *model::section_fields(SettingsSection::Updates)
         .last()
         .expect("the section has fields");
-    let hint = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::FieldHint(last)));
+    let hint = rect_of(
+        &texts,
+        &i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::FieldHint(last))),
+    );
     let button = rect_of(&texts, &button);
     // Apart from the grid, under every row, on the left edge of the content.
     assert!(hint.bottom() < button.top(), "{hint:?} vs {button:?}");
     let labels = rect_of(
         &texts,
-        &i18n::text(Lang::Fr, &Msg::Field(Field::UpdatesCheck)),
+        &i18n::text(
+            Lang::Fr,
+            &Msg::Settings(SettingsMsg::Field(Field::UpdatesCheck)),
+        ),
     );
     assert!(
         button.left() - labels.left() < 20.0,
@@ -1736,9 +1811,15 @@ fn a_click_on_the_version_log_button_asks_for_the_whole_log() {
 
 #[test]
 fn the_close_setting_shows_its_choice_in_the_window_section_below_the_session_switch() {
-    let label = i18n::text(Lang::Fr, &Msg::Field(Field::OnClose));
-    let session = i18n::text(Lang::Fr, &Msg::Field(Field::WindowStartup));
-    let keep = i18n::text(Lang::Fr, &Msg::Choice(crate::config::OnClose::Keep.into()));
+    let label = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::Field(Field::OnClose)));
+    let session = i18n::text(
+        Lang::Fr,
+        &Msg::Settings(SettingsMsg::Field(Field::WindowStartup)),
+    );
+    let keep = i18n::text(
+        Lang::Fr,
+        &Msg::Settings(SettingsMsg::Choice(crate::config::OnClose::Keep.into())),
+    );
     let config = "[window]\non_close = \"keep\"\n";
     let (texts, _) = section_texts(View::default(), SettingsSection::Window, config);
     assert_eq!(count(&texts, &label), 1);
@@ -1796,7 +1877,10 @@ fn the_notification_limits_fit_the_default_window_in_every_language() {
             texts = drawn_texts(&output);
         }
         let row = |field, value| {
-            let label = rect_of(&texts, &i18n::text(lang, &Msg::Field(field)));
+            let label = rect_of(
+                &texts,
+                &i18n::text(lang, &Msg::Settings(SettingsMsg::Field(field))),
+            );
             (label, rect_of(&texts, value))
         };
         let rows = [
@@ -2371,10 +2455,16 @@ fn each_group_is_a_titled_box_holding_its_fields_with_aligned_controls() {
         assert_eq!(boxes.len(), groups.len(), "{section:?}: {boxes:?}");
         let mut hint_lefts = Vec::new();
         for (&(title, fields), &frame) in groups.iter().zip(&boxes) {
-            let title = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::SettingsGroup(title)));
+            let title = rect_of(
+                &texts,
+                &i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::SettingsGroup(title))),
+            );
             assert!(title.bottom() <= frame.top(), "{title:?} vs {frame:?}");
             for &field in fields {
-                let hint = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::FieldHint(field)));
+                let hint = rect_of(
+                    &texts,
+                    &i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::FieldHint(field))),
+                );
                 assert!(
                     frame.contains_rect(hint),
                     "{field:?}: {hint:?} vs {frame:?}"
@@ -2404,7 +2494,10 @@ fn a_section_with_one_group_is_one_box_without_a_title() {
         assert!(!boxes.is_empty(), "{section:?}");
         let (texts, frame) = (self::boxes(section).0, boxes[0]);
         for &field in model::section_fields(section) {
-            let hint = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::FieldHint(field)));
+            let hint = rect_of(
+                &texts,
+                &i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::FieldHint(field))),
+            );
             assert!(
                 frame.contains_rect(hint),
                 "{field:?}: {hint:?} vs {frame:?}"
@@ -2416,10 +2509,16 @@ fn a_section_with_one_group_is_one_box_without_a_title() {
 #[test]
 fn the_quick_terminal_switch_and_the_effects_link_stay_outside_the_boxes() {
     let (texts, frames) = boxes(SettingsSection::QuickTerminal);
-    let switch = i18n::text(Lang::Fr, &Msg::Field(Field::QuickTerminalEnabled));
+    let switch = i18n::text(
+        Lang::Fr,
+        &Msg::Settings(SettingsMsg::Field(Field::QuickTerminalEnabled)),
+    );
     assert!(rect_of(&texts, &switch).bottom() < frames[0].top());
     let (texts, frames) = boxes(SettingsSection::Effects);
-    let link = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::EffectsGuide));
+    let link = rect_of(
+        &texts,
+        &i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::EffectsGuide)),
+    );
     assert!(frames[0].bottom() < link.top(), "{link:?} vs {frames:?}");
 }
 
@@ -2512,7 +2611,10 @@ fn in_section(texts: &[(String, Rect)]) -> Vec<(String, Rect)> {
 /// counter.
 fn heading(group: ActionGroup, count: usize) -> (String, String) {
     let name = i18n::text(Lang::Fr, &Msg::ActionGroup(group)).into_string();
-    let full = i18n::text(Lang::Fr, &Msg::ActionGroupCount { group, count });
+    let full = i18n::text(
+        Lang::Fr,
+        &Msg::Settings(SettingsMsg::ActionGroupCount { group, count }),
+    );
     let counter = full.strip_prefix(name.as_str()).unwrap().to_owned();
     (name, counter)
 }
@@ -2585,7 +2687,7 @@ fn a_filter_counts_its_results_and_keeps_the_empty_groups() {
         "{texts:?}"
     );
     assert_eq!(count(&texts, &heading(ActionGroup::Font, 1).1), 1);
-    let no_match = i18n::text(Lang::Fr, &Msg::NoActionMatches);
+    let no_match = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::NoActionMatches));
     assert_eq!(count(&texts, &no_match), 0, "{texts:?}");
 }
 
@@ -2598,7 +2700,10 @@ fn without_result_the_hint_comes_above_the_empty_groups() {
         })
         .0,
     );
-    let no_match = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::NoActionMatches));
+    let no_match = rect_of(
+        &texts,
+        &i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::NoActionMatches)),
+    );
     let tabs = rect_of(&texts, &heading(ActionGroup::Tabs, 0).0);
     assert!(no_match.bottom() <= tabs.top(), "{no_match:?} vs {tabs:?}");
     assert_eq!(
@@ -2611,9 +2716,18 @@ fn without_result_the_hint_comes_above_the_empty_groups() {
 #[test]
 fn the_fold_buttons_sit_at_the_right_of_the_filter_bar() {
     let (texts, screen) = shortcut_texts(View::default());
-    let search = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::SearchShortcut));
-    let unfold = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::UnfoldAll));
-    let fold = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::FoldAll));
+    let search = rect_of(
+        &texts,
+        &i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::SearchShortcut)),
+    );
+    let unfold = rect_of(
+        &texts,
+        &i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::UnfoldAll)),
+    );
+    let fold = rect_of(
+        &texts,
+        &i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::FoldAll)),
+    );
     for button in [unfold, fold] {
         assert!((button.center().y - search.center().y).abs() <= 1.0);
         assert!(button.left() > search.right(), "{button:?} vs {search:?}");
@@ -2624,9 +2738,12 @@ fn the_fold_buttons_sit_at_the_right_of_the_filter_bar() {
 
 #[test]
 fn the_keyboard_settings_sit_above_the_shortcuts_list() {
-    let field = i18n::text(Lang::Fr, &Msg::Field(Field::KeyboardIme));
-    let title = i18n::text(Lang::Fr, &Msg::ShortcutsTitle);
-    let filter = i18n::text(Lang::Fr, &Msg::FilterActions);
+    let field = i18n::text(
+        Lang::Fr,
+        &Msg::Settings(SettingsMsg::Field(Field::KeyboardIme)),
+    );
+    let title = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::ShortcutsTitle));
+    let filter = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::FilterActions));
     let (texts, _) = section_texts(View::default(), SettingsSection::Keyboard, "");
     let texts = in_section(&texts);
     let (field, title, filter) = (
@@ -2726,7 +2843,11 @@ fn a_click_on_a_heading_folds_or_unfolds_its_group() {
     );
     view.unfolded.clear();
     let texts = draw(&mut view, vec![]);
-    let unfold = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::UnfoldAll)).center();
+    let unfold = rect_of(
+        &texts,
+        &i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::UnfoldAll)),
+    )
+    .center();
     for events in click(unfold) {
         draw(&mut view, events);
     }
@@ -2735,7 +2856,11 @@ fn a_click_on_a_heading_folds_or_unfolds_its_group() {
         BTreeSet::from([Group::Actions(ActionGroup::Font)])
     );
     let texts = draw(&mut view, vec![]);
-    let fold = rect_of(&texts, &i18n::text(Lang::Fr, &Msg::FoldAll)).center();
+    let fold = rect_of(
+        &texts,
+        &i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::FoldAll)),
+    )
+    .center();
     for events in click(fold) {
         draw(&mut view, events);
     }
@@ -2865,7 +2990,7 @@ fn the_add_button_becomes_a_cancel_mark_while_capturing() {
     });
     assert_eq!(count(&texts, ADD_MARK), 0, "{texts:?}");
     assert_eq!(count(&texts, CHIP_REMOVE), 1, "{texts:?}");
-    let hint = i18n::text(Lang::Fr, &Msg::PressKeys);
+    let hint = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::PressKeys));
     assert_eq!(count(&texts, &hint), 1, "{texts:?}");
 }
 
@@ -3120,7 +3245,7 @@ fn open_advanced(ctx: &egui::Context, view: &mut View, model: &SettingsModel, la
     let (texts, _) = snippets_texts_in(ctx, view, model, lang);
     let title = rect_of(
         &texts,
-        &i18n::text(lang, &Msg::SnippetsAdvanced).into_string(),
+        &i18n::text(lang, &Msg::Settings(SettingsMsg::SnippetsAdvanced)).into_string(),
     );
     let pos = title.center();
     let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(900.0, 2400.0));
@@ -3176,13 +3301,15 @@ fn the_snippets_section_stacks_the_switch_its_hint_the_location_the_search_and_t
     let (texts, width) = snippets_texts(&mut View::default(), &model, Lang::Fr);
 
     let order = [
-        fr(Msg::Field(Field::SnippetsProject)),
-        fr(Msg::FieldHint(Field::SnippetsProject)),
-        fr(Msg::SnippetsGlobalRoot),
-        fr(Msg::SnippetsNewCategory),
+        fr(Msg::Settings(SettingsMsg::Field(Field::SnippetsProject))),
+        fr(Msg::Settings(SettingsMsg::FieldHint(
+            Field::SnippetsProject,
+        ))),
+        fr(Msg::Settings(SettingsMsg::SnippetsGlobalRoot)),
+        fr(Msg::Settings(SettingsMsg::SnippetsNewCategory)),
         "docker".to_owned(),
         "up".to_owned(),
-        fr(Msg::SnippetsNoCategory),
+        fr(Msg::Settings(SettingsMsg::SnippetsNoCategory)),
         "git".to_owned(),
     ];
     let rects: Vec<Rect> = order.iter().map(|text| rect_of(&texts, text)).collect();
@@ -3194,14 +3321,14 @@ fn the_snippets_section_stacks_the_switch_its_hint_the_location_the_search_and_t
         assert_eq!(count(&texts, text), 1, "{text:?} in {texts:?}");
     }
     assert!(texts.iter().all(|(text, _)| !text.contains(".toml")));
-    assert_eq!(count(&texts, &fr(Msg::Edit)), 2);
+    assert_eq!(count(&texts, &fr(Msg::Settings(SettingsMsg::Edit))), 2);
     // The location selector and the button adding one share a row.
-    let selector = rect_of(&texts, &fr(Msg::SnippetsGlobalRoot));
-    let add = rect_of(&texts, &fr(Msg::SnippetsAddFolder));
+    let selector = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsGlobalRoot)));
+    let add = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsAddFolder)));
     assert!((selector.center().y - add.center().y).abs() < 6.0);
     // The search and the buttons of the root share a row.
-    let new_snippet = rect_of(&texts, &fr(Msg::SnippetsNewSnippet));
-    let new_category = rect_of(&texts, &fr(Msg::SnippetsNewCategory));
+    let new_snippet = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsNewSnippet)));
+    let new_category = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsNewCategory)));
     assert!((new_snippet.center().y - new_category.center().y).abs() < 6.0);
     // Nothing past the window.
     for (text, rect) in &texts {
@@ -3221,12 +3348,12 @@ fn a_folder_the_user_added_can_be_removed_and_the_global_folder_cannot() {
     let mut view = View::default();
     view.snippets.selected = Some(dir.0.join("extra"));
     let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
-    assert_eq!(count(&texts, &fr(Msg::Remove)), 1);
+    assert_eq!(count(&texts, &fr(Msg::Settings(SettingsMsg::Remove))), 1);
     assert_eq!(count(&texts, "extra"), 1);
 
     // The global location is the one shown first, and it has no such button.
     let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
-    assert_eq!(count(&texts, &fr(Msg::Remove)), 0);
+    assert_eq!(count(&texts, &fr(Msg::Settings(SettingsMsg::Remove))), 0);
 }
 
 #[test]
@@ -3261,9 +3388,18 @@ fn an_added_folder_that_is_gone_says_so() {
     let mut view = View::default();
     view.snippets.selected = Some(dir.0.join("gone"));
     let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
-    assert_eq!(count(&texts, &fr(Msg::SnippetsFolderMissing)), 1);
+    assert_eq!(
+        count(
+            &texts,
+            &fr(Msg::Settings(SettingsMsg::SnippetsFolderMissing))
+        ),
+        1
+    );
     // There is nothing to search or to create in it.
-    assert_eq!(count(&texts, &fr(Msg::SnippetsNewSnippet)), 0);
+    assert_eq!(
+        count(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsNewSnippet))),
+        0
+    );
 }
 
 #[test]
@@ -3271,7 +3407,7 @@ fn the_project_folder_is_offered_only_where_the_active_pane_has_none() {
     let dir = SnippetDir::new("create");
     dir.write("plain/x", "");
     dir.write("with/.graphene/snippets/a.toml", "command = \"a\"\n");
-    let button = fr(Msg::SnippetsCreateProjectDir);
+    let button = fr(Msg::Settings(SettingsMsg::SnippetsCreateProjectDir));
     let shown = |active: &str, adding: bool| {
         let model = snippets_model("", &dir, Some(dir.0.join(active)));
         let mut view = View::default();
@@ -3291,13 +3427,22 @@ fn the_field_adding_a_location_opens_under_its_button() {
     let dir = SnippetDir::new("adding");
     let model = snippets_model("", &dir, None);
     let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
-    assert_eq!(count(&texts, &fr(Msg::SnippetsAddFolderHint)), 0);
+    assert_eq!(
+        count(
+            &texts,
+            &fr(Msg::Settings(SettingsMsg::SnippetsAddFolderHint))
+        ),
+        0
+    );
     let mut view = View::default();
     view.snippets.adding = true;
     let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
-    let add = rect_of(&texts, &fr(Msg::SnippetsAddFolder));
-    let field = rect_of(&texts, &fr(Msg::Add));
-    let hint = rect_of(&texts, &fr(Msg::SnippetsAddFolderHint));
+    let add = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsAddFolder)));
+    let field = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::Add)));
+    let hint = rect_of(
+        &texts,
+        &fr(Msg::Settings(SettingsMsg::SnippetsAddFolderHint)),
+    );
     assert!(add.bottom() <= field.top(), "{add:?} vs {field:?}");
     assert!(field.bottom() <= hint.top() + 0.5, "{field:?} vs {hint:?}");
 }
@@ -3314,16 +3459,18 @@ fn what_is_wrong_in_a_file_is_listed_with_its_path_under_the_tree() {
     dir.write("global/d.toml", "command = [");
     let model = snippets_model("", &dir, None);
     let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
-    let duplicate = fr(Msg::SnippetNoticeDuplicate("up".into()));
-    let unused = fr(Msg::SnippetNoticeUnused {
+    let duplicate = fr(Msg::Settings(SettingsMsg::SnippetNoticeDuplicate {
+        name: "up".into(),
+    }));
+    let unused = fr(Msg::Settings(SettingsMsg::SnippetNoticeUnused {
         snippet: "c".into(),
         param: "y".into(),
-    });
-    let heading = rect_of(&texts, &fr(Msg::SnippetsWarnings));
+    }));
+    let heading = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsWarnings)));
     let duplicate_rect = rect_of(&texts, &format!("b.toml: {duplicate}"));
     let unused_rect = rect_of(&texts, &format!("c.toml: {unused}"));
     // Under the tree: after the last snippet, and after the title of the block.
-    let last_snippet = last_rect_of(&texts, &fr(Msg::Edit));
+    let last_snippet = last_rect_of(&texts, &fr(Msg::Settings(SettingsMsg::Edit)));
     assert!(last_snippet.bottom() <= heading.top(), "{last_snippet:?}");
     assert!(heading.bottom() <= duplicate_rect.top());
     assert!(duplicate_rect.bottom() <= unused_rect.top());
@@ -3338,7 +3485,10 @@ fn what_is_wrong_in_a_file_is_listed_with_its_path_under_the_tree() {
     clean.write("global/a.toml", "command = \"1\"\n");
     let model = snippets_model("", &clean, None);
     let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
-    assert_eq!(count(&texts, &fr(Msg::SnippetsWarnings)), 0);
+    assert_eq!(
+        count(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsWarnings))),
+        0
+    );
 }
 
 #[test]
@@ -3365,7 +3515,7 @@ fn a_snippet_form_lists_its_fields_and_the_parameters_of_its_command() {
         SnippetLabel::Description,
         SnippetLabel::Params,
     ]
-    .map(|kind| last_rect_of(&texts, &fr(Msg::SnippetLabel(kind))))
+    .map(|kind| last_rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetLabel(kind)))))
     .to_vec();
     for pair in labels.windows(2) {
         assert!(pair[0].bottom() <= pair[1].top() + 0.5, "{pair:?}");
@@ -3378,10 +3528,10 @@ fn a_snippet_form_lists_its_fields_and_the_parameters_of_its_command() {
     );
     assert!(labels[4].bottom() <= rect_of(&texts, "branch").top());
     // The category is the one the snippet is in: none, here.
-    assert!(count(&texts, &fr(Msg::SnippetsNoCategory)) >= 1);
+    assert!(count(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsNoCategory))) >= 1);
     // The optional fields are folded, under the parameters, above the buttons.
-    let advanced = rect_of(&texts, &fr(Msg::SnippetsAdvanced));
-    let save = rect_of(&texts, &fr(Msg::SnippetSave));
+    let advanced = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsAdvanced)));
+    let save = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetSave)));
     assert!(labels[4].bottom() <= advanced.top());
     assert!(advanced.bottom() <= save.top());
     for kind in [
@@ -3390,11 +3540,18 @@ fn a_snippet_form_lists_its_fields_and_the_parameters_of_its_command() {
         SnippetLabel::Url,
         SnippetLabel::Mail,
     ] {
-        assert_eq!(count(&texts, &fr(Msg::SnippetLabel(kind))), 0, "{kind:?}");
+        assert_eq!(
+            count(&texts, &fr(Msg::Settings(SettingsMsg::SnippetLabel(kind)))),
+            0,
+            "{kind:?}"
+        );
     }
-    assert_eq!(count(&texts, &fr(Msg::SnippetSave)), 1);
+    assert_eq!(
+        count(&texts, &fr(Msg::Settings(SettingsMsg::SnippetSave))),
+        1
+    );
     // The snippet being edited has no row of its own beside the form.
-    assert_eq!(count(&texts, &fr(Msg::Edit)), 0);
+    assert_eq!(count(&texts, &fr(Msg::Settings(SettingsMsg::Edit))), 0);
     for (text, rect) in &texts {
         assert!(rect.right() <= width, "{text:?}: {rect:?}");
     }
@@ -3418,15 +3575,18 @@ fn the_advanced_options_open_under_the_form_in_the_column_of_its_fields() {
     let ctx = context();
     open_advanced(&ctx, &mut view, &model, Lang::Fr);
     let (texts, width) = snippets_texts_in(&ctx, &mut view, &model, Lang::Fr);
-    let name = last_rect_of(&texts, &fr(Msg::SnippetLabel(SnippetLabel::Name)));
-    let advanced = rect_of(&texts, &fr(Msg::SnippetsAdvanced));
+    let name = last_rect_of(
+        &texts,
+        &fr(Msg::Settings(SettingsMsg::SnippetLabel(SnippetLabel::Name))),
+    );
+    let advanced = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsAdvanced)));
     let labels: Vec<Rect> = [
         SnippetLabel::Tags,
         SnippetLabel::Author,
         SnippetLabel::Url,
         SnippetLabel::Mail,
     ]
-    .map(|kind| last_rect_of(&texts, &fr(Msg::SnippetLabel(kind))))
+    .map(|kind| last_rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetLabel(kind)))))
     .to_vec();
     assert!(advanced.bottom() <= labels[0].top());
     for pair in labels.windows(2) {
@@ -3438,7 +3598,7 @@ fn the_advanced_options_open_under_the_form_in_the_column_of_its_fields() {
             .iter()
             .all(|label| (label.left() - name.left()).abs() < 0.5)
     );
-    let save = rect_of(&texts, &fr(Msg::SnippetSave));
+    let save = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetSave)));
     assert!(labels[3].bottom() <= save.top());
     for (text, rect) in &texts {
         assert!(rect.right() <= width, "{text:?}: {rect:?}");
@@ -3453,7 +3613,10 @@ fn a_command_without_parameter_explains_where_they_come_from() {
     let mut view = View::default();
     view.snippets.start_snippet(dir.0.join("global"));
     let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
-    assert_eq!(count(&texts, &fr(Msg::SnippetParamsHint)), 1);
+    assert_eq!(
+        count(&texts, &fr(Msg::Settings(SettingsMsg::SnippetParamsHint))),
+        1
+    );
 }
 
 #[test]
@@ -3467,8 +3630,11 @@ fn a_new_snippet_is_typed_in_the_category_of_the_button_that_opened_it() {
         view.snippets
             .start_snippet(dir.0.join("global").join(anchor));
         let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
-        assert_eq!(count(&texts, &fr(Msg::SnippetSave)), 1);
-        let save = rect_of(&texts, &fr(Msg::SnippetSave));
+        assert_eq!(
+            count(&texts, &fr(Msg::Settings(SettingsMsg::SnippetSave))),
+            1
+        );
+        let save = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetSave)));
         (save, rect_of(&texts, "docker"), rect_of(&texts, "git"))
     };
     let (save, docker, git) = in_docker("docker");
@@ -3479,8 +3645,8 @@ fn a_new_snippet_is_typed_in_the_category_of_the_button_that_opened_it() {
     let mut view = View::default();
     view.snippets.start_snippet(dir.0.join("global"));
     let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
-    let none = rect_of(&texts, &fr(Msg::SnippetsNoCategory));
-    let save = rect_of(&texts, &fr(Msg::SnippetSave));
+    let none = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsNoCategory)));
+    let save = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetSave)));
     assert!(none.bottom() <= save.top());
     assert!(rect_of(&texts, "git").bottom() <= none.top());
 }
@@ -3494,7 +3660,10 @@ fn a_refused_snippet_name_is_shown_in_the_form() {
     view.snippets.start_snippet(dir.0.join("global"));
     view.snippets.draft_error = Some(super::super::snippets::NameProblem::Taken);
     let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
-    assert_eq!(count(&texts, &fr(Msg::SnippetsNameTaken)), 1);
+    assert_eq!(
+        count(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsNameTaken))),
+        1
+    );
 }
 
 #[test]
@@ -3634,25 +3803,41 @@ fn the_search_hides_the_sections_and_the_groups_without_a_match() {
     let ctx = context();
     let mut view = searching(&ctx, &model, SettingsSection::Font);
     let whole = sidebar_texts(&ctx, &mut view, &model);
-    let first_title = rect_of(&whole, &french(Msg::SidebarGroup(SidebarGroup::Appearance)));
+    let first_title = rect_of(
+        &whole,
+        &french(Msg::Settings(SettingsMsg::SidebarGroup(
+            SidebarGroup::Appearance,
+        ))),
+    );
     type_text(&ctx, &mut view, &model, "scrollback.lines");
     let texts = sidebar_texts(&ctx, &mut view, &model);
     for section in SettingsSection::ALL {
         assert_eq!(
-            count(&texts, &french(Msg::Section(section))),
+            count(
+                &texts,
+                &french(Msg::Settings(SettingsMsg::Section(section)))
+            ),
             usize::from(section == SettingsSection::Scrollback),
             "{section:?}"
         );
     }
     for group in SidebarGroup::ALL {
         assert_eq!(
-            count(&texts, &french(Msg::SidebarGroup(group))),
+            count(
+                &texts,
+                &french(Msg::Settings(SettingsMsg::SidebarGroup(group)))
+            ),
             usize::from(group == SidebarGroup::Terminal),
             "{group:?}"
         );
     }
     // The first title shown takes the place of the first group's, without a gap.
-    let title = rect_of(&texts, &french(Msg::SidebarGroup(SidebarGroup::Terminal)));
+    let title = rect_of(
+        &texts,
+        &french(Msg::Settings(SettingsMsg::SidebarGroup(
+            SidebarGroup::Terminal,
+        ))),
+    );
     assert!((title.top() - first_title.top()).abs() < 0.1);
 }
 
@@ -3684,7 +3869,13 @@ fn a_search_without_result_says_so_and_keeps_the_page() {
     let search = rect_of(&texts, "zzzz");
     assert!(message.top() > search.bottom());
     for group in SidebarGroup::ALL {
-        assert_eq!(count(&texts, &french(Msg::SidebarGroup(group))), 0);
+        assert_eq!(
+            count(
+                &texts,
+                &french(Msg::Settings(SettingsMsg::SidebarGroup(group)))
+            ),
+            0
+        );
     }
 }
 
@@ -3809,10 +4000,10 @@ fn the_keyboard_section_highlights_what_the_search_finds() {
     for text in [
         copy,
         french(Msg::ActionGroup(ActionGroup::Clipboard)),
-        french(Msg::LayoutsAndProfiles),
-        french(Msg::ShortcutsTitle),
-        french(Msg::ModesTitle),
-        french(Msg::ModesHint),
+        french(Msg::Settings(SettingsMsg::LayoutsAndProfiles)),
+        french(Msg::Settings(SettingsMsg::ShortcutsTitle)),
+        french(Msg::Settings(SettingsMsg::ModesTitle)),
+        french(Msg::Settings(SettingsMsg::ModesHint)),
         "git".into(),
         "F7".into(),
     ] {
@@ -3988,9 +4179,9 @@ fn the_search_is_highlighted_in_the_names_labels_and_hints() {
     let output = drawn(&ctx, &mut view, &model, 1600.0);
     let parts = highlighted(&output);
     for msg in [
-        Msg::Section(SettingsSection::Theme),
-        Msg::Field(Field::ThemeName),
-        Msg::FieldHint(Field::ThemeName),
+        Msg::Settings(SettingsMsg::Section(SettingsSection::Theme)),
+        Msg::Settings(SettingsMsg::Field(Field::ThemeName)),
+        Msg::Settings(SettingsMsg::FieldHint(Field::ThemeName)),
     ] {
         let text = french(msg);
         let found: Vec<_> = parts.iter().filter(|(_, whole)| *whole == text).collect();
@@ -4003,7 +4194,7 @@ fn the_search_is_highlighted_in_the_names_labels_and_hints() {
     let texts = drawn_texts(&output);
     for &field in model::section_fields(SettingsSection::Theme) {
         if model.visible(field) {
-            rect_of(&texts, &french(Msg::Field(field)));
+            rect_of(&texts, &french(Msg::Settings(SettingsMsg::Field(field))));
         }
     }
     view.search.clear();
@@ -4015,7 +4206,9 @@ fn a_faint_text_is_plain_where_it_is_highlighted() {
     let ctx = marking_context();
     let mut view = view_searching(SettingsSection::Scrollback, "a");
     let output = drawn(&ctx, &mut view, &model(""), 1600.0);
-    let hint = french(Msg::FieldHint(Field::ScrollbackLines));
+    let hint = french(Msg::Settings(SettingsMsg::FieldHint(
+        Field::ScrollbackLines,
+    )));
     let visuals = ctx.global_style().visuals.clone();
     let sections = output
         .shapes
@@ -4055,7 +4248,7 @@ fn a_setting_found_by_its_key_only_has_its_whole_label_highlighted() {
         ),
     ] {
         let mut view = view_searching(section, key);
-        let label = french(Msg::Field(field));
+        let label = french(Msg::Settings(SettingsMsg::Field(field)));
         assert_eq!(
             highlighted(&drawn(&ctx, &mut view, &model(""), 1600.0)),
             [(label.clone(), label)]
@@ -4079,7 +4272,7 @@ fn the_box_titles_are_highlighted() {
         (SettingsSection::Triggers, SettingsGroup::BuiltInTriggers),
         (SettingsSection::Triggers, SettingsGroup::OwnTriggers),
     ] {
-        let title = french(Msg::SettingsGroup(title));
+        let title = french(Msg::Settings(SettingsMsg::SettingsGroup(title)));
         let mut view = view_searching(section, &title);
         let parts = highlighted(&drawn(&ctx, &mut view, &model(""), 1600.0));
         assert!(parts.contains(&(title.clone(), title.clone())), "{parts:?}");
@@ -4142,7 +4335,9 @@ fn the_names_the_user_gave_are_highlighted_in_their_lists() {
 
 #[test]
 fn the_theme_editor_scrolls_to_the_color_found() {
-    let name = french(Msg::ThemeColor(ColorKey::SelectionForeground));
+    let name = french(Msg::Settings(SettingsMsg::ThemeColor(
+        ColorKey::SelectionForeground,
+    )));
     let mut view = view_searching(SettingsSection::Theme, &name);
     let output = drawn(&context(), &mut view, &model(""), LOW);
     let row = last_rect_of(&drawn_texts(&output), &name);
@@ -4292,7 +4487,7 @@ fn the_page_scrolls_to_the_first_match_once_per_search() {
     let ctx = context();
     let mut view = view_searching(SettingsSection::Window, "window.on_close");
     let output = drawn(&ctx, &mut view, &model, LOW);
-    let label = french(Msg::Field(Field::OnClose));
+    let label = french(Msg::Settings(SettingsMsg::Field(Field::OnClose)));
     let shown = |output: &egui::FullOutput| {
         // egui does not draw the texts out of the page.
         drawn_texts(output)
@@ -4339,7 +4534,7 @@ fn clicking_the_window_section_shows(path: &str, field: Field) {
     let output = drawn(&ctx, &mut view, &model, LOW);
     let row = rect_of(
         &drawn_texts(&output),
-        &french(Msg::Section(SettingsSection::Window)),
+        &french(Msg::Settings(SettingsMsg::Section(SettingsSection::Window))),
     );
     let button = |pressed| egui::Event::PointerButton {
         pos: row.center(),
@@ -4363,7 +4558,10 @@ fn clicking_the_window_section_shows(path: &str, field: Field) {
     }
     assert_eq!(view.section, SettingsSection::Window);
     let output = drawn(&ctx, &mut view, &model, LOW);
-    let label = last_rect_of(&drawn_texts(&output), &french(Msg::Field(field)));
+    let label = last_rect_of(
+        &drawn_texts(&output),
+        &french(Msg::Settings(SettingsMsg::Field(field))),
+    );
     assert!(view.scroll > 0.0);
     assert!(
         label.top() > 0.0 && label.bottom() < LOW,
@@ -4500,10 +4698,10 @@ fn a_snippet_shows_its_name_and_its_command_with_its_buttons_on_the_right_of_its
     dir.write("global/docker/up.toml", "command = \"docker compose up\"\n");
     let model = snippets_model("", &dir, Some(dir.0.join("global")));
     let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
-    let none = rect_of(&texts, &fr(Msg::SnippetsNoCategory));
+    let none = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsNoCategory)));
     let name = rect_of(&texts, "Ship");
     let command = rect_of(&texts, "deploy {{env}}");
-    let edit = last_rect_of(&texts, &fr(Msg::Edit));
+    let edit = last_rect_of(&texts, &fr(Msg::Settings(SettingsMsg::Edit)));
     // Under the header of the snippets that are in no category, in its body; the
     // command under the name.
     assert!(none.bottom() <= name.top(), "{none:?} vs {name:?}");
@@ -4514,7 +4712,7 @@ fn a_snippet_shows_its_name_and_its_command_with_its_buttons_on_the_right_of_its
     // The buttons of two snippets of different depth end in the same column.
     let rights: Vec<f32> = texts
         .iter()
-        .filter(|(text, _)| *text == fr(Msg::Edit))
+        .filter(|(text, _)| *text == fr(Msg::Settings(SettingsMsg::Edit)))
         .map(|(_, rect)| rect.right())
         .collect();
     assert_eq!(rights.len(), 2);
@@ -4528,17 +4726,26 @@ fn a_category_has_its_buttons_and_the_one_that_cannot_move_has_no_move_button() 
     let model = snippets_model("", &dir, None);
     let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
     // One category, the root as its parent: it has nowhere to go.
-    assert_eq!(count(&texts, &fr(Msg::SnippetsMove)), 0);
-    for msg in [Msg::SnippetsSubcategory, Msg::Rename] {
+    assert_eq!(
+        count(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsMove))),
+        0
+    );
+    for msg in [
+        Msg::Settings(SettingsMsg::SnippetsSubcategory),
+        Msg::Settings(SettingsMsg::Rename),
+    ] {
         assert_eq!(count(&texts, &fr(msg.clone())), 1, "{msg:?}");
     }
     // Delete: the category and its snippet.
-    assert_eq!(count(&texts, &fr(Msg::Delete)), 2);
+    assert_eq!(count(&texts, &fr(Msg::Settings(SettingsMsg::Delete))), 2);
 
     dir.write("global/git/log.toml", "command = \"git log\"\n");
     let model = snippets_model("", &dir, None);
     let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
-    assert_eq!(count(&texts, &fr(Msg::SnippetsMove)), 2);
+    assert_eq!(
+        count(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsMove))),
+        2
+    );
 }
 
 #[test]
@@ -4553,11 +4760,13 @@ fn moving_a_category_asks_where_with_its_buttons_under_the_category_buttons() {
         .start_moving(&model.snippet_roots()[0], &docker);
     let (texts, width) = snippets_texts(&mut view, &model, Lang::Fr);
     // The picked destination is the other category, shown in the selector.
-    assert_eq!(count(&texts, &fr(Msg::Confirm)), 1);
+    assert_eq!(count(&texts, &fr(Msg::Settings(SettingsMsg::Confirm))), 1);
     // The label of the move row is the "Move" at the left, the buttons are further.
     let ask = texts
         .iter()
-        .filter(|(text, rect)| *text == fr(Msg::SnippetsMove) && rect.left() < 300.0)
+        .filter(|(text, rect)| {
+            *text == fr(Msg::Settings(SettingsMsg::SnippetsMove)) && rect.left() < 300.0
+        })
         .map(|(_, rect)| *rect)
         .next()
         .unwrap();
@@ -4567,7 +4776,7 @@ fn moving_a_category_asks_where_with_its_buttons_under_the_category_buttons() {
         .map(|(_, rect)| *rect)
         .find(|rect| (rect.center().y - ask.center().y).abs() < 6.0);
     assert!(picked.is_some(), "{texts:?}");
-    let rename = rect_of(&texts, &fr(Msg::Rename));
+    let rename = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::Rename)));
     assert!(rename.bottom() <= ask.top());
     for (text, rect) in &texts {
         assert!(rect.right() <= width, "{text:?}: {rect:?}");
@@ -4598,7 +4807,10 @@ fn the_search_keeps_the_matching_snippets_in_open_categories() {
     let mut view = View::default();
     view.snippets.search = "zzz".into();
     let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
-    assert_eq!(count(&texts, &fr(Msg::SnippetsEmpty)), 1);
+    assert_eq!(
+        count(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsEmpty))),
+        1
+    );
 }
 
 #[test]
@@ -4606,9 +4818,18 @@ fn a_location_without_snippet_says_so_and_still_offers_to_create_some() {
     let dir = SnippetDir::new("empty");
     let model = snippets_model("", &dir, None);
     let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
-    assert_eq!(count(&texts, &fr(Msg::SnippetsEmpty)), 1);
-    assert_eq!(count(&texts, &fr(Msg::SnippetsNewCategory)), 1);
-    assert_eq!(count(&texts, &fr(Msg::SnippetsNewSnippet)), 1);
+    assert_eq!(
+        count(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsEmpty))),
+        1
+    );
+    assert_eq!(
+        count(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsNewCategory))),
+        1
+    );
+    assert_eq!(
+        count(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsNewSnippet))),
+        1
+    );
 }
 
 #[test]
@@ -4637,8 +4858,11 @@ fn each_field_of_the_snippet_form_is_explained_under_its_control() {
             (SnippetLabel::Tags, SnippetHint::Tags),
             (SnippetLabel::Mail, SnippetHint::Credits),
         ] {
-            let label_rect = last_rect_of(&texts, &text(Msg::SnippetLabel(label)));
-            let hint_rect = rect_of(&texts, &text(Msg::SnippetHint(hint)));
+            let label_rect = last_rect_of(
+                &texts,
+                &text(Msg::Settings(SettingsMsg::SnippetLabel(label))),
+            );
+            let hint_rect = rect_of(&texts, &text(Msg::Settings(SettingsMsg::SnippetHint(hint))));
             assert!(
                 label_rect.top() <= hint_rect.top(),
                 "{lang:?} {hint:?}: {label_rect:?} vs {hint_rect:?}"
@@ -4712,9 +4936,9 @@ fn the_path_of_the_location_is_small_and_leaves_a_gap_before_the_search() {
     dir.write("global/deploy.toml", SHIP_FILE);
     let model = snippets_model("", &dir, Some(dir.0.join("global")));
     let (texts, _) = snippets_texts(&mut View::default(), &model, Lang::Fr);
-    let selector = rect_of(&texts, &fr(Msg::SnippetsGlobalRoot));
+    let selector = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsGlobalRoot)));
     let path = rect_of(&texts, "~/global");
-    let buttons = rect_of(&texts, &fr(Msg::SnippetsNewCategory));
+    let buttons = rect_of(&texts, &fr(Msg::Settings(SettingsMsg::SnippetsNewCategory)));
     assert!(selector.bottom() <= path.top(), "{selector:?} vs {path:?}");
     assert!(
         buttons.top() - path.bottom() >= 8.0,
@@ -4727,23 +4951,35 @@ fn the_ssh_section_lists_its_hosts_between_the_mode_and_the_new_host() {
     let toml = "[ssh.hosts]\n\"deploy@prod\" = \"off\"\n";
     let (texts, _) = section_texts(View::default(), SettingsSection::Ssh, toml);
     let french = |msg: Msg| i18n::text(Lang::Fr, &msg).into_string();
-    let mode = rect_of(&texts, &french(Msg::Field(Field::SshIntegration)));
+    let mode = rect_of(
+        &texts,
+        &french(Msg::Settings(SettingsMsg::Field(Field::SshIntegration))),
+    );
     let host = rect_of(&texts, "deploy@prod");
-    let add = rect_of(&texts, &french(Msg::SshHostAdd));
+    let add = rect_of(&texts, &french(Msg::Settings(SettingsMsg::SshHostAdd)));
     assert!(mode.bottom() < host.top(), "{mode:?} vs {host:?}");
     assert!(host.bottom() < add.top(), "{host:?} vs {add:?}");
-    assert_eq!(count(&texts, &french(Msg::SshHostsEmpty)), 0);
+    assert_eq!(
+        count(&texts, &french(Msg::Settings(SettingsMsg::SshHostsEmpty))),
+        0
+    );
 
     let (texts, _) = section_texts(View::default(), SettingsSection::Ssh, "");
-    assert_eq!(count(&texts, &french(Msg::SshHostsEmpty)), 1);
+    assert_eq!(
+        count(&texts, &french(Msg::Settings(SettingsMsg::SshHostsEmpty))),
+        1
+    );
 }
 
 #[test]
 fn the_profiles_section_shows_the_default_profile_and_none() {
     let (texts, _) = section_texts(View::default(), SettingsSection::Profiles, "");
     let french = |msg: Msg| i18n::text(Lang::Fr, &msg).into_string();
-    let label = rect_of(&texts, &french(Msg::Field(Field::DefaultProfile)));
-    let none = rect_of(&texts, &french(Msg::NoProfile));
+    let label = rect_of(
+        &texts,
+        &french(Msg::Settings(SettingsMsg::Field(Field::DefaultProfile))),
+    );
+    let none = rect_of(&texts, &french(Msg::Settings(SettingsMsg::NoProfile)));
     assert!(label.left() < none.left(), "{label:?} vs {none:?}");
 }
 
@@ -4769,9 +5005,12 @@ fn the_new_ssh_host_field_is_titled_and_shows_its_placeholder() {
             output.textures_delta.clear();
             texts = drawn_texts(&output);
         }
-        let title = rect_of(&texts, &french(Msg::SshHostNew));
-        let placeholder = rect_of(&texts, &french(Msg::SshHostPlaceholder));
-        let add = rect_of(&texts, &french(Msg::SshHostAdd));
+        let title = rect_of(&texts, &french(Msg::Settings(SettingsMsg::SshHostNew)));
+        let placeholder = rect_of(
+            &texts,
+            &french(Msg::Settings(SettingsMsg::SshHostPlaceholder)),
+        );
+        let add = rect_of(&texts, &french(Msg::Settings(SettingsMsg::SshHostAdd)));
         assert!(
             title.bottom() <= placeholder.top(),
             "{title:?} {placeholder:?}"
@@ -4783,10 +5022,9 @@ fn the_new_ssh_host_field_is_titled_and_shows_its_placeholder() {
         let lists: Vec<f32> = texts
             .iter()
             .filter(|(text, rect)| {
-                [SshMode::Off, SshMode::Cache]
-                    .into_iter()
-                    .any(|mode| *text == french(Msg::Choice(ChoiceMsg::SshMode(mode))))
-                    && rect.top() > title.top() - 40.0
+                [SshMode::Off, SshMode::Cache].into_iter().any(|mode| {
+                    *text == french(Msg::Settings(SettingsMsg::Choice(ChoiceMsg::SshMode(mode))))
+                }) && rect.top() > title.top() - 40.0
             })
             .map(|(_, rect)| rect.left())
             .collect();
@@ -5116,14 +5354,17 @@ const PROVIDERS: &str = "[ai.providers.cli]\ntype = \"claude-code\"\n\
         [ai.providers.web]\ntype = \"anthropic\"\nmodel = \"m\"\n";
 
 fn assistant_text(text: AiText) -> String {
-    french(Msg::AiSettings(text))
+    french(Msg::Settings(SettingsMsg::AiSettings(text)))
 }
 
 #[test]
 fn the_assistant_section_lists_the_providers_above_the_form_of_one() {
     let (texts, width) = section_texts(View::default(), SettingsSection::Assistant, PROVIDERS);
     let texts = in_section(&texts);
-    let enabled = rect_of(&texts, &french(Msg::Field(Field::AiEnabled)));
+    let enabled = rect_of(
+        &texts,
+        &french(Msg::Settings(SettingsMsg::Field(Field::AiEnabled))),
+    );
     let listed = rect_of(&texts, "web");
     let kind = rect_of(&texts, &assistant_text(AiText::Type));
     let save = rect_of(&texts, &assistant_text(AiText::Save));
@@ -5482,7 +5723,7 @@ fn each_unknown_key_has_its_delete_button_on_its_line() {
     });
     output.textures_delta.clear();
     let texts = in_section(&drawn_texts(&output));
-    let delete = i18n::text(Lang::Fr, &Msg::Delete);
+    let delete = i18n::text(Lang::Fr, &Msg::Settings(SettingsMsg::Delete));
     let buttons: Vec<Rect> = texts
         .iter()
         .filter(|(text, _)| delete == *text)
@@ -5496,10 +5737,10 @@ fn each_unknown_key_has_its_delete_button_on_its_line() {
     {
         let entry = i18n::text(
             Lang::Fr,
-            &Msg::KeyAtLine {
+            &Msg::Settings(SettingsMsg::KeyAtLine {
                 key: key.to_owned(),
                 line,
-            },
+            }),
         )
         .after("config.toml: ");
         let entry = rect_of(&texts, &entry);

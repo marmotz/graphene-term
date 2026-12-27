@@ -4,7 +4,7 @@ use egui::{Pos2, Rect, Vec2};
 
 use super::*;
 use crate::config::Config;
-use crate::i18n::SettingsSection;
+use crate::i18n::{SettingsMsg, SettingsSection};
 use crate::renderer::egui_layer::fonts;
 use crate::settings::model::LoadErrors;
 use crate::settings::view::SIDEBAR_WIDTH;
@@ -126,7 +126,8 @@ impl Window {
 
     /// The label `msg` of the section, not the sidebar name that reads the same.
     fn label(&self, msg: ProfileMsg) -> Rect {
-        let wanted = i18n::text(Lang::EnUs, &Msg::ProfileEditor(msg)).into_string();
+        let wanted =
+            i18n::text(Lang::EnUs, &Msg::Settings(SettingsMsg::ProfileEditor(msg))).into_string();
         self.texts
             .iter()
             .find(|(text, rect)| *text == wanted && rect.left() > SIDEBAR_WIDTH)

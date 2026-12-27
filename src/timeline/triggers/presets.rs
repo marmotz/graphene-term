@@ -3,7 +3,7 @@
 
 use super::{HighlightMode, TriggerColor};
 use crate::config::TriggerConfig;
-use crate::i18n::{self, Lang, Msg};
+use crate::i18n::{self, Lang, Msg, SettingsMsg};
 
 /// A built-in trigger.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -92,7 +92,7 @@ impl TriggerPreset {
 
     /// The name shown, in `lang`.
     pub fn name(self, lang: Lang) -> String {
-        i18n::text(lang, &Msg::TriggerPreset(self)).to_string()
+        i18n::text(lang, &Msg::Settings(SettingsMsg::TriggerPreset(self))).to_string()
     }
 
     pub fn definition(self) -> Definition {

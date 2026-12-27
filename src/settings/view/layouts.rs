@@ -14,7 +14,7 @@ use super::{Edits, FIELD_WIDTH, HINT_GAP, ROW_GAP, View, error_label, group, squ
 use crate::config::edit::layouts::{self as edit, LayoutDraft, LayoutOp};
 use crate::config::edit::profiles::ProfileValue;
 use crate::config::layouts::{LayoutTab, LeafSpec};
-use crate::i18n::{self, Lang, LayoutMsg, Msg, ProfileMsg, SettingsGroup, UiText};
+use crate::i18n::{self, Lang, LayoutMsg, Msg, ProfileMsg, SettingsGroup, SettingsMsg, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::SettingsModel;
 use crate::terminal::layout::{CellSize, Rect as PaneRect};
@@ -163,17 +163,21 @@ impl LayoutsUi {
         };
         let (mut confirm, mut cancel) = (false, false);
         ui.horizontal(|ui| {
-            ui.show_label(label(Msg::ProfileEditor(ProfileMsg::NewName)));
+            ui.show_label(label(Msg::Settings(SettingsMsg::ProfileEditor(
+                ProfileMsg::NewName,
+            ))));
             let response = ui.add(TextEdit::singleline(&mut naming.text).desired_width(LIST_WIDTH));
             confirm =
                 response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-            confirm |= ui.show_button(label(Msg::Confirm)).clicked();
+            confirm |= ui
+                .show_button(label(Msg::Settings(SettingsMsg::Confirm)))
+                .clicked();
             cancel = ui.show_button(label(Msg::Cancel)).clicked();
         });
         if let Some(error) = naming.error {
             let message = match error {
-                NameError::Taken => Msg::LayoutEditor(LayoutMsg::NameTaken),
-                other => Msg::ProfileNameError(other),
+                NameError::Taken => Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::NameTaken)),
+                other => Msg::Settings(SettingsMsg::ProfileNameError(other)),
             };
             error_label(ui, label(message));
         }
@@ -221,9 +225,17 @@ impl LayoutsUi {
         let Some(name) = self.selected.clone().filter(|_| self.confirm_delete) else {
             return;
         };
-        super::warn_label(ui, label(Msg::ConfirmDeleteLayout(name.clone())));
+        super::warn_label(
+            ui,
+            label(Msg::Settings(SettingsMsg::ConfirmDeleteLayout {
+                name: name.clone(),
+            })),
+        );
         ui.horizontal(|ui| {
-            if ui.show_button(label(Msg::Delete)).clicked() {
+            if ui
+                .show_button(label(Msg::Settings(SettingsMsg::Delete)))
+                .clicked()
+            {
                 ops.push(LayoutOp::Delete(name));
                 self.confirm_delete = false;
                 self.selected = None;
@@ -255,7 +267,8 @@ impl LayoutsUi {
         marks: &Marks,
         draft: &mut LayoutDraft,
     ) {
-        let label = |msg: LayoutMsg| i18n::text(lang, &Msg::LayoutEditor(msg));
+        let label =
+            |msg: LayoutMsg| i18n::text(lang, &Msg::Settings(SettingsMsg::LayoutEditor(msg)));
         if draft.layout.tabs.is_empty() {
             // A file without tab: give it one to edit.
             draft.add_tab();
@@ -489,8 +502,10 @@ impl LayoutsUi {
         draft: &mut LayoutDraft,
         actions: &mut Vec<Action>,
     ) {
-        let label = |msg: ProfileMsg| i18n::text(lang, &Msg::ProfileEditor(msg));
-        let layout_label = |msg: LayoutMsg| i18n::text(lang, &Msg::LayoutEditor(msg));
+        let label =
+            |msg: ProfileMsg| i18n::text(lang, &Msg::Settings(SettingsMsg::ProfileEditor(msg)));
+        let layout_label =
+            |msg: LayoutMsg| i18n::text(lang, &Msg::Settings(SettingsMsg::LayoutEditor(msg)));
         let (tab, pane) = (self.tab, self.pane);
         let Some(leaf) = edit::leaf_mut(&mut draft.layout.tabs[tab].tree, pane) else {
             return;
@@ -576,7 +591,8 @@ impl LayoutsUi {
 
     /// The environment variables of a pane: one row each, then the row adding one.
     fn variables(&mut self, ui: &mut Ui, lang: Lang, leaf: &mut LeafSpec) {
-        let label = |msg: ProfileMsg| i18n::text(lang, &Msg::ProfileEditor(msg));
+        let label =
+            |msg: ProfileMsg| i18n::text(lang, &Msg::Settings(SettingsMsg::ProfileEditor(msg)));
         let mut removed = None;
         for (index, (variable, value)) in leaf.env.iter_mut().enumerate() {
             ui.horizontal(|ui| {
@@ -687,26 +703,36 @@ impl LayoutsUi {
                     .clone()
                     .filter(|selected| names.contains(selected));
                 if ui
-                    .show_button(label(Msg::LayoutEditor(LayoutMsg::New)))
+                    .show_button(label(Msg::Settings(SettingsMsg::LayoutEditor(
+                        LayoutMsg::New,
+                    ))))
                     .clicked()
                 {
                     self.start_naming(NameAction::New, String::new());
                 }
                 if ui
-                    .show_button(label(Msg::LayoutEditor(LayoutMsg::SaveWindow)))
+                    .show_button(label(Msg::Settings(SettingsMsg::LayoutEditor(
+                        LayoutMsg::SaveWindow,
+                    ))))
                     .clicked()
                 {
                     self.start_naming(NameAction::Save, String::new());
                 }
                 if ui
-                    .add_enabled(selected.is_some(), Button::new(label(Msg::Rename)))
+                    .add_enabled(
+                        selected.is_some(),
+                        Button::new(label(Msg::Settings(SettingsMsg::Rename))),
+                    )
                     .clicked()
                     && let Some(name) = &selected
                 {
                     self.start_naming(NameAction::Rename, name.clone());
                 }
                 if ui
-                    .add_enabled(selected.is_some(), Button::new(label(Msg::Delete)))
+                    .add_enabled(
+                        selected.is_some(),
+                        Button::new(label(Msg::Settings(SettingsMsg::Delete))),
+                    )
                     .clicked()
                 {
                     self.naming = None;
@@ -719,7 +745,9 @@ impl LayoutsUi {
                 self.delete_row(ui, lang, &mut edits.layout_ops);
                 let Some(name) = self.selected.clone() else {
                     if names.is_empty() {
-                        let none = label(Msg::LayoutEditor(LayoutMsg::NoLayouts));
+                        let none = label(Msg::Settings(SettingsMsg::LayoutEditor(
+                            LayoutMsg::NoLayouts,
+                        )));
                         ui.show_label(none.weak());
                     }
                     return;
@@ -734,7 +762,9 @@ impl LayoutsUi {
                 }
                 let editable = errors.is_empty();
                 if !editable {
-                    ui.show_label(label(Msg::LayoutEditor(LayoutMsg::Broken)).weak());
+                    ui.show_label(
+                        label(Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::Broken))).weak(),
+                    );
                 }
                 ui.add_enabled_ui(editable, |ui| {
                     ui.push_id(&name, |ui| self.editor(ui, lang, model, marks, &mut draft));
@@ -800,11 +830,21 @@ fn pane_texts(ui: &Ui, painter: &Painter, lang: Lang, rect: Rect, leaf: &LeafSpe
         .as_deref()
         .map(join_command)
         .or_else(|| leaf.profile.clone())
-        .unwrap_or_else(|| i18n::text(lang, &Msg::LayoutEditor(LayoutMsg::Shell)).into_string());
+        .unwrap_or_else(|| {
+            i18n::text(
+                lang,
+                &Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::Shell)),
+            )
+            .into_string()
+        });
     let cwd = leaf.cwd.as_ref().map(|cwd| cwd.display().to_string());
-    let active = leaf
-        .focus
-        .then(|| i18n::text(lang, &Msg::LayoutEditor(LayoutMsg::PaneActive)).into_string());
+    let active = leaf.focus.then(|| {
+        i18n::text(
+            lang,
+            &Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::PaneActive)),
+        )
+        .into_string()
+    });
     let lines: Vec<String> = [Some(runs), cwd, active].into_iter().flatten().collect();
     let height = font.size + 4.0;
     let top = rect.center().y - height * (lines.len() as f32 - 1.0) / 2.0;

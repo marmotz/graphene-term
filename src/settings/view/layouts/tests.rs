@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use super::*;
 use crate::config::Config;
 use crate::config::layouts::LayoutNode;
-use crate::i18n::SettingsSection;
+use crate::i18n::{SettingsMsg, SettingsSection};
 use crate::renderer::egui_layer::fonts;
 use crate::settings::model::LoadErrors;
 use crate::theme::appearance::Appearance;
@@ -94,7 +94,9 @@ impl Window {
     }
 
     fn label(&self, msg: LayoutMsg) -> Rect {
-        self.rect(&i18n::text(Lang::EnUs, &Msg::LayoutEditor(msg)).into_string())
+        self.rect(
+            &i18n::text(Lang::EnUs, &Msg::Settings(SettingsMsg::LayoutEditor(msg))).into_string(),
+        )
     }
 
     /// The rectangle of the preview pane holding the text `wanted`.
@@ -143,7 +145,9 @@ fn the_preview_shows_the_panes_at_scale_under_the_default_layout() {
     let window = Window::open(&dir);
     let default = i18n::text(
         Lang::EnUs,
-        &Msg::Field(crate::i18n::SettingsField::DefaultLayout),
+        &Msg::Settings(SettingsMsg::Field(
+            crate::i18n::SettingsField::DefaultLayout,
+        )),
     )
     .into_string();
     assert!(window.rect(&default).max.y < window.rect("dev").min.y);

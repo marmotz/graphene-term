@@ -1,4 +1,7 @@
 use super::*;
+use crate::config::{AiAuth, AiProviderType};
+use crate::i18n::SettingsMsg;
+use crate::theme::ColorGroup;
 
 const DIRECTIONS: [Direction; 4] = [
     Direction::Left,
@@ -22,6 +25,7 @@ const TARGETS: [CloseTarget; 5] = [
 fn variant_index(msg: &Msg) -> usize {
     match msg {
         Msg::Copy => 0,
+        Msg::Settings(_) => 228,
         Msg::Paste => 1,
         Msg::ScrollPageUp => 2,
         Msg::ScrollPageDown => 3,
@@ -69,7 +73,6 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::SaveAsLayout => 218,
         Msg::Launch(_) => 226,
         Msg::DefaultProfileEntry(_) => 227,
-        Msg::LayoutsAndProfiles => 228,
         Msg::ReplaceLayoutTitle(_) => 219,
         Msg::ReplaceLayoutMessage => 220,
         Msg::TabEntry { .. } => 30,
@@ -88,62 +91,14 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::Quit => 60,
         Msg::QuitQuickTerminal => 128,
         Msg::RestartGraphene => 163,
-        Msg::Section(_) => 42,
-        Msg::SidebarGroup(_) => 348,
-        Msg::Field(_) => 43,
-        Msg::SystemMonospace => 44,
-        Msg::UnknownKeys => 45,
-        Msg::KeyAtLine { .. } => 46,
-        Msg::FixFileByHand => 47,
-        Msg::CannotSave(_) => 48,
-        Msg::NotANumber => 49,
-        Msg::EffectFile => 194,
-        Msg::NotAShaderFile => 195,
-        Msg::EffectsGuide => 196,
-        Msg::NotAWholeNumber => 50,
-        Msg::AtLeast(_) => 51,
-        Msg::AtMost(_) => 52,
-        Msg::AddShortcut => 53,
-        Msg::AddShortcutHint => 104,
-        Msg::ChangeShortcut => 99,
-        Msg::RemoveShortcut => 54,
-        Msg::NoShortcut => 55,
-        Msg::PressShortcut => 56,
-        Msg::AlreadyUsedBy { .. } => 57,
-        Msg::PressKeys => 336,
-        Msg::SequenceConflict { .. } => 337,
         Msg::Replace => 58,
-        Msg::ThemeEditor => 69,
-        Msg::EditedTheme => 70,
-        Msg::Duplicate => 71,
-        Msg::Rename => 72,
-        Msg::Delete => 73,
-        Msg::NewThemeName => 74,
-        Msg::Confirm => 75,
-        Msg::ConfirmDeleteTheme(_) => 76,
-        Msg::BuiltInTheme => 77,
-        Msg::KeepTextColor => 78,
-        Msg::ThemeColorGroup(_) => 79,
-        Msg::ThemeColor(_) => 80,
-        Msg::ThemeNameError(_) => 81,
-        Msg::ThemeEditorIntro => 82,
-        Msg::ThemeColorsHint => 83,
-        Msg::InvalidHexColor => 84,
-        Msg::OpenThemesFolder => 85,
         Msg::SecretAnswer => 87,
         Msg::SecretAuthor => 88,
         Msg::SecretGraphene => 89,
-        Msg::FilterActions => 90,
-        Msg::NoActionMatches => 91,
-        Msg::SearchShortcut => 92,
-        Msg::NoActionForShortcut => 93,
         Msg::CommandFinished => 94,
         Msg::CommandFailed(_) => 95,
         Msg::Bell => 96,
         Msg::ShowPane => 97,
-        Msg::QuickTerminalUnavailableOnWayland => 98,
-        Msg::ActiveScreen => 101,
-        Msg::PrimaryScreen => 102,
         Msg::ProgramExited(_) => 103,
         Msg::OpenSearch => 105,
         Msg::SearchPlaceholder => 106,
@@ -154,7 +109,6 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::SearchStatusAll => 111,
         Msg::SearchStatusSuccess => 112,
         Msg::SearchStatusFailure => 113,
-        Msg::QuickTerminalDisabled => 114,
         Msg::DurationSeconds(_) => 115,
         Msg::DurationMinutes { .. } => 116,
         Msg::DurationHours { .. } => 117,
@@ -170,7 +124,6 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::ExportSaveFailed(_) => 243,
         Msg::Config(_) => 118,
         Msg::MoreConfigErrors { .. } => 119,
-        Msg::Choice(_) => 120,
         Msg::LocalPrograms => 121,
         Msg::KeepInBackground => 122,
         Msg::StopAll => 123,
@@ -194,30 +147,18 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::TmuxNested => 359,
         Msg::ToggleAssistant => 360,
         Msg::Assistant(_) => 361,
-        Msg::AiSettings(_) => 385,
-        Msg::SshHostPlaceholder => 211,
-        Msg::SshHostAdd => 212,
-        Msg::SshHostRemove => 213,
-        Msg::SshHostsEmpty => 214,
-        Msg::NoProfile => 217,
-        Msg::SshHostsHint => 215,
-        Msg::SshHostNew => 216,
         Msg::Reopen => 125,
         Msg::WindowsInBackground(_) => 126,
         Msg::LocalProgramsRefused { .. } => 127,
         Msg::VersionInstalled(_) => 129,
         Msg::Restart => 130,
         Msg::ActionGroup(_) => 131,
-        Msg::ActionGroupCount { .. } => 132,
-        Msg::UnfoldAll => 133,
-        Msg::FoldAll => 134,
         Msg::ToggleHelp => 135,
         Msg::HelpBack => 136,
         Msg::HelpForward => 137,
         Msg::HelpOnline => 138,
         Msg::HelpSearch => 139,
         Msg::HelpNoResults => 140,
-        Msg::FieldHint(_) => 141,
         Msg::HelpLearnMore => 142,
         Msg::HelpLightTheme => 143,
         Msg::HelpDarkTheme => 144,
@@ -241,16 +182,6 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::SwitchToMode(_) => 333,
         Msg::EnterMode(_) => 335,
         Msg::ExitMode => 334,
-        Msg::ModesTitle => 338,
-        Msg::ModesHint => 339,
-        Msg::NewMode => 340,
-        Msg::ModeName => 341,
-        Msg::ModeShortcut => 347,
-        Msg::ModeNameError(_) => 342,
-        Msg::LeaveAfter => 343,
-        Msg::AddModeKey => 344,
-        Msg::ConfirmDeleteMode(_) => 345,
-        Msg::Restore => 346,
         Msg::ShowWelcome => 158,
         Msg::TipBadge => 159,
         Msg::TipTitle(_) => 160,
@@ -267,66 +198,11 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::InsertSnippet => 169,
         Msg::SnippetGlobal => 170,
         Msg::SnippetsPlaceholder => 171,
-        Msg::Add => 172,
-        Msg::Remove => 173,
-        Msg::SnippetsProjectRoot(_) => 174,
-        Msg::SnippetsAdvanced => 175,
-        Msg::SnippetsAddFolder => 176,
-        Msg::SnippetsAddFolderHint => 177,
-        Msg::SnippetsFolderMissing => 178,
-        Msg::SnippetsCreateProjectDir => 179,
-        Msg::SnippetsNewCategory => 180,
-        Msg::SnippetsGlobalRoot => 181,
-        Msg::SnippetsNewSnippet => 182,
-        Msg::SnippetsNameInvalid => 183,
-        Msg::SnippetsNameTaken => 184,
-        Msg::SnippetsConfirmDelete(_) => 185,
-        Msg::SnippetsEmpty => 186,
-        Msg::SnippetLabel(_) => 187,
-        Msg::ProfileEditor(_) => 229,
-        Msg::ConfirmDeleteProfile(_) => 230,
-        Msg::ProfileNameError(_) => 231,
-        Msg::LayoutEditor(_) => 232,
-        Msg::ConfirmDeleteLayout(_) => 233,
-        Msg::SnippetSave => 188,
-        Msg::Edit => 189,
-        Msg::SnippetParamsHint => 190,
-        Msg::SnippetNoticeDuplicate(_) => 191,
-        Msg::SnippetNoticeUnused { .. } => 192,
-        Msg::SnippetHint(_) => 193,
-        Msg::ShortcutsTitle => 197,
-        Msg::SettingsGroup(_) => 198,
-        Msg::SnippetsSubcategory => 199,
-        Msg::SnippetsNoCategory => 200,
-        Msg::SnippetsSearch => 201,
-        Msg::SnippetsMove => 202,
-        Msg::SnippetsWarnings => 203,
         Msg::SnippetPopupKeys => 204,
         Msg::StartupPlaceholder => 221,
         Msg::RestoreLastSession => 222,
         Msg::EmptyWindow => 223,
         Msg::LayoutTag => 224,
-        Msg::NoLayout => 225,
-        Msg::OpenRulesHint => 244,
-        Msg::OpenRulesEmpty => 245,
-        Msg::OpenRuleExtensions => 246,
-        Msg::OpenRuleCommand => 247,
-        Msg::OpenRuleMode => 248,
-        Msg::OpenRuleAdd => 249,
-        Msg::OpenRuleRemove => 250,
-        Msg::OpenRuleNeedsExtensions => 251,
-        Msg::OpenRuleNeedsCommand => 252,
-        Msg::OpenRuleOpenQuote => 253,
-        Msg::HintPatternsHint => 257,
-        Msg::HintPatternsEmpty => 258,
-        Msg::HintPatternName => 259,
-        Msg::HintPatternRegex => 260,
-        Msg::HintPatternAdd => 261,
-        Msg::HintPatternRemove => 262,
-        Msg::HintPatternNeedsName => 263,
-        Msg::HintPatternNeedsRegex => 264,
-        Msg::HintPatternInvalid => 265,
-        Msg::HintPatternMatchesEmpty => 266,
         Msg::Hints => 254,
         Msg::HintOpen => 255,
         Msg::HintInsert => 256,
@@ -358,35 +234,6 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::ExportData => 292,
         Msg::ExportShown => 293,
         Msg::ExportAllData => 294,
-        Msg::TriggerPreset(_) => 295,
-        Msg::TriggerPresetDescription(_) => 296,
-        Msg::TriggerHighlightsMatch(_) => 297,
-        Msg::TriggerHighlightsLine(_) => 298,
-        Msg::TriggerNotifies => 299,
-        Msg::TriggerBookmarks => 300,
-        Msg::TriggerDoesNothing => 301,
-        Msg::TriggersEmpty => 302,
-        Msg::TriggersGuide => 303,
-        Msg::ConfirmDeleteTrigger(_) => 304,
-        Msg::TriggerAdd => 305,
-        Msg::TriggerEdit => 306,
-        Msg::TriggerCustomize => 307,
-        Msg::TriggerEditorNew => 308,
-        Msg::TriggerEditorExisting => 309,
-        Msg::TriggerName => 310,
-        Msg::TriggerPattern => 311,
-        Msg::TriggerRegex => 312,
-        Msg::TriggerCaseSensitive => 313,
-        Msg::TriggerInvalidRegex => 314,
-        Msg::TriggerHighlight => 315,
-        Msg::TriggerNotify => 316,
-        Msg::TriggerBookmark => 317,
-        Msg::TriggerSave => 318,
-        Msg::TriggerPreviewTitle => 319,
-        Msg::TriggerPreviewNone => 320,
-        Msg::TriggerHighlightMode(_) => 321,
-        Msg::TriggerColor(_) => 322,
-        Msg::TriggerPreviewCount { .. } => 323,
         Msg::CreateTrigger => 324,
         Msg::ConfigKeyIgnored(_) => 393,
         Msg::ViewSettings => 394,
@@ -402,62 +249,7 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::OpenLinksDialogMessage => 406,
     }
 }
-const VARIANT_COUNT: usize = 378;
-
-/// Every entry of a choice list, by list, through an exhaustive match: a new kind
-/// fails to compile here until it is listed.
-fn choice_lists() -> Vec<Vec<ChoiceMsg>> {
-    fn list<T: Copy + Into<ChoiceMsg>>(values: &[(&str, T)]) -> Vec<ChoiceMsg> {
-        values.iter().map(|&(_, value)| value.into()).collect()
-    }
-    let lists = vec![
-        list(&Language::VALUES),
-        list(&CursorShape::VALUES),
-        list(&TabPosition::VALUES),
-        list(&StartupMode::VALUES),
-        list(&WindowStartup::VALUES),
-        list(&UpdateInterval::VALUES),
-        list(&QuickTerminalEdge::VALUES),
-        list(&OnClose::VALUES),
-        list(&ProgramWrite::VALUES),
-        list(&SshMode::VALUES),
-        list(&OpenMode::VALUES),
-        [
-            None,
-            Some(BuiltinEffect::Glide),
-            Some(BuiltinEffect::Fade),
-            Some(BuiltinEffect::Crt),
-        ]
-        .map(ChoiceMsg::Effect)
-        .to_vec(),
-        list(&WindowScope::VALUES),
-        list(&AiProviderType::VALUES),
-        list(&AiPreview::VALUES),
-        list(&AiAuth::VALUES),
-    ];
-    for (i, choices) in lists.iter().enumerate() {
-        let index = match choices[0] {
-            ChoiceMsg::Language(_) => 0,
-            ChoiceMsg::CursorShape(_) => 1,
-            ChoiceMsg::TabPosition(_) => 2,
-            ChoiceMsg::StartupMode(_) => 3,
-            ChoiceMsg::WindowStartup(_) => 4,
-            ChoiceMsg::UpdateInterval(_) => 5,
-            ChoiceMsg::QuickTerminalEdge(_) => 6,
-            ChoiceMsg::OnClose(_) => 7,
-            ChoiceMsg::ProgramWrite(_) => 8,
-            ChoiceMsg::SshMode(_) => 9,
-            ChoiceMsg::OpenMode(_) => 10,
-            ChoiceMsg::Effect(_) => 11,
-            ChoiceMsg::WindowScope(_) => 12,
-            ChoiceMsg::AiProviderType(_) => 13,
-            ChoiceMsg::AiPreview(_) => 14,
-            ChoiceMsg::AiAuth(_) => 15,
-        };
-        assert_eq!(index, i);
-    }
-    lists
-}
+const VARIANT_COUNT: usize = 222;
 
 /// Index of the configuration error, through an exhaustive match: a new variant
 /// fails to compile here until `config_messages` covers it.
@@ -864,36 +656,7 @@ fn all_messages() -> Vec<Msg> {
         Msg::RestoreLastSession,
         Msg::EmptyWindow,
         Msg::LayoutTag,
-        Msg::NoLayout,
         Msg::SnippetGlobal,
-        Msg::Add,
-        Msg::Remove,
-        Msg::SnippetsGlobalRoot,
-        Msg::SnippetsProjectRoot("my-project".into()),
-        Msg::SnippetsAddFolder,
-        Msg::SnippetsAddFolderHint,
-        Msg::SnippetsFolderMissing,
-        Msg::SnippetsCreateProjectDir,
-        Msg::SnippetsNewCategory,
-        Msg::SnippetsSubcategory,
-        Msg::SnippetsNoCategory,
-        Msg::SnippetsSearch,
-        Msg::SnippetsMove,
-        Msg::SnippetsWarnings,
-        Msg::SnippetsAdvanced,
-        Msg::SnippetsNewSnippet,
-        Msg::SnippetsNameInvalid,
-        Msg::SnippetsNameTaken,
-        Msg::SnippetsConfirmDelete("my-snippet".into()),
-        Msg::SnippetsEmpty,
-        Msg::SnippetSave,
-        Msg::Edit,
-        Msg::SnippetParamsHint,
-        Msg::SnippetNoticeDuplicate("my-snippet".into()),
-        Msg::SnippetNoticeUnused {
-            snippet: "my-snippet".into(),
-            param: "branch".into(),
-        },
         Msg::EqualisePanes,
         Msg::DetachPane,
         Msg::RenameTab,
@@ -903,7 +666,6 @@ fn all_messages() -> Vec<Msg> {
         Msg::Launch(Launch::SplitRight("work".into())),
         Msg::Launch(Launch::SplitDown("work".into())),
         Msg::DefaultProfileEntry("work".into()),
-        Msg::LayoutsAndProfiles,
         Msg::ReplaceLayoutTitle("dev".into()),
         Msg::ReplaceLayoutMessage,
         Msg::OpenSettings,
@@ -956,74 +718,6 @@ fn all_messages() -> Vec<Msg> {
         Msg::SshKeepCache,
         Msg::SshNoTrace,
         Msg::SshDisable,
-        Msg::SshHostPlaceholder,
-        Msg::SshHostAdd,
-        Msg::SshHostRemove,
-        Msg::SshHostsEmpty,
-        Msg::SshHostsHint,
-        Msg::SshHostNew,
-        Msg::OpenRulesHint,
-        Msg::OpenRulesEmpty,
-        Msg::OpenRuleExtensions,
-        Msg::OpenRuleCommand,
-        Msg::OpenRuleMode,
-        Msg::OpenRuleAdd,
-        Msg::OpenRuleRemove,
-        Msg::OpenRuleNeedsExtensions,
-        Msg::OpenRuleNeedsCommand,
-        Msg::OpenRuleOpenQuote,
-        Msg::HintPatternsHint,
-        Msg::HintPatternsEmpty,
-        Msg::HintPatternName,
-        Msg::HintPatternRegex,
-        Msg::HintPatternAdd,
-        Msg::TriggerPreset(TriggerPreset::Errors),
-        Msg::TriggerPreset(TriggerPreset::Warnings),
-        Msg::TriggerPreset(TriggerPreset::BuildFinished),
-        Msg::TriggerPreset(TriggerPreset::Password),
-        Msg::TriggerPresetDescription(TriggerPreset::Errors),
-        Msg::TriggerPresetDescription(TriggerPreset::Warnings),
-        Msg::TriggerPresetDescription(TriggerPreset::BuildFinished),
-        Msg::TriggerPresetDescription(TriggerPreset::Password),
-        Msg::TriggerHighlightsMatch(TriggerColor::Red),
-        Msg::TriggerHighlightsLine(TriggerColor::Red),
-        Msg::TriggerNotifies,
-        Msg::TriggerBookmarks,
-        Msg::TriggerDoesNothing,
-        Msg::TriggersEmpty,
-        Msg::TriggersGuide,
-        Msg::ConfirmDeleteTrigger("Deploy".into()),
-        Msg::TriggerAdd,
-        Msg::TriggerEdit,
-        Msg::TriggerCustomize,
-        Msg::TriggerEditorNew,
-        Msg::TriggerEditorExisting,
-        Msg::TriggerName,
-        Msg::TriggerPattern,
-        Msg::TriggerRegex,
-        Msg::TriggerCaseSensitive,
-        Msg::TriggerInvalidRegex,
-        Msg::TriggerHighlight,
-        Msg::TriggerNotify,
-        Msg::TriggerBookmark,
-        Msg::TriggerSave,
-        Msg::TriggerPreviewTitle,
-        Msg::TriggerPreviewNone,
-        Msg::TriggerHighlightMode(HighlightMode::Line),
-        Msg::TriggerColor(TriggerColor::Red),
-        Msg::TriggerPreviewCount {
-            count: 1,
-            capped: false,
-        },
-        Msg::TriggerPreviewCount {
-            count: 3,
-            capped: true,
-        },
-        Msg::HintPatternRemove,
-        Msg::HintPatternNeedsName,
-        Msg::HintPatternNeedsRegex,
-        Msg::HintPatternInvalid,
-        Msg::HintPatternMatchesEmpty,
         ssh_unsupported("shell"),
         ssh_unsupported("base64"),
         ssh_unsupported("write"),
@@ -1042,26 +736,6 @@ fn all_messages() -> Vec<Msg> {
         refused(NotPrivateReason::OtherOwner),
         Msg::LinesHidden(1),
         Msg::LinesHidden(42),
-        Msg::SystemMonospace,
-        Msg::NoProfile,
-        Msg::ActiveScreen,
-        Msg::PrimaryScreen,
-        Msg::UnknownKeys,
-        Msg::KeyAtLine {
-            key: "font.sise".into(),
-            line: 12,
-        },
-        Msg::FixFileByHand,
-        Msg::QuickTerminalUnavailableOnWayland,
-        Msg::QuickTerminalDisabled,
-        Msg::CannotSave("config.toml: cannot write the file: denied".into()),
-        Msg::NotANumber,
-        Msg::EffectFile,
-        Msg::NotAShaderFile,
-        Msg::EffectsGuide,
-        Msg::NotAWholeNumber,
-        Msg::AtLeast(6.0),
-        Msg::AtMost(72.0),
         Msg::DurationSeconds(42),
         Msg::DurationMinutes {
             minutes: 2,
@@ -1081,43 +755,7 @@ fn all_messages() -> Vec<Msg> {
         Msg::ExportCopyFailed("busy".into()),
         Msg::ExportSave,
         Msg::ExportSaveFailed("denied".into()),
-        Msg::AddShortcut,
-        Msg::AddShortcutHint,
-        Msg::ChangeShortcut,
-        Msg::RemoveShortcut,
-        Msg::NoShortcut,
-        Msg::PressShortcut,
-        Msg::AlreadyUsedBy {
-            shortcut: "Ctrl+C".into(),
-            action: "Copy".into(),
-        },
-        Msg::PressKeys,
-        Msg::SequenceConflict {
-            shortcut: "Ctrl+A".into(),
-            other: "Ctrl+A V".into(),
-        },
         Msg::Replace,
-        Msg::FilterActions,
-        Msg::NoActionMatches,
-        Msg::SearchShortcut,
-        Msg::NoActionForShortcut,
-        Msg::ShortcutsTitle,
-        Msg::UnfoldAll,
-        Msg::FoldAll,
-        Msg::ThemeEditor,
-        Msg::ThemeEditorIntro,
-        Msg::ThemeColorsHint,
-        Msg::InvalidHexColor,
-        Msg::OpenThemesFolder,
-        Msg::EditedTheme,
-        Msg::Duplicate,
-        Msg::Rename,
-        Msg::Delete,
-        Msg::NewThemeName,
-        Msg::Confirm,
-        Msg::ConfirmDeleteTheme("my-theme".into()),
-        Msg::BuiltInTheme,
-        Msg::KeepTextColor,
         Msg::CommandFinished,
         Msg::CommandFailed(2),
         Msg::Bell,
@@ -1145,15 +783,7 @@ fn all_messages() -> Vec<Msg> {
     messages.extend(DIRECTIONS.map(Msg::FocusPane));
     messages.extend(DIRECTIONS.map(Msg::ResizePane));
     messages.extend(TARGETS.map(Msg::ConfirmCloseTitle));
-    messages.extend(SettingsSection::ALL.map(Msg::Section));
-    messages.extend(AiText::ALL.map(Msg::AiSettings));
-    messages.extend(SidebarGroup::ALL.map(Msg::SidebarGroup));
-    messages.extend(SettingsGroup::ALL.map(Msg::SettingsGroup));
-    messages.extend(SettingsField::ALL.map(Msg::Field));
-    messages.extend(SettingsField::ALL.map(Msg::FieldHint));
-    messages.extend(ColorGroup::ALL.map(Msg::ThemeColorGroup));
     messages.extend(ActionGroup::ALL.map(Msg::ActionGroup));
-    messages.extend(ActionGroup::ALL.map(|group| Msg::ActionGroupCount { group, count: 8 }));
     messages.extend(FixedGroup::ALL.map(Msg::HelpSheetGroup));
     messages.extend(SheetKey::ALL.map(Msg::HelpSheetKey));
     messages.extend(Action::ALL.map(Msg::ActionDescription));
@@ -1167,18 +797,7 @@ fn all_messages() -> Vec<Msg> {
         Msg::SwitchToMode("git".into()),
         Msg::EnterMode("git".into()),
         Msg::ExitMode,
-        Msg::ModesTitle,
-        Msg::ModesHint,
-        Msg::NewMode,
-        Msg::ModeName,
-        Msg::ModeShortcut,
-        Msg::LeaveAfter,
-        Msg::AddModeKey,
-        Msg::ConfirmDeleteMode("git".into()),
-        Msg::Restore,
     ]);
-    messages
-        .extend([NameError::Empty, NameError::Invalid, NameError::Taken].map(Msg::ModeNameError));
     messages.extend([
         Msg::TmuxSession("work".into()),
         Msg::TmuxConnecting,
@@ -1209,24 +828,16 @@ fn all_messages() -> Vec<Msg> {
     messages.extend(ChangeType::ALL.map(Msg::ChangeGroup));
     messages.push(Msg::FixesCount(1));
     messages.push(Msg::FixesCount(12));
-    messages.extend(ColorKey::ALL.map(Msg::ThemeColor));
-    messages.extend(SnippetLabel::ALL.map(Msg::SnippetLabel));
-    messages.extend(ProfileMsg::ALL.map(Msg::ProfileEditor));
-    messages.extend(LayoutMsg::ALL.map(Msg::LayoutEditor));
-    messages.push(Msg::ConfirmDeleteLayout("dev".into()));
-    messages.push(Msg::ConfirmDeleteProfile("work".into()));
-    messages.extend(
-        [NameError::Empty, NameError::Invalid, NameError::Taken].map(Msg::ProfileNameError),
-    );
-    messages.extend(SnippetHint::ALL.map(Msg::SnippetHint));
-    messages
-        .extend([NameError::Empty, NameError::Invalid, NameError::Taken].map(Msg::ThemeNameError));
     messages.extend(config_messages().into_iter().map(Msg::Config));
-    messages.extend(choice_lists().into_iter().flatten().map(Msg::Choice));
     messages.extend(
         assistant::tests::all_messages()
             .into_iter()
             .map(Msg::Assistant),
+    );
+    messages.extend(
+        settings::tests::all_messages()
+            .into_iter()
+            .map(Msg::Settings),
     );
     messages
 }
@@ -1613,47 +1224,6 @@ fn every_language_name_is_used_and_no_language_file_redefines_one() {
 }
 
 #[test]
-fn languages_are_named_in_themselves_whatever_the_language() {
-    let name = |lang, language| text(lang, &Msg::Choice(ChoiceMsg::Language(language)));
-    for lang in LANGS {
-        assert_eq!(name(lang, Language::EnUs), "English (US)");
-        assert_eq!(name(lang, Language::EnGb), "English (UK)");
-        assert_eq!(name(lang, Language::Fr), "Français");
-        assert_eq!(name(lang, Language::FrCa), "Français (Canada)");
-        assert_eq!(name(lang, Language::Es), "Español");
-        assert_eq!(name(lang, Language::De), "Deutsch");
-        assert_eq!(name(lang, Language::It), "Italiano");
-    }
-    // `auto` is translated.
-    assert_eq!(name(Lang::EnUs, Language::Auto), "System language");
-    assert_eq!(name(Lang::Fr, Language::Auto), "Langue du système");
-    assert_eq!(name(Lang::Es, Language::Auto), "Idioma del sistema");
-    assert_eq!(name(Lang::De, Language::Auto), "Systemsprache");
-    assert_eq!(name(Lang::It, Language::Auto), "Lingua del sistema");
-}
-
-#[test]
-fn choices_are_translated() {
-    let choice = |lang, choice: ChoiceMsg| text(lang, &Msg::Choice(choice));
-    assert_eq!(choice(Lang::EnUs, CursorShape::Beam.into()), "Beam");
-    assert_eq!(choice(Lang::Fr, CursorShape::Beam.into()), "Barre");
-    assert_eq!(choice(Lang::Fr, TabPosition::Left.into()), "À gauche");
-    assert_eq!(choice(Lang::Fr, QuickTerminalEdge::Left.into()), "À gauche");
-    assert_eq!(
-        choice(Lang::Fr, UpdateInterval::Days2.into()),
-        "Tous les 2 jours"
-    );
-    assert_eq!(
-        choice(Lang::EnGb, StartupMode::Maximized.into()),
-        "Maximised"
-    );
-    assert_eq!(
-        choice(Lang::FrCa, StartupMode::Maximized.into()),
-        "Maximisée"
-    );
-}
-
-#[test]
 fn every_file_starts_with_its_review_status() {
     for lang in LANGS {
         let first = lang.source().lines().next();
@@ -1702,7 +1272,7 @@ fn a_text_missing_from_a_variant_falls_back_to_its_parent() {
     assert_eq!(text(Lang::FrCa, &Msg::CloseTab), "Fermer l'onglet");
     // The variant's own texts win over the parent's.
     assert_eq!(
-        text(Lang::EnGb, &Msg::KeepTextColor),
+        text(Lang::EnGb, &Msg::Settings(SettingsMsg::KeepTextColor)),
         "Keep the text colour"
     );
     assert_eq!(
@@ -1746,14 +1316,24 @@ fn every_selector_value_has_its_own_text() {
         DIRECTIONS.map(Msg::FocusPane).to_vec(),
         DIRECTIONS.map(Msg::ResizePane).to_vec(),
         TARGETS.map(Msg::ConfirmCloseTitle).to_vec(),
-        SidebarGroup::ALL.map(Msg::SidebarGroup).to_vec(),
-        SettingsGroup::ALL.map(Msg::SettingsGroup).to_vec(),
-        SettingsField::ALL.map(Msg::Field).to_vec(),
-        SettingsField::ALL.map(Msg::FieldHint).to_vec(),
-        ColorGroup::ALL.map(Msg::ThemeColorGroup).to_vec(),
+        SidebarGroup::ALL
+            .map(|value| Msg::Settings(SettingsMsg::SidebarGroup(value)))
+            .to_vec(),
+        SettingsGroup::ALL
+            .map(|value| Msg::Settings(SettingsMsg::SettingsGroup(value)))
+            .to_vec(),
+        SettingsField::ALL
+            .map(|value| Msg::Settings(SettingsMsg::Field(value)))
+            .to_vec(),
+        SettingsField::ALL
+            .map(|value| Msg::Settings(SettingsMsg::FieldHint(value)))
+            .to_vec(),
+        ColorGroup::ALL
+            .map(|value| Msg::Settings(SettingsMsg::ThemeColorGroup(value)))
+            .to_vec(),
         ActionGroup::ALL.map(Msg::ActionGroup).to_vec(),
         ActionGroup::ALL
-            .map(|group| Msg::ActionGroupCount { group, count: 1 })
+            .map(|group| Msg::Settings(SettingsMsg::ActionGroupCount { group, count: 1 }))
             .to_vec(),
         FixedGroup::ALL.map(Msg::HelpSheetGroup).to_vec(),
         SheetKey::ALL.map(Msg::HelpSheetKey).to_vec(),
@@ -1761,20 +1341,25 @@ fn every_selector_value_has_its_own_text() {
         Tip::ALL.map(Msg::TipTitle).to_vec(),
         Tip::ALL.map(Msg::TipText).to_vec(),
         ChangeType::ALL.map(Msg::ChangeGroup).to_vec(),
-        SnippetLabel::ALL.map(Msg::SnippetLabel).to_vec(),
-        SnippetHint::ALL.map(Msg::SnippetHint).to_vec(),
+        SnippetLabel::ALL
+            .map(|value| Msg::Settings(SettingsMsg::SnippetLabel(value)))
+            .to_vec(),
+        SnippetHint::ALL
+            .map(|value| Msg::Settings(SettingsMsg::SnippetHint(value)))
+            .to_vec(),
         [NameError::Empty, NameError::Invalid, NameError::Taken]
-            .map(Msg::ThemeNameError)
+            .map(|value| Msg::Settings(SettingsMsg::ThemeNameError(value)))
             .to_vec(),
         [Exit::Code(1), Exit::Signal(1), Exit::Unknown]
             .map(Msg::ProgramExited)
             .to_vec(),
     ];
-    groups.extend(
-        choice_lists()
+    groups.extend(settings::tests::choice_lists().into_iter().map(|choices| {
+        choices
             .into_iter()
-            .map(|choices| choices.into_iter().map(Msg::Choice).collect()),
-    );
+            .map(|value| Msg::Settings(SettingsMsg::Choice(value)))
+            .collect()
+    }));
     for lang in LANGS {
         for group in &groups {
             let mut texts: Vec<_> = group.iter().map(|msg| text(lang, msg)).collect();
@@ -1790,10 +1375,10 @@ fn the_heading_of_an_action_group_shows_its_name_and_its_count() {
     let heading = |lang, count| {
         text(
             lang,
-            &Msg::ActionGroupCount {
+            &Msg::Settings(SettingsMsg::ActionGroupCount {
                 group: ActionGroup::Tabs,
                 count,
-            },
+            }),
         )
     };
     assert_eq!(heading(Lang::EnUs, 8), "Tabs (8)");
@@ -1856,15 +1441,21 @@ fn numbers_are_written_in_the_format_of_the_language() {
 #[test]
 fn numbers_of_the_messages_are_written_in_the_format_of_the_language() {
     assert_eq!(
-        text(Lang::EnUs, &Msg::AtLeast(1234.5)),
+        text(
+            Lang::EnUs,
+            &Msg::Settings(SettingsMsg::AtLeast { min: 1234.5 })
+        ),
         "Must be at least 1,234.5"
     );
     assert_eq!(
-        text(Lang::Fr, &Msg::AtMost(1234.5)),
+        text(
+            Lang::Fr,
+            &Msg::Settings(SettingsMsg::AtMost { max: 1234.5 })
+        ),
         "Doit valoir au plus 1\u{202f}234,5"
     );
     assert_eq!(
-        text(Lang::Fr, &Msg::AtLeast(0.5)),
+        text(Lang::Fr, &Msg::Settings(SettingsMsg::AtLeast { min: 0.5 })),
         "Doit valoir au moins 0,5"
     );
 }
@@ -1944,26 +1535,26 @@ fn texts_differ_between_languages() {
     // Names that are the same in every language.
     let same = [
         Msg::SecretGraphene,
-        Msg::TriggerRegex,
+        Msg::Settings(SettingsMsg::TriggerRegex),
         Msg::ExportFormat(Format::Markdown),
         Msg::ExportFormat(Format::Html),
-        Msg::Section(SettingsSection::Notifications),
-        Msg::Section(SettingsSection::Triggers),
-        Msg::Section(SettingsSection::QuickTerminal),
-        Msg::Section(SettingsSection::Snippets),
-        Msg::Section(SettingsSection::Ssh),
-        Msg::Section(SettingsSection::Layouts),
-        Msg::SidebarGroup(SidebarGroup::Terminal),
-        Msg::SidebarGroup(SidebarGroup::Sessions),
-        Msg::SidebarGroup(SidebarGroup::Application),
-        Msg::OpenRuleExtensions,
-        Msg::SettingsGroup(SettingsGroup::LayoutList),
-        Msg::LayoutEditor(LayoutMsg::Shell),
-        Msg::SnippetLabel(SnippetLabel::Description),
-        Msg::SnippetLabel(SnippetLabel::Url),
-        Msg::SnippetLabel(SnippetLabel::Mail),
-        Msg::Field(SettingsField::FontLigatures),
-        Msg::Section(SettingsSection::Hints),
+        Msg::Settings(SettingsMsg::Section(SettingsSection::Notifications)),
+        Msg::Settings(SettingsMsg::Section(SettingsSection::Triggers)),
+        Msg::Settings(SettingsMsg::Section(SettingsSection::QuickTerminal)),
+        Msg::Settings(SettingsMsg::Section(SettingsSection::Snippets)),
+        Msg::Settings(SettingsMsg::Section(SettingsSection::Ssh)),
+        Msg::Settings(SettingsMsg::Section(SettingsSection::Layouts)),
+        Msg::Settings(SettingsMsg::SidebarGroup(SidebarGroup::Terminal)),
+        Msg::Settings(SettingsMsg::SidebarGroup(SidebarGroup::Sessions)),
+        Msg::Settings(SettingsMsg::SidebarGroup(SidebarGroup::Application)),
+        Msg::Settings(SettingsMsg::OpenRuleExtensions),
+        Msg::Settings(SettingsMsg::SettingsGroup(SettingsGroup::LayoutList)),
+        Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::Shell)),
+        Msg::Settings(SettingsMsg::SnippetLabel(SnippetLabel::Description)),
+        Msg::Settings(SettingsMsg::SnippetLabel(SnippetLabel::Url)),
+        Msg::Settings(SettingsMsg::SnippetLabel(SnippetLabel::Mail)),
+        Msg::Settings(SettingsMsg::Field(SettingsField::FontLigatures)),
+        Msg::Settings(SettingsMsg::Section(SettingsSection::Hints)),
         Msg::ActionGroup(ActionGroup::Application),
         Msg::TipViaPalette,
         Msg::ToggleAssistant,
@@ -1973,22 +1564,26 @@ fn texts_differ_between_languages() {
         Msg::Assistant(AssistantMsg::AskAbout),
         Msg::Assistant(AssistantMsg::Title),
         Msg::Assistant(AssistantMsg::Local),
-        Msg::AiSettings(AiText::Type),
-        Msg::AiSettings(AiText::HeaderSecret),
+        Msg::Settings(SettingsMsg::AiSettings(AiText::Type)),
+        Msg::Settings(SettingsMsg::AiSettings(AiText::HeaderSecret)),
         // Product names.
-        Msg::Choice(ChoiceMsg::AiProviderType(AiProviderType::ClaudeCode)),
-        Msg::Choice(ChoiceMsg::AiProviderType(AiProviderType::Codex)),
+        Msg::Settings(SettingsMsg::Choice(ChoiceMsg::AiProviderType(
+            AiProviderType::ClaudeCode,
+        ))),
+        Msg::Settings(SettingsMsg::Choice(ChoiceMsg::AiProviderType(
+            AiProviderType::Codex,
+        ))),
         // HTTP header names.
-        Msg::Choice(ChoiceMsg::AiAuth(AiAuth::Bearer)),
-        Msg::Choice(ChoiceMsg::AiAuth(AiAuth::XApiKey)),
+        Msg::Settings(SettingsMsg::Choice(ChoiceMsg::AiAuth(AiAuth::Bearer))),
+        Msg::Settings(SettingsMsg::Choice(ChoiceMsg::AiAuth(AiAuth::XApiKey))),
         Msg::LayoutTag,
-        Msg::ModesTitle,
+        Msg::Settings(SettingsMsg::ModesTitle),
         Msg::SnippetGlobal,
-        Msg::ProfileEditor(ProfileMsg::Points),
-        Msg::ActionGroupCount {
+        Msg::Settings(SettingsMsg::ProfileEditor(ProfileMsg::Points)),
+        Msg::Settings(SettingsMsg::ActionGroupCount {
             group: ActionGroup::Application,
             count: 8,
-        },
+        }),
         // Unit symbols, and numbers too small to be grouped.
         Msg::DurationSeconds(42),
         Msg::DurationMinutes {
@@ -2001,7 +1596,7 @@ fn texts_differ_between_languages() {
         },
     ];
     // Language names, written in the language they name.
-    let named = |msg: &Msg| matches!(msg, Msg::Choice(ChoiceMsg::Language(language)) if language.lang().is_some());
+    let named = |msg: &Msg| matches!(msg, Msg::Settings(SettingsMsg::Choice(ChoiceMsg::Language(language))) if language.lang().is_some());
     for msg in all_messages()
         .into_iter()
         .filter(|msg| !same.contains(msg) && !named(msg))
@@ -2036,9 +1631,11 @@ fn a_text_after_user_content_keeps_both() {
 #[test]
 fn messages_with_values_include_them() {
     assert_eq!(text(Lang::EnUs, &Msg::GoToTab(4)), "Go to tab 4");
-    let used = |action: &str| Msg::AlreadyUsedBy {
-        shortcut: "Ctrl+T".into(),
-        action: action.into(),
+    let used = |action: &str| {
+        Msg::Settings(SettingsMsg::AlreadyUsedBy {
+            shortcut: "Ctrl+T".into(),
+            action: action.into(),
+        })
     };
     assert_eq!(
         text(Lang::EnUs, &used("New tab")),
@@ -2085,96 +1682,6 @@ fn messages_with_values_include_them() {
     assert_eq!(
         text(Lang::Fr, &Msg::UpdateAvailable("v0.2.0".into())),
         "Graphene v0.2.0 est disponible"
-    );
-}
-
-#[test]
-fn field_hints_give_the_default_of_number_fields_in_the_format_of_the_language() {
-    let hint = |lang| text(lang, &Msg::FieldHint(SettingsField::ScrollbackLines));
-    assert_eq!(
-        hint(Lang::EnUs),
-        "History lines kept by each pane. Default: 10,000."
-    );
-    assert!(
-        hint(Lang::Fr).ends_with(&format!("{}.", format_number(Lang::Fr, 10_000.0))),
-        "{}",
-        hint(Lang::Fr)
-    );
-    assert!(text(Lang::De, &Msg::FieldHint(SettingsField::BackgroundOpacity)).ends_with(": 1."),);
-    let config = Config::default();
-    assert_eq!(
-        field_default(SettingsField::QuickTerminalAnimation),
-        Some(f64::from(config.quick_terminal.animation_ms))
-    );
-    assert_eq!(field_default(SettingsField::CursorShape), None);
-}
-
-#[test]
-fn the_sidebar_groups_hold_every_section_in_order() {
-    let grouped: Vec<_> = SidebarGroup::ALL
-        .into_iter()
-        .flat_map(SidebarGroup::sections)
-        .copied()
-        .collect();
-    assert_eq!(grouped, SettingsSection::ALL);
-    // The settings open on the first section of the sidebar.
-    assert_eq!(SettingsSection::default(), SettingsSection::ALL[0]);
-}
-
-#[test]
-fn settings_texts() {
-    assert_eq!(text(Lang::EnUs, &Msg::OpenSettings), "Settings");
-    assert_eq!(text(Lang::Fr, &Msg::OpenSettings), "Paramètres");
-    assert_eq!(text(Lang::EnUs, &Msg::ShortcutsTitle), "Keyboard shortcuts");
-    assert_eq!(
-        text(Lang::Fr, &Msg::Section(SettingsSection::Updates)),
-        "Mises à jour"
-    );
-    // Sidebar entries are distinct within a language.
-    for lang in LANGS {
-        let mut labels: Vec<_> = SettingsSection::ALL
-            .map(|section| text(lang, &Msg::Section(section)))
-            .to_vec();
-        labels.sort();
-        labels.dedup();
-        assert_eq!(labels.len(), SettingsSection::ALL.len(), "{lang:?}");
-    }
-    assert_eq!(text(Lang::EnUs, &Msg::AddShortcutHint), "Add shortcut");
-    assert_eq!(
-        text(Lang::Fr, &Msg::AddShortcutHint),
-        "Ajouter un raccourci"
-    );
-    let key = || Msg::KeyAtLine {
-        key: "font.sise".into(),
-        line: 12,
-    };
-    assert_eq!(text(Lang::EnUs, &key()), "font.sise (line 12)");
-    assert_eq!(text(Lang::Fr, &key()), "font.sise (ligne 12)");
-    assert_eq!(text(Lang::EnUs, &Msg::AtLeast(6.0)), "Must be at least 6");
-    assert_eq!(text(Lang::Fr, &Msg::AtMost(72.0)), "Doit valoir au plus 72");
-    assert_eq!(
-        text(Lang::Fr, &Msg::Field(SettingsField::ThemeFollow)),
-        "Suivre l'apparence du système"
-    );
-}
-
-#[test]
-fn theme_color_labels_are_distinct_within_a_language() {
-    for lang in LANGS {
-        let mut labels: Vec<_> = ColorKey::ALL
-            .map(|key| text(lang, &Msg::ThemeColor(key)))
-            .to_vec();
-        labels.sort();
-        labels.dedup();
-        assert_eq!(labels.len(), ColorKey::ALL.len(), "{lang:?}");
-    }
-    assert_eq!(
-        text(Lang::Fr, &Msg::ConfirmDeleteTheme("mine".into())),
-        "Supprimer le thème mine ? Son fichier est effacé."
-    );
-    assert_eq!(
-        text(Lang::EnUs, &Msg::ThemeNameError(NameError::Invalid)),
-        "A name cannot contain / or \\ nor start with a dot"
     );
 }
 

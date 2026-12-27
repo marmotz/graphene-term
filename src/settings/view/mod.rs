@@ -40,7 +40,9 @@ use super::snippets::SnippetOp;
 use crate::config::edit::layouts::LayoutOp;
 use crate::config::edit::profiles::ProfileOp;
 use crate::config::edit::triggers::TriggerOp;
-use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsSection, SidebarGroup, UiText};
+use crate::i18n::{
+    self, Lang, Msg, SettingsField as Field, SettingsMsg, SettingsSection, SidebarGroup, UiText,
+};
 use crate::input::keybindings::{Binding, KeySequence, Shortcut, Target};
 #[cfg(test)]
 use crate::input::{Action, ActionGroup};
@@ -495,7 +497,7 @@ impl View {
             }
             let output = area.show(ui, |ui| {
                 file_problems(ui, lang, model, self.section, &mut edits);
-                ui.show_heading(label(Msg::Section(self.section)));
+                ui.show_heading(label(Msg::Settings(SettingsMsg::Section(self.section))));
                 ui.separator();
                 // The keyboard section covers two files: each block locks on its own.
                 // The triggers have a file of their own.
@@ -624,10 +626,14 @@ impl View {
             if !std::mem::take(&mut first) {
                 ui.add_space(SIDEBAR_GROUP_GAP);
             }
-            group_title(ui, self.marks.text(label(Msg::SidebarGroup(group))));
+            group_title(
+                ui,
+                self.marks
+                    .text(label(Msg::Settings(SettingsMsg::SidebarGroup(group)))),
+            );
             for section in shown {
                 let selected = self.section == section;
-                let name = label(Msg::Section(section));
+                let name = label(Msg::Settings(SettingsMsg::Section(section)));
                 let shown = self.marks.text(name.clone());
                 let row = section_row(ui, selected, section_icon(section), &name, shown);
                 if !row.clicked() || selected {
@@ -862,7 +868,10 @@ impl View {
             ui.add_enabled_ui(model.locked().is_none(), |ui| {
                 self.field_groups(ui, lang, model, changes, help);
             });
-            let title = self.marks.text(i18n::text(lang, &Msg::ShortcutsTitle));
+            let title = self.marks.text(i18n::text(
+                lang,
+                &Msg::Settings(SettingsMsg::ShortcutsTitle),
+            ));
             self.marks.heading(ui, title);
             ui.separator();
             ui.add_enabled_ui(model.shortcuts_locked().is_none(), |ui| {
@@ -887,7 +896,7 @@ impl View {
         }
         if self.section == SettingsSection::Effects {
             ui.add_space(4.0);
-            let link = i18n::text(lang, &Msg::EffectsGuide).small();
+            let link = i18n::text(lang, &Msg::Settings(SettingsMsg::EffectsGuide)).small();
             if ui.show_link(link).clicked() {
                 *guide = Some(("effects.md", "visual-effects"));
             }
@@ -1010,7 +1019,11 @@ impl View {
         });
         if field == Field::QuickTerminalEnabled && model.quick_terminal_disabled(self.section) {
             ui.indent((field, "disabled"), |ui| {
-                ui.show_label(i18n::text(lang, &Msg::QuickTerminalDisabled).weak().small());
+                ui.show_label(
+                    i18n::text(lang, &Msg::Settings(SettingsMsg::QuickTerminalDisabled))
+                        .weak()
+                        .small(),
+                );
             });
         }
         for message in model.field_errors(field) {
@@ -1167,14 +1180,14 @@ impl View {
         ui.horizontal(|ui| {
             if text.is_empty() {
                 if !capturing {
-                    ui.show_label(label(Msg::NoShortcut).weak());
+                    ui.show_label(label(Msg::Settings(SettingsMsg::NoShortcut)).weak());
                 }
             } else {
                 let shortcut =
                     Shortcut::parse(&text).map_or_else(|_| text.clone(), Shortcut::label);
                 if ui
                     .add(chip(&shortcut))
-                    .on_hover_text(label(Msg::RemoveShortcut))
+                    .on_hover_text(label(Msg::Settings(SettingsMsg::RemoveShortcut)))
                     .clicked()
                 {
                     self.capturing = None;
@@ -1187,9 +1200,9 @@ impl View {
                 }
             } else {
                 let start = if text.is_empty() {
-                    Msg::AddShortcut
+                    Msg::Settings(SettingsMsg::AddShortcut)
                 } else {
-                    Msg::ChangeShortcut
+                    Msg::Settings(SettingsMsg::ChangeShortcut)
                 };
                 if ui.show_button(label(start)).clicked() {
                     self.capturing = Some(Capture::Field(field));
@@ -1198,7 +1211,7 @@ impl View {
             }
         });
         if capturing {
-            ui.show_label(label(Msg::PressShortcut).weak());
+            ui.show_label(label(Msg::Settings(SettingsMsg::PressShortcut)).weak());
         }
         input
     }
@@ -1300,7 +1313,7 @@ fn label_width(ui: &Ui, lang: Lang, model: &SettingsModel, section: SettingsSect
                 && !EFFECT_SWITCHES.contains(&field)
         })
         .map(|&field| {
-            let text = i18n::text(lang, &Msg::Field(field)).into_string();
+            let text = i18n::text(lang, &Msg::Settings(SettingsMsg::Field(field))).into_string();
             ui.painter()
                 .layout_no_wrap(text, font.clone(), Color32::PLACEHOLDER)
                 .size()
@@ -1452,7 +1465,7 @@ fn file_problems(
     for error in locked.into_iter().chain(shortcuts) {
         error_label(ui, error.text(lang));
         ui.show_label(UiText::user(error.file.display().to_string()));
-        ui.show_label(label(Msg::FixFileByHand));
+        ui.show_label(label(Msg::Settings(SettingsMsg::FixFileByHand)));
         shown = true;
     }
     if let Some(reason) = model.unavailable(section) {
@@ -1460,26 +1473,34 @@ fn file_problems(
         shown = true;
     }
     if let Some(error) = model.write_error() {
-        error_label(ui, label(Msg::CannotSave(error.into())));
+        error_label(
+            ui,
+            label(Msg::Settings(SettingsMsg::CannotSave {
+                error: error.into(),
+            })),
+        );
         shown = true;
     }
     let unknown = model.unknown_keys();
     if !unknown.is_empty() {
-        ui.show_label(label(Msg::UnknownKeys).strong());
+        ui.show_label(label(Msg::Settings(SettingsMsg::UnknownKeys)).strong());
         Grid::new("settings_unknown_keys")
             .num_columns(2)
             .spacing([16.0, ROW_GAP])
             .show(ui, |ui| {
                 for entry in unknown {
                     let text = match entry.line {
-                        Some(line) => label(Msg::KeyAtLine {
+                        Some(line) => label(Msg::Settings(SettingsMsg::KeyAtLine {
                             key: entry.key.to_owned(),
                             line,
-                        }),
+                        })),
                         None => UiText::user(entry.key),
                     };
                     warn_label(ui, text.after(format!("{}: ", model.file_name(entry.file))));
-                    if ui.show_button(label(Msg::Delete)).clicked() {
+                    if ui
+                        .show_button(label(Msg::Settings(SettingsMsg::Delete)))
+                        .clicked()
+                    {
                         edits
                             .key_removals
                             .push((entry.file.to_owned(), entry.key.to_owned()));
@@ -1502,7 +1523,10 @@ fn file_problems(
 /// asking for its help in `help`.
 fn field_hint(ui: &mut Ui, marks: &Marks, lang: Lang, field: Field, help: &mut Option<Field>) {
     ui.horizontal_wrapped(|ui| {
-        let hint = marks.text(i18n::text(lang, &Msg::FieldHint(field)));
+        let hint = marks.text(i18n::text(
+            lang,
+            &Msg::Settings(SettingsMsg::FieldHint(field)),
+        ));
         marks.label(ui, hint.weak().small());
         let more = i18n::text(lang, &Msg::HelpLearnMore).small();
         if ui.show_link(more).clicked() {
@@ -1570,8 +1594,10 @@ fn sidebar_width(ui: &Ui, lang: Lang) -> f32 {
             .fold(0.0, f32::max)
     };
     let font = TextStyle::Body.resolve(ui.style());
-    let names = SettingsSection::ALL.map(|section| i18n::text(lang, &Msg::Section(section)));
-    let titles = SidebarGroup::ALL.map(|group| i18n::text(lang, &Msg::SidebarGroup(group)));
+    let names = SettingsSection::ALL
+        .map(|section| i18n::text(lang, &Msg::Settings(SettingsMsg::Section(section))));
+    let titles = SidebarGroup::ALL
+        .map(|group| i18n::text(lang, &Msg::Settings(SettingsMsg::SidebarGroup(group))));
     let row = font.size * ICON_SCALE + ICON_GAP + widest(&names, &font);
     let title = widest(&titles, &TextStyle::Small.resolve(ui.style()));
     (2.0 * ui.spacing().button_padding.x + row.max(title)).ceil()

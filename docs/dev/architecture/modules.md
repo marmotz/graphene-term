@@ -49,6 +49,8 @@ src/
     macros.rs        `messages!`: the enum of a domain, each variant with its fields and Fluent
                      identifier
     assistant.rs     `AssistantMsg`, held by `Msg::Assistant`
+    settings.rs      `SettingsMsg`, held by `Msg::Settings`, and the sections, fields and choices it
+                     names
   perf.rs          startup and redraw timing logs (`graphene::perf` target)
   app/
     mod.rs           Session: the window, its workspace and overlay

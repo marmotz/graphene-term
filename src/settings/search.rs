@@ -7,7 +7,8 @@ use nucleo_matcher::chars;
 
 use super::model::{self, ModeRow, SettingsModel, ShortcutGroup, target_label};
 use crate::i18n::{
-    self, Lang, Msg, SettingsField as Field, SettingsGroup, SettingsSection, SidebarGroup,
+    self, Lang, Msg, SettingsField as Field, SettingsGroup, SettingsMsg, SettingsSection,
+    SidebarGroup,
 };
 use crate::input::keybindings::Binding;
 
@@ -114,19 +115,19 @@ pub fn matches(model: &SettingsModel, lang: Lang, query: &Query) -> Matches {
     let found = |msg: Msg| query.found_in(&i18n::text(lang, &msg));
     let mut matches = Vec::new();
     for group in SidebarGroup::ALL {
-        let in_group = found(Msg::SidebarGroup(group));
+        let in_group = found(Msg::Settings(SettingsMsg::SidebarGroup(group)));
         for &section in group.sections() {
             let mut targets = Vec::new();
             if in_group {
                 targets.push(Target::Group);
             }
-            if found(Msg::Section(section)) {
+            if found(Msg::Settings(SettingsMsg::Section(section))) {
                 targets.push(Target::Section);
             }
             targets.extend(
                 model
                     .box_titles(section)
-                    .filter(|&title| found(Msg::SettingsGroup(title)))
+                    .filter(|&title| found(Msg::Settings(SettingsMsg::SettingsGroup(title))))
                     .map(Target::Box),
             );
             let fields = model::section_fields(section).iter().copied();
@@ -134,8 +135,8 @@ pub fn matches(model: &SettingsModel, lang: Lang, query: &Query) -> Matches {
                 fields
                     .filter(|&field| model.visible(field))
                     .filter(|&field| {
-                        found(Msg::Field(field))
-                            || found(Msg::FieldHint(field))
+                        found(Msg::Settings(SettingsMsg::Field(field)))
+                            || found(Msg::Settings(SettingsMsg::FieldHint(field)))
                             || model::key(field).is_some_and(|key| query.found_in(&key))
                     })
                     .map(Target::Field),
@@ -170,7 +171,7 @@ pub fn matches(model: &SettingsModel, lang: Lang, query: &Query) -> Matches {
 fn keyboard_targets(model: &SettingsModel, lang: Lang, query: &Query) -> Vec<Target> {
     let found = |msg: Msg| query.found_in(&i18n::text(lang, &msg));
     let mut targets = Vec::new();
-    if found(Msg::ShortcutsTitle) {
+    if found(Msg::Settings(SettingsMsg::ShortcutsTitle)) {
         targets.push(Target::Shortcuts);
     }
     targets.extend(
@@ -185,7 +186,8 @@ fn keyboard_targets(model: &SettingsModel, lang: Lang, query: &Query) -> Vec<Tar
             .filter(|(binding, _)| found(binding.label()))
             .map(|(binding, _)| Target::Action(binding)),
     );
-    if found(Msg::ModesTitle) || found(Msg::ModesHint) {
+    if found(Msg::Settings(SettingsMsg::ModesTitle)) || found(Msg::Settings(SettingsMsg::ModesHint))
+    {
         targets.push(Target::Modes);
     }
     let modes = model.mode_rows(lang);

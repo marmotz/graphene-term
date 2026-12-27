@@ -4,7 +4,7 @@
 
 ## Découper les gros blocs du code  ·  [overview](features/code-structure/overview.md)
 
-_tâches créées, voir [technical.md](features/code-structure/technical.md)_ — 12/17 tasks done
+_tâches créées, voir [technical.md](features/code-structure/technical.md)_ — 13/17 tasks done
 
 | Done | Issue | Title | Blocked by |
 |---|---|---|---|
@@ -20,7 +20,7 @@ _tâches créées, voir [technical.md](features/code-structure/technical.md)_ �
 | [x]  | [#614](https://github.com/marmotz/graphene-term/issues/614) | refactor: split the window draw into named steps | #605 |
 | [x]  | [#615](https://github.com/marmotz/graphene-term/issues/615) | refactor: split create_session and run_app into named steps | #609, #610, #611, #612, #613 |
 | [x]  | [#616](https://github.com/marmotz/graphene-term/issues/616) | refactor: add the messages! macro and move the assistant messages | #605 |
-| [ ]  | [#617](https://github.com/marmotz/graphene-term/issues/617) | refactor: split the settings messages into their own i18n module | #616 |
+| [x]  | [#617](https://github.com/marmotz/graphene-term/issues/617) | refactor: split the settings messages into their own i18n module | #616 |
 | [ ]  | [#618](https://github.com/marmotz/graphene-term/issues/618) | refactor: split the errors messages into their own i18n module | #616 |
 | [ ]  | [#619](https://github.com/marmotz/graphene-term/issues/619) | refactor: split the actions messages into their own i18n module | #616 |
 | [ ]  | [#620](https://github.com/marmotz/graphene-term/issues/620) | refactor: split the terminal messages into their own i18n module | #616 |

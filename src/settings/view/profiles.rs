@@ -14,7 +14,7 @@ use crate::config::edit::profiles::{ProfileOp, ProfileValue, RuleEntry};
 use crate::config::profiles::{FontSize, Profile};
 use crate::config::rules::Expr;
 use crate::config::{ConfigError, ConfigErrorKind, MAX_FONT_SIZE, MIN_FONT_SIZE};
-use crate::i18n::{self, ConfigMsg, Lang, Msg, ProfileMsg, SettingsGroup, UiText};
+use crate::i18n::{self, ConfigMsg, Lang, Msg, ProfileMsg, SettingsGroup, SettingsMsg, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::SettingsModel;
 use crate::theme::{ColorKey, NameError, format_color};
@@ -211,27 +211,38 @@ impl View {
                     .clone()
                     .filter(|selected| names.contains(selected));
                 if ui
-                    .show_button(label(Msg::ProfileEditor(ProfileMsg::New)))
+                    .show_button(label(Msg::Settings(SettingsMsg::ProfileEditor(
+                        ProfileMsg::New,
+                    ))))
                     .clicked()
                 {
                     state.start_naming(NameAction::New, String::new());
                 }
                 if ui
-                    .add_enabled(selected.is_some(), Button::new(label(Msg::Duplicate)))
+                    .add_enabled(
+                        selected.is_some(),
+                        Button::new(label(Msg::Settings(SettingsMsg::Duplicate))),
+                    )
                     .clicked()
                     && let Some(name) = &selected
                 {
                     state.start_naming(NameAction::Duplicate, format!("{name}-copy"));
                 }
                 if ui
-                    .add_enabled(selected.is_some(), Button::new(label(Msg::Rename)))
+                    .add_enabled(
+                        selected.is_some(),
+                        Button::new(label(Msg::Settings(SettingsMsg::Rename))),
+                    )
                     .clicked()
                     && let Some(name) = &selected
                 {
                     state.start_naming(NameAction::Rename, name.clone());
                 }
                 if ui
-                    .add_enabled(selected.is_some(), Button::new(label(Msg::Delete)))
+                    .add_enabled(
+                        selected.is_some(),
+                        Button::new(label(Msg::Settings(SettingsMsg::Delete))),
+                    )
                     .clicked()
                 {
                     state.naming = None;
@@ -250,7 +261,12 @@ impl View {
                         });
                     }
                     None if names.is_empty() => {
-                        ui.show_label(label(Msg::ProfileEditor(ProfileMsg::NoProfiles)).weak());
+                        ui.show_label(
+                            label(Msg::Settings(SettingsMsg::ProfileEditor(
+                                ProfileMsg::NoProfiles,
+                            )))
+                            .weak(),
+                        );
                     }
                     None => {}
                 }
@@ -267,7 +283,8 @@ impl View {
         profile: &Profile,
         ops: &mut Vec<ProfileOp>,
     ) {
-        let label = |msg: ProfileMsg| i18n::text(lang, &Msg::ProfileEditor(msg));
+        let label =
+            |msg: ProfileMsg| i18n::text(lang, &Msg::Settings(SettingsMsg::ProfileEditor(msg)));
         Grid::new("profile_fields")
             .num_columns(2)
             .spacing([16.0, ROW_GAP * 2.0])
@@ -348,7 +365,8 @@ impl View {
         profile: &Profile,
         ops: &mut Vec<ProfileOp>,
     ) {
-        let label = |msg: ProfileMsg| i18n::text(lang, &Msg::ProfileEditor(msg));
+        let label =
+            |msg: ProfileMsg| i18n::text(lang, &Msg::Settings(SettingsMsg::ProfileEditor(msg)));
         for (variable, value) in &profile.env {
             ui.horizontal(|ui| {
                 ui.scope(|ui| {
@@ -404,7 +422,8 @@ impl View {
         profile: &Profile,
         ops: &mut Vec<ProfileOp>,
     ) {
-        let label = |msg: ProfileMsg| i18n::text(lang, &Msg::ProfileEditor(msg));
+        let label =
+            |msg: ProfileMsg| i18n::text(lang, &Msg::Settings(SettingsMsg::ProfileEditor(msg)));
         let size = profile.font.size;
         let current = match size {
             None => ProfileMsg::GlobalSize,
@@ -471,13 +490,17 @@ impl View {
         profile: &Profile,
         ops: &mut Vec<ProfileOp>,
     ) {
-        let label = |msg: ProfileMsg| i18n::text(lang, &Msg::ProfileEditor(msg));
+        let label =
+            |msg: ProfileMsg| i18n::text(lang, &Msg::Settings(SettingsMsg::ProfileEditor(msg)));
         Grid::new("profile_colors")
             .num_columns(2)
             .spacing([12.0, ROW_GAP])
             .show(ui, |ui| {
                 for &(key, color) in &profile.colors {
-                    ui.show_label(i18n::text(lang, &Msg::ThemeColor(key)));
+                    ui.show_label(i18n::text(
+                        lang,
+                        &Msg::Settings(SettingsMsg::ThemeColor(key)),
+                    ));
                     ui.push_id(key, |ui| {
                         ui.horizontal(|ui| {
                             self.color(ui, name, key, color, ops);
@@ -502,7 +525,7 @@ impl View {
                     if profile.colors.iter().any(|&(taken, _)| taken == key) {
                         continue;
                     }
-                    let text = i18n::text(lang, &Msg::ThemeColor(key));
+                    let text = i18n::text(lang, &Msg::Settings(SettingsMsg::ThemeColor(key)));
                     if ui.show_selectable(false, text).clicked() {
                         added = Some(key);
                     }
@@ -577,7 +600,8 @@ impl View {
         model: &SettingsModel,
         ops: &mut Vec<ProfileOp>,
     ) {
-        let label = |msg: ProfileMsg| i18n::text(lang, &Msg::ProfileEditor(msg));
+        let label =
+            |msg: ProfileMsg| i18n::text(lang, &Msg::Settings(SettingsMsg::ProfileEditor(msg)));
         let names = model.profile_names();
         let rules = model.rules();
         let hint = self.marks.text(label(ProfileMsg::RulesHint));
@@ -688,15 +712,22 @@ impl ProfilesUi {
         };
         let (mut confirm, mut cancel) = (false, false);
         ui.horizontal(|ui| {
-            ui.show_label(label(Msg::ProfileEditor(ProfileMsg::NewName)));
+            ui.show_label(label(Msg::Settings(SettingsMsg::ProfileEditor(
+                ProfileMsg::NewName,
+            ))));
             let response = ui.add(TextEdit::singleline(&mut naming.text).desired_width(LIST_WIDTH));
             confirm =
                 response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-            confirm |= ui.show_button(label(Msg::Confirm)).clicked();
+            confirm |= ui
+                .show_button(label(Msg::Settings(SettingsMsg::Confirm)))
+                .clicked();
             cancel = ui.show_button(label(Msg::Cancel)).clicked();
         });
         if let Some(error) = naming.error {
-            error_label(ui, label(Msg::ProfileNameError(error)));
+            error_label(
+                ui,
+                label(Msg::Settings(SettingsMsg::ProfileNameError(error))),
+            );
         }
         ui.add_space(HINT_GAP);
         if cancel {
@@ -745,9 +776,17 @@ impl ProfilesUi {
         let Some(name) = self.selected.clone().filter(|_| self.confirm_delete) else {
             return;
         };
-        super::warn_label(ui, label(Msg::ConfirmDeleteProfile(name.clone())));
+        super::warn_label(
+            ui,
+            label(Msg::Settings(SettingsMsg::ConfirmDeleteProfile {
+                name: name.clone(),
+            })),
+        );
         ui.horizontal(|ui| {
-            if ui.show_button(label(Msg::Delete)).clicked() {
+            if ui
+                .show_button(label(Msg::Settings(SettingsMsg::Delete)))
+                .clicked()
+            {
                 ops.push(ProfileOp::Delete(name));
                 self.confirm_delete = false;
                 self.selected = None;
@@ -788,7 +827,12 @@ fn theme_list(
     profile: &Profile,
     ops: &mut Vec<ProfileOp>,
 ) {
-    let window = || i18n::text(lang, &Msg::ProfileEditor(ProfileMsg::WindowTheme));
+    let window = || {
+        i18n::text(
+            lang,
+            &Msg::Settings(SettingsMsg::ProfileEditor(ProfileMsg::WindowTheme)),
+        )
+    };
     let current = profile.theme.as_deref().unwrap_or_default();
     if let Some(picked) = name_list(ui, "profile_theme", current, window, model.theme_choices()) {
         ops.push(set(name, &["theme"], non_empty(picked)));
@@ -804,7 +848,12 @@ fn family_list(
     profile: &Profile,
     ops: &mut Vec<ProfileOp>,
 ) {
-    let global = || i18n::text(lang, &Msg::ProfileEditor(ProfileMsg::GlobalFont));
+    let global = || {
+        i18n::text(
+            lang,
+            &Msg::Settings(SettingsMsg::ProfileEditor(ProfileMsg::GlobalFont)),
+        )
+    };
     let current = profile.font.family.as_deref().unwrap_or_default();
     if let Some(picked) = name_list(ui, "profile_family", current, global, model.font_families()) {
         ops.push(set(name, &["font", "family"], non_empty(picked)));

@@ -134,7 +134,7 @@ Part of the [architecture](../architecture.md).
 - Layout (`settings/view/mod.rs`): a sidebar with one entry per section, under the
   titles of `i18n::SidebarGroup` (`SidebarGroup::sections` gives the order, the same as
   `SettingsSection::ALL`), and the selected section's fields (label, widget, errors under it); labels
-  in the configuration's resolved language (`Msg::Field(SettingsField)`), written
+  in the configuration's resolved language (`SettingsMsg::Field(SettingsField)`), written
   through the `UiText` wrappers of `renderer/egui_layer/text.rs` (egui's own text methods are
   disallowed by `clippy.toml`). Text uses the
   command palette's font (`renderer/egui_layer/fonts.rs`: the sans-serif face of cosmic-text's font
@@ -221,7 +221,7 @@ Part of the [architecture](../architecture.md).
   failure, which is shown like any failed write) and reads the tree again. The deletion of
   a folder asks to confirm; the file watcher is not involved, the section reads the disk
   itself. Each file is a framed row (title, `.toml`, buttons on the right) holding its
-  snippet rows; the form shows a short help (`Msg::SnippetHint`) under its fields. The
+  snippet rows; the form shows a short help (`SettingsMsg::SnippetHint`) under its fields. The
   `En savoir plus` links of the section set `Edits.guide` (page and English anchor), which
   `HelpRequest.section` carries to the app: it opens `HelpTopic::Section` on the
   `snippet-editor.md` page, the heading being found in the language of the guide.

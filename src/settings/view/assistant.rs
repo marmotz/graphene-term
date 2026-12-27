@@ -8,7 +8,8 @@ use super::{FIELD_WIDTH, HINT_GAP, ROW_GAP, View, error_label, group, warn_label
 use crate::assistant::provider::{Cancel, Failure};
 use crate::config::{AiAuth, AiModel, AiPreview, AiProvider, AiProviderType};
 use crate::i18n::{
-    self, AiText, AssistantMsg, ChoiceMsg, ConfigMsg, Lang, Msg, SettingsGroup, UiText, ValueError,
+    self, AiText, AssistantMsg, ChoiceMsg, ConfigMsg, Lang, Msg, SettingsGroup, SettingsMsg,
+    UiText, ValueError,
 };
 use crate::platform::keychain::KeychainError;
 use crate::renderer::egui_layer::text::{Style, Texts};
@@ -197,7 +198,7 @@ impl View {
         ops: &mut Vec<AssistantOp>,
     ) {
         self.assistant.follow(model);
-        let label = |text: AiText| i18n::text(lang, &Msg::AiSettings(text));
+        let label = |text: AiText| i18n::text(lang, &Msg::Settings(SettingsMsg::AiSettings(text)));
         self.marks.title(ui, lang, SettingsGroup::Providers);
         group(ui, None, |ui| {
             let hint = self.marks.text(label(AiText::ProvidersHint));
@@ -243,7 +244,7 @@ impl View {
         model: &SettingsModel,
         ops: &mut Vec<AssistantOp>,
     ) {
-        let label = |text: AiText| i18n::text(lang, &Msg::AiSettings(text));
+        let label = |text: AiText| i18n::text(lang, &Msg::Settings(SettingsMsg::AiSettings(text)));
         let state = &mut self.assistant;
         let marks = &self.marks;
         let Some(form) = state.form.as_mut() else {
@@ -480,7 +481,7 @@ impl View {
         model: &SettingsModel,
         ops: &mut Vec<AssistantOp>,
     ) {
-        let label = |text: AiText| i18n::text(lang, &Msg::AiSettings(text));
+        let label = |text: AiText| i18n::text(lang, &Msg::Settings(SettingsMsg::AiSettings(text)));
         let state = &mut self.assistant;
         let Some(form) = &state.form else {
             return;
@@ -592,7 +593,7 @@ fn forget(models: &mut Models, filter: &mut String) {
 /// One line per offered model, its name and whether it reads images, then the button
 /// adding one.
 fn model_lines(ui: &mut Ui, lang: Lang, marks: &Marks, models: &mut Vec<AiModel>) {
-    let label = |text: AiText| i18n::text(lang, &Msg::AiSettings(text));
+    let label = |text: AiText| i18n::text(lang, &Msg::Settings(SettingsMsg::AiSettings(text)));
     let mut removed = None;
     for (index, model) in models.iter_mut().enumerate() {
         ui.horizontal(|ui| {
@@ -629,7 +630,7 @@ fn model_list(
     filter: &mut String,
     mut pick: Pick<'_>,
 ) {
-    let label = |text: AiText| i18n::text(lang, &Msg::AiSettings(text));
+    let label = |text: AiText| i18n::text(lang, &Msg::Settings(SettingsMsg::AiSettings(text)));
     let names = match models {
         Models::Idle => return,
         Models::Running(..) => {
@@ -702,7 +703,7 @@ fn model_list(
 
 /// One line per header, name, value and whether it is secret, then the button adding one.
 fn header_lines(ui: &mut Ui, lang: Lang, marks: &Marks, generation: u64, form: &mut Form) {
-    let label = |text: AiText| i18n::text(lang, &Msg::AiSettings(text));
+    let label = |text: AiText| i18n::text(lang, &Msg::Settings(SettingsMsg::AiSettings(text)));
     let stored: Vec<bool> = form
         .headers
         .iter()
@@ -744,7 +745,7 @@ fn header_lines(ui: &mut Ui, lang: Lang, marks: &Marks, generation: u64, form: &
 }
 
 fn key_status(ui: &mut Ui, lang: Lang, status: Option<&Result<KeyDone, KeychainError>>) {
-    let label = |text: AiText| i18n::text(lang, &Msg::AiSettings(text));
+    let label = |text: AiText| i18n::text(lang, &Msg::Settings(SettingsMsg::AiSettings(text)));
     match status {
         None => {}
         Some(Ok(KeyDone::Stored)) => {
@@ -778,7 +779,10 @@ fn problem_text(lang: Lang, problem: &Problem) -> UiText {
     };
     match problem {
         Problem::Name(reason) => invalid("name", reason.clone()),
-        Problem::NameTaken => i18n::text(lang, &Msg::AiSettings(AiText::NameTaken)),
+        Problem::NameTaken => i18n::text(
+            lang,
+            &Msg::Settings(SettingsMsg::AiSettings(AiText::NameTaken)),
+        ),
         Problem::Model => invalid("model", ValueError::NotEmpty),
         Problem::Address(reason) => invalid("base_url", reason.clone()),
         Problem::KeyVariable => invalid("api_key_env", ValueError::VariableName),
@@ -800,7 +804,7 @@ fn combo<T: Copy + PartialEq>(
     values: &[(&str, T)],
     msg: fn(T) -> ChoiceMsg,
 ) {
-    let label = |value: T| i18n::text(lang, &Msg::Choice(msg(value)));
+    let label = |value: T| i18n::text(lang, &Msg::Settings(SettingsMsg::Choice(msg(value))));
     ComboBox::from_id_salt(id)
         .width(FIELD_WIDTH)
         .selected_text(label(*current))

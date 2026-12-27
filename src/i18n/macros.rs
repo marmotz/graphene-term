@@ -23,7 +23,7 @@ macro_rules! number_args {
         })*
     };
 }
-number_args!(usize, u32, u64, i32, i64);
+number_args!(usize, u32, u64, i32, i64, f64);
 
 /// Declares the enum of the messages of a domain and its `fluent` method, which gives
 /// the Fluent identifier of a message and sets its arguments.

@@ -7,7 +7,7 @@ use super::{
     COLOR_INDENT, Edits, FIELD_WIDTH, GROUP_GAP, HEX_CHARS, HexInput, NameAction, Naming, Picking,
     View, error_label, group, parse_hex, theme_selector, warn_label,
 };
-use crate::i18n::{self, Lang, Msg, UiText};
+use crate::i18n::{self, Lang, Msg, SettingsMsg, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::{SettingsModel, ThemeOp};
 use crate::theme::{ColorGroup, ColorKey, format_color};
@@ -144,6 +144,7 @@ impl View {
     /// selector (independent of the active theme) and its actions, then the colors of
     /// every group in one grid, so their swatches line up. A built-in theme can only be
     /// duplicated.
+    #[expect(clippy::too_many_lines, reason = "egui layout of one form")]
     pub(super) fn theme_editor(
         &mut self,
         ui: &mut Ui,
@@ -154,23 +155,32 @@ impl View {
         let label = |msg: Msg| i18n::text(lang, &msg);
         let editable = !model.edited_is_built_in();
         ui.add_space(24.0 - GROUP_GAP);
-        self.marks
-            .heading(ui, self.marks.text(label(Msg::ThemeEditor)));
+        self.marks.heading(
+            ui,
+            self.marks
+                .text(label(Msg::Settings(SettingsMsg::ThemeEditor))),
+        );
         ui.separator();
-        self.marks
-            .label(ui, self.marks.text(label(Msg::ThemeEditorIntro)));
+        self.marks.label(
+            ui,
+            self.marks
+                .text(label(Msg::Settings(SettingsMsg::ThemeEditorIntro))),
+        );
         ui.add_space(8.0);
         group(ui, None, |ui| {
             ui.horizontal(|ui| {
-                self.marks
-                    .label(ui, self.marks.text(label(Msg::EditedTheme)));
+                self.marks.label(
+                    ui,
+                    self.marks
+                        .text(label(Msg::Settings(SettingsMsg::EditedTheme))),
+                );
                 if let Some(name) = theme_selector(ui, model) {
                     self.switch_theme(model, name, edits);
                 }
             });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                let mut duplicate = Button::new(label(Msg::Duplicate));
+                let mut duplicate = Button::new(label(Msg::Settings(SettingsMsg::Duplicate)));
                 if !editable {
                     // The only action of a built-in theme: shown as the one to take.
                     duplicate = duplicate.fill(ui.visuals().selection.bg_fill);
@@ -179,19 +189,28 @@ impl View {
                     self.start_naming(model, NameAction::Duplicate);
                 }
                 if ui
-                    .add_enabled(editable, Button::new(label(Msg::Rename)))
+                    .add_enabled(
+                        editable,
+                        Button::new(label(Msg::Settings(SettingsMsg::Rename))),
+                    )
                     .clicked()
                 {
                     self.start_naming(model, NameAction::Rename);
                 }
                 if ui
-                    .add_enabled(editable, Button::new(label(Msg::Delete)))
+                    .add_enabled(
+                        editable,
+                        Button::new(label(Msg::Settings(SettingsMsg::Delete))),
+                    )
                     .clicked()
                 {
                     self.request_delete(model);
                 }
                 ui.separator();
-                if ui.show_button(label(Msg::OpenThemesFolder)).clicked() {
+                if ui
+                    .show_button(label(Msg::Settings(SettingsMsg::OpenThemesFolder)))
+                    .clicked()
+                {
                     edits.open_themes_dir = true;
                 }
             });
@@ -200,10 +219,15 @@ impl View {
                 ui.add_space(6.0);
                 warn_label(
                     ui,
-                    label(Msg::ConfirmDeleteTheme(model.edited_theme().to_owned())),
+                    label(Msg::Settings(SettingsMsg::ConfirmDeleteTheme {
+                        name: model.edited_theme().to_owned(),
+                    })),
                 );
                 ui.horizontal(|ui| {
-                    if ui.show_button(label(Msg::Delete)).clicked() {
+                    if ui
+                        .show_button(label(Msg::Settings(SettingsMsg::Delete)))
+                        .clicked()
+                    {
                         self.confirm_delete(model, edits);
                     }
                     if ui.show_button(label(Msg::Cancel)).clicked() {
@@ -213,10 +237,12 @@ impl View {
             }
             if !editable {
                 ui.add_space(6.0);
-                warn_label(ui, label(Msg::BuiltInTheme));
+                warn_label(ui, label(Msg::Settings(SettingsMsg::BuiltInTheme)));
             }
         });
-        let hint = self.marks.text(label(Msg::ThemeColorsHint));
+        let hint = self
+            .marks
+            .text(label(Msg::Settings(SettingsMsg::ThemeColorsHint)));
         self.marks.label(ui, hint.weak());
         ui.add_space(4.0);
         let group_size = ui
@@ -232,7 +258,9 @@ impl View {
                     for (index, group) in ColorGroup::ALL.into_iter().enumerate() {
                         ui.vertical(|ui| {
                             ui.add_space(if index == 0 { 4.0 } else { 14.0 });
-                            let title = self.marks.text(label(Msg::ThemeColorGroup(group)));
+                            let title = self
+                                .marks
+                                .text(label(Msg::Settings(SettingsMsg::ThemeColorGroup(group))));
                             self.marks.label(ui, title.strong().size(group_size));
                         });
                         ui.show_label(UiText::default());
@@ -240,7 +268,9 @@ impl View {
                         for key in group.keys() {
                             ui.horizontal(|ui| {
                                 ui.add_space(COLOR_INDENT);
-                                let name = self.marks.text(label(Msg::ThemeColor(key)));
+                                let name = self
+                                    .marks
+                                    .text(label(Msg::Settings(SettingsMsg::ThemeColor(key))));
                                 self.marks.label(ui, name);
                             });
                             ui.push_id(key, |ui| {
@@ -267,16 +297,18 @@ impl View {
         };
         let (mut confirm, mut cancel) = (false, false);
         ui.horizontal(|ui| {
-            ui.show_label(label(Msg::NewThemeName));
+            ui.show_label(label(Msg::Settings(SettingsMsg::NewThemeName)));
             let response =
                 ui.add(TextEdit::singleline(&mut naming.text).desired_width(FIELD_WIDTH));
             confirm =
                 response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-            confirm |= ui.show_button(label(Msg::Confirm)).clicked();
+            confirm |= ui
+                .show_button(label(Msg::Settings(SettingsMsg::Confirm)))
+                .clicked();
             cancel = ui.show_button(label(Msg::Cancel)).clicked();
         });
         if let Some(error) = naming.error {
-            error_label(ui, label(Msg::ThemeNameError(error)));
+            error_label(ui, label(Msg::Settings(SettingsMsg::ThemeNameError(error))));
         }
         if cancel {
             self.naming = None;
@@ -346,14 +378,19 @@ impl View {
         }
         if key == ColorKey::SelectionForeground {
             let mut keep = saved.is_none();
-            let text = self.marks.text(i18n::text(lang, &Msg::KeepTextColor));
+            let text = self
+                .marks
+                .text(i18n::text(lang, &Msg::Settings(SettingsMsg::KeepTextColor)));
             if self.marks.checkbox(ui, &mut keep, text).changed() {
                 let color = (!keep).then_some(palette.foreground);
                 edits.push_theme_op(model, ThemeOp::SetColor(key, color));
             }
         }
         if invalid {
-            error_label(ui, i18n::text(lang, &Msg::InvalidHexColor));
+            error_label(
+                ui,
+                i18n::text(lang, &Msg::Settings(SettingsMsg::InvalidHexColor)),
+            );
         }
     }
 }

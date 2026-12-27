@@ -58,7 +58,10 @@ fn a_rule_edited_into_an_incomplete_one_stays_in_the_file() {
     assert_eq!(table.commit(&model), None);
     table.rows[0].command = "vim 'x".to_owned();
     assert_eq!(table.commit(&model), None);
-    assert_eq!(table.rows[0].parse(), Err(Msg::OpenRuleOpenQuote));
+    assert_eq!(
+        table.rows[0].parse(),
+        Err(Msg::Settings(SettingsMsg::OpenRuleOpenQuote))
+    );
     table.rows[0].command = "vim {file}".to_owned();
     assert_eq!(written(table.commit(&model)), [rule("md", "vim {file}")]);
 }
