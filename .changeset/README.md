@@ -91,7 +91,7 @@ This command, run on `develop`, computes the next version from the types, adds i
 top of `changelog.toml`, regenerates the Markdown changelogs, updates `Cargo.toml` and
 `Cargo.lock`, and deletes the changesets. It does not commit: review the result first.
 
-Before it writes anything, it captures the README screenshots with
+Before it writes anything, it captures the screenshots of the site and the README with
 `scripts/screenshots.mjs` (see [`docs/Release.md`](../docs/Release.md) for what it needs);
 a failed capture changes no file. `--dry-run` captures nothing, and `--no-screenshots`
 releases without them.

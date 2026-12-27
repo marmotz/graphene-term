@@ -79,8 +79,9 @@ langue et thème :
 1. `overview` : le scénario actuel, puis capture ;
 2. `structured` : `cat forecast.json`, puis `Ctrl+Shift+J` ;
 3. `palette` : `Ctrl+Shift+P`, capture, `Échap` ;
-4. `settings` : `Ctrl+,`, section des thèmes (en dernier). La façon d'atteindre la
-   section sans dépendre du texte traduit est à valider à l'implémentation.
+4. `settings` : `Ctrl+,` (en dernier). Une fenêtre neuve ouvre les réglages sur la section
+   des thèmes, la première de la liste : aucun texte traduit à chercher (un test Rust
+   garde cette section par défaut).
 
 - Sortie : `site/src/assets/screenshots/<lang>/<scène>-<dark|light>.png`, commitée.
   Astro optimise les images au build.
@@ -88,9 +89,13 @@ langue et thème :
   `en/overview-*.png` (une seule source).
 - `--languages en` sert de repli si la capture est trop longue. Le dossier de sortie est
   remplacé en entier, et le site affiche l'image anglaise quand celle d'une langue
-  manque.
-- Coût dans l'historique Git : environ 2 Mo par release (40 images d'environ 50 Ko, la
-  taille actuelle). Accepté, contre une branche dédiée.
+  manque. La liste doit contenir `en`.
+- Le binaire est construit avec `GRAPHENE_CHANNEL=stable`, pour que la version affichée
+  dans les réglages n'ait pas le suffixe `-dev`.
+- Mesure du 2026-12-28 : 158 s de capture pour les 40 images (compilation en plus), 32 s
+  pour l'anglais seul. Les 5 langues sont gardées.
+- Coût dans l'historique Git : environ 4 Mo par release (40 images, de 50 à 180 Ko).
+  Accepté, contre une branche dédiée.
 
 ## 6. `scripts/release.mjs`
 

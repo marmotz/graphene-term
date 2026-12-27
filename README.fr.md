@@ -7,8 +7,8 @@ panneaux.
 [English](README.md)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png">
-  <img alt="Graphene Term" src="docs/images/screenshot-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="site/src/assets/screenshots/en/overview-dark.png">
+  <img alt="Graphene Term" src="site/src/assets/screenshots/en/overview-light.png">
 </picture>
 
 - [Fonctionnalités](#fonctionnalités)

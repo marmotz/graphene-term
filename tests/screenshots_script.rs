@@ -1,6 +1,7 @@
 //! Checks `scripts/screenshots.mjs` with a fake `cargo`, `graphene`, `xdotool` and
-//! `import`: the isolated environment of each instance, the configuration written for it,
-//! the cleanup, and that no image is written when a capture fails. The real capture is
+//! `import`: the languages, themes and scenes captured, the isolated environment of each
+//! instance, the configuration written for it, the output, the cleanup, and that no image
+//! is written when a capture fails. The real capture is
 //! checked by eye. Skipped when `node` is missing.
 #![cfg(target_os = "linux")]
 #![allow(
@@ -18,6 +19,17 @@ use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
 
 static COUNTER: AtomicU32 = AtomicU32::new(0);
+
+/// The folder of each language of the images, and its `language` in `config.toml`.
+const LANGUAGES: [(&str, &str); 5] = [
+    ("en", "en-US"),
+    ("fr", "fr"),
+    ("es", "es"),
+    ("de", "de"),
+    ("it", "it"),
+];
+const THEMES: [(&str, &str); 2] = [("dark", "graphene-night"), ("light", "graphene-day")];
+const SCENES: [&str; 4] = ["overview", "structured", "palette", "settings"];
 
 /// A folder holding the fakes (`bin`), what they recorded (`log`), the temporary folder
 /// of the script (`tmp`) and its output (`out`).
@@ -60,6 +72,7 @@ impl Sandbox {
             "cargo",
             &format!(
                 "echo \"$PWD $*\" >> \"$log/cargo\"\n\
+                 echo \"$GRAPHENE_CHANNEL\" >> \"$log/channel\"\n\
                  mkdir -p \"$CARGO_TARGET_DIR/release\"\n\
                  cp '{}' \"$CARGO_TARGET_DIR/release/graphene\"\n",
                 self.path("bin").join("graphene").display()
@@ -72,10 +85,13 @@ impl Sandbox {
             "graphene",
             r#"if [ "$1" != ctl ]; then
     theme=$(sed -n 's/^name = "\(.*\)"/\1/p' "$XDG_CONFIG_HOME/graphene/config.toml")
+    language=$(sed -n 's/^language = "\(.*\)"/\1/p' "$XDG_CONFIG_HOME/graphene/config.toml")
+    instance="$language-$theme"
     echo "$*" >> "$log/launches"
-    env > "$log/env-$theme"
-    cp "$XDG_CONFIG_HOME/graphene/config.toml" "$log/config-$theme.toml"
-    cp "$XDG_CONFIG_HOME/graphene/layouts/demo.toml" "$log/layout-$theme.toml"
+    env > "$log/env-$instance"
+    cp "$XDG_CONFIG_HOME/graphene/config.toml" "$log/config-$instance.toml"
+    cp "$XDG_CONFIG_HOME/graphene/layouts/demo.toml" "$log/layout-$instance.toml"
+    cp "$HOME/aurora/forecast.json" "$log/forecast.json"
     setsid sleep 60 > /dev/null 2>&1 &
     echo "$!" >> "$log/pids"
     echo "$$" >> "$log/pids"
@@ -104,21 +120,28 @@ esac
         self.executable(
             "xdotool",
             "echo \"$*\" >> \"$log/xdotool\"\n\
+             if [ \"$1\" = key ]; then echo \"key $3\" >> \"$log/events\"; fi\n\
              case \"$1\" in search|getactivewindow) echo 4242 ;; esac\n",
         );
-        // `$4` is `png:<file>`; fails for the theme named by `FAIL_CAPTURE`.
+        // `$4` is `png:<file>`; fails for the file holding `FAIL_CAPTURE`.
         self.executable(
             "import",
             "echo \"$*\" >> \"$log/import\"\n\
+             echo \"shot ${4##*/}\" >> \"$log/events\"\n\
              case \"$4\" in *\"${FAIL_CAPTURE:-nothing}\"*) exit 1 ;; esac\n\
              echo image > \"${4#png:}\"\n",
         );
     }
 
     fn command(&self, args: &[&str]) -> Command {
+        let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/screenshots.mjs");
+        self.command_of(&script, args)
+    }
+
+    fn command_of(&self, script: &Path, args: &[&str]) -> Command {
         let mut command = Command::new("node");
         command
-            .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/screenshots.mjs"))
+            .arg(script)
             .args(args)
             .env(
                 "PATH",
@@ -132,16 +155,38 @@ esac
             .env("TMPDIR", self.path("tmp"))
             .env("HOME", self.path("user"))
             .env("DISPLAY", ":99")
+            .env("GRAPHENE_SCREENSHOTS_SETTLE_MS", "1")
             .env("GRAPHENE_PANE_ID", "pane-of-the-user")
             .env_remove("FAIL_CAPTURE")
             .stdin(Stdio::null());
         command
     }
 
-    fn capture(&self) -> Output {
-        self.command(&["--out", self.path("out").to_str().unwrap()])
-            .output()
-            .expect("run screenshots.mjs")
+    /// Runs the script writing to `out`, with more `args`.
+    fn capture(&self, args: &[&str]) -> Output {
+        let out = self.path("out");
+        let mut all = vec!["--out", out.to_str().unwrap()];
+        all.extend(args);
+        self.command(&all).output().expect("run screenshots.mjs")
+    }
+
+    /// The files of `out`, relative to it, sorted.
+    fn images(&self) -> Vec<String> {
+        fn walk(root: &Path, folder: &Path, files: &mut Vec<String>) {
+            for entry in fs::read_dir(folder).into_iter().flatten() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    walk(root, &path, files);
+                } else {
+                    files.push(path.strip_prefix(root).unwrap().display().to_string());
+                }
+            }
+        }
+        let out = self.path("out");
+        let mut files = Vec::new();
+        walk(&out, &out, &mut files);
+        files.sort();
+        files
     }
 
     /// Nothing left behind: no temporary folder, no process of an instance.
@@ -182,13 +227,27 @@ fn stderr(output: &Output) -> String {
     String::from_utf8_lossy(&output.stderr).into_owned()
 }
 
+/// The images of `languages`, sorted as [`Sandbox::images`] lists them.
+fn expected_images(languages: &[&str]) -> Vec<String> {
+    let mut images = Vec::new();
+    for language in languages {
+        for scene in SCENES {
+            for (appearance, _) in THEMES {
+                images.push(format!("{language}/{scene}-{appearance}.png"));
+            }
+        }
+    }
+    images.sort();
+    images
+}
+
 #[test]
-fn builds_the_release_and_writes_both_screenshots() {
+fn builds_the_stable_release_and_writes_every_image() {
     if !node_available() {
         return;
     }
     let sandbox = Sandbox::new();
-    let output = sandbox.capture();
+    let output = sandbox.capture(&[]);
     assert!(output.status.success(), "{}", stderr(&output));
     assert_eq!(
         sandbox.log("cargo").trim(),
@@ -197,14 +256,109 @@ fn builds_the_release_and_writes_both_screenshots() {
             env!("CARGO_MANIFEST_DIR")
         )
     );
-    for name in ["screenshot-dark.png", "screenshot-light.png"] {
+    assert_eq!(sandbox.log("channel"), "stable\n");
+    let images = sandbox.images();
+    assert_eq!(
+        images,
+        expected_images(&LANGUAGES.map(|(folder, _)| folder))
+    );
+    assert_eq!(images.len(), 40);
+    for name in images {
         assert_eq!(
             fs::read_to_string(sandbox.path("out").join(name)).unwrap(),
             "image\n"
         );
     }
-    assert_eq!(sandbox.log("launches"), "--layout demo\n--layout demo\n");
+    assert_eq!(sandbox.log("launches"), "--layout demo\n".repeat(10));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("captured 40 images in "));
     sandbox.assert_cleaned();
+}
+
+#[test]
+fn writes_to_the_assets_of_the_site_by_default() {
+    if !node_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    // A copy, so the images of the repository are not replaced.
+    let repository = sandbox.path("repository");
+    fs::create_dir_all(repository.join("scripts")).unwrap();
+    let script = repository.join("scripts/screenshots.mjs");
+    fs::copy(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/screenshots.mjs"),
+        &script,
+    )
+    .unwrap();
+    let output = sandbox
+        .command_of(&script, &["--languages", "en"])
+        .output()
+        .expect("run screenshots.mjs");
+    assert!(output.status.success(), "{}", stderr(&output));
+    let written = repository.join("site/src/assets/screenshots/en/overview-dark.png");
+    assert!(written.is_file(), "{}", written.display());
+}
+
+#[test]
+fn replaces_the_language_folders_of_the_output() {
+    if !node_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    for stale in ["en/removed-scene.png", "de/overview-dark.png", "kept.txt"] {
+        let path = sandbox.path("out").join(stale);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, "old").unwrap();
+    }
+    let output = sandbox.capture(&["--languages", "en,fr"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let mut expected = expected_images(&["en", "fr"]);
+    expected.push("kept.txt".to_owned());
+    expected.sort();
+    assert_eq!(sandbox.images(), expected);
+    assert_eq!(sandbox.log("launches").lines().count(), 4);
+}
+
+#[test]
+fn refuses_a_wrong_list_of_languages_before_building() {
+    if !node_available() {
+        return;
+    }
+    for (languages, message) in [("en,pt", "unknown language \"pt\""), ("fr", "must hold en")] {
+        let sandbox = Sandbox::new();
+        let output = sandbox.capture(&["--languages", languages]);
+        assert!(!output.status.success(), "{languages}");
+        assert!(stderr(&output).contains(message), "{}", stderr(&output));
+        assert!(sandbox.log("cargo").is_empty(), "{languages}");
+        assert!(!sandbox.path("out").exists(), "{languages}");
+    }
+}
+
+#[test]
+fn captures_the_scenes_in_order_with_the_shortcuts_of_the_window() {
+    if !node_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let output = sandbox.capture(&["--languages", "en"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let instance = |appearance: &str| {
+        [
+            "key ctrl+shift+z".to_owned(),
+            format!("shot overview-{appearance}.png"),
+            "key ctrl+shift+j".to_owned(),
+            format!("shot structured-{appearance}.png"),
+            "key ctrl+shift+p".to_owned(),
+            format!("shot palette-{appearance}.png"),
+            "key Escape".to_owned(),
+            "key ctrl+comma".to_owned(),
+            format!("shot settings-{appearance}.png"),
+        ]
+    };
+    let expected: Vec<String> = THEMES
+        .iter()
+        .flat_map(|(appearance, _)| instance(appearance))
+        .collect();
+    assert_eq!(sandbox.log("events").lines().collect::<Vec<_>>(), expected);
 }
 
 #[test]
@@ -213,12 +367,12 @@ fn each_instance_is_isolated_from_the_user() {
         return;
     }
     let sandbox = Sandbox::new();
-    let output = sandbox.capture();
+    let output = sandbox.capture(&["--languages", "en"]);
     assert!(output.status.success(), "{}", stderr(&output));
     let temporary = sandbox.path("tmp").display().to_string();
     let mut runtime_folders = Vec::new();
     for theme in ["graphene-night", "graphene-day"] {
-        let env = sandbox.log(&format!("env-{theme}"));
+        let env = sandbox.log(&format!("env-en-US-{theme}"));
         let value = |name: &str| {
             env.lines()
                 .find_map(|line| line.strip_prefix(&format!("{name}=")))
@@ -255,32 +409,41 @@ fn each_instance_is_isolated_from_the_user() {
 }
 
 #[test]
-fn writes_the_configuration_and_layout_of_the_demo() {
+fn writes_the_configuration_and_files_of_the_demo() {
     if !node_available() {
         return;
     }
     let sandbox = Sandbox::new();
-    let output = sandbox.capture();
+    let output = sandbox.capture(&[]);
     assert!(output.status.success(), "{}", stderr(&output));
-    for theme in ["graphene-night", "graphene-day"] {
-        let config: toml::Table = toml::from_str(&sandbox.log(&format!("config-{theme}.toml")))
-            .expect("the configuration is TOML");
-        assert_eq!(config["theme"]["name"].as_str(), Some(theme));
-        assert_eq!(config["help"]["tips"].as_bool(), Some(false));
-        assert_eq!(config["updates"]["check"].as_bool(), Some(false));
-        assert_eq!(config["updates"]["whats_new"].as_bool(), Some(false));
-        assert!(config["window"]["width"].as_integer().is_some());
-        assert!(config["window"]["height"].as_integer().is_some());
+    for (_, language) in LANGUAGES {
+        for (_, theme) in THEMES {
+            let instance = format!("{language}-{theme}");
+            let config: toml::Table =
+                toml::from_str(&sandbox.log(&format!("config-{instance}.toml")))
+                    .expect("the configuration is TOML");
+            assert_eq!(config["language"].as_str(), Some(language));
+            assert_eq!(config["theme"]["name"].as_str(), Some(theme));
+            assert_eq!(config["help"]["tips"].as_bool(), Some(false));
+            assert_eq!(config["updates"]["check"].as_bool(), Some(false));
+            assert_eq!(config["updates"]["whats_new"].as_bool(), Some(false));
+            assert!(config["window"]["width"].as_integer().is_some());
+            assert!(config["window"]["height"].as_integer().is_some());
 
-        let layout: toml::Table = toml::from_str(&sandbox.log(&format!("layout-{theme}.toml")))
-            .expect("the layout is TOML");
-        let tabs = layout["tab"].as_array().expect("tabs");
-        assert_eq!(tabs.len(), 2);
-        let split = tabs[0].get("split").expect("the first tab is split");
-        for side in ["first", "second"] {
-            assert!(split[side].get("cwd").is_some(), "{side} is a pane");
+            let layout: toml::Table =
+                toml::from_str(&sandbox.log(&format!("layout-{instance}.toml")))
+                    .expect("the layout is TOML");
+            let tabs = layout["tab"].as_array().expect("tabs");
+            assert_eq!(tabs.len(), 2);
+            let split = tabs[0].get("split").expect("the first tab is split");
+            for side in ["first", "second"] {
+                assert!(split[side].get("cwd").is_some(), "{side} is a pane");
+            }
         }
     }
+    // The file of the structured view.
+    serde_json::from_str::<serde_json::Value>(&sandbox.log("forecast.json"))
+        .expect("the forecast is JSON");
 }
 
 #[test]
@@ -289,13 +452,14 @@ fn folds_the_first_block_with_the_keyboard_of_the_started_window() {
         return;
     }
     let sandbox = Sandbox::new();
-    let output = sandbox.capture();
+    let output = sandbox.capture(&["--languages", "en"]);
     assert!(output.status.success(), "{}", stderr(&output));
     let typed = sandbox.log("typed");
     assert!(
         typed.starts_with("main ./build.sh\nmain ls\nmain ./test.sh\nside "),
         "{typed}"
     );
+    assert!(typed.contains("\nmain cat forecast.json\n"), "{typed}");
     let xdotool = sandbox.log("xdotool");
     let lines: Vec<&str> = xdotool.lines().collect();
     assert!(
@@ -311,14 +475,18 @@ fn folds_the_first_block_with_the_keyboard_of_the_started_window() {
 }
 
 #[test]
-fn writes_no_image_when_a_capture_fails() {
+fn keeps_the_previous_images_when_a_capture_fails() {
     if !node_available() {
         return;
     }
     let sandbox = Sandbox::new();
+    let previous = sandbox.path("out").join("en/overview-dark.png");
+    fs::create_dir_all(previous.parent().unwrap()).unwrap();
+    fs::write(&previous, "old").unwrap();
+    let out = sandbox.path("out");
     let output = sandbox
-        .command(&["--out", sandbox.path("out").to_str().unwrap()])
-        .env("FAIL_CAPTURE", "screenshot-light")
+        .command(&["--out", out.to_str().unwrap()])
+        .env("FAIL_CAPTURE", "fr/palette-light")
         .output()
         .expect("run screenshots.mjs");
     assert!(!output.status.success());
@@ -327,8 +495,8 @@ fn writes_no_image_when_a_capture_fails() {
         "{}",
         stderr(&output)
     );
-    assert_eq!(sandbox.log("import").lines().count(), 2);
-    assert!(!sandbox.path("out").exists());
+    assert_eq!(sandbox.images(), ["en/overview-dark.png"]);
+    assert_eq!(fs::read_to_string(previous).unwrap(), "old");
     sandbox.assert_cleaned();
 }
 
@@ -338,8 +506,9 @@ fn refuses_to_run_without_a_display() {
         return;
     }
     let sandbox = Sandbox::new();
+    let out = sandbox.path("out");
     let output = sandbox
-        .command(&["--out", sandbox.path("out").to_str().unwrap()])
+        .command(&["--out", out.to_str().unwrap()])
         .env_remove("DISPLAY")
         .output()
         .expect("run screenshots.mjs");

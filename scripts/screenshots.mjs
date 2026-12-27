@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Capture the screenshots of the README: the real Graphene window, in the dark and the
-// light theme, with a fixed demo scenario.
+// Capture the screenshots of the site and the README: the real Graphene window, with a
+// fixed demo scenario, in each language, in the dark and the light theme.
 //
 // Linux on X11 only. Node.js 22 or later, standard library only, plus `xdotool` and
 // ImageMagick `import`. Each instance runs with its own temporary HOME and XDG folders,
@@ -11,7 +11,7 @@ import {
   accessSync,
   chmodSync,
   constants,
-  copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -27,24 +27,31 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs, promisify } from "node:util";
 
-const USAGE = `usage: node scripts/screenshots.mjs [--out <dir>]
+/** The folder name of each language of the site, and the one of `config.toml`. */
+const LANGUAGES = { en: "en-US", fr: "fr", es: "es", de: "de", it: "it" };
+const THEMES = { dark: "graphene-night", light: "graphene-day" };
+/** In the order they are captured: each one starts from the previous one. */
+const SCENES = ["overview", "structured", "palette", "settings"];
 
-Writes screenshot-dark.png and screenshot-light.png to <dir> (default docs/images).
+const USAGE = `usage: node scripts/screenshots.mjs [--out <dir>] [--languages <list>]
+
+Writes <dir>/<language>/<scene>-<dark|light>.png (default <dir>:
+site/src/assets/screenshots), for the scenes ${SCENES.join(", ")}.
+<list> is comma separated, among ${Object.keys(LANGUAGES).join(",")} (all by default); it must
+hold en, the fallback of the others. The language folders of <dir> are replaced.
 Needs an X11 session, xdotool and ImageMagick (import). Do not touch the keyboard nor
 the mouse while it runs.`;
 
 const REPOSITORY = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const SHOTS = [
-  { theme: "graphene-night", file: "screenshot-dark.png" },
-  { theme: "graphene-day", file: "screenshot-light.png" },
-];
+const OUTPUT = join(REPOSITORY, "site", "src", "assets", "screenshots");
 const LAYOUT = "demo";
 const PROJECT = "aurora";
 const PROMPT = "❯";
 const WINDOW = { width: 1200, height: 720 };
 const TIMEOUT_MS = 30_000;
-/** Time left to the window to draw what it just received. */
-const SETTLE_MS = 1_500;
+/** Time left to the window to draw what it just received. The tests, whose window
+ * draws nothing, shorten it. */
+const SETTLE_MS = Number(process.env.GRAPHENE_SCREENSHOTS_SETTLE_MS || 1_500);
 
 /** The commands typed in the left pane (`main`) and in the right one (`side`). The
  * first block of `main` is folded. */
@@ -52,6 +59,7 @@ const SCENARIO = {
   fold: "./build.sh",
   main: ["ls", "./test.sh"],
   side: ["cat src/main.rs", "ls src"],
+  structured: "cat forecast.json",
 };
 
 const FILES = {
@@ -71,6 +79,20 @@ HISTFILE=/dev/null
 `,
   [`${PROJECT}/src/forecast.rs`]: "pub fn load(city: &str) {}\n",
   [`${PROJECT}/src/sky.rs`]: "pub struct Sky;\n",
+  [`${PROJECT}/forecast.json`]: `${JSON.stringify(
+    {
+      city: "Oslo",
+      updated: "2026-01-15T06:00:00Z",
+      units: { temperature: "celsius", wind: "m/s" },
+      days: [
+        { day: "Monday", min: -7, max: -2, sky: "clear", aurora: true },
+        { day: "Tuesday", min: -5, max: 0, sky: "snow", aurora: false },
+        { day: "Wednesday", min: -9, max: -4, sky: "clear", aurora: true },
+      ],
+    },
+    null,
+    2,
+  )}\n`,
   [`${PROJECT}/build.sh`]: `#!/bin/sh
 for crate in libc memchr serde tokio tracing clap reqwest chrono uuid aurora; do
     printf '\\033[1;32m   Compiling\\033[0m %s\\n' "$crate"
@@ -108,8 +130,8 @@ title = "server"
 cwd = "~/${PROJECT}"
 `;
 
-function configToml(theme) {
-  return `language = "en-US"
+function configToml(language, theme) {
+  return `language = "${language}"
 
 [window]
 width = ${WINDOW.width}
@@ -158,7 +180,9 @@ function checkRequirements() {
 }
 
 function build() {
+  // The images show the version of a release, without the stamp of a development build.
   const { status, error } = spawnSync("cargo", ["build", "--release", "--bin", "graphene"], {
+    env: { ...process.env, GRAPHENE_CHANNEL: "stable" },
     cwd: REPOSITORY,
     stdio: "inherit",
   });
@@ -197,7 +221,7 @@ async function waitFor(what, probe) {
 }
 
 /** A temporary HOME, its XDG folders and the environment of an instance using them. */
-function createSandbox(theme) {
+function createSandbox(language, theme) {
   const root = mkdtempSync(join(tmpdir(), "graphene-shot-"));
   const home = join(root, "home");
   const folders = {
@@ -222,7 +246,7 @@ function createSandbox(theme) {
   }
   const config = join(folders.XDG_CONFIG_HOME, "graphene");
   mkdirSync(join(config, "layouts"), { recursive: true });
-  writeFileSync(join(config, "config.toml"), configToml(theme));
+  writeFileSync(join(config, "config.toml"), configToml(language, theme));
   writeFileSync(join(config, "layouts", `${LAYOUT}.toml`), LAYOUT_TOML);
 
   // Built from scratch: nothing of the user's session must reach the instance. The
@@ -278,8 +302,9 @@ async function destroySandbox(sandbox) {
   rmSync(sandbox.root, { recursive: true, force: true, maxRetries: 5 });
 }
 
-/** Plays the scenario in the window of `child` and captures it into `file`. */
-async function play(binary, sandbox, child, file) {
+/** Plays the scenario in the window of `child`, capturing each scene into the file
+ * `target` gives for it. */
+async function play(binary, sandbox, child, target) {
   const ctl = (...args) => run(binary, ["ctl", ...args], sandbox.env);
   const windowId = await waitFor("the window", async () => {
     if (child.exitCode !== null) {
@@ -317,33 +342,88 @@ async function play(binary, sandbox, child, file) {
     }
   };
 
-  await type(main, SCENARIO.fold);
   // A shortcut of the window, not of the program: only the keyboard reaches it.
-  await activate();
-  await run("xdotool", ["key", "--clearmodifiers", "ctrl+shift+z"]);
+  const press = async (keys) => {
+    await activate();
+    await run("xdotool", ["key", "--clearmodifiers", keys]);
+  };
+  const capture = async (scene) => {
+    // Raised right before: `import` would capture what covers the window.
+    await activate();
+    const file = target(scene);
+    await run("import", ["-window", windowId, "-strip", `png:${file}`]);
+    if (!existsSync(file) || statSync(file).size === 0) {
+      throw new Error("import wrote no image");
+    }
+  };
+
+  await type(main, SCENARIO.fold);
+  await press("ctrl+shift+z");
   for (const command of SCENARIO.main) {
     await type(main, command);
   }
   for (const command of SCENARIO.side) {
     await type(side, command);
   }
-  // Raised right before: `import` would capture what covers the window.
-  await activate();
-  await run("import", ["-window", windowId, "-strip", `png:${file}`]);
-  if (!existsSync(file) || statSync(file).size === 0) {
-    throw new Error("import wrote no image");
+  await capture("overview");
+
+  await type(main, SCENARIO.structured);
+  await press("ctrl+shift+j");
+  await capture("structured");
+
+  await press("ctrl+shift+p");
+  await capture("palette");
+  await press("Escape");
+
+  // Last: it leaves the panes. A new window opens it on the theme section, so no
+  // translated text has to be found.
+  await press("ctrl+comma");
+  await capture("settings");
+}
+
+/** The languages of a comma separated `list`, all of them without one. */
+function parseLanguages(list) {
+  const known = Object.keys(LANGUAGES);
+  if (list === undefined) {
+    return known;
+  }
+  const languages = [...new Set(list.split(",").map((name) => name.trim()))];
+  const unknown = languages.find((name) => !known.includes(name));
+  if (unknown !== undefined) {
+    throw new Error(`unknown language "${unknown}": expected ${known.join(", ")}`);
+  }
+  if (!languages.includes("en")) {
+    throw new Error("--languages must hold en, shown when a language has no image");
+  }
+  return languages;
+}
+
+/** Replaces the language folders of `out` with those of `staging`, so no image of a
+ * previous capture stays. Other files of `out` are left alone. */
+function install(staging, out, languages) {
+  for (const language of Object.keys(LANGUAGES)) {
+    rmSync(join(out, language), { recursive: true, force: true });
+  }
+  for (const language of languages) {
+    cpSync(join(staging, language), join(out, language), { recursive: true });
+    console.log(`wrote ${join(out, language)}`);
   }
 }
 
 async function main() {
   const { values } = parseArgs({
-    options: { out: { type: "string" }, help: { type: "boolean", short: "h" } },
+    options: {
+      out: { type: "string" },
+      languages: { type: "string" },
+      help: { type: "boolean", short: "h" },
+    },
   });
   if (values.help) {
     console.log(USAGE);
     return;
   }
-  const out = values.out ? resolve(values.out) : join(REPOSITORY, "docs", "images");
+  const out = values.out ? resolve(values.out) : OUTPUT;
+  const languages = parseLanguages(values.languages);
   checkRequirements();
   const binary = build();
 
@@ -360,25 +440,30 @@ async function main() {
   process.on("SIGINT", interrupt);
   process.on("SIGTERM", interrupt);
   try {
-    for (const { theme, file } of SHOTS) {
-      sandbox = createSandbox(theme);
-      try {
-        const child = spawn(binary, ["--layout", LAYOUT], {
-          cwd: sandbox.env.HOME,
-          env: sandbox.env,
-          stdio: ["ignore", "ignore", "inherit"],
-        });
-        const failed = new Promise((_, reject) => child.on("error", reject));
-        await Promise.race([play(binary, sandbox, child, join(staging, file)), failed]);
-      } finally {
-        await destroySandbox(sandbox);
+    const started = Date.now();
+    for (const language of languages) {
+      mkdirSync(join(staging, language));
+      for (const [appearance, theme] of Object.entries(THEMES)) {
+        sandbox = createSandbox(LANGUAGES[language], theme);
+        try {
+          const child = spawn(binary, ["--layout", LAYOUT], {
+            cwd: sandbox.env.HOME,
+            env: sandbox.env,
+            stdio: ["ignore", "ignore", "inherit"],
+          });
+          const failed = new Promise((_, reject) => child.on("error", reject));
+          const target = (scene) => join(staging, language, `${scene}-${appearance}.png`);
+          await Promise.race([play(binary, sandbox, child, target), failed]);
+        } finally {
+          await destroySandbox(sandbox);
+        }
       }
     }
     mkdirSync(out, { recursive: true });
-    for (const { file } of SHOTS) {
-      copyFileSync(join(staging, file), join(out, file));
-      console.log(`wrote ${join(out, file)}`);
-    }
+    install(staging, out, languages);
+    const images = languages.length * Object.keys(THEMES).length * SCENES.length;
+    const seconds = Math.round((Date.now() - started) / 1000);
+    console.log(`captured ${images} images in ${seconds} s`);
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }

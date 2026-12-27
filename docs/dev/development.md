@@ -295,29 +295,44 @@ sleep 2; import -window $W shot.png
 Things worth checking after rendering changes: htop bottom bar (background/text
 alignment), wide characters, box drawing, colors, cursor in vim.
 
-## README screenshots
+## Screenshots
 
-`scripts/screenshots.mjs` captures `docs/images/screenshot-dark.png` (`graphene-night`)
-and `docs/images/screenshot-light.png` (`graphene-day`) from the real window. It needs
-Linux with an X11 session, `xdotool` and ImageMagick `import`.
+`scripts/screenshots.mjs` captures the images of the site and of the README from the real
+window, into `site/src/assets/screenshots/<language>/<scene>-<dark|light>.png`. They are
+committed. It needs Linux with an X11 session, `xdotool` and ImageMagick `import`.
 
 ```bash
-node scripts/screenshots.mjs                    # writes to docs/images
+node scripts/screenshots.mjs                    # every language, about 3 min after the build
+node scripts/screenshots.mjs --languages en     # English only
 node scripts/screenshots.mjs --out /tmp/shots   # writes elsewhere
 ```
 
-It runs `cargo build --release`, then, for each theme, starts that binary with its own
-temporary `HOME` and XDG folders and no access to the session bus: the instance sees
-neither your configuration, your session nor your background process, and the screen
-shows neither your user name nor your machine name. The demo (layout, project, commands)
-is in the constants at the top of the script. Each instance and its programs are stopped
-and its folders removed, on failure too. Both images are written only when both captures
-succeed.
+| Choice    | Values                                                          |
+|-----------|-----------------------------------------------------------------|
+| Languages | `en`, `fr`, `es`, `de`, `it`; `--languages` must hold `en`      |
+| Themes    | `dark` (`graphene-night`), `light` (`graphene-day`)             |
+| Scenes    | `overview`, `structured` (a JSON tree), `palette`, `settings`   |
+
+The language folders of the output are replaced as a whole: a language left out of
+`--languages` loses its folder, and the site shows the English image instead. The README
+files point to `en/overview-*.png`. Each full capture adds about 4 MB to the Git history.
+
+It runs `cargo build --release` with `GRAPHENE_CHANNEL=stable`, so the settings tab shows
+the version without the stamp of a development build. Then, for each language and theme,
+it starts that binary with its own temporary `HOME` and XDG folders and no access to the
+session bus: the instance sees neither your configuration, your session nor your
+background process, and the screen shows neither your user name nor your machine name.
+The demo (layout, project, commands) is in the constants at the top of the script. No
+scene looks for a translated text: the settings tab of a new window opens on the theme
+section, which is why it is captured last. Each instance and its programs are stopped and
+its folders removed, on failure too. The images are written only when every capture
+succeeds.
 
 Do not touch the keyboard nor the mouse while it runs: what you type would go into the
-captured window, and the script stops when that window loses the focus. Check both
-images by eye before committing them; `tests/screenshots_script.rs` covers the script
-with a fake `cargo`, `graphene`, `xdotool` and `import`.
+captured window, and the script stops when that window loses the focus. A locked screen
+makes it fail too. Check the images by eye before committing them;
+`tests/screenshots_script.rs` covers the script with a fake `cargo`, `graphene`,
+`xdotool` and `import`.
 
 `node scripts/changeset.mjs release` runs this script before its first write (see
 [Releases](#releases)).
@@ -373,7 +388,7 @@ Intel macOS. To release:
 
 1. On `develop`, run `node scripts/changeset.mjs release`. It computes the version from the
    changesets and updates `changelog.toml`, the Markdown changelogs, `Cargo.toml` and
-   `Cargo.lock`. It first captures the [README screenshots](#readme-screenshots): a failed
+   `Cargo.lock`. It first captures the [screenshots](#screenshots): a failed
    capture changes no file, and `--no-screenshots` releases without them.
 2. Review the diff, reword `changelog.toml` if needed (then run
    `node scripts/changeset.mjs render`), and commit it as `Bump to vX.Y.Z`.
