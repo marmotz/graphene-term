@@ -12,7 +12,7 @@ mod macos;
 use std::time::{Duration, Instant};
 
 use crate::config::{NotificationsConfig, RateLimit};
-use crate::i18n::{self, Lang, Msg, UiText};
+use crate::i18n::{self, DurationMsg, Lang, Msg, TerminalMsg, UiText};
 use crate::terminal::PaneId;
 use crate::timeline::signals;
 use crate::timeline::{PaneNotice, Status};
@@ -82,8 +82,8 @@ pub fn content(notice: &Notice, pane_title: Option<&str>, lang: Lang) -> (UiText
             ..
         }) => {
             let title = match status {
-                Status::Failure(code) => Msg::CommandFailed(*code),
-                _ => Msg::CommandFinished,
+                Status::Failure(code) => Msg::Terminal(TerminalMsg::CommandFailed { code: *code }),
+                _ => Msg::Terminal(TerminalMsg::CommandFinished),
             };
             let duration = format_duration(*duration, lang);
             let body = if command.is_empty() {
@@ -96,7 +96,10 @@ pub fn content(notice: &Notice, pane_title: Option<&str>, lang: Lang) -> (UiText
         Notice::Pane(PaneNotice::Trigger { name, line }) => {
             (UiText::user(name.clone()), UiText::user(line.clone()))
         }
-        Notice::Bell => (pane_title(), i18n::text(lang, &Msg::Bell)),
+        Notice::Bell => (
+            pane_title(),
+            i18n::text(lang, &Msg::Terminal(TerminalMsg::Bell)),
+        ),
     }
 }
 
@@ -105,17 +108,17 @@ pub fn content(notice: &Notice, pane_title: Option<&str>, lang: Lang) -> (UiText
 pub fn format_duration(duration: Duration, lang: Lang) -> UiText {
     let seconds = duration.as_secs();
     let msg = match seconds {
-        0..60 => Msg::DurationSeconds(seconds),
-        60..3600 => Msg::DurationMinutes {
-            minutes: seconds / 60,
-            seconds: seconds % 60,
+        0..60 => DurationMsg::Seconds { s: seconds },
+        60..3600 => DurationMsg::Minutes {
+            min: seconds / 60,
+            s: seconds % 60,
         },
-        _ => Msg::DurationHours {
-            hours: seconds / 3600,
-            minutes: seconds % 3600 / 60,
+        _ => DurationMsg::Hours {
+            h: seconds / 3600,
+            min: seconds % 3600 / 60,
         },
     };
-    i18n::text(lang, &msg)
+    i18n::text(lang, &Msg::Duration(msg))
 }
 
 /// Resets the `unseen` count of `pane` once it is watched: the command closing the

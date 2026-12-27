@@ -117,7 +117,7 @@ Une limite confirmée est documentée, pas contournée en v1.
 
 `quick-terminal.md` (Plateformes, raccourci, autostart) et `configuration.md` dans les cinq
 langues, `README.md` et `README.fr.md` (tableau comparatif), `config.default.toml`
-(`hotkey`), `docs/dev/decisions.md` (XWayland, portail), `docs/dev/architecture.md`
+(`hotkey`), `docs/dev/decisions.md` (XWayland, portail), `docs/dev/architecture/modules.md`
 (`portal.rs`), changeset `feature`.
 
 ## Découpage en tâches d'implémentation

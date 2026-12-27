@@ -18,13 +18,14 @@ mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
 
+use crate::i18n::ActionMsg;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use super::wake::Notifier;
-use crate::i18n::{self, Lang, Msg};
+use crate::i18n::{self, Lang, Msg, TerminalMsg};
 
 /// What the user chose in the menu of the icon or on its notification.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,8 +58,12 @@ pub fn menu(lang: Lang) -> Vec<MenuEntry> {
         label: i18n::text(lang, &msg).into_string(),
     };
     vec![
-        entry(REOPEN_ID, Action::Reopen, Msg::Reopen),
-        entry(STOP_ALL_ID, Action::StopAll, Msg::StopAll),
+        entry(REOPEN_ID, Action::Reopen, Msg::Action(ActionMsg::Reopen)),
+        entry(
+            STOP_ALL_ID,
+            Action::StopAll,
+            Msg::Terminal(TerminalMsg::StopAll),
+        ),
     ]
 }
 
@@ -74,7 +79,11 @@ pub fn action_of(id: i32) -> Option<Action> {
 
 /// The tooltip of the icon and the body of its notification, for `detached` windows.
 pub fn summary(lang: Lang, detached: usize) -> String {
-    i18n::text(lang, &Msg::WindowsInBackground(detached)).into_string()
+    i18n::text(
+        lang,
+        &Msg::Terminal(TerminalMsg::WindowsInBackground { count: detached }),
+    )
+    .into_string()
 }
 
 /// The language of the configuration, read again each time the icon shows: the server

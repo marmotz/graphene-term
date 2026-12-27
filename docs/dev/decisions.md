@@ -319,6 +319,9 @@ The `[lints]` section applies to every target, locally as in CI:
 - `clippy::wildcard_imports`: each module names what it uses, see
   [Explicit imports](#explicit-imports).
 - `clippy::dbg_macro`, `clippy::todo` and `clippy::unimplemented`: no leftovers.
+- `clippy::too_many_lines`: a function stays under 100 lines (the default threshold), tests
+  included. A longer one carries `#[expect(clippy::too_many_lines, reason = "...")]`, which
+  warns once the function is short enough.
 
 The level is `warn`, so that work in progress still compiles; CI runs clippy with
 `-D warnings`, which makes them blocking. The `pedantic` group and the lints on casts are
@@ -535,7 +538,7 @@ glyphon was used first: it handles shaping, font fallback and a glyph atlas thro
 (btop) cost 60 to 90 ms of reshaping and `prepare`. A grid needs no shaping: one cell,
 one glyph. Graphene now keeps `cosmic-text` for font loading, fallback and
 rasterization, caches one rasterized glyph per `(char, bold, italic)` and draws one
-instanced quad per glyph (see [architecture.md](architecture.md#glyphs)). Single
+instanced quad per glyph (see [architecture.md](architecture/rendering.md#glyphs)). Single
 characters are still shaped with `Shaping::Advanced` so that fallback fonts work.
 Consequence: programming-font ligatures are never drawn.
 
@@ -548,7 +551,7 @@ Combined with a rounded cell width, text drifted to the right of its background.
 Fix:
 
 - the cell width is the exact advance of `M`, not rounded;
-- each glyph is positioned at its own cell origin (see [architecture.md](architecture.md#glyphs)).
+- each glyph is positioned at its own cell origin (see [architecture.md](architecture/rendering.md#glyphs)).
 
 ### Block cursor baked into cells
 
@@ -922,7 +925,11 @@ embedded by `include_str!` and parsed once into `fluent_bundle::concurrent::Flue
 (`Sync`: notifications are formatted on another thread), with Unicode isolation marks
 turned off since the interface has no right-to-left text. One exhaustive `match`
 (`i18n::fluent`) gives the identifier and the arguments of each variant, so a new variant
-does not compile until it has an identifier; the tests then require that identifier in
+does not compile until it has an identifier. A domain has its own enum, held by a variant
+of `Msg` (`Msg::Assistant(AssistantMsg)`) and declared in its module of `i18n` with the
+`messages!` macro, which writes the variant, its fields and its identifier in one place
+and generates its `fluent` method (a `derive` would need a proc-macro crate for the same
+result); a computed identifier or argument is left to a function. The tests then require each identifier in
 the file of every base language, formatting without error, and reject any identifier
 unknown to `en-US.ftl`. A regional variant (`Lang::EnGb`, `Lang::FrCa`) only holds the
 messages that differ from its `Lang::parent()`, and a test rejects a copied one:
@@ -945,7 +952,7 @@ bundle so that a language reads the same in all of them (`Français (Canada)`); 
 `auto` is translated. A test rejects a language file that defines one of these names.
 
 Configuration errors are translated too: `ConfigError.detail` is an `i18n::ConfigMsg`
-(boxed, to keep the `Result`s that carry it small), shown by `Msg::Config`, and
+(boxed, to keep the `Result`s that carry it small), shown by `ErrorMsg::Config`, and
 `ConfigError::text(lang)` prefixes it with the file name and line. A rejected value
 carries an `i18n::ValueError`, a selector of the single `config-invalid-value` message,
 so the parsers of the values (`Shortcut::parse`, `FontFeatureList::parse`...) return it
@@ -983,7 +990,7 @@ space); a point that groups digits in the language stays a group separator. The 
 always keeps the point. The separators are read from the formatting of a seven-digit
 number, since `DecimalFormatter` does not expose its symbols. Durations
 (`notifications::format_duration`) are Fluent messages, so their numbers and units
-follow the language. `i18n::format_datetime` writes a Gregorian date and time
+follow the language. `format_datetime` (`i18n::format`) writes a Gregorian date and time
 (`FixedCalendarDateTimeFormatter`, medium date with hours and minutes), with no caller
 yet: fixing the calendar and the field set leaves the data of the others out of the
 binary. `icu_provider`'s `sync` feature makes the formatters `Sync`, as the bundles must

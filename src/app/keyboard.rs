@@ -32,6 +32,7 @@ use super::tmux_actions::TmuxAction;
 use super::{Overlay, Session};
 
 impl Session {
+    #[expect(clippy::too_many_lines, reason = "one arm per action")]
     pub(super) fn run_action(&mut self, action: Action, event_loop: &ActiveEventLoop) {
         if let Some(pane) = self.workspace.active_pane() {
             let page = pane.page_lines();
@@ -163,6 +164,10 @@ impl Session {
         }
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "key handlers tried in priority order"
+    )]
     pub(super) fn key_press(&mut self, event: &KeyEvent, event_loop: &ActiveEventLoop) {
         // winit sends no key during a composition; one that comes anyway belongs to the
         // input method, not to the terminal.
@@ -241,7 +246,7 @@ impl Session {
                 return;
             }
             Some(Overlay::Menu(_)) => {
-                if self.hint_menu.is_some() && self.hint_menu_key(event) {
+                if self.hints.menu.is_some() && self.hint_menu_key(event) {
                     return;
                 }
                 let Some(Overlay::Menu(menu)) = &mut self.overlay else {
@@ -411,23 +416,28 @@ impl Session {
     /// Runs a copy, cut, paste or select all on the field of the open palette, name
     /// box or snippet popup. A copy or cut without selection leaves the clipboard untouched.
     fn overlay_field_key(&mut self, op: FieldKey) {
-        let pasted = self.field_paste(op);
-        let mut copied = None;
-        let edit = |field: &mut LineEdit| {
-            let applied = field.apply(op, pasted.as_deref());
-            copied = applied.copied;
-            applied.changed
-        };
-        match &mut self.overlay {
+        self.apply_field_op(op, |session, edit| match &mut session.overlay {
             Some(Overlay::Palette { palette, .. }) => palette.edit(edit),
             Some(Overlay::Name(rename)) => rename.edit(edit),
             Some(Overlay::SnippetPopup(fill)) => {
                 fill.edit(edit);
             }
             _ => {}
-        }
-        self.set_clipboard(copied);
+        });
         self.window.request_redraw();
+    }
+
+    /// Runs a copy, cut, paste or select all with the clipboard: `run` gives the edit to
+    /// the field that has the keyboard. Returns what `run` returns.
+    fn apply_field_op<R>(
+        &mut self,
+        op: FieldKey,
+        run: impl FnOnce(&mut Self, &mut dyn FnMut(&mut LineEdit) -> bool) -> R,
+    ) -> R {
+        let pasted = self.field_paste(op);
+        let (result, copied) = run_field_op(op, pasted.as_deref(), |edit| run(self, edit));
+        self.set_clipboard(copied);
+        result
     }
 
     /// The clipboard text `op` pastes, `None` when it pastes nothing.
@@ -590,6 +600,38 @@ impl Session {
         self.window.request_redraw();
     }
 
+    /// What a key means in the search bar or a filter of the active pane, whose field
+    /// has a selection or not. A launch shortcut runs here and gives `None`.
+    fn resolve_bar_key(&mut self, event: &KeyEvent, selection: bool) -> Option<BarKey> {
+        let modifiers = self.modifiers;
+        let binding = self
+            .keybindings
+            .binding(&event.logical_key, event.physical_key, modifiers)
+            .cloned();
+        let action = match binding {
+            Some(Binding::Action(action)) => Some(action),
+            Some(Binding::Launch(launch)) => {
+                self.run_launch(launch);
+                return None;
+            }
+            None => None,
+        };
+        let context = BarContext {
+            selection,
+            single_pane: self
+                .workspace
+                .active_tab()
+                .is_none_or(|tab| tab.is_single()),
+        };
+        Some(pane_search::bar_key(
+            &event.logical_key,
+            event.physical_key,
+            modifiers,
+            action,
+            context,
+        ))
+    }
+
     /// Handles a key while the search bar of the active pane has the keyboard: `Enter`
     /// and `Shift+Enter` go to the older and the more recent match, `Escape` closes the
     /// bar, the search, copy, cut, paste and select all keys act on the field, the
@@ -604,37 +646,15 @@ impl Session {
         if !self.workspace.pane(id).is_some_and(Pane::search_focused) {
             return false;
         }
+        let selection = self
+            .workspace
+            .pane(id)
+            .and_then(|pane| pane.search.as_ref())
+            .is_some_and(|search| search.field.selection().is_some());
+        let Some(bar) = self.resolve_bar_key(event, selection) else {
+            return true;
+        };
         let modifiers = self.modifiers;
-        let binding = self
-            .keybindings
-            .binding(&event.logical_key, event.physical_key, modifiers)
-            .cloned();
-        let action = match binding {
-            Some(Binding::Action(action)) => Some(action),
-            Some(Binding::Launch(launch)) => {
-                self.run_launch(launch);
-                return true;
-            }
-            None => None,
-        };
-        let context = BarContext {
-            selection: self
-                .workspace
-                .pane(id)
-                .and_then(|pane| pane.search.as_ref())
-                .is_some_and(|search| search.field.selection().is_some()),
-            single_pane: self
-                .workspace
-                .active_tab()
-                .is_none_or(|tab| tab.is_single()),
-        };
-        let bar = pane_search::bar_key(
-            &event.logical_key,
-            event.physical_key,
-            modifiers,
-            action,
-            context,
-        );
         let changed = match bar {
             BarKey::Close => {
                 self.with_pane(id, Pane::close_search);
@@ -655,15 +675,7 @@ impl Session {
                 false
             }
             BarKey::Field(op) => {
-                let pasted = self.field_paste(op);
-                let mut copied = None;
-                let changed = self.edit_search(id, |field| {
-                    let applied = field.apply(op, pasted.as_deref());
-                    copied = applied.copied;
-                    applied.changed
-                });
-                self.set_clipboard(copied);
-                changed
+                self.apply_field_op(op, |session, edit| session.edit_search(id, edit))
             }
             BarKey::Shortcut(action) => {
                 self.run_action(action, event_loop);
@@ -695,33 +707,10 @@ impl Session {
             return false;
         };
         let selection = pane.filter_has_selection();
+        let Some(bar) = self.resolve_bar_key(event, selection) else {
+            return true;
+        };
         let modifiers = self.modifiers;
-        let binding = self
-            .keybindings
-            .binding(&event.logical_key, event.physical_key, modifiers)
-            .cloned();
-        let action = match binding {
-            Some(Binding::Action(action)) => Some(action),
-            Some(Binding::Launch(launch)) => {
-                self.run_launch(launch);
-                return true;
-            }
-            None => None,
-        };
-        let context = BarContext {
-            selection,
-            single_pane: self
-                .workspace
-                .active_tab()
-                .is_none_or(|tab| tab.is_single()),
-        };
-        let bar = pane_search::bar_key(
-            &event.logical_key,
-            event.physical_key,
-            modifiers,
-            action,
-            context,
-        );
         match filter_command(bar) {
             FilterCommand::Blur => {
                 self.with_pane(id, |pane| {
@@ -732,18 +721,9 @@ impl Session {
                 self.with_pane(id, |pane| pane.toggle_structured_view_of(block));
             }
             FilterCommand::Run(action) => self.run_action(action, event_loop),
-            FilterCommand::Field(op) => {
-                let pasted = self.field_paste(op);
-                let mut copied = None;
-                self.with_pane(id, |pane| {
-                    pane.edit_filter(|field| {
-                        let applied = field.apply(op, pasted.as_deref());
-                        copied = applied.copied;
-                        applied.changed
-                    });
-                });
-                self.set_clipboard(copied);
-            }
+            FilterCommand::Field(op) => self.apply_field_op(op, |session, edit| {
+                session.with_pane(id, |pane| pane.edit_filter(edit));
+            }),
             FilterCommand::Edit => self.with_pane(id, |pane| {
                 pane.edit_filter(|field| {
                     field.key(&event.logical_key, event.text.as_deref(), modifiers)
@@ -885,6 +865,22 @@ impl Session {
             }
         }
     }
+}
+
+/// Applies `op`, pasting `pasted`, to the field `run` gives the edit to. Returns what
+/// `run` returns and the text the field copied.
+fn run_field_op<R>(
+    op: FieldKey,
+    pasted: Option<&str>,
+    run: impl FnOnce(&mut dyn FnMut(&mut LineEdit) -> bool) -> R,
+) -> (R, Option<String>) {
+    let mut copied = None;
+    let result = run(&mut |field| {
+        let applied = field.apply(op, pasted);
+        copied = applied.copied;
+        applied.changed
+    });
+    (result, copied)
 }
 
 /// What a key does in the filter of a view.

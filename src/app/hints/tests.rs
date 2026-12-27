@@ -220,3 +220,19 @@ fn a_target_blocked_where_it_is_shown_is_not_offered_to_open() {
         ]
     );
 }
+
+#[test]
+fn each_entry_in_the_mode_has_its_own_lookup_key() {
+    let mut state = HintState::new(HintsConfig::default());
+    let first = state.next_key(PaneId(1));
+    let second = state.next_key(PaneId(1));
+    assert_eq!((first.pane, first.entry), (PaneId(1), 1));
+    assert_eq!((second.pane, second.entry), (PaneId(1), 2));
+}
+
+#[test]
+fn no_lookup_is_waited_for_before_one_is_started() {
+    let mut state = HintState::default();
+    let key = state.next_key(PaneId(1));
+    assert!(!state.waits_for(key));
+}

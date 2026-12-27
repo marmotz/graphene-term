@@ -17,6 +17,7 @@ pub mod view;
 pub mod welcome;
 pub mod whats_new;
 
+use crate::i18n::ActionMsg;
 use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::Arc;
@@ -28,7 +29,7 @@ use egui::{
     pos2, vec2,
 };
 
-use crate::i18n::{self, Lang, Msg, SettingsField, UiText};
+use crate::i18n::{self, Lang, Msg, SettingsField, TerminalMsg, UiText};
 use crate::input::Action;
 use crate::input::keybindings::Keybindings;
 use crate::renderer::egui_layer::search_box::{cross, search_box};
@@ -555,7 +556,7 @@ impl HelpPanel {
         ui.spacing_mut().button_padding = vec2(10.0, 5.0);
         ui.horizontal(|ui| {
             let back = icon_button(ui, theme, self.shown > 0, Icon::Back)
-                .on_hover_text(i18n::text(lang, &Msg::HelpBack));
+                .on_hover_text(i18n::text(lang, &Msg::Terminal(TerminalMsg::HelpBack)));
             self.note_control(&back);
             if back.clicked() {
                 self.back();
@@ -566,21 +567,21 @@ impl HelpPanel {
                 self.shown + 1 < self.history.len(),
                 Icon::Forward,
             )
-            .on_hover_text(i18n::text(lang, &Msg::HelpForward));
+            .on_hover_text(i18n::text(lang, &Msg::Terminal(TerminalMsg::HelpForward)));
             self.note_control(&forward);
             if forward.clicked() {
                 self.forward();
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let close = icon_button(ui, theme, true, Icon::Close)
-                    .on_hover_text(i18n::text(lang, &Msg::Close));
+                    .on_hover_text(i18n::text(lang, &Msg::Terminal(TerminalMsg::Close)));
                 self.note_control(&close);
                 if close.clicked() {
                     self.requests.close = true;
                 }
                 let (icon, tip) = match self.shade(dark_terminal) {
-                    Shade::Dark => (Icon::Sun, Msg::HelpLightTheme),
-                    Shade::Light => (Icon::Moon, Msg::HelpDarkTheme),
+                    Shade::Dark => (Icon::Sun, Msg::Terminal(TerminalMsg::HelpLightTheme)),
+                    Shade::Light => (Icon::Moon, Msg::Terminal(TerminalMsg::HelpDarkTheme)),
                 };
                 let shade =
                     icon_button(ui, theme, true, icon).on_hover_text(i18n::text(lang, &tip));
@@ -615,7 +616,7 @@ impl HelpPanel {
             &mut self.query,
             "help_search",
             lang,
-            Msg::HelpSearch,
+            Msg::Terminal(TerminalMsg::HelpSearch),
             theme.search_box(),
         );
         self.note_control(&field.response);
@@ -729,9 +730,11 @@ impl HelpPanel {
                     .show(ui, |ui| {
                         ui.spacing_mut().item_spacing = vec2(0.0, 2.0);
                         let count = if self.hits.is_empty() {
-                            Msg::HelpNoResults
+                            Msg::Terminal(TerminalMsg::HelpNoResults)
                         } else {
-                            Msg::HelpResults(self.hits.len())
+                            Msg::Terminal(TerminalMsg::HelpResults {
+                                count: self.hits.len(),
+                            })
                         };
                         ui.horizontal(|ui| {
                             ui.add_space(10.0);
@@ -763,8 +766,8 @@ impl HelpPanel {
         let title = |markdown: &str, page: &str| {
             UiText::user(guide::title(markdown).unwrap_or_else(|| page.to_owned()))
         };
-        let sheet_title = i18n::text(lang, &Msg::ShowShortcuts);
-        let log_title = i18n::text(lang, &Msg::WhatsNewTitle);
+        let sheet_title = i18n::text(lang, &Msg::Action(ActionMsg::ShowShortcuts));
+        let log_title = i18n::text(lang, &Msg::Terminal(TerminalMsg::WhatsNewTitle));
         let selected = if shown == SHORTCUTS {
             sheet_title.clone()
         } else if shown == WHATS_NEW {
@@ -828,7 +831,7 @@ impl HelpPanel {
         let id = viewer_id(guide, page);
         let document = self.document(guide, page);
         let faces = Faces::of(ui.ctx());
-        let copy = i18n::text(lang, &Msg::Copy);
+        let copy = i18n::text(lang, &Msg::Action(ActionMsg::Copy));
         let found = self
             .found
             .as_ref()
@@ -891,7 +894,7 @@ impl HelpPanel {
     /// The link opening the page shown on GitHub, small, with an arrow out.
     fn footer(&mut self, ui: &mut Ui, lang: Lang, guide: GuideLang, theme: &Theme) {
         let page = self.location().page;
-        let text: String = i18n::text(lang, &Msg::HelpOnline).into();
+        let text: String = i18n::text(lang, &Msg::Terminal(TerminalMsg::HelpOnline)).into();
         let font = FontId::proportional(SMALL.size);
         let galley = ui.painter().layout_no_wrap(text, font, theme.muted);
         let size = vec2(galley.size().x + 16.0, SMALL.line + 4.0);

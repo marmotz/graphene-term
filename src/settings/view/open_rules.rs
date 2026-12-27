@@ -6,7 +6,7 @@ use egui::{ComboBox, Grid, TextEdit, Ui, Vec2};
 use super::rows::{Rows, TableRow};
 use super::{HINT_GAP, ROW_GAP, View, error_label, group, square_button};
 use crate::config::{OpenMode, OpenRule};
-use crate::i18n::{self, ChoiceMsg, Lang, Msg, SettingsGroup, UiText};
+use crate::i18n::{self, ChoiceMsg, Lang, Msg, SettingsGroup, SettingsMsg, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::{Change, SettingsModel, parse_open_rule};
 
@@ -70,13 +70,15 @@ impl View {
         table.sync(model.open_rules());
         self.marks.title(ui, lang, SettingsGroup::OpenRules);
         group(ui, None, |ui| {
-            let hint = self.marks.text(label(Msg::OpenRulesHint));
+            let hint = self
+                .marks
+                .text(label(Msg::Settings(SettingsMsg::OpenRulesHint)));
             self.marks.label(ui, hint.weak().small());
             ui.add_space(HINT_GAP);
             let mut commit = false;
             let mut removed = None;
             if table.rows.is_empty() {
-                ui.show_label(label(Msg::OpenRulesEmpty).weak());
+                ui.show_label(label(Msg::Settings(SettingsMsg::OpenRulesEmpty)).weak());
                 ui.add_space(ROW_GAP);
             } else {
                 let height = ui.spacing().interact_size.y;
@@ -92,9 +94,9 @@ impl View {
                     .spacing([COLUMN_GAP, ROW_GAP])
                     .show(ui, |ui| {
                         for column in [
-                            Msg::OpenRuleExtensions,
-                            Msg::OpenRuleCommand,
-                            Msg::OpenRuleMode,
+                            Msg::Settings(SettingsMsg::OpenRuleExtensions),
+                            Msg::Settings(SettingsMsg::OpenRuleCommand),
+                            Msg::Settings(SettingsMsg::OpenRuleMode),
                         ] {
                             let column = self.marks.text(label(column));
                             self.marks.label(ui, column.small());
@@ -121,7 +123,7 @@ impl View {
                                 commit = true;
                             }
                             if square_button(ui, REMOVE)
-                                .on_hover_text(label(Msg::OpenRuleRemove))
+                                .on_hover_text(label(Msg::Settings(SettingsMsg::OpenRuleRemove)))
                                 .clicked()
                             {
                                 removed = Some(index);
@@ -138,7 +140,10 @@ impl View {
                     });
             }
             ui.add_space(HINT_GAP);
-            if ui.show_button(label(Msg::OpenRuleAdd)).clicked() {
+            if ui
+                .show_button(label(Msg::Settings(SettingsMsg::OpenRuleAdd)))
+                .clicked()
+            {
                 table.add();
             }
             if let Some(index) = removed {
@@ -154,7 +159,12 @@ impl View {
 
 /// A combo box of the modes; returns the one picked when it changed.
 fn mode_list(ui: &mut Ui, lang: Lang, id: u64, current: OpenMode) -> Option<OpenMode> {
-    let label = |mode: OpenMode| i18n::text(lang, &Msg::Choice(ChoiceMsg::OpenMode(mode)));
+    let label = |mode: OpenMode| {
+        i18n::text(
+            lang,
+            &Msg::Settings(SettingsMsg::Choice(ChoiceMsg::OpenMode(mode))),
+        )
+    };
     let mut picked = current;
     ComboBox::from_id_salt(("open_rule_mode", id))
         .width(MODE_WIDTH)

@@ -1,6 +1,7 @@
 //! Box asking for a name (pure, no GPU access), to rename a tab, to name the bookmark of
 //! a block or to save the window as a layout: its text field, the keys it reacts to and where it sits, centered like the command palette.
 
+use crate::i18n::ActionMsg;
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 
 use super::command_palette::{MARGIN, MAX_WIDTH, PADDING, ROW_PADDING, TEXT_PADDING, TOP};
@@ -207,9 +208,9 @@ impl NameBoxLayout {
             heading: i18n::text(
                 lang,
                 &match rename.target {
-                    Target::Tab(_) => Msg::RenameTab,
-                    Target::Bookmark { .. } => Msg::NameBookmark,
-                    Target::Layout => Msg::SaveAsLayout,
+                    Target::Tab(_) => Msg::Action(ActionMsg::RenameTab),
+                    Target::Bookmark { .. } => Msg::Action(ActionMsg::NameBookmark),
+                    Target::Layout => Msg::Action(ActionMsg::SaveAsLayout),
                 },
             ),
             heading_x,

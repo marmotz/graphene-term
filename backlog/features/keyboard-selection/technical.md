@@ -118,7 +118,7 @@ elles agissent sur le curseur.
 ## Documentation
 
 `docs/<lang>/selection-and-clipboard.md` (section du mode), `keybindings.md` (mode et
-actions), `README.md` et `README.fr.md`, `docs/dev/architecture.md` (modules), changeset.
+actions), `README.md` et `README.fr.md`, `docs/dev/architecture/modules.md`, changeset.
 
 ## Découpage en tâches d'implémentation
 

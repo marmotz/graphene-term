@@ -1,5 +1,6 @@
 //! What the sequence being typed or the active mode shows over the panes.
 
+use crate::i18n::ActionMsg;
 use crate::i18n::{self, Lang, Msg};
 use crate::input::keybindings::{Command, Keybindings};
 use crate::renderer::UiFont;
@@ -21,9 +22,9 @@ fn content(
         Command::SwitchMode(id) => {
             let name = keybindings.mode(*id).map(|mode| mode.title(lang));
             let name = name.unwrap_or_default().into_string();
-            i18n::text(lang, &Msg::SwitchToMode(name)).into_string()
+            i18n::text(lang, &Msg::Action(ActionMsg::SwitchToMode { name })).into_string()
         }
-        Command::ExitMode => i18n::text(lang, &Msg::ExitMode).into_string(),
+        Command::ExitMode => i18n::text(lang, &Msg::Action(ActionMsg::ExitMode)).into_string(),
     };
     let (badge, lines): (String, Vec<(String, &Command)>) = match keys.view()? {
         View::Pending(typed) => {

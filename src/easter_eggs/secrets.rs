@@ -1,6 +1,7 @@
 //! Secret entries of the command palette: shown only when the query is exactly one of
 //! their keywords, never found by the fuzzy search.
 
+use crate::i18n::ActionMsg;
 use crate::i18n::{Lang, Msg};
 
 /// A secret palette entry.
@@ -29,9 +30,9 @@ impl Secret {
     /// Label of its palette entry.
     pub fn label(self) -> Msg {
         match self {
-            Self::Answer => Msg::SecretAnswer,
-            Self::Author => Msg::SecretAuthor,
-            Self::Graphene => Msg::SecretGraphene,
+            Self::Answer => Msg::Action(ActionMsg::SecretAnswer),
+            Self::Author => Msg::Action(ActionMsg::SecretAuthor),
+            Self::Graphene => Msg::Action(ActionMsg::SecretGraphene),
         }
     }
 }

@@ -10,6 +10,7 @@ mod thumbnails;
 #[cfg(test)]
 mod tests;
 
+use crate::i18n::ActionMsg;
 use egui::text::LayoutJob;
 use egui::{
     Align, CentralPanel, CollapsingHeader, ComboBox, CursorIcon, Frame, Id, Key, KeyboardShortcut,
@@ -25,7 +26,7 @@ use crate::assistant::panel::thumbnails::Thumbnails;
 use crate::assistant::provider::{Addition, Locality};
 use crate::assistant::{Action, Draft, Role, State};
 use crate::help::MIN_WIDTH;
-use crate::i18n::{self, Lang, Msg, UiText};
+use crate::i18n::{self, AssistantMsg, Lang, Msg, TerminalMsg, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
 
 /// Width of the panel when it was never resized, in logical points.
@@ -262,7 +263,10 @@ impl AssistantPanel {
                         self.thumbnails.show(ui, image);
                         if ui
                             .show_button(UiText::symbol("\u{d7}"))
-                            .on_hover_text(i18n::text(lang, &Msg::AssistantRemoveImage))
+                            .on_hover_text(i18n::text(
+                                lang,
+                                &Msg::Assistant(AssistantMsg::RemoveImage),
+                            ))
                             .clicked()
                         {
                             removed = Some(index);
@@ -287,13 +291,16 @@ impl AssistantPanel {
         };
         if let Some(error) = error {
             let color = ui.visuals().warn_fg_color;
-            let message = Msg::AssistantImageError(error);
+            let message = Msg::Assistant(AssistantMsg::ImageError(error));
             ui.show_label(i18n::text(lang, &message).color(color).small());
         }
         if refused
             && !chat.is_running()
             && ui
-                .show_button(i18n::text(lang, &Msg::AssistantRemoveImages))
+                .show_button(i18n::text(
+                    lang,
+                    &Msg::Assistant(AssistantMsg::RemoveImages),
+                ))
                 .clicked()
         {
             chat.conversation.remove_images();
@@ -303,11 +310,11 @@ impl AssistantPanel {
 
     fn header(&mut self, ui: &mut Ui, lang: Lang, view: &View<'_>) {
         ui.horizontal(|ui| {
-            ui.show_label(i18n::text(lang, &Msg::AssistantTitle).strong());
+            ui.show_label(i18n::text(lang, &Msg::Assistant(AssistantMsg::Title)).strong());
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if ui
                     .show_button(UiText::symbol("\u{d7}"))
-                    .on_hover_text(i18n::text(lang, &Msg::Close))
+                    .on_hover_text(i18n::text(lang, &Msg::Terminal(TerminalMsg::Close)))
                     .clicked()
                 {
                     self.requests.close = true;
@@ -315,7 +322,7 @@ impl AssistantPanel {
             });
         });
         if view.providers.is_empty() {
-            ui.show_label(i18n::text(lang, &Msg::AssistantNoProvider).weak());
+            ui.show_label(i18n::text(lang, &Msg::Assistant(AssistantMsg::NoProvider)).weak());
             return;
         }
         ui.horizontal_wrapped(|ui| {
@@ -333,9 +340,9 @@ impl AssistantPanel {
             self.model_picker(ui, lang, view);
             if view.selected.is_some() {
                 let place = match view.locality {
-                    Some(Locality::Local) => Msg::AssistantLocal,
-                    Some(Locality::Remote) => Msg::AssistantRemote,
-                    None => Msg::AssistantChecking,
+                    Some(Locality::Local) => Msg::Assistant(AssistantMsg::Local),
+                    Some(Locality::Remote) => Msg::Assistant(AssistantMsg::Remote),
+                    None => Msg::Assistant(AssistantMsg::Checking),
                 };
                 ui.show_label(i18n::text(lang, &place).weak());
             }
@@ -349,7 +356,7 @@ impl AssistantPanel {
         };
         let name = |model: &Option<String>| match model.as_deref().or(view.default_model) {
             Some(name) => UiText::user(name),
-            None => i18n::text(lang, &Msg::AssistantDefaultModel),
+            None => i18n::text(lang, &Msg::Assistant(AssistantMsg::DefaultModel)),
         };
         ComboBox::from_id_salt("assistant_model")
             .selected_text(name(&selected.model))
@@ -371,11 +378,11 @@ impl AssistantPanel {
         match chat.conversation.state() {
             State::Failed(failure) => {
                 let color = ui.visuals().error_fg_color;
-                let error = Msg::AssistantError(failure.clone());
+                let error = Msg::Assistant(AssistantMsg::Error(failure.clone()));
                 ui.show_label(i18n::text(lang, &error).color(color));
             }
             State::Cancelled => {
-                ui.show_label(i18n::text(lang, &Msg::AssistantCancelled).weak());
+                ui.show_label(i18n::text(lang, &Msg::Assistant(AssistantMsg::Cancelled)).weak());
             }
             State::Idle | State::Running(_) => {}
         }
@@ -396,7 +403,7 @@ impl AssistantPanel {
         let response = ui.add(
             TextEdit::multiline(&mut question)
                 .id(Id::unique("assistant_question"))
-                .hint_text(i18n::text(lang, &Msg::AssistantPlaceholder))
+                .hint_text(i18n::text(lang, &Msg::Assistant(AssistantMsg::Placeholder)))
                 .desired_rows(3)
                 .desired_width(f32::INFINITY)
                 .return_key(KeyboardShortcut::new(Modifiers::SHIFT, Key::Enter)),
@@ -419,13 +426,16 @@ impl AssistantPanel {
             && ui.input(|input| input.key_pressed(Key::Enter) && input.modifiers.is_none());
         ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
             if running {
-                if ui.show_button(i18n::text(lang, &Msg::Cancel)).clicked() {
+                if ui
+                    .show_button(i18n::text(lang, &Msg::Terminal(TerminalMsg::Cancel)))
+                    .clicked()
+                {
                     self.requests.cancel = true;
                 }
             } else {
                 let clicked = ui
                     .add_enabled_ui(sendable, |ui| {
-                        ui.show_button(i18n::text(lang, &Msg::AssistantSend))
+                        ui.show_button(i18n::text(lang, &Msg::Assistant(AssistantMsg::Send)))
                     })
                     .inner
                     .clicked();
@@ -436,7 +446,11 @@ impl AssistantPanel {
             }
             if view.reads_images && !running {
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                    ui.show_label(i18n::text(lang, &Msg::AssistantImageHint).weak().small());
+                    ui.show_label(
+                        i18n::text(lang, &Msg::Assistant(AssistantMsg::ImageHint))
+                            .weak()
+                            .small(),
+                    );
                 });
             }
         });
@@ -485,8 +499,8 @@ fn conversation(
 ) {
     for (index, message) in chat.conversation.messages().iter().enumerate() {
         let author = match message.role {
-            Role::User => Msg::AssistantYou,
-            Role::Assistant => Msg::AssistantTitle,
+            Role::User => Msg::Assistant(AssistantMsg::You),
+            Role::Assistant => Msg::Assistant(AssistantMsg::Title),
         };
         ui.show_label(i18n::text(lang, &author).small().strong());
         let long = message.content.lines().count() > FOLDED_LINES;
@@ -495,7 +509,7 @@ fn conversation(
                 rich::show(ui, lang, &message.content, prompt, requests);
             });
         } else if long {
-            CollapsingHeader::new(i18n::text(lang, &Msg::AssistantSent))
+            CollapsingHeader::new(i18n::text(lang, &Msg::Assistant(AssistantMsg::Sent)))
                 .id_salt(("assistant_sent", index))
                 .show(ui, |ui| ui.show_label(UiText::user(&message.content)));
         } else {
@@ -505,11 +519,15 @@ fn conversation(
         ui.add_space(8.0);
     }
     if chat.is_running() {
-        ui.show_label(i18n::text(lang, &Msg::AssistantTitle).small().strong());
+        ui.show_label(
+            i18n::text(lang, &Msg::Assistant(AssistantMsg::Title))
+                .small()
+                .strong(),
+        );
         if chat.conversation.answer().is_empty() {
             ui.horizontal(|ui| {
                 ui.spinner();
-                ui.show_label(i18n::text(lang, &Msg::AssistantWaiting).weak());
+                ui.show_label(i18n::text(lang, &Msg::Assistant(AssistantMsg::Waiting)).weak());
             });
         } else {
             ui.push_id("assistant_receiving", |ui| {
@@ -540,11 +558,13 @@ fn preview(
         let list = view
             .additions
             .iter()
-            .map(|&addition| i18n::text(lang, &Msg::AssistantAddition(addition)).to_string())
+            .map(|&addition| {
+                i18n::text(lang, &Msg::Assistant(AssistantMsg::Addition(addition))).to_string()
+            })
             .collect::<Vec<_>>()
             .join(", ");
         ui.show_label(
-            i18n::text(lang, &Msg::AssistantAlsoSends(list))
+            i18n::text(lang, &Msg::Assistant(AssistantMsg::AlsoSends { list }))
                 .weak()
                 .small(),
         );
@@ -554,7 +574,7 @@ fn preview(
     }
     let open = view.preview_always || view.locality != Some(Locality::Local);
     // Another choice, or another place for it, opens or folds it anew.
-    CollapsingHeader::new(i18n::text(lang, &Msg::AssistantWillSend))
+    CollapsingHeader::new(i18n::text(lang, &Msg::Assistant(AssistantMsg::WillSend)))
         .id_salt(("assistant_preview", view.selected, open))
         .default_open(open)
         .show(ui, |ui| {
@@ -569,7 +589,9 @@ fn preview(
                         .show(ui, |ui| {
                             if history {
                                 ui.show_label(
-                                    i18n::text(lang, &Msg::AssistantHistory).weak().small(),
+                                    i18n::text(lang, &Msg::Assistant(AssistantMsg::History))
+                                        .weak()
+                                        .small(),
                                 );
                                 for message in chat.conversation.messages() {
                                     ui.add(Label::new(marked(ui, &message.content)));
@@ -589,7 +611,7 @@ fn preview(
                     .any(|message| !message.images.is_empty());
             if resent || !images.is_empty() {
                 ui.show_label(
-                    i18n::text(lang, &Msg::AssistantImagesNotMasked)
+                    i18n::text(lang, &Msg::Assistant(AssistantMsg::ImagesNotMasked))
                         .weak()
                         .small(),
                 );
@@ -605,7 +627,7 @@ fn preview(
             .draft()
             .is_some_and(|draft| draft.restored.contains(&number));
         let mut checked = restored;
-        let label = i18n::text(lang, &Msg::AssistantSendClear(number));
+        let label = i18n::text(lang, &Msg::Assistant(AssistantMsg::SendClear { number }));
         let mut response = ui.checkbox(&mut checked, label);
         if let Some(value) = preview.masker.value(number) {
             response = response.on_hover_text(UiText::user(value));
@@ -620,7 +642,11 @@ fn preview(
     {
         draft.restored.insert(number);
     }
-    ui.show_label(i18n::text(lang, &Msg::AssistantSecretsHint).weak().small());
+    ui.show_label(
+        i18n::text(lang, &Msg::Assistant(AssistantMsg::SecretsHint))
+            .weak()
+            .small(),
+    );
 }
 
 /// `text` in a fixed font, its masked secrets highlighted.
@@ -664,8 +690,8 @@ pub fn tabs(ui: &mut Ui, rect: Rect, lang: Lang, front: Side) -> Option<Side> {
                 .layout(Layout::left_to_right(Align::Center)),
             |ui| {
                 for (side, label) in [
-                    (Side::Assistant, Msg::AssistantTitle),
-                    (Side::Help, Msg::ToggleHelp),
+                    (Side::Assistant, Msg::Assistant(AssistantMsg::Title)),
+                    (Side::Help, Msg::Action(ActionMsg::ToggleHelp)),
                 ] {
                     if ui
                         .show_selectable(side == front, i18n::text(lang, &label))

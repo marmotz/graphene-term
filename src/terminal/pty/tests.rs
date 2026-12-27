@@ -246,6 +246,7 @@ sleep 5"#;
 /// Attaches to a real tmux, shows its pane with the history, and types in it. Skipped
 /// without tmux.
 #[test]
+#[expect(clippy::too_many_lines, reason = "one end-to-end scenario")]
 fn a_real_tmux_shows_its_history_and_takes_keys() {
     use super::super::tmux::command;
     use super::super::tmux::layout::parse;

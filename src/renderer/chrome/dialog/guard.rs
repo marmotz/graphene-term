@@ -4,10 +4,11 @@
 //! Its two buttons are "Cancel" and the action. "Cancel" has the focus when the dialog
 //! opens: `Enter` allows nothing unless the user moved the focus first.
 
+use crate::i18n::ActionMsg;
 use winit::keyboard::{Key, NamedKey};
 
 use super::Answer;
-use crate::i18n::{self, Lang, Msg, UiText};
+use crate::i18n::{self, Lang, Msg, TerminalMsg, UiText};
 use crate::input::hidden;
 use crate::terminal::PaneId;
 
@@ -261,30 +262,44 @@ impl GuardRequest {
 
     pub fn title(&self, lang: Lang) -> UiText {
         match self.action {
-            GuardAction::Paste { .. } => {
-                i18n::text(lang, &Msg::PasteDialogTitle(self.preview.count()))
+            GuardAction::Paste { .. } => i18n::text(
+                lang,
+                &Msg::Terminal(TerminalMsg::PasteDialogTitle {
+                    count: self.preview.count(),
+                }),
+            ),
+            GuardAction::ClipboardWrite { .. } => {
+                i18n::text(lang, &Msg::Terminal(TerminalMsg::ClipboardDialogTitle))
             }
-            GuardAction::ClipboardWrite { .. } => i18n::text(lang, &Msg::ClipboardDialogTitle),
-            GuardAction::OpenLinks { .. } => {
-                i18n::text(lang, &Msg::OpenLinksDialogTitle(self.preview.count()))
-            }
+            GuardAction::OpenLinks { .. } => i18n::text(
+                lang,
+                &Msg::Terminal(TerminalMsg::OpenLinksDialogTitle {
+                    count: self.preview.count(),
+                }),
+            ),
         }
     }
 
     pub fn message(&self, lang: Lang) -> UiText {
         match self.action {
-            GuardAction::Paste { .. } => i18n::text(lang, &Msg::PasteDialogMessage),
-            GuardAction::ClipboardWrite { .. } => i18n::text(lang, &Msg::ClipboardDialogMessage),
-            GuardAction::OpenLinks { .. } => i18n::text(lang, &Msg::OpenLinksDialogMessage),
+            GuardAction::Paste { .. } => {
+                i18n::text(lang, &Msg::Terminal(TerminalMsg::PasteDialogMessage))
+            }
+            GuardAction::ClipboardWrite { .. } => {
+                i18n::text(lang, &Msg::Terminal(TerminalMsg::ClipboardDialogMessage))
+            }
+            GuardAction::OpenLinks { .. } => {
+                i18n::text(lang, &Msg::Terminal(TerminalMsg::OpenLinksDialogMessage))
+            }
         }
     }
 
     /// The label of the button which allows the action.
     pub fn accept_label(&self, lang: Lang) -> UiText {
         match self.action {
-            GuardAction::Paste { .. } => i18n::text(lang, &Msg::Paste),
-            GuardAction::ClipboardWrite { .. } => i18n::text(lang, &Msg::Copy),
-            GuardAction::OpenLinks { .. } => i18n::text(lang, &Msg::HintOpen),
+            GuardAction::Paste { .. } => i18n::text(lang, &Msg::Action(ActionMsg::Paste)),
+            GuardAction::ClipboardWrite { .. } => i18n::text(lang, &Msg::Action(ActionMsg::Copy)),
+            GuardAction::OpenLinks { .. } => i18n::text(lang, &Msg::Action(ActionMsg::HintOpen)),
         }
     }
 }

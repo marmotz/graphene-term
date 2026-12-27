@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use crate::i18n::{self, ConfigMsg, Lang, Msg, UiText};
+use crate::i18n::{self, ConfigMsg, ErrorMsg, Lang, Msg, UiText};
 
 /// An error found in a configuration file.
 #[derive(Debug, Clone, PartialEq)]
@@ -50,7 +50,7 @@ impl ConfigError {
 
     /// What is wrong, in `lang`, without the file nor the line.
     pub fn message(&self, lang: Lang) -> UiText {
-        i18n::text(lang, &Msg::Config((*self.detail).clone()))
+        i18n::text(lang, &Msg::Error(ErrorMsg::Config((*self.detail).clone())))
     }
 
     /// The error in `lang`, after the name of its file and its line when known:

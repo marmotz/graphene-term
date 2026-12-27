@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use alacritty_terminal::event::Event as TermEvent;
 use winit::event_loop::ActiveEventLoop;
 
-use crate::i18n::{self, Exit, Msg};
+use crate::i18n::{self, Exit, Msg, TerminalMsg};
 use crate::perf;
 use crate::platform::clipboard;
 use crate::platform::notifications::Notice;
@@ -20,6 +20,7 @@ use super::Session;
 impl Session {
     /// Handles an event from the terminal of the pane `id`; events of a pane already
     /// closed are dropped.
+    #[expect(clippy::too_many_lines, reason = "one arm per terminal event")]
     pub(super) fn handle_terminal_event(
         &mut self,
         id: PaneId,
@@ -72,7 +73,7 @@ impl Session {
                 if visible || progress && self.workspace.progress_on_screen(id) {
                     self.window.request_redraw();
                 }
-                let hovered = self.hovered_cell.is_some_and(|(pane, ..)| pane == id);
+                let hovered = self.hover.cell.is_some_and(|(pane, ..)| pane == id);
                 if hovered {
                     self.update_hover(true);
                 }
@@ -83,7 +84,7 @@ impl Session {
                     self.refresh_title();
                 }
                 if let Some(unsupported) = unsupported {
-                    self.ssh_unsupported = Some(unsupported);
+                    self.banners.ssh_unsupported = Some(unsupported);
                     // The banner takes a strip above the panes.
                     self.relayout();
                 }
@@ -187,7 +188,10 @@ impl Session {
         match pane.hold.program_ended() {
             HoldStep::Close => self.close_pane(id, event_loop),
             HoldStep::ShowExit => {
-                let text = i18n::text(lang, &Msg::ProgramExited(Exit::from(status)));
+                let text = i18n::text(
+                    lang,
+                    &Msg::Terminal(TerminalMsg::ProgramExited(Exit::from(status))),
+                );
                 // The PTY loop has stopped: nothing else writes there.
                 pane.show_message(&text);
                 if self.workspace.is_visible(id) {

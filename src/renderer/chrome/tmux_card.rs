@@ -3,7 +3,7 @@
 //! number of windows, and the buttons that leave it. Laid out in pixels here, for the
 //! drawing and the mouse alike.
 
-use crate::i18n::{self, Lang, Msg};
+use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::renderer::UiFont;
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
@@ -62,25 +62,33 @@ impl TmuxCardContent {
         let text = |msg: &Msg| i18n::text(lang, msg).to_string();
         let (title, rows) = match &session.summary {
             Some(summary) => (
-                Msg::TmuxSession(summary.name.clone()),
+                Msg::Terminal(TerminalMsg::TmuxSession {
+                    name: summary.name.clone(),
+                }),
                 vec![
-                    (text(&Msg::TmuxHost), summary.host.clone()),
-                    (text(&Msg::TmuxWindows), summary.windows.to_string()),
+                    (
+                        text(&Msg::Terminal(TerminalMsg::TmuxHost)),
+                        summary.host.clone(),
+                    ),
+                    (
+                        text(&Msg::Terminal(TerminalMsg::TmuxWindows)),
+                        summary.windows.to_string(),
+                    ),
                 ],
             ),
-            None => (Msg::TmuxConnecting, Vec::new()),
+            None => (Msg::Terminal(TerminalMsg::TmuxConnecting), Vec::new()),
         };
         Self {
             title: text(&title),
             rows,
-            hint: text(&Msg::TmuxHint),
+            hint: text(&Msg::Terminal(TerminalMsg::TmuxHint)),
             detach: text(if session.detaching {
-                &Msg::TmuxDetaching
+                &Msg::Terminal(TerminalMsg::TmuxDetaching)
             } else {
-                &Msg::TmuxDetach
+                &Msg::Terminal(TerminalMsg::TmuxDetach)
             }),
             detaching: session.detaching,
-            force_exit: text(&Msg::TmuxForceExit),
+            force_exit: text(&Msg::Terminal(TerminalMsg::TmuxForceExit)),
         }
     }
 }
@@ -157,6 +165,7 @@ impl TmuxCardLayout {
     }
 
     /// The card centered across `area`, its top at 0.
+    #[expect(clippy::too_many_lines, reason = "geometry of every part of the card")]
     fn stacked(
         pane: PaneId,
         area: Rect,

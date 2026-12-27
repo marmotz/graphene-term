@@ -18,7 +18,7 @@ use alacritty_terminal::vte::ansi::{Color, CursorShape, NamedColor, Rgb};
 
 use unicode_width::UnicodeWidthChar;
 
-use crate::i18n::{self, Lang, Msg};
+use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::input::ime::Preedit;
 use crate::renderer::banner::BannerLayout;
 use crate::renderer::graphics::placeholder::{self, PLACEHOLDER};
@@ -201,7 +201,7 @@ impl Badge {
     /// The text of the label.
     pub fn label(self, lang: Lang) -> String {
         let name = if self.open {
-            i18n::text(lang, &Msg::StructuredText).to_string()
+            i18n::text(lang, &Msg::Terminal(TerminalMsg::StructuredText)).to_string()
         } else {
             format_name(self.format, lang)
         };
@@ -222,7 +222,9 @@ pub fn format_name(format: Format, lang: Lang) -> String {
         Format::Toml => "TOML".to_owned(),
         Format::Csv => "CSV".to_owned(),
         Format::Tsv => "TSV".to_owned(),
-        Format::Aligned => i18n::text(lang, &Msg::StructuredTable).to_string(),
+        Format::Aligned => {
+            i18n::text(lang, &Msg::Terminal(TerminalMsg::StructuredTable)).to_string()
+        }
     }
 }
 
@@ -503,6 +505,7 @@ impl Frame {
     /// their block's grid in `timeline`, live rows and the cursor from `live`, the
     /// session's terminal. The cards of the blocks of `selection` are `selected`. A focused cursor
     /// is hidden when `cursor_visible` is false (the hidden phase of a blink).
+    #[expect(clippy::too_many_lines, reason = "single pass over the visible cells")]
     pub fn capture<T: EventListener>(
         live: &Term<T>,
         timeline: &Timeline,

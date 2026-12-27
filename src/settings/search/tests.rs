@@ -62,7 +62,7 @@ fn every_box_title_finds_its_section() {
     let model = model("");
     for lang in i18n::LANGS {
         for title in SettingsGroup::ALL {
-            let text = i18n::text(lang, &Msg::SettingsGroup(title));
+            let text = i18n::text(lang, &Msg::Settings(SettingsMsg::SettingsGroup(title)));
             let found = search(&model, lang, &text);
             let of =
                 |section: &SettingsSection| targets(&found, *section).contains(&Target::Box(title));
@@ -75,7 +75,10 @@ fn every_box_title_finds_its_section() {
     let found = search(
         &model,
         Lang::Fr,
-        &i18n::text(Lang::Fr, &Msg::SettingsGroup(SettingsGroup::Hosts)),
+        &i18n::text(
+            Lang::Fr,
+            &Msg::Settings(SettingsMsg::SettingsGroup(SettingsGroup::Hosts)),
+        ),
     );
     assert!(targets(&found, SettingsSection::Ssh).contains(&Target::Box(SettingsGroup::Hosts)));
     assert!(!targets(&found, SettingsSection::Links).contains(&Target::Box(SettingsGroup::Hosts)));
@@ -91,10 +94,13 @@ fn every_shown_field_is_found_by_its_label_its_hint_and_its_key() {
         for field in Field::ALL {
             let shown: Vec<_> = models.iter().filter(|m| m.visible(field)).collect();
             assert!(!shown.is_empty(), "{field:?}");
-            let texts = [Msg::Field(field), Msg::FieldHint(field)]
-                .map(|msg| i18n::text(lang, &msg).into_string())
-                .into_iter()
-                .chain(model::key(field));
+            let texts = [
+                Msg::Settings(SettingsMsg::Field(field)),
+                Msg::Settings(SettingsMsg::FieldHint(field)),
+            ]
+            .map(|msg| i18n::text(lang, &msg).into_string())
+            .into_iter()
+            .chain(model::key(field));
             for text in texts {
                 for model in &shown {
                     let found = search(model, lang, &text);
@@ -121,9 +127,12 @@ fn every_action_group_and_title_of_the_keyboard_section_is_found_by_its_name() {
             .map(|(binding, _)| (binding.label(), Target::Action(binding)));
         let groups = ShortcutGroup::all().map(|group| (group.name(), Target::ActionGroup(group)));
         let titles = [
-            (Msg::ShortcutsTitle, Target::Shortcuts),
-            (Msg::ModesTitle, Target::Modes),
-            (Msg::ModesHint, Target::Modes),
+            (
+                Msg::Settings(SettingsMsg::ShortcutsTitle),
+                Target::Shortcuts,
+            ),
+            (Msg::Settings(SettingsMsg::ModesTitle), Target::Modes),
+            (Msg::Settings(SettingsMsg::ModesHint), Target::Modes),
         ];
         for (name, target) in actions.chain(groups).chain(titles) {
             let text = i18n::text(lang, &name);
@@ -189,8 +198,16 @@ fn the_columns_of_an_empty_table_are_not_found() {
     let rule = "[links]\nopen = [{ extensions = [\"md\"], command = \"vim {file}\" }]\n";
     let pattern = "[hints]\npatterns = [{ name = \"ticket\", regex = \"T-[0-9]+\" }]\n";
     for (section, text, column) in [
-        (SettingsSection::Links, rule, Msg::OpenRuleExtensions),
-        (SettingsSection::Hints, pattern, Msg::HintPatternRegex),
+        (
+            SettingsSection::Links,
+            rule,
+            Msg::Settings(SettingsMsg::OpenRuleExtensions),
+        ),
+        (
+            SettingsSection::Hints,
+            pattern,
+            Msg::Settings(SettingsMsg::HintPatternRegex),
+        ),
     ] {
         let column = i18n::text(Lang::Fr, &column).into_string();
         let target = Target::Text(column.clone());
@@ -221,7 +238,9 @@ fn the_labels_of_a_profile_and_a_layout_are_found_once_there_is_one() {
         Appearance::Dark,
     );
     std::fs::remove_dir_all(&dir).expect("removed");
-    let label = Msg::ProfileEditor(crate::i18n::ProfileMsg::Environment);
+    let label = Msg::Settings(SettingsMsg::ProfileEditor(
+        crate::i18n::ProfileMsg::Environment,
+    ));
     for lang in i18n::LANGS {
         let text = i18n::text(lang, &label).into_string();
         let target = Target::Text(text.clone());
@@ -309,7 +328,7 @@ fn a_section_is_found_by_its_name_without_case_nor_accents() {
 #[test]
 fn a_group_name_finds_all_its_sections() {
     for group in SidebarGroup::ALL {
-        let title = i18n::text(Lang::De, &Msg::SidebarGroup(group));
+        let title = i18n::text(Lang::De, &Msg::Settings(SettingsMsg::SidebarGroup(group)));
         let found = search(&model(""), Lang::De, &title);
         for &section in group.sections() {
             assert!(targets(&found, section).contains(&Target::Group));

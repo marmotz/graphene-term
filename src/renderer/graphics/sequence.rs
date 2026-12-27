@@ -93,6 +93,10 @@ impl Splitter {
 
     /// Splits one read. Bytes of a sequence not finished at the end of `bytes` are kept
     /// for the next call.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "state machine over the bytes of a sequence"
+    )]
     pub fn feed<'a>(&mut self, bytes: &'a [u8]) -> Vec<Chunk<'a>> {
         let mut out = Vec::new();
         // The escape sequence being recognised started in an earlier read: its bytes in

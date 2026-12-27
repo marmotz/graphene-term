@@ -1,0 +1,258 @@
+//! Fourth step of a frame: the egui panels and windows, and what the user asked in
+//! them.
+
+use crate::app::export::view::Request;
+use crate::assistant::answer::Prompt;
+use crate::assistant::chat::{Chat, Choice};
+use crate::assistant::panel as assistant_panel;
+use crate::assistant::panel::AssistantPanel;
+use crate::assistant::panel::layout::Side;
+use crate::assistant::provider::{Addition, Locality};
+use crate::help::{HelpPanel, HelpTopic};
+use crate::i18n::Lang;
+use crate::input::keybindings::Keybindings;
+use crate::renderer::Gpu;
+use crate::renderer::egui_layer::{EguiLayer, rect_in_points};
+use crate::settings::{HelpRequest, SettingsTab};
+use crate::terminal::PaneId;
+use crate::terminal::layout::Rect;
+use crate::terminal::pane::Pane;
+use crate::workspace::Workspace;
+
+use super::super::egui::egui_area;
+use super::super::{Overlay, Session};
+
+/// What the assistant panel shows, read from the session before the panes borrow it.
+pub(super) struct AssistantData {
+    providers: Vec<String>,
+    selected: Option<Choice>,
+    models: Vec<Option<String>>,
+    default_model: Option<String>,
+    locality: Option<Locality>,
+    preview_always: bool,
+    additions: &'static [Addition],
+    reads_images: bool,
+    prompt: Prompt,
+    /// Taken out of its pane for the frame: the panes to draw borrow the workspace.
+    chat: Option<(PaneId, Chat)>,
+}
+
+/// Where the egui panels are drawn, in window pixels.
+pub(super) struct Areas {
+    settings: Option<Rect>,
+    help: Option<Rect>,
+    assistant: Option<Rect>,
+    tabs: Option<Rect>,
+    front: Side,
+    /// The area of the egui texture: that of all of the above.
+    area: Rect,
+}
+
+/// The state the egui panels change.
+pub(super) struct Widgets<'a> {
+    pub(super) settings: &'a mut Option<SettingsTab>,
+    pub(super) help: &'a mut HelpPanel,
+    pub(super) assistant: &'a mut AssistantPanel,
+    pub(super) overlay: &'a mut Option<Overlay>,
+    pub(super) keys: &'a Keybindings,
+}
+
+/// What the user asked in the egui panels during the frame.
+#[derive(Default)]
+pub(super) struct Asked {
+    links: Vec<String>,
+    settings: HelpRequest,
+    capture: Option<String>,
+    export: Option<Request>,
+    picked: Option<Side>,
+}
+
+impl Session {
+    pub(super) fn assistant_data(&mut self) -> AssistantData {
+        // The pane or the provider may have changed since the last frame.
+        let shown = self.side_layout().assistant.is_some();
+        if shown {
+            self.probe_provider();
+        }
+        let providers = self.assistant.providers();
+        let selected = self.assistant_choice();
+        let (models, default_model) = self.assistant.models(selected.as_ref());
+        let (locality, preview_always, additions) = self.assistant.view(selected.as_ref());
+        let reads_images = selected
+            .as_ref()
+            .is_some_and(|choice| self.assistant.reads_images(choice));
+        let chat = shown
+            .then(|| self.workspace.active_pane_id())
+            .flatten()
+            .and_then(|id| {
+                Some((
+                    id,
+                    std::mem::take(&mut self.workspace.pane_mut(id)?.assistant),
+                ))
+            });
+        let prompt = chat
+            .as_ref()
+            .and_then(|(id, _)| self.workspace.pane(*id))
+            .map(Pane::prompt_state)
+            .unwrap_or_default();
+        AssistantData {
+            providers,
+            selected,
+            models,
+            default_model,
+            locality,
+            preview_always,
+            additions,
+            reads_images,
+            prompt,
+            chat,
+        }
+    }
+
+    /// Gives its chat back to the pane it was taken from.
+    pub(super) fn restore_chat(&mut self, data: AssistantData) {
+        if let Some((id, chat)) = data.chat
+            && let Some(pane) = self.workspace.pane_mut(id)
+        {
+            pane.assistant = chat;
+        }
+    }
+
+    pub(super) fn egui_areas(&self) -> Areas {
+        let settings = self.settings_shown().then(|| self.settings_area());
+        let sides = self.side_layout();
+        // The export window is drawn over everything.
+        let export = self.export_open().then(|| {
+            let size = self.window.inner_size();
+            Rect::from_size(size.width, size.height)
+        });
+        let area = export
+            .unwrap_or_else(|| egui_area(&[settings, sides.help, sides.assistant, sides.tabs]));
+        Areas {
+            settings,
+            help: sides.help,
+            assistant: sides.assistant,
+            tabs: sides.tabs,
+            front: self.assistant.front,
+            area,
+        }
+    }
+
+    /// Applies what the user asked in the egui panels, once the frame is drawn.
+    pub(super) fn apply_asked(&mut self, asked: Asked) {
+        self.open_links(asked.links);
+        if let Some(name) = asked.capture {
+            self.write_layout(&name);
+            if let Some(settings) = self.settings.as_mut() {
+                settings.layouts_saved();
+            }
+        }
+        self.after_help_frame();
+        self.after_assistant_frame();
+        if let Some(side) = asked.picked {
+            self.show_side(side);
+        }
+        if let Some(request) = asked.export {
+            self.export_request(request);
+        }
+        if let Some(field) = asked.settings.setting {
+            self.show_help_topic(&HelpTopic::Setting(field));
+        }
+        if let Some((page, anchor)) = asked.settings.section {
+            self.show_help_topic(&HelpTopic::Section { page, anchor });
+        }
+        if asked.settings.changelog {
+            self.show_help_topic(&HelpTopic::WhatsNew(None));
+        }
+        // The egui frame gave the pointer shape it wants.
+        if self.settings_shown()
+            || self.help.is_open()
+            || self.assistant.panel.is_open()
+            || self.export_open()
+        {
+            self.update_pointer();
+        }
+    }
+}
+
+/// Gives the settings tab, when it asks for them, the folders the panes are in.
+pub(super) fn feed_snippet_dirs(settings: &mut Option<SettingsTab>, workspace: &Workspace<Pane>) {
+    if let Some(settings) = settings.as_mut()
+        && settings.wants_snippet_dirs()
+    {
+        let dirs = workspace
+            .panes()
+            .filter_map(|(_, pane)| pane.terminal.local_dir())
+            .collect();
+        let active = workspace
+            .active_pane()
+            .and_then(|pane| pane.terminal.local_dir());
+        settings.set_snippet_dirs(dirs, active);
+    }
+}
+
+/// Runs the egui frame of the panels, painted later with the rest of the window.
+pub(super) fn show_widgets(
+    layer: &mut EguiLayer,
+    gpu: &Gpu,
+    widgets: Widgets<'_>,
+    areas: &Areas,
+    data: &mut AssistantData,
+    lang: Lang,
+    scale: f32,
+) -> Asked {
+    let Widgets {
+        settings,
+        help,
+        assistant,
+        overlay,
+        keys,
+    } = widgets;
+    let mut export_window = match overlay {
+        Some(Overlay::Export(window)) => Some(window),
+        _ => None,
+    };
+    let mut asked = Asked::default();
+    asked.links = layer.prepare(gpu, areas.area, |ui| {
+        if let Some(settings) = settings.as_mut()
+            && let Some(rect) = areas.settings
+        {
+            let rect = rect_in_points(rect, scale);
+            ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
+                settings.show(ui);
+            });
+        }
+        if let Some(rect) = areas.tabs {
+            let rect = rect_in_points(rect, scale);
+            asked.picked = asked
+                .picked
+                .or(assistant_panel::tabs(ui, rect, lang, areas.front));
+        }
+        if let Some(rect) = areas.assistant {
+            let view = assistant_panel::View {
+                chat: data.chat.as_mut().map(|(_, chat)| chat),
+                providers: &data.providers,
+                selected: data.selected.as_ref(),
+                models: &data.models,
+                default_model: data.default_model.as_deref(),
+                locality: data.locality,
+                preview_always: data.preview_always,
+                prompt: data.prompt,
+                additions: data.additions,
+                reads_images: data.reads_images,
+            };
+            assistant.show(ui, rect_in_points(rect, scale), lang, view);
+        }
+        if let Some(rect) = areas.help {
+            help.show(ui, rect_in_points(rect, scale), lang, keys);
+        }
+        if let Some(window) = export_window.as_mut() {
+            asked.export = asked.export.take().or(window.show(ui, lang));
+        }
+    });
+    if let Some(settings) = settings.as_mut() {
+        asked.settings = settings.write_shown();
+        asked.capture = settings.take_layout_capture();
+    }
+    asked
+}

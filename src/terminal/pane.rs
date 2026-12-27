@@ -24,7 +24,7 @@ use crate::assistant::Action as Asked;
 use crate::assistant::answer::{self, Prompt, Refusal};
 use crate::assistant::context::{self as block_context, Context};
 use crate::config::{MAX_FONT_SIZE, MIN_FONT_SIZE};
-use crate::i18n::{self, Lang, Msg};
+use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::input;
 use crate::input::input_editor::{self, EditorCommand};
 use crate::input::keyboard_protocol::{KeyInput, SentKeys};
@@ -1439,7 +1439,10 @@ impl Pane {
                 .get(row)
                 .filter(|row| matches!(row.source, RowSource::Summary(_)))
                 .filter(|row| {
-                    let label = i18n::text(lang, &Msg::LinesHidden(row.hidden));
+                    let label = i18n::text(
+                        lang,
+                        &Msg::Terminal(TerminalMsg::LinesHidden { rows: row.hidden }),
+                    );
                     column < label.chars().count()
                 })
                 .and_then(|row| row.block);

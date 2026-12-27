@@ -4,7 +4,7 @@ use winit::keyboard::KeyCode;
 
 use super::*;
 use crate::config::{ConfigError, ConfigErrorKind};
-use crate::i18n::{ConfigMsg, ValueError};
+use crate::i18n::{ConfigMsg, SettingsMsg, ValueError};
 
 fn file() -> PathBuf {
     PathBuf::from("/home/user/.config/graphene/config.toml")
@@ -667,7 +667,9 @@ fn quick_terminal_section_is_unavailable_only_under_wayland() {
     m.set_wayland(true);
     assert_eq!(
         m.unavailable(Section::QuickTerminal),
-        Some(Msg::QuickTerminalUnavailableOnWayland)
+        Some(Msg::Settings(
+            SettingsMsg::QuickTerminalUnavailableOnWayland
+        ))
     );
     for section in Section::ALL
         .into_iter()
@@ -1140,8 +1142,14 @@ fn quick_terminal_screen_offers_the_connected_screens() {
     let choices = m.choices(Field::QuickTerminalScreen);
     let values: Vec<_> = choices.iter().map(|choice| choice.value.as_str()).collect();
     assert_eq!(values, ["active", "primary", "DP-2", "eDP-1", "HDMI-1"]);
-    assert_eq!(choices[0].label, Some(Msg::ActiveScreen));
-    assert_eq!(choices[1].label, Some(Msg::PrimaryScreen));
+    assert_eq!(
+        choices[0].label,
+        Some(Msg::Settings(SettingsMsg::ActiveScreen))
+    );
+    assert_eq!(
+        choices[1].label,
+        Some(Msg::Settings(SettingsMsg::PrimaryScreen))
+    );
     assert_eq!(choices[2].label, None);
     assert_eq!(
         m.edit(Field::QuickTerminalScreen, Input::Choice("DP-2".into())),
@@ -1238,7 +1246,7 @@ fn choices_keep_the_current_value() {
     assert_eq!(values(Field::FontFamily), ["", "Fira Code", "Missing Mono"]);
     assert_eq!(
         m.choices(Field::FontFamily)[0].label,
-        Some(Msg::SystemMonospace)
+        Some(Msg::Settings(SettingsMsg::SystemMonospace))
     );
     assert_eq!(
         values(Field::ThemeName).last().map(String::as_str),
@@ -1465,10 +1473,22 @@ fn invalid_open_rules_are_reported_in_the_links_section() {
 #[test]
 fn a_typed_open_rule_says_what_it_lacks() {
     let parse = |extensions, command| parse_open_rule(extensions, command, OpenMode::Auto);
-    assert_eq!(parse(" , ", "vim"), Err(Msg::OpenRuleNeedsExtensions));
-    assert_eq!(parse(".", "vim"), Err(Msg::OpenRuleNeedsExtensions));
-    assert_eq!(parse("md", "  "), Err(Msg::OpenRuleNeedsCommand));
-    assert_eq!(parse("md", "vim 'a"), Err(Msg::OpenRuleOpenQuote));
+    assert_eq!(
+        parse(" , ", "vim"),
+        Err(Msg::Settings(SettingsMsg::OpenRuleNeedsExtensions))
+    );
+    assert_eq!(
+        parse(".", "vim"),
+        Err(Msg::Settings(SettingsMsg::OpenRuleNeedsExtensions))
+    );
+    assert_eq!(
+        parse("md", "  "),
+        Err(Msg::Settings(SettingsMsg::OpenRuleNeedsCommand))
+    );
+    assert_eq!(
+        parse("md", "vim 'a"),
+        Err(Msg::Settings(SettingsMsg::OpenRuleOpenQuote))
+    );
     let rule = parse(".md txt,rs", " vim ").unwrap();
     assert_eq!(rule.extensions, ["md", "txt", "rs"]);
     assert_eq!(rule.command, "vim");
@@ -2052,8 +2072,8 @@ fn the_assistant_fields_write_their_keys_and_list_the_providers() {
     );
     assert_eq!(model.entry_names(Section::Assistant), ["a", "b"]);
     let texts = model.box_texts(Section::Assistant);
-    assert!(texts.contains(&Msg::AiSettings(AiText::Command)));
-    assert!(!texts.contains(&Msg::AiSettings(AiText::Key)));
+    assert!(texts.contains(&Msg::Settings(SettingsMsg::AiSettings(AiText::Command))));
+    assert!(!texts.contains(&Msg::Settings(SettingsMsg::AiSettings(AiText::Key))));
 }
 
 #[test]

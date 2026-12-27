@@ -1236,6 +1236,7 @@ fn rename_box_is_drawn_in_the_overlay() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "one scenario with its assertions")]
 fn snippet_popup_is_drawn_in_the_overlay() {
     use crate::renderer::chrome::snippet_popup::{LineHeights, PopupText, SnippetPopupLayout};
     use crate::snippets::fill::SnippetFill;
@@ -1370,6 +1371,7 @@ fn snippet_popup_is_drawn_in_the_overlay() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "one scenario with its assertions")]
 fn palette_is_drawn_in_the_overlay() {
     use crate::i18n::Lang;
     use crate::input::Action;

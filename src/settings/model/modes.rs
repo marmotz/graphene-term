@@ -2,6 +2,7 @@
 //! `keybindings.toml` that edit them.
 
 use super::{Change, SettingsModel, ShortcutConflict, Value};
+use crate::i18n::ActionMsg;
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::keybindings::{
     self, KeySequence, NONE_ACTION, Shortcut, Target, default_mode_binding, is_mode_name,
@@ -31,9 +32,14 @@ pub fn target_label(lang: Lang, modes: &[ModeRow], target: &Target) -> UiText {
                 .iter()
                 .find(|mode| mode.name == *name)
                 .map_or_else(|| UiText::user(name), |mode| mode.title.clone());
-            i18n::text(lang, &Msg::SwitchToMode(title.to_string()))
+            i18n::text(
+                lang,
+                &Msg::Action(ActionMsg::SwitchToMode {
+                    name: title.to_string(),
+                }),
+            )
         }
-        Target::ExitMode => i18n::text(lang, &Msg::ExitMode),
+        Target::ExitMode => i18n::text(lang, &Msg::Action(ActionMsg::ExitMode)),
     }
 }
 

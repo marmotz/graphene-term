@@ -80,8 +80,9 @@ Every change to a window, panel or dialog MUST look polished, not just work:
 
 ## Modules
 
-- Every new module joins one of the families listed in `docs/dev/architecture.md`
-  (**Modules** section), not the root of `src/`; update that section in the same change.
+- Every new module joins one of the families listed in
+  `docs/dev/architecture/modules.md`, not the root of `src/`; update that page in the same
+  change.
 
 ## Tests
 

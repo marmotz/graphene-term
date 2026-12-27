@@ -592,6 +592,7 @@ fn check_accepts_a_release_preparation() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "one scenario with many cases")]
 fn check_lists_every_invalid_changeset() {
     let Some(sandbox) = Sandbox::new() else {
         return;
@@ -865,6 +866,7 @@ fn release_computes_the_version_from_the_strongest_type() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "one end-to-end scenario")]
 fn release_writes_the_journal_the_markdown_files_and_removes_the_changesets() {
     let Some(sandbox) = Sandbox::new() else {
         return;

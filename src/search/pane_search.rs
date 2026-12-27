@@ -6,7 +6,7 @@ use alacritty_terminal::index::Line;
 use alacritty_terminal::term::Term;
 use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
 
-use crate::i18n::{self, Lang, Msg, UiText};
+use crate::i18n::{self, Lang, Msg, TerminalMsg, UiText};
 use crate::input::Action;
 use crate::input::line_edit::{self, FieldKey, LineEdit};
 use crate::renderer::chrome::search_bar::SearchBarView;
@@ -251,7 +251,7 @@ impl SearchState {
         let text = |msg: Msg| i18n::text(lang, &msg);
         let counter = match self.counter() {
             Counter::Empty => UiText::default(),
-            Counter::Invalid => text(Msg::InvalidRegex),
+            Counter::Invalid => text(Msg::Terminal(TerminalMsg::InvalidRegex)),
             Counter::Count {
                 current,
                 total,
@@ -268,21 +268,21 @@ impl SearchState {
             caret: self.field.caret(),
             selection: self.field.selection(),
             focused: self.focused,
-            placeholder: text(Msg::SearchPlaceholder),
+            placeholder: text(Msg::Terminal(TerminalMsg::SearchPlaceholder)),
             counter,
             invalid: self.counter() == Counter::Invalid,
             case_sensitive: self.case_sensitive,
             regex: self.regex,
             whole_word: self.whole_word,
             zone: text(match self.zone {
-                Zone::Both => Msg::SearchZoneBoth,
-                Zone::Command => Msg::SearchZoneCommand,
-                Zone::Output => Msg::SearchZoneOutput,
+                Zone::Both => Msg::Terminal(TerminalMsg::SearchZoneBoth),
+                Zone::Command => Msg::Terminal(TerminalMsg::SearchZoneCommand),
+                Zone::Output => Msg::Terminal(TerminalMsg::SearchZoneOutput),
             }),
             status: text(match self.status {
-                StatusFilter::All => Msg::SearchStatusAll,
-                StatusFilter::Success => Msg::SearchStatusSuccess,
-                StatusFilter::Failure => Msg::SearchStatusFailure,
+                StatusFilter::All => Msg::Terminal(TerminalMsg::SearchStatusAll),
+                StatusFilter::Success => Msg::Terminal(TerminalMsg::SearchStatusSuccess),
+                StatusFilter::Failure => Msg::Terminal(TerminalMsg::SearchStatusFailure),
             }),
             filters,
             zone_active: self.zone != Zone::Both,

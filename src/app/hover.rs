@@ -3,7 +3,7 @@
 use alacritty_terminal::index::Point;
 use alacritty_terminal::term::TermMode;
 
-use crate::i18n::{self, Msg};
+use crate::i18n::{self, Msg, TerminalMsg};
 use crate::input::mouse;
 use crate::platform::editor::{self, Plan};
 use crate::platform::opener;
@@ -18,9 +18,71 @@ use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::terminal::links::{self, Link, Target};
 use crate::terminal::path_lookup::{self, FoundPath, OpenRequest, OpenTarget, PathKey};
+use crate::timeline::BlockId;
 use crate::timeline::view::RowSource;
 
-use super::{Drag, HoveredLink, LinkPress, Overlay, PathHover, Session};
+use super::{Drag, LinkPress, Overlay, Session};
+
+#[cfg(test)]
+mod tests;
+
+/// Grid cell under the mouse: its pane, the grid shown there and the point in it.
+type HoverCell = (PaneId, RowSource, Point);
+
+/// The link under the mouse, in the grid shown by `source` in the pane `pane`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct HoveredLink {
+    pub(super) pane: PaneId,
+    pub(super) source: RowSource,
+    pub(super) link: Link,
+}
+
+/// The path lookup of the word under the pointer, and its answer once received.
+struct PathHover {
+    key: PathKey,
+    found: Option<FoundPath>,
+}
+
+/// What the pointer of the window is on, and the shape it takes.
+#[derive(Default)]
+pub(super) struct Hover {
+    /// Grid cell [`Self::link`] was looked up for; `None` off the cells.
+    pub(super) cell: Option<HoverCell>,
+    /// Card under the pointer, which offers to mark its block.
+    pub(super) card: Option<(PaneId, BlockId)>,
+    /// Link under the mouse, Graphene's or not (see [`Session::active_link`]).
+    pub(super) link: Option<HoveredLink>,
+    /// Lookup of the path under the pointer, kept during a press on it.
+    path: Option<PathHover>,
+    /// Close button of a tab or a pane bar, or `+` button, under the mouse: drawn
+    /// hovered.
+    pub(super) button: Option<chrome::ChromeButton>,
+    /// The pointer is on the label of a structured view that warns of its size.
+    slow_view: bool,
+    /// Whether the link tooltip stays hidden: set by the wheel, cleared when the mouse
+    /// moves.
+    pub(super) tooltip_hidden: bool,
+    /// Pointer shape last applied to the window; `None` before the first update.
+    pointer: Option<winit::window::CursorIcon>,
+}
+
+impl Hover {
+    /// The panes are no longer under the pointer: neither a cell nor a link of theirs is.
+    pub(super) fn forget_link(&mut self) {
+        self.cell = None;
+        self.link = None;
+    }
+
+    /// Keeps the answer of the lookup of `key`; `false`, the answer being dropped, when
+    /// it is no longer the hovered one.
+    fn answer_path(&mut self, key: &PathKey, found: Option<FoundPath>) -> bool {
+        let Some(path) = self.path.as_mut().filter(|path| path.key == *key) else {
+            return false;
+        };
+        path.found = found;
+        true
+    }
+}
 
 fn path_link(found: &FoundPath) -> Link {
     Link {
@@ -42,13 +104,17 @@ impl Session {
     /// button, which is then drawn hovered. Over the settings tab and the help panel, or
     /// while the panel's grip is moved, the shape their egui frame asked for.
     pub(super) fn update_pointer(&mut self) {
-        let was = std::mem::take(&mut self.slow_view_hovered);
+        let was = std::mem::take(&mut self.hover.slow_view);
         self.update_pointer_shape();
-        if was != self.slow_view_hovered {
+        if was != self.hover.slow_view {
             self.window.request_redraw();
         }
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one branch per hovered target, in priority order"
+    )]
     fn update_pointer_shape(&mut self) {
         let toast = self.drag.is_none() && self.overlay.is_none() && self.toast_under_mouse();
         if toast != self.toast_hovered {
@@ -57,7 +123,7 @@ impl Session {
         }
         if toast {
             self.set_pointer(winit::window::CursorIcon::Pointer);
-            if self.tip_hovered.take().is_some() | self.hovered_button.take().is_some() {
+            if self.tip_hovered.take().is_some() | self.hover.button.take().is_some() {
                 self.window.request_redraw();
             }
             return;
@@ -76,19 +142,19 @@ impl Session {
                 TipHit::Close | TipHit::LearnMore => winit::window::CursorIcon::Pointer,
                 TipHit::Body => winit::window::CursorIcon::Default,
             });
-            if self.hovered_button.take().is_some() {
+            if self.hover.button.take().is_some() {
                 self.window.request_redraw();
             }
             return;
         }
         let tmux_tab = self.tmux_tab_under_mouse();
-        if tmux_tab != self.hovered_tmux_tab {
-            self.hovered_tmux_tab = tmux_tab;
+        if tmux_tab != self.tmux.hovered_tab {
+            self.tmux.hovered_tab = tmux_tab;
             self.window.request_redraw();
         }
         let button = self.button_under_mouse();
-        if button != self.hovered_button {
-            self.hovered_button = button;
+        if button != self.hover.button {
+            self.hover.button = button;
             self.window.request_redraw();
         }
         if button.is_some() {
@@ -164,10 +230,10 @@ impl Session {
             let over_link = self
                 .active_link()
                 .is_some_and(|hovered| hovered.pane == pane.id);
-            self.slow_view_hovered = badge == Some(true);
+            self.hover.slow_view = badge == Some(true);
             let over_view = pane.view_control_hover(self.mouse_position);
             let over_button =
-                self.assistant_enabled() && pane.assistant_button_at(self.mouse_position).is_some();
+                self.assistant.enabled() && pane.assistant_button_at(self.mouse_position).is_some();
             mouse::pointer_icon(
                 captured,
                 over_control || over_link || badge.is_some() || over_view || over_button,
@@ -219,28 +285,28 @@ impl Session {
             self.pane_under_mouse()
                 .and_then(|id| Some((id, self.workspace.pane(id)?.card_under(position)?)))
         };
-        if card != self.hovered_card {
-            self.hovered_card = card;
+        if card != self.hover.card {
+            self.hover.card = card;
             self.window.request_redraw();
         }
-        let button = if covered || !self.assistant_enabled() {
+        let button = if covered || !self.assistant.enabled() {
             None
         } else {
             let position = self.mouse_position;
             self.pane_under_mouse()
                 .and_then(|id| Some((id, self.workspace.pane(id)?.assistant_button_at(position)?)))
         };
-        if button != self.hovered_assistant {
-            self.hovered_assistant = button;
+        if button != self.assistant.hovered {
+            self.assistant.hovered = button;
             self.window.request_redraw();
         }
-        if !force && cell == self.hovered_cell {
+        if !force && cell == self.hover.cell {
             return;
         }
-        self.hovered_cell = cell;
+        self.hover.cell = cell;
         // A press on a path keeps its lookup: the pointer may move during the gesture.
         if cell.is_none() && self.drag.is_none() {
-            self.path_hover = None;
+            self.hover.path = None;
         }
         let hovered = cell.and_then(|(id, source, point)| {
             let link = match self.workspace.pane(id)?.link_at(source, point) {
@@ -257,8 +323,8 @@ impl Session {
     }
 
     fn set_hovered_link(&mut self, hovered: Option<HoveredLink>) {
-        if hovered != self.hovered_link {
-            self.hovered_link = hovered;
+        if hovered != self.hover.link {
+            self.hover.link = hovered;
             self.window.request_redraw();
         }
     }
@@ -275,27 +341,27 @@ impl Session {
     /// key.
     fn look_up_path(&mut self, id: PaneId, source: RowSource, point: Point) -> Option<Link> {
         let Some(key) = self.path_key(id, source, point) else {
-            self.path_hover = None;
+            self.hover.path = None;
             return None;
         };
         if self
-            .path_hover
+            .hover
+            .path
             .as_ref()
             .is_none_or(|hover| hover.key != key)
         {
             self.lookup.find(key.clone());
-            self.path_hover = Some(PathHover { key, found: None });
+            self.hover.path = Some(PathHover { key, found: None });
         }
-        let found = self.path_hover.as_ref()?.found.as_ref()?;
+        let found = self.hover.path.as_ref()?.found.as_ref()?;
         Some(path_link(found))
     }
 
     /// The answer of the lookup thread: dropped unless its key is still the hovered one.
     pub(super) fn path_found(&mut self, key: &PathKey, found: Option<FoundPath>) {
-        let Some(hover) = self.path_hover.as_mut().filter(|hover| hover.key == *key) else {
+        if !self.hover.answer_path(key, found) {
             return;
-        };
-        hover.found = found;
+        }
         self.update_hover(true);
         self.update_pointer();
     }
@@ -305,7 +371,7 @@ impl Session {
         if let Some(link) = self.workspace.pane(id)?.link_at(source, point) {
             return Some(link);
         }
-        let hover = self.path_hover.as_ref()?;
+        let hover = self.hover.path.as_ref()?;
         let found = hover.found.as_ref()?;
         let same = found.range.contains(&point)
             && self.path_key(id, source, point).as_ref() == Some(&hover.key);
@@ -315,7 +381,7 @@ impl Session {
     /// The link under the mouse when it is Graphene's (see [`links::active`]): pointed
     /// at, underlined and opened on a click.
     pub(super) fn active_link(&self) -> Option<&HoveredLink> {
-        let hovered = self.hovered_link.as_ref()?;
+        let hovered = self.hover.link.as_ref()?;
         let pane = self.workspace.pane(hovered.pane)?;
         links::active(pane.captures(hovered.source), self.modifiers).then_some(hovered)
     }
@@ -327,7 +393,7 @@ impl Session {
         hovered
             .link
             .uri()
-            .filter(|_| hovered.link.explicit && !self.tooltip_hidden)
+            .filter(|_| hovered.link.explicit && !self.hover.tooltip_hidden)
     }
 
     /// The tooltip of the link, or of the tmux tab, under the mouse laid out near it, `None`
@@ -335,8 +401,8 @@ impl Session {
     pub(super) fn tooltip_layout(&mut self) -> Option<TooltipLayout> {
         let uri = match self.tooltip_uri() {
             Some(uri) => uri.to_owned(),
-            None if self.slow_view_hovered => {
-                i18n::text(self.lang, &Msg::StructuredSlow).to_string()
+            None if self.hover.slow_view => {
+                i18n::text(self.lang, &Msg::Terminal(TerminalMsg::StructuredSlow)).to_string()
             }
             None => self.tmux_tab_tooltip()?,
         };
@@ -355,19 +421,19 @@ impl Session {
 
     /// The mouse left the window: nothing is hovered any more.
     pub(super) fn cursor_left(&mut self) {
-        self.hovered_cell = None;
-        if self.hovered_card.take().is_some() | self.hovered_assistant.take().is_some() {
+        self.hover.cell = None;
+        if self.hover.card.take().is_some() | self.assistant.hovered.take().is_some() {
             self.window.request_redraw();
         }
-        if self.hovered_link.take().is_some() {
+        if self.hover.link.take().is_some() {
             self.window.request_redraw();
         }
         self.update_pointer();
-        self.slow_view_hovered = false;
-        if self.hovered_tmux_tab.take().is_some() {
+        self.hover.slow_view = false;
+        if self.tmux.hovered_tab.take().is_some() {
             self.window.request_redraw();
         }
-        if self.hovered_button.take().is_some() {
+        if self.hover.button.take().is_some() {
             self.window.request_redraw();
         }
     }
@@ -458,9 +524,9 @@ impl Session {
 
     /// Applies the pointer shape `icon` when it changed.
     pub(super) fn set_pointer(&mut self, icon: winit::window::CursorIcon) {
-        if self.pointer != Some(icon) {
+        if self.hover.pointer != Some(icon) {
             self.window.set_cursor(icon);
-            self.pointer = Some(icon);
+            self.hover.pointer = Some(icon);
         }
     }
 }

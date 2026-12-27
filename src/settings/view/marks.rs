@@ -6,7 +6,7 @@ use std::cell::Cell;
 use egui::{Button, FontSelection, Label, Rect, Response, TextStyle, Ui};
 
 use super::chip;
-use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsGroup, UiText};
+use crate::i18n::{self, Lang, Msg, SettingsField as Field, SettingsGroup, SettingsMsg, UiText};
 use crate::renderer::egui_layer::text::{Shown, Style, Texts, with_arrow};
 use crate::settings::model;
 use crate::settings::search::Query;
@@ -63,10 +63,13 @@ impl Marks {
     /// The label of `field`: highlighted whole when only its key, which is not shown,
     /// holds the search.
     pub fn field(&self, lang: Lang, field: Field) -> Shown {
-        let label = i18n::text(lang, &Msg::Field(field));
+        let label = i18n::text(lang, &Msg::Settings(SettingsMsg::Field(field)));
         let by_key = self.query.as_ref().is_some_and(|query| {
             !query.found_in(&label)
-                && !query.found_in(&i18n::text(lang, &Msg::FieldHint(field)))
+                && !query.found_in(&i18n::text(
+                    lang,
+                    &Msg::Settings(SettingsMsg::FieldHint(field)),
+                ))
                 && model::key(field).is_some_and(|key| query.found_in(&key))
         });
         if by_key {
@@ -116,7 +119,7 @@ impl Marks {
 
     /// Draws the bold title of a box, above it.
     pub fn title(&self, ui: &mut Ui, lang: Lang, title: SettingsGroup) {
-        let title = i18n::text(lang, &Msg::SettingsGroup(title));
+        let title = i18n::text(lang, &Msg::Settings(SettingsMsg::SettingsGroup(title)));
         self.label(ui, self.text(title).strong());
     }
 

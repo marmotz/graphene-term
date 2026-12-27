@@ -613,6 +613,7 @@ impl View<'_> {
 
     /// A table: its columns fitted to the width, its cells wrapped, its header on the
     /// surface color and every other row striped. Too narrow, it scrolls sideways.
+    #[expect(clippy::too_many_lines, reason = "egui layout of one table")]
     fn table(&self, ui: &mut Ui, head: &[Inline], rows: &[Vec<Inline>], id: Id, out: &mut Outcome) {
         let columns = rows
             .iter()

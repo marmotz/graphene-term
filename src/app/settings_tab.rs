@@ -174,8 +174,7 @@ impl Session {
         self.clear_composition();
         self.window.set_ime_allowed(false);
         // The panes are hidden: nothing of theirs stays hovered.
-        self.hovered_cell = None;
-        self.hovered_link = None;
+        self.hover.forget_link();
         self.update_pointer();
         self.window.request_redraw();
     }

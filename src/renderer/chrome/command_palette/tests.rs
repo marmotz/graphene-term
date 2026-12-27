@@ -1,3 +1,4 @@
+use crate::i18n::ActionMsg;
 use std::collections::BTreeMap;
 
 use super::*;
@@ -436,9 +437,12 @@ fn the_snippets_come_after_the_actions_and_before_the_tabs() {
 fn the_snippets_palette_lists_only_them_with_its_own_hint() {
     let entries = snippet_entries(&sample_snippets(), Lang::EnUs, None);
     let palette = CommandPalette::new(Lang::EnUs, entries, Vec::new())
-        .with_placeholder(Msg::SnippetsPlaceholder);
+        .with_placeholder(Msg::Action(ActionMsg::SnippetsPlaceholder));
     assert_eq!(labels(&palette), ["Deploy", "Disk usage"]);
-    assert_eq!(palette.placeholder(), &Msg::SnippetsPlaceholder);
+    assert_eq!(
+        palette.placeholder(),
+        &Msg::Action(ActionMsg::SnippetsPlaceholder)
+    );
     let layout = PaletteLayout::new(
         &palette,
         None,
@@ -451,7 +455,10 @@ fn the_snippets_palette_lists_only_them_with_its_own_hint() {
     assert!(layout.placeholder);
     assert_eq!(layout.input_text, "Type a snippet");
     let all = CommandPalette::new(Lang::EnUs, Vec::new(), Vec::new());
-    assert_eq!(all.placeholder(), &Msg::PalettePlaceholder);
+    assert_eq!(
+        all.placeholder(),
+        &Msg::Action(ActionMsg::PalettePlaceholder)
+    );
 }
 
 #[test]

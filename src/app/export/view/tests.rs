@@ -1,6 +1,7 @@
 use egui::{Event, PointerButton, Pos2, Rect, pos2};
 
 use super::*;
+use crate::i18n::TerminalMsg;
 
 /// Draws the window on a screen of `screen` points: what it asked for, the texts
 /// drawn with their bounds, and the bounds of every shape.
@@ -146,7 +147,10 @@ fn the_buttons_and_the_formats_ask_for_their_effect() {
 fn a_picture_too_large_says_why_and_copies_nothing() {
     let screen = vec2(1000.0, 700.0);
     let ctx = egui::Context::default();
-    let why = i18n::text(Lang::EnUs, &Msg::ExportTooLarge(8192));
+    let why = i18n::text(
+        Lang::EnUs,
+        &Msg::Terminal(TerminalMsg::ExportTooLarge { max: 8192 }),
+    );
     let mut preview = Preview::Unavailable(why);
     let (texts, _) = settled(&ctx, screen, &mut preview);
     assert!(texts.iter().any(|(text, _)| text.contains("pixels")));

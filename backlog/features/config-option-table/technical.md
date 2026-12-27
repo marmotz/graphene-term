@@ -120,7 +120,7 @@ contrôlés par les tests.
 
 ## Documentation
 
-`docs/dev/architecture.md` (section **Modules**) pour `config/options.rs`. Pas de
+`docs/dev/architecture/modules.md` pour `config/options.rs`. Pas de
 changement dans `docs/<lang>/`. Changeset `--type none` à chaque tâche.
 
 ## Découpage en tâches d'implémentation

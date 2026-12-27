@@ -26,7 +26,7 @@ use super::shortcuts::chevron_down;
 use super::theme::{self, BODY, Faces, RADIUS, TextSize, Theme};
 use super::view::{Outcome as ViewOutcome, View, check_mark};
 use super::{Side, chevron};
-use crate::i18n::{self, Lang, Msg};
+use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::update::Range;
 use crate::update::changelog::{self, ChangeType, Entry, Version};
 
@@ -270,8 +270,10 @@ impl WhatsNewPage {
         ui.spacing_mut().item_spacing = Vec2::ZERO;
 
         let title = match &self.since {
-            Some(range) => Msg::WhatsNewSince(changelog::release_part(&range.seen).to_string()),
-            None => Msg::WhatsNewTitle,
+            Some(range) => Msg::Terminal(TerminalMsg::WhatsNewSince {
+                version: changelog::release_part(&range.seen).to_string(),
+            }),
+            None => Msg::Terminal(TerminalMsg::WhatsNewTitle),
         };
         let h1 = theme::heading(1).text;
         let galley = ui.painter().layout(
@@ -331,7 +333,7 @@ impl WhatsNewPage {
 
         if self.since.is_some() {
             ui.add_space(18.0);
-            let label: String = i18n::text(lang, &Msg::WhatsNewAll).into();
+            let label: String = i18n::text(lang, &Msg::Terminal(TerminalMsg::WhatsNewAll)).into();
             let (rect, response) = text_link(ui, &label, BODY, theme);
             self.note(Part::All, rect);
             if response.clicked() {
@@ -585,8 +587,8 @@ impl WhatsNewPage {
         );
         badge(ui, center, BADGE, kind, theme);
         let msg = match folded {
-            Some(true) => Msg::FixesCount(count),
-            _ => Msg::ChangeGroup(kind),
+            Some(true) => Msg::Terminal(TerminalMsg::FixesCount { count }),
+            _ => Msg::Terminal(TerminalMsg::ChangeGroup(kind)),
         };
         let room = (width - BADGE - BADGE_GAP - if folded.is_some() { 28.0 } else { 0.0 }).max(0.0);
         let galley = ui.painter().layout(
@@ -665,7 +667,8 @@ impl WhatsNewPage {
             let text_rect = view.paragraph(ui, size, color, &mut drawn);
             if let Some(guide) = &entry.guide {
                 ui.add_space(3.0);
-                let label: String = i18n::text(lang, &Msg::HelpLearnMore).into();
+                let label: String =
+                    i18n::text(lang, &Msg::Terminal(TerminalMsg::HelpLearnMore)).into();
                 let (rect, response) = text_link(ui, &label, size, theme);
                 learn = Some((rect, response.clicked().then(|| guide.clone())));
             }

@@ -160,3 +160,10 @@ fn a_pane_moved_to_another_window_is_opened_there() {
     let moved = session.panes[&1];
     assert_eq!(ws.tab_of(moved), ws.tmux_tab(CONTROL, 2));
 }
+
+#[test]
+fn a_new_window_has_no_tmux_card_drawn_nor_tab_hovered() {
+    let ui = TmuxUi::default();
+    assert!(ui.cards_drawn.is_empty());
+    assert_eq!(ui.hovered_tab, None);
+}

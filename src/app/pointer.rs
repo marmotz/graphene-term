@@ -40,6 +40,10 @@ impl Session {
 
     /// A press goes to the first of: the overlay, the banner, the tab bar, a divider, a
     /// pane bar, a pane. While an overlay is open, it takes every press.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "click targets tried in priority order"
+    )]
     pub(super) fn mouse_press(&mut self, button: mouse::Button, event_loop: &ActiveEventLoop) {
         if self.overlay.is_some() {
             self.overlay_press(button, event_loop);
@@ -138,7 +142,7 @@ impl Session {
             self.window.request_redraw();
         }
         if button == mouse::Button::Left
-            && self.assistant_enabled()
+            && self.assistant.enabled()
             && let Some(block) = self
                 .workspace
                 .pane(target)
@@ -524,7 +528,7 @@ impl Session {
             self.update_pointer();
             return;
         }
-        if std::mem::take(&mut self.tooltip_hidden) && self.tooltip_uri().is_some() {
+        if std::mem::take(&mut self.hover.tooltip_hidden) && self.tooltip_uri().is_some() {
             self.window.request_redraw();
         }
         self.update_hover(false);
@@ -664,10 +668,10 @@ impl Session {
             }
         }
         // Scrolling moves another cell under the mouse, and hides the link tooltip.
-        if !self.tooltip_hidden && self.tooltip_uri().is_some() {
+        if !self.hover.tooltip_hidden && self.tooltip_uri().is_some() {
             self.window.request_redraw();
         }
-        self.tooltip_hidden = true;
+        self.hover.tooltip_hidden = true;
         self.update_hover(false);
         self.update_pointer();
     }

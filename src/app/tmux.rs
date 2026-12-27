@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 use std::time::Instant;
 
-use crate::i18n::{self, Msg};
+use crate::i18n::{self, Msg, TerminalMsg};
 use crate::platform::opener;
 use crate::renderer::UiFont;
 use crate::renderer::chrome::pane_bar;
@@ -25,6 +25,15 @@ use crate::workspace::tree::{Geometry, Layout};
 
 use super::application::earliest;
 use super::{Drag, Overlay, Session};
+
+/// What the window keeps of the tmux tabs and cards it shows.
+#[derive(Default)]
+pub(super) struct TmuxUi {
+    /// Cards of the tmux control panes in the last frame.
+    pub(super) cards_drawn: Vec<TmuxCardLayout>,
+    /// Control pane of the tmux tab under the mouse, whose tooltip is shown.
+    pub(super) hovered_tab: Option<PaneId>,
+}
 
 impl Session {
     /// Handles an event from the control mode of the pane `id`; events of a pane already
@@ -83,7 +92,10 @@ impl Session {
         };
         // An empty line detaches a client in control mode.
         pane.terminal.write(b"\n".to_vec());
-        pane.show_message(&i18n::text(self.lang, &Msg::TmuxNested));
+        pane.show_message(&i18n::text(
+            self.lang,
+            &Msg::Terminal(TerminalMsg::TmuxNested),
+        ));
     }
 
     /// Applies a change of the session of the control pane `id` to its tabs. The windows
@@ -198,7 +210,7 @@ impl Session {
                 _ => {}
             }
             if matches!(self.overlay, Some(Overlay::Menu(_))) {
-                if self.hint_menu.is_some() {
+                if self.hints.menu.is_some() {
                     self.close_hints();
                 }
                 self.overlay = None;
@@ -322,12 +334,12 @@ impl Session {
 
     /// The session and the host of the tmux tab under the mouse.
     pub(super) fn tmux_tab_tooltip(&self) -> Option<String> {
-        let control = self.workspace.pane(self.hovered_tmux_tab?)?;
+        let control = self.workspace.pane(self.tmux.hovered_tab?)?;
         let summary = control.tmux.as_ref()?.summary.as_ref()?;
-        let message = Msg::TmuxTab {
+        let message = Msg::Terminal(TerminalMsg::TmuxTab {
             session: summary.name.clone(),
             host: summary.host.clone(),
-        };
+        });
         Some(i18n::text(self.lang, &message).to_string())
     }
 
@@ -343,7 +355,7 @@ impl Session {
                 }
                 Step::TooOld(version) => {
                     log::warn!("tmux is too old for its control mode: {version:?}");
-                    self.tmux_too_old = Some(version);
+                    self.banners.tmux_too_old = Some(version);
                     // The banner takes a strip above the panes.
                     self.relayout();
                 }
@@ -427,7 +439,8 @@ impl Session {
     /// What of the cards drawn last is under the mouse, with the pane it is in.
     pub(super) fn tmux_card_under_mouse(&self) -> Option<(PaneId, TmuxCardHit)> {
         let (x, y) = self.mouse_pixel();
-        self.tmux_cards_drawn
+        self.tmux
+            .cards_drawn
             .iter()
             // The session may have ended since.
             .filter(|card| {

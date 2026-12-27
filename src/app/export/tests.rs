@@ -1,6 +1,7 @@
 use alacritty_terminal::term::color::Colors;
 
 use super::*;
+use crate::i18n::TerminalMsg;
 use crate::renderer::GridSize;
 use crate::timeline::export::testing::document;
 use crate::timeline::testing::Session as Shell;
@@ -104,7 +105,13 @@ fn a_picture_too_large_is_explained_and_not_copied() {
         let Preview::Unavailable(why) = &window.preview else {
             panic!("a message expected");
         };
-        assert_eq!(*why, i18n::text(Lang::EnUs, &Msg::ExportTooLarge(8192)));
+        assert_eq!(
+            *why,
+            i18n::text(
+                Lang::EnUs,
+                &Msg::Terminal(TerminalMsg::ExportTooLarge { max: 8192 })
+            )
+        );
         assert_eq!(window.payload(Lang::EnUs), None);
     }
 }

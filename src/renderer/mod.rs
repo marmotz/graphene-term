@@ -281,6 +281,10 @@ impl Layers {
     }
 
     /// Builds the scene of each pane and uploads them with the interface `ui`.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "GPU buffers of one frame, prepared in order"
+    )]
     fn prepare(
         &mut self,
         device: &wgpu::Device,
@@ -755,6 +759,7 @@ impl Renderer {
     /// window on `gpu` (by [`Gpu::new`] for the first window). `glyphs` is created
     /// beforehand (CPU only), so the cell size is known and the shell spawned before
     /// the slow GPU step.
+    #[expect(clippy::too_many_lines, reason = "sequential setup of the renderer")]
     pub fn new(
         gpu: Arc<Gpu>,
         surface: wgpu::Surface<'static>,

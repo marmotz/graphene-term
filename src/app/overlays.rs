@@ -3,6 +3,7 @@
 use super::SettingsRequest;
 use super::panes::PaneStart;
 use super::settings_tab;
+use crate::i18n::ActionMsg;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -214,7 +215,7 @@ impl Session {
         let home = std::env::var_os("HOME").map(PathBuf::from);
         let entries = command_palette::snippet_entries(&snippets, self.lang, home.as_deref());
         let palette = CommandPalette::new(self.lang, entries, Vec::new())
-            .with_placeholder(Msg::SnippetsPlaceholder);
+            .with_placeholder(Msg::Action(ActionMsg::SnippetsPlaceholder));
         self.overlay = Some(Overlay::Palette {
             picker: None,
             palette: Box::new(palette),
@@ -234,7 +235,7 @@ impl Session {
             return;
         }
         let palette = CommandPalette::new(self.lang, entries, Vec::new())
-            .with_placeholder(Msg::BookmarksPlaceholder);
+            .with_placeholder(Msg::Action(ActionMsg::BookmarksPlaceholder));
         self.overlay = Some(Overlay::Palette {
             picker: None,
             palette: Box::new(palette),
@@ -271,7 +272,7 @@ impl Session {
                 .panes()
                 .any(|(_, pane)| pane.font_offset != 0.0),
             quick: self.quick,
-            assistant: self.assistant_enabled(),
+            assistant: self.assistant.enabled(),
             settings: self.settings_shown(),
         };
         let snippets = self.snippets_here();
@@ -464,7 +465,7 @@ impl Session {
         };
         let block = pane.block_at(&hit).and_then(|id| pane.block_menu_state(id));
         let view = pane.view_menu(&hit);
-        let assistant = self.assistant_enabled().then(|| {
+        let assistant = self.assistant.enabled().then(|| {
             let clicked = pane.block_at(&hit);
             // A click off the blocks only asks about a selection.
             let explain = (clicked.is_some() || pane.selected_text().is_some())
@@ -556,7 +557,7 @@ impl Session {
         self.overlay = None;
         self.window.request_redraw();
         self.update_pointer();
-        let hint = self.hint_menu.take();
+        let hint = self.hints.menu.take();
         let context_menu::Outcome::Run(command) = outcome else {
             if let Some((id, _)) = hint {
                 self.back_to_hints(id);
@@ -700,7 +701,7 @@ impl Session {
 
     pub(super) fn show_config_error(&mut self, error: ConfigError) {
         log::warn!("{}", error.text(Lang::EnUs));
-        self.config_banner = Banner::config_errors(std::slice::from_ref(&error), self.lang);
+        self.banners.config = Banner::config_errors(std::slice::from_ref(&error), self.lang);
         self.relayout();
     }
 
@@ -851,7 +852,7 @@ impl Session {
             mono: self.ui_metrics(UiFont::Mono).line_height,
             hint: self.ui_metrics(UiFont::Chrome).line_height,
         };
-        let keys = i18n::text(self.lang, &Msg::SnippetPopupKeys);
+        let keys = i18n::text(self.lang, &Msg::Action(ActionMsg::SnippetPopupKeys));
         let text = PopupText {
             composition: self.ime.preedit().map(|preedit| preedit.text.as_str()),
             keys: keys.as_str(),
@@ -884,6 +885,7 @@ impl Session {
     /// Handles a press while an overlay is open: a button of the dialog answers it, a
     /// row of the palette runs it and a press outside the palette or the rename box
     /// closes it, any press closes the ASCII drawing; anything else is ignored.
+    #[expect(clippy::too_many_lines, reason = "one arm per overlay")]
     pub(super) fn overlay_press(&mut self, button: mouse::Button, event_loop: &ActiveEventLoop) {
         if matches!(self.overlay, Some(Overlay::Art)) {
             self.close_art();
@@ -934,7 +936,7 @@ impl Session {
                 .menu_layout()
                 .map_or(MenuHit::Outside, |layout| layout.hit(x, y));
             // A press beside the menu of the hint mode leaves the mode.
-            if hit == MenuHit::Outside && self.hint_menu.is_some() {
+            if hit == MenuHit::Outside && self.hints.menu.is_some() {
                 self.close_hints();
                 return;
             }

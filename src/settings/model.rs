@@ -4,6 +4,7 @@
 
 mod modes;
 
+use crate::i18n::ActionMsg;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -27,7 +28,7 @@ use crate::config::{
 };
 use crate::i18n::{
     self, AiText, ChoiceMsg, HintPatternError, Lang, LayoutMsg, Msg, ProfileMsg,
-    SettingsField as Field, SettingsGroup, SettingsSection as Section, UiText,
+    SettingsField as Field, SettingsGroup, SettingsMsg, SettingsSection as Section, UiText,
 };
 use crate::input::keybindings::{
     self, Binding, KeySequence, Keybindings, Launch, ModeId, NONE_ACTION,
@@ -98,8 +99,8 @@ impl ShortcutGroup {
 
     pub fn name(self) -> Msg {
         match self {
-            Self::Actions(group) => Msg::ActionGroup(group),
-            Self::Launches => Msg::LayoutsAndProfiles,
+            Self::Actions(group) => Msg::Action(ActionMsg::ActionGroup(group)),
+            Self::Launches => Msg::Settings(SettingsMsg::LayoutsAndProfiles),
         }
     }
 }
@@ -217,13 +218,13 @@ pub fn parse_open_rule(extensions: &str, command: &str, mode: OpenMode) -> Resul
         })
         .collect::<Option<Vec<_>>>()
         .filter(|list| !list.is_empty())
-        .ok_or(Msg::OpenRuleNeedsExtensions)?;
+        .ok_or(Msg::Settings(SettingsMsg::OpenRuleNeedsExtensions))?;
     let command = command.trim();
     if command.is_empty() {
-        return Err(Msg::OpenRuleNeedsCommand);
+        return Err(Msg::Settings(SettingsMsg::OpenRuleNeedsCommand));
     }
     if shlex::split(command).is_none() {
-        return Err(Msg::OpenRuleOpenQuote);
+        return Err(Msg::Settings(SettingsMsg::OpenRuleOpenQuote));
     }
     Ok(OpenRule {
         extensions,
@@ -236,13 +237,13 @@ pub fn parse_open_rule(extensions: &str, command: &str, mode: OpenMode) -> Resul
 /// being written.
 pub fn parse_hint_pattern(name: &str, regex: &str) -> Result<HintPattern, Msg> {
     if regex.is_empty() && !name.trim().is_empty() {
-        return Err(Msg::HintPatternNeedsRegex);
+        return Err(Msg::Settings(SettingsMsg::HintPatternNeedsRegex));
     }
     config::check_hint_pattern(name.trim(), regex).map_err(|reason| match reason {
-        HintPatternError::Name => Msg::HintPatternNeedsName,
-        HintPatternError::MissingKey(_) => Msg::HintPatternNeedsRegex,
-        HintPatternError::Regex => Msg::HintPatternInvalid,
-        HintPatternError::MatchesEmpty => Msg::HintPatternMatchesEmpty,
+        HintPatternError::Name => Msg::Settings(SettingsMsg::HintPatternNeedsName),
+        HintPatternError::MissingKey(_) => Msg::Settings(SettingsMsg::HintPatternNeedsRegex),
+        HintPatternError::Regex => Msg::Settings(SettingsMsg::HintPatternInvalid),
+        HintPatternError::MatchesEmpty => Msg::Settings(SettingsMsg::HintPatternMatchesEmpty),
     })
 }
 
@@ -289,11 +290,11 @@ pub enum InputError {
 impl InputError {
     pub fn msg(&self) -> Msg {
         match self {
-            InputError::NotANumber => Msg::NotANumber,
-            InputError::NotAWholeNumber => Msg::NotAWholeNumber,
-            InputError::AtLeast(min) => Msg::AtLeast(*min),
-            InputError::AtMost(max) => Msg::AtMost(*max),
-            InputError::NotAShaderFile => Msg::NotAShaderFile,
+            InputError::NotANumber => Msg::Settings(SettingsMsg::NotANumber),
+            InputError::NotAWholeNumber => Msg::Settings(SettingsMsg::NotAWholeNumber),
+            InputError::AtLeast(min) => Msg::Settings(SettingsMsg::AtLeast { min: *min }),
+            InputError::AtMost(max) => Msg::Settings(SettingsMsg::AtMost { max: *max }),
+            InputError::NotAShaderFile => Msg::Settings(SettingsMsg::NotAShaderFile),
         }
     }
 }
@@ -732,7 +733,7 @@ fn names<T: Copy + Into<ChoiceMsg>>(values: &[(&'static str, T)]) -> Vec<Choice>
         .iter()
         .map(|&(name, value)| Choice {
             value: name.to_owned(),
-            label: Some(Msg::Choice(value.into())),
+            label: Some(Msg::Settings(SettingsMsg::Choice(value.into()))),
         })
         .collect()
 }
@@ -759,13 +760,15 @@ fn effect_choices(values: &[(&str, EffectSource)]) -> Vec<Choice> {
             };
             Choice {
                 value: (*name).to_owned(),
-                label: Some(Msg::Choice(ChoiceMsg::Effect(builtin))),
+                label: Some(Msg::Settings(SettingsMsg::Choice(ChoiceMsg::Effect(
+                    builtin,
+                )))),
             }
         })
         .collect();
     choices.push(Choice {
         value: FILE_CHOICE.to_owned(),
-        label: Some(Msg::EffectFile),
+        label: Some(Msg::Settings(SettingsMsg::EffectFile)),
     });
     choices
 }
@@ -1269,8 +1272,9 @@ impl SettingsModel {
     /// Why `section` is not available on this platform, if it is not: the quick
     /// terminal under Wayland. The section is shown disabled with this message.
     pub fn unavailable(&self, section: Section) -> Option<Msg> {
-        (self.wayland && section == Section::QuickTerminal)
-            .then_some(Msg::QuickTerminalUnavailableOnWayland)
+        (self.wayland && section == Section::QuickTerminal).then_some(Msg::Settings(
+            SettingsMsg::QuickTerminalUnavailableOnWayland,
+        ))
     }
 
     /// Whether the quick terminal section shows that it is turned off: its other
@@ -1328,31 +1332,37 @@ impl SettingsModel {
             shown.to_vec()
         };
         match section {
-            Section::Ssh => vec![Msg::SshHostsHint, Msg::SshHostNew],
+            Section::Ssh => vec![
+                Msg::Settings(SettingsMsg::SshHostsHint),
+                Msg::Settings(SettingsMsg::SshHostNew),
+            ],
             Section::Assistant => self.assistant_texts(),
             Section::Links => {
-                let mut texts = vec![Msg::OpenRulesHint];
+                let mut texts = vec![Msg::Settings(SettingsMsg::OpenRulesHint)];
                 texts.extend(columns(
                     !self.open_rules().is_empty(),
                     &[
-                        Msg::OpenRuleExtensions,
-                        Msg::OpenRuleCommand,
-                        Msg::OpenRuleMode,
+                        Msg::Settings(SettingsMsg::OpenRuleExtensions),
+                        Msg::Settings(SettingsMsg::OpenRuleCommand),
+                        Msg::Settings(SettingsMsg::OpenRuleMode),
                     ],
                 ));
                 texts
             }
             Section::Hints => {
-                let mut texts = vec![Msg::HintPatternsHint];
+                let mut texts = vec![Msg::Settings(SettingsMsg::HintPatternsHint)];
                 texts.extend(columns(
                     !self.hint_patterns().is_empty(),
-                    &[Msg::HintPatternName, Msg::HintPatternRegex],
+                    &[
+                        Msg::Settings(SettingsMsg::HintPatternName),
+                        Msg::Settings(SettingsMsg::HintPatternRegex),
+                    ],
                 ));
                 texts
             }
             Section::Profiles => {
                 let mut texts = [ProfileMsg::RulesHint, ProfileMsg::NewRule]
-                    .map(Msg::ProfileEditor)
+                    .map(|value| Msg::Settings(SettingsMsg::ProfileEditor(value)))
                     .to_vec();
                 texts.extend(columns(
                     !self.profile_files.is_empty(),
@@ -1365,43 +1375,45 @@ impl SettingsModel {
                         ProfileMsg::FontSize,
                         ProfileMsg::Colors,
                     ]
-                    .map(Msg::ProfileEditor),
+                    .map(|value| Msg::Settings(SettingsMsg::ProfileEditor(value))),
                 ));
                 texts
             }
             Section::Layouts => columns(
                 !self.layout_files.is_empty(),
                 &[
-                    Msg::LayoutEditor(LayoutMsg::TabTitle),
-                    Msg::LayoutEditor(LayoutMsg::TabShown),
-                    Msg::LayoutEditor(LayoutMsg::Hint),
-                    Msg::LayoutEditor(LayoutMsg::PaneProfile),
-                    Msg::ProfileEditor(ProfileMsg::Command),
-                    Msg::ProfileEditor(ProfileMsg::Directory),
-                    Msg::ProfileEditor(ProfileMsg::Environment),
-                    Msg::LayoutEditor(LayoutMsg::PaneActive),
+                    Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::TabTitle)),
+                    Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::TabShown)),
+                    Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::Hint)),
+                    Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::PaneProfile)),
+                    Msg::Settings(SettingsMsg::ProfileEditor(ProfileMsg::Command)),
+                    Msg::Settings(SettingsMsg::ProfileEditor(ProfileMsg::Directory)),
+                    Msg::Settings(SettingsMsg::ProfileEditor(ProfileMsg::Environment)),
+                    Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::PaneActive)),
                 ],
             ),
             Section::Triggers => TriggerPreset::ALL
                 .into_iter()
                 .flat_map(|preset| {
                     [
-                        Msg::TriggerPreset(preset),
-                        Msg::TriggerPresetDescription(preset),
+                        Msg::Settings(SettingsMsg::TriggerPreset(preset)),
+                        Msg::Settings(SettingsMsg::TriggerPresetDescription(preset)),
                     ]
                 })
                 .collect(),
             Section::Theme => {
                 let colors = ColorGroup::ALL.into_iter().flat_map(|group| {
-                    let names = group.keys().map(Msg::ThemeColor);
-                    std::iter::once(Msg::ThemeColorGroup(group)).chain(names)
+                    let names = group
+                        .keys()
+                        .map(|value| Msg::Settings(SettingsMsg::ThemeColor(value)));
+                    std::iter::once(Msg::Settings(SettingsMsg::ThemeColorGroup(group))).chain(names)
                 });
                 [
-                    Msg::ThemeEditor,
-                    Msg::ThemeEditorIntro,
-                    Msg::EditedTheme,
-                    Msg::ThemeColorsHint,
-                    Msg::KeepTextColor,
+                    Msg::Settings(SettingsMsg::ThemeEditor),
+                    Msg::Settings(SettingsMsg::ThemeEditorIntro),
+                    Msg::Settings(SettingsMsg::EditedTheme),
+                    Msg::Settings(SettingsMsg::ThemeColorsHint),
+                    Msg::Settings(SettingsMsg::KeepTextColor),
                 ]
                 .into_iter()
                 .chain(colors)
@@ -1574,7 +1586,10 @@ impl SettingsModel {
                 texts.push(AiText::Command);
             }
         }
-        texts.into_iter().map(Msg::AiSettings).collect()
+        texts
+            .into_iter()
+            .map(|value| Msg::Settings(SettingsMsg::AiSettings(value)))
+            .collect()
     }
 
     /// The exceptions of `[ssh.hosts]`, by host.
@@ -1700,7 +1715,7 @@ impl SettingsModel {
             Field::FontFamily => {
                 let mut choices = vec![Choice {
                     value: String::new(),
-                    label: Some(Msg::SystemMonospace),
+                    label: Some(Msg::Settings(SettingsMsg::SystemMonospace)),
                 }];
                 choices.extend(named(&self.font_families));
                 choices
@@ -1710,7 +1725,7 @@ impl SettingsModel {
             Field::DefaultLayout => {
                 let mut choices = vec![Choice {
                     value: String::new(),
-                    label: Some(Msg::NoLayout),
+                    label: Some(Msg::Settings(SettingsMsg::NoLayout)),
                 }];
                 choices.extend(named(&self.layout_choices));
                 choices
@@ -1721,7 +1736,7 @@ impl SettingsModel {
             Field::DefaultProfile => {
                 let mut choices = vec![Choice {
                     value: String::new(),
-                    label: Some(Msg::NoProfile),
+                    label: Some(Msg::Settings(SettingsMsg::NoProfile)),
                 }];
                 choices.extend(named(&self.profile_choices));
                 choices
@@ -1729,11 +1744,15 @@ impl SettingsModel {
             Field::AiProvider => {
                 let mut choices = vec![Choice {
                     value: String::new(),
-                    label: Some(Msg::AiSettings(AiText::FirstProvider)),
+                    label: Some(Msg::Settings(SettingsMsg::AiSettings(
+                        AiText::FirstProvider,
+                    ))),
                 }];
                 choices.push(Choice {
                     value: LAST_USED.to_owned(),
-                    label: Some(Msg::AiSettings(AiText::LastUsedProvider)),
+                    label: Some(Msg::Settings(SettingsMsg::AiSettings(
+                        AiText::LastUsedProvider,
+                    ))),
                 });
                 choices.extend(named(&self.ai_provider_names()));
                 choices
@@ -1750,11 +1769,11 @@ impl SettingsModel {
                 let mut choices = vec![
                     Choice {
                         value: QuickTerminalScreen::Active.to_string(),
-                        label: Some(Msg::ActiveScreen),
+                        label: Some(Msg::Settings(SettingsMsg::ActiveScreen)),
                     },
                     Choice {
                         value: QuickTerminalScreen::Primary.to_string(),
-                        label: Some(Msg::PrimaryScreen),
+                        label: Some(Msg::Settings(SettingsMsg::PrimaryScreen)),
                     },
                 ];
                 choices.extend(named(&self.screens));

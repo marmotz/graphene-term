@@ -20,7 +20,7 @@ use std::sync::Arc;
 
 use winit::keyboard::{ModifiersState, NamedKey};
 
-use crate::i18n::{self, ConfigMsg, Lang, Msg, ValueError};
+use crate::i18n::{self, ConfigMsg, ErrorMsg, Lang, Msg, ValueError};
 use crate::input::keybindings::{KeyId, Shortcut};
 
 /// What a press of the hotkey runs. It is called from the hotkey thread on X11.
@@ -57,7 +57,10 @@ impl HotkeyError {
 /// In English, for the logs.
 impl fmt::Display for HotkeyError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&i18n::text(Lang::EnUs, &Msg::Config(self.detail())))
+        f.write_str(&i18n::text(
+            Lang::EnUs,
+            &Msg::Error(ErrorMsg::Config(self.detail())),
+        ))
     }
 }
 

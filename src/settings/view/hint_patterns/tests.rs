@@ -39,11 +39,20 @@ fn a_row_is_written_once_valid_and_removing_the_last_one_removes_the_key() {
     table.add();
     assert_eq!(table.commit(&model), None);
     table.rows[0].name = " ticket ".to_owned();
-    assert_eq!(table.rows[0].parse(), Err(Msg::HintPatternNeedsRegex));
+    assert_eq!(
+        table.rows[0].parse(),
+        Err(Msg::Settings(SettingsMsg::HintPatternNeedsRegex))
+    );
     table.rows[0].regex = "[".to_owned();
-    assert_eq!(table.rows[0].parse(), Err(Msg::HintPatternInvalid));
+    assert_eq!(
+        table.rows[0].parse(),
+        Err(Msg::Settings(SettingsMsg::HintPatternInvalid))
+    );
     table.rows[0].regex = "x*".to_owned();
-    assert_eq!(table.rows[0].parse(), Err(Msg::HintPatternMatchesEmpty));
+    assert_eq!(
+        table.rows[0].parse(),
+        Err(Msg::Settings(SettingsMsg::HintPatternMatchesEmpty))
+    );
     assert_eq!(table.commit(&model), None);
     table.rows[0].regex = "x+".to_owned();
     assert_eq!(written(table.commit(&model)), [pattern("ticket", "x+")]);
@@ -52,7 +61,10 @@ fn a_row_is_written_once_valid_and_removing_the_last_one_removes_the_key() {
     let mut table = HintPatternsUi::default();
     table.sync(model.hint_patterns());
     table.rows[0].name.clear();
-    assert_eq!(table.rows[0].parse(), Err(Msg::HintPatternNeedsName));
+    assert_eq!(
+        table.rows[0].parse(),
+        Err(Msg::Settings(SettingsMsg::HintPatternNeedsName))
+    );
     assert_eq!(
         table.commit(&model),
         None,

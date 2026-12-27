@@ -889,6 +889,7 @@ impl ClientMessage {
 }
 
 impl ServerMessage {
+    #[expect(clippy::too_many_lines, reason = "one arm per protocol message")]
     pub fn to_frame(&self) -> Frame {
         use server_type as t;
         match self {
@@ -1000,6 +1001,7 @@ impl ServerMessage {
         }
     }
 
+    #[expect(clippy::too_many_lines, reason = "one arm per protocol message")]
     pub fn from_frame(frame: &Frame) -> Result<Self, ProtocolError> {
         use server_type as t;
         let payload = frame.payload.as_slice();

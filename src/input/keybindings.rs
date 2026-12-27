@@ -10,6 +10,7 @@
 //! `Ctrl+Shift+0` work on AZERTY; with `Ctrl+Shift` the keypad digits count too. A `Ctrl` digit not typed by its key (AZERTY) falls
 //! back to that physical key, so `Ctrl+0` stays apart from `Ctrl+Shift+0` there too.
 
+use crate::i18n::ActionMsg;
 use std::collections::{BTreeMap, HashMap};
 
 use winit::keyboard::{
@@ -17,9 +18,10 @@ use winit::keyboard::{
 };
 
 use crate::config::Config;
-use crate::i18n::{self, ConfigMsg, Direction, Lang, Msg, UiText, ValueError};
+use crate::i18n::{self, ConfigMsg, Direction, ErrorMsg, Lang, Msg, UiText, ValueError};
 use crate::input::Action;
 use crate::input::keyboard_protocol::{KeyEventKind, KeyInput};
+use crate::input::physical_keys::physical_letter;
 
 /// Action name that removes a shortcut, so its key goes to the shell.
 pub const NONE_ACTION: &str = "none";
@@ -633,8 +635,8 @@ impl Binding {
     pub fn label(&self) -> Msg {
         match self {
             Self::Action(action) => action.label(),
-            Self::Launch(Launch::SaveLayout) => Msg::SaveAsLayout,
-            Self::Launch(launch) => Msg::Launch(launch.clone()),
+            Self::Launch(Launch::SaveLayout) => Msg::Action(ActionMsg::SaveAsLayout),
+            Self::Launch(launch) => Msg::Action(ActionMsg::Launch(launch.clone())),
         }
     }
 }
@@ -882,10 +884,10 @@ impl Keybindings {
                 "keybinding skipped: {}",
                 i18n::text(
                     Lang::EnUs,
-                    &Msg::Config(ConfigMsg::InvalidValue {
+                    &Msg::Error(ErrorMsg::Config(ConfigMsg::InvalidValue {
                         path: crate::config::key_path(&segments),
                         reason,
-                    })
+                    }))
                 )
             );
         }
@@ -1326,10 +1328,10 @@ impl Mode {
     /// The name shown to the user: translated for a mode shipped with Graphene.
     pub fn title(&self, lang: Lang) -> UiText {
         let msg = match self.name.as_str() {
-            "resize" if self.builtin => Msg::ModeResize,
-            "panes" if self.builtin => Msg::ModePanes,
-            "tabs" if self.builtin => Msg::ModeTabs,
-            "scroll" if self.builtin => Msg::ModeScroll,
+            "resize" if self.builtin => Msg::Action(ActionMsg::ModeResize),
+            "panes" if self.builtin => Msg::Action(ActionMsg::ModePanes),
+            "tabs" if self.builtin => Msg::Action(ActionMsg::ModeTabs),
+            "scroll" if self.builtin => Msg::Action(ActionMsg::ModeScroll),
             _ => return UiText::user(&self.name),
         };
         i18n::text(lang, &msg)
@@ -1413,43 +1415,6 @@ fn candidates(
         _ => {}
     }
     found.into_iter()
-}
-
-/// The letter of a physical letter key.
-fn physical_letter(physical: PhysicalKey) -> Option<char> {
-    let PhysicalKey::Code(code) = physical else {
-        return None;
-    };
-    let letter = match code {
-        KeyCode::KeyA => 'a',
-        KeyCode::KeyB => 'b',
-        KeyCode::KeyC => 'c',
-        KeyCode::KeyD => 'd',
-        KeyCode::KeyE => 'e',
-        KeyCode::KeyF => 'f',
-        KeyCode::KeyG => 'g',
-        KeyCode::KeyH => 'h',
-        KeyCode::KeyI => 'i',
-        KeyCode::KeyJ => 'j',
-        KeyCode::KeyK => 'k',
-        KeyCode::KeyL => 'l',
-        KeyCode::KeyM => 'm',
-        KeyCode::KeyN => 'n',
-        KeyCode::KeyO => 'o',
-        KeyCode::KeyP => 'p',
-        KeyCode::KeyQ => 'q',
-        KeyCode::KeyR => 'r',
-        KeyCode::KeyS => 's',
-        KeyCode::KeyT => 't',
-        KeyCode::KeyU => 'u',
-        KeyCode::KeyV => 'v',
-        KeyCode::KeyW => 'w',
-        KeyCode::KeyX => 'x',
-        KeyCode::KeyY => 'y',
-        KeyCode::KeyZ => 'z',
-        _ => return None,
-    };
-    Some(letter)
 }
 
 /// Digits are matched by their physical key with these modifiers: `Alt`, or `Ctrl` and

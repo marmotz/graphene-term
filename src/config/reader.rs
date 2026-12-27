@@ -164,6 +164,7 @@ impl Reader<'_> {
 
     // One line per key, as a table: rustfmt would spread each over several.
     #[rustfmt::skip]
+    #[expect(clippy::too_many_lines, reason = "one arm per configuration key")]
     pub(super) fn read_section_key(
         &mut self,
         section: &str,

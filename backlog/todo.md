@@ -4,27 +4,27 @@
 
 ## Découper les gros blocs du code  ·  [overview](features/code-structure/overview.md)
 
-_tâches créées, voir [technical.md](features/code-structure/technical.md)_ — 0/17 tasks done
+_terminé — voir [technical.md](features/code-structure/technical.md)_ — 17/17 tasks done
 
 | Done | Issue | Title | Blocked by |
 |---|---|---|---|
-| [ ]  | [#605](https://github.com/marmotz/graphene-term/issues/605) | build: enable the clippy too_many_lines lint | — |
-| [ ]  | [#606](https://github.com/marmotz/graphene-term/issues/606) | docs: split the architecture page by subsystem | — |
-| [ ]  | [#607](https://github.com/marmotz/graphene-term/issues/607) | refactor: share the search and filter key handling | #605 |
-| [ ]  | [#608](https://github.com/marmotz/graphene-term/issues/608) | refactor: keep a single physical letter key table | #605 |
-| [ ]  | [#609](https://github.com/marmotz/graphene-term/issues/609) | refactor: group the Hover state of Session | #605 |
-| [ ]  | [#610](https://github.com/marmotz/graphene-term/issues/610) | refactor: group the HintState state of Session | #605 |
-| [ ]  | [#611](https://github.com/marmotz/graphene-term/issues/611) | refactor: group the Banners state of Session | #605 |
-| [ ]  | [#612](https://github.com/marmotz/graphene-term/issues/612) | refactor: group the TmuxUi state of Session | #605 |
-| [ ]  | [#613](https://github.com/marmotz/graphene-term/issues/613) | refactor: move the assistant state and methods into AssistantUi | #605 |
-| [ ]  | [#614](https://github.com/marmotz/graphene-term/issues/614) | refactor: split the window draw into named steps | #605 |
-| [ ]  | [#615](https://github.com/marmotz/graphene-term/issues/615) | refactor: split create_session and run_app into named steps | #609, #610, #611, #612, #613 |
-| [ ]  | [#616](https://github.com/marmotz/graphene-term/issues/616) | refactor: add the messages! macro and move the assistant messages | #605 |
-| [ ]  | [#617](https://github.com/marmotz/graphene-term/issues/617) | refactor: split the settings messages into their own i18n module | #616 |
-| [ ]  | [#618](https://github.com/marmotz/graphene-term/issues/618) | refactor: split the errors messages into their own i18n module | #616 |
-| [ ]  | [#619](https://github.com/marmotz/graphene-term/issues/619) | refactor: split the actions messages into their own i18n module | #616 |
-| [ ]  | [#620](https://github.com/marmotz/graphene-term/issues/620) | refactor: split the terminal messages into their own i18n module | #616 |
-| [ ]  | [#621](https://github.com/marmotz/graphene-term/issues/621) | refactor: move number and date formatting into i18n::format | #605 |
+| [x]  | [#605](https://github.com/marmotz/graphene-term/issues/605) | build: enable the clippy too_many_lines lint | — |
+| [x]  | [#606](https://github.com/marmotz/graphene-term/issues/606) | docs: split the architecture page by subsystem | — |
+| [x]  | [#607](https://github.com/marmotz/graphene-term/issues/607) | refactor: share the search and filter key handling | #605 |
+| [x]  | [#608](https://github.com/marmotz/graphene-term/issues/608) | refactor: keep a single physical letter key table | #605 |
+| [x]  | [#609](https://github.com/marmotz/graphene-term/issues/609) | refactor: group the Hover state of Session | #605 |
+| [x]  | [#610](https://github.com/marmotz/graphene-term/issues/610) | refactor: group the HintState state of Session | #605 |
+| [x]  | [#611](https://github.com/marmotz/graphene-term/issues/611) | refactor: group the Banners state of Session | #605 |
+| [x]  | [#612](https://github.com/marmotz/graphene-term/issues/612) | refactor: group the TmuxUi state of Session | #605 |
+| [x]  | [#613](https://github.com/marmotz/graphene-term/issues/613) | refactor: move the assistant state and methods into AssistantUi | #605 |
+| [x]  | [#614](https://github.com/marmotz/graphene-term/issues/614) | refactor: split the window draw into named steps | #605 |
+| [x]  | [#615](https://github.com/marmotz/graphene-term/issues/615) | refactor: split create_session and run_app into named steps | #609, #610, #611, #612, #613 |
+| [x]  | [#616](https://github.com/marmotz/graphene-term/issues/616) | refactor: add the messages! macro and move the assistant messages | #605 |
+| [x]  | [#617](https://github.com/marmotz/graphene-term/issues/617) | refactor: split the settings messages into their own i18n module | #616 |
+| [x]  | [#618](https://github.com/marmotz/graphene-term/issues/618) | refactor: split the errors messages into their own i18n module | #616 |
+| [x]  | [#619](https://github.com/marmotz/graphene-term/issues/619) | refactor: split the actions messages into their own i18n module | #616 |
+| [x]  | [#620](https://github.com/marmotz/graphene-term/issues/620) | refactor: split the terminal messages into their own i18n module | #616 |
+| [x]  | [#621](https://github.com/marmotz/graphene-term/issues/621) | refactor: move number and date formatting into i18n::format | #605 |
 
 ## Raccourcis `Cmd` sur macOS  ·  [overview](features/macos-shortcuts/overview.md)
 

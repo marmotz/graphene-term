@@ -3,7 +3,7 @@
 
 use std::time::{Duration, Instant};
 
-use crate::i18n::{self, Msg};
+use crate::i18n::{self, Msg, TerminalMsg};
 use crate::renderer::UiFont;
 use crate::renderer::chrome::key_hints::KeyHintsLayout;
 use crate::renderer::chrome::tip::TipLayout;
@@ -31,10 +31,10 @@ pub(super) enum ToastNotice {
 impl ToastNotice {
     fn message(self) -> Msg {
         match self {
-            Self::PasteCleaned => Msg::PasteCleaned,
-            Self::ProgramCopied => Msg::ProgramCopied,
-            Self::ProgramCopyRefused => Msg::ProgramCopyRefused,
-            Self::Copied => Msg::Copied,
+            Self::PasteCleaned => Msg::Terminal(TerminalMsg::PasteCleaned),
+            Self::ProgramCopied => Msg::Terminal(TerminalMsg::ProgramCopied),
+            Self::ProgramCopyRefused => Msg::Terminal(TerminalMsg::ProgramCopyRefused),
+            Self::Copied => Msg::Terminal(TerminalMsg::Copied),
         }
     }
 }

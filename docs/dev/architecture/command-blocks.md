@@ -1,0 +1,303 @@
+# Command blocks
+
+Part of the [architecture](../architecture.md).
+
+- Each block is a terminal of its own. The session's `Term` is the live grid: it holds
+  the current block (`timeline::Current`). On a `start` signal the live grid is
+  detached (`timeline::detach`) into the current block's frozen header (prompt and
+  typed command); on `end` it is detached into its output and the block joins the
+  finished ones (`timeline::Block`, oldest first), with its command line and status.
+  Each detach hands the session a fresh grid, so a command can never redraw an older
+  block. A frozen grid lives in a `Term<VoidListener>` sized to its content rows, so
+  selection, `bounds_to_string` and reflow work on it unchanged.
+- The triggers that act once (`notify`, `bookmark`) are searched by `Timeline::scan_triggers` at the
+  end of each `OutputReader::parse` (screen of the live grid down to the cursor, while a
+  command runs, never on the alternate screen) and over the whole output on the `end`
+  signal, before it is detached. `Current::fired` holds the triggers already used up by
+  the command; a match queues `PaneNotice::Trigger` and/or bookmarks the current block
+  (`bookmarks::name_bookmark`, unless already named). During a replay, matches only fill
+  `fired`: the bookmarks come back from the layout.
+- A finished block keeps how long its command ran (`Block::duration`). The shell sends
+  `duration;<ms>` just before `end` (zsh and Bash 5 from `EPOCHREALTIME`, fish from
+  `CMD_DURATION`); an invalid value is ignored. Without it, the time between `start` and
+  `end` counts, except for a command whose `start` was replayed
+  (`Timeline::set_replaying`, set by `mux::client` while it parses the journal): a replay
+  runs in an instant, so the duration is then unknown. The `ssh` command ended by `enter`
+  and the blocks that ran nothing have none. `CommandFinished` uses the same value.
+- Signals received on the alternate screen wait until it is left. A screen clear on
+  the main screen pins the current block at the top of the view (`pin_top`). Without
+  signals (no hook, `ssh`), nothing is detached: the session is one block, drawn as one
+  neutral card. Frozen blocks are reflowed for new columns only when the view shows
+  them (`Timeline::reflow`, from `view::prepare`).
+- A block can carry a bookmark (`Block::bookmark`, `Current::bookmark`, passed on by
+  `Timeline::finish`): a finished block with a command line, or the running command.
+  `Timeline::evict` drops whole blocks under two independent caps, both equal to the
+  scrollback: the oldest unmarked blocks while the unmarked rows (current header
+  included) exceed it, then the oldest marked ones while the marked rows exceed it,
+  the newest always kept. Marking or unmarking evicts nothing. `Block::closed` is the
+  offset where a block ends; `take_trim` gives the greatest one among the evicted
+  blocks, after which the output is continuous. Blocks can thus go from the middle of
+  the timeline, even below the view: `view::follow` then takes the block at the top of
+  the view as its reference, instead of the block that was current.
+- Remote sessions (`timeline/ssh.rs`): five more signals carry a session over `ssh`.
+  `enter;<id>;<user@host>;<home>` ends the running block as a success,
+  without a `CommandFinished` notice, pushes a level (`Timeline::levels`, read by
+  `Timeline::remote`) and opens a block at the prompt. `leave;<id>;<status>` ends the
+  current block (with the status of `ssh` when a command runs, as empty at the prompt)
+  and pops the level of `id`, with the levels nested inside it; an `id` with no level is
+  ignored. `cwd;<path>` (at most 4096 bytes) sets the directory of the innermost level
+  and of the current block: `Block::directory` at the prompt, `Block::end_directory`
+  while the command runs. Each block records
+  the host of the level it was opened in (`Block::host`).
+  `ssh-mode;<id>;<user@host>;<connection token>` and
+  `unsupported;<user@host>;<reason>` (reason cut at 64 characters, without control or
+  invisible characters) are queued as `SshEvent`s for the UI thread, which
+  answers the former (see below) and shows a banner for the latter. A mode request carries
+  `from`, the host of the connection which signed it (none from the local shell), that the
+  dialog names under its title; announced hosts lose their control and invisible
+  characters, and the dialog cuts the middle of a long one. A journal replay
+  rebuilds the levels and drops the events. Text fields are base64, numbers decimal.
+  An `ssh-mode` also marks the current block (`Block::remote_output`), where no path is
+  detected: `ssh` started through an alias is not recognized from the command line, and a
+  host may never send `enter`. A replayed announce marks its block again; a refused one
+  does not, except for want of room in the registry.
+  `path_lookup::blocks_link` applies the same notion of remote output to `file:` links:
+  `Pane::link_at` drops them there, and `open_link` checks it again for the hint mode.
+- Signal origins: a host never gets the session token. The wrapper draws a token of 32
+  hex characters for each connection, announces it in `ssh-mode`, signed with the token
+  of its own shell, and gives only that one to the host; `leave` keeps the token of the
+  shell. `Scanner` reports each signal with its `Origin`: `Local` for the session token,
+  `Connection(token)` for any other token of that form (none without a session token),
+  and drops an `ssh-mode` announcing the session token. The registry is
+  `Timeline::links`, not the scanner, which tmux panes recreate: id, token, parent,
+  host and whether it ended. `Timeline::permits` applies this table before any signal; a
+  token unknown or ended does nothing.
+
+  | Signal | Session token | Token of the connection `c` |
+  |---|---|---|
+  | `start`, `duration`, `end`, `cancel`, `prompt`, `stashed`, `cwd` | always | current level is `c` or opened from it |
+  | `ssh-mode` | always | same, recorded as a child of `c` |
+  | `enter <id>` | always (shells opened before connection tokens) | `id` is `c`, not entered yet |
+  | `leave <id>` | always | `id` was opened from `c` |
+  | `unsupported` | always | always, with the host of `c` |
+  | `env` | outside remote levels | never |
+
+  `ssh-mode` is ignored when its id or token is already recorded, `leave` ends the
+  connection and those opened from it, and a level takes the host of its connection,
+  not the one `enter` carries. A pane records at most 64 connections (`MAX_LINKS`), of
+  hosts cut at 512 characters: a new one then replaces the oldest ended one from which no
+  other was opened, and is ignored when there is none.
+- Connections across a reattach: the window layout keeps them (`PaneLayout::links`, with
+  their tokens, `Timeline::saved_links`), since the journal replayed may start after
+  their `ssh-mode` and `enter`. `PaneOutput::begin_replay` gives them back
+  (`Timeline::restore_links`), all open. During that replay only, a signal of a
+  connection which entered but has no level first rebuilds it and the levels around it
+  (`Timeline::rebuild_for`, with the saved host and home; the directory comes with the
+  next `cwd`), as does the local `leave` of one. At its end (`set_replaying`), the ended
+  ones are closed again with their levels, and the levels of the last open one are
+  rebuilt even if the replay holds no signal of it. `Link` hides its token from `Debug`.
+- A remote block's card names its `user@host` (`Card::host`, `scene::host_labels`):
+  small dim text at the right of its first row, cut at a quarter of the card and left out
+  when the command reaches it. While a level is open and no program set a title, the pane
+  is titled `user@host:<directory>` (`TitleSource::remote_title`); new panes still start
+  in the local directory (`current_dir`).
+- `ssh-mode` is answered in `app/ssh.rs` by writing on the PTY of the pane the mode of
+  `[ssh]` for the host (`SshConfig::mode_for`). With `ask`, the request also joins a
+  per-window line and `Overlay::SshMode` shows the first one once no other overlay is
+  open: "Disable", "Leave no trace", "Keep cached" (`Enter`). The choice is written in
+  `[ssh.hosts]` and sent; `Escape` sends `off` and writes nothing. A request leaves the
+  line only when answered, so a dialog another overlay replaced comes back; the
+  requests of closed panes are dropped, and those a choice settles are answered at once.
+- Each hook script defines an `ssh` function, unless the user has one, which runs
+  `shell-integration/ssh/graphene-ssh` (POSIX sh) with the token of the shell and the folder
+  of the scripts (`GRAPHENE_INTEGRATION_DIR`, kept like the token); `command ssh`
+  bypasses it. The hooks also send `cwd` before each `prompt` and
+  before each `start`, so that a block keeps the directory its command ran in, and again
+  before `end` when the command left the directory of the prompt (remembered in the
+  prompt hook: under bash, `PS0` runs in a subshell). Before `start` they also send
+  `env;<NAME>=<raw value>` for `PATH`, `VISUAL` and `EDITOR`, empty when unset and not
+  sent with a control character. `Timeline::shell_env` keeps the last values of the local
+  shell (those received inside a remote level are ignored). Both signals are part of the
+  pane's output, so a journal replay restores them.
+- `graphene-ssh` hands anything but an interactive shell to `ssh` untouched: no terminal,
+  options such as `-N`, `-T` or `-W`, a remote command, or a `remotecommand` /
+  `requesttty no` in `ssh -G`. Otherwise it resolves `user@hostname` with `ssh -G`, sends
+  `ssh-mode` and reads `ESC ] 6973 ; <id> ; <mode> ST` on the terminal, with `mode` among
+  `cache`, `ephemeral`, `off` and `ask` (a dialog is open, the real answer follows). It
+  waits 3 seconds for the first answer, without limit after `ask`; no answer or `off`
+  runs plain `ssh`, as does a connection token which cannot be drawn.
+  It then runs `ssh -t` with the remote command and sends `leave` with the status of
+  `ssh`.
+- The remote command is one line, `exec sh -c '...'`, without `'`, `\` nor `!` so that
+  sh, bash, zsh, fish and tcsh login shells read it alike. It carries the parameters,
+  `ssh/bootstrap.sh` in base64 and the package: one `<path> <base64>` entry per embedded
+  script, plus `version`, the FNV-1a fingerprint of the scripts written by `install`.
+  Without `base64` on the host it signals `unsupported` and starts the plain shell.
+- `bootstrap.sh` signals `unsupported` and starts the plain login shell when that shell
+  is not zsh, bash or fish, or when the files cannot be written. It writes the package
+  under `${XDG_CACHE_HOME:-~/.cache}/graphene/shell-integration/<fingerprint>` (`cache`:
+  written once, atomically; folders unused for 30 days are removed) or in a temporary
+  folder removed when the shell exits or the connection drops (`ephemeral`), injects the
+  integration like a local login shell, sends `enter` and starts the shell. A `ssh` run
+  there goes through the same chain.
+- The integration scripts (`shell-integration/`, embedded in the binary) are written at
+  startup to the `shell-integration/` folder of `config::runtime_dir` (see
+  [Multiplexing server](multiplexing.md#multiplexing-server)) and injected through each shell's
+  startup mechanism, without touching the user's dotfiles: `ZDOTDIR` for zsh (its
+  `.zshenv` restores `ZDOTDIR` and sources the user's), `--posix` + `ENV` for bash
+  (`--rcfile` on macOS; the script turns POSIX mode off and sources the usual startup
+  files), `XDG_DATA_DIRS` for fish (a `vendor_conf.d` script; fish's own OSC 133 marks
+  are ignored). On macOS the shell starts as a login shell. Shells started by hand
+  inside Graphene are left as they are (`shell_integration::prepare`).
+- The session token (32 random hex characters, made by `Terminal::spawn`) is the one
+  the scanner expects in the signals. `shell_integration::prepare` passes it to the
+  shell in `GRAPHENE_BLOCK_TOKEN`; each script moves it into a non-exported shell
+  variable and unsets the environment variable, so commands run from the shell never
+  see it. The hooks (zsh `preexec` / `precmd`, bash `PS0` / first `PROMPT_COMMAND`
+  entry, fish `fish_preexec` / `fish_postexec`) send `start` with the base64 command
+  line and `end` with the status, then `prompt` before each prompt (fish
+  `fish_prompt`), for the rich input editor; they never read, wrap or rebuild the
+  prompt.
+- `view::rows(timeline, live, lines)` lists the view rows: the source each one takes
+  its cells from (`RowSource::{Header, Output, Live, Summary, Structured}`), the line in that
+  source, its block, its offset from the view top in half-lines (`top`) and whether a
+  gap is above it (`gap_before`). A block never shows more than `view::cap` rows: its
+  header, then the last output rows that fit, shifted by its own scroll. The scroll
+  positions are Graphene's: `Timeline::scroll` (half-lines from the bottom) and one per
+  block; the live grid stays at `display_offset` 0. `view::follow` keeps the view still
+  while output arrives when scrolled up (its `Anchor` lives in the session).
+  `view::prepare` (reflow, follow, rows) is what `Frame::capture` and the mouse
+  (`GridLayout::hit` / `point_at`, then `view::point`) go through. On the alternate
+  screen the view is the live screen, with no card.
+- An open structured view (`Block::structured.view`, or `Current::structured`) replaces the output as the body of
+  its block (`RowSource::Structured`), so the cap, the scrolls, the selection and the
+  search treat it like an output. `Timeline::reflow` draws it again when the pane width,
+  the data or the language of its filter label changes. Its switch is a label
+  (`frame::Badge`) on the last header row of a detected block, drawn and clicked at the
+  place `frame::badge_column` gives.
+- A click on a zone of a view (`StructuredView::rows`) folds a node, sorts a column or
+  gives its filter the keyboard (`Pane::structured_focused`); keys then edit
+  `ViewState::filter` instead of reaching the shell, as for the search bar.
+  `Timeline::change_view` draws the view again and keeps its rows in place.
+- A right click on a view adds copy entries for the zone under the pointer
+  (`timeline::structured::copy`: `ViewMenu`, `Extract`). The chosen entry makes a
+  self-contained `copy::Job`; over `WARN_SIZE` of output, the `structured` thread makes it
+  and answers with `UserEvent::StructuredCopy(text)` for the clipboard.
+- Folding shows a block's header and one summary row (`RowSource::Summary`, "N lines
+  hidden") instead of its output. `Ctrl+Shift+Z` toggles the fold of the target block;
+  `Ctrl+Shift+Alt+Z` folds every finished block when any is unfolded, otherwise unfolds
+  them all. A click on the chevron (`Hit::Chevron`: the right card padding of the
+  card's first row) toggles the fold, a click on the summary label unfolds. Nothing is folded automatically.
+- The wheel (unless an application captures it) scrolls the output of the block under
+  the pointer when it shows only part of it (`view::can_scroll`), revealing the whole
+  block (`view::reveal`) so its header is never cut by the view top; past either end of
+  its output, scrolling moves the timeline instead;
+  elsewhere (short block, gap, margin, chevron, blank space below the cards) it scrolls
+  the timeline (`mouse::wheel_target`). `Shift+PageUp/PageDown` scroll the selected
+  block by a page when it can scroll, otherwise the timeline (`view::page_target`);
+  `Shift+Home/End` go to the timeline's top / bottom. A key press or a paste brings the
+  timeline and the current block back to the bottom.
+- `view::reveal_line` brings one line of a grid into the view, for the history search:
+  it unfolds the block when the line is in its hidden output, scrolls the block's output
+  (or the current block's live grid) the least so the line is among the rows shown,
+  reveals the block, then scrolls the timeline to the line if it is still out of view.
+- A block that shows only part of its output has a scroll indicator: a thin bar in the
+  dim color in the card's right padding, beside its output rows (`frame::ScrollBar`).
+- The window holds, from the left: the padding, a margin of half a cell, half a cell of
+  card padding, the grid, the right card padding (the bookmark icon then the chevron,
+  each 0.6 of a cell height wide, with card paddings around them), then the padding,
+  always reserved. The view rows of one block form a card
+  (`frame::Card`, by `frame::marks` from the timeline): a rounded background (the
+  background blended 6 % toward the foreground, 14 % when selected) behind the grid and
+  its card padding, a status stripe in the margin (green, red, yellow, or
+  `DimForeground` for `Success`, `Failure`, `Running`, `Unknown`; none for the neutral
+  card of the current block at its prompt), and, on a finished block with output whose
+  first row is shown, a fold chevron centered in the right card padding of its first
+  row: a stroke in the status color bent into a slight V, pointing down unfolded and up
+  folded. When the fold of a shown block changes, its chevron straightens into a line
+  then bends the other way over 220 ms (`fold_animation::FoldAnimations`, kept per pane
+  and applied to each frame's cards; `Session::fold_animate` requests redraws while one
+  runs). A card whose
+  block starts above the view (or is cut by its cap) keeps its top corners above the
+  view. Left of the chevron, a card whose first row is shown has a bookmark icon
+  (`Card::bookmark`, `Shape::Bookmark`): filled on a marked block, outlined on the card
+  under the pointer when its block can be marked (`Hover::card`, part of
+  `FrameKey`, `frame::offer_bookmark`). A click on it (`Hit::Bookmark`) is always
+  Graphene's. The context menu also opens on the running command, with the bookmark
+  entry alone. A bookmark name is drawn in the grid font at the right of that first row
+  (`BookmarkMark::Set`, `frame::name_label`): over the free cells and at least a third of
+  the columns, cut with an ellipsis. The cells under it are emptied before drawing, so
+  only the card shows behind, and a host label goes left of it. Half a line separates two cards. The summary row of a folded block shows a dim
+  label (`i18n::TerminalMsg::LinesHidden`). `GridLayout::hit` tells a margin pixel, a chevron,
+  a gap between cards and a grid cell apart; a margin click selects the block (the
+  margin below the cards counts as the last row's), a gap click does nothing.
+- Text selection spans blocks (`timeline_selection::TimelineSelection`, kept as
+  `Session::selection`): two ends, each a view source, a point and a side. It is split
+  into one alacritty `Selection` per grid it covers, top to bottom
+  (`view::sources`: each block's header, its output when not empty, the live grid
+  last), the grids in between whole, and each part is set on its grid's `Term`
+  (`timeline_selection::apply`), which the frame highlights. An end on a summary row
+  takes the whole hidden output; live ends count lines from the top of the live
+  history so they stay on their text while output scrolls. The copied text joins the
+  parts with a line break, then `clean_copied_text`. The `SelectionSnapshot` applies to
+  the live grid only; a selection reaching the live grid is dropped when that grid is
+  detached into a block.
+- Block export (`timeline/export`, pure): `Document::capture` copies the `Success`,
+  `Failure` and `Unknown` blocks, so output that goes on or an evicted block does not
+  change an export in progress. The command is the one the shell sent, never the header
+  row (it holds the prompt); rows cut by the width (`WRAPLINE`) are joined. Markdown and
+  ANSI keep the colors the program set, HTML resolves them with `Palette::cell_colors`.
+  Status and duration labels are `Msg` texts.
+- Export window (`app/export`): an overlay drawn in the window's egui layer over the whole
+  window. It takes the keyboard, the presses and the wheel before the terminal and the help
+  panel (key releases still reach the window), `Escape` closes it. It works on copies taken
+  when it opens (`Document`, colors, and the picture's `Frame` unless the lines alone
+  cannot fit a picture), so what the terminal does next does not change it. Only the
+  visible preview lines are laid out. A copy that succeeds closes it and writes
+  `export.json`.
+  Save opens `rfd`'s `AsyncFileDialog::save_file` from the main thread (a macOS
+  requirement) with the window as parent; a `save-dialog` thread waits for it and sends
+  `UserEvent::ExportPath`, which carries the id of the export window so a closed or
+  reopened one ignores it. The file is written with `write_atomic`. A quick terminal does
+  not hide on focus loss while the dialog is open.
+- Block picture (`renderer/export`): `Frame::export` lays each block of the `Document` out
+  as the command, the output rows of the block (reflowed to the pane's width), the status
+  and a card, without cursor, selection, fold, scroll or host label, with the images of
+  the output. It is captured with the `Document`. `Renderer::export_png` draws it on the
+  window's device with layers of its own in `Rgba8UnormSrgb` (the window's follow its
+  surface format) and fonts copied from the window's (`Glyphs::detached`), reads it back
+  through `OffscreenTarget` and encodes it. A side over
+  `max_texture_dimension_2d` is refused (`ExportError::TooLarge`) before any allocation.
+- Block actions (`block_actions`): the selectable blocks are the finished ones, then
+  the current one (`Timeline::contains`). The session keeps a `BlockSelection`
+  (`block_selection`, pure): a set of ids, in terminal order since ids increase with
+  time, the anchor of a range and the last block targeted. A margin click selects one
+  block, `Shift` + click the range from the anchor, `Ctrl` + click adds or removes one.
+  The targets (`block_actions::targets`) are the selected blocks still there, otherwise
+  the last finished block. `Ctrl+Shift+PageUp/PageDown` selects, alone, the neighbour of
+  the last block targeted (the current block coming after the last finished one; without
+  a selection, `PageUp` gives the last finished block and `PageDown` the current one;
+  scrolled into view by `view::reveal`), and `Shift+PageUp/PageDown` scrolls that block.
+  Selected cards are `selected` (`card_selected` color), and the whole texts of the
+  selection (`block_actions::blocks_text`: command line, then output, of each block) go
+  to the primary selection and to `Ctrl+Shift+C`. `Ctrl+Shift+Alt+C` / `O` copy the
+  commands (the signal's command line, or the last header row) / the outputs, one after
+  the other; an empty part is skipped, and nothing to copy leaves the clipboard
+  untouched. Folding folds every target when one is unfolded, otherwise unfolds them.
+  A right click on a selected block applies the menu to the selection
+  (`context_menu::BlockTarget`), elsewhere to the clicked block alone. The current block
+  has a command once it runs (from `Current`), none at the prompt, and never an output
+  (frozen only at `end`).
+- Copy with images (`Pane::copy_content`, `platform/clipboard/`): copied text never holds the
+  image placeholders (`clean_copied_text` strips `U+10EEEE` and its diacritics). When
+  the text selection covers exactly one image placement
+  (`timeline_selection::images`, over every grid), `Ctrl+Shift+C` offers the shown part
+  (placement source rectangle) of the image's current frame as `image/png`, with the
+  text when there is any; no image or several images copy the text only through
+  `arboard`. On Wayland (`WAYLAND_DISPLAY` set) `wl-clipboard-rs` serves both MIME
+  types from its own thread; without data control, or on X11, a new `x11rb` connection
+  owns `CLIPBOARD` and a `clipboard-owner` thread answers `TARGETS`, `UTF8_STRING`,
+  `text/plain;charset=utf-8` and `image/png` (data over 256 KiB, or the server's
+  maximum request size, sent with `INCR`) until another client takes the selection. If
+  both fail, the text is copied through `arboard`. The primary selection stays text
+  only.

@@ -8,7 +8,7 @@ use winit::event_loop::ActiveEventLoop;
 
 use crate::help::shortcuts::key_caps;
 use crate::help::tips::Tip;
-use crate::i18n::{self, Lang, Msg};
+use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::input::Action;
 use crate::input::keybindings::Keybindings;
 use crate::renderer::UiFont;
@@ -39,18 +39,18 @@ pub(super) fn tip_content(tip: Tip, lang: Lang, keys: &Keybindings) -> TipConten
                 },
                 None => TipRow {
                     label,
-                    note: Some(text(&Msg::TipViaPalette)),
+                    note: Some(text(&Msg::Terminal(TerminalMsg::TipViaPalette))),
                     keys: caps(keys.label(Action::CommandPalette)),
                 },
             }
         })
         .collect();
     TipContent {
-        badge: text(&Msg::TipBadge),
-        title: text(&Msg::TipTitle(tip)),
-        text: text(&Msg::TipText(tip)),
+        badge: text(&Msg::Terminal(TerminalMsg::TipBadge)),
+        title: text(&Msg::Terminal(TerminalMsg::TipTitle(tip))),
+        text: text(&Msg::Terminal(TerminalMsg::TipText(tip))),
         rows,
-        learn_more: format!("{} ›", text(&Msg::HelpLearnMore)),
+        learn_more: format!("{} ›", text(&Msg::Terminal(TerminalMsg::HelpLearnMore))),
     }
 }
 

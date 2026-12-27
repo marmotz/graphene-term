@@ -1,0 +1,21 @@
+type = "security"
+
+en = """
+Fix a flaw where a single message received over D-Bus could cut Graphene off from the Linux desktop services.
+"""
+
+fr = """
+Corrige une faille par laquelle un seul message reçu via D-Bus pouvait couper Graphene des services du bureau Linux.
+"""
+
+es = """
+Corrige un fallo por el que un solo mensaje recibido por D-Bus podía dejar a Graphene sin conexión con los servicios del escritorio Linux.
+"""
+
+de = """
+Behebt eine Schwachstelle, durch die eine einzige über D-Bus empfangene Nachricht Graphene von den Diensten des Linux-Desktops trennen konnte.
+"""
+
+it = """
+Corregge una vulnerabilità per cui un solo messaggio ricevuto tramite D-Bus poteva isolare Graphene dai servizi del desktop Linux.
+"""

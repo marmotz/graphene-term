@@ -410,6 +410,7 @@ fn theme_unlocked_is_not_documented_in_the_default_file() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "one assertion per configuration key")]
 fn every_key_is_read() {
     let text = r#"
 language = "fr"

@@ -80,7 +80,7 @@ Aucun nouveau dessin. `scene::panes` ne change pas.
 
 - `docs/<lang>/tabs-and-panes.md`, section « Pane title bar » : le panneau actif n'a plus de
   barre à la couleur d'accent ; décrire le cadre et le titre.
-- `docs/dev/architecture.md` (vers la ligne 1862) : hauteur et couleurs.
+- `docs/dev/architecture/rendering.md` : hauteur et couleurs.
 - Vérifier les captures d'écran du README et du guide si elles montrent la barre.
 - Changeset de type `change`.
 

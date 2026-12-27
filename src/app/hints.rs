@@ -3,12 +3,14 @@
 //!
 //! The mode itself, its labels and its keys are in [`crate::terminal::hints`].
 
+use crate::i18n::ActionMsg;
 use std::time::{Duration, Instant};
 
 use winit::event::KeyEvent;
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 
-use crate::i18n::{self, Lang, Msg};
+use crate::config::HintsConfig;
+use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::platform::opener;
 use crate::renderer::UiFont;
 use crate::renderer::chrome::context_menu::{Command, ContextMenu, HintAction, Item};
@@ -37,6 +39,49 @@ const HELP_FADE: Duration = Duration::from_millis(300);
 /// Time between two steps of the appearance of the help.
 const HELP_FRAME: Duration = Duration::from_millis(16);
 
+/// The settings of the hint mode, and what a session keeps of the mode in progress.
+#[derive(Default)]
+pub(super) struct HintState {
+    /// The `[hints]` settings, taken by the next hint mode.
+    pub(super) config: HintsConfig,
+    /// Number of the last entry in the hint mode, which keys its path lookup.
+    entries: u64,
+    /// What the hint mode waiting for its paths read from the screen.
+    lookup: Option<(BatchKey, Detection)>,
+    /// The pane and targets of the open action menu of the hint mode.
+    pub(super) menu: Option<(PaneId, Vec<Target>)>,
+    /// When the help of the hint mode started to appear.
+    help_since: Option<Instant>,
+    /// Whether that appearance still redraws.
+    help_fading: bool,
+}
+
+impl HintState {
+    /// The state of a session with no hint mode yet, with the settings `config`.
+    pub(super) fn new(config: HintsConfig) -> Self {
+        Self {
+            config,
+            ..Self::default()
+        }
+    }
+
+    /// The key of the path lookup of a new entry in the mode, in the pane `pane`.
+    fn next_key(&mut self, pane: PaneId) -> BatchKey {
+        self.entries += 1;
+        BatchKey {
+            pane,
+            entry: self.entries,
+        }
+    }
+
+    /// Whether the mode waits for the paths looked up under `key`.
+    fn waits_for(&self, key: BatchKey) -> bool {
+        self.lookup
+            .as_ref()
+            .is_some_and(|(waited, _)| *waited == key)
+    }
+}
+
 impl Session {
     /// The lines of the help to draw over the tab bar `bar`, when the active pane is in
     /// the hint mode.
@@ -47,9 +92,9 @@ impl Session {
         }
         let checked = pane.hints.as_ref()?.checked();
         let msg = if checked == 0 {
-            Msg::HintHelp
+            Msg::Terminal(TerminalMsg::HintHelp)
         } else {
-            Msg::HintChecked(checked)
+            Msg::Terminal(TerminalMsg::HintChecked { count: checked })
         };
         let text = i18n::text(self.lang, &msg).to_string();
         let fade = self.help_fade(Instant::now());
@@ -69,8 +114,8 @@ impl Session {
         if self.effects.reduced_motion() {
             return 1.0;
         }
-        let since = *self.hint_help_since.get_or_insert_with(|| {
-            self.hint_help_fading = true;
+        let since = *self.hints.help_since.get_or_insert_with(|| {
+            self.hints.help_fading = true;
             now
         });
         (now.duration_since(since).as_secs_f32() / HELP_FADE.as_secs_f32()).min(1.0)
@@ -92,12 +137,8 @@ impl Session {
             .appearances
             .of_layers(&pane.rule_profiles, pane.profile.as_deref())
             .palette;
-        self.hint_entries += 1;
+        let key = self.hints.next_key(id);
         self.tips.hints_entered();
-        let key = BatchKey {
-            pane: id,
-            entry: self.hint_entries,
-        };
         let (mode, lookup) = {
             // Lock order: `term`, then `timeline`.
             let term = pane.terminal.term.lock();
@@ -107,7 +148,7 @@ impl Session {
                 &timeline,
                 &*term,
                 &rows,
-                &self.hints.patterns,
+                &self.hints.config.patterns,
                 |source, lines| {
                     path_lookup::words(
                         &term,
@@ -155,9 +196,9 @@ impl Session {
         if let Some(detection) = &lookup {
             self.lookup.find_all(key, detection.words().to_vec());
         }
-        self.hint_lookup = lookup.map(|detection| (key, detection));
+        self.hints.lookup = lookup.map(|detection| (key, detection));
         self.clear_composition();
-        self.hovered_link = None;
+        self.hover.link = None;
         if let Some(pane) = self.workspace.pane_mut(id) {
             pane.hints = Some(mode);
         }
@@ -168,11 +209,7 @@ impl Session {
 
     /// The answer of the lookup thread: dropped unless it is the one still waited for.
     pub(super) fn paths_found(&mut self, key: BatchKey, files: &[(RowSource, FoundPath)]) {
-        if self
-            .hint_lookup
-            .as_ref()
-            .is_some_and(|(waited, _)| *waited == key)
-        {
+        if self.hints.waits_for(key) {
             self.label_hints(files);
         }
     }
@@ -182,11 +219,12 @@ impl Session {
     pub(super) fn hint_tick(&mut self, now: Instant) -> Option<Instant> {
         // One more draw at the end of the appearance, to show it complete.
         let step = self
-            .hint_help_since
-            .filter(|_| self.hint_help_fading)
+            .hints
+            .help_since
+            .filter(|_| self.hints.help_fading)
             .map(|since| {
                 self.window.request_redraw();
-                self.hint_help_fading = now < since + HELP_FADE;
+                self.hints.help_fading = now < since + HELP_FADE;
                 now + HELP_FRAME
             });
         let wait = self.path_wait_tick(now);
@@ -195,7 +233,7 @@ impl Session {
 
     /// Puts the labels without the paths once their wait is over. Returns when it is.
     fn path_wait_tick(&mut self, now: Instant) -> Option<Instant> {
-        let (key, _) = self.hint_lookup.as_ref()?;
+        let (key, _) = self.hints.lookup.as_ref()?;
         let phase = self.workspace.pane(key.pane)?.hints.as_ref()?.phase();
         let Phase::Waiting { deadline } = phase else {
             return None;
@@ -209,7 +247,7 @@ impl Session {
 
     /// Ends the wait of the mode, `files` being the paths that exist.
     fn label_hints(&mut self, files: &[(RowSource, FoundPath)]) {
-        let Some((key, detection)) = self.hint_lookup.take() else {
+        let Some((key, detection)) = self.hints.lookup.take() else {
             return;
         };
         let Some(mode) = self
@@ -225,14 +263,14 @@ impl Session {
 
     /// Leaves the hint mode without acting, with its menu.
     pub(super) fn close_hints(&mut self) {
-        self.hint_lookup = None;
-        self.hint_help_since = None;
-        self.hint_help_fading = false;
+        self.hints.lookup = None;
+        self.hints.help_since = None;
+        self.hints.help_fading = false;
         let mut closed = false;
         for (_, pane) in self.workspace.panes_mut() {
             closed |= pane.hints.take().is_some();
         }
-        if self.hint_menu.take().is_some() && matches!(self.overlay, Some(Overlay::Menu(_))) {
+        if self.hints.menu.take().is_some() && matches!(self.overlay, Some(Overlay::Menu(_))) {
             self.overlay = None;
             self.update_pointer();
             closed = true;
@@ -258,11 +296,12 @@ impl Session {
             }
             stray |= Some(pane.id) != shown;
             menu_has_mode |= self
-                .hint_menu
+                .hints
+                .menu
                 .as_ref()
                 .is_some_and(|(id, _)| *id == pane.id);
         }
-        if stray || (self.hint_menu.is_some() && !menu_has_mode) {
+        if stray || (self.hints.menu.is_some() && !menu_has_mode) {
             self.close_hints();
         }
     }
@@ -292,7 +331,7 @@ impl Session {
     /// The keys of the open menu of the hint mode that are not the menu's: `Space`
     /// checks the target, a held key does nothing. Returns whether the key was taken.
     pub(super) fn hint_menu_key(&mut self, event: &KeyEvent) -> bool {
-        let Some(id) = self.hint_menu.as_ref().map(|&(id, _)| id) else {
+        let Some(id) = self.hints.menu.as_ref().map(|&(id, _)| id) else {
             return false;
         };
         if event.repeat {
@@ -323,7 +362,7 @@ impl Session {
             HintOutcome::OpenMenu(targets) => self.open_hint_menu(id, targets),
             // Keys replayed after the wait may close a menu that was never opened.
             HintOutcome::CloseMenu => {
-                if self.hint_menu.take().is_some() {
+                if self.hints.menu.take().is_some() {
                     self.overlay = None;
                     self.update_pointer();
                 }
@@ -354,7 +393,7 @@ impl Session {
         let mut menu = ContextMenu::new(anchor, items);
         // `Enter` copies.
         menu.hovered = Some(0);
-        self.hint_menu = Some((id, targets));
+        self.hints.menu = Some((id, targets));
         self.overlay = Some(Overlay::Menu(menu));
         self.update_pointer();
     }
@@ -467,14 +506,22 @@ fn menu_items(
                 && !blocked(target.source, &link)
         })
     });
-    let mut items = vec![entry(Msg::Copy, 'c', HintAction::Copy)];
+    let mut items = vec![entry(Msg::Action(ActionMsg::Copy), 'c', HintAction::Copy)];
     if openable {
-        items.push(entry(Msg::HintOpen, 'o', HintAction::Open));
+        items.push(entry(
+            Msg::Action(ActionMsg::HintOpen),
+            'o',
+            HintAction::Open,
+        ));
     }
-    items.push(entry(Msg::HintInsert, 'i', HintAction::Insert));
+    items.push(entry(
+        Msg::Action(ActionMsg::HintInsert),
+        'i',
+        HintAction::Insert,
+    ));
     if checkable {
         items.push(Item::Entry {
-            label: i18n::text(lang, &Msg::HintCheck),
+            label: i18n::text(lang, &Msg::Action(ActionMsg::HintCheck)),
             shortcut: Some("Space".to_owned()),
             accelerator: None,
             enabled: true,

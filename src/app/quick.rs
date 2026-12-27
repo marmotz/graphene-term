@@ -676,9 +676,8 @@ impl Session {
         self.sync_menu_theme();
         self.drag = None;
         self.link_press = None;
-        self.hovered_cell = None;
-        self.hovered_link = None;
-        self.hovered_button = None;
+        self.hover.forget_link();
+        self.hover.button = None;
         let geometry = self.geometry();
         let padding = self.padding * self.window.scale_factor() as f32;
         let layout = GridLayout::new(geometry.area, geometry.cell, padding);

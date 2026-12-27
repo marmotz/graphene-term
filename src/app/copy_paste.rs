@@ -114,14 +114,14 @@ impl Session {
     pub(super) fn accept_untyped(&mut self, text: &str) -> bool {
         match check_untyped(text) {
             Ok(()) => {
-                if self.refused_text.take().is_some() {
+                if self.banners.refused_text.take().is_some() {
                     self.relayout();
                 }
                 true
             }
             Err(excerpt) => {
                 log::warn!("text not inserted: it holds hidden characters");
-                self.refused_text = Some(excerpt);
+                self.banners.refused_text = Some(excerpt);
                 self.relayout();
                 false
             }

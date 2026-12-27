@@ -142,7 +142,7 @@ recevrait les secrets).
 - La première campagne peut trouver des plantages : ils se corrigent en local avant
   l'activation du `schedule`.
 - `CONTRIBUTING.md` décrit comment lancer une cible et ajouter une graine.
-- `docs/dev/architecture.md` : `fuzz/`, le module `fuzzing` et le workflow.
+- `docs/dev/architecture/modules.md` : `fuzz/`, le module `fuzzing` et le workflow.
 - Aucune configuration ni interface n'est touchée.
 
 ## Découpage en tâches d'implémentation

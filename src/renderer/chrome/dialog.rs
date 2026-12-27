@@ -13,7 +13,7 @@ use winit::keyboard::{Key, NamedKey};
 
 use super::tab_bar::UiMetrics;
 use crate::config::{OnClose, SshMode};
-use crate::i18n::{self, CloseTarget, Lang, Msg, UiText};
+use crate::i18n::{self, CloseTarget, Lang, Msg, TerminalMsg, UiText};
 use crate::renderer::UiFont;
 use crate::renderer::ui_text::ELLIPSIS;
 use crate::terminal::PaneId;
@@ -214,27 +214,36 @@ impl ConfirmClose {
     fn answers(&self) -> Vec<(Answer, Msg)> {
         if self.background {
             vec![
-                (Answer::Cancel, Msg::Cancel),
-                (Answer::Stop, Msg::StopAll),
-                (Answer::Keep, Msg::KeepInBackground),
+                (Answer::Cancel, Msg::Terminal(TerminalMsg::Cancel)),
+                (Answer::Stop, Msg::Terminal(TerminalMsg::StopAll)),
+                (Answer::Keep, Msg::Terminal(TerminalMsg::KeepInBackground)),
             ]
         } else {
             let confirm = match self.target {
-                Target::Restart => Msg::Restart,
-                _ => Msg::Close,
+                Target::Restart => Msg::Terminal(TerminalMsg::Restart),
+                _ => Msg::Terminal(TerminalMsg::Close),
             };
-            vec![(Answer::Cancel, Msg::Cancel), (Answer::Stop, confirm)]
+            vec![
+                (Answer::Cancel, Msg::Terminal(TerminalMsg::Cancel)),
+                (Answer::Stop, confirm),
+            ]
         }
     }
 
     /// The question, naming what closes.
     pub fn title(&self, lang: Lang) -> UiText {
-        i18n::text(lang, &Msg::ConfirmCloseTitle(self.target.kind()))
+        i18n::text(
+            lang,
+            &Msg::Terminal(TerminalMsg::ConfirmCloseTitle(self.target.kind())),
+        )
     }
 
     /// The programs still running.
     pub fn message(&self, lang: Lang) -> UiText {
-        i18n::text(lang, &Msg::ProgramsRunning(self.programs.clone()))
+        i18n::text(
+            lang,
+            &Msg::Terminal(TerminalMsg::ProgramsRunning(self.programs.clone())),
+        )
     }
 }
 
@@ -448,9 +457,12 @@ impl DialogLayout {
                 .map(|(answer, msg)| (answer, i18n::text(lang, &msg)))
                 .collect(),
             default: dialog.default_answer(),
-            check: dialog
-                .background
-                .then(|| (i18n::text(lang, &Msg::DontAskAgain), dialog.dont_ask)),
+            check: dialog.background.then(|| {
+                (
+                    i18n::text(lang, &Msg::Terminal(TerminalMsg::DontAskAgain)),
+                    dialog.dont_ask,
+                )
+            }),
             preview: None,
         };
         Self::place(content, window, metrics, measure)
@@ -466,17 +478,26 @@ impl DialogLayout {
         measure: impl FnMut(&str) -> f32,
     ) -> Self {
         let answers = [
-            (SshMode::Off, Msg::SshDisable),
-            (SshMode::Ephemeral, Msg::SshNoTrace),
-            (SshMode::Cache, Msg::SshKeepCache),
+            (SshMode::Off, Msg::Terminal(TerminalMsg::SshDisable)),
+            (SshMode::Ephemeral, Msg::Terminal(TerminalMsg::SshNoTrace)),
+            (SshMode::Cache, Msg::Terminal(TerminalMsg::SshKeepCache)),
         ];
         let content = Content {
-            title: i18n::text(lang, &Msg::SshDialogTitle(shown_host(&request.host))),
-            origin: request
-                .from
-                .as_deref()
-                .map(|from| i18n::text(lang, &Msg::SshDialogOrigin(shown_host(from)))),
-            message: i18n::text(lang, &Msg::SshDialogMessage),
+            title: i18n::text(
+                lang,
+                &Msg::Terminal(TerminalMsg::SshDialogTitle {
+                    host: shown_host(&request.host),
+                }),
+            ),
+            origin: request.from.as_deref().map(|from| {
+                i18n::text(
+                    lang,
+                    &Msg::Terminal(TerminalMsg::SshDialogOrigin {
+                        host: shown_host(from),
+                    }),
+                )
+            }),
+            message: i18n::text(lang, &Msg::Terminal(TerminalMsg::SshDialogMessage)),
             secondary_message: true,
             answers: answers
                 .map(|(mode, msg)| (Answer::Ssh(mode), i18n::text(lang, &msg)))
@@ -497,13 +518,18 @@ impl DialogLayout {
         measure: impl FnMut(&str) -> f32,
     ) -> Self {
         let answers = [
-            (Answer::Cancel, Msg::Cancel),
-            (Answer::Replace, Msg::Replace),
+            (Answer::Cancel, Msg::Terminal(TerminalMsg::Cancel)),
+            (Answer::Replace, Msg::Terminal(TerminalMsg::Replace)),
         ];
         let content = Content {
-            title: i18n::text(lang, &Msg::ReplaceLayoutTitle(name.to_owned())),
+            title: i18n::text(
+                lang,
+                &Msg::Terminal(TerminalMsg::ReplaceLayoutTitle {
+                    name: name.to_owned(),
+                }),
+            ),
             origin: None,
-            message: i18n::text(lang, &Msg::ReplaceLayoutMessage),
+            message: i18n::text(lang, &Msg::Terminal(TerminalMsg::ReplaceLayoutMessage)),
             secondary_message: true,
             answers: answers
                 .map(|(answer, msg)| (answer, i18n::text(lang, &msg)))
@@ -551,13 +577,19 @@ impl DialogLayout {
             message: request.message(lang),
             secondary_message: true,
             answers: vec![
-                (Answer::Cancel, i18n::text(lang, &Msg::Cancel)),
+                (
+                    Answer::Cancel,
+                    i18n::text(lang, &Msg::Terminal(TerminalMsg::Cancel)),
+                ),
                 (Answer::Accept, request.accept_label(lang)),
             ],
             default: request.focus,
-            check: request
-                .offers_dont_ask()
-                .then(|| (i18n::text(lang, &Msg::DontAskAgain), request.dont_ask)),
+            check: request.offers_dont_ask().then(|| {
+                (
+                    i18n::text(lang, &Msg::Terminal(TerminalMsg::DontAskAgain)),
+                    request.dont_ask,
+                )
+            }),
             preview: Some(PreviewContent {
                 text,
                 lang,
@@ -569,6 +601,10 @@ impl DialogLayout {
         })
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "geometry of every part of the dialog"
+    )]
     fn place(
         content: Content,
         window: Rect,
@@ -651,7 +687,14 @@ impl DialogLayout {
             };
             let count = lines.len() + more;
             let notice = |shown: usize| {
-                (count > shown).then(|| i18n::text(lang, &Msg::PreviewMoreLines(count - shown)))
+                (count > shown).then(|| {
+                    i18n::text(
+                        lang,
+                        &Msg::Terminal(TerminalMsg::PreviewMoreLines {
+                            count: count - shown,
+                        }),
+                    )
+                })
             };
             let height = |shown: usize| {
                 let notice_height = if count > shown { line } else { 0.0 };

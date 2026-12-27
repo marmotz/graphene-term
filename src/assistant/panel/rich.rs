@@ -2,13 +2,14 @@
 //! code, each proposed command with its **Execute**, **Insert** and **Copy** buttons. They
 //! are actions of the user: nothing runs without a click.
 
+use crate::i18n::ActionMsg;
 use egui::text::LayoutJob;
 use egui::{Align, FontSelection, Frame, Label, Layout, Margin, Stroke, TextFormat, TextStyle, Ui};
 
 use super::Requests;
 use crate::assistant::answer::{self, Block, Code, Inline, Prompt, Refusal};
 use crate::help::theme::Faces;
-use crate::i18n::{self, Lang, Msg, UiText};
+use crate::i18n::{self, AssistantMsg, Lang, Msg, UiText};
 use crate::input::hidden;
 use crate::renderer::egui_layer::text::{Style, Texts};
 
@@ -145,7 +146,10 @@ impl View<'_> {
                     egui::RichText::new(UiText::user(&shown)).monospace(),
                 ));
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    if ui.show_button(i18n::text(self.lang, &Msg::Copy)).clicked() {
+                    if ui
+                        .show_button(i18n::text(self.lang, &Msg::Action(ActionMsg::Copy)))
+                        .clicked()
+                    {
                         self.requests.copy = Some(shown.clone());
                     }
                     if code.command {
@@ -155,7 +159,7 @@ impl View<'_> {
                 });
             });
         if code.command && !hidden::find(&code.text).is_empty() {
-            let reason = Msg::AssistantRefusal(Refusal::HiddenCharacter);
+            let reason = Msg::Assistant(AssistantMsg::Refusal(Refusal::HiddenCharacter));
             ui.show_label(i18n::text(self.lang, &reason).small().weak());
         }
     }
@@ -163,7 +167,7 @@ impl View<'_> {
     /// The **Insert** button of `command`, greyed with the reason when it cannot be.
     fn insert(&mut self, ui: &mut Ui, command: &str) {
         let refusal = answer::insertion(command, self.prompt).err();
-        if self.command_button(ui, &Msg::AssistantInsert, refusal) {
+        if self.command_button(ui, &Msg::Assistant(AssistantMsg::Insert), refusal) {
             self.requests.insert = Some(command.to_owned());
         }
     }
@@ -171,7 +175,7 @@ impl View<'_> {
     /// The **Execute** button of `command`: the same, for running it.
     fn execute(&mut self, ui: &mut Ui, command: &str) {
         let refusal = answer::execution(command, self.prompt).err();
-        if self.command_button(ui, &Msg::AssistantExecute, refusal) {
+        if self.command_button(ui, &Msg::Assistant(AssistantMsg::Execute), refusal) {
             self.requests.run = Some(command.to_owned());
         }
     }
@@ -185,7 +189,7 @@ impl View<'_> {
             .inner;
         match refusal {
             Some(refusal) => {
-                let reason = i18n::text(self.lang, &Msg::AssistantRefusal(refusal));
+                let reason = i18n::text(self.lang, &Msg::Assistant(AssistantMsg::Refusal(refusal)));
                 response.on_disabled_hover_text(reason);
                 false
             }

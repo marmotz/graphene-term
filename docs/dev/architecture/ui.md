@@ -1,0 +1,409 @@
+# User interface
+
+Part of the [architecture](../architecture.md).
+
+## Context menus
+
+- A right press on a pane (content or title bar) opens the pane menu
+  (`chrome::context_menu::pane_menu`): the block entries when the press hit a block
+  (copy command, copy output, fold or unfold), then copy, paste, splits, close, zoom,
+  new and close tab, settings, the theme submenu and quit (the quick terminal
+  adds `QuitQuickTerminal`). A right press on a tab
+  opens the tab menu (`tab_menu`), whose close and rename entries keep the clicked index.
+- The menu is the session overlay (`Overlay::Menu`): it takes the keys and presses
+  while open (a press outside closes it), the wheel scrolls an open submenu, and entries
+  the context disables (`MenuContext`: last pane, only tab...) cannot be chosen. A
+  chosen entry closes the menu, then runs (`Session::menu_outcome`): an action goes
+  through `Session::run_action` like a shortcut, a block entry copies or folds that
+  block, a theme entry writes `theme.name` to `config.toml`.
+
+## Command palette
+
+- `Ctrl+Shift+P` (`Action::CommandPalette`) opens `chrome::command_palette::
+  CommandPalette` as the session overlay (`Overlay::Palette { palette, snippets }`). Its
+  entries are every `Action::ALL` (label from `i18n`, shortcut from
+  `input::shortcut_label`), then the snippets, then each tab and, for a tab holding
+  several panes, each of its panes.
+- The snippets are resolved when the palette opens (`Session::snippets_here`, from the
+  current directory of the active pane, `snippets::discovery::discover`) and kept by
+  the overlay: `Command::Snippet(i)` indexes them. Their entry shows the name as label,
+  `global` or the shortened folder of the level where the shortcut goes, and
+  `Entry.keywords` (description and tags), which the search matches after the label
+  without highlighting them. They are not in the recent actions file. `Ctrl+Shift+S`
+  (`Action::Snippets`, outside `Action::ALL` like the palette) opens a palette reduced
+  to the snippets, with its own search hint. Choosing a snippet without parameter pastes
+  it (`Session::insert_untyped`, so at the cursor of the prompt and to the broadcast).
+- Choosing a snippet with parameters (`Snippet::insertion` gives `None`) replaces the
+  palette by `Overlay::SnippetPopup(snippets::fill::SnippetFill)`. The model (pure) holds
+  one `input::line_edit::LineEdit` per parameter (`Snippet::fields`: declaration
+  order of first appearance), each starting with the default, the first one active and
+  selected. `Tab` / `Shift+Tab` stop at the ends, `Enter` gives `FillOutcome::Insert(filled)`
+  (`template::fill` of the values) unless a required value is empty, which becomes active,
+  `Escape` or a press outside the box `Cancel`; a click on a value focuses it and places the caret
+  (`PopupHit`; every one line field turns a click into an offset with
+  `line_edit::offset_at`). Copy, cut, paste and select all go through `line_edit::classify`, as in the
+  palette, and the popup highlights the selected cells only. `Session::snippet_popup_outcome` closes the overlay and pastes with
+  `Session::insert_untyped`, as for a snippet without parameter. Nothing is written in the
+  terminal before. `SnippetPopupLayout` is laid out like the palette (`TOP`, `PADDING`)
+  but `WIDTH` wide: title and description, the command on a grid of fixed-width columns
+  (`SnippetFill::pieces` put cell by cell, wide characters on two columns, wrapped at the
+  last column, at most `MAX_ROWS` lines scrolled to keep the caret shown) with a tag per
+  value and line, then the active parameter, its position and help, and the keys.
+  `chrome::scene` draws the command with the colors of the terminal (`PopupColors`) and
+  the values with the interface colors (`palette_match` on `palette_selection_background`,
+  the active one framed, the placeholder of an empty required value in
+  `tab_inactive_text`). The input method types in the active value (`ImeTarget::Form`,
+  `SnippetPopupLayout::ime_area`), its composition spliced at the caret.
+- The query is matched with `nucleo-matcher` (fuzzy, smart case, Unicode
+  normalization); the matches are sorted by score, then by rank in the recent actions,
+  then in the default order, so an empty query lists the recent actions first. The
+  matched characters are highlighted in the accent color.
+- While it is open, keys and mouse presses go to it only: typed text edits the query,
+  `Backspace`, `Up` / `Down` (wrapping), `Enter` runs the selected entry, `Escape` or a
+  press outside the box closes it; a click on a row runs it, the wheel scrolls the rows.
+  At most 12 rows are shown.
+- An action entry carries its description (`action-description`, selector on the action
+  id with `-` for `_`) and its help (`HelpTopic::Action`). Only the selected row shows
+  the description, on a line in the smaller `UiFont::Chrome` under its label: that row
+  is one such line taller, and the rows under it, the mouse hits and the box follow.
+  The foot, under a line across the box, shows the `F1` key in a cap and **Help**.
+  `F1`, or a click on the foot's key or label, gives `Outcome::Help`: the palette closes
+  and the help panel opens (`Session::open_help`) on the section of the action
+  (`help::actions::section`, the English anchor; `guide::translated_anchor` takes the
+  heading at the same place in the other languages, whose pages have the same
+  headings), or for a tab, a pane or no match on the palette's own section.
+- `Action::Changelog` (no default key, always available; label `whats-new-title`) calls
+  `Session::show_changelog(event_loop, None)`: the help panel on the whole version log.
+  Pressed in the settings tab it reaches the window (`settings_tab::window_shortcut`).
+- Running an action goes through `Session::run_action`, so closing a pane still asks
+  for confirmation. The action's id (`Action::id`, snake_case) is then written first in
+  `$XDG_STATE_HOME/graphene/palette-recent` (default `~/.local/state/graphene/`), one id
+  per line, at most 50; the file is read each time the palette opens, and a missing or
+  unreadable file means no recent actions. Tab and pane entries are not stored.
+
+## Settings tab
+
+- The tab bar is always shown, even for a single tab: its first slot, a sliders icon
+  (`TabBarLayout::settings`, `TabBarHit::Settings`), is the settings tab. It is never
+  closed, takes no split, and the tab shortcuts (next, previous, tab N) only count the
+  terminal tabs. A dragged tab or pane never lands on it.
+- `Ctrl+,` (`Action::OpenSettings`, also in the palette and the context menu) and a
+  click on the icon show it. Not `Ctrl+Shift+,`: Shift is dropped for a symbol
+  (`Shortcut::character`), so it would never match. The action sets
+  `Session.settings_requested`, read by `App` after each window and user event
+  (`App::open_settings`): `App` holds the configuration the tab is opened with. Shown,
+  it lives in `Session.settings` (`settings::SettingsTab`); the workspace keeps its
+  active tab, the one shown again when the settings tab is left.
+- Shortcuts while shown: `Session::settings_shortcut` reads them before egui.
+  `settings_tab::window_shortcut` passes the tab shortcuts, the command palette,
+  quitting and the help, none while a shortcut is captured; the tab shortcuts and the
+  palette stay with a focused text field (`EguiLayer::text_edit_focused`) when the
+  combination types or edits text (`settings_tab::edits_text`). They run through
+  `Session::run_from_settings`, whose rule is `settings_tab::settings_effect`: close tab
+  only leaves the settings, next and previous show the first and last terminal tab, the
+  moves and a missing tab number do nothing. An action chosen in the palette opened over
+  the tab goes through `run_from_settings` too; before a launch, mode, pane, snippet,
+  bookmark or startup entry (`settings_tab::leaves_settings`), `palette_outcome` leaves
+  the tab. `command_palette::Context::settings` offers next and previous tab from one
+  terminal tab on and leaves the tab moves out.
+- Left by `Escape` alone (unless egui uses it), a click on a terminal tab, a new tab
+  (`Session::change_tab`, `Session::new_tab`): `Session::leave_settings` writes a color
+  being picked, gives the terminal the theme's colors back and drops the tab, rebuilt
+  when shown again. Closing the last terminal tab closes the window as before.
+- Drawn in the terminal window's frame: `Session::shown_layout` has no pane while it is
+  shown, and `Renderer::render_with` paints the egui frame (`EguiLayer::prepare`, which
+  runs `SettingsTab::show` in the content area, then `EguiLayer::paint`) after the
+  interface and the banner, before the overlay, in a
+  pass of its own, on the GPU surface as on the X11 offscreen target. egui lays it out
+  in the content area (`RawInput::screen_rect`); `egui_wgpu::Renderer` draws in the
+  renderer's format and picks its shader for an sRGB one. It is drawn on demand: when
+  egui says an event needs a repaint, or after the delay egui asks for
+  (`repaint_delay`, folded into `about_to_wait`'s deadline).
+- One egui layer per window (`renderer::egui_layer::EguiLayer`, `Session.egui`): created
+  when the tab is shown, dropped when it is left unless the help panel is open, so no GPU
+  resources are held for egui otherwise. The tab keeps its model and view and draws in the `Ui` the layer gives it.
+- Events (`Session::egui_window_event`, `egui::egui_route`): the keyboard goes to egui
+  when it has it (the settings tab is shown, or one of its widgets has the focus), to the
+  window while an overlay is open; presses and the wheel over an area egui draws (the
+  content area while the tab is shown) go to egui, the others (tab bar, banner, an
+  overlay) to the window; moves, releases, focus, size and modifiers go to both.
+  `egui_winit::State` applies the platform output (cursor, clipboard, IME).
+- Why not a second window: under Cinnamon X11 a settings window stayed under the quick
+  terminal, a dock window: the window manager raises docks when the pointer enters
+  them, and forgets `WM_TRANSIENT_FOR` when the quick terminal is unmapped at each hide.
+- Layout (`settings/view/mod.rs`): a sidebar with one entry per section, under the
+  titles of `i18n::SidebarGroup` (`SidebarGroup::sections` gives the order, the same as
+  `SettingsSection::ALL`), and the selected section's fields (label, widget, errors under it); labels
+  in the configuration's resolved language (`SettingsMsg::Field(SettingsField)`), written
+  through the `UiText` wrappers of `renderer/egui_layer/text.rs` (egui's own text methods are
+  disallowed by `clippy.toml`). Text uses the
+  command palette's font (`renderer/egui_layer/fonts.rs`: the sans-serif face of cosmic-text's font
+  database, in front of egui's fonts) at the palette's size. The sections list, on the
+  theme's tab bar color, draws an icon before each name from an embedded subset of
+  Phosphor (`fonts::ICONS`, `assets/fonts/`, rebuilt by `scripts/subset-icon-font.py`). In an open combo box,
+  typing the start of a choice highlights it and scrolls to it, `Enter` picks it; the
+  typed text starts over after a one-second pause.
+- Search (`settings/search.rs`): `matches(model, lang, query)` lists the sections holding the
+  text of `View.search`, with what matches in each (`Target`): section and group names,
+  box titles (`SettingsModel::box_titles`) and the fixed texts of the boxes that have their own
+  drawing (`box_texts`: only those drawn, so no column of an empty table, and the labels of a profile or a
+  layout only when there is one), names of the user's
+  profiles, layouts, snippets and triggers (`entry_names`, never their values), labels, hints and keys of the visible fields, names of
+  the actions, of their groups and of the modes with their keys (`found_modes`), compared once folded (`fold`: case, accents,
+  no-break spaces). It runs at each frame of a search, without a cache. The sidebar hides the
+  other sections; when the text changes and the section shown is not found, the first one
+  found opens. The text is kept in `ViewMemory`. The field is the help panel's
+  (`renderer/egui_layer/search_box.rs`); it takes the focus when the tab opens and on the shortcut of
+  `Action::OpenSearch`, read by `SettingsTab::window_event` with the shortcuts of the
+  model. `Escape` clears it, and leaves the tab from the empty field.
+- What a search changes in a section, to show what it finds, is done by `View::adapt`, before
+  the page is drawn and only when the search changes. In the keyboard section
+  (`adapt_shortcuts`), the actions it finds become the `ShortcutFilter::Text` of the list, and the
+  modes it finds unfold. The filter and the modes of the user wait in
+  `filter_before_search` and `modes_before_search`; a filter the user changes during the
+  search is theirs again and stays. In the snippets section (`SnippetsUi::adapt`), the location
+  holding a snippet found is selected, its folders open and the search of the section is
+  emptied; `before_search` keeps what the user had, and takes what they change meanwhile.
+  Nothing moves while a name or a form is being typed.
+- Highlight (`settings/view/marks.rs`): `Marks`, rebuilt at each frame from the search, turns
+  the texts of the page into a `Shown` with the ranges of `Query::ranges` highlighted, on the
+  theme's `search_match_background` (`visuals::match_background`, kept in the egui context: `Visuals` has
+  no such color). A field found by its key only has its whole label highlighted. `Marks` also
+  notes where the first match is drawn: the page scrolls to it once per section and search
+  (`View.scrolled_to`), not when the tab is restored, and until the folders of the page have
+  finished unfolding (`Marks::folding`).
+- Boxes: `model::section_groups` splits the fields of a section into the boxes the view
+  draws with `view::group` (also used by the theme editor), one grid per box. The label
+  column of every grid of a section is as wide as its longest label, so the controls line
+  up from one box to the next. `EffectsCursor` is also listed in Cursor, `EffectsWindow`
+  and `EffectsWindowScope` in Window: same field, same view state, in two sections.
+- Fields (`settings/model.rs`): one per setting except the shortcuts, read from the
+  applied `Config`. Choices and ranges come from `config` (`Language::VALUES`,
+  `StartupMode::VALUES`, `CursorShape::VALUES`, `TabPosition::VALUES`,
+  `UpdateInterval::VALUES`, `MIN_FONT_SIZE`...). Font families: "System monospace"
+  (empty) then the monospaced families of the system font database, loaded when the
+  tab opens. Themes: the `themes/*.toml` stems, then the `theme::BUILT_IN` names they
+  do not shadow. The "Follow the system appearance" toggle shows `name`, or `light` and
+  `dark`; turning it on sets both (to the current theme when unset), off removes both.
+- Writes: combo and toggle on change, text and number on `Enter` or focus loss (a
+  number out of range is shown under its field, not written), slider when the drag ends
+  and on each click or keyboard step. Each edit is one `config::edit::write`; the file
+  read back is parsed at once so the tab shows the result before the reload. The
+  watcher sees the rename and `UserEvent::ConfigChanged` applies it to the terminal
+  and refreshes the settings tab (`SettingsTab::apply`), as for a hand edit.
+- Keyboard section: its fields, then the shortcuts list under its own title. The fields
+  follow `config.toml` (`SettingsModel::locked`) and the list `keybindings.toml`
+  (`shortcuts_locked`), so a broken file only disables its own block. The list has one row per action (`Action::ALL`, the palette, tabs 1 to
+  9, then any other action the file binds), with its effective shortcuts
+  (`Keybindings::shortcuts`: its defaults, then the configured ones; the ones added in
+  the tab come last, in the order added). Labels, shortcut slots of equal width and
+  the right-aligned "Add" button line up across rows; the row under the pointer, or
+  being captured or in conflict, is highlighted. Removing a configured shortcut
+  deletes its `[keybindings]` entries (every spelling that parses to it); removing a
+  default one writes `"<keys>" = "none"`. "Add" captures the next key press: the winit
+  `KeyEvent` is taken by `SettingsTab::window_event` before egui sees it and turned
+  into a shortcut by `Shortcut::from_event`, the inverse of `Keybindings::action`; its
+  label is the key written (`"<label>" = "<action id>"`, or the `none` entry removed
+  when it restores a default). `Escape` alone cancels, a modifier alone keeps waiting. A
+  shortcut bound to another action shows "Already used by <action>" with "Replace"
+  (writes the new binding over it) and "Cancel".
+- Snippets section (`SettingsSection::Snippets`, `settings/snippets.rs`,
+  `settings/view/snippets.rs`): the `snippets.project` switch (`Field::SnippetsProject`)
+  above a field adding a folder to `snippets.folders` (a `Change`, the text kept as typed),
+  then one box per root of the tree (`snippets::roots`): the global folder
+  (`<config dir>/snippets`), the projects found from the current directory of the panes
+  (`Terminal::title_dir`, given each frame by `Session::redraw` through
+  `SettingsTab::set_snippet_dirs` while the section is shown), then the added folders. The
+  tree (`snippets::tree::scan`) is held by `SettingsModel` and read again after each write,
+  each reload and when the section opens. The view only draws: folders, files, snippet
+  rows, naming rows, deletion confirmations and the form (`Draft`) become `SnippetOp`s in
+  `Edits`; `SettingsTab::write` runs them with `snippets::edit` (in order, up to the first
+  failure, which is shown like any failed write) and reads the tree again. The deletion of
+  a folder asks to confirm; the file watcher is not involved, the section reads the disk
+  itself. Each file is a framed row (title, `.toml`, buttons on the right) holding its
+  snippet rows; the form shows a short help (`SettingsMsg::SnippetHint`) under its fields. The
+  `En savoir plus` links of the section set `Edits.guide` (page and English anchor), which
+  `HelpRequest.section` carries to the app: it opens `HelpTopic::Section` on the
+  `snippet-editor.md` page, the heading being found in the language of the guide.
+- Profiles section (`settings/view/profiles.rs`): under the `profiles.default` field, the
+  list of profiles beside the fields of the selected one, then the rules. `SettingsModel`
+  holds the profiles (paths as written) and the rules read from `config.toml`, faulty ones
+  included, so that their indices are those of the file (`Config.profiles.rules` drops
+  some). The view only draws and fills `Edits.profile_ops` (`config::edit::profiles::
+  ProfileOp`), which `SettingsTab::write` runs in order up to the first failure, then
+  reloads the configuration and reads the profiles again. A condition is parsed on each
+  frame with `config::rules::Expr::parse`; the rule being added is written only once it
+  parses. Command lines are split and joined by the view (quotes, no shell).
+- Layouts section (`settings/view/layouts.rs`): under the `layouts.default` field, the
+  list of layouts beside the editor of the selected one. The view edits a `LayoutDraft`
+  (`config::edit::layouts`) cloned from the model each frame, and asks for a write when it
+  differs. The preview lays the `LayoutNode` out as a `workspace::tree::Node` (same split
+  limits and divider rounding as the terminal). Clicks apply after the fields are read,
+  which belong to the pane selected before them. `LayoutOp::Write` regenerates the file
+  with `toml_edit` and carries the comments over, each tab remembering which one it comes
+  from; renaming also follows `layouts.default` and `keybindings.toml`. A file with errors
+  is not edited. Saving the window is asked to the app (`take_layout_capture`), which holds
+  the workspace.
+- Links section (`settings/view/open_rules.rs`): under the `links.file_paths` switch, a
+  table of the rules of `links.open`. The view keeps the typed rows: a row is written once
+  `parse_open_rule` accepts it, and keeps its last valid rule in the file until then. Its
+  own write leaves the rows as typed; an outside change rebuilds them, keeping the rows
+  never written. The whole list is written as inline tables (`Value::Rules`), so rules
+  ignored as invalid are dropped.
+- Hints section (`settings/view/hint_patterns.rs`): a
+  table with one row per pattern (`Value::HintPatterns`, written as inline tables). It shares
+  with the open rules the row state of `settings/view/rows.rs`: a row being typed is kept
+  until it can be written.
+- Errors (`App.load_errors`: the configuration's and the theme's, kept apart): a value
+  error under its field (by `ConfigError.key`), a key of a section with no field
+  (`font = 3`, a keybinding) at the top of its section, theme errors in the Theme
+  section, unknown keys and a failed write at the top of the tab. The unknown keys of
+  the configuration, theme and profile errors are listed there only, each with a
+  **Delete** button (`Edits.key_removals`, `config::edit::unknown`). A syntax or read
+  error shows the error, the file path and a "fix it by hand" note, and disables every
+  field until a reload reads the file again.
+- Look: egui's bundled fonts; `egui_layer::visuals` maps the active palette to egui
+  `Visuals` (dark or light base from the background's luma, panels from the background,
+  text from the foreground, accent from `ui.palette_match`, borders from
+  `ui.pane_border`, controls from the tab bar colors). Rebuilt by `App::reload_config`,
+  so on `UserEvent::ConfigChanged` and on a system appearance change.
+- The **Triggers** section (`view/triggers.rs`) edits `triggers.toml`, not
+  `config.toml`: its `TriggerOp`s (`config::edit::triggers`) address an entry by its
+  place among the `[[trigger]]` ones, keep the comments and write atomically, then the
+  configuration is read again. A syntax error of that file locks this section only
+  (`SettingsModel::triggers_locked`), and those of the other files do not lock it.
+  Its editor (`trigger_editor.rs`, `view/trigger_editor.rs`) replaces the lists while
+  open; `SettingsTab::open` gives it a `PreviewSource` holding the `Term` and timeline
+  of the active pane, searched with a `Searcher` in `Zone::Output` at each change of the
+  query (lock order: `term`, then `timeline`). "Customize" writes the copy and turns the
+  built-in trigger off only on save, so that cancelling changes nothing.
+
+## Help panel
+
+- `Ctrl+Shift+F1` (`Action::ToggleHelp`, also in the palette) opens or closes
+  `Session.help` (`help::HelpPanel`), on the page seen last (the index the first time).
+  Not `F1` alone: a shortcut comes before the program, and htop or Midnight Commander use
+  it. It passes through the settings tab (`settings_tab::window_shortcut`) like quitting.
+- Place: right of the window, below the banner. `Session::chrome_area` is the window
+  below the banner minus the panel (`help::beside_panel`), so the tab bar, wherever it
+  is, and the panes move left of it, and `Session::relayout` resizes the PTYs as for a
+  window resize. The settings tab follows: its area derives from the same one.
+- Width: `help::panel_width`, the points wanted (at least 280) in pixels, at most 60 %
+  of the window and never over what leaves 20 columns (plus padding and a side tab
+  bar) to the terminal. A 4-point grip on the left edge (egui drag, `ResizeColumn`
+  pointer) changes it; the width shown is written to `help.json` (`state::help`) when
+  the grip is released and read again at each opening.
+- Drawn in the window's egui layer, created when the panel opens if the settings tab
+  did not already, dropped when the last of the two closes. The egui frame covers both
+  areas (`app::egui::egui_area`); the settings tab and the panel each draw in a child
+  `Ui` of their own rectangle. Header (back and forward, then menu of the page titles,
+  shade switch and close, icons drawn rather than written since the interface font may
+  lack the symbols; then the search field), body (the page in a vertical `ScrollArea`,
+  its text column centered and at most 680 points wide), footer (the page on GitHub).
+- Look (`help::theme`): the panel has a palette of its own, `LIGHT` or `DARK`
+  (`Shade`), applied to its `Ui` only (`theme::visuals`), so the terminal keeps its
+  colors. It follows the terminal's appearance (`Visuals::dark_mode`) until the sun or
+  moon button of the header picks one, written to `help.json` (`panel_shade`) and read
+  again at each opening. A test checks that every pair of text and background reaches
+  WCAG AA (AAA for the body text). The text sizes and spacings (body 15 points on 24,
+  headings 26 / 20 / 17, code 13.5) live there too, and the bold and italic faces
+  (`Faces`), families of their own installed by `renderer::egui_layer::fonts` with the
+  faces of the system font that really are bold and italic, the regular one otherwise.
+- Rendering (`help::markdown`, `help::view`): `markdown::Document::parse` reads a page
+  with `pulldown-cmark` into blocks (headings with their anchor, paragraphs, lists,
+  code, quotes, tables, rules) of styled spans, each character keeping its byte in the
+  page. `view::View` draws them: one `LayoutJob` per paragraph or cell (inline code in
+  rounded boxes painted behind its glyphs, links underlined under the mouse), code
+  blocks in a frame that scrolls sideways with a copy button, tables whose columns
+  share the width by what each needs (no word cut, a code word broken after its
+  punctuation, sideways scrolling when even that does not fit). The text is selectable
+  (`LabelSelectionState`). The language line at the top of each page is not drawn: the
+  panel already shows the guide of the interface language.
+- Pages (`help::guide`): `docs/en`, `docs/fr`, `docs/es`, `docs/de` and `docs/it`
+  embedded with `include_str!`, in the order of their index; each interface language
+  reads the guide of its language (`fr-CA` the French one, `en-GB` the English one). A
+  test checks that every language has the files of the English guide and, per file, the
+  same sequence of heading levels and the same number of tables. Each page gets ` {#slug}` after each heading when first parsed
+  (`guide::with_anchors`, headings found by `pulldown-cmark`, slugs as GitHub writes
+  them), so `page.md#anchor` links reach their heading: the view gives the place of
+  each heading drawn, and the body scrolls to the one asked.
+- Search (`help::search`): at the first search in a language, `GuideIndex` reads each
+  page with its anchors as the view parses it (same `pulldown-cmark` options): the runs
+  of text of each block (a style, a link, a line break do not end a run), each
+  character folded (lowercase, accents dropped by canonical decomposition) and placed
+  at its bytes in the page, by section (heading text and anchor). A search folds the
+  query the same way and gives a `Hit` per section found. The list replaces the body;
+  a click shows the section (`show_topic` with its anchor) and gives the matches of its
+  page to the view (`View::found`, the section's first match active), which highlights
+  them and scrolls to the active one; a new search removes them.
+- Links: every link clicked, `#anchor` included (so it joins the history), becomes
+  `OutputCommand::OpenUrl`, taken out of the platform output by `EguiLayer::prepare`
+  before egui-winit sees it and given back to the session (`Session::open_links`):
+  `guide::resolve` shows a page of the same guide in the panel, and opens any other file
+  of the repository on GitHub (`blob/develop`) and any address with
+  `platform::opener::open`.
+- Keyboard: the panel takes it once a press falls in it (`HelpPanel::focused`), and
+  gives it back on a press elsewhere. Focused, `Escape` alone closes it (unless egui
+  uses it for a menu) and a Graphene shortcut runs its action
+  (`help_panel::help_key`); the other keys go to egui. Presses and the wheel over the
+  panel go to egui (`EguiState::over_egui`), and so does the pointer shape.
+- Help of a setting: the settings grid gives each field a second row, its hint
+  (`settings-field-hint`, the default of a number field from `Config::default`) and a
+  **Learn more** link. A click sets `Edits::help`; `SettingsTab::write_shown` gives the
+  field back and `Session::show_help_topic` opens the panel beside the tab on
+  `HelpTopic::Setting`. Its heading is found in the configuration page of each language
+  (`guide::setting_anchor`): the heading of its table (`` `[font]` ``, the same
+  everywhere), or for a key outside any table (`language`) the heading above its first
+  row, which is translated.
+- Cheat sheet (`help::shortcuts`): `Ctrl+Shift+?` (`Action::ShowShortcuts`, written
+  `Ctrl+?` since Shift is dropped for a symbol) opens the panel on `HelpTopic::Shortcuts`,
+  or closes it when it shows it. The page is generated, not a file of the guide: its
+  place is the page `shortcuts`, first in the menu of the pages, drawn by
+  `ShortcutSheet` in the column of a page. Its rows come from `Keybindings::rows`, the
+  order the settings' shortcuts section reads too, grouped by `Action::group`, then the
+  keys of the input editor and of the palette (a test checks the prompt's list against
+  `editor_command`). Each shortcut is drawn in key caps, on the line of its name when
+  both fit, else under it, each line ending on the right. The groups open folded; the
+  filter (name or shortcut, folded like the search) unfolds those it finds. **Edit**
+  sets `PanelRequests::edit_shortcuts`: the session asks for the settings tab and
+  `App::open_requested_settings` shows its `KeyboardShortcuts` section
+  (`SettingsTab::show_section`).
+- Version log (`help::whats_new`): `HelpTopic::WhatsNew(Option<update::Range>)`, a page
+  drawn by code like the cheat sheet (the page `whats_new`, in the menu of the pages after
+  the cheat sheet, its footer link going to `CHANGELOG.<lang>.md`). `Some(range)` is the
+  mode after an update (the versions of `]seen, current]` unfolded, a link to the whole
+  history), `None` the whole history (the current version unfolded, the others folded
+  to a line with their date and a small badge with the number of changes of each kind).
+  `WhatsNewPage` holds the mode and what is unfolded; `show_topic` opens it. In a version
+  the groups follow `ChangeType::ALL`; a group is a round badge in the color of its kind
+  (`Theme::hues`, each at least 3:1 on the background, checked by a test) holding the
+  shapes of `icon_shapes`, a title and its entries. The text of an entry is read once with
+  `markdown::Document::parse` and drawn by `View::paragraph`, the same engine as the
+  pages (links and code included); its `guide` link and the links of its text go through
+  `HelpPanel::follow`, like the links of a page. Breaking changes sit on a banner tinted
+  with their hue with a solid left edge; more than five fixes are folded to their count.
+  The date is written by `i18n::format_date`.
+- Welcome page (`help::welcome`): `docs/<lang>/welcome.md`, a page of the guide like the
+  others. When a window first appears (`App::resumed` after creating the session; the
+  quick terminal in `App::show_quick` only, so a hidden launch does not count),
+  `Session::appear` asks its `WelcomeGate`: once per window, with `help.tips` on and
+  `welcome_seen` false in `help.json` (read only then), the panel opens on it
+  (`Session::show_welcome`, also `Action::ShowWelcome` from the palette) and
+  `welcome_seen` is written, merged with what the other process wrote. The first window
+  and the quick terminal share the file, so the page shows once for both.
+- Tips (`help::tips`, `app::tips`, `renderer::chrome::tip`): `Session.tips` follows what
+  the user does: a split (`Session::split`, which also cancels the tip on splits), a third
+  tab (`Session::new_tab`), a command ended after `notifications.command_threshold` (the
+  `CommandFinished` notices of `handle_terminal_event`), more than three pages scrolled
+  up in a row (the wheel, whose `Pane::mouse_wheel` returns the rows scrolled, and
+  `ScrollPageUp`), ten shortcuts without the palette (`key_press`; `open_palette`
+  cancels it), and five minutes with a single pane in each tab, from the first
+  appearance (`Tips::appear` in `Session::appear`, the deadline in `about_to_wait`).
+  `Session::tips_tick` shows the first tip waiting unless an overlay, the settings tab,
+  the welcome page or a hidden window is in the way; it reads `tips_seen` from
+  `help.json` then (another process may have shown it) and writes it back merged. The
+  bubble (`TipLayout`) is laid out at each redraw in `geometry().area`, so it follows the
+  help panel, and drawn in the overlay layer (`chrome::scene::tip`) unless an overlay or
+  the settings tab is shown; the last one drawn (`Session.tip_drawn`) answers the mouse:
+  hover state, a press on × or **Learn more** (`Session::tip_press`), the card taking
+  every other press.

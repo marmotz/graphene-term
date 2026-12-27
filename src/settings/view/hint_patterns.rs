@@ -6,7 +6,7 @@ use egui::{Grid, TextEdit, Ui, Vec2};
 use super::rows::{Rows, TableRow};
 use super::{HINT_GAP, ROW_GAP, View, error_label, group, square_button};
 use crate::config::HintPattern;
-use crate::i18n::{self, Lang, Msg, SettingsGroup, UiText};
+use crate::i18n::{self, Lang, Msg, SettingsGroup, SettingsMsg, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::{Change, SettingsModel, parse_hint_pattern};
 
@@ -66,13 +66,15 @@ impl View {
         table.sync(model.hint_patterns());
         self.marks.title(ui, lang, SettingsGroup::HintPatterns);
         group(ui, None, |ui| {
-            let hint = self.marks.text(label(Msg::HintPatternsHint));
+            let hint = self
+                .marks
+                .text(label(Msg::Settings(SettingsMsg::HintPatternsHint)));
             self.marks.label(ui, hint.weak().small());
             ui.add_space(HINT_GAP);
             let mut commit = false;
             let mut removed = None;
             if table.rows.is_empty() {
-                ui.show_label(label(Msg::HintPatternsEmpty).weak());
+                ui.show_label(label(Msg::Settings(SettingsMsg::HintPatternsEmpty)).weak());
                 ui.add_space(ROW_GAP);
             } else {
                 let height = ui.spacing().interact_size.y;
@@ -83,7 +85,10 @@ impl View {
                     .num_columns(3)
                     .spacing([COLUMN_GAP, ROW_GAP])
                     .show(ui, |ui| {
-                        for column in [Msg::HintPatternName, Msg::HintPatternRegex] {
+                        for column in [
+                            Msg::Settings(SettingsMsg::HintPatternName),
+                            Msg::Settings(SettingsMsg::HintPatternRegex),
+                        ] {
                             let column = self.marks.text(label(column));
                             self.marks.label(ui, column.small());
                         }
@@ -104,7 +109,7 @@ impl View {
                             );
                             commit |= name.lost_focus() || regex.lost_focus();
                             if square_button(ui, REMOVE)
-                                .on_hover_text(label(Msg::HintPatternRemove))
+                                .on_hover_text(label(Msg::Settings(SettingsMsg::HintPatternRemove)))
                                 .clicked()
                             {
                                 removed = Some(index);
@@ -121,7 +126,10 @@ impl View {
                     });
             }
             ui.add_space(HINT_GAP);
-            if ui.show_button(label(Msg::HintPatternAdd)).clicked() {
+            if ui
+                .show_button(label(Msg::Settings(SettingsMsg::HintPatternAdd)))
+                .clicked()
+            {
                 table.add();
             }
             if let Some(index) = removed {
