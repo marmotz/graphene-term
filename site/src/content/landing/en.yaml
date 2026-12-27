@@ -1,6 +1,7 @@
 # Presentation content of the landing page. The five files hold the same entries, in the
 # same order: test/landing.test.mjs checks it.
 tagline: A GPU-accelerated terminal emulator for Linux and macOS, with command blocks, a mouse-friendly prompt, tabs and split panes.
+download: Download
 guide: Read the user guide
 learnMore: Learn more
 more: And also

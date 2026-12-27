@@ -90,6 +90,16 @@ the others a card, and each one links a page of the guide. The five files hold t
 features in the same order (`npm test`), and the anchors are those of each language. The
 captures follow the theme of the page, and a language which has none shows the English one.
 
+The download pages (`/download/` and `/<lang>/download/`, content in
+`site/src/content/download/<lang>.yaml`) list the files of one release, read at build time
+from `site/src/data/release.json`, ignored by Git. `npm run release-data` writes it from
+the latest release, or `npm run release-data -- vX.Y.Z` from that one, with the
+[GitHub CLI](https://cli.github.com) signed in or `GH_TOKEN` set. Without the file, the
+page links to the releases page of GitHub. `site/src/download.mjs` recognises the files by
+their names, those of `scripts/package.sh` and `scripts/package-macos.sh`, and proposes
+those of the visitor's system; without JavaScript every file is listed, in the same order
+for everybody.
+
 `site/scripts/check-links.mjs` fails the build on a link to a missing page or anchor, so a
 heading renamed in `docs/` must be renamed in the links to it. The CI job `site` runs the
 tests and the build, and Dependabot updates the packages every week.

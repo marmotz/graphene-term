@@ -11,6 +11,7 @@
     "dev": "npm run sync && astro dev",
     "build": "npm run sync && astro build && npm run check-links",
     "check-links": "node scripts/check-links.mjs",
+    "release-data": "node scripts/release-data.mjs",
     "preview": "astro preview",
     "test": "node --test"
   },

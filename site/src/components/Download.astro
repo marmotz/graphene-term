@@ -1,0 +1,325 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getEntry } from 'astro:content';
+import { REPOSITORY } from '../../scripts/sync-docs.mjs';
+import { SYSTEMS, proposals, readRelease } from '../download.mjs';
+import { guideLink } from '../landing.mjs';
+
+interface Props {
+  lang: string;
+}
+
+const { lang } = Astro.props;
+const entry = await getEntry('download', lang);
+if (!entry) throw new Error(`no download content for ${lang}`);
+const content = entry.data;
+
+// Written by `npm run release-data`: the glob is empty without it.
+const data = Object.values(
+  import.meta.glob<any>('../data/release.json', { eager: true, import: 'default' }),
+)[0];
+const release = data ? readRelease(data) : undefined;
+
+const names: Record<string, string> = { linux: 'Linux', macos: 'macOS' };
+const processors: Record<string, Record<string, string>> = {
+  linux: { x86_64: 'x86_64', aarch64: 'ARM64' },
+  macos: { x86_64: 'Intel', aarch64: 'Apple Silicon' },
+};
+const size = new Intl.NumberFormat(lang, {
+  style: 'unit',
+  unit: 'megabyte',
+  maximumFractionDigits: 1,
+});
+const megabytes = (bytes: number) => size.format(bytes / 1_000_000);
+---
+
+<StarlightPage
+  frontmatter={{ title: content.title, description: content.intro, template: 'splash' }}
+>
+  <div class="download not-content">
+    <p class="intro">
+      {content.intro}
+      {
+        release && (
+          <span class="version">
+            {content.version} {release.tag.replace(/^v/, '')} ·{' '}
+            <a href={`${REPOSITORY}/releases/tag/${release.tag}`}>{content.releaseNotes}</a>
+          </span>
+        )
+      }
+    </p>
+
+    {
+      !release && (
+        <div class="panel">
+          <p>{content.fallback.text}</p>
+          <a class="button" href={`${REPOSITORY}/releases/latest`}>
+            {content.fallback.link}
+          </a>
+        </div>
+      )
+    }
+
+    {
+      release && (
+        <>
+          {proposals(release).map(({ key, system, files }) => (
+            <section class="panel proposal" data-proposal={key} hidden>
+              <h2>{content.proposal[system as 'linux' | 'macos']}</h2>
+              <ul class="choices">
+                {files.map((file) => (
+                  <li>
+                    <a class="button" href={file.url}>
+                      {system === 'macos'
+                        ? processors.macos[file.arch]
+                        : content.formats[file.kind as keyof typeof content.formats].name}
+                    </a>
+                    <span class="hint">
+                      {system === 'macos'
+                        ? `.dmg, ${megabytes(file.size)}`
+                        : content.formats[file.kind as keyof typeof content.formats].text}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {system === 'macos' && <p class="hint">{content.macHelp}</p>}
+            </section>
+          ))}
+          <p class="panel proposal" data-proposal="unsupported" hidden>
+            {content.unsupported}{' '}
+            <a href={guideLink(lang, content.buildPage)}>{content.buildLink}</a>
+          </p>
+
+          <div class="systems">
+            {SYSTEMS.filter((system) => release.files[system as 'linux'].length > 0).map(
+              (system) => (
+                <section data-system={system}>
+                  <h2>{names[system]}</h2>
+                  {system === 'macos' && (
+                    <p class="hint launch">
+                      {content.macLaunch}{' '}
+                      <a href={guideLink(lang, content.macLaunchPage)}>{content.macLaunchLink}</a>
+                    </p>
+                  )}
+                  <ul class="files">
+                    {release.files[system as 'linux'].map((file) => {
+                      const format = content.formats[file.kind as keyof typeof content.formats];
+                      return (
+                        <li>
+                          <div>
+                            <h3>
+                              {format.name} <span class="arch">{processors[system][file.arch]}</span>
+                            </h3>
+                            <p class="hint">{format.text}</p>
+                            <p class="file">
+                              <a href={file.url}>{file.name}</a> · {megabytes(file.size)}
+                            </p>
+                          </div>
+                          <a
+                            class="button quiet"
+                            href={file.url}
+                            aria-label={`${content.download}: ${file.name}`}
+                          >
+                            {content.download}
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ),
+            )}
+          </div>
+
+          {(release.checksums || release.others.length > 0) && (
+            <section>
+              <h2>{content.checksums.title}</h2>
+              <p class="hint">{content.checksums.text}</p>
+              <ul class="plain">
+                {[release.checksums, ...release.others].map(
+                  (file) =>
+                    file && (
+                      <li class="file">
+                        <a href={file.url}>{file.name}</a>
+                      </li>
+                    ),
+                )}
+              </ul>
+            </section>
+          )}
+        </>
+      )
+    }
+
+    <p class="more">
+      <a href={guideLink(lang, 'installation.md')}>{content.installGuide} →</a>
+    </p>
+  </div>
+</StarlightPage>
+
+<script>
+  // Without JavaScript the page is complete: this only puts the visitor's system first.
+  import { choose, detect } from '../download.mjs';
+
+  const panels = [...document.querySelectorAll<HTMLElement>('[data-proposal]')];
+
+  async function propose() {
+    const hints = (navigator as any).userAgentData;
+    const values = await hints
+      ?.getHighEntropyValues(['architecture', 'bitness'])
+      .catch(() => undefined);
+    const visitor = detect({
+      userAgent: navigator.userAgent,
+      maxTouchPoints: navigator.maxTouchPoints,
+      architecture: values?.architecture,
+      bitness: values?.bitness,
+    });
+    const key = choose(
+      panels.map((panel) => panel.dataset.proposal!).filter((key) => key !== 'unsupported'),
+      visitor,
+    );
+    for (const panel of panels) panel.hidden = panel.dataset.proposal !== key;
+    const section = document.querySelector(`[data-system="${visitor.system}"]`);
+    section?.parentElement?.prepend(section);
+  }
+
+  if (panels.length > 0) void propose();
+</script>
+
+<style>
+  .download {
+    display: flex;
+    flex-direction: column;
+    gap: 3rem;
+  }
+  h2 {
+    margin-bottom: 1rem;
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-2xl);
+    line-height: var(--sl-line-height-headings);
+  }
+  h3 {
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-lg);
+    line-height: var(--sl-line-height-headings);
+  }
+  a {
+    color: var(--sl-color-text-accent);
+  }
+  ul {
+    padding: 0;
+    list-style: none;
+  }
+  .intro {
+    color: var(--sl-color-gray-2);
+  }
+  .version {
+    display: block;
+    margin-top: 0.5rem;
+    font-size: var(--sl-text-sm);
+  }
+  .hint {
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+  }
+  .panel {
+    border: 1px solid var(--sl-color-text-accent);
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    text-align: center;
+  }
+  /* The rule of `.choices` or of another `display` must not show a hidden panel. */
+  [hidden] {
+    display: none;
+  }
+  .proposal h2 {
+    font-size: var(--sl-text-xl);
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+  }
+  .choices li {
+    display: flex;
+    flex: 1 1 12rem;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-width: 16rem;
+  }
+  .choices + p {
+    margin-top: 1rem;
+  }
+  .button {
+    display: inline-block;
+    border: 1px solid var(--sl-color-text-accent);
+    border-radius: 999px;
+    padding: 0.5rem 1.25rem;
+    background: var(--sl-color-text-accent);
+    color: var(--sl-color-black);
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+  }
+  .button.quiet {
+    background: transparent;
+    color: var(--sl-color-text-accent);
+    font-size: var(--sl-text-sm);
+  }
+  .button:hover {
+    filter: brightness(1.15);
+  }
+  .panel > .button {
+    margin-top: 1rem;
+  }
+  .systems {
+    display: flex;
+    flex-direction: column;
+    gap: 3rem;
+  }
+  .launch {
+    margin-block: -0.5rem 1rem;
+  }
+  .files {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.75rem;
+  }
+  .files li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    padding: 1rem 1.25rem;
+  }
+  .files li + li {
+    border-top: 1px solid var(--sl-color-gray-5);
+  }
+  .files li > div {
+    min-width: 0;
+  }
+  .arch {
+    margin-inline-start: 0.5rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.375rem;
+    padding: 0.1rem 0.4rem;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-xs);
+    font-weight: 400;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .file {
+    color: var(--sl-color-gray-3);
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-xs);
+    overflow-wrap: anywhere;
+  }
+  .file a {
+    color: inherit;
+  }
+  .plain {
+    margin-top: 0.75rem;
+  }
+</style>

@@ -19,6 +19,11 @@ export function screenshot(files, lang, scene, theme) {
   return image;
 }
 
+/** The address of the download page in `lang`. */
+export function downloadLink(lang) {
+  return `${lang === 'en' ? '' : `/${lang}`}/download/`;
+}
+
 /** The address of the page of the guide `page` (`file.md#anchor`) in `lang`. */
 export function guideLink(lang, page) {
   const [file, anchor] = page.split('#');

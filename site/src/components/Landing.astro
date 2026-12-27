@@ -1,7 +1,7 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getEntry } from 'astro:content';
-import { guideLink } from '../landing.mjs';
+import { downloadLink, guideLink } from '../landing.mjs';
 import Screenshot from './Screenshot.astro';
 
 interface Props {
@@ -11,7 +11,7 @@ interface Props {
 const { lang } = Astro.props;
 const entry = await getEntry('landing', lang);
 if (!entry) throw new Error(`no landing content for ${lang}`);
-const { tagline, guide, learnMore, more, heroAlt, features } = entry.data;
+const { tagline, download, guide, learnMore, more, heroAlt, features } = entry.data;
 const highlights = features.filter((feature) => feature.screenshot !== undefined);
 const cards = features.filter((feature) => feature.screenshot === undefined);
 ---
@@ -25,7 +25,10 @@ const cards = features.filter((feature) => feature.screenshot === undefined);
     template: 'splash',
     hero: {
       tagline,
-      actions: [{ text: guide, link: guideLink(lang, 'README.md'), icon: 'right-arrow' }],
+      actions: [
+        { text: download, link: downloadLink(lang), icon: 'download' },
+        { text: guide, link: guideLink(lang, 'README.md'), icon: 'right-arrow', variant: 'minimal' },
+      ],
     },
   }}
 >

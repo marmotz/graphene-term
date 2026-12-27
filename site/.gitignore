@@ -7,3 +7,6 @@ src/content/docs/docs/
 src/content/docs/*/docs/
 src/generated/
 public/favicon.svg
+
+# Written by scripts/release-data.mjs from a GitHub release.
+src/data/release.json
