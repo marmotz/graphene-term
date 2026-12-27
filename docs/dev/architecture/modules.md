@@ -43,8 +43,7 @@ src/
   build_version.rs  version string from the crate version and GRAPHENE_CHANNEL, shared with build.rs
   i18n.rs          UI language detection (LC_ALL, LC_MESSAGES, LANG, macOS preferred language;
                    `language` forces it) and label translations, read from the Fluent files of
-                   `i18n/`, as `UiText` (the only type the display fields take); numbers and dates
-                   in the format of the language (ICU4X)
+                   `i18n/`, as `UiText` (the only type the display fields take)
   i18n/
     macros.rs        `messages!`: the enum of a domain, each variant with its fields and Fluent
                      identifier
@@ -53,6 +52,8 @@ src/
     assistant.rs     `AssistantMsg`, held by `Msg::Assistant`
     errors.rs        `ErrorMsg`, held by `Msg::Error`, and `ConfigMsg` with the reasons of a
                      configuration error
+    format.rs        numbers and dates in the format of the language (ICU4X), and
+                     `DurationMsg`, held by `Msg::Duration`
     settings.rs      `SettingsMsg`, held by `Msg::Settings`, and the sections, fields and choices it
                      names
     terminal.rs      `TerminalMsg`, held by `Msg::Terminal`: banners, panels, dialogs, blocks,

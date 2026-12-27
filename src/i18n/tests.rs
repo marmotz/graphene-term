@@ -2,7 +2,7 @@ use super::*;
 use crate::config::{AiAuth, AiProviderType};
 use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::help::tips::Tip;
-use crate::i18n::{ActionMsg, SettingsMsg, TerminalMsg};
+use crate::i18n::{ActionMsg, DurationMsg, SettingsMsg, TerminalMsg};
 use crate::input::Action;
 use crate::theme::ColorGroup;
 use crate::timeline::export::Format;
@@ -30,35 +30,24 @@ fn variant_index(msg: &Msg) -> usize {
     match msg {
         Msg::Action(_) => 0,
         Msg::Assistant(_) => 1,
+        Msg::Duration(_) => 5,
         Msg::Error(_) => 2,
         Msg::Settings(_) => 3,
         Msg::Terminal(_) => 4,
-        Msg::DurationSeconds(_) => 5,
-        Msg::DurationMinutes { .. } => 6,
-        Msg::DurationHours { .. } => 7,
     }
 }
-const VARIANT_COUNT: usize = 8;
+const VARIANT_COUNT: usize = 6;
 
 /// Every variant, with every value of its enum fields.
 fn all_messages() -> Vec<Msg> {
-    let mut messages = vec![
-        Msg::DurationSeconds(42),
-        Msg::DurationMinutes {
-            minutes: 2,
-            seconds: 13,
-        },
-        Msg::DurationHours {
-            hours: 1,
-            minutes: 5,
-        },
-    ];
+    let mut messages = Vec::new();
     messages.extend(actions::tests::all_messages().into_iter().map(Msg::Action));
     messages.extend(
         assistant::tests::all_messages()
             .into_iter()
             .map(Msg::Assistant),
     );
+    messages.extend(format::tests::all_messages().into_iter().map(Msg::Duration));
     messages.extend(errors::tests::all_messages().into_iter().map(Msg::Error));
     messages.extend(
         settings::tests::all_messages()
@@ -550,116 +539,6 @@ fn the_heading_of_an_action_group_shows_its_name_and_its_count() {
 }
 
 #[test]
-fn numbers_are_written_in_the_format_of_the_language() {
-    assert_eq!(format_number(Lang::EnUs, 1234.5), "1,234.5");
-    assert_eq!(format_number(Lang::EnGb, 1234.5), "1,234.5");
-    assert_eq!(format_number(Lang::Fr, 1234.5), "1\u{202f}234,5");
-    assert_eq!(format_number(Lang::FrCa, 1234.5), "1\u{a0}234,5");
-    // Spanish and Italian only group from five digits.
-    assert_eq!(format_number(Lang::Es, 1234.5), "1234,5");
-    assert_eq!(format_number(Lang::Es, 12345.5), "12.345,5");
-    assert_eq!(format_number(Lang::De, 1234.5), "1.234,5");
-    assert_eq!(format_number(Lang::It, 1234.5), "1234,5");
-    assert_eq!(format_number(Lang::It, 12345.5), "12.345,5");
-    // The shortest digits, without trailing zeros.
-    assert_eq!(format_number(Lang::Fr, 0.9), "0,9");
-    assert_eq!(format_number(Lang::EnUs, 72.0), "72");
-    assert_eq!(format_number(Lang::EnUs, -3.0), "-3");
-}
-
-#[test]
-fn numbers_of_the_messages_are_written_in_the_format_of_the_language() {
-    assert_eq!(
-        text(
-            Lang::EnUs,
-            &Msg::Settings(SettingsMsg::AtLeast { min: 1234.5 })
-        ),
-        "Must be at least 1,234.5"
-    );
-    assert_eq!(
-        text(
-            Lang::Fr,
-            &Msg::Settings(SettingsMsg::AtMost { max: 1234.5 })
-        ),
-        "Doit valoir au plus 1\u{202f}234,5"
-    );
-    assert_eq!(
-        text(Lang::Fr, &Msg::Settings(SettingsMsg::AtLeast { min: 0.5 })),
-        "Doit valoir au moins 0,5"
-    );
-}
-
-#[test]
-fn typed_numbers_take_the_decimal_separator_of_the_language_or_a_point() {
-    assert_eq!(parse_number(Lang::Fr, "0,9"), Some(0.9));
-    assert_eq!(parse_number(Lang::Fr, "0.9"), Some(0.9));
-    assert_eq!(parse_number(Lang::EnUs, "0.9"), Some(0.9));
-    assert_eq!(parse_number(Lang::Fr, " -12 "), Some(-12.0));
-    assert_eq!(parse_number(Lang::Fr, "abc"), None);
-    assert_eq!(parse_number(Lang::Fr, ""), None);
-}
-
-#[test]
-fn typed_numbers_ignore_the_group_separator_of_the_language() {
-    assert_eq!(parse_number(Lang::EnUs, "1,234.5"), Some(1234.5));
-    // A comma groups the digits in English.
-    assert_eq!(parse_number(Lang::EnUs, "1,5"), Some(15.0));
-    // Any space groups the digits in French, the one typed or the one shown.
-    for space in [" ", "\u{a0}", "\u{202f}"] {
-        assert_eq!(
-            parse_number(Lang::Fr, &format!("1{space}234,5")),
-            Some(1234.5)
-        );
-    }
-}
-
-#[test]
-fn a_written_number_reads_back_in_every_language() {
-    for lang in LANGS {
-        for number in [0.0, 0.9, 6.5, 72.0, 1280.0, 100_000.0, 1234.5, -3.25] {
-            let written = format_number(lang, number);
-            assert_eq!(
-                parse_number(lang, &written),
-                Some(number),
-                "{lang:?} {written}"
-            );
-        }
-    }
-}
-
-#[test]
-fn dates_are_written_in_the_format_of_the_language() {
-    use icu_datetime::input::Time;
-    let datetime = DateTime {
-        date: Date::try_new_gregorian(2025, 1, 15).unwrap(),
-        time: Time::try_new(16, 9, 35, 0).unwrap(),
-    };
-    assert_eq!(
-        format_datetime(Lang::EnUs, &datetime),
-        "Jan 15, 2025, 4:09\u{202f}PM"
-    );
-    assert_eq!(format_datetime(Lang::Fr, &datetime), "15 janv. 2025, 16:09");
-    for lang in LANGS {
-        assert!(
-            format_datetime(lang, &datetime).contains("2025"),
-            "{lang:?}"
-        );
-    }
-}
-
-#[test]
-fn a_date_is_written_in_the_format_of_the_language_without_a_time() {
-    assert_eq!(format_date(Lang::EnUs, "2025-01-15"), "Jan 15, 2025");
-    assert_eq!(format_date(Lang::Fr, "2025-01-15"), "15 janv. 2025");
-    for lang in LANGS {
-        assert!(format_date(lang, "2025-01-15").contains("2025"), "{lang:?}");
-    }
-    for not_a_date in ["", "soon", "2025-13-01", "2025-01-15-3", "2025-01"] {
-        assert_eq!(format_date(Lang::EnUs, not_a_date), not_a_date);
-    }
-}
-
-#[test]
 fn texts_differ_between_languages() {
     // Names that are the same in every language.
     let same = [
@@ -714,15 +593,9 @@ fn texts_differ_between_languages() {
             count: 8,
         }),
         // Unit symbols, and numbers too small to be grouped.
-        Msg::DurationSeconds(42),
-        Msg::DurationMinutes {
-            minutes: 2,
-            seconds: 13,
-        },
-        Msg::DurationHours {
-            hours: 1,
-            minutes: 5,
-        },
+        Msg::Duration(DurationMsg::Seconds { s: 42 }),
+        Msg::Duration(DurationMsg::Minutes { min: 2, s: 13 }),
+        Msg::Duration(DurationMsg::Hours { h: 1, min: 5 }),
     ];
     // Language names, written in the language they name.
     let named = |msg: &Msg| matches!(msg, Msg::Settings(SettingsMsg::Choice(ChoiceMsg::Language(language))) if language.lang().is_some());

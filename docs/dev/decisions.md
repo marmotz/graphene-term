@@ -990,7 +990,7 @@ space); a point that groups digits in the language stays a group separator. The 
 always keeps the point. The separators are read from the formatting of a seven-digit
 number, since `DecimalFormatter` does not expose its symbols. Durations
 (`notifications::format_duration`) are Fluent messages, so their numbers and units
-follow the language. `i18n::format_datetime` writes a Gregorian date and time
+follow the language. `format_datetime` (`i18n::format`) writes a Gregorian date and time
 (`FixedCalendarDateTimeFormatter`, medium date with hours and minutes), with no caller
 yet: fixing the calendar and the field set leaves the data of the others out of the
 binary. `icu_provider`'s `sync` feature makes the formatters `Sync`, as the bundles must

@@ -4,7 +4,7 @@
 
 ## Découper les gros blocs du code  ·  [overview](features/code-structure/overview.md)
 
-_tâches créées, voir [technical.md](features/code-structure/technical.md)_ — 16/17 tasks done
+_terminé — voir [technical.md](features/code-structure/technical.md)_ — 17/17 tasks done
 
 | Done | Issue | Title | Blocked by |
 |---|---|---|---|
@@ -24,7 +24,7 @@ _tâches créées, voir [technical.md](features/code-structure/technical.md)_ �
 | [x]  | [#618](https://github.com/marmotz/graphene-term/issues/618) | refactor: split the errors messages into their own i18n module | #616 |
 | [x]  | [#619](https://github.com/marmotz/graphene-term/issues/619) | refactor: split the actions messages into their own i18n module | #616 |
 | [x]  | [#620](https://github.com/marmotz/graphene-term/issues/620) | refactor: split the terminal messages into their own i18n module | #616 |
-| [ ]  | [#621](https://github.com/marmotz/graphene-term/issues/621) | refactor: move number and date formatting into i18n::format | #605 |
+| [x]  | [#621](https://github.com/marmotz/graphene-term/issues/621) | refactor: move number and date formatting into i18n::format | #605 |
 
 ## Raccourcis `Cmd` sur macOS  ·  [overview](features/macos-shortcuts/overview.md)
 
