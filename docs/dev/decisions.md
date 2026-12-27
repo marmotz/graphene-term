@@ -538,7 +538,7 @@ glyphon was used first: it handles shaping, font fallback and a glyph atlas thro
 (btop) cost 60 to 90 ms of reshaping and `prepare`. A grid needs no shaping: one cell,
 one glyph. Graphene now keeps `cosmic-text` for font loading, fallback and
 rasterization, caches one rasterized glyph per `(char, bold, italic)` and draws one
-instanced quad per glyph (see [architecture.md](architecture.md#glyphs)). Single
+instanced quad per glyph (see [architecture.md](architecture/rendering.md#glyphs)). Single
 characters are still shaped with `Shaping::Advanced` so that fallback fonts work.
 Consequence: programming-font ligatures are never drawn.
 
@@ -551,7 +551,7 @@ Combined with a rounded cell width, text drifted to the right of its background.
 Fix:
 
 - the cell width is the exact advance of `M`, not rounded;
-- each glyph is positioned at its own cell origin (see [architecture.md](architecture.md#glyphs)).
+- each glyph is positioned at its own cell origin (see [architecture.md](architecture/rendering.md#glyphs)).
 
 ### Block cursor baked into cells
 
