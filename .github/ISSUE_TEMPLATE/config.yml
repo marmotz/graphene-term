@@ -1,0 +1,6 @@
+# Blank issues stay allowed: the tasks of the backlog are created without a form.
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/marmotz/graphene-term/security/advisories/new
+    about: Report vulnerabilities privately, never in a public issue.

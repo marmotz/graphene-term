@@ -4,6 +4,9 @@ Thanks for your interest in Graphene. Bug reports, ideas and pull requests are w
 
 ## Reporting a problem
 
+Report a vulnerability privately, as described in the [security policy](SECURITY.md), never
+in a public issue.
+
 Open an [issue](https://github.com/marmotz/graphene-term/issues) with:
 
 - your system (distribution or macOS version, Wayland or X11) and Graphene's version

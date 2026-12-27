@@ -1,0 +1,49 @@
+name: Bug report
+description: Report something that does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Do not report a vulnerability here: use the
+        [private report form](https://github.com/marmotz/graphene-term/security/advisories/new).
+  - type: input
+    id: version
+    attributes:
+      label: Graphene version
+      description: Output of `graphene --version`.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Distribution or macOS version, and Wayland or X11 on Linux.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: >-
+        When relevant, run `RUST_LOG=debug graphene` from another terminal. Remove
+        passwords, tokens and other secrets first.
+      render: text

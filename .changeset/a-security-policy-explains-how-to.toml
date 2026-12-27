@@ -1,0 +1,21 @@
+type = "security"
+
+en = """
+A security policy explains how to report a vulnerability privately on GitHub. Only the latest version receives security fixes.
+"""
+
+fr = """
+Une politique de sécurité explique comment signaler une faille en privé sur GitHub. Seule la dernière version reçoit les correctifs de sécurité.
+"""
+
+es = """
+Una política de seguridad explica cómo notificar una vulnerabilidad en privado en GitHub. Solo la última versión recibe correcciones de seguridad.
+"""
+
+de = """
+Eine Sicherheitsrichtlinie erklärt, wie eine Schwachstelle vertraulich auf GitHub gemeldet wird. Nur die neueste Version erhält Sicherheitskorrekturen.
+"""
+
+it = """
+Una politica di sicurezza spiega come segnalare una vulnerabilità in privato su GitHub. Solo l'ultima versione riceve le correzioni di sicurezza.
+"""
