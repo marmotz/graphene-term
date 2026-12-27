@@ -3,6 +3,7 @@
 mod application;
 mod assistant_panel;
 mod attach;
+mod banners;
 mod clipboard_policy;
 mod control;
 mod geometry;
@@ -53,8 +54,7 @@ use winit::window::Window;
 use crate::config::LinksConfig;
 use crate::config::rules::Rule;
 use crate::config::{
-    NotPrivateDir, NotificationsConfig, OnClose, ProgramWrite, SnippetsConfig, SshConfig,
-    ThemeConfig,
+    NotificationsConfig, OnClose, ProgramWrite, SnippetsConfig, SshConfig, ThemeConfig,
 };
 use crate::easter_eggs::{honeycomb::Honeycomb, konami::KonamiDetector, special_days::Decoration};
 use crate::help::HelpPanel;
@@ -69,7 +69,6 @@ use crate::platform::notifications::backend::Notifier;
 use crate::platform::notifications::limit::Bucket;
 use crate::platform::taskbar::Taskbar;
 use crate::renderer::Renderer;
-use crate::renderer::banner::{Banner, RestartBanner, SshUnsupported, UpdateBanner};
 use crate::renderer::chrome::command_palette::CommandPalette;
 use crate::renderer::chrome::context_menu::ContextMenu;
 use crate::renderer::chrome::dialog::{ConfirmClose, GuardRequest, SshModeRequest};
@@ -306,32 +305,12 @@ struct Session {
     font_wheel_accumulator: f64,
     /// Title last applied to the window.
     window_title: String,
-    /// Configuration error banner; `None` once dismissed or without error.
-    config_banner: Option<Banner>,
-    /// What shows of the last snippet or hint refused for its hidden characters; shown by
-    /// a banner until closed or until another one is inserted.
-    refused_text: Option<String>,
-    /// The last `ssh` host without command blocks, shown by a banner until closed.
-    ssh_unsupported: Option<SshUnsupported>,
-    /// The version of the last tmux too old for its control mode, `None` inside when it is
-    /// unreadable; shown by a banner until closed.
-    tmux_too_old: Option<Option<String>>,
+    /// The banners at the top of the window.
+    banners: banners::Banners,
     /// The cards of the tmux control panes as drawn last, for the mouse.
     tmux_cards_drawn: Vec<TmuxCardLayout>,
     /// The control pane of the tmux tab under the mouse, whose tooltip shows.
     hovered_tmux_tab: Option<PaneId>,
-    /// Whether the banner saying that the programs stop with the window shows: the
-    /// panes run in this process, and the user did not close it.
-    local_banner: bool,
-    /// Runtime folder whose refusal made the panes run in this process, named by that
-    /// banner.
-    runtime_refusal: Option<NotPrivateDir>,
-    /// Banner of a newer version installed while this process runs.
-    restart_banner: RestartBanner,
-    /// Update banner: the newer release reported by the check thread.
-    update: UpdateBanner,
-    /// Tag the user just chose to ignore, forwarded to the update check thread.
-    ignored_tag: Option<String>,
     lang: Lang,
     /// Edge of the window the tab bar sits on.
     /// `profiles.default`: the profile of the panes opened without one.

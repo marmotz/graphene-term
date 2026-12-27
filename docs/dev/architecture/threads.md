@@ -136,7 +136,7 @@ Renderer::render(pane frames, interface rects)
   version log (`Session::show_changelog`).
 - Snippets (`app/overlays.rs`, `Session::insert_untyped`) and the Insert action of the
   hints (`app/hints.rs`) go through `Session::accept_untyped` (`app/copy_paste.rs`): a
-  text holding hidden characters reaches no pane and `Session.refused_text` holds its
+  text holding hidden characters reaches no pane and `Session.banners.refused_text` holds its
   `hidden::excerpt`, shown by `Shown::Refused` until closed or until another one is
   inserted. The clipboard is not checked.
 - Text from outside (clipboard, primary selection, the hint insert) goes through
@@ -165,7 +165,7 @@ Renderer::render(pane frames, interface rects)
   gathered in the `OpenLinks` variant of the guard dialog, never opened over another
   overlay and closed with its pane. `DialogLayout::guard` folds the escaped addresses
   (`dialog::guard::fold_addresses`) to the width and height of the window.
-- Banners stack in the order of `banner::Shown`. `Session.ssh_unsupported` holds the last
+- Banners stack in the order of `banner::Shown`. `Session.banners.ssh_unsupported` holds the last
   `ssh` host without command blocks (`Shown::Ssh`, after the configuration errors), with
   the reason sent by the bootstrap script; only its "×" closes it.
 - The update banner shows once the configuration error banner is gone. Its click
@@ -185,7 +185,7 @@ Renderer::render(pane frames, interface rects)
   version when it is strictly newer than the process, else `None`. A version that cannot
   be read (a file being written) is read again at the next check; one that was read is
   not, until the file changes again.
-- `Session.restart_banner` (`RestartBanner`) shows that version; `None` withdraws it. Its
+- `Session.banners.restart` (`RestartBanner`) shows that version; `None` withdraws it. Its
   "Restart" calls `Session::restart`, which sets what the next process reopens
   (`Session.restart`, a `restart::Reopen`) and leaves the event loop:
   - on the multiplexing server, `Reopen::Attach` with the server window

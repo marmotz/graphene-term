@@ -1,14 +1,11 @@
-//! Geometry of a session window: banner, tab bar, pane bars and what lies under the mouse.
+//! Geometry of a session window: tab bar, pane bars and what lies under the mouse.
 
 use std::time::Instant;
 
 use alacritty_terminal::term::color::Colors;
-use winit::event_loop::ActiveEventLoop;
 
 use crate::easter_eggs::special_days;
-use crate::platform::opener;
 use crate::renderer::UiFont;
-use crate::renderer::banner::{BannerHit, BannerLayout, ConfigAction, Shown, UpdateEffect};
 use crate::renderer::chrome::pane_bar::{self, PaneBarHit, PaneBarLayout};
 use crate::renderer::chrome::search_bar::{SearchBarHit, SearchBarLayout};
 use crate::renderer::chrome::tab_bar::{self, TabBarLayout, UiMetrics};
@@ -20,86 +17,13 @@ use crate::terminal::progress::ProgressColors;
 use crate::workspace::tree::{Geometry, Layout};
 use crate::workspace::{DIVIDER_THICKNESS, Tab};
 
-use super::{DEFAULT_TITLE, Drag, Session, SettingsRequest};
+use super::{DEFAULT_TITLE, Drag, Session};
 
 impl Session {
-    /// Banners shown at the top of the window, top to bottom: the configuration errors,
-    /// the text refused for its hidden characters, the host without command blocks, the
-    /// tmux too old, the programs that stop with the window, the newer version installed,
-    /// then the update notice.
-    pub(super) fn shown_banners(&self) -> Vec<Shown> {
-        Shown::all(
-            self.config_banner.as_ref(),
-            self.refused_text.as_deref(),
-            self.ssh_unsupported.as_ref(),
-            self.tmux_too_old.as_ref(),
-            self.local_banner,
-            self.runtime_refusal.as_ref(),
-            &self.restart_banner,
-            &self.update,
-            self.lang,
-        )
-    }
-
-    /// Places `shown` in pixels, stacked from the top of the window.
-    pub(super) fn banner_layouts(&self, shown: &[Shown]) -> Vec<BannerLayout> {
-        let width = self.window.inner_size().width as f32;
-        let banners: Vec<_> = shown.iter().map(|shown| shown.banner().clone()).collect();
-        BannerLayout::stack(&banners, self.renderer.cell_size(), width)
-    }
-
     /// The window below the banner strip and left of the side panels: where the tab bar
     /// and the panes are laid out.
     pub(super) fn chrome_area(&self) -> Rect {
         self.side_layout().terminal
-    }
-
-    /// Handles a left press on a banner, before any selection. Returns whether a banner
-    /// took it.
-    pub(super) fn banner_press(&mut self, event_loop: &ActiveEventLoop) -> bool {
-        let shown = self.shown_banners();
-        let layouts = self.banner_layouts(&shown);
-        let (x, y) = (self.mouse_position.x as f32, self.mouse_position.y as f32);
-        let Some((shown, hit)) = shown
-            .into_iter()
-            .zip(layouts)
-            .find_map(|(shown, layout)| layout.hit(x, y).map(|hit| (shown, hit)))
-        else {
-            return false;
-        };
-        match (shown, hit) {
-            (Shown::Config(banner), hit) => match banner.config_press(hit) {
-                Some(ConfigAction::View) => {
-                    self.settings_requested = Some(SettingsRequest::Open);
-                    self.config_banner = None;
-                }
-                Some(ConfigAction::Close) => self.config_banner = None,
-                None => {}
-            },
-            (Shown::Refused(_), BannerHit::Action(_)) => self.refused_text = None,
-            (Shown::Refused(_), BannerHit::Body) => {}
-            (Shown::Ssh(_), BannerHit::Action(_)) => self.ssh_unsupported = None,
-            (Shown::Ssh(_), BannerHit::Body) => {}
-            (Shown::Tmux(_), BannerHit::Action(_)) => self.tmux_too_old = None,
-            (Shown::Tmux(_), BannerHit::Body) => {}
-            (Shown::Local(_), BannerHit::Action(_)) => self.local_banner = false,
-            (Shown::Local(_), BannerHit::Body) => {}
-            (Shown::Restart(_), BannerHit::Action(index)) => {
-                if self.restart_banner.press(index) {
-                    self.restart(event_loop);
-                }
-            }
-            (Shown::Restart(_), BannerHit::Body) => {}
-            (Shown::Update(_), BannerHit::Action(index)) => match self.update.press(index) {
-                Some(UpdateEffect::Open(url)) => opener::open(&url),
-                Some(UpdateEffect::Ignore(tag)) => self.ignored_tag = Some(tag),
-                None => {}
-            },
-            (Shown::Update(_), BannerHit::Body) => {}
-        }
-        // The banner may be gone: the panes take its strip back.
-        self.relayout();
-        true
     }
 
     /// Sizes of the interface text in `font`.

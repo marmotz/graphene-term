@@ -52,6 +52,8 @@ src/
                      reload
     attach.rs        a detached window taken back (layout rebuilt, panes attached), the others
                      reopened with --attach, the layout kept on the server
+    banners.rs       the banners at the top of the window (`Banners`): which show, their layout
+                     and their clicks
     clipboard_policy.rs  what a program's clipboard write (OSC 52) does, pure: written,
                      asked, or refused
     control.rs       remote control: the actions the server asks for `graphene ctl` (open, split,
@@ -68,7 +70,7 @@ src/
                      the egui layer (view.rs, pure)
     file_drop.rs     a file dropped on the window: ignored, attached to the assistant or its
                      quoted path pasted in the terminal (routing and quoting pure)
-    geometry.rs      banner, tab bar, pane bars and what lies under the mouse
+    geometry.rs      tab bar, pane bars and what lies under the mouse
     hints.rs         the hint mode (`HintState`): entering it, its keys, its action menu and what
                      the menu does
     assistant_panel.rs  assistant panel: opened and closed, keyboard focus, locality asked off

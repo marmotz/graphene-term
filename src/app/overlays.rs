@@ -700,7 +700,7 @@ impl Session {
 
     pub(super) fn show_config_error(&mut self, error: ConfigError) {
         log::warn!("{}", error.text(Lang::EnUs));
-        self.config_banner = Banner::config_errors(std::slice::from_ref(&error), self.lang);
+        self.banners.config = Banner::config_errors(std::slice::from_ref(&error), self.lang);
         self.relayout();
     }
 

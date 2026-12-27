@@ -204,8 +204,8 @@ impl Session {
         if let Err(error) = connection.create_window(None) {
             log::warn!("programs run in the window: {error}");
             self.host = Host::Local;
-            self.local_banner = true;
-            self.runtime_refusal = config::runtime_dir_refusal();
+            self.banners.local = true;
+            self.banners.runtime_refusal = config::runtime_dir_refusal();
         }
         let id = self.workspace.allocate_id();
         let (spec, profile) = launch_spec(

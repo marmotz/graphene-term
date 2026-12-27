@@ -108,7 +108,7 @@ impl App {
         );
         self.config_banner = banner.clone();
         if let Some(session) = self.session.as_mut() {
-            session.config_banner = banner;
+            session.banners.config = banner;
             session.relayout();
         }
     }

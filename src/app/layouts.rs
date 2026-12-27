@@ -317,7 +317,7 @@ impl Session {
         for error in errors {
             log::warn!("{}", error.text(Lang::EnUs));
         }
-        self.config_banner = Banner::config_errors(errors, self.lang);
+        self.banners.config = Banner::config_errors(errors, self.lang);
         self.relayout();
     }
 }

@@ -2,6 +2,7 @@
 
 use super::SettingsRequest;
 use super::assistant_panel::AssistantUi;
+use super::banners::Banners;
 use super::hints::HintState;
 use super::hover::Hover;
 use std::path::PathBuf;
@@ -35,7 +36,7 @@ use crate::perf;
 use crate::platform::notifications::limit::Bucket;
 use crate::platform::notifications::{self, Badge};
 use crate::quick_terminal::QuickCommand;
-use crate::renderer::banner::{self, Banner, BannerLayout, RestartBanner, UpdateBanner};
+use crate::renderer::banner::{self, Banner, BannerLayout};
 use crate::renderer::chrome::dialog::Target;
 use crate::renderer::chrome::pane_bar;
 use crate::renderer::chrome::tab_bar::UiMetrics;
@@ -430,8 +431,12 @@ impl App {
             proxy: self.proxy.clone(),
             term_config: self.config.term_config(),
             triggers: Triggers::default().updated(&self.config.triggers, lang),
-            local_banner: host.is_local(),
-            runtime_refusal: host.is_local().then(config::runtime_dir_refusal).flatten(),
+            banners: Banners {
+                config: self.config_banner.clone(),
+                local: host.is_local(),
+                runtime_refusal: host.is_local().then(config::runtime_dir_refusal).flatten(),
+                ..Banners::default()
+            },
             host,
             renderer,
             workspace,
@@ -468,16 +473,9 @@ impl App {
             bookmark_name_clicks: ClickTracker::default(),
             font_wheel_accumulator: 0.0,
             window_title: title,
-            config_banner: self.config_banner.clone(),
-            refused_text: None,
-            ssh_unsupported: None,
-            tmux_too_old: None,
             tmux_cards_drawn: Vec::new(),
             hovered_tmux_tab: None,
-            restart_banner: RestartBanner::default(),
             server_lost: false,
-            update: UpdateBanner::default(),
-            ignored_tag: None,
             lang,
             default_profile: self.config.profiles.default.clone(),
             rules: self.config.profiles.rules.clone(),
@@ -1079,7 +1077,7 @@ impl ApplicationHandler<UserEvent> for App {
                     log::info!("Graphene {version} is installed, this process runs an older one");
                 }
                 if let Some(session) = self.session.as_mut() {
-                    session.restart_banner.set(version);
+                    session.banners.restart.set(version);
                     // The banner may show or hide: the panes make room for it.
                     session.relayout();
                 }
@@ -1137,7 +1135,7 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::Control(command) => session.control(command, self.mode, event_loop),
             UserEvent::Watching(watching) => session.set_watched(watching, self.mode),
             UserEvent::Update(release) => {
-                session.update.set(release);
+                session.banners.update.set(release);
                 // The banner may show or hide: the panes make room for it.
                 session.relayout();
             }
@@ -1303,7 +1301,7 @@ impl App {
             WindowEvent::CursorLeft { .. } => session.cursor_left(),
             WindowEvent::MouseInput { state, button, .. } => {
                 session.mouse_input(state, button, event_loop);
-                if let Some(tag) = session.ignored_tag.take() {
+                if let Some(tag) = session.banners.ignored_tag.take() {
                     self.update_checker.ignore(&tag);
                 }
             }

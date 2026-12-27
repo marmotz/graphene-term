@@ -4,7 +4,7 @@
 
 ## Découper les gros blocs du code  ·  [overview](features/code-structure/overview.md)
 
-_tâches créées, voir [technical.md](features/code-structure/technical.md)_ — 6/17 tasks done
+_tâches créées, voir [technical.md](features/code-structure/technical.md)_ — 7/17 tasks done
 
 | Done | Issue | Title | Blocked by |
 |---|---|---|---|
@@ -14,7 +14,7 @@ _tâches créées, voir [technical.md](features/code-structure/technical.md)_ �
 | [x]  | [#608](https://github.com/marmotz/graphene-term/issues/608) | refactor: keep a single physical letter key table | #605 |
 | [x]  | [#609](https://github.com/marmotz/graphene-term/issues/609) | refactor: group the Hover state of Session | #605 |
 | [x]  | [#610](https://github.com/marmotz/graphene-term/issues/610) | refactor: group the HintState state of Session | #605 |
-| [ ]  | [#611](https://github.com/marmotz/graphene-term/issues/611) | refactor: group the Banners state of Session | #605 |
+| [x]  | [#611](https://github.com/marmotz/graphene-term/issues/611) | refactor: group the Banners state of Session | #605 |
 | [ ]  | [#612](https://github.com/marmotz/graphene-term/issues/612) | refactor: group the TmuxUi state of Session | #605 |
 | [ ]  | [#613](https://github.com/marmotz/graphene-term/issues/613) | refactor: move the assistant state and methods into AssistantUi | #605 |
 | [ ]  | [#614](https://github.com/marmotz/graphene-term/issues/614) | refactor: split the window draw into named steps | #605 |

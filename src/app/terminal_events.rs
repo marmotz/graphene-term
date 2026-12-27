@@ -84,7 +84,7 @@ impl Session {
                     self.refresh_title();
                 }
                 if let Some(unsupported) = unsupported {
-                    self.ssh_unsupported = Some(unsupported);
+                    self.banners.ssh_unsupported = Some(unsupported);
                     // The banner takes a strip above the panes.
                     self.relayout();
                 }

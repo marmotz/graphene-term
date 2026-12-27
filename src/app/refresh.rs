@@ -278,7 +278,7 @@ impl Session {
         self.links.clone_from(&new.links);
         self.hints.config.clone_from(&new.hints);
         self.update_hover(true);
-        self.config_banner = banner;
+        self.banners.config = banner;
         // A changed cursor style shows at once, visible.
         self.reset_blink();
         self.relayout();

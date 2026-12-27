@@ -151,7 +151,7 @@ programs run in it rather than in the multiplexing server (`Shown::Local`, close
 its "×"), then the one of a newer version installed (`Shown::Restart`), then the update
 banner, which leaves out a release already installed (at most seven, one per kind; closing
 one leaves the others). When `config::runtime_dir_refusal` tells that the
-runtime folder is refused (`Session.runtime_refusal`), the `Shown::Local` one names the folder
+runtime folder is refused (`Session.banners.runtime_refusal`), the `Shown::Local` one names the folder
 and the reason (`Msg::LocalProgramsRefused`), the path last since the end is what a
 narrow window cuts.
 

@@ -343,7 +343,7 @@ impl Session {
                 }
                 Step::TooOld(version) => {
                     log::warn!("tmux is too old for its control mode: {version:?}");
-                    self.tmux_too_old = Some(version);
+                    self.banners.tmux_too_old = Some(version);
                     // The banner takes a strip above the panes.
                     self.relayout();
                 }

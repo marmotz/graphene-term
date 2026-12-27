@@ -222,7 +222,7 @@ the window, once, in `spawn_workspace` (alongside the GPU setup), and kept in
 - **Fallback** (`Host::Local`): no runtime folder, no path to the binary, the server
   unreachable after 1 s, an unexpected answer, or a server of a newer version
   (`semver` against `update::current_version`). The panes
-  then run on a local `PtyLoop` as before, and `Session.local_banner` shows
+  then run on a local `PtyLoop` as before, and `Session.banners.local` shows
   `Shown::Local` ("Programs in this window will stop when it closes", after the
   configuration error banner, before the update banner) until its "×" is clicked. A
   refused runtime folder is named in it (see [Banner](rendering.md#banner)).
