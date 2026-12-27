@@ -8,6 +8,8 @@ Un tema fissa i colori del terminale (testo, sfondo, cursore, selezione, i 16 co
 ANSI) e dell'interfaccia di Graphene (barra delle schede, bordi dei riquadri, tavolozza
 dei comandi, avvisi).
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 - [Scegliere un tema](#scegliere-un-tema)
 - [Temi integrati](#temi-integrati)
 - [Seguire la modalità chiara/scura del sistema](#seguire-la-modalità-chiarascura-del-sistema)

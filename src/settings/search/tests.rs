@@ -1,5 +1,6 @@
 use super::*;
 use crate::config::Config;
+use crate::input::platform::Platform;
 use crate::settings::model::LoadErrors;
 use crate::theme::appearance::Appearance;
 
@@ -8,6 +9,7 @@ fn model(text: &str) -> SettingsModel {
     let (config, errors) = Config::parse(text, &Config::default(), file);
     assert_eq!(errors, vec![]);
     SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark)
+        .with_platform(Platform::Linux)
 }
 
 fn search(model: &SettingsModel, lang: Lang, typed: &str) -> Matches {
@@ -361,4 +363,25 @@ fn a_text_found_nowhere_gives_nothing() {
     let found = search(&model(""), Lang::EnUs, "zzzz");
     assert!(found.is_empty());
     assert_eq!(found.first(), None);
+}
+
+#[test]
+fn a_mac_mode_key_is_found_by_its_symbols_and_by_its_file_form() {
+    let file = std::path::Path::new("/tmp/keybindings.toml");
+    let text = "[modes.git]\n\"Cmd+K\" = \"new_tab\"\n";
+    let (tables, errors, _) = Config::parse_keybindings(text, &Config::default(), file);
+    assert!(errors.is_empty(), "{errors:?}");
+    let config = Config {
+        modes: tables.modes,
+        ..Config::default()
+    };
+    let model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark)
+        .with_platform(Platform::Mac);
+    for typed in ["\u{2318}K", "cmd+k"] {
+        let found = search(&model, Lang::EnUs, typed);
+        assert!(
+            targets(&found, SettingsSection::Keyboard).contains(&Target::Mode("git".to_owned())),
+            "{typed}"
+        );
+    }
 }

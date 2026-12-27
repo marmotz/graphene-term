@@ -1,3 +1,4 @@
+use crate::input::platform::Platform;
 use std::collections::BTreeMap;
 
 use super::*;
@@ -8,7 +9,7 @@ fn keys(config: &[(&str, &str)]) -> Keybindings {
         .iter()
         .map(|&(key, action)| (key.to_owned(), action.to_owned()))
         .collect();
-    Keybindings::new(&config)
+    Keybindings::for_platform(Platform::Linux, &config, &Default::default())
 }
 
 #[test]

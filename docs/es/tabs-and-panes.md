@@ -7,6 +7,8 @@
 Una ventana contiene pestañas, y cada pestaña se puede dividir en paneles, cada uno con
 su propio shell.
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 - [Pestañas](#pestañas)
 - [Paneles](#paneles)
 - [Barra de título del panel](#barra-de-título-del-panel)
@@ -123,10 +125,10 @@ el mismo atajo otra vez la detiene. Cada panel trata las teclas según su propio
 (prompt, programa en ejecución). Los atajos de Graphene nunca se difunden: solo actúan
 sobre el panel activo. La difusión continúa mientras un panel está ampliado.
 
-`Ctrl`+clic en un panel (o en su barra de título) lo añade al conjunto de difusión o lo
+`Ctrl`+clic (`Cmd` en macOS) en un panel (o en su barra de título) lo añade al conjunto de difusión o lo
 quita, sin darle el foco. El primer `Ctrl`+clic también añade el panel activo, así que la
 difusión empieza entre los dos paneles; sobre un enlace, `Ctrl`+clic sigue abriendo el
-enlace. `Ctrl`+arrastrar sigue haciendo una selección rectangular, salvo donde la
+enlace. `Ctrl`+arrastrar (`Option` en macOS) sigue haciendo una selección rectangular, salvo donde la
 aplicación captura el ratón.
 
 La barra de título de un panel del conjunto se dibuja en el color de tema
@@ -185,6 +187,9 @@ distinto del shell (un editor, incluido el [abierto desde una ruta](images-and-l
 programa. Cuando solo se ejecuta el shell, se cierra al instante. En macOS, el cierre
 solo pregunta en una ventana sin el aviso descrito abajo; en una ventana con él, el
 cierre nunca pregunta.
+
+En macOS, la entrada **Quit** del menú de aplicación hace lo mismo que cerrar la ventana.
+Salir desde el Dock, o al cerrar la sesión, no pregunta nada.
 
 Cuando el shell de un panel termina (`exit`, `Ctrl+D`), el panel se cierra; cuando se
 cierra el último panel de la ventana, Graphene se cierra.

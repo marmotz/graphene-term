@@ -4,6 +4,8 @@
 
 # Loslegen
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 ## Erster Start
 
 Starten Sie **Graphene Term** aus dem Anwendungsmenü, oder führen Sie `graphene` in

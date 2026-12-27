@@ -4,6 +4,8 @@
 
 # Primi passi
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 ## Primo avvio
 
 Avvia **Graphene Term** dal menu delle applicazioni, oppure esegui `graphene` da un

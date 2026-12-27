@@ -8,6 +8,8 @@ Der Assistent beantwortet Fragen neben dem Terminal, mit dem Modell deiner Wahl.
 optional und standardmäßig ausgeschaltet: Solange er aus ist, erscheint außerhalb der
 Einstellungen nichts von ihm, und es wird nie etwas gesendet.
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 - [Einschalten](#einschalten)
 - [Das Panel](#das-panel)
 - [Von einem Block aus](#von-einem-block-aus)

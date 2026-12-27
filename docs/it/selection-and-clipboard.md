@@ -4,6 +4,8 @@
 
 # Selezione e appunti
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 - [Selezionare con il mouse](#selezionare-con-il-mouse)
 - [Copiare](#copiare)
 - [Cosa viene copiato](#cosa-viene-copiato)
@@ -13,20 +15,20 @@
 
 ## Selezionare con il mouse
 
-| Per fare questo                  | Con                                          |
-|----------------------------------|----------------------------------------------|
-| Selezionare del testo            | Trascinare con il tasto sinistro             |
-| Selezionare una parola           | Doppio clic                                  |
-| Selezionare una riga intera      | Triplo clic                                  |
-| Selezionare un rettangolo (colonne) | `Ctrl` + trascinare con il tasto sinistro |
-| Estendere la selezione           | `Shift` + clic sinistro                      |
+| Per fare questo                     | Con                                                           |
+|-------------------------------------|---------------------------------------------------------------|
+| Selezionare del testo               | Trascinare con il tasto sinistro                              |
+| Selezionare una parola              | Doppio clic                                                   |
+| Selezionare una riga intera         | Triplo clic                                                   |
+| Selezionare un rettangolo (colonne) | `Ctrl` + trascinare con il tasto sinistro (`Option` su macOS) |
+| Estendere la selezione              | `Shift` + clic sinistro                                       |
 
 - Trascinare oltre il bordo superiore o inferiore di un riquadro lo fa scorrere.
 - Cosa conta come parola per un doppio clic è fissato da `word_separators` nella
   [configurazione](configuration.md#selection). Per impostazione predefinita un URL o
   un `host:port` è una sola parola.
 - Per selezionare un [blocco di comando](command-blocks.md#selezionare-un-blocco)
-  intero, fai clic sulla sua barra di stato; `Shift` o `Ctrl` + clic ne seleziona più di uno.
+  intero, fai clic sulla sua barra di stato; `Shift` o `Ctrl` + clic (`Cmd` su macOS) ne seleziona più di uno.
 - La selezione resta mentre il programma ridisegna lo stesso testo; viene annullata
   quando digiti, quando incolli, o quando il testo selezionato cambia.
 
@@ -155,9 +157,9 @@ schermo, i clic, i trascinamenti e la rotella vanno al programma, non a Graphene
 
 - Tieni premuto `Shift` per selezionare, estendere o fare clic destro comunque come al
   solito.
-- Per aprire lì un [link](images-and-links.md#link-cliccabili), fai `Ctrl` + clic su di
+- Per aprire lì un [link](images-and-links.md#link-cliccabili), fai `Ctrl` + clic (`Cmd` su macOS) su di
   esso.
-- `Ctrl` + rotella cambia sempre la dimensione del carattere del riquadro, non va mai
+- `Ctrl` + rotella (`Cmd` su macOS) cambia sempre la dimensione del carattere del riquadro, non va mai
   al programma.
 - In un programma a schermo intero che non usa il mouse (`less`, `man`...), la rotella
   fa scorrere il programma inviandogli tasti freccia.

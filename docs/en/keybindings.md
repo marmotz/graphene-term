@@ -4,10 +4,11 @@
 
 Every action below has a default shortcut, and every shortcut can be changed. The
 [command palette](tabs-and-panes.md#command-palette) (`Ctrl+Shift+P`) lists all actions
-with their current shortcut. The same shortcuts are used on Linux and macOS (with
-`Ctrl`, not `Cmd`).
+with their current shortcut. Linux uses `Ctrl`,
+macOS uses `Cmd`: see [macOS shortcuts](#macos-shortcuts).
 
 - [Default shortcuts](#default-shortcuts)
+- [macOS shortcuts](#macos-shortcuts)
 - [Text fields](#text-fields)
 - [Cheat sheet](#cheat-sheet)
 - [Changing shortcuts](#changing-shortcuts)
@@ -22,6 +23,8 @@ Shortcuts that only work while editing the command line are on the
 
 ## Default shortcuts
 
+These are the shortcuts of Linux; macOS has [its own](#macos-shortcuts).
+
 ### Clipboard
 
 | Keys                                  | Action                                     |
@@ -32,15 +35,15 @@ Shortcuts that only work while editing the command line are on the
 
 ### Scrolling and font size
 
-| Keys                                | Action                                                     |
-|-------------------------------------|------------------------------------------------------------|
-| `Shift+PageUp` / `Shift+PageDown`   | Scroll up / down a page (the last block clicked, or the history) |
-| `Shift+Home` / `Shift+End`          | Top / bottom of the history                                |
-| `Ctrl+=` or `Ctrl++`                | Bigger font in the active pane                             |
-| `Ctrl+-` or `Ctrl+_`                | Smaller font in the active pane                            |
-| `Ctrl+0`                            | Active pane back to the configured font size               |
-| `Ctrl+Shift+0`                      | Every pane back to the configured font size                |
-| `Ctrl` + mouse wheel                | Bigger / smaller font in the pane under the mouse          |
+| Keys                                  | Action                                                           |
+|---------------------------------------|------------------------------------------------------------------|
+| `Shift+PageUp` / `Shift+PageDown`     | Scroll up / down a page (the last block clicked, or the history) |
+| `Shift+Home` / `Shift+End`            | Top / bottom of the history                                      |
+| `Ctrl+=` or `Ctrl++`                  | Bigger font in the active pane                                   |
+| `Ctrl+-` or `Ctrl+_`                  | Smaller font in the active pane                                  |
+| `Ctrl+0`                              | Active pane back to the configured font size                     |
+| `Ctrl+Shift+0`                        | Every pane back to the configured font size                      |
+| `Ctrl` + mouse wheel (`Cmd` on macOS) | Bigger / smaller font in the pane under the mouse                |
 
 Each pane has its own font size. A split starts at the size of the pane it comes from, a
 new tab at the configured size.
@@ -120,6 +123,50 @@ are the same shortcuts as the digit row.
 | `Ctrl+Shift+?`  | [Cheat sheet of the shortcuts](#cheat-sheet) |
 | `Ctrl+Shift+Q`  | Quit Graphene              |
 
+## macOS shortcuts
+
+On macOS the `Cmd` shortcuts replace the `Ctrl` ones: the `Ctrl` keys they used go to the program running in the terminal. In `keybindings.toml` they are written with `Cmd` (`Cmd+Shift+P`); you can put the `Ctrl` shortcuts back there. `Cmd` is the Command key and `Alt` the Option key. `Copy`, `Paste`, `Shift+Insert` and the scrolling keys are kept.
+
+| Keys | Action |
+|---|---|
+| `Cmd+C`, `Copy` | Copy the selection to the clipboard |
+| `Cmd+V`, `Shift+Insert`, `Paste` | Paste |
+| `Cmd+Shift+Space` | Label the targets on screen ([hints](hints.md)) |
+| `Shift+PageUp` / `Shift+PageDown`, `Shift+Home` / `Shift+End` | Scroll a page, or to the top / bottom of the history |
+| `Cmd+=` / `Cmd++`, `Cmd+-` / `Cmd+_` | Bigger / smaller font in the active pane |
+| `Cmd+0`, `Cmd+Shift+0` | Active pane / every pane back to the configured font size |
+| `Cmd+Shift+Up` / `Cmd+Shift+Down` | Select the previous / next command block |
+| `Cmd+Alt+C`, `Cmd+Alt+O` | Copy the command / the output of the blocks |
+| `Cmd+Alt+S` | Export the blocks |
+| `Cmd+Shift+Z`, `Cmd+Alt+Z` | Fold / unfold the blocks, or all finished blocks |
+| `Cmd+Shift+M`, `Cmd+Alt+B` | Bookmark a block; list the bookmarked blocks |
+| `Cmd+Shift+Alt+Up` / `Cmd+Shift+Alt+Down` | Select the previous / next bookmarked block |
+| `Cmd+Shift+J` | Structured view of a block, or its text |
+| `Cmd+F` | Search the history |
+| `Cmd+D`, `Cmd+Shift+D` | Split the pane, new pane on the right / below |
+| `Cmd+W`, `Cmd+Alt+W` | Close the pane / the tab |
+| `Cmd+Alt+Left` / `Right` / `Up` / `Down` | Focus the pane in that direction |
+| `Ctrl+Cmd+Left` / `Right` / `Up` / `Down` | Resize the pane toward that direction |
+| `Cmd+]` / `Cmd+[` | Next / previous pane |
+| `Cmd+Shift+Enter` | Zoom the pane to the whole tab, or back |
+| `Cmd+Alt+I` | Broadcast input to every pane of the tab, or stop |
+| `Cmd+T` | New tab |
+| `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
+| `Cmd+1` ... `Cmd+9` | Go to tab 1 to 9 |
+| `Cmd+Shift+P`, `Cmd+Shift+S` | Command palette; [snippets](snippets.md) |
+| `Cmd+,` | Settings tab |
+| `Cmd+Shift+F1`, `Cmd+?` | Help panel; cheat sheet of the shortcuts |
+| `Cmd+Shift+A` | Assistant panel, when on |
+| `Cmd+Q` | Quit Graphene |
+
+`Cmd+H` and `Cmd+Alt+H` belong to the application menu of macOS. **Quit** in that menu closes the window like its close button, with the same [confirmation](tabs-and-panes.md#closing-and-confirmation); it shows no shortcut, `Cmd+Q` following your shortcuts. `Cmd+1` to `Cmd+9` and `Cmd+0` use the digit row on any layout. The [text fields](#text-fields) and the [input editor](input-editor.md#shortcuts-on-macos) use the editing keys of macOS. With the mouse, `Cmd` replaces `Ctrl`: `Cmd` + click opens a link where a program uses the mouse, adds or removes a block from the selection, or a pane from the broadcast set, and `Cmd` + wheel changes the font size. `Alt` (Option) + drag selects a rectangle; an `Alt` + click without a drag does not move the cursor of the prompt. `Ctrl` with the mouse is no longer a command of Graphene.
+
+On screen (command palette, menus, settings, key help, tips and cheat sheet), Graphene
+shows these shortcuts with the symbols printed on Mac keyboards, for Control, Option, Shift
+and Command, in that order and without `+`, and the arrows as arrow signs. The filter of
+the cheat sheet accepts both forms: the symbols or `Cmd+T`. `keybindings.toml` is always
+written with the names (`Cmd+Shift+P`), never with the symbols.
+
 ## Text fields
 
 The field of the [command palette](tabs-and-panes.md#command-palette), of the box that
@@ -137,6 +184,15 @@ selection of the terminal when nothing is selected in the field.
 - `Ctrl+C`, `Ctrl+X`, `Ctrl+V` and your copy and paste shortcuts (`Ctrl+Shift+C`,
   `Ctrl+Shift+V`) copy, cut and paste. Without a selection, copying and cutting leave the
   clipboard as it is.
+
+On macOS, the editing keys are those of the system, and the `Ctrl` keys do nothing
+special:
+
+- `Cmd+A`, `Cmd+C`, `Cmd+X` and `Cmd+V` select everything, copy, cut and paste.
+- `Alt` (Option) with `Left` / `Right` moves by word, and with `Backspace` / `Delete`
+  erases a word.
+- `Cmd+Left` / `Cmd+Right` and `Cmd+Up` / `Cmd+Down` go to the start and the end.
+- `Shift` with these arrows selects.
 
 ## Cheat sheet
 
@@ -156,6 +212,8 @@ it from the command palette.
 
 `Ctrl+Shift+?` is written `Ctrl+?` in `keybindings.toml` and in the command palette:
 `Shift` is part of typing `?` (`Shift+/` in QWERTY, `Shift+,` in AZERTY).
+
+On macOS the cheat sheet opens with `Cmd+?`.
 
 ## Changing shortcuts
 
@@ -203,7 +261,7 @@ settings: see [Profiles and layouts](profiles-and-layouts.md#shortcuts-palette-a
 
 A shortcut is zero or more modifiers joined with `+`, then a key:
 
-- **Modifiers**: `Ctrl`, `Shift`, `Alt`, `Super`.
+- **Modifiers**: `Ctrl`, `Shift`, `Alt`, `Super` (`Cmd` is another name for it: the Command key on macOS).
 - **Key**: one character (`T`, `5`, `,`, `+`), or a key name:
   `Left`, `Right`, `Up`, `Down`, `PageUp`, `PageDown`, `Home`, `End`, `Insert`,
   `Delete`, `Backspace`, `Tab`, `Enter`, `Escape`, `Space`, `F1` to `F24`, `Copy`,
@@ -216,7 +274,7 @@ Rules:
 - For a character other than a letter, `Shift` is ignored, because your keyboard
   layout already uses it to type the character: write `"Ctrl++"`, not
   `"Ctrl+Shift+="`.
-- `Alt` + a digit matches the digit row on any keyboard layout.
+- `Alt` or `Cmd` (`Super`) + a digit matches the digit row on any keyboard layout.
 - On a keyboard layout without Latin letters (Cyrillic, Greek...), a letter shortcut
   matches the key where that letter is on a US keyboard.
 

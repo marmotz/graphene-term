@@ -178,6 +178,9 @@ pub(super) fn earliest(a: Option<Instant>, b: Option<Instant>) -> Option<Instant
 }
 
 pub struct App {
+    /// Target of the Quit entry of the application menu, which holds it weakly.
+    #[cfg(target_os = "macos")]
+    quit_menu: Option<objc2::rc::Retained<crate::platform::app_menu::QuitTarget>>,
     pub(super) proxy: EventLoopProxy<UserEvent>,
     pub(super) config: Config,
     /// Palette of the configured theme.
@@ -1053,6 +1056,11 @@ impl ApplicationHandler<UserEvent> for App {
         if self.session.is_some() {
             return;
         }
+        // winit installed its application menu before the first resume.
+        #[cfg(target_os = "macos")]
+        if self.quit_menu.is_none() {
+            self.quit_menu = crate::platform::app_menu::take_over_quit(self.proxy.clone());
+        }
         self.quick_supported = quick::quick_supported(event_loop);
         if self.quick_state().is_some() && !self.quick_supported {
             self.exit_code = crate::quick_terminal::control::WAYLAND_EXIT_CODE;
@@ -1225,7 +1233,8 @@ impl ApplicationHandler<UserEvent> for App {
             | UserEvent::Update(_)
             | UserEvent::NotificationClicked(_)
             | UserEvent::FilesDropped { .. }
-            | UserEvent::ExportPath { .. } => {}
+            | UserEvent::ExportPath { .. }
+            | UserEvent::QuitRequested => {}
         }
         if let UserEvent::Control(command) = &event
             && let Some(command) = control::quick_command(&command.action)
@@ -1266,6 +1275,8 @@ impl ApplicationHandler<UserEvent> for App {
                 session.relayout();
             }
             UserEvent::NotificationClicked(pane) => session.notification_clicked(pane),
+            // As the close button of the window: a running program asks first.
+            UserEvent::QuitRequested => session.request_close(Target::Window, event_loop),
             UserEvent::FilesDropped { surface, paths } => session.drop_on_surface(surface, &paths),
             UserEvent::ExportPath { window, path } => session.export_path(window, path),
             UserEvent::PathFound { key, found } => session.path_found(&key, found),
@@ -1406,7 +1417,7 @@ impl App {
             }
             WindowEvent::ModifiersChanged(modifiers) => {
                 session.modifiers = modifiers.state();
-                // `Ctrl` makes a link active where the application captures the mouse.
+                // `Ctrl` (`Cmd` on macOS) makes a link active where the application captures the mouse.
                 if session.hover.link.is_some() {
                     session.update_pointer();
                     session.window.request_redraw();
@@ -1884,6 +1895,8 @@ fn build_app(
         exit_code: 0,
         hotkey: None,
         hotkey_error: None,
+        #[cfg(target_os = "macos")]
+        quit_menu: None,
         quick_supported: false,
         session_saver: session.saver,
         opening: session.opening,

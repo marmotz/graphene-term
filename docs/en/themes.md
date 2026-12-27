@@ -6,6 +6,8 @@ A theme sets the colors of the terminal (text, background, cursor, selection, th
 ANSI colors) and of Graphene's interface (tab bar, pane borders, command palette,
 banners).
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 - [Choosing a theme](#choosing-a-theme)
 - [Built-in themes](#built-in-themes)
 - [Following the system light/dark mode](#following-the-system-lightdark-mode)

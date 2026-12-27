@@ -781,7 +781,7 @@ impl<P> Workspace<P> {
         true
     }
 
-    /// Ctrl+click on the pane `id`: like [`Self::toggle_broadcast`], but a pane added to
+    /// Ctrl+click (Cmd+click on macOS) on the pane `id`: like [`Self::toggle_broadcast`], but a pane added to
     /// the set brings the active pane of its tab along, so that the first click starts a
     /// broadcast between two panes instead of selecting a lone one. `false` for an
     /// unknown pane.

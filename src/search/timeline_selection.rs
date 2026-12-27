@@ -50,6 +50,11 @@ impl TimelineSelection {
         }
     }
 
+    /// The kind of the selection.
+    pub fn kind(&self) -> SelectionType {
+        self.ty
+    }
+
     /// Moves the end of the selection to `at`.
     pub fn update<L>(&mut self, at: End, live: &Term<L>) {
         self.end = absolute(at, live);

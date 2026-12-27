@@ -9,6 +9,7 @@ use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
 
 use crate::input::Action;
 use crate::input::keybindings::Shortcut;
+use crate::input::platform::Platform;
 
 /// The text of a single-line field, its caret and its selection.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -98,38 +99,54 @@ impl LineEdit {
     }
 
     /// Applies a key: `text` is what it types, `mods` the modifiers held. The arrows,
-    /// `Home`, `End`, `PageUp` and `PageDown` move the caret (by word with `Ctrl`,
-    /// extending the selection with `Shift`), `Backspace` and `Delete` erase (a word
-    /// with `Ctrl`), `Ctrl+A` selects all, and any other key types its text unless
-    /// `Ctrl` or `Super` is held. Returns whether the text changed; the caret and the
-    /// selection may change without it.
-    pub fn key(&mut self, key: &Key, text: Option<&str>, mods: ModifiersState) -> bool {
-        let ctrl = mods.control_key();
+    /// `Home`, `End`, `PageUp` and `PageDown` move the caret, extending the selection
+    /// with `Shift`, `Backspace` and `Delete` erase, and any other key types its text
+    /// unless `Ctrl` or `Super` is held. On Linux, `Ctrl` moves and erases by word and
+    /// `Ctrl+A` selects all. On macOS, `Option` does the former, `Cmd+A` the latter,
+    /// and `Cmd` with an arrow goes to an end of the text. Returns whether the text
+    /// changed; the caret and the selection may change without it.
+    pub fn key(
+        &mut self,
+        key: &Key,
+        text: Option<&str>,
+        mods: ModifiersState,
+        platform: Platform,
+    ) -> bool {
         let shift = mods.shift_key();
+        // By word, to an end of the text, and the modifier of select all.
+        let (word, to_end, command) = match platform {
+            Platform::Linux => (mods.control_key(), false, mods.control_key()),
+            Platform::Mac => (mods.alt_key(), mods.super_key(), mods.super_key()),
+        };
+        let whole = word || to_end;
         match key {
             Key::Named(NamedKey::ArrowLeft) => {
                 let to = match self.selection() {
-                    Some(range) if !shift && !ctrl => range.start,
-                    _ if ctrl => word_start(&self.text, self.caret),
+                    Some(range) if !shift && !whole => range.start,
+                    _ if to_end => 0,
+                    _ if word => word_start(&self.text, self.caret),
                     _ => previous_boundary(&self.text, self.caret),
                 };
                 self.move_to(to, shift)
             }
             Key::Named(NamedKey::ArrowRight) => {
                 let to = match self.selection() {
-                    Some(range) if !shift && !ctrl => range.end,
-                    _ if ctrl => word_end(&self.text, self.caret),
+                    Some(range) if !shift && !whole => range.end,
+                    _ if to_end => self.text.len(),
+                    _ if word => word_end(&self.text, self.caret),
                     _ => next_boundary(&self.text, self.caret),
                 };
                 self.move_to(to, shift)
             }
+            Key::Named(NamedKey::ArrowUp) if to_end => self.move_to(0, shift),
+            Key::Named(NamedKey::ArrowDown) if to_end => self.move_to(self.text.len(), shift),
             Key::Named(NamedKey::Home | NamedKey::PageUp) => self.move_to(0, shift),
             Key::Named(NamedKey::End | NamedKey::PageDown) => self.move_to(self.text.len(), shift),
             Key::Named(NamedKey::Backspace) => {
                 if self.erase_selection() {
                     return true;
                 }
-                let start = if ctrl {
+                let start = if word {
                     word_start(&self.text, self.caret)
                 } else {
                     previous_boundary(&self.text, self.caret)
@@ -140,19 +157,19 @@ impl LineEdit {
                 if self.erase_selection() {
                     return true;
                 }
-                let end = if ctrl {
+                let end = if word {
                     word_end(&self.text, self.caret)
                 } else {
                     next_boundary(&self.text, self.caret)
                 };
                 self.erase(self.caret..end)
             }
-            Key::Character(letter) if ctrl && letter.eq_ignore_ascii_case("a") => {
+            Key::Character(letter) if command && letter.eq_ignore_ascii_case("a") => {
                 self.select_all();
                 false
             }
             // `Ctrl+Alt` types on the layouts that use it as `AltGr`.
-            _ if (ctrl && !mods.alt_key()) || mods.super_key() => false,
+            _ if (mods.control_key() && !mods.alt_key()) || mods.super_key() => false,
             _ => self.insert(text.unwrap_or_default()),
         }
     }
@@ -226,12 +243,14 @@ pub struct Applied {
 
 /// What a key asks of a field: the shortcuts bound to copy and paste (`action` being
 /// what the key is bound to), then, for a key bound to nothing, `Ctrl+C`, `Ctrl+X`,
-/// `Ctrl+V` and `Ctrl+A`, letters matched like those of the shortcuts.
+/// `Ctrl+V` and `Ctrl+A` (`Cmd` instead of `Ctrl` on macOS), letters matched like
+/// those of the shortcuts.
 pub fn classify(
     key: &Key,
     physical: PhysicalKey,
     mods: ModifiersState,
     action: Option<Action>,
+    platform: Platform,
 ) -> FieldKey {
     match action {
         Some(Action::Copy) => return FieldKey::Copy,
@@ -240,15 +259,21 @@ pub fn classify(
         None => {}
     }
     let pressed = Shortcut::from_event(key, physical, mods);
-    [
-        ("Ctrl+C", FieldKey::Copy),
-        ("Ctrl+X", FieldKey::Cut),
-        ("Ctrl+V", FieldKey::Paste),
-        ("Ctrl+A", FieldKey::SelectAll),
-    ]
-    .into_iter()
-    .find(|&(shortcut, _)| pressed.is_some() && pressed == Shortcut::parse(shortcut).ok())
-    .map_or(FieldKey::Edit, |(_, op)| op)
+    let shortcuts = match platform {
+        Platform::Linux => ["Ctrl+C", "Ctrl+X", "Ctrl+V", "Ctrl+A"],
+        Platform::Mac => ["Cmd+C", "Cmd+X", "Cmd+V", "Cmd+A"],
+    };
+    let ops = [
+        FieldKey::Copy,
+        FieldKey::Cut,
+        FieldKey::Paste,
+        FieldKey::SelectAll,
+    ];
+    shortcuts
+        .into_iter()
+        .zip(ops)
+        .find(|&(shortcut, _)| pressed.is_some() && pressed == Shortcut::parse(shortcut).ok())
+        .map_or(FieldKey::Edit, |(_, op)| op)
 }
 
 /// A text shown in a field of a given width.

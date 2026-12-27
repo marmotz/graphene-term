@@ -7,6 +7,8 @@
 La modalità etichette contrassegna le URL, i percorsi di file, gli identificatori e i numeri a schermo, per
 copiarne, aprirne o inserirne uno senza il mouse.
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 ## Entrare nella modalità
 
 Premi `Ctrl+Shift+Space`, oppure scegli **Etichetta gli elementi a schermo** nella

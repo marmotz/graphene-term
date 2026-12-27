@@ -2,6 +2,8 @@
 
 # Images and links
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 - [Inline images](#inline-images)
 - [Clickable links](#clickable-links)
 - [File paths](#file-paths)
@@ -47,10 +49,10 @@ Graphene makes two kinds of links clickable:
 
 A link under the mouse pointer is underlined.
 
-| Do this                                    | With                                        |
-|--------------------------------------------|---------------------------------------------|
-| Open a link                                | Click it (without moving the mouse)         |
-| Open a link where a program uses the mouse | `Ctrl` + click                              |
+| Do this                                    | With                                             |
+|--------------------------------------------|--------------------------------------------------|
+| Open a link                                | Click it (without moving the mouse)              |
+| Open a link where a program uses the mouse | `Ctrl` + click (`Cmd` on macOS)                  |
 | Select text inside a link                  | Drag, double or triple click, or `Shift` + click |
 
 Links open with your desktop's default application for them: your browser for web

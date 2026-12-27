@@ -7,6 +7,8 @@
 Ein Fenster enthält Tabs, und jeder Tab kann in Bereiche geteilt werden, jeder mit
 seiner eigenen Shell.
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 - [Tabs](#tabs)
 - [Bereiche](#bereiche)
 - [Titelleiste des Bereichs](#titelleiste-des-bereichs)
@@ -127,11 +129,11 @@ seinem eigenen Zustand (Prompt, laufendes Programm). Tastenkürzel von Graphene 
 nie gesendet: Sie wirken nur auf den aktiven Bereich. Der Broadcast läuft weiter,
 während ein Bereich maximiert ist.
 
-`Ctrl`+Klick auf einen Bereich (oder auf seine Titelleiste) fügt ihn der
+`Ctrl`+Klick (`Cmd` unter macOS) auf einen Bereich (oder auf seine Titelleiste) fügt ihn der
 Broadcast-Gruppe hinzu oder entfernt ihn, ohne ihn zu fokussieren. Der erste
 `Ctrl`+Klick fügt auch den aktiven Bereich hinzu, sodass der Broadcast zwischen den
 beiden Bereichen beginnt; auf einem Link öffnet `Ctrl`+Klick weiterhin den Link.
-`Ctrl`+Ziehen macht weiterhin eine rechteckige Auswahl, außer wo die Anwendung die Maus
+`Ctrl`+Ziehen (`Option` unter macOS) macht weiterhin eine rechteckige Auswahl, außer wo die Anwendung die Maus
 abfängt.
 
 Die Titelleiste eines Bereichs in der Gruppe wird in der Designfarbe
@@ -191,6 +193,9 @@ Programm als die Shell läuft (ein Editor, auch der [aus einem Pfad geöffnete](
 und nennt das Programm. Läuft nur die Shell, schließt es sofort. Unter macOS fragt das
 Schließen nur in einem Fenster ohne den unten beschriebenen Hinweis; in einem Fenster
 mit ihm fragt das Schließen nie.
+
+Unter macOS bewirkt **Quit** im Programmmenü dasselbe wie das Schließen des Fensters.
+Das Beenden über das Dock oder beim Abmelden fragt nicht nach.
 
 Wenn die Shell eines Bereichs endet (`exit`, `Ctrl+D`), schließt sich der Bereich; wenn
 sich der letzte Bereich des Fensters schließt, beendet sich Graphene.

@@ -6,6 +6,8 @@ A snippet is a command you save once and insert at the prompt whenever you need 
 the [command palette](tabs-and-panes.md#command-palette). Snippets are plain TOML files,
 global or kept with a project.
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 - [Inserting a snippet](#inserting-a-snippet)
 - [Filling the parameters](#filling-the-parameters)
 - [Where snippets live](#where-snippets-live)

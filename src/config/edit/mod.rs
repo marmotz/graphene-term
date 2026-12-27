@@ -11,6 +11,7 @@ use toml_edit::DocumentMut;
 use crate::config::{ConfigError, ConfigErrorKind, DEFAULT_CONFIG, KEYBINDINGS_FILE, key_path};
 use crate::i18n::ConfigMsg;
 use crate::input::keybindings::{Launch, SWITCH_MODE_PREFIX};
+use crate::input::platform::Platform;
 use crate::platform::atomic_file::write_atomic;
 
 pub mod ai;
@@ -63,9 +64,9 @@ fn option_lines() -> Vec<OptionLine> {
     options
 }
 
-/// One commented line per default shortcut, in the `[keybindings]` table.
-fn keybinding_option_lines() -> Vec<OptionLine> {
-    crate::input::keybindings::defaults()
+/// One commented line per default shortcut of `platform`, in the `[keybindings]` table.
+fn keybinding_option_lines(platform: Platform) -> Vec<OptionLine> {
+    crate::input::keybindings::defaults(platform)
         .map(|(key, action)| OptionLine {
             section: Some("keybindings".to_owned()),
             key: key.to_owned(),

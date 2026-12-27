@@ -256,7 +256,7 @@ impl View {
         conflict: &ShortcutConflict,
     ) -> (Msg, bool) {
         let label = |msg: Msg| i18n::text(lang, &msg);
-        let shortcut = shortcut.label();
+        let shortcut = shortcut.display_on(model.platform());
         let used_by = |action: UiText| {
             Msg::Settings(SettingsMsg::AlreadyUsedBy {
                 shortcut: shortcut.clone(),
@@ -277,7 +277,7 @@ impl View {
             ShortcutConflict::Prefix(other) => (
                 Msg::Settings(SettingsMsg::SequenceConflict {
                     shortcut: shortcut.clone(),
-                    other: other.label(),
+                    other: other.display_on(model.platform()),
                 }),
                 false,
             ),
@@ -315,7 +315,10 @@ impl View {
                         self.capturing = None;
                     }
                 } else if let ShortcutFilter::Shortcut { shortcut, .. } = self.filter {
-                    if ui.add(chip(shortcut.label())).clicked() {
+                    if ui
+                        .add(chip(shortcut.display_on(model.platform())))
+                        .clicked()
+                    {
                         self.set_filter(ShortcutFilter::None, []);
                     }
                 } else if ui
@@ -395,7 +398,7 @@ impl View {
             slot: rows
                 .iter()
                 .flat_map(|(_, shortcuts)| shortcuts)
-                .map(|shortcut| chip_width(ui, &shortcut.label()))
+                .map(|shortcut| chip_width(ui, &shortcut.display_on(model.platform())))
                 .fold(0.0, f32::max),
             indent: ui.spacing().icon_width + ui.spacing().icon_spacing,
             row_gap: ui.spacing().item_spacing.y,
@@ -501,7 +504,8 @@ impl View {
                     slots,
                     |ui| {
                         for shortcut in shortcuts {
-                            let chip = chip(shortcut.label()).min_size(Vec2::new(slot_width, 0.0));
+                            let chip = chip(shortcut.display_on(model.platform()))
+                                .min_size(Vec2::new(slot_width, 0.0));
                             if ui
                                 .add(chip)
                                 .on_hover_text(label(Msg::Settings(SettingsMsg::RemoveShortcut)))
@@ -513,7 +517,7 @@ impl View {
                         }
                         for key in typed.iter().flatten() {
                             ui.add(
-                                Button::new(key.label())
+                                Button::new(key.display_on(model.platform()))
                                     .selected(true)
                                     .sense(Sense::hover()),
                             );

@@ -1,3 +1,4 @@
+use crate::input::platform::Platform;
 use std::path::PathBuf;
 
 use super::*;
@@ -15,6 +16,7 @@ fn model(text: &str) -> SettingsModel {
         ..Config::default()
     };
     SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark)
+        .with_platform(Platform::Linux)
 }
 
 fn key(text: &str) -> Shortcut {

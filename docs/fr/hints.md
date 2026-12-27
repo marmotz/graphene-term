@@ -5,6 +5,8 @@
 Le mode hints étiquette les URL, chemins de fichiers, identifiants et nombres affichés à l'écran, pour en
 copier, ouvrir ou insérer un sans la souris.
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 ## Entrer dans le mode
 
 Appuyez sur `Ctrl+Shift+Space`, ou choisissez **Étiqueter les cibles à l'écran** dans la

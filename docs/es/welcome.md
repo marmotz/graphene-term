@@ -7,6 +7,8 @@
 Graphene es un terminal rápido que mantiene sus comandos en orden. Estas son sus
 funciones clave, en dos minutos de lectura: haga clic en un nombre para saber más.
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 ## Orientarse
 
 - [**Paleta de comandos**](tabs-and-panes.md#paleta-de-comandos) `Ctrl+Shift+P`: todas

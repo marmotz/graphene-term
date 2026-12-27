@@ -8,6 +8,8 @@ Con zsh, bash o fish, Graphene raggruppa ogni comando e il suo output in un **bl
 una card con una barra colorata che mostra se il comando è riuscito, e che puoi
 selezionare, copiare e comprimere.
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 - [Integrazione con la shell](#integrazione-con-la-shell)
 - [Sessioni SSH](#sessioni-ssh)
 - [Blocchi](#blocchi)
@@ -105,12 +107,12 @@ loro schermo non è diviso in blocchi.
 
 ## Selezionare un blocco
 
-| Per fare questo                        | Con                                                 |
-|----------------------------------------|-----------------------------------------------------|
-| Selezionare un blocco                  | Clic sulla sua barra di stato                       |
-| Selezionare un intervallo di blocchi   | `Shift` + clic su una barra di stato                |
-| Aggiungere o togliere un blocco        | `Ctrl` + clic su una barra di stato                 |
-| Selezionare il blocco precedente / successivo | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`  |
+| Per fare questo                               | Con                                                  |
+|-----------------------------------------------|------------------------------------------------------|
+| Selezionare un blocco                         | Clic sulla sua barra di stato                        |
+| Selezionare un intervallo di blocchi          | `Shift` + clic su una barra di stato                 |
+| Aggiungere o togliere un blocco               | `Ctrl` + clic (`Cmd` su macOS) su una barra di stato |
+| Selezionare il blocco precedente / successivo | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`          |
 
 Anche il blocco corrente, l'ultimo del riquadro (il comando in esecuzione o il prompt
 in attesa di input), può essere selezionato: `Ctrl+Shift+PageDown` ci arriva
@@ -120,7 +122,7 @@ comando è in esecuzione, il comando può essere copiato, ma il suo output solo 
 comando è terminato. Al prompt, non c'è nulla da copiare.
 
 `Shift` + clic seleziona tutti i blocchi dall'ultimo cliccato (senza `Shift`) fino a
-questo. `Ctrl` + clic aggiunge un blocco alla selezione, o lo toglie. Un clic semplice
+questo. `Ctrl` + clic (`Cmd` su macOS) aggiunge un blocco alla selezione, o lo toglie. Un clic semplice
 torna a un solo blocco, come una scorciatoia di navigazione, che parte dall'ultimo
 blocco cliccato.
 
@@ -328,7 +330,7 @@ mentre la barra è aperta si unisce alle corrispondenze senza spostare la vista.
 `Escape` lascia la vista sull'ultima corrispondenza mostrata.
 
 **Il campo.** `Left` / `Right`, `Home` / `End`, `Backspace`, `Delete` e
-`Ctrl+Backspace` (cancella una parola) modificano il testo; `Ctrl+Shift+V` incolla, con
+`Ctrl+Backspace` (cancella una parola; `Alt+Backspace` su macOS) modificano il testo; `Ctrl+Shift+V` incolla, con
 gli a capo trasformati in spazi. Finché la barra ha la tastiera, nulla di ciò che
 digiti va alla shell, ma le altre scorciatoie di Graphene continuano a funzionare. Un
 riquadro stretto nasconde prima i selettori, poi gli interruttori.

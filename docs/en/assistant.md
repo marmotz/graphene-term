@@ -6,6 +6,8 @@ The assistant answers questions beside the terminal, with the model you choose. 
 optional and off by default: while it is off, nothing of it shows outside the settings
 and nothing is ever sent.
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 - [Turning it on](#turning-it-on)
 - [The panel](#the-panel)
 - [From a block](#from-a-block)

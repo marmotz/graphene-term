@@ -7,6 +7,8 @@
 Graphene è un terminale veloce che tiene in ordine i tuoi comandi. Ecco le sue funzioni
 principali, in due minuti di lettura: fai clic su un nome per saperne di più.
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 ## Orientarsi
 
 - [**Tavolozza dei comandi**](tabs-and-panes.md#tavolozza-dei-comandi) `Ctrl+Shift+P`:

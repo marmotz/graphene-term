@@ -9,6 +9,8 @@ Graphene funciona sin ninguna configuración. Para cambiarla, use la
 configuración a mano: ambos escriben el mismo archivo, y cada cambio se aplica al
 instante a la ventana abierta.
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 - [Ubicación de los archivos](#ubicación-de-los-archivos)
 - [El archivo de configuración](#el-archivo-de-configuración)
 - [Recarga en vivo y errores](#recarga-en-vivo-y-errores)

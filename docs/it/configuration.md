@@ -9,6 +9,8 @@ Graphene funziona senza alcuna configurazione. Per cambiarla, usa la
 file di configurazione: entrambi scrivono lo stesso file, e ogni modifica si applica
 subito alla finestra aperta.
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 - [Posizione dei file](#posizione-dei-file)
 - [Il file di configurazione](#il-file-di-configurazione)
 - [Ricaricamento dal vivo ed errori](#ricaricamento-dal-vivo-ed-errori)

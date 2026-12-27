@@ -1,4 +1,5 @@
 use crate::i18n::ActionMsg;
+use crate::input::platform::Platform;
 use std::collections::BTreeMap;
 
 use super::*;
@@ -44,6 +45,20 @@ fn typed(palette: &mut CommandPalette, text: &str) {
 
 fn named(palette: &mut CommandPalette, key: NamedKey) -> Option<Outcome> {
     palette.key(&Key::Named(key), None, ModifiersState::empty())
+}
+
+/// The table of Linux, with `config` applied, so the tests hold on macOS too.
+fn linux_table(config: &std::collections::BTreeMap<String, String>) -> Keybindings {
+    Keybindings::for_platform(Platform::Linux, config, &Default::default())
+}
+
+fn linux_keys(entries: &[(&str, &str)]) -> Keybindings {
+    linux_table(
+        &entries
+            .iter()
+            .map(|&(key, action)| (key.to_owned(), action.to_owned()))
+            .collect(),
+    )
 }
 
 #[test]
@@ -479,7 +494,7 @@ fn entries_list_actions_then_tabs_and_their_panes() {
         geometry(),
         &context(),
         Lang::EnUs,
-        &Keybindings::default(),
+        &linux_keys(&[]),
         &[],
         None,
     );
@@ -1833,10 +1848,11 @@ fn the_startup_list_holds_the_session_the_layouts_and_the_empty_window() {
 
 #[test]
 fn layouts_and_profiles_have_their_entries_and_shortcuts() {
-    let keys = Keybindings::new(&std::collections::BTreeMap::from([(
+    let shortcuts = std::collections::BTreeMap::from([(
         "Ctrl+Alt+W".to_owned(),
         "new_tab_profile:work".to_owned(),
-    )]));
+    )]);
+    let keys = Keybindings::for_platform(Platform::Linux, &shortcuts, &Default::default());
     let entries = launch_entries(
         Lang::EnUs,
         &keys,
@@ -1867,7 +1883,7 @@ fn modes_have_entries_with_their_first_sequence_and_are_remembered() {
         .entry("git".to_owned())
         .or_default()
         .insert("S".to_owned(), "new_tab".to_owned());
-    let keybindings = Keybindings::with_modes(&shortcuts, &modes);
+    let keybindings = Keybindings::for_platform(Platform::Linux, &shortcuts, &modes);
     let entries = mode_entries(Lang::EnUs, &keybindings);
     let found = |name: &str| {
         entries
@@ -1934,6 +1950,29 @@ fn the_query_is_edited_at_the_caret_and_filters_again() {
     palette.edit(|query| query.insert("zzz"));
     assert_eq!(palette.query(), "cozzz");
     assert!(labels(&palette).is_empty());
+}
+
+#[test]
+fn cmd_with_up_or_down_leaves_the_selected_entry() {
+    let mut palette = CommandPalette::new(
+        Lang::EnUs,
+        vec![
+            entry("New tab", Action::NewTab),
+            entry("Copy", Action::Copy),
+        ],
+        Vec::new(),
+    );
+    let none = ModifiersState::empty();
+    palette.key(
+        &Key::Named(NamedKey::ArrowDown),
+        None,
+        ModifiersState::SUPER,
+    );
+    assert_eq!(palette.selected(), 0);
+    palette.key(&Key::Named(NamedKey::ArrowDown), None, none);
+    assert_eq!(palette.selected(), 1);
+    palette.key(&Key::Named(NamedKey::ArrowUp), None, ModifiersState::SUPER);
+    assert_eq!(palette.selected(), 1);
 }
 
 #[test]

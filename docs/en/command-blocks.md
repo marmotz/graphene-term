@@ -6,6 +6,8 @@ With zsh, bash or fish, Graphene groups each command and its output into a **blo
 a card with a colored bar showing whether the command succeeded, that you can select,
 copy and fold.
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 - [Shell integration](#shell-integration)
 - [SSH sessions](#ssh-sessions)
 - [Blocks](#blocks)
@@ -101,12 +103,12 @@ split into blocks.
 
 ## Selecting a block
 
-| Do this                                | With                                                |
-|----------------------------------------|-----------------------------------------------------|
-| Select a block                         | Click its status bar                                |
-| Select a range of blocks               | `Shift` + click a status bar                        |
-| Add or remove a block                  | `Ctrl` + click a status bar                         |
-| Select the previous / next block       | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`         |
+| Do this                          | With                                         |
+|----------------------------------|----------------------------------------------|
+| Select a block                   | Click its status bar                         |
+| Select a range of blocks         | `Shift` + click a status bar                 |
+| Add or remove a block            | `Ctrl` + click (`Cmd` on macOS) a status bar |
+| Select the previous / next block | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`  |
 
 The current block, the last one of the pane (the running command or the prompt waiting
 for input), can be selected too: `Ctrl+Shift+PageDown` moves to it from the last
@@ -116,7 +118,7 @@ be copied, but its output only once the command has finished. At the prompt, it 
 nothing to copy.
 
 `Shift` + click selects every block from the last one clicked (without `Shift`) to this
-one. `Ctrl` + click adds a block to the selection, or removes it. A plain click selects
+one. `Ctrl` + click (`Cmd` on macOS) adds a block to the selection, or removes it. A plain click selects
 one block again, and so does a navigation shortcut, which starts from the last block
 clicked.
 
@@ -316,7 +318,7 @@ current one. Output added while the bar is open joins the matches without moving
 view. `Escape` leaves the view on the last match shown.
 
 **The field.** `Left` / `Right`, `Home` / `End`, `Backspace`, `Delete` and
-`Ctrl+Backspace` (erase a word) edit the text; `Ctrl+Shift+V` pastes, line breaks
+`Ctrl+Backspace` (erase a word; `Alt+Backspace` on macOS) edit the text; `Ctrl+Shift+V` pastes, line breaks
 becoming spaces. While the bar has the keyboard, nothing you type goes to the shell, but
 the other Graphene shortcuts still work. A narrow pane hides the selectors first, then
 the toggles.

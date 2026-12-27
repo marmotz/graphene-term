@@ -7,6 +7,8 @@
 Der Hinweismodus beschriftet die URLs, Dateipfade, Kennungen und Zahlen auf dem Bildschirm, damit
 man eines ohne Maus kopieren, öffnen oder einfügen kann.
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 ## Den Modus aufrufen
 
 Drücke `Ctrl+Shift+Space` oder wähle **Ziele auf dem Bildschirm beschriften** in der

@@ -9,6 +9,8 @@ Ein Snippet ist ein Befehl, den Sie einmal speichern und über die
 Sie ihn brauchen. Snippets sind einfache TOML-Dateien, global oder zusammen mit einem
 Projekt abgelegt.
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 - [Ein Snippet einfügen](#ein-snippet-einfügen)
 - [Die Parameter ausfüllen](#die-parameter-ausfüllen)
 - [Wo Snippets liegen](#wo-snippets-liegen)

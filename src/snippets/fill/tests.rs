@@ -28,17 +28,18 @@ const CTRL: ModifiersState = ModifiersState::CONTROL;
 const SHIFT: ModifiersState = ModifiersState::SHIFT;
 
 fn named(fill: &mut SnippetFill, key: NamedKey) -> Option<FillOutcome> {
-    fill.key(&Key::Named(key), None, NONE)
-}
-
-fn held(fill: &mut SnippetFill, key: NamedKey, mods: ModifiersState) {
-    fill.key(&Key::Named(key), None, mods);
+    fill.key(&Key::Named(key), None, NONE, Platform::Linux)
 }
 
 fn type_text(fill: &mut SnippetFill, text: &str) {
     for c in text.chars() {
         let typed = c.to_string();
-        fill.key(&Key::Character(typed.as_str().into()), Some(&typed), NONE);
+        fill.key(
+            &Key::Character(typed.as_str().into()),
+            Some(&typed),
+            NONE,
+            Platform::Linux,
+        );
     }
 }
 
@@ -121,22 +122,30 @@ fn the_caret_moves_and_edits_by_character() {
 
 #[test]
 fn part_of_a_value_is_selected_replaced_and_erased_by_word() {
-    let mut fill = SnippetFill::new(&snippet("{{x}}", &[("x", "one two")]));
-    named(&mut fill, NamedKey::End);
-    held(&mut fill, NamedKey::ArrowLeft, CTRL | SHIFT);
-    assert_eq!(
-        fill.active_value().and_then(LineEdit::selected_text),
-        Some("two")
-    );
-    type_text(&mut fill, "six");
-    assert_eq!(fill.filled(), "one six");
-    held(&mut fill, NamedKey::Backspace, CTRL);
-    assert_eq!(fill.filled(), "one ");
-    named(&mut fill, NamedKey::PageUp);
-    held(&mut fill, NamedKey::Delete, CTRL);
-    assert_eq!(fill.filled(), " ");
-    named(&mut fill, NamedKey::PageDown);
-    assert_eq!(value(&fill), (" ", 1, false));
+    for (platform, word) in [
+        (Platform::Linux, CTRL),
+        (Platform::Mac, ModifiersState::ALT),
+    ] {
+        let mut fill = SnippetFill::new(&snippet("{{x}}", &[("x", "one two")]));
+        let press = |fill: &mut SnippetFill, key, mods| {
+            fill.key(&Key::Named(key), None, mods, platform);
+        };
+        press(&mut fill, NamedKey::End, NONE);
+        press(&mut fill, NamedKey::ArrowLeft, word | SHIFT);
+        assert_eq!(
+            fill.active_value().and_then(LineEdit::selected_text),
+            Some("two")
+        );
+        type_text(&mut fill, "six");
+        assert_eq!(fill.filled(), "one six");
+        press(&mut fill, NamedKey::Backspace, word);
+        assert_eq!(fill.filled(), "one ");
+        press(&mut fill, NamedKey::PageUp, NONE);
+        press(&mut fill, NamedKey::Delete, word);
+        assert_eq!(fill.filled(), " ");
+        press(&mut fill, NamedKey::PageDown, NONE);
+        assert_eq!(value(&fill), (" ", 1, false));
+    }
 }
 
 #[test]
@@ -151,7 +160,12 @@ fn edit_reaches_the_active_value_only() {
 #[test]
 fn control_characters_and_other_keys_type_nothing() {
     let mut fill = SnippetFill::new(&snippet("{{x}}", &[("x", "")]));
-    fill.key(&Key::Character("p".into()), Some("\x10"), NONE);
+    fill.key(
+        &Key::Character("p".into()),
+        Some("\x10"),
+        NONE,
+        Platform::Linux,
+    );
     named(&mut fill, NamedKey::Shift);
     named(&mut fill, NamedKey::ArrowUp);
     named(&mut fill, NamedKey::ArrowDown);
@@ -169,13 +183,16 @@ fn input_method_text_goes_at_the_caret() {
 #[test]
 fn tab_moves_between_values_and_stops_at_the_ends() {
     let mut fill = SnippetFill::new(&snippet("{{x}} {{y}}", &[("x", "1"), ("y", "2")]));
-    assert_eq!(fill.key(&Key::Named(NamedKey::Tab), None, SHIFT), None);
+    assert_eq!(
+        fill.key(&Key::Named(NamedKey::Tab), None, SHIFT, Platform::Linux),
+        None
+    );
     assert_eq!(fill.active(), 0, "no wrap before the first");
     named(&mut fill, NamedKey::Tab);
     assert_eq!(fill.active(), 1);
     named(&mut fill, NamedKey::Tab);
     assert_eq!(fill.active(), 1, "no wrap after the last");
-    fill.key(&Key::Named(NamedKey::Tab), None, SHIFT);
+    fill.key(&Key::Named(NamedKey::Tab), None, SHIFT, Platform::Linux);
     assert_eq!(fill.active(), 0);
 }
 
@@ -184,7 +201,7 @@ fn arriving_on_a_value_selects_all_of_it_even_when_edited() {
     let mut fill = SnippetFill::new(&snippet("{{x}} {{y}}", &[("x", ""), ("y", "")]));
     type_text(&mut fill, "abc");
     named(&mut fill, NamedKey::Tab);
-    fill.key(&Key::Named(NamedKey::Tab), None, SHIFT);
+    fill.key(&Key::Named(NamedKey::Tab), None, SHIFT, Platform::Linux);
     assert_eq!(value(&fill), ("abc", 3, true));
     type_text(&mut fill, "z");
     assert_eq!(fill.filled(), "z ");

@@ -8,6 +8,8 @@ Mit zsh, bash oder fish fasst Graphene jeden Befehl und seine Ausgabe zu einem
 **Block** zusammen: einer Karte mit einem farbigen Balken, der zeigt, ob der Befehl
 erfolgreich war, und die Sie auswählen, kopieren und einklappen können.
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 - [Shell-Integration](#shell-integration)
 - [SSH-Sitzungen](#ssh-sitzungen)
 - [Blöcke](#blöcke)
@@ -106,12 +108,12 @@ nicht in Blöcke geteilt.
 
 ## Einen Block auswählen
 
-| Aktion                                 | Mit                                                 |
-|----------------------------------------|-----------------------------------------------------|
-| Einen Block auswählen                  | Klick auf seinen Statusbalken                       |
-| Eine Reihe von Blöcken auswählen       | `Shift` + Klick auf einen Statusbalken              |
-| Einen Block hinzufügen oder entfernen  | `Ctrl` + Klick auf einen Statusbalken               |
-| Den vorherigen / nächsten Block auswählen | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`      |
+| Aktion                                    | Mit                                                       |
+|-------------------------------------------|-----------------------------------------------------------|
+| Einen Block auswählen                     | Klick auf seinen Statusbalken                             |
+| Eine Reihe von Blöcken auswählen          | `Shift` + Klick auf einen Statusbalken                    |
+| Einen Block hinzufügen oder entfernen     | `Ctrl` + Klick (`Cmd` unter macOS) auf einen Statusbalken |
+| Den vorherigen / nächsten Block auswählen | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`               |
 
 Der aktuelle Block, der letzte des Bereichs (der laufende Befehl oder der Prompt, der auf
 eine Eingabe wartet), kann ebenfalls ausgewählt werden: `Ctrl+Shift+PageDown` springt
@@ -121,7 +123,7 @@ läuft, kann der Befehl kopiert werden, seine Ausgabe aber erst, wenn der Befehl
 ist. Am Prompt gibt es nichts zu kopieren.
 
 `Shift` + Klick wählt alle Blöcke vom zuletzt (ohne `Shift`) angeklickten bis zu diesem
-aus. `Ctrl` + Klick fügt einen Block der Auswahl hinzu oder entfernt ihn. Ein einfacher
+aus. `Ctrl` + Klick (`Cmd` unter macOS) fügt einen Block der Auswahl hinzu oder entfernt ihn. Ein einfacher
 Klick wählt wieder nur einen Block aus, ebenso ein Navigationskürzel, das vom zuletzt
 angeklickten Block ausgeht.
 
@@ -331,7 +333,7 @@ hinzukommt, schließt sich den Treffern an, ohne die Ansicht zu bewegen. `Escape
 die Ansicht auf dem zuletzt gezeigten Treffer.
 
 **Das Feld.** `Left` / `Right`, `Home` / `End`, `Backspace`, `Delete` und
-`Ctrl+Backspace` (ein Wort löschen) bearbeiten den Text; `Ctrl+Shift+V` fügt ein, wobei
+`Ctrl+Backspace` (ein Wort löschen; `Alt+Backspace` unter macOS) bearbeiten den Text; `Ctrl+Shift+V` fügt ein, wobei
 Zeilenumbrüche zu Leerzeichen werden. Solange die Leiste die Tastatur hat, geht nichts
 von Ihrer Eingabe an die Shell, aber die anderen Tastenkürzel von Graphene funktionieren
 weiter. Ein schmaler Bereich blendet zuerst die Auswahlfelder aus, dann die Schalter.

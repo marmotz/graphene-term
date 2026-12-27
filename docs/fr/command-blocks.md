@@ -6,6 +6,8 @@ Avec zsh, bash ou fish, Graphene regroupe chaque commande et sa sortie dans un
 **bloc** : une carte avec une barre colorée qui indique si la commande a réussi, que
 vous pouvez sélectionner, copier et replier.
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 - [Intégration shell](#intégration-shell)
 - [Sessions SSH](#sessions-ssh)
 - [Blocs](#blocs)
@@ -105,12 +107,12 @@ leur écran n'est pas découpé en blocs.
 
 ## Sélectionner un bloc
 
-| Pour                                   | Utilisez                                            |
-|----------------------------------------|-----------------------------------------------------|
-| Sélectionner un bloc                   | Cliquez sur sa barre d'état                         |
-| Sélectionner une suite de blocs        | `Maj` + clic sur une barre d’état                   |
-| Ajouter ou retirer un bloc             | `Ctrl` + clic sur une barre d’état                  |
-| Sélectionner le bloc précédent / suivant | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`       |
+| Pour                                     | Utilisez                                              |
+|------------------------------------------|-------------------------------------------------------|
+| Sélectionner un bloc                     | Cliquez sur sa barre d'état                           |
+| Sélectionner une suite de blocs          | `Maj` + clic sur une barre d’état                     |
+| Ajouter ou retirer un bloc               | `Ctrl` + clic (`Cmd` sous macOS) sur une barre d’état |
+| Sélectionner le bloc précédent / suivant | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`           |
 
 Le bloc en cours, le dernier du pane (la commande qui tourne ou l'invite en attente de
 saisie), se sélectionne aussi : `Ctrl+Shift+PageDown` y mène depuis le dernier bloc
@@ -120,7 +122,7 @@ copie, mais sa sortie seulement une fois la commande terminée. À l'invite, il 
 copier.
 
 `Maj` + clic sélectionne tous les blocs depuis le dernier cliqué (sans `Maj`) jusqu'à
-celui-ci. `Ctrl` + clic ajoute un bloc à la sélection, ou l'en retire. Un clic simple
+celui-ci. `Ctrl` + clic (`Cmd` sous macOS) ajoute un bloc à la sélection, ou l'en retire. Un clic simple
 revient à un seul bloc, tout comme un raccourci de navigation, qui part du dernier bloc
 cliqué.
 
@@ -328,7 +330,7 @@ rejoint les occurrences sans déplacer la vue. `Escape` laisse la vue sur la der
 occurrence montrée.
 
 **Le champ.** `Left` / `Right`, `Home` / `End`, `Backspace`, `Delete` et
-`Ctrl+Backspace` (effacer un mot) modifient le texte ; `Ctrl+Shift+V` colle, les
+`Ctrl+Backspace` (effacer un mot ; `Alt+Backspace` sous macOS) modifient le texte ; `Ctrl+Shift+V` colle, les
 retours à la ligne devenant des espaces. Tant que la barre a le clavier, rien de ce que
 vous tapez ne part au shell, mais les autres raccourcis de Graphene marchent toujours.
 Un pane étroit masque d'abord les sélecteurs, puis les bascules.

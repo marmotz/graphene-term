@@ -4,6 +4,8 @@
 
 # Immagini e link
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 - [Immagini nel terminale](#immagini-nel-terminale)
 - [Link cliccabili](#link-cliccabili)
 - [Percorsi di file](#percorsi-di-file)
@@ -51,11 +53,11 @@ Graphene rende cliccabili due tipi di link:
 
 Un link sotto il puntatore del mouse è sottolineato.
 
-| Per fare questo                            | Con                                         |
-|--------------------------------------------|---------------------------------------------|
-| Aprire un link                             | Farci clic (senza muovere il mouse)         |
-| Aprire un link dove un programma usa il mouse | `Ctrl` + clic                            |
-| Selezionare del testo dentro un link       | Trascinare, doppio o triplo clic, o `Shift` + clic |
+| Per fare questo                               | Con                                                |
+|-----------------------------------------------|----------------------------------------------------|
+| Aprire un link                                | Farci clic (senza muovere il mouse)                |
+| Aprire un link dove un programma usa il mouse | `Ctrl` + clic (`Cmd` su macOS)                     |
+| Selezionare del testo dentro un link          | Trascinare, doppio o triplo clic, o `Shift` + clic |
 
 I link si aprono con l'applicazione predefinita del tuo desktop: il browser per i link
 web, il programma di posta per `mailto:`. Un link `file:` a un file si apre come un

@@ -5,6 +5,7 @@ use alacritty_terminal::term::TermMode;
 
 use crate::i18n::{self, Msg, TerminalMsg};
 use crate::input::mouse;
+use crate::input::platform::Platform;
 use crate::platform::editor::{self, Plan};
 use crate::platform::opener;
 use crate::renderer::chrome::dialog::GuardRequest;
@@ -383,7 +384,12 @@ impl Session {
     pub(super) fn active_link(&self) -> Option<&HoveredLink> {
         let hovered = self.hover.link.as_ref()?;
         let pane = self.workspace.pane(hovered.pane)?;
-        links::active(pane.captures(hovered.source), self.modifiers).then_some(hovered)
+        links::active(
+            pane.captures(hovered.source),
+            self.modifiers,
+            Platform::current(),
+        )
+        .then_some(hovered)
     }
 
     /// Target shown in the link tooltip: the URI of the active OSC 8 link, unless the
@@ -452,7 +458,7 @@ impl Session {
             return;
         };
         let same = self.link_under(press.pane, cell.0, cell.1).as_ref() == Some(&press.link);
-        if !links::click_opens(&press.press, &cell, same) {
+        if !links::click_opens(&press.press, &cell, same, Platform::current()) {
             return;
         }
         self.follow_links(press.pane, vec![(cell.0, press.link)]);

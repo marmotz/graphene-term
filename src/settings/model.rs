@@ -33,6 +33,7 @@ use crate::i18n::{
 use crate::input::keybindings::{
     self, Binding, KeySequence, Keybindings, Launch, ModeId, NONE_ACTION,
 };
+use crate::input::platform::Platform;
 use crate::input::{Action, ActionGroup};
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
@@ -1036,13 +1037,35 @@ impl SettingsModel {
         snippets::remove_folder(&self.config.snippets.folders, entry)
     }
 
+    /// The shortcut table of the configuration, over the defaults of the same platform.
+    fn rebuild_keybindings(&mut self) {
+        self.keybindings = Keybindings::for_platform(
+            self.keybindings.platform(),
+            &self.config.keybindings,
+            &self.config.modes,
+        );
+    }
+
+    /// The platform whose shortcuts are edited, and shown with its symbols.
+    pub fn platform(&self) -> Platform {
+        self.keybindings.platform()
+    }
+
+    /// The same model over the defaults of `platform`.
+    #[cfg(test)]
+    pub(crate) fn with_platform(mut self, platform: Platform) -> Self {
+        self.keybindings =
+            Keybindings::for_platform(platform, &self.config.keybindings, &self.config.modes);
+        self
+    }
+
     /// Takes a reloaded configuration, its errors and the system appearance.
     pub fn refresh(&mut self, config: &Config, errors: &LoadErrors, appearance: Appearance) {
         self.config = config.clone();
         self.errors = errors.clone();
         self.appearance = appearance;
         self.write_error = None;
-        self.keybindings = Keybindings::with_modes(&self.config.keybindings, &self.config.modes);
+        self.rebuild_keybindings();
         self.reload_edited_theme();
         self.read_snippet_roots();
         self.read_profiles();
@@ -1055,7 +1078,7 @@ impl SettingsModel {
         self.config = config;
         self.errors.config = config_errors;
         self.write_error = None;
-        self.keybindings = Keybindings::with_modes(&self.config.keybindings, &self.config.modes);
+        self.rebuild_keybindings();
         self.reload_edited_theme();
         self.read_snippet_roots();
         self.read_profiles();
@@ -2048,9 +2071,9 @@ impl SettingsModel {
         if self.bound(shortcut.clone()).as_ref() == Some(&binding) {
             return Vec::new();
         }
-        let label = shortcut.label();
+        let label = shortcut.label_on(self.keybindings.platform());
         let mut changes = self.remove_entries(&shortcut, &label);
-        if is_default(&shortcut, &binding) {
+        if is_default(self.keybindings.platform(), &shortcut, &binding) {
             if self.config.keybindings.contains_key(&label) {
                 changes.push(Change::Remove(keybinding(&label)));
             }
@@ -2072,9 +2095,9 @@ impl SettingsModel {
         if self.bound(shortcut.clone()).as_ref() != Some(&binding) {
             return Vec::new();
         }
-        let label = shortcut.label();
+        let label = shortcut.label_on(self.keybindings.platform());
         let mut changes = self.remove_entries(&shortcut, &label);
-        if is_default(&shortcut, &binding) {
+        if is_default(self.keybindings.platform(), &shortcut, &binding) {
             changes.push(Change::Set(
                 keybinding(&label),
                 Value::Text(NONE_ACTION.to_owned()),
@@ -2120,11 +2143,11 @@ pub enum ShortcutConflict {
 }
 
 /// Whether `shortcut` runs `binding` by default.
-fn is_default(shortcut: &KeySequence, binding: &Binding) -> bool {
+fn is_default(platform: Platform, shortcut: &KeySequence, binding: &Binding) -> bool {
     let &[shortcut] = shortcut.keys() else {
         return false;
     };
-    keybindings::default_action(shortcut)
+    keybindings::default_action(platform, shortcut)
         .map(Binding::Action)
         .as_ref()
         == Some(binding)

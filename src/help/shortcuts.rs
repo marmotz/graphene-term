@@ -20,7 +20,8 @@ use super::search::fold;
 use super::theme::{self, BODY, Faces, RADIUS, SMALL, Theme};
 use super::{Side, chevron};
 use crate::i18n::{self, Lang, Msg, SettingsMsg, TerminalMsg};
-use crate::input::keybindings::Keybindings;
+use crate::input::keybindings::{KeySequence, Keybindings, MAC_MODIFIER_SYMBOLS, Shortcut};
+use crate::input::platform::Platform;
 use crate::input::{Action, ActionGroup};
 use crate::renderer::egui_layer::search_box::search_box;
 
@@ -45,10 +46,10 @@ impl FixedGroup {
         }
     }
 
-    /// The keys of the group, each with what it does.
-    fn rows(self) -> &'static [(SheetKey, &'static [&'static str])] {
+    /// The keys of the group on `platform`, each with what it does.
+    fn rows(self, platform: Platform) -> &'static [(SheetKey, &'static [&'static str])] {
         match self {
-            FixedGroup::Prompt => PROMPT_KEYS,
+            FixedGroup::Prompt => prompt_keys(platform),
             FixedGroup::Palette => PALETTE_KEYS,
         }
     }
@@ -117,8 +118,15 @@ impl SheetKey {
     }
 }
 
-/// The keys of the input editor (`input::input_editor::editor_command`), each pair the
-/// two ways of one motion.
+/// The keys of the input editor (`input::input_editor::editor_command`) on `platform`,
+/// each pair the two ways of one motion.
+fn prompt_keys(platform: Platform) -> &'static [(SheetKey, &'static [&'static str])] {
+    match platform {
+        Platform::Linux => PROMPT_KEYS,
+        Platform::Mac => MAC_PROMPT_KEYS,
+    }
+}
+
 const PROMPT_KEYS: &[(SheetKey, &[&str])] = &[
     (SheetKey::Word, &["Ctrl+Left", "Ctrl+Right"]),
     (SheetKey::DeleteWord, &["Ctrl+Backspace", "Ctrl+Delete"]),
@@ -132,6 +140,23 @@ const PROMPT_KEYS: &[(SheetKey, &[&str])] = &[
         &["Ctrl+Shift+Left", "Ctrl+Shift+Right"],
     ),
     (SheetKey::SelectAll, &["Ctrl+A"]),
+    (SheetKey::NewLine, &["Shift+Enter"]),
+];
+
+/// [`PROMPT_KEYS`] on macOS. `Home` and `End`, with `Shift` or not, work too.
+const MAC_PROMPT_KEYS: &[(SheetKey, &[&str])] = &[
+    (SheetKey::Word, &["Alt+Left", "Alt+Right"]),
+    (SheetKey::DeleteWord, &["Alt+Backspace", "Alt+Delete"]),
+    (SheetKey::Line, &["Cmd+Left", "Cmd+Right"]),
+    (SheetKey::Buffer, &["Cmd+Up", "Cmd+Down"]),
+    (SheetKey::SelectChar, &["Shift+Left", "Shift+Right"]),
+    (SheetKey::SelectLine, &["Shift+Up", "Shift+Down"]),
+    (
+        SheetKey::SelectToLine,
+        &["Cmd+Shift+Left", "Cmd+Shift+Right"],
+    ),
+    (SheetKey::SelectWord, &["Alt+Shift+Left", "Alt+Shift+Right"]),
+    (SheetKey::SelectAll, &["Cmd+A"]),
     (SheetKey::NewLine, &["Shift+Enter"]),
 ];
 
@@ -160,21 +185,32 @@ pub enum Joiner {
     Pair,
 }
 
-/// A row of the cheat sheet: what it does and its shortcuts, as labels
-/// (`Ctrl+Shift+T`).
+/// A row of the cheat sheet: what it does and its shortcuts, as shown
+/// (`Ctrl+Shift+T`, `⇧⌘T` on macOS).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SheetRow {
     pub name: String,
     pub shortcuts: Vec<String>,
+    /// The same shortcuts as `keybindings.toml` writes them (`Cmd+Shift+T`), which the
+    /// filter finds too.
+    pub labels: Vec<String>,
     pub joiner: Joiner,
 }
 
 /// The groups of the cheat sheet, each with its rows, the names in `lang`: the actions
 /// with the shortcuts of `keys`, then the keys of the prompt and of the palette.
 pub fn sheet(keys: &Keybindings, lang: Lang) -> Vec<(SheetGroup, Vec<SheetRow>)> {
-    let action_row = |action: Action, shortcuts: Vec<String>| SheetRow {
+    let platform = keys.platform();
+    let row = |name: String, keys: &[Shortcut], joiner: Joiner| SheetRow {
+        name,
+        shortcuts: keys.iter().map(|key| key.display_on(platform)).collect(),
+        labels: keys.iter().map(|key| key.label_on(platform)).collect(),
+        joiner,
+    };
+    let action_row = |action: Action, shortcuts: &[KeySequence]| SheetRow {
         name: i18n::text(lang, &action.label()).into(),
-        shortcuts,
+        shortcuts: shortcuts.iter().map(|s| s.display_on(platform)).collect(),
+        labels: shortcuts.iter().map(|s| s.label_on(platform)).collect(),
         joiner: Joiner::Or,
     };
     let rows = keys.rows();
@@ -184,21 +220,23 @@ pub fn sheet(keys: &Keybindings, lang: Lang) -> Vec<(SheetGroup, Vec<SheetRow>)>
             let rows = rows
                 .iter()
                 .filter(|(action, _)| action.group() == group)
-                .map(|(action, shortcuts)| {
-                    action_row(*action, shortcuts.iter().map(|s| s.label()).collect())
-                })
+                .map(|(action, shortcuts)| action_row(*action, shortcuts))
                 .collect();
             (SheetGroup::Actions(group), rows)
         })
         .collect();
     for group in FixedGroup::ALL {
         let rows = group
-            .rows()
+            .rows(platform)
             .iter()
-            .map(|&(key, shortcuts)| SheetRow {
-                name: i18n::text(lang, &Msg::Terminal(TerminalMsg::HelpSheetKey(key))).into(),
-                shortcuts: shortcuts.iter().map(|&s| s.to_owned()).collect(),
-                joiner: Joiner::Pair,
+            .map(|&(key, shortcuts)| {
+                let name = i18n::text(lang, &Msg::Terminal(TerminalMsg::HelpSheetKey(key)));
+                // Every fixed key is a shortcut label (tested).
+                let parsed: Vec<Shortcut> = shortcuts
+                    .iter()
+                    .filter_map(|label| Shortcut::parse(label).ok())
+                    .collect();
+                row(name.into(), &parsed, Joiner::Pair)
             })
             .collect();
         groups.push((SheetGroup::Fixed(group), rows));
@@ -223,7 +261,11 @@ pub fn filtered(
                 .into_iter()
                 .filter(|row| {
                     fold(&row.name).contains(&query)
-                        || row.shortcuts.iter().any(|s| fold(s).contains(&query))
+                        || row
+                            .shortcuts
+                            .iter()
+                            .chain(&row.labels)
+                            .any(|s| fold(s).contains(&query))
                 })
                 .collect();
             (group, rows)
@@ -231,19 +273,31 @@ pub fn filtered(
         .collect()
 }
 
-/// The keys of a shortcut label, each drawn as a key cap: `Ctrl++` is `Ctrl` and `+`.
-pub fn key_caps(label: &str) -> Vec<&str> {
-    let (mods, key) = if label == "+" {
+/// The keys of a shown shortcut, each drawn as a key cap: `Ctrl++` is `Ctrl` and `+`,
+/// `⇧⌘T` is `⇧`, `⌘` and `T`.
+pub fn key_caps(shown: &str) -> Vec<&str> {
+    let mut caps = Vec::new();
+    let mut rest = shown;
+    while let Some(symbol) = rest.chars().next()
+        && MAC_MODIFIER_SYMBOLS
+            .iter()
+            .any(|&(_, known)| known == symbol)
+        && rest.len() > symbol.len_utf8()
+    {
+        let (cap, after) = rest.split_at(symbol.len_utf8());
+        caps.push(cap);
+        rest = after;
+    }
+    let (mods, key) = if rest == "+" {
         ("", "+")
-    } else if let Some(mods) = label.strip_suffix("++") {
+    } else if let Some(mods) = rest.strip_suffix("++") {
         (mods, "+")
     } else {
-        label.rsplit_once('+').unwrap_or(("", label))
+        rest.rsplit_once('+').unwrap_or(("", rest))
     };
-    mods.split('+')
-        .filter(|part| !part.is_empty())
-        .chain([key])
-        .collect()
+    caps.extend(mods.split('+').filter(|part| !part.is_empty()));
+    caps.push(key);
+    caps
 }
 
 /// Height of the heading of a group, in points.

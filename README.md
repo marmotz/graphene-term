@@ -92,7 +92,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   history or command blocks, even in the windows kept in the background, shows and hides
   the quick terminal, and prints what happens as it happens (command ended, pane closed,
   focus moved), with JSON output: [remote control](docs/en/remote-control.md).
-- **Per-pane font size**, zoomed with `Ctrl+=` / `Ctrl+-` or `Ctrl` + mouse wheel:
+- **Per-pane font size**, zoomed with `Ctrl+=` / `Ctrl+-` or `Ctrl` + mouse wheel
+  (`Cmd` on macOS):
   [keyboard shortcuts](docs/en/keybindings.md#scrolling-and-font-size).
 - **Font ligatures** and OpenType features: [font settings](docs/en/configuration.md#font).
 - **Command palette** with fuzzy search over every action, what the selected one does,
@@ -135,7 +136,10 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   [hints](docs/en/hints.md).
 - **Mouse selection**, including rectangular selection, and mouse reporting to
   applications: [selection and clipboard](docs/en/selection-and-clipboard.md).
-- **Remappable keybindings**: [keyboard shortcuts](docs/en/keybindings.md).
+- **Remappable keybindings**, with `Cmd` shortcuts by default on macOS, shown with the
+  Mac key symbols (the shortcuts
+  and mouse gestures written `Ctrl` in this file are those of Linux):
+  [keyboard shortcuts](docs/en/keybindings.md), [on macOS](docs/en/keybindings.md#macos-shortcuts).
 - **Key sequences and modes** (`Ctrl+A V`, a resize mode, your own), set in
   `keybindings.toml` or in the settings:
   [key sequences](docs/en/keybindings.md#key-sequences) and [modes](docs/en/keybindings.md#modes).

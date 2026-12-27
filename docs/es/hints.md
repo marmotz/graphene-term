@@ -7,6 +7,8 @@
 El modo de etiquetas marca las URL, rutas de archivos, identificadores y números que se ven en pantalla,
 para copiar, abrir o insertar uno sin el ratón.
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 ## Entrar en el modo
 
 Pulsa `Ctrl+Shift+Space`, o elige **Etiquetar los objetivos en pantalla** en la

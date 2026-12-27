@@ -8,6 +8,8 @@ L'assistente risponde alle domande accanto al terminale, con il modello che si s
 facoltativo e disattivato per impostazione predefinita: finché lo è, fuori dalle
 impostazioni non compare nulla di esso e non viene mai inviato nulla.
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 - [Attivarlo](#attivarlo)
 - [Il pannello](#il-pannello)
 - [Da un blocco](#da-un-blocco)

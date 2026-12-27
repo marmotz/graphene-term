@@ -63,7 +63,12 @@ fn text_of(layout: &SnippetPopupLayout) -> Vec<String> {
 }
 
 fn press(fill: &mut SnippetFill, key: NamedKey) {
-    fill.key(&Key::Named(key), None, ModifiersState::empty());
+    fill.key(
+        &Key::Named(key),
+        None,
+        ModifiersState::empty(),
+        crate::input::platform::Platform::Linux,
+    );
 }
 
 fn type_text(fill: &mut SnippetFill, text: &str) {
@@ -71,6 +76,7 @@ fn type_text(fill: &mut SnippetFill, text: &str) {
         &Key::Character(text.into()),
         Some(text),
         ModifiersState::empty(),
+        crate::input::platform::Platform::Linux,
     );
 }
 
@@ -252,6 +258,7 @@ fn a_partial_selection_covers_its_cells_in_each_occurrence() {
             &Key::Named(NamedKey::ArrowLeft),
             None,
             ModifiersState::SHIFT,
+            crate::input::platform::Platform::Linux,
         );
     }
     let layout = laid_out(&fill, None, WINDOW());

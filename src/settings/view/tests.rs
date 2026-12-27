@@ -2,6 +2,7 @@ use super::*;
 use crate::config::OpenMode;
 use crate::i18n::ActionMsg;
 use crate::i18n::AiText;
+use crate::input::platform::Platform;
 use crate::platform::keychain::KeychainError;
 use crate::settings::assistant::Reply;
 
@@ -31,6 +32,7 @@ fn model(text: &str) -> SettingsModel {
         None,
         Appearance::Dark,
     )
+    .with_platform(Platform::Linux)
 }
 
 fn letter(c: &str, code: KeyCode) -> (Key, PhysicalKey) {
@@ -48,6 +50,7 @@ fn model_with_keys(entries: &str) -> SettingsModel {
         ..Config::default()
     };
     SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark)
+        .with_platform(Platform::Linux)
 }
 
 const CTRL_ALT: ModifiersState = ModifiersState::CONTROL.union(ModifiersState::ALT);
@@ -1095,6 +1098,7 @@ fn model_with_keybindings(keybindings: &str) -> SettingsModel {
         None,
         Appearance::Dark,
     )
+    .with_platform(Platform::Linux)
 }
 
 #[test]
@@ -5772,4 +5776,26 @@ fn each_unknown_key_has_its_delete_button_on_its_line() {
         )]
     );
     assert!(!edits.is_empty());
+}
+
+#[test]
+fn the_shortcuts_list_shows_the_mac_symbols() {
+    let model = model("").with_platform(Platform::Mac);
+    let mut view = View {
+        section: SettingsSection::Keyboard,
+        ..View::default()
+    };
+    view.unfold_all(ActionGroup::ALL.map(Group::Actions));
+    let ctx = context();
+    let input = egui::RawInput {
+        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1200.0, 4000.0))),
+        ..egui::RawInput::default()
+    };
+    let mut output = ctx.run_ui(input, |ui| {
+        view.show(ui, Lang::EnUs, &model);
+    });
+    output.textures_delta.clear();
+    let texts = drawn_texts(&output);
+    assert_eq!(count(&texts, "\u{2318}T"), 1, "{texts:?}");
+    assert!(count(&texts, "Cmd+T") == 0);
 }

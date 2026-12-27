@@ -13,6 +13,7 @@ use crate::assistant::panel::layout::Side;
 use crate::help::{DEFAULT_WIDTH, HelpTopic, PanelRequests};
 use crate::i18n::SettingsSection;
 use crate::input::Action;
+use crate::input::platform::event_shortcut_key;
 use crate::platform::opener;
 use crate::renderer::banner::{self, BannerLayout};
 use crate::renderer::egui_layer::EguiLayer;
@@ -209,9 +210,11 @@ impl Session {
         if key.state != ElementState::Pressed || !self.help.focused || self.overlay.is_some() {
             return None;
         }
-        let action = self
-            .keybindings
-            .action(&key.logical_key, key.physical_key, self.modifiers);
+        let action = self.keybindings.action(
+            &event_shortcut_key(key, self.modifiers),
+            key.physical_key,
+            self.modifiers,
+        );
         let egui_escape = self.egui.as_ref().is_some_and(EguiLayer::uses_escape);
         Some(help_key(
             &key.logical_key,

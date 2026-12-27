@@ -1,4 +1,5 @@
 use crate::input::keybindings::Shortcut;
+use crate::input::platform::Platform;
 use std::path::{Path, PathBuf};
 use winit::keyboard::KeyCode;
 
@@ -39,6 +40,7 @@ fn model(text: &str) -> SettingsModel {
         None,
         Appearance::Dark,
     )
+    .with_platform(Platform::Linux)
 }
 
 fn set(path: &[&str], value: Value) -> Vec<Change> {
@@ -1384,7 +1386,12 @@ fn labels(m: &SettingsModel, action: Action) -> Vec<String> {
     m.shortcut_rows()
         .into_iter()
         .find(|(a, _)| *a == action)
-        .map(|(_, shortcuts)| shortcuts.into_iter().map(|s| s.label()).collect())
+        .map(|(_, shortcuts)| {
+            shortcuts
+                .into_iter()
+                .map(|s| s.label_on(Platform::current()))
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -2034,14 +2041,16 @@ fn a_key_event_gives_the_action_of_the_configured_shortcuts() {
         model.action(&Key::Character(key.into()), PhysicalKey::Code(code), mods)
     };
     let config = Config::default();
-    let model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark);
+    let model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark)
+        .with_platform(Platform::Linux);
     let search = Some(Action::OpenSearch);
     assert_eq!(action(&model, "F", KeyCode::KeyF, ctrl_shift), search);
     let config = Config {
         keybindings: BTreeMap::from([("Ctrl+Alt+Y".to_owned(), "open_search".to_owned())]),
         ..Config::default()
     };
-    let model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark);
+    let model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark)
+        .with_platform(Platform::Linux);
     let ctrl_alt = ModifiersState::CONTROL | ModifiersState::ALT;
     assert_eq!(action(&model, "y", KeyCode::KeyY, ctrl_alt), search);
 }
@@ -2095,4 +2104,13 @@ fn the_clipboard_settings_have_their_own_box_in_the_selection_section() {
         model("[clipboard]\nconfirm_paste = false\n").value(Field::ConfirmPaste),
         Value::Bool(false)
     );
+}
+
+#[test]
+fn a_mac_model_writes_cmd_and_compares_with_the_mac_defaults() {
+    let m = model("").with_platform(Platform::Mac);
+    let changes = m.remove_shortcut(Action::NewTab, shortcut("Cmd+T"));
+    assert_eq!(changes, set(&["keybindings", "Cmd+T"], text("none")));
+    let changes = m.replace_shortcut(Action::NewTab, shortcut("Super+F7"));
+    assert_eq!(changes, set(&["keybindings", "Cmd+F7"], text("new_tab")));
 }

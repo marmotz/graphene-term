@@ -2,6 +2,8 @@
 
 # Images et liens
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 - [Images dans le terminal](#images-dans-le-terminal)
 - [Liens cliquables](#liens-cliquables)
 - [Chemins de fichiers](#chemins-de-fichiers)
@@ -50,11 +52,11 @@ Graphene rend deux sortes de liens cliquables :
 
 Un lien sous le pointeur de la souris est souligné.
 
-| Pour                                        | Utilisez                                    |
-|---------------------------------------------|---------------------------------------------|
-| Ouvrir un lien                              | Cliquez dessus (sans bouger la souris)      |
-| Ouvrir un lien là où un programme utilise la souris | `Ctrl` + clic                       |
-| Sélectionner du texte dans un lien          | Glisser, double ou triple clic, ou `Shift` + clic |
+| Pour                                                | Utilisez                                          |
+|-----------------------------------------------------|---------------------------------------------------|
+| Ouvrir un lien                                      | Cliquez dessus (sans bouger la souris)            |
+| Ouvrir un lien là où un programme utilise la souris | `Ctrl` + clic (`Cmd` sous macOS)                  |
+| Sélectionner du texte dans un lien                  | Glisser, double ou triple clic, ou `Shift` + clic |
 
 Les liens s'ouvrent avec l'application par défaut de votre bureau : votre navigateur
 pour les liens web, votre messagerie pour `mailto:`. Un lien `file:` vers un fichier

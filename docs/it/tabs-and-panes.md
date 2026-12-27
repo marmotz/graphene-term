@@ -7,6 +7,8 @@
 Una finestra contiene schede, e ogni scheda può essere divisa in riquadri, ciascuno con
 la propria shell.
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 - [Schede](#schede)
 - [Riquadri](#riquadri)
 - [Barra del titolo del riquadro](#barra-del-titolo-del-riquadro)
@@ -126,10 +128,10 @@ la stessa scorciatoia lo interrompe. Ogni riquadro gestisce i tasti nel proprio 
 trasmesse: agiscono solo sul riquadro attivo. Il broadcast continua mentre un riquadro
 è ingrandito.
 
-`Ctrl`+clic su un riquadro (o sulla sua barra del titolo) lo aggiunge al gruppo di
+`Ctrl`+clic (`Cmd` su macOS) su un riquadro (o sulla sua barra del titolo) lo aggiunge al gruppo di
 broadcast o lo rimuove, senza dargli il focus. Il primo `Ctrl`+clic aggiunge anche il
 riquadro attivo, così il broadcast inizia tra i due riquadri; su un link, `Ctrl`+clic
-apre comunque il link. `Ctrl`+trascinamento fa comunque una selezione rettangolare,
+apre comunque il link. `Ctrl`+trascinamento (`Option` su macOS) fa comunque una selezione rettangolare,
 tranne dove l'applicazione cattura il mouse.
 
 La barra del titolo di un riquadro del gruppo è disegnata nel colore del tema
@@ -190,6 +192,9 @@ diverso dalla shell (un editor, compreso quello [aperto da un percorso](images-a
 programma. Quando è in esecuzione solo la shell, si chiude subito. Su macOS, la
 chiusura chiede solo in una finestra senza l'avviso descritto sotto; in una finestra con
 esso, la chiusura non chiede mai.
+
+Su macOS, la voce **Quit** del menu dell'applicazione fa la stessa cosa della chiusura
+della finestra. Uscire dal Dock, o al termine della sessione, non chiede nulla.
 
 Quando la shell di un riquadro termina (`exit`, `Ctrl+D`), il riquadro si chiude; quando
 si chiude l'ultimo riquadro della finestra, Graphene esce.

@@ -1,4 +1,5 @@
 use super::*;
+use crate::input::platform::Platform;
 use crate::input::{self, Delivery};
 use alacritty_terminal::term::TermMode;
 use winit::keyboard::{KeyCode, ModifiersState};
@@ -65,13 +66,13 @@ fn note(sent: &mut SentKeys, delivery: &Delivery, replaced: bool) {
 fn a_press_taken_by_a_shortcut_or_the_editor_owes_no_release() {
     let mut press = KeyInput::new(Key::Named(NamedKey::Escape), None, ModifiersState::empty());
     press.physical = ESCAPE;
-    let shortcut = input::resolve_key(&press, false, EVENTS, 0, true);
+    let shortcut = input::resolve_key(&press, false, EVENTS, 0, true, Platform::Linux);
     assert_eq!(shortcut, Delivery::Shortcut);
     let mut sent = SentKeys::default();
     note(&mut sent, &shortcut, false);
     assert!(release_targets([(PaneId(1), &sent)], ESCAPE).is_empty());
     // The same key typed reaches the program, and owes it its release.
-    let typed = input::resolve_key(&press, false, EVENTS, 0, false);
+    let typed = input::resolve_key(&press, false, EVENTS, 0, false, Platform::Linux);
     note(&mut sent, &typed, false);
     assert_eq!(
         release_targets([(PaneId(1), &sent)], ESCAPE),

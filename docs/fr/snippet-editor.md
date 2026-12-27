@@ -6,6 +6,8 @@ La section **Snippets** de l'[onglet des paramètres](configuration.md#onglet-de
 crée et modifie les fichiers de [snippets](snippets.md), sans écrire de TOML à la main.
 Ouvrez-la avec `Ctrl+,`, puis cliquez sur **Snippets** dans la barre latérale.
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 - [L'emplacement](#lemplacement)
 - [Ajouter des emplacements](#ajouter-des-emplacements)
 - [Catégories et snippets](#catégories-et-snippets)

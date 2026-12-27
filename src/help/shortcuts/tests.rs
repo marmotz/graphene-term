@@ -1,8 +1,9 @@
+use crate::input::platform::Platform;
 use winit::keyboard::{Key, ModifiersState, NamedKey, NativeKeyCode, PhysicalKey};
 
 use super::*;
 use crate::input::input_editor::editor_command;
-use crate::input::keybindings::Shortcut;
+use crate::input::keybindings::{Shortcut, default_action};
 
 fn rows_of(groups: &[(SheetGroup, Vec<SheetRow>)], group: SheetGroup) -> &[SheetRow] {
     &groups.iter().find(|(g, _)| *g == group).unwrap().1
@@ -16,6 +17,20 @@ fn row<'a>(groups: &'a [(SheetGroup, Vec<SheetRow>)], name: &str) -> &'a SheetRo
         .unwrap_or_else(|| panic!("no row {name}"))
 }
 
+/// The table of Linux, with `config` applied, so the tests hold on macOS too.
+fn linux_table(config: &std::collections::BTreeMap<String, String>) -> Keybindings {
+    Keybindings::for_platform(Platform::Linux, config, &Default::default())
+}
+
+fn linux_keys(entries: &[(&str, &str)]) -> Keybindings {
+    linux_table(
+        &entries
+            .iter()
+            .map(|&(key, action)| (key.to_owned(), action.to_owned()))
+            .collect(),
+    )
+}
+
 #[test]
 fn a_shortcut_label_splits_into_its_keys() {
     assert_eq!(key_caps("Ctrl+Shift+T"), ["Ctrl", "Shift", "T"]);
@@ -27,40 +42,73 @@ fn a_shortcut_label_splits_into_its_keys() {
 
 #[test]
 fn the_keys_of_the_prompt_are_exactly_those_of_the_input_editor() {
-    let listed: Vec<Shortcut> = PROMPT_KEYS
-        .iter()
-        .flat_map(|(_, keys)| keys.iter())
-        .map(|label| Shortcut::parse(label).expect(label))
-        .collect();
     let unidentified = PhysicalKey::Unidentified(NativeKeyCode::Unidentified);
-    let keys = [
-        NamedKey::ArrowLeft,
-        NamedKey::ArrowRight,
-        NamedKey::ArrowUp,
-        NamedKey::ArrowDown,
-        NamedKey::Home,
-        NamedKey::End,
-        NamedKey::Backspace,
-        NamedKey::Delete,
-        NamedKey::Enter,
-        NamedKey::Tab,
-    ]
-    .map(Key::Named)
-    .into_iter()
-    .chain(["a", "e", "k"].map(|c| Key::Character(c.into())));
     let ctrl = ModifiersState::CONTROL;
     let shift = ModifiersState::SHIFT;
     let alt = ModifiersState::ALT;
-    let mut found = 0;
-    for key in keys {
-        for mods in [ModifiersState::empty(), ctrl, shift, ctrl | shift, alt] {
-            let shortcut = Shortcut::from_event(&key, unidentified, mods).unwrap();
-            let bound = editor_command(&key, mods).is_some();
-            assert_eq!(bound, listed.contains(&shortcut), "{key:?} {mods:?}");
-            found += usize::from(bound);
+    let cmd = ModifiersState::SUPER;
+    let all_mods = [
+        ModifiersState::empty(),
+        ctrl,
+        shift,
+        ctrl | shift,
+        alt,
+        alt | shift,
+        cmd,
+        cmd | shift,
+    ];
+    for platform in [Platform::Linux, Platform::Mac] {
+        let listed: Vec<Shortcut> = prompt_keys(platform)
+            .iter()
+            .flat_map(|(_, keys)| keys.iter())
+            .map(|label| Shortcut::parse(label).expect(label))
+            .collect();
+        let keys = [
+            NamedKey::ArrowLeft,
+            NamedKey::ArrowRight,
+            NamedKey::ArrowUp,
+            NamedKey::ArrowDown,
+            NamedKey::Home,
+            NamedKey::End,
+            NamedKey::Backspace,
+            NamedKey::Delete,
+            NamedKey::Enter,
+            NamedKey::Tab,
+        ]
+        .map(Key::Named)
+        .into_iter()
+        .chain(["a", "e", "k"].map(|c| Key::Character(c.into())));
+        let mut found = 0;
+        for key in keys {
+            for mods in all_mods {
+                // Not listed on macOS, where `Cmd` with an arrow is the usual way.
+                if platform == Platform::Mac
+                    && matches!(key, Key::Named(NamedKey::Home | NamedKey::End))
+                {
+                    continue;
+                }
+                let shortcut = Shortcut::from_event(&key, unidentified, mods).unwrap();
+                let bound = editor_command(&key, mods, platform).is_some();
+                assert_eq!(
+                    bound,
+                    listed.contains(&shortcut),
+                    "{platform:?} {key:?} {mods:?}"
+                );
+                found += usize::from(bound);
+            }
+        }
+        assert_eq!(found, listed.len(), "{platform:?}");
+    }
+}
+
+#[test]
+fn no_default_shortcut_of_macos_hides_behind_the_prompt_keys() {
+    for (_, keys) in prompt_keys(Platform::Mac) {
+        for label in *keys {
+            let shortcut = Shortcut::parse(label).expect(label);
+            assert_eq!(default_action(Platform::Mac, shortcut), None, "{label}");
         }
     }
-    assert_eq!(found, listed.len());
 }
 
 #[test]
@@ -74,7 +122,7 @@ fn the_keys_of_the_palette_are_shortcut_labels() {
 
 #[test]
 fn the_sheet_lists_the_actions_by_group_then_the_fixed_keys() {
-    let groups = sheet(&Keybindings::default(), Lang::EnUs);
+    let groups = sheet(&linux_keys(&[]), Lang::EnUs);
     let order: Vec<SheetGroup> = groups.iter().map(|(group, _)| *group).collect();
     let mut expected: Vec<SheetGroup> = ActionGroup::ALL
         .map(SheetGroup::Actions)
@@ -100,7 +148,7 @@ fn the_sheet_lists_the_actions_by_group_then_the_fixed_keys() {
 
 #[test]
 fn a_remapped_action_shows_its_new_shortcut() {
-    let keys = Keybindings::new(
+    let keys = linux_table(
         &[
             ("Ctrl+Shift+T".to_owned(), "none".to_owned()),
             ("Ctrl+Alt+T".to_owned(), "new_tab".to_owned()),
@@ -114,7 +162,7 @@ fn a_remapped_action_shows_its_new_shortcut() {
 
 #[test]
 fn the_filter_keeps_the_rows_by_name_or_by_key_and_every_group() {
-    let all = sheet(&Keybindings::default(), Lang::Fr);
+    let all = sheet(&linux_keys(&[]), Lang::Fr);
     let count = |groups: &[(SheetGroup, Vec<SheetRow>)]| {
         groups.iter().map(|(_, rows)| rows.len()).sum::<usize>()
     };
@@ -165,4 +213,40 @@ fn the_filter_unfolds_the_groups_found_and_clearing_it_gives_back_the_others() {
     sheet.filter = "x".to_owned();
     sheet.reset();
     assert!(sheet.filter.is_empty() && !sheet.is_unfolded(tabs));
+}
+
+#[test]
+fn a_mac_shortcut_splits_into_its_symbols() {
+    assert_eq!(key_caps("⇧⌘T"), ["⇧", "⌘", "T"]);
+    assert_eq!(key_caps("⌃⌥⇧⌘←"), ["⌃", "⌥", "⇧", "⌘", "←"]);
+    assert_eq!(key_caps("⌘+"), ["⌘", "+"]);
+    assert_eq!(key_caps("⇧PageUp"), ["⇧", "PageUp"]);
+    assert_eq!(key_caps("⌘"), ["⌘"]);
+}
+
+/// The table of macOS with its defaults.
+fn mac_table() -> Keybindings {
+    Keybindings::for_platform(Platform::Mac, &Default::default(), &Default::default())
+}
+
+#[test]
+fn the_mac_sheet_shows_symbols_for_the_actions_and_the_fixed_keys() {
+    let groups = sheet(&mac_table(), Lang::EnUs);
+    assert_eq!(row(&groups, "New tab").shortcuts, ["⌘T"]);
+    let prompt = rows_of(&groups, SheetGroup::Fixed(FixedGroup::Prompt));
+    assert_eq!(prompt[0].shortcuts, ["⌥←", "⌥→"]);
+    assert_eq!(prompt[0].labels, ["Alt+Left", "Alt+Right"]);
+}
+
+#[test]
+fn the_mac_sheet_filter_finds_a_shortcut_written_either_way() {
+    for query in ["⌘T", "cmd+t"] {
+        let groups = filtered(sheet(&mac_table(), Lang::EnUs), query);
+        let found: Vec<&str> = groups
+            .iter()
+            .flat_map(|(_, rows)| rows)
+            .map(|row| row.name.as_str())
+            .collect();
+        assert!(found.contains(&"New tab"), "{query}: {found:?}");
+    }
 }

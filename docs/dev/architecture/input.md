@@ -2,11 +2,19 @@
 
 Part of the [architecture](../architecture.md).
 
-- `Keybindings::action` (`src/input/keybindings.rs`: the default table, then the
-  `[keybindings]` entries) checks app shortcuts first (paste, scrollback, font size,
-  tabs, panes, command palette). Letters are matched on the character typed, else on
-  the physical key; `Alt+1..9` on the physical digit row. While an overlay is open,
-  keys go to it only.
+- `Keybindings::action` (`src/input/keybindings.rs`: the default table of the platform,
+  then the `[keybindings]` entries) checks app shortcuts first (paste, scrollback, font
+  size, tabs, panes, command palette). Letters are matched on the character typed, else
+  on the physical key; digits with `Alt`, `Super` or `Ctrl+Shift` on the physical digit
+  row. While an overlay is open, keys go to it only.
+- `input::platform::Platform` (`Linux`, `Mac`) is a value, not a `cfg`, so both
+  behaviours are tested on any system: `Keybindings` holds the one its defaults
+  (`Ctrl` or `Cmd`) and labels follow (`for_platform`; `new` takes
+  `Platform::current()`). On macOS the shortcuts are looked up with the key without
+  modifiers while `Option` is held (`event_shortcut_key`), since it composes other
+  characters. `label_on` is the file form (`Cmd+Shift+T`), `display_on` what the interface
+  shows (`⇧⌘T` on macOS, split into caps by `help::shortcuts::key_caps`); only the file is
+  ever written with the former, and the searches accept both.
 - Otherwise `Session::key_press` builds a `KeyInput` from the winit event (logical
   key, key without modifiers, physical key, location, text, modifiers and locks, press
   or repeat) and `input::resolve_key` runs, per input target, the editor commands, the
@@ -48,7 +56,10 @@ Part of the [architecture](../architecture.md).
   command starts), on the main screen and with the mouse not reserved for an
   application (`input_editor::rich_mode`, read with `Term` then `Timeline` locked). The
   keyboard branch checks `input_editor::prompt_command` before `action_for`, so the
-  editor shortcuts win over the app shortcuts at the prompt only; a move clears the
+  editor shortcuts win over the app shortcuts at the prompt only. Which keys they are
+  depends on the `Platform` (`editor_command`): `Ctrl` on Linux, `Option` and `Cmd` on
+  macOS, where `Cmd+Shift+Up/Down` stay the block navigation. The one line fields
+  (`line_edit::LineEdit::key` and `classify`) take the same parameter. A move clears the
   selection, and each command writes its private sequence (`CSI <code> u`, bound by the
   integration scripts). A simple click on the live grid writes
   `input_editor::click_moves` (`CharLeft` / `CharRight` over the buffer distance from
@@ -166,7 +177,13 @@ Part of the [architecture](../architecture.md).
   and keeps `Hover::link`; none while an overlay is open or a gesture is in progress.
   The link is Graphene's (`Session::active_link`, `links::active`) except over rows
   where the application captures the mouse (`Pane::captures`), where `Ctrl` must be
-  held. An active link turns the pointer into the hand and is underlined by
+  held.
+- Mouse modifiers come from the `Platform`: `mouse_command` (`Ctrl`, `Cmd` on macOS) for
+  links, the wheel zoom, the broadcast click and the block toggle of the margin, and
+  `block_select` (`Ctrl`, `Option`) for the rectangle. On macOS a press that starts a
+  rectangle never places the shell cursor (`selection::click_places_cursor`). The `Ctrl`
+  clicks named below are `Cmd` clicks there; the codes sent to programs
+  (`input::mouse`) do not depend on the platform. An active link turns the pointer into the hand and is underlined by
   `Frame::underline_link` after the capture.
 - Click: a left press on a link records a `LinkPress` (cell, click rank, modifiers,
   whether the application captured the mouse); the selection logic runs unchanged, so

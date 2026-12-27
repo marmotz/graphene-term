@@ -4,6 +4,8 @@
 
 A window holds tabs, and each tab can be split into panes, each running its own shell.
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 - [Tabs](#tabs)
 - [Panes](#panes)
 - [Pane title bar](#pane-title-bar)
@@ -117,9 +119,9 @@ shortcut again stops it. Each pane handles the keys in its own state (prompt, ru
 program). Graphene shortcuts are never broadcast: they only act on the active pane.
 Broadcast continues while a pane is zoomed.
 
-`Ctrl`+click on a pane (or on its title bar) adds it to the broadcast set or removes it,
+`Ctrl`+click (`Cmd` on macOS) on a pane (or on its title bar) adds it to the broadcast set or removes it,
 without focusing it. The first `Ctrl`+click also adds the active pane, so the broadcast
-starts between the two panes; on a link, `Ctrl`+click still opens the link. `Ctrl`+drag still
+starts between the two panes; on a link, `Ctrl`+click still opens the link. `Ctrl`+drag (`Option` on macOS) still
 makes a rectangular selection, except where the application captures the mouse.
 
 The title bar of a pane in the set is drawn in the theme color `ui.pane_broadcast` and
@@ -176,6 +178,9 @@ Closing a pane, a tab or the window while a program other than the shell is runn
 it (an editor, the one [opened from a path](images-and-links.md#file-paths) included, `ssh`, a build...) asks for confirmation and names the program. When
 only the shell is running, it closes at once. On macOS, closing asks only in a window
 without the banner below; in a window with it, closing never asks.
+
+On macOS, **Quit** in the application menu does the same as closing the window. Quitting
+from the Dock, or by logging out, does not ask.
 
 When the shell of a pane exits (`exit`, `Ctrl+D`), the pane closes; when the last pane
 of the window closes, Graphene quits.

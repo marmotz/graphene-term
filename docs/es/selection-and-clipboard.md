@@ -4,6 +4,8 @@
 
 # Selección y portapapeles
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 - [Seleccionar con el ratón](#seleccionar-con-el-ratón)
 - [Copiar](#copiar)
 - [Qué se copia](#qué-se-copia)
@@ -13,20 +15,20 @@
 
 ## Seleccionar con el ratón
 
-| Hacer esto                       | Con                                          |
-|----------------------------------|----------------------------------------------|
-| Seleccionar texto                | Arrastrar con el botón izquierdo             |
-| Seleccionar una palabra          | Doble clic                                   |
-| Seleccionar una línea entera     | Triple clic                                  |
-| Seleccionar un rectángulo (columnas) | `Ctrl` + arrastrar con el botón izquierdo |
-| Ampliar la selección             | `Shift` + clic izquierdo                     |
+| Hacer esto                           | Con                                                           |
+|--------------------------------------|---------------------------------------------------------------|
+| Seleccionar texto                    | Arrastrar con el botón izquierdo                              |
+| Seleccionar una palabra              | Doble clic                                                    |
+| Seleccionar una línea entera         | Triple clic                                                   |
+| Seleccionar un rectángulo (columnas) | `Ctrl` + arrastrar con el botón izquierdo (`Option` en macOS) |
+| Ampliar la selección                 | `Shift` + clic izquierdo                                      |
 
 - Arrastrar más allá del borde superior o inferior de un panel lo desplaza.
 - Lo que cuenta como palabra para un doble clic lo fija `word_separators` en la
   [configuración](configuration.md#selection). Por defecto una URL o un `host:port` es
   una sola palabra.
 - Para seleccionar un [bloque de comando](command-blocks.md#seleccionar-un-bloque)
-  entero, haga clic en su barra de estado; `Shift` o `Ctrl` + clic selecciona varios.
+  entero, haga clic en su barra de estado; `Shift` o `Ctrl` + clic (`Cmd` en macOS) selecciona varios.
 - La selección se mantiene mientras el programa vuelve a dibujar el mismo texto; se
   borra cuando escribe, cuando pega, o cuando cambia el texto seleccionado.
 
@@ -154,9 +156,9 @@ pantalla, los clics, los arrastres y la rueda van al programa, no a Graphene.
 
 - Mantenga `Shift` para seleccionar, ampliar o hacer clic derecho como de costumbre de
   todos modos.
-- Para abrir ahí un [enlace](images-and-links.md#enlaces-clicables), haga `Ctrl` + clic
+- Para abrir ahí un [enlace](images-and-links.md#enlaces-clicables), haga `Ctrl` + clic (`Cmd` en macOS)
   en él.
-- `Ctrl` + rueda siempre cambia el tamaño de fuente del panel, nunca va al programa.
+- `Ctrl` + rueda (`Cmd` en macOS) siempre cambia el tamaño de fuente del panel, nunca va al programa.
 - En un programa a pantalla completa que no usa el ratón (`less`, `man`...), la rueda
   desplaza el programa enviándole teclas de flecha.
 - Los clics en la barra de título de un panel, en la barra de estado o el chevron de un

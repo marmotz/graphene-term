@@ -5,6 +5,7 @@ use winit::keyboard::{Key, KeyCode, ModifiersState, PhysicalKey, SmolStr};
 
 use super::*;
 use crate::input::keybindings::ModeTables;
+use crate::input::platform::Platform;
 
 fn table() -> Keybindings {
     let shortcuts: BTreeMap<String, String> = [
@@ -20,7 +21,8 @@ fn table() -> Keybindings {
         .entry("git".to_owned())
         .or_default()
         .insert("S".to_owned(), "new_tab, exit".to_owned());
-    Keybindings::with_modes(&shortcuts, &modes)
+    // Pinned so the labels hold on macOS too.
+    Keybindings::for_platform(Platform::Linux, &shortcuts, &modes)
 }
 
 fn pairs(lines: &[(String, String)]) -> Vec<(&str, &str)> {
@@ -70,4 +72,27 @@ fn a_mode_shows_its_name_then_its_keys() {
     let (badge, lines) = content(&keys, &table, Lang::Fr).expect("mode");
     assert_eq!(badge, "Redimensionner");
     assert_eq!(lines.last().map(|l| l.1.as_str()), Some("Quitter le mode"));
+}
+
+#[test]
+fn a_mac_table_shows_symbols_in_the_hints() {
+    let shortcuts: BTreeMap<String, String> = [
+        ("Cmd+K Shift+Left", "split_right"),
+        ("Cmd+K Cmd+V", "new_tab"),
+    ]
+    .into_iter()
+    .map(|(k, v)| (k.to_owned(), v.to_owned()))
+    .collect();
+    let table = Keybindings::for_platform(Platform::Mac, &shortcuts, &ModeTables::new());
+    let now = Instant::now();
+    let mut keys = KeyState::default();
+    let k = Key::Character(SmolStr::new("k"));
+    let code = PhysicalKey::Code(KeyCode::KeyK);
+    keys.route(&table, &k, code, ModifiersState::SUPER, false, now);
+    keys.show_hints(now, 0);
+    let (badge, lines) = content(&keys, &table, Lang::EnUs).expect("pending");
+    assert_eq!(badge, "⌘K …");
+    let mut lines = pairs(&lines);
+    lines.sort_unstable();
+    assert_eq!(lines, [("⇧←", "Split right"), ("⌘V", "New tab")]);
 }

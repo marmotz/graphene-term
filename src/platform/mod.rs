@@ -3,6 +3,8 @@
 
 #[cfg(any(target_os = "linux", test))]
 pub mod app_id;
+#[cfg(any(target_os = "macos", test))]
+pub mod app_menu;
 pub mod atomic_file;
 pub mod cli_output;
 pub mod clipboard;

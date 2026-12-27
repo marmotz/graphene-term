@@ -240,7 +240,7 @@ fn a_missing_shortcuts_file_starts_from_its_template() {
     let template = config::edit::default_keybindings_text();
     let header = template.split("\n[keybindings]\n").next().unwrap();
     assert!(text.starts_with(header), "{text}");
-    assert!(text.contains("\n# \"Ctrl+Shift+C\" = \"copy\"\n"), "{text}");
+    assert!(text.contains("\n# \"Copy\" = \"copy\"\n"), "{text}");
     assert!(text.contains("\"Ctrl+Alt+Y\" = \"new_tab\""), "{text}");
     assert!(!dir.join(config::CONFIG_FILE).exists());
     std::fs::remove_dir_all(&dir).unwrap();

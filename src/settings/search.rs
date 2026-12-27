@@ -11,6 +11,7 @@ use crate::i18n::{
     SidebarGroup,
 };
 use crate::input::keybindings::Binding;
+use crate::input::platform::Platform;
 
 /// `text` without accents and in lower case, to compare names loosely. Each character
 /// gives one character, so a position in the result is the same in `text`.
@@ -191,7 +192,7 @@ fn keyboard_targets(model: &SettingsModel, lang: Lang, query: &Query) -> Vec<Tar
         targets.push(Target::Modes);
     }
     let modes = model.mode_rows(lang);
-    targets.extend(found_modes(&modes, lang, query).map(Target::Mode));
+    targets.extend(found_modes(&modes, model.platform(), lang, query).map(Target::Mode));
     targets
 }
 
@@ -199,6 +200,7 @@ fn keyboard_targets(model: &SettingsModel, lang: Lang, query: &Query) -> Vec<Tar
 /// in what a key runs.
 pub fn found_modes<'a>(
     modes: &'a [ModeRow],
+    platform: Platform,
     lang: Lang,
     query: &'a Query,
 ) -> impl Iterator<Item = String> + 'a {
@@ -207,7 +209,8 @@ pub fn found_modes<'a>(
         .filter(move |mode| {
             query.found_in(&mode.title)
                 || mode.keys.iter().any(|(key, target, _)| {
-                    query.found_in(&key.label())
+                    query.found_in(&key.label_on(platform))
+                        || query.found_in(&key.display_on(platform))
                         || query.found_in(&target_label(lang, modes, target))
                 })
         })

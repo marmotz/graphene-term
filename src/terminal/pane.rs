@@ -30,6 +30,7 @@ use crate::input::input_editor::{self, EditorCommand};
 use crate::input::keyboard_protocol::{KeyInput, SentKeys};
 use crate::input::line_edit::LineEdit;
 use crate::input::mouse;
+use crate::input::platform::Platform;
 use crate::platform::clipboard::{self, Content};
 use crate::platform::notifications::limit::Outbox;
 use crate::renderer::chrome::command_palette::PaneContext;
@@ -1279,7 +1280,7 @@ impl Pane {
 
     /// Left press in the margin on view row `row`: on a block row, finished or current,
     /// selects its block, extends the selection (`Shift`) or adds and removes it
-    /// (`Ctrl`). Ignored elsewhere.
+    /// (`Ctrl`, `Cmd` on macOS). Ignored elsewhere.
     pub fn margin_press(&mut self, row: usize, modifiers: ModifiersState) {
         let mut blocks = self.block_selection.clone();
         let pressed = {
@@ -1295,7 +1296,7 @@ impl Pane {
                         &timeline,
                         id,
                         modifiers.shift_key(),
-                        modifiers.control_key(),
+                        Platform::current().mouse_command(modifiers),
                     );
                     block_actions::blocks_text(&timeline, &blocks.present(&timeline))
                 })
@@ -1669,7 +1670,7 @@ impl Pane {
         match self.selection.as_mut() {
             Some(selection) if modifiers.shift_key() => selection.update(at, &*term),
             _ => {
-                let kind = selection::selection_type(clicks, modifiers);
+                let kind = selection::selection_type(clicks, modifiers, Platform::current());
                 self.selection = Some(TimelineSelection::new(kind, at, &timeline, &*term));
             }
         }
@@ -1688,6 +1689,8 @@ impl Pane {
                 // A click without drag selects nothing; in the input, it moves the shell
                 // cursor there.
                 Some(selection) if selection.is_empty(&timeline, &*term) => {
+                    let places_cursor =
+                        selection::click_places_cursor(selection.kind(), Platform::current());
                     self.selection = None;
                     timeline_selection::clear(&mut *term, &mut timeline);
                     let current = timeline.current();
@@ -1698,6 +1701,7 @@ impl Pane {
                         modifiers,
                     );
                     if rich
+                        && places_cursor
                         && let Some(End {
                             source: RowSource::Live,
                             point,

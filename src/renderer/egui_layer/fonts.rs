@@ -9,6 +9,7 @@ use std::sync::Arc;
 use cosmic_text::fontdb;
 use egui::{FontData, FontDefinitions, FontFamily, FontId, TextStyle};
 
+use crate::input::platform::Platform;
 use crate::renderer::UiFont;
 
 /// Name the palette's font is installed under in egui.
@@ -22,6 +23,13 @@ pub const ICONS: &str = "graphene-icons";
 /// Phosphor Regular (MIT, `assets/fonts/LICENSE-PHOSPHOR`), reduced to the glyphs used
 /// by `scripts/subset-icon-font.py`.
 const ICON_FONT: &[u8] = include_bytes!("../../../assets/fonts/phosphor-subset.ttf");
+
+/// Name the font of the Mac key symbols is installed under in egui.
+const SYMBOLS: &str = "graphene-symbols";
+/// JetBrains Mono Regular (OFL, `assets/fonts/LICENSE-JETBRAINS`), embedded on macOS for
+/// the symbols of the shortcuts (`⌃⌥⇧⌘` and the arrows), which egui's fonts lack.
+#[cfg(any(target_os = "macos", test))]
+const SYMBOL_FONT: &[u8] = include_bytes!("../../../assets/fonts/JetBrainsMono-Regular.ttf");
 
 /// The sans-serif face `db` resolves (the one the palette is shaped with), regular
 /// weight; `None` when the family is not installed, egui then keeps its own font.
@@ -74,13 +82,26 @@ impl Faces {
 /// each in a family of its own ([`BOLD`], [`ITALIC`]), in front of the same fonts. A
 /// missing face leaves its family to the regular one. The [`ICONS`] family holds the
 /// icon font alone.
+/// On macOS the symbol font follows the first of egui's fonts, for the shortcuts.
 pub fn definitions(faces: Faces) -> FontDefinitions {
+    definitions_on(Platform::current(), faces)
+}
+
+/// [`definitions`] on `platform`.
+fn definitions_on(platform: Platform, faces: Faces) -> FontDefinitions {
     let mut definitions = FontDefinitions::default();
     let mut proportional = definitions
         .families
         .get(&FontFamily::Proportional)
         .cloned()
         .unwrap_or_default();
+    // Second of the family: the text keeps its font, the symbols all come from one.
+    if let Some(symbols) = symbol_font(platform) {
+        definitions
+            .font_data
+            .insert(SYMBOLS.to_owned(), Arc::new(symbols));
+        proportional.insert(proportional.len().min(1), SYMBOLS.to_owned());
+    }
     if let Some(regular) = faces.regular {
         definitions
             .font_data
@@ -109,6 +130,19 @@ pub fn definitions(faces: Faces) -> FontDefinitions {
         .families
         .insert(FontFamily::Name(ICONS.into()), vec![ICONS.to_owned()]);
     definitions
+}
+
+/// The font of the Mac key symbols, only given on macOS.
+#[cfg_attr(
+    not(any(target_os = "macos", test)),
+    allow(unused_variables, reason = "the symbol font is only embedded on macOS")
+)]
+fn symbol_font(platform: Platform) -> Option<FontData> {
+    #[cfg(any(target_os = "macos", test))]
+    if platform == Platform::Mac {
+        return Some(FontData::from_static(SYMBOL_FONT));
+    }
+    None
 }
 
 /// Text sizes of the window: body and buttons at the palette's size, the others

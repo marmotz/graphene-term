@@ -9,6 +9,8 @@ legt die [Snippet](snippets.md)-Dateien an und bearbeitet sie, ohne dass Sie TOM
 schreiben müssen. Öffnen Sie ihn mit `Ctrl+,` und klicken Sie in der Seitenleiste auf
 **Snippets**.
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 - [Der Speicherort](#der-speicherort)
 - [Speicherorte hinzufügen](#speicherorte-hinzufügen)
 - [Kategorien und Snippets](#kategorien-und-snippets)

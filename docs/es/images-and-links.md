@@ -4,6 +4,8 @@
 
 # Imágenes y enlaces
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 - [Imágenes en el terminal](#imágenes-en-el-terminal)
 - [Enlaces clicables](#enlaces-clicables)
 - [Rutas de archivos](#rutas-de-archivos)
@@ -52,11 +54,11 @@ Graphene hace clicables dos tipos de enlaces:
 
 Un enlace bajo el puntero del ratón aparece subrayado.
 
-| Hacer esto                                 | Con                                         |
-|--------------------------------------------|---------------------------------------------|
-| Abrir un enlace                            | Hacer clic en él (sin mover el ratón)       |
-| Abrir un enlace donde un programa usa el ratón | `Ctrl` + clic                           |
-| Seleccionar texto dentro de un enlace      | Arrastrar, doble o triple clic, o `Shift` + clic |
+| Hacer esto                                     | Con                                              |
+|------------------------------------------------|--------------------------------------------------|
+| Abrir un enlace                                | Hacer clic en él (sin mover el ratón)            |
+| Abrir un enlace donde un programa usa el ratón | `Ctrl` + clic (`Cmd` en macOS)                   |
+| Seleccionar texto dentro de un enlace          | Arrastrar, doble o triple clic, o `Shift` + clic |
 
 Los enlaces se abren con la aplicación por defecto de su escritorio: su navegador para
 los enlaces web, su programa de correo para `mailto:`. Un enlace `file:` a un archivo se

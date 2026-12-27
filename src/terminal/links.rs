@@ -15,6 +15,8 @@ use alacritty_terminal::term::cell::{Flags, Hyperlink};
 use alacritty_terminal::term::search::RegexSearch;
 use winit::keyboard::ModifiersState;
 
+use crate::input::platform::Platform;
+
 /// URLs detected in plain text: the four opened schemes, then every character that is
 /// not a control, a blank, or a delimiter commonly put around a URL.
 pub(super) const URL_PATTERN: &str =
@@ -225,9 +227,9 @@ pub(super) fn trimmed<L>(term: &Term<L>, range: RangeInclusive<Point>) -> Option
 
 /// Whether a link under the pointer is Graphene's (hovered, underlined, clickable):
 /// always, except where the application captures the mouse (`captured`), where `Ctrl`
-/// must be held.
-pub fn active(captured: bool, mods: ModifiersState) -> bool {
-    !captured || mods.control_key()
+/// (`Cmd` on macOS) must be held.
+pub fn active(captured: bool, mods: ModifiersState, platform: Platform) -> bool {
+    !captured || platform.mouse_command(mods)
 }
 
 /// A left press recorded for a possible link click.
@@ -246,14 +248,19 @@ pub struct Press<C> {
 /// `same_link` tells whether the link under the release is still the pressed one.
 ///
 /// A simple click without movement opens; a drag, a double or triple-click, and `Shift`
-/// keep selecting. Where the application captures the mouse, only a `Ctrl` + click
-/// (consumed by Graphene, never reported) opens.
-pub fn click_opens<C: PartialEq>(press: &Press<C>, release: &C, same_link: bool) -> bool {
+/// keep selecting. Where the application captures the mouse, only a `Ctrl` + click (`Cmd`
+/// on macOS; consumed by Graphene, never reported) opens.
+pub fn click_opens<C: PartialEq>(
+    press: &Press<C>,
+    release: &C,
+    same_link: bool,
+    platform: Platform,
+) -> bool {
     if press.cell != *release || !same_link {
         return false;
     }
     if press.captured {
-        return press.mods.control_key();
+        return platform.mouse_command(press.mods);
     }
     press.clicks == 1 && !press.mods.shift_key()
 }

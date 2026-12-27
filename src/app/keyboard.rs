@@ -14,6 +14,7 @@ use crate::input::ime;
 use crate::input::keybindings::{Binding, Command};
 use crate::input::keyboard_protocol::{KeyInput, SentKeys};
 use crate::input::line_edit::{self, FieldKey, LineEdit};
+use crate::input::platform::{Platform, event_shortcut_key};
 use crate::input::{self, Action, Delivery, input_editor};
 use crate::platform::clipboard;
 use crate::renderer::chrome::context_menu::BlockTarget;
@@ -180,14 +181,16 @@ impl Session {
             self.overlay,
             Some(Overlay::Palette { .. } | Overlay::Name(_) | Overlay::SnippetPopup(_))
         ) {
-            let action =
-                self.keybindings
-                    .action(&event.logical_key, event.physical_key, self.modifiers);
+            let key = event_shortcut_key(event, self.modifiers);
+            let action = self
+                .keybindings
+                .action(&key, event.physical_key, self.modifiers);
             let op = line_edit::classify(
-                &event.logical_key,
+                &key,
                 event.physical_key,
                 self.modifiers,
                 action,
+                self.keybindings.platform(),
             );
             if op != FieldKey::Edit {
                 self.overlay_field_key(op);
@@ -239,7 +242,12 @@ impl Session {
                 return;
             }
             Some(Overlay::SnippetPopup(fill)) => {
-                match fill.key(&event.logical_key, event.text.as_deref(), self.modifiers) {
+                match fill.key(
+                    &event.logical_key,
+                    event.text.as_deref(),
+                    self.modifiers,
+                    Platform::current(),
+                ) {
                     Some(outcome) => self.snippet_popup_outcome(outcome),
                     None => self.window.request_redraw(),
                 }
@@ -309,9 +317,10 @@ impl Session {
         }
         let modifiers = self.modifiers;
         self.watch_konami(&event.logical_key, modifiers);
+        let key = event_shortcut_key(event, modifiers);
         let binding = self
             .keybindings
-            .binding(&event.logical_key, event.physical_key, modifiers)
+            .binding(&key, event.physical_key, modifiers)
             .cloned();
         let action = match &binding {
             Some(Binding::Action(action)) => Some(*action),
@@ -347,9 +356,10 @@ impl Session {
     /// Gives the key to the sequences and the modes. Returns whether they took it.
     fn route_key(&mut self, event: &KeyEvent, event_loop: &ActiveEventLoop) -> bool {
         let before = self.keys.clone();
+        let key = event_shortcut_key(event, self.modifiers);
         let routed = self.keys.route(
             &self.keybindings,
-            &event.logical_key,
+            &key,
             event.physical_key,
             self.modifiers,
             event.repeat,
@@ -604,9 +614,10 @@ impl Session {
     /// has a selection or not. A launch shortcut runs here and gives `None`.
     fn resolve_bar_key(&mut self, event: &KeyEvent, selection: bool) -> Option<BarKey> {
         let modifiers = self.modifiers;
+        let key = event_shortcut_key(event, modifiers);
         let binding = self
             .keybindings
-            .binding(&event.logical_key, event.physical_key, modifiers)
+            .binding(&key, event.physical_key, modifiers)
             .cloned();
         let action = match binding {
             Some(Binding::Action(action)) => Some(action),
@@ -622,6 +633,7 @@ impl Session {
                 .workspace
                 .active_tab()
                 .is_none_or(|tab| tab.is_single()),
+            platform: self.keybindings.platform(),
         };
         Some(pane_search::bar_key(
             &event.logical_key,
@@ -655,6 +667,7 @@ impl Session {
             return true;
         };
         let modifiers = self.modifiers;
+        let platform = self.keybindings.platform();
         let changed = match bar {
             BarKey::Close => {
                 self.with_pane(id, Pane::close_search);
@@ -682,7 +695,12 @@ impl Session {
                 false
             }
             BarKey::Edit => self.edit_search(id, |field| {
-                field.key(&event.logical_key, event.text.as_deref(), modifiers)
+                field.key(
+                    &event.logical_key,
+                    event.text.as_deref(),
+                    modifiers,
+                    platform,
+                )
             }),
         };
         if changed {
@@ -711,6 +729,7 @@ impl Session {
             return true;
         };
         let modifiers = self.modifiers;
+        let platform = self.keybindings.platform();
         match filter_command(bar) {
             FilterCommand::Blur => {
                 self.with_pane(id, |pane| {
@@ -726,7 +745,12 @@ impl Session {
             }),
             FilterCommand::Edit => self.with_pane(id, |pane| {
                 pane.edit_filter(|field| {
-                    field.key(&event.logical_key, event.text.as_deref(), modifiers)
+                    field.key(
+                        &event.logical_key,
+                        event.text.as_deref(),
+                        modifiers,
+                        platform,
+                    )
                 });
             }),
         }
@@ -799,6 +823,7 @@ impl Session {
         key_input: &KeyInput,
         is_shortcut: bool,
     ) -> Delivery {
+        let platform = self.keybindings.platform();
         let Some(pane) = self.workspace.pane_mut(id) else {
             return Delivery::Shortcut;
         };
@@ -809,6 +834,7 @@ impl Session {
             pane.mode(),
             pane.modify_other_keys(),
             is_shortcut,
+            platform,
         );
         match &delivery {
             Delivery::Editor(command) => {

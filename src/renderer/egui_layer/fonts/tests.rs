@@ -75,3 +75,36 @@ fn installed_sans_serif_family_is_loaded() {
     let font = sans_serif(&db).expect("the installed family is found");
     assert!(!font.font.as_ref().as_ref().is_empty());
 }
+
+/// The characters of a Mac shortcut the fonts of the text may lack.
+const MAC_SYMBOLS: &str = "⌃⌥⇧⌘↑↓←→";
+
+#[test]
+fn the_mac_fonts_of_egui_have_the_symbols_of_the_shortcuts() {
+    let ctx = egui::Context::default();
+    ctx.set_fonts(definitions_on(Platform::Mac, Faces::default()));
+    // The fonts are applied at the start of a pass.
+    let mut output = ctx.run_ui(egui::RawInput::default(), |_| {});
+    output.textures_delta.clear();
+    for family in [
+        FontFamily::Proportional,
+        FontFamily::Name(BOLD.into()),
+        FontFamily::Name(ITALIC.into()),
+    ] {
+        let id = FontId::new(14.0, family);
+        for symbol in MAC_SYMBOLS.chars() {
+            assert!(
+                ctx.fonts_mut(|fonts| fonts.has_glyph(&id, symbol)),
+                "{symbol} in {id:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_symbol_font_is_installed_on_mac_only() {
+    let linux = definitions_on(Platform::Linux, Faces::default());
+    assert!(!linux.font_data.contains_key(SYMBOLS));
+    let mac = definitions_on(Platform::Mac, Faces::default());
+    assert_eq!(mac.families[&FontFamily::Proportional][1], SYMBOLS);
+}

@@ -192,8 +192,8 @@ src/
                      committed text to the input targets (pure)
     input_editor.rs  rich input editor: rich mode, prompt shortcuts, private key sequences, buffer
                      distance, click moves, keyboard selection, selection replacement (pure)
-    keybindings.rs   default shortcut table, [keybindings] overrides, key event lookup, labels, launches
-                     (pure)
+    keybindings.rs   default shortcut tables (Linux, macOS), [keybindings] overrides, key event
+                     lookup, labels, launches (pure)
     keyboard_protocol.rs  key -> bytes encoding: kitty keyboard protocol, xterm modifyOtherKeys,
                           legacy xterm (pure)
     line_edit.rs     single-line editor of the fields drawn by Graphene (caret, selection, word
@@ -201,6 +201,7 @@ src/
     mouse.rs         mouse, focus and alternate scroll encoding, mouse routing between app and
                      Graphene (pure)
     physical_keys.rs letter named by a physical key, whatever the layout types with it (pure)
+    platform.rs      `Platform` (Linux, macOS): whose keyboard conventions apply, passed as a value
   mux/
     mod.rs           multiplexing: programs kept alive by a per-user server
     client.rs        window connection to the server: connect or start it (double fork + setsid),
@@ -254,6 +255,8 @@ src/
     mod.rs           declarations only
     app_id.rs        identifier of the windows (Wayland `app_id`, X11 class): `graphene`,
                      `graphene-dev` in debug builds
+    app_menu.rs      macOS: Quit entry of the application menu of winit, pointed to
+                     `UserEvent::QuitRequested` (locating the entry is pure)
     atomic_file.rs   files replaced atomically: written next to their target (symbolic links followed), then renamed over it
     cli_output.rs    output of the command-line options, the only module that prints
     clock.rs         local date (`LocalDate`) and time left until midnight, from `localtime_r`
@@ -338,6 +341,7 @@ src/
                        one frame laid out in a given area, painted over the window's frame,
                        repaint deadline, pointer shape, links clicked taken from egui-winit
       fonts.rs         the palette's sans-serif font and sizes for egui, embedded icon font
+                       (and on macOS the JetBrains Mono of the shortcut symbols)
       search_box.rs    search field shared by the help panel and the settings tab
       text.rs          UiText wrappers of egui's text widgets (`Texts`, `Style`), highlighted parts
       visuals.rs       egui Visuals from the active theme's colors (pure)

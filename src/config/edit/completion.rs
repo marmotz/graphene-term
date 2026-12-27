@@ -8,6 +8,7 @@ use super::{
     table_header,
 };
 use crate::config::{DEFAULT_CONFIG, DEFAULT_KEYBINDINGS};
+use crate::input::platform::Platform;
 
 #[derive(Debug, Clone)]
 pub(super) struct OptionLine {
@@ -28,7 +29,19 @@ pub(crate) fn complete_defaults(text: &str) -> Result<Option<String>, toml_edit:
 pub(crate) fn complete_keybindings_defaults(
     text: &str,
 ) -> Result<Option<String>, toml_edit::TomlError> {
-    complete_with(text, keybinding_option_lines(), &keybinding_documentation())
+    complete_keybindings_for(Platform::current(), text)
+}
+
+/// [`complete_keybindings_defaults`] with the default shortcuts of `platform`.
+pub(super) fn complete_keybindings_for(
+    platform: Platform,
+    text: &str,
+) -> Result<Option<String>, toml_edit::TomlError> {
+    complete_with(
+        text,
+        keybinding_option_lines(platform),
+        &keybinding_documentation(),
+    )
 }
 
 #[expect(

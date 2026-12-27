@@ -8,6 +8,8 @@ El asistente responde preguntas junto al terminal, con el modelo que elija. Es o
 está desactivado de forma predeterminada: mientras lo esté, no aparece nada suyo fuera de
 los ajustes y nunca se envía nada.
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 - [Activarlo](#activarlo)
 - [El panel](#el-panel)
 - [Desde un bloque](#desde-un-bloque)

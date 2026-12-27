@@ -6,6 +6,8 @@ Graphene works without any configuration. To change it, use the
 [settings tab](#settings-tab) (`Ctrl+,`) or edit the configuration file by hand:
 both write the same file, and every change applies to the open window at once.
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 - [File locations](#file-locations)
 - [The configuration file](#the-configuration-file)
 - [Live reload and errors](#live-reload-and-errors)

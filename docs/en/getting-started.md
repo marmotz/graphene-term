@@ -2,6 +2,8 @@
 
 # Getting started
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 ## First launch
 
 Start **Graphene Term** from your applications menu, or run `graphene` from another

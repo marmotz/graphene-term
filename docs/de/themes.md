@@ -8,6 +8,8 @@ Ein Design legt die Farben des Terminals (Text, Hintergrund, Cursor, Auswahl, di
 ANSI-Farben) und der Oberfläche von Graphene (Tableiste, Bereichsränder, Befehlspalette,
 Hinweise) fest.
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 - [Ein Design wählen](#ein-design-wählen)
 - [Integrierte Designs](#integrierte-designs)
 - [Dem hellen/dunklen Modus des Systems folgen](#dem-hellendunklen-modus-des-systems-folgen)

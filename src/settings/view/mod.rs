@@ -767,7 +767,7 @@ impl View {
         let modes = model.mode_rows(lang);
         let found: BTreeSet<String> = query
             .iter()
-            .flat_map(|query| search::found_modes(&modes, lang, query))
+            .flat_map(|query| search::found_modes(&modes, model.platform(), lang, query))
             .collect();
         if !found.is_empty() {
             let before = self
@@ -1184,8 +1184,10 @@ impl View {
                     ui.show_label(label(Msg::Settings(SettingsMsg::NoShortcut)).weak());
                 }
             } else {
-                let shortcut =
-                    Shortcut::parse(&text).map_or_else(|_| text.clone(), Shortcut::label);
+                let shortcut = Shortcut::parse(&text).map_or_else(
+                    |_| text.clone(),
+                    |shortcut| shortcut.display_on(model.platform()),
+                );
                 if ui
                     .add(chip(&shortcut))
                     .on_hover_text(label(Msg::Settings(SettingsMsg::RemoveShortcut)))

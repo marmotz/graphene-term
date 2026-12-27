@@ -1,5 +1,6 @@
 //! Migration of the shortcuts from  to their own file.
 
+use crate::input::platform::Platform;
 use std::collections::HashSet;
 use std::path::Path;
 
@@ -193,8 +194,10 @@ impl GeneratedKeybindingLines {
                 .filter_map(comment_body)
                 .map(str::to_owned)
                 .collect(),
-            shortcuts: keybinding_option_lines()
+            // Both platforms: macOS was generated with the Linux shortcuts before.
+            shortcuts: [Platform::Linux, Platform::Mac]
                 .into_iter()
+                .flat_map(keybinding_option_lines)
                 .map(|option| option.line)
                 .collect(),
         }

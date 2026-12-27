@@ -98,6 +98,9 @@ les usages d'iTerm2 et des onglets Mac.
 jusqu'au début de ligne) n'est pas inclus : il demanderait une nouvelle séquence privée
 dans les trois scripts d'intégration.
 
+Dans l'éditeur au prompt, `⇧⌘↑` / `⇧⌘↓` n'étendent pas la sélection : elles gardent la
+navigation entre blocs de la table Mac.
+
 ### Souris (Mac)
 
 `Cmd` remplace `Ctrl` pour l'ouverture d'un lien quand le programme capture la souris et
