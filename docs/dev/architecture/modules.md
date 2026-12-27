@@ -93,7 +93,8 @@ src/
     pointer.rs       mouse buttons, moves and wheel
     quick.rs         window of the quick terminal: placement, shown and hidden on the commands of
                      its socket
-    redraw.rs        drawing the window
+    redraw.rs        drawing the window, its steps in redraw/: boxes collected, panes captured,
+                     interface built, egui panels run, frame sent to the GPU
     refresh.rs       configuration, font size, animations, cursor blink and title kept up to date
     restart.rs       restart on a newer version installed or on demand (palette action): what the
                      next process reopens, its arguments, same-server check of `follow_server`

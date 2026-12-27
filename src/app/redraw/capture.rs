@@ -1,0 +1,342 @@
+//! Second step of a frame: the frame of each pane shown, captured again when what it
+//! is made of changed.
+
+use std::ops::RangeInclusive;
+use std::sync::Arc;
+use std::time::Instant;
+
+use alacritty_terminal::index::Point;
+use alacritty_terminal::term::Term;
+
+use crate::i18n::{self, Lang, Msg};
+use crate::input::ime::Preedit;
+use crate::renderer::frame::{self, Frame, FrameBanner, INACTIVE_PANE_DIM};
+use crate::renderer::{UiFont, graphics};
+use crate::search::pane_search::SearchState;
+use crate::terminal::EventProxy;
+use crate::terminal::PaneId;
+use crate::terminal::pane::{self, Pane};
+use crate::terminal::progress::{self, ProgressView};
+use crate::theme::palette::Palette;
+use crate::timeline::triggers::highlights;
+use crate::timeline::view::{RowSource, ViewRow};
+use crate::timeline::{BlockId, Timeline};
+use crate::workspace::tree::Layout;
+
+use super::super::{Session, keyboard};
+
+/// What the frame of a pane is captured from, besides its terminal: the frame drawn
+/// last is drawn again while the key is the same.
+#[derive(Clone, PartialEq)]
+pub(in crate::app) struct FrameKey {
+    /// Revision of the pane in the workspace: its terminal, timeline and selection.
+    revision: u64,
+    rows: Vec<ViewRow>,
+    palette: Arc<Palette>,
+    focused: bool,
+    cursor_visible: bool,
+    dimmed: bool,
+    lang: Lang,
+    banners: Vec<FrameBanner>,
+    link: Option<(RowSource, RangeInclusive<Point>)>,
+    /// Block under the pointer, whose card offers to mark it.
+    hovered: Option<BlockId>,
+    /// `None` while the assistant is off, else the block whose button is hovered.
+    assistant: Option<Option<BlockId>>,
+    /// Progress of the pane drawn on the card of its running block, with the bar's
+    /// thickness: an indeterminate one changes at each frame of its animation.
+    progress: Option<(ProgressView, f32)>,
+    /// Revision of the open search bar of the pane, whose matches are highlighted.
+    search: Option<u64>,
+    /// Composition of the input method drawn at the cursor, and whether it moves the
+    /// cells right of it (the prompt editor).
+    preedit: Option<(Preedit, bool)>,
+    /// Revision of the hint mode of the pane, drawn over its frozen screen.
+    hints: Option<u64>,
+    /// Generation of the triggers, whose matches are highlighted.
+    triggers: u64,
+}
+
+/// The matches of `search` whose source shows in `view`, in the lines of its rows, with
+/// the index of the current one among them.
+pub(in crate::app) fn search_highlights<L>(
+    search: &SearchState,
+    view: &[ViewRow],
+    live: &Term<L>,
+) -> (Vec<(RowSource, RangeInclusive<Point>)>, Option<usize>) {
+    let current = search.current_match();
+    let mut index = None;
+    let mut matches = Vec::new();
+    for m in &search.matches().list {
+        if !view.iter().any(|row| row.source == m.source) {
+            continue;
+        }
+        if current.is_some_and(|current| std::ptr::eq(current, m)) {
+            index = Some(matches.len());
+        }
+        let range = match m.source {
+            RowSource::Live => m.grid_range(live),
+            _ => m.range.clone(),
+        };
+        matches.push((m.source, range));
+    }
+    (matches, index)
+}
+
+/// What the capture of every pane of a frame shares.
+struct CaptureContext {
+    active: Option<PaneId>,
+    several: bool,
+    link: Option<(PaneId, RowSource, RangeInclusive<Point>)>,
+    now: Instant,
+    progress_thickness: f32,
+    composing: Option<(PaneId, Preedit)>,
+}
+
+impl Session {
+    /// Captures the frames of the panes of `layout`, the `banners` going on the active
+    /// one. Returns the composition of the input method, with the pane it is typed in.
+    pub(super) fn capture_panes(
+        &mut self,
+        layout: &Layout,
+        mut banners: Vec<FrameBanner>,
+        now: Instant,
+    ) -> Option<(PaneId, Preedit)> {
+        let active = self.workspace.active_pane_id();
+        let several = layout.panes.len() > 1;
+        let link = self
+            .active_link()
+            .map(|hovered| (hovered.pane, hovered.source, hovered.link.range.clone()));
+        let progress_thickness = progress::bar_thickness(self.ui_metrics(UiFont::Chrome).scale);
+        let shown: Vec<PaneId> = layout.panes.iter().map(|&(id, _)| id).collect();
+        self.refresh_panes(&shown);
+        let composing = match self.ime_target() {
+            keyboard::ImeTarget::Pane(id) => self.preedit().map(|preedit| (id, preedit.clone())),
+            _ => None,
+        };
+        let context = CaptureContext {
+            active,
+            several,
+            link,
+            now,
+            progress_thickness,
+            composing,
+        };
+        for &id in &shown {
+            let Some(pane) = self.workspace.pane(id) else {
+                continue;
+            };
+            let frozen = pane.hints.is_some();
+            let banners = if Some(id) == active {
+                std::mem::take(&mut banners)
+            } else {
+                Vec::new()
+            };
+            if frozen {
+                self.capture_frozen_pane(id, banners);
+            } else {
+                self.capture_live_pane(id, banners, &context);
+            }
+        }
+        context.composing
+    }
+
+    /// Forgets the frames of the panes no longer `shown`, and brings the others up to
+    /// date before they are captured.
+    fn refresh_panes(&mut self, shown: &[PaneId]) {
+        self.frames.retain(|id| shown.contains(&id));
+        // A pane that changed through a shared reference, not seen by its revision yet.
+        for &id in shown {
+            if self.workspace.pane(id).is_some_and(Pane::redraw_pending) {
+                self.workspace.touch(id);
+            }
+        }
+        // The search bars follow their pane: new output, a reflow, a full-screen
+        // application.
+        for &id in shown {
+            let revision = self.workspace.revision(id);
+            if let Some(pane) = self.workspace.pane_mut(id) {
+                pane.refresh_search(revision);
+            }
+        }
+    }
+
+    /// The frame of a pane in hint mode. The screen is frozen: the terminal is left
+    /// alone.
+    fn capture_frozen_pane(&mut self, id: PaneId, banners: Vec<FrameBanner>) {
+        let Some(pane) = self.workspace.pane(id) else {
+            return;
+        };
+        let Some(mode) = &pane.hints else {
+            return;
+        };
+        let palette = self
+            .appearances
+            .of_layers(&pane.rule_profiles, pane.profile.as_deref())
+            .palette;
+        let lang = self.lang;
+        let key = FrameKey {
+            revision: 0,
+            rows: mode.rows.clone(),
+            palette: Arc::clone(&palette),
+            focused: true,
+            cursor_visible: false,
+            dimmed: false,
+            lang,
+            banners: banners.clone(),
+            link: None,
+            hovered: None,
+            assistant: None,
+            progress: None,
+            search: None,
+            preedit: None,
+            hints: Some(mode.revision()),
+            triggers: 0,
+        };
+        self.frames.update(id, Some(key), || {
+            let mut frame = mode.base.clone();
+            frame.with_hints(&mode.rows, &mode.view(), &palette.ui);
+            frame.lang = lang;
+            frame.banners = banners;
+            frame
+        });
+    }
+
+    /// The frame of a pane showing its terminal, and the analysis of its blocks queued.
+    fn capture_live_pane(
+        &mut self,
+        id: PaneId,
+        banners: Vec<FrameBanner>,
+        context: &CaptureContext,
+    ) {
+        let &CaptureContext { now, .. } = context;
+        let Some(pane) = self.workspace.pane(id) else {
+            return;
+        };
+        let is_active = Some(id) == context.active;
+        // Before the terminal is locked: the prompt editor reads it.
+        let preedit = context
+            .composing
+            .as_ref()
+            .filter(|(owner, _)| is_active && *owner == id)
+            .map(|(_, preedit)| (preedit.clone(), pane.rich_mode(self.modifiers)));
+        let term = pane.terminal.term.lock();
+        let mut timeline = pane::lock(&pane.terminal.timeline);
+        timeline.set_filter_label(&i18n::text(self.lang, &Msg::StructuredFilter));
+        let rows = pane::shown_rows(&pane.anchor, &term, &mut timeline);
+        for (block, text) in timeline.queue_detection(rows.iter().filter_map(|row| row.block)) {
+            self.structured.analyze(id, block, text);
+        }
+        let current = timeline.current().id;
+        if rows.iter().any(|row| row.block == Some(current)) {
+            if let Some((block, text, known)) = timeline.queue_live(&term, now) {
+                self.structured.analyze_live(id, block, text, known);
+            }
+            // Output that arrived too soon after the last analysis is read later,
+            // even when nothing else asks for a redraw.
+            if let Some(due) = timeline.live_due() {
+                self.redraw_at = Some(self.redraw_at.map_or(due, |at| at.min(due)));
+            }
+        }
+        let pane_palette = self
+            .appearances
+            .of_layers(&pane.rule_profiles, pane.profile.as_deref())
+            .palette;
+        let key = FrameKey {
+            revision: self.workspace.revision(id),
+            rows,
+            palette: Arc::clone(&pane_palette),
+            focused: self.focused && is_active,
+            cursor_visible: !is_active
+                || self.cursor_blink.visible()
+                || self.effects.fades(self.focused),
+            dimmed: context.several && !is_active,
+            lang: self.lang,
+            banners,
+            link: context
+                .link
+                .as_ref()
+                .filter(|(pane, ..)| *pane == id)
+                .map(|(_, source, range)| (*source, range.clone())),
+            hovered: self
+                .hover
+                .card
+                .filter(|(pane, _)| *pane == id)
+                .map(|(_, block)| block),
+            assistant: self.assistant.enabled().then(|| {
+                self.assistant
+                    .hovered
+                    .filter(|(pane, _)| *pane == id)
+                    .map(|(_, block)| block)
+            }),
+            progress: self.workspace.pane_progress(id).map(|progress| {
+                (
+                    self.progress_view(progress, now),
+                    context.progress_thickness,
+                )
+            }),
+            search: pane.search.as_ref().map(SearchState::revision),
+            preedit,
+            hints: None,
+            triggers: timeline.triggers_generation(),
+        };
+        // A running fold animation changes the frame at each redraw.
+        let animated = pane.fold_animations.borrow().deadline(now).is_some();
+        let kept = (!animated).then(|| key.clone());
+        self.frames.update(id, kept, || {
+            live_frame(&key, &term, &mut timeline, pane, now)
+        });
+    }
+}
+
+/// Captures the frame `key` describes from the terminal of `pane`, then draws over it.
+fn live_frame(
+    key: &FrameKey,
+    term: &Term<EventProxy>,
+    timeline: &mut Timeline,
+    pane: &Pane,
+    now: Instant,
+) -> Frame {
+    let palette = &*key.palette;
+    let rows = &key.rows;
+    let mut frame = Frame::capture(
+        term,
+        timeline,
+        rows,
+        palette,
+        key.focused,
+        key.cursor_visible,
+        &pane.block_selection,
+    );
+    frame.attach_images(&graphics::lock(&pane.terminal.images));
+    let found = highlights::highlights(timeline, rows, term);
+    frame.highlight_triggers(rows, &found, palette);
+    if let Some((view, thickness)) = key.progress {
+        frame.show_progress(view, thickness);
+    }
+    if let Some(block) = key.hovered {
+        frame::offer_bookmark(&mut frame.cards, timeline, rows, block);
+    }
+    if let Some(hovered) = key.assistant {
+        frame::offer_assistant(&mut frame.cards, timeline, rows, hovered);
+    }
+    pane.fold_animations
+        .borrow_mut()
+        .apply(&mut frame.cards, rows, now);
+    if let Some(search) = &pane.search {
+        let (matches, current) = search_highlights(search, rows, term);
+        frame.highlight_matches(rows, &matches, current, &palette.ui);
+    }
+    if let Some((source, range)) = &key.link {
+        frame.underline_link(rows, *source, range);
+    }
+    if let Some((preedit, shift)) = &key.preedit {
+        frame.with_preedit(preedit, *shift);
+    }
+    frame.lang = key.lang;
+    if key.dimmed {
+        frame = frame.dimmed(INACTIVE_PANE_DIM);
+    }
+    frame.banners.clone_from(&key.banners);
+    frame
+}
