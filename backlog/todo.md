@@ -332,7 +332,7 @@ _tâches créées, voir [technical.md](features/presentation-mode/technical.md)_
 
 ## Site web de Graphene Term ·  [overview](features/website/overview.md)
 
-_tâches créées, voir [technical.md](features/website/technical.md)_ — 5/6 tasks done
+_terminé — voir [technical.md](features/website/technical.md)_ — 6/6 tasks done
 
 | Done | Issue                                                       | Title                                                                  | Blocked by       |
 |------|-------------------------------------------------------------|------------------------------------------------------------------------|------------------|
@@ -341,4 +341,4 @@ _tâches créées, voir [technical.md](features/website/technical.md)_ — 5/6 t
 | [x]  | [#746](https://github.com/marmotz/graphene-term/issues/746) | Add a release script which prepares version, changelog and screenshots | #745             |
 | [x]  | [#747](https://github.com/marmotz/graphene-term/issues/747) | Present the features on the site landing page                          | #744, #745       |
 | [x]  | [#748](https://github.com/marmotz/graphene-term/issues/748) | Add a download page which proposes the right file for the system       | #744             |
-| [ ]  | [#749](https://github.com/marmotz/graphene-term/issues/749) | Deploy the site to GitHub Pages on graphene.marmotz.dev                | #744, #747, #748 |
+| [x]  | [#749](https://github.com/marmotz/graphene-term/issues/749) | Deploy the site to GitHub Pages on graphene.marmotz.dev                | #744, #747, #748 |

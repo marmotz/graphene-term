@@ -4,7 +4,7 @@ Un émulateur de terminal moderne, accéléré par le GPU, pour Linux et macOS, 
 Rust, avec des blocs de commande, une invite utilisable à la souris, des onglets et des
 panneaux.
 
-[English](README.md)
+[Site web](https://graphene.marmotz.dev/fr/) · [English](README.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site/src/assets/screenshots/en/overview-dark.png">

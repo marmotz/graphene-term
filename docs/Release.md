@@ -47,3 +47,7 @@ A language left out of `--languages` loses its images, and the site shows the En
 ## Launch the release
 
 https://github.com/marmotz/graphene-term/actions/workflows/release.yml
+
+It also publishes the site, https://graphene.marmotz.dev (see
+[Deployment](dev/development.md#deployment)). To publish it again after a failure:
+https://github.com/marmotz/graphene-term/actions/workflows/pages.yml

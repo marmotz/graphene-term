@@ -1536,6 +1536,11 @@ write) and Zola were rejected. Its pages are copies generated from `docs/<lang>/
 build, never committed: the application embeds the same files, which keep no front matter
 and links between files.
 
+It is deployed to GitHub Pages by `pages.yml`, always from the tag of the latest release,
+manual launches included: the guide, the captures and the download page then describe the
+same version, the one users can install. The price is that a fix of the site waits for a
+release. Deploying `develop` would document features nobody has yet.
+
 ## Mac shortcut symbols: a font embedded on macOS
 
 egui's proportional fonts lack `⌃`, `⌥`, `⇧` and the arrows (`⌘` alone is in its emoji

@@ -64,7 +64,7 @@ release runs: use `cargo run -- --quick-toggle`.
 
 The site of the user guide is an [Astro Starlight](https://starlight.astro.build) project in
 `site/`, the only npm project of the repository; `cargo build` and `cargo test` do not
-depend on it. It will be published on `graphene.marmotz.dev`.
+depend on it. It is published on `graphene.marmotz.dev` (see [Deployment](#deployment)).
 
 ```bash
 cd site
@@ -107,6 +107,29 @@ for everybody.
 `site/scripts/check-links.mjs` fails the build on a link to a missing page or anchor, so a
 heading renamed in `docs/` must be renamed in the links to it. The CI job `site` runs the
 tests and the build, and Dependabot updates the packages every week.
+
+### Deployment
+
+`.github/workflows/pages.yml` publishes the site on GitHub Pages. The `pages` job of
+`release.yml` calls it after `publish`, and **Actions → Pages → Run workflow** launches it
+by hand (on `develop`), for instance after a failure. Both build the tag of the latest
+release, not the branch: a fix of the guide or of the site is published by the next
+release. Releases up to v0.9.0 have no `site/`: the first deployment is that of the next
+release, and a manual launch before it fails. The `build` job runs `npm ci`, `npm run release-data -- <tag>` then
+`npm run build`; a release without files or a broken link stops it, and the site already
+online stays. When `scripts/build-repos.sh` exists, its `dist/pages/` (the package
+repositories) is added to the site: a deployment replaces all of it, so they are published
+together. The `deploy` job alone may write to Pages, through the `github-pages`
+environment.
+
+To set up, once:
+
+1. DNS: a `CNAME` record of `graphene.marmotz.dev` to `marmotz.github.io`.
+2. **Settings → Pages**: source **GitHub Actions**, custom domain `graphene.marmotz.dev`,
+   then **Enforce HTTPS** once the certificate is issued. No `CNAME` file is needed with
+   this source.
+3. **Settings → Environments → github-pages**: keep `develop` (manual launches) and add a
+   tag rule `v*` (releases).
 
 ## Configuration
 
@@ -195,7 +218,7 @@ in `src/input/keybindings.rs`.
   `config_prune_command.rs`) or the scripts of `scripts/` in a sandbox with stubbed
   external tools (`package_script.rs`, `macos_package_script.rs`,
   `arch_package_script.rs`, `changeset_script.rs`), and check invariants of the release
-  workflow (`release_workflow.rs`), the pinning of the actions in every workflow
+  and Pages workflows (`release_workflow.rs`), the pinning of the actions in every workflow
   (`workflow_actions.rs`) and the policy of the [dependency audit](#dependency-audit)
   (`dependency_audit.rs`). `test_layout.rs` checks where the unit tests are written.
 
@@ -432,7 +455,7 @@ The release description is the English section of the version in `changelog.toml
 `node scripts/changeset.mjs notes X.Y.Z`.
 
 Once the release is published, the `aur` job publishes the AUR package of that version
-(see [AUR](#aur)).
+(see [AUR](#aur)), and the `pages` job the [site](#deployment).
 
 Assets:
 
