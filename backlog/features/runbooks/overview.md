@@ -1,6 +1,6 @@
 # Runbooks : des blocs rejouables en Markdown
 
-**Statut** : à concevoir
+**Statut** : tâches créées, voir [technical.md](technical.md)
 
 ## Contexte
 
@@ -12,16 +12,46 @@ du chemin.
 
 Transformer une suite de blocs en document que l'on rejoue pas à pas.
 
-## Propositions (à valider)
+## Décisions actées
 
-- Enregistrer les blocs sélectionnés dans un fichier Markdown du projet, texte libre autour
-  des commandes.
-- Ouvrir ce fichier dans un panneau : chaque commande s'insère au prompt d'un clic, son
-  état s'affiche à côté.
-- Des paramètres `{{nom}}`, comme dans les snippets.
-- Rien ne s'exécute sans une action pour chaque commande.
+### Création
 
-## Questions ouvertes
+- Les blocs sélectionnés s'enregistrent comme runbook : un bloc ```` ```bash ```` par
+  commande, sans `$` ni sortie.
+- Le texte autour des commandes s'écrit avec son éditeur habituel : pas d'éditeur intégré.
 
-- Réutiliser le moteur Markdown de l'aide ?
-- Un fichier de projet vient peut-être d'un inconnu : quelle confiance lui accorder ?
+### Ouverture
+
+- N'importe quel fichier `.md` s'ouvre comme runbook : pas de dossier dédié.
+- Il s'affiche dans le panneau latéral, à côté du terminal. Un runbook par fenêtre,
+  rechargé quand le fichier change.
+
+### Panneau latéral
+
+- Aide, assistant et runbook partagent un seul panneau à onglets, à toute largeur (plus de
+  panneaux côte à côte).
+- La barre d'onglets apparaît à partir de deux contenus ouverts.
+- Ce changement est la première tâche de la feature.
+
+### Rejeu
+
+- Tous les blocs de code s'insèrent au prompt et se copient.
+- Les blocs shell (`bash`, `sh`, `zsh`, `fish`, `shell`) ont en plus un bouton
+  « Exécuter ».
+- Chaque commande demande une action : aucun enchaînement automatique.
+- Les commandes partent dans le dernier terminal actif, repéré visuellement. Le broadcast
+  s'applique.
+- Les paramètres `{{nom}}` utilisent la popup des snippets au premier usage ; la valeur est
+  réutilisée dans tout le runbook et reste modifiable.
+
+### État
+
+- Chaque commande lancée affiche son état (en cours, réussie, échouée, durée), aussi quand
+  elle est insérée puis lancée à la main sans modification.
+- L'état dure le temps de la session ; le fichier n'est jamais modifié par le rejeu.
+
+### Sécurité
+
+- Pas de demande de confiance à l'ouverture.
+- Une commande avec des caractères cachés n'est ni insérée ni exécutée, comme pour les
+  snippets.

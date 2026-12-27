@@ -1,6 +1,6 @@
 # Comparer deux blocs
 
-**Statut** : à concevoir
+**Statut** : tâches créées, voir [technical.md](technical.md)
 
 ## Contexte
 
@@ -11,16 +11,39 @@ paquets), il faut enregistrer les deux sorties dans des fichiers et lancer `diff
 
 Voir la différence entre deux sorties en deux gestes.
 
-## Propositions (à valider)
+## Décisions actées
 
-- Avec deux blocs sélectionnés : « Comparer les sorties », dans le menu et la palette.
-- Avec un seul : « Comparer à l'exécution précédente » de la même commande.
-- Une vue des lignes ajoutées, retirées et modifiées, les zones identiques repliées.
-- Une option pour ignorer ce qui change toujours : dates, durées, identifiants.
+### Choisir les blocs
 
-Avec [block-history](../block-history/overview.md), la comparaison pourrait remonter aux
-sessions passées.
+- « Comparer les sorties » avec deux blocs sélectionnés, dans le menu et la palette.
+- « Comparer à l'exécution précédente » avec un seul : même texte de commande, même
+  dossier et même hôte, dans le même panneau.
+- « Marquer pour comparaison » sur un bloc, puis « Comparer avec le bloc marqué » sur un
+  autre, y compris dans un autre panneau ou onglet.
+- Les exécutions de sessions passées se comparent de deux façons : « Marquer » et
+  « Comparer avec le bloc marqué » dans la fenêtre d'historique, et « Comparer à
+  l'exécution précédente » qui cherche dans l'historique quand le panneau n'en a pas.
+- La marque désigne le bloc : elle disparaît avec lui (panneau fermé, bloc évincé).
+- Seuls les blocs terminés se comparent.
 
-## Questions ouvertes
+### Onglet de comparaison
 
-- Où l'afficher : à la place d'un bloc, dans un panneau ou dans une fenêtre ?
+- Un onglet dédié, un par paire : redemander la même paire revient à l'onglet existant.
+- Vue unifiée ou côte à côte, avec une bascule. Le dernier choix est mémorisé.
+- Lignes ajoutées, retirées et modifiées ; les zones identiques sont repliées.
+- Surlignage des caractères modifiés à l'intérieur d'une ligne.
+- Navigation d'un écart à l'autre, avec un compteur d'ajouts et de retraits.
+- Copie au format diff unifié.
+- Inversion des deux côtés.
+- Seules les couleurs du diff sont affichées, pas celles de la sortie.
+- Les onglets de comparaison ne reviennent pas à la reprise d'une fenêtre.
+
+### Bruit
+
+- Un interrupteur « Ignorer dates, durées, identifiants », avec une détection intégrée.
+- Désactivé la première fois, puis le dernier choix est mémorisé.
+
+## Dépend de
+
+[block-history](../block-history/overview.md) : la comparaison avec les sessions passées.
+block-diff se fait après.

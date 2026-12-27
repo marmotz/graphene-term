@@ -38,6 +38,17 @@ Une seule apparence, et une seule façon d'écrire chaque composant.
 - **Ordre** : modale commune et palette, puis menus, puis onglets, barres de titre et
   barre de recherche après une nouvelle mesure. Les composants des réglages sont
   indépendants.
+- **Toasts** : ils accueillent les notifications ponctuelles et les échecs.
+  - Y passent les bandeaux sans action (texte refusé pour ses caractères cachés, hôte SSH
+    sans blocs, tmux trop ancien) et les échecs aujourd'hui seulement écrits dans le
+    journal (copie, collage, ouverture d'adresse, éditeur ou shell, écriture de fichier,
+    commande de l'assistant).
+  - Les bandeaux de configuration, de programmes locaux, de redémarrage et de mise à jour
+    restent des bandeaux.
+  - 3 toasts visibles au plus, empilés ; le plus ancien part en premier.
+  - Deux niveaux : information (5 s) et erreur (couleurs d'erreur, reste jusqu'au clic).
+  - Une icône par niveau, pour que le niveau se lise sans la couleur, comme dans
+    [high-contrast](../high-contrast/overview.md).
 
 ## Coût mesuré d'egui
 
@@ -57,3 +68,7 @@ toujours actif, avec une bande de 8 onglets factices. Médianes, processus de la
 - Deux passes egui par image relancent le rendu sans fin : toute la fenêtre doit tenir
   dans une seule passe.
 - Non mesuré : latence de frappe, interface complète, Wayland, macOS, Windows.
+
+## Ordre des features
+
+- [presentation-mode](../presentation-mode/overview.md) dépend de cette feature.

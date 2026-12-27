@@ -25,3 +25,7 @@ Partager une sortie sans devoir la relire ligne par ligne.
 - Le masquage reste limité à la fenêtre d'export : la copie directe d'un bloc ne change pas.
 - La détection des secrets est partagée avec l'assistant, pour que les deux évoluent
   ensemble.
+
+## Ordre des features
+
+- [presentation-mode](../presentation-mode/overview.md) dépend de cette feature.

@@ -91,6 +91,32 @@ rapide, mais à refaire lors de la migration.
 - `egui` demande un redessin seulement sur événement ou animation : désactiver les
   animations des barres, et vérifier qu'au repos aucun redessin ne s'ajoute.
 
+## Toasts
+
+Aujourd'hui, `ToastTimer` ([toast.rs](../../../src/app/toast.rs)) garde un seul
+`ToastNotice`, choisi parmi quatre messages fixes, pendant 5 s. Le retravail vient après
+la vue egui des toasts, pour n'écrire le dessin qu'une fois.
+
+- `ToastNotice` porte ses arguments (extrait refusé, hôte et raison, version de tmux,
+  fichier) et donne son niveau : `Info` ou `Error`.
+- `ToastTimer` devient une pile de 3 au plus, la plus ancienne retirée la première.
+  `Info` expire après 5 s, `Error` sans échéance. Un message identique à un toast affiché
+  le remplace au lieu de s'ajouter.
+- Un clic ferme le toast visé ; le survol est suivi par toast.
+- Icône Phosphor par niveau (`scripts/subset-icon-font.py`, `fonts::ICONS`). `Error` prend
+  les couleurs d'erreur du thème.
+- `Info` : `PasteCleaned`, `ProgramCopied`, `Copied`. `Error` : `ProgramCopyRefused` et
+  tous les messages ajoutés.
+- Bandeaux à retirer : `Shown::Refused`, `Shown::Ssh`, `Shown::Tmux`
+  ([banner.rs](../../../src/renderer/banner.rs)) et les champs `refused_text`,
+  `ssh_unsupported`, `tmux_too_old` de [banners.rs](../../../src/app/banners.rs). Ils ne
+  déplacent plus les panneaux.
+- Échecs à signaler, le `log::warn!` restant : `copy_paste.rs` (copie, image, collage
+  refusé), `hover.rs` (adresse refusée), `file_drop.rs` (chemin non inséré), `panes.rs`
+  (shell, éditeur, `window.json`), `overlays.rs` (fichier récent de la palette),
+  `assistant_panel.rs` (commande non insérée ou non exécutée).
+- Textes dans `i18n` (cinq langues).
+
 ## Réglages
 
 Indépendant du reste, sans changement visible.
@@ -132,3 +158,6 @@ Indépendant du reste, sans changement visible.
 - [#703](https://github.com/marmotz/graphene-term/issues/703) Draw banners, bubbles and key hints in egui
 - [#704](https://github.com/marmotz/graphene-term/issues/704) Share the naming row and text field of the settings
 - [#705](https://github.com/marmotz/graphene-term/issues/705) Split the assistant provider form of the settings
+- [#712](https://github.com/marmotz/graphene-term/issues/712) Stack toasts with information and error levels
+- [#715](https://github.com/marmotz/graphene-term/issues/715) Show one-off banners as toasts
+- [#717](https://github.com/marmotz/graphene-term/issues/717) Report silent failures in a toast

@@ -1,6 +1,6 @@
 # Gestionnaire d'hôtes SSH
 
-**Statut** : à concevoir
+**Statut** : tâches créées, voir [technical.md](technical.md)
 
 ## Contexte
 
@@ -11,18 +11,36 @@ main. Les hôtes de `~/.ssh/config` ne sont proposés nulle part.
 
 Retrouver et ouvrir un serveur en quelques touches.
 
-## Propositions (à valider)
+## Décisions actées
 
-- Lister les hôtes de `~/.ssh/config`, fichiers inclus, dans la palette : ouvrir dans un
-  onglet ou un panneau.
-- Associer un hôte à un profil (couleurs, marquage « production » de
-  [risky-command-guards](../risky-command-guards/overview.md)).
-- Ouvrir plusieurs hôtes d'un groupe dans un onglet divisé.
-- Reconnecter un panneau dont la connexion est tombée.
+Tout ce qui suit fait partie de la première version.
+
+### Liste et ouverture
+
+- La palette de commandes liste les hôtes nommés de `~/.ssh/config`, fichiers inclus. Les
+  motifs contenant `*` ou `?` sont ignorés.
+- La palette accepte aussi un hôte saisi librement, précédé de `ssh ` (ex.
+  `ssh user@serveur`).
+- Tous les hôtes nommés sont listés : pas de liste d'exclusion.
+- L'ouverture est au choix : nouvel onglet ou panneau divisé.
+- La connexion passe par un nouveau shell qui lance `ssh hôte` : l'intégration SSH est
+  active et le panneau reste ouvert après la déconnexion.
+
+### Apparence par hôte
+
+- Pas de nouveau mécanisme : les règles `[[profiles.rules]]` existantes (`host ~ "prod*"`)
+  s'appliquent, sur l'alias comme sur le `HostName`. La feature vérifie qu'elles fonctionnent pour les hôtes ouverts depuis la
+  palette et le documente.
+
+### Reconnexion
+
+- Après une coupure, Graphene propose de reconnecter par une action explicite. Pas de
+  nouvelle tentative automatique.
+- Cela vaut pour tout `ssh` d'un shell intégré, ouvert depuis la palette ou tapé à la main.
+
+### Limites
+
 - Lecture seule : Graphene n'écrit pas dans `~/.ssh/config` et ne stocke aucun mot de
   passe.
-
-## Questions ouvertes
-
-- D'où viennent les groupes : un fichier de Graphene, ou des commentaires de
-  `~/.ssh/config` ?
+- Pas de groupes d'hôtes : les layouts couvrent l'ouverture de plusieurs connexions dans
+  un onglet divisé.

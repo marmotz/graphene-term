@@ -59,3 +59,8 @@ commandes.
 
 - Recherche en ligne de commande.
 - Recherche dans la palette.
+
+## Features qui en dépendent
+
+- [block-diff](../block-diff/overview.md) : il compare aussi les exécutions des sessions
+  passées.
