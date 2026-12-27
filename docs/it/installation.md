@@ -140,6 +140,15 @@ sha256sum --ignore-missing -c SHA256SUMS     # Linux
 shasum -a 256 --ignore-missing -c SHA256SUMS # macOS
 ```
 
+I file di ogni versione hanno anche un'attestazione di provenienza, che dimostra che sono
+stati compilati dal workflow di pubblicazione di questo repository. Verificala con la
+[CLI di GitHub](https://cli.github.com), con l'accesso effettuato a un account GitHub (le
+versioni fino alla v0.9.0 non hanno attestazione):
+
+```bash
+gh attestation verify <file> --repo marmotz/graphene-term
+```
+
 ## Compilare dai sorgenti
 
 Ti servono:

@@ -43,3 +43,23 @@ fn issue_forms_send_vulnerabilities_to_the_private_report_form() {
         assert!(content.contains(REPORT_URL), "{form}");
     }
 }
+
+#[test]
+fn policy_points_to_the_file_verification_of_the_installation_page() {
+    let policy = repository_file("SECURITY.md");
+
+    assert!(policy.contains("(docs/en/installation.md#check-a-download)"));
+    assert!(repository_file("docs/en/installation.md").contains("\n### Check a download\n"));
+}
+
+#[test]
+fn installation_pages_explain_how_to_verify_the_attestation() {
+    for language in ["en", "fr", "es", "de", "it"] {
+        let page = repository_file(&format!("docs/{language}/installation.md"));
+
+        assert!(
+            page.contains("gh attestation verify <file> --repo marmotz/graphene-term"),
+            "{language}"
+        );
+    }
+}

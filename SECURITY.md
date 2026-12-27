@@ -5,6 +5,11 @@
 Only the latest [release](https://github.com/marmotz/graphene-term/releases) receives
 security fixes. A fix ships in the next release and is not backported to older versions.
 
+## Verifying a release file
+
+Release files have a checksum and a build provenance attestation: see
+[Check a download](docs/en/installation.md#check-a-download).
+
 ## Reporting a vulnerability
 
 Do not open a public issue, discussion or pull request for a vulnerability.

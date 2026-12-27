@@ -374,6 +374,11 @@ Assets:
   - DMGs contain an ad-hoc signed, unnotarized `Graphene.app`
 - `SHA256SUMS`
 
+Before creating the release, the `publish` job attests the provenance of all these files,
+`SHA256SUMS` included, with `actions/attest`: a failed attestation publishes nothing.
+Users check a file with `gh attestation verify` (see
+[Check a download](../en/installation.md#check-a-download)).
+
 The macOS package is built by `scripts/package-macos.sh`; it needs the macOS tools
 `sips`, `iconutil`, `codesign` and `hdiutil`. To package a local Apple Silicon build:
 
