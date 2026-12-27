@@ -1848,10 +1848,11 @@ fn the_startup_list_holds_the_session_the_layouts_and_the_empty_window() {
 
 #[test]
 fn layouts_and_profiles_have_their_entries_and_shortcuts() {
-    let keys = Keybindings::new(&std::collections::BTreeMap::from([(
+    let shortcuts = std::collections::BTreeMap::from([(
         "Ctrl+Alt+W".to_owned(),
         "new_tab_profile:work".to_owned(),
-    )]));
+    )]);
+    let keys = Keybindings::for_platform(Platform::Linux, &shortcuts, &Default::default());
     let entries = launch_entries(
         Lang::EnUs,
         &keys,
@@ -1882,7 +1883,7 @@ fn modes_have_entries_with_their_first_sequence_and_are_remembered() {
         .entry("git".to_owned())
         .or_default()
         .insert("S".to_owned(), "new_tab".to_owned());
-    let keybindings = Keybindings::with_modes(&shortcuts, &modes);
+    let keybindings = Keybindings::for_platform(Platform::Linux, &shortcuts, &modes);
     let entries = mode_entries(Lang::EnUs, &keybindings);
     let found = |name: &str| {
         entries

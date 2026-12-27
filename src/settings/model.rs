@@ -1046,6 +1046,11 @@ impl SettingsModel {
         );
     }
 
+    /// The platform whose shortcuts are edited, and shown with its symbols.
+    pub fn platform(&self) -> Platform {
+        self.keybindings.platform()
+    }
+
     /// The same model over the defaults of `platform`.
     #[cfg(test)]
     pub(crate) fn with_platform(mut self, platform: Platform) -> Self {

@@ -164,6 +164,13 @@ Unter macOS ersetzen die `Cmd`-Kürzel die `Ctrl`-Kürzel: Die freigewordenen `C
 
 `Cmd+H` und `Cmd+Alt+H` gehören zum Programmmenü von macOS. `Cmd+1` bis `Cmd+9` und `Cmd+0` verwenden auf jeder Belegung die Ziffernreihe. Die Tasten der [Textfelder](#textfelder), des [Eingabeeditors](input-editor.md) und die Mausgesten sind dieselben wie unter Linux.
 
+Auf dem Bildschirm (Befehlspalette, Menüs, Einstellungen, Tastenhilfe, Tipps und
+Spickzettel) zeigt Graphene diese Kürzel mit den auf Mac-Tastaturen aufgedruckten Symbolen
+für Control, Wahl, Umschalt und Befehl, in dieser Reihenfolge und ohne `+`, und die
+Pfeiltasten als Pfeilzeichen. Der Filter des Spickzettels versteht beide Formen: die
+Symbole oder `Cmd+T`. `keybindings.toml` wird immer mit den Namen (`Cmd+Shift+P`)
+geschrieben, nie mit den Symbolen.
+
 ## Textfelder
 
 Das Feld der [Befehlspalette](tabs-and-panes.md#befehlspalette), das des Fensters, das

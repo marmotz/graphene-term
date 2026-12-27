@@ -166,6 +166,13 @@ Sous macOS, les raccourcis `Cmd` remplacent ceux avec `Ctrl` : les touches `Ctrl
 
 `Cmd+H` et `Cmd+Alt+H` appartiennent au menu d'application de macOS. `Cmd+1` à `Cmd+9` et `Cmd+0` utilisent la rangée des chiffres quelle que soit la disposition. Les touches des [champs de texte](#champs-de-texte), de l'[éditeur de saisie](input-editor.md) et les gestes à la souris sont les mêmes que sous Linux.
 
+À l'écran (palette de commandes, menus, réglages, aide des touches, astuces et
+aide-mémoire), Graphene affiche ces raccourcis avec les symboles imprimés sur les claviers
+Mac, pour Contrôle, Option, Majuscule et Commande, dans cet ordre et sans `+`, et les
+flèches sous forme de signes. Le filtre de l'aide-mémoire accepte les deux formes : les
+symboles ou `Cmd+T`. `keybindings.toml` s'écrit toujours avec les noms (`Cmd+Shift+P`),
+jamais avec les symboles.
+
 ## Champs de texte
 
 Le champ de la [palette de commandes](tabs-and-panes.md#palette-de-commandes), celui de

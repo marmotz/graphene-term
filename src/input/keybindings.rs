@@ -255,6 +255,14 @@ const MAC_DEFAULTS: &[(&str, Action)] = &[
     ("Cmd+Q", Action::Quit),
 ];
 
+/// The symbols of the modifiers on macOS, in the order Apple writes them.
+pub(crate) const MAC_MODIFIER_SYMBOLS: [(ModifiersState, char); 4] = [
+    (ModifiersState::CONTROL, '⌃'),
+    (ModifiersState::ALT, '⌥'),
+    (ModifiersState::SHIFT, '⇧'),
+    (ModifiersState::SUPER, '⌘'),
+];
+
 /// The built-in table of `platform`.
 fn default_table(platform: Platform) -> &'static [(&'static str, Action)] {
     match platform {
@@ -435,6 +443,44 @@ impl Shortcut {
         }
     }
 
+    /// The shortcut as the interface shows it on `platform`: on macOS the modifier
+    /// symbols in the order Apple writes them, without separator, and the arrows
+    /// (`⇧⌘T`, `⌥⌘←`); elsewhere the file form ([`Self::label_on`]). The file is never
+    /// written with this form.
+    pub fn display_on(self, platform: Platform) -> String {
+        if platform != Platform::Mac {
+            return self.label_on(platform);
+        }
+        let mut shown: String = MAC_MODIFIER_SYMBOLS
+            .iter()
+            .filter(|&&(flag, _)| self.mods.contains(flag))
+            .map(|&(_, symbol)| symbol)
+            .collect();
+        match self.key {
+            KeyId::Named(NamedKey::ArrowLeft) => shown.push('←'),
+            KeyId::Named(NamedKey::ArrowRight) => shown.push('→'),
+            KeyId::Named(NamedKey::ArrowUp) => shown.push('↑'),
+            KeyId::Named(NamedKey::ArrowDown) => shown.push('↓'),
+            _ => self.push_key_name(&mut shown),
+        }
+        shown
+    }
+
+    /// Appends the name of the key, without its modifiers, to `label`.
+    fn push_key_name(self, label: &mut String) {
+        match self.key {
+            KeyId::Char(c) => label.extend(c.to_uppercase()),
+            KeyId::Digit(digit) => label.push_str(&digit.to_string()),
+            KeyId::Named(key) => {
+                let name = NAMED_KEYS
+                    .iter()
+                    .find(|&&(_, named)| named == key)
+                    .map_or("?", |&(name, _)| name);
+                label.push_str(name);
+            }
+        }
+    }
+
     /// The shortcut as the file writes it on this platform (`Ctrl+Shift+C`).
     pub fn label(self) -> String {
         self.label_on(Platform::current())
@@ -457,17 +503,7 @@ impl Shortcut {
                 label.push('+');
             }
         }
-        match self.key {
-            KeyId::Char(c) => label.extend(c.to_uppercase()),
-            KeyId::Digit(digit) => label.push_str(&digit.to_string()),
-            KeyId::Named(key) => {
-                let name = NAMED_KEYS
-                    .iter()
-                    .find(|&&(_, named)| named == key)
-                    .map_or("?", |&(name, _)| name);
-                label.push_str(name);
-            }
-        }
+        self.push_key_name(&mut label);
         label
     }
 }
@@ -508,12 +544,13 @@ impl KeySequence {
         &self.0
     }
 
-    /// The sequence as the file writes it and the palette shows it (`Ctrl+A V`).
-    pub fn label(&self) -> String {
-        self.label_on(Platform::current())
+    /// [`Shortcut::display_on`] each key of the sequence.
+    pub fn display_on(&self, platform: Platform) -> String {
+        let shown: Vec<String> = self.0.iter().map(|key| key.display_on(platform)).collect();
+        shown.join(" ")
     }
 
-    /// [`Self::label`] on `platform`.
+    /// The sequence as the file writes it on `platform` (`Ctrl+A V`).
     pub fn label_on(&self, platform: Platform) -> String {
         let labels: Vec<String> = self.0.iter().map(|key| key.label_on(platform)).collect();
         labels.join(" ")
@@ -1231,8 +1268,10 @@ impl Keybindings {
                     return None;
                 };
                 seen.push(rest);
-                let keys: Vec<String> =
-                    rest.iter().map(|key| key.label_on(self.platform)).collect();
+                let keys: Vec<String> = rest
+                    .iter()
+                    .map(|key| key.display_on(self.platform))
+                    .collect();
                 Some((keys.join(" "), command))
             })
             .collect()
@@ -1318,7 +1357,7 @@ impl Keybindings {
         self.order
             .iter()
             .find(|sequence| self.bound_command(sequence) == Some(&target))
-            .map(|sequence| sequence.label_on(self.platform))
+            .map(|sequence| sequence.display_on(self.platform))
     }
 
     /// The sequences bound to `action`, each once: its defaults still bound, then the
@@ -1437,7 +1476,7 @@ impl Keybindings {
         self.order
             .iter()
             .find(|sequence| self.leaf(sequence) == Some(&binding))
-            .map(|sequence| sequence.label_on(self.platform))
+            .map(|sequence| sequence.display_on(self.platform))
     }
 }
 

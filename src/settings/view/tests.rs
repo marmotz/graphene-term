@@ -5777,3 +5777,25 @@ fn each_unknown_key_has_its_delete_button_on_its_line() {
     );
     assert!(!edits.is_empty());
 }
+
+#[test]
+fn the_shortcuts_list_shows_the_mac_symbols() {
+    let model = model("").with_platform(Platform::Mac);
+    let mut view = View {
+        section: SettingsSection::Keyboard,
+        ..View::default()
+    };
+    view.unfold_all(ActionGroup::ALL.map(Group::Actions));
+    let ctx = context();
+    let input = egui::RawInput {
+        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1200.0, 4000.0))),
+        ..egui::RawInput::default()
+    };
+    let mut output = ctx.run_ui(input, |ui| {
+        view.show(ui, Lang::EnUs, &model);
+    });
+    output.textures_delta.clear();
+    let texts = drawn_texts(&output);
+    assert_eq!(count(&texts, "\u{2318}T"), 1, "{texts:?}");
+    assert!(count(&texts, "Cmd+T") == 0);
+}

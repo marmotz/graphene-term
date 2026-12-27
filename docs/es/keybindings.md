@@ -164,6 +164,13 @@ En macOS los atajos con `Cmd` sustituyen a los de `Ctrl`: las teclas `Ctrl` libe
 
 `Cmd+H` y `Cmd+Alt+H` pertenecen al menú de aplicación de macOS. `Cmd+1` a `Cmd+9` y `Cmd+0` usan la fila de cifras en cualquier distribución. Las teclas de los [campos de texto](#campos-de-texto), del [editor de entrada](input-editor.md) y los gestos del ratón son los mismos que en Linux.
 
+En pantalla (paleta de comandos, menús, ajustes, ayuda de teclas, consejos y hoja de
+referencia), Graphene muestra estos atajos con los símbolos impresos en los teclados Mac,
+para Control, Opción, Mayúsculas y Comando, en ese orden y sin `+`, y las flechas como
+signos. El filtro de la hoja de referencia acepta las dos formas: los símbolos o `Cmd+T`.
+`keybindings.toml` se escribe siempre con los nombres (`Cmd+Shift+P`), nunca con los
+símbolos.
+
 ## Campos de texto
 
 El campo de la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos), el del cuadro

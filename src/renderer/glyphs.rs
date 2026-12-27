@@ -330,14 +330,14 @@ impl Glyphs {
     }
 
     /// Glyphs whose font system only knows the test font, JetBrains Mono Regular
-    /// (`tests/fixtures/fonts/`), so the tests do not depend on the system fonts. The
+    /// (`assets/fonts/`), so the tests do not depend on the system fonts. The
     /// family of `font` is ignored.
     #[cfg(test)]
     pub(super) fn with_test_font(font: &FontOptions, font_size: f32) -> Self {
         let mut db = fontdb::Database::new();
         db.load_font_file(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/tests/fixtures/fonts/JetBrainsMono-Regular.ttf"
+            "/assets/fonts/JetBrainsMono-Regular.ttf"
         ))
         .expect("test font is vendored");
         let font_system = FontSystem::new_with_locale_and_db("en-US".to_owned(), db);

@@ -181,3 +181,39 @@ fn the_filter_unfolds_the_groups_found_and_clearing_it_gives_back_the_others() {
     sheet.reset();
     assert!(sheet.filter.is_empty() && !sheet.is_unfolded(tabs));
 }
+
+#[test]
+fn a_mac_shortcut_splits_into_its_symbols() {
+    assert_eq!(key_caps("⇧⌘T"), ["⇧", "⌘", "T"]);
+    assert_eq!(key_caps("⌃⌥⇧⌘←"), ["⌃", "⌥", "⇧", "⌘", "←"]);
+    assert_eq!(key_caps("⌘+"), ["⌘", "+"]);
+    assert_eq!(key_caps("⇧PageUp"), ["⇧", "PageUp"]);
+    assert_eq!(key_caps("⌘"), ["⌘"]);
+}
+
+/// The table of macOS with its defaults.
+fn mac_table() -> Keybindings {
+    Keybindings::for_platform(Platform::Mac, &Default::default(), &Default::default())
+}
+
+#[test]
+fn the_mac_sheet_shows_symbols_for_the_actions_and_the_fixed_keys() {
+    let groups = sheet(&mac_table(), Lang::EnUs);
+    assert_eq!(row(&groups, "New tab").shortcuts, ["⌘T"]);
+    let prompt = rows_of(&groups, SheetGroup::Fixed(FixedGroup::Prompt));
+    assert_eq!(prompt[0].shortcuts, ["⌃←", "⌃→"]);
+    assert_eq!(prompt[0].labels, ["Ctrl+Left", "Ctrl+Right"]);
+}
+
+#[test]
+fn the_mac_sheet_filter_finds_a_shortcut_written_either_way() {
+    for query in ["⌘T", "cmd+t"] {
+        let groups = filtered(sheet(&mac_table(), Lang::EnUs), query);
+        let found: Vec<&str> = groups
+            .iter()
+            .flat_map(|(_, rows)| rows)
+            .map(|row| row.name.as_str())
+            .collect();
+        assert!(found.contains(&"New tab"), "{query}: {found:?}");
+    }
+}

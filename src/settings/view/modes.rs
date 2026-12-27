@@ -274,7 +274,7 @@ impl View {
         let slot_width = mode
             .keys
             .iter()
-            .map(|(key, ..)| chip_width(ui, &key.label()))
+            .map(|(key, ..)| chip_width(ui, &key.display_on(model.platform())))
             .fold(0.0, f32::max);
         for ((target, keys), name) in rows.into_iter().zip(names) {
             let capturing = captured.as_ref() == Some(&target);
@@ -311,7 +311,7 @@ impl View {
                         let last = keys.len().checked_sub(1);
                         for (index, (key, mut exit)) in keys.iter().copied().enumerate() {
                             ui.horizontal(|ui| {
-                                let chip = self.marks.chip(ui, &key.label());
+                                let chip = self.marks.chip(ui, &key.display_on(model.platform()));
                                 if ui
                                     .add(chip.min_size(Vec2::new(slot_width, 0.0)))
                                     .on_hover_text(label(Msg::Settings(
@@ -376,7 +376,7 @@ impl View {
             ui.show_label(label(Msg::Settings(SettingsMsg::ModeShortcut)));
             for shortcut in shortcuts {
                 if ui
-                    .add(chip(shortcut.label()))
+                    .add(chip(shortcut.display_on(model.platform())))
                     .on_hover_text(label(Msg::Settings(SettingsMsg::RemoveShortcut)))
                     .clicked()
                 {
@@ -386,7 +386,7 @@ impl View {
             }
             for key in typed.iter().flatten() {
                 ui.add(
-                    Button::new(key.label())
+                    Button::new(key.display_on(model.platform()))
                         .selected(true)
                         .sense(Sense::hover()),
                 );
@@ -556,7 +556,7 @@ impl View {
         warn_label(
             ui,
             label(Msg::Settings(SettingsMsg::AlreadyUsedBy {
-                shortcut: conflict.shortcut.label(),
+                shortcut: conflict.shortcut.display_on(model.platform()),
                 action: target_label(lang, modes, &conflict.other).to_string(),
             })),
         );

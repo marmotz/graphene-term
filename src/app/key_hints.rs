@@ -28,7 +28,10 @@ fn content(
     };
     let (badge, lines): (String, Vec<(String, &Command)>) = match keys.view()? {
         View::Pending(typed) => {
-            let typed_keys: Vec<String> = typed.iter().map(|key| key.label()).collect();
+            let typed_keys: Vec<String> = typed
+                .iter()
+                .map(|key| key.display_on(keybindings.platform()))
+                .collect();
             let badge = format!("{} …", typed_keys.join(" "));
             (badge, keybindings.continuations(typed))
         }
@@ -36,7 +39,7 @@ fn content(
             let mode = keybindings.mode(id)?;
             let lines = mode
                 .bindings()
-                .map(|(key, binding)| (key.label(), &binding.command))
+                .map(|(key, binding)| (key.display_on(keybindings.platform()), &binding.command))
                 .collect();
             (mode.title(lang).into_string(), lines)
         }

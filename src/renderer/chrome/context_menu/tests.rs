@@ -1,5 +1,6 @@
 use super::*;
 use crate::i18n::ActionMsg;
+use crate::input::platform::Platform;
 use std::collections::BTreeMap;
 
 fn context() -> MenuContext<'static> {
@@ -407,7 +408,8 @@ fn create_a_trigger_follows_copy_only_with_a_selection() {
 
 #[test]
 fn shortcut_labels_follow_rebinding() {
-    let keys = Keybindings::new(&BTreeMap::from([("Ctrl+Shift+C".into(), "copy".into())]));
+    let shortcuts = BTreeMap::from([("Ctrl+Shift+C".into(), "copy".into())]);
+    let keys = Keybindings::for_platform(Platform::Linux, &shortcuts, &Default::default());
     let items = pane_menu(&context(), &keys, Lang::EnUs);
     assert!(matches!(entry_at(&items, "Copy"), Item::Entry {
             shortcut: Some(shortcut),

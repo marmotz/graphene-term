@@ -161,6 +161,12 @@ On macOS the `Cmd` shortcuts replace the `Ctrl` ones: the `Ctrl` keys they used 
 
 `Cmd+H` and `Cmd+Alt+H` belong to the application menu of macOS. `Cmd+1` to `Cmd+9` and `Cmd+0` use the digit row on any layout. The keys of the [text fields](#text-fields), of the [input editor](input-editor.md) and the mouse gestures are the same as on Linux.
 
+On screen (command palette, menus, settings, key help, tips and cheat sheet), Graphene
+shows these shortcuts with the symbols printed on Mac keyboards, for Control, Option, Shift
+and Command, in that order and without `+`, and the arrows as arrow signs. The filter of
+the cheat sheet accepts both forms: the symbols or `Cmd+T`. `keybindings.toml` is always
+written with the names (`Cmd+Shift+P`), never with the symbols.
+
 ## Text fields
 
 The field of the [command palette](tabs-and-panes.md#command-palette), of the box that

@@ -339,6 +339,7 @@ src/
                        one frame laid out in a given area, painted over the window's frame,
                        repaint deadline, pointer shape, links clicked taken from egui-winit
       fonts.rs         the palette's sans-serif font and sizes for egui, embedded icon font
+                       (and on macOS the JetBrains Mono of the shortcut symbols)
       search_box.rs    search field shared by the help panel and the settings tab
       text.rs          UiText wrappers of egui's text widgets (`Texts`, `Style`), highlighted parts
       visuals.rs       egui Visuals from the active theme's colors (pure)

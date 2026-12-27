@@ -201,7 +201,10 @@ fn the_rows_list_every_action_once_with_its_shortcuts() {
         .find(|(action, _)| *action == Action::Copy)
         .unwrap()
         .1;
-    let labels: Vec<String> = copy.iter().map(|shortcut| shortcut.label()).collect();
+    let labels: Vec<String> = copy
+        .iter()
+        .map(|shortcut| shortcut.label_on(Platform::current()))
+        .collect();
     assert_eq!(labels, ["Ctrl+Shift+C", "Copy", "Ctrl+Alt+C"]);
 }
 
@@ -702,7 +705,7 @@ fn shortcuts_of_an_action_are_listed_configured_first() {
         bindings
             .shortcuts(action)
             .into_iter()
-            .map(|s| s.label())
+            .map(|s| s.label_on(Platform::current()))
             .collect()
     };
     let bindings = defaults();
@@ -770,7 +773,7 @@ fn launch_ids_round_trip_and_keep_the_name() {
 #[test]
 fn a_shortcut_can_launch_a_profile_that_has_no_file() {
     let config = BTreeMap::from([("Ctrl+Alt+W".to_owned(), "new_tab_profile:work".to_owned())]);
-    let keys = Keybindings::new(&config);
+    let keys = Keybindings::for_platform(Platform::Linux, &config, &Default::default());
     let shortcut = Shortcut::parse("Ctrl+Alt+W").unwrap();
     let launch = Launch::NewTab("work".into());
     assert_eq!(keys.bound(&shortcut.into()), Some(launch.clone().into()));
@@ -829,10 +832,25 @@ fn reasons(rejected: &[Rejected]) -> Vec<(String, ValueError)> {
 fn a_sequence_is_split_on_spaces_and_labelled_with_one() {
     let sequence = KeySequence::parse("ctrl+a   v").unwrap();
     assert_eq!(sequence.keys().len(), 2);
-    assert_eq!(sequence.label(), "Ctrl+A V");
-    assert_eq!(KeySequence::parse(" ").unwrap().label(), "Space");
-    assert_eq!(KeySequence::parse("Ctrl+ ").unwrap().label(), "Ctrl+Space");
-    assert_eq!(KeySequence::parse("Escape").unwrap().label(), "Escape");
+    assert_eq!(sequence.label_on(Platform::current()), "Ctrl+A V");
+    assert_eq!(
+        KeySequence::parse(" ")
+            .unwrap()
+            .label_on(Platform::current()),
+        "Space"
+    );
+    assert_eq!(
+        KeySequence::parse("Ctrl+ ")
+            .unwrap()
+            .label_on(Platform::current()),
+        "Ctrl+Space"
+    );
+    assert_eq!(
+        KeySequence::parse("Escape")
+            .unwrap()
+            .label_on(Platform::current()),
+        "Escape"
+    );
     assert_eq!(
         KeySequence::parse("Ctrl+A Escape"),
         Err(ValueError::EscapeReserved)
@@ -1160,8 +1178,8 @@ fn super_is_written_cmd_on_mac() {
     );
     assert_eq!(
         mac().label(Action::NewTab).as_deref(),
-        Some("Cmd+T"),
-        "the palette shows the file form of the platform"
+        Some("\u{2318}T"),
+        "the palette shows the Mac symbols, the file is written with Cmd"
     );
 }
 
@@ -1180,4 +1198,50 @@ fn the_default_of_a_shortcut_depends_on_the_platform() {
     let copy = Shortcut::parse("Cmd+C").unwrap();
     assert_eq!(default_action(Platform::Mac, copy), Some(Action::Copy));
     assert_eq!(default_action(Platform::Linux, copy), None);
+}
+
+#[test]
+fn a_shortcut_shows_mac_symbols_in_the_order_of_apple() {
+    let shown = |text: &str| Shortcut::parse(text).expect(text).display_on(Platform::Mac);
+    assert_eq!(shown("Cmd+Shift+T"), "⇧⌘T");
+    assert_eq!(shown("Cmd+Shift+Alt+Ctrl+K"), "⌃⌥⇧⌘K");
+    assert_eq!(shown("Cmd+Alt+Left"), "⌥⌘←");
+    assert_eq!(shown("Ctrl+Right"), "⌃→");
+    assert_eq!(shown("Cmd+Shift+Up"), "⇧⌘↑");
+    assert_eq!(shown("Cmd+Down"), "⌘↓");
+    assert_eq!(shown("Cmd++"), "⌘+");
+    assert_eq!(shown("Cmd+,"), "⌘,");
+    assert_eq!(shown("Cmd+1"), "⌘1");
+    assert_eq!(shown("Shift+PageUp"), "⇧PageUp");
+    assert_eq!(shown("Ctrl+Tab"), "⌃Tab");
+    assert_eq!(shown("F1"), "F1");
+}
+
+#[test]
+fn a_shortcut_shows_its_file_form_off_mac() {
+    for text in ["Ctrl+Shift+T", "Super+Left", "Alt+1", "Ctrl++"] {
+        let shortcut = Shortcut::parse(text).expect(text);
+        assert_eq!(shortcut.display_on(Platform::Linux), text);
+    }
+}
+
+#[test]
+fn a_sequence_shows_each_of_its_keys() {
+    let sequence = KeySequence::parse("Cmd+K Shift+Left").unwrap();
+    assert_eq!(sequence.display_on(Platform::Mac), "⌘K ⇧←");
+    assert_eq!(sequence.display_on(Platform::Linux), "Super+K Shift+Left");
+}
+
+#[test]
+fn the_mac_table_shows_symbols_to_the_palette_the_hints_and_the_menus() {
+    let config = [("Cmd+K V".to_owned(), "paste".to_owned())].into();
+    let keys = Keybindings::for_platform(Platform::Mac, &config, &Default::default());
+    assert_eq!(keys.label(Action::NewTab).as_deref(), Some("⌘T"));
+    let prefix = [Shortcut::parse("Cmd+K").unwrap()];
+    let next: Vec<String> = keys
+        .continuations(&prefix)
+        .into_iter()
+        .map(|(key, _)| key)
+        .collect();
+    assert_eq!(next, ["V"]);
 }

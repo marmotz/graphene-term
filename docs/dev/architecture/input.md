@@ -12,7 +12,9 @@ Part of the [architecture](../architecture.md).
   (`Ctrl` or `Cmd`) and labels follow (`for_platform`; `new` takes
   `Platform::current()`). On macOS the shortcuts are looked up with the key without
   modifiers while `Option` is held (`event_shortcut_key`), since it composes other
-  characters.
+  characters. `label_on` is the file form (`Cmd+Shift+T`), `display_on` what the interface
+  shows (`⇧⌘T` on macOS, split into caps by `help::shortcuts::key_caps`); only the file is
+  ever written with the former, and the searches accept both.
 - Otherwise `Session::key_press` builds a `KeyInput` from the winit event (logical
   key, key without modifiers, physical key, location, text, modifiers and locks, press
   or repeat) and `input::resolve_key` runs, per input target, the editor commands, the

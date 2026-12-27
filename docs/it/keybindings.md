@@ -165,6 +165,12 @@ Su macOS le scorciatoie con `Cmd` sostituiscono quelle con `Ctrl`: i tasti `Ctrl
 
 `Cmd+H` e `Cmd+Alt+H` appartengono al menu dell'applicazione di macOS. `Cmd+1` ... `Cmd+9` e `Cmd+0` usano la fila delle cifre con qualsiasi layout. I tasti dei [campi di testo](#campi-di-testo), dell'[editor di input](input-editor.md) e i gesti del mouse sono gli stessi di Linux.
 
+A schermo (tavolozza dei comandi, menu, impostazioni, aiuto dei tasti, suggerimenti e
+promemoria) Graphene mostra queste scorciatoie con i simboli stampati sulle tastiere Mac,
+per Control, Opzione, Maiuscole e Comando, in quest'ordine e senza `+`, e le frecce come
+segni. Il filtro del promemoria accetta entrambe le forme: i simboli o `Cmd+T`.
+`keybindings.toml` si scrive sempre con i nomi (`Cmd+Shift+P`), mai con i simboli.
+
 ## Campi di testo
 
 Il campo della [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), quello

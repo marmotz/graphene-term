@@ -1525,3 +1525,14 @@ What depends on the model is keyed by that choice: whether the content leaves th
 (Ollama serves local and remote models) and the history shown before a sending, since the
 new model never received it. Which model reads images is declared by the user: compatible
 servers do not announce it reliably.
+
+## Mac shortcut symbols: a font embedded on macOS
+
+egui's proportional fonts lack `⌃`, `⌥`, `⇧` and the arrows (`⌘` alone is in its emoji
+font), and the system sans-serif face put in front of them is not sure to have them either:
+the settings and the cheat sheet would draw boxes. JetBrains Mono Regular
+(`assets/fonts/`, OFL, already the font of the tests), which has them all, is embedded in
+macOS builds as the second proportional font, and its license shipped in the macOS package.
+A system font (Menlo) was rejected: its coverage cannot be tested outside a Mac. The
+renderer (palette, menus, tips, key help) keeps the system fonts, which cosmic-text falls
+back through; a test of the macOS CI checks them.

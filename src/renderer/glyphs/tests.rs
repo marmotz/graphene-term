@@ -601,3 +601,28 @@ fn atlas_reset_keeps_the_shaping_and_rasterizes_again() {
     glyphs.run_glyph(&run[1]).expect("ligature has pixels");
     assert_eq!(glyphs.take_uploads().len(), 1);
 }
+
+/// The renderer draws the Mac shortcuts with the fonts of the system, so only macOS can
+/// tell whether they have the symbols.
+#[cfg(target_os = "macos")]
+#[test]
+fn the_system_fonts_have_the_symbols_of_the_mac_shortcuts() {
+    let mut glyphs = Glyphs::new(&FontOptions::default(), FONT_SIZE);
+    for font in [UiFont::Chrome, UiFont::Palette, UiFont::Mono] {
+        let metrics = glyphs.ui_metrics(font);
+        let mut buffer = Buffer::new(&mut glyphs.font_system, metrics);
+        buffer.set_text(
+            "⌃⌥⇧⌘↑↓←→",
+            &Attrs::new().family(ui_family(font, &glyphs.families[0])),
+            Shaping::Advanced,
+            None,
+        );
+        buffer.shape_until_scroll(&mut glyphs.font_system, false);
+        let run = buffer.layout_runs().next().expect("a line");
+        assert_eq!(run.glyphs.len(), 8, "{font:?}");
+        assert!(
+            run.glyphs.iter().all(|glyph| glyph.glyph_id != 0),
+            "{font:?}"
+        );
+    }
+}

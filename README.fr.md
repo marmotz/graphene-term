@@ -150,7 +150,8 @@ panneaux.
   [hints](docs/fr/hints.md).
 - **Sélection à la souris**, y compris rectangulaire, et transmission de la souris aux
   applications : [sélection et presse-papiers](docs/fr/selection-and-clipboard.md).
-- **Raccourcis reconfigurables**, avec des raccourcis `Cmd` par défaut sous macOS (les
+- **Raccourcis reconfigurables**, avec des raccourcis `Cmd` par défaut sous macOS,
+  affichés avec les symboles des touches Mac (les
   raccourcis écrits `Ctrl` dans ce fichier sont ceux de Linux) :
   [raccourcis clavier](docs/fr/keybindings.md), [sous macOS](docs/fr/keybindings.md#raccourcis-macos).
 - **Séquences de touches et modes** (`Ctrl+A V`, un mode de redimensionnement, les

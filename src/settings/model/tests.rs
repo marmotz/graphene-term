@@ -1386,7 +1386,12 @@ fn labels(m: &SettingsModel, action: Action) -> Vec<String> {
     m.shortcut_rows()
         .into_iter()
         .find(|(a, _)| *a == action)
-        .map(|(_, shortcuts)| shortcuts.into_iter().map(|s| s.label()).collect())
+        .map(|(_, shortcuts)| {
+            shortcuts
+                .into_iter()
+                .map(|s| s.label_on(Platform::current()))
+                .collect()
+        })
         .unwrap_or_default()
 }
 
