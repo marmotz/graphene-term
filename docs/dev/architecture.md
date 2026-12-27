@@ -48,6 +48,7 @@ choices are in [decisions.md](decisions.md).
 | Update check (HTTP, JSON, tags)   | `ureq` (rustls) + `serde_json` + `semver`                | 3, 1, 1 |
 | Command palette fuzzy search      | `nucleo-matcher`                                         | 0.3     |
 | Kitty graphics: PNG, zlib, base64 | `png` + `flate2` + `base64`                              | 0.18, 1, 0.22 |
+| Fuzzing of the output parsers     | `libfuzzer-sys` through `cargo fuzz` (`fuzz/`, nightly)  | 0.4     |
 | Settings tab widgets              | `egui` + `egui-winit` + `egui-wgpu`                      | 0.37    |
 | PTY thread polling                | `polling`                                                | 3       |
 | Config directory watcher          | `notify`                                                 | 8       |

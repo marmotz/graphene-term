@@ -243,5 +243,10 @@ pub mod bench {
     pub use crate::timeline::view::{rows as view_rows, scroll_block};
 }
 
+/// Entry points of the fuzz targets of `fuzz/`. Not a stable API.
+#[cfg(any(fuzzing, test))]
+#[doc(hidden)]
+pub mod fuzzing;
+
 #[cfg(test)]
 mod tests;

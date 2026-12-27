@@ -40,6 +40,8 @@ src/
                    --quick), --show (with --quick) and --control-token <id> [--control-start <json>],
                    logger setup, calls lib::run
   lib.rs           library root (modules, VERSION, run); `bench` re-exports for benches/
+  fuzzing.rs       only in `cargo fuzz` and test builds: one entry point per fuzz target of
+                   `fuzz/`, with the properties it checks
   build_version.rs  version string from the crate version and GRAPHENE_CHANNEL, shared with build.rs
   i18n.rs          UI language detection (LC_ALL, LC_MESSAGES, LANG, macOS preferred language;
                    `language` forces it) and label translations, read from the Fluent files of
@@ -595,6 +597,9 @@ benches/
   render.rs        criterion benchmarks: parse, frame, frame_panes, glyphs_cold/warm,
                    gpu_prepare, present (direct, x11, x11_async, x11_pack)
   fixtures/        recorded PTY output (btop, cat, vim) and the recorder script
+fuzz/              `cargo fuzz` crate, its own workspace: the targets `images`, `sixel`,
+                   `kitty`, `signals` and `tmux` (fuzz_targets/), and their seeds (seeds/),
+                   replayed by `src/tests.rs`
 ```
 
 Pure modules (`config/ai`, `config/mod`, `config/reader`, `config/values`, `i18n`, `input/ime`,

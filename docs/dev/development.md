@@ -149,6 +149,10 @@ in `src/input/keybindings.rs`.
   (`workflow_actions.rs`) and the policy of the [dependency audit](#dependency-audit)
   (`dependency_audit.rs`). `test_layout.rs` checks where the unit tests are written.
 
+- **Fuzz targets** (`fuzz/`) run the parsers of what programs write on generated input;
+  `cargo test` only replays their seeds. See
+  [Fuzzing](../../CONTRIBUTING.md#fuzzing).
+
 Run one module's tests with its path, `cargo test <family>::<module>::` (for example
 `cargo test terminal::pty::`), one integration file with `cargo test --test <name>`.
 

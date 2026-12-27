@@ -124,6 +124,8 @@ assets = [
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "warn"
+# Set by `cargo fuzz`: it compiles the `fuzzing` module in.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(fuzzing)"] }
 
 [lints.clippy]
 undocumented_unsafe_blocks = "warn"

@@ -22,7 +22,7 @@ use super::{
     SourceRect, erase, place,
 };
 
-mod command;
+pub(crate) mod command;
 mod decode;
 mod media;
 use self::command::{Command, Error, parse};

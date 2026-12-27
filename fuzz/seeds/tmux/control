@@ -1,0 +1,6 @@
+€P1000p%begin 1 2 1
+reply
+%end 1 2 1
+%output %1 a\015\012
+%exit
+\

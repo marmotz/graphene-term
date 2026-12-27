@@ -14,7 +14,7 @@ pub mod command;
 pub(crate) mod detect;
 pub mod layout;
 pub mod pane;
-mod protocol;
+pub(crate) mod protocol;
 pub mod session;
 
 use std::collections::{HashMap, VecDeque};

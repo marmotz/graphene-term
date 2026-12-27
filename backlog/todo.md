@@ -147,13 +147,13 @@ _tâches créées, voir [technical.md](features/pane-title-bar/technical.md)_ �
 
 ## Sécurité du projet et des versions publiées ·  [overview](features/project-security/overview.md)
 
-_tâches créées, voir [technical.md](features/project-security/technical.md)_ — 2/4 tasks done
+_tâches créées, voir [technical.md](features/project-security/technical.md)_ — 3/4 tasks done
 
 | Done | Issue                                                       | Title                                         | Blocked by |
 |------|-------------------------------------------------------------|-----------------------------------------------|------------|
 | [x]  | [#577](https://github.com/marmotz/graphene-term/issues/577) | Add a security policy and issue forms         | —          |
 | [x]  | [#578](https://github.com/marmotz/graphene-term/issues/578) | Attest the provenance of release files        | —          |
-| [ ]  | [#579](https://github.com/marmotz/graphene-term/issues/579) | Add fuzz targets for the output parsers       | —          |
+| [x]  | [#579](https://github.com/marmotz/graphene-term/issues/579) | Add fuzz targets for the output parsers       | —          |
 | [ ]  | [#580](https://github.com/marmotz/graphene-term/issues/580) | Run the fuzz targets weekly and email crashes | #579       |
 
 ## Terminal rapide sous Wayland ·  [overview](features/quick-terminal-wayland/overview.md)

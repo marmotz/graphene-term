@@ -56,6 +56,33 @@ cargo test
   [user documentation](docs/en/README.md) in English, French, Spanish, German and
   Italian.
 
+## Fuzzing
+
+The parsers of what programs write (kitty graphics, sixel, the private and notification
+sequences, the tmux control mode) have a [`cargo fuzz`](https://rust-fuzz.github.io/book/)
+target each in `fuzz/`: `images`, `sixel`, `kitty`, `signals` and `tmux`. Fuzzing needs a
+nightly toolchain; the application stays on the stable one.
+
+```bash
+rustup toolchain install nightly --profile minimal
+cargo install cargo-fuzz --version 0.13.2 --locked
+mkdir -p fuzz/corpus/sixel
+cargo +nightly fuzz run sixel fuzz/corpus/sixel fuzz/seeds/sixel -- -max_total_time=600 -max_len=65536
+```
+
+The first directory receives the inputs the fuzzer finds, and is not tracked by git. A
+target that fails writes its input under `fuzz/artifacts/<target>/`; run it again with
+`cargo +nightly fuzz run <target> <file>`.
+
+A seed is a small file of `fuzz/seeds/<target>/`, one valid input or one input that once
+failed. `cargo test` replays them all, so add the input of a failure there with its fix.
+The first byte of an `images`, `signals` or `tmux` input says where the rest is cut into
+two reads, and the payloads of a `kitty` input are separated by `ESC`.
+
+A failure may be a vulnerability: report it as described in the
+[security policy](SECURITY.md), never in a public issue or pull request before the fix is
+released.
+
 ## Translations
 
 The texts of the interface are in the Fluent files of [`i18n/`](i18n/). To review a

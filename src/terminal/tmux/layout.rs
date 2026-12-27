@@ -76,7 +76,7 @@ pub fn parse(layout: &str) -> Result<Cell, LayoutError> {
 }
 
 /// `layout_checksum` of tmux.
-fn checksum(cells: &str) -> u16 {
+pub(crate) fn checksum(cells: &str) -> u16 {
     cells.bytes().fold(0u16, |sum, byte| {
         sum.rotate_right(1).wrapping_add(u16::from(byte))
     })
