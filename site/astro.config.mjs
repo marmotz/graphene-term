@@ -22,6 +22,7 @@ export default defineConfig({
         it: { label: 'Italiano', lang: 'it' },
       },
       sidebar,
+      customCss: ['./src/styles/splash.css'],
     }),
   ],
 });

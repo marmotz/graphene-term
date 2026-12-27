@@ -90,6 +90,10 @@ the others a card, and each one links a page of the guide. The five files hold t
 features in the same order (`npm test`), and the anchors are those of each language. The
 captures follow the theme of the page, and a language which has none shows the English one.
 
+Starlight keeps the language and theme selectors of narrow screens in the menu of the
+sidebar, which the splash pages (landing, download) do not have:
+`site/src/styles/splash.css` shows the two selectors in their header, as icons.
+
 The download pages (`/download/` and `/<lang>/download/`, content in
 `site/src/content/download/<lang>.yaml`) list the files of one release, read at build time
 from `site/src/data/release.json`, ignored by Git. `npm run release-data` writes it from
