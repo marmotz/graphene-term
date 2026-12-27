@@ -4,13 +4,13 @@
 
 ## Découper les gros blocs du code  ·  [overview](features/code-structure/overview.md)
 
-_tâches créées, voir [technical.md](features/code-structure/technical.md)_ — 2/17 tasks done
+_tâches créées, voir [technical.md](features/code-structure/technical.md)_ — 3/17 tasks done
 
 | Done | Issue | Title | Blocked by |
 |---|---|---|---|
 | [x]  | [#605](https://github.com/marmotz/graphene-term/issues/605) | build: enable the clippy too_many_lines lint | — |
 | [x]  | [#606](https://github.com/marmotz/graphene-term/issues/606) | docs: split the architecture page by subsystem | — |
-| [ ]  | [#607](https://github.com/marmotz/graphene-term/issues/607) | refactor: share the search and filter key handling | #605 |
+| [x]  | [#607](https://github.com/marmotz/graphene-term/issues/607) | refactor: share the search and filter key handling | #605 |
 | [ ]  | [#608](https://github.com/marmotz/graphene-term/issues/608) | refactor: keep a single physical letter key table | #605 |
 | [ ]  | [#609](https://github.com/marmotz/graphene-term/issues/609) | refactor: group the Hover state of Session | #605 |
 | [ ]  | [#610](https://github.com/marmotz/graphene-term/issues/610) | refactor: group the HintState state of Session | #605 |

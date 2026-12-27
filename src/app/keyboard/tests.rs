@@ -7,6 +7,30 @@ const EVENTS: TermMode = TermMode::DISAMBIGUATE_ESC_CODES.union(TermMode::REPORT
 const ESCAPE: PhysicalKey = PhysicalKey::Code(KeyCode::Escape);
 
 #[test]
+fn a_field_op_pastes_and_tells_whether_the_field_changed() {
+    let mut field = LineEdit::default();
+
+    let (changed, copied) = run_field_op(FieldKey::Paste, Some("grep"), |edit| edit(&mut field));
+
+    assert!(changed);
+    assert_eq!(copied, None);
+    assert_eq!(field.text(), "grep");
+}
+
+#[test]
+fn a_field_op_returns_the_text_the_field_copied() {
+    let mut field = LineEdit::default();
+    field.insert("grep");
+    run_field_op(FieldKey::SelectAll, None, |edit| edit(&mut field));
+
+    let (changed, copied) = run_field_op(FieldKey::Copy, None, |edit| edit(&mut field));
+
+    assert!(!changed);
+    assert_eq!(copied.as_deref(), Some("grep"));
+    assert_eq!(field.text(), "grep");
+}
+
+#[test]
 fn the_filter_keeps_the_keys_until_escape_or_enter() {
     for bar in [BarKey::Close, BarKey::Older, BarKey::Newer] {
         assert_eq!(filter_command(bar), FilterCommand::Blur);
