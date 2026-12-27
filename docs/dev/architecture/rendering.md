@@ -140,7 +140,7 @@ files, with the count of the others when there are several (`Msg::MoreConfigErro
 plural), in the interface language; every error is also logged, in English. It is of tone
 `Error`, and any click hides it, unless every error is an unknown key listed by the
 settings (not one of a layout file): it is then of tone `Info`, says that the key is
-ignored (`Msg::ConfigKeyIgnored`) and only its actions take a click (`ConfigAction`, run
+ignored (`ErrorMsg::ConfigKeyIgnored`) and only its actions take a click (`ConfigAction`, run
 from `Banner::config_press`): **View** asks for the settings tab and hides it, "×" hides
 it.
 

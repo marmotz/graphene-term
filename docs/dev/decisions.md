@@ -952,7 +952,7 @@ bundle so that a language reads the same in all of them (`Français (Canada)`); 
 `auto` is translated. A test rejects a language file that defines one of these names.
 
 Configuration errors are translated too: `ConfigError.detail` is an `i18n::ConfigMsg`
-(boxed, to keep the `Result`s that carry it small), shown by `Msg::Config`, and
+(boxed, to keep the `Result`s that carry it small), shown by `ErrorMsg::Config`, and
 `ConfigError::text(lang)` prefixes it with the file name and line. A rejected value
 carries an `i18n::ValueError`, a selector of the single `config-invalid-value` message,
 so the parsers of the values (`Shortcut::parse`, `FontFeatureList::parse`...) return it

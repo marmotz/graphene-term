@@ -8,8 +8,8 @@ use super::{FIELD_WIDTH, HINT_GAP, ROW_GAP, View, error_label, group, warn_label
 use crate::assistant::provider::{Cancel, Failure};
 use crate::config::{AiAuth, AiModel, AiPreview, AiProvider, AiProviderType};
 use crate::i18n::{
-    self, AiText, AssistantMsg, ChoiceMsg, ConfigMsg, Lang, Msg, SettingsGroup, SettingsMsg,
-    UiText, ValueError,
+    self, AiText, AssistantMsg, ChoiceMsg, ConfigMsg, ErrorMsg, Lang, Msg, SettingsGroup,
+    SettingsMsg, UiText, ValueError,
 };
 use crate::platform::keychain::KeychainError;
 use crate::renderer::egui_layer::text::{Style, Texts};
@@ -771,10 +771,10 @@ fn problem_text(lang: Lang, problem: &Problem) -> UiText {
     let invalid = |path: &str, reason: ValueError| {
         i18n::text(
             lang,
-            &Msg::Config(ConfigMsg::InvalidValue {
+            &Msg::Error(ErrorMsg::Config(ConfigMsg::InvalidValue {
                 path: path.to_owned(),
                 reason,
-            }),
+            })),
         )
     };
     match problem {

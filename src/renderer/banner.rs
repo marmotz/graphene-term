@@ -8,7 +8,7 @@ use semver::Version;
 
 use crate::config::layouts::LAYOUTS_DIR;
 use crate::config::{ConfigError, ConfigErrorKind, NotPrivateDir};
-use crate::i18n::{self, Lang, Msg, UiText};
+use crate::i18n::{self, ErrorMsg, Lang, Msg, UiText};
 use crate::renderer;
 use crate::terminal::layout::{CellSize, Rect};
 use crate::theme::palette::UiColors;
@@ -81,7 +81,12 @@ impl Banner {
     pub fn config_errors(errors: &[ConfigError], lang: Lang) -> Option<Self> {
         let mut first = errors.first()?.text(lang);
         let (tone, actions) = if errors.iter().all(is_listed_unknown_key) {
-            first = i18n::text(lang, &Msg::ConfigKeyIgnored(first.into()));
+            first = i18n::text(
+                lang,
+                &Msg::Error(ErrorMsg::ConfigKeyIgnored {
+                    error: first.into(),
+                }),
+            );
             let actions = ConfigAction::ALL
                 .iter()
                 .map(|action| match action {
@@ -97,10 +102,10 @@ impl Banner {
             0 => first,
             more => i18n::text(
                 lang,
-                &Msg::MoreConfigErrors {
+                &Msg::Error(ErrorMsg::MoreConfigErrors {
                     first: first.into(),
                     more,
-                },
+                }),
             ),
         };
         Some(Self {

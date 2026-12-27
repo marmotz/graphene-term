@@ -17,7 +17,7 @@ use winit::keyboard::{
 };
 
 use crate::config::Config;
-use crate::i18n::{self, ConfigMsg, Direction, Lang, Msg, UiText, ValueError};
+use crate::i18n::{self, ConfigMsg, Direction, ErrorMsg, Lang, Msg, UiText, ValueError};
 use crate::input::Action;
 use crate::input::keyboard_protocol::{KeyEventKind, KeyInput};
 use crate::input::physical_keys::physical_letter;
@@ -883,10 +883,10 @@ impl Keybindings {
                 "keybinding skipped: {}",
                 i18n::text(
                     Lang::EnUs,
-                    &Msg::Config(ConfigMsg::InvalidValue {
+                    &Msg::Error(ErrorMsg::Config(ConfigMsg::InvalidValue {
                         path: crate::config::key_path(&segments),
                         reason,
-                    })
+                    }))
                 )
             );
         }
