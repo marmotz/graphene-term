@@ -566,6 +566,23 @@ fn a_frame_covers_the_whole_image_by_default_with_its_gap() {
 }
 
 #[test]
+fn a_frame_drawn_past_the_right_or_bottom_edge_changes_nothing() {
+    let mut setup = animation_setup();
+    let blue = [0, 0, 255, 255];
+    for control in [
+        "a=f,f=32,s=1,v=1,i=1,x=30",
+        "a=f,f=32,s=1,v=1,i=1,x=4294967295",
+        "a=f,f=32,s=1,v=1,i=1,y=30",
+        "a=f,f=32,s=1,v=1,i=1,x=4294967295,y=4294967295",
+    ] {
+        assert_eq!(setup.run(control, &blue), ok("i=1"), "{control}");
+    }
+    let image = setup.store.get(1).unwrap();
+    assert_eq!(image.frames.len(), 5);
+    assert!(image.frames[1..].iter().all(|frame| frame.rgba == [0; 8]));
+}
+
+#[test]
 fn a_partial_frame_is_drawn_over_its_base_or_background() {
     let mut setup = animation_setup();
     let blue = [0, 0, 255, 255];

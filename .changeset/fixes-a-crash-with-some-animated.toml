@@ -1,0 +1,21 @@
+type = "fix"
+
+en = """
+Fixes a crash with some animated images.
+"""
+
+fr = """
+Corrige un plantage avec certaines images animées.
+"""
+
+es = """
+Corrige un cierre inesperado con algunas imágenes animadas.
+"""
+
+de = """
+Behebt einen Absturz bei manchen animierten Bildern.
+"""
+
+it = """
+Corregge un arresto anomalo con alcune immagini animate.
+"""
