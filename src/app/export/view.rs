@@ -9,7 +9,7 @@ use egui::{
     TextureHandle, TextureOptions, Ui, vec2,
 };
 
-use crate::i18n::{self, Lang, Msg, UiText};
+use crate::i18n::{self, Lang, Msg, TerminalMsg, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::timeline::export::Format;
 
@@ -81,11 +81,14 @@ pub fn show(
         .frame(frame)
         .show(ui.ctx(), |ui| {
             ui.set_width(size.x - 2.0 * f32::from(PADDING));
-            ui.show_heading(i18n::text(lang, &Msg::ExportTitle(blocks)));
+            ui.show_heading(i18n::text(
+                lang,
+                &Msg::Terminal(TerminalMsg::ExportTitle { count: blocks }),
+            ));
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 for choice in Format::ALL {
-                    let label = i18n::text(lang, &Msg::ExportFormat(choice));
+                    let label = i18n::text(lang, &Msg::Terminal(TerminalMsg::ExportFormat(choice)));
                     if ui.show_selectable(choice == format, label).clicked() && choice != format {
                         request = Some(Request::Select(choice));
                     }
@@ -110,11 +113,17 @@ pub fn show(
                         {
                             request = Some(Request::Copy);
                         }
-                        if ui.show_button(i18n::text(lang, &Msg::ExportSave)).clicked() {
+                        if ui
+                            .show_button(i18n::text(lang, &Msg::Terminal(TerminalMsg::ExportSave)))
+                            .clicked()
+                        {
                             request = Some(Request::Save);
                         }
                     });
-                    if ui.show_button(i18n::text(lang, &Msg::Close)).clicked() {
+                    if ui
+                        .show_button(i18n::text(lang, &Msg::Terminal(TerminalMsg::Close)))
+                        .clicked()
+                    {
                         request = Some(Request::Close);
                     }
                 },

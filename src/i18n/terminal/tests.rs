@@ -1,0 +1,429 @@
+use std::collections::BTreeSet;
+
+use crate::config::NotPrivateReason;
+use crate::help::shortcuts::{FixedGroup, SheetKey};
+use crate::help::tips::Tip;
+use crate::i18n::{ActionMsg, CloseTarget, Exit, Lang, Msg, TerminalMsg, text};
+use crate::timeline::export::Format;
+use crate::update::changelog::ChangeType;
+
+const TARGETS: [CloseTarget; 5] = [
+    CloseTarget::Pane,
+    CloseTarget::Tab,
+    CloseTarget::Window,
+    CloseTarget::QuickTerminal,
+    CloseTarget::Restart,
+];
+
+fn ssh_unsupported(reason: &str) -> TerminalMsg {
+    TerminalMsg::SshUnsupported {
+        host: "me@prod".into(),
+        reason: reason.into(),
+        detail: "sh".into(),
+    }
+}
+
+/// A message of every variant, and of every value which has its own identifier: the
+/// tests of `i18n` check their texts.
+#[expect(clippy::too_many_lines, reason = "one sample per variant")]
+pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
+    let refused = |reason| TerminalMsg::LocalProgramsRefused {
+        dir: "/tmp/graphene-1000".into(),
+        reason,
+    };
+    let mut messages = vec![
+        TerminalMsg::HintHelp,
+        TerminalMsg::HintChecked { count: 2 },
+        TerminalMsg::SearchPlaceholder,
+        TerminalMsg::InvalidRegex,
+        TerminalMsg::SearchZoneBoth,
+        TerminalMsg::SearchZoneCommand,
+        TerminalMsg::SearchZoneOutput,
+        TerminalMsg::SearchStatusAll,
+        TerminalMsg::SearchStatusSuccess,
+        TerminalMsg::SearchStatusFailure,
+        TerminalMsg::StructuredText,
+        TerminalMsg::StructuredTable,
+        TerminalMsg::StructuredFilter,
+        TerminalMsg::StructuredSlow,
+        TerminalMsg::ReplaceLayoutTitle { name: "dev".into() },
+        TerminalMsg::ReplaceLayoutMessage,
+        TerminalMsg::HelpBack,
+        TerminalMsg::HelpForward,
+        TerminalMsg::HelpOnline,
+        TerminalMsg::HelpSearch,
+        TerminalMsg::HelpNoResults,
+        TerminalMsg::HelpLearnMore,
+        TerminalMsg::HelpLightTheme,
+        TerminalMsg::HelpDarkTheme,
+        TerminalMsg::HelpClearSearch,
+        TerminalMsg::HelpResults { count: 1 },
+        TerminalMsg::HelpResults { count: 12 },
+        TerminalMsg::HelpShortcutsIntro,
+        TerminalMsg::HelpFilterShortcuts,
+        TerminalMsg::HelpEditShortcuts,
+        TerminalMsg::HelpNoShortcut,
+        TerminalMsg::HelpOr,
+        TerminalMsg::HelpShortcutsGuide,
+        TerminalMsg::ProgramsRunning(vec!["vim".into()]),
+        TerminalMsg::ProgramsRunning(vec!["vim".into(), "cargo".into()]),
+        TerminalMsg::Close,
+        TerminalMsg::Cancel,
+        TerminalMsg::KeepInBackground,
+        TerminalMsg::StopAll,
+        TerminalMsg::DontAskAgain,
+        TerminalMsg::SshDialogTitle {
+            host: "deploy@prod".into(),
+        },
+        TerminalMsg::SshDialogOrigin {
+            host: "me@bastion".into(),
+        },
+        TerminalMsg::SshDialogMessage,
+        TerminalMsg::SshKeepCache,
+        TerminalMsg::SshNoTrace,
+        TerminalMsg::SshDisable,
+        ssh_unsupported("shell"),
+        ssh_unsupported("base64"),
+        ssh_unsupported("write"),
+        ssh_unsupported("package"),
+        TerminalMsg::WindowsInBackground { count: 1 },
+        TerminalMsg::WindowsInBackground { count: 3 },
+        TerminalMsg::UpdateAvailable {
+            tag: "v0.2.0".into(),
+        },
+        TerminalMsg::OpenRelease,
+        TerminalMsg::IgnoreVersion,
+        TerminalMsg::VersionInstalled {
+            version: "0.6.0".into(),
+        },
+        TerminalMsg::Restart,
+        TerminalMsg::LocalPrograms,
+        refused(NotPrivateReason::Symlink),
+        refused(NotPrivateReason::NotADirectory),
+        refused(NotPrivateReason::OtherOwner),
+        TerminalMsg::LinesHidden { rows: 1 },
+        TerminalMsg::LinesHidden { rows: 42 },
+        TerminalMsg::ExportSucceeded,
+        TerminalMsg::ExportFailed { code: 2 },
+        TerminalMsg::ExportTitle { count: 1 },
+        TerminalMsg::ExportTitle { count: 3 },
+        TerminalMsg::ExportTooLarge { max: 8192 },
+        TerminalMsg::ExportPictureFailed {
+            error: "lost".into(),
+        },
+        TerminalMsg::ExportCopyFailed {
+            error: "busy".into(),
+        },
+        TerminalMsg::ExportSave,
+        TerminalMsg::ExportSaveFailed {
+            error: "denied".into(),
+        },
+        TerminalMsg::Replace,
+        TerminalMsg::CommandFinished,
+        TerminalMsg::CommandFailed { code: 2 },
+        TerminalMsg::Bell,
+        TerminalMsg::ShowPane,
+        TerminalMsg::ProgramExited(Exit::Code(1)),
+        TerminalMsg::ProgramExited(Exit::Signal(9)),
+        TerminalMsg::ProgramExited(Exit::Unknown),
+        TerminalMsg::ViewSettings,
+        TerminalMsg::PasteDialogTitle { count: 2 },
+        TerminalMsg::PasteDialogMessage,
+        TerminalMsg::PreviewMoreLines { count: 3 },
+        TerminalMsg::ProgramCopied,
+        TerminalMsg::ProgramCopyRefused,
+        TerminalMsg::Copied,
+        TerminalMsg::ClipboardDialogTitle,
+        TerminalMsg::ClipboardDialogMessage,
+        TerminalMsg::OpenLinksDialogTitle { count: 2 },
+        TerminalMsg::OpenLinksDialogMessage,
+    ];
+    messages.extend(TARGETS.map(TerminalMsg::ConfirmCloseTitle));
+    messages.extend(FixedGroup::ALL.map(TerminalMsg::HelpSheetGroup));
+    messages.extend(SheetKey::ALL.map(TerminalMsg::HelpSheetKey));
+    messages.extend(Format::ALL.map(TerminalMsg::ExportFormat));
+    messages.extend([
+        TerminalMsg::TmuxSession {
+            name: "work".into(),
+        },
+        TerminalMsg::TmuxConnecting,
+        TerminalMsg::TmuxHost,
+        TerminalMsg::TmuxWindows,
+        TerminalMsg::TmuxHint,
+        TerminalMsg::TmuxDetach,
+        TerminalMsg::TmuxDetaching,
+        TerminalMsg::TmuxForceExit,
+        TerminalMsg::TmuxTooOld(Some("3.1c".into())),
+        TerminalMsg::TmuxTooOld(None),
+        TerminalMsg::TmuxTab {
+            session: "work".into(),
+            host: "prod".into(),
+        },
+        TerminalMsg::TmuxNested,
+    ]);
+    messages.push(TerminalMsg::TipBadge);
+    messages.extend(Tip::ALL.map(TerminalMsg::TipTitle));
+    messages.extend(Tip::ALL.map(TerminalMsg::TipText));
+    messages.push(TerminalMsg::TipViaPalette);
+    messages.push(TerminalMsg::PasteCleaned);
+    messages.push(TerminalMsg::HiddenCharactersRefused {
+        text: "<U+202E>".into(),
+    });
+    messages.push(TerminalMsg::WhatsNewTitle);
+    messages.push(TerminalMsg::WhatsNewSince {
+        version: "0.6.1".into(),
+    });
+    messages.push(TerminalMsg::WhatsNewAll);
+    messages.extend(ChangeType::ALL.map(TerminalMsg::ChangeGroup));
+    messages.push(TerminalMsg::FixesCount { count: 1 });
+    messages.push(TerminalMsg::FixesCount { count: 12 });
+    messages
+}
+
+#[test]
+fn all_messages_covers_every_variant() {
+    let covered: BTreeSet<usize> = all_messages()
+        .iter()
+        .map(TerminalMsg::variant_index)
+        .collect();
+    assert_eq!(
+        covered.len(),
+        TerminalMsg::VARIANT_COUNT,
+        "covered variants: {covered:?}"
+    );
+}
+
+#[test]
+fn program_exited_texts_tell_how_and_that_a_key_closes() {
+    assert_eq!(
+        text(
+            Lang::EnUs,
+            &Msg::Terminal(TerminalMsg::ProgramExited(Exit::Code(0)))
+        ),
+        "Program ended (code 0). Press any key to close."
+    );
+    assert_eq!(
+        text(
+            Lang::EnUs,
+            &Msg::Terminal(TerminalMsg::ProgramExited(Exit::Signal(9)))
+        ),
+        "Program ended (signal 9). Press any key to close."
+    );
+    assert_eq!(
+        text(
+            Lang::EnUs,
+            &Msg::Terminal(TerminalMsg::ProgramExited(Exit::Unknown))
+        ),
+        "Program ended. Press any key to close."
+    );
+    assert_eq!(
+        text(
+            Lang::Fr,
+            &Msg::Terminal(TerminalMsg::ProgramExited(Exit::Code(2)))
+        ),
+        "Programme terminé (code 2). Appuyez sur une touche pour fermer."
+    );
+    assert_eq!(
+        text(
+            Lang::Fr,
+            &Msg::Terminal(TerminalMsg::ProgramExited(Exit::Signal(15)))
+        ),
+        "Programme terminé (signal 15). Appuyez sur une touche pour fermer."
+    );
+    assert_eq!(
+        text(
+            Lang::Fr,
+            &Msg::Terminal(TerminalMsg::ProgramExited(Exit::Unknown))
+        ),
+        "Programme terminé. Appuyez sur une touche pour fermer."
+    );
+}
+
+#[test]
+fn exit_reads_the_code_then_the_signal_of_the_status() {
+    use std::os::unix::process::ExitStatusExt;
+    use std::process::ExitStatus;
+    // Raw wait statuses: the code in the second byte, the signal in the first.
+    assert_eq!(Exit::from(Some(ExitStatus::from_raw(0))), Exit::Code(0));
+    assert_eq!(
+        Exit::from(Some(ExitStatus::from_raw(3 << 8))),
+        Exit::Code(3)
+    );
+    assert_eq!(Exit::from(Some(ExitStatus::from_raw(9))), Exit::Signal(9));
+    assert_eq!(Exit::from(None), Exit::Unknown);
+}
+
+#[test]
+fn plurals_follow_the_rules_of_the_language() {
+    // French takes the singular for 0, English the plural.
+    assert_eq!(
+        text(
+            Lang::EnUs,
+            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 0 })
+        ),
+        "0 lines hidden"
+    );
+    assert_eq!(
+        text(
+            Lang::Fr,
+            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 0 })
+        ),
+        "0 ligne masquée"
+    );
+    assert_eq!(
+        text(
+            Lang::Fr,
+            &Msg::Terminal(TerminalMsg::ProgramsRunning(vec!["vim".into()]))
+        ),
+        "vim est toujours en cours d'exécution"
+    );
+    // The plural reads the raw number, the text shows it in the language.
+    assert_eq!(
+        text(
+            Lang::Fr,
+            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 1234 })
+        ),
+        "1\u{202f}234 lignes masquées"
+    );
+    assert_eq!(
+        text(
+            Lang::EnUs,
+            &Msg::Terminal(TerminalMsg::FixesCount { count: 1 })
+        ),
+        "1 fix"
+    );
+    assert_eq!(
+        text(
+            Lang::EnUs,
+            &Msg::Terminal(TerminalMsg::FixesCount { count: 12 })
+        ),
+        "12 fixes"
+    );
+    assert_eq!(
+        text(
+            Lang::Fr,
+            &Msg::Terminal(TerminalMsg::FixesCount { count: 12 })
+        ),
+        "12 correctifs"
+    );
+    // Spanish, German and Italian take the plural for 0, like English.
+    assert_eq!(
+        text(
+            Lang::Es,
+            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 1 })
+        ),
+        "1 línea oculta"
+    );
+    assert_eq!(
+        text(
+            Lang::Es,
+            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 0 })
+        ),
+        "0 líneas ocultas"
+    );
+    assert_eq!(
+        text(
+            Lang::De,
+            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 1 })
+        ),
+        "1 Zeile ausgeblendet"
+    );
+    assert_eq!(
+        text(
+            Lang::De,
+            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 0 })
+        ),
+        "0 Zeilen ausgeblendet"
+    );
+    assert_eq!(
+        text(
+            Lang::It,
+            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 1 })
+        ),
+        "1 riga nascosta"
+    );
+    assert_eq!(
+        text(
+            Lang::It,
+            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 0 })
+        ),
+        "0 righe nascoste"
+    );
+    // No isolation marks around the values.
+    assert_eq!(
+        text(Lang::EnUs, &Msg::Action(ActionMsg::GoToTab { tab: 12 })),
+        "Go to tab 12"
+    );
+}
+
+#[test]
+fn messages_with_values_include_them() {
+    assert_eq!(
+        text(
+            Lang::EnUs,
+            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 1 })
+        ),
+        "1 line hidden"
+    );
+    assert_eq!(
+        text(
+            Lang::EnUs,
+            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 12 })
+        ),
+        "12 lines hidden"
+    );
+    assert_eq!(
+        text(
+            Lang::Fr,
+            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 1 })
+        ),
+        "1 ligne masquée"
+    );
+    assert_eq!(
+        text(
+            Lang::Fr,
+            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 12 })
+        ),
+        "12 lignes masquées"
+    );
+    assert_eq!(
+        text(
+            Lang::EnUs,
+            &Msg::Terminal(TerminalMsg::CommandFailed { code: 2 })
+        ),
+        "Command failed (code 2)"
+    );
+    assert_eq!(
+        text(
+            Lang::Fr,
+            &Msg::Terminal(TerminalMsg::CommandFailed { code: 127 })
+        ),
+        "Commande échouée (code 127)"
+    );
+    assert_eq!(
+        text(
+            Lang::EnUs,
+            &Msg::Terminal(TerminalMsg::ProgramsRunning(vec!["vim".into()]))
+        ),
+        "vim is still running"
+    );
+    assert_eq!(
+        text(
+            Lang::EnUs,
+            &Msg::Terminal(TerminalMsg::ProgramsRunning(vec![
+                "vim".into(),
+                "cargo".into()
+            ]))
+        ),
+        "2 programs are still running: vim, cargo"
+    );
+    assert_eq!(
+        text(
+            Lang::Fr,
+            &Msg::Terminal(TerminalMsg::UpdateAvailable {
+                tag: "v0.2.0".into()
+            })
+        ),
+        "Graphene v0.2.0 est disponible"
+    );
+}

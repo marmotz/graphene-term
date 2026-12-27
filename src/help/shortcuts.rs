@@ -19,7 +19,7 @@ use std::sync::Arc;
 use super::search::fold;
 use super::theme::{self, BODY, Faces, RADIUS, SMALL, Theme};
 use super::{Side, chevron};
-use crate::i18n::{self, Lang, Msg, SettingsMsg};
+use crate::i18n::{self, Lang, Msg, SettingsMsg, TerminalMsg};
 use crate::input::keybindings::Keybindings;
 use crate::input::{Action, ActionGroup};
 use crate::renderer::egui_layer::search_box::search_box;
@@ -196,7 +196,7 @@ pub fn sheet(keys: &Keybindings, lang: Lang) -> Vec<(SheetGroup, Vec<SheetRow>)>
             .rows()
             .iter()
             .map(|&(key, shortcuts)| SheetRow {
-                name: i18n::text(lang, &Msg::HelpSheetKey(key)).into(),
+                name: i18n::text(lang, &Msg::Terminal(TerminalMsg::HelpSheetKey(key))).into(),
                 shortcuts: shortcuts.iter().map(|&s| s.to_owned()).collect(),
                 joiner: Joiner::Pair,
             })
@@ -414,7 +414,7 @@ impl ShortcutSheet {
         ui.painter().galley(rect.min, title, theme.heading);
         ui.add_space(6.0);
         let intro = ui.painter().layout(
-            text(Msg::HelpShortcutsIntro),
+            text(Msg::Terminal(TerminalMsg::HelpShortcutsIntro)),
             FontId::proportional(BODY.size),
             theme.muted,
             width,
@@ -428,7 +428,7 @@ impl ShortcutSheet {
             &mut self.filter,
             "help_shortcuts_filter",
             lang,
-            Msg::HelpFilterShortcuts,
+            Msg::Terminal(TerminalMsg::HelpFilterShortcuts),
             theme.search_box(),
         );
         self.note(Part::Control, field.response.rect);
@@ -447,7 +447,7 @@ impl ShortcutSheet {
 
         if groups.iter().all(|(_, rows)| rows.is_empty()) {
             let none = ui.painter().layout(
-                text(Msg::HelpNoResults),
+                text(Msg::Terminal(TerminalMsg::HelpNoResults)),
                 FontId::proportional(BODY.size),
                 theme.muted,
                 width,
@@ -457,7 +457,7 @@ impl ShortcutSheet {
             ui.painter().galley(rect.min, none, theme.muted);
         }
         let or = ui.painter().layout_no_wrap(
-            text(Msg::HelpOr),
+            text(Msg::Terminal(TerminalMsg::HelpOr)),
             FontId::proportional(SMALL.size),
             theme.muted,
         );
@@ -467,7 +467,7 @@ impl ShortcutSheet {
             theme.muted,
         );
         let no_shortcut = ui.painter().layout_no_wrap(
-            text(Msg::HelpNoShortcut),
+            text(Msg::Terminal(TerminalMsg::HelpNoShortcut)),
             faces.font(SMALL.size, false, true),
             theme.muted,
         );
@@ -477,7 +477,9 @@ impl ShortcutSheet {
         for (group, rows) in &groups {
             let name = match group {
                 SheetGroup::Actions(group) => text(Msg::Action(ActionMsg::ActionGroup(*group))),
-                SheetGroup::Fixed(group) => text(Msg::HelpSheetGroup(*group)),
+                SheetGroup::Fixed(group) => {
+                    text(Msg::Terminal(TerminalMsg::HelpSheetGroup(*group)))
+                }
             };
             self.header(ui, *group, name, rows.len(), theme, faces);
             if !rows.is_empty() && self.is_unfolded(*group) {
@@ -499,7 +501,13 @@ impl ShortcutSheet {
             );
         }
         ui.add_space(20.0);
-        if link(ui, &text(Msg::HelpShortcutsGuide), theme).clicked() {
+        if link(
+            ui,
+            &text(Msg::Terminal(TerminalMsg::HelpShortcutsGuide)),
+            theme,
+        )
+        .clicked()
+        {
             outcome.guide = true;
         }
         outcome
@@ -522,7 +530,7 @@ impl ShortcutSheet {
         let galley = |text: String| ui.painter().layout_no_wrap(text, font.clone(), theme.text);
         let unfold = galley(label(Msg::Settings(SettingsMsg::UnfoldAll)));
         let fold = galley(label(Msg::Settings(SettingsMsg::FoldAll)));
-        let edit = galley(label(Msg::HelpEditShortcuts));
+        let edit = galley(label(Msg::Terminal(TerminalMsg::HelpEditShortcuts)));
         let button_width = |galley: &Galley| galley.size().x + 24.0;
         let gap = 6.0;
         let left = button_width(&unfold) + gap + button_width(&fold);

@@ -3,7 +3,7 @@
 use alacritty_terminal::index::Point;
 use alacritty_terminal::term::TermMode;
 
-use crate::i18n::{self, Msg};
+use crate::i18n::{self, Msg, TerminalMsg};
 use crate::input::mouse;
 use crate::platform::editor::{self, Plan};
 use crate::platform::opener;
@@ -401,7 +401,9 @@ impl Session {
     pub(super) fn tooltip_layout(&mut self) -> Option<TooltipLayout> {
         let uri = match self.tooltip_uri() {
             Some(uri) => uri.to_owned(),
-            None if self.hover.slow_view => i18n::text(self.lang, &Msg::StructuredSlow).to_string(),
+            None if self.hover.slow_view => {
+                i18n::text(self.lang, &Msg::Terminal(TerminalMsg::StructuredSlow)).to_string()
+            }
             None => self.tmux_tab_tooltip()?,
         };
         let size = self.window.inner_size();

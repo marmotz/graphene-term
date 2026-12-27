@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 use std::time::Instant;
 
-use crate::i18n::{self, Msg};
+use crate::i18n::{self, Msg, TerminalMsg};
 use crate::platform::opener;
 use crate::renderer::UiFont;
 use crate::renderer::chrome::pane_bar;
@@ -92,7 +92,10 @@ impl Session {
         };
         // An empty line detaches a client in control mode.
         pane.terminal.write(b"\n".to_vec());
-        pane.show_message(&i18n::text(self.lang, &Msg::TmuxNested));
+        pane.show_message(&i18n::text(
+            self.lang,
+            &Msg::Terminal(TerminalMsg::TmuxNested),
+        ));
     }
 
     /// Applies a change of the session of the control pane `id` to its tabs. The windows
@@ -333,10 +336,10 @@ impl Session {
     pub(super) fn tmux_tab_tooltip(&self) -> Option<String> {
         let control = self.workspace.pane(self.tmux.hovered_tab?)?;
         let summary = control.tmux.as_ref()?.summary.as_ref()?;
-        let message = Msg::TmuxTab {
+        let message = Msg::Terminal(TerminalMsg::TmuxTab {
             session: summary.name.clone(),
             host: summary.host.clone(),
-        };
+        });
         Some(i18n::text(self.lang, &message).to_string())
     }
 

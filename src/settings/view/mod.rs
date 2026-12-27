@@ -41,7 +41,8 @@ use crate::config::edit::layouts::LayoutOp;
 use crate::config::edit::profiles::ProfileOp;
 use crate::config::edit::triggers::TriggerOp;
 use crate::i18n::{
-    self, Lang, Msg, SettingsField as Field, SettingsMsg, SettingsSection, SidebarGroup, UiText,
+    self, Lang, Msg, SettingsField as Field, SettingsMsg, SettingsSection, SidebarGroup,
+    TerminalMsg, UiText,
 };
 use crate::input::keybindings::{Binding, KeySequence, Shortcut, Target};
 #[cfg(test)]
@@ -566,7 +567,7 @@ impl View {
             hovered: visuals.strong_text_color(),
             hover: visuals.widgets.hovered.weak_bg_fill,
         };
-        let hint = Msg::SearchPlaceholder;
+        let hint = Msg::Terminal(TerminalMsg::SearchPlaceholder);
         let field = search_box(ui, &mut self.search, "settings_search", lang, hint, colors);
         let response = field.response;
         let mut changed = field.cleared || response.changed();
@@ -608,7 +609,7 @@ impl View {
         if matches.is_some_and(Matches::is_empty) {
             ui.horizontal_wrapped(|ui| {
                 ui.add_space(ui.spacing().button_padding.x);
-                ui.show_label(label(Msg::HelpNoResults).weak());
+                ui.show_label(label(Msg::Terminal(TerminalMsg::HelpNoResults)).weak());
             });
             return;
         }
@@ -908,7 +909,7 @@ impl View {
             // Under the grid: it opens a page, it is not a setting.
             ui.add_space(4.0);
             if ui
-                .show_button(i18n::text(lang, &Msg::WhatsNewTitle))
+                .show_button(i18n::text(lang, &Msg::Terminal(TerminalMsg::WhatsNewTitle)))
                 .clicked()
             {
                 edits.open_changelog = true;
@@ -1195,7 +1196,10 @@ impl View {
                 }
             }
             if capturing {
-                if ui.show_button(label(Msg::Cancel)).clicked() {
+                if ui
+                    .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                    .clicked()
+                {
                     self.capturing = None;
                 }
             } else {
@@ -1528,7 +1532,7 @@ fn field_hint(ui: &mut Ui, marks: &Marks, lang: Lang, field: Field, help: &mut O
             &Msg::Settings(SettingsMsg::FieldHint(field)),
         ));
         marks.label(ui, hint.weak().small());
-        let more = i18n::text(lang, &Msg::HelpLearnMore).small();
+        let more = i18n::text(lang, &Msg::Terminal(TerminalMsg::HelpLearnMore)).small();
         if ui.show_link(more).clicked() {
             *help = Some(field);
         }

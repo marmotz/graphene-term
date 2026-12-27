@@ -136,7 +136,7 @@ panel start under all of them (`BannerLayout::stack_height`). A message too
 long for the window is cut with `…`, so that the actions stay in it.
 
 The configuration banner shows the first error of `config.toml`, the theme and the profile
-files, with the count of the others when there are several (`Msg::MoreConfigErrors`, a
+files, with the count of the others when there are several (`ErrorMsg::MoreConfigErrors`, a
 plural), in the interface language; every error is also logged, in English. It is of tone
 `Error`, and any click hides it, unless every error is an unknown key listed by the
 settings (not one of a layout file): it is then of tone `Info`, says that the key is
@@ -152,7 +152,7 @@ its "×"), then the one of a newer version installed (`Shown::Restart`), then th
 banner, which leaves out a release already installed (at most seven, one per kind; closing
 one leaves the others). When `config::runtime_dir_refusal` tells that the
 runtime folder is refused (`Session.banners.runtime_refusal`), the `Shown::Local` one names the folder
-and the reason (`Msg::LocalProgramsRefused`), the path last since the end is what a
+and the reason (`TerminalMsg::LocalProgramsRefused`), the path last since the end is what a
 narrow window cuts.
 
 ## Images

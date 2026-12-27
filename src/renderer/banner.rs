@@ -8,7 +8,7 @@ use semver::Version;
 
 use crate::config::layouts::LAYOUTS_DIR;
 use crate::config::{ConfigError, ConfigErrorKind, NotPrivateDir};
-use crate::i18n::{self, ErrorMsg, Lang, Msg, UiText};
+use crate::i18n::{self, ErrorMsg, Lang, Msg, TerminalMsg, UiText};
 use crate::renderer;
 use crate::terminal::layout::{CellSize, Rect};
 use crate::theme::palette::UiColors;
@@ -90,7 +90,9 @@ impl Banner {
             let actions = ConfigAction::ALL
                 .iter()
                 .map(|action| match action {
-                    ConfigAction::View => i18n::text(lang, &Msg::ViewSettings),
+                    ConfigAction::View => {
+                        i18n::text(lang, &Msg::Terminal(TerminalMsg::ViewSettings))
+                    }
                     ConfigAction::Close => UiText::symbol(CLOSE_SYMBOL),
                 })
                 .collect();
@@ -130,12 +132,21 @@ impl Banner {
     /// Banner announcing `release`, with its actions in [`UpdateAction`] order.
     pub fn update(release: &Release, lang: Lang) -> Self {
         Self {
-            text: i18n::text(lang, &Msg::UpdateAvailable(release.tag.clone())),
+            text: i18n::text(
+                lang,
+                &Msg::Terminal(TerminalMsg::UpdateAvailable {
+                    tag: release.tag.clone(),
+                }),
+            ),
             actions: UpdateAction::ALL
                 .iter()
                 .map(|action| match action {
-                    UpdateAction::Open => i18n::text(lang, &Msg::OpenRelease),
-                    UpdateAction::Ignore => i18n::text(lang, &Msg::IgnoreVersion),
+                    UpdateAction::Open => {
+                        i18n::text(lang, &Msg::Terminal(TerminalMsg::OpenRelease))
+                    }
+                    UpdateAction::Ignore => {
+                        i18n::text(lang, &Msg::Terminal(TerminalMsg::IgnoreVersion))
+                    }
                     UpdateAction::Close => UiText::symbol(CLOSE_SYMBOL),
                 })
                 .collect(),
@@ -150,11 +161,13 @@ impl Banner {
     /// folder when its `refusal` is the cause. Its only action closes it.
     pub fn local_programs(lang: Lang, refusal: Option<&NotPrivateDir>) -> Self {
         let msg = match refusal {
-            None => Msg::LocalPrograms,
-            Some(NotPrivateDir { dir, reason }) => Msg::LocalProgramsRefused {
-                dir: dir.display().to_string(),
-                reason: *reason,
-            },
+            None => Msg::Terminal(TerminalMsg::LocalPrograms),
+            Some(NotPrivateDir { dir, reason }) => {
+                Msg::Terminal(TerminalMsg::LocalProgramsRefused {
+                    dir: dir.display().to_string(),
+                    reason: *reason,
+                })
+            }
         };
         Self {
             text: i18n::text(lang, &msg),
@@ -169,11 +182,18 @@ impl Banner {
     /// [`RestartAction`] order.
     pub fn restart(version: &Version, lang: Lang) -> Self {
         Self {
-            text: i18n::text(lang, &Msg::VersionInstalled(version.to_string())),
+            text: i18n::text(
+                lang,
+                &Msg::Terminal(TerminalMsg::VersionInstalled {
+                    version: version.to_string(),
+                }),
+            ),
             actions: RestartAction::ALL
                 .iter()
                 .map(|action| match action {
-                    RestartAction::Restart => i18n::text(lang, &Msg::Restart),
+                    RestartAction::Restart => {
+                        i18n::text(lang, &Msg::Terminal(TerminalMsg::Restart))
+                    }
                     RestartAction::Close => UiText::symbol(CLOSE_SYMBOL),
                 })
                 .collect(),
@@ -191,11 +211,11 @@ impl Banner {
         Self {
             text: i18n::text(
                 lang,
-                &Msg::SshUnsupported {
+                &Msg::Terminal(TerminalMsg::SshUnsupported {
                     host: host.to_owned(),
                     reason: reason.to_owned(),
                     detail: detail.to_owned(),
-                },
+                }),
             ),
             actions: vec![UiText::symbol(CLOSE_SYMBOL)],
             tone: BannerTone::Error,
@@ -208,7 +228,10 @@ impl Banner {
     /// unreadable) is not supported. Its only action closes it.
     pub fn tmux_too_old(version: Option<&str>, lang: Lang) -> Self {
         Self {
-            text: i18n::text(lang, &Msg::TmuxTooOld(version.map(str::to_owned))),
+            text: i18n::text(
+                lang,
+                &Msg::Terminal(TerminalMsg::TmuxTooOld(version.map(str::to_owned))),
+            ),
             actions: vec![UiText::symbol(CLOSE_SYMBOL)],
             tone: BannerTone::Error,
         }
@@ -220,7 +243,12 @@ impl Banner {
     /// inserted, `excerpt` showing where they are. Its only action closes it.
     pub fn hidden_characters(excerpt: &str, lang: Lang) -> Self {
         Self {
-            text: i18n::text(lang, &Msg::HiddenCharactersRefused(excerpt.to_owned())),
+            text: i18n::text(
+                lang,
+                &Msg::Terminal(TerminalMsg::HiddenCharactersRefused {
+                    text: excerpt.to_owned(),
+                }),
+            ),
             actions: vec![UiText::symbol(CLOSE_SYMBOL)],
             tone: BannerTone::Error,
         }

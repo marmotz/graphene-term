@@ -13,7 +13,7 @@ use super::{
     ADD_MARK, Capture, FIELD_WIDTH, HINT_GAP, LABEL_SHARE, ROW_MARGIN, SHORTCUTS_GAP, View, chip,
     chip_width, column, error_label, square_button, warn_label,
 };
-use crate::i18n::{self, Lang, Msg, SettingsMsg, UiText};
+use crate::i18n::{self, Lang, Msg, SettingsMsg, TerminalMsg, UiText};
 use crate::input::keybindings::{KeySequence, Shortcut, Target};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::{Change, ModeRow, SettingsModel, ShortcutConflict, target_label};
@@ -236,7 +236,10 @@ impl View {
                     self.modes_ui.confirm_delete = None;
                     self.modes_ui.unfolded.remove(&mode.name);
                 }
-                if ui.show_button(label(Msg::Cancel)).clicked() {
+                if ui
+                    .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                    .clicked()
+                {
                     self.modes_ui.confirm_delete = None;
                 }
             });
@@ -292,7 +295,10 @@ impl View {
                     bottom = bottom.max(column(ui, slots_left, slots_width, top_down, |ui| {
                         let add = |view: &mut Self, ui: &mut Ui| {
                             if capturing {
-                                if ui.show_button(label(Msg::Cancel)).clicked() {
+                                if ui
+                                    .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                                    .clicked()
+                                {
                                     view.capturing = None;
                                 }
                             } else if square_button(ui, ADD_MARK)
@@ -386,7 +392,10 @@ impl View {
                 );
             }
             if typed.is_some() {
-                if ui.show_button(label(Msg::Cancel)).clicked() {
+                if ui
+                    .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                    .clicked()
+                {
                     self.capturing = None;
                 }
             } else if square_button(ui, ADD_MARK)
@@ -413,12 +422,19 @@ impl View {
         let (message, replaceable) = Self::conflict_message(lang, model, &shortcut, &conflict);
         warn_label(ui, label(message));
         ui.horizontal(|ui| {
-            if replaceable && ui.show_button(label(Msg::Replace)).clicked() {
+            if replaceable
+                && ui
+                    .show_button(label(Msg::Terminal(TerminalMsg::Replace)))
+                    .clicked()
+            {
                 self.modes_ui.shortcut_conflict = None;
                 self.mark_added(shortcut.clone());
                 changes.extend(model.replace_mode_shortcut(name, &shortcut));
             }
-            if ui.show_button(label(Msg::Cancel)).clicked() {
+            if ui
+                .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                .clicked()
+            {
                 self.modes_ui.shortcut_conflict = None;
             }
         });
@@ -545,7 +561,10 @@ impl View {
             })),
         );
         ui.horizontal(|ui| {
-            if ui.show_button(label(Msg::Replace)).clicked() {
+            if ui
+                .show_button(label(Msg::Terminal(TerminalMsg::Replace)))
+                .clicked()
+            {
                 self.modes_ui.conflict = None;
                 changes.extend(model.set_mode_key(
                     mode,
@@ -554,7 +573,10 @@ impl View {
                     false,
                 ));
             }
-            if ui.show_button(label(Msg::Cancel)).clicked() {
+            if ui
+                .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                .clicked()
+            {
                 self.modes_ui.conflict = None;
             }
         });
@@ -581,7 +603,9 @@ impl View {
             confirm |= ui
                 .show_button(label(Msg::Settings(SettingsMsg::Confirm)))
                 .clicked();
-            cancel = ui.show_button(label(Msg::Cancel)).clicked();
+            cancel = ui
+                .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                .clicked();
         });
         if let Some(error) = naming.error {
             error_label(ui, label(Msg::Settings(SettingsMsg::ModeNameError(error))));

@@ -10,7 +10,7 @@ use winit::event::KeyEvent;
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 
 use crate::config::HintsConfig;
-use crate::i18n::{self, Lang, Msg};
+use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::platform::opener;
 use crate::renderer::UiFont;
 use crate::renderer::chrome::context_menu::{Command, ContextMenu, HintAction, Item};
@@ -92,9 +92,9 @@ impl Session {
         }
         let checked = pane.hints.as_ref()?.checked();
         let msg = if checked == 0 {
-            Msg::HintHelp
+            Msg::Terminal(TerminalMsg::HintHelp)
         } else {
-            Msg::HintChecked(checked)
+            Msg::Terminal(TerminalMsg::HintChecked { count: checked })
         };
         let text = i18n::text(self.lang, &msg).to_string();
         let fade = self.help_fade(Instant::now());

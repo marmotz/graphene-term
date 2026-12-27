@@ -55,6 +55,8 @@ src/
                      configuration error
     settings.rs      `SettingsMsg`, held by `Msg::Settings`, and the sections, fields and choices it
                      names
+    terminal.rs      `TerminalMsg`, held by `Msg::Terminal`: banners, panels, dialogs, blocks,
+                     notifications and tmux, with `CloseTarget` and `Exit`
   perf.rs          startup and redraw timing logs (`graphene::perf` target)
   app/
     mod.rs           Session: the window, its workspace and overlay

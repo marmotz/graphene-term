@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use alacritty_terminal::event::Event as TermEvent;
 use winit::event_loop::ActiveEventLoop;
 
-use crate::i18n::{self, Exit, Msg};
+use crate::i18n::{self, Exit, Msg, TerminalMsg};
 use crate::perf;
 use crate::platform::clipboard;
 use crate::platform::notifications::Notice;
@@ -188,7 +188,10 @@ impl Session {
         match pane.hold.program_ended() {
             HoldStep::Close => self.close_pane(id, event_loop),
             HoldStep::ShowExit => {
-                let text = i18n::text(lang, &Msg::ProgramExited(Exit::from(status)));
+                let text = i18n::text(
+                    lang,
+                    &Msg::Terminal(TerminalMsg::ProgramExited(Exit::from(status))),
+                );
                 // The PTY loop has stopped: nothing else writes there.
                 pane.show_message(&text);
                 if self.workspace.is_visible(id) {

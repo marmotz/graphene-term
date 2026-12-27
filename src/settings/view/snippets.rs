@@ -15,7 +15,8 @@ use egui::{
 use super::marks::Marks;
 use super::{BOX_MARGIN, Edits, FIELD_WIDTH, View, error_label, field_hint, warn_label};
 use crate::i18n::{
-    self, Lang, Msg, SettingsField as Field, SettingsMsg, SnippetHint, SnippetLabel, UiText,
+    self, Lang, Msg, SettingsField as Field, SettingsMsg, SnippetHint, SnippetLabel, TerminalMsg,
+    UiText,
 };
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::{Input, SettingsModel};
@@ -326,7 +327,9 @@ impl SnippetsUi {
             confirm |= ui
                 .show_button(label(Msg::Settings(SettingsMsg::Confirm)))
                 .clicked();
-            cancel = ui.show_button(label(Msg::Cancel)).clicked();
+            cancel = ui
+                .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                .clicked();
         });
         if let Some(problem) = naming.error {
             error_label(ui, label(name_msg(problem)));
@@ -374,7 +377,9 @@ impl SnippetsUi {
             confirm = ui
                 .show_button(label(Msg::Settings(SettingsMsg::Confirm)))
                 .clicked();
-            cancel = ui.show_button(label(Msg::Cancel)).clicked();
+            cancel = ui
+                .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                .clicked();
         });
         if confirm {
             edits.snippet_ops.push(SnippetOp::MoveFolder {
@@ -413,7 +418,10 @@ impl SnippetsUi {
             {
                 self.confirm_delete(edits);
             }
-            if ui.show_button(label(Msg::Cancel)).clicked() {
+            if ui
+                .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                .clicked()
+            {
                 self.confirm = None;
             }
         });
@@ -455,7 +463,7 @@ impl SnippetsUi {
                     .weak()
                     .small(),
             );
-            let more = label(Msg::HelpLearnMore).small();
+            let more = label(Msg::Terminal(TerminalMsg::HelpLearnMore)).small();
             if ui.show_link(more).clicked() {
                 edits.guide = Some((EDITOR_PAGE, "snippet-editor"));
             }
@@ -904,8 +912,10 @@ impl SnippetsUi {
                     save = ui
                         .show_button(label(Msg::Settings(SettingsMsg::SnippetSave)))
                         .clicked();
-                    cancel = ui.show_button(label(Msg::Cancel)).clicked();
-                    let more = label(Msg::HelpLearnMore).small();
+                    cancel = ui
+                        .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                        .clicked();
+                    let more = label(Msg::Terminal(TerminalMsg::HelpLearnMore)).small();
                     if ui.show_link(more).clicked() {
                         edits.guide = Some((EDITOR_PAGE, "the-snippet-form"));
                     }

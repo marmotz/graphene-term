@@ -14,7 +14,9 @@ use crate::config::edit::profiles::{ProfileOp, ProfileValue, RuleEntry};
 use crate::config::profiles::{FontSize, Profile};
 use crate::config::rules::Expr;
 use crate::config::{ConfigError, ConfigErrorKind, MAX_FONT_SIZE, MIN_FONT_SIZE};
-use crate::i18n::{self, ConfigMsg, Lang, Msg, ProfileMsg, SettingsGroup, SettingsMsg, UiText};
+use crate::i18n::{
+    self, ConfigMsg, Lang, Msg, ProfileMsg, SettingsGroup, SettingsMsg, TerminalMsg, UiText,
+};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::SettingsModel;
 use crate::theme::{ColorKey, NameError, format_color};
@@ -721,7 +723,9 @@ impl ProfilesUi {
             confirm |= ui
                 .show_button(label(Msg::Settings(SettingsMsg::Confirm)))
                 .clicked();
-            cancel = ui.show_button(label(Msg::Cancel)).clicked();
+            cancel = ui
+                .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                .clicked();
         });
         if let Some(error) = naming.error {
             error_label(
@@ -792,7 +796,10 @@ impl ProfilesUi {
                 self.selected = None;
                 self.texts.clear();
             }
-            if ui.show_button(label(Msg::Cancel)).clicked() {
+            if ui
+                .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                .clicked()
+            {
                 self.confirm_delete = false;
             }
         });

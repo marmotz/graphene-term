@@ -15,7 +15,7 @@ use alacritty_terminal::term::Term;
 use alacritty_terminal::term::cell::{Cell, Flags};
 use alacritty_terminal::vte::ansi::{Color, NamedColor};
 
-use crate::i18n::{self, Lang, Msg};
+use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::platform::notifications::format_duration;
 use crate::renderer::graphics::placeholder::PLACEHOLDER;
 use crate::timeline::{Block, BlockId, Status, Timeline};
@@ -157,8 +157,14 @@ impl ExportBlock {
     /// Status then duration, an unknown one left out: `None` when both are.
     pub(crate) fn status_line(&self, lang: Lang) -> Option<String> {
         let status = match self.status {
-            Status::Success => Some(i18n::text(lang, &Msg::ExportSucceeded)),
-            Status::Failure(code) => Some(i18n::text(lang, &Msg::ExportFailed(code))),
+            Status::Success => Some(i18n::text(
+                lang,
+                &Msg::Terminal(TerminalMsg::ExportSucceeded),
+            )),
+            Status::Failure(code) => Some(i18n::text(
+                lang,
+                &Msg::Terminal(TerminalMsg::ExportFailed { code }),
+            )),
             _ => None,
         };
         let duration = self

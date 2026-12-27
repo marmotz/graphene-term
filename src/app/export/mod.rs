@@ -16,7 +16,7 @@ use egui::{Color32, ColorImage};
 use winit::event_loop::{ActiveEventLoop, EventLoopProxy};
 use winit::window::Window;
 
-use crate::i18n::{self, Lang, Msg, UiText};
+use crate::i18n::{self, Lang, Msg, TerminalMsg, UiText};
 use crate::platform::atomic_file::write_atomic;
 use crate::platform::clipboard;
 use crate::renderer::GridFont;
@@ -138,7 +138,9 @@ impl ExportWindow {
                         },
                         Err(error) => Preview::Unavailable(i18n::text(
                             lang,
-                            &Msg::ExportPictureFailed(error.to_string()),
+                            &Msg::Terminal(TerminalMsg::ExportPictureFailed {
+                                error: error.to_string(),
+                            }),
                         )),
                     },
                     Err(why) => Preview::Unavailable(why.clone()),
@@ -257,7 +259,12 @@ impl ExportWindow {
         let contents = self.contents(format, lang)?;
         if let Err(error) = write_atomic(path, contents) {
             log::warn!("cannot write {}: {error}", path.display());
-            self.error = Some(i18n::text(lang, &Msg::ExportSaveFailed(error.to_string())));
+            self.error = Some(i18n::text(
+                lang,
+                &Msg::Terminal(TerminalMsg::ExportSaveFailed {
+                    error: error.to_string(),
+                }),
+            ));
             return None;
         }
         Some(format)
@@ -326,10 +333,14 @@ fn color32(color: Rgb) -> Color32 {
 
 fn failure(error: &ExportError, lang: Lang) -> UiText {
     let msg = match error {
-        ExportError::TooLarge { max, .. } => Msg::ExportTooLarge(*max),
+        ExportError::TooLarge { max, .. } => {
+            Msg::Terminal(TerminalMsg::ExportTooLarge { max: *max })
+        }
         ExportError::Render(error) => {
             log::warn!("cannot draw the exported blocks: {error:#}");
-            Msg::ExportPictureFailed(format!("{error:#}"))
+            Msg::Terminal(TerminalMsg::ExportPictureFailed {
+                error: format!("{error:#}"),
+            })
         }
     };
     i18n::text(lang, &msg)
@@ -459,7 +470,9 @@ impl Session {
             log::warn!("cannot copy the exported blocks: {error:#}");
             window.error = Some(i18n::text(
                 lang,
-                &Msg::ExportCopyFailed(format!("{error:#}")),
+                &Msg::Terminal(TerminalMsg::ExportCopyFailed {
+                    error: format!("{error:#}"),
+                }),
             ));
             self.window.request_redraw();
             return;
@@ -480,7 +493,12 @@ impl Session {
         if let Err(error) = ask_path(&self.window, format, window.id, self.proxy.clone()) {
             log::warn!("cannot open the save dialog: {error}");
             window.saving = None;
-            window.error = Some(i18n::text(lang, &Msg::ExportSaveFailed(error.to_string())));
+            window.error = Some(i18n::text(
+                lang,
+                &Msg::Terminal(TerminalMsg::ExportSaveFailed {
+                    error: error.to_string(),
+                }),
+            ));
         }
         self.window.request_redraw();
     }

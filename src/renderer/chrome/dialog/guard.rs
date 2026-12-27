@@ -8,7 +8,7 @@ use crate::i18n::ActionMsg;
 use winit::keyboard::{Key, NamedKey};
 
 use super::Answer;
-use crate::i18n::{self, Lang, Msg, UiText};
+use crate::i18n::{self, Lang, Msg, TerminalMsg, UiText};
 use crate::input::hidden;
 use crate::terminal::PaneId;
 
@@ -262,21 +262,35 @@ impl GuardRequest {
 
     pub fn title(&self, lang: Lang) -> UiText {
         match self.action {
-            GuardAction::Paste { .. } => {
-                i18n::text(lang, &Msg::PasteDialogTitle(self.preview.count()))
+            GuardAction::Paste { .. } => i18n::text(
+                lang,
+                &Msg::Terminal(TerminalMsg::PasteDialogTitle {
+                    count: self.preview.count(),
+                }),
+            ),
+            GuardAction::ClipboardWrite { .. } => {
+                i18n::text(lang, &Msg::Terminal(TerminalMsg::ClipboardDialogTitle))
             }
-            GuardAction::ClipboardWrite { .. } => i18n::text(lang, &Msg::ClipboardDialogTitle),
-            GuardAction::OpenLinks { .. } => {
-                i18n::text(lang, &Msg::OpenLinksDialogTitle(self.preview.count()))
-            }
+            GuardAction::OpenLinks { .. } => i18n::text(
+                lang,
+                &Msg::Terminal(TerminalMsg::OpenLinksDialogTitle {
+                    count: self.preview.count(),
+                }),
+            ),
         }
     }
 
     pub fn message(&self, lang: Lang) -> UiText {
         match self.action {
-            GuardAction::Paste { .. } => i18n::text(lang, &Msg::PasteDialogMessage),
-            GuardAction::ClipboardWrite { .. } => i18n::text(lang, &Msg::ClipboardDialogMessage),
-            GuardAction::OpenLinks { .. } => i18n::text(lang, &Msg::OpenLinksDialogMessage),
+            GuardAction::Paste { .. } => {
+                i18n::text(lang, &Msg::Terminal(TerminalMsg::PasteDialogMessage))
+            }
+            GuardAction::ClipboardWrite { .. } => {
+                i18n::text(lang, &Msg::Terminal(TerminalMsg::ClipboardDialogMessage))
+            }
+            GuardAction::OpenLinks { .. } => {
+                i18n::text(lang, &Msg::Terminal(TerminalMsg::OpenLinksDialogMessage))
+            }
         }
     }
 

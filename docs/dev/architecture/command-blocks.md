@@ -228,7 +228,7 @@ Part of the [architecture](../architecture.md).
   (`BookmarkMark::Set`, `frame::name_label`): over the free cells and at least a third of
   the columns, cut with an ellipsis. The cells under it are emptied before drawing, so
   only the card shows behind, and a host label goes left of it. Half a line separates two cards. The summary row of a folded block shows a dim
-  label (`i18n::Msg::LinesHidden`). `GridLayout::hit` tells a margin pixel, a chevron,
+  label (`i18n::TerminalMsg::LinesHidden`). `GridLayout::hit` tells a margin pixel, a chevron,
   a gap between cards and a grid cell apart; a margin click selects the block (the
   margin below the cards counts as the last row's), a gap click does nothing.
 - Text selection spans blocks (`timeline_selection::TimelineSelection`, kept as

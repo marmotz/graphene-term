@@ -10,7 +10,7 @@ use alacritty_terminal::vte::ansi::{CursorShape, Rgb};
 use super::glyphs::{GlyphKey, GridFont, GridSize};
 use super::progress_bar::progress_rects;
 use super::rects::RectInstance;
-use crate::i18n::{self, Msg};
+use crate::i18n::{self, Msg, TerminalMsg};
 use crate::renderer::frame::{
     self, BookmarkMark, CARD_ALPHA, CARD_SELECTED_ALPHA, Card, Frame, FrameImage, ScrollBar,
 };
@@ -801,7 +801,10 @@ pub fn build(
         // Hidden-rows summary in dim text after the row's content, cut at the grid edge.
         let decoration = frame.decorations.get(line).copied().unwrap_or_default();
         if let Some(hidden) = decoration.summary {
-            let label = i18n::text(frame.lang, &Msg::LinesHidden(hidden));
+            let label = i18n::text(
+                frame.lang,
+                &Msg::Terminal(TerminalMsg::LinesHidden { rows: hidden }),
+            );
             let start = frame::summary_column(cells.iter().map(|c| c.c == ' ' && !c.spacer));
             let color = gpu_color(frame.block_colors.dim, srgb_target);
             for (column, c) in (start..cells.len()).zip(label.chars()) {

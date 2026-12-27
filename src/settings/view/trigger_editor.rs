@@ -8,7 +8,7 @@ use egui::{
 };
 
 use super::{Edits, FIELD_WIDTH, HINT_GAP, ROW_GAP, View, error_label, group};
-use crate::i18n::{self, Lang, Msg, SettingsMsg};
+use crate::i18n::{self, Lang, Msg, SettingsMsg, TerminalMsg};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::renderer::frame::{TRIGGER_TINT, blend};
 use crate::settings::model::SettingsModel;
@@ -133,7 +133,9 @@ impl View {
                         .show_button(label(Msg::Settings(SettingsMsg::TriggerSave)))
                         .clicked();
                 });
-                cancel = ui.show_button(label(Msg::Cancel)).clicked();
+                cancel = ui
+                    .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                    .clicked();
             });
         });
         let preview = match &self.triggers.source {

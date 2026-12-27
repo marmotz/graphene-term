@@ -26,7 +26,7 @@ use crate::assistant::panel::thumbnails::Thumbnails;
 use crate::assistant::provider::{Addition, Locality};
 use crate::assistant::{Action, Draft, Role, State};
 use crate::help::MIN_WIDTH;
-use crate::i18n::{self, AssistantMsg, Lang, Msg, UiText};
+use crate::i18n::{self, AssistantMsg, Lang, Msg, TerminalMsg, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
 
 /// Width of the panel when it was never resized, in logical points.
@@ -314,7 +314,7 @@ impl AssistantPanel {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if ui
                     .show_button(UiText::symbol("\u{d7}"))
-                    .on_hover_text(i18n::text(lang, &Msg::Close))
+                    .on_hover_text(i18n::text(lang, &Msg::Terminal(TerminalMsg::Close)))
                     .clicked()
                 {
                     self.requests.close = true;
@@ -426,7 +426,10 @@ impl AssistantPanel {
             && ui.input(|input| input.key_pressed(Key::Enter) && input.modifiers.is_none());
         ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
             if running {
-                if ui.show_button(i18n::text(lang, &Msg::Cancel)).clicked() {
+                if ui
+                    .show_button(i18n::text(lang, &Msg::Terminal(TerminalMsg::Cancel)))
+                    .clicked()
+                {
                     self.requests.cancel = true;
                 }
             } else {

@@ -10,7 +10,7 @@ use winit::keyboard::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey};
 
 use super::model::{LoadErrors, Value};
 use crate::config::Config;
-use crate::i18n::{SettingsGroup, SettingsMsg, SnippetHint, SnippetLabel};
+use crate::i18n::{SettingsGroup, SettingsMsg, SnippetHint, SnippetLabel, TerminalMsg};
 use crate::renderer::egui_layer::visuals;
 use crate::settings::trigger_editor::{PreviewSource, Target, TriggerEditor};
 use crate::theme::appearance::Appearance;
@@ -430,7 +430,7 @@ fn a_sequence_entering_a_mode_waits_for_replace() {
 fn only_a_replaceable_conflict_offers_replace() {
     let prefix = ShortcutConflict::Prefix(KeySequence::parse("Ctrl+Shift+T").unwrap());
     let used = ShortcutConflict::Binding(Action::NewTab.into());
-    let replace = i18n::text(Lang::Fr, &Msg::Replace);
+    let replace = i18n::text(Lang::Fr, &Msg::Terminal(TerminalMsg::Replace));
     for (other, buttons) in [(prefix, 0), (used, 1)] {
         let (texts, _) = shortcut_texts(View {
             filter: ShortcutFilter::Text("Déplacer le panneau dans un nouvel onglet".into()),
@@ -1529,7 +1529,7 @@ fn the_quick_terminal_switch_explains_itself_between_it_and_the_disabled_hint() 
 
 #[test]
 fn each_field_explains_itself_under_its_control_above_the_next_field() {
-    let more = i18n::text(Lang::Fr, &Msg::HelpLearnMore);
+    let more = i18n::text(Lang::Fr, &Msg::Terminal(TerminalMsg::HelpLearnMore));
     for toml in [
         "",
         "[theme]\nlight = \"graphene-day\"\ndark = \"graphene-night\"\n",
@@ -1700,7 +1700,7 @@ fn a_click_on_learn_more_asks_for_the_help_of_its_field() {
         view.show(ui, Lang::Fr, &model);
     });
     output.textures_delta.clear();
-    let more = i18n::text(Lang::Fr, &Msg::HelpLearnMore);
+    let more = i18n::text(Lang::Fr, &Msg::Terminal(TerminalMsg::HelpLearnMore));
     let mut links: Vec<Rect> = drawn_texts(&output)
         .into_iter()
         .filter(|(text, _)| more == *text)
@@ -1734,7 +1734,7 @@ fn a_click_on_learn_more_asks_for_the_help_of_its_field() {
 
 #[test]
 fn the_updates_section_ends_with_the_version_log_button_under_its_last_hint() {
-    let button = i18n::text(Lang::Fr, &Msg::WhatsNewTitle);
+    let button = i18n::text(Lang::Fr, &Msg::Terminal(TerminalMsg::WhatsNewTitle));
     let (texts, _) = section_texts(View::default(), SettingsSection::Updates, "");
     let texts = in_section(&texts);
     assert_eq!(count(&texts, &button), 1);
@@ -1763,7 +1763,7 @@ fn the_updates_section_ends_with_the_version_log_button_under_its_last_hint() {
 
 #[test]
 fn the_version_log_button_is_only_in_the_updates_section() {
-    let button = i18n::text(Lang::Fr, &Msg::WhatsNewTitle);
+    let button = i18n::text(Lang::Fr, &Msg::Terminal(TerminalMsg::WhatsNewTitle));
     for section in SettingsSection::ALL {
         if section == SettingsSection::Updates {
             continue;
@@ -1788,7 +1788,7 @@ fn a_click_on_the_version_log_button_asks_for_the_whole_log() {
     output.textures_delta.clear();
     let rect = rect_of(
         &in_section(&drawn_texts(&output)),
-        &i18n::text(Lang::Fr, &Msg::WhatsNewTitle),
+        &i18n::text(Lang::Fr, &Msg::Terminal(TerminalMsg::WhatsNewTitle)),
     );
     let pos = rect.center();
     let button = |pressed| egui::Event::PointerButton {
@@ -3866,7 +3866,7 @@ fn a_search_without_result_says_so_and_keeps_the_page() {
     type_text(&ctx, &mut view, &model, "zzzz");
     assert_eq!(view.section, SettingsSection::Font);
     let texts = sidebar_texts(&ctx, &mut view, &model);
-    let message = rect_of(&texts, &french(Msg::HelpNoResults));
+    let message = rect_of(&texts, &french(Msg::Terminal(TerminalMsg::HelpNoResults)));
     let search = rect_of(&texts, "zzzz");
     assert!(message.top() > search.bottom());
     for group in SidebarGroup::ALL {
@@ -4884,7 +4884,7 @@ fn snippets_guide_click(view: &mut View, model: &SettingsModel, last: bool) -> E
         view.show(ui, Lang::Fr, model);
     });
     output.textures_delta.clear();
-    let more = i18n::text(Lang::Fr, &Msg::HelpLearnMore);
+    let more = i18n::text(Lang::Fr, &Msg::Terminal(TerminalMsg::HelpLearnMore));
     let mut links: Vec<Rect> = drawn_texts(&output)
         .into_iter()
         .filter(|(text, _)| more == *text)

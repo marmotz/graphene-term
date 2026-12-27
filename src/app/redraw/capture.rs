@@ -8,7 +8,7 @@ use std::time::Instant;
 use alacritty_terminal::index::Point;
 use alacritty_terminal::term::Term;
 
-use crate::i18n::{self, Lang, Msg};
+use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::input::ime::Preedit;
 use crate::renderer::frame::{self, Frame, FrameBanner, INACTIVE_PANE_DIM};
 use crate::renderer::{UiFont, graphics};
@@ -222,7 +222,10 @@ impl Session {
             .map(|(_, preedit)| (preedit.clone(), pane.rich_mode(self.modifiers)));
         let term = pane.terminal.term.lock();
         let mut timeline = pane::lock(&pane.terminal.timeline);
-        timeline.set_filter_label(&i18n::text(self.lang, &Msg::StructuredFilter));
+        timeline.set_filter_label(&i18n::text(
+            self.lang,
+            &Msg::Terminal(TerminalMsg::StructuredFilter),
+        ));
         let rows = pane::shown_rows(&pane.anchor, &term, &mut timeline);
         for (block, text) in timeline.queue_detection(rows.iter().filter_map(|row| row.block)) {
             self.structured.analyze(id, block, text);

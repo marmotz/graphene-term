@@ -6,7 +6,7 @@ use egui::{Align, Layout, Ui};
 use super::{Edits, HINT_GAP, ROW_GAP, View, group, warn_label};
 use crate::config::TriggerConfig;
 use crate::config::edit::triggers::TriggerOp;
-use crate::i18n::{self, Lang, Msg, SettingsGroup, SettingsMsg, UiText};
+use crate::i18n::{self, Lang, Msg, SettingsGroup, SettingsMsg, TerminalMsg, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::SettingsModel;
 use crate::settings::trigger_editor::{PreviewSource, TriggerEditor};
@@ -196,7 +196,10 @@ impl View {
                     ops.push(TriggerOp::Remove(index));
                     self.triggers.deleting = None;
                 }
-                if ui.show_button(label(Msg::Cancel)).clicked() {
+                if ui
+                    .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                    .clicked()
+                {
                     self.triggers.deleting = None;
                 }
             });

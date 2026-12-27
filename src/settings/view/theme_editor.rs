@@ -7,7 +7,7 @@ use super::{
     COLOR_INDENT, Edits, FIELD_WIDTH, GROUP_GAP, HEX_CHARS, HexInput, NameAction, Naming, Picking,
     View, error_label, group, parse_hex, theme_selector, warn_label,
 };
-use crate::i18n::{self, Lang, Msg, SettingsMsg, UiText};
+use crate::i18n::{self, Lang, Msg, SettingsMsg, TerminalMsg, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::{SettingsModel, ThemeOp};
 use crate::theme::{ColorGroup, ColorKey, format_color};
@@ -230,7 +230,10 @@ impl View {
                     {
                         self.confirm_delete(model, edits);
                     }
-                    if ui.show_button(label(Msg::Cancel)).clicked() {
+                    if ui
+                        .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                        .clicked()
+                    {
                         self.confirm_delete = false;
                     }
                 });
@@ -305,7 +308,9 @@ impl View {
             confirm |= ui
                 .show_button(label(Msg::Settings(SettingsMsg::Confirm)))
                 .clicked();
-            cancel = ui.show_button(label(Msg::Cancel)).clicked();
+            cancel = ui
+                .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                .clicked();
         });
         if let Some(error) = naming.error {
             error_label(ui, label(Msg::Settings(SettingsMsg::ThemeNameError(error))));

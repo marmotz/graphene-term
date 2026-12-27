@@ -18,7 +18,7 @@ use alacritty_terminal::vte::ansi::{Color, CursorShape, NamedColor, Rgb};
 
 use unicode_width::UnicodeWidthChar;
 
-use crate::i18n::{self, Lang, Msg};
+use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::input::ime::Preedit;
 use crate::renderer::banner::BannerLayout;
 use crate::renderer::graphics::placeholder::{self, PLACEHOLDER};
@@ -201,7 +201,7 @@ impl Badge {
     /// The text of the label.
     pub fn label(self, lang: Lang) -> String {
         let name = if self.open {
-            i18n::text(lang, &Msg::StructuredText).to_string()
+            i18n::text(lang, &Msg::Terminal(TerminalMsg::StructuredText)).to_string()
         } else {
             format_name(self.format, lang)
         };
@@ -222,7 +222,9 @@ pub fn format_name(format: Format, lang: Lang) -> String {
         Format::Toml => "TOML".to_owned(),
         Format::Csv => "CSV".to_owned(),
         Format::Tsv => "TSV".to_owned(),
-        Format::Aligned => i18n::text(lang, &Msg::StructuredTable).to_string(),
+        Format::Aligned => {
+            i18n::text(lang, &Msg::Terminal(TerminalMsg::StructuredTable)).to_string()
+        }
     }
 }
 

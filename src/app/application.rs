@@ -28,7 +28,7 @@ use crate::easter_eggs::special_days;
 use crate::help::HelpPanel;
 use crate::help::tips::Tips;
 use crate::help::welcome::WelcomeGate;
-use crate::i18n::Lang;
+use crate::i18n::{Lang, TerminalMsg};
 use crate::input::ime::Composition;
 use crate::input::keybindings::Keybindings;
 use crate::input::mouse;
@@ -651,7 +651,7 @@ impl App {
             notifications: self.config.notifications.clone(),
             notifier: notifications::backend::spawn(
                 self.proxy.clone(),
-                crate::i18n::text(lang, &crate::i18n::Msg::ShowPane).into(),
+                crate::i18n::text(lang, &crate::i18n::Msg::Terminal(TerminalMsg::ShowPane)).into(),
             ),
             badge: Badge::default(),
             attention: Bucket::default(),

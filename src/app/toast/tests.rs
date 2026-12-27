@@ -1,4 +1,5 @@
 use super::*;
+use crate::i18n::TerminalMsg;
 
 #[test]
 fn a_toast_shows_for_five_seconds() {
@@ -68,10 +69,10 @@ fn each_notice_has_its_own_message() {
     assert_eq!(
         messages,
         [
-            Msg::PasteCleaned,
-            Msg::ProgramCopied,
-            Msg::ProgramCopyRefused,
-            Msg::Copied,
+            Msg::Terminal(TerminalMsg::PasteCleaned),
+            Msg::Terminal(TerminalMsg::ProgramCopied),
+            Msg::Terminal(TerminalMsg::ProgramCopyRefused),
+            Msg::Terminal(TerminalMsg::Copied),
         ]
     );
 }

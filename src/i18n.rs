@@ -6,7 +6,7 @@
 //! arguments through an exhaustive `match`, and the tests check that every identifier
 //! exists in every file. A domain has its own enum in a module of `i18n`, declared
 //! with `messages!` and held by a variant of [`Msg`] ([`ActionMsg`], [`AssistantMsg`],
-//! [`ErrorMsg`], [`SettingsMsg`]).
+//! [`ErrorMsg`], [`SettingsMsg`], [`TerminalMsg`]).
 //!
 //! Numbers and dates follow the conventions of the language through ICU4X: the
 //! numbers of the Fluent messages ([`text`]), the number fields of the settings
@@ -14,7 +14,6 @@
 
 use std::sync::LazyLock;
 
-use crate::timeline::export::Format;
 use fluent_bundle::concurrent::FluentBundle;
 use fluent_bundle::memoizer::MemoizerKind;
 use fluent_bundle::{FluentArgs, FluentError, FluentResource, FluentValue};
@@ -35,6 +34,7 @@ mod actions;
 mod assistant;
 mod errors;
 mod settings;
+mod terminal;
 
 pub use actions::ActionMsg;
 pub use assistant::AssistantMsg;
@@ -45,13 +45,10 @@ pub use settings::{
     AiText, ChoiceMsg, LayoutMsg, ProfileMsg, SettingsField, SettingsGroup, SettingsMsg,
     SettingsSection, SidebarGroup, SnippetHint, SnippetLabel,
 };
+pub use terminal::{CloseTarget, Exit, TerminalMsg};
 
-use crate::config::NotPrivateReason;
-use crate::help::shortcuts::{FixedGroup, SheetKey};
-use crate::help::tips::Tip;
 use crate::input::ActionGroup;
 use crate::theme::NameError;
-use crate::update::changelog::ChangeType;
 
 /// Language of the user interface. A regional variant only defines the texts that
 /// differ from its [`Lang::parent`].
@@ -181,42 +178,6 @@ pub enum Direction {
     Down,
 }
 
-/// What a confirmation dialog closes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CloseTarget {
-    Pane,
-    Tab,
-    Window,
-    QuickTerminal,
-    /// The window, reopened by the installed version.
-    Restart,
-}
-
-/// How a program run by `-E` ended, shown by the message of its pane.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Exit {
-    /// The program returned this exit code.
-    Code(i32),
-    /// The program was killed by this signal.
-    Signal(i32),
-    /// The status could not be read.
-    Unknown,
-}
-
-impl From<Option<std::process::ExitStatus>> for Exit {
-    fn from(status: Option<std::process::ExitStatus>) -> Self {
-        use std::os::unix::process::ExitStatusExt;
-        match status {
-            Some(status) => match (status.code(), status.signal()) {
-                (Some(code), _) => Exit::Code(code),
-                (None, Some(signal)) => Exit::Signal(signal),
-                (None, None) => Exit::Unknown,
-            },
-            None => Exit::Unknown,
-        }
-    }
-}
-
 /// A translatable label. Messages carrying a value have fields.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Msg {
@@ -224,234 +185,18 @@ pub enum Msg {
     Action(ActionMsg),
     /// The texts of the assistant panel.
     Assistant(AssistantMsg),
-    HintHelp,
-    HintChecked(usize),
-    /// Placeholder of the empty search field.
-    SearchPlaceholder,
-    /// Counter of the search bar when its query is not a valid regex.
-    InvalidRegex,
-    /// Zone selector of the search bar: headers and outputs.
-    SearchZoneBoth,
-    /// Zone selector of the search bar: the commands only.
-    SearchZoneCommand,
-    /// Zone selector of the search bar: the outputs only.
-    SearchZoneOutput,
-    /// Status selector of the search bar: every block.
-    SearchStatusAll,
-    /// Status selector of the search bar: the blocks that succeeded.
-    SearchStatusSuccess,
-    /// Status selector of the search bar: the blocks that failed.
-    SearchStatusFailure,
-    /// Label of an open structured view, going back to the text.
-    StructuredText,
-    /// Name of the column aligned format.
-    StructuredTable,
-    /// Label of the filter line of a structured view.
-    StructuredFilter,
-    /// Tooltip of the label of a large output.
-    StructuredSlow,
-    /// Question before a layout of the same name is replaced.
-    ReplaceLayoutTitle(String),
-    ReplaceLayoutMessage,
-    /// Button of the help panel going back to the page seen before.
-    HelpBack,
-    /// Button of the help panel going forward again.
-    HelpForward,
-    /// Link of the help panel opening the page shown in the browser.
-    HelpOnline,
-    /// Hint of the search field of the help panel.
-    HelpSearch,
-    /// The search of the help panel found nothing.
-    HelpNoResults,
-    /// Link opening the help panel on the topic of what it follows.
-    HelpLearnMore,
-    /// Tooltip of the button of the help panel switching it to its light shade.
-    HelpLightTheme,
-    /// Tooltip of the button of the help panel switching it to its dark shade.
-    HelpDarkTheme,
-    /// Tooltip of the button emptying the search field of the help panel.
-    HelpClearSearch,
-    /// Count of the sections the search of the help panel found.
-    HelpResults(usize),
-    /// What the cheat sheet of the shortcuts shows, under its title.
-    HelpShortcutsIntro,
-    /// Hint of the field filtering the cheat sheet of the shortcuts.
-    HelpFilterShortcuts,
-    /// Button of the cheat sheet opening the shortcuts section of the settings.
-    HelpEditShortcuts,
-    /// An action of the cheat sheet without shortcut.
-    HelpNoShortcut,
-    /// Between two shortcuts of one action in the cheat sheet.
-    HelpOr,
-    /// Link of the cheat sheet to the page of the guide on the shortcuts.
-    HelpShortcutsGuide,
-    /// Name of a group of the cheat sheet whose keys cannot be changed.
-    HelpSheetGroup(FixedGroup),
-    /// What keys of the prompt or of the palette do, in the cheat sheet.
-    HelpSheetKey(SheetKey),
-    /// The small label above the title of a contextual tip.
-    TipBadge,
-    /// Title of a contextual tip.
-    TipTitle(Tip),
-    /// Text of a contextual tip, under its title.
-    TipText(Tip),
-    /// Before the keys of the command palette, in a tip, for an action without a
-    /// shortcut of its own: the palette finds it.
-    TipViaPalette,
-    /// Toast saying that control characters were removed from a paste.
-    PasteCleaned,
-    /// Toast saying that a program wrote the clipboard.
-    ProgramCopied,
-    /// Toast saying that a program was not let write the clipboard.
-    ProgramCopyRefused,
-    /// Toast saying that the copy the user allowed is done.
-    Copied,
-    /// Title of the version log page of the help panel, and the entry of its menu.
-    WhatsNewTitle,
-    /// Title of the version log page after an update: the version seen last.
-    WhatsNewSince(String),
-    /// Link of the version log page to the whole history.
-    WhatsNewAll,
-    /// Title of a group of changes of the version log.
-    ChangeGroup(ChangeType),
-    /// A folded group of fixes of the version log: how many it holds.
-    FixesCount(usize),
     /// A duration below a minute, in seconds (`42 s`).
     DurationSeconds(u64),
     /// A duration below an hour, in minutes and seconds (`2 min 13 s`).
-    DurationMinutes {
-        minutes: u64,
-        seconds: u64,
-    },
+    DurationMinutes { minutes: u64, seconds: u64 },
     /// A longer duration, in hours and minutes (`1 h 5 min`).
-    DurationHours {
-        hours: u64,
-        minutes: u64,
-    },
-    /// Status of an exported command that succeeded.
-    ExportSucceeded,
-    /// Status of an exported command that failed, by its exit code.
-    ExportFailed(i32),
-    /// Title of the export window, by the number of blocks.
-    ExportTitle(usize),
-    ExportFormat(Format),
-    /// Why there is no picture: over the `max` pixels of the graphics card.
-    ExportTooLarge(u32),
-    ExportPictureFailed(String),
-    ExportCopyFailed(String),
-    /// Button of the export window saving to a file.
-    ExportSave,
-    ExportSaveFailed(String),
-    /// Button binding a captured shortcut over the other action.
-    Replace,
-    // Close confirmation dialog.
-    ConfirmCloseTitle(CloseTarget),
-    /// Foreground programs still running, at least one.
-    ProgramsRunning(Vec<String>),
-    Close,
-    Cancel,
-    /// Closes the window, its programs left running in the background.
-    KeepInBackground,
-    /// Closes the window and stops its programs.
-    StopAll,
-    /// The box that makes the answer the `window.on_close` setting.
-    DontAskAgain,
-    // Dialog asking before a paste which may run lines at once.
-    /// Title, counting the lines of the text.
-    PasteDialogTitle(usize),
-    PasteDialogMessage,
-    /// The dialog showing the text a program asks to put in the clipboard.
-    ClipboardDialogTitle,
-    ClipboardDialogMessage,
-    // Dialog asking before addresses a program chose are opened.
-    /// Title, counting the addresses.
-    OpenLinksDialogTitle(usize),
-    OpenLinksDialogMessage,
-    /// The lines a preview leaves out.
-    PreviewMoreLines(usize),
-    // Dialog asking how to integrate the shell of an `ssh` host.
-    /// Title, naming the `user@host`.
-    SshDialogTitle(String),
-    /// The `user@host` the request comes from, under the title.
-    SshDialogOrigin(String),
-    SshDialogMessage,
-    SshKeepCache,
-    SshNoTrace,
-    SshDisable,
-    /// Banner of an `ssh` host without command blocks. `reason` is the code sent by the
-    /// bootstrap script, `detail` its argument (the shell name).
-    SshUnsupported {
-        host: String,
-        reason: String,
-        detail: String,
-    },
-    // Card of a tmux control pane.
-    /// Its title: the name of the session.
-    TmuxSession(String),
-    /// Its title until tmux answers.
-    TmuxConnecting,
-    TmuxHost,
-    TmuxWindows,
-    TmuxHint,
-    TmuxDetach,
-    TmuxDetaching,
-    TmuxForceExit,
-    /// Banner of a tmux too old for its control mode: its version, `None` when it is
-    /// unreadable.
-    TmuxTooOld(Option<String>),
-    /// Banner of a snippet or a hint not inserted: the part of it showing its hidden
-    /// characters.
-    HiddenCharactersRefused(String),
-    /// Tooltip of a tmux tab.
-    TmuxTab {
-        session: String,
-        host: String,
-    },
-    /// Written in a pane of tmux where `tmux -CC` is started again.
-    TmuxNested,
-    // Icon of the windows kept in the background.
-    /// Tooltip of the icon and body of its notification: the detached windows, at least
-    /// one.
-    WindowsInBackground(usize),
-    // Update banner.
-    /// A newer release, by its tag.
-    UpdateAvailable(String),
-    OpenRelease,
-    IgnoreVersion,
-    // Banner of a newer version installed while Graphene runs.
-    /// The installed version.
-    VersionInstalled(String),
-    /// Restarts Graphene, from the banner and its confirmation dialog.
-    Restart,
-    // Banner of a window that runs its programs itself.
-    LocalPrograms,
-    /// Same, because the runtime folder `dir` is refused.
-    LocalProgramsRefused {
-        dir: String,
-        reason: NotPrivateReason,
-    },
-    // Command blocks.
-    /// Summary of a folded block: its hidden output rows.
-    LinesHidden(usize),
-    // Desktop notifications.
-    /// Title of the notification of a command that succeeded, or whose status is
-    /// unknown.
-    CommandFinished,
-    /// Title of the notification of a command that failed, by its exit code.
-    CommandFailed(i32),
-    /// Body of the notification of a bell.
-    Bell,
-    /// Action of a notification: shows the pane that raised it.
-    ShowPane,
-    // `-E`.
-    /// Shown in the pane once its program ended: how, and that a key closes it.
-    ProgramExited(Exit),
+    DurationHours { hours: u64, minutes: u64 },
     /// The texts of the configuration errors.
     Error(ErrorMsg),
-    /// Action of that banner: opens the settings.
-    ViewSettings,
     /// The texts of the settings tab.
     Settings(SettingsMsg),
+    /// The texts of the terminal: its banners, panels, dialogs, blocks and tmux.
+    Terminal(TerminalMsg),
 }
 
 /// Every language, in [`Lang`] order.
@@ -808,90 +553,12 @@ pub fn text(lang: Lang, msg: &Msg) -> UiText {
 /// Fluent identifier of `msg` and its arguments. Exhaustive: a new [`Msg`] variant
 /// fails to compile here until it gets an identifier, and the tests then require it
 /// in the file of every language.
-#[expect(clippy::too_many_lines, reason = "one arm per message")]
 fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
     let mut args = FluentArgs::new();
     let id = match msg {
         Msg::Action(msg) => msg.fluent(&mut args),
         Msg::Assistant(msg) => msg.fluent(&mut args),
         Msg::Settings(msg) => msg.fluent(&mut args),
-        Msg::HintHelp => "hint-help",
-        Msg::HintChecked(count) => {
-            args.set("count", *count);
-            "hint-checked"
-        }
-        Msg::SearchPlaceholder => "search-placeholder",
-        Msg::InvalidRegex => "invalid-regex",
-        Msg::SearchZoneBoth => "search-zone-both",
-        Msg::SearchZoneCommand => "search-zone-command",
-        Msg::SearchZoneOutput => "search-zone-output",
-        Msg::SearchStatusAll => "search-status-all",
-        Msg::SearchStatusSuccess => "search-status-success",
-        Msg::SearchStatusFailure => "search-status-failure",
-        Msg::StructuredText => "structured-text",
-        Msg::StructuredTable => "structured-table",
-        Msg::StructuredFilter => "structured-filter",
-        Msg::StructuredSlow => "structured-slow",
-        Msg::ReplaceLayoutTitle(name) => {
-            args.set("name", name.as_str());
-            "replace-layout-title"
-        }
-        Msg::ReplaceLayoutMessage => "replace-layout-message",
-        Msg::HelpBack => "help-back",
-        Msg::HelpForward => "help-forward",
-        Msg::HelpOnline => "help-online",
-        Msg::HelpSearch => "help-search",
-        Msg::HelpNoResults => "help-no-results",
-        Msg::HelpLearnMore => "help-learn-more",
-        Msg::HelpLightTheme => "help-light-theme",
-        Msg::HelpDarkTheme => "help-dark-theme",
-        Msg::HelpClearSearch => "help-clear-search",
-        Msg::HelpResults(count) => {
-            args.set("count", *count);
-            "help-results"
-        }
-        Msg::HelpShortcutsIntro => "help-shortcuts-intro",
-        Msg::HelpFilterShortcuts => "help-filter-shortcuts",
-        Msg::HelpEditShortcuts => "help-edit-shortcuts",
-        Msg::HelpNoShortcut => "help-no-shortcut",
-        Msg::HelpOr => "help-or",
-        Msg::HelpShortcutsGuide => "help-shortcuts-guide",
-        Msg::HelpSheetGroup(group) => {
-            args.set("group", group.key());
-            "help-sheet-group"
-        }
-        Msg::HelpSheetKey(key) => {
-            args.set("key", key.key());
-            "help-sheet-key"
-        }
-        Msg::TipBadge => "tip-badge",
-        Msg::TipTitle(tip) => {
-            args.set("tip", tip.id().replace('_', "-"));
-            "tip-title"
-        }
-        Msg::TipText(tip) => {
-            args.set("tip", tip.id().replace('_', "-"));
-            "tip-text"
-        }
-        Msg::TipViaPalette => "tip-via-palette",
-        Msg::PasteCleaned => "paste-cleaned",
-        Msg::ProgramCopied => "program-copied",
-        Msg::ProgramCopyRefused => "program-copy-refused",
-        Msg::Copied => "copied",
-        Msg::WhatsNewTitle => "whats-new-title",
-        Msg::WhatsNewSince(version) => {
-            args.set("version", version.as_str());
-            "whats-new-since"
-        }
-        Msg::WhatsNewAll => "whats-new-all",
-        Msg::ChangeGroup(kind) => {
-            args.set("kind", change_key(*kind));
-            "change-group"
-        }
-        Msg::FixesCount(count) => {
-            args.set("count", *count);
-            "fixes-count"
-        }
         Msg::DurationSeconds(seconds) => {
             args.set("s", *seconds);
             "duration-seconds"
@@ -906,169 +573,8 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             args.set("min", *minutes);
             "duration-hours"
         }
-        Msg::ExportSucceeded => "export-succeeded",
-        Msg::ExportFailed(code) => {
-            args.set("code", *code);
-            "export-failed"
-        }
-        Msg::ExportTitle(count) => {
-            args.set("count", *count);
-            "export-title"
-        }
-        Msg::ExportFormat(format) => {
-            args.set(
-                "format",
-                match format {
-                    Format::Markdown => "markdown",
-                    Format::Html => "html",
-                    Format::Ansi => "ansi",
-                    Format::Png => "png",
-                },
-            );
-            "export-format"
-        }
-        Msg::ExportTooLarge(max) => {
-            args.set("max", *max);
-            "export-too-large"
-        }
-        Msg::ExportPictureFailed(error) => {
-            args.set("error", error.clone());
-            "export-picture-failed"
-        }
-        Msg::ExportCopyFailed(error) => {
-            args.set("error", error.clone());
-            "export-copy-failed"
-        }
-        Msg::ExportSave => "export-save",
-        Msg::ExportSaveFailed(error) => {
-            args.set("error", error.clone());
-            "export-save-failed"
-        }
-        Msg::Replace => "replace",
-        Msg::ConfirmCloseTitle(target) => {
-            args.set("target", close_target_key(*target));
-            "confirm-close-title"
-        }
-        Msg::ProgramsRunning(programs) => {
-            args.set("count", programs.len());
-            args.set("programs", programs.join(", "));
-            "programs-running"
-        }
-        Msg::Close => "close",
-        Msg::Cancel => "cancel",
-        Msg::KeepInBackground => "keep-in-background",
-        Msg::StopAll => "stop-all",
-        Msg::DontAskAgain => "dont-ask-again",
-        Msg::PasteDialogTitle(count) => {
-            args.set("count", *count);
-            "paste-dialog-title"
-        }
-        Msg::PasteDialogMessage => "paste-dialog-message",
-        Msg::ClipboardDialogTitle => "clipboard-dialog-title",
-        Msg::ClipboardDialogMessage => "clipboard-dialog-message",
-        Msg::OpenLinksDialogTitle(count) => {
-            args.set("count", *count);
-            "open-links-dialog-title"
-        }
-        Msg::OpenLinksDialogMessage => "open-links-dialog-message",
-        Msg::PreviewMoreLines(count) => {
-            args.set("count", *count);
-            "preview-more-lines"
-        }
-        Msg::SshDialogTitle(host) => {
-            args.set("host", host.as_str());
-            "ssh-dialog-title"
-        }
-        Msg::SshDialogOrigin(host) => {
-            args.set("host", host.as_str());
-            "ssh-dialog-origin"
-        }
-        Msg::SshDialogMessage => "ssh-dialog-message",
-        Msg::SshKeepCache => "ssh-keep-cache",
-        Msg::SshNoTrace => "ssh-no-trace",
-        Msg::SshDisable => "ssh-disable",
-        Msg::SshUnsupported {
-            host,
-            reason,
-            detail,
-        } => {
-            args.set("host", host.as_str());
-            args.set("reason", reason.as_str());
-            args.set("detail", detail.as_str());
-            "ssh-unsupported"
-        }
-        Msg::TmuxSession(name) => {
-            args.set("name", name.as_str());
-            "tmux-session"
-        }
-        Msg::TmuxConnecting => "tmux-connecting",
-        Msg::TmuxHost => "tmux-host",
-        Msg::TmuxWindows => "tmux-windows",
-        Msg::TmuxHint => "tmux-hint",
-        Msg::TmuxDetach => "tmux-detach",
-        Msg::TmuxDetaching => "tmux-detaching",
-        Msg::TmuxForceExit => "tmux-force-exit",
-        Msg::HiddenCharactersRefused(text) => {
-            args.set("text", text.as_str());
-            "hidden-characters-refused"
-        }
-        Msg::TmuxTooOld(None) => "tmux-unreadable",
-        Msg::TmuxTooOld(Some(version)) => {
-            args.set("version", version.as_str());
-            "tmux-too-old"
-        }
-        Msg::TmuxTab { session, host } => {
-            args.set("session", session.as_str());
-            args.set("host", host.as_str());
-            "tmux-tab"
-        }
-        Msg::TmuxNested => "tmux-nested",
-        Msg::WindowsInBackground(count) => {
-            args.set("count", *count);
-            "windows-in-background"
-        }
-        Msg::UpdateAvailable(tag) => {
-            args.set("tag", tag.as_str());
-            "update-available"
-        }
-        Msg::OpenRelease => "open-release",
-        Msg::IgnoreVersion => "ignore-version",
-        Msg::VersionInstalled(version) => {
-            args.set("version", version.as_str());
-            "version-installed"
-        }
-        Msg::Restart => "restart",
-        Msg::LocalPrograms => "local-programs",
-        Msg::LocalProgramsRefused { dir, reason } => {
-            args.set("reason", not_private_key(*reason));
-            args.set("dir", dir.as_str());
-            "local-programs-refused"
-        }
-        Msg::LinesHidden(rows) => {
-            args.set("rows", *rows);
-            "lines-hidden"
-        }
-        Msg::CommandFinished => "command-finished",
-        Msg::CommandFailed(code) => {
-            args.set("code", *code);
-            "command-failed"
-        }
-        Msg::Bell => "bell",
-        Msg::ShowPane => "show-pane",
-        Msg::ProgramExited(exit) => {
-            let (kind, value) = match exit {
-                Exit::Code(code) => ("code", Some(*code)),
-                Exit::Signal(signal) => ("signal", Some(*signal)),
-                Exit::Unknown => ("unknown", None),
-            };
-            args.set("exit", kind);
-            if let Some(value) = value {
-                args.set("value", value);
-            }
-            "program-exited"
-        }
         Msg::Error(msg) => msg.fluent(&mut args),
-        Msg::ViewSettings => "view-settings",
+        Msg::Terminal(msg) => msg.fluent(&mut args),
     };
     (id, args)
 }
@@ -1083,40 +589,6 @@ fn language_id(lang: Lang) -> &'static str {
         Lang::Es => "language-es",
         Lang::De => "language-de",
         Lang::It => "language-it",
-    }
-}
-
-/// Selector key of a close target in the Fluent files.
-fn close_target_key(target: CloseTarget) -> &'static str {
-    match target {
-        CloseTarget::Pane => "pane",
-        CloseTarget::Tab => "tab",
-        CloseTarget::Window => "window",
-        CloseTarget::QuickTerminal => "quick-terminal",
-        CloseTarget::Restart => "restart",
-    }
-}
-
-/// Selector key of the reason why a folder is refused in the Fluent files.
-fn not_private_key(reason: NotPrivateReason) -> &'static str {
-    match reason {
-        NotPrivateReason::Symlink => "symlink",
-        NotPrivateReason::NotADirectory => "not-a-directory",
-        NotPrivateReason::OtherOwner => "other-owner",
-    }
-}
-
-/// Selector key of a kind of change of the version log in the Fluent files.
-fn change_key(kind: ChangeType) -> &'static str {
-    match kind {
-        ChangeType::Feature => "feature",
-        ChangeType::Breaking => "breaking",
-        ChangeType::Removed => "removed",
-        ChangeType::Deprecated => "deprecated",
-        ChangeType::Change => "change",
-        ChangeType::Performance => "performance",
-        ChangeType::Security => "security",
-        ChangeType::Fix => "fix",
     }
 }
 

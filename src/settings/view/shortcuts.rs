@@ -14,7 +14,7 @@ use super::{
     ROW_MARGIN, SHORTCUTS_GAP, ShortcutFilter, View, chip, chip_width, column, square_button,
     warn_label,
 };
-use crate::i18n::{self, Lang, Msg, SettingsMsg, UiText};
+use crate::i18n::{self, Lang, Msg, SettingsMsg, TerminalMsg, UiText};
 use crate::input::keybindings::{Binding, KeySequence, Shortcut};
 use crate::renderer::egui_layer::text::{Style, Texts, with_arrow};
 use crate::settings::model::{Change, Input, SettingsModel, ShortcutConflict};
@@ -308,7 +308,10 @@ impl View {
                         .desired_width(FIELD_WIDTH),
                 );
                 if self.capturing == Some(Capture::Search) {
-                    if ui.show_button(label(Msg::Cancel)).clicked() {
+                    if ui
+                        .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                        .clicked()
+                    {
                         self.capturing = None;
                     }
                 } else if let ShortcutFilter::Shortcut { shortcut, .. } = self.filter {
@@ -517,7 +520,7 @@ impl View {
                         }
                         if typed.is_some() {
                             if square_button(ui, CHIP_REMOVE)
-                                .on_hover_text(label(Msg::Cancel))
+                                .on_hover_text(label(Msg::Terminal(TerminalMsg::Cancel)))
                                 .clicked()
                             {
                                 self.capturing = None;
@@ -615,12 +618,19 @@ impl View {
             Self::conflict_message(lang, model, &conflict.shortcut, &conflict.other);
         warn_label(ui, label(message));
         ui.horizontal(|ui| {
-            if replaceable && ui.show_button(label(Msg::Replace)).clicked() {
+            if replaceable
+                && ui
+                    .show_button(label(Msg::Terminal(TerminalMsg::Replace)))
+                    .clicked()
+            {
                 self.conflict = None;
                 self.mark_added(conflict.shortcut.clone());
                 changes.extend(model.replace_shortcut(conflict.binding, conflict.shortcut));
             }
-            if ui.show_button(label(Msg::Cancel)).clicked() {
+            if ui
+                .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                .clicked()
+            {
                 self.conflict = None;
             }
         });

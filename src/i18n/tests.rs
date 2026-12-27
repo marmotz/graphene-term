@@ -1,8 +1,12 @@
 use super::*;
 use crate::config::{AiAuth, AiProviderType};
-use crate::i18n::{ActionMsg, SettingsMsg};
+use crate::help::shortcuts::{FixedGroup, SheetKey};
+use crate::help::tips::Tip;
+use crate::i18n::{ActionMsg, SettingsMsg, TerminalMsg};
 use crate::input::Action;
 use crate::theme::ColorGroup;
+use crate::timeline::export::Format;
+use crate::update::changelog::ChangeType;
 
 const DIRECTIONS: [Direction; 4] = [
     Direction::Left,
@@ -22,204 +26,23 @@ const TARGETS: [CloseTarget; 5] = [
 /// here until it gets an index, and `all_messages` must then cover it. The indexes
 /// only have to differ from one another. The messages of a domain are covered by the
 /// tests of its module.
-#[expect(clippy::too_many_lines, reason = "one arm per message")]
 fn variant_index(msg: &Msg) -> usize {
     match msg {
         Msg::Action(_) => 0,
-        Msg::Settings(_) => 228,
-        Msg::ReplaceLayoutTitle(_) => 219,
-        Msg::ReplaceLayoutMessage => 220,
-        Msg::ConfirmCloseTitle(_) => 32,
-        Msg::ProgramsRunning(_) => 33,
-        Msg::Close => 34,
-        Msg::Cancel => 35,
-        Msg::UpdateAvailable(_) => 36,
-        Msg::OpenRelease => 37,
-        Msg::IgnoreVersion => 38,
-        Msg::LinesHidden(_) => 39,
-        Msg::Replace => 58,
-        Msg::CommandFinished => 94,
-        Msg::CommandFailed(_) => 95,
-        Msg::Bell => 96,
-        Msg::ShowPane => 97,
-        Msg::ProgramExited(_) => 103,
-        Msg::SearchPlaceholder => 106,
-        Msg::InvalidRegex => 107,
-        Msg::SearchZoneBoth => 108,
-        Msg::SearchZoneCommand => 109,
-        Msg::SearchZoneOutput => 110,
-        Msg::SearchStatusAll => 111,
-        Msg::SearchStatusSuccess => 112,
-        Msg::SearchStatusFailure => 113,
-        Msg::DurationSeconds(_) => 115,
-        Msg::DurationMinutes { .. } => 116,
-        Msg::DurationHours { .. } => 117,
-        Msg::ExportSucceeded => 234,
-        Msg::ExportFailed(_) => 235,
-        Msg::ExportTitle(_) => 237,
-        Msg::ExportFormat(_) => 238,
-        Msg::ExportTooLarge(_) => 239,
-        Msg::ExportPictureFailed(_) => 240,
-        Msg::ExportCopyFailed(_) => 241,
-        Msg::ExportSave => 242,
-        Msg::ExportSaveFailed(_) => 243,
-        Msg::Error(_) => 118,
-        Msg::LocalPrograms => 121,
-        Msg::KeepInBackground => 122,
-        Msg::StopAll => 123,
-        Msg::DontAskAgain => 124,
-        Msg::SshDialogTitle(_) => 205,
-        Msg::SshDialogMessage => 206,
-        Msg::SshKeepCache => 207,
-        Msg::SshNoTrace => 208,
-        Msg::SshDisable => 209,
-        Msg::SshUnsupported { .. } => 210,
-        Msg::TmuxSession(_) => 349,
-        Msg::TmuxConnecting => 350,
-        Msg::TmuxHost => 351,
-        Msg::TmuxWindows => 352,
-        Msg::TmuxHint => 353,
-        Msg::TmuxDetach => 354,
-        Msg::TmuxDetaching => 355,
-        Msg::TmuxForceExit => 356,
-        Msg::TmuxTooOld(_) => 357,
-        Msg::TmuxTab { .. } => 358,
-        Msg::TmuxNested => 359,
-        Msg::Assistant(_) => 361,
-        Msg::WindowsInBackground(_) => 126,
-        Msg::LocalProgramsRefused { .. } => 127,
-        Msg::VersionInstalled(_) => 129,
-        Msg::Restart => 130,
-        Msg::HelpBack => 136,
-        Msg::HelpForward => 137,
-        Msg::HelpOnline => 138,
-        Msg::HelpSearch => 139,
-        Msg::HelpNoResults => 140,
-        Msg::HelpLearnMore => 142,
-        Msg::HelpLightTheme => 143,
-        Msg::HelpDarkTheme => 144,
-        Msg::HelpClearSearch => 145,
-        Msg::HelpResults(_) => 146,
-        Msg::HelpShortcutsIntro => 148,
-        Msg::HelpFilterShortcuts => 149,
-        Msg::HelpEditShortcuts => 150,
-        Msg::HelpNoShortcut => 151,
-        Msg::HelpOr => 152,
-        Msg::HelpShortcutsGuide => 153,
-        Msg::HelpSheetGroup(_) => 154,
-        Msg::HelpSheetKey(_) => 155,
-        Msg::TipBadge => 159,
-        Msg::TipTitle(_) => 160,
-        Msg::TipText(_) => 161,
-        Msg::TipViaPalette => 162,
-        Msg::PasteCleaned => 395,
-        Msg::HiddenCharactersRefused(_) => 396,
-        Msg::SshDialogOrigin(_) => 407,
-        Msg::WhatsNewTitle => 164,
-        Msg::WhatsNewSince(_) => 165,
-        Msg::WhatsNewAll => 166,
-        Msg::ChangeGroup(_) => 167,
-        Msg::FixesCount(_) => 168,
-        Msg::HintHelp => 267,
-        Msg::HintChecked(_) => 269,
-        Msg::StructuredText => 281,
-        Msg::StructuredTable => 282,
-        Msg::StructuredFilter => 283,
-        Msg::StructuredSlow => 284,
-        Msg::ViewSettings => 394,
-        Msg::PasteDialogTitle(_) => 397,
-        Msg::PasteDialogMessage => 398,
-        Msg::PreviewMoreLines(_) => 399,
-        Msg::ProgramCopied => 400,
-        Msg::ProgramCopyRefused => 401,
-        Msg::Copied => 402,
-        Msg::ClipboardDialogTitle => 403,
-        Msg::ClipboardDialogMessage => 404,
-        Msg::OpenLinksDialogTitle(_) => 405,
-        Msg::OpenLinksDialogMessage => 406,
+        Msg::Assistant(_) => 1,
+        Msg::Error(_) => 2,
+        Msg::Settings(_) => 3,
+        Msg::Terminal(_) => 4,
+        Msg::DurationSeconds(_) => 5,
+        Msg::DurationMinutes { .. } => 6,
+        Msg::DurationHours { .. } => 7,
     }
 }
-const VARIANT_COUNT: usize = 112;
-
-fn ssh_unsupported(reason: &str) -> Msg {
-    Msg::SshUnsupported {
-        host: "me@prod".into(),
-        reason: reason.into(),
-        detail: "sh".into(),
-    }
-}
+const VARIANT_COUNT: usize = 8;
 
 /// Every variant, with every value of its enum fields.
-#[expect(clippy::too_many_lines, reason = "list of every message")]
 fn all_messages() -> Vec<Msg> {
-    let refused = |reason| Msg::LocalProgramsRefused {
-        dir: "/tmp/graphene-1000".into(),
-        reason,
-    };
     let mut messages = vec![
-        Msg::HintHelp,
-        Msg::HintChecked(2),
-        Msg::SearchPlaceholder,
-        Msg::InvalidRegex,
-        Msg::SearchZoneBoth,
-        Msg::SearchZoneCommand,
-        Msg::SearchZoneOutput,
-        Msg::SearchStatusAll,
-        Msg::SearchStatusSuccess,
-        Msg::SearchStatusFailure,
-        Msg::StructuredText,
-        Msg::StructuredTable,
-        Msg::StructuredFilter,
-        Msg::StructuredSlow,
-        Msg::ReplaceLayoutTitle("dev".into()),
-        Msg::ReplaceLayoutMessage,
-        Msg::HelpBack,
-        Msg::HelpForward,
-        Msg::HelpOnline,
-        Msg::HelpSearch,
-        Msg::HelpNoResults,
-        Msg::HelpLearnMore,
-        Msg::HelpLightTheme,
-        Msg::HelpDarkTheme,
-        Msg::HelpClearSearch,
-        Msg::HelpResults(1),
-        Msg::HelpResults(12),
-        Msg::HelpShortcutsIntro,
-        Msg::HelpFilterShortcuts,
-        Msg::HelpEditShortcuts,
-        Msg::HelpNoShortcut,
-        Msg::HelpOr,
-        Msg::HelpShortcutsGuide,
-        Msg::ProgramsRunning(vec!["vim".into()]),
-        Msg::ProgramsRunning(vec!["vim".into(), "cargo".into()]),
-        Msg::Close,
-        Msg::Cancel,
-        Msg::KeepInBackground,
-        Msg::StopAll,
-        Msg::DontAskAgain,
-        Msg::SshDialogTitle("deploy@prod".into()),
-        Msg::SshDialogOrigin("me@bastion".into()),
-        Msg::SshDialogMessage,
-        Msg::SshKeepCache,
-        Msg::SshNoTrace,
-        Msg::SshDisable,
-        ssh_unsupported("shell"),
-        ssh_unsupported("base64"),
-        ssh_unsupported("write"),
-        ssh_unsupported("package"),
-        Msg::WindowsInBackground(1),
-        Msg::WindowsInBackground(3),
-        Msg::UpdateAvailable("v0.2.0".into()),
-        Msg::OpenRelease,
-        Msg::IgnoreVersion,
-        Msg::VersionInstalled("0.6.0".into()),
-        Msg::Restart,
-        Msg::LocalPrograms,
-        refused(NotPrivateReason::Symlink),
-        refused(NotPrivateReason::NotADirectory),
-        refused(NotPrivateReason::OtherOwner),
-        Msg::LinesHidden(1),
-        Msg::LinesHidden(42),
         Msg::DurationSeconds(42),
         Msg::DurationMinutes {
             minutes: 2,
@@ -229,68 +52,7 @@ fn all_messages() -> Vec<Msg> {
             hours: 1,
             minutes: 5,
         },
-        Msg::ExportSucceeded,
-        Msg::ExportFailed(2),
-        Msg::ExportTitle(1),
-        Msg::ExportTitle(3),
-        Msg::ExportTooLarge(8192),
-        Msg::ExportPictureFailed("lost".into()),
-        Msg::ExportCopyFailed("busy".into()),
-        Msg::ExportSave,
-        Msg::ExportSaveFailed("denied".into()),
-        Msg::Replace,
-        Msg::CommandFinished,
-        Msg::CommandFailed(2),
-        Msg::Bell,
-        Msg::ShowPane,
-        Msg::ProgramExited(Exit::Code(1)),
-        Msg::ProgramExited(Exit::Signal(9)),
-        Msg::ProgramExited(Exit::Unknown),
-        Msg::ViewSettings,
-        Msg::PasteDialogTitle(2),
-        Msg::PasteDialogMessage,
-        Msg::PreviewMoreLines(3),
-        Msg::ProgramCopied,
-        Msg::ProgramCopyRefused,
-        Msg::Copied,
-        Msg::ClipboardDialogTitle,
-        Msg::ClipboardDialogMessage,
-        Msg::OpenLinksDialogTitle(2),
-        Msg::OpenLinksDialogMessage,
     ];
-    messages.extend(TARGETS.map(Msg::ConfirmCloseTitle));
-    messages.extend(FixedGroup::ALL.map(Msg::HelpSheetGroup));
-    messages.extend(SheetKey::ALL.map(Msg::HelpSheetKey));
-    messages.extend(Format::ALL.map(Msg::ExportFormat));
-    messages.extend([
-        Msg::TmuxSession("work".into()),
-        Msg::TmuxConnecting,
-        Msg::TmuxHost,
-        Msg::TmuxWindows,
-        Msg::TmuxHint,
-        Msg::TmuxDetach,
-        Msg::TmuxDetaching,
-        Msg::TmuxForceExit,
-        Msg::TmuxTooOld(Some("3.1c".into())),
-        Msg::TmuxTooOld(None),
-        Msg::TmuxTab {
-            session: "work".into(),
-            host: "prod".into(),
-        },
-        Msg::TmuxNested,
-    ]);
-    messages.push(Msg::TipBadge);
-    messages.extend(Tip::ALL.map(Msg::TipTitle));
-    messages.extend(Tip::ALL.map(Msg::TipText));
-    messages.push(Msg::TipViaPalette);
-    messages.push(Msg::PasteCleaned);
-    messages.push(Msg::HiddenCharactersRefused("<U+202E>".into()));
-    messages.push(Msg::WhatsNewTitle);
-    messages.push(Msg::WhatsNewSince("0.6.1".into()));
-    messages.push(Msg::WhatsNewAll);
-    messages.extend(ChangeType::ALL.map(Msg::ChangeGroup));
-    messages.push(Msg::FixesCount(1));
-    messages.push(Msg::FixesCount(12));
     messages.extend(actions::tests::all_messages().into_iter().map(Msg::Action));
     messages.extend(
         assistant::tests::all_messages()
@@ -303,49 +65,12 @@ fn all_messages() -> Vec<Msg> {
             .into_iter()
             .map(Msg::Settings),
     );
+    messages.extend(
+        terminal::tests::all_messages()
+            .into_iter()
+            .map(Msg::Terminal),
+    );
     messages
-}
-
-#[test]
-fn program_exited_texts_tell_how_and_that_a_key_closes() {
-    assert_eq!(
-        text(Lang::EnUs, &Msg::ProgramExited(Exit::Code(0))),
-        "Program ended (code 0). Press any key to close."
-    );
-    assert_eq!(
-        text(Lang::EnUs, &Msg::ProgramExited(Exit::Signal(9))),
-        "Program ended (signal 9). Press any key to close."
-    );
-    assert_eq!(
-        text(Lang::EnUs, &Msg::ProgramExited(Exit::Unknown)),
-        "Program ended. Press any key to close."
-    );
-    assert_eq!(
-        text(Lang::Fr, &Msg::ProgramExited(Exit::Code(2))),
-        "Programme terminé (code 2). Appuyez sur une touche pour fermer."
-    );
-    assert_eq!(
-        text(Lang::Fr, &Msg::ProgramExited(Exit::Signal(15))),
-        "Programme terminé (signal 15). Appuyez sur une touche pour fermer."
-    );
-    assert_eq!(
-        text(Lang::Fr, &Msg::ProgramExited(Exit::Unknown)),
-        "Programme terminé. Appuyez sur une touche pour fermer."
-    );
-}
-
-#[test]
-fn exit_reads_the_code_then_the_signal_of_the_status() {
-    use std::os::unix::process::ExitStatusExt;
-    use std::process::ExitStatus;
-    // Raw wait statuses: the code in the second byte, the signal in the first.
-    assert_eq!(Exit::from(Some(ExitStatus::from_raw(0))), Exit::Code(0));
-    assert_eq!(
-        Exit::from(Some(ExitStatus::from_raw(3 << 8))),
-        Exit::Code(3)
-    );
-    assert_eq!(Exit::from(Some(ExitStatus::from_raw(9))), Exit::Signal(9));
-    assert_eq!(Exit::from(None), Exit::Unknown);
 }
 
 #[test]
@@ -685,7 +410,10 @@ fn a_text_missing_from_a_variant_falls_back_to_its_parent() {
         "Keep the text colour"
     );
     assert_eq!(
-        text(Lang::FrCa, &Msg::ConfirmCloseTitle(CloseTarget::Pane)),
+        text(
+            Lang::FrCa,
+            &Msg::Terminal(TerminalMsg::ConfirmCloseTitle(CloseTarget::Pane))
+        ),
         "Fermer ce panneau?"
     );
 }
@@ -728,7 +456,9 @@ fn every_selector_value_has_its_own_text() {
         DIRECTIONS
             .map(|v| Msg::Action(ActionMsg::ResizePane(v)))
             .to_vec(),
-        TARGETS.map(Msg::ConfirmCloseTitle).to_vec(),
+        TARGETS
+            .map(|v| Msg::Terminal(TerminalMsg::ConfirmCloseTitle(v)))
+            .to_vec(),
         SidebarGroup::ALL
             .map(|value| Msg::Settings(SettingsMsg::SidebarGroup(value)))
             .to_vec(),
@@ -750,14 +480,24 @@ fn every_selector_value_has_its_own_text() {
         ActionGroup::ALL
             .map(|group| Msg::Settings(SettingsMsg::ActionGroupCount { group, count: 1 }))
             .to_vec(),
-        FixedGroup::ALL.map(Msg::HelpSheetGroup).to_vec(),
-        SheetKey::ALL.map(Msg::HelpSheetKey).to_vec(),
+        FixedGroup::ALL
+            .map(|v| Msg::Terminal(TerminalMsg::HelpSheetGroup(v)))
+            .to_vec(),
+        SheetKey::ALL
+            .map(|v| Msg::Terminal(TerminalMsg::HelpSheetKey(v)))
+            .to_vec(),
         Action::ALL
             .map(|v| Msg::Action(ActionMsg::ActionDescription(v)))
             .to_vec(),
-        Tip::ALL.map(Msg::TipTitle).to_vec(),
-        Tip::ALL.map(Msg::TipText).to_vec(),
-        ChangeType::ALL.map(Msg::ChangeGroup).to_vec(),
+        Tip::ALL
+            .map(|v| Msg::Terminal(TerminalMsg::TipTitle(v)))
+            .to_vec(),
+        Tip::ALL
+            .map(|v| Msg::Terminal(TerminalMsg::TipText(v)))
+            .to_vec(),
+        ChangeType::ALL
+            .map(|v| Msg::Terminal(TerminalMsg::ChangeGroup(v)))
+            .to_vec(),
         SnippetLabel::ALL
             .map(|value| Msg::Settings(SettingsMsg::SnippetLabel(value)))
             .to_vec(),
@@ -768,7 +508,7 @@ fn every_selector_value_has_its_own_text() {
             .map(|value| Msg::Settings(SettingsMsg::ThemeNameError(value)))
             .to_vec(),
         [Exit::Code(1), Exit::Signal(1), Exit::Unknown]
-            .map(Msg::ProgramExited)
+            .map(|v| Msg::Terminal(TerminalMsg::ProgramExited(v)))
             .to_vec(),
     ];
     groups.extend(settings::tests::choice_lists().into_iter().map(|choices| {
@@ -806,40 +546,6 @@ fn the_heading_of_an_action_group_shows_its_name_and_its_count() {
             &Msg::Action(ActionMsg::ActionGroup(ActionGroup::Scroll))
         ),
         "Défilement et recherche"
-    );
-}
-
-#[test]
-fn plurals_follow_the_rules_of_the_language() {
-    // French takes the singular for 0, English the plural.
-    assert_eq!(text(Lang::EnUs, &Msg::LinesHidden(0)), "0 lines hidden");
-    assert_eq!(text(Lang::Fr, &Msg::LinesHidden(0)), "0 ligne masquée");
-    assert_eq!(
-        text(Lang::Fr, &Msg::ProgramsRunning(vec!["vim".into()])),
-        "vim est toujours en cours d'exécution"
-    );
-    // The plural reads the raw number, the text shows it in the language.
-    assert_eq!(
-        text(Lang::Fr, &Msg::LinesHidden(1234)),
-        "1\u{202f}234 lignes masquées"
-    );
-    assert_eq!(text(Lang::EnUs, &Msg::FixesCount(1)), "1 fix");
-    assert_eq!(text(Lang::EnUs, &Msg::FixesCount(12)), "12 fixes");
-    assert_eq!(text(Lang::Fr, &Msg::FixesCount(12)), "12 correctifs");
-    // Spanish, German and Italian take the plural for 0, like English.
-    assert_eq!(text(Lang::Es, &Msg::LinesHidden(1)), "1 línea oculta");
-    assert_eq!(text(Lang::Es, &Msg::LinesHidden(0)), "0 líneas ocultas");
-    assert_eq!(text(Lang::De, &Msg::LinesHidden(1)), "1 Zeile ausgeblendet");
-    assert_eq!(
-        text(Lang::De, &Msg::LinesHidden(0)),
-        "0 Zeilen ausgeblendet"
-    );
-    assert_eq!(text(Lang::It, &Msg::LinesHidden(1)), "1 riga nascosta");
-    assert_eq!(text(Lang::It, &Msg::LinesHidden(0)), "0 righe nascoste");
-    // No isolation marks around the values.
-    assert_eq!(
-        text(Lang::EnUs, &Msg::Action(ActionMsg::GoToTab { tab: 12 })),
-        "Go to tab 12"
     );
 }
 
@@ -959,8 +665,8 @@ fn texts_differ_between_languages() {
     let same = [
         Msg::Action(ActionMsg::SecretGraphene),
         Msg::Settings(SettingsMsg::TriggerRegex),
-        Msg::ExportFormat(Format::Markdown),
-        Msg::ExportFormat(Format::Html),
+        Msg::Terminal(TerminalMsg::ExportFormat(Format::Markdown)),
+        Msg::Terminal(TerminalMsg::ExportFormat(Format::Html)),
         Msg::Settings(SettingsMsg::Section(SettingsSection::Notifications)),
         Msg::Settings(SettingsMsg::Section(SettingsSection::Triggers)),
         Msg::Settings(SettingsMsg::Section(SettingsSection::QuickTerminal)),
@@ -979,7 +685,7 @@ fn texts_differ_between_languages() {
         Msg::Settings(SettingsMsg::Field(SettingsField::FontLigatures)),
         Msg::Settings(SettingsMsg::Section(SettingsSection::Hints)),
         Msg::Action(ActionMsg::ActionGroup(ActionGroup::Application)),
-        Msg::TipViaPalette,
+        Msg::Terminal(TerminalMsg::TipViaPalette),
         Msg::Action(ActionMsg::ToggleAssistant),
         Msg::Assistant(AssistantMsg::Explain),
         Msg::Assistant(AssistantMsg::Fix),
@@ -1043,7 +749,7 @@ fn user_content_is_shown_as_is() {
 
 #[test]
 fn a_text_after_user_content_keeps_both() {
-    let message = text(Lang::Fr, &Msg::Bell);
+    let message = text(Lang::Fr, &Msg::Terminal(TerminalMsg::Bell));
     assert_eq!(
         message.clone().after("config.toml:12: "),
         format!("config.toml:12: {message}")
@@ -1071,18 +777,6 @@ fn messages_with_values_include_them() {
         text(Lang::Fr, &used("Nouvel onglet")),
         "Ctrl+T : Déjà utilisé par Nouvel onglet"
     );
-    assert_eq!(text(Lang::EnUs, &Msg::LinesHidden(1)), "1 line hidden");
-    assert_eq!(text(Lang::EnUs, &Msg::LinesHidden(12)), "12 lines hidden");
-    assert_eq!(text(Lang::Fr, &Msg::LinesHidden(1)), "1 ligne masquée");
-    assert_eq!(text(Lang::Fr, &Msg::LinesHidden(12)), "12 lignes masquées");
-    assert_eq!(
-        text(Lang::EnUs, &Msg::CommandFailed(2)),
-        "Command failed (code 2)"
-    );
-    assert_eq!(
-        text(Lang::Fr, &Msg::CommandFailed(127)),
-        "Commande échouée (code 127)"
-    );
     assert_eq!(
         text(
             Lang::Fr,
@@ -1093,21 +787,6 @@ fn messages_with_values_include_them() {
             })
         ),
         "Onglet 2 > panneau 3 : vim"
-    );
-    assert_eq!(
-        text(Lang::EnUs, &Msg::ProgramsRunning(vec!["vim".into()])),
-        "vim is still running"
-    );
-    assert_eq!(
-        text(
-            Lang::EnUs,
-            &Msg::ProgramsRunning(vec!["vim".into(), "cargo".into()])
-        ),
-        "2 programs are still running: vim, cargo"
-    );
-    assert_eq!(
-        text(Lang::Fr, &Msg::UpdateAvailable("v0.2.0".into())),
-        "Graphene v0.2.0 est disponible"
     );
 }
 

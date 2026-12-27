@@ -12,7 +12,7 @@ pub mod physical_keys;
 use crate::i18n::ActionMsg;
 use alacritty_terminal::term::TermMode;
 
-use crate::i18n::{AssistantMsg, Direction, Msg};
+use crate::i18n::{AssistantMsg, Direction, Msg, TerminalMsg};
 use crate::input::input_editor::EditorCommand;
 use crate::input::keyboard_protocol::KeyInput;
 
@@ -338,7 +338,7 @@ impl Action {
             Action::AssistantSuggest => Msg::Assistant(AssistantMsg::Suggest),
             Action::ShowShortcuts => Msg::Action(ActionMsg::ShowShortcuts),
             Action::ShowWelcome => Msg::Action(ActionMsg::ShowWelcome),
-            Action::Changelog => Msg::WhatsNewTitle,
+            Action::Changelog => Msg::Terminal(TerminalMsg::WhatsNewTitle),
             Action::Quit => Msg::Action(ActionMsg::Quit),
             Action::QuitQuickTerminal => Msg::Action(ActionMsg::QuitQuickTerminal),
             Action::Restart => Msg::Action(ActionMsg::RestartGraphene),
