@@ -136,6 +136,14 @@ sha256sum --ignore-missing -c SHA256SUMS     # Linux
 shasum -a 256 --ignore-missing -c SHA256SUMS # macOS
 ```
 
+Release files also have a provenance attestation, which shows that they were built by the
+release workflow of this repository. Verify it with the [GitHub CLI](https://cli.github.com),
+signed in to a GitHub account (releases up to v0.9.0 have no attestation):
+
+```bash
+gh attestation verify <file> --repo marmotz/graphene-term
+```
+
 ## Build from source
 
 You need:

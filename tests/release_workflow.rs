@@ -159,3 +159,25 @@ fn the_aur_is_published_with_strict_host_key_checking() {
     assert!(push.contains(&"group: aur"));
     assert!(push.contains(&"cancel-in-progress: false"));
 }
+
+#[test]
+fn every_release_file_is_attested_before_the_release_is_published() {
+    let workflow = workflow();
+    let publish = job_lines(&workflow, "publish");
+    let position = |expected: &str| publish.iter().position(|line| *line == expected);
+    for permission in ["id-token: write", "attestations: write"] {
+        assert!(position(permission).is_some(), "publish needs {permission}");
+    }
+
+    let checksums = position("- name: Create checksums").unwrap();
+    let attest = publish
+        .iter()
+        .position(|line| line.starts_with("uses: actions/attest@"))
+        .expect("publish must attest the release files");
+    let release = position("- name: Publish release").unwrap();
+    // After the checksums, so that SHA256SUMS is attested with the packages, and before
+    // the publication, so that a failed attestation publishes nothing.
+    assert!(checksums < attest && attest < release);
+    assert_eq!(position("subject-path: dist/*"), Some(attest + 2));
+    assert!(!workflow.contains("continue-on-error"));
+}

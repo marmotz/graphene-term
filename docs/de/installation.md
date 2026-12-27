@@ -143,6 +143,15 @@ sha256sum --ignore-missing -c SHA256SUMS     # Linux
 shasum -a 256 --ignore-missing -c SHA256SUMS # macOS
 ```
 
+Die Dateien einer Veröffentlichung haben außerdem einen Herkunftsnachweis (Attestation). Er
+zeigt, dass sie vom Veröffentlichungs-Workflow dieses Repositorys gebaut wurden. Prüfen Sie
+ihn mit der [GitHub CLI](https://cli.github.com), angemeldet mit einem GitHub-Konto
+(Veröffentlichungen bis v0.9.0 haben keinen Nachweis):
+
+```bash
+gh attestation verify <file> --repo marmotz/graphene-term
+```
+
 ## Aus dem Quellcode bauen
 
 Sie brauchen:

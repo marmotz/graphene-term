@@ -149,6 +149,10 @@ in `src/input/keybindings.rs`.
   (`workflow_actions.rs`) and the policy of the [dependency audit](#dependency-audit)
   (`dependency_audit.rs`). `test_layout.rs` checks where the unit tests are written.
 
+- **Fuzz targets** (`fuzz/`) run the parsers of what programs write on generated input;
+  `cargo test` only replays their seeds. See
+  [Fuzzing](../../CONTRIBUTING.md#fuzzing).
+
 Run one module's tests with its path, `cargo test <family>::<module>::` (for example
 `cargo test terminal::pty::`), one integration file with `cargo test --test <name>`.
 
@@ -373,6 +377,11 @@ Assets:
   - `graphene-<tag>-x86_64-apple-darwin.tar.gz` and `.dmg` for Intel
   - DMGs contain an ad-hoc signed, unnotarized `Graphene.app`
 - `SHA256SUMS`
+
+Before creating the release, the `publish` job attests the provenance of all these files,
+`SHA256SUMS` included, with `actions/attest`: a failed attestation publishes nothing.
+Users check a file with `gh attestation verify` (see
+[Check a download](../en/installation.md#check-a-download)).
 
 The macOS package is built by `scripts/package-macos.sh`; it needs the macOS tools
 `sips`, `iconutil`, `codesign` and `hdiutil`. To package a local Apple Silicon build:

@@ -24,3 +24,31 @@ fn only_the_disabled_exit_code_has_a_message() {
         None
     );
 }
+
+/// An entry point of `fuzzing`.
+type Target = fn(&[u8]);
+
+/// The seeds of the fuzz targets, among them the inputs that once failed, still pass:
+/// this covers them without a fuzzer.
+#[test]
+fn fuzz_seeds_replay() {
+    let targets: [(&str, Target); 5] = [
+        ("images", fuzzing::images),
+        ("sixel", fuzzing::sixel),
+        ("kitty", fuzzing::kitty),
+        ("signals", fuzzing::signals),
+        ("tmux", fuzzing::tmux),
+    ];
+    let seeds = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fuzz/seeds");
+    for (target, run) in targets {
+        let entries: Vec<_> = std::fs::read_dir(seeds.join(target))
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .collect();
+        assert!(!entries.is_empty(), "no seed for {target}");
+        for path in entries {
+            println!("{}", path.display());
+            run(&std::fs::read(path).unwrap());
+        }
+    }
+}

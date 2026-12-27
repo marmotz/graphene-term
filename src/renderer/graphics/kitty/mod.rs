@@ -22,7 +22,7 @@ use super::{
     SourceRect, erase, place,
 };
 
-mod command;
+pub(crate) mod command;
 mod decode;
 mod media;
 use self::command::{Command, Error, parse};
@@ -729,6 +729,10 @@ fn blit(
     };
     let columns = rect.width.min(width.saturating_sub(at.0)) as usize;
     let rows = rect.height.min(height.saturating_sub(at.1));
+    // Past the right edge: the offsets below would point outside the canvas.
+    if columns == 0 {
+        return;
+    }
     for row in 0..rows {
         let from = (((rect.y + row) * source.width + rect.x) * 4) as usize;
         let to = (((at.1 + row) * width + at.0) * 4) as usize;

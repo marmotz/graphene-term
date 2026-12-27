@@ -1,0 +1,51 @@
+[package]
+name = "graphene-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+graphene = { path = ".." }
+libfuzzer-sys = "0.4"
+
+# Its own workspace, so that the builds and the lock file of the application ignore it.
+[workspace]
+
+[[bin]]
+name = "images"
+path = "fuzz_targets/images.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sixel"
+path = "fuzz_targets/sixel.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "kitty"
+path = "fuzz_targets/kitty.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "signals"
+path = "fuzz_targets/signals.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tmux"
+path = "fuzz_targets/tmux.rs"
+test = false
+doc = false
+bench = false
