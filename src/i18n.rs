@@ -4,7 +4,8 @@
 //! binary: `en-US.ftl` is the reference, `fr.ftl` the French translation. [`Msg`] is
 //! the API of the code: [`fluent`] maps each variant to its Fluent identifier and
 //! arguments through an exhaustive `match`, and the tests check that every identifier
-//! exists in every file.
+//! exists in every file. A domain has its own enum in a module of `i18n`, declared
+//! with `messages!` and held by a variant of [`Msg`] ([`AssistantMsg`]).
 //!
 //! Numbers and dates follow the conventions of the language through ICU4X: the
 //! numbers of the Fluent messages ([`text`]), the number fields of the settings
@@ -28,9 +29,12 @@ use intl_memoizer::Memoizable;
 use intl_memoizer::concurrent::IntlLangMemoizer;
 use unic_langid::LanguageIdentifier;
 
-use crate::assistant::answer::Refusal;
-use crate::assistant::image::ImageError;
-use crate::assistant::provider::{Addition, Failure};
+#[macro_use]
+mod macros;
+mod assistant;
+
+pub use assistant::AssistantMsg;
+
 use crate::config::{
     AiAuth, AiPreview, AiProviderType, BuiltinEffect, Config, CursorShape, Language,
     NotPrivateReason, OnClose, OpenMode, ProgramWrite, QuickTerminalEdge, SshMode, StartupMode,
@@ -40,7 +44,6 @@ use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::help::tips::Tip;
 use crate::input::keybindings::Launch;
 use crate::input::{Action, ActionGroup};
-use crate::platform::keychain::KeychainError;
 use crate::theme::{ColorGroup, ColorKey, NameError};
 use crate::update::changelog::ChangeType;
 
@@ -1168,45 +1171,9 @@ impl SnippetHint {
 pub enum Msg {
     // The assistant panel.
     ToggleAssistant,
-    AssistantExplain,
-    AssistantFix,
-    AssistantSuggest,
-    /// The menu entry of a free question.
-    AssistantAskAbout,
-    AssistantTitle,
-    AssistantLocal,
-    AssistantRemote,
-    /// Whether the provider is local is being asked.
-    AssistantChecking,
-    AssistantNoProvider,
-    AssistantYou,
-    AssistantSent,
-    AssistantWillSend,
-    AssistantHistory,
-    /// The number of a masked secret.
-    AssistantSendClear(usize),
-    AssistantSecretsHint,
-    /// The list of what a command adds.
-    AssistantAlsoSends(String),
-    AssistantImageError(ImageError),
-    AssistantImageHint,
-    AssistantImagesNotMasked,
-    AssistantRemoveImage,
-    AssistantRemoveImages,
-    AssistantAddition(Addition),
-    AssistantPlaceholder,
-    AssistantSend,
-    AssistantWaiting,
-    AssistantCancelled,
-    AssistantError(Failure),
+    /// The texts of the assistant panel.
+    Assistant(AssistantMsg),
     AiSettings(AiText),
-    /// The button of a proposed command.
-    AssistantInsert,
-    AssistantExecute,
-    /// The default model of a provider which names none.
-    AssistantDefaultModel,
-    /// Why a proposed command cannot be inserted.
-    AssistantRefusal(Refusal),
     // Existing terminal actions.
     Copy,
     Paste,
@@ -2273,63 +2240,6 @@ pub fn text(lang: Lang, msg: &Msg) -> UiText {
     }
 }
 
-/// Fluent identifier and arguments of a request of the assistant that failed.
-fn assistant_error<'a>(failure: &'a Failure, args: &mut FluentArgs<'a>) -> &'static str {
-    match failure {
-        Failure::MissingKey | Failure::Keychain(KeychainError::Missing) => {
-            "assistant-error-missing-key"
-        }
-        Failure::MissingVariable(name) => {
-            args.set("name", name.as_str());
-            "assistant-error-missing-variable"
-        }
-        Failure::Keychain(KeychainError::Unavailable) => "assistant-error-keychain-unavailable",
-        Failure::Keychain(KeychainError::Locked) => "assistant-error-keychain-locked",
-        Failure::Keychain(KeychainError::Failed(detail)) => {
-            args.set("detail", detail.as_str());
-            "assistant-error-keychain"
-        }
-        Failure::Network(detail) => {
-            args.set("detail", detail.as_str());
-            "assistant-error-network"
-        }
-        Failure::Redirected => "assistant-error-redirected",
-        Failure::Status { code, detail } => {
-            // As text: a status code takes no thousands separator.
-            args.set("code", code.to_string());
-            args.set("detail", detail.as_str());
-            "assistant-error-status"
-        }
-        Failure::Server(detail) => {
-            args.set("detail", detail.as_str());
-            "assistant-error-server"
-        }
-        Failure::Interrupted => "assistant-error-interrupted",
-        Failure::Refused => "assistant-error-refused",
-        Failure::Truncated => "assistant-error-truncated",
-        Failure::NoModelList => "assistant-error-no-model-list",
-        Failure::MissingHeader(name) => {
-            args.set("name", name.as_str());
-            "assistant-error-missing-header"
-        }
-        Failure::NotFound(name) => {
-            args.set("name", name.as_str());
-            "assistant-error-not-found"
-        }
-        Failure::OldVersion { found, needed } => {
-            args.set("found", found.as_str());
-            args.set("needed", needed.as_str());
-            "assistant-error-old-version"
-        }
-        Failure::Unrestricted => "assistant-error-unrestricted",
-        Failure::Unsupported => "assistant-error-unsupported",
-        Failure::Command(detail) => {
-            args.set("detail", detail.as_str());
-            "assistant-error-command"
-        }
-    }
-}
-
 /// Fluent identifier of `msg` and its arguments. Exhaustive: a new [`Msg`] variant
 /// fails to compile here until it gets an identifier, and the tests then require it
 /// in the file of every language.
@@ -2338,63 +2248,8 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
     let mut args = FluentArgs::new();
     let id = match msg {
         Msg::ToggleAssistant => "toggle-assistant",
-        Msg::AssistantExplain => "assistant-explain",
-        Msg::AssistantFix => "assistant-fix",
-        Msg::AssistantSuggest => "assistant-suggest",
-        Msg::AssistantAskAbout => "assistant-ask-about",
-        Msg::AssistantTitle => "assistant-title",
-        Msg::AssistantLocal => "assistant-local",
-        Msg::AssistantRemote => "assistant-remote",
-        Msg::AssistantChecking => "assistant-checking",
-        Msg::AssistantNoProvider => "assistant-no-provider",
-        Msg::AssistantYou => "assistant-you",
-        Msg::AssistantSent => "assistant-sent",
-        Msg::AssistantWillSend => "assistant-will-send",
-        Msg::AssistantHistory => "assistant-history",
-        Msg::AssistantSendClear(number) => {
-            args.set("number", *number);
-            "assistant-send-clear"
-        }
-        Msg::AssistantSecretsHint => "assistant-secrets-hint",
-        Msg::AssistantImageError(error) => match error {
-            ImageError::NotAccepted => "assistant-image-not-accepted",
-            ImageError::TooMany => "assistant-image-too-many",
-            ImageError::TooLarge => "assistant-image-too-large",
-            ImageError::Unreadable => "assistant-image-unreadable",
-        },
-        Msg::AssistantImageHint => "assistant-image-hint",
-        Msg::AssistantImagesNotMasked => "assistant-images-not-masked",
-        Msg::AssistantRemoveImage => "assistant-remove-image",
-        Msg::AssistantRemoveImages => "assistant-remove-images",
-        Msg::AssistantAlsoSends(list) => {
-            args.set("list", list.as_str());
-            "assistant-also-sends"
-        }
-        Msg::AssistantAddition(addition) => match addition {
-            Addition::AccountEmail => "assistant-addition-email",
-            Addition::WorkingDirectory => "assistant-addition-directory",
-            Addition::System => "assistant-addition-system",
-            Addition::Shell => "assistant-addition-shell",
-            Addition::Model => "assistant-addition-model",
-            Addition::Date => "assistant-addition-date",
-            Addition::CodexInstructions => "assistant-addition-codex",
-        },
-        Msg::AssistantPlaceholder => "assistant-placeholder",
-        Msg::AssistantSend => "assistant-send",
-        Msg::AssistantWaiting => "assistant-waiting",
-        Msg::AssistantCancelled => "assistant-cancelled",
-        Msg::AssistantError(failure) => assistant_error(failure, &mut args),
+        Msg::Assistant(msg) => msg.fluent(&mut args),
         Msg::AiSettings(text) => ai_key(*text),
-        Msg::AssistantInsert => "assistant-insert",
-        Msg::AssistantExecute => "assistant-execute",
-        Msg::AssistantDefaultModel => "assistant-default-model",
-        Msg::AssistantRefusal(refusal) => match refusal {
-            Refusal::HiddenCharacter => "assistant-insert-hidden-character",
-            Refusal::NotAtPrompt => "assistant-insert-not-at-prompt",
-            Refusal::ControlCharacter => "assistant-insert-control-character",
-            Refusal::SeveralLines => "assistant-insert-several-lines",
-            Refusal::CannotKeepLine => "assistant-execute-cannot-keep-line",
-        },
         Msg::Copy => "copy",
         Msg::CreateTrigger => "create-trigger",
         Msg::Paste => "paste",

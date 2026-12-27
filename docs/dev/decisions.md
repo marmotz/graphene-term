@@ -925,7 +925,11 @@ embedded by `include_str!` and parsed once into `fluent_bundle::concurrent::Flue
 (`Sync`: notifications are formatted on another thread), with Unicode isolation marks
 turned off since the interface has no right-to-left text. One exhaustive `match`
 (`i18n::fluent`) gives the identifier and the arguments of each variant, so a new variant
-does not compile until it has an identifier; the tests then require that identifier in
+does not compile until it has an identifier. A domain has its own enum, held by a variant
+of `Msg` (`Msg::Assistant(AssistantMsg)`) and declared in its module of `i18n` with the
+`messages!` macro, which writes the variant, its fields and its identifier in one place
+and generates its `fluent` method (a `derive` would need a proc-macro crate for the same
+result); a computed identifier or argument is left to a function. The tests then require each identifier in
 the file of every base language, formatting without error, and reject any identifier
 unknown to `en-US.ftl`. A regional variant (`Lang::EnGb`, `Lang::FrCa`) only holds the
 messages that differ from its `Lang::parent()`, and a test rejects a copied one:

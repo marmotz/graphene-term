@@ -4,7 +4,7 @@ use winit::keyboard::{Key, NamedKey};
 
 use super::tab_bar::UiMetrics;
 use crate::assistant::Action as Asked;
-use crate::i18n::{self, Lang, Msg, UiText};
+use crate::i18n::{self, AssistantMsg, Lang, Msg, UiText};
 use crate::input::Action;
 use crate::input::keybindings::{Binding, Keybindings, Launch};
 use crate::renderer::frame;
@@ -378,18 +378,22 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
             )
         };
         items.push(ask(
-            Msg::AssistantExplain,
+            Msg::Assistant(AssistantMsg::Explain),
             keybindings.label(Action::AssistantExplain),
             Asked::Explain,
         ));
         if assistant.fix {
             items.push(ask(
-                Msg::AssistantFix,
+                Msg::Assistant(AssistantMsg::Fix),
                 keybindings.label(Action::AssistantFix),
                 Asked::Fix,
             ));
         }
-        items.push(ask(Msg::AssistantAskAbout, None, Asked::Ask));
+        items.push(ask(
+            Msg::Assistant(AssistantMsg::AskAbout),
+            None,
+            Asked::Ask,
+        ));
         items.push(Item::Separator);
     }
     items.extend([action(

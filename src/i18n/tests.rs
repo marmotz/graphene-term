@@ -15,7 +15,9 @@ const TARGETS: [CloseTarget; 5] = [
 ];
 
 /// Index of the variant, through an exhaustive match: a new variant fails to compile
-/// here until it gets an index, and `all_messages` must then cover it.
+/// here until it gets an index, and `all_messages` must then cover it. The indexes
+/// only have to differ from one another. The messages of a domain are covered by the
+/// tests of its module.
 #[expect(clippy::too_many_lines, reason = "one arm per message")]
 fn variant_index(msg: &Msg) -> usize {
     match msg {
@@ -191,38 +193,8 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::TmuxTab { .. } => 358,
         Msg::TmuxNested => 359,
         Msg::ToggleAssistant => 360,
-        Msg::AssistantExplain => 381,
-        Msg::AssistantFix => 382,
-        Msg::AssistantSuggest => 383,
-        Msg::AssistantAskAbout => 384,
-        Msg::AssistantTitle => 361,
-        Msg::AssistantLocal => 362,
-        Msg::AssistantRemote => 363,
-        Msg::AssistantChecking => 364,
-        Msg::AssistantNoProvider => 365,
-        Msg::AssistantYou => 366,
-        Msg::AssistantSent => 367,
-        Msg::AssistantWillSend => 368,
-        Msg::AssistantHistory => 369,
-        Msg::AssistantSendClear(_) => 370,
-        Msg::AssistantSecretsHint => 371,
-        Msg::AssistantAlsoSends(_) => 372,
-        Msg::AssistantAddition(_) => 373,
-        Msg::AssistantPlaceholder => 374,
-        Msg::AssistantSend => 375,
-        Msg::AssistantWaiting => 376,
-        Msg::AssistantCancelled => 377,
-        Msg::AssistantError(_) => 378,
+        Msg::Assistant(_) => 361,
         Msg::AiSettings(_) => 385,
-        Msg::AssistantInsert => 379,
-        Msg::AssistantRefusal(_) => 380,
-        Msg::AssistantExecute => 386,
-        Msg::AssistantDefaultModel => 387,
-        Msg::AssistantImageError(_) => 388,
-        Msg::AssistantImageHint => 389,
-        Msg::AssistantImagesNotMasked => 390,
-        Msg::AssistantRemoveImage => 391,
-        Msg::AssistantRemoveImages => 392,
         Msg::SshHostPlaceholder => 211,
         Msg::SshHostAdd => 212,
         Msg::SshHostRemove => 213,
@@ -430,7 +402,7 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::OpenLinksDialogMessage => 406,
     }
 }
-const VARIANT_COUNT: usize = 408;
+const VARIANT_COUNT: usize = 378;
 
 /// Every entry of a choice list, by list, through an exhaustive match: a new kind
 /// fails to compile here until it is listed.
@@ -1224,75 +1196,6 @@ fn all_messages() -> Vec<Msg> {
         },
         Msg::TmuxNested,
         Msg::ToggleAssistant,
-        Msg::AssistantExplain,
-        Msg::AssistantFix,
-        Msg::AssistantSuggest,
-        Msg::AssistantAskAbout,
-        Msg::AssistantTitle,
-        Msg::AssistantLocal,
-        Msg::AssistantRemote,
-        Msg::AssistantChecking,
-        Msg::AssistantNoProvider,
-        Msg::AssistantYou,
-        Msg::AssistantSent,
-        Msg::AssistantWillSend,
-        Msg::AssistantHistory,
-        Msg::AssistantSendClear(2),
-        Msg::AssistantSecretsHint,
-        Msg::AssistantAlsoSends("the date".into()),
-        Msg::AssistantAddition(Addition::AccountEmail),
-        Msg::AssistantAddition(Addition::WorkingDirectory),
-        Msg::AssistantAddition(Addition::System),
-        Msg::AssistantAddition(Addition::Shell),
-        Msg::AssistantAddition(Addition::Model),
-        Msg::AssistantAddition(Addition::Date),
-        Msg::AssistantAddition(Addition::CodexInstructions),
-        Msg::AssistantPlaceholder,
-        Msg::AssistantSend,
-        Msg::AssistantWaiting,
-        Msg::AssistantCancelled,
-        Msg::AssistantInsert,
-        Msg::AssistantRefusal(Refusal::HiddenCharacter),
-        Msg::AssistantRefusal(Refusal::NotAtPrompt),
-        Msg::AssistantRefusal(Refusal::ControlCharacter),
-        Msg::AssistantRefusal(Refusal::SeveralLines),
-        Msg::AssistantRefusal(Refusal::CannotKeepLine),
-        Msg::AssistantExecute,
-        Msg::AssistantDefaultModel,
-        Msg::AssistantImageError(ImageError::NotAccepted),
-        Msg::AssistantImageError(ImageError::TooMany),
-        Msg::AssistantImageError(ImageError::TooLarge),
-        Msg::AssistantImageError(ImageError::Unreadable),
-        Msg::AssistantImageHint,
-        Msg::AssistantImagesNotMasked,
-        Msg::AssistantRemoveImage,
-        Msg::AssistantRemoveImages,
-        Msg::AssistantError(Failure::MissingKey),
-        Msg::AssistantError(Failure::MissingVariable("KEY".into())),
-        Msg::AssistantError(Failure::MissingHeader("x-team".into())),
-        Msg::AssistantError(Failure::Keychain(KeychainError::Missing)),
-        Msg::AssistantError(Failure::Keychain(KeychainError::Unavailable)),
-        Msg::AssistantError(Failure::Keychain(KeychainError::Locked)),
-        Msg::AssistantError(Failure::Keychain(KeychainError::Failed("x".into()))),
-        Msg::AssistantError(Failure::Network("x".into())),
-        Msg::AssistantError(Failure::Redirected),
-        Msg::AssistantError(Failure::NoModelList),
-        Msg::AssistantError(Failure::Status {
-            code: 401,
-            detail: "x".into(),
-        }),
-        Msg::AssistantError(Failure::Server("x".into())),
-        Msg::AssistantError(Failure::Interrupted),
-        Msg::AssistantError(Failure::Refused),
-        Msg::AssistantError(Failure::Truncated),
-        Msg::AssistantError(Failure::NotFound("claude".into())),
-        Msg::AssistantError(Failure::OldVersion {
-            found: "1.0.0".into(),
-            needed: "2.0.0".into(),
-        }),
-        Msg::AssistantError(Failure::Unrestricted),
-        Msg::AssistantError(Failure::Unsupported),
-        Msg::AssistantError(Failure::Command("x".into())),
     ]);
     messages.push(Msg::TipBadge);
     messages.extend(Tip::ALL.map(Msg::TipTitle));
@@ -1320,6 +1223,11 @@ fn all_messages() -> Vec<Msg> {
         .extend([NameError::Empty, NameError::Invalid, NameError::Taken].map(Msg::ThemeNameError));
     messages.extend(config_messages().into_iter().map(Msg::Config));
     messages.extend(choice_lists().into_iter().flatten().map(Msg::Choice));
+    messages.extend(
+        assistant::tests::all_messages()
+            .into_iter()
+            .map(Msg::Assistant),
+    );
     messages
 }
 
@@ -1367,11 +1275,13 @@ fn exit_reads_the_code_then_the_signal_of_the_status() {
 
 #[test]
 fn all_messages_covers_every_variant() {
-    let mut covered = [false; VARIANT_COUNT];
-    for msg in all_messages() {
-        covered[variant_index(&msg)] = true;
-    }
-    assert!(covered.iter().all(|&c| c), "missing variants: {covered:?}");
+    let covered: std::collections::BTreeSet<usize> =
+        all_messages().iter().map(variant_index).collect();
+    assert_eq!(
+        covered.len(),
+        VARIANT_COUNT,
+        "covered variants: {covered:?}"
+    );
 }
 
 #[test]
@@ -2057,12 +1967,12 @@ fn texts_differ_between_languages() {
         Msg::ActionGroup(ActionGroup::Application),
         Msg::TipViaPalette,
         Msg::ToggleAssistant,
-        Msg::AssistantExplain,
-        Msg::AssistantFix,
-        Msg::AssistantSuggest,
-        Msg::AssistantAskAbout,
-        Msg::AssistantTitle,
-        Msg::AssistantLocal,
+        Msg::Assistant(AssistantMsg::Explain),
+        Msg::Assistant(AssistantMsg::Fix),
+        Msg::Assistant(AssistantMsg::Suggest),
+        Msg::Assistant(AssistantMsg::AskAbout),
+        Msg::Assistant(AssistantMsg::Title),
+        Msg::Assistant(AssistantMsg::Local),
         Msg::AiSettings(AiText::Type),
         Msg::AiSettings(AiText::HeaderSecret),
         // Product names.

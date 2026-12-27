@@ -8,7 +8,7 @@ use super::{FIELD_WIDTH, HINT_GAP, ROW_GAP, View, error_label, group, warn_label
 use crate::assistant::provider::{Cancel, Failure};
 use crate::config::{AiAuth, AiModel, AiPreview, AiProvider, AiProviderType};
 use crate::i18n::{
-    self, AiText, ChoiceMsg, ConfigMsg, Lang, Msg, SettingsGroup, UiText, ValueError,
+    self, AiText, AssistantMsg, ChoiceMsg, ConfigMsg, Lang, Msg, SettingsGroup, UiText, ValueError,
 };
 use crate::platform::keychain::KeychainError;
 use crate::renderer::egui_layer::text::{Style, Texts};
@@ -518,7 +518,10 @@ impl View {
                     ui.show_label(label(AiText::TestOk).strong());
                 }
                 Test::Done(Err(failure)) => {
-                    error_label(ui, i18n::text(lang, &Msg::AssistantError(failure.clone())));
+                    error_label(
+                        ui,
+                        i18n::text(lang, &Msg::Assistant(AssistantMsg::Error(failure.clone()))),
+                    );
                 }
             }
         });
@@ -637,7 +640,10 @@ fn model_list(
             return;
         }
         Models::Done(Err(failure)) => {
-            error_label(ui, i18n::text(lang, &Msg::AssistantError(failure.clone())));
+            error_label(
+                ui,
+                i18n::text(lang, &Msg::Assistant(AssistantMsg::Error(failure.clone()))),
+            );
             return;
         }
         Models::Done(Ok(names)) => names,
@@ -749,7 +755,10 @@ fn key_status(ui: &mut Ui, lang: Lang, status: Option<&Result<KeyDone, KeychainE
         }
         Some(Err(error)) => {
             let failure = Failure::Keychain(error.clone());
-            error_label(ui, i18n::text(lang, &Msg::AssistantError(failure)));
+            error_label(
+                ui,
+                i18n::text(lang, &Msg::Assistant(AssistantMsg::Error(failure))),
+            );
             if *error == KeychainError::Unavailable {
                 warn_label(ui, label(AiText::UseVariable));
             }

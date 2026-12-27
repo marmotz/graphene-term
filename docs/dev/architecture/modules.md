@@ -45,6 +45,10 @@ src/
                    `language` forces it) and label translations, read from the Fluent files of
                    `i18n/`, as `UiText` (the only type the display fields take); numbers and dates
                    in the format of the language (ICU4X)
+  i18n/
+    macros.rs        `messages!`: the enum of a domain, each variant with its fields and Fluent
+                     identifier
+    assistant.rs     `AssistantMsg`, held by `Msg::Assistant`
   perf.rs          startup and redraw timing logs (`graphene::perf` target)
   app/
     mod.rs           Session: the window, its workspace and overlay
