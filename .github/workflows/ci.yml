@@ -38,6 +38,32 @@ jobs:
       - name: Require a changeset
         run: node scripts/changeset.mjs check --base HEAD^1
 
+  # The site of the user guide, built from docs/: a broken link or anchor fails it.
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      # Ends with the check of the links of the built pages.
+      - name: Build
+        run: npm run build
+
   check-linux:
     runs-on: ubuntu-latest
     # A stuck test would hold the runner for 6 hours, the default.

@@ -31,6 +31,21 @@ cargo run                    # debug build
 cargo run --release          # optimized build
 ```
 
+## The site
+
+The user guide is also published as a site, in `site/`. It needs Node.js 22.23.4 or later,
+and Graphene never needs it:
+
+```bash
+cd site
+npm ci
+npm run dev                  # preview the site
+npm test && npm run build    # the checks of the CI
+```
+
+The pages are written from `docs/<lang>/`: edit them there, never in `site/`. See
+[Site](docs/dev/development.md#site).
+
 ## Before opening a pull request
 
 Run the same checks as the CI:

@@ -332,11 +332,11 @@ _tâches créées, voir [technical.md](features/presentation-mode/technical.md)_
 
 ## Site web de Graphene Term ·  [overview](features/website/overview.md)
 
-_tâches créées, voir [technical.md](features/website/technical.md)_ — 0/6 tasks done
+_tâches créées, voir [technical.md](features/website/technical.md)_ — 1/6 tasks done
 
 | Done | Issue                                                       | Title                                                                  | Blocked by       |
 |------|-------------------------------------------------------------|------------------------------------------------------------------------|------------------|
-| [ ]  | [#744](https://github.com/marmotz/graphene-term/issues/744) | Publish the guide as an Astro Starlight site                           | —                |
+| [x]  | [#744](https://github.com/marmotz/graphene-term/issues/744) | Publish the guide as an Astro Starlight site                           | —                |
 | [ ]  | [#745](https://github.com/marmotz/graphene-term/issues/745) | Capture the site screenshots in five languages and two themes          | —                |
 | [ ]  | [#746](https://github.com/marmotz/graphene-term/issues/746) | Add a release script which prepares version, changelog and screenshots | #745             |
 | [ ]  | [#747](https://github.com/marmotz/graphene-term/issues/747) | Present the features on the site landing page                          | #744, #745       |

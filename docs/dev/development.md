@@ -7,6 +7,7 @@ on machines where rustup has no default toolchain. Edition: 2024.
 
 Node.js 22 or later is only needed to run `scripts/changeset.mjs` (see
 [Changesets](#changesets)), never to build Graphene. Its tests are skipped without it.
+The [site](#site) needs Node.js 22.23.4 or later.
 
 ## Commands
 
@@ -57,6 +58,34 @@ release: it has its own runtime folder (`$XDG_RUNTIME_DIR/graphene-dev`), so its
 background process, detached windows and quick terminal. The configuration and the saved
 session are shared. Its quick terminal does not start by itself while the one of the
 release runs: use `cargo run -- --quick-toggle`.
+
+## Site
+
+The site of the user guide is an [Astro Starlight](https://starlight.astro.build) project in
+`site/`, the only npm project of the repository; `cargo build` and `cargo test` do not
+depend on it. It will be published on `graphene.marmotz.dev`.
+
+```bash
+cd site
+npm ci
+npm run dev      # writes the pages of the guide, then serves the site
+npm test         # tests of the scripts
+npm run build    # builds into site/dist, then checks every link and anchor
+```
+
+`docs/<lang>/` stays the only source of the guide. `site/scripts/sync-docs.mjs` writes the
+pages of Starlight from it, ignored by Git: the title comes from the first `#` heading, the
+line of languages is dropped, a link to a page becomes its route, and a link out of the
+guide goes to GitHub at the tag of the version of `Cargo.toml`. The sidebar follows the
+`##` sections of each `README.md`, which must list every page, the same ones in the five
+languages. `npm run dev` does not watch `docs/`: run `npm run sync` after a change.
+
+English is served from the root (`/docs/`), the other languages from `/<lang>/docs/`. The
+home pages are the `index.md` files of `site/src/content/docs/`.
+
+`site/scripts/check-links.mjs` fails the build on a link to a missing page or anchor, so a
+heading renamed in `docs/` must be renamed in the links to it. The CI job `site` runs the
+tests and the build, and Dependabot updates the packages every week.
 
 ## Configuration
 

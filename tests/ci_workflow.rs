@@ -119,6 +119,47 @@ fn pull_requests_require_a_changeset_except_those_of_dependabot() {
     );
 }
 
+#[test]
+fn the_site_is_tested_then_built_from_its_lock_file() {
+    let workflow = workflow();
+    let lines = job_lines(&workflow, "site");
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.trim() == "working-directory: site")
+    );
+    let position = |name: &str| {
+        let header = format!("- name: {name}");
+        lines.iter().position(|line| line.trim() == header)
+    };
+    let (install, test, build) = (position("Install"), position("Test"), position("Build"));
+    assert!(install.is_some() && install < test && test < build);
+    for (name, command) in [
+        ("Install", "run: npm ci"),
+        ("Test", "run: npm test"),
+        ("Build", "run: npm run build"),
+    ] {
+        assert!(
+            step_lines(&lines, name)
+                .iter()
+                .any(|line| line.trim() == command),
+            "the step {name} must run `{command}`"
+        );
+    }
+}
+
+/// The build of the site is what checks its links.
+#[test]
+fn the_build_of_the_site_checks_its_links() {
+    let package = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/site/package.json"))
+        .expect("site/package.json");
+    let build = package
+        .lines()
+        .find(|line| line.trim().starts_with("\"build\":"))
+        .expect("a build script");
+    assert!(build.contains("npm run sync && astro build && npm run check-links"));
+}
+
 /// The test on a real tmux passes without running when tmux is not there.
 #[test]
 fn tmux_is_installed_before_the_tests() {
