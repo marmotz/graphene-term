@@ -368,7 +368,7 @@ or on the multiplexing server, is its **control pane**. Each tmux window is a ta
 - **Nested**: `tmux -CC` in a pane of tmux gets an empty line, which detaches it, and the pane a
   message (`TmuxEvent::Nested`).
 - **Card** (`chrome::tmux_card`): centered over the frozen screen of the pane, faded. The
-  layout drawn last (`Session.tmux_cards_drawn`) is the one the mouse hits; the rest of the
+  layout drawn last (`Session.tmux.cards_drawn`) is the one the mouse hits; the rest of the
   pane takes no click. **Detach** sends `detach-client`. **Force exit**
   (`GatewayHandle::force_exit`) is for a tmux that no longer answers: nothing is sent, the
   detector leaves the control mode at the next read, and the stream is shown as is.

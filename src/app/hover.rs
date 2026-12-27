@@ -148,8 +148,8 @@ impl Session {
             return;
         }
         let tmux_tab = self.tmux_tab_under_mouse();
-        if tmux_tab != self.hovered_tmux_tab {
-            self.hovered_tmux_tab = tmux_tab;
+        if tmux_tab != self.tmux.hovered_tab {
+            self.tmux.hovered_tab = tmux_tab;
             self.window.request_redraw();
         }
         let button = self.button_under_mouse();
@@ -428,7 +428,7 @@ impl Session {
         }
         self.update_pointer();
         self.hover.slow_view = false;
-        if self.hovered_tmux_tab.take().is_some() {
+        if self.tmux.hovered_tab.take().is_some() {
             self.window.request_redraw();
         }
         if self.hover.button.take().is_some() {

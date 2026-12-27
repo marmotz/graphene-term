@@ -26,6 +26,15 @@ use crate::workspace::tree::{Geometry, Layout};
 use super::application::earliest;
 use super::{Drag, Overlay, Session};
 
+/// What the window keeps of the tmux tabs and cards it shows.
+#[derive(Default)]
+pub(super) struct TmuxUi {
+    /// Cards of the tmux control panes in the last frame.
+    pub(super) cards_drawn: Vec<TmuxCardLayout>,
+    /// Control pane of the tmux tab under the mouse, whose tooltip is shown.
+    pub(super) hovered_tab: Option<PaneId>,
+}
+
 impl Session {
     /// Handles an event from the control mode of the pane `id`; events of a pane already
     /// closed, or whose control mode was left, are dropped.
@@ -322,7 +331,7 @@ impl Session {
 
     /// The session and the host of the tmux tab under the mouse.
     pub(super) fn tmux_tab_tooltip(&self) -> Option<String> {
-        let control = self.workspace.pane(self.hovered_tmux_tab?)?;
+        let control = self.workspace.pane(self.tmux.hovered_tab?)?;
         let summary = control.tmux.as_ref()?.summary.as_ref()?;
         let message = Msg::TmuxTab {
             session: summary.name.clone(),
@@ -427,7 +436,8 @@ impl Session {
     /// What of the cards drawn last is under the mouse, with the pane it is in.
     pub(super) fn tmux_card_under_mouse(&self) -> Option<(PaneId, TmuxCardHit)> {
         let (x, y) = self.mouse_pixel();
-        self.tmux_cards_drawn
+        self.tmux
+            .cards_drawn
             .iter()
             // The session may have ended since.
             .filter(|card| {

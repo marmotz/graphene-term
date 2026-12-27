@@ -5,6 +5,7 @@ use super::assistant_panel::AssistantUi;
 use super::banners::Banners;
 use super::hints::HintState;
 use super::hover::Hover;
+use super::tmux::TmuxUi;
 use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
 use std::time::{Instant, SystemTime};
@@ -473,8 +474,7 @@ impl App {
             bookmark_name_clicks: ClickTracker::default(),
             font_wheel_accumulator: 0.0,
             window_title: title,
-            tmux_cards_drawn: Vec::new(),
-            hovered_tmux_tab: None,
+            tmux: TmuxUi::default(),
             server_lost: false,
             lang,
             default_profile: self.config.profiles.default.clone(),

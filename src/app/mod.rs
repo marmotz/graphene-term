@@ -74,7 +74,6 @@ use crate::renderer::chrome::context_menu::ContextMenu;
 use crate::renderer::chrome::dialog::{ConfirmClose, GuardRequest, SshModeRequest};
 use crate::renderer::chrome::name_box::NameBox;
 use crate::renderer::chrome::tip::{TipHit, TipLayout};
-use crate::renderer::chrome::tmux_card::TmuxCardLayout;
 use crate::renderer::chrome::toast::ToastLayout;
 use crate::renderer::cursor_blink::CursorBlink;
 use crate::renderer::egui_layer::EguiLayer;
@@ -307,10 +306,8 @@ struct Session {
     window_title: String,
     /// The banners at the top of the window.
     banners: banners::Banners,
-    /// The cards of the tmux control panes as drawn last, for the mouse.
-    tmux_cards_drawn: Vec<TmuxCardLayout>,
-    /// The control pane of the tmux tab under the mouse, whose tooltip shows.
-    hovered_tmux_tab: Option<PaneId>,
+    /// The tmux tabs and cards of the window.
+    tmux: tmux::TmuxUi,
     lang: Lang,
     /// Edge of the window the tab bar sits on.
     /// `profiles.default`: the profile of the panes opened without one.

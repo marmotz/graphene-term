@@ -614,7 +614,7 @@ impl Session {
             chrome::scene::toast(toast, &self.palette.ui, self.renderer.is_srgb(), &mut ui);
         }
         self.toast_drawn = toast;
-        self.tmux_cards_drawn = tmux_cards;
+        self.tmux.cards_drawn = tmux_cards;
         if let Some(tooltip) = &tooltip {
             chrome::scene::tooltip(tooltip, &self.palette.ui, self.renderer.is_srgb(), &mut ui);
         }
