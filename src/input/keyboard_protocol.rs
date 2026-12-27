@@ -17,6 +17,8 @@ use winit::keyboard::{
 };
 use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
 
+use crate::input::physical_keys::physical_letter;
+
 /// What happened to the key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyEventKind {
@@ -590,36 +592,13 @@ fn named_key(named: NamedKey, location: KeyLocation) -> Option<KittyKey> {
 
 /// The character of a physical key in the US (PC-101) layout.
 fn base_layout_char(physical: PhysicalKey) -> Option<char> {
+    if let Some(letter) = physical_letter(physical) {
+        return Some(letter);
+    }
     let PhysicalKey::Code(code) = physical else {
         return None;
     };
     let c = match code {
-        KeyCode::KeyA => 'a',
-        KeyCode::KeyB => 'b',
-        KeyCode::KeyC => 'c',
-        KeyCode::KeyD => 'd',
-        KeyCode::KeyE => 'e',
-        KeyCode::KeyF => 'f',
-        KeyCode::KeyG => 'g',
-        KeyCode::KeyH => 'h',
-        KeyCode::KeyI => 'i',
-        KeyCode::KeyJ => 'j',
-        KeyCode::KeyK => 'k',
-        KeyCode::KeyL => 'l',
-        KeyCode::KeyM => 'm',
-        KeyCode::KeyN => 'n',
-        KeyCode::KeyO => 'o',
-        KeyCode::KeyP => 'p',
-        KeyCode::KeyQ => 'q',
-        KeyCode::KeyR => 'r',
-        KeyCode::KeyS => 's',
-        KeyCode::KeyT => 't',
-        KeyCode::KeyU => 'u',
-        KeyCode::KeyV => 'v',
-        KeyCode::KeyW => 'w',
-        KeyCode::KeyX => 'x',
-        KeyCode::KeyY => 'y',
-        KeyCode::KeyZ => 'z',
         KeyCode::Digit0 => '0',
         KeyCode::Digit1 => '1',
         KeyCode::Digit2 => '2',

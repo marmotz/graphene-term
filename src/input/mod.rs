@@ -7,6 +7,7 @@ pub mod keybindings;
 pub mod keyboard_protocol;
 pub mod line_edit;
 pub mod mouse;
+pub mod physical_keys;
 
 use alacritty_terminal::term::TermMode;
 

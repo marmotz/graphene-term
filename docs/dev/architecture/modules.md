@@ -183,6 +183,7 @@ src/
                      moves, copy and paste keys) and its horizontal scrolling (pure)
     mouse.rs         mouse, focus and alternate scroll encoding, mouse routing between app and
                      Graphene (pure)
+    physical_keys.rs letter named by a physical key, whatever the layout types with it (pure)
   mux/
     mod.rs           multiplexing: programs kept alive by a per-user server
     client.rs        window connection to the server: connect or start it (double fork + setsid),
@@ -576,7 +577,8 @@ benches/
 ```
 
 Pure modules (`config/ai`, `config/mod`, `config/reader`, `config/values`, `i18n`, `input/ime`,
-`input/hidden`, `input/input_editor`, `input/keybindings`, `input/line_edit`, `input/mod`, `input/mouse`, `renderer/atlas`,
+`input/hidden`, `input/input_editor`, `input/keybindings`, `input/line_edit`, `input/mod`, `input/mouse`, `input/physical_keys`,
+`renderer/atlas`,
 `renderer/banner`, `renderer/chrome`, `renderer/cursor_blink`, `renderer/frame`,
 `renderer/graphics/sequence`, `renderer/graphics/store`, `renderer/scene`, `search/mod`,
 `search/pane_search`, `search/selection`, `settings/model`, `settings/search`, `renderer/egui_layer/visuals`,
