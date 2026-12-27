@@ -1363,6 +1363,7 @@ fn snippet_popup_is_drawn_in_the_overlay() {
         &winit::keyboard::Key::Named(winit::keyboard::NamedKey::ArrowRight),
         None,
         winit::keyboard::ModifiersState::empty(),
+        crate::input::platform::Platform::Linux,
     );
     let (_, ui) = draw(&fill);
     assert_eq!(ui.overlay_rects.len(), 17);

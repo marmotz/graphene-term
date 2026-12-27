@@ -14,7 +14,7 @@ use crate::input::ime;
 use crate::input::keybindings::{Binding, Command};
 use crate::input::keyboard_protocol::{KeyInput, SentKeys};
 use crate::input::line_edit::{self, FieldKey, LineEdit};
-use crate::input::platform::event_shortcut_key;
+use crate::input::platform::{Platform, event_shortcut_key};
 use crate::input::{self, Action, Delivery, input_editor};
 use crate::platform::clipboard;
 use crate::renderer::chrome::context_menu::BlockTarget;
@@ -242,7 +242,12 @@ impl Session {
                 return;
             }
             Some(Overlay::SnippetPopup(fill)) => {
-                match fill.key(&event.logical_key, event.text.as_deref(), self.modifiers) {
+                match fill.key(
+                    &event.logical_key,
+                    event.text.as_deref(),
+                    self.modifiers,
+                    Platform::current(),
+                ) {
                     Some(outcome) => self.snippet_popup_outcome(outcome),
                     None => self.window.request_redraw(),
                 }

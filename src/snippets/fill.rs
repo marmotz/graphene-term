@@ -186,6 +186,7 @@ impl SnippetFill {
         key: &Key,
         text: Option<&str>,
         mods: ModifiersState,
+        platform: Platform,
     ) -> Option<FillOutcome> {
         match key {
             Key::Named(NamedKey::Escape) => Some(FillOutcome::Cancel),
@@ -209,7 +210,7 @@ impl SnippetFill {
             }
             Key::Named(NamedKey::ArrowUp | NamedKey::ArrowDown) if !mods.super_key() => None,
             _ => {
-                self.edit(|value| value.key(key, text, mods, Platform::current()));
+                self.edit(|value| value.key(key, text, mods, platform));
                 None
             }
         }
