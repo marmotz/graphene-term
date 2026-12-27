@@ -1,13 +1,27 @@
 use super::*;
+use crate::input::platform::Platform;
 
 #[test]
 fn ctrl_press_off_a_link_is_the_broadcast_click() {
     let ctrl = ModifiersState::CONTROL;
-    assert!(is_broadcast_press(ctrl, false));
+    let linux = Platform::Linux;
+    assert!(is_broadcast_press(ctrl, false, linux));
     // On a link, the link wins.
-    assert!(!is_broadcast_press(ctrl, true));
-    assert!(!is_broadcast_press(ModifiersState::empty(), false));
-    assert!(!is_broadcast_press(ModifiersState::SHIFT, false));
+    assert!(!is_broadcast_press(ctrl, true, linux));
+    assert!(!is_broadcast_press(ModifiersState::empty(), false, linux));
+    assert!(!is_broadcast_press(ModifiersState::SHIFT, false, linux));
+}
+
+#[test]
+fn on_mac_cmd_press_off_a_link_is_the_broadcast_click() {
+    let cmd = ModifiersState::SUPER;
+    assert!(is_broadcast_press(cmd, false, Platform::Mac));
+    assert!(!is_broadcast_press(cmd, true, Platform::Mac));
+    assert!(!is_broadcast_press(
+        ModifiersState::CONTROL,
+        false,
+        Platform::Mac
+    ));
 }
 
 #[test]
@@ -43,7 +57,13 @@ fn start_selection<T>(
 ) {
     match term.selection.as_mut() {
         Some(selection) if mods.shift_key() => selection.update(point, side),
-        _ => term.selection = Some(Selection::new(selection_type(clicks, mods), point, side)),
+        _ => {
+            term.selection = Some(Selection::new(
+                selection_type(clicks, mods, Platform::Linux),
+                point,
+                side,
+            ))
+        }
     }
 }
 
@@ -156,17 +176,34 @@ fn counts_clicks_on_any_spot_kind() {
 #[test]
 fn selection_type_per_click_count() {
     let none = ModifiersState::empty();
-    assert_eq!(selection_type(1, none), SelectionType::Simple);
-    assert_eq!(
-        selection_type(1, ModifiersState::CONTROL),
-        SelectionType::Block
-    );
-    assert_eq!(selection_type(2, none), SelectionType::Semantic);
-    assert_eq!(
-        selection_type(2, ModifiersState::CONTROL),
-        SelectionType::Semantic
-    );
-    assert_eq!(selection_type(3, none), SelectionType::Lines);
+    for (platform, block) in [
+        (Platform::Linux, ModifiersState::CONTROL),
+        (Platform::Mac, ModifiersState::ALT),
+    ] {
+        let kind = |clicks, mods| selection_type(clicks, mods, platform);
+        assert_eq!(kind(1, none), SelectionType::Simple);
+        assert_eq!(kind(1, block), SelectionType::Block);
+        assert_eq!(kind(2, none), SelectionType::Semantic);
+        assert_eq!(kind(2, block), SelectionType::Semantic);
+        assert_eq!(kind(3, none), SelectionType::Lines);
+    }
+}
+
+#[test]
+fn on_mac_ctrl_and_cmd_do_not_select_a_rectangle() {
+    for mods in [ModifiersState::CONTROL, ModifiersState::SUPER] {
+        assert_eq!(
+            selection_type(1, mods, Platform::Mac),
+            SelectionType::Simple
+        );
+    }
+}
+
+#[test]
+fn an_option_click_on_mac_does_not_place_the_cursor() {
+    assert!(!click_places_cursor(SelectionType::Block, Platform::Mac));
+    assert!(click_places_cursor(SelectionType::Simple, Platform::Mac));
+    assert!(click_places_cursor(SelectionType::Block, Platform::Linux));
 }
 
 #[test]

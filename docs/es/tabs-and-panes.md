@@ -125,10 +125,10 @@ el mismo atajo otra vez la detiene. Cada panel trata las teclas según su propio
 (prompt, programa en ejecución). Los atajos de Graphene nunca se difunden: solo actúan
 sobre el panel activo. La difusión continúa mientras un panel está ampliado.
 
-`Ctrl`+clic en un panel (o en su barra de título) lo añade al conjunto de difusión o lo
+`Ctrl`+clic (`Cmd` en macOS) en un panel (o en su barra de título) lo añade al conjunto de difusión o lo
 quita, sin darle el foco. El primer `Ctrl`+clic también añade el panel activo, así que la
 difusión empieza entre los dos paneles; sobre un enlace, `Ctrl`+clic sigue abriendo el
-enlace. `Ctrl`+arrastrar sigue haciendo una selección rectangular, salvo donde la
+enlace. `Ctrl`+arrastrar (`Option` en macOS) sigue haciendo una selección rectangular, salvo donde la
 aplicación captura el ratón.
 
 La barra de título de un panel del conjunto se dibuja en el color de tema

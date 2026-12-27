@@ -103,12 +103,12 @@ split into blocks.
 
 ## Selecting a block
 
-| Do this                                | With                                                |
-|----------------------------------------|-----------------------------------------------------|
-| Select a block                         | Click its status bar                                |
-| Select a range of blocks               | `Shift` + click a status bar                        |
-| Add or remove a block                  | `Ctrl` + click a status bar                         |
-| Select the previous / next block       | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`         |
+| Do this                          | With                                         |
+|----------------------------------|----------------------------------------------|
+| Select a block                   | Click its status bar                         |
+| Select a range of blocks         | `Shift` + click a status bar                 |
+| Add or remove a block            | `Ctrl` + click (`Cmd` on macOS) a status bar |
+| Select the previous / next block | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`  |
 
 The current block, the last one of the pane (the running command or the prompt waiting
 for input), can be selected too: `Ctrl+Shift+PageDown` moves to it from the last
@@ -118,7 +118,7 @@ be copied, but its output only once the command has finished. At the prompt, it 
 nothing to copy.
 
 `Shift` + click selects every block from the last one clicked (without `Shift`) to this
-one. `Ctrl` + click adds a block to the selection, or removes it. A plain click selects
+one. `Ctrl` + click (`Cmd` on macOS) adds a block to the selection, or removes it. A plain click selects
 one block again, and so does a navigation shortcut, which starts from the last block
 clicked.
 

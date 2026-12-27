@@ -48,15 +48,25 @@ fn wheel_pixels_add_up_to_a_step_per_cell_height() {
 
 #[test]
 fn ctrl_wheel_changes_the_font_instead_of_going_to_the_pane() {
-    assert!(wheel_changes_font(ModifiersState::CONTROL));
+    let linux = Platform::Linux;
+    assert!(wheel_changes_font(ModifiersState::CONTROL, linux));
     assert!(wheel_changes_font(
-        ModifiersState::CONTROL | ModifiersState::SHIFT
+        ModifiersState::CONTROL | ModifiersState::SHIFT,
+        linux
     ));
 }
 
 #[test]
+fn on_mac_cmd_wheel_changes_the_font() {
+    assert!(wheel_changes_font(ModifiersState::SUPER, Platform::Mac));
+    assert!(!wheel_changes_font(ModifiersState::CONTROL, Platform::Mac));
+}
+
+#[test]
 fn wheel_alone_goes_to_the_pane() {
-    assert!(!wheel_changes_font(ModifiersState::empty()));
-    assert!(!wheel_changes_font(ModifiersState::SHIFT));
-    assert!(!wheel_changes_font(ModifiersState::ALT));
+    for platform in [Platform::Linux, Platform::Mac] {
+        assert!(!wheel_changes_font(ModifiersState::empty(), platform));
+        assert!(!wheel_changes_font(ModifiersState::SHIFT, platform));
+        assert!(!wheel_changes_font(ModifiersState::ALT, platform));
+    }
 }

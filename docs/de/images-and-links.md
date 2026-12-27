@@ -54,11 +54,11 @@ Graphene macht zwei Arten von Links anklickbar:
 
 Ein Link unter dem Mauszeiger wird unterstrichen.
 
-| Aktion                                     | Mit                                         |
-|--------------------------------------------|---------------------------------------------|
-| Einen Link öffnen                          | Darauf klicken (ohne die Maus zu bewegen)   |
-| Einen Link öffnen, wo ein Programm die Maus verwendet | `Ctrl` + Klick                   |
-| Text in einem Link auswählen               | Ziehen, Doppel- oder Dreifachklick oder `Shift` + Klick |
+| Aktion                                                | Mit                                                     |
+|-------------------------------------------------------|---------------------------------------------------------|
+| Einen Link öffnen                                     | Darauf klicken (ohne die Maus zu bewegen)               |
+| Einen Link öffnen, wo ein Programm die Maus verwendet | `Ctrl` + Klick (`Cmd` unter macOS)                      |
+| Text in einem Link auswählen                          | Ziehen, Doppel- oder Dreifachklick oder `Shift` + Klick |
 
 Links öffnen sich mit der Standardanwendung Ihres Desktops dafür: Ihrem Browser für
 Weblinks, Ihrem E-Mail-Programm für `mailto:`. Ein `file:`-Link auf eine Datei öffnet sich

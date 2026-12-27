@@ -107,12 +107,12 @@ loro schermo non è diviso in blocchi.
 
 ## Selezionare un blocco
 
-| Per fare questo                        | Con                                                 |
-|----------------------------------------|-----------------------------------------------------|
-| Selezionare un blocco                  | Clic sulla sua barra di stato                       |
-| Selezionare un intervallo di blocchi   | `Shift` + clic su una barra di stato                |
-| Aggiungere o togliere un blocco        | `Ctrl` + clic su una barra di stato                 |
-| Selezionare il blocco precedente / successivo | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`  |
+| Per fare questo                               | Con                                                  |
+|-----------------------------------------------|------------------------------------------------------|
+| Selezionare un blocco                         | Clic sulla sua barra di stato                        |
+| Selezionare un intervallo di blocchi          | `Shift` + clic su una barra di stato                 |
+| Aggiungere o togliere un blocco               | `Ctrl` + clic (`Cmd` su macOS) su una barra di stato |
+| Selezionare il blocco precedente / successivo | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`          |
 
 Anche il blocco corrente, l'ultimo del riquadro (il comando in esecuzione o il prompt
 in attesa di input), può essere selezionato: `Ctrl+Shift+PageDown` ci arriva
@@ -122,7 +122,7 @@ comando è in esecuzione, il comando può essere copiato, ma il suo output solo 
 comando è terminato. Al prompt, non c'è nulla da copiare.
 
 `Shift` + clic seleziona tutti i blocchi dall'ultimo cliccato (senza `Shift`) fino a
-questo. `Ctrl` + clic aggiunge un blocco alla selezione, o lo toglie. Un clic semplice
+questo. `Ctrl` + clic (`Cmd` su macOS) aggiunge un blocco alla selezione, o lo toglie. Un clic semplice
 torna a un solo blocco, come una scorciatoia di navigazione, che parte dall'ultimo
 blocco cliccato.
 

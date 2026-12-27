@@ -119,9 +119,9 @@ shortcut again stops it. Each pane handles the keys in its own state (prompt, ru
 program). Graphene shortcuts are never broadcast: they only act on the active pane.
 Broadcast continues while a pane is zoomed.
 
-`Ctrl`+click on a pane (or on its title bar) adds it to the broadcast set or removes it,
+`Ctrl`+click (`Cmd` on macOS) on a pane (or on its title bar) adds it to the broadcast set or removes it,
 without focusing it. The first `Ctrl`+click also adds the active pane, so the broadcast
-starts between the two panes; on a link, `Ctrl`+click still opens the link. `Ctrl`+drag still
+starts between the two panes; on a link, `Ctrl`+click still opens the link. `Ctrl`+drag (`Option` on macOS) still
 makes a rectangular selection, except where the application captures the mouse.
 
 The title bar of a pane in the set is drawn in the theme color `ui.pane_broadcast` and

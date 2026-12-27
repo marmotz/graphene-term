@@ -13,20 +13,20 @@ Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous m
 
 ## Sélectionner à la souris
 
-| Pour                             | Utilisez                                     |
-|----------------------------------|----------------------------------------------|
-| Sélectionner du texte            | Glisser avec le bouton gauche                |
-| Sélectionner un mot              | Double clic                                  |
-| Sélectionner une ligne entière   | Triple clic                                  |
-| Sélectionner un rectangle (colonnes) | `Ctrl` + glisser avec le bouton gauche   |
-| Étendre la sélection             | `Shift` + clic gauche                        |
+| Pour                                 | Utilisez                                                     |
+|--------------------------------------|--------------------------------------------------------------|
+| Sélectionner du texte                | Glisser avec le bouton gauche                                |
+| Sélectionner un mot                  | Double clic                                                  |
+| Sélectionner une ligne entière       | Triple clic                                                  |
+| Sélectionner un rectangle (colonnes) | `Ctrl` + glisser avec le bouton gauche (`Option` sous macOS) |
+| Étendre la sélection                 | `Shift` + clic gauche                                        |
 
 - Glisser au-delà du haut ou du bas d'un panneau le fait défiler.
 - Ce qui compte comme un mot pour un double clic est défini par `word_separators` dans
   la [configuration](configuration.md#selection). Par défaut, une URL ou un
   `hôte:port` forme un seul mot.
 - Pour sélectionner tout un [bloc de commande](command-blocks.md#sélectionner-un-bloc),
-  cliquez sur sa barre d'état ; `Maj` ou `Ctrl` + clic en sélectionne plusieurs.
+  cliquez sur sa barre d'état ; `Maj` ou `Ctrl` + clic (`Cmd` sous macOS) en sélectionne plusieurs.
 - La sélection reste tant que le programme redessine le même texte ; elle est effacée
   quand vous tapez, quand vous collez, ou quand le texte sélectionné change.
 
@@ -154,9 +154,9 @@ Graphene.
 
 - Maintenez `Shift` pour sélectionner, étendre la sélection ou faire un clic droit
   comme d'habitude malgré tout.
-- Pour y ouvrir un [lien](images-and-links.md#liens-cliquables), faites `Ctrl` + clic
+- Pour y ouvrir un [lien](images-and-links.md#liens-cliquables), faites `Ctrl` + clic (`Cmd` sous macOS)
   dessus.
-- `Ctrl` + molette change toujours la taille de police du panneau, elle ne va
+- `Ctrl` + molette (`Cmd` sous macOS) change toujours la taille de police du panneau, elle ne va
   jamais au programme.
 - Dans un programme plein écran qui n'utilise pas la souris (`less`, `man`...), la
   molette fait défiler le programme en lui envoyant des flèches.

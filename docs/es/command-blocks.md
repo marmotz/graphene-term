@@ -107,12 +107,12 @@ costumbre; su pantalla no se divide en bloques.
 
 ## Seleccionar un bloque
 
-| Hacer esto                             | Con                                                 |
-|----------------------------------------|-----------------------------------------------------|
-| Seleccionar un bloque                  | Clic en su barra de estado                          |
-| Seleccionar un rango de bloques        | `Shift` + clic en una barra de estado               |
-| Añadir o quitar un bloque              | `Ctrl` + clic en una barra de estado                |
-| Seleccionar el bloque anterior / siguiente | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`     |
+| Hacer esto                                 | Con                                                   |
+|--------------------------------------------|-------------------------------------------------------|
+| Seleccionar un bloque                      | Clic en su barra de estado                            |
+| Seleccionar un rango de bloques            | `Shift` + clic en una barra de estado                 |
+| Añadir o quitar un bloque                  | `Ctrl` + clic (`Cmd` en macOS) en una barra de estado |
+| Seleccionar el bloque anterior / siguiente | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`           |
 
 El bloque actual, el último del panel (el comando en ejecución o el prompt que espera
 una entrada), también se puede seleccionar: `Ctrl+Shift+PageDown` va a él desde el
@@ -122,7 +122,7 @@ comando se ejecuta, se puede copiar su comando, pero su salida solo cuando el co
 ha terminado. En el prompt, no tiene nada que copiar.
 
 `Shift` + clic selecciona todos los bloques desde el último en el que se hizo clic (sin
-`Shift`) hasta este. `Ctrl` + clic añade un bloque a la selección, o lo quita. Un clic
+`Shift`) hasta este. `Ctrl` + clic (`Cmd` en macOS) añade un bloque a la selección, o lo quita. Un clic
 simple vuelve a un solo bloque, igual que un atajo de navegación, que parte del último
 bloque en el que se hizo clic.
 

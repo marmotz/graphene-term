@@ -38,15 +38,15 @@ Dies sind die Tastenkürzel unter Linux; macOS hat [eigene](#tastenkürzel-unter
 
 ### Blättern und Schriftgröße
 
-| Tasten                              | Aktion                                                     |
-|-------------------------------------|------------------------------------------------------------|
-| `Shift+PageUp` / `Shift+PageDown`   | Eine Seite nach oben / unten blättern (der zuletzt angeklickte Block oder der Verlauf) |
-| `Shift+Home` / `Shift+End`          | Anfang / Ende des Verlaufs                                 |
-| `Ctrl+=` oder `Ctrl++`              | Größere Schrift im aktiven Bereich                         |
-| `Ctrl+-` oder `Ctrl+_`              | Kleinere Schrift im aktiven Bereich                        |
-| `Ctrl+0`                            | Aktiver Bereich zurück auf die konfigurierte Schriftgröße  |
-| `Ctrl+Shift+0`                      | Jeder Bereich zurück auf die konfigurierte Schriftgröße    |
-| `Ctrl` + Mausrad                    | Größere / kleinere Schrift im Bereich unter der Maus       |
+| Tasten                               | Aktion                                                                                 |
+|--------------------------------------|----------------------------------------------------------------------------------------|
+| `Shift+PageUp` / `Shift+PageDown`    | Eine Seite nach oben / unten blättern (der zuletzt angeklickte Block oder der Verlauf) |
+| `Shift+Home` / `Shift+End`           | Anfang / Ende des Verlaufs                                                             |
+| `Ctrl+=` oder `Ctrl++`               | Größere Schrift im aktiven Bereich                                                     |
+| `Ctrl+-` oder `Ctrl+_`               | Kleinere Schrift im aktiven Bereich                                                    |
+| `Ctrl+0`                             | Aktiver Bereich zurück auf die konfigurierte Schriftgröße                              |
+| `Ctrl+Shift+0`                       | Jeder Bereich zurück auf die konfigurierte Schriftgröße                                |
+| `Ctrl` + Mausrad (`Cmd` unter macOS) | Größere / kleinere Schrift im Bereich unter der Maus                                   |
 
 Jeder Bereich hat seine eigene Schriftgröße. Eine Teilung beginnt mit der Größe des
 Bereichs, aus dem sie hervorgeht, ein neuer Tab mit der konfigurierten Größe.
@@ -162,7 +162,7 @@ Unter macOS ersetzen die `Cmd`-Kürzel die `Ctrl`-Kürzel: Die freigewordenen `C
 | `Cmd+Shift+A` | Assistentenbereich, wenn aktiviert |
 | `Cmd+Q` | Graphene beenden |
 
-`Cmd+H` und `Cmd+Alt+H` gehören zum Programmmenü von macOS. `Cmd+1` bis `Cmd+9` und `Cmd+0` verwenden auf jeder Belegung die Ziffernreihe. Die [Textfelder](#textfelder) und der [Eingabeeditor](input-editor.md#tastenkürzel-unter-macos) verwenden die Bearbeitungstasten von macOS. Die Mausgesten sind dieselben wie unter Linux.
+`Cmd+H` und `Cmd+Alt+H` gehören zum Programmmenü von macOS. `Cmd+1` bis `Cmd+9` und `Cmd+0` verwenden auf jeder Belegung die Ziffernreihe. Die [Textfelder](#textfelder) und der [Eingabeeditor](input-editor.md#tastenkürzel-unter-macos) verwenden die Bearbeitungstasten von macOS. Mit der Maus ersetzt `Cmd` die Taste `Ctrl`: `Cmd` + Klick öffnet einen Link, wo ein Programm die Maus verwendet, fügt der Auswahl einen Block oder dem Broadcast einen Bereich hinzu bzw. entfernt ihn, und `Cmd` + Mausrad ändert die Schriftgröße. `Alt` (Wahltaste) + Ziehen wählt ein Rechteck aus; ein `Alt` + Klick ohne Ziehen bewegt den Cursor im Prompt nicht. `Ctrl` mit der Maus ist kein Befehl von Graphene mehr.
 
 Auf dem Bildschirm (Befehlspalette, Menüs, Einstellungen, Tastenhilfe, Tipps und
 Spickzettel) zeigt Graphene diese Kürzel mit den auf Mac-Tastaturen aufgedruckten Symbolen

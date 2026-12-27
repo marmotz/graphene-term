@@ -38,15 +38,15 @@ Queste sono le scorciatoie di Linux; macOS ha [le sue](#scorciatoie-su-macos).
 
 ### Scorrimento e dimensione del carattere
 
-| Tasti                               | Azione                                                     |
-|-------------------------------------|------------------------------------------------------------|
-| `Shift+PageUp` / `Shift+PageDown`   | Scorrere su / giù di una pagina (l'ultimo blocco cliccato, o la cronologia) |
-| `Shift+Home` / `Shift+End`          | Inizio / fine della cronologia                             |
-| `Ctrl+=` o `Ctrl++`                 | Carattere più grande nel riquadro attivo                   |
-| `Ctrl+-` o `Ctrl+_`                 | Carattere più piccolo nel riquadro attivo                  |
-| `Ctrl+0`                            | Il riquadro attivo torna alla dimensione del carattere configurata |
-| `Ctrl+Shift+0`                      | Tutti i riquadri tornano alla dimensione del carattere configurata |
-| `Ctrl` + rotella del mouse          | Carattere più grande / più piccolo nel riquadro sotto il mouse |
+| Tasti                                       | Azione                                                                      |
+|---------------------------------------------|-----------------------------------------------------------------------------|
+| `Shift+PageUp` / `Shift+PageDown`           | Scorrere su / giù di una pagina (l'ultimo blocco cliccato, o la cronologia) |
+| `Shift+Home` / `Shift+End`                  | Inizio / fine della cronologia                                              |
+| `Ctrl+=` o `Ctrl++`                         | Carattere più grande nel riquadro attivo                                    |
+| `Ctrl+-` o `Ctrl+_`                         | Carattere più piccolo nel riquadro attivo                                   |
+| `Ctrl+0`                                    | Il riquadro attivo torna alla dimensione del carattere configurata          |
+| `Ctrl+Shift+0`                              | Tutti i riquadri tornano alla dimensione del carattere configurata          |
+| `Ctrl` + rotella del mouse (`Cmd` su macOS) | Carattere più grande / più piccolo nel riquadro sotto il mouse              |
 
 Ogni riquadro ha la propria dimensione del carattere. Una divisione parte dalla
 dimensione del riquadro da cui proviene, una nuova scheda dalla dimensione configurata.
@@ -163,7 +163,7 @@ Su macOS le scorciatoie con `Cmd` sostituiscono quelle con `Ctrl`: i tasti `Ctrl
 | `Cmd+Shift+A` | Pannello dell'assistente, se attivo |
 | `Cmd+Q` | Uscire da Graphene |
 
-`Cmd+H` e `Cmd+Alt+H` appartengono al menu dell'applicazione di macOS. `Cmd+1` ... `Cmd+9` e `Cmd+0` usano la fila delle cifre con qualsiasi layout. I [campi di testo](#campi-di-testo) e l'[editor di input](input-editor.md#scorciatoie-del-prompt-su-macos) usano i tasti di modifica di macOS. I gesti del mouse sono gli stessi di Linux.
+`Cmd+H` e `Cmd+Alt+H` appartengono al menu dell'applicazione di macOS. `Cmd+1` ... `Cmd+9` e `Cmd+0` usano la fila delle cifre con qualsiasi layout. I [campi di testo](#campi-di-testo) e l'[editor di input](input-editor.md#scorciatoie-del-prompt-su-macos) usano i tasti di modifica di macOS. Con il mouse, `Cmd` sostituisce `Ctrl`: `Cmd` + clic apre un link dove un programma usa il mouse, aggiunge o toglie un blocco dalla selezione, o un riquadro dal broadcast, e `Cmd` + rotella cambia la dimensione del carattere. `Alt` (Opzione) + trascinamento seleziona un rettangolo; un `Alt` + clic senza trascinare non sposta il cursore del prompt. `Ctrl` con il mouse non è più un comando di Graphene.
 
 A schermo (tavolozza dei comandi, menu, impostazioni, aiuto dei tasti, suggerimenti e
 promemoria) Graphene mostra queste scorciatoie con i simboli stampati sulle tastiere Mac,

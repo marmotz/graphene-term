@@ -108,12 +108,12 @@ nicht in Blöcke geteilt.
 
 ## Einen Block auswählen
 
-| Aktion                                 | Mit                                                 |
-|----------------------------------------|-----------------------------------------------------|
-| Einen Block auswählen                  | Klick auf seinen Statusbalken                       |
-| Eine Reihe von Blöcken auswählen       | `Shift` + Klick auf einen Statusbalken              |
-| Einen Block hinzufügen oder entfernen  | `Ctrl` + Klick auf einen Statusbalken               |
-| Den vorherigen / nächsten Block auswählen | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`      |
+| Aktion                                    | Mit                                                       |
+|-------------------------------------------|-----------------------------------------------------------|
+| Einen Block auswählen                     | Klick auf seinen Statusbalken                             |
+| Eine Reihe von Blöcken auswählen          | `Shift` + Klick auf einen Statusbalken                    |
+| Einen Block hinzufügen oder entfernen     | `Ctrl` + Klick (`Cmd` unter macOS) auf einen Statusbalken |
+| Den vorherigen / nächsten Block auswählen | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`               |
 
 Der aktuelle Block, der letzte des Bereichs (der laufende Befehl oder der Prompt, der auf
 eine Eingabe wartet), kann ebenfalls ausgewählt werden: `Ctrl+Shift+PageDown` springt
@@ -123,7 +123,7 @@ läuft, kann der Befehl kopiert werden, seine Ausgabe aber erst, wenn der Befehl
 ist. Am Prompt gibt es nichts zu kopieren.
 
 `Shift` + Klick wählt alle Blöcke vom zuletzt (ohne `Shift`) angeklickten bis zu diesem
-aus. `Ctrl` + Klick fügt einen Block der Auswahl hinzu oder entfernt ihn. Ein einfacher
+aus. `Ctrl` + Klick (`Cmd` unter macOS) fügt einen Block der Auswahl hinzu oder entfernt ihn. Ein einfacher
 Klick wählt wieder nur einen Block aus, ebenso ein Navigationskürzel, das vom zuletzt
 angeklickten Block ausgeht.
 

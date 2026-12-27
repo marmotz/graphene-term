@@ -39,6 +39,25 @@ impl Platform {
             logical
         }
     }
+
+    /// Whether the modifier of the mouse commands is held (`Ctrl`, `Cmd` on macOS): open
+    /// a link of an application that captures the mouse, zoom with the wheel, toggle the
+    /// broadcast of a pane or the selection of a block.
+    pub fn mouse_command(self, mods: ModifiersState) -> bool {
+        match self {
+            Self::Linux => mods.control_key(),
+            Self::Mac => mods.super_key(),
+        }
+    }
+
+    /// Whether the modifier that makes a drag select a rectangle is held: `Ctrl`,
+    /// `Option` on macOS.
+    pub fn block_select(self, mods: ModifiersState) -> bool {
+        match self {
+            Self::Linux => mods.control_key(),
+            Self::Mac => mods.alt_key(),
+        }
+    }
 }
 
 /// The key the shortcuts are looked up with for `event` on this platform: see

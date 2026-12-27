@@ -103,7 +103,8 @@ panneaux.
   même dans les fenêtres gardées en arrière-plan, affiche et masque le quick terminal, et
   signale ce qui se passe en direct (commande terminée, panneau fermé, focus déplacé),
   avec une sortie JSON : [pilotage](docs/fr/remote-control.md).
-- **Taille de police par panneau**, avec `Ctrl+=` / `Ctrl+-` ou `Ctrl` + molette :
+- **Taille de police par panneau**, avec `Ctrl+=` / `Ctrl+-` ou `Ctrl` + molette
+  (`Cmd` sous macOS) :
   [raccourcis clavier](docs/fr/keybindings.md#défilement-et-taille-de-police).
 - **Ligatures** et fonctionnalités OpenType des polices :
   [paramètres de police](docs/fr/configuration.md#font).
@@ -152,7 +153,7 @@ panneaux.
   applications : [sélection et presse-papiers](docs/fr/selection-and-clipboard.md).
 - **Raccourcis reconfigurables**, avec des raccourcis `Cmd` par défaut sous macOS,
   affichés avec les symboles des touches Mac (les
-  raccourcis écrits `Ctrl` dans ce fichier sont ceux de Linux) :
+  raccourcis et gestes à la souris écrits `Ctrl` dans ce fichier sont ceux de Linux) :
   [raccourcis clavier](docs/fr/keybindings.md), [sous macOS](docs/fr/keybindings.md#raccourcis-macos).
 - **Séquences de touches et modes** (`Ctrl+A V`, un mode de redimensionnement, les
   vôtres), réglés dans `keybindings.toml` ou dans les paramètres : [séquences](docs/fr/keybindings.md#séquences-de-touches) et

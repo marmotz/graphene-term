@@ -13,20 +13,20 @@ The application shortcuts on this page are those of Linux. On macOS they use `Cm
 
 ## Selecting with the mouse
 
-| Do this                          | With                                         |
-|----------------------------------|----------------------------------------------|
-| Select text                      | Left drag                                    |
-| Select a word                    | Double click                                 |
-| Select a whole line              | Triple click                                 |
-| Select a rectangle (columns)     | `Ctrl` + left drag                           |
-| Extend the selection             | `Shift` + left click                         |
+| Do this                      | With                                   |
+|------------------------------|----------------------------------------|
+| Select text                  | Left drag                              |
+| Select a word                | Double click                           |
+| Select a whole line          | Triple click                           |
+| Select a rectangle (columns) | `Ctrl` + left drag (`Option` on macOS) |
+| Extend the selection         | `Shift` + left click                   |
 
 - Dragging past the top or bottom of a pane scrolls it.
 - What counts as a word for a double click is set by `word_separators` in the
   [configuration](configuration.md#selection). By default a URL or a `host:port` is one
   word.
 - To select a whole [command block](command-blocks.md#selecting-a-block), click its
-  status bar; `Shift` or `Ctrl` + click selects several.
+  status bar; `Shift` or `Ctrl` + click (`Cmd` on macOS) selects several.
 - The selection stays while the program redraws the same text; it is cleared when you
   type, when you paste, or when the selected text changes.
 
@@ -147,8 +147,8 @@ Some programs (`vim`, `htop`, `tmux`, `mc`...) use the mouse themselves. In thei
 screen, clicks, drags and the wheel go to the program, not to Graphene.
 
 - Hold `Shift` to select, extend or right-click as usual anyway.
-- To open a [link](images-and-links.md#clickable-links) there, `Ctrl` + click it.
-- `Ctrl` + wheel always changes the font size of the pane, it never goes to the
+- To open a [link](images-and-links.md#clickable-links) there, `Ctrl` + click it (`Cmd` + click on macOS).
+- `Ctrl` + wheel (`Cmd` on macOS) always changes the font size of the pane, it never goes to the
   program.
 - In a full-screen program that does not use the mouse (`less`, `man`...), the wheel
   scrolls the program by sending it arrow keys.

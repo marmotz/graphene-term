@@ -129,11 +129,11 @@ seinem eigenen Zustand (Prompt, laufendes Programm). Tastenkürzel von Graphene 
 nie gesendet: Sie wirken nur auf den aktiven Bereich. Der Broadcast läuft weiter,
 während ein Bereich maximiert ist.
 
-`Ctrl`+Klick auf einen Bereich (oder auf seine Titelleiste) fügt ihn der
+`Ctrl`+Klick (`Cmd` unter macOS) auf einen Bereich (oder auf seine Titelleiste) fügt ihn der
 Broadcast-Gruppe hinzu oder entfernt ihn, ohne ihn zu fokussieren. Der erste
 `Ctrl`+Klick fügt auch den aktiven Bereich hinzu, sodass der Broadcast zwischen den
 beiden Bereichen beginnt; auf einem Link öffnet `Ctrl`+Klick weiterhin den Link.
-`Ctrl`+Ziehen macht weiterhin eine rechteckige Auswahl, außer wo die Anwendung die Maus
+`Ctrl`+Ziehen (`Option` unter macOS) macht weiterhin eine rechteckige Auswahl, außer wo die Anwendung die Maus
 abfängt.
 
 Die Titelleiste eines Bereichs in der Gruppe wird in der Designfarbe

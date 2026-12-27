@@ -40,15 +40,15 @@ Ce sont les raccourcis de Linux ; macOS a [les siens](#raccourcis-macos).
 
 ### Défilement et taille de police
 
-| Touches                             | Action                                                     |
-|-------------------------------------|------------------------------------------------------------|
+| Touches                             | Action                                                                    |
+|-------------------------------------|---------------------------------------------------------------------------|
 | `Shift+PageUp` / `Shift+PageDown`   | Remonter / descendre d'une page (le dernier bloc cliqué, ou l'historique) |
-| `Shift+Home` / `Shift+End`          | Haut / bas de l'historique                                 |
-| `Ctrl+=` ou `Ctrl++`                | Agrandir la police du pane actif                           |
-| `Ctrl+-` ou `Ctrl+_`                | Réduire la police du pane actif                            |
-| `Ctrl+0`                            | Remettre le pane actif à la taille de police configurée    |
-| `Ctrl+Shift+0`                      | Remettre tous les panes à la taille de police configurée   |
-| `Ctrl` + molette                    | Agrandir / réduire la police du pane sous la souris        |
+| `Shift+Home` / `Shift+End`          | Haut / bas de l'historique                                                |
+| `Ctrl+=` ou `Ctrl++`                | Agrandir la police du pane actif                                          |
+| `Ctrl+-` ou `Ctrl+_`                | Réduire la police du pane actif                                           |
+| `Ctrl+0`                            | Remettre le pane actif à la taille de police configurée                   |
+| `Ctrl+Shift+0`                      | Remettre tous les panes à la taille de police configurée                  |
+| `Ctrl` + molette (`Cmd` sous macOS) | Agrandir / réduire la police du pane sous la souris                       |
 
 Chaque pane a sa propre taille de police. Un split démarre à la taille du pane dont il
 vient, un nouvel onglet à la taille configurée.
@@ -164,7 +164,7 @@ Sous macOS, les raccourcis `Cmd` remplacent ceux avec `Ctrl` : les touches `Ctrl
 | `Cmd+Shift+A` | Panneau de l'assistant, s'il est activé |
 | `Cmd+Q` | Quitter Graphene |
 
-`Cmd+H` et `Cmd+Alt+H` appartiennent au menu d'application de macOS. `Cmd+1` à `Cmd+9` et `Cmd+0` utilisent la rangée des chiffres quelle que soit la disposition. Les [champs de texte](#champs-de-texte) et l'[éditeur de saisie](input-editor.md#raccourcis-sous-macos) utilisent les touches d'édition de macOS. Les gestes à la souris sont les mêmes que sous Linux.
+`Cmd+H` et `Cmd+Alt+H` appartiennent au menu d'application de macOS. `Cmd+1` à `Cmd+9` et `Cmd+0` utilisent la rangée des chiffres quelle que soit la disposition. Les [champs de texte](#champs-de-texte) et l'[éditeur de saisie](input-editor.md#raccourcis-sous-macos) utilisent les touches d'édition de macOS. À la souris, `Cmd` remplace `Ctrl` : `Cmd` + clic ouvre un lien là où un programme utilise la souris, ajoute ou retire un bloc de la sélection, ou un panneau de la diffusion, et `Cmd` + molette change la taille de police. `Alt` (Option) + glisser sélectionne un rectangle ; un `Alt` + clic sans glisser ne déplace pas le curseur du prompt. `Ctrl` avec la souris n'est plus une commande de Graphene.
 
 À l'écran (palette de commandes, menus, réglages, aide des touches, astuces et
 aide-mémoire), Graphene affiche ces raccourcis avec les symboles imprimés sur les claviers

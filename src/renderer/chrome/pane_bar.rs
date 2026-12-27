@@ -206,16 +206,16 @@ pub enum PaneBarAction {
 
 /// What a press of `button` on `hit` does, the press being click `clicks` of its series
 /// on the bar (see [`crate::search::selection::ClickTracker`]): a double click on the title
-/// toggles the zoom. With `ctrl`, a press on the title toggles the broadcast instead.
+/// toggles the zoom. With `command` (the modifier of the mouse commands), a press on the title toggles the broadcast instead.
 pub fn press_action(
     button: Button,
     hit: PaneBarHit,
     clicks: u8,
-    ctrl: bool,
+    command: bool,
 ) -> Option<PaneBarAction> {
     match (button, hit) {
         (Button::Left, PaneBarHit::Close) => Some(PaneBarAction::Close),
-        (Button::Left, PaneBarHit::Title) if ctrl => Some(PaneBarAction::Broadcast),
+        (Button::Left, PaneBarHit::Title) if command => Some(PaneBarAction::Broadcast),
         (Button::Left, PaneBarHit::Title) => Some(PaneBarAction::Focus { zoom: clicks == 2 }),
         (Button::Right, _) => Some(PaneBarAction::Menu),
         (Button::Middle, _) => None,

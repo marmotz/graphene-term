@@ -38,15 +38,15 @@ Estos son los atajos de Linux; macOS tiene [los suyos](#atajos-de-macos).
 
 ### Desplazamiento y tamaño de fuente
 
-| Teclas                              | Acción                                                     |
-|-------------------------------------|------------------------------------------------------------|
-| `Shift+PageUp` / `Shift+PageDown`   | Subir / bajar una página (el último bloque en el que se hizo clic, o el historial) |
-| `Shift+Home` / `Shift+End`          | Inicio / final del historial                               |
-| `Ctrl+=` o `Ctrl++`                 | Fuente más grande en el panel activo                       |
-| `Ctrl+-` o `Ctrl+_`                 | Fuente más pequeña en el panel activo                      |
-| `Ctrl+0`                            | El panel activo vuelve al tamaño de fuente configurado     |
-| `Ctrl+Shift+0`                      | Todos los paneles vuelven al tamaño de fuente configurado  |
-| `Ctrl` + rueda del ratón            | Fuente más grande / más pequeña en el panel bajo el ratón  |
+| Teclas                                    | Acción                                                                             |
+|-------------------------------------------|------------------------------------------------------------------------------------|
+| `Shift+PageUp` / `Shift+PageDown`         | Subir / bajar una página (el último bloque en el que se hizo clic, o el historial) |
+| `Shift+Home` / `Shift+End`                | Inicio / final del historial                                                       |
+| `Ctrl+=` o `Ctrl++`                       | Fuente más grande en el panel activo                                               |
+| `Ctrl+-` o `Ctrl+_`                       | Fuente más pequeña en el panel activo                                              |
+| `Ctrl+0`                                  | El panel activo vuelve al tamaño de fuente configurado                             |
+| `Ctrl+Shift+0`                            | Todos los paneles vuelven al tamaño de fuente configurado                          |
+| `Ctrl` + rueda del ratón (`Cmd` en macOS) | Fuente más grande / más pequeña en el panel bajo el ratón                          |
 
 Cada panel tiene su propio tamaño de fuente. Una división empieza con el tamaño del panel
 del que procede, una pestaña nueva con el tamaño configurado.
@@ -162,7 +162,7 @@ En macOS los atajos con `Cmd` sustituyen a los de `Ctrl`: las teclas `Ctrl` libe
 | `Cmd+Shift+A` | Panel del asistente, si está activado |
 | `Cmd+Q` | Salir de Graphene |
 
-`Cmd+H` y `Cmd+Alt+H` pertenecen al menú de aplicación de macOS. `Cmd+1` a `Cmd+9` y `Cmd+0` usan la fila de cifras en cualquier distribución. Los [campos de texto](#campos-de-texto) y el [editor de entrada](input-editor.md#atajos-en-macos) usan las teclas de edición de macOS. Los gestos del ratón son los mismos que en Linux.
+`Cmd+H` y `Cmd+Alt+H` pertenecen al menú de aplicación de macOS. `Cmd+1` a `Cmd+9` y `Cmd+0` usan la fila de cifras en cualquier distribución. Los [campos de texto](#campos-de-texto) y el [editor de entrada](input-editor.md#atajos-en-macos) usan las teclas de edición de macOS. Con el ratón, `Cmd` sustituye a `Ctrl`: `Cmd` + clic abre un enlace donde un programa usa el ratón, añade o quita un bloque de la selección, o un panel del conjunto de difusión, y `Cmd` + rueda cambia el tamaño de la fuente. `Alt` (Opción) + arrastrar selecciona un rectángulo; un `Alt` + clic sin arrastrar no mueve el cursor del prompt. `Ctrl` con el ratón ya no es una orden de Graphene.
 
 En pantalla (paleta de comandos, menús, ajustes, ayuda de teclas, consejos y hoja de
 referencia), Graphene muestra estos atajos con los símbolos impresos en los teclados Mac,

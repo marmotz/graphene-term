@@ -128,10 +128,10 @@ la stessa scorciatoia lo interrompe. Ogni riquadro gestisce i tasti nel proprio 
 trasmesse: agiscono solo sul riquadro attivo. Il broadcast continua mentre un riquadro
 è ingrandito.
 
-`Ctrl`+clic su un riquadro (o sulla sua barra del titolo) lo aggiunge al gruppo di
+`Ctrl`+clic (`Cmd` su macOS) su un riquadro (o sulla sua barra del titolo) lo aggiunge al gruppo di
 broadcast o lo rimuove, senza dargli il focus. Il primo `Ctrl`+clic aggiunge anche il
 riquadro attivo, così il broadcast inizia tra i due riquadri; su un link, `Ctrl`+clic
-apre comunque il link. `Ctrl`+trascinamento fa comunque una selezione rettangolare,
+apre comunque il link. `Ctrl`+trascinamento (`Option` su macOS) fa comunque una selezione rettangolare,
 tranne dove l'applicazione cattura il mouse.
 
 La barra del titolo di un riquadro del gruppo è disegnata nel colore del tema

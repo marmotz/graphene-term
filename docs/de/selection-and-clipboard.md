@@ -15,20 +15,20 @@ Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. U
 
 ## Mit der Maus auswählen
 
-| Aktion                           | Mit                                          |
-|----------------------------------|----------------------------------------------|
-| Text auswählen                   | Mit links ziehen                             |
-| Ein Wort auswählen               | Doppelklick                                  |
-| Eine ganze Zeile auswählen       | Dreifachklick                                |
-| Ein Rechteck (Spalten) auswählen | `Ctrl` + mit links ziehen                    |
-| Die Auswahl erweitern            | `Shift` + Linksklick                         |
+| Aktion                           | Mit                                              |
+|----------------------------------|--------------------------------------------------|
+| Text auswählen                   | Mit links ziehen                                 |
+| Ein Wort auswählen               | Doppelklick                                      |
+| Eine ganze Zeile auswählen       | Dreifachklick                                    |
+| Ein Rechteck (Spalten) auswählen | `Ctrl` + mit links ziehen (`Option` unter macOS) |
+| Die Auswahl erweitern            | `Shift` + Linksklick                             |
 
 - Ziehen über den oberen oder unteren Rand eines Bereichs hinaus scrollt ihn.
 - Was bei einem Doppelklick als Wort gilt, legt `word_separators` in der
   [Konfiguration](configuration.md#selection) fest. Standardmäßig ist eine URL oder ein
   `host:port` ein Wort.
 - Um einen ganzen [Befehlsblock](command-blocks.md#einen-block-auswählen) auszuwählen,
-  klicken Sie auf seinen Statusbalken; `Shift` oder `Ctrl` + Klick wählt mehrere aus.
+  klicken Sie auf seinen Statusbalken; `Shift` oder `Ctrl` + Klick (`Cmd` unter macOS) wählt mehrere aus.
 - Die Auswahl bleibt, solange das Programm denselben Text neu zeichnet; sie wird
   aufgehoben, wenn Sie tippen, wenn Sie einfügen oder wenn sich der ausgewählte Text
   ändert.
@@ -159,8 +159,8 @@ Bildschirm gehen Klicks, Ziehen und das Mausrad an das Programm, nicht an Graphe
 - Halten Sie `Shift` gedrückt, um trotzdem wie gewohnt auszuwählen, zu erweitern oder
   mit rechts zu klicken.
 - Um dort einen [Link](images-and-links.md#anklickbare-links) zu öffnen, klicken Sie
-  ihn mit `Ctrl` + Klick an.
-- `Ctrl` + Mausrad ändert immer die Schriftgröße des Bereichs, es geht nie an das
+  ihn mit `Ctrl` + Klick (`Cmd` unter macOS) an.
+- `Ctrl` + Mausrad (`Cmd` unter macOS) ändert immer die Schriftgröße des Bereichs, es geht nie an das
   Programm.
 - In einem Vollbildprogramm, das die Maus nicht verwendet (`less`, `man`...), scrollt
   das Mausrad das Programm, indem es ihm Pfeiltasten sendet.

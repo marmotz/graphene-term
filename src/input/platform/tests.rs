@@ -40,3 +40,18 @@ fn keys_without_option_keep_their_logical_value() {
 
     assert_eq!(Platform::Mac.shortcut_key(&shifted, &plain, mods), &shifted);
 }
+
+#[test]
+fn the_mouse_modifiers_follow_the_platform() {
+    let (ctrl, alt, cmd) = (
+        ModifiersState::CONTROL,
+        ModifiersState::ALT,
+        ModifiersState::SUPER,
+    );
+    let (linux, mac) = (Platform::Linux, Platform::Mac);
+
+    assert!(linux.mouse_command(ctrl) && !linux.mouse_command(cmd));
+    assert!(mac.mouse_command(cmd) && !mac.mouse_command(ctrl));
+    assert!(linux.block_select(ctrl) && !linux.block_select(alt));
+    assert!(mac.block_select(alt) && !mac.block_select(ctrl) && !mac.block_select(cmd));
+}

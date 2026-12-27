@@ -224,7 +224,7 @@ fn click_decision_table() {
     ];
     for (press, release, same, opens) in table {
         assert_eq!(
-            click_opens(&press, &release, same),
+            click_opens(&press, &release, same, Platform::Linux),
             opens,
             "{press:?} -> {release}"
         );
@@ -233,11 +233,36 @@ fn click_decision_table() {
 
 #[test]
 fn a_link_is_active_unless_captured_without_ctrl() {
-    assert!(active(false, NONE));
-    assert!(active(false, ModifiersState::CONTROL));
-    assert!(!active(true, NONE));
-    assert!(!active(true, ModifiersState::SHIFT));
-    assert!(active(true, ModifiersState::CONTROL));
+    let linux = Platform::Linux;
+    assert!(active(false, NONE, linux));
+    assert!(active(false, ModifiersState::CONTROL, linux));
+    assert!(!active(true, NONE, linux));
+    assert!(!active(true, ModifiersState::SHIFT, linux));
+    assert!(!active(true, ModifiersState::SUPER, linux));
+    assert!(active(true, ModifiersState::CONTROL, linux));
+}
+
+#[test]
+fn on_mac_a_captured_link_is_active_with_cmd() {
+    assert!(active(false, NONE, Platform::Mac));
+    assert!(!active(true, ModifiersState::CONTROL, Platform::Mac));
+    assert!(!active(true, ModifiersState::ALT, Platform::Mac));
+    assert!(active(true, ModifiersState::SUPER, Platform::Mac));
+}
+
+#[test]
+fn on_mac_a_captured_link_opens_on_cmd_click() {
+    let press = |mods| Press {
+        cell: 1,
+        clicks: 1,
+        mods,
+        captured: true,
+    };
+    let cmd = press(ModifiersState::SUPER);
+    assert!(click_opens(&cmd, &1, true, Platform::Mac));
+    assert!(!click_opens(&cmd, &1, true, Platform::Linux));
+    let ctrl = press(ModifiersState::CONTROL);
+    assert!(!click_opens(&ctrl, &1, true, Platform::Mac));
 }
 
 fn link(uri: &str, explicit: bool) -> Link {

@@ -177,7 +177,13 @@ Part of the [architecture](../architecture.md).
   and keeps `Hover::link`; none while an overlay is open or a gesture is in progress.
   The link is Graphene's (`Session::active_link`, `links::active`) except over rows
   where the application captures the mouse (`Pane::captures`), where `Ctrl` must be
-  held. An active link turns the pointer into the hand and is underlined by
+  held.
+- Mouse modifiers come from the `Platform`: `mouse_command` (`Ctrl`, `Cmd` on macOS) for
+  links, the wheel zoom, the broadcast click and the block toggle of the margin, and
+  `block_select` (`Ctrl`, `Option`) for the rectangle. On macOS a press that starts a
+  rectangle never places the shell cursor (`selection::click_places_cursor`). The `Ctrl`
+  clicks named below are `Cmd` clicks there; the codes sent to programs
+  (`input::mouse`) do not depend on the platform. An active link turns the pointer into the hand and is underlined by
   `Frame::underline_link` after the capture.
 - Click: a left press on a link records a `LinkPress` (cell, click rank, modifiers,
   whether the application captured the mouse); the selection logic runs unchanged, so

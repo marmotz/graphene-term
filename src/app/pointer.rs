@@ -10,6 +10,7 @@ use winit::keyboard::ModifiersState;
 
 use crate::assistant::Action as Asked;
 use crate::input::mouse;
+use crate::input::platform::Platform;
 use crate::renderer::UiFont;
 use crate::renderer::chrome::dialog::Target;
 use crate::renderer::chrome::pane_bar::{self, PaneBarAction, PaneBarHit};
@@ -123,7 +124,7 @@ impl Session {
             return;
         };
         if button == mouse::Button::Left
-            && self.modifiers.control_key()
+            && Platform::current().mouse_command(self.modifiers)
             && self.broadcast_press(target)
         {
             return;
@@ -205,10 +206,10 @@ impl Session {
         // Only the live rows are the application's: elsewhere the mouse is Graphene's.
         let captured = selection::mouse_reserved(mode, modifiers) && pane.reports_at(&hit);
         if captured
-            && modifiers.control_key()
+            && Platform::current().mouse_command(modifiers)
             && let Some((source, point, link)) = link
         {
-            // `Ctrl` + press on a link: Graphene's, never reported; opened on release.
+            // `Ctrl` (`Cmd`) + press on a link: Graphene's, never reported; opened on release.
             self.link_press = Some(LinkPress {
                 pane: target,
                 press: links::Press {
@@ -259,7 +260,7 @@ impl Session {
         }
     }
 
-    /// A left press with `Ctrl` in the content of `target`: when it is the broadcast
+    /// A left press with `Ctrl` (`Cmd` on macOS) in the content of `target`: when it is the broadcast
     /// click (see [`selection::is_broadcast_press`]), records it without focusing the
     /// pane or reporting it to the application. `false` when the press goes on as usual.
     pub(super) fn broadcast_press(&mut self, target: PaneId) -> bool {
@@ -284,7 +285,7 @@ impl Session {
                 (false, false)
             }
         };
-        if !plain || !selection::is_broadcast_press(modifiers, on_link) {
+        if !plain || !selection::is_broadcast_press(modifiers, on_link, Platform::current()) {
             return false;
         }
         let captured = selection::mouse_reserved(pane.mode(), modifiers) && pane.reports_at(&hit);
@@ -354,8 +355,8 @@ impl Session {
         } else {
             0
         };
-        let ctrl = self.modifiers.control_key();
-        match pane_bar::press_action(button, hit, clicks, ctrl) {
+        let command = Platform::current().mouse_command(self.modifiers);
+        match pane_bar::press_action(button, hit, clicks, command) {
             Some(PaneBarAction::Broadcast) => {
                 if self.workspace.toggle_broadcast_click(pane) {
                     self.window.request_redraw();
@@ -645,8 +646,8 @@ impl Session {
             return;
         }
         let (position, modifiers) = (self.mouse_position, self.modifiers);
-        if wheel_changes_font(modifiers) {
-            // Ctrl+wheel is Graphene's: the program never gets it, even in mouse mode.
+        if wheel_changes_font(modifiers, Platform::current()) {
+            // Ctrl+wheel (Cmd+wheel on macOS) is Graphene's: the program never gets it, even in mouse mode.
             if let Some(id) = self.pane_under_mouse()
                 && let Some(pane) = self.workspace.pane(id)
             {
@@ -678,9 +679,9 @@ impl Session {
 }
 
 /// Whether the wheel changes the font size of the pane under the mouse instead of going
-/// to it: with `Ctrl` held.
-fn wheel_changes_font(modifiers: ModifiersState) -> bool {
-    modifiers.control_key()
+/// to it: with `Ctrl` held (`Cmd` on macOS).
+fn wheel_changes_font(modifiers: ModifiersState, platform: Platform) -> bool {
+    platform.mouse_command(modifiers)
 }
 
 /// Font size steps of one wheel event, one point each: a line of `LineDelta` is a step,

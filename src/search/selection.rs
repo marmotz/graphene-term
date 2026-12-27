@@ -10,6 +10,7 @@ use alacritty_terminal::selection::{Selection, SelectionType};
 use alacritty_terminal::term::{Term, TermMode};
 use winit::keyboard::ModifiersState;
 
+use crate::input::platform::Platform;
 use crate::renderer::graphics::placeholder::{self, PLACEHOLDER};
 
 /// Maximum delay between two clicks of the same series.
@@ -54,14 +55,21 @@ impl<K: PartialEq + Copy> ClickTracker<K> {
     }
 }
 
-/// Selection kind for a click series: 1 = character (block with `Ctrl`), 2 = word, 3 = line.
-pub fn selection_type(clicks: u8, mods: ModifiersState) -> SelectionType {
+/// Selection kind for a click series: 1 = character (block with `Ctrl`, `Option` on
+/// macOS), 2 = word, 3 = line.
+pub fn selection_type(clicks: u8, mods: ModifiersState, platform: Platform) -> SelectionType {
     match clicks {
         2 => SelectionType::Semantic,
         3 => SelectionType::Lines,
-        _ if mods.control_key() => SelectionType::Block,
+        _ if platform.block_select(mods) => SelectionType::Block,
         _ => SelectionType::Simple,
     }
+}
+
+/// Whether a press that selected nothing may move the shell cursor to the pointer. On
+/// macOS not the one that starts a rectangle: `Option` + click is not a plain click.
+pub fn click_places_cursor(kind: SelectionType, platform: Platform) -> bool {
+    platform != Platform::Mac || kind != SelectionType::Block
 }
 
 /// Whether left and middle clicks are reserved for the application: it enabled mouse
@@ -70,11 +78,11 @@ pub fn mouse_reserved(mode: TermMode, mods: ModifiersState) -> bool {
     mode.intersects(TermMode::MOUSE_MODE) && !mods.shift_key()
 }
 
-/// Whether a left press with `Ctrl` in the content of a pane is the broadcast click:
+/// Whether a left press with `Ctrl` (`Cmd` on macOS) in the content of a pane is the broadcast click:
 /// anywhere but on a link, which opens as before. It is Graphene's even where the
 /// application captures the mouse.
-pub fn is_broadcast_press(mods: ModifiersState, on_link: bool) -> bool {
-    mods.control_key() && !on_link
+pub fn is_broadcast_press(mods: ModifiersState, on_link: bool, platform: Platform) -> bool {
+    platform.mouse_command(mods) && !on_link
 }
 
 /// What a pointer move does to a pending broadcast click.

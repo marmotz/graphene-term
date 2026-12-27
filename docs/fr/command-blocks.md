@@ -107,12 +107,12 @@ leur écran n'est pas découpé en blocs.
 
 ## Sélectionner un bloc
 
-| Pour                                   | Utilisez                                            |
-|----------------------------------------|-----------------------------------------------------|
-| Sélectionner un bloc                   | Cliquez sur sa barre d'état                         |
-| Sélectionner une suite de blocs        | `Maj` + clic sur une barre d’état                   |
-| Ajouter ou retirer un bloc             | `Ctrl` + clic sur une barre d’état                  |
-| Sélectionner le bloc précédent / suivant | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`       |
+| Pour                                     | Utilisez                                              |
+|------------------------------------------|-------------------------------------------------------|
+| Sélectionner un bloc                     | Cliquez sur sa barre d'état                           |
+| Sélectionner une suite de blocs          | `Maj` + clic sur une barre d’état                     |
+| Ajouter ou retirer un bloc               | `Ctrl` + clic (`Cmd` sous macOS) sur une barre d’état |
+| Sélectionner le bloc précédent / suivant | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`           |
 
 Le bloc en cours, le dernier du pane (la commande qui tourne ou l'invite en attente de
 saisie), se sélectionne aussi : `Ctrl+Shift+PageDown` y mène depuis le dernier bloc
@@ -122,7 +122,7 @@ copie, mais sa sortie seulement une fois la commande terminée. À l'invite, il 
 copier.
 
 `Maj` + clic sélectionne tous les blocs depuis le dernier cliqué (sans `Maj`) jusqu'à
-celui-ci. `Ctrl` + clic ajoute un bloc à la sélection, ou l'en retire. Un clic simple
+celui-ci. `Ctrl` + clic (`Cmd` sous macOS) ajoute un bloc à la sélection, ou l'en retire. Un clic simple
 revient à un seul bloc, tout comme un raccourci de navigation, qui part du dernier bloc
 cliqué.
 

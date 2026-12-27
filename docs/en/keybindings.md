@@ -35,15 +35,15 @@ These are the shortcuts of Linux; macOS has [its own](#macos-shortcuts).
 
 ### Scrolling and font size
 
-| Keys                                | Action                                                     |
-|-------------------------------------|------------------------------------------------------------|
-| `Shift+PageUp` / `Shift+PageDown`   | Scroll up / down a page (the last block clicked, or the history) |
-| `Shift+Home` / `Shift+End`          | Top / bottom of the history                                |
-| `Ctrl+=` or `Ctrl++`                | Bigger font in the active pane                             |
-| `Ctrl+-` or `Ctrl+_`                | Smaller font in the active pane                            |
-| `Ctrl+0`                            | Active pane back to the configured font size               |
-| `Ctrl+Shift+0`                      | Every pane back to the configured font size                |
-| `Ctrl` + mouse wheel                | Bigger / smaller font in the pane under the mouse          |
+| Keys                                  | Action                                                           |
+|---------------------------------------|------------------------------------------------------------------|
+| `Shift+PageUp` / `Shift+PageDown`     | Scroll up / down a page (the last block clicked, or the history) |
+| `Shift+Home` / `Shift+End`            | Top / bottom of the history                                      |
+| `Ctrl+=` or `Ctrl++`                  | Bigger font in the active pane                                   |
+| `Ctrl+-` or `Ctrl+_`                  | Smaller font in the active pane                                  |
+| `Ctrl+0`                              | Active pane back to the configured font size                     |
+| `Ctrl+Shift+0`                        | Every pane back to the configured font size                      |
+| `Ctrl` + mouse wheel (`Cmd` on macOS) | Bigger / smaller font in the pane under the mouse                |
 
 Each pane has its own font size. A split starts at the size of the pane it comes from, a
 new tab at the configured size.
@@ -159,7 +159,7 @@ On macOS the `Cmd` shortcuts replace the `Ctrl` ones: the `Ctrl` keys they used 
 | `Cmd+Shift+A` | Assistant panel, when on |
 | `Cmd+Q` | Quit Graphene |
 
-`Cmd+H` and `Cmd+Alt+H` belong to the application menu of macOS. `Cmd+1` to `Cmd+9` and `Cmd+0` use the digit row on any layout. The [text fields](#text-fields) and the [input editor](input-editor.md#shortcuts-on-macos) use the editing keys of macOS. The mouse gestures are the same as on Linux.
+`Cmd+H` and `Cmd+Alt+H` belong to the application menu of macOS. `Cmd+1` to `Cmd+9` and `Cmd+0` use the digit row on any layout. The [text fields](#text-fields) and the [input editor](input-editor.md#shortcuts-on-macos) use the editing keys of macOS. With the mouse, `Cmd` replaces `Ctrl`: `Cmd` + click opens a link where a program uses the mouse, adds or removes a block from the selection, or a pane from the broadcast set, and `Cmd` + wheel changes the font size. `Alt` (Option) + drag selects a rectangle; an `Alt` + click without a drag does not move the cursor of the prompt. `Ctrl` with the mouse is no longer a command of Graphene.
 
 On screen (command palette, menus, settings, key help, tips and cheat sheet), Graphene
 shows these shortcuts with the symbols printed on Mac keyboards, for Control, Option, Shift

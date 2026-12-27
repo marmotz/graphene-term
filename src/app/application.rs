@@ -1406,7 +1406,7 @@ impl App {
             }
             WindowEvent::ModifiersChanged(modifiers) => {
                 session.modifiers = modifiers.state();
-                // `Ctrl` makes a link active where the application captures the mouse.
+                // `Ctrl` (`Cmd` on macOS) makes a link active where the application captures the mouse.
                 if session.hover.link.is_some() {
                     session.update_pointer();
                     session.window.request_redraw();
