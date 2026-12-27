@@ -1,0 +1,149 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getEntry } from 'astro:content';
+import { guideLink } from '../landing.mjs';
+import Screenshot from './Screenshot.astro';
+
+interface Props {
+  lang: string;
+}
+
+const { lang } = Astro.props;
+const entry = await getEntry('landing', lang);
+if (!entry) throw new Error(`no landing content for ${lang}`);
+const { tagline, guide, learnMore, more, heroAlt, features } = entry.data;
+const highlights = features.filter((feature) => feature.screenshot !== undefined);
+const cards = features.filter((feature) => feature.screenshot === undefined);
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Graphene Term',
+    description: tagline,
+    // Without it, the title of the site is written twice.
+    head: [{ tag: 'title', content: 'Graphene Term' }],
+    template: 'splash',
+    hero: {
+      tagline,
+      actions: [{ text: guide, link: guideLink(lang, 'README.md'), icon: 'right-arrow' }],
+    },
+  }}
+>
+  <div class="landing not-content">
+    <Screenshot lang={lang} scene="overview" alt={heroAlt} sizes="(min-width: 72rem) 68rem, 95vw" />
+
+    {
+      highlights.map((feature) => (
+        <section class="highlight">
+          <div class="words">
+            <h2>{feature.title}</h2>
+            <p>{feature.text}</p>
+            <a href={guideLink(lang, feature.page)} aria-label={`${learnMore}: ${feature.title}`}>
+              {learnMore} →
+            </a>
+          </div>
+          <Screenshot
+            lang={lang}
+            scene={feature.screenshot!.scene}
+            alt={feature.screenshot!.alt}
+            sizes="(min-width: 72rem) 42rem, (min-width: 50rem) 60vw, 95vw"
+          />
+        </section>
+      ))
+    }
+
+    <section>
+      <h2 class="more">{more}</h2>
+      <ul class="cards">
+        {
+          cards.map((feature) => (
+            <li>
+              <h3>
+                <a href={guideLink(lang, feature.page)}>{feature.title}</a>
+              </h3>
+              <p>{feature.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
+</StarlightPage>
+
+<style>
+  .landing {
+    display: flex;
+    flex-direction: column;
+    gap: 4rem;
+  }
+  h2 {
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-2xl);
+    line-height: var(--sl-line-height-headings);
+  }
+  p {
+    color: var(--sl-color-gray-2);
+  }
+  .highlight {
+    display: grid;
+    gap: 1.5rem;
+    align-items: center;
+  }
+  .words {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .words a {
+    color: var(--sl-color-text-accent);
+  }
+  @media (min-width: 50rem) {
+    .highlight {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      gap: 2.5rem;
+    }
+    /* Every other capture on the left. */
+    .highlight:nth-of-type(even) {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+    .highlight:nth-of-type(even) .words {
+      order: 1;
+    }
+  }
+  .more {
+    margin-bottom: 1.5rem;
+    text-align: center;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: 1rem;
+    padding: 0;
+    list-style: none;
+  }
+  .cards li {
+    position: relative;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.75rem;
+    padding: 1.25rem;
+  }
+  .cards li:hover,
+  .cards li:focus-within {
+    border-color: var(--sl-color-text-accent);
+  }
+  h3 {
+    margin-bottom: 0.5rem;
+    font-size: var(--sl-text-lg);
+    line-height: var(--sl-line-height-headings);
+  }
+  h3 a {
+    color: var(--sl-color-white);
+    text-decoration: none;
+  }
+  /* The whole card leads to the page. */
+  h3 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+</style>

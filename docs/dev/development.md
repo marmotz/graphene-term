@@ -81,8 +81,14 @@ guide goes to GitHub at the tag of the version of `Cargo.toml`. The sidebar foll
 `##` sections of each `README.md`, which must list every page, the same ones in the five
 languages. `npm run dev` does not watch `docs/`: run `npm run sync` after a change.
 
-English is served from the root (`/docs/`), the other languages from `/<lang>/docs/`. The
-home pages are the `index.md` files of `site/src/content/docs/`.
+English is served from the root (`/docs/`), the other languages from `/<lang>/docs/`.
+
+The landing pages (`/` and `/<lang>/`) are the site's own content, in
+`site/src/content/landing/<lang>.yaml`, checked against the schema of
+`site/src/content.config.ts`: a feature with a `screenshot` gets a section with the capture,
+the others a card, and each one links a page of the guide. The five files hold the same
+features in the same order (`npm test`), and the anchors are those of each language. The
+captures follow the theme of the page, and a language which has none shows the English one.
 
 `site/scripts/check-links.mjs` fails the build on a link to a missing page or anchor, so a
 heading renamed in `docs/` must be renamed in the links to it. The CI job `site` runs the

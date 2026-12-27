@@ -48,7 +48,9 @@ sur une page ou une ancre absente.
 
 Contenu propre au site, court : `site/src/content/landing/<lang>.yaml` (accroche, liste
 des fonctionnalités avec titre, texte, capture, page de doc), validé par un schéma. Un
-test Node vérifie que les 5 fichiers ont les mêmes entrées.
+test Node vérifie que les 5 fichiers ont les mêmes entrées. La capture `overview` ouvre
+la page ; une fonctionnalité avec capture a sa section, les autres une carte. Les pages
+`/` et `/<lang>/` sont dans `site/src/pages/`, au gabarit `StarlightPage`.
 
 `AGENTS.md`, section « Documentation » : ajouter que tout ajout, modification ou
 suppression d'une fonctionnalité mise en avant met à jour ces 5 fichiers, avec la même

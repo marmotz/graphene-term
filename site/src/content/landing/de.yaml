@@ -1,0 +1,63 @@
+tagline: Ein GPU-beschleunigter Terminalemulator für Linux und macOS, mit Befehlsblöcken, einer mit der Maus bedienbaren Eingabezeile, Tabs und geteilten Bereichen.
+guide: Benutzerhandbuch lesen
+learnMore: Mehr erfahren
+more: Außerdem
+heroAlt: Graphene Term mit zwei geteilten Bereichen, jeder Befehl und seine Ausgabe in einem Block zusammengefasst.
+features:
+  - id: structured-view
+    title: Ausgaben als Bäume und Tabellen lesen
+    text: Zeigen Sie eine JSON-, YAML-, TOML-, CSV- oder in Spalten ausgerichtete Ausgabe als Baum oder Tabelle in ihrem Block an, dann einklappen, sortieren, filtern und kopieren.
+    screenshot:
+      scene: structured
+      alt: Eine JSON-Datei als einklappbarer Baum im Block ihres Befehls.
+    page: command-blocks.md#strukturierte-ansicht
+  - id: command-palette
+    title: Jede Aktion mit wenigen Tasten
+    text: Die Befehlspalette durchsucht Aktionen, Tabs und Bereiche unscharf, zeigt ihre Tastenkürzel und erklärt die ausgewählte Aktion.
+    screenshot:
+      scene: palette
+      alt: Die über dem Terminal geöffnete Befehlspalette mit Aktionen und ihren Tastenkürzeln.
+    page: tabs-and-panes.md#befehlspalette
+  - id: themes
+    title: Nach Ihrem Geschmack, ohne eine Datei zu bearbeiten
+    text: Ein Einstellungsfenster mit Suchfeld, acht mitgelieferte Designs, ein Design-Editor und Designs, die dem hellen oder dunklen Modus des Systems folgen.
+    screenshot:
+      scene: settings
+      alt: Das Einstellungsfenster im Abschnitt der Designs, mit dem Design-Editor.
+    page: themes.md
+  - id: command-blocks
+    title: Befehlsblöcke
+    text: Jeder Befehl und seine Ausgabe bilden einen Block mit Exit-Status. Auswählen, kopieren, einklappen, markieren, exportieren und durchsuchen.
+    page: command-blocks.md
+  - id: prompt-editor
+    title: Eine Eingabezeile wie ein Editor
+    text: Klicken Sie, um den Cursor zu setzen, markieren Sie mit der Maus oder mit Umschalt und den Pfeiltasten und nutzen Sie die Kürzel eines Texteditors.
+    page: input-editor.md
+  - id: tabs-and-panes
+    title: Tabs und geteilte Bereiche
+    text: Ordnen Sie Bereiche mit der Maus neu an, vergrößern Sie einen oder tippen Sie in mehrere gleichzeitig.
+    page: tabs-and-panes.md
+  - id: persistence
+    title: Programme, die das Fenster überleben
+    text: Schließen Sie das Fenster oder lassen Sie es abstürzen, der nächste Start öffnet es wieder mit Bildschirmen, Verlauf und Befehlsblöcken.
+    page: tabs-and-panes.md#schließen-und-bestätigung
+  - id: ssh
+    title: Blöcke über SSH
+    text: Behalten Sie Befehlsblöcke und den Eingabeeditor auf einem entfernten Rechner, ohne dort etwas zu installieren.
+    page: command-blocks.md#ssh-sitzungen
+  - id: profiles-and-layouts
+    title: Profile und Layouts
+    text: Benennen Sie Befehl, Verzeichnis und Farben eines Bereichs und öffnen Sie eine ganze Anordnung von Tabs und Bereichen mit einem Klick.
+    page: profiles-and-layouts.md
+  - id: tmux
+    title: tmux-Sitzungen
+    text: Starten Sie tmux -CC, und die Fenster und Bereiche der Sitzung werden zu Tabs und Bereichen von Graphene.
+    page: tmux.md
+  - id: remote-control
+    title: Fernsteuerung
+    text: Öffnen Sie Tabs, teilen Sie Bereiche, geben Sie Text ein und lesen Sie deren Ausgabe über die Befehlszeile oder ein Skript.
+    page: remote-control.md
+  - id: assistant
+    title: Ein KI-Assistent, wenn Sie möchten
+    text: Standardmäßig ausgeschaltet. Fragen Sie das Modell Ihrer Wahl zu Ihren Befehlen; was an einen externen Anbieter geht, sehen Sie vorher, mit verdeckten Geheimnissen.
+    page: assistant.md

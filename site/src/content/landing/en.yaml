@@ -1,0 +1,65 @@
+# Presentation content of the landing page. The five files hold the same entries, in the
+# same order: test/landing.test.mjs checks it.
+tagline: A GPU-accelerated terminal emulator for Linux and macOS, with command blocks, a mouse-friendly prompt, tabs and split panes.
+guide: Read the user guide
+learnMore: Learn more
+more: And also
+heroAlt: Graphene Term with two split panes, each command and its output grouped in a block.
+features:
+  - id: structured-view
+    title: Read outputs as trees and tables
+    text: Show JSON, YAML, TOML, CSV or column aligned output as a tree or a table inside its block, then fold, sort, filter and copy it.
+    screenshot:
+      scene: structured
+      alt: A JSON file shown as a foldable tree inside its command block.
+    page: command-blocks.md#structured-view
+  - id: command-palette
+    title: Every action a few keys away
+    text: The command palette searches all actions, tabs and panes with fuzzy matching, shows their shortcuts and explains the selected one.
+    screenshot:
+      scene: palette
+      alt: The command palette open over the terminal, listing actions and their shortcuts.
+    page: tabs-and-panes.md#command-palette
+  - id: themes
+    title: Make it yours, without editing a file
+    text: A settings window with a search field, eight built-in themes, a theme editor and themes that follow the light or dark mode of your system.
+    screenshot:
+      scene: settings
+      alt: The settings window on the theme section, with the theme editor.
+    page: themes.md
+  - id: command-blocks
+    title: Command blocks
+    text: Each command and its output form a block with its exit status. Select, copy, fold, bookmark, export and search them.
+    page: command-blocks.md
+  - id: prompt-editor
+    title: A prompt that works like an editor
+    text: Click to move the cursor, select with the mouse or Shift and the arrows, and use the shortcuts of a text editor.
+    page: input-editor.md
+  - id: tabs-and-panes
+    title: Tabs and split panes
+    text: Drag panes to rearrange them, zoom one, or type in several at once.
+    page: tabs-and-panes.md
+  - id: persistence
+    title: Programs that outlive the window
+    text: Close the window or let it crash, the next launch opens it again with its screens, scrollback and command blocks.
+    page: tabs-and-panes.md#closing-and-confirmation
+  - id: ssh
+    title: Blocks over SSH
+    text: Keep command blocks and the prompt editor on a remote host, with nothing to install on it.
+    page: command-blocks.md#ssh-sessions
+  - id: profiles-and-layouts
+    title: Profiles and layouts
+    text: Name the command, directory and colors of a pane, and open a whole arrangement of tabs and splits in one click.
+    page: profiles-and-layouts.md
+  - id: tmux
+    title: tmux sessions
+    text: Run tmux -CC and the windows and panes of the session become tabs and panes of Graphene.
+    page: tmux.md
+  - id: remote-control
+    title: Remote control
+    text: Open tabs, split panes, type text and read their output from the command line or a script.
+    page: remote-control.md
+  - id: assistant
+    title: AI assistant, if you want one
+    text: Off by default. Ask about your commands with the model you choose; what goes to a remote provider is previewed with secrets masked.
+    page: assistant.md
