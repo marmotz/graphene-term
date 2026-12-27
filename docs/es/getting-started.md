@@ -4,6 +4,8 @@
 
 # Primeros pasos
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 ## Primer inicio
 
 Inicie **Graphene Term** desde el menú de aplicaciones, o ejecute `graphene` desde otro

@@ -4,6 +4,8 @@
 
 # Auswahl und Zwischenablage
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 - [Mit der Maus auswählen](#mit-der-maus-auswählen)
 - [Kopieren](#kopieren)
 - [Was kopiert wird](#was-kopiert-wird)

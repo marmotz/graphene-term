@@ -8,6 +8,8 @@ Al prompt della shell, Graphene ti permette di modificare la riga di comando com
 editor di testo: fai clic per spostare il cursore, seleziona con la tastiera,
 sostituisci una selezione digitando.
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 - [Quando è disponibile](#quando-è-disponibile)
 - [Scorciatoie al prompt](#scorciatoie-al-prompt)
 - [Selezionare e sostituire](#selezionare-e-sostituire)

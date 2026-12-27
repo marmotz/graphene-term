@@ -2,6 +2,8 @@
 
 # Premiers pas
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 ## Premier lancement
 
 Lancez **Graphene Term** depuis le menu des applications, ou tapez `graphene` dans un

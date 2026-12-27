@@ -7,6 +7,8 @@ Graphene fonctionne sans aucune configuration. Pour la modifier, utilisez la
 configuration à la main : les deux écrivent le même fichier, et chaque changement
 s'applique aussitôt à la fenêtre ouverte.
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 - [Emplacement des fichiers](#emplacement-des-fichiers)
 - [Le fichier de configuration](#le-fichier-de-configuration)
 - [Rechargement à chaud et erreurs](#rechargement-à-chaud-et-erreurs)

@@ -4,6 +4,8 @@
 
 A window holds tabs, and each tab can be split into panes, each running its own shell.
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 - [Tabs](#tabs)
 - [Panes](#panes)
 - [Pane title bar](#pane-title-bar)

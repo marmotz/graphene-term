@@ -4,6 +4,8 @@
 
 # Selección y portapapeles
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 - [Seleccionar con el ratón](#seleccionar-con-el-ratón)
 - [Copiar](#copiar)
 - [Qué se copia](#qué-se-copia)

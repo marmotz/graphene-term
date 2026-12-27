@@ -192,8 +192,8 @@ src/
                      committed text to the input targets (pure)
     input_editor.rs  rich input editor: rich mode, prompt shortcuts, private key sequences, buffer
                      distance, click moves, keyboard selection, selection replacement (pure)
-    keybindings.rs   default shortcut table, [keybindings] overrides, key event lookup, labels, launches
-                     (pure)
+    keybindings.rs   default shortcut tables (Linux, macOS), [keybindings] overrides, key event
+                     lookup, labels, launches (pure)
     keyboard_protocol.rs  key -> bytes encoding: kitty keyboard protocol, xterm modifyOtherKeys,
                           legacy xterm (pure)
     line_edit.rs     single-line editor of the fields drawn by Graphene (caret, selection, word
@@ -201,6 +201,7 @@ src/
     mouse.rs         mouse, focus and alternate scroll encoding, mouse routing between app and
                      Graphene (pure)
     physical_keys.rs letter named by a physical key, whatever the layout types with it (pure)
+    platform.rs      `Platform` (Linux, macOS): whose keyboard conventions apply, passed as a value
   mux/
     mod.rs           multiplexing: programs kept alive by a per-user server
     client.rs        window connection to the server: connect or start it (double fork + setsid),

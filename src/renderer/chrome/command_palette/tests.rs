@@ -1,4 +1,5 @@
 use crate::i18n::ActionMsg;
+use crate::input::platform::Platform;
 use std::collections::BTreeMap;
 
 use super::*;
@@ -44,6 +45,20 @@ fn typed(palette: &mut CommandPalette, text: &str) {
 
 fn named(palette: &mut CommandPalette, key: NamedKey) -> Option<Outcome> {
     palette.key(&Key::Named(key), None, ModifiersState::empty())
+}
+
+/// The table of Linux, with `config` applied, so the tests hold on macOS too.
+fn linux_table(config: &std::collections::BTreeMap<String, String>) -> Keybindings {
+    Keybindings::for_platform(Platform::Linux, config, &Default::default())
+}
+
+fn linux_keys(entries: &[(&str, &str)]) -> Keybindings {
+    linux_table(
+        &entries
+            .iter()
+            .map(|&(key, action)| (key.to_owned(), action.to_owned()))
+            .collect(),
+    )
 }
 
 #[test]
@@ -479,7 +494,7 @@ fn entries_list_actions_then_tabs_and_their_panes() {
         geometry(),
         &context(),
         Lang::EnUs,
-        &Keybindings::default(),
+        &linux_keys(&[]),
         &[],
         None,
     );

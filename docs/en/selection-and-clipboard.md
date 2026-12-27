@@ -2,6 +2,8 @@
 
 # Selection and clipboard
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 - [Selecting with the mouse](#selecting-with-the-mouse)
 - [Copying](#copying)
 - [What gets copied](#what-gets-copied)

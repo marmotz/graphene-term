@@ -4,6 +4,8 @@
 
 # Selezione e appunti
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 - [Selezionare con il mouse](#selezionare-con-il-mouse)
 - [Copiare](#copiare)
 - [Cosa viene copiato](#cosa-viene-copiato)

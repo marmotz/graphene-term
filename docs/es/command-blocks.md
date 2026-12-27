@@ -8,6 +8,8 @@ Con zsh, bash o fish, Graphene agrupa cada comando y su salida en un **bloque**:
 tarjeta con una barra de color que indica si el comando tuvo éxito, y que puede
 seleccionar, copiar y plegar.
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 - [Integración con el shell](#integración-con-el-shell)
 - [Sesiones SSH](#sesiones-ssh)
 - [Bloques](#bloques)

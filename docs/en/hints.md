@@ -5,6 +5,8 @@
 The hint mode labels the URLs, file paths, identifiers and numbers shown on screen, so that you can
 copy, open or insert one without the mouse.
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 ## Entering the mode
 
 Press `Ctrl+Shift+Space`, or choose **Label the targets on screen** in the

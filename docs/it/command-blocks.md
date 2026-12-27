@@ -8,6 +8,8 @@ Con zsh, bash o fish, Graphene raggruppa ogni comando e il suo output in un **bl
 una card con una barra colorata che mostra se il comando è riuscito, e che puoi
 selezionare, copiare e comprimere.
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 - [Integrazione con la shell](#integrazione-con-la-shell)
 - [Sessioni SSH](#sessioni-ssh)
 - [Blocchi](#blocchi)

@@ -2,6 +2,8 @@
 
 # Sélection et presse-papiers
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 - [Sélectionner à la souris](#sélectionner-à-la-souris)
 - [Copier](#copier)
 - [Ce qui est copié](#ce-qui-est-copié)

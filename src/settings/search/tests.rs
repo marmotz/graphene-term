@@ -1,5 +1,6 @@
 use super::*;
 use crate::config::Config;
+use crate::input::platform::Platform;
 use crate::settings::model::LoadErrors;
 use crate::theme::appearance::Appearance;
 
@@ -8,6 +9,7 @@ fn model(text: &str) -> SettingsModel {
     let (config, errors) = Config::parse(text, &Config::default(), file);
     assert_eq!(errors, vec![]);
     SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark)
+        .with_platform(Platform::Linux)
 }
 
 fn search(model: &SettingsModel, lang: Lang, typed: &str) -> Matches {

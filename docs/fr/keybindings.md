@@ -4,10 +4,11 @@
 
 Chaque action ci-dessous a un raccourci par défaut, et chaque raccourci peut être
 modifié. La [palette de commandes](tabs-and-panes.md#palette-de-commandes)
-(`Ctrl+Shift+P`) liste toutes les actions avec leur raccourci actuel. Les raccourcis
-sont les mêmes sous Linux et macOS (avec `Ctrl`, pas `Cmd`).
+(`Ctrl+Shift+P`) liste toutes les actions avec leur raccourci actuel. Linux utilise `Ctrl`,
+macOS utilise `Cmd` : voir [Raccourcis macOS](#raccourcis-macos).
 
 - [Raccourcis par défaut](#raccourcis-par-défaut)
+- [Raccourcis macOS](#raccourcis-macos)
 - [Champs de texte](#champs-de-texte)
 - [Aide-mémoire](#aide-mémoire)
 - [Modifier les raccourcis](#modifier-les-raccourcis)
@@ -26,6 +27,8 @@ Les touches sont écrites comme dans le fichier de configuration : `Shift` pour 
 `Insert` pour Inser, `Escape` pour Échap, `Enter` pour Entrée.
 
 ## Raccourcis par défaut
+
+Ce sont les raccourcis de Linux ; macOS a [les siens](#raccourcis-macos).
 
 ### Presse-papiers
 
@@ -125,6 +128,44 @@ disposition (en AZERTY aussi, sans `Shift`). `Ctrl+0` et `Ctrl+Shift+0` aussi ; 
 | `Ctrl+Shift+?`  | [Aide-mémoire des raccourcis](#aide-mémoire) |
 | `Ctrl+Shift+Q`  | Quitter Graphene           |
 
+## Raccourcis macOS
+
+Sous macOS, les raccourcis `Cmd` remplacent ceux avec `Ctrl` : les touches `Ctrl` libérées vont au programme qui tourne dans le terminal. Dans `keybindings.toml`, ils s'écrivent avec `Cmd` (`Cmd+Shift+P`) ; vous pouvez y remettre les raccourcis `Ctrl`. `Cmd` désigne la touche Commande et `Alt` la touche Option. `Copy`, `Paste`, `Shift+Insert` et les touches de défilement sont conservés.
+
+| Touches | Action |
+|---|---|
+| `Cmd+C`, `Copy` | Copier la sélection dans le presse-papiers |
+| `Cmd+V`, `Shift+Insert`, `Paste` | Coller |
+| `Cmd+Shift+Space` | Étiqueter les cibles à l'écran ([hints](hints.md)) |
+| `Shift+PageUp` / `Shift+PageDown`, `Shift+Home` / `Shift+End` | Défiler d'une page, ou aller en haut / en bas de l'historique |
+| `Cmd+=` / `Cmd++`, `Cmd+-` / `Cmd+_` | Agrandir / réduire la police du pane actif |
+| `Cmd+0`, `Cmd+Shift+0` | Pane actif / tous les panes à la taille configurée |
+| `Cmd+Shift+Up` / `Cmd+Shift+Down` | Sélectionner le bloc de commande précédent / suivant |
+| `Cmd+Alt+C`, `Cmd+Alt+O` | Copier la commande / la sortie des blocs |
+| `Cmd+Alt+S` | Exporter les blocs |
+| `Cmd+Shift+Z`, `Cmd+Alt+Z` | Replier / déplier les blocs, ou tous les blocs terminés |
+| `Cmd+Shift+M`, `Cmd+Alt+B` | Marquer un bloc ; lister les blocs marqués |
+| `Cmd+Shift+Alt+Up` / `Cmd+Shift+Alt+Down` | Sélectionner le bloc marqué précédent / suivant |
+| `Cmd+Shift+J` | Vue structurée d'un bloc, ou son texte |
+| `Cmd+F` | Rechercher dans l'historique |
+| `Cmd+D`, `Cmd+Shift+D` | Diviser le pane, nouveau pane à droite / en dessous |
+| `Cmd+W`, `Cmd+Alt+W` | Fermer le pane / l'onglet |
+| `Cmd+Alt+Left` / `Right` / `Up` / `Down` | Donner le focus au pane dans cette direction |
+| `Ctrl+Cmd+Left` / `Right` / `Up` / `Down` | Redimensionner le pane vers cette direction |
+| `Cmd+]` / `Cmd+[` | Pane suivant / précédent |
+| `Cmd+Shift+Enter` | Zoomer le pane sur tout l'onglet, ou revenir |
+| `Cmd+Alt+I` | Diffuser la saisie à tous les panes de l'onglet, ou arrêter |
+| `Cmd+T` | Nouvel onglet |
+| `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+Tab` / `Ctrl+Shift+Tab` | Onglet suivant / précédent |
+| `Cmd+1` ... `Cmd+9` | Aller à l'onglet 1 à 9 |
+| `Cmd+Shift+P`, `Cmd+Shift+S` | Palette de commandes ; [snippets](snippets.md) |
+| `Cmd+,` | Onglet des paramètres |
+| `Cmd+Shift+F1`, `Cmd+?` | Panneau d'aide ; aide-mémoire des raccourcis |
+| `Cmd+Shift+A` | Panneau de l'assistant, s'il est activé |
+| `Cmd+Q` | Quitter Graphene |
+
+`Cmd+H` et `Cmd+Alt+H` appartiennent au menu d'application de macOS. `Cmd+1` à `Cmd+9` et `Cmd+0` utilisent la rangée des chiffres quelle que soit la disposition. Les touches des [champs de texte](#champs-de-texte), de l'[éditeur de saisie](input-editor.md) et les gestes à la souris sont les mêmes que sous Linux.
+
 ## Champs de texte
 
 Le champ de la [palette de commandes](tabs-and-panes.md#palette-de-commandes), celui de
@@ -143,6 +184,8 @@ sélectionné dans le champ.
 - `Ctrl+C`, `Ctrl+X`, `Ctrl+V` et vos raccourcis de copie et de collage (`Ctrl+Shift+C`,
   `Ctrl+Shift+V`) copient, coupent et collent. Sans sélection, copier et couper laissent
   le presse-papiers tel quel.
+
+Sous macOS, les raccourcis de copie et de collage sont `Cmd+C` et `Cmd+V`.
 
 ## Aide-mémoire
 
@@ -164,6 +207,8 @@ raccourci l'indique : lancez-la depuis la palette de commandes.
 
 `Ctrl+Shift+?` s'écrit `Ctrl+?` dans `keybindings.toml` et dans la palette de commandes :
 `Shift` sert à taper `?` (`Shift+/` en QWERTY, `Shift+,` en AZERTY).
+
+Sous macOS, l'aide-mémoire s'ouvre avec `Cmd+?`.
 
 ## Modifier les raccourcis
 
@@ -220,7 +265,7 @@ voir [Profils et layouts](profiles-and-layouts.md#raccourcis-palette-et-menu).
 Un raccourci est composé de zéro, un ou plusieurs modificateurs reliés par `+`, puis
 d'une touche :
 
-- **Modificateurs** : `Ctrl`, `Shift`, `Alt`, `Super`.
+- **Modificateurs** : `Ctrl`, `Shift`, `Alt`, `Super` (`Cmd` en est un autre nom : la touche Commande sous macOS).
 - **Touche** : un caractère (`T`, `5`, `,`, `+`), ou un nom de touche :
   `Left`, `Right`, `Up`, `Down`, `PageUp`, `PageDown`, `Home`, `End`, `Insert`,
   `Delete`, `Backspace`, `Tab`, `Enter`, `Escape`, `Space`, `F1` à `F24`, `Copy`,
@@ -233,7 +278,7 @@ Règles :
 - Pour un caractère autre qu'une lettre, `Shift` est ignoré, car votre disposition de
   clavier l'utilise déjà pour taper ce caractère : écrivez `"Ctrl++"`, pas
   `"Ctrl+Shift+="`.
-- `Alt` + un chiffre correspond à la rangée des chiffres quelle que soit la disposition
+- `Alt` ou `Cmd` (`Super`) + un chiffre correspond à la rangée des chiffres quelle que soit la disposition
   du clavier.
 - Avec une disposition sans lettres latines (cyrillique, grec...), un raccourci avec
   une lettre correspond à la touche où se trouve cette lettre sur un clavier américain.

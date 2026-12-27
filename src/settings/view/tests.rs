@@ -2,6 +2,7 @@ use super::*;
 use crate::config::OpenMode;
 use crate::i18n::ActionMsg;
 use crate::i18n::AiText;
+use crate::input::platform::Platform;
 use crate::platform::keychain::KeychainError;
 use crate::settings::assistant::Reply;
 
@@ -31,6 +32,7 @@ fn model(text: &str) -> SettingsModel {
         None,
         Appearance::Dark,
     )
+    .with_platform(Platform::Linux)
 }
 
 fn letter(c: &str, code: KeyCode) -> (Key, PhysicalKey) {
@@ -48,6 +50,7 @@ fn model_with_keys(entries: &str) -> SettingsModel {
         ..Config::default()
     };
     SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark)
+        .with_platform(Platform::Linux)
 }
 
 const CTRL_ALT: ModifiersState = ModifiersState::CONTROL.union(ModifiersState::ALT);
@@ -1095,6 +1098,7 @@ fn model_with_keybindings(keybindings: &str) -> SettingsModel {
         None,
         Appearance::Dark,
     )
+    .with_platform(Platform::Linux)
 }
 
 #[test]

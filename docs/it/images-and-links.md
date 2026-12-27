@@ -4,6 +4,8 @@
 
 # Immagini e link
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 - [Immagini nel terminale](#immagini-nel-terminale)
 - [Link cliccabili](#link-cliccabili)
 - [Percorsi di file](#percorsi-di-file)

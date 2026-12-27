@@ -1,3 +1,4 @@
+use crate::input::platform::Platform;
 use std::path::Path;
 
 use super::*;
@@ -121,15 +122,35 @@ fn a_file_with_a_provider_gets_the_assistant_options_once() {
 
 #[test]
 fn keybindings_completion_adds_documentation_and_default_shortcuts() {
-    let completed = complete_keybindings_defaults("").unwrap().unwrap();
-    for documentation in keybinding_documentation() {
-        assert!(completed.contains(&format!("## {documentation}\n")));
+    for platform in [Platform::Linux, Platform::Mac] {
+        let completed = complete_keybindings_for(platform, "").unwrap().unwrap();
+        for documentation in keybinding_documentation() {
+            assert!(completed.contains(&format!("## {documentation}\n")));
+        }
+        assert_eq!(completed.matches("[keybindings]").count(), 1);
+        for (key, action) in crate::input::keybindings::defaults(platform) {
+            assert!(completed.contains(&format!("# {key:?} = {:?}\n", action.id())));
+        }
+        assert_eq!(
+            complete_keybindings_for(platform, &completed).unwrap(),
+            None
+        );
     }
-    assert_eq!(completed.matches("[keybindings]").count(), 1);
-    for (key, action) in crate::input::keybindings::defaults() {
-        assert!(completed.contains(&format!("# {key:?} = {:?}\n", action.id())));
-    }
-    assert_eq!(complete_keybindings_defaults(&completed).unwrap(), None);
+}
+
+#[test]
+fn the_commented_shortcuts_follow_the_platform() {
+    let linux = complete_keybindings_for(Platform::Linux, "")
+        .unwrap()
+        .unwrap();
+    let mac = complete_keybindings_for(Platform::Mac, "")
+        .unwrap()
+        .unwrap();
+
+    assert!(linux.contains("# \"Ctrl+Shift+T\" = \"new_tab\"\n"));
+    assert!(!linux.contains("\"Cmd+T\""));
+    assert!(mac.contains("# \"Cmd+T\" = \"new_tab\"\n"));
+    assert!(!mac.contains("\"Ctrl+Shift+T\" = \"new_tab\""));
 }
 
 #[test]
@@ -153,14 +174,19 @@ fn default_keybindings_text_is_complete_with_an_active_header() {
 fn keybindings_completion_keeps_user_shortcuts_and_adds_missing_documentation() {
     let original =
         "# mine\n[keybindings]\n\"Ctrl+Alt+T\" = \"new_tab\"\n\"Ctrl+Shift+C\" = \"none\"\n";
-    let updated = complete_keybindings_defaults(original).unwrap().unwrap();
+    let updated = complete_keybindings_for(Platform::Linux, original)
+        .unwrap()
+        .unwrap();
     assert!(updated.starts_with("# mine\n[keybindings]\n## Each string shortcut key maps"));
     assert!(updated.contains("\"Ctrl+Alt+T\" = \"new_tab\"\n"));
     // An active shortcut is not repeated as a commented default.
     assert!(!updated.contains("# \"Ctrl+Shift+C\" = \"copy\""));
     assert!(updated.contains("# \"Ctrl+Shift+V\" = \"paste\""));
     assert_eq!(updated.matches("## Allowed actions:").count(), 1);
-    assert_eq!(complete_keybindings_defaults(&updated).unwrap(), None);
+    assert_eq!(
+        complete_keybindings_for(Platform::Linux, &updated).unwrap(),
+        None
+    );
 }
 
 #[test]

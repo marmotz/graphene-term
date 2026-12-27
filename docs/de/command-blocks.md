@@ -8,6 +8,8 @@ Mit zsh, bash oder fish fasst Graphene jeden Befehl und seine Ausgabe zu einem
 **Block** zusammen: einer Karte mit einem farbigen Balken, der zeigt, ob der Befehl
 erfolgreich war, und die Sie auswählen, kopieren und einklappen können.
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 - [Shell-Integration](#shell-integration)
 - [SSH-Sitzungen](#ssh-sitzungen)
 - [Blöcke](#blöcke)

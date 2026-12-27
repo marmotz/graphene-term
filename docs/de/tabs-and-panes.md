@@ -7,6 +7,8 @@
 Ein Fenster enthält Tabs, und jeder Tab kann in Bereiche geteilt werden, jeder mit
 seiner eigenen Shell.
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 - [Tabs](#tabs)
 - [Bereiche](#bereiche)
 - [Titelleiste des Bereichs](#titelleiste-des-bereichs)

@@ -8,6 +8,8 @@ En el prompt del shell, Graphene le permite editar la línea de comandos como en
 editor de texto: haga clic para mover el cursor, seleccione con el teclado, sustituya
 una selección escribiendo.
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 - [Cuándo está disponible](#cuándo-está-disponible)
 - [Atajos en el prompt](#atajos-en-el-prompt)
 - [Seleccionar y reemplazar](#seleccionar-y-reemplazar)

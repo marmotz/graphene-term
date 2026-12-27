@@ -8,6 +8,8 @@ La sezione **Snippets** della [scheda delle impostazioni](configuration.md#sched
 crea e modifica i file degli [snippet](snippets.md), senza scrivere TOML a mano. Aprila
 con `Ctrl+,`, poi fai clic su **Snippets** nella barra laterale.
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 - [La posizione](#la-posizione)
 - [Aggiungere posizioni](#aggiungere-posizioni)
 - [Categorie e snippet](#categorie-e-snippet)

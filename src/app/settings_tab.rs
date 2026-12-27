@@ -8,6 +8,7 @@ use winit::keyboard::{ModifiersState, NamedKey};
 
 use crate::input::Action;
 use crate::input::keybindings::{KeyId, Shortcut};
+use crate::input::platform::event_shortcut_key;
 use crate::renderer::chrome::command_palette::Command;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::settings::SettingsTab;
@@ -221,12 +222,13 @@ impl Session {
         if key.state != ElementState::Pressed || self.overlay.is_some() || !self.settings_shown() {
             return None;
         }
+        let shortcut_key = event_shortcut_key(key, self.modifiers);
         let action = self
             .keybindings
-            .action(&key.logical_key, key.physical_key, self.modifiers);
+            .action(&shortcut_key, key.physical_key, self.modifiers);
         let capturing = self.settings.as_ref().is_some_and(SettingsTab::capturing);
         let field_edit = self.egui.as_ref().is_some_and(EguiLayer::text_edit_focused)
-            && Shortcut::from_event(&key.logical_key, key.physical_key, self.modifiers)
+            && Shortcut::from_event(&shortcut_key, key.physical_key, self.modifiers)
                 .is_some_and(|shortcut| edits_text(shortcut.key(), shortcut.mods()));
         window_shortcut(action, capturing, field_edit)
     }

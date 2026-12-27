@@ -6,10 +6,11 @@
 
 Jede Aktion unten hat ein Standard-Tastenkürzel, und jedes Tastenkürzel kann geändert
 werden. Die [Befehlspalette](tabs-and-panes.md#befehlspalette) (`Ctrl+Shift+P`) listet
-alle Aktionen mit ihrem aktuellen Tastenkürzel auf. Unter Linux und macOS gelten
-dieselben Tastenkürzel (mit `Ctrl`, nicht `Cmd`).
+alle Aktionen mit ihrem aktuellen Tastenkürzel auf. Linux verwendet `Ctrl`,
+macOS verwendet `Cmd`: siehe [Tastenkürzel unter macOS](#tastenkürzel-unter-macos).
 
 - [Standard-Tastenkürzel](#standard-tastenkürzel)
+- [Tastenkürzel unter macOS](#tastenkürzel-unter-macos)
 - [Textfelder](#textfelder)
 - [Spickzettel](#spickzettel)
 - [Tastenkürzel ändern](#tastenkürzel-ändern)
@@ -24,6 +25,8 @@ Seite [Eingabeeditor](input-editor.md); Mausgesten stehen auf den Seiten der jew
 Funktion.
 
 ## Standard-Tastenkürzel
+
+Dies sind die Tastenkürzel unter Linux; macOS hat [eigene](#tastenkürzel-unter-macos).
 
 ### Zwischenablage
 
@@ -123,6 +126,44 @@ Ziffern des Ziffernblocks dieselben Tastenkürzel wie die Ziffernreihe.
 | `Ctrl+Shift+?`  | [Spickzettel der Tastenkürzel](#spickzettel) |
 | `Ctrl+Shift+Q`  | Graphene beenden           |
 
+## Tastenkürzel unter macOS
+
+Unter macOS ersetzen die `Cmd`-Kürzel die `Ctrl`-Kürzel: Die freigewordenen `Ctrl`-Tasten gehen an das Programm im Terminal. In `keybindings.toml` werden sie mit `Cmd` geschrieben (`Cmd+Shift+P`); dort kannst du die `Ctrl`-Kürzel wiederherstellen. `Cmd` ist die Befehlstaste und `Alt` die Wahltaste. `Copy`, `Paste`, `Shift+Insert` und die Tasten zum Blättern bleiben.
+
+| Tasten | Aktion |
+|---|---|
+| `Cmd+C`, `Copy` | Die Auswahl in die Zwischenablage kopieren |
+| `Cmd+V`, `Shift+Insert`, `Paste` | Einfügen |
+| `Cmd+Shift+Space` | Die Ziele auf dem Bildschirm beschriften ([Hints](hints.md)) |
+| `Shift+PageUp` / `Shift+PageDown`, `Shift+Home` / `Shift+End` | Eine Seite blättern oder zum Anfang / Ende des Verlaufs |
+| `Cmd+=` / `Cmd++`, `Cmd+-` / `Cmd+_` | Größere / kleinere Schrift im aktiven Bereich |
+| `Cmd+0`, `Cmd+Shift+0` | Aktiven Bereich / alle Bereiche auf die eingestellte Schriftgröße |
+| `Cmd+Shift+Up` / `Cmd+Shift+Down` | Vorherigen / nächsten Befehlsblock auswählen |
+| `Cmd+Alt+C`, `Cmd+Alt+O` | Befehl / Ausgabe der Blöcke kopieren |
+| `Cmd+Alt+S` | Die Blöcke exportieren |
+| `Cmd+Shift+Z`, `Cmd+Alt+Z` | Blöcke oder alle beendeten Blöcke ein- / ausklappen |
+| `Cmd+Shift+M`, `Cmd+Alt+B` | Block markieren; markierte Blöcke auflisten |
+| `Cmd+Shift+Alt+Up` / `Cmd+Shift+Alt+Down` | Vorherigen / nächsten markierten Block auswählen |
+| `Cmd+Shift+J` | Strukturierte Ansicht eines Blocks oder sein Text |
+| `Cmd+F` | Den Verlauf durchsuchen |
+| `Cmd+D`, `Cmd+Shift+D` | Bereich teilen, neuer Bereich rechts / unten |
+| `Cmd+W`, `Cmd+Alt+W` | Bereich / Tab schließen |
+| `Cmd+Alt+Left` / `Right` / `Up` / `Down` | Den Bereich in dieser Richtung fokussieren |
+| `Ctrl+Cmd+Left` / `Right` / `Up` / `Down` | Den Bereich in diese Richtung vergrößern |
+| `Cmd+]` / `Cmd+[` | Nächster / vorheriger Bereich |
+| `Cmd+Shift+Enter` | Bereich auf den ganzen Tab zoomen oder zurück |
+| `Cmd+Alt+I` | Eingabe an alle Bereiche des Tabs senden oder beenden |
+| `Cmd+T` | Neuer Tab |
+| `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+Tab` / `Ctrl+Shift+Tab` | Nächster / vorheriger Tab |
+| `Cmd+1` ... `Cmd+9` | Zu Tab 1 bis 9 gehen |
+| `Cmd+Shift+P`, `Cmd+Shift+S` | Befehlspalette; [Snippets](snippets.md) |
+| `Cmd+,` | Einstellungs-Tab |
+| `Cmd+Shift+F1`, `Cmd+?` | Hilfebereich; Spickzettel der Tastenkürzel |
+| `Cmd+Shift+A` | Assistentenbereich, wenn aktiviert |
+| `Cmd+Q` | Graphene beenden |
+
+`Cmd+H` und `Cmd+Alt+H` gehören zum Programmmenü von macOS. `Cmd+1` bis `Cmd+9` und `Cmd+0` verwenden auf jeder Belegung die Ziffernreihe. Die Tasten der [Textfelder](#textfelder), des [Eingabeeditors](input-editor.md) und die Mausgesten sind dieselben wie unter Linux.
+
 ## Textfelder
 
 Das Feld der [Befehlspalette](tabs-and-panes.md#befehlspalette), das des Fensters, das
@@ -142,6 +183,8 @@ Feld nichts markiert ist.
 - `Ctrl+C`, `Ctrl+X`, `Ctrl+V` und Ihre Tastenkürzel zum Kopieren und Einfügen
   (`Ctrl+Shift+C`, `Ctrl+Shift+V`) kopieren, schneiden aus und fügen ein. Ohne Markierung
   lassen Kopieren und Ausschneiden die Zwischenablage unverändert.
+
+Unter macOS sind `Cmd+C` und `Cmd+V` die Kürzel zum Kopieren und Einfügen.
 
 ## Spickzettel
 
@@ -165,6 +208,8 @@ Befehlspalette.
 
 `Ctrl+Shift+?` wird in `keybindings.toml` und in der Befehlspalette `Ctrl+?` geschrieben:
 `Shift` gehört zum Tippen von `?` (`Shift+/` in QWERTY, `Shift+,` in AZERTY).
+
+Unter macOS öffnet `Cmd+?` den Spickzettel.
 
 ## Tastenkürzel ändern
 
@@ -219,7 +264,7 @@ siehe [Profile und Layouts](profiles-and-layouts.md#tastenkürzel-palette-und-me
 Ein Tastenkürzel besteht aus null oder mehr mit `+` verbundenen Modifikatoren, dann
 einer Taste:
 
-- **Modifikatoren**: `Ctrl`, `Shift`, `Alt`, `Super`.
+- **Modifikatoren**: `Ctrl`, `Shift`, `Alt`, `Super` (`Cmd` ist ein anderer Name dafür: die Befehlstaste unter macOS).
 - **Taste**: ein Zeichen (`T`, `5`, `,`, `+`) oder ein Tastenname:
   `Left`, `Right`, `Up`, `Down`, `PageUp`, `PageDown`, `Home`, `End`, `Insert`,
   `Delete`, `Backspace`, `Tab`, `Enter`, `Escape`, `Space`, `F1` bis `F24`, `Copy`,
@@ -232,7 +277,7 @@ Regeln:
 - Bei einem Zeichen, das kein Buchstabe ist, wird `Shift` ignoriert, weil Ihre
   Tastaturbelegung es schon zum Tippen des Zeichens verwendet: Schreiben Sie
   `"Ctrl++"`, nicht `"Ctrl+Shift+="`.
-- `Alt` + eine Ziffer entspricht auf jeder Tastaturbelegung der Ziffernreihe.
+- `Alt` oder `Cmd` (`Super`) + eine Ziffer entspricht auf jeder Tastaturbelegung der Ziffernreihe.
 - Auf einer Tastaturbelegung ohne lateinische Buchstaben (Kyrillisch, Griechisch...)
   entspricht ein Buchstaben-Tastenkürzel der Taste, auf der dieser Buchstabe auf einer
   US-Tastatur liegt.

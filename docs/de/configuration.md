@@ -9,6 +9,8 @@ Graphene funktioniert ohne jede Konfiguration. Um sie zu ändern, verwenden Sie 
 Konfigurationsdatei von Hand: Beide schreiben dieselbe Datei, und jede Änderung gilt
 sofort für das offene Fenster.
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 - [Speicherorte der Dateien](#speicherorte-der-dateien)
 - [Die Konfigurationsdatei](#die-konfigurationsdatei)
 - [Live-Neuladen und Fehler](#live-neuladen-und-fehler)

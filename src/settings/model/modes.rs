@@ -111,7 +111,7 @@ impl SettingsModel {
         target: &Target,
         exit: bool,
     ) -> Vec<Change> {
-        let label = shortcut.label();
+        let label = shortcut.label_on(self.keybindings.platform());
         let mut changes = self.remove_mode_entries(name, shortcut, &label);
         if default_mode_binding(name, shortcut) == Some((target.clone(), exit)) {
             if self.has_mode_entry(name, &label) {
@@ -126,7 +126,7 @@ impl SettingsModel {
 
     /// Removes `shortcut` from the mode `name`: a default key is set to `"none"`.
     pub fn remove_mode_key(&self, name: &str, shortcut: Shortcut) -> Vec<Change> {
-        let label = shortcut.label();
+        let label = shortcut.label_on(self.keybindings.platform());
         let mut changes = self.remove_mode_entries(name, shortcut, &label);
         if default_mode_binding(name, shortcut).is_some() {
             let value = Value::Text(NONE_ACTION.to_owned());
@@ -190,7 +190,7 @@ impl SettingsModel {
 
     /// Makes `shortcut` enter the mode `name`, over what it runs.
     pub fn replace_mode_shortcut(&self, name: &str, shortcut: &KeySequence) -> Vec<Change> {
-        let label = shortcut.label();
+        let label = shortcut.label_on(self.keybindings.platform());
         let mut changes = self.remove_entries(shortcut, &label);
         let value = Value::Text(Target::SwitchMode(name.to_owned()).id());
         changes.push(Change::Set(super::keybinding(&label), value));
@@ -202,7 +202,7 @@ impl SettingsModel {
         if !self.mode_shortcuts(name).contains(shortcut) {
             return Vec::new();
         }
-        let label = shortcut.label();
+        let label = shortcut.label_on(self.keybindings.platform());
         let mut changes = self.remove_entries(shortcut, &label);
         if self.config.keybindings.contains_key(&label) {
             changes.push(Change::Remove(super::keybinding(&label)));

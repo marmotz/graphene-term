@@ -2,6 +2,8 @@
 
 # Images et liens
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 - [Images dans le terminal](#images-dans-le-terminal)
 - [Liens cliquables](#liens-cliquables)
 - [Chemins de fichiers](#chemins-de-fichiers)

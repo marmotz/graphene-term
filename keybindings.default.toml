@@ -1,5 +1,6 @@
 ## Each string shortcut key maps to one string action name. Keys use modifiers Ctrl, Shift, Alt, Super
 ## joined with "+", then a key name (PageUp, F5, Insert, Left...) or one character.
+## "Cmd" is another name for "Super", the Command key on macOS.
 ## Letters ignore case; Shift is ignored for other characters ("Ctrl++"). Alt+digit uses
 ## the digit row on any layout. "none" disables a shortcut and sends its key to the shell.
 ## Allowed actions: "none", "copy", "paste", "scroll_page_up", "scroll_page_down",

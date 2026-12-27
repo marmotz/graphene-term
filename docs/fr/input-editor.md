@@ -6,6 +6,8 @@
 un éditeur de texte : cliquer pour déplacer le curseur, sélectionner au clavier,
 remplacer une sélection en tapant.
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 - [Quand est-il disponible](#quand-est-il-disponible)
 - [Raccourcis à l'invite](#raccourcis-à-linvite)
 - [Sélectionner et remplacer](#sélectionner-et-remplacer)

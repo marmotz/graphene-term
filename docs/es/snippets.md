@@ -8,6 +8,8 @@ Un snippet es un comando que se guarda una vez y se inserta en el prompt cada ve
 falta, desde la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos). Los snippets
 son simples archivos TOML, globales o guardados junto a un proyecto.
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 - [Insertar un snippet](#insertar-un-snippet)
 - [Rellenar los parámetros](#rellenar-los-parámetros)
 - [Dónde viven los snippets](#dónde-viven-los-snippets)

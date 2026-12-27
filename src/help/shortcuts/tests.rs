@@ -1,3 +1,4 @@
+use crate::input::platform::Platform;
 use winit::keyboard::{Key, ModifiersState, NamedKey, NativeKeyCode, PhysicalKey};
 
 use super::*;
@@ -14,6 +15,20 @@ fn row<'a>(groups: &'a [(SheetGroup, Vec<SheetRow>)], name: &str) -> &'a SheetRo
         .flat_map(|(_, rows)| rows)
         .find(|row| row.name == name)
         .unwrap_or_else(|| panic!("no row {name}"))
+}
+
+/// The table of Linux, with `config` applied, so the tests hold on macOS too.
+fn linux_table(config: &std::collections::BTreeMap<String, String>) -> Keybindings {
+    Keybindings::for_platform(Platform::Linux, config, &Default::default())
+}
+
+fn linux_keys(entries: &[(&str, &str)]) -> Keybindings {
+    linux_table(
+        &entries
+            .iter()
+            .map(|&(key, action)| (key.to_owned(), action.to_owned()))
+            .collect(),
+    )
 }
 
 #[test]
@@ -74,7 +89,7 @@ fn the_keys_of_the_palette_are_shortcut_labels() {
 
 #[test]
 fn the_sheet_lists_the_actions_by_group_then_the_fixed_keys() {
-    let groups = sheet(&Keybindings::default(), Lang::EnUs);
+    let groups = sheet(&linux_keys(&[]), Lang::EnUs);
     let order: Vec<SheetGroup> = groups.iter().map(|(group, _)| *group).collect();
     let mut expected: Vec<SheetGroup> = ActionGroup::ALL
         .map(SheetGroup::Actions)
@@ -100,7 +115,7 @@ fn the_sheet_lists_the_actions_by_group_then_the_fixed_keys() {
 
 #[test]
 fn a_remapped_action_shows_its_new_shortcut() {
-    let keys = Keybindings::new(
+    let keys = linux_table(
         &[
             ("Ctrl+Shift+T".to_owned(), "none".to_owned()),
             ("Ctrl+Alt+T".to_owned(), "new_tab".to_owned()),
@@ -114,7 +129,7 @@ fn a_remapped_action_shows_its_new_shortcut() {
 
 #[test]
 fn the_filter_keeps_the_rows_by_name_or_by_key_and_every_group() {
-    let all = sheet(&Keybindings::default(), Lang::Fr);
+    let all = sheet(&linux_keys(&[]), Lang::Fr);
     let count = |groups: &[(SheetGroup, Vec<SheetRow>)]| {
         groups.iter().map(|(_, rows)| rows.len()).sum::<usize>()
     };

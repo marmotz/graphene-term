@@ -5,6 +5,8 @@
 Une fenêtre contient des onglets, et chaque onglet peut être divisé en panneaux, chacun
 avec son propre shell.
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 - [Onglets](#onglets)
 - [Panneaux](#panneaux)
 - [Barre de titre d'un panneau](#barre-de-titre-dun-panneau)

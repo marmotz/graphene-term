@@ -7,6 +7,8 @@
 Una finestra contiene schede, e ogni scheda può essere divisa in riquadri, ciascuno con
 la propria shell.
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 - [Schede](#schede)
 - [Riquadri](#riquadri)
 - [Barra del titolo del riquadro](#barra-del-titolo-del-riquadro)

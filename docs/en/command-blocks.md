@@ -6,6 +6,8 @@ With zsh, bash or fish, Graphene groups each command and its output into a **blo
 a card with a colored bar showing whether the command succeeded, that you can select,
 copy and fold.
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 - [Shell integration](#shell-integration)
 - [SSH sessions](#ssh-sessions)
 - [Blocks](#blocks)

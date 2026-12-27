@@ -2,11 +2,17 @@
 
 Part of the [architecture](../architecture.md).
 
-- `Keybindings::action` (`src/input/keybindings.rs`: the default table, then the
-  `[keybindings]` entries) checks app shortcuts first (paste, scrollback, font size,
-  tabs, panes, command palette). Letters are matched on the character typed, else on
-  the physical key; `Alt+1..9` on the physical digit row. While an overlay is open,
-  keys go to it only.
+- `Keybindings::action` (`src/input/keybindings.rs`: the default table of the platform,
+  then the `[keybindings]` entries) checks app shortcuts first (paste, scrollback, font
+  size, tabs, panes, command palette). Letters are matched on the character typed, else
+  on the physical key; digits with `Alt`, `Super` or `Ctrl+Shift` on the physical digit
+  row. While an overlay is open, keys go to it only.
+- `input::platform::Platform` (`Linux`, `Mac`) is a value, not a `cfg`, so both
+  behaviours are tested on any system: `Keybindings` holds the one its defaults
+  (`Ctrl` or `Cmd`) and labels follow (`for_platform`; `new` takes
+  `Platform::current()`). On macOS the shortcuts are looked up with the key without
+  modifiers while `Option` is held (`event_shortcut_key`), since it composes other
+  characters.
 - Otherwise `Session::key_press` builds a `KeyInput` from the winit event (logical
   key, key without modifiers, physical key, location, text, modifiers and locks, press
   or repeat) and `input::resolve_key` runs, per input target, the editor commands, the

@@ -4,6 +4,8 @@
 
 # Bilder und Links
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 - [Bilder im Terminal](#bilder-im-terminal)
 - [Anklickbare Links](#anklickbare-links)
 - [Dateipfade](#dateipfade)

@@ -5,6 +5,8 @@
 Graphene is a fast terminal that keeps your commands tidy. Here are its key features,
 in two minutes of reading: click a name to read more.
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 ## Find your way
 
 - [**Command palette**](tabs-and-panes.md#command-palette) `Ctrl+Shift+P`: every action

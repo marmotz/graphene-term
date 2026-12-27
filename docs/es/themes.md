@@ -8,6 +8,8 @@ Un tema fija los colores del terminal (texto, fondo, cursor, selección, los 16 
 ANSI) y de la interfaz de Graphene (barra de pestañas, bordes de los paneles, paleta de
 comandos, avisos).
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 - [Elegir un tema](#elegir-un-tema)
 - [Temas integrados](#temas-integrados)
 - [Seguir el modo claro/oscuro del sistema](#seguir-el-modo-clarooscuro-del-sistema)

@@ -2,13 +2,16 @@
 //! `[keybindings]` section of the configuration on top of it, the lookup of a key event
 //! and the label of a shortcut.
 //!
-//! A shortcut is written as modifiers (`Ctrl`, `Shift`, `Alt`, `Super`) joined with `+`,
+//! A shortcut is written as modifiers (`Ctrl`, `Shift`, `Alt`, `Super` or its alias
+//! `Cmd`) joined with `+`,
 //! then a key: a winit `NamedKey` name (`PageUp`, `F5`, `Insert`...) or one character.
 //! Letters are matched case-insensitively. For other characters `Shift` is ignored,
 //! because the layout already used it to produce the character (`Ctrl++`). Digits bound
-//! with `Alt` or with `Ctrl+Shift` are matched on the physical digit row, so `Alt+1` and
+//! with `Alt`, `Super` or `Ctrl+Shift` are matched on the physical digit row, so `Alt+1` and
 //! `Ctrl+Shift+0` work on AZERTY; with `Ctrl+Shift` the keypad digits count too. A `Ctrl` digit not typed by its key (AZERTY) falls
 //! back to that physical key, so `Ctrl+0` stays apart from `Ctrl+Shift+0` there too.
+//!
+//! The default table depends on the [`Platform`]: `Ctrl` on Linux, `Cmd` on macOS.
 
 use crate::i18n::ActionMsg;
 use std::collections::{BTreeMap, HashMap};
@@ -22,6 +25,7 @@ use crate::i18n::{self, ConfigMsg, Direction, ErrorMsg, Lang, Msg, UiText, Value
 use crate::input::Action;
 use crate::input::keyboard_protocol::{KeyEventKind, KeyInput};
 use crate::input::physical_keys::physical_letter;
+use crate::input::platform::Platform;
 
 /// Action name that removes a shortcut, so its key goes to the shell.
 pub const NONE_ACTION: &str = "none";
@@ -98,7 +102,7 @@ const NAMED_KEYS: &[(&str, NamedKey)] = &[
     ("F24", NamedKey::F24),
 ];
 
-/// The built-in shortcuts. For an action with several, the first is the one the
+/// The built-in shortcuts of Linux. For an action with several, the first is the one the
 /// command palette shows.
 const DEFAULTS: &[(&str, Action)] = &[
     ("Ctrl+Shift+C", Action::Copy),
@@ -179,9 +183,90 @@ const DEFAULTS: &[(&str, Action)] = &[
     ("Ctrl+Shift+Q", Action::Quit),
 ];
 
-/// Built-in key/action pairs, in the order shown in the default configuration.
-pub(crate) fn defaults() -> impl Iterator<Item = (&'static str, Action)> + Clone {
-    DEFAULTS.iter().copied()
+/// The built-in shortcuts of macOS, ordered as [`DEFAULTS`].
+const MAC_DEFAULTS: &[(&str, Action)] = &[
+    ("Cmd+C", Action::Copy),
+    ("Copy", Action::Copy),
+    ("Cmd+V", Action::Paste),
+    ("Shift+Insert", Action::Paste),
+    ("Paste", Action::Paste),
+    ("Shift+PageUp", Action::ScrollPageUp),
+    ("Shift+PageDown", Action::ScrollPageDown),
+    ("Shift+Home", Action::ScrollToTop),
+    ("Shift+End", Action::ScrollToBottom),
+    ("Cmd+=", Action::FontSizeIncrease),
+    ("Cmd++", Action::FontSizeIncrease),
+    ("Cmd+-", Action::FontSizeDecrease),
+    ("Cmd+_", Action::FontSizeDecrease),
+    ("Cmd+0", Action::FontSizeReset),
+    ("Cmd+Shift+0", Action::FontSizeResetAll),
+    ("Cmd+Shift+Up", Action::PreviousBlock),
+    ("Cmd+Shift+Down", Action::NextBlock),
+    ("Cmd+Alt+C", Action::CopyCommand),
+    ("Cmd+Alt+O", Action::CopyOutput),
+    ("Cmd+Alt+S", Action::ExportBlock),
+    ("Cmd+Shift+Z", Action::ToggleFold),
+    ("Cmd+Alt+Z", Action::ToggleFoldAll),
+    ("Cmd+Shift+M", Action::ToggleBookmark),
+    ("Cmd+Shift+J", Action::ToggleStructuredView),
+    ("Cmd+Shift+Alt+Up", Action::PreviousBookmark),
+    ("Cmd+Shift+Alt+Down", Action::NextBookmark),
+    ("Cmd+Alt+B", Action::ListBookmarks),
+    ("Cmd+F", Action::OpenSearch),
+    ("Cmd+Shift+Space", Action::Hints),
+    ("Cmd+D", Action::SplitRight),
+    ("Cmd+Shift+D", Action::SplitDown),
+    ("Cmd+W", Action::ClosePane),
+    ("Cmd+Alt+Left", Action::FocusPane(Direction::Left)),
+    ("Cmd+Alt+Right", Action::FocusPane(Direction::Right)),
+    ("Cmd+Alt+Up", Action::FocusPane(Direction::Up)),
+    ("Cmd+Alt+Down", Action::FocusPane(Direction::Down)),
+    // `Ctrl+Cmd` arrows and `Ctrl+Tab` follow iTerm2 and the Mac tabs.
+    ("Ctrl+Cmd+Left", Action::ResizePane(Direction::Left)),
+    ("Ctrl+Cmd+Right", Action::ResizePane(Direction::Right)),
+    ("Ctrl+Cmd+Up", Action::ResizePane(Direction::Up)),
+    ("Ctrl+Cmd+Down", Action::ResizePane(Direction::Down)),
+    ("Cmd+]", Action::NextPane),
+    ("Cmd+[", Action::PreviousPane),
+    ("Cmd+Shift+Enter", Action::ToggleZoom),
+    ("Cmd+Alt+I", Action::ToggleBroadcastAll),
+    ("Cmd+T", Action::NewTab),
+    ("Cmd+Alt+W", Action::CloseTab),
+    // `Cmd+Shift+]` and `Cmd+Shift+[`, as typed: Shift is dropped for a symbol.
+    ("Cmd+}", Action::NextTab),
+    ("Ctrl+Tab", Action::NextTab),
+    ("Cmd+{", Action::PreviousTab),
+    ("Ctrl+Shift+Tab", Action::PreviousTab),
+    ("Cmd+1", Action::GoToTab(1)),
+    ("Cmd+2", Action::GoToTab(2)),
+    ("Cmd+3", Action::GoToTab(3)),
+    ("Cmd+4", Action::GoToTab(4)),
+    ("Cmd+5", Action::GoToTab(5)),
+    ("Cmd+6", Action::GoToTab(6)),
+    ("Cmd+7", Action::GoToTab(7)),
+    ("Cmd+8", Action::GoToTab(8)),
+    ("Cmd+9", Action::GoToTab(9)),
+    ("Cmd+Shift+P", Action::CommandPalette),
+    ("Cmd+Shift+S", Action::Snippets),
+    ("Cmd+,", Action::OpenSettings),
+    ("Cmd+Shift+F1", Action::ToggleHelp),
+    ("Cmd+Shift+A", Action::ToggleAssistant),
+    ("Cmd+?", Action::ShowShortcuts),
+    ("Cmd+Q", Action::Quit),
+];
+
+/// The built-in table of `platform`.
+fn default_table(platform: Platform) -> &'static [(&'static str, Action)] {
+    match platform {
+        Platform::Linux => DEFAULTS,
+        Platform::Mac => MAC_DEFAULTS,
+    }
+}
+
+/// Built-in key/action pairs of `platform`, in the order shown in the default
+/// configuration.
+pub(crate) fn defaults(platform: Platform) -> impl Iterator<Item = (&'static str, Action)> + Clone {
+    default_table(platform).iter().copied()
 }
 
 impl Shortcut {
@@ -216,7 +301,7 @@ impl Shortcut {
                     "ctrl" | "control" => ModifiersState::CONTROL,
                     "shift" => ModifiersState::SHIFT,
                     "alt" => ModifiersState::ALT,
-                    "super" => ModifiersState::SUPER,
+                    "super" | "cmd" => ModifiersState::SUPER,
                     _ => {
                         return Err(ValueError::UnknownModifier {
                             modifier: part.to_owned(),
@@ -243,8 +328,8 @@ impl Shortcut {
         Ok(Shortcut { key, mods })
     }
 
-    /// The shortcut of a character key: a letter lowercased, a digit with `Alt` or
-    /// `Ctrl+Shift` on its physical key, any other character without `Shift`.
+    /// The shortcut of a character key: a letter lowercased, a digit with `Alt`, `Super`
+    /// or `Ctrl+Shift` on its physical key, any other character without `Shift`.
     fn character(c: char, mods: ModifiersState) -> Shortcut {
         if c.is_alphabetic() {
             let lower = c.to_lowercase().next().unwrap_or(c);
@@ -350,15 +435,23 @@ impl Shortcut {
         }
     }
 
-    /// The shortcut as the command palette shows it (`Ctrl+Shift+C`).
+    /// The shortcut as the file writes it on this platform (`Ctrl+Shift+C`).
     pub fn label(self) -> String {
+        self.label_on(Platform::current())
+    }
+
+    /// The shortcut as the file writes it on `platform`: the `Super` modifier is `Cmd`,
+    /// written first, on macOS.
+    pub fn label_on(self, platform: Platform) -> String {
+        let ctrl = (ModifiersState::CONTROL, "Ctrl");
+        let shift = (ModifiersState::SHIFT, "Shift");
+        let alt = (ModifiersState::ALT, "Alt");
+        let names = match platform {
+            Platform::Linux => [ctrl, shift, alt, (ModifiersState::SUPER, "Super")],
+            Platform::Mac => [ctrl, (ModifiersState::SUPER, "Cmd"), shift, alt],
+        };
         let mut label = String::new();
-        for (flag, name) in [
-            (ModifiersState::CONTROL, "Ctrl"),
-            (ModifiersState::SHIFT, "Shift"),
-            (ModifiersState::ALT, "Alt"),
-            (ModifiersState::SUPER, "Super"),
-        ] {
+        for (flag, name) in names {
             if self.mods.contains(flag) {
                 label.push_str(name);
                 label.push('+');
@@ -417,7 +510,12 @@ impl KeySequence {
 
     /// The sequence as the file writes it and the palette shows it (`Ctrl+A V`).
     pub fn label(&self) -> String {
-        let labels: Vec<String> = self.0.iter().map(|key| key.label()).collect();
+        self.label_on(Platform::current())
+    }
+
+    /// [`Self::label`] on `platform`.
+    pub fn label_on(&self, platform: Platform) -> String {
+        let labels: Vec<String> = self.0.iter().map(|key| key.label_on(platform)).collect();
         labels.join(" ")
     }
 }
@@ -653,9 +751,9 @@ impl From<Launch> for Binding {
     }
 }
 
-/// The action `shortcut` is bound to by default, if any.
-pub fn default_action(shortcut: Shortcut) -> Option<Action> {
-    DEFAULTS
+/// The action `shortcut` is bound to by default on `platform`, if any.
+pub fn default_action(platform: Platform, shortcut: Shortcut) -> Option<Action> {
+    default_table(platform)
         .iter()
         .find(|(keys, _)| Shortcut::parse(keys).ok() == Some(shortcut))
         .map(|&(_, action)| action)
@@ -839,6 +937,8 @@ pub struct Keybindings {
     modes: Vec<Mode>,
     /// The assistant is off: see [`Self::without_assistant`].
     no_assistant: bool,
+    /// Whose defaults the table starts from, and whose names its labels use.
+    platform: Platform,
 }
 
 impl Default for Keybindings {
@@ -877,7 +977,16 @@ impl Keybindings {
     /// [`Self::new`] with the `[modes.*]` tables. An invalid entry (already reported by
     /// the configuration) is skipped.
     pub fn with_modes(config: &BTreeMap<String, String>, modes: &ModeTables) -> Self {
-        let (keybindings, rejected) = Self::build(config, modes);
+        Self::for_platform(Platform::current(), config, modes)
+    }
+
+    /// [`Self::with_modes`] over the defaults of `platform`.
+    pub fn for_platform(
+        platform: Platform,
+        config: &BTreeMap<String, String>,
+        modes: &ModeTables,
+    ) -> Self {
+        let (keybindings, rejected) = Self::build_for(platform, config, modes);
         for Rejected { path, reason } in rejected {
             let segments: Vec<&str> = path.iter().map(String::as_str).collect();
             log::warn!(
@@ -894,8 +1003,22 @@ impl Keybindings {
         keybindings
     }
 
+    /// The platform whose defaults the table holds.
+    pub fn platform(&self) -> Platform {
+        self.platform
+    }
+
     /// The table of the configuration, and the entries it refuses.
     pub fn build(config: &BTreeMap<String, String>, modes: &ModeTables) -> (Self, Vec<Rejected>) {
+        Self::build_for(Platform::current(), config, modes)
+    }
+
+    /// [`Self::build`] over the defaults of `platform`.
+    fn build_for(
+        platform: Platform,
+        config: &BTreeMap<String, String>,
+        modes: &ModeTables,
+    ) -> (Self, Vec<Rejected>) {
         let mut rejected = Vec::new();
         let mut table = Self {
             tree: HashMap::new(),
@@ -905,6 +1028,7 @@ impl Keybindings {
                 .map(|&(name, _)| Mode::new(name, true))
                 .collect(),
             no_assistant: false,
+            platform,
         };
         for name in modes.keys() {
             if !is_mode_name(name) {
@@ -918,7 +1042,7 @@ impl Keybindings {
         }
 
         let mut defaults = Vec::new();
-        for &(keys, action) in DEFAULTS {
+        for &(keys, action) in default_table(platform) {
             #[expect(
                 clippy::expect_used,
                 reason = "the default shortcuts are constants, all parsed by the tests"
@@ -951,7 +1075,7 @@ impl Keybindings {
             };
             let result = table.command(target).and_then(|command| {
                 insert(&mut table.tree, sequence.keys(), command)
-                    .map_err(|prefix| ValueError::SequencePrefix(prefix.label()))
+                    .map_err(|prefix| ValueError::SequencePrefix(prefix.label_on(platform)))
             });
             match result {
                 Ok(()) => configured.push(sequence),
@@ -1107,7 +1231,8 @@ impl Keybindings {
                     return None;
                 };
                 seen.push(rest);
-                let keys: Vec<String> = rest.iter().map(|key| key.label()).collect();
+                let keys: Vec<String> =
+                    rest.iter().map(|key| key.label_on(self.platform)).collect();
                 Some((keys.join(" "), command))
             })
             .collect()
@@ -1193,7 +1318,7 @@ impl Keybindings {
         self.order
             .iter()
             .find(|sequence| self.bound_command(sequence) == Some(&target))
-            .map(KeySequence::label)
+            .map(|sequence| sequence.label_on(self.platform))
     }
 
     /// The sequences bound to `action`, each once: its defaults still bound, then the
@@ -1201,9 +1326,8 @@ impl Keybindings {
     pub fn shortcuts(&self, binding: impl Into<Binding>) -> Vec<KeySequence> {
         let binding = binding.into();
         let default = |sequence: &KeySequence| match sequence.keys() {
-            &[shortcut] => {
-                default_action(shortcut).is_some_and(|action| Binding::Action(action) == binding)
-            }
+            &[shortcut] => default_action(self.platform, shortcut)
+                .is_some_and(|action| Binding::Action(action) == binding),
             _ => false,
         };
         let mut shortcuts: Vec<KeySequence> = Vec::new();
@@ -1313,7 +1437,7 @@ impl Keybindings {
         self.order
             .iter()
             .find(|sequence| self.leaf(sequence) == Some(&binding))
-            .map(KeySequence::label)
+            .map(|sequence| sequence.label_on(self.platform))
     }
 }
 
@@ -1417,14 +1541,14 @@ fn candidates(
     found.into_iter()
 }
 
-/// Digits are matched by their physical key with these modifiers: `Alt`, or `Ctrl` and
-/// `Shift` together, whose character depends on the layout.
+/// Digits are matched by their physical key with these modifiers: `Alt`, `Super` (`Cmd`),
+/// or `Ctrl` and `Shift` together, whose character depends on the layout.
 fn by_physical_digit(mods: ModifiersState) -> bool {
-    mods.alt_key() || (mods.control_key() && mods.shift_key())
+    mods.alt_key() || mods.super_key() || (mods.control_key() && mods.shift_key())
 }
 
 /// The digit a key event names as a [`KeyId::Digit`]: with `Alt`, a key of the digit
-/// row; with `Ctrl+Shift`, a key of the digit row or of the keypad, whose `Shift` level
+/// row; with `Super` or `Ctrl+Shift`, a key of the digit row or of the keypad, whose `Shift` level
 /// depends on the layout and on Num Lock alike.
 fn digit_key(physical: PhysicalKey, mods: ModifiersState) -> Option<u8> {
     if mods.alt_key() {

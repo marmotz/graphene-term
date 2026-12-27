@@ -8,6 +8,7 @@ pub mod keyboard_protocol;
 pub mod line_edit;
 pub mod mouse;
 pub mod physical_keys;
+pub mod platform;
 
 use crate::i18n::ActionMsg;
 use alacritty_terminal::term::TermMode;

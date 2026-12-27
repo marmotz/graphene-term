@@ -7,6 +7,8 @@
 Una ventana contiene pestañas, y cada pestaña se puede dividir en paneles, cada uno con
 su propio shell.
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 - [Pestañas](#pestañas)
 - [Paneles](#paneles)
 - [Barra de título del panel](#barra-de-título-del-panel)

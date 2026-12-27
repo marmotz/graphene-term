@@ -6,6 +6,8 @@ Un thème définit les couleurs du terminal (texte, fond, curseur, sélection, l
 couleurs ANSI) et de l'interface de Graphene (barre d'onglets, bordures des panneaux,
 palette de commandes, bandeaux).
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 - [Choisir un thème](#choisir-un-thème)
 - [Thèmes intégrés](#thèmes-intégrés)
 - [Suivre le mode clair/sombre du système](#suivre-le-mode-clairsombre-du-système)

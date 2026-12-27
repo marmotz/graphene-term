@@ -5,6 +5,8 @@
 At the shell prompt, Graphene lets you edit your command line like in a text editor:
 click to move the cursor, select with the keyboard, replace a selection by typing.
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 - [When it is available](#when-it-is-available)
 - [Shortcuts at the prompt](#shortcuts-at-the-prompt)
 - [Selecting and replacing](#selecting-and-replacing)

@@ -4,11 +4,11 @@
 
 ## Raccourcis `Cmd` sur macOS ·  [overview](features/macos-shortcuts/overview.md)
 
-_tâches créées, voir [technical.md](features/macos-shortcuts/technical.md)_ — 0/5 tasks done
+_tâches créées, voir [technical.md](features/macos-shortcuts/technical.md)_ — 1/5 tasks done
 
 | Done | Issue                                                       | Title                                               | Blocked by |
 |------|-------------------------------------------------------------|-----------------------------------------------------|------------|
-| [ ]  | [#581](https://github.com/marmotz/graphene-term/issues/581) | Default Cmd shortcuts on macOS                      | —          |
+| [x]  | [#581](https://github.com/marmotz/graphene-term/issues/581) | Default Cmd shortcuts on macOS                      | —          |
 | [ ]  | [#582](https://github.com/marmotz/graphene-term/issues/582) | Show macOS shortcut symbols                         | #581       |
 | [ ]  | [#583](https://github.com/marmotz/graphene-term/issues/583) | macOS editing keys in text fields and at the prompt | #581       |
 | [ ]  | [#584](https://github.com/marmotz/graphene-term/issues/584) | Use Cmd and Option for mouse gestures on macOS      | #581       |

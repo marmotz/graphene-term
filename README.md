@@ -135,7 +135,9 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   [hints](docs/en/hints.md).
 - **Mouse selection**, including rectangular selection, and mouse reporting to
   applications: [selection and clipboard](docs/en/selection-and-clipboard.md).
-- **Remappable keybindings**: [keyboard shortcuts](docs/en/keybindings.md).
+- **Remappable keybindings**, with `Cmd` shortcuts by default on macOS (the shortcuts
+  written `Ctrl` in this file are those of Linux):
+  [keyboard shortcuts](docs/en/keybindings.md), [on macOS](docs/en/keybindings.md#macos-shortcuts).
 - **Key sequences and modes** (`Ctrl+A V`, a resize mode, your own), set in
   `keybindings.toml` or in the settings:
   [key sequences](docs/en/keybindings.md#key-sequences) and [modes](docs/en/keybindings.md#modes).

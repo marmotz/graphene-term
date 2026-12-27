@@ -4,6 +4,8 @@
 
 # Imágenes y enlaces
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 - [Imágenes en el terminal](#imágenes-en-el-terminal)
 - [Enlaces clicables](#enlaces-clicables)
 - [Rutas de archivos](#rutas-de-archivos)

@@ -6,6 +6,8 @@ L'assistant répond aux questions à côté du terminal, avec le modèle que vou
 Il est facultatif et désactivé par défaut : tant qu'il l'est, rien n'en apparaît hors des
 réglages et rien n'est jamais envoyé.
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 - [L'activer](#lactiver)
 - [Le panneau](#le-panneau)
 - [Depuis un bloc](#depuis-un-bloc)

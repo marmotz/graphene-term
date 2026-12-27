@@ -6,10 +6,11 @@
 
 Cada acción de abajo tiene un atajo por defecto, y todos los atajos se pueden cambiar.
 La [paleta de comandos](tabs-and-panes.md#paleta-de-comandos) (`Ctrl+Shift+P`) lista
-todas las acciones con su atajo actual. Los mismos atajos se usan en Linux y en macOS
-(con `Ctrl`, no `Cmd`).
+todas las acciones con su atajo actual. Linux usa `Ctrl`
+y macOS usa `Cmd`: consulta [Atajos de macOS](#atajos-de-macos).
 
 - [Atajos por defecto](#atajos-por-defecto)
+- [Atajos de macOS](#atajos-de-macos)
 - [Campos de texto](#campos-de-texto)
 - [Hoja de referencia](#hoja-de-referencia)
 - [Cambiar los atajos](#cambiar-los-atajos)
@@ -24,6 +25,8 @@ Los atajos que solo funcionan al editar la línea de comandos están en la pági
 función.
 
 ## Atajos por defecto
+
+Estos son los atajos de Linux; macOS tiene [los suyos](#atajos-de-macos).
 
 ### Portapapeles
 
@@ -123,6 +126,44 @@ cifras del teclado numérico son los mismos atajos que la fila de cifras.
 | `Ctrl+Shift+?`  | [Hoja de referencia de los atajos](#hoja-de-referencia) |
 | `Ctrl+Shift+Q`  | Salir de Graphene          |
 
+## Atajos de macOS
+
+En macOS los atajos con `Cmd` sustituyen a los de `Ctrl`: las teclas `Ctrl` liberadas van al programa que se ejecuta en la terminal. En `keybindings.toml` se escriben con `Cmd` (`Cmd+Shift+P`); allí puedes recuperar los atajos `Ctrl`. `Cmd` es la tecla Comando y `Alt` la tecla Opción. Se conservan `Copy`, `Paste`, `Shift+Insert` y las teclas de desplazamiento.
+
+| Teclas | Acción |
+|---|---|
+| `Cmd+C`, `Copy` | Copiar la selección al portapapeles |
+| `Cmd+V`, `Shift+Insert`, `Paste` | Pegar |
+| `Cmd+Shift+Space` | Etiquetar los objetivos en pantalla ([hints](hints.md)) |
+| `Shift+PageUp` / `Shift+PageDown`, `Shift+Home` / `Shift+End` | Desplazar una página, o ir arriba / abajo del historial |
+| `Cmd+=` / `Cmd++`, `Cmd+-` / `Cmd+_` | Fuente más grande / más pequeña en el panel activo |
+| `Cmd+0`, `Cmd+Shift+0` | Panel activo / todos los paneles al tamaño configurado |
+| `Cmd+Shift+Up` / `Cmd+Shift+Down` | Seleccionar el bloque de comando anterior / siguiente |
+| `Cmd+Alt+C`, `Cmd+Alt+O` | Copiar el comando / la salida de los bloques |
+| `Cmd+Alt+S` | Exportar los bloques |
+| `Cmd+Shift+Z`, `Cmd+Alt+Z` | Plegar / desplegar los bloques, o todos los terminados |
+| `Cmd+Shift+M`, `Cmd+Alt+B` | Marcar un bloque; listar los bloques marcados |
+| `Cmd+Shift+Alt+Up` / `Cmd+Shift+Alt+Down` | Seleccionar el bloque marcado anterior / siguiente |
+| `Cmd+Shift+J` | Vista estructurada de un bloque, o su texto |
+| `Cmd+F` | Buscar en el historial |
+| `Cmd+D`, `Cmd+Shift+D` | Dividir el panel, panel nuevo a la derecha / abajo |
+| `Cmd+W`, `Cmd+Alt+W` | Cerrar el panel / la pestaña |
+| `Cmd+Alt+Left` / `Right` / `Up` / `Down` | Enfocar el panel en esa dirección |
+| `Ctrl+Cmd+Left` / `Right` / `Up` / `Down` | Redimensionar el panel hacia esa dirección |
+| `Cmd+]` / `Cmd+[` | Panel siguiente / anterior |
+| `Cmd+Shift+Enter` | Ampliar el panel a toda la pestaña, o volver |
+| `Cmd+Alt+I` | Difundir la entrada a todos los paneles de la pestaña, o parar |
+| `Cmd+T` | Pestaña nueva |
+| `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+Tab` / `Ctrl+Shift+Tab` | Pestaña siguiente / anterior |
+| `Cmd+1` ... `Cmd+9` | Ir a la pestaña 1 a 9 |
+| `Cmd+Shift+P`, `Cmd+Shift+S` | Paleta de comandos; [snippets](snippets.md) |
+| `Cmd+,` | Pestaña de ajustes |
+| `Cmd+Shift+F1`, `Cmd+?` | Panel de ayuda; hoja de referencia de los atajos |
+| `Cmd+Shift+A` | Panel del asistente, si está activado |
+| `Cmd+Q` | Salir de Graphene |
+
+`Cmd+H` y `Cmd+Alt+H` pertenecen al menú de aplicación de macOS. `Cmd+1` a `Cmd+9` y `Cmd+0` usan la fila de cifras en cualquier distribución. Las teclas de los [campos de texto](#campos-de-texto), del [editor de entrada](input-editor.md) y los gestos del ratón son los mismos que en Linux.
+
 ## Campos de texto
 
 El campo de la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos), el del cuadro
@@ -141,6 +182,8 @@ copiar copia la selección del terminal cuando no hay nada seleccionado en el ca
 - `Ctrl+C`, `Ctrl+X`, `Ctrl+V` y sus atajos de copiar y pegar (`Ctrl+Shift+C`,
   `Ctrl+Shift+V`) copian, cortan y pegan. Sin selección, copiar y cortar dejan el
   portapapeles como está.
+
+En macOS, los atajos de copiar y pegar son `Cmd+C` y `Cmd+V`.
 
 ## Hoja de referencia
 
@@ -162,6 +205,8 @@ indica: ejecútala desde la paleta de comandos.
 
 `Ctrl+Shift+?` se escribe `Ctrl+?` en `keybindings.toml` y en la paleta de comandos:
 `Shift` sirve para escribir `?` (`Shift+/` en QWERTY, `Shift+,` en AZERTY).
+
+En macOS la hoja de referencia se abre con `Cmd+?`.
 
 ## Cambiar los atajos
 
@@ -212,7 +257,7 @@ vea [Perfiles y disposiciones](profiles-and-layouts.md#atajos-paleta-y-menú).
 
 Un atajo es cero o más modificadores unidos con `+`, y luego una tecla:
 
-- **Modificadores**: `Ctrl`, `Shift`, `Alt`, `Super`.
+- **Modificadores**: `Ctrl`, `Shift`, `Alt`, `Super` (`Cmd` es otro nombre suyo: la tecla Comando en macOS).
 - **Tecla**: un carácter (`T`, `5`, `,`, `+`), o un nombre de tecla:
   `Left`, `Right`, `Up`, `Down`, `PageUp`, `PageDown`, `Home`, `End`, `Insert`,
   `Delete`, `Backspace`, `Tab`, `Enter`, `Escape`, `Space`, `F1` a `F24`, `Copy`,
@@ -225,7 +270,7 @@ Reglas:
 - Para un carácter que no es una letra, `Shift` se ignora, porque su distribución de
   teclado ya lo usa para escribir el carácter: escriba `"Ctrl++"`, no
   `"Ctrl+Shift+="`.
-- `Alt` + una cifra corresponde a la fila de cifras en cualquier distribución de
+- `Alt` o `Cmd` (`Super`) + una cifra corresponde a la fila de cifras en cualquier distribución de
   teclado.
 - En una distribución de teclado sin letras latinas (cirílico, griego...), un atajo con
   letra corresponde a la tecla donde está esa letra en un teclado estadounidense.

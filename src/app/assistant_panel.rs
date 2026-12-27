@@ -18,6 +18,7 @@ use crate::assistant::provider::{self, Event, Failure, Locality, Request};
 use crate::assistant::{Action as Asked, Draft, RequestId, prompt, worker};
 use crate::config::{AiConfig, AiPreview};
 use crate::help::MIN_COLUMNS;
+use crate::input::platform::event_shortcut_key;
 use crate::platform::opener;
 use crate::state::assistant::{self as state, AssistantState};
 use crate::terminal::layout::Rect;
@@ -271,9 +272,11 @@ impl Session {
         {
             return None;
         }
-        let action = self
-            .keybindings
-            .action(&key.logical_key, key.physical_key, self.modifiers);
+        let action = self.keybindings.action(
+            &event_shortcut_key(key, self.modifiers),
+            key.physical_key,
+            self.modifiers,
+        );
         // `Escape` leaves the question field too: only an open menu keeps it.
         let menu = self
             .egui

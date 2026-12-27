@@ -1746,7 +1746,7 @@ fn keybindings_file_reads_the_mode_tables() {
 
 #[test]
 fn a_refused_entry_is_dropped_and_located() {
-    let text = "[keybindings]\n\"Ctrl+Shift+T X\" = \"copy\"\n\"F7\" = \"switch_mode:nope\"\n[modes.git]\n\"A B\" = \"copy\"\n";
+    let text = "[keybindings]\n\"Copy X\" = \"copy\"\n\"F7\" = \"switch_mode:nope\"\n[modes.git]\n\"A B\" = \"copy\"\n";
     let (tables, errors, _) =
         Config::parse_keybindings(text, &Config::default(), &keybindings_path());
     assert!(tables.keybindings.is_empty());

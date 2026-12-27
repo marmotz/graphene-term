@@ -14,6 +14,7 @@ use crate::input::ime;
 use crate::input::keybindings::{Binding, Command};
 use crate::input::keyboard_protocol::{KeyInput, SentKeys};
 use crate::input::line_edit::{self, FieldKey, LineEdit};
+use crate::input::platform::event_shortcut_key;
 use crate::input::{self, Action, Delivery, input_editor};
 use crate::platform::clipboard;
 use crate::renderer::chrome::context_menu::BlockTarget;
@@ -180,15 +181,11 @@ impl Session {
             self.overlay,
             Some(Overlay::Palette { .. } | Overlay::Name(_) | Overlay::SnippetPopup(_))
         ) {
-            let action =
-                self.keybindings
-                    .action(&event.logical_key, event.physical_key, self.modifiers);
-            let op = line_edit::classify(
-                &event.logical_key,
-                event.physical_key,
-                self.modifiers,
-                action,
-            );
+            let key = event_shortcut_key(event, self.modifiers);
+            let action = self
+                .keybindings
+                .action(&key, event.physical_key, self.modifiers);
+            let op = line_edit::classify(&key, event.physical_key, self.modifiers, action);
             if op != FieldKey::Edit {
                 self.overlay_field_key(op);
                 return;
@@ -309,9 +306,10 @@ impl Session {
         }
         let modifiers = self.modifiers;
         self.watch_konami(&event.logical_key, modifiers);
+        let key = event_shortcut_key(event, modifiers);
         let binding = self
             .keybindings
-            .binding(&event.logical_key, event.physical_key, modifiers)
+            .binding(&key, event.physical_key, modifiers)
             .cloned();
         let action = match &binding {
             Some(Binding::Action(action)) => Some(*action),
@@ -347,9 +345,10 @@ impl Session {
     /// Gives the key to the sequences and the modes. Returns whether they took it.
     fn route_key(&mut self, event: &KeyEvent, event_loop: &ActiveEventLoop) -> bool {
         let before = self.keys.clone();
+        let key = event_shortcut_key(event, self.modifiers);
         let routed = self.keys.route(
             &self.keybindings,
-            &event.logical_key,
+            &key,
             event.physical_key,
             self.modifiers,
             event.repeat,
@@ -604,9 +603,10 @@ impl Session {
     /// has a selection or not. A launch shortcut runs here and gives `None`.
     fn resolve_bar_key(&mut self, event: &KeyEvent, selection: bool) -> Option<BarKey> {
         let modifiers = self.modifiers;
+        let key = event_shortcut_key(event, modifiers);
         let binding = self
             .keybindings
-            .binding(&event.logical_key, event.physical_key, modifiers)
+            .binding(&key, event.physical_key, modifiers)
             .cloned();
         let action = match binding {
             Some(Binding::Action(action)) => Some(action),

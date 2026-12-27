@@ -6,6 +6,8 @@ Avec zsh, bash ou fish, Graphene regroupe chaque commande et sa sortie dans un
 **bloc** : une carte avec une barre colorée qui indique si la commande a réussi, que
 vous pouvez sélectionner, copier et replier.
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 - [Intégration shell](#intégration-shell)
 - [Sessions SSH](#sessions-ssh)
 - [Blocs](#blocs)

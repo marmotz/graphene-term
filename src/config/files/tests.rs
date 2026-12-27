@@ -1,3 +1,4 @@
+use crate::input::platform::Platform;
 use std::collections::BTreeMap;
 
 use std::path::PathBuf;
@@ -22,7 +23,7 @@ fn missing_file_is_created_from_the_default() {
     assert!(shortcuts.starts_with("## Each string shortcut key"));
     assert_eq!(shortcuts.matches("\n[keybindings]\n").count(), 1);
     assert_eq!(shortcuts.matches("# [keybindings]").count(), 0);
-    for (key, action) in keybindings::defaults() {
+    for (key, action) in keybindings::defaults(Platform::current()) {
         assert!(shortcuts.contains(&format!("# {key:?} = {:?}\n", action.id())));
     }
     assert_eq!(load_from(&nested), (Config::default(), Vec::new()));
@@ -162,7 +163,7 @@ fn load_reads_shortcuts_from_keybindings_file_and_completes_it() {
     assert!(text.starts_with("# mine\n"), "{text}");
     assert!(text.contains("\"Ctrl+Alt+T\" = \"new_tab\"\n"), "{text}");
     assert!(text.contains("## Allowed actions:"), "{text}");
-    assert!(text.contains("# \"Ctrl+Shift+C\" = \"copy\""), "{text}");
+    assert!(text.contains("# \"Copy\" = \"copy\""), "{text}");
 
     std::fs::remove_dir_all(&dir).unwrap();
 }

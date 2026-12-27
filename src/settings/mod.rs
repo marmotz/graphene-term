@@ -27,6 +27,7 @@ use crate::config::edit::triggers::TriggerOp;
 use crate::config::{self, Config, ConfigError};
 use crate::i18n::{Lang, SettingsField, SettingsSection};
 use crate::input::Action;
+use crate::input::platform::event_shortcut_key;
 use crate::platform::keychain::SystemKeychain;
 use crate::platform::opener;
 use crate::renderer::egui_layer::EguiLayer;
@@ -178,7 +179,7 @@ impl SettingsTab {
                 }
                 let changes = self.view.captured_key(
                     &self.model,
-                    &key.logical_key,
+                    &event_shortcut_key(key, self.modifiers),
                     key.physical_key,
                     self.modifiers,
                 );
@@ -194,10 +195,11 @@ impl SettingsTab {
             // The search shortcut goes to the search field, whatever has the focus.
             WindowEvent::KeyboardInput { event: key, .. }
                 if key.state == ElementState::Pressed
-                    && self
-                        .model
-                        .action(&key.logical_key, key.physical_key, self.modifiers)
-                        == Some(Action::OpenSearch) =>
+                    && self.model.action(
+                        &event_shortcut_key(key, self.modifiers),
+                        key.physical_key,
+                        self.modifiers,
+                    ) == Some(Action::OpenSearch) =>
             {
                 self.view.focus_search();
                 self.window.request_redraw();

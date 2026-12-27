@@ -6,10 +6,11 @@
 
 Ogni azione qui sotto ha una scorciatoia predefinita, e ogni scorciatoia si può
 cambiare. La [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi)
-(`Ctrl+Shift+P`) elenca tutte le azioni con la loro scorciatoia attuale. Le stesse
-scorciatoie valgono su Linux e su macOS (con `Ctrl`, non `Cmd`).
+(`Ctrl+Shift+P`) elenca tutte le azioni con la loro scorciatoia attuale. Linux usa `Ctrl`,
+macOS usa `Cmd`: vedi [Scorciatoie su macOS](#scorciatoie-su-macos).
 
 - [Scorciatoie predefinite](#scorciatoie-predefinite)
+- [Scorciatoie su macOS](#scorciatoie-su-macos)
 - [Campi di testo](#campi-di-testo)
 - [Promemoria](#promemoria)
 - [Cambiare le scorciatoie](#cambiare-le-scorciatoie)
@@ -24,6 +25,8 @@ pagina [Editor di input](input-editor.md); i gesti del mouse sono nelle pagine d
 funzione.
 
 ## Scorciatoie predefinite
+
+Queste sono le scorciatoie di Linux; macOS ha [le sue](#scorciatoie-su-macos).
 
 ### Appunti
 
@@ -124,6 +127,44 @@ delle cifre.
 | `Ctrl+Shift+?`  | [Promemoria delle scorciatoie](#promemoria) |
 | `Ctrl+Shift+Q`  | Uscire da Graphene         |
 
+## Scorciatoie su macOS
+
+Su macOS le scorciatoie con `Cmd` sostituiscono quelle con `Ctrl`: i tasti `Ctrl` liberati vanno al programma in esecuzione nel terminale. In `keybindings.toml` si scrivono con `Cmd` (`Cmd+Shift+P`); lì puoi ripristinare le scorciatoie `Ctrl`. `Cmd` è il tasto Comando e `Alt` il tasto Opzione. Restano `Copy`, `Paste`, `Shift+Insert` e i tasti di scorrimento.
+
+| Tasti | Azione |
+|---|---|
+| `Cmd+C`, `Copy` | Copiare la selezione negli appunti |
+| `Cmd+V`, `Shift+Insert`, `Paste` | Incollare |
+| `Cmd+Shift+Space` | Etichettare gli obiettivi sullo schermo ([hints](hints.md)) |
+| `Shift+PageUp` / `Shift+PageDown`, `Shift+Home` / `Shift+End` | Scorrere di una pagina, o andare all'inizio / alla fine della cronologia |
+| `Cmd+=` / `Cmd++`, `Cmd+-` / `Cmd+_` | Carattere più grande / più piccolo nel pannello attivo |
+| `Cmd+0`, `Cmd+Shift+0` | Pannello attivo / tutti i pannelli alla dimensione configurata |
+| `Cmd+Shift+Up` / `Cmd+Shift+Down` | Selezionare il blocco di comando precedente / successivo |
+| `Cmd+Alt+C`, `Cmd+Alt+O` | Copiare il comando / l'output dei blocchi |
+| `Cmd+Alt+S` | Esportare i blocchi |
+| `Cmd+Shift+Z`, `Cmd+Alt+Z` | Comprimere / espandere i blocchi, o tutti quelli conclusi |
+| `Cmd+Shift+M`, `Cmd+Alt+B` | Segnare un blocco; elencare i blocchi segnati |
+| `Cmd+Shift+Alt+Up` / `Cmd+Shift+Alt+Down` | Selezionare il blocco segnato precedente / successivo |
+| `Cmd+Shift+J` | Vista strutturata di un blocco, o il suo testo |
+| `Cmd+F` | Cercare nella cronologia |
+| `Cmd+D`, `Cmd+Shift+D` | Dividere il pannello, nuovo pannello a destra / sotto |
+| `Cmd+W`, `Cmd+Alt+W` | Chiudere il pannello / la scheda |
+| `Cmd+Alt+Left` / `Right` / `Up` / `Down` | Dare il focus al pannello in quella direzione |
+| `Ctrl+Cmd+Left` / `Right` / `Up` / `Down` | Ridimensionare il pannello verso quella direzione |
+| `Cmd+]` / `Cmd+[` | Pannello successivo / precedente |
+| `Cmd+Shift+Enter` | Ingrandire il pannello a tutta la scheda, o tornare |
+| `Cmd+Alt+I` | Inviare l'input a tutti i pannelli della scheda, o smettere |
+| `Cmd+T` | Nuova scheda |
+| `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+Tab` / `Ctrl+Shift+Tab` | Scheda successiva / precedente |
+| `Cmd+1` ... `Cmd+9` | Andare alla scheda da 1 a 9 |
+| `Cmd+Shift+P`, `Cmd+Shift+S` | Tavolozza dei comandi; [snippet](snippets.md) |
+| `Cmd+,` | Scheda delle impostazioni |
+| `Cmd+Shift+F1`, `Cmd+?` | Pannello di aiuto; promemoria delle scorciatoie |
+| `Cmd+Shift+A` | Pannello dell'assistente, se attivo |
+| `Cmd+Q` | Uscire da Graphene |
+
+`Cmd+H` e `Cmd+Alt+H` appartengono al menu dell'applicazione di macOS. `Cmd+1` ... `Cmd+9` e `Cmd+0` usano la fila delle cifre con qualsiasi layout. I tasti dei [campi di testo](#campi-di-testo), dell'[editor di input](input-editor.md) e i gesti del mouse sono gli stessi di Linux.
+
 ## Campi di testo
 
 Il campo della [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), quello
@@ -142,6 +183,8 @@ selezione del terminale quando nel campo non è selezionato nulla.
 - `Ctrl+C`, `Ctrl+X`, `Ctrl+V` e le tue scorciatoie per copiare e incollare
   (`Ctrl+Shift+C`, `Ctrl+Shift+V`) copiano, tagliano e incollano. Senza selezione, copiare
   e tagliare lasciano gli appunti come sono.
+
+Su macOS le scorciatoie per copiare e incollare sono `Cmd+C` e `Cmd+V`.
 
 ## Promemoria
 
@@ -163,6 +206,8 @@ scorciatoia lo indica: avviala dalla tavolozza dei comandi.
 
 `Ctrl+Shift+?` si scrive `Ctrl+?` in `keybindings.toml` e nella tavolozza dei comandi:
 `Shift` serve a digitare `?` (`Shift+/` in QWERTY, `Shift+,` in AZERTY).
+
+Su macOS il promemoria si apre con `Cmd+?`.
 
 ## Cambiare le scorciatoie
 
@@ -213,7 +258,7 @@ vedi [Profili e layout](profiles-and-layouts.md#scorciatoie-tavolozza-e-menu).
 
 Una scorciatoia è zero o più modificatori uniti da `+`, poi un tasto:
 
-- **Modificatori**: `Ctrl`, `Shift`, `Alt`, `Super`.
+- **Modificatori**: `Ctrl`, `Shift`, `Alt`, `Super` (`Cmd` ne è un altro nome: il tasto Comando su macOS).
 - **Tasto**: un carattere (`T`, `5`, `,`, `+`), o un nome di tasto:
   `Left`, `Right`, `Up`, `Down`, `PageUp`, `PageDown`, `Home`, `End`, `Insert`,
   `Delete`, `Backspace`, `Tab`, `Enter`, `Escape`, `Space`, `F1` a `F24`, `Copy`,
@@ -226,7 +271,7 @@ Regole:
 - Per un carattere che non è una lettera, `Shift` viene ignorato, perché il tuo layout
   di tastiera lo usa già per digitare il carattere: scrivi `"Ctrl++"`, non
   `"Ctrl+Shift+="`.
-- `Alt` + una cifra corrisponde alla fila delle cifre con qualsiasi layout di tastiera.
+- `Alt` o `Cmd` (`Super`) + una cifra corrisponde alla fila delle cifre con qualsiasi layout di tastiera.
 - Con un layout di tastiera senza lettere latine (cirillico, greco...), una scorciatoia
   con una lettera corrisponde al tasto dove si trova quella lettera su una tastiera
   statunitense.

@@ -8,6 +8,8 @@ Am Prompt der Shell lässt Graphene Sie Ihre Befehlszeile wie in einem Textedito
 bearbeiten: Klicken Sie, um den Cursor zu bewegen, wählen Sie mit der Tastatur aus,
 ersetzen Sie eine Auswahl durch Tippen.
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 - [Wann er verfügbar ist](#wann-er-verfügbar-ist)
 - [Tastenkürzel am Prompt](#tastenkürzel-am-prompt)
 - [Auswählen und ersetzen](#auswählen-und-ersetzen)
