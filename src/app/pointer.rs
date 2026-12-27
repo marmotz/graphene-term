@@ -142,7 +142,7 @@ impl Session {
             self.window.request_redraw();
         }
         if button == mouse::Button::Left
-            && self.assistant_enabled()
+            && self.assistant.enabled()
             && let Some(block) = self
                 .workspace
                 .pane(target)

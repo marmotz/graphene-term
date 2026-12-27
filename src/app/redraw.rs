@@ -351,8 +351,9 @@ impl Session {
                 .card
                 .filter(|(pane, _)| *pane == id)
                 .map(|(_, block)| block);
-            let assistant = self.assistant_enabled().then(|| {
-                self.hovered_assistant
+            let assistant = self.assistant.enabled().then(|| {
+                self.assistant
+                    .hovered
                     .filter(|(pane, _)| *pane == id)
                     .map(|(_, block)| block)
             });
@@ -459,13 +460,13 @@ impl Session {
         if assistant_shown {
             self.probe_provider();
         }
-        let providers = self.assistant_providers();
+        let providers = self.assistant.providers();
         let selected = self.assistant_choice();
-        let (models, default_model) = self.assistant_models(selected.as_ref());
-        let (locality, preview_always, additions) = self.assistant_view(selected.as_ref());
+        let (models, default_model) = self.assistant.models(selected.as_ref());
+        let (locality, preview_always, additions) = self.assistant.view(selected.as_ref());
         let reads_images = selected
             .as_ref()
-            .is_some_and(|choice| self.reads_images(choice));
+            .is_some_and(|choice| self.assistant.reads_images(choice));
         // Taken out of its pane for the frame: the panes to draw borrow the workspace.
         let mut chat = assistant_shown
             .then(|| self.workspace.active_pane_id())

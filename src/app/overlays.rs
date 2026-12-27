@@ -271,7 +271,7 @@ impl Session {
                 .panes()
                 .any(|(_, pane)| pane.font_offset != 0.0),
             quick: self.quick,
-            assistant: self.assistant_enabled(),
+            assistant: self.assistant.enabled(),
             settings: self.settings_shown(),
         };
         let snippets = self.snippets_here();
@@ -464,7 +464,7 @@ impl Session {
         };
         let block = pane.block_at(&hit).and_then(|id| pane.block_menu_state(id));
         let view = pane.view_menu(&hit);
-        let assistant = self.assistant_enabled().then(|| {
+        let assistant = self.assistant.enabled().then(|| {
             let clicked = pane.block_at(&hit);
             // A click off the blocks only asks about a selection.
             let explain = (clicked.is_some() || pane.selected_text().is_some())

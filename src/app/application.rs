@@ -463,7 +463,6 @@ impl App {
             padding: self.config.window.padding,
             mouse_position: PhysicalPosition::default(),
             hover: Hover::default(),
-            hovered_assistant: None,
             lookup: PathLookup::spawn(self.proxy.clone()),
             structured: StructuredWorker::spawn(self.proxy.clone()),
             links: self.config.links.clone(),

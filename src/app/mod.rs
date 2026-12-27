@@ -280,8 +280,6 @@ struct Session {
     padding: f32,
     /// Last known cursor position, in physical pixels.
     mouse_position: PhysicalPosition<f64>,
-    /// The assistant button under the pointer.
-    hovered_assistant: Option<(PaneId, BlockId)>,
     /// What the pointer is on, and the shape it takes.
     hover: hover::Hover,
     /// The `path-lookup` thread of the window.

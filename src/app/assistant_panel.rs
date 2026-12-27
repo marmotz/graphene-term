@@ -44,6 +44,8 @@ pub(super) struct AssistantUi {
     restore_ime: bool,
     /// Who the last request was sent to, in this window or a former one.
     last: Option<Choice>,
+    /// The assistant button under the pointer.
+    pub(super) hovered: Option<(PaneId, BlockId)>,
 }
 
 impl AssistantUi {
@@ -63,7 +65,53 @@ impl AssistantUi {
                     model: state.last_model,
                 })
             }),
+            hovered: None,
         }
+    }
+
+    /// Whether the assistant is turned on.
+    pub(super) fn enabled(&self) -> bool {
+        self.config.enabled
+    }
+
+    /// The names of the providers configured.
+    pub(super) fn providers(&self) -> Vec<String> {
+        self.config.providers.keys().cloned().collect()
+    }
+
+    /// The models `choice`'s provider can be asked, and its default one.
+    pub(super) fn models(&self, choice: Option<&Choice>) -> (Vec<Option<String>>, Option<String>) {
+        choice
+            .and_then(|choice| self.config.providers.get(&choice.provider))
+            .map_or_else(Default::default, |provider| {
+                (provider.choices(), provider.model.clone())
+            })
+    }
+
+    /// What the panel shows of `choice`: where its content goes when known, whether it
+    /// always previews, and what the provider adds by itself.
+    pub(super) fn view(
+        &self,
+        choice: Option<&Choice>,
+    ) -> (Option<Locality>, bool, &'static [provider::Addition]) {
+        let Some((choice, config)) =
+            choice.and_then(|choice| Some((choice, self.config.providers.get(&choice.provider)?)))
+        else {
+            return (None, false, &[]);
+        };
+        (
+            self.localities.get(choice).copied(),
+            config.preview == AiPreview::Always,
+            provider::additions(config.kind),
+        )
+    }
+
+    /// Whether the model of `choice` accepts images.
+    pub(super) fn reads_images(&self, choice: &Choice) -> bool {
+        self.config
+            .providers
+            .get(&choice.provider)
+            .is_some_and(|provider| provider.reads_images(choice.model.as_deref()))
     }
 }
 
@@ -135,10 +183,6 @@ impl Session {
             help,
             self.assistant.front,
         )
-    }
-
-    pub(super) fn assistant_enabled(&self) -> bool {
-        self.assistant.config.enabled
     }
 
     /// Whether a side panel, or their tabs, is under the pixel `(x, y)`.
@@ -272,44 +316,6 @@ impl Session {
         choice_of(&self.assistant.config, picked, self.assistant.last.as_ref())
     }
 
-    /// The names of the providers configured.
-    pub(super) fn assistant_providers(&self) -> Vec<String> {
-        self.assistant.config.providers.keys().cloned().collect()
-    }
-
-    /// The models `choice`'s provider can be asked, and its default one.
-    pub(super) fn assistant_models(
-        &self,
-        choice: Option<&Choice>,
-    ) -> (Vec<Option<String>>, Option<String>) {
-        choice
-            .and_then(|choice| self.assistant.config.providers.get(&choice.provider))
-            .map_or_else(Default::default, |provider| {
-                (provider.choices(), provider.model.clone())
-            })
-    }
-
-    /// What the panel shows of `choice`: where its content goes when known, whether it
-    /// always previews, and what the provider adds by itself.
-    pub(super) fn assistant_view(
-        &self,
-        choice: Option<&Choice>,
-    ) -> (Option<Locality>, bool, &'static [provider::Addition]) {
-        let Some((choice, config)) = choice.and_then(|choice| {
-            Some((
-                choice,
-                self.assistant.config.providers.get(&choice.provider)?,
-            ))
-        }) else {
-            return (None, false, &[]);
-        };
-        (
-            self.assistant.localities.get(choice).copied(),
-            config.preview == AiPreview::Always,
-            provider::additions(config.kind),
-        )
-    }
-
     /// Finds where the content of the active pane goes, when not known. An API is asked
     /// on a thread of its own.
     pub(super) fn probe_provider(&mut self) {
@@ -417,7 +423,7 @@ impl Session {
         };
         let action = draft.action;
         let choice = self.assistant_choice();
-        let (locality, always, _) = self.assistant_view(choice.as_ref());
+        let (locality, always, _) = self.assistant.view(choice.as_ref());
         let preview = if always {
             AiPreview::Always
         } else {
@@ -447,7 +453,7 @@ impl Session {
         action: Asked,
         clicked: Option<BlockId>,
     ) {
-        if !self.assistant_enabled() {
+        if !self.assistant.enabled() {
             return;
         }
         // Read before the panel opens: it narrows the panes.
@@ -472,7 +478,7 @@ impl Session {
         else {
             return;
         };
-        let reads = self.reads_images(choice);
+        let reads = self.assistant.reads_images(choice);
         let Some(chat) = self
             .workspace
             .pane_mut(pane)
@@ -566,7 +572,7 @@ impl Session {
             return;
         }
         let choice = self.assistant_choice();
-        let reads = choice.is_some_and(|choice| self.reads_images(&choice));
+        let reads = choice.is_some_and(|choice| self.assistant.reads_images(&choice));
         // A file the model cannot receive is not even read.
         let image = if reads {
             Image::from_file(path)
@@ -583,15 +589,6 @@ impl Session {
                 .attach(&mut pane.assistant, image, reads);
             self.window.request_redraw();
         }
-    }
-
-    /// Whether the model of `choice` accepts images.
-    pub(super) fn reads_images(&self, choice: &Choice) -> bool {
-        self.assistant
-            .config
-            .providers
-            .get(&choice.provider)
-            .is_some_and(|provider| provider.reads_images(choice.model.as_deref()))
     }
 
     /// Carries out what the panel asked in the last egui frame.
