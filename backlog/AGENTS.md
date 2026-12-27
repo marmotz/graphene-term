@@ -11,3 +11,7 @@ bug by the `bug:<slug>` label.
 `backlog-sync` writes the feature sections of `todo.md` in this order, not alphabetically.
 A feature that others depend on comes before them; otherwise the most useful comes first.
 A feature missing from this list goes after it, in alphabetical order.
+
+1. `code-structure`
+2. `macos-shortcuts`
+3. `window-tab-management`

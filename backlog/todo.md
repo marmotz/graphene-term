@@ -1,80 +1,188 @@
-<!-- backlog-sync 2026-12-26T15:01Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
+<!-- backlog-sync 2026-12-27T18:07Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
 
 # Backlog
 
-## Bugs
+## Découper les gros blocs du code  ·  [overview](features/code-structure/overview.md)
 
-### Message d'erreur faux quand un tableau de tables est attendu ·  [overview](bugs/config-array-error-message/overview.md)
+_tâches créées, voir [technical.md](features/code-structure/technical.md)_ — 0/17 tasks done
 
-_terminé, voir [technical.md](bugs/config-array-error-message/technical.md)_ — 1/1 tasks done
+| Done | Issue | Title | Blocked by |
+|---|---|---|---|
+| [ ]  | [#605](https://github.com/marmotz/graphene-term/issues/605) | build: enable the clippy too_many_lines lint | — |
+| [ ]  | [#606](https://github.com/marmotz/graphene-term/issues/606) | docs: split the architecture page by subsystem | — |
+| [ ]  | [#607](https://github.com/marmotz/graphene-term/issues/607) | refactor: share the search and filter key handling | #605 |
+| [ ]  | [#608](https://github.com/marmotz/graphene-term/issues/608) | refactor: keep a single physical letter key table | #605 |
+| [ ]  | [#609](https://github.com/marmotz/graphene-term/issues/609) | refactor: group the Hover state of Session | #605 |
+| [ ]  | [#610](https://github.com/marmotz/graphene-term/issues/610) | refactor: group the HintState state of Session | #605 |
+| [ ]  | [#611](https://github.com/marmotz/graphene-term/issues/611) | refactor: group the Banners state of Session | #605 |
+| [ ]  | [#612](https://github.com/marmotz/graphene-term/issues/612) | refactor: group the TmuxUi state of Session | #605 |
+| [ ]  | [#613](https://github.com/marmotz/graphene-term/issues/613) | refactor: move the assistant state and methods into AssistantUi | #605 |
+| [ ]  | [#614](https://github.com/marmotz/graphene-term/issues/614) | refactor: split the window draw into named steps | #605 |
+| [ ]  | [#615](https://github.com/marmotz/graphene-term/issues/615) | refactor: split create_session and run_app into named steps | #609, #610, #611, #612, #613 |
+| [ ]  | [#616](https://github.com/marmotz/graphene-term/issues/616) | refactor: add the messages! macro and move the assistant messages | #605 |
+| [ ]  | [#617](https://github.com/marmotz/graphene-term/issues/617) | refactor: split the settings messages into their own i18n module | #616 |
+| [ ]  | [#618](https://github.com/marmotz/graphene-term/issues/618) | refactor: split the errors messages into their own i18n module | #616 |
+| [ ]  | [#619](https://github.com/marmotz/graphene-term/issues/619) | refactor: split the actions messages into their own i18n module | #616 |
+| [ ]  | [#620](https://github.com/marmotz/graphene-term/issues/620) | refactor: split the terminal messages into their own i18n module | #616 |
+| [ ]  | [#621](https://github.com/marmotz/graphene-term/issues/621) | refactor: move number and date formatting into i18n::format | #605 |
 
-| Done | Issue                                                       | Title                                                             | Blocked by |
-|------|-------------------------------------------------------------|-------------------------------------------------------------------|------------|
-| [x]  | [#541](https://github.com/marmotz/graphene-term/issues/541) | Error message asks for a table where a list of tables is expected | —          |
+## Raccourcis `Cmd` sur macOS  ·  [overview](features/macos-shortcuts/overview.md)
 
-### Graphene ne s'identifie pas complètement auprès du bureau et des programmes ·  [overview](bugs/desktop-identity/overview.md)
+_tâches créées, voir [technical.md](features/macos-shortcuts/technical.md)_ — 0/5 tasks done
 
-_terminé, voir [technical.md](bugs/desktop-identity/technical.md)_ — 3/3 tasks done
+| Done | Issue | Title | Blocked by |
+|---|---|---|---|
+| [ ]  | [#581](https://github.com/marmotz/graphene-term/issues/581) | Default Cmd shortcuts on macOS | — |
+| [ ]  | [#582](https://github.com/marmotz/graphene-term/issues/582) | Show macOS shortcut symbols | #581 |
+| [ ]  | [#583](https://github.com/marmotz/graphene-term/issues/583) | macOS editing keys in text fields and at the prompt | #581 |
+| [ ]  | [#584](https://github.com/marmotz/graphene-term/issues/584) | Use Cmd and Option for mouse gestures on macOS | #581 |
+| [ ]  | [#585](https://github.com/marmotz/graphene-term/issues/585) | Ask before quitting from the macOS application menu | #581 |
 
-| Done | Issue                                                       | Title                                 | Blocked by |
-|------|-------------------------------------------------------------|---------------------------------------|------------|
-| [x]  | [#543](https://github.com/marmotz/graphene-term/issues/543) | Set the window app_id and X11 class   | —          |
-| [x]  | [#544](https://github.com/marmotz/graphene-term/issues/544) | Set TERM_PROGRAM_VERSION for programs | —          |
-| [x]  | [#545](https://github.com/marmotz/graphene-term/issues/545) | Answer the XTVERSION query            | #544       |
+## Gestion des fenêtres et des onglets  ·  [overview](features/window-tab-management/overview.md)
 
-### Un fichier déposé sur la fenêtre est ignoré ·  [overview](bugs/file-drop-path/overview.md)
+_tâches créées, voir [technical.md](features/window-tab-management/technical.md)_ — 0/6 tasks done
 
-_terminé, voir [technical.md](bugs/file-drop-path/technical.md)_ — 2/2 tasks done
+| Done | Issue | Title | Blocked by |
+|---|---|---|---|
+| [ ]  | [#592](https://github.com/marmotz/graphene-term/issues/592) | feat: open a new window from a shortcut or the palette | #581 |
+| [ ]  | [#594](https://github.com/marmotz/graphene-term/issues/594) | feat: toggle full screen | #581 |
+| [ ]  | [#596](https://github.com/marmotz/graphene-term/issues/596) | feat: reopen closed tabs and panes | #581 |
+| [ ]  | [#598](https://github.com/marmotz/graphene-term/issues/598) | feat(mux): move panes between server windows | — |
+| [ ]  | [#600](https://github.com/marmotz/graphene-term/issues/600) | feat: move a tab to another window | #598 |
+| [ ]  | [#601](https://github.com/marmotz/graphene-term/issues/601) | feat: detach a tab by dragging it out of the window | #600 |
 
-| Done | Issue                                                       | Title                                             | Blocked by |
-|------|-------------------------------------------------------------|---------------------------------------------------|------------|
-| [x]  | [#546](https://github.com/marmotz/graphene-term/issues/546) | Insert the path of a file dropped on the terminal | —          |
-| [x]  | [#547](https://github.com/marmotz/graphene-term/issues/547) | Receive dropped files under Wayland               | #546       |
+## Durée, code de sortie et actions sur les blocs  ·  [overview](features/block-header-details/overview.md)
 
-### Un texte collé peut exécuter une commande sans `Entrée` ·  [overview](bugs/paste-control-characters/overview.md)
+_tâches créées — voir [technical.md](features/block-header-details/technical.md)_ — 0/4 tasks done
 
-_tâches créées, voir [technical.md](bugs/paste-control-characters/technical.md)_ — 0/2 tasks done
+| Done | Issue | Title | Blocked by |
+|---|---|---|---|
+| [ ]  | [#593](https://github.com/marmotz/graphene-term/issues/593) | Block header bar with duration and exit code | — |
+| [ ]  | [#595](https://github.com/marmotz/graphene-term/issues/595) | Show the start time of a command in the block header bar | #593 |
+| [ ]  | [#597](https://github.com/marmotz/graphene-term/issues/597) | Live duration of the running command in the block header bar | #593, #595 |
+| [ ]  | [#599](https://github.com/marmotz/graphene-term/issues/599) | Copy and menu buttons on the block header bar | #593 |
 
-| Done | Issue                                                       | Title                                                 | Blocked by |
-|------|-------------------------------------------------------------|-------------------------------------------------------|------------|
-| [ ]  | [#558](https://github.com/marmotz/graphene-term/issues/558) | Strip control characters from pasted text             | —          |
-| [ ]  | [#559](https://github.com/marmotz/graphene-term/issues/559) | Show a toast when characters are removed from a paste | #558       |
+## Historique de blocs persistant  ·  [overview](features/block-history/overview.md)
 
-### README périmé et sans image ·  [overview](bugs/readme-outdated/overview.md)
+_tâches créées, voir [technical.md](features/block-history/technical.md)_ — 0/8 tasks done
 
-_terminé — voir [technical.md](bugs/readme-outdated/technical.md)_ — 4/4 tasks done
+| Done | Issue | Title | Blocked by |
+|---|---|---|---|
+| [ ]  | [#623](https://github.com/marmotz/graphene-term/issues/623) | Add the encrypted block history store | — |
+| [ ]  | [#625](https://github.com/marmotz/graphene-term/issues/625) | Record finished blocks in the history, opt-in | #623, #595 |
+| [ ]  | [#627](https://github.com/marmotz/graphene-term/issues/627) | Mask secrets before writing blocks to the history | #625 |
+| [ ]  | [#629](https://github.com/marmotz/graphene-term/issues/629) | History exclusions and SSH host allow list | #625 |
+| [ ]  | [#632](https://github.com/marmotz/graphene-term/issues/632) | Private panes and tabs not recorded in the history | #625 |
+| [ ]  | [#636](https://github.com/marmotz/graphene-term/issues/636) | Record commands finished while no window was attached | #625, #632, #595 |
+| [ ]  | [#641](https://github.com/marmotz/graphene-term/issues/641) | Block history search window | #625 |
+| [ ]  | [#645](https://github.com/marmotz/graphene-term/issues/645) | Copy, reinsert, erase and export from the history window | #641 |
 
-| Done | Issue                                                       | Title                                                          | Blocked by |
-|------|-------------------------------------------------------------|----------------------------------------------------------------|------------|
-| [x]  | [#554](https://github.com/marmotz/graphene-term/issues/554) | Script that captures the README screenshots                    | —          |
-| [x]  | [#555](https://github.com/marmotz/graphene-term/issues/555) | Capture the screenshots during the release                     | #554       |
-| [x]  | [#556](https://github.com/marmotz/graphene-term/issues/556) | Show the light and dark screenshots in the READMEs             | #554       |
-| [x]  | [#557](https://github.com/marmotz/graphene-term/issues/557) | Refresh the README comparison and drop the performance figures | —          |
+## Déclarer chaque option de configuration une seule fois  ·  [overview](features/config-option-table/overview.md)
 
-### Les raccourcis d'onglets ne marchent pas dans l'onglet Réglages ·  [overview](bugs/settings-tab-shortcuts/overview.md)
+_tâches créées, voir [technical.md](features/config-option-table/technical.md)_ — 0/6 tasks done
 
-_terminé — voir [technical.md](bugs/settings-tab-shortcuts/technical.md)_ — 2/2 tasks done
+| Done | Issue | Title | Blocked by |
+|---|---|---|---|
+| [ ]  | [#586](https://github.com/marmotz/graphene-term/issues/586) | refactor(config): read the TOML root in one place | — |
+| [ ]  | [#587](https://github.com/marmotz/graphene-term/issues/587) | refactor(config): share the reading of the lists of tables | — |
+| [ ]  | [#588](https://github.com/marmotz/graphene-term/issues/588) | refactor(config): share the creation and renaming of profile and layout files | — |
+| [ ]  | [#589](https://github.com/marmotz/graphene-term/issues/589) | test(config): pin the behaviour of the simple options and their documented defaults | #586, #587 |
+| [ ]  | [#590](https://github.com/marmotz/graphene-term/issues/590) | refactor(config): add the option table for the first sections | #589 |
+| [ ]  | [#591](https://github.com/marmotz/graphene-term/issues/591) | refactor(config): describe every simple option in the table | #590 |
 
-| Done | Issue                                                       | Title                                                                           | Blocked by |
-|------|-------------------------------------------------------------|---------------------------------------------------------------------------------|------------|
-| [x]  | [#548](https://github.com/marmotz/graphene-term/issues/548) | Tab shortcuts do nothing in the Settings tab                                    | —          |
-| [x]  | [#549](https://github.com/marmotz/graphene-term/issues/549) | Command palette actions opened from the Settings tab act on the hidden terminal | #548       |
+## Réglages de police  ·  [overview](features/font-settings/overview.md)
 
-### Jetons propres à chaque connexion SSH ·  [overview](bugs/ssh-connection-tokens/overview.md)
+_tâches créées, voir [technical.md](features/font-settings/technical.md)_ — 0/4 tasks done
 
-_tâches créées, voir [technical.md](bugs/ssh-connection-tokens/technical.md)_ — 0/4 tasks done
+| Done | Issue | Title | Blocked by |
+|---|---|---|---|
+| [ ]  | [#633](https://github.com/marmotz/graphene-term/issues/633) | feat: set the line height and letter spacing | — |
+| [ ]  | [#637](https://github.com/marmotz/graphene-term/issues/637) | feat: draw box, block and Powerline characters without the font | — |
+| [ ]  | [#640](https://github.com/marmotz/graphene-term/issues/640) | feat: choose fallback fonts | #633 |
+| [ ]  | [#644](https://github.com/marmotz/graphene-term/issues/644) | feat: choose the fonts of bold and italic text | #633 |
 
-| Done | Issue                                                       | Title                                        | Blocked by |
-|------|-------------------------------------------------------------|----------------------------------------------|------------|
-| [ ]  | [#550](https://github.com/marmotz/graphene-term/issues/550) | Give each SSH connection its own token       | —          |
-| [ ]  | [#551](https://github.com/marmotz/graphene-term/issues/551) | Keep SSH connections across a reattach       | #550       |
-| [ ]  | [#552](https://github.com/marmotz/graphene-term/issues/552) | Show which host asks for the SSH mode        | #550       |
-| [ ]  | [#553](https://github.com/marmotz/graphene-term/issues/553) | Treat the block running ssh as remote output | #550       |
+## Contraste et information sans la couleur  ·  [overview](features/high-contrast/overview.md)
 
-### Des tests zsh dépendent de l'environnement ·  [overview](bugs/zsh-tests-environment/overview.md)
+_tâches créées — voir [technical.md](features/high-contrast/technical.md)_ — 0/5 tasks done
 
-_tâches créées, voir [technical.md](bugs/zsh-tests-environment/technical.md)_ — 1/1 tasks done
+| Done | Issue | Title | Blocked by |
+|---|---|---|---|
+| [ ]  | [#638](https://github.com/marmotz/graphene-term/issues/638) | Mark failed blocks with a dashed stripe and a cross | — |
+| [ ]  | [#642](https://github.com/marmotz/graphene-term/issues/642) | Tell failed and paused progress bars apart without color | — |
+| [ ]  | [#646](https://github.com/marmotz/graphene-term/issues/646) | Add a minimum contrast setting for terminal text | — |
+| [ ]  | [#648](https://github.com/marmotz/graphene-term/issues/648) | Add high contrast dark and light themes | — |
+| [ ]  | [#649](https://github.com/marmotz/graphene-term/issues/649) | Use the high contrast themes when the system asks for more contrast | #648 |
 
-| Done | Issue                                                       | Title                                                                    | Blocked by |
-|------|-------------------------------------------------------------|--------------------------------------------------------------------------|------------|
-| [x]  | [#542](https://github.com/marmotz/graphene-term/issues/542) | test(shell-integration): make shell tests independent of user and locale | —          |
+## Sélection au clavier  ·  [overview](features/keyboard-selection/overview.md)
+
+_tâches créées, voir [technical.md](features/keyboard-selection/technical.md)_ — 0/5 tasks done
+
+| Done | Issue | Title | Blocked by |
+|---|---|---|---|
+| [ ]  | [#631](https://github.com/marmotz/graphene-term/issues/631) | feat(timeline): freeze the history view while new output arrives | — |
+| [ ]  | [#635](https://github.com/marmotz/graphene-term/issues/635) | feat: enter a keyboard copy mode and move its cursor | #631 |
+| [ ]  | [#639](https://github.com/marmotz/graphene-term/issues/639) | feat: select and copy text in copy mode | #635 |
+| [ ]  | [#643](https://github.com/marmotz/graphene-term/issues/643) | feat: jump between blocks and fold them in copy mode | #639 |
+| [ ]  | [#647](https://github.com/marmotz/graphene-term/issues/647) | feat: put the copy mode cursor on search results | #639 |
+
+## Davantage de paquets et de plateformes  ·  [overview](features/more-packages/overview.md)
+
+_tâches créées, voir [technical.md](features/more-packages/technical.md)_ — 0/7 tasks done
+
+| Done | Issue | Title | Blocked by |
+|---|---|---|---|
+| [ ]  | [#650](https://github.com/marmotz/graphene-term/issues/650) | Release Linux ARM64 packages | — |
+| [ ]  | [#651](https://github.com/marmotz/graphene-term/issues/651) | Publish the AUR package for aarch64 | #650 |
+| [ ]  | [#652](https://github.com/marmotz/graphene-term/issues/652) | Sign the release RPM packages with a repository key | — |
+| [ ]  | [#653](https://github.com/marmotz/graphene-term/issues/653) | Publish a signed apt repository on GitHub Pages | #652 |
+| [ ]  | [#654](https://github.com/marmotz/graphene-term/issues/654) | Publish a signed dnf repository on GitHub Pages | #652, #653 |
+| [ ]  | [#655](https://github.com/marmotz/graphene-term/issues/655) | Publish a Homebrew cask in marmotz/homebrew-tap | — |
+| [ ]  | [#656](https://github.com/marmotz/graphene-term/issues/656) | Add a Nix flake for Linux | — |
+
+## Barre de titre des panneaux plus discrète  ·  [overview](features/pane-title-bar/overview.md)
+
+_tâches créées, voir [technical.md](features/pane-title-bar/technical.md)_ — 0/1 tasks done
+
+| Done | Issue | Title | Blocked by |
+|---|---|---|---|
+| [ ]  | [#604](https://github.com/marmotz/graphene-term/issues/604) | Make the pane title bars thinner and neutral | — |
+
+## Sécurité du projet et des versions publiées  ·  [overview](features/project-security/overview.md)
+
+_tâches créées, voir [technical.md](features/project-security/technical.md)_ — 0/4 tasks done
+
+| Done | Issue | Title | Blocked by |
+|---|---|---|---|
+| [ ]  | [#577](https://github.com/marmotz/graphene-term/issues/577) | Add a security policy and issue forms | — |
+| [ ]  | [#578](https://github.com/marmotz/graphene-term/issues/578) | Attest the provenance of release files | — |
+| [ ]  | [#579](https://github.com/marmotz/graphene-term/issues/579) | Add fuzz targets for the output parsers | — |
+| [ ]  | [#580](https://github.com/marmotz/graphene-term/issues/580) | Run the fuzz targets weekly and email crashes | #579 |
+
+## Terminal rapide sous Wayland  ·  [overview](features/quick-terminal-wayland/overview.md)
+
+_tâches créées, voir [technical.md](features/quick-terminal-wayland/technical.md)_ — 0/2 tasks done
+
+| Done | Issue | Title | Blocked by |
+|---|---|---|---|
+| [ ]  | [#602](https://github.com/marmotz/graphene-term/issues/602) | feat(quick-terminal): run the quick terminal through XWayland under Wayland | — |
+| [ ]  | [#603](https://github.com/marmotz/graphene-term/issues/603) | feat(quick-terminal): global hotkey through the XDG portal under Wayland | #602 |
+
+## Démarrage plus rapide et mémoire réduite  ·  [overview](features/startup-and-memory/overview.md)
+
+_tâches créées, voir [technical.md](features/startup-and-memory/technical.md)_ — 0/4 tasks done
+
+| Done | Issue | Title | Blocked by |
+|---|---|---|---|
+| [ ]  | [#626](https://github.com/marmotz/graphene-term/issues/626) | fix(benchmark): count the multiplexing server in the memory figures | — |
+| [ ]  | [#628](https://github.com/marmotz/graphene-term/issues/628) | feat(benchmark): record the startup steps of Graphene | #626 |
+| [ ]  | [#630](https://github.com/marmotz/graphene-term/issues/630) | feat(benchmark): compare two results and track them at each release | #626, #628 |
+| [ ]  | [#634](https://github.com/marmotz/graphene-term/issues/634) | perf: profile startup and memory and set the targets | #626, #628 |
+
+## Alléger et fiabiliser les traductions  ·  [overview](features/translations-workflow/overview.md)
+
+_tâches créées, voir [technical.md](features/translations-workflow/technical.md)_ — 0/2 tasks done
+
+| Done | Issue | Title | Blocked by |
+|---|---|---|---|
+| [ ]  | [#622](https://github.com/marmotz/graphene-term/issues/622) | Add a script listing and checking the translations of a branch | — |
+| [ ]  | [#624](https://github.com/marmotz/graphene-term/issues/624) | Drop the review status of translations | — |
