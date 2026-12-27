@@ -2,17 +2,11 @@
 
 ## Prerequisites
 
-`changeset.mjs release` first captures the screenshots of the site and the README
-(`scripts/screenshots.mjs`), before it changes any file. It needs:
+`scripts/release.mjs` needs a clean working tree, and to capture the screenshots of the
+site and the README (`scripts/screenshots.mjs`):
 
 - Linux with an X11 session;
 - `xdotool` and ImageMagick (`import`).
-
-Do not touch the keyboard nor the mouse during the capture. If it fails, nothing is
-released. Check the images of `site/src/assets/screenshots/` by eye before
-committing. On a machine
-without an X11 session, `./scripts/changeset.mjs release --no-screenshots` keeps the
-current images.
 
 ## Prepare code
 
@@ -20,14 +14,35 @@ current images.
 git switch develop && git pull
 git switch main && git pull
 git merge develop
-./scripts/changeset.mjs release
-git add . && git commit -m "Bump to vx.x.x"
+./scripts/release.mjs
+git add -A && git commit -m "Bump to vx.x.x"
 git tag vx.x.x
 git push && git push --tags
 git switch develop
 git merge main
 git push
 ```
+
+`release.mjs` stops before the commit, then prints the remaining commands with the version.
+It does, in this order:
+
+1. checks that the working tree is clean, and that the changesets give a release;
+2. captures the screenshots into a temporary folder, with the new version in the settings
+   tab. Do not touch the keyboard nor the mouse meanwhile;
+3. turns the changesets into the version and its changelog (`changeset.mjs release`);
+4. replaces the images of `site/src/assets/screenshots/`.
+
+A failed check or capture changes no file. Check the changelog and the images by eye before
+committing.
+
+| Option              | Effect                                                             |
+|---------------------|--------------------------------------------------------------------|
+| `--as <X.Y.Z>`      | releases this version instead of the one the changesets give       |
+| `--dry-run`         | only shows the version and its section of the changelog            |
+| `--no-screenshots`  | keeps the current images, on a machine without an X11 session      |
+| `--languages en,fr` | captures these languages only (`en` is required), see below        |
+
+A language left out of `--languages` loses its images, and the site shows the English ones.
 
 ## Launch the release
 

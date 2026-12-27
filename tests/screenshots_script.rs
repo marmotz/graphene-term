@@ -73,6 +73,7 @@ impl Sandbox {
             &format!(
                 "echo \"$PWD $*\" >> \"$log/cargo\"\n\
                  echo \"$GRAPHENE_CHANNEL\" >> \"$log/channel\"\n\
+                 echo \"$GRAPHENE_RELEASE_VERSION\" >> \"$log/release-version\"\n\
                  mkdir -p \"$CARGO_TARGET_DIR/release\"\n\
                  cp '{}' \"$CARGO_TARGET_DIR/release/graphene\"\n",
                 self.path("bin").join("graphene").display()
@@ -158,6 +159,7 @@ esac
             .env("GRAPHENE_SCREENSHOTS_SETTLE_MS", "1")
             .env("GRAPHENE_PANE_ID", "pane-of-the-user")
             .env_remove("FAIL_CAPTURE")
+            .env_remove("GRAPHENE_RELEASE_VERSION")
             .stdin(Stdio::null());
         command
     }
@@ -272,6 +274,22 @@ fn builds_the_stable_release_and_writes_every_image() {
     assert_eq!(sandbox.log("launches"), "--layout demo\n".repeat(10));
     assert!(String::from_utf8_lossy(&output.stdout).contains("captured 40 images in "));
     sandbox.assert_cleaned();
+}
+
+#[test]
+fn passes_the_version_being_released_to_the_build() {
+    if !node_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let out = sandbox.path("out");
+    let output = sandbox
+        .command(&["--out", out.to_str().unwrap(), "--languages", "en"])
+        .env("GRAPHENE_RELEASE_VERSION", "1.2.3")
+        .output()
+        .expect("run screenshots.mjs");
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert_eq!(sandbox.log("release-version"), "1.2.3\n");
 }
 
 #[test]

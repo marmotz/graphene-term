@@ -102,16 +102,20 @@ langue et thème :
 Il s'arrête **avant le commit** : commit, merge, tag, push et lancement du workflow
 restent manuels ([Release.md](../../../docs/Release.md)).
 
-1. Vérifie que l'arbre de travail est propre et les prérequis de capture.
-2. Capture dans un dossier temporaire.
-3. Lance `changeset.mjs release` (version, changelogs, `Cargo.toml`, `Cargo.lock`).
-4. Installe les captures, puis affiche les commandes restantes.
+1. Vérifie que l'arbre de travail est propre, puis calcule la version avec
+   `changeset.mjs release --dry-run`, ce qui signale avant la capture ce qui ferait échouer
+   la release.
+2. Capture dans un dossier temporaire (`screenshots.mjs` vérifie ses prérequis avant de
+   compiler). `GRAPHENE_RELEASE_VERSION=X.Y.Z`, lu par `build.rs`, fait afficher la
+   version à venir dans les réglages sans modifier de fichier suivi.
+3. Lance `changeset.mjs release --as X.Y.Z` (changelogs, `Cargo.toml`, `Cargo.lock`).
+4. Installe les captures (les dossiers des 5 langues sont remplacés), puis affiche les
+   commandes restantes.
 
-Un échec avant l'étape 3 ne change aucun fichier. Options transmises : `--as`,
-`--dry-run`, `--no-screenshots`, `--languages`.
+Un échec avant l'étape 3 ne change aucun fichier. Options : `--as`, `--dry-run` (sans
+vérification de l'arbre ni capture), `--no-screenshots`, `--languages`.
 
-`changeset.mjs release` perd la capture (`captureScreenshots`, lignes 851 à 861 et 914 à
-917) et son option : il ne fait plus que la version et les changelogs.
+`changeset.mjs release` ne fait plus que la version et les changelogs.
 
 ## 7. CI et déploiement
 

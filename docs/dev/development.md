@@ -6,7 +6,8 @@ The repository pins the toolchain in `rust-toolchain.toml` (`stable`). This is n
 on machines where rustup has no default toolchain. Edition: 2024.
 
 Node.js 22 or later is only needed to run `scripts/changeset.mjs` (see
-[Changesets](#changesets)), never to build Graphene. Its tests are skipped without it.
+[Changesets](#changesets)), `scripts/screenshots.mjs` and `scripts/release.mjs`, never to
+build Graphene. Their tests are skipped without it.
 The [site](#site) needs Node.js 22.23.4 or later.
 
 ## Commands
@@ -334,8 +335,12 @@ makes it fail too. Check the images by eye before committing them;
 `tests/screenshots_script.rs` covers the script with a fake `cargo`, `graphene`,
 `xdotool` and `import`.
 
-`node scripts/changeset.mjs release` runs this script before its first write (see
-[Releases](#releases)).
+`node scripts/release.mjs` runs this script into a temporary folder before the version
+changes (see [Releases](#releases)). So that the settings tab shows the version being
+released, it sets `GRAPHENE_RELEASE_VERSION=X.Y.Z`, which `build.rs` then embeds instead
+of the version of `Cargo.toml`. `tests/release_script.rs` covers it in a temporary
+repository, with a fake `screenshots.mjs`: never try it on your checkout, it prepares a
+real release.
 
 ## Manual check of input methods
 
@@ -386,10 +391,10 @@ the GitHub release is the English section of the version (see [Releases](#releas
 Pull requests run the test suite and release build on Linux, Apple Silicon macOS and
 Intel macOS. To release:
 
-1. On `develop`, run `node scripts/changeset.mjs release`. It computes the version from the
-   changesets and updates `changelog.toml`, the Markdown changelogs, `Cargo.toml` and
-   `Cargo.lock`. It first captures the [screenshots](#screenshots): a failed
-   capture changes no file, and `--no-screenshots` releases without them.
+1. Run `node scripts/release.mjs` as [`docs/Release.md`](../Release.md) describes. It
+   computes the version from the changesets, captures the [screenshots](#screenshots),
+   updates `changelog.toml`, the Markdown changelogs, `Cargo.toml` and `Cargo.lock`
+   (`changeset.mjs release`) and replaces the images. A failed capture changes no file.
 2. Review the diff, reword `changelog.toml` if needed (then run
    `node scripts/changeset.mjs render`), and commit it as `Bump to vX.Y.Z`.
 3. Merge `develop` into `main`, then create and push a `vX.Y.Z` tag on that commit.
