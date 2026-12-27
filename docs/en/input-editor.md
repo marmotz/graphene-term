@@ -9,6 +9,7 @@ The application shortcuts on this page are those of Linux. On macOS they use `Cm
 
 - [When it is available](#when-it-is-available)
 - [Shortcuts at the prompt](#shortcuts-at-the-prompt)
+- [Shortcuts on macOS](#shortcuts-on-macos)
 - [Selecting and replacing](#selecting-and-replacing)
 - [Input methods (IME)](#input-methods-ime)
 - [Limits](#limits)
@@ -45,6 +46,25 @@ instead (see [Tabs and panes](tabs-and-panes.md#panes)).
 At the prompt, `Ctrl+A` selects the command line instead of moving to its start as
 shells usually do: use `Home` for that. These prompt shortcuts cannot be changed in the
 configuration.
+
+## Shortcuts on macOS
+
+On macOS the prompt follows the editing keys of the system. The `Ctrl` keys (`Ctrl+A`,
+`Ctrl+Left`...) are not taken: they go to the shell. Clicking, `Home` / `End`, `Shift`
+with the arrows, `Home` or `End`, and `Shift+Enter` work as above.
+
+| Keys                                        | Action                                             |
+|---------------------------------------------|----------------------------------------------------|
+| `Alt+Left` / `Alt+Right`                    | Start of the previous / next word                  |
+| `Alt+Backspace` / `Alt+Delete`              | Erase the word before / after the cursor           |
+| `Cmd+Left` / `Cmd+Right`                    | Start / end of the line                            |
+| `Cmd+Up` / `Cmd+Down`                       | Start / end of a multi-line command                |
+| `Alt+Shift+Left` / `Alt+Shift+Right`        | Extend the selection to the start / end of a word  |
+| `Cmd+Shift+Left` / `Cmd+Shift+Right`        | Extend the selection to the start / end of the line |
+| `Cmd+A`                                     | Select the whole command line                      |
+
+`Alt` is the Option key. `Cmd+Shift+Up` / `Down` select command blocks, as everywhere in
+the pane.
 
 ## Selecting and replacing
 

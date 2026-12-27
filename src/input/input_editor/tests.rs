@@ -1,4 +1,5 @@
 use super::*;
+use crate::input::platform::Platform;
 use alacritty_terminal::event::VoidListener;
 use alacritty_terminal::index::Line;
 use alacritty_terminal::term::Config;
@@ -79,7 +80,7 @@ fn each_v1_shortcut_maps_to_its_command() {
     ];
     for (key, mods, command) in cases {
         assert_eq!(
-            editor_command(&key, mods),
+            editor_command(&key, mods, Platform::Linux),
             Some(command),
             "{key:?} {mods:?}"
         );
@@ -108,7 +109,82 @@ fn keys_outside_the_table_are_not_mapped() {
         (named(NamedKey::Enter), CTRL),
     ];
     for (key, mods) in cases {
-        assert_eq!(editor_command(&key, mods), None, "{key:?} {mods:?}");
+        assert_eq!(
+            editor_command(&key, mods, Platform::Linux),
+            None,
+            "{key:?} {mods:?}"
+        );
+    }
+}
+
+const CMD: ModifiersState = ModifiersState::SUPER;
+
+#[test]
+fn each_mac_shortcut_maps_to_its_command() {
+    use EditorCommand::*;
+    let shift = SHIFT;
+    let cases = [
+        (NamedKey::ArrowLeft, ALT, Move(Motion::Word(Backward))),
+        (NamedKey::ArrowRight, ALT, Move(Motion::Word(Forward))),
+        (NamedKey::Backspace, ALT, DeleteWord(Backward)),
+        (NamedKey::Delete, ALT, DeleteWord(Forward)),
+        (NamedKey::ArrowLeft, CMD, Move(Motion::Line(Backward))),
+        (NamedKey::ArrowRight, CMD, Move(Motion::Line(Forward))),
+        (NamedKey::ArrowUp, CMD, Move(Motion::Buffer(Backward))),
+        (NamedKey::ArrowDown, CMD, Move(Motion::Buffer(Forward))),
+        (
+            NamedKey::ArrowLeft,
+            ALT | shift,
+            Extend(Motion::Word(Backward)),
+        ),
+        (NamedKey::ArrowRight, ALT | shift, Extend(Motion::WordEnd)),
+        (
+            NamedKey::ArrowLeft,
+            CMD | shift,
+            Extend(Motion::Line(Backward)),
+        ),
+        (
+            NamedKey::ArrowRight,
+            CMD | shift,
+            Extend(Motion::Line(Forward)),
+        ),
+        (NamedKey::ArrowLeft, shift, Extend(Motion::Char(Backward))),
+        (NamedKey::Home, NONE, Move(Motion::Line(Backward))),
+        (NamedKey::End, shift, Extend(Motion::Line(Forward))),
+        (NamedKey::Enter, shift, InsertNewline),
+    ];
+    for (key, mods, command) in cases {
+        assert_eq!(
+            editor_command(&named(key), mods, Platform::Mac),
+            Some(command),
+            "{key:?} {mods:?}"
+        );
+    }
+    assert_eq!(
+        editor_command(&character("a"), CMD, Platform::Mac),
+        Some(SelectAll)
+    );
+}
+
+#[test]
+fn on_mac_ctrl_keys_and_block_selection_are_not_editor_keys() {
+    let cases = [
+        (character("a"), CTRL),
+        (named(NamedKey::ArrowLeft), CTRL),
+        (named(NamedKey::ArrowRight), CTRL | SHIFT),
+        (named(NamedKey::Backspace), CTRL),
+        (named(NamedKey::Home), CTRL),
+        (named(NamedKey::Backspace), CMD),
+        (named(NamedKey::ArrowUp), CMD | SHIFT),
+        (named(NamedKey::ArrowDown), CMD | SHIFT),
+        (character("c"), CMD),
+    ];
+    for (key, mods) in cases {
+        assert_eq!(
+            editor_command(&key, mods, Platform::Mac),
+            None,
+            "{key:?} {mods:?}"
+        );
     }
 }
 
@@ -283,21 +359,24 @@ fn rich_mode_needs_an_editing_prompt_on_the_main_screen() {
 fn prompt_commands_only_in_rich_mode() {
     let home = named(NamedKey::Home);
     assert_eq!(
-        prompt_command(&home, SHIFT, true),
+        prompt_command(&home, SHIFT, true, Platform::Linux),
         Some(EditorCommand::Extend(Motion::Line(Backward)))
     );
-    assert_eq!(prompt_command(&home, SHIFT, false), None);
-    assert_eq!(prompt_command(&home, NONE, false), None);
-    assert_eq!(prompt_command(&character("a"), CTRL, false), None);
+    assert_eq!(prompt_command(&home, SHIFT, false, Platform::Linux), None);
+    assert_eq!(prompt_command(&home, NONE, false, Platform::Linux), None);
+    assert_eq!(
+        prompt_command(&character("a"), CTRL, false, Platform::Linux),
+        None
+    );
 }
 
 #[test]
 fn ctrl_a_still_sends_0x01_outside_rich_mode() {
     let key = character("a");
-    assert_eq!(prompt_command(&key, CTRL, false), None);
+    assert_eq!(prompt_command(&key, CTRL, false, Platform::Linux), None);
     // In rich mode it selects the input instead.
     assert_eq!(
-        prompt_command(&key, CTRL, true),
+        prompt_command(&key, CTRL, true, Platform::Linux),
         Some(EditorCommand::SelectAll)
     );
     assert_eq!(

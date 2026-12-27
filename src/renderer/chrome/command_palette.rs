@@ -34,6 +34,7 @@ use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::Action;
 use crate::input::keybindings::{Binding, Keybindings, Launch, SWITCH_MODE_PREFIX};
 use crate::input::line_edit::{self, LineEdit};
+use crate::input::platform::Platform;
 use crate::renderer::UiFont;
 use crate::snippets::{Origin, Snippet};
 use crate::terminal::PaneId;
@@ -710,10 +711,11 @@ impl CommandPalette {
             Key::Named(NamedKey::Escape) => return Some(Outcome::Close),
             Key::Named(NamedKey::Enter) => return self.choose(self.selected),
             Key::Named(NamedKey::F1) => return Some(self.help()),
-            Key::Named(NamedKey::ArrowUp) => self.move_selection(-1),
-            Key::Named(NamedKey::ArrowDown) => self.move_selection(1),
+            // With `Cmd` (macOS), they go to an end of the query.
+            Key::Named(NamedKey::ArrowUp) if !mods.super_key() => self.move_selection(-1),
+            Key::Named(NamedKey::ArrowDown) if !mods.super_key() => self.move_selection(1),
             _ => {
-                if self.query.key(key, text, mods) {
+                if self.query.key(key, text, mods, Platform::current()) {
                     self.refilter();
                 }
             }

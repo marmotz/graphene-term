@@ -12,6 +12,7 @@ Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. U
 
 - [Wann er verfügbar ist](#wann-er-verfügbar-ist)
 - [Tastenkürzel am Prompt](#tastenkürzel-am-prompt)
+- [Tastenkürzel unter macOS](#tastenkürzel-unter-macos)
 - [Auswählen und ersetzen](#auswählen-und-ersetzen)
 - [Eingabemethoden (IME)](#eingabemethoden-ime)
 - [Grenzen](#grenzen)
@@ -49,6 +50,26 @@ zwischen den Bereichen (siehe [Tabs und Bereiche](tabs-and-panes.md#bereiche)).
 Am Prompt wählt `Ctrl+A` die Befehlszeile aus, statt wie in Shells üblich zu ihrem
 Anfang zu springen: Verwenden Sie dafür `Home`. Diese Tastenkürzel am Prompt können in
 der Konfiguration nicht geändert werden.
+
+## Tastenkürzel unter macOS
+
+Unter macOS folgt der Prompt den Bearbeitungstasten des Systems. Die `Ctrl`-Tasten
+(`Ctrl+A`, `Ctrl+Left`...) werden nicht abgefangen: Sie gehen an die Shell. Klicken,
+`Home` / `End`, `Shift` mit den Pfeiltasten, `Home` oder `End`, und `Shift+Enter`
+funktionieren wie oben.
+
+| Tasten                                      | Aktion                                             |
+|---------------------------------------------|----------------------------------------------------|
+| `Alt+Left` / `Alt+Right`                    | Anfang des vorherigen / nächsten Worts             |
+| `Alt+Backspace` / `Alt+Delete`              | Das Wort vor / nach dem Cursor löschen             |
+| `Cmd+Left` / `Cmd+Right`                    | Anfang / Ende der Zeile                            |
+| `Cmd+Up` / `Cmd+Down`                       | Anfang / Ende eines mehrzeiligen Befehls           |
+| `Alt+Shift+Left` / `Alt+Shift+Right`        | Die Auswahl bis zum Anfang / Ende eines Worts erweitern |
+| `Cmd+Shift+Left` / `Cmd+Shift+Right`        | Die Auswahl bis zum Anfang / Ende der Zeile erweitern |
+| `Cmd+A`                                     | Die ganze Befehlszeile auswählen                   |
+
+`Alt` ist die Wahltaste. `Cmd+Shift+Up` / `Down` wählen Befehlsblöcke aus, wie überall im
+Bereich.
 
 ## Auswählen und ersetzen
 

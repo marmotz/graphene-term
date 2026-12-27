@@ -1,4 +1,5 @@
 use super::*;
+use crate::input::platform::Platform;
 use winit::keyboard::KeyCode;
 
 const NONE: ModifiersState = ModifiersState::empty();
@@ -6,11 +7,16 @@ const CTRL: ModifiersState = ModifiersState::CONTROL;
 const SHIFT: ModifiersState = ModifiersState::SHIFT;
 
 fn typed(field: &mut LineEdit, text: &str) -> bool {
-    field.key(&Key::Character(text.into()), Some(text), NONE)
+    field.key(
+        &Key::Character(text.into()),
+        Some(text),
+        NONE,
+        Platform::Linux,
+    )
 }
 
 fn held(field: &mut LineEdit, key: NamedKey, mods: ModifiersState) -> bool {
-    field.key(&Key::Named(key), None, mods)
+    field.key(&Key::Named(key), None, mods, Platform::Linux)
 }
 
 fn named(field: &mut LineEdit, key: NamedKey) -> bool {
@@ -151,19 +157,40 @@ fn a_selection_is_replaced_by_the_next_edit() {
 #[test]
 fn ctrl_a_selects_all_and_other_ctrl_keys_type_nothing() {
     let mut field = field("ab");
-    assert!(!field.key(&Key::Character("a".into()), Some("\x01"), CTRL));
+    assert!(!field.key(
+        &Key::Character("a".into()),
+        Some("\x01"),
+        CTRL,
+        Platform::Linux
+    ));
     assert_eq!(field.selected_text(), Some("ab"));
-    assert!(!field.key(&Key::Character("p".into()), Some("p"), CTRL));
     assert!(!field.key(
         &Key::Character("p".into()),
         Some("p"),
-        ModifiersState::SUPER
+        CTRL,
+        Platform::Linux
     ));
-    assert!(!field.key(&Key::Character("c".into()), Some("\x03"), NONE));
+    assert!(!field.key(
+        &Key::Character("p".into()),
+        Some("p"),
+        ModifiersState::SUPER,
+        Platform::Linux
+    ));
+    assert!(!field.key(
+        &Key::Character("c".into()),
+        Some("\x03"),
+        NONE,
+        Platform::Linux
+    ));
     assert!(!held(&mut field, NamedKey::Shift, NONE));
     assert_eq!(field.text(), "ab");
     let altgr = CTRL | ModifiersState::ALT;
-    assert!(field.key(&Key::Character("@".into()), Some("@"), altgr));
+    assert!(field.key(
+        &Key::Character("@".into()),
+        Some("@"),
+        altgr,
+        Platform::Linux
+    ));
     assert_eq!(field.text(), "@");
 }
 
@@ -205,8 +232,10 @@ fn copy_cut_paste_and_select_all_are_applied() {
 #[test]
 fn keys_are_classified_by_action_then_by_ctrl_letter() {
     let unknown = PhysicalKey::Code(KeyCode::F24);
-    let of =
-        |text: &str, mods, action| classify(&Key::Character(text.into()), unknown, mods, action);
+    let of = |text: &str, mods, action| {
+        let key = Key::Character(text.into());
+        classify(&key, unknown, mods, action, Platform::Linux)
+    };
     assert_eq!(of("c", CTRL, None), FieldKey::Copy);
     assert_eq!(of("x", CTRL, None), FieldKey::Cut);
     assert_eq!(of("v", CTRL, None), FieldKey::Paste);
@@ -222,12 +251,19 @@ fn keys_are_classified_by_action_then_by_ctrl_letter() {
             &Key::Character("м".into()),
             PhysicalKey::Code(KeyCode::KeyV),
             CTRL,
-            None
+            None,
+            Platform::Linux
         ),
         FieldKey::Paste
     );
     assert_eq!(
-        classify(&Key::Named(NamedKey::Shift), unknown, CTRL, None),
+        classify(
+            &Key::Named(NamedKey::Shift),
+            unknown,
+            CTRL,
+            None,
+            Platform::Linux
+        ),
         FieldKey::Edit
     );
 }
@@ -268,4 +304,79 @@ fn a_view_scrolls_until_the_caret_fits() {
     let back = view("abcdef", 0, Some(0..6), 30.0, measure);
     assert_eq!((back.start, back.caret), (0, 0.0));
     assert_eq!(back.selection, Some((0.0, 30.0)), "cut at the width");
+}
+
+fn mac_held(field: &mut LineEdit, key: NamedKey, mods: ModifiersState) -> bool {
+    field.key(&Key::Named(key), None, mods, Platform::Mac)
+}
+
+const OPTION: ModifiersState = ModifiersState::ALT;
+const CMD: ModifiersState = ModifiersState::SUPER;
+
+#[test]
+fn on_mac_option_works_by_word() {
+    let mut field = field("git log  --oneline");
+    mac_held(&mut field, NamedKey::ArrowLeft, OPTION);
+    assert_eq!(field.caret(), 9);
+    mac_held(&mut field, NamedKey::ArrowLeft, OPTION | SHIFT);
+    assert_eq!(field.selected_text(), Some("log  "));
+    mac_held(&mut field, NamedKey::ArrowRight, OPTION);
+    assert_eq!((field.selection(), field.caret()), (None, 7));
+    assert!(mac_held(&mut field, NamedKey::Backspace, OPTION));
+    assert_eq!(field.text(), "git   --oneline");
+    assert!(mac_held(&mut field, NamedKey::Delete, OPTION));
+    assert_eq!(field.text(), "git ");
+}
+
+#[test]
+fn on_mac_cmd_arrows_go_to_both_ends() {
+    let mut field = field("git log");
+    for (to_start, to_end) in [
+        (NamedKey::ArrowLeft, NamedKey::ArrowRight),
+        (NamedKey::ArrowUp, NamedKey::ArrowDown),
+    ] {
+        mac_held(&mut field, to_start, CMD);
+        assert_eq!(field.caret(), 0, "{to_start:?}");
+        mac_held(&mut field, to_end, CMD);
+        assert_eq!(field.caret(), 7, "{to_end:?}");
+        mac_held(&mut field, to_start, CMD | SHIFT);
+        assert_eq!(field.selected_text(), Some("git log"));
+        mac_held(&mut field, to_end, CMD);
+        assert_eq!((field.selection(), field.caret()), (None, 7));
+    }
+}
+
+#[test]
+fn on_mac_cmd_a_selects_all_and_ctrl_does_nothing_special() {
+    let mut field = field("git log");
+    let a = Key::Character("a".into());
+    assert!(!field.key(&a, Some("\x01"), CTRL, Platform::Mac));
+    assert_eq!(field.selection(), None);
+    mac_held(&mut field, NamedKey::ArrowLeft, CTRL);
+    assert_eq!(field.caret(), 6, "one character, not a word");
+    assert!(mac_held(&mut field, NamedKey::Backspace, CTRL));
+    assert_eq!(field.text(), "git lg");
+    assert!(!field.key(&a, Some("a"), CMD, Platform::Mac));
+    assert_eq!(field.selected_text(), Some("git lg"));
+    // `Option` composes characters, which are typed.
+    let composed = Key::Character("\u{e5}".into());
+    assert!(field.key(&composed, Some("\u{e5}"), OPTION, Platform::Mac));
+    assert_eq!(field.text(), "\u{e5}");
+}
+
+#[test]
+fn on_mac_keys_are_classified_by_cmd_letter() {
+    let unknown = PhysicalKey::Code(KeyCode::F24);
+    let of = |text: &str, mods, action| {
+        let key = Key::Character(text.into());
+        classify(&key, unknown, mods, action, Platform::Mac)
+    };
+    assert_eq!(of("c", CMD, None), FieldKey::Copy);
+    assert_eq!(of("x", CMD, None), FieldKey::Cut);
+    assert_eq!(of("v", CMD, None), FieldKey::Paste);
+    assert_eq!(of("a", CMD, None), FieldKey::SelectAll);
+    for letter in ["c", "x", "v", "a"] {
+        assert_eq!(of(letter, CTRL, None), FieldKey::Edit, "{letter}");
+    }
+    assert_eq!(of("a", CMD, Some(Action::NewTab)), FieldKey::Edit);
 }

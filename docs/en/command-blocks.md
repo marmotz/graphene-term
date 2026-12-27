@@ -318,7 +318,7 @@ current one. Output added while the bar is open joins the matches without moving
 view. `Escape` leaves the view on the last match shown.
 
 **The field.** `Left` / `Right`, `Home` / `End`, `Backspace`, `Delete` and
-`Ctrl+Backspace` (erase a word) edit the text; `Ctrl+Shift+V` pastes, line breaks
+`Ctrl+Backspace` (erase a word; `Alt+Backspace` on macOS) edit the text; `Ctrl+Shift+V` pastes, line breaks
 becoming spaces. While the bar has the keyboard, nothing you type goes to the shell, but
 the other Graphene shortcuts still work. A narrow pane hides the selectors first, then
 the toggles.

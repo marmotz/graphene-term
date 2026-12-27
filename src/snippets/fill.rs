@@ -12,6 +12,7 @@ use winit::keyboard::{Key, ModifiersState, NamedKey};
 use super::template::{self, Segment};
 use super::{Param, Snippet};
 use crate::input::line_edit::LineEdit;
+use crate::input::platform::Platform;
 
 /// What a key asks of the open popup.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -206,9 +207,9 @@ impl SnippetFill {
                 }
                 None
             }
-            Key::Named(NamedKey::ArrowUp | NamedKey::ArrowDown) => None,
+            Key::Named(NamedKey::ArrowUp | NamedKey::ArrowDown) if !mods.super_key() => None,
             _ => {
-                self.edit(|value| value.key(key, text, mods));
+                self.edit(|value| value.key(key, text, mods, Platform::current()));
                 None
             }
         }

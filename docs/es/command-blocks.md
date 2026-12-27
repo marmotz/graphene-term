@@ -330,7 +330,7 @@ abierta se une a las coincidencias sin mover la vista. `Escape` deja la vista en
 última coincidencia mostrada.
 
 **El campo.** `Left` / `Right`, `Home` / `End`, `Backspace`, `Delete` y
-`Ctrl+Backspace` (borrar una palabra) editan el texto; `Ctrl+Shift+V` pega, con los
+`Ctrl+Backspace` (borrar una palabra; `Alt+Backspace` en macOS) editan el texto; `Ctrl+Shift+V` pega, con los
 saltos de línea convertidos en espacios. Mientras la barra tiene el teclado, nada de lo
 que escriba va al shell, pero los demás atajos de Graphene siguen funcionando. Un panel
 estrecho oculta primero los selectores, luego los interruptores.

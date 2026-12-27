@@ -1953,6 +1953,29 @@ fn the_query_is_edited_at_the_caret_and_filters_again() {
 }
 
 #[test]
+fn cmd_with_up_or_down_leaves_the_selected_entry() {
+    let mut palette = CommandPalette::new(
+        Lang::EnUs,
+        vec![
+            entry("New tab", Action::NewTab),
+            entry("Copy", Action::Copy),
+        ],
+        Vec::new(),
+    );
+    let none = ModifiersState::empty();
+    palette.key(
+        &Key::Named(NamedKey::ArrowDown),
+        None,
+        ModifiersState::SUPER,
+    );
+    assert_eq!(palette.selected(), 0);
+    palette.key(&Key::Named(NamedKey::ArrowDown), None, none);
+    assert_eq!(palette.selected(), 1);
+    palette.key(&Key::Named(NamedKey::ArrowUp), None, ModifiersState::SUPER);
+    assert_eq!(palette.selected(), 1);
+}
+
+#[test]
 fn a_click_in_the_query_gives_its_offset() {
     let mut palette = CommandPalette::new(Lang::EnUs, Vec::new(), Vec::new());
     let lay = |palette: &CommandPalette, composition| {

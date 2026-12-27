@@ -330,7 +330,7 @@ mentre la barra è aperta si unisce alle corrispondenze senza spostare la vista.
 `Escape` lascia la vista sull'ultima corrispondenza mostrata.
 
 **Il campo.** `Left` / `Right`, `Home` / `End`, `Backspace`, `Delete` e
-`Ctrl+Backspace` (cancella una parola) modificano il testo; `Ctrl+Shift+V` incolla, con
+`Ctrl+Backspace` (cancella una parola; `Alt+Backspace` su macOS) modificano il testo; `Ctrl+Shift+V` incolla, con
 gli a capo trasformati in spazi. Finché la barra ha la tastiera, nulla di ciò che
 digiti va alla shell, ma le altre scorciatoie di Graphene continuano a funzionare. Un
 riquadro stretto nasconde prima i selettori, poi gli interruttori.

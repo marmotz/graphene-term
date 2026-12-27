@@ -330,7 +330,7 @@ rejoint les occurrences sans déplacer la vue. `Escape` laisse la vue sur la der
 occurrence montrée.
 
 **Le champ.** `Left` / `Right`, `Home` / `End`, `Backspace`, `Delete` et
-`Ctrl+Backspace` (effacer un mot) modifient le texte ; `Ctrl+Shift+V` colle, les
+`Ctrl+Backspace` (effacer un mot ; `Alt+Backspace` sous macOS) modifient le texte ; `Ctrl+Shift+V` colle, les
 retours à la ligne devenant des espaces. Tant que la barre a le clavier, rien de ce que
 vous tapez ne part au shell, mais les autres raccourcis de Graphene marchent toujours.
 Un pane étroit masque d'abord les sélecteurs, puis les bascules.

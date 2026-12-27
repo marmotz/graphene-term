@@ -9,6 +9,7 @@ use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
 use crate::i18n::{self, Lang, Msg, TerminalMsg, UiText};
 use crate::input::Action;
 use crate::input::line_edit::{self, FieldKey, LineEdit};
+use crate::input::platform::Platform;
 use crate::renderer::chrome::search_bar::SearchBarView;
 use crate::search::{self, Match, Matches, Query, Searcher, StatusFilter, Zone};
 use crate::timeline::view::{RowSource, ViewRow};
@@ -39,6 +40,8 @@ pub struct BarContext {
     pub selection: bool,
     /// The tab has one pane only: there is no other pane to focus.
     pub single_pane: bool,
+    /// Which editing keys apply.
+    pub platform: Platform,
 }
 
 /// What `key`, held with `mods` and bound to `action`, does in a search bar that has
@@ -61,10 +64,14 @@ pub fn bar_key(
         Some(Action::Paste) => BarKey::Field(FieldKey::Paste),
         Some(Action::Copy) if context.selection => BarKey::Field(FieldKey::Copy),
         // Like at the prompt, `Ctrl+Shift+Left` and `Right` select words when there
-        // is no other pane to focus.
-        Some(Action::FocusPane(_)) if context.single_pane => BarKey::Edit,
+        // is no other pane to focus. The pane focus keys of macOS are no editing keys.
+        Some(Action::FocusPane(_))
+            if context.single_pane && context.platform == Platform::Linux =>
+        {
+            BarKey::Edit
+        }
         Some(action) => BarKey::Shortcut(action),
-        None => match line_edit::classify(key, physical, mods, None) {
+        None => match line_edit::classify(key, physical, mods, None, context.platform) {
             FieldKey::Edit => BarKey::Edit,
             op => BarKey::Field(op),
         },

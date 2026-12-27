@@ -1,5 +1,6 @@
 use super::*;
 use crate::i18n::Direction;
+use crate::input::platform::Platform;
 use crate::timeline::testing::*;
 use crate::timeline::view;
 use alacritty_terminal::grid::Dimensions;
@@ -32,6 +33,7 @@ fn pressed(key: &Key, mods: ModifiersState, action: Option<Action>, selection: b
     let context = BarContext {
         selection,
         single_pane: true,
+        platform: Platform::Linux,
     };
     let physical = PhysicalKey::Code(KeyCode::F24);
     bar_key(key, physical, mods, action, context)
@@ -118,6 +120,7 @@ fn the_pane_focus_keys_select_words_when_there_is_one_pane() {
     let split = BarContext {
         selection: false,
         single_pane: false,
+        platform: Platform::Linux,
     };
     let physical = PhysicalKey::Code(KeyCode::ArrowLeft);
     assert_eq!(
@@ -276,4 +279,30 @@ fn toggles_and_selectors_change_the_query() {
     state.next_zone();
     state.next_status();
     assert_eq!((state.zone, state.status), (Zone::Both, StatusFilter::All));
+}
+
+#[test]
+fn on_mac_the_bar_edits_with_cmd_and_keeps_pane_focus_out_of_the_field() {
+    let cmd = ModifiersState::SUPER;
+    let physical = PhysicalKey::Code(KeyCode::F24);
+    let context = BarContext {
+        selection: false,
+        single_pane: true,
+        platform: Platform::Mac,
+    };
+    let x = Key::Character("x".into());
+    assert_eq!(
+        bar_key(&x, physical, cmd, None, context),
+        BarKey::Field(FieldKey::Cut)
+    );
+    assert_eq!(
+        bar_key(&x, physical, ModifiersState::CONTROL, None, context),
+        BarKey::Edit
+    );
+    let left = Key::Named(NamedKey::ArrowLeft);
+    let focus = Action::FocusPane(Direction::Left);
+    assert_eq!(
+        bar_key(&left, physical, cmd, Some(focus), context),
+        BarKey::Shortcut(focus)
+    );
 }

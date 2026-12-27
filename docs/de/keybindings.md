@@ -162,7 +162,7 @@ Unter macOS ersetzen die `Cmd`-Kürzel die `Ctrl`-Kürzel: Die freigewordenen `C
 | `Cmd+Shift+A` | Assistentenbereich, wenn aktiviert |
 | `Cmd+Q` | Graphene beenden |
 
-`Cmd+H` und `Cmd+Alt+H` gehören zum Programmmenü von macOS. `Cmd+1` bis `Cmd+9` und `Cmd+0` verwenden auf jeder Belegung die Ziffernreihe. Die Tasten der [Textfelder](#textfelder), des [Eingabeeditors](input-editor.md) und die Mausgesten sind dieselben wie unter Linux.
+`Cmd+H` und `Cmd+Alt+H` gehören zum Programmmenü von macOS. `Cmd+1` bis `Cmd+9` und `Cmd+0` verwenden auf jeder Belegung die Ziffernreihe. Die [Textfelder](#textfelder) und der [Eingabeeditor](input-editor.md#tastenkürzel-unter-macos) verwenden die Bearbeitungstasten von macOS. Die Mausgesten sind dieselben wie unter Linux.
 
 Auf dem Bildschirm (Befehlspalette, Menüs, Einstellungen, Tastenhilfe, Tipps und
 Spickzettel) zeigt Graphene diese Kürzel mit den auf Mac-Tastaturen aufgedruckten Symbolen
@@ -191,7 +191,15 @@ Feld nichts markiert ist.
   (`Ctrl+Shift+C`, `Ctrl+Shift+V`) kopieren, schneiden aus und fügen ein. Ohne Markierung
   lassen Kopieren und Ausschneiden die Zwischenablage unverändert.
 
-Unter macOS sind `Cmd+C` und `Cmd+V` die Kürzel zum Kopieren und Einfügen.
+Unter macOS gelten die Bearbeitungstasten des Systems, und die `Ctrl`-Tasten haben keine
+besondere Wirkung:
+
+- `Cmd+A`, `Cmd+C`, `Cmd+X` und `Cmd+V` markieren alles, kopieren, schneiden aus und
+  fügen ein.
+- `Alt` (Wahltaste) mit `Left` / `Right` geht wortweise, mit `Backspace` / `Delete`
+  löscht sie ein Wort.
+- `Cmd+Left` / `Cmd+Right` und `Cmd+Up` / `Cmd+Down` gehen an den Anfang und ans Ende.
+- `Shift` mit diesen Pfeiltasten markiert.
 
 ## Spickzettel
 

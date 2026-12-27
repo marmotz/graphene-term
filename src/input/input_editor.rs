@@ -16,6 +16,7 @@ use alacritty_terminal::term::cell::{Cell, Flags};
 use alacritty_terminal::term::{Term, TermMode};
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 
+use crate::input::platform::Platform;
 use crate::search::selection;
 use crate::search::timeline_selection::{End, TimelineSelection};
 use crate::timeline::view::RowSource;
@@ -34,9 +35,14 @@ pub fn rich_mode(phase: Phase, editing: bool, mode: TermMode, mods: ModifiersSta
 
 /// Editor command a key press runs at the prompt: `None` outside the rich mode, or when
 /// the key is not an editor shortcut, so the key follows the normal path.
-pub fn prompt_command(key: &Key, mods: ModifiersState, rich: bool) -> Option<EditorCommand> {
+pub fn prompt_command(
+    key: &Key,
+    mods: ModifiersState,
+    rich: bool,
+    platform: Platform,
+) -> Option<EditorCommand> {
     if rich {
-        editor_command(key, mods)
+        editor_command(key, mods, platform)
     } else {
         None
     }
@@ -184,47 +190,107 @@ pub enum EditorCommand {
     DeleteWord(Direction),
 }
 
-/// Returns the editor command bound to a key combination at the prompt (v1 table).
+/// Returns the editor command bound to a key combination at the prompt on `platform`
+/// (v1 table).
 ///
 /// Every other key returns `None` and follows the normal path: `Tab`, `Up` / `Down`,
-/// `Enter` and `Backspace` reach the shell unchanged. `Ctrl+Shift+Left/Right` extend the
-/// selection to the start of the previous word / the end of the word;
-/// `Ctrl+Shift+Up/Down` are not bound.
-pub fn editor_command(key: &Key, mods: ModifiersState) -> Option<EditorCommand> {
-    use Direction::{Backward, Forward};
-    use EditorCommand::{DeleteWord, Extend, InsertNewline, Move, SelectAll};
-
-    const NONE: ModifiersState = ModifiersState::empty();
-    const CTRL: ModifiersState = ModifiersState::CONTROL;
-    const SHIFT: ModifiersState = ModifiersState::SHIFT;
-
+/// `Enter` and `Backspace` reach the shell unchanged.
+///
+/// On Linux, `Ctrl+Shift+Left/Right` extend the selection to the start of the previous
+/// word / the end of the word; `Ctrl+Shift+Up/Down` are not bound. On macOS, `Option`
+/// works by word and `Cmd` goes to an end of the line or of the input, `Ctrl` keys go
+/// to the shell; `Cmd+Shift+Up/Down` are not bound, they select command blocks.
+pub fn editor_command(
+    key: &Key,
+    mods: ModifiersState,
+    platform: Platform,
+) -> Option<EditorCommand> {
     match key {
-        Key::Named(named) => {
-            let command = match (named, mods) {
-                (NamedKey::ArrowLeft, CTRL) => Move(Motion::Word(Backward)),
-                (NamedKey::ArrowRight, CTRL) => Move(Motion::Word(Forward)),
-                (NamedKey::Backspace, CTRL) => DeleteWord(Backward),
-                (NamedKey::Delete, CTRL) => DeleteWord(Forward),
-                (NamedKey::Home, NONE) => Move(Motion::Line(Backward)),
-                (NamedKey::End, NONE) => Move(Motion::Line(Forward)),
-                (NamedKey::Home, CTRL) => Move(Motion::Buffer(Backward)),
-                (NamedKey::End, CTRL) => Move(Motion::Buffer(Forward)),
-                (NamedKey::ArrowLeft, SHIFT) => Extend(Motion::Char(Backward)),
-                (NamedKey::ArrowRight, SHIFT) => Extend(Motion::Char(Forward)),
-                (NamedKey::ArrowUp, SHIFT) => Extend(Motion::LineVertical(Backward)),
-                (NamedKey::ArrowDown, SHIFT) => Extend(Motion::LineVertical(Forward)),
-                (NamedKey::Home, SHIFT) => Extend(Motion::Line(Backward)),
-                (NamedKey::End, SHIFT) => Extend(Motion::Line(Forward)),
-                (NamedKey::ArrowLeft, m) if m == CTRL | SHIFT => Extend(Motion::Word(Backward)),
-                (NamedKey::ArrowRight, m) if m == CTRL | SHIFT => Extend(Motion::WordEnd),
-                (NamedKey::Enter, SHIFT) => InsertNewline,
-                _ => return None,
+        Key::Named(named) => shared_command(*named, mods).or_else(|| match platform {
+            Platform::Linux => linux_command(*named, mods),
+            Platform::Mac => mac_command(*named, mods),
+        }),
+        Key::Character(c) if c.eq_ignore_ascii_case("a") => {
+            let select_all = match platform {
+                Platform::Linux => ModifiersState::CONTROL,
+                Platform::Mac => ModifiersState::SUPER,
             };
-            Some(command)
+            (mods == select_all).then_some(EditorCommand::SelectAll)
         }
-        Key::Character(c) if mods == CTRL && c.eq_ignore_ascii_case("a") => Some(SelectAll),
         _ => None,
     }
+}
+
+/// The editor command of a named key that is the same on every platform.
+fn shared_command(named: NamedKey, mods: ModifiersState) -> Option<EditorCommand> {
+    use Direction::{Backward, Forward};
+    use EditorCommand::{Extend, InsertNewline, Move};
+
+    const NONE: ModifiersState = ModifiersState::empty();
+    const SHIFT: ModifiersState = ModifiersState::SHIFT;
+
+    let command = match (named, mods) {
+        (NamedKey::Home, NONE) => Move(Motion::Line(Backward)),
+        (NamedKey::End, NONE) => Move(Motion::Line(Forward)),
+        (NamedKey::ArrowLeft, SHIFT) => Extend(Motion::Char(Backward)),
+        (NamedKey::ArrowRight, SHIFT) => Extend(Motion::Char(Forward)),
+        (NamedKey::ArrowUp, SHIFT) => Extend(Motion::LineVertical(Backward)),
+        (NamedKey::ArrowDown, SHIFT) => Extend(Motion::LineVertical(Forward)),
+        (NamedKey::Home, SHIFT) => Extend(Motion::Line(Backward)),
+        (NamedKey::End, SHIFT) => Extend(Motion::Line(Forward)),
+        (NamedKey::Enter, SHIFT) => InsertNewline,
+        _ => return None,
+    };
+    Some(command)
+}
+
+/// The editor command of a named key on Linux only.
+fn linux_command(named: NamedKey, mods: ModifiersState) -> Option<EditorCommand> {
+    use Direction::{Backward, Forward};
+    use EditorCommand::{DeleteWord, Extend, Move};
+
+    const CTRL: ModifiersState = ModifiersState::CONTROL;
+    let ctrl_shift = CTRL | ModifiersState::SHIFT;
+
+    let command = match (named, mods) {
+        (NamedKey::ArrowLeft, CTRL) => Move(Motion::Word(Backward)),
+        (NamedKey::ArrowRight, CTRL) => Move(Motion::Word(Forward)),
+        (NamedKey::Backspace, CTRL) => DeleteWord(Backward),
+        (NamedKey::Delete, CTRL) => DeleteWord(Forward),
+        (NamedKey::Home, CTRL) => Move(Motion::Buffer(Backward)),
+        (NamedKey::End, CTRL) => Move(Motion::Buffer(Forward)),
+        (NamedKey::ArrowLeft, m) if m == ctrl_shift => Extend(Motion::Word(Backward)),
+        (NamedKey::ArrowRight, m) if m == ctrl_shift => Extend(Motion::WordEnd),
+        _ => return None,
+    };
+    Some(command)
+}
+
+/// The editor command of a named key on macOS only.
+fn mac_command(named: NamedKey, mods: ModifiersState) -> Option<EditorCommand> {
+    use Direction::{Backward, Forward};
+    use EditorCommand::{DeleteWord, Extend, Move};
+
+    const OPTION: ModifiersState = ModifiersState::ALT;
+    const CMD: ModifiersState = ModifiersState::SUPER;
+    let shift = ModifiersState::SHIFT;
+
+    let command = match (named, mods) {
+        (NamedKey::ArrowLeft, OPTION) => Move(Motion::Word(Backward)),
+        (NamedKey::ArrowRight, OPTION) => Move(Motion::Word(Forward)),
+        (NamedKey::Backspace, OPTION) => DeleteWord(Backward),
+        (NamedKey::Delete, OPTION) => DeleteWord(Forward),
+        (NamedKey::ArrowLeft, CMD) => Move(Motion::Line(Backward)),
+        (NamedKey::ArrowRight, CMD) => Move(Motion::Line(Forward)),
+        (NamedKey::ArrowUp, CMD) => Move(Motion::Buffer(Backward)),
+        (NamedKey::ArrowDown, CMD) => Move(Motion::Buffer(Forward)),
+        (NamedKey::ArrowLeft, m) if m == OPTION | shift => Extend(Motion::Word(Backward)),
+        (NamedKey::ArrowRight, m) if m == OPTION | shift => Extend(Motion::WordEnd),
+        (NamedKey::ArrowLeft, m) if m == CMD | shift => Extend(Motion::Line(Backward)),
+        (NamedKey::ArrowRight, m) if m == CMD | shift => Extend(Motion::Line(Forward)),
+        _ => return None,
+    };
+    Some(command)
 }
 
 /// Graphene private key sequence, bound by the zsh, bash and fish integration scripts.

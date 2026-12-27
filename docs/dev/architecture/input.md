@@ -56,7 +56,10 @@ Part of the [architecture](../architecture.md).
   command starts), on the main screen and with the mouse not reserved for an
   application (`input_editor::rich_mode`, read with `Term` then `Timeline` locked). The
   keyboard branch checks `input_editor::prompt_command` before `action_for`, so the
-  editor shortcuts win over the app shortcuts at the prompt only; a move clears the
+  editor shortcuts win over the app shortcuts at the prompt only. Which keys they are
+  depends on the `Platform` (`editor_command`): `Ctrl` on Linux, `Option` and `Cmd` on
+  macOS, where `Cmd+Shift+Up/Down` stay the block navigation. The one line fields
+  (`line_edit::LineEdit::key` and `classify`) take the same parameter. A move clears the
   selection, and each command writes its private sequence (`CSI <code> u`, bound by the
   integration scripts). A simple click on the live grid writes
   `input_editor::click_moves` (`CharLeft` / `CharRight` over the buffer distance from

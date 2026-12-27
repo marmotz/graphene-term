@@ -159,7 +159,7 @@ On macOS the `Cmd` shortcuts replace the `Ctrl` ones: the `Ctrl` keys they used 
 | `Cmd+Shift+A` | Assistant panel, when on |
 | `Cmd+Q` | Quit Graphene |
 
-`Cmd+H` and `Cmd+Alt+H` belong to the application menu of macOS. `Cmd+1` to `Cmd+9` and `Cmd+0` use the digit row on any layout. The keys of the [text fields](#text-fields), of the [input editor](input-editor.md) and the mouse gestures are the same as on Linux.
+`Cmd+H` and `Cmd+Alt+H` belong to the application menu of macOS. `Cmd+1` to `Cmd+9` and `Cmd+0` use the digit row on any layout. The [text fields](#text-fields) and the [input editor](input-editor.md#shortcuts-on-macos) use the editing keys of macOS. The mouse gestures are the same as on Linux.
 
 On screen (command palette, menus, settings, key help, tips and cheat sheet), Graphene
 shows these shortcuts with the symbols printed on Mac keyboards, for Control, Option, Shift
@@ -185,7 +185,14 @@ selection of the terminal when nothing is selected in the field.
   `Ctrl+Shift+V`) copy, cut and paste. Without a selection, copying and cutting leave the
   clipboard as it is.
 
-On macOS, the copy and paste shortcuts are `Cmd+C` and `Cmd+V`.
+On macOS, the editing keys are those of the system, and the `Ctrl` keys do nothing
+special:
+
+- `Cmd+A`, `Cmd+C`, `Cmd+X` and `Cmd+V` select everything, copy, cut and paste.
+- `Alt` (Option) with `Left` / `Right` moves by word, and with `Backspace` / `Delete`
+  erases a word.
+- `Cmd+Left` / `Cmd+Right` and `Cmd+Up` / `Cmd+Down` go to the start and the end.
+- `Shift` with these arrows selects.
 
 ## Cheat sheet
 

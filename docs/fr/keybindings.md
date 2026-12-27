@@ -164,7 +164,7 @@ Sous macOS, les raccourcis `Cmd` remplacent ceux avec `Ctrl` : les touches `Ctrl
 | `Cmd+Shift+A` | Panneau de l'assistant, s'il est activé |
 | `Cmd+Q` | Quitter Graphene |
 
-`Cmd+H` et `Cmd+Alt+H` appartiennent au menu d'application de macOS. `Cmd+1` à `Cmd+9` et `Cmd+0` utilisent la rangée des chiffres quelle que soit la disposition. Les touches des [champs de texte](#champs-de-texte), de l'[éditeur de saisie](input-editor.md) et les gestes à la souris sont les mêmes que sous Linux.
+`Cmd+H` et `Cmd+Alt+H` appartiennent au menu d'application de macOS. `Cmd+1` à `Cmd+9` et `Cmd+0` utilisent la rangée des chiffres quelle que soit la disposition. Les [champs de texte](#champs-de-texte) et l'[éditeur de saisie](input-editor.md#raccourcis-sous-macos) utilisent les touches d'édition de macOS. Les gestes à la souris sont les mêmes que sous Linux.
 
 À l'écran (palette de commandes, menus, réglages, aide des touches, astuces et
 aide-mémoire), Graphene affiche ces raccourcis avec les symboles imprimés sur les claviers
@@ -192,7 +192,14 @@ sélectionné dans le champ.
   `Ctrl+Shift+V`) copient, coupent et collent. Sans sélection, copier et couper laissent
   le presse-papiers tel quel.
 
-Sous macOS, les raccourcis de copie et de collage sont `Cmd+C` et `Cmd+V`.
+Sous macOS, les touches d'édition sont celles du système, et les touches `Ctrl` n'ont
+pas d'effet particulier :
+
+- `Cmd+A`, `Cmd+C`, `Cmd+X` et `Cmd+V` sélectionnent tout, copient, coupent et collent.
+- `Alt` (Option) avec `Left` / `Right` avance par mot, et avec `Backspace` / `Delete`
+  efface un mot.
+- `Cmd+Left` / `Cmd+Right` et `Cmd+Up` / `Cmd+Down` vont au début et à la fin.
+- `Shift` avec ces flèches sélectionne.
 
 ## Aide-mémoire
 

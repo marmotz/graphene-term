@@ -16,6 +16,7 @@ use alacritty_terminal::term::TermMode;
 use crate::i18n::{AssistantMsg, Direction, Msg, TerminalMsg};
 use crate::input::input_editor::EditorCommand;
 use crate::input::keyboard_protocol::KeyInput;
+use crate::input::platform::Platform;
 
 /// Actions handled by Graphene Term itself rather than forwarded to the shell.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -479,7 +480,7 @@ pub enum Delivery {
 
 /// How a pane with the rich flag `rich`, the terminal mode `mode` and the
 /// modifyOtherKeys level `modify_other_keys` handles a key. `is_shortcut` tells whether
-/// the key is bound to an action. The order is the editor commands, then the
+/// the key is bound to an action, `platform` which editor keys apply. The order is the editor commands, then the
 /// shortcuts, then the input, encoded by [`keyboard_protocol::encode`].
 pub fn resolve_key(
     input: &KeyInput,
@@ -487,8 +488,9 @@ pub fn resolve_key(
     mode: TermMode,
     modify_other_keys: u8,
     is_shortcut: bool,
+    platform: Platform,
 ) -> Delivery {
-    if let Some(command) = input_editor::prompt_command(&input.key, input.mods, rich) {
+    if let Some(command) = input_editor::prompt_command(&input.key, input.mods, rich, platform) {
         return Delivery::Editor(command);
     }
     if is_shortcut {

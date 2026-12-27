@@ -8,6 +8,7 @@ use super::command_palette::{MARGIN, MAX_WIDTH, PADDING, ROW_PADDING, TEXT_PADDI
 use super::tab_bar::UiMetrics;
 use crate::i18n::{self, Lang, Msg, UiText};
 use crate::input::line_edit::{self, LineEdit};
+use crate::input::platform::Platform;
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::timeline::BlockId;
@@ -103,7 +104,7 @@ impl NameBox {
                 })
             }
             _ => {
-                self.field.key(key, text, mods);
+                self.field.key(key, text, mods, Platform::current());
                 None
             }
         }

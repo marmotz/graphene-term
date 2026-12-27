@@ -333,7 +333,7 @@ hinzukommt, schließt sich den Treffern an, ohne die Ansicht zu bewegen. `Escape
 die Ansicht auf dem zuletzt gezeigten Treffer.
 
 **Das Feld.** `Left` / `Right`, `Home` / `End`, `Backspace`, `Delete` und
-`Ctrl+Backspace` (ein Wort löschen) bearbeiten den Text; `Ctrl+Shift+V` fügt ein, wobei
+`Ctrl+Backspace` (ein Wort löschen; `Alt+Backspace` unter macOS) bearbeiten den Text; `Ctrl+Shift+V` fügt ein, wobei
 Zeilenumbrüche zu Leerzeichen werden. Solange die Leiste die Tastatur hat, geht nichts
 von Ihrer Eingabe an die Shell, aber die anderen Tastenkürzel von Graphene funktionieren
 weiter. Ein schmaler Bereich blendet zuerst die Auswahlfelder aus, dann die Schalter.

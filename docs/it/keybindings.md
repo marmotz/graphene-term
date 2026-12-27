@@ -163,7 +163,7 @@ Su macOS le scorciatoie con `Cmd` sostituiscono quelle con `Ctrl`: i tasti `Ctrl
 | `Cmd+Shift+A` | Pannello dell'assistente, se attivo |
 | `Cmd+Q` | Uscire da Graphene |
 
-`Cmd+H` e `Cmd+Alt+H` appartengono al menu dell'applicazione di macOS. `Cmd+1` ... `Cmd+9` e `Cmd+0` usano la fila delle cifre con qualsiasi layout. I tasti dei [campi di testo](#campi-di-testo), dell'[editor di input](input-editor.md) e i gesti del mouse sono gli stessi di Linux.
+`Cmd+H` e `Cmd+Alt+H` appartengono al menu dell'applicazione di macOS. `Cmd+1` ... `Cmd+9` e `Cmd+0` usano la fila delle cifre con qualsiasi layout. I [campi di testo](#campi-di-testo) e l'[editor di input](input-editor.md#scorciatoie-del-prompt-su-macos) usano i tasti di modifica di macOS. I gesti del mouse sono gli stessi di Linux.
 
 A schermo (tavolozza dei comandi, menu, impostazioni, aiuto dei tasti, suggerimenti e
 promemoria) Graphene mostra queste scorciatoie con i simboli stampati sulle tastiere Mac,
@@ -190,7 +190,14 @@ selezione del terminale quando nel campo non è selezionato nulla.
   (`Ctrl+Shift+C`, `Ctrl+Shift+V`) copiano, tagliano e incollano. Senza selezione, copiare
   e tagliare lasciano gli appunti come sono.
 
-Su macOS le scorciatoie per copiare e incollare sono `Cmd+C` e `Cmd+V`.
+Su macOS i tasti di modifica sono quelli del sistema, e i tasti `Ctrl` non fanno nulla di
+particolare:
+
+- `Cmd+A`, `Cmd+C`, `Cmd+X` e `Cmd+V` selezionano tutto, copiano, tagliano e incollano.
+- `Alt` (Opzione) con `Left` / `Right` avanza di una parola, e con `Backspace` / `Delete`
+  cancella una parola.
+- `Cmd+Left` / `Cmd+Right` e `Cmd+Up` / `Cmd+Down` vanno all'inizio e alla fine.
+- `Shift` con queste frecce seleziona.
 
 ## Promemoria
 

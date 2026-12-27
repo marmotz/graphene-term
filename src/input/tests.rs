@@ -1,4 +1,5 @@
 use super::*;
+use crate::input::platform::Platform;
 
 fn grouped_actions() -> Vec<Action> {
     Action::ALL
@@ -62,6 +63,7 @@ fn resolve(key: &Key, rich: bool, mode: TermMode, is_shortcut: bool) -> Delivery
         mode,
         0,
         is_shortcut,
+        Platform::Linux,
     )
 }
 
@@ -84,13 +86,34 @@ fn an_editor_command_wins_over_a_shortcut_at_the_prompt() {
     let input = KeyInput::new(key, None, mods);
     // Shift+Home is an editor command at the prompt, a shortcut elsewhere.
     assert!(matches!(
-        resolve_key(&input, true, TermMode::empty(), 0, true),
+        resolve_key(&input, true, TermMode::empty(), 0, true, Platform::Linux),
         Delivery::Editor(_)
     ));
     assert_eq!(
-        resolve_key(&input, false, TermMode::empty(), 0, true),
+        resolve_key(&input, false, TermMode::empty(), 0, true, Platform::Linux),
         Delivery::Shortcut
     );
+}
+
+#[test]
+fn the_editor_commands_follow_the_platform() {
+    let left = named(NamedKey::ArrowLeft);
+    let delivery = |mods, platform| {
+        let input = KeyInput::new(left.clone(), None, mods);
+        resolve_key(&input, true, TermMode::empty(), 0, false, platform)
+    };
+    let cmd = ModifiersState::SUPER;
+    let ctrl = ModifiersState::CONTROL;
+    assert!(matches!(delivery(cmd, Platform::Mac), Delivery::Editor(_)));
+    assert!(matches!(
+        delivery(ctrl, Platform::Linux),
+        Delivery::Editor(_)
+    ));
+    // `Ctrl+Left` goes to the shell on macOS.
+    assert!(matches!(
+        delivery(ctrl, Platform::Mac),
+        Delivery::Input { bytes: Some(_), .. }
+    ));
 }
 
 #[test]
@@ -126,7 +149,7 @@ fn a_shortcut_is_still_captured_in_a_kitty_mode() {
 fn an_editor_command_is_still_run_in_a_kitty_mode() {
     let input = KeyInput::new(named(NamedKey::Home), None, ModifiersState::SHIFT);
     assert!(matches!(
-        resolve_key(&input, true, KITTY, 0, false),
+        resolve_key(&input, true, KITTY, 0, false, Platform::Linux),
         Delivery::Editor(_)
     ));
 }
@@ -141,6 +164,7 @@ fn each_pane_encodes_the_key_in_its_own_protocol() {
         mode,
         modify_other_keys,
         false,
+        Platform::Linux,
     ) {
         Delivery::Input { bytes, .. } => bytes,
         other => panic!("unexpected {other:?}"),
@@ -153,7 +177,8 @@ fn each_pane_encodes_the_key_in_its_own_protocol() {
 #[test]
 fn typing_over_a_selection_is_only_offered_at_the_prompt() {
     let input = KeyInput::new(ch("a"), Some("a"), NONE);
-    let typed = |rich| match resolve_key(&input, rich, TermMode::empty(), 0, false) {
+    let typed = |rich| match resolve_key(&input, rich, TermMode::empty(), 0, false, Platform::Linux)
+    {
         Delivery::Input { replacing, bytes } => (replacing, bytes),
         other => panic!("unexpected {other:?}"),
     };

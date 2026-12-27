@@ -12,6 +12,7 @@ Los atajos de la aplicación que cita esta página son los de Linux. En macOS us
 
 - [Cuándo está disponible](#cuándo-está-disponible)
 - [Atajos en el prompt](#atajos-en-el-prompt)
+- [Atajos en macOS](#atajos-en-macos)
 - [Seleccionar y reemplazar](#seleccionar-y-reemplazar)
 - [Métodos de entrada (IME)](#métodos-de-entrada-ime)
 - [Límites](#límites)
@@ -49,6 +50,25 @@ entre paneles (consulte [Pestañas y paneles](tabs-and-panes.md#paneles)).
 En el prompt, `Ctrl+A` selecciona la línea de comandos en lugar de ir a su inicio como
 suelen hacer los shells: use `Home` para eso. Estos atajos del prompt no se pueden
 cambiar en la configuración.
+
+## Atajos en macOS
+
+En macOS el prompt sigue las teclas de edición del sistema. Las teclas `Ctrl` (`Ctrl+A`,
+`Ctrl+Left`...) no se interceptan: van al shell. El clic, `Home` / `End`, `Shift` con las
+flechas, `Home` o `End`, y `Shift+Enter` funcionan como arriba.
+
+| Teclas                                      | Acción                                             |
+|---------------------------------------------|----------------------------------------------------|
+| `Alt+Left` / `Alt+Right`                    | Inicio de la palabra anterior / siguiente          |
+| `Alt+Backspace` / `Alt+Delete`              | Borrar la palabra antes / después del cursor       |
+| `Cmd+Left` / `Cmd+Right`                    | Inicio / final de la línea                         |
+| `Cmd+Up` / `Cmd+Down`                       | Inicio / final de un comando de varias líneas      |
+| `Alt+Shift+Left` / `Alt+Shift+Right`        | Ampliar la selección hasta el inicio / final de una palabra |
+| `Cmd+Shift+Left` / `Cmd+Shift+Right`        | Ampliar la selección hasta el inicio / final de la línea |
+| `Cmd+A`                                     | Seleccionar toda la línea de comandos              |
+
+`Alt` es la tecla Opción. `Cmd+Shift+Up` / `Down` seleccionan bloques de comandos, como
+en todo el panel.
 
 ## Seleccionar y reemplazar
 

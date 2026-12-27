@@ -162,7 +162,7 @@ En macOS los atajos con `Cmd` sustituyen a los de `Ctrl`: las teclas `Ctrl` libe
 | `Cmd+Shift+A` | Panel del asistente, si está activado |
 | `Cmd+Q` | Salir de Graphene |
 
-`Cmd+H` y `Cmd+Alt+H` pertenecen al menú de aplicación de macOS. `Cmd+1` a `Cmd+9` y `Cmd+0` usan la fila de cifras en cualquier distribución. Las teclas de los [campos de texto](#campos-de-texto), del [editor de entrada](input-editor.md) y los gestos del ratón son los mismos que en Linux.
+`Cmd+H` y `Cmd+Alt+H` pertenecen al menú de aplicación de macOS. `Cmd+1` a `Cmd+9` y `Cmd+0` usan la fila de cifras en cualquier distribución. Los [campos de texto](#campos-de-texto) y el [editor de entrada](input-editor.md#atajos-en-macos) usan las teclas de edición de macOS. Los gestos del ratón son los mismos que en Linux.
 
 En pantalla (paleta de comandos, menús, ajustes, ayuda de teclas, consejos y hoja de
 referencia), Graphene muestra estos atajos con los símbolos impresos en los teclados Mac,
@@ -190,7 +190,14 @@ copiar copia la selección del terminal cuando no hay nada seleccionado en el ca
   `Ctrl+Shift+V`) copian, cortan y pegan. Sin selección, copiar y cortar dejan el
   portapapeles como está.
 
-En macOS, los atajos de copiar y pegar son `Cmd+C` y `Cmd+V`.
+En macOS, las teclas de edición son las del sistema, y las teclas `Ctrl` no hacen nada
+especial:
+
+- `Cmd+A`, `Cmd+C`, `Cmd+X` y `Cmd+V` seleccionan todo, copian, cortan y pegan.
+- `Alt` (Opción) con `Left` / `Right` avanza por palabras, y con `Backspace` / `Delete`
+  borra una palabra.
+- `Cmd+Left` / `Cmd+Right` y `Cmd+Up` / `Cmd+Down` van al principio y al final.
+- `Shift` con estas flechas selecciona.
 
 ## Hoja de referencia
 
