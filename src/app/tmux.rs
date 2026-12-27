@@ -198,7 +198,7 @@ impl Session {
                 _ => {}
             }
             if matches!(self.overlay, Some(Overlay::Menu(_))) {
-                if self.hint_menu.is_some() {
+                if self.hints.menu.is_some() {
                     self.close_hints();
                 }
                 self.overlay = None;

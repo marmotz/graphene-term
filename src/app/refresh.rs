@@ -276,7 +276,7 @@ impl Session {
         self.ssh = new.ssh.clone();
         self.tips.set_enabled(new.help.tips);
         self.links.clone_from(&new.links);
-        self.hints.clone_from(&new.hints);
+        self.hints.config.clone_from(&new.hints);
         self.update_hover(true);
         self.config_banner = banner;
         // A changed cursor style shows at once, visible.

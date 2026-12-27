@@ -69,7 +69,8 @@ src/
     file_drop.rs     a file dropped on the window: ignored, attached to the assistant or its
                      quoted path pasted in the terminal (routing and quoting pure)
     geometry.rs      banner, tab bar, pane bars and what lies under the mouse
-    hints.rs         entering the hint mode, its keys, its action menu and what the menu does
+    hints.rs         the hint mode (`HintState`): entering it, its keys, its action menu and what
+                     the menu does
     assistant_panel.rs  assistant panel: opened and closed, keyboard focus, locality asked off
                      the UI thread, requests sent and their events, configuration applied
     help_panel.rs    help panel: placed right of the window below the banner, opened and

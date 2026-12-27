@@ -34,7 +34,7 @@ Part of the [architecture](../architecture.md).
   (`Pane::hints`, a `terminal::hints::HintMode`; `app::hints`). `key_press` hands it
   every key after the overlays and before the search bar, so none reaches the program or
   a shortcut, and the input method composes nothing. A label opens the action menu
-  (`Overlay::Menu` with accelerator keys, `Session::hint_menu` keeping its pane and
+  (`Overlay::Menu` with accelerator keys, `HintState::menu` of the session keeping its pane and
   targets), where `Space` checks the target instead. The mode ends on `Escape`, on any
   press, when the pane is resized or closed (`Pane::resize`), when another pane, tab or
   the settings are shown (`Session::sync_hints`, at each draw) and when the window loses

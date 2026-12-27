@@ -246,7 +246,7 @@ impl Session {
                 return;
             }
             Some(Overlay::Menu(_)) => {
-                if self.hint_menu.is_some() && self.hint_menu_key(event) {
+                if self.hints.menu.is_some() && self.hint_menu_key(event) {
                     return;
                 }
                 let Some(Overlay::Menu(menu)) = &mut self.overlay else {

@@ -50,8 +50,8 @@ use winit::event_loop::EventLoopProxy;
 use winit::keyboard::ModifiersState;
 use winit::window::Window;
 
+use crate::config::LinksConfig;
 use crate::config::rules::Rule;
-use crate::config::{HintsConfig, LinksConfig};
 use crate::config::{
     NotPrivateDir, NotificationsConfig, OnClose, ProgramWrite, SnippetsConfig, SshConfig,
     ThemeConfig,
@@ -87,7 +87,7 @@ use crate::snippets::fill::SnippetFill;
 use crate::terminal::appearance::Appearances;
 use crate::terminal::links::{self, Link};
 use crate::terminal::pane::Pane;
-use crate::terminal::path_lookup::{BatchKey, PathLookup};
+use crate::terminal::path_lookup::PathLookup;
 use crate::terminal::{Host, PaneId, UserEvent};
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
@@ -292,18 +292,8 @@ struct Session {
     structured: StructuredWorker,
     /// Whether paths are detected, and the rules opening files.
     links: LinksConfig,
-    /// The `[hints]` settings, taken by the next hint mode.
-    hints: HintsConfig,
-    /// Number of the last entry in the hint mode, which keys its path lookup.
-    hint_entries: u64,
-    /// What the hint mode waiting for its paths read from the screen.
-    hint_lookup: Option<(BatchKey, hints::Detection)>,
-    /// The pane and targets of the open action menu of the hint mode.
-    hint_menu: Option<(PaneId, Vec<hints::Target>)>,
-    /// When the help of the hint mode started to appear.
-    hint_help_since: Option<Instant>,
-    /// Whether that appearance still redraws.
-    hint_help_fading: bool,
+    /// The settings and the progress of the hint mode.
+    hints: hints::HintState,
     /// Left press on a link, until its release.
     link_press: Option<LinkPress>,
     /// Clicks on the pane bars, per pane: a double click on a title toggles the zoom.

@@ -556,7 +556,7 @@ impl Session {
         self.overlay = None;
         self.window.request_redraw();
         self.update_pointer();
-        let hint = self.hint_menu.take();
+        let hint = self.hints.menu.take();
         let context_menu::Outcome::Run(command) = outcome else {
             if let Some((id, _)) = hint {
                 self.back_to_hints(id);
@@ -935,7 +935,7 @@ impl Session {
                 .menu_layout()
                 .map_or(MenuHit::Outside, |layout| layout.hit(x, y));
             // A press beside the menu of the hint mode leaves the mode.
-            if hit == MenuHit::Outside && self.hint_menu.is_some() {
+            if hit == MenuHit::Outside && self.hints.menu.is_some() {
                 self.close_hints();
                 return;
             }

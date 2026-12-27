@@ -2,6 +2,7 @@
 
 use super::SettingsRequest;
 use super::assistant_panel::AssistantUi;
+use super::hints::HintState;
 use super::hover::Hover;
 use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
@@ -460,12 +461,7 @@ impl App {
             lookup: PathLookup::spawn(self.proxy.clone()),
             structured: StructuredWorker::spawn(self.proxy.clone()),
             links: self.config.links.clone(),
-            hints: self.config.hints.clone(),
-            hint_menu: None,
-            hint_help_since: None,
-            hint_help_fading: false,
-            hint_entries: 0,
-            hint_lookup: None,
+            hints: HintState::new(self.config.hints.clone()),
             link_press: None,
             pane_bar_clicks: ClickTracker::default(),
             tab_bar_clicks: ClickTracker::default(),
