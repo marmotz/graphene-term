@@ -127,6 +127,10 @@ Part of the [architecture](../architecture.md).
   `width`/`height` (`default`, and `maximized` which also maximizes it), or the size and
   maximized state of `window.json` (`remember`; nothing remembered falls back to
   `default`). `window.json` is only read in `remember` mode.
+  It only chains named steps: `window_frame`, `window_attributes`, `open_window`,
+  `spawn_workspace` beside the GPU setup, `load_effects`, `build_session`, then
+  `run_opening`. `run_app` does the same for the process: `load_launch_config`,
+  `connect_to_detached`, `join_session`, `watch_config`, `build_app`, the event loop.
 - The window is created hidden and shown once the renderer is ready, so it never shows
   empty. `Gpu::new` runs on its own thread (`gpu_alongside`, in sequence on macOS) while
   `spawn_workspace` loads the glyphs, connects to the multiplexing server (or starts it;

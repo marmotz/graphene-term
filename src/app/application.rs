@@ -16,7 +16,7 @@ use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
 use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 use winit::keyboard::ModifiersState;
-use winit::window::{ImePurpose, Window, WindowId};
+use winit::window::{ImePurpose, Window, WindowAttributes, WindowId};
 
 use crate::config::WindowStartup;
 use crate::config::{
@@ -264,46 +264,166 @@ fn gpu_alongside<T>(
     })
 }
 
+/// Whether the window opens maximized: a size asked on the command line wins, and the
+/// quick terminal has its own place.
+fn opens_maximized(maximized: bool, grid: GridSize, quick: bool) -> bool {
+    maximized && !grid.is_set() && !quick
+}
+
+/// The attributes of every window, whatever its platform and mode.
+fn base_window_attributes(
+    title: &str,
+    size: LogicalSize<u32>,
+    maximized: bool,
+    opacity: f32,
+) -> WindowAttributes {
+    Window::default_attributes()
+        .with_title(title)
+        .with_inner_size(size)
+        .with_maximized(maximized)
+        // Shown once the renderer is ready: until then, it would stay
+        // empty, at its configured size before the window manager maximizes it.
+        .with_visible(false)
+        .with_transparent(window_transparent(opacity, cfg!(target_os = "macos")))
+}
+
+/// The size and state the window of a launch is created with.
+#[derive(Debug, Clone, Copy)]
+struct Frame {
+    size: LogicalSize<u32>,
+    maximized: bool,
+    quick: bool,
+}
+
+/// What [`App::spawn_workspace`] returns.
+type FirstWorkspace = (
+    Glyphs,
+    Workspace<Pane>,
+    Host,
+    Option<crate::mux::protocol::WindowId>,
+);
+
+/// What the earlier startup steps made, that the [`Session`] takes.
+struct SessionParts {
+    window: Arc<Window>,
+    renderer: Renderer,
+    workspace: Workspace<Pane>,
+    host: Host,
+    effects: super::effects::Effects,
+    title: String,
+    today: Option<special_days::Decoration>,
+    frame: Frame,
+}
+
 impl App {
-    #[expect(
-        clippy::too_many_lines,
-        reason = "window, GPU and session startup, to split into named steps"
-    )]
     pub(super) fn create_session(
         &mut self,
         event_loop: &ActiveEventLoop,
     ) -> anyhow::Result<Session> {
-        let remembered = match self.config.window.startup_mode {
-            StartupMode::Remember => window_state::path().and_then(|file| WindowState::load(&file)),
-            StartupMode::Default | StartupMode::Maximized => None,
-        };
         let restored = self.restored.take();
         let attach_only = self
             .attaching
             .as_ref()
             .is_some_and(|attaching| attaching.only);
-        let (mut initial_size, maximized) = launch_window(
-            &self.config.window,
-            remembered,
-            restored.as_ref().map(|snapshot| snapshot.window),
-        );
-        let quick = matches!(self.mode, WindowMode::Quick(_));
-        let maximized = maximized && !self.grid.is_set() && !quick;
+        let mut frame = self.window_frame(restored.as_ref());
         let today = special_days::today();
         let title = special_days::titled(today.as_ref(), DEFAULT_TITLE);
-        let mut attributes = Window::default_attributes()
-            .with_title(&title)
-            .with_inner_size(initial_size)
-            .with_maximized(maximized)
-            // Shown once the renderer is ready: until then, it would stay
-            // empty, at its configured size before the window manager maximizes it.
-            .with_visible(false)
-            .with_transparent(window_transparent(
-                self.config.window.background_opacity,
-                cfg!(target_os = "macos"),
-            ));
+        let attributes = self.window_attributes(event_loop, &title, &mut frame, restored.as_ref());
+        let window = self.open_window(event_loop, attributes, frame)?;
+
+        // The GPU context is created while the glyphs load and the shell starts: the
+        // PTY reader thread then parses the shell output while the renderer is being
+        // created, so the first frame shows it complete.
+        let display = event_loop.owned_display_handle();
+        let by_ctl = self.control.is_some();
+        let (gpu, first_pane) = gpu_alongside(window.clone(), display.clone(), || {
+            self.spawn_workspace(&window, restored.as_ref())
+        });
+        let (glyphs, workspace, host, attach): FirstWorkspace = first_pane?;
+        let (gpu, surface) = gpu?;
+        let mut renderer = Renderer::new(
+            gpu,
+            surface,
+            window.clone(),
+            display,
+            glyphs,
+            self.config.window.background_opacity,
+        )?;
+        let effects = self.load_effects(&mut renderer);
+
+        // A window to attach is shown once it is: it may turn out to be gone.
+        if !frame.quick && attach.is_none() {
+            window.set_visible(true);
+            perf::mark("window shown");
+        }
+        let mut session = self.build_session(SessionParts {
+            window,
+            renderer,
+            workspace,
+            host,
+            effects,
+            title,
+            today,
+            frame,
+        });
+        if restored.is_some() {
+            // The restored panes were all given the size of a single pane.
+            session.relayout();
+        }
+        // Replayed at their final size, the window having its final shape.
+        if let Some(window) = attach {
+            session.finish_attach(window, attach_only)?;
+            if !frame.quick {
+                session.window.set_visible(true);
+                perf::mark("window shown");
+            }
+        }
+        self.run_opening(&mut session, by_ctl)?;
+        Ok(session)
+    }
+
+    /// The size and state of the window to create, from the startup mode, the saved
+    /// window it reopens and the command line.
+    fn window_frame(&self, restored: Option<&WindowSnapshot>) -> Frame {
+        let remembered = match self.config.window.startup_mode {
+            StartupMode::Remember => window_state::path().and_then(|file| WindowState::load(&file)),
+            StartupMode::Default | StartupMode::Maximized => None,
+        };
+        let (size, maximized) = launch_window(
+            &self.config.window,
+            remembered,
+            restored.map(|snapshot| snapshot.window),
+        );
+        let quick = matches!(self.mode, WindowMode::Quick(_));
+        Frame {
+            size,
+            maximized: opens_maximized(maximized, self.grid, quick),
+            quick,
+        }
+    }
+
+    /// The attributes of the window to create. The quick terminal replaces the size of
+    /// `frame` with the one of its placement.
+    fn window_attributes(
+        &self,
+        event_loop: &ActiveEventLoop,
+        title: &str,
+        frame: &mut Frame,
+        restored: Option<&WindowSnapshot>,
+    ) -> WindowAttributes {
+        let Frame {
+            size,
+            maximized,
+            quick,
+        } = *frame;
+        let mut attributes = base_window_attributes(
+            title,
+            size,
+            maximized,
+            self.config.window.background_opacity,
+        );
         // The quick terminal goes to its own place, from `[quick_terminal]`.
-        if let Some((x, y)) = restored.as_ref().filter(|_| !quick).and_then(|snapshot| {
+        if let Some((x, y)) = restored.filter(|_| !quick).and_then(|snapshot| {
             let monitors: Vec<String> = event_loop
                 .available_monitors()
                 .filter_map(|monitor| monitor.name())
@@ -330,7 +450,7 @@ impl App {
                 attributes = attributes.with_x11_window_type(vec![WindowType::Dock]);
             }
             if let Some(placement) = quick::placement(event_loop, &self.config.quick_terminal) {
-                initial_size = placement.logical;
+                frame.size = placement.logical;
                 attributes = attributes
                     .with_inner_size(placement.size)
                     .with_position(placement.position);
@@ -343,16 +463,26 @@ impl App {
             // Sets the X11 class too. Qualified: the X11 trait has the same method.
             attributes = WindowAttributesExtWayland::with_name(attributes, APP_ID, APP_ID);
         }
+        attributes
+    }
+
+    /// Creates the window and applies the settings winit only takes on a window.
+    fn open_window(
+        &self,
+        event_loop: &ActiveEventLoop,
+        attributes: WindowAttributes,
+        frame: Frame,
+    ) -> anyhow::Result<Arc<Window>> {
         let window = Arc::new(event_loop.create_window(attributes)?);
         // winit leaves the input method off: without it, no composition reaches the
         // window, and on macOS the dead keys do not combine.
         window.set_ime_allowed(self.config.keyboard.ime);
         window.set_ime_purpose(ImePurpose::Terminal);
-        if quick {
+        if frame.quick {
             quick::prepare_window(&window);
         }
         #[cfg(target_os = "linux")]
-        if maximized
+        if frame.maximized
             && let Err(error) = crate::platform::x11_window::preset_states(
                 &window,
                 &crate::platform::x11_window::MAXIMIZED,
@@ -361,26 +491,12 @@ impl App {
             log::warn!("cannot open the window maximized: {error:#}");
         }
         perf::mark("window created");
+        Ok(window)
+    }
 
-        // The GPU context is created while the glyphs load and the shell starts: the
-        // PTY reader thread then parses the shell output while the renderer is being
-        // created, so the first frame shows it complete.
-        let display = event_loop.owned_display_handle();
-        let by_ctl = self.control.is_some();
-        let (gpu, first_pane) = gpu_alongside(window.clone(), display.clone(), || {
-            self.spawn_workspace(&window, restored.as_ref())
-        });
-        let (glyphs, workspace, host, attach) = first_pane?;
-        let (gpu, surface) = gpu?;
-        let scale = window.scale_factor() as f32;
-        let mut renderer = Renderer::new(
-            gpu,
-            surface,
-            window.clone(),
-            display,
-            glyphs,
-            self.config.window.background_opacity,
-        )?;
+    /// Sets the effects of the theme and of `[effects]` on the renderer. Their errors
+    /// join the configuration banner.
+    fn load_effects(&mut self, renderer: &mut Renderer) -> super::effects::Effects {
         renderer.set_theme_effect(easter_eggs::window_effect(
             self.config.theme.active(self.appearance),
         ));
@@ -392,7 +508,7 @@ impl App {
             &self.config.effects,
             config::config_dir().as_deref(),
             now,
-            |slot, effect| super::effects::apply(&mut renderer, &self.config.effects, slot, effect),
+            |slot, effect| super::effects::apply(renderer, &self.config.effects, slot, effect),
         );
         if !effect_errors.is_empty() {
             for error in effect_errors {
@@ -406,26 +522,44 @@ impl App {
                 self.config.language.resolve(Lang::detect),
             );
         }
+        effects
+    }
 
-        // A window to attach is shown once it is: it may turn out to be gone.
-        if !quick && attach.is_none() {
-            window.set_visible(true);
-            perf::mark("window shown");
-        }
+    /// Builds the [`Session`] around the window and its first panes.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "a single struct literal, one field after the other"
+    )]
+    fn build_session(&self, parts: SessionParts) -> Session {
+        let SessionParts {
+            window,
+            renderer,
+            workspace,
+            host,
+            effects,
+            title,
+            today,
+            frame:
+                Frame {
+                    size,
+                    maximized,
+                    quick,
+                },
+        } = parts;
+        let scale = window.scale_factor() as f32;
         let taskbar = crate::platform::taskbar::spawn(&window);
         #[cfg(target_os = "linux")]
         let wayland_drop =
             crate::platform::wayland_drop::WaylandDrop::spawn(&window, self.proxy.clone());
-        let maximize_hold = maximized.then(|| {
-            redraw::MaximizeHold::new(initial_size.to_physical(scale.into()), Instant::now())
-        });
+        let maximize_hold = maximized
+            .then(|| redraw::MaximizeHold::new(size.to_physical(scale.into()), Instant::now()));
 
         let clipboard = arboard::Clipboard::new()
             .map_err(|e| log::warn!("clipboard unavailable: {e}"))
             .ok();
         let lang = self.config.language.resolve(Lang::detect);
 
-        let mut session = Session {
+        Session {
             #[cfg(target_os = "linux")]
             wayland_drop,
             window,
@@ -489,7 +623,7 @@ impl App {
             redraw_at: None,
             maximize_hold,
             frames: FrameCache::default(),
-            restore_size: initial_size,
+            restore_size: size,
             settings_requested: None,
             settings_section: None,
             settings: None,
@@ -540,19 +674,12 @@ impl App {
                 .session_saver
                 .as_ref()
                 .map(|saver| saver.file().to_path_buf()),
-        };
-        if restored.is_some() {
-            // The restored panes were all given the size of a single pane.
-            session.relayout();
         }
-        // Replayed at their final size, the window having its final shape.
-        if let Some(window) = attach {
-            session.finish_attach(window, attach_only)?;
-            if !quick {
-                session.window.set_visible(true);
-                perf::mark("window shown");
-            }
-        }
+    }
+
+    /// Restores or opens what the window shows instead of its single pane, `by_ctl`
+    /// telling that `graphene ctl` waits for it.
+    fn run_opening(&mut self, session: &mut Session, by_ctl: bool) -> anyhow::Result<()> {
         match std::mem::take(&mut self.opening) {
             Opening::Fresh => {}
             Opening::Layout(Some(name)) => {
@@ -565,7 +692,7 @@ impl App {
             Opening::Layout(None) => session.show_no_default_layout(),
             Opening::Picker => session.open_startup_picker(),
         }
-        Ok(session)
+        Ok(())
     }
 
     /// Loads the glyphs of the first window, connects to the multiplexing server (unless
@@ -1556,21 +1683,17 @@ impl App {
     }
 }
 
-/// Runs `event_loop` with the application in `mode`, and returns how it ended, the window
-/// and its connection closed.
-/// `restore` tells how the window takes part in the session.
-#[expect(
-    clippy::too_many_lines,
-    reason = "program startup, to split into named steps"
-)]
-fn run_app(
-    event_loop: EventLoop<UserEvent>,
-    mode: WindowMode,
-    first_program: Option<Program>,
-    grid: GridSize,
-    restore: Restore,
-) -> anyhow::Result<Ended> {
-    let update_proxy = event_loop.create_proxy();
+/// The configuration a launch starts with, and the changes it has to show.
+struct LaunchConfig {
+    config: Config,
+    palette: Palette,
+    config_banner: Option<Banner>,
+    load_errors: LoadErrors,
+    whats_new: Option<update::Range>,
+}
+
+/// Loads the configuration and records the version run.
+fn load_launch_config() -> LaunchConfig {
     let (config, palette, config_banner, load_errors) = load_config();
     // Recorded before anything opens: a window closed without reading the changes
     // must not bring them back at the next launch.
@@ -1585,47 +1708,80 @@ fn run_app(
             range.current
         );
     }
-    let kind = match mode {
+    LaunchConfig {
+        config,
+        palette,
+        config_banner,
+        load_errors,
+        whats_new,
+    }
+}
+
+fn window_kind(mode: &WindowMode) -> WindowKind {
+    match mode {
         WindowMode::Normal => WindowKind::Normal,
         WindowMode::Quick(_) => WindowKind::Quick,
+    }
+}
+
+/// The connection to the multiplexing server and the detached window a launch takes
+/// back, both `None` when it takes none back. `None` as a whole when the launch only
+/// opened for a detached window that is gone.
+fn connect_to_detached(
+    mode: &WindowMode,
+    program: bool,
+    restore: &Restore,
+    window_config: &WindowConfig,
+) -> Option<(Option<Host>, Option<Attaching>)> {
+    if !takes_back_detached(mode, program, restore) {
+        return Some((None, None));
+    }
+    let connected = Host::connect_attaching(restore.attach, |window| {
+        if let Err(error) = spawn_attached_window(window) {
+            log::warn!("cannot reopen the detached window {}: {error}", window.0);
+        }
+    });
+    let Some((host, detached)) = connected else {
+        log::info!("no window to open: {WindowGone}");
+        return None;
     };
-    // Before the session: a launch that takes back a detached window restores no
-    // saved one, the programs that still run being worth more than fresh shells.
-    let (host, attaching) = if takes_back_detached(&mode, first_program.is_some(), &restore) {
-        let connected = Host::connect_attaching(restore.attach, |window| {
-            if let Err(error) = spawn_attached_window(window) {
-                log::warn!("cannot reopen the detached window {}: {error}", window.0);
-            }
-        });
-        let Some((host, detached)) = connected else {
-            log::info!("no window to open: {WindowGone}");
-            return Ok(Ended::default());
-        };
-        let state = initial_window(&config.window, None).0;
-        let state = WindowState {
-            width: state.width,
-            height: state.height,
-            maximized: false,
-        };
-        (
-            Some(host),
-            detached.map(|window| Attaching::new(window, state, restore.attach.is_some())),
-        )
-    } else {
-        (None, None)
+    let state = initial_window(window_config, None).0;
+    let state = WindowState {
+        width: state.width,
+        height: state.height,
+        maximized: false,
     };
+    Some((
+        Some(host),
+        detached.map(|window| Attaching::new(window, state, restore.attach.is_some())),
+    ))
+}
+
+/// What the saved session makes of the window of a launch.
+struct LaunchSession {
+    opening: Opening,
+    saver: Option<SessionSaver>,
+    /// The saved window to reopen.
+    restored: Option<WindowSnapshot>,
+    host: Option<Host>,
+    attaching: Option<Attaching>,
+}
+
+/// Joins the saved session and picks what the window opens.
+fn join_session(
+    config: &Config,
+    kind: WindowKind,
+    program: bool,
+    grid: GridSize,
+    restore: &Restore,
+    (host, attaching): (Option<Host>, Option<Attaching>),
+) -> LaunchSession {
     // What the window opens was asked by the command that started it.
-    let asked = first_program.is_some() || restore.control.is_some();
+    let asked = program || restore.control.is_some();
     let taken_back = attaching.is_some() || restore.attach.is_some();
-    let saved = saved_session(
-        config.window.startup,
-        first_program.is_some(),
-        grid,
-        &restore,
-        taken_back,
-    );
+    let saved = saved_session(config.window.startup, program, grid, restore, taken_back);
     let opening = opening(
-        &config,
+        config,
         restore.requested_layout(),
         kind,
         asked || restore.no_restore,
@@ -1655,6 +1811,17 @@ fn run_app(
         Some(attaching) => Some(attaching.layout.window.clone()),
         None => restored,
     };
+    LaunchSession {
+        opening,
+        saver: session_saver,
+        restored,
+        host,
+        attaching,
+    }
+}
+
+/// Sends [`UserEvent::ConfigChanged`] when the configuration folder changes.
+fn watch_config(event_loop: &EventLoop<UserEvent>) {
     if let Some(dir) = config::config_dir() {
         let proxy = event_loop.create_proxy();
         watcher::spawn(dir, move || {
@@ -1665,8 +1832,28 @@ fn run_app(
             let _ = proxy.send_event(UserEvent::ConfigChanged);
         });
     }
+}
+
+/// The application before its window, with what the earlier steps of the launch found.
+fn build_app(
+    event_loop: &EventLoop<UserEvent>,
+    mode: WindowMode,
+    first_program: Option<Program>,
+    grid: GridSize,
+    control: Option<ControlLaunch>,
+    launch: LaunchConfig,
+    session: LaunchSession,
+) -> App {
+    let LaunchConfig {
+        config,
+        palette,
+        config_banner,
+        load_errors,
+        whats_new,
+    } = launch;
+    let update_proxy = event_loop.create_proxy();
     let installed_proxy = event_loop.create_proxy();
-    let mut app = App {
+    App {
         installed: installed::Monitor::new(Instant::now(), move |version| {
             #[expect(
                 clippy::let_underscore_must_use,
@@ -1691,21 +1878,53 @@ fn run_app(
         appearance: Appearance::default(),
         appearance_watched: false,
         first_program,
-        control: restore.control,
+        control,
         grid,
         mode,
         exit_code: 0,
         hotkey: None,
         hotkey_error: None,
         quick_supported: false,
-        session_saver,
-        opening,
-        restored,
-        host,
-        attaching,
+        session_saver: session.saver,
+        opening: session.opening,
+        restored: session.restored,
+        host: session.host,
+        attaching: session.attaching,
         restart: None,
         whats_new,
+    }
+}
+
+/// Runs `event_loop` with the application in `mode`, and returns how it ended, the window
+/// and its connection closed.
+/// `restore` tells how the window takes part in the session.
+fn run_app(
+    event_loop: EventLoop<UserEvent>,
+    mode: WindowMode,
+    first_program: Option<Program>,
+    grid: GridSize,
+    restore: Restore,
+) -> anyhow::Result<Ended> {
+    let launch = load_launch_config();
+    let kind = window_kind(&mode);
+    let program = first_program.is_some();
+    // Before the session: a launch that takes back a detached window restores no
+    // saved one, the programs that still run being worth more than fresh shells.
+    let Some(detached) = connect_to_detached(&mode, program, &restore, &launch.config.window)
+    else {
+        return Ok(Ended::default());
     };
+    let session = join_session(&launch.config, kind, program, grid, &restore, detached);
+    watch_config(&event_loop);
+    let mut app = build_app(
+        &event_loop,
+        mode,
+        first_program,
+        grid,
+        restore.control,
+        launch,
+        session,
+    );
     if let Some(first) = app.watch_appearance()
         && let Ok(appearance) = first.recv_timeout(APPEARANCE_STARTUP_WAIT)
     {

@@ -318,3 +318,61 @@ fn remember_mode_without_state_is_the_default() {
         (LogicalSize::new(960, 600), false)
     );
 }
+
+#[test]
+fn a_grid_or_the_quick_terminal_keeps_the_window_from_opening_maximized() {
+    let grid = GridSize {
+        columns: Some(80),
+        lines: None,
+    };
+    assert!(opens_maximized(true, GridSize::default(), false));
+    assert!(!opens_maximized(false, GridSize::default(), false));
+    assert!(!opens_maximized(true, grid, false));
+    assert!(!opens_maximized(true, GridSize::default(), true));
+}
+
+#[test]
+fn a_window_is_created_hidden_with_its_title_size_and_state() {
+    let size = LogicalSize::new(800, 600);
+    let attributes = base_window_attributes("title", size, true, 0.5);
+    assert_eq!(attributes.title, "title");
+    assert_eq!(attributes.inner_size, Some(size.into()));
+    assert!(attributes.maximized);
+    assert!(!attributes.visible);
+    assert!(attributes.transparent);
+}
+
+#[test]
+fn the_window_kind_follows_the_mode() {
+    assert_eq!(window_kind(&WindowMode::Normal), WindowKind::Normal);
+    assert_eq!(
+        window_kind(&WindowMode::Quick(QuickState::new(true))),
+        WindowKind::Quick
+    );
+}
+
+#[test]
+fn a_launch_that_takes_nothing_back_does_not_connect() {
+    let detached = connect_to_detached(
+        &WindowMode::Normal,
+        true,
+        &Restore::default(),
+        &Config::default().window,
+    );
+    assert!(matches!(detached, Some((None, None))));
+}
+
+#[test]
+fn a_launch_running_a_program_stays_out_of_the_saved_session() {
+    let session = join_session(
+        &Config::default(),
+        WindowKind::Normal,
+        true,
+        GridSize::default(),
+        &Restore::default(),
+        (None, None),
+    );
+    assert!(session.saver.is_none());
+    assert!(session.restored.is_none());
+    assert_eq!(session.opening, Opening::Fresh);
+}
