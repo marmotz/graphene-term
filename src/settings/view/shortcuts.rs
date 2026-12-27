@@ -1,5 +1,6 @@
 //! The shortcuts list of the keyboard section: capture of a key press, conflicts and the list of bindings.
 
+use crate::i18n::ActionMsg;
 use egui::{
     Align, Button, Color32, CursorIcon, FontId, Frame, Label, Layout, Margin, Pos2, Rect, RichText,
     Sense, Shape, TextEdit, TextStyle, Ui, UiBuilder, Vec2,
@@ -266,7 +267,12 @@ impl View {
             ShortcutConflict::Binding(other) => (used_by(label(other.label())), true),
             ShortcutConflict::Mode(mode) => {
                 let title = model.mode_title(*mode, lang).unwrap_or_default();
-                (used_by(label(Msg::SwitchToMode(title.into()))), true)
+                (
+                    used_by(label(Msg::Action(ActionMsg::SwitchToMode {
+                        name: title.into(),
+                    }))),
+                    true,
+                )
             }
             ShortcutConflict::Prefix(other) => (
                 Msg::Settings(SettingsMsg::SequenceConflict {

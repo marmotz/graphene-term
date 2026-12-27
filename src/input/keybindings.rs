@@ -10,6 +10,7 @@
 //! `Ctrl+Shift+0` work on AZERTY; with `Ctrl+Shift` the keypad digits count too. A `Ctrl` digit not typed by its key (AZERTY) falls
 //! back to that physical key, so `Ctrl+0` stays apart from `Ctrl+Shift+0` there too.
 
+use crate::i18n::ActionMsg;
 use std::collections::{BTreeMap, HashMap};
 
 use winit::keyboard::{
@@ -634,8 +635,8 @@ impl Binding {
     pub fn label(&self) -> Msg {
         match self {
             Self::Action(action) => action.label(),
-            Self::Launch(Launch::SaveLayout) => Msg::SaveAsLayout,
-            Self::Launch(launch) => Msg::Launch(launch.clone()),
+            Self::Launch(Launch::SaveLayout) => Msg::Action(ActionMsg::SaveAsLayout),
+            Self::Launch(launch) => Msg::Action(ActionMsg::Launch(launch.clone())),
         }
     }
 }
@@ -1327,10 +1328,10 @@ impl Mode {
     /// The name shown to the user: translated for a mode shipped with Graphene.
     pub fn title(&self, lang: Lang) -> UiText {
         let msg = match self.name.as_str() {
-            "resize" if self.builtin => Msg::ModeResize,
-            "panes" if self.builtin => Msg::ModePanes,
-            "tabs" if self.builtin => Msg::ModeTabs,
-            "scroll" if self.builtin => Msg::ModeScroll,
+            "resize" if self.builtin => Msg::Action(ActionMsg::ModeResize),
+            "panes" if self.builtin => Msg::Action(ActionMsg::ModePanes),
+            "tabs" if self.builtin => Msg::Action(ActionMsg::ModeTabs),
+            "scroll" if self.builtin => Msg::Action(ActionMsg::ModeScroll),
             _ => return UiText::user(&self.name),
         };
         i18n::text(lang, &msg)

@@ -10,6 +10,7 @@ mod thumbnails;
 #[cfg(test)]
 mod tests;
 
+use crate::i18n::ActionMsg;
 use egui::text::LayoutJob;
 use egui::{
     Align, CentralPanel, CollapsingHeader, ComboBox, CursorIcon, Frame, Id, Key, KeyboardShortcut,
@@ -687,7 +688,7 @@ pub fn tabs(ui: &mut Ui, rect: Rect, lang: Lang, front: Side) -> Option<Side> {
             |ui| {
                 for (side, label) in [
                     (Side::Assistant, Msg::Assistant(AssistantMsg::Title)),
-                    (Side::Help, Msg::ToggleHelp),
+                    (Side::Help, Msg::Action(ActionMsg::ToggleHelp)),
                 ] {
                     if ui
                         .show_selectable(side == front, i18n::text(lang, &label))

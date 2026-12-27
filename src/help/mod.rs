@@ -17,6 +17,7 @@ pub mod view;
 pub mod welcome;
 pub mod whats_new;
 
+use crate::i18n::ActionMsg;
 use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::Arc;
@@ -763,7 +764,7 @@ impl HelpPanel {
         let title = |markdown: &str, page: &str| {
             UiText::user(guide::title(markdown).unwrap_or_else(|| page.to_owned()))
         };
-        let sheet_title = i18n::text(lang, &Msg::ShowShortcuts);
+        let sheet_title = i18n::text(lang, &Msg::Action(ActionMsg::ShowShortcuts));
         let log_title = i18n::text(lang, &Msg::WhatsNewTitle);
         let selected = if shown == SHORTCUTS {
             sheet_title.clone()
@@ -828,7 +829,7 @@ impl HelpPanel {
         let id = viewer_id(guide, page);
         let document = self.document(guide, page);
         let faces = Faces::of(ui.ctx());
-        let copy = i18n::text(lang, &Msg::Copy);
+        let copy = i18n::text(lang, &Msg::Action(ActionMsg::Copy));
         let found = self
             .found
             .as_ref()

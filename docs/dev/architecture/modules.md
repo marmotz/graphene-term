@@ -48,6 +48,8 @@ src/
   i18n/
     macros.rs        `messages!`: the enum of a domain, each variant with its fields and Fluent
                      identifier
+    actions.rs       `ActionMsg`, held by `Msg::Action`: the names of the actions, and the
+                     entries of the menus and of the command palette
     assistant.rs     `AssistantMsg`, held by `Msg::Assistant`
     errors.rs        `ErrorMsg`, held by `Msg::Error`, and `ConfigMsg` with the reasons of a
                      configuration error

@@ -3,6 +3,7 @@
 //!
 //! The mode itself, its labels and its keys are in [`crate::terminal::hints`].
 
+use crate::i18n::ActionMsg;
 use std::time::{Duration, Instant};
 
 use winit::event::KeyEvent;
@@ -505,14 +506,22 @@ fn menu_items(
                 && !blocked(target.source, &link)
         })
     });
-    let mut items = vec![entry(Msg::Copy, 'c', HintAction::Copy)];
+    let mut items = vec![entry(Msg::Action(ActionMsg::Copy), 'c', HintAction::Copy)];
     if openable {
-        items.push(entry(Msg::HintOpen, 'o', HintAction::Open));
+        items.push(entry(
+            Msg::Action(ActionMsg::HintOpen),
+            'o',
+            HintAction::Open,
+        ));
     }
-    items.push(entry(Msg::HintInsert, 'i', HintAction::Insert));
+    items.push(entry(
+        Msg::Action(ActionMsg::HintInsert),
+        'i',
+        HintAction::Insert,
+    ));
     if checkable {
         items.push(Item::Entry {
-            label: i18n::text(lang, &Msg::HintCheck),
+            label: i18n::text(lang, &Msg::Action(ActionMsg::HintCheck)),
             shortcut: Some("Space".to_owned()),
             accelerator: None,
             enabled: true,

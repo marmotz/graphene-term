@@ -4,6 +4,7 @@
 
 mod modes;
 
+use crate::i18n::ActionMsg;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -98,7 +99,7 @@ impl ShortcutGroup {
 
     pub fn name(self) -> Msg {
         match self {
-            Self::Actions(group) => Msg::ActionGroup(group),
+            Self::Actions(group) => Msg::Action(ActionMsg::ActionGroup(group)),
             Self::Launches => Msg::Settings(SettingsMsg::LayoutsAndProfiles),
         }
     }

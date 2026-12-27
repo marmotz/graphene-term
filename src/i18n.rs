@@ -5,8 +5,8 @@
 //! the API of the code: [`fluent`] maps each variant to its Fluent identifier and
 //! arguments through an exhaustive `match`, and the tests check that every identifier
 //! exists in every file. A domain has its own enum in a module of `i18n`, declared
-//! with `messages!` and held by a variant of [`Msg`] ([`AssistantMsg`], [`ErrorMsg`],
-//! [`SettingsMsg`]).
+//! with `messages!` and held by a variant of [`Msg`] ([`ActionMsg`], [`AssistantMsg`],
+//! [`ErrorMsg`], [`SettingsMsg`]).
 //!
 //! Numbers and dates follow the conventions of the language through ICU4X: the
 //! numbers of the Fluent messages ([`text`]), the number fields of the settings
@@ -31,10 +31,12 @@ use unic_langid::LanguageIdentifier;
 
 #[macro_use]
 mod macros;
+mod actions;
 mod assistant;
 mod errors;
 mod settings;
 
+pub use actions::ActionMsg;
 pub use assistant::AssistantMsg;
 pub use errors::{
     ConfigMsg, ErrorMsg, HintPatternError, OpenRuleError, RuleError, TriggerError, ValueError,
@@ -47,8 +49,7 @@ pub use settings::{
 use crate::config::NotPrivateReason;
 use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::help::tips::Tip;
-use crate::input::keybindings::Launch;
-use crate::input::{Action, ActionGroup};
+use crate::input::ActionGroup;
 use crate::theme::NameError;
 use crate::update::changelog::ChangeType;
 
@@ -219,40 +220,12 @@ impl From<Option<std::process::ExitStatus>> for Exit {
 /// A translatable label. Messages carrying a value have fields.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Msg {
-    // The assistant panel.
-    ToggleAssistant,
+    /// The names of the actions, and the entries of the menus and of the command palette.
+    Action(ActionMsg),
     /// The texts of the assistant panel.
     Assistant(AssistantMsg),
-    // Existing terminal actions.
-    Copy,
-    Paste,
-    ScrollPageUp,
-    ScrollPageDown,
-    ScrollLineUp,
-    ScrollLineDown,
-    MoveTabLeft,
-    MoveTabRight,
-    ScrollToTop,
-    ScrollToBottom,
-    FontSizeIncrease,
-    FontSizeDecrease,
-    FontSizeReset,
-    FontSizeResetAll,
-    // Command blocks actions.
-    PreviousBlock,
-    NextBlock,
-    CopyCommand,
-    CopyOutput,
-    ToggleFold,
-    ToggleFoldAll,
-    /// The action opening the search bar of a pane.
-    OpenSearch,
-    Hints,
-    HintOpen,
     HintHelp,
-    HintCheck,
     HintChecked(usize),
-    HintInsert,
     /// Placeholder of the empty search field.
     SearchPlaceholder,
     /// Counter of the search bar when its query is not a valid regex.
@@ -269,48 +242,6 @@ pub enum Msg {
     SearchStatusSuccess,
     /// Status selector of the search bar: the blocks that failed.
     SearchStatusFailure,
-    // Tabs and panes actions.
-    NewTab,
-    CloseTab,
-    ClosePane,
-    NextTab,
-    PreviousTab,
-    /// 1-based tab number.
-    GoToTab(usize),
-    SplitRight,
-    SplitDown,
-    FocusPane(Direction),
-    ResizePane(Direction),
-    NextPane,
-    PreviousPane,
-    ToggleZoom,
-    ToggleBroadcastAll,
-    ZoomPane,
-    UnzoomPane,
-    SplitVertical,
-    SplitHorizontal,
-    Themes,
-    /// Last row of a theme menu, opening the themes that do not fit in it.
-    MoreThemes,
-    FoldBlock,
-    UnfoldBlock,
-    ToggleBookmark,
-    /// Name of the action switching the structured view.
-    ToggleStructuredView,
-    /// Menu entry opening the structured view, with the format name.
-    ShowAsFormat(String),
-    ShowAsText,
-    /// Entries of the menu of a structured view.
-    CopyValue,
-    CopyRow,
-    CopySubtree,
-    CopyPath,
-    CopyAll,
-    CopyAllShown,
-    CopyAllData,
-    ExportData,
-    ExportShown,
-    ExportAllData,
     /// Label of an open structured view, going back to the text.
     StructuredText,
     /// Name of the column aligned format.
@@ -319,53 +250,9 @@ pub enum Msg {
     StructuredFilter,
     /// Tooltip of the label of a large output.
     StructuredSlow,
-    NameBookmark,
-    PreviousBookmark,
-    NextBookmark,
-    ListBookmarks,
-    CreateTrigger,
-    BookmarkBlock,
-    RemoveBookmark,
-    CommandPalette,
-    /// The action inserting a snippet.
-    InsertSnippet,
-    /// Hint of the search field of the palette showing only the snippets.
-    SnippetsPlaceholder,
-    /// Hint of the search field of the list of bookmarks.
-    BookmarksPlaceholder,
-    /// Hint of the search field of the list asking what to open at launch.
-    StartupPlaceholder,
-    /// Entry of that list reopening the last session.
-    RestoreLastSession,
-    /// Entry of that list keeping the window with one pane.
-    EmptyWindow,
-    /// Right of a layout in that list.
-    LayoutTag,
-    /// Reminder of the keys of the popup filling a snippet in place.
-    SnippetPopupKeys,
-    /// Right of a snippet of the palette: it comes from the global folder.
-    SnippetGlobal,
-    EqualisePanes,
-    DetachPane,
-    /// The rename action, the tab menu entry and the heading of the rename box.
-    RenameTab,
-    /// Heading of the box naming the layout the window is saved as.
-    SaveAsLayout,
-    /// Name of what opens a layout or a pane of a profile.
-    Launch(Launch),
-    /// The default profile in the menu of the new tab button.
-    DefaultProfileEntry(String),
     /// Question before a layout of the same name is replaced.
     ReplaceLayoutTitle(String),
     ReplaceLayoutMessage,
-    /// The settings action.
-    OpenSettings,
-    Quit,
-    QuitQuickTerminal,
-    /// The restart action of the palette.
-    RestartGraphene,
-    /// The help action, opening or closing the help panel.
-    ToggleHelp,
     /// Button of the help panel going back to the page seen before.
     HelpBack,
     /// Button of the help panel going forward again.
@@ -386,10 +273,6 @@ pub enum Msg {
     HelpClearSearch,
     /// Count of the sections the search of the help panel found.
     HelpResults(usize),
-    /// The action showing the cheat sheet of the shortcuts, and its title.
-    ShowShortcuts,
-    /// The action opening the help panel on the welcome page.
-    ShowWelcome,
     /// What the cheat sheet of the shortcuts shows, under its title.
     HelpShortcutsIntro,
     /// Hint of the field filtering the cheat sheet of the shortcuts.
@@ -406,19 +289,6 @@ pub enum Msg {
     HelpSheetGroup(FixedGroup),
     /// What keys of the prompt or of the palette do, in the cheat sheet.
     HelpSheetKey(SheetKey),
-    /// What an action does, under its name in the command palette.
-    ActionDescription(Action),
-    /// Foot of the command palette, after the `F1` key: it opens the help.
-    PaletteHelp,
-    ModeResize,
-    ModePanes,
-    ModeTabs,
-    ModeScroll,
-    /// What a key switching to the mode of that title runs.
-    SwitchToMode(String),
-    /// The palette entry entering the mode of that title.
-    EnterMode(String),
-    ExitMode,
     /// The small label above the title of a contextual tip.
     TipBadge,
     /// Title of a contextual tip.
@@ -462,8 +332,6 @@ pub enum Msg {
     ExportSucceeded,
     /// Status of an exported command that failed, by its exit code.
     ExportFailed(i32),
-    /// The action opening the export window, and its menu entry.
-    ExportBlock,
     /// Title of the export window, by the number of blocks.
     ExportTitle(usize),
     ExportFormat(Format),
@@ -476,24 +344,6 @@ pub enum Msg {
     ExportSaveFailed(String),
     /// Button binding a captured shortcut over the other action.
     Replace,
-    /// Name of a group of actions in the shortcuts list.
-    ActionGroup(ActionGroup),
-    /// Hint shown in the command palette's empty search field.
-    PalettePlaceholder,
-    // Secret command palette entries.
-    SecretAnswer,
-    SecretAuthor,
-    SecretGraphene,
-    // Command palette entries for open tabs and panes (1-based numbers).
-    TabEntry {
-        tab: usize,
-        title: String,
-    },
-    PaneEntry {
-        tab: usize,
-        pane: usize,
-        title: String,
-    },
     // Close confirmation dialog.
     ConfirmCloseTitle(CloseTarget),
     /// Foreground programs still running, at least one.
@@ -560,9 +410,6 @@ pub enum Msg {
     /// Written in a pane of tmux where `tmux -CC` is started again.
     TmuxNested,
     // Icon of the windows kept in the background.
-    /// Entry of the menu of the icon, and action of its notification: opens Graphene,
-    /// which takes the detached windows back.
-    Reopen,
     /// Tooltip of the icon and body of its notification: the detached windows, at least
     /// one.
     WindowsInBackground(usize),
@@ -965,40 +812,14 @@ pub fn text(lang: Lang, msg: &Msg) -> UiText {
 fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
     let mut args = FluentArgs::new();
     let id = match msg {
-        Msg::ToggleAssistant => "toggle-assistant",
+        Msg::Action(msg) => msg.fluent(&mut args),
         Msg::Assistant(msg) => msg.fluent(&mut args),
         Msg::Settings(msg) => msg.fluent(&mut args),
-        Msg::Copy => "copy",
-        Msg::CreateTrigger => "create-trigger",
-        Msg::Paste => "paste",
-        Msg::ScrollPageUp => "scroll-page-up",
-        Msg::ScrollPageDown => "scroll-page-down",
-        Msg::ScrollLineUp => "scroll-line-up",
-        Msg::ScrollLineDown => "scroll-line-down",
-        Msg::MoveTabLeft => "move-tab-left",
-        Msg::MoveTabRight => "move-tab-right",
-        Msg::ScrollToTop => "scroll-to-top",
-        Msg::ScrollToBottom => "scroll-to-bottom",
-        Msg::FontSizeIncrease => "font-size-increase",
-        Msg::FontSizeDecrease => "font-size-decrease",
-        Msg::FontSizeReset => "font-size-reset",
-        Msg::FontSizeResetAll => "font-size-reset-all",
-        Msg::PreviousBlock => "previous-block",
-        Msg::NextBlock => "next-block",
-        Msg::CopyCommand => "copy-command",
-        Msg::CopyOutput => "copy-output",
-        Msg::ToggleFold => "toggle-fold",
-        Msg::ToggleFoldAll => "toggle-fold-all",
-        Msg::OpenSearch => "open-search",
-        Msg::Hints => "hints",
-        Msg::HintOpen => "hint-open",
         Msg::HintHelp => "hint-help",
-        Msg::HintCheck => "hint-check",
         Msg::HintChecked(count) => {
             args.set("count", *count);
             "hint-checked"
         }
-        Msg::HintInsert => "hint-insert",
         Msg::SearchPlaceholder => "search-placeholder",
         Msg::InvalidRegex => "invalid-regex",
         Msg::SearchZoneBoth => "search-zone-both",
@@ -1007,103 +828,15 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
         Msg::SearchStatusAll => "search-status-all",
         Msg::SearchStatusSuccess => "search-status-success",
         Msg::SearchStatusFailure => "search-status-failure",
-        Msg::NewTab => "new-tab",
-        Msg::CloseTab => "close-tab",
-        Msg::ClosePane => "close-pane",
-        Msg::NextTab => "next-tab",
-        Msg::PreviousTab => "previous-tab",
-        Msg::GoToTab(tab) => {
-            args.set("tab", *tab);
-            "go-to-tab"
-        }
-        Msg::SplitRight => "split-right",
-        Msg::SplitDown => "split-down",
-        Msg::FocusPane(direction) => {
-            args.set("direction", direction_key(*direction));
-            "focus-pane"
-        }
-        Msg::ResizePane(direction) => {
-            args.set("direction", direction_key(*direction));
-            "resize-pane"
-        }
-        Msg::NextPane => "next-pane",
-        Msg::PreviousPane => "previous-pane",
-        Msg::ToggleZoom => "toggle-zoom",
-        Msg::ToggleBroadcastAll => "toggle-broadcast-all",
-        Msg::ZoomPane => "zoom-pane",
-        Msg::UnzoomPane => "unzoom-pane",
-        Msg::SplitVertical => "split-vertical",
-        Msg::SplitHorizontal => "split-horizontal",
-        Msg::Themes => "themes",
-        Msg::MoreThemes => "more-themes",
-        Msg::FoldBlock => "fold-block",
-        Msg::UnfoldBlock => "unfold-block",
-        Msg::ToggleBookmark => "toggle-bookmark",
-        Msg::ToggleStructuredView => "toggle-structured-view",
-        Msg::ShowAsFormat(format) => {
-            args.set("format", format.as_str());
-            "show-as-format"
-        }
-        Msg::ShowAsText => "show-as-text",
-        Msg::CopyValue => "copy-value",
-        Msg::CopyRow => "copy-row",
-        Msg::CopySubtree => "copy-subtree",
-        Msg::CopyPath => "copy-path",
-        Msg::CopyAll => "copy-all",
-        Msg::CopyAllShown => "copy-all-shown",
-        Msg::CopyAllData => "copy-all-data",
-        Msg::ExportData => "export-data",
-        Msg::ExportShown => "export-data-shown",
-        Msg::ExportAllData => "export-data-all",
         Msg::StructuredText => "structured-text",
         Msg::StructuredTable => "structured-table",
         Msg::StructuredFilter => "structured-filter",
         Msg::StructuredSlow => "structured-slow",
-        Msg::NameBookmark => "name-bookmark",
-        Msg::PreviousBookmark => "previous-bookmark",
-        Msg::NextBookmark => "next-bookmark",
-        Msg::ListBookmarks => "list-bookmarks",
-        Msg::BookmarkBlock => "bookmark-block",
-        Msg::RemoveBookmark => "remove-bookmark",
-        Msg::CommandPalette => "command-palette",
-        Msg::InsertSnippet => "insert-snippet",
-        Msg::SnippetsPlaceholder => "snippets-placeholder",
-        Msg::BookmarksPlaceholder => "bookmarks-placeholder",
-        Msg::StartupPlaceholder => "startup-placeholder",
-        Msg::RestoreLastSession => "restore-last-session",
-        Msg::EmptyWindow => "empty-window",
-        Msg::LayoutTag => "layout-tag",
-        Msg::SnippetPopupKeys => "snippet-popup-keys",
-        Msg::SnippetGlobal => "snippet-global",
-        Msg::EqualisePanes => "equalise-panes",
-        Msg::DetachPane => "detach-pane",
-        Msg::RenameTab => "rename-tab",
-        Msg::SaveAsLayout => "save-as-layout",
-        Msg::Launch(launch) => {
-            let (key, name) = match launch {
-                Launch::OpenLayout(name) => ("open-layout-named", name.as_str()),
-                Launch::NewTab(name) => ("new-tab-with-profile", name.as_str()),
-                Launch::SplitRight(name) => ("split-right-with-profile", name.as_str()),
-                Launch::SplitDown(name) => ("split-down-with-profile", name.as_str()),
-                Launch::SaveLayout => ("save-as-layout", ""),
-            };
-            args.set("name", name);
-            key
-        }
-        Msg::DefaultProfileEntry(name) => {
-            args.set("name", name.as_str());
-            "default-profile-entry"
-        }
         Msg::ReplaceLayoutTitle(name) => {
             args.set("name", name.as_str());
             "replace-layout-title"
         }
         Msg::ReplaceLayoutMessage => "replace-layout-message",
-        Msg::OpenSettings => "open-settings",
-        Msg::Quit => "quit",
-        Msg::QuitQuickTerminal => "quit-quick-terminal",
-        Msg::RestartGraphene => "restart-graphene",
-        Msg::ToggleHelp => "toggle-help",
         Msg::HelpBack => "help-back",
         Msg::HelpForward => "help-forward",
         Msg::HelpOnline => "help-online",
@@ -1117,8 +850,6 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             args.set("count", *count);
             "help-results"
         }
-        Msg::ShowShortcuts => "show-shortcuts",
-        Msg::ShowWelcome => "show-welcome",
         Msg::HelpShortcutsIntro => "help-shortcuts-intro",
         Msg::HelpFilterShortcuts => "help-filter-shortcuts",
         Msg::HelpEditShortcuts => "help-edit-shortcuts",
@@ -1133,24 +864,6 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             args.set("key", key.key());
             "help-sheet-key"
         }
-        Msg::ActionDescription(action) => {
-            args.set("action", action.id().replace('_', "-"));
-            "action-description"
-        }
-        Msg::PaletteHelp => "palette-help",
-        Msg::ModeResize => "mode-resize",
-        Msg::ModePanes => "mode-panes",
-        Msg::ModeTabs => "mode-tabs",
-        Msg::ModeScroll => "mode-scroll",
-        Msg::SwitchToMode(name) => {
-            args.set("name", name.as_str());
-            "switch-to-mode"
-        }
-        Msg::EnterMode(name) => {
-            args.set("name", name.as_str());
-            "enter-mode"
-        }
-        Msg::ExitMode => "exit-mode",
         Msg::TipBadge => "tip-badge",
         Msg::TipTitle(tip) => {
             args.set("tip", tip.id().replace('_', "-"));
@@ -1198,7 +911,6 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             args.set("code", *code);
             "export-failed"
         }
-        Msg::ExportBlock => "export-block",
         Msg::ExportTitle(count) => {
             args.set("count", *count);
             "export-title"
@@ -1233,25 +945,6 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             "export-save-failed"
         }
         Msg::Replace => "replace",
-        Msg::ActionGroup(group) => {
-            args.set("group", action_group_key(*group));
-            "action-group"
-        }
-        Msg::PalettePlaceholder => "palette-placeholder",
-        Msg::SecretAnswer => "secret-answer",
-        Msg::SecretAuthor => "secret-author",
-        Msg::SecretGraphene => "secret-graphene",
-        Msg::TabEntry { tab, title } => {
-            args.set("tab", *tab);
-            args.set("title", title.as_str());
-            "tab-entry"
-        }
-        Msg::PaneEntry { tab, pane, title } => {
-            args.set("tab", *tab);
-            args.set("pane", *pane);
-            args.set("title", title.as_str());
-            "pane-entry"
-        }
         Msg::ConfirmCloseTitle(target) => {
             args.set("target", close_target_key(*target));
             "confirm-close-title"
@@ -1330,7 +1023,6 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
             "tmux-tab"
         }
         Msg::TmuxNested => "tmux-nested",
-        Msg::Reopen => "reopen",
         Msg::WindowsInBackground(count) => {
             args.set("count", *count);
             "windows-in-background"
@@ -1391,16 +1083,6 @@ fn language_id(lang: Lang) -> &'static str {
         Lang::Es => "language-es",
         Lang::De => "language-de",
         Lang::It => "language-it",
-    }
-}
-
-/// Selector key of a direction in the Fluent files.
-fn direction_key(direction: Direction) -> &'static str {
-    match direction {
-        Direction::Left => "left",
-        Direction::Right => "right",
-        Direction::Up => "up",
-        Direction::Down => "down",
     }
 }
 

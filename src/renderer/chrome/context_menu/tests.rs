@@ -1,4 +1,5 @@
 use super::*;
+use crate::i18n::ActionMsg;
 use std::collections::BTreeMap;
 
 fn context() -> MenuContext<'static> {
@@ -704,7 +705,7 @@ fn theme_menu() -> ContextMenu {
         (0.0, 0.0),
         vec![
             entry(
-                Msg::Quit,
+                Msg::Action(ActionMsg::Quit),
                 None,
                 true,
                 Command::Action(Action::Quit),

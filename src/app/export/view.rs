@@ -1,6 +1,7 @@
 //! Drawing of the export window: a box over the whole window holding the format choice,
 //! a scrollable preview and the buttons.
 
+use crate::i18n::ActionMsg;
 use egui::text::{LayoutJob, TextFormat};
 use egui::text_selection::LabelSelectionState;
 use egui::{
@@ -103,7 +104,10 @@ pub fn show(
                 |ui| {
                     let copyable = !matches!(preview, Preview::Unavailable(_));
                     ui.add_enabled_ui(copyable, |ui| {
-                        if ui.show_button(i18n::text(lang, &Msg::Copy)).clicked() {
+                        if ui
+                            .show_button(i18n::text(lang, &Msg::Action(ActionMsg::Copy)))
+                            .clicked()
+                        {
                             request = Some(Request::Copy);
                         }
                         if ui.show_button(i18n::text(lang, &Msg::ExportSave)).clicked() {

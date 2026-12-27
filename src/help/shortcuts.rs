@@ -8,6 +8,7 @@
 //! their own. The groups are folded when the page opens; a filter unfolds those where
 //! it finds a row.
 
+use crate::i18n::ActionMsg;
 use std::collections::BTreeSet;
 
 use egui::{
@@ -403,7 +404,7 @@ impl ShortcutSheet {
 
         let h1 = theme::heading(1).text;
         let title = ui.painter().layout(
-            text(Msg::ShowShortcuts),
+            text(Msg::Action(ActionMsg::ShowShortcuts)),
             faces.font(h1.size, true, false),
             theme.heading,
             width,
@@ -475,7 +476,7 @@ impl ShortcutSheet {
             .hline(ui.max_rect().x_range(), top, Stroke::new(1.0, theme.border));
         for (group, rows) in &groups {
             let name = match group {
-                SheetGroup::Actions(group) => text(Msg::ActionGroup(*group)),
+                SheetGroup::Actions(group) => text(Msg::Action(ActionMsg::ActionGroup(*group))),
                 SheetGroup::Fixed(group) => text(Msg::HelpSheetGroup(*group)),
             };
             self.header(ui, *group, name, rows.len(), theme, faces);

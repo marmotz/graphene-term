@@ -1,5 +1,6 @@
 //! Context menu contents, keyboard state and geometry (pure, no GPU access).
 
+use crate::i18n::ActionMsg;
 use winit::keyboard::{Key, NamedKey};
 
 use super::tab_bar::UiMetrics;
@@ -177,7 +178,7 @@ fn action(
 
 fn themes(context: &MenuContext<'_>, lang: Lang) -> Item {
     Item::Submenu {
-        label: i18n::text(lang, &Msg::Themes),
+        label: i18n::text(lang, &Msg::Action(ActionMsg::Themes)),
         entries: theme_pages(context.themes, context.theme_rows, lang),
     }
 }
@@ -199,7 +200,7 @@ fn theme_pages(themes: &[String], rows: usize, lang: Lang) -> Vec<Item> {
     let (page, rest) = themes.split_at(rows - 1);
     let mut items = page.iter().map(entry).collect::<Vec<_>>();
     items.push(Item::Submenu {
-        label: i18n::text(lang, &Msg::MoreThemes),
+        label: i18n::text(lang, &Msg::Action(ActionMsg::MoreThemes)),
         entries: theme_pages(rest, rows, lang),
     });
     items
@@ -209,18 +210,24 @@ fn common_tail(context: &MenuContext<'_>, lang: Lang) -> Vec<Item> {
     let mut items = vec![
         Item::Separator,
         entry(
-            Msg::OpenSettings,
+            Msg::Action(ActionMsg::OpenSettings),
             None,
             true,
             Command::Action(Action::OpenSettings),
             lang,
         ),
         themes(context, lang),
-        entry(Msg::Quit, None, true, Command::Action(Action::Quit), lang),
+        entry(
+            Msg::Action(ActionMsg::Quit),
+            None,
+            true,
+            Command::Action(Action::Quit),
+            lang,
+        ),
     ];
     if context.quick {
         items.push(entry(
-            Msg::QuitQuickTerminal,
+            Msg::Action(ActionMsg::QuitQuickTerminal),
             None,
             true,
             Command::Action(Action::QuitQuickTerminal),
@@ -238,19 +245,39 @@ fn view_entries(block: BlockId, view: &ViewMenu, lang: Lang) -> Vec<Item> {
     };
     let mut items = match &view.spot {
         Spot::Node { path, container } => {
-            let mut items = vec![copy(Msg::CopyValue, true, Extract::Value(path.clone()))];
+            let mut items = vec![copy(
+                Msg::Action(ActionMsg::CopyValue),
+                true,
+                Extract::Value(path.clone()),
+            )];
             if *container {
-                items.push(copy(Msg::CopySubtree, true, Extract::Subtree(path.clone())));
+                items.push(copy(
+                    Msg::Action(ActionMsg::CopySubtree),
+                    true,
+                    Extract::Subtree(path.clone()),
+                ));
             }
-            items.push(copy(Msg::CopyPath, true, Extract::Path(path.clone())));
+            items.push(copy(
+                Msg::Action(ActionMsg::CopyPath),
+                true,
+                Extract::Path(path.clone()),
+            ));
             items
         }
         &Spot::Cell { row, column } => {
             let mut items = Vec::new();
             if let Some(column) = column {
-                items.push(copy(Msg::CopyValue, true, Extract::Cell { row, column }));
+                items.push(copy(
+                    Msg::Action(ActionMsg::CopyValue),
+                    true,
+                    Extract::Cell { row, column },
+                ));
             }
-            items.push(copy(Msg::CopyRow, true, Extract::Line(row)));
+            items.push(copy(
+                Msg::Action(ActionMsg::CopyRow),
+                true,
+                Extract::Line(row),
+            ));
             items
         }
         Spot::Other => Vec::new(),
@@ -272,18 +299,38 @@ fn view_entries(block: BlockId, view: &ViewMenu, lang: Lang) -> Vec<Item> {
     };
     match &view.shown {
         None => {
-            items.push(copy(Msg::CopyAll, true, Extract::Whole(Scope::All)));
-            items.extend(export(Msg::ExportData, &view.targets, Scope::All));
+            items.push(copy(
+                Msg::Action(ActionMsg::CopyAll),
+                true,
+                Extract::Whole(Scope::All),
+            ));
+            items.extend(export(
+                Msg::Action(ActionMsg::ExportData),
+                &view.targets,
+                Scope::All,
+            ));
         }
         Some(shown) => {
             items.push(copy(
-                Msg::CopyAllShown,
+                Msg::Action(ActionMsg::CopyAllShown),
                 !shown.is_empty(),
                 Extract::Whole(Scope::Shown),
             ));
-            items.push(copy(Msg::CopyAllData, true, Extract::Whole(Scope::All)));
-            items.extend(export(Msg::ExportShown, shown, Scope::Shown));
-            items.extend(export(Msg::ExportAllData, &view.targets, Scope::All));
+            items.push(copy(
+                Msg::Action(ActionMsg::CopyAllData),
+                true,
+                Extract::Whole(Scope::All),
+            ));
+            items.extend(export(
+                Msg::Action(ActionMsg::ExportShown),
+                shown,
+                Scope::Shown,
+            ));
+            items.extend(export(
+                Msg::Action(ActionMsg::ExportAllData),
+                &view.targets,
+                Scope::All,
+            ));
         }
     }
     items.push(Item::Separator);
@@ -301,21 +348,21 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
         if block.finished {
             items.extend([
                 entry(
-                    Msg::CopyCommand,
+                    Msg::Action(ActionMsg::CopyCommand),
                     None,
                     block.command_copyable,
                     Command::BlockCopy(block.target, Part::Command),
                     lang,
                 ),
                 entry(
-                    Msg::CopyOutput,
+                    Msg::Action(ActionMsg::CopyOutput),
                     None,
                     block.output_copyable,
                     Command::BlockCopy(block.target, Part::Output),
                     lang,
                 ),
                 entry(
-                    Msg::ExportBlock,
+                    Msg::Action(ActionMsg::ExportBlock),
                     keybindings.label(Action::ExportBlock),
                     block.exportable,
                     Command::BlockExport(block.target),
@@ -324,9 +371,9 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
             ]);
             items.push(entry(
                 if block.folded {
-                    Msg::UnfoldBlock
+                    Msg::Action(ActionMsg::UnfoldBlock)
                 } else {
-                    Msg::FoldBlock
+                    Msg::Action(ActionMsg::FoldBlock)
                 },
                 None,
                 true,
@@ -337,9 +384,11 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
         if let Some((format, open)) = block.structured {
             items.push(entry(
                 if open {
-                    Msg::ShowAsText
+                    Msg::Action(ActionMsg::ShowAsText)
                 } else {
-                    Msg::ShowAsFormat(frame::format_name(format, lang))
+                    Msg::Action(ActionMsg::ShowAsFormat {
+                        format: frame::format_name(format, lang),
+                    })
                 },
                 keybindings.label(Action::ToggleStructuredView),
                 true,
@@ -349,9 +398,9 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
         }
         items.push(entry(
             if block.bookmarked {
-                Msg::RemoveBookmark
+                Msg::Action(ActionMsg::RemoveBookmark)
             } else {
-                Msg::BookmarkBlock
+                Msg::Action(ActionMsg::BookmarkBlock)
             },
             keybindings.label(Action::ToggleBookmark),
             block.bookmarkable,
@@ -359,7 +408,7 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
             lang,
         ));
         items.push(entry(
-            Msg::NameBookmark,
+            Msg::Action(ActionMsg::NameBookmark),
             keybindings.label(Action::NameBookmark),
             block.nameable,
             Command::BlockNameBookmark(block.clicked),
@@ -398,7 +447,7 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
     }
     items.extend([action(
         Action::Copy,
-        Msg::Copy,
+        Msg::Action(ActionMsg::Copy),
         context.copyable,
         keybindings,
         lang,
@@ -406,32 +455,38 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
     if context.create_trigger {
         items.push(action(
             Action::CreateTrigger,
-            Msg::CreateTrigger,
+            Msg::Action(ActionMsg::CreateTrigger),
             true,
             keybindings,
             lang,
         ));
     }
     items.extend([
-        action(Action::Paste, Msg::Paste, true, keybindings, lang),
+        action(
+            Action::Paste,
+            Msg::Action(ActionMsg::Paste),
+            true,
+            keybindings,
+            lang,
+        ),
         Item::Separator,
         action(
             Action::SplitRight,
-            Msg::SplitVertical,
+            Msg::Action(ActionMsg::SplitVertical),
             true,
             keybindings,
             lang,
         ),
         action(
             Action::SplitDown,
-            Msg::SplitHorizontal,
+            Msg::Action(ActionMsg::SplitHorizontal),
             true,
             keybindings,
             lang,
         ),
         action(
             Action::ClosePane,
-            Msg::ClosePane,
+            Msg::Action(ActionMsg::ClosePane),
             !context.last_pane,
             keybindings,
             lang,
@@ -439,19 +494,25 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
         action(
             Action::ToggleZoom,
             if context.zoomed {
-                Msg::UnzoomPane
+                Msg::Action(ActionMsg::UnzoomPane)
             } else {
-                Msg::ZoomPane
+                Msg::Action(ActionMsg::ZoomPane)
             },
             !context.single_pane_tab,
             keybindings,
             lang,
         ),
         Item::Separator,
-        action(Action::NewTab, Msg::NewTab, true, keybindings, lang),
+        action(
+            Action::NewTab,
+            Msg::Action(ActionMsg::NewTab),
+            true,
+            keybindings,
+            lang,
+        ),
         action(
             Action::CloseTab,
-            Msg::CloseTab,
+            Msg::Action(ActionMsg::CloseTab),
             !context.only_tab,
             keybindings,
             lang,
@@ -469,16 +530,22 @@ pub fn tab_menu(
     lang: Lang,
 ) -> Vec<Item> {
     let mut items = vec![
-        action(Action::NewTab, Msg::NewTab, true, keybindings, lang),
+        action(
+            Action::NewTab,
+            Msg::Action(ActionMsg::NewTab),
+            true,
+            keybindings,
+            lang,
+        ),
         entry(
-            Msg::CloseTab,
+            Msg::Action(ActionMsg::CloseTab),
             keybindings.label(Action::CloseTab),
             !context.only_tab,
             Command::CloseTab(index),
             lang,
         ),
         entry(
-            Msg::RenameTab,
+            Msg::Action(ActionMsg::RenameTab),
             keybindings.label(Action::RenameTab),
             true,
             Command::RenameTab(index),
@@ -511,7 +578,7 @@ pub fn new_tab_menu(
     let named = |name: &String| {
         let item = Launch::NewTab(name.clone());
         let label = if default == Some(name.as_str()) {
-            Msg::DefaultProfileEntry(name.clone())
+            Msg::Action(ActionMsg::DefaultProfileEntry { name: name.clone() })
         } else {
             Binding::from(item.clone()).label()
         };
@@ -531,7 +598,10 @@ pub fn new_tab_menu(
             launch(Binding::from(item.clone()).label(), item)
         })
         .collect::<Vec<_>>();
-    let save = vec![launch(Msg::SaveAsLayout, Launch::SaveLayout)];
+    let save = vec![launch(
+        Msg::Action(ActionMsg::SaveAsLayout),
+        Launch::SaveLayout,
+    )];
     let mut items = Vec::new();
     for section in [profiles, layouts, save] {
         if section.is_empty() {

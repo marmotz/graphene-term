@@ -11,6 +11,7 @@
 //! Entries are ordered by match score, then by how recently their action was run, then
 //! in their default order; with an empty query, the recent actions come first.
 
+use crate::i18n::ActionMsg;
 use std::cmp::Reverse;
 use std::ffi::OsString;
 use std::io;
@@ -125,10 +126,10 @@ pub fn startup_entries(lang: Lang, session: bool, layouts: &[String]) -> Vec<Ent
         topic: None,
     };
     let session = session.then(|| {
-        let label = i18n::text(lang, &Msg::RestoreLastSession);
+        let label = i18n::text(lang, &Msg::Action(ActionMsg::RestoreLastSession));
         entry(StartupChoice::LastSession, label, None)
     });
-    let tag = i18n::text(lang, &Msg::LayoutTag).to_string();
+    let tag = i18n::text(lang, &Msg::Action(ActionMsg::LayoutTag)).to_string();
     let layouts = layouts.iter().enumerate().map(|(index, name)| {
         entry(
             StartupChoice::Layout(index),
@@ -136,7 +137,7 @@ pub fn startup_entries(lang: Lang, session: bool, layouts: &[String]) -> Vec<Ent
             Some(tag.clone()),
         )
     });
-    let empty = i18n::text(lang, &Msg::EmptyWindow);
+    let empty = i18n::text(lang, &Msg::Action(ActionMsg::EmptyWindow));
     session
         .into_iter()
         .chain(layouts)
@@ -413,7 +414,10 @@ pub fn entries<P: TitleSource>(
             label: i18n::text(lang, &action.label()),
             shortcut: keybindings.label(action),
             keywords: String::new(),
-            description: Some(i18n::text(lang, &Msg::ActionDescription(action))),
+            description: Some(i18n::text(
+                lang,
+                &Msg::Action(ActionMsg::ActionDescription(action)),
+            )),
             topic: Some(HelpTopic::Action(action)),
         })
         .collect();
@@ -427,10 +431,10 @@ pub fn entries<P: TitleSource>(
             command: Command::Tab(index),
             label: i18n::text(
                 lang,
-                &Msg::TabEntry {
+                &Msg::Action(ActionMsg::TabEntry {
                     tab: index + 1,
                     title,
-                },
+                }),
             ),
             shortcut,
             keywords: String::new(),
@@ -446,11 +450,11 @@ pub fn entries<P: TitleSource>(
                 command: Command::Pane(id),
                 label: i18n::text(
                     lang,
-                    &Msg::PaneEntry {
+                    &Msg::Action(ActionMsg::PaneEntry {
                         tab: index + 1,
                         pane: number + 1,
                         title,
-                    },
+                    }),
                 ),
                 shortcut: None,
                 keywords: String::new(),
@@ -496,7 +500,12 @@ pub fn mode_entries(lang: Lang, keybindings: &Keybindings) -> Vec<Entry> {
         .modes()
         .map(|(id, mode)| Entry {
             command: Command::Mode(mode.name.clone()),
-            label: i18n::text(lang, &Msg::EnterMode(mode.title(lang).as_str().to_owned())),
+            label: i18n::text(
+                lang,
+                &Msg::Action(ActionMsg::EnterMode {
+                    name: mode.title(lang).as_str().to_owned(),
+                }),
+            ),
             shortcut: keybindings.mode_label(id),
             keywords: String::new(),
             description: None,
@@ -519,7 +528,7 @@ pub fn snippet_entries(snippets: &[Snippet], lang: Lang, home: Option<&Path>) ->
         .enumerate()
         .map(|(index, snippet)| {
             let origin = match &snippet.origin {
-                Origin::Global => i18n::text(lang, &Msg::SnippetGlobal),
+                Origin::Global => i18n::text(lang, &Msg::Action(ActionMsg::SnippetGlobal)),
                 Origin::Dir(dir) => UiText::user(abbreviate(dir, home)),
             };
             let mut keywords = snippet.description.clone();
@@ -640,7 +649,7 @@ impl CommandPalette {
             lang,
             entries,
             secret: None,
-            placeholder: Msg::PalettePlaceholder,
+            placeholder: Msg::Action(ActionMsg::PalettePlaceholder),
             recent,
             query: LineEdit::default(),
             matches: Vec::new(),
@@ -1171,7 +1180,7 @@ impl PaletteLayout {
             },
             input.x + inner_width - text_padding,
             (scale, thickness, hint_line),
-            i18n::text(lang, &Msg::PaletteHelp).into(),
+            i18n::text(lang, &Msg::Action(ActionMsg::PaletteHelp)).into(),
             &mut measure,
         );
         let height = footer.hit.y + footer.hit.height - y;

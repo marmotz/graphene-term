@@ -2,6 +2,7 @@
 //! code, each proposed command with its **Execute**, **Insert** and **Copy** buttons. They
 //! are actions of the user: nothing runs without a click.
 
+use crate::i18n::ActionMsg;
 use egui::text::LayoutJob;
 use egui::{Align, FontSelection, Frame, Label, Layout, Margin, Stroke, TextFormat, TextStyle, Ui};
 
@@ -145,7 +146,10 @@ impl View<'_> {
                     egui::RichText::new(UiText::user(&shown)).monospace(),
                 ));
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    if ui.show_button(i18n::text(self.lang, &Msg::Copy)).clicked() {
+                    if ui
+                        .show_button(i18n::text(self.lang, &Msg::Action(ActionMsg::Copy)))
+                        .clicked()
+                    {
                         self.requests.copy = Some(shown.clone());
                     }
                     if code.command {

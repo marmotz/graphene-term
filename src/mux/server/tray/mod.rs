@@ -18,6 +18,7 @@ mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
 
+use crate::i18n::ActionMsg;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -57,7 +58,7 @@ pub fn menu(lang: Lang) -> Vec<MenuEntry> {
         label: i18n::text(lang, &msg).into_string(),
     };
     vec![
-        entry(REOPEN_ID, Action::Reopen, Msg::Reopen),
+        entry(REOPEN_ID, Action::Reopen, Msg::Action(ActionMsg::Reopen)),
         entry(STOP_ALL_ID, Action::StopAll, Msg::StopAll),
     ]
 }

@@ -7,8 +7,9 @@ use crate::config::{
 };
 use crate::i18n::settings::field_default;
 use crate::i18n::{
-    AiText, ChoiceMsg, LANGS, Lang, LayoutMsg, Msg, ProfileMsg, SettingsField, SettingsGroup,
-    SettingsMsg, SettingsSection, SidebarGroup, SnippetHint, SnippetLabel, format_number, text,
+    ActionMsg, AiText, ChoiceMsg, LANGS, Lang, LayoutMsg, Msg, ProfileMsg, SettingsField,
+    SettingsGroup, SettingsMsg, SettingsSection, SidebarGroup, SnippetHint, SnippetLabel,
+    format_number, text,
 };
 use crate::input::ActionGroup;
 use crate::theme::{ColorGroup, ColorKey, NameError};
@@ -391,8 +392,14 @@ fn the_sidebar_groups_hold_every_section_in_order() {
 
 #[test]
 fn settings_texts() {
-    assert_eq!(text(Lang::EnUs, &Msg::OpenSettings), "Settings");
-    assert_eq!(text(Lang::Fr, &Msg::OpenSettings), "Paramètres");
+    assert_eq!(
+        text(Lang::EnUs, &Msg::Action(ActionMsg::OpenSettings)),
+        "Settings"
+    );
+    assert_eq!(
+        text(Lang::Fr, &Msg::Action(ActionMsg::OpenSettings)),
+        "Paramètres"
+    );
     assert_eq!(
         text(Lang::EnUs, &Msg::Settings(SettingsMsg::ShortcutsTitle)),
         "Keyboard shortcuts"

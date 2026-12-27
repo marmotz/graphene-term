@@ -4,6 +4,7 @@
 //! Its two buttons are "Cancel" and the action. "Cancel" has the focus when the dialog
 //! opens: `Enter` allows nothing unless the user moved the focus first.
 
+use crate::i18n::ActionMsg;
 use winit::keyboard::{Key, NamedKey};
 
 use super::Answer;
@@ -282,9 +283,9 @@ impl GuardRequest {
     /// The label of the button which allows the action.
     pub fn accept_label(&self, lang: Lang) -> UiText {
         match self.action {
-            GuardAction::Paste { .. } => i18n::text(lang, &Msg::Paste),
-            GuardAction::ClipboardWrite { .. } => i18n::text(lang, &Msg::Copy),
-            GuardAction::OpenLinks { .. } => i18n::text(lang, &Msg::HintOpen),
+            GuardAction::Paste { .. } => i18n::text(lang, &Msg::Action(ActionMsg::Paste)),
+            GuardAction::ClipboardWrite { .. } => i18n::text(lang, &Msg::Action(ActionMsg::Copy)),
+            GuardAction::OpenLinks { .. } => i18n::text(lang, &Msg::Action(ActionMsg::HintOpen)),
         }
     }
 }

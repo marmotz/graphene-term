@@ -1,6 +1,7 @@
 use super::*;
 use crate::config::{AiAuth, AiProviderType};
-use crate::i18n::SettingsMsg;
+use crate::i18n::{ActionMsg, SettingsMsg};
+use crate::input::Action;
 use crate::theme::ColorGroup;
 
 const DIRECTIONS: [Direction; 4] = [
@@ -24,60 +25,10 @@ const TARGETS: [CloseTarget; 5] = [
 #[expect(clippy::too_many_lines, reason = "one arm per message")]
 fn variant_index(msg: &Msg) -> usize {
     match msg {
-        Msg::Copy => 0,
+        Msg::Action(_) => 0,
         Msg::Settings(_) => 228,
-        Msg::Paste => 1,
-        Msg::ScrollPageUp => 2,
-        Msg::ScrollPageDown => 3,
-        Msg::ScrollLineUp => 325,
-        Msg::ScrollLineDown => 326,
-        Msg::MoveTabLeft => 327,
-        Msg::MoveTabRight => 328,
-        Msg::ScrollToTop => 4,
-        Msg::ScrollToBottom => 5,
-        Msg::FontSizeIncrease => 6,
-        Msg::FontSizeDecrease => 7,
-        Msg::FontSizeReset => 8,
-        Msg::FontSizeResetAll => 103,
-        Msg::PreviousBlock => 9,
-        Msg::NextBlock => 10,
-        Msg::CopyCommand => 11,
-        Msg::CopyOutput => 12,
-        Msg::ToggleFold => 13,
-        Msg::ToggleFoldAll => 14,
-        Msg::NewTab => 15,
-        Msg::ClosePane => 16,
-        Msg::NextTab => 17,
-        Msg::PreviousTab => 18,
-        Msg::GoToTab(_) => 19,
-        Msg::SplitRight => 20,
-        Msg::SplitDown => 21,
-        Msg::FocusPane(_) => 22,
-        Msg::ResizePane(_) => 23,
-        Msg::NextPane => 24,
-        Msg::PreviousPane => 25,
-        Msg::ToggleZoom => 26,
-        Msg::ToggleBroadcastAll => 68,
-        Msg::ZoomPane => 61,
-        Msg::UnzoomPane => 62,
-        Msg::SplitVertical => 63,
-        Msg::SplitHorizontal => 64,
-        Msg::Themes => 65,
-        Msg::MoreThemes => 86,
-        Msg::FoldBlock => 66,
-        Msg::UnfoldBlock => 67,
-        Msg::CommandPalette => 27,
-        Msg::EqualisePanes => 28,
-        Msg::DetachPane => 29,
-        Msg::RenameTab => 100,
-        Msg::SaveAsLayout => 218,
-        Msg::Launch(_) => 226,
-        Msg::DefaultProfileEntry(_) => 227,
         Msg::ReplaceLayoutTitle(_) => 219,
         Msg::ReplaceLayoutMessage => 220,
-        Msg::TabEntry { .. } => 30,
-        Msg::PalettePlaceholder => 40,
-        Msg::PaneEntry { .. } => 31,
         Msg::ConfirmCloseTitle(_) => 32,
         Msg::ProgramsRunning(_) => 33,
         Msg::Close => 34,
@@ -86,21 +37,12 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::OpenRelease => 37,
         Msg::IgnoreVersion => 38,
         Msg::LinesHidden(_) => 39,
-        Msg::OpenSettings => 41,
-        Msg::CloseTab => 59,
-        Msg::Quit => 60,
-        Msg::QuitQuickTerminal => 128,
-        Msg::RestartGraphene => 163,
         Msg::Replace => 58,
-        Msg::SecretAnswer => 87,
-        Msg::SecretAuthor => 88,
-        Msg::SecretGraphene => 89,
         Msg::CommandFinished => 94,
         Msg::CommandFailed(_) => 95,
         Msg::Bell => 96,
         Msg::ShowPane => 97,
         Msg::ProgramExited(_) => 103,
-        Msg::OpenSearch => 105,
         Msg::SearchPlaceholder => 106,
         Msg::InvalidRegex => 107,
         Msg::SearchZoneBoth => 108,
@@ -114,7 +56,6 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::DurationHours { .. } => 117,
         Msg::ExportSucceeded => 234,
         Msg::ExportFailed(_) => 235,
-        Msg::ExportBlock => 236,
         Msg::ExportTitle(_) => 237,
         Msg::ExportFormat(_) => 238,
         Msg::ExportTooLarge(_) => 239,
@@ -144,15 +85,11 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::TmuxTooOld(_) => 357,
         Msg::TmuxTab { .. } => 358,
         Msg::TmuxNested => 359,
-        Msg::ToggleAssistant => 360,
         Msg::Assistant(_) => 361,
-        Msg::Reopen => 125,
         Msg::WindowsInBackground(_) => 126,
         Msg::LocalProgramsRefused { .. } => 127,
         Msg::VersionInstalled(_) => 129,
         Msg::Restart => 130,
-        Msg::ActionGroup(_) => 131,
-        Msg::ToggleHelp => 135,
         Msg::HelpBack => 136,
         Msg::HelpForward => 137,
         Msg::HelpOnline => 138,
@@ -163,7 +100,6 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::HelpDarkTheme => 144,
         Msg::HelpClearSearch => 145,
         Msg::HelpResults(_) => 146,
-        Msg::ShowShortcuts => 147,
         Msg::HelpShortcutsIntro => 148,
         Msg::HelpFilterShortcuts => 149,
         Msg::HelpEditShortcuts => 150,
@@ -172,16 +108,6 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::HelpShortcutsGuide => 153,
         Msg::HelpSheetGroup(_) => 154,
         Msg::HelpSheetKey(_) => 155,
-        Msg::ActionDescription(_) => 156,
-        Msg::PaletteHelp => 157,
-        Msg::ModeResize => 329,
-        Msg::ModePanes => 330,
-        Msg::ModeTabs => 331,
-        Msg::ModeScroll => 332,
-        Msg::SwitchToMode(_) => 333,
-        Msg::EnterMode(_) => 335,
-        Msg::ExitMode => 334,
-        Msg::ShowWelcome => 158,
         Msg::TipBadge => 159,
         Msg::TipTitle(_) => 160,
         Msg::TipText(_) => 161,
@@ -194,46 +120,12 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::WhatsNewAll => 166,
         Msg::ChangeGroup(_) => 167,
         Msg::FixesCount(_) => 168,
-        Msg::InsertSnippet => 169,
-        Msg::SnippetGlobal => 170,
-        Msg::SnippetsPlaceholder => 171,
-        Msg::SnippetPopupKeys => 204,
-        Msg::StartupPlaceholder => 221,
-        Msg::RestoreLastSession => 222,
-        Msg::EmptyWindow => 223,
-        Msg::LayoutTag => 224,
-        Msg::Hints => 254,
-        Msg::HintOpen => 255,
-        Msg::HintInsert => 256,
         Msg::HintHelp => 267,
-        Msg::HintCheck => 268,
         Msg::HintChecked(_) => 269,
-        Msg::ToggleBookmark => 270,
-        Msg::NameBookmark => 275,
-        Msg::PreviousBookmark => 271,
-        Msg::NextBookmark => 272,
-        Msg::BookmarkBlock => 273,
-        Msg::RemoveBookmark => 274,
-        Msg::ListBookmarks => 276,
-        Msg::BookmarksPlaceholder => 277,
-        Msg::ToggleStructuredView => 278,
-        Msg::ShowAsFormat(_) => 279,
-        Msg::ShowAsText => 280,
         Msg::StructuredText => 281,
         Msg::StructuredTable => 282,
         Msg::StructuredFilter => 283,
         Msg::StructuredSlow => 284,
-        Msg::CopyValue => 285,
-        Msg::CopyRow => 286,
-        Msg::CopySubtree => 287,
-        Msg::CopyPath => 288,
-        Msg::CopyAll => 289,
-        Msg::CopyAllShown => 290,
-        Msg::CopyAllData => 291,
-        Msg::ExportData => 292,
-        Msg::ExportShown => 293,
-        Msg::ExportAllData => 294,
-        Msg::CreateTrigger => 324,
         Msg::ViewSettings => 394,
         Msg::PasteDialogTitle(_) => 397,
         Msg::PasteDialogMessage => 398,
@@ -247,7 +139,7 @@ fn variant_index(msg: &Msg) -> usize {
         Msg::OpenLinksDialogMessage => 406,
     }
 }
-const VARIANT_COUNT: usize = 220;
+const VARIANT_COUNT: usize = 112;
 
 fn ssh_unsupported(reason: &str) -> Msg {
     Msg::SshUnsupported {
@@ -265,33 +157,8 @@ fn all_messages() -> Vec<Msg> {
         reason,
     };
     let mut messages = vec![
-        Msg::Copy,
-        Msg::Paste,
-        Msg::ScrollPageUp,
-        Msg::ScrollPageDown,
-        Msg::ScrollLineUp,
-        Msg::ScrollLineDown,
-        Msg::MoveTabLeft,
-        Msg::MoveTabRight,
-        Msg::ScrollToTop,
-        Msg::ScrollToBottom,
-        Msg::FontSizeIncrease,
-        Msg::FontSizeDecrease,
-        Msg::FontSizeReset,
-        Msg::FontSizeResetAll,
-        Msg::PreviousBlock,
-        Msg::NextBlock,
-        Msg::CopyCommand,
-        Msg::CopyOutput,
-        Msg::ToggleFold,
-        Msg::ToggleFoldAll,
-        Msg::OpenSearch,
-        Msg::Hints,
-        Msg::HintOpen,
         Msg::HintHelp,
-        Msg::HintCheck,
         Msg::HintChecked(2),
-        Msg::HintInsert,
         Msg::SearchPlaceholder,
         Msg::InvalidRegex,
         Msg::SearchZoneBoth,
@@ -300,77 +167,12 @@ fn all_messages() -> Vec<Msg> {
         Msg::SearchStatusAll,
         Msg::SearchStatusSuccess,
         Msg::SearchStatusFailure,
-        Msg::NewTab,
-        Msg::CloseTab,
-        Msg::ClosePane,
-        Msg::NextTab,
-        Msg::PreviousTab,
-        Msg::GoToTab(3),
-        Msg::SplitRight,
-        Msg::SplitDown,
-        Msg::NextPane,
-        Msg::PreviousPane,
-        Msg::ToggleZoom,
-        Msg::ToggleBroadcastAll,
-        Msg::ZoomPane,
-        Msg::UnzoomPane,
-        Msg::SplitVertical,
-        Msg::SplitHorizontal,
-        Msg::Themes,
-        Msg::MoreThemes,
-        Msg::FoldBlock,
-        Msg::UnfoldBlock,
-        Msg::ToggleBookmark,
-        Msg::ToggleStructuredView,
-        Msg::ShowAsFormat("JSON".to_owned()),
-        Msg::ShowAsText,
         Msg::StructuredText,
         Msg::StructuredTable,
         Msg::StructuredFilter,
         Msg::StructuredSlow,
-        Msg::CopyValue,
-        Msg::CopyRow,
-        Msg::CopySubtree,
-        Msg::CopyPath,
-        Msg::CopyAll,
-        Msg::CopyAllShown,
-        Msg::CopyAllData,
-        Msg::ExportData,
-        Msg::ExportShown,
-        Msg::ExportAllData,
-        Msg::NameBookmark,
-        Msg::PreviousBookmark,
-        Msg::NextBookmark,
-        Msg::ListBookmarks,
-        Msg::CreateTrigger,
-        Msg::BookmarksPlaceholder,
-        Msg::BookmarkBlock,
-        Msg::RemoveBookmark,
-        Msg::CommandPalette,
-        Msg::InsertSnippet,
-        Msg::SnippetsPlaceholder,
-        Msg::SnippetPopupKeys,
-        Msg::StartupPlaceholder,
-        Msg::RestoreLastSession,
-        Msg::EmptyWindow,
-        Msg::LayoutTag,
-        Msg::SnippetGlobal,
-        Msg::EqualisePanes,
-        Msg::DetachPane,
-        Msg::RenameTab,
-        Msg::SaveAsLayout,
-        Msg::Launch(Launch::OpenLayout("dev".into())),
-        Msg::Launch(Launch::NewTab("work".into())),
-        Msg::Launch(Launch::SplitRight("work".into())),
-        Msg::Launch(Launch::SplitDown("work".into())),
-        Msg::DefaultProfileEntry("work".into()),
         Msg::ReplaceLayoutTitle("dev".into()),
         Msg::ReplaceLayoutMessage,
-        Msg::OpenSettings,
-        Msg::Quit,
-        Msg::QuitQuickTerminal,
-        Msg::RestartGraphene,
-        Msg::ToggleHelp,
         Msg::HelpBack,
         Msg::HelpForward,
         Msg::HelpOnline,
@@ -382,27 +184,12 @@ fn all_messages() -> Vec<Msg> {
         Msg::HelpClearSearch,
         Msg::HelpResults(1),
         Msg::HelpResults(12),
-        Msg::ShowShortcuts,
-        Msg::ShowWelcome,
         Msg::HelpShortcutsIntro,
         Msg::HelpFilterShortcuts,
         Msg::HelpEditShortcuts,
         Msg::HelpNoShortcut,
         Msg::HelpOr,
         Msg::HelpShortcutsGuide,
-        Msg::PalettePlaceholder,
-        Msg::SecretAnswer,
-        Msg::SecretAuthor,
-        Msg::SecretGraphene,
-        Msg::TabEntry {
-            tab: 2,
-            title: "~/dev".into(),
-        },
-        Msg::PaneEntry {
-            tab: 2,
-            pane: 3,
-            title: "vim".into(),
-        },
         Msg::ProgramsRunning(vec!["vim".into()]),
         Msg::ProgramsRunning(vec!["vim".into(), "cargo".into()]),
         Msg::Close,
@@ -420,7 +207,6 @@ fn all_messages() -> Vec<Msg> {
         ssh_unsupported("base64"),
         ssh_unsupported("write"),
         ssh_unsupported("package"),
-        Msg::Reopen,
         Msg::WindowsInBackground(1),
         Msg::WindowsInBackground(3),
         Msg::UpdateAvailable("v0.2.0".into()),
@@ -445,7 +231,6 @@ fn all_messages() -> Vec<Msg> {
         },
         Msg::ExportSucceeded,
         Msg::ExportFailed(2),
-        Msg::ExportBlock,
         Msg::ExportTitle(1),
         Msg::ExportTitle(3),
         Msg::ExportTooLarge(8192),
@@ -473,24 +258,10 @@ fn all_messages() -> Vec<Msg> {
         Msg::OpenLinksDialogTitle(2),
         Msg::OpenLinksDialogMessage,
     ];
-    messages.extend(DIRECTIONS.map(Msg::FocusPane));
-    messages.extend(DIRECTIONS.map(Msg::ResizePane));
     messages.extend(TARGETS.map(Msg::ConfirmCloseTitle));
-    messages.extend(ActionGroup::ALL.map(Msg::ActionGroup));
     messages.extend(FixedGroup::ALL.map(Msg::HelpSheetGroup));
     messages.extend(SheetKey::ALL.map(Msg::HelpSheetKey));
-    messages.extend(Action::ALL.map(Msg::ActionDescription));
     messages.extend(Format::ALL.map(Msg::ExportFormat));
-    messages.push(Msg::PaletteHelp);
-    messages.extend([
-        Msg::ModeResize,
-        Msg::ModePanes,
-        Msg::ModeTabs,
-        Msg::ModeScroll,
-        Msg::SwitchToMode("git".into()),
-        Msg::EnterMode("git".into()),
-        Msg::ExitMode,
-    ]);
     messages.extend([
         Msg::TmuxSession("work".into()),
         Msg::TmuxConnecting,
@@ -507,7 +278,6 @@ fn all_messages() -> Vec<Msg> {
             host: "prod".into(),
         },
         Msg::TmuxNested,
-        Msg::ToggleAssistant,
     ]);
     messages.push(Msg::TipBadge);
     messages.extend(Tip::ALL.map(Msg::TipTitle));
@@ -521,6 +291,7 @@ fn all_messages() -> Vec<Msg> {
     messages.extend(ChangeType::ALL.map(Msg::ChangeGroup));
     messages.push(Msg::FixesCount(1));
     messages.push(Msg::FixesCount(12));
+    messages.extend(actions::tests::all_messages().into_iter().map(Msg::Action));
     messages.extend(
         assistant::tests::all_messages()
             .into_iter()
@@ -896,9 +667,18 @@ fn every_message_of_a_variant_formats_without_error_and_differs_from_its_parent(
 
 #[test]
 fn a_text_missing_from_a_variant_falls_back_to_its_parent() {
-    assert_eq!(text(Lang::EnGb, &Msg::Copy), text(Lang::EnUs, &Msg::Copy));
-    assert_eq!(text(Lang::FrCa, &Msg::Copy), text(Lang::Fr, &Msg::Copy));
-    assert_eq!(text(Lang::FrCa, &Msg::CloseTab), "Fermer l'onglet");
+    assert_eq!(
+        text(Lang::EnGb, &Msg::Action(ActionMsg::Copy)),
+        text(Lang::EnUs, &Msg::Action(ActionMsg::Copy))
+    );
+    assert_eq!(
+        text(Lang::FrCa, &Msg::Action(ActionMsg::Copy)),
+        text(Lang::Fr, &Msg::Action(ActionMsg::Copy))
+    );
+    assert_eq!(
+        text(Lang::FrCa, &Msg::Action(ActionMsg::CloseTab)),
+        "Fermer l'onglet"
+    );
     // The variant's own texts win over the parent's.
     assert_eq!(
         text(Lang::EnGb, &Msg::Settings(SettingsMsg::KeepTextColor)),
@@ -942,8 +722,12 @@ fn every_selector_value_has_its_own_text() {
                 }))
             })
             .collect(),
-        DIRECTIONS.map(Msg::FocusPane).to_vec(),
-        DIRECTIONS.map(Msg::ResizePane).to_vec(),
+        DIRECTIONS
+            .map(|v| Msg::Action(ActionMsg::FocusPane(v)))
+            .to_vec(),
+        DIRECTIONS
+            .map(|v| Msg::Action(ActionMsg::ResizePane(v)))
+            .to_vec(),
         TARGETS.map(Msg::ConfirmCloseTitle).to_vec(),
         SidebarGroup::ALL
             .map(|value| Msg::Settings(SettingsMsg::SidebarGroup(value)))
@@ -960,13 +744,17 @@ fn every_selector_value_has_its_own_text() {
         ColorGroup::ALL
             .map(|value| Msg::Settings(SettingsMsg::ThemeColorGroup(value)))
             .to_vec(),
-        ActionGroup::ALL.map(Msg::ActionGroup).to_vec(),
+        ActionGroup::ALL
+            .map(|v| Msg::Action(ActionMsg::ActionGroup(v)))
+            .to_vec(),
         ActionGroup::ALL
             .map(|group| Msg::Settings(SettingsMsg::ActionGroupCount { group, count: 1 }))
             .to_vec(),
         FixedGroup::ALL.map(Msg::HelpSheetGroup).to_vec(),
         SheetKey::ALL.map(Msg::HelpSheetKey).to_vec(),
-        Action::ALL.map(Msg::ActionDescription).to_vec(),
+        Action::ALL
+            .map(|v| Msg::Action(ActionMsg::ActionDescription(v)))
+            .to_vec(),
         Tip::ALL.map(Msg::TipTitle).to_vec(),
         Tip::ALL.map(Msg::TipText).to_vec(),
         ChangeType::ALL.map(Msg::ChangeGroup).to_vec(),
@@ -1013,7 +801,10 @@ fn the_heading_of_an_action_group_shows_its_name_and_its_count() {
     assert_eq!(heading(Lang::EnUs, 8), "Tabs (8)");
     assert_eq!(heading(Lang::Fr, 0), "Onglets (0)");
     assert_eq!(
-        text(Lang::Fr, &Msg::ActionGroup(ActionGroup::Scroll)),
+        text(
+            Lang::Fr,
+            &Msg::Action(ActionMsg::ActionGroup(ActionGroup::Scroll))
+        ),
         "Défilement et recherche"
     );
 }
@@ -1046,7 +837,10 @@ fn plurals_follow_the_rules_of_the_language() {
     assert_eq!(text(Lang::It, &Msg::LinesHidden(1)), "1 riga nascosta");
     assert_eq!(text(Lang::It, &Msg::LinesHidden(0)), "0 righe nascoste");
     // No isolation marks around the values.
-    assert_eq!(text(Lang::EnUs, &Msg::GoToTab(12)), "Go to tab 12");
+    assert_eq!(
+        text(Lang::EnUs, &Msg::Action(ActionMsg::GoToTab { tab: 12 })),
+        "Go to tab 12"
+    );
 }
 
 #[test]
@@ -1163,7 +957,7 @@ fn a_date_is_written_in_the_format_of_the_language_without_a_time() {
 fn texts_differ_between_languages() {
     // Names that are the same in every language.
     let same = [
-        Msg::SecretGraphene,
+        Msg::Action(ActionMsg::SecretGraphene),
         Msg::Settings(SettingsMsg::TriggerRegex),
         Msg::ExportFormat(Format::Markdown),
         Msg::ExportFormat(Format::Html),
@@ -1184,9 +978,9 @@ fn texts_differ_between_languages() {
         Msg::Settings(SettingsMsg::SnippetLabel(SnippetLabel::Mail)),
         Msg::Settings(SettingsMsg::Field(SettingsField::FontLigatures)),
         Msg::Settings(SettingsMsg::Section(SettingsSection::Hints)),
-        Msg::ActionGroup(ActionGroup::Application),
+        Msg::Action(ActionMsg::ActionGroup(ActionGroup::Application)),
         Msg::TipViaPalette,
-        Msg::ToggleAssistant,
+        Msg::Action(ActionMsg::ToggleAssistant),
         Msg::Assistant(AssistantMsg::Explain),
         Msg::Assistant(AssistantMsg::Fix),
         Msg::Assistant(AssistantMsg::Suggest),
@@ -1205,9 +999,9 @@ fn texts_differ_between_languages() {
         // HTTP header names.
         Msg::Settings(SettingsMsg::Choice(ChoiceMsg::AiAuth(AiAuth::Bearer))),
         Msg::Settings(SettingsMsg::Choice(ChoiceMsg::AiAuth(AiAuth::XApiKey))),
-        Msg::LayoutTag,
+        Msg::Action(ActionMsg::LayoutTag),
         Msg::Settings(SettingsMsg::ModesTitle),
-        Msg::SnippetGlobal,
+        Msg::Action(ActionMsg::SnippetGlobal),
         Msg::Settings(SettingsMsg::ProfileEditor(ProfileMsg::Points)),
         Msg::Settings(SettingsMsg::ActionGroupCount {
             group: ActionGroup::Application,
@@ -1259,7 +1053,10 @@ fn a_text_after_user_content_keeps_both() {
 
 #[test]
 fn messages_with_values_include_them() {
-    assert_eq!(text(Lang::EnUs, &Msg::GoToTab(4)), "Go to tab 4");
+    assert_eq!(
+        text(Lang::EnUs, &Msg::Action(ActionMsg::GoToTab { tab: 4 })),
+        "Go to tab 4"
+    );
     let used = |action: &str| {
         Msg::Settings(SettingsMsg::AlreadyUsedBy {
             shortcut: "Ctrl+T".into(),
@@ -1289,11 +1086,11 @@ fn messages_with_values_include_them() {
     assert_eq!(
         text(
             Lang::Fr,
-            &Msg::PaneEntry {
+            &Msg::Action(ActionMsg::PaneEntry {
                 tab: 2,
                 pane: 3,
                 title: "vim".into()
-            }
+            })
         ),
         "Onglet 2 > panneau 3 : vim"
     );
@@ -1311,20 +1108,6 @@ fn messages_with_values_include_them() {
     assert_eq!(
         text(Lang::Fr, &Msg::UpdateAvailable("v0.2.0".into())),
         "Graphene v0.2.0 est disponible"
-    );
-}
-
-#[test]
-fn tab_and_quit_action_texts() {
-    assert_eq!(text(Lang::EnUs, &Msg::CloseTab), "Close the tab");
-    assert_eq!(text(Lang::Fr, &Msg::CloseTab), "Fermer l'onglet");
-    assert_eq!(text(Lang::EnUs, &Msg::Quit), "Quit Graphene");
-    assert_eq!(text(Lang::Fr, &Msg::Quit), "Quitter Graphene");
-    assert_eq!(text(Lang::EnUs, &Msg::RestartGraphene), "Restart Graphene");
-    assert_eq!(text(Lang::Fr, &Msg::RestartGraphene), "Redémarrer Graphene");
-    assert_eq!(
-        text(Lang::Fr, &Msg::QuitQuickTerminal),
-        "Quitter le quick terminal"
     );
 }
 

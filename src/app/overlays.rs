@@ -3,6 +3,7 @@
 use super::SettingsRequest;
 use super::panes::PaneStart;
 use super::settings_tab;
+use crate::i18n::ActionMsg;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -214,7 +215,7 @@ impl Session {
         let home = std::env::var_os("HOME").map(PathBuf::from);
         let entries = command_palette::snippet_entries(&snippets, self.lang, home.as_deref());
         let palette = CommandPalette::new(self.lang, entries, Vec::new())
-            .with_placeholder(Msg::SnippetsPlaceholder);
+            .with_placeholder(Msg::Action(ActionMsg::SnippetsPlaceholder));
         self.overlay = Some(Overlay::Palette {
             picker: None,
             palette: Box::new(palette),
@@ -234,7 +235,7 @@ impl Session {
             return;
         }
         let palette = CommandPalette::new(self.lang, entries, Vec::new())
-            .with_placeholder(Msg::BookmarksPlaceholder);
+            .with_placeholder(Msg::Action(ActionMsg::BookmarksPlaceholder));
         self.overlay = Some(Overlay::Palette {
             picker: None,
             palette: Box::new(palette),
@@ -851,7 +852,7 @@ impl Session {
             mono: self.ui_metrics(UiFont::Mono).line_height,
             hint: self.ui_metrics(UiFont::Chrome).line_height,
         };
-        let keys = i18n::text(self.lang, &Msg::SnippetPopupKeys);
+        let keys = i18n::text(self.lang, &Msg::Action(ActionMsg::SnippetPopupKeys));
         let text = PopupText {
             composition: self.ime.preedit().map(|preedit| preedit.text.as_str()),
             keys: keys.as_str(),

@@ -1,5 +1,6 @@
 //! Opening a layout in the window and saving the window as one.
 
+use crate::i18n::ActionMsg;
 use std::path::{Path, PathBuf};
 
 use crate::config::layouts::{self, LayoutFile, LeafSpec};
@@ -175,7 +176,7 @@ impl Session {
         }
         let entries = command_palette::startup_entries(self.lang, session, &layouts);
         let palette = CommandPalette::new(self.lang, entries, Vec::new())
-            .with_placeholder(Msg::StartupPlaceholder);
+            .with_placeholder(Msg::Action(ActionMsg::StartupPlaceholder));
         self.overlay = Some(Overlay::Palette {
             palette: Box::new(palette),
             snippets: Vec::new(),

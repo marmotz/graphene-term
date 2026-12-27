@@ -1,5 +1,6 @@
 use super::*;
 use crate::config::OpenMode;
+use crate::i18n::ActionMsg;
 use crate::i18n::AiText;
 use crate::platform::keychain::KeychainError;
 use crate::settings::assistant::Reply;
@@ -2610,7 +2611,7 @@ fn in_section(texts: &[(String, Rect)]) -> Vec<(String, Rect)> {
 /// The heading of `group` with `count` actions, in French: its name, then its
 /// counter.
 fn heading(group: ActionGroup, count: usize) -> (String, String) {
-    let name = i18n::text(Lang::Fr, &Msg::ActionGroup(group)).into_string();
+    let name = i18n::text(Lang::Fr, &Msg::Action(ActionMsg::ActionGroup(group))).into_string();
     let full = i18n::text(
         Lang::Fr,
         &Msg::Settings(SettingsMsg::ActionGroupCount { group, count }),
@@ -3999,7 +4000,7 @@ fn the_keyboard_section_highlights_what_the_search_finds() {
     let copy = french(Binding::Action(Action::Copy).label());
     for text in [
         copy,
-        french(Msg::ActionGroup(ActionGroup::Clipboard)),
+        french(Msg::Action(ActionMsg::ActionGroup(ActionGroup::Clipboard))),
         french(Msg::Settings(SettingsMsg::LayoutsAndProfiles)),
         french(Msg::Settings(SettingsMsg::ShortcutsTitle)),
         french(Msg::Settings(SettingsMsg::ModesTitle)),

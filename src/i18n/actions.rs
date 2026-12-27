@@ -1,0 +1,207 @@
+//! The names of the actions, and the entries of the menus and of the command palette.
+
+use fluent_bundle::FluentArgs;
+
+use super::{Direction, action_group_key};
+use crate::input::keybindings::Launch;
+use crate::input::{Action, ActionGroup};
+
+messages! {
+    /// A text naming an action, or an entry of a menu or of the command palette.
+    pub enum ActionMsg {
+        ToggleAssistant => "toggle-assistant",
+        // Terminal actions.
+        Copy => "copy",
+        Paste => "paste",
+        ScrollPageUp => "scroll-page-up",
+        ScrollPageDown => "scroll-page-down",
+        ScrollLineUp => "scroll-line-up",
+        ScrollLineDown => "scroll-line-down",
+        MoveTabLeft => "move-tab-left",
+        MoveTabRight => "move-tab-right",
+        ScrollToTop => "scroll-to-top",
+        ScrollToBottom => "scroll-to-bottom",
+        FontSizeIncrease => "font-size-increase",
+        FontSizeDecrease => "font-size-decrease",
+        FontSizeReset => "font-size-reset",
+        FontSizeResetAll => "font-size-reset-all",
+        // Command blocks actions.
+        PreviousBlock => "previous-block",
+        NextBlock => "next-block",
+        CopyCommand => "copy-command",
+        CopyOutput => "copy-output",
+        ToggleFold => "toggle-fold",
+        ToggleFoldAll => "toggle-fold-all",
+        /// The action opening the search bar of a pane.
+        OpenSearch => "open-search",
+        Hints => "hints",
+        HintOpen => "hint-open",
+        HintCheck => "hint-check",
+        HintInsert => "hint-insert",
+        // Tabs and panes actions.
+        NewTab => "new-tab",
+        CloseTab => "close-tab",
+        ClosePane => "close-pane",
+        NextTab => "next-tab",
+        PreviousTab => "previous-tab",
+        /// 1-based tab number.
+        GoToTab { tab: usize } => "go-to-tab",
+        SplitRight => "split-right",
+        SplitDown => "split-down",
+        FocusPane(direction: Direction) => focus_pane_id,
+        ResizePane(direction: Direction) => resize_pane_id,
+        NextPane => "next-pane",
+        PreviousPane => "previous-pane",
+        ToggleZoom => "toggle-zoom",
+        ToggleBroadcastAll => "toggle-broadcast-all",
+        ZoomPane => "zoom-pane",
+        UnzoomPane => "unzoom-pane",
+        SplitVertical => "split-vertical",
+        SplitHorizontal => "split-horizontal",
+        Themes => "themes",
+        /// Last row of a theme menu, opening the themes that do not fit in it.
+        MoreThemes => "more-themes",
+        FoldBlock => "fold-block",
+        UnfoldBlock => "unfold-block",
+        ToggleBookmark => "toggle-bookmark",
+        /// Name of the action switching the structured view.
+        ToggleStructuredView => "toggle-structured-view",
+        /// Menu entry opening the structured view, with the format name.
+        ShowAsFormat { format: String } => "show-as-format",
+        ShowAsText => "show-as-text",
+        /// Entries of the menu of a structured view.
+        CopyValue => "copy-value",
+        CopyRow => "copy-row",
+        CopySubtree => "copy-subtree",
+        CopyPath => "copy-path",
+        CopyAll => "copy-all",
+        CopyAllShown => "copy-all-shown",
+        CopyAllData => "copy-all-data",
+        ExportData => "export-data",
+        ExportShown => "export-data-shown",
+        ExportAllData => "export-data-all",
+        NameBookmark => "name-bookmark",
+        PreviousBookmark => "previous-bookmark",
+        NextBookmark => "next-bookmark",
+        ListBookmarks => "list-bookmarks",
+        CreateTrigger => "create-trigger",
+        BookmarkBlock => "bookmark-block",
+        RemoveBookmark => "remove-bookmark",
+        CommandPalette => "command-palette",
+        /// The action inserting a snippet.
+        InsertSnippet => "insert-snippet",
+        /// Hint of the search field of the palette showing only the snippets.
+        SnippetsPlaceholder => "snippets-placeholder",
+        /// Hint of the search field of the list of bookmarks.
+        BookmarksPlaceholder => "bookmarks-placeholder",
+        /// Hint of the search field of the list asking what to open at launch.
+        StartupPlaceholder => "startup-placeholder",
+        /// Entry of that list reopening the last session.
+        RestoreLastSession => "restore-last-session",
+        /// Entry of that list keeping the window with one pane.
+        EmptyWindow => "empty-window",
+        /// Right of a layout in that list.
+        LayoutTag => "layout-tag",
+        /// Reminder of the keys of the popup filling a snippet in place.
+        SnippetPopupKeys => "snippet-popup-keys",
+        /// Right of a snippet of the palette: it comes from the global folder.
+        SnippetGlobal => "snippet-global",
+        EqualisePanes => "equalise-panes",
+        DetachPane => "detach-pane",
+        /// The rename action, the tab menu entry and the heading of the rename box.
+        RenameTab => "rename-tab",
+        /// Heading of the box naming the layout the window is saved as.
+        SaveAsLayout => "save-as-layout",
+        /// Name of what opens a layout or a pane of a profile.
+        Launch(launch: Launch) => launch_id,
+        /// The default profile in the menu of the new tab button.
+        DefaultProfileEntry { name: String } => "default-profile-entry",
+        /// The settings action.
+        OpenSettings => "open-settings",
+        Quit => "quit",
+        QuitQuickTerminal => "quit-quick-terminal",
+        /// The restart action of the palette.
+        RestartGraphene => "restart-graphene",
+        /// The help action, opening or closing the help panel.
+        ToggleHelp => "toggle-help",
+        /// The action showing the cheat sheet of the shortcuts, and its title.
+        ShowShortcuts => "show-shortcuts",
+        /// The action opening the help panel on the welcome page.
+        ShowWelcome => "show-welcome",
+        /// What an action does, under its name in the command palette.
+        ActionDescription(action: Action) => action_description_id,
+        /// Foot of the command palette, after the `F1` key: it opens the help.
+        PaletteHelp => "palette-help",
+        ModeResize => "mode-resize",
+        ModePanes => "mode-panes",
+        ModeTabs => "mode-tabs",
+        ModeScroll => "mode-scroll",
+        /// What a key switching to the mode of that title runs.
+        SwitchToMode { name: String } => "switch-to-mode",
+        /// The palette entry entering the mode of that title.
+        EnterMode { name: String } => "enter-mode",
+        ExitMode => "exit-mode",
+        /// The action opening the export window, and its menu entry.
+        ExportBlock => "export-block",
+        /// Name of a group of actions in the shortcuts list.
+        ActionGroup(group: ActionGroup) => action_group_id,
+        /// Hint shown in the command palette's empty search field.
+        PalettePlaceholder => "palette-placeholder",
+        // Secret command palette entries.
+        SecretAnswer => "secret-answer",
+        SecretAuthor => "secret-author",
+        SecretGraphene => "secret-graphene",
+        // Command palette entries for open tabs and panes (1-based numbers).
+        TabEntry { tab: usize, title: String } => "tab-entry",
+        PaneEntry { tab: usize, pane: usize, title: String } => "pane-entry",
+        // Icon of the windows kept in the background.
+        /// Entry of the menu of the icon, and action of its notification: opens Graphene,
+        /// which takes the detached windows back.
+        Reopen => "reopen",
+    }
+}
+
+fn focus_pane_id<'a>(direction: &Direction, args: &mut FluentArgs<'a>) -> &'static str {
+    args.set("direction", direction_key(*direction));
+    "focus-pane"
+}
+
+fn resize_pane_id<'a>(direction: &Direction, args: &mut FluentArgs<'a>) -> &'static str {
+    args.set("direction", direction_key(*direction));
+    "resize-pane"
+}
+
+fn launch_id<'a>(launch: &'a Launch, args: &mut FluentArgs<'a>) -> &'static str {
+    let (key, name) = match launch {
+        Launch::OpenLayout(name) => ("open-layout-named", name.as_str()),
+        Launch::NewTab(name) => ("new-tab-with-profile", name.as_str()),
+        Launch::SplitRight(name) => ("split-right-with-profile", name.as_str()),
+        Launch::SplitDown(name) => ("split-down-with-profile", name.as_str()),
+        Launch::SaveLayout => ("save-as-layout", ""),
+    };
+    args.set("name", name);
+    key
+}
+
+fn action_group_id<'a>(group: &ActionGroup, args: &mut FluentArgs<'a>) -> &'static str {
+    args.set("group", action_group_key(*group));
+    "action-group"
+}
+
+fn action_description_id<'a>(action: &Action, args: &mut FluentArgs<'a>) -> &'static str {
+    args.set("action", action.id().replace('_', "-"));
+    "action-description"
+}
+
+/// Selector key of a direction in the Fluent files.
+fn direction_key(direction: Direction) -> &'static str {
+    match direction {
+        Direction::Left => "left",
+        Direction::Right => "right",
+        Direction::Up => "up",
+        Direction::Down => "down",
+    }
+}
+
+#[cfg(test)]
+pub(super) mod tests;
