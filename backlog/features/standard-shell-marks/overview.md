@@ -1,6 +1,6 @@
 # Blocs avec les marques standard OSC 133 et OSC 7
 
-**Statut** : à concevoir
+**Statut** : tâches créées — voir [technical.md](technical.md)
 
 ## Contexte
 
@@ -16,15 +16,18 @@ les thèmes de prompt les réécrivent, ce qui cassait les blocs.
 
 Avoir des blocs, même réduits, là où l'intégration ne s'installe pas.
 
-## Propositions (à valider)
+## Décisions actées
 
-- Ne lire ces marques que si l'intégration de Graphene n'est pas active dans le shell.
-- Les traiter comme non authentifiées : elles découpent la sortie en blocs, rien de plus.
+- Périmètre : lire les marques standard. L'extension de l'intégration à `sudo` et
+  `docker exec` (comme pour `ssh`) n'en fait pas partie.
+- Les marques ne sont lues que là où l'intégration n'est pas active : shell principal sans
+  intégration, ou pendant une commande en cours d'un shell intégré (`sudo -i`,
+  `docker exec`, shell lancé à la main), où le shell interne découpe aussi des blocs.
+- Les marques ne sont pas authentifiées : un bloc réduit a le découpage (pliage, copie,
+  marque-page), le statut et la durée. Pas d'éditeur de saisie riche, pas d'historique,
+  pas de relance automatique de commande.
+- Seuls le début et la fin de commande sont lus, jamais le prompt (réponse au problème
+  d'origine avec powerlevel10k et les thèmes proches).
+- Actif par défaut, désactivable par un réglage.
 - Le dossier reçu par OSC 7 n'est pris en compte que s'il nomme cette machine.
 - Documenter la configuration de nushell et des shells dans un conteneur.
-
-## Questions ouvertes
-
-- Comment éviter le problème d'origine avec powerlevel10k et les thèmes proches ?
-- Vaut-il mieux étendre l'intégration existante à `sudo` et `docker exec`, comme pour
-  `ssh` ?

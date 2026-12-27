@@ -33,6 +33,9 @@ Ajouter une option en la décrivant à un seul endroit.
 [unknown-config-keys](../unknown-config-keys/overview.md) touche les mêmes lecteurs et
 est terminée : plus rien ne bloque.
 
+[settings-preview-and-reset](../settings-preview-and-reset/overview.md) dépend de
+cette table.
+
 ## Forme retenue
 
 Table écrite à la main ; détails dans [technical.md](technical.md).

@@ -1,6 +1,6 @@
 # Aperçu et valeurs par défaut dans les réglages
 
-**Statut** : à concevoir
+**Statut** : tâches créées, voir [technical.md](technical.md)
 
 ## Contexte
 
@@ -12,16 +12,21 @@
 
 Essayer un réglage sans risque et revenir en arrière facilement.
 
-## Propositions (à valider)
+## Décisions actées
 
-- Un aperçu d'un terminal type à côté des réglages de thème, de police et de curseur.
-- Sur chaque réglage modifié, une marque et un bouton « Rétablir la valeur par défaut ».
-- La même action pour une section entière, avec une confirmation.
-- Un filtre « Modifiés seulement » dans la recherche.
+- Aperçu : un terminal factice à contenu fixe (invite, couleurs ANSI, sélection,
+  curseur), visible dans les réglages de thème, de police et de curseur.
+- Un réglage est « modifié » quand sa valeur diffère du défaut. Une clé écrite avec la
+  valeur par défaut n'est pas marquée.
+- Sur chaque réglage modifié : une marque et un bouton « Rétablir la valeur par défaut ».
+- Rétablir retire la clé du fichier : le réglage suit les défauts des versions suivantes.
+- La même action existe pour une section entière, avec une confirmation.
+- La recherche des réglages propose un filtre « Modifiés seulement ».
+- Périmètre : les options simples (booléens, nombres, textes, choix). Les listes et
+  tableaux (règles d'ouverture, déclencheurs, motifs, hôtes SSH) sont exclus. Les
+  raccourcis gardent leur bouton « Restaurer ».
 
-## Questions ouvertes
+## Dépend de
 
-- Rétablir retire-t-il la clé du fichier, ou y écrit-il la valeur par défaut ? La retirer
-  suit les changements de défaut des versions suivantes.
-- [config-option-table](../config-option-table/overview.md) fournirait les valeurs par
-  défaut : l'attendre ?
+[config-option-table](../config-option-table/overview.md) : la marque « modifié » et le
+rétablissement lisent sa table, sans seconde liste de valeurs par défaut.

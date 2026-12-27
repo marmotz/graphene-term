@@ -1,6 +1,6 @@
 # Premiers pas et aide aux débutants
 
-**Statut** : à concevoir
+**Statut** : tâches créées, voir [technical.md](technical.md)
 
 ## Contexte
 
@@ -13,15 +13,29 @@
 
 Un premier lancement accueillant, et des erreurs courantes compréhensibles sans IA.
 
-## Propositions (à valider)
+## Décisions actées
 
-- Un court assistant de démarrage, en trois ou quatre étapes et qu'on peut passer : thème,
-  police et taille, quelques raccourcis. Il renvoie à la page d'accueil de l'aide.
-- Sous un bloc en échec, une explication courte et locale des erreurs les plus courantes :
-  commande introuvable, droits refusés, fichier absent, port occupé, disque plein.
-- Désactivable avec les astuces (`help.tips`).
+Deux volets dans la même feature, réalisables indépendamment.
 
-## Questions ouvertes
+### Assistant de démarrage
 
-- L'assistant de démarrage remplace-t-il l'ouverture de l'aide, ou la précède-t-il ?
-- Les messages d'erreur dépendent de la langue du système : quelles langues reconnaître ?
+- Il remplace l'ouverture automatique de la page d'accueil, et renvoie vers elle par un lien.
+- Étapes : thème, police et taille, raccourcis clés, assistant IA (facultatif, formulaire
+  du fournisseur intégré). On peut le passer.
+- Affiché tant qu'il n'a jamais été vu, y compris aux utilisateurs existants après la mise
+  à jour. Relançable depuis la palette de commandes.
+
+### Explications d'erreurs
+
+- Sous un bloc en échec, une explication locale, sans IA : commande introuvable, droits
+  refusés, fichier absent, port occupé, disque plein.
+- Une ou deux phrases et une commande suggérée, insérée dans la saisie sans être exécutée.
+  Pour une commande introuvable : une recherche de paquet.
+- Affichée sous la dernière commande en échec seulement.
+- Reconnaissance par le code de sortie (126, 127), complétée par le texte des messages en
+  anglais, français, espagnol, allemand et italien.
+- Désactivables avec les astuces (`help.tips`).
+
+## Limites
+
+- Les explications dépendent de l'intégration shell : sans elle, il n'y a pas de bloc.

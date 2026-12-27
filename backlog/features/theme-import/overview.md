@@ -1,6 +1,6 @@
 # Importer des thèmes d'autres terminaux
 
-**Statut** : à concevoir
+**Statut** : tâches créées, voir [technical.md](technical.md)
 
 ## Contexte
 
@@ -11,14 +11,23 @@ Venir d'un autre terminal oblige à recopier ses couleurs à la main.
 
 Garder son thème en passant à Graphene, et avoir plus de choix dès l'installation.
 
-## Propositions (à valider)
+## Décisions actées
 
-- Importer un fichier iTerm2, Kitty ou Alacritty depuis l'éditeur de thèmes ou en ligne de
-  commande.
-- Déduire les couleurs propres à Graphene (blocs, interface, recherche) des couleurs
-  importées, puis les ajuster dans l'éditeur.
-- Ajouter quelques thèmes très demandés, après vérification de leur licence.
+- Formats importés : iTerm2, Kitty, Alacritty et Ghostty.
+- Accès : depuis l'éditeur de thèmes et en ligne de commande.
+- Seules les couleurs sont importées : ni la police, ni les raccourcis.
+- Les couleurs propres à Graphene (blocs, interface, recherche) sont déduites des couleurs
+  importées, puis ajustables dans l'éditeur.
+- Depuis l'éditeur, le thème importé s'ouvre en aperçu : il n'est conservé qu'après
+  enregistrement.
+- Si le nom existe déjà, l'import demande s'il faut remplacer ou renommer. En ligne de
+  commande, il refuse sans option explicite.
+- La feature ajoute une dizaine de thèmes intégrés très demandés, après vérification de la
+  licence de chacun.
 
-## Questions ouvertes
-
-- Importer aussi la police et les raccourcis de l'autre terminal ?
+- Pendant l'aperçu, le terminal prend les couleurs importées. « Enregistrer » ajoute le
+  thème à la liste sans l'activer.
+- Le remplacement ne vaut que pour un thème de l'utilisateur : si le nom est celui d'un
+  thème intégré, il faut renommer.
+- Thèmes intégrés ajoutés : Dracula, Nord, Tokyo Night, One Dark, Rosé Pine, Rosé Pine
+  Dawn, Everforest Dark, Kanagawa, Ayu Dark, Nightfox.

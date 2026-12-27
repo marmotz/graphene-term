@@ -1,33 +1,59 @@
 # Interface cohérente et palette plus lisible
 
-**Statut** : à concevoir
+**Statut** : tâches créées, voir [technical.md](technical.md)
 
 ## Contexte
 
 - Deux systèmes d'interface cohabitent : egui (réglages, aide, assistant) et un rendu
-  maison (palette, menus, dialogues). Les champs de texte et les styles existent en double.
-- La palette et l'aide n'utilisent pas la même police d'interface.
+  maison (onglets, palette, menus, dialogues). Les champs de texte et les styles existent
+  en double.
 - La palette recouvre l'aide sans assombrir le fond : les deux se confondent.
 - La palette est une longue liste de texte, sans icône ni groupe.
-- Trois mises en page proches sont calculées à part (`snippet_popup.rs:236`,
-  `command_palette.rs:1021`, `name_box.rs:151`).
-- Dans les réglages, le champ de texte avec renommage est en double
-  (`settings/view/{layouts,profiles}.rs`) et le formulaire de l'assistant tient en une
-  fonction de 235 lignes (`settings/view/assistant.rs:238`).
+- Trois mises en page proches sont calculées à part (`snippet_popup.rs`,
+  `command_palette.rs`, `name_box.rs`).
+- Dans les réglages, le champ de texte avec renommage est en double et le formulaire de
+  l'assistant tient en une seule grande fonction.
 
 ## Objectif
 
 Une seule apparence, et une seule façon d'écrire chaque composant.
 
-## Propositions (à valider)
+## Décisions actées
 
-- Écrire dans `docs/dev/decisions.md` quel système sert à quoi, puis migrer peu à peu.
-- Une même police d'interface partout.
-- Une boîte modale commune, avec un fond assombri.
-- Dans la palette : une icône par action et des groupes (onglets, panneaux, blocs,
-  snippets, profils).
-- Des composants partagés dans les réglages : champ de texte, renommage, sous-formulaires.
+- **egui pour toute l'interface** : onglets, barres de titre, barre de recherche, palette,
+  menus et dialogues y compris. Seule la grille du terminal reste en rendu maison.
+- **Une boîte modale commune** : palette, dialogues, snippets et saisie de nom
+  assombrissent le fond. Les menus contextuels ne l'assombrissent pas.
+- **Palette** : une icône par groupe. Champ vide : actions rangées en groupes titrés
+  (onglets, panneaux, blocs, snippets, profils), précédées d'un groupe « Récentes » de
+  5 actions au plus. Pendant une recherche : liste à plat triée par pertinence, l'icône
+  indique le groupe.
+- **Réglages** : composants partagés (champ de texte, renommage, sous-formulaires), sans
+  changement visible.
+- La police d'interface commune est déjà en place (egui utilise celle de la palette) :
+  elle ne fait pas partie de la feature.
+- **Budget d'egui** : au plus 10 Mo de plus au repos, 10 ms de plus sur la première image,
+  et aucun redessin supplémentaire au repos. En cas de dépassement : optimiser, puis
+  arbitrer avant de migrer la partie toujours visible.
+- **Ordre** : modale commune et palette, puis menus, puis onglets, barres de titre et
+  barre de recherche après une nouvelle mesure. Les composants des réglages sont
+  indépendants.
 
-## Questions ouvertes
+## Coût mesuré d'egui
 
-- egui à terme pour toute l'interface, ou une frontière stable entre les deux ?
+Prototype jetable du 27/12/2026 (release, Linux X11, 20 lancements par cas) : egui
+toujours actif, avec une bande de 8 onglets factices. Médianes, processus de la fenêtre :
+
+| | Sans egui | egui créé | egui dessiné |
+|---|---|---|---|
+| Mémoire au repos (PSS) | 136 Mo | 140 Mo | 141 Mo |
+| Première image après sortie du shell | 270 ms | 281 ms | 306 ms |
+| Moyenne d'un rendu | 1,1 ms | 1,1 ms | 1,2 ms |
+
+- Environ 30 ms du surcoût au démarrage viennent d'un second balayage des polices du
+  système à la création d'egui. Réutiliser la base déjà chargée doit les supprimer (à
+  vérifier) ; la couche egui seule coûte environ 3 ms.
+- Une image egui coûte 0,17 ms de CPU.
+- Deux passes egui par image relancent le rendu sans fin : toute la fenêtre doit tenir
+  dans une seule passe.
+- Non mesuré : latence de frappe, interface complète, Wayland, macOS, Windows.
