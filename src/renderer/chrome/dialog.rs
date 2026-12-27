@@ -569,6 +569,10 @@ impl DialogLayout {
         })
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "geometry of every part of the dialog"
+    )]
     fn place(
         content: Content,
         window: Rect,

@@ -126,6 +126,10 @@ pub struct SearchBarLayout {
 impl SearchBarLayout {
     /// The bar of `pane` showing `view`, at the top right of `content`, the pane's
     /// content under its title bar. Texts are measured by `measure` in pixels.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "geometry of every part of the component"
+    )]
     pub fn new(
         pane: PaneId,
         content: Rect,

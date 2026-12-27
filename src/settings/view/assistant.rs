@@ -235,6 +235,7 @@ impl View {
         });
     }
 
+    #[expect(clippy::too_many_lines, reason = "egui layout of one form")]
     fn provider_form(
         &mut self,
         ui: &mut Ui,

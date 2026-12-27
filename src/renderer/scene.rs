@@ -714,6 +714,10 @@ pub enum CursorPaint {
     Effect { block_opacity: f32 },
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "scene elements are appended in drawing order"
+)]
 pub fn build(
     frame: &Frame,
     layout: &GridLayout,

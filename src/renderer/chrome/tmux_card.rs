@@ -157,6 +157,7 @@ impl TmuxCardLayout {
     }
 
     /// The card centered across `area`, its top at 0.
+    #[expect(clippy::too_many_lines, reason = "geometry of every part of the card")]
     fn stacked(
         pane: PaneId,
         area: Rect,

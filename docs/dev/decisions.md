@@ -319,6 +319,9 @@ The `[lints]` section applies to every target, locally as in CI:
 - `clippy::wildcard_imports`: each module names what it uses, see
   [Explicit imports](#explicit-imports).
 - `clippy::dbg_macro`, `clippy::todo` and `clippy::unimplemented`: no leftovers.
+- `clippy::too_many_lines`: a function stays under 100 lines (the default threshold), tests
+  included. A longer one carries `#[expect(clippy::too_many_lines, reason = "...")]`, which
+  warns once the function is short enough.
 
 The level is `warn`, so that work in progress still compiles; CI runs clippy with
 `-D warnings`, which makes them blocking. The `pedantic` group and the lints on casts are

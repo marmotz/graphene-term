@@ -40,6 +40,10 @@ impl Session {
 
     /// A press goes to the first of: the overlay, the banner, the tab bar, a divider, a
     /// pane bar, a pane. While an overlay is open, it takes every press.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "click targets tried in priority order"
+    )]
     pub(super) fn mouse_press(&mut self, button: mouse::Button, event_loop: &ActiveEventLoop) {
         if self.overlay.is_some() {
             self.overlay_press(button, event_loop);

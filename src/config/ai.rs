@@ -394,6 +394,7 @@ impl Reader<'_> {
 
     /// The provider of `table`, `None` when one of its values is invalid or a required
     /// key is missing.
+    #[expect(clippy::too_many_lines, reason = "one block per provider key")]
     fn read_ai_provider(
         &mut self,
         item: &Spanned<DeValue<'_>>,

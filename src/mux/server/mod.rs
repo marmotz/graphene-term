@@ -760,6 +760,7 @@ impl Server {
         self.registry.client_of_pane(pane) == Some(client)
     }
 
+    #[expect(clippy::too_many_lines, reason = "one arm per protocol message")]
     fn handle(&mut self, id: ClientId, message: ClientMessage) {
         let greeted = self.clients.get(&id).is_some_and(|client| client.greeted);
         if !greeted {

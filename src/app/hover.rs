@@ -49,6 +49,10 @@ impl Session {
         }
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one branch per hovered target, in priority order"
+    )]
     fn update_pointer_shape(&mut self) {
         let toast = self.drag.is_none() && self.overlay.is_none() && self.toast_under_mouse();
         if toast != self.toast_hovered {

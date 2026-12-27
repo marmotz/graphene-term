@@ -225,6 +225,7 @@ fn model_answer(items: &[Value]) -> String {
 /// `cargo test -- --ignored the_real_codex`.
 #[test]
 #[ignore = "runs the installed codex, against a fake server"]
+#[expect(clippy::too_many_lines, reason = "one end-to-end scenario")]
 fn the_real_codex_cannot_use_its_tools() {
     let fakes = Fakes::new("codex-real");
     let directory = fakes.0.display().to_string();

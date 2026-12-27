@@ -199,6 +199,10 @@ impl Session {
     }
 
     /// Body of [`Self::redraw`].
+    #[expect(
+        clippy::too_many_lines,
+        reason = "whole frame, to split into named steps"
+    )]
     fn draw(&mut self) {
         self.drop_unused_egui();
         self.sync_hints();

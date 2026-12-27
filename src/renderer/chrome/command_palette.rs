@@ -1026,6 +1026,10 @@ impl PaletteLayout {
     /// measured by `measure` in pixels, in their font. `composition`, the text being
     /// composed by the input method, is shown at the caret of the query, over its
     /// selection, without filtering it.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "geometry of every part of the component"
+    )]
     pub fn new(
         palette: &CommandPalette,
         composition: Option<&str>,

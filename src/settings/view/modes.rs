@@ -167,6 +167,7 @@ impl View {
 
     /// The keys of a mode: what renames, deletes or restores it, one row per thing its
     /// keys run, then the choice of what a new key runs.
+    #[expect(clippy::too_many_lines, reason = "egui layout of one form")]
     fn mode_body(
         &mut self,
         ui: &mut Ui,

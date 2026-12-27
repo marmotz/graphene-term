@@ -729,6 +729,7 @@ where
         thread::spawn_named("PTY reader", move || self.run())
     }
 
+    #[expect(clippy::too_many_lines, reason = "event loop of the PTY thread")]
     fn run(&mut self) {
         let mut reader = OutputReader::new(&self.token, self.images.clone(), self.size)
             .with_modify_other_keys(self.modify_other_keys.clone());

@@ -291,6 +291,7 @@ fn view_entries(block: BlockId, view: &ViewMenu, lang: Lang) -> Vec<Item> {
 }
 
 /// Builds the menu for a pane, with block actions only for a finished block.
+#[expect(clippy::too_many_lines, reason = "one block per menu entry")]
 pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lang) -> Vec<Item> {
     let mut items = Vec::new();
     if let Some((block, view)) = context.view {

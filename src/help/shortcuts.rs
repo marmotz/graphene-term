@@ -385,6 +385,7 @@ impl ShortcutSheet {
 
     /// Lays the page out in `ui`, the column of the page: the title, the filter, the
     /// toolbar, then the groups with the shortcuts of `keys`, the texts in `lang`.
+    #[expect(clippy::too_many_lines, reason = "egui layout of the whole view")]
     pub fn show(
         &mut self,
         ui: &mut Ui,
@@ -658,6 +659,10 @@ impl ShortcutSheet {
 
     /// A row: what it does, and its shortcuts in key caps on the right when both fit on
     /// one line, under it otherwise.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "egui layout of one row and its interactions"
+    )]
     fn row(
         &mut self,
         ui: &mut Ui,

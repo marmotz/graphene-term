@@ -580,6 +580,10 @@ impl Terminal {
     /// Spawns the user's shell in a new PTY of `host`, in the directory of `spec` when
     /// given (else the current directory of the process that starts it). Its program
     /// runs instead of the shell when given, with its variables added.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "sequential setup of a terminal and its threads"
+    )]
     pub fn spawn(
         host: &Host,
         proxy: EventProxy,

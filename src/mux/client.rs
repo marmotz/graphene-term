@@ -1423,6 +1423,7 @@ impl<L: EventListener + Clone> Inner<L> {
         }
     }
 
+    #[expect(clippy::too_many_lines, reason = "one arm per protocol message")]
     fn handle(&self, message: ServerMessage) {
         match message {
             ServerMessage::Output { pane, bytes } => {

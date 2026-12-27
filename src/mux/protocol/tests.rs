@@ -5,6 +5,7 @@ use crate::mux::control::{
     PaneLaunch, Share, Snapshot, SplitSide, TabInfo, TextRange, WindowInfo,
 };
 
+#[expect(clippy::too_many_lines, reason = "list of every protocol message")]
 fn client_messages() -> Vec<ClientMessage> {
     let pane = ServerPaneId(7);
     vec![
@@ -180,6 +181,7 @@ fn finished() -> Event {
     }
 }
 
+#[expect(clippy::too_many_lines, reason = "list of every protocol message")]
 fn server_messages() -> Vec<ServerMessage> {
     let pane = ServerPaneId(7);
     vec![

@@ -345,6 +345,7 @@ impl SettingsTab {
 
     /// Does what the assistant section asks: the file at once, the keychain and the test
     /// request on their own threads.
+    #[expect(clippy::too_many_lines, reason = "one arm per assistant operation")]
     fn run_assistant_ops(&mut self, ops: &[AssistantOp]) {
         for op in ops {
             match op {

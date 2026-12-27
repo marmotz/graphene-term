@@ -20,6 +20,7 @@ use super::Session;
 impl Session {
     /// Handles an event from the terminal of the pane `id`; events of a pane already
     /// closed are dropped.
+    #[expect(clippy::too_many_lines, reason = "one arm per terminal event")]
     pub(super) fn handle_terminal_event(
         &mut self,
         id: PaneId,

@@ -32,6 +32,7 @@ use super::tmux_actions::TmuxAction;
 use super::{Overlay, Session};
 
 impl Session {
+    #[expect(clippy::too_many_lines, reason = "one arm per action")]
     pub(super) fn run_action(&mut self, action: Action, event_loop: &ActiveEventLoop) {
         if let Some(pane) = self.workspace.active_pane() {
             let page = pane.page_lines();
@@ -163,6 +164,10 @@ impl Session {
         }
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "key handlers tried in priority order"
+    )]
     pub(super) fn key_press(&mut self, event: &KeyEvent, event_loop: &ActiveEventLoop) {
         // winit sends no key during a composition; one that comes anyway belongs to the
         // input method, not to the terminal.

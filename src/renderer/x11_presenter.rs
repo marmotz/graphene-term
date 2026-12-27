@@ -21,6 +21,7 @@ pub struct X11Presenter {
 
 impl X11Presenter {
     /// Uses the existing winit ARGB window. `Ok(None)` means the native window is not X11.
+    #[expect(clippy::too_many_lines, reason = "sequential setup of the X11 surface")]
     pub fn new(window: &Window, display: &OwnedDisplayHandle) -> anyhow::Result<Option<Self>> {
         let raw_display = display.display_handle()?.as_raw();
         let screen = match raw_display {

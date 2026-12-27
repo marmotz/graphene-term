@@ -261,6 +261,10 @@ fn gpu_alongside<T>(
 }
 
 impl App {
+    #[expect(
+        clippy::too_many_lines,
+        reason = "window, GPU and session startup, to split into named steps"
+    )]
     pub(super) fn create_session(
         &mut self,
         event_loop: &ActiveEventLoop,
@@ -584,6 +588,10 @@ impl App {
     /// the tabs of `restored` when given and at least one of their shells starts; else
     /// a single pane. [`WindowGone`] when the launch only opens for a detached window
     /// none of whose panes is left.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "sequential setup of the first workspace"
+    )]
     fn spawn_workspace(
         &mut self,
         window: &Window,
@@ -1564,6 +1572,10 @@ impl App {
 /// Runs `event_loop` with the application in `mode`, and returns how it ended, the window
 /// and its connection closed.
 /// `restore` tells how the window takes part in the session.
+#[expect(
+    clippy::too_many_lines,
+    reason = "program startup, to split into named steps"
+)]
 fn run_app(
     event_loop: EventLoop<UserEvent>,
     mode: WindowMode,

@@ -233,6 +233,10 @@ impl SnippetPopupLayout {
     /// Lays `fill` out in a `window`: centered, [`WIDTH`] wide at most, its top at [`TOP`]
     /// of the height. `metrics` are those of the palette font; `measure` gives the width
     /// in pixels of a text in a font.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "geometry of every part of the component"
+    )]
     pub fn new(
         fill: &SnippetFill,
         text: PopupText<'_>,

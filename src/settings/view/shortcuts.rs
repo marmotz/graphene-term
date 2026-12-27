@@ -431,6 +431,10 @@ impl View {
         clippy::too_many_arguments,
         reason = "the parts of one row of the list"
     )]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "egui layout of one row and its interactions"
+    )]
     fn action_row(
         &mut self,
         ui: &mut Ui,

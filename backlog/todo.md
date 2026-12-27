@@ -4,11 +4,11 @@
 
 ## Découper les gros blocs du code  ·  [overview](features/code-structure/overview.md)
 
-_tâches créées, voir [technical.md](features/code-structure/technical.md)_ — 0/17 tasks done
+_tâches créées, voir [technical.md](features/code-structure/technical.md)_ — 1/17 tasks done
 
 | Done | Issue | Title | Blocked by |
 |---|---|---|---|
-| [ ]  | [#605](https://github.com/marmotz/graphene-term/issues/605) | build: enable the clippy too_many_lines lint | — |
+| [x]  | [#605](https://github.com/marmotz/graphene-term/issues/605) | build: enable the clippy too_many_lines lint | — |
 | [ ]  | [#606](https://github.com/marmotz/graphene-term/issues/606) | docs: split the architecture page by subsystem | — |
 | [ ]  | [#607](https://github.com/marmotz/graphene-term/issues/607) | refactor: share the search and filter key handling | #605 |
 | [ ]  | [#608](https://github.com/marmotz/graphene-term/issues/608) | refactor: keep a single physical letter key table | #605 |

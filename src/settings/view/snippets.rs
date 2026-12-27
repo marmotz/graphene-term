@@ -775,6 +775,7 @@ impl SnippetsUi {
     }
 
     /// The form of the snippet being edited.
+    #[expect(clippy::too_many_lines, reason = "egui layout of one form")]
     fn form(&mut self, ui: &mut Ui, cx: &Ctx, edits: &mut Edits) {
         let lang = cx.lang;
         let label = |msg: Msg| i18n::text(lang, &msg);

@@ -2333,6 +2333,7 @@ fn assistant_error<'a>(failure: &'a Failure, args: &mut FluentArgs<'a>) -> &'sta
 /// Fluent identifier of `msg` and its arguments. Exhaustive: a new [`Msg`] variant
 /// fails to compile here until it gets an identifier, and the tests then require it
 /// in the file of every language.
+#[expect(clippy::too_many_lines, reason = "one arm per message")]
 fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
     let mut args = FluentArgs::new();
     let id = match msg {
@@ -3098,6 +3099,7 @@ fn fluent(msg: &Msg) -> (&'static str, FluentArgs<'_>) {
 }
 
 /// Fluent identifier of a choice of the settings, its arguments set in `args`.
+#[expect(clippy::too_many_lines, reason = "one arm per message")]
 fn choice_fluent(choice: ChoiceMsg, args: &mut FluentArgs) -> &'static str {
     match choice {
         ChoiceMsg::Language(language) => language.lang().map_or("language-auto", language_id),
@@ -3261,6 +3263,7 @@ fn language_id(lang: Lang) -> &'static str {
 }
 
 /// Fluent identifier of a configuration error, its arguments set in `args`.
+#[expect(clippy::too_many_lines, reason = "one arm per message")]
 fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'static str {
     match detail {
         ConfigMsg::Syntax(detail) => {

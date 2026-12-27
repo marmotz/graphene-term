@@ -503,6 +503,7 @@ impl Frame {
     /// their block's grid in `timeline`, live rows and the cursor from `live`, the
     /// session's terminal. The cards of the blocks of `selection` are `selected`. A focused cursor
     /// is hidden when `cursor_visible` is false (the hidden phase of a blink).
+    #[expect(clippy::too_many_lines, reason = "single pass over the visible cells")]
     pub fn capture<T: EventListener>(
         live: &Term<T>,
         timeline: &Timeline,

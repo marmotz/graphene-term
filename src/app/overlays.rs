@@ -884,6 +884,7 @@ impl Session {
     /// Handles a press while an overlay is open: a button of the dialog answers it, a
     /// row of the palette runs it and a press outside the palette or the rename box
     /// closes it, any press closes the ASCII drawing; anything else is ignored.
+    #[expect(clippy::too_many_lines, reason = "one arm per overlay")]
     pub(super) fn overlay_press(&mut self, button: mouse::Button, event_loop: &ActiveEventLoop) {
         if matches!(self.overlay, Some(Overlay::Art)) {
             self.close_art();

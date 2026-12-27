@@ -950,6 +950,10 @@ impl Timeline {
 
     /// Applies `signal`, sent with the token of `origin`, whose sequence ends at the
     /// absolute offset `offset`. Ignored when that token may not send it.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one arm per shell integration signal"
+    )]
     fn signal<L: EventListener>(
         &mut self,
         term: &mut Term<L>,

@@ -16,6 +16,7 @@ const TARGETS: [CloseTarget; 5] = [
 
 /// Index of the variant, through an exhaustive match: a new variant fails to compile
 /// here until it gets an index, and `all_messages` must then cover it.
+#[expect(clippy::too_many_lines, reason = "one arm per message")]
 fn variant_index(msg: &Msg) -> usize {
     match msg {
         Msg::Copy => 0,
@@ -635,6 +636,7 @@ fn reasons() -> Vec<ValueError> {
 }
 
 /// Every configuration error, with every reason of a rejected value.
+#[expect(clippy::too_many_lines, reason = "list of every message")]
 fn config_messages() -> Vec<ConfigMsg> {
     let mut messages = vec![
         ConfigMsg::Syntax("expected `]`".into()),
@@ -794,6 +796,7 @@ fn ssh_unsupported(reason: &str) -> Msg {
 }
 
 /// Every variant, with every value of its enum fields.
+#[expect(clippy::too_many_lines, reason = "list of every message")]
 fn all_messages() -> Vec<Msg> {
     let refused = |reason| Msg::LocalProgramsRefused {
         dir: "/tmp/graphene-1000".into(),

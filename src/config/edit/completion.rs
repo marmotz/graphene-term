@@ -31,6 +31,10 @@ pub(crate) fn complete_keybindings_defaults(
     complete_with(text, keybinding_option_lines(), &keybinding_documentation())
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "single pass over the lines of the configuration file"
+)]
 pub(super) fn complete_with(
     text: &str,
     options: Vec<OptionLine>,
@@ -446,6 +450,10 @@ pub(super) fn insertion_point(text: &str, start: usize, end: usize) -> usize {
     point
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one step per legacy documentation form"
+)]
 pub(super) fn normalize_legacy_documentation(text: &str) -> Option<String> {
     let mut normalized = String::with_capacity(text.len());
     let mut section = None;
