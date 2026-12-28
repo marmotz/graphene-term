@@ -80,7 +80,7 @@ Befehle hat ein Standard-Tastenkürzel.
 Sie können einen Tab auch aus dem Fenster ziehen. Unter X11 wird er zum Fenster, sobald er es
 verlässt: Der Desktop bewegt es mit dem Zeiger und setzt es dort ab, wo Sie loslassen, samt Andocken
 an den Bildschirmrändern, und zieht man den einzigen Tab eines Fensters, wird das Fenster bewegt.
-Lassen Sie es über der Tableiste eines Graphene-Fensters los, um den Tab dorthin zu verschieben:
+Lassen Sie es über der Tableiste eines Graphene-Fensters los, um den Tab dorthin zu verschieben, zwischen die Tabs an der Stelle:
 zurück in das verlassene Fenster, um abzubrechen, oder in ein anderes. Über einer solchen Leiste wird
 das gezogene Fenster durchscheinend. Unter Wayland und macOS bekommt der Tab ein eigenes Fenster,
 wenn Sie ihn außerhalb des Fensters loslassen (die Titelleiste zählt als außerhalb), und kann nicht

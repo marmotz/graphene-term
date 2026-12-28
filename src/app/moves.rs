@@ -231,6 +231,9 @@ impl Session {
             self.workspace.active_index(),
         );
         let first = self.workspace.tabs().len();
+        // Asked before the new tab narrows the bar the pointer is on.
+        #[cfg(target_os = "linux")]
+        let slot = self.tab_slot_under_cursor();
         if !append_attached(
             &mut self.workspace,
             &connection,
@@ -277,6 +280,10 @@ impl Session {
             .filter_map(|&(id, pane)| Some((self.workspace.pane(id)?, pane)))
         {
             pane.terminal.resend_size(pane.layout.window_size());
+        }
+        #[cfg(target_os = "linux")]
+        if let Some(slot) = slot {
+            self.workspace.move_tab(first, slot);
         }
         self.focus_changed(old);
         if self.window.is_minimized() == Some(true) {

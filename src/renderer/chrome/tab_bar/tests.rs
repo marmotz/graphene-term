@@ -534,3 +534,15 @@ fn the_chevron_follows_the_new_tab_button() {
     let (x, y) = middle(chevron);
     assert_eq!(bar.hit(x, y), Some(TabBarHit::NewTabMenu));
 }
+
+#[test]
+fn a_tab_dropped_on_the_bar_goes_between_the_tabs_under_it() {
+    let bar = bar_at(TabBarPosition::Top, 3);
+    let at = |tabs: f32| bar.insertion_index(bar.tabs[0].rect.x + tabs * bar.tab_width);
+    assert_eq!(at(-1.0), 0);
+    assert_eq!(at(0.4), 0);
+    assert_eq!(at(0.6), 1);
+    assert_eq!(at(1.6), 2);
+    assert_eq!(at(2.9), 3);
+    assert_eq!(at(10.0), 3);
+}

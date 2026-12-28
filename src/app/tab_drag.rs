@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use winit::event_loop::ActiveEventLoop;
 
 use crate::mux::protocol::WindowId as ServerWindowId;
-use crate::platform::x11_window::{Area, DropWatch, publish_tab_bar};
+use crate::platform::x11_window::{Area, DropWatch, cursor_position, publish_tab_bar, window_id};
 
 use super::Session;
 
@@ -25,6 +25,23 @@ fn server_name() -> Option<String> {
 }
 
 impl Session {
+    /// The rank in the tab bar under the cursor, where a tab dropped on it goes. `None`
+    /// when the cursor is elsewhere, as for a tab moved from a menu, or outside X11.
+    pub(super) fn tab_slot_under_cursor(&self) -> Option<usize> {
+        if !matches!(window_id(&self.window), Ok(Some(_))) {
+            return None;
+        }
+        let (x, y) = cursor_position()
+            .inspect_err(|error| log::debug!("cannot tell where the tab was dropped: {error:#}"))
+            .ok()?;
+        let origin = self.window.inner_position().ok()?;
+        let (x, y) = ((x - origin.x) as f32, (y - origin.y) as f32);
+        let bar = self.tab_bar();
+        bar.rect
+            .contains(x, y)
+            .then(|| bar.insertion_index(bar.along(x, y)))
+    }
+
     /// Tells the other windows where this one takes tabs, when that changed.
     pub(super) fn publish_tab_bar(&mut self) {
         if self.quick {

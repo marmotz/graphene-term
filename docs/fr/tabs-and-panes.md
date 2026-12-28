@@ -78,7 +78,7 @@ Aucune des deux n'a de raccourci par défaut.
 Vous pouvez aussi faire glisser un onglet hors de la fenêtre. Sous X11, il devient une fenêtre dès
 qu'il en sort : votre bureau la déplace avec le pointeur et la place là où vous la lâchez, ancrage
 aux bords de l'écran compris, et glisser le seul onglet d'une fenêtre déplace la fenêtre. Lâchez-la
-sur la barre d'onglets d'une fenêtre Graphene pour y déplacer l'onglet : celle qu'il a quittée pour
+sur la barre d'onglets d'une fenêtre Graphene pour y déplacer l'onglet, entre les onglets où vous la lâchez : celle qu'il a quittée pour
 annuler, ou une autre. La fenêtre déplacée devient translucide au-dessus d'une telle barre. Sous
 Wayland et macOS, l'onglet obtient sa propre fenêtre quand vous le relâchez hors de la fenêtre (la
 barre de titre compte comme extérieure), et ne peut pas être déposé sur une autre : utilisez
