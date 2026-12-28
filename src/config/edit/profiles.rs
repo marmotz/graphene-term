@@ -1,12 +1,14 @@
 //! The changes the settings tab makes to profiles: their files in `profiles/`, and the
 //! `[[profiles.rules]]` of `config.toml`. Comments and layout of the files are kept.
 
-use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
 use toml_edit::{ArrayOfTables, DocumentMut, Item, Table, TableLike};
 
-use super::{ConfigEdit, default_file_text, rename_shortcuts, write, write_error, write_existing};
+use super::{
+    ConfigEdit, create, default_file_text, rename_file, rename_shortcuts, write, write_error,
+    write_existing,
+};
 use crate::config::error::{ConfigError, ConfigErrorKind};
 use crate::config::{CONFIG_FILE, layouts, profiles};
 use crate::i18n::ConfigMsg;
@@ -186,27 +188,10 @@ fn profile_file(dir: &Path, name: &str) -> Result<PathBuf, ConfigError> {
     })
 }
 
-/// Writes `text` to the new file `file`; an existing file is never overwritten.
-fn create(file: &Path, text: &str) -> Result<(), ConfigError> {
-    let result = (|| {
-        if let Some(parent) = file.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        std::fs::File::create_new(file)?.write_all(text.as_bytes())
-    })();
-    result.map_err(|error| write_error(file, &error))
-}
-
 fn rename(dir: &Path, from: &str, to: &str) -> Result<(), ConfigError> {
     let source = profile_file(dir, from)?;
     let target = profile_file(dir, to)?;
-    if target.exists() {
-        return Err(write_error(
-            &target,
-            &std::io::Error::from(std::io::ErrorKind::AlreadyExists),
-        ));
-    }
-    std::fs::rename(&source, &target).map_err(|error| write_error(&source, &error))?;
+    rename_file(&source, &target)?;
     rename_in_config(dir, from, to)?;
     rename_in_layouts(dir, from, to)?;
     let launches = [Launch::NewTab, Launch::SplitRight, Launch::SplitDown]
@@ -330,12 +315,17 @@ fn with_rules(
     document: &mut DocumentMut,
     change: impl FnOnce(&mut ArrayOfTables, Option<String>),
 ) -> Result<(), ConfigError> {
-    let not_a_table = || ConfigError {
+    let error = |key: &str, detail: ConfigMsg| ConfigError {
         file: file.to_path_buf(),
         line: None,
-        key: Some("profiles.rules".to_owned()),
+        key: Some(key.to_owned()),
         kind: ConfigErrorKind::InvalidValue,
-        detail: Box::new(ConfigMsg::MustBeTable("profiles.rules".to_owned())),
+        detail: Box::new(detail),
+    };
+    let not_a_table = || error("profiles", ConfigMsg::MustBeTable("profiles".to_owned()));
+    let not_a_list = || {
+        let key = "profiles.rules";
+        error(key, ConfigMsg::MustBeTableList(key.to_owned()))
     };
     let mut trailing = None;
     if !document.contains_key("profiles") {
@@ -356,17 +346,17 @@ fn with_rules(
     if !profiles.contains_key("rules") {
         profiles.insert("rules", Item::ArrayOfTables(ArrayOfTables::new()));
     }
-    let item = profiles.get_mut("rules").ok_or_else(not_a_table)?;
+    let item = profiles.get_mut("rules").ok_or_else(not_a_list)?;
     if !item.is_array_of_tables() {
         match std::mem::take(item).into_array_of_tables() {
             Ok(rules) => *item = Item::ArrayOfTables(rules),
             Err(other) => {
                 *item = other;
-                return Err(not_a_table());
+                return Err(not_a_list());
             }
         }
     }
-    let rules = item.as_array_of_tables_mut().ok_or_else(not_a_table)?;
+    let rules = item.as_array_of_tables_mut().ok_or_else(not_a_list)?;
     change(rules, trailing);
     Ok(())
 }
@@ -408,231 +398,4 @@ fn swap(rules: &mut ArrayOfTables, first: usize, second: usize) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::config::Config;
-
-    fn temporary(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!(
-            "graphene-edit-profiles-{name}-{}",
-            std::process::id()
-        ));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        dir
-    }
-
-    fn config(dir: &Path) -> String {
-        std::fs::read_to_string(dir.join(CONFIG_FILE)).unwrap()
-    }
-
-    fn rule(profile: &str, when: &str) -> RuleEntry {
-        RuleEntry {
-            profile: profile.to_owned(),
-            when: when.to_owned(),
-        }
-    }
-
-    fn set(name: &str, path: &[&str], value: Option<ProfileValue>) -> ProfileOp {
-        ProfileOp::Set {
-            name: name.to_owned(),
-            path: path.iter().map(|key| (*key).to_owned()).collect(),
-            value,
-        }
-    }
-
-    #[test]
-    fn profile_files_are_created_edited_copied_and_deleted() {
-        let dir = temporary("files");
-        ProfileOp::Create("work".into()).write(&dir).unwrap();
-        assert!(ProfileOp::Create("work".into()).write(&dir).is_err());
-        let file = dir.join("profiles/work.toml");
-        std::fs::write(&file, "# mine\ntheme = \"a\" # kept\n").unwrap();
-        for op in [
-            set("work", &["theme"], Some(ProfileValue::Text("b".into()))),
-            set(
-                "work",
-                &["command"],
-                Some(ProfileValue::List(vec!["ssh".into(), "prod".into()])),
-            ),
-            set("work", &["env", "A"], Some(ProfileValue::Text("1".into()))),
-            set("work", &["font", "size"], Some(ProfileValue::Float(14.0))),
-            set(
-                "work",
-                &["colors", "normal", "red"],
-                Some(ProfileValue::Text("#ff0000".into())),
-            ),
-        ] {
-            op.write(&dir).unwrap();
-        }
-        let text = std::fs::read_to_string(&file).unwrap();
-        assert!(text.starts_with("# mine\ntheme = \"b\" # kept\n"), "{text}");
-        let (profile, errors) = profiles::parse(&text, &file, None);
-        assert_eq!(errors, []);
-        assert_eq!(profile.command, Some(vec!["ssh".into(), "prod".into()]));
-        assert_eq!(profile.env, [("A".to_owned(), "1".to_owned())]);
-        assert_eq!(profile.colors.len(), 1);
-
-        set("work", &["env", "A"], None).write(&dir).unwrap();
-        ProfileOp::Duplicate {
-            from: "work".into(),
-            to: "copy".into(),
-        }
-        .write(&dir)
-        .unwrap();
-        assert_eq!(profiles::list(&dir), ["copy", "work"]);
-        ProfileOp::Delete("copy".into()).write(&dir).unwrap();
-        assert_eq!(profiles::list(&dir), ["work"]);
-        std::fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn renaming_and_deleting_follow_the_default_profile_and_the_rules() {
-        let dir = temporary("rename");
-        std::fs::write(
-            dir.join(CONFIG_FILE),
-            "[profiles]\ndefault = \"a\" # main\n\n[[profiles.rules]]\nprofile = \"a\"\nwhen = 'user == \"root\"'\n",
-        )
-        .unwrap();
-        ProfileOp::Create("a".into()).write(&dir).unwrap();
-        ProfileOp::Create("other".into()).write(&dir).unwrap();
-        let rename = |from: &str, to: &str| ProfileOp::Rename {
-            from: from.to_owned(),
-            to: to.to_owned(),
-        };
-        assert!(rename("a", "other").write(&dir).is_err());
-        rename("a", "b").write(&dir).unwrap();
-        assert!(
-            config(&dir).contains("default = \"b\" # main"),
-            "{}",
-            config(&dir)
-        );
-        assert_eq!(read_rules(&dir), [rule("b", "user == \"root\"")]);
-        ProfileOp::Delete("b".into()).write(&dir).unwrap();
-        assert!(!config(&dir).contains("default"), "{}", config(&dir));
-        // The rule stays: its expression is the user's.
-        assert_eq!(read_rules(&dir).len(), 1);
-        std::fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn renaming_a_profile_follows_the_layouts_and_the_shortcuts() {
-        let dir = temporary("rename-references");
-        ProfileOp::Create("a".into()).write(&dir).unwrap();
-        std::fs::create_dir_all(dir.join("layouts")).unwrap();
-        std::fs::write(
-            dir.join("layouts/dev.toml"),
-            "[[tab]]\n[tab.split]\ndirection = \"right\"\n\n[tab.split.first]\nprofile = \"a\" # kept\n\n[tab.split.second]\nprofile = \"other\"\nenv = { profile = \"a\" }\n\n[[tab]]\npane = { profile = \"a\" }\n",
-        )
-        .unwrap();
-        std::fs::write(dir.join("layouts/broken.toml"), "[[tab]\n").unwrap();
-        std::fs::write(
-            dir.join("keybindings.toml"),
-            "[keybindings]\n\"Ctrl+Alt+A\" = \"new_tab_profile:a\"\n\"Ctrl+Alt+B\" = \"split_right_profile:a\"\n\"Ctrl+Alt+C\" = \"split_down_profile:a\"\n\"Ctrl+Alt+D\" = \"open_layout:a\"\n",
-        )
-        .unwrap();
-        ProfileOp::Rename {
-            from: "a".into(),
-            to: "b".into(),
-        }
-        .write(&dir)
-        .unwrap();
-        let read = |name: &str| std::fs::read_to_string(dir.join(name)).unwrap();
-        let layout = read("layouts/dev.toml");
-        assert!(layout.contains("profile = \"b\" # kept"), "{layout}");
-        assert!(layout.contains("pane = { profile = \"b\" }"), "{layout}");
-        assert!(layout.contains("env = { profile = \"a\" }"), "{layout}");
-        assert_eq!(read("layouts/broken.toml"), "[[tab]\n");
-        let keys = read("keybindings.toml");
-        for action in ["new_tab", "split_right", "split_down"] {
-            assert!(keys.contains(&format!("{action}_profile:b")), "{keys}");
-        }
-        assert!(keys.contains("open_layout:a"), "{keys}");
-        std::fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn rules_are_added_edited_reordered_and_removed_keeping_comments() {
-        let dir = temporary("rules");
-        std::fs::write(
-            dir.join(CONFIG_FILE),
-            "[font]\nsize = 12\n\n# first\n[[profiles.rules]]\nprofile = \"a\"\nwhen = 'user == \"a\"' # why\n\n# second\n[[profiles.rules]]\nprofile = \"b\"\nwhen = 'user == \"b\"'\n\n[window]\npadding = 4\n",
-        )
-        .unwrap();
-        ProfileOp::MoveRule { index: 1, up: true }
-            .write(&dir)
-            .unwrap();
-        let text = config(&dir);
-        assert!(
-            text.find("# second").unwrap() < text.find("# first").unwrap(),
-            "{text}"
-        );
-        assert!(
-            text.find("# first").unwrap() < text.find("[window]").unwrap(),
-            "{text}"
-        );
-        assert_eq!(read_rules(&dir)[0].profile, "b");
-        ProfileOp::MoveRule {
-            index: 0,
-            up: false,
-        }
-        .write(&dir)
-        .unwrap();
-        assert_eq!(read_rules(&dir)[0].profile, "a");
-        // Out of range: nothing moves.
-        ProfileOp::MoveRule { index: 0, up: true }
-            .write(&dir)
-            .unwrap();
-        ProfileOp::SetRuleWhen {
-            index: 0,
-            when: "user == \"z\"".into(),
-        }
-        .write(&dir)
-        .unwrap();
-        ProfileOp::SetRuleProfile {
-            index: 1,
-            profile: "c".into(),
-        }
-        .write(&dir)
-        .unwrap();
-        ProfileOp::AddRule(rule("d", "host == \"x\""))
-            .write(&dir)
-            .unwrap();
-        assert!(config(&dir).contains("# why"), "{}", config(&dir));
-        assert_eq!(
-            read_rules(&dir),
-            [
-                rule("a", "user == \"z\""),
-                rule("c", "user == \"b\""),
-                rule("d", "host == \"x\""),
-            ]
-        );
-        ProfileOp::RemoveRule(1).write(&dir).unwrap();
-        assert_eq!(read_rules(&dir).len(), 2);
-        std::fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn a_first_rule_goes_after_the_commented_defaults_and_is_read() {
-        let dir = temporary("first-rule");
-        ProfileOp::AddRule(rule("a", "user == \"root\""))
-            .write(&dir)
-            .unwrap();
-        let text = config(&dir);
-        assert!(text.starts_with(&default_file_text()), "{text}");
-        let (parsed, errors) = Config::parse(&text, &Config::default(), &dir.join(CONFIG_FILE));
-        assert_eq!(errors, []);
-        assert_eq!(parsed.profiles.rules.len(), 1);
-
-        std::fs::write(
-            dir.join(CONFIG_FILE),
-            "[profiles]\nrules = [{ profile = \"a\", when = 'user == \"a\"' }]\n",
-        )
-        .unwrap();
-        ProfileOp::AddRule(rule("b", "user == \"b\""))
-            .write(&dir)
-            .unwrap();
-        assert_eq!(read_rules(&dir).len(), 2);
-        std::fs::remove_dir_all(dir).unwrap();
-    }
-}
+mod tests;

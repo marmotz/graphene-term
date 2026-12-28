@@ -1,0 +1,22 @@
+type = "fix"
+guide = "getting-started.md#how-programs-recognise-graphene"
+
+en = """
+Graphene now answers the XTVERSION query with its name and version, so that programs running over SSH can recognise it.
+"""
+
+fr = """
+Graphene répond désormais à la requête XTVERSION avec son nom et sa version, pour que les programmes exécutés par SSH le reconnaissent.
+"""
+
+es = """
+Graphene ahora responde a la consulta XTVERSION con su nombre y su versión, para que los programas ejecutados por SSH lo reconozcan.
+"""
+
+de = """
+Graphene beantwortet jetzt die XTVERSION-Abfrage mit seinem Namen und seiner Version, damit über SSH laufende Programme es erkennen.
+"""
+
+it = """
+Graphene ora risponde alla richiesta XTVERSION con il proprio nome e la propria versione, affinché i programmi eseguiti tramite SSH lo riconoscano.
+"""

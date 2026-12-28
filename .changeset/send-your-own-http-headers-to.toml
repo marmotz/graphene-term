@@ -1,0 +1,22 @@
+type = "feature"
+guide = "assistant.md"
+
+en = """
+Send your own HTTP headers to an API provider of the assistant, with {session_id} for an identifier of the conversation.
+"""
+
+fr = """
+Envoyez vos propres en-têtes HTTP à un fournisseur API de l’assistant, avec {session_id} pour un identifiant de la conversation.
+"""
+
+es = """
+Envíe sus propias cabeceras HTTP a un proveedor API del asistente, con {session_id} como identificador de la conversación.
+"""
+
+de = """
+Senden Sie eigene HTTP-Header an einen API-Anbieter des Assistenten, mit {session_id} für eine Kennung der Unterhaltung.
+"""
+
+it = """
+Invia le tue intestazioni HTTP a un provider API dell’assistente, con {session_id} per un identificativo della conversazione.
+"""

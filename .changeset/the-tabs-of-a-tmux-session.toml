@@ -1,0 +1,22 @@
+type = "feature"
+guide = "tmux.md#leaving-the-session"
+
+en = """
+The tabs of a tmux session come back by themselves after a crash, an update of Graphene or a window kept in the background. Closing the window leaves the session, whose programs go on.
+"""
+
+fr = """
+Les onglets d'une session tmux reviennent d'eux-mêmes après un plantage, une mise à jour de Graphene ou une fenêtre gardée en arrière-plan. Fermer la fenêtre quitte la session, dont les programmes continuent.
+"""
+
+es = """
+Las pestañas de una sesión de tmux vuelven solas tras un fallo, una actualización de Graphene o una ventana mantenida en segundo plano. Cerrar la ventana deja la sesión, cuyos programas siguen.
+"""
+
+de = """
+Die Tabs einer tmux-Sitzung kommen nach einem Absturz, einem Update von Graphene oder einem im Hintergrund behaltenen Fenster von selbst zurück. Das Schließen des Fensters verlässt die Sitzung, deren Programme weiterlaufen.
+"""
+
+it = """
+Le schede di una sessione tmux tornano da sole dopo un crash, un aggiornamento di Graphene o una finestra mantenuta in background. Chiudere la finestra lascia la sessione, i cui programmi continuano.
+"""

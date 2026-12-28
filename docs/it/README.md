@@ -22,7 +22,7 @@ in [Configurazione](configuration.md#generale).
 
 | Pagina                                                     | Contenuto                                                                  |
 |------------------------------------------------------------|----------------------------------------------------------------------------|
-| [Blocchi di comando](command-blocks.md)                    | Integrazione con la shell, sessioni SSH, blocchi di comando, colori di stato, copia, compressione, ricerca nella cronologia |
+| [Blocchi di comando](command-blocks.md)                    | Integrazione con la shell, sessioni SSH, blocchi di comando, colori di stato, riga di intestazione, copia, compressione, ricerca nella cronologia |
 | [Editor di input](input-editor.md)                         | Modificare la riga di comando con il mouse e con le scorciatoie da editor, metodi di input (IME) |
 | [Schede e riquadri](tabs-and-panes.md)                     | Schede, riquadri divisi, zoom, riordino trascinando, broadcast, avanzamento, tavolozza dei comandi |
 | [Profili e layout](profiles-and-layouts.md) | Profili: comando, cartella e ambiente di un riquadro, profilo predefinito; disposizioni di schede e divisioni |
@@ -33,6 +33,8 @@ in [Configurazione](configuration.md#generale).
 | [Snippet](snippets.md)                                     | Comandi salvati in file, inseriti dalla tavolozza dei comandi              |
 | [Editor degli snippet](snippet-editor.md)                  | Creare e modificare gli snippet nella scheda delle impostazioni |
 | [Quick terminal](quick-terminal.md)                        | Un terminale residente agganciato a un bordo dello schermo, mostrato da un comando |
+| [Assistente](assistant.md)                                 | Domande a un modello accanto al terminale, disattivato di default         |
+| [Sessioni tmux](tmux.md)                                   | Le finestre di `tmux -CC` come schede e riquadri: aprire, usare, lasciare |
 | [Controllo remoto](remote-control.md)                      | Controllare finestre, schede e riquadri dalla riga di comando o da uno script |
 
 ## Personalizzare Graphene

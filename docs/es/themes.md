@@ -8,6 +8,8 @@ Un tema fija los colores del terminal (texto, fondo, cursor, selección, los 16 
 ANSI) y de la interfaz de Graphene (barra de pestañas, bordes de los paneles, paleta de
 comandos, avisos).
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 - [Elegir un tema](#elegir-un-tema)
 - [Temas integrados](#temas-integrados)
 - [Seguir el modo claro/oscuro del sistema](#seguir-el-modo-clarooscuro-del-sistema)
@@ -88,7 +90,7 @@ con `name = "my-theme"`, y aparece en el menú de temas y en la pestaña de ajus
 - Un archivo de tema solo necesita los colores que cambia: cada color que falta viene de
   `graphene-night`.
 - Guardar el archivo del tema en uso lo aplica al instante.
-- Un color no válido o una clave desconocida se indica en el aviso de errores y se
+- Un color no válido o una clave desconocida se indica en el aviso y se
   ignora; un nombre que no corresponde a ningún tema vuelve a `graphene-night`.
 
 Para crear o cambiar un tema sin editar su archivo a mano, use el
@@ -162,7 +164,7 @@ white = "#f2f4f8"
 
 [ui]
 tab_bar_background = "#0f1115"
-tab_active_background = "#1c1f26"
+tab_active_background = "#2a2e38"
 tab_active_text = "#d7dae0"
 tab_inactive_text = "#7f8590"
 pane_border = "#2a2e37"

@@ -7,6 +7,8 @@
 Der Hinweismodus beschriftet die URLs, Dateipfade, Kennungen und Zahlen auf dem Bildschirm, damit
 man eines ohne Maus kopieren, öffnen oder einfügen kann.
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 ## Den Modus aufrufen
 
 Drücke `Ctrl+Shift+Space` oder wähle **Ziele auf dem Bildschirm beschriften** in der
@@ -46,6 +48,11 @@ Die Farben des Modus legt das
 `Enter` kopiert. Die Pfeiltasten bewegen sich im Menü, `Escape` führt zu den
 Beschriftungen zurück.
 
+**Einfügen** fügt nichts ein, wenn der Text [versteckte Zeichen](snippets.md#versteckte-zeichen)
+enthält, die ein Programm ausgegeben haben kann, damit er sich anders liest: Ein Banner meldet
+es und zeigt die betroffene Stelle, `×` schließt es. **Kopieren** ist davon nicht betroffen.
+Ein mehrzeiliger Text wird unter Umständen [zuerst bestätigt](selection-and-clipboard.md#mehrere-zeilen-einfügen).
+
 ## Mehrere Ziele auswählen
 
 Ein getipptes Ziel wird sofort grün, und sein Menü öffnet sich darunter. Tippe eine Beschriftung und dann `Leertaste` im Menü (oder den Eintrag **Markieren**): Das Menü
@@ -74,6 +81,7 @@ Nur die Zeilen auf dem Bildschirm werden durchsucht, ohne eingeklappte Ausgaben.
 
 Pfade werden wie die [anklickbaren Dateipfade](images-and-links.md#dateipfade) erkannt:
 Nur vorhandene Dateien werden beschriftet, keine in einer entfernten Sitzung oder auf dem
-gerade getippten Befehl, und **Öffnen** öffnet sie wie ein Klick an ihrer Zeile. Die
+gerade getippten Befehl, und **Öffnen** öffnet sie wie ein Klick an ihrer Zeile. Links, die
+[vor dem Öffnen nachfragen](images-and-links.md#anklickbare-links), werden in einem einzigen Fenster gesammelt. Die
 Beschriftungen warten höchstens 150 ms auf die Festplatte: Danach erscheinen sie ohne die
 noch nicht geprüften Pfade.

@@ -6,6 +6,8 @@ Un thème définit les couleurs du terminal (texte, fond, curseur, sélection, l
 couleurs ANSI) et de l'interface de Graphene (barre d'onglets, bordures des panneaux,
 palette de commandes, bandeaux).
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 - [Choisir un thème](#choisir-un-thème)
 - [Thèmes intégrés](#thèmes-intégrés)
 - [Suivre le mode clair/sombre du système](#suivre-le-mode-clairsombre-du-système)
@@ -89,7 +91,7 @@ l'onglet des paramètres.
 - Un fichier de thème n'a besoin que des couleurs qu'il change : chaque couleur absente
   vient de `graphene-night`.
 - Enregistrer le fichier du thème en cours l'applique aussitôt.
-- Une couleur invalide ou une clé inconnue est signalée dans le bandeau d'erreur et
+- Une couleur invalide ou une clé inconnue est signalée dans le bandeau et
   ignorée ; un nom qui ne correspond à aucun thème revient à `graphene-night`.
 
 Pour créer ou modifier un thème sans éditer son fichier à la main, utilisez
@@ -163,7 +165,7 @@ white = "#f2f4f8"
 
 [ui]
 tab_bar_background = "#0f1115"
-tab_active_background = "#1c1f26"
+tab_active_background = "#2a2e38"
 tab_active_text = "#d7dae0"
 tab_inactive_text = "#7f8590"
 pane_border = "#2a2e37"

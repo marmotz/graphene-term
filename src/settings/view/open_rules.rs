@@ -6,7 +6,7 @@ use egui::{ComboBox, Grid, TextEdit, Ui, Vec2};
 use super::rows::{Rows, TableRow};
 use super::{HINT_GAP, ROW_GAP, View, error_label, group, square_button};
 use crate::config::{OpenMode, OpenRule};
-use crate::i18n::{self, ChoiceMsg, Lang, Msg, SettingsGroup, UiText};
+use crate::i18n::{self, ChoiceMsg, Lang, Msg, SettingsGroup, SettingsMsg, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::{Change, SettingsModel, parse_open_rule};
 
@@ -70,13 +70,15 @@ impl View {
         table.sync(model.open_rules());
         self.marks.title(ui, lang, SettingsGroup::OpenRules);
         group(ui, None, |ui| {
-            let hint = self.marks.text(label(Msg::OpenRulesHint));
+            let hint = self
+                .marks
+                .text(label(Msg::Settings(SettingsMsg::OpenRulesHint)));
             self.marks.label(ui, hint.weak().small());
             ui.add_space(HINT_GAP);
             let mut commit = false;
             let mut removed = None;
             if table.rows.is_empty() {
-                ui.show_label(label(Msg::OpenRulesEmpty).weak());
+                ui.show_label(label(Msg::Settings(SettingsMsg::OpenRulesEmpty)).weak());
                 ui.add_space(ROW_GAP);
             } else {
                 let height = ui.spacing().interact_size.y;
@@ -92,9 +94,9 @@ impl View {
                     .spacing([COLUMN_GAP, ROW_GAP])
                     .show(ui, |ui| {
                         for column in [
-                            Msg::OpenRuleExtensions,
-                            Msg::OpenRuleCommand,
-                            Msg::OpenRuleMode,
+                            Msg::Settings(SettingsMsg::OpenRuleExtensions),
+                            Msg::Settings(SettingsMsg::OpenRuleCommand),
+                            Msg::Settings(SettingsMsg::OpenRuleMode),
                         ] {
                             let column = self.marks.text(label(column));
                             self.marks.label(ui, column.small());
@@ -121,7 +123,7 @@ impl View {
                                 commit = true;
                             }
                             if square_button(ui, REMOVE)
-                                .on_hover_text(label(Msg::OpenRuleRemove))
+                                .on_hover_text(label(Msg::Settings(SettingsMsg::OpenRuleRemove)))
                                 .clicked()
                             {
                                 removed = Some(index);
@@ -138,7 +140,10 @@ impl View {
                     });
             }
             ui.add_space(HINT_GAP);
-            if ui.show_button(label(Msg::OpenRuleAdd)).clicked() {
+            if ui
+                .show_button(label(Msg::Settings(SettingsMsg::OpenRuleAdd)))
+                .clicked()
+            {
                 table.add();
             }
             if let Some(index) = removed {
@@ -154,7 +159,12 @@ impl View {
 
 /// A combo box of the modes; returns the one picked when it changed.
 fn mode_list(ui: &mut Ui, lang: Lang, id: u64, current: OpenMode) -> Option<OpenMode> {
-    let label = |mode: OpenMode| i18n::text(lang, &Msg::Choice(ChoiceMsg::OpenMode(mode)));
+    let label = |mode: OpenMode| {
+        i18n::text(
+            lang,
+            &Msg::Settings(SettingsMsg::Choice(ChoiceMsg::OpenMode(mode))),
+        )
+    };
     let mut picked = current;
     ComboBox::from_id_salt(("open_rule_mode", id))
         .width(MODE_WIDTH)
@@ -170,101 +180,4 @@ fn mode_list(ui: &mut Ui, lang: Lang, id: u64, current: OpenMode) -> Option<Open
 }
 
 #[cfg(test)]
-mod tests {
-    use std::path::Path;
-
-    use super::*;
-    use crate::config::Config;
-    use crate::settings::model::{LoadErrors, Value};
-    use crate::theme::appearance::Appearance;
-
-    fn model(text: &str) -> SettingsModel {
-        let (config, errors) = Config::parse(text, &Config::default(), Path::new("config.toml"));
-        let errors = LoadErrors {
-            config: errors,
-            ..LoadErrors::default()
-        };
-        SettingsModel::new(&config, &errors, None, Appearance::Dark)
-    }
-
-    const ONE: &str = "[links]\nopen = [{ extensions = [\"md\"], command = \"nvim {file}\" }]\n";
-
-    fn rule(extension: &str, command: &str) -> OpenRule {
-        OpenRule {
-            extensions: vec![extension.to_owned()],
-            command: command.to_owned(),
-            mode: OpenMode::Auto,
-        }
-    }
-
-    fn written(change: Option<Change>) -> Vec<OpenRule> {
-        match change {
-            Some(Change::Set(path, Value::Rules(rules))) => {
-                assert_eq!(path, ["links", "open"]);
-                rules
-            }
-            other => panic!("{other:?}"),
-        }
-    }
-
-    #[test]
-    fn a_new_row_is_written_once_complete() {
-        let model = model(ONE);
-        let mut table = OpenRulesUi::default();
-        table.sync(model.open_rules());
-        table.add();
-        assert_eq!(table.commit(&model), None);
-        table.rows[1].extensions = ".png, jpg".to_owned();
-        assert_eq!(table.commit(&model), None);
-        table.rows[1].command = "gimp {file}".to_owned();
-        let rules = written(table.commit(&model));
-        assert_eq!(rules[0], rule("md", "nvim {file}"));
-        assert_eq!(rules[1].extensions, ["png", "jpg"]);
-    }
-
-    #[test]
-    fn a_rule_edited_into_an_incomplete_one_stays_in_the_file() {
-        let model = model(ONE);
-        let mut table = OpenRulesUi::default();
-        table.sync(model.open_rules());
-        table.rows[0].command.clear();
-        assert_eq!(table.commit(&model), None);
-        table.rows[0].command = "vim 'x".to_owned();
-        assert_eq!(table.commit(&model), None);
-        assert_eq!(table.rows[0].parse(), Err(Msg::OpenRuleOpenQuote));
-        table.rows[0].command = "vim {file}".to_owned();
-        assert_eq!(written(table.commit(&model)), [rule("md", "vim {file}")]);
-    }
-
-    #[test]
-    fn changing_the_mode_and_removing_a_row_write_the_list() {
-        let model = model(ONE);
-        let mut table = OpenRulesUi::default();
-        table.sync(model.open_rules());
-        table.rows[0].mode = OpenMode::Pane;
-        assert_eq!(written(table.commit(&model))[0].mode, OpenMode::Pane);
-        table.rows.remove(0);
-        assert_eq!(
-            table.commit(&model),
-            Some(Change::Remove(vec!["links".to_owned(), "open".to_owned()]))
-        );
-    }
-
-    #[test]
-    fn its_own_write_keeps_the_rows_and_an_outside_change_rebuilds_them() {
-        let before = model(ONE);
-        let mut table = OpenRulesUi::default();
-        table.sync(before.open_rules());
-        table.add();
-        table.rows[0].extensions = "md , ".to_owned();
-        table.rows[0].command = "vim {file}".to_owned();
-        let rules = written(table.commit(&before));
-        table.sync(&rules);
-        assert_eq!(table.rows[0].extensions, "md , ");
-        assert_eq!(table.rows.len(), 2);
-
-        table.sync(&[rule("rs", "hx {file}")]);
-        let shown: Vec<&str> = table.rows.iter().map(|r| r.extensions.as_str()).collect();
-        assert_eq!(shown, ["rs", ""]);
-    }
-}
+mod tests;

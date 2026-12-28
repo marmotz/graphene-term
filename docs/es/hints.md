@@ -7,6 +7,8 @@
 El modo de etiquetas marca las URL, rutas de archivos, identificadores y números que se ven en pantalla,
 para copiar, abrir o insertar uno sin el ratón.
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 ## Entrar en el modo
 
 Pulsa `Ctrl+Shift+Space`, o elige **Etiquetar los objetivos en pantalla** en la
@@ -44,6 +46,11 @@ Los colores del modo se ajustan con el
 
 `Enter` copia. Las flechas recorren el menú y `Escape` vuelve a las etiquetas.
 
+**Insertar** no pega nada cuando el texto contiene [caracteres ocultos](snippets.md#caracteres-ocultos),
+que un programa puede haber mostrado para que se lea de otro modo: un aviso lo indica y muestra
+la parte afectada, y `×` lo cierra. **Copiar** no se ve afectado.
+Un texto de varias líneas puede [confirmarse antes](selection-and-clipboard.md#pegar-varias-líneas).
+
 ## Seleccionar varios objetivos
 
 Un objetivo escrito se vuelve verde al momento y su menú se abre debajo. Escribe una etiqueta y después `Espacio` en el menú (o su entrada **Marcar**): el menú se
@@ -72,6 +79,7 @@ Solo se recorren las líneas en pantalla, sin las salidas plegadas.
 
 Las rutas se detectan como las [rutas clicables](images-and-links.md#rutas-de-archivos):
 solo se etiquetan los archivos que existen, ninguno en una sesión remota ni en la orden
-que se está escribiendo, y **Abrir** los abre como un clic, en su línea. Las etiquetas
+que se está escribiendo, y **Abrir** los abre como un clic, en su línea. Los enlaces que
+[preguntan antes de abrirse](images-and-links.md#enlaces-clicables) se reúnen en un solo cuadro. Las etiquetas
 esperan al disco como máximo 150 ms: pasado ese plazo, aparecen sin las rutas aún no
 comprobadas.

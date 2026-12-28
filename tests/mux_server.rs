@@ -1855,6 +1855,19 @@ impl Server {
         }
     }
 
+    /// Sends `signal` to the server.
+    fn signal(&self, signal: libc::c_int) {
+        let pid = libc::pid_t::try_from(self.child.id()).unwrap();
+        // SAFETY: `pid` is the server this test started and has not waited for.
+        assert_eq!(unsafe { libc::kill(pid, signal) }, 0);
+        if signal == libc::SIGSTOP {
+            let mut status = 0;
+            // SAFETY: `status` is valid to write, and a stopped child is not reaped.
+            let stopped = unsafe { libc::waitpid(pid, &raw mut status, libc::WUNTRACED) };
+            assert_eq!(stopped, pid);
+        }
+    }
+
     /// A `graphene ctl` that asked `action` on `target`.
     fn ask(&self, action: Action, target: Target) -> Client {
         let mut ctl = self.connect();
@@ -1952,6 +1965,24 @@ fn ctl_types_in_a_detached_pane_in_order_and_in_the_mode_of_its_program() {
             key: "nokey".into()
         })
     );
+}
+
+#[test]
+fn ctl_does_not_type_in_a_detached_pane_that_controls_tmux() {
+    let server = Server::start();
+    let script = "printf '\\033P1000p%%message ready\\r\\n'; exec sleep 60";
+    let kept = server.keep(&[script]);
+    let target = on_pane(kept.panes[0]);
+    for action in [typed("kill-server\n"), up()] {
+        assert_eq!(
+            server.ask(action, target.clone()).answered(),
+            Err(ControlError::TmuxControl)
+        );
+    }
+    let pane = kept.panes[0].uuid.to_string();
+    let (code, _, stderr) = run_ctl(&server, &["send-text", "--pane", &pane, "x"]);
+    assert_eq!(code, 1);
+    assert!(stderr.contains("tmux send-keys"), "{stderr}");
 }
 
 #[test]
@@ -2232,6 +2263,28 @@ fn a_window_taken_back_does_the_actions_that_waited_for_a_replay() {
         }
         assert_eq!(ctl.answered(), Ok(Reply::Done));
     }
+}
+
+#[test]
+fn an_action_read_in_the_same_turn_as_an_attach_is_done_first() {
+    let server = Server::start();
+    let kept = server.keep(&["printf ready; exec cat"]);
+    let mut ctl = server.connect();
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    // A round trip, so that the server read both greetings and waits.
+    window.send(ClientMessage::ListDetached);
+    assert!(matches!(
+        window.recv_control(),
+        ServerMessage::Windows { .. }
+    ));
+    // Stopped, the server finds both messages in the same turn once it goes on.
+    server.signal(libc::SIGSTOP);
+    ctl.send(control_request(typed("then"), on_pane(kept.panes[0])));
+    window.send(ClientMessage::Attach {
+        window: kept.window,
+    });
+    server.signal(libc::SIGCONT);
+    assert_eq!(ctl.answered(), Ok(Reply::Done));
 }
 
 #[test]
@@ -2604,4 +2657,78 @@ fn ctl_tells_an_unknown_event_or_a_missing_server_at_once() {
     assert!(server.exits());
     let (code, _, stderr) = run_ctl(&server, &["watch"]);
     assert_eq!(code, 3, "{stderr}");
+}
+
+/// The windows `client` can move panes to.
+fn other_windows(client: &mut Client) -> Vec<(WindowId, String, usize)> {
+    client.send(ClientMessage::ListWindows);
+    match client.recv_control() {
+        ServerMessage::OtherWindows { windows } => windows
+            .into_iter()
+            .map(|window| (window.window, window.title, window.tabs))
+            .collect(),
+        other => panic!("expected OtherWindows, got {other:?}"),
+    }
+}
+
+/// A layout of one tab titled `title`, of a window of kind `kind`.
+fn one_tab_layout(kind: &str, title: &str) -> String {
+    json!({
+        "version": 1,
+        "window": {
+            "version": 1,
+            "kind": kind,
+            "window": {"width": 800, "height": 600, "maximized": false},
+            "placement": null,
+            "tabs": [{
+                "title": title,
+                "tree": {"Pane": {"cwd": null}},
+                "active": 0,
+                "zoomed": false,
+            }],
+            "active_tab": 0,
+            "closed_at": null,
+        },
+        "panes": [null],
+    })
+    .to_string()
+}
+
+#[test]
+fn only_recent_normal_attached_windows_take_panes() {
+    let server = Server::start();
+    let window = |format: u32, kind: &str| {
+        let mut client = server.connect_reading(format);
+        let id = client.create_window();
+        let pane = client.spawn(id, "sh", &[]);
+        client.send(ClientMessage::SetLayout {
+            layout: one_tab_layout(kind, kind),
+        });
+        // Answered once the layout is stored.
+        other_windows(&mut client);
+        (client, id, pane)
+    };
+    let (mut source, source_window, pane) = window(HANDOFF_FORMAT, "Normal");
+    let (_older, older_window, _) = window(HANDOFF_FORMAT - 1, "Normal");
+    let (_quick, quick_window, _) = window(HANDOFF_FORMAT, "Quick");
+    let (_target, target_window, _) = window(HANDOFF_FORMAT, "Normal");
+
+    assert_eq!(
+        other_windows(&mut source),
+        [(target_window, "Normal".to_owned(), 1)]
+    );
+    for refused in [source_window, older_window, quick_window, WindowId(999)] {
+        source.send(ClientMessage::MovePanes {
+            panes: vec![pane],
+            layout: one_tab_layout("Normal", "moved"),
+            to: Some(refused),
+        });
+        match source.recv_control() {
+            ServerMessage::Moved { result } => assert!(result.is_err(), "{refused:?}"),
+            other => panic!("expected Moved, got {other:?}"),
+        }
+    }
+    // Nothing moved: the pane still takes input.
+    source.type_text(pane, "echo still-$((1 + 1))\n");
+    source.wait_output("still-2");
 }

@@ -2,28 +2,31 @@
 
 # Sélection et presse-papiers
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 - [Sélectionner à la souris](#sélectionner-à-la-souris)
 - [Copier](#copier)
 - [Ce qui est copié](#ce-qui-est-copié)
 - [Coller](#coller)
+- [Déposer des fichiers](#déposer-des-fichiers)
 - [Quand un programme utilise la souris](#quand-un-programme-utilise-la-souris)
 
 ## Sélectionner à la souris
 
-| Pour                             | Utilisez                                     |
-|----------------------------------|----------------------------------------------|
-| Sélectionner du texte            | Glisser avec le bouton gauche                |
-| Sélectionner un mot              | Double clic                                  |
-| Sélectionner une ligne entière   | Triple clic                                  |
-| Sélectionner un rectangle (colonnes) | `Ctrl` + glisser avec le bouton gauche   |
-| Étendre la sélection             | `Shift` + clic gauche                        |
+| Pour                                 | Utilisez                                                     |
+|--------------------------------------|--------------------------------------------------------------|
+| Sélectionner du texte                | Glisser avec le bouton gauche                                |
+| Sélectionner un mot                  | Double clic                                                  |
+| Sélectionner une ligne entière       | Triple clic                                                  |
+| Sélectionner un rectangle (colonnes) | `Ctrl` + glisser avec le bouton gauche (`Option` sous macOS) |
+| Étendre la sélection                 | `Shift` + clic gauche                                        |
 
 - Glisser au-delà du haut ou du bas d'un panneau le fait défiler.
 - Ce qui compte comme un mot pour un double clic est défini par `word_separators` dans
   la [configuration](configuration.md#selection). Par défaut, une URL ou un
   `hôte:port` forme un seul mot.
 - Pour sélectionner tout un [bloc de commande](command-blocks.md#sélectionner-un-bloc),
-  cliquez sur sa barre d'état ; `Maj` ou `Ctrl` + clic en sélectionne plusieurs.
+  cliquez sur sa barre d'état ; `Maj` ou `Ctrl` + clic (`Cmd` sous macOS) en sélectionne plusieurs.
 - La sélection reste tant que le programme redessine le même texte ; elle est effacée
   quand vous tapez, quand vous collez, ou quand le texte sélectionné change.
 
@@ -50,6 +53,30 @@ Avec du texte sélectionné, **Créer un trigger**, sous **Copier** dans le menu
 droit, crée un [trigger](triggers.md#créer-un-trigger-depuis-une-sélection) qui cherche sa
 première ligne.
 
+### Les programmes qui copient du texte
+
+Un programme peut écrire dans le presse-papiers (OSC 52) : c'est ainsi que Neovim ou tmux
+copient, aussi par SSH. Seul le programme du panneau actif d'une fenêtre qui a le focus le
+peut : ailleurs, rien n'est écrit. La lecture du presse-papiers par ce moyen est toujours
+refusée.
+
+**Écritures du presse-papiers par les programmes**, dans la section **Sélection** des
+paramètres (`clipboard.program_write` dans la
+[configuration](configuration.md#clipboard)), décide de ce qui se passe :
+
+| Valeur                  | Effet |
+|-------------------------|-------|
+| **Autoriser** (défaut)  | Le texte est copié |
+| **Demander**            | Une boîte de dialogue montre le texte et attend votre accord |
+| **Refuser**             | Rien n'est copié, sans message |
+
+Une petite note en bas à droite des panneaux signale chaque texte copié et chaque écriture
+refusée, sauf avec **Refuser**. La boîte de dialogue s'utilise comme celle qui précède un
+[collage de plusieurs lignes](#coller-plusieurs-lignes) : **Annuler** a le focus à
+l'ouverture. Elle montre les huit premières lignes, caractères de contrôle et invisibles
+écrits sous la forme `<U+001B>`. Tant qu'une boîte ou un menu est ouvert, une écriture
+qu'il faudrait confirmer est refusée.
+
 ## Ce qui est copié
 
 Le texte copié est nettoyé pour bien se coller :
@@ -74,6 +101,51 @@ Quand le programme le demande (la plupart des shells et des éditeurs le font), 
 collé est marqué comme un collage (« bracketed paste ») : le programme n'exécute donc
 pas les lignes collées une par une.
 
+Les caractères de contrôle sont retirés du texte collé, sauf les tabulations et les sauts
+de ligne : le programme n'en prend ainsi jamais une partie pour une frappe au clavier. Quand des
+caractères sont retirés, un petit encart en bas à droite des panneaux le signale ; il se
+ferme au bout de 5 secondes, ou d'un clic.
+
+### Coller plusieurs lignes
+
+Un programme qui ne protège pas les collages exécute chaque ligne collée dès qu'elle
+arrive. Quand le texte à coller contient un saut de ligne, même un seul à la fin, et qu'un
+tel programme le recevrait, Graphene demande d'abord : le dialogue montre les huit
+premières lignes et compte les autres. Cela concerne le presse-papiers, la sélection
+primaire et **Insérer** des [hints](hints.md#le-menu-daction) ; les snippets et les
+commandes de l'[assistant](assistant.md) ne sont pas concernés.
+
+| Touche                        | Dans le dialogue                      |
+|-------------------------------|---------------------------------------|
+| `Entrée`                      | Active le bouton en surbrillance      |
+| `Tab`, `Maj+Tab`, les flèches | Déplacent la surbrillance             |
+| `Échap`                       | Annule                                |
+| `Espace`                      | Coche **Ne plus demander**            |
+
+**Annuler** est en surbrillance à l'ouverture : `Entrée` ne colle donc rien à elle seule,
+cliquez sur **Coller** ou allez d'abord dessus. Pendant la
+[diffusion](tabs-and-panes.md#diffusion), un seul dialogue vaut pour tous les panneaux.
+**Ne plus demander** prend effet quand vous collez ; **Confirmer les collages de plusieurs
+lignes**, dans la section **Sélection** des paramètres (`clipboard.confirm_paste` dans la
+[configuration](configuration.md#clipboard)), rétablit la question.
+
+## Déposer des fichiers
+
+Déposez un fichier ou un dossier sur la fenêtre pour insérer son chemin là où vous tapez.
+Le chemin est collé, protégé pour le shell quand il le faut et suivi d'une espace : rien
+ne s'exécute avant que vous n'appuyiez sur `Enter`. Plusieurs fichiers donnent leurs
+chemins à la suite.
+
+- Le chemin va aux mêmes panneaux qu'un collage : le panneau actif, ou tous les panneaux
+  de l'onglet pendant la [diffusion](tabs-and-panes.md#diffusion) de la saisie.
+- Dans une session `ssh`, le chemin reste celui de votre ordinateur, utilisable par `scp`.
+- Quand le [panneau de l'assistant](assistant.md#images) a le clavier, le fichier est joint
+  à la question.
+- Le dépôt est ignoré tant qu'un dialogue, un menu, la palette de commandes, les réglages,
+  la fenêtre d'export, la barre de recherche ou le filtre d'une vue a le clavier.
+- Un fichier dont le nom contient un caractère de contrôle (un saut de ligne, par exemple)
+  ou n'est pas en UTF-8 valide n'est pas inséré ; les autres le sont.
+
 ## Quand un programme utilise la souris
 
 Certains programmes (`vim`, `htop`, `tmux`, `mc`...) utilisent eux-mêmes la souris.
@@ -82,9 +154,9 @@ Graphene.
 
 - Maintenez `Shift` pour sélectionner, étendre la sélection ou faire un clic droit
   comme d'habitude malgré tout.
-- Pour y ouvrir un [lien](images-and-links.md#liens-cliquables), faites `Ctrl` + clic
+- Pour y ouvrir un [lien](images-and-links.md#liens-cliquables), faites `Ctrl` + clic (`Cmd` sous macOS)
   dessus.
-- `Ctrl` + molette change toujours la taille de police du panneau, elle ne va
+- `Ctrl` + molette (`Cmd` sous macOS) change toujours la taille de police du panneau, elle ne va
   jamais au programme.
 - Dans un programme plein écran qui n'utilise pas la souris (`less`, `man`...), la
   molette fait défiler le programme en lui envoyant des flèches.

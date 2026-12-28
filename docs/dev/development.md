@@ -6,7 +6,9 @@ The repository pins the toolchain in `rust-toolchain.toml` (`stable`). This is n
 on machines where rustup has no default toolchain. Edition: 2024.
 
 Node.js 22 or later is only needed to run `scripts/changeset.mjs` (see
-[Changesets](#changesets)), never to build Graphene. Its tests are skipped without it.
+[Changesets](#changesets)), `scripts/screenshots.mjs` and `scripts/release.mjs`, never to
+build Graphene. Their tests are skipped without it.
+The [site](#site) needs Node.js 22.23.4 or later.
 
 ## Commands
 
@@ -24,6 +26,11 @@ CI runs `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings
 `cargo test --locked` and a release build on Linux, and the tests and release build on
 Apple Silicon and Intel macOS (`.github/workflows/ci.yml`). Pull requests must also add a
 [changeset](#changesets), except those of Dependabot.
+
+GitHub sometimes gives no runner to a job, mostly on macOS, and fails it.
+`.github/workflows/rerun-unstarted-jobs.yml` then reruns the failed jobs of the CI run, up
+to three times, with `scripts/rerun-unstarted-jobs.sh`. A run holding any other failure,
+or a cancellation, is left as it is.
 
 The lints are declared in `Cargo.toml` (`[lints]`), with the exemptions of the tests in
 `clippy.toml`: see [Lint policy](decisions.md#lint-policy-in-cargotoml).
@@ -57,6 +64,81 @@ release: it has its own runtime folder (`$XDG_RUNTIME_DIR/graphene-dev`), so its
 background process, detached windows and quick terminal. The configuration and the saved
 session are shared. Its quick terminal does not start by itself while the one of the
 release runs: use `cargo run -- --quick-toggle`.
+
+## Site
+
+The site of the user guide is an [Astro Starlight](https://starlight.astro.build) project in
+`site/`, the only npm project of the repository; `cargo build` and `cargo test` do not
+depend on it. It is published on `graphene.marmotz.dev` (see [Deployment](#deployment)).
+
+```bash
+cd site
+npm ci
+npm run dev      # writes the pages of the guide, then serves the site
+npm test         # tests of the scripts
+npm run build    # builds into site/dist, then checks every link and anchor
+```
+
+`docs/<lang>/` stays the only source of the guide. `site/scripts/sync-docs.mjs` writes the
+pages of Starlight from it, ignored by Git: the title comes from the first `#` heading, the
+line of languages is dropped, a link to a page becomes its route, and a link out of the
+guide goes to GitHub at the tag of the version of `Cargo.toml`. The sidebar follows the
+`##` sections of each `README.md`, which must list every page, the same ones in the five
+languages. `npm run dev` does not watch `docs/`: run `npm run sync` after a change.
+
+English is served from the root (`/docs/`), the other languages from `/<lang>/docs/`.
+
+The landing pages (`/` and `/<lang>/`) are the site's own content, in
+`site/src/content/landing/<lang>.yaml`, checked against the schema of
+`site/src/content.config.ts`: each feature has a capture and links a page of the guide, and
+`Showcase.astro` lists them all beside the one shown (an accordion on a narrow screen). The
+five files hold the same features in the same order (`npm test`), and the anchors are those
+of each language. The captures follow the theme of the page, and a language which has none shows the English one.
+
+Starlight keeps the language and theme selectors of narrow screens in the menu of the
+sidebar, which the splash pages (landing, download) do not have:
+`site/src/styles/splash.css` shows the two selectors in their header, as icons.
+
+The download pages (`/download/` and `/<lang>/download/`, content in
+`site/src/content/download/<lang>.yaml`) list the files of one release, read at build time
+from `site/src/data/release.json`, ignored by Git. `npm run release-data` writes it from
+the latest release, or `npm run release-data -- vX.Y.Z` from that one, with the
+[GitHub CLI](https://cli.github.com) signed in or `GH_TOKEN` set. Without the file, the
+page links to the releases page of GitHub. `site/src/download.mjs` recognises the files by
+their names, those of `scripts/package.sh` and `scripts/package-macos.sh`, and proposes
+those of the visitor's system; without JavaScript every file is listed, in the same order
+for everybody.
+
+`site/scripts/check-links.mjs` fails the build on a link to a missing page or anchor, so a
+heading renamed in `docs/` must be renamed in the links to it. The CI job `site` runs the
+tests and the build, and Dependabot updates the packages every week.
+
+### Deployment
+
+`.github/workflows/pages.yml` publishes the site on GitHub Pages. The `pages` job of
+`release.yml` calls it after `publish`, and **Actions → Pages → Run workflow** launches it
+by hand (on `develop`), for instance after a failure. Both build the tag of the latest
+release, not the branch: a fix of the guide or of the site is published by the next
+release. Releases up to v0.9.0 have no `site/`: the first deployment is that of the next
+release, and a manual launch before it fails.
+
+The `repositories` job finds the latest release and, when its tag has
+`scripts/build-repos.sh`, builds the [package repositories](#apt-and-dnf-repositories). The `build`
+job runs `npm ci`, `npm run release-data -- <tag>` then `npm run build`, and adds the
+repositories to the site: a deployment replaces all of it, so they are published together.
+A release without files, a package which does not match its checksum or a broken link
+stops the workflow, and the site already online stays. The two jobs are apart so that the
+repository key never reaches the one which runs the npm packages. The `deploy` job alone
+may write to Pages, through the `github-pages` environment.
+
+To set up, once:
+
+1. DNS: a `CNAME` record of `graphene.marmotz.dev` to `marmotz.github.io`.
+2. **Settings → Pages**: source **GitHub Actions**, custom domain `graphene.marmotz.dev`,
+   then **Enforce HTTPS** once the certificate is issued. No `CNAME` file is needed with
+   this source.
+3. **Settings → Environments → github-pages**: keep `develop` (manual launches) and add a
+   tag rule `v*` (releases).
 
 ## Configuration
 
@@ -129,8 +211,11 @@ in `src/input/keybindings.rs`.
 
 ## Tests
 
-- **Unit tests** live next to the code, in a `#[cfg(test)] mod tests` at the bottom of
-  nearly every module of `src/`. Logic is kept in pure functions (no window, GPU, PTY
+- **Unit tests** live next to the code, in a file of their own: `foo.rs` and
+  `foo/mod.rs` end with `#[cfg(test)] mod tests;`, written in `foo/tests.rs`. Test
+  helpers follow the same rule (`foo/testing.rs`). `lib.rs` uses `src/tests.rs`, and
+  `main.rs`, which shares its directory, `src/main_tests.rs`. `tests/test_layout.rs`
+  refuses a test module written inline. Logic is kept in pure functions (no window, GPU, PTY
   or system access) so it can be tested there; many module doc comments state what the
   module does not touch.
 - **Emulator tests** (`frame`, `timeline`, `selection`, `graphics`...) build a
@@ -141,10 +226,15 @@ in `src/input/keybindings.rs`.
 - **Integration tests** in `tests/` run the built binary (`version.rs`,
   `config_prune_command.rs`) or the scripts of `scripts/` in a sandbox with stubbed
   external tools (`package_script.rs`, `macos_package_script.rs`,
-  `arch_package_script.rs`, `changeset_script.rs`), and check invariants of the release
-  workflow (`release_workflow.rs`), the pinning of the actions in every workflow
+  `arch_package_script.rs`, `publish_cask_script.rs`, `changeset_script.rs`,
+  `rerun_unstarted_jobs_script.rs`), and check invariants of the release
+  and Pages workflows (`release_workflow.rs`), the pinning of the actions in every workflow
   (`workflow_actions.rs`) and the policy of the [dependency audit](#dependency-audit)
-  (`dependency_audit.rs`).
+  (`dependency_audit.rs`). `test_layout.rs` checks where the unit tests are written.
+
+- **Fuzz targets** (`fuzz/`) run the parsers of what programs write on generated input;
+  `cargo test` only replays their seeds. See
+  [Fuzzing](../../CONTRIBUTING.md#fuzzing).
 
 Run one module's tests with its path, `cargo test <family>::<module>::` (for example
 `cargo test terminal::pty::`), one integration file with `cargo test --test <name>`.
@@ -243,40 +333,6 @@ scripts/benchmark-terminals.py render results.json        # print the tables aga
   the `fire` and `throughput` payloads, the launch command of every terminal, the
   Terminator configuration copy, and the release build that `run` starts.
 
-#### Latest results
-
-These numbers track regressions; the README only gives a summary of them. Lower is
-better, except refresh rate.
-
-| Terminal       | Throughput (s) | Refresh rate (fps) | Startup (ms) | Memory idle (MiB) | Memory under load (MiB) |
-|----------------|----------------|--------------------|--------------|-------------------|-------------------------|
-| **Graphene**   | 0.22           | 3679.4             | 461          | 140.1             | 94.9                    |
-| Alacritty      | 0.20           | **6412.5**         | **230**      | 39.4              | 64.5                    |
-| Kitty          | **0.16**       | 4865.8             | 463          | 98.0              | 108.9                   |
-| WezTerm        | 0.48           | 2452.4             | 231          | 66.7              | 80.3                    |
-| Terminator     | 0.29           | 3765.5             | 463          | 52.6              | 54.4                    |
-| GNOME Terminal | 0.28           | 3790.0             | 357          | **25.7**          | **26.3**                |
-
-Machine:
-
-- CPU: AMD Ryzen 5 5600G with Radeon Graphics
-- GPU: NVIDIA Corporation AD104 [GeForce RTX 4070 Ti] (rev a1)
-- Kernel: 7.3.4-1-cachyos
-- Session: x11
-- Resolution: 5120x1440
-- Runs: median of 5
-- Versions:
-    - graphene 0.1.3-dev.20261119203421
-    - alacritty 0.17.0 (94e7c887)
-    - kitty 0.50.0 created by Kovid Goyal
-    - wezterm 20260716-195552-76b606ec
-    - terminator 2.1.6
-    - GNOME Terminal 3.60.0 using VTE 0.84.1 +BIDI +GNUTLS +ICU +SYSTEMD
-
-Two columns look wrong and need checking before they are trusted: startup values
-cluster around multiples of about 230 ms, and Graphene's idle memory is higher than its
-memory under load.
-
 ## Manual check on X11
 
 The app can be driven with `xdotool` and captured with `import` (ImageMagick):
@@ -292,6 +348,56 @@ sleep 2; import -window $W shot.png
 
 Things worth checking after rendering changes: htop bottom bar (background/text
 alignment), wide characters, box drawing, colors, cursor in vim.
+
+## Screenshots
+
+`scripts/screenshots.mjs` captures the images of the site and of the README from the real
+window, into `site/src/assets/screenshots/<language>/<scene>-<dark|light>.png`. They are
+committed. It needs Linux with an X11 session, `xdotool`, ImageMagick `import`, `tmux` and `bwrap`.
+
+```bash
+node scripts/screenshots.mjs                    # English only, what a release does
+node scripts/screenshots.mjs --languages en,fr  # English and French
+node scripts/screenshots.mjs --out /tmp/shots   # writes elsewhere
+```
+
+| Choice    | Values                                                          |
+|-----------|-----------------------------------------------------------------|
+| Languages | `en` by default; `--languages` must hold `en`                   |
+| Themes    | `dark` (`graphene-night`), `light` (`graphene-day`)             |
+| Scenes    | `overview` (the README), then one per feature of the showcase   |
+
+The language folders of the output are replaced as a whole: a language left out of
+`--languages` loses its folder, and the site shows the English image instead. The README
+files point to `en/overview-*.png`.
+
+It runs `cargo build --release` with `GRAPHENE_CHANNEL=stable`, so the settings tab shows
+the version without the stamp of a development build. Then, for each language and theme,
+it starts that binary with its own temporary `HOME` and XDG folders and no access to the
+session bus: the instance sees neither your configuration, your session nor your
+background process. `bwrap` runs it as the user `demo` on the machine `demo`, so no image
+shows your user name nor your machine name. Each scene waits for what it shows, and fails
+rather than capture something else.
+The demo (layout, project, commands) is in the constants at the top of the script. No
+scene looks for a translated text: the settings tab of a new window opens on the theme
+section. The SSH scene uses a fake `ssh` whose "host" is a folder of the sandbox, the
+assistant scene a fake model served by the script on the loopback address, and the tmux
+scene its own tmux server (`TMUX_TMPDIR`). Each instance and its programs are stopped and
+its folders removed, on failure too. The images are written only when every capture
+succeeds.
+
+Do not touch the keyboard nor the mouse while it runs: what you type would go into the
+captured window, and the script stops when that window loses the focus. A locked screen
+makes it fail too. Check the images by eye before committing them;
+`tests/screenshots_script.rs` covers the script with a fake `cargo`, `graphene`,
+`xdotool` and `import`.
+
+`node scripts/release.mjs` runs this script into a temporary folder before the version
+changes (see [Releases](#releases)). So that the settings tab shows the version being
+released, it sets `GRAPHENE_RELEASE_VERSION=X.Y.Z`, which `build.rs` then embeds instead
+of the version of `Cargo.toml`. `tests/release_script.rs` covers it in a temporary
+repository, with a fake `screenshots.mjs`: never try it on your checkout, it prepares a
+real release.
 
 ## Manual check of input methods
 
@@ -342,9 +448,10 @@ the GitHub release is the English section of the version (see [Releases](#releas
 Pull requests run the test suite and release build on Linux, Apple Silicon macOS and
 Intel macOS. To release:
 
-1. On `develop`, run `node scripts/changeset.mjs release`. It computes the version from the
-   changesets and updates `changelog.toml`, the Markdown changelogs, `Cargo.toml` and
-   `Cargo.lock`.
+1. Run `node scripts/release.mjs` as [`docs/Release.md`](../Release.md) describes. It
+   computes the version from the changesets, captures the [screenshots](#screenshots),
+   updates `changelog.toml`, the Markdown changelogs, `Cargo.toml` and `Cargo.lock`
+   (`changeset.mjs release`) and replaces the images. A failed capture changes no file.
 2. Review the diff, reword `changelog.toml` if needed (then run
    `node scripts/changeset.mjs render`), and commit it as `Bump to vX.Y.Z`.
 3. Merge `develop` into `main`, then create and push a `vX.Y.Z` tag on that commit.
@@ -362,20 +469,29 @@ The release description is the English section of the version in `changelog.toml
 `node scripts/changeset.mjs notes X.Y.Z`.
 
 Once the release is published, the `aur` job publishes the AUR package of that version
-(see [AUR](#aur)).
+(see [AUR](#aur)), the `cask` job the [Homebrew cask](#homebrew-cask), and the `pages` job
+the [site](#deployment).
 
 Assets:
 
-- Linux:
-  - `graphene-<tag>-x86_64-linux-gnu.tar.gz`: binary, desktop entry, icon, licenses
-  - `graphene-term_<version>_amd64.deb`
-  - `graphene-term-<crate version>-0.dev.<timestamp>.x86_64.rpm`
-  - `graphene-<tag>-x86_64.AppImage`
+- Linux, for each `<arch>` (`x86_64` and `aarch64`; `<deb arch>` is `amd64` or `arm64`):
+  - `graphene-<tag>-<arch>-linux-gnu.tar.gz`: binary, desktop entry, icon, licenses
+  - `graphene-term_<version>_<deb arch>.deb`
+  - `graphene-term-<version>-1.<arch>.rpm`, [signed](#package-signing)
+  - `graphene-<tag>-<arch>.AppImage`
 - macOS:
   - `graphene-<tag>-aarch64-apple-darwin.tar.gz` and `.dmg` for Apple Silicon
   - `graphene-<tag>-x86_64-apple-darwin.tar.gz` and `.dmg` for Intel
   - DMGs contain an ad-hoc signed, unnotarized `Graphene.app`
 - `SHA256SUMS`
+
+The `linux` job builds, tests and packages each architecture natively (`ubuntu-24.04` and
+`ubuntu-24.04-arm`, same glibc), with no cross-compilation.
+
+Before creating the release, the `publish` job attests the provenance of all these files,
+`SHA256SUMS` included, with `actions/attest`: a failed attestation publishes nothing.
+Users check a file with `gh attestation verify` (see
+[Check a download](../en/installation.md#check-a-download)).
 
 The macOS package is built by `scripts/package-macos.sh`; it needs the macOS tools
 `sips`, `iconutil`, `codesign` and `hdiutil`. To package a local Apple Silicon build:
@@ -399,14 +515,121 @@ cargo build --release --locked
 scripts/package.sh
 ```
 
+The packages are those of the machine's architecture.
+
+### Package signing
+
+The `.rpm` files and the package repositories are signed with a GPG key dedicated to them
+("Graphene Term Repository", RSA 4096, signing only, no passphrase, no expiry), of
+fingerprint `B03997CFA60CFD6FB9B9FA6654D4C86148A93A13`:
+
+- the private key is the secret `REPO_GPG_PRIVATE_KEY` of the repository;
+- the public key is [`packaging/repo/graphene-term.asc`](../../packaging/repo/graphene-term.asc),
+  which holds this one key.
+
+The `publish` job signs them with `rpmsign` (`scripts/sign-rpms.sh`) before `SHA256SUMS`,
+so that the checksums and the attestations are those of the signed files. The key never
+reaches the jobs that build and test, hence no `cargo generate-rpm --signing-key`. The
+script imports it in a temporary GPG folder, removed on exit, and fails, publishing
+nothing, when the secret does not match the public key or a package has no valid
+signature. `tests/sign_rpms_script.rs` covers it with a throwaway key and stubs of
+`rpmsign` and `rpmkeys`. `scripts/repo-key.sh` imports the key for this script and for
+`scripts/build-repos.sh`.
+
+**Backup.** GitHub never gives a secret back: keep a copy of the private key outside
+GitHub and the development machine (password manager or offline medium), exported with
+`gpg --armor --export-secret-keys <fingerprint>`, and the revocation certificate that
+`gpg` wrote in `~/.gnupg/openpgp-revocs.d/`.
+
+**Rotation** (lost or leaked key):
+
+1. `gpg --quick-generate-key 'Graphene Term Repository' rsa4096 sign never`, with an empty
+   passphrase.
+2. `gpg --armor --export-secret-keys <fingerprint> | gh secret set REPO_GPG_PRIVATE_KEY`.
+3. `gpg --armor --export <fingerprint> > packaging/repo/graphene-term.asc`, and update the
+   fingerprint here and in `docs/<lang>/installation.md`.
+4. Publish a release, and tell the users to import the new key. The packages of the older
+   releases keep the signature of the former key.
+
+### apt and dnf repositories
+
+`scripts/build-repos.sh` writes `dist/pages/`, published at the root of the site:
+
+| File                  | Content                                                        |
+|-----------------------|----------------------------------------------------------------|
+| `graphene-term.asc`   | public key of the repository                                   |
+| `apt/mirrors.txt`     | the site for the indexes, the GitHub releases for the packages |
+| `apt/Packages`        | the `.deb` of the last 5 releases, amd64 and arm64             |
+| `apt/Release`         | checksums of `Packages`, written by `apt-ftparchive`           |
+| `apt/InRelease`, `apt/Release.gpg` | signatures of `Release`                           |
+| `rpm/graphene-term.repo` | the file users add to `/etc/yum.repos.d/`                   |
+| `rpm/repodata/`       | the signed `.rpm` of the last 5 releases, written by `createrepo_c` |
+| `rpm/repodata/repomd.xml.asc` | signature of `repomd.xml`                           |
+
+Only the indexes are on Pages. The packages stay on the releases: apt reads `mirrors.txt`
+(`mirror+https`, apt 1.6 or later) and takes each `Filename: <tag>/<file>` from the
+`type:deb` mirror, in a flat repository (`./` source). dnf reads the address of the
+releases as the `xml:base` of each package (`createrepo_c --baseurl`), with
+`<tag>/<file>` as its location.
+
+The script downloads each package and checks it against the `SHA256SUMS` of its release,
+and leaves out a release without `SHA256SUMS` or package. A `.rpm` not signed with the
+repository key (unsigned, up to v0.9.0, or signed with a former key after a rotation) is
+left out of the dnf repository, since `gpgcheck=1` would refuse it. The script fails when
+no `.deb` or no signed `.rpm` remains. It needs `gh`, `apt-ftparchive` (package
+`apt-utils`), `createrepo_c` (package `createrepo-c`), `rpmkeys` (package `rpm`), `gpg`
+and the secret:
+
+```bash
+REPO_GPG_PRIVATE_KEY="$(cat <test key>)" GRAPHENE_REPO_PUBLIC_KEY=<test public key> \
+  scripts/build-repos.sh
+```
+
+`tests/build_repos_script.rs` runs it with a throwaway key and stubs; one test uses the
+real `apt-ftparchive` and another the real `createrepo_c` (with `rpmbuild`), each skipped
+where its tools are not installed.
+
+openSUSE has no repository: zypper ignores `xml:base`, and the `mirrorlist=` workaround
+has not been verified. Its users download the `.rpm` from the releases.
+
+### Homebrew cask
+
+The cask `graphene-term` lives in `Casks/graphene-term.rb` of the tap
+[`marmotz/homebrew-tap`](https://github.com/marmotz/homebrew-tap). It installs
+`Graphene.app` from the `.dmg` of the processor (`on_arm`, `on_intel`), links the
+`graphene` command, and tells in its caveats how to allow the unnotarized app.
+
+`scripts/publish-cask.sh <tag>` renders it from `packaging/homebrew/graphene-term.rb.in`,
+with the sums of the two `.dmg` read in the `SHA256SUMS` of the published release, clones
+the tap, then:
+
+| In the tap                        | Result                        |
+|-----------------------------------|-------------------------------|
+| No cask                           | publishes                     |
+| Same cask                         | succeeds, nothing to push     |
+| Same or older version, other cask | publishes                     |
+| Newer version                     | fails: the tap never goes back |
+
+Only `vX.Y.Z` tags are accepted. The `cask` job of `release.yml` runs it after `publish`,
+with the write deploy key of the tap (secret `HOMEBREW_TAP_SSH_KEY`) and GitHub's SSH host
+key, versioned in `packaging/homebrew/known_hosts` (Ed25519,
+`SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU`, as
+[GitHub publishes it](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints)).
+To publish it again after a failure, re-run the failed job. `GIT_SSH_COMMAND` carries the
+SSH options; `GRAPHENE_TAP_URL` and `GRAPHENE_DOWNLOAD_URL` replace the tap and the
+releases, which the tests use with local ones.
+
 ### AUR
 
 The AUR package `graphene-term-bin` installs the binary of a published release. Its files
 are rendered by `scripts/build-arch-package.sh` alone, from `packaging/aur/PKGBUILD.in`
-and the `SHA256SUMS` of the published release. It packages the Linux tarball
-`graphene-<tag>-x86_64-linux-gnu.tar.gz`, or
-`graphene-<tag>-x86_64-unknown-linux-gnu.tar.gz` for releases up to v0.5.1, which named
-it after the Rust target. Along with the package, it writes the files to publish on the
+and the `SHA256SUMS` of the published release. It packages the Linux tarballs
+`graphene-<tag>-x86_64-linux-gnu.tar.gz` and
+`graphene-<tag>-aarch64-linux-gnu.tar.gz`, each with its own `source_<arch>` and
+`sha256sums_<arch>`. A release without an aarch64 tarball (up to v0.9.0) gives an x86_64
+only package. Releases up to v0.5.1 named their tarball after the Rust target
+(`graphene-<tag>-x86_64-unknown-linux-gnu.tar.gz`). `makepkg` builds the package of the
+machine's architecture. Along with the package, it writes the files to publish on the
 AUR in `dist/arch/aur/`: `PKGBUILD`, `.SRCINFO` (from
 `makepkg --printsrcinfo`) and `LICENSE` (0BSD, for the packaging files only; Graphene
 stays under `MIT OR Apache-2.0`). It passes `--nodeps` to `makepkg`: nothing is compiled,
@@ -428,7 +651,8 @@ sudo pacman -U dist/arch/graphene-term-bin-*.pkg.tar.zst
 With `--source`, the script packages the working tree instead, uncommitted changes
 included (needs `cargo` and `makepkg`): it runs `cargo build --release --locked`, makes
 the same tarball as a release, and takes the version from `graphene --version`, so a dev
-build gives `<version>.r<timestamp>`. A revision can follow. It writes no `aur/` files.
+build gives `<version>.r<timestamp>`. The package is for the machine's architecture
+(x86_64 or aarch64) only. A revision can follow. It writes no `aur/` files.
 
 ```bash
 scripts/build-arch-package.sh --source
@@ -473,7 +697,8 @@ hand. It is called from `release.yml` because a release created with `GITHUB_TOK
 triggers no other workflow. Two jobs:
 
 1. `package`, without any secret, in the `archlinux:base-devel` container (not pinned:
-   the package is checked against the Arch Linux of the day). It rejects tags other than
+   the package is checked against the Arch Linux of the day). Only the x86_64 package is
+   built and run: there is no official Arch Linux image for aarch64. It rejects tags other than
    `vX.Y.Z`, runs `scripts/build-arch-package.sh <tag> <revision>` as a `builder` user
    (`makepkg` refuses root), installs the package with `pacman -U` (which also installs
    its dependencies and fails if one does not exist), and checks that

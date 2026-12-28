@@ -1,0 +1,5 @@
+type = "none"
+
+en = """
+Detect the tmux control mode and show its control pane, without the tmux tabs yet.
+"""

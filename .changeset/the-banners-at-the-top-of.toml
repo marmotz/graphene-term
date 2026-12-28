@@ -1,0 +1,21 @@
+type = "fix"
+
+en = """
+The banners at the top of the window now show over the settings tab instead of leaving an empty strip
+"""
+
+fr = """
+Les bandeaux en haut de la fenêtre s'affichent maintenant au-dessus de l'onglet des réglages au lieu de laisser une bande vide
+"""
+
+es = """
+Los avisos de la parte superior de la ventana ahora se muestran sobre la pestaña de ajustes en lugar de dejar una franja vacía
+"""
+
+de = """
+Die Banner oben im Fenster werden jetzt über dem Einstellungs-Tab angezeigt, statt einen leeren Streifen zu hinterlassen
+"""
+
+it = """
+I banner in cima alla finestra ora compaiono sopra la scheda delle impostazioni invece di lasciare una fascia vuota
+"""

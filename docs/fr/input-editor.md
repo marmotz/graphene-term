@@ -6,8 +6,11 @@
 un éditeur de texte : cliquer pour déplacer le curseur, sélectionner au clavier,
 remplacer une sélection en tapant.
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 - [Quand est-il disponible](#quand-est-il-disponible)
 - [Raccourcis à l'invite](#raccourcis-à-linvite)
+- [Raccourcis sous macOS](#raccourcis-sous-macos)
 - [Sélectionner et remplacer](#sélectionner-et-remplacer)
 - [Méthodes de saisie (IME)](#méthodes-de-saisie-ime)
 - [Limites](#limites)
@@ -46,6 +49,25 @@ focus entre les panneaux (voir [Onglets et panneaux](tabs-and-panes.md#panneaux)
 À l'invite, `Ctrl+A` sélectionne la ligne de commande au lieu d'aller à son début comme
 le font habituellement les shells : utilisez `Home` pour cela. Ces raccourcis de
 l'invite ne sont pas modifiables dans la configuration.
+
+## Raccourcis sous macOS
+
+Sous macOS, l'invite suit les touches d'édition du système. Les touches `Ctrl` (`Ctrl+A`,
+`Ctrl+Left`...) ne sont pas interceptées : elles vont au shell. Le clic, `Home` / `End`,
+`Shift` avec les flèches, `Home` ou `End`, et `Shift+Enter` fonctionnent comme ci-dessus.
+
+| Touches                                     | Action                                             |
+|---------------------------------------------|----------------------------------------------------|
+| `Alt+Left` / `Alt+Right`                    | Début du mot précédent / suivant                   |
+| `Alt+Backspace` / `Alt+Delete`              | Effacer le mot avant / après le curseur            |
+| `Cmd+Left` / `Cmd+Right`                    | Début / fin de la ligne                            |
+| `Cmd+Up` / `Cmd+Down`                       | Début / fin d'une commande sur plusieurs lignes    |
+| `Alt+Shift+Left` / `Alt+Shift+Right`        | Étendre la sélection jusqu'au début / à la fin d'un mot |
+| `Cmd+Shift+Left` / `Cmd+Shift+Right`        | Étendre la sélection jusqu'au début / à la fin de la ligne |
+| `Cmd+A`                                     | Sélectionner toute la ligne de commande            |
+
+`Alt` est la touche Option. `Cmd+Shift+Up` / `Down` sélectionnent des blocs de commandes,
+comme partout dans le panneau.
 
 ## Sélectionner et remplacer
 

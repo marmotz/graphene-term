@@ -1,0 +1,22 @@
+type = "change"
+guide = "configuration.md#live-reload-and-errors"
+
+en = """
+When the only configuration problems are unknown settings, the banner is now neutral, says they are ignored, and offers **View** to open the settings and **×** to hide it.
+"""
+
+fr = """
+Quand les seuls problèmes de configuration sont des paramètres inconnus, le bandeau est désormais neutre, indique qu'ils sont ignorés, et propose **Voir** pour ouvrir les paramètres et **×** pour le masquer.
+"""
+
+es = """
+Cuando los únicos problemas de configuración son ajustes desconocidos, el aviso es ahora neutro, indica que se ignoran y ofrece **Ver** para abrir los ajustes y **×** para ocultarlo.
+"""
+
+de = """
+Sind die einzigen Konfigurationsprobleme unbekannte Einstellungen, ist der Hinweis jetzt neutral, sagt, dass sie ignoriert werden, und bietet **Anzeigen** zum Öffnen der Einstellungen und **×** zum Ausblenden.
+"""
+
+it = """
+Quando gli unici problemi di configurazione sono impostazioni sconosciute, l'avviso ora è neutro, dice che vengono ignorate e propone **Mostra** per aprire le impostazioni e **×** per nasconderlo.
+"""

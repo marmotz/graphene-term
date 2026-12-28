@@ -4,6 +4,7 @@
 #![cfg_attr(test, allow(clippy::let_underscore_must_use))]
 
 mod app;
+mod assistant;
 #[cfg(test)]
 mod build_version;
 mod config;
@@ -26,7 +27,7 @@ mod timeline;
 mod update;
 mod workspace;
 
-pub use app::{GridSize, Program};
+pub use app::{GridSize, LaunchOptions, NewWindow, Program};
 pub use mux::client::RestartOutcome;
 pub use mux::control::ControlLaunch;
 pub use mux::control::cli::Invocation as CtlInvocation;
@@ -35,35 +36,21 @@ pub use mux::control::client::Failure as CtlFailure;
 /// Version of this build, computed by `build.rs`.
 pub const VERSION: &str = env!("GRAPHENE_VERSION");
 
-/// Opens the window and runs the event loop until its last pane exits. The first pane
-/// runs `program` instead of the shell when given, and stays open once it ends when
-/// `program.hold` (`-E`);
-/// the window is sized to show `grid` when it sets a dimension. `no_restore` keeps the
-/// window out of the saved session (`--no-restore`). `restore_session` is a saved
-/// window handed over by the launch that restored the session (`--restore-session`).
-/// `attach` is a detached window of the multiplexing server handed over by the launch
-/// that took back the most recent one (`--attach`): nothing opens when it is gone or
-/// already taken back. `layout` (`--layout`) is the layout the window opens, instead of
-/// what `window.startup` says. `control` is what the `graphene ctl` that started this
-/// window asked (`--control-token`): a new window, outside the saved session.
-pub fn run(
-    program: Option<Program>,
-    grid: GridSize,
-    no_restore: bool,
-    restore_session: Option<std::path::PathBuf>,
-    attach: Option<u64>,
-    layout: Option<String>,
-    control: Option<ControlLaunch>,
-) -> anyhow::Result<()> {
-    app::run(
-        program,
-        grid,
-        no_restore,
-        restore_session,
-        attach,
-        layout,
-        control,
-    )
+/// Opens the window and runs the event loop until its last pane exits.
+///
+/// The first pane runs `program` instead of the shell when given, and stays open once it
+/// ends when `program.hold` (`-E`); the window is sized to show `grid` when it sets a
+/// dimension. `no_restore` keeps the window out of the saved session (`--no-restore`).
+/// `restore_session` is a saved window handed over by the launch that restored the
+/// session (`--restore-session`). `attach` is a detached window of the multiplexing
+/// server handed over by the launch that took back the most recent one (`--attach`):
+/// nothing opens when it is gone or already taken back. `layout` (`--layout`) is the
+/// layout the window opens, instead of what `window.startup` says. `control` is what the
+/// `graphene ctl` that started this window asked (`--control-token`): a new window,
+/// outside the saved session. `new_window` (`--new-window`) is a window asked from
+/// another one: it takes back and reopens nothing, but is saved.
+pub fn run(options: LaunchOptions) -> anyhow::Result<()> {
+    app::run(options)
 }
 
 /// Runs the resident quick terminal process (`graphene --quick`), hidden at startup
@@ -242,32 +229,10 @@ pub mod bench {
     pub use crate::timeline::view::{rows as view_rows, scroll_block};
 }
 
+/// Entry points of the fuzz targets of `fuzz/`. Not a stable API.
+#[cfg(any(fuzzing, test))]
+#[doc(hidden)]
+pub mod fuzzing;
+
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn toggle_fails_with_the_activation_message_when_disabled() {
-        let mut quick = config::Config::default().quick_terminal;
-        quick.enabled = false;
-        assert_eq!(
-            toggle_gate(&quick),
-            Err(quick_terminal::control::ToggleError::Disabled.to_string())
-        );
-        quick.enabled = true;
-        assert_eq!(toggle_gate(&quick), Ok(()));
-    }
-
-    #[test]
-    fn only_the_disabled_exit_code_has_a_message() {
-        assert_eq!(
-            quick_exit_message(quick_terminal::control::DISABLED_EXIT_CODE),
-            Some(quick_terminal::control::ToggleError::Disabled.to_string())
-        );
-        assert_eq!(quick_exit_message(0), None);
-        assert_eq!(
-            quick_exit_message(quick_terminal::control::WAYLAND_EXIT_CODE),
-            None
-        );
-    }
-}
+mod tests;

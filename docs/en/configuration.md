@@ -6,6 +6,8 @@ Graphene works without any configuration. To change it, use the
 [settings tab](#settings-tab) (`Ctrl+,`) or edit the configuration file by hand:
 both write the same file, and every change applies to the open window at once.
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 - [File locations](#file-locations)
 - [The configuration file](#the-configuration-file)
 - [Live reload and errors](#live-reload-and-errors)
@@ -70,13 +72,21 @@ writes to the target of the link, which stays a link, and reloads the file when 
 target changes. The same goes for theme, shader, profile, layout and snippet files.
 
 A mistake in the file does not stop Graphene. A banner at the top of the window
-describes each problem (click it to hide it):
+describes each problem (click it to hide it; see below when the only problems are unknown
+settings):
 
 - a setting with an invalid value keeps its default value, or its previous value when
   the file is reloaded;
 - a number out of range is brought back into range;
 - an unknown setting is ignored;
 - a TOML syntax error ignores the whole file until it is fixed.
+
+When the only problems are unknown settings, the banner takes the neutral colors of the
+command palette instead: it says that the setting is ignored, and has **View**, which
+opens the [settings tab](#settings-tab) where you can
+[delete it](#removing-unknown-settings), and **×**, which hides the banner. A click
+elsewhere on it does nothing. It comes back at each launch while the setting stays in its
+file. An unknown setting in a layout file keeps the error banner.
 
 The banner and the Settings tab write these errors in the interface language
 (`language`). The detail of a TOML syntax error and the text of a system error (a file
@@ -87,16 +97,41 @@ that cannot be read or written) stay in English, after a translated prefix.
 The settings are the first tab of the window, the sliders icon at the start of the tab
 bar. Show it with a click on the icon, `Ctrl+,`, **Settings** in the
 [command palette](tabs-and-panes.md#command-palette), or the right-click menu; leave it
-with a click on another tab or with `Escape`. It is never closed. Each change is
-written at once to `config.toml`, or to `keybindings.toml` for keyboard shortcuts, keeping
-the files' comments, then applied like a hand edit.
+with a click on another tab, with `Escape` or with a
+[tab shortcut](tabs-and-panes.md#tabs). Each change is written at once to `config.toml`, or
+to `keybindings.toml` for keyboard shortcuts, keeping the files' comments, then applied
+like a hand edit.
+
+From the settings tab, the tab shortcuts work as from a terminal:
+
+| Shortcut of          | From the settings tab                                  |
+|----------------------|--------------------------------------------------------|
+| Go to tab 1 to 9     | Shows that terminal tab; nothing when there is none    |
+| Next / previous tab  | Shows the first / last terminal tab                    |
+| New tab              | Opens a tab and shows it                               |
+| Close tab            | Leaves the settings, closing no terminal               |
+| Move tab left, right | Does nothing                                           |
+| Command palette      | Opens the palette over the settings (see below)        |
+
+While a text field has the keyboard, the keys that type or edit its text stay with it,
+even when they are a tab shortcut: keys without `Ctrl`, `Alt` or `Super` other than the
+function keys, `Ctrl` or `Super` with `A`, `C`, `X`, `V`, `Z` or `Y`, and `Ctrl`, `Alt`
+or `Super` with the arrows, `Home`, `End`, `Backspace` or `Delete`. While a shortcut is
+being captured, every key goes to the capture. The other shortcuts (panes, copy,
+scrolling) do nothing in the settings tab.
+
+In the [command palette](tabs-and-panes.md#command-palette) opened from the settings, an
+entry that targets the terminal (an action such as **Paste** or **Split right**, a pane,
+a snippet, a layout, a profile or a mode) leaves the settings, then runs. The tab actions
+behave as their shortcuts do; next and previous tab are offered even with a single
+terminal tab, and moving a tab is not offered.
 
 The sidebar lists the sections in groups:
 
 | Group | Sections |
 |---|---|
 | Appearance | **Theme**, **Font**, **Cursor**, **Effects**, **Window**, **Tabs** |
-| Terminal | **Scrollback**, **Selection**, **Links**, **Hints**, **Notifications** |
+| Terminal | **Scrollback**, **Blocks**, **Selection**, **Links**, **Hints**, **Notifications** |
 | Keyboard and automation | **Keyboard**, **Snippets**, **Triggers**, **Quick terminal** |
 | Sessions | **Profiles**, **Layouts**, **SSH** |
 | Application | **Language**, **Updates**, **Help** |
@@ -128,7 +163,7 @@ filter and the unfolded groups and modes as you left them, and the closed snippe
 Each window keeps its own position until it is closed.
 
 - The settings are shown in boxes. **Window**, **Cursor**, **Notifications** and **Quick
-  terminal** have several, with titles.
+  terminal** have several, with titles, and so does **Selection**.
 - The cursor effect is also in **Cursor**, the window effect and its area also in
   **Window**: they are the same settings as in **Effects**.
 - Under each setting, a short line says what it does and gives its default. **Learn
@@ -152,7 +187,8 @@ Each window keeps its own position until it is closed.
   **Every 2 days** for `2d`); the file keeps the value. Languages are named in
   themselves (**Français (Canada)**), whatever the interface language.
 - Problems in the file are shown under the setting concerned; unknown settings are
-  listed at the top.
+  listed at the top, each with its file, its line and a **Delete** button (see
+  [Removing unknown settings](#removing-unknown-settings)).
 - While a file has a syntax error, the tab shows it and locks what depends on that
   file (the list of keyboard shortcuts for `keybindings.toml`, the other settings, those of
   the **Keyboard** section included, for `config.toml`) until you fix the file by hand.
@@ -160,8 +196,13 @@ Each window keeps its own position until it is closed.
 ## Removing unknown settings
 
 Settings that Graphene does not know (a typo, or a setting from an older version) are
-ignored and kept in the file. This covers `config.toml` and `keybindings.toml`. To list
-and remove them:
+ignored and kept in the file until you remove them.
+
+The [settings tab](#settings-tab) lists those of `config.toml`, `keybindings.toml`,
+`triggers.toml`, the theme in use and your profiles. **Delete** removes one of them from
+its file at once, keeping the comments and the layout of the rest.
+
+The command line removes them all at once from `config.toml` and `keybindings.toml`:
 
 ```bash
 graphene --prune-config
@@ -219,6 +260,17 @@ This is the complete list. Values shown are the defaults.
 |---------|---------|-------------------------------------------------|
 | `lines` | `10000` | Number of history lines to keep, up to 100000. Marked blocks have a second limit of the same size (see [Bookmarks](command-blocks.md#bookmarks)). |
 
+### `[blocks]`
+
+| Setting          | Default | Values                                                           |
+|------------------|---------|------------------------------------------------------------------|
+| `show_duration`  | `true`  | `true` or `false`. Show how long a command ran, or has been running, from 1 s, in the [header line](command-blocks.md#header-line) of its block. |
+| `show_exit_code` | `true`  | `true` or `false`. Show the exit code of a failed command there. |
+| `show_start_time` | `true`  | `true` or `false`. Show when a command started there, with the date before today. |
+| `copy_command_button` | `true` | `true` or `false`. Show a button copying the command in the header line of the block under the pointer. |
+| `copy_output_button` | `true` | `true` or `false`. Show a button copying the output there; not shown while the command runs. |
+| `menu_button` | `true` | `true` or `false`. Show a button opening the menu of the block there. With all six off, the blocks have no header line. |
+
 ### `[cursor]`
 
 | Setting    | Default   | Values                                                                                  |
@@ -237,7 +289,7 @@ This is the complete list. Values shown are the defaults.
 | `reduced_motion` | `false`      | `true` or `false`. Turn every animation off. |
 
 A shader path is relative to the configuration folder, and `~` stands for your home folder. A
-name that is neither a listed value nor a path ending in `.wgsl` is reported and means `"off"`.
+name that is neither a listed value nor a path ending in `.wgsl` is reported: the effect keeps its previous value.
 
 See [Visual effects](effects.md).
 
@@ -265,6 +317,13 @@ word_separators = ",│`|\"' ()[]{}<>\t"
 ```
 
 `:` is not in the list, so a URL or `host:port` is selected whole by a double-click.
+
+### `[clipboard]`
+
+| Setting | Default | Values |
+|---|---|---|
+| `program_write` | `"allow"` | `"allow"`, `"ask"` or `"deny"`: allow, ask about or refuse a program copying text. See [Programs which copy text](selection-and-clipboard.md#programs-which-copy-text). |
+| `confirm_paste` | `true` | `true` or `false`: ask before pasting several lines into a program which would run each one at once. See [Pasting several lines](selection-and-clipboard.md#pasting-several-lines). |
 
 ### `[tabs]`
 
@@ -374,14 +433,14 @@ pane bars are shown.
 ### `[quick_terminal]`
 
 A terminal that slides from a screen edge and stays resident between two uses. Available
-on macOS and on Linux under X11; under Wayland it does not start and its settings
-section is disabled. See [Quick terminal](quick-terminal.md) for the command that shows
+on macOS and on Linux, under X11 and, through XWayland, under Wayland; without XWayland it
+does not start and its settings section is disabled. See [Quick terminal](quick-terminal.md) for the command that shows
 it.
 
 | Setting              | Default    | Values                                                                                     |
 |----------------------|------------|--------------------------------------------------------------------------------------------|
 | `enabled`            | `false`    | `true` or `false`. Allow Graphene to start the quick terminal. While `false`, it is never launched and `graphene --quick-toggle` fails. Applies the next time Graphene starts. |
-| `hotkey`             | `""`       | Native global shortcut showing or hiding the quick terminal, written like a [keyboard shortcut](#keyboard-shortcuts) (`"Ctrl+F12"`). Empty: none. |
+| `hotkey`             | `""`       | Native global shortcut showing or hiding the quick terminal, written like a [keyboard shortcut](#keyboard-shortcuts) (`"Ctrl+F12"`). Empty: none. Under Wayland, the desktop asks to confirm it and may use another key: see [Global shortcut](quick-terminal.md#global-shortcut). |
 | `edge`               | `"top"`    | Screen edge it slides from: `"top"`, `"bottom"`, `"left"` or `"right"`.                    |
 | `size`               | `40`       | Percentage of the screen, from 10 to 100: the height for `top` and `bottom`, the width for `left` and `right`. The other dimension takes the whole screen. |
 | `screen`             | `"active"` | `"active"` (the screen under the mouse cursor), `"primary"`, or the name of a screen. A name that matches no screen falls back to `"active"`. |
@@ -413,7 +472,7 @@ The global snippets are the `*.toml` files of the `snippets` folder of the confi
 |---------------|-----------|--------|
 | `integration` | `"cache"` | `"cache"`, `"ephemeral"`, `"ask"` or `"off"`: shell integration of the hosts reached with `ssh`. `"cache"` copies the scripts once on the host, `"ephemeral"` sends them at each connection and leaves no file, `"ask"` asks at the first connection, `"off"` is a plain `ssh`. |
 
-`[ssh.hosts]` holds the exceptions: one `"user@hostname"` or `"hostname"` key per host, with one of the same values. `user@hostname` is looked up first, then `hostname`, then `integration`. An unknown value is reported: `integration` then means `"cache"`, a host entry is ignored. See [SSH sessions](command-blocks.md#ssh-sessions).
+`[ssh.hosts]` holds the exceptions: one `"user@hostname"` or `"hostname"` key per host, with one of the same values. `user@hostname` is looked up first, then `hostname`, then `integration`. An unknown value is reported: `integration` keeps its previous value, a host entry is ignored. See [SSH sessions](command-blocks.md#ssh-sessions).
 
 ```toml
 [ssh]
@@ -454,7 +513,7 @@ open = [
 |------------|---------|--------|
 | `patterns` | `[]` | Your own hint targets, as tables with a `name` and a `regex`. |
 
-`regex` uses the syntax of the regex search. A pattern with an empty name, an invalid regex or a regex that matches an empty text is reported and ignored; the others are kept. An invalid `alphabet` is reported and the default one is used. Changes apply the next time hint labels are shown.
+`regex` uses the syntax of the regex search. A pattern with an empty name, an invalid regex or a regex that matches an empty text is reported and ignored; the others are kept. Changes apply the next time hint labels are shown.
 
 ```toml
 [hints]
@@ -463,7 +522,61 @@ patterns = [
 ]
 ```
 
-Both keys can also be edited in the **Hints** section of the settings: the label letters, then a table with one row per pattern. A row is written once it has a name and a valid regex. Editing the table rewrites the list: comments inside it and patterns ignored as invalid are removed.
+The patterns can also be edited in the **Hints** section of the settings, in a table with one row per pattern. A row is written once it has a name and a valid regex. Editing the table rewrites the list: comments inside it and patterns ignored as invalid are removed.
+
+### `[ai]`
+
+| Setting | Default | Values |
+|---|---|---|
+| `enabled` | `false` | `true` or `false`: the AI assistant. |
+| `provider` | `""` | Default provider: the name of an `[ai.providers.<name>]` table. Empty for the first one in alphabetical order. `"@last-used"` for the one the last request was sent to. With `"@last-used"`, the chosen model is remembered too. |
+
+Each `[ai.providers.<name>]` table describes a provider. Its name only has unaccented letters, digits, `-` and `_`.
+
+| Key | Types | Values |
+|---|---|---|
+| `type` | all | `"claude-code"` or `"codex"` for the command of that name and its own account, `"openai"` or `"anthropic"` for an API in that format. Required. |
+| `model` | all | Name of the model. Required for an API; a command has its own default. |
+| `models` | all | Models offered in the panel besides `model`: one `[[ai.providers.<name>.models]]` table each, with `name` and `images` (`true` when the model reads images, `false` by default). No name twice. |
+| `base_url` | API | Address of the API, in `https`. `http` is only accepted for this computer (`localhost`, `127.0.0.0/8`, `::1`). Without it, the public API of OpenAI or Anthropic. |
+| `api_key_env` | API | Name of the environment variable holding the API key. Without it, the key comes from the system keychain. |
+| `auth` | API | Header carrying the key: `"bearer"` (`Authorization: Bearer`) or `"x-api-key"`. Without it, `bearer` for `openai` and `x-api-key` for `anthropic`. |
+| `headers` | API | Table of extra HTTP headers, sent in clear with each request. One of the same name as a header of Graphene replaces it. `{session_id}` in a value is replaced by an identifier of the conversation. `content-type`, `content-length`, `host`, `connection` and `transfer-encoding` are refused, and so are `authorization`, `x-api-key`, `api-key` and `cookie`, whose value is secret and goes in `secret_headers`. |
+| `secret_headers` | API | Names of the HTTP headers whose value is secret, such as `["authorization"]`. The values are in the system keychain, typed in the settings, never in this file. A request stops when one is missing. With `authorization`, `x-api-key` or `api-key`, the API key is optional. |
+| `command` | command | Path of the command, when it is not in the `PATH` of Graphene. |
+| `preview` | all | `"auto"` (default) shows the content before it is sent to a remote provider, `"always"` to a local one too. |
+
+An API key never goes in this file: an `api_key` key is reported and ignored. A provider with an invalid value or without a required key is ignored as a whole, or stays as it was when the file is reloaded.
+
+These keys also have their controls in the **Assistant** section of the settings, which saves an API key to the system keychain and tests a provider.
+
+For an API, the settings can also load the list of the models of the server (`GET <base_url>/models`, or `<base_url>/v1/models` for `anthropic`), with the key and the headers of a request.
+
+```toml
+[ai]
+enabled = true
+provider = "claude"
+
+[ai.providers.claude]
+type = "claude-code"
+
+[ai.providers.ollama]
+type = "openai"
+base_url = "http://localhost:11434/v1"
+model = "<model>"
+
+[ai.providers.work]
+type = "anthropic"
+model = "<model>"
+api_key_env = "ANTHROPIC_API_KEY"
+
+[[ai.providers.work.models]]
+name = "<model>"
+images = true
+
+[ai.providers.work.headers]
+x-session = "{session_id}"
+```
 
 ## Update check
 

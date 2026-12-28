@@ -1,0 +1,62 @@
+/*
+ * The surfaces and texts of the site have the colors of the built-in themes of the
+ * application: themes/graphene-night.toml (dark) and themes/graphene-day.toml (light).
+ * The accent is the site's own cyan to azure gradient, `--brand` to `--brand-2`, used by
+ * the presentation pages and by the guide. test/theme.test.mjs checks both.
+ */
+:root,
+::backdrop {
+  --sl-color-white: #f2f4f8;
+  --sl-color-gray-1: #d7dae0;
+  --sl-color-gray-2: #c8ccd4;
+  --sl-color-gray-3: #7f8590;
+  --sl-color-gray-4: #5c6370;
+  --sl-color-gray-5: #2a2e37;
+  --sl-color-gray-6: #1c1f26;
+  --sl-color-black: #14161b;
+
+  --brand: #22d3ee;
+  --brand-2: #3b82f6;
+
+  --sl-color-accent-low: color-mix(in srgb, var(--brand-2) 25%, var(--sl-color-black));
+  --sl-color-accent: var(--brand-2);
+  --sl-color-accent-high: var(--brand);
+  --sl-color-text-invert: var(--sl-color-black);
+
+  --sl-color-bg-nav: #0f1115;
+  --sl-color-bg-sidebar: #0f1115;
+}
+
+:root[data-theme='light'],
+[data-theme='light'] ::backdrop {
+  --sl-color-white: #2b2f36;
+  --sl-color-gray-1: #2b2f36;
+  --sl-color-gray-2: #2b2f36;
+  --sl-color-gray-3: #6b7280;
+  --sl-color-gray-4: #6b7280;
+  --sl-color-gray-5: #d5d8de;
+  --sl-color-gray-6: #e8eaee;
+  --sl-color-gray-7: #ffffff;
+  --sl-color-black: #f6f7f9;
+
+  --brand: #0891b2;
+  --brand-2: #1d4ed8;
+
+  --sl-color-accent-low: color-mix(in srgb, var(--brand) 14%, var(--sl-color-black));
+  --sl-color-accent: var(--brand-2);
+  /* The darker of the two: the cyan is too pale for a text on a light background. */
+  --sl-color-accent-high: var(--brand-2);
+  --sl-color-text-accent: var(--brand-2);
+  --sl-color-text-invert: #ffffff;
+
+  --sl-color-bg-nav: #e8eaee;
+  --sl-color-bg-sidebar: #e8eaee;
+}
+
+/* The titles of the guide carry the gradient of the presentation pages. */
+:root[data-has-sidebar] h1#_top {
+  width: fit-content;
+  background: linear-gradient(95deg, var(--brand), var(--brand-2));
+  background-clip: text;
+  color: transparent;
+}

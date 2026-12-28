@@ -8,6 +8,8 @@ Uno snippet è un comando che si salva una volta e si inserisce al prompt ogni v
 serve, dalla [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi). Gli snippet
 sono semplici file TOML, globali o conservati insieme a un progetto.
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 - [Inserire uno snippet](#inserire-uno-snippet)
 - [Compilare i parametri](#compilare-i-parametri)
 - [Dove si trovano gli snippet](#dove-si-trovano-gli-snippet)
@@ -29,10 +31,21 @@ tavolozza completa (`Ctrl+Shift+P`), dopo le azioni e prima delle schede.
   così com'è scritto. Con un [broadcast](tabs-and-panes.md#broadcast) attivo, va in ogni
   pannello che riceve ciò che digiti.
 - Uno snippet con parametri apre prima un [popup](#compilare-i-parametri).
+- Uno snippet con [caratteri nascosti](#caratteri-nascosti) non viene inserito.
 - Gli snippet non vengono aggiunti alle azioni recenti della tavolozza.
 
 Gli snippet proposti sono quelli della cartella corrente del pannello attivo. Vengono
 riletti a ogni apertura della tavolozza.
+
+### Caratteri nascosti
+
+Un comando con controlli bidirezionali, che riordinano il testo mostrato, o caratteri
+invisibili può non essere quello che leggete. Uno snippet così non viene inserito in nessun
+pannello, che i caratteri vengano dal suo comando o dai valori dei suoi parametri, predefiniti
+compresi. Un banner lo segnala e mostra la parte interessata, con ognuno di questi caratteri
+scritto come `<U+202E>`; `×` lo chiude, come pure il successivo snippet o hint inserito. Sono
+accettate le emoji e le scritture che legano o variano i loro caratteri. Sono rifiutate le
+bandiere di suddivisioni, come quella della Scozia, e un legante a fine parola.
 
 ## Compilare i parametri
 

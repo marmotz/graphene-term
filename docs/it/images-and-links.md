@@ -4,6 +4,8 @@
 
 # Immagini e link
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 - [Immagini nel terminale](#immagini-nel-terminale)
 - [Link cliccabili](#link-cliccabili)
 - [Percorsi di file](#percorsi-di-file)
@@ -51,20 +53,34 @@ Graphene rende cliccabili due tipi di link:
 
 Un link sotto il puntatore del mouse è sottolineato.
 
-| Per fare questo                            | Con                                         |
-|--------------------------------------------|---------------------------------------------|
-| Aprire un link                             | Farci clic (senza muovere il mouse)         |
-| Aprire un link dove un programma usa il mouse | `Ctrl` + clic                            |
-| Selezionare del testo dentro un link       | Trascinare, doppio o triplo clic, o `Shift` + clic |
+| Per fare questo                               | Con                                                |
+|-----------------------------------------------|----------------------------------------------------|
+| Aprire un link                                | Farci clic (senza muovere il mouse)                |
+| Aprire un link dove un programma usa il mouse | `Ctrl` + clic (`Cmd` su macOS)                     |
+| Selezionare del testo dentro un link          | Trascinare, doppio o triplo clic, o `Shift` + clic |
 
 I link si aprono con l'applicazione predefinita del tuo desktop: il browser per i link
 web, il programma di posta per `mailto:`. Un link `file:` a un file si apre come un
 [percorso di file](#percorsi-di-file); a una cartella, nel gestore di file.
 
-Per sicurezza, un link `file://` che nomina un'altra macchina (`file://other-host/...`)
-non viene aperto: si aprono solo i file della tua macchina. I link impostati dai
-programmi possono usare qualsiasi altro schema (`ssh:`, `vscode:`...), purché il tuo
-desktop sappia aprirlo; gli URL rilevati sono limitati ai quattro schemi di sopra.
+Per sicurezza, un programma non può far fare qualsiasi cosa a un clic:
+
+- i link `http`, `https`, `mailto` e `file` si aprono direttamente;
+- un link impostato da un programma con un altro schema (`ssh:`, `vscode:`...) chiede
+  prima conferma. Il riquadro mostra l'indirizzo completo, su più righe se necessario, uno
+  molto lungo con la parte centrale tagliata. Gli spazi e tutti i caratteri fuori
+  dall'ASCII semplice sono scritti come `%XX`, perché nessuno passi per un altro;
+  l'indirizzo aperto è quello originale. **Annulla** ha il focus: fai clic su **Apri**, o
+  premi `Tab` e poi `Invio`;
+- un indirizzo senza schema non viene mai aperto;
+- un link `file://` che nomina un'altra macchina (`file://other-host/...`) non viene
+  aperto: si aprono solo i file della tua macchina.
+
+Gli URL rilevati sono limitati ai quattro schemi di sopra.
+
+Nell'output di un'altra macchina (una sessione SSH, o il blocco di un
+[`ssh` integrato](command-blocks.md#sessioni-ssh)), un link `file:` non è un link:
+aprirebbe un file della tua macchina scelto dall'altra. Gli altri link funzionano.
 
 ## Percorsi di file
 
@@ -80,7 +96,9 @@ clic dei link.
   cartella corrente della shell.
 - Un percorso con spazi è riconosciuto tra virgolette, o con gli spazi preceduti da `\`.
 - Non viene rilevato nulla in una sessione SSH (`ssh`, `mosh`...), dove il percorso indica
-  un file di un'altra macchina, né nella riga di comando che stai scrivendo.
+  un file di un'altra macchina, né nella riga di comando che stai scrivendo. Lo stesso
+  vale per ciò che l'[`ssh` integrato](command-blocks.md#sessioni-ssh) stampa nel proprio
+  blocco, come il messaggio di benvenuto dell'host, anche se avviato tramite un alias.
 - Altre forme come `file(12,5)` aprono il file senza andare alla riga.
 
 Graphene sceglie l'applicazione in quest'ordine, per i percorsi e i link `file:`:

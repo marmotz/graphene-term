@@ -1,0 +1,22 @@
+type = "feature"
+guide = "tmux.md#opening-a-session"
+
+en = """
+Open a tmux session with `tmux -CC`: its windows and panes are tabs and panes of Graphene, with their history, even through `ssh`.
+"""
+
+fr = """
+Ouvrez une session tmux avec `tmux -CC` : ses fenêtres et ses panes deviennent des onglets et des panneaux de Graphene, avec leur historique, même à travers `ssh`.
+"""
+
+es = """
+Abra una sesión de tmux con `tmux -CC`: sus ventanas y paneles son pestañas y paneles de Graphene, con su historial, incluso a través de `ssh`.
+"""
+
+de = """
+Öffnen Sie eine tmux-Sitzung mit `tmux -CC`: Ihre Fenster und Bereiche werden zu Tabs und Bereichen von Graphene, mit ihrem Verlauf, auch über `ssh`.
+"""
+
+it = """
+Apri una sessione tmux con `tmux -CC`: le sue finestre e i suoi riquadri sono schede e riquadri di Graphene, con la loro cronologia, anche tramite `ssh`.
+"""

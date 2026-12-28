@@ -1,0 +1,22 @@
+type = "feature"
+guide = "tmux.md#tabs-and-panes-of-tmux"
+
+en = """
+Split, close, move, resize, zoom and rename the tabs and panes of a tmux session from Graphene, with the usual shortcuts and the mouse. Their font size changes for the whole session.
+"""
+
+fr = """
+Divisez, fermez, déplacez, redimensionnez, zoomez et renommez les onglets et panneaux d'une session tmux depuis Graphene, avec les raccourcis habituels et la souris. Leur taille de police change pour toute la session.
+"""
+
+es = """
+Divida, cierre, mueva, redimensione, amplíe y renombre las pestañas y paneles de una sesión de tmux desde Graphene, con los atajos habituales y el ratón. Su tamaño de letra cambia en toda la sesión.
+"""
+
+de = """
+Teilen, schließen, verschieben, vergrößern, zoomen und benennen Sie die Tabs und Bereiche einer tmux-Sitzung in Graphene um, mit den üblichen Tastenkürzeln und der Maus. Ihre Schriftgröße ändert sich für die ganze Sitzung.
+"""
+
+it = """
+Dividi, chiudi, sposta, ridimensiona, ingrandisci e rinomina le schede e i riquadri di una sessione tmux da Graphene, con le scorciatoie abituali e il mouse. La dimensione del carattere cambia per tutta la sessione.
+"""

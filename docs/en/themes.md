@@ -6,6 +6,8 @@ A theme sets the colors of the terminal (text, background, cursor, selection, th
 ANSI colors) and of Graphene's interface (tab bar, pane borders, command palette,
 banners).
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 - [Choosing a theme](#choosing-a-theme)
 - [Built-in themes](#built-in-themes)
 - [Following the system light/dark mode](#following-the-system-lightdark-mode)
@@ -85,7 +87,7 @@ The file name, without `.toml`, is the theme name: `themes/my-theme.toml` is use
 - A theme file only needs the colors it changes: every missing color comes from
   `graphene-night`.
 - Saving the theme file in use applies it at once.
-- An invalid color or an unknown key is reported in the error banner and ignored; a
+- An invalid color or an unknown key is reported in the banner and ignored; a
   name that matches no theme falls back to `graphene-night`.
 
 To create or change a theme without editing its file by hand, use the
@@ -157,7 +159,7 @@ white = "#f2f4f8"
 
 [ui]
 tab_bar_background = "#0f1115"
-tab_active_background = "#1c1f26"
+tab_active_background = "#2a2e38"
 tab_active_text = "#d7dae0"
 tab_inactive_text = "#7f8590"
 pane_border = "#2a2e37"

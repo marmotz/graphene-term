@@ -1,0 +1,112 @@
+use super::*;
+use crate::config::Config;
+use crate::i18n::ConfigMsg;
+
+/// A quick terminal configuration, `enabled` or not, with `hotkey` and `autostart`.
+fn quick(enabled: bool, hotkey: &str, autostart: bool) -> QuickTerminalConfig {
+    QuickTerminalConfig {
+        enabled,
+        hotkey: hotkey.to_owned(),
+        autostart,
+        ..Config::default().quick_terminal
+    }
+}
+
+#[test]
+fn no_hidden_start_unless_enabled_with_a_hotkey_where_supported() {
+    assert!(!wants_hidden_quick(&quick(true, "", false), true));
+    assert!(!wants_hidden_quick(&quick(true, "Ctrl+`", false), false));
+    assert!(!wants_hidden_quick(&quick(false, "Ctrl+`", false), true));
+    assert!(wants_hidden_quick(&quick(true, "Ctrl+`", false), true));
+}
+
+#[test]
+fn hidden_start_again_when_a_reload_sets_the_hotkey_of_an_enabled_quick_terminal() {
+    let on = |old: (bool, &str), new: (bool, &str)| {
+        hidden_start_turned_on(&quick(old.0, old.1, false), &quick(new.0, new.1, false))
+    };
+    assert!(on((true, ""), (true, "Ctrl+`")));
+    assert!(!on((true, "Ctrl+`"), (true, "Ctrl+F12")));
+    assert!(!on((true, "Ctrl+`"), (true, "")));
+    assert!(!on((true, ""), (true, "")));
+    assert!(!on((false, ""), (false, "Ctrl+`")));
+}
+
+#[test]
+fn hidden_start_again_when_a_reload_enables_a_quick_terminal_with_a_hotkey() {
+    let on = |old: (bool, &str), new: (bool, &str)| {
+        hidden_start_turned_on(&quick(old.0, old.1, false), &quick(new.0, new.1, false))
+    };
+    assert!(on((false, "Ctrl+`"), (true, "Ctrl+`")));
+    assert!(on((false, ""), (true, "Ctrl+`")));
+    assert!(!on((false, ""), (true, "")));
+    assert!(!on((true, "Ctrl+`"), (false, "Ctrl+`")));
+}
+
+#[test]
+fn autostart_is_effective_only_for_an_enabled_quick_terminal() {
+    assert!(effective_autostart(&quick(true, "", true)));
+    assert!(!effective_autostart(&quick(false, "", true)));
+    assert!(!effective_autostart(&quick(true, "", false)));
+    assert!(!effective_autostart(&quick(false, "", false)));
+}
+
+#[test]
+fn autostart_syncs_at_start_and_when_a_reload_changes_it() {
+    assert!(wants_autostart_sync(None, true, true));
+    assert!(wants_autostart_sync(None, false, true));
+    assert!(wants_autostart_sync(Some(false), true, true));
+    assert!(wants_autostart_sync(Some(true), false, true));
+    assert!(!wants_autostart_sync(Some(true), true, true));
+    assert!(!wants_autostart_sync(Some(false), false, true));
+}
+
+#[test]
+fn no_autostart_sync_where_unsupported() {
+    assert!(!wants_autostart_sync(None, true, false));
+    assert!(!wants_autostart_sync(None, false, false));
+    assert!(!wants_autostart_sync(Some(false), true, false));
+}
+
+#[test]
+fn hotkey_error_is_reported_on_its_key() {
+    let error = hotkey_config_error(&HotkeyError::Taken("Ctrl+`".into()));
+    assert_eq!(error.key.as_deref(), Some("quick_terminal.hotkey"));
+    assert_eq!(error.kind, config::ConfigErrorKind::InvalidValue);
+    assert!(
+        error
+            .text(Lang::EnUs)
+            .ends_with("the global hotkey \"Ctrl+`\" is already used by another application")
+    );
+    assert!(
+        error
+            .text(Lang::Fr)
+            .ends_with("le raccourci global \"Ctrl+`\" est déjà utilisé par une autre application")
+    );
+}
+
+#[test]
+fn banner_shows_the_file_errors_first_then_the_hotkey() {
+    let hotkey = hotkey_config_error(&HotkeyError::Taken("Ctrl+`".into()));
+    let none = LoadErrors::default();
+    assert_eq!(config_banner(&none, None, Lang::EnUs), None);
+    let alone = config_banner(&none, Some(&hotkey), Lang::EnUs).unwrap();
+    assert_eq!(alone.text, hotkey.text(Lang::EnUs));
+
+    let file = ConfigError::read(
+        PathBuf::from("config.toml"),
+        ConfigMsg::CannotRead("denied".into()),
+    );
+    let load = LoadErrors {
+        config: vec![file.clone()],
+        theme: Vec::new(),
+        ..Default::default()
+    };
+    let both = config_banner(&load, Some(&hotkey), Lang::EnUs).unwrap();
+    assert_eq!(both.text, format!("{} (+1 more)", file.text(Lang::EnUs)));
+    let both = config_banner(&load, Some(&hotkey), Lang::Fr).unwrap();
+    assert_eq!(
+        both.text,
+        "config.toml: impossible de lire le fichier : denied (+1 autre)"
+    );
+}

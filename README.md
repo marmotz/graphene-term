@@ -3,12 +3,12 @@
 A modern, GPU-accelerated terminal emulator for Linux and macOS, written in Rust, with
 command blocks, a mouse-friendly prompt, tabs and split panes.
 
-[Français](README.fr.md)
+[Website](https://graphene.marmotz.dev) · [Français](README.fr.md)
 
-<!-- Screenshot: put the image in docs/images/ (see docs/images/README.md), then
-uncomment the line below.
-![Graphene Term](docs/images/screenshot.png)
--->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/src/assets/screenshots/en/overview-dark.png">
+  <img alt="Graphene Term" src="site/src/assets/screenshots/en/overview-light.png">
+</picture>
 
 - [Features](#features)
 - [Comparison](#comparison)
@@ -23,8 +23,11 @@ uncomment the line below.
 
 - **GPU rendering** with truecolor, and a translucent background:
   [themes](docs/en/themes.md#translucent-background).
-- **Command blocks**: each command and its output form a block with its exit status;
-  select one or several, copy, fold and unfold them: [command blocks](docs/en/command-blocks.md).
+- **Command blocks**: each command and its output form a block with its exit status,
+  and a header line with when it started, how long it ran and its exit code;
+  select one or several, copy, fold and unfold them, or use the buttons of the block
+  under the pointer to copy its command or its output and open its menu:
+  [command blocks](docs/en/command-blocks.md).
 - **Block bookmarks**: mark a block with its icon or `Ctrl+Shift+M`, move between marked
   blocks, name them, list them (`Ctrl+Alt+B`), and keep them when the history is full:
   [bookmarks](docs/en/command-blocks.md#bookmarks).
@@ -52,9 +55,27 @@ uncomment the line below.
 - **Input methods (IME)**: Chinese, Japanese and Korean text, emoji and composed
   characters, composed at the cursor and in the command palette:
   [input methods](docs/en/input-editor.md#input-methods-ime).
+- **Paste confirmation**: a text with a line break, pasted into a program which would run
+  each line at once, is shown first and waits for your agreement:
+  [pasting several lines](docs/en/selection-and-clipboard.md#pasting-several-lines).
+- **Clipboard control**: a program copies text (OSC 52) only from the active pane of the
+  focused window, each copy is told, and a setting can ask first or refuse:
+  [programs which copy text](docs/en/selection-and-clipboard.md#programs-which-copy-text).
+- **Drag and drop**: a file or a folder dropped on the terminal inserts its path, quoted
+  for the shell:
+  [dropping files](docs/en/selection-and-clipboard.md#dropping-files).
 - **Tabs and split panes**, drag panes to rearrange them, zoom a pane, type in several
   panes at once: [tabs and panes](docs/en/tabs-and-panes.md),
   [broadcast](docs/en/tabs-and-panes.md#broadcast).
+- **New window** from a shortcut or the command palette, in the folder of the active pane:
+  [windows](docs/en/tabs-and-panes.md#windows).
+- **Move a tab to another window**, or to a new one, from its menu or the command palette, or
+  drag it out of the window, its programs running on: [windows](docs/en/tabs-and-panes.md#windows).
+- **Full screen** with `F11` (`Ctrl+Cmd+F` on macOS) or the command palette:
+  [windows](docs/en/tabs-and-panes.md#windows).
+- **Reopen closed tabs and panes** with `Ctrl+Alt+U` (`Cmd+Shift+T` on macOS), layout,
+  directories and name included, with new shells:
+  [reopening](docs/en/tabs-and-panes.md#reopening-closed-tabs-and-panes).
 - **Profiles**: named sets of command, directory, environment, theme, colors and font for a pane, with a
   default one: [profiles](docs/en/profiles-and-layouts.md). They and their rules are
   [edited in the settings](docs/en/profiles-and-layouts.md#editing-in-the-settings).
@@ -74,13 +95,17 @@ uncomment the line below.
   again with its screens, scrollback and command blocks, even after an update. An icon
   in the notification area (the menu bar on macOS) reopens them or stops them:
   [tabs and panes](docs/en/tabs-and-panes.md#closing-and-confirmation).
+- **tmux sessions**: run `tmux -CC` and the windows and panes of the session are tabs and
+  panes of Graphene, with their history, even through `ssh`. Split, move, resize, rename and
+  close them as any other; they come back by themselves after a crash or an update: [tmux sessions](docs/en/tmux.md).
 - **Remote control**: from the command line or a script, `graphene ctl` lists the windows,
   tabs and panes with their directories and running commands, opens windows and tabs, with a
   profile or a whole layout, splits, focuses and closes panes, types text or keys in them, reads their screen,
   history or command blocks, even in the windows kept in the background, shows and hides
   the quick terminal, and prints what happens as it happens (command ended, pane closed,
   focus moved), with JSON output: [remote control](docs/en/remote-control.md).
-- **Per-pane font size**, zoomed with `Ctrl+=` / `Ctrl+-` or `Ctrl` + mouse wheel:
+- **Per-pane font size**, zoomed with `Ctrl+=` / `Ctrl+-` or `Ctrl` + mouse wheel
+  (`Cmd` on macOS):
   [keyboard shortcuts](docs/en/keybindings.md#scrolling-and-font-size).
 - **Font ligatures** and OpenType features: [font settings](docs/en/configuration.md#font).
 - **Command palette** with fuzzy search over every action, what the selected one does,
@@ -89,8 +114,17 @@ uncomment the line below.
 - **Snippets**: commands saved in TOML files, global or kept in a project, listed in the
   command palette and inserted at the prompt with `Ctrl+Shift+S`, with a popup to fill
   their `{{name}}` parameters in the command itself, and created, sorted into categories and edited in the
-  settings tab:
+  settings tab; one holding hidden characters is not inserted:
   [snippets](docs/en/snippets.md).
+- **AI assistant** (optional, off by default): ask a question in a panel beside the
+  terminal (`Ctrl+Shift+A`), with Claude Code, Codex, Ollama or an OpenAI or Anthropic
+  API (its models loaded from the server, the one asked chosen in the panel), with extra HTTP headers when a service asks for them, secret ones kept in the system
+  keychain. The content sent to a remote provider is previewed, secrets masked, and the
+  assistant runs nothing. On your click, a proposed command is inserted at the prompt, or
+  executed while what you had typed is kept (never a command holding hidden characters, which
+  is shown with them written out), and a failed command can
+  be explained or fixed from its block. Screenshots can be pasted or dropped into a
+  question for models that accept images: [assistant](docs/en/assistant.md).
 - **Built-in user guide**: this documentation in a panel on the right of the window,
   offline and searchable, light or dark, in English, French, Spanish, German or Italian, opened with
   `Ctrl+Shift+F1`, with a cheat sheet of the shortcuts in use (`Ctrl+Shift+?`):
@@ -103,16 +137,21 @@ uncomment the line below.
   banner, in the language of the interface; the whole history is one click away:
   [version log](docs/en/getting-started.md#the-version-log).
 - **Inline images** (kitty graphics protocol with animations, sixel) and **clickable
-  links** (OSC 8 and detected URLs): [images and links](docs/en/images-and-links.md).
+  links** (OSC 8 and detected URLs), an unusual scheme asking before it opens:
+  [images and links](docs/en/images-and-links.md#clickable-links).
 - **Clickable file paths**: `src/main.rs:12:5` in the output of a compiler or `grep -n`
   opens at its line in your editor, in a split pane for a terminal editor, with your own
   rules by extension: [file paths](docs/en/images-and-links.md#file-paths).
 - **Hints**: `Ctrl+Shift+Space` labels the URLs, file paths, identifiers, numbers and your own
-  patterns on screen, to copy, open or insert one or several from the keyboard:
+  patterns on screen, to copy, open or insert one or several from the keyboard (never a text
+  holding hidden characters):
   [hints](docs/en/hints.md).
 - **Mouse selection**, including rectangular selection, and mouse reporting to
   applications: [selection and clipboard](docs/en/selection-and-clipboard.md).
-- **Remappable keybindings**: [keyboard shortcuts](docs/en/keybindings.md).
+- **Remappable keybindings**, with `Cmd` shortcuts by default on macOS, shown with the
+  Mac key symbols (the shortcuts
+  and mouse gestures written `Ctrl` in this file are those of Linux):
+  [keyboard shortcuts](docs/en/keybindings.md), [on macOS](docs/en/keybindings.md#macos-shortcuts).
 - **Key sequences and modes** (`Ctrl+A V`, a resize mode, your own), set in
   `keybindings.toml` or in the settings:
   [key sequences](docs/en/keybindings.md#key-sequences) and [modes](docs/en/keybindings.md#modes).
@@ -123,11 +162,14 @@ uncomment the line below.
   and a **progress indicator** (OSC 9;4): [notifications](docs/en/configuration.md#notifications),
   [progress](docs/en/tabs-and-panes.md#progress).
 - **Quick terminal** attached to a screen edge, opt-in (`enabled`), shown and hidden by
-  `graphene --quick-toggle` (macOS and X11), started and restored with the session,
+  `graphene --quick-toggle` (macOS, X11, and Wayland through XWayland), started and
+  restored with the session, with an optional global shortcut (through the XDG desktop
+  portal under Wayland),
   ended by `graphene --quick-quit`:
   [quick terminal](docs/en/quick-terminal.md).
 - **Settings window** with a search field, each setting explained with a link to its help,
-  live config reload, remembered window size, update notification, restart on the version just
+  live config reload, unknown settings deleted in one click, remembered window size, update
+  notification, restart on the version just
   installed with the tabs and programs kept, or on demand with
   `graphene --restart` or the command palette:
   [configuration](docs/en/configuration.md).
@@ -149,69 +191,66 @@ uncomment the line below.
 
 Graphene compared with other Linux terminals, each with its default configuration.
 
-**Performance**: Graphene is in the same range as the other terminals: it takes 0.22 s
-to `cat` an 11 MB text file (measured on 0.1.3), against 0.16 s to 0.48 s for the others. It starts slower
-and uses more memory than Alacritty. Measurements, the test machine and how to
-reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-terminals).
-
 ✅ supported, ❌ not supported, ⚠️ partial (see the notes under the table).
 
-| Feature | Graphene 0.5.0 | Alacritty 0.17.0 | Kitty 0.50.0 | WezTerm 20260716 | Terminator 2.1.6 | GNOME Terminal 3.60.0 |
-|---|---|---|---|---|---|---|
-| **Rendering** | | | | | | |
-| GPU rendering | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
-| Truecolor | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Inline images (kitty graphics protocol, with animations) | ✅ | ❌ | ✅ | ⚠️¹ | ❌ | ❌ |
-| Sixel images | ✅ | ❌ | ❌ | ✅ | ✅ | ⚠️² |
-| Translucent background | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
-| Your own shaders | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
-| **Shell** | | | | | | |
-| Command blocks with exit status | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Fold / unfold outputs | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Bookmark command blocks, kept when the history is full | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Highlight output matching your own patterns | ✅ | ❌ | ⚠️²⁰ | ❌ | ❌ | ❌ |
-| Copy a command or its output | ✅ | ❌ | ⚠️³ | ⚠️⁴ | ❌ | ❌ |
-| Export a command and its output (Markdown, HTML, ANSI, image) | ✅ | ❌ | ⚠️¹⁷ | ❌ | ❌ | ⚠️¹⁸ |
-| Structured view of a block output (JSON, YAML, TOML, CSV, tables) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Automatic shell integration (zsh, bash, fish) without editing dotfiles | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
-| Shell integration over SSH, nothing to install on the host | ✅ | ❌ | ⚠️¹¹ | ❌ | ❌ | ❌ |
-| Rich prompt editor (mouse cursor, selection, editor shortcuts) | ✅ | ❌ | ⚠️⁵ | ❌ | ❌ | ❌ |
-| **Layout** | | | | | | |
-| Tabs | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
-| Split panes | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ |
-| Drag panes to rearrange | ✅ | ❌ | ✅ | ❌ | ✅ | ❌ |
-| Zoom a pane | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ |
-| Profiles (command, directory, colors, font per pane) | ✅ | ❌ | ⚠️¹² | ⚠️¹³ | ✅ | ⚠️¹⁴ |
-| Saved layouts (tabs, splits, what each pane starts) | ✅ | ❌ | ✅ | ⚠️¹⁵ | ✅ | ❌ |
-| Automatic profile switching by rules | ✅ | ❌ | ❌ | ⚠️¹⁶ | ❌ | ❌ |
-| Command palette (fuzzy) | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
-| Programs survive closing or a crash of the window | ✅ | ❌ | ❌ | ⚠️¹⁰ | ❌ | ❌ |
-| List the windows, tabs and panes from the command line | ✅ | ❌ | ⚠️²¹ | ✅ | ⚠️²² | ❌ |
-| Type in a pane and read its text from the command line | ✅ | ❌ | ⚠️²¹ | ✅ | ❌ | ❌ |
-| **Interaction** | | | | | | |
-| Clickable links (OSC 8 and detected URLs) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Keyboard hints: label URLs on screen to copy or open them | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
-| Open a file path in the editor at its line, with a click | ✅ | ❌ | ⚠️¹⁹ | ❌ | ❌ | ❌ |
-| Rectangular selection | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Mouse reporting to applications | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Remappable keybindings | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Key sequences and modal keybindings | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
-| **Configuration** | | | | | | |
-| Settings window (GUI) | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
-| Live config reload | ✅ | ✅ | ⚠️⁶ | ✅ | ✅ | ✅ |
-| Themes following the system light/dark mode | ✅ | ❌ | ✅ | ⚠️⁷ | ❌ | ⚠️⁸ |
-| Built-in themes | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
-| Interface translated (en, fr) | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
-| Remembered window size | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
-| Update notification | ✅ | ❌ | ⚠️⁹ | ✅ | ❌ | ❌ |
+| Feature | Graphene | Alacritty 0.17.0 | Kitty 0.51.1 | Ghostty 1.4.0 | WezTerm nightly 20261223 | Terminator 2.1.6 | GNOME Terminal 3.60.0 |
+|---|---|---|---|---|---|---|---|
+| **Rendering** |  |  |  |  |  |  |  |
+| GPU rendering | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Truecolor | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Inline images (kitty graphics protocol, with animations) | ✅ | ❌ | ✅ | ✅ | ⚠️¹ | ❌ | ❌ |
+| Sixel images | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ | ⚠️² |
+| Translucent background | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Your own shaders | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| **Shell** |  |  |  |  |  |  |  |
+| Command blocks with exit status | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Fold / unfold outputs | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Bookmark command blocks, kept when the history is full | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Highlight output matching your own patterns | ✅ | ❌ | ⚠️²⁰ | ❌ | ❌ | ❌ | ❌ |
+| Copy a command or its output | ✅ | ❌ | ⚠️³ | ⚠️²³ | ⚠️⁴ | ❌ | ❌ |
+| Export a command and its output (Markdown, HTML, ANSI, image) | ✅ | ❌ | ⚠️¹⁷ | ⚠️²³ | ❌ | ❌ | ⚠️¹⁸ |
+| Structured view of a block output (JSON, YAML, TOML, CSV, tables) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Automatic shell integration (zsh, bash, fish) without editing dotfiles | ✅ | ❌ | ✅ | ✅ | ⚠️²⁵ | ❌ | ❌ |
+| Shell integration over SSH, nothing to install on the host | ✅ | ❌ | ⚠️¹¹ | ❌ | ❌ | ❌ | ❌ |
+| Rich prompt editor (mouse cursor, selection, editor shortcuts) | ✅ | ❌ | ⚠️⁵ | ⚠️⁵ | ❌ | ❌ | ❌ |
+| **Layout** |  |  |  |  |  |  |  |
+| Tabs | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Split panes | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Drag panes to rearrange | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ |
+| Zoom a pane | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Profiles (command, directory, colors, font per pane) | ✅ | ❌ | ⚠️¹² | ❌ | ⚠️¹³ | ✅ | ⚠️¹⁴ |
+| Saved layouts (tabs, splits, what each pane starts) | ✅ | ❌ | ✅ | ❌ | ⚠️¹⁵ | ✅ | ❌ |
+| Automatic profile switching by rules | ✅ | ❌ | ❌ | ❌ | ⚠️¹⁶ | ❌ | ❌ |
+| Command palette (fuzzy) | ✅ | ❌ | ✅ | ⚠️²⁴ | ✅ | ❌ | ❌ |
+| Programs survive closing or a crash of the window | ✅ | ❌ | ❌ | ❌ | ⚠️¹⁰ | ❌ | ❌ |
+| List the windows, tabs and panes from the command line | ✅ | ❌ | ⚠️²¹ | ❌ | ✅ | ⚠️²² | ❌ |
+| Type in a pane and read its text from the command line | ✅ | ❌ | ⚠️²¹ | ❌ | ✅ | ❌ | ❌ |
+| tmux windows as tabs and panes (`tmux -CC`) | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| AI assistant on your command blocks (optional) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Interaction** |  |  |  |  |  |  |  |
+| Clickable links (OSC 8 and detected URLs) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Keyboard hints: label URLs on screen to copy or open them | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
+| Open a file path in the editor at its line, with a click | ✅ | ❌ | ⚠️¹⁹ | ❌ | ❌ | ❌ | ❌ |
+| Rectangular selection | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Mouse reporting to applications | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Remappable keybindings | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Key sequences and modal keybindings | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| **Configuration** |  |  |  |  |  |  |  |
+| Settings window (GUI) | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Live config reload | ✅ | ✅ | ✅ | ⚠️⁶ | ✅ | ✅ | ✅ |
+| Themes following the system light/dark mode | ✅ | ❌ | ✅ | ✅ | ⚠️⁷ | ❌ | ⚠️⁸ |
+| Built-in themes | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Interface translated (en, fr, es, de, it) | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ |
+| Remembered window size | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Update notification | ✅ | ❌ | ⚠️⁹ | ❌ | ✅ | ❌ | ❌ |
 
 1. WezTerm implements part of the kitty graphics protocol.
 2. GNOME Terminal: off by default, to turn on in the profile preferences.
 3. Kitty copies or shows the last command's output with a shortcut, not the command.
-4. WezTerm selects a command or its output once you add its shell integration to your
-   dotfiles.
-5. Kitty moves the cursor to a click in the prompt, without mouse selection.
-6. Kitty reloads its configuration with a shortcut (`Ctrl+Shift+F5`), not by itself.
+4. WezTerm selects a command or its output once its shell integration is set up (see
+   note 25).
+5. Kitty and Ghostty move the cursor to a click in the prompt, without mouse selection.
+6. Ghostty reloads its configuration with a shortcut (`Ctrl+Shift+,`), not by itself.
 7. WezTerm needs a few lines of Lua in the configuration.
 8. GNOME Terminal follows the system mode only with the system theme colors.
 9. Kitty checks for updates only in its official builds, not in distribution packages.
@@ -232,6 +271,11 @@ reproduce them are in [Comparing terminals](docs/dev/development.md#comparing-te
 21. Kitty: with `kitten @`, once `allow_remote_control` is on.
 22. Terminator: `remotinator` lists the ids of the terminals, then tells the tab and the
     window of one at a time.
+23. Ghostty: `Ctrl` + triple-click selects the output of a command, without the command,
+    to copy it as text, HTML or ANSI.
+24. Ghostty: the command palette searches for the text as typed, not fuzzily.
+25. WezTerm: some packages (Fedora, Debian, Arch) turn its shell integration on for bash
+    and zsh; otherwise you add it to your dotfiles.
 
 ## Install
 
@@ -239,10 +283,14 @@ On **Arch Linux**, install `graphene-term-bin` from the AUR
 (`paru -S graphene-term-bin` or `yay -S graphene-term-bin`). Otherwise, download a
 package from the [releases page](https://github.com/marmotz/graphene-term/releases):
 
-- **Debian, Ubuntu**: `.deb`
-- **Fedora, openSUSE, RHEL**: `.rpm`
+Linux packages exist for x86_64 and ARM64 computers.
+
+- **Debian, Ubuntu**: the signed apt repository (updates with the system), or the `.deb`
+- **Fedora, RHEL**: the signed dnf repository (updates with the system), or the `.rpm`
+- **openSUSE**: `.rpm`
 - **Any Linux**: `.AppImage` or `.tar.gz`
-- **macOS** (Apple Silicon or Intel): `.dmg`, or `.tar.gz` for the command line
+- **macOS** (Apple Silicon or Intel): `brew install --cask marmotz/tap/graphene-term` (updates
+  with `brew upgrade`), `.dmg`, or `.tar.gz` for the command line
 
 Install commands, the macOS first launch and uninstalling are in the
 [installation guide](docs/en/installation.md).

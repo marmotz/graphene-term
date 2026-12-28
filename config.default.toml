@@ -41,6 +41,20 @@
 ## Number of history lines to keep, up to 100000.
 # lines = 10000
 
+# [blocks]
+## How long a command ran, or has been running, from 1 s, in the header line of its block (true or false).
+# show_duration = true
+## The exit code of a failed command (true or false).
+# show_exit_code = true
+## When the command started, with its date before today (true or false).
+# show_start_time = true
+## A button copying the command, in the header line of the block under the pointer (true or false).
+# copy_command_button = true
+## A button copying the output, in the same place; hidden while the command runs (true or false).
+# copy_output_button = true
+## A button opening the menu of the block, in the same place; all six off: no header line (true or false).
+# menu_button = true
+
 # [cursor]
 ## Cursor shape: "block", "beam" or "underline".
 # shape = "block"
@@ -58,6 +72,12 @@
 # [selection]
 ## Characters that end a word on double-click.
 # word_separators = ",│`|\"' ()[]{}<>\t"
+
+# [clipboard]
+## Clipboard writes (OSC 52) by the active pane of the focused window: "allow", "ask" or "deny".
+# program_write = "allow"
+## Ask before pasting several lines into a program which would run each one at once (true or false).
+# confirm_paste = true
 
 # [tabs]
 ## Tab bar position: "top", "bottom", "left", "right".
@@ -117,7 +137,7 @@
 # [quick_terminal]
 ## Allow Graphene to start the quick terminal. Off, it is never launched and `graphene --quick-toggle` fails. Applies the next time Graphene starts.
 # enabled = false
-## Native global shortcut showing or hiding the quick terminal, written like a keyboard shortcut (e.g. "Ctrl+F12"); empty for none.
+## Native global shortcut showing or hiding the quick terminal, written like a keyboard shortcut (e.g. "Ctrl+F12"); empty for none. Under Wayland it goes through the desktop portal, which asks to confirm it and may use another key.
 # hotkey = ""
 ## Screen edge the quick terminal slides from: "top", "bottom", "left", "right".
 # edge = "top"
@@ -159,3 +179,9 @@
 # animated = false
 ## Turn every animation off (true or false).
 # reduced_motion = false
+
+# [ai]
+## Turn the AI assistant on (true or false). Nothing is ever sent without an action of yours.
+# enabled = false
+## Default provider: the name of one of your [ai.providers.<name>] tables, described in the guide; empty for the first one, "@last-used" for the one used last. A provider may list other models to choose in the panel ([[ai.providers.<name>.models]]).
+# provider = ""

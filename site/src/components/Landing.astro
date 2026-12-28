@@ -1,0 +1,106 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getEntry } from 'astro:content';
+import { downloadLink, guideLink } from '../landing.mjs';
+import ButtonIcon from './ButtonIcon.astro';
+import Showcase from './Showcase.astro';
+import '../styles/marketing.css';
+
+interface Props {
+  lang: string;
+}
+
+const { lang } = Astro.props;
+const entry = await getEntry('landing', lang);
+if (!entry) throw new Error(`no landing content for ${lang}`);
+const { data } = entry;
+const repository = 'https://github.com/marmotz/graphene-term';
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Graphene Term',
+    description: data.tagline,
+    // Without it, the title of the site is written twice.
+    head: [{ tag: 'title', content: 'Graphene Term' }],
+    template: 'splash',
+  }}
+>
+  <div class="landing marketing not-content">
+    <header class="hero">
+      <p class="pill">{data.note}</p>
+      <h1>{data.headline} <span>{data.headlineAccent}</span></h1>
+      <p class="lead">{data.tagline}</p>
+      <div class="actions">
+        <a class="button primary" href={downloadLink(lang)}>{data.download} <ButtonIcon name="download" /></a>
+        <a class="button" href={guideLink(lang, 'README.md')}>{data.guide} <ButtonIcon name="book" /></a>
+      </div>
+    </header>
+
+    <Showcase
+      lang={lang}
+      features={data.features}
+      labels={{
+        showcase: data.showcase,
+        learnMore: data.learnMore,
+        enlarge: data.enlarge,
+        close: data.close,
+      }}
+    />
+
+    <section class="closing">
+      <h2>{data.ctaTitle}</h2>
+      <p>{data.ctaText}</p>
+      <div class="actions">
+        <a class="button primary" href={downloadLink(lang)}>{data.download} <ButtonIcon name="download" /></a>
+        <a class="button" href={repository}>{data.source} <ButtonIcon name="out" /></a>
+      </div>
+    </section>
+  </div>
+</StarlightPage>
+
+<style>
+  .landing {
+    --glow: var(--brand);
+    display: flex;
+    flex-direction: column;
+    gap: 4rem;
+    padding-bottom: 2rem;
+  }
+  h2 {
+    font-size: clamp(1.75rem, 3.5vw, 2.25rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .closing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 1.5rem;
+    padding: 3.5rem 1.5rem;
+    background:
+      radial-gradient(30rem 16rem at 15% 0%, color-mix(in srgb, var(--brand) 22%, transparent), transparent 70%),
+      radial-gradient(30rem 16rem at 85% 100%, color-mix(in srgb, var(--brand-2) 26%, transparent), transparent 70%);
+    text-align: center;
+  }
+
+  /* The closing block rises into view where the browser can tie an animation to the scroll. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .closing {
+        animation: rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 60%;
+      }
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(2rem);
+    }
+  }
+</style>

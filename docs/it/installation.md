@@ -4,7 +4,7 @@
 
 # Installazione
 
-Graphene Term funziona su Linux (x86_64) e macOS (Apple Silicon e Intel). Installa un
+Graphene Term funziona su Linux (x86_64 e ARM64) e macOS (Apple Silicon e Intel). Installa un
 pacchetto da una versione pubblicata, o compilalo dai sorgenti.
 
 - [Arch Linux (AUR)](#arch-linux-aur)
@@ -13,6 +13,7 @@ pacchetto da una versione pubblicata, o compilalo dai sorgenti.
   - [Fedora, openSUSE, RHEL (.rpm)](#fedora-opensuse-rhel-rpm)
   - [AppImage](#appimage)
   - [Archivio Linux (.tar.gz)](#archivio-linux-targz)
+  - [macOS (Homebrew)](#macos-homebrew)
   - [macOS (.dmg)](#macos-dmg)
   - [Archivio macOS (.tar.gz)](#archivio-macos-targz)
   - [Verificare un download](#verificare-un-download)
@@ -50,11 +51,36 @@ include questi file (`<version>` è il numero di versione, come `0.1.3`):
 | macOS, Intel           | `graphene-v<version>-x86_64-apple-darwin.dmg`         |
 | macOS, riga di comando | `graphene-v<version>-<arch>-apple-darwin.tar.gz`      |
 
+I file Linux qui sopra sono quelli per i computer x86_64. Su ARM64 (`uname -m` mostra
+`aarch64`), prendi invece i file con `arm64` (`.deb`) o `aarch64` (gli altri) nel nome,
+e usa questi nomi nei comandi seguenti.
+
 I pacchetti Linux sono compilati su Ubuntu 24.04. Una distribuzione con una libreria C
 (glibc) più vecchia potrebbe non eseguirli: in tal caso
 [compila dai sorgenti](#compilare-dai-sorgenti).
 
 ### Debian, Ubuntu (.deb)
+
+Aggiungi il repository apt di Graphene Term: le nuove versioni arrivano poi con gli
+aggiornamenti del sistema (`sudo apt update && sudo apt upgrade`).
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSL https://graphene.marmotz.dev/graphene-term.asc -o /etc/apt/keyrings/graphene-term.asc
+echo "deb [signed-by=/etc/apt/keyrings/graphene-term.asc] mirror+https://graphene.marmotz.dev/apt/mirrors.txt ./" \
+  | sudo tee /etc/apt/sources.list.d/graphene-term.list
+sudo apt update
+sudo apt install graphene-term
+```
+
+Il repository contiene i pacchetti delle ultime release, per x86_64 e ARM64. apt lo
+verifica con la chiave del repository, la cui impronta è
+`B039 97CF A60C FD6F B9B9  FA66 54D4 C861 48A9 3A13`: controllala con
+`gpg --show-keys /etc/apt/keyrings/graphene-term.asc`. Il comando richiede `curl`.
+
+Per rimuovere il repository: `sudo rm /etc/apt/sources.list.d/graphene-term.list /etc/apt/keyrings/graphene-term.asc`.
+
+Per installare una sola versione senza il repository, scarica il suo `.deb`:
 
 ```bash
 sudo apt install ./graphene-term_<version>_amd64.deb
@@ -65,9 +91,31 @@ applicazioni.
 
 ### Fedora, openSUSE, RHEL (.rpm)
 
+Aggiungi il repository dnf di Graphene Term: le nuove versioni arrivano allora con gli
+aggiornamenti del sistema (`sudo dnf upgrade`).
+
 ```bash
-sudo dnf install ./graphene-term-<version>-1.x86_64.rpm      # Fedora, RHEL
-sudo zypper install ./graphene-term-<version>-1.x86_64.rpm   # openSUSE
+sudo curl -fsSL https://graphene.marmotz.dev/rpm/graphene-term.repo -o /etc/yum.repos.d/graphene-term.repo
+sudo dnf install graphene-term
+```
+
+Il repository contiene i pacchetti delle ultime release, per x86_64 e ARM64. Al primo
+utilizzo, dnf chiede di importare la chiave del repository: accettala se la sua impronta è
+`B039 97CF A60C FD6F B9B9  FA66 54D4 C861 48A9 3A13`.
+dnf controlla poi con essa i pacchetti e l'indice del repository.
+
+Per rimuovere il repository: `sudo rm /etc/yum.repos.d/graphene-term.repo`.
+
+Per installare una sola versione senza il repository, scarica il suo `.rpm`:
+
+```bash
+sudo dnf install ./graphene-term-<version>-1.x86_64.rpm
+```
+
+openSUSE non ha un repository: scarica il `.rpm` e installalo con `zypper`.
+
+```bash
+sudo zypper install ./graphene-term-<version>-1.x86_64.rpm
 ```
 
 Come il `.deb`, installa il comando `graphene` e una voce di menu.
@@ -97,6 +145,18 @@ install -Dm644 graphene.svg ~/.local/share/icons/hicolor/scalable/apps/graphene.
 ```
 
 `~/.local/bin` deve essere nel tuo `PATH` perché la voce di menu trovi `graphene`.
+
+### macOS (Homebrew)
+
+Con [Homebrew](https://brew.sh), installa il cask del tap del progetto. Sceglie la versione per il tuo Mac, Apple Silicon o Intel:
+
+```bash
+brew install --cask marmotz/tap/graphene-term
+```
+
+Mette **Graphene.app** in Applicazioni e aggiunge il comando `graphene`. Le nuove versioni arrivano poi con `brew upgrade`.
+
+L'app non è autenticata da Apple, quindi macOS ne blocca il primo avvio, di nuovo dopo ogni aggiornamento: consentilo come descritto per il [.dmg](#macos-dmg).
 
 ### macOS (.dmg)
 
@@ -138,6 +198,25 @@ Ogni versione ha anche un file `SHA256SUMS`. Nella cartella che contiene il down
 ```bash
 sha256sum --ignore-missing -c SHA256SUMS     # Linux
 shasum -a 256 --ignore-missing -c SHA256SUMS # macOS
+```
+
+I file di ogni versione hanno anche un'attestazione di provenienza, che dimostra che sono
+stati compilati dal workflow di pubblicazione di questo repository. Verificala con la
+[CLI di GitHub](https://cli.github.com), con l'accesso effettuato a un account GitHub (le
+versioni fino alla v0.9.0 non hanno attestazione):
+
+```bash
+gh attestation verify <file> --repo marmotz/graphene-term
+```
+
+I file `.rpm` delle versioni successive alla v0.9.0 sono anche firmati con la
+[chiave di repository di Graphene Term](https://raw.githubusercontent.com/marmotz/graphene-term/main/packaging/repo/graphene-term.asc), la cui impronta è
+`B039 97CF A60C FD6F B9B9  FA66 54D4 C861 48A9 3A13`. Importala una volta, poi
+verifica il pacchetto: il risultato deve indicare `signatures OK`.
+
+```bash
+sudo rpm --import https://raw.githubusercontent.com/marmotz/graphene-term/main/packaging/repo/graphene-term.asc
+rpm --checksig graphene-term-<version>-1.x86_64.rpm
 ```
 
 ## Compilare dai sorgenti
@@ -191,6 +270,7 @@ Per lavorare su Graphene stesso, vedi la
 | `.rpm`          | `sudo dnf remove graphene-term` o `sudo zypper remove graphene-term` |
 | AppImage        | eliminare il file                                               |
 | `.tar.gz`       | eliminare i file copiati                                        |
+| Homebrew        | `brew uninstall --cask graphene-term`                           |
 | `.dmg`          | spostare **Graphene.app** nel Cestino                           |
 
 Le tue impostazioni restano nella cartella di configurazione (vedi

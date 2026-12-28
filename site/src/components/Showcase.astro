@@ -1,0 +1,224 @@
+---
+import { guideLink } from '../landing.mjs';
+import FeatureIcon from './FeatureIcon.astro';
+import Screenshot from './Screenshot.astro';
+
+interface Feature {
+  id: string;
+  title: string;
+  text: string;
+  page: string;
+  screenshot: { scene: string; alt: string };
+}
+
+interface Props {
+  lang: string;
+  features: Feature[];
+  labels: { showcase: string; learnMore: string; enlarge: string; close: string };
+}
+
+const { lang, features, labels } = Astro.props;
+---
+
+<feature-showcase class="showcase" aria-label={labels.showcase}>
+  {
+    features.map((feature, index) => (
+      <>
+        <h2 class:list={['name', { active: index === 0 }]}>
+          <button type="button" aria-expanded={index === 0 ? 'true' : 'false'} aria-controls={`feature-${feature.id}`}>
+            <FeatureIcon id={feature.id} />
+            <span>{feature.title}</span>
+          </button>
+        </h2>
+        <div class:list={['panel', { active: index === 0 }]} id={`feature-${feature.id}`}>
+          <button type="button" class="zoom" aria-label={`${labels.enlarge}: ${feature.title}`}>
+            <Screenshot
+              lang={lang}
+              scene={feature.screenshot.scene}
+              alt={feature.screenshot.alt}
+              sizes="(min-width: 60rem) 50rem, 95vw"
+              eager={index === 0}
+            />
+          </button>
+          <p>{feature.text}</p>
+          <a href={guideLink(lang, feature.page)} aria-label={`${labels.learnMore}: ${feature.title}`}>
+            {labels.learnMore} →
+          </a>
+        </div>
+      </>
+    ))
+  }
+  <dialog aria-label={labels.enlarge}>
+    <button type="button" aria-label={labels.close}>×</button>
+    <img alt="" />
+  </dialog>
+</feature-showcase>
+
+<script>
+  /** How long a feature stays shown before the next one, until the visitor acts. */
+  const DELAY_MS = 6000;
+
+  class FeatureShowcase extends HTMLElement {
+    connectedCallback() {
+      const names = [...this.querySelectorAll<HTMLElement>('.name')];
+      const panels = [...this.querySelectorAll<HTMLElement>('.panel')];
+      const dialog = this.querySelector('dialog')!;
+      const large = dialog.querySelector('img')!;
+      let current = 0;
+      let timer: number | undefined;
+
+      const show = (index: number) => {
+        current = index;
+        for (const [position, name] of names.entries()) {
+          name.classList.toggle('active', position === index);
+          panels[position].classList.toggle('active', position === index);
+          name.querySelector('button')!.setAttribute('aria-expanded', String(position === index));
+        }
+      };
+      const stop = () => window.clearInterval(timer);
+
+      for (const [index, name] of names.entries()) {
+        name.querySelector('button')!.addEventListener('click', () => show(index));
+      }
+      for (const zoom of this.querySelectorAll<HTMLElement>('.zoom')) {
+        zoom.addEventListener('click', () => {
+          // One of the two themes is hidden.
+          const shown = [...zoom.querySelectorAll('img')].find((image) => image.offsetParent !== null)!;
+          large.src = shown.src;
+          large.alt = shown.alt;
+          dialog.showModal();
+        });
+      }
+      dialog.addEventListener('click', () => dialog.close());
+      this.addEventListener('pointerdown', stop, { once: true });
+      this.addEventListener('keydown', stop, { once: true });
+      this.classList.add('ready');
+
+      // Not in the accordion of a narrow screen: the page would move under the finger.
+      if (matchMedia('(min-width: 60rem) and (prefers-reduced-motion: no-preference)').matches) {
+        let paused = false;
+        this.addEventListener('pointerenter', () => (paused = true));
+        this.addEventListener('pointerleave', () => (paused = false));
+        timer = window.setInterval(() => {
+          if (!paused && !document.hidden) show((current + 1) % names.length);
+        }, DELAY_MS);
+      }
+    }
+  }
+  customElements.define('feature-showcase', FeatureShowcase);
+</script>
+
+<style>
+  .showcase {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  h2 {
+    margin: 0;
+    font-size: var(--sl-text-base);
+  }
+  .name button {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    border: 1px solid transparent;
+    border-radius: 0.75rem;
+    padding: 0.4rem 0.75rem;
+    background: none;
+    color: var(--sl-color-gray-2);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  .name button:hover {
+    color: var(--sl-color-white);
+    background: var(--sl-color-gray-6);
+  }
+  .name.active button {
+    color: var(--sl-color-white);
+    border-color: var(--brand);
+    background: var(--sl-color-gray-6);
+  }
+  .panel {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+    min-width: 0;
+    padding-block: 1rem;
+  }
+  .ready .panel:not(.active) {
+    display: none;
+  }
+  .zoom {
+    display: block;
+    width: 100%;
+    border: 0;
+    padding: 0;
+    background: none;
+    font: inherit;
+    text-align: start;
+    cursor: zoom-in;
+  }
+  .panel a {
+    color: var(--brand);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .panel a:hover {
+    text-decoration: underline;
+  }
+  @media (min-width: 60rem) {
+    .showcase.ready {
+      display: grid;
+      grid-template-columns: 17rem minmax(0, 1fr);
+      /* A row per name, then what the panel needs below them. */
+      grid-template-rows: repeat(12, auto) 1fr;
+      column-gap: 2rem;
+      row-gap: 0.25rem;
+    }
+    .ready h2 {
+      grid-column: 1;
+    }
+    .ready .panel {
+      grid-column: 2;
+      grid-row: 1 / span 13;
+      padding-block: 0;
+    }
+  }
+  dialog {
+    max-width: 96vw;
+    max-height: 96vh;
+    /* The reset of Starlight removes the margin which centers a modal dialog. */
+    margin: auto;
+    border: 0;
+    padding: 0;
+    background: none;
+    overflow: visible;
+    cursor: zoom-out;
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.85);
+  }
+  dialog img {
+    display: block;
+    max-width: 96vw;
+    max-height: 92vh;
+    width: auto;
+    height: auto;
+    border-radius: 0.5rem;
+  }
+  dialog button {
+    position: fixed;
+    top: 0.75rem;
+    right: 1rem;
+    border: 0;
+    background: none;
+    color: #fff;
+    font-size: 2rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+</style>

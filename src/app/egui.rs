@@ -6,6 +6,7 @@ use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{Key, NamedKey};
 
+use crate::input::Action;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::settings;
 use crate::terminal::layout::Rect;
@@ -86,11 +87,15 @@ pub(super) fn egui_route(kind: EventKind, state: EguiState) -> EguiRoute {
     EguiRoute { egui, window }
 }
 
-/// The area the egui frame is laid out in: the smallest rectangle holding the settings
-/// tab and the help panel, those shown. Each view is laid out in its own part of it.
-pub(super) fn egui_area(settings: Option<Rect>, help: Option<Rect>) -> Rect {
-    match (settings, help) {
-        (Some(a), Some(b)) => {
+/// The area the egui frame is laid out in: the smallest rectangle holding the views
+/// shown (the settings tab, the side panels and their tabs). Each view is laid out in its
+/// own part of it.
+pub(super) fn egui_area(views: &[Option<Rect>]) -> Rect {
+    views
+        .iter()
+        .flatten()
+        .copied()
+        .reduce(|a, b| {
             let x = a.x.min(b.x);
             let y = a.y.min(b.y);
             Rect {
@@ -99,10 +104,8 @@ pub(super) fn egui_area(settings: Option<Rect>, help: Option<Rect>) -> Rect {
                 width: (a.x + a.width).max(b.x + b.width) - x,
                 height: (a.y + a.height).max(b.y + b.height) - y,
             }
-        }
-        (Some(area), None) | (None, Some(area)) => area,
-        (None, None) => Rect::default(),
-    }
+        })
+        .unwrap_or_default()
 }
 
 impl Session {
@@ -123,12 +126,20 @@ impl Session {
         ));
     }
 
+    /// Hands the egui layer an event made by a shortcut of the window.
+    pub(super) fn egui_push(&mut self, event: egui::Event) {
+        if let Some(layer) = self.egui.as_mut() {
+            layer.push_event(event);
+        }
+    }
+
     /// Drops the egui layer, with its GPU resources, once none of its views is shown:
     /// also the export window replaced by another box.
     pub(super) fn drop_unused_egui(&mut self) {
         if self.egui.is_some()
             && !self.settings_shown()
             && !self.help.is_open()
+            && !self.assistant.panel.is_open()
             && !self.export_open()
         {
             self.egui = None;
@@ -154,8 +165,28 @@ impl Session {
             return false;
         }
         if let Some(action) = self.settings_shortcut(event) {
-            self.run_action(action, event_loop);
+            self.run_from_settings(action, event_loop);
             return false;
+        }
+        match self.assistant_key(event) {
+            Some(HelpKey::Close) => {
+                self.unfocus_assistant();
+                return false;
+            }
+            // Copy and paste act on the question field, not on the terminal.
+            Some(HelpKey::Shortcut(Action::Copy)) => {
+                self.egui_push(egui::Event::Copy);
+                return false;
+            }
+            Some(HelpKey::Shortcut(Action::Paste)) => {
+                self.paste_in_assistant();
+                return false;
+            }
+            Some(HelpKey::Shortcut(action)) if !self.settings_shown() => {
+                self.run_action(action, event_loop);
+                return false;
+            }
+            _ => {}
         }
         match self.help_key(event) {
             Some(HelpKey::Close) => {
@@ -170,6 +201,7 @@ impl Session {
             _ => {}
         }
         self.help_press(event);
+        self.assistant_press(event);
         let Some(layer) = self.egui.as_ref() else {
             return true;
         };
@@ -180,8 +212,12 @@ impl Session {
             overlay: self.overlay.is_some() && !export,
             over_egui: export
                 || (self.settings_shown() && self.settings_area().contains(x, y))
-                || self.over_help(x, y),
-            keyboard: export || self.settings_shown() || self.help.focused || layer.has_focus(),
+                || self.over_side(x, y),
+            keyboard: export
+                || self.settings_shown()
+                || self.help.focused
+                || self.assistant.panel.focused
+                || layer.has_focus(),
         };
         let route = egui_route(EventKind::of(event), state);
         if route.egui {
@@ -228,153 +264,4 @@ fn is_key_release(event: &WindowEvent) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const ALL: [EventKind; 6] = [
-        EventKind::Keyboard,
-        EventKind::Press,
-        EventKind::Wheel,
-        EventKind::Redraw,
-        EventKind::Close,
-        EventKind::Other,
-    ];
-
-    fn route(egui: bool, window: bool) -> EguiRoute {
-        EguiRoute { egui, window }
-    }
-
-    fn state(overlay: bool, over_egui: bool, keyboard: bool) -> EguiState {
-        EguiState {
-            overlay,
-            over_egui,
-            keyboard,
-        }
-    }
-
-    #[test]
-    fn egui_takes_the_keyboard_when_it_has_it_and_no_overlay_is_open() {
-        assert_eq!(
-            egui_route(EventKind::Keyboard, state(false, false, true)),
-            route(true, false)
-        );
-        // Over the tab bar too: the keyboard does not follow the mouse.
-        assert_eq!(
-            egui_route(EventKind::Keyboard, state(false, true, true)),
-            route(true, false)
-        );
-        assert_eq!(
-            egui_route(EventKind::Keyboard, state(true, true, true)),
-            route(false, true)
-        );
-        // An unfocused egui view leaves the keyboard to the active pane.
-        assert_eq!(
-            egui_route(EventKind::Keyboard, state(false, true, false)),
-            route(false, true)
-        );
-    }
-
-    #[test]
-    fn presses_and_the_wheel_go_to_egui_over_its_area_unless_an_overlay_is_open() {
-        for kind in [EventKind::Press, EventKind::Wheel] {
-            assert_eq!(
-                egui_route(kind, state(false, true, true)),
-                route(true, false)
-            );
-            // Over the tab bar or the banner.
-            assert_eq!(
-                egui_route(kind, state(false, false, true)),
-                route(false, true)
-            );
-            assert_eq!(
-                egui_route(kind, state(true, true, true)),
-                route(false, true)
-            );
-            // The keyboard does not decide where the mouse goes.
-            assert_eq!(
-                egui_route(kind, state(false, true, false)),
-                route(true, false)
-            );
-        }
-    }
-
-    #[test]
-    fn the_window_draws_and_closes_alone() {
-        for kind in [EventKind::Redraw, EventKind::Close] {
-            assert_eq!(
-                egui_route(kind, state(false, true, true)),
-                route(false, true)
-            );
-        }
-    }
-
-    #[test]
-    fn moves_releases_and_window_changes_go_to_both() {
-        assert_eq!(
-            egui_route(EventKind::Other, state(false, false, true)),
-            route(true, true)
-        );
-        assert_eq!(
-            egui_route(EventKind::Other, state(true, true, false)),
-            route(true, true)
-        );
-    }
-
-    #[test]
-    fn every_event_reaches_someone() {
-        for kind in ALL {
-            for overlay in [false, true] {
-                for over_egui in [false, true] {
-                    for keyboard in [false, true] {
-                        let route = egui_route(kind, state(overlay, over_egui, keyboard));
-                        assert!(route.egui || route.window, "{kind:?}");
-                    }
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn the_egui_frame_holds_the_settings_tab_and_the_help_panel() {
-        let settings = Rect {
-            x: 0.0,
-            y: 70.0,
-            width: 1200.0,
-            height: 830.0,
-        };
-        let help = Rect {
-            x: 1200.0,
-            y: 30.0,
-            width: 400.0,
-            height: 870.0,
-        };
-        assert_eq!(egui_area(Some(settings), None), settings);
-        assert_eq!(egui_area(None, Some(help)), help);
-        assert_eq!(
-            egui_area(Some(settings), Some(help)),
-            Rect {
-                x: 0.0,
-                y: 30.0,
-                width: 1600.0,
-                height: 870.0,
-            }
-        );
-    }
-
-    #[test]
-    fn events_are_sorted_by_kind() {
-        assert_eq!(
-            EventKind::of(&WindowEvent::RedrawRequested),
-            EventKind::Redraw
-        );
-        assert_eq!(
-            EventKind::of(&WindowEvent::CloseRequested),
-            EventKind::Close
-        );
-        assert_eq!(
-            EventKind::of(&WindowEvent::Ime(winit::event::Ime::Enabled)),
-            EventKind::Keyboard
-        );
-        assert_eq!(EventKind::of(&WindowEvent::Focused(true)), EventKind::Other);
-    }
-}
+mod tests;

@@ -8,9 +8,12 @@ Con zsh, bash o fish, Graphene agrupa cada comando y su salida en un **bloque**:
 tarjeta con una barra de color que indica si el comando tuvo éxito, y que puede
 seleccionar, copiar y plegar.
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 - [Integración con el shell](#integración-con-el-shell)
 - [Sesiones SSH](#sesiones-ssh)
 - [Bloques](#bloques)
+- [Línea de cabecera](#línea-de-cabecera)
 - [Seleccionar un bloque](#seleccionar-un-bloque)
 - [Copiar un comando o su salida](#copiar-un-comando-o-su-salida)
 - [Plegado](#plegado)
@@ -53,7 +56,8 @@ host. Un `ssh` iniciado desde el host también conserva la integración.
 - **En el host**: el shell de inicio de sesión debe ser zsh, bash o fish, y `base64`
   debe estar disponible. El shell se inicia como shell de inicio de sesión.
 - **Etiqueta del host**: un bloque ejecutado en un host muestra `usuario@host` a la
-  derecha de su primera línea, salvo que el comando llegue hasta allí. Los títulos del
+  derecha de su [línea de cabecera](#línea-de-cabecera), o de su primera línea sin
+  ella, salvo que el comando llegue hasta allí. Los títulos del
   panel y de la pestaña pasan a ser `usuario@host:directorio`, salvo que un programa
   ponga su propio título.
 - **Sin bloques**: con otro shell (sh, ash, nushell...), sin `base64`, o cuando no se
@@ -82,6 +86,9 @@ El diálogo ofrece **Guardar en caché** (`Enter`), **Sin dejar rastro** y **Des
 y recuerda la elección en la configuración. `Escape` conecta sin integración y no
 recuerda nada.
 
+Cuando el `ssh` se ha iniciado desde un host, una línea bajo el título lo indica:
+**Solicitado desde user@host**.
+
 ## Bloques
 
 Cada bloque es una tarjeta que contiene el prompt y el comando que escribió, y luego su
@@ -100,14 +107,52 @@ inferior de su tarjeta.
 Los programas a pantalla completa (`vim`, `htop`, `less`...) funcionan como de
 costumbre; su pantalla no se divide en bloques.
 
+## Línea de cabecera
+
+Encima del comando, cada bloque que ejecuta o ha ejecutado uno tiene una línea de
+cabecera. Un prompt vacío y una línea abandonada con `Ctrl+C` no la tienen.
+
+| Elemento         | Se muestra                                                       |
+|------------------|------------------------------------------------------------------|
+| Código de salida | Cuando el comando ha fallado, como `✗ 1`, a la izquierda         |
+| Duración         | Cuando ha durado 1 s o más, como `42 s` o `2 min 13 s`; avanza mientras el comando se ejecuta |
+| Hora de inicio   | Cuándo empezó el comando, tras la duración, como `14:32`, con la fecha si no fue hoy |
+
+El galón de plegado, el icono y el nombre del [marcador](#marcadores) y el
+[host](#sesiones-ssh) de un bloque remoto están a la derecha de esta línea. Cuando la
+ventana es demasiado estrecha, primero se omite la hora de inicio, después la duración, y
+queda el código de salida. Un bloque más alto que la ventana mantiene a la vista su línea
+de cabecera y su comando mientras se desplaza su salida.
+
+Mientras el puntero está sobre un bloque, también aparecen botones a la derecha de esta
+línea, cada uno con su descripción emergente:
+
+| Botón                             | Qué hace                                             |
+|-----------------------------------|------------------------------------------------------|
+| **Copiar el comando del bloque**  | Copia el comando de este bloque                      |
+| **Copiar la salida del bloque**   | Copia la salida de este bloque; no aparece mientras el comando se ejecuta, ni con un comando sin salida |
+| **Menú del bloque** (`⋯`)         | Abre bajo el botón solo las acciones de este bloque; el clic derecho ofrece además las del panel |
+
+Los botones de copia toman solo este bloque, sea cual sea la selección.
+
+La hora de inicio la da el shell, así que sigue ahí cuando se recupera una ventana; en un
+host remoto sigue el reloj de ese host. Sin ella (Bash anterior a 4.2), Graphene usa su
+propio reloj, y un comando que sigue en ejecución en una ventana recuperada no muestra duración.
+
+Cada elemento tiene un interruptor en la sección **Bloques** de la
+[pestaña de ajustes](configuration.md#pestaña-de-ajustes), y en la
+[sección `[blocks]`](configuration.md#blocks) de la configuración. Con todos
+desactivados, la línea de cabecera desaparece, y el galón, el marcador y el host están
+en la primera línea del comando.
+
 ## Seleccionar un bloque
 
-| Hacer esto                             | Con                                                 |
-|----------------------------------------|-----------------------------------------------------|
-| Seleccionar un bloque                  | Clic en su barra de estado                          |
-| Seleccionar un rango de bloques        | `Shift` + clic en una barra de estado               |
-| Añadir o quitar un bloque              | `Ctrl` + clic en una barra de estado                |
-| Seleccionar el bloque anterior / siguiente | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`     |
+| Hacer esto                                 | Con                                                   |
+|--------------------------------------------|-------------------------------------------------------|
+| Seleccionar un bloque                      | Clic en su barra de estado                            |
+| Seleccionar un rango de bloques            | `Shift` + clic en una barra de estado                 |
+| Añadir o quitar un bloque                  | `Ctrl` + clic (`Cmd` en macOS) en una barra de estado |
+| Seleccionar el bloque anterior / siguiente | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`           |
 
 El bloque actual, el último del panel (el comando en ejecución o el prompt que espera
 una entrada), también se puede seleccionar: `Ctrl+Shift+PageDown` va a él desde el
@@ -117,7 +162,7 @@ comando se ejecuta, se puede copiar su comando, pero su salida solo cuando el co
 ha terminado. En el prompt, no tiene nada que copiar.
 
 `Shift` + clic selecciona todos los bloques desde el último en el que se hizo clic (sin
-`Shift`) hasta este. `Ctrl` + clic añade un bloque a la selección, o lo quita. Un clic
+`Shift`) hasta este. `Ctrl` + clic (`Cmd` en macOS) añade un bloque a la selección, o lo quita. Un clic
 simple vuelve a un solo bloque, igual que un atajo de navegación, que parte del último
 bloque en el que se hizo clic.
 
@@ -135,8 +180,12 @@ bloque.
 | El comando del bloque                  | `Ctrl+Shift+Alt+C`, o **Copiar el comando del bloque** en el menú del clic derecho |
 | La salida del bloque                   | `Ctrl+Shift+Alt+O`, o **Copiar la salida del bloque** en el menú del clic derecho |
 
+Los [botones de la línea de cabecera](#línea-de-cabecera) también los copian, con el ratón.
+
 El texto va al portapapeles, limpiado como cualquier copia (consulte
 [Selección y portapapeles](selection-and-clipboard.md#qué-se-copia)).
+
+Se puede preguntar al asistente por un bloque: vea [Desde un bloque](assistant.md#desde-un-bloque).
 
 ## Exportar bloques
 
@@ -323,7 +372,7 @@ abierta se une a las coincidencias sin mover la vista. `Escape` deja la vista en
 última coincidencia mostrada.
 
 **El campo.** `Left` / `Right`, `Home` / `End`, `Backspace`, `Delete` y
-`Ctrl+Backspace` (borrar una palabra) editan el texto; `Ctrl+Shift+V` pega, con los
+`Ctrl+Backspace` (borrar una palabra; `Alt+Backspace` en macOS) editan el texto; `Ctrl+Shift+V` pega, con los
 saltos de línea convertidos en espacios. Mientras la barra tiene el teclado, nada de lo
 que escriba va al shell, pero los demás atajos de Graphene siguen funcionando. Un panel
 estrecho oculta primero los selectores, luego los interruptores.

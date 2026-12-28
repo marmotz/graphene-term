@@ -2,23 +2,30 @@
 //! `[keybindings]` section of the configuration on top of it, the lookup of a key event
 //! and the label of a shortcut.
 //!
-//! A shortcut is written as modifiers (`Ctrl`, `Shift`, `Alt`, `Super`) joined with `+`,
+//! A shortcut is written as modifiers (`Ctrl`, `Shift`, `Alt`, `Super` or its alias
+//! `Cmd`) joined with `+`,
 //! then a key: a winit `NamedKey` name (`PageUp`, `F5`, `Insert`...) or one character.
 //! Letters are matched case-insensitively. For other characters `Shift` is ignored,
 //! because the layout already used it to produce the character (`Ctrl++`). Digits bound
-//! with `Alt` or with `Ctrl+Shift` are matched on the physical digit row, so `Alt+1` and
+//! with `Alt`, `Super` or `Ctrl+Shift` are matched on the physical digit row, so `Alt+1` and
 //! `Ctrl+Shift+0` work on AZERTY; with `Ctrl+Shift` the keypad digits count too. A `Ctrl` digit not typed by its key (AZERTY) falls
 //! back to that physical key, so `Ctrl+0` stays apart from `Ctrl+Shift+0` there too.
+//!
+//! The default table depends on the [`Platform`]: `Ctrl` on Linux, `Cmd` on macOS.
 
+use crate::i18n::ActionMsg;
 use std::collections::{BTreeMap, HashMap};
 
 use winit::keyboard::{
     Key, KeyCode, KeyLocation, ModifiersState, NamedKey, NativeKeyCode, PhysicalKey,
 };
 
-use crate::i18n::{self, ConfigMsg, Direction, Lang, Msg, UiText, ValueError};
+use crate::config::Config;
+use crate::i18n::{self, ConfigMsg, Direction, ErrorMsg, Lang, Msg, UiText, ValueError};
 use crate::input::Action;
 use crate::input::keyboard_protocol::{KeyEventKind, KeyInput};
+use crate::input::physical_keys::physical_letter;
+use crate::input::platform::Platform;
 
 /// Action name that removes a shortcut, so its key goes to the shell.
 pub const NONE_ACTION: &str = "none";
@@ -95,7 +102,7 @@ const NAMED_KEYS: &[(&str, NamedKey)] = &[
     ("F24", NamedKey::F24),
 ];
 
-/// The built-in shortcuts. For an action with several, the first is the one the
+/// The built-in shortcuts of Linux. For an action with several, the first is the one the
 /// command palette shows.
 const DEFAULTS: &[(&str, Action)] = &[
     ("Ctrl+Shift+C", Action::Copy),
@@ -149,6 +156,9 @@ const DEFAULTS: &[(&str, Action)] = &[
     ("Ctrl+Shift+Tab", Action::PreviousPane),
     ("Ctrl+Shift+X", Action::ToggleZoom),
     ("Ctrl+Shift+B", Action::ToggleBroadcastAll),
+    ("Ctrl+Shift+N", Action::NewWindow),
+    ("F11", Action::ToggleFullscreen),
+    ("Ctrl+Alt+U", Action::ReopenClosed),
     ("Ctrl+Shift+T", Action::NewTab),
     ("Ctrl+Alt+W", Action::CloseTab),
     ("Ctrl+PageDown", Action::NextTab),
@@ -169,15 +179,108 @@ const DEFAULTS: &[(&str, Action)] = &[
     // Not `F1` alone: a shortcut comes before the program, and htop or Midnight
     // Commander use it.
     ("Ctrl+Shift+F1", Action::ToggleHelp),
+    ("Ctrl+Shift+A", Action::ToggleAssistant),
     // `Ctrl+Shift+?` as typed: Shift is dropped for a symbol, so the key typing `?`
     // with `Ctrl` (`Shift+/` in QWERTY, `Shift+,` in AZERTY).
     ("Ctrl+?", Action::ShowShortcuts),
     ("Ctrl+Shift+Q", Action::Quit),
 ];
 
-/// Built-in key/action pairs, in the order shown in the default configuration.
-pub(crate) fn defaults() -> impl Iterator<Item = (&'static str, Action)> + Clone {
-    DEFAULTS.iter().copied()
+/// The built-in shortcuts of macOS, ordered as [`DEFAULTS`].
+const MAC_DEFAULTS: &[(&str, Action)] = &[
+    ("Cmd+C", Action::Copy),
+    ("Copy", Action::Copy),
+    ("Cmd+V", Action::Paste),
+    ("Shift+Insert", Action::Paste),
+    ("Paste", Action::Paste),
+    ("Shift+PageUp", Action::ScrollPageUp),
+    ("Shift+PageDown", Action::ScrollPageDown),
+    ("Shift+Home", Action::ScrollToTop),
+    ("Shift+End", Action::ScrollToBottom),
+    ("Cmd+=", Action::FontSizeIncrease),
+    ("Cmd++", Action::FontSizeIncrease),
+    ("Cmd+-", Action::FontSizeDecrease),
+    ("Cmd+_", Action::FontSizeDecrease),
+    ("Cmd+0", Action::FontSizeReset),
+    ("Cmd+Shift+0", Action::FontSizeResetAll),
+    ("Cmd+Shift+Up", Action::PreviousBlock),
+    ("Cmd+Shift+Down", Action::NextBlock),
+    ("Cmd+Alt+C", Action::CopyCommand),
+    ("Cmd+Alt+O", Action::CopyOutput),
+    ("Cmd+Alt+S", Action::ExportBlock),
+    ("Cmd+Shift+Z", Action::ToggleFold),
+    ("Cmd+Alt+Z", Action::ToggleFoldAll),
+    ("Cmd+Shift+M", Action::ToggleBookmark),
+    ("Cmd+Shift+J", Action::ToggleStructuredView),
+    ("Cmd+Shift+Alt+Up", Action::PreviousBookmark),
+    ("Cmd+Shift+Alt+Down", Action::NextBookmark),
+    ("Cmd+Alt+B", Action::ListBookmarks),
+    ("Cmd+F", Action::OpenSearch),
+    ("Cmd+Shift+Space", Action::Hints),
+    ("Cmd+D", Action::SplitRight),
+    ("Cmd+Shift+D", Action::SplitDown),
+    ("Cmd+W", Action::ClosePane),
+    ("Cmd+Alt+Left", Action::FocusPane(Direction::Left)),
+    ("Cmd+Alt+Right", Action::FocusPane(Direction::Right)),
+    ("Cmd+Alt+Up", Action::FocusPane(Direction::Up)),
+    ("Cmd+Alt+Down", Action::FocusPane(Direction::Down)),
+    // `Ctrl+Cmd` arrows and `Ctrl+Tab` follow iTerm2 and the Mac tabs.
+    ("Ctrl+Cmd+Left", Action::ResizePane(Direction::Left)),
+    ("Ctrl+Cmd+Right", Action::ResizePane(Direction::Right)),
+    ("Ctrl+Cmd+Up", Action::ResizePane(Direction::Up)),
+    ("Ctrl+Cmd+Down", Action::ResizePane(Direction::Down)),
+    ("Cmd+]", Action::NextPane),
+    ("Cmd+[", Action::PreviousPane),
+    ("Cmd+Shift+Enter", Action::ToggleZoom),
+    ("Cmd+Alt+I", Action::ToggleBroadcastAll),
+    ("Cmd+N", Action::NewWindow),
+    ("Ctrl+Cmd+F", Action::ToggleFullscreen),
+    ("Cmd+Shift+T", Action::ReopenClosed),
+    ("Cmd+T", Action::NewTab),
+    ("Cmd+Alt+W", Action::CloseTab),
+    // `Cmd+Shift+]` and `Cmd+Shift+[`, as typed: Shift is dropped for a symbol.
+    ("Cmd+}", Action::NextTab),
+    ("Ctrl+Tab", Action::NextTab),
+    ("Cmd+{", Action::PreviousTab),
+    ("Ctrl+Shift+Tab", Action::PreviousTab),
+    ("Cmd+1", Action::GoToTab(1)),
+    ("Cmd+2", Action::GoToTab(2)),
+    ("Cmd+3", Action::GoToTab(3)),
+    ("Cmd+4", Action::GoToTab(4)),
+    ("Cmd+5", Action::GoToTab(5)),
+    ("Cmd+6", Action::GoToTab(6)),
+    ("Cmd+7", Action::GoToTab(7)),
+    ("Cmd+8", Action::GoToTab(8)),
+    ("Cmd+9", Action::GoToTab(9)),
+    ("Cmd+Shift+P", Action::CommandPalette),
+    ("Cmd+Shift+S", Action::Snippets),
+    ("Cmd+,", Action::OpenSettings),
+    ("Cmd+Shift+F1", Action::ToggleHelp),
+    ("Cmd+Shift+A", Action::ToggleAssistant),
+    ("Cmd+?", Action::ShowShortcuts),
+    ("Cmd+Q", Action::Quit),
+];
+
+/// The symbols of the modifiers on macOS, in the order Apple writes them.
+pub(crate) const MAC_MODIFIER_SYMBOLS: [(ModifiersState, char); 4] = [
+    (ModifiersState::CONTROL, '⌃'),
+    (ModifiersState::ALT, '⌥'),
+    (ModifiersState::SHIFT, '⇧'),
+    (ModifiersState::SUPER, '⌘'),
+];
+
+/// The built-in table of `platform`.
+fn default_table(platform: Platform) -> &'static [(&'static str, Action)] {
+    match platform {
+        Platform::Linux => DEFAULTS,
+        Platform::Mac => MAC_DEFAULTS,
+    }
+}
+
+/// Built-in key/action pairs of `platform`, in the order shown in the default
+/// configuration.
+pub(crate) fn defaults(platform: Platform) -> impl Iterator<Item = (&'static str, Action)> + Clone {
+    default_table(platform).iter().copied()
 }
 
 impl Shortcut {
@@ -212,7 +315,7 @@ impl Shortcut {
                     "ctrl" | "control" => ModifiersState::CONTROL,
                     "shift" => ModifiersState::SHIFT,
                     "alt" => ModifiersState::ALT,
-                    "super" => ModifiersState::SUPER,
+                    "super" | "cmd" => ModifiersState::SUPER,
                     _ => {
                         return Err(ValueError::UnknownModifier {
                             modifier: part.to_owned(),
@@ -239,8 +342,8 @@ impl Shortcut {
         Ok(Shortcut { key, mods })
     }
 
-    /// The shortcut of a character key: a letter lowercased, a digit with `Alt` or
-    /// `Ctrl+Shift` on its physical key, any other character without `Shift`.
+    /// The shortcut of a character key: a letter lowercased, a digit with `Alt`, `Super`
+    /// or `Ctrl+Shift` on its physical key, any other character without `Shift`.
     fn character(c: char, mods: ModifiersState) -> Shortcut {
         if c.is_alphabetic() {
             let lower = c.to_lowercase().next().unwrap_or(c);
@@ -346,20 +449,31 @@ impl Shortcut {
         }
     }
 
-    /// The shortcut as the command palette shows it (`Ctrl+Shift+C`).
-    pub fn label(self) -> String {
-        let mut label = String::new();
-        for (flag, name) in [
-            (ModifiersState::CONTROL, "Ctrl"),
-            (ModifiersState::SHIFT, "Shift"),
-            (ModifiersState::ALT, "Alt"),
-            (ModifiersState::SUPER, "Super"),
-        ] {
-            if self.mods.contains(flag) {
-                label.push_str(name);
-                label.push('+');
-            }
+    /// The shortcut as the interface shows it on `platform`: on macOS the modifier
+    /// symbols in the order Apple writes them, without separator, and the arrows
+    /// (`⇧⌘T`, `⌥⌘←`); elsewhere the file form ([`Self::label_on`]). The file is never
+    /// written with this form.
+    pub fn display_on(self, platform: Platform) -> String {
+        if platform != Platform::Mac {
+            return self.label_on(platform);
         }
+        let mut shown: String = MAC_MODIFIER_SYMBOLS
+            .iter()
+            .filter(|&&(flag, _)| self.mods.contains(flag))
+            .map(|&(_, symbol)| symbol)
+            .collect();
+        match self.key {
+            KeyId::Named(NamedKey::ArrowLeft) => shown.push('←'),
+            KeyId::Named(NamedKey::ArrowRight) => shown.push('→'),
+            KeyId::Named(NamedKey::ArrowUp) => shown.push('↑'),
+            KeyId::Named(NamedKey::ArrowDown) => shown.push('↓'),
+            _ => self.push_key_name(&mut shown),
+        }
+        shown
+    }
+
+    /// Appends the name of the key, without its modifiers, to `label`.
+    fn push_key_name(self, label: &mut String) {
         match self.key {
             KeyId::Char(c) => label.extend(c.to_uppercase()),
             KeyId::Digit(digit) => label.push_str(&digit.to_string()),
@@ -371,6 +485,31 @@ impl Shortcut {
                 label.push_str(name);
             }
         }
+    }
+
+    /// The shortcut as the file writes it on this platform (`Ctrl+Shift+C`).
+    pub fn label(self) -> String {
+        self.label_on(Platform::current())
+    }
+
+    /// The shortcut as the file writes it on `platform`: the `Super` modifier is `Cmd`,
+    /// written first, on macOS.
+    pub fn label_on(self, platform: Platform) -> String {
+        let ctrl = (ModifiersState::CONTROL, "Ctrl");
+        let shift = (ModifiersState::SHIFT, "Shift");
+        let alt = (ModifiersState::ALT, "Alt");
+        let names = match platform {
+            Platform::Linux => [ctrl, shift, alt, (ModifiersState::SUPER, "Super")],
+            Platform::Mac => [ctrl, (ModifiersState::SUPER, "Cmd"), shift, alt],
+        };
+        let mut label = String::new();
+        for (flag, name) in names {
+            if self.mods.contains(flag) {
+                label.push_str(name);
+                label.push('+');
+            }
+        }
+        self.push_key_name(&mut label);
         label
     }
 }
@@ -411,9 +550,15 @@ impl KeySequence {
         &self.0
     }
 
-    /// The sequence as the file writes it and the palette shows it (`Ctrl+A V`).
-    pub fn label(&self) -> String {
-        let labels: Vec<String> = self.0.iter().map(|key| key.label()).collect();
+    /// [`Shortcut::display_on`] each key of the sequence.
+    pub fn display_on(&self, platform: Platform) -> String {
+        let shown: Vec<String> = self.0.iter().map(|key| key.display_on(platform)).collect();
+        shown.join(" ")
+    }
+
+    /// The sequence as the file writes it on `platform` (`Ctrl+A V`).
+    pub fn label_on(&self, platform: Platform) -> String {
+        let labels: Vec<String> = self.0.iter().map(|key| key.label_on(platform)).collect();
         labels.join(" ")
     }
 }
@@ -631,8 +776,8 @@ impl Binding {
     pub fn label(&self) -> Msg {
         match self {
             Self::Action(action) => action.label(),
-            Self::Launch(Launch::SaveLayout) => Msg::SaveAsLayout,
-            Self::Launch(launch) => Msg::Launch(launch.clone()),
+            Self::Launch(Launch::SaveLayout) => Msg::Action(ActionMsg::SaveAsLayout),
+            Self::Launch(launch) => Msg::Action(ActionMsg::Launch(launch.clone())),
         }
     }
 }
@@ -649,9 +794,9 @@ impl From<Launch> for Binding {
     }
 }
 
-/// The action `shortcut` is bound to by default, if any.
-pub fn default_action(shortcut: Shortcut) -> Option<Action> {
-    DEFAULTS
+/// The action `shortcut` is bound to by default on `platform`, if any.
+pub fn default_action(platform: Platform, shortcut: Shortcut) -> Option<Action> {
+    default_table(platform)
         .iter()
         .find(|(keys, _)| Shortcut::parse(keys).ok() == Some(shortcut))
         .map(|&(_, action)| action)
@@ -754,6 +899,18 @@ enum Node {
     Branch(HashMap<Shortcut, Node>),
 }
 
+/// Removes from `tree` the shortcuts and sequences running an action of the assistant.
+fn unbind_assistant(tree: &mut HashMap<Shortcut, Node>) {
+    tree.retain(|_, node| match node {
+        Node::Leaf(Command::Binding(Binding::Action(action))) => !action.is_assistant(),
+        Node::Leaf(_) => true,
+        Node::Branch(branch) => {
+            unbind_assistant(branch);
+            !branch.is_empty()
+        }
+    });
+}
+
 /// Binds `keys` in `tree`; `Err` with the sequence that is both a shortcut and the
 /// start of another one.
 fn insert(
@@ -821,6 +978,10 @@ pub struct Keybindings {
     /// the first of them still bound to it.
     order: Vec<KeySequence>,
     modes: Vec<Mode>,
+    /// The assistant is off: see [`Self::without_assistant`].
+    no_assistant: bool,
+    /// Whose defaults the table starts from, and whose names its labels use.
+    platform: Platform,
 }
 
 impl Default for Keybindings {
@@ -838,28 +999,69 @@ impl Keybindings {
         Self::with_modes(config, &ModeTables::new())
     }
 
+    /// The keys of a window: those of `config`, without the assistant while it is off.
+    pub fn for_window(config: &Config) -> Self {
+        let keys = Self::with_modes(&config.keybindings, &config.modes);
+        if config.ai.enabled {
+            keys
+        } else {
+            keys.without_assistant()
+        }
+    }
+
+    /// Unbinds the actions of the assistant, so that their keys reach the program, and
+    /// leaves them out of [`Self::rows`].
+    fn without_assistant(mut self) -> Self {
+        unbind_assistant(&mut self.tree);
+        self.no_assistant = true;
+        self
+    }
+
     /// [`Self::new`] with the `[modes.*]` tables. An invalid entry (already reported by
     /// the configuration) is skipped.
     pub fn with_modes(config: &BTreeMap<String, String>, modes: &ModeTables) -> Self {
-        let (keybindings, rejected) = Self::build(config, modes);
+        Self::for_platform(Platform::current(), config, modes)
+    }
+
+    /// [`Self::with_modes`] over the defaults of `platform`.
+    pub fn for_platform(
+        platform: Platform,
+        config: &BTreeMap<String, String>,
+        modes: &ModeTables,
+    ) -> Self {
+        let (keybindings, rejected) = Self::build_for(platform, config, modes);
         for Rejected { path, reason } in rejected {
             let segments: Vec<&str> = path.iter().map(String::as_str).collect();
             log::warn!(
                 "keybinding skipped: {}",
                 i18n::text(
                     Lang::EnUs,
-                    &Msg::Config(ConfigMsg::InvalidValue {
+                    &Msg::Error(ErrorMsg::Config(ConfigMsg::InvalidValue {
                         path: crate::config::key_path(&segments),
                         reason,
-                    })
+                    }))
                 )
             );
         }
         keybindings
     }
 
+    /// The platform whose defaults the table holds.
+    pub fn platform(&self) -> Platform {
+        self.platform
+    }
+
     /// The table of the configuration, and the entries it refuses.
     pub fn build(config: &BTreeMap<String, String>, modes: &ModeTables) -> (Self, Vec<Rejected>) {
+        Self::build_for(Platform::current(), config, modes)
+    }
+
+    /// [`Self::build`] over the defaults of `platform`.
+    fn build_for(
+        platform: Platform,
+        config: &BTreeMap<String, String>,
+        modes: &ModeTables,
+    ) -> (Self, Vec<Rejected>) {
         let mut rejected = Vec::new();
         let mut table = Self {
             tree: HashMap::new(),
@@ -868,6 +1070,8 @@ impl Keybindings {
                 .iter()
                 .map(|&(name, _)| Mode::new(name, true))
                 .collect(),
+            no_assistant: false,
+            platform,
         };
         for name in modes.keys() {
             if !is_mode_name(name) {
@@ -881,7 +1085,7 @@ impl Keybindings {
         }
 
         let mut defaults = Vec::new();
-        for &(keys, action) in DEFAULTS {
+        for &(keys, action) in default_table(platform) {
             #[expect(
                 clippy::expect_used,
                 reason = "the default shortcuts are constants, all parsed by the tests"
@@ -914,7 +1118,7 @@ impl Keybindings {
             };
             let result = table.command(target).and_then(|command| {
                 insert(&mut table.tree, sequence.keys(), command)
-                    .map_err(|prefix| ValueError::SequencePrefix(prefix.label()))
+                    .map_err(|prefix| ValueError::SequencePrefix(prefix.label_on(platform)))
             });
             match result {
                 Ok(()) => configured.push(sequence),
@@ -1070,7 +1274,10 @@ impl Keybindings {
                     return None;
                 };
                 seen.push(rest);
-                let keys: Vec<String> = rest.iter().map(|key| key.label()).collect();
+                let keys: Vec<String> = rest
+                    .iter()
+                    .map(|key| key.display_on(self.platform))
+                    .collect();
                 Some((keys.join(" "), command))
             })
             .collect()
@@ -1156,7 +1363,7 @@ impl Keybindings {
         self.order
             .iter()
             .find(|sequence| self.bound_command(sequence) == Some(&target))
-            .map(KeySequence::label)
+            .map(|sequence| sequence.display_on(self.platform))
     }
 
     /// The sequences bound to `action`, each once: its defaults still bound, then the
@@ -1164,9 +1371,8 @@ impl Keybindings {
     pub fn shortcuts(&self, binding: impl Into<Binding>) -> Vec<KeySequence> {
         let binding = binding.into();
         let default = |sequence: &KeySequence| match sequence.keys() {
-            &[shortcut] => {
-                default_action(shortcut).is_some_and(|action| Binding::Action(action) == binding)
-            }
+            &[shortcut] => default_action(self.platform, shortcut)
+                .is_some_and(|action| Binding::Action(action) == binding),
             _ => false,
         };
         let mut shortcuts: Vec<KeySequence> = Vec::new();
@@ -1188,6 +1394,7 @@ impl Keybindings {
             .into_iter()
             .chain([Action::CommandPalette, Action::Snippets])
             .chain((1..=9).map(Action::GoToTab))
+            .filter(|action| !(self.no_assistant && action.is_assistant()))
             .collect();
         for sequence in &self.order {
             if let Some(&Binding::Action(action)) = self.leaf(sequence)
@@ -1275,7 +1482,7 @@ impl Keybindings {
         self.order
             .iter()
             .find(|sequence| self.leaf(sequence) == Some(&binding))
-            .map(KeySequence::label)
+            .map(|sequence| sequence.display_on(self.platform))
     }
 }
 
@@ -1290,10 +1497,10 @@ impl Mode {
     /// The name shown to the user: translated for a mode shipped with Graphene.
     pub fn title(&self, lang: Lang) -> UiText {
         let msg = match self.name.as_str() {
-            "resize" if self.builtin => Msg::ModeResize,
-            "panes" if self.builtin => Msg::ModePanes,
-            "tabs" if self.builtin => Msg::ModeTabs,
-            "scroll" if self.builtin => Msg::ModeScroll,
+            "resize" if self.builtin => Msg::Action(ActionMsg::ModeResize),
+            "panes" if self.builtin => Msg::Action(ActionMsg::ModePanes),
+            "tabs" if self.builtin => Msg::Action(ActionMsg::ModeTabs),
+            "scroll" if self.builtin => Msg::Action(ActionMsg::ModeScroll),
             _ => return UiText::user(&self.name),
         };
         i18n::text(lang, &msg)
@@ -1379,51 +1586,14 @@ fn candidates(
     found.into_iter()
 }
 
-/// The letter of a physical letter key.
-fn physical_letter(physical: PhysicalKey) -> Option<char> {
-    let PhysicalKey::Code(code) = physical else {
-        return None;
-    };
-    let letter = match code {
-        KeyCode::KeyA => 'a',
-        KeyCode::KeyB => 'b',
-        KeyCode::KeyC => 'c',
-        KeyCode::KeyD => 'd',
-        KeyCode::KeyE => 'e',
-        KeyCode::KeyF => 'f',
-        KeyCode::KeyG => 'g',
-        KeyCode::KeyH => 'h',
-        KeyCode::KeyI => 'i',
-        KeyCode::KeyJ => 'j',
-        KeyCode::KeyK => 'k',
-        KeyCode::KeyL => 'l',
-        KeyCode::KeyM => 'm',
-        KeyCode::KeyN => 'n',
-        KeyCode::KeyO => 'o',
-        KeyCode::KeyP => 'p',
-        KeyCode::KeyQ => 'q',
-        KeyCode::KeyR => 'r',
-        KeyCode::KeyS => 's',
-        KeyCode::KeyT => 't',
-        KeyCode::KeyU => 'u',
-        KeyCode::KeyV => 'v',
-        KeyCode::KeyW => 'w',
-        KeyCode::KeyX => 'x',
-        KeyCode::KeyY => 'y',
-        KeyCode::KeyZ => 'z',
-        _ => return None,
-    };
-    Some(letter)
-}
-
-/// Digits are matched by their physical key with these modifiers: `Alt`, or `Ctrl` and
-/// `Shift` together, whose character depends on the layout.
+/// Digits are matched by their physical key with these modifiers: `Alt`, `Super` (`Cmd`),
+/// or `Ctrl` and `Shift` together, whose character depends on the layout.
 fn by_physical_digit(mods: ModifiersState) -> bool {
-    mods.alt_key() || (mods.control_key() && mods.shift_key())
+    mods.alt_key() || mods.super_key() || (mods.control_key() && mods.shift_key())
 }
 
 /// The digit a key event names as a [`KeyId::Digit`]: with `Alt`, a key of the digit
-/// row; with `Ctrl+Shift`, a key of the digit row or of the keypad, whose `Shift` level
+/// row; with `Super` or `Ctrl+Shift`, a key of the digit row or of the keypad, whose `Shift` level
 /// depends on the layout and on Num Lock alike.
 fn digit_key(physical: PhysicalKey, mods: ModifiersState) -> Option<u8> {
     if mods.alt_key() {
@@ -1478,984 +1648,4 @@ fn physical_digit(physical: PhysicalKey) -> Option<u8> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn ch(s: &str) -> Key {
-        Key::Character(s.into())
-    }
-
-    fn named(k: NamedKey) -> Key {
-        Key::Named(k)
-    }
-
-    const NONE: ModifiersState = ModifiersState::empty();
-    const CTRL: ModifiersState = ModifiersState::CONTROL;
-    const SHIFT: ModifiersState = ModifiersState::SHIFT;
-    const ALT: ModifiersState = ModifiersState::ALT;
-
-    fn cs() -> ModifiersState {
-        CTRL | SHIFT
-    }
-
-    fn csa() -> ModifiersState {
-        CTRL | SHIFT | ALT
-    }
-
-    /// No physical key information, as for synthetic events.
-    const UNIDENTIFIED: PhysicalKey =
-        PhysicalKey::Unidentified(winit::keyboard::NativeKeyCode::Unidentified);
-
-    fn digit_code(digit: u8) -> KeyCode {
-        [
-            KeyCode::Digit0,
-            KeyCode::Digit1,
-            KeyCode::Digit2,
-            KeyCode::Digit3,
-            KeyCode::Digit4,
-            KeyCode::Digit5,
-            KeyCode::Digit6,
-            KeyCode::Digit7,
-            KeyCode::Digit8,
-            KeyCode::Digit9,
-        ][usize::from(digit)]
-    }
-
-    fn defaults() -> Keybindings {
-        Keybindings::default()
-    }
-
-    fn with(entries: &[(&str, &str)]) -> Keybindings {
-        Keybindings::new(
-            &entries
-                .iter()
-                .map(|&(k, a)| (k.to_owned(), a.to_owned()))
-                .collect(),
-        )
-    }
-
-    fn action_for(bindings: &Keybindings, key: &Key, mods: ModifiersState) -> Option<Action> {
-        bindings.action(key, UNIDENTIFIED, mods)
-    }
-
-    /// The key event a shortcut label names (`Ctrl+Shift+Left`, `Alt+3`).
-    fn event(label: &str) -> (Key, PhysicalKey, ModifiersState) {
-        let shortcut = Shortcut::parse(label).expect(label);
-        match shortcut.key {
-            KeyId::Char(c) => (ch(&c.to_string()), UNIDENTIFIED, shortcut.mods),
-            KeyId::Named(key) => (named(key), UNIDENTIFIED, shortcut.mods),
-            KeyId::Digit(digit) => (
-                ch(&digit.to_string()),
-                PhysicalKey::Code(digit_code(digit)),
-                shortcut.mods,
-            ),
-        }
-    }
-
-    #[test]
-    fn every_default_shortcut_triggers_its_action() {
-        let bindings = defaults();
-        for &(label, action) in DEFAULTS {
-            let (key, physical, mods) = event(label);
-            assert_eq!(
-                bindings.action(&key, physical, mods),
-                Some(action),
-                "{label}"
-            );
-        }
-    }
-
-    #[test]
-    fn labels_are_the_first_default_shortcut() {
-        let bindings = defaults();
-        let actions = Action::ALL
-            .into_iter()
-            .chain([Action::CommandPalette, Action::Snippets])
-            .chain((1..=9).map(Action::GoToTab));
-        for action in actions {
-            let Some(label) = bindings.label(action) else {
-                assert!(
-                    matches!(
-                        action,
-                        Action::EqualisePanes
-                            | Action::DetachPane
-                            | Action::RenameTab
-                            | Action::NameBookmark
-                            | Action::ListBookmarks
-                            | Action::CreateTrigger
-                            | Action::ShowWelcome
-                            | Action::Changelog
-                            | Action::QuitQuickTerminal
-                            | Action::Restart
-                            | Action::ScrollLineUp
-                            | Action::ScrollLineDown
-                            | Action::MoveTabLeft
-                            | Action::MoveTabRight
-                    ),
-                    "{action:?} has no label"
-                );
-                continue;
-            };
-            let first = DEFAULTS
-                .iter()
-                .find(|&&(_, a)| a == action)
-                .map(|(l, _)| *l);
-            assert_eq!(Some(label.as_str()), first, "{action:?}");
-        }
-        assert_eq!(bindings.label(Action::GoToTab(10)), None);
-        assert_eq!(
-            bindings.label(Action::FontSizeIncrease).as_deref(),
-            Some("Ctrl+=")
-        );
-        assert_eq!(
-            bindings
-                .label(Action::FocusPane(Direction::Left))
-                .as_deref(),
-            Some("Ctrl+Shift+Left")
-        );
-    }
-
-    #[test]
-    fn ctrl_shift_question_mark_shows_the_shortcuts_in_qwerty_and_azerty() {
-        let bindings = defaults();
-        // QWERTY: `?` is `Shift+/`.
-        assert_eq!(
-            bindings.action(&ch("?"), PhysicalKey::Code(KeyCode::Slash), cs()),
-            Some(Action::ShowShortcuts)
-        );
-        // AZERTY: `?` is `Shift+,`, on the physical M key.
-        assert_eq!(
-            bindings.action(&ch("?"), PhysicalKey::Code(KeyCode::KeyM), cs()),
-            Some(Action::ShowShortcuts)
-        );
-        // Without Shift, the key types `/` or `,`: another shortcut.
-        assert_eq!(
-            bindings.action(&ch("/"), PhysicalKey::Code(KeyCode::Slash), CTRL),
-            None
-        );
-        assert_eq!(
-            bindings.label(Action::ShowShortcuts).as_deref(),
-            Some("Ctrl+?")
-        );
-        assert_eq!(
-            Shortcut::parse("Ctrl+Shift+?"),
-            Shortcut::parse("Ctrl+?"),
-            "Shift is dropped for a symbol"
-        );
-    }
-
-    #[test]
-    fn no_default_shortcut_is_bound_twice() {
-        let mut seen = HashMap::new();
-        for &(label, action) in DEFAULTS {
-            let shortcut = Shortcut::parse(label).expect(label);
-            if let Some(other) = seen.insert(shortcut, (label, action)) {
-                panic!("{label} ({action:?}) and {} ({:?})", other.0, other.1);
-            }
-        }
-    }
-
-    #[test]
-    fn the_rows_list_every_action_once_with_its_shortcuts() {
-        let rows = with(&[("Alt+0", "go_to_tab_12"), ("Ctrl+Alt+C", "copy")]).rows();
-        let actions: Vec<Action> = rows.iter().map(|(action, _)| *action).collect();
-        assert_eq!(&actions[..Action::ALL.len()], &Action::ALL);
-        assert_eq!(actions[Action::ALL.len()], Action::CommandPalette);
-        assert_eq!(actions[Action::ALL.len() + 1], Action::Snippets);
-        assert!(actions.contains(&Action::GoToTab(9)));
-        assert_eq!(actions.last(), Some(&Action::GoToTab(12)));
-        let mut unique = actions.clone();
-        unique.sort_by_key(|action| action.id());
-        unique.dedup();
-        assert_eq!(unique.len(), actions.len());
-        let copy = &rows
-            .iter()
-            .find(|(action, _)| *action == Action::Copy)
-            .unwrap()
-            .1;
-        let labels: Vec<String> = copy.iter().map(|shortcut| shortcut.label()).collect();
-        assert_eq!(labels, ["Ctrl+Shift+C", "Copy", "Ctrl+Alt+C"]);
-    }
-
-    #[test]
-    fn close_tab_and_quit_have_their_default_shortcuts() {
-        assert_eq!(
-            DEFAULTS
-                .iter()
-                .find(|(_, action)| *action == Action::CloseTab),
-            Some(&("Ctrl+Alt+W", Action::CloseTab))
-        );
-        assert_eq!(
-            DEFAULTS.iter().find(|(_, action)| *action == Action::Quit),
-            Some(&("Ctrl+Shift+Q", Action::Quit))
-        );
-    }
-
-    #[test]
-    fn app_actions() {
-        let bindings = defaults();
-        let get = |key: &Key, mods| action_for(&bindings, key, mods);
-        assert_eq!(get(&ch("C"), cs()), Some(Action::Copy));
-        assert_eq!(get(&ch("V"), cs()), Some(Action::Paste));
-        assert_eq!(get(&ch("c"), CTRL), None);
-        assert_eq!(
-            get(&named(NamedKey::PageUp), SHIFT),
-            Some(Action::ScrollPageUp)
-        );
-        assert_eq!(get(&named(NamedKey::PageUp), NONE), None);
-        assert_eq!(get(&ch("="), CTRL), Some(Action::FontSizeIncrease));
-        assert_eq!(get(&ch("+"), CTRL), Some(Action::FontSizeIncrease));
-        assert_eq!(get(&ch("-"), CTRL), Some(Action::FontSizeDecrease));
-        assert_eq!(get(&ch("0"), CTRL), Some(Action::FontSizeReset));
-        assert_eq!(
-            bindings.label(Action::FontSizeResetAll).as_deref(),
-            Some("Ctrl+Shift+0")
-        );
-        assert_eq!(get(&named(NamedKey::Insert), SHIFT), Some(Action::Paste));
-        assert_eq!(get(&named(NamedKey::Paste), NONE), Some(Action::Paste));
-        assert_eq!(get(&named(NamedKey::Copy), NONE), Some(Action::Copy));
-        assert_eq!(get(&ch("P"), cs()), Some(Action::CommandPalette));
-        assert_eq!(get(&ch("p"), cs()), Some(Action::CommandPalette));
-        assert_eq!(get(&ch("S"), cs()), Some(Action::Snippets));
-        assert_eq!(get(&ch("s"), cs()), Some(Action::Snippets));
-        assert_eq!(get(&ch(","), CTRL), Some(Action::OpenSettings));
-        assert_eq!(
-            bindings.label(Action::OpenSettings).as_deref(),
-            Some("Ctrl+,")
-        );
-        assert_eq!(get(&named(NamedKey::F1), cs()), Some(Action::ToggleHelp));
-        assert_eq!(get(&named(NamedKey::F1), NONE), None);
-        assert_eq!(
-            bindings.label(Action::ToggleHelp).as_deref(),
-            Some("Ctrl+Shift+F1")
-        );
-    }
-
-    #[test]
-    fn block_actions() {
-        let bindings = defaults();
-        let get = |key: &Key, mods| action_for(&bindings, key, mods);
-        assert_eq!(
-            get(&named(NamedKey::PageUp), cs()),
-            Some(Action::PreviousBlock)
-        );
-        assert_eq!(
-            get(&named(NamedKey::PageDown), cs()),
-            Some(Action::NextBlock)
-        );
-        assert_eq!(get(&ch("C"), csa()), Some(Action::CopyCommand));
-        assert_eq!(get(&ch("c"), csa()), Some(Action::CopyCommand));
-        assert_eq!(get(&ch("O"), csa()), Some(Action::CopyOutput));
-        assert_eq!(get(&ch("Z"), cs()), Some(Action::ToggleFold));
-        assert_eq!(get(&ch("z"), cs()), Some(Action::ToggleFold));
-        assert_eq!(get(&ch("Z"), csa()), Some(Action::ToggleFoldAll));
-        assert_eq!(get(&ch("m"), cs()), Some(Action::ToggleBookmark));
-        assert_eq!(get(&ch("J"), cs()), Some(Action::ToggleStructuredView));
-        assert_eq!(
-            get(&named(NamedKey::PageUp), CTRL | ALT),
-            Some(Action::PreviousBookmark)
-        );
-        assert_eq!(
-            get(&named(NamedKey::PageDown), CTRL | ALT),
-            Some(Action::NextBookmark)
-        );
-        assert_eq!(get(&ch("z"), CTRL), None);
-        // The search bar took Ctrl+Shift+F from the folding.
-        assert_eq!(get(&ch("F"), cs()), Some(Action::OpenSearch));
-        assert_eq!(get(&ch("f"), cs()), Some(Action::OpenSearch));
-        assert_eq!(get(&ch("F"), csa()), None);
-        assert_eq!(get(&ch("f"), CTRL), None);
-        assert_eq!(get(&ch("V"), csa()), None);
-        assert_eq!(get(&named(NamedKey::PageUp), ALT), None);
-    }
-
-    #[test]
-    fn pane_actions() {
-        let bindings = defaults();
-        let get = |key: &Key, mods| action_for(&bindings, key, mods);
-        for (letter, action) in [
-            ("E", Action::SplitRight),
-            ("O", Action::SplitDown),
-            ("W", Action::ClosePane),
-            ("X", Action::ToggleZoom),
-        ] {
-            assert_eq!(get(&ch(letter), cs()), Some(action), "{letter}");
-            assert_eq!(
-                get(&ch(&letter.to_lowercase()), cs()),
-                Some(action),
-                "{letter}"
-            );
-            assert_eq!(get(&ch(letter), CTRL), None, "{letter}");
-        }
-        for (key, direction) in [
-            (NamedKey::ArrowLeft, Direction::Left),
-            (NamedKey::ArrowRight, Direction::Right),
-            (NamedKey::ArrowUp, Direction::Up),
-            (NamedKey::ArrowDown, Direction::Down),
-        ] {
-            assert_eq!(get(&named(key), cs()), Some(Action::FocusPane(direction)));
-            assert_eq!(get(&named(key), csa()), Some(Action::ResizePane(direction)));
-            assert_eq!(get(&named(key), CTRL), None);
-        }
-        assert_eq!(get(&ch("B"), cs()), Some(Action::ToggleBroadcastAll));
-        assert_eq!(get(&named(NamedKey::Tab), CTRL), Some(Action::NextPane));
-        assert_eq!(get(&named(NamedKey::Tab), cs()), Some(Action::PreviousPane));
-        assert_eq!(
-            get(&named(NamedKey::PageUp), csa()),
-            Some(Action::ResizePane(Direction::Up))
-        );
-        assert_eq!(
-            get(&named(NamedKey::PageDown), csa()),
-            Some(Action::ResizePane(Direction::Down))
-        );
-    }
-
-    #[test]
-    fn tab_actions() {
-        let bindings = defaults();
-        let get = |key: &Key, mods| action_for(&bindings, key, mods);
-        assert_eq!(get(&ch("T"), cs()), Some(Action::NewTab));
-        assert_eq!(get(&named(NamedKey::PageDown), CTRL), Some(Action::NextTab));
-        assert_eq!(
-            get(&named(NamedKey::PageUp), CTRL),
-            Some(Action::PreviousTab)
-        );
-        assert_eq!(get(&named(NamedKey::Tab), NONE), None);
-        // Ctrl+Tab now moves between panes, not tabs.
-        assert_ne!(get(&named(NamedKey::Tab), CTRL), Some(Action::NextTab));
-        assert_ne!(get(&named(NamedKey::Tab), cs()), Some(Action::PreviousTab));
-    }
-
-    #[test]
-    fn alt_digits_go_to_a_tab_by_their_physical_key() {
-        let bindings = defaults();
-        for number in 1..=9 {
-            let physical = PhysicalKey::Code(digit_code(number));
-            assert_eq!(
-                bindings.action(&ch(&number.to_string()), physical, ALT),
-                Some(Action::GoToTab(number))
-            );
-        }
-        // AZERTY: the Digit1 key types `&` without Shift.
-        let digit1 = PhysicalKey::Code(KeyCode::Digit1);
-        assert_eq!(
-            bindings.action(&ch("&"), digit1, ALT),
-            Some(Action::GoToTab(1))
-        );
-        // Digit0, other modifiers and the logical digit alone are not tab shortcuts.
-        let digit0 = PhysicalKey::Code(KeyCode::Digit0);
-        assert_eq!(bindings.action(&ch("0"), digit0, ALT), None);
-        assert_eq!(bindings.action(&ch("1"), digit1, ALT | CTRL), None);
-        assert_eq!(action_for(&bindings, &ch("1"), ALT), None);
-    }
-
-    #[test]
-    fn ctrl_shift_0_resets_every_pane_by_its_physical_key() {
-        let bindings = defaults();
-        let digit0 = PhysicalKey::Code(KeyCode::Digit0);
-        // US layout: Shift+0 types `)`.
-        assert_eq!(
-            bindings.action(&ch(")"), digit0, cs()),
-            Some(Action::FontSizeResetAll)
-        );
-        // AZERTY: Shift on the Digit0 key types `0`.
-        assert_eq!(
-            bindings.action(&ch("0"), digit0, cs()),
-            Some(Action::FontSizeResetAll)
-        );
-        assert_eq!(
-            bindings.action(&ch("0"), digit0, CTRL),
-            Some(Action::FontSizeReset)
-        );
-        // The keypad 0, with Num Lock (`0`) or without (`Insert`).
-        let numpad0 = PhysicalKey::Code(KeyCode::Numpad0);
-        assert_eq!(
-            bindings.action(&ch("0"), numpad0, cs()),
-            Some(Action::FontSizeResetAll)
-        );
-        assert_eq!(
-            bindings.action(&named(NamedKey::Insert), numpad0, cs()),
-            Some(Action::FontSizeResetAll)
-        );
-    }
-
-    #[test]
-    fn ctrl_digit_falls_back_on_the_physical_key() {
-        let bindings = defaults();
-        // AZERTY: the Digit0 key types `à` without Shift.
-        let digit0 = PhysicalKey::Code(KeyCode::Digit0);
-        assert_eq!(
-            bindings.action(&ch("à"), digit0, CTRL),
-            Some(Action::FontSizeReset)
-        );
-        // The typed character wins: AZERTY's Digit6 key types `-`.
-        assert_eq!(
-            bindings.action(&ch("-"), PhysicalKey::Code(KeyCode::Digit6), CTRL),
-            Some(Action::FontSizeDecrease)
-        );
-        assert_eq!(bindings.action(&ch("à"), digit0, NONE), None);
-    }
-
-    #[test]
-    fn letters_fall_back_on_the_physical_key() {
-        let bindings = defaults();
-        let cyrillic = ch("У");
-        assert_eq!(
-            bindings.action(&cyrillic, PhysicalKey::Code(KeyCode::KeyE), cs()),
-            Some(Action::SplitRight)
-        );
-        // The typed letter wins over its physical place (AZERTY: the typed letter on the W key).
-        assert_eq!(
-            bindings.action(&ch("X"), PhysicalKey::Code(KeyCode::KeyW), cs()),
-            Some(Action::ToggleZoom)
-        );
-        assert_eq!(action_for(&bindings, &cyrillic, cs()), None);
-    }
-
-    #[test]
-    fn unmapped_ctrl_shift_letters_stay_with_the_shell() {
-        let bindings = defaults();
-        for letter in ["A", "D", "G", "N"] {
-            assert_eq!(action_for(&bindings, &ch(letter), cs()), None, "{letter}");
-        }
-    }
-
-    #[test]
-    fn shift_is_ignored_for_symbols_but_not_for_letters() {
-        let bindings = defaults();
-        // US layout: `+` is Shift+=.
-        assert_eq!(
-            action_for(&bindings, &ch("+"), cs()),
-            Some(Action::FontSizeIncrease)
-        );
-        assert_eq!(
-            action_for(&bindings, &ch("_"), cs()),
-            Some(Action::FontSizeDecrease)
-        );
-        // `Ctrl+C` is not `Ctrl+Shift+C`.
-        assert_eq!(action_for(&bindings, &ch("C"), CTRL), None);
-        // A symbol bound with Shift is stored without it.
-        let bindings = with(&[("Ctrl+Shift+!", "new_tab")]);
-        assert_eq!(action_for(&bindings, &ch("!"), cs()), Some(Action::NewTab));
-        assert_eq!(action_for(&bindings, &ch("!"), CTRL), Some(Action::NewTab));
-        assert_eq!(bindings.label(Action::NewTab).as_deref(), Some("Ctrl+!"));
-    }
-
-    #[test]
-    fn a_configured_shortcut_remaps_an_action() {
-        let bindings = with(&[("Ctrl+Alt+T", "new_tab"), ("ctrl+shift+c", "paste")]);
-        let get = |key: &Key, mods| action_for(&bindings, key, mods);
-        assert_eq!(get(&ch("t"), CTRL | ALT), Some(Action::NewTab));
-        assert_eq!(get(&ch("C"), cs()), Some(Action::Paste));
-        // The default key of the action still works; the label shows the configured one.
-        assert_eq!(get(&ch("T"), cs()), Some(Action::NewTab));
-        assert_eq!(
-            bindings.label(Action::NewTab).as_deref(),
-            Some("Ctrl+Alt+T")
-        );
-        // Copy lost its first shortcut: the next one is shown.
-        assert_eq!(bindings.label(Action::Copy).as_deref(), Some("Copy"));
-        // An action without default key gets one.
-        let bindings = with(&[("F7", "equalise_panes"), ("Alt+0", "go_to_tab_10")]);
-        assert_eq!(
-            action_for(&bindings, &named(NamedKey::F7), NONE),
-            Some(Action::EqualisePanes)
-        );
-        assert_eq!(
-            bindings.action(&ch("0"), PhysicalKey::Code(KeyCode::Digit0), ALT),
-            Some(Action::GoToTab(10))
-        );
-        assert_eq!(
-            bindings.label(Action::GoToTab(10)).as_deref(),
-            Some("Alt+0")
-        );
-    }
-
-    #[test]
-    fn none_gives_the_key_back_to_the_shell() {
-        let bindings = with(&[("Shift+PageUp", "none"), ("Ctrl+Shift+C", "none")]);
-        assert_eq!(action_for(&bindings, &named(NamedKey::PageUp), SHIFT), None);
-        assert_eq!(bindings.label(Action::ScrollPageUp), None);
-        assert_eq!(action_for(&bindings, &ch("C"), cs()), None);
-        assert_eq!(bindings.label(Action::Copy).as_deref(), Some("Copy"));
-        // Removing a key that has no action is harmless.
-        let bindings = with(&[("Ctrl+Shift+G", "none")]);
-        assert_eq!(action_for(&bindings, &ch("G"), cs()), None);
-    }
-
-    #[test]
-    fn invalid_entries_are_skipped() {
-        let bindings = with(&[("Ctrl+Hyper+T", "new_tab"), ("Ctrl+T", "not_an_action")]);
-        assert_eq!(action_for(&bindings, &ch("t"), CTRL), None);
-        assert_eq!(action_for(&bindings, &ch("T"), cs()), Some(Action::NewTab));
-    }
-
-    #[test]
-    fn shortcut_syntax() {
-        let parse = |text| Shortcut::parse(text).map(|s| s.label());
-        assert_eq!(parse("Ctrl+Shift+c").as_deref(), Ok("Ctrl+Shift+C"));
-        assert_eq!(parse("shift+ctrl+C").as_deref(), Ok("Ctrl+Shift+C"));
-        assert_eq!(parse("Super+Enter").as_deref(), Ok("Super+Enter"));
-        assert_eq!(parse("Ctrl+pageup").as_deref(), Ok("Ctrl+PageUp"));
-        assert_eq!(parse("Ctrl+ArrowLeft").as_deref(), Ok("Ctrl+Left"));
-        assert_eq!(parse("F5").as_deref(), Ok("F5"));
-        assert_eq!(parse("Ctrl++").as_deref(), Ok("Ctrl++"));
-        assert_eq!(parse("+").as_deref(), Ok("+"));
-        assert_eq!(parse("Ctrl+ ").as_deref(), Ok("Ctrl+Space"));
-        assert_eq!(parse("Alt+3").as_deref(), Ok("Alt+3"));
-        assert_eq!(parse("Ctrl+é").as_deref(), Ok("Ctrl+É"));
-        assert_eq!(
-            parse("Ctrl+Hyper+C"),
-            Err(ValueError::UnknownModifier {
-                modifier: "Hyper".into(),
-                shortcut: "Ctrl+Hyper+C".into(),
-            })
-        );
-        assert_eq!(
-            parse("Ctrl+PgUp"),
-            Err(ValueError::UnknownKeyName {
-                key: "PgUp".into(),
-                shortcut: "Ctrl+PgUp".into(),
-            })
-        );
-        assert_eq!(parse("Ctrl+"), Err(ValueError::MissingKey("Ctrl+".into())));
-        assert_eq!(parse(""), Err(ValueError::MissingKey(String::new())));
-        assert!(parse("Ctrl++C").is_err());
-    }
-
-    /// The shortcut of an event, checked to trigger the action it is bound to.
-    fn captured(key: &Key, physical: PhysicalKey, mods: ModifiersState) -> Option<String> {
-        let shortcut = Shortcut::from_event(key, physical, mods)?;
-        let label = shortcut.label();
-        assert_eq!(Shortcut::parse(&label), Ok(shortcut), "{label}");
-        let bindings = with(&[(label.as_str(), "new_tab")]);
-        assert_eq!(
-            bindings.action(key, physical, mods),
-            Some(Action::NewTab),
-            "{label}"
-        );
-        Some(label)
-    }
-
-    #[test]
-    fn from_event_is_the_inverse_of_action() {
-        let code = |code| PhysicalKey::Code(code);
-        assert_eq!(
-            captured(&ch("C"), code(KeyCode::KeyC), cs()).as_deref(),
-            Some("Ctrl+Shift+C")
-        );
-        assert_eq!(
-            captured(&ch("t"), code(KeyCode::KeyT), CTRL | ALT).as_deref(),
-            Some("Ctrl+Alt+T")
-        );
-        // AZERTY: the letter typed, not its physical place.
-        assert_eq!(
-            captured(&ch("z"), code(KeyCode::KeyW), cs()).as_deref(),
-            Some("Ctrl+Shift+Z")
-        );
-        // A non-Latin layout: the physical letter key.
-        assert_eq!(
-            captured(&ch("У"), code(KeyCode::KeyE), cs()).as_deref(),
-            Some("Ctrl+Shift+E")
-        );
-        assert_eq!(
-            captured(&ch("é"), code(KeyCode::Digit2), CTRL).as_deref(),
-            Some("Ctrl+É")
-        );
-        assert_eq!(
-            captured(&named(NamedKey::PageUp), UNIDENTIFIED, SHIFT).as_deref(),
-            Some("Shift+PageUp")
-        );
-        assert_eq!(
-            captured(&named(NamedKey::F5), UNIDENTIFIED, NONE).as_deref(),
-            Some("F5")
-        );
-        assert_eq!(
-            captured(&named(NamedKey::ArrowLeft), UNIDENTIFIED, csa()).as_deref(),
-            Some("Ctrl+Shift+Alt+Left")
-        );
-        // US layout: `+` is Shift+=, written without Shift.
-        assert_eq!(
-            captured(&ch("+"), code(KeyCode::Equal), cs()).as_deref(),
-            Some("Ctrl++")
-        );
-        assert_eq!(
-            captured(&ch(","), code(KeyCode::Comma), CTRL).as_deref(),
-            Some("Ctrl+,")
-        );
-        // AZERTY: the Digit1 key types `&`; with Alt it is the digit.
-        assert_eq!(
-            captured(&ch("&"), code(KeyCode::Digit1), ALT).as_deref(),
-            Some("Alt+1")
-        );
-        assert_eq!(
-            captured(&ch("1"), code(KeyCode::Digit1), ALT | CTRL).as_deref(),
-            Some("Ctrl+Alt+1")
-        );
-        assert_eq!(
-            captured(&ch("1"), code(KeyCode::Digit1), CTRL).as_deref(),
-            Some("Ctrl+1")
-        );
-        // US layout: Ctrl+Shift on the Digit0 key is the digit, not `)`.
-        assert_eq!(
-            captured(&ch(")"), code(KeyCode::Digit0), cs()).as_deref(),
-            Some("Ctrl+Shift+0")
-        );
-        // Ctrl+Shift on the keypad 0 is the same digit.
-        assert_eq!(
-            captured(&ch("0"), code(KeyCode::Numpad0), cs()).as_deref(),
-            Some("Ctrl+Shift+0")
-        );
-        assert_eq!(
-            captured(&named(NamedKey::Insert), code(KeyCode::Numpad0), cs()).as_deref(),
-            Some("Ctrl+Shift+0")
-        );
-    }
-
-    #[test]
-    fn from_event_rejects_keys_a_shortcut_cannot_name() {
-        for key in [
-            NamedKey::Shift,
-            NamedKey::Control,
-            NamedKey::Alt,
-            NamedKey::Super,
-            NamedKey::CapsLock,
-        ] {
-            assert_eq!(
-                Shortcut::from_event(&named(key), UNIDENTIFIED, CTRL),
-                None,
-                "{key:?}"
-            );
-        }
-        // A digit with Alt off the digit row is never matched.
-        assert_eq!(
-            Shortcut::from_event(&ch("1"), PhysicalKey::Code(KeyCode::Numpad1), ALT),
-            None
-        );
-        // No single character and no letter key.
-        assert_eq!(Shortcut::from_event(&ch("ab"), UNIDENTIFIED, CTRL), None);
-        assert_eq!(
-            Shortcut::from_event(&Key::Dead(None), UNIDENTIFIED, CTRL),
-            None
-        );
-        // A composed text on a letter key: the physical letter.
-        assert_eq!(
-            Shortcut::from_event(&ch("ab"), PhysicalKey::Code(KeyCode::KeyA), CTRL)
-                .map(|s| s.label())
-                .as_deref(),
-            Some("Ctrl+A")
-        );
-    }
-
-    #[test]
-    fn shortcuts_of_an_action_are_listed_configured_first() {
-        let shortcut = |label| Shortcut::parse(label).unwrap();
-        let labels = |bindings: &Keybindings, action| -> Vec<String> {
-            bindings
-                .shortcuts(action)
-                .into_iter()
-                .map(|s| s.label())
-                .collect()
-        };
-        let bindings = defaults();
-        assert_eq!(labels(&bindings, Action::Copy), ["Ctrl+Shift+C", "Copy"]);
-        assert!(labels(&bindings, Action::EqualisePanes).is_empty());
-        let bindings = with(&[
-            ("Ctrl+Alt+C", "copy"),
-            ("Copy", "none"),
-            ("ctrl+shift+c", "copy"),
-            ("Ctrl+Shift+V", "copy"),
-        ]);
-        assert_eq!(
-            labels(&bindings, Action::Copy),
-            // The default first, then the file's keys in order: lowercase keys come last.
-            ["Ctrl+Shift+C", "Ctrl+Alt+C", "Ctrl+Shift+V"]
-        );
-        assert_eq!(labels(&bindings, Action::Paste), ["Shift+Insert", "Paste"]);
-        assert_eq!(
-            bindings.bound(&shortcut("Ctrl+Shift+V").into()),
-            Some(Action::Copy.into())
-        );
-        assert_eq!(bindings.bound(&shortcut("Copy").into()), None);
-        assert_eq!(default_action(shortcut("Copy")), Some(Action::Copy));
-        assert_eq!(default_action(shortcut("Ctrl+Alt+C")), None);
-    }
-
-    #[test]
-    fn binding_syntax() {
-        assert_eq!(
-            parse_binding("Ctrl+T", "new_tab").map(|(_, a)| a),
-            Ok(Some(Target::Binding(Action::NewTab.into())))
-        );
-        assert_eq!(parse_binding("Ctrl+T", "none").map(|(_, a)| a), Ok(None));
-        assert_eq!(
-            parse_binding("Ctrl+T", "not_an_action"),
-            Err(ValueError::UnknownAction("not_an_action".into()))
-        );
-        assert!(parse_binding("Hyper+T", "copy").is_err());
-    }
-
-    #[test]
-    fn launch_ids_round_trip_and_keep_the_name() {
-        for launch in Launch::all(&["work".to_owned()], &["dev:2".to_owned()]) {
-            assert_eq!(Launch::from_id(&launch.id()), Some(launch.clone()));
-        }
-        assert_eq!(
-            Binding::from_id("open_layout:a:b"),
-            Some(Binding::Launch(Launch::OpenLayout("a:b".into())))
-        );
-        assert_eq!(
-            Binding::from_id("new_tab"),
-            Some(Binding::Action(Action::NewTab))
-        );
-        for id in ["open_layout:", "open_layout", "close_layout:dev", "nope"] {
-            assert_eq!(Binding::from_id(id), None, "{id}");
-        }
-    }
-
-    #[test]
-    fn a_shortcut_can_launch_a_profile_that_has_no_file() {
-        let config = BTreeMap::from([("Ctrl+Alt+W".to_owned(), "new_tab_profile:work".to_owned())]);
-        let keys = Keybindings::new(&config);
-        let shortcut = Shortcut::parse("Ctrl+Alt+W").unwrap();
-        let launch = Launch::NewTab("work".into());
-        assert_eq!(keys.bound(&shortcut.into()), Some(launch.clone().into()));
-        assert_eq!(keys.label(launch.clone()).as_deref(), Some("Ctrl+Alt+W"));
-        // Kept in the list without a file, and never taken for an action.
-        let rows = keys.launch_rows(&[], &[]);
-        assert!(rows.contains(&(launch, vec![shortcut.into()])));
-        assert!(
-            !keys
-                .rows()
-                .iter()
-                .any(|(_, keys)| keys.contains(&shortcut.into()))
-        );
-    }
-
-    fn modes_of(tables: &[(&str, &[(&str, &str)])]) -> ModeTables {
-        tables
-            .iter()
-            .map(|&(name, keys)| {
-                let keys = keys
-                    .iter()
-                    .map(|&(k, v)| (k.to_owned(), v.to_owned()))
-                    .collect();
-                (name.to_owned(), keys)
-            })
-            .collect()
-    }
-
-    fn entries(list: &[(&str, &str)]) -> BTreeMap<String, String> {
-        list.iter()
-            .map(|&(k, v)| (k.to_owned(), v.to_owned()))
-            .collect()
-    }
-
-    fn press(keys: &Keybindings, pending: &[&str], label: &str) -> Step {
-        let pending: Vec<Shortcut> = pending
-            .iter()
-            .map(|k| Shortcut::parse(k).expect(k))
-            .collect();
-        let (key, physical, mods) = event(label);
-        keys.step(&pending, &key, physical, mods)
-    }
-
-    fn run(action: Action) -> Step {
-        Step::Run(Command::Binding(action.into()))
-    }
-
-    fn reasons(rejected: &[Rejected]) -> Vec<(String, ValueError)> {
-        rejected
-            .iter()
-            .map(|r| (r.path.join("/"), r.reason.clone()))
-            .collect()
-    }
-
-    #[test]
-    fn a_sequence_is_split_on_spaces_and_labelled_with_one() {
-        let sequence = KeySequence::parse("ctrl+a   v").unwrap();
-        assert_eq!(sequence.keys().len(), 2);
-        assert_eq!(sequence.label(), "Ctrl+A V");
-        assert_eq!(KeySequence::parse(" ").unwrap().label(), "Space");
-        assert_eq!(KeySequence::parse("Ctrl+ ").unwrap().label(), "Ctrl+Space");
-        assert_eq!(KeySequence::parse("Escape").unwrap().label(), "Escape");
-        assert_eq!(
-            KeySequence::parse("Ctrl+A Escape"),
-            Err(ValueError::EscapeReserved)
-        );
-        assert!(KeySequence::parse("Ctrl+A Nope").is_err());
-    }
-
-    #[test]
-    fn a_sequence_of_three_keys_is_stepped_through() {
-        let keys = with(&[("Ctrl+A W V", "split_right")]);
-        let ctrl_a = Shortcut::parse("Ctrl+A").unwrap();
-        assert_eq!(press(&keys, &[], "Ctrl+A"), Step::Pending(ctrl_a));
-        assert_eq!(
-            press(&keys, &["Ctrl+A"], "W"),
-            Step::Pending(Shortcut::parse("W").unwrap())
-        );
-        assert_eq!(press(&keys, &["Ctrl+A", "W"], "V"), run(Action::SplitRight));
-        assert_eq!(press(&keys, &["Ctrl+A"], "Z"), Step::None);
-        assert_eq!(press(&keys, &["Z"], "V"), Step::None);
-        // The start of a sequence is no shortcut of its own.
-        assert_eq!(action_for(&keys, &ch("a"), CTRL), None);
-        assert_eq!(
-            keys.label(Action::SplitRight).as_deref(),
-            Some("Ctrl+A W V")
-        );
-        assert_eq!(keys.shortcuts(Action::SplitRight).len(), 2);
-    }
-
-    #[test]
-    fn a_key_of_a_sequence_uses_the_layout_fallbacks() {
-        let keys = with(&[("Ctrl+A V", "split_right")]);
-        let pending = [Shortcut::parse("Ctrl+A").unwrap()];
-        // Cyrillic layout: the physical V key.
-        assert_eq!(
-            keys.step(&pending, &ch("м"), PhysicalKey::Code(KeyCode::KeyV), NONE),
-            run(Action::SplitRight)
-        );
-    }
-
-    #[test]
-    fn a_conflicting_prefix_refuses_the_longer_entry() {
-        for list in [
-            // A default shortcut that would become a prefix.
-            vec![("Ctrl+Shift+T X", "close_tab")],
-            // Two entries of the file, in both orders of the keys.
-            vec![("Ctrl+A", "copy"), ("Ctrl+A V", "paste")],
-            vec![("Ctrl+A V W", "paste"), ("Ctrl+A V", "copy")],
-        ] {
-            let (_, rejected) = Keybindings::build(&entries(&list), &ModeTables::new());
-            assert_eq!(rejected.len(), 1, "{list:?}");
-            assert!(
-                matches!(rejected[0].reason, ValueError::SequencePrefix(_)),
-                "{list:?}"
-            );
-        }
-        let (keys, rejected) = Keybindings::build(
-            &entries(&[("Ctrl+Shift+T", "none"), ("Ctrl+Shift+T X", "close_tab")]),
-            &ModeTables::new(),
-        );
-        assert!(rejected.is_empty());
-        assert_eq!(
-            keys.label(Action::CloseTab).as_deref(),
-            Some("Ctrl+Shift+T X")
-        );
-    }
-
-    #[test]
-    fn switch_mode_and_exit_mode_are_commands() {
-        let (keys, rejected) = Keybindings::build(
-            &entries(&[
-                ("Ctrl+A R", "switch_mode:resize"),
-                ("F7", "switch_mode:git"),
-                ("F8", "exit_mode"),
-                ("F9", "switch_mode:nope"),
-            ]),
-            &modes_of(&[(
-                "git",
-                &[("R", "switch_mode:resize"), ("S", "split_down, exit")],
-            )]),
-        );
-        assert_eq!(
-            reasons(&rejected),
-            vec![(
-                "keybindings/F9".to_owned(),
-                ValueError::UnknownMode("nope".to_owned())
-            )]
-        );
-        let resize = keys.mode_id("resize").unwrap();
-        let git = keys.mode_id("git").unwrap();
-        assert_eq!(
-            press(&keys, &["Ctrl+A"], "R"),
-            Step::Run(Command::SwitchMode(resize))
-        );
-        assert_eq!(press(&keys, &[], "F7"), Step::Run(Command::SwitchMode(git)));
-        assert_eq!(press(&keys, &[], "F8"), Step::Run(Command::ExitMode));
-        let binding = keys.mode_step(git, &ch("s"), UNIDENTIFIED, NONE).unwrap();
-        assert_eq!(binding.command, Command::Binding(Action::SplitDown.into()));
-        assert!(binding.exit);
-        let binding = keys.mode_step(git, &ch("r"), UNIDENTIFIED, NONE).unwrap();
-        assert_eq!(binding.command, Command::SwitchMode(resize));
-        assert!(!binding.exit);
-    }
-
-    #[test]
-    fn the_shipped_modes_are_modified_entry_by_entry() {
-        let (keys, rejected) = Keybindings::build(
-            &BTreeMap::new(),
-            &modes_of(&[("resize", &[("H", "none"), ("Q", "exit_mode")])]),
-        );
-        assert!(rejected.is_empty());
-        let resize = keys.mode_id("resize").unwrap();
-        let step = |key: &str| keys.mode_step(resize, &ch(key), UNIDENTIFIED, NONE);
-        assert_eq!(step("h"), None);
-        assert_eq!(
-            step("q").map(|b| b.command.clone()),
-            Some(Command::ExitMode)
-        );
-        assert!(step("l").is_some());
-        let names: Vec<_> = keys
-            .modes()
-            .map(|(_, mode)| (mode.name.as_str(), mode.builtin))
-            .collect();
-        assert_eq!(
-            names,
-            [
-                ("resize", true),
-                ("panes", true),
-                ("tabs", true),
-                ("scroll", true)
-            ]
-        );
-    }
-
-    #[test]
-    fn every_shipped_mode_is_valid_and_keeps_its_order() {
-        let (keys, rejected) = Keybindings::build(&BTreeMap::new(), &ModeTables::new());
-        assert!(rejected.is_empty(), "{:?}", reasons(&rejected));
-        for ((_, mode), (name, table)) in keys.modes().zip(DEFAULT_MODES) {
-            assert_eq!(mode.name, *name);
-            let listed: Vec<String> = mode.bindings().map(|(key, _)| key.label()).collect();
-            let expected: Vec<String> = table.iter().map(|&(key, _)| key.to_owned()).collect();
-            assert_eq!(listed, expected, "{name}");
-        }
-    }
-
-    #[test]
-    fn a_digit_of_a_mode_is_found_on_an_azerty_digit_row() {
-        let keys = defaults();
-        let tabs = keys.mode_id("tabs").unwrap();
-        let binding = keys.mode_step(tabs, &ch("&"), PhysicalKey::Code(KeyCode::Digit1), NONE);
-        assert_eq!(
-            binding.map(|b| b.command.clone()),
-            Some(Command::Binding(Action::GoToTab(1).into()))
-        );
-    }
-
-    #[test]
-    fn invalid_mode_entries_are_refused() {
-        let (_, rejected) = Keybindings::build(
-            &BTreeMap::new(),
-            &modes_of(&[
-                ("Bad Name", &[("A", "copy")]),
-                ("git", &[("A B", "copy"), ("Escape", "copy"), ("C", "nope")]),
-            ]),
-        );
-        let found = reasons(&rejected);
-        assert_eq!(
-            found,
-            vec![
-                ("modes/Bad Name".to_owned(), ValueError::ModeName),
-                ("modes/git/A B".to_owned(), ValueError::SequenceInMode),
-                (
-                    "modes/git/C".to_owned(),
-                    ValueError::UnknownAction("nope".to_owned())
-                ),
-                ("modes/git/Escape".to_owned(), ValueError::EscapeReserved),
-            ]
-        );
-    }
-}
+mod tests;

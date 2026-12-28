@@ -13,6 +13,17 @@ scroll-line-up = Scroll up one line
 scroll-line-down = Scroll down one line
 move-tab-left = Move tab left
 move-tab-right = Move tab right
+move-tab-to-new-window = Move tab to a new window
+move-tab-to-window = Move tab to window…
+move-tab = Move tab
+move-to-new-window = New window
+# $title: title of the window, $tabs: how many tabs it holds.
+move-to-other-window = { $title } ({ $tabs ->
+    [one] 1 tab
+   *[other] { $tabs } tabs
+})
+move-tab-placeholder = Choose a window
+untitled-window = Untitled window
 scroll-to-top = Scroll to top
 scroll-to-bottom = Scroll to bottom
 font-size-increase = Increase font size
@@ -48,6 +59,7 @@ structured-text = Text
 structured-table = Table
 structured-filter = Filter:
 structured-slow = Large output: the structured view may be slow
+block-menu = Block menu
 name-bookmark = Name the bookmark
 previous-bookmark = Previous bookmark
 next-bookmark = Next bookmark
@@ -67,6 +79,8 @@ open-search = Search the history
 hints = Label the targets on screen
 hint-open = Open
 hint-insert = Insert
+# Name of the global shortcut, shown by the desktop under Wayland.
+global-shortcut-description = Show or hide the quick terminal
 hint-help = Hint mode · Type a label, then c copy · o open · i insert · Space select several · Esc quit
 hint-check = Check / uncheck
 hint-checked = Hint mode · { $count } checked · Type another label then Space, or Enter to act on them · Esc quit
@@ -81,6 +95,9 @@ search-status-failure = Failure
 
 ## Tabs and panes actions
 
+new-window = New window
+toggle-fullscreen = Toggle full screen
+reopen-closed = Reopen closed tab or pane
 new-tab = New tab
 close-tab = Close the tab
 close-pane = Close pane
@@ -193,6 +210,7 @@ settings-section = { $section ->
     [font] Font
     [window] Window
     [scrollback] Scrollback
+    [blocks] Blocks
     [cursor] Cursor
     [effects] Effects
     [selection] Selection
@@ -210,6 +228,7 @@ settings-section = { $section ->
     [links] Links
     [hints] Hints
    *[updates] Updates
+    [assistant] Assistant
 }
 # Title of a group of sections in the sidebar of the settings.
 settings-sidebar-group = { $group ->
@@ -236,6 +255,12 @@ settings-field = { $field ->
     [on-close] When a window closes
     [remote-control] Allow remote control
     [scrollback-lines] Lines kept
+    [blocks-show-duration] Duration
+    [blocks-show-exit-code] Exit code
+    [blocks-show-start-time] Start time
+    [blocks-copy-command-button] Copy command button
+    [blocks-copy-output-button] Copy output button
+    [blocks-menu-button] Menu button
     [cursor-shape] Shape
     [cursor-blinking] Blinking
     [effects-cursor] Cursor effect
@@ -247,6 +272,8 @@ settings-field = { $field ->
     [keyboard-sequence-timeout] Time between the keys of a sequence (ms)
     [keyboard-key-hints-delay] Delay before the key hints (ms)
     [word-separators] Word separators
+    [program-write] Clipboard writes by programs
+    [confirm-paste] Confirm multi-line pastes
     [tab-position] Position
     [theme-follow] Follow the system appearance
     [theme-name] Theme
@@ -274,6 +301,8 @@ settings-field = { $field ->
     [default-profile] Default profile
     [file-paths] Clickable file paths
    *[quick-terminal-autostart] Start with the session
+    [ai-enabled] Turn the assistant on
+    [ai-provider] Default provider
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
@@ -287,6 +316,7 @@ settings-group = { $group ->
     [effects] Effects
     [closing] Closing
     [remote-control] Remote control
+    [clipboard] Clipboard
     [triggers] Triggers
     [limits] Limits
     [display] Display
@@ -294,6 +324,7 @@ settings-group = { $group ->
     [open-rules] Open rules
     [hint-patterns] Custom patterns
    *[behavior] Behavior
+    [providers] Providers
 }
 # Line under each field of the settings tab: what it does and its default.
 # $default: the default of a number field, formatted for the language.
@@ -314,6 +345,12 @@ settings-field-hint = { $field ->
     [on-close] What closing a window does to the programs still running. Default: ask.
     [remote-control] The graphene ctl command can list the windows, tabs and panes. Default: on.
     [scrollback-lines] History lines kept by each pane. Default: { $default }.
+    [blocks-show-duration] Run time in the block header, from 1 s. Default: on.
+    [blocks-show-exit-code] Exit code of a failed command in the header. Default: on.
+    [blocks-show-start-time] Start of the command, with the date before today. Default: on.
+    [blocks-copy-command-button] Copies the command of the hovered block. Default: on.
+    [blocks-copy-output-button] Copies the output of the hovered block. Default: on.
+    [blocks-menu-button] Opens the menu of the hovered block. Default: on.
     [cursor-shape] Shape of the cursor; programs can change it. Default: block.
     [cursor-blinking] Makes the cursor blink; programs can change it. Default: off.
     [effects-cursor] Animates the text cursor. Default: off.
@@ -325,6 +362,8 @@ settings-field-hint = { $field ->
     [keyboard-sequence-timeout] Time to type the next key of a shortcut sequence; 0 waits forever. Default: { $default }.
     [keyboard-key-hints-delay] Wait before the next keys of a sequence or a mode are listed. Default: { $default }.
     [word-separators] Characters that end a word when you double-click.
+    [program-write] What a program which copies text may do, from the active pane of the focused window. Default: allow.
+    [confirm-paste] Asks before pasting several lines into a program which would run each one at once. Default: on.
     [tab-position] Edge of the window the tab bar is on. Default: top.
     [theme-follow] Switches between a light and a dark theme with the system. Default: off.
     [theme-name] Theme of the terminal and the interface. Default: Graphene Night.
@@ -340,7 +379,7 @@ settings-field-hint = { $field ->
     [notifications-burst-count] Notifications a pane can send at once. Default: { $default }.
     [notifications-per-second] Pace of the notifications past that number. Default: { $default }.
     [quick-terminal-enabled] Lets Graphene start the quick terminal. Default: off.
-    [quick-terminal-hotkey] Shows or hides the quick terminal from any application. Default: none.
+    [quick-terminal-hotkey] Shows or hides the quick terminal from any application. Under Wayland, the desktop asks you to confirm it and may use another key. Default: none.
     [quick-terminal-edge] Edge of the screen it slides from. Default: top.
     [quick-terminal-size] Its height, or its width from a side edge. Default: { $default }.
     [quick-terminal-screen] Screen it shows on. Default: the screen under the mouse cursor.
@@ -352,6 +391,8 @@ settings-field-hint = { $field ->
     [default-profile] Profile of the panes opened without one, from the profiles folder. Default: none.
     [file-paths] Paths of existing files in the output open in your editor, at their line. On by default.
    *[quick-terminal-autostart] Starts it hidden when you log in. Default: off.
+    [ai-enabled] Ask a model to explain, correct or propose a command. Default: off.
+    [ai-provider] The provider a conversation starts with. Default: the first one.
 }
 choice-effect = { $effect ->
    *[off] Off
@@ -376,7 +417,7 @@ unknown-keys = Unknown keys
 # $key: unknown key of the file, $line: its 1-based line.
 key-at-line = { $key } (line { $line })
 fix-file-by-hand = The file cannot be read: fix it by hand. The settings stay disabled until then.
-quick-terminal-unavailable-on-wayland = The quick terminal is not available on Wayland
+quick-terminal-unavailable-on-wayland = The quick terminal needs XWayland on Wayland, and none is available
 quick-terminal-disabled = Turn it on to change the settings below. Takes effect the next time Graphene starts.
 cannot-save = Cannot save the change: { $error }
 not-a-number = Enter a number
@@ -546,6 +587,9 @@ pane-entry = Tab { $tab } > pane { $pane }: { $title }
 # Line under the selected action of the palette: what it does. $action: the id of the
 # action, its `_` written `-`.
 action-description = { $action ->
+    [new-window] Opens another window, in the folder of the active pane.
+    [toggle-fullscreen] Makes the window fill the screen, or gives it back its size.
+    [reopen-closed] Opens the last closed tab or pane again, with new shells.
     [new-tab] Opens a tab after the last one, with a new shell.
     [close-tab] Closes the tab and its panes, asking first if a program runs.
     [rename-tab] Gives the tab a name of your own instead of its title.
@@ -592,6 +636,8 @@ action-description = { $action ->
     [scroll-line-down] Scrolls down one line, in the selected block or the history.
     [move-tab-left] Moves the active tab one place to the left.
     [move-tab-right] Moves the active tab one place to the right.
+    [move-tab-to-new-window] Moves the active tab to a window of its own, its programs running on.
+    [move-tab-to-window] Moves the active tab to another window, its programs running on.
     [scroll-to-top] Goes to the top of the history.
     [scroll-to-bottom] Goes back to the bottom of the history, at the prompt.
     [font-size-increase] Makes the text of the pane bigger.
@@ -600,6 +646,10 @@ action-description = { $action ->
     [font-size-reset-all] Puts every pane back to the configured font size.
     [open-settings] Changes Graphene in a tab, without editing a file.
     [toggle-help] Opens the user guide beside the terminal, or closes it.
+    [toggle-assistant] Opens the assistant beside the terminal, or closes it.
+    [assistant-explain] Asks the assistant to explain the selection, or the selected or last command.
+    [assistant-fix] Asks the assistant to correct the failed command, the selected or last one.
+    [assistant-suggest] Asks the assistant for a command from your description.
     [show-shortcuts] Lists every shortcut by group, as they are set now.
     [show-welcome] Opens the help on the welcome page: the key features at a glance.
     [changelog] Opens the help on the version log: what each version changed, from the latest to the first.
@@ -654,6 +704,14 @@ tip-text = { $tip ->
 # Before the keys of the command palette, for an action without a shortcut of its own.
 tip-via-palette = Palette
 
+## Toast in the bottom right corner of the panes
+paste-cleaned = Control characters were removed from the pasted text.
+program-copied = A program copied text to the clipboard.
+tab-not-moved = The tab could not be moved.
+tab-left-detached = The tab could not be opened in the other window. It is kept in a detached window.
+program-copy-refused = A program was not allowed to write to the clipboard.
+copied = The text was copied to the clipboard.
+
 ## Version log page of the help panel
 # Title of the page, and its entry in the menu of the pages.
 whats-new-title = Version log
@@ -698,10 +756,34 @@ stop-all = Stop all
 # Check box of the close dialog: its answer becomes the window.on_close setting.
 dont-ask-again = Don't ask again
 
+## Dialog before a paste of several lines
+
+# $count: the lines of the text.
+paste-dialog-title = { $count ->
+    [one] Paste { $count } line?
+   *[other] Paste { $count } lines?
+}
+paste-dialog-message = The program may run each line as soon as it receives it.
+clipboard-dialog-title = A program wants to copy
+clipboard-dialog-message = This text will replace what the clipboard holds.
+# $count: the addresses to open.
+open-links-dialog-title = { $count ->
+    [one] Open this address?
+   *[other] Open these { $count } addresses?
+}
+open-links-dialog-message = The application set for this kind of address will receive it.
+# $count: the lines the preview leaves out.
+preview-more-lines = { $count ->
+    [one] + { $count } line
+   *[other] + { $count } lines
+}
+
 ## Shell integration dialog of an ssh host
 
 # $host: the user@hostname ssh connects to.
 ssh-dialog-title = Shell integration on { $host }
+# Shown when another host asks, not this computer. $host: its user@hostname.
+ssh-dialog-origin = Requested from { $host }
 ssh-dialog-message = Command blocks on this host. Your choice is remembered; Esc connects without.
 ssh-keep-cache = Keep cached
 ssh-no-trace = Leave no trace
@@ -713,6 +795,30 @@ ssh-unsupported = Command blocks unavailable on { $host }: { $reason ->
    *[package] invalid integration scripts
 }
 ssh-disable = Disable
+
+## Card of a tmux control pane, the one tmux -CC runs in
+
+# $name: the tmux session.
+tmux-session = tmux session { $name }
+# Title of the card until tmux answers.
+tmux-connecting = Connecting to tmux…
+tmux-host = Host
+# Label of the number of windows of the session.
+tmux-windows = Windows
+tmux-hint = Detaching leaves the session and its programs running in tmux. Force the exit only if tmux no longer answers.
+tmux-detach = Detach
+# The button after a click, until tmux leaves.
+tmux-detaching = Detaching…
+tmux-force-exit = Force exit
+# Banner. $version: the version of tmux.
+tmux-too-old = tmux { $version } is too old for tmux -CC: version 3.2 or newer is required
+# Banner of a snippet or a hint not inserted. $text: the part of it showing its hidden characters.
+hidden-characters-refused = Not inserted, hidden characters: { $text }
+tmux-unreadable = The version of tmux cannot be read: tmux -CC requires version 3.2 or newer
+# Tooltip of a tmux tab. $session: the tmux session, $host: the machine it runs on.
+tmux-tab = tmux session { $session } on { $host }
+# Written in a pane of tmux where tmux -CC is started again.
+tmux-nested = tmux -CC does not work in a pane of tmux: start tmux without -CC
 
 ## Icon of the windows kept in the background
 
@@ -820,6 +926,7 @@ config-cannot-write = cannot write the file: { $detail }
 config-no-config-dir = cannot resolve the configuration file path
 config-unknown-key = unknown key `{ $path }`
 config-must-be-table = `{ $path }` must be a table
+config-must-be-table-list = `{ $path }` must be a list of tables: write `[[{ $path }]]`
 config-unknown-profile = `profiles.default`: no profile named "{ $name }"
 config-unknown-profile-theme = no theme named "{ $name }": the colors of the window stay
 config-keybindings-moved = keyboard shortcuts moved to { $file }
@@ -848,15 +955,27 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [color-not-string] expected a "#rrggbb" string
     [not-a-color] `{ $text }` is not a "#rrggbb" color
     [variable-name] not a variable name
+    [header-name] not an HTTP header name
+    [header-reserved] Graphene writes this header itself
+    [header-secret] its value is secret and cannot be written in clear
+    [header-value] only unaccented characters on one line
+    [header-twice] this header is already set, whatever its case
+    [model-list] a list of tables, each with a name and, if wanted, images = true or false
+    [model-twice] this model is already listed
+    [header-list] expected a list of header names
     [font-size] a size from { $min } to { $max }, or a signed string such as "+2"
+    [not-one-of] invalid value "{ $value }", expected one of { $expected }
+    [provider-name] a provider name only has unaccented letters, digits, "-" and "_"
+    [base-url] expected an https:// address without a user name, "?" nor "#"
+    [remote-http] http is only accepted for this computer, use https
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }`: { $value } is out of { $min } to { $max }, using { $used }
 config-above-maximum = `{ $path }`: { $value } is above the maximum, using { $max }
 # $expected: the accepted values, as written in the file.
-config-unknown-interval = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; using "auto"
+config-unknown-interval = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; using "{ $used }"
 config-effect-shader = `{ $path }`: invalid shader: { $message }; no effect is used
-config-unknown-effect = `{ $path }`: invalid value "{ $value }", expected one of { $expected } or a .wgsl path; using "off"
+config-unknown-effect = `{ $path }`: invalid value "{ $value }", expected one of { $expected } or a .wgsl path; using "{ $used }"
 config-unknown-ssh-mode = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; using "{ $used }"
 config-unknown-ssh-host-mode = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; entry ignored
 config-unknown-theme = unknown theme `{ $name }`, using `{ $fallback }`
@@ -866,8 +985,14 @@ config-theme-exists = a theme named `{ $name }` already exists
 config-hotkey-no-key = the global hotkey "{ $hotkey }" has no key on this system
 config-hotkey-taken = the global hotkey "{ $hotkey }" is already used by another application
 config-hotkey-failed = cannot register the global hotkey: { $detail }
+config-hotkey-no-portal = this desktop has no portal for global shortcuts: bind `graphene --quick-toggle` to "{ $hotkey }" in its keyboard shortcuts
+config-hotkey-refused = the desktop did not grant the global hotkey "{ $hotkey }": bind `graphene --quick-toggle` in its keyboard shortcuts instead
 # Banner of several errors: the first one ($first), then the count of the others.
 more-config-errors = { $first } (+{ $more } more)
+# $error: the first error, when every error is an unknown key.
+config-key-ignored = { $error }, ignored
+# Button of the banner of unknown keys: opens the settings.
+view-settings = View
 
 ## Settings lists
 
@@ -900,6 +1025,11 @@ choice-on-close = { $choice ->
    *[ask] Ask
     [keep] Keep the programs in the background
     [stop] Stop the programs
+}
+choice-program-write = { $choice ->
+   *[allow] Allow
+    [ask] Ask
+    [deny] Refuse
 }
 choice-update-interval = { $interval ->
    *[auto] Automatic
@@ -977,6 +1107,10 @@ config-hint-pattern-missing-key = { $path }: the pattern has no "{ $key }" and i
 config-hint-pattern-name = `{ $path }`: expected a name; the pattern is ignored
 config-hint-pattern-regex = `{ $path }`: invalid regular expression; the pattern is ignored
 config-hint-pattern-empty = `{ $path }`: the regular expression matches an empty text; the pattern is ignored
+config-unknown-provider = `ai.provider`: no provider named "{ $name }"
+config-provider-missing-key = `{ $path }`: the provider has no "{ $key }" and is ignored
+config-provider-unused-key = `{ $path }`: a provider of type "{ $type }" does not use this key; it is ignored
+config-api-key-in-file = `{ $path }`: an API key does not go in this file and is ignored; store it in the system keychain, or give the name of an environment variable in `api_key_env`
 config-no-default-layout = no default layout is set
 
 layout-editor = { $label ->
@@ -1114,3 +1248,142 @@ config-trigger-boolean = `{ $path }`: expected true or false; the trigger is ign
 config-trigger-regex = `{ $path }`: invalid regular expression; the trigger is ignored
 config-trigger-preset-key = `{ $path }`: a built-in trigger keeps its own; the key is ignored
 config-trigger-unknown = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; the trigger is ignored
+
+## Assistant
+
+toggle-assistant = Assistant
+assistant-explain = Explain with the assistant
+assistant-fix = Fix with the assistant
+assistant-suggest = Propose a command
+assistant-ask-about = Ask the assistant a question
+assistant-title = Assistant
+assistant-local = local
+assistant-remote = remote
+assistant-checking = checking…
+assistant-no-provider = No provider is configured. Add one in the settings, under Assistant.
+assistant-you = You
+assistant-default-model = Default model
+assistant-sent = Content sent
+assistant-will-send = Content to be sent
+assistant-history = Earlier messages, sent too
+assistant-send-clear = Send [secret { $number }] in clear
+assistant-secrets-hint = Detection does not find every secret.
+assistant-also-sends = The command also sends: { $list }.
+assistant-addition-email = your account email
+assistant-addition-directory = a working directory
+assistant-addition-system = the system
+assistant-addition-shell = the shell
+assistant-addition-model = the model
+assistant-addition-date = the date
+assistant-addition-codex = its own instructions (several thousand tokens)
+assistant-placeholder = Ask a question
+assistant-image-not-accepted = This model does not accept images. Remove them or pick another model ("Accepts images" in the settings).
+assistant-image-too-many = Too many images: at most 4 per question and 16 per conversation.
+assistant-image-too-large = This image is too large.
+assistant-image-unreadable = This file cannot be read: only PNG images are supported.
+assistant-image-hint = Paste an image to attach it
+assistant-images-not-masked = Secrets in images are not masked: check them before sending.
+assistant-remove-image = Remove this image
+assistant-remove-images = Remove the images
+assistant-send = Send
+assistant-waiting = Waiting for the answer…
+assistant-cancelled = Request cancelled.
+assistant-error-missing-key = No API key: store one in the system keychain or set api_key_env.
+assistant-error-missing-variable = The variable { $name } is not set.
+assistant-error-keychain-unavailable = No system keychain is available.
+assistant-error-keychain-locked = The system keychain is locked.
+assistant-error-keychain = The keychain failed: { $detail }
+assistant-error-network = The server did not answer: { $detail }
+assistant-error-redirected = The server redirected the request, which is not followed.
+assistant-error-no-model-list = The server did not answer with a list of models.
+assistant-error-status = HTTP error { $code }: { $detail }
+assistant-error-server = The server reported an error: { $detail }
+assistant-error-interrupted = The answer was interrupted.
+assistant-error-refused = The model declined to answer.
+assistant-error-truncated = The answer was cut off at its longest size.
+assistant-error-not-found = The command { $name } was not found. Set its path with the command key.
+assistant-error-missing-header = The keychain has no value for the header { $name }. Type it in the settings of the provider.
+assistant-error-old-version = Version { $found } of the command is too old: { $needed } or newer is needed.
+assistant-error-unrestricted = The command was not limited to answering and was stopped.
+assistant-error-unsupported = This command is not supported on this system.
+assistant-error-command = The command failed: { $detail }
+assistant-insert = Insert
+assistant-insert-hidden-character = This command holds hidden characters, shown as <U+…>: it can only be copied.
+assistant-insert-not-at-prompt = The shell must be waiting at its prompt, with shell integration.
+assistant-insert-control-character = This command holds control characters: copy and check it.
+assistant-insert-several-lines = Several lines: without bracketed paste, they would run.
+assistant-execute = Execute
+assistant-execute-cannot-keep-line = This shell cannot set aside what is typed: open a new pane, with shell integration and bracketed paste.
+
+## Assistant section of the settings
+
+choice-ai-type = { $kind ->
+   *[claude-code] Claude Code
+    [codex] Codex
+    [openai] OpenAI-compatible API
+    [anthropic] Anthropic API
+}
+choice-ai-auth = { $auth ->
+   *[bearer] Authorization: Bearer
+    [x-api-key] x-api-key
+}
+choice-ai-preview = { $preview ->
+   *[auto] Before sending to a remote provider
+    [always] Before every sending
+}
+settings-ai-first-provider = First in the list
+settings-ai-last-used-provider = The last one used
+settings-ai-providers-hint = The models the assistant can ask: a command already installed, or an API.
+settings-ai-no-providers = No provider yet.
+settings-ai-new-provider = New provider
+settings-ai-name = Name
+settings-ai-name-hint = Letters, digits, - and _. It cannot be changed afterwards.
+settings-ai-name-taken = A provider already has this name.
+settings-ai-type = Type
+settings-ai-type-hint = A command uses its own account; an API needs a key, unless it is local.
+settings-ai-model = Model
+settings-ai-model-hint = Required. Type a name, or load the list of the server.
+settings-ai-model-hint-claude = Empty for the default of the command, an alias such as sonnet or opus, or a full name such as claude-sonnet-5-6.
+settings-ai-model-hint-codex = Empty for the default of the command, or the full name of a model.
+settings-ai-models-load = Load models
+settings-ai-models-loading = Loading the models…
+settings-ai-models-filter = Filter the models
+settings-ai-models-empty = The server lists no model.
+settings-ai-models-no-match = No model matches.
+settings-ai-address = Address
+settings-ai-address-hint = Default: the public address of the API. http only for this computer.
+settings-ai-key-variable = Key variable
+settings-ai-key-variable-hint = Environment variable holding the key. When set, the keychain is not read.
+settings-ai-auth = Key header
+settings-ai-auth-hint = How the key is sent. Each format has its usual one.
+settings-ai-headers = HTTP headers
+settings-ai-headers-hint = Sent with each request. {"{session_id}"} stands for an identifier of the conversation. The value of a secret header is kept in the system keychain, not in the file, and never shown again.
+settings-ai-header-name = Name
+settings-ai-header-value = Value
+settings-ai-header-add = Add a header
+settings-ai-header-remove = Remove
+settings-ai-header-secret = Secret
+settings-ai-header-stored = Stored in the keychain
+settings-ai-offered = Offered models
+settings-ai-offered-hint = Listed in the panel, with the default model. Type their names, or load the list of the server and tick them.
+settings-ai-offered-add = Add a model
+settings-ai-offered-images = Accepts images
+settings-ai-key = API key
+settings-ai-key-hint = Saved to the system keychain, never shown again.
+settings-ai-key-placeholder = Type a key to store it
+settings-ai-key-remove = Remove the key
+settings-ai-key-stored = Saved to the keychain.
+settings-ai-key-removed = Removed from the keychain.
+settings-ai-use-variable = Without a keychain, put the key in an environment variable and name it above.
+settings-ai-command = Command
+settings-ai-command-hint = Path of the command. Default: searched in PATH.
+settings-ai-preview = Show the content
+settings-ai-preview-hint = A local API receives it at once unless set to every sending.
+settings-ai-save = Save
+settings-ai-delete = Delete
+settings-ai-delete-confirm = Delete this provider and what the keychain holds for it?
+settings-ai-cancel = Cancel
+settings-ai-test = Test
+settings-ai-test-hint = Sends one fixed sentence, nothing from your terminal.
+settings-ai-testing = Testing…
+settings-ai-test-ok = The provider answered.

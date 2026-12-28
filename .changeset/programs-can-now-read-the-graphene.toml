@@ -1,0 +1,22 @@
+type = "fix"
+guide = "getting-started.md#how-programs-recognise-graphene"
+
+en = """
+Programs can now read the Graphene version in the TERM_PROGRAM_VERSION environment variable, to adapt their behaviour to it.
+"""
+
+fr = """
+Les programmes peuvent désormais lire la version de Graphene dans la variable d’environnement TERM_PROGRAM_VERSION, pour adapter leur comportement.
+"""
+
+es = """
+Los programas ya pueden leer la versión de Graphene en la variable de entorno TERM_PROGRAM_VERSION, para adaptar su comportamiento.
+"""
+
+de = """
+Programme können jetzt die Version von Graphene in der Umgebungsvariable TERM_PROGRAM_VERSION lesen, um ihr Verhalten daran anzupassen.
+"""
+
+it = """
+I programmi ora possono leggere la versione di Graphene nella variabile d’ambiente TERM_PROGRAM_VERSION, per adattare il proprio comportamento.
+"""

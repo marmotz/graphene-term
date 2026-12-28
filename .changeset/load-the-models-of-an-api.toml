@@ -1,0 +1,22 @@
+type = "feature"
+guide = "assistant.md"
+
+en = """
+Load the models of an API provider of the assistant in the settings, and pick one in a filterable list.
+"""
+
+fr = """
+Chargez dans les réglages les modèles d’un fournisseur API de l’assistant, et choisissez-en un dans une liste filtrable.
+"""
+
+es = """
+Cargue en la configuración los modelos de un proveedor API del asistente y elija uno en una lista filtrable.
+"""
+
+de = """
+Laden Sie in den Einstellungen die Modelle eines API-Anbieters des Assistenten und wählen Sie eines aus einer filterbaren Liste.
+"""
+
+it = """
+Carica nelle impostazioni i modelli di un provider API dell’assistente e scegline uno in un elenco filtrabile.
+"""

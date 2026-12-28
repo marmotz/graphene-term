@@ -8,9 +8,12 @@ Con zsh, bash o fish, Graphene raggruppa ogni comando e il suo output in un **bl
 una card con una barra colorata che mostra se il comando è riuscito, e che puoi
 selezionare, copiare e comprimere.
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 - [Integrazione con la shell](#integrazione-con-la-shell)
 - [Sessioni SSH](#sessioni-ssh)
 - [Blocchi](#blocchi)
+- [Riga di intestazione](#riga-di-intestazione)
 - [Selezionare un blocco](#selezionare-un-blocco)
 - [Copiare un comando o il suo output](#copiare-un-comando-o-il-suo-output)
 - [Compressione](#compressione)
@@ -53,7 +56,8 @@ sull'host. Anche un `ssh` avviato dall'host mantiene l'integrazione.
 - **Sull'host**: la shell di login deve essere zsh, bash o fish, e `base64` deve essere
   disponibile. La shell parte come shell di login.
 - **Etichetta dell'host**: un blocco eseguito su un host mostra `utente@host` a destra
-  della sua prima riga, a meno che il comando arrivi fin lì. I titoli del riquadro e
+  della sua [riga di intestazione](#riga-di-intestazione), o della sua prima riga senza
+  di essa, a meno che il comando arrivi fin lì. I titoli del riquadro e
   della scheda diventano `utente@host:cartella`, a meno che un programma imposti il
   proprio titolo.
 - **Senza blocchi**: con un'altra shell (sh, ash, nushell...), senza `base64`, o quando
@@ -82,6 +86,9 @@ La finestra di dialogo offre **Conserva in cache** (`Enter`), **Senza tracce** e
 **Disattiva**, e ricorda la scelta nella configurazione. `Escape` connette senza
 integrazione e non ricorda nulla.
 
+Quando `ssh` è stato avviato da un host, una riga sotto il titolo lo indica: **Richiesto
+da user@host**.
+
 ## Blocchi
 
 Ogni blocco è una card che contiene il prompt e il comando digitato, poi il suo
@@ -100,14 +107,52 @@ inferiore della sua card.
 I programmi a schermo intero (`vim`, `htop`, `less`...) funzionano come al solito; il
 loro schermo non è diviso in blocchi.
 
+## Riga di intestazione
+
+Sopra il comando, ogni blocco che ne esegue o ne ha eseguito uno ha una riga di
+intestazione. Un prompt vuoto e una riga abbandonata con `Ctrl+C` non ce l'hanno.
+
+| Elemento         | Mostrato                                                         |
+|------------------|------------------------------------------------------------------|
+| Codice di uscita | Quando il comando è fallito, come `✗ 1`, a sinistra              |
+| Durata           | Quando è durato 1 s o più, come `42 s` o `2 min 13 s`; avanza mentre il comando è in esecuzione |
+| Ora di avvio     | Quando è stato avviato il comando, dopo la durata, come `14:32`, con la data se non è oggi |
+
+La freccia di compressione, l'icona e il nome del [segnalibro](#segnalibri) e
+l'[host](#sessioni-ssh) di un blocco remoto sono a destra di questa riga. Quando la
+finestra è troppo stretta, viene omessa prima l'ora di avvio, poi la durata, e il codice
+di uscita resta. Un blocco più alto della finestra tiene in vista la riga di intestazione
+e il comando mentre il suo output scorre.
+
+Quando il puntatore è sopra un blocco, a destra di questa riga compaiono anche dei
+pulsanti, ciascuno con il suo suggerimento:
+
+| Pulsante                          | Cosa fa                                              |
+|-----------------------------------|------------------------------------------------------|
+| **Copia il comando del blocco**   | Copia il comando di questo blocco                    |
+| **Copia l'output del blocco**     | Copia l'output di questo blocco; assente mentre il comando è in esecuzione, e per un comando senza output |
+| **Menu del blocco** (`⋯`)         | Apre sotto il pulsante solo le azioni di questo blocco; il clic destro propone anche quelle del pannello |
+
+I pulsanti di copia prendono solo questo blocco, qualunque sia la selezione.
+
+L'ora di avvio è fornita dalla shell, quindi resta quando si riprende una finestra; su un
+host remoto segue l'orologio di quell'host. Senza di essa (Bash precedente alla 4.2),
+Graphene usa il proprio orologio, e un comando ancora in esecuzione in una finestra ripresa non mostra la durata.
+
+Ogni elemento ha un interruttore nella sezione **Blocchi** della
+[scheda delle impostazioni](configuration.md#scheda-delle-impostazioni), e nella
+[sezione `[blocks]`](configuration.md#blocks) della configurazione. Con tutti
+disattivati, la riga di intestazione scompare, e la freccia, il segnalibro e l'host sono
+sulla prima riga del comando.
+
 ## Selezionare un blocco
 
-| Per fare questo                        | Con                                                 |
-|----------------------------------------|-----------------------------------------------------|
-| Selezionare un blocco                  | Clic sulla sua barra di stato                       |
-| Selezionare un intervallo di blocchi   | `Shift` + clic su una barra di stato                |
-| Aggiungere o togliere un blocco        | `Ctrl` + clic su una barra di stato                 |
-| Selezionare il blocco precedente / successivo | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`  |
+| Per fare questo                               | Con                                                  |
+|-----------------------------------------------|------------------------------------------------------|
+| Selezionare un blocco                         | Clic sulla sua barra di stato                        |
+| Selezionare un intervallo di blocchi          | `Shift` + clic su una barra di stato                 |
+| Aggiungere o togliere un blocco               | `Ctrl` + clic (`Cmd` su macOS) su una barra di stato |
+| Selezionare il blocco precedente / successivo | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`          |
 
 Anche il blocco corrente, l'ultimo del riquadro (il comando in esecuzione o il prompt
 in attesa di input), può essere selezionato: `Ctrl+Shift+PageDown` ci arriva
@@ -117,7 +162,7 @@ comando è in esecuzione, il comando può essere copiato, ma il suo output solo 
 comando è terminato. Al prompt, non c'è nulla da copiare.
 
 `Shift` + clic seleziona tutti i blocchi dall'ultimo cliccato (senza `Shift`) fino a
-questo. `Ctrl` + clic aggiunge un blocco alla selezione, o lo toglie. Un clic semplice
+questo. `Ctrl` + clic (`Cmd` su macOS) aggiunge un blocco alla selezione, o lo toglie. Un clic semplice
 torna a un solo blocco, come una scorciatoia di navigazione, che parte dall'ultimo
 blocco cliccato.
 
@@ -135,8 +180,12 @@ blocco, solo a quello.
 | Il comando del blocco                  | `Ctrl+Shift+Alt+C`, o **Copia il comando del blocco** nel menu del clic destro |
 | L'output del blocco                    | `Ctrl+Shift+Alt+O`, o **Copia l'output del blocco** nel menu del clic destro |
 
+Anche i [pulsanti della riga di intestazione](#riga-di-intestazione) li copiano, con il mouse.
+
 Il testo va negli appunti, ripulito come qualsiasi copia (vedi
 [Selezione e appunti](selection-and-clipboard.md#cosa-viene-copiato)).
+
+L'assistente può essere interrogato su un blocco: vedi [Da un blocco](assistant.md#da-un-blocco).
 
 ## Esportare blocchi
 
@@ -323,7 +372,7 @@ mentre la barra è aperta si unisce alle corrispondenze senza spostare la vista.
 `Escape` lascia la vista sull'ultima corrispondenza mostrata.
 
 **Il campo.** `Left` / `Right`, `Home` / `End`, `Backspace`, `Delete` e
-`Ctrl+Backspace` (cancella una parola) modificano il testo; `Ctrl+Shift+V` incolla, con
+`Ctrl+Backspace` (cancella una parola; `Alt+Backspace` su macOS) modificano il testo; `Ctrl+Shift+V` incolla, con
 gli a capo trasformati in spazi. Finché la barra ha la tastiera, nulla di ciò che
 digiti va alla shell, ma le altre scorciatoie di Graphene continuano a funzionare. Un
 riquadro stretto nasconde prima i selettori, poi gli interruttori.

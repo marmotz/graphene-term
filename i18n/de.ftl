@@ -13,6 +13,16 @@ scroll-line-up = Eine Zeile nach oben blättern
 scroll-line-down = Eine Zeile nach unten blättern
 move-tab-left = Tab nach links verschieben
 move-tab-right = Tab nach rechts verschieben
+move-tab-to-new-window = Tab in ein neues Fenster verschieben
+move-tab-to-window = Tab in ein Fenster verschieben…
+move-tab = Tab verschieben
+move-to-new-window = Neues Fenster
+move-to-other-window = { $title } ({ $tabs ->
+    [one] 1 Tab
+   *[other] { $tabs } Tabs
+})
+move-tab-placeholder = Fenster auswählen
+untitled-window = Fenster ohne Titel
 scroll-to-top = Zum Anfang springen
 scroll-to-bottom = Zum Ende springen
 font-size-increase = Schrift vergrößern
@@ -48,6 +58,7 @@ structured-text = Text
 structured-table = Tabelle
 structured-filter = Filter:
 structured-slow = Große Ausgabe: Die strukturierte Ansicht kann langsam sein
+block-menu = Blockmenü
 name-bookmark = Lesezeichen benennen
 previous-bookmark = Vorheriges Lesezeichen
 next-bookmark = Nächstes Lesezeichen
@@ -66,6 +77,8 @@ open-search = Im Verlauf suchen
 hints = Ziele auf dem Bildschirm beschriften
 hint-open = Öffnen
 hint-insert = Einfügen
+# Name of the global shortcut, shown by the desktop under Wayland.
+global-shortcut-description = Quick terminal ein- oder ausblenden
 hint-help = Hinweismodus · Etikett tippen, dann c kopieren · o öffnen · i einfügen · Leertaste mehrere wählen · Esc beenden
 hint-check = Markieren / aufheben
 hint-checked = Hinweismodus · { $count } markiert · Weiteres Etikett und Leertaste, oder Eingabe zum Ausführen · Esc beenden
@@ -80,6 +93,9 @@ search-status-failure = Fehlschläge
 
 ## Tabs and panes actions
 
+new-window = Neues Fenster
+toggle-fullscreen = Vollbild umschalten
+reopen-closed = Geschlossenen Tab oder Bereich wieder öffnen
 new-tab = Neuer Tab
 close-tab = Tab schließen
 close-pane = Bereich schließen
@@ -185,6 +201,7 @@ settings-section = { $section ->
     [font] Schrift
     [window] Fenster
     [scrollback] Verlauf
+    [blocks] Blöcke
     [cursor] Cursor
     [effects] Effekte
     [selection] Auswahl
@@ -202,6 +219,7 @@ settings-section = { $section ->
     [links] Links
     [hints] Hints
    *[updates] Aktualisierungen
+    [assistant] KI-Assistent
 }
 settings-sidebar-group = { $group ->
     [appearance] Darstellung
@@ -227,6 +245,12 @@ settings-field = { $field ->
     [on-close] Beim Schließen eines Fensters
     [remote-control] Fernsteuerung erlauben
     [scrollback-lines] Behaltene Zeilen
+    [blocks-show-duration] Dauer
+    [blocks-show-exit-code] Exit-Code
+    [blocks-show-start-time] Startzeit
+    [blocks-copy-command-button] Schaltfläche „Befehl kopieren“
+    [blocks-copy-output-button] Schaltfläche „Ausgabe kopieren“
+    [blocks-menu-button] Menü-Schaltfläche
     [cursor-shape] Form
     [cursor-blinking] Blinken
     [effects-cursor] Cursor-Effekt
@@ -238,6 +262,8 @@ settings-field = { $field ->
     [keyboard-sequence-timeout] Zeit zwischen den Tasten einer Folge (ms)
     [keyboard-key-hints-delay] Verzögerung der Tastenhilfe (ms)
     [word-separators] Worttrennzeichen
+    [program-write] Schreiben in die Zwischenablage durch Programme
+    [confirm-paste] Mehrzeiliges Einfügen bestätigen
     [tab-position] Position
     [theme-follow] Dem Erscheinungsbild des Systems folgen
     [theme-name] Design
@@ -265,6 +291,8 @@ settings-field = { $field ->
     [default-profile] Standardprofil
     [file-paths] Anklickbare Dateipfade
    *[quick-terminal-autostart] Mit der Sitzung starten
+    [ai-enabled] Assistenten einschalten
+    [ai-provider] Standardanbieter
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
@@ -278,6 +306,7 @@ settings-group = { $group ->
     [effects] Effekte
     [closing] Schließen
     [remote-control] Fernsteuerung
+    [clipboard] Zwischenablage
     [triggers] Auslöser
     [limits] Grenzen
     [display] Anzeige
@@ -285,6 +314,7 @@ settings-group = { $group ->
     [open-rules] Öffnungsregeln
     [hint-patterns] Eigene Muster
    *[behavior] Verhalten
+    [providers] Anbieter
 }
 # Zeile unter jedem Feld des Einstellungs-Tabs: seine Wirkung und sein Standardwert.
 # $default: Standardwert eines Zahlenfelds, im Format der Sprache.
@@ -305,6 +335,12 @@ settings-field-hint = { $field ->
     [on-close] Was das Schließen eines Fensters mit noch laufenden Programmen macht. Standard: fragen.
     [remote-control] Der Befehl graphene ctl kann Fenster, Tabs und Bereiche auflisten. Standard: an.
     [scrollback-lines] Verlaufszeilen, die jeder Bereich behält. Standard: { $default }.
+    [blocks-show-duration] Laufzeit in der Kopfzeile des Blocks, ab 1 s. Standard: an.
+    [blocks-show-exit-code] Exit-Code eines fehlgeschlagenen Befehls in der Kopfzeile. Standard: an.
+    [blocks-show-start-time] Start des Befehls, mit Datum, wenn nicht heute. Standard: an.
+    [blocks-copy-command-button] Kopiert den Befehl des Blocks unter dem Zeiger. Standard: an.
+    [blocks-copy-output-button] Kopiert die Ausgabe des Blocks unter dem Zeiger. Standard: an.
+    [blocks-menu-button] Öffnet das Menü des Blocks unter dem Zeiger. Standard: an.
     [cursor-shape] Form des Cursors; Programme können sie ändern. Standard: Block.
     [cursor-blinking] Lässt den Cursor blinken; Programme können das ändern. Standard: aus.
     [effects-cursor] Animiert den Textcursor. Standard: aus.
@@ -316,6 +352,8 @@ settings-field-hint = { $field ->
     [keyboard-sequence-timeout] Zeit für die nächste Taste einer Folge; 0 wartet unbegrenzt. Standard: { $default }.
     [keyboard-key-hints-delay] Wartezeit, bevor die nächsten Tasten einer Folge oder eines Modus aufgelistet werden. Standard: { $default }.
     [word-separators] Zeichen, die bei einem Doppelklick ein Wort beenden.
+    [program-write] Was ein Programm, das Text kopiert, aus dem aktiven Bereich des Fensters mit dem Fokus tun darf. Standard: erlauben.
+    [confirm-paste] Fragt nach, bevor mehrere Zeilen in ein Programm eingefügt werden, das jede sofort ausführen würde. Standard: an.
     [tab-position] Fensterrand, an dem die Tableiste liegt. Standard: oben.
     [theme-follow] Wechselt mit dem System zwischen einem hellen und einem dunklen Theme. Standard: aus.
     [theme-name] Theme des Terminals und der Oberfläche. Standard: Graphene Night.
@@ -331,7 +369,7 @@ settings-field-hint = { $field ->
     [notifications-burst-count] Benachrichtigungen, die ein Bereich auf einmal senden kann. Standard: { $default }.
     [notifications-per-second] Takt der Benachrichtigungen über diese Zahl hinaus. Standard: { $default }.
     [quick-terminal-enabled] Erlaubt Graphene, das Quick terminal zu starten. Standard: aus.
-    [quick-terminal-hotkey] Zeigt oder verbirgt das Quick terminal aus jeder Anwendung. Standard: keines.
+    [quick-terminal-hotkey] Zeigt oder verbirgt das Quick terminal aus jeder Anwendung. Unter Wayland fragt die Desktopumgebung nach Bestätigung und kann eine andere Taste verwenden. Standard: keines.
     [quick-terminal-edge] Bildschirmrand, von dem es hereingleitet. Standard: oben.
     [quick-terminal-size] Seine Höhe, oder seine Breite von einem Seitenrand. Standard: { $default }.
     [quick-terminal-screen] Bildschirm, auf dem es erscheint. Standard: der Bildschirm unter dem Mauszeiger.
@@ -343,6 +381,8 @@ settings-field-hint = { $field ->
     [default-profile] Profil der Bereiche, die ohne Profil geöffnet werden, aus dem Ordner profiles. Standard: keines.
     [file-paths] Pfade vorhandener Dateien in der Ausgabe öffnen sich in Ihrem Editor, in der richtigen Zeile. Standardmäßig an.
    *[quick-terminal-autostart] Startet es verborgen bei der Anmeldung. Standard: aus.
+    [ai-enabled] Ein Modell einen Befehl erklären, berichtigen oder vorschlagen lassen. Standard: aus.
+    [ai-provider] Anbieter, mit dem ein Gespräch beginnt. Standard: der erste.
 }
 choice-effect = { $effect ->
    *[off] Aus
@@ -366,7 +406,7 @@ primary-screen = Hauptbildschirm
 unknown-keys = Unbekannte Schlüssel
 key-at-line = { $key } (Zeile { $line })
 fix-file-by-hand = Die Datei kann nicht gelesen werden: Korrigieren Sie sie von Hand. Bis dahin bleiben die Einstellungen deaktiviert.
-quick-terminal-unavailable-on-wayland = Das Quick terminal ist unter Wayland nicht verfügbar
+quick-terminal-unavailable-on-wayland = Das Quick terminal benötigt unter Wayland XWayland, und keines ist verfügbar
 quick-terminal-disabled = Aktivieren Sie es, um die Einstellungen unten zu ändern. Wirkt beim nächsten Start von Graphene.
 cannot-save = Die Änderung kann nicht gespeichert werden: { $error }
 not-a-number = Geben Sie eine Zahl ein
@@ -529,6 +569,9 @@ secret-graphene = Graphene
 tab-entry = Tab { $tab }: { $title }
 pane-entry = Tab { $tab } > Bereich { $pane }: { $title }
 action-description = { $action ->
+    [new-window] Öffnet ein weiteres Fenster im Ordner des aktiven Bereichs.
+    [toggle-fullscreen] Lässt das Fenster den Bildschirm füllen oder gibt ihm seine Größe zurück.
+    [reopen-closed] Öffnet den zuletzt geschlossenen Tab oder Bereich wieder, mit neuen Shells.
     [new-tab] Öffnet einen Tab nach dem letzten, mit einer neuen Shell.
     [close-tab] Schließt den Tab und seine Bereiche, mit Rückfrage, wenn ein Programm läuft.
     [rename-tab] Gibt dem Tab einen eigenen Namen statt seines Titels.
@@ -575,6 +618,8 @@ action-description = { $action ->
     [scroll-line-down] Blättert eine Zeile nach unten, im gewählten Block oder im Verlauf.
     [move-tab-left] Verschiebt den aktiven Tab um eine Stelle nach links.
     [move-tab-right] Verschiebt den aktiven Tab um eine Stelle nach rechts.
+    [move-tab-to-new-window] Verschiebt den aktiven Tab in ein eigenes Fenster, seine Programme laufen weiter.
+    [move-tab-to-window] Verschiebt den aktiven Tab in ein anderes Fenster, seine Programme laufen weiter.
     [scroll-to-top] Springt an den Anfang des Verlaufs.
     [scroll-to-bottom] Springt zurück ans Ende des Verlaufs, zur Eingabeaufforderung.
     [font-size-increase] Vergrößert den Text des Bereichs.
@@ -583,6 +628,10 @@ action-description = { $action ->
     [font-size-reset-all] Setzt alle Bereiche auf die eingestellte Schriftgröße zurück.
     [open-settings] Stellt Graphene in einem Tab ein, ohne eine Datei zu bearbeiten.
     [toggle-help] Öffnet das Handbuch neben dem Terminal, oder schließt es.
+    [toggle-assistant] Öffnet den Assistenten neben dem Terminal oder schließt ihn.
+    [assistant-explain] Lässt den Assistenten die Auswahl oder den ausgewählten bzw. letzten Befehl erklären.
+    [assistant-fix] Lässt den Assistenten den fehlgeschlagenen Befehl korrigieren, den ausgewählten oder letzten.
+    [assistant-suggest] Fragt den Assistenten nach einem Befehl zu Ihrer Beschreibung.
     [show-shortcuts] Listet alle Tastenkürzel nach Gruppen, wie sie eingestellt sind.
     [show-welcome] Öffnet die Hilfe auf der Willkommensseite: die wichtigsten Funktionen auf einen Blick.
     [changelog] Öffnet die Hilfe auf dem Versionsprotokoll: was jede Version geändert hat, von der neuesten bis zur ersten.
@@ -636,6 +685,14 @@ tip-text = { $tip ->
 # Vor den Tasten der Befehlspalette, für eine Aktion ohne eigenes Tastenkürzel.
 tip-via-palette = Palette
 
+## Hinweis unten rechts in den Bereichen
+paste-cleaned = Steuerzeichen wurden aus dem eingefügten Text entfernt.
+program-copied = Ein Programm hat Text in die Zwischenablage kopiert.
+tab-not-moved = Der Tab konnte nicht verschoben werden.
+tab-left-detached = Der Tab konnte im anderen Fenster nicht geöffnet werden. Er bleibt in einem abgetrennten Fenster erhalten.
+program-copy-refused = Ein Programm durfte nicht in die Zwischenablage schreiben.
+copied = Der Text wurde in die Zwischenablage kopiert.
+
 ## Version log page of the help panel
 whats-new-title = Versionsprotokoll
 whats-new-since = Neuigkeiten seit Version { $version }
@@ -674,7 +731,29 @@ keep-in-background = Im Hintergrund behalten
 stop-all = Alle beenden
 dont-ask-again = Nicht mehr fragen
 
+## Dialog vor dem Einfügen mehrerer Zeilen
+
+# $count: die Zeilen des Textes.
+paste-dialog-title = { $count ->
+    [one] { $count } Zeile einfügen?
+   *[other] { $count } Zeilen einfügen?
+}
+paste-dialog-message = Das Programm führt möglicherweise jede Zeile sofort beim Empfang aus.
+clipboard-dialog-title = Ein Programm möchte kopieren
+clipboard-dialog-message = Dieser Text ersetzt den Inhalt der Zwischenablage.
+open-links-dialog-title = { $count ->
+    [one] Diese Adresse öffnen?
+   *[other] Diese { $count } Adressen öffnen?
+}
+open-links-dialog-message = Die für diese Art von Adresse festgelegte Anwendung erhält sie.
+# $count: die Zeilen, die die Vorschau auslässt.
+preview-more-lines = { $count ->
+    [one] + { $count } Zeile
+   *[other] + { $count } Zeilen
+}
+
 ssh-dialog-title = Shell-Integration auf { $host }
+ssh-dialog-origin = Angefordert von { $host }
 ssh-dialog-message = Befehlsblöcke auf diesem Host. Die Wahl wird gemerkt; Esc verbindet ohne.
 ssh-keep-cache = Im Cache behalten
 ssh-no-trace = Ohne Spuren
@@ -686,6 +765,30 @@ ssh-unsupported = Befehlsblöcke auf { $host } nicht verfügbar: { $reason ->
    *[package] ungültige Integrationsskripte
 }
 ssh-disable = Deaktivieren
+
+## Card of a tmux control pane, the one tmux -CC runs in
+
+# $name: the tmux session.
+tmux-session = tmux-Sitzung { $name }
+# Title of the card until tmux answers.
+tmux-connecting = Verbindung mit tmux…
+tmux-host = Host
+# Label of the number of windows of the session.
+tmux-windows = Fenster
+tmux-hint = Beim Trennen laufen die Sitzung und ihre Programme in tmux weiter. Erzwingen Sie das Beenden nur, wenn tmux nicht mehr antwortet.
+tmux-detach = Trennen
+# The button after a click, until tmux leaves.
+tmux-detaching = Wird getrennt…
+tmux-force-exit = Beenden erzwingen
+# Banner. $version: the version of tmux.
+tmux-too-old = tmux { $version } ist zu alt für tmux -CC: Version 3.2 oder neuer ist erforderlich
+# Banner of a snippet or a hint not inserted. $text: the part of it showing its hidden characters.
+hidden-characters-refused = Nicht eingefügt, versteckte Zeichen: { $text }
+tmux-unreadable = Die tmux-Version ist nicht lesbar: tmux -CC erfordert Version 3.2 oder neuer
+# Tooltip of a tmux tab. $session: the tmux session, $host: the machine it runs on.
+tmux-tab = tmux-Sitzung { $session } auf { $host }
+# Written in a pane of tmux where tmux -CC is started again.
+tmux-nested = tmux -CC funktioniert nicht in einem tmux-Bereich: starten Sie tmux ohne -CC
 
 ## Symbol der im Hintergrund behaltenen Fenster
 
@@ -773,6 +876,7 @@ config-cannot-write = Datei kann nicht geschrieben werden: { $detail }
 config-no-config-dir = Pfad der Konfigurationsdatei kann nicht ermittelt werden
 config-unknown-key = unbekannter Schlüssel `{ $path }`
 config-must-be-table = `{ $path }` muss eine Tabelle sein
+config-must-be-table-list = `{ $path }` muss eine Liste von Tabellen sein: schreiben Sie `[[{ $path }]]`
 config-unknown-profile = `profiles.default`: kein Profil namens „{ $name }“
 config-unknown-profile-theme = kein Theme namens „{ $name }“: die Farben des Fensters bleiben
 config-keybindings-moved = Tastenkürzel nach { $file } verschoben
@@ -800,14 +904,26 @@ config-invalid-value = ungültiger Wert für `{ $path }`: { $reason ->
     [color-not-string] Text "#rrggbb" erwartet
     [not-a-color] `{ $text }` ist keine Farbe "#rrggbb"
     [variable-name] kein Variablenname
+    [header-name] kein Name eines HTTP-Headers
+    [header-reserved] Graphene schreibt diesen Header selbst
+    [header-secret] sein Wert ist geheim und darf nicht im Klartext stehen
+    [header-value] nur Zeichen ohne Akzente in einer Zeile
+    [header-twice] dieser Header ist bereits gesetzt, unabhängig von der Schreibweise
+    [model-list] eine Liste von Tabellen, jede mit einem name und bei Bedarf images = true oder false
+    [model-twice] dieses Modell steht schon in der Liste
+    [header-list] eine Liste von Header-Namen wird erwartet
     [font-size] eine Größe von { $min } bis { $max } oder eine Zeichenkette mit Vorzeichen wie "+2"
+    [not-one-of] ungültiger Wert „{ $value }“, möglich sind { $expected }
+    [provider-name] ein Anbietername enthält nur Buchstaben ohne Akzente, Ziffern, „-“ und „_“
+    [base-url] eine https://-Adresse ohne Benutzernamen, „?“ und „#“ erwartet
+    [remote-http] http ist nur zu diesem Computer erlaubt, verwenden Sie https
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }`: { $value } liegt außerhalb von { $min } bis { $max }, { $used } wird verwendet
 config-above-maximum = `{ $path }`: { $value } überschreitet das Maximum, { $max } wird verwendet
-config-unknown-interval = `{ $path }`: ungültiger Wert "{ $value }", mögliche Werte: { $expected }; "auto" wird verwendet
+config-unknown-interval = `{ $path }`: ungültiger Wert "{ $value }", mögliche Werte: { $expected }; "{ $used }" wird verwendet
 config-effect-shader = `{ $path }`: ungültiger Shader: { $message }; es wird kein Effekt verwendet
-config-unknown-effect = `{ $path }`: ungültiger Wert "{ $value }", mögliche Werte: { $expected } oder ein .wgsl-Pfad; "off" wird verwendet
+config-unknown-effect = `{ $path }`: ungültiger Wert "{ $value }", mögliche Werte: { $expected } oder ein .wgsl-Pfad; "{ $used }" wird verwendet
 config-unknown-ssh-mode = `{ $path }`: ungültiger Wert "{ $value }", mögliche Werte: { $expected }; "{ $used }" wird verwendet
 config-unknown-ssh-host-mode = `{ $path }`: ungültiger Wert "{ $value }", mögliche Werte: { $expected }; Eintrag wird ignoriert
 config-unknown-theme = unbekanntes Design `{ $name }`, `{ $fallback }` wird verwendet
@@ -817,10 +933,14 @@ config-theme-exists = ein Design namens `{ $name }` existiert bereits
 config-hotkey-no-key = das globale Tastenkürzel "{ $hotkey }" hat auf diesem System keine Taste
 config-hotkey-taken = das globale Tastenkürzel "{ $hotkey }" wird bereits von einer anderen Anwendung verwendet
 config-hotkey-failed = globales Tastenkürzel kann nicht registriert werden: { $detail }
+config-hotkey-no-portal = diese Desktopumgebung hat kein Portal für globale Tastenkürzel: belege "{ $hotkey }" in ihren Tastenkürzeln mit `graphene --quick-toggle`
+config-hotkey-refused = die Desktopumgebung hat das globale Tastenkürzel "{ $hotkey }" nicht gewährt: belege stattdessen `graphene --quick-toggle` in ihren Tastenkürzeln
 more-config-errors = { $more ->
     [one] { $first } (+{ $more } weiterer)
    *[other] { $first } (+{ $more } weitere)
 }
+config-key-ignored = { $error }, wird ignoriert
+view-settings = Anzeigen
 
 ## Settings lists
 
@@ -851,6 +971,11 @@ choice-on-close = { $choice ->
    *[ask] Fragen
     [keep] Programme im Hintergrund behalten
     [stop] Programme beenden
+}
+choice-program-write = { $choice ->
+   *[allow] Erlauben
+    [ask] Fragen
+    [deny] Ablehnen
 }
 choice-update-interval = { $interval ->
    *[auto] Automatisch
@@ -928,6 +1053,10 @@ config-hint-pattern-missing-key = { $path }: dem Muster fehlt „{ $key }“, es
 config-hint-pattern-name = `{ $path }`: ein Name wird erwartet; das Muster wird ignoriert
 config-hint-pattern-regex = `{ $path }`: ungültiger regulärer Ausdruck; das Muster wird ignoriert
 config-hint-pattern-empty = `{ $path }`: der reguläre Ausdruck passt auf leeren Text; das Muster wird ignoriert
+config-unknown-provider = `ai.provider`: kein Anbieter namens „{ $name }“
+config-provider-missing-key = `{ $path }`: dem Anbieter fehlt „{ $key }“, er wird ignoriert
+config-provider-unused-key = `{ $path }`: ein Anbieter vom Typ „{ $type }“ verwendet diesen Schlüssel nicht; er wird ignoriert
+config-api-key-in-file = `{ $path }`: ein API-Schlüssel gehört nicht in diese Datei und wird ignoriert; speichern Sie ihn im Schlüsselbund des Systems oder geben Sie in `api_key_env` den Namen einer Umgebungsvariable an
 config-no-default-layout = kein Standardlayout festgelegt
 
 layout-editor = { $label ->
@@ -1065,3 +1194,142 @@ config-trigger-boolean = `{ $path }`: true oder false wird erwartet; der Trigger
 config-trigger-regex = `{ $path }`: ungültiger regulärer Ausdruck; der Trigger wird ignoriert
 config-trigger-preset-key = `{ $path }`: ein integrierter Trigger behält seinen eigenen; der Schlüssel wird ignoriert
 config-trigger-unknown = `{ $path }`: ungültiger Wert „{ $value }“, erwartet wird einer von { $expected }; der Trigger wird ignoriert
+
+## Assistant
+
+toggle-assistant = Assistent
+assistant-explain = Vom Assistenten erklären lassen
+assistant-fix = Vom Assistenten korrigieren lassen
+assistant-suggest = Befehl vorschlagen
+assistant-ask-about = Dem Assistenten eine Frage stellen
+assistant-title = Assistent
+assistant-local = lokal
+assistant-remote = entfernt
+assistant-checking = wird geprüft…
+assistant-no-provider = Kein Anbieter eingerichtet. Fügen Sie einen in den Einstellungen unter KI-Assistent hinzu.
+assistant-you = Du
+assistant-default-model = Standardmodell
+assistant-sent = Gesendeter Inhalt
+assistant-will-send = Zu sendender Inhalt
+assistant-history = Frühere Nachrichten, ebenfalls gesendet
+assistant-send-clear = [secret { $number }] im Klartext senden
+assistant-secrets-hint = Die Erkennung findet nicht jedes Geheimnis.
+assistant-also-sends = Der Befehl sendet außerdem: { $list }.
+assistant-addition-email = die E-Mail-Adresse deines Kontos
+assistant-addition-directory = ein Arbeitsverzeichnis
+assistant-addition-system = das System
+assistant-addition-shell = die Shell
+assistant-addition-model = das Modell
+assistant-addition-date = das Datum
+assistant-addition-codex = eigene Anweisungen (mehrere tausend Token)
+assistant-image-not-accepted = Dieses Modell akzeptiert keine Bilder. Entferne sie oder wähle ein anderes Modell („Nimmt Bilder an“ in den Einstellungen).
+assistant-image-too-many = Zu viele Bilder: höchstens 4 pro Frage und 16 pro Unterhaltung.
+assistant-image-too-large = Dieses Bild ist zu groß.
+assistant-image-unreadable = Diese Datei kann nicht gelesen werden: nur PNG-Bilder werden unterstützt.
+assistant-image-hint = Füge ein Bild ein, um es anzuhängen
+assistant-images-not-masked = Geheimnisse in Bildern werden nicht verdeckt: prüfe sie vor dem Senden.
+assistant-remove-image = Dieses Bild entfernen
+assistant-remove-images = Bilder entfernen
+assistant-placeholder = Stelle eine Frage
+assistant-send = Senden
+assistant-waiting = Warte auf die Antwort…
+assistant-cancelled = Anfrage abgebrochen.
+assistant-error-missing-key = Kein API-Schlüssel: speichere einen im Schlüsselbund des Systems oder setze api_key_env.
+assistant-error-missing-variable = Die Variable { $name } ist nicht gesetzt.
+assistant-error-keychain-unavailable = Es ist kein Schlüsselbund verfügbar.
+assistant-error-keychain-locked = Der Schlüsselbund ist gesperrt.
+assistant-error-keychain = Der Schlüsselbund meldet einen Fehler: { $detail }
+assistant-error-network = Der Server hat nicht geantwortet: { $detail }
+assistant-error-redirected = Der Server hat die Anfrage umgeleitet, was nicht befolgt wird.
+assistant-error-no-model-list = Der Server hat nicht mit einer Modellliste geantwortet.
+assistant-error-status = HTTP-Fehler { $code }: { $detail }
+assistant-error-server = Der Server meldet einen Fehler: { $detail }
+assistant-error-interrupted = Die Antwort wurde unterbrochen.
+assistant-error-refused = Das Modell hat die Antwort abgelehnt.
+assistant-error-truncated = Die Antwort wurde bei ihrer Höchstlänge abgeschnitten.
+assistant-error-not-found = Der Befehl { $name } wurde nicht gefunden. Gib seinen Pfad mit dem Schlüssel command an.
+assistant-error-missing-header = Der Schlüsselbund hat keinen Wert für den Header { $name }. Gib ihn in den Einstellungen des Anbieters ein.
+assistant-error-old-version = Version { $found } des Befehls ist zu alt: nötig ist { $needed } oder neuer.
+assistant-error-unrestricted = Der Befehl war nicht auf das Antworten beschränkt und wurde beendet.
+assistant-error-unsupported = Dieser Befehl wird auf diesem System nicht unterstützt.
+assistant-error-command = Der Befehl ist fehlgeschlagen: { $detail }
+assistant-insert = Einfügen
+assistant-insert-hidden-character = Dieser Befehl enthält versteckte Zeichen, als <U+…> angezeigt: Er lässt sich nur kopieren.
+assistant-insert-not-at-prompt = Die Shell muss an ihrem Prompt warten, mit Shell-Integration.
+assistant-insert-control-character = Dieser Befehl enthält Steuerzeichen: Kopieren und prüfen Sie ihn.
+assistant-insert-several-lines = Mehrere Zeilen: Ohne „Bracketed Paste“ würden sie ausgeführt.
+assistant-execute = Ausführen
+assistant-execute-cannot-keep-line = Diese Shell kann die Eingabe nicht zurücklegen: Öffnen Sie einen neuen Bereich mit Shell-Integration und Bracketed Paste.
+
+## Assistant section of the settings
+
+choice-ai-type = { $kind ->
+   *[claude-code] Claude Code
+    [codex] Codex
+    [openai] OpenAI-kompatible API
+    [anthropic] Anthropic-API
+}
+choice-ai-auth = { $auth ->
+   *[bearer] Authorization: Bearer
+    [x-api-key] x-api-key
+}
+choice-ai-preview = { $preview ->
+   *[auto] Vor dem Senden an einen entfernten Anbieter
+    [always] Vor jedem Senden
+}
+settings-ai-first-provider = Der erste in der Liste
+settings-ai-last-used-provider = Der zuletzt verwendete
+settings-ai-providers-hint = Die Modelle, die der Assistent fragen kann: ein bereits installierter Befehl oder eine API.
+settings-ai-no-providers = Noch kein Anbieter.
+settings-ai-new-provider = Neuer Anbieter
+settings-ai-name = Name
+settings-ai-name-hint = Buchstaben, Ziffern, - und _. Er lässt sich später nicht ändern.
+settings-ai-name-taken = Ein Anbieter heißt bereits so.
+settings-ai-type = Typ
+settings-ai-type-hint = Ein Befehl nutzt sein eigenes Konto; eine API braucht einen Schlüssel, außer sie ist lokal.
+settings-ai-model = Modell
+settings-ai-model-hint = Erforderlich. Geben Sie einen Namen ein oder laden Sie die Liste des Servers.
+settings-ai-model-hint-claude = Leer für das Standardmodell des Befehls, ein Alias wie sonnet oder opus oder ein vollständiger Name wie claude-sonnet-5-6.
+settings-ai-model-hint-codex = Leer für das Standardmodell des Befehls oder der vollständige Name eines Modells.
+settings-ai-models-load = Modelle laden
+settings-ai-models-loading = Modelle werden geladen…
+settings-ai-models-filter = Modelle filtern
+settings-ai-models-empty = Der Server listet kein Modell auf.
+settings-ai-models-no-match = Kein Modell passt.
+settings-ai-address = Adresse
+settings-ai-address-hint = Standard: die öffentliche Adresse der API. http nur zu diesem Rechner.
+settings-ai-key-variable = Schlüsselvariable
+settings-ai-key-variable-hint = Umgebungsvariable mit dem Schlüssel. Ist sie angegeben, wird der Schlüsselbund nicht gelesen.
+settings-ai-auth = Header für den Schlüssel
+settings-ai-auth-hint = Wie der Schlüssel gesendet wird. Jedes Format hat seinen üblichen.
+settings-ai-headers = HTTP-Header
+settings-ai-headers-hint = Werden mit jeder Anfrage gesendet. {"{session_id}"} steht für eine Kennung der Unterhaltung. Der Wert eines geheimen Headers liegt im Schlüsselbund des Systems, nicht in der Datei, und wird nie wieder angezeigt.
+settings-ai-header-name = Name
+settings-ai-header-value = Wert
+settings-ai-header-add = Header hinzufügen
+settings-ai-header-remove = Entfernen
+settings-ai-header-secret = Geheim
+settings-ai-header-stored = Im Schlüsselbund gespeichert
+settings-ai-offered = Angebotene Modelle
+settings-ai-offered-hint = Werden im Panel zusammen mit dem Standardmodell aufgeführt. Geben Sie ihre Namen ein, oder laden Sie die Liste des Servers und haken Sie sie an.
+settings-ai-offered-add = Modell hinzufügen
+settings-ai-offered-images = Nimmt Bilder an
+settings-ai-key = API-Schlüssel
+settings-ai-key-hint = Wird im Schlüsselbund des Systems gespeichert und nie wieder angezeigt.
+settings-ai-key-placeholder = Schlüssel zum Speichern eingeben
+settings-ai-key-remove = Schlüssel entfernen
+settings-ai-key-stored = Im Schlüsselbund gespeichert.
+settings-ai-key-removed = Aus dem Schlüsselbund entfernt.
+settings-ai-use-variable = Ohne Schlüsselbund legen Sie den Schlüssel in eine Umgebungsvariable und nennen sie oben.
+settings-ai-command = Befehl
+settings-ai-command-hint = Pfad des Befehls. Standard: wird in PATH gesucht.
+settings-ai-preview = Inhalt anzeigen
+settings-ai-preview-hint = Eine lokale API erhält ihn sofort, außer bei „vor jedem Senden“.
+settings-ai-save = Speichern
+settings-ai-delete = Löschen
+settings-ai-delete-confirm = Diesen Anbieter und das, was der Schlüsselbund für ihn speichert, löschen?
+settings-ai-cancel = Abbrechen
+settings-ai-test = Testen
+settings-ai-test-hint = Sendet einen festen Satz, nichts aus Ihrem Terminal.
+settings-ai-testing = Test läuft…
+settings-ai-test-ok = Der Anbieter hat geantwortet.

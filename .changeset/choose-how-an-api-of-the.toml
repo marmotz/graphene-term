@@ -1,0 +1,22 @@
+type = "feature"
+guide = "configuration.md#ai"
+
+en = """
+Choose how an API of the AI assistant receives its key: Authorization: Bearer or x-api-key.
+"""
+
+fr = """
+Choisissez comment une API de l'assistant IA reçoit sa clé : Authorization: Bearer ou x-api-key.
+"""
+
+es = """
+Elija cómo recibe su clave una API del asistente de IA: Authorization: Bearer o x-api-key.
+"""
+
+de = """
+Lege fest, wie eine API des KI-Assistenten ihren Schlüssel erhält: Authorization: Bearer oder x-api-key.
+"""
+
+it = """
+Scegliere come un'API dell'assistente IA riceve la chiave: Authorization: Bearer o x-api-key.
+"""

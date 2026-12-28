@@ -1,14 +1,11 @@
-//! Geometry of a session window: banner, tab bar, pane bars and what lies under the mouse.
+//! Geometry of a session window: tab bar, pane bars and what lies under the mouse.
 
 use std::time::Instant;
 
 use alacritty_terminal::term::color::Colors;
-use winit::event_loop::ActiveEventLoop;
 
 use crate::easter_eggs::special_days;
-use crate::platform::opener;
 use crate::renderer::UiFont;
-use crate::renderer::banner::{BannerHit, BannerLayout, Shown, UpdateEffect};
 use crate::renderer::chrome::pane_bar::{self, PaneBarHit, PaneBarLayout};
 use crate::renderer::chrome::search_bar::{SearchBarHit, SearchBarLayout};
 use crate::renderer::chrome::tab_bar::{self, TabBarLayout, UiMetrics};
@@ -17,76 +14,16 @@ use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::terminal::pane::{self, Pane};
 use crate::terminal::progress::ProgressColors;
-use crate::workspace::DIVIDER_THICKNESS;
 use crate::workspace::tree::{Geometry, Layout};
+use crate::workspace::{DIVIDER_THICKNESS, Tab};
 
 use super::{DEFAULT_TITLE, Drag, Session};
 
 impl Session {
-    /// Banners shown at the top of the window, top to bottom: the configuration errors,
-    /// the host without command blocks, the programs that stop with the window, the newer version installed, then the
-    /// update notice.
-    pub(super) fn shown_banners(&self) -> Vec<Shown> {
-        Shown::all(
-            self.config_banner.as_ref(),
-            self.ssh_unsupported.as_ref(),
-            self.local_banner,
-            self.runtime_refusal.as_ref(),
-            &self.restart_banner,
-            &self.update,
-            self.lang,
-        )
-    }
-
-    /// Places `shown` in pixels, stacked from the top of the window.
-    pub(super) fn banner_layouts(&self, shown: &[Shown]) -> Vec<BannerLayout> {
-        let width = self.window.inner_size().width as f32;
-        let banners: Vec<_> = shown.iter().map(|shown| shown.banner().clone()).collect();
-        BannerLayout::stack(&banners, self.renderer.cell_size(), width)
-    }
-
-    /// The window below the banner strip and left of the help panel: where the tab bar
+    /// The window below the banner strip and left of the side panels: where the tab bar
     /// and the panes are laid out.
     pub(super) fn chrome_area(&self) -> Rect {
-        self.help_split().0
-    }
-
-    /// Handles a left press on a banner, before any selection. Returns whether a banner
-    /// took it.
-    pub(super) fn banner_press(&mut self, event_loop: &ActiveEventLoop) -> bool {
-        let shown = self.shown_banners();
-        let layouts = self.banner_layouts(&shown);
-        let (x, y) = (self.mouse_position.x as f32, self.mouse_position.y as f32);
-        let Some((shown, hit)) = shown
-            .into_iter()
-            .zip(layouts)
-            .find_map(|(shown, layout)| layout.hit(x, y).map(|hit| (shown, hit)))
-        else {
-            return false;
-        };
-        match (shown, hit) {
-            // The configuration error banner has no action: any click dismisses it.
-            (Shown::Config(_), _) => self.config_banner = None,
-            (Shown::Ssh(_), BannerHit::Action(_)) => self.ssh_unsupported = None,
-            (Shown::Ssh(_), BannerHit::Body) => {}
-            (Shown::Local(_), BannerHit::Action(_)) => self.local_banner = false,
-            (Shown::Local(_), BannerHit::Body) => {}
-            (Shown::Restart(_), BannerHit::Action(index)) => {
-                if self.restart_banner.press(index) {
-                    self.restart(event_loop);
-                }
-            }
-            (Shown::Restart(_), BannerHit::Body) => {}
-            (Shown::Update(_), BannerHit::Action(index)) => match self.update.press(index) {
-                Some(UpdateEffect::Open(url)) => opener::open(&url),
-                Some(UpdateEffect::Ignore(tag)) => self.ignored_tag = Some(tag),
-                None => {}
-            },
-            (Shown::Update(_), BannerHit::Body) => {}
-        }
-        // The banner may be gone: the panes take its strip back.
-        self.relayout();
-        true
+        self.side_layout().terminal
     }
 
     /// Sizes of the interface text in `font`.
@@ -143,6 +80,8 @@ impl Session {
             self.ui_metrics(UiFont::Chrome),
         );
         bar.set_badges(&badges);
+        let tmux: Vec<_> = self.workspace.tabs().iter().map(Tab::is_tmux).collect();
+        bar.set_tmux(&tmux);
         let now = Instant::now();
         let progress: Vec<_> = (0..count)
             .map(|index| {
@@ -173,11 +112,28 @@ impl Session {
         }
     }
 
+    /// [`Self::geometry`] for the tab `index`: a tmux one is laid out in the cells of the font
+    /// of its session.
+    pub(super) fn tab_geometry(&self, index: usize) -> Geometry {
+        let geometry = self.geometry();
+        let cell = self
+            .workspace
+            .tabs()
+            .get(index)
+            .and_then(Tab::tmux_control)
+            .and_then(|control| self.workspace.pane(control)?.tmux.as_ref()?.cell);
+        Geometry {
+            cell: cell.unwrap_or(geometry.cell),
+            ..geometry
+        }
+    }
+
     /// Title bars of the panes of `layout`, the `active` one highlighted.
     pub(super) fn pane_bars(&self, layout: &Layout, active: Option<PaneId>) -> Vec<PaneBarLayout> {
         let metrics = self.ui_metrics(UiFont::Chrome);
         let colors = self.progress_colors();
         let now = Instant::now();
+        let height = pane_bar::height_in(layout, metrics);
         layout
             .panes
             .iter()
@@ -191,9 +147,11 @@ impl Session {
                     .workspace
                     .pane_progress(id)
                     .map(|progress| self.progress_view(progress, now));
-                let mut bar = PaneBarLayout::new(id, rect, title, Some(id) == active, metrics)
-                    .with_badge(unseen, metrics)
-                    .with_progress(progress, colors, metrics);
+                let mut bar =
+                    PaneBarLayout::new(id, rect, title, Some(id) == active, height, metrics)
+                        .with_badge(unseen, metrics)
+                        .with_progress(progress, colors, metrics)
+                        .with_background(self.palette.background);
                 let (rules, profile) = self.workspace.pane(id).map_or((&[][..], None), |pane| {
                     (&pane.rule_profiles[..], pane.profile.as_deref())
                 });
@@ -217,6 +175,7 @@ impl Session {
     pub(super) fn search_bars(&mut self, layout: &Layout) -> Vec<SearchBarLayout> {
         let metrics = self.ui_metrics(UiFont::Chrome);
         let lang = self.lang;
+        let height = pane_bar::height_in(layout, metrics);
         let renderer = &mut self.renderer;
         layout
             .panes
@@ -225,7 +184,7 @@ impl Session {
                 let pane = self.workspace.pane(id)?;
                 let search = pane.search.as_ref()?;
                 let filters = search::filters_available(&pane::lock(&pane.terminal.timeline));
-                let (_, content) = pane_bar::split(rect, metrics);
+                let (_, content) = pane_bar::split(rect, height);
                 Some(SearchBarLayout::new(
                     id,
                     content,
@@ -265,8 +224,8 @@ impl Session {
         if self.settings_shown() {
             return Layout::default();
         }
-        self.workspace
-            .layout(self.workspace.active_index(), self.geometry())
+        let index = self.workspace.active_index();
+        self.workspace.layout(index, self.tab_geometry(index))
     }
 
     /// The mouse position as a pixel, in physical pixels.
@@ -293,6 +252,6 @@ impl Session {
         x: f32,
         y: f32,
     ) -> Option<(PaneId, PaneBarHit)> {
-        pane_bar::hit_at(&layout.panes, x, y, self.ui_metrics(UiFont::Chrome))
+        pane_bar::hit_at(layout, x, y, self.ui_metrics(UiFont::Chrome))
     }
 }

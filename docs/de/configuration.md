@@ -9,6 +9,8 @@ Graphene funktioniert ohne jede Konfiguration. Um sie zu ändern, verwenden Sie 
 Konfigurationsdatei von Hand: Beide schreiben dieselbe Datei, und jede Änderung gilt
 sofort für das offene Fenster.
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 - [Speicherorte der Dateien](#speicherorte-der-dateien)
 - [Die Konfigurationsdatei](#die-konfigurationsdatei)
 - [Live-Neuladen und Fehler](#live-neuladen-und-fehler)
@@ -74,13 +76,22 @@ Datei neu, wenn sich das Ziel ändert. Dasselbe gilt für Design-, Shader-, Prof
 Layout- und Snippet-Dateien.
 
 Ein Fehler in der Datei hält Graphene nicht an. Ein Hinweis oben im Fenster beschreibt
-jedes Problem (klicken Sie darauf, um ihn auszublenden):
+jedes Problem (klicken Sie darauf, um ihn auszublenden; siehe unten, wenn die einzigen
+Probleme unbekannte Einstellungen sind):
 
 - eine Einstellung mit ungültigem Wert behält ihren Standardwert, oder ihren vorherigen
   Wert, wenn die Datei neu geladen wird;
 - eine Zahl außerhalb des Bereichs wird in den Bereich zurückgeholt;
 - eine unbekannte Einstellung wird ignoriert;
 - ein TOML-Syntaxfehler lässt die ganze Datei ignorieren, bis er behoben ist.
+
+Sind die einzigen Probleme unbekannte Einstellungen, nimmt der Hinweis stattdessen die
+neutralen Farben der Befehlspalette an: Er sagt, dass die Einstellung ignoriert wird, und
+bietet **Anzeigen**, das den [Einstellungs-Tab](#einstellungs-tab) öffnet, in dem Sie sie
+[entfernen](#unbekannte-einstellungen-entfernen) können, und **×**, das den Hinweis
+ausblendet. Ein Klick an anderer Stelle des Hinweises bewirkt nichts. Er erscheint bei
+jedem Start wieder, solange die Einstellung in ihrer Datei bleibt. Eine unbekannte
+Einstellung in einer Layout-Datei behält den Fehlerhinweis.
 
 Der Hinweis und der Einstellungs-Tab schreiben diese Fehler in der Sprache der
 Oberfläche (`language`). Das Detail eines TOML-Syntaxfehlers und der Text eines
@@ -92,17 +103,44 @@ Englisch, nach einem übersetzten Präfix.
 Die Einstellungen sind der erste Tab des Fensters, das Schieberegler-Symbol am Anfang der
 Tableiste. Zeigen Sie ihn mit einem Klick auf das Symbol, `Ctrl+,`, **Einstellungen**
 in der [Befehlspalette](tabs-and-panes.md#befehlspalette) oder dem Kontextmenü an;
-verlassen Sie ihn mit einem Klick auf einen anderen Tab oder mit `Escape`. Er wird nie geschlossen. Jede Änderung
-wird sofort in `config.toml` geschrieben, oder in `keybindings.toml` für die
-Tastenkürzel, unter Beibehaltung der Kommentare der Dateien, und dann wie eine
-Bearbeitung von Hand angewendet.
+verlassen Sie ihn mit einem Klick auf einen anderen Tab, mit `Escape` oder mit einem
+[Tab-Tastenkürzel](tabs-and-panes.md#tabs). Jede Änderung wird sofort in `config.toml`
+geschrieben, oder in `keybindings.toml` für die Tastenkürzel, unter Beibehaltung der
+Kommentare der Dateien, und dann wie eine Bearbeitung von Hand angewendet.
+
+Aus dem Einstellungs-Tab wirken die Tab-Tastenkürzel wie aus einem Terminal:
+
+| Tastenkürzel für | Aus dem Einstellungs-Tab |
+|---|---|
+| Zu Tab 1 bis 9 gehen | Zeigt diesen Terminal-Tab; nichts, wenn es ihn nicht gibt |
+| Nächster / vorheriger Tab | Zeigt den ersten / letzten Terminal-Tab |
+| Neuer Tab | Öffnet einen Tab und zeigt ihn |
+| Tab schließen | Verlässt die Einstellungen, ohne ein Terminal zu schließen |
+| Tab nach links, rechts verschieben | Tut nichts |
+| Befehlspalette | Öffnet die Palette über den Einstellungen (siehe unten) |
+
+Solange ein Textfeld die Tastatur hat, bleiben die Tasten, die seinen Text eingeben oder
+bearbeiten, bei ihm, auch wenn sie ein Tab-Tastenkürzel sind: Tasten ohne `Ctrl`, `Alt`
+oder `Super` außer den Funktionstasten, `Ctrl` oder `Super` mit `A`, `C`, `X`, `V`, `Z`
+oder `Y`, sowie `Ctrl`, `Alt` oder `Super` mit den Pfeiltasten, `Home`, `End`, der
+Rücktaste oder `Delete`. Während ein Tastenkürzel aufgenommen wird, gehen alle Tasten an
+die Aufnahme. Die anderen Tastenkürzel (Bereiche, Kopieren, Scrollen) tun im
+Einstellungs-Tab nichts.
+
+In der aus den Einstellungen geöffneten
+[Befehlspalette](tabs-and-panes.md#befehlspalette) verlässt ein Eintrag, der sich auf das
+Terminal bezieht (eine Aktion wie **Einfügen** oder **Rechts teilen**, ein Bereich,
+ein Snippet, ein Layout, ein Profil oder ein Modus), die Einstellungen und wird dann
+ausgeführt. Die Tab-Aktionen verhalten sich wie ihre Tastenkürzel; nächster und
+vorheriger Tab werden schon bei nur einem Terminal-Tab angeboten, das Verschieben eines
+Tabs nicht.
 
 Die Seitenleiste zeigt die Abschnitte in Gruppen:
 
 | Gruppe | Abschnitte |
 |---|---|
 | Darstellung | **Design**, **Schrift**, **Cursor**, **Effekte**, **Fenster**, **Tabs** |
-| Terminal | **Verlauf**, **Auswahl**, **Links**, **Hints**, **Benachrichtigungen** |
+| Terminal | **Verlauf**, **Blöcke**, **Auswahl**, **Links**, **Hints**, **Benachrichtigungen** |
 | Tastatur und Automatisierung | **Tastatur**, **Snippets**, **Trigger**, **Quick terminal** |
 | Sitzungen | **Profile**, **Layouts**, **SSH** |
 | Anwendung | **Sprache**, **Aktualisierungen**, **Hilfe** |
@@ -139,7 +177,7 @@ haben, und eingeklappte Snippet-Ordner bleiben eingeklappt. Jedes Fenster behäl
 eigene Position, bis es geschlossen wird.
 
 - Die Einstellungen stehen in Rahmen. **Fenster**, **Cursor**, **Benachrichtigungen**
-  und **Quick terminal** haben mehrere, mit Titeln.
+  und **Quick terminal** haben mehrere, mit Titeln, ebenso **Auswahl**.
 - Der Cursor-Effekt steht auch unter **Cursor**, der Fenster-Effekt und sein Bereich auch
   unter **Fenster**: Es sind dieselben Einstellungen wie unter **Effekte**.
 - Unter jeder Einstellung sagt eine kurze Zeile, was sie bewirkt, und nennt ihren
@@ -166,7 +204,8 @@ eigene Position, bis es geschlossen wird.
   eigenen Sprache genannt (**Français (Canada)**), unabhängig von der Sprache der
   Oberfläche.
 - Probleme in der Datei werden unter der betroffenen Einstellung angezeigt; unbekannte
-  Einstellungen werden oben aufgelistet.
+  Einstellungen werden oben aufgelistet, jede mit ihrer Datei, ihrer Zeile und einer
+  Schaltfläche **Löschen** (siehe [Unbekannte Einstellungen entfernen](#unbekannte-einstellungen-entfernen)).
 - Solange eine Datei einen Syntaxfehler hat, zeigt der Tab ihn und sperrt, was von
   dieser Datei abhängt (die Liste der Tastenkürzel für `keybindings.toml`, die anderen
   Einstellungen, auch die des Abschnitts **Tastatur**, für `config.toml`), bis Sie die Datei von Hand korrigieren.
@@ -174,8 +213,14 @@ eigene Position, bis es geschlossen wird.
 ## Unbekannte Einstellungen entfernen
 
 Einstellungen, die Graphene nicht kennt (ein Tippfehler oder eine Einstellung einer
-älteren Version), werden ignoriert und in der Datei behalten. Das betrifft
-`config.toml` und `keybindings.toml`. Um sie aufzulisten und zu entfernen:
+älteren Version), werden ignoriert und in der Datei behalten, bis Sie sie entfernen.
+
+Der [Einstellungs-Tab](#einstellungs-tab) listet die von `config.toml`,
+`keybindings.toml`, `triggers.toml`, dem verwendeten Design und Ihren Profilen auf.
+**Löschen** entfernt eine davon sofort aus ihrer Datei und behält die Kommentare und die
+Formatierung des Rests bei.
+
+Die Befehlszeile entfernt alle auf einmal aus `config.toml` und `keybindings.toml`:
 
 ```bash
 graphene --prune-config
@@ -234,6 +279,17 @@ Das ist die vollständige Liste. Die angegebenen Werte sind die Standardwerte.
 |-------------|----------|-------------------------------------------------|
 | `lines` | `10000` | Zahl der zu behaltenden Verlaufszeilen, bis 100000. Markierte Blöcke haben ein zweites Limit derselben Größe (siehe [Lesezeichen](command-blocks.md#lesezeichen)). |
 
+### `[blocks]`
+
+| Einstellung      | Standard | Werte                                                          |
+|------------------|----------|----------------------------------------------------------------|
+| `show_duration`  | `true`   | `true` oder `false`. Zeigt in der [Kopfzeile](command-blocks.md#kopfzeile) des Blocks, wie lange ein Befehl lief oder schon läuft, ab 1 s. |
+| `show_exit_code` | `true`   | `true` oder `false`. Zeigt dort den Exit-Code eines fehlgeschlagenen Befehls. |
+| `show_start_time` | `true`   | `true` oder `false`. Zeigt dort, wann ein Befehl gestartet wurde, mit Datum, wenn es nicht heute war. |
+| `copy_command_button` | `true` | `true` oder `false`. Zeigt in der Kopfzeile des Blocks unter dem Zeiger eine Schaltfläche, die den Befehl kopiert. |
+| `copy_output_button` | `true` | `true` oder `false`. Zeigt dort eine Schaltfläche, die die Ausgabe kopiert; fehlt, solange der Befehl läuft. |
+| `menu_button` | `true` | `true` oder `false`. Zeigt dort eine Schaltfläche, die das Menü des Blocks öffnet. Sind alle sechs aus, haben die Blöcke keine Kopfzeile. |
+
 ### `[cursor]`
 
 | Einstellung | Standard  | Werte                                                                                 |
@@ -253,7 +309,7 @@ Das ist die vollständige Liste. Die angegebenen Werte sind die Standardwerte.
 
 Der Pfad eines Shaders ist relativ zum Konfigurationsordner, und `~` steht für Ihren
 persönlichen Ordner. Ein Name, der weder ein aufgeführter Wert noch ein auf `.wgsl` endender
-Pfad ist, wird gemeldet und bedeutet `"off"`.
+Pfad ist, wird gemeldet: Der Effekt behält seinen bisherigen Wert.
 
 Siehe [Visuelle Effekte](effects.md).
 
@@ -282,6 +338,13 @@ word_separators = ",│`|\"' ()[]{}<>\t"
 
 `:` steht nicht in der Liste, sodass eine URL oder ein `host:port` mit einem Doppelklick
 ganz ausgewählt wird.
+
+### `[clipboard]`
+
+| Einstellung | Standard | Werte |
+|---|---|---|
+| `program_write` | `"allow"` | `"allow"`, `"ask"` oder `"deny"`: erlauben, nachfragen oder ablehnen, wenn ein Programm Text kopiert. Siehe [Programme, die Text kopieren](selection-and-clipboard.md#programme-die-text-kopieren). |
+| `confirm_paste` | `true` | `true` oder `false`: nachfragen, bevor mehrere Zeilen in ein Programm eingefügt werden, das jede sofort ausführen würde. Siehe [Mehrere Zeilen einfügen](selection-and-clipboard.md#mehrere-zeilen-einfügen). |
 
 ### `[tabs]`
 
@@ -398,14 +461,14 @@ Bereichsleisten angezeigt.
 ### `[quick_terminal]`
 
 Ein Terminal, das von einem Bildschirmrand hereingleitet und zwischen zwei Verwendungen
-resident bleibt. Verfügbar unter macOS und unter Linux mit X11; unter Wayland startet es
-nicht, und sein Einstellungsabschnitt ist deaktiviert. Siehe
+resident bleibt. Verfügbar unter macOS und unter Linux mit X11 und, über XWayland, unter
+Wayland; ohne XWayland startet es nicht, und sein Einstellungsabschnitt ist deaktiviert. Siehe
 [Quick terminal](quick-terminal.md) für den Befehl, der es anzeigt.
 
 | Einstellung          | Standard   | Werte                                                                                  |
 |----------------------|------------|----------------------------------------------------------------------------------------|
 | `enabled`            | `false`    | `true` oder `false`. Graphene erlauben, das Quick terminal zu starten. Solange `false`, wird es nie gestartet, und `graphene --quick-toggle` schlägt fehl. Gilt beim nächsten Start von Graphene. |
-| `hotkey`             | `""`       | Natives globales Tastenkürzel, das das Quick terminal ein- oder ausblendet, geschrieben wie ein [Tastenkürzel](#tastenkürzel) (`"Ctrl+F12"`). Leer: keines. |
+| `hotkey`             | `""`       | Natives globales Tastenkürzel, das das Quick terminal ein- oder ausblendet, geschrieben wie ein [Tastenkürzel](#tastenkürzel) (`"Ctrl+F12"`). Leer: keines. Unter Wayland fragt die Desktopumgebung nach Bestätigung und kann eine andere Taste verwenden: siehe [Globales Tastenkürzel](quick-terminal.md#globales-tastenkürzel). |
 | `edge`               | `"top"`    | Bildschirmrand, von dem es hereingleitet: `"top"`, `"bottom"`, `"left"` oder `"right"`. |
 | `size`               | `40`       | Prozent des Bildschirms, von 10 bis 100: die Höhe für `top` und `bottom`, die Breite für `left` und `right`. Die andere Dimension nimmt den ganzen Bildschirm ein. |
 | `screen`             | `"active"` | `"active"` (der Bildschirm unter dem Mauszeiger), `"primary"` oder der Name eines Bildschirms. Ein Name, der zu keinem Bildschirm passt, fällt auf `"active"` zurück. |
@@ -437,7 +500,7 @@ Die globalen Snippets sind die `*.toml`-Dateien im Ordner `snippets` des Konfigu
 |---------------|-----------|-------|
 | `integration` | `"cache"` | `"cache"`, `"ephemeral"`, `"ask"` oder `"off"`: Shell-Integration der Hosts, die mit `ssh` erreicht werden. `"cache"` kopiert die Skripte einmal auf den Host, `"ephemeral"` sendet sie bei jeder Verbindung und hinterlässt keine Datei, `"ask"` fragt bei der ersten Verbindung, `"off"` ist ein reines `ssh`. |
 
-`[ssh.hosts]` enthält die Ausnahmen: je Host ein Schlüssel `"benutzer@host"` oder `"host"` mit einem dieser Werte. Zuerst wird `benutzer@host` gesucht, dann `host`, dann `integration`. Ein unbekannter Wert wird gemeldet: `integration` gilt dann als `"cache"`, ein Host-Eintrag wird ignoriert. Siehe [SSH-Sitzungen](command-blocks.md#ssh-sitzungen).
+`[ssh.hosts]` enthält die Ausnahmen: je Host ein Schlüssel `"benutzer@host"` oder `"host"` mit einem dieser Werte. Zuerst wird `benutzer@host` gesucht, dann `host`, dann `integration`. Ein unbekannter Wert wird gemeldet: `integration` behält dann den bisherigen Wert, ein Host-Eintrag wird ignoriert. Siehe [SSH-Sitzungen](command-blocks.md#ssh-sitzungen).
 
 ```toml
 [ssh]
@@ -478,7 +541,7 @@ open = [
 |-------------|----------|-------|
 | `patterns`  | `[]` | Eigene Ziele als Tabellen mit `name` und `regex`. |
 
-`regex` verwendet die Syntax der Suche mit regulären Ausdrücken. Ein Muster mit leerem Namen, ungültigem Ausdruck oder einem Ausdruck, der auf leeren Text passt, wird gemeldet und ignoriert; die anderen bleiben. Ein ungültiges `alphabet` wird gemeldet und das Standardalphabet verwendet. Änderungen gelten beim nächsten Anzeigen der Marken.
+`regex` verwendet die Syntax der Suche mit regulären Ausdrücken. Ein Muster mit leerem Namen, ungültigem Ausdruck oder einem Ausdruck, der auf leeren Text passt, wird gemeldet und ignoriert; die anderen bleiben. Änderungen gelten beim nächsten Anzeigen der Marken.
 
 ```toml
 [hints]
@@ -487,7 +550,61 @@ patterns = [
 ]
 ```
 
-Beide Schlüssel lassen sich auch im Bereich **Hints** der Einstellungen bearbeiten: die Buchstaben der Marken, darunter eine Tabelle mit einer Zeile je Muster. Eine Zeile wird geschrieben, sobald sie einen Namen und einen gültigen Ausdruck hat. Das Bearbeiten der Tabelle schreibt die Liste neu: Kommentare darin und als ungültig ignorierte Muster werden entfernt.
+Die Muster lassen sich auch im Bereich **Hints** der Einstellungen bearbeiten, in einer Tabelle mit einer Zeile je Muster. Eine Zeile wird geschrieben, sobald sie einen Namen und einen gültigen Ausdruck hat. Das Bearbeiten der Tabelle schreibt die Liste neu: Kommentare darin und als ungültig ignorierte Muster werden entfernt.
+
+### `[ai]`
+
+| Einstellung | Standard | Werte |
+|---|---|---|
+| `enabled` | `false` | `true` oder `false`: der KI-Assistent. |
+| `provider` | `""` | Standardanbieter: der Name einer Tabelle `[ai.providers.<name>]`. Leer für den ersten in alphabetischer Reihenfolge. `"@last-used"` für den der zuletzt gesendeten Anfrage. Mit `"@last-used"` wird auch das gewählte Modell gemerkt. |
+
+Jede Tabelle `[ai.providers.<name>]` beschreibt einen Anbieter. Sein Name enthält nur Buchstaben ohne Akzente, Ziffern, `-` und `_`.
+
+| Schlüssel | Typen | Werte |
+|---|---|---|
+| `type` | alle | `"claude-code"` oder `"codex"` für den gleichnamigen Befehl mit seinem eigenen Konto, `"openai"` oder `"anthropic"` für eine API in diesem Format. Erforderlich. |
+| `model` | alle | Name des Modells. Für eine API erforderlich; ein Befehl hat seinen eigenen Standard. |
+| `models` | alle | Im Panel zusätzlich zu `model` angebotene Modelle: je eine Tabelle `[[ai.providers.<name>.models]]` mit `name` und `images` (`true`, wenn das Modell Bilder liest, standardmäßig `false`). Kein Name doppelt. |
+| `base_url` | API | Adresse der API, mit `https`. `http` ist nur zu diesem Computer erlaubt (`localhost`, `127.0.0.0/8`, `::1`). Ohne sie die öffentliche API von OpenAI oder Anthropic. |
+| `api_key_env` | API | Name der Umgebungsvariable mit dem API-Schlüssel. Ohne sie kommt der Schlüssel aus dem Schlüsselbund des Systems. |
+| `auth` | API | Header mit dem Schlüssel: `"bearer"` (`Authorization: Bearer`) oder `"x-api-key"`. Ohne Angabe `bearer` für `openai` und `x-api-key` für `anthropic`. |
+| `headers` | API | Tabelle zusätzlicher HTTP-Header, die im Klartext mit jeder Anfrage gesendet werden. Ein Header mit demselben Namen wie einer von Graphene ersetzt diesen. `{session_id}` in einem Wert wird durch eine Kennung der Unterhaltung ersetzt. `content-type`, `content-length`, `host`, `connection` und `transfer-encoding` werden abgelehnt, ebenso `authorization`, `x-api-key`, `api-key` und `cookie`, deren Wert geheim ist und in `secret_headers` gehört. |
+| `secret_headers` | API | Namen der HTTP-Header mit geheimem Wert, etwa `["authorization"]`. Die Werte liegen im Schlüsselbund des Systems, in den Einstellungen eingegeben, nie in dieser Datei. Fehlt einer, wird die Anfrage abgebrochen. Mit `authorization`, `x-api-key` oder `api-key` ist der API-Schlüssel optional. |
+| `command` | Befehl | Pfad des Befehls, wenn er nicht im `PATH` von Graphene liegt. |
+| `preview` | alle | `"auto"` (Standard) zeigt den Inhalt vor dem Senden an einen entfernten Anbieter, `"always"` auch an einen lokalen. |
+
+Ein API-Schlüssel gehört nie in diese Datei: ein Schlüssel `api_key` wird gemeldet und ignoriert. Ein Anbieter mit einem ungültigen Wert oder ohne einen erforderlichen Schlüssel wird ganz ignoriert oder bleibt beim Neuladen der Datei, wie er war.
+
+Diese Schlüssel haben auch Bedienelemente im Abschnitt **KI-Assistent** der Einstellungen, der einen API-Schlüssel im Schlüsselbund des Systems speichert und einen Anbieter testet.
+
+Bei einer API können die Einstellungen auch die Modellliste des Servers laden (`GET <base_url>/models`, für `anthropic` `<base_url>/v1/models`), mit dem Schlüssel und den Headern einer Anfrage.
+
+```toml
+[ai]
+enabled = true
+provider = "claude"
+
+[ai.providers.claude]
+type = "claude-code"
+
+[ai.providers.ollama]
+type = "openai"
+base_url = "http://localhost:11434/v1"
+model = "<model>"
+
+[ai.providers.work]
+type = "anthropic"
+model = "<model>"
+api_key_env = "ANTHROPIC_API_KEY"
+
+[[ai.providers.work.models]]
+name = "<model>"
+images = true
+
+[ai.providers.work.headers]
+x-session = "{session_id}"
+```
 
 ## Suche nach Aktualisierungen
 

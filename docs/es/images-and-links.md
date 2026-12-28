@@ -4,6 +4,8 @@
 
 # Imágenes y enlaces
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 - [Imágenes en el terminal](#imágenes-en-el-terminal)
 - [Enlaces clicables](#enlaces-clicables)
 - [Rutas de archivos](#rutas-de-archivos)
@@ -52,21 +54,35 @@ Graphene hace clicables dos tipos de enlaces:
 
 Un enlace bajo el puntero del ratón aparece subrayado.
 
-| Hacer esto                                 | Con                                         |
-|--------------------------------------------|---------------------------------------------|
-| Abrir un enlace                            | Hacer clic en él (sin mover el ratón)       |
-| Abrir un enlace donde un programa usa el ratón | `Ctrl` + clic                           |
-| Seleccionar texto dentro de un enlace      | Arrastrar, doble o triple clic, o `Shift` + clic |
+| Hacer esto                                     | Con                                              |
+|------------------------------------------------|--------------------------------------------------|
+| Abrir un enlace                                | Hacer clic en él (sin mover el ratón)            |
+| Abrir un enlace donde un programa usa el ratón | `Ctrl` + clic (`Cmd` en macOS)                   |
+| Seleccionar texto dentro de un enlace          | Arrastrar, doble o triple clic, o `Shift` + clic |
 
 Los enlaces se abren con la aplicación por defecto de su escritorio: su navegador para
 los enlaces web, su programa de correo para `mailto:`. Un enlace `file:` a un archivo se
 abre como una [ruta de archivo](#rutas-de-archivos); a una carpeta, en su gestor de
 archivos.
 
-Por seguridad, un enlace `file://` que nombra otra máquina (`file://other-host/...`) no
-se abre: solo se abren los archivos de su propia máquina. Los enlaces definidos por los
-programas pueden usar cualquier otro esquema (`ssh:`, `vscode:`...), siempre que su
-escritorio sepa abrirlo; las URL detectadas se limitan a los cuatro esquemas de arriba.
+Por seguridad, un programa no puede hacer que un clic haga cualquier cosa:
+
+- los enlaces `http`, `https`, `mailto` y `file` se abren directamente;
+- un enlace definido por un programa con otro esquema (`ssh:`, `vscode:`...) pregunta
+  antes. El cuadro muestra la dirección completa, en varias líneas si hace falta, una muy
+  larga con la parte central recortada. Los espacios y todos los caracteres que no son
+  ASCII simple se escriben como `%XX`, para que ninguno pase por otro; la dirección que se
+  abre es la original. **Cancelar** tiene el foco: haga clic en **Abrir**, o pulse `Tab` y
+  luego `Enter`;
+- una dirección sin esquema nunca se abre;
+- un enlace `file://` que nombra otra máquina (`file://other-host/...`) no se abre: solo se
+  abren los archivos de su propia máquina.
+
+Las URL detectadas se limitan a los cuatro esquemas de arriba.
+
+En la salida de otra máquina (una sesión SSH, o el bloque de un
+[`ssh` integrado](command-blocks.md#sesiones-ssh)), un enlace `file:` no es un enlace:
+abriría un archivo de su máquina elegido por la otra. Los demás enlaces funcionan.
 
 ## Rutas de archivos
 
@@ -82,7 +98,9 @@ enlaces.
   actual del shell.
 - Una ruta con espacios se reconoce entre comillas, o con sus espacios escapados con `\`.
 - No se detecta nada en una sesión SSH (`ssh`, `mosh`...), donde la ruta nombra un archivo
-  de otra máquina, ni en la línea de comandos que está escribiendo.
+  de otra máquina, ni en la línea de comandos que está escribiendo. Lo mismo vale para lo
+  que el [`ssh` integrado](command-blocks.md#sesiones-ssh) muestra en su propio bloque,
+  como el mensaje de bienvenida del host, aunque se inicie mediante un alias.
 - Otras formas como `archivo(12,5)` abren el archivo sin ir a la línea.
 
 Graphene elige la aplicación en este orden, para las rutas y los enlaces `file:`:

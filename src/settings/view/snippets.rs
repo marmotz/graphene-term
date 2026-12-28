@@ -14,7 +14,10 @@ use egui::{
 
 use super::marks::Marks;
 use super::{BOX_MARGIN, Edits, FIELD_WIDTH, View, error_label, field_hint, warn_label};
-use crate::i18n::{self, Lang, Msg, SettingsField as Field, SnippetHint, SnippetLabel, UiText};
+use crate::i18n::{
+    self, Lang, Msg, SettingsField as Field, SettingsMsg, SnippetHint, SnippetLabel, TerminalMsg,
+    UiText,
+};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::{Input, SettingsModel};
 use crate::settings::search::Query;
@@ -311,7 +314,9 @@ impl SnippetsUi {
         };
         let (mut confirm, mut cancel) = (false, false);
         ui.horizontal(|ui| {
-            ui.show_label(label(Msg::SnippetLabel(SnippetLabel::Name)));
+            ui.show_label(label(Msg::Settings(SettingsMsg::SnippetLabel(
+                SnippetLabel::Name,
+            ))));
             let response =
                 ui.add(TextEdit::singleline(&mut naming.text).desired_width(FIELD_WIDTH));
             if std::mem::take(&mut naming.focus) {
@@ -319,8 +324,12 @@ impl SnippetsUi {
             }
             confirm =
                 response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-            confirm |= ui.show_button(label(Msg::Confirm)).clicked();
-            cancel = ui.show_button(label(Msg::Cancel)).clicked();
+            confirm |= ui
+                .show_button(label(Msg::Settings(SettingsMsg::Confirm)))
+                .clicked();
+            cancel = ui
+                .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                .clicked();
         });
         if let Some(problem) = naming.error {
             error_label(ui, label(name_msg(problem)));
@@ -345,7 +354,7 @@ impl SnippetsUi {
         let choices = destinations(&cx.root.tree, folder);
         let (mut confirm, mut cancel) = (false, false);
         ui.horizontal(|ui| {
-            ui.show_label(label(Msg::SnippetsMove));
+            ui.show_label(label(Msg::Settings(SettingsMsg::SnippetsMove)));
             let selected = choices
                 .iter()
                 .find(|choice| choice.path == moving.to)
@@ -365,8 +374,12 @@ impl SnippetsUi {
                         }
                     }
                 });
-            confirm = ui.show_button(label(Msg::Confirm)).clicked();
-            cancel = ui.show_button(label(Msg::Cancel)).clicked();
+            confirm = ui
+                .show_button(label(Msg::Settings(SettingsMsg::Confirm)))
+                .clicked();
+            cancel = ui
+                .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                .clicked();
         });
         if confirm {
             edits.snippet_ops.push(SnippetOp::MoveFolder {
@@ -392,12 +405,23 @@ impl SnippetsUi {
         if !self.confirm.as_ref().is_some_and(here) {
             return;
         }
-        warn_label(ui, label(Msg::SnippetsConfirmDelete(name.to_owned())));
+        warn_label(
+            ui,
+            label(Msg::Settings(SettingsMsg::SnippetsConfirmDelete {
+                name: name.to_owned(),
+            })),
+        );
         ui.horizontal(|ui| {
-            if ui.show_button(label(Msg::Delete)).clicked() {
+            if ui
+                .show_button(label(Msg::Settings(SettingsMsg::Delete)))
+                .clicked()
+            {
                 self.confirm_delete(edits);
             }
-            if ui.show_button(label(Msg::Cancel)).clicked() {
+            if ui
+                .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                .clicked()
+            {
                 self.confirm = None;
             }
         });
@@ -417,7 +441,11 @@ impl SnippetsUi {
                 ui.add(TextEdit::singleline(&mut self.folder).desired_width(FIELD_WIDTH));
             let enter =
                 response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-            if ui.show_button(label(Msg::Add)).clicked() || enter {
+            if ui
+                .show_button(label(Msg::Settings(SettingsMsg::Add)))
+                .clicked()
+                || enter
+            {
                 match model.add_snippet_folder(&self.folder) {
                     Ok(change) => {
                         edits.changes.extend(change);
@@ -430,14 +458,18 @@ impl SnippetsUi {
             }
         });
         ui.horizontal_wrapped(|ui| {
-            ui.show_label(label(Msg::SnippetsAddFolderHint).weak().small());
-            let more = label(Msg::HelpLearnMore).small();
+            ui.show_label(
+                label(Msg::Settings(SettingsMsg::SnippetsAddFolderHint))
+                    .weak()
+                    .small(),
+            );
+            let more = label(Msg::Terminal(TerminalMsg::HelpLearnMore)).small();
             if ui.show_link(more).clicked() {
                 edits.guide = Some((EDITOR_PAGE, "snippet-editor"));
             }
         });
         if self.folder_error == Some(FolderError::Missing) {
-            error_label(ui, label(Msg::SnippetsFolderMissing));
+            error_label(ui, label(Msg::Settings(SettingsMsg::SnippetsFolderMissing)));
         }
     }
 
@@ -478,7 +510,10 @@ impl SnippetsUi {
                     }
                 }
             }
-            if ui.show_button(label(Msg::SnippetsAddFolder)).clicked() {
+            if ui
+                .show_button(label(Msg::Settings(SettingsMsg::SnippetsAddFolder)))
+                .clicked()
+            {
                 self.adding = !self.adding;
             }
         });
@@ -489,7 +524,7 @@ impl SnippetsUi {
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     if ui
-                        .show_button(label(Msg::SnippetsCreateProjectDir))
+                        .show_button(label(Msg::Settings(SettingsMsg::SnippetsCreateProjectDir)))
                         .clicked()
                     {
                         edits
@@ -507,14 +542,14 @@ impl SnippetsUi {
         ui.horizontal(|ui| {
             ui.show_label(UiText::user(shown_path(&root.base, home)).weak().small());
             if let Some(entry) = &root.configured
-                && small_button(ui, label(Msg::Remove))
+                && small_button(ui, label(Msg::Settings(SettingsMsg::Remove)))
             {
                 edits.changes.push(model.remove_snippet_folder(entry));
             }
         });
         ui.add_space(12.0);
         if !root.dir.is_dir() && root.kind == RootKind::Folder {
-            warn_label(ui, label(Msg::SnippetsFolderMissing));
+            warn_label(ui, label(Msg::Settings(SettingsMsg::SnippetsFolderMissing)));
             return;
         }
         self.toolbar(ui, lang, root, edits);
@@ -541,7 +576,7 @@ impl SnippetsUi {
         ui.horizontal_wrapped(|ui| {
             let typed = ui.add(
                 TextEdit::singleline(&mut self.search)
-                    .hint_text(label(Msg::SnippetsSearch))
+                    .hint_text(label(Msg::Settings(SettingsMsg::SnippetsSearch)))
                     .desired_width(FIELD_WIDTH),
             );
             if typed.changed()
@@ -549,10 +584,10 @@ impl SnippetsUi {
             {
                 before.search.clone_from(&self.search);
             }
-            if small_button(ui, label(Msg::SnippetsNewCategory)) {
+            if small_button(ui, label(Msg::Settings(SettingsMsg::SnippetsNewCategory))) {
                 self.start_naming(NameTarget::NewFolder(root.tree.path.clone()), String::new());
             }
-            if small_button(ui, label(Msg::SnippetsNewSnippet)) {
+            if small_button(ui, label(Msg::Settings(SettingsMsg::SnippetsNewSnippet))) {
                 self.start_snippet(root.tree.path.clone());
             }
         });
@@ -572,7 +607,11 @@ impl SnippetsUi {
         }
         self.uncategorized(ui, cx, tree, edits);
         if tree.is_empty() && self.draft.is_none() {
-            ui.show_label(i18n::text(cx.lang, &Msg::SnippetsEmpty).weak().small());
+            ui.show_label(
+                i18n::text(cx.lang, &Msg::Settings(SettingsMsg::SnippetsEmpty))
+                    .weak()
+                    .small(),
+            );
         }
     }
 
@@ -644,7 +683,7 @@ impl SnippetsUi {
             self.group(
                 ui,
                 cx,
-                i18n::text(cx.lang, &Msg::SnippetsNoCategory),
+                i18n::text(cx.lang, &Msg::Settings(SettingsMsg::SnippetsNoCategory)),
                 &tree.path,
                 forced,
                 |this, ui| {
@@ -662,21 +701,21 @@ impl SnippetsUi {
         let label = |msg: Msg| i18n::text(cx.lang, &msg);
         let path = &tree.path;
         ui.horizontal_wrapped(|ui| {
-            if small_button(ui, label(Msg::SnippetsNewSnippet)) {
+            if small_button(ui, label(Msg::Settings(SettingsMsg::SnippetsNewSnippet))) {
                 self.start_snippet(path.clone());
             }
-            if small_button(ui, label(Msg::SnippetsSubcategory)) {
+            if small_button(ui, label(Msg::Settings(SettingsMsg::SnippetsSubcategory))) {
                 self.start_naming(NameTarget::NewFolder(path.clone()), String::new());
             }
-            if small_button(ui, label(Msg::Rename)) {
+            if small_button(ui, label(Msg::Settings(SettingsMsg::Rename))) {
                 self.start_naming(NameTarget::RenameFolder(path.clone()), file_name(path));
             }
             if !destinations(&cx.root.tree, path).is_empty()
-                && small_button(ui, label(Msg::SnippetsMove))
+                && small_button(ui, label(Msg::Settings(SettingsMsg::SnippetsMove)))
             {
                 self.start_moving(cx.root, path);
             }
-            if small_button(ui, label(Msg::Delete)) {
+            if small_button(ui, label(Msg::Settings(SettingsMsg::Delete))) {
                 self.start_deleting(Confirm::Folder(path.clone()));
             }
         });
@@ -727,13 +766,13 @@ impl SnippetsUi {
                             }
                         });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if small_button(ui, label(Msg::Delete)) {
+                            if small_button(ui, label(Msg::Settings(SettingsMsg::Delete))) {
                                 self.start_deleting(Confirm::Snippet {
                                     file: file.path.clone(),
                                     name: snippet.name.clone(),
                                 });
                             }
-                            if small_button(ui, label(Msg::Edit)) {
+                            if small_button(ui, label(Msg::Settings(SettingsMsg::Edit))) {
                                 self.start_editing(&file.path, &tree.path, snippet);
                             }
                         });
@@ -758,7 +797,7 @@ impl SnippetsUi {
             return;
         }
         ui.add_space(12.0);
-        ui.show_label(i18n::text(cx.lang, &Msg::SnippetsWarnings).strong());
+        ui.show_label(i18n::text(cx.lang, &Msg::Settings(SettingsMsg::SnippetsWarnings)).strong());
         for (path, notice) in found {
             let shown = path.strip_prefix(&cx.root.dir).unwrap_or(path);
             let text = format!(
@@ -775,10 +814,11 @@ impl SnippetsUi {
     }
 
     /// The form of the snippet being edited.
+    #[expect(clippy::too_many_lines, reason = "egui layout of one form")]
     fn form(&mut self, ui: &mut Ui, cx: &Ctx, edits: &mut Edits) {
         let lang = cx.lang;
         let label = |msg: Msg| i18n::text(lang, &msg);
-        let field = |kind: SnippetLabel| label(Msg::SnippetLabel(kind));
+        let field = |kind: SnippetLabel| label(Msg::Settings(SettingsMsg::SnippetLabel(kind)));
         let Some(mut draft) = self.draft.take() else {
             return;
         };
@@ -849,13 +889,17 @@ impl SnippetsUi {
                 ui.add_space(6.0);
                 ui.show_label(field(SnippetLabel::Params).strong());
                 if draft.params.is_empty() {
-                    ui.show_label(label(Msg::SnippetParamsHint).weak().small());
+                    ui.show_label(
+                        label(Msg::Settings(SettingsMsg::SnippetParamsHint))
+                            .weak()
+                            .small(),
+                    );
                 } else {
                     hint(ui, lang, SnippetHint::Params);
                     params_grid(ui, lang, &mut draft.params);
                 }
                 ui.add_space(6.0);
-                CollapsingHeader::new(label(Msg::SnippetsAdvanced))
+                CollapsingHeader::new(label(Msg::Settings(SettingsMsg::SnippetsAdvanced)))
                     .id_salt("snippet_form_advanced")
                     .default_open(false)
                     .show_unindented(ui, |ui| advanced_fields(ui, lang, &mut draft));
@@ -865,9 +909,13 @@ impl SnippetsUi {
                 }
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
-                    save = ui.show_button(label(Msg::SnippetSave)).clicked();
-                    cancel = ui.show_button(label(Msg::Cancel)).clicked();
-                    let more = label(Msg::HelpLearnMore).small();
+                    save = ui
+                        .show_button(label(Msg::Settings(SettingsMsg::SnippetSave)))
+                        .clicked();
+                    cancel = ui
+                        .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                        .clicked();
+                    let more = label(Msg::Terminal(TerminalMsg::HelpLearnMore)).small();
                     if ui.show_link(more).clicked() {
                         edits.guide = Some((EDITOR_PAGE, "the-snippet-form"));
                     }
@@ -898,7 +946,8 @@ const EDITOR_PAGE: &str = "snippet-editor.md";
 
 /// The optional fields of the form: tags, then author, URL and e-mail.
 fn advanced_fields(ui: &mut Ui, lang: Lang, draft: &mut Draft) {
-    let field = |kind: SnippetLabel| i18n::text(lang, &Msg::SnippetLabel(kind));
+    let field =
+        |kind: SnippetLabel| i18n::text(lang, &Msg::Settings(SettingsMsg::SnippetLabel(kind)));
     Grid::new("snippet_form_advanced_fields")
         .num_columns(2)
         .min_col_width(FORM_LABEL_WIDTH)
@@ -929,7 +978,11 @@ fn advanced_fields(ui: &mut Ui, lang: Lang, draft: &mut Draft) {
 
 /// A short help under a field of the form.
 fn hint(ui: &mut Ui, lang: Lang, hint: SnippetHint) {
-    ui.show_label(i18n::text(lang, &Msg::SnippetHint(hint)).weak().small());
+    ui.show_label(
+        i18n::text(lang, &Msg::Settings(SettingsMsg::SnippetHint(hint)))
+            .weak()
+            .small(),
+    );
 }
 
 /// The parameters of the form: each with its default and its help.
@@ -941,14 +994,18 @@ fn params_grid(ui: &mut Ui, lang: Lang, params: &mut [ParamDraft]) {
         .show(ui, |ui| {
             ui.show_label(UiText::default());
             ui.show_label(
-                label(Msg::SnippetLabel(SnippetLabel::ParamDefault))
-                    .weak()
-                    .small(),
+                label(Msg::Settings(SettingsMsg::SnippetLabel(
+                    SnippetLabel::ParamDefault,
+                )))
+                .weak()
+                .small(),
             );
             ui.show_label(
-                label(Msg::SnippetLabel(SnippetLabel::ParamHelp))
-                    .weak()
-                    .small(),
+                label(Msg::Settings(SettingsMsg::SnippetLabel(
+                    SnippetLabel::ParamHelp,
+                )))
+                .weak()
+                .small(),
             );
             ui.end_row();
             for param in params {
@@ -990,16 +1047,21 @@ fn small_button(ui: &mut Ui, text: UiText) -> bool {
 
 fn name_msg(problem: NameProblem) -> Msg {
     match problem {
-        NameProblem::Invalid => Msg::SnippetsNameInvalid,
-        NameProblem::Taken => Msg::SnippetsNameTaken,
+        NameProblem::Invalid => Msg::Settings(SettingsMsg::SnippetsNameInvalid),
+        NameProblem::Taken => Msg::Settings(SettingsMsg::SnippetsNameTaken),
     }
 }
 
 /// The name of a location in the selector; the path tells two of the same name apart.
 fn root_text(lang: Lang, label: &RootLabel, home: Option<&Path>) -> UiText {
     let text = match label.kind {
-        RootKind::Global => i18n::text(lang, &Msg::SnippetsGlobalRoot),
-        RootKind::Project => i18n::text(lang, &Msg::SnippetsProjectRoot(label.name.clone())),
+        RootKind::Global => i18n::text(lang, &Msg::Settings(SettingsMsg::SnippetsGlobalRoot)),
+        RootKind::Project => i18n::text(
+            lang,
+            &Msg::Settings(SettingsMsg::SnippetsProjectRoot {
+                name: label.name.clone(),
+            }),
+        ),
         // A folder added by the user is named by its folder.
         RootKind::Folder => UiText::user(label.name.clone()),
     };
@@ -1016,7 +1078,7 @@ fn root_text(lang: Lang, label: &RootLabel, home: Option<&Path>) -> UiText {
 /// A category in a list: its path from the root, or "no category" for the root.
 fn category_text(lang: Lang, category: &Category) -> UiText {
     if category.names.is_empty() {
-        i18n::text(lang, &Msg::SnippetsNoCategory)
+        i18n::text(lang, &Msg::Settings(SettingsMsg::SnippetsNoCategory))
     } else {
         UiText::user(category.label())
     }
@@ -1050,13 +1112,16 @@ fn collect_notices<'a>(tree: &'a Tree, out: &mut Vec<(&'a Path, &'a Notice)>) {
 fn notice_text(lang: Lang, notice: &Notice) -> UiText {
     match notice {
         Notice::Problem(problem) => UiText::user(problem.to_string()),
-        Notice::Duplicate(name) => i18n::text(lang, &Msg::SnippetNoticeDuplicate(name.clone())),
+        Notice::Duplicate(name) => i18n::text(
+            lang,
+            &Msg::Settings(SettingsMsg::SnippetNoticeDuplicate { name: name.clone() }),
+        ),
         Notice::UnusedParam { snippet, param } => i18n::text(
             lang,
-            &Msg::SnippetNoticeUnused {
+            &Msg::Settings(SettingsMsg::SnippetNoticeUnused {
                 snippet: snippet.clone(),
                 param: param.clone(),
-            },
+            }),
         ),
     }
 }
@@ -1081,187 +1146,4 @@ pub(super) fn shown_path(path: &Path, home: Option<&Path>) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::snippets::Origin;
-    use crate::snippets::tree;
-
-    #[test]
-    fn the_home_folder_is_written_as_a_tilde() {
-        let home = Path::new("/home/me");
-        assert_eq!(shown_path(Path::new("/home/me"), Some(home)), "~");
-        assert_eq!(
-            shown_path(Path::new("/home/me/work/app"), Some(home)),
-            "~/work/app"
-        );
-        assert_eq!(shown_path(Path::new("/srv/app"), Some(home)), "/srv/app");
-        assert_eq!(shown_path(Path::new("/home/me/x"), None), "/home/me/x");
-    }
-
-    #[test]
-    fn a_new_name_gives_the_operation_of_its_target() {
-        let dir = std::env::temp_dir().join(format!("graphene-snippets-ui-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(dir.join("taken")).unwrap();
-        let mut ui = SnippetsUi::default();
-        let mut edits = Edits::default();
-
-        ui.start_naming(NameTarget::NewFolder(dir.clone()), "taken".into());
-        ui.confirm_naming(&mut edits);
-        // Refused: the field stays, with its error.
-        assert!(edits.snippet_ops.is_empty());
-        assert_eq!(ui.naming.as_ref().unwrap().error, Some(NameProblem::Taken));
-
-        ui.naming.as_mut().unwrap().text = " fresh ".into();
-        ui.confirm_naming(&mut edits);
-        assert_eq!(
-            edits.snippet_ops,
-            [SnippetOp::CreateFolder {
-                parent: dir.clone(),
-                name: "fresh".into()
-            }]
-        );
-        assert!(ui.naming.is_none());
-
-        // A rename that keeps the name changes nothing.
-        ui.start_naming(NameTarget::RenameFolder(dir.join("taken")), "taken".into());
-        ui.confirm_naming(&mut edits);
-        assert_eq!(edits.snippet_ops.len(), 1);
-        assert!(ui.naming.is_none());
-
-        ui.start_naming(NameTarget::RenameFolder(dir.join("taken")), "other".into());
-        ui.confirm_naming(&mut edits);
-        assert_eq!(
-            edits.snippet_ops[1],
-            SnippetOp::RenameFolder {
-                folder: dir.join("taken"),
-                name: "other".into()
-            }
-        );
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn a_confirmed_deletion_gives_its_operation_and_escape_drops_it() {
-        let mut edits = Edits::default();
-        let mut ui = SnippetsUi {
-            confirm: Some(Confirm::Snippet {
-                file: PathBuf::from("/s/a.toml"),
-                name: "up".into(),
-            }),
-            ..SnippetsUi::default()
-        };
-        assert!(ui.escape());
-        assert!(ui.confirm.is_none());
-        assert!(!ui.escape());
-
-        ui.confirm = Some(Confirm::Snippet {
-            file: PathBuf::from("/s/a.toml"),
-            name: "up".into(),
-        });
-        ui.confirm_delete(&mut edits);
-        ui.confirm = Some(Confirm::Folder(PathBuf::from("/s/docker")));
-        ui.confirm_delete(&mut edits);
-        assert_eq!(
-            edits.snippet_ops,
-            [
-                SnippetOp::DeleteSnippet {
-                    file: PathBuf::from("/s/a.toml"),
-                    name: "up".into()
-                },
-                SnippetOp::DeleteFolder(PathBuf::from("/s/docker")),
-            ]
-        );
-    }
-
-    #[test]
-    fn starting_a_form_a_name_or_a_move_drops_what_was_pending() {
-        let mut ui = SnippetsUi {
-            confirm: Some(Confirm::Folder(PathBuf::from("/s/a"))),
-            ..SnippetsUi::default()
-        };
-        ui.start_naming(NameTarget::NewFolder(PathBuf::from("/s")), String::new());
-        assert!(ui.confirm.is_none() && ui.naming.is_some());
-        ui.start_snippet(PathBuf::from("/s"));
-        assert!(ui.naming.is_none() && ui.draft.is_some());
-        assert_eq!(ui.anchor, Some(PathBuf::from("/s")));
-        assert!(ui.new_form_in(Path::new("/s")));
-        assert!(!ui.new_form_in(Path::new("/s/a")));
-        assert!(ui.escape());
-        assert!(ui.draft.is_none() && ui.anchor.is_none());
-    }
-
-    #[test]
-    fn a_move_starts_at_the_first_destination_and_not_where_there_is_none() {
-        let dir = std::env::temp_dir().join(format!("graphene-snippets-mv-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(dir.join("a")).unwrap();
-        std::fs::create_dir_all(dir.join("b")).unwrap();
-        let root = Root {
-            kind: RootKind::Folder,
-            base: dir.clone(),
-            dir: dir.clone(),
-            configured: None,
-            tree: tree::scan(&dir, &Origin::Global),
-        };
-        let mut ui = SnippetsUi::default();
-        ui.start_moving(&root, &dir.join("a"));
-        let moving = ui.moving.as_ref().unwrap();
-        // Not into the parent it is in already: the other folder is the only choice.
-        assert_eq!(moving.to, dir.join("b"));
-        assert!(ui.escape() && ui.moving.is_none());
-
-        // The root and the other folder are its parent and a sibling; a lone folder has
-        // nowhere to go.
-        std::fs::remove_dir_all(dir.join("b")).unwrap();
-        let root = Root {
-            tree: tree::scan(&dir, &Origin::Global),
-            ..root
-        };
-        ui.start_moving(&root, &dir.join("a"));
-        assert!(ui.moving.is_none());
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn clearing_keeps_the_closed_folders_and_the_location() {
-        let mut ui = SnippetsUi {
-            selected: Some(PathBuf::from("/s")),
-            search: "git".into(),
-            ..SnippetsUi::default()
-        };
-        ui.closed.insert(PathBuf::from("/s/docker"));
-        ui.start_snippet(PathBuf::from("/s"));
-        ui.clear();
-        assert!(ui.draft.is_none() && ui.search.is_empty());
-        assert_eq!(ui.selected, Some(PathBuf::from("/s")));
-        assert!(ui.closed.contains(Path::new("/s/docker")));
-    }
-
-    #[test]
-    fn a_location_is_named_by_its_kind_and_its_path_tells_two_of_a_name_apart() {
-        let home = Some(Path::new("/home/me"));
-        let label = |kind, path: Option<&str>| RootLabel {
-            kind,
-            name: "work".into(),
-            path: path.map(PathBuf::from),
-        };
-        let text = |label: &RootLabel| root_text(Lang::EnUs, label, home).into_string();
-        assert_eq!(text(&label(RootKind::Global, None)), "My snippets");
-        assert_eq!(text(&label(RootKind::Project, None)), "Project work");
-        assert_eq!(text(&label(RootKind::Folder, None)), "work");
-        assert_eq!(
-            text(&label(RootKind::Folder, Some("/home/me/a/work"))),
-            "work (~/a/work)"
-        );
-    }
-
-    #[test]
-    fn a_command_is_previewed_by_its_first_line() {
-        assert_eq!(preview("git status\ngit log"), "git status");
-        assert_eq!(preview("  "), "");
-        let long = "x".repeat(COMMAND_PREVIEW + 5);
-        assert_eq!(preview(&long).chars().count(), COMMAND_PREVIEW + 1);
-        assert!(preview(&long).ends_with('…'));
-    }
-}
+mod tests;

@@ -2,6 +2,8 @@
 
 # Images et liens
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 - [Images dans le terminal](#images-dans-le-terminal)
 - [Liens cliquables](#liens-cliquables)
 - [Chemins de fichiers](#chemins-de-fichiers)
@@ -50,22 +52,36 @@ Graphene rend deux sortes de liens cliquables :
 
 Un lien sous le pointeur de la souris est souligné.
 
-| Pour                                        | Utilisez                                    |
-|---------------------------------------------|---------------------------------------------|
-| Ouvrir un lien                              | Cliquez dessus (sans bouger la souris)      |
-| Ouvrir un lien là où un programme utilise la souris | `Ctrl` + clic                       |
-| Sélectionner du texte dans un lien          | Glisser, double ou triple clic, ou `Shift` + clic |
+| Pour                                                | Utilisez                                          |
+|-----------------------------------------------------|---------------------------------------------------|
+| Ouvrir un lien                                      | Cliquez dessus (sans bouger la souris)            |
+| Ouvrir un lien là où un programme utilise la souris | `Ctrl` + clic (`Cmd` sous macOS)                  |
+| Sélectionner du texte dans un lien                  | Glisser, double ou triple clic, ou `Shift` + clic |
 
 Les liens s'ouvrent avec l'application par défaut de votre bureau : votre navigateur
 pour les liens web, votre messagerie pour `mailto:`. Un lien `file:` vers un fichier
 s'ouvre comme un [chemin de fichier](#chemins-de-fichiers) ; vers un dossier, il s'ouvre
 dans votre gestionnaire de fichiers.
 
-Par sécurité, un lien `file://` qui désigne une autre machine (`file://autre-hote/...`)
-n'est pas ouvert : seuls les fichiers de votre propre machine le sont. Les liens définis
-par les programmes peuvent utiliser n'importe quel autre schéma (`ssh:`, `vscode:`...),
-du moment que votre bureau sait l'ouvrir ; les URL détectées se limitent aux quatre
-schémas ci-dessus.
+Par sécurité, un programme ne peut pas faire faire n'importe quoi à un clic :
+
+- les liens `http`, `https`, `mailto` et `file` s'ouvrent directement ;
+- un lien défini par un programme avec un autre schéma (`ssh:`, `vscode:`...) demande
+  d'abord. La boîte affiche l'adresse entière, sur plusieurs lignes au besoin, une très
+  longue adresse avec son milieu coupé. Les espaces et tous les caractères hors ASCII
+  simple y sont écrits `%XX`, pour qu'aucun ne passe pour un autre ; l'adresse ouverte est
+  l'originale. **Annuler** a le focus : cliquez sur **Ouvrir**, ou appuyez sur `Tab` puis
+  `Entrée` ;
+- une adresse sans schéma n'est jamais ouverte ;
+- un lien `file://` qui désigne une autre machine (`file://autre-hote/...`) n'est pas
+  ouvert : seuls les fichiers de votre propre machine le sont.
+
+Les URL détectées se limitent aux quatre schémas ci-dessus.
+
+Dans la sortie d'une autre machine (une session SSH, ou le bloc d'un
+[`ssh` intégré](command-blocks.md#sessions-ssh)), un lien `file:` n'est pas un lien : il
+ouvrirait un fichier de votre machine choisi par l'autre. Les autres liens y
+fonctionnent.
 
 ## Chemins de fichiers
 
@@ -82,7 +98,9 @@ pour les liens s'appliquent.
 - Un chemin avec espaces est reconnu entre guillemets, ou avec ses espaces échappés par
   `\`.
 - Rien n'est détecté dans une session SSH (`ssh`, `mosh`...), où le chemin désigne un
-  fichier d'une autre machine, ni dans la ligne de commande que vous tapez.
+  fichier d'une autre machine, ni dans la ligne de commande que vous tapez. Il en va de
+  même pour ce que le [`ssh` intégré](command-blocks.md#sessions-ssh) affiche dans son
+  propre bloc, comme le message d'accueil de l'hôte, même lancé par un alias.
 - D'autres formes comme `fichier(12,5)` ouvrent le fichier sans aller à la ligne.
 
 Graphene choisit l'application dans cet ordre, pour les chemins et les liens `file:` :

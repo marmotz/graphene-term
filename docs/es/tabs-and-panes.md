@@ -7,13 +7,17 @@
 Una ventana contiene pestañas, y cada pestaña se puede dividir en paneles, cada uno con
 su propio shell.
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 - [Pestañas](#pestañas)
+- [Ventanas](#ventanas)
 - [Paneles](#paneles)
 - [Barra de título del panel](#barra-de-título-del-panel)
 - [Mover paneles con el ratón](#mover-paneles-con-el-ratón)
 - [Zoom](#zoom)
 - [Paleta de comandos](#paleta-de-comandos)
 - [Cierre y confirmación](#cierre-y-confirmación)
+- [Reabrir pestañas y paneles cerrados](#reabrir-pestañas-y-paneles-cerrados)
 
 Todos los atajos de abajo son los de por defecto; consulte
 [Atajos de teclado](keybindings.md) para cambiarlos.
@@ -29,13 +33,16 @@ Todos los atajos de abajo son los de por defecto; consulte
 | Ir a la pestaña 1 a 9                  | `Alt+1` ... `Alt+9`                              |
 | Mostrar una pestaña                    | Hacer clic en ella                               |
 | Reordenar las pestañas                 | Arrastrar una pestaña a lo largo de la barra     |
+| Separar la pestaña en una ventana nueva | Arrastrar la pestaña fuera de la ventana         |
 | Renombrar la pestaña                   | Doble clic en la pestaña, **Renombrar la pestaña** en su menú o en la paleta de comandos |
-| Menú de la pestaña (nueva pestaña, cerrar, renombrar, ajustes, temas) | Clic derecho en una pestaña |
+| Mover la pestaña a otra ventana        | **Mover pestaña** en su menú, o la paleta de comandos ([ventanas](#ventanas)) |
+| Menú de la pestaña (nueva pestaña, cerrar, renombrar, mover, ajustes, temas) | Clic derecho en una pestaña |
 
 La barra de pestañas se muestra siempre. Su primer hueco, un icono de controles
-deslizantes, es la [pestaña de ajustes](configuration.md#pestaña-de-ajustes): nunca se
-cierra y los atajos de pestañas (`Alt+1` a `Alt+9`, siguiente, anterior) solo cuentan
-las demás pestañas. Su borde lo fija `position` en la sección `[tabs]` de la
+deslizantes, es la [pestaña de ajustes](configuration.md#pestaña-de-ajustes). Los atajos
+de pestañas (`Alt+1` a `Alt+9`, siguiente, anterior) también funcionan desde ella y solo
+cuentan las demás pestañas; **Cerrar la pestaña** sale de ella.
+El borde de la barra de pestañas lo fija `position` en la sección `[tabs]` de la
 [configuración](configuration.md#tabs): `"top"` (por defecto), `"bottom"`, `"left"` o
 `"right"`. A la izquierda o a la derecha, las pestañas se apilan.
 
@@ -46,6 +53,49 @@ sigue. Un nombre vacío vuelve al título automático. Las barras de título de 
 paneles conservan sus propios títulos, y un panel movido a una pestaña nueva empieza
 con el título automático. El cuadro se edita con las
 [teclas de un campo de texto](keybindings.md#campos-de-texto).
+
+## Ventanas
+
+`Ctrl+Shift+N`, o **Ventana nueva** en la [paleta de comandos](#paleta-de-comandos), abre
+otra ventana cuyo shell empieza en la carpeta del panel activo. Desde el
+[quick terminal](quick-terminal.md), abre una ventana normal.
+
+La ventana nueva tiene un solo panel: [`window.startup`](configuration.md#window) no se
+aplica, las ventanas conservadas en segundo plano se quedan ahí y no se reabre ninguna
+sesión guardada. Se guarda en la sesión como cualquier otra ventana.
+
+`F11`, o **Activar o desactivar la pantalla completa** en la paleta de comandos, hace que la
+ventana ocupe toda la pantalla, sin bordes, y le devuelve su tamaño la segunda vez. La
+pantalla completa no se recuerda: en el siguiente inicio la ventana se abre como antes. En
+macOS el atajo es `Ctrl+Cmd+F`.
+
+Una pestaña puede pasar a otra ventana mientras sus programas siguen en marcha. Haz clic
+derecho en la pestaña, abre **Mover pestaña** y elige **Ventana nueva** o una de las otras
+ventanas, nombradas según su pestaña activa y con su número de pestañas. En la paleta de
+comandos, **Mover la pestaña a una ventana nueva** y **Mover la pestaña a una ventana…**, que
+lista las ventanas, actúan sobre la pestaña activa. Ninguna tiene atajo por defecto.
+
+También puedes arrastrar una pestaña fuera de la ventana. En X11, se convierte en ventana en cuanto
+sale: el escritorio la mueve con el puntero y la coloca donde la sueltas, incluido el acoplamiento a
+los bordes de la pantalla, y arrastrar la única pestaña de una ventana mueve la ventana. Suéltala
+sobre la barra de pestañas de una ventana de Graphene para mover allí la pestaña, entre las pestañas donde la sueltas: la que dejó para
+cancelar, u otra. La ventana arrastrada se vuelve translúcida sobre esa barra. Una marca en la barra muestra dónde quedará. En Wayland y macOS, la
+pestaña obtiene su propia ventana cuando la sueltas fuera de la ventana (la barra de título cuenta
+como fuera), y no se puede soltar sobre otra: usa **Mover pestaña**.
+
+La pestaña conserva sus divisiones, el historial, los bloques de comandos, los pliegues y los
+marcadores, y la ventana que la recibe la muestra y pasa al frente, cuando el sistema lo
+permite. Mover la única pestaña de una ventana a otra cierra la ventana que abandona, sin
+preguntar. La conversación del [asistente](assistant.md), la difusión, las notificaciones no
+vistas y la espera de una tecla de `-E` no la acompañan.
+
+Algunas pestañas no se pueden mover, y entonces no se les ofrece nada: las pestañas de tmux y
+la pestaña que controla una sesión de tmux, las del [quick terminal](quick-terminal.md) y las
+de una ventana cuyos programas no se ejecutan en segundo plano. **Ventana nueva** se omite
+para una pestaña sola en su ventana. Una ventana de una versión anterior de Graphene no
+aparece en la lista. Si una pestaña no puede llegar a su destino después de salir, se conserva
+en una [ventana en segundo plano](#cierre-y-confirmación).
+Soltar una de estas pestañas fuera de su ventana no mueve nada.
 
 ## Paneles
 
@@ -70,12 +120,17 @@ con el título automático. El cuadro se edita con las
 
 Para moverse, dividir o redimensionar varias veces seguidas, o gestionar las pestañas, asigne un atajo al [modo](keybindings.md#modos) `panes`, `resize` o `tabs`.
 
+Las ventanas de una sesión de tmux también pueden ser pestañas: véase [Sesiones de tmux](tmux.md).
+
 ## Barra de título del panel
 
 Cada panel tiene arriba una barra de título que muestra su título (fijado por el shell o
-el programa en ejecución, si no el directorio actual) y un botón `×`. La barra del panel
-con el foco se dibuja en el color de acento. Los clics en la barra los gestiona Graphene
-y nunca llegan al programa del panel.
+el programa en ejecución, si no el directorio actual) y un botón `×`. La barra es fina, un poco más
+clara que el terminal (más oscura con un tema claro). Con varios paneles, el panel con el foco tiene un marco en el color de acento y un
+título con más contraste que los demás; un panel solo no necesita ninguna marca. En una
+[ventana de tmux](tmux.md) no hay marco: el título y la atenuación de los otros paneles
+señalan el panel con el foco. Los clics en la barra los gestiona Graphene y nunca llegan
+al programa del panel.
 En una [sesión SSH](command-blocks.md#sesiones-ssh), el directorio mostrado es el del
 host, como `usuario@host:directorio`.
 
@@ -120,10 +175,10 @@ el mismo atajo otra vez la detiene. Cada panel trata las teclas según su propio
 (prompt, programa en ejecución). Los atajos de Graphene nunca se difunden: solo actúan
 sobre el panel activo. La difusión continúa mientras un panel está ampliado.
 
-`Ctrl`+clic en un panel (o en su barra de título) lo añade al conjunto de difusión o lo
+`Ctrl`+clic (`Cmd` en macOS) en un panel (o en su barra de título) lo añade al conjunto de difusión o lo
 quita, sin darle el foco. El primer `Ctrl`+clic también añade el panel activo, así que la
 difusión empieza entre los dos paneles; sobre un enlace, `Ctrl`+clic sigue abriendo el
-enlace. `Ctrl`+arrastrar sigue haciendo una selección rectangular, salvo donde la
+enlace. `Ctrl`+arrastrar (`Option` en macOS) sigue haciendo una selección rectangular, salvo donde la
 aplicación captura el ratón.
 
 La barra de título de un panel del conjunto se dibuja en el color de tema
@@ -168,6 +223,8 @@ snippet», luego sus [snippets](snippets.md) y luego las pestañas y paneles abi
 - Las acciones ejecutadas recientemente aparecen primero. Se recuerdan entre inicios.
 - `Ctrl+Shift+S` abre la paleta solo con los [snippets](snippets.md), como la entrada
   «Insertar un snippet».
+- Abierta desde la [pestaña de ajustes](configuration.md#pestaña-de-ajustes), sale de los
+  ajustes antes de una entrada dirigida al terminal.
 
 Las acciones sin atajo por defecto, como **Igualar los paneles** y
 **Mover el panel a una pestaña nueva**, se ejecutan desde aquí (o se les asigna un
@@ -180,6 +237,9 @@ distinto del shell (un editor, incluido el [abierto desde una ruta](images-and-l
 programa. Cuando solo se ejecuta el shell, se cierra al instante. En macOS, el cierre
 solo pregunta en una ventana sin el aviso descrito abajo; en una ventana con él, el
 cierre nunca pregunta.
+
+En macOS, la entrada **Quit** del menú de aplicación hace lo mismo que cerrar la ventana.
+Salir desde el Dock, o al cerrar la sesión, no pregunta nada.
 
 Cuando el shell de un panel termina (`exit`, `Ctrl+D`), el panel se cierra; cuando se
 cierra el último panel de la ventana, Graphene se cierra.
@@ -254,3 +314,21 @@ que le pertenezca:
 
 Luego cierre todas las ventanas de Graphene y vuelva a abrirlo: crea la carpeta él
 mismo.
+
+## Reabrir pestañas y paneles cerrados
+
+`Ctrl+Alt+U`, o **Reabrir la pestaña o el panel cerrado** en la
+[paleta de comandos](#paleta-de-comandos), recupera lo último que se cerró. En macOS el atajo es
+`Cmd+Shift+T`. Funciona sea cual sea la forma en que desapareció la pestaña o el panel: un botón o
+atajo de cierre, `exit`, `Ctrl+D` o `graphene ctl close`.
+
+Vuelve con su disposición, sus directorios, sus perfiles, sus tamaños de fuente y su nombre, con
+shells nuevos: el cierre detuvo sus programas, y su historial se ha perdido.
+
+- Una pestaña recupera su lugar en la barra de pestañas.
+- Un panel recupera su lugar en su pestaña. Se abre en una pestaña nueva cuando esa pestaña o
+  todos sus vecinos han desaparecido, o cuando la ventana es ahora demasiado pequeña para él.
+- Un shell que había terminado vuelve a empezar en el último directorio en que Graphene lo vio.
+
+Se guardan los 10 últimos cierres de cada ventana, y se olvidan al cerrar la ventana: cerrar la
+última pestaña los pierde. Las pestañas y paneles de las [sesiones tmux](tmux.md) no se guardan.

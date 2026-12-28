@@ -1,0 +1,22 @@
+type = "feature"
+guide = "assistant.md#answers-and-commands"
+
+en = """
+The answers of the assistant are formatted, and each proposed command can be copied, or inserted at the prompt without running it.
+"""
+
+fr = """
+Les réponses de l'assistant sont mises en forme, et chaque commande proposée se copie, ou s'insère à l'invite sans être exécutée.
+"""
+
+es = """
+Las respuestas del asistente se muestran con formato, y cada comando propuesto se copia, o se inserta en el prompt sin ejecutarlo.
+"""
+
+de = """
+Die Antworten des Assistenten werden formatiert, und jeder vorgeschlagene Befehl lässt sich kopieren oder an den Prompt einfügen, ohne ihn auszuführen.
+"""
+
+it = """
+Le risposte dell'assistente sono formattate, e ogni comando proposto si copia, o si inserisce al prompt senza eseguirlo.
+"""

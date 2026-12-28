@@ -1,0 +1,22 @@
+type = "feature"
+guide = "assistant.md#turning-it-on"
+
+en = """
+Configure the AI assistant in the settings: turn it on, add, change or remove providers, store an API key in the system keychain and test a provider.
+"""
+
+fr = """
+Configurez l'assistant IA dans les réglages : activez-le, ajoutez, modifiez ou supprimez des fournisseurs, enregistrez une clé d'API dans le trousseau du système et testez un fournisseur.
+"""
+
+es = """
+Configure el asistente de IA en los ajustes: actívelo, añada, modifique o elimine proveedores, guarde una clave de API en el llavero del sistema y pruebe un proveedor.
+"""
+
+de = """
+Richte den KI-Assistenten in den Einstellungen ein: einschalten, Anbieter hinzufügen, ändern oder entfernen, einen API-Schlüssel im Schlüsselbund des Systems speichern und einen Anbieter testen.
+"""
+
+it = """
+Configura l'assistente IA nelle impostazioni: attivalo, aggiungi, modifica o rimuovi fornitori, salva una chiave API nel portachiavi di sistema e prova un fornitore.
+"""

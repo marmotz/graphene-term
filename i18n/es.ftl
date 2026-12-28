@@ -13,6 +13,16 @@ scroll-line-up = Subir una línea
 scroll-line-down = Bajar una línea
 move-tab-left = Mover la pestaña a la izquierda
 move-tab-right = Mover la pestaña a la derecha
+move-tab-to-new-window = Mover la pestaña a una ventana nueva
+move-tab-to-window = Mover la pestaña a una ventana…
+move-tab = Mover pestaña
+move-to-new-window = Ventana nueva
+move-to-other-window = { $title } ({ $tabs ->
+    [one] 1 pestaña
+   *[other] { $tabs } pestañas
+})
+move-tab-placeholder = Elige una ventana
+untitled-window = Ventana sin título
 scroll-to-top = Ir al principio
 scroll-to-bottom = Ir al final
 font-size-increase = Aumentar el tamaño de fuente
@@ -48,6 +58,7 @@ structured-text = Texto
 structured-table = Tabla
 structured-filter = Filtro:
 structured-slow = Salida grande: la vista estructurada puede ser lenta
+block-menu = Menú del bloque
 name-bookmark = Nombrar el marcador
 previous-bookmark = Marcador anterior
 next-bookmark = Marcador siguiente
@@ -66,6 +77,8 @@ open-search = Buscar en el historial
 hints = Etiquetar los objetivos en pantalla
 hint-open = Abrir
 hint-insert = Insertar
+# Name of the global shortcut, shown by the desktop under Wayland.
+global-shortcut-description = Mostrar u ocultar el terminal rápido
 hint-help = Modo de etiquetas · Escribe una etiqueta y luego c copiar · o abrir · i insertar · Espacio marcar varias · Esc salir
 hint-check = Marcar / desmarcar
 hint-checked = Modo de etiquetas · { $count } marcada(s) · Escribe otra etiqueta y Espacio, o Intro para actuar · Esc salir
@@ -80,6 +93,9 @@ search-status-failure = Fallos
 
 ## Tabs and panes actions
 
+new-window = Ventana nueva
+toggle-fullscreen = Activar o desactivar la pantalla completa
+reopen-closed = Reabrir la pestaña o el panel cerrado
 new-tab = Nueva pestaña
 close-tab = Cerrar la pestaña
 close-pane = Cerrar el panel
@@ -185,6 +201,7 @@ settings-section = { $section ->
     [font] Fuente
     [window] Ventana
     [scrollback] Historial
+    [blocks] Bloques
     [cursor] Cursor
     [effects] Efectos
     [selection] Selección
@@ -202,6 +219,7 @@ settings-section = { $section ->
     [links] Enlaces
     [hints] Hints
    *[updates] Actualizaciones
+    [assistant] Asistente de IA
 }
 settings-sidebar-group = { $group ->
     [appearance] Apariencia
@@ -227,6 +245,12 @@ settings-field = { $field ->
     [on-close] Al cerrar una ventana
     [remote-control] Permitir el control remoto
     [scrollback-lines] Líneas conservadas
+    [blocks-show-duration] Duración
+    [blocks-show-exit-code] Código de salida
+    [blocks-show-start-time] Hora de inicio
+    [blocks-copy-command-button] Botón de copiar el comando
+    [blocks-copy-output-button] Botón de copiar la salida
+    [blocks-menu-button] Botón del menú
     [cursor-shape] Forma
     [cursor-blinking] Parpadeo
     [effects-cursor] Efecto del cursor
@@ -238,6 +262,8 @@ settings-field = { $field ->
     [keyboard-sequence-timeout] Tiempo entre las teclas de una secuencia (ms)
     [keyboard-key-hints-delay] Espera antes de la ayuda de teclas (ms)
     [word-separators] Separadores de palabras
+    [program-write] Escritura en el portapapeles por programas
+    [confirm-paste] Confirmar el pegado de varias líneas
     [tab-position] Posición
     [theme-follow] Seguir la apariencia del sistema
     [theme-name] Tema
@@ -265,6 +291,8 @@ settings-field = { $field ->
     [default-profile] Perfil predeterminado
     [file-paths] Rutas de archivos clicables
    *[quick-terminal-autostart] Iniciar con la sesión
+    [ai-enabled] Activar el asistente
+    [ai-provider] Proveedor predeterminado
 }
 # Title of a group of fields in a section of the settings tab.
 settings-group = { $group ->
@@ -278,6 +306,7 @@ settings-group = { $group ->
     [effects] Efectos
     [closing] Cierre
     [remote-control] Control remoto
+    [clipboard] Portapapeles
     [triggers] Activadores
     [limits] Límites
     [display] Visualización
@@ -285,6 +314,7 @@ settings-group = { $group ->
     [open-rules] Reglas de apertura
     [hint-patterns] Patrones propios
    *[behavior] Comportamiento
+    [providers] Proveedores
 }
 # Línea bajo cada campo de la pestaña de ajustes: su efecto y su valor predeterminado.
 # $default: valor predeterminado de un campo numérico, con el formato del idioma.
@@ -305,6 +335,12 @@ settings-field-hint = { $field ->
     [on-close] Qué hace el cierre de una ventana con los programas aún en marcha. Predeterminado: preguntar.
     [remote-control] El comando graphene ctl puede listar las ventanas, pestañas y paneles. Predeterminado: activado.
     [scrollback-lines] Líneas de historial que guarda cada panel. Predeterminado: { $default }.
+    [blocks-show-duration] Duración del comando en la cabecera del bloque, desde 1 s. Predeterminado: sí.
+    [blocks-show-exit-code] Código de salida de un comando fallido en la cabecera. Predeterminado: sí.
+    [blocks-show-start-time] Inicio del comando, con la fecha si no fue hoy. Predeterminado: sí.
+    [blocks-copy-command-button] Copia el comando del bloque bajo el puntero. Predeterminado: sí.
+    [blocks-copy-output-button] Copia la salida del bloque bajo el puntero. Predeterminado: sí.
+    [blocks-menu-button] Abre el menú del bloque bajo el puntero. Predeterminado: sí.
     [cursor-shape] Forma del cursor; los programas pueden cambiarla. Predeterminado: bloque.
     [cursor-blinking] Hace parpadear el cursor; los programas pueden cambiarlo. Predeterminado: desactivado.
     [effects-cursor] Anima el cursor de texto. Predeterminado: desactivado.
@@ -316,6 +352,8 @@ settings-field-hint = { $field ->
     [keyboard-sequence-timeout] Tiempo para pulsar la siguiente tecla de una secuencia; 0 espera sin límite. Por defecto: { $default }.
     [keyboard-key-hints-delay] Espera antes de mostrar las teclas siguientes de una secuencia o de un modo. Por defecto: { $default }.
     [word-separators] Caracteres que terminan una palabra al hacer doble clic.
+    [program-write] Lo que puede hacer un programa que copia texto, desde el panel activo de la ventana con el foco. Predeterminado: permitir.
+    [confirm-paste] Pregunta antes de pegar varias líneas en un programa que ejecutaría cada una al momento. Predeterminado: activado.
     [tab-position] Borde de la ventana donde está la barra de pestañas. Predeterminado: arriba.
     [theme-follow] Cambia entre un tema claro y uno oscuro con el sistema. Predeterminado: desactivado.
     [theme-name] Tema del terminal y de la interfaz. Predeterminado: Graphene Night.
@@ -331,7 +369,7 @@ settings-field-hint = { $field ->
     [notifications-burst-count] Notificaciones que un panel puede enviar de golpe. Predeterminado: { $default }.
     [notifications-per-second] Ritmo de las notificaciones pasado ese número. Predeterminado: { $default }.
     [quick-terminal-enabled] Permite a Graphene iniciar el quick terminal. Predeterminado: desactivado.
-    [quick-terminal-hotkey] Lo muestra u oculta desde cualquier aplicación. Predeterminado: ninguno.
+    [quick-terminal-hotkey] Lo muestra u oculta desde cualquier aplicación. En Wayland, el escritorio te pide confirmarlo y puede usar otra tecla. Predeterminado: ninguno.
     [quick-terminal-edge] Borde de la pantalla desde el que se desliza. Predeterminado: arriba.
     [quick-terminal-size] Su alto, o su ancho desde un borde lateral. Predeterminado: { $default }.
     [quick-terminal-screen] Pantalla en la que aparece. Predeterminado: la pantalla bajo el puntero del ratón.
@@ -343,6 +381,8 @@ settings-field-hint = { $field ->
     [default-profile] Perfil de los paneles abiertos sin ninguno, de la carpeta profiles. Predeterminado: ninguno.
     [file-paths] Las rutas de archivos existentes en la salida se abren en su editor, en la línea indicada. Activado por defecto.
    *[quick-terminal-autostart] Lo inicia oculto al abrir la sesión. Predeterminado: desactivado.
+    [ai-enabled] Pedir a un modelo que explique, corrija o proponga un comando. Predeterminado: desactivado.
+    [ai-provider] Proveedor con el que empieza una conversación. Predeterminado: el primero.
 }
 choice-effect = { $effect ->
    *[off] Ninguno
@@ -366,7 +406,7 @@ primary-screen = Pantalla principal
 unknown-keys = Claves desconocidas
 key-at-line = { $key } (línea { $line })
 fix-file-by-hand = El archivo no se puede leer: corríjalo a mano. Los ajustes permanecen desactivados hasta entonces.
-quick-terminal-unavailable-on-wayland = El quick terminal no está disponible en Wayland
+quick-terminal-unavailable-on-wayland = El quick terminal necesita XWayland en Wayland, y no hay ninguno disponible
 quick-terminal-disabled = Actívelo para cambiar los ajustes de abajo. Se aplica la próxima vez que se inicie Graphene.
 cannot-save = No se puede guardar el cambio: { $error }
 not-a-number = Introduzca un número
@@ -529,6 +569,9 @@ secret-graphene = Graphene
 tab-entry = Pestaña { $tab }: { $title }
 pane-entry = Pestaña { $tab } > panel { $pane }: { $title }
 action-description = { $action ->
+    [new-window] Abre otra ventana, en la carpeta del panel activo.
+    [toggle-fullscreen] Hace que la ventana ocupe la pantalla, o le devuelve su tamaño.
+    [reopen-closed] Vuelve a abrir la última pestaña o panel cerrado, con shells nuevos.
     [new-tab] Abre una pestaña después de la última, con un shell nuevo.
     [close-tab] Cierra la pestaña y sus paneles, pidiendo confirmación si un programa se ejecuta.
     [rename-tab] Da a la pestaña un nombre propio en lugar de su título.
@@ -575,6 +618,8 @@ action-description = { $action ->
     [scroll-line-down] Baja una línea, en el bloque seleccionado o en el historial.
     [move-tab-left] Mueve la pestaña activa un puesto a la izquierda.
     [move-tab-right] Mueve la pestaña activa un puesto a la derecha.
+    [move-tab-to-new-window] Mueve la pestaña activa a su propia ventana, sin detener sus programas.
+    [move-tab-to-window] Mueve la pestaña activa a otra ventana, sin detener sus programas.
     [scroll-to-top] Va al principio del historial.
     [scroll-to-bottom] Vuelve al final del historial, en el prompt.
     [font-size-increase] Agranda el texto del panel.
@@ -583,6 +628,10 @@ action-description = { $action ->
     [font-size-reset-all] Devuelve todos los paneles al tamaño de fuente configurado.
     [open-settings] Ajusta Graphene en una pestaña, sin editar ningún archivo.
     [toggle-help] Abre la guía junto al terminal, o la cierra.
+    [toggle-assistant] Abre el asistente junto al terminal, o lo cierra.
+    [assistant-explain] Pide al asistente que explique la selección, o el comando seleccionado o el último.
+    [assistant-fix] Pide al asistente que corrija el comando fallido, el seleccionado o el último.
+    [assistant-suggest] Pide al asistente un comando a partir de su descripción.
     [show-shortcuts] Lista todos los atajos por grupo, tal como están definidos.
     [show-welcome] Abre la ayuda en la página de bienvenida: las funciones clave de un vistazo.
     [changelog] Abre la ayuda en el registro de versiones: lo que cambió cada versión, de la más reciente a la primera.
@@ -636,6 +685,14 @@ tip-text = { $tip ->
 # Antes de las teclas de la paleta de comandos, para una acción sin atajo propio.
 tip-via-palette = Paleta
 
+## Aviso en la esquina inferior derecha de los paneles
+paste-cleaned = Se han eliminado caracteres de control del texto pegado.
+program-copied = Un programa ha copiado texto en el portapapeles.
+tab-not-moved = No se ha podido mover la pestaña.
+tab-left-detached = No se ha podido abrir la pestaña en la otra ventana. Se conserva en una ventana separada.
+program-copy-refused = No se ha permitido a un programa escribir en el portapapeles.
+copied = El texto se ha copiado en el portapapeles.
+
 ## Version log page of the help panel
 whats-new-title = Registro de versiones
 whats-new-since = Novedades desde la versión { $version }
@@ -674,7 +731,29 @@ keep-in-background = Mantener en segundo plano
 stop-all = Detener todo
 dont-ask-again = No volver a preguntar
 
+## Diálogo antes de pegar varias líneas
+
+# $count: las líneas del texto.
+paste-dialog-title = { $count ->
+    [one] ¿Pegar { $count } línea?
+   *[other] ¿Pegar { $count } líneas?
+}
+paste-dialog-message = El programa puede ejecutar cada línea en cuanto la reciba.
+clipboard-dialog-title = Un programa quiere copiar
+clipboard-dialog-message = Este texto sustituirá el contenido del portapapeles.
+open-links-dialog-title = { $count ->
+    [one] ¿Abrir esta dirección?
+   *[other] ¿Abrir estas { $count } direcciones?
+}
+open-links-dialog-message = La aplicación asignada a este tipo de dirección la recibirá.
+# $count: las líneas que la vista previa no muestra.
+preview-more-lines = { $count ->
+    [one] + { $count } línea
+   *[other] + { $count } líneas
+}
+
 ssh-dialog-title = Integración del shell en { $host }
+ssh-dialog-origin = Solicitado desde { $host }
 ssh-dialog-message = Bloques de comandos en este host. La elección se recuerda; Esc conecta sin ellos.
 ssh-keep-cache = Guardar en caché
 ssh-no-trace = Sin dejar rastro
@@ -686,6 +765,30 @@ ssh-unsupported = Bloques no disponibles en { $host }: { $reason ->
    *[package] scripts de integración no válidos
 }
 ssh-disable = Desactivar
+
+## Card of a tmux control pane, the one tmux -CC runs in
+
+# $name: the tmux session.
+tmux-session = Sesión de tmux { $name }
+# Title of the card until tmux answers.
+tmux-connecting = Conectando con tmux…
+tmux-host = Host
+# Label of the number of windows of the session.
+tmux-windows = Ventanas
+tmux-hint = Al desacoplar, la sesión y sus programas siguen ejecutándose en tmux. Fuerza la salida solo si tmux ya no responde.
+tmux-detach = Desacoplar
+# The button after a click, until tmux leaves.
+tmux-detaching = Desacoplando…
+tmux-force-exit = Forzar la salida
+# Banner. $version: the version of tmux.
+tmux-too-old = tmux { $version } es demasiado antiguo para tmux -CC: se requiere la versión 3.2 o posterior
+# Banner of a snippet or a hint not inserted. $text: the part of it showing its hidden characters.
+hidden-characters-refused = No insertado, caracteres ocultos: { $text }
+tmux-unreadable = No se puede leer la versión de tmux: tmux -CC requiere la versión 3.2 o posterior
+# Tooltip of a tmux tab. $session: the tmux session, $host: the machine it runs on.
+tmux-tab = Sesión de tmux { $session } en { $host }
+# Written in a pane of tmux where tmux -CC is started again.
+tmux-nested = tmux -CC no funciona en un panel de tmux: inicie tmux sin -CC
 
 ## Icono de las ventanas mantenidas en segundo plano
 
@@ -773,6 +876,7 @@ config-cannot-write = no se puede escribir el archivo: { $detail }
 config-no-config-dir = no se puede determinar la ruta del archivo de configuración
 config-unknown-key = clave desconocida `{ $path }`
 config-must-be-table = `{ $path }` debe ser una tabla
+config-must-be-table-list = `{ $path }` debe ser una lista de tablas: escriba `[[{ $path }]]`
 config-unknown-profile = `profiles.default`: no hay ningún perfil llamado «{ $name }»
 config-unknown-profile-theme = no hay ningún tema llamado «{ $name }»: se mantienen los colores de la ventana
 config-keybindings-moved = atajos de teclado trasladados a { $file }
@@ -800,14 +904,26 @@ config-invalid-value = valor no válido para `{ $path }`: { $reason ->
     [color-not-string] se espera un texto "#rrggbb"
     [not-a-color] `{ $text }` no es un color "#rrggbb"
     [variable-name] no es un nombre de variable
+    [header-name] no es un nombre de cabecera HTTP
+    [header-reserved] Graphene escribe esta cabecera por sí mismo
+    [header-secret] su valor es secreto y no puede escribirse en claro
+    [header-value] solo caracteres sin acentos en una línea
+    [header-twice] esta cabecera ya está definida, sin distinguir mayúsculas
+    [model-list] una lista de tablas, cada una con un name y, si se quiere, images = true o false
+    [model-twice] este modelo ya está en la lista
+    [header-list] se esperaba una lista de nombres de cabeceras
     [font-size] un tamaño de { $min } a { $max }, o una cadena con signo como "+2"
+    [not-one-of] valor no válido «{ $value }», valores posibles: { $expected }
+    [provider-name] el nombre de un proveedor solo admite letras sin acento, cifras, «-» y «_»
+    [base-url] se espera una dirección https:// sin nombre de usuario, «?» ni «#»
+    [remote-http] http solo se acepta hacia este equipo, use https
    *[detail] { $detail }
 }
 config-out-of-range = `{ $path }`: { $value } está fuera del intervalo de { $min } a { $max }, se usa { $used }
 config-above-maximum = `{ $path }`: { $value } supera el máximo, se usa { $max }
-config-unknown-interval = `{ $path }`: valor no válido "{ $value }", valores posibles: { $expected }; se usa "auto"
+config-unknown-interval = `{ $path }`: valor no válido "{ $value }", valores posibles: { $expected }; se usa "{ $used }"
 config-effect-shader = `{ $path }`: shader no válido: { $message }; no se usa ningún efecto
-config-unknown-effect = `{ $path }`: valor no válido "{ $value }", valores posibles: { $expected } o una ruta .wgsl; se usa "off"
+config-unknown-effect = `{ $path }`: valor no válido "{ $value }", valores posibles: { $expected } o una ruta .wgsl; se usa "{ $used }"
 config-unknown-ssh-mode = `{ $path }`: valor no válido "{ $value }", valores posibles: { $expected }; se usa "{ $used }"
 config-unknown-ssh-host-mode = `{ $path }`: valor no válido "{ $value }", valores posibles: { $expected }; se ignora la entrada
 config-unknown-theme = tema desconocido `{ $name }`, se usa `{ $fallback }`
@@ -817,7 +933,11 @@ config-theme-exists = ya existe un tema llamado `{ $name }`
 config-hotkey-no-key = el atajo global "{ $hotkey }" no tiene tecla en este sistema
 config-hotkey-taken = el atajo global "{ $hotkey }" ya lo usa otra aplicación
 config-hotkey-failed = no se puede registrar el atajo global: { $detail }
+config-hotkey-no-portal = este escritorio no tiene portal de atajos globales: asigna `graphene --quick-toggle` a "{ $hotkey }" en sus atajos de teclado
+config-hotkey-refused = el escritorio no ha concedido el atajo global "{ $hotkey }": asigna `graphene --quick-toggle` en sus atajos de teclado
 more-config-errors = { $first } (+{ $more } más)
+config-key-ignored = { $error }, ignorada
+view-settings = Ver
 
 ## Settings lists
 
@@ -848,6 +968,11 @@ choice-on-close = { $choice ->
    *[ask] Preguntar
     [keep] Mantener los programas en segundo plano
     [stop] Detener los programas
+}
+choice-program-write = { $choice ->
+   *[allow] Permitir
+    [ask] Preguntar
+    [deny] Rechazar
 }
 choice-update-interval = { $interval ->
    *[auto] Automático
@@ -925,6 +1050,10 @@ config-hint-pattern-missing-key = { $path }: el patrón no tiene «{ $key }» y 
 config-hint-pattern-name = `{ $path }`: se esperaba un nombre; se ignora el patrón
 config-hint-pattern-regex = `{ $path }`: expresión regular no válida; se ignora el patrón
 config-hint-pattern-empty = `{ $path }`: la expresión regular acepta un texto vacío; se ignora el patrón
+config-unknown-provider = `ai.provider`: no hay ningún proveedor llamado «{ $name }»
+config-provider-missing-key = `{ $path }`: el proveedor no tiene «{ $key }» y se ignora
+config-provider-unused-key = `{ $path }`: un proveedor de tipo «{ $type }» no usa esta clave; se ignora
+config-api-key-in-file = `{ $path }`: una clave de API no se escribe en este archivo y se ignora; guárdela en el llavero del sistema o indique el nombre de una variable de entorno en `api_key_env`
 config-no-default-layout = no hay ninguna disposición predeterminada
 
 layout-editor = { $label ->
@@ -1062,3 +1191,142 @@ config-trigger-boolean = `{ $path }`: se esperaba true o false; el disparador se
 config-trigger-regex = `{ $path }`: expresión regular no válida; el disparador se ignora
 config-trigger-preset-key = `{ $path }`: un disparador integrado mantiene el suyo; la clave se ignora
 config-trigger-unknown = `{ $path }`: valor "{ $value }" no válido, se esperaba uno de { $expected }; el disparador se ignora
+
+## Assistant
+
+toggle-assistant = Asistente
+assistant-explain = Explicar con el asistente
+assistant-fix = Corregir con el asistente
+assistant-suggest = Proponer un comando
+assistant-ask-about = Hacer una pregunta al asistente
+assistant-title = Asistente
+assistant-local = local
+assistant-remote = remoto
+assistant-checking = comprobando…
+assistant-no-provider = No hay ningún proveedor configurado. Añada uno en los ajustes, en Asistente de IA.
+assistant-you = Tú
+assistant-default-model = Modelo predeterminado
+assistant-sent = Contenido enviado
+assistant-will-send = Contenido que se enviará
+assistant-history = Mensajes anteriores, también se envían
+assistant-send-clear = Enviar [secret { $number }] sin ocultar
+assistant-secrets-hint = La detección no encuentra todos los secretos.
+assistant-also-sends = El comando también envía: { $list }.
+assistant-addition-email = el correo de tu cuenta
+assistant-addition-directory = un directorio de trabajo
+assistant-addition-system = el sistema
+assistant-addition-shell = el shell
+assistant-addition-model = el modelo
+assistant-addition-date = la fecha
+assistant-addition-codex = sus propias instrucciones (varios miles de tokens)
+assistant-image-not-accepted = Este modelo no acepta imágenes. Quítalas o elige otro modelo («Acepta imágenes» en los ajustes).
+assistant-image-too-many = Demasiadas imágenes: 4 como máximo por pregunta y 16 por conversación.
+assistant-image-too-large = Esta imagen es demasiado grande.
+assistant-image-unreadable = No se puede leer este archivo: solo se admiten imágenes PNG.
+assistant-image-hint = Pega una imagen para adjuntarla
+assistant-images-not-masked = Los secretos de las imágenes no se ocultan: compruébalas antes de enviar.
+assistant-remove-image = Quitar esta imagen
+assistant-remove-images = Quitar las imágenes
+assistant-placeholder = Haz una pregunta
+assistant-send = Enviar
+assistant-waiting = Esperando la respuesta…
+assistant-cancelled = Solicitud cancelada.
+assistant-error-missing-key = No hay clave de API: guárdala en el llavero del sistema o define api_key_env.
+assistant-error-missing-variable = La variable { $name } no está definida.
+assistant-error-keychain-unavailable = No hay ningún llavero del sistema disponible.
+assistant-error-keychain-locked = El llavero del sistema está bloqueado.
+assistant-error-keychain = El llavero ha fallado: { $detail }
+assistant-error-network = El servidor no respondió: { $detail }
+assistant-error-redirected = El servidor redirigió la solicitud y no se sigue.
+assistant-error-no-model-list = El servidor no respondió con una lista de modelos.
+assistant-error-status = Error HTTP { $code }: { $detail }
+assistant-error-server = El servidor informó de un error: { $detail }
+assistant-error-interrupted = La respuesta se interrumpió.
+assistant-error-refused = El modelo se negó a responder.
+assistant-error-truncated = La respuesta se cortó al alcanzar su tamaño máximo.
+assistant-error-not-found = No se encontró el comando { $name }. Indica su ruta con la clave command.
+assistant-error-missing-header = El llavero no tiene ningún valor para la cabecera { $name }. Escríbelo en los ajustes del proveedor.
+assistant-error-old-version = La versión { $found } del comando es demasiado antigua: se necesita la { $needed } o una posterior.
+assistant-error-unrestricted = El comando no estaba limitado a responder y se detuvo.
+assistant-error-unsupported = Este comando no es compatible con este sistema.
+assistant-error-command = El comando falló: { $detail }
+assistant-insert = Insertar
+assistant-insert-hidden-character = Esta orden contiene caracteres ocultos, mostrados como <U+…>: solo se puede copiar.
+assistant-insert-not-at-prompt = El shell debe estar esperando en su prompt, con la integración del shell.
+assistant-insert-control-character = Esta orden contiene caracteres de control: cópiela y revísela.
+assistant-insert-several-lines = Varias líneas: sin «bracketed paste», se ejecutarían.
+assistant-execute = Ejecutar
+assistant-execute-cannot-keep-line = Este shell no puede apartar lo escrito: abra un panel nuevo, con la integración del shell y el pegado entre corchetes.
+
+## Assistant section of the settings
+
+choice-ai-type = { $kind ->
+   *[claude-code] Claude Code
+    [codex] Codex
+    [openai] API compatible con OpenAI
+    [anthropic] API de Anthropic
+}
+choice-ai-auth = { $auth ->
+   *[bearer] Authorization: Bearer
+    [x-api-key] x-api-key
+}
+choice-ai-preview = { $preview ->
+   *[auto] Antes de enviar a un proveedor remoto
+    [always] Antes de cada envío
+}
+settings-ai-first-provider = El primero de la lista
+settings-ai-last-used-provider = El último utilizado
+settings-ai-providers-hint = Los modelos que el asistente puede consultar: un comando ya instalado o una API.
+settings-ai-no-providers = Todavía no hay ningún proveedor.
+settings-ai-new-provider = Nuevo proveedor
+settings-ai-name = Nombre
+settings-ai-name-hint = Letras, cifras, - y _. No se puede cambiar después.
+settings-ai-name-taken = Ya hay un proveedor con este nombre.
+settings-ai-type = Tipo
+settings-ai-type-hint = Un comando usa su propia cuenta; una API necesita una clave, salvo si es local.
+settings-ai-model = Modelo
+settings-ai-model-hint = Obligatorio. Escriba un nombre o cargue la lista del servidor.
+settings-ai-model-hint-claude = Vacío para el modelo predeterminado del comando, un alias como sonnet u opus, o un nombre completo como claude-sonnet-5-6.
+settings-ai-model-hint-codex = Vacío para el modelo predeterminado del comando, o el nombre completo de un modelo.
+settings-ai-models-load = Cargar modelos
+settings-ai-models-loading = Cargando los modelos…
+settings-ai-models-filter = Filtrar los modelos
+settings-ai-models-empty = El servidor no lista ningún modelo.
+settings-ai-models-no-match = Ningún modelo coincide.
+settings-ai-address = Dirección
+settings-ai-address-hint = Predeterminado: la dirección pública de la API. http solo hacia este equipo.
+settings-ai-key-variable = Variable de la clave
+settings-ai-key-variable-hint = Variable de entorno que contiene la clave. Si se indica, no se lee el llavero.
+settings-ai-auth = Cabecera de la clave
+settings-ai-auth-hint = Cómo se envía la clave. Cada formato tiene la suya habitual.
+settings-ai-headers = Cabeceras HTTP
+settings-ai-headers-hint = Se envían con cada petición. {"{session_id}"} representa un identificador de la conversación. El valor de una cabecera secreta se guarda en el llavero del sistema, no en el archivo, y no vuelve a mostrarse.
+settings-ai-header-name = Nombre
+settings-ai-header-value = Valor
+settings-ai-header-add = Añadir una cabecera
+settings-ai-header-remove = Quitar
+settings-ai-header-secret = Secreta
+settings-ai-header-stored = Guardado en el llavero
+settings-ai-offered = Modelos propuestos
+settings-ai-offered-hint = Aparecen en el panel, con el modelo predeterminado. Escriba sus nombres, o cargue la lista del servidor y márquelos.
+settings-ai-offered-add = Añadir un modelo
+settings-ai-offered-images = Acepta imágenes
+settings-ai-key = Clave de API
+settings-ai-key-hint = Se guarda en el llavero del sistema y no se vuelve a mostrar.
+settings-ai-key-placeholder = Escriba una clave para guardarla
+settings-ai-key-remove = Quitar la clave
+settings-ai-key-stored = Guardado en el llavero.
+settings-ai-key-removed = Quitado del llavero.
+settings-ai-use-variable = Sin llavero, ponga la clave en una variable de entorno e indique su nombre arriba.
+settings-ai-command = Comando
+settings-ai-command-hint = Ruta del comando. Predeterminado: se busca en PATH.
+settings-ai-preview = Mostrar el contenido
+settings-ai-preview-hint = Una API local lo recibe directamente, salvo con «antes de cada envío».
+settings-ai-save = Guardar
+settings-ai-delete = Eliminar
+settings-ai-delete-confirm = ¿Eliminar este proveedor y lo que el llavero guarda para él?
+settings-ai-cancel = Cancelar
+settings-ai-test = Probar
+settings-ai-test-hint = Envía una frase fija, nada de su terminal.
+settings-ai-testing = Probando…
+settings-ai-test-ok = El proveedor respondió.

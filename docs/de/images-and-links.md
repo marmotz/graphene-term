@@ -4,6 +4,8 @@
 
 # Bilder und Links
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 - [Bilder im Terminal](#bilder-im-terminal)
 - [Anklickbare Links](#anklickbare-links)
 - [Dateipfade](#dateipfade)
@@ -52,21 +54,35 @@ Graphene macht zwei Arten von Links anklickbar:
 
 Ein Link unter dem Mauszeiger wird unterstrichen.
 
-| Aktion                                     | Mit                                         |
-|--------------------------------------------|---------------------------------------------|
-| Einen Link öffnen                          | Darauf klicken (ohne die Maus zu bewegen)   |
-| Einen Link öffnen, wo ein Programm die Maus verwendet | `Ctrl` + Klick                   |
-| Text in einem Link auswählen               | Ziehen, Doppel- oder Dreifachklick oder `Shift` + Klick |
+| Aktion                                                | Mit                                                     |
+|-------------------------------------------------------|---------------------------------------------------------|
+| Einen Link öffnen                                     | Darauf klicken (ohne die Maus zu bewegen)               |
+| Einen Link öffnen, wo ein Programm die Maus verwendet | `Ctrl` + Klick (`Cmd` unter macOS)                      |
+| Text in einem Link auswählen                          | Ziehen, Doppel- oder Dreifachklick oder `Shift` + Klick |
 
 Links öffnen sich mit der Standardanwendung Ihres Desktops dafür: Ihrem Browser für
 Weblinks, Ihrem E-Mail-Programm für `mailto:`. Ein `file:`-Link auf eine Datei öffnet sich
 wie ein [Dateipfad](#dateipfade), einer auf einen Ordner in Ihrem Dateimanager.
 
-Aus Sicherheitsgründen wird ein `file://`-Link, der einen anderen Rechner nennt
-(`file://other-host/...`), nicht geöffnet: Nur Dateien auf Ihrem eigenen Rechner werden
-geöffnet. Von Programmen gesetzte Links können jedes andere Schema verwenden (`ssh:`,
-`vscode:`...), sofern Ihr Desktop es öffnen kann; erkannte URLs sind auf die vier
-obigen Schemata beschränkt.
+Aus Sicherheitsgründen kann ein Programm mit einem Klick nicht beliebige Dinge auslösen:
+
+- Links mit `http`, `https`, `mailto` und `file` öffnen sich direkt;
+- ein von einem Programm gesetzter Link mit einem anderen Schema (`ssh:`, `vscode:`...)
+  fragt zuerst nach. Das Fenster zeigt die ganze Adresse, bei Bedarf über mehrere Zeilen,
+  bei einer sehr langen ist die Mitte gekürzt. Leerzeichen und alle Zeichen außerhalb des
+  einfachen ASCII erscheinen als `%XX`, damit keines als ein anderes durchgeht; geöffnet
+  wird die ursprüngliche Adresse. **Abbrechen** hat den Fokus: Klicken Sie auf **Öffnen**
+  oder drücken Sie `Tab` und dann `Enter`;
+- eine Adresse ohne Schema wird nie geöffnet;
+- ein `file://`-Link, der einen anderen Rechner nennt (`file://other-host/...`), wird nicht
+  geöffnet: Nur Dateien auf Ihrem eigenen Rechner werden geöffnet.
+
+Erkannte URLs sind auf die vier obigen Schemata beschränkt.
+
+In der Ausgabe eines anderen Rechners (eine SSH-Sitzung oder der Block eines
+[integrierten `ssh`](command-blocks.md#ssh-sitzungen)) ist ein `file:`-Link kein Link:
+Er würde eine Datei Ihres Rechners öffnen, die der andere auswählt. Andere Links
+funktionieren dort.
 
 ## Dateipfade
 
@@ -82,7 +98,9 @@ Klicks wie bei Links.
 - Ein Pfad mit Leerzeichen wird in Anführungszeichen erkannt oder mit durch `\`
   maskierten Leerzeichen.
 - In einer SSH-Sitzung (`ssh`, `mosh`...), wo der Pfad eine Datei eines anderen Rechners
-  nennt, und in der Befehlszeile, die Sie tippen, wird nichts erkannt.
+  nennt, und in der Befehlszeile, die Sie tippen, wird nichts erkannt. Das gilt auch für
+  das, was das [integrierte `ssh`](command-blocks.md#ssh-sitzungen) in seinem eigenen
+  Block ausgibt, etwa die Begrüßung des Hosts, selbst wenn es über einen Alias startet.
 - Andere Formen wie `datei(12,5)` öffnen die Datei, ohne zur Zeile zu springen.
 
 Graphene wählt die Anwendung in dieser Reihenfolge, für Pfade und `file:`-Links:

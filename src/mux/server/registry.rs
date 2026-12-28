@@ -2,7 +2,7 @@
 //! attached to it. Pure bookkeeping, apart from the PTYs and the sockets, so that the
 //! attach and detach rules are tested on their own.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use uuid::Uuid;
 
@@ -34,6 +34,19 @@ pub enum AttachError {
     /// No window has this id.
     Unknown,
     /// Another client is attached to the window.
+    Taken,
+}
+
+/// Why a move of panes between windows was refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MoveError {
+    /// The client is attached to no window.
+    NoWindow,
+    /// No pane was given, one twice, or one the window of the client does not hold.
+    NotOwned,
+    /// No window has this id.
+    Unknown,
+    /// A client is attached to the window to take.
     Taken,
 }
 
@@ -149,6 +162,63 @@ impl Registry {
         }
     }
 
+    /// Moves `panes` of the window of `client` into a new detached window of layout
+    /// `layout`, detached at `now_ms`. The window of the client stays attached, even
+    /// left empty. Nothing changes when refused.
+    pub fn split_off(
+        &mut self,
+        client: ClientId,
+        panes: &[ServerPaneId],
+        layout: String,
+        now_ms: u64,
+    ) -> Result<WindowId, MoveError> {
+        let source = self
+            .window_of(client)
+            .and_then(|id| self.windows.get_mut(&id))
+            .ok_or(MoveError::NoWindow)?;
+        let distinct: BTreeSet<_> = panes.iter().collect();
+        if panes.is_empty()
+            || distinct.len() != panes.len()
+            || !panes.iter().all(|pane| source.panes.contains(pane))
+        {
+            return Err(MoveError::NotOwned);
+        }
+        source.panes.retain(|pane| !distinct.contains(pane));
+        self.next_window += 1;
+        let id = WindowId(self.next_window);
+        self.windows.insert(
+            id,
+            Window {
+                uuid: Uuid::now_v7(),
+                panes: panes.to_vec(),
+                layout,
+                client: None,
+                detached_at_ms: now_ms,
+            },
+        );
+        Ok(id)
+    }
+
+    /// Adds the panes of the detached window `source` to the window of `client`, which
+    /// stays attached, and forgets `source`. Returns the panes moved.
+    pub fn merge(
+        &mut self,
+        source: WindowId,
+        client: ClientId,
+    ) -> Result<Vec<ServerPaneId>, MoveError> {
+        let target = self.window_of(client).ok_or(MoveError::NoWindow)?;
+        match self.windows.get(&source) {
+            None => return Err(MoveError::Unknown),
+            Some(window) if window.client.is_some() => return Err(MoveError::Taken),
+            Some(_) => {}
+        }
+        let panes = self.close(source);
+        if let Some(target) = self.windows.get_mut(&target) {
+            target.panes.extend_from_slice(&panes);
+        }
+        Ok(panes)
+    }
+
     /// Adds `pane` to `window`. `false` when the window does not exist.
     pub fn add_pane(&mut self, window: WindowId, pane: ServerPaneId) -> bool {
         match self.windows.get_mut(&window) {
@@ -253,202 +323,4 @@ impl Registry {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const A: ClientId = ClientId(1);
-    const B: ClientId = ClientId(2);
-
-    fn pane(id: u64) -> ServerPaneId {
-        ServerPaneId(id)
-    }
-
-    /// A window of `client` holding `panes`.
-    fn window_with(registry: &mut Registry, client: ClientId, panes: &[u64]) -> WindowId {
-        let window = registry.create(client, 0);
-        for &id in panes {
-            assert!(registry.add_pane(window, pane(id)));
-        }
-        window
-    }
-
-    #[test]
-    fn created_windows_are_attached_to_their_client_with_new_ids() {
-        let mut registry = Registry::new();
-        let first = registry.create(A, 0);
-        let second = registry.create(B, 0);
-        assert_ne!(first, second);
-        assert_eq!(registry.window_of(A), Some(first));
-        assert_eq!(registry.window_of(B), Some(second));
-        assert!(registry.detached().is_empty());
-    }
-
-    #[test]
-    fn detaching_keeps_a_window_with_panes() {
-        let mut registry = Registry::new();
-        let window = window_with(&mut registry, A, &[1, 2]);
-        registry.set_layout(A, "{\"tabs\":1}".into());
-        registry.detach(A, 42);
-        assert_eq!(registry.window_of(A), None);
-        assert_eq!(
-            registry.detached(),
-            vec![DetachedWindow {
-                id: window,
-                detached_at_ms: 42,
-                layout: "{\"tabs\":1}".into(),
-                panes: vec![pane(1), pane(2)],
-            }]
-        );
-    }
-
-    #[test]
-    fn a_window_keeps_its_uuid_when_detached_then_attached() {
-        let mut registry = Registry::new();
-        let window = window_with(&mut registry, A, &[1]);
-        let other = window_with(&mut registry, B, &[2]);
-        let uuid = registry.get(window).unwrap().uuid;
-        assert_eq!(uuid.get_version_num(), 7);
-        assert_ne!(uuid, registry.get(other).unwrap().uuid);
-        registry.detach(A, 10);
-        assert_eq!(registry.get(window).unwrap().uuid, uuid);
-        assert_eq!(registry.attach(window, A, 20), Ok(()));
-        assert_eq!(registry.get(window).unwrap().uuid, uuid);
-    }
-
-    #[test]
-    fn detaching_drops_an_empty_window() {
-        let mut registry = Registry::new();
-        let window = registry.create(A, 0);
-        registry.detach(A, 42);
-        assert_eq!(registry.get(window), None);
-        assert!(registry.detached().is_empty());
-    }
-
-    #[test]
-    fn detaching_a_client_without_window_changes_nothing() {
-        let mut registry = Registry::new();
-        let window = window_with(&mut registry, A, &[1]);
-        registry.detach(B, 42);
-        assert_eq!(registry.window_of(A), Some(window));
-    }
-
-    #[test]
-    fn detached_windows_come_most_recent_first() {
-        let mut registry = Registry::new();
-        let old = window_with(&mut registry, A, &[1]);
-        registry.detach(A, 10);
-        let new = window_with(&mut registry, A, &[2]);
-        registry.detach(A, 20);
-        let tie = window_with(&mut registry, A, &[3]);
-        registry.detach(A, 20);
-        let order: Vec<_> = registry.detached().iter().map(|window| window.id).collect();
-        assert_eq!(order, vec![tie, new, old]);
-    }
-
-    #[test]
-    fn a_detached_window_can_be_attached_by_one_client() {
-        let mut registry = Registry::new();
-        let window = window_with(&mut registry, A, &[1]);
-        registry.detach(A, 10);
-        assert_eq!(registry.attach(window, B, 20), Ok(()));
-        assert_eq!(registry.window_of(B), Some(window));
-        assert_eq!(registry.attach(window, A, 30), Err(AttachError::Taken));
-        assert_eq!(registry.attach(window, B, 30), Ok(()));
-        assert_eq!(
-            registry.attach(WindowId(99), A, 30),
-            Err(AttachError::Unknown)
-        );
-    }
-
-    #[test]
-    fn attaching_or_creating_detaches_the_previous_window() {
-        let mut registry = Registry::new();
-        let first = window_with(&mut registry, A, &[1]);
-        registry.detach(A, 10);
-        let second = window_with(&mut registry, A, &[2]);
-        assert_eq!(registry.attach(first, A, 20), Ok(()));
-        assert_eq!(registry.window_of(A), Some(first));
-        assert_eq!(registry.get(second).unwrap().client, None);
-        assert_eq!(registry.get(second).unwrap().detached_at_ms, 20);
-        let third = registry.create(A, 30);
-        assert_eq!(registry.window_of(A), Some(third));
-        assert_eq!(registry.get(first).unwrap().client, None);
-    }
-
-    #[test]
-    fn panes_are_found_with_their_window_and_client() {
-        let mut registry = Registry::new();
-        let window = window_with(&mut registry, A, &[1, 2]);
-        assert_eq!(registry.window_of_pane(pane(2)), Some(window));
-        assert_eq!(registry.client_of_pane(pane(2)), Some(A));
-        assert_eq!(registry.window_of_pane(pane(3)), None);
-        registry.detach(A, 10);
-        assert_eq!(registry.client_of_pane(pane(2)), None);
-        assert!(!registry.add_pane(WindowId(99), pane(3)));
-    }
-
-    #[test]
-    fn removing_the_last_pane_drops_a_detached_window_only() {
-        let mut registry = Registry::new();
-        let attached = window_with(&mut registry, A, &[1]);
-        registry.remove_pane(pane(1));
-        assert_eq!(registry.get(attached).unwrap().panes, vec![]);
-        let detached = window_with(&mut registry, B, &[2, 3]);
-        registry.detach(B, 10);
-        registry.remove_pane(pane(2));
-        assert_eq!(registry.get(detached).unwrap().panes, vec![pane(3)]);
-        registry.remove_pane(pane(3));
-        assert_eq!(registry.get(detached), None);
-    }
-
-    #[test]
-    fn closing_forgets_the_window_and_returns_its_panes() {
-        let mut registry = Registry::new();
-        let window = window_with(&mut registry, A, &[1, 2]);
-        assert_eq!(registry.close(window), vec![pane(1), pane(2)]);
-        assert_eq!(registry.window_of(A), None);
-        assert_eq!(registry.close(window), vec![]);
-    }
-
-    #[test]
-    fn a_layout_needs_an_attached_window() {
-        let mut registry = Registry::new();
-        assert!(!registry.set_layout(A, "x".into()));
-        let window = registry.create(A, 0);
-        assert!(registry.set_layout(A, "x".into()));
-        assert_eq!(registry.get(window).unwrap().layout, "x");
-    }
-
-    #[test]
-    fn the_detached_windows_are_counted() {
-        let mut registry = Registry::new();
-        assert_eq!(registry.detached_count(), 0);
-        window_with(&mut registry, A, &[1]);
-        window_with(&mut registry, B, &[2]);
-        assert_eq!(registry.detached_count(), 0);
-        registry.detach(A, 1);
-        assert_eq!(registry.detached_count(), 1);
-        registry.detach(B, 2);
-        assert_eq!(registry.detached_count(), 2);
-    }
-
-    #[test]
-    fn stopping_all_closes_the_detached_windows_only() {
-        let mut registry = Registry::new();
-        let kept = window_with(&mut registry, A, &[1]);
-        window_with(&mut registry, B, &[2, 3]);
-        registry.detach(B, 1);
-        let other = window_with(&mut registry, ClientId(3), &[4]);
-        registry.detach(ClientId(3), 2);
-        assert_eq!(registry.detached_count(), 2);
-
-        let mut panes = registry.close_detached();
-        panes.sort();
-        assert_eq!(panes, vec![pane(2), pane(3), pane(4)]);
-        assert_eq!(registry.detached_count(), 0);
-        assert!(registry.get(other).is_none());
-        assert_eq!(registry.window_of(A), Some(kept));
-        assert_eq!(registry.get(kept).unwrap().panes, vec![pane(1)]);
-        assert!(registry.close_detached().is_empty());
-    }
-}
+mod tests;

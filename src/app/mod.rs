@@ -1,7 +1,10 @@
 //! Window and event handling.
 
 mod application;
+mod assistant_panel;
 mod attach;
+mod banners;
+mod clipboard_policy;
 mod control;
 mod geometry;
 mod hotkey;
@@ -11,12 +14,13 @@ mod quick;
 mod refresh;
 mod restart;
 mod terminal_events;
-pub use self::application::{GridSize, Program, run, run_quick};
+pub use self::application::{GridSize, LaunchOptions, NewWindow, Program, run, run_quick};
 
 mod copy_paste;
 mod effects;
 mod egui;
 mod export;
+mod file_drop;
 mod help_panel;
 mod hints;
 mod hover;
@@ -24,6 +28,7 @@ mod key_hints;
 mod key_state;
 mod keyboard;
 mod layouts;
+mod moves;
 mod overlays;
 mod pane_drag;
 mod pointer;
@@ -31,23 +36,28 @@ mod redraw;
 mod rules;
 mod settings_tab;
 mod ssh;
+#[cfg(target_os = "linux")]
+mod tab_drag;
 mod tips;
+mod tmux;
+mod tmux_actions;
+mod toast;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use alacritty_terminal::index::Point;
 use alacritty_terminal::term::Config as TermConfig;
-use winit::dpi::LogicalSize;
 use winit::dpi::PhysicalPosition;
 use winit::event_loop::EventLoopProxy;
 use winit::keyboard::ModifiersState;
 use winit::window::Window;
 
+use crate::config::LinksConfig;
 use crate::config::rules::Rule;
-use crate::config::{HintsConfig, LinksConfig};
 use crate::config::{
-    NotPrivateDir, NotificationsConfig, OnClose, SnippetsConfig, SshConfig, ThemeConfig,
+    BlocksConfig, NotificationsConfig, OnClose, ProgramWrite, SnippetsConfig, SshConfig,
+    ThemeConfig,
 };
 use crate::easter_eggs::{honeycomb::Honeycomb, konami::KonamiDetector, special_days::Decoration};
 use crate::help::HelpPanel;
@@ -62,13 +72,12 @@ use crate::platform::notifications::backend::Notifier;
 use crate::platform::notifications::limit::Bucket;
 use crate::platform::taskbar::Taskbar;
 use crate::renderer::Renderer;
-use crate::renderer::banner::{Banner, RestartBanner, SshUnsupported, UpdateBanner};
-use crate::renderer::chrome;
 use crate::renderer::chrome::command_palette::CommandPalette;
 use crate::renderer::chrome::context_menu::ContextMenu;
-use crate::renderer::chrome::dialog::{ConfirmClose, SshModeRequest};
+use crate::renderer::chrome::dialog::{ConfirmClose, GuardRequest, SshModeRequest};
 use crate::renderer::chrome::name_box::NameBox;
 use crate::renderer::chrome::tip::{TipHit, TipLayout};
+use crate::renderer::chrome::toast::ToastLayout;
 use crate::renderer::cursor_blink::CursorBlink;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::frame_cache::FrameCache;
@@ -76,10 +85,11 @@ use crate::search::selection::ClickTracker;
 use crate::settings::SettingsTab;
 use crate::snippets::Snippet;
 use crate::snippets::fill::SnippetFill;
+use crate::state::window_state::WindowState;
 use crate::terminal::appearance::Appearances;
 use crate::terminal::links::{self, Link};
 use crate::terminal::pane::Pane;
-use crate::terminal::path_lookup::{BatchKey, FoundPath, PathKey, PathLookup};
+use crate::terminal::path_lookup::PathLookup;
 use crate::terminal::{Host, PaneId, UserEvent};
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
@@ -87,7 +97,9 @@ use crate::timeline::BlockId;
 use crate::timeline::structured::worker::StructuredWorker;
 use crate::timeline::triggers::Triggers;
 use crate::timeline::view::RowSource;
+use crate::workspace::closed::ClosedStack;
 use crate::workspace::drop::DropTarget;
+use crate::workspace::tmux::{Border, PaneSize};
 use crate::workspace::tree::{Axis, NodePath};
 use crate::workspace::{TabBarPosition, Workspace};
 
@@ -109,11 +121,18 @@ enum Drag {
     },
     /// A divider of the shown tab being moved.
     Divider { node_path: NodePath, axis: Axis },
+    /// A border of the shown tmux tab being moved: tmux moves it, `asked` being the size it
+    /// was last asked for.
+    TmuxBorder {
+        border: Border,
+        asked: Option<PaneSize>,
+    },
     /// Tab `index` of the bar being moved, grabbed `grab_offset` pixels right of its
     /// left edge.
     Tab { index: usize, grab_offset: f32 },
     /// A pane grabbed by its title bar: pending until the pointer moves past
-    /// [`pane_bar::PANE_DRAG_THRESHOLD`](chrome::pane_bar::PANE_DRAG_THRESHOLD), then
+    /// [`pane_bar::PANE_DRAG_THRESHOLD`](crate::renderer::chrome::pane_bar::PANE_DRAG_THRESHOLD),
+    /// then
     /// dragged onto a drop target.
     Pane {
         pane: PaneId,
@@ -130,7 +149,7 @@ enum Drag {
     },
     /// A left press with `Ctrl` in the content of a pane, never reported to the
     /// application: a click toggles the pane in the broadcast set; a drag past
-    /// [`pane_bar::PANE_DRAG_THRESHOLD`](chrome::pane_bar::PANE_DRAG_THRESHOLD) outside
+    /// [`pane_bar::PANE_DRAG_THRESHOLD`](crate::renderer::chrome::pane_bar::PANE_DRAG_THRESHOLD) outside
     /// the captured areas becomes a rectangular selection, and does nothing inside them.
     BroadcastClick {
         pane: PaneId,
@@ -139,23 +158,6 @@ enum Drag {
         /// The press was in an area the application owns.
         captured: bool,
     },
-}
-
-/// Grid cell under the mouse: its pane, the grid shown there and the point in it.
-type HoverCell = (PaneId, RowSource, Point);
-
-/// The link under the mouse, in the grid shown by `source` in the pane `pane`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct HoveredLink {
-    pane: PaneId,
-    source: RowSource,
-    link: Link,
-}
-
-/// The path lookup of the word under the pointer, and its answer once received.
-struct PathHover {
-    key: PathKey,
-    found: Option<FoundPath>,
 }
 
 /// A left press on a link, waiting for its release to decide whether it opens.
@@ -171,6 +173,8 @@ enum Overlay {
     Confirm(ConfirmClose),
     /// The integration mode of an `ssh` host, asked to the user.
     SshMode(SshModeRequest),
+    /// An action held until the user allows it.
+    Guard(GuardRequest),
     /// The command palette, with the snippets its `Command::Snippet` entries index.
     Palette {
         palette: Box<CommandPalette>,
@@ -235,6 +239,10 @@ enum SettingsRequest {
 }
 
 struct Session {
+    /// Receives the dropped files under Wayland. First, so that it stops before the window
+    /// and the display connection close.
+    #[cfg(target_os = "linux")]
+    wayland_drop: Option<crate::platform::wayland_drop::WaylandDrop>,
     window: Arc<Window>,
     /// Hands the events of new panes' terminals to the event loop.
     proxy: EventLoopProxy<UserEvent>,
@@ -246,8 +254,15 @@ struct Session {
     host: Host,
     renderer: Renderer,
     workspace: Workspace<Pane>,
+    /// The tabs and panes closed in this window, to open again.
+    closed: ClosedStack,
     /// Mouse gesture in progress.
     drag: Option<Drag>,
+    /// The drag of this window by the window manager, its tab dropped where it ends.
+    #[cfg(target_os = "linux")]
+    window_drag: Option<crate::platform::x11_window::DropWatch>,
+    #[cfg(target_os = "linux")]
+    published_tab_bar: Option<tab_drag::PublishedTabBar>,
     /// Box open over the window, taking the keyboard and the mouse.
     overlay: Option<Overlay>,
     palette: Palette,
@@ -277,32 +292,16 @@ struct Session {
     padding: f32,
     /// Last known cursor position, in physical pixels.
     mouse_position: PhysicalPosition<f64>,
-    /// Grid cell `hovered_link` was looked up for; `None` off the cells.
-    hovered_cell: Option<HoverCell>,
-    /// Card under the pointer, which offers to mark its block.
-    hovered_card: Option<(PaneId, BlockId)>,
-    /// Link under the mouse, Graphene's or not (see [`Session::active_link`]).
-    hovered_link: Option<HoveredLink>,
-    /// Lookup of the path under the pointer, kept during a press on it.
-    path_hover: Option<PathHover>,
+    /// What the pointer is on, and the shape it takes.
+    hover: hover::Hover,
     /// The `path-lookup` thread of the window.
     lookup: PathLookup,
     /// The `structured` thread of the window.
     structured: StructuredWorker,
     /// Whether paths are detected, and the rules opening files.
     links: LinksConfig,
-    /// The `[hints]` settings, taken by the next hint mode.
-    hints: HintsConfig,
-    /// Number of the last entry in the hint mode, which keys its path lookup.
-    hint_entries: u64,
-    /// What the hint mode waiting for its paths read from the screen.
-    hint_lookup: Option<(BatchKey, hints::Detection)>,
-    /// The pane and targets of the open action menu of the hint mode.
-    hint_menu: Option<(PaneId, Vec<hints::Target>)>,
-    /// When the help of the hint mode started to appear.
-    hint_help_since: Option<Instant>,
-    /// Whether that appearance still redraws.
-    hint_help_fading: bool,
+    /// The settings and the progress of the hint mode.
+    hints: hints::HintState,
     /// Left press on a link, until its release.
     link_press: Option<LinkPress>,
     /// Clicks on the pane bars, per pane: a double click on a title toggles the zoom.
@@ -313,34 +312,12 @@ struct Session {
     tab_bar_clicks: ClickTracker<usize>,
     /// Fraction of a font size step left by the pixel deltas of `Ctrl`+wheel.
     font_wheel_accumulator: f64,
-    /// Whether the link tooltip stays hidden: set by the wheel, cleared when the mouse
-    /// moves.
-    tooltip_hidden: bool,
-    /// Pointer shape last applied to the window; `None` before the first update.
-    pointer: Option<winit::window::CursorIcon>,
-    /// Close button of a tab or a pane bar, or `+` button, under the mouse: drawn
-    /// hovered.
-    hovered_button: Option<chrome::ChromeButton>,
-    /// The pointer is on the label of a structured view that warns of its size.
-    slow_view_hovered: bool,
     /// Title last applied to the window.
     window_title: String,
-    /// Configuration error banner; `None` once dismissed or without error.
-    config_banner: Option<Banner>,
-    /// The last `ssh` host without command blocks, shown by a banner until closed.
-    ssh_unsupported: Option<SshUnsupported>,
-    /// Whether the banner saying that the programs stop with the window shows: the
-    /// panes run in this process, and the user did not close it.
-    local_banner: bool,
-    /// Runtime folder whose refusal made the panes run in this process, named by that
-    /// banner.
-    runtime_refusal: Option<NotPrivateDir>,
-    /// Banner of a newer version installed while this process runs.
-    restart_banner: RestartBanner,
-    /// Update banner: the newer release reported by the check thread.
-    update: UpdateBanner,
-    /// Tag the user just chose to ignore, forwarded to the update check thread.
-    ignored_tag: Option<String>,
+    /// The banners at the top of the window.
+    banners: banners::Banners,
+    /// The tmux tabs and cards of the window.
+    tmux: tmux::TmuxUi,
     lang: Lang,
     /// Edge of the window the tab bar sits on.
     /// `profiles.default`: the profile of the panes opened without one.
@@ -367,9 +344,8 @@ struct Session {
     maximize_hold: Option<redraw::MaximizeHold>,
     /// Frame of each shown pane drawn last, reused while the pane is unchanged.
     frames: FrameCache<PaneId, redraw::FrameKey>,
-    /// Last inner size seen while the window was not maximized, in logical pixels:
-    /// winit has no getter for the size a maximized window is restored to.
-    restore_size: LogicalSize<u32>,
+    /// The size and maximized state to save: those of the window outside full screen.
+    restore: WindowState,
     /// Set by [`Action::OpenSettings`](crate::input::Action::OpenSettings), the settings
     /// tab of the bar and [`Action::CreateTrigger`](crate::input::Action::CreateTrigger): [`App`](application::App), which holds the configuration,
     /// opens the tab after the event.
@@ -388,6 +364,8 @@ struct Session {
     egui: Option<EguiLayer>,
     /// The help panel, on the right of the window while it is open.
     help: HelpPanel,
+    /// The assistant panel, beside the terminal while it is open.
+    assistant: assistant_panel::AssistantUi,
     /// Whether the window opened the welcome page at its first appearance.
     welcome: WelcomeGate,
     /// The contextual tips: what triggers them, the one shown.
@@ -396,6 +374,12 @@ struct Session {
     tip_drawn: Option<TipLayout>,
     /// What of the bubble is under the mouse, drawn hovered.
     tip_hovered: Option<TipHit>,
+    /// The short notice in the corner of the panes.
+    toast: toast::ToastTimer,
+    /// The toast as drawn last, for the mouse.
+    toast_drawn: Option<ToastLayout>,
+    /// Whether the mouse is over the toast, drawn hovered.
+    toast_hovered: bool,
     /// Whether the window was sized by `--columns` or `--lines`: its size is then not
     /// saved to `window.json`.
     sized_by_grid: bool,
@@ -411,6 +395,8 @@ struct Session {
     midnight: Option<Instant>,
     /// Which notices raise a desktop notification.
     notifications: NotificationsConfig,
+    /// What the header bars of the blocks show, given to the timeline of each pane.
+    blocks: BlocksConfig,
     /// Hands the notifications and the badge to the desktop.
     notifier: Notifier,
     /// Unseen notices shown on the window's icon.
@@ -439,6 +425,10 @@ struct Session {
     layout_sync: attach::LayoutSync,
     /// `window.on_close`: what closing the window does to its running programs.
     on_close: OnClose,
+    /// `clipboard.program_write`: what a program which copies text may do.
+    program_write: ProgramWrite,
+    /// `clipboard.confirm_paste`: asks before a paste which may run lines at once.
+    confirm_paste: bool,
     /// `[ssh]`: the integration mode of each host.
     ssh: SshConfig,
     /// The `ssh` commands waiting for the mode dialog.
@@ -459,65 +449,4 @@ struct Session {
 impl Session {}
 
 #[cfg(test)]
-mod tests {
-    #[test]
-    fn the_menu_theme_is_shown_then_restored() {
-        use super::{MenuThemeStep, menu_theme_step};
-        assert_eq!(menu_theme_step(None, None), MenuThemeStep::Keep);
-        assert_eq!(
-            menu_theme_step(None, Some("dark")),
-            MenuThemeStep::Show("dark")
-        );
-        assert_eq!(
-            menu_theme_step(Some("dark"), Some("dark")),
-            MenuThemeStep::Keep
-        );
-        assert_eq!(
-            menu_theme_step(Some("dark"), Some("light")),
-            MenuThemeStep::Show("light")
-        );
-        assert_eq!(menu_theme_step(Some("dark"), None), MenuThemeStep::Restore);
-    }
-
-    use super::*;
-
-    #[test]
-    fn theme_menu_writes_the_matching_appearance_key_when_following_system() {
-        let theme = ThemeConfig {
-            name: "base".to_owned(),
-            light: Some("day".to_owned()),
-            dark: Some("night".to_owned()),
-            unlocked: Vec::new(),
-        };
-        assert_eq!(theme.active_key(Appearance::Light), &["theme", "light"]);
-        assert_eq!(theme.active_key(Appearance::Dark), &["theme", "dark"]);
-    }
-
-    #[test]
-    fn theme_menu_writes_name_when_not_following_system_appearance() {
-        for theme in [
-            ThemeConfig {
-                name: "base".to_owned(),
-                light: None,
-                dark: None,
-                unlocked: Vec::new(),
-            },
-            ThemeConfig {
-                name: "base".to_owned(),
-                light: Some("day".to_owned()),
-                dark: None,
-                unlocked: Vec::new(),
-            },
-            ThemeConfig {
-                name: "base".to_owned(),
-                light: None,
-                dark: Some("night".to_owned()),
-                unlocked: Vec::new(),
-            },
-        ] {
-            for appearance in [Appearance::Light, Appearance::Dark] {
-                assert_eq!(theme.active_key(appearance), &["theme", "name"]);
-            }
-        }
-    }
-}
+mod tests;

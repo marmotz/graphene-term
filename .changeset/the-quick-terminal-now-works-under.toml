@@ -1,0 +1,22 @@
+type = "feature"
+guide = "quick-terminal.md#platforms"
+
+en = """
+The quick terminal now works under Wayland, through XWayland: `graphene --quick-toggle` shows and hides it with nothing to configure.
+"""
+
+fr = """
+Le quick terminal fonctionne désormais sous Wayland, par XWayland : `graphene --quick-toggle` l'affiche et le masque sans rien à configurer.
+"""
+
+es = """
+El quick terminal ya funciona con Wayland, a través de XWayland: `graphene --quick-toggle` lo muestra y lo oculta sin nada que configurar.
+"""
+
+de = """
+Das Quick terminal funktioniert jetzt unter Wayland, über XWayland: `graphene --quick-toggle` blendet es ein und aus, ohne dass etwas einzurichten ist.
+"""
+
+it = """
+Il quick terminal ora funziona con Wayland, tramite XWayland: `graphene --quick-toggle` lo mostra e lo nasconde senza nulla da configurare.
+"""

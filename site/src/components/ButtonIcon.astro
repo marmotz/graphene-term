@@ -1,0 +1,30 @@
+---
+// The icon of a button: the arrow characters of the fonts are too thin to read as icons.
+interface Props {
+  name: 'download' | 'book' | 'out';
+}
+
+const paths = {
+  download: 'M12 3v12M6 10l6 6 6-6M4 21h16',
+  // An open book: the guide is read.
+  book: 'M12 6C10 4 7 4 3 4v15c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2v15',
+  out: 'M6 18 18 6M8 6h10v10',
+};
+---
+
+<svg viewBox="0 0 24 24" aria-hidden="true">
+  <path d={paths[Astro.props.name]}></path>
+</svg>
+
+<style>
+  svg {
+    align-self: center;
+    width: 1.15em;
+    height: 1.15em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>

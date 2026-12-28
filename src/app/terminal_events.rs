@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use alacritty_terminal::event::Event as TermEvent;
 use winit::event_loop::ActiveEventLoop;
 
-use crate::i18n::{self, Exit, Msg};
+use crate::i18n::{self, Exit, Msg, TerminalMsg};
 use crate::perf;
 use crate::platform::clipboard;
 use crate::platform::notifications::Notice;
@@ -20,6 +20,7 @@ use super::Session;
 impl Session {
     /// Handles an event from the terminal of the pane `id`; events of a pane already
     /// closed are dropped.
+    #[expect(clippy::too_many_lines, reason = "one arm per terminal event")]
     pub(super) fn handle_terminal_event(
         &mut self,
         id: PaneId,
@@ -45,7 +46,9 @@ impl Session {
                 let mut unsupported = None;
                 for event in ssh_events {
                     match event {
-                        SshEvent::ModeRequest { id, host } => mode_requests.push((id, host)),
+                        SshEvent::ModeRequest { id, host, from } => {
+                            mode_requests.push((id, host, from));
+                        }
                         SshEvent::Unsupported { host, reason } => {
                             log::warn!("no command blocks on {host}: {reason}");
                             unsupported = Some(SshUnsupported { host, reason });
@@ -70,7 +73,7 @@ impl Session {
                 if visible || progress && self.workspace.progress_on_screen(id) {
                     self.window.request_redraw();
                 }
-                let hovered = self.hovered_cell.is_some_and(|(pane, ..)| pane == id);
+                let hovered = self.hover.cell.is_some_and(|(pane, ..)| pane == id);
                 if hovered {
                     self.update_hover(true);
                 }
@@ -81,12 +84,12 @@ impl Session {
                     self.refresh_title();
                 }
                 if let Some(unsupported) = unsupported {
-                    self.ssh_unsupported = Some(unsupported);
+                    self.banners.ssh_unsupported = Some(unsupported);
                     // The banner takes a strip above the panes.
                     self.relayout();
                 }
-                for (connection, host) in mode_requests {
-                    self.ssh_mode_requested(id, connection, host);
+                for (connection, host, from) in mode_requests {
+                    self.ssh_mode_requested(id, connection, host, from);
                 }
             }
             TermEvent::MouseCursorDirty | TermEvent::CursorBlinkingChange => {
@@ -110,7 +113,7 @@ impl Session {
                 self.window.request_redraw();
             }
             TermEvent::PtyWrite(text) => pane.terminal.write(text.into_bytes()),
-            TermEvent::ClipboardStore(_, text) => self.set_clipboard(Some(text)),
+            TermEvent::ClipboardStore(_, text) => self.program_copies(id, text),
             TermEvent::ClipboardLoad(_, format) => {
                 let text = self
                     .clipboard
@@ -175,11 +178,22 @@ impl Session {
         let Some(pane) = self.workspace.pane_mut(id) else {
             return;
         };
+        // The control mode ends with the program, whether or not tmux said so.
+        if pane.tmux.take().is_some() {
+            self.close_tmux_tabs(id);
+        }
+        let Some(pane) = self.workspace.pane_mut(id) else {
+            return;
+        };
         match pane.hold.program_ended() {
             HoldStep::Close => self.close_pane(id, event_loop),
             HoldStep::ShowExit => {
-                let text = i18n::text(lang, &Msg::ProgramExited(Exit::from(status)));
-                pane.show_exit(&text);
+                let text = i18n::text(
+                    lang,
+                    &Msg::Terminal(TerminalMsg::ProgramExited(Exit::from(status))),
+                );
+                // The PTY loop has stopped: nothing else writes there.
+                pane.show_message(&text);
                 if self.workspace.is_visible(id) {
                     self.window.request_redraw();
                 }

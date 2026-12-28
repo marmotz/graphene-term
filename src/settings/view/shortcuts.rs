@@ -1,5 +1,6 @@
 //! The shortcuts list of the keyboard section: capture of a key press, conflicts and the list of bindings.
 
+use crate::i18n::ActionMsg;
 use egui::{
     Align, Button, Color32, CursorIcon, FontId, Frame, Label, Layout, Margin, Pos2, Rect, RichText,
     Sense, Shape, TextEdit, TextStyle, Ui, UiBuilder, Vec2,
@@ -13,7 +14,7 @@ use super::{
     ROW_MARGIN, SHORTCUTS_GAP, ShortcutFilter, View, chip, chip_width, column, square_button,
     warn_label,
 };
-use crate::i18n::{self, Lang, Msg, UiText};
+use crate::i18n::{self, Lang, Msg, SettingsMsg, TerminalMsg, UiText};
 use crate::input::keybindings::{Binding, KeySequence, Shortcut};
 use crate::renderer::egui_layer::text::{Style, Texts, with_arrow};
 use crate::settings::model::{Change, Input, SettingsModel, ShortcutConflict};
@@ -255,22 +256,29 @@ impl View {
         conflict: &ShortcutConflict,
     ) -> (Msg, bool) {
         let label = |msg: Msg| i18n::text(lang, &msg);
-        let shortcut = shortcut.label();
-        let used_by = |action: UiText| Msg::AlreadyUsedBy {
-            shortcut: shortcut.clone(),
-            action: action.into(),
+        let shortcut = shortcut.display_on(model.platform());
+        let used_by = |action: UiText| {
+            Msg::Settings(SettingsMsg::AlreadyUsedBy {
+                shortcut: shortcut.clone(),
+                action: action.into(),
+            })
         };
         match conflict {
             ShortcutConflict::Binding(other) => (used_by(label(other.label())), true),
             ShortcutConflict::Mode(mode) => {
                 let title = model.mode_title(*mode, lang).unwrap_or_default();
-                (used_by(label(Msg::SwitchToMode(title.into()))), true)
+                (
+                    used_by(label(Msg::Action(ActionMsg::SwitchToMode {
+                        name: title.into(),
+                    }))),
+                    true,
+                )
             }
             ShortcutConflict::Prefix(other) => (
-                Msg::SequenceConflict {
+                Msg::Settings(SettingsMsg::SequenceConflict {
                     shortcut: shortcut.clone(),
-                    other: other.label(),
-                },
+                    other: other.display_on(model.platform()),
+                }),
                 false,
             ),
         }
@@ -296,26 +304,41 @@ impl View {
             .horizontal(|ui| {
                 let response = ui.add(
                     TextEdit::singleline(&mut text)
-                        .hint_text(label(Msg::FilterActions))
+                        .hint_text(label(Msg::Settings(SettingsMsg::FilterActions)))
                         .desired_width(FIELD_WIDTH),
                 );
                 if self.capturing == Some(Capture::Search) {
-                    if ui.show_button(label(Msg::Cancel)).clicked() {
+                    if ui
+                        .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                        .clicked()
+                    {
                         self.capturing = None;
                     }
                 } else if let ShortcutFilter::Shortcut { shortcut, .. } = self.filter {
-                    if ui.add(chip(shortcut.label())).clicked() {
+                    if ui
+                        .add(chip(shortcut.display_on(model.platform())))
+                        .clicked()
+                    {
                         self.set_filter(ShortcutFilter::None, []);
                     }
-                } else if ui.show_button(label(Msg::SearchShortcut)).clicked() {
+                } else if ui
+                    .show_button(label(Msg::Settings(SettingsMsg::SearchShortcut)))
+                    .clicked()
+                {
                     self.capturing = Some(Capture::Search);
                     self.conflict = None;
                 }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.show_button(label(Msg::FoldAll)).clicked() {
+                    if ui
+                        .show_button(label(Msg::Settings(SettingsMsg::FoldAll)))
+                        .clicked()
+                    {
                         self.fold_all();
                     }
-                    if ui.show_button(label(Msg::UnfoldAll)).clicked() {
+                    if ui
+                        .show_button(label(Msg::Settings(SettingsMsg::UnfoldAll)))
+                        .clicked()
+                    {
                         self.unfold_all(kept(&self.filter).map(|binding| Group::of(&binding)));
                     }
                 });
@@ -323,7 +346,7 @@ impl View {
             })
             .inner;
         if self.capturing == Some(Capture::Search) {
-            ui.show_label(label(Msg::PressShortcut).weak());
+            ui.show_label(label(Msg::Settings(SettingsMsg::PressShortcut)).weak());
         }
         if std::mem::take(&mut self.focus_filter) {
             response.request_focus();
@@ -375,7 +398,7 @@ impl View {
             slot: rows
                 .iter()
                 .flat_map(|(_, shortcuts)| shortcuts)
-                .map(|shortcut| chip_width(ui, &shortcut.label()))
+                .map(|shortcut| chip_width(ui, &shortcut.display_on(model.platform())))
                 .fold(0.0, f32::max),
             indent: ui.spacing().icon_width + ui.spacing().icon_spacing,
             row_gap: ui.spacing().item_spacing.y,
@@ -383,8 +406,8 @@ impl View {
         let rows = filtered(rows, &self.filter, lang);
         if rows.is_empty() {
             let empty = match self.filter {
-                ShortcutFilter::Shortcut { .. } => Msg::NoActionForShortcut,
-                _ => Msg::NoActionMatches,
+                ShortcutFilter::Shortcut { .. } => Msg::Settings(SettingsMsg::NoActionForShortcut),
+                _ => Msg::Settings(SettingsMsg::NoActionMatches),
             };
             ui.show_label(label(empty).weak());
             ui.add_space(columns.row_gap);
@@ -407,7 +430,10 @@ impl View {
     fn group_heading(&mut self, ui: &mut Ui, lang: Lang, group: Group, count: usize) {
         let name = i18n::text(lang, &group.name());
         let heading = match group {
-            Group::Actions(group) => i18n::text(lang, &Msg::ActionGroupCount { group, count }),
+            Group::Actions(group) => i18n::text(
+                lang,
+                &Msg::Settings(SettingsMsg::ActionGroupCount { group, count }),
+            ),
             Group::Launches => UiText::user(format!("{} ({count})", &*name)),
         };
         // The count follows the name with the spacing and punctuation of the language:
@@ -430,6 +456,10 @@ impl View {
     #[expect(
         clippy::too_many_arguments,
         reason = "the parts of one row of the list"
+    )]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "egui layout of one row and its interactions"
     )]
     fn action_row(
         &mut self,
@@ -474,10 +504,11 @@ impl View {
                     slots,
                     |ui| {
                         for shortcut in shortcuts {
-                            let chip = chip(shortcut.label()).min_size(Vec2::new(slot_width, 0.0));
+                            let chip = chip(shortcut.display_on(model.platform()))
+                                .min_size(Vec2::new(slot_width, 0.0));
                             if ui
                                 .add(chip)
-                                .on_hover_text(label(Msg::RemoveShortcut))
+                                .on_hover_text(label(Msg::Settings(SettingsMsg::RemoveShortcut)))
                                 .clicked()
                             {
                                 self.conflict = None;
@@ -486,20 +517,20 @@ impl View {
                         }
                         for key in typed.iter().flatten() {
                             ui.add(
-                                Button::new(key.label())
+                                Button::new(key.display_on(model.platform()))
                                     .selected(true)
                                     .sense(Sense::hover()),
                             );
                         }
                         if typed.is_some() {
                             if square_button(ui, CHIP_REMOVE)
-                                .on_hover_text(label(Msg::Cancel))
+                                .on_hover_text(label(Msg::Terminal(TerminalMsg::Cancel)))
                                 .clicked()
                             {
                                 self.capturing = None;
                             }
                         } else if square_button(ui, ADD_MARK)
-                            .on_hover_text(label(Msg::AddShortcutHint))
+                            .on_hover_text(label(Msg::Settings(SettingsMsg::AddShortcutHint)))
                             .clicked()
                         {
                             self.capturing = Some(Capture::Bind(binding.clone(), Vec::new()));
@@ -520,7 +551,12 @@ impl View {
                     );
                     hint_ui.set_width(slots_width);
                     with_arrow(
-                        hint_ui.add(Label::new(RichText::new(label(Msg::PressKeys)).weak()).wrap()),
+                        hint_ui.add(
+                            Label::new(
+                                RichText::new(label(Msg::Settings(SettingsMsg::PressKeys))).weak(),
+                            )
+                            .wrap(),
+                        ),
                     );
                     bottom = bottom.max(hint_ui.min_rect().bottom());
                 }
@@ -586,12 +622,19 @@ impl View {
             Self::conflict_message(lang, model, &conflict.shortcut, &conflict.other);
         warn_label(ui, label(message));
         ui.horizontal(|ui| {
-            if replaceable && ui.show_button(label(Msg::Replace)).clicked() {
+            if replaceable
+                && ui
+                    .show_button(label(Msg::Terminal(TerminalMsg::Replace)))
+                    .clicked()
+            {
                 self.conflict = None;
                 self.mark_added(conflict.shortcut.clone());
                 changes.extend(model.replace_shortcut(conflict.binding, conflict.shortcut));
             }
-            if ui.show_button(label(Msg::Cancel)).clicked() {
+            if ui
+                .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                .clicked()
+            {
                 self.conflict = None;
             }
         });

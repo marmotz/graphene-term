@@ -12,14 +12,18 @@
 #   revision: the package revision (`pkgrel`), an integer >= 1. Default: 1. Raise it
 #             to fix the packaging without a new Graphene version.
 # Output, in dist/arch (or $DIST_DIR):
-#   graphene-term-bin-<pkgver>-<revision>-x86_64.pkg.tar.zst, the package;
+#   graphene-term-bin-<pkgver>-<revision>-<arch>.pkg.tar.zst, the package, for the
+#   architecture of this machine (x86_64 or aarch64);
 #   aur/PKGBUILD, aur/.SRCINFO and aur/LICENSE, the files published on the AUR (release
 #   only: a package built from the source is for this machine).
+# The files published on the AUR cover x86_64, and aarch64 when the release has an
+# aarch64 tarball (releases up to v0.9.0 have none).
 # Prints the package path on stdout, and the `pacman -U` command to install it on stderr.
 #
 # Requires: makepkg, plus curl and jq for a release, or cargo with --source.
 # Overrides, meant for tests: $GRAPHENE_RELEASES_API (releases API endpoint),
-# $GRAPHENE_DOWNLOAD_URL (base URL of the release assets), $MAKEPKG, $CARGO.
+# $GRAPHENE_DOWNLOAD_URL (base URL of the release assets), $MAKEPKG, $CARGO,
+# $GRAPHENE_ARCH (replaces `uname -m` with --source).
 set -euo pipefail
 
 from_source=
@@ -89,35 +93,58 @@ else
   pkgver=$base_version
 fi
 
-if [[ ! $from_source ]]; then
+# The SHA-256 of the file named $1 in the SHA256SUMS of the release, if listed.
+sum_of() {
+  awk -v f="$1" '
+    {
+      name = $2
+      sub(/^.*\//, "", name)
+      if (name == f) {
+        print $1
+        exit
+      }
+    }
+  ' <<< "$sums"
+}
+
+# The packaged architectures, and the end of the tarball names after the architecture.
+arches=()
+system=linux-gnu
+sha256_x86_64=
+sha256_aarch64=
+
+if [[ $from_source ]]; then
+  arch=${GRAPHENE_ARCH:-$(uname -m)}
+  case $arch in
+    x86_64 | aarch64) arches=("$arch") ;;
+    *)
+      echo "unsupported architecture: $arch (expected x86_64 or aarch64)" >&2
+      exit 1
+      ;;
+  esac
+else
   sums=$(curl -sSfL "${download}/${tag}/SHA256SUMS") || {
     echo "cannot download SHA256SUMS of release $tag" >&2
     exit 1
   }
 
-  # The Linux tarball of the release. Releases up to v0.5.1 named it after the Rust target
-  # (`x86_64-unknown-linux-gnu`); they can still be packaged with a new revision.
-  sha256=
-  for target in x86_64-linux-gnu x86_64-unknown-linux-gnu; do
-    dirname="graphene-${tag}-${target}"
-    archive="${dirname}.tar.gz"
-    sha256=$(awk -v f="$archive" '
-      {
-        name = $2
-        sub(/^.*\//, "", name)
-        if (name == f) {
-          print $1
-          exit
-        }
-      }
-    ' <<< "$sums")
-    if [[ -n $sha256 ]]; then
+  # The Linux tarballs of the release. Releases up to v0.5.1 named them after the Rust
+  # target (`x86_64-unknown-linux-gnu`); they can still be packaged with a new revision.
+  for name in linux-gnu unknown-linux-gnu; do
+    sha256_x86_64=$(sum_of "graphene-${tag}-x86_64-${name}.tar.gz")
+    if [[ -n $sha256_x86_64 ]]; then
+      system=$name
       break
     fi
   done
-  if [[ -z $sha256 ]]; then
+  if [[ -z $sha256_x86_64 ]]; then
     echo "graphene-${tag}-x86_64-linux-gnu.tar.gz is not listed in the SHA256SUMS of release $tag" >&2
     exit 1
+  fi
+  arches=(x86_64)
+  sha256_aarch64=$(sum_of "graphene-${tag}-aarch64-linux-gnu.tar.gz")
+  if [[ -n $sha256_aarch64 ]]; then
+    arches+=(aarch64)
   fi
 fi
 
@@ -130,9 +157,9 @@ trap 'rm -rf "$builddir"' EXIT
 
 # The template downloads the release tarball; from the source, it is made here instead,
 # with the same content, and the PKGBUILD reads it next to itself.
-source_edit=()
+edits=()
 if [[ $from_source ]]; then
-  dirname="graphene-${tag}-x86_64-linux-gnu"
+  dirname="graphene-${tag}-${arches[0]}-${system}"
   archive="${dirname}.tar.gz"
   mkdir "$builddir/$dirname"
   cp "$binary" packaging/graphene.desktop packaging/graphene.svg \
@@ -141,16 +168,27 @@ if [[ $from_source ]]; then
   rm -rf "${builddir:?}/$dirname"
   sha256=$(sha256sum "$builddir/$archive")
   sha256=${sha256%% *}
-  source_edit=(-e 's|::https://[^"]*||')
+  # Only the sum of the packaged architecture is left in the PKGBUILD.
+  sha256_x86_64=$sha256
+  sha256_aarch64=$sha256
+  edits+=(-e 's|::https://[^"]*||')
 fi
 
-# bash 3.2 (macOS) fails on an empty array under `set -u`, hence the `+` expansion.
-sed ${source_edit[@]+"${source_edit[@]}"} -e "s|@PKGVER@|${pkgver}|g" \
+# The template lists every architecture; those without a tarball are removed.
+for arch in x86_64 aarch64; do
+  if [[ " ${arches[*]} " != *" $arch "* ]]; then
+    edits+=(-e "/^source_${arch}=/d" -e "/^sha256sums_${arch}=/d" -e "/^arch=/s/ *'${arch}' */ /")
+  fi
+done
+# What is left of a removed architecture in `arch=(...)`.
+edits+=(-e "/^arch=/s/( /(/" -e "/^arch=/s/ )/)/")
+
+sed "${edits[@]}" -e "s|@PKGVER@|${pkgver}|g" \
   -e "s|@PKGREL@|${pkgrel}|g" \
   -e "s|@TAG@|${tag}|g" \
-  -e "s|@ARCHIVE@|${archive}|g" \
-  -e "s|@DIRNAME@|${dirname}|g" \
-  -e "s|@SHA256@|${sha256}|g" \
+  -e "s|@SYSTEM@|${system}|g" \
+  -e "s|@SHA256_X86_64@|${sha256_x86_64}|g" \
+  -e "s|@SHA256_AARCH64@|${sha256_aarch64}|g" \
   packaging/aur/PKGBUILD.in > "$builddir/PKGBUILD"
 
 origin="release ${tag}"

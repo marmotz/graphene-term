@@ -384,6 +384,43 @@ pub struct QuickTerminalConfig {
     pub autostart: bool,
 }
 
+/// `[blocks]`: what the header bar of the command blocks shows. With everything off,
+/// the blocks have no bar.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct BlocksConfig {
+    /// How long the command ran, from one second.
+    pub show_duration: bool,
+    /// The exit code of a failed command.
+    pub show_exit_code: bool,
+    /// When the command started.
+    pub show_start_time: bool,
+    /// The button copying the command, on the hovered block.
+    pub copy_command_button: bool,
+    /// The button copying the output, on the hovered block.
+    pub copy_output_button: bool,
+    /// The button opening the block menu, on the hovered block.
+    pub menu_button: bool,
+}
+
+impl BlocksConfig {
+    /// Whether a block has a bar: at least one of its elements is shown.
+    pub fn has_bar(self) -> bool {
+        self.show_duration || self.show_exit_code || self.show_start_time || self.button_count() > 0
+    }
+
+    /// How many buttons the bar of the hovered block offers at most.
+    pub fn button_count(self) -> usize {
+        [
+            self.copy_command_button,
+            self.copy_output_button,
+            self.menu_button,
+        ]
+        .into_iter()
+        .filter(|shown| *shown)
+        .count()
+    }
+}
+
 /// The `[help]` section.
 #[derive(Debug, Clone, PartialEq)]
 pub struct HelpConfig {
@@ -461,6 +498,17 @@ impl EffectSource {
             .strip_suffix(".wgsl")
             .filter(|stem| !stem.is_empty())
             .map(|_| Self::File(value.into()))
+    }
+
+    /// The value written to the file: a name of `values`, or the path of the shader.
+    pub fn name(&self, values: &[(&str, EffectSource)]) -> String {
+        match self {
+            Self::File(path) => path.to_string_lossy().into_owned(),
+            named => values
+                .iter()
+                .find(|(_, value)| value == named)
+                .map_or_else(String::new, |(name, _)| (*name).to_owned()),
+        }
     }
 }
 
@@ -540,6 +588,38 @@ pub struct UpdatesConfig {
     /// Open the list of changes after an update to a newer version. Makes no network
     /// call, so it works with `check = false`.
     pub whats_new: bool,
+}
+
+/// `clipboard.program_write`: what a program which copies text (OSC 52) may do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ProgramWrite {
+    /// The text goes to the clipboard, and a toast says so.
+    #[default]
+    Allow,
+    /// A dialog shows the text first.
+    Ask,
+    /// The clipboard stays as it is.
+    Deny,
+}
+
+impl ProgramWrite {
+    /// Accepted values, in the order shown to the user.
+    pub const VALUES: [(&'static str, ProgramWrite); 3] = [
+        ("allow", ProgramWrite::Allow),
+        ("ask", ProgramWrite::Ask),
+        ("deny", ProgramWrite::Deny),
+    ];
+}
+
+/// `[clipboard]`: what goes in and out of the terminal through the clipboard.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClipboardConfig {
+    /// What a program which copies text may do, in the active pane of the focused
+    /// window; elsewhere it is always refused.
+    pub program_write: ProgramWrite,
+    /// Ask before a paste of several lines which a program would run at once.
+    pub confirm_paste: bool,
 }
 
 /// `[notifications]`: which events raise a desktop notification.

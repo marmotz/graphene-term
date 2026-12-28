@@ -121,6 +121,22 @@ fn every_workflow_pins_its_actions() {
 }
 
 #[test]
+fn dependabot_updates_the_packages_of_the_site_weekly() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/.github/dependabot.yml");
+    let config = fs::read_to_string(path).unwrap();
+    let entry: Vec<&str> = config
+        .lines()
+        .map(str::trim)
+        .skip_while(|line| *line != "- package-ecosystem: npm")
+        .skip(1)
+        .take_while(|line| !line.starts_with("- package-ecosystem:"))
+        .collect();
+    for expected in ["directory: /site", "interval: weekly", "prefix: build"] {
+        assert!(entry.contains(&expected), "missing `{expected}`:\n{config}");
+    }
+}
+
+#[test]
 fn dependabot_updates_each_action_weekly() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/.github/dependabot.yml");
     let config = fs::read_to_string(path).unwrap();

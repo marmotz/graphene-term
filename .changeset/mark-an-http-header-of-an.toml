@@ -1,0 +1,22 @@
+type = "feature"
+guide = "assistant.md"
+
+en = """
+Mark an HTTP header of an assistant provider as secret: its value is kept in the system keychain instead of the configuration file.
+"""
+
+fr = """
+Marquez comme secret un en-tête HTTP d’un fournisseur de l’assistant : sa valeur est gardée dans le trousseau du système et non dans le fichier de configuration.
+"""
+
+es = """
+Marque como secreta una cabecera HTTP de un proveedor del asistente: su valor se guarda en el llavero del sistema y no en el archivo de configuración.
+"""
+
+de = """
+Markieren Sie einen HTTP-Header eines Anbieters des Assistenten als geheim: Sein Wert liegt im Schlüsselbund des Systems statt in der Konfigurationsdatei.
+"""
+
+it = """
+Segna come segreta un’intestazione HTTP di un provider dell’assistente: il suo valore è conservato nel portachiavi di sistema e non nel file di configurazione.
+"""

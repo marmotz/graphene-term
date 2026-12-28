@@ -6,10 +6,11 @@
 
 Cada acción de abajo tiene un atajo por defecto, y todos los atajos se pueden cambiar.
 La [paleta de comandos](tabs-and-panes.md#paleta-de-comandos) (`Ctrl+Shift+P`) lista
-todas las acciones con su atajo actual. Los mismos atajos se usan en Linux y en macOS
-(con `Ctrl`, no `Cmd`).
+todas las acciones con su atajo actual. Linux usa `Ctrl`
+y macOS usa `Cmd`: consulta [Atajos de macOS](#atajos-de-macos).
 
 - [Atajos por defecto](#atajos-por-defecto)
+- [Atajos de macOS](#atajos-de-macos)
 - [Campos de texto](#campos-de-texto)
 - [Hoja de referencia](#hoja-de-referencia)
 - [Cambiar los atajos](#cambiar-los-atajos)
@@ -25,6 +26,8 @@ función.
 
 ## Atajos por defecto
 
+Estos son los atajos de Linux; macOS tiene [los suyos](#atajos-de-macos).
+
 ### Portapapeles
 
 | Teclas                                | Acción                                     |
@@ -35,15 +38,15 @@ función.
 
 ### Desplazamiento y tamaño de fuente
 
-| Teclas                              | Acción                                                     |
-|-------------------------------------|------------------------------------------------------------|
-| `Shift+PageUp` / `Shift+PageDown`   | Subir / bajar una página (el último bloque en el que se hizo clic, o el historial) |
-| `Shift+Home` / `Shift+End`          | Inicio / final del historial                               |
-| `Ctrl+=` o `Ctrl++`                 | Fuente más grande en el panel activo                       |
-| `Ctrl+-` o `Ctrl+_`                 | Fuente más pequeña en el panel activo                      |
-| `Ctrl+0`                            | El panel activo vuelve al tamaño de fuente configurado     |
-| `Ctrl+Shift+0`                      | Todos los paneles vuelven al tamaño de fuente configurado  |
-| `Ctrl` + rueda del ratón            | Fuente más grande / más pequeña en el panel bajo el ratón  |
+| Teclas                                    | Acción                                                                             |
+|-------------------------------------------|------------------------------------------------------------------------------------|
+| `Shift+PageUp` / `Shift+PageDown`         | Subir / bajar una página (el último bloque en el que se hizo clic, o el historial) |
+| `Shift+Home` / `Shift+End`                | Inicio / final del historial                                                       |
+| `Ctrl+=` o `Ctrl++`                       | Fuente más grande en el panel activo                                               |
+| `Ctrl+-` o `Ctrl+_`                       | Fuente más pequeña en el panel activo                                              |
+| `Ctrl+0`                                  | El panel activo vuelve al tamaño de fuente configurado                             |
+| `Ctrl+Shift+0`                            | Todos los paneles vuelven al tamaño de fuente configurado                          |
+| `Ctrl` + rueda del ratón (`Cmd` en macOS) | Fuente más grande / más pequeña en el panel bajo el ratón                          |
 
 Cada panel tiene su propio tamaño de fuente. Una división empieza con el tamaño del panel
 del que procede, una pestaña nueva con el tamaño configurado.
@@ -115,12 +118,64 @@ cifras del teclado numérico son los mismos atajos que la fila de cifras.
 
 | Teclas          | Acción                     |
 |-----------------|----------------------------|
+| `Ctrl+Shift+N`  | [Ventana nueva](tabs-and-panes.md#ventanas) |
+| `F11`           | [Pantalla completa](tabs-and-panes.md#ventanas), o volver |
+| `Ctrl+Alt+U`    | [Reabrir la pestaña o el panel cerrado](tabs-and-panes.md#reabrir-pestañas-y-paneles-cerrados) |
 | `Ctrl+Shift+P`  | Paleta de comandos         |
 | `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
 | `Ctrl+,`        | Pestaña de ajustes         |
 | `Ctrl+Shift+F1` | [Panel de ayuda](getting-started.md#el-panel-de-ayuda) |
+| `Ctrl+Shift+A`  | [Panel del asistente](assistant.md#el-panel), si está activado |
 | `Ctrl+Shift+?`  | [Hoja de referencia de los atajos](#hoja-de-referencia) |
 | `Ctrl+Shift+Q`  | Salir de Graphene          |
+
+## Atajos de macOS
+
+En macOS los atajos con `Cmd` sustituyen a los de `Ctrl`: las teclas `Ctrl` liberadas van al programa que se ejecuta en la terminal. En `keybindings.toml` se escriben con `Cmd` (`Cmd+Shift+P`); allí puedes recuperar los atajos `Ctrl`. `Cmd` es la tecla Comando y `Alt` la tecla Opción. Se conservan `Copy`, `Paste`, `Shift+Insert` y las teclas de desplazamiento.
+
+| Teclas | Acción |
+|---|---|
+| `Cmd+C`, `Copy` | Copiar la selección al portapapeles |
+| `Cmd+V`, `Shift+Insert`, `Paste` | Pegar |
+| `Cmd+Shift+Space` | Etiquetar los objetivos en pantalla ([hints](hints.md)) |
+| `Shift+PageUp` / `Shift+PageDown`, `Shift+Home` / `Shift+End` | Desplazar una página, o ir arriba / abajo del historial |
+| `Cmd+=` / `Cmd++`, `Cmd+-` / `Cmd+_` | Fuente más grande / más pequeña en el panel activo |
+| `Cmd+0`, `Cmd+Shift+0` | Panel activo / todos los paneles al tamaño configurado |
+| `Cmd+Shift+Up` / `Cmd+Shift+Down` | Seleccionar el bloque de comando anterior / siguiente |
+| `Cmd+Alt+C`, `Cmd+Alt+O` | Copiar el comando / la salida de los bloques |
+| `Cmd+Alt+S` | Exportar los bloques |
+| `Cmd+Shift+Z`, `Cmd+Alt+Z` | Plegar / desplegar los bloques, o todos los terminados |
+| `Cmd+Shift+M`, `Cmd+Alt+B` | Marcar un bloque; listar los bloques marcados |
+| `Cmd+Shift+Alt+Up` / `Cmd+Shift+Alt+Down` | Seleccionar el bloque marcado anterior / siguiente |
+| `Cmd+Shift+J` | Vista estructurada de un bloque, o su texto |
+| `Cmd+F` | Buscar en el historial |
+| `Cmd+D`, `Cmd+Shift+D` | Dividir el panel, panel nuevo a la derecha / abajo |
+| `Cmd+W`, `Cmd+Alt+W` | Cerrar el panel / la pestaña |
+| `Cmd+Alt+Left` / `Right` / `Up` / `Down` | Enfocar el panel en esa dirección |
+| `Ctrl+Cmd+Left` / `Right` / `Up` / `Down` | Redimensionar el panel hacia esa dirección |
+| `Cmd+]` / `Cmd+[` | Panel siguiente / anterior |
+| `Cmd+Shift+Enter` | Ampliar el panel a toda la pestaña, o volver |
+| `Cmd+Alt+I` | Difundir la entrada a todos los paneles de la pestaña, o parar |
+| `Cmd+N` | Ventana nueva |
+| `Ctrl+Cmd+F` | Pantalla completa, o volver |
+| `Cmd+Shift+T` | Reabrir la pestaña o el panel cerrado |
+| `Cmd+T` | Pestaña nueva |
+| `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+Tab` / `Ctrl+Shift+Tab` | Pestaña siguiente / anterior |
+| `Cmd+1` ... `Cmd+9` | Ir a la pestaña 1 a 9 |
+| `Cmd+Shift+P`, `Cmd+Shift+S` | Paleta de comandos; [snippets](snippets.md) |
+| `Cmd+,` | Pestaña de ajustes |
+| `Cmd+Shift+F1`, `Cmd+?` | Panel de ayuda; hoja de referencia de los atajos |
+| `Cmd+Shift+A` | Panel del asistente, si está activado |
+| `Cmd+Q` | Salir de Graphene |
+
+`Cmd+H` y `Cmd+Alt+H` pertenecen al menú de aplicación de macOS. La entrada **Quit** de ese menú cierra la ventana como su botón de cierre, con la misma [confirmación](tabs-and-panes.md#cierre-y-confirmación); no muestra ningún atajo, ya que `Cmd+Q` sigue tus atajos. `Cmd+1` a `Cmd+9` y `Cmd+0` usan la fila de cifras en cualquier distribución. Los [campos de texto](#campos-de-texto) y el [editor de entrada](input-editor.md#atajos-en-macos) usan las teclas de edición de macOS. Con el ratón, `Cmd` sustituye a `Ctrl`: `Cmd` + clic abre un enlace donde un programa usa el ratón, añade o quita un bloque de la selección, o un panel del conjunto de difusión, y `Cmd` + rueda cambia el tamaño de la fuente. `Alt` (Opción) + arrastrar selecciona un rectángulo; un `Alt` + clic sin arrastrar no mueve el cursor del prompt. `Ctrl` con el ratón ya no es una orden de Graphene.
+
+En pantalla (paleta de comandos, menús, ajustes, ayuda de teclas, consejos y hoja de
+referencia), Graphene muestra estos atajos con los símbolos impresos en los teclados Mac,
+para Control, Opción, Mayúsculas y Comando, en ese orden y sin `+`, y las flechas como
+signos. El filtro de la hoja de referencia acepta las dos formas: los símbolos o `Cmd+T`.
+`keybindings.toml` se escribe siempre con los nombres (`Cmd+Shift+P`), nunca con los
+símbolos.
 
 ## Campos de texto
 
@@ -140,6 +195,15 @@ copiar copia la selección del terminal cuando no hay nada seleccionado en el ca
 - `Ctrl+C`, `Ctrl+X`, `Ctrl+V` y sus atajos de copiar y pegar (`Ctrl+Shift+C`,
   `Ctrl+Shift+V`) copian, cortan y pegan. Sin selección, copiar y cortar dejan el
   portapapeles como está.
+
+En macOS, las teclas de edición son las del sistema, y las teclas `Ctrl` no hacen nada
+especial:
+
+- `Cmd+A`, `Cmd+C`, `Cmd+X` y `Cmd+V` seleccionan todo, copian, cortan y pegan.
+- `Alt` (Opción) con `Left` / `Right` avanza por palabras, y con `Backspace` / `Delete`
+  borra una palabra.
+- `Cmd+Left` / `Cmd+Right` y `Cmd+Up` / `Cmd+Down` van al principio y al final.
+- `Shift` con estas flechas selecciona.
 
 ## Hoja de referencia
 
@@ -161,6 +225,8 @@ indica: ejecútala desde la paleta de comandos.
 
 `Ctrl+Shift+?` se escribe `Ctrl+?` en `keybindings.toml` y en la paleta de comandos:
 `Shift` sirve para escribir `?` (`Shift+/` en QWERTY, `Shift+,` en AZERTY).
+
+En macOS la hoja de referencia se abre con `Cmd+?`.
 
 ## Cambiar los atajos
 
@@ -185,7 +251,7 @@ recuento en (0), y borrar el filtro devuelve los grupos desplegados antes. O edi
 [keybindings]
 "Ctrl+Alt+T" = "new_tab"        # adds a shortcut; Ctrl+Shift+T still works
 "Ctrl+Shift+W" = "none"         # removes a default shortcut
-"F11" = "toggle_zoom"
+"F12" = "toggle_zoom"
 ```
 
 - Cada línea asocia **un atajo** a **una acción**. Sus líneas se suman a los atajos por
@@ -211,7 +277,7 @@ vea [Perfiles y disposiciones](profiles-and-layouts.md#atajos-paleta-y-menú).
 
 Un atajo es cero o más modificadores unidos con `+`, y luego una tecla:
 
-- **Modificadores**: `Ctrl`, `Shift`, `Alt`, `Super`.
+- **Modificadores**: `Ctrl`, `Shift`, `Alt`, `Super` (`Cmd` es otro nombre suyo: la tecla Comando en macOS).
 - **Tecla**: un carácter (`T`, `5`, `,`, `+`), o un nombre de tecla:
   `Left`, `Right`, `Up`, `Down`, `PageUp`, `PageDown`, `Home`, `End`, `Insert`,
   `Delete`, `Backspace`, `Tab`, `Enter`, `Escape`, `Space`, `F1` a `F24`, `Copy`,
@@ -224,7 +290,7 @@ Reglas:
 - Para un carácter que no es una letra, `Shift` se ignora, porque su distribución de
   teclado ya lo usa para escribir el carácter: escriba `"Ctrl++"`, no
   `"Ctrl+Shift+="`.
-- `Alt` + una cifra corresponde a la fila de cifras en cualquier distribución de
+- `Alt` o `Cmd` (`Super`) + una cifra corresponde a la fila de cifras en cualquier distribución de
   teclado.
 - En una distribución de teclado sin letras latinas (cirílico, griego...), un atajo con
   letra corresponde a la tecla donde está esa letra en un teclado estadounidense.
@@ -362,6 +428,11 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `toggle_broadcast_all`                   | Difundir la entrada a todos los paneles de la pestaña, o detener |
 | `equalise_panes`                         | Dar a todos los paneles de la pestaña el mismo tamaño (sin atajo por defecto) |
 | `detach_pane`                            | Mover el panel a una pestaña nueva (sin atajo por defecto) |
+| `move_tab_to_new_window`                 | Mover la pestaña a una ventana nueva (sin atajo por defecto) |
+| `move_tab_to_window`                     | Mover la pestaña a otra ventana (sin atajo por defecto) |
+| `new_window`                             | Abrir otra ventana en la carpeta del panel activo |
+| `toggle_fullscreen`                      | Ocupar la pantalla con la ventana, o volver       |
+| `reopen_closed`                          | Reabrir la última pestaña o panel cerrado |
 | `new_tab`, `close_tab`                   | Abrir / cerrar una pestaña                        |
 | `rename_tab`                             | Renombrar la pestaña (sin atajo por defecto)      |
 | `next_tab`, `previous_tab`               | Recorrer las pestañas                             |
@@ -370,6 +441,10 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `command_palette`                        | Abrir la paleta de comandos                       |
 | `open_settings`                          | Mostrar la pestaña de ajustes                     |
 | `toggle_help`                            | Abrir o cerrar el panel de ayuda                  |
+| `toggle_assistant`                       | Abrir o cerrar el asistente, si está activado     |
+| `assistant_explain`                      | Pedir al asistente que explique un bloque o la selección |
+| `assistant_fix`                          | Pedir al asistente que corrija un comando fallido |
+| `assistant_suggest`                      | Pedir un comando al asistente                     |
 | `show_shortcuts`                         | Abrir o cerrar la hoja de referencia de los atajos |
 | `show_welcome`                           | Abrir el panel de ayuda en la página de bienvenida |
 | `changelog`                              | Abrir el panel de ayuda en el registro de versiones, todo el historial (sin atajo por defecto) |

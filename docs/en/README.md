@@ -15,7 +15,7 @@ is called `graphene`.
 
 | Page                                                  | What it covers                                                     |
 |-------------------------------------------------------|--------------------------------------------------------------------|
-| [Command blocks](command-blocks.md)                   | Shell integration, SSH sessions, command blocks, status colors, copy, fold, history search |
+| [Command blocks](command-blocks.md)                   | Shell integration, SSH sessions, command blocks, status colors, header line, copy, fold, history search |
 | [Input editor](input-editor.md)                       | Editing the command line with the mouse and editor shortcuts, input methods (IME) |
 | [Tabs and panes](tabs-and-panes.md)                   | Tabs, split panes, zoom, drag to rearrange, broadcast, progress, command palette |
 | [Profiles and layouts](profiles-and-layouts.md) | Profiles: command, directory and environment of a pane, default profile; arrangements of tabs and splits |
@@ -26,6 +26,8 @@ is called `graphene`.
 | [Snippets](snippets.md)                               | Commands saved in files, inserted from the command palette         |
 | [Snippet editor](snippet-editor.md)                   | Create and edit snippets in the settings tab                       |
 | [Quick terminal](quick-terminal.md)                   | A resident terminal attached to a screen edge, shown by a command  |
+| [Assistant](assistant.md)                             | Questions to a model beside the terminal, off by default             |
+| [tmux sessions](tmux.md)                              | The windows of `tmux -CC` as tabs and panes: open, use, leave        |
 | [Remote control](remote-control.md)                   | Drive the windows, tabs and panes from the command line or a script  |
 
 ## Customizing Graphene

@@ -2,6 +2,8 @@
 
 # Premiers pas
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 ## Premier lancement
 
 Lancez **Graphene Term** depuis le menu des applications, ou tapez `graphene` dans un
@@ -211,6 +213,23 @@ grille, quels que soient la police et les réglages `window` :
   prochain lancement (`window.startup_mode = "remember"`).
 - Le gestionnaire de fenêtres peut tout de même refuser la taille, un gestionnaire en
   mosaïque par exemple.
+
+## Comment les programmes reconnaissent Graphene
+
+Certains programmes s’adaptent au terminal dans lequel ils tournent. Graphene définit
+ces variables dans l’environnement des programmes de chaque panneau :
+
+| Variable               | Valeur                                               |
+|------------------------|------------------------------------------------------|
+| `TERM_PROGRAM`         | `graphene`                                           |
+| `TERM_PROGRAM_VERSION` | La version, telle que l’affiche `graphene --version` |
+| `TERM`                 | `xterm-256color`                                     |
+| `COLORTERM`            | `truecolor`                                          |
+
+Un programme qui ne reçoit pas ces variables, sur une machine distante jointe par SSH par
+exemple, peut interroger le terminal lui-même avec la requête XTVERSION (`CSI > q`).
+Graphene répond avec son nom et sa version, `graphene(<version>)`. Dans un panneau tmux,
+c’est tmux qui répond.
 
 ## Pour aller plus loin
 

@@ -1,0 +1,33 @@
+# Rendered by scripts/publish-cask.sh from packaging/homebrew/graphene-term.rb.in of
+# marmotz/graphene-term: change the template, not this file.
+cask "graphene-term" do
+  version "@VERSION@"
+
+  on_arm do
+    sha256 "@SHA256_ARM@"
+
+    url "https://github.com/marmotz/graphene-term/releases/download/v#{version}/graphene-v#{version}-aarch64-apple-darwin.dmg"
+  end
+  on_intel do
+    sha256 "@SHA256_INTEL@"
+
+    url "https://github.com/marmotz/graphene-term/releases/download/v#{version}/graphene-v#{version}-x86_64-apple-darwin.dmg"
+  end
+
+  name "Graphene Term"
+  desc "GPU-accelerated terminal emulator with command blocks"
+  homepage "https://graphene.marmotz.dev/"
+
+  depends_on :macos
+
+  app "Graphene.app"
+  binary "#{appdir}/Graphene.app/Contents/MacOS/graphene"
+
+  caveats <<~EOS
+    Graphene is signed but not notarized by Apple, so macOS blocks its first launch,
+    again after each upgrade. To allow it, either open System Settings > Privacy &
+    Security and click "Open Anyway" next to the Graphene message, or run:
+
+      xattr -dr com.apple.quarantine "#{appdir}/Graphene.app"
+  EOS
+end

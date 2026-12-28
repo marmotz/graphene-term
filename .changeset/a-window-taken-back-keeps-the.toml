@@ -1,0 +1,21 @@
+type = "fix"
+
+en = """
+A window taken back keeps the integration of its SSH sessions, and their blocks keep their host, even when the oldest output is gone.
+"""
+
+fr = """
+Une fenêtre reprise conserve l’intégration de ses sessions SSH, et leurs blocs gardent leur hôte, même quand la sortie la plus ancienne a disparu.
+"""
+
+es = """
+Una ventana recuperada conserva la integración de sus sesiones SSH, y sus bloques mantienen su host, aunque ya no esté la salida más antigua.
+"""
+
+de = """
+Ein zurückgeholtes Fenster behält die Integration seiner SSH-Sitzungen, und deren Blöcke behalten ihren Host, auch wenn die älteste Ausgabe nicht mehr vorhanden ist.
+"""
+
+it = """
+Una finestra ripresa mantiene l’integrazione delle sue sessioni SSH, e i loro blocchi conservano il proprio host, anche quando l’output più vecchio non c’è più.
+"""

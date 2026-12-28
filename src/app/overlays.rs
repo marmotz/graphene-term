@@ -2,18 +2,21 @@
 
 use super::SettingsRequest;
 use super::panes::PaneStart;
+use super::settings_tab;
+use crate::i18n::ActionMsg;
 use std::path::PathBuf;
 use std::time::Instant;
 
 use winit::event_loop::ActiveEventLoop;
 
+use crate::assistant::Action as Asked;
 use crate::config::edit::ConfigEdit;
 use crate::config::{self, ConfigError, ConfigErrorKind, OnClose, layouts, profiles};
 use crate::easter_eggs;
 use crate::easter_eggs::art::ArtLayout;
 use crate::easter_eggs::secrets::{self, Secret};
 use crate::i18n::{self, ConfigMsg, Lang, Msg};
-use crate::input::keybindings::{Command as KeyCommand, Launch};
+use crate::input::keybindings::{Command as KeyCommand, Keybindings, Launch};
 use crate::input::mouse;
 use crate::platform::clipboard;
 use crate::platform::opener;
@@ -22,10 +25,12 @@ use crate::renderer::banner::Banner;
 use crate::renderer::chrome::command_palette::{
     self, Command, CommandPalette, Outcome, PaletteHit, PaletteLayout,
 };
+use crate::renderer::chrome::context_menu::AssistantState;
 use crate::renderer::chrome::context_menu::{
     self, BlockTarget, Command as MenuCommand, ContextMenu, MenuContext, MenuHit, MenuLayout,
 };
-use crate::renderer::chrome::dialog::{Answer, DialogHit, DialogLayout, Target};
+use crate::renderer::chrome::dialog::guard::GuardAction;
+use crate::renderer::chrome::dialog::{Answer, DialogHit, DialogLayout, GuardRequest, Target};
 use crate::renderer::chrome::name_box::{NameBox, NameBoxLayout, NameOutcome};
 use crate::renderer::chrome::snippet_popup::{
     LineHeights, PopupHit, PopupText, SnippetPopupLayout,
@@ -41,6 +46,7 @@ use crate::timeline::BlockId;
 use crate::timeline::structured::copy::Extract;
 use crate::workspace::tree::Axis;
 
+use super::toast::ToastNotice;
 use super::{Drag, MenuTheme, MenuThemeStep, Overlay, Session, menu_theme_step};
 
 impl Session {
@@ -49,7 +55,18 @@ impl Session {
         let size = self.window.inner_size();
         let window = Rect::from_size(size.width, size.height);
         let metrics = self.ui_metrics(UiFont::Chrome);
+        let mono = self.ui_metrics(UiFont::Mono);
         let renderer = &mut self.renderer;
+        if let Some(Overlay::Guard(request)) = &self.overlay {
+            return Some(DialogLayout::guard(
+                request,
+                self.lang,
+                window,
+                metrics,
+                mono,
+                |font, text| renderer.ui_text_width(font, text),
+            ));
+        }
         let measure = |text: &str| renderer.ui_text_width(UiFont::Chrome, text);
         match &self.overlay {
             Some(Overlay::Confirm(confirm)) => Some(DialogLayout::new(
@@ -84,6 +101,12 @@ impl Session {
                 }
                 return;
             }
+            Some(Overlay::Guard(request)) => {
+                self.window.request_redraw();
+                self.update_pointer();
+                self.answer_guard(request, answer);
+                return;
+            }
             other => {
                 self.overlay = other;
                 return;
@@ -97,16 +120,44 @@ impl Session {
         match answer {
             Answer::Keep => self.close_keeping(event_loop),
             Answer::Stop => self.close(&confirm.target, event_loop),
-            Answer::Cancel | Answer::Ssh(_) | Answer::Replace => {}
+            Answer::Cancel | Answer::Ssh(_) | Answer::Replace | Answer::Accept => {}
+        }
+    }
+
+    /// Does the action of `request` when the user allowed it.
+    fn answer_guard(&mut self, request: GuardRequest, answer: Answer) {
+        if answer != Answer::Accept {
+            return;
+        }
+        if request.stops_paste_questions(answer) {
+            self.stop_paste_questions();
+        }
+        match request.action {
+            GuardAction::OpenLinks { addresses, .. } => {
+                for address in addresses {
+                    opener::open(&address);
+                }
+            }
+            GuardAction::ClipboardWrite { text, .. } => {
+                if self.set_clipboard(Some(text)) {
+                    self.show_toast(ToastNotice::Copied);
+                }
+            }
+            GuardAction::Paste { text, targets } => {
+                self.reset_blink();
+                self.send_paste_to(&text, &targets);
+            }
         }
     }
 
     /// Checks or unchecks "Don't ask again" in the open dialog.
     pub(super) fn toggle_dont_ask(&mut self) {
-        if let Some(Overlay::Confirm(confirm)) = &mut self.overlay {
-            confirm.toggle_dont_ask();
-            self.window.request_redraw();
+        match &mut self.overlay {
+            Some(Overlay::Confirm(confirm)) => confirm.toggle_dont_ask(),
+            Some(Overlay::Guard(request)) => request.toggle_dont_ask(),
+            _ => return,
         }
+        self.window.request_redraw();
     }
 
     /// Makes `choice` the `window.on_close` setting, at once for this window and in the
@@ -119,6 +170,20 @@ impl Session {
             return;
         };
         if let Err(error) = write_on_close(&file, choice) {
+            self.show_config_error(error);
+        }
+    }
+
+    /// Turns `clipboard.confirm_paste` off, at once for this window and in the
+    /// configuration file for the next ones. A failed write shows in the config banner.
+    fn stop_paste_questions(&mut self) {
+        self.confirm_paste = false;
+        let Some(file) = config::config_file() else {
+            let error = ConfigError::read(PathBuf::from("config.toml"), ConfigMsg::NoConfigDir);
+            self.show_config_error(error);
+            return;
+        };
+        if let Err(error) = write_confirm_paste(&file, false) {
             self.show_config_error(error);
         }
     }
@@ -150,7 +215,7 @@ impl Session {
         let home = std::env::var_os("HOME").map(PathBuf::from);
         let entries = command_palette::snippet_entries(&snippets, self.lang, home.as_deref());
         let palette = CommandPalette::new(self.lang, entries, Vec::new())
-            .with_placeholder(Msg::SnippetsPlaceholder);
+            .with_placeholder(Msg::Action(ActionMsg::SnippetsPlaceholder));
         self.overlay = Some(Overlay::Palette {
             picker: None,
             palette: Box::new(palette),
@@ -170,7 +235,7 @@ impl Session {
             return;
         }
         let palette = CommandPalette::new(self.lang, entries, Vec::new())
-            .with_placeholder(Msg::BookmarksPlaceholder);
+            .with_placeholder(Msg::Action(ActionMsg::BookmarksPlaceholder));
         self.overlay = Some(Overlay::Palette {
             picker: None,
             palette: Box::new(palette),
@@ -191,6 +256,7 @@ impl Session {
             .workspace
             .active_pane_id()
             .map_or(self.font_size, |id| self.base_font_size(id));
+        let moves = self.move_targets(self.workspace.active_index());
         let context = command_palette::Context {
             pane: self.workspace.active_pane().map(Pane::palette_context),
             paste: self
@@ -207,6 +273,11 @@ impl Session {
                 .panes()
                 .any(|(_, pane)| pane.font_offset != 0.0),
             quick: self.quick,
+            assistant: self.assistant.enabled(),
+            settings: self.settings_shown(),
+            reopen: !self.closed.is_empty(),
+            move_to_new_window: moves.new_window,
+            move_to_window: !moves.windows.is_empty(),
         };
         let snippets = self.snippets_here();
         let home = std::env::var_os("HOME").map(PathBuf::from);
@@ -225,7 +296,16 @@ impl Session {
             &self.keybindings,
             &profiles,
             &layouts,
-            |action| command_palette::available(action, &self.workspace, self.geometry(), &context),
+            // tmux starts the programs of its panes, whatever the profile.
+            |action| {
+                self.active_tmux_pane().is_none()
+                    && command_palette::available(
+                        action,
+                        &self.workspace,
+                        self.geometry(),
+                        &context,
+                    )
+            },
         ));
         entries.extend(command_palette::mode_entries(self.lang, &self.keybindings));
         self.overlay = Some(Overlay::Palette {
@@ -327,10 +407,8 @@ impl Session {
         self.update_pointer();
         match outcome {
             NameOutcome::Rename { pane, title } => {
-                if let Some(index) = self.workspace.tab_of(pane)
-                    && self.workspace.rename_tab(index, &title)
-                {
-                    self.refresh_title();
+                if let Some(index) = self.workspace.tab_of(pane) {
+                    self.rename_tab(index, &title);
                 }
             }
             NameOutcome::SaveLayout { name } => self.save_layout(&name),
@@ -382,6 +460,24 @@ impl Session {
 
     /// Opens a pane menu at the pointer, retaining the pane's text selection.
     pub(super) fn open_pane_menu(&mut self, pane_id: PaneId, hit: Hit) {
+        let pointer = self.mouse_pixel();
+        self.open_menu_of(pane_id, hit, pointer, context_menu::pane_menu);
+    }
+
+    /// Opens the menu of the block of `hit` at the window pixel `anchor`: its actions
+    /// alone, not those of the pane.
+    pub(super) fn open_block_menu_at(&mut self, pane_id: PaneId, hit: Hit, anchor: (f32, f32)) {
+        self.open_menu_of(pane_id, hit, anchor, context_menu::block_menu);
+    }
+
+    /// Opens at `anchor` the menu `build` makes of what `hit` targets in the pane.
+    fn open_menu_of(
+        &mut self,
+        pane_id: PaneId,
+        hit: Hit,
+        anchor: (f32, f32),
+        build: fn(&MenuContext<'_>, &Keybindings, Lang) -> Vec<context_menu::Item>,
+    ) {
         let tab_index = self
             .workspace
             .tab_of(pane_id)
@@ -391,6 +487,16 @@ impl Session {
         };
         let block = pane.block_at(&hit).and_then(|id| pane.block_menu_state(id));
         let view = pane.view_menu(&hit);
+        let assistant = self.assistant.enabled().then(|| {
+            let clicked = pane.block_at(&hit);
+            // A click off the blocks only asks about a selection.
+            let explain = (clicked.is_some() || pane.selected_text().is_some())
+                && pane.assistant_target(Asked::Explain, clicked).is_some();
+            explain.then(|| AssistantState {
+                clicked,
+                fix: clicked.is_some() && pane.assistant_target(Asked::Fix, clicked).is_some(),
+            })
+        });
         let items = {
             let tab = self.workspace.tabs().get(tab_index);
             let themes = theme::available(config::config_dir().as_deref(), &self.theme.unlocked);
@@ -409,14 +515,15 @@ impl Session {
                 zoomed: tab.is_some_and(|tab| tab.zoomed),
                 only_tab: self.workspace.tabs().len() == 1,
                 block,
+                assistant: assistant.flatten(),
                 view: view.as_ref().map(|(id, menu)| (*id, menu)),
                 themes: &themes,
                 theme_rows,
                 quick: self.quick,
             };
-            context_menu::pane_menu(&context, &self.keybindings, self.lang)
+            build(&context, &self.keybindings, self.lang)
         };
-        self.open_menu(items);
+        self.open_menu_at(items, anchor);
     }
 
     /// Opens a tab menu at the pointer without selecting the clicked tab.
@@ -439,18 +546,24 @@ impl Session {
             zoomed: tab.zoomed,
             only_tab: self.workspace.tabs().len() == 1,
             block: None,
+            assistant: None,
             view: None,
             themes: &themes,
             theme_rows: self.theme_rows(),
             quick: self.quick,
         };
-        let items = context_menu::tab_menu(index, &context, &self.keybindings, self.lang);
+        let moves = self.move_targets(index);
+        let items = context_menu::tab_menu(index, &context, &moves, &self.keybindings, self.lang);
         self.open_menu(items);
     }
 
     pub(super) fn open_menu(&mut self, items: Vec<context_menu::Item>) {
+        let pointer = self.mouse_pixel();
+        self.open_menu_at(items, pointer);
+    }
+
+    fn open_menu_at(&mut self, items: Vec<context_menu::Item>, (x, y): (f32, f32)) {
         self.close_hints();
-        let (x, y) = self.mouse_pixel();
         let active_theme = self.theme.active(self.appearance).to_owned();
         self.overlay = Some(Overlay::Menu(
             ContextMenu::new((x, y), items).with_active_theme(active_theme),
@@ -471,7 +584,7 @@ impl Session {
         self.overlay = None;
         self.window.request_redraw();
         self.update_pointer();
-        let hint = self.hint_menu.take();
+        let hint = self.hints.menu.take();
         let context_menu::Outcome::Run(command) = outcome else {
             if let Some((id, _)) = hint {
                 self.back_to_hints(id);
@@ -480,6 +593,7 @@ impl Session {
         };
         match command {
             MenuCommand::Action(action) => self.run_action(action, event_loop),
+            MenuCommand::Assistant(action, clicked) => self.ask_about(event_loop, action, clicked),
             MenuCommand::Hint(action) => {
                 if let Some((id, targets)) = hint {
                     self.run_hint_action(id, action, &targets);
@@ -492,6 +606,7 @@ impl Session {
                 }
             }
             MenuCommand::RenameTab(index) => self.open_rename_tab(index),
+            MenuCommand::MoveTab { tab, to } => self.move_tab_away(tab, to, None, event_loop),
             MenuCommand::BlockCopy(target, part) => {
                 let text = self.workspace.active_pane().and_then(|pane| match target {
                     BlockTarget::Selection => pane.block_part_text(part),
@@ -614,7 +729,7 @@ impl Session {
 
     pub(super) fn show_config_error(&mut self, error: ConfigError) {
         log::warn!("{}", error.text(Lang::EnUs));
-        self.config_banner = Banner::config_errors(std::slice::from_ref(&error), self.lang);
+        self.banners.config = Banner::config_errors(std::slice::from_ref(&error), self.lang);
         self.relayout();
     }
 
@@ -641,10 +756,17 @@ impl Session {
             }
             Outcome::Close => return,
         };
+        if settings_tab::leaves_settings(&command) {
+            self.leave_settings();
+        }
         match command {
             Command::Action(action) => {
                 save_recent(&command_palette::remember(palette.recent(), action));
-                self.run_action(action, event_loop);
+                if self.settings_shown() {
+                    self.run_from_settings(action, event_loop);
+                } else {
+                    self.run_action(action, event_loop);
+                }
             }
             Command::Launch(launch) => {
                 save_recent(&command_palette::remember(palette.recent(), launch.clone()));
@@ -658,6 +780,14 @@ impl Session {
                 }
             }
             Command::Tab(index) => self.change_tab(|workspace| workspace.select(index)),
+            Command::MoveTab(window) => {
+                self.move_tab_away(
+                    self.workspace.active_index(),
+                    Some(window),
+                    None,
+                    event_loop,
+                );
+            }
             Command::Pane(id) => self.focus_pane(id),
             Command::Snippet(index) => {
                 if let Some(snippet) = snippets.get(index) {
@@ -738,7 +868,8 @@ impl Session {
     /// parameters opens the popup that fills them first.
     fn insert_snippet(&mut self, snippet: &Snippet) {
         if let Some(command) = snippet.insertion() {
-            self.paste_text(&command);
+            let targets = self.workspace.input_targets();
+            self.insert_untyped(&command, &targets);
             return;
         }
         self.overlay = Some(Overlay::SnippetPopup(SnippetFill::new(snippet)));
@@ -757,7 +888,7 @@ impl Session {
             mono: self.ui_metrics(UiFont::Mono).line_height,
             hint: self.ui_metrics(UiFont::Chrome).line_height,
         };
-        let keys = i18n::text(self.lang, &Msg::SnippetPopupKeys);
+        let keys = i18n::text(self.lang, &Msg::Action(ActionMsg::SnippetPopupKeys));
         let text = PopupText {
             composition: self.ime.preedit().map(|preedit| preedit.text.as_str()),
             keys: keys.as_str(),
@@ -782,13 +913,15 @@ impl Session {
         self.window.request_redraw();
         self.update_pointer();
         if let FillOutcome::Insert(command) = outcome {
-            self.paste_text(&command);
+            let targets = self.workspace.input_targets();
+            self.insert_untyped(&command, &targets);
         }
     }
 
     /// Handles a press while an overlay is open: a button of the dialog answers it, a
     /// row of the palette runs it and a press outside the palette or the rename box
     /// closes it, any press closes the ASCII drawing; anything else is ignored.
+    #[expect(clippy::too_many_lines, reason = "one arm per overlay")]
     pub(super) fn overlay_press(&mut self, button: mouse::Button, event_loop: &ActiveEventLoop) {
         if matches!(self.overlay, Some(Overlay::Art)) {
             self.close_art();
@@ -839,7 +972,7 @@ impl Session {
                 .menu_layout()
                 .map_or(MenuHit::Outside, |layout| layout.hit(x, y));
             // A press beside the menu of the hint mode leaves the mode.
-            if hit == MenuHit::Outside && self.hint_menu.is_some() {
+            if hit == MenuHit::Outside && self.hints.menu.is_some() {
                 self.close_hints();
                 return;
             }
@@ -977,52 +1110,15 @@ pub(super) fn write_on_close(file: &std::path::Path, choice: OnClose) -> Result<
     )
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::config::Config;
-
-    fn temp_dir(name: &str) -> PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("graphene-on-close-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        dir
-    }
-
-    #[test]
-    fn the_remembered_close_answer_is_written_to_the_configuration() {
-        let dir = temp_dir("write");
-        let file = dir.join("config.toml");
-        std::fs::write(&file, "# mine\n[window]\nwidth = 700\n").unwrap();
-        write_on_close(&file, OnClose::Keep).unwrap();
-        let text = std::fs::read_to_string(&file).unwrap();
-        assert!(
-            text.starts_with("# mine\n[window]\nwidth = 700\n"),
-            "{text}"
-        );
-        let (config, errors) = Config::parse(&text, &Config::default(), &file);
-        assert!(errors.is_empty(), "{errors:?}");
-        assert_eq!(config.window.on_close, OnClose::Keep);
-        assert_eq!(config.window.width, 700);
-
-        write_on_close(&file, OnClose::Stop).unwrap();
-        let text = std::fs::read_to_string(&file).unwrap();
-        assert_eq!(text.matches("on_close").count(), 1, "{text}");
-        let (config, _) = Config::parse(&text, &Config::default(), &file);
-        assert_eq!(config.window.on_close, OnClose::Stop);
-        std::fs::remove_dir_all(&dir).unwrap();
-    }
-
-    #[test]
-    fn a_missing_configuration_starts_from_the_default_file() {
-        let dir = temp_dir("missing");
-        let file = dir.join("config.toml");
-        write_on_close(&file, OnClose::Stop).unwrap();
-        let text = std::fs::read_to_string(&file).unwrap();
-        let (config, errors) = Config::parse(&text, &Config::default(), &file);
-        assert!(errors.is_empty(), "{errors:?}");
-        assert_eq!(config.window.on_close, OnClose::Stop);
-        std::fs::remove_dir_all(&dir).unwrap();
-    }
+/// Writes `confirm` as `clipboard.confirm_paste` in the configuration `file`, keeping
+/// the rest of it as it is.
+fn write_confirm_paste(file: &std::path::Path, confirm: bool) -> Result<(), ConfigError> {
+    config::edit::write(
+        file,
+        config::edit::default_file_text,
+        |edit: &mut ConfigEdit| edit.set(&["clipboard", "confirm_paste"], confirm),
+    )
 }
+
+#[cfg(test)]
+mod tests;

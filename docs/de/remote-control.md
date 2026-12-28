@@ -351,3 +351,6 @@ endet beim nächsten Ereignis.
 - Nach einem Update von Graphene bringt das erste `graphene ctl` den Hintergrundprozess auf
   die neue Version, wie das Öffnen eines Fensters: Die Fenster der vorherigen Version
   schließen und öffnen sich wieder, ihre Programme laufen weiter.
+- `send-text` und `send-key` werden im Steuerbereich einer [tmux-Sitzung](tmux.md)
+  abgelehnt, die das Getippte als ihre Befehle ausführen würde: Verwenden Sie
+  `tmux send-keys`.

@@ -30,6 +30,8 @@ const SHAPE_CHEVRON: u32 = 1u;
 const SHAPE_HEXAGON: u32 = 2u;
 const SHAPE_SLIDERS: u32 = 3u;
 const SHAPE_BOOKMARK: u32 = 4u;
+const SHAPE_COPY_COMMAND: u32 = 5u;
+const SHAPE_COPY_OUTPUT: u32 = 6u;
 
 @vertex
 fn vs_main(@builtin(vertex_index) index: u32, instance: Instance) -> VertexOutput {
@@ -128,6 +130,35 @@ fn sd_bookmark(p: vec2<f32>, size: vec2<f32>) -> f32 {
     return max(sd_rounded_box(q, half, 0.0), cut);
 }
 
+// Signed distance to a copy icon filling a box of side `size.x`: the outline of a front
+// sheet at the bottom right, the two edges of the sheet behind it showing above and on
+// its left, and on the front sheet a prompt (`command`) or lines of text.
+fn sd_copy(p: vec2<f32>, size: vec2<f32>, half_stroke: f32, command: bool) -> f32 {
+    let s = min(size.x, size.y);
+    let h = half_stroke;
+    let back = 0.22 * s;
+    let front_half = vec2<f32>(s - back) * 0.5;
+    let front = p - vec2<f32>(back) - front_half;
+    var d = abs(sd_rounded_box(front, front_half, 0.14 * s) + h) - h;
+    let top_right = vec2<f32>(s - back - h, h);
+    let top_left = vec2<f32>(h, h);
+    let bottom_left = vec2<f32>(h, s - back - h);
+    d = min(d, sd_segment(p, top_left, top_right) - h);
+    d = min(d, sd_segment(p, top_left, bottom_left) - h);
+    if command {
+        // A chevron and the cursor after it.
+        let tip = vec2<f32>(0.55, 0.61) * s;
+        d = min(d, sd_segment(p, vec2<f32>(0.42, 0.48) * s, tip) - h);
+        d = min(d, sd_segment(p, vec2<f32>(0.42, 0.74) * s, tip) - h);
+        d = min(d, sd_segment(p, vec2<f32>(0.64, 0.75) * s, vec2<f32>(0.80, 0.75) * s) - h);
+    } else {
+        d = min(d, sd_segment(p, vec2<f32>(0.42, 0.45) * s, vec2<f32>(0.80, 0.45) * s) - h);
+        d = min(d, sd_segment(p, vec2<f32>(0.42, 0.61) * s, vec2<f32>(0.80, 0.61) * s) - h);
+        d = min(d, sd_segment(p, vec2<f32>(0.42, 0.77) * s, vec2<f32>(0.66, 0.77) * s) - h);
+    }
+    return d;
+}
+
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     // A plain rect keeps the rasterizer's coverage: no antialiasing on its edges.
@@ -147,6 +178,8 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         if in.radius > 0.0 {
             d = abs(d + in.radius) - in.radius;
         }
+    } else if in.shape == SHAPE_COPY_COMMAND || in.shape == SHAPE_COPY_OUTPUT {
+        d = sd_copy(in.local, size, in.radius, in.shape == SHAPE_COPY_COMMAND);
     } else {
         let half = size * 0.5;
         d = sd_rounded_box(in.local - half, half, in.radius);

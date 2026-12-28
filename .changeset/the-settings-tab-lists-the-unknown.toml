@@ -1,0 +1,22 @@
+type = "change"
+guide = "configuration.md#removing-unknown-settings"
+
+en = """
+The settings tab lists the unknown settings of every configuration, theme and profile file with their file, and each has a **Delete** button.
+"""
+
+fr = """
+L'onglet des paramètres liste les paramètres inconnus de tous les fichiers de configuration, de thème et de profil avec leur fichier, et chacun a un bouton **Supprimer**.
+"""
+
+es = """
+La pestaña de ajustes lista los ajustes desconocidos de todos los archivos de configuración, de tema y de perfil con su archivo, y cada uno tiene un botón **Eliminar**.
+"""
+
+de = """
+Der Einstellungs-Tab listet die unbekannten Einstellungen aller Konfigurations-, Design- und Profildateien mit ihrer Datei auf, und jede hat eine Schaltfläche **Löschen**.
+"""
+
+it = """
+La scheda delle impostazioni elenca le impostazioni sconosciute di tutti i file di configurazione, tema e profilo con il loro file, e ognuna ha un pulsante **Elimina**.
+"""

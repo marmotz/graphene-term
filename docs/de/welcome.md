@@ -7,6 +7,8 @@
 Graphene ist ein schnelles Terminal, das Ihre Befehle übersichtlich hält. Hier sind seine
 wichtigsten Funktionen, in zwei Minuten gelesen: Ein Klick auf einen Namen zeigt mehr.
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 ## Sich zurechtfinden
 
 - [**Befehlspalette**](tabs-and-panes.md#befehlspalette) `Ctrl+Shift+P`: alle Aktionen

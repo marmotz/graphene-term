@@ -20,7 +20,7 @@ paramètres) sont ceux de l'interface en français : voir le paramètre `languag
 
 | Page                                                       | Contenu                                                                   |
 |------------------------------------------------------------|---------------------------------------------------------------------------|
-| [Blocs de commande](command-blocks.md)                     | Intégration shell, sessions SSH, blocs de commande, couleurs d'état, copie, repli, recherche dans l'historique |
+| [Blocs de commande](command-blocks.md)                     | Intégration shell, sessions SSH, blocs de commande, couleurs d'état, ligne d'en-tête, copie, repli, recherche dans l'historique |
 | [Éditeur de saisie](input-editor.md)                       | Modifier la ligne de commande à la souris et avec des raccourcis d'éditeur, méthodes de saisie (IME) |
 | [Onglets et panneaux](tabs-and-panes.md)                   | Onglets, panneaux, zoom, réorganisation à la souris, diffusion, progression, palette de commandes |
 | [Profils et layouts](profiles-and-layouts.md) | Profils : commande, répertoire et environnement d'un panneau, profil par défaut; dispositions d'onglets et de splits |
@@ -31,6 +31,8 @@ paramètres) sont ceux de l'interface en français : voir le paramètre `languag
 | [Snippets](snippets.md)                                     | Commandes enregistrées dans des fichiers, insérées depuis la palette de commandes |
 | [Éditeur de snippets](snippet-editor.md)                    | Créer et modifier les snippets dans l'onglet des paramètres |
 | [Quick terminal](quick-terminal.md)                        | Un terminal résident attaché à un bord de l'écran, affiché par une commande |
+| [Assistant](assistant.md)                                  | Des questions à un modèle à côté du terminal, désactivé par défaut            |
+| [Sessions tmux](tmux.md)                                   | Les fenêtres de `tmux -CC` en onglets et panneaux : ouvrir, utiliser, quitter |
 | [Pilotage](remote-control.md)                              | Piloter les fenêtres, onglets et panneaux depuis la ligne de commande ou un script |
 
 ## Personnaliser Graphene

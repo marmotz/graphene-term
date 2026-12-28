@@ -7,6 +7,8 @@ Graphene fonctionne sans aucune configuration. Pour la modifier, utilisez la
 configuration à la main : les deux écrivent le même fichier, et chaque changement
 s'applique aussitôt à la fenêtre ouverte.
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 - [Emplacement des fichiers](#emplacement-des-fichiers)
 - [Le fichier de configuration](#le-fichier-de-configuration)
 - [Rechargement à chaud et erreurs](#rechargement-à-chaud-et-erreurs)
@@ -74,13 +76,22 @@ quand la cible change. Il en va de même des fichiers de thème, de shader, de p
 layout et de snippets.
 
 Une erreur dans le fichier n'arrête pas Graphene. Un bandeau en haut de la fenêtre
-décrit chaque problème (cliquez dessus pour le masquer) :
+décrit chaque problème (cliquez dessus pour le masquer ; voir plus bas quand les seuls
+problèmes sont des paramètres inconnus) :
 
 - un paramètre dont la valeur est invalide garde sa valeur par défaut, ou sa valeur
   précédente lors d'un rechargement ;
 - un nombre hors limites est ramené dans les limites ;
 - un paramètre inconnu est ignoré ;
 - une erreur de syntaxe TOML fait ignorer tout le fichier jusqu'à sa correction.
+
+Quand les seuls problèmes sont des paramètres inconnus, le bandeau prend à la place les
+couleurs neutres de la palette de commandes : il dit que le paramètre est ignoré, et
+propose **Voir**, qui ouvre l'[onglet des paramètres](#onglet-des-paramètres) où vous
+pouvez [le supprimer](#retirer-les-paramètres-inconnus), et **×**, qui masque le bandeau.
+Un clic ailleurs sur le bandeau ne fait rien. Il revient à chaque lancement tant que le
+paramètre reste dans son fichier. Un paramètre inconnu dans un fichier de layout garde le
+bandeau d'erreur.
 
 Le bandeau et l'onglet Paramètres écrivent ces erreurs dans la langue de l'interface
 (`language`). Le détail d'une erreur de syntaxe TOML et le texte d'une erreur du système
@@ -92,17 +103,44 @@ traduit.
 Les paramètres sont le premier onglet de la fenêtre, l'icône de réglages au début de la
 barre d'onglets. Affichez-le d'un clic sur l'icône, avec `Ctrl+,`, avec **Paramètres**
 dans la [palette de commandes](tabs-and-panes.md#palette-de-commandes), ou depuis le
-menu du clic droit ; quittez-le d'un clic sur un autre onglet ou avec `Échap`. Il ne se
-ferme jamais. Chaque changement est écrit aussitôt dans `config.toml`, ou dans
-`keybindings.toml` pour les raccourcis clavier, en conservant les commentaires des
-fichiers, puis appliqué comme une modification à la main.
+menu du clic droit ; quittez-le d'un clic sur un autre onglet, avec `Échap` ou avec un
+[raccourci d'onglets](tabs-and-panes.md#onglets). Chaque changement est écrit aussitôt
+dans `config.toml`, ou dans `keybindings.toml` pour les raccourcis clavier, en conservant
+les commentaires des fichiers, puis appliqué comme une modification à la main.
+
+Depuis l'onglet des paramètres, les raccourcis d'onglets agissent comme depuis un
+terminal :
+
+| Raccourci de | Depuis l'onglet des paramètres |
+|---|---|
+| Aller à l'onglet 1 à 9 | Affiche cet onglet de terminal ; rien s'il n'existe pas |
+| Onglet suivant / précédent | Affiche le premier / dernier onglet de terminal |
+| Nouvel onglet | Ouvre un onglet et l'affiche |
+| Fermer l'onglet | Quitte les paramètres, sans fermer de terminal |
+| Déplacer l'onglet à gauche, à droite | Ne fait rien |
+| Palette de commandes | Ouvre la palette par-dessus les paramètres (voir plus bas) |
+
+Tant qu'un champ de texte a le clavier, les touches qui saisissent ou modifient son texte
+lui restent, même si elles sont un raccourci d'onglets : les touches sans `Ctrl`, `Alt`
+ni `Super` hors touches de fonction, `Ctrl` ou `Super` avec `A`, `C`, `X`, `V`, `Z` ou
+`Y`, et `Ctrl`, `Alt` ou `Super` avec les flèches, `Home`, `End`, `Retour arrière` ou
+`Suppr`. Pendant la capture d'un raccourci, toutes les touches vont à la capture. Les
+autres raccourcis (panneaux, copie, défilement) n'ont pas d'effet dans l'onglet des
+paramètres.
+
+Dans la [palette de commandes](tabs-and-panes.md#palette-de-commandes) ouverte depuis les
+paramètres, une entrée qui vise le terminal (une action comme **Coller** ou **Scinder à
+droite**, un panneau, un snippet, un layout, un profil ou un mode) quitte les paramètres,
+puis s'exécute. Les actions d'onglets font comme leurs raccourcis ; onglet suivant et
+précédent sont proposés même avec un seul onglet de terminal, et le déplacement d'onglet
+n'est pas proposé.
 
 La barre latérale présente les sections par groupes :
 
 | Groupe | Sections |
 |---|---|
 | Apparence | **Thème**, **Police**, **Curseur**, **Effets**, **Fenêtre**, **Onglets** |
-| Terminal | **Historique**, **Sélection**, **Liens**, **Hints**, **Notifications** |
+| Terminal | **Historique**, **Blocs**, **Sélection**, **Liens**, **Hints**, **Notifications** |
 | Clavier et automatisation | **Clavier**, **Snippets**, **Triggers**, **Quick terminal** |
 | Sessions | **Profils**, **Layouts**, **SSH** |
 | Application | **Langue**, **Mises à jour**, **Aide** |
@@ -137,7 +175,8 @@ dossiers de snippets repliés le restent. Chaque fenêtre garde sa propre positi
 sa fermeture.
 
 - Les paramètres sont présentés dans des cadres. **Fenêtre**, **Curseur**,
-  **Notifications** et **Quick terminal** en ont plusieurs, avec des titres.
+  **Notifications** et **Quick terminal** en ont plusieurs, avec des titres, tout comme
+  **Sélection**.
 - L'effet du curseur est aussi dans **Curseur**, l'effet de fenêtre et sa zone aussi
   dans **Fenêtre** : ce sont les mêmes paramètres que dans **Effets**.
 - Sous chaque paramètre, une ligne courte dit ce qu'il fait et donne sa valeur par
@@ -164,7 +203,8 @@ sa fermeture.
   Les langues sont nommées dans leur propre langue (**English (UK)**), quelle que soit
   la langue de l'interface.
 - Les problèmes du fichier s'affichent sous le paramètre concerné ; les paramètres
-  inconnus sont listés en haut.
+  inconnus sont listés en haut, chacun avec son fichier, sa ligne et un bouton
+  **Supprimer** (voir [Retirer les paramètres inconnus](#retirer-les-paramètres-inconnus)).
 - Tant qu'un fichier contient une erreur de syntaxe, l'onglet l'affiche et verrouille
   ce qui en dépend (la liste des raccourcis clavier pour `keybindings.toml`, les autres
   paramètres, ceux de la section **Clavier** compris, pour `config.toml`) jusqu'à ce que vous corrigiez le fichier à la main.
@@ -172,8 +212,15 @@ sa fermeture.
 ## Retirer les paramètres inconnus
 
 Les paramètres que Graphene ne connaît pas (une faute de frappe, ou un paramètre d'une
-ancienne version) sont ignorés et conservés dans le fichier. Cela concerne `config.toml`
-et `keybindings.toml`. Pour les lister et les retirer :
+ancienne version) sont ignorés et conservés dans le fichier jusqu'à ce que vous les
+retiriez.
+
+L'[onglet des paramètres](#onglet-des-paramètres) liste ceux de `config.toml`,
+`keybindings.toml`, `triggers.toml`, du thème utilisé et de vos profils. **Supprimer**
+en retire un de son fichier immédiatement, en conservant les commentaires et la mise en
+forme du reste.
+
+La ligne de commande les retire tous à la fois de `config.toml` et `keybindings.toml` :
 
 ```bash
 graphene --prune-config
@@ -231,6 +278,17 @@ Voici la liste complète. Les valeurs indiquées sont les valeurs par défaut.
 |-----------|---------|---------------------------------------------------------|
 | `lines`   | `10000` | Nombre de lignes d'historique conservées, jusqu'à 100000. Les blocs marqués ont un second plafond de la même taille (voir [Signets](command-blocks.md#signets)). |
 
+### `[blocks]`
+
+| Paramètre        | Défaut | Valeurs                                                          |
+|------------------|--------|------------------------------------------------------------------|
+| `show_duration`  | `true` | `true` ou `false`. Affiche la durée d'une commande, terminée ou en cours, dès 1 s, dans la [ligne d'en-tête](command-blocks.md#ligne-den-tête) de son bloc. |
+| `show_exit_code` | `true` | `true` ou `false`. Y affiche le code de retour d'une commande en échec. |
+| `show_start_time` | `true` | `true` ou `false`. Y affiche l'heure de lancement d'une commande, avec la date si ce n'est pas aujourd'hui. |
+| `copy_command_button` | `true` | `true` ou `false`. Affiche un bouton qui copie la commande dans la ligne d'en-tête du bloc survolé. |
+| `copy_output_button` | `true` | `true` ou `false`. Y affiche un bouton qui copie la sortie ; absent pendant l'exécution. |
+| `menu_button` | `true` | `true` ou `false`. Y affiche un bouton qui ouvre le menu du bloc. Les six désactivés, les blocs n'ont pas de ligne d'en-tête. |
+
 ### `[cursor]`
 
 | Paramètre  | Défaut    | Valeurs                                                                                 |
@@ -249,8 +307,8 @@ Voici la liste complète. Les valeurs indiquées sont les valeurs par défaut.
 | `reduced_motion` | `false`      | `true` ou `false`. Coupe toutes les animations. |
 
 Le chemin d'un shader est relatif au dossier de configuration, et `~` désigne votre dossier
-personnel. Un nom qui n'est ni une valeur listée ni un chemin finissant par `.wgsl` est signalé
-et vaut `"off"`.
+personnel. Un nom qui n'est ni une valeur listée ni un chemin finissant par `.wgsl` est signalé :
+l'effet garde sa valeur précédente.
 
 Voir [Effets visuels](effects.md).
 
@@ -279,6 +337,13 @@ word_separators = ",│`|\"' ()[]{}<>\t"
 
 `:` n'est pas dans la liste : une URL ou un `hôte:port` est donc sélectionné en entier
 par un double clic.
+
+### `[clipboard]`
+
+| Paramètre | Défaut | Valeurs |
+|---|---|---|
+| `program_write` | `"allow"` | `"allow"`, `"ask"` ou `"deny"` : autoriser, demander ou refuser qu'un programme copie du texte. Voir [Les programmes qui copient du texte](selection-and-clipboard.md#les-programmes-qui-copient-du-texte). |
+| `confirm_paste` | `true` | `true` ou `false` : demander avant de coller plusieurs lignes dans un programme qui les exécuterait une à une. Voir [Coller plusieurs lignes](selection-and-clipboard.md#coller-plusieurs-lignes). |
 
 ### `[tabs]`
 
@@ -396,14 +461,14 @@ panneau s'affichent.
 ### `[quick_terminal]`
 
 Un terminal qui glisse depuis un bord de l'écran et reste résident entre deux
-utilisations. Disponible sous macOS et sous Linux avec X11 ; sous Wayland, il ne démarre
-pas et sa section des paramètres est désactivée. Voir [Quick terminal](quick-terminal.md)
+utilisations. Disponible sous macOS et sous Linux, avec X11 et, par XWayland, sous
+Wayland ; sans XWayland, il ne démarre pas et sa section des paramètres est désactivée. Voir [Quick terminal](quick-terminal.md)
 pour la commande qui l'affiche.
 
 | Paramètre            | Défaut     | Valeurs                                                                                    |
 |----------------------|------------|--------------------------------------------------------------------------------------------|
 | `enabled`            | `false`    | `true` ou `false`. Autoriser Graphene à démarrer le quick terminal. Tant qu'il vaut `false`, il n'est jamais lancé et `graphene --quick-toggle` échoue. S'applique au prochain démarrage de Graphene. |
-| `hotkey`             | `""`       | Raccourci global natif qui affiche ou masque le quick terminal, écrit comme un [raccourci clavier](#raccourcis-clavier) (`"Ctrl+F12"`). Vide : aucun. |
+| `hotkey`             | `""`       | Raccourci global natif qui affiche ou masque le quick terminal, écrit comme un [raccourci clavier](#raccourcis-clavier) (`"Ctrl+F12"`). Vide : aucun. Sous Wayland, le bureau demande de le confirmer et peut utiliser une autre touche : voir [Raccourci global](quick-terminal.md#raccourci-global). |
 | `edge`               | `"top"`    | Bord de l'écran d'où il glisse : `"top"`, `"bottom"`, `"left"` ou `"right"`.               |
 | `size`               | `40`       | Pourcentage de l'écran, de 10 à 100 : la hauteur pour `top` et `bottom`, la largeur pour `left` et `right`. L'autre dimension prend tout l'écran. |
 | `screen`             | `"active"` | `"active"` (l'écran sous le curseur de la souris), `"primary"`, ou le nom d'un écran. Un nom qui ne correspond à aucun écran revient à `"active"`. |
@@ -435,7 +500,7 @@ Les snippets globaux sont les fichiers `*.toml` du dossier `snippets` du dossier
 |---------------|-----------|---------|
 | `integration` | `"cache"` | `"cache"`, `"ephemeral"`, `"ask"` ou `"off"` : intégration shell des hôtes joints par `ssh`. `"cache"` copie les scripts une fois sur l'hôte, `"ephemeral"` les envoie à chaque connexion sans laisser de fichier, `"ask"` demande à la première connexion, `"off"` est un `ssh` brut. |
 
-`[ssh.hosts]` contient les exceptions : une clé `"utilisateur@hôte"` ou `"hôte"` par hôte, avec l'une de ces mêmes valeurs. `utilisateur@hôte` est cherché en premier, puis `hôte`, puis `integration`. Une valeur inconnue est signalée : `integration` vaut alors `"cache"`, une entrée d'hôte est ignorée. Voir [Sessions SSH](command-blocks.md#sessions-ssh).
+`[ssh.hosts]` contient les exceptions : une clé `"utilisateur@hôte"` ou `"hôte"` par hôte, avec l'une de ces mêmes valeurs. `utilisateur@hôte` est cherché en premier, puis `hôte`, puis `integration`. Une valeur inconnue est signalée : `integration` garde alors sa valeur précédente, une entrée d'hôte est ignorée. Voir [Sessions SSH](command-blocks.md#sessions-ssh).
 
 ```toml
 [ssh]
@@ -476,7 +541,7 @@ open = [
 |------------|--------|---------|
 | `patterns` | `[]` | Vos propres cibles, sous forme de tables avec un `name` et une `regex`. |
 
-`regex` suit la syntaxe de la recherche par expression régulière. Un motif au nom vide, à l’expression non valide ou qui accepte un texte vide est signalé et ignoré ; les autres sont gardés. Un `alphabet` non valide est signalé et celui par défaut est utilisé. Les changements s’appliquent à l’affichage suivant des étiquettes.
+`regex` suit la syntaxe de la recherche par expression régulière. Un motif au nom vide, à l’expression non valide ou qui accepte un texte vide est signalé et ignoré ; les autres sont gardés. Les changements s’appliquent à l’affichage suivant des étiquettes.
 
 ```toml
 [hints]
@@ -485,7 +550,61 @@ patterns = [
 ]
 ```
 
-Les deux clés se modifient aussi dans la section **Hints** des réglages : les lettres des étiquettes, puis un tableau avec une ligne par motif. Une ligne est écrite dès qu’elle a un nom et une expression valide. Modifier le tableau réécrit la liste : les commentaires qu’elle contient et les motifs ignorés car non valides sont retirés.
+Les motifs se modifient aussi dans la section **Hints** des réglages, dans un tableau avec une ligne par motif. Une ligne est écrite dès qu’elle a un nom et une expression valide. Modifier le tableau réécrit la liste : les commentaires qu’elle contient et les motifs ignorés car non valides sont retirés.
+
+### `[ai]`
+
+| Paramètre | Défaut | Valeurs |
+|---|---|---|
+| `enabled` | `false` | `true` ou `false` : l'assistant IA. |
+| `provider` | `""` | Fournisseur par défaut : le nom d'une table `[ai.providers.<nom>]`. Vide pour le premier dans l'ordre alphabétique. `"@last-used"` pour celui de la dernière demande envoyée. Avec `"@last-used"`, le modèle choisi est retenu aussi. |
+
+Chaque table `[ai.providers.<nom>]` décrit un fournisseur. Son nom ne contient que des lettres sans accent, des chiffres, `-` et `_`.
+
+| Clé | Types | Valeurs |
+|---|---|---|
+| `type` | tous | `"claude-code"` ou `"codex"` pour la commande de ce nom et son propre compte, `"openai"` ou `"anthropic"` pour une API à ce format. Obligatoire. |
+| `model` | tous | Nom du modèle. Obligatoire pour une API ; une commande a le sien par défaut. |
+| `models` | tous | Modèles proposés dans le panneau en plus de `model` : une table `[[ai.providers.<nom>.models]]` chacun, avec `name` et `images` (`true` quand le modèle lit les images, `false` par défaut). Aucun nom en double. |
+| `base_url` | API | Adresse de l'API, en `https`. `http` n'est accepté que vers cet ordinateur (`localhost`, `127.0.0.0/8`, `::1`). Sans elle, l'API publique d'OpenAI ou d'Anthropic. |
+| `api_key_env` | API | Nom de la variable d'environnement qui contient la clé d'API. Sans elle, la clé vient du trousseau du système. |
+| `auth` | API | En-tête qui porte la clé : `"bearer"` (`Authorization: Bearer`) ou `"x-api-key"`. Sans elle, `bearer` pour `openai` et `x-api-key` pour `anthropic`. |
+| `headers` | API | Table d’en-têtes HTTP supplémentaires, envoyés en clair avec chaque demande. Un en-tête de même nom qu’un de ceux de Graphene le remplace. `{session_id}` dans une valeur est remplacé par un identifiant de la conversation. `content-type`, `content-length`, `host`, `connection` et `transfer-encoding` sont refusés, ainsi que `authorization`, `x-api-key`, `api-key` et `cookie`, dont la valeur est secrète et va dans `secret_headers`. |
+| `secret_headers` | API | Noms des en-têtes HTTP dont la valeur est secrète, comme `["authorization"]`. Les valeurs sont dans le trousseau du système, saisies dans les réglages, jamais dans ce fichier. Une demande s’arrête quand l’une manque. Avec `authorization`, `x-api-key` ou `api-key`, la clé d’API est facultative. |
+| `command` | commande | Chemin de la commande, quand elle n'est pas dans le `PATH` de Graphene. |
+| `preview` | tous | `"auto"` (par défaut) montre le contenu avant l'envoi à un fournisseur distant, `"always"` aussi à un fournisseur local. |
+
+Une clé d'API ne s'écrit jamais dans ce fichier : une clé `api_key` est signalée et ignorée. Un fournisseur avec une valeur invalide ou sans une clé obligatoire est ignoré en entier, ou reste tel qu'il était quand le fichier est rechargé.
+
+Ces clés ont aussi leurs contrôles dans la section **Assistant IA** des réglages, qui enregistre une clé d’API dans le trousseau du système et teste un fournisseur.
+
+Pour une API, les réglages peuvent aussi charger la liste des modèles du serveur (`GET <base_url>/models`, ou `<base_url>/v1/models` pour `anthropic`), avec la clé et les en-têtes d’une demande.
+
+```toml
+[ai]
+enabled = true
+provider = "claude"
+
+[ai.providers.claude]
+type = "claude-code"
+
+[ai.providers.ollama]
+type = "openai"
+base_url = "http://localhost:11434/v1"
+model = "<model>"
+
+[ai.providers.work]
+type = "anthropic"
+model = "<model>"
+api_key_env = "ANTHROPIC_API_KEY"
+
+[[ai.providers.work.models]]
+name = "<model>"
+images = true
+
+[ai.providers.work.headers]
+x-session = "{session_id}"
+```
 
 ## Recherche de mises à jour
 

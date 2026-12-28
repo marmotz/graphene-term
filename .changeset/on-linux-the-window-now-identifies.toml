@@ -1,0 +1,21 @@
+type = "fix"
+
+en = """
+On Linux, the window now identifies itself to the desktop, so that the dock can show the Graphene icon and group its windows.
+"""
+
+fr = """
+Sous Linux, la fenêtre s’identifie désormais auprès du bureau : le dock peut afficher l’icône de Graphene et regrouper ses fenêtres.
+"""
+
+es = """
+En Linux, la ventana ahora se identifica ante el escritorio, para que el dock pueda mostrar el icono de Graphene y agrupar sus ventanas.
+"""
+
+de = """
+Unter Linux gibt sich das Fenster jetzt gegenüber dem Desktop zu erkennen, sodass das Dock das Symbol von Graphene anzeigen und seine Fenster gruppieren kann.
+"""
+
+it = """
+Su Linux, la finestra ora si identifica presso il desktop, così il dock può mostrare l’icona di Graphene e raggruppare le sue finestre.
+"""

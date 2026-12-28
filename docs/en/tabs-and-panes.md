@@ -4,13 +4,17 @@
 
 A window holds tabs, and each tab can be split into panes, each running its own shell.
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 - [Tabs](#tabs)
+- [Windows](#windows)
 - [Panes](#panes)
 - [Pane title bar](#pane-title-bar)
 - [Moving panes with the mouse](#moving-panes-with-the-mouse)
 - [Zoom](#zoom)
 - [Command palette](#command-palette)
 - [Closing and confirmation](#closing-and-confirmation)
+- [Reopening closed tabs and panes](#reopening-closed-tabs-and-panes)
 
 All shortcuts below are the defaults; see [Keyboard shortcuts](keybindings.md) to change
 them.
@@ -26,12 +30,15 @@ them.
 | Go to tab 1 to 9                       | `Alt+1` ... `Alt+9`                              |
 | Show a tab                             | Click it                                         |
 | Reorder the tabs                       | Drag a tab along the bar                         |
+| Move the tab to a new window           | Drag the tab out of the window                   |
 | Rename the tab                         | Double click on the tab, **Rename the tab** in its menu or in the command palette |
-| Tab menu (new tab, close, rename, settings, themes) | Right click on a tab                |
+| Move the tab to another window         | **Move tab** in its menu, or the command palette ([windows](#windows)) |
+| Tab menu (new tab, close, rename, move, settings, themes) | Right click on a tab          |
 
 The tab bar is always shown. Its first slot, a sliders icon, is the
-[settings tab](configuration.md#settings-tab): it is never closed and the tab shortcuts
-(`Alt+1` to `Alt+9`, next, previous) only count the other tabs. Its edge is set by `position` in the
+[settings tab](configuration.md#settings-tab). The tab shortcuts (`Alt+1` to `Alt+9`,
+next, previous) work from it too and only count the other tabs; **Close tab** leaves it.
+The tab bar's edge is set by `position` in the
 `[tabs]` section of the [configuration](configuration.md#tabs): `"top"` (default),
 `"bottom"`, `"left"` or `"right"`. On the left or right, the tabs are stacked.
 
@@ -41,6 +48,48 @@ The name stays with the tab when it is moved, and the window title follows it. A
 empty name goes back to the automatic title. The pane title bars keep their own
 titles, and a pane moved to a new tab starts with the automatic title. The box is edited
 with the [keys of a text field](keybindings.md#text-fields).
+
+## Windows
+
+`Ctrl+Shift+N`, or **New window** in the [command palette](#command-palette), opens another
+window whose shell starts in the folder of the active pane. From the
+[quick terminal](quick-terminal.md), it opens an ordinary window.
+
+The new window holds a single pane: [`window.startup`](configuration.md#window) is not
+applied, windows kept in the background stay there and no saved session is reopened. It is
+saved with the session like any other window.
+
+`F11`, or **Toggle full screen** in the command palette, makes the window fill its screen,
+without borders, and gives it back its size the second time. Full screen is not remembered:
+the next launch opens the window as it was before. On macOS the shortcut is `Ctrl+Cmd+F`.
+
+A tab can move to another window while its programs keep running. Right click the tab and
+open **Move tab**, then choose **New window** or one of the other windows, named after their
+active tab with their number of tabs. In the command palette, **Move tab to a new window**
+and **Move tab to window…**, which lists the windows, act on the active tab. Neither has a
+default shortcut.
+
+You can also drag a tab out of the window. On X11, it becomes a window as soon as it leaves: your
+desktop moves it with the pointer and places it where you drop it, snapping to the screen edges
+included, and dragging the only tab of a window moves the window. Drop it on the tab bar of a
+Graphene window to move the tab there, between the tabs where you drop it: the one it left to cancel, or another one. The dragged window
+turns translucent over such a bar. A mark on the bar shows where it will go. On Wayland and macOS, the tab gets a window of its own when you
+release it outside the window (the title bar counts as outside), and cannot be dropped onto another
+one: use **Move tab**.
+
+The tab keeps its splits, scrollback, command blocks, folds and bookmarks, and the window
+that takes it shows it and comes to the front, where the system allows it. Moving the only
+tab of a window to another one closes the window it leaves, without asking. The
+conversation of the [assistant](assistant.md), the broadcast, unseen notifications and a
+pending `-E` key press stay behind.
+
+Some tabs cannot move, and are then offered nothing: tmux tabs and the tab controlling a
+tmux session, those of the [quick terminal](quick-terminal.md), and those of a window
+whose programs do not run in the background. **New window** is left out for a tab alone in
+its window. A window of an older version of Graphene is not listed. If a tab cannot reach
+its destination once it has left, it is kept in a
+[background window](#closing-and-confirmation).
+Releasing such a tab outside its window moves nothing.
 
 ## Panes
 
@@ -65,12 +114,17 @@ with the [keys of a text field](keybindings.md#text-fields).
 
 To move, split or resize several times in a row, or to manage tabs, bind a shortcut to the `panes`, `resize` or `tabs` [mode](keybindings.md#modes).
 
+The windows of a tmux session can be tabs too: see [tmux sessions](tmux.md).
+
 ## Pane title bar
 
 Every pane has a title bar at the top showing its title (set by the shell or the
-running program, otherwise the current directory) and a `×` button. The bar of the
-focused pane is drawn in the accent color. Clicks on the bar are handled by Graphene
-and never reach the program in the pane.
+running program, otherwise the current directory) and a `×` button. The bar is thin, a shade
+lighter than the terminal (darker with a light theme). With several panes, the focused one has a frame in the accent color and a title
+with more contrast than the others; a pane alone needs no mark. In a
+[tmux window](tmux.md) there is no frame: the title, and the dimming of the other panes,
+show the focused one. Clicks on the bar are handled by Graphene and never reach the
+program in the pane.
 In an [SSH session](command-blocks.md#ssh-sessions), the directory shown is the host's,
 as `user@host:directory`.
 
@@ -114,9 +168,9 @@ shortcut again stops it. Each pane handles the keys in its own state (prompt, ru
 program). Graphene shortcuts are never broadcast: they only act on the active pane.
 Broadcast continues while a pane is zoomed.
 
-`Ctrl`+click on a pane (or on its title bar) adds it to the broadcast set or removes it,
+`Ctrl`+click (`Cmd` on macOS) on a pane (or on its title bar) adds it to the broadcast set or removes it,
 without focusing it. The first `Ctrl`+click also adds the active pane, so the broadcast
-starts between the two panes; on a link, `Ctrl`+click still opens the link. `Ctrl`+drag still
+starts between the two panes; on a link, `Ctrl`+click still opens the link. `Ctrl`+drag (`Option` on macOS) still
 makes a rectangular selection, except where the application captures the mouse.
 
 The title bar of a pane in the set is drawn in the theme color `ui.pane_broadcast` and
@@ -160,6 +214,8 @@ the [layouts and profiles](profiles-and-layouts.md#shortcuts-palette-and-menu), 
 - Actions you ran recently come first. They are remembered between launches.
 - `Ctrl+Shift+S` opens the palette on the [snippets](snippets.md) only, like the
   **Insert a snippet** entry.
+- Opened from the [settings tab](configuration.md#settings-tab), it leaves the settings
+  before an entry that targets the terminal.
 
 Actions without a default shortcut, such as **Equalise panes** and
 **Move pane to a new tab**, are run from here (or given a shortcut, see
@@ -171,6 +227,9 @@ Closing a pane, a tab or the window while a program other than the shell is runn
 it (an editor, the one [opened from a path](images-and-links.md#file-paths) included, `ssh`, a build...) asks for confirmation and names the program. When
 only the shell is running, it closes at once. On macOS, closing asks only in a window
 without the banner below; in a window with it, closing never asks.
+
+On macOS, **Quit** in the application menu does the same as closing the window. Quitting
+from the Dock, or by logging out, does not ask.
 
 When the shell of a pane exits (`exit`, `Ctrl+D`), the pane closes; when the last pane
 of the window closes, Graphene quits.
@@ -236,3 +295,22 @@ says why it is refused: *Programs will stop with this window, symbolic link refu
   folder.
 
 Then close every Graphene window and open it again: it creates the folder itself.
+
+## Reopening closed tabs and panes
+
+`Ctrl+Alt+U`, or **Reopen closed tab or pane** in the [command palette](#command-palette),
+brings back what was closed last. On macOS the shortcut is `Cmd+Shift+T`. It works however
+the tab or pane went away: a close button or shortcut, `exit`, `Ctrl+D` or
+`graphene ctl close`.
+
+It comes back with its layout, directories, profiles, font sizes and name, running new
+shells: closing stopped its programs, their scrollback included.
+
+- A tab returns to its place in the tab bar.
+- A pane returns to its place in its tab. It opens in a new tab when that tab or all of its
+  neighbours are gone, or when the window is now too small for it.
+- A shell that had ended starts again in the last directory Graphene saw it in.
+
+The last 10 closings of each window are kept, and forgotten when the window closes, so
+closing the last tab loses them. The tabs and panes of [tmux sessions](tmux.md) are not
+kept.

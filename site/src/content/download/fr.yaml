@@ -1,0 +1,43 @@
+# Content of the download page. The five files hold the same entries:
+# test/download.test.mjs checks it.
+title: "Téléchargement"
+intro: "Graphene Term fonctionne sous Linux (x86_64 et ARM64) et macOS (Apple Silicon et Intel)."
+version: "Version"
+releaseNotes: "Notes de version"
+download: "Télécharger"
+proposal:
+  linux: "Pour votre ordinateur Linux"
+  macos: "Pour votre Mac"
+macHelp: "Vous hésitez ? Ouvrez le menu Pomme puis « À propos de ce Mac » : une puce Apple M correspond à Apple Silicon, un processeur Intel à Intel."
+unsupported: "Il n’existe pas encore de paquet pour votre processeur."
+buildLink: "Compiler Graphene depuis les sources"
+buildPage: "installation.md#compiler-depuis-les-sources"
+macLaunch: "L’application n’est pas notariée : macOS bloque son premier lancement."
+macLaunchLink: "Comment l’ouvrir"
+macLaunchPage: "installation.md#macos-dmg"
+formats:
+  deb:
+    name: "Paquet Debian"
+    text: "Debian, Ubuntu et leurs dérivés. Un dépôt apt apporte les mises à jour : voir les commandes d'installation."
+  rpm:
+    name: "Paquet RPM"
+    text: "Fedora, openSUSE, RHEL et leurs dérivés. Un dépôt dnf apporte les mises à jour à Fedora et RHEL : voir les commandes d’installation."
+  appimage:
+    name: "AppImage"
+    text: "Tout Linux : un seul fichier qui s’exécute sans installation."
+  tarball:
+    name: "Archive Linux"
+    text: "Tout Linux : le programme et son entrée de menu."
+  dmg:
+    name: "Image disque"
+    text: "Glissez Graphene dans Applications. Homebrew apporte aussi les mises à jour : voir les commandes d’installation."
+  macosTarball:
+    name: "Archive en ligne de commande"
+    text: "Le programme seul, à lancer depuis un terminal ou un script."
+checksums:
+  title: "Sommes de contrôle"
+  text: "SHA256SUMS permet de vérifier qu’un fichier téléchargé est complet et intact."
+fallback:
+  text: "Les fichiers de chaque version sont sur GitHub."
+  link: "Voir la dernière version"
+installGuide: "Commandes d’installation et premier lancement"

@@ -1,0 +1,22 @@
+type = "security"
+guide = "installation.md#check-a-download"
+
+en = """
+Release files have a provenance attestation: `gh attestation verify` shows that a download was built by the release workflow of the project.
+"""
+
+fr = """
+Les fichiers des versions ont une attestation de provenance : `gh attestation verify` montre qu'un téléchargement a été construit par le workflow de publication du projet.
+"""
+
+es = """
+Los archivos de las versiones tienen una atestación de procedencia: `gh attestation verify` muestra que una descarga la ha construido el flujo de publicación del proyecto.
+"""
+
+de = """
+Die Dateien der Veröffentlichungen haben einen Herkunftsnachweis: `gh attestation verify` zeigt, dass ein Download vom Veröffentlichungs-Workflow des Projekts gebaut wurde.
+"""
+
+it = """
+I file delle versioni hanno un'attestazione di provenienza: `gh attestation verify` dimostra che un download è stato compilato dal workflow di pubblicazione del progetto.
+"""

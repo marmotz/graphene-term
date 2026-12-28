@@ -22,7 +22,7 @@ Einstellungen) sind die der deutschen Oberfläche: siehe die Einstellung `langua
 
 | Seite                                                      | Inhalt                                                                     |
 |------------------------------------------------------------|----------------------------------------------------------------------------|
-| [Befehlsblöcke](command-blocks.md)                         | Shell-Integration, SSH-Sitzungen, Befehlsblöcke, Statusfarben, Kopieren, Einklappen, Suche im Verlauf |
+| [Befehlsblöcke](command-blocks.md)                         | Shell-Integration, SSH-Sitzungen, Befehlsblöcke, Statusfarben, Kopfzeile, Kopieren, Einklappen, Suche im Verlauf |
 | [Eingabeeditor](input-editor.md)                           | Die Befehlszeile mit der Maus und mit Editor-Tastenkürzeln bearbeiten, Eingabemethoden (IME) |
 | [Tabs und Bereiche](tabs-and-panes.md)                     | Tabs, geteilte Bereiche, Zoom, Umordnen per Ziehen, Broadcast, Fortschritt, Befehlspalette |
 | [Profile und Layouts](profiles-and-layouts.md) | Profile: Befehl, Verzeichnis und Umgebung eines Bereichs, Standardprofil; Anordnungen von Tabs und Teilungen |
@@ -33,6 +33,8 @@ Einstellungen) sind die der deutschen Oberfläche: siehe die Einstellung `langua
 | [Snippets](snippets.md)                                    | In Dateien gespeicherte Befehle, über die Befehlspalette eingefügt         |
 | [Snippet-Editor](snippet-editor.md)                        | Snippets im Einstellungs-Tab anlegen und bearbeiten |
 | [Quick terminal](quick-terminal.md)                        | Ein residentes Terminal an einem Bildschirmrand, per Befehl eingeblendet   |
+| [Assistent](assistant.md)                                  | Fragen an ein Modell neben dem Terminal, standardmäßig aus                  |
+| [tmux-Sitzungen](tmux.md)                                  | Die Fenster von `tmux -CC` als Tabs und Bereiche: öffnen, nutzen, verlassen |
 | [Fernsteuerung](remote-control.md)                         | Fenster, Tabs und Bereiche von der Befehlszeile oder einem Skript aus steuern |
 
 ## Graphene anpassen

@@ -26,9 +26,14 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
         | Action::DetachPane => ("tabs-and-panes.md", "panes"),
         Action::ToggleZoom => ("tabs-and-panes.md", "zoom"),
         Action::ToggleBroadcastAll => ("tabs-and-panes.md", "broadcast"),
+        Action::NewWindow
+        | Action::ToggleFullscreen
+        | Action::MoveTabToNewWindow
+        | Action::MoveTabToWindow => ("tabs-and-panes.md", "windows"),
         Action::CommandPalette => ("tabs-and-panes.md", "command-palette"),
         Action::Snippets => ("snippets.md", "inserting-a-snippet"),
         Action::Quit => ("tabs-and-panes.md", "closing-and-confirmation"),
+        Action::ReopenClosed => ("tabs-and-panes.md", "reopening-closed-tabs-and-panes"),
         Action::Copy => ("selection-and-clipboard.md", "copying"),
         Action::Paste => ("selection-and-clipboard.md", "pasting"),
         Action::CreateTrigger => ("triggers.md", "creating-a-trigger-from-a-selection"),
@@ -59,6 +64,10 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
         Action::ShowShortcuts => ("keybindings.md", "cheat-sheet"),
         Action::OpenSettings => ("configuration.md", "settings-tab"),
         Action::ToggleHelp => ("getting-started.md", "the-help-panel"),
+        Action::ToggleAssistant => ("assistant.md", "the-panel"),
+        Action::AssistantExplain | Action::AssistantFix | Action::AssistantSuggest => {
+            ("assistant.md", "from-a-block")
+        }
         Action::ShowWelcome => ("getting-started.md", "the-welcome-page"),
         Action::Changelog => ("getting-started.md", "the-version-log"),
         Action::Restart => ("configuration.md", "restart-after-an-update"),

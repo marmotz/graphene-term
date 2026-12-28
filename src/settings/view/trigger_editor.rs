@@ -8,7 +8,7 @@ use egui::{
 };
 
 use super::{Edits, FIELD_WIDTH, HINT_GAP, ROW_GAP, View, error_label, group};
-use crate::i18n::{self, Lang, Msg};
+use crate::i18n::{self, Lang, Msg, SettingsMsg, TerminalMsg};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::renderer::frame::{TRIGGER_TINT, blend};
 use crate::settings::model::SettingsModel;
@@ -33,6 +33,7 @@ const COLORS: [TriggerColor; 6] = [
 ];
 
 impl View {
+    #[expect(clippy::too_many_lines, reason = "egui layout of one form")]
     pub(super) fn trigger_editor(
         &mut self,
         ui: &mut Ui,
@@ -49,8 +50,8 @@ impl View {
             .clone();
         let label = |msg: Msg| i18n::text(lang, &msg);
         let title = label(match editor.target {
-            Target::Replace(_) => Msg::TriggerEditorExisting,
-            Target::New | Target::Customize(_) => Msg::TriggerEditorNew,
+            Target::Replace(_) => Msg::Settings(SettingsMsg::TriggerEditorExisting),
+            Target::New | Target::Customize(_) => Msg::Settings(SettingsMsg::TriggerEditorNew),
         });
         let (mut save, mut cancel) = (false, false);
         group(ui, Some(title), |ui| {
@@ -59,14 +60,14 @@ impl View {
                 .num_columns(2)
                 .spacing([COLUMN_GAP, ROW_GAP])
                 .show(ui, |ui| {
-                    ui.show_label(label(Msg::TriggerName));
+                    ui.show_label(label(Msg::Settings(SettingsMsg::TriggerName)));
                     ui.add(
                         TextEdit::singleline(&mut editor.name)
                             .id_salt("trigger_name")
                             .desired_width(FIELD_WIDTH),
                     );
                     ui.end_row();
-                    ui.show_label(label(Msg::TriggerPattern));
+                    ui.show_label(label(Msg::Settings(SettingsMsg::TriggerPattern)));
                     // The rest of the box, wrapped on several lines: a pattern may be long.
                     ui.add(
                         TextEdit::multiline(&mut editor.pattern)
@@ -83,23 +84,33 @@ impl View {
                     editor.pattern.retain(|c| !matches!(c, '\n' | '\r'));
                     ui.allocate_space(Vec2::ZERO);
                     ui.horizontal(|ui| {
-                        ui.checkbox(&mut editor.regex, label(Msg::TriggerRegex));
-                        ui.checkbox(&mut editor.case_sensitive, label(Msg::TriggerCaseSensitive));
+                        ui.checkbox(
+                            &mut editor.regex,
+                            label(Msg::Settings(SettingsMsg::TriggerRegex)),
+                        );
+                        ui.checkbox(
+                            &mut editor.case_sensitive,
+                            label(Msg::Settings(SettingsMsg::TriggerCaseSensitive)),
+                        );
                     });
                     ui.end_row();
                     if editor.invalid_regex() {
                         ui.allocate_space(Vec2::ZERO);
-                        error_label(ui, label(Msg::TriggerInvalidRegex));
+                        error_label(ui, label(Msg::Settings(SettingsMsg::TriggerInvalidRegex)));
                         ui.end_row();
                     }
                 });
             ui.add_space(HINT_GAP);
-            ui.checkbox(&mut editor.highlight, label(Msg::TriggerHighlight));
+            ui.checkbox(
+                &mut editor.highlight,
+                label(Msg::Settings(SettingsMsg::TriggerHighlight)),
+            );
             if editor.highlight {
                 ui.indent("trigger_highlight", |ui| {
                     ui.horizontal(|ui| {
                         for mode in [HighlightMode::Match, HighlightMode::Line] {
-                            let text = label(Msg::TriggerHighlightMode(mode));
+                            let text =
+                                label(Msg::Settings(SettingsMsg::TriggerHighlightMode(mode)));
                             ui.radio_value(&mut editor.mode, mode, text);
                         }
                         ui.add_space(COLUMN_GAP);
@@ -107,23 +118,37 @@ impl View {
                     });
                 });
             }
-            ui.checkbox(&mut editor.notify, label(Msg::TriggerNotify));
-            ui.checkbox(&mut editor.bookmark, label(Msg::TriggerBookmark));
+            ui.checkbox(
+                &mut editor.notify,
+                label(Msg::Settings(SettingsMsg::TriggerNotify)),
+            );
+            ui.checkbox(
+                &mut editor.bookmark,
+                label(Msg::Settings(SettingsMsg::TriggerBookmark)),
+            );
             ui.add_space(HINT_GAP);
             ui.horizontal(|ui| {
                 ui.add_enabled_ui(editor.valid(), |ui| {
-                    save = ui.show_button(label(Msg::TriggerSave)).clicked();
+                    save = ui
+                        .show_button(label(Msg::Settings(SettingsMsg::TriggerSave)))
+                        .clicked();
                 });
-                cancel = ui.show_button(label(Msg::Cancel)).clicked();
+                cancel = ui
+                    .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
+                    .clicked();
             });
         });
         let preview = match &self.triggers.source {
             Some(source) => editor.preview(source).clone(),
             None => Preview::default(),
         };
-        group(ui, Some(label(Msg::TriggerPreviewTitle)), |ui| {
-            preview_lines(ui, lang, &palette, editor, &preview);
-        });
+        group(
+            ui,
+            Some(label(Msg::Settings(SettingsMsg::TriggerPreviewTitle))),
+            |ui| {
+                preview_lines(ui, lang, &palette, editor, &preview);
+            },
+        );
         if save {
             edits.trigger_ops.extend(editor.save());
         }
@@ -145,7 +170,7 @@ fn swatch(ui: &mut Ui, palette: &Palette, color: TriggerColor) {
 }
 
 fn color_choice(ui: &mut Ui, lang: Lang, palette: &Palette, color: &mut TriggerColor) {
-    let label = |color| i18n::text(lang, &Msg::TriggerColor(color));
+    let label = |color| i18n::text(lang, &Msg::Settings(SettingsMsg::TriggerColor(color)));
     swatch(ui, palette, *color);
     ComboBox::from_id_salt("trigger_color")
         .selected_text(label(*color))
@@ -174,16 +199,16 @@ fn preview_lines(
 ) {
     let label = |msg: Msg| i18n::text(lang, &msg);
     if !preview.output {
-        ui.show_label(label(Msg::TriggerPreviewNone).weak());
+        ui.show_label(label(Msg::Settings(SettingsMsg::TriggerPreviewNone)).weak());
         return;
     }
     if editor.pattern.is_empty() || editor.invalid_regex() {
         return;
     }
-    let count = Msg::TriggerPreviewCount {
+    let count = Msg::Settings(SettingsMsg::TriggerPreviewCount {
         count: preview.total,
         capped: preview.capped,
-    };
+    });
     ui.show_label(label(count).weak().small());
     if preview.lines.is_empty() {
         return;

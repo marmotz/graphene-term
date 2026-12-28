@@ -5,6 +5,8 @@
 Le mode hints étiquette les URL, chemins de fichiers, identifiants et nombres affichés à l'écran, pour en
 copier, ouvrir ou insérer un sans la souris.
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 ## Entrer dans le mode
 
 Appuyez sur `Ctrl+Shift+Space`, ou choisissez **Étiqueter les cibles à l'écran** dans la
@@ -44,6 +46,11 @@ Les couleurs du mode se règlent avec le
 
 `Entrée` copie. Les flèches parcourent le menu, et `Échap` revient aux étiquettes.
 
+**Insérer** ne colle rien quand le texte contient des [caractères cachés](snippets.md#caractères-cachés),
+qu'un programme peut avoir affichés pour qu'il se lise autrement : une bannière le signale et
+montre la partie concernée, et `×` la ferme. **Copier** n'est pas concerné.
+Un texte de plusieurs lignes peut être [d'abord confirmé](selection-and-clipboard.md#coller-plusieurs-lignes).
+
 ## Sélectionner plusieurs cibles
 
 Une cible tapée passe au vert aussitôt, et son menu s'ouvre sous elle. Tapez une étiquette, puis `Espace` dans le menu (ou son entrée **Cocher**) : le menu se ferme,
@@ -72,5 +79,6 @@ Seules les lignes à l'écran sont parcourues, sorties repliées exclues.
 Les chemins sont détectés comme les
 [chemins cliquables](images-and-links.md#chemins-de-fichiers) : seuls les fichiers
 existants sont étiquetés, aucun dans une session distante ni sur la commande en cours de
-saisie, et **Ouvrir** les ouvre comme un clic, à leur ligne. Les étiquettes attendent le
+saisie, et **Ouvrir** les ouvre comme un clic, à leur ligne. Les liens qui
+[demandent avant de s'ouvrir](images-and-links.md#liens-cliquables) sont réunis dans une seule boîte. Les étiquettes attendent le
 disque au plus 150 ms : passé ce délai, elles s'affichent sans les chemins non vérifiés.

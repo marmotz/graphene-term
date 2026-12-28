@@ -4,28 +4,31 @@
 
 # Selezione e appunti
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 - [Selezionare con il mouse](#selezionare-con-il-mouse)
 - [Copiare](#copiare)
 - [Cosa viene copiato](#cosa-viene-copiato)
 - [Incollare](#incollare)
+- [Rilasciare file](#rilasciare-file)
 - [Quando un programma usa il mouse](#quando-un-programma-usa-il-mouse)
 
 ## Selezionare con il mouse
 
-| Per fare questo                  | Con                                          |
-|----------------------------------|----------------------------------------------|
-| Selezionare del testo            | Trascinare con il tasto sinistro             |
-| Selezionare una parola           | Doppio clic                                  |
-| Selezionare una riga intera      | Triplo clic                                  |
-| Selezionare un rettangolo (colonne) | `Ctrl` + trascinare con il tasto sinistro |
-| Estendere la selezione           | `Shift` + clic sinistro                      |
+| Per fare questo                     | Con                                                           |
+|-------------------------------------|---------------------------------------------------------------|
+| Selezionare del testo               | Trascinare con il tasto sinistro                              |
+| Selezionare una parola              | Doppio clic                                                   |
+| Selezionare una riga intera         | Triplo clic                                                   |
+| Selezionare un rettangolo (colonne) | `Ctrl` + trascinare con il tasto sinistro (`Option` su macOS) |
+| Estendere la selezione              | `Shift` + clic sinistro                                       |
 
 - Trascinare oltre il bordo superiore o inferiore di un riquadro lo fa scorrere.
 - Cosa conta come parola per un doppio clic è fissato da `word_separators` nella
   [configurazione](configuration.md#selection). Per impostazione predefinita un URL o
   un `host:port` è una sola parola.
 - Per selezionare un [blocco di comando](command-blocks.md#selezionare-un-blocco)
-  intero, fai clic sulla sua barra di stato; `Shift` o `Ctrl` + clic ne seleziona più di uno.
+  intero, fai clic sulla sua barra di stato; `Shift` o `Ctrl` + clic (`Cmd` su macOS) ne seleziona più di uno.
 - La selezione resta mentre il programma ridisegna lo stesso testo; viene annullata
   quando digiti, quando incolli, o quando il testo selezionato cambia.
 
@@ -52,6 +55,30 @@ Con del testo selezionato, **Crea un trigger**, sotto **Copia** nel menu del cli
 crea un [trigger](triggers.md#creare-un-trigger-da-una-selezione) che cerca la sua prima
 riga.
 
+### Programmi che copiano del testo
+
+Un programma può scrivere negli appunti (OSC 52): è così che copiano Neovim o tmux, anche
+via SSH. Può farlo solo il programma del riquadro attivo di una finestra con il focus:
+altrimenti non viene scritto nulla. La lettura degli appunti per questa via è sempre
+rifiutata.
+
+**Scrittura degli appunti da parte dei programmi**, nella sezione **Selezione** delle
+impostazioni (`clipboard.program_write` nella
+[configurazione](configuration.md#clipboard)), decide cosa succede:
+
+| Valore                     | Effetto |
+|----------------------------|---------|
+| **Consenti** (predefinito) | Il testo viene copiato |
+| **Chiedi**                 | Una finestra di dialogo mostra il testo e attende il tuo consenso |
+| **Rifiuta**                | Non viene copiato nulla, senza alcun messaggio |
+
+Una piccola nota in basso a destra dei riquadri segnala ogni testo copiato e ogni scrittura
+rifiutata, tranne con **Rifiuta**. La finestra di dialogo si usa come quella che precede
+l'[incollaggio di più righe](#incollare-più-righe): **Annulla** ha il focus all'apertura.
+Mostra le prime otto righe, con i caratteri di controllo e invisibili scritti come
+`<U+001B>`. Finché è aperta una finestra o un menu, una scrittura da confermare viene
+rifiutata.
+
 ## Cosa viene copiato
 
 Il testo copiato viene ripulito perché si incolli bene:
@@ -76,6 +103,53 @@ Quando il programma lo richiede (la maggior parte delle shell e degli editor lo 
 testo incollato viene marcato come incollato ("bracketed paste"), così il programma non
 esegue le righe incollate una per una.
 
+I caratteri di controllo vengono rimossi dal testo incollato, tranne le tabulazioni e le
+interruzioni di riga, così il programma non ne prende mai una parte per la pressione di
+un tasto. Quando ne vengono rimossi, un
+piccolo avviso in basso a destra dei riquadri lo segnala; si chiude dopo 5 secondi, o con
+un clic.
+
+### Incollare più righe
+
+Un programma che non protegge gli incollaggi esegue ogni riga incollata appena arriva.
+Quando il testo da incollare contiene un'interruzione di riga, anche una sola alla fine, e
+un programma del genere lo riceverebbe, Graphene chiede prima conferma: la finestra di
+dialogo mostra le prime otto righe e conta le altre. Riguarda gli appunti, la selezione
+primaria e **Inserisci** degli [hints](hints.md#il-menu-delle-azioni); gli snippet e i
+comandi dell'[assistente](assistant.md) non sono interessati.
+
+| Tasto                           | Nella finestra di dialogo           |
+|---------------------------------|-------------------------------------|
+| `Invio`                         | Preme il pulsante evidenziato       |
+| `Tab`, `Maiusc+Tab`, frecce     | Spostano l'evidenziazione           |
+| `Esc`                           | Annulla                             |
+| `Spazio`                        | Seleziona **Non chiedere più**      |
+
+All'apertura è evidenziato **Annulla**, quindi `Invio` da solo non incolla nulla: fai clic
+su **Incolla** o spostati prima su di esso. Con la
+[broadcast](tabs-and-panes.md#broadcast), una sola finestra vale per tutti i
+riquadri. **Non chiedere più** ha effetto quando incolli; **Conferma l'incollaggio di più
+righe**, nella sezione **Selezione** delle impostazioni (`clipboard.confirm_paste` nella
+[configurazione](configuration.md#clipboard)), ripristina la domanda.
+
+## Rilasciare file
+
+Rilascia un file o una cartella sulla finestra per inserirne il percorso dove stai
+scrivendo. Il percorso viene incollato, protetto per la shell quando serve e seguito da
+uno spazio: non viene eseguito nulla finché non premi `Enter`. Più file danno i loro
+percorsi uno dopo l'altro.
+
+- Il percorso va agli stessi riquadri di un incolla: il riquadro attivo, o tutti i
+  riquadri della scheda mentre la digitazione è in [broadcast](tabs-and-panes.md#broadcast).
+- In una sessione `ssh`, il percorso resta quello del tuo computer, che `scp` può usare.
+- Mentre il [pannello dell'assistente](assistant.md#immagini) ha la tastiera, il file viene
+  invece allegato alla domanda.
+- Il rilascio è ignorato mentre una finestra di dialogo, un menu, la tavolozza dei comandi,
+  le impostazioni, la finestra di esportazione, la barra di ricerca o il filtro di una
+  vista ha la tastiera.
+- Un file il cui nome contiene un carattere di controllo (un a capo, per esempio) o non è
+  UTF-8 valido non viene inserito; gli altri sì.
+
 ## Quando un programma usa il mouse
 
 Alcuni programmi (`vim`, `htop`, `tmux`, `mc`...) usano il mouse da soli. Nel loro
@@ -83,9 +157,9 @@ schermo, i clic, i trascinamenti e la rotella vanno al programma, non a Graphene
 
 - Tieni premuto `Shift` per selezionare, estendere o fare clic destro comunque come al
   solito.
-- Per aprire lì un [link](images-and-links.md#link-cliccabili), fai `Ctrl` + clic su di
+- Per aprire lì un [link](images-and-links.md#link-cliccabili), fai `Ctrl` + clic (`Cmd` su macOS) su di
   esso.
-- `Ctrl` + rotella cambia sempre la dimensione del carattere del riquadro, non va mai
+- `Ctrl` + rotella (`Cmd` su macOS) cambia sempre la dimensione del carattere del riquadro, non va mai
   al programma.
 - In un programma a schermo intero che non usa il mouse (`less`, `man`...), la rotella
   fa scorrere il programma inviandogli tasti freccia.

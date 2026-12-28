@@ -1,0 +1,22 @@
+type = "feature"
+guide = "assistant.md#answers-and-commands"
+
+en = """
+A command proposed by the assistant can be executed with one click; what you had typed at the prompt comes back afterwards.
+"""
+
+fr = """
+Une commande proposée par l’assistant s’exécute en un clic ; ce que vous aviez saisi à l’invite revient ensuite.
+"""
+
+es = """
+Un comando propuesto por el asistente se ejecuta con un clic; lo que había escrito en el prompt vuelve después.
+"""
+
+de = """
+Ein vom Assistenten vorgeschlagener Befehl lässt sich mit einem Klick ausführen; die Eingabe am Prompt erscheint danach wieder.
+"""
+
+it = """
+Un comando proposto dall’assistente si esegue con un clic; quanto avevi digitato al prompt ritorna dopo.
+"""

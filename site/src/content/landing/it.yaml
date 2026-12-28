@@ -1,0 +1,98 @@
+tagline: Un emulatore di terminale accelerato dalla GPU per Linux e macOS, con blocchi di comandi, un prompt utilizzabile con il mouse, schede e riquadri divisi.
+headline: 'Il tuo terminale,'
+headlineAccent: 'blocco per blocco.'
+note: 'Libero e gratuito · Linux e macOS'
+source: 'Codice sorgente'
+ctaTitle: 'Vuoi provarlo?'
+ctaText: 'Libero, gratuito e installato in un minuto su Linux e macOS.'
+download: Scarica
+guide: Leggi la guida utente
+learnMore: Scopri di più
+showcase: 'Funzionalità'
+enlarge: 'Ingrandisci la schermata'
+close: 'Chiudi'
+features:
+  - id: structured-view
+    title: Leggi gli output come alberi e tabelle
+    text: Mostra un output JSON, YAML, TOML, CSV o allineato in colonne come albero o tabella nel suo blocco, poi comprimilo, ordinalo, filtralo e copialo.
+    screenshot:
+      scene: structured
+      alt: Un file JSON mostrato come albero comprimibile nel blocco del suo comando.
+    page: command-blocks.md#vista-strutturata
+  - id: command-palette
+    title: Tutte le azioni a pochi tasti
+    text: La tavolozza dei comandi cerca in modo approssimato tra azioni, schede e riquadri, mostra le scorciatoie e spiega l'azione selezionata.
+    screenshot:
+      scene: palette
+      alt: La tavolozza dei comandi aperta sopra il terminale, con l'elenco delle azioni e le scorciatoie.
+    page: tabs-and-panes.md#tavolozza-dei-comandi
+  - id: themes
+    title: Come piace a te, senza modificare file
+    text: Una finestra delle impostazioni con ricerca, otto temi integrati, un editor dei temi e temi che seguono la modalità chiara o scura del sistema.
+    screenshot:
+      scene: settings
+      alt: La finestra delle impostazioni nella sezione dei temi, con l'editor dei temi.
+    page: themes.md
+  - id: command-blocks
+    title: Blocchi di comandi
+    text: Ogni comando e il suo output formano un blocco con il codice di uscita, l'ora di avvio e la durata. Selezionali, copiali (anche con i pulsanti del blocco sotto il puntatore), comprimili, contrassegnali, esportali e cerca al loro interno.
+    screenshot:
+      scene: command-blocks
+      alt: 'Blocchi di comandi, uno con segnalibro, e i risultati di una ricerca nella cronologia.'
+    page: command-blocks.md
+  - id: prompt-editor
+    title: Un prompt che funziona come un editor
+    text: Fai clic per spostare il cursore, seleziona con il mouse o con Maiusc e le frecce e usa le scorciatoie di un editor di testo.
+    screenshot:
+      scene: prompt-editor
+      alt: 'Un comando di più righe al prompt, con una parte selezionata.'
+    page: input-editor.md
+  - id: tabs-and-panes
+    title: Schede e riquadri
+    text: Trascina i riquadri per riorganizzarli, ingrandiscine uno o scrivi in più riquadri contemporaneamente.
+    screenshot:
+      scene: tabs-and-panes
+      alt: 'Una finestra con tre schede, la prima divisa in tre riquadri.'
+    page: tabs-and-panes.md
+  - id: persistence
+    title: Programmi che sopravvivono alla finestra
+    text: Chiudi la finestra o lascia che vada in crash, l'avvio successivo la riapre con le schermate, la cronologia e i blocchi di comandi.
+    screenshot:
+      scene: persistence
+      alt: 'La finestra di dialogo che chiede se tenere i programmi in background o fermarli.'
+    page: tabs-and-panes.md#chiusura-e-conferma
+  - id: ssh
+    title: Blocchi tramite SSH
+    text: Mantieni i blocchi di comandi e l'editor del prompt su un host remoto, senza installarvi nulla.
+    screenshot:
+      scene: ssh
+      alt: 'Blocchi di comandi di una shell su un host remoto, etichettati con il suo nome.'
+    page: command-blocks.md#sessioni-ssh
+  - id: profiles-and-layouts
+    title: Profili e disposizioni
+    text: Dai un nome al comando, alla directory e ai colori di un riquadro e apri un'intera disposizione di schede e riquadri con un clic.
+    screenshot:
+      scene: profiles-and-layouts
+      alt: 'Tre riquadri aperti da un layout, ciascuno con il colore di sfondo del suo profilo.'
+    page: profiles-and-layouts.md
+  - id: tmux
+    title: Sessioni tmux
+    text: Avvia tmux -CC e le finestre e i riquadri della sessione diventano schede e riquadri di Graphene.
+    screenshot:
+      scene: tmux
+      alt: 'Le finestre e i riquadri di una sessione tmux come schede e riquadri di Graphene.'
+    page: tmux.md
+  - id: remote-control
+    title: Controllo remoto
+    text: Apri schede, dividi riquadri, digita testo e leggi il loro output dalla riga di comando o da uno script.
+    screenshot:
+      scene: remote-control
+      alt: 'graphene ctl divide un riquadro ed elenca i riquadri della finestra.'
+    page: remote-control.md
+  - id: assistant
+    title: Un assistente IA, se lo vuoi
+    text: Disattivato per impostazione predefinita. Chiedi al modello che preferisci dei tuoi comandi; ciò che va a un fornitore remoto è mostrato in anteprima con i segreti mascherati.
+    screenshot:
+      scene: assistant
+      alt: 'Il pannello dell’assistente spiega un comando fallito e ne propone uno.'
+    page: assistant.md

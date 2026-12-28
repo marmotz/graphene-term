@@ -8,6 +8,8 @@ La sección **Snippets** de la [pestaña de ajustes](configuration.md#pestaña-d
 crea y edita los archivos de [snippets](snippets.md), sin escribir TOML a mano. Ábrala
 con `Ctrl+,` y haga clic en **Snippets** en la barra lateral.
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 - [La ubicación](#la-ubicación)
 - [Añadir ubicaciones](#añadir-ubicaciones)
 - [Categorías y snippets](#categorías-y-snippets)

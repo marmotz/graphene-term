@@ -18,6 +18,7 @@
 
 mod control;
 mod handoff;
+mod moves;
 mod pty;
 mod registry;
 mod replays;
@@ -39,6 +40,7 @@ use uuid::Uuid;
 
 use self::control::{Relays, Role};
 use self::handoff::{Header, KeptState, PaneState, WindowState};
+use self::moves::Moving;
 use self::pty::{PanePty, pty_size};
 use self::registry::{ClientId, Registry, Window};
 use self::replays::Replays;
@@ -434,6 +436,8 @@ struct Server {
     replays: Replays,
     /// What the events told to `graphene ctl watch` are drawn from.
     watched: Watched,
+    /// The windows of panes being moved (see [`moves`]).
+    moving: Moving,
     next_client: u64,
     next_pane: u64,
     started: Instant,
@@ -463,6 +467,7 @@ impl Server {
             relays: Relays::default(),
             replays: Replays::default(),
             watched: Watched::default(),
+            moving: Moving::default(),
             next_client: 0,
             next_pane: 0,
             started: Instant::now(),
@@ -543,7 +548,8 @@ impl Server {
 
     fn run(mut self) -> io::Result<()> {
         loop {
-            self.tray.update(self.registry.detached_count());
+            let shown = self.detached_to_show(Instant::now());
+            self.tray.update(shown);
             if self.idle() {
                 // A window may have connected right before: serve it rather than leave
                 // it with a closed socket.
@@ -622,6 +628,7 @@ impl Server {
             .into_iter()
             .chain(self.relays.timeout(now))
             .chain(self.replays.timeout(now))
+            .chain(self.moving.timeout(now))
             .min()
             // Rounded up, not to wake right before the deadline.
             .map_or(-1, |wait| {
@@ -760,6 +767,7 @@ impl Server {
         self.registry.client_of_pane(pane) == Some(client)
     }
 
+    #[expect(clippy::too_many_lines, reason = "one arm per protocol message")]
     fn handle(&mut self, id: ClientId, message: ClientMessage) {
         let greeted = self.clients.get(&id).is_some_and(|client| client.greeted);
         if !greeted {
@@ -816,28 +824,8 @@ impl Server {
                         .get(window)
                         .map(|window| (window.uuid, window.panes.clone()))
                         .unwrap_or_default();
-                    // Each pane answers with the size its PTY holds, the size its
-                    // recorded output belongs to. A pane gone from the map, or whose
-                    // size cannot be read, answers with the default: an unknown size.
-                    let panes = panes
-                        .into_iter()
-                        .map(|pane| {
-                            let running = self.panes.get(&pane);
-                            let size = match running.map(|pane| pane.pty.size()) {
-                                Some(Ok(winsize)) => pty_size(winsize),
-                                Some(Err(error)) => {
-                                    log::debug!("cannot read the size of pane {}: {error}", pane.0);
-                                    PtySize::default()
-                                }
-                                None => PtySize::default(),
-                            };
-                            AttachedPane {
-                                pane,
-                                uuid: running.map(|pane| pane.uuid).unwrap_or_default(),
-                                size,
-                            }
-                        })
-                        .collect::<Vec<_>>();
+                    let panes = self.attached_panes(&panes);
+                    let moved: Vec<_> = panes.iter().map(|pane| pane.pane).collect();
                     self.send(
                         id,
                         &ServerMessage::Attached {
@@ -845,7 +833,7 @@ impl Server {
                             result: Ok(AttachedWindow { uuid, panes }),
                         },
                     );
-                    self.replay(id, window);
+                    self.replay(id, &moved);
                 }
                 Err(error) => {
                     log::warn!("cannot attach window {}: {error:?}", window.0);
@@ -939,11 +927,24 @@ impl Server {
                     .and_then(|pane| pane.pty.current_dir());
                 self.send(id, &ServerMessage::Cwd { request, path });
             }
-            ClientMessage::Control(request) => self.control(id, request),
+            ClientMessage::Control(request) => {
+                self.control(id, request);
+                // At once: what waits for no window must not be resolved after the next
+                // message, which may attach the window it applies to.
+                self.settle_controls(Instant::now());
+            }
             ClientMessage::CommandDone { request, result } => {
                 self.command_done(id, request, result);
             }
             ClientMessage::Event(event) => self.window_event(id, event),
+            ClientMessage::MovePanes { panes, layout, to } => {
+                self.move_panes(id, &panes, layout, to);
+            }
+            ClientMessage::Merge { window } => self.merge(id, window),
+            ClientMessage::ListWindows => {
+                let windows = self.other_windows(id);
+                self.send(id, &ServerMessage::OtherWindows { windows });
+            }
             ClientMessage::Upgrade { exe } => self.upgrade(id, &exe),
         }
     }
@@ -1110,19 +1111,39 @@ impl Server {
         self.window_started(id, started);
     }
 
-    /// Sends the journal of each pane of `window` to `id`, which just attached. The
-    /// output that follows goes out after it, with no gap: both are queued in order.
-    fn replay(&mut self, id: ClientId, window: WindowId) {
-        let panes = self
-            .registry
-            .get(window)
-            .map(|window| window.panes.clone())
-            .unwrap_or_default();
+    /// What a window is told of each of `panes` it takes: the size its PTY holds, the
+    /// size its recorded output belongs to. A pane gone from the map, or whose size
+    /// cannot be read, answers with the default: an unknown size.
+    fn attached_panes(&self, panes: &[ServerPaneId]) -> Vec<AttachedPane> {
+        panes
+            .iter()
+            .map(|&pane| {
+                let running = self.panes.get(&pane);
+                let size = match running.map(|pane| pane.pty.size()) {
+                    Some(Ok(winsize)) => pty_size(winsize),
+                    Some(Err(error)) => {
+                        log::debug!("cannot read the size of pane {}: {error}", pane.0);
+                        PtySize::default()
+                    }
+                    None => PtySize::default(),
+                };
+                AttachedPane {
+                    pane,
+                    uuid: running.map(|pane| pane.uuid).unwrap_or_default(),
+                    size,
+                }
+            })
+            .collect()
+    }
+
+    /// Sends the journal of each of `panes` to `id`, which just took them. The output
+    /// that follows goes out after it, with no gap: both are queued in order.
+    fn replay(&mut self, id: ClientId, panes: &[ServerPaneId]) {
         let reads_kept = self
             .clients
             .get(&id)
             .is_some_and(|client| client.handoff_format >= KEEP_HANDOFF_FORMAT);
-        for pane in panes {
+        for &pane in panes {
             let kept: Vec<Segment> = self
                 .panes
                 .get(&pane)
@@ -1288,138 +1309,4 @@ impl Server {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn exit_codes_come_from_normal_exits_only() {
-        // `waitpid` statuses: exit code in the second byte, signal in the low bits.
-        assert_eq!(exit_code(3 << 8), Some(3));
-        assert_eq!(exit_code(0), Some(0));
-        assert_eq!(exit_code(libc::SIGHUP), None);
-    }
-
-    #[test]
-    fn the_socket_and_the_lock_live_in_the_runtime_folder() {
-        let dir = Path::new("/run/user/1000/graphene");
-        assert_eq!(socket_path(dir), dir.join("mux.sock"));
-        assert_eq!(lock_path(dir), dir.join("mux.lock"));
-    }
-
-    /// A client and the window at the other end of its socket.
-    fn client_and_window() -> (Client, UnixStream) {
-        let (stream, window) = UnixStream::pair().unwrap();
-        stream.set_nonblocking(true).unwrap();
-        (Client::new(stream), window)
-    }
-
-    /// An input message whose frame takes about 1 KiB.
-    fn input(byte: u8) -> ClientMessage {
-        ClientMessage::Input {
-            pane: ServerPaneId(1),
-            bytes: vec![byte; 1024],
-        }
-    }
-
-    fn output() -> ServerMessage {
-        ServerMessage::Output {
-            pane: ServerPaneId(1),
-            bytes: b"output".to_vec(),
-        }
-    }
-
-    /// Checks that `client`, whose window left after it sent `sent`, gives up on its
-    /// output but still reads every message before it closes.
-    fn assert_reads_all_then_closes(mut client: Client, sent: &[ClientMessage]) {
-        // The write may be accepted for a while: macOS refuses it only once the socket is
-        // closed, not shut down, and a process that another test starts holds a copy of
-        // the socket until its `exec`.
-        let deadline = Instant::now() + Duration::from_secs(10);
-        while !client.output_closed && !client.closed {
-            assert!(Instant::now() < deadline, "the output is still accepted");
-            client.send(&output());
-            client.flush();
-            std::thread::sleep(Duration::from_millis(1));
-        }
-        assert!(!client.closed, "closed before the last messages were read");
-        assert!(client.out.is_empty());
-
-        client.send(&output());
-        assert!(
-            client.out.is_empty(),
-            "output queued for a window that left"
-        );
-
-        let mut received = Vec::new();
-        let mut buf = [0u8; 512];
-        while !client.closed {
-            let pending = client.decoder.pending();
-            client.read(&mut buf);
-            assert!(
-                client.closed || client.decoder.pending() > pending,
-                "nothing read, and the client is still open"
-            );
-            while let Some(frame) = client.decoder.next_frame().unwrap() {
-                received.push(ClientMessage::from_frame(&frame).unwrap());
-            }
-        }
-        assert_eq!(received, sent);
-    }
-
-    #[test]
-    fn a_turn_reads_no_more_than_its_buffer_from_a_window() {
-        let (mut client, mut window) = client_and_window();
-        window.write_all(&[0; 4096]).unwrap();
-
-        let mut buf = [0u8; 1024];
-        client.read(&mut buf);
-        assert_eq!(client.decoder.pending(), 1024);
-        client.read(&mut buf);
-        assert_eq!(client.decoder.pending(), 2048);
-        assert!(!client.closed);
-    }
-
-    #[test]
-    fn a_window_with_nothing_to_read_stays_open() {
-        let (mut client, _window) = client_and_window();
-        client.read(&mut [0u8; 1024]);
-        assert_eq!(client.decoder.pending(), 0);
-        assert!(!client.closed);
-    }
-
-    #[test]
-    fn the_last_messages_of_a_window_that_left_are_read() {
-        let (client, mut window) = client_and_window();
-        let sent = [input(b'a'), input(b'b'), ClientMessage::CloseWindow];
-        for message in &sent {
-            window.write_all(&message.to_frame().to_bytes()).unwrap();
-        }
-        // As `Connection` does.
-        window.shutdown(std::net::Shutdown::Both).unwrap();
-        drop(window);
-        assert_reads_all_then_closes(client, &sent);
-    }
-
-    /// Linux reports a reset, not a broken pipe, when the window left output unread.
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn the_last_messages_of_a_window_that_left_output_unread_are_read() {
-        let (mut client, mut window) = client_and_window();
-        client.send(&output());
-        client.flush();
-        let sent = [input(b'a'), input(b'b'), ClientMessage::CloseWindow];
-        for message in &sent {
-            window.write_all(&message.to_frame().to_bytes()).unwrap();
-        }
-        drop(window);
-        // A process that another test starts holds a copy of the socket until its `exec`.
-        let mut hang_up = libc::pollfd {
-            fd: client.stream.as_raw_fd(),
-            events: 0,
-            revents: 0,
-        };
-        // SAFETY: `hang_up` is one valid entry.
-        assert_eq!(unsafe { libc::poll(&mut hang_up, 1, 10_000) }, 1);
-        assert_reads_all_then_closes(client, &sent);
-    }
-}
+mod tests;

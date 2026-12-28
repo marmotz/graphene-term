@@ -5,6 +5,8 @@
 Graphene est un terminal rapide qui garde vos commandes en ordre. Voici ses fonctions
 clés, en deux minutes de lecture : cliquez sur un nom pour en savoir plus.
 
+Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
+
 ## Trouver son chemin
 
 - [**Palette de commandes**](tabs-and-panes.md#palette-de-commandes) `Ctrl+Shift+P` :

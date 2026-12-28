@@ -1,0 +1,22 @@
+type = "feature"
+guide = "selection-and-clipboard.md#pasting"
+
+en = """
+When control characters are removed from a paste, a small notice in the bottom right corner of the panes says so; it closes after 5 seconds or on click.
+"""
+
+fr = """
+Quand des caractères de contrôle sont retirés d'un collage, un petit encart en bas à droite des panneaux le signale ; il se ferme au bout de 5 secondes ou d'un clic.
+"""
+
+es = """
+Cuando se eliminan caracteres de control de un pegado, un pequeño aviso en la esquina inferior derecha de los paneles lo indica; se cierra a los 5 segundos o con un clic.
+"""
+
+de = """
+Werden Steuerzeichen aus eingefügtem Text entfernt, weist ein kleiner Hinweis unten rechts in den Bereichen darauf hin; er schließt sich nach 5 Sekunden oder per Klick.
+"""
+
+it = """
+Quando dei caratteri di controllo vengono rimossi da un testo incollato, un piccolo avviso in basso a destra dei riquadri lo segnala; si chiude dopo 5 secondi o con un clic.
+"""

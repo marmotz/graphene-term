@@ -8,6 +8,8 @@ Ein Design legt die Farben des Terminals (Text, Hintergrund, Cursor, Auswahl, di
 ANSI-Farben) und der Oberfläche von Graphene (Tableiste, Bereichsränder, Befehlspalette,
 Hinweise) fest.
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 - [Ein Design wählen](#ein-design-wählen)
 - [Integrierte Designs](#integrierte-designs)
 - [Dem hellen/dunklen Modus des Systems folgen](#dem-hellendunklen-modus-des-systems-folgen)
@@ -89,7 +91,7 @@ Der Dateiname ohne `.toml` ist der Name des Designs: `themes/my-theme.toml` wird
 - Eine Design-Datei braucht nur die Farben, die sie ändert: Jede fehlende Farbe kommt
   aus `graphene-night`.
 - Das Speichern der Datei des verwendeten Designs wendet es sofort an.
-- Eine ungültige Farbe oder ein unbekannter Schlüssel wird im Fehlerhinweis gemeldet und
+- Eine ungültige Farbe oder ein unbekannter Schlüssel wird im Hinweis gemeldet und
   ignoriert; ein Name, der zu keinem Design passt, fällt auf `graphene-night` zurück.
 
 Um ein Design zu erstellen oder zu ändern, ohne seine Datei von Hand zu bearbeiten,
@@ -164,7 +166,7 @@ white = "#f2f4f8"
 
 [ui]
 tab_bar_background = "#0f1115"
-tab_active_background = "#1c1f26"
+tab_active_background = "#2a2e38"
 tab_active_text = "#d7dae0"
 tab_inactive_text = "#7f8590"
 pane_border = "#2a2e37"

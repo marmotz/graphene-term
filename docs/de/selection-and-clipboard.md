@@ -4,28 +4,31 @@
 
 # Auswahl und Zwischenablage
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 - [Mit der Maus auswählen](#mit-der-maus-auswählen)
 - [Kopieren](#kopieren)
 - [Was kopiert wird](#was-kopiert-wird)
 - [Einfügen](#einfügen)
+- [Dateien ablegen](#dateien-ablegen)
 - [Wenn ein Programm die Maus verwendet](#wenn-ein-programm-die-maus-verwendet)
 
 ## Mit der Maus auswählen
 
-| Aktion                           | Mit                                          |
-|----------------------------------|----------------------------------------------|
-| Text auswählen                   | Mit links ziehen                             |
-| Ein Wort auswählen               | Doppelklick                                  |
-| Eine ganze Zeile auswählen       | Dreifachklick                                |
-| Ein Rechteck (Spalten) auswählen | `Ctrl` + mit links ziehen                    |
-| Die Auswahl erweitern            | `Shift` + Linksklick                         |
+| Aktion                           | Mit                                              |
+|----------------------------------|--------------------------------------------------|
+| Text auswählen                   | Mit links ziehen                                 |
+| Ein Wort auswählen               | Doppelklick                                      |
+| Eine ganze Zeile auswählen       | Dreifachklick                                    |
+| Ein Rechteck (Spalten) auswählen | `Ctrl` + mit links ziehen (`Option` unter macOS) |
+| Die Auswahl erweitern            | `Shift` + Linksklick                             |
 
 - Ziehen über den oberen oder unteren Rand eines Bereichs hinaus scrollt ihn.
 - Was bei einem Doppelklick als Wort gilt, legt `word_separators` in der
   [Konfiguration](configuration.md#selection) fest. Standardmäßig ist eine URL oder ein
   `host:port` ein Wort.
 - Um einen ganzen [Befehlsblock](command-blocks.md#einen-block-auswählen) auszuwählen,
-  klicken Sie auf seinen Statusbalken; `Shift` oder `Ctrl` + Klick wählt mehrere aus.
+  klicken Sie auf seinen Statusbalken; `Shift` oder `Ctrl` + Klick (`Cmd` unter macOS) wählt mehrere aus.
 - Die Auswahl bleibt, solange das Programm denselben Text neu zeichnet; sie wird
   aufgehoben, wenn Sie tippen, wenn Sie einfügen oder wenn sich der ausgewählte Text
   ändert.
@@ -53,6 +56,30 @@ Bei ausgewähltem Text erstellt **Trigger erstellen**, unter **Kopieren** im
 Rechtsklickmenü, einen [Trigger](triggers.md#einen-trigger-aus-einer-auswahl-erstellen),
 der nach dessen erster Zeile sucht.
 
+### Programme, die Text kopieren
+
+Ein Programm kann in die Zwischenablage schreiben (OSC 52): So kopieren Neovim oder tmux,
+auch über SSH. Das darf nur das Programm des aktiven Bereichs eines Fensters mit dem Fokus:
+Sonst wird nichts geschrieben. Das Lesen der Zwischenablage auf diesem Weg wird immer
+abgelehnt.
+
+**Schreiben in die Zwischenablage durch Programme** im Abschnitt **Auswahl** der
+Einstellungen (`clipboard.program_write` in der
+[Konfiguration](configuration.md#clipboard)) legt fest, was geschieht:
+
+| Wert                    | Wirkung |
+|-------------------------|---------|
+| **Erlauben** (Standard) | Der Text wird kopiert |
+| **Fragen**              | Ein Dialog zeigt den Text und wartet auf Ihre Zustimmung |
+| **Ablehnen**            | Nichts wird kopiert, ohne Meldung |
+
+Eine kleine Meldung unten rechts in den Bereichen zeigt jeden kopierten Text und jedes
+abgelehnte Schreiben an, außer bei **Ablehnen**. Der Dialog wird wie der vor dem
+[Einfügen mehrerer Zeilen](#mehrere-zeilen-einfügen) bedient: **Abbrechen** ist beim Öffnen
+hervorgehoben. Er zeigt die ersten acht Zeilen, Steuerzeichen und unsichtbare Zeichen als
+`<U+001B>` geschrieben. Solange ein Dialog oder ein Menü offen ist, wird ein Schreiben, das
+bestätigt werden müsste, abgelehnt.
+
 ## Was kopiert wird
 
 Kopierter Text wird bereinigt, damit er sich gut einfügen lässt:
@@ -77,6 +104,53 @@ Wenn das Programm es verlangt (die meisten Shells und Editoren tun das), wird de
 eingefügte Text als Einfügung markiert ("bracketed paste"), damit das Programm
 eingefügte Zeilen nicht einzeln ausführt.
 
+Steuerzeichen werden aus dem eingefügten Text entfernt, außer Tabulatoren und
+Zeilenumbrüchen, damit das Programm nie einen Teil davon als Tastendruck auffasst. Werden welche
+entfernt, weist ein kleiner Hinweis unten rechts in den Bereichen darauf hin; er schließt
+sich nach 5 Sekunden oder wenn du darauf klickst.
+
+### Mehrere Zeilen einfügen
+
+Ein Programm, das Einfügungen nicht schützt, führt jede eingefügte Zeile sofort beim
+Eintreffen aus. Enthält der einzufügende Text einen Zeilenumbruch, auch nur einen am Ende,
+und würde ein solches Programm ihn erhalten, fragt Graphene zuerst nach: Der Dialog zeigt
+die ersten acht Zeilen und zählt die übrigen. Das betrifft die Zwischenablage, die primäre
+Auswahl und **Einfügen** der [Hints](hints.md#das-aktionsmenü); Snippets und die Befehle
+des [Assistenten](assistant.md) sind nicht betroffen.
+
+| Taste                             | Im Dialog                            |
+|-----------------------------------|--------------------------------------|
+| `Eingabetaste`                    | Drückt die hervorgehobene Schaltfläche |
+| `Tab`, `Umschalt+Tab`, Pfeiltasten | Verschieben die Hervorhebung         |
+| `Esc`                             | Bricht ab                            |
+| `Leertaste`                       | Markiert **Nicht mehr fragen**       |
+
+Beim Öffnen ist **Abbrechen** hervorgehoben, die `Eingabetaste` allein fügt also nichts
+ein: Klicke auf **Einfügen** oder gehe zuerst dorthin. Während die
+[Broadcast](tabs-and-panes.md#broadcast) läuft, gilt ein Dialog für alle Bereiche.
+**Nicht mehr fragen** wirkt, wenn du einfügst; **Mehrzeiliges Einfügen bestätigen** im
+Abschnitt **Auswahl** der Einstellungen (`clipboard.confirm_paste` in der
+[Konfiguration](configuration.md#clipboard)) stellt die Nachfrage wieder her.
+
+## Dateien ablegen
+
+Legen Sie eine Datei oder einen Ordner auf dem Fenster ab, um den Pfad dort einzufügen, wo
+Sie gerade tippen. Der Pfad wird eingefügt, bei Bedarf für die Shell maskiert und von
+einem Leerzeichen gefolgt: Nichts wird ausgeführt, bevor Sie `Enter` drücken. Mehrere
+Dateien ergeben ihre Pfade nacheinander.
+
+- Der Pfad geht an dieselben Bereiche wie eine Einfügung: den aktiven Bereich oder alle
+  Bereiche des Tabs, solange die Eingabe per [Broadcast](tabs-and-panes.md#broadcast)
+  verteilt wird.
+- In einer `ssh`-Sitzung ist es weiterhin der Pfad Ihres Rechners, den `scp` nutzen kann.
+- Solange das [Panel des Assistenten](assistant.md#bilder) die Tastatur hat, wird die
+  Datei stattdessen an die Frage angehängt.
+- Das Ablegen wird ignoriert, solange ein Dialog, ein Menü, die Befehlspalette, die
+  Einstellungen, das Exportfenster, die Suchleiste oder der Filter einer Ansicht die
+  Tastatur hat.
+- Eine Datei, deren Name ein Steuerzeichen (etwa einen Zeilenumbruch) enthält oder kein
+  gültiges UTF-8 ist, wird nicht eingefügt; die anderen schon.
+
 ## Wenn ein Programm die Maus verwendet
 
 Einige Programme (`vim`, `htop`, `tmux`, `mc`...) verwenden die Maus selbst. In ihrem
@@ -85,8 +159,8 @@ Bildschirm gehen Klicks, Ziehen und das Mausrad an das Programm, nicht an Graphe
 - Halten Sie `Shift` gedrückt, um trotzdem wie gewohnt auszuwählen, zu erweitern oder
   mit rechts zu klicken.
 - Um dort einen [Link](images-and-links.md#anklickbare-links) zu öffnen, klicken Sie
-  ihn mit `Ctrl` + Klick an.
-- `Ctrl` + Mausrad ändert immer die Schriftgröße des Bereichs, es geht nie an das
+  ihn mit `Ctrl` + Klick (`Cmd` unter macOS) an.
+- `Ctrl` + Mausrad (`Cmd` unter macOS) ändert immer die Schriftgröße des Bereichs, es geht nie an das
   Programm.
 - In einem Vollbildprogramm, das die Maus nicht verwendet (`less`, `man`...), scrollt
   das Mausrad das Programm, indem es ihm Pfeiltasten sendet.

@@ -5,6 +5,8 @@
 The hint mode labels the URLs, file paths, identifiers and numbers shown on screen, so that you can
 copy, open or insert one without the mouse.
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 ## Entering the mode
 
 Press `Ctrl+Shift+Space`, or choose **Label the targets on screen** in the
@@ -42,6 +44,11 @@ The colors of the mode are set by the
 
 `Enter` copies. The arrows move in the menu, and `Escape` goes back to the labels.
 
+**Insert** pastes nothing when the text holds [hidden characters](snippets.md#hidden-characters),
+which a program may have printed to make it read differently: a banner says so and shows the
+part concerned, and `×` closes it. **Copy** is not concerned.
+A text of several lines may be [confirmed first](selection-and-clipboard.md#pasting-several-lines).
+
 ## Selecting several targets
 
 A typed target turns green at once, and its menu opens under it. Type a label, then `Space` in the menu (or its **Check** entry): the menu closes, the target
@@ -69,5 +76,6 @@ Only the lines on screen are searched, folded output excluded.
 
 Paths are detected like the [clickable file paths](images-and-links.md#file-paths): only
 files that exist are labelled, none in a remote session or on the command being typed,
-and **Open** opens them as a click does, at their line. The labels wait for the disk at
+and **Open** opens them as a click does, at their line. Links which
+[ask before opening](images-and-links.md#clickable-links) are gathered in a single box. The labels wait for the disk at
 most 150 ms: past that, they are shown without the paths not checked yet.

@@ -9,6 +9,8 @@ Graphene funciona sin ninguna configuración. Para cambiarla, use la
 configuración a mano: ambos escriben el mismo archivo, y cada cambio se aplica al
 instante a la ventana abierta.
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 - [Ubicación de los archivos](#ubicación-de-los-archivos)
 - [El archivo de configuración](#el-archivo-de-configuración)
 - [Recarga en vivo y errores](#recarga-en-vivo-y-errores)
@@ -75,13 +77,21 @@ archivo cuando el destino cambia. Lo mismo ocurre con los archivos de tema, shad
 perfil, disposición y snippets.
 
 Un error en el archivo no detiene Graphene. Un aviso arriba de la ventana describe cada
-problema (haga clic en él para ocultarlo):
+problema (haga clic en él para ocultarlo; véase más abajo cuando los únicos problemas son
+ajustes desconocidos):
 
 - un ajuste con un valor no válido conserva su valor por defecto, o su valor anterior
   cuando el archivo se recarga;
 - un número fuera de rango se devuelve al rango;
 - un ajuste desconocido se ignora;
 - un error de sintaxis TOML hace ignorar todo el archivo hasta que se corrija.
+
+Cuando los únicos problemas son ajustes desconocidos, el aviso toma en su lugar los
+colores neutros de la paleta de comandos: indica que el ajuste se ignora y ofrece
+**Ver**, que abre la [pestaña de ajustes](#pestaña-de-ajustes), donde puede
+[eliminarlo](#eliminar-los-ajustes-desconocidos), y **×**, que oculta el aviso. Un clic
+en otra parte del aviso no hace nada. Vuelve en cada arranque mientras el ajuste siga en
+su archivo. Un ajuste desconocido en un archivo de disposición conserva el aviso de error.
 
 El aviso y la pestaña de ajustes escriben estos errores en el idioma de la interfaz
 (`language`). El detalle de un error de sintaxis TOML y el texto de un error del sistema
@@ -93,17 +103,42 @@ traducido.
 Los ajustes son la primera pestaña de la ventana, el icono de controles deslizantes al
 principio de la barra de pestañas. Muéstrela con un clic en el icono, `Ctrl+,`,
 **Ajustes** en la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos), o el menú
-del clic derecho; salga con un clic en otra pestaña o con `Escape`. Nunca se cierra. Cada cambio
-se escribe al instante en `config.toml`, o en `keybindings.toml` para los atajos de
-teclado, conservando los comentarios de los archivos, y luego se aplica como una edición
-a mano.
+del clic derecho; salga con un clic en otra pestaña, con `Escape` o con un
+[atajo de pestañas](tabs-and-panes.md#pestañas). Cada cambio se escribe al instante en
+`config.toml`, o en `keybindings.toml` para los atajos de teclado, conservando los
+comentarios de los archivos, y luego se aplica como una edición a mano.
+
+Desde la pestaña de ajustes, los atajos de pestañas funcionan como desde un terminal:
+
+| Atajo de | Desde la pestaña de ajustes |
+|---|---|
+| Ir a la pestaña 1 a 9 | Muestra esa pestaña de terminal; nada si no existe |
+| Pestaña siguiente / anterior | Muestra la primera / última pestaña de terminal |
+| Pestaña nueva | Abre una pestaña y la muestra |
+| Cerrar la pestaña | Sale de los ajustes, sin cerrar ningún terminal |
+| Mover la pestaña a la izquierda, a la derecha | No hace nada |
+| Paleta de comandos | Abre la paleta sobre los ajustes (véase más abajo) |
+
+Mientras un campo de texto tiene el teclado, las teclas que escriben o editan su texto se
+quedan en él, aunque sean un atajo de pestañas: las teclas sin `Ctrl`, `Alt` ni `Super`
+salvo las teclas de función, `Ctrl` o `Super` con `A`, `C`, `X`, `V`, `Z` o `Y`, y
+`Ctrl`, `Alt` o `Super` con las flechas, `Home`, `End`, `Retroceso` o `Supr`. Mientras se
+captura un atajo, todas las teclas van a la captura. Los demás atajos (paneles, copia,
+desplazamiento) no hacen nada en la pestaña de ajustes.
+
+En la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos) abierta desde los
+ajustes, una entrada dirigida al terminal (una acción como **Pegar** o **Dividir a la
+derecha**, un panel, un snippet, una disposición, un perfil o un modo) sale de los ajustes
+y luego se ejecuta. Las acciones de pestañas hacen lo mismo que sus atajos; pestaña
+siguiente y anterior se ofrecen aunque solo haya una pestaña de terminal, y mover la
+pestaña no se ofrece.
 
 La barra lateral presenta las secciones por grupos:
 
 | Grupo | Secciones |
 |---|---|
 | Apariencia | **Tema**, **Fuente**, **Cursor**, **Efectos**, **Ventana**, **Pestañas** |
-| Terminal | **Historial**, **Selección**, **Enlaces**, **Hints**, **Notificaciones** |
+| Terminal | **Historial**, **Bloques**, **Selección**, **Enlaces**, **Hints**, **Notificaciones** |
 | Teclado y automatización | **Teclado**, **Snippets**, **Disparadores**, **Quick terminal** |
 | Sesiones | **Perfiles**, **Diseños**, **SSH** |
 | Aplicación | **Idioma**, **Actualizaciones**, **Ayuda** |
@@ -137,7 +172,7 @@ de los atajos y los grupos y modos desplegados tal como los dejó, y las carpeta
 plegadas siguen plegadas. Cada ventana conserva su propia posición hasta que se cierra.
 
 - Los ajustes se muestran en recuadros. **Ventana**, **Cursor**, **Notificaciones** y
-  **Quick terminal** tienen varios, con títulos.
+  **Quick terminal** tienen varios, con títulos, igual que **Selección**.
 - El efecto del cursor está también en **Cursor**, y el efecto de ventana y su zona
   también en **Ventana**: son los mismos ajustes que en **Efectos**.
 - Bajo cada ajuste, una línea corta dice qué hace y da su valor predeterminado. **Más
@@ -164,7 +199,8 @@ plegadas siguen plegadas. Cada ventana conserva su propia posición hasta que se
   nombran en su propio idioma (**Français (Canada)**), sea cual sea el idioma de la
   interfaz.
 - Los problemas del archivo se muestran bajo el ajuste afectado; los ajustes
-  desconocidos se listan arriba.
+  desconocidos se listan arriba, cada uno con su archivo, su línea y un botón
+  **Eliminar** (consulte [Eliminar los ajustes desconocidos](#eliminar-los-ajustes-desconocidos)).
 - Mientras un archivo tiene un error de sintaxis, la pestaña lo muestra y bloquea lo que
   depende de ese archivo (la lista de atajos de teclado para `keybindings.toml`, los demás
   ajustes, incluidos los de la sección **Teclado**, para `config.toml`) hasta que corrija el archivo a mano.
@@ -172,8 +208,13 @@ plegadas siguen plegadas. Cada ventana conserva su propia posición hasta que se
 ## Eliminar los ajustes desconocidos
 
 Los ajustes que Graphene no conoce (una errata, o un ajuste de una versión antigua) se
-ignoran y se conservan en el archivo. Esto abarca `config.toml` y `keybindings.toml`.
-Para listarlos y eliminarlos:
+ignoran y se conservan en el archivo hasta que los elimine.
+
+La [pestaña de ajustes](#pestaña-de-ajustes) lista los de `config.toml`,
+`keybindings.toml`, `triggers.toml`, el tema en uso y sus perfiles. **Eliminar** quita
+uno de su archivo al instante, conservando los comentarios y el formato del resto.
+
+La línea de comandos los elimina todos a la vez de `config.toml` y `keybindings.toml`:
 
 ```bash
 graphene --prune-config
@@ -231,6 +272,17 @@ Esta es la lista completa. Los valores mostrados son los de por defecto.
 |---------|-------------|-------------------------------------------------|
 | `lines` | `10000` | Número de líneas de historial que se conservan, hasta 100000. Los bloques marcados tienen un segundo límite del mismo tamaño (vea [Marcadores](command-blocks.md#marcadores)). |
 
+### `[blocks]`
+
+| Ajuste           | Por defecto | Valores                                                     |
+|------------------|-------------|-------------------------------------------------------------|
+| `show_duration`  | `true`      | `true` o `false`. Muestra cuánto duró o cuánto lleva un comando, desde 1 s, en la [línea de cabecera](command-blocks.md#línea-de-cabecera) de su bloque. |
+| `show_exit_code` | `true`      | `true` o `false`. Muestra allí el código de salida de un comando fallido. |
+| `show_start_time` | `true`      | `true` o `false`. Muestra allí cuándo empezó un comando, con la fecha si no fue hoy. |
+| `copy_command_button` | `true` | `true` o `false`. Muestra en la línea de cabecera del bloque bajo el puntero un botón que copia el comando. |
+| `copy_output_button` | `true` | `true` o `false`. Muestra allí un botón que copia la salida; no aparece mientras el comando se ejecuta. |
+| `menu_button` | `true` | `true` o `false`. Muestra allí un botón que abre el menú del bloque. Con los seis desactivados, los bloques no tienen línea de cabecera. |
+
 ### `[cursor]`
 
 | Ajuste     | Por defecto | Valores                                                                             |
@@ -250,7 +302,7 @@ Esta es la lista completa. Los valores mostrados son los de por defecto.
 
 La ruta de un shader es relativa a la carpeta de configuración, y `~` representa su carpeta
 personal. Un nombre que no es un valor de la lista ni una ruta terminada en `.wgsl` se señala y
-equivale a `"off"`.
+el efecto conserva su valor anterior.
 
 Consulte [Efectos visuales](effects.md).
 
@@ -279,6 +331,13 @@ word_separators = ",│`|\"' ()[]{}<>\t"
 
 `:` no está en la lista, así que una URL o un `host:port` se selecciona entero con un
 doble clic.
+
+### `[clipboard]`
+
+| Ajuste | Por defecto | Valores |
+|---|---|---|
+| `program_write` | `"allow"` | `"allow"`, `"ask"` o `"deny"`: permitir, preguntar o rechazar que un programa copie texto. Véase [Programas que copian texto](selection-and-clipboard.md#programas-que-copian-texto). |
+| `confirm_paste` | `true` | `true` o `false`: preguntar antes de pegar varias líneas en un programa que ejecutaría cada una al momento. Véase [Pegar varias líneas](selection-and-clipboard.md#pegar-varias-líneas). |
 
 ### `[tabs]`
 
@@ -393,14 +452,14 @@ paneles.
 ### `[quick_terminal]`
 
 Un terminal que se desliza desde un borde de la pantalla y permanece residente entre dos
-usos. Disponible en macOS y en Linux con X11; con Wayland no se inicia y su sección de
-ajustes está deshabilitada. Consulte [Quick terminal](quick-terminal.md) para el comando
+usos. Disponible en macOS y en Linux, con X11 y, a través de XWayland, con Wayland; sin
+XWayland no se inicia y su sección de ajustes está deshabilitada. Consulte [Quick terminal](quick-terminal.md) para el comando
 que lo muestra.
 
 | Ajuste               | Por defecto | Valores                                                                                 |
 |----------------------|-------------|-----------------------------------------------------------------------------------------|
 | `enabled`            | `false`    | `true` o `false`. Permitir que Graphene inicie el quick terminal. Mientras es `false`, nunca se inicia y `graphene --quick-toggle` falla. Se aplica la próxima vez que Graphene se inicie. |
-| `hotkey`             | `""`       | Atajo global nativo que muestra u oculta el quick terminal, escrito como un [atajo de teclado](#atajos-de-teclado) (`"Ctrl+F12"`). Vacío: ninguno. |
+| `hotkey`             | `""`       | Atajo global nativo que muestra u oculta el quick terminal, escrito como un [atajo de teclado](#atajos-de-teclado) (`"Ctrl+F12"`). Vacío: ninguno. En Wayland, el escritorio pide confirmarlo y puede usar otra tecla: vea [Atajo global](quick-terminal.md#atajo-global). |
 | `edge`               | `"top"`    | Borde de la pantalla desde el que se desliza: `"top"`, `"bottom"`, `"left"` o `"right"`. |
 | `size`               | `40`       | Porcentaje de la pantalla, de 10 a 100: la altura para `top` y `bottom`, la anchura para `left` y `right`. La otra dimensión ocupa toda la pantalla. |
 | `screen`             | `"active"` | `"active"` (la pantalla bajo el cursor del ratón), `"primary"`, o el nombre de una pantalla. Un nombre que no corresponde a ninguna pantalla vuelve a `"active"`. |
@@ -432,7 +491,7 @@ Los snippets globales son los archivos `*.toml` de la carpeta `snippets` del dir
 |---------------|-------------|---------|
 | `integration` | `"cache"` | `"cache"`, `"ephemeral"`, `"ask"` u `"off"`: integración de shell de los hosts a los que se accede con `ssh`. `"cache"` copia los scripts una vez en el host, `"ephemeral"` los envía en cada conexión sin dejar ningún archivo, `"ask"` pregunta en la primera conexión, `"off"` es un `ssh` sin más. |
 
-`[ssh.hosts]` contiene las excepciones: una clave `"usuario@host"` o `"host"` por host, con uno de esos mismos valores. Primero se busca `usuario@host`, luego `host` y después `integration`. Un valor desconocido se señala: `integration` vale entonces `"cache"`, y una entrada de host se ignora. Consulte [Sesiones SSH](command-blocks.md#sesiones-ssh).
+`[ssh.hosts]` contiene las excepciones: una clave `"usuario@host"` o `"host"` por host, con uno de esos mismos valores. Primero se busca `usuario@host`, luego `host` y después `integration`. Un valor desconocido se señala: `integration` conserva entonces su valor anterior, y una entrada de host se ignora. Consulte [Sesiones SSH](command-blocks.md#sesiones-ssh).
 
 ```toml
 [ssh]
@@ -473,7 +532,7 @@ open = [
 |------------|----------------|---------|
 | `patterns` | `[]` | Sus propios objetivos, como tablas con un `name` y una `regex`. |
 
-`regex` usa la sintaxis de la búsqueda con expresiones regulares. Un patrón con el nombre vacío, una expresión no válida o que acepte un texto vacío se señala y se ignora; los demás se conservan. Un `alphabet` no válido se señala y se usa el predeterminado. Los cambios se aplican la próxima vez que se muestren las etiquetas.
+`regex` usa la sintaxis de la búsqueda con expresiones regulares. Un patrón con el nombre vacío, una expresión no válida o que acepte un texto vacío se señala y se ignora; los demás se conservan. Los cambios se aplican la próxima vez que se muestren las etiquetas.
 
 ```toml
 [hints]
@@ -482,7 +541,61 @@ patterns = [
 ]
 ```
 
-Las dos claves también se pueden editar en la sección **Hints** de los ajustes: las letras de las etiquetas y, después, una tabla con una fila por patrón. Una fila se escribe en cuanto tiene un nombre y una expresión válida. Editar la tabla reescribe la lista: se eliminan los comentarios que contiene y los patrones ignorados por no ser válidos.
+Los patrones también se pueden editar en la sección **Hints** de los ajustes, en una tabla con una fila por patrón. Una fila se escribe en cuanto tiene un nombre y una expresión válida. Editar la tabla reescribe la lista: se eliminan los comentarios que contiene y los patrones ignorados por no ser válidos.
+
+### `[ai]`
+
+| Ajuste | Predeterminado | Valores |
+|---|---|---|
+| `enabled` | `false` | `true` o `false`: el asistente de IA. |
+| `provider` | `""` | Proveedor predeterminado: el nombre de una tabla `[ai.providers.<nombre>]`. Vacío para el primero en orden alfabético. `"@last-used"` para el de la última petición enviada. Con `"@last-used"`, también se recuerda el modelo elegido. |
+
+Cada tabla `[ai.providers.<nombre>]` describe un proveedor. Su nombre solo admite letras sin acento, cifras, `-` y `_`.
+
+| Clave | Tipos | Valores |
+|---|---|---|
+| `type` | todos | `"claude-code"` o `"codex"` para el comando de ese nombre y su propia cuenta, `"openai"` o `"anthropic"` para una API con ese formato. Obligatorio. |
+| `model` | todos | Nombre del modelo. Obligatorio para una API; un comando tiene el suyo por defecto. |
+| `models` | todos | Modelos propuestos en el panel además de `model`: una tabla `[[ai.providers.<nombre>.models]]` cada uno, con `name` e `images` (`true` cuando el modelo lee imágenes, `false` de forma predeterminada). Ningún nombre repetido. |
+| `base_url` | API | Dirección de la API, en `https`. `http` solo se acepta hacia este equipo (`localhost`, `127.0.0.0/8`, `::1`). Sin ella, la API pública de OpenAI o de Anthropic. |
+| `api_key_env` | API | Nombre de la variable de entorno que contiene la clave de API. Sin ella, la clave viene del llavero del sistema. |
+| `auth` | API | Cabecera que lleva la clave: `"bearer"` (`Authorization: Bearer`) o `"x-api-key"`. Sin ella, `bearer` para `openai` y `x-api-key` para `anthropic`. |
+| `headers` | API | Tabla de cabeceras HTTP adicionales, enviadas en claro con cada petición. Una con el mismo nombre que una cabecera de Graphene la sustituye. `{session_id}` en un valor se sustituye por un identificador de la conversación. Se rechazan `content-type`, `content-length`, `host`, `connection` y `transfer-encoding`, así como `authorization`, `x-api-key`, `api-key` y `cookie`, cuyo valor es secreto y va en `secret_headers`. |
+| `secret_headers` | API | Nombres de las cabeceras HTTP cuyo valor es secreto, como `["authorization"]`. Los valores están en el llavero del sistema, escritos en los ajustes, nunca en este archivo. Una petición se detiene cuando falta uno. Con `authorization`, `x-api-key` o `api-key`, la clave de API es opcional. |
+| `command` | comando | Ruta del comando, cuando no está en el `PATH` de Graphene. |
+| `preview` | todos | `"auto"` (predeterminado) muestra el contenido antes de enviarlo a un proveedor remoto, `"always"` también a uno local. |
+
+Una clave de API nunca se escribe en este archivo: una clave `api_key` se señala y se ignora. Un proveedor con un valor no válido o sin una clave obligatoria se ignora por completo, o queda como estaba cuando se recarga el archivo.
+
+Estas claves también tienen sus controles en la sección **Asistente de IA** de los ajustes, que guarda una clave de API en el llavero del sistema y prueba un proveedor.
+
+En una API, la configuración también puede cargar la lista de modelos del servidor (`GET <base_url>/models`, o `<base_url>/v1/models` para `anthropic`), con la clave y las cabeceras de una solicitud.
+
+```toml
+[ai]
+enabled = true
+provider = "claude"
+
+[ai.providers.claude]
+type = "claude-code"
+
+[ai.providers.ollama]
+type = "openai"
+base_url = "http://localhost:11434/v1"
+model = "<model>"
+
+[ai.providers.work]
+type = "anthropic"
+model = "<model>"
+api_key_env = "ANTHROPIC_API_KEY"
+
+[[ai.providers.work.models]]
+name = "<model>"
+images = true
+
+[ai.providers.work.headers]
+x-session = "{session_id}"
+```
 
 ## Comprobación de actualizaciones
 

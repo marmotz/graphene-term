@@ -9,6 +9,7 @@ use std::sync::Arc;
 use cosmic_text::fontdb;
 use egui::{FontData, FontDefinitions, FontFamily, FontId, TextStyle};
 
+use crate::input::platform::Platform;
 use crate::renderer::UiFont;
 
 /// Name the palette's font is installed under in egui.
@@ -22,6 +23,13 @@ pub const ICONS: &str = "graphene-icons";
 /// Phosphor Regular (MIT, `assets/fonts/LICENSE-PHOSPHOR`), reduced to the glyphs used
 /// by `scripts/subset-icon-font.py`.
 const ICON_FONT: &[u8] = include_bytes!("../../../assets/fonts/phosphor-subset.ttf");
+
+/// Name the font of the Mac key symbols is installed under in egui.
+const SYMBOLS: &str = "graphene-symbols";
+/// JetBrains Mono Regular (OFL, `assets/fonts/LICENSE-JETBRAINS`), embedded on macOS for
+/// the symbols of the shortcuts (`⌃⌥⇧⌘` and the arrows), which egui's fonts lack.
+#[cfg(any(target_os = "macos", test))]
+const SYMBOL_FONT: &[u8] = include_bytes!("../../../assets/fonts/JetBrainsMono-Regular.ttf");
 
 /// The sans-serif face `db` resolves (the one the palette is shaped with), regular
 /// weight; `None` when the family is not installed, egui then keeps its own font.
@@ -74,13 +82,26 @@ impl Faces {
 /// each in a family of its own ([`BOLD`], [`ITALIC`]), in front of the same fonts. A
 /// missing face leaves its family to the regular one. The [`ICONS`] family holds the
 /// icon font alone.
+/// On macOS the symbol font follows the first of egui's fonts, for the shortcuts.
 pub fn definitions(faces: Faces) -> FontDefinitions {
+    definitions_on(Platform::current(), faces)
+}
+
+/// [`definitions`] on `platform`.
+fn definitions_on(platform: Platform, faces: Faces) -> FontDefinitions {
     let mut definitions = FontDefinitions::default();
     let mut proportional = definitions
         .families
         .get(&FontFamily::Proportional)
         .cloned()
         .unwrap_or_default();
+    // Second of the family: the text keeps its font, the symbols all come from one.
+    if let Some(symbols) = symbol_font(platform) {
+        definitions
+            .font_data
+            .insert(SYMBOLS.to_owned(), Arc::new(symbols));
+        proportional.insert(proportional.len().min(1), SYMBOLS.to_owned());
+    }
     if let Some(regular) = faces.regular {
         definitions
             .font_data
@@ -111,6 +132,19 @@ pub fn definitions(faces: Faces) -> FontDefinitions {
     definitions
 }
 
+/// The font of the Mac key symbols, only given on macOS.
+#[cfg_attr(
+    not(any(target_os = "macos", test)),
+    allow(unused_variables, reason = "the symbol font is only embedded on macOS")
+)]
+fn symbol_font(platform: Platform) -> Option<FontData> {
+    #[cfg(any(target_os = "macos", test))]
+    if platform == Platform::Mac {
+        return Some(FontData::from_static(SYMBOL_FONT));
+    }
+    None
+}
+
 /// Text sizes of the window: body and buttons at the palette's size, the others
 /// scaled from egui's defaults by the same ratio, the small text a little larger so
 /// the explanations under the controls read easily.
@@ -134,82 +168,4 @@ pub fn text_styles() -> BTreeMap<TextStyle, FontId> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn body_and_buttons_use_the_palette_size() {
-        let styles = text_styles();
-        let palette = UiFont::Palette.size();
-        assert_eq!(styles[&TextStyle::Body], FontId::proportional(palette));
-        assert_eq!(styles[&TextStyle::Button], FontId::proportional(palette));
-        assert!(styles[&TextStyle::Heading].size > palette);
-        assert!(styles[&TextStyle::Small].size < palette);
-    }
-
-    #[test]
-    fn small_text_is_four_points_under_the_body() {
-        let styles = text_styles();
-        assert_eq!(
-            styles[&TextStyle::Small].size,
-            styles[&TextStyle::Body].size - 4.0
-        );
-    }
-
-    fn font(bytes: u8) -> FontData {
-        FontData::from_owned(vec![bytes; 4])
-    }
-
-    #[test]
-    fn each_face_heads_its_family_before_the_fonts_of_egui() {
-        let definitions = definitions(Faces {
-            regular: Some(font(1)),
-            bold: Some(font(2)),
-            italic: None,
-        });
-        let family = |name: FontFamily| definitions.families[&name].clone();
-        let proportional = family(FontFamily::Proportional);
-        assert_eq!(proportional[0], FONT_NAME);
-        assert!(proportional.len() > 1, "egui's fonts stay as fallback");
-        let bold = family(FontFamily::Name(BOLD.into()));
-        assert_eq!(bold[0], BOLD);
-        assert_eq!(bold[1..], proportional[..]);
-        // No italic face: the family writes with the regular one.
-        assert_eq!(family(FontFamily::Name(ITALIC.into())), proportional);
-        assert!(definitions.font_data.contains_key(BOLD));
-        assert!(!definitions.font_data.contains_key(ITALIC));
-    }
-
-    #[test]
-    fn the_icon_family_holds_the_embedded_font_alone() {
-        let definitions = definitions(Faces::default());
-        let family = &definitions.families[&FontFamily::Name(ICONS.into())];
-        assert_eq!(family, &[ICONS.to_owned()]);
-        assert_eq!(
-            definitions.font_data[ICONS].font.as_ref().as_ref(),
-            ICON_FONT
-        );
-    }
-
-    #[test]
-    fn missing_sans_serif_family_keeps_the_egui_font() {
-        let mut db = fontdb::Database::new();
-        db.set_sans_serif_family("No Such Family");
-        assert!(sans_serif(&db).is_none());
-        let faces = Faces::of(&db);
-        assert!(faces.bold.is_none() && faces.italic.is_none());
-    }
-
-    #[test]
-    fn installed_sans_serif_family_is_loaded() {
-        let mut db = cosmic_text::FontSystem::new().db().clone();
-        let installed = db
-            .faces()
-            .find_map(|face| face.families.first())
-            .map(|(name, _)| name.clone())
-            .expect("tests need at least one system font");
-        db.set_sans_serif_family(installed);
-        let font = sans_serif(&db).expect("the installed family is found");
-        assert!(!font.font.as_ref().as_ref().is_empty());
-    }
-}
+mod tests;

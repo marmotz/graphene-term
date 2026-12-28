@@ -2,28 +2,31 @@
 
 # Selection and clipboard
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 - [Selecting with the mouse](#selecting-with-the-mouse)
 - [Copying](#copying)
 - [What gets copied](#what-gets-copied)
 - [Pasting](#pasting)
+- [Dropping files](#dropping-files)
 - [When a program uses the mouse](#when-a-program-uses-the-mouse)
 
 ## Selecting with the mouse
 
-| Do this                          | With                                         |
-|----------------------------------|----------------------------------------------|
-| Select text                      | Left drag                                    |
-| Select a word                    | Double click                                 |
-| Select a whole line              | Triple click                                 |
-| Select a rectangle (columns)     | `Ctrl` + left drag                           |
-| Extend the selection             | `Shift` + left click                         |
+| Do this                      | With                                   |
+|------------------------------|----------------------------------------|
+| Select text                  | Left drag                              |
+| Select a word                | Double click                           |
+| Select a whole line          | Triple click                           |
+| Select a rectangle (columns) | `Ctrl` + left drag (`Option` on macOS) |
+| Extend the selection         | `Shift` + left click                   |
 
 - Dragging past the top or bottom of a pane scrolls it.
 - What counts as a word for a double click is set by `word_separators` in the
   [configuration](configuration.md#selection). By default a URL or a `host:port` is one
   word.
 - To select a whole [command block](command-blocks.md#selecting-a-block), click its
-  status bar; `Shift` or `Ctrl` + click selects several.
+  status bar; `Shift` or `Ctrl` + click (`Cmd` on macOS) selects several.
 - The selection stays while the program redraws the same text; it is cleared when you
   type, when you paste, or when the selected text changes.
 
@@ -48,6 +51,29 @@ To paste a whole command block with its colors, or as a picture, use the
 With text selected, **Create a trigger** under **Copy** in the right-click menu starts a
 [trigger](triggers.md#creating-a-trigger-from-a-selection) that looks for its first line.
 
+### Programs which copy text
+
+A program can write to the clipboard (OSC 52): this is how Neovim or tmux copy, over SSH
+too. Only the program of the active pane of a focused window may do it: otherwise nothing
+is written. Reading the clipboard this way is always refused.
+
+**Clipboard writes by programs**, in the **Selection** section of the settings
+(`clipboard.program_write` in the [configuration](configuration.md#clipboard)), decides
+what happens:
+
+| Value               | Effect |
+|---------------------|--------|
+| **Allow** (default) | The text is copied |
+| **Ask**             | A dialog shows the text and waits for your agreement |
+| **Refuse**          | Nothing is copied, without a message |
+
+A small note in the bottom right corner of the panes tells about each copied text and each
+refused write, except with **Refuse**. The dialog works like the one before
+[a paste of several lines](#pasting-several-lines): **Cancel** is highlighted when it
+opens. It shows the first eight lines, with control and invisible characters written as
+`<U+001B>`. While a box or a menu is open, a write which would need your agreement is
+refused.
+
 ## What gets copied
 
 Copied text is cleaned up so it pastes well:
@@ -71,14 +97,58 @@ gives the image.
 When the program asks for it (most shells and editors do), the pasted text is marked as
 a paste ("bracketed paste"), so the program does not run pasted lines one by one.
 
+Control characters are removed from the pasted text, except tabs and line breaks, so the
+program never takes a part of it as a key press. When some are removed, a small note in
+the bottom right corner of the panes says so; it closes after 5 seconds, or when you click
+it.
+
+### Pasting several lines
+
+A program which does not protect pastes runs each pasted line as it arrives. When the
+text to paste holds a line break, even a single one at its end, and such a program would
+receive it, Graphene asks first: the dialog shows the first eight lines and counts the
+others. This covers the clipboard, the primary selection and **Insert** of the
+[hints](hints.md#the-action-menu); snippets and the commands of the
+[assistant](assistant.md) are not concerned.
+
+| Key                       | In the dialog                       |
+|---------------------------|-------------------------------------|
+| `Enter`                   | Presses the highlighted button      |
+| `Tab`, `Shift+Tab`, arrows | Move the highlight                  |
+| `Escape`                  | Cancels                             |
+| `Space`                   | Checks **Don't ask again**          |
+
+**Cancel** is highlighted when the dialog opens, so `Enter` pastes nothing by itself: click
+**Paste**, or move to it first. While input is
+[broadcast](tabs-and-panes.md#broadcast), one dialog covers every pane. **Don't ask again**
+takes effect when you paste; **Confirm multi-line pastes**, in the **Selection** section of
+the settings (`clipboard.confirm_paste` in the
+[configuration](configuration.md#clipboard)), brings the question back.
+
+## Dropping files
+
+Drop a file or a folder on the window to insert its path where you are typing. The path
+is pasted, quoted for the shell when it needs it and followed by a space: nothing runs
+until you press `Enter`. Several files give their paths one after the other.
+
+- The path goes to the same panes as a paste: the active pane, or every pane of the tab
+  while input is [broadcast](tabs-and-panes.md#broadcast).
+- In an `ssh` session, the path is still that of your computer, which `scp` can use.
+- While the [assistant panel](assistant.md#images) has the keyboard, the file is attached
+  to the question instead.
+- The drop is ignored while a dialog, a menu, the command palette, the settings, the
+  export window, the search bar or the filter of a view takes the keyboard.
+- A file whose name holds a control character (a line break, for instance) or is not
+  valid UTF-8 is not inserted; the other files are.
+
 ## When a program uses the mouse
 
 Some programs (`vim`, `htop`, `tmux`, `mc`...) use the mouse themselves. In their
 screen, clicks, drags and the wheel go to the program, not to Graphene.
 
 - Hold `Shift` to select, extend or right-click as usual anyway.
-- To open a [link](images-and-links.md#clickable-links) there, `Ctrl` + click it.
-- `Ctrl` + wheel always changes the font size of the pane, it never goes to the
+- To open a [link](images-and-links.md#clickable-links) there, `Ctrl` + click it (`Cmd` + click on macOS).
+- `Ctrl` + wheel (`Cmd` on macOS) always changes the font size of the pane, it never goes to the
   program.
 - In a full-screen program that does not use the mouse (`less`, `man`...), the wheel
   scrolls the program by sending it arrow keys.

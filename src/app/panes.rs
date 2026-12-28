@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use winit::event_loop::ActiveEventLoop;
+use winit::window::Fullscreen;
 
 use crate::config::{self, profiles};
 use crate::input::mouse;
@@ -14,10 +15,14 @@ use crate::state::session::{Placement, SESSION_VERSION, WindowKind, WindowSnapsh
 use crate::state::window_state::{self, WindowState};
 use crate::terminal::layout::GridLayout;
 use crate::terminal::pane::Pane;
+use crate::terminal::tmux;
 use crate::terminal::{EventProxy, PaneId, SpawnSpec, Terminal};
 use crate::workspace::tree::Axis;
 use crate::workspace::{self, Workspace};
 
+use super::application::spawn_new_window;
+use super::layouts::restored_pane;
+use super::tmux_actions::{TmuxAction, program_to_kill};
 use super::{Drag, Overlay, Session};
 
 impl Session {
@@ -43,6 +48,7 @@ impl Session {
                 }
             }
         }
+        self.select_tmux_pane();
         self.relayout();
         self.refresh_title();
         self.update_pointer();
@@ -62,6 +68,29 @@ impl Session {
         let home = std::env::var_os("HOME").map(PathBuf::from);
         let cwd = workspace::start_dir(active.terminal.current_dir(), home);
         Some((cwd, active.layout, place.font_offset(active.font_offset)))
+    }
+
+    /// Opens another window, its shell starting where a new split of the active pane
+    /// would.
+    pub(super) fn new_window(&self) {
+        let cwd = self
+            .new_pane_start(NewPane::Split)
+            .and_then(|(cwd, ..)| cwd);
+        if let Err(error) = spawn_new_window(cwd.as_deref()) {
+            log::warn!("cannot open a new window: {error}");
+        }
+    }
+
+    /// Puts the window in full screen on its screen, or gives it back its size.
+    pub(super) fn toggle_fullscreen(&mut self) {
+        if self.window.fullscreen().is_some() {
+            self.window.set_fullscreen(None);
+            return;
+        }
+        // Kept apart: a platform may not report it in full screen.
+        self.restore.maximized = self.window.is_maximized();
+        self.window
+            .set_fullscreen(Some(Fullscreen::Borderless(None)));
     }
 
     /// A closure spawning the pane of a given id as `start` asks, else with the default
@@ -103,13 +132,19 @@ impl Session {
         }
     }
 
-    /// Splits the active pane along `axis`; the new pane takes the focus.
+    /// Splits the active pane along `axis`; the new pane takes the focus. tmux splits its
+    /// own ones.
     pub(super) fn split(&mut self, axis: Axis) {
+        if let Some(id) = self.active_tmux_pane() {
+            self.act_on_tmux(id, &TmuxAction::Split(id, axis));
+            return;
+        }
         self.split_with(axis, 0.5, PaneStart::default());
     }
 
     /// [`Self::split`], the new pane started as `start` asks and taking the `share` of
-    /// the active one, between 0 and 1. The new pane, `None` when it did not open.
+    /// the active one, between 0 and 1. The new pane, `None` when it did not open: never in a
+    /// tab of tmux, which starts the programs of its panes itself.
     pub(super) fn split_with(
         &mut self,
         axis: Axis,
@@ -170,8 +205,14 @@ impl Session {
         }
     }
 
-    /// Opens a tab after the last one and shows it.
+    /// Opens a tab after the last one and shows it; from a tab of tmux, a window of its
+    /// session.
     pub(super) fn new_tab(&mut self) {
+        if let Some(id) = self.active_tmux_pane() {
+            self.leave_settings();
+            self.act_on_tmux(id, &TmuxAction::NewWindow(id));
+            return;
+        }
         self.new_tab_with(PaneStart::default());
     }
 
@@ -215,14 +256,13 @@ impl Session {
         }
     }
 
-    /// Size and maximized state of the window; the size is the last one seen while not
-    /// maximized.
+    /// Size and maximized state of the window; the size is the last one seen while
+    /// neither maximized nor in full screen.
     fn window_state(&self) -> WindowState {
-        WindowState {
-            width: self.restore_size.width,
-            height: self.restore_size.height,
-            maximized: self.window.is_maximized(),
-        }
+        self.restore.outside_fullscreen(
+            self.window.is_maximized(),
+            self.window.fullscreen().is_some(),
+        )
     }
 
     /// What the session saves of this window, `closed_at` being the Unix seconds of a
@@ -256,13 +296,17 @@ impl Session {
     /// Asks to close `target`: at once when none of its panes runs a program other
     /// than its shell, otherwise once the user confirms in a dialog.
     pub(super) fn request_close(&mut self, target: Target, event_loop: &ActiveEventLoop) {
+        let tmux = self.tmux_target(&target).is_some();
         let programs: Vec<_> = target
             .panes(&self.workspace)
             .into_iter()
             .map(|id| {
-                self.workspace
-                    .pane(id)
-                    .and_then(|pane| pane.terminal.foreground_program())
+                let pane = self.workspace.pane(id)?;
+                if tmux {
+                    program_to_kill(pane)
+                } else {
+                    pane.program_to_end()
+                }
             })
             .collect();
         // The quick terminal starts over when it closes: its programs never go on.
@@ -294,17 +338,52 @@ impl Session {
             Target::Restart => return self.restart_local(event_loop),
             Target::Pane(_) | Target::Tab(_) => {}
         }
-        for id in target.panes(&self.workspace) {
+        // The user closed them: tmux ends their programs, then its notifications close them
+        // here. Nothing else ends a program of tmux.
+        if let Some(id) = self.tmux_target(target) {
+            self.act_on_tmux(id, &TmuxAction::Close(target));
+            return;
+        }
+        let panes = target.panes(&self.workspace);
+        // A tab closed at once is one entry, not one per pane.
+        let tab = match target {
+            Target::Tab(_) => self.workspace.closed_whole_tab(&panes),
+            _ => None,
+        };
+        let record_panes = tab.is_none();
+        self.closed.push(tab);
+        for id in panes {
             if event_loop.exiting() || self.quick_closed {
                 return;
             }
-            self.close_pane(id, event_loop);
+            self.remove_pane(id, record_panes, event_loop);
         }
     }
 
-    /// Closes the pane `id`; the window ends with the last one (see
-    /// [`Session::end_window`]).
+    /// The first pane of `target` when it is a pane or a tab of tmux.
+    fn tmux_target(&self, target: &Target) -> Option<PaneId> {
+        if target.whole_window() {
+            return None;
+        }
+        target
+            .panes(&self.workspace)
+            .into_iter()
+            .find(|&id| self.workspace.is_tmux_pane(id))
+    }
+
+    /// Closes the pane `id`, kept to be opened again; the window ends with the last one
+    /// (see [`Session::end_window`]).
     pub(super) fn close_pane(&mut self, id: PaneId, event_loop: &ActiveEventLoop) {
+        self.remove_pane(id, true, event_loop);
+    }
+
+    /// [`Self::close_pane`], recorded in the closed stack only with `record`.
+    fn remove_pane(&mut self, id: PaneId, record: bool, event_loop: &ActiveEventLoop) {
+        // The tabs of the session it controls go with it: tmux keeps them.
+        if let Some(pane) = self.workspace.pane(id) {
+            tmux::leave([&pane.terminal.tmux]);
+        }
+        self.close_tmux_tabs(id);
         // The closed pane's selection, and a divider of the tree it leaves, are dropped.
         // A dragged tab may be the one closing: the drag is dropped. A dragged pane is
         // put back, whichever pane closes: the tab indices it holds may shift.
@@ -313,21 +392,63 @@ impl Session {
         }
         let shown_tab = self.workspace.tab_of(id) == Some(self.workspace.active_index());
         match self.drag {
-            Some(Drag::Selection { pane, .. } | Drag::BroadcastClick { pane, .. })
-                if pane == id =>
-            {
-                self.drag = None
-            }
-            Some(Drag::Divider { .. }) if shown_tab => self.drag = None,
+            Some(Drag::Divider { .. } | Drag::TmuxBorder { .. }) if shown_tab => self.drag = None,
             Some(Drag::Tab { .. }) => self.drag = None,
             _ => {}
+        }
+        if record {
+            self.closed.push(self.workspace.closed_pane(id));
         }
         let old = self.workspace.active_pane_id();
         if self.workspace.close_pane(id).is_err() {
             self.end_window(event_loop);
             return;
         }
-        // The closed pane's unseen notices leave the window's total.
+        self.forget_closed_panes();
+        // The new active pane gets the focus-in; the closed one is gone.
+        self.focus_changed(old);
+    }
+
+    /// Opens the last closed tab or pane again, with new shells.
+    pub(super) fn reopen_closed(&mut self) {
+        self.leave_settings();
+        let Some((_, layout, _)) = self.new_pane_start(NewPane::Tab) else {
+            return;
+        };
+        // The tabs move: what is dragged is dropped, or put back.
+        match self.drag {
+            Some(Drag::Pane { .. }) => self.cancel_pane_drag(),
+            Some(Drag::Tab { .. } | Drag::Divider { .. }) => self.drag = None,
+            _ => {}
+        }
+        let old = self.workspace.active_pane_id();
+        let geometry = self.geometry();
+        let home = std::env::var_os("HOME").map(PathBuf::from);
+        let (host, proxy, config) = (&self.host, &self.proxy, &self.term_config);
+        let spawn = |id, saved| {
+            restored_pane(
+                host,
+                EventProxy::new(proxy.clone(), id),
+                layout,
+                config.clone(),
+                home.clone(),
+                id,
+                saved,
+            )
+        };
+        if self.closed.reopen(&mut self.workspace, geometry, spawn) {
+            self.focus_changed(old);
+        }
+    }
+
+    /// Drops what the window still does with panes that are gone.
+    pub(super) fn forget_closed_panes(&mut self) {
+        if let Some(Drag::Selection { pane, .. } | Drag::BroadcastClick { pane, .. }) = self.drag
+            && self.workspace.pane(pane).is_none()
+        {
+            self.drag = None;
+        }
+        // The closed panes' unseen notices leave the window's total.
         self.sync_badge(Instant::now());
         // A dialog about panes that are all gone has nothing left to close.
         if let Some(Overlay::Confirm(confirm)) = &self.overlay
@@ -336,14 +457,18 @@ impl Session {
         {
             self.overlay = None;
         }
-        // Nothing waits for the mode in a closed pane.
-        if let Some(Overlay::SshMode(request)) = &self.overlay
-            && request.pane == id
+        // A held action whose panes are all gone is dropped.
+        if let Some(Overlay::Guard(request)) = &self.overlay
+            && request.abandoned(|id| self.workspace.pane(id).is_some())
         {
             self.overlay = None;
         }
-        // The new active pane gets the focus-in; the closed one is gone.
-        self.focus_changed(old);
+        // Nothing waits for the mode in a closed pane.
+        if let Some(Overlay::SshMode(request)) = &self.overlay
+            && self.workspace.pane(request.pane).is_none()
+        {
+            self.overlay = None;
+        }
     }
 }
 
@@ -462,139 +587,4 @@ impl NewPane {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A config directory holding the profile `work`.
-    fn launch(file: std::ffi::OsString) -> Launch {
-        Launch {
-            program: "/usr/bin/vim".into(),
-            args: vec!["+3".into(), file],
-            name: "vim".into(),
-            path: Some("/opt/bin:/usr/bin".into()),
-            directory: Some("/work".into()),
-        }
-    }
-
-    #[test]
-    fn an_editor_pane_runs_the_command_in_its_directory_with_its_path() {
-        let (spec, name) = editor_spec(launch("/work/a b.rs".into())).unwrap();
-        assert_eq!(name, "vim");
-        assert_eq!(
-            spec.program.unwrap(),
-            ["/usr/bin/vim", "+3", "/work/a b.rs"]
-        );
-        assert_eq!(spec.cwd, Some(PathBuf::from("/work")));
-        assert_eq!(
-            spec.env,
-            [("PATH".to_owned(), "/opt/bin:/usr/bin".to_owned())]
-        );
-    }
-
-    #[test]
-    fn an_editor_command_that_is_not_utf8_is_not_run() {
-        use std::os::unix::ffi::OsStringExt;
-        let file = std::ffi::OsString::from_vec(vec![b'/', 0xff]);
-        assert!(editor_spec(launch(file)).is_none());
-    }
-
-    fn config_dir(name: &str) -> PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("graphene-launch-{name}-{}", std::process::id()));
-        std::fs::create_dir_all(dir.join("profiles")).unwrap();
-        std::fs::write(
-            dir.join("profiles/work.toml"),
-            format!(
-                "command = [\"top\"]\ncwd = {:?}\n[env]\nA = \"1\"",
-                dir.display().to_string()
-            ),
-        )
-        .unwrap();
-        dir
-    }
-
-    #[test]
-    fn the_profile_gives_its_command_directory_and_variables() {
-        let dir = config_dir("spec");
-        let current = Some(PathBuf::from("/"));
-        let (spec, name) = launch_spec(Some(&dir), Some("work"), None, current.clone(), None);
-        assert_eq!(name.as_deref(), Some("work"));
-        assert_eq!(spec.program, Some(vec!["top".to_owned()]));
-        assert_eq!(spec.cwd, Some(dir.clone()));
-        assert_eq!(spec.env, [("A".to_owned(), "1".to_owned())]);
-        // The default applies without a requested profile.
-        let (_, name) = launch_spec(Some(&dir), None, Some("work"), current, None);
-        assert_eq!(name.as_deref(), Some("work"));
-        std::fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn without_a_profile_the_pane_starts_as_before() {
-        let current = Some(PathBuf::from("/"));
-        for default in [None, Some("gone")] {
-            let (spec, name) = launch_spec(None, None, default, current.clone(), None);
-            assert_eq!(name, None);
-            assert_eq!(
-                spec,
-                SpawnSpec {
-                    cwd: current.clone(),
-                    ..SpawnSpec::default()
-                }
-            );
-        }
-    }
-
-    #[test]
-    fn a_reopened_pane_keeps_its_saved_directory() {
-        let dir = config_dir("reopened");
-        let (_, profile) = profiles::resolve(Some(&dir), Some("work"), None, None).unwrap();
-        let spec = SpawnSpec::reopened(Some(&profile), Some(PathBuf::from("/")), None);
-        assert_eq!(spec.cwd, Some(PathBuf::from("/")));
-        assert_eq!(spec.program, Some(vec!["top".to_owned()]));
-        assert_eq!(
-            SpawnSpec::reopened(Some(&profile), None, None).cwd,
-            Some(dir.clone())
-        );
-        std::fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn a_program_of_the_command_line_wins_over_the_profile() {
-        let dir = config_dir("program");
-        let (spec, _) = launch_spec(Some(&dir), None, Some("work"), None, None);
-        let program = with_program(spec.clone(), Some(vec!["vim".to_owned()]));
-        assert_eq!(program.program, Some(vec!["vim".to_owned()]));
-        assert_eq!(program.cwd, None);
-        assert_eq!(program.env, spec.env);
-        assert_eq!(with_program(spec.clone(), None), spec);
-        std::fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn what_a_pane_is_asked_to_start_with_wins_over_the_profile() {
-        let dir = config_dir("start");
-        let (spec, _) = launch_spec(Some(&dir), None, Some("work"), None, None);
-        assert_eq!(PaneStart::default().over(spec.clone()), spec);
-        let start = PaneStart {
-            cwd: Some("/tmp".into()),
-            program: Some(vec!["vim".to_owned()]),
-            ..PaneStart::default()
-        };
-        let started = start.over(spec.clone());
-        assert_eq!(started.cwd, Some(PathBuf::from("/tmp")));
-        assert_eq!(started.program, Some(vec!["vim".to_owned()]));
-        assert_eq!(started.env, spec.env);
-        std::fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn split_inherits_the_font_offset_of_the_active_pane() {
-        assert_eq!(NewPane::Split.font_offset(3.0), 3.0);
-        assert_eq!(NewPane::Split.font_offset(-2.0), -2.0);
-    }
-
-    #[test]
-    fn new_tab_starts_at_the_configured_size() {
-        assert_eq!(NewPane::Tab.font_offset(3.0), 0.0);
-    }
-}
+mod tests;

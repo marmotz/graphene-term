@@ -3,20 +3,24 @@
 use std::time::Instant;
 
 use alacritty_terminal::index::Point;
-use winit::dpi::PhysicalPosition;
+use winit::dpi::{PhysicalPosition, PhysicalSize};
 use winit::event::{ElementState, MouseButton, MouseScrollDelta};
 use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::ModifiersState;
 
+use crate::assistant::Action as Asked;
 use crate::input::mouse;
+use crate::input::platform::Platform;
 use crate::renderer::UiFont;
 use crate::renderer::chrome::dialog::Target;
 use crate::renderer::chrome::pane_bar::{self, PaneBarAction, PaneBarHit};
 use crate::renderer::chrome::search_bar::SearchBarHit;
 use crate::search::selection;
 use crate::terminal::PaneId;
-use crate::terminal::layout::Hit;
+use crate::terminal::layout::{BarButton, Hit};
 use crate::terminal::links;
+use crate::timeline::BlockId;
+use crate::timeline::block_actions::Part;
 use crate::workspace::tree::Axis;
 
 use super::{Drag, LinkPress, Overlay, Session};
@@ -33,12 +37,16 @@ impl Session {
         };
         match state {
             ElementState::Pressed => self.mouse_press(button, event_loop),
-            ElementState::Released => self.mouse_release(button),
+            ElementState::Released => self.mouse_release(button, event_loop),
         }
     }
 
     /// A press goes to the first of: the overlay, the banner, the tab bar, a divider, a
     /// pane bar, a pane. While an overlay is open, it takes every press.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "click targets tried in priority order"
+    )]
     pub(super) fn mouse_press(&mut self, button: mouse::Button, event_loop: &ActiveEventLoop) {
         if self.overlay.is_some() {
             self.overlay_press(button, event_loop);
@@ -49,6 +57,13 @@ impl Session {
             return;
         }
         if button == mouse::Button::Left && self.banner_press(event_loop) {
+            return;
+        }
+        // The toast is over everything on the panes: a click closes it.
+        if self.toast_under_mouse() {
+            if button == mouse::Button::Left {
+                self.close_toast();
+            }
             return;
         }
         // The bubble of a tip is over the panes: it takes every press on it.
@@ -72,9 +87,16 @@ impl Session {
         if button == mouse::Button::Left
             && let Some(divider) = layout.divider_at(x, y)
         {
-            self.drag = Some(Drag::Divider {
-                node_path: divider.node_path.clone(),
-                axis: divider.axis,
+            let geometry = self.tab_geometry(self.workspace.active_index());
+            self.drag = Some(match self.workspace.tmux_border_at(x, y, geometry) {
+                Some(border) => Drag::TmuxBorder {
+                    border: border.clone(),
+                    asked: None,
+                },
+                None => Drag::Divider {
+                    node_path: divider.node_path.clone(),
+                    axis: divider.axis,
+                },
             });
             self.update_pointer();
             return;
@@ -90,12 +112,21 @@ impl Session {
             }
             return;
         }
+        // The screen under the card of a tmux control pane is frozen.
+        if let Some((pane, hit)) = self.tmux_card_under_mouse() {
+            match button {
+                mouse::Button::Left => self.tmux_card_press(pane, hit),
+                mouse::Button::Right => self.open_pane_menu(pane, Hit::Blank),
+                mouse::Button::Middle => {}
+            }
+            return;
+        }
         // A press in an inactive pane makes it active, then acts as in the active one.
         let Some(target) = layout.pane_at(x, y) else {
             return;
         };
         if button == mouse::Button::Left
-            && self.modifiers.control_key()
+            && Platform::current().mouse_command(self.modifiers)
             && self.broadcast_press(target)
         {
             return;
@@ -113,6 +144,19 @@ impl Session {
         if pane.blur_search() | pane.blur_filter() {
             self.window.request_redraw();
         }
+        if button == mouse::Button::Left
+            && self.assistant.enabled()
+            && let Some(block) = self
+                .workspace
+                .pane(target)
+                .and_then(|pane| pane.assistant_button_at(position))
+        {
+            self.ask_about(event_loop, Asked::Fix, Some(block));
+            return;
+        }
+        let Some(pane) = self.workspace.pane_mut(target) else {
+            return;
+        };
         let (hit, _) = pane.pointer_hit(position);
         let link = match hit {
             Hit::Cell {
@@ -157,6 +201,10 @@ impl Session {
                 Hit::Chevron { row } if pane.chevron_press(row) => return,
                 Hit::Bookmark { row } if pane.bookmark_press(row) => return,
                 Hit::Gap => return,
+                Hit::Button { row, block, button } => {
+                    self.press_bar_button(target, row, block, button);
+                    return;
+                }
                 Hit::Bookmark { .. } | Hit::Chevron { .. } | Hit::Cell { .. } | Hit::Blank => {}
             }
         }
@@ -164,10 +212,10 @@ impl Session {
         // Only the live rows are the application's: elsewhere the mouse is Graphene's.
         let captured = selection::mouse_reserved(mode, modifiers) && pane.reports_at(&hit);
         if captured
-            && modifiers.control_key()
+            && Platform::current().mouse_command(modifiers)
             && let Some((source, point, link)) = link
         {
-            // `Ctrl` + press on a link: Graphene's, never reported; opened on release.
+            // `Ctrl` (`Cmd`) + press on a link: Graphene's, never reported; opened on release.
             self.link_press = Some(LinkPress {
                 pane: target,
                 press: links::Press {
@@ -218,7 +266,28 @@ impl Session {
         }
     }
 
-    /// A left press with `Ctrl` in the content of `target`: when it is the broadcast
+    /// A left press on a button of the header bar of `block`: copies from this block
+    /// alone, whatever is selected, or opens its menu under the button.
+    fn press_bar_button(&mut self, pane_id: PaneId, row: usize, block: BlockId, button: BarButton) {
+        let Some(pane) = self.workspace.pane(pane_id) else {
+            return;
+        };
+        let part = match button {
+            BarButton::CopyCommand => Part::Command,
+            BarButton::CopyOutput => Part::Output,
+            BarButton::Menu => {
+                if let Some(anchor) = pane.bar_button_anchor(row, button) {
+                    let hit = Hit::Button { row, block, button };
+                    self.open_block_menu_at(pane_id, hit, anchor);
+                }
+                return;
+            }
+        };
+        let text = pane.block_text_of(block, part);
+        self.set_clipboard(text);
+    }
+
+    /// A left press with `Ctrl` (`Cmd` on macOS) in the content of `target`: when it is the broadcast
     /// click (see [`selection::is_broadcast_press`]), records it without focusing the
     /// pane or reporting it to the application. `false` when the press goes on as usual.
     pub(super) fn broadcast_press(&mut self, target: PaneId) -> bool {
@@ -239,11 +308,13 @@ impl Session {
                 (self.link_under(target, source, point).is_some(), true)
             }
             Hit::Blank => (false, true),
-            Hit::Margin { .. } | Hit::Chevron { .. } | Hit::Bookmark { .. } | Hit::Gap => {
-                (false, false)
-            }
+            Hit::Margin { .. }
+            | Hit::Chevron { .. }
+            | Hit::Bookmark { .. }
+            | Hit::Button { .. }
+            | Hit::Gap => (false, false),
         };
-        if !plain || !selection::is_broadcast_press(modifiers, on_link) {
+        if !plain || !selection::is_broadcast_press(modifiers, on_link, Platform::current()) {
             return false;
         }
         let captured = selection::mouse_reserved(pane.mode(), modifiers) && pane.reports_at(&hit);
@@ -313,8 +384,8 @@ impl Session {
         } else {
             0
         };
-        let ctrl = self.modifiers.control_key();
-        match pane_bar::press_action(button, hit, clicks, ctrl) {
+        let command = Platform::current().mouse_command(self.modifiers);
+        match pane_bar::press_action(button, hit, clicks, command) {
             Some(PaneBarAction::Broadcast) => {
                 if self.workspace.toggle_broadcast_click(pane) {
                     self.window.request_redraw();
@@ -326,9 +397,8 @@ impl Session {
                 if self.workspace.active_pane_id() != Some(pane) {
                     self.focus_pane(pane);
                 }
-                if zoom && self.workspace.toggle_zoom() {
-                    self.relayout();
-                    self.update_pointer();
+                if zoom {
+                    self.toggle_zoom();
                 }
                 // The pane is dragged once the pointer moves past the threshold.
                 self.drag = Some(Drag::Pane {
@@ -409,12 +479,12 @@ impl Session {
         });
     }
 
-    pub(super) fn mouse_release(&mut self, button: mouse::Button) {
+    pub(super) fn mouse_release(&mut self, button: mouse::Button, event_loop: &ActiveEventLoop) {
         let link_press = match button {
             mouse::Button::Left => self.link_press.take(),
             _ => None,
         };
-        self.release_gesture(button);
+        self.release_gesture(button, event_loop);
         if let Some(press) = link_press {
             self.release_link(press);
         }
@@ -422,7 +492,7 @@ impl Session {
         self.update_pointer();
     }
 
-    pub(super) fn release_gesture(&mut self, button: mouse::Button) {
+    pub(super) fn release_gesture(&mut self, button: mouse::Button, event_loop: &ActiveEventLoop) {
         if button == mouse::Button::Left
             && let Some(Drag::BroadcastClick { pane, press, .. }) = self.drag
         {
@@ -434,7 +504,12 @@ impl Session {
             self.drop_pane();
             return;
         }
-        if button == mouse::Button::Left && matches!(self.drag, Some(Drag::Divider { .. })) {
+        if button == mouse::Button::Left
+            && matches!(
+                self.drag,
+                Some(Drag::Divider { .. } | Drag::TmuxBorder { .. })
+            )
+        {
             self.drag = None;
             self.update_pointer();
             return;
@@ -443,10 +518,7 @@ impl Session {
             && let Some(Drag::Tab { index, grab_offset }) = self.drag
         {
             self.drag = None;
-            let mut bar = self.tab_bar();
-            let (x, y) = self.mouse_pixel();
-            let to = bar.dragged(index, bar.along(x, y) - grab_offset);
-            self.workspace.move_tab(index, to);
+            self.drop_tab(index, grab_offset, event_loop);
             self.window.request_redraw();
             self.update_pointer();
             return;
@@ -469,7 +541,67 @@ impl Session {
         }
     }
 
-    pub(super) fn cursor_moved(&mut self, position: PhysicalPosition<f64>) {
+    /// Releases the dragged tab `index`: out of the window it gets a window of its own,
+    /// when it can leave this one, else it takes its slot in the bar.
+    fn drop_tab(&mut self, index: usize, grab_offset: f32, event_loop: &ActiveEventLoop) {
+        if self.leaves_on_release(index) {
+            self.move_tab_away(index, None, None, event_loop);
+            return;
+        }
+        let mut bar = self.tab_bar();
+        let (x, y) = self.mouse_pixel();
+        let to = bar.dragged(index, bar.along(x, y) - grab_offset);
+        self.workspace.move_tab(index, to);
+    }
+
+    /// Whether releasing the dragged tab `index` here gives it a window of its own.
+    fn leaves_on_release(&mut self, index: usize) -> bool {
+        outside_window(self.mouse_position, self.window.inner_size())
+            && self.workspace.tabs().len() > 1
+            && self.tab_can_leave(index)
+    }
+
+    /// Once the dragged tab `index` is out of the window, lets the window manager drag
+    /// a window: this one for its only tab, else the new one the tab leaves for. `false`
+    /// when the drag goes on, which is always the case outside X11.
+    #[cfg(target_os = "linux")]
+    fn hand_drag_to_window_manager(&mut self, index: usize, event_loop: &ActiveEventLoop) -> bool {
+        use crate::platform::x11_window::{release_pointer, window_id};
+        if self.quick
+            || !outside_window(self.mouse_position, self.window.inner_size())
+            || !matches!(window_id(&self.window), Ok(Some(_)))
+        {
+            return false;
+        }
+        if self.workspace.tabs().len() == 1 {
+            self.drag = None;
+            if let Err(error) = self.window.drag_window() {
+                log::warn!("cannot drag the window: {error}");
+            }
+            self.watch_window_drag();
+            return true;
+        }
+        if !self.tab_can_leave(index) {
+            return false;
+        }
+        self.drag = None;
+        if let Err(error) = release_pointer(&self.window) {
+            log::warn!("cannot hand the dragged tab over: {error:#}");
+        }
+        let size = self.window.inner_size();
+        self.move_tab_away(index, None, Some((size.width, size.height)), event_loop);
+        true
+    }
+
+    pub(super) fn cursor_moved(
+        &mut self,
+        position: PhysicalPosition<f64>,
+        #[cfg_attr(
+            not(target_os = "linux"),
+            expect(unused_variables, reason = "only X11 hands a dragged tab over")
+        )]
+        event_loop: &ActiveEventLoop,
+    ) {
         self.mouse_position = position;
         let menu_layout = self.menu_layout();
         if let (Some(Overlay::Menu(menu)), Some(layout)) = (&mut self.overlay, menu_layout) {
@@ -483,13 +615,21 @@ impl Session {
             self.update_pointer();
             return;
         }
-        if std::mem::take(&mut self.tooltip_hidden) && self.tooltip_uri().is_some() {
+        if std::mem::take(&mut self.hover.tooltip_hidden) && self.tooltip_uri().is_some() {
             self.window.request_redraw();
         }
         self.update_hover(false);
         self.update_pointer();
         if matches!(self.drag, Some(Drag::Pane { .. })) {
             self.pane_drag_moved();
+            return;
+        }
+        #[cfg(target_os = "linux")]
+        if let Some(Drag::Tab { index, .. }) = self.drag
+            && self.hand_drag_to_window_manager(index, event_loop)
+        {
+            self.update_pointer();
+            self.window.request_redraw();
             return;
         }
         if matches!(self.drag, Some(Drag::Tab { .. })) {
@@ -512,6 +652,10 @@ impl Session {
             if self.workspace.set_divider(&node_path, along, geometry) {
                 self.relayout();
             }
+            return;
+        }
+        if matches!(self.drag, Some(Drag::TmuxBorder { .. })) {
+            self.tmux_border_moved();
             return;
         }
         if let Some(Drag::Selection { pane: id, .. }) = self.drag
@@ -596,8 +740,8 @@ impl Session {
             return;
         }
         let (position, modifiers) = (self.mouse_position, self.modifiers);
-        if wheel_changes_font(modifiers) {
-            // Ctrl+wheel is Graphene's: the program never gets it, even in mouse mode.
+        if wheel_changes_font(modifiers, Platform::current()) {
+            // Ctrl+wheel (Cmd+wheel on macOS) is Graphene's: the program never gets it, even in mouse mode.
             if let Some(id) = self.pane_under_mouse()
                 && let Some(pane) = self.workspace.pane(id)
             {
@@ -619,19 +763,28 @@ impl Session {
             }
         }
         // Scrolling moves another cell under the mouse, and hides the link tooltip.
-        if !self.tooltip_hidden && self.tooltip_uri().is_some() {
+        if !self.hover.tooltip_hidden && self.tooltip_uri().is_some() {
             self.window.request_redraw();
         }
-        self.tooltip_hidden = true;
+        self.hover.tooltip_hidden = true;
         self.update_hover(false);
         self.update_pointer();
     }
 }
 
+/// Whether `position`, relative to the window surface, is out of it. While a button is
+/// held, the pointer is still reported there, with negative or too large coordinates.
+fn outside_window(position: PhysicalPosition<f64>, size: PhysicalSize<u32>) -> bool {
+    position.x < 0.0
+        || position.y < 0.0
+        || position.x >= f64::from(size.width)
+        || position.y >= f64::from(size.height)
+}
+
 /// Whether the wheel changes the font size of the pane under the mouse instead of going
-/// to it: with `Ctrl` held.
-fn wheel_changes_font(modifiers: ModifiersState) -> bool {
-    modifiers.control_key()
+/// to it: with `Ctrl` held (`Cmd` on macOS).
+fn wheel_changes_font(modifiers: ModifiersState, platform: Platform) -> bool {
+    platform.mouse_command(modifiers)
 }
 
 /// Font size steps of one wheel event, one point each: a line of `LineDelta` is a step,
@@ -648,67 +801,4 @@ fn font_wheel_steps(delta: MouseScrollDelta, accumulator: &mut f64, cell_height:
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_wheel_line_is_a_font_step() {
-        let mut accumulator = 0.0;
-        assert_eq!(
-            font_wheel_steps(
-                MouseScrollDelta::LineDelta(0.0, 1.0),
-                &mut accumulator,
-                20.0
-            ),
-            1
-        );
-        assert_eq!(
-            font_wheel_steps(
-                MouseScrollDelta::LineDelta(0.0, 2.0),
-                &mut accumulator,
-                20.0
-            ),
-            2
-        );
-        assert_eq!(accumulator, 0.0);
-    }
-
-    #[test]
-    fn wheel_down_makes_the_font_smaller() {
-        let mut accumulator = 0.0;
-        assert_eq!(
-            font_wheel_steps(
-                MouseScrollDelta::LineDelta(0.0, -1.0),
-                &mut accumulator,
-                20.0
-            ),
-            -1
-        );
-        let pixels = MouseScrollDelta::PixelDelta(PhysicalPosition::new(0.0, -40.0));
-        assert_eq!(font_wheel_steps(pixels, &mut accumulator, 20.0), -2);
-    }
-
-    #[test]
-    fn wheel_pixels_add_up_to_a_step_per_cell_height() {
-        let mut accumulator = 0.0;
-        let pixels = MouseScrollDelta::PixelDelta(PhysicalPosition::new(0.0, 15.0));
-        assert_eq!(font_wheel_steps(pixels, &mut accumulator, 20.0), 0);
-        assert_eq!(font_wheel_steps(pixels, &mut accumulator, 20.0), 1);
-        assert!((accumulator - 0.5).abs() < 1e-9);
-    }
-
-    #[test]
-    fn ctrl_wheel_changes_the_font_instead_of_going_to_the_pane() {
-        assert!(wheel_changes_font(ModifiersState::CONTROL));
-        assert!(wheel_changes_font(
-            ModifiersState::CONTROL | ModifiersState::SHIFT
-        ));
-    }
-
-    #[test]
-    fn wheel_alone_goes_to_the_pane() {
-        assert!(!wheel_changes_font(ModifiersState::empty()));
-        assert!(!wheel_changes_font(ModifiersState::SHIFT));
-        assert!(!wheel_changes_font(ModifiersState::ALT));
-    }
-}
+mod tests;

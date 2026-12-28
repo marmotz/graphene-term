@@ -7,6 +7,8 @@
 La modalità etichette contrassegna le URL, i percorsi di file, gli identificatori e i numeri a schermo, per
 copiarne, aprirne o inserirne uno senza il mouse.
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 ## Entrare nella modalità
 
 Premi `Ctrl+Shift+Space`, oppure scegli **Etichetta gli elementi a schermo** nella
@@ -44,6 +46,11 @@ I colori della modalità si impostano con il
 
 `Enter` copia. Le frecce scorrono il menu ed `Escape` torna alle etichette.
 
+**Inserisci** non incolla nulla quando il testo contiene [caratteri nascosti](snippets.md#caratteri-nascosti),
+che un programma può aver stampato perché si legga diversamente: un banner lo segnala e mostra
+la parte interessata, e `×` lo chiude. **Copia** non è interessato.
+Un testo di più righe può essere [prima confermato](selection-and-clipboard.md#incollare-più-righe).
+
 ## Selezionare più elementi
 
 Un elemento digitato diventa subito verde e il suo menu si apre sotto. Digita un'etichetta, poi `Spazio` nel menu (o la voce **Seleziona**): il menu si chiude,
@@ -73,5 +80,6 @@ Vengono esaminate solo le righe a schermo, senza gli output compressi.
 I percorsi vengono rilevati come i
 [percorsi cliccabili](images-and-links.md#percorsi-di-file): si etichettano solo i file
 esistenti, nessuno in una sessione remota né nel comando che si sta digitando, e **Apri**
-li apre come un clic, alla loro riga. Le etichette aspettano il disco al massimo 150 ms:
+li apre come un clic, alla loro riga. I link che
+[chiedono prima di aprirsi](images-and-links.md#link-cliccabili) sono riuniti in un unico riquadro. Le etichette aspettano il disco al massimo 150 ms:
 oltre, compaiono senza i percorsi non ancora verificati.

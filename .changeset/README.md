@@ -87,14 +87,17 @@ node scripts/changeset.mjs check --base origin/develop
 
 ## Release
 
-This command, run on `develop`, computes the next version from the types, adds it at the
-top of `changelog.toml`, regenerates the Markdown changelogs, updates `Cargo.toml` and
+This command computes the next version from the types, adds it at the top of
+`changelog.toml`, regenerates the Markdown changelogs, updates `Cargo.toml` and
 `Cargo.lock`, and deletes the changesets. It does not commit: review the result first.
 
 ```bash
 node scripts/changeset.mjs release --dry-run    # only show the version and its section
 node scripts/changeset.mjs release
 ```
+
+To publish a release, run `node scripts/release.mjs` instead: it also captures the
+screenshots of the site and the README (see [`docs/Release.md`](../docs/Release.md)).
 
 | Strongest type                                      | From 0.5.0 | From 1.5.0 |
 |-----------------------------------------------------|------------|------------|

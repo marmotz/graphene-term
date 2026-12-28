@@ -6,6 +6,8 @@ The **Snippets** section of the [settings tab](configuration.md#settings-tab) cr
 edits the [snippet](snippets.md) files, so you never have to write TOML by hand. Open it
 with `Ctrl+,`, then click **Snippets** in the sidebar.
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 - [The location](#the-location)
 - [Adding locations](#adding-locations)
 - [Categories and snippets](#categories-and-snippets)

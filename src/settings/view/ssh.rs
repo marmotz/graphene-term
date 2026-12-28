@@ -5,7 +5,7 @@ use egui::{ComboBox, Grid, TextEdit, Ui};
 
 use super::{FIELD_WIDTH, HINT_GAP, ROW_GAP, View, group, square_button};
 use crate::config::SshMode;
-use crate::i18n::{self, ChoiceMsg, Lang, Msg, SettingsGroup, UiText};
+use crate::i18n::{self, ChoiceMsg, Lang, Msg, SettingsGroup, SettingsMsg, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::{Change, SettingsModel};
 
@@ -32,11 +32,13 @@ impl View {
         let label = |msg: Msg| i18n::text(lang, &msg);
         self.marks.title(ui, lang, SettingsGroup::Hosts);
         group(ui, None, |ui| {
-            let hint = self.marks.text(label(Msg::SshHostsHint));
+            let hint = self
+                .marks
+                .text(label(Msg::Settings(SettingsMsg::SshHostsHint)));
             self.marks.label(ui, hint.weak().small());
             ui.add_space(ROW_GAP);
             if model.ssh_hosts().next().is_none() {
-                ui.show_label(label(Msg::SshHostsEmpty).weak());
+                ui.show_label(label(Msg::Settings(SettingsMsg::SshHostsEmpty)).weak());
                 ui.add_space(ROW_GAP);
             }
             Grid::new("settings_ssh_hosts")
@@ -53,7 +55,7 @@ impl View {
                             changes.extend(model.set_ssh_host(host, picked));
                         }
                         if square_button(ui, REMOVE)
-                            .on_hover_text(label(Msg::SshHostRemove))
+                            .on_hover_text(label(Msg::Settings(SettingsMsg::SshHostRemove)))
                             .clicked()
                         {
                             changes.push(model.remove_ssh_host(host));
@@ -62,14 +64,16 @@ impl View {
                     }
                 });
             ui.add_space(HINT_GAP);
-            let new = self.marks.text(label(Msg::SshHostNew));
+            let new = self
+                .marks
+                .text(label(Msg::Settings(SettingsMsg::SshHostNew)));
             self.marks.label(ui, new);
             // Outside the grid, whose first column would squeeze the field.
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = COLUMN_GAP;
                 let response = ui.add(
                     TextEdit::singleline(&mut self.new_host.host)
-                        .hint_text(label(Msg::SshHostPlaceholder))
+                        .hint_text(label(Msg::Settings(SettingsMsg::SshHostPlaceholder)))
                         .desired_width(FIELD_WIDTH),
                 );
                 let entered =
@@ -81,7 +85,8 @@ impl View {
                 let host = model.new_ssh_host(&self.new_host.host);
                 let clicked = ui
                     .add_enabled_ui(host.is_some(), |ui| {
-                        ui.show_button(label(Msg::SshHostAdd)).clicked()
+                        ui.show_button(label(Msg::Settings(SettingsMsg::SshHostAdd)))
+                            .clicked()
                     })
                     .inner;
                 if let Some(host) = host
@@ -102,7 +107,12 @@ fn mode_list(
     id: impl egui::AsIdSalt,
     current: SshMode,
 ) -> Option<SshMode> {
-    let label = |mode: SshMode| i18n::text(lang, &Msg::Choice(ChoiceMsg::SshMode(mode)));
+    let label = |mode: SshMode| {
+        i18n::text(
+            lang,
+            &Msg::Settings(SettingsMsg::Choice(ChoiceMsg::SshMode(mode))),
+        )
+    };
     let mut picked = current;
     ComboBox::from_id_salt(id)
         .width(FIELD_WIDTH)

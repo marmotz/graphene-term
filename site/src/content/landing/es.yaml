@@ -1,0 +1,98 @@
+tagline: Un emulador de terminal acelerado por GPU para Linux y macOS, con bloques de comandos, un prompt manejable con el ratón, pestañas y paneles divididos.
+headline: 'Tu terminal,'
+headlineAccent: 'bloque a bloque.'
+note: 'Libre y gratuito · Linux y macOS'
+source: 'Código fuente'
+ctaTitle: '¿Quieres probarlo?'
+ctaText: 'Libre, gratuito e instalado en un minuto en Linux y macOS.'
+download: Descargar
+guide: Leer la guía de usuario
+learnMore: Más información
+showcase: 'Funciones'
+enlarge: 'Ampliar la captura'
+close: 'Cerrar'
+features:
+  - id: structured-view
+    title: Lea las salidas como árboles y tablas
+    text: Muestre una salida JSON, YAML, TOML, CSV o alineada en columnas como un árbol o una tabla dentro de su bloque, y luego pliéguela, ordénela, fíltrela y cópiela.
+    screenshot:
+      scene: structured
+      alt: Un archivo JSON mostrado como árbol plegable dentro del bloque de su comando.
+    page: command-blocks.md#vista-estructurada
+  - id: command-palette
+    title: Todas las acciones a unas pocas teclas
+    text: La paleta de comandos busca de forma aproximada entre acciones, pestañas y paneles, muestra sus atajos y explica la acción seleccionada.
+    screenshot:
+      scene: palette
+      alt: La paleta de comandos abierta sobre el terminal, con la lista de acciones y sus atajos.
+    page: tabs-and-panes.md#paleta-de-comandos
+  - id: themes
+    title: A su gusto, sin editar ningún archivo
+    text: Una ventana de ajustes con búsqueda, ocho temas incluidos, un editor de temas y temas que siguen el modo claro u oscuro del sistema.
+    screenshot:
+      scene: settings
+      alt: La ventana de ajustes en la sección de temas, con el editor de temas.
+    page: themes.md
+  - id: command-blocks
+    title: Bloques de comandos
+    text: Cada comando y su salida forman un bloque con su código de salida, su hora de inicio y su duración. Selecciónelos, cópielos (también con los botones del bloque bajo el puntero), pliéguelos, márquelos, expórtelos y busque en ellos.
+    screenshot:
+      scene: command-blocks
+      alt: 'Bloques de comandos, uno de ellos marcado, y las coincidencias de una búsqueda en el historial.'
+    page: command-blocks.md
+  - id: prompt-editor
+    title: Un prompt que funciona como un editor
+    text: Haga clic para mover el cursor, seleccione con el ratón o con Mayús y las flechas, y use los atajos de un editor de texto.
+    screenshot:
+      scene: prompt-editor
+      alt: 'Un comando de varias líneas en el prompt, con una parte seleccionada.'
+    page: input-editor.md
+  - id: tabs-and-panes
+    title: Pestañas y paneles
+    text: Arrastre los paneles para reorganizarlos, amplíe uno o escriba en varios a la vez.
+    screenshot:
+      scene: tabs-and-panes
+      alt: 'Una ventana con tres pestañas, la primera dividida en tres paneles.'
+    page: tabs-and-panes.md
+  - id: persistence
+    title: Programas que sobreviven a la ventana
+    text: Cierre la ventana o deje que falle, el siguiente arranque la vuelve a abrir con sus pantallas, su historial y sus bloques de comandos.
+    screenshot:
+      scene: persistence
+      alt: 'El diálogo que pide mantener los programas en segundo plano o detenerlos.'
+    page: tabs-and-panes.md#cierre-y-confirmación
+  - id: ssh
+    title: Bloques a través de SSH
+    text: Conserve los bloques de comandos y el editor del prompt en un equipo remoto, sin instalar nada en él.
+    screenshot:
+      scene: ssh
+      alt: 'Bloques de comandos de un shell en un host remoto, etiquetados con su nombre.'
+    page: command-blocks.md#sesiones-ssh
+  - id: profiles-and-layouts
+    title: Perfiles y disposiciones
+    text: Dé nombre al comando, el directorio y los colores de un panel, y abra toda una disposición de pestañas y paneles con un clic.
+    screenshot:
+      scene: profiles-and-layouts
+      alt: 'Tres paneles abiertos por una disposición, cada uno con el color de fondo de su perfil.'
+    page: profiles-and-layouts.md
+  - id: tmux
+    title: Sesiones de tmux
+    text: Ejecute tmux -CC y las ventanas y paneles de la sesión se convierten en pestañas y paneles de Graphene.
+    screenshot:
+      scene: tmux
+      alt: 'Las ventanas y paneles de una sesión tmux como pestañas y paneles de Graphene.'
+    page: tmux.md
+  - id: remote-control
+    title: Control remoto
+    text: Abra pestañas, divida paneles, escriba texto y lea su salida desde la línea de comandos o un script.
+    screenshot:
+      scene: remote-control
+      alt: 'graphene ctl divide un panel y lista los paneles de la ventana.'
+    page: remote-control.md
+  - id: assistant
+    title: Un asistente de IA, si lo quiere
+    text: Desactivado de forma predeterminada. Pregunte sobre sus comandos al modelo que elija; lo que se envía a un proveedor remoto se previsualiza con los secretos ocultos.
+    screenshot:
+      scene: assistant
+      alt: 'El panel del asistente explica un comando fallido y propone otro.'
+    page: assistant.md

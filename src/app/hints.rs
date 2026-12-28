@@ -3,12 +3,14 @@
 //!
 //! The mode itself, its labels and its keys are in [`crate::terminal::hints`].
 
+use crate::i18n::ActionMsg;
 use std::time::{Duration, Instant};
 
 use winit::event::KeyEvent;
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 
-use crate::i18n::{self, Lang, Msg};
+use crate::config::HintsConfig;
+use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::platform::opener;
 use crate::renderer::UiFont;
 use crate::renderer::chrome::context_menu::{Command, ContextMenu, HintAction, Item};
@@ -18,7 +20,7 @@ use crate::renderer::graphics;
 use crate::terminal::PaneId;
 use crate::terminal::hints::{self, HintKey, HintMode, HintOutcome, Kind, Phase};
 use crate::terminal::layout::{GridLayout, Rect};
-use crate::terminal::links::{self, Link};
+use crate::terminal::links::{self, Link, Verdict};
 use crate::terminal::pane;
 use crate::terminal::path_lookup::{self, BatchKey, FoundPath};
 use crate::timeline::triggers::highlights;
@@ -37,6 +39,49 @@ const HELP_FADE: Duration = Duration::from_millis(300);
 /// Time between two steps of the appearance of the help.
 const HELP_FRAME: Duration = Duration::from_millis(16);
 
+/// The settings of the hint mode, and what a session keeps of the mode in progress.
+#[derive(Default)]
+pub(super) struct HintState {
+    /// The `[hints]` settings, taken by the next hint mode.
+    pub(super) config: HintsConfig,
+    /// Number of the last entry in the hint mode, which keys its path lookup.
+    entries: u64,
+    /// What the hint mode waiting for its paths read from the screen.
+    lookup: Option<(BatchKey, Detection)>,
+    /// The pane and targets of the open action menu of the hint mode.
+    pub(super) menu: Option<(PaneId, Vec<Target>)>,
+    /// When the help of the hint mode started to appear.
+    help_since: Option<Instant>,
+    /// Whether that appearance still redraws.
+    help_fading: bool,
+}
+
+impl HintState {
+    /// The state of a session with no hint mode yet, with the settings `config`.
+    pub(super) fn new(config: HintsConfig) -> Self {
+        Self {
+            config,
+            ..Self::default()
+        }
+    }
+
+    /// The key of the path lookup of a new entry in the mode, in the pane `pane`.
+    fn next_key(&mut self, pane: PaneId) -> BatchKey {
+        self.entries += 1;
+        BatchKey {
+            pane,
+            entry: self.entries,
+        }
+    }
+
+    /// Whether the mode waits for the paths looked up under `key`.
+    fn waits_for(&self, key: BatchKey) -> bool {
+        self.lookup
+            .as_ref()
+            .is_some_and(|(waited, _)| *waited == key)
+    }
+}
+
 impl Session {
     /// The lines of the help to draw over the tab bar `bar`, when the active pane is in
     /// the hint mode.
@@ -47,9 +92,9 @@ impl Session {
         }
         let checked = pane.hints.as_ref()?.checked();
         let msg = if checked == 0 {
-            Msg::HintHelp
+            Msg::Terminal(TerminalMsg::HintHelp)
         } else {
-            Msg::HintChecked(checked)
+            Msg::Terminal(TerminalMsg::HintChecked { count: checked })
         };
         let text = i18n::text(self.lang, &msg).to_string();
         let fade = self.help_fade(Instant::now());
@@ -69,8 +114,8 @@ impl Session {
         if self.effects.reduced_motion() {
             return 1.0;
         }
-        let since = *self.hint_help_since.get_or_insert_with(|| {
-            self.hint_help_fading = true;
+        let since = *self.hints.help_since.get_or_insert_with(|| {
+            self.hints.help_fading = true;
             now
         });
         (now.duration_since(since).as_secs_f32() / HELP_FADE.as_secs_f32()).min(1.0)
@@ -92,12 +137,8 @@ impl Session {
             .appearances
             .of_layers(&pane.rule_profiles, pane.profile.as_deref())
             .palette;
-        self.hint_entries += 1;
+        let key = self.hints.next_key(id);
         self.tips.hints_entered();
-        let key = BatchKey {
-            pane: id,
-            entry: self.hint_entries,
-        };
         let (mode, lookup) = {
             // Lock order: `term`, then `timeline`.
             let term = pane.terminal.term.lock();
@@ -107,7 +148,7 @@ impl Session {
                 &timeline,
                 &*term,
                 &rows,
-                &self.hints.patterns,
+                &self.hints.config.patterns,
                 |source, lines| {
                     path_lookup::words(
                         &term,
@@ -115,7 +156,7 @@ impl Session {
                         source,
                         lines,
                         || pane.terminal.foreground_program(),
-                        || pane.terminal.title_dir(),
+                        || pane.terminal.local_dir(),
                     )
                 },
             );
@@ -155,9 +196,9 @@ impl Session {
         if let Some(detection) = &lookup {
             self.lookup.find_all(key, detection.words().to_vec());
         }
-        self.hint_lookup = lookup.map(|detection| (key, detection));
+        self.hints.lookup = lookup.map(|detection| (key, detection));
         self.clear_composition();
-        self.hovered_link = None;
+        self.hover.link = None;
         if let Some(pane) = self.workspace.pane_mut(id) {
             pane.hints = Some(mode);
         }
@@ -168,11 +209,7 @@ impl Session {
 
     /// The answer of the lookup thread: dropped unless it is the one still waited for.
     pub(super) fn paths_found(&mut self, key: BatchKey, files: &[(RowSource, FoundPath)]) {
-        if self
-            .hint_lookup
-            .as_ref()
-            .is_some_and(|(waited, _)| *waited == key)
-        {
+        if self.hints.waits_for(key) {
             self.label_hints(files);
         }
     }
@@ -182,11 +219,12 @@ impl Session {
     pub(super) fn hint_tick(&mut self, now: Instant) -> Option<Instant> {
         // One more draw at the end of the appearance, to show it complete.
         let step = self
-            .hint_help_since
-            .filter(|_| self.hint_help_fading)
+            .hints
+            .help_since
+            .filter(|_| self.hints.help_fading)
             .map(|since| {
                 self.window.request_redraw();
-                self.hint_help_fading = now < since + HELP_FADE;
+                self.hints.help_fading = now < since + HELP_FADE;
                 now + HELP_FRAME
             });
         let wait = self.path_wait_tick(now);
@@ -195,7 +233,7 @@ impl Session {
 
     /// Puts the labels without the paths once their wait is over. Returns when it is.
     fn path_wait_tick(&mut self, now: Instant) -> Option<Instant> {
-        let (key, _) = self.hint_lookup.as_ref()?;
+        let (key, _) = self.hints.lookup.as_ref()?;
         let phase = self.workspace.pane(key.pane)?.hints.as_ref()?.phase();
         let Phase::Waiting { deadline } = phase else {
             return None;
@@ -209,7 +247,7 @@ impl Session {
 
     /// Ends the wait of the mode, `files` being the paths that exist.
     fn label_hints(&mut self, files: &[(RowSource, FoundPath)]) {
-        let Some((key, detection)) = self.hint_lookup.take() else {
+        let Some((key, detection)) = self.hints.lookup.take() else {
             return;
         };
         let Some(mode) = self
@@ -225,14 +263,14 @@ impl Session {
 
     /// Leaves the hint mode without acting, with its menu.
     pub(super) fn close_hints(&mut self) {
-        self.hint_lookup = None;
-        self.hint_help_since = None;
-        self.hint_help_fading = false;
+        self.hints.lookup = None;
+        self.hints.help_since = None;
+        self.hints.help_fading = false;
         let mut closed = false;
         for (_, pane) in self.workspace.panes_mut() {
             closed |= pane.hints.take().is_some();
         }
-        if self.hint_menu.take().is_some() && matches!(self.overlay, Some(Overlay::Menu(_))) {
+        if self.hints.menu.take().is_some() && matches!(self.overlay, Some(Overlay::Menu(_))) {
             self.overlay = None;
             self.update_pointer();
             closed = true;
@@ -258,11 +296,12 @@ impl Session {
             }
             stray |= Some(pane.id) != shown;
             menu_has_mode |= self
-                .hint_menu
+                .hints
+                .menu
                 .as_ref()
                 .is_some_and(|(id, _)| *id == pane.id);
         }
-        if stray || (self.hint_menu.is_some() && !menu_has_mode) {
+        if stray || (self.hints.menu.is_some() && !menu_has_mode) {
             self.close_hints();
         }
     }
@@ -292,7 +331,7 @@ impl Session {
     /// The keys of the open menu of the hint mode that are not the menu's: `Space`
     /// checks the target, a held key does nothing. Returns whether the key was taken.
     pub(super) fn hint_menu_key(&mut self, event: &KeyEvent) -> bool {
-        let Some(id) = self.hint_menu.as_ref().map(|&(id, _)| id) else {
+        let Some(id) = self.hints.menu.as_ref().map(|&(id, _)| id) else {
             return false;
         };
         if event.repeat {
@@ -323,7 +362,7 @@ impl Session {
             HintOutcome::OpenMenu(targets) => self.open_hint_menu(id, targets),
             // Keys replayed after the wait may close a menu that was never opened.
             HintOutcome::CloseMenu => {
-                if self.hint_menu.take().is_some() {
+                if self.hints.menu.take().is_some() {
                     self.overlay = None;
                     self.update_pointer();
                 }
@@ -347,13 +386,14 @@ impl Session {
         let items = menu_items(
             &targets,
             opener::hostname().as_deref(),
+            |source, link| pane.blocks_link(source, link),
             mode.can_check(),
             self.lang,
         );
         let mut menu = ContextMenu::new(anchor, items);
         // `Enter` copies.
         menu.hovered = Some(0);
-        self.hint_menu = Some((id, targets));
+        self.hints.menu = Some((id, targets));
         self.overlay = Some(Overlay::Menu(menu));
         self.update_pointer();
     }
@@ -383,17 +423,18 @@ impl Session {
                 self.set_primary(text);
             }
             HintAction::Open => {
-                for target in targets {
-                    if let Some(link) = link_of(target) {
-                        self.open_link(id, target.source, link);
-                    }
-                }
+                let links = targets
+                    .iter()
+                    .filter_map(|target| Some((target.source, link_of(target)?)))
+                    .collect();
+                self.follow_links(id, links);
             }
             HintAction::Check => {}
             // The active pane only, even while input is broadcast.
             HintAction::Insert => {
-                if let Some(pane) = self.workspace.pane_mut(id) {
-                    pane.send_paste(&joined_text(targets));
+                let text = joined_text(targets);
+                if self.accept_untyped(&text) {
+                    self.paste_external(text, vec![id]);
                 }
             }
         }
@@ -443,11 +484,12 @@ fn link_of(target: &Target) -> Option<Link> {
     })
 }
 
-/// The entries of the menu for `targets`: "Open" only when all of them may be opened on
-/// the host `hostname`.
+/// The entries of the menu for `targets`: "Open" only when none of them is refused on
+/// the host `hostname`, nor `blocked` where it is shown.
 fn menu_items(
     targets: &[Target],
     hostname: Option<&str>,
+    blocked: impl Fn(RowSource, &Link) -> bool,
     checkable: bool,
     lang: Lang,
 ) -> Vec<Item> {
@@ -458,17 +500,28 @@ fn menu_items(
         enabled: true,
         command: Command::Hint(action),
     };
-    let openable = targets
-        .iter()
-        .all(|target| link_of(target).is_some_and(|link| links::may_open(&link, hostname)));
-    let mut items = vec![entry(Msg::Copy, 'c', HintAction::Copy)];
+    let openable = targets.iter().all(|target| {
+        link_of(target).is_some_and(|link| {
+            !matches!(links::may_open(&link, hostname), Verdict::Refuse(_))
+                && !blocked(target.source, &link)
+        })
+    });
+    let mut items = vec![entry(Msg::Action(ActionMsg::Copy), 'c', HintAction::Copy)];
     if openable {
-        items.push(entry(Msg::HintOpen, 'o', HintAction::Open));
+        items.push(entry(
+            Msg::Action(ActionMsg::HintOpen),
+            'o',
+            HintAction::Open,
+        ));
     }
-    items.push(entry(Msg::HintInsert, 'i', HintAction::Insert));
+    items.push(entry(
+        Msg::Action(ActionMsg::HintInsert),
+        'i',
+        HintAction::Insert,
+    ));
     if checkable {
         items.push(Item::Entry {
-            label: i18n::text(lang, &Msg::HintCheck),
+            label: i18n::text(lang, &Msg::Action(ActionMsg::HintCheck)),
             shortcut: Some("Space".to_owned()),
             accelerator: None,
             enabled: true,
@@ -508,185 +561,4 @@ fn menu_anchor(layout: &GridLayout, rows: &[ViewRow], target: &Target) -> (f32, 
 }
 
 #[cfg(test)]
-mod tests {
-    use std::path::PathBuf;
-
-    use alacritty_terminal::index::{Column, Line, Point};
-
-    use super::*;
-    use crate::terminal::layout::CellSize;
-    use crate::timeline::view::RowSource;
-
-    fn target(text: &str, kind: Kind) -> Target {
-        Target {
-            source: RowSource::Live,
-            range: Point::new(Line(0), Column(3))..=Point::new(Line(1), Column(5)),
-            text: text.to_owned(),
-            kind,
-        }
-    }
-
-    fn url(text: &str) -> Target {
-        target(text, Kind::Url)
-    }
-
-    fn labels(items: &[Item]) -> Vec<(String, Option<char>)> {
-        items
-            .iter()
-            .filter_map(|item| match item {
-                Item::Entry {
-                    label, accelerator, ..
-                } => Some((label.to_string(), *accelerator)),
-                _ => None,
-            })
-            .collect()
-    }
-
-    fn actions(targets: &[Target]) -> Vec<Command> {
-        menu_items(targets, Some("here"), false, Lang::EnUs)
-            .into_iter()
-            .filter_map(|item| match item {
-                Item::Entry { command, .. } => Some(command),
-                _ => None,
-            })
-            .collect()
-    }
-
-    const ALL: [Command; 3] = [
-        Command::Hint(HintAction::Copy),
-        Command::Hint(HintAction::Open),
-        Command::Hint(HintAction::Insert),
-    ];
-    const NO_OPEN: [Command; 2] = [
-        Command::Hint(HintAction::Copy),
-        Command::Hint(HintAction::Insert),
-    ];
-
-    #[test]
-    fn a_labelled_target_can_be_checked_from_the_menu() {
-        let items = menu_items(&[url("a")], None, true, Lang::EnUs);
-        assert!(matches!(
-            items.last(),
-            Some(Item::Entry {
-                command: Command::Hint(HintAction::Check),
-                ..
-            })
-        ));
-    }
-
-    #[test]
-    fn urls_and_links_are_offered_to_open() {
-        let explicit = target(
-            "the docs",
-            Kind::Explicit {
-                uri: "https://example.com".to_owned(),
-            },
-        );
-        assert_eq!(actions(&[url("https://example.com"), explicit]), ALL);
-        let items = menu_items(&[url("http://a.example")], None, false, Lang::EnUs);
-        assert_eq!(
-            labels(&items),
-            [
-                ("Copy".to_owned(), Some('c')),
-                ("Open".to_owned(), Some('o')),
-                ("Insert".to_owned(), Some('i')),
-            ]
-        );
-    }
-
-    #[test]
-    fn open_needs_every_target_to_be_openable() {
-        let number = target("4242", Kind::Number);
-        assert_eq!(actions(&[url("https://example.com"), number]), NO_OPEN);
-        let elsewhere = target(
-            "file",
-            Kind::Explicit {
-                uri: "file://elsewhere/etc/passwd".to_owned(),
-            },
-        );
-        assert_eq!(actions(&[elsewhere]), NO_OPEN);
-    }
-
-    #[test]
-    fn paths_are_offered_to_open_with_their_position() {
-        let path = target(
-            "src/main.rs:12",
-            Kind::Path {
-                path: PathBuf::from("/work/src/main.rs"),
-                line: Some(12),
-                column: None,
-            },
-        );
-        assert_eq!(actions(std::slice::from_ref(&path)), ALL);
-        assert_eq!(
-            link_of(&path).map(|link| link.target),
-            Some(links::Target::File {
-                path: PathBuf::from("/work/src/main.rs"),
-                line: Some(12),
-                column: None,
-            })
-        );
-    }
-
-    #[test]
-    fn several_texts_are_joined_with_a_space() {
-        assert_eq!(joined_text(&[url("a"), url("b")]), "a b");
-        assert_eq!(joined_text(&[url("a")]), "a");
-    }
-
-    #[test]
-    fn keys_are_read_without_their_shortcuts() {
-        let letter = Key::Character("A".into());
-        let none = ModifiersState::empty();
-        assert_eq!(hint_key(&letter, none), Some(HintKey::Char('A')));
-        assert_eq!(
-            hint_key(&letter, ModifiersState::SHIFT),
-            Some(HintKey::Char('A'))
-        );
-        assert_eq!(hint_key(&letter, ModifiersState::CONTROL), None);
-        assert_eq!(
-            hint_key(&Key::Named(NamedKey::Space), none),
-            Some(HintKey::Space)
-        );
-        assert_eq!(
-            hint_key(&Key::Named(NamedKey::Backspace), none),
-            Some(HintKey::Backspace)
-        );
-        assert_eq!(
-            hint_key(&Key::Named(NamedKey::Enter), none),
-            Some(HintKey::Enter)
-        );
-        assert_eq!(
-            hint_key(&Key::Named(NamedKey::Escape), ModifiersState::CONTROL),
-            Some(HintKey::Escape)
-        );
-        assert_eq!(hint_key(&Key::Named(NamedKey::F1), none), None);
-    }
-
-    #[test]
-    fn the_menu_goes_under_the_first_visible_cell_of_the_target() {
-        let cell = CellSize {
-            width: 10.0,
-            height: 20.0,
-        };
-        let layout = GridLayout::new(Rect::from_size(400, 300), cell, 8.0);
-        let row = |line: i32, top: u32| ViewRow {
-            source: RowSource::Live,
-            block: None,
-            line: Line(line),
-            hidden: 0,
-            top,
-            gap_before: false,
-        };
-        let both = [row(0, 0), row(1, 2)];
-        assert_eq!(
-            menu_anchor(&layout, &both, &url("a")),
-            (layout.cell_x(3), layout.row_top(0) + 20.0)
-        );
-        // The start of a wrapped target is above the view.
-        assert_eq!(
-            menu_anchor(&layout, &both[1..], &url("a")),
-            (layout.cell_x(0), layout.row_top(2) + 20.0)
-        );
-    }
-}
+mod tests;

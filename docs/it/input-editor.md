@@ -8,8 +8,11 @@ Al prompt della shell, Graphene ti permette di modificare la riga di comando com
 editor di testo: fai clic per spostare il cursore, seleziona con la tastiera,
 sostituisci una selezione digitando.
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 - [Quando è disponibile](#quando-è-disponibile)
 - [Scorciatoie al prompt](#scorciatoie-al-prompt)
+- [Scorciatoie del prompt su macOS](#scorciatoie-del-prompt-su-macos)
 - [Selezionare e sostituire](#selezionare-e-sostituire)
 - [Metodi di input (IME)](#metodi-di-input-ime)
 - [Limiti](#limiti)
@@ -47,6 +50,25 @@ i riquadri (vedi [Schede e riquadri](tabs-and-panes.md#riquadri)).
 Al prompt, `Ctrl+A` seleziona la riga di comando invece di andare al suo inizio come
 fanno di solito le shell: usa `Home` per questo. Queste scorciatoie del prompt non si
 possono cambiare nella configurazione.
+
+## Scorciatoie del prompt su macOS
+
+Su macOS il prompt segue i tasti di modifica del sistema. I tasti `Ctrl` (`Ctrl+A`,
+`Ctrl+Left`...) non vengono intercettati: vanno alla shell. Il clic, `Home` / `End`,
+`Shift` con le frecce, `Home` o `End`, e `Shift+Enter` funzionano come sopra.
+
+| Tasti                                       | Azione                                             |
+|---------------------------------------------|----------------------------------------------------|
+| `Alt+Left` / `Alt+Right`                    | Inizio della parola precedente / successiva        |
+| `Alt+Backspace` / `Alt+Delete`              | Cancellare la parola prima / dopo il cursore       |
+| `Cmd+Left` / `Cmd+Right`                    | Inizio / fine della riga                           |
+| `Cmd+Up` / `Cmd+Down`                       | Inizio / fine di un comando su più righe           |
+| `Alt+Shift+Left` / `Alt+Shift+Right`        | Estendere la selezione fino all'inizio / alla fine di una parola |
+| `Cmd+Shift+Left` / `Cmd+Shift+Right`        | Estendere la selezione fino all'inizio / alla fine della riga |
+| `Cmd+A`                                     | Selezionare tutta la riga di comando               |
+
+`Alt` è il tasto Opzione. `Cmd+Shift+Up` / `Down` selezionano i blocchi di comando, come
+ovunque nel riquadro.
 
 ## Selezionare e sostituire
 

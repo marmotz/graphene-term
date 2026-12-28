@@ -6,7 +6,7 @@ use egui::{
     TextEdit, Ui, pos2, vec2,
 };
 
-use crate::i18n::{self, Lang, Msg};
+use crate::i18n::{self, Lang, Msg, TerminalMsg};
 
 /// Corner radius of the emptying button under the mouse.
 const RADIUS: u8 = 6;
@@ -64,7 +64,10 @@ pub fn search_box(
         let button = ui
             .interact(clear, Id::unique((id, "clear")), Sense::click())
             .on_hover_cursor(CursorIcon::PointingHand)
-            .on_hover_text(i18n::text(lang, &Msg::HelpClearSearch));
+            .on_hover_text(i18n::text(
+                lang,
+                &Msg::Terminal(TerminalMsg::HelpClearSearch),
+            ));
         let color = if button.hovered() {
             ui.painter()
                 .rect_filled(clear, CornerRadius::same(RADIUS), colors.hover);

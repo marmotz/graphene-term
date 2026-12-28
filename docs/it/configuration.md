@@ -9,6 +9,8 @@ Graphene funziona senza alcuna configurazione. Per cambiarla, usa la
 file di configurazione: entrambi scrivono lo stesso file, e ogni modifica si applica
 subito alla finestra aperta.
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 - [Posizione dei file](#posizione-dei-file)
 - [Il file di configurazione](#il-file-di-configurazione)
 - [Ricaricamento dal vivo ed errori](#ricaricamento-dal-vivo-ed-errori)
@@ -75,13 +77,21 @@ e ricarica il file quando la destinazione cambia. Lo stesso vale per i file di t
 shader, profilo, layout e snippet.
 
 Un errore nel file non ferma Graphene. Un avviso in cima alla finestra descrive ogni
-problema (fai clic su di esso per nasconderlo):
+problema (fai clic su di esso per nasconderlo; vedi sotto quando gli unici problemi sono
+impostazioni sconosciute):
 
 - un'impostazione con un valore non valido mantiene il suo valore predefinito, o il suo
   valore precedente quando il file viene ricaricato;
 - un numero fuori intervallo viene riportato nell'intervallo;
 - un'impostazione sconosciuta viene ignorata;
 - un errore di sintassi TOML fa ignorare tutto il file finché non viene corretto.
+
+Quando gli unici problemi sono impostazioni sconosciute, l'avviso prende invece i colori
+neutri della tavolozza dei comandi: dice che l'impostazione viene ignorata e propone
+**Mostra**, che apre la [scheda delle impostazioni](#scheda-delle-impostazioni) dove puoi
+[eliminarla](#rimuovere-le-impostazioni-sconosciute), e **×**, che nasconde l'avviso. Un
+clic altrove sull'avviso non fa nulla. Ritorna a ogni avvio finché l'impostazione resta
+nel suo file. Un'impostazione sconosciuta in un file di layout mantiene l'avviso di errore.
 
 L'avviso e la scheda delle impostazioni scrivono questi errori nella lingua
 dell'interfaccia (`language`). Il dettaglio di un errore di sintassi TOML e il testo di
@@ -93,16 +103,43 @@ dopo un prefisso tradotto.
 Le impostazioni sono la prima scheda della finestra, l'icona a cursori all'inizio della
 barra delle schede. Mostrala con un clic sull'icona, `Ctrl+,`, **Impostazioni** nella
 [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), o il menu del clic
-destro; lasciala con un clic su un'altra scheda o con `Escape`. Non viene mai chiusa. Ogni modifica
-viene scritta subito in `config.toml`, o in `keybindings.toml` per le scorciatoie da
-tastiera, conservando i commenti dei file, poi applicata come una modifica a mano.
+destro; lasciala con un clic su un'altra scheda, con `Escape` o con una
+[scorciatoia delle schede](tabs-and-panes.md#schede). Ogni modifica viene scritta subito
+in `config.toml`, o in `keybindings.toml` per le scorciatoie da tastiera, conservando i
+commenti dei file, poi applicata come una modifica a mano.
+
+Dalla scheda delle impostazioni, le scorciatoie delle schede funzionano come da un
+terminale:
+
+| Scorciatoia di | Dalla scheda delle impostazioni |
+|---|---|
+| Andare alla scheda da 1 a 9 | Mostra quella scheda di terminale; nulla se non esiste |
+| Scheda successiva / precedente | Mostra la prima / ultima scheda di terminale |
+| Nuova scheda | Apre una scheda e la mostra |
+| Chiudi la scheda | Lascia le impostazioni, senza chiudere alcun terminale |
+| Sposta la scheda a sinistra, a destra | Non fa nulla |
+| Tavolozza dei comandi | Apre la tavolozza sopra le impostazioni (vedi sotto) |
+
+Finché un campo di testo ha la tastiera, i tasti che ne scrivono o modificano il testo
+restano al campo, anche se sono una scorciatoia delle schede: i tasti senza `Ctrl`, `Alt`
+o `Super` tranne i tasti funzione, `Ctrl` o `Super` con `A`, `C`, `X`, `V`, `Z` o `Y`, e
+`Ctrl`, `Alt` o `Super` con le frecce, `Home`, `End`, `Backspace` o `Canc`. Mentre si
+registra una scorciatoia, tutti i tasti vanno alla registrazione. Le altre scorciatoie
+(riquadri, copia, scorrimento) non fanno nulla nella scheda delle impostazioni.
+
+Nella [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi) aperta dalle
+impostazioni, una voce che riguarda il terminale (un'azione come **Incolla** o **Dividi a
+destra**, un riquadro, uno snippet, un layout, un profilo o una modalità) lascia le
+impostazioni, poi viene eseguita. Le azioni delle schede si comportano come le loro
+scorciatoie; scheda successiva e precedente sono proposte anche con una sola scheda di
+terminale, e lo spostamento di una scheda non è proposto.
 
 La barra laterale presenta le sezioni per gruppi:
 
 | Gruppo | Sezioni |
 |---|---|
 | Aspetto | **Tema**, **Carattere**, **Cursore**, **Effetti**, **Finestra**, **Schede** |
-| Terminale | **Cronologia**, **Selezione**, **Collegamenti**, **Hints**, **Notifiche** |
+| Terminale | **Cronologia**, **Blocchi**, **Selezione**, **Collegamenti**, **Hints**, **Notifiche** |
 | Tastiera e automazione | **Tastiera**, **Snippet**, **Trigger**, **Quick terminal** |
 | Sessioni | **Profili**, **Layout**, **SSH** |
 | Applicazione | **Lingua**, **Aggiornamenti**, **Aiuto** |
@@ -138,7 +175,7 @@ chiuse restano chiuse. Ogni finestra conserva la propria posizione fino alla sua
 chiusura.
 
 - Le impostazioni sono raccolte in riquadri. **Finestra**, **Cursore**, **Notifiche** e
-  **Quick terminal** ne hanno diversi, con dei titoli.
+  **Quick terminal** ne hanno diversi, con dei titoli, come anche **Selezione**.
 - L'effetto del cursore è anche in **Cursore**, l'effetto finestra e la sua area anche in
   **Finestra**: sono le stesse impostazioni di **Effetti**.
 - Sotto ogni impostazione, una riga breve dice cosa fa e ne dà il valore predefinito.
@@ -166,7 +203,8 @@ chiusura.
   nominate nella propria lingua (**Français (Canada)**), qualunque sia la lingua
   dell'interfaccia.
 - I problemi del file sono mostrati sotto l'impostazione interessata; le impostazioni
-  sconosciute sono elencate in alto.
+  sconosciute sono elencate in alto, ognuna con il suo file, la sua riga e un pulsante
+  **Elimina** (vedi [Rimuovere le impostazioni sconosciute](#rimuovere-le-impostazioni-sconosciute)).
 - Finché un file ha un errore di sintassi, la scheda lo mostra e blocca ciò che dipende
   da quel file (l'elenco delle scorciatoie da tastiera per `keybindings.toml`, le altre
   impostazioni, comprese quelle della sezione **Tastiera**, per `config.toml`) finché non correggi il file a mano.
@@ -174,8 +212,14 @@ chiusura.
 ## Rimuovere le impostazioni sconosciute
 
 Le impostazioni che Graphene non conosce (un errore di battitura, o un'impostazione di
-una versione precedente) vengono ignorate e conservate nel file. Questo riguarda
-`config.toml` e `keybindings.toml`. Per elencarle e rimuoverle:
+una versione precedente) vengono ignorate e conservate nel file finché non le rimuovi.
+
+La [scheda delle impostazioni](#scheda-delle-impostazioni) elenca quelle di
+`config.toml`, `keybindings.toml`, `triggers.toml`, del tema in uso e dei tuoi profili.
+**Elimina** ne toglie una dal suo file subito, conservando i commenti e la formattazione
+del resto.
+
+La riga di comando le rimuove tutte in una volta da `config.toml` e `keybindings.toml`:
 
 ```bash
 graphene --prune-config
@@ -233,6 +277,17 @@ Questo è l'elenco completo. I valori mostrati sono quelli predefiniti.
 |--------------|-------------|-------------------------------------------------|
 | `lines` | `10000` | Numero di righe di cronologia da conservare, fino a 100000. I blocchi contrassegnati hanno un secondo limite della stessa dimensione (vedere [Segnalibri](command-blocks.md#segnalibri)). |
 
+### `[blocks]`
+
+| Impostazione     | Predefinito | Valori                                                      |
+|------------------|-------------|-------------------------------------------------------------|
+| `show_duration`  | `true`      | `true` o `false`. Mostra da quanto è in esecuzione o quanto è durato un comando, da 1 s, nella [riga di intestazione](command-blocks.md#riga-di-intestazione) del suo blocco. |
+| `show_exit_code` | `true`      | `true` o `false`. Vi mostra il codice di uscita di un comando fallito. |
+| `show_start_time` | `true`      | `true` o `false`. Vi mostra quando è stato avviato un comando, con la data se non è oggi. |
+| `copy_command_button` | `true` | `true` o `false`. Mostra nella riga di intestazione del blocco sotto il puntatore un pulsante che copia il comando. |
+| `copy_output_button` | `true` | `true` o `false`. Vi mostra un pulsante che copia l'output; assente mentre il comando è in esecuzione. |
+| `menu_button` | `true` | `true` o `false`. Vi mostra un pulsante che apre il menu del blocco. Con tutti e sei disattivati, i blocchi non hanno riga di intestazione. |
+
 ### `[cursor]`
 
 | Impostazione | Predefinito | Valori                                                                            |
@@ -252,7 +307,7 @@ Questo è l'elenco completo. I valori mostrati sono quelli predefiniti.
 
 Il percorso di uno shader è relativo alla cartella di configurazione, e `~` indica la propria
 cartella personale. Un nome che non è un valore elencato né un percorso che termina in `.wgsl`
-viene segnalato e vale `"off"`.
+viene segnalato: l'effetto mantiene il valore precedente.
 
 Vedere [Effetti visivi](effects.md).
 
@@ -281,6 +336,13 @@ word_separators = ",│`|\"' ()[]{}<>\t"
 
 `:` non è nell'elenco, quindi un URL o un `host:port` viene selezionato per intero con
 un doppio clic.
+
+### `[clipboard]`
+
+| Impostazione | Predefinito | Valori |
+|---|---|---|
+| `program_write` | `"allow"` | `"allow"`, `"ask"` o `"deny"`: consentire, chiedere o rifiutare che un programma copi del testo. Vedi [Programmi che copiano del testo](selection-and-clipboard.md#programmi-che-copiano-del-testo). |
+| `confirm_paste` | `true` | `true` o `false`: chiedere prima di incollare più righe in un programma che le eseguirebbe una per una. Vedi [Incollare più righe](selection-and-clipboard.md#incollare-più-righe). |
 
 ### `[tabs]`
 
@@ -395,14 +457,14 @@ solo il badge del Dock e i contatori sulle schede e sulle barre dei riquadri.
 ### `[quick_terminal]`
 
 Un terminale che scorre da un bordo dello schermo e resta residente tra un uso e
-l'altro. Disponibile su macOS e su Linux con X11; con Wayland non si avvia e la sua
-sezione di impostazioni è disattivata. Vedi [Quick terminal](quick-terminal.md) per il
+l'altro. Disponibile su macOS e su Linux, con X11 e, tramite XWayland, con Wayland;
+senza XWayland non si avvia e la sua sezione di impostazioni è disattivata. Vedi [Quick terminal](quick-terminal.md) per il
 comando che lo mostra.
 
 | Impostazione         | Predefinito | Valori                                                                              |
 |----------------------|-------------|-------------------------------------------------------------------------------------|
 | `enabled`            | `false`    | `true` o `false`. Consentire a Graphene di avviare il quick terminal. Finché è `false`, non viene mai avviato e `graphene --quick-toggle` fallisce. Si applica al prossimo avvio di Graphene. |
-| `hotkey`             | `""`       | Scorciatoia globale nativa che mostra o nasconde il quick terminal, scritta come una [scorciatoia da tastiera](#scorciatoie-da-tastiera) (`"Ctrl+F12"`). Vuoto: nessuna. |
+| `hotkey`             | `""`       | Scorciatoia globale nativa che mostra o nasconde il quick terminal, scritta come una [scorciatoia da tastiera](#scorciatoie-da-tastiera) (`"Ctrl+F12"`). Vuoto: nessuna. Su Wayland, il desktop chiede di confermarla e può usare un altro tasto: vedi [Scorciatoia globale](quick-terminal.md#scorciatoia-globale). |
 | `edge`               | `"top"`    | Bordo dello schermo da cui scorre: `"top"`, `"bottom"`, `"left"` o `"right"`.           |
 | `size`               | `40`       | Percentuale dello schermo, da 10 a 100: l'altezza per `top` e `bottom`, la larghezza per `left` e `right`. L'altra dimensione occupa tutto lo schermo. |
 | `screen`             | `"active"` | `"active"` (lo schermo sotto il cursore del mouse), `"primary"`, o il nome di uno schermo. Un nome che non corrisponde ad alcuno schermo ripiega su `"active"`. |
@@ -434,7 +496,7 @@ Gli snippet globali sono i file `*.toml` della cartella `snippets` della directo
 |---------------|-------------|--------|
 | `integration` | `"cache"` | `"cache"`, `"ephemeral"`, `"ask"` o `"off"`: integrazione shell degli host raggiunti con `ssh`. `"cache"` copia gli script una volta sull'host, `"ephemeral"` li invia a ogni connessione senza lasciare file, `"ask"` chiede alla prima connessione, `"off"` è un `ssh` semplice. |
 
-`[ssh.hosts]` contiene le eccezioni: una chiave `"utente@host"` o `"host"` per host, con uno di questi stessi valori. Si cerca prima `utente@host`, poi `host`, infine `integration`. Un valore sconosciuto viene segnalato: `integration` vale allora `"cache"`, una voce di host è ignorata. Vedi [Sessioni SSH](command-blocks.md#sessioni-ssh).
+`[ssh.hosts]` contiene le eccezioni: una chiave `"utente@host"` o `"host"` per host, con uno di questi stessi valori. Si cerca prima `utente@host`, poi `host`, infine `integration`. Un valore sconosciuto viene segnalato: `integration` mantiene allora il valore precedente, una voce di host è ignorata. Vedi [Sessioni SSH](command-blocks.md#sessioni-ssh).
 
 ```toml
 [ssh]
@@ -475,7 +537,7 @@ open = [
 |--------------|-------------|--------|
 | `patterns`   | `[]` | I tuoi obiettivi, come tabelle con un `name` e una `regex`. |
 
-`regex` usa la sintassi della ricerca con espressioni regolari. Un modello con nome vuoto, espressione non valida o che accetta un testo vuoto viene segnalato e ignorato; gli altri restano. Un `alphabet` non valido viene segnalato e si usa quello predefinito. Le modifiche valgono dalla successiva visualizzazione delle etichette.
+`regex` usa la sintassi della ricerca con espressioni regolari. Un modello con nome vuoto, espressione non valida o che accetta un testo vuoto viene segnalato e ignorato; gli altri restano. Le modifiche valgono dalla successiva visualizzazione delle etichette.
 
 ```toml
 [hints]
@@ -484,7 +546,61 @@ patterns = [
 ]
 ```
 
-Entrambe le chiavi si possono modificare anche nella sezione **Hints** delle impostazioni: le lettere delle etichette, poi una tabella con una riga per modello. Una riga viene scritta appena ha un nome e un’espressione valida. Modificare la tabella riscrive l’elenco: i commenti al suo interno e i modelli ignorati perché non validi vengono rimossi.
+I modelli si possono modificare anche nella sezione **Hints** delle impostazioni, in una tabella con una riga per modello. Una riga viene scritta appena ha un nome e un’espressione valida. Modificare la tabella riscrive l’elenco: i commenti al suo interno e i modelli ignorati perché non validi vengono rimossi.
+
+### `[ai]`
+
+| Impostazione | Predefinito | Valori |
+|---|---|---|
+| `enabled` | `false` | `true` o `false`: l'assistente IA. |
+| `provider` | `""` | Provider predefinito: il nome di una tabella `[ai.providers.<nome>]`. Vuoto per il primo in ordine alfabetico. `"@last-used"` per quello dell’ultima richiesta inviata. Con `"@last-used"` viene ricordato anche il modello scelto. |
+
+Ogni tabella `[ai.providers.<nome>]` descrive un provider. Il suo nome contiene solo lettere senza accenti, cifre, `-` e `_`.
+
+| Chiave | Tipi | Valori |
+|---|---|---|
+| `type` | tutti | `"claude-code"` o `"codex"` per il comando con quel nome e il suo account, `"openai"` o `"anthropic"` per un'API in quel formato. Obbligatorio. |
+| `model` | tutti | Nome del modello. Obbligatorio per un'API; un comando ha il proprio predefinito. |
+| `models` | tutti | Modelli proposti nel pannello oltre a `model`: una tabella `[[ai.providers.<nome>.models]]` ciascuno, con `name` e `images` (`true` quando il modello legge le immagini, `false` per impostazione predefinita). Nessun nome ripetuto. |
+| `base_url` | API | Indirizzo dell'API, in `https`. `http` è accettato solo verso questo computer (`localhost`, `127.0.0.0/8`, `::1`). Senza, l'API pubblica di OpenAI o di Anthropic. |
+| `api_key_env` | API | Nome della variabile d'ambiente che contiene la chiave API. Senza, la chiave viene dal portachiavi del sistema. |
+| `auth` | API | Intestazione che porta la chiave: `"bearer"` (`Authorization: Bearer`) o `"x-api-key"`. Senza, `bearer` per `openai` e `x-api-key` per `anthropic`. |
+| `headers` | API | Tabella di intestazioni HTTP aggiuntive, inviate in chiaro con ogni richiesta. Una con lo stesso nome di un’intestazione di Graphene la sostituisce. `{session_id}` in un valore è sostituito da un identificativo della conversazione. `content-type`, `content-length`, `host`, `connection` e `transfer-encoding` sono rifiutate, così come `authorization`, `x-api-key`, `api-key` e `cookie`, il cui valore è segreto e va in `secret_headers`. |
+| `secret_headers` | API | Nomi delle intestazioni HTTP il cui valore è segreto, come `["authorization"]`. I valori sono nel portachiavi di sistema, inseriti nelle impostazioni, mai in questo file. Una richiesta si ferma se ne manca uno. Con `authorization`, `x-api-key` o `api-key`, la chiave API è facoltativa. |
+| `command` | comando | Percorso del comando, quando non è nel `PATH` di Graphene. |
+| `preview` | tutti | `"auto"` (predefinito) mostra il contenuto prima dell'invio a un provider remoto, `"always"` anche a uno locale. |
+
+Una chiave API non va mai scritta in questo file: una chiave `api_key` viene segnalata e ignorata. Un provider con un valore non valido o senza una chiave obbligatoria viene ignorato per intero, o resta com'era quando il file viene ricaricato.
+
+Queste chiavi hanno anche i loro controlli nella sezione **Assistente IA** delle impostazioni, che salva una chiave API nel portachiavi di sistema e prova un fornitore.
+
+Per un’API, le impostazioni possono anche caricare l’elenco dei modelli del server (`GET <base_url>/models`, o `<base_url>/v1/models` per `anthropic`), con la chiave e le intestazioni di una richiesta.
+
+```toml
+[ai]
+enabled = true
+provider = "claude"
+
+[ai.providers.claude]
+type = "claude-code"
+
+[ai.providers.ollama]
+type = "openai"
+base_url = "http://localhost:11434/v1"
+model = "<model>"
+
+[ai.providers.work]
+type = "anthropic"
+model = "<model>"
+api_key_env = "ANTHROPIC_API_KEY"
+
+[[ai.providers.work.models]]
+name = "<model>"
+images = true
+
+[ai.providers.work.headers]
+x-session = "{session_id}"
+```
 
 ## Controllo degli aggiornamenti
 

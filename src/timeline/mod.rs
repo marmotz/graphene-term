@@ -2,7 +2,7 @@
 //! and the current block, whose content lives in the session's grid.
 //!
 //! The shell hooks send `start` when a command starts and `end` when it ends, preceded
-//! by its `duration` ([`crate::timeline::signals`]). On `start`, the live grid (prompt and typed command) is
+//! by its `duration` ([`crate::timeline::signals`]); `time` says when it starts. On `start`, the live grid (prompt and typed command) is
 //! detached into the current block's header; on `end`, the live grid (the command's
 //! output) is detached into its output and the block joins the finished ones. Each
 //! detach hands the session a fresh grid, so a command can only ever redraw its own
@@ -14,9 +14,11 @@ pub mod bookmarks;
 pub mod export;
 pub mod fold_animation;
 pub mod pane_text;
+pub mod run;
 pub mod shell_integration;
 pub mod signals;
 pub mod ssh;
+pub mod stopwatch;
 pub mod structured;
 pub mod triggers;
 pub mod view;
@@ -25,7 +27,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::mem;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use alacritty_terminal::event::{EventListener, VoidListener};
 use alacritty_terminal::grid::{Dimensions, Grid};
@@ -34,16 +36,18 @@ use alacritty_terminal::term::cell::Cell;
 use alacritty_terminal::term::{Config, Term, TermMode};
 use alacritty_terminal::vte::ansi::Color;
 
+use crate::config::BlocksConfig;
 use crate::search::selection::clean_copied_text;
 use crate::terminal::progress::Progress;
 use crate::timeline::bookmarks::Bookmark;
-use crate::timeline::signals::{Chunk, EnvName, Notice, Signal};
-use crate::timeline::ssh::{Level, SshEvent};
+use crate::timeline::signals::{Chunk, EnvName, Notice, Origin, Signal};
+use crate::timeline::ssh::{Level, Link, SshEvent};
+use crate::timeline::stopwatch::Stopwatch;
 use crate::timeline::structured::copy::{self, Extract, Job, ViewMenu};
 use crate::timeline::structured::live::LiveScan;
 use crate::timeline::structured::{Detection, Format, Structured, StructuredView};
 use crate::timeline::triggers::{TriggerId, Triggers};
-use crate::timeline::view::RowSource;
+use crate::timeline::view::{RowSource, ViewRow};
 
 /// Identifier of a command block, increasing with time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -103,6 +107,10 @@ pub struct Block {
     /// (`cwd` signal sent before `end`).
     pub end_directory: Option<PathBuf>,
     pub status: Status,
+    /// When the command started: by the clock of the shell (`time` signal), else by
+    /// Graphene's. `None` when no command ran, or when it started during a replay and
+    /// the shell gave no time.
+    pub started_at: Option<SystemTime>,
     /// How long the command ran: as measured by the shell, else by Graphene. `None`
     /// when no command ran, or when it started during a replay and the shell gave no
     /// duration.
@@ -123,6 +131,9 @@ pub struct Block {
     pub bookmark: Option<Bookmark>,
     /// `user@host` of the remote shell the block was run in, `None` for a local one.
     pub host: Option<Arc<str>>,
+    /// An `ssh` of the integration ran in the block: its output may come from another
+    /// machine, so it names no local file.
+    pub remote_output: bool,
     /// Structured data found in the output.
     pub structured: Structured,
 }
@@ -172,8 +183,13 @@ pub struct Current {
     /// The shell indents the lines after the first one of the command by the width of
     /// the prompt (`prompt;indented`, fish): those blanks are drawn, not typed.
     prompt_indented: bool,
+    /// The script of the shell puts the typed line aside on demand (`prompt;run`): a
+    /// command can be run without it (see [`run`]).
+    pub runnable: bool,
     /// When the command started (`start` signal). `None` at the prompt.
     started: Option<Instant>,
+    /// See [`Block::started_at`].
+    pub started_at: Option<SystemTime>,
     /// The command started during a replay: `started` says nothing about it.
     replayed: bool,
     /// Duration sent by the shell (`duration` signal).
@@ -185,6 +201,8 @@ pub struct Current {
     pub bookmark: Option<Bookmark>,
     /// See [`Block::host`].
     pub host: Option<Arc<str>>,
+    /// See [`Block::remote_output`].
+    pub remote_output: bool,
     /// See [`Block::structured`].
     pub structured: Structured,
     /// Analysis of the output while the command runs.
@@ -211,12 +229,15 @@ impl Current {
             editing: false,
             prompt_start: None,
             prompt_indented: false,
+            runnable: false,
             started: None,
+            started_at: None,
             replayed: false,
             duration: None,
             opened,
             bookmark: None,
             host: None,
+            remote_output: false,
             structured: Structured::default(),
             live_scan: LiveScan::default(),
             fired: HashSet::new(),
@@ -303,11 +324,14 @@ pub struct Timeline {
     next_id: u64,
     /// View offset from the bottom of the timeline, in half lines.
     pub scroll: usize,
+    /// What the header bar of the blocks shows: nothing (no bar) until
+    /// [`Timeline::set_bar`].
+    bar: BlocksConfig,
     /// Cap on the frozen rows, and history size of the live grid.
     scrollback: usize,
     /// Signals received on the alternate screen, applied once it is left, each with
     /// the offset of its end and whether it was replayed.
-    pending: Vec<(Signal, u64, bool)>,
+    pending: Vec<(Origin, Signal, u64, bool)>,
     /// The bytes being applied are a replay of the pane's output.
     replaying: bool,
     /// Absolute offset in the pane's output of the end of the bytes being applied: the
@@ -329,6 +353,11 @@ pub struct Timeline {
     notices: Vec<PaneNotice>,
     /// The remote shells the pane is in, outermost first.
     levels: Vec<Level>,
+    /// The `ssh` connections announced in the pane, in the order of their `ssh-mode`.
+    links: Vec<Link>,
+    /// While connections given back by [`Timeline::restore_links`] are replayed: those
+    /// which had ended.
+    restored_closed: Option<Vec<u64>>,
     /// See [`Timeline::shell_env`].
     env: ShellEnv,
     /// Events of the remote sessions not yet collected by the UI thread, oldest first.
@@ -340,6 +369,8 @@ pub struct Timeline {
     filter_label: String,
     /// See [`Timeline::set_triggers`].
     triggers: Triggers,
+    /// The command Graphene runs for the user, and the typed line to put back.
+    pub line_run: run::LineRun,
 }
 
 impl Timeline {
@@ -347,10 +378,12 @@ impl Timeline {
     /// of the session's terminal.
     pub fn new(scrollback: usize) -> Self {
         Timeline {
+            line_run: run::LineRun::default(),
             blocks: VecDeque::new(),
             current: Current::new(BlockId(0), 0),
             next_id: 1,
             scroll: 0,
+            bar: BlocksConfig::default(),
             scrollback,
             pending: Vec::new(),
             replaying: false,
@@ -362,12 +395,52 @@ impl Timeline {
             keep_changed: false,
             notices: Vec::new(),
             levels: Vec::new(),
+            links: Vec::new(),
+            restored_closed: None,
             env: ShellEnv::default(),
             ssh_events: Vec::new(),
             progress: None,
             filter_label: String::new(),
             triggers: Triggers::default(),
         }
+    }
+
+    /// What the header bar of the blocks shows.
+    pub fn bar(&self) -> BlocksConfig {
+        self.bar
+    }
+
+    pub fn set_bar(&mut self, bar: BlocksConfig) {
+        self.bar = bar;
+    }
+
+    /// Whether block `id` has a header bar: the command running, or a finished block
+    /// which ran one, when the bar shows something. A block capped too short shows
+    /// none, see [`view::bar_shown`].
+    pub fn has_bar(&self, id: BlockId) -> bool {
+        self.bar.has_bar()
+            && match self.block(id) {
+                Some(block) => !matches!(block.status, Status::Empty | Status::Cancelled),
+                None => id == self.current.id && self.current.phase == Phase::Running,
+            }
+    }
+
+    /// The live duration of the running command, when `rows` show its header bar with
+    /// the duration on. Its `time` signal or Graphene's clock, read at `wall`, counts
+    /// for a command which started during a replay.
+    pub fn stopwatch(&self, rows: &[ViewRow], now: Instant, wall: SystemTime) -> Option<Stopwatch> {
+        let current = &self.current;
+        let bar = RowSource::Bar(current.id);
+        if !self.bar.show_duration
+            || current.phase != Phase::Running
+            || !rows.iter().any(|row| row.source == bar)
+        {
+            return None;
+        }
+        let elapsed = current
+            .measured(now)
+            .or_else(|| wall.duration_since(current.started_at?).ok())?;
+        Some(Stopwatch::new(elapsed, now))
     }
 
     /// The `PATH`, `VISUAL` and `EDITOR` of the local shell.
@@ -422,6 +495,7 @@ impl Timeline {
         self.replaying = replaying;
         if !replaying {
             self.restoring.clear();
+            self.end_restore();
             self.keep_changed = true;
         }
     }
@@ -900,17 +974,18 @@ impl Timeline {
     pub fn apply<L: EventListener>(&mut self, term: &mut Term<L>, chunk: Chunk<'_>, now: Instant) {
         let alt = term.mode().contains(TermMode::ALT_SCREEN);
         if !alt && !self.pending.is_empty() {
-            for (signal, offset, replayed) in mem::take(&mut self.pending) {
-                self.signal(term, signal, offset, replayed, now);
+            for (origin, signal, offset, replayed) in mem::take(&mut self.pending) {
+                self.signal(term, origin, signal, offset, replayed, now);
             }
         }
         match chunk {
             Chunk::Bytes(_) => self.current.live_scan.bytes_arrived(),
-            Chunk::Signal(signal) if alt => {
-                self.pending.push((signal, self.offset, self.replaying));
+            Chunk::Signal(origin, signal) if alt => {
+                self.pending
+                    .push((origin, signal, self.offset, self.replaying));
             }
-            Chunk::Signal(signal) => {
-                self.signal(term, signal, self.offset, self.replaying, now);
+            Chunk::Signal(origin, signal) => {
+                self.signal(term, origin, signal, self.offset, self.replaying, now);
             }
             Chunk::Clear if alt => {}
             Chunk::Clear => self.clear(term),
@@ -921,27 +996,45 @@ impl Timeline {
                 self.progress = Progress::apply(self.progress, report, now);
             }
             // Keyboard requests, handled by the PTY thread.
-            Chunk::ModifyOtherKeys(_) | Chunk::ModifyOtherKeysQuery => {}
+            Chunk::ModifyOtherKeys(_) | Chunk::ModifyOtherKeysQuery | Chunk::VersionQuery => {}
         }
     }
 
-    /// Applies `signal`, whose sequence ends at the absolute offset `offset`.
+    /// Applies `signal`, sent with the token of `origin`, whose sequence ends at the
+    /// absolute offset `offset`. Ignored when that token may not send it.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one arm per shell integration signal"
+    )]
     fn signal<L: EventListener>(
         &mut self,
         term: &mut Term<L>,
+        origin: Origin,
         signal: Signal,
         offset: u64,
         replayed: bool,
         now: Instant,
     ) {
+        self.rebuild_for(&origin, &signal);
+        if !self.permits(&origin, &signal) {
+            return;
+        }
         match (signal, self.current.phase) {
+            (Signal::Time { time }, Phase::Prompt) => self.current.started_at = Some(time),
             (Signal::Start { command }, Phase::Prompt) => {
+                self.line_run.new_line(false);
                 self.current.header = Some(detach_header(term, self.scrollback));
                 self.current.command = command;
                 self.current.phase = Phase::Running;
                 self.current.editing = false;
                 self.current.started = Some(now);
                 self.current.replayed = replayed;
+                // Without a `time` signal, Graphene's clock, which says nothing about a
+                // replayed command.
+                self.current.started_at = self
+                    .current
+                    .started_at
+                    .or_else(|| (!replayed).then(SystemTime::now));
             }
             (Signal::Duration { duration }, Phase::Running) => {
                 self.current.duration = Some(duration);
@@ -974,7 +1067,17 @@ impl Timeline {
             (Signal::Cancel, Phase::Prompt) if self.current.editing => {
                 self.finish_prompt(term, Status::Cancelled, offset);
             }
-            (Signal::Prompt { indented }, Phase::Prompt) => {
+            (Signal::Stashed, Phase::Prompt) if !replayed => self.line_run.stashed(now),
+            (
+                Signal::Prompt {
+                    indented,
+                    run,
+                    restore,
+                },
+                Phase::Prompt,
+            ) => {
+                // A replayed request was answered by the window which saw it live.
+                self.line_run.new_line(restore && !replayed);
                 // A new prompt with no command run since the last one: the command line
                 // was empty.
                 if self.current.editing {
@@ -984,13 +1087,15 @@ impl Timeline {
                 let cursor = grid.cursor.point;
                 let line = (grid.history_size() as i32 + cursor.line.0).max(0) as usize;
                 self.current.editing = true;
+                self.current.runnable = run;
                 self.current.prompt_start = Some((line, cursor.column));
                 self.current.prompt_indented = indented;
             }
             (Signal::Enter { id, host, home }, _) => {
+                // The announced host, not what the host says of itself.
                 let level = Level {
+                    host: self.link_host(id).unwrap_or_else(|| host.into()),
                     id,
-                    host: host.into(),
                     home,
                     cwd: String::new(),
                 };
@@ -1018,10 +1123,16 @@ impl Timeline {
                 };
                 *slot = Some(value);
             }
-            (Signal::SshMode { id, host }, _) => {
-                self.ssh_events.push(SshEvent::ModeRequest { id, host });
+            (Signal::SshMode { id, host, token }, _) => {
+                self.request_mode(&origin, id, host, token);
             }
             (Signal::Unsupported { host, reason }, _) => {
+                let host = match &origin {
+                    Origin::Local => host,
+                    Origin::Connection(token) => self
+                        .token_host(token)
+                        .map_or(host, |announced| announced.to_string()),
+                };
                 self.ssh_events.push(SshEvent::Unsupported { host, reason });
             }
             // A start while running (missed end), an end or a cancel at the prompt, a
@@ -1069,6 +1180,7 @@ impl Timeline {
             directory: current.directory,
             end_directory: current.end_directory,
             status,
+            started_at: current.started_at,
             duration: current.duration,
             folded: current.folded,
             scroll: current.scroll,
@@ -1077,6 +1189,7 @@ impl Timeline {
             closed: offset,
             bookmark: current.bookmark,
             host: current.host,
+            remote_output: current.remote_output,
             structured,
         });
         &mut self.blocks[index]
@@ -1284,1037 +1397,7 @@ impl Dimensions for Size {
 /// Test helpers shared with the view tests: a session fed through the scanner, the
 /// parser and the timeline, and the signals the hooks send.
 #[cfg(test)]
-pub(crate) mod testing {
-    use super::*;
-    use alacritty_terminal::term::test::TermSize;
-    use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
-
-    use crate::timeline::signals::Scanner;
-
-    pub const TOKEN: &str = "0123456789abcdef0123456789abcdef";
-    pub const COLUMNS: usize = 20;
-    pub const LINES: usize = 5;
-
-    pub struct Session {
-        pub term: Term<VoidListener>,
-        pub timeline: Timeline,
-        scanner: Scanner,
-        parser: Processor<StdSyncHandler>,
-        /// Time passed to the timeline with each chunk; tests move it forward.
-        pub now: Instant,
-    }
-
-    impl Session {
-        pub fn new(scrollback: usize) -> Self {
-            Self::sized(COLUMNS, LINES, scrollback)
-        }
-
-        pub fn sized(columns: usize, lines: usize, scrollback: usize) -> Self {
-            let config = Config {
-                scrolling_history: scrollback,
-                ..Config::default()
-            };
-            Session {
-                term: Term::new(config, &TermSize::new(columns, lines), VoidListener),
-                timeline: Timeline::new(scrollback),
-                scanner: Scanner::new(TOKEN),
-                parser: Processor::new(),
-                now: Instant::now(),
-            }
-        }
-
-        pub fn feed(&mut self, bytes: &str) {
-            let chunks: Vec<Chunk<'_>> = self.scanner.split(bytes.as_bytes()).collect();
-            for chunk in chunks {
-                if let Chunk::Bytes(bytes) = chunk {
-                    self.parser.advance(&mut self.term, bytes);
-                }
-                self.timeline.apply(&mut self.term, chunk, self.now);
-            }
-        }
-
-        /// Prompt, typed command, its output lines, then its end.
-        pub fn command(&mut self, name: &str, output: &[&str], status: i32) {
-            self.feed(&format!("$ {name}\r\n{}", start(name)));
-            for line in output {
-                self.feed(&format!("{line}\r\n"));
-            }
-            self.feed(&end(status));
-        }
-
-        pub fn live(&self) -> Vec<String> {
-            texts(&self.term)
-        }
-    }
-
-    pub fn start(command: &str) -> String {
-        format!("\x1b]6973;{TOKEN};start;{}\x07", base64(command.as_bytes()))
-    }
-
-    pub fn base64(bytes: &[u8]) -> String {
-        const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-        let mut out = String::new();
-        for group in bytes.chunks(3) {
-            let n = group
-                .iter()
-                .enumerate()
-                .fold(0u32, |n, (i, &b)| n | (b as u32) << (16 - 8 * i));
-            for i in 0..4 {
-                if i <= group.len() {
-                    out.push(ALPHABET[(n >> (18 - 6 * i) & 63) as usize] as char);
-                } else {
-                    out.push('=');
-                }
-            }
-        }
-        out
-    }
-
-    pub fn end(status: i32) -> String {
-        format!("\x1b]6973;{TOKEN};end;{status}\x07")
-    }
-
-    pub fn prompt() -> String {
-        format!("\x1b]6973;{TOKEN};prompt\x07")
-    }
-
-    /// The `prompt` signal of fish: the next lines of a command are indented by the
-    /// width of the prompt.
-    pub fn prompt_indented() -> String {
-        format!("\x1b]6973;{TOKEN};prompt;indented\x07")
-    }
-
-    pub fn signal(fields: &str) -> String {
-        format!("\x1b]6973;{TOKEN};{fields}\x07")
-    }
-
-    pub fn enter(id: u64, host: &str) -> String {
-        signal(&format!(
-            "enter;{id};{};{}",
-            base64(host.as_bytes()),
-            base64(b"/home/me")
-        ))
-    }
-
-    pub fn leave(id: u64, status: i32) -> String {
-        signal(&format!("leave;{id};{status}"))
-    }
-
-    pub fn cancel() -> String {
-        format!("\x1b]6973;{TOKEN};cancel\x07")
-    }
-
-    /// Every row of `term`, history first, trailing spaces trimmed.
-    pub fn texts<L>(term: &Term<L>) -> Vec<String> {
-        let grid = term.grid();
-        let top = -(grid.history_size() as i32);
-        (top..grid.screen_lines() as i32)
-            .map(|line| {
-                let row = &grid[Line(line)];
-                (0..grid.columns())
-                    .map(|column| row[Column(column)].c)
-                    .collect::<String>()
-                    .trim_end()
-                    .to_owned()
-            })
-            .collect()
-    }
-}
+pub(crate) mod testing;
 
 #[cfg(test)]
-mod tests {
-    use super::testing::*;
-    use super::*;
-    use crate::terminal::progress::ProgressState;
-    use alacritty_terminal::vte::ansi::NamedColor;
-
-    #[test]
-    fn content_rows_ends_at_the_last_text_or_the_cursor_past_column_zero() {
-        let mut session = Session::new(100);
-        assert_eq!(content_rows(session.term.grid()), 0);
-        session.feed("a\r\n\r\n");
-        assert_eq!(content_rows(session.term.grid()), 1);
-        session.feed("b");
-        assert_eq!(content_rows(session.term.grid()), 3);
-    }
-
-    #[test]
-    fn detach_keeps_content_rows_with_history_and_resets_the_live_grid() {
-        let mut session = Session::new(100);
-        session.feed("1\r\n2\r\n3\r\n4\r\n5\r\n6\r\n7\r\n");
-        assert_eq!(session.term.grid().history_size(), 3);
-
-        let frozen = detach(&mut session.term, 100);
-
-        assert_eq!(texts(&frozen), ["1", "2", "3", "4", "5", "6", "7"]);
-        assert_eq!(frozen.grid().history_size(), 0);
-        assert_eq!(frozen.columns(), COLUMNS);
-        assert_eq!(session.live(), ["", "", "", "", ""]);
-        assert_eq!(
-            session.term.grid().cursor.point,
-            Point::new(Line(0), Column(0))
-        );
-        assert_eq!(session.term.screen_lines(), LINES);
-    }
-
-    #[test]
-    fn detach_carries_the_sgr_template_to_the_live_grid() {
-        let mut session = Session::new(100);
-        session.feed("x\x1b[31m");
-
-        detach(&mut session.term, 100);
-        session.feed("red");
-
-        let cell = &session.term.grid()[Point::new(Line(0), Column(0))];
-        assert_eq!(cell.c, 'r');
-        assert_eq!(cell.fg, Color::Named(NamedColor::Red));
-    }
-
-    #[test]
-    fn detach_of_an_empty_grid_gives_one_blank_row() {
-        let mut session = Session::new(100);
-        let frozen = detach(&mut session.term, 100);
-        assert_eq!(frozen.screen_lines(), 1);
-        assert_eq!(content_rows(frozen.grid()), 0);
-    }
-
-    #[test]
-    fn contains_finished_blocks_and_the_current_one() {
-        let mut session = Session::new(100);
-        session.command("ls", &["a"], 0);
-        session.feed("$ ");
-        let timeline = &session.timeline;
-        assert!(timeline.contains(BlockId(0)));
-        assert!(timeline.contains(timeline.current().id));
-        assert!(!timeline.contains(BlockId(42)));
-    }
-
-    #[test]
-    fn start_and_end_split_header_and_output() {
-        let mut session = Session::new(100);
-        session.command("ls", &["a", "b"], 0);
-        session.command("false", &[], 1);
-
-        let blocks = session.timeline.blocks();
-        assert_eq!(blocks.len(), 2);
-
-        assert_eq!(blocks[0].id, BlockId(0));
-        assert_eq!(texts(&blocks[0].header), ["$ ls"]);
-        assert_eq!(texts(&blocks[0].output), ["a", "b"]);
-        assert_eq!(blocks[0].command, "ls");
-        assert_eq!(blocks[0].status, Status::Success);
-
-        assert_eq!(texts(&blocks[1].header), ["$ false"]);
-        assert!(blocks[1].output_is_empty());
-        assert_eq!(blocks[1].status, Status::Failure(1));
-
-        let current = session.timeline.current();
-        assert_eq!(current.id, BlockId(2));
-        assert_eq!(current.phase, Phase::Prompt);
-        assert!(current.header.is_none());
-    }
-
-    #[test]
-    fn prompt_signal_starts_editing_until_the_command_runs() {
-        let mut session = Session::new(100);
-        session.feed("motd\r\n");
-        assert!(!session.timeline.current().editing);
-        assert_eq!(session.timeline.current().prompt_start(&session.term), None);
-
-        session.feed(&format!("{}$ ls", prompt()));
-        let current = session.timeline.current();
-        assert!(current.editing);
-        assert_eq!(
-            current.prompt_start(&session.term),
-            Some(Point::new(Line(1), Column(0)))
-        );
-
-        session.feed(&format!("\r\n{}", start("ls")));
-        assert!(!session.timeline.current().editing);
-
-        // A prompt while the command runs is ignored.
-        session.feed(&prompt());
-        assert!(!session.timeline.current().editing);
-
-        // The next block edits again only once its prompt is signalled.
-        session.feed(&end(0));
-        assert!(!session.timeline.current().editing);
-        session.feed(&format!("{}$ ", prompt()));
-        assert!(session.timeline.current().editing);
-    }
-
-    #[test]
-    fn prompt_start_follows_the_screen_scroll_and_the_clear() {
-        let mut session = Session::new(100);
-        session.feed(&format!("{}$ a\r\n> b", prompt()));
-        // Five more lines scroll the prompt into the history.
-        session.feed("\r\n\r\n\r\n\r\n\r\n");
-        let top = -(session.term.grid().history_size() as i32);
-        assert_eq!(top, -2);
-        assert_eq!(
-            session.timeline.current().prompt_start(&session.term),
-            Some(Point::new(Line(-2), Column(0)))
-        );
-
-        session.feed("\x1b[H\x1b[2J\x1b[3J$ ");
-        assert_eq!(
-            session.timeline.current().prompt_start(&session.term),
-            Some(Point::new(Line(0), Column(0)))
-        );
-    }
-
-    #[test]
-    fn end_without_status_is_unknown() {
-        let mut session = Session::new(100);
-        session.feed(&format!("$ x\r\n{}", start("x")));
-        session.feed(&format!("\x1b]6973;{TOKEN};end\x07"));
-        assert_eq!(session.timeline.blocks()[0].status, Status::Unknown);
-    }
-
-    #[test]
-    fn cancel_turns_the_abandoned_prompt_into_a_cancelled_block() {
-        let mut session = Session::new(100);
-        session.command("ls", &["a"], 0);
-        session.feed(&format!("{}$ qsd\r\n", prompt()));
-        session.feed(&format!("{}{}$ ", cancel(), prompt()));
-
-        let blocks = session.timeline.blocks();
-        assert_eq!(blocks.len(), 2);
-        let cancelled = &blocks[1];
-        assert_eq!(cancelled.id, BlockId(1));
-        assert_eq!(texts(&cancelled.header), ["$ qsd"]);
-        assert!(cancelled.output_is_empty());
-        assert_eq!(cancelled.command, "");
-        assert_eq!(cancelled.status, Status::Cancelled);
-
-        // The new prompt is the next block, editing from the top of the live grid.
-        let current = session.timeline.current();
-        assert_eq!(current.id, BlockId(2));
-        assert_eq!(current.phase, Phase::Prompt);
-        assert!(current.editing);
-        assert_eq!(
-            current.prompt_start(&session.term),
-            Some(Point::new(Line(0), Column(0)))
-        );
-        assert_eq!(session.live()[0], "$");
-    }
-
-    #[test]
-    fn each_cancel_gives_its_own_block() {
-        let mut session = Session::new(100);
-        session.feed(&format!("{}$ a\r\n", prompt()));
-        session.feed(&format!("{}{}$ \r\n", cancel(), prompt()));
-        session.feed(&format!("{}{}$ ls\r\n{}", cancel(), prompt(), start("ls")));
-        session.feed(&format!("x\r\n{}", end(0)));
-
-        let headers: Vec<_> = session
-            .timeline
-            .blocks()
-            .iter()
-            .map(|block| (texts(&block.header), block.status))
-            .collect();
-        assert_eq!(
-            headers,
-            [
-                (vec!["$ a".to_owned()], Status::Cancelled),
-                (vec!["$".to_owned()], Status::Cancelled),
-                (vec!["$ ls".to_owned()], Status::Success),
-            ]
-        );
-    }
-
-    #[test]
-    fn empty_command_line_gives_an_empty_block() {
-        let mut session = Session::new(100);
-        session.feed(&format!("{}$ ", prompt()));
-        assert!(session.timeline.blocks().is_empty());
-
-        session.feed(&format!(
-            "\r\n{}$ \r\n{}$ ls\r\n{}",
-            prompt(),
-            prompt(),
-            start("ls")
-        ));
-        session.feed(&format!("x\r\n{}", end(0)));
-
-        let headers: Vec<_> = session
-            .timeline
-            .blocks()
-            .iter()
-            .map(|block| (texts(&block.header), block.output_is_empty(), block.status))
-            .collect();
-        assert_eq!(
-            headers,
-            [
-                (vec!["$".to_owned()], true, Status::Empty),
-                (vec!["$".to_owned()], true, Status::Empty),
-                (vec!["$ ls".to_owned()], false, Status::Success),
-            ]
-        );
-    }
-
-    #[test]
-    fn prompt_after_a_cancel_gives_no_empty_block() {
-        let mut session = Session::new(100);
-        session.feed(&format!("{}$ a\r\n{}{}$ ", prompt(), cancel(), prompt()));
-
-        let blocks = session.timeline.blocks();
-        assert_eq!(blocks.len(), 1);
-        assert_eq!(blocks[0].status, Status::Cancelled);
-        assert!(session.timeline.current().editing);
-    }
-
-    #[test]
-    fn cancel_before_any_prompt_or_while_running_is_ignored() {
-        let mut session = Session::new(100);
-        session.feed(&format!("motd\r\n{}", cancel()));
-        assert!(session.timeline.blocks().is_empty());
-
-        session.feed(&format!("{}$ a\r\n{}", prompt(), start("a")));
-        session.feed(&cancel());
-        assert!(session.timeline.blocks().is_empty());
-        assert_eq!(session.timeline.current().phase, Phase::Running);
-    }
-
-    #[test]
-    fn cancel_after_a_clear_keeps_the_cancelled_block_on_top() {
-        let mut session = Session::new(100);
-        session.command("ls", &["a"], 0);
-        session.feed(&format!("{}\x1b[H\x1b[2J\x1b[3J$ x\r\n", prompt()));
-        session.feed(&format!("{}{}$ ", cancel(), prompt()));
-
-        let cancelled = session.timeline.blocks().back().unwrap();
-        assert_eq!(cancelled.status, Status::Cancelled);
-        assert_eq!(session.timeline.pinned(), Some(cancelled.id));
-    }
-
-    #[test]
-    fn header_leaves_out_the_blank_rows_above_the_prompt() {
-        let mut session = Session::new(100);
-        session.command("a", &["a1"], 0);
-        session.feed(&format!("{}\r\n\r\n$ b\r\n{}", prompt(), start("b")));
-        let header = session.timeline.current().header.as_ref().unwrap();
-        assert_eq!(texts(header), ["$ b"]);
-
-        session.feed(&end(0));
-        session.feed(&format!("{}\r\n$ c\r\n{}{}", prompt(), cancel(), prompt()));
-        session.feed(&format!("\r\n$ \r\n{}", prompt()));
-        let headers: Vec<_> = session
-            .timeline
-            .blocks()
-            .iter()
-            .map(|block| texts(&block.header))
-            .collect();
-        assert_eq!(headers, [vec!["$ a"], vec!["$ b"], vec!["$ c"], vec!["$"]]);
-    }
-
-    #[test]
-    fn a_blank_header_keeps_one_row() {
-        let mut session = Session::new(100);
-        session.feed(&format!("{}\r\n\r\n{}", prompt(), start("")));
-        let header = session.timeline.current().header.as_ref().unwrap();
-        assert_eq!(header.screen_lines(), 1);
-        assert_eq!(texts(header), [""]);
-    }
-
-    #[test]
-    fn end_at_the_prompt_is_ignored() {
-        let mut session = Session::new(100);
-        session.feed("$ ");
-        session.feed(&end(0));
-
-        assert!(session.timeline.blocks().is_empty());
-        assert_eq!(session.timeline.current().phase, Phase::Prompt);
-        assert_eq!(session.live()[0], "$");
-    }
-
-    #[test]
-    fn start_while_running_is_ignored() {
-        let mut session = Session::new(100);
-        session.feed(&format!("$ a\r\n{}", start("a")));
-        session.feed(&format!("out\r\n{}", start("b")));
-
-        let current = session.timeline.current();
-        assert_eq!(current.phase, Phase::Running);
-        assert_eq!(current.command, "a");
-        assert_eq!(session.live()[0], "out");
-    }
-
-    #[test]
-    fn running_block_has_its_header_frozen_and_output_live() {
-        let mut session = Session::new(100);
-        session.feed(&format!("$ top\r\n{}progress", start("top")));
-
-        let current = session.timeline.current();
-        assert_eq!(current.phase, Phase::Running);
-        assert_eq!(texts(current.header.as_ref().unwrap()), ["$ top"]);
-        assert_eq!(session.live()[0], "progress");
-    }
-
-    fn cwd(path: &str) -> String {
-        signal(&format!("cwd;{}", base64(path.as_bytes())))
-    }
-
-    #[test]
-    fn each_block_keeps_the_directory_it_ran_in() {
-        let mut session = Session::new(100);
-        session.feed(&format!("{}$ a{}", cwd("/tmp/é d"), start("a")));
-        // The command moves: the block keeps where it started.
-        session.feed(&format!("{}{}", cwd("/elsewhere"), end(0)));
-        session.feed(&format!("$ b{}{}", start("b"), end(0)));
-
-        let blocks = session.timeline.blocks();
-        assert_eq!(
-            blocks[0].directory.as_deref(),
-            Some(std::path::Path::new("/tmp/é d"))
-        );
-        // Without the signal (older shell), no directory is carried over.
-        assert_eq!(blocks[1].directory, None);
-    }
-
-    #[test]
-    fn invalid_or_foreign_cwd_signals_give_no_directory() {
-        let mut session = Session::new(100);
-        let foreign = format!("\x1b]6973;{};cwd;{}\x07", "f".repeat(32), base64(b"/x"));
-        let long = "/a".repeat(ssh::MAX_DIRECTORY_LEN);
-        session.feed(&format!("{foreign}{}{}", cwd(&long), signal("cwd;!!")));
-        assert_eq!(session.timeline.current().directory, None);
-    }
-
-    #[test]
-    fn cwd_on_the_alternate_screen_waits_like_the_other_signals() {
-        let mut session = Session::new(100);
-        session.feed("\x1b[?1049h");
-        session.feed(&format!("{}{}", cwd("/tmp"), start("vim")));
-        assert_eq!(session.timeline.current().directory, None);
-
-        session.feed("\x1b[?1049l");
-
-        assert_eq!(session.timeline.current().phase, Phase::Running);
-        assert_eq!(
-            session.timeline.current().directory.as_deref(),
-            Some(std::path::Path::new("/tmp"))
-        );
-    }
-
-    #[test]
-    fn a_command_that_changes_directory_keeps_both() {
-        let mut session = Session::new(100);
-        session.feed(&format!("{}$ a{}", cwd("/a"), start("cd x && a")));
-        session.feed(&format!("{}{}", cwd("/a/x"), end(0)));
-        session.feed(&format!("$ b{}{}", start("b"), end(0)));
-
-        let blocks = session.timeline.blocks();
-        assert_eq!(
-            blocks[0].directory.as_deref(),
-            Some(std::path::Path::new("/a"))
-        );
-        assert_eq!(
-            blocks[0].end_directory.as_deref(),
-            Some(std::path::Path::new("/a/x"))
-        );
-        assert_eq!(blocks[1].end_directory, None);
-    }
-
-    fn env(assignment: &str) -> String {
-        signal(&format!("env;{assignment}"))
-    }
-
-    #[test]
-    fn keeps_the_last_variables_of_the_shell() {
-        let mut session = Session::new(100);
-        assert_eq!(*session.timeline.shell_env(), ShellEnv::default());
-
-        session.feed(&format!(
-            "{}{}{}",
-            env("PATH=/usr/bin:/a;b=c"),
-            env("VISUAL="),
-            env("EDITOR=vim")
-        ));
-        session.feed(&format!("{}{}", env("EDITOR=code -w"), env("HOME=/x")));
-
-        assert_eq!(
-            *session.timeline.shell_env(),
-            ShellEnv {
-                path: Some("/usr/bin:/a;b=c".to_owned()),
-                visual: Some(String::new()),
-                editor: Some("code -w".to_owned()),
-            }
-        );
-    }
-
-    #[test]
-    fn invalid_or_foreign_env_signals_are_ignored() {
-        let mut session = Session::new(100);
-        let foreign = format!("\x1b]6973;{};env;EDITOR=vim\x07", "f".repeat(32));
-        let long = "x".repeat(2 * crate::timeline::signals::MAX_COMMAND_LEN);
-        session.feed(&format!(
-            "{foreign}{}{}{}",
-            env("EDITOR"),
-            env("EDITOR=a\tb"),
-            env(&format!("PATH={long}"))
-        ));
-
-        assert_eq!(*session.timeline.shell_env(), ShellEnv::default());
-    }
-
-    #[test]
-    fn env_on_the_alternate_screen_waits_like_the_other_signals() {
-        let mut session = Session::new(100);
-        session.feed("\x1b[?1049h");
-        session.feed(&env("EDITOR=vim"));
-        assert_eq!(session.timeline.shell_env().editor, None);
-
-        session.feed("\x1b[?1049l");
-
-        assert_eq!(session.timeline.shell_env().editor.as_deref(), Some("vim"));
-    }
-
-    #[test]
-    fn a_replay_of_the_output_restores_the_variables_and_directories() {
-        let output = format!(
-            "{}{}$ a{}{}{}",
-            env("EDITOR=vim"),
-            cwd("/a"),
-            start("a"),
-            cwd("/b"),
-            end(0)
-        );
-        let mut session = Session::new(100);
-        session.timeline.start_at(10);
-        session.feed(&output);
-
-        let block = &session.timeline.blocks()[0];
-        assert_eq!(
-            block.end_directory.as_deref(),
-            Some(std::path::Path::new("/b"))
-        );
-        assert_eq!(session.timeline.shell_env().editor.as_deref(), Some("vim"));
-    }
-
-    #[test]
-    fn without_signals_one_block_keeps_growing() {
-        let mut session = Session::new(100);
-        for line in 0..20 {
-            session.feed(&format!("$ cmd {line}\r\nout\r\n"));
-        }
-        assert!(session.timeline.blocks().is_empty());
-        assert_eq!(session.timeline.current().phase, Phase::Prompt);
-        assert_eq!(content_rows(session.term.grid()), 40);
-    }
-
-    #[test]
-    fn signals_on_the_alternate_screen_wait_until_it_is_left() {
-        let mut session = Session::new(100);
-        session.feed(&format!("$ vim\r\n{}", start("vim")));
-        session.feed("\x1b[?1049h");
-        session.feed(&format!("screen{}", end(0)));
-
-        assert!(session.timeline.blocks().is_empty());
-        assert_eq!(session.timeline.current().phase, Phase::Running);
-
-        session.feed("\x1b[?1049l");
-
-        assert_eq!(session.timeline.blocks().len(), 1);
-        assert_eq!(session.timeline.blocks()[0].status, Status::Success);
-        assert_eq!(session.timeline.current().phase, Phase::Prompt);
-    }
-
-    fn program(title: Option<&str>, body: &str) -> PaneNotice {
-        PaneNotice::Program(Notice::Program {
-            title: title.map(str::to_owned),
-            body: body.to_owned(),
-        })
-    }
-
-    #[test]
-    fn notifications_are_queued_until_taken() {
-        let mut session = Session::new(100);
-        session.feed("\x1b]9;one\x07out\r\n\x1b]777;notify;T;two\x1b\\");
-        assert_eq!(
-            session.timeline.take_notices(),
-            [program(None, "one"), program(Some("T"), "two")]
-        );
-        assert!(session.timeline.take_notices().is_empty());
-        assert_eq!(session.live()[0], "out");
-    }
-
-    fn progress_of(session: &Session) -> Option<(ProgressState, u8)> {
-        session
-            .timeline
-            .progress
-            .map(|progress| (progress.state, progress.value))
-    }
-
-    #[test]
-    fn progress_is_applied_and_cleared() {
-        let mut session = Session::new(100);
-        session.feed("\x1b]9;4;1;30\x07");
-        assert_eq!(progress_of(&session), Some((ProgressState::Normal, 30)));
-        assert_eq!(session.timeline.progress.unwrap().updated, session.now);
-        session.feed("\x1b]9;4;2\x07");
-        assert_eq!(progress_of(&session), Some((ProgressState::Error, 30)));
-        session.feed("\x1b]9;4;0\x07");
-        assert_eq!(progress_of(&session), None);
-    }
-
-    #[test]
-    fn progress_on_the_alternate_screen_is_not_held() {
-        let mut session = Session::new(100);
-        session.feed(&format!("$ vim\r\n{}", start("vim")));
-        session.feed("\x1b[?1049h\x1b]9;4;3\x07");
-        assert_eq!(
-            progress_of(&session),
-            Some((ProgressState::Indeterminate, 0))
-        );
-        assert_eq!(session.timeline.current().phase, Phase::Running);
-    }
-
-    #[test]
-    fn command_end_clears_the_progress() {
-        let mut session = Session::new(100);
-        session.feed(&format!("$ make\r\n{}", start("make")));
-        session.feed("\x1b]9;4;1;80\x07");
-        assert!(session.timeline.progress.is_some());
-        session.feed(&end(0));
-        assert_eq!(progress_of(&session), None);
-    }
-
-    #[test]
-    fn progress_is_kept_at_the_prompt() {
-        // Without shell integration, or at the prompt, only the expiry clears it.
-        let mut session = Session::new(100);
-        session.feed("\x1b]9;4;1;50\x07");
-        session.feed(&end(0));
-        assert_eq!(progress_of(&session), Some((ProgressState::Normal, 50)));
-    }
-
-    #[test]
-    fn notifications_on_the_alternate_screen_are_not_held() {
-        let mut session = Session::new(100);
-        session.feed(&format!("$ vim\r\n{}", start("vim")));
-        session.feed("\x1b[?1049h\x1b]9;saved\x07");
-        assert_eq!(session.timeline.take_notices(), [program(None, "saved")]);
-        assert_eq!(session.timeline.current().phase, Phase::Running);
-    }
-
-    fn finished(command: &str, status: Status, seconds: u64) -> PaneNotice {
-        PaneNotice::CommandFinished {
-            command: command.to_owned(),
-            status,
-            duration: Duration::from_secs(seconds),
-            triggered: false,
-        }
-    }
-
-    fn last_duration(session: &Session) -> Option<Duration> {
-        session.timeline.blocks().back().unwrap().duration
-    }
-
-    /// `name` starts, then ends `seconds` later with the shell's `duration`.
-    fn timed(session: &mut Session, name: &str, seconds: u64, duration: Option<u64>) {
-        session.feed(&format!("$ {name}\r\n{}", start(name)));
-        session.now += Duration::from_secs(seconds);
-        if let Some(millis) = duration {
-            session.feed(&signal(&format!("duration;{millis}")));
-        }
-        session.feed(&end(0));
-    }
-
-    #[test]
-    fn a_block_keeps_the_shell_duration_else_the_measured_one() {
-        let mut session = Session::new(100);
-        timed(&mut session, "make", 5, Some(1234));
-        assert_eq!(last_duration(&session), Some(Duration::from_millis(1234)));
-        assert!(matches!(
-            session.timeline.take_notices()[..],
-            [PaneNotice::CommandFinished { duration, .. }] if duration.as_millis() == 1234
-        ));
-        // The duration of a command is not carried to the next one.
-        timed(&mut session, "ls", 5, None);
-        assert_eq!(last_duration(&session), Some(Duration::from_secs(5)));
-        // An invalid value is ignored.
-        session.feed(&format!("$ x\r\n{}", start("x")));
-        session.now += Duration::from_secs(2);
-        session.feed(&format!("{}{}", signal("duration;abc"), end(0)));
-        assert_eq!(last_duration(&session), Some(Duration::from_secs(2)));
-    }
-
-    #[test]
-    fn a_replayed_command_has_the_shell_duration_or_none() {
-        let mut session = Session::new(100);
-        session.timeline.set_replaying(true);
-        timed(&mut session, "old", 0, None);
-        assert_eq!(last_duration(&session), None);
-        timed(&mut session, "timed", 0, Some(700));
-        assert_eq!(last_duration(&session), Some(Duration::from_millis(700)));
-        // Started during the replay, ended live: the chronometer says nothing.
-        session.feed(&format!("$ long\r\n{}", start("long")));
-        session.timeline.set_replaying(false);
-        session.now += Duration::from_secs(9);
-        session.feed(&end(0));
-        assert_eq!(last_duration(&session), None);
-        timed(&mut session, "live", 3, None);
-        assert_eq!(last_duration(&session), Some(Duration::from_secs(3)));
-    }
-
-    #[test]
-    fn a_duration_on_the_alternate_screen_waits_with_the_end() {
-        let mut session = Session::new(100);
-        session.feed(&format!("$ vim\r\n{}\x1b[?1049h", start("vim")));
-        session.now += Duration::from_secs(1);
-        session.feed(&format!("{}{}", signal("duration;40"), end(0)));
-        assert!(session.timeline.blocks().is_empty());
-        session.now += Duration::from_secs(1);
-        session.feed("\x1b[?1049l");
-        assert_eq!(last_duration(&session), Some(Duration::from_millis(40)));
-    }
-
-    #[test]
-    fn a_prompt_without_a_command_has_no_duration() {
-        let mut session = Session::new(100);
-        session.feed(&format!("{}$ {}", prompt(), signal("duration;5")));
-        session.feed(&format!("{}{}$ ", cancel(), prompt()));
-        assert_eq!(last_duration(&session), None);
-    }
-
-    #[test]
-    fn command_end_queues_its_duration_and_status() {
-        let mut session = Session::new(100);
-        session.feed(&format!("$ make\r\n{}", start("make")));
-        session.now += Duration::from_secs(42);
-        session.feed(&format!("done\r\n{}", end(0)));
-        assert_eq!(
-            session.timeline.take_notices(),
-            [finished("make", Status::Success, 42)]
-        );
-    }
-
-    #[test]
-    fn command_end_carries_a_failure_or_an_unknown_status() {
-        let mut session = Session::new(100);
-        session.command("false", &[], 3);
-        session.feed(&format!("$ x\r\n{}\x1b]6973;{TOKEN};end\x07", start("x")));
-        assert_eq!(
-            session.timeline.take_notices(),
-            [
-                finished("false", Status::Failure(3), 0),
-                finished("x", Status::Unknown, 0),
-            ]
-        );
-    }
-
-    #[test]
-    fn command_end_held_on_the_alternate_screen_is_measured_when_left() {
-        let mut session = Session::new(100);
-        session.feed(&format!("$ vim\r\n{}", start("vim")));
-        session.feed("\x1b[?1049h");
-        session.now += Duration::from_secs(5);
-        session.feed(&end(0));
-        assert!(session.timeline.take_notices().is_empty());
-
-        session.now += Duration::from_secs(2);
-        session.feed("\x1b[?1049l");
-        assert_eq!(
-            session.timeline.take_notices(),
-            [finished("vim", Status::Success, 7)]
-        );
-    }
-
-    #[test]
-    fn cancelled_or_empty_command_lines_queue_nothing() {
-        let mut session = Session::new(100);
-        session.feed(&format!("{}$ ", prompt()));
-        session.feed(&format!("{}{}$ ", cancel(), prompt()));
-        session.feed(&format!("{}$ ", prompt()));
-        assert_eq!(session.timeline.blocks().len(), 2);
-        assert!(session.timeline.take_notices().is_empty());
-    }
-
-    #[test]
-    fn clear_on_the_alternate_screen_does_not_pin() {
-        let mut session = Session::new(100);
-        session.feed("\x1b[?1049h\x1b[2J\x1b[?1049l");
-        assert_eq!(session.timeline.pinned(), None);
-    }
-
-    #[test]
-    fn clear_command_pins_the_next_prompt() {
-        let mut session = Session::new(100);
-        session.command("ls", &["a"], 0);
-        session.feed(&format!("$ clear\r\n{}", start("clear")));
-        session.feed("\x1b[H\x1b[2J\x1b[3J");
-        assert_eq!(session.timeline.pinned(), Some(BlockId(1)));
-
-        session.feed(&end(0));
-
-        let blocks = session.timeline.blocks();
-        assert!(blocks[1].output_is_empty());
-        assert!(!blocks[1].pin_top);
-        assert_eq!(session.timeline.pinned(), Some(BlockId(2)));
-    }
-
-    #[test]
-    fn command_that_clears_then_prints_stays_pinned() {
-        let mut session = Session::new(100);
-        session.feed(&format!("$ watch\r\n{}", start("watch")));
-        session.feed("old\r\n\x1b[H\x1b[2Jnew\r\n");
-        session.feed(&end(0));
-
-        let block = &session.timeline.blocks()[0];
-        assert!(block.pin_top);
-        assert_eq!(texts(&block.output), ["new"]);
-        assert_eq!(session.timeline.pinned(), Some(BlockId(0)));
-        assert!(!session.timeline.current().pin_top);
-    }
-
-    #[test]
-    fn ctrl_l_at_the_prompt_pins_the_current_block_and_drops_the_old_prompt() {
-        let mut session = Session::new(100);
-        session.command("ls", &["a"], 0);
-        session.feed("$ ");
-        session.feed("\x1b[H\x1b[2J$ ");
-
-        assert_eq!(session.timeline.pinned(), Some(BlockId(1)));
-        assert_eq!(session.term.grid().history_size(), 0);
-
-        session.command("pwd", &["/"], 0);
-        let block = &session.timeline.blocks()[1];
-        assert_eq!(texts(&block.header), ["$ $ pwd"]);
-        assert!(block.pin_top);
-    }
-
-    #[test]
-    fn a_new_clear_moves_the_pin() {
-        let mut session = Session::new(100);
-        session.feed("\x1b[2J");
-        session.command("a", &["x"], 0);
-        assert_eq!(session.timeline.pinned(), Some(BlockId(0)));
-
-        session.feed("\x1b[2J");
-        assert_eq!(session.timeline.pinned(), Some(BlockId(1)));
-        assert!(!session.timeline.blocks()[0].pin_top);
-    }
-
-    #[test]
-    fn eviction_drops_the_oldest_blocks_whole() {
-        let mut session = Session::new(10);
-        for name in ["a", "b", "c", "d"] {
-            session.command(name, &["1", "2"], 0);
-        }
-
-        // Each block holds 3 rows: 10 rows keep the last 3 blocks.
-        let ids: Vec<BlockId> = session.timeline.blocks().iter().map(|b| b.id).collect();
-        assert_eq!(ids, [BlockId(1), BlockId(2), BlockId(3)]);
-        assert!(session.timeline.frozen_rows() <= 10);
-    }
-
-    #[test]
-    fn eviction_leaves_the_offset_of_the_oldest_block_kept_to_trim() {
-        let mut session = Session::new(10);
-        for (index, name) in ["a", "b", "c", "d"].iter().enumerate() {
-            // The signals of this command end at this offset.
-            session.timeline.set_offset((index as u64 + 1) * 100);
-            session.command(name, &["1", "2"], 0);
-        }
-        let opened: Vec<u64> = session.timeline.blocks().iter().map(|b| b.opened).collect();
-        assert_eq!(opened, [100, 200, 300]);
-        assert_eq!(session.timeline.current().opened, 400);
-        assert_eq!(session.timeline.take_trim(), Some(100));
-        assert_eq!(session.timeline.take_trim(), None);
-    }
-
-    #[test]
-    fn nothing_is_left_to_trim_without_eviction() {
-        let mut session = Session::new(100);
-        session.command("a", &["1"], 0);
-        assert_eq!(session.timeline.take_trim(), None);
-    }
-
-    #[test]
-    fn folds_are_found_again_by_the_offset_of_their_block() {
-        let mut session = Session::new(100);
-        for (index, name) in ["a", "b"].iter().enumerate() {
-            session.timeline.set_offset((index as u64 + 1) * 10);
-            session.command(name, &["1"], 0);
-        }
-        session.timeline.toggle_fold(BlockId(1));
-        session.timeline.toggle_fold(BlockId(2));
-        assert_eq!(session.timeline.folded_offsets(), [10, 20]);
-
-        let mut other = Session::new(100);
-        for (index, name) in ["a", "b"].iter().enumerate() {
-            other.timeline.set_offset((index as u64 + 1) * 10);
-            other.command(name, &["1"], 0);
-        }
-        other.timeline.fold_opened(&[10, 20]);
-        assert!(!other.timeline.is_folded(BlockId(0)));
-        assert!(other.timeline.is_folded(BlockId(1)));
-        assert!(other.timeline.is_folded(BlockId(2)));
-    }
-
-    #[test]
-    fn lowering_the_scrollback_evicts_at_once() {
-        let mut session = Session::new(100);
-        for name in ["a", "b", "c", "d"] {
-            session.command(name, &["1", "2"], 0);
-        }
-        assert_eq!(session.timeline.blocks().len(), 4);
-
-        session.timeline.set_scrollback(6);
-
-        let ids: Vec<BlockId> = session.timeline.blocks().iter().map(|b| b.id).collect();
-        assert_eq!(ids, [BlockId(2), BlockId(3)]);
-    }
-
-    #[test]
-    fn fold_toggles_per_block_and_for_all_finished_blocks() {
-        let mut session = Session::new(100);
-        session.command("a", &["x"], 0);
-        session.command("b", &["y"], 0);
-
-        session.timeline.toggle_fold(BlockId(0));
-        assert!(session.timeline.is_folded(BlockId(0)));
-        assert!(!session.timeline.is_folded(BlockId(1)));
-
-        session.timeline.toggle_fold_all();
-        assert!(session.timeline.is_folded(BlockId(0)));
-        assert!(session.timeline.is_folded(BlockId(1)));
-        assert!(!session.timeline.is_folded(BlockId(2)));
-
-        session.timeline.toggle_fold_all();
-        assert!(!session.timeline.is_folded(BlockId(0)));
-        assert!(!session.timeline.is_folded(BlockId(1)));
-
-        session.timeline.toggle_fold(BlockId(2));
-        assert!(session.timeline.is_folded(BlockId(2)));
-    }
-
-    #[test]
-    fn current_fold_carries_to_the_finished_block() {
-        let mut session = Session::new(100);
-        session.feed(&format!("$ a\r\n{}", start("a")));
-        session.timeline.toggle_fold(BlockId(0));
-        session.feed(&format!("x\r\n{}", end(0)));
-        assert!(session.timeline.blocks()[0].folded);
-    }
-
-    #[test]
-    fn reflow_narrows_and_widens_a_frozen_block_without_losing_rows() {
-        let mut session = Session::new(100);
-        session.command("echo", &["0123456789abcdefghij0123456789"], 0);
-        let block = session.timeline.block_mut(BlockId(0)).unwrap();
-        assert_eq!(texts(&block.output), ["0123456789abcdefghij", "0123456789"]);
-
-        block.reflow(10);
-        assert_eq!(block.output.columns(), 10);
-        assert_eq!(
-            texts(&block.output),
-            ["0123456789", "abcdefghij", "0123456789"]
-        );
-        assert_eq!(texts(&block.header), ["$ echo"]);
-
-        block.reflow(40);
-        assert_eq!(texts(&block.output), ["0123456789abcdefghij0123456789"]);
-    }
-}
+mod tests;

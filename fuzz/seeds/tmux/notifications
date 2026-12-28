@@ -1,0 +1,6 @@
+€%extended-output %1 5 : x
+%session-changed $1 main
+%window-add @2
+%subscription-changed n $1 @1 0 %1 : v
+%pause %1
+%layout-change @1 b25d,80x24,0,0,0 b25d,80x24,0,0,0 *

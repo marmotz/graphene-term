@@ -1,0 +1,175 @@
+use super::*;
+use std::path::Path;
+
+const RED: Rgb = Rgb { r: 200, g: 0, b: 0 };
+
+fn temp_dir(name: &str) -> PathBuf {
+    let dir =
+        std::env::temp_dir().join(format!("graphene-appearance-{name}-{}", std::process::id()));
+    let _ignored = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("profiles")).unwrap();
+    dir
+}
+
+fn write_profile(dir: &Path, name: &str, text: &str) {
+    std::fs::write(dir.join("profiles").join(format!("{name}.toml")), text).unwrap();
+}
+
+fn appearances(dir: &Path) -> Appearances {
+    Appearances::new(Palette::default(), Some(dir.to_path_buf()), None)
+}
+
+fn built_in(name: &str) -> Palette {
+    theme::load(name, None).0
+}
+
+#[test]
+fn a_pane_without_profile_shares_the_palette_of_the_window() {
+    let dir = temp_dir("none");
+    let appearances = appearances(&dir);
+    let window = appearances.of(None).palette;
+    assert!(Arc::ptr_eq(&window, &appearances.of(None).palette));
+    assert!(Arc::ptr_eq(
+        &window,
+        &appearances.of(Some("absent")).palette
+    ));
+    write_profile(&dir, "plain", "cwd = \"/tmp\"\n");
+    assert!(Arc::ptr_eq(&window, &appearances.of(Some("plain")).palette));
+}
+
+#[test]
+fn a_profile_theme_replaces_the_colors_of_the_window() {
+    let dir = temp_dir("theme");
+    write_profile(&dir, "prod", "theme = \"gruvbox-dark\"\n");
+    let palette = appearances(&dir).of(Some("prod")).palette;
+    assert_eq!(*palette, built_in("gruvbox-dark"));
+}
+
+#[test]
+fn profile_colors_override_the_theme() {
+    let dir = temp_dir("override");
+    write_profile(
+        &dir,
+        "prod",
+        "theme = \"gruvbox-dark\"\n[colors]\nbackground = \"#c80000\"\n[colors.normal]\nred = \"#c80000\"\n",
+    );
+    let palette = appearances(&dir).of(Some("prod")).palette;
+    let mut expected = built_in("gruvbox-dark");
+    expected.background = RED;
+    expected.indexed[1] = RED;
+    assert_eq!(*palette, expected);
+}
+
+#[test]
+fn profile_colors_override_the_window_without_a_theme() {
+    let dir = temp_dir("colors");
+    write_profile(&dir, "prod", "[colors]\nbackground = \"#c80000\"\n");
+    let palette = appearances(&dir).of(Some("prod")).palette;
+    let expected = Palette {
+        background: RED,
+        ..Palette::default()
+    };
+    assert_eq!(*palette, expected);
+}
+
+#[test]
+fn an_unknown_theme_keeps_the_colors_of_the_window() {
+    let dir = temp_dir("unknown");
+    write_profile(&dir, "prod", "theme = \"nope\"\n");
+    let appearances = appearances(&dir);
+    assert!(Arc::ptr_eq(
+        &appearances.of(None).palette,
+        &appearances.of(Some("prod")).palette
+    ));
+}
+
+#[test]
+fn a_pane_without_a_profile_font_has_the_font_of_the_window() {
+    let dir = temp_dir("font-none");
+    write_profile(&dir, "prod", "theme = \"gruvbox-dark\"\n");
+    let font = appearances(&dir).of(Some("prod")).font;
+    assert_eq!(font, PaneFont::default());
+    assert_eq!(font.base_size(14.0), 14.0);
+}
+
+#[test]
+fn a_profile_gives_a_family_and_an_absolute_size() {
+    let dir = temp_dir("font-absolute");
+    write_profile(&dir, "prod", "[font]\nfamily = \"Iosevka\"\nsize = 18\n");
+    let font = appearances(&dir).of(Some("prod")).font;
+    assert_eq!(font.family.as_deref(), Some("Iosevka"));
+    assert_eq!(font.base_size(14.0), 18.0);
+    assert_eq!(font.base_size(30.0), 18.0);
+}
+
+#[test]
+fn a_relative_size_is_added_to_the_configured_one_within_bounds() {
+    let dir = temp_dir("font-relative");
+    write_profile(&dir, "prod", "[font]\nsize = \"+2\"\n");
+    let font = appearances(&dir).of(Some("prod")).font;
+    assert_eq!(font.base_size(14.0), 16.0);
+    assert_eq!(font.base_size(20.0), 22.0);
+    assert_eq!(font.base_size(MAX_FONT_SIZE), MAX_FONT_SIZE);
+}
+
+#[test]
+fn each_setting_comes_from_the_first_layer_that_has_it() {
+    let dir = temp_dir("layers");
+    write_profile(&dir, "danger", "[colors]\nbackground = \"#c80000\"\n");
+    write_profile(
+        &dir,
+        "big",
+        "[colors]\nbackground = \"#000000\"\nforeground = \"#c80000\"\n[font]\nsize = 20\n",
+    );
+    write_profile(
+        &dir,
+        "base",
+        "theme = \"gruvbox-dark\"\n[font]\nfamily = \"Iosevka\"\nsize = 9\n",
+    );
+    let appearances = appearances(&dir);
+    let rules = ["danger".to_owned(), "big".to_owned()];
+    let appearance = appearances.of_layers(&rules, Some("base"));
+    let mut expected = built_in("gruvbox-dark");
+    expected.background = RED;
+    expected.foreground = RED;
+    assert_eq!(*appearance.palette, expected);
+    assert_eq!(appearance.font.family.as_deref(), Some("Iosevka"));
+    assert_eq!(appearance.font.base_size(14.0), 20.0);
+}
+
+#[test]
+fn without_a_matching_rule_the_pane_is_back_to_its_profile() {
+    let dir = temp_dir("back");
+    write_profile(&dir, "danger", "[colors]\nbackground = \"#c80000\"\n");
+    let appearances = appearances(&dir);
+    let rules = ["danger".to_owned()];
+    assert_eq!(appearances.of_layers(&rules, None).palette.background, RED);
+    assert!(Arc::ptr_eq(
+        &appearances.of(None).palette,
+        &appearances.of_layers(&[], None).palette
+    ));
+}
+
+#[test]
+fn reset_reads_profiles_and_themes_again() {
+    let dir = temp_dir("reset");
+    write_profile(&dir, "prod", "theme = \"gruvbox-dark\"\n");
+    let mut appearances = appearances(&dir);
+    assert_eq!(
+        *appearances.of(Some("prod")).palette,
+        built_in("gruvbox-dark")
+    );
+    write_profile(&dir, "prod", "[colors]\nbackground = \"#c80000\"\n");
+    assert_eq!(
+        *appearances.of(Some("prod")).palette,
+        built_in("gruvbox-dark")
+    );
+    let global = Palette {
+        foreground: RED,
+        ..Palette::default()
+    };
+    appearances.reset(global);
+    let palette = appearances.of(Some("prod")).palette;
+    assert_eq!(palette.background, RED);
+    assert_eq!(palette.foreground, RED);
+}

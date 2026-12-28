@@ -6,10 +6,11 @@
 
 Jede Aktion unten hat ein Standard-Tastenkürzel, und jedes Tastenkürzel kann geändert
 werden. Die [Befehlspalette](tabs-and-panes.md#befehlspalette) (`Ctrl+Shift+P`) listet
-alle Aktionen mit ihrem aktuellen Tastenkürzel auf. Unter Linux und macOS gelten
-dieselben Tastenkürzel (mit `Ctrl`, nicht `Cmd`).
+alle Aktionen mit ihrem aktuellen Tastenkürzel auf. Linux verwendet `Ctrl`,
+macOS verwendet `Cmd`: siehe [Tastenkürzel unter macOS](#tastenkürzel-unter-macos).
 
 - [Standard-Tastenkürzel](#standard-tastenkürzel)
+- [Tastenkürzel unter macOS](#tastenkürzel-unter-macos)
 - [Textfelder](#textfelder)
 - [Spickzettel](#spickzettel)
 - [Tastenkürzel ändern](#tastenkürzel-ändern)
@@ -25,6 +26,8 @@ Funktion.
 
 ## Standard-Tastenkürzel
 
+Dies sind die Tastenkürzel unter Linux; macOS hat [eigene](#tastenkürzel-unter-macos).
+
 ### Zwischenablage
 
 | Tasten                                | Aktion                                     |
@@ -35,15 +38,15 @@ Funktion.
 
 ### Blättern und Schriftgröße
 
-| Tasten                              | Aktion                                                     |
-|-------------------------------------|------------------------------------------------------------|
-| `Shift+PageUp` / `Shift+PageDown`   | Eine Seite nach oben / unten blättern (der zuletzt angeklickte Block oder der Verlauf) |
-| `Shift+Home` / `Shift+End`          | Anfang / Ende des Verlaufs                                 |
-| `Ctrl+=` oder `Ctrl++`              | Größere Schrift im aktiven Bereich                         |
-| `Ctrl+-` oder `Ctrl+_`              | Kleinere Schrift im aktiven Bereich                        |
-| `Ctrl+0`                            | Aktiver Bereich zurück auf die konfigurierte Schriftgröße  |
-| `Ctrl+Shift+0`                      | Jeder Bereich zurück auf die konfigurierte Schriftgröße    |
-| `Ctrl` + Mausrad                    | Größere / kleinere Schrift im Bereich unter der Maus       |
+| Tasten                               | Aktion                                                                                 |
+|--------------------------------------|----------------------------------------------------------------------------------------|
+| `Shift+PageUp` / `Shift+PageDown`    | Eine Seite nach oben / unten blättern (der zuletzt angeklickte Block oder der Verlauf) |
+| `Shift+Home` / `Shift+End`           | Anfang / Ende des Verlaufs                                                             |
+| `Ctrl+=` oder `Ctrl++`               | Größere Schrift im aktiven Bereich                                                     |
+| `Ctrl+-` oder `Ctrl+_`               | Kleinere Schrift im aktiven Bereich                                                    |
+| `Ctrl+0`                             | Aktiver Bereich zurück auf die konfigurierte Schriftgröße                              |
+| `Ctrl+Shift+0`                       | Jeder Bereich zurück auf die konfigurierte Schriftgröße                                |
+| `Ctrl` + Mausrad (`Cmd` unter macOS) | Größere / kleinere Schrift im Bereich unter der Maus                                   |
 
 Jeder Bereich hat seine eigene Schriftgröße. Eine Teilung beginnt mit der Größe des
 Bereichs, aus dem sie hervorgeht, ein neuer Tab mit der konfigurierten Größe.
@@ -115,12 +118,64 @@ Ziffern des Ziffernblocks dieselben Tastenkürzel wie die Ziffernreihe.
 
 | Tasten          | Aktion                     |
 |-----------------|----------------------------|
+| `Ctrl+Shift+N`  | [Neues Fenster](tabs-and-panes.md#fenster) |
+| `F11`           | [Vollbild](tabs-and-panes.md#fenster), oder zurück |
+| `Ctrl+Alt+U`    | [Geschlossenen Tab oder Bereich wieder öffnen](tabs-and-panes.md#geschlossene-tabs-und-bereiche-wieder-öffnen) |
 | `Ctrl+Shift+P`  | Befehlspalette             |
 | `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
 | `Ctrl+,`        | Einstellungs-Tab           |
 | `Ctrl+Shift+F1` | [Hilfe-Panel](getting-started.md#das-hilfe-panel) |
+| `Ctrl+Shift+A`  | [Assistenten-Panel](assistant.md#das-panel), wenn eingeschaltet |
 | `Ctrl+Shift+?`  | [Spickzettel der Tastenkürzel](#spickzettel) |
 | `Ctrl+Shift+Q`  | Graphene beenden           |
+
+## Tastenkürzel unter macOS
+
+Unter macOS ersetzen die `Cmd`-Kürzel die `Ctrl`-Kürzel: Die freigewordenen `Ctrl`-Tasten gehen an das Programm im Terminal. In `keybindings.toml` werden sie mit `Cmd` geschrieben (`Cmd+Shift+P`); dort kannst du die `Ctrl`-Kürzel wiederherstellen. `Cmd` ist die Befehlstaste und `Alt` die Wahltaste. `Copy`, `Paste`, `Shift+Insert` und die Tasten zum Blättern bleiben.
+
+| Tasten | Aktion |
+|---|---|
+| `Cmd+C`, `Copy` | Die Auswahl in die Zwischenablage kopieren |
+| `Cmd+V`, `Shift+Insert`, `Paste` | Einfügen |
+| `Cmd+Shift+Space` | Die Ziele auf dem Bildschirm beschriften ([Hints](hints.md)) |
+| `Shift+PageUp` / `Shift+PageDown`, `Shift+Home` / `Shift+End` | Eine Seite blättern oder zum Anfang / Ende des Verlaufs |
+| `Cmd+=` / `Cmd++`, `Cmd+-` / `Cmd+_` | Größere / kleinere Schrift im aktiven Bereich |
+| `Cmd+0`, `Cmd+Shift+0` | Aktiven Bereich / alle Bereiche auf die eingestellte Schriftgröße |
+| `Cmd+Shift+Up` / `Cmd+Shift+Down` | Vorherigen / nächsten Befehlsblock auswählen |
+| `Cmd+Alt+C`, `Cmd+Alt+O` | Befehl / Ausgabe der Blöcke kopieren |
+| `Cmd+Alt+S` | Die Blöcke exportieren |
+| `Cmd+Shift+Z`, `Cmd+Alt+Z` | Blöcke oder alle beendeten Blöcke ein- / ausklappen |
+| `Cmd+Shift+M`, `Cmd+Alt+B` | Block markieren; markierte Blöcke auflisten |
+| `Cmd+Shift+Alt+Up` / `Cmd+Shift+Alt+Down` | Vorherigen / nächsten markierten Block auswählen |
+| `Cmd+Shift+J` | Strukturierte Ansicht eines Blocks oder sein Text |
+| `Cmd+F` | Den Verlauf durchsuchen |
+| `Cmd+D`, `Cmd+Shift+D` | Bereich teilen, neuer Bereich rechts / unten |
+| `Cmd+W`, `Cmd+Alt+W` | Bereich / Tab schließen |
+| `Cmd+Alt+Left` / `Right` / `Up` / `Down` | Den Bereich in dieser Richtung fokussieren |
+| `Ctrl+Cmd+Left` / `Right` / `Up` / `Down` | Den Bereich in diese Richtung vergrößern |
+| `Cmd+]` / `Cmd+[` | Nächster / vorheriger Bereich |
+| `Cmd+Shift+Enter` | Bereich auf den ganzen Tab zoomen oder zurück |
+| `Cmd+Alt+I` | Eingabe an alle Bereiche des Tabs senden oder beenden |
+| `Cmd+N` | Neues Fenster |
+| `Ctrl+Cmd+F` | Vollbild, oder zurück |
+| `Cmd+Shift+T` | Geschlossenen Tab oder Bereich wieder öffnen |
+| `Cmd+T` | Neuer Tab |
+| `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+Tab` / `Ctrl+Shift+Tab` | Nächster / vorheriger Tab |
+| `Cmd+1` ... `Cmd+9` | Zu Tab 1 bis 9 gehen |
+| `Cmd+Shift+P`, `Cmd+Shift+S` | Befehlspalette; [Snippets](snippets.md) |
+| `Cmd+,` | Einstellungs-Tab |
+| `Cmd+Shift+F1`, `Cmd+?` | Hilfebereich; Spickzettel der Tastenkürzel |
+| `Cmd+Shift+A` | Assistentenbereich, wenn aktiviert |
+| `Cmd+Q` | Graphene beenden |
+
+`Cmd+H` und `Cmd+Alt+H` gehören zum Programmmenü von macOS. **Quit** in diesem Menü schließt das Fenster wie dessen Schließen-Knopf, mit derselben [Bestätigung](tabs-and-panes.md#schließen-und-bestätigung); der Eintrag zeigt kein Tastenkürzel, `Cmd+Q` folgt deinen Kürzeln. `Cmd+1` bis `Cmd+9` und `Cmd+0` verwenden auf jeder Belegung die Ziffernreihe. Die [Textfelder](#textfelder) und der [Eingabeeditor](input-editor.md#tastenkürzel-unter-macos) verwenden die Bearbeitungstasten von macOS. Mit der Maus ersetzt `Cmd` die Taste `Ctrl`: `Cmd` + Klick öffnet einen Link, wo ein Programm die Maus verwendet, fügt der Auswahl einen Block oder dem Broadcast einen Bereich hinzu bzw. entfernt ihn, und `Cmd` + Mausrad ändert die Schriftgröße. `Alt` (Wahltaste) + Ziehen wählt ein Rechteck aus; ein `Alt` + Klick ohne Ziehen bewegt den Cursor im Prompt nicht. `Ctrl` mit der Maus ist kein Befehl von Graphene mehr.
+
+Auf dem Bildschirm (Befehlspalette, Menüs, Einstellungen, Tastenhilfe, Tipps und
+Spickzettel) zeigt Graphene diese Kürzel mit den auf Mac-Tastaturen aufgedruckten Symbolen
+für Control, Wahl, Umschalt und Befehl, in dieser Reihenfolge und ohne `+`, und die
+Pfeiltasten als Pfeilzeichen. Der Filter des Spickzettels versteht beide Formen: die
+Symbole oder `Cmd+T`. `keybindings.toml` wird immer mit den Namen (`Cmd+Shift+P`)
+geschrieben, nie mit den Symbolen.
 
 ## Textfelder
 
@@ -141,6 +196,16 @@ Feld nichts markiert ist.
 - `Ctrl+C`, `Ctrl+X`, `Ctrl+V` und Ihre Tastenkürzel zum Kopieren und Einfügen
   (`Ctrl+Shift+C`, `Ctrl+Shift+V`) kopieren, schneiden aus und fügen ein. Ohne Markierung
   lassen Kopieren und Ausschneiden die Zwischenablage unverändert.
+
+Unter macOS gelten die Bearbeitungstasten des Systems, und die `Ctrl`-Tasten haben keine
+besondere Wirkung:
+
+- `Cmd+A`, `Cmd+C`, `Cmd+X` und `Cmd+V` markieren alles, kopieren, schneiden aus und
+  fügen ein.
+- `Alt` (Wahltaste) mit `Left` / `Right` geht wortweise, mit `Backspace` / `Delete`
+  löscht sie ein Wort.
+- `Cmd+Left` / `Cmd+Right` und `Cmd+Up` / `Cmd+Down` gehen an den Anfang und ans Ende.
+- `Shift` mit diesen Pfeiltasten markiert.
 
 ## Spickzettel
 
@@ -164,6 +229,8 @@ Befehlspalette.
 
 `Ctrl+Shift+?` wird in `keybindings.toml` und in der Befehlspalette `Ctrl+?` geschrieben:
 `Shift` gehört zum Tippen von `?` (`Shift+/` in QWERTY, `Shift+,` in AZERTY).
+
+Unter macOS öffnet `Cmd+?` den Spickzettel.
 
 ## Tastenkürzel ändern
 
@@ -190,7 +257,7 @@ Filters stellt die vorher ausgeklappten Gruppen wieder her. Oder bearbeiten Sie
 [keybindings]
 "Ctrl+Alt+T" = "new_tab"        # adds a shortcut; Ctrl+Shift+T still works
 "Ctrl+Shift+W" = "none"         # removes a default shortcut
-"F11" = "toggle_zoom"
+"F12" = "toggle_zoom"
 ```
 
 - Jede Zeile ordnet **ein Tastenkürzel** **einer Aktion** zu. Ihre Zeilen kommen zu den
@@ -218,7 +285,7 @@ siehe [Profile und Layouts](profiles-and-layouts.md#tastenkürzel-palette-und-me
 Ein Tastenkürzel besteht aus null oder mehr mit `+` verbundenen Modifikatoren, dann
 einer Taste:
 
-- **Modifikatoren**: `Ctrl`, `Shift`, `Alt`, `Super`.
+- **Modifikatoren**: `Ctrl`, `Shift`, `Alt`, `Super` (`Cmd` ist ein anderer Name dafür: die Befehlstaste unter macOS).
 - **Taste**: ein Zeichen (`T`, `5`, `,`, `+`) oder ein Tastenname:
   `Left`, `Right`, `Up`, `Down`, `PageUp`, `PageDown`, `Home`, `End`, `Insert`,
   `Delete`, `Backspace`, `Tab`, `Enter`, `Escape`, `Space`, `F1` bis `F24`, `Copy`,
@@ -231,7 +298,7 @@ Regeln:
 - Bei einem Zeichen, das kein Buchstabe ist, wird `Shift` ignoriert, weil Ihre
   Tastaturbelegung es schon zum Tippen des Zeichens verwendet: Schreiben Sie
   `"Ctrl++"`, nicht `"Ctrl+Shift+="`.
-- `Alt` + eine Ziffer entspricht auf jeder Tastaturbelegung der Ziffernreihe.
+- `Alt` oder `Cmd` (`Super`) + eine Ziffer entspricht auf jeder Tastaturbelegung der Ziffernreihe.
 - Auf einer Tastaturbelegung ohne lateinische Buchstaben (Kyrillisch, Griechisch...)
   entspricht ein Buchstaben-Tastenkürzel der Taste, auf der dieser Buchstabe auf einer
   US-Tastatur liegt.
@@ -370,6 +437,11 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `toggle_broadcast_all`                   | Eingabe an jeden Bereich des Tabs senden, oder beenden |
 | `equalise_panes`                         | Allen Bereichen des Tabs dieselbe Größe geben (kein Standard-Tastenkürzel) |
 | `detach_pane`                            | Den Bereich in einen neuen Tab verschieben (kein Standard-Tastenkürzel) |
+| `move_tab_to_new_window`                 | Den Tab in ein neues Fenster verschieben (kein Standard-Tastenkürzel) |
+| `move_tab_to_window`                     | Den Tab in ein anderes Fenster verschieben (kein Standard-Tastenkürzel) |
+| `new_window`                             | Ein weiteres Fenster im Ordner des aktiven Bereichs öffnen |
+| `toggle_fullscreen`                      | Den Bildschirm mit dem Fenster füllen, oder zurück |
+| `reopen_closed`                          | Den zuletzt geschlossenen Tab oder Bereich wieder öffnen |
 | `new_tab`, `close_tab`                   | Einen Tab öffnen / schließen                      |
 | `rename_tab`                             | Den Tab umbenennen (kein Standard-Tastenkürzel)   |
 | `next_tab`, `previous_tab`               | Durch die Tabs wechseln                           |
@@ -378,6 +450,10 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `command_palette`                        | Die Befehlspalette öffnen                         |
 | `open_settings`                          | Den Einstellungs-Tab anzeigen                     |
 | `toggle_help`                            | Das Hilfe-Panel öffnen oder schließen             |
+| `toggle_assistant`                       | Den Assistenten öffnen oder schließen, wenn eingeschaltet|
+| `assistant_explain`                      | Den Assistenten einen Block oder die Auswahl erklären lassen |
+| `assistant_fix`                          | Den Assistenten einen fehlgeschlagenen Befehl korrigieren lassen |
+| `assistant_suggest`                      | Den Assistenten nach einem Befehl fragen                 |
 | `show_shortcuts`                         | Den Spickzettel der Tastenkürzel öffnen oder schließen |
 | `show_welcome`                           | Das Hilfe-Panel auf der Willkommensseite öffnen |
 | `changelog`                              | Das Hilfe-Panel auf dem Versionsprotokoll öffnen, die ganze Historie (kein Standardkürzel) |

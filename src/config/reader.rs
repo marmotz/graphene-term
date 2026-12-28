@@ -5,24 +5,42 @@ use std::ops::Range;
 use std::path::Path;
 
 use alacritty_terminal::term::search::RegexSearch;
+use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use toml::Spanned;
 use toml::de::{DeTable, DeValue, ValueDeserializer};
 
 use super::error::{ConfigError, ConfigErrorKind, key_path};
+use super::options;
 use super::rules::Rule;
-use super::values::{
-    EffectSource, FontFeatureList, HintPattern, OpenMode, OpenRule, QuickTerminalScreen, RateLimit,
-    UpdateInterval,
-};
-use super::{
-    Config, MAX_FONT_SIZE, MAX_KEY_HINTS_DELAY_MS, MAX_QUICK_TERMINAL_ANIMATION_MS,
-    MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES, MAX_SEQUENCE_TIMEOUT_MS, MIN_FONT_SIZE,
-    MIN_QUICK_TERMINAL_SIZE, SshMode,
-};
+use super::values::{EffectSource, HintPattern, OpenMode, OpenRule};
+use super::{Config, SshMode};
 use crate::i18n::{ConfigMsg, HintPatternError, OpenRuleError, ValueError};
 use crate::input::keybindings;
 use crate::input::keybindings::ModeTables;
+
+/// The root table of a TOML text, else where the syntax error is and what it says: the
+/// caller reports it and picks what to keep instead.
+pub(crate) fn parse_root(
+    text: &str,
+) -> Result<DeTable<'_>, (Option<Range<usize>>, Box<ConfigMsg>)> {
+    DeTable::parse(text)
+        .map(Spanned::into_inner)
+        .map_err(|error| {
+            let detail = ConfigMsg::Syntax(error.message().trim_end().to_owned());
+            (error.span(), Box::new(detail))
+        })
+}
+
+/// One table of a list read by [`Reader::table_list`].
+pub(super) struct ListEntry<'a, 'de> {
+    pub(super) index: usize,
+    /// The key of the entry, `list[index]`.
+    pub(super) path: String,
+    /// Where the entry is written.
+    pub(super) span: Range<usize>,
+    pub(super) table: &'a DeTable<'de>,
+}
 
 pub(super) struct Reader<'a> {
     pub(super) text: &'a str,
@@ -49,12 +67,38 @@ impl Reader<'_> {
         whole_section: bool,
         span: Option<Range<usize>>,
     ) {
-        let path = section.map_or_else(|| key.to_owned(), |section| format!("{section}.{key}"));
         let segments: Vec<&str> = section
             .into_iter()
             .flat_map(|section| section.split('.'))
             .chain([key])
             .collect();
+        let error_key = key_path(&segments);
+        self.report_unknown_key(section, key, whole_section, span, error_key);
+    }
+
+    /// Like [`Self::unknown_key`], for a key of the entry `index` of the array `section`:
+    /// the key of the error tells which entry holds it (`profiles.rules[1].name`).
+    pub(super) fn unknown_entry_key(
+        &mut self,
+        section: &str,
+        index: usize,
+        key: &str,
+        whole_section: bool,
+        span: Option<Range<usize>>,
+    ) {
+        let error_key = format!("{section}[{index}].{}", key_path(&[key]));
+        self.report_unknown_key(Some(section), key, whole_section, span, error_key);
+    }
+
+    fn report_unknown_key(
+        &mut self,
+        section: Option<&str>,
+        key: &str,
+        whole_section: bool,
+        span: Option<Range<usize>>,
+        error_key: String,
+    ) {
+        let path = section.map_or_else(|| key.to_owned(), |section| format!("{section}.{key}"));
         self.unknown_keys.push(UnknownConfigKey {
             section: section.map(str::to_owned),
             key: key.to_owned(),
@@ -63,7 +107,7 @@ impl Reader<'_> {
         });
         self.error(
             span,
-            Some(key_path(&segments)),
+            Some(error_key),
             ConfigErrorKind::UnknownKey,
             ConfigMsg::UnknownKey(path),
         );
@@ -93,6 +137,50 @@ impl Reader<'_> {
         });
     }
 
+    /// Reads the list of tables `key`, inline or `[[key]]`, handing each table to `read`
+    /// and reporting the items that are not one. Anything but an array is reported and
+    /// returns `false`: the caller then keeps its previous list.
+    #[must_use]
+    pub(super) fn table_list<'de>(
+        &mut self,
+        value: &Spanned<DeValue<'de>>,
+        key: &str,
+        mut read: impl FnMut(&mut Self, &ListEntry<'_, 'de>),
+    ) -> bool {
+        let DeValue::Array(array) = value.get_ref() else {
+            self.error(
+                Some(value.span()),
+                Some(key.to_owned()),
+                ConfigErrorKind::InvalidValue,
+                ConfigMsg::MustBeTableList(key.to_owned()),
+            );
+            return false;
+        };
+        for (index, item) in array.iter().enumerate() {
+            let path = format!("{key}[{index}]");
+            let DeValue::Table(table) = item.get_ref() else {
+                self.error(
+                    Some(item.span()),
+                    Some(path.clone()),
+                    ConfigErrorKind::InvalidValue,
+                    ConfigMsg::MustBeTable(path),
+                );
+                continue;
+            };
+            let span = item.span();
+            read(
+                self,
+                &ListEntry {
+                    index,
+                    path,
+                    span,
+                    table,
+                },
+            );
+        }
+        true
+    }
+
     /// Deserializes `value` as `T`, validates it, then stores it in `target`; on error
     /// `target` gets `previous`.
     pub(super) fn set<T: DeserializeOwned, U: Clone>(
@@ -106,9 +194,7 @@ impl Reader<'_> {
     ) {
         let checked = match T::deserialize(ValueDeserializer::from(value.clone())) {
             Ok(raw) => check(raw),
-            Err(error) => {
-                Checked::Invalid(ValueError::Detail(error.message().trim_end().to_owned()))
-            }
+            Err(error) => Checked::Invalid(ValueError::Detail(type_error(value, &error))),
         };
         match checked {
             Checked::Valid(v) => *target = v,
@@ -136,8 +222,6 @@ impl Reader<'_> {
         }
     }
 
-    // One line per key, as a table: rustfmt would spread each over several.
-    #[rustfmt::skip]
     pub(super) fn read_section_key(
         &mut self,
         section: &str,
@@ -151,176 +235,72 @@ impl Reader<'_> {
         let path = path.as_str();
         let segments = [section, name];
         let key_segments = segments.as_slice();
+        if let Some(option) = options::find(key_segments) {
+            (option.read)(self, value, key_segments, path, config, previous);
+            return;
+        }
         match (section, name) {
-            ("font", "family") => self.set(value, key_segments, path, &mut config.font.family, &previous.font.family, |family: String| {
-                Checked::Valid(Some(family).filter(|f| !f.is_empty()))
-            }),
-            ("font", "size") => self.set(value, key_segments, path, &mut config.font.size, &previous.font.size, |size: f32| {
-                if !size.is_finite() {
-                    Checked::Invalid(ValueError::NotANumber)
-                } else if (MIN_FONT_SIZE..=MAX_FONT_SIZE).contains(&size) {
-                    Checked::Valid(size)
-                } else {
-                    let clamped = size.clamp(MIN_FONT_SIZE, MAX_FONT_SIZE);
-                    Checked::Clamped(clamped, Clamp::out_of_range(number(size), number(MIN_FONT_SIZE), number(MAX_FONT_SIZE), number(clamped)))
-                }
-            }),
-            ("font", "ligatures") => self.set(value, key_segments, path, &mut config.font.ligatures, &previous.font.ligatures, Checked::Valid),
-            ("font", "features") => self.set(value, key_segments, path, &mut config.font.features, &previous.font.features, |features: String| {
-                match FontFeatureList::parse(&features) {
-                    Ok(features) => Checked::Valid(features),
-                    Err(reason) => Checked::Invalid(reason),
-                }
-            }),
-            ("window", "startup_mode") => self.set(value, key_segments, path, &mut config.window.startup_mode, &previous.window.startup_mode, Checked::Valid),
-            ("window", "on_close") => self.set(value, key_segments, path, &mut config.window.on_close, &previous.window.on_close, Checked::Valid),
-            ("window", "remote_control") => self.set(value, key_segments, path, &mut config.window.remote_control, &previous.window.remote_control, Checked::Valid),
-            ("window", "width") => self.set(value, key_segments, path, &mut config.window.width, &previous.window.width, positive_size),
-            ("window", "height") => self.set(value, key_segments, path, &mut config.window.height, &previous.window.height, positive_size),
-            ("window", "padding") => self.set(value, key_segments, path, &mut config.window.padding, &previous.window.padding, |padding: f32| {
-                if padding.is_finite() && padding >= 0.0 {
-                    Checked::Valid(padding)
-                } else {
-                    Checked::Invalid(ValueError::NotNegative)
-                }
-            }),
-            ("window", "progress") => self.set(value, key_segments, path, &mut config.window.progress, &previous.window.progress, Checked::Valid),
-            ("window", "startup") => self.set(value, key_segments, path, &mut config.window.startup, &previous.window.startup, Checked::Valid),
-            ("window", "background_opacity") => self.set(value, key_segments, path, &mut config.window.background_opacity, &previous.window.background_opacity, |opacity: f32| {
-                if !opacity.is_finite() {
-                    Checked::Invalid(ValueError::NotANumber)
-                } else if (0.0..=1.0).contains(&opacity) {
-                    Checked::Valid(opacity)
-                } else {
-                    let clamped = opacity.clamp(0.0, 1.0);
-                    Checked::Clamped(clamped, Clamp::out_of_range(number(opacity), 0.0, 1.0, number(clamped)))
-                }
-            }),
-            ("scrollback", "lines") => self.set(value, key_segments, path, &mut config.scrollback_lines, &previous.scrollback_lines, |lines: usize| {
-                if lines <= MAX_SCROLLBACK_LINES {
-                    Checked::Valid(lines)
-                } else {
-                    Checked::Clamped(MAX_SCROLLBACK_LINES, Clamp::AboveMaximum { value: lines as f64, max: MAX_SCROLLBACK_LINES as f64 })
-                }
-            }),
-            ("cursor", "shape") => self.set(value, key_segments, path, &mut config.cursor.shape, &previous.cursor.shape, Checked::Valid),
-            ("cursor", "blinking") => self.set(value, key_segments, path, &mut config.cursor.blinking, &previous.cursor.blinking, Checked::Valid),
-            ("help", "tips") => self.set(value, key_segments, path, &mut config.help.tips, &previous.help.tips, Checked::Valid),
-            ("snippets", "project") => self.set(value, key_segments, path, &mut config.snippets.project, &previous.snippets.project, Checked::Valid),
-            ("snippets", "folders") => self.set(value, key_segments, path, &mut config.snippets.folders, &previous.snippets.folders, |folders: Vec<std::path::PathBuf>| {
-                Checked::Valid(folders.into_iter().filter(|folder| !folder.as_os_str().is_empty()).collect())
-            }),
-            ("effects", "cursor") => self.set(value, key_segments, path, &mut config.effects.cursor, &previous.effects.cursor, |name: String| effect(name, &EffectSource::CURSOR_VALUES)),
-            ("effects", "window") => self.set(value, key_segments, path, &mut config.effects.window, &previous.effects.window, |name: String| effect(name, &EffectSource::WINDOW_VALUES)),
-            ("effects", "window_scope") => self.set(value, key_segments, path, &mut config.effects.window_scope, &previous.effects.window_scope, Checked::Valid),
-            ("effects", "animated") => self.set(value, key_segments, path, &mut config.effects.animated, &previous.effects.animated, Checked::Valid),
-            ("effects", "reduced_motion") => self.set(value, key_segments, path, &mut config.effects.reduced_motion, &previous.effects.reduced_motion, Checked::Valid),
-            ("ssh", "integration") => self.set(value, key_segments, path, &mut config.ssh.integration, &previous.ssh.integration, |name: String| {
-                match SshMode::parse(&name) {
-                    Some(mode) => Checked::Valid(mode),
-                    None => Checked::Clamped(SshMode::default(), Clamp::UnknownSshMode { value: name, expected: SshMode::expected(), used: SshMode::default().name() }),
-                }
-            }),
-            ("ssh", "hosts") => self.read_ssh_hosts(value, &mut config.ssh.hosts, &previous.ssh.hosts),
-            ("keyboard", "ime") => self.set(value, key_segments, path, &mut config.keyboard.ime, &previous.keyboard.ime, Checked::Valid),
-            ("keyboard", "sequence_timeout_ms") => self.set(value, key_segments, path, &mut config.keyboard.sequence_timeout_ms, &previous.keyboard.sequence_timeout_ms, |ms: u32| {
-                if ms <= MAX_SEQUENCE_TIMEOUT_MS {
-                    Checked::Valid(ms)
-                } else {
-                    Checked::Clamped(MAX_SEQUENCE_TIMEOUT_MS, Clamp::AboveMaximum { value: f64::from(ms), max: f64::from(MAX_SEQUENCE_TIMEOUT_MS) })
-                }
-            }),
-            ("keyboard", "key_hints_delay_ms") => self.set(value, key_segments, path, &mut config.keyboard.key_hints_delay_ms, &previous.keyboard.key_hints_delay_ms, |ms: u32| {
-                if ms <= MAX_KEY_HINTS_DELAY_MS {
-                    Checked::Valid(ms)
-                } else {
-                    Checked::Clamped(MAX_KEY_HINTS_DELAY_MS, Clamp::AboveMaximum { value: f64::from(ms), max: f64::from(MAX_KEY_HINTS_DELAY_MS) })
-                }
-            }),
-            ("selection", "word_separators") => self.set(value, key_segments, path, &mut config.word_separators, &previous.word_separators, Checked::Valid),
-            ("profiles", "default") => self.set(value, key_segments, path, &mut config.profiles.default, &previous.profiles.default, |name: String| {
-                Checked::Valid(Some(name).filter(|name| !name.is_empty()))
-            }),
-            ("profiles", "rules") => self.read_rules(value, &mut config.profiles.rules, &previous.profiles.rules),
-            ("layouts", "default") => self.set(value, key_segments, path, &mut config.layouts.default, &previous.layouts.default, |name: String| {
-                Checked::Valid(Some(name).filter(|name| !name.is_empty()))
-            }),
-            ("links", "file_paths") => self.set(value, key_segments, path, &mut config.links.file_paths, &previous.links.file_paths, Checked::Valid),
-            ("links", "open") => self.read_open_rules(value, &mut config.links.open, &previous.links.open),
-            ("hints", "patterns") => self.read_hint_patterns(value, &mut config.hints.patterns, &previous.hints.patterns),
-            ("tabs", "position") => self.set(value, key_segments, path, &mut config.tab_position, &previous.tab_position, Checked::Valid),
-            ("theme", "name") => self.set(value, key_segments, path, &mut config.theme.name, &previous.theme.name, non_empty),
-            ("theme", "light") => self.set(value, key_segments, path, &mut config.theme.light, &previous.theme.light, |name: String| non_empty(name).map(Some)),
-            ("theme", "dark") => self.set(value, key_segments, path, &mut config.theme.dark, &previous.theme.dark, |name: String| non_empty(name).map(Some)),
+            ("snippets", "folders") => self.set(
+                value,
+                key_segments,
+                path,
+                &mut config.snippets.folders,
+                &previous.snippets.folders,
+                |folders: Vec<std::path::PathBuf>| {
+                    Checked::Valid(
+                        folders
+                            .into_iter()
+                            .filter(|folder| !folder.as_os_str().is_empty())
+                            .collect(),
+                    )
+                },
+            ),
+            ("ssh", "hosts") => {
+                self.read_ssh_hosts(value, &mut config.ssh.hosts, &previous.ssh.hosts);
+            }
+            ("profiles", "rules") => {
+                self.read_rules(value, &mut config.profiles.rules, &previous.profiles.rules);
+            }
+            ("links", "open") => {
+                self.read_open_rules(value, &mut config.links.open, &previous.links.open);
+            }
+            ("hints", "patterns") => {
+                self.read_hint_patterns(value, &mut config.hints.patterns, &previous.hints.patterns)
+            }
+            ("ai", "providers") => {
+                self.read_ai_providers(value, &mut config.ai.providers, &previous.ai.providers);
+            }
             // Unknown names are dropped without an error, to reveal nothing.
-            ("theme", "unlocked") => self.set(value, key_segments, path, &mut config.theme.unlocked, &previous.theme.unlocked, |names: Vec<String>| {
-                Checked::Valid(names.into_iter().filter(|name| crate::theme::is_hidden(name)).collect())
-            }),
-            ("updates", "check") => self.set(value, key_segments, path, &mut config.updates.check, &previous.updates.check, Checked::Valid),
-            ("updates", "whats_new") => self.set(value, key_segments, path, &mut config.updates.whats_new, &previous.updates.whats_new, Checked::Valid),
-            ("updates", "interval") => self.set(value, key_segments, path, &mut config.updates.interval, &previous.updates.interval, |interval: String| {
-                match UpdateInterval::parse(&interval) {
-                    Some(interval) => Checked::Valid(interval),
-                    None => {
-                        let names: Vec<_> = UpdateInterval::VALUES.iter().map(|(name, _)| format!("\"{name}\"")).collect();
-                        Checked::Clamped(UpdateInterval::Auto, Clamp::UnknownInterval { value: interval, expected: names.join(", ") })
-                    }
-                }
-            }),
-            ("notifications", "program") => self.set(value, key_segments, path, &mut config.notifications.program, &previous.notifications.program, Checked::Valid),
-            ("notifications", "command_finished") => self.set(value, key_segments, path, &mut config.notifications.command_finished, &previous.notifications.command_finished, Checked::Valid),
-            ("notifications", "command_threshold") => self.set(value, key_segments, path, &mut config.notifications.command_threshold, &previous.notifications.command_threshold, |seconds: u64| {
-                if seconds >= 1 {
-                    Checked::Valid(seconds)
-                } else {
-                    Checked::Invalid(ValueError::AtLeast(1.0))
-                }
-            }),
-            ("notifications", "bell") => self.set(value, key_segments, path, &mut config.notifications.bell, &previous.notifications.bell, Checked::Valid),
-            ("notifications", "rate_limit") => self.read_rate_limit(value, &mut config.notifications.rate_limit, &previous.notifications.rate_limit),
-            ("quick_terminal", "enabled") => self.set(value, key_segments, path, &mut config.quick_terminal.enabled, &previous.quick_terminal.enabled, Checked::Valid),
-            ("quick_terminal", "hotkey") => self.set(value, key_segments, path, &mut config.quick_terminal.hotkey, &previous.quick_terminal.hotkey, |hotkey: String| {
-                if hotkey.is_empty() {
-                    return Checked::Valid(hotkey);
-                }
-                match keybindings::Shortcut::parse(&hotkey) {
-                    Ok(_) => Checked::Valid(hotkey),
-                    Err(reason) => Checked::Invalid(reason),
-                }
-            }),
-            ("quick_terminal", "edge") => self.set(value, key_segments, path, &mut config.quick_terminal.edge, &previous.quick_terminal.edge, Checked::Valid),
-            ("quick_terminal", "size") => self.set(value, key_segments, path, &mut config.quick_terminal.size, &previous.quick_terminal.size, |size: u32| {
-                if (MIN_QUICK_TERMINAL_SIZE..=MAX_QUICK_TERMINAL_SIZE).contains(&size) {
-                    Checked::Valid(size)
-                } else {
-                    let clamped = size.clamp(MIN_QUICK_TERMINAL_SIZE, MAX_QUICK_TERMINAL_SIZE);
-                    Checked::Clamped(clamped, Clamp::out_of_range(f64::from(size), f64::from(MIN_QUICK_TERMINAL_SIZE), f64::from(MAX_QUICK_TERMINAL_SIZE), f64::from(clamped)))
-                }
-            }),
-            ("quick_terminal", "screen") => self.set(value, key_segments, path, &mut config.quick_terminal.screen, &previous.quick_terminal.screen, |screen: String| {
-                match QuickTerminalScreen::parse(&screen) {
-                    Ok(screen) => Checked::Valid(screen),
-                    Err(reason) => Checked::Invalid(reason),
-                }
-            }),
-            ("quick_terminal", "animation_ms") => self.set(value, key_segments, path, &mut config.quick_terminal.animation_ms, &previous.quick_terminal.animation_ms, |ms: u32| {
-                if ms <= MAX_QUICK_TERMINAL_ANIMATION_MS {
-                    Checked::Valid(ms)
-                } else {
-                    Checked::Clamped(MAX_QUICK_TERMINAL_ANIMATION_MS, Clamp::AboveMaximum { value: f64::from(ms), max: f64::from(MAX_QUICK_TERMINAL_ANIMATION_MS) })
-                }
-            }),
-            ("quick_terminal", "hide_on_focus_loss") => self.set(value, key_segments, path, &mut config.quick_terminal.hide_on_focus_loss, &previous.quick_terminal.hide_on_focus_loss, Checked::Valid),
-            ("quick_terminal", "autostart") => self.set(value, key_segments, path, &mut config.quick_terminal.autostart, &previous.quick_terminal.autostart, Checked::Valid),
+            ("theme", "unlocked") => self.set(
+                value,
+                key_segments,
+                path,
+                &mut config.theme.unlocked,
+                &previous.theme.unlocked,
+                |names: Vec<String>| {
+                    Checked::Valid(
+                        names
+                            .into_iter()
+                            .filter(|name| crate::theme::is_hidden(name))
+                            .collect(),
+                    )
+                },
+            ),
+            ("notifications", "rate_limit") => self.read_rate_limit(value, config, previous),
             ("keybindings", keys) => {
                 let previous_action = previous.keybindings.get(keys).cloned();
                 let mut action = previous_action.clone();
-                self.set(value, key_segments, path, &mut action, &previous_action, |action: String| {
-                    match keybindings::parse_binding(keys, &action) {
+                self.set(
+                    value,
+                    key_segments,
+                    path,
+                    &mut action,
+                    &previous_action,
+                    |action: String| match keybindings::parse_binding(keys, &action) {
                         Ok(_) => Checked::Valid(Some(action)),
                         Err(reason) => Checked::Invalid(reason),
-                    }
-                });
+                    },
+                );
                 if let Some(action) = action {
                     config.keybindings.insert(keys.to_owned(), action);
                 }
@@ -441,86 +421,72 @@ impl Reader<'_> {
         rules: &mut Vec<Rule>,
         previous: &[Rule],
     ) {
-        const PATH: &str = "profiles.rules";
-        let DeValue::Array(array) = value.get_ref() else {
-            self.error(
-                Some(value.span()),
-                Some(PATH.to_owned()),
-                ConfigErrorKind::InvalidValue,
-                ConfigMsg::MustBeTable(PATH.to_owned()),
-            );
+        if !self.table_list(value, "profiles.rules", |reader, entry| {
+            rules.extend(reader.read_rule(entry));
+        }) {
             rules.clear();
             rules.extend_from_slice(previous);
-            return;
-        };
-        for (index, item) in array.iter().enumerate() {
-            let path = format!("{PATH}[{index}]");
-            let DeValue::Table(table) = item.get_ref() else {
-                self.error(
-                    Some(item.span()),
-                    Some(path.clone()),
-                    ConfigErrorKind::InvalidValue,
-                    ConfigMsg::MustBeTable(path),
-                );
-                continue;
+        }
+    }
+
+    fn read_rule(&mut self, entry: &ListEntry<'_, '_>) -> Option<Rule> {
+        const PATH: &str = "profiles.rules";
+        let mut profile = None;
+        let mut when = None;
+        for (key, value) in entry.table.iter() {
+            let name = key.get_ref().as_ref();
+            let target = match name {
+                "profile" => &mut profile,
+                "when" => &mut when,
+                _ => {
+                    self.unknown_entry_key(PATH, entry.index, name, false, Some(key.span()));
+                    continue;
+                }
             };
-            let mut profile = None;
-            let mut when = None;
-            for (key, value) in table.iter() {
-                let name = key.get_ref().as_ref();
-                let target = match name {
-                    "profile" => &mut profile,
-                    "when" => &mut when,
-                    _ => {
-                        self.unknown_key(Some(PATH), name, false, Some(key.span()));
-                        continue;
-                    }
-                };
-                match value.get_ref() {
-                    DeValue::String(text) => *target = Some((text.to_string(), value.span())),
-                    _ => {
-                        let path = format!("{path}.{name}");
-                        self.error(
-                            Some(value.span()),
-                            Some(path.clone()),
-                            ConfigErrorKind::InvalidValue,
-                            ConfigMsg::InvalidValue {
-                                path,
-                                reason: ValueError::NotString,
-                            },
-                        );
-                    }
+            match value.get_ref() {
+                DeValue::String(text) => *target = Some((text.to_string(), value.span())),
+                _ => {
+                    let path = format!("{}.{name}", entry.path);
+                    self.error(
+                        Some(value.span()),
+                        Some(path.clone()),
+                        ConfigErrorKind::InvalidValue,
+                        ConfigMsg::InvalidValue {
+                            path,
+                            reason: ValueError::NotString,
+                        },
+                    );
                 }
             }
-            let (Some((profile, _)), Some((when, span))) = (&profile, &when) else {
-                let key = if profile.is_none() { "profile" } else { "when" };
-                self.error(
-                    Some(item.span()),
-                    Some(path.clone()),
-                    ConfigErrorKind::InvalidValue,
-                    ConfigMsg::RuleMissingKey {
-                        path,
-                        key: key.to_owned(),
-                    },
-                );
-                continue;
-            };
-            let rule = Rule::new(profile.clone(), when.clone());
-            if let Err(error) = &rule.expr {
-                let path = format!("{path}.when");
-                self.error(
-                    Some(span.clone()),
-                    Some(path.clone()),
-                    ConfigErrorKind::InvalidValue,
-                    ConfigMsg::InvalidRule {
-                        path,
-                        column: error.column,
-                        reason: error.reason.clone(),
-                    },
-                );
-            }
-            rules.push(rule);
         }
+        let (Some((profile, _)), Some((when, span))) = (&profile, &when) else {
+            let key = if profile.is_none() { "profile" } else { "when" };
+            self.error(
+                Some(entry.span.clone()),
+                Some(entry.path.clone()),
+                ConfigErrorKind::InvalidValue,
+                ConfigMsg::RuleMissingKey {
+                    path: entry.path.clone(),
+                    key: key.to_owned(),
+                },
+            );
+            return None;
+        };
+        let rule = Rule::new(profile.clone(), when.clone());
+        if let Err(error) = &rule.expr {
+            let path = format!("{}.when", entry.path);
+            self.error(
+                Some(span.clone()),
+                Some(path.clone()),
+                ConfigErrorKind::InvalidValue,
+                ConfigMsg::InvalidRule {
+                    path,
+                    column: error.column,
+                    reason: error.reason.clone(),
+                },
+            );
+        }
+        Some(rule)
     }
 
     /// Reads `links.open`, written as inline tables or as `[[links.open]]`: an invalid
@@ -531,77 +497,63 @@ impl Reader<'_> {
         rules: &mut Vec<OpenRule>,
         previous: &[OpenRule],
     ) {
-        const PATH: &str = "links.open";
-        let DeValue::Array(array) = value.get_ref() else {
-            self.error(
-                Some(value.span()),
-                Some(PATH.to_owned()),
-                ConfigErrorKind::InvalidValue,
-                ConfigMsg::MustBeTable(PATH.to_owned()),
-            );
+        if !self.table_list(value, "links.open", |reader, entry| {
+            rules.extend(reader.read_open_rule(entry));
+        }) {
             rules.clear();
             rules.extend_from_slice(previous);
-            return;
-        };
-        for (index, item) in array.iter().enumerate() {
-            let path = format!("{PATH}[{index}]");
-            let DeValue::Table(table) = item.get_ref() else {
-                self.error(
-                    Some(item.span()),
-                    Some(path.clone()),
-                    ConfigErrorKind::InvalidValue,
-                    ConfigMsg::MustBeTable(path),
-                );
-                continue;
-            };
-            let mut extensions = None;
-            let mut command = None;
-            let mut mode = None;
-            for (key, value) in table.iter() {
-                match key.get_ref().as_ref() {
-                    "extensions" => extensions = Some(value),
-                    "command" => command = Some(value),
-                    "mode" => mode = Some(value),
-                    // Not listed in `unknown_keys`: `--prune-config` cannot edit an array.
-                    name => {
-                        let key_path = format!("{path}.{name}");
-                        self.error(
-                            Some(key.span()),
-                            Some(key_path.clone()),
-                            ConfigErrorKind::UnknownKey,
-                            ConfigMsg::UnknownKey(key_path),
-                        );
-                    }
-                }
-            }
-            let (Some(extensions), Some(command)) = (extensions, command) else {
-                let key = if extensions.is_none() {
-                    "extensions"
-                } else {
-                    "command"
-                };
-                self.error(
-                    Some(item.span()),
-                    Some(path.clone()),
-                    ConfigErrorKind::InvalidValue,
-                    ConfigMsg::RuleMissingKey {
-                        path,
-                        key: key.to_owned(),
-                    },
-                );
-                continue;
-            };
-            match open_rule(extensions, command, mode) {
-                Ok(rule) => rules.push(rule),
-                Err((name, value, reason)) => {
-                    let path = format!("{path}.{name}");
+        }
+    }
+
+    fn read_open_rule(&mut self, entry: &ListEntry<'_, '_>) -> Option<OpenRule> {
+        let mut extensions = None;
+        let mut command = None;
+        let mut mode = None;
+        for (key, value) in entry.table.iter() {
+            match key.get_ref().as_ref() {
+                "extensions" => extensions = Some(value),
+                "command" => command = Some(value),
+                "mode" => mode = Some(value),
+                // Not listed in `unknown_keys`: `--prune-config` cannot edit an array.
+                name => {
+                    let key_path = format!("{}.{}", entry.path, key_path(&[name]));
                     self.error(
-                        Some(value.span()),
-                        Some(path.clone()),
-                        ConfigErrorKind::InvalidValue,
-                        ConfigMsg::InvalidOpenRule { path, reason },
+                        Some(key.span()),
+                        Some(key_path.clone()),
+                        ConfigErrorKind::UnknownKey,
+                        ConfigMsg::UnknownKey(key_path),
                     );
                 }
+            }
+        }
+        let (Some(extensions), Some(command)) = (extensions, command) else {
+            let key = if extensions.is_none() {
+                "extensions"
+            } else {
+                "command"
+            };
+            self.error(
+                Some(entry.span.clone()),
+                Some(entry.path.clone()),
+                ConfigErrorKind::InvalidValue,
+                ConfigMsg::RuleMissingKey {
+                    path: entry.path.clone(),
+                    key: key.to_owned(),
+                },
+            );
+            return None;
+        };
+        match open_rule(extensions, command, mode) {
+            Ok(rule) => Some(rule),
+            Err((name, value, reason)) => {
+                let path = format!("{}.{name}", entry.path);
+                self.error(
+                    Some(value.span()),
+                    Some(path.clone()),
+                    ConfigErrorKind::InvalidValue,
+                    ConfigMsg::InvalidOpenRule { path, reason },
+                );
+                None
             }
         }
     }
@@ -614,71 +566,57 @@ impl Reader<'_> {
         patterns: &mut Vec<HintPattern>,
         previous: &[HintPattern],
     ) {
-        const PATH: &str = "hints.patterns";
-        let DeValue::Array(array) = value.get_ref() else {
-            self.error(
-                Some(value.span()),
-                Some(PATH.to_owned()),
-                ConfigErrorKind::InvalidValue,
-                ConfigMsg::MustBeTable(PATH.to_owned()),
-            );
+        if !self.table_list(value, "hints.patterns", |reader, entry| {
+            patterns.extend(reader.read_hint_pattern(entry));
+        }) {
             patterns.clear();
             patterns.extend_from_slice(previous);
-            return;
-        };
-        for (index, item) in array.iter().enumerate() {
-            let path = format!("{PATH}[{index}]");
-            let DeValue::Table(table) = item.get_ref() else {
-                self.error(
-                    Some(item.span()),
-                    Some(path.clone()),
-                    ConfigErrorKind::InvalidValue,
-                    ConfigMsg::MustBeTable(path),
-                );
-                continue;
-            };
-            let mut name = None;
-            let mut regex = None;
-            for (key, value) in table.iter() {
-                match key.get_ref().as_ref() {
-                    "name" => name = Some(value),
-                    "regex" => regex = Some(value),
-                    // Not listed in `unknown_keys`: `--prune-config` cannot edit an array.
-                    other => {
-                        let key_path = format!("{path}.{other}");
-                        self.error(
-                            Some(key.span()),
-                            Some(key_path.clone()),
-                            ConfigErrorKind::UnknownKey,
-                            ConfigMsg::UnknownKey(key_path),
-                        );
-                    }
-                }
-            }
-            let (Some(name), Some(regex)) = (name, regex) else {
-                let key = if name.is_none() { "name" } else { "regex" };
-                self.error(
-                    Some(item.span()),
-                    Some(path.clone()),
-                    ConfigErrorKind::InvalidValue,
-                    ConfigMsg::InvalidHintPattern {
-                        path,
-                        reason: HintPatternError::MissingKey(key.to_owned()),
-                    },
-                );
-                continue;
-            };
-            match hint_pattern(name, regex) {
-                Ok(pattern) => patterns.push(pattern),
-                Err((key, value, reason)) => {
-                    let path = format!("{path}.{key}");
+        }
+    }
+
+    fn read_hint_pattern(&mut self, entry: &ListEntry<'_, '_>) -> Option<HintPattern> {
+        let mut name = None;
+        let mut regex = None;
+        for (key, value) in entry.table.iter() {
+            match key.get_ref().as_ref() {
+                "name" => name = Some(value),
+                "regex" => regex = Some(value),
+                // Not listed in `unknown_keys`: `--prune-config` cannot edit an array.
+                other => {
+                    let key_path = format!("{}.{}", entry.path, key_path(&[other]));
                     self.error(
-                        Some(value.span()),
-                        Some(path.clone()),
-                        ConfigErrorKind::InvalidValue,
-                        ConfigMsg::InvalidHintPattern { path, reason },
+                        Some(key.span()),
+                        Some(key_path.clone()),
+                        ConfigErrorKind::UnknownKey,
+                        ConfigMsg::UnknownKey(key_path),
                     );
                 }
+            }
+        }
+        let (Some(name), Some(regex)) = (name, regex) else {
+            let key = if name.is_none() { "name" } else { "regex" };
+            self.error(
+                Some(entry.span.clone()),
+                Some(entry.path.clone()),
+                ConfigErrorKind::InvalidValue,
+                ConfigMsg::InvalidHintPattern {
+                    path: entry.path.clone(),
+                    reason: HintPatternError::MissingKey(key.to_owned()),
+                },
+            );
+            return None;
+        };
+        match hint_pattern(name, regex) {
+            Ok(pattern) => Some(pattern),
+            Err((key, value, reason)) => {
+                let path = format!("{}.{key}", entry.path);
+                self.error(
+                    Some(value.span()),
+                    Some(path.clone()),
+                    ConfigErrorKind::InvalidValue,
+                    ConfigMsg::InvalidHintPattern { path, reason },
+                );
+                None
             }
         }
     }
@@ -730,13 +668,13 @@ impl Reader<'_> {
         }
     }
 
-    /// Reads `[notifications.rate_limit]` key by key. Anything but a table keeps
-    /// `previous`.
+    /// Reads `[notifications.rate_limit]` key by key, each one an option of the table.
+    /// Anything but a table keeps `previous`.
     fn read_rate_limit(
         &mut self,
         value: &Spanned<DeValue<'_>>,
-        limit: &mut RateLimit,
-        previous: &RateLimit,
+        config: &mut Config,
+        previous: &Config,
     ) {
         const SECTION: &str = "notifications.rate_limit";
         let DeValue::Table(table) = value.get_ref() else {
@@ -746,48 +684,22 @@ impl Reader<'_> {
                 ConfigErrorKind::InvalidValue,
                 ConfigMsg::MustBeTable(SECTION.to_owned()),
             );
-            *limit = *previous;
+            config.notifications.rate_limit = previous.notifications.rate_limit;
             return;
         };
         for (key, value) in table.iter() {
             let name = key.get_ref().as_ref();
             let segments = ["notifications", "rate_limit", name];
-            let path = format!("{SECTION}.{name}");
-            match name {
-                "per_second" => self.set(
-                    value,
-                    &segments,
-                    &path,
-                    &mut limit.per_second,
-                    &previous.per_second,
-                    |rate: f32| {
-                        if rate.is_finite() && rate >= 0.0 {
-                            Checked::Valid(rate)
-                        } else {
-                            Checked::Invalid(ValueError::NotNegative)
-                        }
-                    },
-                ),
-                "burst_count" => self.set(
-                    value,
-                    &segments,
-                    &path,
-                    &mut limit.burst_count,
-                    &previous.burst_count,
-                    |count: u32| {
-                        if count >= 1 {
-                            Checked::Valid(count)
-                        } else {
-                            Checked::Invalid(ValueError::AtLeast(1.0))
-                        }
-                    },
-                ),
-                _ => self.unknown_key(
+            if let Some(option) = options::find(&segments) {
+                let path = format!("{SECTION}.{name}");
+                (option.read)(self, value, &segments, &path, config, previous);
+            } else {
+                self.unknown_key(
                     Some(SECTION),
                     name,
                     matches!(value.get_ref(), DeValue::Table(_)),
                     Some(key.span()),
-                ),
+                );
             }
         }
     }
@@ -910,10 +822,12 @@ pub(super) enum Clamp {
     UnknownInterval {
         value: String,
         expected: String,
+        used: &'static str,
     },
     UnknownEffect {
         value: String,
         expected: String,
+        used: String,
     },
     UnknownSshMode {
         value: String,
@@ -927,7 +841,7 @@ pub(super) enum Clamp {
 }
 
 impl Clamp {
-    fn out_of_range(value: f64, min: f64, max: f64, used: f64) -> Self {
+    pub(super) fn out_of_range(value: f64, min: f64, max: f64, used: f64) -> Self {
         Self::OutOfRange {
             value,
             min,
@@ -953,15 +867,25 @@ impl Clamp {
                 used,
             },
             Self::AboveMaximum { value, max } => ConfigMsg::AboveMaximum { path, value, max },
-            Self::UnknownInterval { value, expected } => ConfigMsg::UnknownInterval {
+            Self::UnknownInterval {
+                value,
+                expected,
+                used,
+            } => ConfigMsg::UnknownInterval {
                 path,
                 value,
                 expected,
+                used: used.to_owned(),
             },
-            Self::UnknownEffect { value, expected } => ConfigMsg::UnknownEffect {
+            Self::UnknownEffect {
+                value,
+                expected,
+                used,
+            } => ConfigMsg::UnknownEffect {
                 path,
                 value,
                 expected,
+                used,
             },
             Self::UnknownSshMode {
                 value,
@@ -982,9 +906,24 @@ impl Clamp {
     }
 }
 
+/// What is wrong with a value which cannot be read. For an enum given something else than
+/// a string, the deserializer only says "wanted string or table": say what was found.
+fn type_error(value: &Spanned<DeValue<'_>>, error: &toml::de::Error) -> String {
+    let unclear = error.message().starts_with("wanted ");
+    let clear = unclear
+        .then(|| String::deserialize(ValueDeserializer::from(value.clone())).err())
+        .flatten();
+    clear
+        .as_ref()
+        .unwrap_or(error)
+        .message()
+        .trim_end()
+        .to_owned()
+}
+
 /// `value` with the digits it is written with: `0.9_f32` is `0.9`, not the
 /// `0.8999999761581421` of its exact `f64`.
-fn number(value: f32) -> f64 {
+pub(super) fn number(value: f32) -> f64 {
     value.to_string().parse().unwrap_or(f64::from(value))
 }
 
@@ -998,8 +937,12 @@ impl<T> Checked<T> {
     }
 }
 
-/// An effect slot: an unknown name turns it off.
-fn effect(value: String, values: &[(&str, EffectSource)]) -> Checked<EffectSource> {
+/// An effect slot: an unknown name keeps the previous effect.
+pub(super) fn effect(
+    value: String,
+    values: &[(&str, EffectSource)],
+    previous: &EffectSource,
+) -> Checked<EffectSource> {
     match EffectSource::parse(&value, values) {
         Some(effect) => Checked::Valid(effect),
         None => {
@@ -1008,10 +951,11 @@ fn effect(value: String, values: &[(&str, EffectSource)]) -> Checked<EffectSourc
                 .map(|(name, _)| format!("\"{name}\""))
                 .collect();
             Checked::Clamped(
-                EffectSource::Off,
+                previous.clone(),
                 Clamp::UnknownEffect {
                     value,
                     expected: names.join(", "),
+                    used: previous.name(values),
                 },
             )
         }
@@ -1035,47 +979,6 @@ pub(super) fn non_empty(name: String) -> Checked<String> {
 }
 
 #[cfg(test)]
-mod rule_tests {
-    use crate::config::Config;
-    use crate::config::rules::Rule;
-    use std::path::Path;
-
-    /// The line and key of an error.
-    type Place = (Option<usize>, Option<String>);
-
-    /// The rules read from `text`, and where the errors are.
-    fn read(text: &str) -> (Vec<Rule>, Vec<Place>) {
-        let (config, errors) = Config::parse(text, &Config::default(), Path::new("config.toml"));
-        let errors = errors
-            .into_iter()
-            .map(|error| (error.line, error.key))
-            .collect();
-        (config.profiles.rules, errors)
-    }
-
-    #[test]
-    fn rules_keep_their_order_and_a_broken_one_is_reported() {
-        let (rules, errors) = read(
-            "[[profiles.rules]]\nprofile = \"danger\"\nwhen = 'user == \"root\"'\n\n\
-             [[profiles.rules]]\nprofile = \"big\"\nwhen = \"dir ~\"\n",
-        );
-        assert_eq!(rules.len(), 2);
-        assert_eq!(rules[0].profile, "danger");
-        assert!(rules[0].expr.is_ok());
-        assert!(rules[1].expr.is_err());
-        assert_eq!(
-            errors,
-            [(Some(7), Some("profiles.rules[1].when".to_owned()))]
-        );
-    }
-
-    #[test]
-    fn a_rule_needs_its_two_keys_as_strings() {
-        let (rules, errors) = read("[[profiles.rules]]\nprofile = \"a\"\n");
-        assert!(rules.is_empty());
-        assert_eq!(errors, [(Some(1), Some("profiles.rules[0]".to_owned()))]);
-        let (rules, errors) = read("[profiles]\nrules = 3\n");
-        assert!(rules.is_empty());
-        assert_eq!(errors, [(Some(2), Some("profiles.rules".to_owned()))]);
-    }
-}
+mod rule_tests;
+#[cfg(test)]
+mod tests;

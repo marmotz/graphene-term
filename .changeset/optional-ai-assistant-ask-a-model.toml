@@ -1,0 +1,22 @@
+type = "feature"
+guide = "assistant.md#the-panel"
+
+en = """
+Optional AI assistant: ask a model questions in a panel beside the terminal (Ctrl+Shift+A), with a preview of what is sent and secrets masked. Off by default.
+"""
+
+fr = """
+Assistant IA facultatif : posez des questions à un modèle dans un panneau à côté du terminal (Ctrl+Shift+A), avec l'aperçu de ce qui est envoyé et les secrets masqués. Désactivé par défaut.
+"""
+
+es = """
+Asistente de IA opcional: haga preguntas a un modelo en un panel junto al terminal (Ctrl+Shift+A), con vista previa de lo que se envía y los secretos ocultos. Desactivado de forma predeterminada.
+"""
+
+de = """
+Optionaler KI-Assistent: Stelle einem Modell Fragen in einem Panel neben dem Terminal (Ctrl+Shift+A), mit Vorschau des Gesendeten und maskierten Geheimnissen. Standardmäßig aus.
+"""
+
+it = """
+Assistente IA facoltativo: fai domande a un modello in un pannello accanto al terminale (Ctrl+Shift+A), con anteprima di ciò che viene inviato e segreti nascosti. Disattivato di default.
+"""

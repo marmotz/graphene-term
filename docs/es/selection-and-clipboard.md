@@ -4,28 +4,31 @@
 
 # Selección y portapapeles
 
+Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
+
 - [Seleccionar con el ratón](#seleccionar-con-el-ratón)
 - [Copiar](#copiar)
 - [Qué se copia](#qué-se-copia)
 - [Pegar](#pegar)
+- [Soltar archivos](#soltar-archivos)
 - [Cuando un programa usa el ratón](#cuando-un-programa-usa-el-ratón)
 
 ## Seleccionar con el ratón
 
-| Hacer esto                       | Con                                          |
-|----------------------------------|----------------------------------------------|
-| Seleccionar texto                | Arrastrar con el botón izquierdo             |
-| Seleccionar una palabra          | Doble clic                                   |
-| Seleccionar una línea entera     | Triple clic                                  |
-| Seleccionar un rectángulo (columnas) | `Ctrl` + arrastrar con el botón izquierdo |
-| Ampliar la selección             | `Shift` + clic izquierdo                     |
+| Hacer esto                           | Con                                                           |
+|--------------------------------------|---------------------------------------------------------------|
+| Seleccionar texto                    | Arrastrar con el botón izquierdo                              |
+| Seleccionar una palabra              | Doble clic                                                    |
+| Seleccionar una línea entera         | Triple clic                                                   |
+| Seleccionar un rectángulo (columnas) | `Ctrl` + arrastrar con el botón izquierdo (`Option` en macOS) |
+| Ampliar la selección                 | `Shift` + clic izquierdo                                      |
 
 - Arrastrar más allá del borde superior o inferior de un panel lo desplaza.
 - Lo que cuenta como palabra para un doble clic lo fija `word_separators` en la
   [configuración](configuration.md#selection). Por defecto una URL o un `host:port` es
   una sola palabra.
 - Para seleccionar un [bloque de comando](command-blocks.md#seleccionar-un-bloque)
-  entero, haga clic en su barra de estado; `Shift` o `Ctrl` + clic selecciona varios.
+  entero, haga clic en su barra de estado; `Shift` o `Ctrl` + clic (`Cmd` en macOS) selecciona varios.
 - La selección se mantiene mientras el programa vuelve a dibujar el mismo texto; se
   borra cuando escribe, cuando pega, o cuando cambia el texto seleccionado.
 
@@ -52,6 +55,30 @@ Con texto seleccionado, **Crear un disparador**, bajo **Copiar** en el menú del
 derecho, crea un [disparador](triggers.md#crear-un-disparador-desde-una-selección) que
 busca su primera línea.
 
+### Programas que copian texto
+
+Un programa puede escribir en el portapapeles (OSC 52): así copian Neovim o tmux, también
+por SSH. Solo puede hacerlo el programa del panel activo de una ventana que tiene el foco:
+en cualquier otro caso no se escribe nada. La lectura del portapapeles por esta vía se
+rechaza siempre.
+
+**Escritura en el portapapeles por programas**, en la sección **Selección** de los ajustes
+(`clipboard.program_write` en la [configuración](configuration.md#clipboard)), decide lo
+que ocurre:
+
+| Valor                      | Efecto |
+|----------------------------|--------|
+| **Permitir** (por defecto) | El texto se copia |
+| **Preguntar**              | Un cuadro de diálogo muestra el texto y espera su conformidad |
+| **Rechazar**               | No se copia nada, sin ningún aviso |
+
+Una pequeña nota en la esquina inferior derecha de los paneles indica cada texto copiado y
+cada escritura rechazada, salvo con **Rechazar**. El cuadro de diálogo funciona como el que
+precede al [pegado de varias líneas](#pegar-varias-líneas): **Cancelar** tiene el foco al
+abrirse. Muestra las ocho primeras líneas, con los caracteres de control e invisibles
+escritos como `<U+001B>`. Mientras haya un cuadro o un menú abierto, una escritura que
+habría que confirmar se rechaza.
+
 ## Qué se copia
 
 El texto copiado se limpia para que se pegue bien:
@@ -76,6 +103,52 @@ Cuando el programa lo pide (la mayoría de shells y editores lo hacen), el texto
 se marca como pegado ("bracketed paste"), para que el programa no ejecute las líneas
 pegadas una por una.
 
+Los caracteres de control se eliminan del texto pegado, excepto las tabulaciones y los
+saltos de línea, para que el programa nunca tome una parte por una pulsación de tecla. Cuando se
+eliminan algunos, un pequeño aviso en la esquina inferior derecha de los paneles lo indica;
+se cierra a los 5 segundos, o al hacer clic en él.
+
+### Pegar varias líneas
+
+Un programa que no protege el pegado ejecuta cada línea pegada en cuanto llega. Cuando el
+texto que se va a pegar contiene un salto de línea, aunque sea solo uno al final, y un
+programa así lo recibiría, Graphene pregunta antes: el diálogo muestra las ocho primeras
+líneas y cuenta las demás. Esto incluye el portapapeles, la selección primaria e
+**Insertar** de los [hints](hints.md#el-menú-de-acciones); los snippets y los comandos del
+[asistente](assistant.md) no se ven afectados.
+
+| Tecla                          | En el diálogo                       |
+|--------------------------------|-------------------------------------|
+| `Intro`                        | Pulsa el botón resaltado            |
+| `Tab`, `Mayús+Tab`, flechas    | Mueven el resaltado                 |
+| `Esc`                          | Cancela                             |
+| `Espacio`                      | Marca **No volver a preguntar**     |
+
+**Cancelar** está resaltado al abrirse el diálogo, así que `Intro` por sí solo no pega
+nada: haz clic en **Pegar** o ve primero hasta él. Con la
+[difusión](tabs-and-panes.md#difusión), un solo diálogo vale para todos los paneles. **No
+volver a preguntar** surte efecto al pegar; **Confirmar el pegado de varias líneas**, en la
+sección **Selección** de los ajustes (`clipboard.confirm_paste` en la
+[configuración](configuration.md#clipboard)), recupera la pregunta.
+
+## Soltar archivos
+
+Suelte un archivo o una carpeta en la ventana para insertar su ruta donde está
+escribiendo. La ruta se pega, entrecomillada para el shell cuando hace falta y seguida de
+un espacio: no se ejecuta nada hasta que pulse `Enter`. Varios archivos dan sus rutas una
+tras otra.
+
+- La ruta va a los mismos paneles que un pegado: el panel activo, o todos los paneles de
+  la pestaña mientras la escritura está en [difusión](tabs-and-panes.md#difusión).
+- En una sesión `ssh`, la ruta sigue siendo la de su ordenador, que `scp` puede usar.
+- Cuando el [panel del asistente](assistant.md#imágenes) tiene el teclado, el archivo se
+  adjunta a la pregunta.
+- Se ignora lo que se suelta mientras un diálogo, un menú, la paleta de comandos, los
+  ajustes, la ventana de exportación, la barra de búsqueda o el filtro de una vista tiene
+  el teclado.
+- Un archivo cuyo nombre contiene un carácter de control (un salto de línea, por ejemplo)
+  o no es UTF-8 válido no se inserta; los demás sí.
+
 ## Cuando un programa usa el ratón
 
 Algunos programas (`vim`, `htop`, `tmux`, `mc`...) usan el ratón ellos mismos. En su
@@ -83,9 +156,9 @@ pantalla, los clics, los arrastres y la rueda van al programa, no a Graphene.
 
 - Mantenga `Shift` para seleccionar, ampliar o hacer clic derecho como de costumbre de
   todos modos.
-- Para abrir ahí un [enlace](images-and-links.md#enlaces-clicables), haga `Ctrl` + clic
+- Para abrir ahí un [enlace](images-and-links.md#enlaces-clicables), haga `Ctrl` + clic (`Cmd` en macOS)
   en él.
-- `Ctrl` + rueda siempre cambia el tamaño de fuente del panel, nunca va al programa.
+- `Ctrl` + rueda (`Cmd` en macOS) siempre cambia el tamaño de fuente del panel, nunca va al programa.
 - En un programa a pantalla completa que no usa el ratón (`less`, `man`...), la rueda
   desplaza el programa enviándole teclas de flecha.
 - Los clics en la barra de título de un panel, en la barra de estado o el chevron de un

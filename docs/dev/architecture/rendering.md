@@ -1,0 +1,265 @@
+# Rendering pipeline
+
+Part of the [architecture](../architecture.md).
+
+1. `Frame::capture` reads the rows given by `view::rows` from their source grid (frozen
+   rows from their block's `Term`, live rows from the session's; colors overrides and
+   cursor from the live `renderable_content()`, the selection of each grid) and
+   produces one `FrameCell`
+   per visible cell, plus one `RowDecoration` (hidden rows summary) per row and the
+   block cards (`Frame::cards`, by `frame::marks`): character, final fg/bg (after DIM, INVERSE, HIDDEN, OSC overrides),
+   bold/italic/underline/strikeout, wide-char spacer flag.
+   The block cursor is baked into the cell colors; other shapes (beam, underline,
+   hollow when unfocused) are returned separately. A placeholder cell (`U+10EEEE`, see
+   "Images") becomes an image cell (`FrameCell::image`: image, placement, row, column)
+   with no text and no background; `Frame::attach_images` then looks up each shown
+   placement in the pane's `ImageStore` (`Frame::images`: box in cells, source rect,
+   current frame pixels).
+2. `scene::build` converts the frame into:
+    - `under` rects: the card backgrounds (radius a quarter of a cell height) and
+      status stripes (a sixth of a cell wide, at least 2 px, round ends), then the cell
+      backgrounds, consecutive same-color cells merged, default background skipped (it
+      is the clear color, so the card shows through); rows are placed at
+      `GridLayout::row_top` of their view offset (`Frame::row_tops`, in half-lines);
+    - image quads: one per run of image cells showing consecutive columns of one row of
+      one placement; the image is scaled to fit its placement's box of cells, aspect
+      ratio kept, centered, and each quad shows the part falling in its cells;
+    - `over` rects: underline, strikeout, the fold chevrons (a bent stroke, SDF shape
+      of the rect pipeline) and bookmark icons, non-block cursor;
+    - glyph instances: one per drawn cell (spaces and wide-char spacers skipped),
+      anchored at the cell origin, plus the fold summaries (one character per cell);
+    - overlay rects and glyph instances at pixel positions (banner).
+3. A pane in hint mode is not captured: its frame is the one taken on entry
+   (`HintMode::base`) with `Frame::with_hints` over it, keyed by the mode's revision (the rest dimmed, the labels as `Frame::badges` drawn by the scene over the cells; the help strip is `chrome::scene::hint_bar`), so
+   the screen stays still while the PTY goes on being read.
+4. `Session::redraw` captures one frame per pane shown by the active tab, through its
+   `FrameCache`: a pane's frame is captured again only when its `FrameKey` changed (the
+   pane's `Workspace::revision`, raised by every `pane_mut`/`panes_mut`, by `touch` for
+   changes behind a lock or a cell, and for a pane with a pending redraw; the view rows,
+   palette, focus, cursor blink phase, dimming, language, banner and hovered link), and
+   always while one of its fold chevrons animates. When the tab
+   shows several panes, the inactive ones go through `Frame::dimmed(INACTIVE_PANE_DIM)`
+   (every color mixed 30 % toward the background). `chrome::scene::build` gives the
+   interface layer (`UiLayer`: rects, then text items): the title bar of every pane
+   (`chrome::pane_bar::PaneBarLayout`, one interface text line high plus 3 logical
+   pixels above and below, lower than a tab, titled by `Workspace::pane_title`; filled with the terminal background of the
+   pane, `PANE_BAR_TINT` of `ui.tab_active_text` mixed into it; its title in
+   `ui.tab_active_text` for the active pane and `ui.tab_inactive_text` otherwise (pushed
+   away from the bar when below a 4.5 contrast); a pane of the broadcast set has a bar filled with
+   `ui.pane_broadcast` when active, with `INACTIVE_BROADCAST_BAR` of it mixed into
+   `ui.tab_bar_background` otherwise, and its text starts with `»<count>`),
+   then the dividers (`ui.pane_border`) and a 2 px border inside the active pane (`ui.palette_match`, the accent color) when
+   the tab shows several panes, and the tab bar (`chrome::tab_bar::TabBarLayout`), always
+   shown with the settings tab first, on the edge of `tabs.position` (`TabBarPosition`): side by
+   side along the top or bottom edge, stacked in a bar `TAB_MAX_WIDTH` wide (at most a
+   third of the window) on the left or right. The panes area is the window minus the
+   bar (`TabBarPosition::content_area`); each grid is centred in its pane under its
+   title bar (`pane_bar::split`), and `Geometry::title_bar` adds the bar to the minimum
+   pane height. A press goes to the first of: overlay, banner, tab bar, divider, pane
+   bar, pane content; a press on a pane bar (`pane_bar::hit_at`, routed by
+   `pane_bar::press_action`) is never reported to the application: `×` closes the pane,
+   a right click opens the pane menu, a click on the title focuses the pane and a double
+   click (a `ClickTracker<PaneId>`) toggles the zoom. A left press on the title also arms
+   a `Drag::Pane` gesture, started once the pointer moves `pane_bar::PANE_DRAG_THRESHOLD`
+   (4 logical pixels) away: the tab is unzoomed (`was_zoomed` remembered), the panes are
+   laid out again,
+   the pointer is `Grabbing`. Each move looks the target up with
+   `workspace::drop::target` (a move `Workspace::can_move_pane` refuses is no target, nor
+   the pane's own tab), and `chrome::scene::drop_highlight` draws its
+   `workspace::drop::highlight` as one `ui.palette_match` rect at `DROP_HIGHLIGHT`
+   opacity, after the tab bar and before the overlay. Staying over another tab for
+   `drop::TAB_HOVER_DELAY` shows it (`Session::pane_drag_tick`, a deadline of
+   `about_to_wait`), the drag going on. The release runs `move_pane`, `swap_panes`,
+   `move_pane_to_tab` or `move_pane_to_new_tab`; without target, a refused move,
+   `Escape`, the window losing the focus or any pane closing cancels it: the pane gets
+   the focus back in its tab, zoomed again when it was. While started, the drag takes
+   every key (only `Escape` acts) and ignores the other buttons. The open dialog
+   (`chrome::dialog::DialogLayout`, centered) or command palette
+   (`chrome::command_palette::PaletteLayout`, at most 600 px wide, its top at 15 % of
+   the window height) goes to the overlay rects and texts of the layer. The link
+   tooltip (`chrome::tooltip::TooltipLayout`, added by `chrome::scene::tooltip`) comes
+   last in the overlay.
+5. `Renderer::render` builds the scene of each pane with its own `GridLayout`, resolves
+   the glyph instances through the glyph cache (one group per pane, then the interface
+   text, the banner, the overlay text), uploads the newly rasterized glyphs, then draws
+   in one pass: clear; for each pane, clipped to its rect by a scissor, `under` rects,
+   images, glyphs, `over` rects; then over the whole window the interface rects, the interface
+   text, the banner rects and glyphs, and the overlay rects and text, so the dialog
+   or the palette covers everything, and the link tooltip covers them in turn. Colors are linearized when the surface
+   format is sRGB.
+6. With `effects.cursor`, the cursor effect is drawn after the panes and before the
+   interface, in the same pass, with a viewport and scissor of the active pane and
+   premultiplied alpha blending. `app::effects::Effects` gives it its uniform at each
+   redraw from `EffectClock` (cursor cell of the captured frame, previous cell, ages of
+   the last movement and key), and nothing when no animation runs, the window has no
+   focus or `reduced_motion` is set. While one runs, `Session::effects_tick` (a deadline
+   of `about_to_wait`) asks for a frame every monitor refresh period, then one last to
+   clear it; at rest there is no deadline. The effect is not part of the `FrameKey`: the
+   pane frames are not captured again. Every effect is a fragment function appended to
+   `effects/effect.wgsl` (`fn effect(uv: vec2<f32>) -> vec4<f32>`).
+   `glide` and `fade` draw the cursor themselves: their uniform is given at every redraw
+   (still without a deadline at rest) and `scene::build` is told to leave the cursor
+   rect of that pane out (`CursorPaint::Effect`). `fade` also keeps a block cursor baked
+   in the frame while the blink hides it, and the scene shows it at the blink opacity.
+   The `block` of the uniform, for user shaders, is the card of
+   the captured frame holding the cursor line (`scene::card_rect`), the pane without one.
+7. With a window effect (`effects.window`, or else the effect of the shown theme,
+   `easter_eggs::window_effect`), `Layers::draw` goes through two textures of the size of
+   the window, which exist only then. Pass A draws the scene into the first one up to the
+   point of `effects.window_scope`: after the panes and the cursor effect (`terminal`),
+   after the banner (`interface`) or after the overlay (`window`). Pass E copies it into
+   the second one, then runs the effect over its zones (each pane for `terminal`, else the
+   window), replacing the pixels, alpha included. The rest of the frame is drawn over the
+   second texture, and pass F copies it to the surface or the X11 target (which may lack
+   `COPY_DST`, hence a pass). Without a window effect, the frame is drawn straight into
+   the target. The window prefix adds the scene and `sample_scene` to `effect.wgsl`. Only
+   a user window shader is told the clock and the cursor (`Effects::window_frame`) and
+   may be animated; `crt` and the theme effect are still and never wake the window up.
+
+The interface text (`renderer/ui_text.rs`) uses its own font: sans-serif, at a size
+per `UiFont` (`Chrome`: `UI_FONT_SIZE`, 13 px, for the tab bar and the dialog;
+`Palette`: `PALETTE_FONT_SIZE`, 16 px, for the command palette) times the window scale
+factor, independent of the terminal font and its zoom. Each line is shaped once per
+font, text and maximum width (truncated with `…`), and its characters go through the
+same glyph cache and atlas as the grid, under keys marked with their `UiFont`.
+
+## Banner
+
+`Frame.banners` holds one `FrameBanner` per banner shown: its `BannerLayout` (from
+`renderer/banner.rs`, stacked by `BannerLayout::stack`, each shifted down by the height of
+the ones above) and its colors, picked by its `BannerTone`: `ui.banner_background` and
+`ui.banner_text` for `Error`, `ui.palette_background` and `ui.palette_text` for `Info`
+(every theme defines them, so no new theme key). They cover the top of the
+window, over the grid (the grid does not move), in the frame of the active pane: their
+rects go to the scene's overlay rects and their text to its overlay glyphs (one
+character per cell width), drawn after every pane and the interface, unclipped, under
+the dialog. A layout gives the pixel rect of each action, and `Session::banner_press`
+hit-tests every banner before starting a selection. The panes, the tab bar and the help
+panel start under all of them (`BannerLayout::stack_height`). A message too
+long for the window is cut with `…`, so that the actions stay in it.
+
+The configuration banner shows the first error of `config.toml`, the theme and the profile
+files, with the count of the others when there are several (`ErrorMsg::MoreConfigErrors`, a
+plural), in the interface language; every error is also logged, in English. It is of tone
+`Error`, and any click hides it, unless every error is an unknown key listed by the
+settings (not one of a layout file): it is then of tone `Info`, says that the key is
+ignored (`ErrorMsg::ConfigKeyIgnored`) and only its actions take a click (`ConfigAction`, run
+from `Banner::config_press`): **View** asks for the settings tab and hides it, "×" hides
+it.
+
+`Shown::all` returns the banners to stack, top to bottom: configuration errors, the one of a snippet or a hint
+refused for its hidden characters (`Shown::Refused`), the one of an `ssh` host without
+command blocks (`Shown::Ssh`), the one of a tmux too old (`Shown::Tmux`), then the one of a window whose
+programs run in it rather than in the multiplexing server (`Shown::Local`, closed by
+its "×"), then the one of a newer version installed (`Shown::Restart`), then the update
+banner, which leaves out a release already installed (at most seven, one per kind; closing
+one leaves the others). When `config::runtime_dir_refusal` tells that the
+runtime folder is refused (`Session.banners.runtime_refusal`), the `Shown::Local` one names the folder
+and the reason (`TerminalMsg::LocalProgramsRefused`), the path last since the end is what a
+narrow window cuts.
+
+## Images
+
+An image is anchored in the grid by placeholder cells, as kitty's Unicode placeholders:
+`graphics::place` writes `U+10EEEE` at the cursor for each cell of the placement, the
+image id in the foreground color (low 24 bits; its high byte in a third diacritic), the
+placement id in the underline color, and the cell's row and column in the image as
+combining diacritics (kitty's table, `renderer/graphics/diacritics.rs`). Rows go down from the
+cursor line, scrolling at the bottom like text, and are clipped at the right edge. `Term`
+then scrolls, erases, keeps in history and clears these cells like any other, and
+`graphics::erase` blanks the cells of a deleted image or placement (screen and history).
+A cell without a column diacritic continues its left neighbour (column + 1).
+
+Kitty graphics (`renderer/graphics/kitty/`): a command is parsed from its control keys; a
+chunked transfer (`m=1`) collects the base64 data of every chunk until `m=0` and runs the
+first chunk's command (a later `q` applies to the reply). The data is base64 (padding
+optional), or names a file (`t=f`, not under `/proc`, `/sys`, `/dev`), a temporary file
+(`t=t`, only under the temp directory with `tty-graphics-protocol` in its path, deleted
+after reading) or a POSIX shared memory object (`t=s`, unlinked after reading), with `S`
+and `O` selecting a range. It is inflated when `o=z`, then decoded as PNG (`f=100`) or
+raw RGB / RGBA (`f=24` / `f=32` with `s`, `v`). Every decoded or read size is capped at
+the 256 MiB store budget.
+
+The path of a file is resolved (symbolic links followed) and checked, then
+`kitty::media::open_resolved` opens it one directory at a time with `openat` and
+`O_NOFOLLOW`, and only a regular file. A temporary file is deleted with `unlinkat` from
+the directory it was opened in. Whatever makes a file or shared memory object unusable,
+its content included, is logged (`debug`) and replied as
+`EBADF:Failed to read image file`
+([why](../decisions.md#kitty-graphics-one-error-for-every-unusable-source)).
+
+- `a=t` stores the image; `a=T` also places it; `a=q` decodes without storing. A client
+  id `i` replaces the image of that id and erases its direct placements; an image
+  number `I` gets a terminal id from the top of the 32-bit range, and `a=p` / `d=n` with
+  `I` address the newest image of that number.
+- `a=p` places an image. A direct placement writes its cells at the cursor through
+  `graphics::place` (cursor after the image, kept with `C=1`); without `p` it gets its own
+  placement id counting down from `0xFFFFFF`, so several unnamed placements of one image
+  coexist, and a reused `p` erases the old cells. A virtual placement (`U=1`) is only
+  recorded. Its box is `c` x `r`, the missing one keeping the aspect ratio, or the cells
+  the source rectangle (`x`, `y`, `w`, `h`) covers.
+- `a=d` removes placements (lowercase) or also frees the images left without placement
+  (uppercase): all on screen (`a`), by id (`i`, with `p`), by number (`n`), at the cursor
+  (`c`), at a cell (`p`, `q` with `z`), in a column (`x`) or row (`y`), by `z`, by id
+  range (`r`). Position deletes scan the placeholder cells of the screen; the cells of a
+  virtual placement, printed by the client, stay.
+- A command naming an image (`i` or `I`) gets `ESC _ G i=..,I=..,p=..;OK ESC \` or
+  `CODE:message` (`EINVAL`, `ENOENT`, `ENODATA`, `EFBIG`, `EBADF`), in printable ASCII
+  only; `q=1` mutes `OK`, `q=2` mutes errors too.
+
+Kitty animations: an image holds its frames, each with a gap in milliseconds (0 is a
+gapless frame, skipped when playing; the root frame starts gapless, new frames get 40
+ms), and is redrawn when its shown frame changes (generation).
+
+- `a=f` adds a frame as large as the root frame, or edits frame `r`. Its data covers the
+  rectangle at `x`, `y` (`s` x `v`, the whole image by default), drawn over the base
+  frame `c`, or over the `Y` background color (`0xRRGGBBAA`, transparent by default):
+  alpha blended, or overwriting with `X=1`. `z` sets the gap, negative for gapless, 0
+  keeping the default (or an edited frame's gap). It replies like `a=t`.
+- `a=a` sets the gap of frame `r` (`z`), shows frame `c`, the loop count `v` (1 forever,
+  `n` plays `n - 1` loops) and the state `s`: 1 stops (and resets the loop counter), 2
+  plays and waits on the last frame for more frames, 3 plays and loops. Only errors are
+  replied, as kitty does.
+- `a=c` copies the `w` x `h` rectangle (the whole frame by default) of frame `r` at `X`,
+  `Y` onto frame `c` at `x`, `y`, blended or overwriting with `C=1`; a rectangle out of
+  the frame, or overlapping itself within one frame, is `EINVAL`.
+- `d=f` / `d=F` removes frame `r` (clamped to the last frame, the first when 0). The only
+  frame left stays; `d=F` then frees the image if it has no placement.
+
+Playback (`ImageStore::advance`, `next_frame_deadline`) only runs for images that play
+(not stopped, several frames, some frame with a gap) and have a placement. When a loop
+count runs out, the animation stops on the first frame. After a long pause (hidden pane,
+sleep) playback resumes from the current time instead of replaying the missed frames.
+
+Sixel (`renderer/graphics/sixel.rs`): the DCS body `<p1>;<p2>;<p3>q<data>` is decoded to RGBA with
+1024 color registers (the first 16 start with the VT340 palette), `#Pc;1;H;L;S` (HLS, DEC
+hue: 0 blue, 120 red, 240 green) and `#Pc;2;R;G;B` (percent) definitions, `!Pn` repeats,
+`$` (back to column 0) and `-` (next band of 6 rows). Pixels are square (the aspect
+ratio of `p1` and `"` is ignored, like xterm and foot). The image is as wide as the
+raster attributes (`"Pan;Pad;Ph;Pv`) or the columns reached, and as high as the raster
+or the painted rows; with `p2 = 1` unset pixels are transparent, otherwise they take
+color register 0 and a filled image without raster keeps whole bands. Sides are capped
+at 8192 px. `StoreHandler` stores each sixel as a new image (terminal-assigned id,
+placement 1), padded with transparent pixels to whole cells of the current cell size so
+it keeps its pixel size at the top-left of its box, and places it with
+`graphics::place`, cursor on the line below the image at its first column. An image no
+cell shows any more stays in the store until the budget evicts it.
+
+The pixels live in the pane's `ImageStore` as `Pixels` (immutable RGBA, a process-wide
+uid). `ImageRenderer` (`renderer/images.rs`) keys one texture on each uid: uploaded the
+first time a frame is drawn (sRGB format on an sRGB target), dropped once no store holds
+those pixels. Quads of the same texture are drawn in one call. A frame larger than the
+GPU texture limit is not drawn.
+
+## Glyphs
+
+A cell holds one character, so nothing is shaped per frame. `Glyphs` (`glyphs.rs`)
+resolves each `(char, bold, italic)` once per `GridFont` (family and size), by shaping that single character with
+`Shaping::Advanced` (font fallback included), rasterizes it once and places it in the
+atlas (`atlas.rs`: an `R8Unorm` mask page and an RGBA color page for emoji).
+
+`CellRenderer` (`cells.rs`) turns each glyph instance into one quad at the cell origin
+plus the glyph placement, rounded to whole pixels, and copies the pixels of new glyphs
+into the atlas textures. A glyph wider than its cell (fallback fonts, CJK, symbols)
+overflows the cell instead of shifting the rest of the line. When the atlas is full it
+is reset with the glyph cache, and the frame is resolved again.

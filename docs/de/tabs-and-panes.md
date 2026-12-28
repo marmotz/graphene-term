@@ -7,13 +7,17 @@
 Ein Fenster enthält Tabs, und jeder Tab kann in Bereiche geteilt werden, jeder mit
 seiner eigenen Shell.
 
+Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
+
 - [Tabs](#tabs)
+- [Fenster](#fenster)
 - [Bereiche](#bereiche)
 - [Titelleiste des Bereichs](#titelleiste-des-bereichs)
 - [Bereiche mit der Maus verschieben](#bereiche-mit-der-maus-verschieben)
 - [Zoom](#zoom)
 - [Befehlspalette](#befehlspalette)
 - [Schließen und Bestätigung](#schließen-und-bestätigung)
+- [Geschlossene Tabs und Bereiche wieder öffnen](#geschlossene-tabs-und-bereiche-wieder-öffnen)
 
 Alle Tastenkürzel unten sind die Standardwerte; siehe [Tastenkürzel](keybindings.md), um
 sie zu ändern.
@@ -29,13 +33,16 @@ sie zu ändern.
 | Zu Tab 1 bis 9 gehen                   | `Alt+1` ... `Alt+9`                              |
 | Einen Tab anzeigen                     | Darauf klicken                                   |
 | Die Tabs umordnen                      | Einen Tab entlang der Leiste ziehen              |
+| Den Tab in ein neues Fenster lösen     | Den Tab aus dem Fenster ziehen                   |
 | Den Tab umbenennen                     | Doppelklick auf den Tab, **Tab umbenennen** in seinem Menü oder in der Befehlspalette |
-| Tab-Menü (neuer Tab, schließen, umbenennen, Einstellungen, Designs) | Rechtsklick auf einen Tab |
+| Den Tab in ein anderes Fenster verschieben | **Tab verschieben** in seinem Menü oder die Befehlspalette ([Fenster](#fenster)) |
+| Tab-Menü (neuer Tab, schließen, umbenennen, verschieben, Einstellungen, Designs) | Rechtsklick auf einen Tab |
 
 Die Tableiste wird immer angezeigt. Ihr erster Platz, ein Schieberegler-Symbol, ist der
-[Einstellungs-Tab](configuration.md#einstellungs-tab): Er wird nie geschlossen, und die
-Tab-Tastenkürzel (`Alt+1` bis `Alt+9`, nächster, vorheriger) zählen nur die anderen
-Tabs. Ihren Rand legt `position` im Abschnitt `[tabs]` der
+[Einstellungs-Tab](configuration.md#einstellungs-tab). Die Tab-Tastenkürzel (`Alt+1` bis
+`Alt+9`, nächster, vorheriger) wirken auch von dort und zählen nur die anderen Tabs;
+**Tab schließen** verlässt ihn.
+Den Rand der Tableiste legt `position` im Abschnitt `[tabs]` der
 [Konfiguration](configuration.md#tabs) fest: `"top"` (Standard), `"bottom"`, `"left"`
 oder `"right"`. Links oder rechts werden die Tabs gestapelt.
 
@@ -46,6 +53,53 @@ verschoben wird, und der Fenstertitel folgt ihm. Ein leerer Name kehrt zum
 automatischen Titel zurück. Die Titelleisten der Bereiche behalten ihre eigenen Titel,
 und ein in einen neuen Tab verschobener Bereich beginnt mit dem automatischen Titel.
 Das Feld wird mit den [Tasten eines Textfelds](keybindings.md#textfelder) bearbeitet.
+
+## Fenster
+
+`Ctrl+Shift+N` oder **Neues Fenster** in der [Befehlspalette](#befehlspalette) öffnet ein
+weiteres Fenster, dessen Shell im Ordner des aktiven Bereichs startet. Vom
+[Quick terminal](quick-terminal.md) aus öffnet sich ein normales Fenster.
+
+Das neue Fenster hat einen einzigen Bereich: [`window.startup`](configuration.md#window)
+wird nicht angewendet, im Hintergrund behaltene Fenster bleiben dort und keine
+gespeicherte Sitzung wird wieder geöffnet. Es wird wie jedes andere Fenster in der Sitzung
+gespeichert.
+
+`F11` oder **Vollbild umschalten** in der Befehlspalette lässt das Fenster ohne Rahmen den
+ganzen Bildschirm füllen und gibt ihm beim zweiten Mal seine Größe zurück. Das Vollbild wird
+nicht gemerkt: Beim nächsten Start öffnet sich das Fenster wie davor. Unter macOS lautet das
+Tastenkürzel `Ctrl+Cmd+F`.
+
+Ein Tab kann in ein anderes Fenster wechseln, während seine Programme weiterlaufen. Klicken Sie
+mit der rechten Maustaste auf den Tab, öffnen Sie **Tab verschieben** und wählen Sie **Neues
+Fenster** oder eines der anderen Fenster, benannt nach ihrem aktiven Tab und mit der Anzahl
+ihrer Tabs. In der Befehlspalette wirken **Tab in ein neues Fenster verschieben** und **Tab in
+ein Fenster verschieben…**, das die Fenster auflistet, auf den aktiven Tab. Keiner der beiden
+Befehle hat ein Standard-Tastenkürzel.
+
+Sie können einen Tab auch aus dem Fenster ziehen. Unter X11 wird er zum Fenster, sobald er es
+verlässt: Der Desktop bewegt es mit dem Zeiger und setzt es dort ab, wo Sie loslassen, samt Andocken
+an den Bildschirmrändern, und zieht man den einzigen Tab eines Fensters, wird das Fenster bewegt.
+Lassen Sie es über der Tableiste eines Graphene-Fensters los, um den Tab dorthin zu verschieben, zwischen die Tabs an der Stelle:
+zurück in das verlassene Fenster, um abzubrechen, oder in ein anderes. Über einer solchen Leiste wird
+das gezogene Fenster durchscheinend. Eine Markierung auf der Leiste zeigt, wohin er kommt. Unter Wayland und macOS bekommt der Tab ein eigenes Fenster,
+wenn Sie ihn außerhalb des Fensters loslassen (die Titelleiste zählt als außerhalb), und kann nicht
+auf ein anderes gezogen werden: Verwenden Sie **Tab verschieben**.
+
+Der Tab behält seine Teilungen, den Verlauf, die Befehlsblöcke, die Einklappungen und die
+Lesezeichen, und das Fenster, das ihn übernimmt, zeigt ihn an und kommt in den Vordergrund,
+soweit das System es erlaubt. Wird der einzige Tab eines Fensters in ein anderes verschoben,
+schließt sich das verlassene Fenster ohne Nachfrage. Die Unterhaltung mit dem
+[Assistenten](assistant.md), der Broadcast, ungesehene Benachrichtigungen und das Warten auf
+einen Tastendruck bei `-E` gehen nicht mit.
+
+Manche Tabs lassen sich nicht verschieben, ihnen wird dann nichts angeboten: tmux-Tabs und der
+Tab, der eine tmux-Sitzung steuert, die des [Quick-Terminals](quick-terminal.md) und die eines
+Fensters, dessen Programme nicht im Hintergrund laufen. **Neues Fenster** entfällt bei einem
+Tab, der allein in seinem Fenster ist. Ein Fenster einer älteren Graphene-Version wird nicht
+aufgeführt. Kann ein Tab sein Ziel nach dem Verlassen nicht erreichen, bleibt er in einem
+[Hintergrundfenster](#schließen-und-bestätigung) erhalten.
+Wird ein solcher Tab außerhalb seines Fensters losgelassen, wird nichts verschoben.
 
 ## Bereiche
 
@@ -70,11 +124,17 @@ Das Feld wird mit den [Tasten eines Textfelds](keybindings.md#textfelder) bearbe
 
 Um mehrmals hintereinander zu wechseln, zu teilen oder die Größe zu ändern oder Tabs zu verwalten, binden Sie ein Kürzel an den [Modus](keybindings.md#modi) `panes`, `resize` oder `tabs`.
 
+Die Fenster einer tmux-Sitzung können ebenfalls Tabs sein: siehe [tmux-Sitzungen](tmux.md).
+
 ## Titelleiste des Bereichs
 
 Jeder Bereich hat oben eine Titelleiste mit seinem Titel (von der Shell oder dem
 laufenden Programm gesetzt, sonst das aktuelle Verzeichnis) und einer Schaltfläche `×`.
-Die Leiste des fokussierten Bereichs wird in der Akzentfarbe gezeichnet. Klicks auf die
+Die Leiste ist schmal, etwas heller
+als das Terminal (bei einem hellen Design dunkler). Bei mehreren Bereichen hat der fokussierte einen
+Rahmen in der Akzentfarbe und einen kontrastreicheren Titel als die anderen; ein einzelner
+Bereich braucht keine Markierung. In einem [tmux-Fenster](tmux.md) gibt es keinen Rahmen:
+Der Titel und die Abdunkelung der anderen Bereiche zeigen den fokussierten. Klicks auf die
 Leiste verarbeitet Graphene, sie erreichen nie das Programm im Bereich.
 In einer [SSH-Sitzung](command-blocks.md#ssh-sitzungen) wird das Verzeichnis des Hosts
 angezeigt, als `benutzer@host:verzeichnis`.
@@ -124,11 +184,11 @@ seinem eigenen Zustand (Prompt, laufendes Programm). Tastenkürzel von Graphene 
 nie gesendet: Sie wirken nur auf den aktiven Bereich. Der Broadcast läuft weiter,
 während ein Bereich maximiert ist.
 
-`Ctrl`+Klick auf einen Bereich (oder auf seine Titelleiste) fügt ihn der
+`Ctrl`+Klick (`Cmd` unter macOS) auf einen Bereich (oder auf seine Titelleiste) fügt ihn der
 Broadcast-Gruppe hinzu oder entfernt ihn, ohne ihn zu fokussieren. Der erste
 `Ctrl`+Klick fügt auch den aktiven Bereich hinzu, sodass der Broadcast zwischen den
 beiden Bereichen beginnt; auf einem Link öffnet `Ctrl`+Klick weiterhin den Link.
-`Ctrl`+Ziehen macht weiterhin eine rechteckige Auswahl, außer wo die Anwendung die Maus
+`Ctrl`+Ziehen (`Option` unter macOS) macht weiterhin eine rechteckige Auswahl, außer wo die Anwendung die Maus
 abfängt.
 
 Die Titelleiste eines Bereichs in der Gruppe wird in der Designfarbe
@@ -174,6 +234,8 @@ dann Ihre [Snippets](snippets.md), dann die offenen Tabs und Bereiche, um zu ein
 - Kürzlich ausgeführte Aktionen kommen zuerst. Sie werden zwischen Starts gespeichert.
 - `Ctrl+Shift+S` öffnet die Palette nur mit den [Snippets](snippets.md), wie der Eintrag
   «Snippet einfügen».
+- Aus dem [Einstellungs-Tab](configuration.md#einstellungs-tab) geöffnet, verlässt sie die
+  Einstellungen vor einem Eintrag, der sich auf das Terminal bezieht.
 
 Aktionen ohne Standard-Tastenkürzel, wie **Bereiche angleichen** und
 **Bereich in einen neuen Tab verschieben**, werden von hier ausgeführt (oder bekommen
@@ -186,6 +248,9 @@ Programm als die Shell läuft (ein Editor, auch der [aus einem Pfad geöffnete](
 und nennt das Programm. Läuft nur die Shell, schließt es sofort. Unter macOS fragt das
 Schließen nur in einem Fenster ohne den unten beschriebenen Hinweis; in einem Fenster
 mit ihm fragt das Schließen nie.
+
+Unter macOS bewirkt **Quit** im Programmmenü dasselbe wie das Schließen des Fensters.
+Das Beenden über das Dock oder beim Abmelden fragt nicht nach.
 
 Wenn die Shell eines Bereichs endet (`exit`, `Ctrl+D`), schließt sich der Bereich; wenn
 sich der letzte Bereich des Fensters schließt, beendet sich Graphene.
@@ -263,3 +328,24 @@ Ihnen gehört:
 
 Schließen Sie dann jedes Graphene-Fenster und öffnen Sie es wieder: Es legt den Ordner
 selbst an.
+
+## Geschlossene Tabs und Bereiche wieder öffnen
+
+`Ctrl+Alt+U` oder **Geschlossenen Tab oder Bereich wieder öffnen** in der
+[Befehlspalette](#befehlspalette) holt zurück, was zuletzt geschlossen wurde. Unter macOS ist das
+Kürzel `Cmd+Shift+T`. Das funktioniert, egal wie der Tab oder Bereich verschwunden ist: über eine
+Schließen-Schaltfläche oder ein Kürzel, `exit`, `Ctrl+D` oder `graphene ctl close`.
+
+Er kommt mit seiner Anordnung, seinen Verzeichnissen, Profilen, Schriftgrößen und seinem Namen
+zurück, mit neuen Shells: Beim Schließen wurden seine Programme beendet, und ihr Verlauf ist
+verloren.
+
+- Ein Tab kehrt an seinen Platz in der Tableiste zurück.
+- Ein Bereich kehrt an seinen Platz in seinem Tab zurück. Er öffnet sich in einem neuen Tab, wenn
+  dieser Tab oder alle seine Nachbarn verschwunden sind oder das Fenster nun zu klein für ihn ist.
+- Eine Shell, die beendet war, startet wieder im letzten Verzeichnis, in dem Graphene sie gesehen
+  hat.
+
+Von jedem Fenster werden die letzten 10 Schließvorgänge behalten und beim Schließen des Fensters
+vergessen: Wer den letzten Tab schließt, verliert sie. Die Tabs und Bereiche von
+[tmux-Sitzungen](tmux.md) werden nicht behalten.

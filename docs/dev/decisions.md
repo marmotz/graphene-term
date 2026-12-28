@@ -11,6 +11,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Own PTY loop](#own-pty-loop)
   - [Environment for the shell](#environment-for-the-shell)
   - [Remote panes: one connection per window, parsed in the window](#remote-panes-one-connection-per-window-parsed-in-the-window)
+  - [tmux control mode: decoded in the window, tmux 3.2 at least](#tmux-control-mode-decoded-in-the-window-tmux-32-at-least)
   - [Detached windows: replayed, offsets at string terminators](#detached-windows-replayed-offsets-at-string-terminators)
   - [Runtime folder: checked and closed through its descriptor](#runtime-folder-checked-and-closed-through-its-descriptor)
   - [Remote control: routed through the server](#remote-control-routed-through-the-server)
@@ -46,8 +47,12 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Input editor: shell bindings for private sequences](#input-editor-shell-bindings-for-private-sequences)
   - [Input editor: rich mode at the prompt](#input-editor-rich-mode-at-the-prompt)
   - [Links: a simple click opens, `xdg-open`, local files only](#links-a-simple-click-opens-xdg-open-local-files-only)
+  - [Dropped files under Wayland: our own data device](#dropped-files-under-wayland-our-own-data-device)
+  - [Quick terminal under Wayland: XWayland](#quick-terminal-under-wayland-xwayland)
+  - [Global hotkey under Wayland: the XDG portal](#global-hotkey-under-wayland-the-xdg-portal)
 - [Interface](#interface)
   - [Tabs and splits: binary split tree](#tabs-and-splits-binary-split-tree)
+  - [Window identifier: the name of the desktop entry](#window-identifier-the-name-of-the-desktop-entry)
   - [Current directory and foreground program from `/proc`](#current-directory-and-foreground-program-from-proc)
   - [Translations in Fluent files](#translations-in-fluent-files)
   - [Numbers and dates of the language: ICU4X](#numbers-and-dates-of-the-language-icu4x)
@@ -102,8 +107,15 @@ event) mirror alacritty's unix `tty`, where they are `pub(crate)`.
 
 ### Environment for the shell
 
-`TERM=xterm-256color`, `COLORTERM=truecolor`, `TERM_PROGRAM=graphene`. We do not call
-`alacritty_terminal::tty::setup_env`, which would select the `alacritty` terminfo.
+`TERM=xterm-256color`, `COLORTERM=truecolor`, `TERM_PROGRAM=graphene`,
+`TERM_PROGRAM_VERSION` (`crate::VERSION`, the version of the binary, which tells the
+pre-releases apart, unlike `CARGO_PKG_VERSION`). They replace the values inherited from
+a parent terminal. The name stays `graphene` in debug builds, unlike the window
+identifier. Programs that do not get these variables (remote ones) can ask with
+XTVERSION (`CSI > q`), answered `DCS > | graphene(<VERSION>) ST`: see
+[modifyOtherKeys caught by the block signals scanner](#modifyotherkeys-caught-by-the-block-signals-scanner),
+which finds that query too. We do not call `alacritty_terminal::tty::setup_env`, which would select the
+`alacritty` terminfo.
 
 A pane of the multiplexing server gets the whole environment of its window (the server
 was started by another window, whose variables may differ), less
@@ -126,6 +138,55 @@ output. The current folder used by titles is read in the background and cached f
 250 ms, since titles are computed on every frame and a round trip from the UI thread
 could wait for a reader thread busy parsing; new panes and close requests ask the
 server and wait for its answer (500 ms at most).
+
+### tmux control mode: decoded in the window, tmux 3.2 at least
+
+The protocol of `tmux -CC` is decoded by the reader of the control pane, in the window: the
+multiplexing server only relays bytes, as for every pane. Decoding it there would need a
+terminal and a journal per tmux pane in the server, and another handover format, for nothing:
+tmux gives its state back at any time.
+
+tmux 3.2 is required: `refresh-client` gained there the flow control (`-f pause-after`) and the
+subscriptions to formats (`-B`). An older one is left at once, and a banner says why: the
+control pane goes back to its shell, a message shown in its card would vanish with it.
+
+The protocol is read once the terminal of the control pane is released, not while it is
+parsed: the output of the tmux panes goes to terminals of their own, and no thread ever holds
+two of them.
+
+tmux is the only one to decide of the windows, layouts and sizes: a tmux tab keeps the
+rectangles it gave, in cells, instead of the ratios of a split tree. Its title bars take the
+line of the borders, so that no cell is lost but the first line. A program in such a pane gets
+its answers from tmux: those of Graphene are dropped, or it would read them twice.
+
+Closing a tmux pane sends `kill-pane` from the action of the user, not when its `Terminal` is
+dropped as for the panes of the multiplexing server: a terminal is dropped for many reasons, a
+detach among them, and a kill sent by mistake would destroy remote work.
+
+`tmux -CC` in a pane of tmux is left at once: its gateway would sit behind another one, whose
+keys are commands written one byte at a time.
+
+The end of the control mode is `ESC \` at the start of a line. A tmux killed without writing it
+leaves the pane in control mode: that is what **Force exit** is for, no timeout can tell it from
+a quiet session.
+
+The journal of the control pane does not keep the protocol: the window takes the messages it
+read out of it with `Patch`, as it rewrites the images. Replaying it would read again up to
+64 MiB of a state that is no longer true, and the cap would cut the start of the mode. tmux
+gives its state back at each attach, so nothing of it is saved with the window, but the font
+size.
+
+Closing waits for tmux to leave, half a second at most, rather than write `detach-client` and
+stop the programs at once: the command would still be in the input of the pane when its program
+is killed. tmux survives that too, seeing its terminal gone; the wait makes the end clean, and
+its limit keeps a dead connection from holding the window.
+
+The replies carry nothing of the command they answer. After a crash, those asked by the window
+before would be taken for the ones to the new window: the first command prints a marker, and
+what comes before it is ignored. Counting them is not possible, nobody knows how many are left.
+
+A paused pane goes on before it is captured, not after: tmux drops what the pane writes while
+it is paused, and what came between the capture and the resumption would be lost.
 
 ### Detached windows: replayed, offsets at string terminators
 
@@ -260,6 +321,9 @@ The `[lints]` section applies to every target, locally as in CI:
 - `clippy::wildcard_imports`: each module names what it uses, see
   [Explicit imports](#explicit-imports).
 - `clippy::dbg_macro`, `clippy::todo` and `clippy::unimplemented`: no leftovers.
+- `clippy::too_many_lines`: a function stays under 100 lines (the default threshold), tests
+  included. A longer one carries `#[expect(clippy::too_many_lines, reason = "...")]`, which
+  warns once the function is short enough.
 
 The level is `warn`, so that work in progress still compiles; CI runs clippy with
 `-D warnings`, which makes them blocking. The `pedantic` group and the lints on casts are
@@ -476,7 +540,7 @@ glyphon was used first: it handles shaping, font fallback and a glyph atlas thro
 (btop) cost 60 to 90 ms of reshaping and `prepare`. A grid needs no shaping: one cell,
 one glyph. Graphene now keeps `cosmic-text` for font loading, fallback and
 rasterization, caches one rasterized glyph per `(char, bold, italic)` and draws one
-instanced quad per glyph (see [architecture.md](architecture.md#glyphs)). Single
+instanced quad per glyph (see [architecture.md](architecture/rendering.md#glyphs)). Single
 characters are still shaped with `Shaping::Advanced` so that fallback fonts work.
 Consequence: programming-font ligatures are never drawn.
 
@@ -489,7 +553,7 @@ Combined with a rounded cell width, text drifted to the right of its background.
 Fix:
 
 - the cell width is the exact advance of `M`, not rounded;
-- each glyph is positioned at its own cell origin (see [architecture.md](architecture.md#glyphs)).
+- each glyph is positioned at its own cell origin (see [architecture.md](architecture/rendering.md#glyphs)).
 
 ### Block cursor baked into cells
 
@@ -573,6 +637,20 @@ hence of the host in an ssh session.
   (the live grid, the whole window on the alternate screen) are reserved for it;
   `Shift` forces a local selection. Over frozen blocks the mouse stays Graphene's.
 - Keystrokes sent to the shell and pastes clear the selection; app shortcuts keep it.
+- A paste loses every control character but tab and newline (`CR` and `CRLF` become
+  newline first), with or without bracketed paste: the line discipline and the line
+  editor take them as key presses, inside the brackets too. Filtered in
+  `input::paste_bytes`, which every paste goes through and which reports whether
+  something was removed.
+- A program may write the clipboard (OSC 52) only from the active pane of a focused
+  window, so output read in the background or printed by a file cannot replace what the
+  user copied unseen. The default allows it, for copy from Neovim or tmux over SSH, and a
+  toast tells of it. Refusing it in `alacritty_terminal` (`Osc52::Disabled`) was rejected:
+  no toast and no `ask` mode would be possible.
+- A paste with a line break into a program without bracketed paste asks first: it may run
+  each line at once. `Cancel` has the focus, so a key typed in a hurry allows nothing.
+  Snippets and the commands of the assistant are not asked: the user chose them in
+  Graphene. The dialog is not a banner, which would resize the panes.
 - Program output clears the selection only when the selected text really changes. `Term`
   clears it on erase sequences even when the same text is redrawn (prompt redraws,
   status lines), and keeps it when a cell is overwritten by a different character.
@@ -648,6 +726,12 @@ aside: the trait has dozens of methods to forward, for two sequences.
 - Checked against Vim 9.2 (`TERM=xterm-256color`): it writes `CSI > 4 ; 2 m` at start
   and `CSI > 4 ; m` at exit; the test `vim_9_modify_other_keys_start_and_exit` replays
   those bytes.
+- XTVERSION (`CSI > q`, `CSI > 0 q`), handled by neither `vte` nor `alacritty_terminal`,
+  takes the same path (`Chunk::VersionQuery`). Its reply leaves from the PTY thread,
+  while the DA1 reply of `alacritty_terminal` goes through the event loop: a program
+  sending XTVERSION then DA1 as a sentinel gets the version first, the reverse order is
+  not guaranteed. In tmux panes and when a window replays the output of the server, the
+  replies are dropped.
 
 ### Input editor: shell bindings for private sequences
 
@@ -746,11 +830,21 @@ inside a link stays possible by dragging, double or triple-clicking, or holding
 `Shift`, and a click is no less deliberate than `Ctrl` + click. Where the application
 captures the mouse the click is its own, so only `Ctrl` + click opens there and is
 never reported. Links open with `xdg-open` (`open` on macOS) from a detached thread that waits for it,
-like the update banner: the desktop's handler for each scheme, no zombie. Detected
-URLs are limited to `http`, `https`, `file` and `mailto`; OSC 8 links, set on purpose
-by the application, open with any scheme, except a `file://` URI naming a host other
-than empty, `localhost` or this machine's (`gethostname`): the file
-would be looked up locally under a remote name, so it is refused and logged.
+like the update banner: the desktop's handler for each scheme, no zombie.
+
+A click must not let what is on screen act outside the terminal unnoticed, and the
+address of an OSC 8 link need not be its text. `links::may_open` therefore gives a
+`Verdict`: `http`, `https`, `mailto` and `file` open at once (a `file://` URI naming a
+host other than empty, `localhost` or this machine's (`gethostname`) is refused: the
+file would be looked up locally under a remote name). Another scheme is refused for a
+detected URL and asks first for an OSC 8 link: opening any scheme at once was the
+former rule, dropped because a handler may run a program; refusing them all would lose
+`ssh:` or `vscode:` links. An address without a valid scheme is refused, so that one
+starting with `-` cannot be read as an option by `open` on macOS. The box writes every
+byte but printable ASCII as `%XX` (no look-alike or reordering character), and folds
+the address instead of cutting its end, where the telling part often is. The
+assistant's links need no question: only `http` and `https` open, and what is clicked
+is the address itself.
 
 ### Remote shells: the `ssh` command as transport, in POSIX sh
 
@@ -760,8 +854,73 @@ as the kitty `ssh` kitten does, would hide them from `ps` but needs the bootstra
 read 40 KiB from a raw terminal. The wrapper and the bootstrap are POSIX sh, not Rust:
 they also run on every nested host, where Graphene does not exist. The package travels
 on each connection in both modes, since knowing whether a cache exists would take a
-first connection. The session token shows in `ps` on the host for a moment: it only
-guards against accidental signals (`cat` of a file), it does not authenticate.
+first connection.
+
+A host only gets a token drawn for its connection, never the session token, and the
+timeline decides what each token may do: what a host sends acts on its own connection and
+on those opened from it. The wrapper draws it and announces it in `ssh-mode`, since
+deriving it from the session token would need cryptography in sh. It stays in the
+arguments of the local `ssh`, visible in `ps`, for as long as the connection lasts, and
+goes through the remote command on the host. Sending it through the terminal instead
+would make the bootstrap more fragile, and all it allows is to draw blocks for that
+connection. The window layout keeps the connections of each pane, tokens included, beside
+the session token it already holds: the server keeps it in memory, sends it over its
+socket and hands it over in a `memfd`, never in a file. Restoring them is what lets a
+replay cut after the start of a connection keep its integration. Their number is bounded,
+for a host announces as many as it wants.
+
+### Dropped files under Wayland: our own data device
+
+The Wayland backend of winit 0.30 has no `wl_data_device`, so `platform::wayland_drop`
+binds one itself, on a thread with its own event queue on the connection of winit, as
+`smithay-clipboard` does. A fork of winit would have to be maintained, winit 0.31 changes
+the API of the whole application and its drop support was not checked, and forcing
+XWayland would degrade the display.
+
+The data device of `smithay-clipboard`, which exists while an egui view does, belongs to
+the same client. Checked on mutter 51 (headless): our device receives the drag whether it
+was created before or after it, and the surface of `enter` is the pointer given by
+`raw-window-handle`. KDE was not checked.
+
+### Quick terminal under Wayland: XWayland
+
+A Wayland window cannot place itself against a screen edge without `layer-shell`, which
+winit 0.30 does not support
+([issue 2582](https://github.com/rust-windowing/winit/issues/2582)). The `--quick`
+process therefore forces the X11 backend of winit whenever `DISPLAY` is set, on every
+compositor, so it runs through XWayland; the ordinary windows stay native Wayland ones.
+The environment is not changed, so the shells of the quick terminal stay on Wayland.
+
+Rejected: `layer-shell` outside winit (keyboard, mouse, IME and egui would have to be
+abstracted again), a fork of winit on the unmerged
+[PR 4044](https://github.com/rust-windowing/winit/pull/4044) (to maintain and
+resynchronise) and a GNOME extension. `layer-shell` can come back once winit supports it.
+
+Because the ordinary windows stay on Wayland, whether the quick terminal is supported is
+`quick_terminal::supported` (not Wayland, or an X server), not the backend of the window
+that asks. Seen working on GNOME 51; KDE, Sway and Hyprland were not checked. XWayland
+may blur the quick terminal under fractional scaling (not checked either).
+
+### Global hotkey under Wayland: the XDG portal
+
+A key grab made through XWayland does not see the keys typed in Wayland windows. Under
+Wayland (`WAYLAND_DISPLAY` set, since the quick terminal process runs on XWayland and its
+event loop cannot tell) the hotkey is therefore asked to the desktop through
+`org.freedesktop.portal.GlobalShortcuts`, and the X11 grab is not made: with both, one
+press would toggle twice while an X11 window has the focus.
+
+- The application identifier is given with `org.freedesktop.host.portal.Registry` before
+  any other call. A portal without that interface is accepted.
+- `quick_terminal.hotkey` becomes the `preferred_trigger`: the desktop asks the user and
+  may choose another key. The shortcut has a fixed identifier, so a desktop that
+  remembers it may keep its key when the configuration changes.
+- A session binds once, so each hotkey has its own session, connection and thread.
+- A desktop without the portal gets an error that asks to bind
+  `graphene --quick-toggle`.
+
+The portal client is tested against a fake portal on a private peer to peer socket, not
+against a real desktop: the confirmation dialog, the activation and the change of an
+existing shortcut were not checked on GNOME or KDE.
 
 ## Interface
 
@@ -773,6 +932,16 @@ touches one node and its children, where an n-ary tree would have to rebalance s
 Equalise computes the ratios from leaf counts, so three columns made of two splits
 still get equal widths. Positions are rounded to whole cells, and a split is refused
 when a pane would get fewer than 10 columns or 3 rows.
+
+### Window identifier: the name of the desktop entry
+
+On Linux, the Wayland `app_id` and the X11 class of every window, quick terminal
+included, are `graphene`, the file name of the installed `graphene.desktop`: this is how
+the desktop finds the icon and groups the windows, without `StartupWMClass`. Debug builds
+use `graphene-dev` so that they are not grouped with the installed version, and have no
+desktop entry, hence no icon. The test is `debug_assertions` and not the build channel:
+packaged pre-releases are on the `dev` channel and must be `graphene`. Since the name is
+given to winit, `RESOURCE_NAME` no longer changes the X11 instance name.
 
 ### Current directory and foreground program from `/proc`
 
@@ -798,7 +967,11 @@ embedded by `include_str!` and parsed once into `fluent_bundle::concurrent::Flue
 (`Sync`: notifications are formatted on another thread), with Unicode isolation marks
 turned off since the interface has no right-to-left text. One exhaustive `match`
 (`i18n::fluent`) gives the identifier and the arguments of each variant, so a new variant
-does not compile until it has an identifier; the tests then require that identifier in
+does not compile until it has an identifier. A domain has its own enum, held by a variant
+of `Msg` (`Msg::Assistant(AssistantMsg)`) and declared in its module of `i18n` with the
+`messages!` macro, which writes the variant, its fields and its identifier in one place
+and generates its `fluent` method (a `derive` would need a proc-macro crate for the same
+result); a computed identifier or argument is left to a function. The tests then require each identifier in
 the file of every base language, formatting without error, and reject any identifier
 unknown to `en-US.ftl`. A regional variant (`Lang::EnGb`, `Lang::FrCa`) only holds the
 messages that differ from its `Lang::parent()`, and a test rejects a copied one:
@@ -821,7 +994,7 @@ bundle so that a language reads the same in all of them (`Français (Canada)`); 
 `auto` is translated. A test rejects a language file that defines one of these names.
 
 Configuration errors are translated too: `ConfigError.detail` is an `i18n::ConfigMsg`
-(boxed, to keep the `Result`s that carry it small), shown by `Msg::Config`, and
+(boxed, to keep the `Result`s that carry it small), shown by `ErrorMsg::Config`, and
 `ConfigError::text(lang)` prefixes it with the file name and line. A rejected value
 carries an `i18n::ValueError`, a selector of the single `config-invalid-value` message,
 so the parsers of the values (`Shortcut::parse`, `FontFeatureList::parse`...) return it
@@ -859,7 +1032,7 @@ space); a point that groups digits in the language stays a group separator. The 
 always keeps the point. The separators are read from the formatting of a seven-digit
 number, since `DecimalFormatter` does not expose its symbols. Durations
 (`notifications::format_duration`) are Fluent messages, so their numbers and units
-follow the language. `i18n::format_datetime` writes a Gregorian date and time
+follow the language. `format_datetime` (`i18n::format`) writes a Gregorian date and time
 (`FixedCalendarDateTimeFormatter`, medium date with hours and minutes), with no caller
 yet: fixing the calendar and the field set leaves the data of the others out of the
 binary. `icu_provider`'s `sync` feature makes the formatters `Sync`, as the bundles must
@@ -1009,6 +1182,45 @@ directly was rejected (two implementations to maintain), as was a path field in 
 window. Without a portal or `zenity`, `rfd` answers like a dismissed dialog and only logs
 the error, so Graphene cannot report it: the installation page states the need.
 
+The assistant panel is drawn in the same egui layer as the help panel, the two laid out from
+the width of the window alone (`assistant::panel::layout`): side by side, or sharing one
+area with tabs, without any state to restore. Its preview scrolls with the conversation and
+only the question field stays at the bottom: in a bottom panel, a long preview hid **Send**.
+Like the help panel, resizing it resizes the panes during the drag. The conversation is in
+the pane and is taken out of it for the frame that draws it, since the panes being drawn
+borrow the workspace.
+
+An answer is drawn by Graphene from the events of `pulldown-cmark`, with its own blocks
+rather than those of the guide (`help::markdown`), which follow its search and take the text
+as trusted. `egui_commonmark` was rejected: it needs another version of egui. A command is
+inserted with the paste of the pane of the conversation alone, after `answer::insertion`: the
+shell must be at its prompt as told by its integration, without control characters, and on one
+line unless bracketed paste is on. Only a fenced shell block received whole has **Insert**,
+so a half-streamed or truncated command is never offered.
+
+### Hidden characters: the command is refused, not cleaned
+
+A bidirectional control or an invisible character makes a command read differently from what
+it holds, and an answer may repeat what a program printed. `answer::insertion` refuses it
+first, so the reason does not depend on the shell; the panel writes each one as `<U+XXXX>`,
+in the block and in what **Copy** takes. Removing them was rejected: what would be inserted
+would still not be what the model wrote. The rule is in `input::hidden`, for any text the user
+did not type: the commands of the assistant, the snippets (personal ones too) and the Insert
+action of the hints. A refused snippet or hint shows a banner with an excerpt: a modal dialog
+would interrupt typing, and the log alone would make the action seem to do nothing. The
+clipboard is not concerned.
+
+- bidirectional controls and most default ignorable code points are always refused;
+- U+200C and U+200D pass between two characters beyond ASCII which are not joiners (emoji,
+  Indic and Persian scripts);
+- a variation selector passes after a character beyond ASCII which is neither a selector nor a
+  joiner, or before U+20E3 (keycaps);
+- control characters keep their own rule, and non-ASCII spaces show as blanks.
+
+Accepted consequences: subdivision flags (tag characters) and a Persian U+200C at the end of a
+word are refused. The list is written in the module: `unicode-normalization` and
+`unicode-width` do not give `Default_Ignorable_Code_Point`.
+
 ## Configuration
 
 ### Configuration parsed key by key
@@ -1108,8 +1320,9 @@ in 0.x, a minor version for `breaking`, `removed` and `feature`, a patch for the
 No existing tool does this for a single crate: changesets (npm) has fixed Major / Minor /
 Patch sections and only knows `package.json`, Knope gives a patch version to a feature in
 0.x, and Sampo orders the sections by appearance and leaves the version level to the
-author. `scripts/changeset.mjs` only uses the Node.js standard library, so the repository
-has no `package.json`, lockfile or `node_modules`.
+author. `scripts/changeset.mjs` only uses the Node.js standard library: it needs no
+`package.json`, lockfile or `node_modules` (the only ones are those of the
+[site](#site-of-the-user-guide-astro-starlight)).
 
 The version of `Cargo.lock` is replaced in the text rather than with `cargo update
 --workspace`: it is a single line, and `--locked` in CI already rejects a lockfile that
@@ -1205,3 +1418,214 @@ key would otherwise be delayed or lost. A user frees it with `"none"` first.
 A tree leaf is a `Command`: what an action or a launch does, entering a mode or leaving
 it. Modes are not an `Action`: they are named by strings of the file, and `Action` stays
 `Copy` with a fixed list.
+
+### Providers of the assistant: all or nothing
+
+Everywhere else an invalid value of the configuration falls back key by key. A provider of
+`[ai.providers.<name>]` does not: without its `base_url` the content would go to the public
+API, and without its `preview` it could leave unseen. One invalid value ignores the whole
+provider, or keeps the one before a reload. For the same reason an `ai.provider` that names
+nothing gives no provider rather than another one.
+
+### System keychain: one crate per platform
+
+The secrets go through `secret-service` 6 on Linux and `security-framework` 3 on macOS,
+behind the `Keychain` trait. The `keyring` crate covers both, but its Linux backend depends
+on `zbus` 5, a second copy next to the `zbus` 6 of Graphene. `security-framework` brings a
+second `core-foundation` on macOS, next to the one of winit.
+
+The session with the Secret Service is encrypted (`EncryptionType::Dh`): the bus and its logs
+only see encrypted values. A `Secret` does not show its value with `Debug` and has no
+`Display`, so neither a log nor an error can quote it by accident.
+
+An unlock dialog the user closes is a locked keychain, not a failure: nothing is retried.
+Writing replaces the item that reading returns, whichever collection it is in, so an older
+copy never hides the new value.
+
+### Assistant APIs: `ureq` and no SDK
+
+There is no official Rust SDK for all the accepted services, and both formats come down to one
+JSON request and one stream of server-sent events: `ureq`, already used by the update check,
+on a thread per request. The Anthropic requests use the API version `2026-10-21`, which refuses
+`temperature`, `top_p` and `top_k`: none is sent.
+
+- No limit on the whole request, which would cut a long answer: 10 s to connect, then 120 s
+  for each read.
+- No redirect is followed, so the key and the content only reach the configured host.
+- The header of the key (`auth`) is separate from the format: compatible services
+  expect either `Authorization: Bearer` or `x-api-key` with any of them. Unset, it is the
+  usual one of the format, so that existing files keep their behaviour.
+- Configured headers (`headers`) replace those Graphene sends under the same name, and are
+  merged before the request is built, since `ureq` adds a repeated header. Those carrying a
+  credential are refused in clear, as `api_key` is. A table of names and values is used rather
+  than an array of `name`/`value`/`secret` entries, which would let a secret sit in the file.
+- Secret headers are only names in the file (`secret_headers`). Their values are keychain
+  entries under `<provider>/<header in lowercase>`, which no key account can be since a
+  provider name holds no `/`. A missing one stops the request before it is sent, and one of
+  the authenticating headers makes the key optional. The settings never read a value back.
+- `{session_id}` is a UUID v7 kept by the conversation of the pane: services may ask for an
+  identifier stable over a conversation, which a fixed value cannot give.
+- No proxy of the environment is used to reach this computer.
+- An error body is masked, the key removed, then cut at 500 characters. The logs only get the
+  kind of the failure, since a server may quote the request.
+
+### Running a proposed command: the shell puts the typed line aside
+
+**Execute** is a click of the user: the assistant runs nothing. The command must run alone
+even when a line is half typed, and Graphene cannot read that line reliably from the grid,
+so the shell integration handles it (`timeline::run`):
+
+- Graphene sends a private sequence only. The script saves the line, empties it, leaves vi
+  command mode and answers `stashed`; the command is pasted and entered only then. A shell
+  which does not answer (binding removed, continuation line, pager) is sent nothing to run.
+- Scripts offer it with `prompt;run`, so a shell started by an older version, without the
+  binding, has the button disabled. Without it Graphene never runs a command: it cannot
+  tell whether something is typed.
+- zsh restores the line in `zle-line-init` and fish on `fish_prompt`. readline cannot be
+  filled before it reads, so bash says `prompt;restore` and Graphene answers with a second
+  sequence once bracketed paste is on, which is readline reading. bash therefore offers to
+  run only with bracketed paste.
+- `Ctrl+U` and the kill ring are not used: their meaning depends on the keymap and they
+  would replace what the user killed.
+- A command block of its own, outside the shell, was rejected: the command must run in the
+  user's shell, with its directory and variables.
+
+Limits: keys typed while the command runs come after the restored line; if the window is
+closed while bash holds the line, it is asked back at the next prompt seen live.
+
+### Commands of the assistant: checked, not trusted
+
+A command such as `claude` can read files and run programs. Graphene only uses it when it can
+take that away, and checks that it did:
+
+- Claude Code runs with no tool, no MCP server, no setting and no slash command. Its first
+  event lists its tools and servers: anything but two empty lists kills it, and so does an
+  answer which comes without that event.
+- A version older than the one checked is refused, since the guarantees depend on it.
+- It works in an empty directory, removed after, and gets the conversation on its standard
+  input: arguments are visible in the process list. Only the fixed system prompt is one.
+- It runs in its own process group, killed on cancellation and at the end of the request.
+- `--bare` is not used: it ignores the connected account and needs an API key.
+
+It adds by itself the e-mail of the account, the working directory, the system, the shell,
+the model and the date, which no option removes: `Provider::additions` lists them for the
+preview.
+
+Codex has no option which removes every tool, and no event listing them:
+
+- Its tool features are turned off, and it gets a permission profile which only reads the
+  basic system files. `-s read-only` is not enough: `apply_patch` then confirms a guessed
+  line of any file.
+- The first item which is not a message, a reasoning or a warning kills it.
+- It takes no system prompt: ours leads the text. It adds its own, of several thousand
+  tokens, which the preview tells.
+- It is refused on macOS, where this was not checked.
+- An ignored test replays tool calls against the installed `codex`, with a fake server and an
+  empty home, so without an account: run it before each release.
+
+### Images of the assistant: PNG in memory
+
+An image is decoded then encoded again as PNG when attached, which drops its metadata, and
+is only kept in the draft and in the messages of its pane. Its type has no `Debug`, and long
+base64 runs a server echoes are hidden from error details, which are logged.
+
+- Only PNG files are read: the `png` crate is already there, and screenshots are PNG. A
+  clipboard image arrives as pixels.
+- Limits: 4 per question; 16 and 20 MiB per request, the history included; 2576 pixels on the
+  longest side (the largest a model reads without scaling it down itself); 5 MiB each.
+- The HTTP APIs get them in the message, before its text. Claude Code gets one structured
+  user message (`--input-format stream-json`) on its standard input, with the same
+  restrictions. Codex only takes files (`--image`): they are written with mode 0600 in the
+  private directory of the request and removed with it.
+- Secrets cannot be masked in pixels: a question holding images never leaves by itself, the
+  preview shows them and says so.
+- A model without **Accepts images** gets none: the sending is refused until they are removed.
+- winit gives no position of a drop: the keyboard focus, not the place, decides whether a
+  file dropped on the window goes to the assistant or its path to the terminal.
+
+### List of models: only on a click
+
+`Api::models` asks `<base_url>/models` (`/v1/models?limit=1000` for Anthropic, whose pages
+default to 20) with the headers and the key of a request, on the `assistant-models` thread. It
+is never asked by itself, so that nothing leaves the computer without an action of the user, and
+the model can always be typed: not every server has a list. A command has none, so its hint
+only says which names it takes.
+
+### Local or remote: ask Ollama
+
+An API on a local host is local, except that Ollama also serves remote models from
+`localhost`: those named `:cloud` or `-cloud`, and those `GET /api/tags` gives a
+`remote_host`. Every doubt counts as remote (no answer, model not listed, no list on a server
+that says it is Ollama), since the cost is only a preview. A local relay to an external
+service cannot be detected: `preview = "always"` is there for it.
+
+### The model is chosen beside the provider, not a provider per model
+
+A provider is an access (address, key, headers); duplicating it for each model would copy
+those and its keychain entries. It keeps one default `model` and may list others
+(`[[ai.providers.<name>.models]]`), and the panel picks a `Choice` of provider and model.
+What depends on the model is keyed by that choice: whether the content leaves the computer
+(Ollama serves local and remote models) and the history shown before a sending, since the
+new model never received it. Which model reads images is declared by the user: compatible
+servers do not announce it reliably.
+
+### Site of the user guide: Astro Starlight
+
+The site is built by Astro Starlight in `site/`, an npm project the Rust build does not
+depend on. Starlight gives the language selector, the light, dark and automatic themes, the
+navigation and the search. A generator written in Rust (themes, translations and search to
+write) and Zola were rejected. Its pages are copies generated from `docs/<lang>/` at each
+build, never committed: the application embeds the same files, which keep no front matter
+and links between files.
+
+It is deployed to GitHub Pages by `pages.yml`, always from the tag of the latest release,
+manual launches included: the guide, the captures and the download page then describe the
+same version, the one users can install. The price is that a fix of the site waits for a
+release. Deploying `develop` would document features nobody has yet.
+
+### apt repository: indexes on Pages, packages on the releases
+
+A Pages site is limited to 1 GB, so it only holds the indexes. A flat repository made of
+release assets was rejected (the `latest` address changes at each version, and releases
+have no subfolders), as was an absolute URL in `Filename:`, which apt appends to the
+address of the repository. A mirror list (`mirror+https`) with a `type:index` and a
+`type:deb` mirror does it, checked with apt 2.8: the redirections of GitHub are followed,
+and a package which differs from the index is refused. The indexes are built in a job of
+`pages.yml` apart from the site, which runs third-party npm packages.
+
+### dnf repository: packages addressed by `xml:base`
+
+The rpm metadata sits on Pages too, and `createrepo_c --baseurl` gives each package the
+download address of the releases as its `xml:base`, which dnf follows. Both the packages
+(`gpgcheck=1`) and the metadata (`repo_gpgcheck=1`) are checked with the repository key.
+zypper ignores `xml:base`; a `mirrorlist=` pointing to both addresses could work around it,
+but it has not been tried on openSUSE, which therefore keeps the manual `.rpm` download
+rather than a documented repository that may not install.
+
+### Homebrew: a cask in the project's tap
+
+A cask installs the released `Graphene.app` from the `.dmg`, where a formula would build
+from the source and give no application. It lives in `marmotz/homebrew-tap`, published by
+the release workflow with a deploy key limited to that repository. The app is not
+notarized and Homebrew keeps the quarantine flag: the caveats say how to allow it, rather
+than removing the flag for the user.
+
+## Mac shortcut symbols: a font embedded on macOS
+
+egui's proportional fonts lack `⌃`, `⌥`, `⇧` and the arrows (`⌘` alone is in its emoji
+font), and the system sans-serif face put in front of them is not sure to have them either:
+the settings and the cheat sheet would draw boxes. JetBrains Mono Regular
+(`assets/fonts/`, OFL, already the font of the tests), which has them all, is embedded in
+macOS builds as the second proportional font, and its license shipped in the macOS package.
+A system font (Menlo) was rejected: its coverage cannot be tested outside a Mac. The
+renderer (palette, menus, tips, key help) keeps the system fonts, which cosmic-text falls
+back through; a test of the macOS CI checks them.
+
+## Moving tabs between windows: through the server
+
+The server owns the PTYs, so a window that gives panes away asks it to (`MovePanes`, see
+[multiplexing](architecture/multiplexing.md#moving-panes-between-windows)). The panes
+first become a detached window: a failure after that leaves them recoverable, and a new
+window takes them with `--attach` as any other. A direct dialogue between windows was
+rejected (a second IPC channel), and so was an internal `graphene ctl` (subject to the
+remote control settings).

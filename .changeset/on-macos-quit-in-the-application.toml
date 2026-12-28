@@ -1,0 +1,22 @@
+type = "fix"
+guide = "tabs-and-panes.md#closing-and-confirmation"
+
+en = """
+On macOS, **Quit** in the application menu now asks for confirmation when a program is still running, as closing the window does, and `Cmd+Q` follows your shortcuts.
+"""
+
+fr = """
+Sous macOS, l'entrée **Quit** du menu d'application demande désormais confirmation quand un programme tourne encore, comme la fermeture de la fenêtre, et `Cmd+Q` suit vos raccourcis.
+"""
+
+es = """
+En macOS, la entrada **Quit** del menú de aplicación pide ahora confirmación cuando un programa sigue en ejecución, como al cerrar la ventana, y `Cmd+Q` sigue tus atajos.
+"""
+
+de = """
+Unter macOS fragt **Quit** im Programmmenü jetzt nach, wenn noch ein Programm läuft, wie beim Schließen des Fensters, und `Cmd+Q` folgt deinen Tastenkürzeln.
+"""
+
+it = """
+Su macOS, la voce **Quit** del menu dell'applicazione ora chiede conferma quando un programma è ancora in esecuzione, come la chiusura della finestra, e `Cmd+Q` segue le tue scorciatoie.
+"""

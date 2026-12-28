@@ -1,0 +1,21 @@
+type = "fix"
+
+en = """
+The last output of a program that exits is no longer lost.
+"""
+
+fr = """
+La dernière sortie d'un programme qui se termine n'est plus perdue.
+"""
+
+es = """
+La última salida de un programa que termina ya no se pierde.
+"""
+
+de = """
+Die letzte Ausgabe eines Programms, das sich beendet, geht nicht mehr verloren.
+"""
+
+it = """
+L'ultimo output di un programma che termina non va più perso.
+"""

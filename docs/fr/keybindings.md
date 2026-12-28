@@ -4,10 +4,11 @@
 
 Chaque action ci-dessous a un raccourci par défaut, et chaque raccourci peut être
 modifié. La [palette de commandes](tabs-and-panes.md#palette-de-commandes)
-(`Ctrl+Shift+P`) liste toutes les actions avec leur raccourci actuel. Les raccourcis
-sont les mêmes sous Linux et macOS (avec `Ctrl`, pas `Cmd`).
+(`Ctrl+Shift+P`) liste toutes les actions avec leur raccourci actuel. Linux utilise `Ctrl`,
+macOS utilise `Cmd` : voir [Raccourcis macOS](#raccourcis-macos).
 
 - [Raccourcis par défaut](#raccourcis-par-défaut)
+- [Raccourcis macOS](#raccourcis-macos)
 - [Champs de texte](#champs-de-texte)
 - [Aide-mémoire](#aide-mémoire)
 - [Modifier les raccourcis](#modifier-les-raccourcis)
@@ -27,6 +28,8 @@ Les touches sont écrites comme dans le fichier de configuration : `Shift` pour 
 
 ## Raccourcis par défaut
 
+Ce sont les raccourcis de Linux ; macOS a [les siens](#raccourcis-macos).
+
 ### Presse-papiers
 
 | Touches                               | Action                                     |
@@ -37,15 +40,15 @@ Les touches sont écrites comme dans le fichier de configuration : `Shift` pour 
 
 ### Défilement et taille de police
 
-| Touches                             | Action                                                     |
-|-------------------------------------|------------------------------------------------------------|
+| Touches                             | Action                                                                    |
+|-------------------------------------|---------------------------------------------------------------------------|
 | `Shift+PageUp` / `Shift+PageDown`   | Remonter / descendre d'une page (le dernier bloc cliqué, ou l'historique) |
-| `Shift+Home` / `Shift+End`          | Haut / bas de l'historique                                 |
-| `Ctrl+=` ou `Ctrl++`                | Agrandir la police du pane actif                           |
-| `Ctrl+-` ou `Ctrl+_`                | Réduire la police du pane actif                            |
-| `Ctrl+0`                            | Remettre le pane actif à la taille de police configurée    |
-| `Ctrl+Shift+0`                      | Remettre tous les panes à la taille de police configurée   |
-| `Ctrl` + molette                    | Agrandir / réduire la police du pane sous la souris        |
+| `Shift+Home` / `Shift+End`          | Haut / bas de l'historique                                                |
+| `Ctrl+=` ou `Ctrl++`                | Agrandir la police du pane actif                                          |
+| `Ctrl+-` ou `Ctrl+_`                | Réduire la police du pane actif                                           |
+| `Ctrl+0`                            | Remettre le pane actif à la taille de police configurée                   |
+| `Ctrl+Shift+0`                      | Remettre tous les panes à la taille de police configurée                  |
+| `Ctrl` + molette (`Cmd` sous macOS) | Agrandir / réduire la police du pane sous la souris                       |
 
 Chaque pane a sa propre taille de police. Un split démarre à la taille du pane dont il
 vient, un nouvel onglet à la taille configurée.
@@ -117,12 +120,64 @@ disposition (en AZERTY aussi, sans `Shift`). `Ctrl+0` et `Ctrl+Shift+0` aussi ; 
 
 | Touches         | Action                     |
 |-----------------|----------------------------|
+| `Ctrl+Shift+N`  | [Nouvelle fenêtre](tabs-and-panes.md#fenêtres) |
+| `F11`           | [Plein écran](tabs-and-panes.md#fenêtres), ou retour |
+| `Ctrl+Alt+U`    | [Rouvrir l'onglet ou le panneau fermé](tabs-and-panes.md#rouvrir-les-onglets-et-panneaux-fermés) |
 | `Ctrl+Shift+P`  | Palette de commandes       |
 | `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
 | `Ctrl+,`        | Onglet des paramètres      |
 | `Ctrl+Shift+F1` | [Panneau d'aide](getting-started.md#le-panneau-daide) |
+| `Ctrl+Shift+A`  | [Panneau de l'assistant](assistant.md#le-panneau), s'il est activé |
 | `Ctrl+Shift+?`  | [Aide-mémoire des raccourcis](#aide-mémoire) |
 | `Ctrl+Shift+Q`  | Quitter Graphene           |
+
+## Raccourcis macOS
+
+Sous macOS, les raccourcis `Cmd` remplacent ceux avec `Ctrl` : les touches `Ctrl` libérées vont au programme qui tourne dans le terminal. Dans `keybindings.toml`, ils s'écrivent avec `Cmd` (`Cmd+Shift+P`) ; vous pouvez y remettre les raccourcis `Ctrl`. `Cmd` désigne la touche Commande et `Alt` la touche Option. `Copy`, `Paste`, `Shift+Insert` et les touches de défilement sont conservés.
+
+| Touches | Action |
+|---|---|
+| `Cmd+C`, `Copy` | Copier la sélection dans le presse-papiers |
+| `Cmd+V`, `Shift+Insert`, `Paste` | Coller |
+| `Cmd+Shift+Space` | Étiqueter les cibles à l'écran ([hints](hints.md)) |
+| `Shift+PageUp` / `Shift+PageDown`, `Shift+Home` / `Shift+End` | Défiler d'une page, ou aller en haut / en bas de l'historique |
+| `Cmd+=` / `Cmd++`, `Cmd+-` / `Cmd+_` | Agrandir / réduire la police du pane actif |
+| `Cmd+0`, `Cmd+Shift+0` | Pane actif / tous les panes à la taille configurée |
+| `Cmd+Shift+Up` / `Cmd+Shift+Down` | Sélectionner le bloc de commande précédent / suivant |
+| `Cmd+Alt+C`, `Cmd+Alt+O` | Copier la commande / la sortie des blocs |
+| `Cmd+Alt+S` | Exporter les blocs |
+| `Cmd+Shift+Z`, `Cmd+Alt+Z` | Replier / déplier les blocs, ou tous les blocs terminés |
+| `Cmd+Shift+M`, `Cmd+Alt+B` | Marquer un bloc ; lister les blocs marqués |
+| `Cmd+Shift+Alt+Up` / `Cmd+Shift+Alt+Down` | Sélectionner le bloc marqué précédent / suivant |
+| `Cmd+Shift+J` | Vue structurée d'un bloc, ou son texte |
+| `Cmd+F` | Rechercher dans l'historique |
+| `Cmd+D`, `Cmd+Shift+D` | Diviser le pane, nouveau pane à droite / en dessous |
+| `Cmd+W`, `Cmd+Alt+W` | Fermer le pane / l'onglet |
+| `Cmd+Alt+Left` / `Right` / `Up` / `Down` | Donner le focus au pane dans cette direction |
+| `Ctrl+Cmd+Left` / `Right` / `Up` / `Down` | Redimensionner le pane vers cette direction |
+| `Cmd+]` / `Cmd+[` | Pane suivant / précédent |
+| `Cmd+Shift+Enter` | Zoomer le pane sur tout l'onglet, ou revenir |
+| `Cmd+Alt+I` | Diffuser la saisie à tous les panes de l'onglet, ou arrêter |
+| `Cmd+N` | Nouvelle fenêtre |
+| `Ctrl+Cmd+F` | Plein écran, ou retour |
+| `Cmd+Shift+T` | Rouvrir l'onglet ou le panneau fermé |
+| `Cmd+T` | Nouvel onglet |
+| `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+Tab` / `Ctrl+Shift+Tab` | Onglet suivant / précédent |
+| `Cmd+1` ... `Cmd+9` | Aller à l'onglet 1 à 9 |
+| `Cmd+Shift+P`, `Cmd+Shift+S` | Palette de commandes ; [snippets](snippets.md) |
+| `Cmd+,` | Onglet des paramètres |
+| `Cmd+Shift+F1`, `Cmd+?` | Panneau d'aide ; aide-mémoire des raccourcis |
+| `Cmd+Shift+A` | Panneau de l'assistant, s'il est activé |
+| `Cmd+Q` | Quitter Graphene |
+
+`Cmd+H` et `Cmd+Alt+H` appartiennent au menu d'application de macOS. L'entrée **Quit** de ce menu ferme la fenêtre comme son bouton de fermeture, avec la même [confirmation](tabs-and-panes.md#fermeture-et-confirmation) ; elle n'affiche pas de raccourci, `Cmd+Q` suivant vos raccourcis. `Cmd+1` à `Cmd+9` et `Cmd+0` utilisent la rangée des chiffres quelle que soit la disposition. Les [champs de texte](#champs-de-texte) et l'[éditeur de saisie](input-editor.md#raccourcis-sous-macos) utilisent les touches d'édition de macOS. À la souris, `Cmd` remplace `Ctrl` : `Cmd` + clic ouvre un lien là où un programme utilise la souris, ajoute ou retire un bloc de la sélection, ou un panneau de la diffusion, et `Cmd` + molette change la taille de police. `Alt` (Option) + glisser sélectionne un rectangle ; un `Alt` + clic sans glisser ne déplace pas le curseur du prompt. `Ctrl` avec la souris n'est plus une commande de Graphene.
+
+À l'écran (palette de commandes, menus, réglages, aide des touches, astuces et
+aide-mémoire), Graphene affiche ces raccourcis avec les symboles imprimés sur les claviers
+Mac, pour Contrôle, Option, Majuscule et Commande, dans cet ordre et sans `+`, et les
+flèches sous forme de signes. Le filtre de l'aide-mémoire accepte les deux formes : les
+symboles ou `Cmd+T`. `keybindings.toml` s'écrit toujours avec les noms (`Cmd+Shift+P`),
+jamais avec les symboles.
 
 ## Champs de texte
 
@@ -142,6 +197,15 @@ sélectionné dans le champ.
 - `Ctrl+C`, `Ctrl+X`, `Ctrl+V` et vos raccourcis de copie et de collage (`Ctrl+Shift+C`,
   `Ctrl+Shift+V`) copient, coupent et collent. Sans sélection, copier et couper laissent
   le presse-papiers tel quel.
+
+Sous macOS, les touches d'édition sont celles du système, et les touches `Ctrl` n'ont
+pas d'effet particulier :
+
+- `Cmd+A`, `Cmd+C`, `Cmd+X` et `Cmd+V` sélectionnent tout, copient, coupent et collent.
+- `Alt` (Option) avec `Left` / `Right` avance par mot, et avec `Backspace` / `Delete`
+  efface un mot.
+- `Cmd+Left` / `Cmd+Right` et `Cmd+Up` / `Cmd+Down` vont au début et à la fin.
+- `Shift` avec ces flèches sélectionne.
 
 ## Aide-mémoire
 
@@ -163,6 +227,8 @@ raccourci l'indique : lancez-la depuis la palette de commandes.
 
 `Ctrl+Shift+?` s'écrit `Ctrl+?` dans `keybindings.toml` et dans la palette de commandes :
 `Shift` sert à taper `?` (`Shift+/` en QWERTY, `Shift+,` en AZERTY).
+
+Sous macOS, l'aide-mémoire s'ouvre avec `Cmd+?`.
 
 ## Modifier les raccourcis
 
@@ -188,7 +254,7 @@ configuration](configuration.md#emplacement-des-fichiers) :
 [keybindings]
 "Ctrl+Alt+T" = "new_tab"        # adds a shortcut; Ctrl+Shift+T still works
 "Ctrl+Shift+W" = "none"         # removes a default shortcut
-"F11" = "toggle_zoom"
+"F12" = "toggle_zoom"
 ```
 
 Dans cet exemple, la première ligne ajoute un raccourci (`Ctrl+Shift+T` fonctionne
@@ -219,7 +285,7 @@ voir [Profils et layouts](profiles-and-layouts.md#raccourcis-palette-et-menu).
 Un raccourci est composé de zéro, un ou plusieurs modificateurs reliés par `+`, puis
 d'une touche :
 
-- **Modificateurs** : `Ctrl`, `Shift`, `Alt`, `Super`.
+- **Modificateurs** : `Ctrl`, `Shift`, `Alt`, `Super` (`Cmd` en est un autre nom : la touche Commande sous macOS).
 - **Touche** : un caractère (`T`, `5`, `,`, `+`), ou un nom de touche :
   `Left`, `Right`, `Up`, `Down`, `PageUp`, `PageDown`, `Home`, `End`, `Insert`,
   `Delete`, `Backspace`, `Tab`, `Enter`, `Escape`, `Space`, `F1` à `F24`, `Copy`,
@@ -232,7 +298,7 @@ Règles :
 - Pour un caractère autre qu'une lettre, `Shift` est ignoré, car votre disposition de
   clavier l'utilise déjà pour taper ce caractère : écrivez `"Ctrl++"`, pas
   `"Ctrl+Shift+="`.
-- `Alt` + un chiffre correspond à la rangée des chiffres quelle que soit la disposition
+- `Alt` ou `Cmd` (`Super`) + un chiffre correspond à la rangée des chiffres quelle que soit la disposition
   du clavier.
 - Avec une disposition sans lettres latines (cyrillique, grec...), un raccourci avec
   une lettre correspond à la touche où se trouve cette lettre sur un clavier américain.
@@ -369,6 +435,11 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `toggle_broadcast_all`                   | Diffuser la saisie à tous les panneaux de l'onglet, ou arrêter |
 | `equalise_panes`                         | Donner la même taille à tous les panneaux de l'onglet (pas de raccourci par défaut) |
 | `detach_pane`                            | Déplacer le panneau dans un nouvel onglet (pas de raccourci par défaut) |
+| `move_tab_to_new_window`                 | Déplacer l'onglet vers une nouvelle fenêtre (sans raccourci par défaut) |
+| `move_tab_to_window`                     | Déplacer l'onglet vers une autre fenêtre (sans raccourci par défaut) |
+| `new_window`                             | Ouvrir une autre fenêtre dans le dossier du panneau actif |
+| `toggle_fullscreen`                      | Remplir l'écran avec la fenêtre, ou revenir       |
+| `reopen_closed`                          | Rouvrir le dernier onglet ou panneau fermé |
 | `new_tab`, `close_tab`                   | Ouvrir / fermer un onglet                         |
 | `rename_tab`                             | Renommer l'onglet (pas de raccourci par défaut)   |
 | `next_tab`, `previous_tab`               | Parcourir les onglets                             |
@@ -377,6 +448,10 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `command_palette`                        | Ouvrir la palette de commandes                    |
 | `open_settings`                          | Afficher l'onglet des paramètres                  |
 | `toggle_help`                            | Ouvrir ou fermer le panneau d'aide                |
+| `toggle_assistant`                       | Ouvrir ou fermer l'assistant, s'il est activé     |
+| `assistant_explain`                      | Demander à l'assistant d'expliquer un bloc ou la sélection |
+| `assistant_fix`                          | Demander à l'assistant de corriger une commande en échec |
+| `assistant_suggest`                      | Demander une commande à l'assistant               |
 | `show_shortcuts`                         | Ouvrir ou fermer l'aide-mémoire des raccourcis    |
 | `show_welcome`                           | Ouvrir le panneau d'aide sur la page d'accueil |
 | `changelog`                              | Ouvrir le panneau d'aide sur le journal des versions, tout l'historique (sans raccourci par défaut) |

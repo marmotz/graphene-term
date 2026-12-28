@@ -4,6 +4,8 @@
 
 # Primi passi
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 ## Primo avvio
 
 Avvia **Graphene Term** dal menu delle applicazioni, oppure esegui `graphene` da un
@@ -214,6 +216,23 @@ qualunque siano il carattere e le impostazioni di `window`:
   l'avvio successivo (`window.startup_mode = "remember"`).
 - Il gestore delle finestre può comunque rifiutare la dimensione, uno a tasselli per
   esempio.
+
+## Come i programmi riconoscono Graphene
+
+Alcuni programmi si adattano al terminale in cui vengono eseguiti. Graphene imposta
+queste variabili nell’ambiente dei programmi di ogni riquadro:
+
+| Variabile              | Valore                                           |
+|------------------------|--------------------------------------------------|
+| `TERM_PROGRAM`         | `graphene`                                       |
+| `TERM_PROGRAM_VERSION` | La versione, come la mostra `graphene --version` |
+| `TERM`                 | `xterm-256color`                                 |
+| `COLORTERM`            | `truecolor`                                      |
+
+Un programma che non riceve queste variabili, ad esempio su una macchina remota
+raggiunta tramite SSH, può interrogare il terminale stesso con la richiesta XTVERSION
+(`CSI > q`). Graphene risponde con il proprio nome e la propria versione,
+`graphene(<version>)`. In un riquadro tmux risponde tmux.
 
 ## Prossimi passi
 

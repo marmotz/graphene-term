@@ -1,0 +1,770 @@
+use super::*;
+use crate::config::{AiAuth, AiProviderType};
+use crate::help::shortcuts::{FixedGroup, SheetKey};
+use crate::help::tips::Tip;
+use crate::i18n::{ActionMsg, DurationMsg, SettingsMsg, TerminalMsg};
+use crate::input::Action;
+use crate::theme::ColorGroup;
+use crate::timeline::export::Format;
+use crate::update::changelog::ChangeType;
+
+const DIRECTIONS: [Direction; 4] = [
+    Direction::Left,
+    Direction::Right,
+    Direction::Up,
+    Direction::Down,
+];
+const TARGETS: [CloseTarget; 5] = [
+    CloseTarget::Pane,
+    CloseTarget::Tab,
+    CloseTarget::Window,
+    CloseTarget::QuickTerminal,
+    CloseTarget::Restart,
+];
+
+/// Index of the variant, through an exhaustive match: a new variant fails to compile
+/// here until it gets an index, and `all_messages` must then cover it. The indexes
+/// only have to differ from one another. The messages of a domain are covered by the
+/// tests of its module.
+fn variant_index(msg: &Msg) -> usize {
+    match msg {
+        Msg::Action(_) => 0,
+        Msg::Assistant(_) => 1,
+        Msg::Duration(_) => 5,
+        Msg::Error(_) => 2,
+        Msg::Settings(_) => 3,
+        Msg::Terminal(_) => 4,
+    }
+}
+const VARIANT_COUNT: usize = 6;
+
+/// Every variant, with every value of its enum fields.
+fn all_messages() -> Vec<Msg> {
+    let mut messages = Vec::new();
+    messages.extend(actions::tests::all_messages().into_iter().map(Msg::Action));
+    messages.extend(
+        assistant::tests::all_messages()
+            .into_iter()
+            .map(Msg::Assistant),
+    );
+    messages.extend(format::tests::all_messages().into_iter().map(Msg::Duration));
+    messages.extend(errors::tests::all_messages().into_iter().map(Msg::Error));
+    messages.extend(
+        settings::tests::all_messages()
+            .into_iter()
+            .map(Msg::Settings),
+    );
+    messages.extend(
+        terminal::tests::all_messages()
+            .into_iter()
+            .map(Msg::Terminal),
+    );
+    messages
+}
+
+#[test]
+fn all_messages_covers_every_variant() {
+    let covered: std::collections::BTreeSet<usize> =
+        all_messages().iter().map(variant_index).collect();
+    assert_eq!(
+        covered.len(),
+        VARIANT_COUNT,
+        "covered variants: {covered:?}"
+    );
+}
+
+#[test]
+fn every_message_has_a_text_in_every_language() {
+    for lang in LANGS {
+        for msg in all_messages() {
+            assert!(!text(lang, &msg).trim().is_empty(), "{lang:?} {msg:?}");
+        }
+    }
+}
+
+/// Identifiers of the messages defined in the Fluent file of `lang`.
+fn message_ids(lang: Lang) -> Vec<&'static str> {
+    let resource = fluent_syntax::parser::parse(lang.source())
+        .unwrap_or_else(|(_, errors)| panic!("{lang:?}: {errors:?}"));
+    resource
+        .body
+        .into_iter()
+        .filter_map(|entry| match entry {
+            fluent_syntax::ast::Entry::Message(message) => Some(message.id.name),
+            _ => None,
+        })
+        .collect()
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct SelectorSchema {
+    selector: String,
+    keys: Vec<String>,
+    default: String,
+}
+
+/// Cardinal plural categories of each supported locale; update when adding a locale.
+fn plural_categories(lang: Lang) -> &'static [&'static str] {
+    match lang {
+        Lang::EnUs | Lang::EnGb | Lang::Fr | Lang::FrCa | Lang::Es | Lang::De | Lang::It => {
+            &["one", "other"]
+        }
+    }
+}
+
+fn is_plural_selector(schema: &SelectorSchema) -> bool {
+    matches!(schema.selector.as_str(), "$count" | "$more" | "$rows")
+}
+
+fn expected_selector_schema(lang: Lang, schema: &SelectorSchema) -> SelectorSchema {
+    if !is_plural_selector(schema) {
+        return schema.clone();
+    }
+    SelectorSchema {
+        selector: schema.selector.clone(),
+        keys: plural_categories(lang)
+            .iter()
+            .map(|key| (*key).to_owned())
+            .collect(),
+        default: "other".into(),
+    }
+}
+
+/// Selector keys of every message in a Fluent source, including nested selectors.
+fn selector_schemas(source: &str) -> std::collections::BTreeMap<String, Vec<SelectorSchema>> {
+    use fluent_syntax::ast::{
+        Entry, Expression, InlineExpression, Pattern, PatternElement, VariantKey,
+    };
+
+    fn inline_expression(expression: &InlineExpression<&str>, selectors: &mut Vec<SelectorSchema>) {
+        if let InlineExpression::Placeable { expression } = expression {
+            expression_selectors(expression, selectors);
+        }
+    }
+
+    fn expression_selectors(expression: &Expression<&str>, selectors: &mut Vec<SelectorSchema>) {
+        match expression {
+            Expression::Select { selector, variants } => {
+                let selector_name = match selector {
+                    InlineExpression::VariableReference { id } => {
+                        format!("${}", id.name)
+                    }
+                    _ => format!("{selector:?}"),
+                };
+                let mut keys: Vec<_> = variants
+                    .iter()
+                    .map(|variant| {
+                        let key = match &variant.key {
+                            VariantKey::Identifier { name } => name.to_string(),
+                            VariantKey::NumberLiteral { value } => format!("={value}"),
+                        };
+                        (key, variant.default)
+                    })
+                    .collect();
+                keys.sort_by(|left, right| left.0.cmp(&right.0));
+                let default = keys
+                    .iter()
+                    .find(|(_, is_default)| *is_default)
+                    .map(|(key, _)| key.clone())
+                    .expect("every selector has a default variant");
+                selectors.push(SelectorSchema {
+                    selector: selector_name,
+                    keys: keys.into_iter().map(|(key, _)| key).collect(),
+                    default,
+                });
+                inline_expression(selector, selectors);
+                for variant in variants {
+                    pattern_selectors(&variant.value, selectors);
+                }
+            }
+            Expression::Inline(expression) => inline_expression(expression, selectors),
+        }
+    }
+
+    fn pattern_selectors(pattern: &Pattern<&str>, selectors: &mut Vec<SelectorSchema>) {
+        for element in &pattern.elements {
+            if let PatternElement::Placeable { expression } = element {
+                expression_selectors(expression, selectors);
+            }
+        }
+    }
+
+    let resource = fluent_syntax::parser::parse(source).expect("valid Fluent source");
+    let mut result = std::collections::BTreeMap::new();
+    for entry in resource.body {
+        let Entry::Message(message) = entry else {
+            continue;
+        };
+        let mut selectors = Vec::new();
+        if let Some(value) = &message.value {
+            pattern_selectors(value, &mut selectors);
+        }
+        for attribute in &message.attributes {
+            pattern_selectors(&attribute.value, &mut selectors);
+        }
+        selectors.sort();
+        if !selectors.is_empty() {
+            result.insert(message.id.name.to_owned(), selectors);
+        }
+    }
+    result
+}
+
+#[test]
+fn every_translation_keeps_its_parent_selector_keys() {
+    for lang in LANGS {
+        let parent = lang.parent().unwrap_or(Lang::EnUs);
+        let parent_selectors = selector_schemas(parent.source());
+        let local_selectors = selector_schemas(lang.source());
+        let local_ids: std::collections::BTreeSet<_> = message_ids(lang).into_iter().collect();
+        let expected: std::collections::BTreeMap<_, _> = parent_selectors
+            .iter()
+            .map(|(id, schemas)| {
+                (
+                    id.clone(),
+                    schemas
+                        .iter()
+                        .map(|schema| expected_selector_schema(lang, schema))
+                        .collect::<Vec<_>>(),
+                )
+            })
+            .collect();
+        let local_only: Vec<_> = local_selectors
+            .keys()
+            .filter(|id| !parent_selectors.contains_key(*id))
+            .map(String::as_str)
+            .collect();
+        let expected_local_only: &[&str] = match lang {
+            // These languages pluralize a message that is a plain string in en-US.
+            Lang::Fr | Lang::De | Lang::It => &["more-config-errors"],
+            Lang::EnUs | Lang::EnGb | Lang::FrCa | Lang::Es => &[],
+        };
+        assert_eq!(local_only, expected_local_only, "{lang:?}");
+
+        for (id, expected) in &expected {
+            // A regional variant may omit a whole message and inherit it.
+            if !local_ids.contains(id.as_str()) {
+                continue;
+            }
+            assert_eq!(
+                local_selectors.get(id),
+                Some(expected),
+                "{lang:?} changes the selector keys of {id} from {parent:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn localized_plural_selector_keeps_both_forms() {
+    for lang in [Lang::Fr, Lang::De, Lang::It] {
+        let selectors = selector_schemas(lang.source());
+        let expected = vec![SelectorSchema {
+            selector: "$more".into(),
+            keys: plural_categories(lang)
+                .iter()
+                .map(|key| (*key).to_owned())
+                .collect(),
+            default: "other".into(),
+        }];
+        assert_eq!(
+            selectors.get("more-config-errors"),
+            Some(&expected),
+            "{lang:?}"
+        );
+    }
+    // The reference and Spanish use wording that does not need a plural selector.
+    for lang in [Lang::EnUs, Lang::EnGb, Lang::FrCa, Lang::Es] {
+        let selectors = selector_schemas(lang.source());
+        assert!(!selectors.contains_key("more-config-errors"), "{lang:?}");
+    }
+}
+
+#[test]
+fn every_message_is_in_the_file_of_every_base_language_and_formats_without_error() {
+    for lang in LANGS.into_iter().filter(|lang| lang.parent().is_none()) {
+        // A bundle of this file alone: a message missing from it is not hidden by
+        // the bundle of another language.
+        let bundle = bundle(lang);
+        for msg in all_messages() {
+            let (id, args) = fluent(&msg);
+            let (text, errors) = format(&bundle, id, &args)
+                .unwrap_or_else(|| panic!("{id} missing from i18n/{}.ftl", lang.tag()));
+            assert!(errors.is_empty(), "{lang:?} {msg:?}: {errors:?}");
+            assert!(!text.trim().is_empty(), "{lang:?} {msg:?}");
+        }
+    }
+}
+
+#[test]
+fn no_file_defines_an_identifier_unknown_to_the_reference() {
+    let reference = message_ids(Lang::EnUs);
+    for lang in LANGS {
+        for id in message_ids(lang) {
+            assert!(
+                reference.contains(&id),
+                "{id} of {lang:?} is not in en-US.ftl"
+            );
+        }
+    }
+}
+
+#[test]
+fn every_identifier_of_the_reference_is_used_by_a_message() {
+    let used: Vec<_> = all_messages().iter().map(|msg| fluent(msg).0).collect();
+    for id in message_ids(Lang::EnUs) {
+        assert!(used.contains(&id), "{id} of en-US.ftl has no Msg");
+    }
+}
+
+#[test]
+fn every_language_name_is_used_and_no_language_file_redefines_one() {
+    let resource = fluent_syntax::parser::parse(LANGUAGE_NAMES).expect("parses");
+    let names: Vec<_> = resource
+        .body
+        .into_iter()
+        .filter_map(|entry| match entry {
+            fluent_syntax::ast::Entry::Message(message) => Some(message.id.name),
+            _ => None,
+        })
+        .collect();
+    let named: Vec<_> = LANGS.map(language_id).to_vec();
+    assert_eq!(names, named);
+    for lang in LANGS {
+        for id in message_ids(lang) {
+            assert!(!names.contains(&id), "{id} of {lang:?} is a language name");
+        }
+    }
+}
+
+#[test]
+fn every_file_starts_with_its_review_status() {
+    for lang in LANGS {
+        let first = lang.source().lines().next();
+        assert!(
+            matches!(
+                first,
+                Some("## Status: reviewed") | Some("## Status: unreviewed")
+            ),
+            "{lang:?}: {first:?}"
+        );
+    }
+}
+
+#[test]
+fn every_message_of_a_variant_formats_without_error_and_differs_from_its_parent() {
+    for lang in LANGS {
+        let Some(parent) = lang.parent() else {
+            continue;
+        };
+        let bundle = bundle(lang);
+        let ids = message_ids(lang);
+        assert!(!ids.is_empty(), "{lang:?} defines no message");
+        for msg in all_messages() {
+            let (id, args) = fluent(&msg);
+            if !ids.contains(&id) {
+                continue;
+            }
+            let (_, errors) = format(&bundle, id, &args).expect("defined");
+            assert!(errors.is_empty(), "{lang:?} {msg:?}: {errors:?}");
+        }
+        // A variant only keeps its differences: the rest falls back.
+        for id in &ids {
+            let differs = all_messages()
+                .iter()
+                .filter(|msg| fluent(msg).0 == *id)
+                .any(|msg| text(lang, msg) != text(parent, msg));
+            assert!(differs, "{id} of {lang:?} is the same as in {parent:?}");
+        }
+    }
+}
+
+#[test]
+fn a_text_missing_from_a_variant_falls_back_to_its_parent() {
+    assert_eq!(
+        text(Lang::EnGb, &Msg::Action(ActionMsg::Copy)),
+        text(Lang::EnUs, &Msg::Action(ActionMsg::Copy))
+    );
+    assert_eq!(
+        text(Lang::FrCa, &Msg::Action(ActionMsg::Copy)),
+        text(Lang::Fr, &Msg::Action(ActionMsg::Copy))
+    );
+    assert_eq!(
+        text(Lang::FrCa, &Msg::Action(ActionMsg::CloseTab)),
+        "Fermer l'onglet"
+    );
+    // The variant's own texts win over the parent's.
+    assert_eq!(
+        text(Lang::EnGb, &Msg::Settings(SettingsMsg::KeepTextColor)),
+        "Keep the text colour"
+    );
+    assert_eq!(
+        text(
+            Lang::FrCa,
+            &Msg::Terminal(TerminalMsg::ConfirmCloseTitle(CloseTarget::Pane))
+        ),
+        "Fermer ce panneau?"
+    );
+}
+
+#[test]
+fn a_language_falls_back_to_its_parent_then_to_english() {
+    let chain = |lang: Lang| lang.fallbacks().collect::<Vec<_>>();
+    assert_eq!(chain(Lang::EnUs), [Lang::EnUs]);
+    assert_eq!(chain(Lang::EnGb), [Lang::EnGb, Lang::EnUs]);
+    assert_eq!(chain(Lang::Fr), [Lang::Fr, Lang::EnUs]);
+    assert_eq!(chain(Lang::FrCa), [Lang::FrCa, Lang::Fr, Lang::EnUs]);
+}
+
+#[test]
+fn languages_are_listed_in_their_order_with_their_tag() {
+    for (i, lang) in LANGS.into_iter().enumerate() {
+        assert_eq!(lang as usize, i, "{lang:?}");
+    }
+    let tags: Vec<_> = LANGS.map(Lang::tag).to_vec();
+    assert_eq!(tags, ["en-US", "en-GB", "fr", "fr-CA", "es", "de", "it"]);
+}
+
+#[test]
+fn every_selector_value_has_its_own_text() {
+    // A selector key missing from a file falls back to the default variant
+    // silently: distinct texts show that each value has its own.
+    let mut groups: Vec<Vec<Msg>> = vec![
+        errors::tests::reasons()
+            .into_iter()
+            .map(|reason| {
+                Msg::Error(ErrorMsg::Config(ConfigMsg::InvalidValue {
+                    path: "a".into(),
+                    reason,
+                }))
+            })
+            .collect(),
+        DIRECTIONS
+            .map(|v| Msg::Action(ActionMsg::FocusPane(v)))
+            .to_vec(),
+        DIRECTIONS
+            .map(|v| Msg::Action(ActionMsg::ResizePane(v)))
+            .to_vec(),
+        TARGETS
+            .map(|v| Msg::Terminal(TerminalMsg::ConfirmCloseTitle(v)))
+            .to_vec(),
+        SidebarGroup::ALL
+            .map(|value| Msg::Settings(SettingsMsg::SidebarGroup(value)))
+            .to_vec(),
+        SettingsGroup::ALL
+            .map(|value| Msg::Settings(SettingsMsg::SettingsGroup(value)))
+            .to_vec(),
+        SettingsField::ALL
+            .map(|value| Msg::Settings(SettingsMsg::Field(value)))
+            .to_vec(),
+        SettingsField::ALL
+            .map(|value| Msg::Settings(SettingsMsg::FieldHint(value)))
+            .to_vec(),
+        ColorGroup::ALL
+            .map(|value| Msg::Settings(SettingsMsg::ThemeColorGroup(value)))
+            .to_vec(),
+        ActionGroup::ALL
+            .map(|v| Msg::Action(ActionMsg::ActionGroup(v)))
+            .to_vec(),
+        ActionGroup::ALL
+            .map(|group| Msg::Settings(SettingsMsg::ActionGroupCount { group, count: 1 }))
+            .to_vec(),
+        FixedGroup::ALL
+            .map(|v| Msg::Terminal(TerminalMsg::HelpSheetGroup(v)))
+            .to_vec(),
+        SheetKey::ALL
+            .map(|v| Msg::Terminal(TerminalMsg::HelpSheetKey(v)))
+            .to_vec(),
+        Action::ALL
+            .map(|v| Msg::Action(ActionMsg::ActionDescription(v)))
+            .to_vec(),
+        Tip::ALL
+            .map(|v| Msg::Terminal(TerminalMsg::TipTitle(v)))
+            .to_vec(),
+        Tip::ALL
+            .map(|v| Msg::Terminal(TerminalMsg::TipText(v)))
+            .to_vec(),
+        ChangeType::ALL
+            .map(|v| Msg::Terminal(TerminalMsg::ChangeGroup(v)))
+            .to_vec(),
+        SnippetLabel::ALL
+            .map(|value| Msg::Settings(SettingsMsg::SnippetLabel(value)))
+            .to_vec(),
+        SnippetHint::ALL
+            .map(|value| Msg::Settings(SettingsMsg::SnippetHint(value)))
+            .to_vec(),
+        [NameError::Empty, NameError::Invalid, NameError::Taken]
+            .map(|value| Msg::Settings(SettingsMsg::ThemeNameError(value)))
+            .to_vec(),
+        [Exit::Code(1), Exit::Signal(1), Exit::Unknown]
+            .map(|v| Msg::Terminal(TerminalMsg::ProgramExited(v)))
+            .to_vec(),
+    ];
+    groups.extend(settings::tests::choice_lists().into_iter().map(|choices| {
+        choices
+            .into_iter()
+            .map(|value| Msg::Settings(SettingsMsg::Choice(value)))
+            .collect()
+    }));
+    for lang in LANGS {
+        for group in &groups {
+            let mut texts: Vec<_> = group.iter().map(|msg| text(lang, msg)).collect();
+            texts.sort();
+            texts.dedup();
+            assert_eq!(texts.len(), group.len(), "{lang:?} {group:?}");
+        }
+    }
+}
+
+#[test]
+fn the_heading_of_an_action_group_shows_its_name_and_its_count() {
+    let heading = |lang, count| {
+        text(
+            lang,
+            &Msg::Settings(SettingsMsg::ActionGroupCount {
+                group: ActionGroup::Tabs,
+                count,
+            }),
+        )
+    };
+    assert_eq!(heading(Lang::EnUs, 8), "Tabs (8)");
+    assert_eq!(heading(Lang::Fr, 0), "Onglets (0)");
+    assert_eq!(
+        text(
+            Lang::Fr,
+            &Msg::Action(ActionMsg::ActionGroup(ActionGroup::Scroll))
+        ),
+        "Défilement et recherche"
+    );
+}
+
+#[test]
+fn texts_differ_between_languages() {
+    // Names that are the same in every language.
+    let same = [
+        Msg::Action(ActionMsg::SecretGraphene),
+        Msg::Settings(SettingsMsg::TriggerRegex),
+        Msg::Terminal(TerminalMsg::ExportFormat(Format::Markdown)),
+        Msg::Terminal(TerminalMsg::ExportFormat(Format::Html)),
+        Msg::Settings(SettingsMsg::Section(SettingsSection::Notifications)),
+        Msg::Settings(SettingsMsg::Section(SettingsSection::Triggers)),
+        Msg::Settings(SettingsMsg::Section(SettingsSection::QuickTerminal)),
+        Msg::Settings(SettingsMsg::Section(SettingsSection::Snippets)),
+        Msg::Settings(SettingsMsg::Section(SettingsSection::Ssh)),
+        Msg::Settings(SettingsMsg::Section(SettingsSection::Layouts)),
+        Msg::Settings(SettingsMsg::SidebarGroup(SidebarGroup::Terminal)),
+        Msg::Settings(SettingsMsg::SidebarGroup(SidebarGroup::Sessions)),
+        Msg::Settings(SettingsMsg::SidebarGroup(SidebarGroup::Application)),
+        Msg::Settings(SettingsMsg::OpenRuleExtensions),
+        Msg::Settings(SettingsMsg::SettingsGroup(SettingsGroup::LayoutList)),
+        Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::Shell)),
+        Msg::Settings(SettingsMsg::SnippetLabel(SnippetLabel::Description)),
+        Msg::Settings(SettingsMsg::SnippetLabel(SnippetLabel::Url)),
+        Msg::Settings(SettingsMsg::SnippetLabel(SnippetLabel::Mail)),
+        Msg::Settings(SettingsMsg::Field(SettingsField::FontLigatures)),
+        Msg::Settings(SettingsMsg::Section(SettingsSection::Hints)),
+        Msg::Action(ActionMsg::ActionGroup(ActionGroup::Application)),
+        Msg::Terminal(TerminalMsg::TipViaPalette),
+        Msg::Action(ActionMsg::ToggleAssistant),
+        Msg::Assistant(AssistantMsg::Explain),
+        Msg::Assistant(AssistantMsg::Fix),
+        Msg::Assistant(AssistantMsg::Suggest),
+        Msg::Assistant(AssistantMsg::AskAbout),
+        Msg::Assistant(AssistantMsg::Title),
+        Msg::Assistant(AssistantMsg::Local),
+        Msg::Settings(SettingsMsg::AiSettings(AiText::Type)),
+        Msg::Settings(SettingsMsg::AiSettings(AiText::HeaderSecret)),
+        // Product names.
+        Msg::Settings(SettingsMsg::Choice(ChoiceMsg::AiProviderType(
+            AiProviderType::ClaudeCode,
+        ))),
+        Msg::Settings(SettingsMsg::Choice(ChoiceMsg::AiProviderType(
+            AiProviderType::Codex,
+        ))),
+        // HTTP header names.
+        Msg::Settings(SettingsMsg::Choice(ChoiceMsg::AiAuth(AiAuth::Bearer))),
+        Msg::Settings(SettingsMsg::Choice(ChoiceMsg::AiAuth(AiAuth::XApiKey))),
+        Msg::Action(ActionMsg::LayoutTag),
+        Msg::Settings(SettingsMsg::ModesTitle),
+        Msg::Action(ActionMsg::SnippetGlobal),
+        Msg::Settings(SettingsMsg::ProfileEditor(ProfileMsg::Points)),
+        Msg::Settings(SettingsMsg::ActionGroupCount {
+            group: ActionGroup::Application,
+            count: 8,
+        }),
+        // Unit symbols, and numbers too small to be grouped.
+        Msg::Duration(DurationMsg::Seconds { s: 42 }),
+        Msg::Duration(DurationMsg::Minutes { min: 2, s: 13 }),
+        Msg::Duration(DurationMsg::Hours { h: 1, min: 5 }),
+    ];
+    // Language names, written in the language they name.
+    let named = |msg: &Msg| matches!(msg, Msg::Settings(SettingsMsg::Choice(ChoiceMsg::Language(language))) if language.lang().is_some());
+    for msg in all_messages()
+        .into_iter()
+        .filter(|msg| !same.contains(msg) && !named(msg))
+    {
+        assert_ne!(text(Lang::EnUs, &msg), text(Lang::Fr, &msg), "{msg:?}");
+    }
+}
+
+#[test]
+fn user_content_is_shown_as_is() {
+    for content in ["~/src", "  vim  ", "Ctrl+C", "", "été 🌞", "{ $tab }"] {
+        let text = UiText::user(content);
+        assert_eq!(text, content);
+        assert_eq!(text.as_str(), content);
+        assert_eq!(text.to_string(), content);
+        assert_eq!(String::from(text), content);
+    }
+    assert_eq!(UiText::user(String::from("Dark")), "Dark");
+    assert_eq!(UiText::symbol("×"), "×");
+}
+
+#[test]
+fn a_text_after_user_content_keeps_both() {
+    let message = text(Lang::Fr, &Msg::Terminal(TerminalMsg::Bell));
+    assert_eq!(
+        message.clone().after("config.toml:12: "),
+        format!("config.toml:12: {message}")
+    );
+    assert_eq!(UiText::user("b").after(""), "b");
+}
+
+#[test]
+fn messages_with_values_include_them() {
+    assert_eq!(
+        text(Lang::EnUs, &Msg::Action(ActionMsg::GoToTab { tab: 4 })),
+        "Go to tab 4"
+    );
+    let used = |action: &str| {
+        Msg::Settings(SettingsMsg::AlreadyUsedBy {
+            shortcut: "Ctrl+T".into(),
+            action: action.into(),
+        })
+    };
+    assert_eq!(
+        text(Lang::EnUs, &used("New tab")),
+        "Ctrl+T: Already used by New tab"
+    );
+    assert_eq!(
+        text(Lang::Fr, &used("Nouvel onglet")),
+        "Ctrl+T : Déjà utilisé par Nouvel onglet"
+    );
+    assert_eq!(
+        text(
+            Lang::Fr,
+            &Msg::Action(ActionMsg::PaneEntry {
+                tab: 2,
+                pane: 3,
+                title: "vim".into()
+            })
+        ),
+        "Onglet 2 > panneau 3 : vim"
+    );
+}
+
+#[test]
+fn detect_takes_the_language_before_territory_and_encoding() {
+    assert_eq!(Lang::from_locale(None, None, Some("fr_FR.UTF-8")), Lang::Fr);
+    assert_eq!(Lang::from_locale(None, None, Some("fr")), Lang::Fr);
+    assert_eq!(Lang::from_locale(None, None, Some("fr.UTF-8")), Lang::Fr);
+    assert_eq!(Lang::from_locale(None, None, Some("fr_BE@euro")), Lang::Fr);
+    assert_eq!(
+        Lang::from_locale(None, None, Some("en_US.UTF-8")),
+        Lang::EnUs
+    );
+}
+
+#[test]
+fn detect_reads_the_region_of_a_regional_variant() {
+    let detect = |locale| Lang::from_locale(None, None, Some(locale));
+    assert_eq!(detect("fr_CA.UTF-8"), Lang::FrCa);
+    assert_eq!(detect("fr-CA"), Lang::FrCa);
+    assert_eq!(detect("fr_ca"), Lang::FrCa);
+    assert_eq!(detect("fr_CA@euro"), Lang::FrCa);
+    assert_eq!(detect("en_GB"), Lang::EnGb);
+    assert_eq!(detect("en_GB.UTF-8"), Lang::EnGb);
+    // A region without a variant gives the base language.
+    assert_eq!(detect("fr_BE"), Lang::Fr);
+    assert_eq!(detect("en_AU"), Lang::EnUs);
+    // The region belongs to the language: `CA` alone is not French.
+    assert_eq!(detect("en_CA"), Lang::EnUs);
+    assert_eq!(detect("de_GB"), Lang::De);
+}
+
+#[test]
+fn detect_reads_spanish_german_and_italian_whatever_the_region() {
+    let detect = |locale| Lang::from_locale(None, None, Some(locale));
+    for (locale, lang) in [
+        ("es_ES.UTF-8", Lang::Es),
+        ("es_MX", Lang::Es),
+        ("es-419", Lang::Es),
+        ("ES", Lang::Es),
+        ("de_DE.UTF-8", Lang::De),
+        ("de_AT", Lang::De),
+        ("de-CH", Lang::De),
+        ("it_IT.UTF-8", Lang::It),
+        ("it_CH@euro", Lang::It),
+    ] {
+        assert_eq!(detect(locale), lang, "{locale}");
+    }
+    assert_eq!(
+        Lang::from_locale_or_system(None, None, None, Some("de-DE")),
+        Lang::De
+    );
+}
+
+#[test]
+fn detect_precedence_is_lc_all_then_lc_messages_then_lang() {
+    let fr = Some("fr_FR.UTF-8");
+    let de = Some("de_DE.UTF-8");
+    assert_eq!(Lang::from_locale(fr, de, de), Lang::Fr);
+    assert_eq!(Lang::from_locale(de, fr, fr), Lang::De);
+    assert_eq!(Lang::from_locale(None, fr, de), Lang::Fr);
+    assert_eq!(Lang::from_locale(None, de, fr), Lang::De);
+    assert_eq!(Lang::from_locale(None, None, fr), Lang::Fr);
+}
+
+#[test]
+fn detect_skips_empty_values() {
+    let fr = Some("fr_FR.UTF-8");
+    assert_eq!(Lang::from_locale(Some(""), Some(""), fr), Lang::Fr);
+    assert_eq!(Lang::from_locale(Some(""), fr, Some("en_US")), Lang::Fr);
+}
+
+#[test]
+fn detect_uses_the_system_language_without_locale_variables() {
+    assert_eq!(
+        Lang::from_locale_or_system(None, None, None, Some("fr-FR")),
+        Lang::Fr
+    );
+    assert_eq!(
+        Lang::from_locale_or_system(None, None, None, Some("fr")),
+        Lang::Fr
+    );
+    assert_eq!(
+        Lang::from_locale_or_system(Some(""), None, Some(""), Some("fr-CA")),
+        Lang::FrCa
+    );
+    assert_eq!(
+        Lang::from_locale_or_system(None, None, None, Some("en-US")),
+        Lang::EnUs
+    );
+    // A locale variable wins over the system language.
+    assert_eq!(
+        Lang::from_locale_or_system(None, None, Some("en_US.UTF-8"), Some("fr-FR")),
+        Lang::EnUs
+    );
+}
+
+#[test]
+fn detect_falls_back_to_english() {
+    assert_eq!(Lang::from_locale(None, None, None), Lang::EnUs);
+    assert_eq!(Lang::from_locale(Some(""), None, Some("")), Lang::EnUs);
+    assert_eq!(Lang::from_locale(None, None, Some("C")), Lang::EnUs);
+    assert_eq!(Lang::from_locale(None, None, Some("POSIX")), Lang::EnUs);
+    assert_eq!(
+        Lang::from_locale(None, None, Some("ja_JP.UTF-8")),
+        Lang::EnUs
+    );
+}

@@ -8,11 +8,13 @@ use winit::event::{Ime, KeyEvent};
 use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{Key, ModifiersState, NamedKey, PhysicalKey};
 
+use crate::assistant::Action as Asked;
 use crate::easter_eggs::honeycomb::Honeycomb;
 use crate::input::ime;
 use crate::input::keybindings::{Binding, Command};
 use crate::input::keyboard_protocol::{KeyInput, SentKeys};
 use crate::input::line_edit::{self, FieldKey, LineEdit};
+use crate::input::platform::{Platform, event_shortcut_key};
 use crate::input::{self, Action, Delivery, input_editor};
 use crate::platform::clipboard;
 use crate::renderer::chrome::context_menu::BlockTarget;
@@ -27,9 +29,11 @@ use crate::workspace::tree::Axis;
 use crate::renderer::chrome::dialog::{ReplaceLayout, SshModeRequest};
 
 use super::key_state::Routed;
+use super::tmux_actions::TmuxAction;
 use super::{Overlay, Session};
 
 impl Session {
+    #[expect(clippy::too_many_lines, reason = "one arm per action")]
     pub(super) fn run_action(&mut self, action: Action, event_loop: &ActiveEventLoop) {
         if let Some(pane) = self.workspace.active_pane() {
             let page = pane.page_lines();
@@ -42,6 +46,9 @@ impl Session {
             }
         }
         match action {
+            Action::NewWindow => self.new_window(),
+            Action::ToggleFullscreen => self.toggle_fullscreen(),
+            Action::ReopenClosed => self.reopen_closed(),
             Action::NewTab => self.new_tab(),
             Action::CloseTab => {
                 if let Some(target) = Target::tab(&self.workspace, self.workspace.active_index()) {
@@ -65,6 +72,10 @@ impl Session {
                 }
             }
             Action::ToggleHelp => self.toggle_help(event_loop),
+            Action::ToggleAssistant => self.toggle_assistant(event_loop),
+            Action::AssistantExplain => self.ask_about(event_loop, Asked::Explain, None),
+            Action::AssistantFix => self.ask_about(event_loop, Asked::Fix, None),
+            Action::AssistantSuggest => self.ask_about(event_loop, Asked::Suggest, None),
             Action::ShowShortcuts => self.toggle_shortcuts(event_loop),
             Action::ShowWelcome => self.show_welcome(event_loop),
             Action::Changelog => self.show_changelog(event_loop, None),
@@ -78,6 +89,10 @@ impl Session {
             }),
             Action::MoveTabLeft => self.change_tab(|workspace| workspace.move_active_tab(-1)),
             Action::MoveTabRight => self.change_tab(|workspace| workspace.move_active_tab(1)),
+            Action::MoveTabToNewWindow => {
+                self.move_tab_away(self.workspace.active_index(), None, None, event_loop);
+            }
+            Action::MoveTabToWindow => self.open_move_list(),
             Action::GoToTab(number) => {
                 let index = usize::from(number).saturating_sub(1);
                 self.change_tab(|workspace| workspace.select(index));
@@ -111,34 +126,19 @@ impl Session {
                     .resize_active(direction, RESIZE_STEP_CELLS, geometry)
                 {
                     self.relayout();
+                } else if let Some(size) = self.workspace.tmux_resize(direction, RESIZE_STEP_CELLS)
+                {
+                    self.act_on_tmux(size.pane, &TmuxAction::Resize(size));
                 }
             }
-            Action::ToggleZoom => {
-                if self.workspace.toggle_zoom() {
-                    self.relayout();
-                    self.update_pointer();
-                }
-            }
+            Action::ToggleZoom => self.toggle_zoom(),
             Action::ToggleBroadcastAll => {
                 if self.workspace.toggle_broadcast_all() {
                     self.window.request_redraw();
                 }
             }
-            Action::EqualisePanes => {
-                if self.workspace.equalise() {
-                    self.relayout();
-                    self.update_pointer();
-                }
-            }
-            Action::DetachPane => {
-                if let Some(id) = self.workspace.active_pane_id()
-                    && self.workspace.detach(id)
-                {
-                    self.relayout();
-                    self.refresh_title();
-                    self.update_pointer();
-                }
-            }
+            Action::EqualisePanes => self.equalise(),
+            Action::DetachPane => self.detach_active_pane(),
             Action::RenameTab => self.open_rename_tab(self.workspace.active_index()),
             Action::NameBookmark => {
                 if let Some(block) = self
@@ -172,6 +172,10 @@ impl Session {
         }
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "key handlers tried in priority order"
+    )]
     pub(super) fn key_press(&mut self, event: &KeyEvent, event_loop: &ActiveEventLoop) {
         // winit sends no key during a composition; one that comes anyway belongs to the
         // input method, not to the terminal.
@@ -184,14 +188,16 @@ impl Session {
             self.overlay,
             Some(Overlay::Palette { .. } | Overlay::Name(_) | Overlay::SnippetPopup(_))
         ) {
-            let action =
-                self.keybindings
-                    .action(&event.logical_key, event.physical_key, self.modifiers);
+            let key = event_shortcut_key(event, self.modifiers);
+            let action = self
+                .keybindings
+                .action(&key, event.physical_key, self.modifiers);
             let op = line_edit::classify(
-                &event.logical_key,
+                &key,
                 event.physical_key,
                 self.modifiers,
                 action,
+                self.keybindings.platform(),
             );
             if op != FieldKey::Edit {
                 self.overlay_field_key(op);
@@ -211,6 +217,14 @@ impl Session {
             Some(Overlay::SshMode(_)) => {
                 if let Some(answer) = SshModeRequest::key(&event.logical_key) {
                     self.answer_dialog(answer, event_loop);
+                }
+                return;
+            }
+            Some(Overlay::Guard(request)) => {
+                match request.key(&event.logical_key) {
+                    Some(answer) => self.answer_dialog(answer, event_loop),
+                    // The focus or the box may have changed.
+                    None => self.window.request_redraw(),
                 }
                 return;
             }
@@ -235,14 +249,19 @@ impl Session {
                 return;
             }
             Some(Overlay::SnippetPopup(fill)) => {
-                match fill.key(&event.logical_key, event.text.as_deref(), self.modifiers) {
+                match fill.key(
+                    &event.logical_key,
+                    event.text.as_deref(),
+                    self.modifiers,
+                    Platform::current(),
+                ) {
                     Some(outcome) => self.snippet_popup_outcome(outcome),
                     None => self.window.request_redraw(),
                 }
                 return;
             }
             Some(Overlay::Menu(_)) => {
-                if self.hint_menu.is_some() && self.hint_menu_key(event) {
+                if self.hints.menu.is_some() && self.hint_menu_key(event) {
                     return;
                 }
                 let Some(Overlay::Menu(menu)) = &mut self.overlay else {
@@ -305,9 +324,10 @@ impl Session {
         }
         let modifiers = self.modifiers;
         self.watch_konami(&event.logical_key, modifiers);
+        let key = event_shortcut_key(event, modifiers);
         let binding = self
             .keybindings
-            .binding(&event.logical_key, event.physical_key, modifiers)
+            .binding(&key, event.physical_key, modifiers)
             .cloned();
         let action = match &binding {
             Some(Binding::Action(action)) => Some(*action),
@@ -343,9 +363,10 @@ impl Session {
     /// Gives the key to the sequences and the modes. Returns whether they took it.
     fn route_key(&mut self, event: &KeyEvent, event_loop: &ActiveEventLoop) -> bool {
         let before = self.keys.clone();
+        let key = event_shortcut_key(event, self.modifiers);
         let routed = self.keys.route(
             &self.keybindings,
-            &event.logical_key,
+            &key,
             event.physical_key,
             self.modifiers,
             event.repeat,
@@ -412,23 +433,28 @@ impl Session {
     /// Runs a copy, cut, paste or select all on the field of the open palette, name
     /// box or snippet popup. A copy or cut without selection leaves the clipboard untouched.
     fn overlay_field_key(&mut self, op: FieldKey) {
-        let pasted = self.field_paste(op);
-        let mut copied = None;
-        let edit = |field: &mut LineEdit| {
-            let applied = field.apply(op, pasted.as_deref());
-            copied = applied.copied;
-            applied.changed
-        };
-        match &mut self.overlay {
+        self.apply_field_op(op, |session, edit| match &mut session.overlay {
             Some(Overlay::Palette { palette, .. }) => palette.edit(edit),
             Some(Overlay::Name(rename)) => rename.edit(edit),
             Some(Overlay::SnippetPopup(fill)) => {
                 fill.edit(edit);
             }
             _ => {}
-        }
-        self.set_clipboard(copied);
+        });
         self.window.request_redraw();
+    }
+
+    /// Runs a copy, cut, paste or select all with the clipboard: `run` gives the edit to
+    /// the field that has the keyboard. Returns what `run` returns.
+    fn apply_field_op<R>(
+        &mut self,
+        op: FieldKey,
+        run: impl FnOnce(&mut Self, &mut dyn FnMut(&mut LineEdit) -> bool) -> R,
+    ) -> R {
+        let pasted = self.field_paste(op);
+        let (result, copied) = run_field_op(op, pasted.as_deref(), |edit| run(self, edit));
+        self.set_clipboard(copied);
+        result
     }
 
     /// The clipboard text `op` pastes, `None` when it pastes nothing.
@@ -449,7 +475,7 @@ impl Session {
             Some(_) => return ImeTarget::Other,
             None => {}
         }
-        if self.settings_shown() {
+        if self.settings_shown() || self.assistant.panel.focused {
             return ImeTarget::Other;
         }
         match self.workspace.active_pane_id() {
@@ -549,7 +575,7 @@ impl Session {
     pub(super) fn set_ime_allowed(&mut self, allowed: bool) {
         self.ime_allowed = allowed;
         self.ime_area = None;
-        if !self.settings_shown() {
+        if !self.settings_shown() && !self.assistant.panel.focused {
             self.window.set_ime_allowed(allowed);
         }
         if !allowed {
@@ -591,6 +617,40 @@ impl Session {
         self.window.request_redraw();
     }
 
+    /// What a key means in the search bar or a filter of the active pane, whose field
+    /// has a selection or not. A launch shortcut runs here and gives `None`.
+    fn resolve_bar_key(&mut self, event: &KeyEvent, selection: bool) -> Option<BarKey> {
+        let modifiers = self.modifiers;
+        let key = event_shortcut_key(event, modifiers);
+        let binding = self
+            .keybindings
+            .binding(&key, event.physical_key, modifiers)
+            .cloned();
+        let action = match binding {
+            Some(Binding::Action(action)) => Some(action),
+            Some(Binding::Launch(launch)) => {
+                self.run_launch(launch);
+                return None;
+            }
+            None => None,
+        };
+        let context = BarContext {
+            selection,
+            single_pane: self
+                .workspace
+                .active_tab()
+                .is_none_or(|tab| tab.is_single()),
+            platform: self.keybindings.platform(),
+        };
+        Some(pane_search::bar_key(
+            &event.logical_key,
+            event.physical_key,
+            modifiers,
+            action,
+            context,
+        ))
+    }
+
     /// Handles a key while the search bar of the active pane has the keyboard: `Enter`
     /// and `Shift+Enter` go to the older and the more recent match, `Escape` closes the
     /// bar, the search, copy, cut, paste and select all keys act on the field, the
@@ -605,37 +665,16 @@ impl Session {
         if !self.workspace.pane(id).is_some_and(Pane::search_focused) {
             return false;
         }
+        let selection = self
+            .workspace
+            .pane(id)
+            .and_then(|pane| pane.search.as_ref())
+            .is_some_and(|search| search.field.selection().is_some());
+        let Some(bar) = self.resolve_bar_key(event, selection) else {
+            return true;
+        };
         let modifiers = self.modifiers;
-        let binding = self
-            .keybindings
-            .binding(&event.logical_key, event.physical_key, modifiers)
-            .cloned();
-        let action = match binding {
-            Some(Binding::Action(action)) => Some(action),
-            Some(Binding::Launch(launch)) => {
-                self.run_launch(launch);
-                return true;
-            }
-            None => None,
-        };
-        let context = BarContext {
-            selection: self
-                .workspace
-                .pane(id)
-                .and_then(|pane| pane.search.as_ref())
-                .is_some_and(|search| search.field.selection().is_some()),
-            single_pane: self
-                .workspace
-                .active_tab()
-                .is_none_or(|tab| tab.is_single()),
-        };
-        let bar = pane_search::bar_key(
-            &event.logical_key,
-            event.physical_key,
-            modifiers,
-            action,
-            context,
-        );
+        let platform = self.keybindings.platform();
         let changed = match bar {
             BarKey::Close => {
                 self.with_pane(id, Pane::close_search);
@@ -656,22 +695,19 @@ impl Session {
                 false
             }
             BarKey::Field(op) => {
-                let pasted = self.field_paste(op);
-                let mut copied = None;
-                let changed = self.edit_search(id, |field| {
-                    let applied = field.apply(op, pasted.as_deref());
-                    copied = applied.copied;
-                    applied.changed
-                });
-                self.set_clipboard(copied);
-                changed
+                self.apply_field_op(op, |session, edit| session.edit_search(id, edit))
             }
             BarKey::Shortcut(action) => {
                 self.run_action(action, event_loop);
                 false
             }
             BarKey::Edit => self.edit_search(id, |field| {
-                field.key(&event.logical_key, event.text.as_deref(), modifiers)
+                field.key(
+                    &event.logical_key,
+                    event.text.as_deref(),
+                    modifiers,
+                    platform,
+                )
             }),
         };
         if changed {
@@ -696,33 +732,11 @@ impl Session {
             return false;
         };
         let selection = pane.filter_has_selection();
+        let Some(bar) = self.resolve_bar_key(event, selection) else {
+            return true;
+        };
         let modifiers = self.modifiers;
-        let binding = self
-            .keybindings
-            .binding(&event.logical_key, event.physical_key, modifiers)
-            .cloned();
-        let action = match binding {
-            Some(Binding::Action(action)) => Some(action),
-            Some(Binding::Launch(launch)) => {
-                self.run_launch(launch);
-                return true;
-            }
-            None => None,
-        };
-        let context = BarContext {
-            selection,
-            single_pane: self
-                .workspace
-                .active_tab()
-                .is_none_or(|tab| tab.is_single()),
-        };
-        let bar = pane_search::bar_key(
-            &event.logical_key,
-            event.physical_key,
-            modifiers,
-            action,
-            context,
-        );
+        let platform = self.keybindings.platform();
         match filter_command(bar) {
             FilterCommand::Blur => {
                 self.with_pane(id, |pane| {
@@ -733,21 +747,17 @@ impl Session {
                 self.with_pane(id, |pane| pane.toggle_structured_view_of(block));
             }
             FilterCommand::Run(action) => self.run_action(action, event_loop),
-            FilterCommand::Field(op) => {
-                let pasted = self.field_paste(op);
-                let mut copied = None;
-                self.with_pane(id, |pane| {
-                    pane.edit_filter(|field| {
-                        let applied = field.apply(op, pasted.as_deref());
-                        copied = applied.copied;
-                        applied.changed
-                    });
-                });
-                self.set_clipboard(copied);
-            }
+            FilterCommand::Field(op) => self.apply_field_op(op, |session, edit| {
+                session.with_pane(id, |pane| pane.edit_filter(edit));
+            }),
             FilterCommand::Edit => self.with_pane(id, |pane| {
                 pane.edit_filter(|field| {
-                    field.key(&event.logical_key, event.text.as_deref(), modifiers)
+                    field.key(
+                        &event.logical_key,
+                        event.text.as_deref(),
+                        modifiers,
+                        platform,
+                    )
                 });
             }),
         }
@@ -820,6 +830,7 @@ impl Session {
         key_input: &KeyInput,
         is_shortcut: bool,
     ) -> Delivery {
+        let platform = self.keybindings.platform();
         let Some(pane) = self.workspace.pane_mut(id) else {
             return Delivery::Shortcut;
         };
@@ -830,6 +841,7 @@ impl Session {
             pane.mode(),
             pane.modify_other_keys(),
             is_shortcut,
+            platform,
         );
         match &delivery {
             Delivery::Editor(command) => {
@@ -886,6 +898,22 @@ impl Session {
             }
         }
     }
+}
+
+/// Applies `op`, pasting `pasted`, to the field `run` gives the edit to. Returns what
+/// `run` returns and the text the field copied.
+fn run_field_op<R>(
+    op: FieldKey,
+    pasted: Option<&str>,
+    run: impl FnOnce(&mut dyn FnMut(&mut LineEdit) -> bool) -> R,
+) -> (R, Option<String>) {
+    let mut copied = None;
+    let result = run(&mut |field| {
+        let applied = field.apply(op, pasted);
+        copied = applied.copied;
+        applied.changed
+    });
+    (result, copied)
 }
 
 /// What a key does in the filter of a view.
@@ -1013,16 +1041,25 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::ListBookmarks
         | Action::CreateTrigger
         | Action::NewTab
+        | Action::NewWindow
+        | Action::ToggleFullscreen
+        | Action::ReopenClosed
         | Action::CloseTab
         | Action::NextTab
         | Action::PreviousTab
         | Action::MoveTabLeft
         | Action::MoveTabRight
+        | Action::MoveTabToNewWindow
+        | Action::MoveTabToWindow
         | Action::GoToTab(_)
         | Action::CommandPalette
         | Action::Snippets
         | Action::OpenSettings
         | Action::ToggleHelp
+        | Action::ToggleAssistant
+        | Action::AssistantExplain
+        | Action::AssistantFix
+        | Action::AssistantSuggest
         | Action::ShowShortcuts
         | Action::ShowWelcome
         | Action::Changelog
@@ -1033,111 +1070,4 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::input::{self, Delivery};
-    use alacritty_terminal::term::TermMode;
-    use winit::keyboard::{KeyCode, ModifiersState};
-
-    const EVENTS: TermMode = TermMode::DISAMBIGUATE_ESC_CODES.union(TermMode::REPORT_EVENT_TYPES);
-    const ESCAPE: PhysicalKey = PhysicalKey::Code(KeyCode::Escape);
-
-    #[test]
-    fn the_filter_keeps_the_keys_until_escape_or_enter() {
-        for bar in [BarKey::Close, BarKey::Older, BarKey::Newer] {
-            assert_eq!(filter_command(bar), FilterCommand::Blur);
-        }
-        assert_eq!(filter_command(BarKey::Edit), FilterCommand::Edit);
-        assert_eq!(
-            filter_command(BarKey::Field(FieldKey::Paste)),
-            FilterCommand::Field(FieldKey::Paste)
-        );
-        assert_eq!(
-            filter_command(BarKey::SelectAll),
-            FilterCommand::Run(Action::OpenSearch)
-        );
-        assert_eq!(
-            filter_command(BarKey::Shortcut(Action::ToggleStructuredView)),
-            FilterCommand::CloseView
-        );
-        assert_eq!(
-            filter_command(BarKey::Shortcut(Action::NewTab)),
-            FilterCommand::Run(Action::NewTab)
-        );
-    }
-
-    /// What `deliver_key` notes for the press `delivery`: the key when it was written.
-    fn note(sent: &mut SentKeys, delivery: &Delivery, replaced: bool) {
-        if delivery.written(replaced).is_some() {
-            sent.press(ESCAPE, EVENTS);
-        }
-    }
-
-    #[test]
-    fn a_press_taken_by_a_shortcut_or_the_editor_owes_no_release() {
-        let mut press = KeyInput::new(Key::Named(NamedKey::Escape), None, ModifiersState::empty());
-        press.physical = ESCAPE;
-        let shortcut = input::resolve_key(&press, false, EVENTS, 0, true);
-        assert_eq!(shortcut, Delivery::Shortcut);
-        let mut sent = SentKeys::default();
-        note(&mut sent, &shortcut, false);
-        assert!(release_targets([(PaneId(1), &sent)], ESCAPE).is_empty());
-        // The same key typed reaches the program, and owes it its release.
-        let typed = input::resolve_key(&press, false, EVENTS, 0, false);
-        note(&mut sent, &typed, false);
-        assert_eq!(
-            release_targets([(PaneId(1), &sent)], ESCAPE),
-            vec![PaneId(1)]
-        );
-        // Typed over an input selection, it never reaches the program.
-        let mut replaced = SentKeys::default();
-        note(&mut replaced, &typed, true);
-        assert!(replaced.is_empty());
-    }
-
-    #[test]
-    fn a_release_goes_to_the_pane_that_got_the_press() {
-        // The press went to pane 1; the focus then moved to pane 2.
-        let mut first = SentKeys::default();
-        first.press(ESCAPE, EVENTS);
-        let second = SentKeys::default();
-        let panes = [(PaneId(1), &first), (PaneId(2), &second)];
-        assert_eq!(release_targets(panes, ESCAPE), vec![PaneId(1)]);
-        // A broadcast press owes its release to every pane that typed it.
-        let mut both = SentKeys::default();
-        both.press(ESCAPE, EVENTS);
-        let panes = [(PaneId(1), &first), (PaneId(2), &both)];
-        assert_eq!(release_targets(panes, ESCAPE), vec![PaneId(1), PaneId(2)]);
-    }
-
-    #[test]
-    fn losing_the_focus_owes_no_release() {
-        let mut sent = SentKeys::default();
-        sent.press(ESCAPE, EVENTS);
-        sent.clear();
-        assert!(release_targets([(PaneId(1), &sent)], ESCAPE).is_empty());
-    }
-
-    #[test]
-    fn any_key_but_a_modifier_alone_closes_a_waiting_pane() {
-        for key in [
-            Key::Character("a".into()),
-            Key::Character("C".into()),
-            Key::Named(NamedKey::Enter),
-            Key::Named(NamedKey::Escape),
-            Key::Named(NamedKey::Space),
-            Key::Named(NamedKey::F5),
-        ] {
-            assert!(closes_hold(&key), "{key:?}");
-        }
-        for key in [
-            NamedKey::Shift,
-            NamedKey::Control,
-            NamedKey::Alt,
-            NamedKey::Super,
-            NamedKey::CapsLock,
-        ] {
-            assert!(!closes_hold(&Key::Named(key)), "{key:?}");
-        }
-    }
-}
+mod tests;

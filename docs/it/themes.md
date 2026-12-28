@@ -8,6 +8,8 @@ Un tema fissa i colori del terminale (testo, sfondo, cursore, selezione, i 16 co
 ANSI) e dell'interfaccia di Graphene (barra delle schede, bordi dei riquadri, tavolozza
 dei comandi, avvisi).
 
+Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
+
 - [Scegliere un tema](#scegliere-un-tema)
 - [Temi integrati](#temi-integrati)
 - [Seguire la modalità chiara/scura del sistema](#seguire-la-modalità-chiarascura-del-sistema)
@@ -90,8 +92,8 @@ Il nome del file, senza `.toml`, è il nome del tema: `themes/my-theme.toml` si 
 - Un file di tema contiene solo i colori che cambia: ogni colore mancante viene da
   `graphene-night`.
 - Salvare il file del tema in uso lo applica subito.
-- Un colore non valido o una chiave sconosciuta vengono segnalati nell'avviso degli
-  errori e ignorati; un nome che non corrisponde ad alcun tema ripiega su
+- Un colore non valido o una chiave sconosciuta vengono segnalati nell'avviso e
+  ignorati; un nome che non corrisponde ad alcun tema ripiega su
   `graphene-night`.
 
 Per creare o cambiare un tema senza modificarne il file a mano, usa
@@ -165,7 +167,7 @@ white = "#f2f4f8"
 
 [ui]
 tab_bar_background = "#0f1115"
-tab_active_background = "#1c1f26"
+tab_active_background = "#2a2e38"
 tab_active_text = "#d7dae0"
 tab_inactive_text = "#7f8590"
 pane_border = "#2a2e37"

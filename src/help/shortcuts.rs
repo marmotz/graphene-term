@@ -8,6 +8,7 @@
 //! their own. The groups are folded when the page opens; a filter unfolds those where
 //! it finds a row.
 
+use crate::i18n::ActionMsg;
 use std::collections::BTreeSet;
 
 use egui::{
@@ -18,8 +19,9 @@ use std::sync::Arc;
 use super::search::fold;
 use super::theme::{self, BODY, Faces, RADIUS, SMALL, Theme};
 use super::{Side, chevron};
-use crate::i18n::{self, Lang, Msg};
-use crate::input::keybindings::Keybindings;
+use crate::i18n::{self, Lang, Msg, SettingsMsg, TerminalMsg};
+use crate::input::keybindings::{KeySequence, Keybindings, MAC_MODIFIER_SYMBOLS, Shortcut};
+use crate::input::platform::Platform;
 use crate::input::{Action, ActionGroup};
 use crate::renderer::egui_layer::search_box::search_box;
 
@@ -44,10 +46,10 @@ impl FixedGroup {
         }
     }
 
-    /// The keys of the group, each with what it does.
-    fn rows(self) -> &'static [(SheetKey, &'static [&'static str])] {
+    /// The keys of the group on `platform`, each with what it does.
+    fn rows(self, platform: Platform) -> &'static [(SheetKey, &'static [&'static str])] {
         match self {
-            FixedGroup::Prompt => PROMPT_KEYS,
+            FixedGroup::Prompt => prompt_keys(platform),
             FixedGroup::Palette => PALETTE_KEYS,
         }
     }
@@ -116,8 +118,15 @@ impl SheetKey {
     }
 }
 
-/// The keys of the input editor (`input::input_editor::editor_command`), each pair the
-/// two ways of one motion.
+/// The keys of the input editor (`input::input_editor::editor_command`) on `platform`,
+/// each pair the two ways of one motion.
+fn prompt_keys(platform: Platform) -> &'static [(SheetKey, &'static [&'static str])] {
+    match platform {
+        Platform::Linux => PROMPT_KEYS,
+        Platform::Mac => MAC_PROMPT_KEYS,
+    }
+}
+
 const PROMPT_KEYS: &[(SheetKey, &[&str])] = &[
     (SheetKey::Word, &["Ctrl+Left", "Ctrl+Right"]),
     (SheetKey::DeleteWord, &["Ctrl+Backspace", "Ctrl+Delete"]),
@@ -131,6 +140,23 @@ const PROMPT_KEYS: &[(SheetKey, &[&str])] = &[
         &["Ctrl+Shift+Left", "Ctrl+Shift+Right"],
     ),
     (SheetKey::SelectAll, &["Ctrl+A"]),
+    (SheetKey::NewLine, &["Shift+Enter"]),
+];
+
+/// [`PROMPT_KEYS`] on macOS. `Home` and `End`, with `Shift` or not, work too.
+const MAC_PROMPT_KEYS: &[(SheetKey, &[&str])] = &[
+    (SheetKey::Word, &["Alt+Left", "Alt+Right"]),
+    (SheetKey::DeleteWord, &["Alt+Backspace", "Alt+Delete"]),
+    (SheetKey::Line, &["Cmd+Left", "Cmd+Right"]),
+    (SheetKey::Buffer, &["Cmd+Up", "Cmd+Down"]),
+    (SheetKey::SelectChar, &["Shift+Left", "Shift+Right"]),
+    (SheetKey::SelectLine, &["Shift+Up", "Shift+Down"]),
+    (
+        SheetKey::SelectToLine,
+        &["Cmd+Shift+Left", "Cmd+Shift+Right"],
+    ),
+    (SheetKey::SelectWord, &["Alt+Shift+Left", "Alt+Shift+Right"]),
+    (SheetKey::SelectAll, &["Cmd+A"]),
     (SheetKey::NewLine, &["Shift+Enter"]),
 ];
 
@@ -159,21 +185,32 @@ pub enum Joiner {
     Pair,
 }
 
-/// A row of the cheat sheet: what it does and its shortcuts, as labels
-/// (`Ctrl+Shift+T`).
+/// A row of the cheat sheet: what it does and its shortcuts, as shown
+/// (`Ctrl+Shift+T`, `⇧⌘T` on macOS).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SheetRow {
     pub name: String,
     pub shortcuts: Vec<String>,
+    /// The same shortcuts as `keybindings.toml` writes them (`Cmd+Shift+T`), which the
+    /// filter finds too.
+    pub labels: Vec<String>,
     pub joiner: Joiner,
 }
 
 /// The groups of the cheat sheet, each with its rows, the names in `lang`: the actions
 /// with the shortcuts of `keys`, then the keys of the prompt and of the palette.
 pub fn sheet(keys: &Keybindings, lang: Lang) -> Vec<(SheetGroup, Vec<SheetRow>)> {
-    let action_row = |action: Action, shortcuts: Vec<String>| SheetRow {
+    let platform = keys.platform();
+    let row = |name: String, keys: &[Shortcut], joiner: Joiner| SheetRow {
+        name,
+        shortcuts: keys.iter().map(|key| key.display_on(platform)).collect(),
+        labels: keys.iter().map(|key| key.label_on(platform)).collect(),
+        joiner,
+    };
+    let action_row = |action: Action, shortcuts: &[KeySequence]| SheetRow {
         name: i18n::text(lang, &action.label()).into(),
-        shortcuts,
+        shortcuts: shortcuts.iter().map(|s| s.display_on(platform)).collect(),
+        labels: shortcuts.iter().map(|s| s.label_on(platform)).collect(),
         joiner: Joiner::Or,
     };
     let rows = keys.rows();
@@ -183,21 +220,23 @@ pub fn sheet(keys: &Keybindings, lang: Lang) -> Vec<(SheetGroup, Vec<SheetRow>)>
             let rows = rows
                 .iter()
                 .filter(|(action, _)| action.group() == group)
-                .map(|(action, shortcuts)| {
-                    action_row(*action, shortcuts.iter().map(|s| s.label()).collect())
-                })
+                .map(|(action, shortcuts)| action_row(*action, shortcuts))
                 .collect();
             (SheetGroup::Actions(group), rows)
         })
         .collect();
     for group in FixedGroup::ALL {
         let rows = group
-            .rows()
+            .rows(platform)
             .iter()
-            .map(|&(key, shortcuts)| SheetRow {
-                name: i18n::text(lang, &Msg::HelpSheetKey(key)).into(),
-                shortcuts: shortcuts.iter().map(|&s| s.to_owned()).collect(),
-                joiner: Joiner::Pair,
+            .map(|&(key, shortcuts)| {
+                let name = i18n::text(lang, &Msg::Terminal(TerminalMsg::HelpSheetKey(key)));
+                // Every fixed key is a shortcut label (tested).
+                let parsed: Vec<Shortcut> = shortcuts
+                    .iter()
+                    .filter_map(|label| Shortcut::parse(label).ok())
+                    .collect();
+                row(name.into(), &parsed, Joiner::Pair)
             })
             .collect();
         groups.push((SheetGroup::Fixed(group), rows));
@@ -222,7 +261,11 @@ pub fn filtered(
                 .into_iter()
                 .filter(|row| {
                     fold(&row.name).contains(&query)
-                        || row.shortcuts.iter().any(|s| fold(s).contains(&query))
+                        || row
+                            .shortcuts
+                            .iter()
+                            .chain(&row.labels)
+                            .any(|s| fold(s).contains(&query))
                 })
                 .collect();
             (group, rows)
@@ -230,19 +273,31 @@ pub fn filtered(
         .collect()
 }
 
-/// The keys of a shortcut label, each drawn as a key cap: `Ctrl++` is `Ctrl` and `+`.
-pub fn key_caps(label: &str) -> Vec<&str> {
-    let (mods, key) = if label == "+" {
+/// The keys of a shown shortcut, each drawn as a key cap: `Ctrl++` is `Ctrl` and `+`,
+/// `⇧⌘T` is `⇧`, `⌘` and `T`.
+pub fn key_caps(shown: &str) -> Vec<&str> {
+    let mut caps = Vec::new();
+    let mut rest = shown;
+    while let Some(symbol) = rest.chars().next()
+        && MAC_MODIFIER_SYMBOLS
+            .iter()
+            .any(|&(_, known)| known == symbol)
+        && rest.len() > symbol.len_utf8()
+    {
+        let (cap, after) = rest.split_at(symbol.len_utf8());
+        caps.push(cap);
+        rest = after;
+    }
+    let (mods, key) = if rest == "+" {
         ("", "+")
-    } else if let Some(mods) = label.strip_suffix("++") {
+    } else if let Some(mods) = rest.strip_suffix("++") {
         (mods, "+")
     } else {
-        label.rsplit_once('+').unwrap_or(("", label))
+        rest.rsplit_once('+').unwrap_or(("", rest))
     };
-    mods.split('+')
-        .filter(|part| !part.is_empty())
-        .chain([key])
-        .collect()
+    caps.extend(mods.split('+').filter(|part| !part.is_empty()));
+    caps.push(key);
+    caps
 }
 
 /// Height of the heading of a group, in points.
@@ -385,6 +440,7 @@ impl ShortcutSheet {
 
     /// Lays the page out in `ui`, the column of the page: the title, the filter, the
     /// toolbar, then the groups with the shortcuts of `keys`, the texts in `lang`.
+    #[expect(clippy::too_many_lines, reason = "egui layout of the whole view")]
     pub fn show(
         &mut self,
         ui: &mut Ui,
@@ -402,7 +458,7 @@ impl ShortcutSheet {
 
         let h1 = theme::heading(1).text;
         let title = ui.painter().layout(
-            text(Msg::ShowShortcuts),
+            text(Msg::Action(ActionMsg::ShowShortcuts)),
             faces.font(h1.size, true, false),
             theme.heading,
             width,
@@ -412,7 +468,7 @@ impl ShortcutSheet {
         ui.painter().galley(rect.min, title, theme.heading);
         ui.add_space(6.0);
         let intro = ui.painter().layout(
-            text(Msg::HelpShortcutsIntro),
+            text(Msg::Terminal(TerminalMsg::HelpShortcutsIntro)),
             FontId::proportional(BODY.size),
             theme.muted,
             width,
@@ -426,7 +482,7 @@ impl ShortcutSheet {
             &mut self.filter,
             "help_shortcuts_filter",
             lang,
-            Msg::HelpFilterShortcuts,
+            Msg::Terminal(TerminalMsg::HelpFilterShortcuts),
             theme.search_box(),
         );
         self.note(Part::Control, field.response.rect);
@@ -445,7 +501,7 @@ impl ShortcutSheet {
 
         if groups.iter().all(|(_, rows)| rows.is_empty()) {
             let none = ui.painter().layout(
-                text(Msg::HelpNoResults),
+                text(Msg::Terminal(TerminalMsg::HelpNoResults)),
                 FontId::proportional(BODY.size),
                 theme.muted,
                 width,
@@ -455,7 +511,7 @@ impl ShortcutSheet {
             ui.painter().galley(rect.min, none, theme.muted);
         }
         let or = ui.painter().layout_no_wrap(
-            text(Msg::HelpOr),
+            text(Msg::Terminal(TerminalMsg::HelpOr)),
             FontId::proportional(SMALL.size),
             theme.muted,
         );
@@ -465,7 +521,7 @@ impl ShortcutSheet {
             theme.muted,
         );
         let no_shortcut = ui.painter().layout_no_wrap(
-            text(Msg::HelpNoShortcut),
+            text(Msg::Terminal(TerminalMsg::HelpNoShortcut)),
             faces.font(SMALL.size, false, true),
             theme.muted,
         );
@@ -474,8 +530,10 @@ impl ShortcutSheet {
             .hline(ui.max_rect().x_range(), top, Stroke::new(1.0, theme.border));
         for (group, rows) in &groups {
             let name = match group {
-                SheetGroup::Actions(group) => text(Msg::ActionGroup(*group)),
-                SheetGroup::Fixed(group) => text(Msg::HelpSheetGroup(*group)),
+                SheetGroup::Actions(group) => text(Msg::Action(ActionMsg::ActionGroup(*group))),
+                SheetGroup::Fixed(group) => {
+                    text(Msg::Terminal(TerminalMsg::HelpSheetGroup(*group)))
+                }
             };
             self.header(ui, *group, name, rows.len(), theme, faces);
             if !rows.is_empty() && self.is_unfolded(*group) {
@@ -497,7 +555,13 @@ impl ShortcutSheet {
             );
         }
         ui.add_space(20.0);
-        if link(ui, &text(Msg::HelpShortcutsGuide), theme).clicked() {
+        if link(
+            ui,
+            &text(Msg::Terminal(TerminalMsg::HelpShortcutsGuide)),
+            theme,
+        )
+        .clicked()
+        {
             outcome.guide = true;
         }
         outcome
@@ -518,9 +582,9 @@ impl ShortcutSheet {
         let label = |msg: Msg| -> String { i18n::text(lang, &msg).into() };
         let font = faces.font(SMALL.size + 0.5, true, false);
         let galley = |text: String| ui.painter().layout_no_wrap(text, font.clone(), theme.text);
-        let unfold = galley(label(Msg::UnfoldAll));
-        let fold = galley(label(Msg::FoldAll));
-        let edit = galley(label(Msg::HelpEditShortcuts));
+        let unfold = galley(label(Msg::Settings(SettingsMsg::UnfoldAll)));
+        let fold = galley(label(Msg::Settings(SettingsMsg::FoldAll)));
+        let edit = galley(label(Msg::Terminal(TerminalMsg::HelpEditShortcuts)));
         let button_width = |galley: &Galley| galley.size().x + 24.0;
         let gap = 6.0;
         let left = button_width(&unfold) + gap + button_width(&fold);
@@ -658,6 +722,10 @@ impl ShortcutSheet {
 
     /// A row: what it does, and its shortcuts in key caps on the right when both fit on
     /// one line, under it otherwise.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "egui layout of one row and its interactions"
+    )]
     fn row(
         &mut self,
         ui: &mut Ui,
@@ -938,173 +1006,4 @@ fn link(ui: &mut Ui, text: &str, theme: &Theme) -> egui::Response {
 }
 
 #[cfg(test)]
-mod tests {
-    use winit::keyboard::{Key, ModifiersState, NamedKey, NativeKeyCode, PhysicalKey};
-
-    use super::*;
-    use crate::input::input_editor::editor_command;
-    use crate::input::keybindings::Shortcut;
-
-    fn rows_of(groups: &[(SheetGroup, Vec<SheetRow>)], group: SheetGroup) -> &[SheetRow] {
-        &groups.iter().find(|(g, _)| *g == group).unwrap().1
-    }
-
-    fn row<'a>(groups: &'a [(SheetGroup, Vec<SheetRow>)], name: &str) -> &'a SheetRow {
-        groups
-            .iter()
-            .flat_map(|(_, rows)| rows)
-            .find(|row| row.name == name)
-            .unwrap_or_else(|| panic!("no row {name}"))
-    }
-
-    #[test]
-    fn a_shortcut_label_splits_into_its_keys() {
-        assert_eq!(key_caps("Ctrl+Shift+T"), ["Ctrl", "Shift", "T"]);
-        assert_eq!(key_caps("Ctrl++"), ["Ctrl", "+"]);
-        assert_eq!(key_caps("+"), ["+"]);
-        assert_eq!(key_caps("Escape"), ["Escape"]);
-        assert_eq!(key_caps("Ctrl+?"), ["Ctrl", "?"]);
-    }
-
-    #[test]
-    fn the_keys_of_the_prompt_are_exactly_those_of_the_input_editor() {
-        let listed: Vec<Shortcut> = PROMPT_KEYS
-            .iter()
-            .flat_map(|(_, keys)| keys.iter())
-            .map(|label| Shortcut::parse(label).expect(label))
-            .collect();
-        let unidentified = PhysicalKey::Unidentified(NativeKeyCode::Unidentified);
-        let keys = [
-            NamedKey::ArrowLeft,
-            NamedKey::ArrowRight,
-            NamedKey::ArrowUp,
-            NamedKey::ArrowDown,
-            NamedKey::Home,
-            NamedKey::End,
-            NamedKey::Backspace,
-            NamedKey::Delete,
-            NamedKey::Enter,
-            NamedKey::Tab,
-        ]
-        .map(Key::Named)
-        .into_iter()
-        .chain(["a", "e", "k"].map(|c| Key::Character(c.into())));
-        let ctrl = ModifiersState::CONTROL;
-        let shift = ModifiersState::SHIFT;
-        let alt = ModifiersState::ALT;
-        let mut found = 0;
-        for key in keys {
-            for mods in [ModifiersState::empty(), ctrl, shift, ctrl | shift, alt] {
-                let shortcut = Shortcut::from_event(&key, unidentified, mods).unwrap();
-                let bound = editor_command(&key, mods).is_some();
-                assert_eq!(bound, listed.contains(&shortcut), "{key:?} {mods:?}");
-                found += usize::from(bound);
-            }
-        }
-        assert_eq!(found, listed.len());
-    }
-
-    #[test]
-    fn the_keys_of_the_palette_are_shortcut_labels() {
-        for (_, keys) in PALETTE_KEYS {
-            for label in *keys {
-                assert!(Shortcut::parse(label).is_ok(), "{label}");
-            }
-        }
-    }
-
-    #[test]
-    fn the_sheet_lists_the_actions_by_group_then_the_fixed_keys() {
-        let groups = sheet(&Keybindings::default(), Lang::EnUs);
-        let order: Vec<SheetGroup> = groups.iter().map(|(group, _)| *group).collect();
-        let mut expected: Vec<SheetGroup> = ActionGroup::ALL
-            .map(SheetGroup::Actions)
-            .into_iter()
-            .collect();
-        expected.extend(FixedGroup::ALL.map(SheetGroup::Fixed));
-        assert_eq!(order, expected);
-        // In a group, the order of `Action::ALL`.
-        let tabs: Vec<&str> = rows_of(&groups, SheetGroup::Actions(ActionGroup::Tabs))
-            .iter()
-            .map(|row| row.name.as_str())
-            .collect();
-        assert_eq!(&tabs[..3], ["New tab", "Close the tab", "Rename the tab"]);
-        assert_eq!(row(&groups, "Keyboard shortcuts").shortcuts, ["Ctrl+?"]);
-        assert_eq!(row(&groups, "Paste").shortcuts.len(), 3);
-        assert_eq!(row(&groups, "Paste").joiner, Joiner::Or);
-        assert!(row(&groups, "Rename the tab").shortcuts.is_empty());
-        let prompt = rows_of(&groups, SheetGroup::Fixed(FixedGroup::Prompt));
-        assert_eq!(prompt.len(), PROMPT_KEYS.len());
-        assert_eq!(prompt[0].joiner, Joiner::Pair);
-        assert_eq!(prompt[0].shortcuts, ["Ctrl+Left", "Ctrl+Right"]);
-    }
-
-    #[test]
-    fn a_remapped_action_shows_its_new_shortcut() {
-        let keys = Keybindings::new(
-            &[
-                ("Ctrl+Shift+T".to_owned(), "none".to_owned()),
-                ("Ctrl+Alt+T".to_owned(), "new_tab".to_owned()),
-            ]
-            .into_iter()
-            .collect(),
-        );
-        let groups = sheet(&keys, Lang::Fr);
-        assert_eq!(row(&groups, "Nouvel onglet").shortcuts, ["Ctrl+Alt+T"]);
-    }
-
-    #[test]
-    fn the_filter_keeps_the_rows_by_name_or_by_key_and_every_group() {
-        let all = sheet(&Keybindings::default(), Lang::Fr);
-        let count = |groups: &[(SheetGroup, Vec<SheetRow>)]| {
-            groups.iter().map(|(_, rows)| rows.len()).sum::<usize>()
-        };
-        let by_name = filtered(all.clone(), "  parametres ");
-        assert_eq!(by_name.len(), all.len());
-        let names: Vec<&str> = by_name
-            .iter()
-            .flat_map(|(_, rows)| rows)
-            .map(|row| row.name.as_str())
-            .collect();
-        assert_eq!(names, ["Paramètres"]);
-        assert_eq!(
-            rows_of(&by_name, SheetGroup::Actions(ActionGroup::Application))[0].name,
-            "Paramètres"
-        );
-        let by_key = filtered(all.clone(), "ctrl+alt+w");
-        assert_eq!(count(&by_key), 1);
-        let tabs = rows_of(&by_key, SheetGroup::Actions(ActionGroup::Tabs));
-        assert_eq!(tabs[0].shortcuts, ["Ctrl+Alt+W"]);
-        assert_eq!(count(&filtered(all.clone(), "")), count(&all));
-        assert_eq!(count(&filtered(all, "nothing like this")), 0);
-    }
-
-    #[test]
-    fn the_filter_unfolds_the_groups_found_and_clearing_it_gives_back_the_others() {
-        let tabs = SheetGroup::Actions(ActionGroup::Tabs);
-        let font = SheetGroup::Actions(ActionGroup::Font);
-        let prompt = SheetGroup::Fixed(FixedGroup::Prompt);
-        let mut sheet = ShortcutSheet::default();
-        sheet.toggle(tabs);
-        assert!(sheet.is_unfolded(tabs));
-        sheet.filter = "font".to_owned();
-        sheet.filter_changed([font, prompt]);
-        assert!(!sheet.is_unfolded(tabs));
-        assert!(sheet.is_unfolded(font) && sheet.is_unfolded(prompt));
-        sheet.filter = "fon".to_owned();
-        sheet.filter_changed([font]);
-        assert!(!sheet.is_unfolded(prompt));
-        sheet.filter.clear();
-        sheet.filter_changed([]);
-        assert!(sheet.is_unfolded(tabs));
-        assert!(!sheet.is_unfolded(font));
-        sheet.unfold_all([tabs, font]);
-        assert!(sheet.is_unfolded(font));
-        sheet.fold_all();
-        assert!(!sheet.is_unfolded(tabs));
-        sheet.toggle(tabs);
-        sheet.filter = "x".to_owned();
-        sheet.reset();
-        assert!(sheet.filter.is_empty() && !sheet.is_unfolded(tabs));
-    }
-}
+mod tests;

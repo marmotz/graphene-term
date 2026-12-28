@@ -570,6 +570,7 @@ fn check_accepts_a_release_preparation() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "one scenario with many cases")]
 fn check_lists_every_invalid_changeset() {
     let Some(sandbox) = Sandbox::new() else {
         return;
@@ -843,6 +844,7 @@ fn release_computes_the_version_from_the_strongest_type() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "one end-to-end scenario")]
 fn release_writes_the_journal_the_markdown_files_and_removes_the_changesets() {
     let Some(sandbox) = Sandbox::new() else {
         return;
@@ -1136,6 +1138,21 @@ fn release_dry_run_writes_nothing() {
     assert!(output.starts_with("0.5.0 -> 0.5.1"), "{output}");
     assert!(output.contains("### Fixes\n\n- Earlier."), "{output}");
     assert_eq!((sandbox.release_files(), sandbox.changesets()), before);
+}
+
+#[test]
+fn release_leaves_the_screenshots_to_the_release_script() {
+    let Some(sandbox) = Sandbox::new() else {
+        return;
+    };
+    // A script that would fail the release if it were run.
+    sandbox.write("scripts/screenshots.mjs", "process.exit(1);\n");
+    let before = (sandbox.release_files(), sandbox.changesets());
+    let output = sandbox.run(&["release", "--no-screenshots"]);
+    assert!(!output.status.success(), "the option is gone");
+    assert_eq!((sandbox.release_files(), sandbox.changesets()), before);
+    sandbox.succeed(&["release"]);
+    assert!(sandbox.read("Cargo.toml").contains("version = \"0.5.1\""));
 }
 
 #[test]

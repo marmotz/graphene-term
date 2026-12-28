@@ -1,0 +1,98 @@
+tagline: Ein GPU-beschleunigter Terminalemulator für Linux und macOS, mit Befehlsblöcken, einer mit der Maus bedienbaren Eingabezeile, Tabs und geteilten Bereichen.
+headline: 'Dein Terminal,'
+headlineAccent: 'Block für Block.'
+note: 'Frei und quelloffen · Linux und macOS'
+source: 'Quellcode'
+ctaTitle: 'Lust, es auszuprobieren?'
+ctaText: 'Frei, quelloffen und in einer Minute auf Linux und macOS installiert.'
+download: Herunterladen
+guide: Benutzerhandbuch lesen
+learnMore: Mehr erfahren
+showcase: 'Funktionen'
+enlarge: 'Screenshot vergrößern'
+close: 'Schließen'
+features:
+  - id: structured-view
+    title: Ausgaben als Bäume und Tabellen lesen
+    text: Zeigen Sie eine JSON-, YAML-, TOML-, CSV- oder in Spalten ausgerichtete Ausgabe als Baum oder Tabelle in ihrem Block an, dann einklappen, sortieren, filtern und kopieren.
+    screenshot:
+      scene: structured
+      alt: Eine JSON-Datei als einklappbarer Baum im Block ihres Befehls.
+    page: command-blocks.md#strukturierte-ansicht
+  - id: command-palette
+    title: Jede Aktion mit wenigen Tasten
+    text: Die Befehlspalette durchsucht Aktionen, Tabs und Bereiche unscharf, zeigt ihre Tastenkürzel und erklärt die ausgewählte Aktion.
+    screenshot:
+      scene: palette
+      alt: Die über dem Terminal geöffnete Befehlspalette mit Aktionen und ihren Tastenkürzeln.
+    page: tabs-and-panes.md#befehlspalette
+  - id: themes
+    title: Nach Ihrem Geschmack, ohne eine Datei zu bearbeiten
+    text: Ein Einstellungsfenster mit Suchfeld, acht mitgelieferte Designs, ein Design-Editor und Designs, die dem hellen oder dunklen Modus des Systems folgen.
+    screenshot:
+      scene: settings
+      alt: Das Einstellungsfenster im Abschnitt der Designs, mit dem Design-Editor.
+    page: themes.md
+  - id: command-blocks
+    title: Befehlsblöcke
+    text: Jeder Befehl und seine Ausgabe bilden einen Block mit Exit-Status, Startzeit und Laufzeit. Auswählen, kopieren (auch über die Schaltflächen des Blocks unter dem Zeiger), einklappen, markieren, exportieren und durchsuchen.
+    screenshot:
+      scene: command-blocks
+      alt: 'Befehlsblöcke, einer davon mit Lesezeichen, und die Treffer einer Suche im Verlauf.'
+    page: command-blocks.md
+  - id: prompt-editor
+    title: Eine Eingabezeile wie ein Editor
+    text: Klicken Sie, um den Cursor zu setzen, markieren Sie mit der Maus oder mit Umschalt und den Pfeiltasten und nutzen Sie die Kürzel eines Texteditors.
+    screenshot:
+      scene: prompt-editor
+      alt: 'Ein mehrzeiliger Befehl an der Eingabeaufforderung mit einer Auswahl darin.'
+    page: input-editor.md
+  - id: tabs-and-panes
+    title: Tabs und geteilte Bereiche
+    text: Ordnen Sie Bereiche mit der Maus neu an, vergrößern Sie einen oder tippen Sie in mehrere gleichzeitig.
+    screenshot:
+      scene: tabs-and-panes
+      alt: 'Ein Fenster mit drei Tabs, der erste in drei Bereiche geteilt.'
+    page: tabs-and-panes.md
+  - id: persistence
+    title: Programme, die das Fenster überleben
+    text: Schließen Sie das Fenster oder lassen Sie es abstürzen, der nächste Start öffnet es wieder mit Bildschirmen, Verlauf und Befehlsblöcken.
+    screenshot:
+      scene: persistence
+      alt: 'Der Dialog, der fragt, ob laufende Programme im Hintergrund bleiben oder beendet werden.'
+    page: tabs-and-panes.md#schließen-und-bestätigung
+  - id: ssh
+    title: Blöcke über SSH
+    text: Behalten Sie Befehlsblöcke und den Eingabeeditor auf einem entfernten Rechner, ohne dort etwas zu installieren.
+    screenshot:
+      scene: ssh
+      alt: 'Befehlsblöcke einer Shell auf einem entfernten Host, mit dessen Namen beschriftet.'
+    page: command-blocks.md#ssh-sitzungen
+  - id: profiles-and-layouts
+    title: Profile und Layouts
+    text: Benennen Sie Befehl, Verzeichnis und Farben eines Bereichs und öffnen Sie eine ganze Anordnung von Tabs und Bereichen mit einem Klick.
+    screenshot:
+      scene: profiles-and-layouts
+      alt: 'Drei durch ein Layout geöffnete Bereiche, jeder mit der Hintergrundfarbe seines Profils.'
+    page: profiles-and-layouts.md
+  - id: tmux
+    title: tmux-Sitzungen
+    text: Starten Sie tmux -CC, und die Fenster und Bereiche der Sitzung werden zu Tabs und Bereichen von Graphene.
+    screenshot:
+      scene: tmux
+      alt: 'Fenster und Bereiche einer tmux-Sitzung als Tabs und Bereiche von Graphene.'
+    page: tmux.md
+  - id: remote-control
+    title: Fernsteuerung
+    text: Öffnen Sie Tabs, teilen Sie Bereiche, geben Sie Text ein und lesen Sie deren Ausgabe über die Befehlszeile oder ein Skript.
+    screenshot:
+      scene: remote-control
+      alt: 'graphene ctl teilt einen Bereich und listet die Bereiche des Fensters auf.'
+    page: remote-control.md
+  - id: assistant
+    title: Ein KI-Assistent, wenn Sie möchten
+    text: Standardmäßig ausgeschaltet. Fragen Sie das Modell Ihrer Wahl zu Ihren Befehlen; was an einen externen Anbieter geht, sehen Sie vorher, mit verdeckten Geheimnissen.
+    screenshot:
+      scene: assistant
+      alt: 'Das Assistentenfenster erklärt einen fehlgeschlagenen Befehl und schlägt einen vor.'
+    page: assistant.md

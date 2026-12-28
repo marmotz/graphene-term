@@ -1,0 +1,137 @@
+name: Pages
+
+# Publishes the site on GitHub Pages (graphene.marmotz.dev): called by release.yml after
+# each release, or launched by hand. It always publishes the latest release, so that the
+# guide and the download page describe the same version: a fix of the site waits for the
+# next release.
+
+on:
+  workflow_call:
+    secrets:
+      # Signs the package repositories.
+      REPO_GPG_PRIVATE_KEY:
+        required: true
+  workflow_dispatch:
+
+# Deployments never overlap, and one that started is not cancelled.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # The package repositories, apart from the site: the repository key stays out of the job
+  # which runs the npm packages.
+  repositories:
+    # Pinned: the indexes are written and the packages checked with the tools of this
+    # system.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      # Empty for a release without scripts/build-repos.sh.
+      built: ${{ steps.build.outputs.built }}
+    steps:
+      - name: Find the latest release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Nothing is checked out yet.
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "The latest release is not a vX.Y.Z tag: $tag." >&2
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.release.outputs.tag }}
+
+      - name: Install the repository tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends apt-utils createrepo-c rpm
+
+      - name: Build the package repositories
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_GPG_PRIVATE_KEY: ${{ secrets.REPO_GPG_PRIVATE_KEY }}
+        run: |
+          if [[ -f scripts/build-repos.sh ]]; then
+            bash scripts/build-repos.sh
+            echo "built=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.build.outputs.built == 'true'
+        with:
+          name: package-repositories
+          path: dist/pages
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  build:
+    needs: repositories
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.repositories.outputs.tag }}
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install
+        working-directory: site
+        run: npm ci
+
+      # Fails when the release has no file: the download page would list nothing.
+      - name: List the files of the release
+        working-directory: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.repositories.outputs.tag }}
+        run: npm run release-data -- "$TAG"
+
+      - name: Build
+        working-directory: site
+        run: npm run build
+
+      # The apt and dnf repositories share the site: a deployment replaces all of it.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.repositories.outputs.built == 'true'
+        with:
+          name: package-repositories
+          path: dist/pages
+
+      - name: Add the package repositories
+        if: needs.repositories.outputs.built == 'true'
+        run: cp -R dist/pages/. site/dist/
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

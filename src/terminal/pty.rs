@@ -23,16 +23,21 @@ use log::{debug, error, warn};
 use polling::{Event as PollingEvent, Events, PollMode, Poller};
 
 use crate::input::keyboard_protocol::ModifyOtherKeys;
+use crate::input::{self, input_editor};
 use crate::renderer::graphics::sequence::{self, Splitter};
 use crate::renderer::graphics::{Handler, Image, ImageStore, StoreHandler};
+use crate::terminal::tmux::Gateway;
+use crate::terminal::tmux::detect::{self, Detector};
 use crate::timeline::Timeline;
+use crate::timeline::run::LineAction;
 use crate::timeline::signals::{Chunk, Scanner};
+use alacritty_terminal::term::TermMode;
 
 /// Max bytes read from the PTY before forcing the `Term` lock.
 const READ_BUFFER_SIZE: usize = 0x10_0000;
 
 /// Max bytes parsed while holding the `Term` lock.
-const MAX_LOCKED_READ: usize = u16::MAX as usize;
+pub(super) const MAX_LOCKED_READ: usize = u16::MAX as usize;
 
 /// Poller keys registered by alacritty's unix `Pty` (`pub(crate)` there).
 const PTY_READ_WRITE_TOKEN: usize = 0;
@@ -74,9 +79,13 @@ pub fn feed<L: EventListener>(processor: &mut Processor, term: &mut Term<L>, byt
     processor.advance(term, bytes);
 }
 
-/// The program's keyboard requests found in the stream, which `Term` does not
-/// implement: its modifyOtherKeys level, and the replies to its queries, to write to
-/// the PTY after the read.
+/// The reply to XTVERSION, `DCS > | <name>(<version>) ST`, with the name of
+/// `TERM_PROGRAM`.
+const VERSION_REPORT: &str = concat!("\x1bP>|graphene(", env!("GRAPHENE_VERSION"), ")\x1b\\");
+
+/// The program's requests found in the stream, which `Term` does not implement: its
+/// modifyOtherKeys level, and the replies to its queries (modifyOtherKeys, XTVERSION),
+/// to write to the PTY after the read.
 #[derive(Debug, Default)]
 pub struct Keyboard {
     pub modify_other_keys: ModifyOtherKeys,
@@ -85,8 +94,8 @@ pub struct Keyboard {
 
 /// Parses `bytes` into `term` and applies the block signals and screen clears found in
 /// them to `timeline`, each one right after the bytes of its sequence, so the live grid
-/// holds everything the shell wrote before it. The modifyOtherKeys requests go to
-/// `keyboard`. `now` is the time of the read.
+/// holds everything the shell wrote before it. The modifyOtherKeys requests and the
+/// XTVERSION query go to `keyboard`. `now` is the time of the read.
 pub fn process<L: EventListener>(
     scanner: &mut Scanner,
     processor: &mut Processor,
@@ -107,6 +116,9 @@ pub fn process<L: EventListener>(
                 let report = keyboard.modify_other_keys.report();
                 keyboard.replies.extend_from_slice(&report);
             }
+            Chunk::VersionQuery => keyboard
+                .replies
+                .extend_from_slice(VERSION_REPORT.as_bytes()),
             chunk => {
                 // A synchronized update holds bytes back: flush them so the live grid is
                 // up to date.
@@ -177,6 +189,19 @@ fn flush_sync<L: EventListener>(
     }
 }
 
+/// What [`Timeline::line_run`] has to write to the shell now.
+fn line_bytes(timeline: &mut Timeline, mode: TermMode) -> Option<Vec<u8>> {
+    let reading = mode.contains(TermMode::BRACKETED_PASTE);
+    Some(match timeline.line_run.take(reading)? {
+        LineAction::Run(command) => {
+            let mut bytes = input::paste_bytes(&command, mode).bytes;
+            bytes.push(b'\r');
+            bytes
+        }
+        LineAction::Restore => input_editor::RESTORE_LINE.to_vec(),
+    })
+}
+
 /// Pending writes to the PTY, in order.
 #[derive(Default)]
 pub struct WriteQueue {
@@ -236,6 +261,8 @@ pub struct PtyLoop<T, L: EventListener> {
     size: WindowSize,
     /// The modifyOtherKeys level set by the program, read by the keyboard path.
     modify_other_keys: ModifyOtherKeys,
+    /// Reads the tmux control mode, given to the reader when the thread starts.
+    tmux: Option<Gateway>,
     event_proxy: L,
 }
 
@@ -258,15 +285,36 @@ pub struct OutputReader {
     received: u64,
     /// The last byte parsed was `ESC`: a `\` first in the next bytes ends a sequence.
     after_esc: bool,
-    /// Kitty images rewritten in line since the last [`take_patches`](Self::take_patches).
+    /// Changes to the journal since the last [`take_patches`](Self::take_patches).
     patches: Vec<OutputPatch>,
+    /// Takes the protocol of `tmux -CC` out of the output.
+    detector: Detector,
+    /// Reads that protocol; without one, it is dropped.
+    tmux: Option<Gateway>,
+    /// The protocol found since the last [`dispatch_tmux`](Self::dispatch_tmux).
+    tmux_steps: Vec<TmuxStep>,
+    /// Bytes of the protocol among those parsed since the last [`shows`](Self::shows).
+    hidden: usize,
+    /// Offset of the first byte of the protocol the journal of the pane still holds, while
+    /// in control mode.
+    protocol: u64,
+    /// The journal lost the start of the mode: the next patch puts it back.
+    unmarked: bool,
 }
 
-/// A kitty image sequence of the output sent by temporary file or shared memory, and
-/// its in-line form: the journal of the pane on the multiplexing server replaces
-/// `start..end` (absolute offsets) with `bytes`, since the source is gone when it is
-/// replayed. The bytes after it move by the change in length, and so does the count
-/// of the reader.
+/// A piece of the tmux protocol, waiting for the terminal to be released.
+enum TmuxStep {
+    Enter,
+    Bytes(Vec<u8>),
+    Exit,
+}
+
+/// A change to the output kept by the journal of the pane: a kitty image sequence sent by
+/// temporary file or shared memory gets its in-line form, and the lines of the tmux protocol
+/// already read go away. The journal of the pane on the multiplexing server replaces
+/// `start..end` (absolute offsets) with `bytes`, since the source of the image is gone when
+/// it is replayed, and what tmux told is no longer true. The bytes after it move by the
+/// change in length, and so does the count of the reader.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OutputPatch {
     pub start: u64,
@@ -292,7 +340,19 @@ impl OutputReader {
             received: 0,
             after_esc: false,
             patches: Vec::new(),
+            detector: Detector::default(),
+            tmux: None,
+            tmux_steps: Vec::new(),
+            hidden: 0,
+            protocol: 0,
+            unmarked: false,
         }
+    }
+
+    /// Hands the protocol of `tmux -CC` to `gateway`.
+    pub fn with_tmux(mut self, gateway: Gateway) -> Self {
+        self.tmux = Some(gateway);
+        self
     }
 
     /// Shares the modifyOtherKeys level the reader keeps up to date with `level`, read
@@ -303,8 +363,9 @@ impl OutputReader {
     }
 
     /// Whether the kitty images sent by temporary file or shared memory are rewritten in
-    /// line, as [`OutputPatch`]es: on for a pane of the multiplexing server, off while
-    /// its journal is replayed (the journal already holds what it can of them).
+    /// line, and the tmux protocol forgotten, as [`OutputPatch`]es: on for a pane of the
+    /// multiplexing server, whose journal takes them; off while its kept ranges, which the
+    /// server does not patch, are replayed.
     pub fn set_inline_images(&mut self, inline: bool) {
         self.graphics.set_inline_media(inline);
     }
@@ -320,7 +381,7 @@ impl OutputReader {
         self.graphics.inline_media()
     }
 
-    /// The images rewritten in line since the last call, in stream order.
+    /// The changes to the journal since the last call, in stream order.
     pub fn take_patches(&mut self) -> Vec<OutputPatch> {
         std::mem::take(&mut self.patches)
     }
@@ -348,6 +409,9 @@ impl OutputReader {
     /// The bytes are parsed in pieces that each end with a string terminator (`BEL` or
     /// `ESC \`), so the signal a piece holds ends with it: the timeline is told the
     /// offset of that end, where the block the signal opens starts.
+    ///
+    /// The protocol of `tmux -CC` never reaches `term`. It is counted, then kept for
+    /// [`OutputReader::dispatch_tmux`], to call once `term` is released.
     pub fn parse<L: EventListener>(
         &mut self,
         term: &mut Term<L>,
@@ -355,20 +419,61 @@ impl OutputReader {
         bytes: &[u8],
         now: Instant,
     ) -> Option<Vec<u8>> {
+        if let Some(gateway) = &self.tmux
+            && gateway.handle().take_forced()
+            && self.detector.in_control()
+        {
+            self.detector.leave();
+            if self.inline_images() {
+                // With its start: replayed, the journal would enter the mode again.
+                let start = self.protocol.saturating_sub(detect::ENTER.len() as u64);
+                self.patch(start, self.received, Vec::new());
+            }
+        }
         for piece in terminated_pieces(bytes, self.after_esc) {
+            // Offset of the end of each chunk.
+            let mut at = self.received - self.detector.held() as u64;
             self.received += piece.len() as u64;
             timeline.set_offset(self.received);
-            handle_output(
-                &mut self.splitter,
-                &mut self.scanner,
-                &mut self.processor,
-                timeline,
-                &mut self.keyboard,
-                &mut self.graphics,
-                term,
-                piece,
-                now,
-            );
+            for chunk in self.detector.feed(piece) {
+                let bytes = match chunk {
+                    detect::Chunk::Terminal(bytes) => {
+                        at += bytes.len() as u64;
+                        bytes
+                    }
+                    detect::Chunk::Control(bytes) => {
+                        at += bytes.len() as u64;
+                        self.hidden += bytes.len();
+                        self.keep_tmux(&bytes);
+                        continue;
+                    }
+                    detect::Chunk::Enter => {
+                        at += detect::ENTER.len() as u64;
+                        self.protocol = at;
+                        self.tmux_steps.push(TmuxStep::Enter);
+                        continue;
+                    }
+                    detect::Chunk::Exit => {
+                        // At once, for the blocks that follow to have their offsets.
+                        self.forget_protocol(at);
+                        at = self.protocol + detect::EXIT.len() as u64;
+                        timeline.set_offset(self.received);
+                        self.tmux_steps.push(TmuxStep::Exit);
+                        continue;
+                    }
+                };
+                handle_output(
+                    &mut self.splitter,
+                    &mut self.scanner,
+                    &mut self.processor,
+                    timeline,
+                    &mut self.keyboard,
+                    &mut self.graphics,
+                    term,
+                    &bytes,
+                    now,
+                );
+            }
             // A kitty sequence ends with its piece.
             if let Some(inline) = self.graphics.take_inline() {
                 let end = self.received;
@@ -377,9 +482,8 @@ impl OutputReader {
                 bytes.extend_from_slice(b"\x1b_G");
                 bytes.extend_from_slice(&inline.payload);
                 bytes.extend_from_slice(b"\x1b\\");
-                self.received = start + bytes.len() as u64;
+                self.patch(start, end, bytes);
                 timeline.set_offset(self.received);
-                self.patches.push(OutputPatch { start, end, bytes });
             }
         }
         timeline.scan_triggers(term);
@@ -387,6 +491,9 @@ impl OutputReader {
             self.after_esc = last == 0x1b;
         }
         let mut replies = self.graphics.take_replies();
+        if let Some(line) = line_bytes(timeline, *term.mode()) {
+            replies.get_or_insert_with(Vec::new).extend(line);
+        }
         if !self.keyboard.replies.is_empty() {
             let keyboard = std::mem::take(&mut self.keyboard.replies);
             replies.get_or_insert_with(Vec::new).extend(keyboard);
@@ -394,15 +501,140 @@ impl OutputReader {
         replies
     }
 
-    /// Whether some of the last `parsed` bytes reach the screen: `false` when a
-    /// synchronized update holds all of them back, so no redraw is due.
-    pub fn shows(&self, parsed: usize) -> bool {
-        parsed > 0 && self.processor.sync_bytes_count() < parsed
+    /// Has the journal replace `start..end` with `bytes`, and counts what follows from there.
+    fn patch(&mut self, start: u64, end: u64, bytes: Vec<u8>) {
+        self.received = self.received - (end - start) + bytes.len() as u64;
+        self.patches.push(OutputPatch { start, end, bytes });
+    }
+
+    /// Takes the protocol up to the offset `end` out of the journal, except the start of the
+    /// mode, which a replay needs to find itself in it.
+    fn forget_protocol(&mut self, end: u64) {
+        if !self.inline_images() {
+            self.protocol = end;
+            return;
+        }
+        let start = self.protocol;
+        let mark = if std::mem::take(&mut self.unmarked) {
+            detect::ENTER.to_vec()
+        } else {
+            Vec::new()
+        };
+        if end > start || !mark.is_empty() {
+            self.protocol = start + mark.len() as u64;
+            self.patch(start, end, mark);
+        }
+    }
+
+    /// Takes the whole messages of tmux read so far out of the journal: tmux tells its state
+    /// again to the next window. The message in progress stays, for that window to read its
+    /// end. To call once they are dispatched.
+    pub fn forget_tmux(&mut self) {
+        if !self.detector.in_control() {
+            return;
+        }
+        let Some(gateway) = &self.tmux else {
+            return;
+        };
+        let kept = (gateway.unfinished() + self.detector.held()) as u64;
+        self.forget_protocol(self.received - kept);
+    }
+
+    /// The output to come, replayed from the offset given to [`OutputReader::seek`], starts
+    /// inside the tmux protocol.
+    pub fn start_in_tmux(&mut self) {
+        self.detector = Detector::inside();
+        self.protocol = self.received;
+        self.unmarked = true;
+        self.tmux_steps.push(TmuxStep::Enter);
+    }
+
+    /// Keeps `bytes` of the tmux protocol for the gateway, if there is one.
+    fn keep_tmux(&mut self, bytes: &[u8]) {
+        if self.tmux.is_none() {
+            return;
+        }
+        if let Some(TmuxStep::Bytes(last)) = self.tmux_steps.last_mut() {
+            last.extend_from_slice(bytes);
+        } else {
+            self.tmux_steps.push(TmuxStep::Bytes(bytes.to_vec()));
+        }
+    }
+
+    /// Hands the tmux protocol found by [`OutputReader::parse`] to the gateway, which
+    /// parses the output of the tmux panes into their own terminals. To call without any
+    /// terminal locked.
+    pub fn dispatch_tmux(&mut self) {
+        self.run_tmux(false);
+    }
+
+    /// The same for the protocol of a replay, which only tells whether the pane is still
+    /// in control mode.
+    pub fn replay_tmux(&mut self) {
+        self.run_tmux(true);
+    }
+
+    fn run_tmux(&mut self, replaying: bool) {
+        let steps = std::mem::take(&mut self.tmux_steps);
+        let Some(gateway) = &mut self.tmux else {
+            return;
+        };
+        for step in steps {
+            match step {
+                TmuxStep::Enter => gateway.enter(replaying),
+                TmuxStep::Bytes(bytes) => gateway.feed(&bytes),
+                TmuxStep::Exit => gateway.exit(),
+            }
+        }
+    }
+
+    /// The replay is over: starts the control mode when its output ends in it.
+    pub fn end_tmux_replay(&mut self) {
+        self.replay_tmux();
+        if self.detector.in_control()
+            && let Some(gateway) = &self.tmux
+        {
+            gateway.start();
+        }
+    }
+
+    /// Leaves the tmux control mode, if on: the bytes to come do not follow the last ones.
+    pub fn leave_tmux(&mut self) {
+        self.detector.leave();
+        self.tmux_steps.clear();
+        self.unmarked = false;
+    }
+
+    /// Whether some of the last `parsed` bytes, those since the last call, reach the
+    /// screen: `false` when a synchronized update holds all of them back, or when they are
+    /// all of the tmux protocol, so no redraw is due.
+    pub fn shows(&mut self, parsed: usize) -> bool {
+        let shown = parsed.saturating_sub(std::mem::take(&mut self.hidden));
+        shown > 0 && self.processor.sync_bytes_count() < shown
     }
 
     /// When the synchronized update in progress, if any, times out.
     pub fn sync_deadline(&self) -> Option<Instant> {
         self.processor.sync_timeout().sync_timeout()
+    }
+
+    /// Whether the last bytes parsed are in the protocol of `tmux -CC`.
+    pub fn in_tmux(&self) -> bool {
+        self.detector.in_control()
+    }
+
+    /// When the first synchronized update in progress in the panes of the tmux session of
+    /// this one, if any, times out.
+    pub fn tmux_sync_deadline(&self) -> Option<Instant> {
+        self.tmux.as_ref()?.handle().sync_deadline()
+    }
+
+    /// Ends the synchronized updates of the tmux panes that timed out at `now`. To call
+    /// without any terminal locked.
+    pub fn end_tmux_syncs(&self, now: Instant) {
+        if let Some(gateway) = &self.tmux {
+            gateway.handle().end_syncs(now);
+        }
     }
 
     /// Ends the synchronized update in progress, on its timeout: the bytes it held are
@@ -470,8 +702,15 @@ where
             images,
             size,
             modify_other_keys: ModifyOtherKeys::default(),
+            tmux: None,
             event_proxy,
         })
+    }
+
+    /// Hands the protocol of `tmux -CC` to `gateway`.
+    pub fn with_tmux(mut self, gateway: Gateway) -> Self {
+        self.tmux = Some(gateway);
+        self
     }
 
     pub fn sender(&self) -> Sender {
@@ -490,11 +729,14 @@ where
         thread::spawn_named("PTY reader", move || self.run())
     }
 
+    #[expect(clippy::too_many_lines, reason = "event loop of the PTY thread")]
     fn run(&mut self) {
+        let mut reader = OutputReader::new(&self.token, self.images.clone(), self.size)
+            .with_modify_other_keys(self.modify_other_keys.clone());
+        reader.tmux = self.tmux.take();
         let mut state = State {
             writes: WriteQueue::default(),
-            reader: OutputReader::new(&self.token, self.images.clone(), self.size)
-                .with_modify_other_keys(self.modify_other_keys.clone()),
+            reader,
         };
         let mut buf = vec![0u8; READ_BUFFER_SIZE];
         let mode = PollMode::Level;
@@ -511,10 +753,14 @@ where
         let mut peeked: Option<Msg> = None;
 
         'event_loop: loop {
-            let timeout = state
-                .reader
-                .sync_deadline()
-                .map(|deadline| deadline.saturating_duration_since(Instant::now()));
+            let timeout = [
+                state.reader.sync_deadline(),
+                state.reader.tmux_sync_deadline(),
+            ]
+            .into_iter()
+            .flatten()
+            .min()
+            .map(|deadline| deadline.saturating_duration_since(Instant::now()));
 
             events.clear();
             if let Err(err) = self.poller.wait(&mut events, timeout) {
@@ -525,12 +771,19 @@ where
                 break;
             }
 
+            // The output of the other panes of tmux must not delay the update of one.
+            state.reader.end_tmux_syncs(Instant::now());
+
             // Synchronized update timeout: flush what the update held back.
             if events.is_empty() {
                 if peeked.is_none() {
                     peeked = self.rx.try_recv().ok();
                 }
                 if peeked.is_none() {
+                    if state.reader.sync_deadline().is_none() {
+                        // The timeout was the one of a tmux pane, or a spurious wake-up.
+                        continue;
+                    }
                     let mut term = self.term.lock();
                     state
                         .reader
@@ -549,6 +802,8 @@ where
                 match event.key {
                     PTY_CHILD_EVENT_TOKEN => {
                         if let Some(tty::ChildEvent::Exited(status)) = self.pty.next_child_event() {
+                            // The program may be gone before its last output is read.
+                            self.drain_output(&mut state, &mut buf);
                             if let Some(status) = status {
                                 self.event_proxy.send_event(Event::ChildExit(status));
                             }
@@ -632,9 +887,12 @@ where
 
     /// Reads available PTY output and parses it into `Term`, without holding the lock
     /// for more than `MAX_LOCKED_READ` bytes.
-    fn read(&mut self, state: &mut State, buf: &mut [u8]) -> io::Result<()> {
+    /// Returns the length read. An error that follows some output is left to the next
+    /// call.
+    fn read(&mut self, state: &mut State, buf: &mut [u8]) -> io::Result<usize> {
         let mut unprocessed = 0;
         let mut processed = 0;
+        let mut failed = None;
 
         // Reserve the next lock for the PTY thread.
         let _lease = self.term.lease();
@@ -650,14 +908,22 @@ where
                             break;
                         }
                     }
-                    _ => return Err(err),
+                    _ => {
+                        failed = Some(err);
+                        if unprocessed == 0 {
+                            break;
+                        }
+                    }
                 },
             }
 
             let term = match &mut term {
                 Some(term) => term,
                 None => term.insert(match self.term.try_lock_unfair() {
-                    None if unprocessed >= READ_BUFFER_SIZE => self.term.lock_unfair(),
+                    // After an error nothing more comes: what was read is parsed now.
+                    None if unprocessed >= READ_BUFFER_SIZE || failed.is_some() => {
+                        self.term.lock_unfair()
+                    }
                     None => continue,
                     Some(term) => term,
                 }),
@@ -677,688 +943,45 @@ where
             processed += unprocessed;
             unprocessed = 0;
 
-            if processed >= MAX_LOCKED_READ {
+            if failed.is_some() || processed >= MAX_LOCKED_READ {
                 break;
             }
         }
+
+        drop(term);
+        state.reader.dispatch_tmux();
 
         // Redraw unless every parsed byte is held by a synchronized update.
         if state.reader.shows(processed) {
             self.event_proxy.send_event(Event::Wakeup);
         }
-        Ok(())
+        match failed {
+            Some(err) if processed == 0 => Err(err),
+            _ => Ok(processed),
+        }
+    }
+
+    /// Reads what an exited program left in the PTY. Bounded: a process it left behind
+    /// may write without end.
+    fn drain_output(&mut self, state: &mut State, buf: &mut [u8]) {
+        let mut drained = 0;
+        while drained < READ_BUFFER_SIZE {
+            match self.read(state, buf) {
+                Ok(0) => break,
+                Ok(processed) => drained += processed,
+                // On Linux, the way the end of the output is told.
+                Err(err) => {
+                    debug!("PTY drained: {err}");
+                    break;
+                }
+            }
+        }
     }
 }
+
+/// A real tmux for the tests, without its user's configuration nor their server.
+#[cfg(test)]
+pub(crate) mod testing;
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use alacritty_terminal::event::VoidListener;
-    use alacritty_terminal::index::{Column, Line, Point};
-    use alacritty_terminal::term::Config;
-    use alacritty_terminal::term::test::TermSize;
-
-    use crate::terminal::progress::ProgressState;
-    use crate::timeline::Status;
-    use crate::timeline::testing::{TOKEN, end, start, texts};
-
-    fn term() -> Term<VoidListener> {
-        Term::new(Config::default(), &TermSize::new(20, 5), VoidListener)
-    }
-
-    fn screen(term: &Term<VoidListener>) -> String {
-        let mut text = String::new();
-        for line in 0..5 {
-            for column in 0..20 {
-                text.push(term.grid()[Point::new(Line(line), Column(column))].c);
-            }
-            text.push('\n');
-        }
-        text
-    }
-
-    #[test]
-    fn the_output_reader_counts_the_bytes_it_parses() {
-        let images = Arc::new(Mutex::new(ImageStore::new()));
-        let size = WindowSize {
-            num_lines: 5,
-            num_cols: 20,
-            cell_width: 8,
-            cell_height: 16,
-        };
-        let mut reader = OutputReader::new(TOKEN, images, size);
-        let mut term = term();
-        let mut timeline = Timeline::new(100);
-        assert_eq!(reader.received(), 0);
-        assert!(
-            reader
-                .parse(&mut term, &mut timeline, b"hello", Instant::now())
-                .is_none()
-        );
-        assert!(reader.shows(5));
-        reader.parse(&mut term, &mut timeline, b"\r\nworld", Instant::now());
-        assert_eq!(reader.received(), 12);
-        assert!(screen(&term).starts_with("hello"));
-        assert!(!reader.shows(0));
-        assert_eq!(reader.sync_deadline(), None);
-    }
-
-    /// A kitty image sent by temporary file, between `ab` and `cd`, the sequence it
-    /// should become in line, and where it starts.
-    fn stream_with_a_temp_image(name: &str) -> (Vec<u8>, Vec<u8>) {
-        use base64::Engine as _;
-        let pixels = [9u8; 4];
-        let (_, data) = crate::renderer::graphics::testing::temp_image_file(name, &pixels);
-        let stream = format!("ab\x1b_Ga=T,f=32,s=1,v=1,i=5,t=t;{data}\x1b\\cd");
-        let inline = format!(
-            "\x1b_Ga=T,f=32,s=1,v=1,i=5,t=d;{}\x1b\\",
-            base64::engine::general_purpose::STANDARD.encode(pixels)
-        );
-        (stream.into_bytes(), inline.into_bytes())
-    }
-
-    fn reader_with_inline_images() -> (OutputReader, Arc<Mutex<ImageStore>>) {
-        let images = Arc::new(Mutex::new(ImageStore::new()));
-        let size = WindowSize {
-            num_lines: 5,
-            num_cols: 20,
-            cell_width: 8,
-            cell_height: 16,
-        };
-        let mut reader = OutputReader::new(TOKEN, images.clone(), size);
-        reader.set_inline_images(true);
-        (reader, images)
-    }
-
-    #[test]
-    fn a_temp_file_image_gives_a_patch_and_shifts_the_count_after_it() {
-        for split in [1, 5, 40, usize::MAX] {
-            let (stream, inline) = stream_with_a_temp_image(&format!("patch-{split}"));
-            let (mut reader, images) = reader_with_inline_images();
-            let mut term = term();
-            let mut timeline = Timeline::new(100);
-            for read in stream.chunks(split.min(stream.len())) {
-                reader.parse(&mut term, &mut timeline, read, Instant::now());
-            }
-            assert!(images.lock().unwrap().get(5).is_some(), "split {split}");
-            let patches = reader.take_patches();
-            assert_eq!(
-                patches,
-                [OutputPatch {
-                    start: 2,
-                    end: stream.len() as u64 - 2,
-                    bytes: inline.clone(),
-                }],
-                "split {split}"
-            );
-            assert!(reader.take_patches().is_empty());
-            // The count is the one of the stream patched.
-            assert_eq!(reader.received(), 2 + inline.len() as u64 + 2);
-
-            let mut journal = crate::mux::journal::Journal::new();
-            journal.append(&stream);
-            let patch = &patches[0];
-            journal.patch(patch.start, patch.end, &patch.bytes).unwrap();
-            assert_eq!(journal.end(), reader.received());
-            assert_eq!(&journal.replay().bytes[..2], b"ab");
-            assert_eq!(&journal.replay().bytes[2..2 + inline.len()], &inline[..]);
-        }
-    }
-
-    #[test]
-    fn a_reader_keeps_the_images_as_sent_unless_asked() {
-        let (stream, _) = stream_with_a_temp_image("unpatched");
-        let images = Arc::new(Mutex::new(ImageStore::new()));
-        let size = WindowSize {
-            num_lines: 5,
-            num_cols: 20,
-            cell_width: 8,
-            cell_height: 16,
-        };
-        let mut reader = OutputReader::new(TOKEN, images.clone(), size);
-        reader.parse(
-            &mut term(),
-            &mut Timeline::new(100),
-            &stream,
-            Instant::now(),
-        );
-        assert!(images.lock().unwrap().get(5).is_some());
-        assert!(reader.take_patches().is_empty());
-        assert_eq!(reader.received(), stream.len() as u64);
-    }
-
-    #[test]
-    fn pieces_end_with_each_string_terminator() {
-        let pieces: Vec<&[u8]> = terminated_pieces(b"a\x07b\x1b\\c\\d", false).collect();
-        assert_eq!(pieces, [&b"a\x07"[..], b"b\x1b\\", b"c\\d"]);
-        // The `ESC` of the terminator ended the bytes before.
-        let pieces: Vec<&[u8]> = terminated_pieces(b"\\x", true).collect();
-        assert_eq!(pieces, [&b"\\"[..], b"x"]);
-        assert_eq!(terminated_pieces(b"", false).count(), 0);
-        assert_eq!(terminated_pieces(b"\x07", false).count(), 1);
-    }
-
-    /// Parses `bytes` into a fresh 20x5 session, `split` bytes per read, and returns
-    /// the offsets the blocks opened at, finished ones then the current one.
-    fn opened_offsets(bytes: &[u8], split: usize) -> Vec<u64> {
-        let images = Arc::new(Mutex::new(ImageStore::new()));
-        let size = WindowSize {
-            num_lines: 5,
-            num_cols: 20,
-            cell_width: 8,
-            cell_height: 16,
-        };
-        let mut reader = OutputReader::new(TOKEN, images, size);
-        let mut term = term();
-        let mut timeline = Timeline::new(100);
-        for read in bytes.chunks(split) {
-            reader.parse(&mut term, &mut timeline, read, Instant::now());
-        }
-        timeline
-            .blocks()
-            .iter()
-            .map(|block| block.opened)
-            .chain([timeline.current().opened])
-            .collect()
-    }
-
-    #[test]
-    fn a_block_opens_at_the_end_of_the_signal_that_ends_the_one_before() {
-        let first = format!("$ a\r\n{}x\r\n{}", start("a"), end(0));
-        // The second signal ends with `ESC \`, as some hooks send it.
-        let second = format!("$ b\r\n{}y\r\n\x1b]6973;{TOKEN};end;1\x1b\\", start("b"));
-        let bytes = format!("{first}{second}$ ");
-        let expected = [0, first.len() as u64, (first.len() + second.len()) as u64];
-        for split in [1, 2, 7, bytes.len()] {
-            assert_eq!(
-                opened_offsets(bytes.as_bytes(), split),
-                expected,
-                "split {split}"
-            );
-        }
-    }
-
-    #[test]
-    fn a_signal_held_by_the_alternate_screen_keeps_its_offset() {
-        let first = format!("$ vim\r\n{}\x1b[?1049h", start("vim"));
-        let ended = format!("{first}{}", end(0));
-        let bytes = format!("{ended}screen\x1b[?1049l$ ");
-        assert_eq!(opened_offsets(bytes.as_bytes(), 3), [0, ended.len() as u64]);
-    }
-
-    #[test]
-    fn a_reader_seeked_to_an_offset_counts_from_there() {
-        let images = Arc::new(Mutex::new(ImageStore::new()));
-        let size = WindowSize {
-            num_lines: 5,
-            num_cols: 20,
-            cell_width: 8,
-            cell_height: 16,
-        };
-        let mut reader = OutputReader::new(TOKEN, images, size);
-        let mut term = term();
-        let mut timeline = Timeline::new(100);
-        reader.seek(1000);
-        timeline.start_at(1000);
-        let block = format!("$ a\r\n{}x\r\n{}", start("a"), end(0));
-        reader.parse(&mut term, &mut timeline, block.as_bytes(), Instant::now());
-        assert_eq!(timeline.blocks()[0].opened, 1000);
-        assert_eq!(timeline.current().opened, 1000 + block.len() as u64);
-        assert_eq!(reader.received(), 1000 + block.len() as u64);
-    }
-
-    #[test]
-    fn feed_matches_direct_advance() {
-        let bytes = b"hello\r\n\x1b[31mred\x1b[0m\x1b[2;3Hx\x1b]0;title\x07end";
-
-        let mut fed = term();
-        let mut processor = Processor::new();
-        feed(&mut processor, &mut fed, bytes);
-
-        let mut direct = term();
-        Processor::<alacritty_terminal::vte::ansi::StdSyncHandler>::new()
-            .advance(&mut direct, bytes);
-
-        assert_eq!(screen(&fed), screen(&direct));
-        assert_eq!(fed.grid().cursor.point, direct.grid().cursor.point);
-    }
-
-    #[test]
-    fn feed_handles_a_sequence_split_across_calls() {
-        let mut split = term();
-        let mut processor = Processor::new();
-        feed(&mut processor, &mut split, b"ab\x1b[");
-        feed(&mut processor, &mut split, b"3;5Hz");
-
-        let mut whole = term();
-        Processor::<alacritty_terminal::vte::ansi::StdSyncHandler>::new()
-            .advance(&mut whole, b"ab\x1b[3;5Hz");
-
-        assert_eq!(screen(&split), screen(&whole));
-    }
-
-    /// Feeds `bytes` to a fresh 20x5 session through `process`, `split` bytes per read.
-    fn process_in_reads(bytes: &str, split: usize) -> (Term<VoidListener>, Timeline) {
-        let mut term = term();
-        let mut timeline = Timeline::new(100);
-        let mut scanner = Scanner::new(TOKEN);
-        let mut processor = Processor::new();
-        let mut keyboard = Keyboard::default();
-        for read in bytes.as_bytes().chunks(split) {
-            let now = Instant::now();
-            process(
-                &mut scanner,
-                &mut processor,
-                &mut timeline,
-                &mut keyboard,
-                &mut term,
-                read,
-                now,
-            );
-        }
-        (term, timeline)
-    }
-
-    #[test]
-    fn process_applies_signals_split_across_reads() {
-        let bytes = format!("$ ls\r\n{}out\r\n{}$ ", start("ls"), end(2));
-        for split in [1, 3, 7, bytes.len()] {
-            let (term, timeline) = process_in_reads(&bytes, split);
-            let block = &timeline.blocks()[0];
-            assert_eq!(block.command, "ls");
-            assert_eq!(block.status, Status::Failure(2));
-            assert_eq!(texts(&block.header), ["$ ls"], "split {split}");
-            assert_eq!(texts(&block.output), ["out"], "split {split}");
-            assert_eq!(texts(&term)[0], "$");
-        }
-    }
-
-    #[test]
-    fn process_flushes_a_synchronized_update_before_a_signal() {
-        let bytes = format!("\x1b[?2026h$ ls\r\n{}", start("ls"));
-        let (_, timeline) = process_in_reads(&bytes, bytes.len());
-        let header = timeline.current().header.as_ref().expect("header");
-        assert_eq!(texts(header), ["$ ls"]);
-    }
-
-    #[test]
-    fn process_ignores_signals_with_another_token() {
-        let bytes = "$ ls\r\n\x1b]6973;ffffffffffffffffffffffffffffffff;start;bHM=\x07out";
-        let (term, timeline) = process_in_reads(bytes, bytes.len());
-        assert!(timeline.current().header.is_none());
-        assert_eq!(texts(&term)[..2], ["$ ls", "out"]);
-    }
-
-    #[test]
-    fn process_passes_progress_to_the_timeline() {
-        let bytes = "$ make\r\n\x1b]9;4;1;65\x1b\\building";
-        for split in [1, 4, bytes.len()] {
-            let (term, timeline) = process_in_reads(bytes, split);
-            let progress = timeline.progress.expect("progress");
-            assert_eq!(progress.state, ProgressState::Normal, "split {split}");
-            assert_eq!(progress.value, 65, "split {split}");
-            assert_eq!(texts(&term)[..2], ["$ make", "building"]);
-        }
-    }
-
-    /// Records each graphics call with the screen and cursor at that time.
-    #[derive(Default)]
-    struct Recorder {
-        calls: Vec<(String, String, Point)>,
-    }
-
-    impl Handler for Recorder {
-        fn image<L: EventListener>(&mut self, term: &mut Term<L>, image: Image) {
-            let name = match image {
-                Image::Kitty(payload) => format!("kitty {}", String::from_utf8_lossy(&payload)),
-                Image::Sixel(body) => format!("sixel {}", String::from_utf8_lossy(&body)),
-            };
-            self.calls
-                .push((name, texts(term)[0].clone(), term.grid().cursor.point));
-        }
-
-        fn reset<L: EventListener>(&mut self, term: &mut Term<L>) {
-            self.calls.push((
-                "reset".to_owned(),
-                texts(term)[0].clone(),
-                term.grid().cursor.point,
-            ));
-        }
-    }
-
-    /// Feeds `bytes` to a fresh 20x5 session through `handle_output`, `split` bytes per
-    /// read.
-    fn handle_in_reads(bytes: &[u8], split: usize) -> (Term<VoidListener>, Timeline, Recorder) {
-        let (term, timeline, _, recorder) = handle_with_keyboard(bytes, split);
-        (term, timeline, recorder)
-    }
-
-    /// [`handle_in_reads`], also returning the keyboard state.
-    fn handle_with_keyboard(
-        bytes: &[u8],
-        split: usize,
-    ) -> (Term<VoidListener>, Timeline, Keyboard, Recorder) {
-        let mut term = term();
-        let mut timeline = Timeline::new(100);
-        let mut splitter = Splitter::new();
-        let mut scanner = Scanner::new(TOKEN);
-        let mut processor = Processor::new();
-        let mut keyboard = Keyboard::default();
-        let mut recorder = Recorder::default();
-        for read in bytes.chunks(split) {
-            handle_output(
-                &mut splitter,
-                &mut scanner,
-                &mut processor,
-                &mut timeline,
-                &mut keyboard,
-                &mut recorder,
-                &mut term,
-                read,
-                Instant::now(),
-            );
-        }
-        (term, timeline, keyboard, recorder)
-    }
-
-    #[test]
-    fn handle_output_sets_and_reports_the_modify_other_keys_level() {
-        let bytes = b"a\x1b[?4m\x1b[>4;2mb\x1b[?4m\x1b[>4;1m";
-        for split in [1, 4, bytes.len()] {
-            let (term, _, keyboard, _) = handle_with_keyboard(bytes, split);
-            assert_eq!(keyboard.modify_other_keys.level(), 1, "split {split}");
-            assert_eq!(keyboard.replies, b"\x1b[>4;0m\x1b[>4;2m", "split {split}");
-            assert_eq!(texts(&term)[0], "ab");
-        }
-    }
-
-    #[test]
-    fn full_reset_turns_modify_other_keys_off() {
-        let (_, _, keyboard, _) = handle_with_keyboard(b"\x1b[>4;2m\x1bcx", 1);
-        assert_eq!(keyboard.modify_other_keys.level(), 0);
-        let (_, _, keyboard, _) = handle_with_keyboard(b"\x1bc\x1b[>4;2m", 1);
-        assert_eq!(keyboard.modify_other_keys.level(), 2);
-    }
-
-    #[test]
-    fn modify_other_keys_level_is_kept_on_the_alternate_screen() {
-        let (_, _, keyboard, _) = handle_with_keyboard(b"\x1b[>4;2m\x1b[?1049h\x1b[?1049l", 3);
-        assert_eq!(keyboard.modify_other_keys.level(), 2);
-    }
-
-    #[test]
-    fn handle_output_reaches_the_handler_after_the_text_of_a_synchronized_update() {
-        let bytes = b"\x1b[?2026hhello\x1b_Ga=T;AAAA\x1b\\world\x1b[?2026l";
-        for split in [1, 4, bytes.len()] {
-            let (term, _, recorder) = handle_in_reads(bytes, split);
-            assert_eq!(
-                recorder.calls,
-                [(
-                    "kitty a=T;AAAA".to_owned(),
-                    "hello".to_owned(),
-                    Point::new(Line(0), Column(5)),
-                )],
-                "split {split}"
-            );
-            assert_eq!(texts(&term)[0], "helloworld");
-        }
-    }
-
-    #[test]
-    fn handle_output_passes_sixel_and_reset_in_order() {
-        let bytes = b"ab\x1bPq#0~\x1b\\cd\x1bcef";
-        for split in [1, 3, bytes.len()] {
-            let (term, _, recorder) = handle_in_reads(bytes, split);
-            let calls: Vec<_> = recorder
-                .calls
-                .iter()
-                .map(|(name, text, _)| (name.as_str(), text.as_str()))
-                .collect();
-            assert_eq!(
-                calls,
-                [("sixel q#0~", "ab"), ("reset", "")],
-                "split {split}"
-            );
-            assert_eq!(texts(&term)[0], "ef");
-        }
-    }
-
-    #[test]
-    fn handle_output_keeps_block_signals_around_an_image() {
-        let bytes = format!(
-            "$ ls\r\n{}out\x1b_Gi=1;AA\x1b\\\r\n{}$ ",
-            start("ls"),
-            end(0)
-        );
-        for split in [1, 5, bytes.len()] {
-            let (_, timeline, recorder) = handle_in_reads(bytes.as_bytes(), split);
-            let block = &timeline.blocks()[0];
-            assert_eq!(block.command, "ls");
-            assert_eq!(texts(&block.output), ["out"], "split {split}");
-            assert_eq!(recorder.calls.len(), 1);
-        }
-    }
-
-    #[test]
-    fn handle_output_without_images_matches_process() {
-        let bytes = format!("$ ls\r\n{}out\r\n{}$ \x1b_Xapc\x1b\\", start("ls"), end(2));
-        let (handled, handled_timeline, recorder) = handle_in_reads(bytes.as_bytes(), 3);
-        let (processed, processed_timeline) = process_in_reads(&bytes, 3);
-        assert!(recorder.calls.is_empty());
-        assert_eq!(texts(&handled), texts(&processed));
-        assert_eq!(
-            handled_timeline.blocks()[0].status,
-            processed_timeline.blocks()[0].status
-        );
-    }
-
-    /// Accepts at most `chunk` bytes per call, then blocks after `budget` bytes.
-    struct Partial {
-        out: Vec<u8>,
-        chunk: usize,
-        budget: usize,
-    }
-
-    impl Write for Partial {
-        fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-            if self.budget == 0 {
-                return Err(ErrorKind::WouldBlock.into());
-            }
-            let n = buf.len().min(self.chunk).min(self.budget);
-            self.out.extend_from_slice(&buf[..n]);
-            self.budget -= n;
-            Ok(n)
-        }
-
-        fn flush(&mut self) -> io::Result<()> {
-            Ok(())
-        }
-    }
-
-    #[test]
-    fn write_queue_resumes_partial_writes_in_order() {
-        let mut queue = WriteQueue::default();
-        queue.push(Cow::Borrowed(b"hello "));
-        queue.push(Cow::Owned(b"world".to_vec()));
-        let mut writer = Partial {
-            out: Vec::new(),
-            chunk: 4,
-            budget: 7,
-        };
-
-        queue.flush(&mut writer).unwrap();
-        assert_eq!(writer.out, b"hello w");
-        assert!(queue.needs_write());
-
-        writer.budget = 100;
-        queue.flush(&mut writer).unwrap();
-        assert_eq!(writer.out, b"hello world");
-        assert!(!queue.needs_write());
-    }
-
-    #[test]
-    fn write_queue_ignores_empty_input() {
-        let mut queue = WriteQueue::default();
-        queue.push(Cow::Borrowed(b""));
-        assert!(!queue.needs_write());
-    }
-
-    #[test]
-    fn write_queue_stops_when_the_writer_accepts_nothing() {
-        struct Full;
-        impl Write for Full {
-            fn write(&mut self, _: &[u8]) -> io::Result<usize> {
-                Ok(0)
-            }
-            fn flush(&mut self) -> io::Result<()> {
-                Ok(())
-            }
-        }
-
-        let mut queue = WriteQueue::default();
-        queue.push(Cow::Borrowed(b"x"));
-        queue.flush(&mut Full).unwrap();
-        assert!(queue.needs_write());
-    }
-
-    #[test]
-    fn write_queue_returns_real_errors() {
-        struct Broken;
-        impl Write for Broken {
-            fn write(&mut self, _: &[u8]) -> io::Result<usize> {
-                Err(io::Error::other("broken"))
-            }
-            fn flush(&mut self) -> io::Result<()> {
-                Ok(())
-            }
-        }
-
-        let mut queue = WriteQueue::default();
-        queue.push(Cow::Borrowed(b"x"));
-        assert!(queue.flush(&mut Broken).is_err());
-        assert!(queue.needs_write());
-    }
-
-    /// Forwards events of the real PTY thread to the test.
-    #[derive(Clone)]
-    struct Events(mpsc::Sender<Event>);
-
-    impl EventListener for Events {
-        fn send_event(&self, event: Event) {
-            let _ = self.0.send(event);
-        }
-    }
-
-    /// Runs `script` with `sh -c` in a real PTY driven by `PtyLoop`, sends `input`, and
-    /// returns the screen text once the child exits.
-    fn run_in_pty(script: &str, input: &'static [u8]) -> String {
-        use std::time::Duration;
-
-        // Like alacritty's loop without `drain_on_exit`, the loop stops on the child
-        // exit without reading what is left: the scripts wait a little after their
-        // output so the tests do not depend on the order of the two poll events under
-        // load.
-        let options = tty::Options {
-            shell: Some(tty::Shell::new(
-                "sh".to_owned(),
-                vec!["-c".to_owned(), script.to_owned()],
-            )),
-            ..Default::default()
-        };
-        let size = WindowSize {
-            num_lines: 5,
-            num_cols: 20,
-            cell_width: 8,
-            cell_height: 16,
-        };
-        let pty = tty::new(&options, size, 0).unwrap();
-        let (tx, rx) = mpsc::channel();
-        // Graphene's own terminal settings, so the tests see what the app enables.
-        let term = Arc::new(FairMutex::new(Term::new(
-            crate::config::Config::default().term_config(),
-            &TermSize::new(20, 5),
-            Events(tx.clone()),
-        )));
-        let timeline = Arc::new(Mutex::new(Timeline::new(100)));
-        let pty_loop = PtyLoop::new(
-            term.clone(),
-            timeline,
-            "0123456789abcdef0123456789abcdef".to_owned(),
-            Arc::new(Mutex::new(ImageStore::new())),
-            size,
-            Events(tx),
-            pty,
-        )
-        .unwrap();
-        let sender = pty_loop.sender();
-        let handle = pty_loop.spawn();
-
-        if !input.is_empty() {
-            sender.send(Msg::Input(Cow::Borrowed(input)));
-        }
-
-        let deadline = Instant::now() + Duration::from_secs(10);
-        loop {
-            let left = deadline.saturating_duration_since(Instant::now());
-            match rx.recv_timeout(left).expect("child exit") {
-                Event::ChildExit(_) => break,
-                // The terminal's replies, written back by the app's event handler.
-                Event::PtyWrite(text) => sender.send(Msg::Input(Cow::Owned(text.into_bytes()))),
-                _ => continue,
-            }
-        }
-        handle.join().unwrap();
-
-        let term = term.lock();
-        (0..5)
-            .flat_map(|line| (0..20).map(move |column| (line, column)))
-            .map(|(line, column)| term.grid()[Point::new(Line(line), Column(column))].c)
-            .collect()
-    }
-
-    #[test]
-    fn real_pty_round_trip_until_child_exit() {
-        let text = run_in_pty("read l; printf 'got:%s' \"$l\"; sleep 0.3", b"abc\n");
-        assert!(text.contains("got:abc"), "{text:?}");
-    }
-
-    #[test]
-    fn real_pty_modify_other_keys_query_gets_its_reply() {
-        // The reply is 7 bytes: `ESC [ > 4 ; 2 m`, printed with `ESC` as `E`.
-        let text = run_in_pty(
-            "stty -icanon -echo; \
-             printf '\\033[>4;2m\\033[?4m'; \
-             r=$(dd bs=1 count=7 2>/dev/null); \
-             printf 'got:%s' \"$r\" | tr '\\033' E; sleep 0.3",
-            b"",
-        );
-        assert!(text.contains("got:E[>4;2m"), "{text:?}");
-    }
-
-    #[test]
-    fn real_pty_kitty_keyboard_query_gets_the_pushed_mode() {
-        // Each reply is 5 bytes, `ESC [ ? <flags> u`, printed with `ESC` as `E`: no
-        // flag first, then the "disambiguate escape codes" flag pushed by `CSI > 1 u`.
-        let text = run_in_pty(
-            "stty -icanon -echo; \
-             printf '\\033[?u'; a=$(dd bs=1 count=5 2>/dev/null); \
-             printf '\\033[>1u\\033[?u'; b=$(dd bs=1 count=5 2>/dev/null); \
-             printf 'got:%s%s' \"$a\" \"$b\" | tr '\\033' E; sleep 0.3",
-            b"",
-        );
-        assert!(text.contains("got:E[?0uE[?1u"), "{text:?}");
-    }
-
-    #[test]
-    fn real_pty_kitty_query_gets_its_reply() {
-        // The reply is 12 bytes: `ESC _ G i=31;OK ESC \`, printed with `ESC` as `E`.
-        let text = run_in_pty(
-            "stty -icanon -echo; \
-             printf '\\033_Ga=q,i=31,f=24,s=1,v=1;AAAA\\033\\\\'; \
-             r=$(dd bs=1 count=12 2>/dev/null); \
-             printf 'got:%s' \"$r\" | tr '\\033' E; sleep 0.3",
-            b"",
-        );
-        assert!(text.contains("got:E_Gi=31;OKE\\"), "{text:?}");
-    }
-}
+mod tests;

@@ -1,0 +1,43 @@
+# Content of the download page. The five files hold the same entries:
+# test/download.test.mjs checks it.
+title: "Download"
+intro: "Graphene Term runs on Linux (x86_64 and ARM64) and macOS (Apple Silicon and Intel)."
+version: "Version"
+releaseNotes: "Release notes"
+download: "Download"
+proposal:
+  linux: "For your Linux computer"
+  macos: "For your Mac"
+macHelp: "Not sure which one? Open the Apple menu, then About This Mac: a chip named Apple M means Apple Silicon, an Intel processor means Intel."
+unsupported: "There is no package for your processor yet."
+buildLink: "Build Graphene from source"
+buildPage: "installation.md#build-from-source"
+macLaunch: "The app is not notarized, so macOS blocks its first launch."
+macLaunchLink: "How to open it"
+macLaunchPage: "installation.md#macos-dmg"
+formats:
+  deb:
+    name: "Debian package"
+    text: "Debian, Ubuntu and their derivatives. An apt repository brings the updates: see the install commands."
+  rpm:
+    name: "RPM package"
+    text: "Fedora, openSUSE, RHEL and their derivatives. A dnf repository brings the updates to Fedora and RHEL: see the install commands."
+  appimage:
+    name: "AppImage"
+    text: "Any Linux: a single file that runs without installation."
+  tarball:
+    name: "Linux archive"
+    text: "Any Linux: the program and its desktop entry."
+  dmg:
+    name: "Disk image"
+    text: "Drag Graphene to Applications. With Homebrew, updates come too: see the install commands."
+  macosTarball:
+    name: "Command line archive"
+    text: "The bare program, to run from a terminal or a script."
+checksums:
+  title: "Checksums"
+  text: "SHA256SUMS lets you check that a download is complete and unaltered."
+fallback:
+  text: "The files of each release are on GitHub."
+  link: "Go to the latest release"
+installGuide: "Install commands and first launch"

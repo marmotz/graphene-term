@@ -24,6 +24,7 @@ const USAGE = `usage: node scripts/changeset.mjs <command>
       [--guide <page.md#anchor>]           create a changeset, asking for what is missing
   check --base <ref>                       require a changeset added since <ref>
   release [--as <X.Y.Z>] [--dry-run]       turn the changesets into a version and its changelog
+                                           (scripts/release.mjs also captures the screenshots)
   render                                   regenerate the Markdown changelogs from changelog.toml
   notes <X.Y.Z>                            print the changelog of a version
 
@@ -848,7 +849,10 @@ or, when it has no effect for them (internal documentation, CI, refactoring):
 function release(args) {
   const { values } = parseArgs({
     args,
-    options: { as: { type: "string" }, "dry-run": { type: "boolean" } },
+    options: {
+      as: { type: "string" },
+      "dry-run": { type: "boolean" },
+    },
   });
   const root = repositoryRoot();
   const read = (path) => readFileSync(join(root, path), "utf8");

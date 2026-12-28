@@ -20,13 +20,17 @@ use winit::event::MouseScrollDelta;
 use winit::keyboard::{ModifiersState, PhysicalKey};
 
 use super::path_lookup::{self, PathKey};
-use crate::config::{MAX_FONT_SIZE, MIN_FONT_SIZE};
-use crate::i18n::{self, Lang, Msg};
+use crate::assistant::Action as Asked;
+use crate::assistant::answer::{self, Prompt, Refusal};
+use crate::assistant::context::{self as block_context, Context};
+use crate::config::{BlocksConfig, MAX_FONT_SIZE, MIN_FONT_SIZE};
+use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::input;
 use crate::input::input_editor::{self, EditorCommand};
 use crate::input::keyboard_protocol::{KeyInput, SentKeys};
 use crate::input::line_edit::LineEdit;
 use crate::input::mouse;
+use crate::input::platform::Platform;
 use crate::platform::clipboard::{self, Content};
 use crate::platform::notifications::limit::Outbox;
 use crate::renderer::chrome::command_palette::PaneContext;
@@ -39,9 +43,10 @@ use crate::search::selection::{self, ClickTracker, SelectionSnapshot};
 use crate::search::timeline_selection::{self, End, TimelineSelection};
 use crate::terminal::context::RuleContext;
 use crate::terminal::hints::HintMode;
-use crate::terminal::layout::{GridLayout, Hit};
+use crate::terminal::layout::{BarButton, GridLayout, Hit};
 use crate::terminal::links::{self, Link};
 use crate::terminal::progress::{self, Progress};
+use crate::terminal::tmux::session::ControlSession;
 use crate::terminal::{EventProxy, PaneId, Terminal};
 use crate::timeline::ShellEnv;
 use crate::timeline::block_actions::{self, Direction, Part};
@@ -49,6 +54,7 @@ use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::bookmarks::BookmarkedBlock;
 use crate::timeline::export;
 use crate::timeline::fold_animation::FoldAnimations;
+use crate::timeline::stopwatch::Stopwatch;
 use crate::timeline::structured::Detection;
 use crate::timeline::structured::StructuredView;
 use crate::timeline::structured::copy::{Extract, Job, Scope, ViewMenu};
@@ -112,6 +118,8 @@ pub struct Pane {
     pub id: PaneId,
     pub terminal: Terminal,
     pub layout: GridLayout,
+    /// The assistant of the pane: its conversation and its running request.
+    pub assistant: crate::assistant::chat::Chat,
     /// Last title set by the shell or a program (OSC 0/2), `None` after a reset.
     pub title: Option<String>,
     /// Gap, in logical points, between the pane's font size and the configured one:
@@ -170,6 +178,12 @@ pub struct Pane {
     progress_seen: Option<Progress>,
     /// What the pane does once its program ends (see `-E`).
     pub hold: Hold,
+    /// The tmux session the pane controls, `None` outside of `tmux -CC`.
+    pub tmux: Option<ControlSession>,
+    /// The directory read last, for a shell that ended and can no longer be asked.
+    last_dir: RefCell<Option<PathBuf>>,
+    /// The font offset of the session to come, the one it had before the window was closed.
+    pub tmux_font_offset: f32,
     /// The open search bar, `None` while it is closed.
     pub search: Option<SearchState>,
     /// The hint mode, `None` while it is off.
@@ -178,6 +192,21 @@ pub struct Pane {
     sent_keys: SentKeys,
     /// Generation of the triggers the timeline was last given.
     pub trigger_generation: Cell<u64>,
+    /// What the timeline was last told to show in the header bars.
+    pub bar: Cell<BlocksConfig>,
+    /// The live duration shown by the last frame, `None` without one.
+    pub stopwatch: Cell<Option<Stopwatch>>,
+}
+
+/// `read`, kept in `last`; the last one kept when nothing could be read.
+fn remember_dir(last: &RefCell<Option<PathBuf>>, read: Option<PathBuf>) -> Option<PathBuf> {
+    match read {
+        Some(dir) => {
+            *last.borrow_mut() = Some(dir.clone());
+            Some(dir)
+        }
+        None => last.borrow().clone(),
+    }
 }
 
 impl ProgressSource for Pane {
@@ -202,7 +231,7 @@ impl TitleSource for Pane {
     }
 
     fn current_dir(&self) -> Option<PathBuf> {
-        self.terminal.title_dir()
+        remember_dir(&self.last_dir, self.terminal.title_dir())
     }
 
     fn shell_name(&self) -> Option<String> {
@@ -226,9 +255,11 @@ impl Pane {
     pub fn new(id: PaneId, terminal: Terminal, layout: GridLayout, font_offset: f32) -> Self {
         Self {
             id,
+            assistant: Default::default(),
             terminal,
             layout,
             title: None,
+            last_dir: RefCell::default(),
             font_offset,
             profile: None,
             startup_line: None,
@@ -255,11 +286,24 @@ impl Pane {
             outbox: Outbox::default(),
             progress_seen: None,
             hold: Hold::Off,
+            tmux: None,
+            tmux_font_offset: 0.0,
             search: None,
             hints: None,
             sent_keys: SentKeys::default(),
             trigger_generation: Cell::new(0),
+            bar: Cell::default(),
+            stopwatch: Cell::default(),
         }
+    }
+
+    /// The program that closing the pane ends, `None` when it only runs its shell or goes on
+    /// in tmux.
+    pub fn program_to_end(&self) -> Option<String> {
+        if self.terminal.tmux_pane().is_some() {
+            return None;
+        }
+        self.terminal.foreground_program()
     }
 
     /// Types [`Self::startup_line`] once, when the shell reads a line.
@@ -273,9 +317,8 @@ impl Pane {
         }
     }
 
-    /// Writes the end message of the program, `text`, in the live grid, and redraws.
-    /// The PTY loop has stopped, so nothing else writes there.
-    pub fn show_exit(&self, text: &str) {
+    /// Writes the message `text` on lines of its own in the live grid, and redraws.
+    pub fn show_message(&self, text: &str) {
         write_exit(&mut self.terminal.term.lock(), text);
         self.request_redraw();
     }
@@ -574,13 +617,104 @@ impl Pane {
         let term = self.terminal.term.lock();
         let mut timeline = lock(&self.terminal.timeline);
         let rows = shown_rows(&self.anchor, &term, &mut timeline);
-        let hit = self.layout.hit(position.x as f32, position.y as f32, &rows);
+        let hit = self.button_hit(&timeline, position, &rows, term.columns());
         let over_control = match hit {
+            Hit::Button { .. } => true,
             Hit::Chevron { row } => frame::has_chevron(&*term, &timeline, &rows, row),
             Hit::Bookmark { row } => frame::has_bookmark_control(&*term, &timeline, &rows, row),
             _ => false,
         };
         (hit, over_control)
+    }
+
+    /// What lies under the pixel `position` over the view `rows` of `columns` cells,
+    /// the buttons of the header bars included.
+    fn button_hit(
+        &self,
+        timeline: &Timeline,
+        position: PhysicalPosition<f64>,
+        rows: &[ViewRow],
+        columns: usize,
+    ) -> Hit {
+        let x = position.x as f32;
+        let hit = self.layout.hit(x, position.y as f32, rows);
+        self.layout
+            .with_button(hit, x, |id| frame::bar_buttons(timeline, id, columns))
+    }
+
+    /// The button of a header bar under the pixel `position`.
+    pub fn bar_button_at(&self, position: PhysicalPosition<f64>) -> Option<BarButton> {
+        match self.pointer_hit(position).0 {
+            Hit::Button { button, .. } => Some(button),
+            _ => None,
+        }
+    }
+
+    /// Where the menu of the button `button` of view row `row` opens: under it.
+    pub fn bar_button_anchor(&self, row: usize, button: BarButton) -> Option<(f32, f32)> {
+        let term = self.terminal.term.lock();
+        let mut timeline = lock(&self.terminal.timeline);
+        let rows = shown_rows(&self.anchor, &term, &mut timeline);
+        let shown = rows.get(row)?;
+        let index = frame::bar_buttons(&timeline, shown.block?, term.columns())
+            .right_to_left()
+            .position(|offered| offered == button)?;
+        Some((
+            self.layout.bar_button_left(index),
+            self.layout.row_top(shown.top) + self.layout.cell.height,
+        ))
+    }
+
+    /// What `action` of the assistant is about on this pane, asked on the `clicked`
+    /// block or on none (see [`block_context::target`]).
+    pub fn assistant_target(
+        &self,
+        action: Asked,
+        clicked: Option<BlockId>,
+    ) -> Option<block_context::Target> {
+        let timeline = lock(&self.terminal.timeline);
+        block_context::target(
+            &timeline,
+            &self.block_selection,
+            self.selection.is_some(),
+            action,
+            clicked,
+        )
+    }
+
+    /// What a request of `action` sends about this pane, `None` when there is nothing
+    /// to ask about.
+    pub fn assistant_context(&self, action: Asked, clicked: Option<BlockId>) -> Option<Context> {
+        let shell = self.terminal.shell_name();
+        let directory = || {
+            let directory = self.terminal.current_dir()?;
+            Some(directory.to_string_lossy().into_owned())
+        };
+        if action == Asked::Suggest {
+            return Some(Context::description(directory(), shell));
+        }
+        match self.assistant_target(action, clicked)? {
+            block_context::Target::Block(id) => {
+                Context::block(&lock(&self.terminal.timeline), id, shell)
+            }
+            block_context::Target::Selection => Some(Context::selection(
+                self.selected_text()?,
+                directory(),
+                shell,
+            )),
+        }
+    }
+
+    /// Block whose assistant button is under the pixel `position`.
+    pub fn assistant_button_at(&self, position: PhysicalPosition<f64>) -> Option<BlockId> {
+        let term = self.terminal.term.lock();
+        let mut timeline = lock(&self.terminal.timeline);
+        let rows = shown_rows(&self.anchor, &term, &mut timeline);
+        let (x, y) = (position.x as f32, position.y as f32);
+        frame::assistant_buttons(&*term, &timeline, &rows)
+            .into_iter()
+            .find(|&(row, _)| self.layout.over_card_button(x, y, rows[row].top))
+            .map(|(_, id)| id)
     }
 
     /// Block of the card under the pixel `position`, `None` off the cards.
@@ -619,10 +753,23 @@ impl Pane {
     pub fn link_at(&self, source: RowSource, point: Point) -> Option<Link> {
         let term = self.terminal.term.lock();
         let timeline = lock(&self.terminal.timeline);
-        match source {
+        let link = match source {
             RowSource::Live => links::link_at(&*term, point),
             source => view::frozen_term(&timeline, source).and_then(|t| links::link_at(t, point)),
-        }
+        }?;
+        let blocked = path_lookup::blocks_link(&timeline, source, &link, || {
+            self.terminal.foreground_program()
+        });
+        (!blocked).then_some(link)
+    }
+
+    /// Whether `link` of the grid shown by `source` must not be opened (see
+    /// [`path_lookup::blocks_link`]).
+    pub fn blocks_link(&self, source: RowSource, link: &Link) -> bool {
+        let timeline = lock(&self.terminal.timeline);
+        path_lookup::blocks_link(&timeline, source, link, || {
+            self.terminal.foreground_program()
+        })
     }
 
     /// The path lookup of the cell at `point` of the grid shown by `source` (see
@@ -636,7 +783,7 @@ impl Pane {
             source,
             point,
             || self.terminal.foreground_program(),
-            || self.terminal.title_dir(),
+            || self.terminal.local_dir(),
         )?;
         Some(PathKey {
             pane: self.id,
@@ -653,6 +800,7 @@ impl Pane {
             RowSource::Header(id)
             | RowSource::Output(id)
             | RowSource::Structured(id)
+            | RowSource::Bar(id)
             | RowSource::Summary(id) => timeline.block(id),
             RowSource::Live => None,
         };
@@ -662,7 +810,7 @@ impl Pane {
         );
         drop(timeline);
         known
-            .or_else(|| self.terminal.title_dir())
+            .or_else(|| self.terminal.local_dir())
             .into_iter()
             .collect()
     }
@@ -873,11 +1021,44 @@ impl Pane {
     }
 
     /// Sends a paste to the shell. Like a keystroke, it clears the selection.
-    pub fn send_paste(&mut self, text: &str) {
+    /// Returns whether control characters were removed from `text`.
+    pub fn send_paste(&mut self, text: &str) -> bool {
         self.clear_selection();
-        let bytes = input::paste_bytes(text, self.mode());
+        let paste = input::paste_bytes(text, self.mode());
         self.scroll_to_bottom();
-        self.terminal.write(bytes);
+        self.terminal.write(paste.bytes);
+        paste.removed
+    }
+
+    /// What the shell can receive now.
+    pub fn prompt_state(&self) -> Prompt {
+        let mode = self.mode();
+        prompt_state(&lock(&self.terminal.timeline), mode)
+    }
+
+    /// Pastes `command`, proposed by the assistant, at the cursor of the prompt of this
+    /// pane only, without running it. What is typed stays.
+    pub fn insert_command(&mut self, command: &str) -> Result<(), Refusal> {
+        let text = answer::insertion(command, self.prompt_state())?;
+        self.send_paste(&text);
+        Ok(())
+    }
+
+    /// Runs `command`, proposed by the assistant, on the click of the user, at the prompt
+    /// of this pane only. What is typed is put aside by the shell, which puts it back at
+    /// the next prompt; the command is sent once it has (see [`crate::timeline::run`]).
+    pub fn execute_command(&mut self, command: &str) -> Result<(), Refusal> {
+        let text = answer::execution(command, self.prompt_state())?;
+        if !lock(&self.terminal.timeline)
+            .line_run
+            .request(text, Instant::now())
+        {
+            return Ok(());
+        }
+        self.clear_selection();
+        self.scroll_to_bottom();
+        self.terminal.write(input_editor::STASH_LINE);
+        Ok(())
     }
 
     /// Cleaned text of the selected blocks, or of the text selection.
@@ -1160,7 +1341,7 @@ impl Pane {
 
     /// Left press in the margin on view row `row`: on a block row, finished or current,
     /// selects its block, extends the selection (`Shift`) or adds and removes it
-    /// (`Ctrl`). Ignored elsewhere.
+    /// (`Ctrl`, `Cmd` on macOS). Ignored elsewhere.
     pub fn margin_press(&mut self, row: usize, modifiers: ModifiersState) {
         let mut blocks = self.block_selection.clone();
         let pressed = {
@@ -1176,7 +1357,7 @@ impl Pane {
                         &timeline,
                         id,
                         modifiers.shift_key(),
-                        modifiers.control_key(),
+                        Platform::current().mouse_command(modifiers),
                     );
                     block_actions::blocks_text(&timeline, &blocks.present(&timeline))
                 })
@@ -1320,7 +1501,10 @@ impl Pane {
                 .get(row)
                 .filter(|row| matches!(row.source, RowSource::Summary(_)))
                 .filter(|row| {
-                    let label = i18n::text(lang, &Msg::LinesHidden(row.hidden));
+                    let label = i18n::text(
+                        lang,
+                        &Msg::Terminal(TerminalMsg::LinesHidden { rows: row.hidden }),
+                    );
                     column < label.chars().count()
                 })
                 .and_then(|row| row.block);
@@ -1547,7 +1731,7 @@ impl Pane {
         match self.selection.as_mut() {
             Some(selection) if modifiers.shift_key() => selection.update(at, &*term),
             _ => {
-                let kind = selection::selection_type(clicks, modifiers);
+                let kind = selection::selection_type(clicks, modifiers, Platform::current());
                 self.selection = Some(TimelineSelection::new(kind, at, &timeline, &*term));
             }
         }
@@ -1566,6 +1750,8 @@ impl Pane {
                 // A click without drag selects nothing; in the input, it moves the shell
                 // cursor there.
                 Some(selection) if selection.is_empty(&timeline, &*term) => {
+                    let places_cursor =
+                        selection::click_places_cursor(selection.kind(), Platform::current());
                     self.selection = None;
                     timeline_selection::clear(&mut *term, &mut timeline);
                     let current = timeline.current();
@@ -1576,6 +1762,7 @@ impl Pane {
                         modifiers,
                     );
                     if rich
+                        && places_cursor
                         && let Some(End {
                             source: RowSource::Live,
                             point,
@@ -1685,6 +1872,7 @@ impl Pane {
 fn card_for_hit(hit: &Hit, rows: &[ViewRow]) -> Option<BlockId> {
     match *hit {
         Hit::Cell { block, .. } => block,
+        Hit::Button { block, .. } => Some(block),
         Hit::Margin { row } | Hit::Chevron { row } | Hit::Bookmark { row } => {
             rows.get(row).and_then(|row| row.block)
         }
@@ -1829,385 +2017,15 @@ fn first_line(text: &str) -> Option<String> {
     (!line.is_empty()).then(|| line.to_owned())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::search::timeline_selection::{End, TimelineSelection};
-    use crate::terminal::layout::{CellSize, Rect};
-    use crate::timeline::BlockId;
-    use crate::timeline::structured::copy::{Scope, Spot};
-    use crate::timeline::testing::{Session as TimelineSession, start};
-    use crate::timeline::view::RowSource;
-    use alacritty_terminal::index::{Line, Side};
-    use alacritty_terminal::selection::SelectionType;
-
-    #[test]
-    fn a_trigger_pattern_is_the_first_line_of_the_selection_trimmed() {
-        assert_eq!(first_line("  a b  \nc"), Some("a b".to_owned()));
-        assert_eq!(first_line("\nc"), None);
-        assert_eq!(first_line("   "), None);
-        assert_eq!(first_line(""), None);
-    }
-
-    #[test]
-    fn the_block_menu_tells_the_found_format_and_whether_the_view_is_open() {
-        let mut session = TimelineSession::sized(40, 10, 1000);
-        session.command("cat", &["{\"a\": 1}"], 0);
-        session.command("echo", &["plain"], 0);
-        let queued = session.timeline.queue_detection([BlockId(0)]);
-        let (format, data) =
-            crate::timeline::structured::detect::detect(&queued[0].1).expect("structured");
-        session.timeline.set_detection(
-            BlockId(0),
-            Detection::Found(format, std::sync::Arc::new(data), queued[0].1.len()),
-        );
-        let selection = BlockSelection::default();
-        let state = |timeline: &Timeline, id| {
-            block_menu_state(timeline, &selection, id).and_then(|state| state.structured)
-        };
-        assert_eq!(state(&session.timeline, BlockId(0)), Some((format, false)));
-        assert_eq!(state(&session.timeline, BlockId(1)), None);
-        assert!(session.timeline.toggle_structured(BlockId(0), 40));
-        assert_eq!(state(&session.timeline, BlockId(0)), Some((format, true)));
-        // The open view tells what a right click on it can copy, from the output text.
-        let menu = session.timeline.view_menu(BlockId(0), 1, 0).expect("menu");
-        assert!(matches!(menu.spot, Spot::Node { .. }));
-        let job = session
-            .timeline
-            .view_copy(BlockId(0), Extract::Whole(Scope::All))
-            .expect("job");
-        assert_eq!(job.run(), Some(queued[0].1.clone()));
-        assert!(session.timeline.view_menu(BlockId(1), 0, 0).is_none());
-        session.timeline.toggle_fold(BlockId(0));
-        assert!(session.timeline.view_menu(BlockId(0), 1, 0).is_none());
-    }
-
-    fn layout(width: u32, height: u32) -> GridLayout {
-        let cell = CellSize {
-            width: 10.0,
-            height: 20.0,
-        };
-        GridLayout::new(Rect::from_size(width, height), cell, 8.0)
-    }
-
-    #[test]
-    fn the_context_is_read_shortly_after_output_and_not_too_often() {
-        let now = Instant::now();
-        assert_eq!(context_due(None, now), now + CONTEXT_DELAY);
-        assert_eq!(context_due(Some(now), now), now + TITLE_REFRESH);
-        let later = now + TITLE_REFRESH * 2;
-        assert_eq!(context_due(Some(now), later), later + CONTEXT_DELAY);
-    }
-
-    #[test]
-    fn fallback_title_is_read_at_most_once_per_refresh_interval() {
-        let now = Instant::now();
-        assert!(refresh_due(None, now));
-        assert!(!refresh_due(Some(now), now + TITLE_REFRESH / 2));
-        assert!(refresh_due(Some(now), now + TITLE_REFRESH));
-        // A clock going backwards never makes it due early.
-        assert!(!refresh_due(Some(now + TITLE_REFRESH), now));
-    }
-
-    #[test]
-    fn same_cell_count_needs_no_shell_resize() {
-        // A few pixels more than the cell width do not add a column.
-        assert!(!cells_changed(&layout(800, 600), &layout(801, 605)));
-    }
-
-    #[test]
-    fn other_cell_count_needs_a_shell_resize() {
-        assert!(cells_changed(&layout(800, 600), &layout(900, 600)));
-        assert!(cells_changed(&layout(800, 600), &layout(800, 700)));
-    }
-
-    #[test]
-    fn other_cell_size_needs_a_shell_resize() {
-        let bigger = GridLayout::new(
-            Rect::from_size(800, 600),
-            CellSize {
-                width: 12.0,
-                height: 24.0,
-            },
-            8.0,
-        );
-        assert!(cells_changed(&layout(800, 600), &bigger));
-    }
-
-    #[test]
-    fn pane_font_size_adds_the_offset_within_the_allowed_sizes() {
-        assert_eq!(pane_font_size(14.0, 0.0), 14.0);
-        assert_eq!(pane_font_size(14.0, 3.0), 17.0);
-        assert_eq!(pane_font_size(14.0, -2.0), 12.0);
-        assert_eq!(pane_font_size(70.0, 5.0), MAX_FONT_SIZE);
-        assert_eq!(pane_font_size(8.0, -5.0), MIN_FONT_SIZE);
-    }
-
-    #[test]
-    fn a_step_moves_the_offset_by_one_point() {
-        assert_eq!(stepped_font_offset(14.0, 0.0, 1.0), 1.0);
-        assert_eq!(stepped_font_offset(14.0, 1.0, -1.0), 0.0);
-        assert_eq!(stepped_font_offset(14.0, 0.0, -3.0), -3.0);
-    }
-
-    #[test]
-    fn a_step_past_a_bound_keeps_the_offset_in_the_bounds() {
-        // At the largest size, a larger step changes nothing.
-        assert_eq!(stepped_font_offset(70.0, 2.0, 1.0), 2.0);
-        assert_eq!(stepped_font_offset(MAX_FONT_SIZE, 0.0, 1.0), 0.0);
-        assert_eq!(stepped_font_offset(7.0, -1.0, -1.0), -1.0);
-    }
-
-    #[test]
-    fn offset_is_kept_when_the_configured_size_changes() {
-        // The pane stays 2 points above the configuration.
-        assert_eq!(pane_font_size(14.0, 2.0), 16.0);
-        assert_eq!(pane_font_size(12.0, 2.0), 14.0);
-        // A pane following the configuration takes the new size.
-        assert_eq!(pane_font_size(12.0, 0.0), 12.0);
-    }
-
-    #[test]
-    fn moved_rect_with_same_size_needs_no_shell_resize() {
-        let moved = GridLayout::new(
-            Rect {
-                x: 400.0,
-                y: 30.0,
-                width: 800.0,
-                height: 600.0,
-            },
-            layout(800, 600).cell,
-            8.0,
-        );
-        assert!(!cells_changed(&layout(800, 600), &moved));
-    }
-
-    fn finished_block() -> TimelineSession {
-        let mut session = TimelineSession::new(100);
-        session.command("echo hello", &["hello"], 0);
-        session
-    }
-
-    #[test]
-    fn block_at_accepts_finished_blocks_and_the_running_command_for_each_hit_kind() {
-        let session = finished_block();
-        let id = BlockId(0);
-        let current_id = session.timeline.current().id;
-        let rows = [ViewRow {
-            source: RowSource::Header(id),
-            block: Some(id),
-            line: Line(0),
-            hidden: 0,
-            top: 0,
-            gap_before: false,
-        }];
-        assert_eq!(
-            block_for_hit(
-                &Hit::Cell {
-                    column: 0,
-                    row: 0,
-                    side: Side::Left,
-                    source: RowSource::Header(id),
-                    line: Line(0),
-                    block: Some(id),
-                },
-                &rows,
-                &session.timeline,
-            ),
-            Some(id)
-        );
-        for hit in [
-            Hit::Margin { row: 0 },
-            Hit::Chevron { row: 0 },
-            Hit::Bookmark { row: 0 },
-        ] {
-            assert_eq!(block_for_hit(&hit, &rows, &session.timeline), Some(id));
-        }
-        for hit in [
-            Hit::Gap,
-            Hit::Blank,
-            Hit::Cell {
-                column: 0,
-                row: 0,
-                side: Side::Left,
-                source: RowSource::Live,
-                line: Line(0),
-                block: Some(current_id),
-            },
-            Hit::Cell {
-                column: 0,
-                row: 0,
-                side: Side::Left,
-                source: RowSource::Live,
-                line: Line(0),
-                block: None,
-            },
-            Hit::Margin { row: 1 },
-            Hit::Chevron { row: 1 },
-        ] {
-            assert_eq!(block_for_hit(&hit, &rows, &session.timeline), None);
-        }
-    }
-
-    #[test]
-    fn the_menu_of_the_running_command_only_marks_it() {
-        let mut session = finished_block();
-        let current = session.timeline.current().id;
-        let selection = BlockSelection::default();
-        assert!(block_menu_state(&session.timeline, &selection, current).is_none());
-        session.feed(&format!("$ make\r\n{}", start("make")));
-        let rows = [ViewRow {
-            source: RowSource::Header(current),
-            block: Some(current),
-            line: Line(0),
-            hidden: 0,
-            top: 0,
-            gap_before: false,
-        }];
-        let hit = Hit::Margin { row: 0 };
-        assert_eq!(block_for_hit(&hit, &rows, &session.timeline), Some(current));
-        let state = block_menu_state(&session.timeline, &selection, current).unwrap();
-        assert!(!state.finished && state.bookmarkable && !state.bookmarked);
-        session.timeline.add_bookmark(current);
-        let state = block_menu_state(&session.timeline, &selection, current).unwrap();
-        assert!(state.bookmarked);
-    }
-
-    #[test]
-    fn the_menu_names_the_clicked_block_of_a_selection() {
-        let mut session = finished_block();
-        session.command("echo two", &["two"], 0);
-        let mut selection = BlockSelection::single(BlockId(0));
-        selection.press(&session.timeline, BlockId(1), true, false);
-        let state = block_menu_state(&session.timeline, &selection, BlockId(0)).unwrap();
-        assert_eq!(state.target, BlockTarget::Selection);
-        assert_eq!(state.clicked, BlockId(0));
-        assert!(state.nameable);
-    }
-
-    #[test]
-    fn block_copy_and_fold_operations_leave_text_selection_unchanged() {
-        let mut session = finished_block();
-        let selection = TimelineSelection::new(
-            SelectionType::Simple,
-            End {
-                source: RowSource::Live,
-                point: Point::new(Line(0), Column(0)),
-                side: Side::Left,
-            },
-            &session.timeline,
-            &session.term,
-        );
-        let before = selection.clone();
-        assert_eq!(
-            block_text_of(&session.timeline, BlockId(0), Part::Command),
-            Some("echo hello".to_owned())
-        );
-        assert_eq!(selection, before);
-        assert!(toggle_fold_of(&mut session.timeline, BlockId(0)));
-        assert!(session.timeline.is_folded(BlockId(0)));
-        assert_eq!(selection, before);
-    }
-
-    #[test]
-    fn menu_targets_the_selection_only_from_one_of_its_blocks() {
-        let mut session = TimelineSession::sized(40, 10, 1000);
-        session.command("a", &["1"], 0);
-        session.command("b", &[], 0);
-        session.command("c", &["3"], 0);
-        let mut selection = BlockSelection::single(BlockId(0));
-        selection.press(&session.timeline, BlockId(1), false, true);
-        session.timeline.toggle_fold(BlockId(0));
-
-        let state = block_menu_state(&session.timeline, &selection, BlockId(1)).unwrap();
-        assert_eq!(state.target, BlockTarget::Selection);
-        // One block of the two printed something, one of the two is unfolded.
-        assert!(state.command_copyable && state.output_copyable && !state.folded);
-
-        let other = block_menu_state(&session.timeline, &selection, BlockId(2)).unwrap();
-        assert_eq!(other.target, BlockTarget::One(BlockId(2)));
-        assert!(block_menu_state(&session.timeline, &selection, BlockId(42)).is_none());
-    }
-
-    #[test]
-    fn folding_several_blocks_folds_all_then_unfolds_all() {
-        let mut session = TimelineSession::sized(40, 10, 1000);
-        session.command("a", &["1"], 0);
-        session.command("b", &["2"], 0);
-        let ids = [BlockId(0), BlockId(1)];
-        session.timeline.toggle_fold(BlockId(0));
-        session.timeline.toggle_fold_blocks(&ids);
-        assert!(ids.iter().all(|id| session.timeline.is_folded(*id)));
-        session.timeline.toggle_fold_blocks(&ids);
-        assert!(ids.iter().all(|id| !session.timeline.is_folded(*id)));
-    }
-
-    fn exit_term() -> Term<alacritty_terminal::event::VoidListener> {
-        use alacritty_terminal::term::test::TermSize;
-        Term::new(
-            term::Config::default(),
-            &TermSize::new(40, 5),
-            alacritty_terminal::event::VoidListener,
-        )
-    }
-
-    fn line_text(term: &Term<alacritty_terminal::event::VoidListener>, line: i32) -> String {
-        let row = &term.grid()[Line(line)];
-        (0..term.columns())
-            .map(|column| row[Column(column)].c)
-            .collect::<String>()
-            .trim_end()
-            .to_owned()
-    }
-
-    #[test]
-    fn exit_message_goes_on_the_next_line_in_reverse_video_with_the_cursor_hidden() {
-        use alacritty_terminal::term::cell::Flags;
-        let mut term = exit_term();
-        // Output left mid-line, in bold red.
-        crate::terminal::pty::feed(&mut Processor::new(), &mut term, b"\x1b[1;31mtotal 0");
-        write_exit(&mut term, "Done");
-        assert_eq!(line_text(&term, 0), "total 0");
-        assert_eq!(line_text(&term, 1), "Done");
-        let cell = &term.grid()[Line(1)][Column(0)];
-        assert!(cell.flags.contains(Flags::INVERSE));
-        // The program's attributes are reset first.
-        assert!(!cell.flags.contains(Flags::BOLD));
-        assert_eq!(
-            cell.fg,
-            alacritty_terminal::vte::ansi::Color::Named(
-                alacritty_terminal::vte::ansi::NamedColor::Foreground
-            )
-        );
-        assert!(!term.mode().contains(TermMode::SHOW_CURSOR));
-        // Attributes are reset after the message too.
-        assert!(!term.grid().cursor.template.flags.contains(Flags::INVERSE));
-    }
-
-    #[test]
-    fn exit_message_stays_on_the_cursor_line_at_column_zero() {
-        let mut term = exit_term();
-        crate::terminal::pty::feed(&mut Processor::new(), &mut term, b"done\r\n");
-        write_exit(&mut term, "Ended");
-        assert_eq!(line_text(&term, 0), "done");
-        assert_eq!(line_text(&term, 1), "Ended");
-        assert_eq!(line_text(&term, 2), "");
-    }
-
-    #[test]
-    fn hold_off_closes_with_the_program() {
-        let mut hold = Hold::Off;
-        assert_eq!(hold.program_ended(), HoldStep::Close);
-        assert_eq!(hold, Hold::Off);
-    }
-
-    #[test]
-    fn hold_armed_shows_the_message_once_for_child_exit_then_exit() {
-        let mut hold = Hold::Armed;
-        // `ChildExit`, then the `Exit` that always follows.
-        assert_eq!(hold.program_ended(), HoldStep::ShowExit);
-        assert_eq!(hold, Hold::Waiting);
-        assert_eq!(hold.program_ended(), HoldStep::Nothing);
-        assert_eq!(hold, Hold::Waiting);
+/// [`Pane::prompt_state`] of a pane with `timeline`, in `mode`.
+fn prompt_state(timeline: &Timeline, mode: TermMode) -> Prompt {
+    let current = timeline.current();
+    Prompt {
+        editing: current.phase == Phase::Prompt && current.editing,
+        bracketed: mode.contains(TermMode::BRACKETED_PASTE),
+        runnable: current.runnable,
     }
 }
+
+#[cfg(test)]
+mod tests;

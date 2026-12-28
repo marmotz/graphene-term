@@ -1,6 +1,11 @@
 //! The application: its windows, their creation from the configuration, and the routing of the event loop to them.
 
 use super::SettingsRequest;
+use super::assistant_panel::AssistantUi;
+use super::banners::Banners;
+use super::hints::HintState;
+use super::hover::Hover;
+use super::tmux::TmuxUi;
 use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
 use std::time::{Instant, SystemTime};
@@ -11,7 +16,7 @@ use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
 use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 use winit::keyboard::ModifiersState;
-use winit::window::{ImePurpose, Window, WindowId};
+use winit::window::{ImePurpose, Window, WindowAttributes, WindowId};
 
 use crate::config::WindowStartup;
 use crate::config::{
@@ -23,7 +28,7 @@ use crate::easter_eggs::special_days;
 use crate::help::HelpPanel;
 use crate::help::tips::Tips;
 use crate::help::welcome::WelcomeGate;
-use crate::i18n::Lang;
+use crate::i18n::{Lang, TerminalMsg};
 use crate::input::ime::Composition;
 use crate::input::keybindings::Keybindings;
 use crate::input::mouse;
@@ -32,7 +37,7 @@ use crate::perf;
 use crate::platform::notifications::limit::Bucket;
 use crate::platform::notifications::{self, Badge};
 use crate::quick_terminal::QuickCommand;
-use crate::renderer::banner::{self, Banner, BannerLayout, RestartBanner, UpdateBanner};
+use crate::renderer::banner::{self, Banner, BannerLayout};
 use crate::renderer::chrome::dialog::Target;
 use crate::renderer::chrome::pane_bar;
 use crate::renderer::chrome::tab_bar::UiMetrics;
@@ -64,7 +69,7 @@ use super::attach::{Attaching, LayoutSync, WindowGone, spawn_attached_window};
 use super::layouts::{Opening, opening, restored_pane};
 use super::panes::{PaneStart, launch_spec, with_program};
 use super::quick::{QuickState, WindowMode};
-use super::restart::Plan;
+use super::restart::{Plan, stops_programs};
 use super::{APPEARANCE_STARTUP_WAIT, DEFAULT_TITLE, Session, control, hotkey, quick, redraw};
 
 /// Window size asked on the command line, in cells of the first pane's grid. A
@@ -73,6 +78,28 @@ use super::{APPEARANCE_STARTUP_WAIT, DEFAULT_TITLE, Session, control, hotkey, qu
 pub struct GridSize {
     pub columns: Option<u16>,
     pub lines: Option<u16>,
+}
+
+/// A window asked from another one (`--new-window`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct NewWindow {
+    /// Where its first shell starts (`--cwd`).
+    pub cwd: Option<PathBuf>,
+}
+
+/// What [`run`] opens, as read from the command line.
+#[derive(Debug, Default)]
+pub struct LaunchOptions {
+    pub program: Option<Program>,
+    pub grid: GridSize,
+    pub no_restore: bool,
+    pub restore_session: Option<PathBuf>,
+    pub attach: Option<u64>,
+    pub layout: Option<String>,
+    pub control: Option<ControlLaunch>,
+    pub new_window: Option<NewWindow>,
+    /// Size of the window of a dragged tab, which the cursor takes (`--follow-pointer`).
+    pub follow_pointer: Option<(u32, u32)>,
 }
 
 /// The program run by the first pane instead of the shell (`-e`, `-E`).
@@ -173,6 +200,11 @@ pub(super) fn earliest(a: Option<Instant>, b: Option<Instant>) -> Option<Instant
 }
 
 pub struct App {
+    /// Size of the window of a dragged tab, which the cursor takes once shown.
+    follow_pointer: Option<(u32, u32)>,
+    /// Target of the Quit entry of the application menu, which holds it weakly.
+    #[cfg(target_os = "macos")]
+    quit_menu: Option<objc2::rc::Retained<crate::platform::app_menu::QuitTarget>>,
     pub(super) proxy: EventLoopProxy<UserEvent>,
     pub(super) config: Config,
     /// Palette of the configured theme.
@@ -197,6 +229,9 @@ pub struct App {
     /// What the `graphene ctl` that started this window asked; taken when its pane
     /// spawns.
     pub(super) control: Option<ControlLaunch>,
+    /// The directory the first shell starts in, over the one of its profile
+    /// (`--cwd`).
+    first_cwd: Option<PathBuf>,
     /// Size of the first window asked by `--columns` and `--lines`.
     pub(super) grid: GridSize,
     /// An ordinary window, or the quick terminal of `graphene --quick`.
@@ -259,42 +294,173 @@ fn gpu_alongside<T>(
     })
 }
 
+/// Whether the window opens maximized: a size asked on the command line wins, and the
+/// quick terminal has its own place.
+fn opens_maximized(maximized: bool, grid: GridSize, quick: bool) -> bool {
+    maximized && !grid.is_set() && !quick
+}
+
+/// The attributes of every window, whatever its platform and mode.
+fn base_window_attributes(
+    title: &str,
+    size: LogicalSize<u32>,
+    maximized: bool,
+    opacity: f32,
+) -> WindowAttributes {
+    Window::default_attributes()
+        .with_title(title)
+        .with_inner_size(size)
+        .with_maximized(maximized)
+        // Shown once the renderer is ready: until then, it would stay
+        // empty, at its configured size before the window manager maximizes it.
+        .with_visible(false)
+        .with_transparent(window_transparent(opacity, cfg!(target_os = "macos")))
+}
+
+/// The size and state the window of a launch is created with.
+#[derive(Debug, Clone, Copy)]
+struct Frame {
+    size: LogicalSize<u32>,
+    maximized: bool,
+    quick: bool,
+}
+
+/// What [`App::spawn_workspace`] returns.
+type FirstWorkspace = (
+    Glyphs,
+    Workspace<Pane>,
+    Host,
+    Option<crate::mux::protocol::WindowId>,
+);
+
+/// What the earlier startup steps made, that the [`Session`] takes.
+struct SessionParts {
+    window: Arc<Window>,
+    renderer: Renderer,
+    workspace: Workspace<Pane>,
+    host: Host,
+    effects: super::effects::Effects,
+    title: String,
+    today: Option<special_days::Decoration>,
+    frame: Frame,
+}
+
 impl App {
     pub(super) fn create_session(
         &mut self,
         event_loop: &ActiveEventLoop,
     ) -> anyhow::Result<Session> {
-        let remembered = match self.config.window.startup_mode {
-            StartupMode::Remember => window_state::path().and_then(|file| WindowState::load(&file)),
-            StartupMode::Default | StartupMode::Maximized => None,
-        };
         let restored = self.restored.take();
         let attach_only = self
             .attaching
             .as_ref()
             .is_some_and(|attaching| attaching.only);
-        let (mut initial_size, maximized) = launch_window(
-            &self.config.window,
-            remembered,
-            restored.as_ref().map(|snapshot| snapshot.window),
-        );
-        let quick = matches!(self.mode, WindowMode::Quick(_));
-        let maximized = maximized && !self.grid.is_set() && !quick;
+        let mut frame = self.window_frame(restored.as_ref());
         let today = special_days::today();
         let title = special_days::titled(today.as_ref(), DEFAULT_TITLE);
-        let mut attributes = Window::default_attributes()
-            .with_title(&title)
-            .with_inner_size(initial_size)
-            .with_maximized(maximized)
-            // Shown once the renderer is ready: until then, it would stay
-            // empty, at its configured size before the window manager maximizes it.
-            .with_visible(false)
-            .with_transparent(window_transparent(
-                self.config.window.background_opacity,
-                cfg!(target_os = "macos"),
-            ));
+        let attributes = self.window_attributes(event_loop, &title, &mut frame, restored.as_ref());
+        let window = self.open_window(event_loop, attributes, frame)?;
+
+        // The GPU context is created while the glyphs load and the shell starts: the
+        // PTY reader thread then parses the shell output while the renderer is being
+        // created, so the first frame shows it complete.
+        let display = event_loop.owned_display_handle();
+        let by_ctl = self.control.is_some();
+        let (gpu, first_pane) = gpu_alongside(window.clone(), display.clone(), || {
+            self.spawn_workspace(&window, restored.as_ref())
+        });
+        let (glyphs, workspace, host, attach): FirstWorkspace = first_pane?;
+        let (gpu, surface) = gpu?;
+        let mut renderer = Renderer::new(
+            gpu,
+            surface,
+            window.clone(),
+            display,
+            glyphs,
+            self.config.window.background_opacity,
+        )?;
+        let effects = self.load_effects(&mut renderer);
+
+        // A window to attach is shown once it is: it may turn out to be gone.
+        if !frame.quick && attach.is_none() {
+            window.set_visible(true);
+            perf::mark("window shown");
+        }
+        let mut session = self.build_session(SessionParts {
+            window,
+            renderer,
+            workspace,
+            host,
+            effects,
+            title,
+            today,
+            frame,
+        });
+        if restored.is_some() {
+            // The restored panes were all given the size of a single pane.
+            session.relayout();
+        }
+        // Replayed at their final size, the window having its final shape.
+        if let Some(window) = attach {
+            session.finish_attach(window, attach_only)?;
+            if !frame.quick {
+                session.window.set_visible(true);
+                perf::mark("window shown");
+            }
+        }
+        #[cfg(target_os = "linux")]
+        if self.follow_pointer.is_some() {
+            if let Err(error) = crate::platform::x11_window::follow_pointer(&session.window) {
+                log::warn!("cannot hold the new window by the cursor: {error:#}");
+            }
+            session.watch_window_drag();
+        }
+        self.run_opening(&mut session, by_ctl)?;
+        Ok(session)
+    }
+
+    /// The size and state of the window to create, from the startup mode, the saved
+    /// window it reopens and the command line.
+    fn window_frame(&self, restored: Option<&WindowSnapshot>) -> Frame {
+        let remembered = match self.config.window.startup_mode {
+            StartupMode::Remember => window_state::path().and_then(|file| WindowState::load(&file)),
+            StartupMode::Default | StartupMode::Maximized => None,
+        };
+        let (size, maximized) = launch_window(
+            &self.config.window,
+            remembered,
+            restored.map(|snapshot| snapshot.window),
+        );
+        let quick = matches!(self.mode, WindowMode::Quick(_));
+        Frame {
+            size,
+            maximized: opens_maximized(maximized, self.grid, quick),
+            quick,
+        }
+    }
+
+    /// The attributes of the window to create. The quick terminal replaces the size of
+    /// `frame` with the one of its placement.
+    fn window_attributes(
+        &self,
+        event_loop: &ActiveEventLoop,
+        title: &str,
+        frame: &mut Frame,
+        restored: Option<&WindowSnapshot>,
+    ) -> WindowAttributes {
+        let Frame {
+            size,
+            maximized,
+            quick,
+        } = *frame;
+        let mut attributes = base_window_attributes(
+            title,
+            size,
+            maximized,
+            self.config.window.background_opacity,
+        );
         // The quick terminal goes to its own place, from `[quick_terminal]`.
-        if let Some((x, y)) = restored.as_ref().filter(|_| !quick).and_then(|snapshot| {
+        if let Some((x, y)) = restored.filter(|_| !quick).and_then(|snapshot| {
             let monitors: Vec<String> = event_loop
                 .available_monitors()
                 .filter_map(|monitor| monitor.name())
@@ -305,6 +471,11 @@ impl App {
             )
         }) {
             attributes = attributes.with_position(PhysicalPosition::new(x, y));
+        }
+        if let Some((width, height)) = self.follow_pointer {
+            attributes = attributes
+                .with_inner_size(winit::dpi::PhysicalSize::new(width, height))
+                .with_maximized(false);
         }
         if quick {
             // Created at its place, hidden until a command shows it: the shell is
@@ -321,22 +492,39 @@ impl App {
                 attributes = attributes.with_x11_window_type(vec![WindowType::Dock]);
             }
             if let Some(placement) = quick::placement(event_loop, &self.config.quick_terminal) {
-                initial_size = placement.logical;
+                frame.size = placement.logical;
                 attributes = attributes
                     .with_inner_size(placement.size)
                     .with_position(placement.position);
             }
         }
+        #[cfg(target_os = "linux")]
+        {
+            use crate::platform::app_id::APP_ID;
+            use winit::platform::wayland::WindowAttributesExtWayland;
+            // Sets the X11 class too. Qualified: the X11 trait has the same method.
+            attributes = WindowAttributesExtWayland::with_name(attributes, APP_ID, APP_ID);
+        }
+        attributes
+    }
+
+    /// Creates the window and applies the settings winit only takes on a window.
+    fn open_window(
+        &self,
+        event_loop: &ActiveEventLoop,
+        attributes: WindowAttributes,
+        frame: Frame,
+    ) -> anyhow::Result<Arc<Window>> {
         let window = Arc::new(event_loop.create_window(attributes)?);
         // winit leaves the input method off: without it, no composition reaches the
         // window, and on macOS the dead keys do not combine.
         window.set_ime_allowed(self.config.keyboard.ime);
         window.set_ime_purpose(ImePurpose::Terminal);
-        if quick {
+        if frame.quick {
             quick::prepare_window(&window);
         }
         #[cfg(target_os = "linux")]
-        if maximized
+        if frame.maximized
             && let Err(error) = crate::platform::x11_window::preset_states(
                 &window,
                 &crate::platform::x11_window::MAXIMIZED,
@@ -345,26 +533,12 @@ impl App {
             log::warn!("cannot open the window maximized: {error:#}");
         }
         perf::mark("window created");
+        Ok(window)
+    }
 
-        // The GPU context is created while the glyphs load and the shell starts: the
-        // PTY reader thread then parses the shell output while the renderer is being
-        // created, so the first frame shows it complete.
-        let display = event_loop.owned_display_handle();
-        let by_ctl = self.control.is_some();
-        let (gpu, first_pane) = gpu_alongside(window.clone(), display.clone(), || {
-            self.spawn_workspace(&window, restored.as_ref())
-        });
-        let (glyphs, workspace, host, attach) = first_pane?;
-        let (gpu, surface) = gpu?;
-        let scale = window.scale_factor() as f32;
-        let mut renderer = Renderer::new(
-            gpu,
-            surface,
-            window.clone(),
-            display,
-            glyphs,
-            self.config.window.background_opacity,
-        )?;
+    /// Sets the effects of the theme and of `[effects]` on the renderer. Their errors
+    /// join the configuration banner.
+    fn load_effects(&mut self, renderer: &mut Renderer) -> super::effects::Effects {
         renderer.set_theme_effect(easter_eggs::window_effect(
             self.config.theme.active(self.appearance),
         ));
@@ -376,7 +550,7 @@ impl App {
             &self.config.effects,
             config::config_dir().as_deref(),
             now,
-            |slot, effect| super::effects::apply(&mut renderer, &self.config.effects, slot, effect),
+            |slot, effect| super::effects::apply(renderer, &self.config.effects, slot, effect),
         );
         if !effect_errors.is_empty() {
             for error in effect_errors {
@@ -390,33 +564,64 @@ impl App {
                 self.config.language.resolve(Lang::detect),
             );
         }
+        effects
+    }
 
-        // A window to attach is shown once it is: it may turn out to be gone.
-        if !quick && attach.is_none() {
-            window.set_visible(true);
-            perf::mark("window shown");
-        }
+    /// Builds the [`Session`] around the window and its first panes.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "a single struct literal, one field after the other"
+    )]
+    fn build_session(&self, parts: SessionParts) -> Session {
+        let SessionParts {
+            window,
+            renderer,
+            workspace,
+            host,
+            effects,
+            title,
+            today,
+            frame:
+                Frame {
+                    size,
+                    maximized,
+                    quick,
+                },
+        } = parts;
+        let scale = window.scale_factor() as f32;
         let taskbar = crate::platform::taskbar::spawn(&window);
-        let maximize_hold = maximized.then(|| {
-            redraw::MaximizeHold::new(initial_size.to_physical(scale.into()), Instant::now())
-        });
+        #[cfg(target_os = "linux")]
+        let wayland_drop =
+            crate::platform::wayland_drop::WaylandDrop::spawn(&window, self.proxy.clone());
+        let maximize_hold = maximized
+            .then(|| redraw::MaximizeHold::new(size.to_physical(scale.into()), Instant::now()));
 
         let clipboard = arboard::Clipboard::new()
             .map_err(|e| log::warn!("clipboard unavailable: {e}"))
             .ok();
         let lang = self.config.language.resolve(Lang::detect);
 
-        let mut session = Session {
+        Session {
+            #[cfg(target_os = "linux")]
+            wayland_drop,
             window,
             proxy: self.proxy.clone(),
             term_config: self.config.term_config(),
             triggers: Triggers::default().updated(&self.config.triggers, lang),
-            local_banner: host.is_local(),
-            runtime_refusal: host.is_local().then(config::runtime_dir_refusal).flatten(),
+            banners: Banners {
+                config: self.config_banner.clone(),
+                local: host.is_local(),
+                runtime_refusal: host.is_local().then(config::runtime_dir_refusal).flatten(),
+                ..Banners::default()
+            },
             host,
             renderer,
             workspace,
             drag: None,
+            #[cfg(target_os = "linux")]
+            window_drag: None,
+            #[cfg(target_os = "linux")]
+            published_tab_bar: None,
             overlay: None,
             palette: self.palette.clone(),
             appearances: Appearances::new(
@@ -437,40 +642,24 @@ impl App {
             font_size: self.config.font.size,
             padding: self.config.window.padding,
             mouse_position: PhysicalPosition::default(),
-            hovered_cell: None,
-            hovered_card: None,
-            hovered_link: None,
-            path_hover: None,
+            hover: Hover::default(),
             lookup: PathLookup::spawn(self.proxy.clone()),
             structured: StructuredWorker::spawn(self.proxy.clone()),
             links: self.config.links.clone(),
-            hints: self.config.hints.clone(),
-            hint_menu: None,
-            hint_help_since: None,
-            hint_help_fading: false,
-            hint_entries: 0,
-            hint_lookup: None,
+            hints: HintState::new(self.config.hints.clone()),
             link_press: None,
             pane_bar_clicks: ClickTracker::default(),
             tab_bar_clicks: ClickTracker::default(),
             bookmark_name_clicks: ClickTracker::default(),
             font_wheel_accumulator: 0.0,
-            tooltip_hidden: false,
-            pointer: None,
-            hovered_button: None,
-            slow_view_hovered: false,
             window_title: title,
-            config_banner: self.config_banner.clone(),
-            ssh_unsupported: None,
-            restart_banner: RestartBanner::default(),
+            tmux: TmuxUi::default(),
             server_lost: false,
-            update: UpdateBanner::default(),
-            ignored_tag: None,
             lang,
             default_profile: self.config.profiles.default.clone(),
             rules: self.config.profiles.rules.clone(),
             tab_position: self.config.tab_position.into(),
-            keybindings: Keybindings::with_modes(&self.config.keybindings, &self.config.modes),
+            keybindings: Keybindings::for_window(&self.config),
             keys: Default::default(),
             sequence_timeout_ms: self.config.keyboard.sequence_timeout_ms,
             key_hints_delay_ms: self.config.keyboard.key_hints_delay_ms,
@@ -480,13 +669,18 @@ impl App {
             redraw_at: None,
             maximize_hold,
             frames: FrameCache::default(),
-            restore_size: initial_size,
+            restore: WindowState {
+                width: size.width,
+                height: size.height,
+                maximized,
+            },
             settings_requested: None,
             settings_section: None,
             settings: None,
             settings_memory: Default::default(),
             egui: None,
             help: HelpPanel::default(),
+            assistant: AssistantUi::new(self.config.ai.clone()),
             welcome: WelcomeGate::default(),
             tips: Tips::new(
                 self.config.help.tips,
@@ -496,15 +690,19 @@ impl App {
             ),
             tip_drawn: None,
             tip_hovered: None,
+            toast: Default::default(),
+            toast_drawn: None,
+            toast_hovered: false,
             sized_by_grid: self.grid.is_set(),
             konami: KonamiDetector::default(),
             honeycomb: None,
             today,
             midnight: special_days::until_midnight().map(|left| Instant::now() + left),
             notifications: self.config.notifications.clone(),
+            blocks: self.config.blocks,
             notifier: notifications::backend::spawn(
                 self.proxy.clone(),
-                crate::i18n::text(lang, &crate::i18n::Msg::ShowPane).into(),
+                crate::i18n::text(lang, &crate::i18n::Msg::Terminal(TerminalMsg::ShowPane)).into(),
             ),
             badge: Badge::default(),
             attention: Bucket::default(),
@@ -512,11 +710,14 @@ impl App {
             taskbar,
             quick,
             quick_closed: false,
+            closed: Default::default(),
             ime_allowed: self.config.keyboard.ime,
             ime: Composition::default(),
             ime_area: None,
             layout_sync: LayoutSync::default(),
             on_close: self.config.window.on_close,
+            program_write: self.config.clipboard.program_write,
+            confirm_paste: self.config.clipboard.confirm_paste,
             ssh: self.config.ssh.clone(),
             ssh_requests: Default::default(),
             keep_programs: false,
@@ -525,19 +726,12 @@ impl App {
                 .session_saver
                 .as_ref()
                 .map(|saver| saver.file().to_path_buf()),
-        };
-        if restored.is_some() {
-            // The restored panes were all given the size of a single pane.
-            session.relayout();
         }
-        // Replayed at their final size, the window having its final shape.
-        if let Some(window) = attach {
-            session.finish_attach(window, attach_only)?;
-            if !quick {
-                session.window.set_visible(true);
-                perf::mark("window shown");
-            }
-        }
+    }
+
+    /// Restores or opens what the window shows instead of its single pane, `by_ctl`
+    /// telling that `graphene ctl` waits for it.
+    fn run_opening(&mut self, session: &mut Session, by_ctl: bool) -> anyhow::Result<()> {
         match std::mem::take(&mut self.opening) {
             Opening::Fresh => {}
             Opening::Layout(Some(name)) => {
@@ -550,7 +744,7 @@ impl App {
             Opening::Layout(None) => session.show_no_default_layout(),
             Opening::Picker => session.open_startup_picker(),
         }
-        Ok(session)
+        Ok(())
     }
 
     /// Loads the glyphs of the first window, connects to the multiplexing server (unless
@@ -560,6 +754,10 @@ impl App {
     /// the tabs of `restored` when given and at least one of their shells starts; else
     /// a single pane. [`WindowGone`] when the launch only opens for a detached window
     /// none of whose panes is left.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "sequential setup of the first workspace"
+    )]
     fn spawn_workspace(
         &mut self,
         window: &Window,
@@ -583,6 +781,12 @@ impl App {
             connection.on_watching(move |watching| {
                 if proxy.send_event(UserEvent::Watching(watching)).is_err() {
                     log::debug!("remote control: the window closes");
+                }
+            });
+            let proxy = self.proxy.clone();
+            connection.on_offered(move |window| {
+                if proxy.send_event(UserEvent::Offered(window)).is_err() {
+                    log::debug!("the window closes: the offered tab stays detached");
                 }
             });
         }
@@ -620,7 +824,7 @@ impl App {
         }
         let (_, content) = pane_bar::split(
             banner::below_banner(Rect::from_size(size.width, size.height), banner_height),
-            ui,
+            pane_bar::height(ui),
         );
         let layout = GridLayout::new(
             content,
@@ -662,7 +866,11 @@ impl App {
             let (spec, title) = match start {
                 Some(start) => (PaneStart::of(&start.launch).over(spec), start.title),
                 None => (
-                    with_program(spec, program.map(|program| program.argv)),
+                    PaneStart {
+                        cwd: self.first_cwd.take().filter(|dir| dir.is_dir()),
+                        ..PaneStart::default()
+                    }
+                    .over(with_program(spec, program.map(|program| program.argv))),
                     None,
                 ),
             };
@@ -795,6 +1003,18 @@ impl App {
         Some(receiver)
     }
 
+    /// The banner of the version installed over this process, `None` to hide it.
+    fn show_installed(&mut self, version: Option<semver::Version>) {
+        if let Some(version) = &version {
+            log::info!("Graphene {version} is installed, this process runs an older one");
+        }
+        if let Some(session) = self.session.as_mut() {
+            session.banners.restart.set(version);
+            // The banner may show or hide: the panes make room for it.
+            session.relayout();
+        }
+    }
+
     /// A new system appearance: the theme is loaded again when it depends on it.
     pub(super) fn set_appearance(&mut self, appearance: Appearance) {
         if appearance == self.appearance {
@@ -842,6 +1062,14 @@ impl App {
                 &self.palette,
             )
         });
+        let proxy = self.proxy.clone();
+        let replies: crate::settings::Replies = std::sync::Arc::new(move |reply| {
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "it only fails once the application is closing"
+            )]
+            let _ = proxy.send_event(UserEvent::AssistantSettings(reply));
+        });
         let settings = SettingsTab::open(
             event_loop,
             session.window.clone(),
@@ -858,6 +1086,7 @@ impl App {
                     pane.terminal.timeline.clone(),
                 )
             }),
+            replies,
         );
         session.show_settings(settings, layer);
     }
@@ -897,6 +1126,11 @@ impl ApplicationHandler<UserEvent> for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.session.is_some() {
             return;
+        }
+        // winit installed its application menu before the first resume.
+        #[cfg(target_os = "macos")]
+        if self.quit_menu.is_none() {
+            self.quit_menu = crate::platform::app_menu::take_over_quit(self.proxy.clone());
         }
         self.quick_supported = quick::quick_supported(event_loop);
         if self.quick_state().is_some() && !self.quick_supported {
@@ -939,11 +1173,20 @@ impl ApplicationHandler<UserEvent> for App {
     }
 
     fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        // Its thread uses the display connection, which closes with the event loop.
+        #[cfg(target_os = "linux")]
+        if let Some(session) = self.session.as_mut() {
+            session.wayland_drop = None;
+        }
         // The window closes: its programs stop, as they would in it, unless the user
         // kept them in the background. A crash never gets here, and leaves them running
         // in the server.
         let mut reopened = false;
         if let Some(session) = &self.session {
+            if stops_programs(session.restart.as_ref(), session.keep_programs) {
+                // Their programs go on in tmux.
+                session.leave_tmux_sessions();
+            }
             match &session.restart {
                 Some(reopen) => {
                     reopened = session.hand_window_over(reopen);
@@ -975,10 +1218,14 @@ impl ApplicationHandler<UserEvent> for App {
         let now = Instant::now();
         if let Some(session) = self.session.as_ref() {
             session.sync_triggers();
+            if session.sync_bars() {
+                session.window.request_redraw();
+            }
         }
         let deadline = self.session.as_mut().and_then(|session| {
             let deadline = earliest(session.auto_scroll(now), session.animate(now));
             let deadline = earliest(deadline, session.blink(now));
+            let deadline = earliest(deadline, session.stopwatch_tick(now));
             let deadline = earliest(deadline, session.fold_animate(now));
             let deadline = earliest(deadline, session.progress_tick(now));
             session.sync_taskbar();
@@ -991,10 +1238,14 @@ impl ApplicationHandler<UserEvent> for App {
             let deadline = earliest(deadline, session.effects_tick(now));
             let deadline = earliest(deadline, session.sync_layout(now));
             let deadline = earliest(deadline, session.tips_tick(now));
+            let deadline = earliest(deadline, session.toast_tick(now));
             let deadline = earliest(deadline, session.select_all_tick(now));
             let deadline = earliest(deadline, session.rules_tick(now));
             let deadline = earliest(deadline, session.hint_tick(now));
             let deadline = earliest(deadline, session.keys_tick(now));
+            let deadline = earliest(deadline, session.tmux_tick(now));
+            #[cfg(target_os = "linux")]
+            let deadline = earliest(deadline, session.window_drag_tick(now, event_loop));
             session.flush_panes();
             if !event_loop.exiting() {
                 session.tell_changes(self.mode);
@@ -1032,20 +1283,16 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::ConfigChanged => return self.reload_config(),
             UserEvent::Appearance(appearance) => return self.set_appearance(appearance),
             UserEvent::Quick(command) => return self.quick_command(event_loop, command),
-            UserEvent::Installed(version) => {
-                if let Some(version) = &version {
-                    log::info!("Graphene {version} is installed, this process runs an older one");
-                }
-                if let Some(session) = self.session.as_mut() {
-                    session.restart_banner.set(version);
-                    // The banner may show or hide: the panes make room for it.
-                    session.relayout();
-                }
-                return;
-            }
+            UserEvent::HotkeyFailed(id, error) => return self.hotkey_failed(id, error),
+            UserEvent::Installed(version) => return self.show_installed(version),
             UserEvent::Terminal(..)
+            | UserEvent::Tmux(..)
+            | UserEvent::Assistant(..)
+            | UserEvent::AssistantLocality(..)
+            | UserEvent::AssistantSettings(..)
             | UserEvent::Control(_)
             | UserEvent::Watching(_)
+            | UserEvent::Offered(_)
             | UserEvent::PathFound { .. }
             | UserEvent::PathsFound { .. }
             | UserEvent::OpenFile { .. }
@@ -1054,7 +1301,9 @@ impl ApplicationHandler<UserEvent> for App {
             | UserEvent::StructuredCopy(_)
             | UserEvent::Update(_)
             | UserEvent::NotificationClicked(_)
-            | UserEvent::ExportPath { .. } => {}
+            | UserEvent::FilesDropped { .. }
+            | UserEvent::ExportPath { .. }
+            | UserEvent::QuitRequested => {}
         }
         if let UserEvent::Control(command) = &event
             && let Some(command) = control::quick_command(&command.action)
@@ -1077,19 +1326,35 @@ impl ApplicationHandler<UserEvent> for App {
                 }
                 session.handle_terminal_event(pane, event, event_loop)
             }
+            UserEvent::Tmux(pane, event) => session.handle_tmux_event(pane, &event),
+            UserEvent::Assistant(pane, id, event) => session.assistant_event(pane, id, event),
+            UserEvent::AssistantSettings(reply) => {
+                if let Some(settings) = session.settings.as_mut() {
+                    settings.assistant_reply(reply);
+                }
+            }
+            UserEvent::AssistantLocality(name, generation, locality) => {
+                session.set_locality(name, generation, locality);
+            }
             UserEvent::Control(command) => session.control(command, self.mode, event_loop),
             UserEvent::Watching(watching) => session.set_watched(watching, self.mode),
+            UserEvent::Offered(window) => session.take_offered(window),
             UserEvent::Update(release) => {
-                session.update.set(release);
+                session.banners.update.set(release);
                 // The banner may show or hide: the panes make room for it.
                 session.relayout();
             }
             UserEvent::NotificationClicked(pane) => session.notification_clicked(pane),
+            // As the close button of the window: a running program asks first.
+            UserEvent::QuitRequested => session.request_close(Target::Window, event_loop),
+            UserEvent::FilesDropped { surface, paths } => session.drop_on_surface(surface, &paths),
             UserEvent::ExportPath { window, path } => session.export_path(window, path),
             UserEvent::PathFound { key, found } => session.path_found(&key, found),
             UserEvent::PathsFound { key, found } => session.paths_found(key, &found),
             UserEvent::OpenFile { pane, plan } => session.open_planned(pane, plan),
-            UserEvent::StructuredCopy(text) => session.set_clipboard(Some(text)),
+            UserEvent::StructuredCopy(text) => {
+                session.set_clipboard(Some(text));
+            }
             UserEvent::Structured(pane, block, detection) => {
                 if let Some(pane) = session.workspace.pane_mut(pane) {
                     pane.set_detection(block, detection);
@@ -1103,6 +1368,7 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::ConfigChanged
             | UserEvent::Appearance(_)
             | UserEvent::Quick(_)
+            | UserEvent::HotkeyFailed(..)
             | UserEvent::Installed(_) => {}
         }
         session.flush_panes();
@@ -1190,9 +1456,11 @@ impl App {
         match event {
             WindowEvent::CloseRequested => session.request_close(Target::Window, event_loop),
             WindowEvent::Resized(size) => {
-                if !session.window.is_maximized() {
-                    session.restore_size = size.to_logical(session.window.scale_factor());
-                }
+                session.restore.follow_resize(
+                    size.to_logical(session.window.scale_factor()),
+                    session.window.is_maximized(),
+                    session.window.fullscreen().is_some(),
+                );
                 session.renderer.resize(size.width, size.height);
                 session.relayout();
             }
@@ -1222,8 +1490,8 @@ impl App {
             }
             WindowEvent::ModifiersChanged(modifiers) => {
                 session.modifiers = modifiers.state();
-                // `Ctrl` makes a link active where the application captures the mouse.
-                if session.hovered_link.is_some() {
+                // `Ctrl` (`Cmd` on macOS) makes a link active where the application captures the mouse.
+                if session.hover.link.is_some() {
                     session.update_pointer();
                     session.window.request_redraw();
                 }
@@ -1239,15 +1507,18 @@ impl App {
             },
             WindowEvent::Ime(ime) => session.ime_event(ime),
             WindowEvent::MouseWheel { delta, .. } => session.mouse_wheel(delta),
-            WindowEvent::CursorMoved { position, .. } => session.cursor_moved(position),
+            WindowEvent::CursorMoved { position, .. } => {
+                session.cursor_moved(position, event_loop);
+            }
             WindowEvent::CursorLeft { .. } => session.cursor_left(),
             WindowEvent::MouseInput { state, button, .. } => {
                 session.mouse_input(state, button, event_loop);
-                if let Some(tag) = session.ignored_tag.take() {
+                if let Some(tag) = session.banners.ignored_tag.take() {
                     self.update_checker.ignore(&tag);
                 }
             }
             WindowEvent::RedrawRequested => session.redraw(),
+            WindowEvent::DroppedFile(path) => session.drop_file(&path),
             _ => {}
         }
         session.follow_ime_target();
@@ -1303,15 +1574,18 @@ pub(super) fn with_theme(
     )
 }
 
-pub fn run(
-    first_program: Option<Program>,
-    grid: GridSize,
-    no_restore: bool,
-    restore_session: Option<PathBuf>,
-    attach: Option<u64>,
-    layout: Option<String>,
-    control: Option<ControlLaunch>,
-) -> anyhow::Result<()> {
+pub fn run(options: LaunchOptions) -> anyhow::Result<()> {
+    let LaunchOptions {
+        program: first_program,
+        grid,
+        no_restore,
+        restore_session,
+        attach,
+        layout,
+        control,
+        new_window,
+        follow_pointer,
+    } = options;
     installed::remember();
     let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
     let ended = run_app(
@@ -1325,6 +1599,8 @@ pub fn run(
             attach: attach.map(crate::mux::protocol::WindowId),
             layout,
             control,
+            new_window,
+            follow_pointer,
         },
     )?;
     if let Some(plan) = ended.restart {
@@ -1357,6 +1633,12 @@ struct Restore {
     /// `--control-token <id>`: what the `graphene ctl` that started this window asked.
     /// Nothing is taken back then.
     control: Option<ControlLaunch>,
+    /// `--new-window`: a new window asked from another one. Nothing is taken back nor
+    /// reopened then.
+    new_window: Option<NewWindow>,
+    /// `--follow-pointer`: the size of the window the cursor takes, see
+    /// [`LaunchOptions::follow_pointer`].
+    follow_pointer: Option<(u32, u32)>,
 }
 
 impl Restore {
@@ -1371,8 +1653,8 @@ impl Restore {
 
 /// Whether a launch takes back detached windows: an ordinary window, without `-e`
 /// (which runs its own program), not started by `graphene ctl` (which waits for a new
-/// one), nor a saved window handed over to reopen. The quick
-/// terminal only takes back the one it is given (`--attach`).
+/// one) or `--new-window` (which asks for a new one), nor a saved window handed over to
+/// reopen. The quick terminal only takes back the one it is given (`--attach`).
 fn takes_back_detached(mode: &WindowMode, program: bool, restore: &Restore) -> bool {
     let allowed = *mode == WindowMode::Normal || restore.attach.is_some();
     allowed
@@ -1380,6 +1662,7 @@ fn takes_back_detached(mode: &WindowMode, program: bool, restore: &Restore) -> b
         && restore.handed_over.is_none()
         && restore.layout.is_none()
         && restore.control.is_none()
+        && restore.new_window.is_none()
 }
 
 /// What a launch does with the saved session.
@@ -1404,7 +1687,10 @@ fn saved_session(
     let asked = program || restore.control.is_some();
     if crate::state::session::participates(asked, grid.is_set(), restore.no_restore) {
         SavedSession::Kept {
-            reopen: startup == WindowStartup::Session && restore.layout.is_none() && !taken_back,
+            reopen: startup == WindowStartup::Session
+                && restore.layout.is_none()
+                && restore.new_window.is_none()
+                && !taken_back,
         }
     } else {
         SavedSession::Outside
@@ -1446,6 +1732,14 @@ pub fn run_quick(
         // Neither in the Dock nor in the application switcher.
         builder.with_activation_policy(ActivationPolicy::Accessory);
     }
+    // Under Wayland, the windows of this process go through XWayland, which can place
+    // them against a screen edge. The environment is left alone: its shells stay on
+    // Wayland. No effect in an X11 session.
+    #[cfg(target_os = "linux")]
+    if crate::quick_terminal::has_x_server() {
+        use winit::platform::x11::EventLoopBuilderExtX11;
+        builder.with_x11();
+    }
     let event_loop = builder.build()?;
     let mode = WindowMode::Quick(QuickState::new(hidden));
     let ended = run_app(
@@ -1459,6 +1753,8 @@ pub fn run_quick(
             attach: attach.map(crate::mux::protocol::WindowId),
             layout: None,
             control: None,
+            new_window: None,
+            follow_pointer: None,
         },
     );
     // The process that takes the place of this one needs the lock.
@@ -1498,17 +1794,17 @@ impl App {
     }
 }
 
-/// Runs `event_loop` with the application in `mode`, and returns how it ended, the window
-/// and its connection closed.
-/// `restore` tells how the window takes part in the session.
-fn run_app(
-    event_loop: EventLoop<UserEvent>,
-    mode: WindowMode,
-    first_program: Option<Program>,
-    grid: GridSize,
-    restore: Restore,
-) -> anyhow::Result<Ended> {
-    let update_proxy = event_loop.create_proxy();
+/// The configuration a launch starts with, and the changes it has to show.
+struct LaunchConfig {
+    config: Config,
+    palette: Palette,
+    config_banner: Option<Banner>,
+    load_errors: LoadErrors,
+    whats_new: Option<update::Range>,
+}
+
+/// Loads the configuration and records the version run.
+fn load_launch_config() -> LaunchConfig {
     let (config, palette, config_banner, load_errors) = load_config();
     // Recorded before anything opens: a window closed without reading the changes
     // must not bring them back at the next launch.
@@ -1523,50 +1819,85 @@ fn run_app(
             range.current
         );
     }
-    let kind = match mode {
+    LaunchConfig {
+        config,
+        palette,
+        config_banner,
+        load_errors,
+        whats_new,
+    }
+}
+
+fn window_kind(mode: &WindowMode) -> WindowKind {
+    match mode {
         WindowMode::Normal => WindowKind::Normal,
         WindowMode::Quick(_) => WindowKind::Quick,
+    }
+}
+
+/// The connection to the multiplexing server and the detached window a launch takes
+/// back, both `None` when it takes none back. `None` as a whole when the launch only
+/// opened for a detached window that is gone.
+fn connect_to_detached(
+    mode: &WindowMode,
+    program: bool,
+    restore: &Restore,
+    window_config: &WindowConfig,
+) -> Option<(Option<Host>, Option<Attaching>)> {
+    if !takes_back_detached(mode, program, restore) {
+        return Some((None, None));
+    }
+    let connected = Host::connect_attaching(restore.attach, |window| {
+        if let Err(error) = spawn_attached_window(window, None) {
+            log::warn!("cannot reopen the detached window {}: {error}", window.0);
+        }
+    });
+    let Some((host, detached)) = connected else {
+        log::info!("no window to open: {WindowGone}");
+        return None;
     };
-    // Before the session: a launch that takes back a detached window restores no
-    // saved one, the programs that still run being worth more than fresh shells.
-    let (host, attaching) = if takes_back_detached(&mode, first_program.is_some(), &restore) {
-        let connected = Host::connect_attaching(restore.attach, |window| {
-            if let Err(error) = spawn_attached_window(window) {
-                log::warn!("cannot reopen the detached window {}: {error}", window.0);
-            }
-        });
-        let Some((host, detached)) = connected else {
-            log::info!("no window to open: {WindowGone}");
-            return Ok(Ended::default());
-        };
-        let state = initial_window(&config.window, None).0;
-        let state = WindowState {
-            width: state.width,
-            height: state.height,
-            maximized: false,
-        };
-        (
-            Some(host),
-            detached.map(|window| Attaching::new(window, state, restore.attach.is_some())),
-        )
-    } else {
-        (None, None)
+    let state = initial_window(window_config, None).0;
+    let state = WindowState {
+        width: state.width,
+        height: state.height,
+        maximized: false,
     };
+    Some((
+        Some(host),
+        detached.map(|window| Attaching::new(window, state, restore.attach.is_some())),
+    ))
+}
+
+/// What the saved session makes of the window of a launch.
+struct LaunchSession {
+    opening: Opening,
+    saver: Option<SessionSaver>,
+    /// The saved window to reopen.
+    restored: Option<WindowSnapshot>,
+    host: Option<Host>,
+    attaching: Option<Attaching>,
+    /// The directory `--cwd` gives to the first shell.
+    first_cwd: Option<PathBuf>,
+}
+
+/// Joins the saved session and picks what the window opens.
+fn join_session(
+    config: &Config,
+    kind: WindowKind,
+    program: bool,
+    grid: GridSize,
+    restore: &Restore,
+    (host, attaching): (Option<Host>, Option<Attaching>),
+) -> LaunchSession {
     // What the window opens was asked by the command that started it.
-    let asked = first_program.is_some() || restore.control.is_some();
+    let asked = program || restore.control.is_some();
     let taken_back = attaching.is_some() || restore.attach.is_some();
-    let saved = saved_session(
-        config.window.startup,
-        first_program.is_some(),
-        grid,
-        &restore,
-        taken_back,
-    );
+    let saved = saved_session(config.window.startup, program, grid, restore, taken_back);
     let opening = opening(
-        &config,
+        config,
         restore.requested_layout(),
         kind,
-        asked || restore.no_restore,
+        asked || restore.no_restore || restore.new_window.is_some(),
         taken_back || restore.handed_over.is_some(),
     );
     let session_saver = match saved {
@@ -1593,6 +1924,18 @@ fn run_app(
         Some(attaching) => Some(attaching.layout.window.clone()),
         None => restored,
     };
+    LaunchSession {
+        opening,
+        saver: session_saver,
+        restored,
+        host,
+        attaching,
+        first_cwd: restore.new_window.as_ref().and_then(|new| new.cwd.clone()),
+    }
+}
+
+/// Sends [`UserEvent::ConfigChanged`] when the configuration folder changes.
+fn watch_config(event_loop: &EventLoop<UserEvent>) {
     if let Some(dir) = config::config_dir() {
         let proxy = event_loop.create_proxy();
         watcher::spawn(dir, move || {
@@ -1603,8 +1946,28 @@ fn run_app(
             let _ = proxy.send_event(UserEvent::ConfigChanged);
         });
     }
+}
+
+/// The application before its window, with what the earlier steps of the launch found.
+fn build_app(
+    event_loop: &EventLoop<UserEvent>,
+    mode: WindowMode,
+    first_program: Option<Program>,
+    grid: GridSize,
+    control: Option<ControlLaunch>,
+    launch: LaunchConfig,
+    session: LaunchSession,
+) -> App {
+    let LaunchConfig {
+        config,
+        palette,
+        config_banner,
+        load_errors,
+        whats_new,
+    } = launch;
+    let update_proxy = event_loop.create_proxy();
     let installed_proxy = event_loop.create_proxy();
-    let mut app = App {
+    App {
         installed: installed::Monitor::new(Instant::now(), move |version| {
             #[expect(
                 clippy::let_underscore_must_use,
@@ -1629,21 +1992,58 @@ fn run_app(
         appearance: Appearance::default(),
         appearance_watched: false,
         first_program,
-        control: restore.control,
+        control,
+        follow_pointer: None,
         grid,
         mode,
         exit_code: 0,
         hotkey: None,
         hotkey_error: None,
+        #[cfg(target_os = "macos")]
+        quit_menu: None,
         quick_supported: false,
-        session_saver,
-        opening,
-        restored,
-        host,
-        attaching,
+        session_saver: session.saver,
+        opening: session.opening,
+        restored: session.restored,
+        host: session.host,
+        attaching: session.attaching,
+        first_cwd: session.first_cwd,
         restart: None,
         whats_new,
+    }
+}
+
+/// Runs `event_loop` with the application in `mode`, and returns how it ended, the window
+/// and its connection closed.
+/// `restore` tells how the window takes part in the session.
+fn run_app(
+    event_loop: EventLoop<UserEvent>,
+    mode: WindowMode,
+    first_program: Option<Program>,
+    grid: GridSize,
+    restore: Restore,
+) -> anyhow::Result<Ended> {
+    let launch = load_launch_config();
+    let kind = window_kind(&mode);
+    let program = first_program.is_some();
+    // Before the session: a launch that takes back a detached window restores no
+    // saved one, the programs that still run being worth more than fresh shells.
+    let Some(detached) = connect_to_detached(&mode, program, &restore, &launch.config.window)
+    else {
+        return Ok(Ended::default());
     };
+    let session = join_session(&launch.config, kind, program, grid, &restore, detached);
+    watch_config(&event_loop);
+    let mut app = build_app(
+        &event_loop,
+        mode,
+        first_program,
+        grid,
+        restore.control,
+        launch,
+        session,
+    );
+    app.follow_pointer = restore.follow_pointer;
     if let Some(first) = app.watch_appearance()
         && let Ok(appearance) = first.recv_timeout(APPEARANCE_STARTUP_WAIT)
     {
@@ -1696,6 +2096,26 @@ pub(super) fn spawn_restored_window(file: &std::path::Path) -> std::io::Result<(
     spawn_window(&["--restore-session".into(), file.into()])
 }
 
+/// Starts `graphene --new-window`, another window whose first shell starts in `cwd`.
+pub(super) fn spawn_new_window(cwd: Option<&std::path::Path>) -> std::io::Result<()> {
+    spawn_window(&new_window_args(cwd))
+}
+
+/// The arguments of [`spawn_new_window`]. A directory whose name is not UTF-8 cannot
+/// be read back from the command line: it is left out, logged.
+fn new_window_args(cwd: Option<&std::path::Path>) -> Vec<std::ffi::OsString> {
+    let mut args: Vec<std::ffi::OsString> = vec!["--new-window".into()];
+    match cwd.map(|dir| dir.to_str().ok_or(dir)) {
+        Some(Ok(dir)) => args.extend(["--cwd".into(), dir.into()]),
+        Some(Err(dir)) => log::warn!(
+            "the new window cannot start in {}: its name is not UTF-8",
+            dir.display()
+        ),
+        None => {}
+    }
+    args
+}
+
 /// Starts `graphene <args>`, another window, in a session of its own and without
 /// waiting for it. A thread reaps it when it exits.
 pub(super) fn spawn_window(args: &[std::ffi::OsString]) -> std::io::Result<()> {
@@ -1715,325 +2135,4 @@ pub(super) fn spawn_window(args: &[std::ffi::OsString]) -> std::io::Result<()> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::config::FontFeatureList;
-    use std::time::Duration;
-
-    #[test]
-    fn a_disabled_quick_terminal_process_exits_with_its_code() {
-        let mut config = Config::default();
-        assert_eq!(
-            quick_allowed(&config),
-            Some(crate::quick_terminal::control::DISABLED_EXIT_CODE)
-        );
-        config.quick_terminal.enabled = true;
-        assert_eq!(quick_allowed(&config), None);
-    }
-
-    #[test]
-    fn the_quick_terminal_only_takes_back_the_window_it_is_given() {
-        let quick = WindowMode::Quick(QuickState::new(true));
-        let given = || Restore {
-            attach: Some(crate::mux::protocol::WindowId(4)),
-            ..Restore::default()
-        };
-        assert!(!takes_back_detached(&quick, false, &Restore::default()));
-        assert!(takes_back_detached(&quick, false, &given()));
-        assert!(takes_back_detached(
-            &WindowMode::Normal,
-            false,
-            &Restore::default()
-        ));
-        assert!(takes_back_detached(&WindowMode::Normal, false, &given()));
-        assert!(!takes_back_detached(&WindowMode::Normal, true, &given()));
-        let saved = Restore {
-            handed_over: Some("/state/sessions/pending-0.json".into()),
-            ..Restore::default()
-        };
-        assert!(!takes_back_detached(&WindowMode::Normal, false, &saved));
-        assert!(!takes_back_detached(&quick, false, &saved));
-        // `graphene ctl` waits for a new window.
-        let asked = Restore {
-            control: ControlLaunch::parse("00000000-0000-0000-0000-000000000007", None).ok(),
-            ..Restore::default()
-        };
-        assert!(asked.control.is_some());
-        assert!(!takes_back_detached(&WindowMode::Normal, false, &asked));
-    }
-
-    #[test]
-    fn a_window_opened_by_ctl_does_not_restore_the_saved_session() {
-        let saved = |restore: &Restore| {
-            saved_session(
-                WindowStartup::Session,
-                false,
-                GridSize::default(),
-                restore,
-                false,
-            )
-        };
-        assert_eq!(
-            saved(&Restore::default()),
-            SavedSession::Kept { reopen: true }
-        );
-        let asked = Restore {
-            control: ControlLaunch::parse("00000000-0000-0000-0000-000000000007", None).ok(),
-            ..Restore::default()
-        };
-        assert!(asked.control.is_some());
-        assert_eq!(saved(&asked), SavedSession::Outside);
-    }
-
-    #[test]
-    fn the_layout_comes_from_the_command_line_or_from_ctl() {
-        let by_ctl = |start| Restore {
-            control: ControlLaunch::parse("00000000-0000-0000-0000-000000000007", start).ok(),
-            ..Restore::default()
-        };
-        assert_eq!(Restore::default().requested_layout(), None);
-        assert_eq!(by_ctl(None).requested_layout(), None);
-        let asked = by_ctl(Some(r#"{"layout":"my dev"}"#));
-        assert_eq!(asked.requested_layout().as_deref(), Some("my dev"));
-        let launched = Restore {
-            layout: Some("ops".into()),
-            ..Restore::default()
-        };
-        assert_eq!(launched.requested_layout().as_deref(), Some("ops"));
-    }
-
-    #[test]
-    fn a_launch_that_opens_something_else_leaves_the_saved_session_alone() {
-        let saved = |startup, program, layout: Option<&str>, taken_back| {
-            let restore = Restore {
-                layout: layout.map(str::to_owned),
-                ..Restore::default()
-            };
-            saved_session(startup, program, GridSize::default(), &restore, taken_back)
-        };
-        let session = WindowStartup::Session;
-        assert_eq!(saved(session, true, None, false), SavedSession::Outside);
-        for (startup, layout, taken_back) in [
-            (session, Some("dev"), false),
-            (session, None, true),
-            (WindowStartup::Fresh, None, false),
-        ] {
-            assert_eq!(
-                saved(startup, false, layout, taken_back),
-                SavedSession::Kept { reopen: false }
-            );
-        }
-    }
-
-    #[test]
-    fn grid_size_gives_the_window_size_holding_that_grid() {
-        let cell = CellSize {
-            width: 9.0,
-            height: 19.0,
-        };
-        let current = PhysicalSize::new(1000, 700);
-        let grid = GridSize {
-            columns: Some(100),
-            lines: Some(30),
-        };
-        let size = window_size_for_grid(grid, current, cell, 8.0, 30.5);
-        let content = Rect {
-            x: 0.0,
-            y: 30.5,
-            width: size.width as f32,
-            height: size.height as f32 - 30.5,
-        };
-        let layout = GridLayout::new(content, cell, 8.0);
-        assert_eq!((layout.columns, layout.lines), (100, 30));
-    }
-
-    #[test]
-    fn grid_size_keeps_the_dimension_it_leaves_unset() {
-        let cell = CellSize {
-            width: 9.0,
-            height: 19.0,
-        };
-        let current = PhysicalSize::new(1000, 700);
-        let only_lines = GridSize {
-            columns: None,
-            lines: Some(30),
-        };
-        let size = window_size_for_grid(only_lines, current, cell, 8.0, 30.0);
-        assert_eq!(size.width, 1000);
-        assert_ne!(size.height, 700);
-        let only_columns = GridSize {
-            columns: Some(100),
-            lines: None,
-        };
-        let size = window_size_for_grid(only_columns, current, cell, 8.0, 30.0);
-        assert_ne!(size.width, 1000);
-        assert_eq!(size.height, 700);
-        assert!(!GridSize::default().is_set());
-    }
-
-    #[test]
-    fn macos_window_transparent_only_below_full_opacity() {
-        assert!(!window_transparent(1.0, true));
-        assert!(window_transparent(0.9, true));
-        assert!(window_transparent(1.0, false));
-        assert!(window_transparent(0.9, false));
-    }
-
-    #[test]
-    fn events_of_the_terminal_window_go_to_the_session() {
-        let terminal = WindowId::from(1);
-        assert_eq!(route(terminal, Some(terminal)), Route::Session);
-    }
-
-    #[test]
-    fn events_of_an_unknown_window_are_dropped() {
-        let terminal = WindowId::from(1);
-        assert_eq!(route(WindowId::from(2), Some(terminal)), Route::Unknown);
-        assert_eq!(route(terminal, None), Route::Unknown);
-    }
-
-    #[test]
-    fn synthetic_focus_keys_are_not_forwarded() {
-        assert_eq!(key_route(ElementState::Pressed, false), KeyRoute::Press);
-        assert_eq!(key_route(ElementState::Released, false), KeyRoute::Release);
-        assert_eq!(key_route(ElementState::Pressed, true), KeyRoute::Synthetic);
-        assert_eq!(key_route(ElementState::Released, true), KeyRoute::Synthetic);
-    }
-
-    #[test]
-    fn earliest_keeps_the_sooner_deadline() {
-        let now = Instant::now();
-        let later = now + Duration::from_millis(5);
-        assert_eq!(earliest(Some(later), Some(now)), Some(now));
-        assert_eq!(earliest(None, Some(later)), Some(later));
-        assert_eq!(earliest(Some(now), None), Some(now));
-        assert_eq!(earliest(None, None), None);
-    }
-
-    fn font(family: Option<&str>, size: f32) -> FontConfig {
-        FontConfig {
-            family: family.map(str::to_owned),
-            size,
-            ..Config::default().font
-        }
-    }
-
-    #[test]
-    fn font_is_reloaded_when_family_ligatures_or_features_change() {
-        let base = font(None, 14.0);
-        assert!(!font_changed(&base, &base));
-        assert!(!font_changed(&base, &font(None, 12.0)));
-        assert!(font_changed(&base, &font(Some("Fira Code"), 14.0)));
-        let no_ligatures = FontConfig {
-            ligatures: false,
-            ..base.clone()
-        };
-        assert!(font_changed(&base, &no_ligatures));
-        let features = FontConfig {
-            features: FontFeatureList::parse("zero").unwrap(),
-            ..base.clone()
-        };
-        assert!(font_changed(&base, &features));
-    }
-
-    #[test]
-    fn font_options_carry_the_configured_font() {
-        let config = FontConfig {
-            family: Some("Fira Code".to_owned()),
-            ligatures: false,
-            features: FontFeatureList::parse("ss01 -calt").unwrap(),
-            ..Config::default().font
-        };
-        let options = font_options(&config);
-        assert_eq!(options.family.as_deref(), Some("Fira Code"));
-        assert!(!options.ligatures);
-        assert_eq!(options.features, config.features.font_features());
-    }
-
-    fn window_config(startup_mode: StartupMode) -> WindowConfig {
-        WindowConfig {
-            startup_mode,
-            width: 960,
-            height: 600,
-            padding: 8.0,
-            background_opacity: 1.0,
-            progress: true,
-            startup: Default::default(),
-            on_close: crate::config::OnClose::Ask,
-            remote_control: true,
-        }
-    }
-
-    const REMEMBERED: WindowState = WindowState {
-        width: 1280,
-        height: 720,
-        maximized: true,
-    };
-
-    #[test]
-    fn default_mode_uses_the_configured_size() {
-        let config = window_config(StartupMode::Default);
-        let expected = (LogicalSize::new(960, 600), false);
-        assert_eq!(initial_window(&config, None), expected);
-        assert_eq!(initial_window(&config, Some(REMEMBERED)), expected);
-    }
-
-    #[test]
-    fn maximized_mode_keeps_the_configured_size_for_unmaximizing() {
-        let config = window_config(StartupMode::Maximized);
-        let expected = (LogicalSize::new(960, 600), true);
-        assert_eq!(initial_window(&config, None), expected);
-        assert_eq!(initial_window(&config, Some(REMEMBERED)), expected);
-    }
-
-    #[test]
-    fn remember_mode_restores_the_last_window() {
-        let config = window_config(StartupMode::Remember);
-        assert_eq!(
-            initial_window(&config, Some(REMEMBERED)),
-            (LogicalSize::new(1280, 720), true)
-        );
-        let unmaximized = WindowState {
-            maximized: false,
-            ..REMEMBERED
-        };
-        assert_eq!(
-            initial_window(&config, Some(unmaximized)),
-            (LogicalSize::new(1280, 720), false)
-        );
-    }
-
-    #[test]
-    fn a_reopened_window_keeps_its_size_whatever_the_startup_mode() {
-        let restored = WindowState {
-            width: 800,
-            height: 500,
-            maximized: false,
-        };
-        for mode in [
-            StartupMode::Default,
-            StartupMode::Maximized,
-            StartupMode::Remember,
-        ] {
-            let config = window_config(mode);
-            assert_eq!(
-                launch_window(&config, Some(REMEMBERED), Some(restored)),
-                (LogicalSize::new(800, 500), false),
-                "{mode:?}"
-            );
-            assert_eq!(
-                launch_window(&config, Some(REMEMBERED), None),
-                initial_window(&config, Some(REMEMBERED))
-            );
-        }
-    }
-
-    #[test]
-    fn remember_mode_without_state_is_the_default() {
-        let config = window_config(StartupMode::Remember);
-        assert_eq!(
-            initial_window(&config, None),
-            (LogicalSize::new(960, 600), false)
-        );
-    }
-}
+mod tests;

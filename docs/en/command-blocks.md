@@ -6,9 +6,12 @@ With zsh, bash or fish, Graphene groups each command and its output into a **blo
 a card with a colored bar showing whether the command succeeded, that you can select,
 copy and fold.
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 - [Shell integration](#shell-integration)
 - [SSH sessions](#ssh-sessions)
 - [Blocks](#blocks)
+- [Header line](#header-line)
 - [Selecting a block](#selecting-a-block)
 - [Copying a command or its output](#copying-a-command-or-its-output)
 - [Folding](#folding)
@@ -50,8 +53,9 @@ An `ssh` started from the host keeps the integration too.
 
 - **On the host**: the login shell must be zsh, bash or fish, and `base64` must be
   available. The shell starts as a login shell.
-- **Host label**: a block run on a host shows `user@host` at the right of its first
-  line, unless the command reaches that far. The pane and tab titles become
+- **Host label**: a block run on a host shows `user@host` at the right of its
+  [header line](#header-line), or of its first line without one, unless the command
+  reaches that far. The pane and tab titles become
   `user@host:directory`, unless a program sets its own title.
 - **Without blocks**: with another shell (sh, ash, nushell...), without `base64`, or
   when the scripts cannot be written, a banner says **Command blocks unavailable on
@@ -78,6 +82,9 @@ The dialog offers **Keep cached** (`Enter`), **Leave no trace** and **Disable**,
 remembers the choice in the configuration. `Escape` connects without integration and
 remembers nothing.
 
+When the `ssh` was started from a host, a line under the title says so: **Requested from
+user@host**.
+
 ## Blocks
 
 Each block is a card holding the prompt and the command you typed, then its output.
@@ -96,14 +103,52 @@ card.
 Full-screen programs (`vim`, `htop`, `less`...) run as usual; their screen is not
 split into blocks.
 
+## Header line
+
+Above the command, each block that runs or has run one has a header line. An empty
+prompt and a command line abandoned with `Ctrl+C` have none.
+
+| Element   | Shown                                                              |
+|-----------|--------------------------------------------------------------------|
+| Exit code | When the command failed, as `✗ 1`, at the left                      |
+| Duration  | When it ran for 1 s or more, such as `42 s` or `2 min 13 s`; it counts up while the command runs |
+| Start time | When the command started, after the duration, such as `14:32` (`2:32 PM` in US English), with the date when it was before today |
+
+The fold chevron, the [bookmark](#bookmarks) icon and name, and the
+[host](#ssh-sessions) of a remote block are at the right of this line. When the window
+is too narrow, the start time is left out first, then the duration, and the exit code
+stays. A block taller than the window keeps its header line and its command in sight
+while its output scrolls.
+
+While the pointer is over a block, buttons also show at the right of this line, each
+named by a tooltip:
+
+| Button                    | Does                                                        |
+|---------------------------|-------------------------------------------------------------|
+| **Copy block command**    | Copies the command of this block                            |
+| **Copy block output**     | Copies the output of this block; not shown while the command runs, nor for a command without output |
+| **Block menu** (`⋯`)      | Opens the actions of this block alone under the button; a right click also offers those of the pane |
+
+The copy buttons take this block alone, whatever is selected.
+
+The shell gives the start time, so it is still there when a window is taken back; on a
+remote host it follows the clock of that host. Without it (Bash older than 4.2), Graphene
+uses its own clock, and a command still running in a window taken back shows no duration.
+
+Each element has a switch in the **Blocks** section of the
+[settings tab](configuration.md#settings-tab), also in the
+[`[blocks]` section](configuration.md#blocks) of the configuration. With all of them off, the
+header line disappears, and the chevron, the bookmark and the host are on the first line
+of the command.
+
 ## Selecting a block
 
-| Do this                                | With                                                |
-|----------------------------------------|-----------------------------------------------------|
-| Select a block                         | Click its status bar                                |
-| Select a range of blocks               | `Shift` + click a status bar                        |
-| Add or remove a block                  | `Ctrl` + click a status bar                         |
-| Select the previous / next block       | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`         |
+| Do this                          | With                                         |
+|----------------------------------|----------------------------------------------|
+| Select a block                   | Click its status bar                         |
+| Select a range of blocks         | `Shift` + click a status bar                 |
+| Add or remove a block            | `Ctrl` + click (`Cmd` on macOS) a status bar |
+| Select the previous / next block | `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`  |
 
 The current block, the last one of the pane (the running command or the prompt waiting
 for input), can be selected too: `Ctrl+Shift+PageDown` moves to it from the last
@@ -113,7 +158,7 @@ be copied, but its output only once the command has finished. At the prompt, it 
 nothing to copy.
 
 `Shift` + click selects every block from the last one clicked (without `Shift`) to this
-one. `Ctrl` + click adds a block to the selection, or removes it. A plain click selects
+one. `Ctrl` + click (`Cmd` on macOS) adds a block to the selection, or removes it. A plain click selects
 one block again, and so does a navigation shortcut, which starts from the last block
 clicked.
 
@@ -131,8 +176,12 @@ alone.
 | The command of the block               | `Ctrl+Shift+Alt+C`, or **Copy block command** in the right-click menu |
 | The output of the block                | `Ctrl+Shift+Alt+O`, or **Copy block output** in the right-click menu  |
 
+The [buttons of the header line](#header-line) copy them too, with the mouse.
+
 The text goes to the clipboard, cleaned like any copy (see
 [Selection and clipboard](selection-and-clipboard.md#what-gets-copied)).
+
+The assistant can be asked about a block: see [From a block](assistant.md#from-a-block).
 
 ## Exporting blocks
 
@@ -311,7 +360,7 @@ current one. Output added while the bar is open joins the matches without moving
 view. `Escape` leaves the view on the last match shown.
 
 **The field.** `Left` / `Right`, `Home` / `End`, `Backspace`, `Delete` and
-`Ctrl+Backspace` (erase a word) edit the text; `Ctrl+Shift+V` pastes, line breaks
+`Ctrl+Backspace` (erase a word; `Alt+Backspace` on macOS) edit the text; `Ctrl+Shift+V` pastes, line breaks
 becoming spaces. While the bar has the keyboard, nothing you type goes to the shell, but
 the other Graphene shortcuts still work. A narrow pane hides the selectors first, then
 the toggles.

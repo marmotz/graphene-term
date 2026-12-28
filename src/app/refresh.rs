@@ -8,7 +8,7 @@ use crate::i18n::Lang;
 use crate::input::keybindings::Keybindings;
 use crate::renderer::banner::Banner;
 use crate::renderer::chrome::pane_bar;
-use crate::renderer::{self, UiFont, graphics};
+use crate::renderer::{self, FamilyId, UiFont, graphics};
 use crate::terminal::PaneId;
 use crate::terminal::layout::GridLayout;
 use crate::terminal::pane;
@@ -26,30 +26,43 @@ impl Session {
     /// only panes whose cell count or cell size changed resize their shell. Each grid
     /// fills the pane under its title bar, with the cells of the pane's own font size;
     /// the space is shared between the panes in cells of the configured size. The hidden
-    /// panes of a zoomed tab keep their last size.
+    /// panes of a zoomed tab keep their last size. tmux sizes its own panes: it is told
+    /// the room there is.
     pub(super) fn relayout(&mut self) {
         let geometry = self.geometry();
         let metrics = self.ui_metrics(UiFont::Chrome);
         let padding = self.padding * self.window.scale_factor() as f32;
+        self.measure_tmux_cells();
         for index in 0..self.workspace.tabs().len() {
-            for (id, rect) in self.workspace.layout(index, geometry).panes {
-                let (_, content) = pane_bar::split(rect, metrics);
+            let layout = self.workspace.layout(index, self.tab_geometry(index));
+            let height = pane_bar::height_in(&layout, metrics);
+            for (id, rect) in layout.panes {
+                let (_, content) = pane_bar::split(rect, height);
+                let imposed = self.workspace.tabs()[index].tmux_size(id);
                 let Some(font) = self.pane_font(id) else {
                     continue;
                 };
                 let cell = self.renderer.cell_size_at(font);
                 if let Some(pane) = self.workspace.pane_mut(id) {
-                    pane.resize(GridLayout::new(content, cell, padding));
+                    pane.resize(match imposed {
+                        Some((columns, lines)) => GridLayout::exact(content, cell, columns, lines),
+                        None => GridLayout::new(content, cell, padding),
+                    });
                 }
             }
         }
+        self.want_tmux_size(geometry);
         self.window.request_redraw();
     }
 
     /// Grid font of the pane `id`: the family and size of its profile, its zoom on top,
-    /// at the scale of the window.
+    /// at the scale of the window. The panes of tmux share the one of their session: their
+    /// sizes are in cells of the same size.
     pub(super) fn pane_font(&mut self, id: PaneId) -> Option<renderer::GridFont> {
         let pane = self.workspace.pane(id)?;
+        if pane.terminal.tmux_pane().is_some() {
+            return Some(self.tmux_font(pane.font_offset));
+        }
         let font = self
             .appearances
             .of_layers(&pane.rule_profiles, pane.profile.as_deref())
@@ -64,9 +77,40 @@ impl Session {
         })
     }
 
+    /// Grid font of the panes of a tmux session, `offset` points from the configured size.
+    fn tmux_font(&self, offset: f32) -> renderer::GridFont {
+        renderer::GridFont {
+            family: FamilyId::CONFIGURED,
+            size: grid_size(self.font_size, offset, self.window.scale_factor() as f32),
+        }
+    }
+
+    /// Measures the cells the tabs of each tmux session are laid out with.
+    pub(super) fn measure_tmux_cells(&mut self) {
+        let offsets: Vec<_> = self
+            .workspace
+            .panes()
+            .filter_map(|(id, pane)| Some((id, pane.tmux.as_ref()?.font_offset)))
+            .collect();
+        for (id, offset) in offsets {
+            let font = self.tmux_font(offset);
+            let cell = self.renderer.cell_size_at(font);
+            if let Some(session) = self
+                .workspace
+                .pane_mut(id)
+                .and_then(|pane| pane.tmux.as_mut())
+            {
+                session.cell = Some(cell);
+            }
+        }
+    }
+
     /// Size in points of the pane `id` before its zoom: that of its profile, else
     /// `font.size`.
     pub(super) fn base_font_size(&self, id: PaneId) -> f32 {
+        if self.workspace.is_tmux_pane(id) {
+            return self.font_size;
+        }
         let (rules, profile) = self.workspace.pane(id).map_or((&[][..], None), |pane| {
             (&pane.rule_profiles[..], pane.profile.as_deref())
         });
@@ -76,8 +120,16 @@ impl Session {
             .base_size(self.font_size)
     }
 
-    /// Sets the font offset of the pane `id` and lays the panes out again for it.
+    /// Sets the font offset of the pane `id` and lays the panes out again for it. It is the
+    /// one of every pane of its session when it is one of tmux, which is then told the room
+    /// there is in cells of the new size.
     pub(super) fn set_pane_font_offset(&mut self, id: PaneId, offset: f32) {
+        if let Some(control) = self.workspace.tmux_control_of(id) {
+            if self.set_tmux_font_offset(control, offset) {
+                self.relayout();
+            }
+            return;
+        }
         let Some(pane) = self.workspace.pane_mut(id) else {
             return;
         };
@@ -93,7 +145,10 @@ impl Session {
         let changed: Vec<PaneId> = self
             .workspace
             .panes()
-            .filter(|(_, pane)| pane.font_offset != 0.0)
+            .filter(|(_, pane)| {
+                let session = pane.tmux.as_ref();
+                pane.font_offset != 0.0 || session.is_some_and(|session| session.font_offset != 0.0)
+            })
             .map(|(id, _)| id)
             .collect();
         if changed.is_empty() {
@@ -102,6 +157,9 @@ impl Session {
         for id in changed {
             if let Some(pane) = self.workspace.pane_mut(id) {
                 pane.font_offset = 0.0;
+                if let Some(session) = &mut pane.tmux {
+                    session.font_offset = 0.0;
+                }
             }
         }
         self.relayout();
@@ -143,6 +201,19 @@ impl Session {
                 pane::lock(&pane.terminal.timeline).set_triggers(self.triggers.clone());
             }
         }
+    }
+
+    /// Gives what the header bars show to the panes which do not have it, the new ones
+    /// included. Returns whether one changed.
+    pub(super) fn sync_bars(&self) -> bool {
+        let mut changed = false;
+        for (_, pane) in self.workspace.panes() {
+            if pane.bar.replace(self.blocks) != self.blocks {
+                pane::lock(&pane.terminal.timeline).set_bar(self.blocks);
+                changed = true;
+            }
+        }
+        changed
     }
 
     /// Applies a reloaded configuration, `old` being the one applied so far. The window
@@ -191,7 +262,7 @@ impl Session {
         self.menu_theme = None;
         self.theme = new.theme.clone();
         // The ids of the modes follow the table: the active one is found again by name.
-        let keybindings = Keybindings::with_modes(&new.keybindings, &new.modes);
+        let keybindings = Keybindings::for_window(new);
         if self.keys.reload(&self.keybindings, &keybindings) {
             self.window.request_redraw();
         }
@@ -200,8 +271,11 @@ impl Session {
         self.key_hints_delay_ms = new.keyboard.key_hints_delay_ms;
         self.snippets = new.snippets.clone();
         self.lang = new.language.resolve(Lang::detect);
+        self.apply_assistant_config(&new.ai);
         self.triggers = self.triggers.updated(&new.triggers, self.lang);
         self.sync_triggers();
+        self.blocks = new.blocks;
+        self.sync_bars();
         self.notifications = new.notifications.clone();
         self.tab_position = new.tab_position.into();
         self.default_profile.clone_from(&new.profiles.default);
@@ -212,12 +286,14 @@ impl Session {
         }
         self.workspace.set_progress_shown(new.window.progress);
         self.on_close = new.window.on_close;
+        self.program_write = new.clipboard.program_write;
+        self.confirm_paste = new.clipboard.confirm_paste;
         self.ssh = new.ssh.clone();
         self.tips.set_enabled(new.help.tips);
         self.links.clone_from(&new.links);
-        self.hints.clone_from(&new.hints);
+        self.hints.config.clone_from(&new.hints);
         self.update_hover(true);
-        self.config_banner = banner;
+        self.banners.config = banner;
         // A changed cursor style shows at once, visible.
         self.reset_blink();
         self.relayout();
@@ -328,8 +404,8 @@ impl Session {
         ProgressView::new(progress, now.saturating_duration_since(self.progress_epoch))
     }
 
-    /// At the next local midnight, computes the special day again and updates the window
-    /// title. Returns the next midnight, `None` if the local time is unknown.
+    /// At the next local midnight, computes the special day again, updates the window
+    /// title and redraws, as the start times of the header bars gain their date. Returns the next midnight, `None` if the local time is unknown.
     pub(super) fn special_day_tick(&mut self, now: Instant) -> Option<Instant> {
         let midnight = self.midnight?;
         if now < midnight {
@@ -337,8 +413,33 @@ impl Session {
         }
         self.today = special_days::today();
         self.refresh_title();
+        self.window.request_redraw();
         self.midnight = special_days::until_midnight().map(|left| now + left);
         self.midnight
+    }
+
+    /// Requests a redraw when the live duration of a header bar on screen reaches its
+    /// next second. Returns when the one after is due, `None` while no such bar is
+    /// shown.
+    pub(super) fn stopwatch_tick(&mut self, now: Instant) -> Option<Instant> {
+        // Nothing to refresh behind the settings tab or in a hidden window.
+        if self.settings_shown() || self.window.is_visible() == Some(false) {
+            return None;
+        }
+        let shown = self.workspace.active_tab()?;
+        let mut due = false;
+        let mut deadline = None;
+        for (id, pane) in self.workspace.panes() {
+            let Some(watch) = pane.stopwatch.get().filter(|_| shown.shows(id)) else {
+                continue;
+            };
+            due |= watch.is_due(now);
+            deadline = earliest(deadline, Some(watch.next_second(now)));
+        }
+        if due {
+            self.window.request_redraw();
+        }
+        deadline
     }
 
     /// Requests a redraw while the honeycomb is shown, and once more when it ends to

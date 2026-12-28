@@ -22,7 +22,7 @@ son las de la interfaz en español: consulte el ajuste `language` en
 
 | Página                                                    | Contenido                                                                  |
 |-----------------------------------------------------------|----------------------------------------------------------------------------|
-| [Bloques de comando](command-blocks.md)                  | Integración con el shell, sesiones SSH, bloques de comando, colores de estado, copia, plegado, búsqueda en el historial |
+| [Bloques de comando](command-blocks.md)                  | Integración con el shell, sesiones SSH, bloques de comando, colores de estado, línea de cabecera, copia, plegado, búsqueda en el historial |
 | [Editor de entrada](input-editor.md)                      | Editar la línea de comandos con el ratón y con atajos de editor, métodos de entrada (IME) |
 | [Pestañas y paneles](tabs-and-panes.md)                   | Pestañas, paneles divididos, zoom, reorganizar arrastrando, difusión, progreso, paleta de comandos |
 | [Perfiles y disposiciones](profiles-and-layouts.md) | Perfiles: orden, directorio y entorno de un panel, perfil predeterminado; disposiciones de pestañas y divisiones |
@@ -33,6 +33,8 @@ son las de la interfaz en español: consulte el ajuste `language` en
 | [Snippets](snippets.md)                                   | Comandos guardados en archivos, insertados desde la paleta de comandos |
 | [Editor de snippets](snippet-editor.md)                   | Crear y editar snippets en la pestaña de ajustes |
 | [Quick terminal](quick-terminal.md)                       | Un terminal residente anclado a un borde de la pantalla, mostrado con un comando |
+| [Asistente](assistant.md)                                 | Preguntas a un modelo junto al terminal, desactivado de forma predeterminada|
+| [Sesiones de tmux](tmux.md)                               | Las ventanas de `tmux -CC` como pestañas y paneles: abrir, usar, dejar |
 | [Control remoto](remote-control.md)                       | Controlar las ventanas, pestañas y paneles desde la línea de comandos o un script |
 
 ## Personalizar Graphene

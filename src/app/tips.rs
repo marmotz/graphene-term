@@ -8,7 +8,7 @@ use winit::event_loop::ActiveEventLoop;
 
 use crate::help::shortcuts::key_caps;
 use crate::help::tips::Tip;
-use crate::i18n::{self, Lang, Msg};
+use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::input::Action;
 use crate::input::keybindings::Keybindings;
 use crate::renderer::UiFont;
@@ -39,18 +39,18 @@ pub(super) fn tip_content(tip: Tip, lang: Lang, keys: &Keybindings) -> TipConten
                 },
                 None => TipRow {
                     label,
-                    note: Some(text(&Msg::TipViaPalette)),
+                    note: Some(text(&Msg::Terminal(TerminalMsg::TipViaPalette))),
                     keys: caps(keys.label(Action::CommandPalette)),
                 },
             }
         })
         .collect();
     TipContent {
-        badge: text(&Msg::TipBadge),
-        title: text(&Msg::TipTitle(tip)),
-        text: text(&Msg::TipText(tip)),
+        badge: text(&Msg::Terminal(TerminalMsg::TipBadge)),
+        title: text(&Msg::Terminal(TerminalMsg::TipTitle(tip))),
+        text: text(&Msg::Terminal(TerminalMsg::TipText(tip))),
         rows,
-        learn_more: format!("{} ›", text(&Msg::HelpLearnMore)),
+        learn_more: format!("{} ›", text(&Msg::Terminal(TerminalMsg::HelpLearnMore))),
     }
 }
 
@@ -163,57 +163,4 @@ impl Session {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::collections::BTreeMap;
-
-    use super::*;
-    use crate::i18n::LANGS;
-
-    fn keys(config: &[(&str, &str)]) -> Keybindings {
-        let config: BTreeMap<String, String> = config
-            .iter()
-            .map(|&(key, action)| (key.to_owned(), action.to_owned()))
-            .collect();
-        Keybindings::new(&config)
-    }
-
-    #[test]
-    fn every_tip_has_its_texts_and_its_shortcuts_in_every_language() {
-        let keys = keys(&[]);
-        for lang in LANGS {
-            for tip in Tip::ALL {
-                let content = tip_content(tip, lang, &keys);
-                for text in [&content.badge, &content.title, &content.text] {
-                    assert!(
-                        !text.is_empty() && !text.contains("tip-"),
-                        "{lang:?} {tip:?}"
-                    );
-                }
-                assert_eq!(content.rows.len(), tip.actions().len());
-                for row in &content.rows {
-                    assert!(!row.keys.is_empty(), "{lang:?} {tip:?} {row:?}");
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn the_tip_shows_the_shortcuts_set_now() {
-        let default = tip_content(Tip::CreateSplit, Lang::EnUs, &keys(&[]));
-        assert_eq!(default.rows[0].keys, ["Ctrl", "Shift", "E"]);
-        let remapped = tip_content(
-            Tip::CreateSplit,
-            Lang::EnUs,
-            &keys(&[("Ctrl+Shift+E", "none"), ("Alt+R", "split_right")]),
-        );
-        assert_eq!(remapped.rows[0].keys, ["Alt", "R"]);
-        assert_eq!(remapped.rows[0].note, None);
-    }
-
-    #[test]
-    fn an_action_without_shortcut_points_to_the_palette() {
-        let content = tip_content(Tip::Search, Lang::Fr, &keys(&[("Ctrl+Shift+F", "none")]));
-        assert_eq!(content.rows[0].note.as_deref(), Some("Palette"));
-        assert_eq!(content.rows[0].keys, ["Ctrl", "Shift", "P"]);
-    }
-}
+mod tests;

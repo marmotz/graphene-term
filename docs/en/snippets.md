@@ -6,6 +6,8 @@ A snippet is a command you save once and insert at the prompt whenever you need 
 the [command palette](tabs-and-panes.md#command-palette). Snippets are plain TOML files,
 global or kept with a project.
 
+The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
+
 - [Inserting a snippet](#inserting-a-snippet)
 - [Filling the parameters](#filling-the-parameters)
 - [Where snippets live](#where-snippets-live)
@@ -27,10 +29,21 @@ listed in the full palette (`Ctrl+Shift+P`), after the actions and before the ta
   With a [broadcast](tabs-and-panes.md#broadcast) on, it goes to every pane that gets
   your typing.
 - A snippet with parameters opens a [popup](#filling-the-parameters) first.
+- A snippet holding [hidden characters](#hidden-characters) is not inserted.
 - Snippets are not added to the recent actions of the palette.
 
 The snippets offered are the ones of the current directory of the active pane. They are
 read again each time the palette opens.
+
+### Hidden characters
+
+A command holding bidirectional controls, which reorder the text shown, or invisible
+characters may not be what you read. Such a snippet is inserted in no pane, whether the
+characters come from its command or from the values of its parameters, defaults included. A
+banner says so and shows the part concerned, each of these characters written as `<U+202E>`;
+`×` closes it, and so does the next snippet or hint inserted. Emoji and scripts which join or
+vary their characters are accepted. Flags of subdivisions, such as Scotland's, and a joiner
+at the end of a word are refused.
 
 ## Filling the parameters
 
