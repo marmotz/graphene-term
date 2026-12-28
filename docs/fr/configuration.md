@@ -461,8 +461,8 @@ panneau s'affichent.
 ### `[quick_terminal]`
 
 Un terminal qui glisse depuis un bord de l'écran et reste résident entre deux
-utilisations. Disponible sous macOS et sous Linux avec X11 ; sous Wayland, il ne démarre
-pas et sa section des paramètres est désactivée. Voir [Quick terminal](quick-terminal.md)
+utilisations. Disponible sous macOS et sous Linux, avec X11 et, par XWayland, sous
+Wayland ; sans XWayland, il ne démarre pas et sa section des paramètres est désactivée. Voir [Quick terminal](quick-terminal.md)
 pour la commande qui l'affiche.
 
 | Paramètre            | Défaut     | Valeurs                                                                                    |

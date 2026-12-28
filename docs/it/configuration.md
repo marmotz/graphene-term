@@ -457,8 +457,8 @@ solo il badge del Dock e i contatori sulle schede e sulle barre dei riquadri.
 ### `[quick_terminal]`
 
 Un terminale che scorre da un bordo dello schermo e resta residente tra un uso e
-l'altro. Disponibile su macOS e su Linux con X11; con Wayland non si avvia e la sua
-sezione di impostazioni è disattivata. Vedi [Quick terminal](quick-terminal.md) per il
+l'altro. Disponibile su macOS e su Linux, con X11 e, tramite XWayland, con Wayland;
+senza XWayland non si avvia e la sua sezione di impostazioni è disattivata. Vedi [Quick terminal](quick-terminal.md) per il
 comando che lo mostra.
 
 | Impostazione         | Predefinito | Valori                                                                              |

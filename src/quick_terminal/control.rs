@@ -21,7 +21,8 @@ use std::time::{Duration, Instant};
 
 use super::QuickCommand;
 
-/// Exit code of a `--quick` process that cannot run because the session is Wayland.
+/// Exit code of a `--quick` process that cannot run because the session is Wayland and
+/// has no X server (XWayland).
 pub const WAYLAND_EXIT_CODE: i32 = 3;
 /// Exit code of a `--quick` process that does not run because the quick terminal is
 /// disabled (`quick_terminal.enabled = false`).
@@ -176,7 +177,7 @@ fn send_retrying(socket: &Path, command: QuickCommand, wait: Duration) -> io::Re
 /// Why the quick terminal could not be toggled or shown.
 #[derive(Debug, PartialEq, Eq)]
 pub enum ToggleError {
-    /// The session is Wayland, where the quick terminal is unavailable.
+    /// The session is Wayland without XWayland, which the quick terminal needs.
     Wayland,
     /// The quick terminal is disabled in the configuration.
     Disabled,
@@ -187,7 +188,10 @@ pub enum ToggleError {
 impl fmt::Display for ToggleError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Wayland => f.write_str("the quick terminal is not available under Wayland"),
+            Self::Wayland => f.write_str(
+                "the quick terminal needs XWayland under Wayland, and no X server is \
+                 available (DISPLAY is empty)",
+            ),
             Self::Disabled => f.write_str(
                 "the quick terminal is disabled, set enabled = true in the [quick_terminal] \
                  section of config.toml, or turn it on in the settings",

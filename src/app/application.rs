@@ -1728,6 +1728,14 @@ pub fn run_quick(
         // Neither in the Dock nor in the application switcher.
         builder.with_activation_policy(ActivationPolicy::Accessory);
     }
+    // Under Wayland, the windows of this process go through XWayland, which can place
+    // them against a screen edge. The environment is left alone: its shells stay on
+    // Wayland. No effect in an X11 session.
+    #[cfg(target_os = "linux")]
+    if crate::quick_terminal::has_x_server() {
+        use winit::platform::x11::EventLoopBuilderExtX11;
+        builder.with_x11();
+    }
     let event_loop = builder.build()?;
     let mode = WindowMode::Quick(QuickState::new(hidden));
     let ended = run_app(

@@ -48,6 +48,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Input editor: rich mode at the prompt](#input-editor-rich-mode-at-the-prompt)
   - [Links: a simple click opens, `xdg-open`, local files only](#links-a-simple-click-opens-xdg-open-local-files-only)
   - [Dropped files under Wayland: our own data device](#dropped-files-under-wayland-our-own-data-device)
+  - [Quick terminal under Wayland: XWayland](#quick-terminal-under-wayland-xwayland)
 - [Interface](#interface)
   - [Tabs and splits: binary split tree](#tabs-and-splits-binary-split-tree)
   - [Window identifier: the name of the desktop entry](#window-identifier-the-name-of-the-desktop-entry)
@@ -879,6 +880,25 @@ The data device of `smithay-clipboard`, which exists while an egui view does, be
 the same client. Checked on mutter 51 (headless): our device receives the drag whether it
 was created before or after it, and the surface of `enter` is the pointer given by
 `raw-window-handle`. KDE was not checked.
+
+### Quick terminal under Wayland: XWayland
+
+A Wayland window cannot place itself against a screen edge without `layer-shell`, which
+winit 0.30 does not support
+([issue 2582](https://github.com/rust-windowing/winit/issues/2582)). The `--quick`
+process therefore forces the X11 backend of winit whenever `DISPLAY` is set, on every
+compositor, so it runs through XWayland; the ordinary windows stay native Wayland ones.
+The environment is not changed, so the shells of the quick terminal stay on Wayland.
+
+Rejected: `layer-shell` outside winit (keyboard, mouse, IME and egui would have to be
+abstracted again), a fork of winit on the unmerged
+[PR 4044](https://github.com/rust-windowing/winit/pull/4044) (to maintain and
+resynchronise) and a GNOME extension. `layer-shell` can come back once winit supports it.
+
+Because the ordinary windows stay on Wayland, whether the quick terminal is supported is
+`quick_terminal::supported` (not Wayland, or an X server), not the backend of the window
+that asks. Seen working on GNOME 51; KDE, Sway and Hyprland were not checked. XWayland
+may blur the quick terminal under fractional scaling (not checked either).
 
 ## Interface
 

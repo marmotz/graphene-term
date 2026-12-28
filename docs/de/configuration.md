@@ -461,8 +461,8 @@ Bereichsleisten angezeigt.
 ### `[quick_terminal]`
 
 Ein Terminal, das von einem Bildschirmrand hereingleitet und zwischen zwei Verwendungen
-resident bleibt. Verfügbar unter macOS und unter Linux mit X11; unter Wayland startet es
-nicht, und sein Einstellungsabschnitt ist deaktiviert. Siehe
+resident bleibt. Verfügbar unter macOS und unter Linux mit X11 und, über XWayland, unter
+Wayland; ohne XWayland startet es nicht, und sein Einstellungsabschnitt ist deaktiviert. Siehe
 [Quick terminal](quick-terminal.md) für den Befehl, der es anzeigt.
 
 | Einstellung          | Standard   | Werte                                                                                  |

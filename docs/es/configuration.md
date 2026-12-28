@@ -452,8 +452,8 @@ paneles.
 ### `[quick_terminal]`
 
 Un terminal que se desliza desde un borde de la pantalla y permanece residente entre dos
-usos. Disponible en macOS y en Linux con X11; con Wayland no se inicia y su sección de
-ajustes está deshabilitada. Consulte [Quick terminal](quick-terminal.md) para el comando
+usos. Disponible en macOS y en Linux, con X11 y, a través de XWayland, con Wayland; sin
+XWayland no se inicia y su sección de ajustes está deshabilitada. Consulte [Quick terminal](quick-terminal.md) para el comando
 que lo muestra.
 
 | Ajuste               | Por defecto | Valores                                                                                 |

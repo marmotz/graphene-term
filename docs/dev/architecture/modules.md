@@ -310,7 +310,7 @@ src/
                      (hidden_origin, slide_position, Slide) (pure)
     autostart.rs     session autostart entry following quick_terminal.autostart
     control.rs       quick.lock single instance (flock), quick.sock command thread, --quick-toggle
-                     and --quick-quit clients, `show` for graphene ctl, hidden start for the hotkey; --quick exit codes (3 Wayland, 4 disabled)
+                     and --quick-quit clients, `show` for graphene ctl, hidden start for the hotkey; --quick exit codes (3 Wayland without XWayland, 4 disabled)
     macos.rs         macOS: cursor (NSEvent), visible screen area (NSScreen), Spaces behavior
                      (NSWindow)
   renderer/

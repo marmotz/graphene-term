@@ -77,6 +77,9 @@ Il quick terminal continua a funzionare con `graphene --quick-toggle`.
 
 - **Linux con X11**: il tasto è riconosciuto dal carattere che digita nel tuo layout
   (`Alt` con una cifra dal tasto fisico della fila delle cifre).
+- **Linux con Wayland**: la scorciatoia non vede i tasti digitati nelle applicazioni
+  Wayland. Lascia `hotkey` vuoto e associa `graphene --quick-toggle` nelle scorciatoie da
+  tastiera del tuo desktop o compositor.
 - **macOS**: il tasto è riconosciuto dalla sua posizione su una tastiera statunitense.
   `Super` è il tasto Comando. `F21` a `F24`, `PrintScreen`, `Pause`, `ScrollLock` e i
   tasti `Copy`, `Paste` e `Cut` non hanno equivalente.
@@ -91,15 +94,15 @@ rimette a ogni avvio se è stata cancellata o se l'eseguibile di Graphene è sta
 spostato. La voce esiste solo finché il quick terminal è attivato (`enabled = true`):
 disattivarlo rimuove la voce, senza cambiare `autostart`.
 
-- **Linux con X11**: `graphene-quick-terminal.desktop` in `$XDG_CONFIG_HOME/autostart/`
+- **Linux**, con X11 e Wayland: `graphene-quick-terminal.desktop` in `$XDG_CONFIG_HOME/autostart/`
   (`~/.config/autostart/` per impostazione predefinita). Per un'AppImage, avvia il file
   AppImage.
 - **macOS**: `dev.marmotz.graphene.quick-terminal.plist` in `~/Library/LaunchAgents/`.
 
 Il quick terminal residente si raggiunge solo con una scorciatoia: imposta una
 [scorciatoia globale](#scorciatoia-globale) o associa `graphene --quick-toggle` nel tuo
-sistema. Con Wayland, dove il quick terminal non è disponibile, l'impostazione non fa
-nulla.
+sistema. Con Wayland senza XWayland, dove il quick terminal non è disponibile,
+l'impostazione non fa nulla.
 
 ## Scorrimento, focus e chiusura
 
@@ -190,7 +193,10 @@ applicazioni su macOS.
 - **Linux con X11**: il quick terminal copre tutto il bordo dello schermo, sopra i
   pannelli del desktop. È una finestra di tipo dock: il gestore delle finestre non vi
   applica alcun effetto di apertura e lo lascia scorrere da fuori dello schermo.
-- **Linux con Wayland**: non disponibile. `graphene --quick-toggle` stampa
-  `the quick terminal is not available under Wayland` ed esce con il codice 1. Una
-  sessione Wayland che esegue Graphene tramite X11 (con `WAYLAND_DISPLAY` vuoto) usa il
-  quick terminal di X11.
+- **Linux con Wayland**: il quick terminal passa per XWayland, il server X della
+  sessione Wayland, senza nulla da configurare. Le altre finestre di Graphene restano
+  finestre Wayland native, e i programmi avviati nel quick terminal mantengono la sessione
+  Wayland. La sua [scorciatoia globale](#scorciatoia-globale) non funziona dalle
+  applicazioni Wayland. Senza XWayland (`DISPLAY` vuoto), `graphene --quick-toggle` stampa
+  `the quick terminal needs XWayland under Wayland, and no X server is available (DISPLAY is empty)`
+  ed esce con il codice 1.

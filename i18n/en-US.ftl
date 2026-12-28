@@ -415,7 +415,7 @@ unknown-keys = Unknown keys
 # $key: unknown key of the file, $line: its 1-based line.
 key-at-line = { $key } (line { $line })
 fix-file-by-hand = The file cannot be read: fix it by hand. The settings stay disabled until then.
-quick-terminal-unavailable-on-wayland = The quick terminal is not available on Wayland
+quick-terminal-unavailable-on-wayland = The quick terminal needs XWayland on Wayland, and none is available
 quick-terminal-disabled = Turn it on to change the settings below. Takes effect the next time Graphene starts.
 cannot-save = Cannot save the change: { $error }
 not-a-number = Enter a number

@@ -724,10 +724,13 @@ impl Session {
     }
 }
 
-/// Whether the quick terminal can run on the platform of `event_loop`: not under
-/// Wayland.
+/// Whether the quick terminal can run on the platform of `event_loop`: under Wayland,
+/// only with an X server to reach XWayland.
 pub(super) fn quick_supported(event_loop: &ActiveEventLoop) -> bool {
-    !crate::settings::is_wayland(event_loop)
+    crate::quick_terminal::supported(
+        crate::settings::is_wayland(event_loop),
+        crate::quick_terminal::has_x_server(),
+    )
 }
 
 #[cfg(test)]
