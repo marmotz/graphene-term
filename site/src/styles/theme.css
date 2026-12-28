@@ -22,7 +22,7 @@
   --sl-color-bg-sidebar: #0f1115;
 
   --brand: #82aaff;
-  --brand-2: #c792ea;
+  --brand-2: #5fd7d7;
 }
 
 :root[data-theme='light'],
@@ -46,5 +46,5 @@
   --sl-color-bg-sidebar: #e8eaee;
 
   --brand: #2f6fd0;
-  --brand-2: #9a4fc8;
+  --brand-2: #1f8a8a;
 }
