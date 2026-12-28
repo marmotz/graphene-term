@@ -1,12 +1,4 @@
 /* The look shared by the pages which present Graphene: landing and download. */
-.marketing {
-  --cyan: #5cc8ff;
-  --violet: #9a7bff;
-}
-[data-theme='light'] .marketing {
-  --cyan: #0670b0;
-  --violet: #5b37d6;
-}
 /* These pages draw their own title: Starlight's title panel is left out. */
 .content-panel:has(> .sl-container > h1#_top):has(~ .content-panel .marketing) {
   display: none;
@@ -25,7 +17,7 @@ body:has(.marketing) {
   color: var(--sl-color-gray-2);
 }
 .marketing a {
-  color: var(--cyan);
+  color: var(--brand);
 }
 
 .marketing .hero {
@@ -53,12 +45,12 @@ body:has(.marketing) {
   /* Fades out, without an edge under the last line of the hero. */
   mask-image: linear-gradient(black 55%, transparent);
   background:
-    radial-gradient(40rem 26rem at 25% 12%, color-mix(in srgb, var(--cyan) 28%, transparent), transparent 70%),
-    radial-gradient(40rem 28rem at 76% 30%, color-mix(in srgb, var(--violet) 30%, transparent), transparent 70%);
+    radial-gradient(40rem 26rem at 25% 12%, color-mix(in srgb, var(--brand) 28%, transparent), transparent 70%),
+    radial-gradient(40rem 28rem at 76% 30%, color-mix(in srgb, var(--brand-2) 30%, transparent), transparent 70%);
 }
 .marketing .hero::after {
   max-height: 34rem;
-  background: var(--cyan);
+  background: var(--brand);
   opacity: 0.16;
   mask-composite: intersect;
   mask-image:
@@ -68,10 +60,10 @@ body:has(.marketing) {
   mask-size: 56px 97px, 100% 100%;
 }
 .marketing .pill {
-  border: 1px solid color-mix(in srgb, var(--cyan) 45%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand) 45%, transparent);
   border-radius: 99rem;
   padding: 0.25rem 0.9rem;
-  background: color-mix(in srgb, var(--cyan) 10%, transparent);
+  background: color-mix(in srgb, var(--brand) 10%, transparent);
   color: var(--sl-color-white);
   font-size: var(--sl-text-sm);
 }
@@ -83,7 +75,7 @@ body:has(.marketing) {
 .marketing h1 span {
   display: block;
   padding-bottom: 0.08em;
-  background: linear-gradient(95deg, var(--cyan), var(--violet));
+  background: linear-gradient(95deg, var(--brand), var(--brand-2));
   background-clip: text;
   color: transparent;
 }
@@ -116,16 +108,16 @@ body:has(.marketing) {
 }
 .marketing .button:hover {
   translate: 0 -2px;
-  border-color: var(--cyan);
+  border-color: var(--brand);
 }
 .marketing .button.primary {
   border-color: transparent;
-  background: linear-gradient(95deg, var(--cyan), var(--violet));
+  background: linear-gradient(95deg, var(--brand), var(--brand-2));
   color: var(--sl-color-black);
-  box-shadow: 0 10px 30px -10px var(--violet);
+  box-shadow: 0 10px 30px -10px var(--brand-2);
 }
 .marketing .button.primary:hover {
-  box-shadow: 0 16px 36px -10px var(--violet);
+  box-shadow: 0 16px 36px -10px var(--brand-2);
 }
 @media (prefers-reduced-motion: reduce) {
   .marketing .button {

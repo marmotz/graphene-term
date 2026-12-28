@@ -213,13 +213,13 @@ const megabytes = (bytes: number) => size.format(bytes / 1_000_000);
     font-size: var(--sl-text-sm);
   }
   .panel {
-    border: 1px solid color-mix(in srgb, var(--cyan) 40%, transparent);
+    border: 1px solid color-mix(in srgb, var(--brand) 40%, transparent);
     border-radius: 1.5rem;
     padding: 2.5rem 1.5rem;
     background:
-      radial-gradient(30rem 16rem at 15% 0%, color-mix(in srgb, var(--cyan) 22%, transparent), transparent 70%),
-      radial-gradient(30rem 16rem at 85% 100%, color-mix(in srgb, var(--violet) 26%, transparent), transparent 70%);
-    box-shadow: 0 30px 60px -40px var(--violet);
+      radial-gradient(30rem 16rem at 15% 0%, color-mix(in srgb, var(--brand) 22%, transparent), transparent 70%),
+      radial-gradient(30rem 16rem at 85% 100%, color-mix(in srgb, var(--brand-2) 26%, transparent), transparent 70%);
+    box-shadow: 0 30px 60px -40px var(--brand-2);
     text-align: center;
   }
   /* The rule of `.choices` or of another `display` must not show a hidden panel. */
@@ -277,8 +277,8 @@ const megabytes = (bytes: number) => size.format(bytes / 1_000_000);
   .files li:hover,
   .files li:focus-within {
     translate: 0 -4px;
-    border-color: var(--cyan);
-    box-shadow: 0 18px 40px -24px var(--cyan);
+    border-color: var(--brand);
+    box-shadow: 0 18px 40px -24px var(--brand);
   }
   .files li > div {
     display: flex;
@@ -288,11 +288,11 @@ const megabytes = (bytes: number) => size.format(bytes / 1_000_000);
   }
   .arch {
     margin-inline-start: 0.5rem;
-    border: 1px solid color-mix(in srgb, var(--cyan) 35%, transparent);
+    border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent);
     border-radius: 99rem;
     padding: 0.15rem 0.55rem;
-    background: color-mix(in srgb, var(--cyan) 12%, transparent);
-    color: var(--cyan);
+    background: color-mix(in srgb, var(--brand) 12%, transparent);
+    color: var(--brand);
     font-size: var(--sl-text-xs);
     font-weight: 500;
     vertical-align: middle;

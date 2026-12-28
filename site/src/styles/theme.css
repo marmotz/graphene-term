@@ -1,0 +1,50 @@
+/*
+ * The colors of the site are those of the built-in themes of the application:
+ * themes/graphene-night.toml (dark) and themes/graphene-day.toml (light).
+ * test/theme.test.mjs checks that each value comes from the theme.
+ */
+:root,
+::backdrop {
+  --sl-color-white: #f2f4f8;
+  --sl-color-gray-1: #d7dae0;
+  --sl-color-gray-2: #c8ccd4;
+  --sl-color-gray-3: #7f8590;
+  --sl-color-gray-4: #5c6370;
+  --sl-color-gray-5: #2a2e37;
+  --sl-color-gray-6: #1c1f26;
+  --sl-color-black: #14161b;
+
+  --sl-color-accent-low: #2e3440;
+  --sl-color-accent: #82aaff;
+  --sl-color-accent-high: #8ecaff;
+
+  --sl-color-bg-nav: #0f1115;
+  --sl-color-bg-sidebar: #0f1115;
+
+  --brand: #82aaff;
+  --brand-2: #c792ea;
+}
+
+:root[data-theme='light'],
+[data-theme='light'] ::backdrop {
+  --sl-color-white: #2b2f36;
+  --sl-color-gray-1: #2b2f36;
+  --sl-color-gray-2: #2b2f36;
+  --sl-color-gray-3: #6b7280;
+  --sl-color-gray-4: #6b7280;
+  --sl-color-gray-5: #d5d8de;
+  --sl-color-gray-6: #e8eaee;
+  --sl-color-gray-7: #ffffff;
+  --sl-color-black: #f6f7f9;
+
+  --sl-color-accent-low: #e3e9f5;
+  --sl-color-accent: #3d6fd9;
+  --sl-color-accent-high: #2f6fd0;
+  --sl-color-text-accent: #2f6fd0;
+
+  --sl-color-bg-nav: #e8eaee;
+  --sl-color-bg-sidebar: #e8eaee;
+
+  --brand: #2f6fd0;
+  --brand-2: #9a4fc8;
+}

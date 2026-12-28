@@ -11,7 +11,7 @@ const starlight = (component) =>
   read(`node_modules/@astrojs/starlight/dist/components/${component}.astro`);
 
 test('the site loads the style of the splash pages', () => {
-  assert.match(read('astro.config.mjs'), /customCss: \['\.\/src\/styles\/splash\.css'\]/);
+  assert.match(read('astro.config.mjs'), /customCss: \[[^\]]*'\.\/src\/styles\/splash\.css'/);
 });
 
 test('narrow splash pages show the language and theme selectors', () => {
