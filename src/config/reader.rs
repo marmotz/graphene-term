@@ -10,15 +10,14 @@ use toml::Spanned;
 use toml::de::{DeTable, DeValue, ValueDeserializer};
 
 use super::error::{ConfigError, ConfigErrorKind, key_path};
+use super::options;
 use super::rules::Rule;
 use super::values::{
-    EffectSource, FontFeatureList, HintPattern, OpenMode, OpenRule, QuickTerminalScreen, RateLimit,
-    UpdateInterval,
+    EffectSource, HintPattern, OpenMode, OpenRule, QuickTerminalScreen, RateLimit, UpdateInterval,
 };
 use super::{
-    Config, MAX_FONT_SIZE, MAX_KEY_HINTS_DELAY_MS, MAX_QUICK_TERMINAL_ANIMATION_MS,
-    MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES, MAX_SEQUENCE_TIMEOUT_MS, MIN_FONT_SIZE,
-    MIN_QUICK_TERMINAL_SIZE, SshMode,
+    Config, MAX_KEY_HINTS_DELAY_MS, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE,
+    MAX_SEQUENCE_TIMEOUT_MS, MIN_QUICK_TERMINAL_SIZE, SshMode,
 };
 use crate::i18n::{ConfigMsg, HintPatternError, OpenRuleError, ValueError};
 use crate::input::keybindings;
@@ -243,60 +242,11 @@ impl Reader<'_> {
         let path = path.as_str();
         let segments = [section, name];
         let key_segments = segments.as_slice();
+        if let Some(option) = options::find(key_segments) {
+            (option.read)(self, value, key_segments, path, config, previous);
+            return;
+        }
         match (section, name) {
-            ("font", "family") => self.set(value, key_segments, path, &mut config.font.family, &previous.font.family, |family: String| {
-                Checked::Valid(Some(family).filter(|f| !f.is_empty()))
-            }),
-            ("font", "size") => self.set(value, key_segments, path, &mut config.font.size, &previous.font.size, |size: f32| {
-                if !size.is_finite() {
-                    Checked::Invalid(ValueError::NotANumber)
-                } else if (MIN_FONT_SIZE..=MAX_FONT_SIZE).contains(&size) {
-                    Checked::Valid(size)
-                } else {
-                    let clamped = size.clamp(MIN_FONT_SIZE, MAX_FONT_SIZE);
-                    Checked::Clamped(clamped, Clamp::out_of_range(number(size), number(MIN_FONT_SIZE), number(MAX_FONT_SIZE), number(clamped)))
-                }
-            }),
-            ("font", "ligatures") => self.set(value, key_segments, path, &mut config.font.ligatures, &previous.font.ligatures, Checked::Valid),
-            ("font", "features") => self.set(value, key_segments, path, &mut config.font.features, &previous.font.features, |features: String| {
-                match FontFeatureList::parse(&features) {
-                    Ok(features) => Checked::Valid(features),
-                    Err(reason) => Checked::Invalid(reason),
-                }
-            }),
-            ("window", "startup_mode") => self.set(value, key_segments, path, &mut config.window.startup_mode, &previous.window.startup_mode, Checked::Valid),
-            ("window", "on_close") => self.set(value, key_segments, path, &mut config.window.on_close, &previous.window.on_close, Checked::Valid),
-            ("window", "remote_control") => self.set(value, key_segments, path, &mut config.window.remote_control, &previous.window.remote_control, Checked::Valid),
-            ("window", "width") => self.set(value, key_segments, path, &mut config.window.width, &previous.window.width, positive_size),
-            ("window", "height") => self.set(value, key_segments, path, &mut config.window.height, &previous.window.height, positive_size),
-            ("window", "padding") => self.set(value, key_segments, path, &mut config.window.padding, &previous.window.padding, |padding: f32| {
-                if padding.is_finite() && padding >= 0.0 {
-                    Checked::Valid(padding)
-                } else {
-                    Checked::Invalid(ValueError::NotNegative)
-                }
-            }),
-            ("window", "progress") => self.set(value, key_segments, path, &mut config.window.progress, &previous.window.progress, Checked::Valid),
-            ("window", "startup") => self.set(value, key_segments, path, &mut config.window.startup, &previous.window.startup, Checked::Valid),
-            ("window", "background_opacity") => self.set(value, key_segments, path, &mut config.window.background_opacity, &previous.window.background_opacity, |opacity: f32| {
-                if !opacity.is_finite() {
-                    Checked::Invalid(ValueError::NotANumber)
-                } else if (0.0..=1.0).contains(&opacity) {
-                    Checked::Valid(opacity)
-                } else {
-                    let clamped = opacity.clamp(0.0, 1.0);
-                    Checked::Clamped(clamped, Clamp::out_of_range(number(opacity), 0.0, 1.0, number(clamped)))
-                }
-            }),
-            ("scrollback", "lines") => self.set(value, key_segments, path, &mut config.scrollback_lines, &previous.scrollback_lines, |lines: usize| {
-                if lines <= MAX_SCROLLBACK_LINES {
-                    Checked::Valid(lines)
-                } else {
-                    Checked::Clamped(MAX_SCROLLBACK_LINES, Clamp::AboveMaximum { value: lines as f64, max: MAX_SCROLLBACK_LINES as f64 })
-                }
-            }),
-            ("cursor", "shape") => self.set(value, key_segments, path, &mut config.cursor.shape, &previous.cursor.shape, Checked::Valid),
-            ("cursor", "blinking") => self.set(value, key_segments, path, &mut config.cursor.blinking, &previous.cursor.blinking, Checked::Valid),
             ("help", "tips") => self.set(value, key_segments, path, &mut config.help.tips, &previous.help.tips, Checked::Valid),
             ("snippets", "project") => self.set(value, key_segments, path, &mut config.snippets.project, &previous.snippets.project, Checked::Valid),
             ("snippets", "folders") => self.set(value, key_segments, path, &mut config.snippets.folders, &previous.snippets.folders, |folders: Vec<std::path::PathBuf>| {
@@ -984,7 +934,7 @@ pub(super) enum Clamp {
 }
 
 impl Clamp {
-    fn out_of_range(value: f64, min: f64, max: f64, used: f64) -> Self {
+    pub(super) fn out_of_range(value: f64, min: f64, max: f64, used: f64) -> Self {
         Self::OutOfRange {
             value,
             min,
@@ -1041,7 +991,7 @@ impl Clamp {
 
 /// `value` with the digits it is written with: `0.9_f32` is `0.9`, not the
 /// `0.8999999761581421` of its exact `f64`.
-fn number(value: f32) -> f64 {
+pub(super) fn number(value: f32) -> f64 {
     value.to_string().parse().unwrap_or(f64::from(value))
 }
 

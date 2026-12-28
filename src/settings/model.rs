@@ -16,15 +16,15 @@ use super::snippets;
 use crate::config::LAST_USED;
 use crate::config::edit::profiles::RuleEntry;
 use crate::config::layouts::{self, LayoutFile};
+use crate::config::options::{self, Choices, Control, Scalar, name_of};
 use crate::config::profiles;
 use crate::config::profiles::Profile;
 use crate::config::{
-    self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, CursorShape, EffectSource,
-    HintPattern, Language, MAX_FONT_SIZE, MAX_KEY_HINTS_DELAY_MS, MAX_QUICK_TERMINAL_ANIMATION_MS,
-    MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES, MAX_SEQUENCE_TIMEOUT_MS, MIN_FONT_SIZE,
-    MIN_QUICK_TERMINAL_SIZE, OnClose, OpenMode, OpenRule, ProgramWrite, QuickTerminalEdge,
-    QuickTerminalScreen, SshMode, StartupMode, TabPosition, TriggerConfig, UpdateInterval,
-    WindowScope, WindowStartup,
+    self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, EffectSource, HintPattern,
+    MAX_KEY_HINTS_DELAY_MS, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE,
+    MAX_SEQUENCE_TIMEOUT_MS, MIN_QUICK_TERMINAL_SIZE, OpenMode, OpenRule, ProgramWrite,
+    QuickTerminalEdge, QuickTerminalScreen, SshMode, TabPosition, TriggerConfig, UpdateInterval,
+    WindowScope,
 };
 use crate::i18n::{
     self, AiText, ChoiceMsg, HintPatternError, Lang, LayoutMsg, Msg, ProfileMsg,
@@ -104,14 +104,6 @@ impl ShortcutGroup {
             Self::Launches => Msg::Settings(SettingsMsg::LayoutsAndProfiles),
         }
     }
-}
-
-/// Accepted values of a number field.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct NumberRange {
-    pub min: f64,
-    pub max: Option<f64>,
-    pub integer: bool,
 }
 
 /// An entry of a choice field: the value written to the file, and a label when the
@@ -248,6 +240,7 @@ pub fn parse_hint_pattern(name: &str, regex: &str) -> Result<HintPattern, Msg> {
     })
 }
 
+pub use crate::config::options::NumberRange;
 pub use modes::{ModeRow, target_label};
 
 /// A change to `config.toml`, by raw key segments (`["font", "size"]`).
@@ -534,25 +527,11 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
 
 /// Key of `field` in the file; `None` for the appearance toggle, which has none.
 fn path(field: Field) -> Option<&'static [&'static str]> {
+    if let Some(option) = options::spec(field) {
+        return Some(option.path);
+    }
     Some(match field {
-        Field::Language => &["language"],
-        Field::FontFamily => &["font", "family"],
-        Field::FontSize => &["font", "size"],
-        Field::FontLigatures => &["font", "ligatures"],
-        Field::FontFeatures => &["font", "features"],
-        Field::StartupMode => &["window", "startup_mode"],
-        Field::WindowWidth => &["window", "width"],
-        Field::WindowHeight => &["window", "height"],
-        Field::Padding => &["window", "padding"],
-        Field::BackgroundOpacity => &["window", "background_opacity"],
-        Field::WindowProgress => &["window", "progress"],
-        Field::WindowStartup => &["window", "startup"],
         Field::DefaultLayout => &["layouts", "default"],
-        Field::OnClose => &["window", "on_close"],
-        Field::RemoteControl => &["window", "remote_control"],
-        Field::ScrollbackLines => &["scrollback", "lines"],
-        Field::CursorShape => &["cursor", "shape"],
-        Field::CursorBlinking => &["cursor", "blinking"],
         Field::EffectsCursor => &["effects", "cursor"],
         Field::EffectsWindow => &["effects", "window"],
         Field::EffectsWindowScope => &["effects", "window_scope"],
@@ -593,6 +572,7 @@ fn path(field: Field) -> Option<&'static [&'static str]> {
         Field::DefaultProfile => &["profiles", "default"],
         Field::AiEnabled => &["ai", "enabled"],
         Field::AiProvider => &["ai", "provider"],
+        _ => return None,
     })
 }
 
@@ -619,20 +599,18 @@ fn owned(path: &[&str]) -> Vec<String> {
 
 /// How `field` is edited.
 pub fn widget(field: Field) -> Widget {
-    let window_size = NumberRange {
-        min: 1.0,
-        max: Some(f64::from(u32::MAX)),
-        integer: true,
-    };
+    if let Some(option) = options::spec(field) {
+        return match option.control {
+            Control::Toggle => Widget::Toggle,
+            Control::Number(range) => Widget::Number(range),
+            Control::Slider { min, max, step } => Widget::Slider { min, max, step },
+            Control::Choice(_) => Widget::Choice,
+            Control::Text => Widget::Text,
+        };
+    }
     match field {
-        Field::Language
-        | Field::FontFamily
-        | Field::StartupMode
-        | Field::WindowStartup
-        | Field::DefaultLayout
-        | Field::OnClose
+        Field::DefaultLayout
         | Field::ProgramWrite
-        | Field::CursorShape
         | Field::EffectsCursor
         | Field::EffectsWindow
         | Field::EffectsWindowScope
@@ -646,27 +624,11 @@ pub fn widget(field: Field) -> Widget {
         | Field::AiProvider
         | Field::QuickTerminalEdge
         | Field::QuickTerminalScreen => Widget::Choice,
-        Field::FontSize => Widget::Number(NumberRange {
-            min: f64::from(MIN_FONT_SIZE),
-            max: Some(f64::from(MAX_FONT_SIZE)),
-            integer: false,
-        }),
-        Field::WindowWidth | Field::WindowHeight => Widget::Number(window_size),
-        Field::Padding | Field::NotificationsPerSecond => Widget::Number(NumberRange {
+        Field::NotificationsPerSecond => Widget::Number(NumberRange {
             min: 0.0,
             max: None,
             integer: false,
         }),
-        Field::ScrollbackLines => Widget::Number(NumberRange {
-            min: 0.0,
-            max: Some(MAX_SCROLLBACK_LINES as f64),
-            integer: true,
-        }),
-        Field::BackgroundOpacity => Widget::Slider {
-            min: 0.0,
-            max: 1.0,
-            step: 0.01,
-        },
         Field::NotificationsCommandThreshold | Field::NotificationsBurstCount => {
             Widget::Number(NumberRange {
                 min: 1.0,
@@ -694,15 +656,11 @@ pub fn widget(field: Field) -> Widget {
             max: Some(f64::from(MAX_KEY_HINTS_DELAY_MS)),
             integer: true,
         }),
-        Field::FontLigatures
-        | Field::CursorBlinking
-        | Field::EffectsAnimated
+        Field::EffectsAnimated
         | Field::EffectsReducedMotion
         | Field::KeyboardIme
         | Field::UpdatesCheck
         | Field::UpdatesWhatsNew
-        | Field::WindowProgress
-        | Field::RemoteControl
         | Field::ThemeFollow
         | Field::NotificationsProgram
         | Field::NotificationsCommandFinished
@@ -715,26 +673,24 @@ pub fn widget(field: Field) -> Widget {
         | Field::FilePaths
         | Field::ConfirmPaste
         | Field::AiEnabled => Widget::Toggle,
-        Field::WordSeparators | Field::FontFeatures => Widget::Text,
+        Field::WordSeparators => Widget::Text,
         Field::QuickTerminalHotkey => Widget::Shortcut,
+        _ => unreachable!("every other field is in the option table"),
     }
-}
-
-fn name_of<T: PartialEq + Copy>(values: &[(&'static str, T)], value: T) -> &'static str {
-    values
-        .iter()
-        .find(|(_, v)| *v == value)
-        .map_or("", |(name, _)| name)
 }
 
 /// Entries of the `values` of an enum: the value written to the file, shown by its
 /// translated label.
 fn names<T: Copy + Into<ChoiceMsg>>(values: &[(&'static str, T)]) -> Vec<Choice> {
+    labelled(values.iter().map(|&(name, value)| (name, value.into())))
+}
+
+fn labelled(values: impl IntoIterator<Item = (&'static str, ChoiceMsg)>) -> Vec<Choice> {
     values
-        .iter()
-        .map(|&(name, value)| Choice {
+        .into_iter()
+        .map(|(name, label)| Choice {
             value: name.to_owned(),
-            label: Some(Msg::Settings(SettingsMsg::Choice(value.into()))),
+            label: Some(Msg::Settings(SettingsMsg::Choice(label))),
         })
         .collect()
 }
@@ -1471,26 +1427,17 @@ impl SettingsModel {
     /// Current value of a field that has a key.
     fn value(&self, field: Field) -> Value {
         let c = &self.config;
+        if let Some(option) = options::spec(field) {
+            return match (option.get)(c) {
+                Scalar::Bool(value) => Value::Bool(value),
+                Scalar::Integer(value) => Value::Integer(value),
+                Scalar::Float(value) => Value::Float(value),
+                Scalar::Text(value) => Value::Text(value),
+            };
+        }
         let text = |name: &str| Value::Text(name.to_owned());
         match field {
-            Field::Language => text(name_of(&Language::VALUES, c.language)),
-            Field::FontFamily => text(c.font.family.as_deref().unwrap_or_default()),
-            Field::FontSize => Value::Float(f64::from(c.font.size)),
-            Field::FontLigatures => Value::Bool(c.font.ligatures),
-            Field::FontFeatures => text(&c.font.features.to_string()),
-            Field::StartupMode => text(name_of(&StartupMode::VALUES, c.window.startup_mode)),
-            Field::WindowWidth => Value::Integer(i64::from(c.window.width)),
-            Field::WindowHeight => Value::Integer(i64::from(c.window.height)),
-            Field::Padding => Value::Float(f64::from(c.window.padding)),
-            Field::BackgroundOpacity => Value::Float(f64::from(c.window.background_opacity)),
-            Field::WindowProgress => Value::Bool(c.window.progress),
-            Field::WindowStartup => text(name_of(&WindowStartup::VALUES, c.window.startup)),
             Field::DefaultLayout => text(c.layouts.default.as_deref().unwrap_or_default()),
-            Field::OnClose => text(name_of(&OnClose::VALUES, c.window.on_close)),
-            Field::RemoteControl => Value::Bool(c.window.remote_control),
-            Field::ScrollbackLines => Value::Integer(c.scrollback_lines as i64),
-            Field::CursorShape => text(name_of(&CursorShape::VALUES, c.cursor.shape)),
-            Field::CursorBlinking => Value::Bool(c.cursor.blinking),
             Field::EffectsCursor => {
                 Value::Text(effect_name(&c.effects.cursor, &EffectSource::CURSOR_VALUES))
             }
@@ -1551,6 +1498,7 @@ impl SettingsModel {
             Field::DefaultProfile => text(c.profiles.default.as_deref().unwrap_or_default()),
             Field::AiEnabled => Value::Bool(c.ai.enabled),
             Field::AiProvider => text(c.ai.provider.as_deref().unwrap_or_default()),
+            _ => unreachable!("every other field is in the option table"),
         }
     }
 
@@ -1733,8 +1681,12 @@ impl SettingsModel {
                 })
                 .collect()
         };
+        let fixed = options::spec(field).and_then(|option| match option.control {
+            Control::Choice(Choices::Fixed(values)) => Some(labelled(values())),
+            _ => None,
+        });
         let mut choices = match field {
-            Field::Language => names(&Language::VALUES),
+            _ if let Some(choices) = fixed => choices,
             Field::FontFamily => {
                 let mut choices = vec![Choice {
                     value: String::new(),
@@ -1743,8 +1695,6 @@ impl SettingsModel {
                 choices.extend(named(&self.font_families));
                 choices
             }
-            Field::StartupMode => names(&StartupMode::VALUES),
-            Field::WindowStartup => names(&WindowStartup::VALUES),
             Field::DefaultLayout => {
                 let mut choices = vec![Choice {
                     value: String::new(),
@@ -1753,7 +1703,6 @@ impl SettingsModel {
                 choices.extend(named(&self.layout_choices));
                 choices
             }
-            Field::OnClose => names(&OnClose::VALUES),
             Field::ProgramWrite => names(&ProgramWrite::VALUES),
             Field::SshIntegration => names(&SshMode::VALUES),
             Field::DefaultProfile => {
@@ -1780,7 +1729,6 @@ impl SettingsModel {
                 choices.extend(named(&self.ai_provider_names()));
                 choices
             }
-            Field::CursorShape => names(&CursorShape::VALUES),
             Field::EffectsCursor => effect_choices(&EffectSource::CURSOR_VALUES),
             Field::EffectsWindow => effect_choices(&EffectSource::WINDOW_VALUES),
             Field::EffectsWindowScope => names(&WindowScope::VALUES),

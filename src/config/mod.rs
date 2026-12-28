@@ -15,6 +15,7 @@ pub mod edit;
 mod error;
 mod files;
 pub mod layouts;
+pub(crate) mod options;
 mod paths;
 pub mod profiles;
 mod reader;
@@ -36,7 +37,7 @@ pub use self::paths::{
     NotPrivateDir, NotPrivateReason, config_dir, release_runtime_dir, runtime_dir,
     runtime_dir_refusal, state_dir,
 };
-use self::reader::{Checked, Reader};
+use self::reader::Reader;
 pub(crate) use self::reader::{UnknownConfigKey, check_hint_pattern, parse_root};
 pub use self::ssh::write_ssh_host;
 pub use self::ssh::{SshConfig, SshMode};
@@ -259,15 +260,11 @@ impl Config {
         let mut config = Config::default();
         for (key, value) in root.iter() {
             let name = key.get_ref().as_ref();
+            if let Some(option) = options::find(&[name]) {
+                (option.read)(&mut reader, value, &[name], name, &mut config, previous);
+                continue;
+            }
             match name {
-                "language" => reader.set(
-                    value,
-                    &[name],
-                    name,
-                    &mut config.language,
-                    &previous.language,
-                    Checked::Valid,
-                ),
                 "keybindings" => reader.error(
                     Some(key.span()),
                     Some(key_path(&[name])),
