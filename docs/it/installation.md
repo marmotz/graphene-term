@@ -60,6 +60,27 @@ I pacchetti Linux sono compilati su Ubuntu 24.04. Una distribuzione con una libr
 
 ### Debian, Ubuntu (.deb)
 
+Aggiungi il repository apt di Graphene Term: le nuove versioni arrivano poi con gli
+aggiornamenti del sistema (`sudo apt update && sudo apt upgrade`).
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSL https://graphene.marmotz.dev/graphene-term.asc -o /etc/apt/keyrings/graphene-term.asc
+echo "deb [signed-by=/etc/apt/keyrings/graphene-term.asc] mirror+https://graphene.marmotz.dev/apt/mirrors.txt ./" \
+  | sudo tee /etc/apt/sources.list.d/graphene-term.list
+sudo apt update
+sudo apt install graphene-term
+```
+
+Il repository contiene i pacchetti delle ultime release, per x86_64 e ARM64. apt lo
+verifica con la chiave del repository, la cui impronta è
+`B039 97CF A60C FD6F B9B9  FA66 54D4 C861 48A9 3A13`: controllala con
+`gpg --show-keys /etc/apt/keyrings/graphene-term.asc`. Il comando richiede `curl`.
+
+Per rimuovere il repository: `sudo rm /etc/apt/sources.list.d/graphene-term.list /etc/apt/keyrings/graphene-term.asc`.
+
+Per installare una sola versione senza il repository, scarica il suo `.deb`:
+
 ```bash
 sudo apt install ./graphene-term_<version>_amd64.deb
 ```

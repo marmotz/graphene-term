@@ -18,7 +18,7 @@ macLaunchPage: "installation.md#macos-dmg"
 formats:
   deb:
     name: "Pacchetto Debian"
-    text: "Debian, Ubuntu e derivate."
+    text: "Debian, Ubuntu e derivate. Un repository apt porta gli aggiornamenti: vedi i comandi di installazione."
   rpm:
     name: "Pacchetto RPM"
     text: "Fedora, openSUSE, RHEL e derivate."

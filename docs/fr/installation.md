@@ -58,6 +58,27 @@ C (glibc) est plus ancienne peut ne pas les faire fonctionner :
 
 ### Debian, Ubuntu (.deb)
 
+Ajoutez le dépôt apt de Graphene Term : les nouvelles versions arrivent ensuite avec les
+mises à jour du système (`sudo apt update && sudo apt upgrade`).
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSL https://graphene.marmotz.dev/graphene-term.asc -o /etc/apt/keyrings/graphene-term.asc
+echo "deb [signed-by=/etc/apt/keyrings/graphene-term.asc] mirror+https://graphene.marmotz.dev/apt/mirrors.txt ./" \
+  | sudo tee /etc/apt/sources.list.d/graphene-term.list
+sudo apt update
+sudo apt install graphene-term
+```
+
+Le dépôt contient les paquets des dernières releases, pour x86_64 et ARM64. apt le
+vérifie avec la clé du dépôt, dont l'empreinte est
+`B039 97CF A60C FD6F B9B9  FA66 54D4 C861 48A9 3A13` : contrôlez-la avec
+`gpg --show-keys /etc/apt/keyrings/graphene-term.asc`. La commande nécessite `curl`.
+
+Pour retirer le dépôt : `sudo rm /etc/apt/sources.list.d/graphene-term.list /etc/apt/keyrings/graphene-term.asc`.
+
+Pour installer une seule version sans le dépôt, téléchargez son `.deb` :
+
 ```bash
 sudo apt install ./graphene-term_<version>_amd64.deb
 ```

@@ -252,32 +252,69 @@ fn the_site_can_be_called_and_launched_by_hand() {
         .skip_while(|line| *line != "on:")
         .skip(1)
         .take_while(|line| !line.is_empty())
+        // The triggers themselves, not their settings.
+        .filter(|line| line.starts_with("  ") && !line.starts_with("   "))
         .map(str::trim)
         .collect();
     assert_eq!(triggers, ["workflow_call:", "workflow_dispatch:"]);
 }
 
+/// Returns the position of a line of the job, which must be there.
+fn line_of(lines: &[&str], expected: &str) -> usize {
+    lines
+        .iter()
+        .position(|line| *line == expected)
+        .unwrap_or_else(|| panic!("missing `{expected}`: {lines:?}"))
+}
+
 #[test]
 fn the_site_is_built_from_the_latest_release() {
     let workflow = pages_workflow();
+    let repositories = job_lines(&workflow, "repositories");
+    let find = line_of(
+        &repositories,
+        "tag=$(gh release view --json tagName --jq .tagName)",
+    );
+    let checkout = line_of(
+        &repositories,
+        "ref: refs/tags/${{ steps.release.outputs.tag }}",
+    );
+    let script = line_of(&repositories, "bash scripts/build-repos.sh");
+    assert!(find < checkout && checkout < script);
+    line_of(&repositories, "tag: ${{ steps.release.outputs.tag }}");
+
     let build = job_lines(&workflow, "build");
-    let position = |expected: &str| {
-        build
-            .iter()
-            .position(|line| *line == expected)
-            .unwrap_or_else(|| panic!("build must have `{expected}`: {build:?}"))
-    };
-    let find = position("tag=$(gh release view --json tagName --jq .tagName)");
-    let checkout = position("ref: refs/tags/${{ steps.release.outputs.tag }}");
-    let data = position("run: npm run release-data -- \"$TAG\"");
-    let site = position("run: npm run build");
-    let repositories = position("cp -R dist/pages/. site/dist/");
-    let upload = position("path: site/dist");
-    assert!(find < checkout && checkout < data && data < site);
+    line_of(&build, "needs: repositories");
+    let checkout = line_of(
+        &build,
+        "ref: refs/tags/${{ needs.repositories.outputs.tag }}",
+    );
+    let data = line_of(&build, "run: npm run release-data -- \"$TAG\"");
+    let site = line_of(&build, "run: npm run build");
+    let download = line_of(&build, "name: package-repositories");
+    let copy = line_of(&build, "run: cp -R dist/pages/. site/dist/");
+    let upload = line_of(&build, "path: site/dist");
+    assert!(checkout < data && data < site);
     // After the build, which empties site/dist, and before the upload.
-    assert!(site < repositories && repositories < upload);
-    position("if [[ -f scripts/build-repos.sh ]]; then");
+    assert!(site < download && download < copy && copy < upload);
     assert!(!workflow.contains("continue-on-error"));
+}
+
+#[test]
+fn the_repositories_of_a_release_without_the_script_are_left_out() {
+    let workflow = pages_workflow();
+    let repositories = job_lines(&workflow, "repositories");
+    let condition = line_of(&repositories, "if [[ -f scripts/build-repos.sh ]]; then");
+    let built = line_of(&repositories, "echo \"built=true\" >> \"$GITHUB_OUTPUT\"");
+    assert!(condition < built);
+    line_of(&repositories, "built: ${{ steps.build.outputs.built }}");
+    line_of(&repositories, "if: steps.build.outputs.built == 'true'");
+    let build = job_lines(&workflow, "build");
+    let guarded = build
+        .iter()
+        .filter(|line| **line == "if: needs.repositories.outputs.built == 'true'")
+        .count();
+    assert_eq!(guarded, 2, "the download and the copy: {build:?}");
 }
 
 #[test]
@@ -329,6 +366,18 @@ fn the_rpm_packages_are_signed_before_the_checksums() {
 fn only_the_signing_step_sees_the_repository_key() {
     let workflow = workflow();
     let secret = "REPO_GPG_PRIVATE_KEY: ${{ secrets.REPO_GPG_PRIVATE_KEY }}";
-    assert_eq!(workflow.matches("secrets.REPO_GPG_PRIVATE_KEY").count(), 1);
+    // The signing step, and the workflow of the site, which signs the repositories.
+    assert_eq!(workflow.matches("secrets.REPO_GPG_PRIVATE_KEY").count(), 2);
     assert!(job_lines(&workflow, "publish").contains(&secret));
+    assert!(job_lines(&workflow, "pages").contains(&secret));
+
+    let pages = pages_workflow();
+    assert_eq!(pages.matches("secrets.REPO_GPG_PRIVATE_KEY").count(), 1);
+    assert!(job_lines(&pages, "repositories").contains(&secret));
+    // The job which runs the npm packages never sees the key.
+    assert!(
+        job_lines(&pages, "repositories")
+            .iter()
+            .all(|line| !line.contains("npm"))
+    );
 }

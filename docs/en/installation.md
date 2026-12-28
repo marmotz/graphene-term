@@ -56,6 +56,27 @@ The Linux packages are built on Ubuntu 24.04. A distribution with an older C lib
 
 ### Debian, Ubuntu (.deb)
 
+Add the apt repository of Graphene Term: new versions then arrive with your system
+updates (`sudo apt update && sudo apt upgrade`).
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSL https://graphene.marmotz.dev/graphene-term.asc -o /etc/apt/keyrings/graphene-term.asc
+echo "deb [signed-by=/etc/apt/keyrings/graphene-term.asc] mirror+https://graphene.marmotz.dev/apt/mirrors.txt ./" \
+  | sudo tee /etc/apt/sources.list.d/graphene-term.list
+sudo apt update
+sudo apt install graphene-term
+```
+
+The repository holds the packages of the latest releases, for x86_64 and ARM64. apt
+checks it with the repository key, whose fingerprint is
+`B039 97CF A60C FD6F B9B9  FA66 54D4 C861 48A9 3A13`: check it with
+`gpg --show-keys /etc/apt/keyrings/graphene-term.asc`. The command needs `curl`.
+
+To remove the repository: `sudo rm /etc/apt/sources.list.d/graphene-term.list /etc/apt/keyrings/graphene-term.asc`.
+
+To install a single version without the repository, download its `.deb`:
+
 ```bash
 sudo apt install ./graphene-term_<version>_amd64.deb
 ```

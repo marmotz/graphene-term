@@ -62,6 +62,28 @@ C-Bibliothek (glibc) führt sie möglicherweise nicht aus:
 
 ### Debian, Ubuntu (.deb)
 
+Fügen Sie das apt-Repository von Graphene Term hinzu: Neue Versionen kommen dann mit den
+Systemaktualisierungen (`sudo apt update && sudo apt upgrade`).
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSL https://graphene.marmotz.dev/graphene-term.asc -o /etc/apt/keyrings/graphene-term.asc
+echo "deb [signed-by=/etc/apt/keyrings/graphene-term.asc] mirror+https://graphene.marmotz.dev/apt/mirrors.txt ./" \
+  | sudo tee /etc/apt/sources.list.d/graphene-term.list
+sudo apt update
+sudo apt install graphene-term
+```
+
+Das Repository enthält die Pakete der neuesten Releases, für x86_64 und ARM64. apt prüft
+es mit dem Repository-Schlüssel, dessen Fingerabdruck
+`B039 97CF A60C FD6F B9B9  FA66 54D4 C861 48A9 3A13` lautet: Kontrollieren Sie ihn mit
+`gpg --show-keys /etc/apt/keyrings/graphene-term.asc`. Der Befehl benötigt `curl`.
+
+So entfernen Sie das Repository: `sudo rm /etc/apt/sources.list.d/graphene-term.list /etc/apt/keyrings/graphene-term.asc`.
+
+Um eine einzelne Version ohne das Repository zu installieren, laden Sie ihr `.deb`
+herunter:
+
 ```bash
 sudo apt install ./graphene-term_<version>_amd64.deb
 ```

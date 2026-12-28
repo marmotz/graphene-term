@@ -249,3 +249,5 @@ jobs:
       contents: read
       pages: write
       id-token: write
+    secrets:
+      REPO_GPG_PRIVATE_KEY: ${{ secrets.REPO_GPG_PRIVATE_KEY }}

@@ -1541,6 +1541,16 @@ manual launches included: the guide, the captures and the download page then des
 same version, the one users can install. The price is that a fix of the site waits for a
 release. Deploying `develop` would document features nobody has yet.
 
+### apt repository: indexes on Pages, packages on the releases
+
+A Pages site is limited to 1 GB, so it only holds the indexes. A flat repository made of
+release assets was rejected (the `latest` address changes at each version, and releases
+have no subfolders), as was an absolute URL in `Filename:`, which apt appends to the
+address of the repository. A mirror list (`mirror+https`) with a `type:index` and a
+`type:deb` mirror does it, checked with apt 2.8: the redirections of GitHub are followed,
+and a package which differs from the index is refused. The indexes are built in a job of
+`pages.yml` apart from the site, which runs third-party npm packages.
+
 ## Mac shortcut symbols: a font embedded on macOS
 
 egui's proportional fonts lack `⌃`, `⌥`, `⇧` and the arrows (`⌘` alone is in its emoji

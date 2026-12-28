@@ -115,12 +115,16 @@ tests and the build, and Dependabot updates the packages every week.
 by hand (on `develop`), for instance after a failure. Both build the tag of the latest
 release, not the branch: a fix of the guide or of the site is published by the next
 release. Releases up to v0.9.0 have no `site/`: the first deployment is that of the next
-release, and a manual launch before it fails. The `build` job runs `npm ci`, `npm run release-data -- <tag>` then
-`npm run build`; a release without files or a broken link stops it, and the site already
-online stays. When `scripts/build-repos.sh` exists, its `dist/pages/` (the package
-repositories) is added to the site: a deployment replaces all of it, so they are published
-together. The `deploy` job alone may write to Pages, through the `github-pages`
-environment.
+release, and a manual launch before it fails.
+
+The `repositories` job finds the latest release and, when its tag has
+`scripts/build-repos.sh`, builds the [package repositories](#apt-repository). The `build`
+job runs `npm ci`, `npm run release-data -- <tag>` then `npm run build`, and adds the
+repositories to the site: a deployment replaces all of it, so they are published together.
+A release without files, a package which does not match its checksum or a broken link
+stops the workflow, and the site already online stays. The two jobs are apart so that the
+repository key never reaches the one which runs the npm packages. The `deploy` job alone
+may write to Pages, through the `github-pages` environment.
 
 To set up, once:
 
@@ -508,7 +512,7 @@ The packages are those of the machine's architecture.
 
 ### Package signing
 
-The `.rpm` files are signed with a GPG key dedicated to the package repositories
+The `.rpm` files and the package repositories are signed with a GPG key dedicated to them
 ("Graphene Term Repository", RSA 4096, signing only, no passphrase, no expiry), of
 fingerprint `B03997CFA60CFD6FB9B9FA6654D4C86148A93A13`:
 
@@ -522,7 +526,8 @@ reaches the jobs that build and test, hence no `cargo generate-rpm --signing-key
 script imports it in a temporary GPG folder, removed on exit, and fails, publishing
 nothing, when the secret does not match the public key or a package has no valid
 signature. `tests/sign_rpms_script.rs` covers it with a throwaway key and stubs of
-`rpmsign` and `rpmkeys`.
+`rpmsign` and `rpmkeys`. `scripts/repo-key.sh` imports the key for this script and for
+`scripts/build-repos.sh`.
 
 **Backup.** GitHub never gives a secret back: keep a copy of the private key outside
 GitHub and the development machine (password manager or offline medium), exported with
@@ -538,6 +543,32 @@ GitHub and the development machine (password manager or offline medium), exporte
    fingerprint here and in `docs/<lang>/installation.md`.
 4. Publish a release, and tell the users to import the new key. The packages of the older
    releases keep the signature of the former key.
+
+### apt repository
+
+`scripts/build-repos.sh` writes `dist/pages/`, published at the root of the site:
+
+| File                  | Content                                                        |
+|-----------------------|----------------------------------------------------------------|
+| `graphene-term.asc`   | public key of the repository                                   |
+| `apt/mirrors.txt`     | the site for the indexes, the GitHub releases for the packages |
+| `apt/Packages`        | the `.deb` of the last 5 releases, amd64 and arm64             |
+| `apt/Release`         | checksums of `Packages`, written by `apt-ftparchive`           |
+| `apt/InRelease`, `apt/Release.gpg` | signatures of `Release`                           |
+
+Only the indexes are on Pages. The packages stay on the releases: apt reads `mirrors.txt`
+(`mirror+https`, apt 1.6 or later) and takes each `Filename: <tag>/<file>` from the
+`type:deb` mirror, in a flat repository (`./` source). The script downloads each `.deb`
+and checks it against the `SHA256SUMS` of its release, and leaves out a release without
+either. It needs `gh`, `apt-ftparchive` (package `apt-utils`), `gpg` and the secret:
+
+```bash
+REPO_GPG_PRIVATE_KEY="$(cat <test key>)" GRAPHENE_REPO_PUBLIC_KEY=<test public key> \
+  scripts/build-repos.sh
+```
+
+`tests/build_repos_script.rs` runs it with a throwaway key and stubs; one of its tests
+uses the real `apt-ftparchive`, and is skipped where it is not installed.
 
 ### AUR
 

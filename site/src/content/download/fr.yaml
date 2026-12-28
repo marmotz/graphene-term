@@ -18,7 +18,7 @@ macLaunchPage: "installation.md#macos-dmg"
 formats:
   deb:
     name: "Paquet Debian"
-    text: "Debian, Ubuntu et leurs dérivés."
+    text: "Debian, Ubuntu et leurs dérivés. Un dépôt apt apporte les mises à jour : voir les commandes d'installation."
   rpm:
     name: "Paquet RPM"
     text: "Fedora, openSUSE, RHEL et leurs dérivés."
