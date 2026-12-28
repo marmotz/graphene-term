@@ -1551,6 +1551,15 @@ address of the repository. A mirror list (`mirror+https`) with a `type:index` an
 and a package which differs from the index is refused. The indexes are built in a job of
 `pages.yml` apart from the site, which runs third-party npm packages.
 
+### dnf repository: packages addressed by `xml:base`
+
+The rpm metadata sits on Pages too, and `createrepo_c --baseurl` gives each package the
+download address of the releases as its `xml:base`, which dnf follows. Both the packages
+(`gpgcheck=1`) and the metadata (`repo_gpgcheck=1`) are checked with the repository key.
+zypper ignores `xml:base`; a `mirrorlist=` pointing to both addresses could work around it,
+but it has not been tried on openSUSE, which therefore keeps the manual `.rpm` download
+rather than a documented repository that may not install.
+
 ## Mac shortcut symbols: a font embedded on macOS
 
 egui's proportional fonts lack `⌃`, `⌥`, `⇧` and the arrows (`⌘` alone is in its emoji

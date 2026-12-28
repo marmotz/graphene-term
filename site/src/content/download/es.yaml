@@ -21,7 +21,7 @@ formats:
     text: "Debian, Ubuntu y sus derivadas. Un repositorio apt trae las actualizaciones: vea los comandos de instalación."
   rpm:
     name: "Paquete RPM"
-    text: "Fedora, openSUSE, RHEL y sus derivadas."
+    text: "Fedora, openSUSE, RHEL y sus derivadas. Un repositorio dnf trae las actualizaciones a Fedora y RHEL: consulta los comandos de instalación."
   appimage:
     name: "AppImage"
     text: "Cualquier Linux: un solo archivo que se ejecuta sin instalación."

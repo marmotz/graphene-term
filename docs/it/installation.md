@@ -90,9 +90,31 @@ applicazioni.
 
 ### Fedora, openSUSE, RHEL (.rpm)
 
+Aggiungi il repository dnf di Graphene Term: le nuove versioni arrivano allora con gli
+aggiornamenti del sistema (`sudo dnf upgrade`).
+
 ```bash
-sudo dnf install ./graphene-term-<version>-1.x86_64.rpm      # Fedora, RHEL
-sudo zypper install ./graphene-term-<version>-1.x86_64.rpm   # openSUSE
+sudo curl -fsSL https://graphene.marmotz.dev/rpm/graphene-term.repo -o /etc/yum.repos.d/graphene-term.repo
+sudo dnf install graphene-term
+```
+
+Il repository contiene i pacchetti delle ultime release, per x86_64 e ARM64. Al primo
+utilizzo, dnf chiede di importare la chiave del repository: accettala se la sua impronta è
+`B039 97CF A60C FD6F B9B9  FA66 54D4 C861 48A9 3A13`.
+dnf controlla poi con essa i pacchetti e l'indice del repository.
+
+Per rimuovere il repository: `sudo rm /etc/yum.repos.d/graphene-term.repo`.
+
+Per installare una sola versione senza il repository, scarica il suo `.rpm`:
+
+```bash
+sudo dnf install ./graphene-term-<version>-1.x86_64.rpm
+```
+
+openSUSE non ha un repository: scarica il `.rpm` e installalo con `zypper`.
+
+```bash
+sudo zypper install ./graphene-term-<version>-1.x86_64.rpm
 ```
 
 Come il `.deb`, installa il comando `graphene` e una voce di menu.

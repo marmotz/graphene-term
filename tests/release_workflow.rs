@@ -301,6 +301,18 @@ fn the_site_is_built_from_the_latest_release() {
 }
 
 #[test]
+fn the_repository_tools_are_installed_before_the_build() {
+    let workflow = pages_workflow();
+    let repositories = job_lines(&workflow, "repositories");
+    let tools = line_of(
+        &repositories,
+        "sudo apt-get install --yes --no-install-recommends apt-utils createrepo-c rpm",
+    );
+    let script = line_of(&repositories, "bash scripts/build-repos.sh");
+    assert!(tools < script);
+}
+
+#[test]
 fn the_repositories_of_a_release_without_the_script_are_left_out() {
     let workflow = pages_workflow();
     let repositories = job_lines(&workflow, "repositories");

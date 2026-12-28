@@ -65,6 +65,8 @@ en assets de release (`latest` change à chaque version, pas de sous-dossiers, p
   `gpgkey=`.
 - zypper ignore `xml:base`. Contournement à tester : `mirrorlist=` dans le `.repo`
   (repli fichier par fichier). S'il échoue, openSUSE garde le `.rpm` à télécharger.
+- Non testé à l'implémentation de #654 (aucune image openSUSE locale) : pas de
+  `mirrorlist=` publié, openSUSE garde le `.rpm` à télécharger.
 
 ### Signature
 

@@ -21,7 +21,7 @@ formats:
     text: "Debian, Ubuntu und deren Ableger. Ein apt-Repository liefert die Aktualisierungen: siehe die Installationsbefehle."
   rpm:
     name: "RPM-Paket"
-    text: "Fedora, openSUSE, RHEL und deren Ableger."
+    text: "Fedora, openSUSE, RHEL und deren Ableger. Ein dnf-Repository liefert Fedora und RHEL die Aktualisierungen: siehe die Installationsbefehle."
   appimage:
     name: "AppImage"
     text: "Jedes Linux: eine einzige Datei, die ohne Installation läuft."

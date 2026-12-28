@@ -292,7 +292,8 @@ depuis la [page des releases](https://github.com/marmotz/graphene-term/releases)
 Les paquets Linux existent pour les ordinateurs x86_64 et ARM64.
 
 - **Debian, Ubuntu** : le dépôt apt signé (mises à jour avec le système), ou le `.deb`
-- **Fedora, openSUSE, RHEL** : `.rpm`
+- **Fedora, RHEL** : le dépôt dnf signé (mises à jour avec le système), ou le `.rpm`
+- **openSUSE** : `.rpm`
 - **Toute distribution Linux** : `.AppImage` ou `.tar.gz`
 - **macOS** (Apple Silicon ou Intel) : `.dmg`, ou `.tar.gz` pour la ligne de commande
 

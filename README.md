@@ -272,7 +272,8 @@ package from the [releases page](https://github.com/marmotz/graphene-term/releas
 Linux packages exist for x86_64 and ARM64 computers.
 
 - **Debian, Ubuntu**: the signed apt repository (updates with the system), or the `.deb`
-- **Fedora, openSUSE, RHEL**: `.rpm`
+- **Fedora, RHEL**: the signed dnf repository (updates with the system), or the `.rpm`
+- **openSUSE**: `.rpm`
 - **Any Linux**: `.AppImage` or `.tar.gz`
 - **macOS** (Apple Silicon or Intel): `.dmg`, or `.tar.gz` for the command line
 

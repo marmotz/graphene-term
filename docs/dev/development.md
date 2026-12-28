@@ -118,7 +118,7 @@ release. Releases up to v0.9.0 have no `site/`: the first deployment is that of 
 release, and a manual launch before it fails.
 
 The `repositories` job finds the latest release and, when its tag has
-`scripts/build-repos.sh`, builds the [package repositories](#apt-repository). The `build`
+`scripts/build-repos.sh`, builds the [package repositories](#apt-and-dnf-repositories). The `build`
 job runs `npm ci`, `npm run release-data -- <tag>` then `npm run build`, and adds the
 repositories to the site: a deployment replaces all of it, so they are published together.
 A release without files, a package which does not match its checksum or a broken link
@@ -544,7 +544,7 @@ GitHub and the development machine (password manager or offline medium), exporte
 4. Publish a release, and tell the users to import the new key. The packages of the older
    releases keep the signature of the former key.
 
-### apt repository
+### apt and dnf repositories
 
 `scripts/build-repos.sh` writes `dist/pages/`, published at the root of the site:
 
@@ -555,20 +555,35 @@ GitHub and the development machine (password manager or offline medium), exporte
 | `apt/Packages`        | the `.deb` of the last 5 releases, amd64 and arm64             |
 | `apt/Release`         | checksums of `Packages`, written by `apt-ftparchive`           |
 | `apt/InRelease`, `apt/Release.gpg` | signatures of `Release`                           |
+| `rpm/graphene-term.repo` | the file users add to `/etc/yum.repos.d/`                   |
+| `rpm/repodata/`       | the signed `.rpm` of the last 5 releases, written by `createrepo_c` |
+| `rpm/repodata/repomd.xml.asc` | signature of `repomd.xml`                           |
 
 Only the indexes are on Pages. The packages stay on the releases: apt reads `mirrors.txt`
 (`mirror+https`, apt 1.6 or later) and takes each `Filename: <tag>/<file>` from the
-`type:deb` mirror, in a flat repository (`./` source). The script downloads each `.deb`
-and checks it against the `SHA256SUMS` of its release, and leaves out a release without
-either. It needs `gh`, `apt-ftparchive` (package `apt-utils`), `gpg` and the secret:
+`type:deb` mirror, in a flat repository (`./` source). dnf reads the address of the
+releases as the `xml:base` of each package (`createrepo_c --baseurl`), with
+`<tag>/<file>` as its location.
+
+The script downloads each package and checks it against the `SHA256SUMS` of its release,
+and leaves out a release without `SHA256SUMS` or package. A `.rpm` not signed with the
+repository key (unsigned, up to v0.9.0, or signed with a former key after a rotation) is
+left out of the dnf repository, since `gpgcheck=1` would refuse it. The script fails when
+no `.deb` or no signed `.rpm` remains. It needs `gh`, `apt-ftparchive` (package
+`apt-utils`), `createrepo_c` (package `createrepo-c`), `rpmkeys` (package `rpm`), `gpg`
+and the secret:
 
 ```bash
 REPO_GPG_PRIVATE_KEY="$(cat <test key>)" GRAPHENE_REPO_PUBLIC_KEY=<test public key> \
   scripts/build-repos.sh
 ```
 
-`tests/build_repos_script.rs` runs it with a throwaway key and stubs; one of its tests
-uses the real `apt-ftparchive`, and is skipped where it is not installed.
+`tests/build_repos_script.rs` runs it with a throwaway key and stubs; one test uses the
+real `apt-ftparchive` and another the real `createrepo_c` (with `rpmbuild`), each skipped
+where its tools are not installed.
+
+openSUSE has no repository: zypper ignores `xml:base`, and the `mirrorlist=` workaround
+has not been verified. Its users download the `.rpm` from the releases.
 
 ### AUR
 

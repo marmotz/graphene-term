@@ -1,6 +1,7 @@
 //! Runs `scripts/build-repos.sh` with a throwaway key and a real `gpg`. `gh` serves
-//! releases from a folder; `apt-ftparchive` is stubbed, as it is not installed everywhere
-//! the tests run, and run for real by one test where it is.
+//! releases from a folder; `apt-ftparchive`, `createrepo_c` and `rpmkeys` are stubbed, as
+//! they are not installed everywhere the tests run, and the first two are run for real by
+//! one test each where they are.
 #![cfg(target_os = "linux")]
 #![allow(
     clippy::unwrap_used,
@@ -30,7 +31,12 @@ case "$1 $2" in
   "release download")
     tag=$3
     while [[ $1 != --dir ]]; do shift; done
-    cp "$RELEASES/$tag"/*.deb "$RELEASES/$tag/SHA256SUMS" "$2"
+    into=$2
+    shift 2
+    while [[ $# -gt 0 ]]; do
+      find "$RELEASES/$tag" -name "$2" -exec cp {} "$into" \;
+      shift 2
+    done
     ;;
 esac
 "#;
@@ -53,6 +59,32 @@ case $1 in
     ls "$2"
     ;;
 esac
+"#;
+
+/// The verdict of `--checksig` follows the name of the package: `unsigned` ones only
+/// have digests, `foreign` ones are signed with another key.
+const RPMKEYS: &str = r#"#!/usr/bin/env bash
+set -euo pipefail
+[[ -z ${REPO_GPG_PRIVATE_KEY:-} ]] || { echo "rpmkeys sees the key" >&2; exit 1; }
+[[ $3 == --checksig ]] || exit 0
+case ${4##*/} in
+  unsigned*) echo "$4: digests OK" ;;
+  foreign*) echo "$4: digests SIGNATURES NOT OK"; exit 1 ;;
+  *) echo "$4: digests signatures OK" ;;
+esac
+"#;
+
+/// Writes the options, then the location of each .rpm.
+const CREATEREPO: &str = r#"#!/usr/bin/env bash
+set -euo pipefail
+[[ -z ${REPO_GPG_PRIVATE_KEY:-} ]] || { echo "createrepo_c sees the key" >&2; exit 1; }
+[[ $1 == --no-database && $2 == --baseurl && $4 == --outputdir ]]
+mkdir "$5/repodata"
+{
+  echo "base=$3"
+  cd "$6"
+  find . -name '*.rpm' | sed 's|^\./|href=|' | sort
+} >"$5/repodata/repomd.xml"
 "#;
 
 struct Sandbox {
@@ -79,6 +111,8 @@ impl Sandbox {
         fs::write(dir.join("releases/list"), "").unwrap();
         let sandbox = Self { dir };
         sandbox.stub("gh", GH);
+        sandbox.stub("rpmkeys", RPMKEYS);
+        sandbox.stub("createrepo_c", CREATEREPO);
         sandbox
     }
 
@@ -166,8 +200,13 @@ impl Sandbox {
         fs::read_to_string(self.pages().join("apt").join(name)).unwrap()
     }
 
-    /// Verifies a signature of the repository with the published key only.
-    fn verify(&self, files: &[&str]) {
+    fn rpm(&self, name: &str) -> String {
+        fs::read_to_string(self.pages().join("rpm").join(name)).unwrap()
+    }
+
+    /// Verifies a signature of the repository with the published key only, in the folder
+    /// of one of its formats.
+    fn verify(&self, format: &str, files: &[&str]) {
         let home = self.dir.join("verify");
         let _ = fs::remove_dir_all(&home);
         fs::create_dir(&home).unwrap();
@@ -176,7 +215,7 @@ impl Sandbox {
             Command::new("gpg")
                 .args(["--batch", "--quiet", "--trust-model", "always"])
                 .args(args)
-                .current_dir(self.pages().join("apt"))
+                .current_dir(self.pages().join(format))
                 .env("GNUPGHOME", &home)
                 .output()
                 .unwrap()
@@ -213,7 +252,7 @@ fn the_apt_repository_lists_the_packages_of_the_releases_and_is_signed() {
     sandbox.stub("apt-ftparchive", APT_FTPARCHIVE);
     let (private, public) = sandbox.key();
     sandbox.release("v1.1.0", &["a_1.1.0_amd64.deb", "a_1.1.0_arm64.deb"]);
-    sandbox.release("v1.0.0", &["a_1.0.0_amd64.deb"]);
+    sandbox.release("v1.0.0", &["a_1.0.0_amd64.deb", "a-1.0.0-1.x86_64.rpm"]);
 
     let output = sandbox.build(&private, &public);
 
@@ -240,8 +279,8 @@ fn the_apt_repository_lists_the_packages_of_the_releases_and_is_signed() {
     let release = sandbox.index("Release");
     assert!(release.contains("Architectures=amd64 arm64"), "{release}");
     assert!(release.contains("Packages"), "{release}");
-    sandbox.verify(&["InRelease"]);
-    sandbox.verify(&["Release.gpg", "Release"]);
+    sandbox.verify("apt", &["InRelease"]);
+    sandbox.verify("apt", &["Release.gpg", "Release"]);
     // Indexes only: the packages stay on the releases.
     let mut published: Vec<_> = fs::read_dir(sandbox.pages().join("apt"))
         .unwrap()
@@ -262,17 +301,17 @@ fn the_apt_repository_lists_the_packages_of_the_releases_and_is_signed() {
 }
 
 #[test]
-fn only_the_last_five_releases_are_asked_and_those_without_deb_are_left_out() {
+fn only_the_last_five_releases_are_asked_and_those_without_package_are_left_out() {
     let sandbox = Sandbox::new();
     sandbox.stub("apt-ftparchive", APT_FTPARCHIVE);
     let (private, public) = sandbox.key();
     sandbox.release("v1.1.0", &["a.dmg"]);
-    sandbox.release("v1.0.0", &["a_1.0.0_amd64.deb"]);
+    sandbox.release("v1.0.0", &["a_1.0.0_amd64.deb", "a-1.0.0-1.x86_64.rpm"]);
 
     let output = sandbox.build(&private, &public);
 
     assert!(output.status.success(), "{}", stderr(&output));
-    assert!(stderr(&output).contains("v1.1.0 has no .deb or no SHA256SUMS: left out"));
+    assert!(stderr(&output).contains("v1.1.0 has no package or no SHA256SUMS: left out"));
     assert!(sandbox.index("Packages").contains("v1.0.0/"));
     let calls = fs::read_to_string(sandbox.dir.join("releases/calls")).unwrap();
     let list = calls
@@ -320,7 +359,144 @@ fn a_missing_key_or_no_package_publishes_nothing() {
     assert!(!output.status.success());
     assert!(stderr(&output).contains("no .deb in the last 5 releases"));
     assert!(!sandbox.pages().exists());
+
+    sandbox.release(
+        "v1.0.0",
+        &["a_1.0.0_amd64.deb", "unsigned-1.0.0-1.x86_64.rpm"],
+    );
+    let output = sandbox.build(&private, &public);
+    assert!(!output.status.success());
+    assert!(stderr(&output).contains("no signed .rpm in the last 5 releases"));
+    assert!(!sandbox.pages().exists());
     assert!(sandbox.is_clean());
+}
+
+#[test]
+fn the_rpm_repository_points_to_the_releases_and_is_signed() {
+    let sandbox = Sandbox::new();
+    sandbox.stub("apt-ftparchive", APT_FTPARCHIVE);
+    let (private, public) = sandbox.key();
+    sandbox.release(
+        "v1.1.0",
+        &[
+            "a_1.1.0_amd64.deb",
+            "a-1.1.0-1.x86_64.rpm",
+            "a-1.1.0-1.aarch64.rpm",
+        ],
+    );
+    sandbox.release("v1.0.0", &["a-1.0.0-1.x86_64.rpm"]);
+    sandbox.release("v0.9.0", &["unsigned-0.9.0-1.x86_64.rpm"]);
+    sandbox.release("v0.8.0", &["foreign-0.8.0-1.x86_64.rpm"]);
+
+    let output = sandbox.build(&private, &public);
+
+    assert!(output.status.success(), "{}", stderr(&output));
+    for name in ["unsigned-0.9.0", "foreign-0.8.0"] {
+        let expected = format!("{name}-1.x86_64.rpm of ");
+        assert!(stderr(&output).contains(&expected), "{}", stderr(&output));
+    }
+    assert_eq!(
+        sandbox.rpm("repodata/repomd.xml"),
+        "base=https://github.com/marmotz/graphene-term/releases/download/\n\
+         href=v1.0.0/a-1.0.0-1.x86_64.rpm\n\
+         href=v1.1.0/a-1.1.0-1.aarch64.rpm\n\
+         href=v1.1.0/a-1.1.0-1.x86_64.rpm\n"
+    );
+    sandbox.verify("rpm/repodata", &["repomd.xml.asc", "repomd.xml"]);
+    assert_eq!(
+        sandbox.rpm("graphene-term.repo"),
+        "[graphene-term]\n\
+         name=Graphene Term\n\
+         baseurl=https://graphene.marmotz.dev/rpm/\n\
+         enabled=1\n\
+         gpgcheck=1\n\
+         repo_gpgcheck=1\n\
+         gpgkey=https://graphene.marmotz.dev/graphene-term.asc\n"
+    );
+    // Metadata only: the packages stay on the releases.
+    let mut published: Vec<_> = fs::read_dir(sandbox.pages().join("rpm"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    published.sort();
+    assert_eq!(published, ["graphene-term.repo", "repodata"]);
+    assert!(sandbox.is_clean());
+}
+
+/// The real `createrepo_c`, on a package built by `rpmbuild`, where they are installed.
+#[test]
+fn the_real_createrepo_writes_the_release_address_and_relative_locations() {
+    let installed = ["createrepo_c", "rpmbuild"].iter().all(|tool| {
+        Command::new(tool)
+            .arg("--version")
+            .output()
+            .is_ok_and(|output| output.status.success())
+    });
+    if !installed {
+        println!("createrepo_c or rpmbuild is not installed: skipped");
+        return;
+    }
+    let sandbox = Sandbox::new();
+    fs::remove_file(sandbox.dir.join("bin/createrepo_c")).unwrap();
+    sandbox.stub("apt-ftparchive", APT_FTPARCHIVE);
+    let (private, public) = sandbox.key();
+    let spec = sandbox.dir.join("a.spec");
+    fs::write(
+        &spec,
+        "Name: a\nVersion: 1.0.0\nRelease: 1\nSummary: test\nLicense: MIT\n\
+         BuildArch: noarch\n%description\ntest\n%files\n",
+    )
+    .unwrap();
+    let built = Command::new("rpmbuild")
+        .arg("--define")
+        .arg(format!(
+            "_topdir {}",
+            sandbox.dir.join("rpmbuild").display()
+        ))
+        .arg("-bb")
+        .arg(&spec)
+        .output()
+        .unwrap();
+    assert!(built.status.success(), "{}", stderr(&built));
+    let name = "a-1.0.0-1.noarch.rpm";
+    let release = sandbox.release("v1.0.0", &["a_1.0.0_amd64.deb", name]);
+    fs::copy(
+        sandbox.dir.join("rpmbuild/RPMS/noarch").join(name),
+        release.join(name),
+    )
+    .unwrap();
+    let sums = Command::new("sha256sum")
+        .args(["a_1.0.0_amd64.deb", name])
+        .current_dir(&release)
+        .output()
+        .unwrap();
+    fs::write(release.join("SHA256SUMS"), sums.stdout).unwrap();
+
+    let output = sandbox.build(&private, &public);
+
+    assert!(output.status.success(), "{}", stderr(&output));
+    let repomd = sandbox.rpm("repodata/repomd.xml");
+    let primary = repomd
+        .split('"')
+        .find(|part| part.contains("primary.xml."))
+        .expect("primary metadata");
+    // gzip up to createrepo_c 0.x, zstd since 1.0.
+    let unpacker = if primary.ends_with(".zst") {
+        "zstd"
+    } else {
+        "gzip"
+    };
+    let unpacked = Command::new(unpacker)
+        .args(["--decompress", "--stdout"])
+        .arg(sandbox.pages().join("rpm").join(primary))
+        .output()
+        .unwrap();
+    let primary = String::from_utf8_lossy(&unpacked.stdout);
+    let location = format!(
+        "<location xml:base=\"https://github.com/marmotz/graphene-term/releases/download/\" \
+         href=\"v1.0.0/{name}\"/>"
+    );
+    assert!(primary.contains(&location), "{primary}");
 }
 
 /// The real `apt-ftparchive`, where it is installed (the Ubuntu runners of the CI).
@@ -346,7 +522,7 @@ fn the_real_apt_ftparchive_writes_relative_file_names_and_the_checksums() {
          Maintainer: test <test@example.test>\nDescription: test\n",
     )
     .unwrap();
-    let release = sandbox.release("v1.0.0", &["a_1.0.0_amd64.deb"]);
+    let release = sandbox.release("v1.0.0", &["a_1.0.0_amd64.deb", "a-1.0.0-1.x86_64.rpm"]);
     let built = Command::new("dpkg-deb")
         .args(["--root-owner-group", "--build"])
         .arg(&root)
@@ -355,7 +531,7 @@ fn the_real_apt_ftparchive_writes_relative_file_names_and_the_checksums() {
         .unwrap();
     assert!(built.status.success(), "{}", stderr(&built));
     let sums = Command::new("sha256sum")
-        .arg("a_1.0.0_amd64.deb")
+        .args(["a_1.0.0_amd64.deb", "a-1.0.0-1.x86_64.rpm"])
         .current_dir(&release)
         .output()
         .unwrap();
