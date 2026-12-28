@@ -126,9 +126,12 @@ Les fenêtres d'une session tmux peuvent aussi être des onglets : voir [Session
 ## Barre de titre d'un panneau
 
 Chaque panneau a en haut une barre de titre qui affiche son titre (défini par le shell
-ou le programme en cours, sinon le dossier courant) et un bouton `×`. La barre du
-panneau actif est dessinée dans la couleur d'accent. Les clics sur la barre sont gérés
-par Graphene et n'atteignent jamais le programme du panneau.
+ou le programme en cours, sinon le dossier courant) et un bouton `×`. La barre est fine, un peu plus
+claire que le terminal (plus foncée avec un thème clair). Avec plusieurs panneaux, le panneau actif a un cadre à la couleur d'accent et un
+titre plus contrasté que les autres ; un panneau seul n'a besoin d'aucun repère. Dans une
+[fenêtre tmux](tmux.md), il n'y a pas de cadre : le titre et l'atténuation des autres
+panneaux désignent le panneau actif. Les clics sur la barre sont gérés par Graphene et
+n'atteignent jamais le programme du panneau.
 Dans une [session SSH](command-blocks.md#sessions-ssh), le dossier affiché est celui de
 l'hôte, sous la forme `utilisateur@hôte:dossier`.
 

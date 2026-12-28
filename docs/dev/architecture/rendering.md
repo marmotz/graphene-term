@@ -41,10 +41,13 @@ Part of the [architecture](../architecture.md).
    shows several panes, the inactive ones go through `Frame::dimmed(INACTIVE_PANE_DIM)`
    (every color mixed 30 % toward the background). `chrome::scene::build` gives the
    interface layer (`UiLayer`: rects, then text items): the title bar of every pane
-   (`chrome::pane_bar::PaneBarLayout`, one interface text line high like a horizontal
-   tab, titled by `Workspace::pane_title`; filled with `ui.palette_match` for the active
-   pane, with `INACTIVE_PANE_BAR` of it mixed into `ui.tab_bar_background` otherwise; a pane
-   of the broadcast set uses `ui.pane_broadcast` instead of `ui.palette_match` and its text starts with `»<count>`),
+   (`chrome::pane_bar::PaneBarLayout`, one interface text line high plus 3 logical
+   pixels above and below, lower than a tab, titled by `Workspace::pane_title`; filled with the terminal background of the
+   pane, `PANE_BAR_TINT` of `ui.tab_active_text` mixed into it; its title in
+   `ui.tab_active_text` for the active pane and `ui.tab_inactive_text` otherwise (pushed
+   away from the bar when below a 4.5 contrast); a pane of the broadcast set has a bar filled with
+   `ui.pane_broadcast` when active, with `INACTIVE_BROADCAST_BAR` of it mixed into
+   `ui.tab_bar_background` otherwise, and its text starts with `»<count>`),
    then the dividers (`ui.pane_border`) and a 2 px border inside the active pane (`ui.palette_match`, the accent color) when
    the tab shows several panes, and the tab bar (`chrome::tab_bar::TabBarLayout`), always
    shown with the settings tab first, on the edge of `tabs.position` (`TabBarPosition`): side by

@@ -41,13 +41,14 @@ pub const ACTIVE_BORDER: f32 = 2.0;
 /// a translucent window, where the pane border color blends into it.
 pub const DIVIDER_OPACITY: f32 = 0.35;
 
-/// Share of the accent color in the background of an inactive pane bar, the rest being
-/// the tab bar background: a muted version of the active bar's hue.
-pub const INACTIVE_PANE_BAR: f32 = 0.15;
-
-/// Same share for an inactive pane bar in the broadcast set: stronger, so that the
-/// panes receiving the input stand out at a glance.
+/// Share of the broadcast color in the background of an inactive pane bar in the
+/// broadcast set, the rest being the tab bar background: the panes receiving the input
+/// stand out at a glance.
 pub const INACTIVE_BROADCAST_BAR: f32 = 0.3;
+
+/// Share of the shown tab's text color in the background of a pane bar, the rest being
+/// the terminal background: lighter than the pane on a dark theme, darker on a light one.
+pub const PANE_BAR_TINT: f32 = 0.1;
 
 /// Opacity of the accent rectangle showing where a dragged pane would land.
 pub const DROP_HIGHLIGHT: f32 = 0.3;
@@ -191,30 +192,31 @@ fn draw_menu_rows(rows: &[MenuRow], colors: &UiColors, srgb_target: bool, ui: &m
     }
 }
 
-/// Background and text colors of a pane bar. The active pane's bar is filled with the
-/// accent color and labelled in the palette background, like the default dialog
-/// button; an inactive one mixes a little accent into the tab bar background and is
-/// labelled in the shown tab's text color. Built-in themes keep both readable.
-/// A bar of a pane in the broadcast set uses `pane_broadcast` instead of the accent.
-pub fn pane_bar_colors(colors: &UiColors, active: bool, broadcast: bool) -> (Rgb, Rgb) {
-    let accent = if broadcast {
-        colors.pane_broadcast
-    } else {
-        colors.palette_match
-    };
-    if active {
-        (accent, colors.palette_background)
-    } else {
-        let share = if broadcast {
-            INACTIVE_BROADCAST_BAR
-        } else {
-            INACTIVE_PANE_BAR
-        };
-        let background = blend(colors.tab_bar_background, accent, share);
-        if broadcast {
+/// Background and text colors of a pane bar over the terminal background `terminal`.
+/// The bar is that background tinted toward the text color: the title of the active
+/// pane takes the shown tab's text color, the others the hidden tabs' one, both pushed
+/// further from the bar when a theme makes them too faint to read. In the
+/// broadcast set, the active pane's bar is filled with `pane_broadcast` and labelled in
+/// the palette background, and an inactive one mixes some of it into the tab bar
+/// background. Built-in themes keep them all readable.
+pub fn pane_bar_colors(
+    colors: &UiColors,
+    terminal: Rgb,
+    active: bool,
+    broadcast: bool,
+) -> (Rgb, Rgb) {
+    let neutral = blend(terminal, colors.tab_active_text, PANE_BAR_TINT);
+    match (broadcast, active) {
+        (false, true) => (neutral, readable_on(colors.tab_active_text, neutral)),
+        (false, false) => (neutral, readable_on(colors.tab_inactive_text, neutral)),
+        (true, true) => (colors.pane_broadcast, colors.palette_background),
+        (true, false) => {
+            let background = blend(
+                colors.tab_bar_background,
+                colors.pane_broadcast,
+                INACTIVE_BROADCAST_BAR,
+            );
             (background, readable_on(colors.tab_active_text, background))
-        } else {
-            (background, colors.tab_active_text)
         }
     }
 }
@@ -223,8 +225,8 @@ pub fn pane_bar_colors(colors: &UiColors, active: bool, broadcast: bool) -> (Rgb
 const BAR_TEXT_CONTRAST: f64 = 4.5;
 
 /// `text`, pushed toward white on a dark `background` or toward black on a light one
-/// until it reaches [`BAR_TEXT_CONTRAST`] (or the extreme): a strongly tinted bar must
-/// stay readable whatever the theme's own text color is.
+/// until it reaches [`BAR_TEXT_CONTRAST`] (or the extreme): a pane bar must stay
+/// readable whatever the theme's own text color is.
 fn readable_on(text: Rgb, background: Rgb) -> Rgb {
     let target = if luminance(background) < 0.18 { 255 } else { 0 };
     let target = Rgb {
@@ -1306,7 +1308,8 @@ pub fn panes(
 
 /// One pane title bar: its background, then its title and close button.
 fn pane_bar(bar: &PaneBarLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
-    let (background, text_rgb) = pane_bar_colors(colors, bar.active, bar.broadcast.is_some());
+    let (background, text_rgb) =
+        pane_bar_colors(colors, bar.background, bar.active, bar.broadcast.is_some());
     let text = gpu_color(text_rgb, srgb_target);
     ui.rects
         .push(rect(bar.rect, gpu_color(background, srgb_target)));
@@ -1345,8 +1348,8 @@ fn pane_bar(bar: &PaneBarLayout, colors: &UiColors, srgb_target: bool, ui: &mut 
 }
 
 /// Colors of the progress bar of a pane bar: the accent of a percentage or of an
-/// indeterminate progress takes the bar's text color on a bar already filled with it
-/// (the active pane's bar), where it would not show.
+/// indeterminate progress takes the bar's text color on a bar filled with that same
+/// color (a theme whose bar background is the accent), where it would not show.
 pub fn pane_progress_colors(colors: ProgressColors, background: Rgb, text: Rgb) -> ProgressColors {
     if colors.normal == background {
         ProgressColors {
@@ -1364,8 +1367,9 @@ fn progress_bar(bar: &ProgressBar, colors: ProgressColors, srgb_target: bool, ui
         .extend(progress_rects(bar.rect, bar.view, &colors, srgb_target));
 }
 
-/// Fill of the badge of a pane bar: the accent color, unless the bar is already
-/// filled with it (the active pane's bar), where the pill takes the bar's text color.
+/// Fill of the badge of a pane bar: the accent color, unless the bar is filled with that
+/// same color (a theme whose bar background is the accent), where the pill takes the
+/// bar's text color.
 fn pane_badge_fill(colors: &UiColors, background: Rgb, text: Rgb) -> Rgb {
     if background == colors.palette_match {
         text

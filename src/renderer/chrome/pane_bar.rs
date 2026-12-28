@@ -1,10 +1,12 @@
 //! Pane title bar (pure, no GPU access): the strip at the top of every pane showing its
 //! title and a close button, laid out from the pane rectangle the split tree gives.
 //!
-//! The bar is one interface text line high plus the tab padding, the same vertical
-//! rhythm as a horizontal tab. The rest of the pane rectangle, under the bar, is the
+//! The bar is one interface text line high plus a thin padding, lower than a horizontal
+//! tab. The rest of the pane rectangle, under the bar, is the
 //! content the terminal grid is laid out in. Titles are truncated by the interface
 //! text.
+
+use alacritty_terminal::vte::ansi::Rgb;
 
 use super::badge::Pill;
 use super::tab_bar::UiMetrics;
@@ -15,9 +17,12 @@ use crate::terminal::progress::{self, ProgressBar, ProgressColors, ProgressView}
 use crate::theme::palette::{Palette, UiColors};
 use crate::workspace::tree::Layout;
 
+/// Padding above and below the title of a pane bar, in logical pixels.
+const VERTICAL_PADDING: f32 = 3.0;
+
 /// Height of a pane bar, in pixels: a line of interface text and its padding.
 pub fn height(metrics: UiMetrics) -> f32 {
-    metrics.bar_height()
+    (metrics.line_height + 2.0 * VERTICAL_PADDING * metrics.scale).round()
 }
 
 /// Height of the pane bars of `layout`, in pixels: that of its lines for a tmux window,
@@ -88,12 +93,15 @@ pub struct PaneBarLayout {
     pub progress: Option<ProgressBar>,
     /// Colors of the profile of the pane, `None` for those of the window.
     pub colors: Option<UiColors>,
+    /// Terminal background of the pane, which shows through the bar.
+    pub background: Rgb,
 }
 
 impl PaneBarLayout {
     /// This bar in the colors of `palette`, its progress in `progress`.
     pub fn with_palette(mut self, palette: &Palette, progress: ProgressColors) -> Self {
         self.colors = Some(palette.ui);
+        self.background = palette.background;
         if let Some(bar) = &mut self.progress {
             bar.colors = progress;
         }
@@ -135,7 +143,14 @@ impl PaneBarLayout {
             pill: None,
             progress: None,
             colors: None,
+            background: Rgb { r: 0, g: 0, b: 0 },
         }
+    }
+
+    /// The same bar over a pane whose terminal background is `background`.
+    pub fn with_background(mut self, background: Rgb) -> Self {
+        self.background = background;
+        self
     }
 
     /// The same bar showing `view` on its bottom edge, in `colors`.

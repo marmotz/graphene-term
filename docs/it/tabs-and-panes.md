@@ -127,8 +127,12 @@ Anche le finestre di una sessione tmux possono essere schede: vedi [Sessioni tmu
 
 Ogni riquadro ha in alto una barra del titolo che mostra il suo titolo (impostato dalla
 shell o dal programma in esecuzione, altrimenti la directory corrente) e un pulsante
-`×`. La barra del riquadro con il focus è disegnata nel colore di accento. I clic sulla
-barra sono gestiti da Graphene e non raggiungono mai il programma nel riquadro.
+`×`. La barra è sottile, un po' più
+chiara del terminale (più scura con un tema chiaro). Con più riquadri, quello con il focus ha una cornice
+nel colore di accento e un titolo con più contrasto degli altri; un riquadro da solo non
+ha bisogno di alcun segno. In una [finestra tmux](tmux.md) non c'è cornice: il titolo e
+l'attenuazione degli altri riquadri indicano quello con il focus. I clic sulla barra sono
+gestiti da Graphene e non raggiungono mai il programma nel riquadro.
 In una [sessione SSH](command-blocks.md#sessioni-ssh), la cartella mostrata è quella
 dell'host, come `utente@host:cartella`.
 

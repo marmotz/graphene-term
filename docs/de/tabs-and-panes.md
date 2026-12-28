@@ -130,7 +130,11 @@ Die Fenster einer tmux-Sitzung können ebenfalls Tabs sein: siehe [tmux-Sitzunge
 
 Jeder Bereich hat oben eine Titelleiste mit seinem Titel (von der Shell oder dem
 laufenden Programm gesetzt, sonst das aktuelle Verzeichnis) und einer Schaltfläche `×`.
-Die Leiste des fokussierten Bereichs wird in der Akzentfarbe gezeichnet. Klicks auf die
+Die Leiste ist schmal, etwas heller
+als das Terminal (bei einem hellen Design dunkler). Bei mehreren Bereichen hat der fokussierte einen
+Rahmen in der Akzentfarbe und einen kontrastreicheren Titel als die anderen; ein einzelner
+Bereich braucht keine Markierung. In einem [tmux-Fenster](tmux.md) gibt es keinen Rahmen:
+Der Titel und die Abdunkelung der anderen Bereiche zeigen den fokussierten. Klicks auf die
 Leiste verarbeitet Graphene, sie erreichen nie das Programm im Bereich.
 In einer [SSH-Sitzung](command-blocks.md#ssh-sitzungen) wird das Verzeichnis des Hosts
 angezeigt, als `benutzer@host:verzeichnis`.

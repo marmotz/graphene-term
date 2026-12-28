@@ -139,11 +139,11 @@ _tâches créées, voir [technical.md](features/output-filters/technical.md)_ �
 
 ## Barre de titre des panneaux plus discrète ·  [overview](features/pane-title-bar/overview.md)
 
-_tâches créées, voir [technical.md](features/pane-title-bar/technical.md)_ — 0/1 tasks done
+_terminé, voir [technical.md](features/pane-title-bar/technical.md)_ — 1/1 tasks done
 
 | Done | Issue                                                       | Title                                        | Blocked by |
 |------|-------------------------------------------------------------|----------------------------------------------|------------|
-| [ ]  | [#604](https://github.com/marmotz/graphene-term/issues/604) | Make the pane title bars thinner and neutral | —          |
+| [x]  | [#604](https://github.com/marmotz/graphene-term/issues/604) | Make the pane title bars thinner and neutral | —          |
 
 ## Terminal rapide sous Wayland ·  [overview](features/quick-terminal-wayland/overview.md)
 

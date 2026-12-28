@@ -119,9 +119,12 @@ The windows of a tmux session can be tabs too: see [tmux sessions](tmux.md).
 ## Pane title bar
 
 Every pane has a title bar at the top showing its title (set by the shell or the
-running program, otherwise the current directory) and a `×` button. The bar of the
-focused pane is drawn in the accent color. Clicks on the bar are handled by Graphene
-and never reach the program in the pane.
+running program, otherwise the current directory) and a `×` button. The bar is thin, a shade
+lighter than the terminal (darker with a light theme). With several panes, the focused one has a frame in the accent color and a title
+with more contrast than the others; a pane alone needs no mark. In a
+[tmux window](tmux.md) there is no frame: the title, and the dimming of the other panes,
+show the focused one. Clicks on the bar are handled by Graphene and never reach the
+program in the pane.
 In an [SSH session](command-blocks.md#ssh-sessions), the directory shown is the host's,
 as `user@host:directory`.
 
