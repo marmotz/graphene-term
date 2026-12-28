@@ -26,14 +26,14 @@ fn pane() -> Rect {
 }
 
 #[test]
-fn bar_is_as_high_as_a_horizontal_tab() {
-    assert_eq!(height(METRICS), METRICS.bar_height());
-    assert_eq!(height(METRICS), 30.0);
+fn bar_is_lower_than_a_horizontal_tab() {
+    assert!(height(METRICS) < METRICS.bar_height());
+    assert_eq!(height(METRICS), 24.0);
     let hidpi = UiMetrics {
         line_height: 36.0,
         scale: 2.0,
     };
-    assert_eq!(height(hidpi), 60.0);
+    assert_eq!(height(hidpi), 48.0);
 }
 
 #[test]
@@ -45,16 +45,16 @@ fn split_puts_the_bar_on_top_and_the_content_under_it() {
             x: 100.0,
             y: 50.0,
             width: 400.0,
-            height: 30.0
+            height: 24.0
         }
     );
     assert_eq!(
         content,
         Rect {
             x: 100.0,
-            y: 80.0,
+            y: 74.0,
             width: 400.0,
-            height: 270.0
+            height: 276.0
         }
     );
 }
@@ -83,19 +83,19 @@ fn title_and_close_button_sit_in_the_bar() {
     );
     assert_eq!(bar.pane, PaneId(3));
     assert!(bar.active);
-    assert_eq!(bar.rect.height, 30.0);
+    assert_eq!(bar.rect.height, 24.0);
     // Square button, 18 px, half a padding from the right end, centered vertically.
     assert_eq!(
         bar.close,
         Rect {
             x: 100.0 + 400.0 - 5.0 - 18.0,
-            y: 56.0,
+            y: 53.0,
             width: 18.0,
             height: 18.0
         }
     );
     assert_eq!(bar.title_x, 110.0);
-    assert_eq!(bar.title_y, 56.0);
+    assert_eq!(bar.title_y, 53.0);
     // The title stops half a padding before the button.
     assert_eq!(bar.title_width, bar.close.x - 5.0 - 110.0);
 }

@@ -1,8 +1,8 @@
 //! Pane title bar (pure, no GPU access): the strip at the top of every pane showing its
 //! title and a close button, laid out from the pane rectangle the split tree gives.
 //!
-//! The bar is one interface text line high plus the tab padding, the same vertical
-//! rhythm as a horizontal tab. The rest of the pane rectangle, under the bar, is the
+//! The bar is one interface text line high plus a thin padding, lower than a horizontal
+//! tab. The rest of the pane rectangle, under the bar, is the
 //! content the terminal grid is laid out in. Titles are truncated by the interface
 //! text.
 
@@ -15,9 +15,12 @@ use crate::terminal::progress::{self, ProgressBar, ProgressColors, ProgressView}
 use crate::theme::palette::{Palette, UiColors};
 use crate::workspace::tree::Layout;
 
+/// Padding above and below the title of a pane bar, in logical pixels.
+const VERTICAL_PADDING: f32 = 3.0;
+
 /// Height of a pane bar, in pixels: a line of interface text and its padding.
 pub fn height(metrics: UiMetrics) -> f32 {
-    metrics.bar_height()
+    (metrics.line_height + 2.0 * VERTICAL_PADDING * metrics.scale).round()
 }
 
 /// Height of the pane bars of `layout`, in pixels: that of its lines for a tmux window,

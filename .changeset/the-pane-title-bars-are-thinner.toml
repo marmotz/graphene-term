@@ -1,0 +1,22 @@
+type = "change"
+guide = "tabs-and-panes.md#pane-title-bar"
+
+en = """
+The pane title bars are thinner and neutral: with several panes, the active one is told by its frame and a title with more contrast. Broadcast panes keep their colored bar.
+"""
+
+fr = """
+Les barres de titre des panneaux sont plus fines et neutres : avec plusieurs panneaux, le panneau actif se repère à son cadre et à son titre plus contrasté. Les panneaux en diffusion gardent leur barre colorée.
+"""
+
+es = """
+Las barras de título de los paneles son más finas y neutras: con varios paneles, el panel activo se reconoce por su marco y un título con más contraste. Los paneles en difusión conservan su barra de color.
+"""
+
+de = """
+Die Titelleisten der Bereiche sind schmaler und neutral: Bei mehreren Bereichen erkennt man den aktiven an seinem Rahmen und seinem kontrastreicheren Titel. Bereiche im Broadcast behalten ihre farbige Leiste.
+"""
+
+it = """
+Le barre del titolo dei riquadri sono più sottili e neutre: con più riquadri, quello attivo si riconosce dalla cornice e dal titolo con più contrasto. I riquadri in broadcast mantengono la barra colorata.
+"""
