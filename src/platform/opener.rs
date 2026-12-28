@@ -26,7 +26,7 @@ pub fn open(uri: impl AsRef<OsStr>) {
 
 /// Name of this machine, read from the kernel; `None` when it cannot be read.
 pub fn hostname() -> Option<String> {
-    let mut buffer = [0i8; 256];
+    let mut buffer = [0 as libc::c_char; 256];
     // SAFETY: `buffer` is writable and its length is passed to the POSIX function.
     let result = unsafe { libc::gethostname(buffer.as_mut_ptr(), buffer.len() - 1) };
     if result != 0 {
