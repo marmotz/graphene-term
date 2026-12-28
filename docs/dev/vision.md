@@ -28,7 +28,7 @@ Selected as the project's "modern" pillars:
 ## Targets
 
 - Linux (X11 and Wayland) is the primary platform: packaged as `.deb`, `.rpm`,
-  AppImage and `.tar.gz`.
+  AppImage and `.tar.gz`, for x86_64 and ARM64.
 - macOS (Apple Silicon and Intel) is built and tested in CI and released as `.tar.gz`
   and `.dmg`. The app is ad-hoc signed, not notarized.
 

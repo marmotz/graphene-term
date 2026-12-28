@@ -5,6 +5,9 @@
 # The version and the release tag are read from `graphene --version`: a dev build
 # (`<version>-dev.<UTC timestamp>`) or a stable one (`<version>`).
 #
+# The architecture of the packages is the one of this machine (`uname -m`, x86_64 or
+# aarch64), which the binary is built for.
+#
 # Usage: scripts/package.sh
 # Output: dist/ (or $DIST_DIR)
 #
@@ -12,7 +15,7 @@
 # defaults to `appimagetool` on PATH).
 # $GRAPHENE_BINARY overrides the binary read for the version, the tarball and the
 # AppImage (default: target/release/graphene; the .deb and .rpm assets always come
-# from Cargo.toml). Meant for tests.
+# from Cargo.toml). $GRAPHENE_ARCH overrides `uname -m`. Both meant for tests.
 set -euo pipefail
 
 if [[ $# -ne 0 ]]; then
@@ -25,7 +28,16 @@ cd "$root"
 
 binary=${GRAPHENE_BINARY:-target/release/graphene}
 dist=${DIST_DIR:-dist}
-target=x86_64-linux-gnu
+arch=${GRAPHENE_ARCH:-$(uname -m)}
+case $arch in
+  x86_64) deb_arch=amd64 ;;
+  aarch64) deb_arch=arm64 ;;
+  *)
+    echo "unsupported architecture: $arch (expected x86_64 or aarch64)" >&2
+    exit 1
+    ;;
+esac
+target=${arch}-linux-gnu
 
 if [[ ! -x $binary ]]; then
   echo "missing $binary: run 'cargo build --release --locked' first" >&2
@@ -63,11 +75,11 @@ rm -rf "${dist:?}/$dirname"
 
 # Debian (no "~" in the file name: GitHub turns it into "." in release assets)
 cargo deb --no-build --no-strip --deb-version "$deb_version" \
-  --output "$dist/graphene-term_${version}_amd64.deb"
+  --output "$dist/graphene-term_${version}_${deb_arch}.deb"
 
 # RPM
 cargo generate-rpm --set-metadata "release = \"${rpm_release}\"" \
-  --output "$dist/graphene-term-${base_version}-${rpm_release}.x86_64.rpm"
+  --output "$dist/graphene-term-${base_version}-${rpm_release}.${arch}.rpm"
 
 # AppImage
 appdir="$dist/Graphene.AppDir"
@@ -79,8 +91,8 @@ install -Dm644 packaging/graphene.png "$appdir/graphene.png"
 install -Dm644 packaging/graphene.png "$appdir/usr/share/icons/hicolor/256x256/apps/graphene.png"
 install -Dm644 packaging/graphene.svg "$appdir/usr/share/icons/hicolor/scalable/apps/graphene.svg"
 ln -s usr/bin/graphene "$appdir/AppRun"
-ARCH=x86_64 VERSION="$tag" "${APPIMAGETOOL:-appimagetool}" --no-appstream \
-  "$appdir" "$dist/graphene-${tag}-x86_64.AppImage"
+ARCH="$arch" VERSION="$tag" "${APPIMAGETOOL:-appimagetool}" --no-appstream \
+  "$appdir" "$dist/graphene-${tag}-${arch}.AppImage"
 rm -rf "$appdir"
 
 # Checksums

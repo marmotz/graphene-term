@@ -2,7 +2,7 @@
 
 # Installation
 
-Graphene Term fonctionne sous Linux (x86_64) et macOS (Apple Silicon et Intel).
+Graphene Term fonctionne sous Linux (x86_64 et ARM64) et macOS (Apple Silicon et Intel).
 Installez un paquet publié avec une version, ou compilez-le depuis les sources.
 
 - [Arch Linux (AUR)](#arch-linux-aur)
@@ -28,7 +28,7 @@ un assistant AUR :
 paru -S graphene-term-bin   # ou : yay -S graphene-term-bin
 ```
 
-Il installe le programme de la dernière version publiée, la commande `graphene` et une
+Le paquet n'existe qu'en x86_64. Il installe le programme de la dernière version publiée, la commande `graphene` et une
 entrée de menu, avec les bibliothèques dont Graphene a besoin. Les nouvelles versions
 arrivent avec les mises à jour du système (`paru -Syu`). Pour le rendu Vulkan, installez
 aussi `vulkan-icd-loader`.
@@ -47,6 +47,10 @@ fournit ces fichiers (`<version>` est le numéro de version, par exemple `0.1.3`
 | macOS, Apple Silicon   | `graphene-v<version>-aarch64-apple-darwin.dmg`        |
 | macOS, Intel           | `graphene-v<version>-x86_64-apple-darwin.dmg`         |
 | macOS, ligne de commande | `graphene-v<version>-<arch>-apple-darwin.tar.gz`    |
+
+Les fichiers Linux ci-dessus sont ceux des ordinateurs x86_64. Sur ARM64 (`uname -m`
+affiche `aarch64`), prenez à la place les fichiers nommés `arm64` (`.deb`) ou `aarch64`
+(les autres), et utilisez ces noms dans les commandes ci-dessous.
 
 Les paquets Linux sont compilés sur Ubuntu 24.04. Une distribution dont la bibliothèque
 C (glibc) est plus ancienne peut ne pas les faire fonctionner :

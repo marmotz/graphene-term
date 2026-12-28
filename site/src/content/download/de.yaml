@@ -1,7 +1,7 @@
 # Content of the download page. The five files hold the same entries:
 # test/download.test.mjs checks it.
 title: "Herunterladen"
-intro: "Graphene Term läuft unter Linux (x86_64) und macOS (Apple Silicon und Intel)."
+intro: "Graphene Term läuft unter Linux (x86_64 und ARM64) und macOS (Apple Silicon und Intel)."
 version: "Version"
 releaseNotes: "Versionshinweise"
 download: "Herunterladen"

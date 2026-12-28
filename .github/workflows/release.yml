@@ -15,7 +15,6 @@ env:
   CARGO_DEB_VERSION: 3.8.0
   CARGO_GENERATE_RPM_VERSION: 0.21.1
   APPIMAGETOOL_VERSION: 1.9.1
-  APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
   GRAPHENE_CHANNEL: stable
 
 jobs:
@@ -52,9 +51,19 @@ jobs:
 
   linux:
     needs: guard
-    # Pinned: the binary links against the build host's glibc, so building on
-    # ubuntu-latest (26.04, glibc 2.43) breaks Debian 13 (glibc 2.41) and older.
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Pinned: the binary links against the build host's glibc, so building on
+          # ubuntu-latest (26.04, glibc 2.43) breaks Debian 13 (glibc 2.41) and older.
+          - runner: ubuntu-24.04
+            arch: x86_64
+            appimagetool_sha256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+            appimagetool_sha256: f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -64,9 +73,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-
+            ${{ runner.os }}-${{ runner.arch }}-cargo-
 
       - name: Test
         run: cargo test --locked
@@ -81,7 +90,7 @@ jobs:
           path: |
             ~/.cargo/bin/cargo-deb
             ~/.cargo/bin/cargo-generate-rpm
-          key: ${{ runner.os }}-packaging-tools-${{ env.CARGO_DEB_VERSION }}-${{ env.CARGO_GENERATE_RPM_VERSION }}
+          key: ${{ runner.os }}-${{ runner.arch }}-packaging-tools-${{ env.CARGO_DEB_VERSION }}-${{ env.CARGO_GENERATE_RPM_VERSION }}
 
       - name: Install packaging tools
         if: steps.tools-cache.outputs.cache-hit != 'true'
@@ -92,9 +101,12 @@ jobs:
             "cargo-generate-rpm@${CARGO_GENERATE_RPM_VERSION}"
 
       - name: Install appimagetool
+        env:
+          APPIMAGETOOL_ARCH: ${{ matrix.arch }}
+          APPIMAGETOOL_SHA256: ${{ matrix.appimagetool_sha256 }}
         run: |
           curl -sSfL -o "$RUNNER_TEMP/appimagetool" \
-            "https://github.com/AppImage/appimagetool/releases/download/${APPIMAGETOOL_VERSION}/appimagetool-x86_64.AppImage"
+            "https://github.com/AppImage/appimagetool/releases/download/${APPIMAGETOOL_VERSION}/appimagetool-${APPIMAGETOOL_ARCH}.AppImage"
           echo "${APPIMAGETOOL_SHA256}  $RUNNER_TEMP/appimagetool" | sha256sum --check --strict
           chmod +x "$RUNNER_TEMP/appimagetool"
           echo "APPIMAGETOOL=$RUNNER_TEMP/appimagetool" >> "$GITHUB_ENV"
@@ -105,7 +117,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-linux
+          name: release-linux-${{ matrix.arch }}
           path: |
             dist/*.tar.gz
             dist/*.deb

@@ -289,6 +289,8 @@ Sous **Arch Linux**, installez `graphene-term-bin` depuis l'AUR
 (`paru -S graphene-term-bin` ou `yay -S graphene-term-bin`). Sinon, téléchargez un paquet
 depuis la [page des releases](https://github.com/marmotz/graphene-term/releases) :
 
+Les paquets Linux existent pour les ordinateurs x86_64 et ARM64.
+
 - **Debian, Ubuntu** : `.deb`
 - **Fedora, openSUSE, RHEL** : `.rpm`
 - **Toute distribution Linux** : `.AppImage` ou `.tar.gz`

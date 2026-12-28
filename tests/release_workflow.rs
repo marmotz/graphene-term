@@ -76,11 +76,50 @@ fn linux_release_is_built_on_a_pinned_ubuntu_with_an_old_enough_glibc() {
     let workflow = workflow();
 
     let runner = job_runner(&workflow, "linux").expect("linux job must declare runs-on");
+    assert_eq!(runner, "${{ matrix.runner }}");
+    let runners: Vec<&str> = job_lines(&workflow, "linux")
+        .iter()
+        .filter_map(|line| line.strip_prefix("- runner: "))
+        .collect();
     assert_eq!(
-        runner, "ubuntu-24.04",
+        runners,
+        ["ubuntu-24.04", "ubuntu-24.04-arm"],
         "Linux release binaries must be built on ubuntu-24.04 (glibc 2.39) so they run on \
          Debian 13 and similar distributions; ubuntu-latest moved to glibc 2.43"
     );
+}
+
+#[test]
+fn each_linux_architecture_has_its_own_tools_caches_and_artifact() {
+    let workflow = workflow();
+    let linux = job_lines(&workflow, "linux");
+    for expected in [
+        "arch: x86_64",
+        "arch: aarch64",
+        "APPIMAGETOOL_ARCH: ${{ matrix.arch }}",
+        "APPIMAGETOOL_SHA256: ${{ matrix.appimagetool_sha256 }}",
+        "name: release-linux-${{ matrix.arch }}",
+    ] {
+        assert!(linux.contains(&expected), "linux needs `{expected}`");
+    }
+    let shas = linux
+        .iter()
+        .filter(|line| line.starts_with("appimagetool_sha256: "))
+        .count();
+    assert_eq!(shas, 2);
+    assert!(
+        linux
+            .iter()
+            .any(|line| line.contains("appimagetool-${APPIMAGETOOL_ARCH}.AppImage"))
+    );
+    let keys: Vec<&&str> = linux
+        .iter()
+        .filter(|line| line.starts_with("key: "))
+        .collect();
+    assert_eq!(keys.len(), 2);
+    for key in keys {
+        assert!(key.contains("${{ runner.arch }}"), "{key}");
+    }
 }
 
 #[test]

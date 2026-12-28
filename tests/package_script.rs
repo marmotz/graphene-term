@@ -44,8 +44,13 @@ impl Sandbox {
         path
     }
 
-    /// Runs `package.sh` against a fake binary printing `version_output`.
+    /// Runs `package.sh` for x86_64 against a fake binary printing `version_output`.
     fn package(&self, version_output: &str) -> std::process::Output {
+        self.package_for(version_output, Some("x86_64"))
+    }
+
+    /// Same, with `$GRAPHENE_ARCH` set to `arch`, or unset.
+    fn package_for(&self, version_output: &str, arch: Option<&str>) -> std::process::Output {
         let binary = self.script("graphene", &format!("echo '{version_output}'\n"));
         // `cargo deb` / `cargo generate-rpm` stub: log the arguments, create `--output`.
         self.script(
@@ -66,7 +71,12 @@ impl Sandbox {
             std::env::var("PATH").unwrap_or_default()
         );
 
-        Command::new("bash")
+        let mut command = Command::new("bash");
+        match arch {
+            Some(arch) => command.env("GRAPHENE_ARCH", arch),
+            None => command.env_remove("GRAPHENE_ARCH"),
+        };
+        command
             .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/package.sh"))
             .env("PATH", path)
             .env("GRAPHENE_BINARY", binary)
@@ -158,6 +168,43 @@ fn stable_build_uses_the_plain_version() {
     let log = sandbox.cargo_log();
     assert!(log.contains("--deb-version 0.2.0 "), "{log}");
     assert!(log.contains("release = \"1\""), "{log}");
+}
+
+const AARCH64_FILES: [&str; 5] = [
+    "SHA256SUMS",
+    "graphene-term-0.2.0-1.aarch64.rpm",
+    "graphene-term_0.2.0_arm64.deb",
+    "graphene-v0.2.0-aarch64-linux-gnu.tar.gz",
+    "graphene-v0.2.0-aarch64.AppImage",
+];
+
+#[test]
+fn packages_are_named_after_the_requested_architecture() {
+    let sandbox = Sandbox::new();
+    let output = sandbox.package_for("graphene 0.2.0", Some("aarch64"));
+    assert_success(&output);
+    assert_eq!(sandbox.files(), AARCH64_FILES);
+}
+
+#[test]
+fn the_architecture_is_the_one_of_the_machine_by_default() {
+    let sandbox = Sandbox::new();
+    sandbox.script("bin/uname", "echo aarch64\n");
+    let output = sandbox.package_for("graphene 0.2.0", None);
+    assert_success(&output);
+    assert_eq!(sandbox.files(), AARCH64_FILES);
+}
+
+#[test]
+fn rejects_an_unsupported_architecture() {
+    let sandbox = Sandbox::new();
+    let output = sandbox.package_for("graphene 0.2.0", Some("armv7l"));
+    assert!(!output.status.success());
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        stderr.contains("unsupported architecture: armv7l"),
+        "{stderr}"
+    );
 }
 
 #[test]

@@ -463,16 +463,19 @@ Once the release is published, the `aur` job publishes the AUR package of that v
 
 Assets:
 
-- Linux:
-  - `graphene-<tag>-x86_64-linux-gnu.tar.gz`: binary, desktop entry, icon, licenses
-  - `graphene-term_<version>_amd64.deb`
-  - `graphene-term-<crate version>-0.dev.<timestamp>.x86_64.rpm`
-  - `graphene-<tag>-x86_64.AppImage`
+- Linux, for each `<arch>` (`x86_64` and `aarch64`; `<deb arch>` is `amd64` or `arm64`):
+  - `graphene-<tag>-<arch>-linux-gnu.tar.gz`: binary, desktop entry, icon, licenses
+  - `graphene-term_<version>_<deb arch>.deb`
+  - `graphene-term-<version>-1.<arch>.rpm`
+  - `graphene-<tag>-<arch>.AppImage`
 - macOS:
   - `graphene-<tag>-aarch64-apple-darwin.tar.gz` and `.dmg` for Apple Silicon
   - `graphene-<tag>-x86_64-apple-darwin.tar.gz` and `.dmg` for Intel
   - DMGs contain an ad-hoc signed, unnotarized `Graphene.app`
 - `SHA256SUMS`
+
+The `linux` job builds, tests and packages each architecture natively (`ubuntu-24.04` and
+`ubuntu-24.04-arm`, same glibc), with no cross-compilation.
 
 Before creating the release, the `publish` job attests the provenance of all these files,
 `SHA256SUMS` included, with `actions/attest`: a failed attestation publishes nothing.
@@ -500,6 +503,8 @@ locally: `cargo install --locked cargo-deb cargo-generate-rpm`, put `appimagetoo
 cargo build --release --locked
 scripts/package.sh
 ```
+
+The packages are those of the machine's architecture.
 
 ### AUR
 
