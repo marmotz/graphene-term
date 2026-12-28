@@ -125,8 +125,8 @@ Las ventanas de una sesión de tmux también pueden ser pestañas: véase [Sesio
 ## Barra de título del panel
 
 Cada panel tiene arriba una barra de título que muestra su título (fijado por el shell o
-el programa en ejecución, si no el directorio actual) y un botón `×`. La barra es fina y
-neutra. Con varios paneles, el panel con el foco tiene un marco en el color de acento y un
+el programa en ejecución, si no el directorio actual) y un botón `×`. La barra es fina, toma el
+fondo del terminal y se cierra con una línea. Con varios paneles, el panel con el foco tiene un marco en el color de acento y un
 título con más contraste que los demás; un panel solo no necesita ninguna marca. En una
 [ventana de tmux](tmux.md) no hay marco: el título y la atenuación de los otros paneles
 señalan el panel con el foco. Los clics en la barra los gestiona Graphene y nunca llegan

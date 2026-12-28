@@ -17,7 +17,8 @@ de la barre.
 
 - La barre reste toujours affichée, même avec un seul panneau : pas de changement de
   hauteur au découpage.
-- Elle devient plus fine et neutre.
+- Elle devient plus fine, prend le fond du terminal et se termine par un filet
+  (`pane_border`), après essai du fond neutre de la barre d'onglets, trop peu distinct.
 - Aucun liseré. Avec plusieurs panneaux, le panneau actif reste désigné par son cadre
   d'accent et un titre plus contrasté. Seul, il n'a aucun repère. Dans une fenêtre tmux, le
   titre contrasté et l'atténuation des autres suffisent.

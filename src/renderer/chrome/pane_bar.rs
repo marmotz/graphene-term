@@ -6,6 +6,8 @@
 //! content the terminal grid is laid out in. Titles are truncated by the interface
 //! text.
 
+use alacritty_terminal::vte::ansi::Rgb;
+
 use super::badge::Pill;
 use super::tab_bar::UiMetrics;
 use crate::input::mouse::Button;
@@ -91,12 +93,15 @@ pub struct PaneBarLayout {
     pub progress: Option<ProgressBar>,
     /// Colors of the profile of the pane, `None` for those of the window.
     pub colors: Option<UiColors>,
+    /// Terminal background of the pane, which shows through the bar.
+    pub background: Rgb,
 }
 
 impl PaneBarLayout {
     /// This bar in the colors of `palette`, its progress in `progress`.
     pub fn with_palette(mut self, palette: &Palette, progress: ProgressColors) -> Self {
         self.colors = Some(palette.ui);
+        self.background = palette.background;
         if let Some(bar) = &mut self.progress {
             bar.colors = progress;
         }
@@ -138,7 +143,14 @@ impl PaneBarLayout {
             pill: None,
             progress: None,
             colors: None,
+            background: Rgb { r: 0, g: 0, b: 0 },
         }
+    }
+
+    /// The same bar over a pane whose terminal background is `background`.
+    pub fn with_background(mut self, background: Rgb) -> Self {
+        self.background = background;
+        self
     }
 
     /// The same bar showing `view` on its bottom edge, in `colors`.

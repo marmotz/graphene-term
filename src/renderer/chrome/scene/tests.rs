@@ -125,6 +125,8 @@ fn colors_follow_the_target_encoding() {
 }
 
 const BAR: Rgb = Rgb { r: 10, g: 0, b: 0 };
+/// Terminal background of the panes.
+const PANE: Rgb = Rgb { r: 0, g: 10, b: 0 };
 
 const ACTIVE_TAB: Rgb = Rgb { r: 20, g: 0, b: 0 };
 const ACTIVE_TEXT: Rgb = Rgb { r: 30, g: 0, b: 0 };
@@ -309,9 +311,13 @@ fn a_tmux_window_draws_its_dividers_but_no_active_border() {
     let colors = tab_colors();
     let bars = pane_bars_of(&layout, Some(PaneId(2)));
     let rects = pane_rects(&layout, Some(PaneId(2)), &bars, &colors, false);
-    // The two neutral bars, then the divider: the title alone tells the active one.
+    // The lines under the two bars, then the divider: the title alone tells the active one.
     assert_eq!(rects.len(), 3);
-    assert!(rects[..2].iter().all(|r| r.color == gpu_color(BAR, false)));
+    assert!(
+        rects[..2]
+            .iter()
+            .all(|r| r.color == gpu_color(BORDER, false))
+    );
 }
 
 #[test]
@@ -368,6 +374,7 @@ fn pane_bars_of(layout: &Layout, active: Option<PaneId>) -> Vec<PaneBarLayout> {
                 pane_bar::height(pane_bar_metrics()),
                 pane_bar_metrics(),
             )
+            .with_background(PANE)
         })
         .collect()
 }
@@ -386,7 +393,11 @@ fn a_single_pane_draws_its_title_bar_but_no_border() {
     let color = |c| gpu_color(c, false);
     assert_eq!(
         drawn(&ui.rects),
-        vec![([0.0, 0.0], [200.0, bars[0].rect.height], color(BAR))]
+        vec![(
+            [0.0, bars[0].rect.height - 1.0],
+            [200.0, 1.0],
+            color(BORDER)
+        )]
     );
     let texts: Vec<(&str, [f32; 4], f32)> = ui
         .texts
@@ -396,8 +407,16 @@ fn a_single_pane_draws_its_title_bar_but_no_border() {
     assert_eq!(
         texts,
         [
-            ("pane 1", color(ACTIVE_TEXT), bars[0].title_width),
-            (CLOSE, color(ACTIVE_TEXT), bars[0].close.width),
+            (
+                "pane 1",
+                color(readable_on(ACTIVE_TEXT, PANE)),
+                bars[0].title_width
+            ),
+            (
+                CLOSE,
+                color(readable_on(ACTIVE_TEXT, PANE)),
+                bars[0].close.width
+            ),
         ]
     );
     assert!(ui.texts.iter().all(|t| t.font == UiFont::Chrome));
@@ -413,10 +432,11 @@ fn pane_bars_come_before_the_dividers_and_the_active_border() {
     let rects = pane_rects(&layout, Some(PaneId(2)), &bars, &colors, false);
     let color = |c| gpu_color(c, false);
     assert_eq!(rects.len(), 2 + 1 + 4);
-    assert_eq!(rects[0].position, [0.0, 0.0]);
-    assert_eq!(rects[0].color, color(BAR));
-    assert_eq!(rects[1].position, [101.0, 0.0]);
-    assert_eq!(rects[1].color, color(BAR));
+    let line_y = bars[0].rect.height - 1.0;
+    assert_eq!(rects[0].position, [0.0, line_y]);
+    assert_eq!(rects[0].color, color(BORDER));
+    assert_eq!(rects[1].position, [101.0, line_y]);
+    assert_eq!(rects[1].color, color(BORDER));
     let [r, g, b, _] = color(INACTIVE_TEXT);
     assert_eq!(rects[2].color, [r, g, b, DIVIDER_OPACITY]);
     assert!(rects[3..].iter().all(|r| r.color == color(ACCENT)));
@@ -468,12 +488,15 @@ fn a_pane_badge_is_an_accent_pill_on_both_bars() {
 }
 
 #[test]
-fn pane_bars_are_neutral_and_the_title_tells_the_active_one() {
+fn pane_bars_take_the_terminal_background_and_the_title_tells_the_active_one() {
     let colors = tab_colors();
-    assert_eq!(pane_bar_colors(&colors, true, false), (BAR, ACTIVE_TEXT));
     assert_eq!(
-        pane_bar_colors(&colors, false, false),
-        (BAR, readable_on(INACTIVE_TEXT, BAR))
+        pane_bar_colors(&colors, PANE, true, false),
+        (PANE, readable_on(ACTIVE_TEXT, PANE))
+    );
+    assert_eq!(
+        pane_bar_colors(&colors, PANE, false, false),
+        (PANE, readable_on(INACTIVE_TEXT, PANE))
     );
 }
 
@@ -496,11 +519,10 @@ fn an_inactive_pane_title_keeps_the_theme_color_unless_too_faint() {
     };
     let title = |text| {
         let colors = UiColors {
-            tab_bar_background: dark,
             tab_inactive_text: text,
             ..tab_colors()
         };
-        pane_bar_colors(&colors, false, false).1
+        pane_bar_colors(&colors, dark, false, false).1
     };
     assert_eq!(title(readable), readable);
     assert!(contrast_ratio(title(faint), dark) >= BAR_TEXT_CONTRAST);
@@ -518,7 +540,7 @@ fn a_pane_bar_of_a_profile_takes_its_own_colors() {
     let colors = tab_colors();
     let mut palette = Palette::blank();
     palette.ui = UiColors {
-        tab_bar_background: WARM,
+        pane_border: WARM,
         ..tab_colors()
     };
     let mut bars = pane_bars_of(&layout, Some(PaneId(2)));
@@ -530,7 +552,7 @@ fn a_pane_bar_of_a_profile_takes_its_own_colors() {
     let ui = build(&layout, Some(PaneId(2)), &bars, None, None, &colors, false);
 
     let color = |c| gpu_color(c, false);
-    assert_eq!(ui.rects[0].color, color(BAR));
+    assert_eq!(ui.rects[0].color, color(BORDER));
     assert_eq!(ui.rects[1].color, color(WARM));
     // The active border stays in the colors of the window.
     assert_eq!(ui.rects.last().unwrap().color, color(ACCENT));
@@ -543,8 +565,8 @@ fn a_broadcast_pane_bar_uses_the_broadcast_color() {
         pane_broadcast: WARM,
         ..tab_colors()
     };
-    assert_eq!(pane_bar_colors(&colors, true, true), (WARM, LABEL));
-    let (background, text) = pane_bar_colors(&colors, false, true);
+    assert_eq!(pane_bar_colors(&colors, PANE, true, true), (WARM, LABEL));
+    let (background, text) = pane_bar_colors(&colors, PANE, false, true);
     assert_eq!(background, blend(BAR, WARM, INACTIVE_BROADCAST_BAR));
     assert!(contrast_ratio(text, background) >= BAR_TEXT_CONTRAST);
     assert_ne!(background, BAR);
@@ -721,8 +743,8 @@ fn a_hovered_pane_close_button_gets_a_translucent_text_background() {
     bars[1].close_hovered = true;
     let rects = pane_rects(&layout, Some(PaneId(2)), &bars, &colors, false);
     assert_eq!(rects.len(), plain.len() + 1);
-    // Right after the background of the hovered bar, in its text color.
-    let [r, g, b, _] = gpu_color(ACTIVE_TEXT, false);
+    // Right after the line of the hovered bar, in its text color.
+    let [r, g, b, _] = gpu_color(readable_on(ACTIVE_TEXT, PANE), false);
     assert_eq!(
         drawn(&rects[2..3]),
         vec![(

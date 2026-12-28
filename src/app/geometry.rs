@@ -150,7 +150,8 @@ impl Session {
                 let mut bar =
                     PaneBarLayout::new(id, rect, title, Some(id) == active, height, metrics)
                         .with_badge(unseen, metrics)
-                        .with_progress(progress, colors, metrics);
+                        .with_progress(progress, colors, metrics)
+                        .with_background(self.palette.background);
                 let (rules, profile) = self.workspace.pane(id).map_or((&[][..], None), |pane| {
                     (&pane.rule_profiles[..], pane.profile.as_deref())
                 });

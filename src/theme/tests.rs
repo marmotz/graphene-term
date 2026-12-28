@@ -72,7 +72,8 @@ fn every_built_in_theme_keeps_the_pane_bars_readable() {
         let (palette, _) = parse(text, &Palette::blank(), Path::new(name));
         for active in [true, false] {
             for broadcast in [true, false] {
-                let (background, text) = pane_bar_colors(&palette.ui, active, broadcast);
+                let (background, text) =
+                    pane_bar_colors(&palette.ui, palette.background, active, broadcast);
                 let ratio = contrast(text, background);
                 assert!(
                     ratio >= 4.5,

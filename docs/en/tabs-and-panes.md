@@ -119,8 +119,8 @@ The windows of a tmux session can be tabs too: see [tmux sessions](tmux.md).
 ## Pane title bar
 
 Every pane has a title bar at the top showing its title (set by the shell or the
-running program, otherwise the current directory) and a `×` button. The bar is thin and
-neutral. With several panes, the focused one has a frame in the accent color and a title
+running program, otherwise the current directory) and a `×` button. The bar is thin, takes the
+background of the terminal and is closed by a line. With several panes, the focused one has a frame in the accent color and a title
 with more contrast than the others; a pane alone needs no mark. In a
 [tmux window](tmux.md) there is no frame: the title, and the dimming of the other panes,
 show the focused one. Clicks on the bar are handled by Graphene and never reach the

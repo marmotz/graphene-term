@@ -126,8 +126,8 @@ Les fenêtres d'une session tmux peuvent aussi être des onglets : voir [Session
 ## Barre de titre d'un panneau
 
 Chaque panneau a en haut une barre de titre qui affiche son titre (défini par le shell
-ou le programme en cours, sinon le dossier courant) et un bouton `×`. La barre est fine et
-neutre. Avec plusieurs panneaux, le panneau actif a un cadre à la couleur d'accent et un
+ou le programme en cours, sinon le dossier courant) et un bouton `×`. La barre est fine, prend le
+fond du terminal et se termine par un filet. Avec plusieurs panneaux, le panneau actif a un cadre à la couleur d'accent et un
 titre plus contrasté que les autres ; un panneau seul n'a besoin d'aucun repère. Dans une
 [fenêtre tmux](tmux.md), il n'y a pas de cadre : le titre et l'atténuation des autres
 panneaux désignent le panneau actif. Les clics sur la barre sont gérés par Graphene et

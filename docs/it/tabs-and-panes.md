@@ -127,7 +127,8 @@ Anche le finestre di una sessione tmux possono essere schede: vedi [Sessioni tmu
 
 Ogni riquadro ha in alto una barra del titolo che mostra il suo titolo (impostato dalla
 shell o dal programma in esecuzione, altrimenti la directory corrente) e un pulsante
-`×`. La barra è sottile e neutra. Con più riquadri, quello con il focus ha una cornice
+`×`. La barra è sottile, prende lo
+sfondo del terminale ed è chiusa da una linea. Con più riquadri, quello con il focus ha una cornice
 nel colore di accento e un titolo con più contrasto degli altri; un riquadro da solo non
 ha bisogno di alcun segno. In una [finestra tmux](tmux.md) non c'è cornice: il titolo e
 l'attenuazione degli altri riquadri indicano quello con il focus. I clic sulla barra sono
