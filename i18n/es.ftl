@@ -82,6 +82,7 @@ search-status-failure = Fallos
 ## Tabs and panes actions
 
 new-window = Ventana nueva
+toggle-fullscreen = Activar o desactivar la pantalla completa
 new-tab = Nueva pestaña
 close-tab = Cerrar la pestaña
 close-pane = Cerrar el panel
@@ -556,6 +557,7 @@ tab-entry = Pestaña { $tab }: { $title }
 pane-entry = Pestaña { $tab } > panel { $pane }: { $title }
 action-description = { $action ->
     [new-window] Abre otra ventana, en la carpeta del panel activo.
+    [toggle-fullscreen] Hace que la ventana ocupe la pantalla, o le devuelve su tamaño.
     [new-tab] Abre una pestaña después de la última, con un shell nuevo.
     [close-tab] Cierra la pestaña y sus paneles, pidiendo confirmación si un programa se ejecuta.
     [rename-tab] Da a la pestaña un nombre propio en lugar de su título.

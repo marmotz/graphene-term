@@ -113,6 +113,9 @@ termina el quick terminal: se oculta, y la próxima vez vuelve con una sola pest
 nueva, con su shell en su directorio personal. La confirmación que se pide cuando un
 programa aún se ejecuta es la misma que para una ventana normal.
 
+En [pantalla completa](tabs-and-panes.md#ventanas), el quick terminal sigue así cuando lo
+ocultas y lo vuelves a mostrar, y no se desliza.
+
 ## Salir del quick terminal
 
 Para terminar el propio proceso del quick terminal, sin esperar al final de su sesión:

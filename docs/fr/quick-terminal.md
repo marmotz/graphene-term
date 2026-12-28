@@ -121,6 +121,9 @@ fois suivante avec un seul onglet neuf, son shell dans votre dossier personnel. 
 confirmation demandée quand un programme tourne encore est la même que pour une fenêtre
 ordinaire.
 
+En [plein écran](tabs-and-panes.md#fenêtres), le quick terminal le reste quand vous le masquez
+puis l'affichez à nouveau, et ne glisse pas.
+
 ## Quitter le quick terminal
 
 Pour mettre fin au processus du quick terminal lui-même, sans attendre la fin de votre

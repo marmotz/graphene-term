@@ -111,6 +111,9 @@ end the quick terminal: it hides, and the next time it comes back with a single 
 its shell in your home directory. The confirmation asked when a program still runs is
 the same as for an ordinary window.
 
+In [full screen](tabs-and-panes.md#windows), the quick terminal stays so when you hide it and
+show it again, and does not slide.
+
 ## Quit the quick terminal
 
 To end the quick terminal process itself, without waiting for the end of your session:

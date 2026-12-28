@@ -61,6 +61,11 @@ La nuova finestra ha un solo riquadro: [`window.startup`](configuration.md#windo
 viene applicato, le finestre tenute in background restano lì e nessuna sessione salvata
 viene riaperta. Viene salvata nella sessione come ogni altra finestra.
 
+`F11`, o **Attiva o disattiva lo schermo intero** nella tavolozza dei comandi, fa occupare alla
+finestra tutto il suo schermo, senza bordi, e la seconda volta le restituisce le dimensioni.
+Lo schermo intero non viene ricordato: all'avvio successivo la finestra si apre come prima.
+Su macOS la scorciatoia è `Ctrl+Cmd+F`.
+
 ## Riquadri
 
 | Per fare questo                        | Con                                              |

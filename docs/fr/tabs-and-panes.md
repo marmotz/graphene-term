@@ -60,6 +60,11 @@ La nouvelle fenêtre contient un seul panneau : [`window.startup`](configuration
 n'est pas appliqué, les fenêtres gardées en arrière-plan y restent et aucune session
 enregistrée n'est rouverte. Elle est enregistrée dans la session comme les autres.
 
+`F11`, ou **Basculer en plein écran** dans la palette de commandes, fait remplir son écran à
+la fenêtre, sans bordures, et lui rend sa taille la seconde fois. Le plein écran n'est pas
+retenu : au lancement suivant, la fenêtre s'ouvre comme avant. Sur macOS, le raccourci est
+`Ctrl+Cmd+F`.
+
 ## Panneaux
 
 | Pour                                   | Utilisez                                         |

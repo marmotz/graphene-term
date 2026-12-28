@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use winit::event_loop::ActiveEventLoop;
+use winit::window::Fullscreen;
 
 use crate::config::{self, profiles};
 use crate::input::mouse;
@@ -77,6 +78,18 @@ impl Session {
         if let Err(error) = spawn_new_window(cwd.as_deref()) {
             log::warn!("cannot open a new window: {error}");
         }
+    }
+
+    /// Puts the window in full screen on its screen, or gives it back its size.
+    pub(super) fn toggle_fullscreen(&mut self) {
+        if self.window.fullscreen().is_some() {
+            self.window.set_fullscreen(None);
+            return;
+        }
+        // Kept apart: a platform may not report it in full screen.
+        self.restore.maximized = self.window.is_maximized();
+        self.window
+            .set_fullscreen(Some(Fullscreen::Borderless(None)));
     }
 
     /// A closure spawning the pane of a given id as `start` asks, else with the default
@@ -242,14 +255,13 @@ impl Session {
         }
     }
 
-    /// Size and maximized state of the window; the size is the last one seen while not
-    /// maximized.
+    /// Size and maximized state of the window; the size is the last one seen while
+    /// neither maximized nor in full screen.
     fn window_state(&self) -> WindowState {
-        WindowState {
-            width: self.restore_size.width,
-            height: self.restore_size.height,
-            maximized: self.window.is_maximized(),
-        }
+        self.restore.outside_fullscreen(
+            self.window.is_maximized(),
+            self.window.fullscreen().is_some(),
+        )
     }
 
     /// What the session saves of this window, `closed_at` being the Unix seconds of a

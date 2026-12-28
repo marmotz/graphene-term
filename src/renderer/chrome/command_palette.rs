@@ -327,6 +327,7 @@ pub fn available<P>(
         | Action::CommandPalette
         | Action::Snippets
         | Action::NewWindow
+        | Action::ToggleFullscreen
         | Action::Quit
         | Action::Restart => true,
         Action::QuitQuickTerminal => context.quick,

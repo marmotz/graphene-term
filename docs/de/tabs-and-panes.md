@@ -62,6 +62,11 @@ wird nicht angewendet, im Hintergrund behaltene Fenster bleiben dort und keine
 gespeicherte Sitzung wird wieder geöffnet. Es wird wie jedes andere Fenster in der Sitzung
 gespeichert.
 
+`F11` oder **Vollbild umschalten** in der Befehlspalette lässt das Fenster ohne Rahmen den
+ganzen Bildschirm füllen und gibt ihm beim zweiten Mal seine Größe zurück. Das Vollbild wird
+nicht gemerkt: Beim nächsten Start öffnet sich das Fenster wie davor. Unter macOS lautet das
+Tastenkürzel `Ctrl+Cmd+F`.
+
 ## Bereiche
 
 | Aktion                                 | Mit                                              |

@@ -28,6 +28,9 @@ pub const MAXIMIZED: [&str; 2] = [
     "_NET_WM_STATE_MAXIMIZED_HORZ",
 ];
 
+/// Atom of the full screen state.
+pub const FULLSCREEN: &str = "_NET_WM_STATE_FULLSCREEN";
+
 /// Atoms of the quick terminal: out of the taskbar and the pager, above the other
 /// windows, on every desktop.
 pub const QUICK: [&str; 4] = [

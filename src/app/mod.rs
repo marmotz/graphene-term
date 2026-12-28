@@ -45,7 +45,6 @@ use std::time::{Duration, Instant};
 
 use alacritty_terminal::index::Point;
 use alacritty_terminal::term::Config as TermConfig;
-use winit::dpi::LogicalSize;
 use winit::dpi::PhysicalPosition;
 use winit::event_loop::EventLoopProxy;
 use winit::keyboard::ModifiersState;
@@ -83,6 +82,7 @@ use crate::search::selection::ClickTracker;
 use crate::settings::SettingsTab;
 use crate::snippets::Snippet;
 use crate::snippets::fill::SnippetFill;
+use crate::state::window_state::WindowState;
 use crate::terminal::appearance::Appearances;
 use crate::terminal::links::{self, Link};
 use crate::terminal::pane::Pane;
@@ -333,9 +333,8 @@ struct Session {
     maximize_hold: Option<redraw::MaximizeHold>,
     /// Frame of each shown pane drawn last, reused while the pane is unchanged.
     frames: FrameCache<PaneId, redraw::FrameKey>,
-    /// Last inner size seen while the window was not maximized, in logical pixels:
-    /// winit has no getter for the size a maximized window is restored to.
-    restore_size: LogicalSize<u32>,
+    /// The size and maximized state to save: those of the window outside full screen.
+    restore: WindowState,
     /// Set by [`Action::OpenSettings`](crate::input::Action::OpenSettings), the settings
     /// tab of the bar and [`Action::CreateTrigger`](crate::input::Action::CreateTrigger): [`App`](application::App), which holds the configuration,
     /// opens the tab after the event.

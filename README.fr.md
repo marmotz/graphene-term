@@ -74,6 +74,8 @@ panneaux.
   [diffusion](docs/fr/tabs-and-panes.md#diffusion).
 - **Nouvelle fenêtre** par un raccourci ou la palette de commandes, dans le dossier du panneau
   actif : [fenêtres](docs/fr/tabs-and-panes.md#fenêtres).
+- **Plein écran** par `F11` (`Ctrl+Cmd+F` sur macOS) ou la palette de commandes :
+  [fenêtres](docs/fr/tabs-and-panes.md#fenêtres).
 - **Profils** : des jeux nommés (commande, répertoire, environnement, thème, couleurs, police) pour un panneau,
   avec un profil par défaut : [profils](docs/fr/profiles-and-layouts.md). Eux et leurs règles se
   [modifient dans les réglages](docs/fr/profiles-and-layouts.md#modifier-dans-les-réglages).

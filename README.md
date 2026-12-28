@@ -69,6 +69,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   [broadcast](docs/en/tabs-and-panes.md#broadcast).
 - **New window** from a shortcut or the command palette, in the folder of the active pane:
   [windows](docs/en/tabs-and-panes.md#windows).
+- **Full screen** with `F11` (`Ctrl+Cmd+F` on macOS) or the command palette:
+  [windows](docs/en/tabs-and-panes.md#windows).
 - **Profiles**: named sets of command, directory, environment, theme, colors and font for a pane, with a
   default one: [profiles](docs/en/profiles-and-layouts.md). They and their rules are
   [edited in the settings](docs/en/profiles-and-layouts.md#editing-in-the-settings).

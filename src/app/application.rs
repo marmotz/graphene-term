@@ -649,7 +649,11 @@ impl App {
             redraw_at: None,
             maximize_hold,
             frames: FrameCache::default(),
-            restore_size: size,
+            restore: WindowState {
+                width: size.width,
+                height: size.height,
+                maximized,
+            },
             settings_requested: None,
             settings_section: None,
             settings: None,
@@ -1417,9 +1421,11 @@ impl App {
         match event {
             WindowEvent::CloseRequested => session.request_close(Target::Window, event_loop),
             WindowEvent::Resized(size) => {
-                if !session.window.is_maximized() {
-                    session.restore_size = size.to_logical(session.window.scale_factor());
-                }
+                session.restore.follow_resize(
+                    size.to_logical(session.window.scale_factor()),
+                    session.window.is_maximized(),
+                    session.window.fullscreen().is_some(),
+                );
                 session.renderer.resize(size.width, size.height);
                 session.relayout();
             }

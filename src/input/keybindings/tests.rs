@@ -237,6 +237,23 @@ fn a_new_window_has_the_shortcut_of_the_platform() {
 }
 
 #[test]
+fn full_screen_has_the_shortcut_of_the_platform() {
+    assert_eq!(
+        action_for(&defaults(), &named(NamedKey::F11), NONE),
+        Some(Action::ToggleFullscreen)
+    );
+    assert_eq!(
+        action_for(&mac(), &ch("f"), CTRL | SUPER),
+        Some(Action::ToggleFullscreen)
+    );
+    assert_eq!(
+        Action::from_id("toggle_fullscreen"),
+        Some(Action::ToggleFullscreen),
+        "bound in keybindings.toml"
+    );
+}
+
+#[test]
 fn app_actions() {
     let bindings = defaults();
     let get = |key: &Key, mods| action_for(&bindings, key, mods);

@@ -157,6 +157,7 @@ const DEFAULTS: &[(&str, Action)] = &[
     ("Ctrl+Shift+X", Action::ToggleZoom),
     ("Ctrl+Shift+B", Action::ToggleBroadcastAll),
     ("Ctrl+Shift+N", Action::NewWindow),
+    ("F11", Action::ToggleFullscreen),
     ("Ctrl+Shift+T", Action::NewTab),
     ("Ctrl+Alt+W", Action::CloseTab),
     ("Ctrl+PageDown", Action::NextTab),
@@ -232,6 +233,7 @@ const MAC_DEFAULTS: &[(&str, Action)] = &[
     ("Cmd+Shift+Enter", Action::ToggleZoom),
     ("Cmd+Alt+I", Action::ToggleBroadcastAll),
     ("Cmd+N", Action::NewWindow),
+    ("Ctrl+Cmd+F", Action::ToggleFullscreen),
     ("Cmd+T", Action::NewTab),
     ("Cmd+Alt+W", Action::CloseTab),
     // `Cmd+Shift+]` and `Cmd+Shift+[`, as typed: Shift is dropped for a symbol.

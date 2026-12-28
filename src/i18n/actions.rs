@@ -41,6 +41,7 @@ messages! {
         // Tabs and panes actions.
         NewTab => "new-tab",
         NewWindow => "new-window",
+        ToggleFullscreen => "toggle-fullscreen",
         CloseTab => "close-tab",
         ClosePane => "close-pane",
         NextTab => "next-tab",

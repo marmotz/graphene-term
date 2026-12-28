@@ -56,6 +56,10 @@ The new window holds a single pane: [`window.startup`](configuration.md#window) 
 applied, windows kept in the background stay there and no saved session is reopened. It is
 saved with the session like any other window.
 
+`F11`, or **Toggle full screen** in the command palette, makes the window fill its screen,
+without borders, and gives it back its size the second time. Full screen is not remembered:
+the next launch opens the window as it was before. On macOS the shortcut is `Ctrl+Cmd+F`.
+
 ## Panes
 
 | Do this                                | With                                             |

@@ -81,6 +81,7 @@ search-status-failure = Échecs
 ## Tabs and panes actions
 
 new-window = Nouvelle fenêtre
+toggle-fullscreen = Basculer en plein écran
 new-tab = Nouvel onglet
 close-tab = Fermer l'onglet
 close-pane = Fermer le panneau
@@ -556,6 +557,7 @@ tab-entry = Onglet { $tab } : { $title }
 pane-entry = Onglet { $tab } > panneau { $pane } : { $title }
 action-description = { $action ->
     [new-window] Ouvre une autre fenêtre, dans le dossier du panneau actif.
+    [toggle-fullscreen] Fait remplir l'écran à la fenêtre, ou lui rend sa taille.
     [new-tab] Ouvre un onglet après le dernier, avec un nouveau shell.
     [close-tab] Ferme l'onglet et ses panneaux, après confirmation si un programme tourne.
     [rename-tab] Donne à l'onglet un nom à vous à la place de son titre.

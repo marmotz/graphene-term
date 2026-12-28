@@ -61,6 +61,11 @@ La ventana nueva tiene un solo panel: [`window.startup`](configuration.md#window
 aplica, las ventanas conservadas en segundo plano se quedan ahí y no se reabre ninguna
 sesión guardada. Se guarda en la sesión como cualquier otra ventana.
 
+`F11`, o **Activar o desactivar la pantalla completa** en la paleta de comandos, hace que la
+ventana ocupe toda la pantalla, sin bordes, y le devuelve su tamaño la segunda vez. La
+pantalla completa no se recuerda: en el siguiente inicio la ventana se abre como antes. En
+macOS el atajo es `Ctrl+Cmd+F`.
+
 ## Paneles
 
 | Hacer esto                             | Con                                              |

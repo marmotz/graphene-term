@@ -145,11 +145,16 @@ Part of the [architecture](../architecture.md).
 - On X11 the first working GPU backend is kept even when its surface is opaque
   (`first_transparent` with `opaque_enough`): `x11_presenter` covers transparency, and
   probing OpenGL as well costs tens of milliseconds.
-- `Session.restore_size` is the last inner size seen while the window was not maximized,
-  in logical pixels: winit 0.30 has no getter for the restore size, and the inner size
-  of a maximized window is the screen. `ApplicationHandler::exiting` saves it with
-  `window.is_maximized()` to `window.json` whatever the mode, so every exit path (window
-  closed, last shell exited) is covered. The position is not saved.
+- `Session.restore` (a `WindowState`) follows the `Resized` events: the last inner size
+  seen while the window was neither maximized nor in full screen, in logical pixels, and
+  whether it was maximized outside full screen. winit 0.30 has no getter for the restore
+  size, and the inner size of a maximized window is the screen. `ApplicationHandler::exiting`
+  saves it to `window.json` whatever the mode, so every exit path (window closed, last shell
+  exited) is covered. The position is not saved there.
+- Full screen (`toggle_fullscreen`) is `Fullscreen::Borderless(None)` and is never saved.
+  The quick terminal keeps it while hidden: `app/quick.rs` then neither places nor slides
+  the window, and on X11 writes `_NET_WM_STATE_FULLSCREEN` again before showing it, as the
+  window manager forgets the states of an unmapped window and winit does not set it again.
 - `window.startup` (read at launch) decides what the window opens. `opening` (pure,
   `app/layouts.rs`) picks a layout (`--layout`, else `layouts.default` with `layout`) or
   the picker, applied at the end of `create_session`: `Session::open_layout` replaces the

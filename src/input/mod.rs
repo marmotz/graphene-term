@@ -109,6 +109,8 @@ pub enum Action {
     Changelog,
     /// Opens another window, in the directory of the active pane.
     NewWindow,
+    /// Fills the screen with the window, or gives it back its size.
+    ToggleFullscreen,
     /// Closes the window; the quick terminal hides and starts over.
     Quit,
     /// Ends the quick terminal process; no default key, nothing in an ordinary window.
@@ -121,7 +123,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 65] = [
+    pub const ALL: [Action; 66] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -185,6 +187,7 @@ impl Action {
         Action::Changelog,
         Action::Restart,
         Action::NewWindow,
+        Action::ToggleFullscreen,
         Action::Quit,
         Action::QuitQuickTerminal,
     ];
@@ -259,6 +262,7 @@ impl Action {
             Action::ShowWelcome => "show_welcome",
             Action::Changelog => "changelog",
             Action::NewWindow => "new_window",
+            Action::ToggleFullscreen => "toggle_fullscreen",
             Action::Quit => "quit",
             Action::QuitQuickTerminal => "quit_quick_terminal",
             Action::Restart => "restart",
@@ -346,6 +350,7 @@ impl Action {
             Action::ShowWelcome => Msg::Action(ActionMsg::ShowWelcome),
             Action::Changelog => Msg::Terminal(TerminalMsg::WhatsNewTitle),
             Action::NewWindow => Msg::Action(ActionMsg::NewWindow),
+            Action::ToggleFullscreen => Msg::Action(ActionMsg::ToggleFullscreen),
             Action::Quit => Msg::Action(ActionMsg::Quit),
             Action::QuitQuickTerminal => Msg::Action(ActionMsg::QuitQuickTerminal),
             Action::Restart => Msg::Action(ActionMsg::RestartGraphene),
@@ -462,6 +467,7 @@ impl Action {
             | Action::ShowWelcome
             | Action::Changelog
             | Action::NewWindow
+            | Action::ToggleFullscreen
             | Action::Quit
             | Action::QuitQuickTerminal
             | Action::Restart => ActionGroup::Application,

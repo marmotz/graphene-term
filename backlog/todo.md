@@ -4,12 +4,12 @@
 
 ## Gestion des fenêtres et des onglets ·  [overview](features/window-tab-management/overview.md)
 
-_tâches créées, voir [technical.md](features/window-tab-management/technical.md)_ — 1/6 tasks done
+_tâches créées, voir [technical.md](features/window-tab-management/technical.md)_ — 2/6 tasks done
 
 | Done | Issue                                                       | Title                                                  | Blocked by |
 |------|-------------------------------------------------------------|--------------------------------------------------------|------------|
 | [x]  | [#592](https://github.com/marmotz/graphene-term/issues/592) | feat: open a new window from a shortcut or the palette | #581       |
-| [ ]  | [#594](https://github.com/marmotz/graphene-term/issues/594) | feat: toggle full screen                               | #581       |
+| [x]  | [#594](https://github.com/marmotz/graphene-term/issues/594) | feat: toggle full screen                               | #581       |
 | [ ]  | [#596](https://github.com/marmotz/graphene-term/issues/596) | feat: reopen closed tabs and panes                     | #581       |
 | [ ]  | [#598](https://github.com/marmotz/graphene-term/issues/598) | feat(mux): move panes between server windows           | —          |
 | [ ]  | [#600](https://github.com/marmotz/graphene-term/issues/600) | feat: move a tab to another window                     | #598       |

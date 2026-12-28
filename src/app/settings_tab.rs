@@ -30,6 +30,7 @@ pub(super) fn window_shortcut(
     match action {
         Action::Quit
         | Action::QuitQuickTerminal
+        | Action::ToggleFullscreen
         | Action::ToggleHelp
         | Action::ShowShortcuts
         | Action::ShowWelcome
@@ -131,6 +132,7 @@ pub(super) fn settings_effect(action: Action, tab_count: usize) -> SettingsEffec
         Action::GoToTab(_)
         | Action::NewTab
         | Action::NewWindow
+        | Action::ToggleFullscreen
         | Action::CommandPalette
         | Action::Quit
         | Action::QuitQuickTerminal

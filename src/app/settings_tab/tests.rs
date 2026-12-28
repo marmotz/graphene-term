@@ -32,6 +32,7 @@ fn quitting_shortcuts_reach_the_window_unless_a_shortcut_is_captured() {
         Action::ShowShortcuts,
         Action::ShowWelcome,
         Action::Changelog,
+        Action::ToggleFullscreen,
     ] {
         for field_edit in [false, true] {
             assert_eq!(
@@ -148,6 +149,7 @@ fn window_actions_run_and_terminal_actions_leave_first() {
     for action in [
         Action::NewTab,
         Action::NewWindow,
+        Action::ToggleFullscreen,
         Action::CommandPalette,
         Action::Quit,
         Action::QuitQuickTerminal,

@@ -119,6 +119,7 @@ Ziffern des Ziffernblocks dieselben Tastenkürzel wie die Ziffernreihe.
 | Tasten          | Aktion                     |
 |-----------------|----------------------------|
 | `Ctrl+Shift+N`  | [Neues Fenster](tabs-and-panes.md#fenster) |
+| `F11`           | [Vollbild](tabs-and-panes.md#fenster), oder zurück |
 | `Ctrl+Shift+P`  | Befehlspalette             |
 | `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
 | `Ctrl+,`        | Einstellungs-Tab           |
@@ -155,6 +156,7 @@ Unter macOS ersetzen die `Cmd`-Kürzel die `Ctrl`-Kürzel: Die freigewordenen `C
 | `Cmd+Shift+Enter` | Bereich auf den ganzen Tab zoomen oder zurück |
 | `Cmd+Alt+I` | Eingabe an alle Bereiche des Tabs senden oder beenden |
 | `Cmd+N` | Neues Fenster |
+| `Ctrl+Cmd+F` | Vollbild, oder zurück |
 | `Cmd+T` | Neuer Tab |
 | `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+Tab` / `Ctrl+Shift+Tab` | Nächster / vorheriger Tab |
 | `Cmd+1` ... `Cmd+9` | Zu Tab 1 bis 9 gehen |
@@ -253,7 +255,7 @@ Filters stellt die vorher ausgeklappten Gruppen wieder her. Oder bearbeiten Sie
 [keybindings]
 "Ctrl+Alt+T" = "new_tab"        # adds a shortcut; Ctrl+Shift+T still works
 "Ctrl+Shift+W" = "none"         # removes a default shortcut
-"F11" = "toggle_zoom"
+"F12" = "toggle_zoom"
 ```
 
 - Jede Zeile ordnet **ein Tastenkürzel** **einer Aktion** zu. Ihre Zeilen kommen zu den
@@ -434,6 +436,7 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `equalise_panes`                         | Allen Bereichen des Tabs dieselbe Größe geben (kein Standard-Tastenkürzel) |
 | `detach_pane`                            | Den Bereich in einen neuen Tab verschieben (kein Standard-Tastenkürzel) |
 | `new_window`                             | Ein weiteres Fenster im Ordner des aktiven Bereichs öffnen |
+| `toggle_fullscreen`                      | Den Bildschirm mit dem Fenster füllen, oder zurück |
 | `new_tab`, `close_tab`                   | Einen Tab öffnen / schließen                      |
 | `rename_tab`                             | Den Tab umbenennen (kein Standard-Tastenkürzel)   |
 | `next_tab`, `previous_tab`               | Durch die Tabs wechseln                           |
