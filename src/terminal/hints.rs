@@ -65,7 +65,8 @@ pub enum Kind {
 /// Something on screen that a label can be put on.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Target {
-    /// The grid the target is in; never [`RowSource::Summary`].
+    /// The grid the target is in; never [`RowSource::Bar`] nor
+    /// [`RowSource::Summary`].
     pub source: RowSource,
     /// First and last cells in that grid, history lines of the live grid negative.
     pub range: RangeInclusive<Point>,
@@ -191,7 +192,10 @@ impl Detection {
                 .any(|range| {
                     range.contains(target.range.start()) && range.contains(target.range.end())
                 }),
-            RowSource::Output(_) | RowSource::Structured(_) | RowSource::Summary(_) => true,
+            RowSource::Output(_)
+            | RowSource::Structured(_)
+            | RowSource::Bar(_)
+            | RowSource::Summary(_) => true,
         };
         self.found.retain(|candidate| allowed(&candidate.target));
         self.paths.retain(|candidate| allowed(&candidate.target));
@@ -331,11 +335,12 @@ fn candidate<L>(term: &Term<L>, order: usize, target: Target, rank: (u8, usize))
     }
 }
 
-/// The visible lines of each grid of `rows`, top to bottom. Summary rows show no grid.
+/// The visible lines of each grid of `rows`, top to bottom. Bar and summary rows show no
+/// grid.
 fn spans(rows: &[ViewRow]) -> Vec<Span> {
     let mut spans: Vec<Span> = Vec::new();
     for row in rows {
-        if matches!(row.source, RowSource::Summary(_)) {
+        if matches!(row.source, RowSource::Bar(_) | RowSource::Summary(_)) {
             continue;
         }
         match spans.last_mut() {

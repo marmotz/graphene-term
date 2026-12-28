@@ -3,7 +3,7 @@ use crate::renderer::banner::{Banner, BannerLayout, BannerTone};
 use crate::renderer::frame::HintBadge;
 use crate::renderer::frame::{
     AssistantButton, BakedBlock, BlockColors, Card, CursorAnchor, Fold, FrameBanner, FrameCell,
-    FrameCursor, RowDecoration, ScrollBar,
+    FrameCursor, HeaderBar, RowDecoration, ScrollBar,
 };
 use crate::renderer::rects::Shape;
 use crate::terminal::layout::CellSize;
@@ -12,6 +12,7 @@ use crate::terminal::progress::{
 };
 use crate::timeline::Status;
 use crate::timeline::structured::Format;
+use std::time::Duration;
 
 const BG: Rgb = Rgb { r: 0, g: 0, b: 0 };
 const FG: Rgb = Rgb {
@@ -114,6 +115,7 @@ fn card(rows: std::ops::Range<usize>, status: Option<Status>) -> Card {
     Card {
         rows,
         clipped_top: false,
+        bar: None,
         status,
         chevron: None,
         bookmark: None,
@@ -788,6 +790,81 @@ fn host_label_gives_way_to_the_command() {
     assert!(glyphs.is_empty(), "{glyphs:?}");
 }
 
+/// The glyphs of the header bar row of a card `columns` wide showing `bar`, with a
+/// bookmark `name`: the column, character and color of each.
+fn bar_row(bar: HeaderBar, name: Option<&str>, columns: usize) -> Vec<(usize, char, [f32; 4])> {
+    let mut f = frame(vec![vec![cell(' '); columns]; 2]);
+    f.cards = vec![Card {
+        bar: Some(bar),
+        bookmark: name.map(|name| BookmarkMark::Set {
+            name: Some(name.into()),
+        }),
+        ..card(0..2, Some(Status::Failure(127)))
+    }];
+    let l = margin_layout();
+    let mut glyphs: Vec<_> = build_base(&f, &l, false, false)
+        .glyphs
+        .iter()
+        .filter(|glyph| glyph.origin[1] == l.row_top(0))
+        .map(|glyph| {
+            let column = ((glyph.origin[0] - l.grid_left()) / l.cell.width).round() as usize;
+            (column, glyph.key.c, glyph.color)
+        })
+        .collect();
+    glyphs.sort_by_key(|glyph| glyph.0);
+    glyphs
+}
+
+/// The characters of `glyphs` at their columns, blanks between them.
+fn row_of(glyphs: &[(usize, char, [f32; 4])]) -> String {
+    let mut row = String::new();
+    for &(column, c, _) in glyphs {
+        while row.chars().count() < column {
+            row.push(' ');
+        }
+        row.push(c);
+    }
+    row
+}
+
+const FAILED: HeaderBar = HeaderBar {
+    exit_code: Some(127),
+    duration: Some(Duration::from_secs(72)),
+};
+
+#[test]
+fn the_header_bar_shows_the_exit_code_then_the_duration_from_the_left() {
+    let glyphs = bar_row(FAILED, None, 30);
+    assert_eq!(row_of(&glyphs), "✗ 127  1 min 12 s");
+    let color = |column| glyphs.iter().find(|g| g.0 == column).unwrap().2;
+    assert_eq!(color(0), gpu_color(RED, false));
+    assert_eq!(color(7), gpu_color(GREY, false));
+}
+
+#[test]
+fn a_narrow_header_bar_drops_the_duration_and_keeps_the_exit_code() {
+    // The duration ends at column 17.
+    assert_eq!(row_of(&bar_row(FAILED, None, 17)), "✗ 127  1 min 12 s");
+    assert_eq!(row_of(&bar_row(FAILED, None, 16)), "✗ 127");
+    // A bookmark name takes the right end, the duration keeping two columns off it.
+    assert_eq!(
+        row_of(&bar_row(FAILED, Some("builds"), 25)),
+        "✗ 127  1 min 12 s  builds"
+    );
+    assert_eq!(
+        row_of(&bar_row(FAILED, Some("builds"), 24)),
+        "✗ 127             builds"
+    );
+}
+
+#[test]
+fn a_long_bookmark_name_leaves_the_exit_code_on_the_header_bar() {
+    assert_eq!(
+        row_of(&bar_row(FAILED, Some("a very long bookmark name"), 20)),
+        "✗ 127 a very long b…"
+    );
+}
+
 #[test]
 fn running_card_shows_its_progress_on_its_bottom_edge() {
     let mut f = frame(vec![vec![cell('a')]; 2]);
@@ -839,6 +916,7 @@ fn card_clipped_at_the_top_starts_above_the_view() {
     let mut f = frame(vec![vec![cell('a')]; 2]);
     f.cards = vec![Card {
         clipped_top: true,
+        bar: None,
         ..card(0..2, Some(Status::Success))
     }];
     let scene = build_base(&f, &margin_layout(), false, false);

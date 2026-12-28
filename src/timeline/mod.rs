@@ -35,6 +35,7 @@ use alacritty_terminal::term::cell::Cell;
 use alacritty_terminal::term::{Config, Term, TermMode};
 use alacritty_terminal::vte::ansi::Color;
 
+use crate::config::BlocksConfig;
 use crate::search::selection::clean_copied_text;
 use crate::terminal::progress::Progress;
 use crate::timeline::bookmarks::Bookmark;
@@ -314,6 +315,9 @@ pub struct Timeline {
     next_id: u64,
     /// View offset from the bottom of the timeline, in half lines.
     pub scroll: usize,
+    /// What the header bar of the blocks shows: nothing (no bar) until
+    /// [`Timeline::set_bar`].
+    bar: BlocksConfig,
     /// Cap on the frozen rows, and history size of the live grid.
     scrollback: usize,
     /// Signals received on the alternate screen, applied once it is left, each with
@@ -370,6 +374,7 @@ impl Timeline {
             current: Current::new(BlockId(0), 0),
             next_id: 1,
             scroll: 0,
+            bar: BlocksConfig::default(),
             scrollback,
             pending: Vec::new(),
             replaying: false,
@@ -389,6 +394,26 @@ impl Timeline {
             filter_label: String::new(),
             triggers: Triggers::default(),
         }
+    }
+
+    /// What the header bar of the blocks shows.
+    pub fn bar(&self) -> BlocksConfig {
+        self.bar
+    }
+
+    pub fn set_bar(&mut self, bar: BlocksConfig) {
+        self.bar = bar;
+    }
+
+    /// Whether block `id` has a header bar: the command running, or a finished block
+    /// which ran one, when the bar shows something. A block capped too short shows
+    /// none, see [`view::bar_shown`].
+    pub fn has_bar(&self, id: BlockId) -> bool {
+        self.bar.has_bar()
+            && match self.block(id) {
+                Some(block) => !matches!(block.status, Status::Empty | Status::Cancelled),
+                None => id == self.current.id && self.current.phase == Phase::Running,
+            }
     }
 
     /// The `PATH`, `VISUAL` and `EDITOR` of the local shell.

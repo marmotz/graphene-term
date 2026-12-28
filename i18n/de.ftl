@@ -185,6 +185,7 @@ settings-section = { $section ->
     [font] Schrift
     [window] Fenster
     [scrollback] Verlauf
+    [blocks] Blöcke
     [cursor] Cursor
     [effects] Effekte
     [selection] Auswahl
@@ -228,6 +229,8 @@ settings-field = { $field ->
     [on-close] Beim Schließen eines Fensters
     [remote-control] Fernsteuerung erlauben
     [scrollback-lines] Behaltene Zeilen
+    [blocks-show-duration] Dauer
+    [blocks-show-exit-code] Exit-Code
     [cursor-shape] Form
     [cursor-blinking] Blinken
     [effects-cursor] Cursor-Effekt
@@ -312,6 +315,8 @@ settings-field-hint = { $field ->
     [on-close] Was das Schließen eines Fensters mit noch laufenden Programmen macht. Standard: fragen.
     [remote-control] Der Befehl graphene ctl kann Fenster, Tabs und Bereiche auflisten. Standard: an.
     [scrollback-lines] Verlaufszeilen, die jeder Bereich behält. Standard: { $default }.
+    [blocks-show-duration] Laufzeit in der Kopfzeile des Blocks, ab 1 s. Standard: an.
+    [blocks-show-exit-code] Exit-Code eines fehlgeschlagenen Befehls in der Kopfzeile. Standard: an.
     [cursor-shape] Form des Cursors; Programme können sie ändern. Standard: Block.
     [cursor-blinking] Lässt den Cursor blinken; Programme können das ändern. Standard: aus.
     [effects-cursor] Animiert den Textcursor. Standard: aus.

@@ -139,7 +139,7 @@ La barra laterale presenta le sezioni per gruppi:
 | Gruppo | Sezioni |
 |---|---|
 | Aspetto | **Tema**, **Carattere**, **Cursore**, **Effetti**, **Finestra**, **Schede** |
-| Terminale | **Cronologia**, **Selezione**, **Collegamenti**, **Hints**, **Notifiche** |
+| Terminale | **Cronologia**, **Blocchi**, **Selezione**, **Collegamenti**, **Hints**, **Notifiche** |
 | Tastiera e automazione | **Tastiera**, **Snippet**, **Trigger**, **Quick terminal** |
 | Sessioni | **Profili**, **Layout**, **SSH** |
 | Applicazione | **Lingua**, **Aggiornamenti**, **Aiuto** |
@@ -276,6 +276,13 @@ Questo è l'elenco completo. I valori mostrati sono quelli predefiniti.
 | Impostazione | Predefinito | Valori                                          |
 |--------------|-------------|-------------------------------------------------|
 | `lines` | `10000` | Numero di righe di cronologia da conservare, fino a 100000. I blocchi contrassegnati hanno un secondo limite della stessa dimensione (vedere [Segnalibri](command-blocks.md#segnalibri)). |
+
+### `[blocks]`
+
+| Impostazione     | Predefinito | Valori                                                      |
+|------------------|-------------|-------------------------------------------------------------|
+| `show_duration`  | `true`      | `true` o `false`. Mostra quanto è durato un comando, da 1 s, nella [riga di intestazione](command-blocks.md#riga-di-intestazione) del suo blocco. |
+| `show_exit_code` | `true`      | `true` o `false`. Vi mostra il codice di uscita di un comando fallito. Con entrambi disattivati, i blocchi non hanno riga di intestazione. |
 
 ### `[cursor]`
 

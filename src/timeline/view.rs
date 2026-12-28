@@ -2,9 +2,10 @@
 //! displays.
 //!
 //! The timeline is a column of cards, oldest at the top, the current block at the
-//! bottom. A card holds its block's header rows, then its output rows, or one summary
-//! row when the block is folded. A block never takes more than [`cap`] rows: a taller
-//! one shows its header and the last output rows that fit, shifted up by its own scroll.
+//! bottom. A card holds its block's header bar (a row without grid, for a command which
+//! runs or ran), its header rows, then its output rows, or one summary row when the
+//! block is folded. A block never takes more than [`cap`] rows: a taller one shows its
+//! bar, its header and the last output rows that fit, shifted up by its own scroll.
 //!
 //! Heights are counted in half-lines: a row takes two, the gap between two cards one.
 //! Positions are measured from the bottom of the timeline: the view shows the half-lines
@@ -26,6 +27,8 @@ use crate::timeline::{BlockId, Phase, Timeline, content_rows, leading_blank_rows
 /// Where a view row takes its cells from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum RowSource {
+    /// The header bar of a block, its first row: no grid, the renderer draws it.
+    Bar(BlockId),
     /// The frozen header of a block (finished, or the current one once it runs).
     Header(BlockId),
     /// The frozen output of a finished block.
@@ -45,7 +48,7 @@ pub struct ViewRow {
     /// Block the row belongs to; `None` on the alternate screen, where there is no card.
     pub block: Option<BlockId>,
     /// Line shown in the source's grid (live history lines are negative). Meaningless on
-    /// a summary row.
+    /// a bar or summary row.
     pub line: Line,
     /// On a summary row, the output rows the fold hides.
     pub hidden: usize,
@@ -89,6 +92,8 @@ impl Part {
 #[derive(Debug, Clone, Copy)]
 struct Shape {
     id: BlockId,
+    /// The block has a header bar, when its cap leaves room for it.
+    bar: bool,
     header: Option<Part>,
     /// Output rows; for the current block, the live grid (its prompt before it runs).
     body: Option<Part>,
@@ -130,15 +135,26 @@ impl Shape {
 
     /// Body rows shown under `cap`, and the most the body can scroll.
     fn body_window(&self, cap: usize) -> (usize, usize) {
-        let header = self.header_shown(cap);
+        let header = self.header_shown(cap) + usize::from(self.bar_shown(cap));
         let shown = self.body_rows().min(cap - header);
         (shown, self.body_rows() - shown)
     }
 
-    /// Header rows shown: all of them, or the last ones leaving one row below.
+    /// Rows the cap keeps under the header.
+    fn below(&self) -> usize {
+        usize::from(self.body_rows() > 0)
+    }
+
+    /// The bar comes first under the cap, as long as it leaves a header row.
+    fn bar_shown(&self, cap: usize) -> bool {
+        self.bar && cap - self.below() >= 2
+    }
+
+    /// Header rows shown: all of them, or the last ones leaving room for the bar and
+    /// one row below.
     fn header_shown(&self, cap: usize) -> usize {
-        let below = usize::from(self.body_rows() > 0);
-        self.header_rows().min(cap - below)
+        let bar = usize::from(self.bar_shown(cap));
+        self.header_rows().min(cap - self.below() - bar)
     }
 
     fn shown(&self, cap: usize) -> Shown {
@@ -160,7 +176,8 @@ impl Shape {
 
     fn rows(&self, cap: usize) -> usize {
         let shown = self.shown(cap);
-        shown.header.1
+        usize::from(self.bar_shown(cap))
+            + shown.header.1
             + match shown.body {
                 Body::None => 0,
                 Body::Summary(_) => 1,
@@ -176,6 +193,9 @@ impl Shape {
     fn row_sources(&self, cap: usize) -> Vec<(RowSource, Line, usize)> {
         let shown = self.shown(cap);
         let mut rows = Vec::new();
+        if self.bar_shown(cap) {
+            rows.push((RowSource::Bar(self.id), Line(0), 0));
+        }
         if let Some(header) = self.header {
             let (first, count) = shown.header;
             rows.extend((first..first + count).map(|i| (header.source, header.line(i), 0)));
@@ -223,6 +243,7 @@ fn shapes<L>(timeline: &Timeline, live: &Term<L>) -> Vec<Shape> {
         .iter()
         .map(|block| Shape {
             id: block.id,
+            bar: timeline.has_bar(block.id),
             header: Some(Part {
                 source: RowSource::Header(block.id),
                 first: Line(0),
@@ -256,6 +277,7 @@ fn shapes<L>(timeline: &Timeline, live: &Term<L>) -> Vec<Shape> {
     };
     shapes.push(Shape {
         id: current.id,
+        bar: timeline.has_bar(current.id),
         header,
         body: Some(match &current.structured.view {
             Some(view) => Part {
@@ -476,6 +498,12 @@ fn shape<L>(timeline: &Timeline, live: &Term<L>, id: BlockId) -> Option<Shape> {
         .find(|shape| shape.id == id)
 }
 
+/// Whether the card of block `id` starts with a header bar in a view of `lines` lines.
+pub fn bar_shown<L>(timeline: &Timeline, live: &Term<L>, id: BlockId, lines: usize) -> bool {
+    timeline.has_bar(id)
+        && shape(timeline, live, id).is_some_and(|shape| shape.bar_shown(cap(lines)))
+}
+
 /// Most body rows block `id` can hide below: 0 when its output fits under its cap, or
 /// when it is folded.
 pub fn max_block_scroll<L>(
@@ -634,12 +662,12 @@ pub fn reveal<L>(timeline: &mut Timeline, live: &Term<L>, lines: usize, id: Bloc
 }
 
 /// Block of the cards shown by `source`: the current block for the live grid; `None`
-/// for a summary row.
+/// for a bar or summary row.
 fn source_block(timeline: &Timeline, source: RowSource) -> Option<BlockId> {
     match source {
         RowSource::Header(id) | RowSource::Output(id) | RowSource::Structured(id) => Some(id),
         RowSource::Live => Some(timeline.current().id),
-        RowSource::Summary(_) => None,
+        RowSource::Bar(_) | RowSource::Summary(_) => None,
     }
 }
 
@@ -733,7 +761,7 @@ pub fn reveal_line<L>(
 }
 
 /// Frozen terminal shown by `source`: a block's header, output or structured view.
-/// `None` for the live grid and summary rows, or a block no longer in the timeline.
+/// `None` for the live grid, bar and summary rows, or a block no longer in the timeline.
 pub fn frozen_term(timeline: &Timeline, source: RowSource) -> Option<&Term<VoidListener>> {
     match source {
         RowSource::Header(id) => match timeline.block(id) {
@@ -748,7 +776,7 @@ pub fn frozen_term(timeline: &Timeline, source: RowSource) -> Option<&Term<VoidL
             .structured(id)
             .and_then(|structured| structured.view.as_ref())
             .map(|view| &view.grid),
-        RowSource::Live | RowSource::Summary(_) => None,
+        RowSource::Live | RowSource::Bar(_) | RowSource::Summary(_) => None,
     }
 }
 

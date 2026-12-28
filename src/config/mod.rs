@@ -46,13 +46,13 @@ pub use self::values::HintPattern;
 pub use self::values::HintsConfig;
 pub use self::values::LinksConfig;
 pub use self::values::WindowScope;
-pub use self::values::{BuiltinEffect, EffectSource};
 pub use self::values::{
-    ClipboardConfig, CursorShape, EffectsConfig, FontConfig, FontFeatureList, HelpConfig, Language,
-    NotificationsConfig, OnClose, ProgramWrite, QuickTerminalConfig, QuickTerminalEdge,
-    QuickTerminalScreen, RateLimit, SnippetsConfig, StartupMode, TabPosition, ThemeConfig,
-    UpdateInterval, UpdatesConfig, WindowConfig, WindowStartup,
+    BlocksConfig, ClipboardConfig, CursorShape, EffectsConfig, FontConfig, FontFeatureList,
+    HelpConfig, Language, NotificationsConfig, OnClose, ProgramWrite, QuickTerminalConfig,
+    QuickTerminalEdge, QuickTerminalScreen, RateLimit, SnippetsConfig, StartupMode, TabPosition,
+    ThemeConfig, UpdateInterval, UpdatesConfig, WindowConfig, WindowStartup,
 };
+pub use self::values::{BuiltinEffect, EffectSource};
 use self::values::{CursorConfig, KeyboardConfig};
 pub use self::values::{LayoutsConfig, ProfilesConfig};
 pub use self::values::{OpenMode, OpenRule};
@@ -128,6 +128,7 @@ pub struct Config {
     pub notifications: NotificationsConfig,
     pub quick_terminal: QuickTerminalConfig,
     pub help: HelpConfig,
+    pub blocks: BlocksConfig,
     pub snippets: SnippetsConfig,
     pub effects: EffectsConfig,
     pub ssh: SshConfig,
@@ -211,6 +212,10 @@ impl Default for Config {
                 autostart: false,
             },
             help: HelpConfig { tips: true },
+            blocks: BlocksConfig {
+                show_duration: true,
+                show_exit_code: true,
+            },
             snippets: SnippetsConfig {
                 project: true,
                 folders: Vec::new(),
@@ -274,7 +279,7 @@ impl Config {
                 "font" | "window" | "scrollback" | "cursor" | "keyboard" | "selection" | "tabs"
                 | "clipboard" | "theme" | "updates" | "notifications" | "quick_terminal"
                 | "help" | "snippets" | "effects" | "ssh" | "profiles" | "layouts" | "links"
-                | "hints" | "ai" => {
+                | "hints" | "ai" | "blocks" => {
                     let DeValue::Table(table) = value.get_ref() else {
                         reader.error(
                             Some(value.span()),

@@ -54,7 +54,8 @@ use winit::window::Window;
 use crate::config::LinksConfig;
 use crate::config::rules::Rule;
 use crate::config::{
-    NotificationsConfig, OnClose, ProgramWrite, SnippetsConfig, SshConfig, ThemeConfig,
+    BlocksConfig, NotificationsConfig, OnClose, ProgramWrite, SnippetsConfig, SshConfig,
+    ThemeConfig,
 };
 use crate::easter_eggs::{honeycomb::Honeycomb, konami::KonamiDetector, special_days::Decoration};
 use crate::help::HelpPanel;
@@ -384,6 +385,8 @@ struct Session {
     midnight: Option<Instant>,
     /// Which notices raise a desktop notification.
     notifications: NotificationsConfig,
+    /// What the header bars of the blocks show, given to the timeline of each pane.
+    blocks: BlocksConfig,
     /// Hands the notifications and the badge to the desktop.
     notifier: Notifier,
     /// Unseen notices shown on the window's icon.

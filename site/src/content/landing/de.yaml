@@ -35,7 +35,7 @@ features:
     page: themes.md
   - id: command-blocks
     title: Befehlsblöcke
-    text: Jeder Befehl und seine Ausgabe bilden einen Block mit Exit-Status. Auswählen, kopieren, einklappen, markieren, exportieren und durchsuchen.
+    text: Jeder Befehl und seine Ausgabe bilden einen Block mit Exit-Status und Laufzeit. Auswählen, kopieren, einklappen, markieren, exportieren und durchsuchen.
     screenshot:
       scene: command-blocks
       alt: 'Befehlsblöcke, einer davon mit Lesezeichen, und die Treffer einer Suche im Verlauf.'

@@ -1,7 +1,9 @@
 use super::*;
+use crate::config::BlocksConfig;
 use crate::timeline::triggers::TriggerColor;
 use alacritty_terminal::index::Side;
 use alacritty_terminal::selection::{Selection, SelectionType};
+use std::time::Duration;
 
 use crate::timeline::testing::{Session, end, start};
 
@@ -458,6 +460,7 @@ fn card(rows: Range<usize>, status: Option<Status>, chevron: Option<Fold>) -> Ca
     Card {
         rows,
         clipped_top: false,
+        bar: None,
         status,
         chevron,
         bookmark: None,
@@ -915,6 +918,7 @@ fn card_of_a_block_continuing_above_the_view_is_clipped() {
         vec![
             Card {
                 clipped_top: true,
+                bar: None,
                 scroll: Some(ScrollBar {
                     rows: 0..2,
                     start: 1.0 / 3.0,
@@ -1542,4 +1546,105 @@ fn the_scroll_indicator_starts_below_the_assistant_button() {
     });
     offer_assistant(&mut cards, timeline, &rows, None);
     assert_eq!(cards[0].scroll.as_ref().map(|s| s.rows.clone()), Some(2..3));
+}
+
+/// A 30x8 session with header bars: `fail` ran `seconds` and exited 2, then the prompt.
+fn failed_command(seconds: u64, bar: BlocksConfig) -> Session {
+    let mut session = Session::sized(30, 8, 100);
+    session.timeline.set_bar(bar);
+    session.feed(&format!("$ fail\r\n{}out\r\n", start("fail")));
+    session.now += Duration::from_secs(seconds);
+    session.feed(&end(2));
+    session.feed("$ ");
+    session
+}
+
+const BARS: BlocksConfig = BlocksConfig {
+    show_duration: true,
+    show_exit_code: true,
+};
+
+#[test]
+fn the_header_bar_holds_the_controls_of_the_card() {
+    let mut session = failed_command(3, BARS);
+    let id = session.timeline.blocks()[0].id;
+    session.timeline.toggle_bookmarks(&[id]);
+    let frame = capture_selected(&session, None);
+    assert_eq!(texts(&frame), ["", "$ fail", "out", "$"]);
+    let card = &frame.cards[0];
+    assert_eq!(card.rows, 0..3);
+    assert!(!card.clipped_top);
+    assert_eq!(
+        card.bar,
+        Some(HeaderBar {
+            exit_code: Some(2),
+            duration: Some(Duration::from_secs(3)),
+        })
+    );
+    assert_eq!(card.chevron, Some(Fold::Unfolded));
+    assert!(card.bookmark.is_some());
+    // The prompt has none.
+    assert_eq!(frame.cards[1].bar, None);
+}
+
+#[test]
+fn the_header_bar_shows_only_the_elements_turned_on() {
+    let bar_of = |seconds, bar| capture_selected(&failed_command(seconds, bar), None).cards[0].bar;
+    // Under a second, no duration.
+    assert_eq!(
+        bar_of(0, BARS),
+        Some(HeaderBar {
+            exit_code: Some(2),
+            duration: None
+        })
+    );
+    let duration_only = BlocksConfig {
+        show_exit_code: false,
+        ..BARS
+    };
+    assert_eq!(
+        bar_of(1, duration_only),
+        Some(HeaderBar {
+            exit_code: None,
+            duration: Some(Duration::from_secs(1))
+        })
+    );
+    assert_eq!(bar_of(1, BlocksConfig::default()), None);
+}
+
+#[test]
+fn a_header_without_its_bar_above_the_view_has_no_controls() {
+    let mut session = failed_command(3, BARS);
+    session.command("next", &["1", "2", "3", "4"], 0);
+    let lines = session.term.screen_lines();
+    let all = view::rows(&session.timeline, &session.term, 40);
+    let header = all
+        .iter()
+        .position(|row| matches!(row.source, RowSource::Header(_)))
+        .unwrap();
+    let (_, cards) = marks(&session.term, &session.timeline, &all[header..]);
+    assert!(view::bar_shown(
+        &session.timeline,
+        &session.term,
+        session.timeline.blocks()[0].id,
+        lines
+    ));
+    assert!(cards[0].clipped_top);
+    assert_eq!(cards[0].chevron, None);
+}
+
+#[test]
+fn the_header_bar_answers_clicks_on_the_chevron_and_the_bookmark_name() {
+    let mut session = failed_command(3, BARS);
+    let id = session.timeline.blocks()[0].id;
+    session.timeline.toggle_bookmarks(&[id]);
+    session.timeline.name_bookmark(id, "build");
+    let rows = view_rows(&session);
+    let (live, timeline) = (&session.term, &session.timeline);
+    assert!(has_chevron(live, timeline, &rows, 0));
+    assert!(!has_chevron(live, timeline, &rows, 1));
+    assert!(has_bookmark_control(live, timeline, &rows, 0));
+    // The name ends the bar: columns 25 to 29.
+    assert_eq!(bookmark_name_under(live, timeline, &rows, 0, 25), Some(id));
+    assert_eq!(bookmark_name_under(live, timeline, &rows, 0, 24), None);
 }

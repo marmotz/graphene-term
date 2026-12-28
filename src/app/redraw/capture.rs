@@ -8,6 +8,7 @@ use std::time::Instant;
 use alacritty_terminal::index::Point;
 use alacritty_terminal::term::Term;
 
+use crate::config::BlocksConfig;
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::input::ime::Preedit;
 use crate::renderer::frame::{self, Frame, FrameBanner, INACTIVE_PANE_DIM};
@@ -55,6 +56,8 @@ pub(in crate::app) struct FrameKey {
     hints: Option<u64>,
     /// Generation of the triggers, whose matches are highlighted.
     triggers: u64,
+    /// What the header bars show.
+    bar: BlocksConfig,
 }
 
 /// The matches of `search` whose source shows in `view`, in the lines of its rows, with
@@ -192,6 +195,7 @@ impl Session {
             preedit: None,
             hints: Some(mode.revision()),
             triggers: 0,
+            bar: BlocksConfig::default(),
         };
         self.frames.update(id, Some(key), || {
             let mut frame = mode.base.clone();
@@ -282,6 +286,7 @@ impl Session {
             preedit,
             hints: None,
             triggers: timeline.triggers_generation(),
+            bar: timeline.bar(),
         };
         // A running fold animation changes the frame at each redraw.
         let animated = pane.fold_animations.borrow().deadline(now).is_some();

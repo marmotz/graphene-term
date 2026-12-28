@@ -159,7 +159,7 @@ Part of the [architecture](../architecture.md).
   `fish_prompt`), for the rich input editor; they never read, wrap or rebuild the
   prompt.
 - `view::rows(timeline, live, lines)` lists the view rows: the source each one takes
-  its cells from (`RowSource::{Header, Output, Live, Summary, Structured}`), the line in that
+  its cells from (`RowSource::{Bar, Header, Output, Live, Summary, Structured}`), the line in that
   source, its block, its offset from the view top in half-lines (`top`) and whether a
   gap is above it (`gap_before`). A block never shows more than `view::cap` rows: its
   header, then the last output rows that fit, shifted by its own scroll. The scroll
@@ -169,6 +169,15 @@ Part of the [architecture](../architecture.md).
   `view::prepare` (reflow, follow, rows) is what `Frame::capture` and the mouse
   (`GridLayout::hit` / `point_at`, then `view::point`) go through. On the alternate
   screen the view is the live screen, with no card.
+- The header bar (`RowSource::Bar`) is a virtual row, like the summary: no grid holds
+  it, so copy, search, hints and export never see it. It is the first row of a card for
+  the running command and the finished blocks but the `Empty` and `Cancelled` ones,
+  while `Timeline::bar` (the `[blocks]` configuration, given to each pane by the app)
+  shows an element; `Timeline::has_bar` tells which blocks want one. Under the cap, it
+  comes before the header rows and is dropped only when no header row would be left
+  (`view::bar_shown`). The chevron, bookmark, name and host follow the first row of the
+  card; `frame::Card::bar` (`frame::HeaderBar`) holds what the renderer writes on the
+  left. A selection end on it stands for the first cell of the header.
 - An open structured view (`Block::structured.view`, or `Current::structured`) replaces the output as the body of
   its block (`RowSource::Structured`), so the cap, the scrolls, the selection and the
   search treat it like an output. `Timeline::reflow` draws it again when the pane width,

@@ -188,6 +188,8 @@ pub(crate) fn spec(field: Field) -> Option<&'static OptionSpec> {
         Field::QuickTerminalAutostart => &QUICK_TERMINAL_AUTOSTART,
         Field::SnippetsProject => &SNIPPETS_PROJECT,
         Field::HelpTips => &HELP_TIPS,
+        Field::BlocksShowDuration => &BLOCKS_SHOW_DURATION,
+        Field::BlocksShowExitCode => &BLOCKS_SHOW_EXIT_CODE,
         Field::SshIntegration => &SSH_INTEGRATION,
         Field::DefaultProfile => &DEFAULT_PROFILE,
         Field::AiEnabled => &AI_ENABLED,
@@ -1186,6 +1188,38 @@ const HELP_TIPS: OptionSpec = OptionSpec {
             path,
             &mut config.help.tips,
             &previous.help.tips,
+            Checked::Valid,
+        );
+    },
+};
+
+const BLOCKS_SHOW_DURATION: OptionSpec = OptionSpec {
+    path: &["blocks", "show_duration"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.blocks.show_duration),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.blocks.show_duration,
+            &previous.blocks.show_duration,
+            Checked::Valid,
+        );
+    },
+};
+
+const BLOCKS_SHOW_EXIT_CODE: OptionSpec = OptionSpec {
+    path: &["blocks", "show_exit_code"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.blocks.show_exit_code),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.blocks.show_exit_code,
+            &previous.blocks.show_exit_code,
             Checked::Valid,
         );
     },

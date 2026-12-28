@@ -64,6 +64,8 @@ const PREVIOUS: &[(&str, &str)] = &[
     ("quick_terminal.autostart", "true"),
     ("snippets.project", "false"),
     ("help.tips", "false"),
+    ("blocks.show_duration", "false"),
+    ("blocks.show_exit_code", "false"),
     ("ssh.integration", r#""off""#),
     ("profiles.default", r#""work""#),
     ("ai.enabled", "true"),
@@ -898,6 +900,18 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
         "1",
         Previous,
         "invalid value for `help.tips`: invalid type: integer `1`, expected a boolean",
+    ),
+    (
+        "blocks.show_duration",
+        r#""yes""#,
+        Previous,
+        "invalid value for `blocks.show_duration`: invalid type: string \"yes\", expected a boolean",
+    ),
+    (
+        "blocks.show_exit_code",
+        "1",
+        Previous,
+        "invalid value for `blocks.show_exit_code`: invalid type: integer `1`, expected a boolean",
     ),
     (
         "ai.enabled",

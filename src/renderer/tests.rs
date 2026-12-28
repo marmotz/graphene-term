@@ -371,6 +371,7 @@ fn rounded_card_leaves_its_corner_pixel_at_the_background() {
         cards: vec![crate::renderer::frame::Card {
             rows: 0..1,
             clipped_top: false,
+            bar: None,
             status: None,
             chevron: None,
             bookmark: None,

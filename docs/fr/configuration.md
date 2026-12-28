@@ -140,7 +140,7 @@ La barre latérale présente les sections par groupes :
 | Groupe | Sections |
 |---|---|
 | Apparence | **Thème**, **Police**, **Curseur**, **Effets**, **Fenêtre**, **Onglets** |
-| Terminal | **Historique**, **Sélection**, **Liens**, **Hints**, **Notifications** |
+| Terminal | **Historique**, **Blocs**, **Sélection**, **Liens**, **Hints**, **Notifications** |
 | Clavier et automatisation | **Clavier**, **Snippets**, **Triggers**, **Quick terminal** |
 | Sessions | **Profils**, **Layouts**, **SSH** |
 | Application | **Langue**, **Mises à jour**, **Aide** |
@@ -277,6 +277,13 @@ Voici la liste complète. Les valeurs indiquées sont les valeurs par défaut.
 | Paramètre | Défaut  | Valeurs                                                 |
 |-----------|---------|---------------------------------------------------------|
 | `lines`   | `10000` | Nombre de lignes d'historique conservées, jusqu'à 100000. Les blocs marqués ont un second plafond de la même taille (voir [Signets](command-blocks.md#signets)). |
+
+### `[blocks]`
+
+| Paramètre        | Défaut | Valeurs                                                          |
+|------------------|--------|------------------------------------------------------------------|
+| `show_duration`  | `true` | `true` ou `false`. Affiche la durée d'une commande, dès 1 s, dans la [ligne d'en-tête](command-blocks.md#ligne-den-tête) de son bloc. |
+| `show_exit_code` | `true` | `true` ou `false`. Y affiche le code de retour d'une commande en échec. Les deux désactivés, les blocs n'ont pas de ligne d'en-tête. |
 
 ### `[cursor]`
 

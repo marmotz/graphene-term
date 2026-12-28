@@ -36,6 +36,7 @@ CODE_POINTS = [
     0xEAE8,  # terminal-window
     0xEB7A,  # scroll
     0xF000,  # robot, drawn below
+    0xF001,  # command block, drawn below
 ]
 
 
@@ -68,6 +69,13 @@ DRAWN = {
         box(448, 768, 576, 896, cut=40),
         box(64, 256, 144, 480, cut=24),
         box(880, 256, 960, 480, cut=24),
+    ],
+    0xF001: [  # command block: a card, its header line and two lines of output
+        box(128, 96, 896, 800, cut=96),
+        box(192, 160, 832, 736, hole=True, cut=48),
+        box(192, 576, 832, 640),
+        box(272, 408, 688, 472),
+        box(272, 264, 560, 328),
     ],
 }
 

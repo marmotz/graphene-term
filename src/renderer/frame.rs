@@ -6,6 +6,7 @@
 
 use std::ops::{Range, RangeInclusive};
 use std::sync::Arc;
+use std::time::Duration;
 
 use alacritty_terminal::event::EventListener;
 use alacritty_terminal::grid::{Dimensions, Row};
@@ -164,15 +165,21 @@ pub fn bookmark_name_under<T>(
         return None;
     };
     let shown = view[row];
-    let grid = match shown.source {
-        RowSource::Live => live.grid(),
-        source => view::frozen_term(timeline, source)?.grid(),
+    // A bar has no grid: only its exit code takes room before the name.
+    let used = match card.bar {
+        Some(bar) => bar.reserved(),
+        None => {
+            let grid = match shown.source {
+                RowSource::Live => live.grid(),
+                source => view::frozen_term(timeline, source)?.grid(),
+            };
+            let cells = &grid[shown.line];
+            summary_column((0..live.columns().min(grid.columns())).map(|index| {
+                let cell = &cells[Column(index)];
+                matches!(cell.c, ' ' | '\t' | '\0') && !cell.flags.contains(Flags::WIDE_CHAR_SPACER)
+            }))
+        }
     };
-    let cells = &grid[shown.line];
-    let used = summary_column((0..live.columns().min(grid.columns())).map(|index| {
-        let cell = &cells[Column(index)];
-        matches!(cell.c, ' ' | '\t' | '\0') && !cell.flags.contains(Flags::WIDE_CHAR_SPACER)
-    }));
     let (start, _) = name_label(name, used, live.columns())?;
     (column >= start).then_some(view[row].block?)
 }
@@ -312,6 +319,30 @@ pub struct AssistantButton {
     pub hovered: bool,
 }
 
+/// Durations shorter than this are not worth showing.
+const SHOWN_DURATION: Duration = Duration::from_secs(1);
+
+/// What the header bar of a block shows, left to right.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HeaderBar {
+    /// Exit code of a failed command.
+    pub exit_code: Option<i32>,
+    /// How long the command ran, one second or more.
+    pub duration: Option<Duration>,
+}
+
+impl HeaderBar {
+    /// The label of the exit code, as in the list of bookmarks.
+    pub fn exit_label(self) -> Option<String> {
+        self.exit_code.map(|code| format!("✗ {code}"))
+    }
+
+    /// Columns the bar keeps whatever else its row holds: those of the exit code.
+    pub fn reserved(self) -> usize {
+        self.exit_label().map_or(0, |label| text_width(&label))
+    }
+}
+
 /// Card drawn behind the consecutive view rows of one block.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Card {
@@ -320,6 +351,8 @@ pub struct Card {
     /// The block's first row is not shown (above the view, or cut by the block's cap):
     /// the card's top corners stay off screen.
     pub clipped_top: bool,
+    /// Header bar of the block, on a card whose first row it is.
+    pub bar: Option<HeaderBar>,
     /// Status shown by the stripe and the chevron. `None` for the current block at its
     /// prompt, and for the only block of a shell that sends no signal: a neutral card.
     pub status: Option<Status>,
@@ -550,7 +583,7 @@ impl Frame {
                         };
                         style.row(&term.grid()[view_row.line], view_row.line, selection)
                     }
-                    // A summary row: its text is drawn by the renderer.
+                    // A bar or summary row: its text is drawn by the renderer.
                     None => vec![blank; columns],
                 },
             };
@@ -672,6 +705,7 @@ impl Frame {
             cards.push(Card {
                 rows: start..rows.len(),
                 clipped_top: false,
+                bar: None,
                 status: Some(exported.status),
                 chevron: None,
                 bookmark: None,
@@ -1010,7 +1044,13 @@ pub fn marks<T>(
             _ => {
                 // The block's first row is above the view, or cut by its cap.
                 let clipped_top = !match row.source {
-                    RowSource::Header(_) => row.line == Line(0),
+                    RowSource::Bar(_) => true,
+                    // Under a bar cut above the view or by the cap, the header is not
+                    // the block's first row.
+                    RowSource::Header(_) => {
+                        row.line == Line(0)
+                            && !view::bar_shown(timeline, live, id, live.screen_lines())
+                    }
                     RowSource::Live => {
                         timeline.current().phase == Phase::Prompt && row.line == live_top
                     }
@@ -1021,6 +1061,7 @@ pub fn marks<T>(
                 cards.push(Card {
                     rows: index..index + 1,
                     clipped_top,
+                    bar: matches!(row.source, RowSource::Bar(_)).then(|| header_bar(timeline, id)),
                     status: card_status(timeline, id),
                     chevron: chevron(timeline, id).filter(|_| !clipped_top),
                     bookmark: timeline
@@ -1061,7 +1102,7 @@ fn scroll_bar<T>(
     let output = |row: &ViewRow| match row.source {
         RowSource::Output(of) | RowSource::Structured(of) => of == id,
         RowSource::Live => timeline.current().id == id,
-        RowSource::Header(_) | RowSource::Summary(_) => false,
+        RowSource::Bar(_) | RowSource::Header(_) | RowSource::Summary(_) => false,
     };
     let first = rows.clone().find(|&row| output(&view[row]))?;
     let last = rows.clone().rev().find(|&row| output(&view[row]))?;
@@ -1176,6 +1217,25 @@ pub fn assistant_buttons<T>(
             Some((row, view[row].block?))
         })
         .collect()
+}
+
+/// What the header bar of block `id` shows: the elements turned on. The running command
+/// has nothing yet.
+fn header_bar(timeline: &Timeline, id: BlockId) -> HeaderBar {
+    let shown = timeline.bar();
+    let block = timeline.block(id);
+    HeaderBar {
+        exit_code: block
+            .filter(|_| shown.show_exit_code)
+            .and_then(|block| match block.status {
+                Status::Failure(code) => Some(code),
+                _ => None,
+            }),
+        duration: block
+            .filter(|_| shown.show_duration)
+            .and_then(|block| block.duration)
+            .filter(|duration| *duration >= SHOWN_DURATION),
+    }
 }
 
 /// Host of block `id`, `None` for a local one.

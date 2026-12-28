@@ -263,6 +263,28 @@ fn window_section_has_the_remote_control_toggle_in_a_group_of_its_own() {
 }
 
 #[test]
+fn blocks_section_has_one_toggle_per_header_element() {
+    assert_eq!(
+        section_fields(Section::Blocks),
+        &[Field::BlocksShowDuration, Field::BlocksShowExitCode]
+    );
+    for (field, key) in [
+        (Field::BlocksShowDuration, "show_duration"),
+        (Field::BlocksShowExitCode, "show_exit_code"),
+    ] {
+        assert_eq!(widget(field), Widget::Toggle);
+        assert_eq!(path(field), Some(&["blocks", key][..]));
+        assert!(model("").on(field));
+        let off = model(&format!("[blocks]\n{key} = false\n"));
+        assert!(!off.on(field));
+        assert_eq!(
+            off.edit(field, Input::Toggle(true)),
+            Ok(set(&["blocks", key], Value::Bool(true)))
+        );
+    }
+}
+
+#[test]
 fn help_section_has_the_tips_toggle() {
     assert_eq!(section_fields(Section::Help), &[Field::HelpTips]);
     assert_eq!(widget(Field::HelpTips), Widget::Toggle);

@@ -520,6 +520,10 @@ provider = "claude"
 [ai.providers.claude]
 type = "claude-code"
 
+[blocks]
+show_duration = false
+show_exit_code = false
+
 [[profiles.rules]]
 profile = "danger"
 when = 'user == "root"'
@@ -619,6 +623,10 @@ when = 'user == "root"'
                 )]),
             },
             help: HelpConfig { tips: false },
+            blocks: BlocksConfig {
+                show_duration: false,
+                show_exit_code: false,
+            },
             snippets: SnippetsConfig {
                 project: false,
                 folders: vec![PathBuf::from("~/snippets"), PathBuf::from("/opt/team")],

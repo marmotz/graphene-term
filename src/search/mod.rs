@@ -146,7 +146,7 @@ impl Match {
     /// Order of the matches in the timeline, top to bottom.
     fn key(&self) -> (BlockId, u8, Point) {
         let part = match self.source {
-            RowSource::Header(_) | RowSource::Summary(_) => 0,
+            RowSource::Bar(_) | RowSource::Header(_) | RowSource::Summary(_) => 0,
             RowSource::Output(_) | RowSource::Structured(_) => 1,
             RowSource::Live => 2,
         };

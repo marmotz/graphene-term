@@ -23,7 +23,7 @@ use super::path_lookup::{self, PathKey};
 use crate::assistant::Action as Asked;
 use crate::assistant::answer::{self, Prompt, Refusal};
 use crate::assistant::context::{self as block_context, Context};
-use crate::config::{MAX_FONT_SIZE, MIN_FONT_SIZE};
+use crate::config::{BlocksConfig, MAX_FONT_SIZE, MIN_FONT_SIZE};
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::input;
 use crate::input::input_editor::{self, EditorCommand};
@@ -189,6 +189,8 @@ pub struct Pane {
     sent_keys: SentKeys,
     /// Generation of the triggers the timeline was last given.
     pub trigger_generation: Cell<u64>,
+    /// What the timeline was last told to show in the header bars.
+    pub bar: Cell<BlocksConfig>,
 }
 
 impl ProgressSource for Pane {
@@ -273,6 +275,7 @@ impl Pane {
             hints: None,
             sent_keys: SentKeys::default(),
             trigger_generation: Cell::new(0),
+            bar: Cell::default(),
         }
     }
 
@@ -740,6 +743,7 @@ impl Pane {
             RowSource::Header(id)
             | RowSource::Output(id)
             | RowSource::Structured(id)
+            | RowSource::Bar(id)
             | RowSource::Summary(id) => timeline.block(id),
             RowSource::Live => None,
         };

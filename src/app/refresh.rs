@@ -203,6 +203,19 @@ impl Session {
         }
     }
 
+    /// Gives what the header bars show to the panes which do not have it, the new ones
+    /// included. Returns whether one changed.
+    pub(super) fn sync_bars(&self) -> bool {
+        let mut changed = false;
+        for (_, pane) in self.workspace.panes() {
+            if pane.bar.replace(self.blocks) != self.blocks {
+                pane::lock(&pane.terminal.timeline).set_bar(self.blocks);
+                changed = true;
+            }
+        }
+        changed
+    }
+
     /// Applies a reloaded configuration, `old` being the one applied so far. The window
     /// size and startup mode only affect the windows created afterwards.
     pub(super) fn apply_config(
@@ -261,6 +274,8 @@ impl Session {
         self.apply_assistant_config(&new.ai);
         self.triggers = self.triggers.updated(&new.triggers, self.lang);
         self.sync_triggers();
+        self.blocks = new.blocks;
+        self.sync_bars();
         self.notifications = new.notifications.clone();
         self.tab_position = new.tab_position.into();
         self.default_profile.clone_from(&new.profiles.default);

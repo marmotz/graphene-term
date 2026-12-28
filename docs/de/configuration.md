@@ -140,7 +140,7 @@ Die Seitenleiste zeigt die Abschnitte in Gruppen:
 | Gruppe | Abschnitte |
 |---|---|
 | Darstellung | **Design**, **Schrift**, **Cursor**, **Effekte**, **Fenster**, **Tabs** |
-| Terminal | **Verlauf**, **Auswahl**, **Links**, **Hints**, **Benachrichtigungen** |
+| Terminal | **Verlauf**, **Blöcke**, **Auswahl**, **Links**, **Hints**, **Benachrichtigungen** |
 | Tastatur und Automatisierung | **Tastatur**, **Snippets**, **Trigger**, **Quick terminal** |
 | Sitzungen | **Profile**, **Layouts**, **SSH** |
 | Anwendung | **Sprache**, **Aktualisierungen**, **Hilfe** |
@@ -278,6 +278,13 @@ Das ist die vollständige Liste. Die angegebenen Werte sind die Standardwerte.
 | Einstellung | Standard | Werte                                           |
 |-------------|----------|-------------------------------------------------|
 | `lines` | `10000` | Zahl der zu behaltenden Verlaufszeilen, bis 100000. Markierte Blöcke haben ein zweites Limit derselben Größe (siehe [Lesezeichen](command-blocks.md#lesezeichen)). |
+
+### `[blocks]`
+
+| Einstellung      | Standard | Werte                                                          |
+|------------------|----------|----------------------------------------------------------------|
+| `show_duration`  | `true`   | `true` oder `false`. Zeigt in der [Kopfzeile](command-blocks.md#kopfzeile) des Blocks, wie lange ein Befehl lief, ab 1 s. |
+| `show_exit_code` | `true`   | `true` oder `false`. Zeigt dort den Exit-Code eines fehlgeschlagenen Befehls. Sind beide aus, haben die Blöcke keine Kopfzeile. |
 
 ### `[cursor]`
 

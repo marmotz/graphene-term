@@ -1,4 +1,5 @@
 use super::*;
+use crate::config::BlocksConfig;
 use crate::timeline::structured::Detection;
 use crate::timeline::structured::copy::Extract;
 use crate::timeline::structured::detect::{detect, detect_live};
@@ -25,6 +26,7 @@ fn view(session: &Session, rows: &[ViewRow]) -> Vec<String> {
                     None => text(timeline.current().header.as_ref().expect("header")),
                 },
                 RowSource::Output(id) => text(&timeline.block(id).expect("block").output),
+                RowSource::Bar(_) => "[bar]".to_owned(),
                 RowSource::Summary(_) => format!("[s] {}", row.hidden),
                 RowSource::Structured(_) => text(frozen_term(timeline, row.source).expect("view")),
             }
@@ -922,4 +924,105 @@ fn view_stays_on_an_old_bookmarked_block_when_blocks_below_it_are_evicted() {
         session.command(name, &["1"], 0);
         assert_eq!(top_command(&mut session, LINES, &mut anchor), "keep");
     }
+}
+
+/// Header bars showing every element.
+const BARS: BlocksConfig = BlocksConfig {
+    show_duration: true,
+    show_exit_code: true,
+};
+
+fn with_bars(mut session: Session) -> Session {
+    session.timeline.set_bar(BARS);
+    session
+}
+
+#[test]
+fn a_finished_command_starts_its_card_with_a_header_bar() {
+    let session = with_bars(session(&[("a", 1), ("b", 0)]));
+    let rows = rows_of(&session, 12);
+    // The prompt has no bar.
+    assert_eq!(
+        view(&session, &rows),
+        ["[bar]", "$ a", "a1", "[bar]", "$ b", "$"]
+    );
+    assert_eq!(
+        tops(&rows),
+        [
+            (0, false),
+            (2, false),
+            (4, false),
+            (7, true),
+            (9, false),
+            (12, true)
+        ]
+    );
+}
+
+#[test]
+fn the_running_command_has_a_bar_and_the_alternate_screen_none() {
+    let mut session = with_bars(Session::new(1000));
+    session.feed(&format!("$ run\r\n{}one", start("run")));
+    assert_eq!(
+        view(&session, &rows_of(&session, 8)),
+        ["[bar]", "$ run", "one"]
+    );
+    session.feed("\x1b[?1049h");
+    assert!(
+        rows_of(&session, 8)
+            .iter()
+            .all(|row| row.source == RowSource::Live)
+    );
+}
+
+#[test]
+fn empty_and_cancelled_lines_have_no_bar() {
+    let mut session = with_bars(Session::new(1000));
+    let prompt = crate::timeline::testing::prompt();
+    session.feed(&format!("{prompt}$ \r\n{prompt}$ x^C"));
+    session.feed(&format!(
+        "\x1b]6973;{};cancel\x07\r\n",
+        crate::timeline::testing::TOKEN
+    ));
+    session.feed(&format!("{prompt}$ "));
+    assert_eq!(session.timeline.blocks().len(), 2);
+    assert_eq!(view(&session, &rows_of(&session, 8)), ["$", "$ x^C", "$"]);
+}
+
+#[test]
+fn no_element_shown_means_no_bar() {
+    let mut session = with_bars(session(&[("a", 1)]));
+    session.timeline.set_bar(BlocksConfig::default());
+    assert_eq!(view(&session, &rows_of(&session, 8)), ["$ a", "a1", "$"]);
+}
+
+#[test]
+fn a_folded_block_keeps_its_bar() {
+    let mut session = with_bars(session(&[("a", 2)]));
+    let id = session.timeline.blocks()[0].id;
+    session.timeline.toggle_fold(id);
+    assert_eq!(
+        view(&session, &rows_of(&session, 8)),
+        ["[bar]", "$ a", "[s] 2", "$"]
+    );
+}
+
+#[test]
+fn a_capped_block_keeps_its_bar_and_its_command_above_the_output() {
+    let mut session = with_bars(session(&[("a", 9)]));
+    let id = session.timeline.blocks()[0].id;
+    // Four rows under the cap: the bar, the command and the last two output rows.
+    let rows = top_rows(&mut session, 5);
+    assert_eq!(view(&session, &rows), ["[bar]", "$ a", "a8", "a9"]);
+    assert_eq!(max_block_scroll(&session.timeline, &session.term, id, 5), 7);
+    assert!(bar_shown(&session.timeline, &session.term, id, 5));
+}
+
+#[test]
+fn a_cap_of_two_rows_drops_the_bar_rather_than_the_command() {
+    let mut session = with_bars(session(&[("a", 3)]));
+    let id = session.timeline.blocks()[0].id;
+    let rows = top_rows(&mut session, 3);
+    assert_eq!(view(&session, &rows), ["$ a", "a3"]);
+    assert!(!bar_shown(&session.timeline, &session.term, id, 3));
 }

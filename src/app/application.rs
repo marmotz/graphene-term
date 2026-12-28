@@ -652,6 +652,7 @@ impl App {
             today,
             midnight: special_days::until_midnight().map(|left| Instant::now() + left),
             notifications: self.config.notifications.clone(),
+            blocks: self.config.blocks,
             notifier: notifications::backend::spawn(
                 self.proxy.clone(),
                 crate::i18n::text(lang, &crate::i18n::Msg::Terminal(TerminalMsg::ShowPane)).into(),
@@ -1147,6 +1148,9 @@ impl ApplicationHandler<UserEvent> for App {
         let now = Instant::now();
         if let Some(session) = self.session.as_ref() {
             session.sync_triggers();
+            if session.sync_bars() {
+                session.window.request_redraw();
+            }
         }
         let deadline = self.session.as_mut().and_then(|session| {
             let deadline = earliest(session.auto_scroll(now), session.animate(now));

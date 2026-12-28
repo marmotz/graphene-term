@@ -384,6 +384,23 @@ pub struct QuickTerminalConfig {
     pub autostart: bool,
 }
 
+/// `[blocks]`: what the header bar of the command blocks shows. With everything off,
+/// the blocks have no bar.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct BlocksConfig {
+    /// How long the command ran, from one second.
+    pub show_duration: bool,
+    /// The exit code of a failed command.
+    pub show_exit_code: bool,
+}
+
+impl BlocksConfig {
+    /// Whether a block has a bar: at least one of its elements is shown.
+    pub fn has_bar(self) -> bool {
+        self.show_duration || self.show_exit_code
+    }
+}
+
 /// The `[help]` section.
 #[derive(Debug, Clone, PartialEq)]
 pub struct HelpConfig {

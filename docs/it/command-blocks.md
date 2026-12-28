@@ -13,6 +13,7 @@ Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. S
 - [Integrazione con la shell](#integrazione-con-la-shell)
 - [Sessioni SSH](#sessioni-ssh)
 - [Blocchi](#blocchi)
+- [Riga di intestazione](#riga-di-intestazione)
 - [Selezionare un blocco](#selezionare-un-blocco)
 - [Copiare un comando o il suo output](#copiare-un-comando-o-il-suo-output)
 - [Compressione](#compressione)
@@ -55,7 +56,8 @@ sull'host. Anche un `ssh` avviato dall'host mantiene l'integrazione.
 - **Sull'host**: la shell di login deve essere zsh, bash o fish, e `base64` deve essere
   disponibile. La shell parte come shell di login.
 - **Etichetta dell'host**: un blocco eseguito su un host mostra `utente@host` a destra
-  della sua prima riga, a meno che il comando arrivi fin lì. I titoli del riquadro e
+  della sua [riga di intestazione](#riga-di-intestazione), o della sua prima riga senza
+  di essa, a meno che il comando arrivi fin lì. I titoli del riquadro e
   della scheda diventano `utente@host:cartella`, a meno che un programma imposti il
   proprio titolo.
 - **Senza blocchi**: con un'altra shell (sh, ash, nushell...), senza `base64`, o quando
@@ -104,6 +106,28 @@ inferiore della sua card.
 
 I programmi a schermo intero (`vim`, `htop`, `less`...) funzionano come al solito; il
 loro schermo non è diviso in blocchi.
+
+## Riga di intestazione
+
+Sopra il comando, ogni blocco che ne esegue o ne ha eseguito uno ha una riga di
+intestazione. Un prompt vuoto e una riga abbandonata con `Ctrl+C` non ce l'hanno.
+
+| Elemento         | Mostrato                                                         |
+|------------------|------------------------------------------------------------------|
+| Codice di uscita | Quando il comando è fallito, come `✗ 1`, a sinistra              |
+| Durata           | Quando è durato 1 s o più, come `42 s` o `2 min 13 s`            |
+
+La freccia di compressione, l'icona e il nome del [segnalibro](#segnalibri) e
+l'[host](#sessioni-ssh) di un blocco remoto sono a destra di questa riga. Quando la
+finestra è troppo stretta, la durata viene omessa e il codice di uscita resta. Un blocco
+più alto della finestra tiene in vista la riga di intestazione e il comando mentre il
+suo output scorre.
+
+Ogni elemento ha un interruttore nella sezione **Blocchi** della
+[scheda delle impostazioni](configuration.md#scheda-delle-impostazioni), e nella
+[sezione `[blocks]`](configuration.md#blocks) della configurazione. Con entrambi
+disattivati, la riga di intestazione scompare, e la freccia, il segnalibro e l'host sono
+sulla prima riga del comando.
 
 ## Selezionare un blocco
 

@@ -185,6 +185,7 @@ settings-section = { $section ->
     [font] Carattere
     [window] Finestra
     [scrollback] Cronologia
+    [blocks] Blocchi
     [cursor] Cursore
     [effects] Effetti
     [selection] Selezione
@@ -228,6 +229,8 @@ settings-field = { $field ->
     [on-close] Alla chiusura di una finestra
     [remote-control] Consenti il controllo remoto
     [scrollback-lines] Righe conservate
+    [blocks-show-duration] Durata
+    [blocks-show-exit-code] Codice di uscita
     [cursor-shape] Forma
     [cursor-blinking] Lampeggio
     [effects-cursor] Effetto del cursore
@@ -312,6 +315,8 @@ settings-field-hint = { $field ->
     [on-close] Cosa fa la chiusura di una finestra ai programmi ancora in esecuzione. Predefinito: chiedi.
     [remote-control] Il comando graphene ctl può elencare finestre, schede e riquadri. Predefinito: attivo.
     [scrollback-lines] Righe di cronologia tenute da ogni riquadro. Predefinito: { $default }.
+    [blocks-show-duration] Durata del comando nell'intestazione del blocco, da 1 s. Predefinito: sì.
+    [blocks-show-exit-code] Codice di uscita di un comando fallito nell'intestazione. Predefinito: sì.
     [cursor-shape] Forma del cursore; i programmi possono cambiarla. Predefinito: blocco.
     [cursor-blinking] Fa lampeggiare il cursore; i programmi possono cambiarlo. Predefinito: disattivo.
     [effects-cursor] Anima il cursore del testo. Predefinito: disattivato.

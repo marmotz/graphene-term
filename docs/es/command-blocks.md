@@ -13,6 +13,7 @@ Los atajos de la aplicación que cita esta página son los de Linux. En macOS us
 - [Integración con el shell](#integración-con-el-shell)
 - [Sesiones SSH](#sesiones-ssh)
 - [Bloques](#bloques)
+- [Línea de cabecera](#línea-de-cabecera)
 - [Seleccionar un bloque](#seleccionar-un-bloque)
 - [Copiar un comando o su salida](#copiar-un-comando-o-su-salida)
 - [Plegado](#plegado)
@@ -55,7 +56,8 @@ host. Un `ssh` iniciado desde el host también conserva la integración.
 - **En el host**: el shell de inicio de sesión debe ser zsh, bash o fish, y `base64`
   debe estar disponible. El shell se inicia como shell de inicio de sesión.
 - **Etiqueta del host**: un bloque ejecutado en un host muestra `usuario@host` a la
-  derecha de su primera línea, salvo que el comando llegue hasta allí. Los títulos del
+  derecha de su [línea de cabecera](#línea-de-cabecera), o de su primera línea sin
+  ella, salvo que el comando llegue hasta allí. Los títulos del
   panel y de la pestaña pasan a ser `usuario@host:directorio`, salvo que un programa
   ponga su propio título.
 - **Sin bloques**: con otro shell (sh, ash, nushell...), sin `base64`, o cuando no se
@@ -104,6 +106,28 @@ inferior de su tarjeta.
 
 Los programas a pantalla completa (`vim`, `htop`, `less`...) funcionan como de
 costumbre; su pantalla no se divide en bloques.
+
+## Línea de cabecera
+
+Encima del comando, cada bloque que ejecuta o ha ejecutado uno tiene una línea de
+cabecera. Un prompt vacío y una línea abandonada con `Ctrl+C` no la tienen.
+
+| Elemento         | Se muestra                                                       |
+|------------------|------------------------------------------------------------------|
+| Código de salida | Cuando el comando ha fallado, como `✗ 1`, a la izquierda         |
+| Duración         | Cuando ha durado 1 s o más, como `42 s` o `2 min 13 s`           |
+
+El galón de plegado, el icono y el nombre del [marcador](#marcadores) y el
+[host](#sesiones-ssh) de un bloque remoto están a la derecha de esta línea. Cuando la
+ventana es demasiado estrecha, se omite la duración y queda el código de salida. Un
+bloque más alto que la ventana mantiene a la vista su línea de cabecera y su comando
+mientras se desplaza su salida.
+
+Cada elemento tiene un interruptor en la sección **Bloques** de la
+[pestaña de ajustes](configuration.md#pestaña-de-ajustes), y en la
+[sección `[blocks]`](configuration.md#blocks) de la configuración. Con los dos
+desactivados, la línea de cabecera desaparece, y el galón, el marcador y el host están
+en la primera línea del comando.
 
 ## Seleccionar un bloque
 

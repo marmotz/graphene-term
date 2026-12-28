@@ -184,6 +184,7 @@ settings-section = { $section ->
     [font] Police
     [window] Fenêtre
     [scrollback] Historique
+    [blocks] Blocs
     [cursor] Curseur
     [effects] Effets
     [selection] Sélection
@@ -228,6 +229,8 @@ settings-field = { $field ->
     [on-close] À la fermeture d'une fenêtre
     [remote-control] Autoriser le pilotage
     [scrollback-lines] Lignes conservées
+    [blocks-show-duration] Durée
+    [blocks-show-exit-code] Code de retour
     [cursor-shape] Forme
     [cursor-blinking] Clignotement
     [effects-cursor] Effet du curseur
@@ -312,6 +315,8 @@ settings-field-hint = { $field ->
     [on-close] Ce que la fermeture d'une fenêtre fait des programmes encore lancés. Par défaut : demander.
     [remote-control] La commande graphene ctl peut lister les fenêtres, onglets et panneaux. Par défaut : activé.
     [scrollback-lines] Lignes d'historique gardées par chaque panneau. Par défaut : { $default }.
+    [blocks-show-duration] Durée d'exécution dans l'en-tête du bloc, dès 1 s. Par défaut : activé.
+    [blocks-show-exit-code] Code de retour d'une commande en échec dans l'en-tête. Par défaut : activé.
     [cursor-shape] Forme du curseur ; les programmes peuvent la changer. Par défaut : bloc.
     [cursor-blinking] Fait clignoter le curseur ; les programmes peuvent le changer. Par défaut : désactivé.
     [effects-cursor] Anime le curseur du texte. Par défaut : désactivé.
