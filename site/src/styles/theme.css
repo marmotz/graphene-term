@@ -1,7 +1,8 @@
 /*
- * The colors of the site are those of the built-in themes of the application:
- * themes/graphene-night.toml (dark) and themes/graphene-day.toml (light).
- * test/theme.test.mjs checks that each value comes from the theme.
+ * The surfaces and texts of the site have the colors of the built-in themes of the
+ * application: themes/graphene-night.toml (dark) and themes/graphene-day.toml (light).
+ * The accent is the site's own cyan to azure gradient, `--brand` to `--brand-2`, used by
+ * the presentation pages and by the guide. test/theme.test.mjs checks both.
  */
 :root,
 ::backdrop {
@@ -14,15 +15,16 @@
   --sl-color-gray-6: #1c1f26;
   --sl-color-black: #14161b;
 
-  --sl-color-accent-low: #2e3440;
-  --sl-color-accent: #82aaff;
-  --sl-color-accent-high: #8ecaff;
+  --brand: #22d3ee;
+  --brand-2: #3b82f6;
+
+  --sl-color-accent-low: color-mix(in srgb, var(--brand-2) 25%, var(--sl-color-black));
+  --sl-color-accent: var(--brand-2);
+  --sl-color-accent-high: var(--brand);
+  --sl-color-text-invert: var(--sl-color-black);
 
   --sl-color-bg-nav: #0f1115;
   --sl-color-bg-sidebar: #0f1115;
-
-  --brand: #82aaff;
-  --brand-2: #5fd7d7;
 }
 
 :root[data-theme='light'],
@@ -37,14 +39,24 @@
   --sl-color-gray-7: #ffffff;
   --sl-color-black: #f6f7f9;
 
-  --sl-color-accent-low: #e3e9f5;
-  --sl-color-accent: #3d6fd9;
-  --sl-color-accent-high: #2f6fd0;
-  --sl-color-text-accent: #2f6fd0;
+  --brand: #0891b2;
+  --brand-2: #1d4ed8;
+
+  --sl-color-accent-low: color-mix(in srgb, var(--brand) 14%, var(--sl-color-black));
+  --sl-color-accent: var(--brand-2);
+  /* The darker of the two: the cyan is too pale for a text on a light background. */
+  --sl-color-accent-high: var(--brand-2);
+  --sl-color-text-accent: var(--brand-2);
+  --sl-color-text-invert: #ffffff;
 
   --sl-color-bg-nav: #e8eaee;
   --sl-color-bg-sidebar: #e8eaee;
+}
 
-  --brand: #2f6fd0;
-  --brand-2: #1f8a8a;
+/* The titles of the guide carry the gradient of the presentation pages. */
+:root[data-has-sidebar] h1#_top {
+  width: fit-content;
+  background: linear-gradient(95deg, var(--brand), var(--brand-2));
+  background-clip: text;
+  color: transparent;
 }
