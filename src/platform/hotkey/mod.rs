@@ -46,8 +46,10 @@ pub enum HotkeyError {
     /// The shortcut does not parse.
     Invalid(ValueError),
     /// The Wayland desktop has no global shortcuts portal.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     NoPortal(String),
     /// The desktop, or its user, did not grant the shortcut.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     Refused(String),
     /// Any other failure, described by the system.
     Failed(String),

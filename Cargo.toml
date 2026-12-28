@@ -49,7 +49,6 @@ zbus = "6.3.0"
 regex = "1.13"
 regex-syntax = "0.8.11"
 futures-util = { version = "0.3.34", default-features = false }
-futures-channel = "0.3.34"
 egui = { version = "0.37.0", features = ["default_fonts"] }
 egui-winit = { version = "0.37.0", default-features = false, features = ["clipboard"] }
 egui-wgpu = { version = "0.37.0", default-features = false }
@@ -78,6 +77,7 @@ objc2-user-notifications = { version = "0.3.2", default-features = false, featur
 security-framework = "3.7.0"
 
 [target.'cfg(target_os = "linux")'.dependencies]
+futures-channel = "0.3.34"
 arboard = { version = "3.7.0", default-features = false, features = ["wayland-data-control"] }
 egui-winit = { version = "0.37.0", default-features = false, features = ["wayland", "x11"] }
 secret-service = { version = "6.0.0", features = ["crypto-rust"] }
