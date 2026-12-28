@@ -78,6 +78,8 @@ lista las ventanas, actúan sobre la pestaña activa. Ninguna tiene atajo por de
 También puedes arrastrar una pestaña de la barra y soltarla fuera de la ventana: obtiene su
 propia ventana. La barra de título cuenta como fuera. Soltarla sobre otra ventana abre también una
 nueva: para unirla a una ventana existente, usa **Mover pestaña**.
+En X11, una silueta
+translúcida de la nueva ventana sigue al puntero mientras soltar allí abriría una.
 
 La pestaña conserva sus divisiones, el historial, los bloques de comandos, los pliegues y los
 marcadores, y la ventana que la recibe la muestra y pasa al frente, cuando el sistema lo

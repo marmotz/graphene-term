@@ -256,6 +256,9 @@ struct Session {
     closed: ClosedStack,
     /// Mouse gesture in progress.
     drag: Option<Drag>,
+    /// Outline of the new window while a tab is dragged out of this one.
+    #[cfg(target_os = "linux")]
+    drag_ghost: Option<crate::platform::x11_window::DragGhost>,
     /// Box open over the window, taking the keyboard and the mouse.
     overlay: Option<Overlay>,
     palette: Palette,

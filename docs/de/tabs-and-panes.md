@@ -81,6 +81,8 @@ Sie können einen Tab auch aus der Leiste ziehen und außerhalb des Fensters los
 bekommt ein eigenes Fenster. Die Titelleiste zählt als außerhalb. Wird er über einem anderen
 Fenster losgelassen, öffnet sich ebenfalls ein neues: Um ihn einem vorhandenen Fenster
 hinzuzufügen, verwenden Sie **Tab verschieben**.
+Unter X11 folgt dem Zeiger ein
+durchscheinender Umriss des neuen Fensters, solange das Loslassen dort eines öffnen würde.
 
 Der Tab behält seine Teilungen, den Verlauf, die Befehlsblöcke, die Einklappungen und die
 Lesezeichen, und das Fenster, das ihn übernimmt, zeigt ihn an und kommt in den Vordergrund,

@@ -602,6 +602,8 @@ impl App {
             renderer,
             workspace,
             drag: None,
+            #[cfg(target_os = "linux")]
+            drag_ghost: None,
             overlay: None,
             palette: self.palette.clone(),
             appearances: Appearances::new(

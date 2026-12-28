@@ -79,6 +79,8 @@ Vous pouvez aussi faire glisser un onglet de la barre et le relâcher hors de la
 obtient sa propre fenêtre. La barre de titre compte comme extérieure. Le relâcher au-dessus d'une
 autre fenêtre en ouvre aussi une nouvelle : pour rejoindre une fenêtre existante, utilisez
 **Déplacer l'onglet**.
+Sous X11, l'ombre de la
+nouvelle fenêtre suit le pointeur tant que relâcher à cet endroit en ouvrirait une.
 
 L'onglet garde ses découpages, son historique, ses blocs de commandes, ses plis et ses
 signets, et la fenêtre qui le reçoit l'affiche et passe au premier plan, là où le système le

@@ -16,8 +16,10 @@ use wgpu::rwh::{HasWindowHandle, RawWindowHandle};
 use winit::window::Window;
 use x11rb::connection::Connection;
 use x11rb::protocol::xproto::{
-    Atom, AtomEnum, ConnectionExt, InputFocus, PropMode, Window as XWindow,
+    Atom, AtomEnum, ConfigureWindowAux, ConnectionExt, CreateWindowAux, InputFocus, PropMode,
+    StackMode, Window as XWindow, WindowClass,
 };
+use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
 
 use crate::quick_terminal::{self, PixelRect, Strut};
@@ -69,6 +71,89 @@ fn focus_on(connection: &impl Connection, window: u32) -> anyhow::Result<()> {
         .set_input_focus(InputFocus::PARENT, window, x11rb::CURRENT_TIME)?
         .check()?;
     Ok(())
+}
+
+/// Opacity of the [`DragGhost`].
+const GHOST_OPACITY: f32 = 0.35;
+
+/// Position and size of the [`DragGhost`] of a window of size `window` with the cursor at
+/// `pointer`, on the root window: half the window, hanging under the cursor.
+fn ghost_rect((x, y): (i32, i32), (width, height): (u32, u32)) -> (i32, i32, u32, u32) {
+    let (width, height) = ((width / 2).max(1), (height / 2).max(1));
+    let left = x - i32::try_from(width / 4).unwrap_or(0);
+    (left, y - 12, width, height)
+}
+
+/// The outline of the window a tab dragged out would open: a translucent rectangle
+/// following the cursor, that the window manager neither decorates nor focuses. It is
+/// gone once dropped, along with its connection.
+pub struct DragGhost {
+    connection: RustConnection,
+    root: XWindow,
+    id: XWindow,
+    size: (u32, u32),
+}
+
+impl DragGhost {
+    /// The ghost of `window`, filled with `color` (`0xRRGGBB`), shown by
+    /// [`DragGhost::follow`]. `Ok(None)` means `window` is not an X11 window.
+    pub fn new(window: &Window, color: u32) -> anyhow::Result<Option<Self>> {
+        if window_id(window)?.is_none() {
+            return Ok(None);
+        }
+        let size = window.inner_size();
+        let (connection, screen) = x11rb::connect(None)?;
+        let root = connection.setup().roots[screen].root;
+        let id = connection.generate_id()?;
+        let (_, _, width, height) = ghost_rect((0, 0), (size.width, size.height));
+        connection.create_window(
+            x11rb::COPY_DEPTH_FROM_PARENT,
+            id,
+            root,
+            0,
+            0,
+            u16::try_from(width).unwrap_or(u16::MAX),
+            u16::try_from(height).unwrap_or(u16::MAX),
+            0,
+            WindowClass::INPUT_OUTPUT,
+            x11rb::COPY_FROM_PARENT,
+            &CreateWindowAux::new()
+                .background_pixel(color)
+                .override_redirect(1),
+        )?;
+        let opacity = connection
+            .intern_atom(false, b"_NET_WM_WINDOW_OPACITY")?
+            .reply()?
+            .atom;
+        connection.change_property32(
+            PropMode::REPLACE,
+            id,
+            opacity,
+            AtomEnum::CARDINAL,
+            &[(f64::from(GHOST_OPACITY) * f64::from(u32::MAX)) as u32],
+        )?;
+        Ok(Some(Self {
+            connection,
+            root,
+            id,
+            size: (size.width, size.height),
+        }))
+    }
+
+    /// Shows the ghost under the cursor, above every window.
+    pub fn follow(&self) -> anyhow::Result<()> {
+        let pointer = self.connection.query_pointer(self.root)?.reply()?;
+        let cursor = (pointer.root_x.into(), pointer.root_y.into());
+        let (x, y, _, _) = ghost_rect(cursor, self.size);
+        let place = ConfigureWindowAux::new()
+            .x(x)
+            .y(y)
+            .stack_mode(StackMode::ABOVE);
+        self.connection.configure_window(self.id, &place)?;
+        self.connection.map_window(self.id)?;
+        self.connection.flush()?;
+        Ok(())
+    }
 }
 
 /// Position of the mouse cursor on the X11 root window, in physical pixels.

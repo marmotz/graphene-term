@@ -544,10 +544,7 @@ impl Session {
     /// Releases the dragged tab `index`: out of the window it gets a window of its own,
     /// when it can leave this one, else it takes its slot in the bar.
     fn drop_tab(&mut self, index: usize, grab_offset: f32, event_loop: &ActiveEventLoop) {
-        if outside_window(self.mouse_position, self.window.inner_size())
-            && self.workspace.tabs().len() > 1
-            && self.tab_can_leave(index)
-        {
+        if self.leaves_on_release(index) {
             self.move_tab_away(index, None, event_loop);
             return;
         }
@@ -555,6 +552,41 @@ impl Session {
         let (x, y) = self.mouse_pixel();
         let to = bar.dragged(index, bar.along(x, y) - grab_offset);
         self.workspace.move_tab(index, to);
+    }
+
+    /// Whether releasing the dragged tab `index` here gives it a window of its own.
+    fn leaves_on_release(&mut self, index: usize) -> bool {
+        outside_window(self.mouse_position, self.window.inner_size())
+            && self.workspace.tabs().len() > 1
+            && self.tab_can_leave(index)
+    }
+
+    /// Shows the outline of the new window while releasing the dragged tab would open
+    /// one, and removes it otherwise. X11 only: Wayland does not let a window be placed.
+    #[cfg(target_os = "linux")]
+    pub(super) fn sync_drag_ghost(&mut self) {
+        let leaving = match self.drag {
+            Some(Drag::Tab { index, .. }) => self.leaves_on_release(index),
+            _ => false,
+        };
+        if !leaving {
+            self.drag_ghost = None;
+            return;
+        }
+        if self.drag_ghost.is_none() {
+            let accent = self.palette.ui.palette_match;
+            let color = u32::from_be_bytes([0, accent.r, accent.g, accent.b]);
+            self.drag_ghost = crate::platform::x11_window::DragGhost::new(&self.window, color)
+                .unwrap_or_else(|error| {
+                    log::debug!("cannot outline the new window: {error:#}");
+                    None
+                });
+        }
+        if let Some(ghost) = &self.drag_ghost
+            && let Err(error) = ghost.follow()
+        {
+            log::debug!("cannot move the outline of the new window: {error:#}");
+        }
     }
 
     pub(super) fn cursor_moved(&mut self, position: PhysicalPosition<f64>) {

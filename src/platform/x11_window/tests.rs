@@ -230,3 +230,9 @@ fn preset_states_writes(states: &[&str]) {
     connection.destroy_window(window).unwrap();
     connection.flush().unwrap();
 }
+
+#[test]
+fn the_drag_ghost_is_half_the_window_and_hangs_under_the_cursor() {
+    assert_eq!(ghost_rect((1000, 50), (800, 600)), (900, 38, 400, 300));
+    assert_eq!(ghost_rect((0, 0), (1, 1)), (0, -12, 1, 1));
+}

@@ -79,6 +79,8 @@ scorciatoia predefinita.
 Puoi anche trascinare una scheda dalla barra e rilasciarla fuori dalla finestra: ottiene una
 finestra tutta sua. La barra del titolo conta come esterno. Anche rilasciarla sopra un'altra
 finestra ne apre una nuova: per unirla a una finestra esistente, usa **Sposta scheda**.
+Su X11, una sagoma
+traslucida della nuova finestra segue il puntatore finché il rilascio in quel punto ne aprirebbe una.
 
 La scheda conserva le sue divisioni, la cronologia, i blocchi di comandi, le parti ripiegate e
 i segnalibri, e la finestra che la riceve la mostra e passa in primo piano, dove il sistema lo
