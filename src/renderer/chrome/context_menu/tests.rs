@@ -132,6 +132,55 @@ fn the_block_menu_marks_and_the_running_command_has_nothing_else() {
     ));
 }
 
+#[test]
+fn the_menu_of_the_header_bar_button_only_acts_on_its_block() {
+    let mut ctx = context();
+    ctx.block = Some(BlockState {
+        target: BlockTarget::One(BlockId(9)),
+        command_copyable: true,
+        output_copyable: true,
+        folded: false,
+        exportable: true,
+        finished: true,
+        bookmarkable: true,
+        bookmarked: false,
+        clicked: BlockId(9),
+        nameable: true,
+        structured: None,
+    });
+    ctx.assistant = Some(AssistantState {
+        clicked: Some(BlockId(9)),
+        fix: true,
+    });
+    ctx.quick = true;
+    let keys = Keybindings::default();
+    let items = block_menu(&ctx, &keys, Lang::EnUs);
+    let pane = pane_menu(&ctx, &keys, Lang::EnUs);
+
+    assert_eq!(items.first(), pane.first());
+    assert!(items.len() < pane.len());
+    assert_eq!(items[..], pane[..items.len()]);
+    assert_ne!(items.last(), Some(&Item::Separator));
+    for item in &items {
+        assert!(
+            matches!(
+                item,
+                Item::Separator
+                    | Item::Entry {
+                        command: Command::BlockCopy(..)
+                            | Command::BlockExport(..)
+                            | Command::BlockFold(..)
+                            | Command::BlockBookmark(..)
+                            | Command::BlockNameBookmark(..)
+                            | Command::Assistant(..),
+                        ..
+                    }
+            ),
+            "{item:?}"
+        );
+    }
+}
+
 fn labels(items: &[Item]) -> Vec<String> {
     items
         .iter()

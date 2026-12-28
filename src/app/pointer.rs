@@ -278,7 +278,7 @@ impl Session {
             BarButton::Menu => {
                 if let Some(anchor) = pane.bar_button_anchor(row, button) {
                     let hit = Hit::Button { row, block, button };
-                    self.open_pane_menu_at(pane_id, hit, anchor);
+                    self.open_block_menu_at(pane_id, hit, anchor);
                 }
                 return;
             }

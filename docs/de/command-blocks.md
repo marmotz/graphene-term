@@ -132,7 +132,7 @@ Schaltflächen, jede mit einem Tooltip:
 |-------------------------------------|-------------------------------------------------|
 | **Befehl des Blocks kopieren**      | Kopiert den Befehl dieses Blocks                |
 | **Ausgabe des Blocks kopieren**     | Kopiert die Ausgabe dieses Blocks; fehlt, solange der Befehl läuft, und bei einem Befehl ohne Ausgabe |
-| **Blockmenü** (`⋯`)                 | Öffnet unter der Schaltfläche das Kontextmenü des Blocks |
+| **Blockmenü** (`⋯`)                 | Öffnet unter der Schaltfläche nur die Aktionen dieses Blocks; der Rechtsklick bietet auch die des Bereichs |
 
 Die Kopier-Schaltflächen nehmen nur diesen Block, was auch immer ausgewählt ist.
 

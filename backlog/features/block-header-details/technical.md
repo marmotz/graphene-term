@@ -82,8 +82,8 @@ Nouveau signal `ESC ] 6973 ; <token> ; time ; <secondes Unix> ST`, envoyé avant
   ([pointer.rs](../../../src/app/pointer.rs), l. 275-282), `card_for_hit` et le pointeur.
 - Copie : texte de `block_actions::text` (`Part::Command`, `Part::Output`) du bloc visé,
   quelle que soit la sélection. Commande en cours : pas de « copier la sortie ».
-- « ... » : le menu contextuel du bloc, ancré sous le bouton
-  ([overlays.rs](../../../src/app/overlays.rs), l. 541).
+- « ... » : les seules actions du bloc (`context_menu::block_menu`), ancrées sous le
+  bouton ; le clic droit garde aussi celles du panneau.
 
 ## Configuration et réglages
 

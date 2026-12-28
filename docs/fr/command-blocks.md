@@ -131,7 +131,7 @@ ligne, chacun nommé par une infobulle :
 |-------------------------------------|---------------------------------------------------|
 | **Copier la commande du bloc**      | Copie la commande de ce bloc                      |
 | **Copier la sortie du bloc**        | Copie la sortie de ce bloc ; absent pendant l'exécution, et pour une commande sans sortie |
-| **Menu du bloc** (`⋯`)              | Ouvre sous le bouton le menu du clic droit sur le bloc |
+| **Menu du bloc** (`⋯`)              | Ouvre sous le bouton les seules actions de ce bloc ; le clic droit propose aussi celles du panneau |
 
 Les boutons de copie prennent ce bloc seul, quelle que soit la sélection.
 

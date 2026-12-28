@@ -127,7 +127,7 @@ named by a tooltip:
 |---------------------------|-------------------------------------------------------------|
 | **Copy block command**    | Copies the command of this block                            |
 | **Copy block output**     | Copies the output of this block; not shown while the command runs, nor for a command without output |
-| **Block menu** (`⋯`)      | Opens the menu of a right click on the block, under the button |
+| **Block menu** (`⋯`)      | Opens the actions of this block alone under the button; a right click also offers those of the pane |
 
 The copy buttons take this block alone, whatever is selected.
 

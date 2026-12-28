@@ -131,7 +131,7 @@ pulsanti, ciascuno con il suo suggerimento:
 |-----------------------------------|------------------------------------------------------|
 | **Copia il comando del blocco**   | Copia il comando di questo blocco                    |
 | **Copia l'output del blocco**     | Copia l'output di questo blocco; assente mentre il comando è in esecuzione, e per un comando senza output |
-| **Menu del blocco** (`⋯`)         | Apre sotto il pulsante il menu del clic destro sul blocco |
+| **Menu del blocco** (`⋯`)         | Apre sotto il pulsante solo le azioni di questo blocco; il clic destro propone anche quelle del pannello |
 
 I pulsanti di copia prendono solo questo blocco, qualunque sia la selezione.
 

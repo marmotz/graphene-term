@@ -16,7 +16,7 @@ use crate::easter_eggs;
 use crate::easter_eggs::art::ArtLayout;
 use crate::easter_eggs::secrets::{self, Secret};
 use crate::i18n::{self, ConfigMsg, Lang, Msg};
-use crate::input::keybindings::{Command as KeyCommand, Launch};
+use crate::input::keybindings::{Command as KeyCommand, Keybindings, Launch};
 use crate::input::mouse;
 use crate::platform::clipboard;
 use crate::platform::opener;
@@ -457,12 +457,23 @@ impl Session {
     /// Opens a pane menu at the pointer, retaining the pane's text selection.
     pub(super) fn open_pane_menu(&mut self, pane_id: PaneId, hit: Hit) {
         let pointer = self.mouse_pixel();
-        self.open_pane_menu_at(pane_id, hit, pointer);
+        self.open_menu_of(pane_id, hit, pointer, context_menu::pane_menu);
     }
 
-    /// Opens a pane menu at the window pixel `anchor`, as [`Self::open_pane_menu`] does
-    /// at the pointer.
-    pub(super) fn open_pane_menu_at(&mut self, pane_id: PaneId, hit: Hit, anchor: (f32, f32)) {
+    /// Opens the menu of the block of `hit` at the window pixel `anchor`: its actions
+    /// alone, not those of the pane.
+    pub(super) fn open_block_menu_at(&mut self, pane_id: PaneId, hit: Hit, anchor: (f32, f32)) {
+        self.open_menu_of(pane_id, hit, anchor, context_menu::block_menu);
+    }
+
+    /// Opens at `anchor` the menu `build` makes of what `hit` targets in the pane.
+    fn open_menu_of(
+        &mut self,
+        pane_id: PaneId,
+        hit: Hit,
+        anchor: (f32, f32),
+        build: fn(&MenuContext<'_>, &Keybindings, Lang) -> Vec<context_menu::Item>,
+    ) {
         let tab_index = self
             .workspace
             .tab_of(pane_id)
@@ -506,7 +517,7 @@ impl Session {
                 theme_rows,
                 quick: self.quick,
             };
-            context_menu::pane_menu(&context, &self.keybindings, self.lang)
+            build(&context, &self.keybindings, self.lang)
         };
         self.open_menu_at(items, anchor);
     }

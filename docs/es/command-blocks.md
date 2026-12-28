@@ -131,7 +131,7 @@ línea, cada uno con su descripción emergente:
 |-----------------------------------|------------------------------------------------------|
 | **Copiar el comando del bloque**  | Copia el comando de este bloque                      |
 | **Copiar la salida del bloque**   | Copia la salida de este bloque; no aparece mientras el comando se ejecuta, ni con un comando sin salida |
-| **Menú del bloque** (`⋯`)         | Abre bajo el botón el menú del clic derecho sobre el bloque |
+| **Menú del bloque** (`⋯`)         | Abre bajo el botón solo las acciones de este bloque; el clic derecho ofrece además las del panel |
 
 Los botones de copia toman solo este bloque, sea cual sea la selección.
 
