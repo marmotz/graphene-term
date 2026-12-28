@@ -240,3 +240,16 @@ fn a_failure_of_the_current_session_stays_until_the_hotkey_changes() {
     assert_eq!(hotkey.set(""), Ok(()));
     assert_eq!(hotkey.set(""), Ok(()));
 }
+
+/// Only the portal builds them, but they are reported on every platform.
+#[test]
+fn the_portal_errors_name_the_shortcut() {
+    assert_eq!(
+        HotkeyError::NoPortal("Ctrl+`".into()).detail(),
+        ConfigMsg::HotkeyNoPortal("Ctrl+`".into())
+    );
+    assert_eq!(
+        HotkeyError::Refused("Ctrl+`".into()).detail(),
+        ConfigMsg::HotkeyRefused("Ctrl+`".into())
+    );
+}
