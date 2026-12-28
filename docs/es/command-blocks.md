@@ -115,7 +115,7 @@ cabecera. Un prompt vacío y una línea abandonada con `Ctrl+C` no la tienen.
 | Elemento         | Se muestra                                                       |
 |------------------|------------------------------------------------------------------|
 | Código de salida | Cuando el comando ha fallado, como `✗ 1`, a la izquierda         |
-| Duración         | Cuando ha durado 1 s o más, como `42 s` o `2 min 13 s`           |
+| Duración         | Cuando ha durado 1 s o más, como `42 s` o `2 min 13 s`; avanza mientras el comando se ejecuta |
 | Hora de inicio   | Cuándo empezó el comando, tras la duración, como `14:32`, con la fecha si no fue hoy |
 
 El galón de plegado, el icono y el nombre del [marcador](#marcadores) y el
@@ -126,7 +126,7 @@ de cabecera y su comando mientras se desplaza su salida.
 
 La hora de inicio la da el shell, así que sigue ahí cuando se recupera una ventana; en un
 host remoto sigue el reloj de ese host. Sin ella (Bash anterior a 4.2), Graphene usa su
-propio reloj.
+propio reloj, y un comando que sigue en ejecución en una ventana recuperada no muestra duración.
 
 Cada elemento tiene un interruptor en la sección **Bloques** de la
 [pestaña de ajustes](configuration.md#pestaña-de-ajustes), y en la

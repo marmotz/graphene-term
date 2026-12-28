@@ -18,6 +18,7 @@ pub mod run;
 pub mod shell_integration;
 pub mod signals;
 pub mod ssh;
+pub mod stopwatch;
 pub mod structured;
 pub mod triggers;
 pub mod view;
@@ -41,11 +42,12 @@ use crate::terminal::progress::Progress;
 use crate::timeline::bookmarks::Bookmark;
 use crate::timeline::signals::{Chunk, EnvName, Notice, Origin, Signal};
 use crate::timeline::ssh::{Level, Link, SshEvent};
+use crate::timeline::stopwatch::Stopwatch;
 use crate::timeline::structured::copy::{self, Extract, Job, ViewMenu};
 use crate::timeline::structured::live::LiveScan;
 use crate::timeline::structured::{Detection, Format, Structured, StructuredView};
 use crate::timeline::triggers::{TriggerId, Triggers};
-use crate::timeline::view::RowSource;
+use crate::timeline::view::{RowSource, ViewRow};
 
 /// Identifier of a command block, increasing with time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -421,6 +423,24 @@ impl Timeline {
                 Some(block) => !matches!(block.status, Status::Empty | Status::Cancelled),
                 None => id == self.current.id && self.current.phase == Phase::Running,
             }
+    }
+
+    /// The live duration of the running command, when `rows` show its header bar with
+    /// the duration on. Its `time` signal or Graphene's clock, read at `wall`, counts
+    /// for a command which started during a replay.
+    pub fn stopwatch(&self, rows: &[ViewRow], now: Instant, wall: SystemTime) -> Option<Stopwatch> {
+        let current = &self.current;
+        let bar = RowSource::Bar(current.id);
+        if !self.bar.show_duration
+            || current.phase != Phase::Running
+            || !rows.iter().any(|row| row.source == bar)
+        {
+            return None;
+        }
+        let elapsed = current
+            .measured(now)
+            .or_else(|| wall.duration_since(current.started_at?).ok())?;
+        Some(Stopwatch::new(elapsed, now))
     }
 
     /// The `PATH`, `VISUAL` and `EDITOR` of the local shell.

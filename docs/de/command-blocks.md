@@ -116,7 +116,7 @@ Eine leere Eingabezeile und eine mit `Ctrl+C` verworfene Befehlszeile haben kein
 | Element   | Angezeigt                                                           |
 |-----------|---------------------------------------------------------------------|
 | Exit-Code | Wenn der Befehl fehlgeschlagen ist, als `✗ 1`, links                |
-| Dauer     | Wenn er 1 s oder länger lief, etwa `42 s` oder `2 min 13 s`         |
+| Dauer     | Wenn er 1 s oder länger lief, etwa `42 s` oder `2 min 13 s`; sie zählt hoch, solange der Befehl läuft |
 | Startzeit | Wann der Befehl gestartet wurde, nach der Dauer, etwa `14:32`, mit Datum, wenn es nicht heute war |
 
 Der Einklapp-Pfeil, Symbol und Name des [Lesezeichens](#lesezeichen) und der
@@ -127,7 +127,7 @@ im Blick, während seine Ausgabe blättert.
 
 Die Startzeit liefert die Shell, sie bleibt also erhalten, wenn ein Fenster zurückgeholt
 wird; auf einem entfernten Host folgt sie dessen Uhr. Ohne sie (Bash älter als 4.2)
-verwendet Graphene die eigene Uhr.
+verwendet Graphene die eigene Uhr, und ein in einem zurückgeholten Fenster noch laufender Befehl zeigt keine Laufzeit.
 
 Jedes Element hat einen Schalter im Abschnitt **Blöcke** des
 [Einstellungs-Tabs](configuration.md#einstellungs-tab) und im

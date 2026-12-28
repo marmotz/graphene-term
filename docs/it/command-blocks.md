@@ -115,7 +115,7 @@ intestazione. Un prompt vuoto e una riga abbandonata con `Ctrl+C` non ce l'hanno
 | Elemento         | Mostrato                                                         |
 |------------------|------------------------------------------------------------------|
 | Codice di uscita | Quando il comando è fallito, come `✗ 1`, a sinistra              |
-| Durata           | Quando è durato 1 s o più, come `42 s` o `2 min 13 s`            |
+| Durata           | Quando è durato 1 s o più, come `42 s` o `2 min 13 s`; avanza mentre il comando è in esecuzione |
 | Ora di avvio     | Quando è stato avviato il comando, dopo la durata, come `14:32`, con la data se non è oggi |
 
 La freccia di compressione, l'icona e il nome del [segnalibro](#segnalibri) e
@@ -126,7 +126,7 @@ e il comando mentre il suo output scorre.
 
 L'ora di avvio è fornita dalla shell, quindi resta quando si riprende una finestra; su un
 host remoto segue l'orologio di quell'host. Senza di essa (Bash precedente alla 4.2),
-Graphene usa il proprio orologio.
+Graphene usa il proprio orologio, e un comando ancora in esecuzione in una finestra ripresa non mostra la durata.
 
 Ogni elemento ha un interruttore nella sezione **Blocchi** della
 [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni), e nella

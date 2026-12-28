@@ -418,6 +418,30 @@ impl Session {
         self.midnight
     }
 
+    /// Requests a redraw when the live duration of a header bar on screen reaches its
+    /// next second. Returns when the one after is due, `None` while no such bar is
+    /// shown.
+    pub(super) fn stopwatch_tick(&mut self, now: Instant) -> Option<Instant> {
+        // Nothing to refresh behind the settings tab or in a hidden window.
+        if self.settings_shown() || self.window.is_visible() == Some(false) {
+            return None;
+        }
+        let shown = self.workspace.active_tab()?;
+        let mut due = false;
+        let mut deadline = None;
+        for (id, pane) in self.workspace.panes() {
+            let Some(watch) = pane.stopwatch.get().filter(|_| shown.shows(id)) else {
+                continue;
+            };
+            due |= watch.is_due(now);
+            deadline = earliest(deadline, Some(watch.next_second(now)));
+        }
+        if due {
+            self.window.request_redraw();
+        }
+        deadline
+    }
+
     /// Requests a redraw while the honeycomb is shown, and once more when it ends to
     /// clear it. Returns when its next frame is due, `None` when it is not shown.
     pub(super) fn honeycomb_tick(&mut self, now: Instant) -> Option<Instant> {

@@ -1155,6 +1155,7 @@ impl ApplicationHandler<UserEvent> for App {
         let deadline = self.session.as_mut().and_then(|session| {
             let deadline = earliest(session.auto_scroll(now), session.animate(now));
             let deadline = earliest(deadline, session.blink(now));
+            let deadline = earliest(deadline, session.stopwatch_tick(now));
             let deadline = earliest(deadline, session.fold_animate(now));
             let deadline = earliest(deadline, session.progress_tick(now));
             session.sync_taskbar();

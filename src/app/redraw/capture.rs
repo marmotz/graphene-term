@@ -3,7 +3,7 @@
 
 use std::ops::RangeInclusive;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant, SystemTime};
 
 use alacritty_terminal::index::Point;
 use alacritty_terminal::term::Term;
@@ -17,9 +17,10 @@ use crate::renderer::{UiFont, graphics};
 use crate::search::pane_search::SearchState;
 use crate::terminal::EventProxy;
 use crate::terminal::PaneId;
-use crate::terminal::pane::{self, Pane};
+use crate::terminal::pane::{self, Hold, Pane};
 use crate::terminal::progress::{self, ProgressView};
 use crate::theme::palette::Palette;
+use crate::timeline::stopwatch::Stopwatch;
 use crate::timeline::triggers::highlights;
 use crate::timeline::view::{RowSource, ViewRow};
 use crate::timeline::{BlockId, Timeline};
@@ -59,6 +60,9 @@ pub(in crate::app) struct FrameKey {
     triggers: u64,
     /// What the header bars show.
     bar: BlocksConfig,
+    /// How long the running command has been running, in whole seconds, while its
+    /// header bar shows it.
+    elapsed: Option<Duration>,
     /// The day the start times of the header bars are seen: one of yesterday gains its
     /// date. `None` while they are not shown.
     today: Option<LocalDate>,
@@ -200,8 +204,11 @@ impl Session {
             hints: Some(mode.revision()),
             triggers: 0,
             bar: BlocksConfig::default(),
+            elapsed: None,
             today: None,
         };
+        // The frozen screen keeps the duration it had.
+        pane.stopwatch.set(None);
         self.frames.update(id, Some(key), || {
             let mut frame = mode.base.clone();
             frame.with_hints(&mode.rows, &mode.view(), &palette.ui);
@@ -254,6 +261,11 @@ impl Session {
             .appearances
             .of_layers(&pane.rule_profiles, pane.profile.as_deref())
             .palette;
+        // The command of an ended program no longer runs.
+        let stopwatch = timeline
+            .stopwatch(&rows, now, SystemTime::now())
+            .filter(|_| !matches!(pane.hold, Hold::Waiting));
+        pane.stopwatch.set(stopwatch);
         let key = FrameKey {
             revision: self.workspace.revision(id),
             rows,
@@ -292,6 +304,7 @@ impl Session {
             hints: None,
             triggers: timeline.triggers_generation(),
             bar: timeline.bar(),
+            elapsed: stopwatch.map(Stopwatch::reading),
             today: timeline
                 .bar()
                 .show_start_time
@@ -331,6 +344,9 @@ fn live_frame(
     frame.highlight_triggers(rows, &found, palette);
     if let Some((view, thickness)) = key.progress {
         frame.show_progress(view, thickness);
+    }
+    if let Some(elapsed) = key.elapsed {
+        frame::show_elapsed(&mut frame.cards, rows, timeline.current().id, elapsed);
     }
     if let Some(block) = key.hovered {
         frame::offer_bookmark(&mut frame.cards, timeline, rows, block);

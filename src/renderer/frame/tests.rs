@@ -1684,3 +1684,21 @@ fn the_header_bar_answers_clicks_on_the_chevron_and_the_bookmark_name() {
     assert_eq!(bookmark_name_under(live, timeline, &rows, 0, 25), Some(id));
     assert_eq!(bookmark_name_under(live, timeline, &rows, 0, 24), None);
 }
+
+#[test]
+fn the_header_bar_of_the_running_command_takes_its_live_duration() {
+    let mut session = failed_command(3, BARS);
+    session.feed(&format!("sleep\r\n{}", start("sleep")));
+    let rows = view_rows(&session);
+    let id = session.timeline.current().id;
+    let (_, mut cards) = marks(&session.term, &session.timeline, &rows);
+    let finished = cards[0].bar;
+    let running = |cards: &[Card]| cards[1].bar.expect("a bar").duration;
+    assert_eq!(running(&cards), None);
+    // Under a second, nothing yet.
+    show_elapsed(&mut cards, &rows, id, Duration::ZERO);
+    assert_eq!(running(&cards), None);
+    show_elapsed(&mut cards, &rows, id, Duration::from_secs(1));
+    assert_eq!(running(&cards), Some(Duration::from_secs(1)));
+    assert_eq!(cards[0].bar, finished);
+}

@@ -111,7 +111,7 @@ prompt and a command line abandoned with `Ctrl+C` have none.
 | Element   | Shown                                                              |
 |-----------|--------------------------------------------------------------------|
 | Exit code | When the command failed, as `✗ 1`, at the left                      |
-| Duration  | When it ran for 1 s or more, such as `42 s` or `2 min 13 s`         |
+| Duration  | When it ran for 1 s or more, such as `42 s` or `2 min 13 s`; it counts up while the command runs |
 | Start time | When the command started, after the duration, such as `14:32` (`2:32 PM` in US English), with the date when it was before today |
 
 The fold chevron, the [bookmark](#bookmarks) icon and name, and the
@@ -122,7 +122,7 @@ while its output scrolls.
 
 The shell gives the start time, so it is still there when a window is taken back; on a
 remote host it follows the clock of that host. Without it (Bash older than 4.2), Graphene
-uses its own clock.
+uses its own clock, and a command still running in a window taken back shows no duration.
 
 Each element has a switch in the **Blocks** section of the
 [settings tab](configuration.md#settings-tab), also in the

@@ -115,7 +115,7 @@ d'en-tête. Une invite vide et une ligne abandonnée avec `Ctrl+C` n'en ont pas.
 | Élément        | Affiché                                                            |
 |----------------|--------------------------------------------------------------------|
 | Code de retour | Quand la commande a échoué, sous la forme `✗ 1`, à gauche          |
-| Durée          | Quand elle a duré 1 s ou plus, comme `42 s` ou `2 min 13 s`        |
+| Durée          | Quand elle a duré 1 s ou plus, comme `42 s` ou `2 min 13 s` ; elle avance pendant l'exécution |
 | Heure de lancement | Quand la commande a été lancée, après la durée, comme `14:32`, avec la date si ce n'est pas aujourd'hui |
 
 Le chevron de repli, l'icône et le nom du [signet](#signets), et l'[hôte](#sessions-ssh)
@@ -126,7 +126,7 @@ sortie défile.
 
 C'est le shell qui donne l'heure de lancement : elle reste donc affichée quand une
 fenêtre est reprise ; sur un hôte distant, elle suit l'horloge de cet hôte. Sans elle
-(Bash antérieur à 4.2), Graphene utilise sa propre horloge.
+(Bash antérieur à 4.2), Graphene utilise sa propre horloge, et une commande encore en cours dans une fenêtre reprise n'affiche pas de durée.
 
 Chaque élément a un interrupteur dans la section **Blocs** de
 l'[onglet des réglages](configuration.md#onglet-des-paramètres), et dans la

@@ -54,6 +54,7 @@ use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::bookmarks::BookmarkedBlock;
 use crate::timeline::export;
 use crate::timeline::fold_animation::FoldAnimations;
+use crate::timeline::stopwatch::Stopwatch;
 use crate::timeline::structured::Detection;
 use crate::timeline::structured::StructuredView;
 use crate::timeline::structured::copy::{Extract, Job, Scope, ViewMenu};
@@ -191,6 +192,8 @@ pub struct Pane {
     pub trigger_generation: Cell<u64>,
     /// What the timeline was last told to show in the header bars.
     pub bar: Cell<BlocksConfig>,
+    /// The live duration shown by the last frame, `None` without one.
+    pub stopwatch: Cell<Option<Stopwatch>>,
 }
 
 impl ProgressSource for Pane {
@@ -276,6 +279,7 @@ impl Pane {
             sent_keys: SentKeys::default(),
             trigger_generation: Cell::new(0),
             bar: Cell::default(),
+            stopwatch: Cell::default(),
         }
     }
 

@@ -328,7 +328,7 @@ const SHOWN_DURATION: Duration = Duration::from_secs(1);
 pub struct HeaderBar {
     /// Exit code of a failed command.
     pub exit_code: Option<i32>,
-    /// How long the command ran, one second or more.
+    /// How long the command ran, or has been running, one second or more.
     pub duration: Option<Duration>,
     /// When the command started.
     pub start: Option<StartTime>,
@@ -1241,8 +1241,20 @@ pub fn assistant_buttons<T>(
         .collect()
 }
 
-/// What the header bar of block `id` shows: the elements turned on. The running command
-/// has only its start time.
+/// Writes on the header bar of the running command, block `id`, how long it has been
+/// running, from one second.
+pub fn show_elapsed(cards: &mut [Card], view: &[ViewRow], id: BlockId, elapsed: Duration) {
+    for card in cards {
+        if view[card.rows.start].block == Some(id)
+            && let Some(bar) = &mut card.bar
+        {
+            bar.duration = Some(elapsed).filter(|elapsed| *elapsed >= SHOWN_DURATION);
+        }
+    }
+}
+
+/// What the header bar of block `id` shows: the elements turned on. The duration of the
+/// running command is written later, see [`show_elapsed`].
 fn header_bar(timeline: &Timeline, id: BlockId) -> HeaderBar {
     let shown = timeline.bar();
     let block = timeline.block(id);

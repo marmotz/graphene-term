@@ -42,7 +42,7 @@
 # lines = 10000
 
 # [blocks]
-## How long a command ran, from 1 s, in the header line of its block (true or false).
+## How long a command ran, or has been running, from 1 s, in the header line of its block (true or false).
 # show_duration = true
 ## The exit code of a failed command (true or false).
 # show_exit_code = true

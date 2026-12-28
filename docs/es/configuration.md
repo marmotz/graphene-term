@@ -276,7 +276,7 @@ Esta es la lista completa. Los valores mostrados son los de por defecto.
 
 | Ajuste           | Por defecto | Valores                                                     |
 |------------------|-------------|-------------------------------------------------------------|
-| `show_duration`  | `true`      | `true` o `false`. Muestra cuánto duró un comando, desde 1 s, en la [línea de cabecera](command-blocks.md#línea-de-cabecera) de su bloque. |
+| `show_duration`  | `true`      | `true` o `false`. Muestra cuánto duró o cuánto lleva un comando, desde 1 s, en la [línea de cabecera](command-blocks.md#línea-de-cabecera) de su bloque. |
 | `show_exit_code` | `true`      | `true` o `false`. Muestra allí el código de salida de un comando fallido. |
 | `show_start_time` | `true`      | `true` o `false`. Muestra allí cuándo empezó un comando, con la fecha si no fue hoy. Con los tres desactivados, los bloques no tienen línea de cabecera. |
 

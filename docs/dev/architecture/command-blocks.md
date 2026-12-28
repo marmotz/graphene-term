@@ -25,6 +25,11 @@ Part of the [architecture](../architecture.md).
   Graphene takes its own clock, except for a replayed `start`. The header bar converts it
   to local time when the frame is built (`clock::local_datetime`) and leaves the date out
   for today: the day is part of `FrameKey`, and the midnight tick redraws.
+- While a command runs, the header bar counts its duration (`Timeline::stopwatch`): from
+  the `start` signal, else from `started_at` for a command started during a replay. It is
+  read at each capture of the pane (`Pane::stopwatch`, `FrameKey::elapsed` in whole
+  seconds), and the event loop wakes at its next second (`Session::stopwatch_tick`), only
+  while such a bar is on screen with the duration on.
 - A finished block keeps how long its command ran (`Block::duration`). The shell sends
   `duration;<ms>` just before `end` (zsh and Bash 5 from `EPOCHREALTIME`, fish from
   `CMD_DURATION`); an invalid value is ignored. Without it, the time between `start` and
