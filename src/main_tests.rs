@@ -30,6 +30,7 @@ fn run(program: Program) -> Command {
         layout: None,
         control: None,
         new_window: None,
+        follow_pointer: None,
     }
 }
 
@@ -106,6 +107,7 @@ fn help_after_execute_belongs_to_the_program() {
             layout: None,
             control: None,
             new_window: None,
+            follow_pointer: None,
         })
     );
 }
@@ -196,6 +198,7 @@ fn attach_takes_back_a_detached_window_and_stays_out_of_the_help() {
             layout: None,
             control: None,
             new_window: None,
+            follow_pointer: None,
         })
     );
     for option in HIDDEN_VALUED {
@@ -271,6 +274,7 @@ fn quick_runs_the_quick_terminal_optionally_hidden() {
             layout: None,
             control: None,
             new_window: None,
+            follow_pointer: None,
         })
     );
 }
@@ -288,6 +292,7 @@ fn no_argument_runs_the_shell() {
             layout: None,
             control: None,
             new_window: None,
+            follow_pointer: None,
         })
     );
 }
@@ -305,6 +310,7 @@ fn execute_takes_the_program_and_its_arguments() {
             layout: None,
             control: None,
             new_window: None,
+            follow_pointer: None,
         })
     );
 }
@@ -354,6 +360,7 @@ fn options_after_execute_hold_belong_to_the_program() {
             layout: None,
             control: None,
             new_window: None,
+            follow_pointer: None,
         })
     );
 }
@@ -390,6 +397,7 @@ fn options_after_execute_belong_to_the_program() {
             layout: None,
             control: None,
             new_window: None,
+            follow_pointer: None,
         })
     );
 }
@@ -422,6 +430,7 @@ fn grid_options_set_the_window_size_in_cells() {
             layout: None,
             control: None,
             new_window: None,
+            follow_pointer: None,
         })
     );
     assert_eq!(
@@ -438,6 +447,7 @@ fn grid_options_set_the_window_size_in_cells() {
             layout: None,
             control: None,
             new_window: None,
+            follow_pointer: None,
         })
     );
 }
@@ -455,6 +465,7 @@ fn no_restore_keeps_the_window_out_of_the_session() {
             layout: None,
             control: None,
             new_window: None,
+            follow_pointer: None,
         })
     );
     // After `-e`, it belongs to the program.
@@ -469,6 +480,7 @@ fn no_restore_keeps_the_window_out_of_the_session() {
             layout: None,
             control: None,
             new_window: None,
+            follow_pointer: None,
         })
     );
 }
@@ -513,6 +525,7 @@ fn restore_session_reopens_a_handed_over_window() {
             layout: None,
             control: None,
             new_window: None,
+            follow_pointer: None,
         })
     );
     assert!(command(&args(&["--restore-session"])).is_err());
@@ -529,6 +542,7 @@ fn restore_session_reopens_a_handed_over_window() {
             layout: None,
             control: None,
             new_window: None,
+            follow_pointer: None,
         })
     );
 }
@@ -560,6 +574,7 @@ fn grid_options_after_execute_belong_to_the_program() {
             layout: None,
             control: None,
             new_window: None,
+            follow_pointer: None,
         })
     );
 }
@@ -631,6 +646,7 @@ fn restart_launches_normally_when_no_server_runs() {
             layout: None,
             control: None,
             new_window: None,
+            follow_pointer: None,
         }))
     );
 }
@@ -683,4 +699,13 @@ fn new_window_reads_its_folder() {
     // Internal options.
     assert!(!HELP.contains("--new-window"));
     assert!(!HELP.contains("--cwd"));
+}
+
+#[test]
+fn follow_pointer_reads_the_size_of_the_dragged_window() {
+    let options = |value: &str| vec!["--follow-pointer".to_owned(), value.to_owned()];
+    assert_eq!(follow_pointer(&[]), Ok(None));
+    assert_eq!(follow_pointer(&options("800x600")), Ok(Some((800, 600))));
+    assert!(follow_pointer(&options("800")).is_err());
+    assert!(follow_pointer(&options("x600")).is_err());
 }

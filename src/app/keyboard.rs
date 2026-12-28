@@ -90,7 +90,7 @@ impl Session {
             Action::MoveTabLeft => self.change_tab(|workspace| workspace.move_active_tab(-1)),
             Action::MoveTabRight => self.change_tab(|workspace| workspace.move_active_tab(1)),
             Action::MoveTabToNewWindow => {
-                self.move_tab_away(self.workspace.active_index(), None, event_loop);
+                self.move_tab_away(self.workspace.active_index(), None, None, event_loop);
             }
             Action::MoveTabToWindow => self.open_move_list(),
             Action::GoToTab(number) => {

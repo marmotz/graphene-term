@@ -38,3 +38,13 @@ fn the_layout_is_sent_when_it_changed_at_most_every_interval() {
     assert_eq!(sync.changed("a".into()), None);
     assert_eq!(sync.changed("b".into()).as_deref(), Some("b"));
 }
+
+#[test]
+fn the_window_of_a_dragged_tab_is_told_its_size_and_to_follow_the_cursor() {
+    let args = |follow| attached_window_args(crate::mux::protocol::WindowId(4), follow);
+    assert_eq!(args(None), ["--attach", "4"]);
+    assert_eq!(
+        args(Some((800, 600))),
+        ["--attach", "4", "--follow-pointer", "800x600"]
+    );
+}

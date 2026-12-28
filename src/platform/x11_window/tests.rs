@@ -232,7 +232,7 @@ fn preset_states_writes(states: &[&str]) {
 }
 
 #[test]
-fn the_drag_ghost_is_half_the_window_and_hangs_under_the_cursor() {
-    assert_eq!(ghost_rect((1000, 50), (800, 600)), (900, 38, 400, 300));
-    assert_eq!(ghost_rect((0, 0), (1, 1)), (0, -12, 1, 1));
+fn a_followed_window_is_held_by_its_title_bar_a_quarter_along() {
+    assert_eq!(held_position((1000, 50), 800), (800, 38));
+    assert_eq!(held_position((0, 0), 1), (0, -12));
 }

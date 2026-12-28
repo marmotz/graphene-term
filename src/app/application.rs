@@ -98,6 +98,8 @@ pub struct LaunchOptions {
     pub layout: Option<String>,
     pub control: Option<ControlLaunch>,
     pub new_window: Option<NewWindow>,
+    /// Size of the window of a dragged tab, which the cursor takes (`--follow-pointer`).
+    pub follow_pointer: Option<(u32, u32)>,
 }
 
 /// The program run by the first pane instead of the shell (`-e`, `-E`).
@@ -198,6 +200,9 @@ pub(super) fn earliest(a: Option<Instant>, b: Option<Instant>) -> Option<Instant
 }
 
 pub struct App {
+    /// Size of the window of a dragged tab, which the cursor takes once shown.
+    #[cfg_attr(not(target_os = "linux"), expect(dead_code, reason = "X11 only"))]
+    follow_pointer: Option<(u32, u32)>,
     /// Target of the Quit entry of the application menu, which holds it weakly.
     #[cfg(target_os = "macos")]
     quit_menu: Option<objc2::rc::Retained<crate::platform::app_menu::QuitTarget>>,
@@ -404,6 +409,12 @@ impl App {
                 perf::mark("window shown");
             }
         }
+        #[cfg(target_os = "linux")]
+        if self.follow_pointer.is_some()
+            && let Err(error) = crate::platform::x11_window::follow_pointer(&session.window)
+        {
+            log::warn!("cannot hold the new window by the cursor: {error:#}");
+        }
         self.run_opening(&mut session, by_ctl)?;
         Ok(session)
     }
@@ -460,6 +471,11 @@ impl App {
             )
         }) {
             attributes = attributes.with_position(PhysicalPosition::new(x, y));
+        }
+        if let Some((width, height)) = self.follow_pointer {
+            attributes = attributes
+                .with_inner_size(winit::dpi::PhysicalSize::new(width, height))
+                .with_maximized(false);
         }
         if quick {
             // Created at its place, hidden until a command shows it: the shell is
@@ -602,8 +618,6 @@ impl App {
             renderer,
             workspace,
             drag: None,
-            #[cfg(target_os = "linux")]
-            drag_ghost: None,
             overlay: None,
             palette: self.palette.clone(),
             appearances: Appearances::new(
@@ -1483,7 +1497,9 @@ impl App {
             },
             WindowEvent::Ime(ime) => session.ime_event(ime),
             WindowEvent::MouseWheel { delta, .. } => session.mouse_wheel(delta),
-            WindowEvent::CursorMoved { position, .. } => session.cursor_moved(position),
+            WindowEvent::CursorMoved { position, .. } => {
+                session.cursor_moved(position, event_loop);
+            }
             WindowEvent::CursorLeft { .. } => session.cursor_left(),
             WindowEvent::MouseInput { state, button, .. } => {
                 session.mouse_input(state, button, event_loop);
@@ -1558,6 +1574,7 @@ pub fn run(options: LaunchOptions) -> anyhow::Result<()> {
         layout,
         control,
         new_window,
+        follow_pointer,
     } = options;
     installed::remember();
     let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
@@ -1573,6 +1590,7 @@ pub fn run(options: LaunchOptions) -> anyhow::Result<()> {
             layout,
             control,
             new_window,
+            follow_pointer,
         },
     )?;
     if let Some(plan) = ended.restart {
@@ -1608,6 +1626,9 @@ struct Restore {
     /// `--new-window`: a new window asked from another one. Nothing is taken back nor
     /// reopened then.
     new_window: Option<NewWindow>,
+    /// `--follow-pointer`: the size of the window the cursor takes, see
+    /// [`LaunchOptions::follow_pointer`].
+    follow_pointer: Option<(u32, u32)>,
 }
 
 impl Restore {
@@ -1715,6 +1736,7 @@ pub fn run_quick(
             layout: None,
             control: None,
             new_window: None,
+            follow_pointer: None,
         },
     );
     // The process that takes the place of this one needs the lock.
@@ -1808,7 +1830,7 @@ fn connect_to_detached(
         return Some((None, None));
     }
     let connected = Host::connect_attaching(restore.attach, |window| {
-        if let Err(error) = spawn_attached_window(window) {
+        if let Err(error) = spawn_attached_window(window, None) {
             log::warn!("cannot reopen the detached window {}: {error}", window.0);
         }
     });
@@ -1953,6 +1975,7 @@ fn build_app(
         appearance_watched: false,
         first_program,
         control,
+        follow_pointer: None,
         grid,
         mode,
         exit_code: 0,
@@ -2002,6 +2025,7 @@ fn run_app(
         launch,
         session,
     );
+    app.follow_pointer = restore.follow_pointer;
     if let Some(first) = app.watch_appearance()
         && let Ok(appearance) = first.recv_timeout(APPEARANCE_STARTUP_WAIT)
     {

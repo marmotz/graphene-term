@@ -55,8 +55,6 @@ impl Session {
     /// then the pane title bars, the dividers, the active pane border and the tab bar, then the banner, then
     /// the open dialog or command palette.
     pub(super) fn redraw(&mut self) {
-        #[cfg(target_os = "linux")]
-        self.sync_drag_ghost();
         let start = Instant::now();
         if let Some(due) = self.renderer.frame_due(start) {
             self.redraw_at = Some(due);

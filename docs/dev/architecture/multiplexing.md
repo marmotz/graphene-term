@@ -230,9 +230,13 @@ its panes, then replays their journals to the window that takes them. No program
   in the window, or a server too old. The source takes the tab out of its workspace without
   recording it in the closed stack, and ends when it was its only one. The target, told by
   `UserEvent::Offered`, lays the new panes out before `Merge`, then sends their sizes again:
-  the server ignores those of panes the window does not own yet. A tab dragged and released
-  out of the window surface goes to a new window (`app::pointer`): the pointer is reported
-  there while the button is held, and nothing is dropped onto another window.
+  the server ignores those of panes the window does not own yet. A tab dragged out of the
+  window surface goes to a new window (`app::pointer`). On Wayland and macOS this happens on
+  release. On X11 it happens as soon as the tab leaves, and the window manager drags the
+  window, so it sizes, places and snaps it: the only tab of a window drags that window; else
+  the source releases its pointer grab (a `_NET_WM_MOVERESIZE` started then cancelled, the
+  only way winit offers) and the new process, started with `--follow-pointer <size>`, asks
+  for the move once shown (`platform::x11_window`). Nothing is dropped onto another window.
 
 ## Remote panes
 

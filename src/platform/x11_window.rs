@@ -16,10 +16,9 @@ use wgpu::rwh::{HasWindowHandle, RawWindowHandle};
 use winit::window::Window;
 use x11rb::connection::Connection;
 use x11rb::protocol::xproto::{
-    Atom, AtomEnum, ConfigureWindowAux, ConnectionExt, CreateWindowAux, InputFocus, PropMode,
-    StackMode, Window as XWindow, WindowClass,
+    Atom, AtomEnum, ClientMessageEvent, ConnectionExt, EventMask, InputFocus, KeyButMask, PropMode,
+    Window as XWindow,
 };
-use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
 
 use crate::quick_terminal::{self, PixelRect, Strut};
@@ -73,87 +72,59 @@ fn focus_on(connection: &impl Connection, window: u32) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Opacity of the [`DragGhost`].
-const GHOST_OPACITY: f32 = 0.35;
+/// `_NET_WM_MOVERESIZE` direction that ends the move or resize in progress.
+const MOVERESIZE_CANCEL: u32 = 11;
 
-/// Position and size of the [`DragGhost`] of a window of size `window` with the cursor at
-/// `pointer`, on the root window: half the window, hanging under the cursor.
-fn ghost_rect((x, y): (i32, i32), (width, height): (u32, u32)) -> (i32, i32, u32, u32) {
-    let (width, height) = ((width / 2).max(1), (height / 2).max(1));
-    let left = x - i32::try_from(width / 4).unwrap_or(0);
-    (left, y - 12, width, height)
+/// Where to put a window of `width` pixels for the cursor at `pointer` to hold it by its
+/// title bar, a quarter of the way along.
+fn held_position((x, y): (i32, i32), width: u32) -> (i32, i32) {
+    (x - i32::try_from(width / 4).unwrap_or(0), y - 12)
 }
 
-/// The outline of the window a tab dragged out would open: a translucent rectangle
-/// following the cursor, that the window manager neither decorates nor focuses. It is
-/// gone once dropped, along with its connection.
-pub struct DragGhost {
-    connection: RustConnection,
-    root: XWindow,
-    id: XWindow,
-    size: (u32, u32),
+/// Hands the new `window` of a dragged tab to the window manager, which moves it with
+/// the cursor and places it where it is dropped, snapping included. Already dropped, it
+/// only goes to the cursor. Does nothing outside X11.
+pub fn follow_pointer(window: &Window) -> anyhow::Result<()> {
+    if window_id(window)?.is_none() {
+        return Ok(());
+    }
+    let (connection, screen) = x11rb::connect(None)?;
+    let root = connection.setup().roots[screen].root;
+    let pointer = connection.query_pointer(root)?.reply()?;
+    let cursor = (pointer.root_x.into(), pointer.root_y.into());
+    let (x, y) = held_position(cursor, window.inner_size().width);
+    window.set_outer_position(winit::dpi::PhysicalPosition::new(x, y));
+    if pointer.mask.contains(KeyButMask::BUTTON1) {
+        window.drag_window()?;
+    }
+    Ok(())
 }
 
-impl DragGhost {
-    /// The ghost of `window`, filled with `color` (`0xRRGGBB`), shown by
-    /// [`DragGhost::follow`]. `Ok(None)` means `window` is not an X11 window.
-    pub fn new(window: &Window, color: u32) -> anyhow::Result<Option<Self>> {
-        if window_id(window)?.is_none() {
-            return Ok(None);
-        }
-        let size = window.inner_size();
-        let (connection, screen) = x11rb::connect(None)?;
-        let root = connection.setup().roots[screen].root;
-        let id = connection.generate_id()?;
-        let (_, _, width, height) = ghost_rect((0, 0), (size.width, size.height));
-        connection.create_window(
-            x11rb::COPY_DEPTH_FROM_PARENT,
-            id,
-            root,
-            0,
-            0,
-            u16::try_from(width).unwrap_or(u16::MAX),
-            u16::try_from(height).unwrap_or(u16::MAX),
-            0,
-            WindowClass::INPUT_OUTPUT,
-            x11rb::COPY_FROM_PARENT,
-            &CreateWindowAux::new()
-                .background_pixel(color)
-                .override_redirect(1),
-        )?;
-        let opacity = connection
-            .intern_atom(false, b"_NET_WM_WINDOW_OPACITY")?
-            .reply()?
-            .atom;
-        connection.change_property32(
-            PropMode::REPLACE,
-            id,
-            opacity,
-            AtomEnum::CARDINAL,
-            &[(f64::from(GHOST_OPACITY) * f64::from(u32::MAX)) as u32],
-        )?;
-        Ok(Some(Self {
-            connection,
-            root,
-            id,
-            size: (size.width, size.height),
-        }))
-    }
-
-    /// Shows the ghost under the cursor, above every window.
-    pub fn follow(&self) -> anyhow::Result<()> {
-        let pointer = self.connection.query_pointer(self.root)?.reply()?;
-        let cursor = (pointer.root_x.into(), pointer.root_y.into());
-        let (x, y, _, _) = ghost_rect(cursor, self.size);
-        let place = ConfigureWindowAux::new()
-            .x(x)
-            .y(y)
-            .stack_mode(StackMode::ABOVE);
-        self.connection.configure_window(self.id, &place)?;
-        self.connection.map_window(self.id)?;
-        self.connection.flush()?;
-        Ok(())
-    }
+/// Takes the pointer away from `window`, whose button is held, for another window to
+/// follow it: only a window move releases the grab of winit, so one is started then
+/// cancelled, `window` staying where it is. `Ok(false)` means it is not an X11 window.
+pub fn release_pointer(window: &Window) -> anyhow::Result<bool> {
+    let Some(id) = window_id(window)? else {
+        return Ok(false);
+    };
+    let origin = window.outer_position()?;
+    window.drag_window()?;
+    let (connection, screen) = x11rb::connect(None)?;
+    let root = connection.setup().roots[screen].root;
+    let message = connection
+        .intern_atom(false, b"_NET_WM_MOVERESIZE")?
+        .reply()?
+        .atom;
+    let data = [0, 0, MOVERESIZE_CANCEL, 0, 1];
+    connection.send_event(
+        false,
+        root,
+        EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
+        ClientMessageEvent::new(32, id, message, data),
+    )?;
+    connection.flush()?;
+    window.set_outer_position(origin);
+    Ok(true)
 }
 
 /// Position of the mouse cursor on the X11 root window, in physical pixels.

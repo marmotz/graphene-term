@@ -138,11 +138,13 @@ impl Session {
     }
 
     /// Moves the tab `index` to the window `to`, else to a window of its own, its
-    /// programs running on. Moving the only tab closes this window, without asking.
+    /// programs running on; the window of its own takes the size `follow` and the cursor
+    /// when given. Moving the only tab closes this window, without asking.
     pub(super) fn move_tab_away(
         &mut self,
         index: usize,
         to: Option<ServerWindowId>,
+        follow: Option<(u32, u32)>,
         event_loop: &ActiveEventLoop,
     ) {
         if !self.tab_can_leave(index) || (to.is_none() && self.workspace.tabs().len() < 2) {
@@ -169,7 +171,7 @@ impl Session {
             Ok(window) => {
                 self.let_tab_go(&ids, event_loop);
                 if to.is_none()
-                    && let Err(error) = spawn_attached_window(window)
+                    && let Err(error) = spawn_attached_window(window, follow)
                 {
                     log::warn!("cannot open the window of the moved tab: {error}");
                     self.show_toast(ToastNotice::TabLeftDetached);

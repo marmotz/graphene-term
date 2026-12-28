@@ -106,8 +106,26 @@ impl LayoutSync {
 
 /// Starts `graphene --attach <window>`, the window that takes back the detached
 /// `window`, in a session of its own and without waiting for it.
-pub(super) fn spawn_attached_window(window: ServerWindowId) -> std::io::Result<()> {
-    spawn_window(&["--attach".into(), window.0.to_string().into()])
+pub(super) fn spawn_attached_window(
+    window: ServerWindowId,
+    follow: Option<(u32, u32)>,
+) -> std::io::Result<()> {
+    spawn_window(&attached_window_args(window, follow))
+}
+
+/// The arguments of [`spawn_attached_window`].
+fn attached_window_args(
+    window: ServerWindowId,
+    follow: Option<(u32, u32)>,
+) -> Vec<std::ffi::OsString> {
+    let mut args = vec!["--attach".into(), window.0.to_string().into()];
+    if let Some((width, height)) = follow {
+        args.extend([
+            "--follow-pointer".into(),
+            format!("{width}x{height}").into(),
+        ]);
+    }
+    args
 }
 
 impl App {

@@ -545,7 +545,7 @@ impl Session {
     /// when it can leave this one, else it takes its slot in the bar.
     fn drop_tab(&mut self, index: usize, grab_offset: f32, event_loop: &ActiveEventLoop) {
         if self.leaves_on_release(index) {
-            self.move_tab_away(index, None, event_loop);
+            self.move_tab_away(index, None, None, event_loop);
             return;
         }
         let mut bar = self.tab_bar();
@@ -561,35 +561,42 @@ impl Session {
             && self.tab_can_leave(index)
     }
 
-    /// Shows the outline of the new window while releasing the dragged tab would open
-    /// one, and removes it otherwise. X11 only: Wayland does not let a window be placed.
+    /// Once the dragged tab `index` is out of the window, lets the window manager drag
+    /// a window: this one for its only tab, else the new one the tab leaves for. `false`
+    /// when the drag goes on, which is always the case outside X11.
     #[cfg(target_os = "linux")]
-    pub(super) fn sync_drag_ghost(&mut self) {
-        let leaving = match self.drag {
-            Some(Drag::Tab { index, .. }) => self.leaves_on_release(index),
-            _ => false,
-        };
-        if !leaving {
-            self.drag_ghost = None;
-            return;
-        }
-        if self.drag_ghost.is_none() {
-            let accent = self.palette.ui.palette_match;
-            let color = u32::from_be_bytes([0, accent.r, accent.g, accent.b]);
-            self.drag_ghost = crate::platform::x11_window::DragGhost::new(&self.window, color)
-                .unwrap_or_else(|error| {
-                    log::debug!("cannot outline the new window: {error:#}");
-                    None
-                });
-        }
-        if let Some(ghost) = &self.drag_ghost
-            && let Err(error) = ghost.follow()
+    fn hand_drag_to_window_manager(&mut self, index: usize, event_loop: &ActiveEventLoop) -> bool {
+        use crate::platform::x11_window::{release_pointer, window_id};
+        if self.quick
+            || !outside_window(self.mouse_position, self.window.inner_size())
+            || !matches!(window_id(&self.window), Ok(Some(_)))
         {
-            log::debug!("cannot move the outline of the new window: {error:#}");
+            return false;
         }
+        if self.workspace.tabs().len() == 1 {
+            self.drag = None;
+            if let Err(error) = self.window.drag_window() {
+                log::warn!("cannot drag the window: {error}");
+            }
+            return true;
+        }
+        if !self.tab_can_leave(index) {
+            return false;
+        }
+        self.drag = None;
+        if let Err(error) = release_pointer(&self.window) {
+            log::warn!("cannot hand the dragged tab over: {error:#}");
+        }
+        let size = self.window.inner_size();
+        self.move_tab_away(index, None, Some((size.width, size.height)), event_loop);
+        true
     }
 
-    pub(super) fn cursor_moved(&mut self, position: PhysicalPosition<f64>) {
+    pub(super) fn cursor_moved(
+        &mut self,
+        position: PhysicalPosition<f64>,
+        event_loop: &ActiveEventLoop,
+    ) {
         self.mouse_position = position;
         let menu_layout = self.menu_layout();
         if let (Some(Overlay::Menu(menu)), Some(layout)) = (&mut self.overlay, menu_layout) {
@@ -612,7 +619,11 @@ impl Session {
             self.pane_drag_moved();
             return;
         }
-        if matches!(self.drag, Some(Drag::Tab { .. })) {
+        if let Some(Drag::Tab { index, .. }) = self.drag {
+            #[cfg(target_os = "linux")]
+            if self.hand_drag_to_window_manager(index, event_loop) {
+                self.update_pointer();
+            }
             self.window.request_redraw();
             return;
         }

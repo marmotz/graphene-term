@@ -606,7 +606,7 @@ impl Session {
                 }
             }
             MenuCommand::RenameTab(index) => self.open_rename_tab(index),
-            MenuCommand::MoveTab { tab, to } => self.move_tab_away(tab, to, event_loop),
+            MenuCommand::MoveTab { tab, to } => self.move_tab_away(tab, to, None, event_loop),
             MenuCommand::BlockCopy(target, part) => {
                 let text = self.workspace.active_pane().and_then(|pane| match target {
                     BlockTarget::Selection => pane.block_part_text(part),
@@ -781,7 +781,12 @@ impl Session {
             }
             Command::Tab(index) => self.change_tab(|workspace| workspace.select(index)),
             Command::MoveTab(window) => {
-                self.move_tab_away(self.workspace.active_index(), Some(window), event_loop);
+                self.move_tab_away(
+                    self.workspace.active_index(),
+                    Some(window),
+                    None,
+                    event_loop,
+                );
             }
             Command::Pane(id) => self.focus_pane(id),
             Command::Snippet(index) => {

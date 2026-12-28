@@ -72,8 +72,9 @@ default shortcut.
 You can also drag a tab along the bar and release it outside the window: it gets a window of
 its own. The title bar counts as outside. Releasing it over another window opens a new one too:
 to join an existing window, use **Move tab**.
-On X11, a translucent
-outline of the new window follows the pointer while releasing there would open one.
+On X11, the tab becomes a window as soon as it leaves this one: your desktop moves it with the
+pointer and places it where you drop it, snapping to the screen edges included. Dragging the only
+tab of a window this way moves the window.
 
 The tab keeps its splits, scrollback, command blocks, folds and bookmarks, and the window
 that takes it shows it and comes to the front, where the system allows it. Moving the only
