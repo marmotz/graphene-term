@@ -30,7 +30,7 @@ formats:
     text: "Cualquier Linux: el programa y su entrada de menú."
   dmg:
     name: "Imagen de disco"
-    text: "Arrastra Graphene a Aplicaciones."
+    text: "Arrastra Graphene a Aplicaciones. Homebrew también trae las actualizaciones: consulta los comandos de instalación."
   macosTarball:
     name: "Archivo de línea de comandos"
     text: "Solo el programa, para ejecutarlo desde un terminal o un script."

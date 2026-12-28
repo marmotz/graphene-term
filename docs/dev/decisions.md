@@ -1560,6 +1560,14 @@ zypper ignores `xml:base`; a `mirrorlist=` pointing to both addresses could work
 but it has not been tried on openSUSE, which therefore keeps the manual `.rpm` download
 rather than a documented repository that may not install.
 
+### Homebrew: a cask in the project's tap
+
+A cask installs the released `Graphene.app` from the `.dmg`, where a formula would build
+from the source and give no application. It lives in `marmotz/homebrew-tap`, published by
+the release workflow with a deploy key limited to that repository. The app is not
+notarized and Homebrew keeps the quarantine flag: the caveats say how to allow it, rather
+than removing the flag for the user.
+
 ## Mac shortcut symbols: a font embedded on macOS
 
 egui's proportional fonts lack `⌃`, `⌥`, `⇧` and the arrows (`⌘` alone is in its emoji

@@ -242,6 +242,33 @@ jobs:
     secrets:
       AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
 
+  # Publishes the Homebrew cask of the release in marmotz/homebrew-tap.
+  cask:
+    needs: [guard, publish]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the Homebrew tap SSH key
+        env:
+          HOMEBREW_TAP_SSH_KEY: ${{ secrets.HOMEBREW_TAP_SSH_KEY }}
+        run: |
+          if [[ -z "$HOMEBREW_TAP_SSH_KEY" ]]; then
+            echo "The HOMEBREW_TAP_SSH_KEY secret is missing: add the private deploy key of marmotz/homebrew-tap to the repository secrets." >&2
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Publish the cask
+        env:
+          HOMEBREW_TAP_SSH_KEY: ${{ secrets.HOMEBREW_TAP_SSH_KEY }}
+          TAG: ${{ needs.guard.outputs.release_tag }}
+        run: |
+          key="$RUNNER_TEMP/tap-key"
+          (umask 077 && printf '%s\n' "$HOMEBREW_TAP_SSH_KEY" > "$key")
+          trap 'rm -f "$key"' EXIT
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$GITHUB_WORKSPACE/packaging/homebrew/known_hosts"
+          scripts/publish-cask.sh "$TAG"
+
   pages:
     needs: [publish]
     uses: ./.github/workflows/pages.yml

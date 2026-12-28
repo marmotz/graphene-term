@@ -275,7 +275,8 @@ Linux packages exist for x86_64 and ARM64 computers.
 - **Fedora, RHEL**: the signed dnf repository (updates with the system), or the `.rpm`
 - **openSUSE**: `.rpm`
 - **Any Linux**: `.AppImage` or `.tar.gz`
-- **macOS** (Apple Silicon or Intel): `.dmg`, or `.tar.gz` for the command line
+- **macOS** (Apple Silicon or Intel): `brew install --cask marmotz/tap/graphene-term` (updates
+  with `brew upgrade`), `.dmg`, or `.tar.gz` for the command line
 
 Install commands, the macOS first launch and uninstalling are in the
 [installation guide](docs/en/installation.md).

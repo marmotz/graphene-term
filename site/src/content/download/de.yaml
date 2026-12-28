@@ -30,7 +30,7 @@ formats:
     text: "Jedes Linux: das Programm und sein Menüeintrag."
   dmg:
     name: "Disk-Image"
-    text: "Ziehen Sie Graphene in den Ordner „Programme“."
+    text: "Ziehen Sie Graphene in den Ordner „Programme“. Homebrew liefert auch die Aktualisierungen: siehe die Installationsbefehle."
   macosTarball:
     name: "Kommandozeilen-Archiv"
     text: "Nur das Programm, zum Start aus einem Terminal oder Skript."

@@ -30,7 +30,7 @@ formats:
     text: "Any Linux: the program and its desktop entry."
   dmg:
     name: "Disk image"
-    text: "Drag Graphene to Applications."
+    text: "Drag Graphene to Applications. With Homebrew, updates come too: see the install commands."
   macosTarball:
     name: "Command line archive"
     text: "The bare program, to run from a terminal or a script."

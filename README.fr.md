@@ -295,7 +295,8 @@ Les paquets Linux existent pour les ordinateurs x86_64 et ARM64.
 - **Fedora, RHEL** : le dépôt dnf signé (mises à jour avec le système), ou le `.rpm`
 - **openSUSE** : `.rpm`
 - **Toute distribution Linux** : `.AppImage` ou `.tar.gz`
-- **macOS** (Apple Silicon ou Intel) : `.dmg`, ou `.tar.gz` pour la ligne de commande
+- **macOS** (Apple Silicon ou Intel) : `brew install --cask marmotz/tap/graphene-term` (mises à
+  jour avec `brew upgrade`), `.dmg`, ou `.tar.gz` pour la ligne de commande
 
 Les commandes d'installation, le premier lancement sur macOS et la désinstallation sont
 dans le [guide d'installation](docs/fr/installation.md).

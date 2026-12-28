@@ -221,7 +221,7 @@ in `src/input/keybindings.rs`.
 - **Integration tests** in `tests/` run the built binary (`version.rs`,
   `config_prune_command.rs`) or the scripts of `scripts/` in a sandbox with stubbed
   external tools (`package_script.rs`, `macos_package_script.rs`,
-  `arch_package_script.rs`, `changeset_script.rs`), and check invariants of the release
+  `arch_package_script.rs`, `publish_cask_script.rs`, `changeset_script.rs`), and check invariants of the release
   and Pages workflows (`release_workflow.rs`), the pinning of the actions in every workflow
   (`workflow_actions.rs`) and the policy of the [dependency audit](#dependency-audit)
   (`dependency_audit.rs`). `test_layout.rs` checks where the unit tests are written.
@@ -463,7 +463,8 @@ The release description is the English section of the version in `changelog.toml
 `node scripts/changeset.mjs notes X.Y.Z`.
 
 Once the release is published, the `aur` job publishes the AUR package of that version
-(see [AUR](#aur)), and the `pages` job the [site](#deployment).
+(see [AUR](#aur)), the `cask` job the [Homebrew cask](#homebrew-cask), and the `pages` job
+the [site](#deployment).
 
 Assets:
 
@@ -584,6 +585,33 @@ where its tools are not installed.
 
 openSUSE has no repository: zypper ignores `xml:base`, and the `mirrorlist=` workaround
 has not been verified. Its users download the `.rpm` from the releases.
+
+### Homebrew cask
+
+The cask `graphene-term` lives in `Casks/graphene-term.rb` of the tap
+[`marmotz/homebrew-tap`](https://github.com/marmotz/homebrew-tap). It installs
+`Graphene.app` from the `.dmg` of the processor (`on_arm`, `on_intel`), links the
+`graphene` command, and tells in its caveats how to allow the unnotarized app.
+
+`scripts/publish-cask.sh <tag>` renders it from `packaging/homebrew/graphene-term.rb.in`,
+with the sums of the two `.dmg` read in the `SHA256SUMS` of the published release, clones
+the tap, then:
+
+| In the tap                        | Result                        |
+|-----------------------------------|-------------------------------|
+| No cask                           | publishes                     |
+| Same cask                         | succeeds, nothing to push     |
+| Same or older version, other cask | publishes                     |
+| Newer version                     | fails: the tap never goes back |
+
+Only `vX.Y.Z` tags are accepted. The `cask` job of `release.yml` runs it after `publish`,
+with the write deploy key of the tap (secret `HOMEBREW_TAP_SSH_KEY`) and GitHub's SSH host
+key, versioned in `packaging/homebrew/known_hosts` (Ed25519,
+`SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU`, as
+[GitHub publishes it](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints)).
+To publish it again after a failure, re-run the failed job. `GIT_SSH_COMMAND` carries the
+SSH options; `GRAPHENE_TAP_URL` and `GRAPHENE_DOWNLOAD_URL` replace the tap and the
+releases, which the tests use with local ones.
 
 ### AUR
 

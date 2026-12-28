@@ -208,6 +208,37 @@ fn the_aur_is_published_with_strict_host_key_checking() {
 }
 
 #[test]
+fn the_homebrew_cask_is_published_after_the_release() {
+    let workflow = workflow();
+    let cask = job_lines(&workflow, "cask");
+    assert!(
+        cask.contains(&"needs: [guard, publish]"),
+        "the cask reads the sums of the published release: {cask:?}"
+    );
+    let check = line_of(&cask, "- name: Check the Homebrew tap SSH key");
+    let publish = line_of(&cask, "scripts/publish-cask.sh \"$TAG\"");
+    assert!(check < publish);
+    line_of(&cask, "TAG: ${{ needs.guard.outputs.release_tag }}");
+}
+
+#[test]
+fn the_tap_is_published_with_strict_host_key_checking() {
+    let workflow = workflow();
+    let cask = job_lines(&workflow, "cask");
+    let ssh = cask
+        .iter()
+        .find(|line| line.starts_with("export GIT_SSH_COMMAND="))
+        .expect("cask must give publish-cask.sh its SSH command");
+    assert!(ssh.contains("-o StrictHostKeyChecking=yes"), "{ssh}");
+    assert!(ssh.contains("packaging/homebrew/known_hosts"), "{ssh}");
+    // Only the steps of this job see the deploy key of the tap.
+    let secret = "secrets.HOMEBREW_TAP_SSH_KEY";
+    let in_job = cask.iter().filter(|line| line.contains(secret)).count();
+    assert_eq!(in_job, 2);
+    assert_eq!(workflow.matches(secret).count(), in_job);
+}
+
+#[test]
 fn every_release_file_is_attested_before_the_release_is_published() {
     let workflow = workflow();
     let publish = job_lines(&workflow, "publish");

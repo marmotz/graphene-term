@@ -30,7 +30,7 @@ formats:
     text: "Tout Linux : le programme et son entrée de menu."
   dmg:
     name: "Image disque"
-    text: "Glissez Graphene dans Applications."
+    text: "Glissez Graphene dans Applications. Homebrew apporte aussi les mises à jour : voir les commandes d’installation."
   macosTarball:
     name: "Archive en ligne de commande"
     text: "Le programme seul, à lancer depuis un terminal ou un script."

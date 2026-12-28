@@ -11,6 +11,7 @@ Installez un paquet publié avec une version, ou compilez-le depuis les sources.
   - [Fedora, openSUSE, RHEL (.rpm)](#fedora-opensuse-rhel-rpm)
   - [AppImage](#appimage)
   - [Archive Linux (.tar.gz)](#archive-linux-targz)
+  - [macOS (Homebrew)](#macos-homebrew)
   - [macOS (.dmg)](#macos-dmg)
   - [Archive macOS (.tar.gz)](#archive-macos-targz)
   - [Vérifier un téléchargement](#vérifier-un-téléchargement)
@@ -143,6 +144,18 @@ install -Dm644 graphene.svg ~/.local/share/icons/hicolor/scalable/apps/graphene.
 
 `~/.local/bin` doit être dans votre `PATH` pour que l'entrée de menu trouve `graphene`.
 
+### macOS (Homebrew)
+
+Avec [Homebrew](https://brew.sh), installez le cask du tap du projet. Il choisit la version de votre Mac, Apple Silicon ou Intel :
+
+```bash
+brew install --cask marmotz/tap/graphene-term
+```
+
+Il place **Graphene.app** dans Applications et ajoute la commande `graphene`. Les nouvelles versions arrivent ensuite avec `brew upgrade`.
+
+L'application n'est pas notariée : macOS bloque donc son premier lancement, à nouveau après chaque mise à jour. Autorisez-la comme décrit pour le [.dmg](#macos-dmg).
+
 ### macOS (.dmg)
 
 1. Téléchargez le `.dmg` correspondant à votre Mac : `aarch64` pour Apple Silicon (M1
@@ -256,6 +269,7 @@ Pour travailler sur Graphene lui-même, voir le
 | `.rpm`          | `sudo dnf remove graphene-term` ou `sudo zypper remove graphene-term` |
 | AppImage        | supprimez le fichier                                            |
 | `.tar.gz`       | supprimez les fichiers copiés                                   |
+| Homebrew        | `brew uninstall --cask graphene-term`                           |
 | `.dmg`          | mettez **Graphene.app** à la corbeille                          |
 
 Vos paramètres restent dans le dossier de configuration (voir
