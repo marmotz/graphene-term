@@ -94,6 +94,38 @@ fn old_server(
 }
 
 #[test]
+fn a_server_that_cannot_move_panes_is_not_asked_to() {
+    let dir = fake_dir("moves");
+    let listener = std::os::unix::net::UnixListener::bind(socket_path(&dir)).unwrap();
+    let server = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        write_frame(
+            &mut stream,
+            &ServerMessage::Hello(Hello {
+                version: crate::VERSION.to_owned(),
+                handoff_format: MOVE_HANDOFF_FORMAT - 1,
+            })
+            .to_frame(),
+        )
+        .unwrap();
+        assert!(matches!(read_message(&mut stream), ClientMessage::Hello(_)));
+        read_message(&mut stream)
+    });
+    let connection = Connection::<Recorder>::open(&dir, &launcher()).unwrap();
+    assert!(!connection.can_move());
+    assert_eq!(connection.list_windows().unwrap(), Vec::new());
+    assert!(
+        connection
+            .move_panes(vec![ServerPaneId(1)], String::new(), None)
+            .is_err()
+    );
+    assert!(connection.merge(WindowId(1), &[ServerPaneId(1)]).is_err());
+    connection.detach();
+    assert_eq!(server.join().unwrap(), ClientMessage::Detach);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
 fn a_server_that_cannot_keep_ranges_is_not_told_any() {
     #[derive(Clone)]
     struct Nothing;

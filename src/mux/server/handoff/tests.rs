@@ -150,6 +150,12 @@ const FORMAT_3: &[u8] = include_bytes!(concat!(
     "/tests/fixtures/handoff/format-3.bin"
 ));
 
+/// Format 4 writes what format 3 does: only its number differs.
+const FORMAT_4: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/fixtures/handoff/format-4.bin"
+));
+
 #[test]
 fn a_state_reads_back_as_written() {
     let state = reference_3();
@@ -174,11 +180,16 @@ fn the_frozen_state_of_format_3_is_still_read() {
 }
 
 #[test]
-fn format_3_is_still_written_as_frozen() {
+fn the_frozen_state_of_format_4_is_still_read() {
+    assert_eq!(read(&mut &FORMAT_4[..]).unwrap(), reference_3());
+}
+
+#[test]
+fn format_4_is_still_written_as_frozen() {
     // A change of what this format writes needs a new format, and a reader for the
     // states that older binaries write.
-    assert_eq!(FORMAT, 3);
-    assert_eq!(encode(&reference_3()), FORMAT_3);
+    assert_eq!(FORMAT, 4);
+    assert_eq!(encode(&reference_3()), FORMAT_4);
 }
 
 #[test]

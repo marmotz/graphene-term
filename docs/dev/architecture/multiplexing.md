@@ -176,7 +176,8 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
   `Session::follow_server`); the listener stays open, so a window that connects during
   the handover waits in its backlog. If `exec` fails, the flags are set back, the
   connection of the window is closed and the server goes on.
-- **State** (format 3): `GRPHMUXH`, the format (`u32` LE), the length (`u64` LE) of a
+- **State** (format 4, written as format 3: the number also tells that panes can be
+  moved): `GRPHMUXH`, the format (`u32` LE), the length (`u64` LE) of a
   JSON header (descriptors of the listener and the lock, last pane and window ids, the
   windows with their panes and blob, each pane's master, pid, journal start, length and
   `truncated`, pending input length, `eof`, and since format 2 the protected ranges and
@@ -197,6 +198,33 @@ The first window that finds no server starts it (see [Remote panes](#remote-pane
   window when no pane is left). A pane whose descriptor is not open is dropped. A state
   that cannot be read stops the server, which closes every descriptor and hangs up the
   programs.
+
+### Moving panes between windows
+
+The programs belong to the server, so moving a tab only changes which server window owns
+its panes, then replays their journals to the window that takes them. No program stops.
+
+- **Capability**: `MOVE_HANDOFF_FORMAT` (4) in the `handoff_format` of the `Hello`, both
+  ways. A window never sends `MovePanes`, `Merge` or `ListWindows` to an older server
+  (which would drop the connection), and the server offers nothing to an older window.
+- **`ListWindows`** -> `OtherWindows`: the other attached windows able to take panes,
+  without the quick terminal, each with its number of tabs and a label (title of the
+  active tab, else folder of its active pane, else shell), read from the layout blob. A
+  window that wrote no layout yet is not listed; the label may be a second old.
+- **`MovePanes { panes, layout, to }`** -> `Moved`: `Registry::split_off` puts the panes,
+  which the window must hold, in a new detached window with `layout`. With `to`, that
+  window gets `Offered { window }` (id, layout, panes). A refused move changes nothing.
+- The source then releases its terminals (`Terminal::release`, `Connection::release`):
+  no `ClosePane`, which dropping them would send.
+- **New window**: without `to`, the source starts `--attach <window>`.
+- **Existing window**: the target adopts the panes (`Connection::adopt`), then sends
+  `Merge { window }`. `Registry::merge` adds them to its window, which stays attached,
+  and forgets the detached one; `Merged` answers with the panes, then their replays
+  follow. Registering the panes before asking means no output arrives without a
+  recipient. `Connection::merge` only forgets the offered panes when it fails, where
+  `Connection::attach` forgets every pane.
+- **Failures** after `Moved` leave a detached window, reopened like any other. The icon
+  and its notification ignore it for 10 s (`server::moves`), the time of a normal move.
 
 ## Remote panes
 

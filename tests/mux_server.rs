@@ -2658,3 +2658,77 @@ fn ctl_tells_an_unknown_event_or_a_missing_server_at_once() {
     let (code, _, stderr) = run_ctl(&server, &["watch"]);
     assert_eq!(code, 3, "{stderr}");
 }
+
+/// The windows `client` can move panes to.
+fn other_windows(client: &mut Client) -> Vec<(WindowId, String, usize)> {
+    client.send(ClientMessage::ListWindows);
+    match client.recv_control() {
+        ServerMessage::OtherWindows { windows } => windows
+            .into_iter()
+            .map(|window| (window.window, window.title, window.tabs))
+            .collect(),
+        other => panic!("expected OtherWindows, got {other:?}"),
+    }
+}
+
+/// A layout of one tab titled `title`, of a window of kind `kind`.
+fn one_tab_layout(kind: &str, title: &str) -> String {
+    json!({
+        "version": 1,
+        "window": {
+            "version": 1,
+            "kind": kind,
+            "window": {"width": 800, "height": 600, "maximized": false},
+            "placement": null,
+            "tabs": [{
+                "title": title,
+                "tree": {"Pane": {"cwd": null}},
+                "active": 0,
+                "zoomed": false,
+            }],
+            "active_tab": 0,
+            "closed_at": null,
+        },
+        "panes": [null],
+    })
+    .to_string()
+}
+
+#[test]
+fn only_recent_normal_attached_windows_take_panes() {
+    let server = Server::start();
+    let window = |format: u32, kind: &str| {
+        let mut client = server.connect_reading(format);
+        let id = client.create_window();
+        let pane = client.spawn(id, "sh", &[]);
+        client.send(ClientMessage::SetLayout {
+            layout: one_tab_layout(kind, kind),
+        });
+        // Answered once the layout is stored.
+        other_windows(&mut client);
+        (client, id, pane)
+    };
+    let (mut source, source_window, pane) = window(HANDOFF_FORMAT, "Normal");
+    let (_older, older_window, _) = window(HANDOFF_FORMAT - 1, "Normal");
+    let (_quick, quick_window, _) = window(HANDOFF_FORMAT, "Quick");
+    let (_target, target_window, _) = window(HANDOFF_FORMAT, "Normal");
+
+    assert_eq!(
+        other_windows(&mut source),
+        [(target_window, "Normal".to_owned(), 1)]
+    );
+    for refused in [source_window, older_window, quick_window, WindowId(999)] {
+        source.send(ClientMessage::MovePanes {
+            panes: vec![pane],
+            layout: one_tab_layout("Normal", "moved"),
+            to: Some(refused),
+        });
+        match source.recv_control() {
+            ServerMessage::Moved { result } => assert!(result.is_err(), "{refused:?}"),
+            other => panic!("expected Moved, got {other:?}"),
+        }
+    }
+    // Nothing moved: the pane still takes input.
+    source.type_text(pane, "echo still-$((1 + 1))\n");
+    source.wait_output("still-2");
+}

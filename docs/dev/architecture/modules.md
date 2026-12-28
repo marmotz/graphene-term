@@ -238,6 +238,8 @@ src/
                        (Upgrade, --resume)
       control.rs       connections of `graphene ctl`, targets resolved and actions relayed to the
                        windows, detached windows described from their layout
+      moves.rs         panes moved between windows: the other windows able to take them,
+                       MovePanes and Merge, windows of moved panes kept off the icon for a while
       replays.rs       actions on detached panes: queue, replay thread, one at a time
       watchers.rs      the `graphene ctl watch` connected: windows compared at each turn, events of
                        the windows and of the server told, slow readers given up

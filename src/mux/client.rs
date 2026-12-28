@@ -42,8 +42,8 @@ use super::control::{Action, ControlError, Reply, Target};
 use super::layout::BookmarkLayout;
 use super::protocol::{
     AttachedPane, ClientMessage, DetachedWindow, ForegroundProgram, FrameDecoder, Hello,
-    KEEP_HANDOFF_FORMAT, ProtocolError, PtySize, ServerMessage, ServerPaneId, Spawn, WindowId,
-    read_frame, write_frame,
+    KEEP_HANDOFF_FORMAT, MOVE_HANDOFF_FORMAT, OtherWindow, ProtocolError, PtySize, ServerMessage,
+    ServerPaneId, Spawn, WindowId, read_frame, write_frame,
 };
 use super::server::{HANDOFF_FORMAT, socket_path};
 use crate::terminal::pty::{OutputPatch, OutputReader};
@@ -65,6 +65,11 @@ const RESTART_GRACE: Duration = Duration::from_millis(500);
 const FULL_RESET: &[u8] = b"\x1bc";
 /// Leaves the alternate screen, at the end of a replayed range that did not.
 const LEAVE_ALTERNATE_SCREEN: &[u8] = b"\x1b[?1049l";
+/// How long a window waits for the server to move panes, or to give it those moved: long,
+/// as giving up on a move the server then does would lose track of the panes.
+const MOVE_TIMEOUT: Duration = Duration::from_secs(5);
+/// Why a move is refused without asking: the server would drop a connection that asks.
+const NO_MOVES: &str = "the multiplexing server is too old to move panes";
 /// How long a window waits for a pane to start.
 const SPAWN_TIMEOUT: Duration = Duration::from_secs(5);
 /// How long a window waits for the answer to a query.
@@ -854,6 +859,9 @@ pub struct Watching {
     pub opened: bool,
 }
 
+/// Takes a window offered to this one ([`Connection::on_offered`]), on the reader thread.
+type OfferHandler = Box<dyn Fn(DetachedWindow) + Send>;
+
 /// Takes what [`Watching`] says, on the reader thread.
 type WatchingHandler = Box<dyn Fn(Watching) + Send>;
 
@@ -870,7 +878,8 @@ struct Inner<L: EventListener> {
     /// The server window of the connection, once created or attached.
     window: Mutex<Option<WindowId>>,
     /// Where the answer to the control request in progress goes (`ListDetached`,
-    /// `CreateWindow`, `Attach`), which carry no request number: one at a time.
+    /// `CreateWindow`, `Attach`, `ListWindows`, `MovePanes`, `Merge`), which carry no
+    /// request number: one at a time.
     control: Mutex<Option<SyncSender<ServerMessage>>>,
     /// Held for the whole of a control request.
     control_turn: Mutex<()>,
@@ -882,9 +891,13 @@ struct Inner<L: EventListener> {
     /// `None` until the window can take them.
     commands: Mutex<Option<CommandHandler>>,
     watching: Mutex<WatchingSlot>,
+    /// `None` until the window can take them.
+    offers: Mutex<Option<OfferHandler>>,
     pending: Mutex<HashMap<u64, Pending<L>>>,
     /// The server takes [`ClientMessage::Keep`].
     keeps: bool,
+    /// The server can move panes between windows.
+    moves: bool,
     /// Held from reading the ranges a pane keeps to sending them, so that an older list
     /// never replaces a newer one. Taken before the lock of the timeline.
     keep_turn: Mutex<()>,
@@ -970,8 +983,10 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
             uuids: Mutex::new(HashMap::new()),
             commands: Mutex::new(None),
             watching: Mutex::new(WatchingSlot::default()),
+            offers: Mutex::new(None),
             pending: Mutex::new(HashMap::new()),
             keeps: hello.handoff_format >= KEEP_HANDOFF_FORMAT,
+            moves: hello.handoff_format >= MOVE_HANDOFF_FORMAT,
             keep_turn: Mutex::new(()),
             closed: AtomicBool::new(false),
             interrupted: AtomicBool::new(false),
@@ -1045,6 +1060,96 @@ impl<L: EventListener + Clone + Send + 'static> Connection<L> {
             Err(_) => panes.clear(),
         }
         result
+    }
+
+    /// Whether the server can move panes between windows: the moves are not offered
+    /// otherwise.
+    pub fn can_move(&self) -> bool {
+        self.inner.moves
+    }
+
+    /// The other attached windows that panes can be moved to, none when the server
+    /// cannot move them (see [`Connection::can_move`]).
+    pub fn list_windows(&self) -> Result<Vec<OtherWindow>, ConnectError> {
+        if !self.inner.moves {
+            return Ok(Vec::new());
+        }
+        match self.inner.control(&ClientMessage::ListWindows)? {
+            ServerMessage::OtherWindows { windows } => Ok(windows),
+            other => Err(unexpected(&other)),
+        }
+    }
+
+    /// Moves `panes` of this window into a new detached window of layout blob `layout`,
+    /// offered to the window `to` when given, and returns it: without `to`, it is for a
+    /// new window to attach. The programs go on. The terminals of the panes are then to
+    /// be released ([`Connection::release`]), never closed. The error says why nothing
+    /// moved.
+    pub fn move_panes(
+        &self,
+        panes: Vec<ServerPaneId>,
+        layout: String,
+        to: Option<WindowId>,
+    ) -> Result<WindowId, String> {
+        if !self.inner.moves {
+            return Err(NO_MOVES.to_owned());
+        }
+        let message = ClientMessage::MovePanes { panes, layout, to };
+        match self.inner.control_within(&message, MOVE_TIMEOUT) {
+            Ok(ServerMessage::Moved { result }) => result,
+            Ok(other) => Err(format!("unexpected answer {other:?}")),
+            Err(error) => Err(error.to_string()),
+        }
+    }
+
+    /// Takes the `panes` of the offered `window` into the window of this connection,
+    /// once each was adopted (see [`Connection::adopt`]). Returns those still running,
+    /// whose journals follow; the others are forgotten. The error says why the window
+    /// cannot be taken (gone, or attached meanwhile): `panes` are forgotten then, and
+    /// their terminals are to be released, not closed. The panes this window already
+    /// had are left alone either way.
+    pub fn merge(
+        &self,
+        window: WindowId,
+        panes: &[ServerPaneId],
+    ) -> Result<Vec<ServerPaneId>, String> {
+        let answer = if self.inner.moves {
+            self.inner
+                .control_within(&ClientMessage::Merge { window }, MOVE_TIMEOUT)
+                .map_err(|error| error.to_string())
+        } else {
+            Err(NO_MOVES.to_owned())
+        };
+        let result = match answer {
+            Ok(ServerMessage::Merged {
+                window: merged,
+                result,
+            }) if merged == window => result,
+            Ok(other) => Err(format!("unexpected answer {other:?}")),
+            Err(error) => Err(error),
+        };
+        let result: Result<Vec<_>, _> =
+            result.map(|merged| merged.panes.into_iter().map(|pane| pane.pane).collect());
+        let mut outputs = lock(&self.inner.panes);
+        for pane in panes {
+            if !result.as_ref().is_ok_and(|running| running.contains(pane)) {
+                outputs.remove(pane);
+            }
+        }
+        result
+    }
+
+    /// Forgets the output of `pane`, moved to another window, without stopping its
+    /// program.
+    pub fn release(&self, pane: ServerPaneId) {
+        lock(&self.inner.panes).remove(&pane);
+        lock(&self.inner.uuids).remove(&pane);
+    }
+
+    /// Has `handler` take the windows that others offer to this one, to merge them
+    /// ([`Connection::merge`]). One offered before stays detached.
+    pub fn on_offered(&self, handler: impl Fn(DetachedWindow) + Send + 'static) {
+        *lock(&self.inner.offers) = Some(Box::new(handler));
     }
 
     /// Sends the ranges of output `pane` keeps for a later replay when those of its
@@ -1294,11 +1399,20 @@ impl<L: EventListener + Clone> Inner<L> {
 
     /// Sends the control request `message` and waits for its answer.
     fn control(&self, message: &ClientMessage) -> Result<ServerMessage, ConnectError> {
+        self.control_within(message, HANDSHAKE_TIMEOUT)
+    }
+
+    /// [`Inner::control`], waiting `timeout` for the answer.
+    fn control_within(
+        &self,
+        message: &ClientMessage,
+        timeout: Duration,
+    ) -> Result<ServerMessage, ConnectError> {
         let _turn = lock(&self.control_turn);
         let (reply, answer) = mpsc::sync_channel(1);
         *lock(&self.control) = Some(reply);
         self.send(message);
-        let result = answer.recv_timeout(HANDSHAKE_TIMEOUT);
+        let result = answer.recv_timeout(timeout);
         *lock(&self.control) = None;
         result.map_err(|_| ConnectError::Unreachable(io::ErrorKind::TimedOut.into()))
     }
@@ -1460,26 +1574,25 @@ impl<L: EventListener + Clone> Inner<L> {
                     lock(&output).replay_kept(start, &bytes);
                 }
             }
-            message @ (ServerMessage::Windows { .. } | ServerMessage::WindowCreated { .. }) => {
+            message @ (ServerMessage::Windows { .. }
+            | ServerMessage::WindowCreated { .. }
+            | ServerMessage::OtherWindows { .. }
+            | ServerMessage::Moved { .. }) => {
                 self.control_answered(message);
             }
+            ServerMessage::Offered { window } => match &*lock(&self.offers) {
+                Some(handler) => handler(window),
+                None => log::warn!("cannot take the window offered: {}", window.id.0),
+            },
+            ServerMessage::Merged { window, result } => {
+                if let Ok(merged) = &result {
+                    self.attached(&merged.panes);
+                }
+                self.control_answered(ServerMessage::Merged { window, result });
+            }
             ServerMessage::Attached { window, result } => {
-                // The size each pane's journal was recorded at, kept before the
-                // answer wakes the thread that asked for it: the replays follow
-                // on this same reader thread and would race it otherwise. A
-                // size the server does not know (`cols = 0`, or an old server
-                // that sends none) reads as no recorded size, and the replay
-                // runs in the grid of the pane as before (issue #461).
                 if let Ok(attached) = &result {
-                    for AttachedPane { pane, uuid, .. } in &attached.panes {
-                        self.identify(*pane, *uuid);
-                    }
-                    let outputs = lock(&self.panes);
-                    for AttachedPane { pane, size, .. } in &attached.panes {
-                        if let Some(output) = outputs.get(pane) {
-                            lock(output).recorded = (size.cols != 0).then(|| window_size(*size));
-                        }
-                    }
+                    self.attached(&attached.panes);
                 }
                 self.control_answered(ServerMessage::Attached { window, result });
             }
@@ -1562,6 +1675,24 @@ impl<L: EventListener + Clone> Inner<L> {
                 }
             }
             other => log::debug!("unexpected message of the multiplexing server: {other:?}"),
+        }
+    }
+
+    /// Records what the server tells of each of `panes` this window takes, before their
+    /// answer wakes the thread that asked for them: the replays follow on the reader
+    /// thread and would race it otherwise. The size a journal was recorded at goes to
+    /// the pane output; a size the server does not know (`cols = 0`, or an old server
+    /// that sends none) reads as no recorded size, and the replay runs in the grid of
+    /// the pane as before (issue #461).
+    fn attached(&self, panes: &[AttachedPane]) {
+        for AttachedPane { pane, uuid, .. } in panes {
+            self.identify(*pane, *uuid);
+        }
+        let outputs = lock(&self.panes);
+        for AttachedPane { pane, size, .. } in panes {
+            if let Some(output) = outputs.get(pane) {
+                lock(output).recorded = (size.cols != 0).then(|| window_size(*size));
+            }
         }
     }
 

@@ -16,8 +16,10 @@ use super::{
 };
 use crate::mux::control::events::Change;
 use crate::mux::control::{PaneInfo, Reply, TabInfo, WindowInfo};
+use crate::mux::layout::Layout;
 use crate::mux::protocol::{ServerPaneId, WindowId};
 use crate::renderer::graphics::ImageStore;
+use crate::state::window_state::WindowState;
 use crate::terminal::pty::OutputReader;
 use crate::terminal::tmux::{self, Gateway, GatewayHandle, Request, TmuxEvent};
 use crate::timeline::Timeline;
@@ -272,6 +274,93 @@ impl RemoteShell {
         };
         self.connection
             .command_done(command.request, Ok(Reply::Described(window)));
+    }
+
+    /// Writes the layout of the window, of one tab titled `title` holding the pane,
+    /// which the server needs to list it.
+    pub fn set_layout(&self, title: &str) {
+        self.connection.set_layout(self.layout(title));
+    }
+
+    /// Whether the server can move panes between windows.
+    pub fn can_move(&self) -> bool {
+        self.connection.can_move()
+    }
+
+    /// The other windows the pane can be moved to: id, title and number of tabs.
+    pub fn other_windows(&self) -> Result<Vec<(u64, String, usize)>, String> {
+        let windows = self
+            .connection
+            .list_windows()
+            .map_err(|error| error.to_string())?;
+        Ok(windows
+            .into_iter()
+            .map(|window| (window.window.0, window.title, window.tabs))
+            .collect())
+    }
+
+    /// Takes the windows offered to this one: the id of each and of its first pane.
+    pub fn take_offers(&self) -> Receiver<(u64, u64)> {
+        let (sender, offers) = mpsc::channel();
+        self.connection.on_offered(move |window| {
+            let Some(pane) = window.panes.first() else {
+                return;
+            };
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "the test may already be over"
+            )]
+            let _ = sender.send((window.id.0, pane.0));
+        });
+        offers
+    }
+
+    /// Moves the pane, in a tab titled `title`, to a new detached window, offered to
+    /// the window `to` when given, then releases it. Returns the new window.
+    pub fn move_away(&self, to: Option<u64>, title: &str) -> Result<u64, String> {
+        let window =
+            self.connection
+                .move_panes(vec![self.pane], self.layout(title), to.map(WindowId))?;
+        self.connection.release(self.pane);
+        Ok(window.0)
+    }
+
+    /// Takes `pane` of the offered `window` into the window of this one, over the same
+    /// connection: its journal is replayed into a fresh terminal.
+    pub fn merge(&self, window: u64, pane: u64) -> Result<Self, String> {
+        let pane = ServerPaneId(pane);
+        let connection = self.connection.clone();
+        let (output, term, timeline, events, images, tmux, tmux_events) = output(SIZE);
+        connect_tmux(&tmux, &connection, pane);
+        connection.adopt(pane, output);
+        let running = connection.merge(WindowId(window), &[pane])?;
+        if !running.contains(&pane) {
+            return Err("the pane is gone".to_owned());
+        }
+        Ok(Self {
+            connection,
+            pane,
+            term,
+            timeline,
+            events,
+            images,
+            tmux,
+            tmux_events,
+            size: SIZE,
+        })
+    }
+
+    fn layout(&self, title: &str) -> String {
+        let state = WindowState {
+            width: 800,
+            height: 600,
+            maximized: false,
+        };
+        let mut layout = Layout::fallback(&[self.pane], state);
+        for tab in &mut layout.window.tabs {
+            tab.title = Some(title.to_owned());
+        }
+        layout.to_blob()
     }
 
     /// The id of the window on the server.

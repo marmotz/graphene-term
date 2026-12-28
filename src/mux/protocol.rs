@@ -20,7 +20,6 @@
 
 use std::fmt;
 use std::io::{self, Read, Write};
-use std::iter::repeat;
 use std::path::PathBuf;
 
 use serde::de::DeserializeOwned;
@@ -48,6 +47,11 @@ pub const KEEP_HANDOFF_FORMAT: u32 = 2;
 /// Handover format from which both sides know the remote control:
 /// [`ClientMessage::Control`], [`ServerMessage::Command`] and their answers.
 pub const CONTROL_HANDOFF_FORMAT: u32 = 3;
+
+/// Handover format from which both sides know how to move panes between server windows:
+/// [`ClientMessage::MovePanes`], [`ClientMessage::Merge`], [`ClientMessage::ListWindows`]
+/// and their answers.
+pub const MOVE_HANDOFF_FORMAT: u32 = 4;
 
 /// A pane of the server, unique for the life of the server (handovers included).
 /// Windows keep their own `PaneId` and map it to this one.
@@ -112,6 +116,18 @@ pub struct DetachedWindow {
     /// The opaque layout blob last written by [`ClientMessage::SetLayout`].
     pub layout: String,
     pub panes: Vec<ServerPaneId>,
+}
+
+/// Another attached window, that panes can be moved to.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct OtherWindow {
+    pub window: WindowId,
+    /// Title of its active tab, else the folder of the active pane of that tab. Empty
+    /// when the layout tells neither.
+    pub title: String,
+    /// How many tabs its layout holds.
+    pub tabs: usize,
 }
 
 /// A pane just started: its id in the protocol, and the one shown to the user.
@@ -236,6 +252,24 @@ pub enum ClientMessage {
     /// Something that happened in the window. Only sent between a
     /// [`ServerMessage::Watching`] that is `on` and the next one.
     Event(Event),
+    /// Takes `panes` out of the window of the client into a new detached window of
+    /// layout `layout`, offered to the attached window `to` when there is one. Answered
+    /// by [`ServerMessage::Moved`]. Only understood by a server whose `handoff_format`
+    /// is at least [`MOVE_HANDOFF_FORMAT`].
+    MovePanes {
+        panes: Vec<ServerPaneId>,
+        layout: String,
+        to: Option<WindowId>,
+    },
+    /// Adds the panes of the detached `window` to the window of the client, which stays
+    /// attached: answered by [`ServerMessage::Merged`], then their
+    /// [`ServerMessage::Replay`]. Same requirement as [`ClientMessage::MovePanes`].
+    Merge {
+        window: WindowId,
+    },
+    /// Asks for [`ServerMessage::OtherWindows`]. Same requirement as
+    /// [`ClientMessage::MovePanes`].
+    ListWindows,
     /// Tells the server to hand over to the binary `exe`. Frozen for life.
     Upgrade {
         exe: PathBuf,
@@ -326,6 +360,28 @@ pub enum ServerMessage {
         /// The window just opened or was just attached: the focus it has is news too.
         opened: bool,
     },
+    /// The answer to [`ClientMessage::MovePanes`]: the detached window that now holds
+    /// the panes, or why none of them moved.
+    Moved {
+        result: Result<WindowId, String>,
+    },
+    /// A window moved its panes into the detached `window` for this one, which takes
+    /// them with [`ClientMessage::Merge`]. Only sent to a window whose `handoff_format`
+    /// is at least [`MOVE_HANDOFF_FORMAT`].
+    Offered {
+        window: DetachedWindow,
+    },
+    /// The answer to [`ClientMessage::Merge`]: the panes taken from the detached
+    /// `window`, which is gone, whose [`ServerMessage::Replay`] follow, or why they
+    /// cannot be taken.
+    Merged {
+        window: WindowId,
+        result: Result<AttachedWindow, String>,
+    },
+    /// The answer to [`ClientMessage::ListWindows`].
+    OtherWindows {
+        windows: Vec<OtherWindow>,
+    },
 }
 
 /// Type bytes of the client messages. `HELLO` and `UPGRADE` are frozen for life.
@@ -349,6 +405,9 @@ mod client_type {
     pub const CONTROL: u8 = 0x11;
     pub const COMMAND_DONE: u8 = 0x12;
     pub const EVENT: u8 = 0x13;
+    pub const MOVE_PANES: u8 = 0x14;
+    pub const MERGE: u8 = 0x15;
+    pub const LIST_WINDOWS: u8 = 0x16;
     pub const UPGRADE: u8 = 0xFF;
 }
 
@@ -369,6 +428,10 @@ mod server_type {
     pub const COMMAND: u8 = 0x0D;
     pub const CONTROL_EVENT: u8 = 0x0E;
     pub const WATCHING: u8 = 0x0F;
+    pub const MOVED: u8 = 0x10;
+    pub const OFFERED: u8 = 0x11;
+    pub const MERGED: u8 = 0x12;
+    pub const OTHER_WINDOWS: u8 = 0x13;
 }
 
 /// Why a frame could not be read or understood.
@@ -529,13 +592,15 @@ pub fn write_frame(writer: &mut impl Write, frame: &Frame) -> io::Result<()> {
 /// Payloads of the JSON control messages, one struct per message so that each keeps
 /// `#[serde(default)]` on its fields.
 mod json {
+    use std::iter::repeat;
     use std::path::PathBuf;
 
     use serde::{Deserialize, Serialize};
     use uuid::Uuid;
 
     use super::{
-        ControlError, DetachedWindow, ForegroundProgram, PtySize, Reply, ServerPaneId, WindowId,
+        AttachedPane, AttachedWindow, ControlError, DetachedWindow, ForegroundProgram, OtherWindow,
+        PtySize, Reply, ServerPaneId, WindowId,
     };
 
     #[derive(Default, Serialize, Deserialize)]
@@ -602,6 +667,33 @@ mod json {
 
     #[derive(Default, Serialize, Deserialize)]
     #[serde(default)]
+    pub struct MovePanes {
+        pub panes: Vec<ServerPaneId>,
+        pub layout: String,
+        pub to: Option<WindowId>,
+    }
+
+    #[derive(Default, Serialize, Deserialize)]
+    #[serde(default)]
+    pub struct Moved {
+        pub window: Option<WindowId>,
+        pub error: Option<String>,
+    }
+
+    #[derive(Default, Serialize, Deserialize)]
+    #[serde(default)]
+    pub struct Offered {
+        pub window: DetachedWindow,
+    }
+
+    #[derive(Default, Serialize, Deserialize)]
+    #[serde(default)]
+    pub struct OtherWindows {
+        pub windows: Vec<OtherWindow>,
+    }
+
+    #[derive(Default, Serialize, Deserialize)]
+    #[serde(default)]
     pub struct Watching {
         pub on: bool,
         pub opened: bool,
@@ -664,6 +756,46 @@ mod json {
     pub struct Cwd {
         pub request: u64,
         pub path: Option<PathBuf>,
+    }
+
+    impl Attached {
+        /// The answer about `window`: its panes, or why it was refused.
+        pub fn new(window: WindowId, result: &Result<AttachedWindow, String>) -> Self {
+            match result {
+                Ok(attached) => Self {
+                    window,
+                    panes: attached.panes.iter().map(|pane| pane.pane).collect(),
+                    sizes: attached.panes.iter().map(|pane| pane.size).collect(),
+                    uuid: attached.uuid,
+                    pane_uuids: attached.panes.iter().map(|pane| pane.uuid).collect(),
+                    error: None,
+                },
+                Err(error) => Self {
+                    window,
+                    error: Some(error.clone()),
+                    ..Self::default()
+                },
+            }
+        }
+
+        /// The panes, or why the window was refused. A server older than `sizes` or
+        /// `pane_uuids` sends none: the missing ones read as the default, taken as
+        /// unknown.
+        pub fn result(self) -> Result<AttachedWindow, String> {
+            if let Some(error) = self.error {
+                return Err(error);
+            }
+            Ok(AttachedWindow {
+                uuid: self.uuid,
+                panes: self
+                    .panes
+                    .into_iter()
+                    .zip(self.sizes.into_iter().chain(repeat(PtySize::default())))
+                    .zip(self.pane_uuids.into_iter().chain(repeat(Uuid::nil())))
+                    .map(|((pane, size), uuid)| AttachedPane { pane, uuid, size })
+                    .collect(),
+            })
+        }
     }
 
     /// The answer to an action of the remote control: `reply`, else `error`.
@@ -795,6 +927,16 @@ impl ClientMessage {
                 json_frame(t::COMMAND_DONE, &json::Outcome::new(*request, result))
             }
             Self::Event(event) => json_frame(t::EVENT, event),
+            Self::MovePanes { panes, layout, to } => json_frame(
+                t::MOVE_PANES,
+                &json::MovePanes {
+                    panes: panes.clone(),
+                    layout: layout.clone(),
+                    to: *to,
+                },
+            ),
+            Self::Merge { window } => json_frame(t::MERGE, &json::Window { window: *window }),
+            Self::ListWindows => json_frame(t::LIST_WINDOWS, &json::Empty {}),
             Self::Upgrade { exe } => json_frame(t::UPGRADE, &json::Upgrade { exe: exe.clone() }),
         }
     }
@@ -880,6 +1022,18 @@ impl ClientMessage {
                 }
             }
             t::EVENT => Self::Event(from_json(payload)?),
+            t::MOVE_PANES => {
+                let moving: json::MovePanes = from_json(payload)?;
+                Self::MovePanes {
+                    panes: moving.panes,
+                    layout: moving.layout,
+                    to: moving.to,
+                }
+            }
+            t::MERGE => Self::Merge {
+                window: from_json::<json::Window>(payload)?.window,
+            },
+            t::LIST_WINDOWS => Self::ListWindows,
             t::UPGRADE => Self::Upgrade {
                 exe: from_json::<json::Upgrade>(payload)?.exe,
             },
@@ -908,22 +1062,7 @@ impl ServerMessage {
                 },
             ),
             Self::Attached { window, result } => {
-                let attached = match result {
-                    Ok(attached) => json::Attached {
-                        window: *window,
-                        panes: attached.panes.iter().map(|pane| pane.pane).collect(),
-                        sizes: attached.panes.iter().map(|pane| pane.size).collect(),
-                        uuid: attached.uuid,
-                        pane_uuids: attached.panes.iter().map(|pane| pane.uuid).collect(),
-                        error: None,
-                    },
-                    Err(error) => json::Attached {
-                        window: *window,
-                        error: Some(error.clone()),
-                        ..json::Attached::default()
-                    },
-                };
-                json_frame(t::ATTACHED, &attached)
+                json_frame(t::ATTACHED, &json::Attached::new(*window, result))
             }
             Self::Spawned { request, result } => {
                 let (pane, uuid, error) = match result {
@@ -998,6 +1137,28 @@ impl ServerMessage {
                     opened: *opened,
                 },
             ),
+            Self::Moved { result } => json_frame(
+                t::MOVED,
+                &json::Moved {
+                    window: result.as_ref().ok().copied(),
+                    error: result.as_ref().err().cloned(),
+                },
+            ),
+            Self::Offered { window } => json_frame(
+                t::OFFERED,
+                &json::Offered {
+                    window: window.clone(),
+                },
+            ),
+            Self::Merged { window, result } => {
+                json_frame(t::MERGED, &json::Attached::new(*window, result))
+            }
+            Self::OtherWindows { windows } => json_frame(
+                t::OTHER_WINDOWS,
+                &json::OtherWindows {
+                    windows: windows.clone(),
+                },
+            ),
         }
     }
 
@@ -1019,24 +1180,9 @@ impl ServerMessage {
             }
             t::ATTACHED => {
                 let attached: json::Attached = from_json(payload)?;
-                let result = match attached.error {
-                    Some(error) => Err(error),
-                    // A server older than `sizes` or `pane_uuids` sends none: the
-                    // missing ones read as the default, taken as unknown.
-                    None => Ok(AttachedWindow {
-                        uuid: attached.uuid,
-                        panes: attached
-                            .panes
-                            .into_iter()
-                            .zip(attached.sizes.into_iter().chain(repeat(PtySize::default())))
-                            .zip(attached.pane_uuids.into_iter().chain(repeat(Uuid::nil())))
-                            .map(|((pane, size), uuid)| AttachedPane { pane, uuid, size })
-                            .collect(),
-                    }),
-                };
                 Self::Attached {
                     window: attached.window,
-                    result,
+                    result: attached.result(),
                 }
             }
             t::SPAWNED => {
@@ -1121,6 +1267,25 @@ impl ServerMessage {
                     path: cwd.path,
                 }
             }
+            t::MOVED => {
+                let moved: json::Moved = from_json(payload)?;
+                Self::Moved {
+                    result: moved.window.ok_or_else(|| moved.error.unwrap_or_default()),
+                }
+            }
+            t::OFFERED => Self::Offered {
+                window: from_json::<json::Offered>(payload)?.window,
+            },
+            t::MERGED => {
+                let merged: json::Attached = from_json(payload)?;
+                Self::Merged {
+                    window: merged.window,
+                    result: merged.result(),
+                }
+            }
+            t::OTHER_WINDOWS => Self::OtherWindows {
+                windows: from_json::<json::OtherWindows>(payload)?.windows,
+            },
             kind => return Err(ProtocolError::UnknownType(kind)),
         })
     }
