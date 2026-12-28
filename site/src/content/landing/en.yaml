@@ -37,7 +37,7 @@ features:
     page: themes.md
   - id: command-blocks
     title: Command blocks
-    text: Each command and its output form a block with its exit status, start time and run time. Select, copy, fold, bookmark, export and search them.
+    text: Each command and its output form a block with its exit status, start time and run time. Select, copy (also with the buttons of the hovered block), fold, bookmark, export and search them.
     screenshot:
       scene: command-blocks
       alt: 'Command blocks with a bookmarked one and the matches of a history search.'

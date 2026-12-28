@@ -74,6 +74,7 @@ messages! {
         StructuredFilter => "structured-filter",
         /// Tooltip of the label of a large output.
         StructuredSlow => "structured-slow",
+        BlockMenu => "block-menu",
         /// Question before a layout of the same name is replaced.
         ReplaceLayoutTitle { name: String } => "replace-layout-title",
         ReplaceLayoutMessage => "replace-layout-message",

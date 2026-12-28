@@ -464,6 +464,9 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::BlocksShowDuration,
             Field::BlocksShowExitCode,
             Field::BlocksShowStartTime,
+            Field::BlocksCopyCommandButton,
+            Field::BlocksCopyOutputButton,
+            Field::BlocksMenuButton,
         ],
         Section::Cursor => &[
             Field::CursorShape,

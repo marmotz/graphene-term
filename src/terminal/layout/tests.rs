@@ -461,3 +461,59 @@ fn a_card_button_takes_the_chevron_column_of_its_row() {
     assert!(!l.over_card_button(l.card_right(), l.row_top(2), 2));
     assert!(!l.over_card_button(l.chevron_left(), l.row_top(4), 2));
 }
+
+const ALL_BUTTONS: BarButtons = BarButtons {
+    copy_command: true,
+    copy_output: true,
+    menu: true,
+};
+
+/// The hit of the middle of grid column `column` on the first row of a card, a header
+/// bar offering `buttons`.
+fn bar_hit(column: usize, buttons: BarButtons) -> Hit {
+    let layout = layout();
+    let mut view = plain(2);
+    view[0].source = RowSource::Bar(BlockId(0));
+    let (x, y) = (layout.cell_x(column) + 5.0, layout.content_top() + 5.0);
+    layout.with_button(layout.hit(x, y, &view), x, |_| buttons)
+}
+
+#[test]
+fn the_buttons_of_a_header_bar_take_three_columns_each_from_the_right() {
+    let button = |column, buttons| match bar_hit(column, buttons) {
+        Hit::Button {
+            button,
+            row: 0,
+            block: BlockId(0),
+        } => Some(button),
+        Hit::Cell { .. } => None,
+        hit => panic!("{hit:?}"),
+    };
+    assert_eq!(button(79, ALL_BUTTONS), Some(BarButton::Menu));
+    assert_eq!(button(77, ALL_BUTTONS), Some(BarButton::Menu));
+    assert_eq!(button(76, ALL_BUTTONS), Some(BarButton::CopyOutput));
+    assert_eq!(button(73, ALL_BUTTONS), Some(BarButton::CopyCommand));
+    assert_eq!(button(71, ALL_BUTTONS), Some(BarButton::CopyCommand));
+    assert_eq!(button(70, ALL_BUTTONS), None);
+    // Without output to copy, the command button moves up to the menu.
+    let running = BarButtons {
+        copy_output: false,
+        ..ALL_BUTTONS
+    };
+    assert_eq!(button(76, running), Some(BarButton::CopyCommand));
+    assert_eq!(button(73, running), None);
+    assert_eq!(button(79, BarButtons::default()), None);
+}
+
+#[test]
+fn only_a_header_bar_has_buttons() {
+    let layout = layout();
+    let view = plain(2);
+    let x = layout.cell_x(79) + 5.0;
+    let hit = layout.hit(x, layout.content_top() + 5.0, &view);
+    assert_eq!(layout.with_button(hit, x, |_| ALL_BUTTONS), hit);
+    // Right of the grid, the controls of the card keep their press.
+    let x = layout.card_right() - 1.0;
+    let hit = bar_hit(80, ALL_BUTTONS);
+    assert!(!matches!(hit, Hit::Button { .. }), "{hit:?} at {x}");
+}

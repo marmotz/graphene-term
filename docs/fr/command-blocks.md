@@ -124,6 +124,17 @@ l'heure est retirée en premier, puis la durée, et le code de retour reste. Un 
 haut que la fenêtre garde sa ligne d'en-tête et sa commande sous les yeux pendant que sa
 sortie défile.
 
+Quand le pointeur survole un bloc, des boutons s'affichent aussi à droite de cette
+ligne, chacun nommé par une infobulle :
+
+| Bouton                              | Effet                                             |
+|-------------------------------------|---------------------------------------------------|
+| **Copier la commande du bloc**      | Copie la commande de ce bloc                      |
+| **Copier la sortie du bloc**        | Copie la sortie de ce bloc ; absent pendant l'exécution, et pour une commande sans sortie |
+| **Menu du bloc** (`⋯`)              | Ouvre sous le bouton le menu du clic droit sur le bloc |
+
+Les boutons de copie prennent ce bloc seul, quelle que soit la sélection.
+
 C'est le shell qui donne l'heure de lancement : elle reste donc affichée quand une
 fenêtre est reprise ; sur un hôte distant, elle suit l'horloge de cet hôte. Sans elle
 (Bash antérieur à 4.2), Graphene utilise sa propre horloge, et une commande encore en cours dans une fenêtre reprise n'affiche pas de durée.
@@ -167,6 +178,8 @@ sélectionné applique le menu à toute la sélection ; sur un autre bloc, à ce
 |----------------------------------------|-----------------------------------------------------|
 | La commande du bloc                    | `Ctrl+Shift+Alt+C`, ou **Copier la commande du bloc** dans le menu du clic droit |
 | La sortie du bloc                      | `Ctrl+Shift+Alt+O`, ou **Copier la sortie du bloc** dans le menu du clic droit  |
+
+Les [boutons de la ligne d'en-tête](#ligne-den-tête) les copient aussi, à la souris.
 
 Le texte part dans le presse-papiers, nettoyé comme pour toute copie (voir
 [Sélection et presse-papiers](selection-and-clipboard.md#ce-qui-est-copié)).

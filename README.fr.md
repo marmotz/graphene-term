@@ -26,7 +26,8 @@ panneaux.
   [thèmes](docs/fr/themes.md#fond-translucide).
 - **Blocs de commande** : chaque commande et sa sortie forment un bloc avec son code de
   retour, et une ligne d'en-tête avec son heure de lancement, sa durée et ce code ; sélectionnez-en un ou
-  plusieurs, copiez-les, repliez-les et dépliez-les :
+  plusieurs, copiez-les, repliez-les et dépliez-les, ou utilisez les boutons du bloc survolé
+  pour copier sa commande ou sa sortie et ouvrir son menu :
   [blocs de commande](docs/fr/command-blocks.md).
 - **Signets sur des blocs** : marquez un bloc par son icône ou `Ctrl+Shift+M`, allez d'un
   bloc marqué à l'autre, nommez-les, listez-les (`Ctrl+Alt+B`) et gardez-les quand

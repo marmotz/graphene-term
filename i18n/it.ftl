@@ -48,6 +48,7 @@ structured-text = Testo
 structured-table = Tabella
 structured-filter = Filtro:
 structured-slow = Output grande: la vista strutturata può essere lenta
+block-menu = Menu del blocco
 name-bookmark = Dai un nome al segnalibro
 previous-bookmark = Segnalibro precedente
 next-bookmark = Segnalibro successivo
@@ -232,6 +233,9 @@ settings-field = { $field ->
     [blocks-show-duration] Durata
     [blocks-show-exit-code] Codice di uscita
     [blocks-show-start-time] Ora di avvio
+    [blocks-copy-command-button] Pulsante copia comando
+    [blocks-copy-output-button] Pulsante copia output
+    [blocks-menu-button] Pulsante del menu
     [cursor-shape] Forma
     [cursor-blinking] Lampeggio
     [effects-cursor] Effetto del cursore
@@ -319,6 +323,9 @@ settings-field-hint = { $field ->
     [blocks-show-duration] Durata del comando nell'intestazione del blocco, da 1 s. Predefinito: sì.
     [blocks-show-exit-code] Codice di uscita di un comando fallito nell'intestazione. Predefinito: sì.
     [blocks-show-start-time] Avvio del comando, con la data se non è oggi. Predefinito: sì.
+    [blocks-copy-command-button] Copia il comando del blocco sotto il puntatore. Predefinito: sì.
+    [blocks-copy-output-button] Copia l'output del blocco sotto il puntatore. Predefinito: sì.
+    [blocks-menu-button] Apre il menu del blocco sotto il puntatore. Predefinito: sì.
     [cursor-shape] Forma del cursore; i programmi possono cambiarla. Predefinito: blocco.
     [cursor-blinking] Fa lampeggiare il cursore; i programmi possono cambiarlo. Predefinito: disattivo.
     [effects-cursor] Anima il cursore del testo. Predefinito: disattivato.

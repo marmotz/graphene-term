@@ -120,6 +120,17 @@ is too narrow, the start time is left out first, then the duration, and the exit
 stays. A block taller than the window keeps its header line and its command in sight
 while its output scrolls.
 
+While the pointer is over a block, buttons also show at the right of this line, each
+named by a tooltip:
+
+| Button                    | Does                                                        |
+|---------------------------|-------------------------------------------------------------|
+| **Copy block command**    | Copies the command of this block                            |
+| **Copy block output**     | Copies the output of this block; not shown while the command runs, nor for a command without output |
+| **Block menu** (`⋯`)      | Opens the menu of a right click on the block, under the button |
+
+The copy buttons take this block alone, whatever is selected.
+
 The shell gives the start time, so it is still there when a window is taken back; on a
 remote host it follows the clock of that host. Without it (Bash older than 4.2), Graphene
 uses its own clock, and a command still running in a window taken back shows no duration.
@@ -164,6 +175,8 @@ alone.
 |----------------------------------------|-----------------------------------------------------|
 | The command of the block               | `Ctrl+Shift+Alt+C`, or **Copy block command** in the right-click menu |
 | The output of the block                | `Ctrl+Shift+Alt+O`, or **Copy block output** in the right-click menu  |
+
+The [buttons of the header line](#header-line) copy them too, with the mouse.
 
 The text goes to the clipboard, cleaned like any copy (see
 [Selection and clipboard](selection-and-clipboard.md#what-gets-copied)).

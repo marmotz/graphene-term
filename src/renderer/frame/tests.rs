@@ -461,6 +461,7 @@ fn card(rows: Range<usize>, status: Option<Status>, chevron: Option<Fold>) -> Ca
         rows,
         clipped_top: false,
         bar: None,
+        buttons: None,
         status,
         chevron,
         bookmark: None,
@@ -919,6 +920,7 @@ fn card_of_a_block_continuing_above_the_view_is_clipped() {
             Card {
                 clipped_top: true,
                 bar: None,
+                buttons: None,
                 scroll: Some(ScrollBar {
                     rows: 0..2,
                     start: 1.0 / 3.0,
@@ -1563,6 +1565,9 @@ const BARS: BlocksConfig = BlocksConfig {
     show_duration: true,
     show_exit_code: true,
     show_start_time: false,
+    copy_command_button: false,
+    copy_output_button: false,
+    menu_button: false,
 };
 
 #[test]
@@ -1581,6 +1586,7 @@ fn the_header_bar_holds_the_controls_of_the_card() {
             exit_code: Some(2),
             duration: Some(Duration::from_secs(3)),
             start: None,
+            buttons: 0,
         })
     );
     assert_eq!(card.chevron, Some(Fold::Unfolded));
@@ -1599,6 +1605,7 @@ fn the_header_bar_shows_only_the_elements_turned_on() {
             exit_code: Some(2),
             duration: None,
             start: None,
+            buttons: 0,
         })
     );
     let duration_only = BlocksConfig {
@@ -1611,6 +1618,7 @@ fn the_header_bar_shows_only_the_elements_turned_on() {
             exit_code: None,
             duration: Some(Duration::from_secs(1)),
             start: None,
+            buttons: 0,
         })
     );
     assert_eq!(bar_of(1, BlocksConfig::default()), None);
@@ -1701,4 +1709,80 @@ fn the_header_bar_of_the_running_command_takes_its_live_duration() {
     show_elapsed(&mut cards, &rows, id, Duration::from_secs(1));
     assert_eq!(running(&cards), Some(Duration::from_secs(1)));
     assert_eq!(cards[0].bar, finished);
+}
+
+const BUTTONS: BlocksConfig = BlocksConfig {
+    copy_command_button: true,
+    copy_output_button: true,
+    menu_button: true,
+    ..BARS
+};
+
+#[test]
+fn a_header_bar_offers_the_buttons_its_block_can_use() {
+    let session = failed_command(1, BUTTONS);
+    let id = session.timeline.blocks()[0].id;
+    let all = BarButtons {
+        copy_command: true,
+        copy_output: true,
+        menu: true,
+    };
+    assert_eq!(bar_buttons(&session.timeline, id, 30), all);
+    // No room beside the exit code.
+    assert_eq!(
+        bar_buttons(&session.timeline, id, 11),
+        BarButtons::default()
+    );
+
+    // A running command has no output to copy yet.
+    let mut session = Session::sized(30, 8, 100);
+    session.timeline.set_bar(BUTTONS);
+    session.feed(&format!("$ sleep\r\n{}tick\r\n", start("sleep")));
+    let current = session.timeline.current().id;
+    assert_eq!(
+        bar_buttons(&session.timeline, current, 30),
+        BarButtons {
+            copy_output: false,
+            ..all
+        }
+    );
+
+    // Each button has its own switch.
+    let menu_only = BlocksConfig {
+        copy_command_button: false,
+        copy_output_button: false,
+        ..BUTTONS
+    };
+    let session = failed_command(1, menu_only);
+    let id = session.timeline.blocks()[0].id;
+    assert_eq!(
+        bar_buttons(&session.timeline, id, 30),
+        BarButtons {
+            menu: true,
+            ..BarButtons::default()
+        }
+    );
+}
+
+#[test]
+fn only_the_hovered_card_shows_its_buttons() {
+    let session = failed_command(1, BUTTONS);
+    let id = session.timeline.blocks()[0].id;
+    let rows = view_rows(&session);
+    let mut frame = capture_selected(&session, None);
+    assert!(frame.cards.iter().all(|card| card.buttons.is_none()));
+    // Their columns are kept whether shown or not.
+    assert_eq!(frame.cards[0].bar.map(|bar| bar.buttons), Some(3));
+    offer_buttons(
+        &mut frame.cards,
+        &session.timeline,
+        &rows,
+        id,
+        30,
+        Some(BarButton::Menu),
+    );
+    let buttons = frame.cards[0].buttons.expect("buttons");
+    assert_eq!(buttons.hovered, Some(BarButton::Menu));
+    assert!(buttons.shown.copy_output);
+    assert_eq!(frame.cards[1].buttons, None);
 }

@@ -266,7 +266,10 @@ This is the complete list. Values shown are the defaults.
 |------------------|---------|------------------------------------------------------------------|
 | `show_duration`  | `true`  | `true` or `false`. Show how long a command ran, or has been running, from 1 s, in the [header line](command-blocks.md#header-line) of its block. |
 | `show_exit_code` | `true`  | `true` or `false`. Show the exit code of a failed command there. |
-| `show_start_time` | `true`  | `true` or `false`. Show when a command started there, with the date before today. With all three off, the blocks have no header line. |
+| `show_start_time` | `true`  | `true` or `false`. Show when a command started there, with the date before today. |
+| `copy_command_button` | `true` | `true` or `false`. Show a button copying the command in the header line of the block under the pointer. |
+| `copy_output_button` | `true` | `true` or `false`. Show a button copying the output there; not shown while the command runs. |
+| `menu_button` | `true` | `true` or `false`. Show a button opening the menu of the block there. With all six off, the blocks have no header line. |
 
 ### `[cursor]`
 

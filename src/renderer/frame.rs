@@ -26,6 +26,7 @@ use crate::renderer::banner::BannerLayout;
 use crate::renderer::graphics::placeholder::{self, PLACEHOLDER};
 use crate::renderer::graphics::{ImageCell, ImageStore, Pixels, SourceRect};
 use crate::terminal::hints::{HintLabel, HintView};
+use crate::terminal::layout::{BUTTON_COLUMNS, BarButton, BarButtons};
 use crate::terminal::progress::{ProgressColors, ProgressView};
 use crate::theme::palette::{Palette, UiColors};
 use crate::timeline::block_selection::BlockSelection;
@@ -166,6 +167,8 @@ pub fn bookmark_name_under<T>(
         return None;
     };
     let shown = view[row];
+    // The buttons of a bar stand right of the name.
+    let columns = live.columns() - card.bar.map_or(0, |bar| bar.button_columns(live.columns()));
     // A bar has no grid: only its exit code takes room before the name.
     let used = match card.bar {
         Some(bar) => bar.reserved(),
@@ -181,8 +184,8 @@ pub fn bookmark_name_under<T>(
             }))
         }
     };
-    let (start, _) = name_label(name, used, live.columns())?;
-    (column >= start).then_some(view[row].block?)
+    let (start, _) = name_label(name, used, columns)?;
+    (column >= start && column < columns).then_some(view[row].block?)
 }
 
 /// Command block mark of one row, drawn after its content.
@@ -332,6 +335,9 @@ pub struct HeaderBar {
     pub duration: Option<Duration>,
     /// When the command started.
     pub start: Option<StartTime>,
+    /// Columns kept at the right of the bar for its buttons, see
+    /// [`Self::button_columns`].
+    pub buttons: usize,
 }
 
 /// The start of a command in local time.
@@ -363,6 +369,29 @@ impl HeaderBar {
     pub fn reserved(self) -> usize {
         self.exit_label().map_or(0, |label| text_width(&label))
     }
+
+    /// Columns the buttons and the one before them take at the right of a row of
+    /// `columns` cells, shown or not, so nothing moves when the pointer arrives: none
+    /// when they do not fit beside the exit code.
+    pub fn button_columns(self, columns: usize) -> usize {
+        if self.buttons == 0 {
+            return 0;
+        }
+        let wanted = self.buttons * BUTTON_COLUMNS + 1;
+        if self.reserved() + wanted <= columns {
+            wanted
+        } else {
+            0
+        }
+    }
+}
+
+/// The buttons shown on the header bar of the hovered card.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CardButtons {
+    pub shown: BarButtons,
+    /// The one under the pointer.
+    pub hovered: Option<BarButton>,
 }
 
 /// Card drawn behind the consecutive view rows of one block.
@@ -375,6 +404,8 @@ pub struct Card {
     pub clipped_top: bool,
     /// Header bar of the block, on a card whose first row it is.
     pub bar: Option<HeaderBar>,
+    /// Buttons of the header bar, on the hovered card.
+    pub buttons: Option<CardButtons>,
     /// Status shown by the stripe and the chevron. `None` for the current block at its
     /// prompt, and for the only block of a shell that sends no signal: a neutral card.
     pub status: Option<Status>,
@@ -728,6 +759,7 @@ impl Frame {
                 rows: start..rows.len(),
                 clipped_top: false,
                 bar: None,
+                buttons: None,
                 status: Some(exported.status),
                 chevron: None,
                 bookmark: None,
@@ -1084,6 +1116,7 @@ pub fn marks<T>(
                     rows: index..index + 1,
                     clipped_top,
                     bar: matches!(row.source, RowSource::Bar(_)).then(|| header_bar(timeline, id)),
+                    buttons: None,
                     status: card_status(timeline, id),
                     chevron: chevron(timeline, id).filter(|_| !clipped_top),
                     bookmark: timeline
@@ -1188,6 +1221,44 @@ pub fn offer_bookmark(cards: &mut [Card], timeline: &Timeline, view: &[ViewRow],
     }
 }
 
+/// The buttons the header bar of block `id` offers on a row of `columns` cells: those
+/// turned on, with no output to copy while the command runs, or from a command which
+/// wrote nothing.
+pub fn bar_buttons(timeline: &Timeline, id: BlockId, columns: usize) -> BarButtons {
+    if header_bar(timeline, id).button_columns(columns) == 0 {
+        return BarButtons::default();
+    }
+    let shown = timeline.bar();
+    BarButtons {
+        copy_command: shown.copy_command_button,
+        copy_output: shown.copy_output_button
+            && timeline
+                .block(id)
+                .is_some_and(|block| !block.output_is_empty()),
+        menu: shown.menu_button,
+    }
+}
+
+/// Puts the buttons on the header bar of the card of block `id`, the one under the
+/// pointer, over the rows `view` of `columns` cells; `hovered` is the button under it.
+pub fn offer_buttons(
+    cards: &mut [Card],
+    timeline: &Timeline,
+    view: &[ViewRow],
+    id: BlockId,
+    columns: usize,
+    hovered: Option<BarButton>,
+) {
+    for card in cards {
+        if card.bar.is_some() && view[card.rows.start].block == Some(id) {
+            card.buttons = Some(CardButtons {
+                shown: bar_buttons(timeline, id, columns),
+                hovered,
+            });
+        }
+    }
+}
+
 /// Puts the assistant button on the cards of the failed commands of `cards`, over the
 /// rows `view`: in the chevron's column, on the first row of a card without a chevron,
 /// else on the second one. The scroll indicator starts below it. `hovered` is the block
@@ -1263,6 +1334,7 @@ fn header_bar(timeline: &Timeline, id: BlockId) -> HeaderBar {
         None => timeline.current().started_at,
     };
     HeaderBar {
+        buttons: shown.button_count(),
         exit_code: block
             .filter(|_| shown.show_exit_code)
             .and_then(|block| match block.status {

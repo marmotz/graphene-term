@@ -99,6 +99,38 @@ impl Chrome {
     }
 }
 
+/// Columns each button of a header bar takes.
+pub const BUTTON_COLUMNS: usize = 3;
+
+/// A button of the header bar of the hovered block.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BarButton {
+    CopyCommand,
+    CopyOutput,
+    Menu,
+}
+
+/// The buttons a header bar offers, drawn in this order up to the right end of the grid.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct BarButtons {
+    pub copy_command: bool,
+    pub copy_output: bool,
+    pub menu: bool,
+}
+
+impl BarButtons {
+    /// The buttons offered, from the rightmost one.
+    pub fn right_to_left(self) -> impl Iterator<Item = BarButton> {
+        [
+            (self.menu, BarButton::Menu),
+            (self.copy_output, BarButton::CopyOutput),
+            (self.copy_command, BarButton::CopyCommand),
+        ]
+        .into_iter()
+        .filter_map(|(offered, button)| offered.then_some(button))
+    }
+}
+
 /// What lies under a pixel of the window. `row` is a view row index.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Hit {
@@ -110,6 +142,12 @@ pub enum Hit {
     /// Left of the chevron in the right card padding of a card's first row: where its
     /// bookmark icon is drawn.
     Bookmark { row: usize },
+    /// On a button of the header bar of block `block`, on view row `row`.
+    Button {
+        row: usize,
+        block: BlockId,
+        button: BarButton,
+    },
     /// In the gap between two cards.
     Gap,
     /// Below the last view row, right of the margin: the blank space under the cards, or
@@ -250,6 +288,42 @@ impl GridLayout {
         let top = self.row_top(top);
         (self.chevron_left()..self.card_right()).contains(&x)
             && (top..top + self.cell.height).contains(&y)
+    }
+
+    /// Left pixel edge of the button of a header bar with `from_right` buttons on its
+    /// right.
+    pub fn bar_button_left(&self, from_right: usize) -> f32 {
+        self.grid_right() - ((from_right + 1) * BUTTON_COLUMNS) as f32 * self.cell.width
+    }
+
+    /// `hit` with the button of a header bar under the pixel column `x`: `buttons` are
+    /// those of the block of the bar.
+    pub fn with_button(
+        &self,
+        hit: Hit,
+        x: f32,
+        buttons: impl FnOnce(BlockId) -> BarButtons,
+    ) -> Hit {
+        let Hit::Cell {
+            source: RowSource::Bar(block),
+            row,
+            ..
+        } = hit
+        else {
+            return hit;
+        };
+        let button = buttons(block)
+            .right_to_left()
+            .enumerate()
+            .find(|&(index, _)| {
+                let left = self.bar_button_left(index);
+                let width = BUTTON_COLUMNS as f32 * self.cell.width;
+                (left..left + width).contains(&x)
+            });
+        match button {
+            Some((_, button)) => Hit::Button { row, block, button },
+            None => hit,
+        }
     }
 
     /// Left pixel edge of grid column `column`.

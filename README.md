@@ -25,7 +25,9 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   [themes](docs/en/themes.md#translucent-background).
 - **Command blocks**: each command and its output form a block with its exit status,
   and a header line with when it started, how long it ran and its exit code;
-  select one or several, copy, fold and unfold them: [command blocks](docs/en/command-blocks.md).
+  select one or several, copy, fold and unfold them, or use the buttons of the block
+  under the pointer to copy its command or its output and open its menu:
+  [command blocks](docs/en/command-blocks.md).
 - **Block bookmarks**: mark a block with its icon or `Ctrl+Shift+M`, move between marked
   blocks, name them, list them (`Ctrl+Alt+B`), and keep them when the history is full:
   [bookmarks](docs/en/command-blocks.md#bookmarks).

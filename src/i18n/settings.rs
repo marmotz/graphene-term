@@ -590,6 +590,9 @@ pub enum SettingsField {
     BlocksShowDuration,
     BlocksShowExitCode,
     BlocksShowStartTime,
+    BlocksCopyCommandButton,
+    BlocksCopyOutputButton,
+    BlocksMenuButton,
     CursorShape,
     CursorBlinking,
     EffectsCursor,
@@ -638,7 +641,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 61] = [
+    pub const ALL: [SettingsField; 64] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -658,6 +661,9 @@ impl SettingsField {
         SettingsField::BlocksShowDuration,
         SettingsField::BlocksShowExitCode,
         SettingsField::BlocksShowStartTime,
+        SettingsField::BlocksCopyCommandButton,
+        SettingsField::BlocksCopyOutputButton,
+        SettingsField::BlocksMenuButton,
         SettingsField::CursorShape,
         SettingsField::CursorBlinking,
         SettingsField::EffectsCursor,
@@ -1416,6 +1422,9 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::BlocksShowDuration => "blocks-show-duration",
         SettingsField::BlocksShowExitCode => "blocks-show-exit-code",
         SettingsField::BlocksShowStartTime => "blocks-show-start-time",
+        SettingsField::BlocksCopyCommandButton => "blocks-copy-command-button",
+        SettingsField::BlocksCopyOutputButton => "blocks-copy-output-button",
+        SettingsField::BlocksMenuButton => "blocks-menu-button",
         SettingsField::CursorShape => "cursor-shape",
         SettingsField::CursorBlinking => "cursor-blinking",
         SettingsField::EffectsCursor => "effects-cursor",

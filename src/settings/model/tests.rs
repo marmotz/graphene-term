@@ -270,12 +270,18 @@ fn blocks_section_has_one_toggle_per_header_element() {
             Field::BlocksShowDuration,
             Field::BlocksShowExitCode,
             Field::BlocksShowStartTime,
+            Field::BlocksCopyCommandButton,
+            Field::BlocksCopyOutputButton,
+            Field::BlocksMenuButton,
         ]
     );
     for (field, key) in [
         (Field::BlocksShowDuration, "show_duration"),
         (Field::BlocksShowExitCode, "show_exit_code"),
         (Field::BlocksShowStartTime, "show_start_time"),
+        (Field::BlocksCopyCommandButton, "copy_command_button"),
+        (Field::BlocksCopyOutputButton, "copy_output_button"),
+        (Field::BlocksMenuButton, "menu_button"),
     ] {
         assert_eq!(widget(field), Widget::Toggle);
         assert_eq!(path(field), Some(&["blocks", key][..]));

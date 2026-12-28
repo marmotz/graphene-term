@@ -3,11 +3,12 @@ use crate::platform::clock::{LocalDate, LocalDateTime};
 use crate::renderer::banner::{Banner, BannerLayout, BannerTone};
 use crate::renderer::frame::HintBadge;
 use crate::renderer::frame::{
-    AssistantButton, BakedBlock, BlockColors, Card, CursorAnchor, Fold, FrameBanner, FrameCell,
-    FrameCursor, HeaderBar, RowDecoration, ScrollBar, StartTime,
+    AssistantButton, BakedBlock, BlockColors, Card, CardButtons, CursorAnchor, Fold, FrameBanner,
+    FrameCell, FrameCursor, HeaderBar, RowDecoration, ScrollBar, StartTime,
 };
 use crate::renderer::rects::Shape;
 use crate::terminal::layout::CellSize;
+use crate::terminal::layout::{BarButton, BarButtons};
 use crate::terminal::progress::{
     PROGRESS_TRACK_OPACITY, ProgressColors, ProgressState, ProgressView,
 };
@@ -117,6 +118,7 @@ fn card(rows: std::ops::Range<usize>, status: Option<Status>) -> Card {
         rows,
         clipped_top: false,
         bar: None,
+        buttons: None,
         status,
         chevron: None,
         bookmark: None,
@@ -832,6 +834,7 @@ const FAILED: HeaderBar = HeaderBar {
     exit_code: Some(127),
     duration: Some(Duration::from_secs(72)),
     start: None,
+    buttons: 0,
 };
 
 #[test]
@@ -887,6 +890,7 @@ fn started(today: bool) -> Option<StartTime> {
 fn the_start_time_follows_the_duration_of_the_header_bar() {
     let bar = HeaderBar {
         start: started(true),
+        buttons: 0,
         ..FAILED
     };
     let glyphs = bar_row(bar, None, 30);
@@ -896,6 +900,7 @@ fn the_start_time_follows_the_duration_of_the_header_bar() {
     assert_eq!(color(19), gpu_color(GREY, false));
     let older = HeaderBar {
         start: started(false),
+        buttons: 0,
         ..FAILED
     };
     assert_eq!(
@@ -914,6 +919,7 @@ fn the_start_time_follows_the_duration_of_the_header_bar() {
 fn a_narrow_header_bar_drops_the_start_time_before_the_duration() {
     let bar = HeaderBar {
         start: started(true),
+        buttons: 0,
         ..FAILED
     };
     // The time ends at column 26.
@@ -981,6 +987,7 @@ fn card_clipped_at_the_top_starts_above_the_view() {
     f.cards = vec![Card {
         clipped_top: true,
         bar: None,
+        buttons: None,
         ..card(0..2, Some(Status::Success))
     }];
     let scene = build_base(&f, &margin_layout(), false, false);
@@ -1480,4 +1487,123 @@ fn the_assistant_button_is_a_mark_over_a_disc_in_the_chevron_column() {
     assert_eq!(glyphs, 1);
     f.cards = vec![button(true)];
     assert!(drawn(&f).0.color[3] > disc.color[3]);
+}
+
+/// [`margin_layout`] with a grid of 30 columns.
+fn buttons_layout() -> GridLayout {
+    GridLayout {
+        origin: (0.0, 0.0),
+        ..GridLayout::new(
+            Rect::from_size(349, 100),
+            CellSize {
+                width: 10.0,
+                height: 20.0,
+            },
+            0.0,
+        )
+    }
+}
+
+/// A failed card 30 columns wide, its bar keeping room for `count` buttons, showing
+/// `buttons`.
+fn button_frame(count: usize, buttons: Option<CardButtons>) -> Frame {
+    let mut f = frame(vec![vec![cell(' '); 30]; 2]);
+    f.cards = vec![Card {
+        bar: Some(HeaderBar {
+            buttons: count,
+            ..FAILED
+        }),
+        buttons,
+        ..card(0..2, Some(Status::Failure(127)))
+    }];
+    f
+}
+
+const EVERY_BUTTON: BarButtons = BarButtons {
+    copy_command: true,
+    copy_output: true,
+    menu: true,
+};
+
+fn button_rects(buttons: Option<CardButtons>) -> Vec<RectInstance> {
+    let l = buttons_layout();
+    let before = build_base(&button_frame(3, None), &l, false, false).over;
+    let after = build_base(&button_frame(3, buttons), &l, false, false).over;
+    after
+        .into_iter()
+        .filter(|rect| !before.contains(rect))
+        .collect()
+}
+
+#[test]
+fn the_buttons_are_drawn_at_the_right_of_the_header_bar() {
+    let l = buttons_layout();
+    let rects = button_rects(Some(CardButtons {
+        shown: EVERY_BUTTON,
+        hovered: None,
+    }));
+    // Three dots, the output icon, then the command icon, from the right.
+    let shapes: Vec<u32> = rects.iter().map(|rect| rect.shape).collect();
+    let dot = Shape::Rect as u32;
+    assert_eq!(
+        shapes,
+        [
+            dot,
+            dot,
+            dot,
+            Shape::CopyOutput as u32,
+            Shape::CopyCommand as u32
+        ]
+    );
+    for rect in &rects {
+        assert!(rect.position[0] >= l.cell_x(30 - 9), "{rect:?}");
+        assert!(
+            rect.position[0] + rect.size[0] <= l.grid_right(),
+            "{rect:?}"
+        );
+        assert!(rect.position[1] >= l.row_top(0), "{rect:?}");
+        assert!(rect.position[1] + rect.size[1] <= l.row_top(2), "{rect:?}");
+    }
+    // Each icon in its own columns, without overlap.
+    let (output, command) = (rects[3], rects[4]);
+    assert!(command.position[0] + command.size[0] < output.position[0]);
+    assert!(output.position[0] + output.size[0] < rects[0].position[0]);
+}
+
+#[test]
+fn the_button_under_the_pointer_has_a_background() {
+    let l = buttons_layout();
+    let rects = button_rects(Some(CardButtons {
+        shown: EVERY_BUTTON,
+        hovered: Some(BarButton::CopyOutput),
+    }));
+    assert_eq!(rects.len(), 6);
+    let background = rects[3];
+    assert_eq!(background.position, [l.cell_x(30 - 6), l.row_top(0)]);
+    assert_eq!(background.size, [3.0 * l.cell.width, l.cell.height]);
+    assert!(background.color[3] < rects[4].color[3]);
+}
+
+#[test]
+fn the_bookmark_name_and_the_header_bar_leave_room_for_the_buttons() {
+    let l = buttons_layout();
+    let glyphs_of = |count| {
+        let mut f = button_frame(count, None);
+        f.cards[0].bookmark = Some(BookmarkMark::Set {
+            name: Some("builds".into()),
+        });
+        build_base(&f, &l, false, false).glyphs
+    };
+    let column_of = |glyphs: &[GlyphInstance], c: char| {
+        glyphs
+            .iter()
+            .find(|glyph| glyph.key.c == c)
+            .map(|glyph| ((glyph.origin[0] - l.grid_left()) / l.cell.width).round() as usize)
+    };
+    assert_eq!(column_of(&glyphs_of(0), 'b'), Some(24));
+    let with = glyphs_of(3);
+    assert_eq!(column_of(&with, 'b'), Some(14));
+    // The duration no longer fits before the name.
+    assert_eq!(column_of(&with, 'm'), None);
+    assert_eq!(column_of(&with, '✗'), Some(0));
 }

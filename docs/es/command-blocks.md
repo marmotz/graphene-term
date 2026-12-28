@@ -124,6 +124,17 @@ ventana es demasiado estrecha, primero se omite la hora de inicio, después la d
 queda el código de salida. Un bloque más alto que la ventana mantiene a la vista su línea
 de cabecera y su comando mientras se desplaza su salida.
 
+Mientras el puntero está sobre un bloque, también aparecen botones a la derecha de esta
+línea, cada uno con su descripción emergente:
+
+| Botón                             | Qué hace                                             |
+|-----------------------------------|------------------------------------------------------|
+| **Copiar el comando del bloque**  | Copia el comando de este bloque                      |
+| **Copiar la salida del bloque**   | Copia la salida de este bloque; no aparece mientras el comando se ejecuta, ni con un comando sin salida |
+| **Menú del bloque** (`⋯`)         | Abre bajo el botón el menú del clic derecho sobre el bloque |
+
+Los botones de copia toman solo este bloque, sea cual sea la selección.
+
 La hora de inicio la da el shell, así que sigue ahí cuando se recupera una ventana; en un
 host remoto sigue el reloj de ese host. Sin ella (Bash anterior a 4.2), Graphene usa su
 propio reloj, y un comando que sigue en ejecución en una ventana recuperada no muestra duración.
@@ -168,6 +179,8 @@ bloque.
 |----------------------------------------|-----------------------------------------------------|
 | El comando del bloque                  | `Ctrl+Shift+Alt+C`, o **Copiar el comando del bloque** en el menú del clic derecho |
 | La salida del bloque                   | `Ctrl+Shift+Alt+O`, o **Copiar la salida del bloque** en el menú del clic derecho |
+
+Los [botones de la línea de cabecera](#línea-de-cabecera) también los copian, con el ratón.
 
 El texto va al portapapeles, limpiado como cualquier copia (consulte
 [Selección y portapapeles](selection-and-clipboard.md#qué-se-copia)).

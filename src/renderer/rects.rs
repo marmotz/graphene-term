@@ -53,6 +53,12 @@ pub enum Shape {
     /// A bookmark ribbon filling the box, a notch cut in its bottom edge: filled when
     /// the instance's radius is 0, otherwise an outline twice the radius wide, inside.
     Bookmark = 4,
+    /// The icon copying a command, filling the box: two sheets, a prompt on the front
+    /// one. The stroke is twice the instance's radius.
+    CopyCommand = 5,
+    /// The icon copying an output: the two sheets of [`Shape::CopyCommand`], lines of
+    /// text on the front one.
+    CopyOutput = 6,
 }
 
 impl RectInstance {
@@ -98,6 +104,14 @@ impl RectInstance {
         Self {
             radius: stroke / 2.0,
             ..self.with_shape(Shape::Bookmark)
+        }
+    }
+
+    /// The same box drawing `shape`, a copy icon, its lines `stroke` pixels wide.
+    pub fn copy_icon(self, shape: Shape, stroke: f32) -> Self {
+        Self {
+            radius: stroke / 2.0,
+            ..self.with_shape(shape)
         }
     }
 

@@ -216,6 +216,9 @@ impl Default for Config {
                 show_duration: true,
                 show_exit_code: true,
                 show_start_time: true,
+                copy_command_button: true,
+                copy_output_button: true,
+                menu_button: true,
             },
             snippets: SnippetsConfig {
                 project: true,

@@ -3,7 +3,7 @@
 use alacritty_terminal::index::Point;
 use alacritty_terminal::term::TermMode;
 
-use crate::i18n::{self, Msg, TerminalMsg};
+use crate::i18n::{self, ActionMsg, Msg, TerminalMsg};
 use crate::input::mouse;
 use crate::input::platform::Platform;
 use crate::platform::editor::{self, Plan};
@@ -16,7 +16,7 @@ use crate::renderer::chrome::tooltip::TooltipLayout;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::{UiFont, chrome};
 use crate::terminal::PaneId;
-use crate::terminal::layout::Rect;
+use crate::terminal::layout::{BarButton, Rect};
 use crate::terminal::links::{self, Link, Target};
 use crate::terminal::path_lookup::{self, FoundPath, OpenRequest, OpenTarget, PathKey};
 use crate::timeline::BlockId;
@@ -51,6 +51,8 @@ pub(super) struct Hover {
     pub(super) cell: Option<HoverCell>,
     /// Card under the pointer, which offers to mark its block.
     pub(super) card: Option<(PaneId, BlockId)>,
+    /// Button of a header bar under the pointer, drawn hovered and named by a tooltip.
+    pub(super) bar_button: Option<(PaneId, BarButton)>,
     /// Link under the mouse, Graphene's or not (see [`Session::active_link`]).
     pub(super) link: Option<HoveredLink>,
     /// Lookup of the path under the pointer, kept during a press on it.
@@ -290,6 +292,17 @@ impl Session {
             self.hover.card = card;
             self.window.request_redraw();
         }
+        let bar_button = if covered {
+            None
+        } else {
+            let position = self.mouse_position;
+            self.pane_under_mouse()
+                .and_then(|id| Some((id, self.workspace.pane(id)?.bar_button_at(position)?)))
+        };
+        if bar_button != self.hover.bar_button {
+            self.hover.bar_button = bar_button;
+            self.window.request_redraw();
+        }
         let button = if covered || !self.assistant.enabled() {
             None
         } else {
@@ -402,7 +415,22 @@ impl Session {
             .filter(|_| hovered.link.explicit && !self.hover.tooltip_hidden)
     }
 
-    /// The tooltip of the link, or of the tmux tab, under the mouse laid out near it, `None`
+    /// What the button of a header bar under the pointer does, unless the wheel or a
+    /// box over the window hides it.
+    fn bar_button_tooltip(&self) -> Option<String> {
+        let (_, button) = self.hover.bar_button?;
+        if self.hover.tooltip_hidden || self.overlay.is_some() {
+            return None;
+        }
+        let message = match button {
+            BarButton::CopyCommand => Msg::Action(ActionMsg::CopyCommand),
+            BarButton::CopyOutput => Msg::Action(ActionMsg::CopyOutput),
+            BarButton::Menu => Msg::Terminal(TerminalMsg::BlockMenu),
+        };
+        Some(i18n::text(self.lang, &message).to_string())
+    }
+
+    /// The tooltip of the link, of a header bar button, or of the tmux tab, under the mouse laid out near it, `None`
     /// while no tooltip is shown.
     pub(super) fn tooltip_layout(&mut self) -> Option<TooltipLayout> {
         let uri = match self.tooltip_uri() {
@@ -410,7 +438,10 @@ impl Session {
             None if self.hover.slow_view => {
                 i18n::text(self.lang, &Msg::Terminal(TerminalMsg::StructuredSlow)).to_string()
             }
-            None => self.tmux_tab_tooltip()?,
+            None => match self.bar_button_tooltip() {
+                Some(label) => label,
+                None => self.tmux_tab_tooltip()?,
+            },
         };
         let size = self.window.inner_size();
         let metrics = self.ui_metrics(UiFont::Chrome);
@@ -428,7 +459,10 @@ impl Session {
     /// The mouse left the window: nothing is hovered any more.
     pub(super) fn cursor_left(&mut self) {
         self.hover.cell = None;
-        if self.hover.card.take().is_some() | self.assistant.hovered.take().is_some() {
+        if self.hover.card.take().is_some()
+            | self.hover.bar_button.take().is_some()
+            | self.assistant.hovered.take().is_some()
+        {
             self.window.request_redraw();
         }
         if self.hover.link.take().is_some() {

@@ -372,6 +372,7 @@ fn rounded_card_leaves_its_corner_pixel_at_the_background() {
             rows: 0..1,
             clipped_top: false,
             bar: None,
+            buttons: None,
             status: None,
             chevron: None,
             bookmark: None,

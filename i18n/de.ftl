@@ -48,6 +48,7 @@ structured-text = Text
 structured-table = Tabelle
 structured-filter = Filter:
 structured-slow = Große Ausgabe: Die strukturierte Ansicht kann langsam sein
+block-menu = Blockmenü
 name-bookmark = Lesezeichen benennen
 previous-bookmark = Vorheriges Lesezeichen
 next-bookmark = Nächstes Lesezeichen
@@ -232,6 +233,9 @@ settings-field = { $field ->
     [blocks-show-duration] Dauer
     [blocks-show-exit-code] Exit-Code
     [blocks-show-start-time] Startzeit
+    [blocks-copy-command-button] Schaltfläche „Befehl kopieren“
+    [blocks-copy-output-button] Schaltfläche „Ausgabe kopieren“
+    [blocks-menu-button] Menü-Schaltfläche
     [cursor-shape] Form
     [cursor-blinking] Blinken
     [effects-cursor] Cursor-Effekt
@@ -319,6 +323,9 @@ settings-field-hint = { $field ->
     [blocks-show-duration] Laufzeit in der Kopfzeile des Blocks, ab 1 s. Standard: an.
     [blocks-show-exit-code] Exit-Code eines fehlgeschlagenen Befehls in der Kopfzeile. Standard: an.
     [blocks-show-start-time] Start des Befehls, mit Datum, wenn nicht heute. Standard: an.
+    [blocks-copy-command-button] Kopiert den Befehl des Blocks unter dem Zeiger. Standard: an.
+    [blocks-copy-output-button] Kopiert die Ausgabe des Blocks unter dem Zeiger. Standard: an.
+    [blocks-menu-button] Öffnet das Menü des Blocks unter dem Zeiger. Standard: an.
     [cursor-shape] Form des Cursors; Programme können sie ändern. Standard: Block.
     [cursor-blinking] Lässt den Cursor blinken; Programme können das ändern. Standard: aus.
     [effects-cursor] Animiert den Textcursor. Standard: aus.

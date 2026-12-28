@@ -9,7 +9,6 @@ use alacritty_terminal::vte::ansi::{CursorShape, Rgb};
 
 use super::glyphs::{GlyphKey, GridFont, GridSize};
 use super::progress_bar::progress_rects;
-use super::rects::RectInstance;
 use crate::i18n::{self, Msg, TerminalMsg};
 use crate::platform::notifications::format_duration;
 use crate::renderer::frame::{
@@ -17,6 +16,8 @@ use crate::renderer::frame::{
     HeaderBar, ScrollBar,
 };
 use crate::renderer::graphics::{ImageCell, Pixels};
+use crate::renderer::rects::{RectInstance, Shape};
+use crate::terminal::layout::{BUTTON_COLUMNS, BarButton};
 use crate::terminal::layout::{GridLayout, Rect};
 use crate::terminal::progress;
 use crate::timeline::Status;
@@ -267,8 +268,10 @@ fn host_place(
     }
     let line = card.rows.start;
     let used = used_columns(frame, card);
+    let columns = frame.rows[line].len();
+    let buttons = card.bar.map_or(0, |bar| bar.button_columns(columns));
     let right = names.iter().find(|tag| tag.line == line).map_or_else(
-        || layout.grid_right(),
+        || layout.grid_right() - buttons as f32 * layout.cell.width,
         |tag| layout.cell_x(tag.column.saturating_sub(1)),
     );
     let x = right - label.len() as f32 * advance;
@@ -316,8 +319,8 @@ fn host_labels(
 const BAR_GAP: usize = 2;
 
 /// Header bars, from the left of the grid: the exit code in the failure color, then the
-/// duration and the start time in the dim color. The bookmark name and the host take the
-/// right end: the start time goes when it would reach them, then the duration, the exit
+/// duration and the start time in the dim color. The buttons, the bookmark name and the
+/// host take the right end: the start time goes when it would reach them, then the duration, the exit
 /// code always stays.
 fn bar_glyphs(
     frame: &Frame,
@@ -361,10 +364,10 @@ fn bar_glyphs(
             let columns = ((x - layout.grid_left()) / layout.cell.width).max(0.0) as usize;
             columns.saturating_sub(BAR_GAP)
         });
-        let limit = [name, host]
-            .into_iter()
-            .flatten()
-            .fold(frame.rows[line].len(), usize::min);
+        let limit = [name, host].into_iter().flatten().fold(
+            frame.rows[line].len() - bar.button_columns(frame.rows[line].len()),
+            usize::min,
+        );
         let duration = bar
             .duration
             .map(|duration| format_duration(duration, frame.lang).to_string());
@@ -402,7 +405,9 @@ fn name_tags(frame: &Frame) -> Vec<NameTag> {
             };
             let line = card.rows.start;
             let cells = frame.rows.get(line)?;
-            let (column, text) = frame::name_label(name, used_columns(frame, card), cells.len())?;
+            let buttons = card.bar.map_or(0, |bar| bar.button_columns(cells.len()));
+            let (column, text) =
+                frame::name_label(name, used_columns(frame, card), cells.len() - buttons)?;
             Some(NameTag { line, column, text })
         })
         .collect()
@@ -542,6 +547,58 @@ fn chevrons(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<RectIn
             )
             .chevron(stroke, fold_animation::bend(fold, card.fold_progress)),
         );
+    }
+    rects
+}
+
+/// Opacity of the background of the header bar button under the pointer.
+const BUTTON_HOVER_ALPHA: f32 = 0.2;
+
+/// Buttons of the header bar of the hovered card, in the color of its other controls:
+/// each icon centered in its columns, over a faint background under the pointer.
+fn bar_buttons(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<RectInstance> {
+    let width = BUTTON_COLUMNS as f32 * layout.cell.width;
+    let side = (layout.cell.height * 0.75).min(width - 4.0).round();
+    let stroke = (layout.cell.height / 16.0).max(1.2);
+    let mut rects = Vec::new();
+    for card in &frame.cards {
+        let Some(buttons) = card.buttons else {
+            continue;
+        };
+        let top = layout.row_top(frame.row_tops[card.rows.start]);
+        let color = gpu_color(control_color(frame, card), srgb_target);
+        for (index, button) in buttons.shown.right_to_left().enumerate() {
+            let left = layout.bar_button_left(index);
+            if buttons.hovered == Some(button) {
+                let mut background = color;
+                background[3] = BUTTON_HOVER_ALPHA;
+                rects.push(
+                    RectInstance::new(
+                        [left.round(), top],
+                        [width.round(), layout.cell.height],
+                        background,
+                    )
+                    .with_radius((layout.cell.height / 4.0).round()),
+                );
+            }
+            let x = (left + (width - side) / 2.0).round();
+            let y = (top + (layout.cell.height - side) / 2.0).round();
+            let icon = RectInstance::new([x, y], [side, side], color);
+            match button {
+                BarButton::CopyCommand => {
+                    rects.push(icon.copy_icon(Shape::CopyCommand, stroke));
+                }
+                BarButton::CopyOutput => rects.push(icon.copy_icon(Shape::CopyOutput, stroke)),
+                BarButton::Menu => {
+                    let dot = (side / 5.0).round().max(2.0);
+                    let middle = (y + (side - dot) / 2.0).round();
+                    rects.extend([0.0, 1.0, 2.0].map(|step| {
+                        let dot_x = (x + step * (side - dot) / 2.0).round();
+                        RectInstance::new([dot_x, middle], [dot, dot], color).with_radius(dot / 2.0)
+                    }));
+                }
+            }
+        }
     }
     rects
 }
@@ -990,6 +1047,7 @@ pub fn build(
 
     over.extend(chevrons(frame, layout, srgb_target));
     over.extend(bookmarks(frame, layout, srgb_target));
+    over.extend(bar_buttons(frame, layout, srgb_target));
     let (discs, marks) = assistant_buttons(frame, layout, font, srgb_target);
     over.extend(discs);
     glyphs.extend(marks);

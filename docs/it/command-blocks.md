@@ -124,6 +124,17 @@ finestra è troppo stretta, viene omessa prima l'ora di avvio, poi la durata, e 
 di uscita resta. Un blocco più alto della finestra tiene in vista la riga di intestazione
 e il comando mentre il suo output scorre.
 
+Quando il puntatore è sopra un blocco, a destra di questa riga compaiono anche dei
+pulsanti, ciascuno con il suo suggerimento:
+
+| Pulsante                          | Cosa fa                                              |
+|-----------------------------------|------------------------------------------------------|
+| **Copia il comando del blocco**   | Copia il comando di questo blocco                    |
+| **Copia l'output del blocco**     | Copia l'output di questo blocco; assente mentre il comando è in esecuzione, e per un comando senza output |
+| **Menu del blocco** (`⋯`)         | Apre sotto il pulsante il menu del clic destro sul blocco |
+
+I pulsanti di copia prendono solo questo blocco, qualunque sia la selezione.
+
 L'ora di avvio è fornita dalla shell, quindi resta quando si riprende una finestra; su un
 host remoto segue l'orologio di quell'host. Senza di essa (Bash precedente alla 4.2),
 Graphene usa il proprio orologio, e un comando ancora in esecuzione in una finestra ripresa non mostra la durata.
@@ -168,6 +179,8 @@ blocco, solo a quello.
 |----------------------------------------|-----------------------------------------------------|
 | Il comando del blocco                  | `Ctrl+Shift+Alt+C`, o **Copia il comando del blocco** nel menu del clic destro |
 | L'output del blocco                    | `Ctrl+Shift+Alt+O`, o **Copia l'output del blocco** nel menu del clic destro |
+
+Anche i [pulsanti della riga di intestazione](#riga-di-intestazione) li copiano, con il mouse.
 
 Il testo va negli appunti, ripulito come qualsiasi copia (vedi
 [Selezione e appunti](selection-and-clipboard.md#cosa-viene-copiato)).

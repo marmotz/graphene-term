@@ -125,6 +125,17 @@ Fenster zu schmal, entfällt zuerst die Startzeit, dann die Dauer, und der Exit-
 bleibt. Ein Block, der höher als das Fenster ist, behält seine Kopfzeile und seinen Befehl
 im Blick, während seine Ausgabe blättert.
 
+Solange der Zeiger über einem Block steht, erscheinen rechts in dieser Zeile außerdem
+Schaltflächen, jede mit einem Tooltip:
+
+| Schaltfläche                        | Wirkung                                         |
+|-------------------------------------|-------------------------------------------------|
+| **Befehl des Blocks kopieren**      | Kopiert den Befehl dieses Blocks                |
+| **Ausgabe des Blocks kopieren**     | Kopiert die Ausgabe dieses Blocks; fehlt, solange der Befehl läuft, und bei einem Befehl ohne Ausgabe |
+| **Blockmenü** (`⋯`)                 | Öffnet unter der Schaltfläche das Kontextmenü des Blocks |
+
+Die Kopier-Schaltflächen nehmen nur diesen Block, was auch immer ausgewählt ist.
+
 Die Startzeit liefert die Shell, sie bleibt also erhalten, wenn ein Fenster zurückgeholt
 wird; auf einem entfernten Host folgt sie dessen Uhr. Ohne sie (Bash älter als 4.2)
 verwendet Graphene die eigene Uhr, und ein in einem zurückgeholten Fenster noch laufender Befehl zeigt keine Laufzeit.
@@ -169,6 +180,8 @@ einen anderen Block nur auf diesen.
 |----------------------------------------|-----------------------------------------------------|
 | Den Befehl des Blocks                  | `Ctrl+Shift+Alt+C` oder **Befehl des Blocks kopieren** im Kontextmenü |
 | Die Ausgabe des Blocks                 | `Ctrl+Shift+Alt+O` oder **Ausgabe des Blocks kopieren** im Kontextmenü |
+
+Auch die [Schaltflächen der Kopfzeile](#kopfzeile) kopieren beides, mit der Maus.
 
 Der Text geht in die Zwischenablage, bereinigt wie jede Kopie (siehe
 [Auswahl und Zwischenablage](selection-and-clipboard.md#was-kopiert-wird)).

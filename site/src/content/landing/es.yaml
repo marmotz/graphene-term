@@ -35,7 +35,7 @@ features:
     page: themes.md
   - id: command-blocks
     title: Bloques de comandos
-    text: Cada comando y su salida forman un bloque con su código de salida, su hora de inicio y su duración. Selecciónelos, cópielos, pliéguelos, márquelos, expórtelos y busque en ellos.
+    text: Cada comando y su salida forman un bloque con su código de salida, su hora de inicio y su duración. Selecciónelos, cópielos (también con los botones del bloque bajo el puntero), pliéguelos, márquelos, expórtelos y busque en ellos.
     screenshot:
       scene: command-blocks
       alt: 'Bloques de comandos, uno de ellos marcado, y las coincidencias de una búsqueda en el historial.'

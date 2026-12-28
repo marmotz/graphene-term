@@ -17,8 +17,10 @@ use crate::renderer::chrome::pane_bar::{self, PaneBarAction, PaneBarHit};
 use crate::renderer::chrome::search_bar::SearchBarHit;
 use crate::search::selection;
 use crate::terminal::PaneId;
-use crate::terminal::layout::Hit;
+use crate::terminal::layout::{BarButton, Hit};
 use crate::terminal::links;
+use crate::timeline::BlockId;
+use crate::timeline::block_actions::Part;
 use crate::workspace::tree::Axis;
 
 use super::{Drag, LinkPress, Overlay, Session};
@@ -199,6 +201,10 @@ impl Session {
                 Hit::Chevron { row } if pane.chevron_press(row) => return,
                 Hit::Bookmark { row } if pane.bookmark_press(row) => return,
                 Hit::Gap => return,
+                Hit::Button { row, block, button } => {
+                    self.press_bar_button(target, row, block, button);
+                    return;
+                }
                 Hit::Bookmark { .. } | Hit::Chevron { .. } | Hit::Cell { .. } | Hit::Blank => {}
             }
         }
@@ -260,6 +266,27 @@ impl Session {
         }
     }
 
+    /// A left press on a button of the header bar of `block`: copies from this block
+    /// alone, whatever is selected, or opens its menu under the button.
+    fn press_bar_button(&mut self, pane_id: PaneId, row: usize, block: BlockId, button: BarButton) {
+        let Some(pane) = self.workspace.pane(pane_id) else {
+            return;
+        };
+        let part = match button {
+            BarButton::CopyCommand => Part::Command,
+            BarButton::CopyOutput => Part::Output,
+            BarButton::Menu => {
+                if let Some(anchor) = pane.bar_button_anchor(row, button) {
+                    let hit = Hit::Button { row, block, button };
+                    self.open_pane_menu_at(pane_id, hit, anchor);
+                }
+                return;
+            }
+        };
+        let text = pane.block_text_of(block, part);
+        self.set_clipboard(text);
+    }
+
     /// A left press with `Ctrl` (`Cmd` on macOS) in the content of `target`: when it is the broadcast
     /// click (see [`selection::is_broadcast_press`]), records it without focusing the
     /// pane or reporting it to the application. `false` when the press goes on as usual.
@@ -281,9 +308,11 @@ impl Session {
                 (self.link_under(target, source, point).is_some(), true)
             }
             Hit::Blank => (false, true),
-            Hit::Margin { .. } | Hit::Chevron { .. } | Hit::Bookmark { .. } | Hit::Gap => {
-                (false, false)
-            }
+            Hit::Margin { .. }
+            | Hit::Chevron { .. }
+            | Hit::Bookmark { .. }
+            | Hit::Button { .. }
+            | Hit::Gap => (false, false),
         };
         if !plain || !selection::is_broadcast_press(modifiers, on_link, Platform::current()) {
             return false;

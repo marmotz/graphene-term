@@ -43,7 +43,7 @@ use crate::search::selection::{self, ClickTracker, SelectionSnapshot};
 use crate::search::timeline_selection::{self, End, TimelineSelection};
 use crate::terminal::context::RuleContext;
 use crate::terminal::hints::HintMode;
-use crate::terminal::layout::{GridLayout, Hit};
+use crate::terminal::layout::{BarButton, GridLayout, Hit};
 use crate::terminal::links::{self, Link};
 use crate::terminal::progress::{self, Progress};
 use crate::terminal::tmux::session::ControlSession;
@@ -603,13 +603,52 @@ impl Pane {
         let term = self.terminal.term.lock();
         let mut timeline = lock(&self.terminal.timeline);
         let rows = shown_rows(&self.anchor, &term, &mut timeline);
-        let hit = self.layout.hit(position.x as f32, position.y as f32, &rows);
+        let hit = self.button_hit(&timeline, position, &rows, term.columns());
         let over_control = match hit {
+            Hit::Button { .. } => true,
             Hit::Chevron { row } => frame::has_chevron(&*term, &timeline, &rows, row),
             Hit::Bookmark { row } => frame::has_bookmark_control(&*term, &timeline, &rows, row),
             _ => false,
         };
         (hit, over_control)
+    }
+
+    /// What lies under the pixel `position` over the view `rows` of `columns` cells,
+    /// the buttons of the header bars included.
+    fn button_hit(
+        &self,
+        timeline: &Timeline,
+        position: PhysicalPosition<f64>,
+        rows: &[ViewRow],
+        columns: usize,
+    ) -> Hit {
+        let x = position.x as f32;
+        let hit = self.layout.hit(x, position.y as f32, rows);
+        self.layout
+            .with_button(hit, x, |id| frame::bar_buttons(timeline, id, columns))
+    }
+
+    /// The button of a header bar under the pixel `position`.
+    pub fn bar_button_at(&self, position: PhysicalPosition<f64>) -> Option<BarButton> {
+        match self.pointer_hit(position).0 {
+            Hit::Button { button, .. } => Some(button),
+            _ => None,
+        }
+    }
+
+    /// Where the menu of the button `button` of view row `row` opens: under it.
+    pub fn bar_button_anchor(&self, row: usize, button: BarButton) -> Option<(f32, f32)> {
+        let term = self.terminal.term.lock();
+        let mut timeline = lock(&self.terminal.timeline);
+        let rows = shown_rows(&self.anchor, &term, &mut timeline);
+        let shown = rows.get(row)?;
+        let index = frame::bar_buttons(&timeline, shown.block?, term.columns())
+            .right_to_left()
+            .position(|offered| offered == button)?;
+        Some((
+            self.layout.bar_button_left(index),
+            self.layout.row_top(shown.top) + self.layout.cell.height,
+        ))
     }
 
     /// What `action` of the assistant is about on this pane, asked on the `clicked`
@@ -1819,6 +1858,7 @@ impl Pane {
 fn card_for_hit(hit: &Hit, rows: &[ViewRow]) -> Option<BlockId> {
     match *hit {
         Hit::Cell { block, .. } => block,
+        Hit::Button { block, .. } => Some(block),
         Hit::Margin { row } | Hit::Chevron { row } | Hit::Bookmark { row } => {
             rows.get(row).and_then(|row| row.block)
         }

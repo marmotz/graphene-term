@@ -191,6 +191,14 @@ Part of the [architecture](../architecture.md).
   (`view::bar_shown`). The chevron, bookmark, name and host follow the first row of the
   card; `frame::Card::bar` (`frame::HeaderBar`) holds what the renderer writes on the
   left. A selection end on it stands for the first cell of the header.
+- The buttons of the bar (`BarButton`: copy command, copy output, block menu) take
+  `BUTTON_COLUMNS` each at the right end of the grid, before the padding of the bookmark
+  and chevron. Their columns are kept on every bar (`HeaderBar::button_columns`), so the
+  name and host do not move with the pointer. `frame::bar_buttons` tells those a block
+  offers; `frame::offer_buttons` shows them on the hovered card, and
+  `GridLayout::with_button` turns a cell hit of the bar into `Hit::Button`. They are
+  `RectInstance` icons (`Shape::CopyCommand`, `Shape::CopyOutput`, three dots), named by
+  the tooltip of `app/hover.rs`.
 - An open structured view (`Block::structured.view`, or `Current::structured`) replaces the output as the body of
   its block (`RowSource::Structured`), so the cap, the scrolls, the selection and the
   search treat it like an output. `Timeline::reflow` draws it again when the pane width,

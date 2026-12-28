@@ -456,6 +456,13 @@ impl Session {
 
     /// Opens a pane menu at the pointer, retaining the pane's text selection.
     pub(super) fn open_pane_menu(&mut self, pane_id: PaneId, hit: Hit) {
+        let pointer = self.mouse_pixel();
+        self.open_pane_menu_at(pane_id, hit, pointer);
+    }
+
+    /// Opens a pane menu at the window pixel `anchor`, as [`Self::open_pane_menu`] does
+    /// at the pointer.
+    pub(super) fn open_pane_menu_at(&mut self, pane_id: PaneId, hit: Hit, anchor: (f32, f32)) {
         let tab_index = self
             .workspace
             .tab_of(pane_id)
@@ -501,7 +508,7 @@ impl Session {
             };
             context_menu::pane_menu(&context, &self.keybindings, self.lang)
         };
-        self.open_menu(items);
+        self.open_menu_at(items, anchor);
     }
 
     /// Opens a tab menu at the pointer without selecting the clicked tab.
@@ -535,8 +542,12 @@ impl Session {
     }
 
     pub(super) fn open_menu(&mut self, items: Vec<context_menu::Item>) {
+        let pointer = self.mouse_pixel();
+        self.open_menu_at(items, pointer);
+    }
+
+    fn open_menu_at(&mut self, items: Vec<context_menu::Item>, (x, y): (f32, f32)) {
         self.close_hints();
-        let (x, y) = self.mouse_pixel();
         let active_theme = self.theme.active(self.appearance).to_owned();
         self.overlay = Some(Overlay::Menu(
             ContextMenu::new((x, y), items).with_active_theme(active_theme),

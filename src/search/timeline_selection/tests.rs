@@ -381,6 +381,9 @@ fn a_selection_from_a_header_bar_copies_nothing_of_it() {
         show_duration: true,
         show_exit_code: true,
         show_start_time: false,
+        copy_command_button: false,
+        copy_output_button: false,
+        menu_button: false,
     });
     let id = session.timeline.blocks()[1].id;
     let bar = |column| at(RowSource::Bar(id), 0, column, Side::Right);

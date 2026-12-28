@@ -524,6 +524,9 @@ type = "claude-code"
 show_duration = false
 show_exit_code = false
 show_start_time = false
+copy_command_button = false
+copy_output_button = false
+menu_button = false
 
 [[profiles.rules]]
 profile = "danger"
@@ -628,6 +631,9 @@ when = 'user == "root"'
                 show_duration: false,
                 show_exit_code: false,
                 show_start_time: false,
+                copy_command_button: false,
+                copy_output_button: false,
+                menu_button: false,
             },
             snippets: SnippetsConfig {
                 project: false,

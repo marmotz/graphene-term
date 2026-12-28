@@ -5,6 +5,7 @@ use std::ops::RangeInclusive;
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
+use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::Point;
 use alacritty_terminal::term::Term;
 
@@ -17,6 +18,7 @@ use crate::renderer::{UiFont, graphics};
 use crate::search::pane_search::SearchState;
 use crate::terminal::EventProxy;
 use crate::terminal::PaneId;
+use crate::terminal::layout::BarButton;
 use crate::terminal::pane::{self, Hold, Pane};
 use crate::terminal::progress::{self, ProgressView};
 use crate::theme::palette::Palette;
@@ -44,6 +46,8 @@ pub(in crate::app) struct FrameKey {
     link: Option<(RowSource, RangeInclusive<Point>)>,
     /// Block under the pointer, whose card offers to mark it.
     hovered: Option<BlockId>,
+    /// Button of its header bar under the pointer.
+    bar_button: Option<BarButton>,
     /// `None` while the assistant is off, else the block whose button is hovered.
     assistant: Option<Option<BlockId>>,
     /// Progress of the pane drawn on the card of its running block, with the bar's
@@ -197,6 +201,7 @@ impl Session {
             banners: banners.clone(),
             link: None,
             hovered: None,
+            bar_button: None,
             assistant: None,
             progress: None,
             search: None,
@@ -287,6 +292,11 @@ impl Session {
                 .card
                 .filter(|(pane, _)| *pane == id)
                 .map(|(_, block)| block),
+            bar_button: self
+                .hover
+                .bar_button
+                .filter(|(pane, _)| *pane == id)
+                .map(|(_, button)| button),
             assistant: self.assistant.enabled().then(|| {
                 self.assistant
                     .hovered
@@ -350,6 +360,14 @@ fn live_frame(
     }
     if let Some(block) = key.hovered {
         frame::offer_bookmark(&mut frame.cards, timeline, rows, block);
+        frame::offer_buttons(
+            &mut frame.cards,
+            timeline,
+            rows,
+            block,
+            term.columns(),
+            key.bar_button,
+        );
     }
     if let Some(hovered) = key.assistant {
         frame::offer_assistant(&mut frame.cards, timeline, rows, hovered);
