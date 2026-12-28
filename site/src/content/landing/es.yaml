@@ -1,4 +1,10 @@
 tagline: Un emulador de terminal acelerado por GPU para Linux y macOS, con bloques de comandos, un prompt manejable con el ratón, pestañas y paneles divididos.
+headline: 'Tu terminal,'
+headlineAccent: 'bloque a bloque.'
+note: 'Libre y gratuito · Linux y macOS'
+source: 'Código fuente'
+ctaTitle: '¿Quieres probarlo?'
+ctaText: 'Libre, gratuito e instalado en un minuto en Linux y macOS.'
 download: Descargar
 guide: Leer la guía de usuario
 learnMore: Más información

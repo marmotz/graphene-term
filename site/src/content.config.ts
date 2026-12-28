@@ -48,6 +48,12 @@ const landing = defineCollection({
   loader: glob({ pattern: '*.yaml', base: './src/content/landing' }),
   schema: z.strictObject({
     tagline: text,
+    headline: text,
+    headlineAccent: text,
+    note: text,
+    source: text,
+    ctaTitle: text,
+    ctaText: text,
     download: text,
     guide: text,
     learnMore: text,

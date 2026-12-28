@@ -2,6 +2,7 @@
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getEntry } from 'astro:content';
 import { downloadLink, guideLink } from '../landing.mjs';
+import FeatureIcon from './FeatureIcon.astro';
 import Screenshot from './Screenshot.astro';
 
 interface Props {
@@ -11,38 +12,50 @@ interface Props {
 const { lang } = Astro.props;
 const entry = await getEntry('landing', lang);
 if (!entry) throw new Error(`no landing content for ${lang}`);
-const { tagline, download, guide, learnMore, more, heroAlt, features } = entry.data;
-const highlights = features.filter((feature) => feature.screenshot !== undefined);
-const cards = features.filter((feature) => feature.screenshot === undefined);
+const { data } = entry;
+const highlights = data.features.filter((feature) => feature.screenshot !== undefined);
+const cards = data.features.filter((feature) => feature.screenshot === undefined);
+const repository = 'https://github.com/marmotz/graphene-term';
 ---
 
 <StarlightPage
   frontmatter={{
     title: 'Graphene Term',
-    description: tagline,
+    description: data.tagline,
     // Without it, the title of the site is written twice.
     head: [{ tag: 'title', content: 'Graphene Term' }],
     template: 'splash',
-    hero: {
-      tagline,
-      actions: [
-        { text: download, link: downloadLink(lang), icon: 'download' },
-        { text: guide, link: guideLink(lang, 'README.md'), icon: 'right-arrow', variant: 'minimal' },
-      ],
-    },
   }}
 >
   <div class="landing not-content">
-    <Screenshot lang={lang} scene="overview" alt={heroAlt} sizes="(min-width: 72rem) 68rem, 95vw" />
+    <header class="hero-block">
+      <p class="pill">{data.note}</p>
+      <h1>{data.headline} <span>{data.headlineAccent}</span></h1>
+      <p class="lead">{data.tagline}</p>
+      <div class="actions">
+        <a class="button primary" href={downloadLink(lang)}>{data.download} <span>↓</span></a>
+        <a class="button" href={guideLink(lang, 'README.md')}>{data.guide} <span>→</span></a>
+      </div>
+      <div class="showcase">
+        <Screenshot
+          lang={lang}
+          scene="overview"
+          alt={data.heroAlt}
+          sizes="(min-width: 72rem) 68rem, 95vw"
+          eager
+        />
+      </div>
+    </header>
 
     {
       highlights.map((feature) => (
         <section class="highlight">
           <div class="words">
+            <FeatureIcon id={feature.id} />
             <h2>{feature.title}</h2>
             <p>{feature.text}</p>
-            <a href={guideLink(lang, feature.page)} aria-label={`${learnMore}: ${feature.title}`}>
-              {learnMore} →
+            <a href={guideLink(lang, feature.page)} aria-label={`${data.learnMore}: ${feature.title}`}>
+              {data.learnMore} →
             </a>
           </div>
           <Screenshot
@@ -56,11 +69,12 @@ const cards = features.filter((feature) => feature.screenshot === undefined);
     }
 
     <section>
-      <h2 class="more">{more}</h2>
+      <h2 class="more">{data.more}</h2>
       <ul class="cards">
         {
           cards.map((feature) => (
             <li>
+              <FeatureIcon id={feature.id} />
               <h3>
                 <a href={guideLink(lang, feature.page)}>{feature.title}</a>
               </h3>
@@ -70,74 +84,234 @@ const cards = features.filter((feature) => feature.screenshot === undefined);
         }
       </ul>
     </section>
+
+    <section class="closing">
+      <h2>{data.ctaTitle}</h2>
+      <p>{data.ctaText}</p>
+      <div class="actions">
+        <a class="button primary" href={downloadLink(lang)}>{data.download} <span>↓</span></a>
+        <a class="button" href={repository}>{data.source} <span>↗</span></a>
+      </div>
+    </section>
   </div>
 </StarlightPage>
 
+<style is:global>
+  /* The landing page draws its own title: Starlight's title panel is left out. */
+  .content-panel:has(> .sl-container > h1#_top):has(~ .content-panel .landing) {
+    display: none;
+  }
+  /* The background of the hero is wider than the column. */
+  body:has(.landing) {
+    overflow-x: clip;
+  }
+</style>
+
 <style>
   .landing {
+    --cyan: #5cc8ff;
+    --violet: #9a7bff;
+    --glow: var(--cyan);
     display: flex;
     flex-direction: column;
-    gap: 4rem;
+    gap: 7rem;
+    padding-bottom: 2rem;
   }
-  h2 {
+  :global([data-theme='light']) .landing {
+    --cyan: #0670b0;
+    --violet: #5b37d6;
+  }
+  h1,
+  h2,
+  h3 {
     color: var(--sl-color-white);
-    font-size: var(--sl-text-2xl);
-    line-height: var(--sl-line-height-headings);
+    line-height: 1.1;
+    text-wrap: balance;
   }
   p {
     color: var(--sl-color-gray-2);
   }
+
+  .hero-block {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    padding-top: 2rem;
+    text-align: center;
+  }
+  /* Two halos over a honeycomb, the lattice of graphene. */
+  .hero-block::before,
+  .hero-block::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -3rem auto 0 50%;
+    width: 100vw;
+    translate: -50% 0;
+    pointer-events: none;
+  }
+  .hero-block::before {
+    background:
+      radial-gradient(40rem 26rem at 25% 12%, color-mix(in srgb, var(--cyan) 28%, transparent), transparent 70%),
+      radial-gradient(40rem 28rem at 76% 30%, color-mix(in srgb, var(--violet) 30%, transparent), transparent 70%);
+  }
+  .hero-block::after {
+    background: var(--cyan);
+    opacity: 0.16;
+  }
+  .hero-block::after {
+    height: 34rem;
+    mask-composite: intersect;
+    mask-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' fill='none' stroke='black'%3E%3Cpath d='M28 0v16M28 16 56 32v33L28 81 0 65V32L28 16M28 81v16'/%3E%3C/svg%3E"),
+      radial-gradient(closest-side, black, transparent);
+    mask-repeat: repeat, no-repeat;
+    mask-size: 56px 97px, 100% 100%;
+  }
+  .pill {
+    border: 1px solid color-mix(in srgb, var(--cyan) 45%, transparent);
+    border-radius: 99rem;
+    padding: 0.25rem 0.9rem;
+    background: color-mix(in srgb, var(--cyan) 10%, transparent);
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-sm);
+  }
+  h1 {
+    font-size: clamp(2.5rem, 7vw, 4.75rem);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+  }
+  h1 span {
+    display: block;
+    padding-bottom: 0.08em;
+    background: linear-gradient(95deg, var(--cyan), var(--violet));
+    background-clip: text;
+    color: transparent;
+  }
+  .lead {
+    max-width: 40rem;
+    font-size: clamp(1.05rem, 2vw, 1.25rem);
+    text-wrap: balance;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+  .button {
+    display: inline-flex;
+    gap: 0.6rem;
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 0.75rem;
+    padding: 0.8rem 1.5rem;
+    color: var(--sl-color-white);
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      translate 0.15s,
+      box-shadow 0.15s,
+      border-color 0.15s;
+  }
+  .button:hover {
+    translate: 0 -2px;
+    border-color: var(--cyan);
+  }
+  .primary {
+    border-color: transparent;
+    background: linear-gradient(95deg, var(--cyan), var(--violet));
+    color: var(--sl-color-black);
+    box-shadow: 0 10px 30px -10px var(--violet);
+  }
+  .primary:hover {
+    border-color: transparent;
+    box-shadow: 0 16px 36px -10px var(--violet);
+  }
+  .showcase {
+    width: 100%;
+    margin-top: 2rem;
+    text-align: start;
+  }
+  /* The lower half of the overview is empty: leave it out. */
+  .showcase :global(img) {
+    aspect-ratio: 1200 / 500;
+    object-fit: cover;
+    object-position: top;
+  }
+
   .highlight {
     display: grid;
-    gap: 1.5rem;
+    gap: 2rem;
     align-items: center;
   }
   .words {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  h2 {
+    font-size: clamp(1.75rem, 3.5vw, 2.25rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
   }
   .words a {
-    color: var(--sl-color-text-accent);
+    color: var(--cyan);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .words a:hover {
+    text-decoration: underline;
   }
   @media (min-width: 50rem) {
     .highlight {
       grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-      gap: 2.5rem;
+      gap: 3.5rem;
     }
     /* Every other capture on the left. */
     .highlight:nth-of-type(even) {
       grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      --glow: var(--violet);
     }
     .highlight:nth-of-type(even) .words {
       order: 1;
     }
   }
+
   .more {
-    margin-bottom: 1.5rem;
+    margin-bottom: 2.5rem;
     text-align: center;
   }
   .cards {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
-    gap: 1rem;
+    gap: 1.25rem;
     padding: 0;
     list-style: none;
   }
   .cards li {
     position: relative;
     border: 1px solid var(--sl-color-gray-5);
-    border-radius: 0.75rem;
-    padding: 1.25rem;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    background: linear-gradient(160deg, var(--sl-color-gray-6), transparent 70%);
+    transition:
+      translate 0.2s,
+      border-color 0.2s,
+      box-shadow 0.2s;
   }
   .cards li:hover,
   .cards li:focus-within {
-    border-color: var(--sl-color-text-accent);
+    translate: 0 -4px;
+    border-color: var(--cyan);
+    box-shadow: 0 18px 40px -24px var(--cyan);
   }
   h3 {
-    margin-bottom: 0.5rem;
+    margin-block: 1rem 0.5rem;
     font-size: var(--sl-text-lg);
-    line-height: var(--sl-line-height-headings);
   }
   h3 a {
     color: var(--sl-color-white);
@@ -148,5 +322,44 @@ const cards = features.filter((feature) => feature.screenshot === undefined);
     content: '';
     position: absolute;
     inset: 0;
+  }
+
+  .closing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 1.5rem;
+    padding: 3.5rem 1.5rem;
+    background:
+      radial-gradient(30rem 16rem at 15% 0%, color-mix(in srgb, var(--cyan) 22%, transparent), transparent 70%),
+      radial-gradient(30rem 16rem at 85% 100%, color-mix(in srgb, var(--violet) 26%, transparent), transparent 70%);
+    text-align: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .button,
+    .cards li {
+      transition: none;
+    }
+  }
+  /* The sections rise into view where the browser can tie an animation to the scroll. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .highlight,
+      .cards li,
+      .closing {
+        animation: rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 60%;
+      }
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(2rem);
+    }
   }
 </style>

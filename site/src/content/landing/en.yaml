@@ -1,6 +1,12 @@
 # Presentation content of the landing page. The five files hold the same entries, in the
 # same order: test/landing.test.mjs checks it.
 tagline: A GPU-accelerated terminal emulator for Linux and macOS, with command blocks, a mouse-friendly prompt, tabs and split panes.
+headline: 'Your terminal,'
+headlineAccent: 'block by block.'
+note: 'Free and open source · Linux and macOS'
+source: 'Source code'
+ctaTitle: 'Ready to try it?'
+ctaText: 'Free, open source, and installed in a minute on Linux and macOS.'
 download: Download
 guide: Read the user guide
 learnMore: Learn more
