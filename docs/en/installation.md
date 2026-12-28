@@ -2,7 +2,7 @@
 
 # Installation
 
-Graphene Term runs on Linux (x86_64) and macOS (Apple Silicon and Intel). Install a
+Graphene Term runs on Linux (x86_64 and ARM64) and macOS (Apple Silicon and Intel). Install a
 package from a release, or build it from source.
 
 - [Arch Linux (AUR)](#arch-linux-aur)
@@ -11,6 +11,7 @@ package from a release, or build it from source.
   - [Fedora, openSUSE, RHEL (.rpm)](#fedora-opensuse-rhel-rpm)
   - [AppImage](#appimage)
   - [Linux archive (.tar.gz)](#linux-archive-targz)
+  - [macOS (Homebrew)](#macos-homebrew)
   - [macOS (.dmg)](#macos-dmg)
   - [macOS archive (.tar.gz)](#macos-archive-targz)
   - [Check a download](#check-a-download)
@@ -47,10 +48,35 @@ ships these files (`<version>` is the release number, such as `0.1.3`):
 | macOS, Intel           | `graphene-v<version>-x86_64-apple-darwin.dmg`         |
 | macOS, command line    | `graphene-v<version>-<arch>-apple-darwin.tar.gz`      |
 
+The Linux files above are those for x86_64 computers. On ARM64 (`uname -m` prints
+`aarch64`), take the files named `arm64` (`.deb`) or `aarch64` (the others) instead, and
+use these names in the commands below.
+
 The Linux packages are built on Ubuntu 24.04. A distribution with an older C library
 (glibc) may not run them: [build from source](#build-from-source) instead.
 
 ### Debian, Ubuntu (.deb)
+
+Add the apt repository of Graphene Term: new versions then arrive with your system
+updates (`sudo apt update && sudo apt upgrade`).
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSL https://graphene.marmotz.dev/graphene-term.asc -o /etc/apt/keyrings/graphene-term.asc
+echo "deb [signed-by=/etc/apt/keyrings/graphene-term.asc] mirror+https://graphene.marmotz.dev/apt/mirrors.txt ./" \
+  | sudo tee /etc/apt/sources.list.d/graphene-term.list
+sudo apt update
+sudo apt install graphene-term
+```
+
+The repository holds the packages of the latest releases, for x86_64 and ARM64. apt
+checks it with the repository key, whose fingerprint is
+`B039 97CF A60C FD6F B9B9  FA66 54D4 C861 48A9 3A13`: check it with
+`gpg --show-keys /etc/apt/keyrings/graphene-term.asc`. The command needs `curl`.
+
+To remove the repository: `sudo rm /etc/apt/sources.list.d/graphene-term.list /etc/apt/keyrings/graphene-term.asc`.
+
+To install a single version without the repository, download its `.deb`:
 
 ```bash
 sudo apt install ./graphene-term_<version>_amd64.deb
@@ -61,9 +87,31 @@ menu.
 
 ### Fedora, openSUSE, RHEL (.rpm)
 
+Add the dnf repository of Graphene Term: new versions then arrive with your system
+updates (`sudo dnf upgrade`).
+
 ```bash
-sudo dnf install ./graphene-term-<version>-1.x86_64.rpm      # Fedora, RHEL
-sudo zypper install ./graphene-term-<version>-1.x86_64.rpm   # openSUSE
+sudo curl -fsSL https://graphene.marmotz.dev/rpm/graphene-term.repo -o /etc/yum.repos.d/graphene-term.repo
+sudo dnf install graphene-term
+```
+
+The repository holds the packages of the latest releases, for x86_64 and ARM64. On
+first use, dnf asks to import the repository key: accept it if its fingerprint is
+`B039 97CF A60C FD6F B9B9  FA66 54D4 C861 48A9 3A13`.
+dnf then checks the packages and the index of the repository with it.
+
+To remove the repository: `sudo rm /etc/yum.repos.d/graphene-term.repo`.
+
+To install a single version without the repository, download its `.rpm`:
+
+```bash
+sudo dnf install ./graphene-term-<version>-1.x86_64.rpm
+```
+
+openSUSE has no repository: download the `.rpm` and install it with `zypper`.
+
+```bash
+sudo zypper install ./graphene-term-<version>-1.x86_64.rpm
 ```
 
 Like the `.deb`, it installs the `graphene` command and a menu entry.
@@ -93,6 +141,18 @@ install -Dm644 graphene.svg ~/.local/share/icons/hicolor/scalable/apps/graphene.
 ```
 
 `~/.local/bin` must be in your `PATH` for the menu entry to find `graphene`.
+
+### macOS (Homebrew)
+
+With [Homebrew](https://brew.sh), install the cask of the project's tap. It picks the build of your Mac, Apple Silicon or Intel:
+
+```bash
+brew install --cask marmotz/tap/graphene-term
+```
+
+It puts **Graphene.app** in Applications and adds the `graphene` command. New versions then arrive with `brew upgrade`.
+
+The app is not notarized, so macOS blocks its first launch, again after each upgrade: allow it as described for the [.dmg](#macos-dmg).
 
 ### macOS (.dmg)
 
@@ -144,6 +204,16 @@ signed in to a GitHub account (releases up to v0.9.0 have no attestation):
 gh attestation verify <file> --repo marmotz/graphene-term
 ```
 
+The `.rpm` files of the releases after v0.9.0 are also signed with the
+[repository key of Graphene Term](https://raw.githubusercontent.com/marmotz/graphene-term/main/packaging/repo/graphene-term.asc), whose fingerprint is
+`B039 97CF A60C FD6F B9B9  FA66 54D4 C861 48A9 3A13`. Import it once, then check the
+package: the result must say `signatures OK`.
+
+```bash
+sudo rpm --import https://raw.githubusercontent.com/marmotz/graphene-term/main/packaging/repo/graphene-term.asc
+rpm --checksig graphene-term-<version>-1.x86_64.rpm
+```
+
 ## Build from source
 
 You need:
@@ -193,6 +263,7 @@ To work on Graphene itself, see the [development guide](../dev/development.md).
 | `.rpm`          | `sudo dnf remove graphene-term` or `sudo zypper remove graphene-term` |
 | AppImage        | delete the file                                                 |
 | `.tar.gz`       | delete the files you copied                                     |
+| Homebrew        | `brew uninstall --cask graphene-term`                           |
 | `.dmg`          | move **Graphene.app** to the Trash                              |
 
 Your settings stay in the configuration folder (see

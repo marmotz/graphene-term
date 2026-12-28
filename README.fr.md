@@ -289,10 +289,14 @@ Sous **Arch Linux**, installez `graphene-term-bin` depuis l'AUR
 (`paru -S graphene-term-bin` ou `yay -S graphene-term-bin`). Sinon, téléchargez un paquet
 depuis la [page des releases](https://github.com/marmotz/graphene-term/releases) :
 
-- **Debian, Ubuntu** : `.deb`
-- **Fedora, openSUSE, RHEL** : `.rpm`
+Les paquets Linux existent pour les ordinateurs x86_64 et ARM64.
+
+- **Debian, Ubuntu** : le dépôt apt signé (mises à jour avec le système), ou le `.deb`
+- **Fedora, RHEL** : le dépôt dnf signé (mises à jour avec le système), ou le `.rpm`
+- **openSUSE** : `.rpm`
 - **Toute distribution Linux** : `.AppImage` ou `.tar.gz`
-- **macOS** (Apple Silicon ou Intel) : `.dmg`, ou `.tar.gz` pour la ligne de commande
+- **macOS** (Apple Silicon ou Intel) : `brew install --cask marmotz/tap/graphene-term` (mises à
+  jour avec `brew upgrade`), `.dmg`, ou `.tar.gz` pour la ligne de commande
 
 Les commandes d'installation, le premier lancement sur macOS et la désinstallation sont
 dans le [guide d'installation](docs/fr/installation.md).

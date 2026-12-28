@@ -1,6 +1,7 @@
 //! Runs `scripts/build-arch-package.sh` against a local fake release (file:// URLs)
 //! with a stubbed `makepkg`, and checks the resolved tag, the rendered PKGBUILD and the
-//! files written for the AUR. The `--source` mode runs with a stubbed `cargo`.
+//! files written for the AUR, for each architecture. The `--source` mode runs with a
+//! stubbed `cargo`.
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -18,6 +19,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 static COUNTER: AtomicU32 = AtomicU32::new(0);
 
 const ARCHIVE_SHA: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+const ARM_SHA: &str = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
 
 struct Sandbox {
     dir: PathBuf,
@@ -40,6 +42,18 @@ impl Sandbox {
         self.release_with_sums(
             tag,
             &format!("{ARCHIVE_SHA}  dist/graphene-{tag}-x86_64-linux-gnu.tar.gz\n"),
+        );
+    }
+
+    /// Publishes a fake release `tag` whose SHA256SUMS lists its x86_64 and aarch64
+    /// tarballs.
+    fn release_with_arm(&self, tag: &str) {
+        self.release_with_sums(
+            tag,
+            &format!(
+                "{ARM_SHA}  dist/graphene-{tag}-aarch64-linux-gnu.tar.gz\n\
+                 {ARCHIVE_SHA}  dist/graphene-{tag}-x86_64-linux-gnu.tar.gz\n"
+            ),
         );
     }
 
@@ -90,6 +104,11 @@ impl Sandbox {
     /// was given next to the sandbox, prints a package path for `--packagelist` and the
     /// version for `--printsrcinfo`.
     fn run(&self, args: &[&str]) -> Output {
+        self.run_on("x86_64", args)
+    }
+
+    /// Like `run`, on a machine of architecture `arch`.
+    fn run_on(&self, arch: &str, args: &[&str]) -> Output {
         let makepkg = self.dir.join("makepkg");
         write_executable(
             &makepkg,
@@ -122,6 +141,7 @@ impl Sandbox {
                 "GRAPHENE_DOWNLOAD_URL",
                 format!("file://{}", self.dir.join("releases").display()),
             )
+            .env("GRAPHENE_ARCH", arch)
             .env("MAKEPKG", makepkg)
             .env("CARGO", self.dir.join("cargo"))
             .env("CARGO_TARGET_DIR", self.dir.join("target"))
@@ -207,7 +227,7 @@ fn builds_the_most_recent_release_by_default() {
         "{pkgbuild}"
     );
     assert!(
-        pkgbuild.contains(&format!("sha256sums=('{ARCHIVE_SHA}')")),
+        pkgbuild.contains(&format!("sha256sums_x86_64=('{ARCHIVE_SHA}')")),
         "{pkgbuild}"
     );
     assert!(!sandbox.dir.join("dist/build").exists());
@@ -226,10 +246,56 @@ fn builds_the_requested_version_with_or_without_the_v_prefix() {
         let pkgbuild = sandbox.pkgbuild();
         assert!(pkgbuild.contains("pkgver=0.2.0\n"), "{arg}: {pkgbuild}");
         assert!(
-            pkgbuild.contains("cd \"graphene-v0.2.0-x86_64-linux-gnu\""),
+            pkgbuild.contains("cd \"graphene-v0.2.0-${CARCH}-linux-gnu\""),
             "{arg}: {pkgbuild}"
         );
     }
+}
+
+#[test]
+fn packages_both_architectures_of_a_release() {
+    let sandbox = Sandbox::new();
+    sandbox.release_with_arm("v0.10.0");
+
+    let output = sandbox.run(&["v0.10.0"]);
+    assert_success(&output);
+
+    let pkgbuild = sandbox.aur_file("PKGBUILD");
+    assert!(
+        pkgbuild.contains("arch=('x86_64' 'aarch64')\n"),
+        "{pkgbuild}"
+    );
+    for (arch, sha) in [("x86_64", ARCHIVE_SHA), ("aarch64", ARM_SHA)] {
+        let archive = format!("graphene-v0.10.0-{arch}-linux-gnu.tar.gz");
+        assert!(
+            pkgbuild.contains(&format!(
+                "source_{arch}=(\"{archive}::https://github.com/marmotz/graphene-term/\
+                 releases/download/v0.10.0/{archive}\")\n"
+            )),
+            "{pkgbuild}"
+        );
+        assert!(
+            pkgbuild.contains(&format!("sha256sums_{arch}=('{sha}')\n")),
+            "{pkgbuild}"
+        );
+    }
+    assert!(
+        pkgbuild.contains("cd \"graphene-v0.10.0-${CARCH}-linux-gnu\""),
+        "{pkgbuild}"
+    );
+}
+
+#[test]
+fn packages_only_x86_64_when_the_release_has_no_aarch64_tarball() {
+    let sandbox = Sandbox::new();
+    sandbox.release("v0.9.0");
+
+    let output = sandbox.run(&["v0.9.0"]);
+    assert_success(&output);
+
+    let pkgbuild = sandbox.aur_file("PKGBUILD");
+    assert!(pkgbuild.contains("arch=('x86_64')\n"), "{pkgbuild}");
+    assert!(!pkgbuild.contains("aarch64"), "{pkgbuild}");
 }
 
 #[test]
@@ -250,11 +316,11 @@ fn packages_a_release_whose_tarball_has_the_former_name() {
         "{pkgbuild}"
     );
     assert!(
-        pkgbuild.contains("cd \"graphene-v0.5.1-x86_64-unknown-linux-gnu\""),
+        pkgbuild.contains("cd \"graphene-v0.5.1-${CARCH}-unknown-linux-gnu\""),
         "{pkgbuild}"
     );
     assert!(
-        pkgbuild.contains(&format!("sha256sums=('{ARCHIVE_SHA}')")),
+        pkgbuild.contains(&format!("sha256sums_x86_64=('{ARCHIVE_SHA}')")),
         "{pkgbuild}"
     );
 }
@@ -483,11 +549,11 @@ fn builds_the_source_code() {
     let sha = sha.split(' ').next().unwrap();
     let pkgbuild = sandbox.pkgbuild();
     assert!(
-        pkgbuild.contains(&format!("source=(\"{archive}\")\n")),
+        pkgbuild.contains(&format!("source_x86_64=(\"{archive}\")\n")),
         "{pkgbuild}"
     );
     assert!(
-        pkgbuild.contains(&format!("sha256sums=('{sha}')")),
+        pkgbuild.contains(&format!("sha256sums_x86_64=('{sha}')")),
         "{pkgbuild}"
     );
 
@@ -521,6 +587,41 @@ fn builds_the_source_code_with_the_requested_revision() {
     let pkgbuild = sandbox.pkgbuild();
     assert!(pkgbuild.contains("pkgver=0.2.0\n"), "{pkgbuild}");
     assert!(pkgbuild.contains("pkgrel=3\n"), "{pkgbuild}");
+}
+
+#[test]
+fn builds_the_source_code_for_the_architecture_of_the_machine() {
+    let sandbox = Sandbox::new();
+    sandbox.cargo_stub("graphene 0.2.0");
+
+    let output = sandbox.run_on("aarch64", &["--source"]);
+    assert_success(&output);
+
+    let pkgbuild = sandbox.pkgbuild();
+    let archive = "graphene-v0.2.0-aarch64-linux-gnu.tar.gz";
+    assert!(sandbox.dir.join(archive).exists());
+    assert!(pkgbuild.contains("arch=('aarch64')\n"), "{pkgbuild}");
+    assert!(
+        pkgbuild.contains(&format!("source_aarch64=(\"{archive}\")\n")),
+        "{pkgbuild}"
+    );
+    assert!(pkgbuild.contains("sha256sums_aarch64=('"), "{pkgbuild}");
+    assert!(!pkgbuild.contains("x86_64"), "{pkgbuild}");
+}
+
+#[test]
+fn rejects_an_unsupported_architecture_of_the_source_mode() {
+    let sandbox = Sandbox::new();
+    sandbox.cargo_stub("graphene 0.2.0");
+
+    let output = sandbox.run_on("riscv64", &["--source"]);
+    assert!(!output.status.success());
+    assert!(
+        stderr(&output).contains("unsupported architecture: riscv64"),
+        "{}",
+        stderr(&output)
+    );
+    assert!(sandbox.makepkg_log().is_empty());
 }
 
 #[test]

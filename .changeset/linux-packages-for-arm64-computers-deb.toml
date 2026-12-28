@@ -1,0 +1,22 @@
+type = "feature"
+guide = "installation.md#packages"
+
+en = """
+Linux packages for ARM64 computers: `.deb`, `.rpm`, AppImage and `.tar.gz`, next to the x86_64 ones.
+"""
+
+fr = """
+Paquets Linux pour les ordinateurs ARM64 : `.deb`, `.rpm`, AppImage et `.tar.gz`, en plus de ceux pour x86_64.
+"""
+
+es = """
+Paquetes de Linux para equipos ARM64: `.deb`, `.rpm`, AppImage y `.tar.gz`, además de los de x86_64.
+"""
+
+de = """
+Linux-Pakete für ARM64-Rechner: `.deb`, `.rpm`, AppImage und `.tar.gz`, neben denen für x86_64.
+"""
+
+it = """
+Pacchetti Linux per i computer ARM64: `.deb`, `.rpm`, AppImage e `.tar.gz`, oltre a quelli per x86_64.
+"""

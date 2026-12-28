@@ -115,12 +115,16 @@ tests and the build, and Dependabot updates the packages every week.
 by hand (on `develop`), for instance after a failure. Both build the tag of the latest
 release, not the branch: a fix of the guide or of the site is published by the next
 release. Releases up to v0.9.0 have no `site/`: the first deployment is that of the next
-release, and a manual launch before it fails. The `build` job runs `npm ci`, `npm run release-data -- <tag>` then
-`npm run build`; a release without files or a broken link stops it, and the site already
-online stays. When `scripts/build-repos.sh` exists, its `dist/pages/` (the package
-repositories) is added to the site: a deployment replaces all of it, so they are published
-together. The `deploy` job alone may write to Pages, through the `github-pages`
-environment.
+release, and a manual launch before it fails.
+
+The `repositories` job finds the latest release and, when its tag has
+`scripts/build-repos.sh`, builds the [package repositories](#apt-and-dnf-repositories). The `build`
+job runs `npm ci`, `npm run release-data -- <tag>` then `npm run build`, and adds the
+repositories to the site: a deployment replaces all of it, so they are published together.
+A release without files, a package which does not match its checksum or a broken link
+stops the workflow, and the site already online stays. The two jobs are apart so that the
+repository key never reaches the one which runs the npm packages. The `deploy` job alone
+may write to Pages, through the `github-pages` environment.
 
 To set up, once:
 
@@ -217,7 +221,7 @@ in `src/input/keybindings.rs`.
 - **Integration tests** in `tests/` run the built binary (`version.rs`,
   `config_prune_command.rs`) or the scripts of `scripts/` in a sandbox with stubbed
   external tools (`package_script.rs`, `macos_package_script.rs`,
-  `arch_package_script.rs`, `changeset_script.rs`), and check invariants of the release
+  `arch_package_script.rs`, `publish_cask_script.rs`, `changeset_script.rs`), and check invariants of the release
   and Pages workflows (`release_workflow.rs`), the pinning of the actions in every workflow
   (`workflow_actions.rs`) and the policy of the [dependency audit](#dependency-audit)
   (`dependency_audit.rs`). `test_layout.rs` checks where the unit tests are written.
@@ -459,20 +463,24 @@ The release description is the English section of the version in `changelog.toml
 `node scripts/changeset.mjs notes X.Y.Z`.
 
 Once the release is published, the `aur` job publishes the AUR package of that version
-(see [AUR](#aur)), and the `pages` job the [site](#deployment).
+(see [AUR](#aur)), the `cask` job the [Homebrew cask](#homebrew-cask), and the `pages` job
+the [site](#deployment).
 
 Assets:
 
-- Linux:
-  - `graphene-<tag>-x86_64-linux-gnu.tar.gz`: binary, desktop entry, icon, licenses
-  - `graphene-term_<version>_amd64.deb`
-  - `graphene-term-<crate version>-0.dev.<timestamp>.x86_64.rpm`
-  - `graphene-<tag>-x86_64.AppImage`
+- Linux, for each `<arch>` (`x86_64` and `aarch64`; `<deb arch>` is `amd64` or `arm64`):
+  - `graphene-<tag>-<arch>-linux-gnu.tar.gz`: binary, desktop entry, icon, licenses
+  - `graphene-term_<version>_<deb arch>.deb`
+  - `graphene-term-<version>-1.<arch>.rpm`, [signed](#package-signing)
+  - `graphene-<tag>-<arch>.AppImage`
 - macOS:
   - `graphene-<tag>-aarch64-apple-darwin.tar.gz` and `.dmg` for Apple Silicon
   - `graphene-<tag>-x86_64-apple-darwin.tar.gz` and `.dmg` for Intel
   - DMGs contain an ad-hoc signed, unnotarized `Graphene.app`
 - `SHA256SUMS`
+
+The `linux` job builds, tests and packages each architecture natively (`ubuntu-24.04` and
+`ubuntu-24.04-arm`, same glibc), with no cross-compilation.
 
 Before creating the release, the `publish` job attests the provenance of all these files,
 `SHA256SUMS` included, with `actions/attest`: a failed attestation publishes nothing.
@@ -501,14 +509,121 @@ cargo build --release --locked
 scripts/package.sh
 ```
 
+The packages are those of the machine's architecture.
+
+### Package signing
+
+The `.rpm` files and the package repositories are signed with a GPG key dedicated to them
+("Graphene Term Repository", RSA 4096, signing only, no passphrase, no expiry), of
+fingerprint `B03997CFA60CFD6FB9B9FA6654D4C86148A93A13`:
+
+- the private key is the secret `REPO_GPG_PRIVATE_KEY` of the repository;
+- the public key is [`packaging/repo/graphene-term.asc`](../../packaging/repo/graphene-term.asc),
+  which holds this one key.
+
+The `publish` job signs them with `rpmsign` (`scripts/sign-rpms.sh`) before `SHA256SUMS`,
+so that the checksums and the attestations are those of the signed files. The key never
+reaches the jobs that build and test, hence no `cargo generate-rpm --signing-key`. The
+script imports it in a temporary GPG folder, removed on exit, and fails, publishing
+nothing, when the secret does not match the public key or a package has no valid
+signature. `tests/sign_rpms_script.rs` covers it with a throwaway key and stubs of
+`rpmsign` and `rpmkeys`. `scripts/repo-key.sh` imports the key for this script and for
+`scripts/build-repos.sh`.
+
+**Backup.** GitHub never gives a secret back: keep a copy of the private key outside
+GitHub and the development machine (password manager or offline medium), exported with
+`gpg --armor --export-secret-keys <fingerprint>`, and the revocation certificate that
+`gpg` wrote in `~/.gnupg/openpgp-revocs.d/`.
+
+**Rotation** (lost or leaked key):
+
+1. `gpg --quick-generate-key 'Graphene Term Repository' rsa4096 sign never`, with an empty
+   passphrase.
+2. `gpg --armor --export-secret-keys <fingerprint> | gh secret set REPO_GPG_PRIVATE_KEY`.
+3. `gpg --armor --export <fingerprint> > packaging/repo/graphene-term.asc`, and update the
+   fingerprint here and in `docs/<lang>/installation.md`.
+4. Publish a release, and tell the users to import the new key. The packages of the older
+   releases keep the signature of the former key.
+
+### apt and dnf repositories
+
+`scripts/build-repos.sh` writes `dist/pages/`, published at the root of the site:
+
+| File                  | Content                                                        |
+|-----------------------|----------------------------------------------------------------|
+| `graphene-term.asc`   | public key of the repository                                   |
+| `apt/mirrors.txt`     | the site for the indexes, the GitHub releases for the packages |
+| `apt/Packages`        | the `.deb` of the last 5 releases, amd64 and arm64             |
+| `apt/Release`         | checksums of `Packages`, written by `apt-ftparchive`           |
+| `apt/InRelease`, `apt/Release.gpg` | signatures of `Release`                           |
+| `rpm/graphene-term.repo` | the file users add to `/etc/yum.repos.d/`                   |
+| `rpm/repodata/`       | the signed `.rpm` of the last 5 releases, written by `createrepo_c` |
+| `rpm/repodata/repomd.xml.asc` | signature of `repomd.xml`                           |
+
+Only the indexes are on Pages. The packages stay on the releases: apt reads `mirrors.txt`
+(`mirror+https`, apt 1.6 or later) and takes each `Filename: <tag>/<file>` from the
+`type:deb` mirror, in a flat repository (`./` source). dnf reads the address of the
+releases as the `xml:base` of each package (`createrepo_c --baseurl`), with
+`<tag>/<file>` as its location.
+
+The script downloads each package and checks it against the `SHA256SUMS` of its release,
+and leaves out a release without `SHA256SUMS` or package. A `.rpm` not signed with the
+repository key (unsigned, up to v0.9.0, or signed with a former key after a rotation) is
+left out of the dnf repository, since `gpgcheck=1` would refuse it. The script fails when
+no `.deb` or no signed `.rpm` remains. It needs `gh`, `apt-ftparchive` (package
+`apt-utils`), `createrepo_c` (package `createrepo-c`), `rpmkeys` (package `rpm`), `gpg`
+and the secret:
+
+```bash
+REPO_GPG_PRIVATE_KEY="$(cat <test key>)" GRAPHENE_REPO_PUBLIC_KEY=<test public key> \
+  scripts/build-repos.sh
+```
+
+`tests/build_repos_script.rs` runs it with a throwaway key and stubs; one test uses the
+real `apt-ftparchive` and another the real `createrepo_c` (with `rpmbuild`), each skipped
+where its tools are not installed.
+
+openSUSE has no repository: zypper ignores `xml:base`, and the `mirrorlist=` workaround
+has not been verified. Its users download the `.rpm` from the releases.
+
+### Homebrew cask
+
+The cask `graphene-term` lives in `Casks/graphene-term.rb` of the tap
+[`marmotz/homebrew-tap`](https://github.com/marmotz/homebrew-tap). It installs
+`Graphene.app` from the `.dmg` of the processor (`on_arm`, `on_intel`), links the
+`graphene` command, and tells in its caveats how to allow the unnotarized app.
+
+`scripts/publish-cask.sh <tag>` renders it from `packaging/homebrew/graphene-term.rb.in`,
+with the sums of the two `.dmg` read in the `SHA256SUMS` of the published release, clones
+the tap, then:
+
+| In the tap                        | Result                        |
+|-----------------------------------|-------------------------------|
+| No cask                           | publishes                     |
+| Same cask                         | succeeds, nothing to push     |
+| Same or older version, other cask | publishes                     |
+| Newer version                     | fails: the tap never goes back |
+
+Only `vX.Y.Z` tags are accepted. The `cask` job of `release.yml` runs it after `publish`,
+with the write deploy key of the tap (secret `HOMEBREW_TAP_SSH_KEY`) and GitHub's SSH host
+key, versioned in `packaging/homebrew/known_hosts` (Ed25519,
+`SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU`, as
+[GitHub publishes it](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints)).
+To publish it again after a failure, re-run the failed job. `GIT_SSH_COMMAND` carries the
+SSH options; `GRAPHENE_TAP_URL` and `GRAPHENE_DOWNLOAD_URL` replace the tap and the
+releases, which the tests use with local ones.
+
 ### AUR
 
 The AUR package `graphene-term-bin` installs the binary of a published release. Its files
 are rendered by `scripts/build-arch-package.sh` alone, from `packaging/aur/PKGBUILD.in`
-and the `SHA256SUMS` of the published release. It packages the Linux tarball
-`graphene-<tag>-x86_64-linux-gnu.tar.gz`, or
-`graphene-<tag>-x86_64-unknown-linux-gnu.tar.gz` for releases up to v0.5.1, which named
-it after the Rust target. Along with the package, it writes the files to publish on the
+and the `SHA256SUMS` of the published release. It packages the Linux tarballs
+`graphene-<tag>-x86_64-linux-gnu.tar.gz` and
+`graphene-<tag>-aarch64-linux-gnu.tar.gz`, each with its own `source_<arch>` and
+`sha256sums_<arch>`. A release without an aarch64 tarball (up to v0.9.0) gives an x86_64
+only package. Releases up to v0.5.1 named their tarball after the Rust target
+(`graphene-<tag>-x86_64-unknown-linux-gnu.tar.gz`). `makepkg` builds the package of the
+machine's architecture. Along with the package, it writes the files to publish on the
 AUR in `dist/arch/aur/`: `PKGBUILD`, `.SRCINFO` (from
 `makepkg --printsrcinfo`) and `LICENSE` (0BSD, for the packaging files only; Graphene
 stays under `MIT OR Apache-2.0`). It passes `--nodeps` to `makepkg`: nothing is compiled,
@@ -530,7 +645,8 @@ sudo pacman -U dist/arch/graphene-term-bin-*.pkg.tar.zst
 With `--source`, the script packages the working tree instead, uncommitted changes
 included (needs `cargo` and `makepkg`): it runs `cargo build --release --locked`, makes
 the same tarball as a release, and takes the version from `graphene --version`, so a dev
-build gives `<version>.r<timestamp>`. A revision can follow. It writes no `aur/` files.
+build gives `<version>.r<timestamp>`. The package is for the machine's architecture
+(x86_64 or aarch64) only. A revision can follow. It writes no `aur/` files.
 
 ```bash
 scripts/build-arch-package.sh --source
@@ -575,7 +691,8 @@ hand. It is called from `release.yml` because a release created with `GITHUB_TOK
 triggers no other workflow. Two jobs:
 
 1. `package`, without any secret, in the `archlinux:base-devel` container (not pinned:
-   the package is checked against the Arch Linux of the day). It rejects tags other than
+   the package is checked against the Arch Linux of the day). Only the x86_64 package is
+   built and run: there is no official Arch Linux image for aarch64. It rejects tags other than
    `vX.Y.Z`, runs `scripts/build-arch-package.sh <tag> <revision>` as a `builder` user
    (`makepkg` refuses root), installs the package with `pacman -U` (which also installs
    its dependencies and fails if one does not exist), and checks that

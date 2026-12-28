@@ -1541,6 +1541,33 @@ manual launches included: the guide, the captures and the download page then des
 same version, the one users can install. The price is that a fix of the site waits for a
 release. Deploying `develop` would document features nobody has yet.
 
+### apt repository: indexes on Pages, packages on the releases
+
+A Pages site is limited to 1 GB, so it only holds the indexes. A flat repository made of
+release assets was rejected (the `latest` address changes at each version, and releases
+have no subfolders), as was an absolute URL in `Filename:`, which apt appends to the
+address of the repository. A mirror list (`mirror+https`) with a `type:index` and a
+`type:deb` mirror does it, checked with apt 2.8: the redirections of GitHub are followed,
+and a package which differs from the index is refused. The indexes are built in a job of
+`pages.yml` apart from the site, which runs third-party npm packages.
+
+### dnf repository: packages addressed by `xml:base`
+
+The rpm metadata sits on Pages too, and `createrepo_c --baseurl` gives each package the
+download address of the releases as its `xml:base`, which dnf follows. Both the packages
+(`gpgcheck=1`) and the metadata (`repo_gpgcheck=1`) are checked with the repository key.
+zypper ignores `xml:base`; a `mirrorlist=` pointing to both addresses could work around it,
+but it has not been tried on openSUSE, which therefore keeps the manual `.rpm` download
+rather than a documented repository that may not install.
+
+### Homebrew: a cask in the project's tap
+
+A cask installs the released `Graphene.app` from the `.dmg`, where a formula would build
+from the source and give no application. It lives in `marmotz/homebrew-tap`, published by
+the release workflow with a deploy key limited to that repository. The app is not
+notarized and Homebrew keeps the quarantine flag: the caveats say how to allow it, rather
+than removing the flag for the user.
+
 ## Mac shortcut symbols: a font embedded on macOS
 
 egui's proportional fonts lack `⌃`, `⌥`, `⇧` and the arrows (`⌘` alone is in its emoji

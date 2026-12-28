@@ -1,7 +1,7 @@
 # Content of the download page. The five files hold the same entries:
 # test/download.test.mjs checks it.
 title: "Scarica"
-intro: "Graphene Term funziona su Linux (x86_64) e macOS (Apple Silicon e Intel)."
+intro: "Graphene Term funziona su Linux (x86_64 e ARM64) e macOS (Apple Silicon e Intel)."
 version: "Versione"
 releaseNotes: "Note di rilascio"
 download: "Scarica"
@@ -18,10 +18,10 @@ macLaunchPage: "installation.md#macos-dmg"
 formats:
   deb:
     name: "Pacchetto Debian"
-    text: "Debian, Ubuntu e derivate."
+    text: "Debian, Ubuntu e derivate. Un repository apt porta gli aggiornamenti: vedi i comandi di installazione."
   rpm:
     name: "Pacchetto RPM"
-    text: "Fedora, openSUSE, RHEL e derivate."
+    text: "Fedora, openSUSE, RHEL e derivate. Un repository dnf porta gli aggiornamenti a Fedora e RHEL: vedi i comandi di installazione."
   appimage:
     name: "AppImage"
     text: "Qualsiasi Linux: un unico file che si esegue senza installazione."
@@ -30,7 +30,7 @@ formats:
     text: "Qualsiasi Linux: il programma e la sua voce di menu."
   dmg:
     name: "Immagine disco"
-    text: "Trascina Graphene in Applicazioni."
+    text: "Trascina Graphene in Applicazioni. Homebrew porta anche gli aggiornamenti: vedi i comandi di installazione."
   macosTarball:
     name: "Archivio da riga di comando"
     text: "Il solo programma, da avviare da un terminale o da uno script."

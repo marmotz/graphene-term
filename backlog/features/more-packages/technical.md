@@ -44,14 +44,17 @@ en assets de release (`latest` change à chaque version, pas de sous-dossiers, p
 ### apt
 
 - `apt/mirrors.txt` (apt ≥ 1.6, `apt-transport-mirror`, champs séparés par une
-  tabulation) : `https://marmotz.github.io/graphene-term/apt/` avec `type:index`,
+  tabulation) : `https://graphene.marmotz.dev/apt/` avec `type:index`,
   `https://github.com/marmotz/graphene-term/releases/download/` avec `type:deb`.
 - `apt/Packages`, `Release`, `InRelease`, `Release.gpg`, générés par `apt-ftparchive` ;
   `Filename: vX.Y.Z/<paquet>.deb` ; `amd64` et `arm64` dans le même index.
 - Source : `deb [signed-by=/etc/apt/keyrings/graphene-term.asc]
-  mirror+https://marmotz.github.io/graphene-term/apt/mirrors.txt ./`.
-- La forme `./` avec mirrorlist n'est pas testée : la première tâche la valide (repli :
-  une suite `stable main`, rapportée comme fonctionnelle par un projet tiers).
+  mirror+https://graphene.marmotz.dev/apt/mirrors.txt ./`.
+- La forme `./` avec mirrorlist est testée (apt 2.8.4, serveur HTTPS local avec
+  redirections) : pas besoin du repli `stable main`.
+- Le site est servi sur `graphene.marmotz.dev` (domaine personnalisé ; `github.io` y
+  redirige) : les dépôts sont sous `https://graphene.marmotz.dev/`, clé publique à la
+  racine (`graphene-term.asc`).
 
 ### dnf et zypper
 
@@ -62,6 +65,8 @@ en assets de release (`latest` change à chaque version, pas de sous-dossiers, p
   `gpgkey=`.
 - zypper ignore `xml:base`. Contournement à tester : `mirrorlist=` dans le `.repo`
   (repli fichier par fichier). S'il échoue, openSUSE garde le `.rpm` à télécharger.
+- Non testé à l'implémentation de #654 (aucune image openSUSE locale) : pas de
+  `mirrorlist=` publié, openSUSE garde le `.rpm` à télécharger.
 
 ### Signature
 
@@ -75,13 +80,14 @@ en assets de release (`latest` change à chaque version, pas de sous-dossiers, p
 ### Publication
 
 - `scripts/build-repos.sh` télécharge les paquets des 5 dernières releases, les vérifie
-  contre `SHA256SUMS`, et produit `dist/pages/`. Les releases sans paquets signés sont
-  ignorées.
+  contre `SHA256SUMS`, et produit `dist/pages/`. Pour apt, les releases sans `.deb` ou
+  sans `SHA256SUMS` sont ignorées ; pour dnf, les releases sans `.rpm` signés.
 - `pages.yml`, appelé par `release.yml` après `publish` (comme `aur.yml`, ligne 205) et
   lançable à la main : `upload-pages-artifact` puis `deploy-pages`, actions épinglées
-  par SHA.
-- Prérequis manuels : activer Pages (source « GitHub Actions » ; aujourd'hui désactivé)
-  et autoriser les tags `v*` dans l'environnement `github-pages` (à vérifier).
+  par SHA. Les dépôts sont construits dans un job à part de celui du site : la clé
+  n'entre pas dans le job qui exécute les paquets npm.
+- Prérequis manuels (faits) : Pages activé (source « GitHub Actions »), tags `v*` et
+  `develop` autorisés dans l'environnement `github-pages`, secret défini.
 
 ## 3. Homebrew
 
