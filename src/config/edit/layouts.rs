@@ -2,12 +2,14 @@
 //! [`LayoutFile`], then the files of `layouts/` and what names them (`layouts.default`
 //! and the shortcuts opening a layout). The comments of the files are kept.
 
-use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
 use toml_edit::{ArrayOfTables, DocumentMut, Item, Table};
 
-use super::{ConfigEdit, default_file_text, rename_shortcuts, write, write_error, write_existing};
+use super::{
+    ConfigEdit, create, default_file_text, rename_file, rename_shortcuts, write, write_error,
+    write_existing,
+};
 use crate::config::CONFIG_FILE;
 use crate::config::error::ConfigError;
 use crate::config::layouts::{self, LayoutFile, LayoutNode, LayoutTab, LeafSpec};
@@ -230,27 +232,10 @@ fn layout_file(dir: &Path, name: &str) -> Result<PathBuf, ConfigError> {
     })
 }
 
-/// Writes `text` to the new file `file`; an existing file is never overwritten.
-fn create(file: &Path, text: &str) -> Result<(), ConfigError> {
-    let result = (|| {
-        if let Some(parent) = file.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        std::fs::File::create_new(file)?.write_all(text.as_bytes())
-    })();
-    result.map_err(|error| write_error(file, &error))
-}
-
 fn rename(dir: &Path, from: &str, to: &str) -> Result<(), ConfigError> {
     let source = layout_file(dir, from)?;
     let target = layout_file(dir, to)?;
-    if target.exists() {
-        return Err(write_error(
-            &target,
-            &std::io::Error::from(std::io::ErrorKind::AlreadyExists),
-        ));
-    }
-    std::fs::rename(&source, &target).map_err(|error| write_error(&source, &error))?;
+    rename_file(&source, &target)?;
     if default_layout(dir).as_deref() == Some(from) {
         write(&dir.join(CONFIG_FILE), default_file_text, |edit| {
             edit.set(&["layouts", "default"], to)
