@@ -316,7 +316,7 @@ Poi chiudi tutte le finestre di Graphene e riaprilo: crea la cartella da solo.
 
 ## Riaprire schede e riquadri chiusi
 
-`Ctrl+Shift+U`, o **Riapri la scheda o il riquadro chiuso** nella
+`Ctrl+Alt+U`, o **Riapri la scheda o il riquadro chiuso** nella
 [tavolozza dei comandi](#tavolozza-dei-comandi), fa tornare ciò che è stato chiuso per ultimo. Su
 macOS la scorciatoia è `Cmd+Shift+T`. Funziona in qualunque modo la scheda o il riquadro sia
 sparito: un pulsante o una scorciatoia di chiusura, `exit`, `Ctrl+D` o `graphene ctl close`.

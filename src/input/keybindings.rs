@@ -158,7 +158,7 @@ const DEFAULTS: &[(&str, Action)] = &[
     ("Ctrl+Shift+B", Action::ToggleBroadcastAll),
     ("Ctrl+Shift+N", Action::NewWindow),
     ("F11", Action::ToggleFullscreen),
-    ("Ctrl+Shift+U", Action::ReopenClosed),
+    ("Ctrl+Alt+U", Action::ReopenClosed),
     ("Ctrl+Shift+T", Action::NewTab),
     ("Ctrl+Alt+W", Action::CloseTab),
     ("Ctrl+PageDown", Action::NextTab),

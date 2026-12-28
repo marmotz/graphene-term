@@ -314,7 +314,7 @@ dossier lui-même.
 
 ## Rouvrir les onglets et panneaux fermés
 
-`Ctrl+Shift+U`, ou **Rouvrir l'onglet ou le panneau fermé** dans la
+`Ctrl+Alt+U`, ou **Rouvrir l'onglet ou le panneau fermé** dans la
 [palette de commandes](#palette-de-commandes), fait revenir ce qui a été fermé en dernier. Sous
 macOS, le raccourci est `Cmd+Shift+T`. Cela fonctionne quelle que soit la façon dont l'onglet ou le
 panneau a disparu : bouton ou raccourci de fermeture, `exit`, `Ctrl+D` ou `graphene ctl close`.

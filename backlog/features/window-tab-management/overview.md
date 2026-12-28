@@ -42,7 +42,7 @@ Retrouver les gestes habituels d'un terminal ou d'un navigateur.
 
 ### Rouvrir un onglet ou un panneau fermé
 
-- Action dans la palette, raccourci `Ctrl+Shift+U` (`Ctrl+Shift+Z` plie les blocs).
+- Action dans la palette, raccourci `Ctrl+Alt+U` (`Ctrl+Shift+U` est pris par la saisie Unicode d'IBus).
 - Couvre les onglets et les panneaux ; un panneau revient à sa place dans son onglet
   quand c'est possible.
 - Toute disparition est annulable : geste de fermeture, `exit`, `Ctrl+D`,

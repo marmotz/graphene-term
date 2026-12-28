@@ -258,7 +258,7 @@ fn full_screen_has_the_shortcut_of_the_platform() {
 #[test]
 fn reopening_the_closed_tab_has_the_shortcut_of_the_platform() {
     assert_eq!(
-        action_for(&defaults(), &ch("U"), cs()),
+        action_for(&defaults(), &ch("u"), CTRL | ALT),
         Some(Action::ReopenClosed)
     );
     assert_eq!(

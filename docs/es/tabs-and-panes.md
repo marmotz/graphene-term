@@ -310,7 +310,7 @@ mismo.
 
 ## Reabrir pestañas y paneles cerrados
 
-`Ctrl+Shift+U`, o **Reabrir la pestaña o el panel cerrado** en la
+`Ctrl+Alt+U`, o **Reabrir la pestaña o el panel cerrado** en la
 [paleta de comandos](#paleta-de-comandos), recupera lo último que se cerró. En macOS el atajo es
 `Cmd+Shift+T`. Funciona sea cual sea la forma en que desapareció la pestaña o el panel: un botón o
 atajo de cierre, `exit`, `Ctrl+D` o `graphene ctl close`.

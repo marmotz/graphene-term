@@ -120,7 +120,7 @@ cifras del teclado numérico son los mismos atajos que la fila de cifras.
 |-----------------|----------------------------|
 | `Ctrl+Shift+N`  | [Ventana nueva](tabs-and-panes.md#ventanas) |
 | `F11`           | [Pantalla completa](tabs-and-panes.md#ventanas), o volver |
-| `Ctrl+Shift+U`  | [Reabrir la pestaña o el panel cerrado](tabs-and-panes.md#reabrir-pestañas-y-paneles-cerrados) |
+| `Ctrl+Alt+U`    | [Reabrir la pestaña o el panel cerrado](tabs-and-panes.md#reabrir-pestañas-y-paneles-cerrados) |
 | `Ctrl+Shift+P`  | Paleta de comandos         |
 | `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
 | `Ctrl+,`        | Pestaña de ajustes         |

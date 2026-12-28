@@ -121,7 +121,7 @@ delle cifre.
 |-----------------|----------------------------|
 | `Ctrl+Shift+N`  | [Nuova finestra](tabs-and-panes.md#finestre) |
 | `F11`           | [Schermo intero](tabs-and-panes.md#finestre), o ritorno |
-| `Ctrl+Shift+U`  | [Riapri la scheda o il riquadro chiuso](tabs-and-panes.md#riaprire-schede-e-riquadri-chiusi) |
+| `Ctrl+Alt+U`    | [Riapri la scheda o il riquadro chiuso](tabs-and-panes.md#riaprire-schede-e-riquadri-chiusi) |
 | `Ctrl+Shift+P`  | Tavolozza dei comandi      |
 | `Ctrl+Shift+S`  | [Snippet](snippets.md)     |
 | `Ctrl+,`        | Scheda delle impostazioni  |

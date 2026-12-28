@@ -120,7 +120,7 @@ Ziffern des Ziffernblocks dieselben Tastenkürzel wie die Ziffernreihe.
 |-----------------|----------------------------|
 | `Ctrl+Shift+N`  | [Neues Fenster](tabs-and-panes.md#fenster) |
 | `F11`           | [Vollbild](tabs-and-panes.md#fenster), oder zurück |
-| `Ctrl+Shift+U`  | [Geschlossenen Tab oder Bereich wieder öffnen](tabs-and-panes.md#geschlossene-tabs-und-bereiche-wieder-öffnen) |
+| `Ctrl+Alt+U`    | [Geschlossenen Tab oder Bereich wieder öffnen](tabs-and-panes.md#geschlossene-tabs-und-bereiche-wieder-öffnen) |
 | `Ctrl+Shift+P`  | Befehlspalette             |
 | `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
 | `Ctrl+,`        | Einstellungs-Tab           |

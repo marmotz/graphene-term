@@ -122,7 +122,7 @@ disposition (en AZERTY aussi, sans `Shift`). `Ctrl+0` et `Ctrl+Shift+0` aussi ; 
 |-----------------|----------------------------|
 | `Ctrl+Shift+N`  | [Nouvelle fenêtre](tabs-and-panes.md#fenêtres) |
 | `F11`           | [Plein écran](tabs-and-panes.md#fenêtres), ou retour |
-| `Ctrl+Shift+U`  | [Rouvrir l'onglet ou le panneau fermé](tabs-and-panes.md#rouvrir-les-onglets-et-panneaux-fermés) |
+| `Ctrl+Alt+U`    | [Rouvrir l'onglet ou le panneau fermé](tabs-and-panes.md#rouvrir-les-onglets-et-panneaux-fermés) |
 | `Ctrl+Shift+P`  | Palette de commandes       |
 | `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
 | `Ctrl+,`        | Onglet des paramètres      |

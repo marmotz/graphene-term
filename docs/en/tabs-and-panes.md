@@ -291,7 +291,7 @@ Then close every Graphene window and open it again: it creates the folder itself
 
 ## Reopening closed tabs and panes
 
-`Ctrl+Shift+U`, or **Reopen closed tab or pane** in the [command palette](#command-palette),
+`Ctrl+Alt+U`, or **Reopen closed tab or pane** in the [command palette](#command-palette),
 brings back what was closed last. On macOS the shortcut is `Cmd+Shift+T`. It works however
 the tab or pane went away: a close button or shortcut, `exit`, `Ctrl+D` or
 `graphene ctl close`.

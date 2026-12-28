@@ -324,7 +324,7 @@ selbst an.
 
 ## Geschlossene Tabs und Bereiche wieder öffnen
 
-`Ctrl+Shift+U` oder **Geschlossenen Tab oder Bereich wieder öffnen** in der
+`Ctrl+Alt+U` oder **Geschlossenen Tab oder Bereich wieder öffnen** in der
 [Befehlspalette](#befehlspalette) holt zurück, was zuletzt geschlossen wurde. Unter macOS ist das
 Kürzel `Cmd+Shift+T`. Das funktioniert, egal wie der Tab oder Bereich verschwunden ist: über eine
 Schließen-Schaltfläche oder ein Kürzel, `exit`, `Ctrl+D` oder `graphene ctl close`.

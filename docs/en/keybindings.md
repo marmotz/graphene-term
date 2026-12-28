@@ -117,7 +117,7 @@ are the same shortcuts as the digit row.
 |-----------------|----------------------------|
 | `Ctrl+Shift+N`  | [New window](tabs-and-panes.md#windows) |
 | `F11`           | [Full screen](tabs-and-panes.md#windows), or back |
-| `Ctrl+Shift+U`  | [Reopen the closed tab or pane](tabs-and-panes.md#reopening-closed-tabs-and-panes) |
+| `Ctrl+Alt+U`    | [Reopen the closed tab or pane](tabs-and-panes.md#reopening-closed-tabs-and-panes) |
 | `Ctrl+Shift+P`  | Command palette            |
 | `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
 | `Ctrl+,`        | Settings tab               |
