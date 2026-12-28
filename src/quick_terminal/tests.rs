@@ -1,3 +1,5 @@
+use std::ffi::OsStr;
+
 use super::*;
 
 #[test]
@@ -16,6 +18,21 @@ fn commands_are_read_from_their_line() {
     }
     assert_eq!(QuickCommand::parse(""), None);
     assert_eq!(QuickCommand::parse("restart"), None);
+}
+
+#[test]
+fn only_wayland_without_an_x_server_lacks_the_quick_terminal() {
+    assert!(supported(false, false));
+    assert!(supported(false, true));
+    assert!(supported(true, true));
+    assert!(!supported(true, false));
+}
+
+#[test]
+fn x11_is_chosen_when_display_names_a_server() {
+    assert!(names_x_server(Some(OsStr::new(":0"))));
+    assert!(!names_x_server(Some(OsStr::new(""))));
+    assert!(!names_x_server(None));
 }
 
 fn rect(x: i32, y: i32, width: u32, height: u32) -> PixelRect {

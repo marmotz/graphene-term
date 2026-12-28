@@ -100,7 +100,8 @@ fn toggle_reports_wayland_from_the_exit_code() {
     );
     assert_eq!(
         ToggleError::Wayland.to_string(),
-        "the quick terminal is not available under Wayland"
+        "the quick terminal needs XWayland under Wayland, and no X server is available \
+         (DISPLAY is empty)"
     );
     assert!(matches!(
         reach(

@@ -457,14 +457,14 @@ solo il badge del Dock e i contatori sulle schede e sulle barre dei riquadri.
 ### `[quick_terminal]`
 
 Un terminale che scorre da un bordo dello schermo e resta residente tra un uso e
-l'altro. Disponibile su macOS e su Linux con X11; con Wayland non si avvia e la sua
-sezione di impostazioni è disattivata. Vedi [Quick terminal](quick-terminal.md) per il
+l'altro. Disponibile su macOS e su Linux, con X11 e, tramite XWayland, con Wayland;
+senza XWayland non si avvia e la sua sezione di impostazioni è disattivata. Vedi [Quick terminal](quick-terminal.md) per il
 comando che lo mostra.
 
 | Impostazione         | Predefinito | Valori                                                                              |
 |----------------------|-------------|-------------------------------------------------------------------------------------|
 | `enabled`            | `false`    | `true` o `false`. Consentire a Graphene di avviare il quick terminal. Finché è `false`, non viene mai avviato e `graphene --quick-toggle` fallisce. Si applica al prossimo avvio di Graphene. |
-| `hotkey`             | `""`       | Scorciatoia globale nativa che mostra o nasconde il quick terminal, scritta come una [scorciatoia da tastiera](#scorciatoie-da-tastiera) (`"Ctrl+F12"`). Vuoto: nessuna. |
+| `hotkey`             | `""`       | Scorciatoia globale nativa che mostra o nasconde il quick terminal, scritta come una [scorciatoia da tastiera](#scorciatoie-da-tastiera) (`"Ctrl+F12"`). Vuoto: nessuna. Su Wayland, il desktop chiede di confermarla e può usare un altro tasto: vedi [Scorciatoia globale](quick-terminal.md#scorciatoia-globale). |
 | `edge`               | `"top"`    | Bordo dello schermo da cui scorre: `"top"`, `"bottom"`, `"left"` o `"right"`.           |
 | `size`               | `40`       | Percentuale dello schermo, da 10 a 100: l'altezza per `top` e `bottom`, la larghezza per `left` e `right`. L'altra dimensione occupa tutto lo schermo. |
 | `screen`             | `"active"` | `"active"` (lo schermo sotto il cursore del mouse), `"primary"`, o il nome di uno schermo. Un nome che non corrisponde ad alcuno schermo ripiega su `"active"`. |

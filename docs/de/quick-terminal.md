@@ -77,13 +77,26 @@ Tastenkürzel gesetzt ist.
 Eine Änderung ersetzt das vorherige ohne Neustart.
 
 Wenn das Tastenkürzel nicht registriert werden kann, weil eine andere Anwendung es schon
-verwendet oder weil die Taste auf Ihrem System keine Entsprechung hat, wird der Fehler
+verwendet, weil die Taste auf Ihrem System keine Entsprechung hat oder weil die
+Desktopumgebung es nicht gewährt, wird der Fehler
 protokolliert und beim nächsten Erscheinen des Quick terminal im Konfigurationshinweis
 angezeigt. Das Quick terminal funktioniert weiter mit `graphene --quick-toggle`.
 
 - **Linux unter X11**: Die Taste wird über das Zeichen erkannt, das sie in Ihrer
   Tastaturbelegung tippt (`Alt` mit einer Ziffer über die physische Taste der
   Ziffernreihe).
+- **Linux unter Wayland**: Das Tastenkürzel läuft über die Desktopumgebung, mit dem
+  [Portal für globale Tastenkürzel](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.GlobalShortcuts.html)
+  (`xdg-desktop-portal`), damit es auch aus Wayland-Anwendungen funktioniert. Die
+  Desktopumgebung kann eine Bestätigung verlangen und ihm eine andere Taste geben:
+  `hotkey` ist dann eine Vorliebe, und die Taste wird in den Tastatureinstellungen der
+  Desktopumgebung geändert. Hat die Desktopumgebung dieses Portal nicht (zum Beispiel
+  Sway) oder gewährt sie das Tastenkürzel nicht, sagt es der Konfigurationshinweis:
+  Belegen Sie dann `graphene --quick-toggle` in den Tastenkürzeln Ihres Desktops oder
+  Compositors. Das Portal erkennt Graphene an seinem Desktop-Eintrag
+  (`graphene.desktop`), den die Pakete installieren: ohne ihn, etwa bei einem nicht in
+  den Desktop eingebundenen AppImage, kann die Desktopumgebung das Tastenkürzel
+  ablehnen.
 - **macOS**: Die Taste wird über ihre Position auf einer US-Tastatur erkannt. `Super`
   ist die Befehlstaste. `F21` bis `F24`, `PrintScreen`, `Pause`, `ScrollLock` und die
   Tasten `Copy`, `Paste` und `Cut` haben keine Entsprechung.
@@ -99,15 +112,15 @@ ausführbare Datei von Graphene verschoben wurde. Der Eintrag existiert nur, sol
 Quick terminal aktiviert ist (`enabled = true`): Es auszuschalten entfernt den Eintrag,
 ohne `autostart` zu ändern.
 
-- **Linux unter X11**: `graphene-quick-terminal.desktop` in
+- **Linux**, unter X11 und Wayland: `graphene-quick-terminal.desktop` in
   `$XDG_CONFIG_HOME/autostart/` (standardmäßig `~/.config/autostart/`). Bei einem
   AppImage startet er die AppImage-Datei.
 - **macOS**: `dev.marmotz.graphene.quick-terminal.plist` in `~/Library/LaunchAgents/`.
 
 Das residente Quick terminal ist nur über ein Tastenkürzel erreichbar: Setzen Sie ein
 [globales Tastenkürzel](#globales-tastenkürzel) oder belegen Sie
-`graphene --quick-toggle` in Ihrem System. Unter Wayland, wo das Quick terminal nicht
-verfügbar ist, tut die Einstellung nichts.
+`graphene --quick-toggle` in Ihrem System. Unter Wayland ohne XWayland, wo das
+Quick terminal nicht verfügbar ist, tut die Einstellung nichts.
 
 ## Einblenden, Fokus und Schließen
 
@@ -200,7 +213,10 @@ Linux, im Dock und im Anwendungsumschalter unter macOS.
 - **Linux unter X11**: Das Quick terminal bedeckt den ganzen Bildschirmrand, über den
   Desktop-Panels. Es ist ein Dock-Fenster: Der Fenstermanager spielt keinen
   Öffnungseffekt darauf ab und lässt es von außerhalb des Bildschirms hereingleiten.
-- **Linux unter Wayland**: nicht verfügbar. `graphene --quick-toggle` gibt
-  `the quick terminal is not available under Wayland` aus und beendet sich mit dem
-  Code 1. Eine Wayland-Sitzung, die Graphene über X11 ausführt (mit leerem
-  `WAYLAND_DISPLAY`), verwendet das Quick terminal von X11.
+- **Linux unter Wayland**: Das Quick terminal läuft über XWayland, den X-Server der
+  Wayland-Sitzung, ohne dass etwas einzurichten ist. Die anderen Fenster von Graphene
+  bleiben native Wayland-Fenster, und im Quick terminal gestartete Programme behalten die
+  Wayland-Sitzung. Sein [globales Tastenkürzel](#globales-tastenkürzel) läuft über das
+  Portal der Desktopumgebung. Ohne XWayland (`DISPLAY` leer) gibt `graphene --quick-toggle`
+  `the quick terminal needs XWayland under Wayland, and no X server is available (DISPLAY is empty)`
+  aus und beendet sich mit dem Code 1.

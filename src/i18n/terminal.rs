@@ -48,6 +48,8 @@ impl From<Option<std::process::ExitStatus>> for Exit {
 messages! {
     /// A text of the terminal.
     pub enum TerminalMsg {
+        /// What the global hotkey does, shown by the desktop under Wayland.
+        GlobalShortcutDescription => "global-shortcut-description",
         HintHelp => "hint-help",
         HintChecked { count: usize } => "hint-checked",
         /// Placeholder of the empty search field.

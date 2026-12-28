@@ -433,14 +433,14 @@ pane bars are shown.
 ### `[quick_terminal]`
 
 A terminal that slides from a screen edge and stays resident between two uses. Available
-on macOS and on Linux under X11; under Wayland it does not start and its settings
-section is disabled. See [Quick terminal](quick-terminal.md) for the command that shows
+on macOS and on Linux, under X11 and, through XWayland, under Wayland; without XWayland it
+does not start and its settings section is disabled. See [Quick terminal](quick-terminal.md) for the command that shows
 it.
 
 | Setting              | Default    | Values                                                                                     |
 |----------------------|------------|--------------------------------------------------------------------------------------------|
 | `enabled`            | `false`    | `true` or `false`. Allow Graphene to start the quick terminal. While `false`, it is never launched and `graphene --quick-toggle` fails. Applies the next time Graphene starts. |
-| `hotkey`             | `""`       | Native global shortcut showing or hiding the quick terminal, written like a [keyboard shortcut](#keyboard-shortcuts) (`"Ctrl+F12"`). Empty: none. |
+| `hotkey`             | `""`       | Native global shortcut showing or hiding the quick terminal, written like a [keyboard shortcut](#keyboard-shortcuts) (`"Ctrl+F12"`). Empty: none. Under Wayland, the desktop asks to confirm it and may use another key: see [Global shortcut](quick-terminal.md#global-shortcut). |
 | `edge`               | `"top"`    | Screen edge it slides from: `"top"`, `"bottom"`, `"left"` or `"right"`.                    |
 | `size`               | `40`       | Percentage of the screen, from 10 to 100: the height for `top` and `bottom`, the width for `left` and `right`. The other dimension takes the whole screen. |
 | `screen`             | `"active"` | `"active"` (the screen under the mouse cursor), `"primary"`, or the name of a screen. A name that matches no screen falls back to `"active"`. |

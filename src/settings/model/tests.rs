@@ -580,10 +580,19 @@ fn turning_the_quick_terminal_on_enables_its_fields_once_written() {
 #[test]
 fn the_disabled_notice_gives_way_to_wayland_and_locked_files() {
     let mut m = model("");
-    m.set_wayland(true);
+    m.set_quick_supported(false);
     assert!(!m.quick_terminal_disabled(Section::QuickTerminal));
     let m = model("[quick_terminal\n");
     assert!(!m.quick_terminal_disabled(Section::QuickTerminal));
+}
+
+#[test]
+fn quick_terminal_section_is_active_under_wayland_with_an_x_server() {
+    let mut m = model("");
+    m.set_quick_supported(crate::quick_terminal::supported(true, true));
+    assert_eq!(m.unavailable(Section::QuickTerminal), None);
+    m.set_quick_supported(crate::quick_terminal::supported(true, false));
+    assert!(m.unavailable(Section::QuickTerminal).is_some());
 }
 
 #[test]
@@ -694,12 +703,12 @@ fn invalid_quick_terminal_hotkey_is_shown_under_its_field() {
 }
 
 #[test]
-fn quick_terminal_section_is_unavailable_only_under_wayland() {
+fn quick_terminal_section_is_unavailable_only_without_support() {
     let mut m = model("");
     for section in Section::ALL {
         assert_eq!(m.unavailable(section), None, "{section:?}");
     }
-    m.set_wayland(true);
+    m.set_quick_supported(false);
     assert_eq!(
         m.unavailable(Section::QuickTerminal),
         Some(Msg::Settings(

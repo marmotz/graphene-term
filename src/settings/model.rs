@@ -686,8 +686,8 @@ pub struct SettingsModel {
     edited_palette: Palette,
     /// Whether `edited_theme` has no user file, and so cannot be changed.
     edited_is_built_in: bool,
-    /// Whether the process runs under Wayland, where the quick terminal is unavailable.
-    wayland: bool,
+    /// Whether the quick terminal cannot run: a Wayland session without XWayland.
+    quick_unsupported: bool,
     /// Language the number fields are written and typed in.
     lang: Lang,
     /// Where the roots of the snippet tree come from besides the configuration.
@@ -725,7 +725,7 @@ impl SettingsModel {
             edited_theme,
             edited_palette: theme::default_palette().clone(),
             edited_is_built_in: true,
-            wayland: false,
+            quick_unsupported: false,
             lang: Lang::default(),
             snippet_env: snippets::Env::default(),
             snippet_roots: Vec::new(),
@@ -1121,15 +1121,16 @@ impl SettingsModel {
         self.lang = lang;
     }
 
-    /// Records whether the process runs under Wayland.
-    pub fn set_wayland(&mut self, wayland: bool) {
-        self.wayland = wayland;
+    /// Records whether the quick terminal can run ([`crate::quick_terminal::supported`]).
+    pub fn set_quick_supported(&mut self, supported: bool) {
+        self.quick_unsupported = !supported;
     }
 
     /// Why `section` is not available on this platform, if it is not: the quick
-    /// terminal under Wayland. The section is shown disabled with this message.
+    /// terminal under Wayland without XWayland. The section is shown disabled with this
+    /// message.
     pub fn unavailable(&self, section: Section) -> Option<Msg> {
-        (self.wayland && section == Section::QuickTerminal).then_some(Msg::Settings(
+        (self.quick_unsupported && section == Section::QuickTerminal).then_some(Msg::Settings(
             SettingsMsg::QuickTerminalUnavailableOnWayland,
         ))
     }

@@ -162,7 +162,9 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   and a **progress indicator** (OSC 9;4): [notifications](docs/en/configuration.md#notifications),
   [progress](docs/en/tabs-and-panes.md#progress).
 - **Quick terminal** attached to a screen edge, opt-in (`enabled`), shown and hidden by
-  `graphene --quick-toggle` (macOS and X11), started and restored with the session,
+  `graphene --quick-toggle` (macOS, X11, and Wayland through XWayland), started and
+  restored with the session, with an optional global shortcut (through the XDG desktop
+  portal under Wayland),
   ended by `graphene --quick-quit`:
   [quick terminal](docs/en/quick-terminal.md).
 - **Settings window** with a search field, each setting explained with a link to its help,

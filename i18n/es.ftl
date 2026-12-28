@@ -77,6 +77,8 @@ open-search = Buscar en el historial
 hints = Etiquetar los objetivos en pantalla
 hint-open = Abrir
 hint-insert = Insertar
+# Name of the global shortcut, shown by the desktop under Wayland.
+global-shortcut-description = Mostrar u ocultar el terminal rápido
 hint-help = Modo de etiquetas · Escribe una etiqueta y luego c copiar · o abrir · i insertar · Espacio marcar varias · Esc salir
 hint-check = Marcar / desmarcar
 hint-checked = Modo de etiquetas · { $count } marcada(s) · Escribe otra etiqueta y Espacio, o Intro para actuar · Esc salir
@@ -367,7 +369,7 @@ settings-field-hint = { $field ->
     [notifications-burst-count] Notificaciones que un panel puede enviar de golpe. Predeterminado: { $default }.
     [notifications-per-second] Ritmo de las notificaciones pasado ese número. Predeterminado: { $default }.
     [quick-terminal-enabled] Permite a Graphene iniciar el quick terminal. Predeterminado: desactivado.
-    [quick-terminal-hotkey] Lo muestra u oculta desde cualquier aplicación. Predeterminado: ninguno.
+    [quick-terminal-hotkey] Lo muestra u oculta desde cualquier aplicación. En Wayland, el escritorio te pide confirmarlo y puede usar otra tecla. Predeterminado: ninguno.
     [quick-terminal-edge] Borde de la pantalla desde el que se desliza. Predeterminado: arriba.
     [quick-terminal-size] Su alto, o su ancho desde un borde lateral. Predeterminado: { $default }.
     [quick-terminal-screen] Pantalla en la que aparece. Predeterminado: la pantalla bajo el puntero del ratón.
@@ -404,7 +406,7 @@ primary-screen = Pantalla principal
 unknown-keys = Claves desconocidas
 key-at-line = { $key } (línea { $line })
 fix-file-by-hand = El archivo no se puede leer: corríjalo a mano. Los ajustes permanecen desactivados hasta entonces.
-quick-terminal-unavailable-on-wayland = El quick terminal no está disponible en Wayland
+quick-terminal-unavailable-on-wayland = El quick terminal necesita XWayland en Wayland, y no hay ninguno disponible
 quick-terminal-disabled = Actívelo para cambiar los ajustes de abajo. Se aplica la próxima vez que se inicie Graphene.
 cannot-save = No se puede guardar el cambio: { $error }
 not-a-number = Introduzca un número
@@ -931,6 +933,8 @@ config-theme-exists = ya existe un tema llamado `{ $name }`
 config-hotkey-no-key = el atajo global "{ $hotkey }" no tiene tecla en este sistema
 config-hotkey-taken = el atajo global "{ $hotkey }" ya lo usa otra aplicación
 config-hotkey-failed = no se puede registrar el atajo global: { $detail }
+config-hotkey-no-portal = este escritorio no tiene portal de atajos globales: asigna `graphene --quick-toggle` a "{ $hotkey }" en sus atajos de teclado
+config-hotkey-refused = el escritorio no ha concedido el atajo global "{ $hotkey }": asigna `graphene --quick-toggle` en sus atajos de teclado
 more-config-errors = { $first } (+{ $more } más)
 config-key-ignored = { $error }, ignorada
 view-settings = Ver

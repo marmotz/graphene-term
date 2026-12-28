@@ -32,6 +32,7 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
         reason,
     };
     let mut messages = vec![
+        TerminalMsg::GlobalShortcutDescription,
         TerminalMsg::HintHelp,
         TerminalMsg::HintChecked { count: 2 },
         TerminalMsg::SearchPlaceholder,

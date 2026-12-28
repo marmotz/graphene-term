@@ -13,6 +13,7 @@ pub mod control;
 #[cfg(target_os = "macos")]
 pub mod macos;
 
+use std::ffi::OsStr;
 use std::time::{Duration, Instant};
 
 use crate::config::{QuickTerminalEdge, QuickTerminalScreen};
@@ -23,6 +24,23 @@ pub const SLIDE_FRAME: Duration = Duration::from_millis(16);
 /// How long after losing the focus the quick terminal hides: it absorbs the brief focus
 /// losses at the time it is shown.
 pub const BLUR_DELAY: Duration = Duration::from_millis(150);
+
+/// Whether the quick terminal can run, in a session that is `wayland` or not, with an X
+/// server (`x_display`) or without. Under Wayland its window goes through XWayland: only
+/// an X11 window can be placed against a screen edge.
+pub fn supported(wayland: bool, x_display: bool) -> bool {
+    !wayland || x_display
+}
+
+/// Whether `display`, the value of `DISPLAY`, names an X server.
+pub fn names_x_server(display: Option<&OsStr>) -> bool {
+    display.is_some_and(|display| !display.is_empty())
+}
+
+/// Whether the environment of this process names an X server.
+pub fn has_x_server() -> bool {
+    names_x_server(std::env::var_os("DISPLAY").as_deref())
+}
 
 /// A command of the quick terminal process, one line on its socket.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

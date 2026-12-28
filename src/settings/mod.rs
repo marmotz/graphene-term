@@ -96,7 +96,10 @@ impl SettingsTab {
     ) -> Self {
         let mut model = SettingsModel::new(config, errors, Some(dir.clone()), appearance);
         model.set_font_families(model::monospace_families(fonts));
-        model.set_wayland(is_wayland(event_loop));
+        model.set_quick_supported(crate::quick_terminal::supported(
+            is_wayland(event_loop),
+            crate::quick_terminal::has_x_server(),
+        ));
         model.set_snippet_env(snippets::Env {
             global: Some(dir.join(crate::snippets::discovery::GLOBAL_DIR)),
             home: std::env::var_os("HOME").map(PathBuf::from),
@@ -738,8 +741,9 @@ fn write_file(
     })
 }
 
-/// Whether the process runs under Wayland, where the quick terminal is unavailable and a
-/// window cannot bring itself to the front.
+/// Whether the windows of the process are Wayland ones, which cannot bring themselves to
+/// the front nor be placed on the screen. The quick terminal process uses XWayland
+/// instead, when there is one.
 pub(crate) fn is_wayland(event_loop: &ActiveEventLoop) -> bool {
     #[cfg(target_os = "linux")]
     {

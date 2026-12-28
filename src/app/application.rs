@@ -1003,6 +1003,18 @@ impl App {
         Some(receiver)
     }
 
+    /// The banner of the version installed over this process, `None` to hide it.
+    fn show_installed(&mut self, version: Option<semver::Version>) {
+        if let Some(version) = &version {
+            log::info!("Graphene {version} is installed, this process runs an older one");
+        }
+        if let Some(session) = self.session.as_mut() {
+            session.banners.restart.set(version);
+            // The banner may show or hide: the panes make room for it.
+            session.relayout();
+        }
+    }
+
     /// A new system appearance: the theme is loaded again when it depends on it.
     pub(super) fn set_appearance(&mut self, appearance: Appearance) {
         if appearance == self.appearance {
@@ -1271,17 +1283,8 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::ConfigChanged => return self.reload_config(),
             UserEvent::Appearance(appearance) => return self.set_appearance(appearance),
             UserEvent::Quick(command) => return self.quick_command(event_loop, command),
-            UserEvent::Installed(version) => {
-                if let Some(version) = &version {
-                    log::info!("Graphene {version} is installed, this process runs an older one");
-                }
-                if let Some(session) = self.session.as_mut() {
-                    session.banners.restart.set(version);
-                    // The banner may show or hide: the panes make room for it.
-                    session.relayout();
-                }
-                return;
-            }
+            UserEvent::HotkeyFailed(id, error) => return self.hotkey_failed(id, error),
+            UserEvent::Installed(version) => return self.show_installed(version),
             UserEvent::Terminal(..)
             | UserEvent::Tmux(..)
             | UserEvent::Assistant(..)
@@ -1365,6 +1368,7 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::ConfigChanged
             | UserEvent::Appearance(_)
             | UserEvent::Quick(_)
+            | UserEvent::HotkeyFailed(..)
             | UserEvent::Installed(_) => {}
         }
         session.flush_panes();
@@ -1727,6 +1731,14 @@ pub fn run_quick(
         use winit::platform::macos::{ActivationPolicy, EventLoopBuilderExtMacOS};
         // Neither in the Dock nor in the application switcher.
         builder.with_activation_policy(ActivationPolicy::Accessory);
+    }
+    // Under Wayland, the windows of this process go through XWayland, which can place
+    // them against a screen edge. The environment is left alone: its shells stay on
+    // Wayland. No effect in an X11 session.
+    #[cfg(target_os = "linux")]
+    if crate::quick_terminal::has_x_server() {
+        use winit::platform::x11::EventLoopBuilderExtX11;
+        builder.with_x11();
     }
     let event_loop = builder.build()?;
     let mode = WindowMode::Quick(QuickState::new(hidden));

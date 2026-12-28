@@ -68,13 +68,24 @@ Graphene, from the configuration file or the settings tab, starts it the same wa
 so does turning `enabled` on while the shortcut is set.
 Changing it replaces the previous one without a restart.
 
-When the shortcut cannot be registered, because another application already uses it or
-because the key has no equivalent on your system, the error is logged and shown in the
+When the shortcut cannot be registered, because another application already uses it,
+because the key has no equivalent on your system or because the desktop does not grant
+it, the error is logged and shown in the
 configuration banner the next time the quick terminal appears. The quick terminal keeps
 working with `graphene --quick-toggle`.
 
 - **Linux under X11**: the key is matched by the character it types on your layout
   (`Alt` with a digit by the physical key of the digit row).
+- **Linux under Wayland**: the shortcut goes through the desktop, by the
+  [global shortcuts portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.GlobalShortcuts.html)
+  (`xdg-desktop-portal`), so that it also works from Wayland applications. The desktop
+  may ask you to confirm it, and may give it another key: `hotkey` is then a preference,
+  and the key is changed in the keyboard settings of the desktop. When the desktop has
+  no such portal (Sway, for example) or does not grant the shortcut, the configuration
+  banner says so: bind `graphene --quick-toggle` in the keyboard shortcuts of your
+  desktop or compositor instead. The portal knows Graphene by its desktop entry
+  (`graphene.desktop`), which the packages install: without it, as with an AppImage
+  that is not integrated in the desktop, the desktop may refuse the shortcut.
 - **macOS**: the key is matched on its position on a US keyboard. `Super` is the Command
   key. `F21` to `F24`, `PrintScreen`, `Pause`, `ScrollLock` and the `Copy`, `Paste` and
   `Cut` keys have no equivalent.
@@ -89,13 +100,14 @@ start if it was deleted or if the Graphene executable moved. The entry only exis
 the quick terminal is enabled (`enabled = true`): turning it off removes the entry,
 without changing `autostart`.
 
-- **Linux under X11**: `graphene-quick-terminal.desktop` in `$XDG_CONFIG_HOME/autostart/`
+- **Linux**, under X11 and Wayland: `graphene-quick-terminal.desktop` in `$XDG_CONFIG_HOME/autostart/`
   (`~/.config/autostart/` by default). For an AppImage, it starts the AppImage file.
 - **macOS**: `dev.marmotz.graphene.quick-terminal.plist` in `~/Library/LaunchAgents/`.
 
 The resident quick terminal is only reached through a shortcut: set a
 [global shortcut](#global-shortcut) or bind `graphene --quick-toggle` in your system.
-Under Wayland, where the quick terminal is not available, the setting does nothing.
+Under Wayland without XWayland, where the quick terminal is not available, the setting
+does nothing.
 
 ## Slide, focus and closing
 
@@ -180,7 +192,10 @@ the Dock and of the application switcher on macOS.
 - **Linux under X11**: the quick terminal covers the whole screen edge, above the
   desktop panels. It is a dock window: the window manager plays no opening effect
   on it and lets it slide from outside the screen.
-- **Linux under Wayland**: not available. `graphene --quick-toggle` prints
-  `the quick terminal is not available under Wayland` and exits with the code 1. A
-  Wayland session that runs Graphene through X11 (with `WAYLAND_DISPLAY` empty) uses
-  the X11 quick terminal.
+- **Linux under Wayland**: the quick terminal runs through XWayland, the X server of the
+  Wayland session, with nothing to configure. The other Graphene windows stay native
+  Wayland windows, and the programs started in the quick terminal keep the Wayland
+  session. Its [global shortcut](#global-shortcut) goes through the portal of the
+  desktop. Without XWayland (`DISPLAY` empty), `graphene --quick-toggle` prints
+  `the quick terminal needs XWayland under Wayland, and no X server is available (DISPLAY is empty)`
+  and exits with the code 1.

@@ -147,12 +147,12 @@ _tâches créées, voir [technical.md](features/pane-title-bar/technical.md)_ �
 
 ## Terminal rapide sous Wayland ·  [overview](features/quick-terminal-wayland/overview.md)
 
-_tâches créées, voir [technical.md](features/quick-terminal-wayland/technical.md)_ — 0/2 tasks done
+_terminé, voir [technical.md](features/quick-terminal-wayland/technical.md)_ — 2/2 tasks done
 
 | Done | Issue                                                       | Title                                                                       | Blocked by |
 |------|-------------------------------------------------------------|-----------------------------------------------------------------------------|------------|
-| [ ]  | [#602](https://github.com/marmotz/graphene-term/issues/602) | feat(quick-terminal): run the quick terminal through XWayland under Wayland | —          |
-| [ ]  | [#603](https://github.com/marmotz/graphene-term/issues/603) | feat(quick-terminal): global hotkey through the XDG portal under Wayland    | #602       |
+| [x]  | [#602](https://github.com/marmotz/graphene-term/issues/602) | feat(quick-terminal): run the quick terminal through XWayland under Wayland | —          |
+| [x]  | [#603](https://github.com/marmotz/graphene-term/issues/603) | feat(quick-terminal): global hotkey through the XDG portal under Wayland    | #602       |
 
 ## Partager un bloc sans ses secrets ·  [overview](features/redacted-export/overview.md)
 

@@ -135,6 +135,10 @@ pub enum ConfigMsg {
     HotkeyTaken(String),
     /// The global hotkey cannot be registered, with the system's detail.
     HotkeyFailed(String),
+    /// The Wayland desktop has no global shortcuts portal for the hotkey.
+    HotkeyNoPortal(String),
+    /// The desktop did not grant the global hotkey.
+    HotkeyRefused(String),
 }
 
 /// Why the condition of a rule of `[[profiles.rules]]` does not parse.
@@ -539,6 +543,14 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
         ConfigMsg::HotkeyFailed(detail) => {
             args.set("detail", detail.as_str());
             "config-hotkey-failed"
+        }
+        ConfigMsg::HotkeyNoPortal(hotkey) => {
+            args.set("hotkey", hotkey.as_str());
+            "config-hotkey-no-portal"
+        }
+        ConfigMsg::HotkeyRefused(hotkey) => {
+            args.set("hotkey", hotkey.as_str());
+            "config-hotkey-refused"
         }
     }
 }

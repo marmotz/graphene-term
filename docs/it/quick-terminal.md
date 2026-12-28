@@ -71,12 +71,23 @@ stesso modo, e così anche attivare `enabled` mentre la scorciatoia è impostata
 Cambiarla sostituisce la precedente senza riavvio.
 
 Quando la scorciatoia non può essere registrata, perché un'altra applicazione la usa
-già o perché il tasto non ha equivalente sul tuo sistema, l'errore viene registrato e
+già, perché il tasto non ha equivalente sul tuo sistema o perché il desktop non la
+concede, l'errore viene registrato e
 mostrato nell'avviso di configurazione la prossima volta che appare il quick terminal.
 Il quick terminal continua a funzionare con `graphene --quick-toggle`.
 
 - **Linux con X11**: il tasto è riconosciuto dal carattere che digita nel tuo layout
   (`Alt` con una cifra dal tasto fisico della fila delle cifre).
+- **Linux con Wayland**: la scorciatoia passa per il desktop, con il
+  [portale delle scorciatoie globali](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.GlobalShortcuts.html)
+  (`xdg-desktop-portal`), così funziona anche dalle applicazioni Wayland. Il desktop può
+  chiederti di confermarla, e può darle un altro tasto: `hotkey` è allora una preferenza,
+  e il tasto si cambia nelle impostazioni della tastiera del desktop. Quando il desktop
+  non ha questo portale (Sway, per esempio) o non concede la scorciatoia, l'avviso di
+  configurazione lo dice: associa allora `graphene --quick-toggle` nelle scorciatoie da
+  tastiera del tuo desktop o compositor. Il portale riconosce Graphene dalla sua voce di
+  desktop (`graphene.desktop`), installata dai pacchetti: senza, come con un'AppImage non
+  integrata nel desktop, il desktop può rifiutare la scorciatoia.
 - **macOS**: il tasto è riconosciuto dalla sua posizione su una tastiera statunitense.
   `Super` è il tasto Comando. `F21` a `F24`, `PrintScreen`, `Pause`, `ScrollLock` e i
   tasti `Copy`, `Paste` e `Cut` non hanno equivalente.
@@ -91,15 +102,15 @@ rimette a ogni avvio se è stata cancellata o se l'eseguibile di Graphene è sta
 spostato. La voce esiste solo finché il quick terminal è attivato (`enabled = true`):
 disattivarlo rimuove la voce, senza cambiare `autostart`.
 
-- **Linux con X11**: `graphene-quick-terminal.desktop` in `$XDG_CONFIG_HOME/autostart/`
+- **Linux**, con X11 e Wayland: `graphene-quick-terminal.desktop` in `$XDG_CONFIG_HOME/autostart/`
   (`~/.config/autostart/` per impostazione predefinita). Per un'AppImage, avvia il file
   AppImage.
 - **macOS**: `dev.marmotz.graphene.quick-terminal.plist` in `~/Library/LaunchAgents/`.
 
 Il quick terminal residente si raggiunge solo con una scorciatoia: imposta una
 [scorciatoia globale](#scorciatoia-globale) o associa `graphene --quick-toggle` nel tuo
-sistema. Con Wayland, dove il quick terminal non è disponibile, l'impostazione non fa
-nulla.
+sistema. Con Wayland senza XWayland, dove il quick terminal non è disponibile,
+l'impostazione non fa nulla.
 
 ## Scorrimento, focus e chiusura
 
@@ -190,7 +201,10 @@ applicazioni su macOS.
 - **Linux con X11**: il quick terminal copre tutto il bordo dello schermo, sopra i
   pannelli del desktop. È una finestra di tipo dock: il gestore delle finestre non vi
   applica alcun effetto di apertura e lo lascia scorrere da fuori dello schermo.
-- **Linux con Wayland**: non disponibile. `graphene --quick-toggle` stampa
-  `the quick terminal is not available under Wayland` ed esce con il codice 1. Una
-  sessione Wayland che esegue Graphene tramite X11 (con `WAYLAND_DISPLAY` vuoto) usa il
-  quick terminal di X11.
+- **Linux con Wayland**: il quick terminal passa per XWayland, il server X della
+  sessione Wayland, senza nulla da configurare. Le altre finestre di Graphene restano
+  finestre Wayland native, e i programmi avviati nel quick terminal mantengono la sessione
+  Wayland. La sua [scorciatoia globale](#scorciatoia-globale) passa per il
+  portale del desktop. Senza XWayland (`DISPLAY` vuoto), `graphene --quick-toggle` stampa
+  `the quick terminal needs XWayland under Wayland, and no X server is available (DISPLAY is empty)`
+  ed esce con il codice 1.

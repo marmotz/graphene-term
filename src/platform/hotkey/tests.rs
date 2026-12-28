@@ -1,5 +1,13 @@
 use super::*;
 
+fn hotkey() -> Hotkey {
+    Hotkey::new(Arc::new(|| {}), Arc::new(|_, _| {}), "Toggle".into())
+}
+
+fn trigger(text: &str) -> Option<String> {
+    portal_trigger(Shortcut::parse(text).unwrap())
+}
+
 fn key(text: &str) -> KeyId {
     Shortcut::parse(text).unwrap().key()
 }
@@ -159,7 +167,7 @@ fn carbon_modifiers_map_super_to_command() {
 
 #[test]
 fn an_empty_hotkey_registers_nothing() {
-    let mut hotkey = Hotkey::new(Arc::new(|| {}));
+    let mut hotkey = hotkey();
     assert_eq!(hotkey.set(""), Ok(()));
     assert_eq!(hotkey.current, "");
 }
@@ -174,4 +182,61 @@ fn errors_name_the_hotkey() {
         HotkeyError::NoEquivalent("Ctrl+€".into()).to_string(),
         "the global hotkey \"Ctrl+€\" has no key on this system"
     );
+}
+
+#[test]
+fn portal_triggers_follow_the_shortcuts_specification() {
+    for (shortcut, expected) in [
+        ("Ctrl+Alt+Enter", "CTRL+ALT+Return"),
+        ("Super+Shift+Alt+Ctrl+T", "CTRL+ALT+SHIFT+LOGO+t"),
+        ("F12", "F12"),
+        ("Ctrl+F24", "CTRL+F24"),
+        ("Ctrl+`", "CTRL+grave"),
+        ("Super+Space", "LOGO+space"),
+        ("Alt+1", "ALT+1"),
+        ("Ctrl+-", "CTRL+minus"),
+        ("Ctrl+;", "CTRL+semicolon"),
+        ("Ctrl+[", "CTRL+bracketleft"),
+        ("Super+é", "LOGO+eacute"),
+        ("PageDown", "Page_Down"),
+        ("Ctrl+Backspace", "CTRL+BackSpace"),
+    ] {
+        assert_eq!(trigger(shortcut).as_deref(), Some(expected), "{shortcut}");
+    }
+    assert_eq!(trigger("Ctrl+€"), None);
+}
+
+#[test]
+fn every_key_x11_names_has_a_portal_trigger() {
+    for &(named, _) in X11_NAMED {
+        assert!(
+            named == NamedKey::Space || NAMED_KEYSYM_NAMES.iter().any(|&(known, _)| known == named),
+            "{named:?}"
+        );
+    }
+    for code in (0x21..=0x7e).chain(0xa0..=0xff) {
+        let c = char::from_u32(code).unwrap();
+        assert!(character_name(c).is_some(), "{c:?}");
+    }
+}
+
+#[test]
+fn the_portal_is_used_only_under_wayland() {
+    assert!(uses_portal(Some(OsStr::new("wayland-0"))));
+    assert!(!uses_portal(Some(OsStr::new(""))));
+    assert!(!uses_portal(None));
+}
+
+#[test]
+fn a_failure_of_the_current_session_stays_until_the_hotkey_changes() {
+    let mut hotkey = hotkey();
+    hotkey.current = "Ctrl+`".into();
+    hotkey.generation = 2;
+    let refused = HotkeyError::Refused("Ctrl+`".into());
+    assert!(!hotkey.failed(1, refused.clone()));
+    assert_eq!(hotkey.set("Ctrl+`"), Ok(()));
+    assert!(hotkey.failed(2, refused.clone()));
+    assert_eq!(hotkey.set("Ctrl+`"), Err(refused));
+    assert_eq!(hotkey.set(""), Ok(()));
+    assert_eq!(hotkey.set(""), Ok(()));
 }
