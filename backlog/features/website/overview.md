@@ -35,8 +35,8 @@ Un site internet qui :
 - **Générateur** : Astro Starlight.
 - **Stockage des captures** : commitées dans le dépôt.
 - **Présentation des fonctionnalités** : contenu propre au site, dans les 5 langues.
-- **Langues des captures** : les 5 langues. Si la capture est trop longue, captures en
-  anglais seulement, affichées sur les 5 versions du site.
+- **Langues des captures** : l'anglais seulement (la capture des 5 langues est trop
+  longue), affiché sur les 5 versions du site.
 - **Scènes capturées**, chacune en clair et en sombre (le site affiche celle de son
   thème) :
   1. vue d'ensemble : blocs de commandes, panneaux, onglets ;

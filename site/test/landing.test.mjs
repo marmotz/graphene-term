@@ -49,6 +49,12 @@ test('the English captures of every scene exist', () => {
   }
 });
 
+test('every feature of the showcase has a capture', () => {
+  for (const feature of content.en.features) {
+    assert.ok(SCENES.includes(feature.screenshot?.scene), feature.id);
+  }
+});
+
 test('a capture missing in a language is the English one', () => {
   const files = {
     '../assets/screenshots/en/palette-dark.png': 'en-dark',
