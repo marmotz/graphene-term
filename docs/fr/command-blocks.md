@@ -11,6 +11,7 @@ Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous m
 - [Intégration shell](#intégration-shell)
 - [Sessions SSH](#sessions-ssh)
 - [Blocs](#blocs)
+- [Ligne d'en-tête](#ligne-den-tête)
 - [Sélectionner un bloc](#sélectionner-un-bloc)
 - [Copier une commande ou sa sortie](#copier-une-commande-ou-sa-sortie)
 - [Replier](#replier)
@@ -55,7 +56,8 @@ installer sur l'hôte. Un `ssh` lancé depuis l'hôte garde aussi l'intégration
 - **Sur l'hôte** : le shell de connexion doit être zsh, bash ou fish, et `base64` doit
   être disponible. Le shell démarre comme shell de connexion.
 - **Étiquette d'hôte** : un bloc exécuté sur un hôte affiche `utilisateur@hôte` à
-  droite de sa première ligne, sauf si la commande va jusque-là. Les titres du panneau
+  droite de sa [ligne d'en-tête](#ligne-den-tête), ou de sa première ligne sans elle,
+  sauf si la commande va jusque-là. Les titres du panneau
   et de l'onglet deviennent `utilisateur@hôte:répertoire`, sauf si un programme pose
   son propre titre.
 - **Sans blocs** : avec un autre shell (sh, ash, nushell...), sans `base64`, ou quand
@@ -105,6 +107,44 @@ inférieur de sa carte.
 Les programmes plein écran (`vim`, `htop`, `less`...) fonctionnent comme d'habitude ;
 leur écran n'est pas découpé en blocs.
 
+## Ligne d'en-tête
+
+Au-dessus de la commande, chaque bloc qui exécute ou a exécuté une commande a une ligne
+d'en-tête. Une invite vide et une ligne abandonnée avec `Ctrl+C` n'en ont pas.
+
+| Élément        | Affiché                                                            |
+|----------------|--------------------------------------------------------------------|
+| Code de retour | Quand la commande a échoué, sous la forme `✗ 1`, à gauche          |
+| Durée          | Quand elle a duré 1 s ou plus, comme `42 s` ou `2 min 13 s` ; elle avance pendant l'exécution |
+| Heure de lancement | Quand la commande a été lancée, après la durée, comme `14:32`, avec la date si ce n'est pas aujourd'hui |
+
+Le chevron de repli, l'icône et le nom du [signet](#signets), et l'[hôte](#sessions-ssh)
+d'un bloc distant sont à droite de cette ligne. Quand la fenêtre est trop étroite,
+l'heure est retirée en premier, puis la durée, et le code de retour reste. Un bloc plus
+haut que la fenêtre garde sa ligne d'en-tête et sa commande sous les yeux pendant que sa
+sortie défile.
+
+Quand le pointeur survole un bloc, des boutons s'affichent aussi à droite de cette
+ligne, chacun nommé par une infobulle :
+
+| Bouton                              | Effet                                             |
+|-------------------------------------|---------------------------------------------------|
+| **Copier la commande du bloc**      | Copie la commande de ce bloc                      |
+| **Copier la sortie du bloc**        | Copie la sortie de ce bloc ; absent pendant l'exécution, et pour une commande sans sortie |
+| **Menu du bloc** (`⋯`)              | Ouvre sous le bouton les seules actions de ce bloc ; le clic droit propose aussi celles du panneau |
+
+Les boutons de copie prennent ce bloc seul, quelle que soit la sélection.
+
+C'est le shell qui donne l'heure de lancement : elle reste donc affichée quand une
+fenêtre est reprise ; sur un hôte distant, elle suit l'horloge de cet hôte. Sans elle
+(Bash antérieur à 4.2), Graphene utilise sa propre horloge, et une commande encore en cours dans une fenêtre reprise n'affiche pas de durée.
+
+Chaque élément a un interrupteur dans la section **Blocs** de
+l'[onglet des réglages](configuration.md#onglet-des-paramètres), et dans la
+[section `[blocks]`](configuration.md#blocks) de la configuration. Tous désactivés,
+la ligne d'en-tête disparaît, et le chevron, le signet et l'hôte sont sur la première
+ligne de la commande.
+
 ## Sélectionner un bloc
 
 | Pour                                     | Utilisez                                              |
@@ -138,6 +178,8 @@ sélectionné applique le menu à toute la sélection ; sur un autre bloc, à ce
 |----------------------------------------|-----------------------------------------------------|
 | La commande du bloc                    | `Ctrl+Shift+Alt+C`, ou **Copier la commande du bloc** dans le menu du clic droit |
 | La sortie du bloc                      | `Ctrl+Shift+Alt+O`, ou **Copier la sortie du bloc** dans le menu du clic droit  |
+
+Les [boutons de la ligne d'en-tête](#ligne-den-tête) les copient aussi, à la souris.
 
 Le texte part dans le presse-papiers, nettoyé comme pour toute copie (voir
 [Sélection et presse-papiers](selection-and-clipboard.md#ce-qui-est-copié)).

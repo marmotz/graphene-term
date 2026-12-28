@@ -139,7 +139,7 @@ La barra laterale presenta le sezioni per gruppi:
 | Gruppo | Sezioni |
 |---|---|
 | Aspetto | **Tema**, **Carattere**, **Cursore**, **Effetti**, **Finestra**, **Schede** |
-| Terminale | **Cronologia**, **Selezione**, **Collegamenti**, **Hints**, **Notifiche** |
+| Terminale | **Cronologia**, **Blocchi**, **Selezione**, **Collegamenti**, **Hints**, **Notifiche** |
 | Tastiera e automazione | **Tastiera**, **Snippet**, **Trigger**, **Quick terminal** |
 | Sessioni | **Profili**, **Layout**, **SSH** |
 | Applicazione | **Lingua**, **Aggiornamenti**, **Aiuto** |
@@ -276,6 +276,17 @@ Questo è l'elenco completo. I valori mostrati sono quelli predefiniti.
 | Impostazione | Predefinito | Valori                                          |
 |--------------|-------------|-------------------------------------------------|
 | `lines` | `10000` | Numero di righe di cronologia da conservare, fino a 100000. I blocchi contrassegnati hanno un secondo limite della stessa dimensione (vedere [Segnalibri](command-blocks.md#segnalibri)). |
+
+### `[blocks]`
+
+| Impostazione     | Predefinito | Valori                                                      |
+|------------------|-------------|-------------------------------------------------------------|
+| `show_duration`  | `true`      | `true` o `false`. Mostra da quanto è in esecuzione o quanto è durato un comando, da 1 s, nella [riga di intestazione](command-blocks.md#riga-di-intestazione) del suo blocco. |
+| `show_exit_code` | `true`      | `true` o `false`. Vi mostra il codice di uscita di un comando fallito. |
+| `show_start_time` | `true`      | `true` o `false`. Vi mostra quando è stato avviato un comando, con la data se non è oggi. |
+| `copy_command_button` | `true` | `true` o `false`. Mostra nella riga di intestazione del blocco sotto il puntatore un pulsante che copia il comando. |
+| `copy_output_button` | `true` | `true` o `false`. Vi mostra un pulsante che copia l'output; assente mentre il comando è in esecuzione. |
+| `menu_button` | `true` | `true` o `false`. Vi mostra un pulsante che apre il menu del blocco. Con tutti e sei disattivati, i blocchi non hanno riga di intestazione. |
 
 ### `[cursor]`
 

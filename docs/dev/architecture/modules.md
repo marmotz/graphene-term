@@ -555,6 +555,8 @@ src/
                      aside by the shell, the command and the restore written after its answers (pure)
     shell_integration.rs  zsh / bash / fish integration: scripts written at startup, injection env
     ssh.rs           remote sessions: levels pushed by the ssh signals, events for the UI thread (pure)
+    stopwatch.rs     live duration of the running command: the second shown and when the next
+                     one is due (pure, time passed in)
     structured/      structured output of a command (pure, apart from its detection thread)
       mod.rs         formats, parsed data, size above which the view warns
       live.rs        pace of the analysis of a running command

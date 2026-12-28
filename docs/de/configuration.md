@@ -140,7 +140,7 @@ Die Seitenleiste zeigt die Abschnitte in Gruppen:
 | Gruppe | Abschnitte |
 |---|---|
 | Darstellung | **Design**, **Schrift**, **Cursor**, **Effekte**, **Fenster**, **Tabs** |
-| Terminal | **Verlauf**, **Auswahl**, **Links**, **Hints**, **Benachrichtigungen** |
+| Terminal | **Verlauf**, **Blöcke**, **Auswahl**, **Links**, **Hints**, **Benachrichtigungen** |
 | Tastatur und Automatisierung | **Tastatur**, **Snippets**, **Trigger**, **Quick terminal** |
 | Sitzungen | **Profile**, **Layouts**, **SSH** |
 | Anwendung | **Sprache**, **Aktualisierungen**, **Hilfe** |
@@ -278,6 +278,17 @@ Das ist die vollständige Liste. Die angegebenen Werte sind die Standardwerte.
 | Einstellung | Standard | Werte                                           |
 |-------------|----------|-------------------------------------------------|
 | `lines` | `10000` | Zahl der zu behaltenden Verlaufszeilen, bis 100000. Markierte Blöcke haben ein zweites Limit derselben Größe (siehe [Lesezeichen](command-blocks.md#lesezeichen)). |
+
+### `[blocks]`
+
+| Einstellung      | Standard | Werte                                                          |
+|------------------|----------|----------------------------------------------------------------|
+| `show_duration`  | `true`   | `true` oder `false`. Zeigt in der [Kopfzeile](command-blocks.md#kopfzeile) des Blocks, wie lange ein Befehl lief oder schon läuft, ab 1 s. |
+| `show_exit_code` | `true`   | `true` oder `false`. Zeigt dort den Exit-Code eines fehlgeschlagenen Befehls. |
+| `show_start_time` | `true`   | `true` oder `false`. Zeigt dort, wann ein Befehl gestartet wurde, mit Datum, wenn es nicht heute war. |
+| `copy_command_button` | `true` | `true` oder `false`. Zeigt in der Kopfzeile des Blocks unter dem Zeiger eine Schaltfläche, die den Befehl kopiert. |
+| `copy_output_button` | `true` | `true` oder `false`. Zeigt dort eine Schaltfläche, die die Ausgabe kopiert; fehlt, solange der Befehl läuft. |
+| `menu_button` | `true` | `true` oder `false`. Zeigt dort eine Schaltfläche, die das Menü des Blocks öffnet. Sind alle sechs aus, haben die Blöcke keine Kopfzeile. |
 
 ### `[cursor]`
 

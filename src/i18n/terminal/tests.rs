@@ -46,6 +46,7 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
         TerminalMsg::StructuredTable,
         TerminalMsg::StructuredFilter,
         TerminalMsg::StructuredSlow,
+        TerminalMsg::BlockMenu,
         TerminalMsg::ReplaceLayoutTitle { name: "dev".into() },
         TerminalMsg::ReplaceLayoutMessage,
         TerminalMsg::HelpBack,

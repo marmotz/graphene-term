@@ -16,7 +16,7 @@ use crate::easter_eggs;
 use crate::easter_eggs::art::ArtLayout;
 use crate::easter_eggs::secrets::{self, Secret};
 use crate::i18n::{self, ConfigMsg, Lang, Msg};
-use crate::input::keybindings::{Command as KeyCommand, Launch};
+use crate::input::keybindings::{Command as KeyCommand, Keybindings, Launch};
 use crate::input::mouse;
 use crate::platform::clipboard;
 use crate::platform::opener;
@@ -456,6 +456,24 @@ impl Session {
 
     /// Opens a pane menu at the pointer, retaining the pane's text selection.
     pub(super) fn open_pane_menu(&mut self, pane_id: PaneId, hit: Hit) {
+        let pointer = self.mouse_pixel();
+        self.open_menu_of(pane_id, hit, pointer, context_menu::pane_menu);
+    }
+
+    /// Opens the menu of the block of `hit` at the window pixel `anchor`: its actions
+    /// alone, not those of the pane.
+    pub(super) fn open_block_menu_at(&mut self, pane_id: PaneId, hit: Hit, anchor: (f32, f32)) {
+        self.open_menu_of(pane_id, hit, anchor, context_menu::block_menu);
+    }
+
+    /// Opens at `anchor` the menu `build` makes of what `hit` targets in the pane.
+    fn open_menu_of(
+        &mut self,
+        pane_id: PaneId,
+        hit: Hit,
+        anchor: (f32, f32),
+        build: fn(&MenuContext<'_>, &Keybindings, Lang) -> Vec<context_menu::Item>,
+    ) {
         let tab_index = self
             .workspace
             .tab_of(pane_id)
@@ -499,9 +517,9 @@ impl Session {
                 theme_rows,
                 quick: self.quick,
             };
-            context_menu::pane_menu(&context, &self.keybindings, self.lang)
+            build(&context, &self.keybindings, self.lang)
         };
-        self.open_menu(items);
+        self.open_menu_at(items, anchor);
     }
 
     /// Opens a tab menu at the pointer without selecting the clicked tab.
@@ -535,8 +553,12 @@ impl Session {
     }
 
     pub(super) fn open_menu(&mut self, items: Vec<context_menu::Item>) {
+        let pointer = self.mouse_pixel();
+        self.open_menu_at(items, pointer);
+    }
+
+    fn open_menu_at(&mut self, items: Vec<context_menu::Item>, (x, y): (f32, f32)) {
         self.close_hints();
-        let (x, y) = self.mouse_pixel();
         let active_theme = self.theme.active(self.appearance).to_owned();
         self.overlay = Some(Overlay::Menu(
             ContextMenu::new((x, y), items).with_active_theme(active_theme),

@@ -23,6 +23,8 @@ fn cards(first: Fold, second: Fold) -> Vec<Card> {
         .map(|(i, fold)| Card {
             rows: i..i + 1,
             clipped_top: false,
+            bar: None,
+            buttons: None,
             status: None,
             chevron: Some(fold),
             bookmark: None,

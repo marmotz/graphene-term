@@ -13,6 +13,7 @@ Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. U
 - [Shell-Integration](#shell-integration)
 - [SSH-Sitzungen](#ssh-sitzungen)
 - [Blöcke](#blöcke)
+- [Kopfzeile](#kopfzeile)
 - [Einen Block auswählen](#einen-block-auswählen)
 - [Einen Befehl oder seine Ausgabe kopieren](#einen-befehl-oder-seine-ausgabe-kopieren)
 - [Einklappen](#einklappen)
@@ -56,7 +57,8 @@ installiert werden. Auch ein vom Host aus gestartetes `ssh` behält die Integrat
 - **Auf dem Host**: Die Login-Shell muss zsh, bash oder fish sein, und `base64` muss
   vorhanden sein. Die Shell startet als Login-Shell.
 - **Host-Kennzeichnung**: Ein auf einem Host ausgeführter Block zeigt `benutzer@host`
-  rechts in seiner ersten Zeile, außer der Befehl reicht bis dorthin. Die Titel des
+  rechts in seiner [Kopfzeile](#kopfzeile), ohne diese in seiner ersten Zeile, außer
+  der Befehl reicht bis dorthin. Die Titel des
   Bereichs und des Tabs werden zu `benutzer@host:verzeichnis`, außer ein Programm setzt
   seinen eigenen Titel.
 - **Ohne Blöcke**: Mit einer anderen Shell (sh, ash, nushell...), ohne `base64` oder
@@ -106,6 +108,44 @@ gezeichnet.
 Vollbildprogramme (`vim`, `htop`, `less`...) laufen wie gewohnt; ihr Bildschirm wird
 nicht in Blöcke geteilt.
 
+## Kopfzeile
+
+Über dem Befehl hat jeder Block, der einen ausführt oder ausgeführt hat, eine Kopfzeile.
+Eine leere Eingabezeile und eine mit `Ctrl+C` verworfene Befehlszeile haben keine.
+
+| Element   | Angezeigt                                                           |
+|-----------|---------------------------------------------------------------------|
+| Exit-Code | Wenn der Befehl fehlgeschlagen ist, als `✗ 1`, links                |
+| Dauer     | Wenn er 1 s oder länger lief, etwa `42 s` oder `2 min 13 s`; sie zählt hoch, solange der Befehl läuft |
+| Startzeit | Wann der Befehl gestartet wurde, nach der Dauer, etwa `14:32`, mit Datum, wenn es nicht heute war |
+
+Der Einklapp-Pfeil, Symbol und Name des [Lesezeichens](#lesezeichen) und der
+[Host](#ssh-sitzungen) eines entfernten Blocks stehen rechts in dieser Zeile. Ist das
+Fenster zu schmal, entfällt zuerst die Startzeit, dann die Dauer, und der Exit-Code
+bleibt. Ein Block, der höher als das Fenster ist, behält seine Kopfzeile und seinen Befehl
+im Blick, während seine Ausgabe blättert.
+
+Solange der Zeiger über einem Block steht, erscheinen rechts in dieser Zeile außerdem
+Schaltflächen, jede mit einem Tooltip:
+
+| Schaltfläche                        | Wirkung                                         |
+|-------------------------------------|-------------------------------------------------|
+| **Befehl des Blocks kopieren**      | Kopiert den Befehl dieses Blocks                |
+| **Ausgabe des Blocks kopieren**     | Kopiert die Ausgabe dieses Blocks; fehlt, solange der Befehl läuft, und bei einem Befehl ohne Ausgabe |
+| **Blockmenü** (`⋯`)                 | Öffnet unter der Schaltfläche nur die Aktionen dieses Blocks; der Rechtsklick bietet auch die des Bereichs |
+
+Die Kopier-Schaltflächen nehmen nur diesen Block, was auch immer ausgewählt ist.
+
+Die Startzeit liefert die Shell, sie bleibt also erhalten, wenn ein Fenster zurückgeholt
+wird; auf einem entfernten Host folgt sie dessen Uhr. Ohne sie (Bash älter als 4.2)
+verwendet Graphene die eigene Uhr, und ein in einem zurückgeholten Fenster noch laufender Befehl zeigt keine Laufzeit.
+
+Jedes Element hat einen Schalter im Abschnitt **Blöcke** des
+[Einstellungs-Tabs](configuration.md#einstellungs-tab) und im
+[Abschnitt `[blocks]`](configuration.md#blocks) der Konfiguration. Sind alle aus,
+verschwindet die Kopfzeile, und Pfeil, Lesezeichen und Host stehen in der ersten Zeile
+des Befehls.
+
 ## Einen Block auswählen
 
 | Aktion                                    | Mit                                                       |
@@ -140,6 +180,8 @@ einen anderen Block nur auf diesen.
 |----------------------------------------|-----------------------------------------------------|
 | Den Befehl des Blocks                  | `Ctrl+Shift+Alt+C` oder **Befehl des Blocks kopieren** im Kontextmenü |
 | Die Ausgabe des Blocks                 | `Ctrl+Shift+Alt+O` oder **Ausgabe des Blocks kopieren** im Kontextmenü |
+
+Auch die [Schaltflächen der Kopfzeile](#kopfzeile) kopieren beides, mit der Maus.
 
 Der Text geht in die Zwischenablage, bereinigt wie jede Kopie (siehe
 [Auswahl und Zwischenablage](selection-and-clipboard.md#was-kopiert-wird)).

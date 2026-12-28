@@ -1,6 +1,6 @@
 # Durée, code de sortie et actions sur les blocs
 
-**Statut** : tâches créées — voir [technical.md](technical.md)
+**Statut** : terminé — voir [technical.md](technical.md)
 
 ## Contexte
 
@@ -30,8 +30,8 @@ Lire d'un coup d'œil ce qu'une commande a donné, et agir sans connaître les r
 
 ### Actions
 
-- Au survol du bloc : copier la commande, copier la sortie, menu « ... » (le menu du clic
-  droit). Ce sont des icônes avec infobulle.
+- Au survol du bloc : copier la commande, copier la sortie, menu « ... » (les seules
+  actions du bloc, sans celles du panneau). Ce sont des icônes avec infobulle.
 
 ### Réglages
 

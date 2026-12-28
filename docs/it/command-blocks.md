@@ -13,6 +13,7 @@ Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. S
 - [Integrazione con la shell](#integrazione-con-la-shell)
 - [Sessioni SSH](#sessioni-ssh)
 - [Blocchi](#blocchi)
+- [Riga di intestazione](#riga-di-intestazione)
 - [Selezionare un blocco](#selezionare-un-blocco)
 - [Copiare un comando o il suo output](#copiare-un-comando-o-il-suo-output)
 - [Compressione](#compressione)
@@ -55,7 +56,8 @@ sull'host. Anche un `ssh` avviato dall'host mantiene l'integrazione.
 - **Sull'host**: la shell di login deve essere zsh, bash o fish, e `base64` deve essere
   disponibile. La shell parte come shell di login.
 - **Etichetta dell'host**: un blocco eseguito su un host mostra `utente@host` a destra
-  della sua prima riga, a meno che il comando arrivi fin lì. I titoli del riquadro e
+  della sua [riga di intestazione](#riga-di-intestazione), o della sua prima riga senza
+  di essa, a meno che il comando arrivi fin lì. I titoli del riquadro e
   della scheda diventano `utente@host:cartella`, a meno che un programma imposti il
   proprio titolo.
 - **Senza blocchi**: con un'altra shell (sh, ash, nushell...), senza `base64`, o quando
@@ -105,6 +107,44 @@ inferiore della sua card.
 I programmi a schermo intero (`vim`, `htop`, `less`...) funzionano come al solito; il
 loro schermo non è diviso in blocchi.
 
+## Riga di intestazione
+
+Sopra il comando, ogni blocco che ne esegue o ne ha eseguito uno ha una riga di
+intestazione. Un prompt vuoto e una riga abbandonata con `Ctrl+C` non ce l'hanno.
+
+| Elemento         | Mostrato                                                         |
+|------------------|------------------------------------------------------------------|
+| Codice di uscita | Quando il comando è fallito, come `✗ 1`, a sinistra              |
+| Durata           | Quando è durato 1 s o più, come `42 s` o `2 min 13 s`; avanza mentre il comando è in esecuzione |
+| Ora di avvio     | Quando è stato avviato il comando, dopo la durata, come `14:32`, con la data se non è oggi |
+
+La freccia di compressione, l'icona e il nome del [segnalibro](#segnalibri) e
+l'[host](#sessioni-ssh) di un blocco remoto sono a destra di questa riga. Quando la
+finestra è troppo stretta, viene omessa prima l'ora di avvio, poi la durata, e il codice
+di uscita resta. Un blocco più alto della finestra tiene in vista la riga di intestazione
+e il comando mentre il suo output scorre.
+
+Quando il puntatore è sopra un blocco, a destra di questa riga compaiono anche dei
+pulsanti, ciascuno con il suo suggerimento:
+
+| Pulsante                          | Cosa fa                                              |
+|-----------------------------------|------------------------------------------------------|
+| **Copia il comando del blocco**   | Copia il comando di questo blocco                    |
+| **Copia l'output del blocco**     | Copia l'output di questo blocco; assente mentre il comando è in esecuzione, e per un comando senza output |
+| **Menu del blocco** (`⋯`)         | Apre sotto il pulsante solo le azioni di questo blocco; il clic destro propone anche quelle del pannello |
+
+I pulsanti di copia prendono solo questo blocco, qualunque sia la selezione.
+
+L'ora di avvio è fornita dalla shell, quindi resta quando si riprende una finestra; su un
+host remoto segue l'orologio di quell'host. Senza di essa (Bash precedente alla 4.2),
+Graphene usa il proprio orologio, e un comando ancora in esecuzione in una finestra ripresa non mostra la durata.
+
+Ogni elemento ha un interruttore nella sezione **Blocchi** della
+[scheda delle impostazioni](configuration.md#scheda-delle-impostazioni), e nella
+[sezione `[blocks]`](configuration.md#blocks) della configurazione. Con tutti
+disattivati, la riga di intestazione scompare, e la freccia, il segnalibro e l'host sono
+sulla prima riga del comando.
+
 ## Selezionare un blocco
 
 | Per fare questo                               | Con                                                  |
@@ -139,6 +179,8 @@ blocco, solo a quello.
 |----------------------------------------|-----------------------------------------------------|
 | Il comando del blocco                  | `Ctrl+Shift+Alt+C`, o **Copia il comando del blocco** nel menu del clic destro |
 | L'output del blocco                    | `Ctrl+Shift+Alt+O`, o **Copia l'output del blocco** nel menu del clic destro |
+
+Anche i [pulsanti della riga di intestazione](#riga-di-intestazione) li copiano, con il mouse.
 
 Il testo va negli appunti, ripulito come qualsiasi copia (vedi
 [Selezione e appunti](selection-and-clipboard.md#cosa-viene-copiato)).

@@ -138,7 +138,7 @@ La barra lateral presenta las secciones por grupos:
 | Grupo | Secciones |
 |---|---|
 | Apariencia | **Tema**, **Fuente**, **Cursor**, **Efectos**, **Ventana**, **Pestañas** |
-| Terminal | **Historial**, **Selección**, **Enlaces**, **Hints**, **Notificaciones** |
+| Terminal | **Historial**, **Bloques**, **Selección**, **Enlaces**, **Hints**, **Notificaciones** |
 | Teclado y automatización | **Teclado**, **Snippets**, **Disparadores**, **Quick terminal** |
 | Sesiones | **Perfiles**, **Diseños**, **SSH** |
 | Aplicación | **Idioma**, **Actualizaciones**, **Ayuda** |
@@ -271,6 +271,17 @@ Esta es la lista completa. Los valores mostrados son los de por defecto.
 | Ajuste  | Por defecto | Valores                                         |
 |---------|-------------|-------------------------------------------------|
 | `lines` | `10000` | Número de líneas de historial que se conservan, hasta 100000. Los bloques marcados tienen un segundo límite del mismo tamaño (vea [Marcadores](command-blocks.md#marcadores)). |
+
+### `[blocks]`
+
+| Ajuste           | Por defecto | Valores                                                     |
+|------------------|-------------|-------------------------------------------------------------|
+| `show_duration`  | `true`      | `true` o `false`. Muestra cuánto duró o cuánto lleva un comando, desde 1 s, en la [línea de cabecera](command-blocks.md#línea-de-cabecera) de su bloque. |
+| `show_exit_code` | `true`      | `true` o `false`. Muestra allí el código de salida de un comando fallido. |
+| `show_start_time` | `true`      | `true` o `false`. Muestra allí cuándo empezó un comando, con la fecha si no fue hoy. |
+| `copy_command_button` | `true` | `true` o `false`. Muestra en la línea de cabecera del bloque bajo el puntero un botón que copia el comando. |
+| `copy_output_button` | `true` | `true` o `false`. Muestra allí un botón que copia la salida; no aparece mientras el comando se ejecuta. |
+| `menu_button` | `true` | `true` o `false`. Muestra allí un botón que abre el menú del bloque. Con los seis desactivados, los bloques no tienen línea de cabecera. |
 
 ### `[cursor]`
 

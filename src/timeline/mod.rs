@@ -2,7 +2,7 @@
 //! and the current block, whose content lives in the session's grid.
 //!
 //! The shell hooks send `start` when a command starts and `end` when it ends, preceded
-//! by its `duration` ([`crate::timeline::signals`]). On `start`, the live grid (prompt and typed command) is
+//! by its `duration` ([`crate::timeline::signals`]); `time` says when it starts. On `start`, the live grid (prompt and typed command) is
 //! detached into the current block's header; on `end`, the live grid (the command's
 //! output) is detached into its output and the block joins the finished ones. Each
 //! detach hands the session a fresh grid, so a command can only ever redraw its own
@@ -18,6 +18,7 @@ pub mod run;
 pub mod shell_integration;
 pub mod signals;
 pub mod ssh;
+pub mod stopwatch;
 pub mod structured;
 pub mod triggers;
 pub mod view;
@@ -26,7 +27,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::mem;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use alacritty_terminal::event::{EventListener, VoidListener};
 use alacritty_terminal::grid::{Dimensions, Grid};
@@ -35,16 +36,18 @@ use alacritty_terminal::term::cell::Cell;
 use alacritty_terminal::term::{Config, Term, TermMode};
 use alacritty_terminal::vte::ansi::Color;
 
+use crate::config::BlocksConfig;
 use crate::search::selection::clean_copied_text;
 use crate::terminal::progress::Progress;
 use crate::timeline::bookmarks::Bookmark;
 use crate::timeline::signals::{Chunk, EnvName, Notice, Origin, Signal};
 use crate::timeline::ssh::{Level, Link, SshEvent};
+use crate::timeline::stopwatch::Stopwatch;
 use crate::timeline::structured::copy::{self, Extract, Job, ViewMenu};
 use crate::timeline::structured::live::LiveScan;
 use crate::timeline::structured::{Detection, Format, Structured, StructuredView};
 use crate::timeline::triggers::{TriggerId, Triggers};
-use crate::timeline::view::RowSource;
+use crate::timeline::view::{RowSource, ViewRow};
 
 /// Identifier of a command block, increasing with time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -104,6 +107,10 @@ pub struct Block {
     /// (`cwd` signal sent before `end`).
     pub end_directory: Option<PathBuf>,
     pub status: Status,
+    /// When the command started: by the clock of the shell (`time` signal), else by
+    /// Graphene's. `None` when no command ran, or when it started during a replay and
+    /// the shell gave no time.
+    pub started_at: Option<SystemTime>,
     /// How long the command ran: as measured by the shell, else by Graphene. `None`
     /// when no command ran, or when it started during a replay and the shell gave no
     /// duration.
@@ -181,6 +188,8 @@ pub struct Current {
     pub runnable: bool,
     /// When the command started (`start` signal). `None` at the prompt.
     started: Option<Instant>,
+    /// See [`Block::started_at`].
+    pub started_at: Option<SystemTime>,
     /// The command started during a replay: `started` says nothing about it.
     replayed: bool,
     /// Duration sent by the shell (`duration` signal).
@@ -222,6 +231,7 @@ impl Current {
             prompt_indented: false,
             runnable: false,
             started: None,
+            started_at: None,
             replayed: false,
             duration: None,
             opened,
@@ -314,6 +324,9 @@ pub struct Timeline {
     next_id: u64,
     /// View offset from the bottom of the timeline, in half lines.
     pub scroll: usize,
+    /// What the header bar of the blocks shows: nothing (no bar) until
+    /// [`Timeline::set_bar`].
+    bar: BlocksConfig,
     /// Cap on the frozen rows, and history size of the live grid.
     scrollback: usize,
     /// Signals received on the alternate screen, applied once it is left, each with
@@ -370,6 +383,7 @@ impl Timeline {
             current: Current::new(BlockId(0), 0),
             next_id: 1,
             scroll: 0,
+            bar: BlocksConfig::default(),
             scrollback,
             pending: Vec::new(),
             replaying: false,
@@ -389,6 +403,44 @@ impl Timeline {
             filter_label: String::new(),
             triggers: Triggers::default(),
         }
+    }
+
+    /// What the header bar of the blocks shows.
+    pub fn bar(&self) -> BlocksConfig {
+        self.bar
+    }
+
+    pub fn set_bar(&mut self, bar: BlocksConfig) {
+        self.bar = bar;
+    }
+
+    /// Whether block `id` has a header bar: the command running, or a finished block
+    /// which ran one, when the bar shows something. A block capped too short shows
+    /// none, see [`view::bar_shown`].
+    pub fn has_bar(&self, id: BlockId) -> bool {
+        self.bar.has_bar()
+            && match self.block(id) {
+                Some(block) => !matches!(block.status, Status::Empty | Status::Cancelled),
+                None => id == self.current.id && self.current.phase == Phase::Running,
+            }
+    }
+
+    /// The live duration of the running command, when `rows` show its header bar with
+    /// the duration on. Its `time` signal or Graphene's clock, read at `wall`, counts
+    /// for a command which started during a replay.
+    pub fn stopwatch(&self, rows: &[ViewRow], now: Instant, wall: SystemTime) -> Option<Stopwatch> {
+        let current = &self.current;
+        let bar = RowSource::Bar(current.id);
+        if !self.bar.show_duration
+            || current.phase != Phase::Running
+            || !rows.iter().any(|row| row.source == bar)
+        {
+            return None;
+        }
+        let elapsed = current
+            .measured(now)
+            .or_else(|| wall.duration_since(current.started_at?).ok())?;
+        Some(Stopwatch::new(elapsed, now))
     }
 
     /// The `PATH`, `VISUAL` and `EDITOR` of the local shell.
@@ -968,6 +1020,7 @@ impl Timeline {
             return;
         }
         match (signal, self.current.phase) {
+            (Signal::Time { time }, Phase::Prompt) => self.current.started_at = Some(time),
             (Signal::Start { command }, Phase::Prompt) => {
                 self.line_run.new_line(false);
                 self.current.header = Some(detach_header(term, self.scrollback));
@@ -976,6 +1029,12 @@ impl Timeline {
                 self.current.editing = false;
                 self.current.started = Some(now);
                 self.current.replayed = replayed;
+                // Without a `time` signal, Graphene's clock, which says nothing about a
+                // replayed command.
+                self.current.started_at = self
+                    .current
+                    .started_at
+                    .or_else(|| (!replayed).then(SystemTime::now));
             }
             (Signal::Duration { duration }, Phase::Running) => {
                 self.current.duration = Some(duration);
@@ -1121,6 +1180,7 @@ impl Timeline {
             directory: current.directory,
             end_directory: current.end_directory,
             status,
+            started_at: current.started_at,
             duration: current.duration,
             folded: current.folded,
             scroll: current.scroll,

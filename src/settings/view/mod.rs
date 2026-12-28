@@ -1564,6 +1564,7 @@ fn section_icon(section: SettingsSection) -> char {
         SettingsSection::Font => '\u{e6ee}',          // text-aa
         SettingsSection::Window => '\u{e5da}',        // app-window
         SettingsSection::Scrollback => '\u{eb7a}',    // scroll
+        SettingsSection::Blocks => '\u{f001}',        // block, drawn by the subset script
         SettingsSection::Cursor => '\u{e7d8}',        // cursor-text
         SettingsSection::Effects => '\u{e6a2}',       // sparkle
         SettingsSection::Selection => '\u{e69a}',     // selection

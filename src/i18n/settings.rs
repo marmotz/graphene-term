@@ -288,6 +288,7 @@ pub enum SettingsSection {
     Window,
     Tabs,
     Scrollback,
+    Blocks,
     Selection,
     Links,
     Hints,
@@ -307,7 +308,7 @@ pub enum SettingsSection {
 
 impl SettingsSection {
     /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 22] = [
+    pub const ALL: [SettingsSection; 23] = [
         SettingsSection::Theme,
         SettingsSection::Font,
         SettingsSection::Cursor,
@@ -315,6 +316,7 @@ impl SettingsSection {
         SettingsSection::Window,
         SettingsSection::Tabs,
         SettingsSection::Scrollback,
+        SettingsSection::Blocks,
         SettingsSection::Selection,
         SettingsSection::Links,
         SettingsSection::Hints,
@@ -366,6 +368,7 @@ impl SidebarGroup {
             ],
             SidebarGroup::Terminal => &[
                 SettingsSection::Scrollback,
+                SettingsSection::Blocks,
                 SettingsSection::Selection,
                 SettingsSection::Links,
                 SettingsSection::Hints,
@@ -584,6 +587,12 @@ pub enum SettingsField {
     OnClose,
     RemoteControl,
     ScrollbackLines,
+    BlocksShowDuration,
+    BlocksShowExitCode,
+    BlocksShowStartTime,
+    BlocksCopyCommandButton,
+    BlocksCopyOutputButton,
+    BlocksMenuButton,
     CursorShape,
     CursorBlinking,
     EffectsCursor,
@@ -632,7 +641,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 58] = [
+    pub const ALL: [SettingsField; 64] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -649,6 +658,12 @@ impl SettingsField {
         SettingsField::OnClose,
         SettingsField::RemoteControl,
         SettingsField::ScrollbackLines,
+        SettingsField::BlocksShowDuration,
+        SettingsField::BlocksShowExitCode,
+        SettingsField::BlocksShowStartTime,
+        SettingsField::BlocksCopyCommandButton,
+        SettingsField::BlocksCopyOutputButton,
+        SettingsField::BlocksMenuButton,
         SettingsField::CursorShape,
         SettingsField::CursorBlinking,
         SettingsField::EffectsCursor,
@@ -1348,6 +1363,7 @@ fn section_key(section: SettingsSection) -> &'static str {
         SettingsSection::Font => "font",
         SettingsSection::Window => "window",
         SettingsSection::Scrollback => "scrollback",
+        SettingsSection::Blocks => "blocks",
         SettingsSection::Cursor => "cursor",
         SettingsSection::Effects => "effects",
         SettingsSection::Selection => "selection",
@@ -1403,6 +1419,12 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::OnClose => "on-close",
         SettingsField::RemoteControl => "remote-control",
         SettingsField::ScrollbackLines => "scrollback-lines",
+        SettingsField::BlocksShowDuration => "blocks-show-duration",
+        SettingsField::BlocksShowExitCode => "blocks-show-exit-code",
+        SettingsField::BlocksShowStartTime => "blocks-show-start-time",
+        SettingsField::BlocksCopyCommandButton => "blocks-copy-command-button",
+        SettingsField::BlocksCopyOutputButton => "blocks-copy-output-button",
+        SettingsField::BlocksMenuButton => "blocks-menu-button",
         SettingsField::CursorShape => "cursor-shape",
         SettingsField::CursorBlinking => "cursor-blinking",
         SettingsField::EffectsCursor => "effects-cursor",

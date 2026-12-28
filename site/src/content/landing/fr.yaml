@@ -35,7 +35,7 @@ features:
     page: themes.md
   - id: command-blocks
     title: Blocs de commandes
-    text: Chaque commande et sa sortie forment un bloc avec son code de retour. Sélectionnez-les, copiez-les, repliez-les, marquez-les, exportez-les et cherchez dedans.
+    text: Chaque commande et sa sortie forment un bloc avec son code de retour, son heure de lancement et sa durée. Sélectionnez-les, copiez-les (aussi avec les boutons du bloc survolé), repliez-les, marquez-les, exportez-les et cherchez dedans.
     screenshot:
       scene: command-blocks
       alt: 'Des blocs de commandes, dont un marqué, et les résultats d’une recherche dans l’historique.'

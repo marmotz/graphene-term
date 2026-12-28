@@ -291,11 +291,12 @@ impl InputError {
 }
 
 /// Section of the file holding the keys of each settings section.
-const SECTION_KEYS: [(&str, Section); 23] = [
+const SECTION_KEYS: [(&str, Section); 24] = [
     ("language", Section::Language),
     ("font", Section::Font),
     ("window", Section::Window),
     ("scrollback", Section::Scrollback),
+    ("blocks", Section::Blocks),
     ("cursor", Section::Cursor),
     ("effects", Section::Effects),
     ("selection", Section::Selection),
@@ -398,6 +399,7 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
         Section::Font => const { &[(None, section_fields(Section::Font))] },
         Section::Scrollback => const { &[(None, section_fields(Section::Scrollback))] },
         Section::Effects => const { &[(None, section_fields(Section::Effects))] },
+        Section::Blocks => const { &[(None, section_fields(Section::Blocks))] },
         Section::Selection => &[
             (None, &[Field::WordSeparators]),
             (
@@ -458,6 +460,14 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::RemoteControl,
         ],
         Section::Scrollback => &[Field::ScrollbackLines],
+        Section::Blocks => &[
+            Field::BlocksShowDuration,
+            Field::BlocksShowExitCode,
+            Field::BlocksShowStartTime,
+            Field::BlocksCopyCommandButton,
+            Field::BlocksCopyOutputButton,
+            Field::BlocksMenuButton,
+        ],
         Section::Cursor => &[
             Field::CursorShape,
             Field::CursorBlinking,

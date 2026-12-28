@@ -2,6 +2,7 @@ use super::testing::*;
 use super::*;
 use crate::terminal::progress::ProgressState;
 use alacritty_terminal::vte::ansi::NamedColor;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 #[test]
 fn content_rows_ends_at_the_last_text_or_the_cursor_past_column_zero() {
@@ -891,4 +892,129 @@ fn reflow_narrows_and_widens_a_frozen_block_without_losing_rows() {
 
     block.reflow(40);
     assert_eq!(texts(&block.output), ["0123456789abcdefghij0123456789"]);
+}
+
+/// `seconds` after the Unix epoch.
+fn at(seconds: u64) -> SystemTime {
+    UNIX_EPOCH + Duration::from_secs(seconds)
+}
+
+fn last_start(session: &Session) -> Option<SystemTime> {
+    session.timeline.blocks().back().unwrap().started_at
+}
+
+#[test]
+fn a_block_keeps_the_start_time_of_the_shell_else_graphenes() {
+    let mut session = Session::new(100);
+    session.feed(&signal("time;100"));
+    session.command("make", &[], 0);
+    assert_eq!(last_start(&session), Some(at(100)));
+    // The time of a command is not carried to the next one.
+    let before = SystemTime::now();
+    session.command("ls", &[], 0);
+    let started = last_start(&session).unwrap();
+    assert!(before <= started && started <= SystemTime::now());
+    // Known as soon as the command runs, and not moved by a later `time`.
+    session.feed(&format!(
+        "{}$ x\r\n{}{}",
+        signal("time;200"),
+        start("x"),
+        signal("time;300")
+    ));
+    assert_eq!(session.timeline.current().started_at, Some(at(200)));
+    session.feed(&end(0));
+    assert_eq!(last_start(&session), Some(at(200)));
+}
+
+#[test]
+fn a_replayed_command_has_the_start_time_of_the_shell_or_none() {
+    let mut session = Session::new(100);
+    session.timeline.set_replaying(true);
+    session.command("old", &[], 0);
+    assert_eq!(last_start(&session), None);
+    session.feed(&signal("time;100"));
+    session.command("timed", &[], 0);
+    assert_eq!(last_start(&session), Some(at(100)));
+}
+
+#[test]
+fn a_line_without_a_command_has_no_start_time() {
+    let mut session = Session::new(100);
+    session.feed(&format!("{}$ {}$ ", prompt(), prompt()));
+    assert_eq!(last_start(&session), None);
+}
+
+/// The live duration of a session running `sleep`, read after `elapsed` from its view.
+fn stopwatch_of(session: &Session, elapsed: u64) -> Option<Stopwatch> {
+    let rows = view::rows(&session.timeline, &session.term, LINES);
+    session.timeline.stopwatch(
+        &rows,
+        session.now + Duration::from_secs(elapsed),
+        SystemTime::now() + Duration::from_secs(elapsed),
+    )
+}
+
+/// A session with header bars, at its prompt.
+fn timed_session() -> Session {
+    let mut session = Session::new(100);
+    session.timeline.set_bar(BlocksConfig {
+        show_duration: true,
+        ..BlocksConfig::default()
+    });
+    session.feed("$ sleep\r\n");
+    session
+}
+
+#[test]
+fn the_stopwatch_runs_with_the_command_of_a_visible_bar() {
+    let mut session = timed_session();
+    assert_eq!(stopwatch_of(&session, 3), None);
+    session.feed(&start("sleep"));
+    let read = stopwatch_of(&session, 3).expect("a running command");
+    assert_eq!(read.reading(), Duration::from_secs(3));
+    // Scrolled out of the view, nothing to refresh.
+    assert_eq!(
+        session
+            .timeline
+            .stopwatch(&[], session.now, SystemTime::now()),
+        None
+    );
+    session.feed(&end(0));
+    assert_eq!(stopwatch_of(&session, 3), None);
+}
+
+#[test]
+fn the_stopwatch_needs_the_duration_turned_on() {
+    let mut session = timed_session();
+    session.timeline.set_bar(BlocksConfig {
+        show_exit_code: true,
+        ..BlocksConfig::default()
+    });
+    session.feed(&start("sleep"));
+    assert_eq!(stopwatch_of(&session, 3), None);
+}
+
+#[test]
+fn the_stopwatch_of_a_replayed_command_counts_from_its_start_time() {
+    let mut session = timed_session();
+    let started = SystemTime::now() - Duration::from_secs(100);
+    let seconds = started.duration_since(UNIX_EPOCH).unwrap().as_secs();
+    session.timeline.set_replaying(true);
+    session.feed(&format!(
+        "{}{}",
+        signal(&format!("time;{seconds}")),
+        start("sleep")
+    ));
+    session.timeline.set_replaying(false);
+    let read = stopwatch_of(&session, 0).expect("a start time").reading();
+    assert!((100..=102).contains(&read.as_secs()), "{read:?}");
+}
+
+#[test]
+fn the_stopwatch_of_a_replayed_command_without_start_time_shows_nothing() {
+    let mut session = timed_session();
+    session.timeline.set_replaying(true);
+    session.feed(&start("sleep"));
+    session.timeline.set_replaying(false);
+    assert_eq!(stopwatch_of(&session, 3), None);
 }

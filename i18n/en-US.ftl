@@ -48,6 +48,7 @@ structured-text = Text
 structured-table = Table
 structured-filter = Filter:
 structured-slow = Large output: the structured view may be slow
+block-menu = Block menu
 name-bookmark = Name the bookmark
 previous-bookmark = Previous bookmark
 next-bookmark = Next bookmark
@@ -193,6 +194,7 @@ settings-section = { $section ->
     [font] Font
     [window] Window
     [scrollback] Scrollback
+    [blocks] Blocks
     [cursor] Cursor
     [effects] Effects
     [selection] Selection
@@ -237,6 +239,12 @@ settings-field = { $field ->
     [on-close] When a window closes
     [remote-control] Allow remote control
     [scrollback-lines] Lines kept
+    [blocks-show-duration] Duration
+    [blocks-show-exit-code] Exit code
+    [blocks-show-start-time] Start time
+    [blocks-copy-command-button] Copy command button
+    [blocks-copy-output-button] Copy output button
+    [blocks-menu-button] Menu button
     [cursor-shape] Shape
     [cursor-blinking] Blinking
     [effects-cursor] Cursor effect
@@ -321,6 +329,12 @@ settings-field-hint = { $field ->
     [on-close] What closing a window does to the programs still running. Default: ask.
     [remote-control] The graphene ctl command can list the windows, tabs and panes. Default: on.
     [scrollback-lines] History lines kept by each pane. Default: { $default }.
+    [blocks-show-duration] Run time in the block header, from 1 s. Default: on.
+    [blocks-show-exit-code] Exit code of a failed command in the header. Default: on.
+    [blocks-show-start-time] Start of the command, with the date before today. Default: on.
+    [blocks-copy-command-button] Copies the command of the hovered block. Default: on.
+    [blocks-copy-output-button] Copies the output of the hovered block. Default: on.
+    [blocks-menu-button] Opens the menu of the hovered block. Default: on.
     [cursor-shape] Shape of the cursor; programs can change it. Default: block.
     [cursor-blinking] Makes the cursor blink; programs can change it. Default: off.
     [effects-cursor] Animates the text cursor. Default: off.

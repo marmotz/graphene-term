@@ -41,6 +41,20 @@
 ## Number of history lines to keep, up to 100000.
 # lines = 10000
 
+# [blocks]
+## How long a command ran, or has been running, from 1 s, in the header line of its block (true or false).
+# show_duration = true
+## The exit code of a failed command (true or false).
+# show_exit_code = true
+## When the command started, with its date before today (true or false).
+# show_start_time = true
+## A button copying the command, in the header line of the block under the pointer (true or false).
+# copy_command_button = true
+## A button copying the output, in the same place; hidden while the command runs (true or false).
+# copy_output_button = true
+## A button opening the menu of the block, in the same place; all six off: no header line (true or false).
+# menu_button = true
+
 # [cursor]
 ## Cursor shape: "block", "beam" or "underline".
 # shape = "block"

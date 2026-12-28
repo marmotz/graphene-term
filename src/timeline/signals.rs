@@ -6,6 +6,7 @@
 //! connection ([`Origin`]):
 //!
 //! ```text
+//! ESC ] 6973 ; <token> ; time ; <Unix seconds> ST
 //! ESC ] 6973 ; <token> ; start ; <command line, base64> ST
 //! ESC ] 6973 ; <token> ; duration ; <milliseconds> ST
 //! ESC ] 6973 ; <token> ; end ; <exit status> ST
@@ -13,6 +14,7 @@
 //! ESC ] 6973 ; <token> ; stashed ST
 //! ```
 //!
+//! `time` comes just before `start`, when the shell can read its clock.
 //! `duration` comes just before `end`, when the shell can time its commands.
 //! `prompt` is sent before each prompt: the shell's line editor is about to read a
 //! command line, with Graphene's editor key bindings installed. `indented` says the
@@ -36,7 +38,7 @@
 //! reads is still found) and never consumes bytes: every byte, signals included, comes
 //! back as [`Chunk::Bytes`] so the `vte` parser still sees the whole stream.
 
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::terminal::progress::{ProgressReport, parse_progress};
 use crate::timeline::ssh;
@@ -83,6 +85,9 @@ pub enum Origin {
 /// A block signal sent by the shell hooks.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Signal {
+    /// When the next command starts, by the clock of the shell. Sent just before
+    /// `start`.
+    Time { time: SystemTime },
     /// A command starts. `command` is empty when the hook could not send it (too long,
     /// not valid base64).
     Start { command: String },
@@ -485,6 +490,12 @@ fn parse(rest: &[u8], overflowed: bool) -> Option<Signal> {
     let kind = parts.next()?;
     let value = parts.next().unwrap_or_default();
     match kind {
+        b"time" if !overflowed => {
+            let seconds = std::str::from_utf8(value).ok()?.parse().ok()?;
+            Some(Signal::Time {
+                time: UNIX_EPOCH.checked_add(Duration::from_secs(seconds))?,
+            })
+        }
         b"start" => {
             let command = if overflowed {
                 String::new()

@@ -17,6 +17,19 @@ Part of the [architecture](../architecture.md).
   the command; a match queues `PaneNotice::Trigger` and/or bookmarks the current block
   (`bookmarks::name_bookmark`, unless already named). During a replay, matches only fill
   `fired`: the bookmarks come back from the layout.
+- A block keeps when its command started (`Current::started_at`, `Block::started_at`).
+  The shell sends `time;<Unix seconds>` just before `start` (zsh and Bash 5 from
+  `EPOCHSECONDS`, Bash 4.2 to 4.4 from `printf '%(%s)T'`, fish from `date +%s`, nothing
+  before Bash 4.2), so a replay gives it back; a remote host uses its own clock. It is a
+  signal of its own, not a field of `start`, which older parsers would lose. Without it,
+  Graphene takes its own clock, except for a replayed `start`. The header bar converts it
+  to local time when the frame is built (`clock::local_datetime`) and leaves the date out
+  for today: the day is part of `FrameKey`, and the midnight tick redraws.
+- While a command runs, the header bar counts its duration (`Timeline::stopwatch`): from
+  the `start` signal, else from `started_at` for a command started during a replay. It is
+  read at each capture of the pane (`Pane::stopwatch`, `FrameKey::elapsed` in whole
+  seconds), and the event loop wakes at its next second (`Session::stopwatch_tick`), only
+  while such a bar is on screen with the duration on.
 - A finished block keeps how long its command ran (`Block::duration`). The shell sends
   `duration;<ms>` just before `end` (zsh and Bash 5 from `EPOCHREALTIME`, fish from
   `CMD_DURATION`); an invalid value is ignored. Without it, the time between `start` and
@@ -75,7 +88,7 @@ Part of the [architecture](../architecture.md).
 
   | Signal | Session token | Token of the connection `c` |
   |---|---|---|
-  | `start`, `duration`, `end`, `cancel`, `prompt`, `stashed`, `cwd` | always | current level is `c` or opened from it |
+  | `time`, `start`, `duration`, `end`, `cancel`, `prompt`, `stashed`, `cwd` | always | current level is `c` or opened from it |
   | `ssh-mode` | always | same, recorded as a child of `c` |
   | `enter <id>` | always (shells opened before connection tokens) | `id` is `c`, not entered yet |
   | `leave <id>` | always | `id` was opened from `c` |
@@ -159,7 +172,7 @@ Part of the [architecture](../architecture.md).
   `fish_prompt`), for the rich input editor; they never read, wrap or rebuild the
   prompt.
 - `view::rows(timeline, live, lines)` lists the view rows: the source each one takes
-  its cells from (`RowSource::{Header, Output, Live, Summary, Structured}`), the line in that
+  its cells from (`RowSource::{Bar, Header, Output, Live, Summary, Structured}`), the line in that
   source, its block, its offset from the view top in half-lines (`top`) and whether a
   gap is above it (`gap_before`). A block never shows more than `view::cap` rows: its
   header, then the last output rows that fit, shifted by its own scroll. The scroll
@@ -169,6 +182,23 @@ Part of the [architecture](../architecture.md).
   `view::prepare` (reflow, follow, rows) is what `Frame::capture` and the mouse
   (`GridLayout::hit` / `point_at`, then `view::point`) go through. On the alternate
   screen the view is the live screen, with no card.
+- The header bar (`RowSource::Bar`) is a virtual row, like the summary: no grid holds
+  it, so copy, search, hints and export never see it. It is the first row of a card for
+  the running command and the finished blocks but the `Empty` and `Cancelled` ones,
+  while `Timeline::bar` (the `[blocks]` configuration, given to each pane by the app)
+  shows an element; `Timeline::has_bar` tells which blocks want one. Under the cap, it
+  comes before the header rows and is dropped only when no header row would be left
+  (`view::bar_shown`). The chevron, bookmark, name and host follow the first row of the
+  card; `frame::Card::bar` (`frame::HeaderBar`) holds what the renderer writes on the
+  left. A selection end on it stands for the first cell of the header.
+- The buttons of the bar (`BarButton`: copy command, copy output, block menu) take
+  `BUTTON_COLUMNS` each at the right end of the grid, before the padding of the bookmark
+  and chevron. Their columns are kept on every bar (`HeaderBar::button_columns`), so the
+  name and host do not move with the pointer. `frame::bar_buttons` tells those a block
+  offers; `frame::offer_buttons` shows them on the hovered card, and
+  `GridLayout::with_button` turns a cell hit of the bar into `Hit::Button`. They are
+  `RectInstance` icons (`Shape::CopyCommand`, `Shape::CopyOutput`, three dots), named by
+  the tooltip of `app/hover.rs`.
 - An open structured view (`Block::structured.view`, or `Current::structured`) replaces the output as the body of
   its block (`RowSource::Structured`), so the cap, the scrolls, the selection and the
   search treat it like an output. `Timeline::reflow` draws it again when the pane width,

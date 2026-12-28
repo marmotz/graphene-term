@@ -35,7 +35,7 @@ features:
     page: themes.md
   - id: command-blocks
     title: Blocchi di comandi
-    text: Ogni comando e il suo output formano un blocco con il codice di uscita. Selezionali, copiali, comprimili, contrassegnali, esportali e cerca al loro interno.
+    text: Ogni comando e il suo output formano un blocco con il codice di uscita, l'ora di avvio e la durata. Selezionali, copiali (anche con i pulsanti del blocco sotto il puntatore), comprimili, contrassegnali, esportali e cerca al loro interno.
     screenshot:
       scene: command-blocks
       alt: 'Blocchi di comandi, uno con segnalibro, e i risultati di una ricerca nella cronologia.'

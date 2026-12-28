@@ -15,7 +15,7 @@ is called `graphene`.
 
 | Page                                                  | What it covers                                                     |
 |-------------------------------------------------------|--------------------------------------------------------------------|
-| [Command blocks](command-blocks.md)                   | Shell integration, SSH sessions, command blocks, status colors, copy, fold, history search |
+| [Command blocks](command-blocks.md)                   | Shell integration, SSH sessions, command blocks, status colors, header line, copy, fold, history search |
 | [Input editor](input-editor.md)                       | Editing the command line with the mouse and editor shortcuts, input methods (IME) |
 | [Tabs and panes](tabs-and-panes.md)                   | Tabs, split panes, zoom, drag to rearrange, broadcast, progress, command palette |
 | [Profiles and layouts](profiles-and-layouts.md) | Profiles: command, directory and environment of a pane, default profile; arrangements of tabs and splits |

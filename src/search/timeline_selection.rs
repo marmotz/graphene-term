@@ -124,7 +124,11 @@ impl TimelineSelection {
             return Vec::new();
         };
         let bounds = |source| bounds(timeline, live, source);
-        let summary = |end: &End| matches!(end.source, RowSource::Summary(_));
+        let summary = |end: &End| matches!(end.source, RowSource::Bar(_) | RowSource::Summary(_));
+        // Both ends on one bar: it holds no text, whatever the kind of selection.
+        if matches!(self.start.source, RowSource::Bar(_)) && self.end.source == self.start.source {
+            return Vec::new();
+        }
 
         // Same grid, no summary: one selection oriented as the user dragged it.
         if start_rank == end_rank && !summary(&self.start) && !summary(&self.end) {
@@ -141,7 +145,7 @@ impl TimelineSelection {
             return vec![(grid, part)];
         }
 
-        let start_first = (start_rank, self.start.point) <= (end_rank, self.end.point);
+        let start_first = (start_rank, order(&self.start)) <= (end_rank, order(&self.end));
         let ((upper, upper_rank), (lower, lower_rank)) = if start_first {
             ((self.start, start_rank), (self.end, end_rank))
         } else {
@@ -203,10 +207,19 @@ fn bounds<L>(timeline: &Timeline, live: &Term<L>, source: RowSource) -> Option<B
     }
 }
 
-/// Grid holding the cells of `source`: a summary row stands for its block's output,
-/// the live grid for the current block.
+/// Where `end` stands in its grid: a bar is above every line of the header.
+fn order(end: &End) -> Point {
+    match end.source {
+        RowSource::Bar(_) => Point::new(Line(i32::MIN), Column(0)),
+        _ => end.point,
+    }
+}
+
+/// Grid holding the cells of `source`: a bar stands for the start of its block's header,
+/// a summary row for its block's output, the live grid for the current block.
 fn grid_of(timeline: &Timeline, source: RowSource) -> RowSource {
     match source {
+        RowSource::Bar(id) => RowSource::Header(id),
         RowSource::Summary(id) => match timeline.block(id) {
             _ if timeline.structured(id).is_some_and(|s| s.view.is_some()) => {
                 RowSource::Structured(id)
@@ -236,9 +249,17 @@ fn relative<L>(mut at: End, live: &Term<L>, (top, bottom, last): Bounds) -> End 
     at
 }
 
-/// `at` as the upper or lower end of a selection: on a summary row, the first or the
-/// last cell of the hidden output.
+/// `at` as the upper or lower end of a selection: on a bar, the first cell of the
+/// header; on a summary row, the first or the last cell of the hidden output.
 fn resolve<L>(at: End, live: &Term<L>, bounds: Bounds, upper: bool) -> End {
+    if let RowSource::Bar(_) = at.source {
+        let point = Point::new(bounds.0, Column(0));
+        return End {
+            point,
+            side: Side::Left,
+            ..at
+        };
+    }
     if !matches!(at.source, RowSource::Summary(_)) {
         return relative(at, live, bounds);
     }

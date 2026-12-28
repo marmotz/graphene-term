@@ -337,9 +337,16 @@ fn view_entries(block: BlockId, view: &ViewMenu, lang: Lang) -> Vec<Item> {
     items
 }
 
-/// Builds the menu for a pane, with block actions only for a finished block.
+/// Builds the menu of the button of a header bar: what acts on its block alone.
+pub fn block_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lang) -> Vec<Item> {
+    let mut items = block_entries(context, keybindings, lang);
+    items.pop_if(|item| *item == Item::Separator);
+    items
+}
+
+/// The entries about the clicked block, each section closed by a separator.
 #[expect(clippy::too_many_lines, reason = "one block per menu entry")]
-pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lang) -> Vec<Item> {
+fn block_entries(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lang) -> Vec<Item> {
     let mut items = Vec::new();
     if let Some((block, view)) = context.view {
         items.extend(view_entries(block, view, lang));
@@ -445,6 +452,12 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
         ));
         items.push(Item::Separator);
     }
+    items
+}
+
+/// Builds the menu for a pane, with block actions only for a finished block.
+pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lang) -> Vec<Item> {
+    let mut items = block_entries(context, keybindings, lang);
     items.extend([action(
         Action::Copy,
         Msg::Action(ActionMsg::Copy),

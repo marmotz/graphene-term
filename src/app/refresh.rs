@@ -203,6 +203,19 @@ impl Session {
         }
     }
 
+    /// Gives what the header bars show to the panes which do not have it, the new ones
+    /// included. Returns whether one changed.
+    pub(super) fn sync_bars(&self) -> bool {
+        let mut changed = false;
+        for (_, pane) in self.workspace.panes() {
+            if pane.bar.replace(self.blocks) != self.blocks {
+                pane::lock(&pane.terminal.timeline).set_bar(self.blocks);
+                changed = true;
+            }
+        }
+        changed
+    }
+
     /// Applies a reloaded configuration, `old` being the one applied so far. The window
     /// size and startup mode only affect the windows created afterwards.
     pub(super) fn apply_config(
@@ -261,6 +274,8 @@ impl Session {
         self.apply_assistant_config(&new.ai);
         self.triggers = self.triggers.updated(&new.triggers, self.lang);
         self.sync_triggers();
+        self.blocks = new.blocks;
+        self.sync_bars();
         self.notifications = new.notifications.clone();
         self.tab_position = new.tab_position.into();
         self.default_profile.clone_from(&new.profiles.default);
@@ -389,8 +404,8 @@ impl Session {
         ProgressView::new(progress, now.saturating_duration_since(self.progress_epoch))
     }
 
-    /// At the next local midnight, computes the special day again and updates the window
-    /// title. Returns the next midnight, `None` if the local time is unknown.
+    /// At the next local midnight, computes the special day again, updates the window
+    /// title and redraws, as the start times of the header bars gain their date. Returns the next midnight, `None` if the local time is unknown.
     pub(super) fn special_day_tick(&mut self, now: Instant) -> Option<Instant> {
         let midnight = self.midnight?;
         if now < midnight {
@@ -398,8 +413,33 @@ impl Session {
         }
         self.today = special_days::today();
         self.refresh_title();
+        self.window.request_redraw();
         self.midnight = special_days::until_midnight().map(|left| now + left);
         self.midnight
+    }
+
+    /// Requests a redraw when the live duration of a header bar on screen reaches its
+    /// next second. Returns when the one after is due, `None` while no such bar is
+    /// shown.
+    pub(super) fn stopwatch_tick(&mut self, now: Instant) -> Option<Instant> {
+        // Nothing to refresh behind the settings tab or in a hidden window.
+        if self.settings_shown() || self.window.is_visible() == Some(false) {
+            return None;
+        }
+        let shown = self.workspace.active_tab()?;
+        let mut due = false;
+        let mut deadline = None;
+        for (id, pane) in self.workspace.panes() {
+            let Some(watch) = pane.stopwatch.get().filter(|_| shown.shows(id)) else {
+                continue;
+            };
+            due |= watch.is_due(now);
+            deadline = earliest(deadline, Some(watch.next_second(now)));
+        }
+        if due {
+            self.window.request_redraw();
+        }
+        deadline
     }
 
     /// Requests a redraw while the honeycomb is shown, and once more when it ends to

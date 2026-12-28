@@ -9,13 +9,15 @@ use alacritty_terminal::vte::ansi::{CursorShape, Rgb};
 
 use super::glyphs::{GlyphKey, GridFont, GridSize};
 use super::progress_bar::progress_rects;
-use super::rects::RectInstance;
 use crate::i18n::{self, Msg, TerminalMsg};
+use crate::platform::notifications::format_duration;
 use crate::renderer::frame::{
     self, BookmarkMark, CARD_ALPHA, CARD_SELECTED_ALPHA, Card, Frame, FrameBanner, FrameImage,
-    ScrollBar,
+    HeaderBar, ScrollBar,
 };
 use crate::renderer::graphics::{ImageCell, Pixels};
+use crate::renderer::rects::{RectInstance, Shape};
+use crate::terminal::layout::{BUTTON_COLUMNS, BarButton};
 use crate::terminal::layout::{GridLayout, Rect};
 use crate::terminal::progress;
 use crate::timeline::Status;
@@ -234,10 +236,59 @@ fn scroll_thumb(
 /// Size of the host label of a card, relative to the grid font of its pane.
 const HOST_SCALE: f32 = 0.8;
 
-/// `user@host` labels of the cards of remote blocks: small dim text ending at the grid
-/// edge of the card's first row, cut at a quarter of the card. A card whose first row
-/// is off screen, or whose command reaches the label, shows none. A bookmark name takes
-/// the grid edge: the label goes left of it.
+/// The grid font and cell advance of the host labels.
+fn host_font(layout: &GridLayout, font: GridFont) -> (GridFont, f32) {
+    let font = GridFont {
+        size: GridSize::new(font.size.pixels() * HOST_SCALE),
+        ..font
+    };
+    (font, layout.cell.width * HOST_SCALE)
+}
+
+/// The `user@host` label of `card` and its left pixel edge: it ends at the grid edge of
+/// the card's first row and is cut at a quarter of the card. None on a card whose first
+/// row is off screen, or whose command (exit code, on a header bar) reaches the label.
+/// A bookmark name takes the grid edge: the label goes left of it.
+fn host_place(
+    frame: &Frame,
+    layout: &GridLayout,
+    card: &Card,
+    names: &[NameTag],
+) -> Option<(f32, Vec<char>)> {
+    if card.clipped_top {
+        return None;
+    }
+    let advance = layout.cell.width * HOST_SCALE;
+    let card_width = layout.card_right() - (layout.grid_left() - layout.card_pad);
+    let max_chars = (card_width / 4.0 / advance) as usize;
+    let mut label: Vec<char> = card.host.as_deref()?.chars().collect();
+    if label.len() > max_chars {
+        label.truncate(max_chars.checked_sub(1)?);
+        label.push('…');
+    }
+    let line = card.rows.start;
+    let used = used_columns(frame, card);
+    let columns = frame.rows[line].len();
+    let buttons = card.bar.map_or(0, |bar| bar.button_columns(columns));
+    let right = names.iter().find(|tag| tag.line == line).map_or_else(
+        || layout.grid_right() - buttons as f32 * layout.cell.width,
+        |tag| layout.cell_x(tag.column.saturating_sub(1)),
+    );
+    let x = right - label.len() as f32 * advance;
+    let badge_end = badge_place(frame, line, names)
+        .map_or(0, |badge| badge.column + frame::badge_width(&badge.label));
+    (layout.cell_x(used.max(badge_end)) <= x).then_some((x, label))
+}
+
+/// Columns taken by the content of the first row of `card`: its text, or what its
+/// header bar never drops.
+fn used_columns(frame: &Frame, card: &Card) -> usize {
+    let cells = &frame.rows[card.rows.start];
+    frame::summary_column(cells.iter().map(|c| c.c == ' ' && !c.spacer))
+        .max(card.bar.map_or(0, HeaderBar::reserved))
+}
+
+/// `user@host` labels of the cards of remote blocks: small dim text, see [`host_place`].
 fn host_labels(
     frame: &Frame,
     layout: &GridLayout,
@@ -245,46 +296,93 @@ fn host_labels(
     names: &[NameTag],
     srgb_target: bool,
 ) -> Vec<GlyphInstance> {
-    let font = GridFont {
-        size: GridSize::new(font.size.pixels() * HOST_SCALE),
-        ..font
-    };
-    let advance = layout.cell.width * HOST_SCALE;
+    let (font, advance) = host_font(layout, font);
     let color = gpu_color(frame.block_colors.dim, srgb_target);
-    let card_width = layout.card_right() - (layout.grid_left() - layout.card_pad);
-    let max_chars = (card_width / 4.0 / advance) as usize;
     let mut glyphs = Vec::new();
-    for card in frame.cards.iter().filter(|card| !card.clipped_top) {
-        let Some(host) = card.host.as_deref() else {
+    for card in &frame.cards {
+        let Some((x, label)) = host_place(frame, layout, card, names) else {
             continue;
         };
-        let mut label: Vec<char> = host.chars().collect();
-        if label.len() > max_chars {
-            let Some(kept) = max_chars.checked_sub(1) else {
-                continue;
-            };
-            label.truncate(kept);
-            label.push('…');
-        }
-        let line = card.rows.start;
-        let used = frame::summary_column(frame.rows[line].iter().map(|c| c.c == ' ' && !c.spacer));
-        let right = names.iter().find(|tag| tag.line == line).map_or_else(
-            || layout.grid_right(),
-            |tag| layout.cell_x(tag.column.saturating_sub(1)),
-        );
-        let x = right - label.len() as f32 * advance;
-        let badge_end = badge_place(frame, line, names)
-            .map_or(0, |badge| badge.column + frame::badge_width(&badge.label));
-        if layout.cell_x(used.max(badge_end)) > x {
-            continue;
-        }
-        let top = layout.row_top(frame.row_tops[line]);
+        let top = layout.row_top(frame.row_tops[card.rows.start]);
         let y = top + (layout.cell.height * (1.0 - HOST_SCALE) / 2.0).round();
         glyphs.extend(label.iter().enumerate().map(|(index, &c)| GlyphInstance {
             origin: [x + index as f32 * advance, y],
             key: GlyphKey::grid(c, font, false, false),
             color,
         }));
+    }
+    glyphs
+}
+
+/// Columns left between two elements of a header bar, and before what stands on its
+/// right.
+const BAR_GAP: usize = 2;
+
+/// Header bars, from the left of the grid: the exit code in the failure color, then the
+/// duration and the start time in the dim color. The buttons, the bookmark name and the
+/// host take the right end: the start time goes when it would reach them, then the duration, the exit
+/// code always stays.
+fn bar_glyphs(
+    frame: &Frame,
+    layout: &GridLayout,
+    font: GridFont,
+    names: &[NameTag],
+    srgb_target: bool,
+) -> Vec<GlyphInstance> {
+    let mut glyphs = Vec::new();
+    for card in &frame.cards {
+        let Some(bar) = card.bar else {
+            continue;
+        };
+        let line = card.rows.start;
+        let y = layout.row_top(frame.row_tops[line]);
+        let mut push = |start: usize, text: &str, color: Rgb| {
+            let color = gpu_color(color, srgb_target);
+            let mut column = start;
+            for c in text.chars() {
+                // The times of some languages hold narrow or unbreakable spaces.
+                if !c.is_whitespace() {
+                    glyphs.push(GlyphInstance {
+                        origin: [layout.cell_x(column), y],
+                        key: GlyphKey::grid(c, font, false, false),
+                        color,
+                    });
+                }
+                column += c.width().unwrap_or(0);
+            }
+        };
+        let mut column = 0;
+        if let Some(code) = bar.exit_label() {
+            push(0, &code, frame.block_colors.failure);
+            column = bar.reserved() + BAR_GAP;
+        }
+        let name = names
+            .iter()
+            .find(|tag| tag.line == line)
+            .map(|tag| tag.column.saturating_sub(BAR_GAP));
+        let host = host_place(frame, layout, card, names).map(|(x, _)| {
+            let columns = ((x - layout.grid_left()) / layout.cell.width).max(0.0) as usize;
+            columns.saturating_sub(BAR_GAP)
+        });
+        let limit = [name, host].into_iter().flatten().fold(
+            frame.rows[line].len() - bar.button_columns(frame.rows[line].len()),
+            usize::min,
+        );
+        let duration = bar
+            .duration
+            .map(|duration| format_duration(duration, frame.lang).to_string());
+        let start = bar
+            .start
+            .and_then(|start| i18n::format_start_time(frame.lang, start.at, start.today));
+        // Most important first: what does not fit is left out with all that follows.
+        for text in [duration, start].into_iter().flatten() {
+            let width: usize = text.chars().filter_map(UnicodeWidthChar::width).sum();
+            if column + width > limit {
+                break;
+            }
+            push(column, &text, frame.block_colors.dim);
+            column += width + BAR_GAP;
+        }
     }
     glyphs
 }
@@ -307,8 +405,9 @@ fn name_tags(frame: &Frame) -> Vec<NameTag> {
             };
             let line = card.rows.start;
             let cells = frame.rows.get(line)?;
-            let used = frame::summary_column(cells.iter().map(|c| c.c == ' ' && !c.spacer));
-            let (column, text) = frame::name_label(name, used, cells.len())?;
+            let buttons = card.bar.map_or(0, |bar| bar.button_columns(cells.len()));
+            let (column, text) =
+                frame::name_label(name, used_columns(frame, card), cells.len() - buttons)?;
             Some(NameTag { line, column, text })
         })
         .collect()
@@ -448,6 +547,58 @@ fn chevrons(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<RectIn
             )
             .chevron(stroke, fold_animation::bend(fold, card.fold_progress)),
         );
+    }
+    rects
+}
+
+/// Opacity of the background of the header bar button under the pointer.
+const BUTTON_HOVER_ALPHA: f32 = 0.2;
+
+/// Buttons of the header bar of the hovered card, in the color of its other controls:
+/// each icon centered in its columns, over a faint background under the pointer.
+fn bar_buttons(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<RectInstance> {
+    let width = BUTTON_COLUMNS as f32 * layout.cell.width;
+    let side = (layout.cell.height * 0.75).min(width - 4.0).round();
+    let stroke = (layout.cell.height / 16.0).max(1.2);
+    let mut rects = Vec::new();
+    for card in &frame.cards {
+        let Some(buttons) = card.buttons else {
+            continue;
+        };
+        let top = layout.row_top(frame.row_tops[card.rows.start]);
+        let color = gpu_color(control_color(frame, card), srgb_target);
+        for (index, button) in buttons.shown.right_to_left().enumerate() {
+            let left = layout.bar_button_left(index);
+            if buttons.hovered == Some(button) {
+                let mut background = color;
+                background[3] = BUTTON_HOVER_ALPHA;
+                rects.push(
+                    RectInstance::new(
+                        [left.round(), top],
+                        [width.round(), layout.cell.height],
+                        background,
+                    )
+                    .with_radius((layout.cell.height / 4.0).round()),
+                );
+            }
+            let x = (left + (width - side) / 2.0).round();
+            let y = (top + (layout.cell.height - side) / 2.0).round();
+            let icon = RectInstance::new([x, y], [side, side], color);
+            match button {
+                BarButton::CopyCommand => {
+                    rects.push(icon.copy_icon(Shape::CopyCommand, stroke));
+                }
+                BarButton::CopyOutput => rects.push(icon.copy_icon(Shape::CopyOutput, stroke)),
+                BarButton::Menu => {
+                    let dot = (side / 5.0).round().max(2.0);
+                    let middle = (y + (side - dot) / 2.0).round();
+                    rects.extend([0.0, 1.0, 2.0].map(|step| {
+                        let dot_x = (x + step * (side - dot) / 2.0).round();
+                        RectInstance::new([dot_x, middle], [dot, dot], color).with_radius(dot / 2.0)
+                    }));
+                }
+            }
+        }
     }
     rects
 }
@@ -896,11 +1047,13 @@ pub fn build(
 
     over.extend(chevrons(frame, layout, srgb_target));
     over.extend(bookmarks(frame, layout, srgb_target));
+    over.extend(bar_buttons(frame, layout, srgb_target));
     let (discs, marks) = assistant_buttons(frame, layout, font, srgb_target);
     over.extend(discs);
     glyphs.extend(marks);
     glyphs.extend(name_glyphs(frame, layout, font, &names, srgb_target));
     glyphs.extend(host_labels(frame, layout, font, &names, srgb_target));
+    glyphs.extend(bar_glyphs(frame, layout, font, &names, srgb_target));
 
     if let Some(cursor) = frame.cursor.filter(|_| cursor_paint == CursorPaint::Scene) {
         let (x, y) = (

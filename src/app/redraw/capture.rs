@@ -3,21 +3,26 @@
 
 use std::ops::RangeInclusive;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant, SystemTime};
 
+use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::Point;
 use alacritty_terminal::term::Term;
 
+use crate::config::BlocksConfig;
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::input::ime::Preedit;
+use crate::platform::clock::{self, LocalDate};
 use crate::renderer::frame::{self, Frame, FrameBanner, INACTIVE_PANE_DIM};
 use crate::renderer::{UiFont, graphics};
 use crate::search::pane_search::SearchState;
 use crate::terminal::EventProxy;
 use crate::terminal::PaneId;
-use crate::terminal::pane::{self, Pane};
+use crate::terminal::layout::BarButton;
+use crate::terminal::pane::{self, Hold, Pane};
 use crate::terminal::progress::{self, ProgressView};
 use crate::theme::palette::Palette;
+use crate::timeline::stopwatch::Stopwatch;
 use crate::timeline::triggers::highlights;
 use crate::timeline::view::{RowSource, ViewRow};
 use crate::timeline::{BlockId, Timeline};
@@ -41,6 +46,8 @@ pub(in crate::app) struct FrameKey {
     link: Option<(RowSource, RangeInclusive<Point>)>,
     /// Block under the pointer, whose card offers to mark it.
     hovered: Option<BlockId>,
+    /// Button of its header bar under the pointer.
+    bar_button: Option<BarButton>,
     /// `None` while the assistant is off, else the block whose button is hovered.
     assistant: Option<Option<BlockId>>,
     /// Progress of the pane drawn on the card of its running block, with the bar's
@@ -55,6 +62,14 @@ pub(in crate::app) struct FrameKey {
     hints: Option<u64>,
     /// Generation of the triggers, whose matches are highlighted.
     triggers: u64,
+    /// What the header bars show.
+    bar: BlocksConfig,
+    /// How long the running command has been running, in whole seconds, while its
+    /// header bar shows it.
+    elapsed: Option<Duration>,
+    /// The day the start times of the header bars are seen: one of yesterday gains its
+    /// date. `None` while they are not shown.
+    today: Option<LocalDate>,
 }
 
 /// The matches of `search` whose source shows in `view`, in the lines of its rows, with
@@ -186,13 +201,19 @@ impl Session {
             banners: banners.clone(),
             link: None,
             hovered: None,
+            bar_button: None,
             assistant: None,
             progress: None,
             search: None,
             preedit: None,
             hints: Some(mode.revision()),
             triggers: 0,
+            bar: BlocksConfig::default(),
+            elapsed: None,
+            today: None,
         };
+        // The frozen screen keeps the duration it had.
+        pane.stopwatch.set(None);
         self.frames.update(id, Some(key), || {
             let mut frame = mode.base.clone();
             frame.with_hints(&mode.rows, &mode.view(), &palette.ui);
@@ -245,6 +266,11 @@ impl Session {
             .appearances
             .of_layers(&pane.rule_profiles, pane.profile.as_deref())
             .palette;
+        // The command of an ended program no longer runs.
+        let stopwatch = timeline
+            .stopwatch(&rows, now, SystemTime::now())
+            .filter(|_| !matches!(pane.hold, Hold::Waiting));
+        pane.stopwatch.set(stopwatch);
         let key = FrameKey {
             revision: self.workspace.revision(id),
             rows,
@@ -266,6 +292,11 @@ impl Session {
                 .card
                 .filter(|(pane, _)| *pane == id)
                 .map(|(_, block)| block),
+            bar_button: self
+                .hover
+                .bar_button
+                .filter(|(pane, _)| *pane == id)
+                .map(|(_, button)| button),
             assistant: self.assistant.enabled().then(|| {
                 self.assistant
                     .hovered
@@ -282,6 +313,13 @@ impl Session {
             preedit,
             hints: None,
             triggers: timeline.triggers_generation(),
+            bar: timeline.bar(),
+            elapsed: stopwatch.map(Stopwatch::reading),
+            today: timeline
+                .bar()
+                .show_start_time
+                .then(clock::local_date)
+                .flatten(),
         };
         // A running fold animation changes the frame at each redraw.
         let animated = pane.fold_animations.borrow().deadline(now).is_some();
@@ -317,8 +355,19 @@ fn live_frame(
     if let Some((view, thickness)) = key.progress {
         frame.show_progress(view, thickness);
     }
+    if let Some(elapsed) = key.elapsed {
+        frame::show_elapsed(&mut frame.cards, rows, timeline.current().id, elapsed);
+    }
     if let Some(block) = key.hovered {
         frame::offer_bookmark(&mut frame.cards, timeline, rows, block);
+        frame::offer_buttons(
+            &mut frame.cards,
+            timeline,
+            rows,
+            block,
+            term.columns(),
+            key.bar_button,
+        );
     }
     if let Some(hovered) = key.assistant {
         frame::offer_assistant(&mut frame.cards, timeline, rows, hovered);

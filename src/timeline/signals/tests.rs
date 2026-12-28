@@ -724,3 +724,25 @@ fn plain_osc_9_is_not_progress() {
         [notified(None, "4 done"), notified(None, "40%")]
     );
 }
+
+#[test]
+fn time_is_read_in_unix_seconds_and_an_invalid_one_ignored() {
+    assert_eq!(
+        parse(b"time;1700000000", false),
+        Some(Signal::Time {
+            time: UNIX_EPOCH + Duration::from_secs(1_700_000_000)
+        })
+    );
+    for invalid in [
+        "time",
+        "time;",
+        "time;-1",
+        "time;1.5",
+        "time;x",
+        // Past what a clock holds.
+        "time;18446744073709551615",
+    ] {
+        assert_eq!(parse(invalid.as_bytes(), false), None, "{invalid}");
+    }
+    assert_eq!(parse(b"time;1", true), None);
+}

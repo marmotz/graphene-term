@@ -188,6 +188,12 @@ pub(crate) fn spec(field: Field) -> Option<&'static OptionSpec> {
         Field::QuickTerminalAutostart => &QUICK_TERMINAL_AUTOSTART,
         Field::SnippetsProject => &SNIPPETS_PROJECT,
         Field::HelpTips => &HELP_TIPS,
+        Field::BlocksShowDuration => &BLOCKS_SHOW_DURATION,
+        Field::BlocksShowExitCode => &BLOCKS_SHOW_EXIT_CODE,
+        Field::BlocksShowStartTime => &BLOCKS_SHOW_START_TIME,
+        Field::BlocksCopyCommandButton => &BLOCKS_COPY_COMMAND_BUTTON,
+        Field::BlocksCopyOutputButton => &BLOCKS_COPY_OUTPUT_BUTTON,
+        Field::BlocksMenuButton => &BLOCKS_MENU_BUTTON,
         Field::SshIntegration => &SSH_INTEGRATION,
         Field::DefaultProfile => &DEFAULT_PROFILE,
         Field::AiEnabled => &AI_ENABLED,
@@ -1186,6 +1192,102 @@ const HELP_TIPS: OptionSpec = OptionSpec {
             path,
             &mut config.help.tips,
             &previous.help.tips,
+            Checked::Valid,
+        );
+    },
+};
+
+const BLOCKS_SHOW_DURATION: OptionSpec = OptionSpec {
+    path: &["blocks", "show_duration"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.blocks.show_duration),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.blocks.show_duration,
+            &previous.blocks.show_duration,
+            Checked::Valid,
+        );
+    },
+};
+
+const BLOCKS_SHOW_EXIT_CODE: OptionSpec = OptionSpec {
+    path: &["blocks", "show_exit_code"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.blocks.show_exit_code),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.blocks.show_exit_code,
+            &previous.blocks.show_exit_code,
+            Checked::Valid,
+        );
+    },
+};
+
+const BLOCKS_SHOW_START_TIME: OptionSpec = OptionSpec {
+    path: &["blocks", "show_start_time"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.blocks.show_start_time),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.blocks.show_start_time,
+            &previous.blocks.show_start_time,
+            Checked::Valid,
+        );
+    },
+};
+
+const BLOCKS_COPY_COMMAND_BUTTON: OptionSpec = OptionSpec {
+    path: &["blocks", "copy_command_button"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.blocks.copy_command_button),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.blocks.copy_command_button,
+            &previous.blocks.copy_command_button,
+            Checked::Valid,
+        );
+    },
+};
+
+const BLOCKS_COPY_OUTPUT_BUTTON: OptionSpec = OptionSpec {
+    path: &["blocks", "copy_output_button"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.blocks.copy_output_button),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.blocks.copy_output_button,
+            &previous.blocks.copy_output_button,
+            Checked::Valid,
+        );
+    },
+};
+
+const BLOCKS_MENU_BUTTON: OptionSpec = OptionSpec {
+    path: &["blocks", "menu_button"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.blocks.menu_button),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.blocks.menu_button,
+            &previous.blocks.menu_button,
             Checked::Valid,
         );
     },

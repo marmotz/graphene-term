@@ -264,7 +264,7 @@ fn preview<L>(searcher: &mut Searcher, timeline: &Timeline, live: &Term<L>) -> P
                 };
                 view.and_then(|view| line_of(&view.grid, found, found.range.clone()))
             }
-            RowSource::Header(_) | RowSource::Summary(_) => None,
+            RowSource::Bar(_) | RowSource::Header(_) | RowSource::Summary(_) => None,
         };
         let Some((key, line)) = line else {
             continue;

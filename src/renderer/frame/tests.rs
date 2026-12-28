@@ -1,9 +1,11 @@
 use super::*;
+use crate::config::BlocksConfig;
 use crate::timeline::triggers::TriggerColor;
 use alacritty_terminal::index::Side;
 use alacritty_terminal::selection::{Selection, SelectionType};
+use std::time::Duration;
 
-use crate::timeline::testing::{Session, end, start};
+use crate::timeline::testing::{Session, end, signal, start};
 
 /// A 10x3 session fed with `bytes`, without any signal.
 fn session_with(bytes: &str) -> Session {
@@ -458,6 +460,8 @@ fn card(rows: Range<usize>, status: Option<Status>, chevron: Option<Fold>) -> Ca
     Card {
         rows,
         clipped_top: false,
+        bar: None,
+        buttons: None,
         status,
         chevron,
         bookmark: None,
@@ -915,6 +919,8 @@ fn card_of_a_block_continuing_above_the_view_is_clipped() {
         vec![
             Card {
                 clipped_top: true,
+                bar: None,
+                buttons: None,
                 scroll: Some(ScrollBar {
                     rows: 0..2,
                     start: 1.0 / 3.0,
@@ -1542,4 +1548,241 @@ fn the_scroll_indicator_starts_below_the_assistant_button() {
     });
     offer_assistant(&mut cards, timeline, &rows, None);
     assert_eq!(cards[0].scroll.as_ref().map(|s| s.rows.clone()), Some(2..3));
+}
+
+/// A 30x8 session with header bars: `fail` ran `seconds` and exited 2, then the prompt.
+fn failed_command(seconds: u64, bar: BlocksConfig) -> Session {
+    let mut session = Session::sized(30, 8, 100);
+    session.timeline.set_bar(bar);
+    session.feed(&format!("$ fail\r\n{}out\r\n", start("fail")));
+    session.now += Duration::from_secs(seconds);
+    session.feed(&end(2));
+    session.feed("$ ");
+    session
+}
+
+const BARS: BlocksConfig = BlocksConfig {
+    show_duration: true,
+    show_exit_code: true,
+    show_start_time: false,
+    copy_command_button: false,
+    copy_output_button: false,
+    menu_button: false,
+};
+
+#[test]
+fn the_header_bar_holds_the_controls_of_the_card() {
+    let mut session = failed_command(3, BARS);
+    let id = session.timeline.blocks()[0].id;
+    session.timeline.toggle_bookmarks(&[id]);
+    let frame = capture_selected(&session, None);
+    assert_eq!(texts(&frame), ["", "$ fail", "out", "$"]);
+    let card = &frame.cards[0];
+    assert_eq!(card.rows, 0..3);
+    assert!(!card.clipped_top);
+    assert_eq!(
+        card.bar,
+        Some(HeaderBar {
+            exit_code: Some(2),
+            duration: Some(Duration::from_secs(3)),
+            start: None,
+            buttons: 0,
+        })
+    );
+    assert_eq!(card.chevron, Some(Fold::Unfolded));
+    assert!(card.bookmark.is_some());
+    // The prompt has none.
+    assert_eq!(frame.cards[1].bar, None);
+}
+
+#[test]
+fn the_header_bar_shows_only_the_elements_turned_on() {
+    let bar_of = |seconds, bar| capture_selected(&failed_command(seconds, bar), None).cards[0].bar;
+    // Under a second, no duration.
+    assert_eq!(
+        bar_of(0, BARS),
+        Some(HeaderBar {
+            exit_code: Some(2),
+            duration: None,
+            start: None,
+            buttons: 0,
+        })
+    );
+    let duration_only = BlocksConfig {
+        show_exit_code: false,
+        ..BARS
+    };
+    assert_eq!(
+        bar_of(1, duration_only),
+        Some(HeaderBar {
+            exit_code: None,
+            duration: Some(Duration::from_secs(1)),
+            start: None,
+            buttons: 0,
+        })
+    );
+    assert_eq!(bar_of(1, BlocksConfig::default()), None);
+}
+
+#[test]
+fn the_header_bar_shows_when_the_command_started() {
+    let timed = BlocksConfig {
+        show_start_time: true,
+        ..BlocksConfig::default()
+    };
+    let start_of = |session: &Session| {
+        let frame = capture_selected(session, None);
+        frame.cards[0].bar.expect("a bar").start
+    };
+    // Started now, by Graphene's clock.
+    assert!(start_of(&failed_command(0, timed)).is_some_and(|start| start.today));
+    // Started long ago, by the clock of the shell, and still running.
+    let mut session = Session::sized(30, 8, 100);
+    session.timeline.set_bar(timed);
+    session.feed(&format!(
+        "$ sleep\r\n{}{}",
+        signal("time;100000"),
+        start("sleep")
+    ));
+    let start_time = start_of(&session).expect("a start time");
+    assert!(!start_time.today);
+    assert_eq!(start_time.at.date.year, 1970);
+    // Turned off, nothing of it.
+    assert_eq!(
+        capture_selected(&failed_command(3, BARS), None).cards[0]
+            .bar
+            .and_then(|bar| bar.start),
+        None
+    );
+}
+
+#[test]
+fn a_header_without_its_bar_above_the_view_has_no_controls() {
+    let mut session = failed_command(3, BARS);
+    session.command("next", &["1", "2", "3", "4"], 0);
+    let lines = session.term.screen_lines();
+    let all = view::rows(&session.timeline, &session.term, 40);
+    let header = all
+        .iter()
+        .position(|row| matches!(row.source, RowSource::Header(_)))
+        .unwrap();
+    let (_, cards) = marks(&session.term, &session.timeline, &all[header..]);
+    assert!(view::bar_shown(
+        &session.timeline,
+        &session.term,
+        session.timeline.blocks()[0].id,
+        lines
+    ));
+    assert!(cards[0].clipped_top);
+    assert_eq!(cards[0].chevron, None);
+}
+
+#[test]
+fn the_header_bar_answers_clicks_on_the_chevron_and_the_bookmark_name() {
+    let mut session = failed_command(3, BARS);
+    let id = session.timeline.blocks()[0].id;
+    session.timeline.toggle_bookmarks(&[id]);
+    session.timeline.name_bookmark(id, "build");
+    let rows = view_rows(&session);
+    let (live, timeline) = (&session.term, &session.timeline);
+    assert!(has_chevron(live, timeline, &rows, 0));
+    assert!(!has_chevron(live, timeline, &rows, 1));
+    assert!(has_bookmark_control(live, timeline, &rows, 0));
+    // The name ends the bar: columns 25 to 29.
+    assert_eq!(bookmark_name_under(live, timeline, &rows, 0, 25), Some(id));
+    assert_eq!(bookmark_name_under(live, timeline, &rows, 0, 24), None);
+}
+
+#[test]
+fn the_header_bar_of_the_running_command_takes_its_live_duration() {
+    let mut session = failed_command(3, BARS);
+    session.feed(&format!("sleep\r\n{}", start("sleep")));
+    let rows = view_rows(&session);
+    let id = session.timeline.current().id;
+    let (_, mut cards) = marks(&session.term, &session.timeline, &rows);
+    let finished = cards[0].bar;
+    let running = |cards: &[Card]| cards[1].bar.expect("a bar").duration;
+    assert_eq!(running(&cards), None);
+    // Under a second, nothing yet.
+    show_elapsed(&mut cards, &rows, id, Duration::ZERO);
+    assert_eq!(running(&cards), None);
+    show_elapsed(&mut cards, &rows, id, Duration::from_secs(1));
+    assert_eq!(running(&cards), Some(Duration::from_secs(1)));
+    assert_eq!(cards[0].bar, finished);
+}
+
+const BUTTONS: BlocksConfig = BlocksConfig {
+    copy_command_button: true,
+    copy_output_button: true,
+    menu_button: true,
+    ..BARS
+};
+
+#[test]
+fn a_header_bar_offers_the_buttons_its_block_can_use() {
+    let session = failed_command(1, BUTTONS);
+    let id = session.timeline.blocks()[0].id;
+    let all = BarButtons {
+        copy_command: true,
+        copy_output: true,
+        menu: true,
+    };
+    assert_eq!(bar_buttons(&session.timeline, id, 30), all);
+    // No room beside the exit code.
+    assert_eq!(
+        bar_buttons(&session.timeline, id, 11),
+        BarButtons::default()
+    );
+
+    // A running command has no output to copy yet.
+    let mut session = Session::sized(30, 8, 100);
+    session.timeline.set_bar(BUTTONS);
+    session.feed(&format!("$ sleep\r\n{}tick\r\n", start("sleep")));
+    let current = session.timeline.current().id;
+    assert_eq!(
+        bar_buttons(&session.timeline, current, 30),
+        BarButtons {
+            copy_output: false,
+            ..all
+        }
+    );
+
+    // Each button has its own switch.
+    let menu_only = BlocksConfig {
+        copy_command_button: false,
+        copy_output_button: false,
+        ..BUTTONS
+    };
+    let session = failed_command(1, menu_only);
+    let id = session.timeline.blocks()[0].id;
+    assert_eq!(
+        bar_buttons(&session.timeline, id, 30),
+        BarButtons {
+            menu: true,
+            ..BarButtons::default()
+        }
+    );
+}
+
+#[test]
+fn only_the_hovered_card_shows_its_buttons() {
+    let session = failed_command(1, BUTTONS);
+    let id = session.timeline.blocks()[0].id;
+    let rows = view_rows(&session);
+    let mut frame = capture_selected(&session, None);
+    assert!(frame.cards.iter().all(|card| card.buttons.is_none()));
+    // Their columns are kept whether shown or not.
+    assert_eq!(frame.cards[0].bar.map(|bar| bar.buttons), Some(3));
+    offer_buttons(
+        &mut frame.cards,
+        &session.timeline,
+        &rows,
+        id,
+        30,
+        Some(BarButton::Menu),
+    );
+    let buttons = frame.cards[0].buttons.expect("buttons");
+    assert_eq!(buttons.hovered, Some(BarButton::Menu));
+    assert!(buttons.shown.copy_output);
+    assert_eq!(frame.cards[1].buttons, None);
 }

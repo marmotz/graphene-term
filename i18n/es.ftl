@@ -48,6 +48,7 @@ structured-text = Texto
 structured-table = Tabla
 structured-filter = Filtro:
 structured-slow = Salida grande: la vista estructurada puede ser lenta
+block-menu = Menú del bloque
 name-bookmark = Nombrar el marcador
 previous-bookmark = Marcador anterior
 next-bookmark = Marcador siguiente
@@ -185,6 +186,7 @@ settings-section = { $section ->
     [font] Fuente
     [window] Ventana
     [scrollback] Historial
+    [blocks] Bloques
     [cursor] Cursor
     [effects] Efectos
     [selection] Selección
@@ -228,6 +230,12 @@ settings-field = { $field ->
     [on-close] Al cerrar una ventana
     [remote-control] Permitir el control remoto
     [scrollback-lines] Líneas conservadas
+    [blocks-show-duration] Duración
+    [blocks-show-exit-code] Código de salida
+    [blocks-show-start-time] Hora de inicio
+    [blocks-copy-command-button] Botón de copiar el comando
+    [blocks-copy-output-button] Botón de copiar la salida
+    [blocks-menu-button] Botón del menú
     [cursor-shape] Forma
     [cursor-blinking] Parpadeo
     [effects-cursor] Efecto del cursor
@@ -312,6 +320,12 @@ settings-field-hint = { $field ->
     [on-close] Qué hace el cierre de una ventana con los programas aún en marcha. Predeterminado: preguntar.
     [remote-control] El comando graphene ctl puede listar las ventanas, pestañas y paneles. Predeterminado: activado.
     [scrollback-lines] Líneas de historial que guarda cada panel. Predeterminado: { $default }.
+    [blocks-show-duration] Duración del comando en la cabecera del bloque, desde 1 s. Predeterminado: sí.
+    [blocks-show-exit-code] Código de salida de un comando fallido en la cabecera. Predeterminado: sí.
+    [blocks-show-start-time] Inicio del comando, con la fecha si no fue hoy. Predeterminado: sí.
+    [blocks-copy-command-button] Copia el comando del bloque bajo el puntero. Predeterminado: sí.
+    [blocks-copy-output-button] Copia la salida del bloque bajo el puntero. Predeterminado: sí.
+    [blocks-menu-button] Abre el menú del bloque bajo el puntero. Predeterminado: sí.
     [cursor-shape] Forma del cursor; los programas pueden cambiarla. Predeterminado: bloque.
     [cursor-blinking] Hace parpadear el cursor; los programas pueden cambiarlo. Predeterminado: desactivado.
     [effects-cursor] Anima el cursor de texto. Predeterminado: desactivado.

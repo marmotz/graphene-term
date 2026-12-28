@@ -32,7 +32,7 @@ if [[ -o interactive && -n $_graphene_token ]]; then
   # Ctrl+C at the prompt leaves it unset.
   typeset -gi _graphene_line_finished=0
   # When the running command started, in seconds; 0 without zsh/datetime.
-  zmodload -F zsh/datetime p:EPOCHREALTIME 2>/dev/null
+  zmodload -F zsh/datetime p:EPOCHREALTIME p:EPOCHSECONDS 2>/dev/null
   typeset -gF _graphene_started=0
   # The directory at the last prompt: a command that leaves it sends `cwd` again.
   typeset -g _graphene_prompt_pwd=$PWD
@@ -93,6 +93,8 @@ if [[ -o interactive && -n $_graphene_token ]]; then
     encoded=$(builtin print -rn -- "$1" | command base64 -w0 2>/dev/null)
     _graphene_env
     _graphene_cwd
+    [[ -z ${EPOCHSECONDS-} ]] \
+      || builtin print -rn -- $'\e]6973;'"$_graphene_token;time;$EPOCHSECONDS"$'\e\\'
     builtin print -rn -- $'\e]6973;'"$_graphene_token;start;$encoded"$'\e\\'
     # Last, so that the time spent in this hook does not count.
     _graphene_started=${EPOCHREALTIME:-0}

@@ -1,4 +1,5 @@
 use super::*;
+use crate::config::BlocksConfig;
 use crate::timeline::testing::Session;
 
 /// Two finished blocks ("one" printing two rows, "two" printing one), then the prompt
@@ -371,4 +372,43 @@ fn images_are_found_across_grids_once_each() {
     );
     let text = copied(&session).unwrap();
     assert!(!text.contains('\u{10EEEE}'), "{text:?}");
+}
+
+#[test]
+fn a_selection_from_a_header_bar_copies_nothing_of_it() {
+    let mut session = two_blocks();
+    session.timeline.set_bar(BlocksConfig {
+        show_duration: true,
+        show_exit_code: true,
+        show_start_time: false,
+        copy_command_button: false,
+        copy_output_button: false,
+        menu_button: false,
+    });
+    let id = session.timeline.blocks()[1].id;
+    let bar = |column| at(RowSource::Bar(id), 0, column, Side::Right);
+    // From the bar down into the header: from the first cell of the command.
+    select(
+        &mut session,
+        bar(12),
+        at(RowSource::Header(id), 0, 2, Side::Right),
+    );
+    assert_eq!(copied(&session).as_deref(), Some("$ t"));
+    // On the bar alone, a word selection holds nothing.
+    let selection = TimelineSelection::new(
+        SelectionType::Semantic,
+        bar(0),
+        &session.timeline,
+        &session.term,
+    );
+    apply(Some(&selection), &mut session.term, &mut session.timeline);
+    assert_eq!(copied(&session), None);
+    // From the previous block up to the bar: its output, nothing of the next one.
+    let first = session.timeline.blocks()[0].id;
+    select(
+        &mut session,
+        at(RowSource::Output(first), 0, 0, Side::Left),
+        bar(5),
+    );
+    assert_eq!(copied(&session).as_deref(), Some("1a\n1b"));
 }

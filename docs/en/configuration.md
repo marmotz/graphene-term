@@ -131,7 +131,7 @@ The sidebar lists the sections in groups:
 | Group | Sections |
 |---|---|
 | Appearance | **Theme**, **Font**, **Cursor**, **Effects**, **Window**, **Tabs** |
-| Terminal | **Scrollback**, **Selection**, **Links**, **Hints**, **Notifications** |
+| Terminal | **Scrollback**, **Blocks**, **Selection**, **Links**, **Hints**, **Notifications** |
 | Keyboard and automation | **Keyboard**, **Snippets**, **Triggers**, **Quick terminal** |
 | Sessions | **Profiles**, **Layouts**, **SSH** |
 | Application | **Language**, **Updates**, **Help** |
@@ -259,6 +259,17 @@ This is the complete list. Values shown are the defaults.
 | Setting | Default | Values                                          |
 |---------|---------|-------------------------------------------------|
 | `lines` | `10000` | Number of history lines to keep, up to 100000. Marked blocks have a second limit of the same size (see [Bookmarks](command-blocks.md#bookmarks)). |
+
+### `[blocks]`
+
+| Setting          | Default | Values                                                           |
+|------------------|---------|------------------------------------------------------------------|
+| `show_duration`  | `true`  | `true` or `false`. Show how long a command ran, or has been running, from 1 s, in the [header line](command-blocks.md#header-line) of its block. |
+| `show_exit_code` | `true`  | `true` or `false`. Show the exit code of a failed command there. |
+| `show_start_time` | `true`  | `true` or `false`. Show when a command started there, with the date before today. |
+| `copy_command_button` | `true` | `true` or `false`. Show a button copying the command in the header line of the block under the pointer. |
+| `copy_output_button` | `true` | `true` or `false`. Show a button copying the output there; not shown while the command runs. |
+| `menu_button` | `true` | `true` or `false`. Show a button opening the menu of the block there. With all six off, the blocks have no header line. |
 
 ### `[cursor]`
 

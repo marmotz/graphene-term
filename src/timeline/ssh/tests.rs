@@ -849,3 +849,18 @@ fn a_replayed_announce_marks_its_block_again() {
     session.feed(&enter_from(TOKEN_A, 1, "me@prod"));
     assert_eq!(marks(&session), [true]);
 }
+
+#[test]
+fn a_host_times_its_commands_with_its_own_clock() {
+    let mut session = linked();
+    session.feed(&format!(
+        "{}$ ls\r\n{}{}",
+        from(TOKEN_A, "time;100"),
+        from(TOKEN_A, &format!("start;{}", b64("ls"))),
+        from(TOKEN_A, "end;0"),
+    ));
+    assert_eq!(
+        session.timeline.blocks().back().unwrap().started_at,
+        Some(std::time::UNIX_EPOCH + std::time::Duration::from_secs(100))
+    );
+}

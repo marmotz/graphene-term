@@ -117,6 +117,18 @@ if [[ -n $_graphene_token ]]; then
     return "$ret"
   }
 
+  # When the command starts, in Unix seconds, before its `start`. Nothing before Bash
+  # 4.2, which cannot read the clock without a process.
+  _graphene_time() {
+    local now=
+    if ((BASH_VERSINFO[0] >= 5)); then
+      now=${EPOCHSECONDS-}
+    elif ((BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 2)); then
+      builtin printf -v now '%(%s)T' -1
+    fi
+    [[ -z $now ]] || builtin printf '\e]6973;%s;time;%s\e\\' "$_graphene_token" "$now"
+  }
+
   # Run by PS0 in a subshell: sends the command line, read back from the history. It is
   # empty when the line was not added (history off, ignorespace, ignoredups), since the
   # last entry is then an older command.
@@ -134,6 +146,7 @@ if [[ -n $_graphene_token ]]; then
     fi
     _graphene_env
     _graphene_cwd
+    _graphene_time
     builtin printf '\e]6973;%s;start;%s\e\\' "$_graphene_token" "$encoded"
   }
   _graphene_start_text() {
@@ -141,6 +154,7 @@ if [[ -n $_graphene_token ]]; then
     encoded=$(builtin printf '%s' "$1" | command base64 2>/dev/null | command tr -d '\r\n')
     _graphene_env
     _graphene_cwd
+    _graphene_time
     builtin printf '\e]6973;%s;start;%s\e\\' "$_graphene_token" "$encoded"
   }
 
