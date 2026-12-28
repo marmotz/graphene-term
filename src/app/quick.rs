@@ -390,6 +390,26 @@ pub(super) fn prepare_window(window: &Window) {
     let _ = window;
 }
 
+/// `value`, which places or slides the window, unless it is in full screen.
+fn unless_fullscreen<T>(value: Option<T>, fullscreen: bool) -> Option<T> {
+    value.filter(|_| !fullscreen)
+}
+
+/// Asks that the hidden full screen `window` is mapped in full screen again: X11 window
+/// managers forget the state of a window they unmap, which winit does not set again.
+fn keep_fullscreen(window: &Window) {
+    #[cfg(target_os = "linux")]
+    {
+        use crate::platform::x11_window::{FULLSCREEN, QUICK, preset_states};
+        let states: Vec<&str> = QUICK.into_iter().chain([FULLSCREEN]).collect();
+        if let Err(error) = preset_states(window, &states) {
+            log::warn!("cannot keep the quick terminal in full screen: {error:#}");
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = window;
+}
+
 /// Gives `window` the keyboard focus; it may not be mapped yet, and the next tick tries
 /// again.
 fn give_focus(window: &Window) {
@@ -462,11 +482,13 @@ impl App {
         let Some(session) = self.session.as_ref() else {
             return;
         };
+        // Full screen is kept: the window is neither placed nor slid while it lasts.
+        let fullscreen = session.window.fullscreen().is_some();
         let Some(state) = state_of(&mut self.mode) else {
             return;
         };
         let window = &session.window;
-        if let Some(placement) = placement {
+        if let Some(placement) = unless_fullscreen(placement, fullscreen) {
             let current = window.inner_size();
             let wanted = placement.size.to_physical::<u32>(window.scale_factor());
             if current != wanted {
@@ -501,6 +523,9 @@ impl App {
             }
             state.placed = Some(placed);
         }
+        if fullscreen {
+            keep_fullscreen(window);
+        }
         window.set_visible(true);
         window.focus_window();
         window.request_redraw();
@@ -519,13 +544,17 @@ impl App {
     pub(super) fn hide_quick(&mut self, event_loop: &ActiveEventLoop) {
         let now = Instant::now();
         let full = Duration::from_millis(self.config.quick_terminal.animation_ms.into());
+        let fullscreen = self
+            .session
+            .as_ref()
+            .is_some_and(|session| session.window.fullscreen().is_some());
         let Some(state) = state_of(&mut self.mode) else {
             return;
         };
         state.shown = false;
         state.blur_deadline = None;
         state.focus_until = None;
-        let slide = state.placed.map(|placed| {
+        let slide = unless_fullscreen(state.placed, fullscreen).map(|placed| {
             let from = state
                 .slide
                 .map_or(placed.shown, |slide| slide.position(now));
@@ -671,6 +700,8 @@ impl Session {
     /// cannot start.
     fn reset_workspace(&mut self) -> bool {
         self.overlay = None;
+        // What was closed is forgotten with the window.
+        self.closed.clear();
         // The panes waiting for the ssh mode go away with their tabs.
         self.ssh_requests = Default::default();
         self.sync_menu_theme();

@@ -8,12 +8,14 @@ avec son propre shell.
 Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
 
 - [Onglets](#onglets)
+- [Fenêtres](#fenêtres)
 - [Panneaux](#panneaux)
 - [Barre de titre d'un panneau](#barre-de-titre-dun-panneau)
 - [Déplacer les panneaux à la souris](#déplacer-les-panneaux-à-la-souris)
 - [Zoom](#zoom)
 - [Palette de commandes](#palette-de-commandes)
 - [Fermeture et confirmation](#fermeture-et-confirmation)
+- [Rouvrir les onglets et panneaux fermés](#rouvrir-les-onglets-et-panneaux-fermés)
 
 Tous les raccourcis ci-dessous sont ceux par défaut ; voir
 [Raccourcis clavier](keybindings.md) pour les modifier.
@@ -29,8 +31,10 @@ Tous les raccourcis ci-dessous sont ceux par défaut ; voir
 | Aller à l'onglet 1 à 9                 | `Alt+1` ... `Alt+9`                              |
 | Afficher un onglet                     | Cliquez dessus                                   |
 | Réordonner les onglets                 | Faites glisser un onglet le long de la barre     |
+| Détacher l'onglet dans une nouvelle fenêtre | Faites glisser l'onglet hors de la fenêtre       |
 | Renommer l'onglet                      | Double-clic sur l'onglet, **Renommer l'onglet** dans son menu ou dans la palette de commandes |
-| Menu de l'onglet (nouvel onglet, fermer, renommer, paramètres, thèmes) | Clic droit sur un onglet |
+| Déplacer l'onglet vers une autre fenêtre | **Déplacer l'onglet** dans son menu, ou la palette de commandes ([fenêtres](#fenêtres)) |
+| Menu de l'onglet (nouvel onglet, fermer, renommer, déplacer, paramètres, thèmes) | Clic droit sur un onglet |
 
 La barre d'onglets est toujours affichée. Sa première case, une icône de réglages, est
 l'[onglet des paramètres](configuration.md#onglet-des-paramètres). Les raccourcis
@@ -48,6 +52,51 @@ de la fenêtre le reprend. Un nom vide revient au titre automatique. Les barres 
 titre des panneaux gardent leur propre titre, et un panneau déplacé dans un nouvel
 onglet commence avec le titre automatique. La boîte se modifie avec les
 [touches d'un champ de texte](keybindings.md#champs-de-texte).
+
+## Fenêtres
+
+`Ctrl+Shift+N`, ou **Nouvelle fenêtre** dans la [palette de commandes](#palette-de-commandes),
+ouvre une autre fenêtre dont le shell démarre dans le dossier du panneau actif. Depuis le
+[quick terminal](quick-terminal.md), elle ouvre une fenêtre ordinaire.
+
+La nouvelle fenêtre contient un seul panneau : [`window.startup`](configuration.md#window)
+n'est pas appliqué, les fenêtres gardées en arrière-plan y restent et aucune session
+enregistrée n'est rouverte. Elle est enregistrée dans la session comme les autres.
+
+`F11`, ou **Basculer en plein écran** dans la palette de commandes, fait remplir son écran à
+la fenêtre, sans bordures, et lui rend sa taille la seconde fois. Le plein écran n'est pas
+retenu : au lancement suivant, la fenêtre s'ouvre comme avant. Sur macOS, le raccourci est
+`Ctrl+Cmd+F`.
+
+Un onglet peut passer dans une autre fenêtre pendant que ses programmes continuent de tourner.
+Faites un clic droit sur l'onglet, ouvrez **Déplacer l'onglet**, puis choisissez **Nouvelle
+fenêtre** ou l'une des autres fenêtres, nommées d'après leur onglet actif avec leur nombre
+d'onglets. Dans la palette de commandes, **Déplacer l'onglet vers une nouvelle fenêtre** et
+**Déplacer l'onglet vers une fenêtre…**, qui liste les fenêtres, agissent sur l'onglet actif.
+Aucune des deux n'a de raccourci par défaut.
+
+Vous pouvez aussi faire glisser un onglet hors de la fenêtre. Sous X11, il devient une fenêtre dès
+qu'il en sort : votre bureau la déplace avec le pointeur et la place là où vous la lâchez, ancrage
+aux bords de l'écran compris, et glisser le seul onglet d'une fenêtre déplace la fenêtre. Lâchez-la
+sur la barre d'onglets d'une fenêtre Graphene pour y déplacer l'onglet, entre les onglets où vous la lâchez : celle qu'il a quittée pour
+annuler, ou une autre. La fenêtre déplacée devient translucide au-dessus d'une telle barre. Un trait sur la barre montre où il ira. Sous
+Wayland et macOS, l'onglet obtient sa propre fenêtre quand vous le relâchez hors de la fenêtre (la
+barre de titre compte comme extérieure), et ne peut pas être déposé sur une autre : utilisez
+**Déplacer l'onglet**.
+
+L'onglet garde ses découpages, son historique, ses blocs de commandes, ses plis et ses
+signets, et la fenêtre qui le reçoit l'affiche et passe au premier plan, là où le système le
+permet. Déplacer le seul onglet d'une fenêtre vers une autre ferme la fenêtre qu'il quitte,
+sans confirmation. La conversation de l'[assistant](assistant.md), la diffusion, les
+notifications non vues et l'attente d'une touche de `-E` ne suivent pas.
+
+Certains onglets ne peuvent pas être déplacés, et rien ne leur est alors proposé : les onglets
+tmux et l'onglet qui pilote une session tmux, ceux du [quick terminal](quick-terminal.md) et
+ceux d'une fenêtre dont les programmes ne tournent pas en arrière-plan. **Nouvelle fenêtre**
+est omis pour un onglet seul dans sa fenêtre. Une fenêtre d'une ancienne version de Graphene
+n'est pas listée. Si un onglet ne peut pas atteindre sa destination après son départ, il est
+gardé dans une [fenêtre en arrière-plan](#fermeture-et-confirmation).
+Relâcher un tel onglet hors de sa fenêtre ne déplace rien.
 
 ## Panneaux
 
@@ -266,3 +315,22 @@ et dit pourquoi il est refusé : *Les programmes s'arrêteront avec cette fenêt
 
 Fermez ensuite toutes les fenêtres de Graphene et ouvrez-le à nouveau : il crée le
 dossier lui-même.
+
+## Rouvrir les onglets et panneaux fermés
+
+`Ctrl+Alt+U`, ou **Rouvrir l'onglet ou le panneau fermé** dans la
+[palette de commandes](#palette-de-commandes), fait revenir ce qui a été fermé en dernier. Sous
+macOS, le raccourci est `Cmd+Shift+T`. Cela fonctionne quelle que soit la façon dont l'onglet ou le
+panneau a disparu : bouton ou raccourci de fermeture, `exit`, `Ctrl+D` ou `graphene ctl close`.
+
+Il revient avec sa disposition, ses dossiers, ses profils, ses tailles de police et son nom, avec
+des shells neufs : la fermeture a arrêté ses programmes, et leur historique est perdu.
+
+- Un onglet reprend sa place dans la barre d'onglets.
+- Un panneau reprend sa place dans son onglet. Il s'ouvre dans un nouvel onglet quand cet onglet
+  ou tous ses voisins ont disparu, ou quand la fenêtre est devenue trop petite pour lui.
+- Un shell qui s'était terminé redémarre dans le dernier dossier où Graphene l'a vu.
+
+Les 10 dernières fermetures de chaque fenêtre sont gardées, et oubliées à la fermeture de la
+fenêtre : fermer le dernier onglet les perd donc. Les onglets et panneaux des
+[sessions tmux](tmux.md) ne sont pas gardés.

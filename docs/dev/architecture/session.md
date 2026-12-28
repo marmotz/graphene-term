@@ -49,6 +49,16 @@ Part of the [architecture](../architecture.md).
   the current one, so a frame is captured again only then.
 - New panes (split, new tab) start their shell in the active pane's directory
   (`Terminal::current_dir`, from `/proc/<pid>/cwd` on Linux, `proc_pidinfo` on macOS), else `$HOME`.
+- Closed tabs and panes can be opened again (`reopen_closed`). `Session.closed`
+  (`workspace::closed::ClosedStack`, 10 entries, in memory, cleared when the quick terminal
+  starts over) is filled by the two user closing paths of `app/panes.rs`: `Session::close`
+  records a whole tab once, `Session::close_pane` (gestures, ended shell, `graphene ctl
+  close`) records one pane, or its tab when it was the only one. tmux tabs are never
+  recorded, and code that drops panes for its own needs calls `Workspace::close_pane`, which
+  records nothing. A tab comes back through `Workspace::append` then `move_tab`, a pane
+  beside the smallest subtree holding what is left of its former sibling (`Node::insert_beside`,
+  refused when the panes would not fit the window: it then gets a new tab), with a new shell
+  from `layouts::restored_pane`. `Pane` keeps the last directory read, for a shell that ended.
 - `graphene -e <program> [args]` stores the program in `App.first_program`; the first
   pane takes it (`Option::take`) and `Terminal::spawn` starts it instead of the shell,
   without shell integration (`terminal::launch`). Every later pane starts the shell.
@@ -145,21 +155,32 @@ Part of the [architecture](../architecture.md).
 - On X11 the first working GPU backend is kept even when its surface is opaque
   (`first_transparent` with `opaque_enough`): `x11_presenter` covers transparency, and
   probing OpenGL as well costs tens of milliseconds.
-- `Session.restore_size` is the last inner size seen while the window was not maximized,
-  in logical pixels: winit 0.30 has no getter for the restore size, and the inner size
-  of a maximized window is the screen. `ApplicationHandler::exiting` saves it with
-  `window.is_maximized()` to `window.json` whatever the mode, so every exit path (window
-  closed, last shell exited) is covered. The position is not saved.
+- `Session.restore` (a `WindowState`) follows the `Resized` events: the last inner size
+  seen while the window was neither maximized nor in full screen, in logical pixels, and
+  whether it was maximized outside full screen. winit 0.30 has no getter for the restore
+  size, and the inner size of a maximized window is the screen. `ApplicationHandler::exiting`
+  saves it to `window.json` whatever the mode, so every exit path (window closed, last shell
+  exited) is covered. The position is not saved there.
+- Full screen (`toggle_fullscreen`) is `Fullscreen::Borderless(None)` and is never saved.
+  The quick terminal keeps it while hidden: `app/quick.rs` then neither places nor slides
+  the window, and on X11 writes `_NET_WM_STATE_FULLSCREEN` again before showing it, as the
+  window manager forgets the states of an unmapped window and winit does not set it again.
 - `window.startup` (read at launch) decides what the window opens. `opening` (pure,
   `app/layouts.rs`) picks a layout (`--layout`, else `layouts.default` with `layout`) or
   the picker, applied at the end of `create_session`: `Session::open_layout` replaces the
   unused single pane, `open_startup_picker` is a `CommandPalette` of `startup_entries`
   (`session::has_last`, `layouts::list`). The quick terminal, `-e`, `--no-restore` and a
-  window reopened or taken back ask nothing. Its "last session" entry runs
+  window reopened or taken back ask nothing, nor does a new window asked from another
+  one (`--new-window`). Its "last session" entry runs
   `session::reopen_last`, which works like `session::start` for a process already in the
   folder. Nothing is saved while the picker is open: closing it leaves the last session.
   `window.restore_session`, the old switch, is rewritten as `window.startup` at load
   (`migrate_restore_session`).
+- The `new_window` action (`Session::new_window`) starts `graphene --new-window --cwd
+  <folder>` (internal options) through `spawn_window`, the folder being the one a new
+  split would use (`new_pane_start`); `--cwd` wins over the folder of the default
+  profile. Such a launch takes back no detached window and reopens no saved one, but is
+  saved in the session.
 - Every launch of an ordinary window or of the quick terminal claims an `Instance` in
   `<state_dir>/sessions/`: a `flock(LOCK_EX | LOCK_NB)` on `<pid>-<start ns>.lock` held
   for the life of the process, so an instance is alive while its lock cannot be taken

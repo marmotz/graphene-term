@@ -6,6 +6,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use alacritty_terminal::term::Config as TermConfig;
+use winit::event_loop::EventLoopProxy;
+
 use crate::config;
 use crate::mux::layout::{Layout, PaneLayout};
 use crate::mux::protocol::{DetachedWindow, ServerPaneId, WindowId as ServerWindowId};
@@ -13,7 +16,7 @@ use crate::perf;
 use crate::state::window_state::WindowState;
 use crate::terminal::layout::GridLayout;
 use crate::terminal::pane::Pane;
-use crate::terminal::{EventProxy, Host, PaneId, Terminal};
+use crate::terminal::{EventProxy, Host, PaneId, Terminal, UserEvent};
 use crate::workspace::Workspace;
 
 use super::Session;
@@ -92,7 +95,7 @@ impl LayoutSync {
     }
 
     /// `blob` when it differs from the one last sent, which it becomes.
-    fn changed(&mut self, blob: String) -> Option<String> {
+    pub(super) fn changed(&mut self, blob: String) -> Option<String> {
         if self.sent.as_ref() == Some(&blob) {
             return None;
         }
@@ -103,8 +106,26 @@ impl LayoutSync {
 
 /// Starts `graphene --attach <window>`, the window that takes back the detached
 /// `window`, in a session of its own and without waiting for it.
-pub(super) fn spawn_attached_window(window: ServerWindowId) -> std::io::Result<()> {
-    spawn_window(&["--attach".into(), window.0.to_string().into()])
+pub(super) fn spawn_attached_window(
+    window: ServerWindowId,
+    follow: Option<(u32, u32)>,
+) -> std::io::Result<()> {
+    spawn_window(&attached_window_args(window, follow))
+}
+
+/// The arguments of [`spawn_attached_window`].
+fn attached_window_args(
+    window: ServerWindowId,
+    follow: Option<(u32, u32)>,
+) -> Vec<std::ffi::OsString> {
+    let mut args = vec!["--attach".into(), window.0.to_string().into()];
+    if let Some((width, height)) = follow {
+        args.extend([
+            "--follow-pointer".into(),
+            format!("{width}x{height}").into(),
+        ]);
+    }
+    args
 }
 
 impl App {
@@ -117,29 +138,52 @@ impl App {
         attaching: &Attaching,
         layout: GridLayout,
     ) -> Workspace<Pane> {
-        let mut rank = 0;
-        let workspace = Workspace::restore(
-            &attaching.layout.window.tabs,
-            attaching.layout.window.active_tab,
-            |id, restored| {
-                let saved = attaching.pane(rank);
-                rank += 1;
-                let terminal = Terminal::attach(
-                    connection,
-                    EventProxy::new(self.proxy.clone(), id),
-                    layout.window_size(),
-                    self.config.term_config(),
-                    saved?,
-                );
-                let mut pane = Pane::new(id, terminal, layout, restored.font_offset);
-                pane.profile = restored.profile;
-                pane.tmux_font_offset = saved?.tmux_font_offset;
-                Some(pane)
-            },
+        let mut workspace = Workspace::new();
+        append_attached(
+            &mut workspace,
+            connection,
+            &self.proxy,
+            attaching,
+            layout,
+            &self.config.term_config(),
         );
         perf::mark("detached window rebuilt");
         workspace
     }
+}
+
+/// Opens the tabs of `attaching` after the last one of `workspace`, as
+/// [`App::attach_workspace`] rebuilds them, their terminals adopted by `connection`,
+/// and shows the tab the layout shows. `false`, nothing changed, when none of its panes
+/// still runs.
+pub(super) fn append_attached(
+    workspace: &mut Workspace<Pane>,
+    connection: &Arc<crate::mux::client::Connection<EventProxy>>,
+    proxy: &EventLoopProxy<UserEvent>,
+    attaching: &Attaching,
+    layout: GridLayout,
+    config: &TermConfig,
+) -> bool {
+    let mut rank = 0;
+    workspace.append(
+        &attaching.layout.window.tabs,
+        attaching.layout.window.active_tab,
+        |id, restored| {
+            let saved = attaching.pane(rank);
+            rank += 1;
+            let terminal = Terminal::attach(
+                connection,
+                EventProxy::new(proxy.clone(), id),
+                layout.window_size(),
+                config.clone(),
+                saved?,
+            );
+            let mut pane = Pane::new(id, terminal, layout, restored.font_offset);
+            pane.profile = restored.profile;
+            pane.tmux_font_offset = saved?.tmux_font_offset;
+            Some(pane)
+        },
+    )
 }
 
 impl Session {
@@ -239,18 +283,22 @@ impl Session {
             // As the snapshot, which the panes follow in order.
             .filter(|tab| !tab.is_tmux())
             .flat_map(|tab| tab.tree.leaves())
-            .map(|id| {
-                let pane = self.workspace.pane(id)?;
-                Some(PaneLayout {
-                    tmux_font_offset: pane
-                        .tmux
-                        .as_ref()
-                        .map_or(pane.tmux_font_offset, |session| session.font_offset),
-                    ..pane.terminal.layout()?
-                })
-            })
+            .map(|id| self.pane_layout(id))
             .collect();
         Layout::new(self.window_snapshot(None), panes).to_blob()
+    }
+
+    /// What the layout of a window keeps of the pane `id`, `None` when it does not run
+    /// on the server.
+    pub(super) fn pane_layout(&self, id: PaneId) -> Option<PaneLayout> {
+        let pane = self.workspace.pane(id)?;
+        Some(PaneLayout {
+            tmux_font_offset: pane
+                .tmux
+                .as_ref()
+                .map_or(pane.tmux_font_offset, |session| session.font_offset),
+            ..pane.terminal.layout()?
+        })
     }
 
     /// Sends the layout of the window to the server when it changed, at most every

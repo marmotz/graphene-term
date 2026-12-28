@@ -120,6 +120,9 @@ disposition (en AZERTY aussi, sans `Shift`). `Ctrl+0` et `Ctrl+Shift+0` aussi ; 
 
 | Touches         | Action                     |
 |-----------------|----------------------------|
+| `Ctrl+Shift+N`  | [Nouvelle fenêtre](tabs-and-panes.md#fenêtres) |
+| `F11`           | [Plein écran](tabs-and-panes.md#fenêtres), ou retour |
+| `Ctrl+Alt+U`    | [Rouvrir l'onglet ou le panneau fermé](tabs-and-panes.md#rouvrir-les-onglets-et-panneaux-fermés) |
 | `Ctrl+Shift+P`  | Palette de commandes       |
 | `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
 | `Ctrl+,`        | Onglet des paramètres      |
@@ -155,6 +158,9 @@ Sous macOS, les raccourcis `Cmd` remplacent ceux avec `Ctrl` : les touches `Ctrl
 | `Cmd+]` / `Cmd+[` | Pane suivant / précédent |
 | `Cmd+Shift+Enter` | Zoomer le pane sur tout l'onglet, ou revenir |
 | `Cmd+Alt+I` | Diffuser la saisie à tous les panes de l'onglet, ou arrêter |
+| `Cmd+N` | Nouvelle fenêtre |
+| `Ctrl+Cmd+F` | Plein écran, ou retour |
+| `Cmd+Shift+T` | Rouvrir l'onglet ou le panneau fermé |
 | `Cmd+T` | Nouvel onglet |
 | `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+Tab` / `Ctrl+Shift+Tab` | Onglet suivant / précédent |
 | `Cmd+1` ... `Cmd+9` | Aller à l'onglet 1 à 9 |
@@ -248,7 +254,7 @@ configuration](configuration.md#emplacement-des-fichiers) :
 [keybindings]
 "Ctrl+Alt+T" = "new_tab"        # adds a shortcut; Ctrl+Shift+T still works
 "Ctrl+Shift+W" = "none"         # removes a default shortcut
-"F11" = "toggle_zoom"
+"F12" = "toggle_zoom"
 ```
 
 Dans cet exemple, la première ligne ajoute un raccourci (`Ctrl+Shift+T` fonctionne
@@ -429,6 +435,11 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `toggle_broadcast_all`                   | Diffuser la saisie à tous les panneaux de l'onglet, ou arrêter |
 | `equalise_panes`                         | Donner la même taille à tous les panneaux de l'onglet (pas de raccourci par défaut) |
 | `detach_pane`                            | Déplacer le panneau dans un nouvel onglet (pas de raccourci par défaut) |
+| `move_tab_to_new_window`                 | Déplacer l'onglet vers une nouvelle fenêtre (sans raccourci par défaut) |
+| `move_tab_to_window`                     | Déplacer l'onglet vers une autre fenêtre (sans raccourci par défaut) |
+| `new_window`                             | Ouvrir une autre fenêtre dans le dossier du panneau actif |
+| `toggle_fullscreen`                      | Remplir l'écran avec la fenêtre, ou revenir       |
+| `reopen_closed`                          | Rouvrir le dernier onglet ou panneau fermé |
 | `new_tab`, `close_tab`                   | Ouvrir / fermer un onglet                         |
 | `rename_tab`                             | Renommer l'onglet (pas de raccourci par défaut)   |
 | `next_tab`, `previous_tab`               | Parcourir les onglets                             |

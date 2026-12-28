@@ -1028,7 +1028,7 @@ fn described_tab(
 }
 
 /// How many panes the split tree `node` has.
-fn leaves(node: &NodeSnapshot) -> usize {
+pub(super) fn leaves(node: &NodeSnapshot) -> usize {
     match node {
         NodeSnapshot::Pane { .. } => 1,
         NodeSnapshot::Split { first, second, .. } => leaves(first) + leaves(second),

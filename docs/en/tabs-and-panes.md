@@ -7,12 +7,14 @@ A window holds tabs, and each tab can be split into panes, each running its own 
 The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
 
 - [Tabs](#tabs)
+- [Windows](#windows)
 - [Panes](#panes)
 - [Pane title bar](#pane-title-bar)
 - [Moving panes with the mouse](#moving-panes-with-the-mouse)
 - [Zoom](#zoom)
 - [Command palette](#command-palette)
 - [Closing and confirmation](#closing-and-confirmation)
+- [Reopening closed tabs and panes](#reopening-closed-tabs-and-panes)
 
 All shortcuts below are the defaults; see [Keyboard shortcuts](keybindings.md) to change
 them.
@@ -28,8 +30,10 @@ them.
 | Go to tab 1 to 9                       | `Alt+1` ... `Alt+9`                              |
 | Show a tab                             | Click it                                         |
 | Reorder the tabs                       | Drag a tab along the bar                         |
+| Move the tab to a new window           | Drag the tab out of the window                   |
 | Rename the tab                         | Double click on the tab, **Rename the tab** in its menu or in the command palette |
-| Tab menu (new tab, close, rename, settings, themes) | Right click on a tab                |
+| Move the tab to another window         | **Move tab** in its menu, or the command palette ([windows](#windows)) |
+| Tab menu (new tab, close, rename, move, settings, themes) | Right click on a tab          |
 
 The tab bar is always shown. Its first slot, a sliders icon, is the
 [settings tab](configuration.md#settings-tab). The tab shortcuts (`Alt+1` to `Alt+9`,
@@ -44,6 +48,48 @@ The name stays with the tab when it is moved, and the window title follows it. A
 empty name goes back to the automatic title. The pane title bars keep their own
 titles, and a pane moved to a new tab starts with the automatic title. The box is edited
 with the [keys of a text field](keybindings.md#text-fields).
+
+## Windows
+
+`Ctrl+Shift+N`, or **New window** in the [command palette](#command-palette), opens another
+window whose shell starts in the folder of the active pane. From the
+[quick terminal](quick-terminal.md), it opens an ordinary window.
+
+The new window holds a single pane: [`window.startup`](configuration.md#window) is not
+applied, windows kept in the background stay there and no saved session is reopened. It is
+saved with the session like any other window.
+
+`F11`, or **Toggle full screen** in the command palette, makes the window fill its screen,
+without borders, and gives it back its size the second time. Full screen is not remembered:
+the next launch opens the window as it was before. On macOS the shortcut is `Ctrl+Cmd+F`.
+
+A tab can move to another window while its programs keep running. Right click the tab and
+open **Move tab**, then choose **New window** or one of the other windows, named after their
+active tab with their number of tabs. In the command palette, **Move tab to a new window**
+and **Move tab to window…**, which lists the windows, act on the active tab. Neither has a
+default shortcut.
+
+You can also drag a tab out of the window. On X11, it becomes a window as soon as it leaves: your
+desktop moves it with the pointer and places it where you drop it, snapping to the screen edges
+included, and dragging the only tab of a window moves the window. Drop it on the tab bar of a
+Graphene window to move the tab there, between the tabs where you drop it: the one it left to cancel, or another one. The dragged window
+turns translucent over such a bar. A mark on the bar shows where it will go. On Wayland and macOS, the tab gets a window of its own when you
+release it outside the window (the title bar counts as outside), and cannot be dropped onto another
+one: use **Move tab**.
+
+The tab keeps its splits, scrollback, command blocks, folds and bookmarks, and the window
+that takes it shows it and comes to the front, where the system allows it. Moving the only
+tab of a window to another one closes the window it leaves, without asking. The
+conversation of the [assistant](assistant.md), the broadcast, unseen notifications and a
+pending `-E` key press stay behind.
+
+Some tabs cannot move, and are then offered nothing: tmux tabs and the tab controlling a
+tmux session, those of the [quick terminal](quick-terminal.md), and those of a window
+whose programs do not run in the background. **New window** is left out for a tab alone in
+its window. A window of an older version of Graphene is not listed. If a tab cannot reach
+its destination once it has left, it is kept in a
+[background window](#closing-and-confirmation).
+Releasing such a tab outside its window moves nothing.
 
 ## Panes
 
@@ -246,3 +292,22 @@ says why it is refused: *Programs will stop with this window, symbolic link refu
   folder.
 
 Then close every Graphene window and open it again: it creates the folder itself.
+
+## Reopening closed tabs and panes
+
+`Ctrl+Alt+U`, or **Reopen closed tab or pane** in the [command palette](#command-palette),
+brings back what was closed last. On macOS the shortcut is `Cmd+Shift+T`. It works however
+the tab or pane went away: a close button or shortcut, `exit`, `Ctrl+D` or
+`graphene ctl close`.
+
+It comes back with its layout, directories, profiles, font sizes and name, running new
+shells: closing stopped its programs, their scrollback included.
+
+- A tab returns to its place in the tab bar.
+- A pane returns to its place in its tab. It opens in a new tab when that tab or all of its
+  neighbours are gone, or when the window is now too small for it.
+- A shell that had ended starts again in the last directory Graphene saw it in.
+
+The last 10 closings of each window are kept, and forgotten when the window closes, so
+closing the last tab loses them. The tabs and panes of [tmux sessions](tmux.md) are not
+kept.

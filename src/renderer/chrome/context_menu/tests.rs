@@ -27,7 +27,13 @@ fn only_the_menus_of_the_quick_terminal_offer_to_quit_it() {
         let keybindings = Keybindings::default();
         [
             pane_menu(&context, &keybindings, Lang::EnUs),
-            tab_menu(0, &context, &keybindings, Lang::EnUs),
+            tab_menu(
+                0,
+                &context,
+                &MoveTargets::default(),
+                &keybindings,
+                Lang::EnUs,
+            ),
         ]
     };
     let last = |items: &[Item]| match items.last() {
@@ -412,7 +418,13 @@ fn pane_menu_has_context_sensitive_block_zoom_and_close_entries() {
 fn tab_menu_keeps_clicked_index_and_respects_only_tab() {
     let mut ctx = context();
     ctx.only_tab = true;
-    let items = tab_menu(4, &ctx, &Keybindings::default(), Lang::EnUs);
+    let items = tab_menu(
+        4,
+        &ctx,
+        &MoveTargets::default(),
+        &Keybindings::default(),
+        Lang::EnUs,
+    );
     assert!(matches!(
         entry_at(&items, "Close the tab"),
         Item::Entry {
@@ -1018,4 +1030,50 @@ fn the_assistant_entries_only_show_with_a_target() {
             (Asked::Ask, clicked)
         ]
     );
+}
+
+/// The commands of the submenu moving the tab 2 to `moves`, `None` without submenu.
+fn move_entries(moves: &MoveTargets) -> Option<Vec<Option<Command>>> {
+    let items = tab_menu(2, &context(), moves, &Keybindings::default(), Lang::EnUs);
+    items.iter().find_map(|item| match item {
+        Item::Submenu { label, entries } if label.as_str() == "Move tab" => Some(
+            entries
+                .iter()
+                .map(|entry| match entry {
+                    Item::Entry { command, .. } => Some(command.clone()),
+                    Item::Submenu { .. } | Item::Separator => None,
+                })
+                .collect(),
+        ),
+        _ => None,
+    })
+}
+
+#[test]
+fn the_tab_menu_moves_the_clicked_tab_to_the_offered_windows() {
+    let window = OtherWindow {
+        window: WindowId(5),
+        title: "~/dev".into(),
+        tabs: 2,
+    };
+    let to = |to| Some(Command::MoveTab { tab: 2, to });
+    assert_eq!(move_entries(&MoveTargets::default()), None);
+    let alone = MoveTargets {
+        new_window: false,
+        windows: vec![window.clone()],
+    };
+    assert_eq!(move_entries(&alone), Some(vec![to(Some(WindowId(5)))]));
+    let both = MoveTargets {
+        new_window: true,
+        windows: vec![window],
+    };
+    assert_eq!(
+        move_entries(&both),
+        Some(vec![to(None), None, to(Some(WindowId(5)))])
+    );
+    let new_only = MoveTargets {
+        new_window: true,
+        windows: Vec::new(),
+    };
+    assert_eq!(move_entries(&new_only), Some(vec![to(None)]));
 }

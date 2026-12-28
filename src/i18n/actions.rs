@@ -40,6 +40,22 @@ messages! {
         HintInsert => "hint-insert",
         // Tabs and panes actions.
         NewTab => "new-tab",
+        NewWindow => "new-window",
+        ToggleFullscreen => "toggle-fullscreen",
+        ReopenClosed => "reopen-closed",
+        MoveTabToNewWindow => "move-tab-to-new-window",
+        MoveTabToWindow => "move-tab-to-window",
+        /// The submenu of the tab menu moving the tab.
+        MoveTab => "move-tab",
+        /// The entry of that submenu moving the tab to a window of its own.
+        MoveToNewWindow => "move-to-new-window",
+        /// Another window the tab can move to: the title of its active tab, empty when
+        /// unknown, and how many tabs it holds.
+        MoveToOtherWindow { title: String, tabs: usize } => "move-to-other-window",
+        /// Hint in the empty search field of the list of windows.
+        MoveTabPlaceholder => "move-tab-placeholder",
+        /// A window without a title, in the list of the windows.
+        UntitledWindow => "untitled-window",
         CloseTab => "close-tab",
         ClosePane => "close-pane",
         NextTab => "next-tab",

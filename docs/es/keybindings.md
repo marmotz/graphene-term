@@ -118,6 +118,9 @@ cifras del teclado numérico son los mismos atajos que la fila de cifras.
 
 | Teclas          | Acción                     |
 |-----------------|----------------------------|
+| `Ctrl+Shift+N`  | [Ventana nueva](tabs-and-panes.md#ventanas) |
+| `F11`           | [Pantalla completa](tabs-and-panes.md#ventanas), o volver |
+| `Ctrl+Alt+U`    | [Reabrir la pestaña o el panel cerrado](tabs-and-panes.md#reabrir-pestañas-y-paneles-cerrados) |
 | `Ctrl+Shift+P`  | Paleta de comandos         |
 | `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
 | `Ctrl+,`        | Pestaña de ajustes         |
@@ -153,6 +156,9 @@ En macOS los atajos con `Cmd` sustituyen a los de `Ctrl`: las teclas `Ctrl` libe
 | `Cmd+]` / `Cmd+[` | Panel siguiente / anterior |
 | `Cmd+Shift+Enter` | Ampliar el panel a toda la pestaña, o volver |
 | `Cmd+Alt+I` | Difundir la entrada a todos los paneles de la pestaña, o parar |
+| `Cmd+N` | Ventana nueva |
+| `Ctrl+Cmd+F` | Pantalla completa, o volver |
+| `Cmd+Shift+T` | Reabrir la pestaña o el panel cerrado |
 | `Cmd+T` | Pestaña nueva |
 | `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+Tab` / `Ctrl+Shift+Tab` | Pestaña siguiente / anterior |
 | `Cmd+1` ... `Cmd+9` | Ir a la pestaña 1 a 9 |
@@ -245,7 +251,7 @@ recuento en (0), y borrar el filtro devuelve los grupos desplegados antes. O edi
 [keybindings]
 "Ctrl+Alt+T" = "new_tab"        # adds a shortcut; Ctrl+Shift+T still works
 "Ctrl+Shift+W" = "none"         # removes a default shortcut
-"F11" = "toggle_zoom"
+"F12" = "toggle_zoom"
 ```
 
 - Cada línea asocia **un atajo** a **una acción**. Sus líneas se suman a los atajos por
@@ -422,6 +428,11 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `toggle_broadcast_all`                   | Difundir la entrada a todos los paneles de la pestaña, o detener |
 | `equalise_panes`                         | Dar a todos los paneles de la pestaña el mismo tamaño (sin atajo por defecto) |
 | `detach_pane`                            | Mover el panel a una pestaña nueva (sin atajo por defecto) |
+| `move_tab_to_new_window`                 | Mover la pestaña a una ventana nueva (sin atajo por defecto) |
+| `move_tab_to_window`                     | Mover la pestaña a otra ventana (sin atajo por defecto) |
+| `new_window`                             | Abrir otra ventana en la carpeta del panel activo |
+| `toggle_fullscreen`                      | Ocupar la pantalla con la ventana, o volver       |
+| `reopen_closed`                          | Reabrir la última pestaña o panel cerrado |
 | `new_tab`, `close_tab`                   | Abrir / cerrar una pestaña                        |
 | `rename_tab`                             | Renombrar la pestaña (sin atajo por defecto)      |
 | `next_tab`, `previous_tab`               | Recorrer las pestañas                             |

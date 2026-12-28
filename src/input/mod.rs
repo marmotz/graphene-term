@@ -107,6 +107,17 @@ pub enum Action {
     ShowWelcome,
     /// Opens the help panel on the version log, the whole history; no default key.
     Changelog,
+    /// Opens another window, in the directory of the active pane.
+    NewWindow,
+    /// Fills the screen with the window, or gives it back its size.
+    ToggleFullscreen,
+    /// Opens the last closed tab or pane again, with new shells.
+    ReopenClosed,
+    /// Moves the active tab, its programs running on, to a window of its own; no default
+    /// key.
+    MoveTabToNewWindow,
+    /// Asks which other window the active tab moves to; no default key.
+    MoveTabToWindow,
     /// Closes the window; the quick terminal hides and starts over.
     Quit,
     /// Ends the quick terminal process; no default key, nothing in an ordinary window.
@@ -119,7 +130,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 64] = [
+    pub const ALL: [Action; 69] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -130,6 +141,8 @@ impl Action {
         Action::PreviousTab,
         Action::MoveTabLeft,
         Action::MoveTabRight,
+        Action::MoveTabToNewWindow,
+        Action::MoveTabToWindow,
         Action::NextPane,
         Action::PreviousPane,
         Action::FocusPane(Direction::Left),
@@ -182,6 +195,9 @@ impl Action {
         Action::ShowWelcome,
         Action::Changelog,
         Action::Restart,
+        Action::NewWindow,
+        Action::ToggleFullscreen,
+        Action::ReopenClosed,
         Action::Quit,
         Action::QuitQuickTerminal,
     ];
@@ -243,6 +259,8 @@ impl Action {
             Action::PreviousTab => "previous_tab",
             Action::MoveTabLeft => "move_tab_left",
             Action::MoveTabRight => "move_tab_right",
+            Action::MoveTabToNewWindow => "move_tab_to_new_window",
+            Action::MoveTabToWindow => "move_tab_to_window",
             Action::GoToTab(number) => return format!("go_to_tab_{number}"),
             Action::CommandPalette => "command_palette",
             Action::Snippets => "snippets",
@@ -255,6 +273,9 @@ impl Action {
             Action::ShowShortcuts => "show_shortcuts",
             Action::ShowWelcome => "show_welcome",
             Action::Changelog => "changelog",
+            Action::NewWindow => "new_window",
+            Action::ToggleFullscreen => "toggle_fullscreen",
+            Action::ReopenClosed => "reopen_closed",
             Action::Quit => "quit",
             Action::QuitQuickTerminal => "quit_quick_terminal",
             Action::Restart => "restart",
@@ -327,6 +348,8 @@ impl Action {
             Action::PreviousTab => Msg::Action(ActionMsg::PreviousTab),
             Action::MoveTabLeft => Msg::Action(ActionMsg::MoveTabLeft),
             Action::MoveTabRight => Msg::Action(ActionMsg::MoveTabRight),
+            Action::MoveTabToNewWindow => Msg::Action(ActionMsg::MoveTabToNewWindow),
+            Action::MoveTabToWindow => Msg::Action(ActionMsg::MoveTabToWindow),
             Action::GoToTab(number) => Msg::Action(ActionMsg::GoToTab {
                 tab: usize::from(number),
             }),
@@ -341,6 +364,9 @@ impl Action {
             Action::ShowShortcuts => Msg::Action(ActionMsg::ShowShortcuts),
             Action::ShowWelcome => Msg::Action(ActionMsg::ShowWelcome),
             Action::Changelog => Msg::Terminal(TerminalMsg::WhatsNewTitle),
+            Action::NewWindow => Msg::Action(ActionMsg::NewWindow),
+            Action::ToggleFullscreen => Msg::Action(ActionMsg::ToggleFullscreen),
+            Action::ReopenClosed => Msg::Action(ActionMsg::ReopenClosed),
             Action::Quit => Msg::Action(ActionMsg::Quit),
             Action::QuitQuickTerminal => Msg::Action(ActionMsg::QuitQuickTerminal),
             Action::Restart => Msg::Action(ActionMsg::RestartGraphene),
@@ -405,6 +431,8 @@ impl Action {
             | Action::PreviousTab
             | Action::MoveTabLeft
             | Action::MoveTabRight
+            | Action::MoveTabToNewWindow
+            | Action::MoveTabToWindow
             | Action::GoToTab(_) => ActionGroup::Tabs,
             Action::SplitRight
             | Action::SplitDown
@@ -456,6 +484,9 @@ impl Action {
             | Action::ShowShortcuts
             | Action::ShowWelcome
             | Action::Changelog
+            | Action::NewWindow
+            | Action::ToggleFullscreen
+            | Action::ReopenClosed
             | Action::Quit
             | Action::QuitQuickTerminal
             | Action::Restart => ActionGroup::Application,

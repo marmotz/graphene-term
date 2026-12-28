@@ -436,6 +436,7 @@ fn the_snippets_come_after_the_actions_and_before_the_tabs() {
             Command::Secret(_) => "secret",
             Command::Startup(_) => "startup",
             Command::Bookmark(..) => "bookmark",
+            Command::MoveTab(_) => "window",
         })
         .collect();
     let first_snippet = kinds.iter().position(|k| *k == "snippet").expect("listed");
@@ -583,6 +584,9 @@ fn context() -> Context {
         quick: false,
         assistant: false,
         settings: false,
+        reopen: false,
+        move_to_new_window: false,
+        move_to_window: false,
     }
 }
 
@@ -631,6 +635,8 @@ fn a_lone_pane_with_nothing_to_act_on_offers_only_what_it_can_do() {
             Action::ShowWelcome,
             Action::Changelog,
             Action::Restart,
+            Action::NewWindow,
+            Action::ToggleFullscreen,
             Action::Quit,
             Action::Snippets,
         ]
@@ -647,6 +653,16 @@ fn only_the_quick_terminal_offers_to_quit_it() {
     // Next to the action that only hides it.
     assert!(offered.ends_with(&[Action::Quit, Action::QuitQuickTerminal, Action::Snippets]));
     assert!(!actions(&single_pane(), &context()).contains(&Action::QuitQuickTerminal));
+}
+
+#[test]
+fn reopening_is_offered_once_something_was_closed() {
+    let closed = Context {
+        reopen: true,
+        ..context()
+    };
+    assert!(actions(&single_pane(), &closed).contains(&Action::ReopenClosed));
+    assert!(!actions(&single_pane(), &context()).contains(&Action::ReopenClosed));
 }
 
 #[test]
@@ -845,6 +861,9 @@ fn pane_and_clipboard_actions_follow_the_context() {
         pane: Some(everything),
         paste: true,
         assistant: true,
+        reopen: true,
+        move_to_new_window: true,
+        move_to_window: true,
         ..context()
     };
     let shown = actions(&ws, &full);
@@ -1170,7 +1189,9 @@ fn recent_file_round_trips_and_is_capped() {
     // Each action once, the last run first.
     assert_eq!(recent.len(), Action::ALL.len());
     assert_eq!(recent[0], Action::ALL[Action::ALL.len() - 1].id());
-    let many: Vec<String> = (0..80).map(|i| format!("action_{i}")).collect();
+    let many: Vec<String> = (0..MAX_RECENT + 16)
+        .map(|i| format!("action_{i}"))
+        .collect();
     save_recent(&file, &many).expect("saved");
     let loaded = load_recent(&file);
     assert_eq!(loaded.len(), MAX_RECENT);
@@ -2074,4 +2095,62 @@ fn the_assistant_actions_need_the_assistant_and_something_to_ask_about() {
     ));
     assert!(!available(Action::AssistantFix, &ws, geometry(), &empty));
     assert!(available(Action::AssistantSuggest, &ws, geometry(), &empty));
+}
+
+#[test]
+fn moving_a_tab_is_offered_only_where_it_can_go() {
+    let ws = single_pane();
+    let listed = |new_window, window, settings| {
+        let context = Context {
+            move_to_new_window: new_window,
+            move_to_window: window,
+            settings,
+            ..context()
+        };
+        let shown = actions(&ws, &context);
+        (
+            shown.contains(&Action::MoveTabToNewWindow),
+            shown.contains(&Action::MoveTabToWindow),
+        )
+    };
+    assert_eq!(listed(false, false, false), (false, false));
+    assert_eq!(listed(true, false, false), (true, false));
+    assert_eq!(listed(false, true, false), (false, true));
+    // The settings tab does not move.
+    assert_eq!(listed(true, true, true), (false, false));
+}
+
+#[test]
+fn the_list_of_windows_names_each_and_counts_its_tabs() {
+    let windows = [
+        OtherWindow {
+            window: WindowId(4),
+            title: "~/dev".into(),
+            tabs: 1,
+        },
+        OtherWindow {
+            window: WindowId(7),
+            title: String::new(),
+            tabs: 3,
+        },
+    ];
+    let listed: Vec<(Command, String)> = window_entries(&windows, Lang::EnUs)
+        .into_iter()
+        .map(|entry| (entry.command, entry.label.into_string()))
+        .collect();
+    let plain = |label: &str| label.replace(['\u{2068}', '\u{2069}'], "");
+    let listed: Vec<(Command, String)> = listed
+        .into_iter()
+        .map(|(command, label)| (command, plain(&label)))
+        .collect();
+    assert_eq!(
+        listed,
+        [
+            (Command::MoveTab(WindowId(4)), "~/dev (1 tab)".to_owned()),
+            (
+                Command::MoveTab(WindowId(7)),
+                "Untitled window (3 tabs)".to_owned()
+            ),
+        ]
+    );
 }

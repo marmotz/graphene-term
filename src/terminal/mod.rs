@@ -98,6 +98,8 @@ pub enum UserEvent {
         allow(dead_code, reason = "sent by the OS notification backends")
     )]
     NotificationClicked(PaneId),
+    /// Another window offers the tab it moves to this one.
+    Offered(crate::mux::protocol::DetachedWindow),
     /// The Quit entry of the application menu of macOS was chosen.
     #[cfg_attr(
         not(target_os = "macos"),
@@ -546,6 +548,8 @@ enum Backend {
         /// Session token of the block signals, kept with the window layout so that the
         /// blocks are found again when the pane is taken back.
         token: String,
+        /// The pane moved to another window: dropping the terminal leaves it running.
+        released: bool,
     },
     /// A pane of tmux, shown through the control mode of another pane.
     Tmux {
@@ -691,6 +695,7 @@ impl Terminal {
                     foreground: Arc::default(),
                     proxy,
                     token,
+                    released: false,
                 }
             }
         };
@@ -759,6 +764,7 @@ impl Terminal {
                 foreground: Arc::default(),
                 proxy,
                 token: saved.token.clone(),
+                released: false,
             },
             wakeup,
             integrated: false,
@@ -872,6 +878,33 @@ impl Terminal {
         match &self.backend {
             Backend::Local { .. } | Backend::Tmux { .. } => None,
             Backend::Remote { pane, .. } => Some(*pane),
+        }
+    }
+
+    /// Lets go of a terminal whose pane moved to another window of the server: its
+    /// output is no longer read and dropping it leaves its program running. Nothing
+    /// changes for a terminal that does not run on the server.
+    pub fn release(&mut self) {
+        if let Backend::Remote {
+            connection,
+            pane,
+            released,
+            ..
+        } = &mut self.backend
+        {
+            connection.release(*pane);
+            *released = true;
+        }
+    }
+
+    /// Gives the server the size of a pane it just gave to this window: it ignored the
+    /// sizes sent before. Nothing to do for a terminal that does not run on the server.
+    pub fn resend_size(&self, size: WindowSize) {
+        if let Backend::Remote {
+            connection, pane, ..
+        } = &self.backend
+        {
+            connection.resize(*pane, size);
         }
     }
 
@@ -1267,6 +1300,8 @@ impl Drop for Terminal {
             // A crash never stops the programs: the server detaches the window when its
             // socket closes.
             Backend::Remote { .. } if std::thread::panicking() => {}
+            // Moved to another window, where its program goes on.
+            Backend::Remote { released: true, .. } => {}
             Backend::Remote {
                 connection, pane, ..
             } => connection.close_pane(*pane),

@@ -6,6 +6,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+use winit::dpi::LogicalSize;
 
 use crate::config;
 use crate::platform::atomic_file;
@@ -28,6 +29,31 @@ pub fn path() -> Option<PathBuf> {
 }
 
 impl WindowState {
+    /// Follows a resize of the window to `size`. Full screen is never remembered, and a
+    /// maximized window keeps the size it had before.
+    pub fn follow_resize(&mut self, size: LogicalSize<u32>, maximized: bool, fullscreen: bool) {
+        if fullscreen {
+            return;
+        }
+        self.maximized = maximized;
+        if !maximized {
+            (self.width, self.height) = (size.width, size.height);
+        }
+    }
+
+    /// The state to save of a window which is now `maximized` or not: in full screen,
+    /// the one it had before.
+    pub fn outside_fullscreen(self, maximized: bool, fullscreen: bool) -> WindowState {
+        WindowState {
+            maximized: if fullscreen {
+                self.maximized
+            } else {
+                maximized
+            },
+            ..self
+        }
+    }
+
     /// Reads `file`. A missing, unreadable, corrupt or zero-size file gives `None`; only
     /// the last three are logged.
     pub fn load(file: &Path) -> Option<WindowState> {

@@ -30,13 +30,16 @@ pub(super) fn window_shortcut(
     match action {
         Action::Quit
         | Action::QuitQuickTerminal
+        | Action::ToggleFullscreen
         | Action::ToggleHelp
         | Action::ShowShortcuts
         | Action::ShowWelcome
         | Action::Changelog => Some(action),
         // The moves do nothing from the settings tab: they are taken so that the key
         // types nothing in a field.
-        Action::NewTab
+        Action::NewWindow
+        | Action::NewTab
+        | Action::ReopenClosed
         | Action::CloseTab
         | Action::NextTab
         | Action::PreviousTab
@@ -126,9 +129,14 @@ pub(super) fn settings_effect(action: Action, tab_count: usize) -> SettingsEffec
         Action::NextTab => SettingsEffect::Select(0),
         Action::PreviousTab => SettingsEffect::Select(tab_count.saturating_sub(1)),
         Action::GoToTab(number) if usize::from(number) > tab_count => SettingsEffect::Nothing,
-        Action::MoveTabLeft | Action::MoveTabRight => SettingsEffect::Nothing,
+        Action::MoveTabLeft
+        | Action::MoveTabRight
+        | Action::MoveTabToNewWindow
+        | Action::MoveTabToWindow => SettingsEffect::Nothing,
         Action::GoToTab(_)
         | Action::NewTab
+        | Action::NewWindow
+        | Action::ToggleFullscreen
         | Action::CommandPalette
         | Action::Quit
         | Action::QuitQuickTerminal
@@ -152,6 +160,7 @@ pub(super) fn leaves_settings(command: &Command) -> bool {
         | Command::Pane(_)
         | Command::Snippet(_)
         | Command::Bookmark(..)
+        | Command::MoveTab(_)
         | Command::Startup(_) => true,
         Command::Action(_) | Command::Tab(_) | Command::Secret(_) => false,
     }

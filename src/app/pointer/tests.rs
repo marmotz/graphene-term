@@ -70,3 +70,22 @@ fn wheel_alone_goes_to_the_pane() {
         assert!(!wheel_changes_font(ModifiersState::ALT, platform));
     }
 }
+
+#[test]
+fn a_release_on_the_surface_is_inside_the_window() {
+    let size = PhysicalSize::new(800, 600);
+    for (x, y) in [(0.0, 0.0), (400.0, 300.0), (799.5, 599.5)] {
+        assert!(
+            !outside_window(PhysicalPosition::new(x, y), size),
+            "{x} {y}"
+        );
+    }
+}
+
+#[test]
+fn a_release_past_an_edge_is_outside_the_window() {
+    let size = PhysicalSize::new(800, 600);
+    for (x, y) in [(-1.0, 300.0), (400.0, -0.5), (800.0, 300.0), (400.0, 600.0)] {
+        assert!(outside_window(PhysicalPosition::new(x, y), size), "{x} {y}");
+    }
+}

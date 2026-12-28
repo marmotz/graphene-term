@@ -116,6 +116,9 @@ della finestra, non termina il quick terminal: si nasconde, e la volta successiv
 con una sola nuova scheda, con la sua shell nella tua directory home. La conferma
 chiesta quando un programma è ancora in esecuzione è la stessa di una finestra normale.
 
+A [schermo intero](tabs-and-panes.md#finestre), il quick terminal lo resta quando lo nascondi
+e lo mostri di nuovo, e non scorre.
+
 ## Uscire dal quick terminal
 
 Per terminare il processo stesso del quick terminal, senza aspettare la fine della

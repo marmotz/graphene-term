@@ -195,3 +195,87 @@ fn stopping_all_closes_the_detached_windows_only() {
     assert_eq!(registry.get(kept).unwrap().panes, vec![pane(1)]);
     assert!(registry.close_detached().is_empty());
 }
+
+#[test]
+fn split_off_panes_go_to_a_new_detached_window() {
+    let mut registry = Registry::new();
+    let source = window_with(&mut registry, A, &[1, 2, 3]);
+    let moved = registry
+        .split_off(A, &[pane(3), pane(1)], "tab".into(), 7)
+        .unwrap();
+    assert_ne!(moved, source);
+    assert_eq!(registry.window_of(A), Some(source));
+    assert_eq!(registry.get(source).unwrap().panes, vec![pane(2)]);
+    assert_eq!(
+        registry.detached(),
+        vec![DetachedWindow {
+            id: moved,
+            detached_at_ms: 7,
+            layout: "tab".into(),
+            panes: vec![pane(3), pane(1)],
+        }]
+    );
+    assert_ne!(
+        registry.get(moved).unwrap().uuid,
+        registry.get(source).unwrap().uuid
+    );
+}
+
+#[test]
+fn a_window_that_gave_all_its_panes_stays_for_its_client() {
+    let mut registry = Registry::new();
+    let source = window_with(&mut registry, A, &[1]);
+    registry.split_off(A, &[pane(1)], String::new(), 0).unwrap();
+    assert!(registry.get(source).unwrap().panes.is_empty());
+    assert_eq!(registry.window_of(A), Some(source));
+}
+
+#[test]
+fn only_the_panes_of_its_window_are_split_off() {
+    let mut registry = Registry::new();
+    let source = window_with(&mut registry, A, &[1]);
+    window_with(&mut registry, B, &[2]);
+    for panes in [
+        &[][..],
+        &[pane(2)],
+        &[pane(1), pane(2)],
+        &[pane(1), pane(1)],
+    ] {
+        assert_eq!(
+            registry.split_off(A, panes, String::new(), 0),
+            Err(MoveError::NotOwned),
+            "{panes:?}"
+        );
+    }
+    assert_eq!(
+        registry.split_off(ClientId(9), &[pane(1)], String::new(), 0),
+        Err(MoveError::NoWindow)
+    );
+    assert_eq!(registry.get(source).unwrap().panes, vec![pane(1)]);
+    assert!(registry.detached().is_empty());
+}
+
+#[test]
+fn merging_adds_the_panes_and_keeps_the_target_attached() {
+    let mut registry = Registry::new();
+    window_with(&mut registry, A, &[1, 2]);
+    let target = window_with(&mut registry, B, &[3]);
+    let moved = registry.split_off(A, &[pane(2)], String::new(), 0).unwrap();
+    assert_eq!(registry.merge(moved, B), Ok(vec![pane(2)]));
+    assert_eq!(registry.window_of(B), Some(target));
+    assert_eq!(registry.get(target).unwrap().panes, vec![pane(3), pane(2)]);
+    assert!(registry.get(moved).is_none());
+    assert!(registry.detached().is_empty());
+}
+
+#[test]
+fn only_a_detached_window_is_merged() {
+    let mut registry = Registry::new();
+    let first = window_with(&mut registry, A, &[1]);
+    let second = window_with(&mut registry, B, &[2]);
+    assert_eq!(registry.merge(first, B), Err(MoveError::Taken));
+    assert_eq!(registry.merge(second, B), Err(MoveError::Taken));
+    assert_eq!(registry.merge(WindowId(99), B), Err(MoveError::Unknown));
+    assert_eq!(registry.merge(first, ClientId(9)), Err(MoveError::NoWindow));
+    assert_eq!(registry.get(second).unwrap().panes, vec![pane(2)]);
+}

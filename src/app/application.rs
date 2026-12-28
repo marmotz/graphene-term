@@ -80,6 +80,28 @@ pub struct GridSize {
     pub lines: Option<u16>,
 }
 
+/// A window asked from another one (`--new-window`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct NewWindow {
+    /// Where its first shell starts (`--cwd`).
+    pub cwd: Option<PathBuf>,
+}
+
+/// What [`run`] opens, as read from the command line.
+#[derive(Debug, Default)]
+pub struct LaunchOptions {
+    pub program: Option<Program>,
+    pub grid: GridSize,
+    pub no_restore: bool,
+    pub restore_session: Option<PathBuf>,
+    pub attach: Option<u64>,
+    pub layout: Option<String>,
+    pub control: Option<ControlLaunch>,
+    pub new_window: Option<NewWindow>,
+    /// Size of the window of a dragged tab, which the cursor takes (`--follow-pointer`).
+    pub follow_pointer: Option<(u32, u32)>,
+}
+
 /// The program run by the first pane instead of the shell (`-e`, `-E`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Program {
@@ -178,6 +200,8 @@ pub(super) fn earliest(a: Option<Instant>, b: Option<Instant>) -> Option<Instant
 }
 
 pub struct App {
+    /// Size of the window of a dragged tab, which the cursor takes once shown.
+    follow_pointer: Option<(u32, u32)>,
     /// Target of the Quit entry of the application menu, which holds it weakly.
     #[cfg(target_os = "macos")]
     quit_menu: Option<objc2::rc::Retained<crate::platform::app_menu::QuitTarget>>,
@@ -205,6 +229,9 @@ pub struct App {
     /// What the `graphene ctl` that started this window asked; taken when its pane
     /// spawns.
     pub(super) control: Option<ControlLaunch>,
+    /// The directory the first shell starts in, over the one of its profile
+    /// (`--cwd`).
+    first_cwd: Option<PathBuf>,
     /// Size of the first window asked by `--columns` and `--lines`.
     pub(super) grid: GridSize,
     /// An ordinary window, or the quick terminal of `graphene --quick`.
@@ -381,6 +408,13 @@ impl App {
                 perf::mark("window shown");
             }
         }
+        #[cfg(target_os = "linux")]
+        if self.follow_pointer.is_some() {
+            if let Err(error) = crate::platform::x11_window::follow_pointer(&session.window) {
+                log::warn!("cannot hold the new window by the cursor: {error:#}");
+            }
+            session.watch_window_drag();
+        }
         self.run_opening(&mut session, by_ctl)?;
         Ok(session)
     }
@@ -437,6 +471,11 @@ impl App {
             )
         }) {
             attributes = attributes.with_position(PhysicalPosition::new(x, y));
+        }
+        if let Some((width, height)) = self.follow_pointer {
+            attributes = attributes
+                .with_inner_size(winit::dpi::PhysicalSize::new(width, height))
+                .with_maximized(false);
         }
         if quick {
             // Created at its place, hidden until a command shows it: the shell is
@@ -579,6 +618,10 @@ impl App {
             renderer,
             workspace,
             drag: None,
+            #[cfg(target_os = "linux")]
+            window_drag: None,
+            #[cfg(target_os = "linux")]
+            published_tab_bar: None,
             overlay: None,
             palette: self.palette.clone(),
             appearances: Appearances::new(
@@ -626,7 +669,11 @@ impl App {
             redraw_at: None,
             maximize_hold,
             frames: FrameCache::default(),
-            restore_size: size,
+            restore: WindowState {
+                width: size.width,
+                height: size.height,
+                maximized,
+            },
             settings_requested: None,
             settings_section: None,
             settings: None,
@@ -663,6 +710,7 @@ impl App {
             taskbar,
             quick,
             quick_closed: false,
+            closed: Default::default(),
             ime_allowed: self.config.keyboard.ime,
             ime: Composition::default(),
             ime_area: None,
@@ -733,6 +781,12 @@ impl App {
             connection.on_watching(move |watching| {
                 if proxy.send_event(UserEvent::Watching(watching)).is_err() {
                     log::debug!("remote control: the window closes");
+                }
+            });
+            let proxy = self.proxy.clone();
+            connection.on_offered(move |window| {
+                if proxy.send_event(UserEvent::Offered(window)).is_err() {
+                    log::debug!("the window closes: the offered tab stays detached");
                 }
             });
         }
@@ -812,7 +866,11 @@ impl App {
             let (spec, title) = match start {
                 Some(start) => (PaneStart::of(&start.launch).over(spec), start.title),
                 None => (
-                    with_program(spec, program.map(|program| program.argv)),
+                    PaneStart {
+                        cwd: self.first_cwd.take().filter(|dir| dir.is_dir()),
+                        ..PaneStart::default()
+                    }
+                    .over(with_program(spec, program.map(|program| program.argv))),
                     None,
                 ),
             };
@@ -1174,6 +1232,8 @@ impl ApplicationHandler<UserEvent> for App {
             let deadline = earliest(deadline, session.hint_tick(now));
             let deadline = earliest(deadline, session.keys_tick(now));
             let deadline = earliest(deadline, session.tmux_tick(now));
+            #[cfg(target_os = "linux")]
+            let deadline = earliest(deadline, session.window_drag_tick(now, event_loop));
             session.flush_panes();
             if !event_loop.exiting() {
                 session.tell_changes(self.mode);
@@ -1229,6 +1289,7 @@ impl ApplicationHandler<UserEvent> for App {
             | UserEvent::AssistantSettings(..)
             | UserEvent::Control(_)
             | UserEvent::Watching(_)
+            | UserEvent::Offered(_)
             | UserEvent::PathFound { .. }
             | UserEvent::PathsFound { .. }
             | UserEvent::OpenFile { .. }
@@ -1274,6 +1335,7 @@ impl ApplicationHandler<UserEvent> for App {
             }
             UserEvent::Control(command) => session.control(command, self.mode, event_loop),
             UserEvent::Watching(watching) => session.set_watched(watching, self.mode),
+            UserEvent::Offered(window) => session.take_offered(window),
             UserEvent::Update(release) => {
                 session.banners.update.set(release);
                 // The banner may show or hide: the panes make room for it.
@@ -1390,9 +1452,11 @@ impl App {
         match event {
             WindowEvent::CloseRequested => session.request_close(Target::Window, event_loop),
             WindowEvent::Resized(size) => {
-                if !session.window.is_maximized() {
-                    session.restore_size = size.to_logical(session.window.scale_factor());
-                }
+                session.restore.follow_resize(
+                    size.to_logical(session.window.scale_factor()),
+                    session.window.is_maximized(),
+                    session.window.fullscreen().is_some(),
+                );
                 session.renderer.resize(size.width, size.height);
                 session.relayout();
             }
@@ -1439,7 +1503,9 @@ impl App {
             },
             WindowEvent::Ime(ime) => session.ime_event(ime),
             WindowEvent::MouseWheel { delta, .. } => session.mouse_wheel(delta),
-            WindowEvent::CursorMoved { position, .. } => session.cursor_moved(position),
+            WindowEvent::CursorMoved { position, .. } => {
+                session.cursor_moved(position, event_loop);
+            }
             WindowEvent::CursorLeft { .. } => session.cursor_left(),
             WindowEvent::MouseInput { state, button, .. } => {
                 session.mouse_input(state, button, event_loop);
@@ -1504,15 +1570,18 @@ pub(super) fn with_theme(
     )
 }
 
-pub fn run(
-    first_program: Option<Program>,
-    grid: GridSize,
-    no_restore: bool,
-    restore_session: Option<PathBuf>,
-    attach: Option<u64>,
-    layout: Option<String>,
-    control: Option<ControlLaunch>,
-) -> anyhow::Result<()> {
+pub fn run(options: LaunchOptions) -> anyhow::Result<()> {
+    let LaunchOptions {
+        program: first_program,
+        grid,
+        no_restore,
+        restore_session,
+        attach,
+        layout,
+        control,
+        new_window,
+        follow_pointer,
+    } = options;
     installed::remember();
     let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
     let ended = run_app(
@@ -1526,6 +1595,8 @@ pub fn run(
             attach: attach.map(crate::mux::protocol::WindowId),
             layout,
             control,
+            new_window,
+            follow_pointer,
         },
     )?;
     if let Some(plan) = ended.restart {
@@ -1558,6 +1629,12 @@ struct Restore {
     /// `--control-token <id>`: what the `graphene ctl` that started this window asked.
     /// Nothing is taken back then.
     control: Option<ControlLaunch>,
+    /// `--new-window`: a new window asked from another one. Nothing is taken back nor
+    /// reopened then.
+    new_window: Option<NewWindow>,
+    /// `--follow-pointer`: the size of the window the cursor takes, see
+    /// [`LaunchOptions::follow_pointer`].
+    follow_pointer: Option<(u32, u32)>,
 }
 
 impl Restore {
@@ -1572,8 +1649,8 @@ impl Restore {
 
 /// Whether a launch takes back detached windows: an ordinary window, without `-e`
 /// (which runs its own program), not started by `graphene ctl` (which waits for a new
-/// one), nor a saved window handed over to reopen. The quick
-/// terminal only takes back the one it is given (`--attach`).
+/// one) or `--new-window` (which asks for a new one), nor a saved window handed over to
+/// reopen. The quick terminal only takes back the one it is given (`--attach`).
 fn takes_back_detached(mode: &WindowMode, program: bool, restore: &Restore) -> bool {
     let allowed = *mode == WindowMode::Normal || restore.attach.is_some();
     allowed
@@ -1581,6 +1658,7 @@ fn takes_back_detached(mode: &WindowMode, program: bool, restore: &Restore) -> b
         && restore.handed_over.is_none()
         && restore.layout.is_none()
         && restore.control.is_none()
+        && restore.new_window.is_none()
 }
 
 /// What a launch does with the saved session.
@@ -1605,7 +1683,10 @@ fn saved_session(
     let asked = program || restore.control.is_some();
     if crate::state::session::participates(asked, grid.is_set(), restore.no_restore) {
         SavedSession::Kept {
-            reopen: startup == WindowStartup::Session && restore.layout.is_none() && !taken_back,
+            reopen: startup == WindowStartup::Session
+                && restore.layout.is_none()
+                && restore.new_window.is_none()
+                && !taken_back,
         }
     } else {
         SavedSession::Outside
@@ -1660,6 +1741,8 @@ pub fn run_quick(
             attach: attach.map(crate::mux::protocol::WindowId),
             layout: None,
             control: None,
+            new_window: None,
+            follow_pointer: None,
         },
     );
     // The process that takes the place of this one needs the lock.
@@ -1753,7 +1836,7 @@ fn connect_to_detached(
         return Some((None, None));
     }
     let connected = Host::connect_attaching(restore.attach, |window| {
-        if let Err(error) = spawn_attached_window(window) {
+        if let Err(error) = spawn_attached_window(window, None) {
             log::warn!("cannot reopen the detached window {}: {error}", window.0);
         }
     });
@@ -1781,6 +1864,8 @@ struct LaunchSession {
     restored: Option<WindowSnapshot>,
     host: Option<Host>,
     attaching: Option<Attaching>,
+    /// The directory `--cwd` gives to the first shell.
+    first_cwd: Option<PathBuf>,
 }
 
 /// Joins the saved session and picks what the window opens.
@@ -1800,7 +1885,7 @@ fn join_session(
         config,
         restore.requested_layout(),
         kind,
-        asked || restore.no_restore,
+        asked || restore.no_restore || restore.new_window.is_some(),
         taken_back || restore.handed_over.is_some(),
     );
     let session_saver = match saved {
@@ -1833,6 +1918,7 @@ fn join_session(
         restored,
         host,
         attaching,
+        first_cwd: restore.new_window.as_ref().and_then(|new| new.cwd.clone()),
     }
 }
 
@@ -1895,6 +1981,7 @@ fn build_app(
         appearance_watched: false,
         first_program,
         control,
+        follow_pointer: None,
         grid,
         mode,
         exit_code: 0,
@@ -1908,6 +1995,7 @@ fn build_app(
         restored: session.restored,
         host: session.host,
         attaching: session.attaching,
+        first_cwd: session.first_cwd,
         restart: None,
         whats_new,
     }
@@ -1943,6 +2031,7 @@ fn run_app(
         launch,
         session,
     );
+    app.follow_pointer = restore.follow_pointer;
     if let Some(first) = app.watch_appearance()
         && let Ok(appearance) = first.recv_timeout(APPEARANCE_STARTUP_WAIT)
     {
@@ -1993,6 +2082,26 @@ fn start_session(
 /// session of its own and without waiting for it.
 pub(super) fn spawn_restored_window(file: &std::path::Path) -> std::io::Result<()> {
     spawn_window(&["--restore-session".into(), file.into()])
+}
+
+/// Starts `graphene --new-window`, another window whose first shell starts in `cwd`.
+pub(super) fn spawn_new_window(cwd: Option<&std::path::Path>) -> std::io::Result<()> {
+    spawn_window(&new_window_args(cwd))
+}
+
+/// The arguments of [`spawn_new_window`]. A directory whose name is not UTF-8 cannot
+/// be read back from the command line: it is left out, logged.
+fn new_window_args(cwd: Option<&std::path::Path>) -> Vec<std::ffi::OsString> {
+    let mut args: Vec<std::ffi::OsString> = vec!["--new-window".into()];
+    match cwd.map(|dir| dir.to_str().ok_or(dir)) {
+        Some(Ok(dir)) => args.extend(["--cwd".into(), dir.into()]),
+        Some(Err(dir)) => log::warn!(
+            "the new window cannot start in {}: its name is not UTF-8",
+            dir.display()
+        ),
+        None => {}
+    }
+    args
 }
 
 /// Starts `graphene <args>`, another window, in a session of its own and without

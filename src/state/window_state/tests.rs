@@ -84,3 +84,38 @@ fn zero_size_is_nothing_remembered() {
     let file = dir.write("{ \"width\": 800, \"height\": 0, \"maximized\": true }");
     assert_eq!(WindowState::load(&file), None);
 }
+
+fn followed() -> WindowState {
+    WindowState {
+        width: 800,
+        height: 600,
+        maximized: false,
+    }
+}
+
+#[test]
+fn a_resize_is_remembered_only_outside_full_screen_and_maximized() {
+    let mut state = followed();
+    state.follow_resize(LogicalSize::new(1024, 700), false, false);
+    assert_eq!((state.width, state.height), (1024, 700));
+    state.follow_resize(LogicalSize::new(1920, 1050), true, false);
+    assert_eq!(
+        (state.width, state.height, state.maximized),
+        (1024, 700, true)
+    );
+    state.follow_resize(LogicalSize::new(1920, 1080), false, true);
+    assert_eq!(
+        (state.width, state.height, state.maximized),
+        (1024, 700, true)
+    );
+}
+
+#[test]
+fn full_screen_saves_the_maximized_state_from_before() {
+    let mut state = followed();
+    assert!(!state.outside_fullscreen(true, true).maximized);
+    assert!(state.outside_fullscreen(true, false).maximized);
+    state.maximized = true;
+    assert!(state.outside_fullscreen(false, true).maximized);
+    assert!(!state.outside_fullscreen(false, false).maximized);
+}

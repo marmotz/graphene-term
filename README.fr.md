@@ -72,6 +72,16 @@ panneaux.
 - **Onglets et panneaux**, déplacement des panneaux à la souris, zoom sur un panneau,
   saisie dans plusieurs panneaux à la fois : [onglets et panneaux](docs/fr/tabs-and-panes.md),
   [diffusion](docs/fr/tabs-and-panes.md#diffusion).
+- **Nouvelle fenêtre** par un raccourci ou la palette de commandes, dans le dossier du panneau
+  actif : [fenêtres](docs/fr/tabs-and-panes.md#fenêtres).
+- **Déplacer un onglet vers une autre fenêtre**, ou vers une nouvelle, depuis son menu ou la palette
+  de commandes, ou faites-le glisser hors de la fenêtre, ses programmes continuant de tourner :
+  [fenêtres](docs/fr/tabs-and-panes.md#fenêtres).
+- **Plein écran** par `F11` (`Ctrl+Cmd+F` sur macOS) ou la palette de commandes :
+  [fenêtres](docs/fr/tabs-and-panes.md#fenêtres).
+- **Rouvrir les onglets et panneaux fermés** par `Ctrl+Alt+U` (`Cmd+Shift+T` sur macOS),
+  disposition, dossiers et nom compris, avec des shells neufs :
+  [réouverture](docs/fr/tabs-and-panes.md#rouvrir-les-onglets-et-panneaux-fermés).
 - **Profils** : des jeux nommés (commande, répertoire, environnement, thème, couleurs, police) pour un panneau,
   avec un profil par défaut : [profils](docs/fr/profiles-and-layouts.md). Eux et leurs règles se
   [modifient dans les réglages](docs/fr/profiles-and-layouts.md#modifier-dans-les-réglages).

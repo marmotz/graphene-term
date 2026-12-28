@@ -119,6 +119,8 @@ fn labels_are_the_first_default_shortcut() {
                         | Action::ScrollLineDown
                         | Action::MoveTabLeft
                         | Action::MoveTabRight
+                        | Action::MoveTabToNewWindow
+                        | Action::MoveTabToWindow
                 ),
                 "{action:?} has no label"
             );
@@ -219,6 +221,54 @@ fn close_tab_and_quit_have_their_default_shortcuts() {
     assert_eq!(
         DEFAULTS.iter().find(|(_, action)| *action == Action::Quit),
         Some(&("Ctrl+Shift+Q", Action::Quit))
+    );
+}
+
+#[test]
+fn a_new_window_has_the_shortcut_of_the_platform() {
+    assert_eq!(
+        action_for(&defaults(), &ch("N"), cs()),
+        Some(Action::NewWindow)
+    );
+    assert_eq!(action_for(&mac(), &ch("n"), SUPER), Some(Action::NewWindow));
+    assert_eq!(
+        Action::from_id("new_window"),
+        Some(Action::NewWindow),
+        "bound in keybindings.toml"
+    );
+}
+
+#[test]
+fn full_screen_has_the_shortcut_of_the_platform() {
+    assert_eq!(
+        action_for(&defaults(), &named(NamedKey::F11), NONE),
+        Some(Action::ToggleFullscreen)
+    );
+    assert_eq!(
+        action_for(&mac(), &ch("f"), CTRL | SUPER),
+        Some(Action::ToggleFullscreen)
+    );
+    assert_eq!(
+        Action::from_id("toggle_fullscreen"),
+        Some(Action::ToggleFullscreen),
+        "bound in keybindings.toml"
+    );
+}
+
+#[test]
+fn reopening_the_closed_tab_has_the_shortcut_of_the_platform() {
+    assert_eq!(
+        action_for(&defaults(), &ch("u"), CTRL | ALT),
+        Some(Action::ReopenClosed)
+    );
+    assert_eq!(
+        action_for(&mac(), &ch("t"), SUPER | SHIFT),
+        Some(Action::ReopenClosed)
+    );
+    assert_eq!(
+        Action::from_id("reopen_closed"),
+        Some(Action::ReopenClosed),
+        "bound in keybindings.toml"
     );
 }
 
@@ -446,7 +496,7 @@ fn letters_fall_back_on_the_physical_key() {
 #[test]
 fn unmapped_ctrl_shift_letters_stay_with_the_shell() {
     let bindings = defaults();
-    for letter in ["D", "G", "N"] {
+    for letter in ["D", "G", "L"] {
         assert_eq!(action_for(&bindings, &ch(letter), cs()), None, "{letter}");
     }
 }

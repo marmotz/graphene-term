@@ -2,7 +2,7 @@
 //! attached to it. Pure bookkeeping, apart from the PTYs and the sockets, so that the
 //! attach and detach rules are tested on their own.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use uuid::Uuid;
 
@@ -34,6 +34,19 @@ pub enum AttachError {
     /// No window has this id.
     Unknown,
     /// Another client is attached to the window.
+    Taken,
+}
+
+/// Why a move of panes between windows was refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MoveError {
+    /// The client is attached to no window.
+    NoWindow,
+    /// No pane was given, one twice, or one the window of the client does not hold.
+    NotOwned,
+    /// No window has this id.
+    Unknown,
+    /// A client is attached to the window to take.
     Taken,
 }
 
@@ -147,6 +160,63 @@ impl Registry {
             window.client = None;
             window.detached_at_ms = now_ms;
         }
+    }
+
+    /// Moves `panes` of the window of `client` into a new detached window of layout
+    /// `layout`, detached at `now_ms`. The window of the client stays attached, even
+    /// left empty. Nothing changes when refused.
+    pub fn split_off(
+        &mut self,
+        client: ClientId,
+        panes: &[ServerPaneId],
+        layout: String,
+        now_ms: u64,
+    ) -> Result<WindowId, MoveError> {
+        let source = self
+            .window_of(client)
+            .and_then(|id| self.windows.get_mut(&id))
+            .ok_or(MoveError::NoWindow)?;
+        let distinct: BTreeSet<_> = panes.iter().collect();
+        if panes.is_empty()
+            || distinct.len() != panes.len()
+            || !panes.iter().all(|pane| source.panes.contains(pane))
+        {
+            return Err(MoveError::NotOwned);
+        }
+        source.panes.retain(|pane| !distinct.contains(pane));
+        self.next_window += 1;
+        let id = WindowId(self.next_window);
+        self.windows.insert(
+            id,
+            Window {
+                uuid: Uuid::now_v7(),
+                panes: panes.to_vec(),
+                layout,
+                client: None,
+                detached_at_ms: now_ms,
+            },
+        );
+        Ok(id)
+    }
+
+    /// Adds the panes of the detached window `source` to the window of `client`, which
+    /// stays attached, and forgets `source`. Returns the panes moved.
+    pub fn merge(
+        &mut self,
+        source: WindowId,
+        client: ClientId,
+    ) -> Result<Vec<ServerPaneId>, MoveError> {
+        let target = self.window_of(client).ok_or(MoveError::NoWindow)?;
+        match self.windows.get(&source) {
+            None => return Err(MoveError::Unknown),
+            Some(window) if window.client.is_some() => return Err(MoveError::Taken),
+            Some(_) => {}
+        }
+        let panes = self.close(source);
+        if let Some(target) = self.windows.get_mut(&target) {
+            target.panes.extend_from_slice(&panes);
+        }
+        Ok(panes)
     }
 
     /// Adds `pane` to `window`. `false` when the window does not exist.

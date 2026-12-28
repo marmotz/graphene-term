@@ -132,6 +132,8 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
         TerminalMsg::PasteDialogMessage,
         TerminalMsg::PreviewMoreLines { count: 3 },
         TerminalMsg::ProgramCopied,
+        TerminalMsg::TabNotMoved,
+        TerminalMsg::TabLeftDetached,
         TerminalMsg::ProgramCopyRefused,
         TerminalMsg::Copied,
         TerminalMsg::ClipboardDialogTitle,

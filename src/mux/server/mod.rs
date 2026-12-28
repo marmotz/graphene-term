@@ -18,6 +18,7 @@
 
 mod control;
 mod handoff;
+mod moves;
 mod pty;
 mod registry;
 mod replays;
@@ -39,6 +40,7 @@ use uuid::Uuid;
 
 use self::control::{Relays, Role};
 use self::handoff::{Header, KeptState, PaneState, WindowState};
+use self::moves::Moving;
 use self::pty::{PanePty, pty_size};
 use self::registry::{ClientId, Registry, Window};
 use self::replays::Replays;
@@ -434,6 +436,8 @@ struct Server {
     replays: Replays,
     /// What the events told to `graphene ctl watch` are drawn from.
     watched: Watched,
+    /// The windows of panes being moved (see [`moves`]).
+    moving: Moving,
     next_client: u64,
     next_pane: u64,
     started: Instant,
@@ -463,6 +467,7 @@ impl Server {
             relays: Relays::default(),
             replays: Replays::default(),
             watched: Watched::default(),
+            moving: Moving::default(),
             next_client: 0,
             next_pane: 0,
             started: Instant::now(),
@@ -543,7 +548,8 @@ impl Server {
 
     fn run(mut self) -> io::Result<()> {
         loop {
-            self.tray.update(self.registry.detached_count());
+            let shown = self.detached_to_show(Instant::now());
+            self.tray.update(shown);
             if self.idle() {
                 // A window may have connected right before: serve it rather than leave
                 // it with a closed socket.
@@ -622,6 +628,7 @@ impl Server {
             .into_iter()
             .chain(self.relays.timeout(now))
             .chain(self.replays.timeout(now))
+            .chain(self.moving.timeout(now))
             .min()
             // Rounded up, not to wake right before the deadline.
             .map_or(-1, |wait| {
@@ -817,28 +824,8 @@ impl Server {
                         .get(window)
                         .map(|window| (window.uuid, window.panes.clone()))
                         .unwrap_or_default();
-                    // Each pane answers with the size its PTY holds, the size its
-                    // recorded output belongs to. A pane gone from the map, or whose
-                    // size cannot be read, answers with the default: an unknown size.
-                    let panes = panes
-                        .into_iter()
-                        .map(|pane| {
-                            let running = self.panes.get(&pane);
-                            let size = match running.map(|pane| pane.pty.size()) {
-                                Some(Ok(winsize)) => pty_size(winsize),
-                                Some(Err(error)) => {
-                                    log::debug!("cannot read the size of pane {}: {error}", pane.0);
-                                    PtySize::default()
-                                }
-                                None => PtySize::default(),
-                            };
-                            AttachedPane {
-                                pane,
-                                uuid: running.map(|pane| pane.uuid).unwrap_or_default(),
-                                size,
-                            }
-                        })
-                        .collect::<Vec<_>>();
+                    let panes = self.attached_panes(&panes);
+                    let moved: Vec<_> = panes.iter().map(|pane| pane.pane).collect();
                     self.send(
                         id,
                         &ServerMessage::Attached {
@@ -846,7 +833,7 @@ impl Server {
                             result: Ok(AttachedWindow { uuid, panes }),
                         },
                     );
-                    self.replay(id, window);
+                    self.replay(id, &moved);
                 }
                 Err(error) => {
                     log::warn!("cannot attach window {}: {error:?}", window.0);
@@ -950,6 +937,14 @@ impl Server {
                 self.command_done(id, request, result);
             }
             ClientMessage::Event(event) => self.window_event(id, event),
+            ClientMessage::MovePanes { panes, layout, to } => {
+                self.move_panes(id, &panes, layout, to);
+            }
+            ClientMessage::Merge { window } => self.merge(id, window),
+            ClientMessage::ListWindows => {
+                let windows = self.other_windows(id);
+                self.send(id, &ServerMessage::OtherWindows { windows });
+            }
             ClientMessage::Upgrade { exe } => self.upgrade(id, &exe),
         }
     }
@@ -1116,19 +1111,39 @@ impl Server {
         self.window_started(id, started);
     }
 
-    /// Sends the journal of each pane of `window` to `id`, which just attached. The
-    /// output that follows goes out after it, with no gap: both are queued in order.
-    fn replay(&mut self, id: ClientId, window: WindowId) {
-        let panes = self
-            .registry
-            .get(window)
-            .map(|window| window.panes.clone())
-            .unwrap_or_default();
+    /// What a window is told of each of `panes` it takes: the size its PTY holds, the
+    /// size its recorded output belongs to. A pane gone from the map, or whose size
+    /// cannot be read, answers with the default: an unknown size.
+    fn attached_panes(&self, panes: &[ServerPaneId]) -> Vec<AttachedPane> {
+        panes
+            .iter()
+            .map(|&pane| {
+                let running = self.panes.get(&pane);
+                let size = match running.map(|pane| pane.pty.size()) {
+                    Some(Ok(winsize)) => pty_size(winsize),
+                    Some(Err(error)) => {
+                        log::debug!("cannot read the size of pane {}: {error}", pane.0);
+                        PtySize::default()
+                    }
+                    None => PtySize::default(),
+                };
+                AttachedPane {
+                    pane,
+                    uuid: running.map(|pane| pane.uuid).unwrap_or_default(),
+                    size,
+                }
+            })
+            .collect()
+    }
+
+    /// Sends the journal of each of `panes` to `id`, which just took them. The output
+    /// that follows goes out after it, with no gap: both are queued in order.
+    fn replay(&mut self, id: ClientId, panes: &[ServerPaneId]) {
         let reads_kept = self
             .clients
             .get(&id)
             .is_some_and(|client| client.handoff_format >= KEEP_HANDOFF_FORMAT);
-        for pane in panes {
+        for &pane in panes {
             let kept: Vec<Segment> = self
                 .panes
                 .get(&pane)

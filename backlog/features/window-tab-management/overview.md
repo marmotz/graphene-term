@@ -1,6 +1,6 @@
 # Gestion des fenêtres et des onglets
 
-**Statut** : tâches créées, voir [technical.md](technical.md)
+**Statut** : terminé — voir [technical.md](technical.md)
 
 ## Contexte
 
@@ -36,13 +36,16 @@ Retrouver les gestes habituels d'un terminal ou d'un navigateur.
 
 - L'onglet garde ses programmes en marche.
 - Le glisser hors de la fenêtre crée une nouvelle fenêtre.
-- Vers une fenêtre existante : par la palette ou le menu de l'onglet. Pas de dépôt à la
-  souris sur la barre d'une autre fenêtre.
+- Vers une fenêtre existante : par la palette, le menu de l'onglet ou, sous X11, en lâchant
+  l'onglet sur sa barre d'onglets, entre les onglets visés (un trait montre où).
+- Sous X11, l'onglet sorti devient une fenêtre que le bureau déplace et ancre ; la lâcher
+  sur la barre d'origine annule. Wayland et macOS : la fenêtre s'ouvre au lâcher, sans dépôt
+  sur une autre fenêtre.
 - Les onglets tmux et le quick terminal sont exclus du déplacement.
 
 ### Rouvrir un onglet ou un panneau fermé
 
-- Action dans la palette, raccourci `Ctrl+Shift+U` (`Ctrl+Shift+Z` plie les blocs).
+- Action dans la palette, raccourci `Ctrl+Alt+U` (`Ctrl+Shift+U` est pris par la saisie Unicode d'IBus).
 - Couvre les onglets et les panneaux ; un panneau revient à sa place dans son onglet
   quand c'est possible.
 - Toute disparition est annulable : geste de fermeture, `exit`, `Ctrl+D`,

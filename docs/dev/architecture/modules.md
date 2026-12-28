@@ -100,6 +100,9 @@ src/
     key_hints.rs     badge and list of the next keys of the sequence or mode: their content
     key_state.rs     sequence being typed or active mode: where each key goes
     layouts.rs       opening a layout in new tabs, saving the window as one
+    moves.rs         a tab moved to another window: whether it can, what the source lets go of
+                     and how the target takes it
+    tab_drag.rs      a dragged window on X11: the tab bars published, the tab dropped on one
     notices.rs       desktop notifications of the panes, unseen counts, window badge
     overlays.rs      dialog, command palette and context menus
     rules.rs         automatic profile switching: reads the pane contexts, applies the rules
@@ -238,6 +241,8 @@ src/
                        (Upgrade, --resume)
       control.rs       connections of `graphene ctl`, targets resolved and actions relayed to the
                        windows, detached windows described from their layout
+      moves.rs         panes moved between windows: the other windows able to take them,
+                       MovePanes and Merge, windows of moved panes kept off the icon for a while
       replays.rs       actions on detached panes: queue, replay thread, one at a time
       watchers.rs      the `graphene ctl watch` connected: windows compared at each turn, events of
                        the windows and of the server told, slow readers given up
@@ -588,6 +593,8 @@ src/
   workspace/
     mod.rs           Workspace: tabs, panes by PaneId, active tab and pane, zoom, per-tab broadcast
                      set, title fallback, pane moves (pure)
+    closed.rs        closed tabs and panes of a window (`ClosedStack`, 10 entries, never on disk):
+                     what a closure records and where it comes back (pure)
     drop.rs          drop targets of a dragged pane: edge or center of a pane, tab, new tab,
                      highlight (pure)
     tmux.rs          tabs of the tmux windows: origin, rectangles from the cells of tmux, size of the

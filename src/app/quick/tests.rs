@@ -255,3 +255,10 @@ fn slide_moves_once_per_frame_and_always_ends() {
     assert_eq!(state.slide, None);
     assert_eq!(state.slide_step(end), SlideStep::Idle);
 }
+
+#[test]
+fn a_full_screen_window_is_neither_placed_nor_slid() {
+    assert_eq!(unless_fullscreen(Some(1), false), Some(1));
+    assert_eq!(unless_fullscreen(Some(1), true), None);
+    assert_eq!(unless_fullscreen(None::<u8>, false), None);
+}

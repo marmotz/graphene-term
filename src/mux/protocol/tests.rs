@@ -162,6 +162,20 @@ fn client_messages() -> Vec<ClientMessage> {
             target: Target::default(),
         }),
         ClientMessage::Event(finished()),
+        ClientMessage::MovePanes {
+            panes: vec![pane, ServerPaneId(8)],
+            layout: r#"{"version":1}"#.into(),
+            to: None,
+        },
+        ClientMessage::MovePanes {
+            panes: vec![pane],
+            layout: String::new(),
+            to: Some(WindowId(3)),
+        },
+        ClientMessage::Merge {
+            window: WindowId(4),
+        },
+        ClientMessage::ListWindows,
         ClientMessage::Upgrade {
             exe: PathBuf::from("/usr/bin/graphene"),
         },
@@ -185,6 +199,45 @@ fn finished() -> Event {
 fn server_messages() -> Vec<ServerMessage> {
     let pane = ServerPaneId(7);
     vec![
+        ServerMessage::Moved {
+            result: Ok(WindowId(4)),
+        },
+        ServerMessage::Moved {
+            result: Err("not your panes".into()),
+        },
+        ServerMessage::Offered {
+            window: DetachedWindow {
+                id: WindowId(4),
+                detached_at_ms: 12,
+                layout: r#"{"version":1}"#.into(),
+                panes: vec![pane],
+            },
+        },
+        ServerMessage::Merged {
+            window: WindowId(4),
+            result: Ok(AttachedWindow {
+                uuid: Uuid::from_u128(1),
+                panes: vec![AttachedPane {
+                    pane,
+                    uuid: Uuid::from_u128(2),
+                    size: PtySize::default(),
+                }],
+            }),
+        },
+        ServerMessage::Merged {
+            window: WindowId(4),
+            result: Err("no such window".into()),
+        },
+        ServerMessage::OtherWindows {
+            windows: vec![OtherWindow {
+                window: WindowId(2),
+                title: "~/src".into(),
+                tabs: 3,
+            }],
+        },
+        ServerMessage::OtherWindows {
+            windows: Vec::new(),
+        },
         ServerMessage::ControlEvent(finished()),
         ServerMessage::Watching {
             on: true,

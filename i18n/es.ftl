@@ -13,6 +13,16 @@ scroll-line-up = Subir una línea
 scroll-line-down = Bajar una línea
 move-tab-left = Mover la pestaña a la izquierda
 move-tab-right = Mover la pestaña a la derecha
+move-tab-to-new-window = Mover la pestaña a una ventana nueva
+move-tab-to-window = Mover la pestaña a una ventana…
+move-tab = Mover pestaña
+move-to-new-window = Ventana nueva
+move-to-other-window = { $title } ({ $tabs ->
+    [one] 1 pestaña
+   *[other] { $tabs } pestañas
+})
+move-tab-placeholder = Elige una ventana
+untitled-window = Ventana sin título
 scroll-to-top = Ir al principio
 scroll-to-bottom = Ir al final
 font-size-increase = Aumentar el tamaño de fuente
@@ -81,6 +91,9 @@ search-status-failure = Fallos
 
 ## Tabs and panes actions
 
+new-window = Ventana nueva
+toggle-fullscreen = Activar o desactivar la pantalla completa
+reopen-closed = Reabrir la pestaña o el panel cerrado
 new-tab = Nueva pestaña
 close-tab = Cerrar la pestaña
 close-pane = Cerrar el panel
@@ -554,6 +567,9 @@ secret-graphene = Graphene
 tab-entry = Pestaña { $tab }: { $title }
 pane-entry = Pestaña { $tab } > panel { $pane }: { $title }
 action-description = { $action ->
+    [new-window] Abre otra ventana, en la carpeta del panel activo.
+    [toggle-fullscreen] Hace que la ventana ocupe la pantalla, o le devuelve su tamaño.
+    [reopen-closed] Vuelve a abrir la última pestaña o panel cerrado, con shells nuevos.
     [new-tab] Abre una pestaña después de la última, con un shell nuevo.
     [close-tab] Cierra la pestaña y sus paneles, pidiendo confirmación si un programa se ejecuta.
     [rename-tab] Da a la pestaña un nombre propio en lugar de su título.
@@ -600,6 +616,8 @@ action-description = { $action ->
     [scroll-line-down] Baja una línea, en el bloque seleccionado o en el historial.
     [move-tab-left] Mueve la pestaña activa un puesto a la izquierda.
     [move-tab-right] Mueve la pestaña activa un puesto a la derecha.
+    [move-tab-to-new-window] Mueve la pestaña activa a su propia ventana, sin detener sus programas.
+    [move-tab-to-window] Mueve la pestaña activa a otra ventana, sin detener sus programas.
     [scroll-to-top] Va al principio del historial.
     [scroll-to-bottom] Vuelve al final del historial, en el prompt.
     [font-size-increase] Agranda el texto del panel.
@@ -668,6 +686,8 @@ tip-via-palette = Paleta
 ## Aviso en la esquina inferior derecha de los paneles
 paste-cleaned = Se han eliminado caracteres de control del texto pegado.
 program-copied = Un programa ha copiado texto en el portapapeles.
+tab-not-moved = No se ha podido mover la pestaña.
+tab-left-detached = No se ha podido abrir la pestaña en la otra ventana. Se conserva en una ventana separada.
 program-copy-refused = No se ha permitido a un programa escribir en el portapapeles.
 copied = El texto se ha copiado en el portapapeles.
 

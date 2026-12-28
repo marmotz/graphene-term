@@ -119,6 +119,9 @@ delle cifre.
 
 | Tasti           | Azione                     |
 |-----------------|----------------------------|
+| `Ctrl+Shift+N`  | [Nuova finestra](tabs-and-panes.md#finestre) |
+| `F11`           | [Schermo intero](tabs-and-panes.md#finestre), o ritorno |
+| `Ctrl+Alt+U`    | [Riapri la scheda o il riquadro chiuso](tabs-and-panes.md#riaprire-schede-e-riquadri-chiusi) |
 | `Ctrl+Shift+P`  | Tavolozza dei comandi      |
 | `Ctrl+Shift+S`  | [Snippet](snippets.md)     |
 | `Ctrl+,`        | Scheda delle impostazioni  |
@@ -154,6 +157,9 @@ Su macOS le scorciatoie con `Cmd` sostituiscono quelle con `Ctrl`: i tasti `Ctrl
 | `Cmd+]` / `Cmd+[` | Pannello successivo / precedente |
 | `Cmd+Shift+Enter` | Ingrandire il pannello a tutta la scheda, o tornare |
 | `Cmd+Alt+I` | Inviare l'input a tutti i pannelli della scheda, o smettere |
+| `Cmd+N` | Nuova finestra |
+| `Ctrl+Cmd+F` | Schermo intero, o ritorno |
+| `Cmd+Shift+T` | Riapri la scheda o il riquadro chiuso |
 | `Cmd+T` | Nuova scheda |
 | `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+Tab` / `Ctrl+Shift+Tab` | Scheda successiva / precedente |
 | `Cmd+1` ... `Cmd+9` | Andare alla scheda da 1 a 9 |
@@ -245,7 +251,7 @@ a (0), e svuotare il filtro restituisce i gruppi espansi prima. Oppure modifica
 [keybindings]
 "Ctrl+Alt+T" = "new_tab"        # adds a shortcut; Ctrl+Shift+T still works
 "Ctrl+Shift+W" = "none"         # removes a default shortcut
-"F11" = "toggle_zoom"
+"F12" = "toggle_zoom"
 ```
 
 - Ogni riga associa **una scorciatoia** a **un'azione**. Le tue righe si aggiungono a
@@ -422,6 +428,11 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `toggle_broadcast_all`                   | Trasmettere l'input a tutti i riquadri della scheda, o interrompere |
 | `equalise_panes`                         | Dare a tutti i riquadri della scheda la stessa dimensione (nessuna scorciatoia predefinita) |
 | `detach_pane`                            | Spostare il riquadro in una nuova scheda (nessuna scorciatoia predefinita) |
+| `move_tab_to_new_window`                 | Spostare la scheda in una nuova finestra (nessuna scorciatoia predefinita) |
+| `move_tab_to_window`                     | Spostare la scheda in un'altra finestra (nessuna scorciatoia predefinita) |
+| `new_window`                             | Aprire un'altra finestra nella cartella del riquadro attivo |
+| `toggle_fullscreen`                      | Occupare lo schermo con la finestra, o tornare    |
+| `reopen_closed`                          | Riaprire l'ultima scheda o riquadro chiuso |
 | `new_tab`, `close_tab`                   | Aprire / chiudere una scheda                      |
 | `rename_tab`                             | Rinominare la scheda (nessuna scorciatoia predefinita) |
 | `next_tab`, `previous_tab`               | Scorrere le schede                                |

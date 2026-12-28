@@ -12,6 +12,16 @@ scroll-line-up = Remonter d'une ligne
 scroll-line-down = Descendre d'une ligne
 move-tab-left = Déplacer l'onglet à gauche
 move-tab-right = Déplacer l'onglet à droite
+move-tab-to-new-window = Déplacer l'onglet vers une nouvelle fenêtre
+move-tab-to-window = Déplacer l'onglet vers une fenêtre…
+move-tab = Déplacer l'onglet
+move-to-new-window = Nouvelle fenêtre
+move-to-other-window = { $title } ({ $tabs ->
+    [one] 1 onglet
+   *[other] { $tabs } onglets
+})
+move-tab-placeholder = Choisissez une fenêtre
+untitled-window = Fenêtre sans titre
 scroll-to-top = Aller tout en haut
 scroll-to-bottom = Aller tout en bas
 font-size-increase = Agrandir la police
@@ -80,6 +90,9 @@ search-status-failure = Échecs
 
 ## Tabs and panes actions
 
+new-window = Nouvelle fenêtre
+toggle-fullscreen = Basculer en plein écran
+reopen-closed = Rouvrir l'onglet ou le panneau fermé
 new-tab = Nouvel onglet
 close-tab = Fermer l'onglet
 close-pane = Fermer le panneau
@@ -554,6 +567,9 @@ secret-graphene = Graphene
 tab-entry = Onglet { $tab } : { $title }
 pane-entry = Onglet { $tab } > panneau { $pane } : { $title }
 action-description = { $action ->
+    [new-window] Ouvre une autre fenêtre, dans le dossier du panneau actif.
+    [toggle-fullscreen] Fait remplir l'écran à la fenêtre, ou lui rend sa taille.
+    [reopen-closed] Rouvre le dernier onglet ou panneau fermé, avec des shells neufs.
     [new-tab] Ouvre un onglet après le dernier, avec un nouveau shell.
     [close-tab] Ferme l'onglet et ses panneaux, après confirmation si un programme tourne.
     [rename-tab] Donne à l'onglet un nom à vous à la place de son titre.
@@ -600,6 +616,8 @@ action-description = { $action ->
     [scroll-line-down] Descend d'une ligne, dans le bloc sélectionné ou l'historique.
     [move-tab-left] Déplace l'onglet actif d'un cran vers la gauche.
     [move-tab-right] Déplace l'onglet actif d'un cran vers la droite.
+    [move-tab-to-new-window] Déplace l'onglet actif vers sa propre fenêtre, ses programmes continuant de tourner.
+    [move-tab-to-window] Déplace l'onglet actif vers une autre fenêtre, ses programmes continuant de tourner.
     [scroll-to-top] Va tout en haut de l'historique.
     [scroll-to-bottom] Revient en bas de l'historique, à l'invite.
     [font-size-increase] Agrandit le texte du panneau.
@@ -668,6 +686,8 @@ tip-via-palette = Palette
 ## Encart en bas à droite des panneaux
 paste-cleaned = Des caractères de contrôle ont été retirés du texte collé.
 program-copied = Un programme a copié du texte dans le presse-papiers.
+tab-not-moved = L'onglet n'a pas pu être déplacé.
+tab-left-detached = L'onglet n'a pas pu s'ouvrir dans l'autre fenêtre. Il est gardé dans une fenêtre détachée.
 program-copy-refused = Un programme n'a pas été autorisé à écrire dans le presse-papiers.
 copied = Le texte a été copié dans le presse-papiers.
 

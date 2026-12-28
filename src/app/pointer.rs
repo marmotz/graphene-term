@@ -3,7 +3,7 @@
 use std::time::Instant;
 
 use alacritty_terminal::index::Point;
-use winit::dpi::PhysicalPosition;
+use winit::dpi::{PhysicalPosition, PhysicalSize};
 use winit::event::{ElementState, MouseButton, MouseScrollDelta};
 use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::ModifiersState;
@@ -37,7 +37,7 @@ impl Session {
         };
         match state {
             ElementState::Pressed => self.mouse_press(button, event_loop),
-            ElementState::Released => self.mouse_release(button),
+            ElementState::Released => self.mouse_release(button, event_loop),
         }
     }
 
@@ -479,12 +479,12 @@ impl Session {
         });
     }
 
-    pub(super) fn mouse_release(&mut self, button: mouse::Button) {
+    pub(super) fn mouse_release(&mut self, button: mouse::Button, event_loop: &ActiveEventLoop) {
         let link_press = match button {
             mouse::Button::Left => self.link_press.take(),
             _ => None,
         };
-        self.release_gesture(button);
+        self.release_gesture(button, event_loop);
         if let Some(press) = link_press {
             self.release_link(press);
         }
@@ -492,7 +492,7 @@ impl Session {
         self.update_pointer();
     }
 
-    pub(super) fn release_gesture(&mut self, button: mouse::Button) {
+    pub(super) fn release_gesture(&mut self, button: mouse::Button, event_loop: &ActiveEventLoop) {
         if button == mouse::Button::Left
             && let Some(Drag::BroadcastClick { pane, press, .. }) = self.drag
         {
@@ -518,10 +518,7 @@ impl Session {
             && let Some(Drag::Tab { index, grab_offset }) = self.drag
         {
             self.drag = None;
-            let mut bar = self.tab_bar();
-            let (x, y) = self.mouse_pixel();
-            let to = bar.dragged(index, bar.along(x, y) - grab_offset);
-            self.workspace.move_tab(index, to);
+            self.drop_tab(index, grab_offset, event_loop);
             self.window.request_redraw();
             self.update_pointer();
             return;
@@ -544,7 +541,67 @@ impl Session {
         }
     }
 
-    pub(super) fn cursor_moved(&mut self, position: PhysicalPosition<f64>) {
+    /// Releases the dragged tab `index`: out of the window it gets a window of its own,
+    /// when it can leave this one, else it takes its slot in the bar.
+    fn drop_tab(&mut self, index: usize, grab_offset: f32, event_loop: &ActiveEventLoop) {
+        if self.leaves_on_release(index) {
+            self.move_tab_away(index, None, None, event_loop);
+            return;
+        }
+        let mut bar = self.tab_bar();
+        let (x, y) = self.mouse_pixel();
+        let to = bar.dragged(index, bar.along(x, y) - grab_offset);
+        self.workspace.move_tab(index, to);
+    }
+
+    /// Whether releasing the dragged tab `index` here gives it a window of its own.
+    fn leaves_on_release(&mut self, index: usize) -> bool {
+        outside_window(self.mouse_position, self.window.inner_size())
+            && self.workspace.tabs().len() > 1
+            && self.tab_can_leave(index)
+    }
+
+    /// Once the dragged tab `index` is out of the window, lets the window manager drag
+    /// a window: this one for its only tab, else the new one the tab leaves for. `false`
+    /// when the drag goes on, which is always the case outside X11.
+    #[cfg(target_os = "linux")]
+    fn hand_drag_to_window_manager(&mut self, index: usize, event_loop: &ActiveEventLoop) -> bool {
+        use crate::platform::x11_window::{release_pointer, window_id};
+        if self.quick
+            || !outside_window(self.mouse_position, self.window.inner_size())
+            || !matches!(window_id(&self.window), Ok(Some(_)))
+        {
+            return false;
+        }
+        if self.workspace.tabs().len() == 1 {
+            self.drag = None;
+            if let Err(error) = self.window.drag_window() {
+                log::warn!("cannot drag the window: {error}");
+            }
+            self.watch_window_drag();
+            return true;
+        }
+        if !self.tab_can_leave(index) {
+            return false;
+        }
+        self.drag = None;
+        if let Err(error) = release_pointer(&self.window) {
+            log::warn!("cannot hand the dragged tab over: {error:#}");
+        }
+        let size = self.window.inner_size();
+        self.move_tab_away(index, None, Some((size.width, size.height)), event_loop);
+        true
+    }
+
+    pub(super) fn cursor_moved(
+        &mut self,
+        position: PhysicalPosition<f64>,
+        #[cfg_attr(
+            not(target_os = "linux"),
+            expect(unused_variables, reason = "only X11 hands a dragged tab over")
+        )]
+        event_loop: &ActiveEventLoop,
+    ) {
         self.mouse_position = position;
         let menu_layout = self.menu_layout();
         if let (Some(Overlay::Menu(menu)), Some(layout)) = (&mut self.overlay, menu_layout) {
@@ -565,6 +622,14 @@ impl Session {
         self.update_pointer();
         if matches!(self.drag, Some(Drag::Pane { .. })) {
             self.pane_drag_moved();
+            return;
+        }
+        #[cfg(target_os = "linux")]
+        if let Some(Drag::Tab { index, .. }) = self.drag
+            && self.hand_drag_to_window_manager(index, event_loop)
+        {
+            self.update_pointer();
+            self.window.request_redraw();
             return;
         }
         if matches!(self.drag, Some(Drag::Tab { .. })) {
@@ -705,6 +770,15 @@ impl Session {
         self.update_hover(false);
         self.update_pointer();
     }
+}
+
+/// Whether `position`, relative to the window surface, is out of it. While a button is
+/// held, the pointer is still reported there, with negative or too large coordinates.
+fn outside_window(position: PhysicalPosition<f64>, size: PhysicalSize<u32>) -> bool {
+    position.x < 0.0
+        || position.y < 0.0
+        || position.x >= f64::from(size.width)
+        || position.y >= f64::from(size.height)
 }
 
 /// Whether the wheel changes the font size of the pane under the mouse instead of going

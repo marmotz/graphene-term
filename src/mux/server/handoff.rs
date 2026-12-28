@@ -18,12 +18,12 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 /// Newest format this binary writes; it reads every format from 1 to this one.
-pub const FORMAT: u32 = 3;
+pub const FORMAT: u32 = 4;
 
 /// The first bytes of a handed over state.
 const MAGIC: [u8; 8] = *b"GRPHMUXH";
 
-/// The header written and read by formats 1 to 3, with the descriptors as numbers valid in
+/// The header written and read by formats 1 to 4, with the descriptors as numbers valid in
 /// the process across `execve`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Header {
@@ -135,8 +135,9 @@ pub fn read(input: &mut impl Read) -> io::Result<State> {
     input.read_exact(&mut format)?;
     match u32::from_le_bytes(format) {
         // Format 1 has no segment: its panes read with none. Formats 1 and 2 have no
-        // UUID: their windows and panes get new ones.
-        1..=3 => read_panes(input),
+        // UUID: their windows and panes get new ones. Format 4 writes what format 3
+        // does: it tells that both sides know how to move panes between windows.
+        1..=4 => read_panes(input),
         format => Err(invalid(&format!("unknown handover format {format}"))),
     }
 }

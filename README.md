@@ -67,6 +67,15 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **Tabs and split panes**, drag panes to rearrange them, zoom a pane, type in several
   panes at once: [tabs and panes](docs/en/tabs-and-panes.md),
   [broadcast](docs/en/tabs-and-panes.md#broadcast).
+- **New window** from a shortcut or the command palette, in the folder of the active pane:
+  [windows](docs/en/tabs-and-panes.md#windows).
+- **Move a tab to another window**, or to a new one, from its menu or the command palette, or
+  drag it out of the window, its programs running on: [windows](docs/en/tabs-and-panes.md#windows).
+- **Full screen** with `F11` (`Ctrl+Cmd+F` on macOS) or the command palette:
+  [windows](docs/en/tabs-and-panes.md#windows).
+- **Reopen closed tabs and panes** with `Ctrl+Alt+U` (`Cmd+Shift+T` on macOS), layout,
+  directories and name included, with new shells:
+  [reopening](docs/en/tabs-and-panes.md#reopening-closed-tabs-and-panes).
 - **Profiles**: named sets of command, directory, environment, theme, colors and font for a pane, with a
   default one: [profiles](docs/en/profiles-and-layouts.md). They and their rules are
   [edited in the settings](docs/en/profiles-and-layouts.md#editing-in-the-settings).

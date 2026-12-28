@@ -3,6 +3,7 @@
 //! The workspace is generic over the pane type so its bookkeeping (which tab holds
 //! which pane, which is active, zoom) is tested without spawning shells.
 
+pub mod closed;
 pub mod drop;
 pub mod tmux;
 pub mod tree;
@@ -1091,20 +1092,24 @@ impl<P: TitleSource + FontOffsetSource + ProfileSource> Workspace<P> {
             .tabs
             .iter()
             .filter(|tab| !tab.is_tmux())
-            .map(|tab| TabSnapshot {
-                id: tab.id,
-                title: tab.custom_title.clone(),
-                tree: self.node_snapshot(&tab.tree),
-                active: tab
-                    .tree
-                    .leaves()
-                    .iter()
-                    .position(|&id| id == tab.active)
-                    .unwrap_or(0),
-                zoomed: tab.zoomed,
-            })
+            .map(|tab| self.tab_snapshot(tab))
             .collect();
         (tabs, active)
+    }
+
+    fn tab_snapshot(&self, tab: &Tab) -> TabSnapshot {
+        TabSnapshot {
+            id: tab.id,
+            title: tab.custom_title.clone(),
+            tree: self.node_snapshot(&tab.tree),
+            active: tab
+                .tree
+                .leaves()
+                .iter()
+                .position(|&id| id == tab.active)
+                .unwrap_or(0),
+            zoomed: tab.zoomed,
+        }
     }
 
     fn node_snapshot(&self, node: &Node) -> NodeSnapshot {

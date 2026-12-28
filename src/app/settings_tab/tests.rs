@@ -11,8 +11,9 @@ const SHIFT: ModifiersState = ModifiersState::SHIFT;
 const ALT: ModifiersState = ModifiersState::ALT;
 const SUPER: ModifiersState = ModifiersState::SUPER;
 
-const TAB_ACTIONS: [Action; 8] = [
+const TAB_ACTIONS: [Action; 10] = [
     Action::NewTab,
+    Action::NewWindow,
     Action::CloseTab,
     Action::NextTab,
     Action::PreviousTab,
@@ -20,6 +21,7 @@ const TAB_ACTIONS: [Action; 8] = [
     Action::MoveTabLeft,
     Action::MoveTabRight,
     Action::CommandPalette,
+    Action::ReopenClosed,
 ];
 
 #[test]
@@ -31,6 +33,7 @@ fn quitting_shortcuts_reach_the_window_unless_a_shortcut_is_captured() {
         Action::ShowShortcuts,
         Action::ShowWelcome,
         Action::Changelog,
+        Action::ToggleFullscreen,
     ] {
         for field_edit in [false, true] {
             assert_eq!(
@@ -137,7 +140,12 @@ fn going_to_a_missing_tab_stays_in_the_settings() {
 
 #[test]
 fn moving_a_tab_does_nothing_from_the_settings() {
-    for action in [Action::MoveTabLeft, Action::MoveTabRight] {
+    for action in [
+        Action::MoveTabLeft,
+        Action::MoveTabRight,
+        Action::MoveTabToNewWindow,
+        Action::MoveTabToWindow,
+    ] {
         assert_eq!(settings_effect(action, 3), SettingsEffect::Nothing);
     }
 }
@@ -146,6 +154,8 @@ fn moving_a_tab_does_nothing_from_the_settings() {
 fn window_actions_run_and_terminal_actions_leave_first() {
     for action in [
         Action::NewTab,
+        Action::NewWindow,
+        Action::ToggleFullscreen,
         Action::CommandPalette,
         Action::Quit,
         Action::QuitQuickTerminal,
@@ -157,7 +167,12 @@ fn window_actions_run_and_terminal_actions_leave_first() {
     ] {
         assert_eq!(settings_effect(action, 1), SettingsEffect::Run);
     }
-    for action in [Action::Paste, Action::SplitRight, Action::ClosePane] {
+    for action in [
+        Action::Paste,
+        Action::SplitRight,
+        Action::ClosePane,
+        Action::ReopenClosed,
+    ] {
         assert_eq!(settings_effect(action, 1), SettingsEffect::LeaveAndRun);
     }
 }
@@ -173,6 +188,7 @@ fn a_palette_entry_that_acts_on_the_terminal_leaves_the_settings() {
         Command::Snippet(0),
         Command::Bookmark(pane, BlockId(0)),
         Command::Startup(StartupChoice::EmptyWindow),
+        Command::MoveTab(crate::mux::protocol::WindowId(1)),
     ] {
         assert!(leaves_settings(&command), "{command:?}");
     }

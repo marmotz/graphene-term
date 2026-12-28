@@ -1578,3 +1578,12 @@ macOS builds as the second proportional font, and its license shipped in the mac
 A system font (Menlo) was rejected: its coverage cannot be tested outside a Mac. The
 renderer (palette, menus, tips, key help) keeps the system fonts, which cosmic-text falls
 back through; a test of the macOS CI checks them.
+
+## Moving tabs between windows: through the server
+
+The server owns the PTYs, so a window that gives panes away asks it to (`MovePanes`, see
+[multiplexing](architecture/multiplexing.md#moving-panes-between-windows)). The panes
+first become a detached window: a failure after that leaves them recoverable, and a new
+window takes them with `--attach` as any other. A direct dialogue between windows was
+rejected (a second IPC channel), and so was an internal `graphene ctl` (subject to the
+remote control settings).

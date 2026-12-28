@@ -13,6 +13,16 @@ scroll-line-up = Eine Zeile nach oben blättern
 scroll-line-down = Eine Zeile nach unten blättern
 move-tab-left = Tab nach links verschieben
 move-tab-right = Tab nach rechts verschieben
+move-tab-to-new-window = Tab in ein neues Fenster verschieben
+move-tab-to-window = Tab in ein Fenster verschieben…
+move-tab = Tab verschieben
+move-to-new-window = Neues Fenster
+move-to-other-window = { $title } ({ $tabs ->
+    [one] 1 Tab
+   *[other] { $tabs } Tabs
+})
+move-tab-placeholder = Fenster auswählen
+untitled-window = Fenster ohne Titel
 scroll-to-top = Zum Anfang springen
 scroll-to-bottom = Zum Ende springen
 font-size-increase = Schrift vergrößern
@@ -81,6 +91,9 @@ search-status-failure = Fehlschläge
 
 ## Tabs and panes actions
 
+new-window = Neues Fenster
+toggle-fullscreen = Vollbild umschalten
+reopen-closed = Geschlossenen Tab oder Bereich wieder öffnen
 new-tab = Neuer Tab
 close-tab = Tab schließen
 close-pane = Bereich schließen
@@ -554,6 +567,9 @@ secret-graphene = Graphene
 tab-entry = Tab { $tab }: { $title }
 pane-entry = Tab { $tab } > Bereich { $pane }: { $title }
 action-description = { $action ->
+    [new-window] Öffnet ein weiteres Fenster im Ordner des aktiven Bereichs.
+    [toggle-fullscreen] Lässt das Fenster den Bildschirm füllen oder gibt ihm seine Größe zurück.
+    [reopen-closed] Öffnet den zuletzt geschlossenen Tab oder Bereich wieder, mit neuen Shells.
     [new-tab] Öffnet einen Tab nach dem letzten, mit einer neuen Shell.
     [close-tab] Schließt den Tab und seine Bereiche, mit Rückfrage, wenn ein Programm läuft.
     [rename-tab] Gibt dem Tab einen eigenen Namen statt seines Titels.
@@ -600,6 +616,8 @@ action-description = { $action ->
     [scroll-line-down] Blättert eine Zeile nach unten, im gewählten Block oder im Verlauf.
     [move-tab-left] Verschiebt den aktiven Tab um eine Stelle nach links.
     [move-tab-right] Verschiebt den aktiven Tab um eine Stelle nach rechts.
+    [move-tab-to-new-window] Verschiebt den aktiven Tab in ein eigenes Fenster, seine Programme laufen weiter.
+    [move-tab-to-window] Verschiebt den aktiven Tab in ein anderes Fenster, seine Programme laufen weiter.
     [scroll-to-top] Springt an den Anfang des Verlaufs.
     [scroll-to-bottom] Springt zurück ans Ende des Verlaufs, zur Eingabeaufforderung.
     [font-size-increase] Vergrößert den Text des Bereichs.
@@ -668,6 +686,8 @@ tip-via-palette = Palette
 ## Hinweis unten rechts in den Bereichen
 paste-cleaned = Steuerzeichen wurden aus dem eingefügten Text entfernt.
 program-copied = Ein Programm hat Text in die Zwischenablage kopiert.
+tab-not-moved = Der Tab konnte nicht verschoben werden.
+tab-left-detached = Der Tab konnte im anderen Fenster nicht geöffnet werden. Er bleibt in einem abgetrennten Fenster erhalten.
 program-copy-refused = Ein Programm durfte nicht in die Zwischenablage schreiben.
 copied = Der Text wurde in die Zwischenablage kopiert.
 

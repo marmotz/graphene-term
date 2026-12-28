@@ -125,6 +125,9 @@ beim nächsten Mal mit einem einzigen neuen Tab zurück, mit seiner Shell in Ihr
 Home-Verzeichnis. Die Bestätigung, wenn noch ein Programm läuft, ist dieselbe wie bei
 einem gewöhnlichen Fenster.
 
+Im [Vollbild](tabs-and-panes.md#fenster) bleibt das Quick terminal so, wenn Sie es ausblenden
+und wieder anzeigen, und gleitet nicht.
+
 ## Das Quick terminal beenden
 
 Um den Prozess des Quick terminal selbst zu beenden, ohne auf das Ende Ihrer Sitzung zu

@@ -12,7 +12,7 @@ Nouvelles variantes de `Action` (`src/input/keybindings.rs`, table `DEFAULTS` li
 |---|---|---|
 | `new_window` | `Ctrl+Shift+N` | `Super+N` |
 | `toggle_fullscreen` | `F11` | `Ctrl+Super+F` |
-| `reopen_closed` | `Ctrl+Shift+U` | `Super+Shift+T` |
+| `reopen_closed` | `Ctrl+Alt+U` | `Super+Shift+T` |
 | `move_tab_to_new_window` | aucun | aucun |
 | `move_tab_to_window` | aucun | aucun |
 
@@ -165,7 +165,7 @@ les notifications non vues et l'attente de `-E` sont perdues.
 
 ## À vérifier à la main
 
-- `Ctrl+Shift+U` avec IBus actif : la combinaison peut être prise par la saisie Unicode.
+- `Ctrl+Shift+U` était prévu au départ : IBus le prend pour la saisie Unicode, d'où `Ctrl+Alt+U`.
   Si Graphene ne la reçoit pas, choisir un autre raccourci avant de livrer.
 - Relâchement hors de la fenêtre sous Wayland et X11 : les coordonnées doivent arriver.
   Sinon, le détachement au glisser est retiré sur la plateforme concernée.

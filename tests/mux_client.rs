@@ -882,3 +882,90 @@ fn a_real_tmux_is_taken_back_after_the_window_crashed() {
     assert!(eventually(|| clients() == 0));
     assert!(tmux.run(&["list-sessions"]).starts_with("work:"));
 }
+
+/// Takes the other window of `shell`, waiting until the server lists it.
+fn listed(shell: &RemoteShell) -> (u64, String, usize) {
+    let mut windows = Vec::new();
+    assert!(eventually(|| {
+        windows = shell.other_windows().unwrap();
+        !windows.is_empty()
+    }));
+    assert_eq!(windows.len(), 1, "{windows:?}");
+    windows.remove(0)
+}
+
+#[test]
+fn a_pane_moved_to_another_window_is_replayed_there_and_goes_on() {
+    let root = Root::new();
+    let file = root.0.join("pid");
+    let script = format!(
+        "echo $$ > {}; echo before-move; while read l; do echo \"got:$l\"; done",
+        file.display()
+    );
+    let source = root.start(&["sh", "-c", &script]);
+    let program = pid(&file);
+    assert!(eventually(|| source.screen().contains("before-move")));
+
+    let target = root.start(&["sh", "-c", "exec sleep 30"]);
+    target.set_layout("target");
+    assert!(source.can_move());
+    let offers = target.take_offers();
+    let (window, title, tabs) = listed(&source);
+    assert_eq!(Some(window), target.window());
+    assert_eq!((title.as_str(), tabs), ("target", 1));
+
+    let moved = source.move_away(Some(window), "moved").unwrap();
+    let (offered, pane) = offers.recv_timeout(TIMEOUT).unwrap();
+    assert_eq!(offered, moved);
+    // The source may close without stopping the program it gave away.
+    source.close_window();
+    drop(source);
+
+    let merged = target.merge(offered, pane).unwrap();
+    assert_eq!(merged.window(), target.window());
+    assert!(eventually(|| merged.screen().contains("before-move")));
+    merged.write(b"after\n");
+    assert!(eventually(|| merged.screen().contains("got:after")));
+    assert!(alive(program));
+}
+
+#[test]
+fn a_window_that_cannot_take_the_offered_panes_keeps_its_own() {
+    let root = Root::new();
+    let file = root.0.join("pid");
+    let source = root.start(&["sh", "-c", &waiting(&file)]);
+    let program = pid(&file);
+    let target = root.start(&["sh", "-c", "read l; echo \"got:$l\"; exec sleep 30"]);
+    target.set_layout("target");
+    let offers = target.take_offers();
+    let (window, ..) = listed(&source);
+
+    let moved = source.move_away(Some(window), "moved").unwrap();
+    let (offered, pane) = offers.recv_timeout(TIMEOUT).unwrap();
+    // Another window took it first.
+    let taker = RemoteShell::attach(&root.dir(), &root.launcher(), moved).unwrap();
+    let error = target.merge(offered, pane).err().unwrap();
+    assert!(error.contains("attached"), "{error}");
+
+    target.write(b"still\n");
+    assert!(eventually(|| target.screen().contains("got:still")));
+    assert!(alive(program));
+    drop(taker);
+}
+
+#[test]
+fn a_move_to_a_window_that_cannot_take_panes_moves_nothing() {
+    let root = Root::new();
+    let file = root.0.join("pid");
+    let source = root.start(&["sh", "-c", &waiting(&file)]);
+    pid(&file);
+    let own = source.window();
+    assert!(source.move_away(own, "moved").is_err());
+    assert!(source.move_away(Some(999), "moved").is_err());
+    assert_eq!(source.window(), own);
+    // The pane is still the window's: it can be moved to a new one.
+    let moved = source.move_away(None, "moved").unwrap();
+    assert_ne!(Some(moved), own);
+    let taken = RemoteShell::attach(&root.dir(), &root.launcher(), moved).unwrap();
+    assert_eq!(taken.window(), Some(moved));
+}

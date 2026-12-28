@@ -1,6 +1,9 @@
 use std::path::PathBuf;
 
-use graphene::{ControlLaunch, CtlInvocation, GridSize, Program, RestartOutcome, cli_output};
+use graphene::{
+    ControlLaunch, CtlInvocation, GridSize, LaunchOptions, NewWindow, Program, RestartOutcome,
+    cli_output,
+};
 
 fn main() -> anyhow::Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
@@ -76,11 +79,13 @@ fn dispatch(command: Command) -> anyhow::Result<()> {
             attach,
             layout,
             control,
+            new_window,
+            follow_pointer,
         } => {
             graphene::start_perf_clock();
             env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn"))
                 .init();
-            graphene::run(
+            graphene::run(LaunchOptions {
                 program,
                 grid,
                 no_restore,
@@ -88,7 +93,9 @@ fn dispatch(command: Command) -> anyhow::Result<()> {
                 attach,
                 layout,
                 control,
-            )
+                new_window,
+                follow_pointer,
+            })
         }
     }
 }
@@ -107,6 +114,8 @@ fn restart_next(result: Result<RestartOutcome, String>) -> Result<Option<Command
             attach: None,
             layout: None,
             control: None,
+            new_window: None,
+            follow_pointer: None,
         })),
     }
 }
@@ -164,7 +173,10 @@ enum Command {
     /// nothing opens when it is gone or already taken back. `layout` (`--layout <name>`)
     /// is the layout the window opens, instead of what `window.startup` says. `control`
     /// (`--control-token <id>` and `--control-start <json>`, internal, left out of the
-    /// help) is what the `graphene ctl` that started this window asked.
+    /// help) is what the `graphene ctl` that started this window asked. `new_window`
+    /// (`--new-window`, with `--cwd <folder>`, internal, left out of the help) is a
+    /// window asked from another one. `follow_pointer` (`--follow-pointer <size>`,
+    /// internal) sizes the window of a dragged tab, which the cursor takes.
     Run {
         program: Option<Program>,
         grid: GridSize,
@@ -173,6 +185,8 @@ enum Command {
         attach: Option<u64>,
         layout: Option<String>,
         control: Option<ControlLaunch>,
+        new_window: Option<NewWindow>,
+        follow_pointer: Option<(u32, u32)>,
     },
 }
 
@@ -228,14 +242,16 @@ const FLAGS: [&str; 9] = [
 ];
 
 /// Internal options without a value, left out of the help.
-const HIDDEN: [&str; 2] = ["--mux", "--show"];
+const HIDDEN: [&str; 3] = ["--mux", "--show", "--new-window"];
 
 /// Options followed by a value, checked by `count` and `value`.
 const VALUED: [&str; 4] = ["--columns", "--lines", "--restore-session", "--layout"];
 
 /// Internal options followed by a value, left out of the help.
-const HIDDEN_VALUED: [&str; 4] = [
+const HIDDEN_VALUED: [&str; 6] = [
     "--attach",
+    "--follow-pointer",
+    "--cwd",
     "--resume",
     ControlLaunch::TOKEN_OPTION,
     ControlLaunch::START_OPTION,
@@ -329,6 +345,8 @@ fn command(args: &[String]) -> Result<Command, String> {
             attach: window(options)?,
             layout,
             control: control(options)?,
+            new_window: new_window(options)?,
+            follow_pointer: follow_pointer(options)?,
         }
     })
 }
@@ -372,6 +390,17 @@ fn window(options: &[String]) -> Result<Option<u64>, String> {
     }
 }
 
+/// The size given to `--follow-pointer`, as `<width>x<height>` pixels.
+fn follow_pointer(options: &[String]) -> Result<Option<(u32, u32)>, String> {
+    let Some(size) = value(options, "--follow-pointer")? else {
+        return Ok(None);
+    };
+    size.split_once('x')
+        .and_then(|(width, height)| Some((width.parse().ok()?, height.parse().ok()?)))
+        .map(Some)
+        .ok_or_else(|| "--follow-pointer requires a size".to_owned())
+}
+
 /// What the `graphene ctl` that started this window asked, given to `--control-token` and
 /// `--control-start`.
 fn control(options: &[String]) -> Result<Option<ControlLaunch>, String> {
@@ -382,6 +411,20 @@ fn control(options: &[String]) -> Result<Option<ControlLaunch>, String> {
     value(ControlLaunch::TOKEN_OPTION)
         .map(|token| ControlLaunch::parse(token, value(ControlLaunch::START_OPTION)))
         .transpose()
+}
+
+/// `--new-window` and the folder given to it by `--cwd`.
+fn new_window(options: &[String]) -> Result<Option<NewWindow>, String> {
+    let asked = options.iter().any(|arg| arg == "--new-window");
+    let cwd = match options.iter().position(|arg| arg == "--cwd") {
+        None => None,
+        Some(_) if !asked => return Err("--cwd requires --new-window".to_owned()),
+        Some(index) => match options.get(index + 1) {
+            Some(folder) if !folder.starts_with('-') => Some(PathBuf::from(folder)),
+            _ => return Err("--cwd requires a folder".to_owned()),
+        },
+    };
+    Ok(asked.then_some(NewWindow { cwd }))
 }
 
 /// The descriptor given to `--resume`, as the next argument.

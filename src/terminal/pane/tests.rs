@@ -391,3 +391,14 @@ fn hold_armed_shows_the_message_once_for_child_exit_then_exit() {
     assert_eq!(hold.program_ended(), HoldStep::Nothing);
     assert_eq!(hold, Hold::Waiting);
 }
+
+#[test]
+fn the_last_directory_read_stands_for_a_shell_that_ended() {
+    let last = RefCell::default();
+    assert_eq!(remember_dir(&last, None), None);
+    let dir = Some(PathBuf::from("/work"));
+    assert_eq!(remember_dir(&last, dir.clone()), dir);
+    assert_eq!(remember_dir(&last, None), dir);
+    let other = Some(PathBuf::from("/tmp"));
+    assert_eq!(remember_dir(&last, other.clone()), other);
+}

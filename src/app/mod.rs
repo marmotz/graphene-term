@@ -14,7 +14,7 @@ mod quick;
 mod refresh;
 mod restart;
 mod terminal_events;
-pub use self::application::{GridSize, Program, run, run_quick};
+pub use self::application::{GridSize, LaunchOptions, NewWindow, Program, run, run_quick};
 
 mod copy_paste;
 mod effects;
@@ -28,6 +28,7 @@ mod key_hints;
 mod key_state;
 mod keyboard;
 mod layouts;
+mod moves;
 mod overlays;
 mod pane_drag;
 mod pointer;
@@ -35,6 +36,8 @@ mod redraw;
 mod rules;
 mod settings_tab;
 mod ssh;
+#[cfg(target_os = "linux")]
+mod tab_drag;
 mod tips;
 mod tmux;
 mod tmux_actions;
@@ -45,7 +48,6 @@ use std::time::{Duration, Instant};
 
 use alacritty_terminal::index::Point;
 use alacritty_terminal::term::Config as TermConfig;
-use winit::dpi::LogicalSize;
 use winit::dpi::PhysicalPosition;
 use winit::event_loop::EventLoopProxy;
 use winit::keyboard::ModifiersState;
@@ -83,6 +85,7 @@ use crate::search::selection::ClickTracker;
 use crate::settings::SettingsTab;
 use crate::snippets::Snippet;
 use crate::snippets::fill::SnippetFill;
+use crate::state::window_state::WindowState;
 use crate::terminal::appearance::Appearances;
 use crate::terminal::links::{self, Link};
 use crate::terminal::pane::Pane;
@@ -94,6 +97,7 @@ use crate::timeline::BlockId;
 use crate::timeline::structured::worker::StructuredWorker;
 use crate::timeline::triggers::Triggers;
 use crate::timeline::view::RowSource;
+use crate::workspace::closed::ClosedStack;
 use crate::workspace::drop::DropTarget;
 use crate::workspace::tmux::{Border, PaneSize};
 use crate::workspace::tree::{Axis, NodePath};
@@ -250,8 +254,15 @@ struct Session {
     host: Host,
     renderer: Renderer,
     workspace: Workspace<Pane>,
+    /// The tabs and panes closed in this window, to open again.
+    closed: ClosedStack,
     /// Mouse gesture in progress.
     drag: Option<Drag>,
+    /// The drag of this window by the window manager, its tab dropped where it ends.
+    #[cfg(target_os = "linux")]
+    window_drag: Option<crate::platform::x11_window::DropWatch>,
+    #[cfg(target_os = "linux")]
+    published_tab_bar: Option<tab_drag::PublishedTabBar>,
     /// Box open over the window, taking the keyboard and the mouse.
     overlay: Option<Overlay>,
     palette: Palette,
@@ -333,9 +344,8 @@ struct Session {
     maximize_hold: Option<redraw::MaximizeHold>,
     /// Frame of each shown pane drawn last, reused while the pane is unchanged.
     frames: FrameCache<PaneId, redraw::FrameKey>,
-    /// Last inner size seen while the window was not maximized, in logical pixels:
-    /// winit has no getter for the size a maximized window is restored to.
-    restore_size: LogicalSize<u32>,
+    /// The size and maximized state to save: those of the window outside full screen.
+    restore: WindowState,
     /// Set by [`Action::OpenSettings`](crate::input::Action::OpenSettings), the settings
     /// tab of the bar and [`Action::CreateTrigger`](crate::input::Action::CreateTrigger): [`App`](application::App), which holds the configuration,
     /// opens the tab after the event.

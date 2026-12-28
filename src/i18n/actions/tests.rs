@@ -130,6 +130,19 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
         ActionMsg::Launch(Launch::SplitRight("work".into())),
         ActionMsg::Launch(Launch::SplitDown("work".into())),
         ActionMsg::Launch(Launch::SaveLayout),
+        ActionMsg::NewWindow,
+        ActionMsg::ToggleFullscreen,
+        ActionMsg::ReopenClosed,
+        ActionMsg::MoveTabToNewWindow,
+        ActionMsg::MoveTabToWindow,
+        ActionMsg::MoveTab,
+        ActionMsg::MoveToNewWindow,
+        ActionMsg::MoveToOtherWindow {
+            title: "~/dev".into(),
+            tabs: 2,
+        },
+        ActionMsg::MoveTabPlaceholder,
+        ActionMsg::UntitledWindow,
     ];
     let directions = [
         Direction::Left,

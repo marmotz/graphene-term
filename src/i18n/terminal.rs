@@ -127,6 +127,10 @@ messages! {
         PasteCleaned => "paste-cleaned",
         /// Toast saying that a program wrote the clipboard.
         ProgramCopied => "program-copied",
+        /// The server refused to move the tab: nothing changed.
+        TabNotMoved => "tab-not-moved",
+        /// The tab left its window but reached no other one.
+        TabLeftDetached => "tab-left-detached",
         /// Toast saying that a program was not let write the clipboard.
         ProgramCopyRefused => "program-copy-refused",
         /// Toast saying that the copy the user allowed is done.

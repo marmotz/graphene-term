@@ -1,0 +1,22 @@
+type = "feature"
+guide = "tabs-and-panes.md#windows"
+
+en = """
+Open a new window from `Ctrl+Shift+N` (`Cmd+N` on macOS) or the command palette, in the folder of the active pane.
+"""
+
+fr = """
+Ouvrez une nouvelle fenêtre avec `Ctrl+Shift+N` (`Cmd+N` sur macOS) ou la palette de commandes, dans le dossier du panneau actif.
+"""
+
+es = """
+Abre una ventana nueva con `Ctrl+Shift+N` (`Cmd+N` en macOS) o desde la paleta de comandos, en la carpeta del panel activo.
+"""
+
+de = """
+Ein neues Fenster lässt sich mit `Ctrl+Shift+N` (`Cmd+N` unter macOS) oder über die Befehlspalette im Ordner des aktiven Bereichs öffnen.
+"""
+
+it = """
+Apri una nuova finestra con `Ctrl+Shift+N` (`Cmd+N` su macOS) o dalla tavolozza dei comandi, nella cartella del riquadro attivo.
+"""

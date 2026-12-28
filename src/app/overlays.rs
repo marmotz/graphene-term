@@ -256,6 +256,7 @@ impl Session {
             .workspace
             .active_pane_id()
             .map_or(self.font_size, |id| self.base_font_size(id));
+        let moves = self.move_targets(self.workspace.active_index());
         let context = command_palette::Context {
             pane: self.workspace.active_pane().map(Pane::palette_context),
             paste: self
@@ -274,6 +275,9 @@ impl Session {
             quick: self.quick,
             assistant: self.assistant.enabled(),
             settings: self.settings_shown(),
+            reopen: !self.closed.is_empty(),
+            move_to_new_window: moves.new_window,
+            move_to_window: !moves.windows.is_empty(),
         };
         let snippets = self.snippets_here();
         let home = std::env::var_os("HOME").map(PathBuf::from);
@@ -548,7 +552,8 @@ impl Session {
             theme_rows: self.theme_rows(),
             quick: self.quick,
         };
-        let items = context_menu::tab_menu(index, &context, &self.keybindings, self.lang);
+        let moves = self.move_targets(index);
+        let items = context_menu::tab_menu(index, &context, &moves, &self.keybindings, self.lang);
         self.open_menu(items);
     }
 
@@ -601,6 +606,7 @@ impl Session {
                 }
             }
             MenuCommand::RenameTab(index) => self.open_rename_tab(index),
+            MenuCommand::MoveTab { tab, to } => self.move_tab_away(tab, to, None, event_loop),
             MenuCommand::BlockCopy(target, part) => {
                 let text = self.workspace.active_pane().and_then(|pane| match target {
                     BlockTarget::Selection => pane.block_part_text(part),
@@ -774,6 +780,14 @@ impl Session {
                 }
             }
             Command::Tab(index) => self.change_tab(|workspace| workspace.select(index)),
+            Command::MoveTab(window) => {
+                self.move_tab_away(
+                    self.workspace.active_index(),
+                    Some(window),
+                    None,
+                    event_loop,
+                );
+            }
             Command::Pane(id) => self.focus_pane(id),
             Command::Snippet(index) => {
                 if let Some(snippet) = snippets.get(index) {

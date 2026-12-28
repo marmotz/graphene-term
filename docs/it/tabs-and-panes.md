@@ -10,12 +10,14 @@ la propria shell.
 Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
 
 - [Schede](#schede)
+- [Finestre](#finestre)
 - [Riquadri](#riquadri)
 - [Barra del titolo del riquadro](#barra-del-titolo-del-riquadro)
 - [Spostare i riquadri con il mouse](#spostare-i-riquadri-con-il-mouse)
 - [Zoom](#zoom)
 - [Tavolozza dei comandi](#tavolozza-dei-comandi)
 - [Chiusura e conferma](#chiusura-e-conferma)
+- [Riaprire schede e riquadri chiusi](#riaprire-schede-e-riquadri-chiusi)
 
 Tutte le scorciatoie qui sotto sono quelle predefinite; vedi
 [Scorciatoie da tastiera](keybindings.md) per cambiarle.
@@ -31,8 +33,10 @@ Tutte le scorciatoie qui sotto sono quelle predefinite; vedi
 | Andare alla scheda da 1 a 9            | `Alt+1` ... `Alt+9`                              |
 | Mostrare una scheda                    | Farci clic                                       |
 | Riordinare le schede                   | Trascinare una scheda lungo la barra             |
+| Staccare la scheda in una nuova finestra | Trascinare la scheda fuori dalla finestra        |
 | Rinominare la scheda                   | Doppio clic sulla scheda, **Rinomina la scheda** nel suo menu o nella tavolozza dei comandi |
-| Menu della scheda (nuova scheda, chiudi, rinomina, impostazioni, temi) | Clic destro su una scheda |
+| Spostare la scheda in un'altra finestra | **Sposta scheda** nel suo menu, o la tavolozza dei comandi ([finestre](#finestre)) |
+| Menu della scheda (nuova scheda, chiudi, rinomina, sposta, impostazioni, temi) | Clic destro su una scheda |
 
 La barra delle schede è sempre visibile. Il suo primo posto, un'icona a cursori, è la
 [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni). Le scorciatoie
@@ -49,6 +53,50 @@ della finestra lo segue. Un nome vuoto torna al titolo automatico. Le barre del 
 dei riquadri mantengono i propri titoli, e un riquadro spostato in una nuova scheda
 parte con il titolo automatico. La casella si modifica con i
 [tasti di un campo di testo](keybindings.md#campi-di-testo).
+
+## Finestre
+
+`Ctrl+Shift+N`, o **Nuova finestra** nella [tavolozza dei comandi](#tavolozza-dei-comandi),
+apre un'altra finestra la cui shell parte nella cartella del riquadro attivo. Dal
+[quick terminal](quick-terminal.md), apre una finestra normale.
+
+La nuova finestra ha un solo riquadro: [`window.startup`](configuration.md#window) non
+viene applicato, le finestre tenute in background restano lì e nessuna sessione salvata
+viene riaperta. Viene salvata nella sessione come ogni altra finestra.
+
+`F11`, o **Attiva o disattiva lo schermo intero** nella tavolozza dei comandi, fa occupare alla
+finestra tutto il suo schermo, senza bordi, e la seconda volta le restituisce le dimensioni.
+Lo schermo intero non viene ricordato: all'avvio successivo la finestra si apre come prima.
+Su macOS la scorciatoia è `Ctrl+Cmd+F`.
+
+Una scheda può passare in un'altra finestra mentre i suoi programmi continuano a girare. Fai
+clic destro sulla scheda, apri **Sposta scheda** e scegli **Nuova finestra** oppure una delle
+altre finestre, indicate con il nome della loro scheda attiva e il numero di schede. Nella
+tavolozza dei comandi, **Sposta la scheda in una nuova finestra** e **Sposta la scheda in una
+finestra…**, che elenca le finestre, agiscono sulla scheda attiva. Nessuna delle due ha una
+scorciatoia predefinita.
+
+Puoi anche trascinare una scheda fuori dalla finestra. Su X11 diventa una finestra appena esce: il
+desktop la sposta con il puntatore e la posiziona dove la rilasci, aggancio ai bordi dello schermo
+compreso, e trascinare l'unica scheda di una finestra sposta la finestra. Rilasciala sulla barra delle
+schede di una finestra di Graphene per spostare lì la scheda, tra le schede nel punto di rilascio: quella che ha lasciato per annullare, o
+un'altra. Sopra una barra così la finestra trascinata diventa traslucida. Un segno sulla barra mostra dove andrà. Su Wayland e macOS la scheda
+ottiene una finestra tutta sua quando la rilasci fuori dalla finestra (la barra del titolo conta come
+esterno), e non può essere rilasciata su un'altra: usa **Sposta scheda**.
+
+La scheda conserva le sue divisioni, la cronologia, i blocchi di comandi, le parti ripiegate e
+i segnalibri, e la finestra che la riceve la mostra e passa in primo piano, dove il sistema lo
+consente. Spostare l'unica scheda di una finestra in un'altra chiude la finestra lasciata, senza
+chiedere conferma. La conversazione con l'[assistente](assistant.md), il broadcast, le notifiche
+non viste e l'attesa di un tasto di `-E` non la seguono.
+
+Alcune schede non possono essere spostate, e allora non viene proposto nulla: le schede tmux e
+la scheda che controlla una sessione tmux, quelle del [quick terminal](quick-terminal.md) e
+quelle di una finestra i cui programmi non girano in background. **Nuova finestra** è omessa per
+una scheda sola nella sua finestra. Una finestra di una versione precedente di Graphene non
+compare nell'elenco. Se una scheda non può raggiungere la destinazione dopo essere partita, è
+conservata in una [finestra in background](#chiusura-e-conferma).
+Rilasciare una di queste schede fuori dalla sua finestra non sposta nulla.
 
 ## Riquadri
 
@@ -268,3 +316,22 @@ una vera cartella che ti appartiene:
   cartella quando il percorso è nella cartella temporanea.
 
 Poi chiudi tutte le finestre di Graphene e riaprilo: crea la cartella da solo.
+
+## Riaprire schede e riquadri chiusi
+
+`Ctrl+Alt+U`, o **Riapri la scheda o il riquadro chiuso** nella
+[tavolozza dei comandi](#tavolozza-dei-comandi), fa tornare ciò che è stato chiuso per ultimo. Su
+macOS la scorciatoia è `Cmd+Shift+T`. Funziona in qualunque modo la scheda o il riquadro sia
+sparito: un pulsante o una scorciatoia di chiusura, `exit`, `Ctrl+D` o `graphene ctl close`.
+
+Torna con la sua disposizione, le cartelle, i profili, le dimensioni del carattere e il nome, con
+nuove shell: la chiusura ha fermato i suoi programmi, e la loro cronologia è persa.
+
+- Una scheda riprende il suo posto nella barra delle schede.
+- Un riquadro riprende il suo posto nella sua scheda. Si apre in una nuova scheda quando quella
+  scheda o tutti i suoi vicini sono spariti, o quando la finestra è ormai troppo piccola.
+- Una shell che era terminata riparte nell'ultima cartella in cui Graphene l'ha vista.
+
+Di ogni finestra si conservano le ultime 10 chiusure, dimenticate alla chiusura della finestra:
+chiudere l'ultima scheda le fa quindi perdere. Le schede e i riquadri delle
+[sessioni tmux](tmux.md) non sono conservati.
