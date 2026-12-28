@@ -260,6 +260,13 @@ Renderer::render(pane frames, interface rects)
   settings. It and the `keychain` threads started there reply with
   `UserEvent::AssistantSettings`, dropped once the settings tab is closed; closing it or
   editing the provider cancels the test.
+- The `quick-terminal-hotkey` thread of the quick terminal process
+  (`platform::hotkey`) watches the global hotkey. On X11 it reads the events of the key
+  grab. Under Wayland (`WAYLAND_DISPLAY` set) it holds a D-Bus connection and a session of
+  the XDG `GlobalShortcuts` portal (`portal.rs`), and each new hotkey replaces it: dropping
+  the previous session closes its connection. Both send `UserEvent::Quick(Toggle)` at a
+  press. The portal answers after the registration returned, so a failure comes back as
+  `UserEvent::HotkeyFailed` with the number of the session, which drops the stale ones.
 - The `appearance` thread (`src/theme/appearance.rs`) follows the system light/dark
   appearance: winit 0.30 does not report the theme on X11 or Wayland, so it reads
   `color-scheme` from `org.freedesktop.portal.Settings` (`ReadOne`, else `Read` on older

@@ -81,6 +81,9 @@ pub enum UserEvent {
         u64,
         crate::assistant::provider::Locality,
     ),
+    /// The global hotkey of the quick terminal failed after its registration, see
+    /// [`crate::platform::hotkey::Hotkey::failed`].
+    HotkeyFailed(u64, crate::platform::hotkey::HotkeyError),
     /// The system light/dark appearance, at startup and on each change.
     Appearance(crate::theme::appearance::Appearance),
     /// Files dropped on a Wayland surface, identified by its pointer.

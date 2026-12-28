@@ -459,7 +459,7 @@ que lo muestra.
 | Ajuste               | Por defecto | Valores                                                                                 |
 |----------------------|-------------|-----------------------------------------------------------------------------------------|
 | `enabled`            | `false`    | `true` o `false`. Permitir que Graphene inicie el quick terminal. Mientras es `false`, nunca se inicia y `graphene --quick-toggle` falla. Se aplica la próxima vez que Graphene se inicie. |
-| `hotkey`             | `""`       | Atajo global nativo que muestra u oculta el quick terminal, escrito como un [atajo de teclado](#atajos-de-teclado) (`"Ctrl+F12"`). Vacío: ninguno. |
+| `hotkey`             | `""`       | Atajo global nativo que muestra u oculta el quick terminal, escrito como un [atajo de teclado](#atajos-de-teclado) (`"Ctrl+F12"`). Vacío: ninguno. En Wayland, el escritorio pide confirmarlo y puede usar otra tecla: vea [Atajo global](quick-terminal.md#atajo-global). |
 | `edge`               | `"top"`    | Borde de la pantalla desde el que se desliza: `"top"`, `"bottom"`, `"left"` o `"right"`. |
 | `size`               | `40`       | Porcentaje de la pantalla, de 10 a 100: la altura para `top` y `bottom`, la anchura para `left` y `right`. La otra dimensión ocupa toda la pantalla. |
 | `screen`             | `"active"` | `"active"` (la pantalla bajo el cursor del ratón), `"primary"`, o el nombre de una pantalla. Un nombre que no corresponde a ninguna pantalla vuelve a `"active"`. |

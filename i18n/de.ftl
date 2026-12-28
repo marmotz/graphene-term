@@ -77,6 +77,8 @@ open-search = Im Verlauf suchen
 hints = Ziele auf dem Bildschirm beschriften
 hint-open = Öffnen
 hint-insert = Einfügen
+# Name of the global shortcut, shown by the desktop under Wayland.
+global-shortcut-description = Quick terminal ein- oder ausblenden
 hint-help = Hinweismodus · Etikett tippen, dann c kopieren · o öffnen · i einfügen · Leertaste mehrere wählen · Esc beenden
 hint-check = Markieren / aufheben
 hint-checked = Hinweismodus · { $count } markiert · Weiteres Etikett und Leertaste, oder Eingabe zum Ausführen · Esc beenden
@@ -367,7 +369,7 @@ settings-field-hint = { $field ->
     [notifications-burst-count] Benachrichtigungen, die ein Bereich auf einmal senden kann. Standard: { $default }.
     [notifications-per-second] Takt der Benachrichtigungen über diese Zahl hinaus. Standard: { $default }.
     [quick-terminal-enabled] Erlaubt Graphene, das Quick terminal zu starten. Standard: aus.
-    [quick-terminal-hotkey] Zeigt oder verbirgt das Quick terminal aus jeder Anwendung. Standard: keines.
+    [quick-terminal-hotkey] Zeigt oder verbirgt das Quick terminal aus jeder Anwendung. Unter Wayland fragt die Desktopumgebung nach Bestätigung und kann eine andere Taste verwenden. Standard: keines.
     [quick-terminal-edge] Bildschirmrand, von dem es hereingleitet. Standard: oben.
     [quick-terminal-size] Seine Höhe, oder seine Breite von einem Seitenrand. Standard: { $default }.
     [quick-terminal-screen] Bildschirm, auf dem es erscheint. Standard: der Bildschirm unter dem Mauszeiger.
@@ -931,6 +933,8 @@ config-theme-exists = ein Design namens `{ $name }` existiert bereits
 config-hotkey-no-key = das globale Tastenkürzel "{ $hotkey }" hat auf diesem System keine Taste
 config-hotkey-taken = das globale Tastenkürzel "{ $hotkey }" wird bereits von einer anderen Anwendung verwendet
 config-hotkey-failed = globales Tastenkürzel kann nicht registriert werden: { $detail }
+config-hotkey-no-portal = diese Desktopumgebung hat kein Portal für globale Tastenkürzel: belege "{ $hotkey }" in ihren Tastenkürzeln mit `graphene --quick-toggle`
+config-hotkey-refused = die Desktopumgebung hat das globale Tastenkürzel "{ $hotkey }" nicht gewährt: belege stattdessen `graphene --quick-toggle` in ihren Tastenkürzeln
 more-config-errors = { $more ->
     [one] { $first } (+{ $more } weiterer)
    *[other] { $first } (+{ $more } weitere)

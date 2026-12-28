@@ -284,9 +284,11 @@ src/
       wayland.rs       Wayland offer (`wl-clipboard-rs`)
       x11.rs           X11 selection owner thread (`x11rb`, INCR)
     hotkey/
-      mod.rs           Hotkey: quick_terminal.hotkey registration; Shortcut to X11 keysym / keycode
-                       and macOS kVK code and modifiers (pure)
+      mod.rs           Hotkey: quick_terminal.hotkey registration; Shortcut to X11 keysym / keycode,
+                       portal trigger and macOS kVK code and modifiers (pure)
       macos.rs         Carbon RegisterEventHotKey and InstallEventHandler (FFI), on the main thread
+      portal.rs        XDG GlobalShortcuts portal under Wayland (zbus), one session and
+                       thread per hotkey
       x11.rs           GrabKey on the root window (with and without Lock, Mod2), own x11rb
                        connection read by a thread; BadAccess = taken
     notifications/

@@ -55,6 +55,7 @@ choices are in [decisions.md](decisions.md).
 | Config directory watcher          | `notify`                                                 | 8       |
 | Dropped files under Wayland       | `wayland-client` + `wayland-backend` (`wl_data_device`)  | 0.31, 0.3 |
 | System appearance (XDG portal)    | `zbus`                                                   | 6       |
+| Global hotkey under Wayland       | `zbus` (XDG `GlobalShortcuts` portal)                    | 6       |
 | UI language on macOS              | `sys-locale`                                             | 0.3     |
 | System keychain                   | `secret-service` (Linux) + `security-framework` (macOS)  | 6, 3    |
 

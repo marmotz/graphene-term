@@ -53,6 +53,8 @@ fn config_index(detail: &ConfigMsg) -> usize {
         ConfigMsg::HotkeyNoKey(_) => 15,
         ConfigMsg::HotkeyTaken(_) => 16,
         ConfigMsg::HotkeyFailed(_) => 17,
+        ConfigMsg::HotkeyNoPortal(_) => 23,
+        ConfigMsg::HotkeyRefused(_) => 24,
         ConfigMsg::NoConfigDir => 18,
         ConfigMsg::UnknownEffect { .. } => 19,
         ConfigMsg::EffectShader { .. } => 20,
@@ -258,6 +260,8 @@ fn config_messages() -> Vec<ConfigMsg> {
         ConfigMsg::HotkeyNoKey("Ctrl+€".into()),
         ConfigMsg::HotkeyTaken("Ctrl+`".into()),
         ConfigMsg::HotkeyFailed("no X11 connection".into()),
+        ConfigMsg::HotkeyNoPortal("Ctrl+`".into()),
+        ConfigMsg::HotkeyRefused("Ctrl+`".into()),
         ConfigMsg::RuleMissingKey {
             path: "profiles.rules[0]".into(),
             key: "when".into(),

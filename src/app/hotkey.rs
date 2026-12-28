@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use crate::config::{self, ConfigError, QuickTerminalConfig};
-use crate::i18n::Lang;
+use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::platform::hotkey::{Hotkey, HotkeyError};
 use crate::quick_terminal::{QuickCommand, autostart, control};
 use crate::renderer::banner::Banner;
@@ -77,14 +77,29 @@ impl App {
             return false;
         }
         let proxy = self.proxy.clone();
+        let lang = self.config.language.resolve(Lang::detect);
         let hotkey = self.hotkey.get_or_insert_with(|| {
-            Hotkey::new(Arc::new(move || {
+            let failures = proxy.clone();
+            let on_press = Arc::new(move || {
                 #[expect(
                     clippy::let_underscore_must_use,
                     reason = "the event loop may already be closed during shutdown"
                 )]
                 let _ = proxy.send_event(UserEvent::Quick(QuickCommand::Toggle));
-            }))
+            });
+            let on_failure = Arc::new(move |generation, error| {
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "the event loop may already be closed during shutdown"
+                )]
+                let _ = failures.send_event(UserEvent::HotkeyFailed(generation, error));
+            });
+            let description = Msg::Terminal(TerminalMsg::GlobalShortcutDescription);
+            Hotkey::new(
+                on_press,
+                on_failure,
+                i18n::text(lang, &description).to_string(),
+            )
         });
         let error = match hotkey.set(&self.config.quick_terminal.hotkey) {
             Ok(()) => None,
@@ -96,6 +111,18 @@ impl App {
         let changed = error != self.hotkey_error;
         self.hotkey_error = error;
         changed
+    }
+
+    /// Reports the failure of the hotkey that came after its registration, the answer
+    /// of the desktop under Wayland.
+    pub(super) fn hotkey_failed(&mut self, generation: u64, error: HotkeyError) {
+        let applies = self
+            .hotkey
+            .as_mut()
+            .is_some_and(|hotkey| hotkey.failed(generation, error));
+        if applies && self.register_hotkey() {
+            self.refresh_config_banner();
+        }
     }
 
     /// Shows the configuration banner of the current errors, the hotkey's included: the

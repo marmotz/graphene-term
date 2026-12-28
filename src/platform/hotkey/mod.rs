@@ -4,7 +4,9 @@
 //!
 //! - This module: the translation of a [`Shortcut`] into native key codes, tested on
 //!   every platform, and [`Hotkey`], the registration of the running platform.
-//! - `x11`: a key grab on the root window, in a thread of its own.
+//! - `x11`: a key grab on the root window, in a thread of its own, outside Wayland.
+//! - `portal`: under Wayland, where that grab misses the keys of Wayland windows, the
+//!   XDG `GlobalShortcuts` portal, in a thread of its own.
 //! - `macos`: a Carbon hot key, on the main thread.
 //!
 //! A key the platform cannot name is an error, as is a shortcut another application
@@ -13,8 +15,11 @@
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "linux")]
+mod portal;
+#[cfg(target_os = "linux")]
 mod x11;
 
+use std::ffi::OsStr;
 use std::fmt;
 use std::sync::Arc;
 
@@ -23,8 +28,13 @@ use winit::keyboard::{ModifiersState, NamedKey};
 use crate::i18n::{self, ConfigMsg, ErrorMsg, Lang, Msg, ValueError};
 use crate::input::keybindings::{KeyId, Shortcut};
 
-/// What a press of the hotkey runs. It is called from the hotkey thread on X11.
+/// What a press of the hotkey runs. It is called from the hotkey thread on Linux.
 pub type OnPress = Arc<dyn Fn() + Send + Sync>;
+
+/// What a failure that comes after [`Hotkey::set`] returned runs, from the hotkey
+/// thread: only the portal fails that way. It gives the generation and the error to
+/// pass to [`Hotkey::failed`].
+pub type OnFailure = Arc<dyn Fn(u64, HotkeyError) + Send + Sync>;
 
 /// Why the hotkey cannot be registered.
 #[derive(Debug, Clone, PartialEq)]
@@ -35,6 +45,10 @@ pub enum HotkeyError {
     Taken(String),
     /// The shortcut does not parse.
     Invalid(ValueError),
+    /// The Wayland desktop has no global shortcuts portal.
+    NoPortal(String),
+    /// The desktop, or its user, did not grant the shortcut.
+    Refused(String),
     /// Any other failure, described by the system.
     Failed(String),
 }
@@ -50,6 +64,8 @@ impl HotkeyError {
                 reason: reason.clone(),
             },
             Self::Failed(detail) => ConfigMsg::HotkeyFailed(detail.clone()),
+            Self::NoPortal(hotkey) => ConfigMsg::HotkeyNoPortal(hotkey.clone()),
+            Self::Refused(hotkey) => ConfigMsg::HotkeyRefused(hotkey.clone()),
         }
     }
 }
@@ -66,10 +82,25 @@ impl fmt::Display for HotkeyError {
 
 /// The registered global hotkey of the process.
 pub struct Hotkey {
-    /// The shortcut registered, as written; empty when there is none.
+    /// The shortcut registered, or asked to the portal, as written; empty when there
+    /// is none.
     current: String,
+    /// Why the portal does not watch `current`.
+    failure: Option<HotkeyError>,
+    /// Number of the last portal session: the failures of the previous ones are stale.
+    generation: u64,
     #[cfg(target_os = "linux")]
     grabber: Option<x11::Grabber>,
+    /// Whether the session is a Wayland one: the portal is used, never both.
+    #[cfg(target_os = "linux")]
+    wayland: bool,
+    #[cfg(target_os = "linux")]
+    session: Option<portal::Session>,
+    #[cfg(target_os = "linux")]
+    on_failure: OnFailure,
+    /// What the hotkey does, shown by the desktop under Wayland.
+    #[cfg(target_os = "linux")]
+    description: String,
     #[cfg(target_os = "macos")]
     registration: macos::Registration,
     #[cfg(not(target_os = "macos"))]
@@ -78,12 +109,25 @@ pub struct Hotkey {
 
 impl Hotkey {
     /// No hotkey yet; `on_press` runs at each press of the one [`Hotkey::set`]
-    /// registers. On macOS, called on the main thread.
-    pub fn new(on_press: OnPress) -> Self {
+    /// registers, and `on_failure` when the portal fails; `description` says what the
+    /// hotkey does. On macOS, called on the main thread.
+    pub fn new(on_press: OnPress, on_failure: OnFailure, description: String) -> Self {
+        #[cfg(not(target_os = "linux"))]
+        let _ = (on_failure, description);
         Self {
             current: String::new(),
+            failure: None,
+            generation: 0,
             #[cfg(target_os = "linux")]
             grabber: None,
+            #[cfg(target_os = "linux")]
+            wayland: uses_portal(std::env::var_os("WAYLAND_DISPLAY").as_deref()),
+            #[cfg(target_os = "linux")]
+            session: None,
+            #[cfg(target_os = "linux")]
+            on_failure,
+            #[cfg(target_os = "linux")]
+            description,
             #[cfg(target_os = "macos")]
             registration: macos::Registration::new(on_press),
             #[cfg(not(target_os = "macos"))]
@@ -92,10 +136,13 @@ impl Hotkey {
     }
 
     /// Registers `text` in place of the current hotkey, or none when it is empty. A
-    /// text equal to the registered one changes nothing. On error, no hotkey is left.
+    /// text equal to the registered one changes nothing, and returns the failure the
+    /// portal reported for it since. On error, no hotkey is left.
+    ///
+    /// Under Wayland the desktop answers later: a refusal reaches `on_failure`.
     pub fn set(&mut self, text: &str) -> Result<(), HotkeyError> {
         if text == self.current {
-            return Ok(());
+            return self.failure.clone().map_or(Ok(()), Err);
         }
         self.clear();
         if text.is_empty() {
@@ -107,8 +154,42 @@ impl Hotkey {
         Ok(())
     }
 
+    /// Records that the portal session `generation` failed with `error`, which
+    /// [`Hotkey::set`] then returns. `false` for a session replaced since.
+    pub fn failed(&mut self, generation: u64, error: HotkeyError) -> bool {
+        let applies = generation == self.generation && !self.current.is_empty();
+        if applies {
+            self.failure = Some(error);
+        }
+        applies
+    }
+
+    /// Asks the portal for the shortcut: its answer comes later.
+    #[cfg(target_os = "linux")]
+    fn register_portal(&mut self, text: &str, shortcut: Shortcut) -> Result<(), HotkeyError> {
+        let trigger =
+            portal_trigger(shortcut).ok_or_else(|| HotkeyError::NoEquivalent(text.to_owned()))?;
+        let binding = portal::Binding {
+            hotkey: text.to_owned(),
+            trigger,
+            description: self.description.clone(),
+        };
+        self.generation += 1;
+        let generation = self.generation;
+        let on_failure = self.on_failure.clone();
+        let session = portal::start(binding, self.on_press.clone(), move |error| {
+            on_failure(generation, error);
+        })
+        .map_err(|error| HotkeyError::Failed(error.to_string()))?;
+        self.session = Some(session);
+        Ok(())
+    }
+
     #[cfg(target_os = "linux")]
     fn register(&mut self, text: &str, shortcut: Shortcut) -> Result<(), HotkeyError> {
+        if self.wayland {
+            return self.register_portal(text, shortcut);
+        }
         let key =
             x11_key(shortcut.key()).ok_or_else(|| HotkeyError::NoEquivalent(text.to_owned()))?;
         if self.grabber.is_none() {
@@ -145,10 +226,23 @@ impl Hotkey {
         if let Some(grabber) = self.grabber.as_mut() {
             grabber.ungrab();
         }
+        #[cfg(target_os = "linux")]
+        {
+            self.session = None;
+        }
         #[cfg(target_os = "macos")]
         self.registration.unregister();
         self.current.clear();
+        self.failure = None;
     }
+}
+
+/// Whether the hotkey goes through the portal: under Wayland, `wayland_display` being
+/// the value of `WAYLAND_DISPLAY`. The environment tells, not the event loop: the quick
+/// terminal process runs on XWayland there.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn uses_portal(wayland_display: Option<&OsStr>) -> bool {
+    wayland_display.is_some_and(|display| !display.is_empty())
 }
 
 /// A key as X11 names it.
@@ -242,6 +336,225 @@ pub fn x11_key(key: KeyId) -> Option<X11Key> {
                 .map(|&(_, keysym)| X11Key::Keysym(keysym))
         }
     }
+}
+
+/// xkbcommon names of the ASCII punctuation, by range: from space (0x20) to `/`.
+const ASCII_SPACE_TO_SLASH: [&str; 16] = [
+    "space",
+    "exclam",
+    "quotedbl",
+    "numbersign",
+    "dollar",
+    "percent",
+    "ampersand",
+    "apostrophe",
+    "parenleft",
+    "parenright",
+    "asterisk",
+    "plus",
+    "comma",
+    "minus",
+    "period",
+    "slash",
+];
+
+/// From `:` (0x3a) to `@`.
+const ASCII_COLON_TO_AT: [&str; 7] = [
+    "colon",
+    "semicolon",
+    "less",
+    "equal",
+    "greater",
+    "question",
+    "at",
+];
+
+/// From `[` (0x5b) to the backquote.
+const ASCII_BRACKET_TO_GRAVE: [&str; 6] = [
+    "bracketleft",
+    "backslash",
+    "bracketright",
+    "asciicircum",
+    "underscore",
+    "grave",
+];
+
+/// From `{` (0x7b) to `~`.
+const ASCII_BRACE_TO_TILDE: [&str; 4] = ["braceleft", "bar", "braceright", "asciitilde"];
+
+/// From the no-break space (0xa0) to `ÿ`.
+const LATIN1_NAMES: [&str; 96] = [
+    "nobreakspace",
+    "exclamdown",
+    "cent",
+    "sterling",
+    "currency",
+    "yen",
+    "brokenbar",
+    "section",
+    "diaeresis",
+    "copyright",
+    "ordfeminine",
+    "guillemotleft",
+    "notsign",
+    "hyphen",
+    "registered",
+    "macron",
+    "degree",
+    "plusminus",
+    "twosuperior",
+    "threesuperior",
+    "acute",
+    "mu",
+    "paragraph",
+    "periodcentered",
+    "cedilla",
+    "onesuperior",
+    "masculine",
+    "guillemotright",
+    "onequarter",
+    "onehalf",
+    "threequarters",
+    "questiondown",
+    "Agrave",
+    "Aacute",
+    "Acircumflex",
+    "Atilde",
+    "Adiaeresis",
+    "Aring",
+    "AE",
+    "Ccedilla",
+    "Egrave",
+    "Eacute",
+    "Ecircumflex",
+    "Ediaeresis",
+    "Igrave",
+    "Iacute",
+    "Icircumflex",
+    "Idiaeresis",
+    "ETH",
+    "Ntilde",
+    "Ograve",
+    "Oacute",
+    "Ocircumflex",
+    "Otilde",
+    "Odiaeresis",
+    "multiply",
+    "Oslash",
+    "Ugrave",
+    "Uacute",
+    "Ucircumflex",
+    "Udiaeresis",
+    "Yacute",
+    "THORN",
+    "ssharp",
+    "agrave",
+    "aacute",
+    "acircumflex",
+    "atilde",
+    "adiaeresis",
+    "aring",
+    "ae",
+    "ccedilla",
+    "egrave",
+    "eacute",
+    "ecircumflex",
+    "ediaeresis",
+    "igrave",
+    "iacute",
+    "icircumflex",
+    "idiaeresis",
+    "eth",
+    "ntilde",
+    "ograve",
+    "oacute",
+    "ocircumflex",
+    "otilde",
+    "odiaeresis",
+    "division",
+    "oslash",
+    "ugrave",
+    "uacute",
+    "ucircumflex",
+    "udiaeresis",
+    "yacute",
+    "thorn",
+    "ydiaeresis",
+];
+
+/// xkbcommon names of the keysyms of [`X11_NAMED`], `space` aside.
+const NAMED_KEYSYM_NAMES: [(NamedKey, &str); 21] = [
+    (NamedKey::ArrowLeft, "Left"),
+    (NamedKey::ArrowUp, "Up"),
+    (NamedKey::ArrowRight, "Right"),
+    (NamedKey::ArrowDown, "Down"),
+    (NamedKey::PageUp, "Page_Up"),
+    (NamedKey::PageDown, "Page_Down"),
+    (NamedKey::Home, "Home"),
+    (NamedKey::End, "End"),
+    (NamedKey::Insert, "Insert"),
+    (NamedKey::Delete, "Delete"),
+    (NamedKey::Backspace, "BackSpace"),
+    (NamedKey::Tab, "Tab"),
+    (NamedKey::Enter, "Return"),
+    (NamedKey::Escape, "Escape"),
+    (NamedKey::ContextMenu, "Menu"),
+    (NamedKey::PrintScreen, "Print"),
+    (NamedKey::Pause, "Pause"),
+    (NamedKey::ScrollLock, "Scroll_Lock"),
+    (NamedKey::Copy, "XF86Copy"),
+    (NamedKey::Cut, "XF86Cut"),
+    (NamedKey::Paste, "XF86Paste"),
+];
+
+/// The xkbcommon name (`xkbcommon-keysyms.h` without `XKB_KEY_`) of the Latin-1
+/// character `c`.
+fn character_name(c: char) -> Option<String> {
+    let code = u32::from(c);
+    let named = |first: u32, names: &[&str]| {
+        let index = usize::try_from(code.checked_sub(first)?).ok()?;
+        names.get(index).map(|&name| name.to_owned())
+    };
+    if c.is_ascii_alphanumeric() {
+        return Some(c.to_string());
+    }
+    named(0x20, &ASCII_SPACE_TO_SLASH)
+        .or_else(|| named(0x3a, &ASCII_COLON_TO_AT))
+        .or_else(|| named(0x5b, &ASCII_BRACKET_TO_GRAVE))
+        .or_else(|| named(0x7b, &ASCII_BRACE_TO_TILDE))
+        .or_else(|| named(0xa0, &LATIN1_NAMES))
+}
+
+/// `shortcut` as the shortcuts specification of freedesktop.org writes it, the
+/// `preferred_trigger` of the portal: `CTRL+ALT+Return`. `None` for a key without
+/// keysym name.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn portal_trigger(shortcut: Shortcut) -> Option<String> {
+    let key = match shortcut.key() {
+        KeyId::Char(c) => character_name(c)?,
+        KeyId::Digit(digit) => char::from_digit(digit.into(), 10)?.to_string(),
+        KeyId::Named(NamedKey::Space) => "space".to_owned(),
+        KeyId::Named(named) => match FUNCTION_KEYS.iter().position(|&f| f == named) {
+            Some(index) => format!("F{}", index + 1),
+            None => NAMED_KEYSYM_NAMES
+                .iter()
+                .find(|&&(known, _)| known == named)
+                .map(|&(_, name)| name.to_owned())?,
+        },
+    };
+    let mods = shortcut.mods();
+    let mut trigger: String = [
+        (ModifiersState::CONTROL, "CTRL+"),
+        (ModifiersState::ALT, "ALT+"),
+        (ModifiersState::SHIFT, "SHIFT+"),
+        (ModifiersState::SUPER, "LOGO+"),
+    ]
+    .iter()
+    .filter(|(modifier, _)| mods.contains(*modifier))
+    .map(|&(_, name)| name)
+    .collect();
+    trigger.push_str(&key);
+    Some(trigger)
 }
 
 /// X11 modifier masks: `Shift`, `Control`, `Mod1` (Alt) and `Mod4` (Super).

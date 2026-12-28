@@ -178,7 +178,9 @@ panneaux.
   [notifications](docs/fr/configuration.md#notifications),
   [progression](docs/fr/tabs-and-panes.md#progression).
 - **Quick terminal** attaché à un bord de l'écran, à activer (`enabled`), affiché et
-  masqué par `graphene --quick-toggle` (macOS, X11, et Wayland par XWayland), démarré et restauré avec la session,
+  masqué par `graphene --quick-toggle` (macOS, X11, et Wayland par XWayland), démarré et restauré
+  avec la session, avec un raccourci global facultatif (par le portail XDG du bureau sous
+  Wayland),
   quitté par `graphene --quick-quit` :
   [quick terminal](docs/fr/quick-terminal.md).
 - **Fenêtre des paramètres** avec un champ de recherche, chaque paramètre expliqué avec un

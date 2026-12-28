@@ -79,6 +79,8 @@ open-search = Search the history
 hints = Label the targets on screen
 hint-open = Open
 hint-insert = Insert
+# Name of the global shortcut, shown by the desktop under Wayland.
+global-shortcut-description = Show or hide the quick terminal
 hint-help = Hint mode · Type a label, then c copy · o open · i insert · Space select several · Esc quit
 hint-check = Check / uncheck
 hint-checked = Hint mode · { $count } checked · Type another label then Space, or Enter to act on them · Esc quit
@@ -377,7 +379,7 @@ settings-field-hint = { $field ->
     [notifications-burst-count] Notifications a pane can send at once. Default: { $default }.
     [notifications-per-second] Pace of the notifications past that number. Default: { $default }.
     [quick-terminal-enabled] Lets Graphene start the quick terminal. Default: off.
-    [quick-terminal-hotkey] Shows or hides the quick terminal from any application. Default: none.
+    [quick-terminal-hotkey] Shows or hides the quick terminal from any application. Under Wayland, the desktop asks you to confirm it and may use another key. Default: none.
     [quick-terminal-edge] Edge of the screen it slides from. Default: top.
     [quick-terminal-size] Its height, or its width from a side edge. Default: { $default }.
     [quick-terminal-screen] Screen it shows on. Default: the screen under the mouse cursor.
@@ -983,6 +985,8 @@ config-theme-exists = a theme named `{ $name }` already exists
 config-hotkey-no-key = the global hotkey "{ $hotkey }" has no key on this system
 config-hotkey-taken = the global hotkey "{ $hotkey }" is already used by another application
 config-hotkey-failed = cannot register the global hotkey: { $detail }
+config-hotkey-no-portal = this desktop has no portal for global shortcuts: bind `graphene --quick-toggle` to "{ $hotkey }" in its keyboard shortcuts
+config-hotkey-refused = the desktop did not grant the global hotkey "{ $hotkey }": bind `graphene --quick-toggle` in its keyboard shortcuts instead
 # Banner of several errors: the first one ($first), then the count of the others.
 more-config-errors = { $first } (+{ $more } more)
 # $error: the first error, when every error is an unknown key.

@@ -76,6 +76,8 @@ open-search = Rechercher dans l'historique
 hints = Étiqueter les cibles à l'écran
 hint-open = Ouvrir
 hint-insert = Insérer
+# Name of the global shortcut, shown by the desktop under Wayland.
+global-shortcut-description = Afficher ou masquer le terminal rapide
 hint-help = Mode hints · Tapez une étiquette, puis c copier · o ouvrir · i insérer · Espace en cocher plusieurs · Échap quitter
 hint-check = Cocher / décocher
 hint-checked = Mode hints · { $count } cochée(s) · Tapez une autre étiquette puis Espace, ou Entrée pour agir · Échap quitter
@@ -367,7 +369,7 @@ settings-field-hint = { $field ->
     [notifications-burst-count] Notifications qu'un panneau peut envoyer d'un coup. Par défaut : { $default }.
     [notifications-per-second] Rythme des notifications au-delà de ce nombre. Par défaut : { $default }.
     [quick-terminal-enabled] Autorise Graphene à lancer le quick terminal. Par défaut : désactivé.
-    [quick-terminal-hotkey] L'affiche ou le masque depuis toute application. Par défaut : aucun.
+    [quick-terminal-hotkey] L'affiche ou le masque depuis toute application. Sous Wayland, le bureau vous demande de le confirmer et peut utiliser une autre touche. Par défaut : aucun.
     [quick-terminal-edge] Bord de l'écran d'où il glisse. Par défaut : en haut.
     [quick-terminal-size] Sa hauteur, ou sa largeur depuis un bord latéral. Par défaut : { $default }.
     [quick-terminal-screen] Écran où il s'affiche. Par défaut : l'écran sous le pointeur de la souris.
@@ -931,6 +933,8 @@ config-theme-exists = un thème nommé `{ $name }` existe déjà
 config-hotkey-no-key = le raccourci global "{ $hotkey }" n'a pas de touche sur ce système
 config-hotkey-taken = le raccourci global "{ $hotkey }" est déjà utilisé par une autre application
 config-hotkey-failed = impossible d'enregistrer le raccourci global : { $detail }
+config-hotkey-no-portal = ce bureau n'a pas de portail pour les raccourcis globaux : liez `graphene --quick-toggle` à "{ $hotkey }" dans ses raccourcis clavier
+config-hotkey-refused = le bureau n'a pas accordé le raccourci global "{ $hotkey }" : liez plutôt `graphene --quick-toggle` dans ses raccourcis clavier
 more-config-errors = { $more ->
     [one] { $first } (+{ $more } autre)
    *[other] { $first } (+{ $more } autres)

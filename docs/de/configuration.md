@@ -468,7 +468,7 @@ Wayland; ohne XWayland startet es nicht, und sein Einstellungsabschnitt ist deak
 | Einstellung          | Standard   | Werte                                                                                  |
 |----------------------|------------|----------------------------------------------------------------------------------------|
 | `enabled`            | `false`    | `true` oder `false`. Graphene erlauben, das Quick terminal zu starten. Solange `false`, wird es nie gestartet, und `graphene --quick-toggle` schlägt fehl. Gilt beim nächsten Start von Graphene. |
-| `hotkey`             | `""`       | Natives globales Tastenkürzel, das das Quick terminal ein- oder ausblendet, geschrieben wie ein [Tastenkürzel](#tastenkürzel) (`"Ctrl+F12"`). Leer: keines. |
+| `hotkey`             | `""`       | Natives globales Tastenkürzel, das das Quick terminal ein- oder ausblendet, geschrieben wie ein [Tastenkürzel](#tastenkürzel) (`"Ctrl+F12"`). Leer: keines. Unter Wayland fragt die Desktopumgebung nach Bestätigung und kann eine andere Taste verwenden: siehe [Globales Tastenkürzel](quick-terminal.md#globales-tastenkürzel). |
 | `edge`               | `"top"`    | Bildschirmrand, von dem es hereingleitet: `"top"`, `"bottom"`, `"left"` oder `"right"`. |
 | `size`               | `40`       | Prozent des Bildschirms, von 10 bis 100: die Höhe für `top` und `bottom`, die Breite für `left` und `right`. Die andere Dimension nimmt den ganzen Bildschirm ein. |
 | `screen`             | `"active"` | `"active"` (der Bildschirm unter dem Mauszeiger), `"primary"` oder der Name eines Bildschirms. Ein Name, der zu keinem Bildschirm passt, fällt auf `"active"` zurück. |

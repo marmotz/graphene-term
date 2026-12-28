@@ -49,6 +49,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Links: a simple click opens, `xdg-open`, local files only](#links-a-simple-click-opens-xdg-open-local-files-only)
   - [Dropped files under Wayland: our own data device](#dropped-files-under-wayland-our-own-data-device)
   - [Quick terminal under Wayland: XWayland](#quick-terminal-under-wayland-xwayland)
+  - [Global hotkey under Wayland: the XDG portal](#global-hotkey-under-wayland-the-xdg-portal)
 - [Interface](#interface)
   - [Tabs and splits: binary split tree](#tabs-and-splits-binary-split-tree)
   - [Window identifier: the name of the desktop entry](#window-identifier-the-name-of-the-desktop-entry)
@@ -899,6 +900,27 @@ Because the ordinary windows stay on Wayland, whether the quick terminal is supp
 `quick_terminal::supported` (not Wayland, or an X server), not the backend of the window
 that asks. Seen working on GNOME 51; KDE, Sway and Hyprland were not checked. XWayland
 may blur the quick terminal under fractional scaling (not checked either).
+
+### Global hotkey under Wayland: the XDG portal
+
+A key grab made through XWayland does not see the keys typed in Wayland windows. Under
+Wayland (`WAYLAND_DISPLAY` set, since the quick terminal process runs on XWayland and its
+event loop cannot tell) the hotkey is therefore asked to the desktop through
+`org.freedesktop.portal.GlobalShortcuts`, and the X11 grab is not made: with both, one
+press would toggle twice while an X11 window has the focus.
+
+- The application identifier is given with `org.freedesktop.host.portal.Registry` before
+  any other call. A portal without that interface is accepted.
+- `quick_terminal.hotkey` becomes the `preferred_trigger`: the desktop asks the user and
+  may choose another key. The shortcut has a fixed identifier, so a desktop that
+  remembers it may keep its key when the configuration changes.
+- A session binds once, so each hotkey has its own session, connection and thread.
+- A desktop without the portal gets an error that asks to bind
+  `graphene --quick-toggle`.
+
+The portal client is tested against a fake portal on a private peer to peer socket, not
+against a real desktop: the confirmation dialog, the activation and the change of an
+existing shortcut were not checked on GNOME or KDE.
 
 ## Interface
 
