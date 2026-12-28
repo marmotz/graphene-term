@@ -11,8 +11,9 @@ const SHIFT: ModifiersState = ModifiersState::SHIFT;
 const ALT: ModifiersState = ModifiersState::ALT;
 const SUPER: ModifiersState = ModifiersState::SUPER;
 
-const TAB_ACTIONS: [Action; 8] = [
+const TAB_ACTIONS: [Action; 9] = [
     Action::NewTab,
+    Action::NewWindow,
     Action::CloseTab,
     Action::NextTab,
     Action::PreviousTab,
@@ -146,6 +147,7 @@ fn moving_a_tab_does_nothing_from_the_settings() {
 fn window_actions_run_and_terminal_actions_leave_first() {
     for action in [
         Action::NewTab,
+        Action::NewWindow,
         Action::CommandPalette,
         Action::Quit,
         Action::QuitQuickTerminal,

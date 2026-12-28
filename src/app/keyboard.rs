@@ -46,6 +46,7 @@ impl Session {
             }
         }
         match action {
+            Action::NewWindow => self.new_window(),
             Action::NewTab => self.new_tab(),
             Action::CloseTab => {
                 if let Some(target) = Target::tab(&self.workspace, self.workspace.active_index()) {
@@ -1034,6 +1035,7 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::ListBookmarks
         | Action::CreateTrigger
         | Action::NewTab
+        | Action::NewWindow
         | Action::CloseTab
         | Action::NextTab
         | Action::PreviousTab

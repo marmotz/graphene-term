@@ -81,6 +81,7 @@ search-status-failure = Falliti
 
 ## Tabs and panes actions
 
+new-window = Nuova finestra
 new-tab = Nuova scheda
 close-tab = Chiudi la scheda
 close-pane = Chiudi il riquadro
@@ -554,6 +555,7 @@ secret-graphene = Graphene
 tab-entry = Scheda { $tab }: { $title }
 pane-entry = Scheda { $tab } > riquadro { $pane }: { $title }
 action-description = { $action ->
+    [new-window] Apre un'altra finestra, nella cartella del riquadro attivo.
     [new-tab] Apre una scheda dopo l'ultima, con una nuova shell.
     [close-tab] Chiude la scheda e i suoi riquadri, chiedendo conferma se un programma è in esecuzione.
     [rename-tab] Dà alla scheda un nome tuo al posto del suo titolo.

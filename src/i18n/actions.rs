@@ -40,6 +40,7 @@ messages! {
         HintInsert => "hint-insert",
         // Tabs and panes actions.
         NewTab => "new-tab",
+        NewWindow => "new-window",
         CloseTab => "close-tab",
         ClosePane => "close-pane",
         NextTab => "next-tab",

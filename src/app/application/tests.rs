@@ -1,5 +1,6 @@
 use super::*;
 use crate::config::FontFeatureList;
+use std::path::Path;
 use std::time::Duration;
 
 #[test]
@@ -375,4 +376,42 @@ fn a_launch_running_a_program_stays_out_of_the_saved_session() {
     assert!(session.saver.is_none());
     assert!(session.restored.is_none());
     assert_eq!(session.opening, Opening::Fresh);
+}
+
+#[test]
+fn a_new_window_takes_nothing_back_and_reopens_nothing_but_is_saved() {
+    let restore = Restore {
+        new_window: Some(NewWindow::default()),
+        ..Restore::default()
+    };
+    assert!(!takes_back_detached(&WindowMode::Normal, false, &restore));
+    assert_eq!(
+        saved_session(
+            WindowStartup::Session,
+            false,
+            GridSize::default(),
+            &restore,
+            false
+        ),
+        SavedSession::Kept { reopen: false }
+    );
+}
+
+#[test]
+fn a_new_window_is_asked_with_the_folder_of_the_pane() {
+    let args = |cwd: Option<&Path>| new_window_args(cwd);
+    assert_eq!(args(None), ["--new-window"]);
+    assert_eq!(
+        args(Some(Path::new("/tmp/my folder"))),
+        ["--new-window", "--cwd", "/tmp/my folder"]
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_folder_the_command_line_cannot_carry_is_left_out() {
+    use std::os::unix::ffi::OsStrExt;
+
+    let dir = Path::new(std::ffi::OsStr::from_bytes(b"/tmp/\xff"));
+    assert_eq!(new_window_args(Some(dir)), ["--new-window"]);
 }

@@ -8,6 +8,7 @@ avec son propre shell.
 Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous macOS ils utilisent `Cmd` : voir [Raccourcis macOS](keybindings.md#raccourcis-macos).
 
 - [Onglets](#onglets)
+- [Fenêtres](#fenêtres)
 - [Panneaux](#panneaux)
 - [Barre de titre d'un panneau](#barre-de-titre-dun-panneau)
 - [Déplacer les panneaux à la souris](#déplacer-les-panneaux-à-la-souris)
@@ -48,6 +49,16 @@ de la fenêtre le reprend. Un nom vide revient au titre automatique. Les barres 
 titre des panneaux gardent leur propre titre, et un panneau déplacé dans un nouvel
 onglet commence avec le titre automatique. La boîte se modifie avec les
 [touches d'un champ de texte](keybindings.md#champs-de-texte).
+
+## Fenêtres
+
+`Ctrl+Shift+N`, ou **Nouvelle fenêtre** dans la [palette de commandes](#palette-de-commandes),
+ouvre une autre fenêtre dont le shell démarre dans le dossier du panneau actif. Depuis le
+[quick terminal](quick-terminal.md), elle ouvre une fenêtre ordinaire.
+
+La nouvelle fenêtre contient un seul panneau : [`window.startup`](configuration.md#window)
+n'est pas appliqué, les fenêtres gardées en arrière-plan y restent et aucune session
+enregistrée n'est rouverte. Elle est enregistrée dans la session comme les autres.
 
 ## Panneaux
 

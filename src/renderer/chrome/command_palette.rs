@@ -52,7 +52,7 @@ use crate::workspace::{RESIZE_STEP_CELLS, TitleSource, Workspace};
 /// Name of the recent actions file inside the state directory.
 pub const RECENT_FILE: &str = "palette-recent";
 /// Most actions the recent file keeps.
-pub const MAX_RECENT: usize = 64;
+pub const MAX_RECENT: usize = 128;
 /// Most rows shown at once; the others are reached by scrolling.
 pub const VISIBLE_ROWS: usize = 12;
 
@@ -326,6 +326,7 @@ pub fn available<P>(
         | Action::Changelog
         | Action::CommandPalette
         | Action::Snippets
+        | Action::NewWindow
         | Action::Quit
         | Action::Restart => true,
         Action::QuitQuickTerminal => context.quick,

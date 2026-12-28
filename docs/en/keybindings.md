@@ -115,6 +115,7 @@ are the same shortcuts as the digit row.
 
 | Keys            | Action                     |
 |-----------------|----------------------------|
+| `Ctrl+Shift+N`  | [New window](tabs-and-panes.md#windows) |
 | `Ctrl+Shift+P`  | Command palette            |
 | `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
 | `Ctrl+,`        | Settings tab               |
@@ -150,6 +151,7 @@ On macOS the `Cmd` shortcuts replace the `Ctrl` ones: the `Ctrl` keys they used 
 | `Cmd+]` / `Cmd+[` | Next / previous pane |
 | `Cmd+Shift+Enter` | Zoom the pane to the whole tab, or back |
 | `Cmd+Alt+I` | Broadcast input to every pane of the tab, or stop |
+| `Cmd+N` | New window |
 | `Cmd+T` | New tab |
 | `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
 | `Cmd+1` ... `Cmd+9` | Go to tab 1 to 9 |
@@ -406,6 +408,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `toggle_broadcast_all`                   | Broadcast input to every pane of the tab, or stop |
 | `equalise_panes`                         | Give all panes of the tab the same size (no default shortcut) |
 | `detach_pane`                            | Move the pane to a new tab (no default shortcut)  |
+| `new_window`                             | Open another window in the folder of the active pane |
 | `new_tab`, `close_tab`                   | Open / close a tab                                |
 | `rename_tab`                             | Rename the tab (no default shortcut)              |
 | `next_tab`, `previous_tab`               | Cycle through the tabs                            |

@@ -10,6 +10,7 @@ seiner eigenen Shell.
 Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. Unter macOS verwenden sie `Cmd`: siehe [Tastenkürzel unter macOS](keybindings.md#tastenkürzel-unter-macos).
 
 - [Tabs](#tabs)
+- [Fenster](#fenster)
 - [Bereiche](#bereiche)
 - [Titelleiste des Bereichs](#titelleiste-des-bereichs)
 - [Bereiche mit der Maus verschieben](#bereiche-mit-der-maus-verschieben)
@@ -49,6 +50,17 @@ verschoben wird, und der Fenstertitel folgt ihm. Ein leerer Name kehrt zum
 automatischen Titel zurück. Die Titelleisten der Bereiche behalten ihre eigenen Titel,
 und ein in einen neuen Tab verschobener Bereich beginnt mit dem automatischen Titel.
 Das Feld wird mit den [Tasten eines Textfelds](keybindings.md#textfelder) bearbeitet.
+
+## Fenster
+
+`Ctrl+Shift+N` oder **Neues Fenster** in der [Befehlspalette](#befehlspalette) öffnet ein
+weiteres Fenster, dessen Shell im Ordner des aktiven Bereichs startet. Vom
+[Quick terminal](quick-terminal.md) aus öffnet sich ein normales Fenster.
+
+Das neue Fenster hat einen einzigen Bereich: [`window.startup`](configuration.md#window)
+wird nicht angewendet, im Hintergrund behaltene Fenster bleiben dort und keine
+gespeicherte Sitzung wird wieder geöffnet. Es wird wie jedes andere Fenster in der Sitzung
+gespeichert.
 
 ## Bereiche
 

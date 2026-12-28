@@ -80,6 +80,7 @@ search-status-failure = Échecs
 
 ## Tabs and panes actions
 
+new-window = Nouvelle fenêtre
 new-tab = Nouvel onglet
 close-tab = Fermer l'onglet
 close-pane = Fermer le panneau
@@ -554,6 +555,7 @@ secret-graphene = Graphene
 tab-entry = Onglet { $tab } : { $title }
 pane-entry = Onglet { $tab } > panneau { $pane } : { $title }
 action-description = { $action ->
+    [new-window] Ouvre une autre fenêtre, dans le dossier du panneau actif.
     [new-tab] Ouvre un onglet après le dernier, avec un nouveau shell.
     [close-tab] Ferme l'onglet et ses panneaux, après confirmation si un programme tourne.
     [rename-tab] Donne à l'onglet un nom à vous à la place de son titre.

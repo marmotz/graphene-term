@@ -130,6 +130,7 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
         ActionMsg::Launch(Launch::SplitRight("work".into())),
         ActionMsg::Launch(Launch::SplitDown("work".into())),
         ActionMsg::Launch(Launch::SaveLayout),
+        ActionMsg::NewWindow,
     ];
     let directions = [
         Direction::Left,

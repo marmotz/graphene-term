@@ -72,6 +72,8 @@ panneaux.
 - **Onglets et panneaux**, déplacement des panneaux à la souris, zoom sur un panneau,
   saisie dans plusieurs panneaux à la fois : [onglets et panneaux](docs/fr/tabs-and-panes.md),
   [diffusion](docs/fr/tabs-and-panes.md#diffusion).
+- **Nouvelle fenêtre** par un raccourci ou la palette de commandes, dans le dossier du panneau
+  actif : [fenêtres](docs/fr/tabs-and-panes.md#fenêtres).
 - **Profils** : des jeux nommés (commande, répertoire, environnement, thème, couleurs, police) pour un panneau,
   avec un profil par défaut : [profils](docs/fr/profiles-and-layouts.md). Eux et leurs règles se
   [modifient dans les réglages](docs/fr/profiles-and-layouts.md#modifier-dans-les-réglages).

@@ -7,6 +7,7 @@ A window holds tabs, and each tab can be split into panes, each running its own 
 The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
 
 - [Tabs](#tabs)
+- [Windows](#windows)
 - [Panes](#panes)
 - [Pane title bar](#pane-title-bar)
 - [Moving panes with the mouse](#moving-panes-with-the-mouse)
@@ -44,6 +45,16 @@ The name stays with the tab when it is moved, and the window title follows it. A
 empty name goes back to the automatic title. The pane title bars keep their own
 titles, and a pane moved to a new tab starts with the automatic title. The box is edited
 with the [keys of a text field](keybindings.md#text-fields).
+
+## Windows
+
+`Ctrl+Shift+N`, or **New window** in the [command palette](#command-palette), opens another
+window whose shell starts in the folder of the active pane. From the
+[quick terminal](quick-terminal.md), it opens an ordinary window.
+
+The new window holds a single pane: [`window.startup`](configuration.md#window) is not
+applied, windows kept in the background stay there and no saved session is reopened. It is
+saved with the session like any other window.
 
 ## Panes
 

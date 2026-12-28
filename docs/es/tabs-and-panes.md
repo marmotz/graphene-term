@@ -10,6 +10,7 @@ su propio shell.
 Los atajos de la aplicación que cita esta página son los de Linux. En macOS usan `Cmd`: consulta [Atajos de macOS](keybindings.md#atajos-de-macos).
 
 - [Pestañas](#pestañas)
+- [Ventanas](#ventanas)
 - [Paneles](#paneles)
 - [Barra de título del panel](#barra-de-título-del-panel)
 - [Mover paneles con el ratón](#mover-paneles-con-el-ratón)
@@ -49,6 +50,16 @@ sigue. Un nombre vacío vuelve al título automático. Las barras de título de 
 paneles conservan sus propios títulos, y un panel movido a una pestaña nueva empieza
 con el título automático. El cuadro se edita con las
 [teclas de un campo de texto](keybindings.md#campos-de-texto).
+
+## Ventanas
+
+`Ctrl+Shift+N`, o **Ventana nueva** en la [paleta de comandos](#paleta-de-comandos), abre
+otra ventana cuyo shell empieza en la carpeta del panel activo. Desde el
+[quick terminal](quick-terminal.md), abre una ventana normal.
+
+La ventana nueva tiene un solo panel: [`window.startup`](configuration.md#window) no se
+aplica, las ventanas conservadas en segundo plano se quedan ahí y no se reabre ninguna
+sesión guardada. Se guarda en la sesión como cualquier otra ventana.
 
 ## Paneles
 

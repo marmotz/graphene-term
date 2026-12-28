@@ -631,6 +631,7 @@ fn a_lone_pane_with_nothing_to_act_on_offers_only_what_it_can_do() {
             Action::ShowWelcome,
             Action::Changelog,
             Action::Restart,
+            Action::NewWindow,
             Action::Quit,
             Action::Snippets,
         ]
@@ -1170,7 +1171,9 @@ fn recent_file_round_trips_and_is_capped() {
     // Each action once, the last run first.
     assert_eq!(recent.len(), Action::ALL.len());
     assert_eq!(recent[0], Action::ALL[Action::ALL.len() - 1].id());
-    let many: Vec<String> = (0..80).map(|i| format!("action_{i}")).collect();
+    let many: Vec<String> = (0..MAX_RECENT + 16)
+        .map(|i| format!("action_{i}"))
+        .collect();
     save_recent(&file, &many).expect("saved");
     let loaded = load_recent(&file);
     assert_eq!(loaded.len(), MAX_RECENT);

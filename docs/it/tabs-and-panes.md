@@ -10,6 +10,7 @@ la propria shell.
 Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. Su macOS usano `Cmd`: vedi [Scorciatoie su macOS](keybindings.md#scorciatoie-su-macos).
 
 - [Schede](#schede)
+- [Finestre](#finestre)
 - [Riquadri](#riquadri)
 - [Barra del titolo del riquadro](#barra-del-titolo-del-riquadro)
 - [Spostare i riquadri con il mouse](#spostare-i-riquadri-con-il-mouse)
@@ -49,6 +50,16 @@ della finestra lo segue. Un nome vuoto torna al titolo automatico. Le barre del 
 dei riquadri mantengono i propri titoli, e un riquadro spostato in una nuova scheda
 parte con il titolo automatico. La casella si modifica con i
 [tasti di un campo di testo](keybindings.md#campi-di-testo).
+
+## Finestre
+
+`Ctrl+Shift+N`, o **Nuova finestra** nella [tavolozza dei comandi](#tavolozza-dei-comandi),
+apre un'altra finestra la cui shell parte nella cartella del riquadro attivo. Dal
+[quick terminal](quick-terminal.md), apre una finestra normale.
+
+La nuova finestra ha un solo riquadro: [`window.startup`](configuration.md#window) non
+viene applicato, le finestre tenute in background restano lì e nessuna sessione salvata
+viene riaperta. Viene salvata nella sessione come ogni altra finestra.
 
 ## Riquadri
 

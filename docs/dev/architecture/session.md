@@ -155,11 +155,17 @@ Part of the [architecture](../architecture.md).
   the picker, applied at the end of `create_session`: `Session::open_layout` replaces the
   unused single pane, `open_startup_picker` is a `CommandPalette` of `startup_entries`
   (`session::has_last`, `layouts::list`). The quick terminal, `-e`, `--no-restore` and a
-  window reopened or taken back ask nothing. Its "last session" entry runs
+  window reopened or taken back ask nothing, nor does a new window asked from another
+  one (`--new-window`). Its "last session" entry runs
   `session::reopen_last`, which works like `session::start` for a process already in the
   folder. Nothing is saved while the picker is open: closing it leaves the last session.
   `window.restore_session`, the old switch, is rewritten as `window.startup` at load
   (`migrate_restore_session`).
+- The `new_window` action (`Session::new_window`) starts `graphene --new-window --cwd
+  <folder>` (internal options) through `spawn_window`, the folder being the one a new
+  split would use (`new_pane_start`); `--cwd` wins over the folder of the default
+  profile. Such a launch takes back no detached window and reopens no saved one, but is
+  saved in the session.
 - Every launch of an ordinary window or of the quick terminal claims an `Instance` in
   `<state_dir>/sessions/`: a `flock(LOCK_EX | LOCK_NB)` on `<pid>-<start ns>.lock` held
   for the life of the process, so an instance is alive while its lock cannot be taken

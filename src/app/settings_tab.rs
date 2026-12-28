@@ -36,7 +36,8 @@ pub(super) fn window_shortcut(
         | Action::Changelog => Some(action),
         // The moves do nothing from the settings tab: they are taken so that the key
         // types nothing in a field.
-        Action::NewTab
+        Action::NewWindow
+        | Action::NewTab
         | Action::CloseTab
         | Action::NextTab
         | Action::PreviousTab
@@ -129,6 +130,7 @@ pub(super) fn settings_effect(action: Action, tab_count: usize) -> SettingsEffec
         Action::MoveTabLeft | Action::MoveTabRight => SettingsEffect::Nothing,
         Action::GoToTab(_)
         | Action::NewTab
+        | Action::NewWindow
         | Action::CommandPalette
         | Action::Quit
         | Action::QuitQuickTerminal

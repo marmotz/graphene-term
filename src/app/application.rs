@@ -80,6 +80,26 @@ pub struct GridSize {
     pub lines: Option<u16>,
 }
 
+/// A window asked from another one (`--new-window`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct NewWindow {
+    /// Where its first shell starts (`--cwd`).
+    pub cwd: Option<PathBuf>,
+}
+
+/// What [`run`] opens, as read from the command line.
+#[derive(Debug, Default)]
+pub struct LaunchOptions {
+    pub program: Option<Program>,
+    pub grid: GridSize,
+    pub no_restore: bool,
+    pub restore_session: Option<PathBuf>,
+    pub attach: Option<u64>,
+    pub layout: Option<String>,
+    pub control: Option<ControlLaunch>,
+    pub new_window: Option<NewWindow>,
+}
+
 /// The program run by the first pane instead of the shell (`-e`, `-E`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Program {
@@ -205,6 +225,9 @@ pub struct App {
     /// What the `graphene ctl` that started this window asked; taken when its pane
     /// spawns.
     pub(super) control: Option<ControlLaunch>,
+    /// The directory the first shell starts in, over the one of its profile
+    /// (`--cwd`).
+    first_cwd: Option<PathBuf>,
     /// Size of the first window asked by `--columns` and `--lines`.
     pub(super) grid: GridSize,
     /// An ordinary window, or the quick terminal of `graphene --quick`.
@@ -812,7 +835,11 @@ impl App {
             let (spec, title) = match start {
                 Some(start) => (PaneStart::of(&start.launch).over(spec), start.title),
                 None => (
-                    with_program(spec, program.map(|program| program.argv)),
+                    PaneStart {
+                        cwd: self.first_cwd.take().filter(|dir| dir.is_dir()),
+                        ..PaneStart::default()
+                    }
+                    .over(with_program(spec, program.map(|program| program.argv))),
                     None,
                 ),
             };
@@ -1504,15 +1531,17 @@ pub(super) fn with_theme(
     )
 }
 
-pub fn run(
-    first_program: Option<Program>,
-    grid: GridSize,
-    no_restore: bool,
-    restore_session: Option<PathBuf>,
-    attach: Option<u64>,
-    layout: Option<String>,
-    control: Option<ControlLaunch>,
-) -> anyhow::Result<()> {
+pub fn run(options: LaunchOptions) -> anyhow::Result<()> {
+    let LaunchOptions {
+        program: first_program,
+        grid,
+        no_restore,
+        restore_session,
+        attach,
+        layout,
+        control,
+        new_window,
+    } = options;
     installed::remember();
     let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
     let ended = run_app(
@@ -1526,6 +1555,7 @@ pub fn run(
             attach: attach.map(crate::mux::protocol::WindowId),
             layout,
             control,
+            new_window,
         },
     )?;
     if let Some(plan) = ended.restart {
@@ -1558,6 +1588,9 @@ struct Restore {
     /// `--control-token <id>`: what the `graphene ctl` that started this window asked.
     /// Nothing is taken back then.
     control: Option<ControlLaunch>,
+    /// `--new-window`: a new window asked from another one. Nothing is taken back nor
+    /// reopened then.
+    new_window: Option<NewWindow>,
 }
 
 impl Restore {
@@ -1572,8 +1605,8 @@ impl Restore {
 
 /// Whether a launch takes back detached windows: an ordinary window, without `-e`
 /// (which runs its own program), not started by `graphene ctl` (which waits for a new
-/// one), nor a saved window handed over to reopen. The quick
-/// terminal only takes back the one it is given (`--attach`).
+/// one) or `--new-window` (which asks for a new one), nor a saved window handed over to
+/// reopen. The quick terminal only takes back the one it is given (`--attach`).
 fn takes_back_detached(mode: &WindowMode, program: bool, restore: &Restore) -> bool {
     let allowed = *mode == WindowMode::Normal || restore.attach.is_some();
     allowed
@@ -1581,6 +1614,7 @@ fn takes_back_detached(mode: &WindowMode, program: bool, restore: &Restore) -> b
         && restore.handed_over.is_none()
         && restore.layout.is_none()
         && restore.control.is_none()
+        && restore.new_window.is_none()
 }
 
 /// What a launch does with the saved session.
@@ -1605,7 +1639,10 @@ fn saved_session(
     let asked = program || restore.control.is_some();
     if crate::state::session::participates(asked, grid.is_set(), restore.no_restore) {
         SavedSession::Kept {
-            reopen: startup == WindowStartup::Session && restore.layout.is_none() && !taken_back,
+            reopen: startup == WindowStartup::Session
+                && restore.layout.is_none()
+                && restore.new_window.is_none()
+                && !taken_back,
         }
     } else {
         SavedSession::Outside
@@ -1660,6 +1697,7 @@ pub fn run_quick(
             attach: attach.map(crate::mux::protocol::WindowId),
             layout: None,
             control: None,
+            new_window: None,
         },
     );
     // The process that takes the place of this one needs the lock.
@@ -1781,6 +1819,8 @@ struct LaunchSession {
     restored: Option<WindowSnapshot>,
     host: Option<Host>,
     attaching: Option<Attaching>,
+    /// The directory `--cwd` gives to the first shell.
+    first_cwd: Option<PathBuf>,
 }
 
 /// Joins the saved session and picks what the window opens.
@@ -1800,7 +1840,7 @@ fn join_session(
         config,
         restore.requested_layout(),
         kind,
-        asked || restore.no_restore,
+        asked || restore.no_restore || restore.new_window.is_some(),
         taken_back || restore.handed_over.is_some(),
     );
     let session_saver = match saved {
@@ -1833,6 +1873,7 @@ fn join_session(
         restored,
         host,
         attaching,
+        first_cwd: restore.new_window.as_ref().and_then(|new| new.cwd.clone()),
     }
 }
 
@@ -1908,6 +1949,7 @@ fn build_app(
         restored: session.restored,
         host: session.host,
         attaching: session.attaching,
+        first_cwd: session.first_cwd,
         restart: None,
         whats_new,
     }
@@ -1993,6 +2035,26 @@ fn start_session(
 /// session of its own and without waiting for it.
 pub(super) fn spawn_restored_window(file: &std::path::Path) -> std::io::Result<()> {
     spawn_window(&["--restore-session".into(), file.into()])
+}
+
+/// Starts `graphene --new-window`, another window whose first shell starts in `cwd`.
+pub(super) fn spawn_new_window(cwd: Option<&std::path::Path>) -> std::io::Result<()> {
+    spawn_window(&new_window_args(cwd))
+}
+
+/// The arguments of [`spawn_new_window`]. A directory whose name is not UTF-8 cannot
+/// be read back from the command line: it is left out, logged.
+fn new_window_args(cwd: Option<&std::path::Path>) -> Vec<std::ffi::OsString> {
+    let mut args: Vec<std::ffi::OsString> = vec!["--new-window".into()];
+    match cwd.map(|dir| dir.to_str().ok_or(dir)) {
+        Some(Ok(dir)) => args.extend(["--cwd".into(), dir.into()]),
+        Some(Err(dir)) => log::warn!(
+            "the new window cannot start in {}: its name is not UTF-8",
+            dir.display()
+        ),
+        None => {}
+    }
+    args
 }
 
 /// Starts `graphene <args>`, another window, in a session of its own and without

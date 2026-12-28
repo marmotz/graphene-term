@@ -118,6 +118,7 @@ cifras del teclado numérico son los mismos atajos que la fila de cifras.
 
 | Teclas          | Acción                     |
 |-----------------|----------------------------|
+| `Ctrl+Shift+N`  | [Ventana nueva](tabs-and-panes.md#ventanas) |
 | `Ctrl+Shift+P`  | Paleta de comandos         |
 | `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
 | `Ctrl+,`        | Pestaña de ajustes         |
@@ -153,6 +154,7 @@ En macOS los atajos con `Cmd` sustituyen a los de `Ctrl`: las teclas `Ctrl` libe
 | `Cmd+]` / `Cmd+[` | Panel siguiente / anterior |
 | `Cmd+Shift+Enter` | Ampliar el panel a toda la pestaña, o volver |
 | `Cmd+Alt+I` | Difundir la entrada a todos los paneles de la pestaña, o parar |
+| `Cmd+N` | Ventana nueva |
 | `Cmd+T` | Pestaña nueva |
 | `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+Tab` / `Ctrl+Shift+Tab` | Pestaña siguiente / anterior |
 | `Cmd+1` ... `Cmd+9` | Ir a la pestaña 1 a 9 |
@@ -422,6 +424,7 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `toggle_broadcast_all`                   | Difundir la entrada a todos los paneles de la pestaña, o detener |
 | `equalise_panes`                         | Dar a todos los paneles de la pestaña el mismo tamaño (sin atajo por defecto) |
 | `detach_pane`                            | Mover el panel a una pestaña nueva (sin atajo por defecto) |
+| `new_window`                             | Abrir otra ventana en la carpeta del panel activo |
 | `new_tab`, `close_tab`                   | Abrir / cerrar una pestaña                        |
 | `rename_tab`                             | Renombrar la pestaña (sin atajo por defecto)      |
 | `next_tab`, `previous_tab`               | Recorrer las pestañas                             |

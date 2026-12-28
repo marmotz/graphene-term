@@ -26,6 +26,7 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
         | Action::DetachPane => ("tabs-and-panes.md", "panes"),
         Action::ToggleZoom => ("tabs-and-panes.md", "zoom"),
         Action::ToggleBroadcastAll => ("tabs-and-panes.md", "broadcast"),
+        Action::NewWindow => ("tabs-and-panes.md", "windows"),
         Action::CommandPalette => ("tabs-and-panes.md", "command-palette"),
         Action::Snippets => ("snippets.md", "inserting-a-snippet"),
         Action::Quit => ("tabs-and-panes.md", "closing-and-confirmation"),

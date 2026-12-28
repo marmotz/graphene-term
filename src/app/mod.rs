@@ -14,7 +14,7 @@ mod quick;
 mod refresh;
 mod restart;
 mod terminal_events;
-pub use self::application::{GridSize, Program, run, run_quick};
+pub use self::application::{GridSize, LaunchOptions, NewWindow, Program, run, run_quick};
 
 mod copy_paste;
 mod effects;

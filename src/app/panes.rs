@@ -19,6 +19,7 @@ use crate::terminal::{EventProxy, PaneId, SpawnSpec, Terminal};
 use crate::workspace::tree::Axis;
 use crate::workspace::{self, Workspace};
 
+use super::application::spawn_new_window;
 use super::tmux_actions::{TmuxAction, program_to_kill};
 use super::{Drag, Overlay, Session};
 
@@ -65,6 +66,17 @@ impl Session {
         let home = std::env::var_os("HOME").map(PathBuf::from);
         let cwd = workspace::start_dir(active.terminal.current_dir(), home);
         Some((cwd, active.layout, place.font_offset(active.font_offset)))
+    }
+
+    /// Opens another window, its shell starting where a new split of the active pane
+    /// would.
+    pub(super) fn new_window(&self) {
+        let cwd = self
+            .new_pane_start(NewPane::Split)
+            .and_then(|(cwd, ..)| cwd);
+        if let Err(error) = spawn_new_window(cwd.as_deref()) {
+            log::warn!("cannot open a new window: {error}");
+        }
     }
 
     /// A closure spawning the pane of a given id as `start` asks, else with the default

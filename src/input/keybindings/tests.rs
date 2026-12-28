@@ -223,6 +223,20 @@ fn close_tab_and_quit_have_their_default_shortcuts() {
 }
 
 #[test]
+fn a_new_window_has_the_shortcut_of_the_platform() {
+    assert_eq!(
+        action_for(&defaults(), &ch("N"), cs()),
+        Some(Action::NewWindow)
+    );
+    assert_eq!(action_for(&mac(), &ch("n"), SUPER), Some(Action::NewWindow));
+    assert_eq!(
+        Action::from_id("new_window"),
+        Some(Action::NewWindow),
+        "bound in keybindings.toml"
+    );
+}
+
+#[test]
 fn app_actions() {
     let bindings = defaults();
     let get = |key: &Key, mods| action_for(&bindings, key, mods);
@@ -446,7 +460,7 @@ fn letters_fall_back_on_the_physical_key() {
 #[test]
 fn unmapped_ctrl_shift_letters_stay_with_the_shell() {
     let bindings = defaults();
-    for letter in ["D", "G", "N"] {
+    for letter in ["D", "G", "L"] {
         assert_eq!(action_for(&bindings, &ch(letter), cs()), None, "{letter}");
     }
 }

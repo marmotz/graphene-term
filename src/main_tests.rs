@@ -29,6 +29,7 @@ fn run(program: Program) -> Command {
         attach: None,
         layout: None,
         control: None,
+        new_window: None,
     }
 }
 
@@ -104,6 +105,7 @@ fn help_after_execute_belongs_to_the_program() {
             attach: None,
             layout: None,
             control: None,
+            new_window: None,
         })
     );
 }
@@ -193,6 +195,7 @@ fn attach_takes_back_a_detached_window_and_stays_out_of_the_help() {
             attach: Some(12),
             layout: None,
             control: None,
+            new_window: None,
         })
     );
     for option in HIDDEN_VALUED {
@@ -267,6 +270,7 @@ fn quick_runs_the_quick_terminal_optionally_hidden() {
             attach: None,
             layout: None,
             control: None,
+            new_window: None,
         })
     );
 }
@@ -283,6 +287,7 @@ fn no_argument_runs_the_shell() {
             attach: None,
             layout: None,
             control: None,
+            new_window: None,
         })
     );
 }
@@ -299,6 +304,7 @@ fn execute_takes_the_program_and_its_arguments() {
             attach: None,
             layout: None,
             control: None,
+            new_window: None,
         })
     );
 }
@@ -347,6 +353,7 @@ fn options_after_execute_hold_belong_to_the_program() {
             attach: None,
             layout: None,
             control: None,
+            new_window: None,
         })
     );
 }
@@ -382,6 +389,7 @@ fn options_after_execute_belong_to_the_program() {
             attach: None,
             layout: None,
             control: None,
+            new_window: None,
         })
     );
 }
@@ -413,6 +421,7 @@ fn grid_options_set_the_window_size_in_cells() {
             attach: None,
             layout: None,
             control: None,
+            new_window: None,
         })
     );
     assert_eq!(
@@ -428,6 +437,7 @@ fn grid_options_set_the_window_size_in_cells() {
             attach: None,
             layout: None,
             control: None,
+            new_window: None,
         })
     );
 }
@@ -444,6 +454,7 @@ fn no_restore_keeps_the_window_out_of_the_session() {
             attach: None,
             layout: None,
             control: None,
+            new_window: None,
         })
     );
     // After `-e`, it belongs to the program.
@@ -457,6 +468,7 @@ fn no_restore_keeps_the_window_out_of_the_session() {
             attach: None,
             layout: None,
             control: None,
+            new_window: None,
         })
     );
 }
@@ -500,6 +512,7 @@ fn restore_session_reopens_a_handed_over_window() {
             attach: None,
             layout: None,
             control: None,
+            new_window: None,
         })
     );
     assert!(command(&args(&["--restore-session"])).is_err());
@@ -515,6 +528,7 @@ fn restore_session_reopens_a_handed_over_window() {
             attach: None,
             layout: None,
             control: None,
+            new_window: None,
         })
     );
 }
@@ -545,6 +559,7 @@ fn grid_options_after_execute_belong_to_the_program() {
             attach: None,
             layout: None,
             control: None,
+            new_window: None,
         })
     );
 }
@@ -615,6 +630,7 @@ fn restart_launches_normally_when_no_server_runs() {
             attach: None,
             layout: None,
             control: None,
+            new_window: None,
         }))
     );
 }
@@ -630,4 +646,41 @@ fn restart_failure_reports_its_message() {
         restart_next(Err("the server did not hand over".to_owned())),
         Err("the server did not hand over".to_owned())
     );
+}
+
+#[test]
+fn new_window_reads_its_folder() {
+    let new_window = |list: &[&str]| match command(&args(list)) {
+        Ok(Command::Run { new_window, .. }) => Ok(new_window),
+        Ok(other) => panic!("{other:?}"),
+        Err(error) => Err(error),
+    };
+    assert_eq!(new_window(&[]), Ok(None));
+    assert_eq!(
+        new_window(&["--new-window"]),
+        Ok(Some(NewWindow { cwd: None }))
+    );
+    assert_eq!(
+        new_window(&["--new-window", "--cwd", "/tmp/my folder"]),
+        Ok(Some(NewWindow {
+            cwd: Some("/tmp/my folder".into())
+        }))
+    );
+    assert_eq!(
+        new_window(&["--cwd", "/tmp"]),
+        Err("--cwd requires --new-window".to_owned())
+    );
+    for list in [
+        &["--new-window", "--cwd"][..],
+        &["--new-window", "--cwd", "--no-restore"],
+    ] {
+        assert_eq!(
+            new_window(list),
+            Err("--cwd requires a folder".to_owned()),
+            "{list:?}"
+        );
+    }
+    // Internal options.
+    assert!(!HELP.contains("--new-window"));
+    assert!(!HELP.contains("--cwd"));
 }

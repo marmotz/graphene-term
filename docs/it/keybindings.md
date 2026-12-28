@@ -119,6 +119,7 @@ delle cifre.
 
 | Tasti           | Azione                     |
 |-----------------|----------------------------|
+| `Ctrl+Shift+N`  | [Nuova finestra](tabs-and-panes.md#finestre) |
 | `Ctrl+Shift+P`  | Tavolozza dei comandi      |
 | `Ctrl+Shift+S`  | [Snippet](snippets.md)     |
 | `Ctrl+,`        | Scheda delle impostazioni  |
@@ -154,6 +155,7 @@ Su macOS le scorciatoie con `Cmd` sostituiscono quelle con `Ctrl`: i tasti `Ctrl
 | `Cmd+]` / `Cmd+[` | Pannello successivo / precedente |
 | `Cmd+Shift+Enter` | Ingrandire il pannello a tutta la scheda, o tornare |
 | `Cmd+Alt+I` | Inviare l'input a tutti i pannelli della scheda, o smettere |
+| `Cmd+N` | Nuova finestra |
 | `Cmd+T` | Nuova scheda |
 | `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+Tab` / `Ctrl+Shift+Tab` | Scheda successiva / precedente |
 | `Cmd+1` ... `Cmd+9` | Andare alla scheda da 1 a 9 |
@@ -422,6 +424,7 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `toggle_broadcast_all`                   | Trasmettere l'input a tutti i riquadri della scheda, o interrompere |
 | `equalise_panes`                         | Dare a tutti i riquadri della scheda la stessa dimensione (nessuna scorciatoia predefinita) |
 | `detach_pane`                            | Spostare il riquadro in una nuova scheda (nessuna scorciatoia predefinita) |
+| `new_window`                             | Aprire un'altra finestra nella cartella del riquadro attivo |
 | `new_tab`, `close_tab`                   | Aprire / chiudere una scheda                      |
 | `rename_tab`                             | Rinominare la scheda (nessuna scorciatoia predefinita) |
 | `next_tab`, `previous_tab`               | Scorrere le schede                                |
