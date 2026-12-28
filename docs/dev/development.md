@@ -27,6 +27,11 @@ CI runs `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings
 Apple Silicon and Intel macOS (`.github/workflows/ci.yml`). Pull requests must also add a
 [changeset](#changesets), except those of Dependabot.
 
+GitHub sometimes gives no runner to a job, mostly on macOS, and fails it.
+`.github/workflows/rerun-unstarted-jobs.yml` then reruns the failed jobs of the CI run, up
+to three times, with `scripts/rerun-unstarted-jobs.sh`. A run holding any other failure,
+or a cancellation, is left as it is.
+
 The lints are declared in `Cargo.toml` (`[lints]`), with the exemptions of the tests in
 `clippy.toml`: see [Lint policy](decisions.md#lint-policy-in-cargotoml).
 
@@ -221,7 +226,8 @@ in `src/input/keybindings.rs`.
 - **Integration tests** in `tests/` run the built binary (`version.rs`,
   `config_prune_command.rs`) or the scripts of `scripts/` in a sandbox with stubbed
   external tools (`package_script.rs`, `macos_package_script.rs`,
-  `arch_package_script.rs`, `publish_cask_script.rs`, `changeset_script.rs`), and check invariants of the release
+  `arch_package_script.rs`, `publish_cask_script.rs`, `changeset_script.rs`,
+  `rerun_unstarted_jobs_script.rs`), and check invariants of the release
   and Pages workflows (`release_workflow.rs`), the pinning of the actions in every workflow
   (`workflow_actions.rs`) and the policy of the [dependency audit](#dependency-audit)
   (`dependency_audit.rs`). `test_layout.rs` checks where the unit tests are written.
