@@ -1,0 +1,134 @@
+/* The look shared by the pages which present Graphene: landing and download. */
+.marketing {
+  --cyan: #5cc8ff;
+  --violet: #9a7bff;
+}
+[data-theme='light'] .marketing {
+  --cyan: #0670b0;
+  --violet: #5b37d6;
+}
+/* These pages draw their own title: Starlight's title panel is left out. */
+.content-panel:has(> .sl-container > h1#_top):has(~ .content-panel .marketing) {
+  display: none;
+}
+/* The background of the hero is wider than the column. */
+body:has(.marketing) {
+  overflow-x: clip;
+}
+
+.marketing :is(h1, h2, h3) {
+  color: var(--sl-color-white);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.marketing p {
+  color: var(--sl-color-gray-2);
+}
+.marketing a {
+  color: var(--cyan);
+}
+
+.marketing .hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  padding-top: 2rem;
+  text-align: center;
+}
+/* Two halos over a honeycomb, the lattice of graphene. */
+.marketing .hero::before,
+.marketing .hero::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -3rem auto -5rem 50%;
+  width: 100vw;
+  translate: -50% 0;
+  pointer-events: none;
+}
+.marketing .hero::before {
+  /* Fades out, without an edge under the last line of the hero. */
+  mask-image: linear-gradient(black 55%, transparent);
+  background:
+    radial-gradient(40rem 26rem at 25% 12%, color-mix(in srgb, var(--cyan) 28%, transparent), transparent 70%),
+    radial-gradient(40rem 28rem at 76% 30%, color-mix(in srgb, var(--violet) 30%, transparent), transparent 70%);
+}
+.marketing .hero::after {
+  max-height: 34rem;
+  background: var(--cyan);
+  opacity: 0.16;
+  mask-composite: intersect;
+  mask-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' fill='none' stroke='black'%3E%3Cpath d='M28 0v16M28 16 56 32v33L28 81 0 65V32L28 16M28 81v16'/%3E%3C/svg%3E"),
+    radial-gradient(closest-side, black, transparent);
+  mask-repeat: repeat, no-repeat;
+  mask-size: 56px 97px, 100% 100%;
+}
+.marketing .pill {
+  border: 1px solid color-mix(in srgb, var(--cyan) 45%, transparent);
+  border-radius: 99rem;
+  padding: 0.25rem 0.9rem;
+  background: color-mix(in srgb, var(--cyan) 10%, transparent);
+  color: var(--sl-color-white);
+  font-size: var(--sl-text-sm);
+}
+.marketing h1 {
+  font-size: clamp(2.5rem, 7vw, 4.75rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.marketing h1 span {
+  display: block;
+  padding-bottom: 0.08em;
+  background: linear-gradient(95deg, var(--cyan), var(--violet));
+  background-clip: text;
+  color: transparent;
+}
+.marketing .lead {
+  max-width: 40rem;
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  text-wrap: balance;
+}
+
+.marketing .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.marketing .button {
+  display: inline-flex;
+  justify-content: center;
+  gap: 0.6rem;
+  border: 1px solid var(--sl-color-gray-4);
+  border-radius: 0.75rem;
+  padding: 0.8rem 1.5rem;
+  color: var(--sl-color-white);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    translate 0.15s,
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+.marketing .button:hover {
+  translate: 0 -2px;
+  border-color: var(--cyan);
+}
+.marketing .button.primary {
+  border-color: transparent;
+  background: linear-gradient(95deg, var(--cyan), var(--violet));
+  color: var(--sl-color-black);
+  box-shadow: 0 10px 30px -10px var(--violet);
+}
+.marketing .button.primary:hover {
+  box-shadow: 0 16px 36px -10px var(--violet);
+}
+@media (prefers-reduced-motion: reduce) {
+  .marketing .button {
+    transition: none;
+  }
+}
