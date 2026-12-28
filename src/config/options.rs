@@ -190,6 +190,7 @@ pub(crate) fn spec(field: Field) -> Option<&'static OptionSpec> {
         Field::HelpTips => &HELP_TIPS,
         Field::BlocksShowDuration => &BLOCKS_SHOW_DURATION,
         Field::BlocksShowExitCode => &BLOCKS_SHOW_EXIT_CODE,
+        Field::BlocksShowStartTime => &BLOCKS_SHOW_START_TIME,
         Field::SshIntegration => &SSH_INTEGRATION,
         Field::DefaultProfile => &DEFAULT_PROFILE,
         Field::AiEnabled => &AI_ENABLED,
@@ -1220,6 +1221,22 @@ const BLOCKS_SHOW_EXIT_CODE: OptionSpec = OptionSpec {
             path,
             &mut config.blocks.show_exit_code,
             &previous.blocks.show_exit_code,
+            Checked::Valid,
+        );
+    },
+};
+
+const BLOCKS_SHOW_START_TIME: OptionSpec = OptionSpec {
+    path: &["blocks", "show_start_time"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.blocks.show_start_time),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.blocks.show_start_time,
+            &previous.blocks.show_start_time,
             Checked::Valid,
         );
     },

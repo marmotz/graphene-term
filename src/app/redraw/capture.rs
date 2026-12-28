@@ -11,6 +11,7 @@ use alacritty_terminal::term::Term;
 use crate::config::BlocksConfig;
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::input::ime::Preedit;
+use crate::platform::clock::{self, LocalDate};
 use crate::renderer::frame::{self, Frame, FrameBanner, INACTIVE_PANE_DIM};
 use crate::renderer::{UiFont, graphics};
 use crate::search::pane_search::SearchState;
@@ -58,6 +59,9 @@ pub(in crate::app) struct FrameKey {
     triggers: u64,
     /// What the header bars show.
     bar: BlocksConfig,
+    /// The day the start times of the header bars are seen: one of yesterday gains its
+    /// date. `None` while they are not shown.
+    today: Option<LocalDate>,
 }
 
 /// The matches of `search` whose source shows in `view`, in the lines of its rows, with
@@ -196,6 +200,7 @@ impl Session {
             hints: Some(mode.revision()),
             triggers: 0,
             bar: BlocksConfig::default(),
+            today: None,
         };
         self.frames.update(id, Some(key), || {
             let mut frame = mode.base.clone();
@@ -287,6 +292,11 @@ impl Session {
             hints: None,
             triggers: timeline.triggers_generation(),
             bar: timeline.bar(),
+            today: timeline
+                .bar()
+                .show_start_time
+                .then(clock::local_date)
+                .flatten(),
         };
         // A running fold animation changes the frame at each redraw.
         let animated = pane.fold_animations.borrow().deadline(now).is_some();

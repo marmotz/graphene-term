@@ -282,7 +282,8 @@ Questo è l'elenco completo. I valori mostrati sono quelli predefiniti.
 | Impostazione     | Predefinito | Valori                                                      |
 |------------------|-------------|-------------------------------------------------------------|
 | `show_duration`  | `true`      | `true` o `false`. Mostra quanto è durato un comando, da 1 s, nella [riga di intestazione](command-blocks.md#riga-di-intestazione) del suo blocco. |
-| `show_exit_code` | `true`      | `true` o `false`. Vi mostra il codice di uscita di un comando fallito. Con entrambi disattivati, i blocchi non hanno riga di intestazione. |
+| `show_exit_code` | `true`      | `true` o `false`. Vi mostra il codice di uscita di un comando fallito. |
+| `show_start_time` | `true`      | `true` o `false`. Vi mostra quando è stato avviato un comando, con la data se non è oggi. Con tutti e tre disattivati, i blocchi non hanno riga di intestazione. |
 
 ### `[cursor]`
 

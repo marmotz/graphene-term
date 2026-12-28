@@ -316,8 +316,9 @@ fn host_labels(
 const BAR_GAP: usize = 2;
 
 /// Header bars, from the left of the grid: the exit code in the failure color, then the
-/// duration in the dim color. The bookmark name and the host take the right end: the
-/// duration goes when it would reach them, the exit code always stays.
+/// duration and the start time in the dim color. The bookmark name and the host take the
+/// right end: the start time goes when it would reach them, then the duration, the exit
+/// code always stays.
 fn bar_glyphs(
     frame: &Frame,
     layout: &GridLayout,
@@ -336,7 +337,8 @@ fn bar_glyphs(
             let color = gpu_color(color, srgb_target);
             let mut column = start;
             for c in text.chars() {
-                if c != ' ' {
+                // The times of some languages hold narrow or unbreakable spaces.
+                if !c.is_whitespace() {
                     glyphs.push(GlyphInstance {
                         origin: [layout.cell_x(column), y],
                         key: GlyphKey::grid(c, font, false, false),
@@ -351,11 +353,6 @@ fn bar_glyphs(
             push(0, &code, frame.block_colors.failure);
             column = bar.reserved() + BAR_GAP;
         }
-        let Some(duration) = bar.duration else {
-            continue;
-        };
-        let duration = format_duration(duration, frame.lang).to_string();
-        let width: usize = duration.chars().filter_map(UnicodeWidthChar::width).sum();
         let name = names
             .iter()
             .find(|tag| tag.line == line)
@@ -368,8 +365,20 @@ fn bar_glyphs(
             .into_iter()
             .flatten()
             .fold(frame.rows[line].len(), usize::min);
-        if column + width <= limit {
-            push(column, &duration, frame.block_colors.dim);
+        let duration = bar
+            .duration
+            .map(|duration| format_duration(duration, frame.lang).to_string());
+        let start = bar
+            .start
+            .and_then(|start| i18n::format_start_time(frame.lang, start.at, start.today));
+        // Most important first: what does not fit is left out with all that follows.
+        for text in [duration, start].into_iter().flatten() {
+            let width: usize = text.chars().filter_map(UnicodeWidthChar::width).sum();
+            if column + width > limit {
+                break;
+            }
+            push(column, &text, frame.block_colors.dim);
+            column += width + BAR_GAP;
         }
     }
     glyphs

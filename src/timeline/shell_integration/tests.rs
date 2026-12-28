@@ -237,7 +237,7 @@ mod shells {
     use std::io::{ErrorKind, Read, Write};
     use std::process::Command;
     use std::sync::{Arc, Mutex};
-    use std::time::{Duration, Instant};
+    use std::time::{Duration, Instant, SystemTime};
 
     const TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -283,6 +283,8 @@ mod shells {
         signals: Vec<Signal>,
         /// Each `duration`, with the number of `end` received before it.
         durations: Vec<(usize, Duration)>,
+        /// Each `time`, with whether the `start` right after it was received.
+        times: Vec<(SystemTime, bool)>,
         /// `prompt` signals received.
         prompt_signals: usize,
         /// The last one asked for the typed line to be put back.
@@ -445,6 +447,7 @@ mod shells {
                 output: Vec::new(),
                 signals: Vec::new(),
                 durations: Vec::new(),
+                times: Vec::new(),
                 prompt_signals: 0,
                 restore: false,
                 runs: false,
@@ -491,6 +494,11 @@ mod shells {
                         let read = &buf[..n];
                         for chunk in self.scanner.split(read) {
                             if let Chunk::Signal(_, signal) = &chunk {
+                                if matches!(signal, Signal::Start { .. })
+                                    && let Some((_, started)) = self.times.last_mut()
+                                {
+                                    *started = true;
+                                }
                                 if matches!(signal, Signal::Start { .. }) {
                                     let dir = self.cwds.last().filter(|_| self.after_cwd);
                                     self.start_dirs.push(dir.cloned());
@@ -500,7 +508,10 @@ mod shells {
                                     let dir = self.cwds.get(self.cwds_at_start..);
                                     self.end_dirs.push(dir.and_then(<[_]>::last).cloned());
                                 }
-                                self.after_cwd = matches!(signal, Signal::Cwd { .. });
+                                // The `time` of a command sits between them.
+                                if !matches!(signal, Signal::Time { .. }) {
+                                    self.after_cwd = matches!(signal, Signal::Cwd { .. });
+                                }
                             }
                             match chunk {
                                 Chunk::Signal(_, Signal::Cwd { path }) => self.cwds.push(path),
@@ -516,6 +527,10 @@ mod shells {
                                         .filter(|s| matches!(s, Signal::End { .. }))
                                         .count();
                                     self.durations.push((ends, duration));
+                                }
+                                // Kept apart too: always just before its `start`.
+                                Chunk::Signal(_, Signal::Time { time }) => {
+                                    self.times.push((time, false));
                                 }
                                 Chunk::Signal(_, Signal::Prompt { run, restore, .. }) => {
                                     self.runs = run;
@@ -622,6 +637,35 @@ mod shells {
                     .args(["-c", "((BASH_VERSINFO[0] >= 5))"])
                     .status()
                     .is_ok_and(|status| status.success()))
+    }
+
+    /// One `time` for each command, holding the current time, then its `start`.
+    fn check_times(session: &mut Session, shell: &str) {
+        let bash_reads_the_clock = shell != "bash"
+            || Command::new(find("bash").expect("bash present"))
+                .args([
+                    "-c",
+                    "((BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 2)))",
+                ])
+                .status()
+                .is_ok_and(|status| status.success());
+        if !bash_reads_the_clock {
+            assert_eq!(session.times, [], "{shell}");
+            return;
+        }
+        let starts = session
+            .signals
+            .iter()
+            .filter(|signal| matches!(signal, Signal::Start { .. }))
+            .count();
+        assert_eq!(session.times.len(), starts, "{shell}");
+        let now = SystemTime::now();
+        for &(time, started) in &session.times {
+            assert!(started, "{shell}: a time without its start");
+            // Whole seconds, taken during this test.
+            let age = now.duration_since(time).expect("not in the future");
+            assert!(age < TIMEOUT * 3, "{shell}: {age:?}");
+        }
     }
 
     /// One `duration` just before each `end`, then a timed command.
@@ -819,6 +863,7 @@ mod shells {
         let output = String::from_utf8_lossy(&session.output);
         assert!(output.contains(expected), "{shell}: {output:?}");
         check_durations(&mut session, shell);
+        check_times(&mut session, shell);
         session
     }
 

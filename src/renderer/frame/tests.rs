@@ -5,7 +5,7 @@ use alacritty_terminal::index::Side;
 use alacritty_terminal::selection::{Selection, SelectionType};
 use std::time::Duration;
 
-use crate::timeline::testing::{Session, end, start};
+use crate::timeline::testing::{Session, end, signal, start};
 
 /// A 10x3 session fed with `bytes`, without any signal.
 fn session_with(bytes: &str) -> Session {
@@ -1562,6 +1562,7 @@ fn failed_command(seconds: u64, bar: BlocksConfig) -> Session {
 const BARS: BlocksConfig = BlocksConfig {
     show_duration: true,
     show_exit_code: true,
+    show_start_time: false,
 };
 
 #[test]
@@ -1579,6 +1580,7 @@ fn the_header_bar_holds_the_controls_of_the_card() {
         Some(HeaderBar {
             exit_code: Some(2),
             duration: Some(Duration::from_secs(3)),
+            start: None,
         })
     );
     assert_eq!(card.chevron, Some(Fold::Unfolded));
@@ -1595,7 +1597,8 @@ fn the_header_bar_shows_only_the_elements_turned_on() {
         bar_of(0, BARS),
         Some(HeaderBar {
             exit_code: Some(2),
-            duration: None
+            duration: None,
+            start: None,
         })
     );
     let duration_only = BlocksConfig {
@@ -1606,10 +1609,43 @@ fn the_header_bar_shows_only_the_elements_turned_on() {
         bar_of(1, duration_only),
         Some(HeaderBar {
             exit_code: None,
-            duration: Some(Duration::from_secs(1))
+            duration: Some(Duration::from_secs(1)),
+            start: None,
         })
     );
     assert_eq!(bar_of(1, BlocksConfig::default()), None);
+}
+
+#[test]
+fn the_header_bar_shows_when_the_command_started() {
+    let timed = BlocksConfig {
+        show_start_time: true,
+        ..BlocksConfig::default()
+    };
+    let start_of = |session: &Session| {
+        let frame = capture_selected(session, None);
+        frame.cards[0].bar.expect("a bar").start
+    };
+    // Started now, by Graphene's clock.
+    assert!(start_of(&failed_command(0, timed)).is_some_and(|start| start.today));
+    // Started long ago, by the clock of the shell, and still running.
+    let mut session = Session::sized(30, 8, 100);
+    session.timeline.set_bar(timed);
+    session.feed(&format!(
+        "$ sleep\r\n{}{}",
+        signal("time;100000"),
+        start("sleep")
+    ));
+    let start_time = start_of(&session).expect("a start time");
+    assert!(!start_time.today);
+    assert_eq!(start_time.at.date.year, 1970);
+    // Turned off, nothing of it.
+    assert_eq!(
+        capture_selected(&failed_command(3, BARS), None).cards[0]
+            .bar
+            .and_then(|bar| bar.start),
+        None
+    );
 }
 
 #[test]

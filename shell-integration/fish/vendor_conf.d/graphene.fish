@@ -47,6 +47,8 @@ if status is-interactive; and test -n "$__graphene_token"
         set -l encoded (printf '%s' $argv | command base64 -w0 2>/dev/null)
         __graphene_env
         __graphene_cwd
+        set -l now (command date +%s 2>/dev/null)
+        printf '\e]6973;%s;time;%s\e\\' $__graphene_token "$now"
         printf '\e]6973;%s;start;%s\e\\' $__graphene_token "$encoded"
     end
 

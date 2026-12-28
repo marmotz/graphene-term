@@ -231,6 +231,7 @@ settings-field = { $field ->
     [scrollback-lines] Behaltene Zeilen
     [blocks-show-duration] Dauer
     [blocks-show-exit-code] Exit-Code
+    [blocks-show-start-time] Startzeit
     [cursor-shape] Form
     [cursor-blinking] Blinken
     [effects-cursor] Cursor-Effekt
@@ -317,6 +318,7 @@ settings-field-hint = { $field ->
     [scrollback-lines] Verlaufszeilen, die jeder Bereich behält. Standard: { $default }.
     [blocks-show-duration] Laufzeit in der Kopfzeile des Blocks, ab 1 s. Standard: an.
     [blocks-show-exit-code] Exit-Code eines fehlgeschlagenen Befehls in der Kopfzeile. Standard: an.
+    [blocks-show-start-time] Start des Befehls, mit Datum, wenn nicht heute. Standard: an.
     [cursor-shape] Form des Cursors; Programme können sie ändern. Standard: Block.
     [cursor-blinking] Lässt den Cursor blinken; Programme können das ändern. Standard: aus.
     [effects-cursor] Animiert den Textcursor. Standard: aus.

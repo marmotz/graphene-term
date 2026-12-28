@@ -231,6 +231,7 @@ settings-field = { $field ->
     [scrollback-lines] Lignes conservées
     [blocks-show-duration] Durée
     [blocks-show-exit-code] Code de retour
+    [blocks-show-start-time] Heure de lancement
     [cursor-shape] Forme
     [cursor-blinking] Clignotement
     [effects-cursor] Effet du curseur
@@ -317,6 +318,7 @@ settings-field-hint = { $field ->
     [scrollback-lines] Lignes d'historique gardées par chaque panneau. Par défaut : { $default }.
     [blocks-show-duration] Durée d'exécution dans l'en-tête du bloc, dès 1 s. Par défaut : activé.
     [blocks-show-exit-code] Code de retour d'une commande en échec dans l'en-tête. Par défaut : activé.
+    [blocks-show-start-time] Heure de lancement de la commande, avec la date avant aujourd'hui. Par défaut : activé.
     [cursor-shape] Forme du curseur ; les programmes peuvent la changer. Par défaut : bloc.
     [cursor-blinking] Fait clignoter le curseur ; les programmes peuvent le changer. Par défaut : désactivé.
     [effects-cursor] Anime le curseur du texte. Par défaut : désactivé.

@@ -266,11 +266,16 @@ fn window_section_has_the_remote_control_toggle_in_a_group_of_its_own() {
 fn blocks_section_has_one_toggle_per_header_element() {
     assert_eq!(
         section_fields(Section::Blocks),
-        &[Field::BlocksShowDuration, Field::BlocksShowExitCode]
+        &[
+            Field::BlocksShowDuration,
+            Field::BlocksShowExitCode,
+            Field::BlocksShowStartTime,
+        ]
     );
     for (field, key) in [
         (Field::BlocksShowDuration, "show_duration"),
         (Field::BlocksShowExitCode, "show_exit_code"),
+        (Field::BlocksShowStartTime, "show_start_time"),
     ] {
         assert_eq!(widget(field), Widget::Toggle);
         assert_eq!(path(field), Some(&["blocks", key][..]));

@@ -117,16 +117,21 @@ Eine leere Eingabezeile und eine mit `Ctrl+C` verworfene Befehlszeile haben kein
 |-----------|---------------------------------------------------------------------|
 | Exit-Code | Wenn der Befehl fehlgeschlagen ist, als `✗ 1`, links                |
 | Dauer     | Wenn er 1 s oder länger lief, etwa `42 s` oder `2 min 13 s`         |
+| Startzeit | Wann der Befehl gestartet wurde, nach der Dauer, etwa `14:32`, mit Datum, wenn es nicht heute war |
 
 Der Einklapp-Pfeil, Symbol und Name des [Lesezeichens](#lesezeichen) und der
 [Host](#ssh-sitzungen) eines entfernten Blocks stehen rechts in dieser Zeile. Ist das
-Fenster zu schmal, entfällt die Dauer und der Exit-Code bleibt. Ein Block, der höher als
-das Fenster ist, behält seine Kopfzeile und seinen Befehl im Blick, während seine
-Ausgabe blättert.
+Fenster zu schmal, entfällt zuerst die Startzeit, dann die Dauer, und der Exit-Code
+bleibt. Ein Block, der höher als das Fenster ist, behält seine Kopfzeile und seinen Befehl
+im Blick, während seine Ausgabe blättert.
+
+Die Startzeit liefert die Shell, sie bleibt also erhalten, wenn ein Fenster zurückgeholt
+wird; auf einem entfernten Host folgt sie dessen Uhr. Ohne sie (Bash älter als 4.2)
+verwendet Graphene die eigene Uhr.
 
 Jedes Element hat einen Schalter im Abschnitt **Blöcke** des
 [Einstellungs-Tabs](configuration.md#einstellungs-tab) und im
-[Abschnitt `[blocks]`](configuration.md#blocks) der Konfiguration. Sind beide aus,
+[Abschnitt `[blocks]`](configuration.md#blocks) der Konfiguration. Sind alle aus,
 verschwindet die Kopfzeile, und Pfeil, Lesezeichen und Host stehen in der ersten Zeile
 des Befehls.
 

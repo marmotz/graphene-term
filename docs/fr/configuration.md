@@ -283,7 +283,8 @@ Voici la liste complète. Les valeurs indiquées sont les valeurs par défaut.
 | Paramètre        | Défaut | Valeurs                                                          |
 |------------------|--------|------------------------------------------------------------------|
 | `show_duration`  | `true` | `true` ou `false`. Affiche la durée d'une commande, dès 1 s, dans la [ligne d'en-tête](command-blocks.md#ligne-den-tête) de son bloc. |
-| `show_exit_code` | `true` | `true` ou `false`. Y affiche le code de retour d'une commande en échec. Les deux désactivés, les blocs n'ont pas de ligne d'en-tête. |
+| `show_exit_code` | `true` | `true` ou `false`. Y affiche le code de retour d'une commande en échec. |
+| `show_start_time` | `true` | `true` ou `false`. Y affiche l'heure de lancement d'une commande, avec la date si ce n'est pas aujourd'hui. Les trois désactivés, les blocs n'ont pas de ligne d'en-tête. |
 
 ### `[cursor]`
 

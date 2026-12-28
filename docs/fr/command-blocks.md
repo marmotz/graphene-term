@@ -116,15 +116,21 @@ d'en-tête. Une invite vide et une ligne abandonnée avec `Ctrl+C` n'en ont pas.
 |----------------|--------------------------------------------------------------------|
 | Code de retour | Quand la commande a échoué, sous la forme `✗ 1`, à gauche          |
 | Durée          | Quand elle a duré 1 s ou plus, comme `42 s` ou `2 min 13 s`        |
+| Heure de lancement | Quand la commande a été lancée, après la durée, comme `14:32`, avec la date si ce n'est pas aujourd'hui |
 
 Le chevron de repli, l'icône et le nom du [signet](#signets), et l'[hôte](#sessions-ssh)
-d'un bloc distant sont à droite de cette ligne. Quand la fenêtre est trop étroite, la
-durée est retirée et le code de retour reste. Un bloc plus haut que la fenêtre garde sa
-ligne d'en-tête et sa commande sous les yeux pendant que sa sortie défile.
+d'un bloc distant sont à droite de cette ligne. Quand la fenêtre est trop étroite,
+l'heure est retirée en premier, puis la durée, et le code de retour reste. Un bloc plus
+haut que la fenêtre garde sa ligne d'en-tête et sa commande sous les yeux pendant que sa
+sortie défile.
+
+C'est le shell qui donne l'heure de lancement : elle reste donc affichée quand une
+fenêtre est reprise ; sur un hôte distant, elle suit l'horloge de cet hôte. Sans elle
+(Bash antérieur à 4.2), Graphene utilise sa propre horloge.
 
 Chaque élément a un interrupteur dans la section **Blocs** de
 l'[onglet des réglages](configuration.md#onglet-des-paramètres), et dans la
-[section `[blocks]`](configuration.md#blocks) de la configuration. Les deux désactivés,
+[section `[blocks]`](configuration.md#blocks) de la configuration. Tous désactivés,
 la ligne d'en-tête disparaît, et le chevron, le signet et l'hôte sont sur la première
 ligne de la commande.
 

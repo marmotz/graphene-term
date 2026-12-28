@@ -930,6 +930,7 @@ fn view_stays_on_an_old_bookmarked_block_when_blocks_below_it_are_evicted() {
 const BARS: BlocksConfig = BlocksConfig {
     show_duration: true,
     show_exit_code: true,
+    show_start_time: false,
 };
 
 fn with_bars(mut session: Session) -> Session {
@@ -994,6 +995,19 @@ fn no_element_shown_means_no_bar() {
     let mut session = with_bars(session(&[("a", 1)]));
     session.timeline.set_bar(BlocksConfig::default());
     assert_eq!(view(&session, &rows_of(&session, 8)), ["$ a", "a1", "$"]);
+}
+
+#[test]
+fn the_start_time_alone_keeps_the_bar() {
+    let mut session = with_bars(session(&[("a", 1)]));
+    session.timeline.set_bar(BlocksConfig {
+        show_start_time: true,
+        ..BlocksConfig::default()
+    });
+    assert_eq!(
+        view(&session, &rows_of(&session, 8)),
+        ["[bar]", "$ a", "a1", "$"]
+    );
 }
 
 #[test]

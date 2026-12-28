@@ -1,9 +1,10 @@
 use super::*;
+use crate::platform::clock::{LocalDate, LocalDateTime};
 use crate::renderer::banner::{Banner, BannerLayout, BannerTone};
 use crate::renderer::frame::HintBadge;
 use crate::renderer::frame::{
     AssistantButton, BakedBlock, BlockColors, Card, CursorAnchor, Fold, FrameBanner, FrameCell,
-    FrameCursor, HeaderBar, RowDecoration, ScrollBar,
+    FrameCursor, HeaderBar, RowDecoration, ScrollBar, StartTime,
 };
 use crate::renderer::rects::Shape;
 use crate::terminal::layout::CellSize;
@@ -830,6 +831,7 @@ fn row_of(glyphs: &[(usize, char, [f32; 4])]) -> String {
 const FAILED: HeaderBar = HeaderBar {
     exit_code: Some(127),
     duration: Some(Duration::from_secs(72)),
+    start: None,
 };
 
 #[test]
@@ -862,6 +864,68 @@ fn a_long_bookmark_name_leaves_the_exit_code_on_the_header_bar() {
     assert_eq!(
         row_of(&bar_row(FAILED, Some("a very long bookmark name"), 20)),
         "✗ 127 a very long b…"
+    );
+}
+
+/// Started at 14:32, today or on March 7.
+fn started(today: bool) -> Option<StartTime> {
+    Some(StartTime {
+        at: LocalDateTime {
+            date: LocalDate {
+                year: 2026,
+                month: 3,
+                day: 7,
+            },
+            hour: 14,
+            minute: 32,
+        },
+        today,
+    })
+}
+
+#[test]
+fn the_start_time_follows_the_duration_of_the_header_bar() {
+    let bar = HeaderBar {
+        start: started(true),
+        ..FAILED
+    };
+    let glyphs = bar_row(bar, None, 30);
+    // The narrow space of the English time draws nothing and takes its column.
+    assert_eq!(row_of(&glyphs), "✗ 127  1 min 12 s  2:32 PM");
+    let color = |column| glyphs.iter().find(|g| g.0 == column).unwrap().2;
+    assert_eq!(color(19), gpu_color(GREY, false));
+    let older = HeaderBar {
+        start: started(false),
+        ..FAILED
+    };
+    assert_eq!(
+        row_of(&bar_row(older, None, 45)),
+        "✗ 127  1 min 12 s  Mar 7, 2026, 2:32 PM"
+    );
+    // Without a duration, the time takes its place.
+    let short = HeaderBar {
+        duration: None,
+        ..bar
+    };
+    assert_eq!(row_of(&bar_row(short, None, 30)), "✗ 127  2:32 PM");
+}
+
+#[test]
+fn a_narrow_header_bar_drops_the_start_time_before_the_duration() {
+    let bar = HeaderBar {
+        start: started(true),
+        ..FAILED
+    };
+    // The time ends at column 26.
+    assert_eq!(
+        row_of(&bar_row(bar, None, 26)),
+        "✗ 127  1 min 12 s  2:32 PM"
+    );
+    assert_eq!(row_of(&bar_row(bar, None, 25)), "✗ 127  1 min 12 s");
+    assert_eq!(row_of(&bar_row(bar, None, 16)), "✗ 127");
+    assert_eq!(
+        row_of(&bar_row(bar, Some("builds"), 30)),
+        "✗ 127  1 min 12 s       builds"
     );
 }
 

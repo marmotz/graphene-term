@@ -2,7 +2,7 @@
 //! and the current block, whose content lives in the session's grid.
 //!
 //! The shell hooks send `start` when a command starts and `end` when it ends, preceded
-//! by its `duration` ([`crate::timeline::signals`]). On `start`, the live grid (prompt and typed command) is
+//! by its `duration` ([`crate::timeline::signals`]); `time` says when it starts. On `start`, the live grid (prompt and typed command) is
 //! detached into the current block's header; on `end`, the live grid (the command's
 //! output) is detached into its output and the block joins the finished ones. Each
 //! detach hands the session a fresh grid, so a command can only ever redraw its own
@@ -26,7 +26,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::mem;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use alacritty_terminal::event::{EventListener, VoidListener};
 use alacritty_terminal::grid::{Dimensions, Grid};
@@ -105,6 +105,10 @@ pub struct Block {
     /// (`cwd` signal sent before `end`).
     pub end_directory: Option<PathBuf>,
     pub status: Status,
+    /// When the command started: by the clock of the shell (`time` signal), else by
+    /// Graphene's. `None` when no command ran, or when it started during a replay and
+    /// the shell gave no time.
+    pub started_at: Option<SystemTime>,
     /// How long the command ran: as measured by the shell, else by Graphene. `None`
     /// when no command ran, or when it started during a replay and the shell gave no
     /// duration.
@@ -182,6 +186,8 @@ pub struct Current {
     pub runnable: bool,
     /// When the command started (`start` signal). `None` at the prompt.
     started: Option<Instant>,
+    /// See [`Block::started_at`].
+    pub started_at: Option<SystemTime>,
     /// The command started during a replay: `started` says nothing about it.
     replayed: bool,
     /// Duration sent by the shell (`duration` signal).
@@ -223,6 +229,7 @@ impl Current {
             prompt_indented: false,
             runnable: false,
             started: None,
+            started_at: None,
             replayed: false,
             duration: None,
             opened,
@@ -993,6 +1000,7 @@ impl Timeline {
             return;
         }
         match (signal, self.current.phase) {
+            (Signal::Time { time }, Phase::Prompt) => self.current.started_at = Some(time),
             (Signal::Start { command }, Phase::Prompt) => {
                 self.line_run.new_line(false);
                 self.current.header = Some(detach_header(term, self.scrollback));
@@ -1001,6 +1009,12 @@ impl Timeline {
                 self.current.editing = false;
                 self.current.started = Some(now);
                 self.current.replayed = replayed;
+                // Without a `time` signal, Graphene's clock, which says nothing about a
+                // replayed command.
+                self.current.started_at = self
+                    .current
+                    .started_at
+                    .or_else(|| (!replayed).then(SystemTime::now));
             }
             (Signal::Duration { duration }, Phase::Running) => {
                 self.current.duration = Some(duration);
@@ -1146,6 +1160,7 @@ impl Timeline {
             directory: current.directory,
             end_directory: current.end_directory,
             status,
+            started_at: current.started_at,
             duration: current.duration,
             folded: current.folded,
             scroll: current.scroll,

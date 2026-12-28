@@ -116,16 +116,21 @@ intestazione. Un prompt vuoto e una riga abbandonata con `Ctrl+C` non ce l'hanno
 |------------------|------------------------------------------------------------------|
 | Codice di uscita | Quando il comando è fallito, come `✗ 1`, a sinistra              |
 | Durata           | Quando è durato 1 s o più, come `42 s` o `2 min 13 s`            |
+| Ora di avvio     | Quando è stato avviato il comando, dopo la durata, come `14:32`, con la data se non è oggi |
 
 La freccia di compressione, l'icona e il nome del [segnalibro](#segnalibri) e
 l'[host](#sessioni-ssh) di un blocco remoto sono a destra di questa riga. Quando la
-finestra è troppo stretta, la durata viene omessa e il codice di uscita resta. Un blocco
-più alto della finestra tiene in vista la riga di intestazione e il comando mentre il
-suo output scorre.
+finestra è troppo stretta, viene omessa prima l'ora di avvio, poi la durata, e il codice
+di uscita resta. Un blocco più alto della finestra tiene in vista la riga di intestazione
+e il comando mentre il suo output scorre.
+
+L'ora di avvio è fornita dalla shell, quindi resta quando si riprende una finestra; su un
+host remoto segue l'orologio di quell'host. Senza di essa (Bash precedente alla 4.2),
+Graphene usa il proprio orologio.
 
 Ogni elemento ha un interruttore nella sezione **Blocchi** della
 [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni), e nella
-[sezione `[blocks]`](configuration.md#blocks) della configurazione. Con entrambi
+[sezione `[blocks]`](configuration.md#blocks) della configurazione. Con tutti
 disattivati, la riga di intestazione scompare, e la freccia, il segnalibro e l'host sono
 sulla prima riga del comando.
 

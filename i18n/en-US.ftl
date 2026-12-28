@@ -240,6 +240,7 @@ settings-field = { $field ->
     [scrollback-lines] Lines kept
     [blocks-show-duration] Duration
     [blocks-show-exit-code] Exit code
+    [blocks-show-start-time] Start time
     [cursor-shape] Shape
     [cursor-blinking] Blinking
     [effects-cursor] Cursor effect
@@ -326,6 +327,7 @@ settings-field-hint = { $field ->
     [scrollback-lines] History lines kept by each pane. Default: { $default }.
     [blocks-show-duration] Run time in the block header, from 1 s. Default: on.
     [blocks-show-exit-code] Exit code of a failed command in the header. Default: on.
+    [blocks-show-start-time] Start of the command, with the date before today. Default: on.
     [cursor-shape] Shape of the cursor; programs can change it. Default: block.
     [cursor-blinking] Makes the cursor blink; programs can change it. Default: off.
     [effects-cursor] Animates the text cursor. Default: off.

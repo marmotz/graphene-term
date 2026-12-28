@@ -275,7 +275,8 @@ impl Timeline {
             Signal::Leave { id, .. } => *id != link.id && self.descends(*id, link.id),
             Signal::Unsupported { .. } => true,
             Signal::Env { .. } => false,
-            Signal::Start { .. }
+            Signal::Time { .. }
+            | Signal::Start { .. }
             | Signal::Duration { .. }
             | Signal::End { .. }
             | Signal::Cancel

@@ -380,6 +380,7 @@ fn a_selection_from_a_header_bar_copies_nothing_of_it() {
     session.timeline.set_bar(BlocksConfig {
         show_duration: true,
         show_exit_code: true,
+        show_start_time: false,
     });
     let id = session.timeline.blocks()[1].id;
     let bar = |column| at(RowSource::Bar(id), 0, column, Side::Right);

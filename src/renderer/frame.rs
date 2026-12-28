@@ -6,7 +6,7 @@
 
 use std::ops::{Range, RangeInclusive};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use alacritty_terminal::event::EventListener;
 use alacritty_terminal::grid::{Dimensions, Row};
@@ -21,6 +21,7 @@ use unicode_width::UnicodeWidthChar;
 
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::input::ime::Preedit;
+use crate::platform::clock::{self, LocalDate, LocalDateTime};
 use crate::renderer::banner::BannerLayout;
 use crate::renderer::graphics::placeholder::{self, PLACEHOLDER};
 use crate::renderer::graphics::{ImageCell, ImageStore, Pixels, SourceRect};
@@ -329,6 +330,27 @@ pub struct HeaderBar {
     pub exit_code: Option<i32>,
     /// How long the command ran, one second or more.
     pub duration: Option<Duration>,
+    /// When the command started.
+    pub start: Option<StartTime>,
+}
+
+/// The start of a command in local time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StartTime {
+    pub at: LocalDateTime,
+    /// Started today: the date is left out.
+    pub today: bool,
+}
+
+impl StartTime {
+    /// `started_at` as seen on the day `today`; `None` if the local time is unknown.
+    fn new(started_at: SystemTime, today: Option<LocalDate>) -> Option<Self> {
+        let at = clock::local_datetime(started_at)?;
+        Some(Self {
+            at,
+            today: today == Some(at.date),
+        })
+    }
 }
 
 impl HeaderBar {
@@ -1220,10 +1242,14 @@ pub fn assistant_buttons<T>(
 }
 
 /// What the header bar of block `id` shows: the elements turned on. The running command
-/// has nothing yet.
+/// has only its start time.
 fn header_bar(timeline: &Timeline, id: BlockId) -> HeaderBar {
     let shown = timeline.bar();
     let block = timeline.block(id);
+    let started_at = match block {
+        Some(block) => block.started_at,
+        None => timeline.current().started_at,
+    };
     HeaderBar {
         exit_code: block
             .filter(|_| shown.show_exit_code)
@@ -1235,6 +1261,9 @@ fn header_bar(timeline: &Timeline, id: BlockId) -> HeaderBar {
             .filter(|_| shown.show_duration)
             .and_then(|block| block.duration)
             .filter(|duration| *duration >= SHOWN_DURATION),
+        start: started_at
+            .filter(|_| shown.show_start_time)
+            .and_then(|started_at| StartTime::new(started_at, clock::local_date())),
     }
 }
 

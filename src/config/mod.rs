@@ -215,6 +215,7 @@ impl Default for Config {
             blocks: BlocksConfig {
                 show_duration: true,
                 show_exit_code: true,
+                show_start_time: true,
             },
             snippets: SnippetsConfig {
                 project: true,

@@ -44,8 +44,10 @@
 # [blocks]
 ## How long a command ran, from 1 s, in the header line of its block (true or false).
 # show_duration = true
-## The exit code of a failed command; with both off, no header line (true or false).
+## The exit code of a failed command (true or false).
 # show_exit_code = true
+## When the command started, with its date before today; all three off: no header line (true or false).
+# show_start_time = true
 
 # [cursor]
 ## Cursor shape: "block", "beam" or "underline".

@@ -589,6 +589,7 @@ pub enum SettingsField {
     ScrollbackLines,
     BlocksShowDuration,
     BlocksShowExitCode,
+    BlocksShowStartTime,
     CursorShape,
     CursorBlinking,
     EffectsCursor,
@@ -637,7 +638,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 60] = [
+    pub const ALL: [SettingsField; 61] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -656,6 +657,7 @@ impl SettingsField {
         SettingsField::ScrollbackLines,
         SettingsField::BlocksShowDuration,
         SettingsField::BlocksShowExitCode,
+        SettingsField::BlocksShowStartTime,
         SettingsField::CursorShape,
         SettingsField::CursorBlinking,
         SettingsField::EffectsCursor,
@@ -1413,6 +1415,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::ScrollbackLines => "scrollback-lines",
         SettingsField::BlocksShowDuration => "blocks-show-duration",
         SettingsField::BlocksShowExitCode => "blocks-show-exit-code",
+        SettingsField::BlocksShowStartTime => "blocks-show-start-time",
         SettingsField::CursorShape => "cursor-shape",
         SettingsField::CursorBlinking => "cursor-blinking",
         SettingsField::EffectsCursor => "effects-cursor",

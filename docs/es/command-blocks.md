@@ -116,16 +116,21 @@ cabecera. Un prompt vacío y una línea abandonada con `Ctrl+C` no la tienen.
 |------------------|------------------------------------------------------------------|
 | Código de salida | Cuando el comando ha fallado, como `✗ 1`, a la izquierda         |
 | Duración         | Cuando ha durado 1 s o más, como `42 s` o `2 min 13 s`           |
+| Hora de inicio   | Cuándo empezó el comando, tras la duración, como `14:32`, con la fecha si no fue hoy |
 
 El galón de plegado, el icono y el nombre del [marcador](#marcadores) y el
 [host](#sesiones-ssh) de un bloque remoto están a la derecha de esta línea. Cuando la
-ventana es demasiado estrecha, se omite la duración y queda el código de salida. Un
-bloque más alto que la ventana mantiene a la vista su línea de cabecera y su comando
-mientras se desplaza su salida.
+ventana es demasiado estrecha, primero se omite la hora de inicio, después la duración, y
+queda el código de salida. Un bloque más alto que la ventana mantiene a la vista su línea
+de cabecera y su comando mientras se desplaza su salida.
+
+La hora de inicio la da el shell, así que sigue ahí cuando se recupera una ventana; en un
+host remoto sigue el reloj de ese host. Sin ella (Bash anterior a 4.2), Graphene usa su
+propio reloj.
 
 Cada elemento tiene un interruptor en la sección **Bloques** de la
 [pestaña de ajustes](configuration.md#pestaña-de-ajustes), y en la
-[sección `[blocks]`](configuration.md#blocks) de la configuración. Con los dos
+[sección `[blocks]`](configuration.md#blocks) de la configuración. Con todos
 desactivados, la línea de cabecera desaparece, y el galón, el marcador y el host están
 en la primera línea del comando.
 

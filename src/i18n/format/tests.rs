@@ -2,6 +2,7 @@ use icu_datetime::input::{Date, DateTime, Time};
 
 use super::*;
 use crate::i18n::{Msg, SettingsMsg, text};
+use crate::platform::clock::LocalDate;
 
 /// One sample of every message of the durations.
 pub(in crate::i18n) fn all_messages() -> Vec<DurationMsg> {
@@ -128,4 +129,33 @@ fn a_date_is_written_in_the_format_of_the_language_without_a_time() {
     for not_a_date in ["", "soon", "2025-13-01", "2025-01-15-3", "2025-01"] {
         assert_eq!(format_date(Lang::EnUs, not_a_date), not_a_date);
     }
+}
+
+#[test]
+fn a_start_time_of_today_is_written_without_its_date() {
+    let at = LocalDateTime {
+        date: LocalDate {
+            year: 2025,
+            month: 1,
+            day: 15,
+        },
+        hour: 16,
+        minute: 9,
+    };
+    let written = |lang, today| format_start_time(lang, at, today).unwrap();
+    assert_eq!(written(Lang::EnUs, true), "4:09\u{202f}PM");
+    assert_eq!(written(Lang::Fr, true), "16:09");
+    assert_eq!(written(Lang::Fr, false), "15 janv. 2025, 16:09");
+    for lang in LANGS {
+        assert!(!written(lang, true).contains("2025"), "{lang:?}");
+        assert!(written(lang, false).contains("2025"), "{lang:?}");
+    }
+    let nowhere = LocalDateTime {
+        date: LocalDate {
+            month: 13,
+            ..at.date
+        },
+        ..at
+    };
+    assert_eq!(format_start_time(Lang::EnUs, nowhere, false), None);
 }

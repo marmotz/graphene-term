@@ -404,8 +404,8 @@ impl Session {
         ProgressView::new(progress, now.saturating_duration_since(self.progress_epoch))
     }
 
-    /// At the next local midnight, computes the special day again and updates the window
-    /// title. Returns the next midnight, `None` if the local time is unknown.
+    /// At the next local midnight, computes the special day again, updates the window
+    /// title and redraws, as the start times of the header bars gain their date. Returns the next midnight, `None` if the local time is unknown.
     pub(super) fn special_day_tick(&mut self, now: Instant) -> Option<Instant> {
         let midnight = self.midnight?;
         if now < midnight {
@@ -413,6 +413,7 @@ impl Session {
         }
         self.today = special_days::today();
         self.refresh_title();
+        self.window.request_redraw();
         self.midnight = special_days::until_midnight().map(|left| now + left);
         self.midnight
     }

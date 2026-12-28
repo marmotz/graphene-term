@@ -523,6 +523,7 @@ type = "claude-code"
 [blocks]
 show_duration = false
 show_exit_code = false
+show_start_time = false
 
 [[profiles.rules]]
 profile = "danger"
@@ -626,6 +627,7 @@ when = 'user == "root"'
             blocks: BlocksConfig {
                 show_duration: false,
                 show_exit_code: false,
+                show_start_time: false,
             },
             snippets: SnippetsConfig {
                 project: false,

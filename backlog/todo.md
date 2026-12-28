@@ -30,12 +30,12 @@ _tâches créées, voir [technical.md](features/bidi-text/technical.md)_ — 0/6
 
 ## Durée, code de sortie et actions sur les blocs ·  [overview](features/block-header-details/overview.md)
 
-_tâches créées — voir [technical.md](features/block-header-details/technical.md)_ — 1/4 tasks done
+_tâches créées — voir [technical.md](features/block-header-details/technical.md)_ — 2/4 tasks done
 
 | Done | Issue                                                       | Title                                                        | Blocked by |
 |------|-------------------------------------------------------------|--------------------------------------------------------------|------------|
 | [x]  | [#593](https://github.com/marmotz/graphene-term/issues/593) | Block header bar with duration and exit code                 | —          |
-| [ ]  | [#595](https://github.com/marmotz/graphene-term/issues/595) | Show the start time of a command in the block header bar     | #593       |
+| [x]  | [#595](https://github.com/marmotz/graphene-term/issues/595) | Show the start time of a command in the block header bar     | #593       |
 | [ ]  | [#597](https://github.com/marmotz/graphene-term/issues/597) | Live duration of the running command in the block header bar | #593, #595 |
 | [ ]  | [#599](https://github.com/marmotz/graphene-term/issues/599) | Copy and menu buttons on the block header bar                | #593       |
 

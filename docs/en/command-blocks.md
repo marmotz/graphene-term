@@ -112,15 +112,21 @@ prompt and a command line abandoned with `Ctrl+C` have none.
 |-----------|--------------------------------------------------------------------|
 | Exit code | When the command failed, as `✗ 1`, at the left                      |
 | Duration  | When it ran for 1 s or more, such as `42 s` or `2 min 13 s`         |
+| Start time | When the command started, after the duration, such as `14:32` (`2:32 PM` in US English), with the date when it was before today |
 
 The fold chevron, the [bookmark](#bookmarks) icon and name, and the
 [host](#ssh-sessions) of a remote block are at the right of this line. When the window
-is too narrow, the duration is left out and the exit code stays. A block taller than the
-window keeps its header line and its command in sight while its output scrolls.
+is too narrow, the start time is left out first, then the duration, and the exit code
+stays. A block taller than the window keeps its header line and its command in sight
+while its output scrolls.
+
+The shell gives the start time, so it is still there when a window is taken back; on a
+remote host it follows the clock of that host. Without it (Bash older than 4.2), Graphene
+uses its own clock.
 
 Each element has a switch in the **Blocks** section of the
 [settings tab](configuration.md#settings-tab), also in the
-[`[blocks]` section](configuration.md#blocks) of the configuration. With both off, the
+[`[blocks]` section](configuration.md#blocks) of the configuration. With all of them off, the
 header line disappears, and the chevron, the bookmark and the host are on the first line
 of the command.
 

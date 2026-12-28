@@ -284,7 +284,8 @@ Das ist die vollständige Liste. Die angegebenen Werte sind die Standardwerte.
 | Einstellung      | Standard | Werte                                                          |
 |------------------|----------|----------------------------------------------------------------|
 | `show_duration`  | `true`   | `true` oder `false`. Zeigt in der [Kopfzeile](command-blocks.md#kopfzeile) des Blocks, wie lange ein Befehl lief, ab 1 s. |
-| `show_exit_code` | `true`   | `true` oder `false`. Zeigt dort den Exit-Code eines fehlgeschlagenen Befehls. Sind beide aus, haben die Blöcke keine Kopfzeile. |
+| `show_exit_code` | `true`   | `true` oder `false`. Zeigt dort den Exit-Code eines fehlgeschlagenen Befehls. |
+| `show_start_time` | `true`   | `true` oder `false`. Zeigt dort, wann ein Befehl gestartet wurde, mit Datum, wenn es nicht heute war. Sind alle drei aus, haben die Blöcke keine Kopfzeile. |
 
 ### `[cursor]`
 

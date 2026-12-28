@@ -17,6 +17,14 @@ Part of the [architecture](../architecture.md).
   the command; a match queues `PaneNotice::Trigger` and/or bookmarks the current block
   (`bookmarks::name_bookmark`, unless already named). During a replay, matches only fill
   `fired`: the bookmarks come back from the layout.
+- A block keeps when its command started (`Current::started_at`, `Block::started_at`).
+  The shell sends `time;<Unix seconds>` just before `start` (zsh and Bash 5 from
+  `EPOCHSECONDS`, Bash 4.2 to 4.4 from `printf '%(%s)T'`, fish from `date +%s`, nothing
+  before Bash 4.2), so a replay gives it back; a remote host uses its own clock. It is a
+  signal of its own, not a field of `start`, which older parsers would lose. Without it,
+  Graphene takes its own clock, except for a replayed `start`. The header bar converts it
+  to local time when the frame is built (`clock::local_datetime`) and leaves the date out
+  for today: the day is part of `FrameKey`, and the midnight tick redraws.
 - A finished block keeps how long its command ran (`Block::duration`). The shell sends
   `duration;<ms>` just before `end` (zsh and Bash 5 from `EPOCHREALTIME`, fish from
   `CMD_DURATION`); an invalid value is ignored. Without it, the time between `start` and
@@ -75,7 +83,7 @@ Part of the [architecture](../architecture.md).
 
   | Signal | Session token | Token of the connection `c` |
   |---|---|---|
-  | `start`, `duration`, `end`, `cancel`, `prompt`, `stashed`, `cwd` | always | current level is `c` or opened from it |
+  | `time`, `start`, `duration`, `end`, `cancel`, `prompt`, `stashed`, `cwd` | always | current level is `c` or opened from it |
   | `ssh-mode` | always | same, recorded as a child of `c` |
   | `enter <id>` | always (shells opened before connection tokens) | `id` is `c`, not entered yet |
   | `leave <id>` | always | `id` was opened from `c` |

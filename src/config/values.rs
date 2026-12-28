@@ -392,12 +392,14 @@ pub struct BlocksConfig {
     pub show_duration: bool,
     /// The exit code of a failed command.
     pub show_exit_code: bool,
+    /// When the command started.
+    pub show_start_time: bool,
 }
 
 impl BlocksConfig {
     /// Whether a block has a bar: at least one of its elements is shown.
     pub fn has_bar(self) -> bool {
-        self.show_duration || self.show_exit_code
+        self.show_duration || self.show_exit_code || self.show_start_time
     }
 }
 

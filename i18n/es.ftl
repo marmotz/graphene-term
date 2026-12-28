@@ -231,6 +231,7 @@ settings-field = { $field ->
     [scrollback-lines] Líneas conservadas
     [blocks-show-duration] Duración
     [blocks-show-exit-code] Código de salida
+    [blocks-show-start-time] Hora de inicio
     [cursor-shape] Forma
     [cursor-blinking] Parpadeo
     [effects-cursor] Efecto del cursor
@@ -317,6 +318,7 @@ settings-field-hint = { $field ->
     [scrollback-lines] Líneas de historial que guarda cada panel. Predeterminado: { $default }.
     [blocks-show-duration] Duración del comando en la cabecera del bloque, desde 1 s. Predeterminado: sí.
     [blocks-show-exit-code] Código de salida de un comando fallido en la cabecera. Predeterminado: sí.
+    [blocks-show-start-time] Inicio del comando, con la fecha si no fue hoy. Predeterminado: sí.
     [cursor-shape] Forma del cursor; los programas pueden cambiarla. Predeterminado: bloque.
     [cursor-blinking] Hace parpadear el cursor; los programas pueden cambiarlo. Predeterminado: desactivado.
     [effects-cursor] Anima el cursor de texto. Predeterminado: desactivado.

@@ -7,9 +7,9 @@ use std::sync::LazyLock;
 use fluent_bundle::FluentValue;
 use fluent_bundle::memoizer::MemoizerKind;
 use icu_calendar::Gregorian;
-use icu_datetime::FixedCalendarDateTimeFormatter;
-use icu_datetime::fieldsets::{YMD, YMDT};
-use icu_datetime::input::{Date, DateTime};
+use icu_datetime::fieldsets::{T, YMD, YMDT};
+use icu_datetime::input::{Date, DateTime, Time};
+use icu_datetime::{FixedCalendarDateTimeFormatter, NoCalendarFormatter};
 use icu_decimal::DecimalFormatter;
 use icu_decimal::input::Decimal;
 use icu_locale::Locale;
@@ -18,6 +18,7 @@ use intl_memoizer::concurrent::IntlLangMemoizer;
 use unic_langid::LanguageIdentifier;
 
 use super::{LANGS, Lang};
+use crate::platform::clock::LocalDateTime;
 
 messages! {
     /// A duration, in its whole units.
@@ -145,7 +146,6 @@ pub fn parse_number(lang: Lang, text: &str) -> Option<f64> {
 /// Date and time formatter of each language, in [`Lang`] order, built on first use.
 /// The Gregorian calendar is the one of every language of the interface, and fixing
 /// it leaves out the data of the others.
-#[cfg_attr(not(test), expect(dead_code, reason = "no date is shown yet"))]
 #[expect(
     clippy::expect_used,
     reason = "the ICU data is embedded, and the tests format dates in every language"
@@ -162,11 +162,36 @@ static DATETIME_FORMATTERS: LazyLock<
 /// `datetime` as `lang` writes it, with the date in medium length and the time in
 /// hours and minutes: `Jan 15, 2025, 4:09 PM` in English, `15 janv. 2025, 16:09` in
 /// French.
-#[cfg_attr(not(test), expect(dead_code, reason = "no date is shown yet"))]
 pub fn format_datetime(lang: Lang, datetime: &DateTime<Gregorian>) -> String {
     DATETIME_FORMATTERS[lang as usize]
         .format(datetime)
         .to_string()
+}
+
+/// Time formatter of each language, in [`Lang`] order, built on first use.
+#[expect(
+    clippy::expect_used,
+    reason = "the ICU data is embedded, and the tests format times in every language"
+)]
+static TIME_FORMATTERS: LazyLock<[NoCalendarFormatter<T>; LANGS.len()]> = LazyLock::new(|| {
+    LANGS.map(|lang| {
+        NoCalendarFormatter::try_new(lang.locale().into(), T::hm())
+            .expect("time data of every language")
+    })
+});
+
+/// `at`, a local date and time, as `lang` writes it: the time alone when `today`
+/// (`4:09 PM` in English, `16:09` in French), else with the date
+/// (see [`format_datetime`]). `None` for a date out of the calendar.
+pub fn format_start_time(lang: Lang, at: LocalDateTime, today: bool) -> Option<String> {
+    let time = Time::try_new(at.hour, at.minute, 0, 0).ok()?;
+    if today {
+        return Some(TIME_FORMATTERS[lang as usize].format(&time).to_string());
+    }
+    let month = u8::try_from(at.date.month).ok()?;
+    let day = u8::try_from(at.date.day).ok()?;
+    let date = Date::try_new_gregorian(at.date.year, month, day).ok()?;
+    Some(format_datetime(lang, &DateTime { date, time }))
 }
 
 /// Date formatter of each language, in [`Lang`] order, built on first use.

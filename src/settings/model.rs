@@ -460,7 +460,11 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::RemoteControl,
         ],
         Section::Scrollback => &[Field::ScrollbackLines],
-        Section::Blocks => &[Field::BlocksShowDuration, Field::BlocksShowExitCode],
+        Section::Blocks => &[
+            Field::BlocksShowDuration,
+            Field::BlocksShowExitCode,
+            Field::BlocksShowStartTime,
+        ],
         Section::Cursor => &[
             Field::CursorShape,
             Field::CursorBlinking,

@@ -231,6 +231,7 @@ settings-field = { $field ->
     [scrollback-lines] Righe conservate
     [blocks-show-duration] Durata
     [blocks-show-exit-code] Codice di uscita
+    [blocks-show-start-time] Ora di avvio
     [cursor-shape] Forma
     [cursor-blinking] Lampeggio
     [effects-cursor] Effetto del cursore
@@ -317,6 +318,7 @@ settings-field-hint = { $field ->
     [scrollback-lines] Righe di cronologia tenute da ogni riquadro. Predefinito: { $default }.
     [blocks-show-duration] Durata del comando nell'intestazione del blocco, da 1 s. Predefinito: sì.
     [blocks-show-exit-code] Codice di uscita di un comando fallito nell'intestazione. Predefinito: sì.
+    [blocks-show-start-time] Avvio del comando, con la data se non è oggi. Predefinito: sì.
     [cursor-shape] Forma del cursore; i programmi possono cambiarla. Predefinito: blocco.
     [cursor-blinking] Fa lampeggiare il cursore; i programmi possono cambiarlo. Predefinito: disattivo.
     [effects-cursor] Anima il cursore del testo. Predefinito: disattivato.
