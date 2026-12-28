@@ -28,7 +28,7 @@ un assistant AUR :
 paru -S graphene-term-bin   # ou : yay -S graphene-term-bin
 ```
 
-Le paquet n'existe qu'en x86_64. Il installe le programme de la dernière version publiée, la commande `graphene` et une
+Il installe le programme de la dernière version publiée, la commande `graphene` et une
 entrée de menu, avec les bibliothèques dont Graphene a besoin. Les nouvelles versions
 arrivent avec les mises à jour du système (`paru -Syu`). Pour le rendu Vulkan, installez
 aussi `vulkan-icd-loader`.

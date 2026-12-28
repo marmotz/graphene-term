@@ -31,7 +31,7 @@ mit einem AUR-Helfer:
 paru -S graphene-term-bin   # or: yay -S graphene-term-bin
 ```
 
-Das Paket gibt es nur für x86_64. Es installiert das Binärprogramm der neuesten Version, den Befehl `graphene` und einen
+Es installiert das Binärprogramm der neuesten Version, den Befehl `graphene` und einen
 Menüeintrag, zusammen mit den Bibliotheken, die Graphene braucht. Neue Versionen kommen
 mit Ihren Systemaktualisierungen (`paru -Syu`). Für das Rendern mit Vulkan installieren
 Sie auch `vulkan-icd-loader`.

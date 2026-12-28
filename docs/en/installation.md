@@ -28,7 +28,7 @@ the AUR with an AUR helper:
 paru -S graphene-term-bin   # or: yay -S graphene-term-bin
 ```
 
-The package is x86_64 only. It installs the binary of the latest release, the `graphene` command and a menu entry,
+It installs the binary of the latest release, the `graphene` command and a menu entry,
 along with the libraries Graphene needs. New versions arrive with your system updates
 (`paru -Syu`). For Vulkan rendering, also install `vulkan-icd-loader`.
 

@@ -510,10 +510,13 @@ The packages are those of the machine's architecture.
 
 The AUR package `graphene-term-bin` installs the binary of a published release. Its files
 are rendered by `scripts/build-arch-package.sh` alone, from `packaging/aur/PKGBUILD.in`
-and the `SHA256SUMS` of the published release. It packages the Linux tarball
-`graphene-<tag>-x86_64-linux-gnu.tar.gz`, or
-`graphene-<tag>-x86_64-unknown-linux-gnu.tar.gz` for releases up to v0.5.1, which named
-it after the Rust target. Along with the package, it writes the files to publish on the
+and the `SHA256SUMS` of the published release. It packages the Linux tarballs
+`graphene-<tag>-x86_64-linux-gnu.tar.gz` and
+`graphene-<tag>-aarch64-linux-gnu.tar.gz`, each with its own `source_<arch>` and
+`sha256sums_<arch>`. A release without an aarch64 tarball (up to v0.9.0) gives an x86_64
+only package. Releases up to v0.5.1 named their tarball after the Rust target
+(`graphene-<tag>-x86_64-unknown-linux-gnu.tar.gz`). `makepkg` builds the package of the
+machine's architecture. Along with the package, it writes the files to publish on the
 AUR in `dist/arch/aur/`: `PKGBUILD`, `.SRCINFO` (from
 `makepkg --printsrcinfo`) and `LICENSE` (0BSD, for the packaging files only; Graphene
 stays under `MIT OR Apache-2.0`). It passes `--nodeps` to `makepkg`: nothing is compiled,
@@ -535,7 +538,8 @@ sudo pacman -U dist/arch/graphene-term-bin-*.pkg.tar.zst
 With `--source`, the script packages the working tree instead, uncommitted changes
 included (needs `cargo` and `makepkg`): it runs `cargo build --release --locked`, makes
 the same tarball as a release, and takes the version from `graphene --version`, so a dev
-build gives `<version>.r<timestamp>`. A revision can follow. It writes no `aur/` files.
+build gives `<version>.r<timestamp>`. The package is for the machine's architecture
+(x86_64 or aarch64) only. A revision can follow. It writes no `aur/` files.
 
 ```bash
 scripts/build-arch-package.sh --source
@@ -580,7 +584,8 @@ hand. It is called from `release.yml` because a release created with `GITHUB_TOK
 triggers no other workflow. Two jobs:
 
 1. `package`, without any secret, in the `archlinux:base-devel` container (not pinned:
-   the package is checked against the Arch Linux of the day). It rejects tags other than
+   the package is checked against the Arch Linux of the day). Only the x86_64 package is
+   built and run: there is no official Arch Linux image for aarch64. It rejects tags other than
    `vX.Y.Z`, runs `scripts/build-arch-package.sh <tag> <revision>` as a `builder` user
    (`makepkg` refuses root), installs the package with `pacman -U` (which also installs
    its dependencies and fails if one does not exist), and checks that
