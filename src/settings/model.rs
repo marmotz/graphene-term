@@ -2191,3 +2191,6 @@ fn section_of_key(key: &str) -> Option<Section> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod option_tests;
