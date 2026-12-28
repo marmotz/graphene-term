@@ -1115,7 +1115,13 @@ fn tabs(bar: &TabBarLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLay
     ui.rects
         .push(rect(bar.rect, color(colors.tab_bar_background)));
     settings_tab(bar, colors, srgb_target, ui);
-    for tab in &bar.tabs {
+    let lifted = bar.tabs.len().checked_sub(1).filter(|_| bar.lifted);
+    for (index, tab) in bar.tabs.iter().enumerate() {
+        let below = (ui.rects.len(), ui.texts.len());
+        if lifted == Some(index) && !tab.active {
+            ui.rects
+                .push(rect(tab.rect, color(colors.tab_bar_background)));
+        }
         let text = if tab.active {
             ui.rects
                 .push(rect(tab.rect, color(colors.tab_active_background)));
@@ -1153,6 +1159,12 @@ fn tabs(bar: &TabBarLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLay
             max_width: tab.close.width,
             font: UiFont::Chrome,
         });
+        // Every rect is drawn before every text: only the overlay hides the titles under
+        // the dragged tab.
+        if lifted == Some(index) {
+            ui.overlay_rects.extend(ui.rects.drain(below.0..));
+            ui.overlay_texts.extend(ui.texts.drain(below.1..));
+        }
     }
     let plus = bar.new_tab;
     let stroke = (plus.height * PLUS_STROKE).round().max(1.0);

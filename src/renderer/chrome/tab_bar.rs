@@ -148,6 +148,8 @@ pub struct TabBarLayout {
     pub new_tab_menu: Rect,
     /// Whether the mouse is over the chevron.
     pub new_tab_menu_hovered: bool,
+    /// Whether the last tab of `tabs` is dragged, drawn over the others.
+    pub lifted: bool,
     /// Width of every tab.
     pub tab_width: f32,
     /// Height of every tab.
@@ -219,6 +221,7 @@ impl TabBarLayout {
             new_tab_hovered: false,
             new_tab_menu: rect,
             new_tab_menu_hovered: false,
+            lifted: false,
             tab_width,
             tab_height,
             vertical,
@@ -438,6 +441,7 @@ impl TabBarLayout {
                 tabs.push(self.moved(self.slot_start(index), tab));
             }
         }
+        self.lifted = dragged.is_some();
         tabs.extend(dragged);
         self.tabs = tabs;
         to

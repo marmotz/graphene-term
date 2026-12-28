@@ -2072,3 +2072,22 @@ fn a_search_bar_draws_its_box_field_and_controls_with_an_error_border() {
     );
     assert!(ui.overlay_rects.is_empty() && ui.overlay_texts.is_empty());
 }
+
+#[test]
+fn a_dragged_tab_hides_the_titles_under_it() {
+    let mut bar = bar();
+    bar.dragged(0, bar.tab_width / 4.0);
+    let title = bar.tabs.last().unwrap().title.clone();
+    let mut ui = UiLayer::default();
+
+    tabs(&bar, &tab_colors(), false, &mut ui);
+
+    assert!(ui.overlay_texts.iter().any(|item| item.text == title));
+    assert!(ui.texts.iter().all(|item| item.text != title));
+    let dragged = bar.tabs.last().unwrap().rect;
+    assert!(
+        ui.overlay_rects
+            .iter()
+            .any(|drawn| drawn.position == [dragged.x, dragged.y])
+    );
+}
