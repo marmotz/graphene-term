@@ -2,19 +2,6 @@
 
 # Backlog
 
-## Gestion des fenêtres et des onglets ·  [overview](features/window-tab-management/overview.md)
-
-_terminé — voir [technical.md](features/window-tab-management/technical.md)_ — 6/6 tasks done
-
-| Done | Issue                                                       | Title                                                  | Blocked by |
-|------|-------------------------------------------------------------|--------------------------------------------------------|------------|
-| [x]  | [#592](https://github.com/marmotz/graphene-term/issues/592) | feat: open a new window from a shortcut or the palette | #581       |
-| [x]  | [#594](https://github.com/marmotz/graphene-term/issues/594) | feat: toggle full screen                               | #581       |
-| [x]  | [#596](https://github.com/marmotz/graphene-term/issues/596) | feat: reopen closed tabs and panes                     | #581       |
-| [x]  | [#598](https://github.com/marmotz/graphene-term/issues/598) | feat(mux): move panes between server windows           | —          |
-| [x]  | [#600](https://github.com/marmotz/graphene-term/issues/600) | feat: move a tab to another window                     | #598       |
-| [x]  | [#601](https://github.com/marmotz/graphene-term/issues/601) | feat: detach a tab by dragging it out of the window    | #600       |
-
 ## Écritures de droite à gauche ·  [overview](features/bidi-text/overview.md)
 
 _tâches créées, voir [technical.md](features/bidi-text/technical.md)_ — 0/6 tasks done
@@ -27,17 +14,6 @@ _tâches créées, voir [technical.md](features/bidi-text/technical.md)_ — 0/6
 | [ ]  | [#718](https://github.com/marmotz/graphene-term/issues/718) | feat: map the mouse to right-to-left text         | #716       |
 | [ ]  | [#719](https://github.com/marmotz/graphene-term/issues/719) | feat: let programs control the text direction     | #716, #718 |
 | [ ]  | [#720](https://github.com/marmotz/graphene-term/issues/720) | feat: join Arabic letters                         | #713, #716 |
-
-## Durée, code de sortie et actions sur les blocs ·  [overview](features/block-header-details/overview.md)
-
-_terminé — voir [technical.md](features/block-header-details/technical.md)_ — 4/4 tasks done
-
-| Done | Issue                                                       | Title                                                        | Blocked by |
-|------|-------------------------------------------------------------|--------------------------------------------------------------|------------|
-| [x]  | [#593](https://github.com/marmotz/graphene-term/issues/593) | Block header bar with duration and exit code                 | —          |
-| [x]  | [#595](https://github.com/marmotz/graphene-term/issues/595) | Show the start time of a command in the block header bar     | #593       |
-| [x]  | [#597](https://github.com/marmotz/graphene-term/issues/597) | Live duration of the running command in the block header bar | #593, #595 |
-| [x]  | [#599](https://github.com/marmotz/graphene-term/issues/599) | Copy and menu buttons on the block header bar                | #593       |
 
 ## Historique de blocs persistant ·  [overview](features/block-history/overview.md)
 
@@ -136,23 +112,6 @@ _tâches créées, voir [technical.md](features/output-filters/technical.md)_ �
 | [ ]  | [#677](https://github.com/marmotz/graphene-term/issues/677) | feat: copy a filtered output or the equivalent shell command        | #675             |
 | [ ]  | [#678](https://github.com/marmotz/graphene-term/issues/678) | feat: filter the output of a running command                        | #675             |
 | [ ]  | [#679](https://github.com/marmotz/graphene-term/issues/679) | feat: add a jq step to the output filter                            | #675, #677, #678 |
-
-## Barre de titre des panneaux plus discrète ·  [overview](features/pane-title-bar/overview.md)
-
-_terminé, voir [technical.md](features/pane-title-bar/technical.md)_ — 1/1 tasks done
-
-| Done | Issue                                                       | Title                                        | Blocked by |
-|------|-------------------------------------------------------------|----------------------------------------------|------------|
-| [x]  | [#604](https://github.com/marmotz/graphene-term/issues/604) | Make the pane title bars thinner and neutral | —          |
-
-## Terminal rapide sous Wayland ·  [overview](features/quick-terminal-wayland/overview.md)
-
-_terminé, voir [technical.md](features/quick-terminal-wayland/technical.md)_ — 2/2 tasks done
-
-| Done | Issue                                                       | Title                                                                       | Blocked by |
-|------|-------------------------------------------------------------|-----------------------------------------------------------------------------|------------|
-| [x]  | [#602](https://github.com/marmotz/graphene-term/issues/602) | feat(quick-terminal): run the quick terminal through XWayland under Wayland | —          |
-| [x]  | [#603](https://github.com/marmotz/graphene-term/issues/603) | feat(quick-terminal): global hotkey through the XDG portal under Wayland    | #602       |
 
 ## Partager un bloc sans ses secrets ·  [overview](features/redacted-export/overview.md)
 
