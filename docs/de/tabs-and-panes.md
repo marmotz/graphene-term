@@ -130,8 +130,8 @@ Die Fenster einer tmux-Sitzung können ebenfalls Tabs sein: siehe [tmux-Sitzunge
 
 Jeder Bereich hat oben eine Titelleiste mit seinem Titel (von der Shell oder dem
 laufenden Programm gesetzt, sonst das aktuelle Verzeichnis) und einer Schaltfläche `×`.
-Die Leiste ist schmal, übernimmt den
-Hintergrund des Terminals und endet mit einer Linie. Bei mehreren Bereichen hat der fokussierte einen
+Die Leiste ist schmal, etwas heller
+als das Terminal (bei einem hellen Design dunkler). Bei mehreren Bereichen hat der fokussierte einen
 Rahmen in der Akzentfarbe und einen kontrastreicheren Titel als die anderen; ein einzelner
 Bereich braucht keine Markierung. In einem [tmux-Fenster](tmux.md) gibt es keinen Rahmen:
 Der Titel und die Abdunkelung der anderen Bereiche zeigen den fokussierten. Klicks auf die

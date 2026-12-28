@@ -35,8 +35,8 @@ fenêtres tmux gardent leur barre d'une cellule (`Layout::title_bar`).
 
 ### Couleurs
 
-`pane_bar_colors`, hors diffusion : le fond est celui du terminal du panneau (non repeint),
-fermé par un filet de 1 px en `pane_border`. Texte `tab_active_text` (actif) ou
+`pane_bar_colors`, hors diffusion : le fond est celui du terminal du panneau mêlé à 10 %
+de `tab_active_text` (`PANE_BAR_TINT`), sans filet. Texte `tab_active_text` (actif) ou
 `tab_inactive_text` (inactif), éclairci ou assombri si son contraste est sous 4,5.
 
 En diffusion, rien ne change (actif : `pane_broadcast` plein ; inactif : teinte à

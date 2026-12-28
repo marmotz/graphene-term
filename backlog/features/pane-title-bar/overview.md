@@ -17,8 +17,10 @@ de la barre.
 
 - La barre reste toujours affichée, même avec un seul panneau : pas de changement de
   hauteur au découpage.
-- Elle devient plus fine, prend le fond du terminal et se termine par un filet
-  (`pane_border`), après essai du fond neutre de la barre d'onglets, trop peu distinct.
+- Elle devient plus fine, avec un fond légèrement détaché de celui du terminal (teinte de
+  10 % vers la couleur du texte), sans filet. Le fond de la barre d'onglets puis celui du
+  terminal avec un filet ont été essayés et écartés : trop peu distincts.
+- L'onglet actif de `graphene-night` est éclairci pour mieux se détacher de sa barre.
 - Aucun liseré. Avec plusieurs panneaux, le panneau actif reste désigné par son cadre
   d'accent et un titre plus contrasté. Seul, il n'a aucun repère. Dans une fenêtre tmux, le
   titre contrasté et l'atténuation des autres suffisent.

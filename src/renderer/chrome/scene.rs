@@ -46,8 +46,9 @@ pub const DIVIDER_OPACITY: f32 = 0.35;
 /// stand out at a glance.
 pub const INACTIVE_BROADCAST_BAR: f32 = 0.3;
 
-/// Thickness of the line under a pane bar, in physical pixels.
-const PANE_BAR_SEPARATOR: f32 = 1.0;
+/// Share of the shown tab's text color in the background of a pane bar, the rest being
+/// the terminal background: lighter than the pane on a dark theme, darker on a light one.
+pub const PANE_BAR_TINT: f32 = 0.1;
 
 /// Opacity of the accent rectangle showing where a dragged pane would land.
 pub const DROP_HIGHLIGHT: f32 = 0.3;
@@ -192,9 +193,9 @@ fn draw_menu_rows(rows: &[MenuRow], colors: &UiColors, srgb_target: bool, ui: &m
 }
 
 /// Background and text colors of a pane bar over the terminal background `terminal`.
-/// It takes that background, so that it reads as part of the pane: the title of the
-/// active pane takes the shown tab's text color, the others the hidden tabs' one, both
-/// pushed further from the background when a theme makes them too faint to read. In the
+/// The bar is that background tinted toward the text color: the title of the active
+/// pane takes the shown tab's text color, the others the hidden tabs' one, both pushed
+/// further from the bar when a theme makes them too faint to read. In the
 /// broadcast set, the active pane's bar is filled with `pane_broadcast` and labelled in
 /// the palette background, and an inactive one mixes some of it into the tab bar
 /// background. Built-in themes keep them all readable.
@@ -204,9 +205,10 @@ pub fn pane_bar_colors(
     active: bool,
     broadcast: bool,
 ) -> (Rgb, Rgb) {
+    let neutral = blend(terminal, colors.tab_active_text, PANE_BAR_TINT);
     match (broadcast, active) {
-        (false, true) => (terminal, readable_on(colors.tab_active_text, terminal)),
-        (false, false) => (terminal, readable_on(colors.tab_inactive_text, terminal)),
+        (false, true) => (neutral, readable_on(colors.tab_active_text, neutral)),
+        (false, false) => (neutral, readable_on(colors.tab_inactive_text, neutral)),
         (true, true) => (colors.pane_broadcast, colors.palette_background),
         (true, false) => {
             let background = blend(
@@ -1306,22 +1308,11 @@ pub fn panes(
 
 /// One pane title bar: its background, then its title and close button.
 fn pane_bar(bar: &PaneBarLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
-    let broadcast = bar.broadcast.is_some();
-    let (background, text_rgb) = pane_bar_colors(colors, bar.background, bar.active, broadcast);
+    let (background, text_rgb) =
+        pane_bar_colors(colors, bar.background, bar.active, bar.broadcast.is_some());
     let text = gpu_color(text_rgb, srgb_target);
-    if broadcast {
-        ui.rects
-            .push(rect(bar.rect, gpu_color(background, srgb_target)));
-    } else {
-        // The pane's own background shows through: a line alone closes the bar.
-        let line = Rect {
-            y: bar.rect.y + bar.rect.height - PANE_BAR_SEPARATOR,
-            height: PANE_BAR_SEPARATOR,
-            ..bar.rect
-        };
-        ui.rects
-            .push(rect(line, gpu_color(colors.pane_border, srgb_target)));
-    }
+    ui.rects
+        .push(rect(bar.rect, gpu_color(background, srgb_target)));
     if bar.close_hovered {
         button_hover(bar.close, text, ui);
     }

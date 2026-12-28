@@ -167,7 +167,7 @@ white = "#f2f4f8"
 
 [ui]
 tab_bar_background = "#0f1115"
-tab_active_background = "#1c1f26"
+tab_active_background = "#2a2e38"
 tab_active_text = "#d7dae0"
 tab_inactive_text = "#7f8590"
 pane_border = "#2a2e37"
