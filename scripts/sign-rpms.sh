@@ -17,11 +17,8 @@ fi
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 public_key=${GRAPHENE_REPO_PUBLIC_KEY:-$root/packaging/repo/graphene-term.asc}
-
-if [[ -z ${REPO_GPG_PRIVATE_KEY:-} ]]; then
-  echo "REPO_GPG_PRIVATE_KEY is empty: the packages cannot be signed" >&2
-  exit 1
-fi
+# shellcheck source=scripts/repo-key.sh
+source "$root/scripts/repo-key.sh"
 
 shopt -s nullglob
 packages=("$1"/*.rpm)
@@ -32,29 +29,12 @@ fi
 
 # The private key only lives in this folder, removed on exit.
 work=$(mktemp -d)
-export GNUPGHOME=$work/gnupg
 cleanup() {
-  # The agent gpg started for this folder only.
-  gpgconf --kill gpg-agent >/dev/null 2>&1 || true
+  stop_repository_agent
   rm -rf "$work"
 }
 trap cleanup EXIT
-mkdir -m 700 "$GNUPGHOME"
-
-printf '%s\n' "$REPO_GPG_PRIVATE_KEY" | gpg --batch --quiet --import
-# No other process needs it.
-unset REPO_GPG_PRIVATE_KEY
-
-fingerprint=$(gpg --batch --with-colons --show-keys "$public_key" |
-  awk -F: '$1 == "fpr" { print $10; exit }')
-if [[ -z $fingerprint ]]; then
-  echo "no key in $public_key" >&2
-  exit 1
-fi
-if ! gpg --batch --list-secret-keys "$fingerprint" >/dev/null 2>&1; then
-  echo "REPO_GPG_PRIVATE_KEY is not the private key of $public_key ($fingerprint)" >&2
-  exit 1
-fi
+import_repository_key "$work" "$public_key"
 
 rpmsign --define "_gpg_name $fingerprint" --addsign "${packages[@]}"
 
