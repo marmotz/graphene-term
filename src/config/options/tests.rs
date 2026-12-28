@@ -20,6 +20,15 @@ fn written(option: &OptionSpec, value: &str) -> String {
 }
 
 #[test]
+fn only_the_appearance_toggle_has_no_option() {
+    let without: Vec<_> = Field::ALL
+        .into_iter()
+        .filter(|&field| spec(field).is_none())
+        .collect();
+    assert_eq!(without, [Field::ThemeFollow]);
+}
+
+#[test]
 fn every_path_is_unique() {
     let mut paths = HashSet::new();
     for option in options() {
@@ -72,7 +81,10 @@ fn the_control_of_every_option_takes_its_value() {
             (Control::Toggle, Scalar::Bool(_))
                 | (Control::Number(_), Scalar::Integer(_) | Scalar::Float(_))
                 | (Control::Slider { .. }, Scalar::Float(_))
-                | (Control::Choice(_) | Control::Text, Scalar::Text(_))
+                | (
+                    Control::Choice(_) | Control::Text | Control::Shortcut,
+                    Scalar::Text(_)
+                )
         );
         assert!(fits, "{:?}", option.path);
     }

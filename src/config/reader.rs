@@ -12,13 +12,8 @@ use toml::de::{DeTable, DeValue, ValueDeserializer};
 use super::error::{ConfigError, ConfigErrorKind, key_path};
 use super::options;
 use super::rules::Rule;
-use super::values::{
-    EffectSource, HintPattern, OpenMode, OpenRule, QuickTerminalScreen, RateLimit, UpdateInterval,
-};
-use super::{
-    Config, MAX_KEY_HINTS_DELAY_MS, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE,
-    MAX_SEQUENCE_TIMEOUT_MS, MIN_QUICK_TERMINAL_SIZE, SshMode,
-};
+use super::values::{EffectSource, HintPattern, OpenMode, OpenRule};
+use super::{Config, SshMode};
 use crate::i18n::{ConfigMsg, HintPatternError, OpenRuleError, ValueError};
 use crate::input::keybindings;
 use crate::input::keybindings::ModeTables;
@@ -226,9 +221,6 @@ impl Reader<'_> {
         }
     }
 
-    // One line per key, as a table: rustfmt would spread each over several.
-    #[rustfmt::skip]
-    #[expect(clippy::too_many_lines, reason = "one arm per configuration key")]
     pub(super) fn read_section_key(
         &mut self,
         section: &str,
@@ -247,129 +239,67 @@ impl Reader<'_> {
             return;
         }
         match (section, name) {
-            ("help", "tips") => self.set(value, key_segments, path, &mut config.help.tips, &previous.help.tips, Checked::Valid),
-            ("snippets", "project") => self.set(value, key_segments, path, &mut config.snippets.project, &previous.snippets.project, Checked::Valid),
-            ("snippets", "folders") => self.set(value, key_segments, path, &mut config.snippets.folders, &previous.snippets.folders, |folders: Vec<std::path::PathBuf>| {
-                Checked::Valid(folders.into_iter().filter(|folder| !folder.as_os_str().is_empty()).collect())
-            }),
-            ("effects", "cursor") => self.set(value, key_segments, path, &mut config.effects.cursor, &previous.effects.cursor, |name: String| effect(name, &EffectSource::CURSOR_VALUES)),
-            ("effects", "window") => self.set(value, key_segments, path, &mut config.effects.window, &previous.effects.window, |name: String| effect(name, &EffectSource::WINDOW_VALUES)),
-            ("effects", "window_scope") => self.set(value, key_segments, path, &mut config.effects.window_scope, &previous.effects.window_scope, Checked::Valid),
-            ("effects", "animated") => self.set(value, key_segments, path, &mut config.effects.animated, &previous.effects.animated, Checked::Valid),
-            ("effects", "reduced_motion") => self.set(value, key_segments, path, &mut config.effects.reduced_motion, &previous.effects.reduced_motion, Checked::Valid),
-            ("ssh", "integration") => self.set(value, key_segments, path, &mut config.ssh.integration, &previous.ssh.integration, |name: String| {
-                match SshMode::parse(&name) {
-                    Some(mode) => Checked::Valid(mode),
-                    None => Checked::Clamped(SshMode::default(), Clamp::UnknownSshMode { value: name, expected: SshMode::expected(), used: SshMode::default().name() }),
-                }
-            }),
-            ("ssh", "hosts") => self.read_ssh_hosts(value, &mut config.ssh.hosts, &previous.ssh.hosts),
-            ("keyboard", "ime") => self.set(value, key_segments, path, &mut config.keyboard.ime, &previous.keyboard.ime, Checked::Valid),
-            ("keyboard", "sequence_timeout_ms") => self.set(value, key_segments, path, &mut config.keyboard.sequence_timeout_ms, &previous.keyboard.sequence_timeout_ms, |ms: u32| {
-                if ms <= MAX_SEQUENCE_TIMEOUT_MS {
-                    Checked::Valid(ms)
-                } else {
-                    Checked::Clamped(MAX_SEQUENCE_TIMEOUT_MS, Clamp::AboveMaximum { value: f64::from(ms), max: f64::from(MAX_SEQUENCE_TIMEOUT_MS) })
-                }
-            }),
-            ("keyboard", "key_hints_delay_ms") => self.set(value, key_segments, path, &mut config.keyboard.key_hints_delay_ms, &previous.keyboard.key_hints_delay_ms, |ms: u32| {
-                if ms <= MAX_KEY_HINTS_DELAY_MS {
-                    Checked::Valid(ms)
-                } else {
-                    Checked::Clamped(MAX_KEY_HINTS_DELAY_MS, Clamp::AboveMaximum { value: f64::from(ms), max: f64::from(MAX_KEY_HINTS_DELAY_MS) })
-                }
-            }),
-            ("selection", "word_separators") => self.set(value, key_segments, path, &mut config.word_separators, &previous.word_separators, Checked::Valid),
-            ("clipboard", "program_write") => self.set(value, key_segments, path, &mut config.clipboard.program_write, &previous.clipboard.program_write, Checked::Valid),
-            ("clipboard", "confirm_paste") => self.set(value, key_segments, path, &mut config.clipboard.confirm_paste, &previous.clipboard.confirm_paste, Checked::Valid),
-            ("profiles", "default") => self.set(value, key_segments, path, &mut config.profiles.default, &previous.profiles.default, |name: String| {
-                Checked::Valid(Some(name).filter(|name| !name.is_empty()))
-            }),
-            ("profiles", "rules") => self.read_rules(value, &mut config.profiles.rules, &previous.profiles.rules),
-            ("layouts", "default") => self.set(value, key_segments, path, &mut config.layouts.default, &previous.layouts.default, |name: String| {
-                Checked::Valid(Some(name).filter(|name| !name.is_empty()))
-            }),
-            ("links", "file_paths") => self.set(value, key_segments, path, &mut config.links.file_paths, &previous.links.file_paths, Checked::Valid),
-            ("links", "open") => self.read_open_rules(value, &mut config.links.open, &previous.links.open),
-            ("hints", "patterns") => self.read_hint_patterns(value, &mut config.hints.patterns, &previous.hints.patterns),
-            ("ai", "enabled") => self.set(value, key_segments, path, &mut config.ai.enabled, &previous.ai.enabled, Checked::Valid),
-            ("ai", "provider") => self.set(value, key_segments, path, &mut config.ai.provider, &previous.ai.provider, |name: String| {
-                Checked::Valid(Some(name).filter(|name| !name.is_empty()))
-            }),
-            ("ai", "providers") => self.read_ai_providers(value, &mut config.ai.providers, &previous.ai.providers),
-            ("tabs", "position") => self.set(value, key_segments, path, &mut config.tab_position, &previous.tab_position, Checked::Valid),
-            ("theme", "name") => self.set(value, key_segments, path, &mut config.theme.name, &previous.theme.name, non_empty),
-            ("theme", "light") => self.set(value, key_segments, path, &mut config.theme.light, &previous.theme.light, |name: String| non_empty(name).map(Some)),
-            ("theme", "dark") => self.set(value, key_segments, path, &mut config.theme.dark, &previous.theme.dark, |name: String| non_empty(name).map(Some)),
+            ("snippets", "folders") => self.set(
+                value,
+                key_segments,
+                path,
+                &mut config.snippets.folders,
+                &previous.snippets.folders,
+                |folders: Vec<std::path::PathBuf>| {
+                    Checked::Valid(
+                        folders
+                            .into_iter()
+                            .filter(|folder| !folder.as_os_str().is_empty())
+                            .collect(),
+                    )
+                },
+            ),
+            ("ssh", "hosts") => {
+                self.read_ssh_hosts(value, &mut config.ssh.hosts, &previous.ssh.hosts);
+            }
+            ("profiles", "rules") => {
+                self.read_rules(value, &mut config.profiles.rules, &previous.profiles.rules);
+            }
+            ("links", "open") => {
+                self.read_open_rules(value, &mut config.links.open, &previous.links.open);
+            }
+            ("hints", "patterns") => {
+                self.read_hint_patterns(value, &mut config.hints.patterns, &previous.hints.patterns)
+            }
+            ("ai", "providers") => {
+                self.read_ai_providers(value, &mut config.ai.providers, &previous.ai.providers);
+            }
             // Unknown names are dropped without an error, to reveal nothing.
-            ("theme", "unlocked") => self.set(value, key_segments, path, &mut config.theme.unlocked, &previous.theme.unlocked, |names: Vec<String>| {
-                Checked::Valid(names.into_iter().filter(|name| crate::theme::is_hidden(name)).collect())
-            }),
-            ("updates", "check") => self.set(value, key_segments, path, &mut config.updates.check, &previous.updates.check, Checked::Valid),
-            ("updates", "whats_new") => self.set(value, key_segments, path, &mut config.updates.whats_new, &previous.updates.whats_new, Checked::Valid),
-            ("updates", "interval") => self.set(value, key_segments, path, &mut config.updates.interval, &previous.updates.interval, |interval: String| {
-                match UpdateInterval::parse(&interval) {
-                    Some(interval) => Checked::Valid(interval),
-                    None => {
-                        let names: Vec<_> = UpdateInterval::VALUES.iter().map(|(name, _)| format!("\"{name}\"")).collect();
-                        Checked::Clamped(UpdateInterval::Auto, Clamp::UnknownInterval { value: interval, expected: names.join(", ") })
-                    }
-                }
-            }),
-            ("notifications", "program") => self.set(value, key_segments, path, &mut config.notifications.program, &previous.notifications.program, Checked::Valid),
-            ("notifications", "command_finished") => self.set(value, key_segments, path, &mut config.notifications.command_finished, &previous.notifications.command_finished, Checked::Valid),
-            ("notifications", "command_threshold") => self.set(value, key_segments, path, &mut config.notifications.command_threshold, &previous.notifications.command_threshold, |seconds: u64| {
-                if seconds >= 1 {
-                    Checked::Valid(seconds)
-                } else {
-                    Checked::Invalid(ValueError::AtLeast(1.0))
-                }
-            }),
-            ("notifications", "bell") => self.set(value, key_segments, path, &mut config.notifications.bell, &previous.notifications.bell, Checked::Valid),
-            ("notifications", "rate_limit") => self.read_rate_limit(value, &mut config.notifications.rate_limit, &previous.notifications.rate_limit),
-            ("quick_terminal", "enabled") => self.set(value, key_segments, path, &mut config.quick_terminal.enabled, &previous.quick_terminal.enabled, Checked::Valid),
-            ("quick_terminal", "hotkey") => self.set(value, key_segments, path, &mut config.quick_terminal.hotkey, &previous.quick_terminal.hotkey, |hotkey: String| {
-                if hotkey.is_empty() {
-                    return Checked::Valid(hotkey);
-                }
-                match keybindings::Shortcut::parse(&hotkey) {
-                    Ok(_) => Checked::Valid(hotkey),
-                    Err(reason) => Checked::Invalid(reason),
-                }
-            }),
-            ("quick_terminal", "edge") => self.set(value, key_segments, path, &mut config.quick_terminal.edge, &previous.quick_terminal.edge, Checked::Valid),
-            ("quick_terminal", "size") => self.set(value, key_segments, path, &mut config.quick_terminal.size, &previous.quick_terminal.size, |size: u32| {
-                if (MIN_QUICK_TERMINAL_SIZE..=MAX_QUICK_TERMINAL_SIZE).contains(&size) {
-                    Checked::Valid(size)
-                } else {
-                    let clamped = size.clamp(MIN_QUICK_TERMINAL_SIZE, MAX_QUICK_TERMINAL_SIZE);
-                    Checked::Clamped(clamped, Clamp::out_of_range(f64::from(size), f64::from(MIN_QUICK_TERMINAL_SIZE), f64::from(MAX_QUICK_TERMINAL_SIZE), f64::from(clamped)))
-                }
-            }),
-            ("quick_terminal", "screen") => self.set(value, key_segments, path, &mut config.quick_terminal.screen, &previous.quick_terminal.screen, |screen: String| {
-                match QuickTerminalScreen::parse(&screen) {
-                    Ok(screen) => Checked::Valid(screen),
-                    Err(reason) => Checked::Invalid(reason),
-                }
-            }),
-            ("quick_terminal", "animation_ms") => self.set(value, key_segments, path, &mut config.quick_terminal.animation_ms, &previous.quick_terminal.animation_ms, |ms: u32| {
-                if ms <= MAX_QUICK_TERMINAL_ANIMATION_MS {
-                    Checked::Valid(ms)
-                } else {
-                    Checked::Clamped(MAX_QUICK_TERMINAL_ANIMATION_MS, Clamp::AboveMaximum { value: f64::from(ms), max: f64::from(MAX_QUICK_TERMINAL_ANIMATION_MS) })
-                }
-            }),
-            ("quick_terminal", "hide_on_focus_loss") => self.set(value, key_segments, path, &mut config.quick_terminal.hide_on_focus_loss, &previous.quick_terminal.hide_on_focus_loss, Checked::Valid),
-            ("quick_terminal", "autostart") => self.set(value, key_segments, path, &mut config.quick_terminal.autostart, &previous.quick_terminal.autostart, Checked::Valid),
+            ("theme", "unlocked") => self.set(
+                value,
+                key_segments,
+                path,
+                &mut config.theme.unlocked,
+                &previous.theme.unlocked,
+                |names: Vec<String>| {
+                    Checked::Valid(
+                        names
+                            .into_iter()
+                            .filter(|name| crate::theme::is_hidden(name))
+                            .collect(),
+                    )
+                },
+            ),
+            ("notifications", "rate_limit") => self.read_rate_limit(value, config, previous),
             ("keybindings", keys) => {
                 let previous_action = previous.keybindings.get(keys).cloned();
                 let mut action = previous_action.clone();
-                self.set(value, key_segments, path, &mut action, &previous_action, |action: String| {
-                    match keybindings::parse_binding(keys, &action) {
+                self.set(
+                    value,
+                    key_segments,
+                    path,
+                    &mut action,
+                    &previous_action,
+                    |action: String| match keybindings::parse_binding(keys, &action) {
                         Ok(_) => Checked::Valid(Some(action)),
                         Err(reason) => Checked::Invalid(reason),
-                    }
-                });
+                    },
+                );
                 if let Some(action) = action {
                     config.keybindings.insert(keys.to_owned(), action);
                 }
@@ -737,13 +667,13 @@ impl Reader<'_> {
         }
     }
 
-    /// Reads `[notifications.rate_limit]` key by key. Anything but a table keeps
-    /// `previous`.
+    /// Reads `[notifications.rate_limit]` key by key, each one an option of the table.
+    /// Anything but a table keeps `previous`.
     fn read_rate_limit(
         &mut self,
         value: &Spanned<DeValue<'_>>,
-        limit: &mut RateLimit,
-        previous: &RateLimit,
+        config: &mut Config,
+        previous: &Config,
     ) {
         const SECTION: &str = "notifications.rate_limit";
         let DeValue::Table(table) = value.get_ref() else {
@@ -753,48 +683,22 @@ impl Reader<'_> {
                 ConfigErrorKind::InvalidValue,
                 ConfigMsg::MustBeTable(SECTION.to_owned()),
             );
-            *limit = *previous;
+            config.notifications.rate_limit = previous.notifications.rate_limit;
             return;
         };
         for (key, value) in table.iter() {
             let name = key.get_ref().as_ref();
             let segments = ["notifications", "rate_limit", name];
-            let path = format!("{SECTION}.{name}");
-            match name {
-                "per_second" => self.set(
-                    value,
-                    &segments,
-                    &path,
-                    &mut limit.per_second,
-                    &previous.per_second,
-                    |rate: f32| {
-                        if rate.is_finite() && rate >= 0.0 {
-                            Checked::Valid(rate)
-                        } else {
-                            Checked::Invalid(ValueError::NotNegative)
-                        }
-                    },
-                ),
-                "burst_count" => self.set(
-                    value,
-                    &segments,
-                    &path,
-                    &mut limit.burst_count,
-                    &previous.burst_count,
-                    |count: u32| {
-                        if count >= 1 {
-                            Checked::Valid(count)
-                        } else {
-                            Checked::Invalid(ValueError::AtLeast(1.0))
-                        }
-                    },
-                ),
-                _ => self.unknown_key(
+            if let Some(option) = options::find(&segments) {
+                let path = format!("{SECTION}.{name}");
+                (option.read)(self, value, &segments, &path, config, previous);
+            } else {
+                self.unknown_key(
                     Some(SECTION),
                     name,
                     matches!(value.get_ref(), DeValue::Table(_)),
                     Some(key.span()),
-                ),
+                );
             }
         }
     }
@@ -1006,7 +910,7 @@ impl<T> Checked<T> {
 }
 
 /// An effect slot: an unknown name turns it off.
-fn effect(value: String, values: &[(&str, EffectSource)]) -> Checked<EffectSource> {
+pub(super) fn effect(value: String, values: &[(&str, EffectSource)]) -> Checked<EffectSource> {
     match EffectSource::parse(&value, values) {
         Some(effect) => Checked::Valid(effect),
         None => {

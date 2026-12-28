@@ -5,7 +5,6 @@ use crate::config::{
     OpenMode, ProgramWrite, QuickTerminalEdge, SshMode, StartupMode, TabPosition, UpdateInterval,
     WindowScope, WindowStartup,
 };
-use crate::i18n::settings::field_default;
 use crate::i18n::{
     ActionMsg, AiText, ChoiceMsg, LANGS, Lang, LayoutMsg, Msg, ProfileMsg, SettingsField,
     SettingsGroup, SettingsMsg, SettingsSection, SidebarGroup, SnippetHint, SnippetLabel,
@@ -371,11 +370,16 @@ fn field_hints_give_the_default_of_number_fields_in_the_format_of_the_language()
         .ends_with(": 1."),
     );
     let config = Config::default();
-    assert_eq!(
-        field_default(SettingsField::QuickTerminalAnimation),
-        Some(f64::from(config.quick_terminal.animation_ms))
+    let animation = text(
+        Lang::EnUs,
+        &Msg::Settings(SettingsMsg::FieldHint(
+            SettingsField::QuickTerminalAnimation,
+        )),
     );
-    assert_eq!(field_default(SettingsField::CursorShape), None);
+    assert!(
+        animation.contains(&format!("{}", config.quick_terminal.animation_ms)),
+        "{animation}"
+    );
 }
 
 #[test]
