@@ -599,6 +599,34 @@ fn a_pane_of_another_color_than_the_window_fills_its_own_background() {
     assert_eq!(red(SIZE - 2, SIZE - 2), 0, "beside the pane");
 }
 
+#[test]
+fn a_window_without_a_pane_draws_its_banners() {
+    let Some(mut renderer) = Headless::new(SIZE, SIZE, Glyphs::new(&FontOptions::default(), 14.0))
+    else {
+        eprintln!("no GPU adapter available, skipped");
+        return;
+    };
+    let cell_size = renderer.cell_size();
+    let banner = banner::Banner::local_programs(crate::i18n::Lang::EnUs, None);
+    let banners = banner::BannerLayout::stack(&[banner], cell_size, SIZE as f32)
+        .into_iter()
+        .map(|layout| frame::FrameBanner {
+            layout,
+            background: Rgb { r: 255, g: 0, b: 0 },
+            text: Rgb { r: 255, g: 0, b: 0 },
+        })
+        .collect();
+    let ui = UiLayer {
+        background: Some(scene::gpu_color(BLACK, renderer.layers.srgb)),
+        banners,
+        ..UiLayer::default()
+    };
+    renderer.render_panes(&[], &ui).unwrap();
+    let pixels = renderer.read_pixels();
+    assert_eq!(red_at(&pixels, 1, 1), 255, "in the banner");
+    assert_eq!(red_at(&pixels, 1, SIZE - 2), 0, "below the banner");
+}
+
 /// Pixels of a pane filling the top left quarter of a white background, with white
 /// rects of the interface at the top right and of the overlay at the bottom right,
 /// drawn with the window effect `setup` sets.

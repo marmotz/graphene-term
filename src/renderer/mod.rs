@@ -31,7 +31,7 @@ use winit::window::Window;
 
 use crate::config::{BuiltinEffect, WindowScope};
 use crate::perf;
-use crate::renderer::frame::Frame;
+use crate::renderer::frame::{Frame, FrameBanner};
 use crate::terminal::layout::{CellSize, GridLayout, Rect};
 use cells::{CellRenderer, GlyphGroup};
 use effects::{
@@ -57,6 +57,9 @@ pub struct UiLayer {
     /// Color of the window behind the panes, which fill their own when it differs;
     /// `None` takes that of the first pane.
     pub background: Option<[f32; 4]>,
+    /// Banners of a window showing no pane (the settings tab), drawn like those the
+    /// frame of a pane carries.
+    pub banners: Vec<FrameBanner>,
 }
 
 /// Records drawing over the window into the encoder and texture view of a frame, after
@@ -348,9 +351,11 @@ impl Layers {
             .collect();
         let mut push = |items: &[RectInstance]| push_rects(&mut rects, items);
         let ui_rects = push(&ui.rects);
+        let (lone_rects, lone_glyphs) = scene::banners(&ui.banners, base_size, self.srgb);
         let banner_rects: Vec<_> = scenes
             .iter()
             .flat_map(|scene| scene.overlay_rects.iter().copied())
+            .chain(lone_rects)
             .collect();
         let banner = push(&banner_rects);
         let overlay = push(&ui.overlay_rects);
@@ -361,6 +366,7 @@ impl Layers {
         let banner_glyphs: Vec<GlyphInstance> = scenes
             .iter()
             .flat_map(|scene| scene.overlay.iter().copied())
+            .chain(lone_glyphs)
             .collect();
         let mut ui_glyphs = Vec::new();
         self.ui_text
