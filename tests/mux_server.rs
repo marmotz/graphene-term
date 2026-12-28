@@ -632,10 +632,8 @@ fn queries_answer_the_foreground_program_and_the_current_folder() {
             ServerMessage::Foreground {
                 request: 2,
                 program: Some(program),
-            } => {
-                assert_eq!(program.name, "sleep");
-                break;
-            }
+            } if program.name == "sleep" => break,
+            // Until then the answer is nothing, or `sh` itself before it starts `sleep`.
             ServerMessage::Foreground { request: 2, .. } => {
                 assert!(
                     Instant::now() < deadline,
