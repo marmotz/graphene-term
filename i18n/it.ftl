@@ -83,6 +83,7 @@ search-status-failure = Falliti
 
 new-window = Nuova finestra
 toggle-fullscreen = Attiva o disattiva lo schermo intero
+reopen-closed = Riapri la scheda o il riquadro chiuso
 new-tab = Nuova scheda
 close-tab = Chiudi la scheda
 close-pane = Chiudi il riquadro
@@ -558,6 +559,7 @@ pane-entry = Scheda { $tab } > riquadro { $pane }: { $title }
 action-description = { $action ->
     [new-window] Apre un'altra finestra, nella cartella del riquadro attivo.
     [toggle-fullscreen] Fa occupare lo schermo alla finestra, o le restituisce le dimensioni.
+    [reopen-closed] Riapre l'ultima scheda o riquadro chiuso, con nuove shell.
     [new-tab] Apre una scheda dopo l'ultima, con una nuova shell.
     [close-tab] Chiude la scheda e i suoi riquadri, chiedendo conferma se un programma è in esecuzione.
     [rename-tab] Dà alla scheda un nome tuo al posto del suo titolo.

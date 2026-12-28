@@ -14,6 +14,7 @@ The application shortcuts on this page are those of Linux. On macOS they use `Cm
 - [Zoom](#zoom)
 - [Command palette](#command-palette)
 - [Closing and confirmation](#closing-and-confirmation)
+- [Reopening closed tabs and panes](#reopening-closed-tabs-and-panes)
 
 All shortcuts below are the defaults; see [Keyboard shortcuts](keybindings.md) to change
 them.
@@ -261,3 +262,22 @@ says why it is refused: *Programs will stop with this window, symbolic link refu
   folder.
 
 Then close every Graphene window and open it again: it creates the folder itself.
+
+## Reopening closed tabs and panes
+
+`Ctrl+Shift+U`, or **Reopen closed tab or pane** in the [command palette](#command-palette),
+brings back what was closed last. On macOS the shortcut is `Cmd+Shift+T`. It works however
+the tab or pane went away: a close button or shortcut, `exit`, `Ctrl+D` or
+`graphene ctl close`.
+
+It comes back with its layout, directories, profiles, font sizes and name, running new
+shells: closing stopped its programs, their scrollback included.
+
+- A tab returns to its place in the tab bar.
+- A pane returns to its place in its tab. It opens in a new tab when that tab or all of its
+  neighbours are gone, or when the window is now too small for it.
+- A shell that had ended starts again in the last directory Graphene saw it in.
+
+The last 10 closings of each window are kept, and forgotten when the window closes, so
+closing the last tab loses them. The tabs and panes of [tmux sessions](tmux.md) are not
+kept.

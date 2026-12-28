@@ -690,6 +690,7 @@ impl App {
             taskbar,
             quick,
             quick_closed: false,
+            closed: Default::default(),
             ime_allowed: self.config.keyboard.ime,
             ime: Composition::default(),
             ime_area: None,

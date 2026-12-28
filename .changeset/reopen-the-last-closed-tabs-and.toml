@@ -1,0 +1,22 @@
+type = "feature"
+guide = "tabs-and-panes.md#reopening-closed-tabs-and-panes"
+
+en = """
+Reopen the last closed tabs and panes with `Ctrl+Shift+U` (`Cmd+Shift+T` on macOS) or from the command palette, with their layout, directories and name, in new shells.
+"""
+
+fr = """
+Rouvre les derniers onglets et panneaux fermés par `Ctrl+Shift+U` (`Cmd+Shift+T` sur macOS) ou depuis la palette de commandes, avec leur disposition, leurs dossiers et leur nom, dans des shells neufs.
+"""
+
+es = """
+Reabra las últimas pestañas y paneles cerrados con `Ctrl+Shift+U` (`Cmd+Shift+T` en macOS) o desde la paleta de comandos, con su disposición, sus directorios y su nombre, en shells nuevos.
+"""
+
+de = """
+Die zuletzt geschlossenen Tabs und Bereiche mit `Ctrl+Shift+U` (`Cmd+Shift+T` unter macOS) oder über die Befehlspalette wieder öffnen, mit Anordnung, Verzeichnissen und Namen, in neuen Shells.
+"""
+
+it = """
+Riapri le ultime schede e i riquadri chiusi con `Ctrl+Shift+U` (`Cmd+Shift+T` su macOS) o dalla tavolozza dei comandi, con disposizione, cartelle e nome, in nuove shell.
+"""

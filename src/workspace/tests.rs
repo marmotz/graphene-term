@@ -107,12 +107,12 @@ fn mutable_access_changes_the_pane_revision() {
 }
 
 #[derive(Debug, Default)]
-struct Fake {
-    title: Option<String>,
-    cwd: Option<PathBuf>,
-    shell: Option<String>,
-    progress: Option<Progress>,
-    font_offset: f32,
+pub(super) struct Fake {
+    pub(super) title: Option<String>,
+    pub(super) cwd: Option<PathBuf>,
+    pub(super) shell: Option<String>,
+    pub(super) progress: Option<Progress>,
+    pub(super) font_offset: f32,
 }
 
 impl ProgressSource for Fake {
@@ -141,7 +141,7 @@ impl TitleSource for Fake {
     }
 }
 
-fn geometry() -> Geometry {
+pub(super) fn geometry() -> Geometry {
     Geometry {
         area: Rect::from_size(800, 600),
         cell: CellSize {
@@ -155,7 +155,7 @@ fn geometry() -> Geometry {
 
 /// A workspace with one tab per entry, each holding that many panes split side by
 /// side; the first tab is shown.
-fn workspace(panes_per_tab: &[usize]) -> Workspace<Fake> {
+pub(super) fn workspace(panes_per_tab: &[usize]) -> Workspace<Fake> {
     let mut ws = Workspace::new();
     for &count in panes_per_tab {
         let id = ws.allocate_id();

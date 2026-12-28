@@ -39,6 +39,7 @@ pub(super) fn window_shortcut(
         // types nothing in a field.
         Action::NewWindow
         | Action::NewTab
+        | Action::ReopenClosed
         | Action::CloseTab
         | Action::NextTab
         | Action::PreviousTab

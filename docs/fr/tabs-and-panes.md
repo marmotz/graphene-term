@@ -15,6 +15,7 @@ Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous m
 - [Zoom](#zoom)
 - [Palette de commandes](#palette-de-commandes)
 - [Fermeture et confirmation](#fermeture-et-confirmation)
+- [Rouvrir les onglets et panneaux fermés](#rouvrir-les-onglets-et-panneaux-fermés)
 
 Tous les raccourcis ci-dessous sont ceux par défaut ; voir
 [Raccourcis clavier](keybindings.md) pour les modifier.
@@ -282,3 +283,22 @@ et dit pourquoi il est refusé : *Les programmes s'arrêteront avec cette fenêt
 
 Fermez ensuite toutes les fenêtres de Graphene et ouvrez-le à nouveau : il crée le
 dossier lui-même.
+
+## Rouvrir les onglets et panneaux fermés
+
+`Ctrl+Shift+U`, ou **Rouvrir l'onglet ou le panneau fermé** dans la
+[palette de commandes](#palette-de-commandes), fait revenir ce qui a été fermé en dernier. Sous
+macOS, le raccourci est `Cmd+Shift+T`. Cela fonctionne quelle que soit la façon dont l'onglet ou le
+panneau a disparu : bouton ou raccourci de fermeture, `exit`, `Ctrl+D` ou `graphene ctl close`.
+
+Il revient avec sa disposition, ses dossiers, ses profils, ses tailles de police et son nom, avec
+des shells neufs : la fermeture a arrêté ses programmes, et leur historique est perdu.
+
+- Un onglet reprend sa place dans la barre d'onglets.
+- Un panneau reprend sa place dans son onglet. Il s'ouvre dans un nouvel onglet quand cet onglet
+  ou tous ses voisins ont disparu, ou quand la fenêtre est devenue trop petite pour lui.
+- Un shell qui s'était terminé redémarre dans le dernier dossier où Graphene l'a vu.
+
+Les 10 dernières fermetures de chaque fenêtre sont gardées, et oubliées à la fermeture de la
+fenêtre : fermer le dernier onglet les perd donc. Les onglets et panneaux des
+[sessions tmux](tmux.md) ne sont pas gardés.

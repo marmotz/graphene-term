@@ -274,6 +274,7 @@ impl Session {
             quick: self.quick,
             assistant: self.assistant.enabled(),
             settings: self.settings_shown(),
+            reopen: !self.closed.is_empty(),
         };
         let snippets = self.snippets_here();
         let home = std::env::var_os("HOME").map(PathBuf::from);

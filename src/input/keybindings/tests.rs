@@ -254,6 +254,23 @@ fn full_screen_has_the_shortcut_of_the_platform() {
 }
 
 #[test]
+fn reopening_the_closed_tab_has_the_shortcut_of_the_platform() {
+    assert_eq!(
+        action_for(&defaults(), &ch("U"), cs()),
+        Some(Action::ReopenClosed)
+    );
+    assert_eq!(
+        action_for(&mac(), &ch("t"), SUPER | SHIFT),
+        Some(Action::ReopenClosed)
+    );
+    assert_eq!(
+        Action::from_id("reopen_closed"),
+        Some(Action::ReopenClosed),
+        "bound in keybindings.toml"
+    );
+}
+
+#[test]
 fn app_actions() {
     let bindings = defaults();
     let get = |key: &Key, mods| action_for(&bindings, key, mods);

@@ -42,6 +42,7 @@ messages! {
         NewTab => "new-tab",
         NewWindow => "new-window",
         ToggleFullscreen => "toggle-fullscreen",
+        ReopenClosed => "reopen-closed",
         CloseTab => "close-tab",
         ClosePane => "close-pane",
         NextTab => "next-tab",

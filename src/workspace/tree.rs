@@ -214,6 +214,18 @@ impl Layout {
     }
 }
 
+/// Where a pane sits in the tree, to put it back once removed.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Place {
+    /// Panes of the other side of its split.
+    pub neighbours: Vec<PaneId>,
+    pub axis: Axis,
+    /// Ratio of its split, the share of the first child.
+    pub ratio: f32,
+    /// The side of the split it was on.
+    pub branch: Branch,
+}
+
 /// A node of the split tree.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Node {
@@ -362,6 +374,70 @@ impl Node {
             };
         }
         true
+    }
+
+    /// Where the pane `id` sits in its split. `None` for an unknown pane or the only one.
+    pub fn place_of(&self, id: PaneId) -> Option<Place> {
+        let path = self.path_of(id)?;
+        let (&branch, parent) = path.split_last()?;
+        let Node::Split {
+            axis,
+            ratio,
+            first,
+            second,
+        } = self.node(parent)?
+        else {
+            return None;
+        };
+        let sibling = match branch {
+            Branch::First => second,
+            Branch::Second => first,
+        };
+        Some(Place {
+            neighbours: sibling.leaves(),
+            axis: *axis,
+            ratio: *ratio,
+            branch,
+        })
+    }
+
+    /// Splits the smallest subtree holding the neighbours of `place` still in the tree,
+    /// the pane `new` on its side. Refused (`false`) when none of them is left.
+    pub fn insert_beside(&mut self, place: &Place, new: PaneId) -> bool {
+        debug_assert!(!self.contains(new), "pane {new:?} is already in the tree");
+        let shared = place
+            .neighbours
+            .iter()
+            .filter_map(|&id| self.path_of(id))
+            .reduce(|mut shared, path| {
+                let length = shared.iter().zip(&path).take_while(|(a, b)| a == b).count();
+                shared.truncate(length);
+                shared
+            });
+        let Some(node) = shared.and_then(|path| self.node_mut(&path)) else {
+            return false;
+        };
+        // Replaced at once below.
+        let kept = Box::new(std::mem::replace(node, Node::Leaf(new)));
+        let added = Box::new(Node::Leaf(new));
+        let (first, second) = match place.branch {
+            Branch::First => (added, kept),
+            Branch::Second => (kept, added),
+        };
+        *node = Node::Split {
+            axis: place.axis,
+            ratio: place.ratio,
+            first,
+            second,
+        };
+        true
+    }
+
+    /// Whether every pane can keep its minimum size in `geometry.area`.
+    pub fn fits(&self, geometry: Geometry) -> bool {
+        [Axis::Horizontal, Axis::Vertical]
+            .into_iter()
+            .all(|axis| self.min_length(axis, geometry) <= axis.length(geometry.area) + EPSILON)
     }
 
     /// Puts the pane `new` in the place of the pane `old`. Refused (`false`) when

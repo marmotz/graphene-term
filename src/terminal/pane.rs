@@ -180,6 +180,8 @@ pub struct Pane {
     pub hold: Hold,
     /// The tmux session the pane controls, `None` outside of `tmux -CC`.
     pub tmux: Option<ControlSession>,
+    /// The directory read last, for a shell that ended and can no longer be asked.
+    last_dir: RefCell<Option<PathBuf>>,
     /// The font offset of the session to come, the one it had before the window was closed.
     pub tmux_font_offset: f32,
     /// The open search bar, `None` while it is closed.
@@ -194,6 +196,17 @@ pub struct Pane {
     pub bar: Cell<BlocksConfig>,
     /// The live duration shown by the last frame, `None` without one.
     pub stopwatch: Cell<Option<Stopwatch>>,
+}
+
+/// `read`, kept in `last`; the last one kept when nothing could be read.
+fn remember_dir(last: &RefCell<Option<PathBuf>>, read: Option<PathBuf>) -> Option<PathBuf> {
+    match read {
+        Some(dir) => {
+            *last.borrow_mut() = Some(dir.clone());
+            Some(dir)
+        }
+        None => last.borrow().clone(),
+    }
 }
 
 impl ProgressSource for Pane {
@@ -218,7 +231,7 @@ impl TitleSource for Pane {
     }
 
     fn current_dir(&self) -> Option<PathBuf> {
-        self.terminal.title_dir()
+        remember_dir(&self.last_dir, self.terminal.title_dir())
     }
 
     fn shell_name(&self) -> Option<String> {
@@ -246,6 +259,7 @@ impl Pane {
             terminal,
             layout,
             title: None,
+            last_dir: RefCell::default(),
             font_offset,
             profile: None,
             startup_line: None,

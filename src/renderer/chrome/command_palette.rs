@@ -305,6 +305,8 @@ pub struct Context {
     pub assistant: bool,
     /// The settings tab is shown, outside the terminal tabs.
     pub settings: bool,
+    /// A closed tab or pane can be opened again.
+    pub reopen: bool,
 }
 
 /// Whether `action` would do something now, in `workspace` laid out in `geometry`.
@@ -331,6 +333,7 @@ pub fn available<P>(
         | Action::Quit
         | Action::Restart => true,
         Action::QuitQuickTerminal => context.quick,
+        Action::ReopenClosed => context.reopen,
         Action::ToggleAssistant => context.assistant,
         Action::AssistantExplain => context.assistant && pane.assistant_explain,
         Action::AssistantFix => context.assistant && pane.assistant_fix,

@@ -11,7 +11,7 @@ const SHIFT: ModifiersState = ModifiersState::SHIFT;
 const ALT: ModifiersState = ModifiersState::ALT;
 const SUPER: ModifiersState = ModifiersState::SUPER;
 
-const TAB_ACTIONS: [Action; 9] = [
+const TAB_ACTIONS: [Action; 10] = [
     Action::NewTab,
     Action::NewWindow,
     Action::CloseTab,
@@ -21,6 +21,7 @@ const TAB_ACTIONS: [Action; 9] = [
     Action::MoveTabLeft,
     Action::MoveTabRight,
     Action::CommandPalette,
+    Action::ReopenClosed,
 ];
 
 #[test]
@@ -161,7 +162,12 @@ fn window_actions_run_and_terminal_actions_leave_first() {
     ] {
         assert_eq!(settings_effect(action, 1), SettingsEffect::Run);
     }
-    for action in [Action::Paste, Action::SplitRight, Action::ClosePane] {
+    for action in [
+        Action::Paste,
+        Action::SplitRight,
+        Action::ClosePane,
+        Action::ReopenClosed,
+    ] {
         assert_eq!(settings_effect(action, 1), SettingsEffect::LeaveAndRun);
     }
 }

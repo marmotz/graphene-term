@@ -83,6 +83,7 @@ search-status-failure = Fehlschläge
 
 new-window = Neues Fenster
 toggle-fullscreen = Vollbild umschalten
+reopen-closed = Geschlossenen Tab oder Bereich wieder öffnen
 new-tab = Neuer Tab
 close-tab = Tab schließen
 close-pane = Bereich schließen
@@ -558,6 +559,7 @@ pane-entry = Tab { $tab } > Bereich { $pane }: { $title }
 action-description = { $action ->
     [new-window] Öffnet ein weiteres Fenster im Ordner des aktiven Bereichs.
     [toggle-fullscreen] Lässt das Fenster den Bildschirm füllen oder gibt ihm seine Größe zurück.
+    [reopen-closed] Öffnet den zuletzt geschlossenen Tab oder Bereich wieder, mit neuen Shells.
     [new-tab] Öffnet einen Tab nach dem letzten, mit einer neuen Shell.
     [close-tab] Schließt den Tab und seine Bereiche, mit Rückfrage, wenn ein Programm läuft.
     [rename-tab] Gibt dem Tab einen eigenen Namen statt seines Titels.

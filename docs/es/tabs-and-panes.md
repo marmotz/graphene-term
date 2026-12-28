@@ -17,6 +17,7 @@ Los atajos de la aplicación que cita esta página son los de Linux. En macOS us
 - [Zoom](#zoom)
 - [Paleta de comandos](#paleta-de-comandos)
 - [Cierre y confirmación](#cierre-y-confirmación)
+- [Reabrir pestañas y paneles cerrados](#reabrir-pestañas-y-paneles-cerrados)
 
 Todos los atajos de abajo son los de por defecto; consulte
 [Atajos de teclado](keybindings.md) para cambiarlos.
@@ -280,3 +281,21 @@ que le pertenezca:
 
 Luego cierre todas las ventanas de Graphene y vuelva a abrirlo: crea la carpeta él
 mismo.
+
+## Reabrir pestañas y paneles cerrados
+
+`Ctrl+Shift+U`, o **Reabrir la pestaña o el panel cerrado** en la
+[paleta de comandos](#paleta-de-comandos), recupera lo último que se cerró. En macOS el atajo es
+`Cmd+Shift+T`. Funciona sea cual sea la forma en que desapareció la pestaña o el panel: un botón o
+atajo de cierre, `exit`, `Ctrl+D` o `graphene ctl close`.
+
+Vuelve con su disposición, sus directorios, sus perfiles, sus tamaños de fuente y su nombre, con
+shells nuevos: el cierre detuvo sus programas, y su historial se ha perdido.
+
+- Una pestaña recupera su lugar en la barra de pestañas.
+- Un panel recupera su lugar en su pestaña. Se abre en una pestaña nueva cuando esa pestaña o
+  todos sus vecinos han desaparecido, o cuando la ventana es ahora demasiado pequeña para él.
+- Un shell que había terminado vuelve a empezar en el último directorio en que Graphene lo vio.
+
+Se guardan los 10 últimos cierres de cada ventana, y se olvidan al cerrar la ventana: cerrar la
+última pestaña los pierde. Las pestañas y paneles de las [sesiones tmux](tmux.md) no se guardan.

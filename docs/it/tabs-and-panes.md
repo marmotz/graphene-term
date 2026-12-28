@@ -17,6 +17,7 @@ Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. S
 - [Zoom](#zoom)
 - [Tavolozza dei comandi](#tavolozza-dei-comandi)
 - [Chiusura e conferma](#chiusura-e-conferma)
+- [Riaprire schede e riquadri chiusi](#riaprire-schede-e-riquadri-chiusi)
 
 Tutte le scorciatoie qui sotto sono quelle predefinite; vedi
 [Scorciatoie da tastiera](keybindings.md) per cambiarle.
@@ -284,3 +285,22 @@ una vera cartella che ti appartiene:
   cartella quando il percorso è nella cartella temporanea.
 
 Poi chiudi tutte le finestre di Graphene e riaprilo: crea la cartella da solo.
+
+## Riaprire schede e riquadri chiusi
+
+`Ctrl+Shift+U`, o **Riapri la scheda o il riquadro chiuso** nella
+[tavolozza dei comandi](#tavolozza-dei-comandi), fa tornare ciò che è stato chiuso per ultimo. Su
+macOS la scorciatoia è `Cmd+Shift+T`. Funziona in qualunque modo la scheda o il riquadro sia
+sparito: un pulsante o una scorciatoia di chiusura, `exit`, `Ctrl+D` o `graphene ctl close`.
+
+Torna con la sua disposizione, le cartelle, i profili, le dimensioni del carattere e il nome, con
+nuove shell: la chiusura ha fermato i suoi programmi, e la loro cronologia è persa.
+
+- Una scheda riprende il suo posto nella barra delle schede.
+- Un riquadro riprende il suo posto nella sua scheda. Si apre in una nuova scheda quando quella
+  scheda o tutti i suoi vicini sono spariti, o quando la finestra è ormai troppo piccola.
+- Una shell che era terminata riparte nell'ultima cartella in cui Graphene l'ha vista.
+
+Di ogni finestra si conservano le ultime 10 chiusure, dimenticate alla chiusura della finestra:
+chiudere l'ultima scheda le fa quindi perdere. Le schede e i riquadri delle
+[sessioni tmux](tmux.md) non sono conservati.

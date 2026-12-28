@@ -21,6 +21,7 @@ use crate::workspace::tree::Axis;
 use crate::workspace::{self, Workspace};
 
 use super::application::spawn_new_window;
+use super::layouts::restored_pane;
 use super::tmux_actions::{TmuxAction, program_to_kill};
 use super::{Drag, Overlay, Session};
 
@@ -343,11 +344,19 @@ impl Session {
             self.act_on_tmux(id, &TmuxAction::Close(target));
             return;
         }
-        for id in target.panes(&self.workspace) {
+        let panes = target.panes(&self.workspace);
+        // A tab closed at once is one entry, not one per pane.
+        let tab = match target {
+            Target::Tab(_) => self.workspace.closed_whole_tab(&panes),
+            _ => None,
+        };
+        let record_panes = tab.is_none();
+        self.closed.push(tab);
+        for id in panes {
             if event_loop.exiting() || self.quick_closed {
                 return;
             }
-            self.close_pane(id, event_loop);
+            self.remove_pane(id, record_panes, event_loop);
         }
     }
 
@@ -362,9 +371,14 @@ impl Session {
             .find(|&id| self.workspace.is_tmux_pane(id))
     }
 
-    /// Closes the pane `id`; the window ends with the last one (see
-    /// [`Session::end_window`]).
+    /// Closes the pane `id`, kept to be opened again; the window ends with the last one
+    /// (see [`Session::end_window`]).
     pub(super) fn close_pane(&mut self, id: PaneId, event_loop: &ActiveEventLoop) {
+        self.remove_pane(id, true, event_loop);
+    }
+
+    /// [`Self::close_pane`], recorded in the closed stack only with `record`.
+    fn remove_pane(&mut self, id: PaneId, record: bool, event_loop: &ActiveEventLoop) {
         // The tabs of the session it controls go with it: tmux keeps them.
         if let Some(pane) = self.workspace.pane(id) {
             tmux::leave([&pane.terminal.tmux]);
@@ -382,6 +396,9 @@ impl Session {
             Some(Drag::Tab { .. }) => self.drag = None,
             _ => {}
         }
+        if record {
+            self.closed.push(self.workspace.closed_pane(id));
+        }
         let old = self.workspace.active_pane_id();
         if self.workspace.close_pane(id).is_err() {
             self.end_window(event_loop);
@@ -390,6 +407,38 @@ impl Session {
         self.forget_closed_panes();
         // The new active pane gets the focus-in; the closed one is gone.
         self.focus_changed(old);
+    }
+
+    /// Opens the last closed tab or pane again, with new shells.
+    pub(super) fn reopen_closed(&mut self) {
+        self.leave_settings();
+        let Some((_, layout, _)) = self.new_pane_start(NewPane::Tab) else {
+            return;
+        };
+        // The tabs move: what is dragged is dropped, or put back.
+        match self.drag {
+            Some(Drag::Pane { .. }) => self.cancel_pane_drag(),
+            Some(Drag::Tab { .. } | Drag::Divider { .. }) => self.drag = None,
+            _ => {}
+        }
+        let old = self.workspace.active_pane_id();
+        let geometry = self.geometry();
+        let home = std::env::var_os("HOME").map(PathBuf::from);
+        let (host, proxy, config) = (&self.host, &self.proxy, &self.term_config);
+        let spawn = |id, saved| {
+            restored_pane(
+                host,
+                EventProxy::new(proxy.clone(), id),
+                layout,
+                config.clone(),
+                home.clone(),
+                id,
+                saved,
+            )
+        };
+        if self.closed.reopen(&mut self.workspace, geometry, spawn) {
+            self.focus_changed(old);
+        }
     }
 
     /// Drops what the window still does with panes that are gone.

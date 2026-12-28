@@ -30,6 +30,7 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
         Action::CommandPalette => ("tabs-and-panes.md", "command-palette"),
         Action::Snippets => ("snippets.md", "inserting-a-snippet"),
         Action::Quit => ("tabs-and-panes.md", "closing-and-confirmation"),
+        Action::ReopenClosed => ("tabs-and-panes.md", "reopening-closed-tabs-and-panes"),
         Action::Copy => ("selection-and-clipboard.md", "copying"),
         Action::Paste => ("selection-and-clipboard.md", "pasting"),
         Action::CreateTrigger => ("triggers.md", "creating-a-trigger-from-a-selection"),

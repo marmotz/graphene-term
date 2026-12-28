@@ -84,6 +84,7 @@ search-status-failure = Failure
 
 new-window = New window
 toggle-fullscreen = Toggle full screen
+reopen-closed = Reopen closed tab or pane
 new-tab = New tab
 close-tab = Close the tab
 close-pane = Close pane
@@ -575,6 +576,7 @@ pane-entry = Tab { $tab } > pane { $pane }: { $title }
 action-description = { $action ->
     [new-window] Opens another window, in the folder of the active pane.
     [toggle-fullscreen] Makes the window fill the screen, or gives it back its size.
+    [reopen-closed] Opens the last closed tab or pane again, with new shells.
     [new-tab] Opens a tab after the last one, with a new shell.
     [close-tab] Closes the tab and its panes, asking first if a program runs.
     [rename-tab] Gives the tab a name of your own instead of its title.

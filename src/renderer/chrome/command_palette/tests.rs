@@ -583,6 +583,7 @@ fn context() -> Context {
         quick: false,
         assistant: false,
         settings: false,
+        reopen: false,
     }
 }
 
@@ -649,6 +650,16 @@ fn only_the_quick_terminal_offers_to_quit_it() {
     // Next to the action that only hides it.
     assert!(offered.ends_with(&[Action::Quit, Action::QuitQuickTerminal, Action::Snippets]));
     assert!(!actions(&single_pane(), &context()).contains(&Action::QuitQuickTerminal));
+}
+
+#[test]
+fn reopening_is_offered_once_something_was_closed() {
+    let closed = Context {
+        reopen: true,
+        ..context()
+    };
+    assert!(actions(&single_pane(), &closed).contains(&Action::ReopenClosed));
+    assert!(!actions(&single_pane(), &context()).contains(&Action::ReopenClosed));
 }
 
 #[test]
@@ -847,6 +858,7 @@ fn pane_and_clipboard_actions_follow_the_context() {
         pane: Some(everything),
         paste: true,
         assistant: true,
+        reopen: true,
         ..context()
     };
     let shown = actions(&ws, &full);

@@ -17,6 +17,7 @@ Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. U
 - [Zoom](#zoom)
 - [Befehlspalette](#befehlspalette)
 - [Schließen und Bestätigung](#schließen-und-bestätigung)
+- [Geschlossene Tabs und Bereiche wieder öffnen](#geschlossene-tabs-und-bereiche-wieder-öffnen)
 
 Alle Tastenkürzel unten sind die Standardwerte; siehe [Tastenkürzel](keybindings.md), um
 sie zu ändern.
@@ -290,3 +291,24 @@ Ihnen gehört:
 
 Schließen Sie dann jedes Graphene-Fenster und öffnen Sie es wieder: Es legt den Ordner
 selbst an.
+
+## Geschlossene Tabs und Bereiche wieder öffnen
+
+`Ctrl+Shift+U` oder **Geschlossenen Tab oder Bereich wieder öffnen** in der
+[Befehlspalette](#befehlspalette) holt zurück, was zuletzt geschlossen wurde. Unter macOS ist das
+Kürzel `Cmd+Shift+T`. Das funktioniert, egal wie der Tab oder Bereich verschwunden ist: über eine
+Schließen-Schaltfläche oder ein Kürzel, `exit`, `Ctrl+D` oder `graphene ctl close`.
+
+Er kommt mit seiner Anordnung, seinen Verzeichnissen, Profilen, Schriftgrößen und seinem Namen
+zurück, mit neuen Shells: Beim Schließen wurden seine Programme beendet, und ihr Verlauf ist
+verloren.
+
+- Ein Tab kehrt an seinen Platz in der Tableiste zurück.
+- Ein Bereich kehrt an seinen Platz in seinem Tab zurück. Er öffnet sich in einem neuen Tab, wenn
+  dieser Tab oder alle seine Nachbarn verschwunden sind oder das Fenster nun zu klein für ihn ist.
+- Eine Shell, die beendet war, startet wieder im letzten Verzeichnis, in dem Graphene sie gesehen
+  hat.
+
+Von jedem Fenster werden die letzten 10 Schließvorgänge behalten und beim Schließen des Fensters
+vergessen: Wer den letzten Tab schließt, verliert sie. Die Tabs und Bereiche von
+[tmux-Sitzungen](tmux.md) werden nicht behalten.

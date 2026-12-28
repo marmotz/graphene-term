@@ -700,6 +700,8 @@ impl Session {
     /// cannot start.
     fn reset_workspace(&mut self) -> bool {
         self.overlay = None;
+        // What was closed is forgotten with the window.
+        self.closed.clear();
         // The panes waiting for the ssh mode go away with their tabs.
         self.ssh_requests = Default::default();
         self.sync_menu_theme();

@@ -49,6 +49,16 @@ Part of the [architecture](../architecture.md).
   the current one, so a frame is captured again only then.
 - New panes (split, new tab) start their shell in the active pane's directory
   (`Terminal::current_dir`, from `/proc/<pid>/cwd` on Linux, `proc_pidinfo` on macOS), else `$HOME`.
+- Closed tabs and panes can be opened again (`reopen_closed`). `Session.closed`
+  (`workspace::closed::ClosedStack`, 10 entries, in memory, cleared when the quick terminal
+  starts over) is filled by the two user closing paths of `app/panes.rs`: `Session::close`
+  records a whole tab once, `Session::close_pane` (gestures, ended shell, `graphene ctl
+  close`) records one pane, or its tab when it was the only one. tmux tabs are never
+  recorded, and code that drops panes for its own needs calls `Workspace::close_pane`, which
+  records nothing. A tab comes back through `Workspace::append` then `move_tab`, a pane
+  beside the smallest subtree holding what is left of its former sibling (`Node::insert_beside`,
+  refused when the panes would not fit the window: it then gets a new tab), with a new shell
+  from `layouts::restored_pane`. `Pane` keeps the last directory read, for a shell that ended.
 - `graphene -e <program> [args]` stores the program in `App.first_program`; the first
   pane takes it (`Option::take`) and `Terminal::spawn` starts it instead of the shell,
   without shell integration (`terminal::launch`). Every later pane starts the shell.
