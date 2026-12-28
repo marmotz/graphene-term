@@ -16,15 +16,12 @@ use super::snippets;
 use crate::config::LAST_USED;
 use crate::config::edit::profiles::RuleEntry;
 use crate::config::layouts::{self, LayoutFile};
+use crate::config::options::{self, Choices, Control, Scalar};
 use crate::config::profiles;
 use crate::config::profiles::Profile;
 use crate::config::{
-    self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, CursorShape, EffectSource,
-    HintPattern, Language, MAX_FONT_SIZE, MAX_KEY_HINTS_DELAY_MS, MAX_QUICK_TERMINAL_ANIMATION_MS,
-    MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES, MAX_SEQUENCE_TIMEOUT_MS, MIN_FONT_SIZE,
-    MIN_QUICK_TERMINAL_SIZE, OnClose, OpenMode, OpenRule, ProgramWrite, QuickTerminalEdge,
-    QuickTerminalScreen, SshMode, StartupMode, TabPosition, TriggerConfig, UpdateInterval,
-    WindowScope, WindowStartup,
+    self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, EffectSource, HintPattern, OpenMode,
+    OpenRule, QuickTerminalScreen, SshMode, TriggerConfig,
 };
 use crate::i18n::{
     self, AiText, ChoiceMsg, HintPatternError, Lang, LayoutMsg, Msg, ProfileMsg,
@@ -104,14 +101,6 @@ impl ShortcutGroup {
             Self::Launches => Msg::Settings(SettingsMsg::LayoutsAndProfiles),
         }
     }
-}
-
-/// Accepted values of a number field.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct NumberRange {
-    pub min: f64,
-    pub max: Option<f64>,
-    pub integer: bool,
 }
 
 /// An entry of a choice field: the value written to the file, and a label when the
@@ -248,6 +237,7 @@ pub fn parse_hint_pattern(name: &str, regex: &str) -> Result<HintPattern, Msg> {
     })
 }
 
+pub use crate::config::options::NumberRange;
 pub use modes::{ModeRow, target_label};
 
 /// A change to `config.toml`, by raw key segments (`["font", "size"]`).
@@ -534,66 +524,7 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
 
 /// Key of `field` in the file; `None` for the appearance toggle, which has none.
 fn path(field: Field) -> Option<&'static [&'static str]> {
-    Some(match field {
-        Field::Language => &["language"],
-        Field::FontFamily => &["font", "family"],
-        Field::FontSize => &["font", "size"],
-        Field::FontLigatures => &["font", "ligatures"],
-        Field::FontFeatures => &["font", "features"],
-        Field::StartupMode => &["window", "startup_mode"],
-        Field::WindowWidth => &["window", "width"],
-        Field::WindowHeight => &["window", "height"],
-        Field::Padding => &["window", "padding"],
-        Field::BackgroundOpacity => &["window", "background_opacity"],
-        Field::WindowProgress => &["window", "progress"],
-        Field::WindowStartup => &["window", "startup"],
-        Field::DefaultLayout => &["layouts", "default"],
-        Field::OnClose => &["window", "on_close"],
-        Field::RemoteControl => &["window", "remote_control"],
-        Field::ScrollbackLines => &["scrollback", "lines"],
-        Field::CursorShape => &["cursor", "shape"],
-        Field::CursorBlinking => &["cursor", "blinking"],
-        Field::EffectsCursor => &["effects", "cursor"],
-        Field::EffectsWindow => &["effects", "window"],
-        Field::EffectsWindowScope => &["effects", "window_scope"],
-        Field::EffectsAnimated => &["effects", "animated"],
-        Field::EffectsReducedMotion => &["effects", "reduced_motion"],
-        Field::KeyboardIme => &["keyboard", "ime"],
-        Field::KeyboardSequenceTimeout => &["keyboard", "sequence_timeout_ms"],
-        Field::KeyboardKeyHintsDelay => &["keyboard", "key_hints_delay_ms"],
-        Field::WordSeparators => &["selection", "word_separators"],
-        Field::ProgramWrite => &["clipboard", "program_write"],
-        Field::ConfirmPaste => &["clipboard", "confirm_paste"],
-        Field::FilePaths => &["links", "file_paths"],
-        Field::TabPosition => &["tabs", "position"],
-        Field::ThemeFollow => return None,
-        Field::ThemeName => &["theme", "name"],
-        Field::ThemeLight => &["theme", "light"],
-        Field::ThemeDark => &["theme", "dark"],
-        Field::UpdatesCheck => &["updates", "check"],
-        Field::UpdatesInterval => &["updates", "interval"],
-        Field::UpdatesWhatsNew => &["updates", "whats_new"],
-        Field::NotificationsProgram => &["notifications", "program"],
-        Field::NotificationsCommandFinished => &["notifications", "command_finished"],
-        Field::NotificationsCommandThreshold => &["notifications", "command_threshold"],
-        Field::NotificationsBell => &["notifications", "bell"],
-        Field::NotificationsBurstCount => &["notifications", "rate_limit", "burst_count"],
-        Field::NotificationsPerSecond => &["notifications", "rate_limit", "per_second"],
-        Field::QuickTerminalEnabled => &["quick_terminal", "enabled"],
-        Field::QuickTerminalHotkey => &["quick_terminal", "hotkey"],
-        Field::QuickTerminalEdge => &["quick_terminal", "edge"],
-        Field::QuickTerminalSize => &["quick_terminal", "size"],
-        Field::QuickTerminalScreen => &["quick_terminal", "screen"],
-        Field::QuickTerminalAnimation => &["quick_terminal", "animation_ms"],
-        Field::QuickTerminalHideOnFocusLoss => &["quick_terminal", "hide_on_focus_loss"],
-        Field::QuickTerminalAutostart => &["quick_terminal", "autostart"],
-        Field::SnippetsProject => &["snippets", "project"],
-        Field::HelpTips => &["help", "tips"],
-        Field::SshIntegration => &["ssh", "integration"],
-        Field::DefaultProfile => &["profiles", "default"],
-        Field::AiEnabled => &["ai", "enabled"],
-        Field::AiProvider => &["ai", "provider"],
-    })
+    options::spec(field).map(|option| option.path)
 }
 
 /// Key of `field` as written in the documentation, `font.size`; `None` for the appearance
@@ -619,135 +550,28 @@ fn owned(path: &[&str]) -> Vec<String> {
 
 /// How `field` is edited.
 pub fn widget(field: Field) -> Widget {
-    let window_size = NumberRange {
-        min: 1.0,
-        max: Some(f64::from(u32::MAX)),
-        integer: true,
+    // The appearance toggle is the only field without an option.
+    let Some(option) = options::spec(field) else {
+        return Widget::Toggle;
     };
-    match field {
-        Field::Language
-        | Field::FontFamily
-        | Field::StartupMode
-        | Field::WindowStartup
-        | Field::DefaultLayout
-        | Field::OnClose
-        | Field::ProgramWrite
-        | Field::CursorShape
-        | Field::EffectsCursor
-        | Field::EffectsWindow
-        | Field::EffectsWindowScope
-        | Field::TabPosition
-        | Field::ThemeName
-        | Field::ThemeLight
-        | Field::ThemeDark
-        | Field::UpdatesInterval
-        | Field::SshIntegration
-        | Field::DefaultProfile
-        | Field::AiProvider
-        | Field::QuickTerminalEdge
-        | Field::QuickTerminalScreen => Widget::Choice,
-        Field::FontSize => Widget::Number(NumberRange {
-            min: f64::from(MIN_FONT_SIZE),
-            max: Some(f64::from(MAX_FONT_SIZE)),
-            integer: false,
-        }),
-        Field::WindowWidth | Field::WindowHeight => Widget::Number(window_size),
-        Field::Padding | Field::NotificationsPerSecond => Widget::Number(NumberRange {
-            min: 0.0,
-            max: None,
-            integer: false,
-        }),
-        Field::ScrollbackLines => Widget::Number(NumberRange {
-            min: 0.0,
-            max: Some(MAX_SCROLLBACK_LINES as f64),
-            integer: true,
-        }),
-        Field::BackgroundOpacity => Widget::Slider {
-            min: 0.0,
-            max: 1.0,
-            step: 0.01,
-        },
-        Field::NotificationsCommandThreshold | Field::NotificationsBurstCount => {
-            Widget::Number(NumberRange {
-                min: 1.0,
-                max: Some(f64::from(u32::MAX)),
-                integer: true,
-            })
-        }
-        Field::QuickTerminalSize => Widget::Number(NumberRange {
-            min: f64::from(MIN_QUICK_TERMINAL_SIZE),
-            max: Some(f64::from(MAX_QUICK_TERMINAL_SIZE)),
-            integer: true,
-        }),
-        Field::QuickTerminalAnimation => Widget::Number(NumberRange {
-            min: 0.0,
-            max: Some(f64::from(MAX_QUICK_TERMINAL_ANIMATION_MS)),
-            integer: true,
-        }),
-        Field::KeyboardSequenceTimeout => Widget::Number(NumberRange {
-            min: 0.0,
-            max: Some(f64::from(MAX_SEQUENCE_TIMEOUT_MS)),
-            integer: true,
-        }),
-        Field::KeyboardKeyHintsDelay => Widget::Number(NumberRange {
-            min: 0.0,
-            max: Some(f64::from(MAX_KEY_HINTS_DELAY_MS)),
-            integer: true,
-        }),
-        Field::FontLigatures
-        | Field::CursorBlinking
-        | Field::EffectsAnimated
-        | Field::EffectsReducedMotion
-        | Field::KeyboardIme
-        | Field::UpdatesCheck
-        | Field::UpdatesWhatsNew
-        | Field::WindowProgress
-        | Field::RemoteControl
-        | Field::ThemeFollow
-        | Field::NotificationsProgram
-        | Field::NotificationsCommandFinished
-        | Field::NotificationsBell
-        | Field::QuickTerminalEnabled
-        | Field::QuickTerminalHideOnFocusLoss
-        | Field::QuickTerminalAutostart
-        | Field::SnippetsProject
-        | Field::HelpTips
-        | Field::FilePaths
-        | Field::ConfirmPaste
-        | Field::AiEnabled => Widget::Toggle,
-        Field::WordSeparators | Field::FontFeatures => Widget::Text,
-        Field::QuickTerminalHotkey => Widget::Shortcut,
+    match option.control {
+        Control::Toggle => Widget::Toggle,
+        Control::Number(range) => Widget::Number(range),
+        Control::Slider { min, max, step } => Widget::Slider { min, max, step },
+        Control::Choice(_) => Widget::Choice,
+        Control::Text => Widget::Text,
+        Control::Shortcut => Widget::Shortcut,
     }
 }
 
-fn name_of<T: PartialEq + Copy>(values: &[(&'static str, T)], value: T) -> &'static str {
+fn labelled(values: impl IntoIterator<Item = (&'static str, ChoiceMsg)>) -> Vec<Choice> {
     values
-        .iter()
-        .find(|(_, v)| *v == value)
-        .map_or("", |(name, _)| name)
-}
-
-/// Entries of the `values` of an enum: the value written to the file, shown by its
-/// translated label.
-fn names<T: Copy + Into<ChoiceMsg>>(values: &[(&'static str, T)]) -> Vec<Choice> {
-    values
-        .iter()
-        .map(|&(name, value)| Choice {
+        .into_iter()
+        .map(|(name, label)| Choice {
             value: name.to_owned(),
-            label: Some(Msg::Settings(SettingsMsg::Choice(value.into()))),
+            label: Some(Msg::Settings(SettingsMsg::Choice(label))),
         })
         .collect()
-}
-
-/// The value of an effect slot as written in the file: its name or its path.
-fn effect_name(source: &EffectSource, values: &[(&str, EffectSource)]) -> String {
-    match source {
-        EffectSource::File(path) => path.to_string_lossy().into_owned(),
-        named => values
-            .iter()
-            .find(|(_, value)| value == named)
-            .map_or_else(String::new, |(name, _)| (*name).to_owned()),
-    }
 }
 
 /// Entries of an effect list: the built-in effects by name, then the user shader.
@@ -1468,89 +1292,17 @@ impl SettingsModel {
         }
     }
 
-    /// Current value of a field that has a key.
+    /// Current value of a field.
     fn value(&self, field: Field) -> Value {
-        let c = &self.config;
-        let text = |name: &str| Value::Text(name.to_owned());
-        match field {
-            Field::Language => text(name_of(&Language::VALUES, c.language)),
-            Field::FontFamily => text(c.font.family.as_deref().unwrap_or_default()),
-            Field::FontSize => Value::Float(f64::from(c.font.size)),
-            Field::FontLigatures => Value::Bool(c.font.ligatures),
-            Field::FontFeatures => text(&c.font.features.to_string()),
-            Field::StartupMode => text(name_of(&StartupMode::VALUES, c.window.startup_mode)),
-            Field::WindowWidth => Value::Integer(i64::from(c.window.width)),
-            Field::WindowHeight => Value::Integer(i64::from(c.window.height)),
-            Field::Padding => Value::Float(f64::from(c.window.padding)),
-            Field::BackgroundOpacity => Value::Float(f64::from(c.window.background_opacity)),
-            Field::WindowProgress => Value::Bool(c.window.progress),
-            Field::WindowStartup => text(name_of(&WindowStartup::VALUES, c.window.startup)),
-            Field::DefaultLayout => text(c.layouts.default.as_deref().unwrap_or_default()),
-            Field::OnClose => text(name_of(&OnClose::VALUES, c.window.on_close)),
-            Field::RemoteControl => Value::Bool(c.window.remote_control),
-            Field::ScrollbackLines => Value::Integer(c.scrollback_lines as i64),
-            Field::CursorShape => text(name_of(&CursorShape::VALUES, c.cursor.shape)),
-            Field::CursorBlinking => Value::Bool(c.cursor.blinking),
-            Field::EffectsCursor => {
-                Value::Text(effect_name(&c.effects.cursor, &EffectSource::CURSOR_VALUES))
-            }
-            Field::EffectsWindow => {
-                Value::Text(effect_name(&c.effects.window, &EffectSource::WINDOW_VALUES))
-            }
-            Field::EffectsWindowScope => {
-                text(name_of(&WindowScope::VALUES, c.effects.window_scope))
-            }
-            Field::EffectsAnimated => Value::Bool(c.effects.animated),
-            Field::EffectsReducedMotion => Value::Bool(c.effects.reduced_motion),
-            Field::KeyboardIme => Value::Bool(c.keyboard.ime),
-            Field::KeyboardSequenceTimeout => {
-                Value::Integer(i64::from(c.keyboard.sequence_timeout_ms))
-            }
-            Field::KeyboardKeyHintsDelay => {
-                Value::Integer(i64::from(c.keyboard.key_hints_delay_ms))
-            }
-            Field::WordSeparators => text(&c.word_separators),
-            Field::ProgramWrite => text(name_of(&ProgramWrite::VALUES, c.clipboard.program_write)),
-            Field::ConfirmPaste => Value::Bool(c.clipboard.confirm_paste),
-            Field::FilePaths => Value::Bool(c.links.file_paths),
-            Field::TabPosition => text(name_of(&TabPosition::VALUES, c.tab_position)),
-            Field::ThemeFollow => Value::Bool(c.theme.follows_appearance()),
-            Field::ThemeName => text(&c.theme.name),
-            Field::ThemeLight => text(c.theme.light.as_deref().unwrap_or(&c.theme.name)),
-            Field::ThemeDark => text(c.theme.dark.as_deref().unwrap_or(&c.theme.name)),
-            Field::UpdatesCheck => Value::Bool(c.updates.check),
-            Field::UpdatesInterval => text(name_of(&UpdateInterval::VALUES, c.updates.interval)),
-            Field::UpdatesWhatsNew => Value::Bool(c.updates.whats_new),
-            Field::NotificationsProgram => Value::Bool(c.notifications.program),
-            Field::NotificationsCommandFinished => Value::Bool(c.notifications.command_finished),
-            Field::NotificationsCommandThreshold => {
-                Value::Integer(i64::try_from(c.notifications.command_threshold).unwrap_or(i64::MAX))
-            }
-            Field::NotificationsBell => Value::Bool(c.notifications.bell),
-            Field::NotificationsBurstCount => {
-                Value::Integer(i64::from(c.notifications.rate_limit.burst_count))
-            }
-            Field::NotificationsPerSecond => {
-                Value::Float(f64::from(c.notifications.rate_limit.per_second))
-            }
-            Field::QuickTerminalEnabled => Value::Bool(c.quick_terminal.enabled),
-            Field::SnippetsProject => Value::Bool(c.snippets.project),
-            Field::QuickTerminalHotkey => text(&c.quick_terminal.hotkey),
-            Field::QuickTerminalEdge => {
-                text(name_of(&QuickTerminalEdge::VALUES, c.quick_terminal.edge))
-            }
-            Field::QuickTerminalSize => Value::Integer(i64::from(c.quick_terminal.size)),
-            Field::QuickTerminalScreen => text(&c.quick_terminal.screen.to_string()),
-            Field::QuickTerminalAnimation => {
-                Value::Integer(i64::from(c.quick_terminal.animation_ms))
-            }
-            Field::QuickTerminalHideOnFocusLoss => Value::Bool(c.quick_terminal.hide_on_focus_loss),
-            Field::QuickTerminalAutostart => Value::Bool(c.quick_terminal.autostart),
-            Field::HelpTips => Value::Bool(c.help.tips),
-            Field::SshIntegration => text(c.ssh.integration.name()),
-            Field::DefaultProfile => text(c.profiles.default.as_deref().unwrap_or_default()),
-            Field::AiEnabled => Value::Bool(c.ai.enabled),
-            Field::AiProvider => text(c.ai.provider.as_deref().unwrap_or_default()),
+        // The appearance toggle is the only field without an option.
+        let Some(option) = options::spec(field) else {
+            return Value::Bool(self.config.theme.follows_appearance());
+        };
+        match (option.get)(&self.config) {
+            Scalar::Bool(value) => Value::Bool(value),
+            Scalar::Integer(value) => Value::Integer(value),
+            Scalar::Float(value) => Value::Float(value),
+            Scalar::Text(value) => Value::Text(value),
         }
     }
 
@@ -1733,8 +1485,12 @@ impl SettingsModel {
                 })
                 .collect()
         };
+        let fixed = options::spec(field).and_then(|option| match option.control {
+            Control::Choice(Choices::Fixed(values)) => Some(labelled(values())),
+            _ => None,
+        });
         let mut choices = match field {
-            Field::Language => names(&Language::VALUES),
+            _ if let Some(choices) = fixed => choices,
             Field::FontFamily => {
                 let mut choices = vec![Choice {
                     value: String::new(),
@@ -1743,8 +1499,6 @@ impl SettingsModel {
                 choices.extend(named(&self.font_families));
                 choices
             }
-            Field::StartupMode => names(&StartupMode::VALUES),
-            Field::WindowStartup => names(&WindowStartup::VALUES),
             Field::DefaultLayout => {
                 let mut choices = vec![Choice {
                     value: String::new(),
@@ -1753,9 +1507,6 @@ impl SettingsModel {
                 choices.extend(named(&self.layout_choices));
                 choices
             }
-            Field::OnClose => names(&OnClose::VALUES),
-            Field::ProgramWrite => names(&ProgramWrite::VALUES),
-            Field::SshIntegration => names(&SshMode::VALUES),
             Field::DefaultProfile => {
                 let mut choices = vec![Choice {
                     value: String::new(),
@@ -1780,14 +1531,9 @@ impl SettingsModel {
                 choices.extend(named(&self.ai_provider_names()));
                 choices
             }
-            Field::CursorShape => names(&CursorShape::VALUES),
             Field::EffectsCursor => effect_choices(&EffectSource::CURSOR_VALUES),
             Field::EffectsWindow => effect_choices(&EffectSource::WINDOW_VALUES),
-            Field::EffectsWindowScope => names(&WindowScope::VALUES),
-            Field::TabPosition => names(&TabPosition::VALUES),
             Field::ThemeName | Field::ThemeLight | Field::ThemeDark => named(&self.theme_choices),
-            Field::UpdatesInterval => names(&UpdateInterval::VALUES),
-            Field::QuickTerminalEdge => names(&QuickTerminalEdge::VALUES),
             Field::QuickTerminalScreen => {
                 let mut choices = vec![
                     Choice {
@@ -2191,3 +1937,6 @@ fn section_of_key(key: &str) -> Option<Section> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod option_tests;

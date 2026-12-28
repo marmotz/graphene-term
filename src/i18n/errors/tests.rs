@@ -225,6 +225,7 @@ fn config_messages() -> Vec<ConfigMsg> {
             path: "updates.interval".into(),
             value: "hourly".into(),
             expected: "\"auto\", \"daily\"".into(),
+            used: "auto".into(),
         },
         ConfigMsg::EffectShader {
             path: "effects.cursor".into(),
@@ -234,6 +235,7 @@ fn config_messages() -> Vec<ConfigMsg> {
             path: "effects.cursor".into(),
             value: "sparks".into(),
             expected: "\"off\", \"glide\"".into(),
+            used: "off".into(),
         },
         ConfigMsg::UnknownSshMode {
             path: "ssh.integration".into(),

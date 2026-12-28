@@ -1,0 +1,21 @@
+type = "fix"
+
+en = """
+A graphene ctl command sent while a window is being attached again is no longer refused
+"""
+
+fr = """
+Une commande graphene ctl envoyée pendant le rattachement d'une fenêtre n'est plus refusée
+"""
+
+es = """
+Un comando graphene ctl enviado mientras se vuelve a conectar una ventana ya no se rechaza
+"""
+
+de = """
+Ein graphene-ctl-Befehl, der beim erneuten Verbinden eines Fensters gesendet wird, wird nicht mehr abgelehnt
+"""
+
+it = """
+Un comando graphene ctl inviato mentre una finestra viene ricollegata non viene più rifiutato
+"""

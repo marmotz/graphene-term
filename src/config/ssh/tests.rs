@@ -39,14 +39,14 @@ fn looks_up_user_and_host_then_host_then_integration() {
 }
 
 #[test]
-fn unknown_values_are_reported_and_take_the_default() {
+fn unknown_values_are_reported_and_keep_the_previous_one() {
     let mut previous = Config::default();
     previous.ssh.integration = SshMode::Off;
     let (config, errors) = parse(
         "[ssh]\nintegration = \"always\"\nsize = 1\n[ssh.hosts]\n\"a.b\" = \"never\"\n\"c\" = \"off\"\n",
         &previous,
     );
-    assert_eq!(config.ssh.integration, SshMode::Cache);
+    assert_eq!(config.ssh.integration, SshMode::Off);
     assert_eq!(
         config.ssh.hosts,
         BTreeMap::from([("c".to_owned(), SshMode::Off)])

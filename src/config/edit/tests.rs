@@ -294,3 +294,39 @@ fn write_keeps_the_file_when_the_change_fails() {
     assert_eq!(fs::read_to_string(&path).unwrap(), "font = 3\n");
     remove_temporary_config(directory);
 }
+
+#[test]
+fn creating_a_file_makes_its_folder_and_never_overwrites() {
+    let (directory, _) = temporary_config(None);
+    let file = directory.join("profiles/work.toml");
+
+    create(&file, "first").unwrap();
+    let error = create(&file, "second").unwrap_err();
+
+    assert_eq!(error.kind, ConfigErrorKind::Write);
+    assert_eq!(error.file, file);
+    assert_eq!(fs::read_to_string(&file).unwrap(), "first");
+    remove_temporary_config(directory);
+}
+
+#[test]
+fn renaming_a_file_never_overwrites() {
+    let (directory, _) = temporary_config(None);
+    let [source, taken, free] =
+        ["source.toml", "taken.toml", "free.toml"].map(|name| directory.join(name));
+    fs::write(&source, "source").unwrap();
+    fs::write(&taken, "taken").unwrap();
+
+    let error = rename_file(&source, &taken).unwrap_err();
+
+    assert_eq!(error.kind, ConfigErrorKind::Write);
+    assert_eq!(error.file, taken);
+    assert_eq!(fs::read_to_string(&source).unwrap(), "source");
+    assert_eq!(fs::read_to_string(&taken).unwrap(), "taken");
+
+    rename_file(&source, &free).unwrap();
+
+    assert!(!source.exists());
+    assert_eq!(fs::read_to_string(&free).unwrap(), "source");
+    remove_temporary_config(directory);
+}

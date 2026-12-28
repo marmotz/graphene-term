@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 use std::fs;
-use std::io;
+use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 
 use toml_edit::DocumentMut;
@@ -416,6 +416,28 @@ fn write_text(
         fs::create_dir_all(parent).map_err(|error| write_error(file, &error))?;
     }
     write_atomic(file, edit.to_string()).map_err(|error| write_error(file, &error))
+}
+
+/// Writes `text` to the new file `file`; an existing file is never overwritten.
+fn create(file: &Path, text: &str) -> Result<(), ConfigError> {
+    let result = (|| {
+        if let Some(parent) = file.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::File::create_new(file)?.write_all(text.as_bytes())
+    })();
+    result.map_err(|error| write_error(file, &error))
+}
+
+/// Renames the file `source` to `target`; an existing `target` is never overwritten.
+fn rename_file(source: &Path, target: &Path) -> Result<(), ConfigError> {
+    if target.exists() {
+        return Err(write_error(
+            target,
+            &io::Error::from(io::ErrorKind::AlreadyExists),
+        ));
+    }
+    fs::rename(source, target).map_err(|error| write_error(source, &error))
 }
 
 /// Points the entries of `keybindings.toml` running one of the `from` launches to the

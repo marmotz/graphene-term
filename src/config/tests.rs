@@ -697,7 +697,7 @@ fn effect_names_and_shader_paths_are_read() {
 }
 
 #[test]
-fn an_unknown_effect_is_an_error_and_turns_the_slot_off() {
+fn an_unknown_effect_is_an_error_and_keeps_the_previous_one() {
     let mut previous = Config::default();
     previous.effects.cursor = EffectSource::Builtin(BuiltinEffect::Glide);
     previous.effects.window = EffectSource::Builtin(BuiltinEffect::Crt);
@@ -714,7 +714,11 @@ fn an_unknown_effect_is_an_error_and_turns_the_slot_off() {
             "cursor" => config.effects.cursor,
             _ => config.effects.window,
         };
-        assert_eq!(slot, EffectSource::Off, "{value}");
+        let kept = match key {
+            "cursor" => &previous.effects.cursor,
+            _ => &previous.effects.window,
+        };
+        assert_eq!(&slot, kept, "{value}");
         assert_eq!(errors.len(), 1, "{value}");
         assert_eq!(errors[0].key, Some(format!("effects.{key}")));
         let message = errors[0].message(Lang::EnUs);
@@ -1715,11 +1719,11 @@ fn whats_new_is_on_by_default_and_read_from_the_file() {
 }
 
 #[test]
-fn invalid_update_interval_falls_back_to_auto() {
+fn invalid_update_interval_keeps_the_previous_one() {
     let mut previous = Config::default();
     previous.updates.interval = UpdateInterval::Week1;
     let (config, errors) = Config::parse("[updates]\ninterval = \"5h\"\n", &previous, &file());
-    assert_eq!(config.updates.interval, UpdateInterval::Auto);
+    assert_eq!(config.updates.interval, UpdateInterval::Week1);
     assert_eq!(errors.len(), 1);
     assert_eq!(errors[0].line, Some(2));
     assert!(

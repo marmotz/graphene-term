@@ -1,12 +1,14 @@
 //! The changes the settings tab makes to profiles: their files in `profiles/`, and the
 //! `[[profiles.rules]]` of `config.toml`. Comments and layout of the files are kept.
 
-use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
 use toml_edit::{ArrayOfTables, DocumentMut, Item, Table, TableLike};
 
-use super::{ConfigEdit, default_file_text, rename_shortcuts, write, write_error, write_existing};
+use super::{
+    ConfigEdit, create, default_file_text, rename_file, rename_shortcuts, write, write_error,
+    write_existing,
+};
 use crate::config::error::{ConfigError, ConfigErrorKind};
 use crate::config::{CONFIG_FILE, layouts, profiles};
 use crate::i18n::ConfigMsg;
@@ -186,27 +188,10 @@ fn profile_file(dir: &Path, name: &str) -> Result<PathBuf, ConfigError> {
     })
 }
 
-/// Writes `text` to the new file `file`; an existing file is never overwritten.
-fn create(file: &Path, text: &str) -> Result<(), ConfigError> {
-    let result = (|| {
-        if let Some(parent) = file.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        std::fs::File::create_new(file)?.write_all(text.as_bytes())
-    })();
-    result.map_err(|error| write_error(file, &error))
-}
-
 fn rename(dir: &Path, from: &str, to: &str) -> Result<(), ConfigError> {
     let source = profile_file(dir, from)?;
     let target = profile_file(dir, to)?;
-    if target.exists() {
-        return Err(write_error(
-            &target,
-            &std::io::Error::from(std::io::ErrorKind::AlreadyExists),
-        ));
-    }
-    std::fs::rename(&source, &target).map_err(|error| write_error(&source, &error))?;
+    rename_file(&source, &target)?;
     rename_in_config(dir, from, to)?;
     rename_in_layouts(dir, from, to)?;
     let launches = [Launch::NewTab, Launch::SplitRight, Launch::SplitDown]

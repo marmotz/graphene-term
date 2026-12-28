@@ -1855,6 +1855,19 @@ impl Server {
         }
     }
 
+    /// Sends `signal` to the server.
+    fn signal(&self, signal: libc::c_int) {
+        let pid = libc::pid_t::try_from(self.child.id()).unwrap();
+        // SAFETY: `pid` is the server this test started and has not waited for.
+        assert_eq!(unsafe { libc::kill(pid, signal) }, 0);
+        if signal == libc::SIGSTOP {
+            let mut status = 0;
+            // SAFETY: `status` is valid to write, and a stopped child is not reaped.
+            let stopped = unsafe { libc::waitpid(pid, &raw mut status, libc::WUNTRACED) };
+            assert_eq!(stopped, pid);
+        }
+    }
+
     /// A `graphene ctl` that asked `action` on `target`.
     fn ask(&self, action: Action, target: Target) -> Client {
         let mut ctl = self.connect();
@@ -2250,6 +2263,28 @@ fn a_window_taken_back_does_the_actions_that_waited_for_a_replay() {
         }
         assert_eq!(ctl.answered(), Ok(Reply::Done));
     }
+}
+
+#[test]
+fn an_action_read_in_the_same_turn_as_an_attach_is_done_first() {
+    let server = Server::start();
+    let kept = server.keep(&["printf ready; exec cat"]);
+    let mut ctl = server.connect();
+    let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
+    // A round trip, so that the server read both greetings and waits.
+    window.send(ClientMessage::ListDetached);
+    assert!(matches!(
+        window.recv_control(),
+        ServerMessage::Windows { .. }
+    ));
+    // Stopped, the server finds both messages in the same turn once it goes on.
+    server.signal(libc::SIGSTOP);
+    ctl.send(control_request(typed("then"), on_pane(kept.panes[0])));
+    window.send(ClientMessage::Attach {
+        window: kept.window,
+    });
+    server.signal(libc::SIGCONT);
+    assert_eq!(ctl.answered(), Ok(Reply::Done));
 }
 
 #[test]

@@ -291,7 +291,7 @@ Esta es la lista completa. Los valores mostrados son los de por defecto.
 
 La ruta de un shader es relativa a la carpeta de configuración, y `~` representa su carpeta
 personal. Un nombre que no es un valor de la lista ni una ruta terminada en `.wgsl` se señala y
-equivale a `"off"`.
+el efecto conserva su valor anterior.
 
 Consulte [Efectos visuales](effects.md).
 
@@ -480,7 +480,7 @@ Los snippets globales son los archivos `*.toml` de la carpeta `snippets` del dir
 |---------------|-------------|---------|
 | `integration` | `"cache"` | `"cache"`, `"ephemeral"`, `"ask"` u `"off"`: integración de shell de los hosts a los que se accede con `ssh`. `"cache"` copia los scripts una vez en el host, `"ephemeral"` los envía en cada conexión sin dejar ningún archivo, `"ask"` pregunta en la primera conexión, `"off"` es un `ssh` sin más. |
 
-`[ssh.hosts]` contiene las excepciones: una clave `"usuario@host"` o `"host"` por host, con uno de esos mismos valores. Primero se busca `usuario@host`, luego `host` y después `integration`. Un valor desconocido se señala: `integration` vale entonces `"cache"`, y una entrada de host se ignora. Consulte [Sesiones SSH](command-blocks.md#sesiones-ssh).
+`[ssh.hosts]` contiene las excepciones: una clave `"usuario@host"` o `"host"` por host, con uno de esos mismos valores. Primero se busca `usuario@host`, luego `host` y después `integration`. Un valor desconocido se señala: `integration` conserva entonces su valor anterior, y una entrada de host se ignora. Consulte [Sesiones SSH](command-blocks.md#sesiones-ssh).
 
 ```toml
 [ssh]
@@ -521,7 +521,7 @@ open = [
 |------------|----------------|---------|
 | `patterns` | `[]` | Sus propios objetivos, como tablas con un `name` y una `regex`. |
 
-`regex` usa la sintaxis de la búsqueda con expresiones regulares. Un patrón con el nombre vacío, una expresión no válida o que acepte un texto vacío se señala y se ignora; los demás se conservan. Un `alphabet` no válido se señala y se usa el predeterminado. Los cambios se aplican la próxima vez que se muestren las etiquetas.
+`regex` usa la sintaxis de la búsqueda con expresiones regulares. Un patrón con el nombre vacío, una expresión no válida o que acepte un texto vacío se señala y se ignora; los demás se conservan. Los cambios se aplican la próxima vez que se muestren las etiquetas.
 
 ```toml
 [hints]
@@ -530,7 +530,7 @@ patterns = [
 ]
 ```
 
-Las dos claves también se pueden editar en la sección **Hints** de los ajustes: las letras de las etiquetas y, después, una tabla con una fila por patrón. Una fila se escribe en cuanto tiene un nombre y una expresión válida. Editar la tabla reescribe la lista: se eliminan los comentarios que contiene y los patrones ignorados por no ser válidos.
+Los patrones también se pueden editar en la sección **Hints** de los ajustes, en una tabla con una fila por patrón. Una fila se escribe en cuanto tiene un nombre y una expresión válida. Editar la tabla reescribe la lista: se eliminan los comentarios que contiene y los patrones ignorados por no ser válidos.
 
 ### `[ai]`
 

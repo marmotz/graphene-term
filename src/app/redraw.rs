@@ -135,6 +135,12 @@ impl Session {
         let banners = self.frame_banners();
         let layout = self.shown_layout();
         let now = Instant::now();
+        // The settings tab has no pane to carry the banners, which keep their strip.
+        let lone_banners = if self.settings_shown() {
+            banners.clone()
+        } else {
+            Vec::new()
+        };
         let composing = self.capture_panes(&layout, banners, now);
         self.set_effects(composing.as_ref(), now);
         let bars = self.frame_bars(&layout);
@@ -162,7 +168,8 @@ impl Session {
             self.restore_chat(assistant);
             return;
         }
-        let ui = self.interface_layer(&layout, &boxes, &bars, now);
+        let mut ui = self.interface_layer(&layout, &boxes, &bars, now);
+        ui.banners = lone_banners;
         let areas = self.egui_areas();
         let scale = self.window.scale_factor() as f32;
         let lang = self.lang;

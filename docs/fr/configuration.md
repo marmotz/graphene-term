@@ -296,8 +296,8 @@ Voici la liste complète. Les valeurs indiquées sont les valeurs par défaut.
 | `reduced_motion` | `false`      | `true` ou `false`. Coupe toutes les animations. |
 
 Le chemin d'un shader est relatif au dossier de configuration, et `~` désigne votre dossier
-personnel. Un nom qui n'est ni une valeur listée ni un chemin finissant par `.wgsl` est signalé
-et vaut `"off"`.
+personnel. Un nom qui n'est ni une valeur listée ni un chemin finissant par `.wgsl` est signalé :
+l'effet garde sa valeur précédente.
 
 Voir [Effets visuels](effects.md).
 
@@ -489,7 +489,7 @@ Les snippets globaux sont les fichiers `*.toml` du dossier `snippets` du dossier
 |---------------|-----------|---------|
 | `integration` | `"cache"` | `"cache"`, `"ephemeral"`, `"ask"` ou `"off"` : intégration shell des hôtes joints par `ssh`. `"cache"` copie les scripts une fois sur l'hôte, `"ephemeral"` les envoie à chaque connexion sans laisser de fichier, `"ask"` demande à la première connexion, `"off"` est un `ssh` brut. |
 
-`[ssh.hosts]` contient les exceptions : une clé `"utilisateur@hôte"` ou `"hôte"` par hôte, avec l'une de ces mêmes valeurs. `utilisateur@hôte` est cherché en premier, puis `hôte`, puis `integration`. Une valeur inconnue est signalée : `integration` vaut alors `"cache"`, une entrée d'hôte est ignorée. Voir [Sessions SSH](command-blocks.md#sessions-ssh).
+`[ssh.hosts]` contient les exceptions : une clé `"utilisateur@hôte"` ou `"hôte"` par hôte, avec l'une de ces mêmes valeurs. `utilisateur@hôte` est cherché en premier, puis `hôte`, puis `integration`. Une valeur inconnue est signalée : `integration` garde alors sa valeur précédente, une entrée d'hôte est ignorée. Voir [Sessions SSH](command-blocks.md#sessions-ssh).
 
 ```toml
 [ssh]
@@ -530,7 +530,7 @@ open = [
 |------------|--------|---------|
 | `patterns` | `[]` | Vos propres cibles, sous forme de tables avec un `name` et une `regex`. |
 
-`regex` suit la syntaxe de la recherche par expression régulière. Un motif au nom vide, à l’expression non valide ou qui accepte un texte vide est signalé et ignoré ; les autres sont gardés. Un `alphabet` non valide est signalé et celui par défaut est utilisé. Les changements s’appliquent à l’affichage suivant des étiquettes.
+`regex` suit la syntaxe de la recherche par expression régulière. Un motif au nom vide, à l’expression non valide ou qui accepte un texte vide est signalé et ignoré ; les autres sont gardés. Les changements s’appliquent à l’affichage suivant des étiquettes.
 
 ```toml
 [hints]
@@ -539,7 +539,7 @@ patterns = [
 ]
 ```
 
-Les deux clés se modifient aussi dans la section **Hints** des réglages : les lettres des étiquettes, puis un tableau avec une ligne par motif. Une ligne est écrite dès qu’elle a un nom et une expression valide. Modifier le tableau réécrit la liste : les commentaires qu’elle contient et les motifs ignorés car non valides sont retirés.
+Les motifs se modifient aussi dans la section **Hints** des réglages, dans un tableau avec une ligne par motif. Une ligne est écrite dès qu’elle a un nom et une expression valide. Modifier le tableau réécrit la liste : les commentaires qu’elle contient et les motifs ignorés car non valides sont retirés.
 
 ### `[ai]`
 

@@ -298,7 +298,7 @@ Das ist die vollständige Liste. Die angegebenen Werte sind die Standardwerte.
 
 Der Pfad eines Shaders ist relativ zum Konfigurationsordner, und `~` steht für Ihren
 persönlichen Ordner. Ein Name, der weder ein aufgeführter Wert noch ein auf `.wgsl` endender
-Pfad ist, wird gemeldet und bedeutet `"off"`.
+Pfad ist, wird gemeldet: Der Effekt behält seinen bisherigen Wert.
 
 Siehe [Visuelle Effekte](effects.md).
 
@@ -489,7 +489,7 @@ Die globalen Snippets sind die `*.toml`-Dateien im Ordner `snippets` des Konfigu
 |---------------|-----------|-------|
 | `integration` | `"cache"` | `"cache"`, `"ephemeral"`, `"ask"` oder `"off"`: Shell-Integration der Hosts, die mit `ssh` erreicht werden. `"cache"` kopiert die Skripte einmal auf den Host, `"ephemeral"` sendet sie bei jeder Verbindung und hinterlässt keine Datei, `"ask"` fragt bei der ersten Verbindung, `"off"` ist ein reines `ssh`. |
 
-`[ssh.hosts]` enthält die Ausnahmen: je Host ein Schlüssel `"benutzer@host"` oder `"host"` mit einem dieser Werte. Zuerst wird `benutzer@host` gesucht, dann `host`, dann `integration`. Ein unbekannter Wert wird gemeldet: `integration` gilt dann als `"cache"`, ein Host-Eintrag wird ignoriert. Siehe [SSH-Sitzungen](command-blocks.md#ssh-sitzungen).
+`[ssh.hosts]` enthält die Ausnahmen: je Host ein Schlüssel `"benutzer@host"` oder `"host"` mit einem dieser Werte. Zuerst wird `benutzer@host` gesucht, dann `host`, dann `integration`. Ein unbekannter Wert wird gemeldet: `integration` behält dann den bisherigen Wert, ein Host-Eintrag wird ignoriert. Siehe [SSH-Sitzungen](command-blocks.md#ssh-sitzungen).
 
 ```toml
 [ssh]
@@ -530,7 +530,7 @@ open = [
 |-------------|----------|-------|
 | `patterns`  | `[]` | Eigene Ziele als Tabellen mit `name` und `regex`. |
 
-`regex` verwendet die Syntax der Suche mit regulären Ausdrücken. Ein Muster mit leerem Namen, ungültigem Ausdruck oder einem Ausdruck, der auf leeren Text passt, wird gemeldet und ignoriert; die anderen bleiben. Ein ungültiges `alphabet` wird gemeldet und das Standardalphabet verwendet. Änderungen gelten beim nächsten Anzeigen der Marken.
+`regex` verwendet die Syntax der Suche mit regulären Ausdrücken. Ein Muster mit leerem Namen, ungültigem Ausdruck oder einem Ausdruck, der auf leeren Text passt, wird gemeldet und ignoriert; die anderen bleiben. Änderungen gelten beim nächsten Anzeigen der Marken.
 
 ```toml
 [hints]
@@ -539,7 +539,7 @@ patterns = [
 ]
 ```
 
-Beide Schlüssel lassen sich auch im Bereich **Hints** der Einstellungen bearbeiten: die Buchstaben der Marken, darunter eine Tabelle mit einer Zeile je Muster. Eine Zeile wird geschrieben, sobald sie einen Namen und einen gültigen Ausdruck hat. Das Bearbeiten der Tabelle schreibt die Liste neu: Kommentare darin und als ungültig ignorierte Muster werden entfernt.
+Die Muster lassen sich auch im Bereich **Hints** der Einstellungen bearbeiten, in einer Tabelle mit einer Zeile je Muster. Eine Zeile wird geschrieben, sobald sie einen Namen und einen gültigen Ausdruck hat. Das Bearbeiten der Tabelle schreibt die Liste neu: Kommentare darin und als ungültig ignorierte Muster werden entfernt.
 
 ### `[ai]`
 

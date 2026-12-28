@@ -6,6 +6,7 @@ use std::sync::LazyLock;
 use fluent_bundle::FluentArgs;
 
 use super::{action_group_key, language_id, name_error_key};
+use crate::config::options::{self, Control, Scalar};
 use crate::config::{
     AiAuth, AiPreview, AiProviderType, BuiltinEffect, Config, CursorShape, Language, OnClose,
     OpenMode, ProgramWrite, QuickTerminalEdge, SshMode, StartupMode, TabPosition, UpdateInterval,
@@ -1076,7 +1077,7 @@ fn field_id(field: &SettingsField, args: &mut FluentArgs) -> &'static str {
 
 fn field_hint_id(field: &SettingsField, args: &mut FluentArgs) -> &'static str {
     args.set("field", field_key(*field));
-    if let Some(default) = field_default(*field) {
+    if let Some(default) = number_default(*field) {
         args.set("default", default);
     }
     "settings-field-hint"
@@ -1368,33 +1369,19 @@ fn section_key(section: SettingsSection) -> &'static str {
     }
 }
 
-/// The default of a number field, shown in its hint; `None` for the other fields,
-/// whose hint names their default itself.
-pub(super) fn field_default(field: SettingsField) -> Option<f64> {
+/// The default of a number or slider field, shown in its hint; `None` for the other
+/// fields, whose hint names their default itself.
+fn number_default(field: SettingsField) -> Option<f64> {
     static DEFAULTS: LazyLock<Config> = LazyLock::new(Config::default);
-    let config = &*DEFAULTS;
-    Some(match field {
-        SettingsField::FontSize => f64::from(config.font.size),
-        SettingsField::WindowWidth => f64::from(config.window.width),
-        SettingsField::WindowHeight => f64::from(config.window.height),
-        SettingsField::Padding => f64::from(config.window.padding),
-        SettingsField::BackgroundOpacity => f64::from(config.window.background_opacity),
-        SettingsField::ScrollbackLines => config.scrollback_lines as f64,
-        SettingsField::NotificationsCommandThreshold => {
-            config.notifications.command_threshold as f64
-        }
-        SettingsField::NotificationsBurstCount => {
-            f64::from(config.notifications.rate_limit.burst_count)
-        }
-        SettingsField::NotificationsPerSecond => {
-            f64::from(config.notifications.rate_limit.per_second)
-        }
-        SettingsField::QuickTerminalSize => f64::from(config.quick_terminal.size),
-        SettingsField::QuickTerminalAnimation => f64::from(config.quick_terminal.animation_ms),
-        SettingsField::KeyboardSequenceTimeout => f64::from(config.keyboard.sequence_timeout_ms),
-        SettingsField::KeyboardKeyHintsDelay => f64::from(config.keyboard.key_hints_delay_ms),
-        _ => return None,
-    })
+    let option = options::spec(field)?;
+    if !matches!(option.control, Control::Number(_) | Control::Slider { .. }) {
+        return None;
+    }
+    match (option.get)(&DEFAULTS) {
+        Scalar::Integer(value) => Some(value as f64),
+        Scalar::Float(value) => Some(value),
+        Scalar::Bool(_) | Scalar::Text(_) => None,
+    }
 }
 
 /// Selector key of a settings field in the Fluent files.

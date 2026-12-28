@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use winit::keyboard::KeyCode;
 
 use super::*;
-use crate::config::{ConfigError, ConfigErrorKind};
+use crate::config::{ConfigError, ConfigErrorKind, UpdateInterval};
 use crate::i18n::{ConfigMsg, SettingsMsg, ValueError};
 
 fn file() -> PathBuf {

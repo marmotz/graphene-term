@@ -92,19 +92,21 @@ pub enum ConfigMsg {
     },
     /// The value of the key `path` is above `max`, which is used instead.
     AboveMaximum { path: String, value: f64, max: f64 },
-    /// The update interval `value` is not one of `expected`: `auto` is used.
+    /// The update interval `value` is not one of `expected`: `used` stays.
     UnknownInterval {
         path: String,
         value: String,
         expected: String,
+        used: String,
     },
     /// The user shader of an effect key does not compile.
     EffectShader { path: String, message: String },
-    /// The effect `value` is neither one of `expected` nor a `.wgsl` path: `off` is used.
+    /// The effect `value` is neither one of `expected` nor a `.wgsl` path: `used` stays.
     UnknownEffect {
         path: String,
         value: String,
         expected: String,
+        used: String,
     },
     /// The ssh mode `value` is not one of `expected`: `used` is used.
     UnknownSshMode {
@@ -462,10 +464,12 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
             path,
             value,
             expected,
+            used,
         } => {
             args.set("path", path.as_str());
             args.set("value", value.as_str());
             args.set("expected", expected.as_str());
+            args.set("used", used.as_str());
             "config-unknown-interval"
         }
         ConfigMsg::EffectShader { path, message } => {
@@ -477,10 +481,12 @@ fn config_fluent<'a>(detail: &'a ConfigMsg, args: &mut FluentArgs<'a>) -> &'stat
             path,
             value,
             expected,
+            used,
         } => {
             args.set("path", path.as_str());
             args.set("value", value.as_str());
             args.set("expected", expected.as_str());
+            args.set("used", used.as_str());
             "config-unknown-effect"
         }
         ConfigMsg::UnknownSshMode {

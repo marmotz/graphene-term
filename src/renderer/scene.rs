@@ -12,7 +12,8 @@ use super::progress_bar::progress_rects;
 use super::rects::RectInstance;
 use crate::i18n::{self, Msg, TerminalMsg};
 use crate::renderer::frame::{
-    self, BookmarkMark, CARD_ALPHA, CARD_SELECTED_ALPHA, Card, Frame, FrameImage, ScrollBar,
+    self, BookmarkMark, CARD_ALPHA, CARD_SELECTED_ALPHA, Card, Frame, FrameBanner, FrameImage,
+    ScrollBar,
 };
 use crate::renderer::graphics::{ImageCell, Pixels};
 use crate::terminal::layout::{GridLayout, Rect};
@@ -714,6 +715,36 @@ pub enum CursorPaint {
     Effect { block_opacity: f32 },
 }
 
+/// The rects and glyphs of the banners, one character per cell width from the text
+/// position. They are laid out and drawn at the base size, whatever the pane's.
+pub fn banners(
+    banners: &[FrameBanner],
+    base_size: GridSize,
+    srgb_target: bool,
+) -> (Vec<RectInstance>, Vec<GlyphInstance>) {
+    let mut rects = Vec::new();
+    let mut glyphs = Vec::new();
+    for banner in banners {
+        let color = gpu_color(banner.text, srgb_target);
+        let layout = &banner.layout;
+        let rect = layout.rect;
+        rects.push(RectInstance::new(
+            [rect.x, rect.y],
+            [rect.width, rect.height],
+            gpu_color(banner.background, srgb_target),
+        ));
+        for placed in &layout.texts {
+            let characters = placed.text.chars().enumerate().filter(|(_, c)| *c != ' ');
+            glyphs.extend(characters.map(|(index, c)| GlyphInstance {
+                origin: [placed.x + index as f32 * layout.advance, placed.y],
+                key: GlyphKey::grid(c, base_size, false, false),
+                color,
+            }));
+        }
+    }
+    (rects, glyphs)
+}
+
 #[expect(
     clippy::too_many_lines,
     reason = "scene elements are appended in drawing order"
@@ -901,29 +932,8 @@ pub fn build(
     }
 
     // The banners sit in their own strip above the tab bar and the panes, drawn after
-    // them: their rects and their glyphs go in the overlay, one character per cell width
-    // from the text position. They are laid out and drawn at the base size, whatever the
-    // pane's.
-    let mut overlay_rects = Vec::new();
-    let mut overlay = Vec::new();
-    for banner in &frame.banners {
-        let color = gpu_color(banner.text, srgb_target);
-        let layout = &banner.layout;
-        let rect = layout.rect;
-        overlay_rects.push(RectInstance::new(
-            [rect.x, rect.y],
-            [rect.width, rect.height],
-            gpu_color(banner.background, srgb_target),
-        ));
-        for placed in &layout.texts {
-            let characters = placed.text.chars().enumerate().filter(|(_, c)| *c != ' ');
-            overlay.extend(characters.map(|(index, c)| GlyphInstance {
-                origin: [placed.x + index as f32 * layout.advance, placed.y],
-                key: GlyphKey::grid(c, base_size, false, false),
-                color,
-            }));
-        }
-    }
+    // them: their rects and their glyphs go in the overlay.
+    let (mut overlay_rects, mut overlay) = banners(&frame.banners, base_size, srgb_target);
 
     // The labels of the hint mode, over the cells and the margin of the pane.
     for badge in &frame.badges {

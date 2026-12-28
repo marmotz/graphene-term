@@ -158,6 +158,8 @@ src/
     ai.rs            the [ai] section: assistant and [ai.providers.<name>] tables, their checks (pure)
     error.rs         errors found in the files, with their place and key path
     files.rs         loading and reloading of the files: creation, completion, migration
+    options.rs       the table of the simple options: key, control, value and reading, shared by the
+                     reader and the settings (pure)
     layouts.rs       layout files of layouts/: reading, writing, conversion from and to the trees
                      of a saved session (pure but for load and save)
     paths.rs         configuration, state and runtime directory locations
