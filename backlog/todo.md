@@ -81,12 +81,12 @@ _tâches créées, voir [technical.md](features/block-rerun/technical.md)_ — 0
 
 ## Déclarer chaque option de configuration une seule fois ·  [overview](features/config-option-table/overview.md)
 
-_tâches créées, voir [technical.md](features/config-option-table/technical.md)_ — 1/6 tasks done
+_tâches créées, voir [technical.md](features/config-option-table/technical.md)_ — 2/6 tasks done
 
 | Done | Issue                                                       | Title                                                                               | Blocked by |
 |------|-------------------------------------------------------------|-------------------------------------------------------------------------------------|------------|
 | [x]  | [#586](https://github.com/marmotz/graphene-term/issues/586) | refactor(config): read the TOML root in one place                                   | —          |
-| [ ]  | [#587](https://github.com/marmotz/graphene-term/issues/587) | refactor(config): share the reading of the lists of tables                          | —          |
+| [x]  | [#587](https://github.com/marmotz/graphene-term/issues/587) | refactor(config): share the reading of the lists of tables                          | —          |
 | [ ]  | [#588](https://github.com/marmotz/graphene-term/issues/588) | refactor(config): share the creation and renaming of profile and layout files       | —          |
 | [ ]  | [#589](https://github.com/marmotz/graphene-term/issues/589) | test(config): pin the behaviour of the simple options and their documented defaults | #586, #587 |
 | [ ]  | [#590](https://github.com/marmotz/graphene-term/issues/590) | refactor(config): add the option table for the first sections                       | #589       |

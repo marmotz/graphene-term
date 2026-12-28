@@ -35,6 +35,16 @@ pub(crate) fn parse_root(text: &str) -> Result<DeTable<'_>, (Option<Range<usize>
         })
 }
 
+/// One table of a list read by [`Reader::table_list`].
+pub(super) struct ListEntry<'a, 'de> {
+    pub(super) index: usize,
+    /// The key of the entry, `list[index]`.
+    pub(super) path: String,
+    /// Where the entry is written.
+    pub(super) span: Range<usize>,
+    pub(super) table: &'a DeTable<'de>,
+}
+
 pub(super) struct Reader<'a> {
     pub(super) text: &'a str,
     pub(super) file: &'a Path,
@@ -128,6 +138,50 @@ impl Reader<'_> {
             kind,
             detail: Box::new(detail),
         });
+    }
+
+    /// Reads the list of tables `key`, inline or `[[key]]`, handing each table to `read`
+    /// and reporting the items that are not one. Anything but an array is reported and
+    /// returns `false`: the caller then keeps its previous list.
+    #[must_use]
+    pub(super) fn table_list<'de>(
+        &mut self,
+        value: &Spanned<DeValue<'de>>,
+        key: &str,
+        mut read: impl FnMut(&mut Self, &ListEntry<'_, 'de>),
+    ) -> bool {
+        let DeValue::Array(array) = value.get_ref() else {
+            self.error(
+                Some(value.span()),
+                Some(key.to_owned()),
+                ConfigErrorKind::InvalidValue,
+                ConfigMsg::MustBeTableList(key.to_owned()),
+            );
+            return false;
+        };
+        for (index, item) in array.iter().enumerate() {
+            let path = format!("{key}[{index}]");
+            let DeValue::Table(table) = item.get_ref() else {
+                self.error(
+                    Some(item.span()),
+                    Some(path.clone()),
+                    ConfigErrorKind::InvalidValue,
+                    ConfigMsg::MustBeTable(path),
+                );
+                continue;
+            };
+            let span = item.span();
+            read(
+                self,
+                &ListEntry {
+                    index,
+                    path,
+                    span,
+                    table,
+                },
+            );
+        }
+        true
     }
 
     /// Deserializes `value` as `T`, validates it, then stores it in `target`; on error
@@ -486,86 +540,72 @@ impl Reader<'_> {
         rules: &mut Vec<Rule>,
         previous: &[Rule],
     ) {
-        const PATH: &str = "profiles.rules";
-        let DeValue::Array(array) = value.get_ref() else {
-            self.error(
-                Some(value.span()),
-                Some(PATH.to_owned()),
-                ConfigErrorKind::InvalidValue,
-                ConfigMsg::MustBeTableList(PATH.to_owned()),
-            );
+        if !self.table_list(value, "profiles.rules", |reader, entry| {
+            rules.extend(reader.read_rule(entry));
+        }) {
             rules.clear();
             rules.extend_from_slice(previous);
-            return;
-        };
-        for (index, item) in array.iter().enumerate() {
-            let path = format!("{PATH}[{index}]");
-            let DeValue::Table(table) = item.get_ref() else {
-                self.error(
-                    Some(item.span()),
-                    Some(path.clone()),
-                    ConfigErrorKind::InvalidValue,
-                    ConfigMsg::MustBeTable(path),
-                );
-                continue;
+        }
+    }
+
+    fn read_rule(&mut self, entry: &ListEntry<'_, '_>) -> Option<Rule> {
+        const PATH: &str = "profiles.rules";
+        let mut profile = None;
+        let mut when = None;
+        for (key, value) in entry.table.iter() {
+            let name = key.get_ref().as_ref();
+            let target = match name {
+                "profile" => &mut profile,
+                "when" => &mut when,
+                _ => {
+                    self.unknown_entry_key(PATH, entry.index, name, false, Some(key.span()));
+                    continue;
+                }
             };
-            let mut profile = None;
-            let mut when = None;
-            for (key, value) in table.iter() {
-                let name = key.get_ref().as_ref();
-                let target = match name {
-                    "profile" => &mut profile,
-                    "when" => &mut when,
-                    _ => {
-                        self.unknown_entry_key(PATH, index, name, false, Some(key.span()));
-                        continue;
-                    }
-                };
-                match value.get_ref() {
-                    DeValue::String(text) => *target = Some((text.to_string(), value.span())),
-                    _ => {
-                        let path = format!("{path}.{name}");
-                        self.error(
-                            Some(value.span()),
-                            Some(path.clone()),
-                            ConfigErrorKind::InvalidValue,
-                            ConfigMsg::InvalidValue {
-                                path,
-                                reason: ValueError::NotString,
-                            },
-                        );
-                    }
+            match value.get_ref() {
+                DeValue::String(text) => *target = Some((text.to_string(), value.span())),
+                _ => {
+                    let path = format!("{}.{name}", entry.path);
+                    self.error(
+                        Some(value.span()),
+                        Some(path.clone()),
+                        ConfigErrorKind::InvalidValue,
+                        ConfigMsg::InvalidValue {
+                            path,
+                            reason: ValueError::NotString,
+                        },
+                    );
                 }
             }
-            let (Some((profile, _)), Some((when, span))) = (&profile, &when) else {
-                let key = if profile.is_none() { "profile" } else { "when" };
-                self.error(
-                    Some(item.span()),
-                    Some(path.clone()),
-                    ConfigErrorKind::InvalidValue,
-                    ConfigMsg::RuleMissingKey {
-                        path,
-                        key: key.to_owned(),
-                    },
-                );
-                continue;
-            };
-            let rule = Rule::new(profile.clone(), when.clone());
-            if let Err(error) = &rule.expr {
-                let path = format!("{path}.when");
-                self.error(
-                    Some(span.clone()),
-                    Some(path.clone()),
-                    ConfigErrorKind::InvalidValue,
-                    ConfigMsg::InvalidRule {
-                        path,
-                        column: error.column,
-                        reason: error.reason.clone(),
-                    },
-                );
-            }
-            rules.push(rule);
         }
+        let (Some((profile, _)), Some((when, span))) = (&profile, &when) else {
+            let key = if profile.is_none() { "profile" } else { "when" };
+            self.error(
+                Some(entry.span.clone()),
+                Some(entry.path.clone()),
+                ConfigErrorKind::InvalidValue,
+                ConfigMsg::RuleMissingKey {
+                    path: entry.path.clone(),
+                    key: key.to_owned(),
+                },
+            );
+            return None;
+        };
+        let rule = Rule::new(profile.clone(), when.clone());
+        if let Err(error) = &rule.expr {
+            let path = format!("{}.when", entry.path);
+            self.error(
+                Some(span.clone()),
+                Some(path.clone()),
+                ConfigErrorKind::InvalidValue,
+                ConfigMsg::InvalidRule {
+                    path,
+                    column: error.column,
+                    reason: error.reason.clone(),
+                },
+            );
+        }
+        Some(rule)
     }
 
     /// Reads `links.open`, written as inline tables or as `[[links.open]]`: an invalid
@@ -576,77 +616,63 @@ impl Reader<'_> {
         rules: &mut Vec<OpenRule>,
         previous: &[OpenRule],
     ) {
-        const PATH: &str = "links.open";
-        let DeValue::Array(array) = value.get_ref() else {
-            self.error(
-                Some(value.span()),
-                Some(PATH.to_owned()),
-                ConfigErrorKind::InvalidValue,
-                ConfigMsg::MustBeTableList(PATH.to_owned()),
-            );
+        if !self.table_list(value, "links.open", |reader, entry| {
+            rules.extend(reader.read_open_rule(entry));
+        }) {
             rules.clear();
             rules.extend_from_slice(previous);
-            return;
-        };
-        for (index, item) in array.iter().enumerate() {
-            let path = format!("{PATH}[{index}]");
-            let DeValue::Table(table) = item.get_ref() else {
-                self.error(
-                    Some(item.span()),
-                    Some(path.clone()),
-                    ConfigErrorKind::InvalidValue,
-                    ConfigMsg::MustBeTable(path),
-                );
-                continue;
-            };
-            let mut extensions = None;
-            let mut command = None;
-            let mut mode = None;
-            for (key, value) in table.iter() {
-                match key.get_ref().as_ref() {
-                    "extensions" => extensions = Some(value),
-                    "command" => command = Some(value),
-                    "mode" => mode = Some(value),
-                    // Not listed in `unknown_keys`: `--prune-config` cannot edit an array.
-                    name => {
-                        let key_path = format!("{path}.{}", key_path(&[name]));
-                        self.error(
-                            Some(key.span()),
-                            Some(key_path.clone()),
-                            ConfigErrorKind::UnknownKey,
-                            ConfigMsg::UnknownKey(key_path),
-                        );
-                    }
-                }
-            }
-            let (Some(extensions), Some(command)) = (extensions, command) else {
-                let key = if extensions.is_none() {
-                    "extensions"
-                } else {
-                    "command"
-                };
-                self.error(
-                    Some(item.span()),
-                    Some(path.clone()),
-                    ConfigErrorKind::InvalidValue,
-                    ConfigMsg::RuleMissingKey {
-                        path,
-                        key: key.to_owned(),
-                    },
-                );
-                continue;
-            };
-            match open_rule(extensions, command, mode) {
-                Ok(rule) => rules.push(rule),
-                Err((name, value, reason)) => {
-                    let path = format!("{path}.{name}");
+        }
+    }
+
+    fn read_open_rule(&mut self, entry: &ListEntry<'_, '_>) -> Option<OpenRule> {
+        let mut extensions = None;
+        let mut command = None;
+        let mut mode = None;
+        for (key, value) in entry.table.iter() {
+            match key.get_ref().as_ref() {
+                "extensions" => extensions = Some(value),
+                "command" => command = Some(value),
+                "mode" => mode = Some(value),
+                // Not listed in `unknown_keys`: `--prune-config` cannot edit an array.
+                name => {
+                    let key_path = format!("{}.{}", entry.path, key_path(&[name]));
                     self.error(
-                        Some(value.span()),
-                        Some(path.clone()),
-                        ConfigErrorKind::InvalidValue,
-                        ConfigMsg::InvalidOpenRule { path, reason },
+                        Some(key.span()),
+                        Some(key_path.clone()),
+                        ConfigErrorKind::UnknownKey,
+                        ConfigMsg::UnknownKey(key_path),
                     );
                 }
+            }
+        }
+        let (Some(extensions), Some(command)) = (extensions, command) else {
+            let key = if extensions.is_none() {
+                "extensions"
+            } else {
+                "command"
+            };
+            self.error(
+                Some(entry.span.clone()),
+                Some(entry.path.clone()),
+                ConfigErrorKind::InvalidValue,
+                ConfigMsg::RuleMissingKey {
+                    path: entry.path.clone(),
+                    key: key.to_owned(),
+                },
+            );
+            return None;
+        };
+        match open_rule(extensions, command, mode) {
+            Ok(rule) => Some(rule),
+            Err((name, value, reason)) => {
+                let path = format!("{}.{name}", entry.path);
+                self.error(
+                    Some(value.span()),
+                    Some(path.clone()),
+                    ConfigErrorKind::InvalidValue,
+                    ConfigMsg::InvalidOpenRule { path, reason },
+                );
+                None
             }
         }
     }
@@ -659,71 +685,57 @@ impl Reader<'_> {
         patterns: &mut Vec<HintPattern>,
         previous: &[HintPattern],
     ) {
-        const PATH: &str = "hints.patterns";
-        let DeValue::Array(array) = value.get_ref() else {
-            self.error(
-                Some(value.span()),
-                Some(PATH.to_owned()),
-                ConfigErrorKind::InvalidValue,
-                ConfigMsg::MustBeTableList(PATH.to_owned()),
-            );
+        if !self.table_list(value, "hints.patterns", |reader, entry| {
+            patterns.extend(reader.read_hint_pattern(entry));
+        }) {
             patterns.clear();
             patterns.extend_from_slice(previous);
-            return;
-        };
-        for (index, item) in array.iter().enumerate() {
-            let path = format!("{PATH}[{index}]");
-            let DeValue::Table(table) = item.get_ref() else {
-                self.error(
-                    Some(item.span()),
-                    Some(path.clone()),
-                    ConfigErrorKind::InvalidValue,
-                    ConfigMsg::MustBeTable(path),
-                );
-                continue;
-            };
-            let mut name = None;
-            let mut regex = None;
-            for (key, value) in table.iter() {
-                match key.get_ref().as_ref() {
-                    "name" => name = Some(value),
-                    "regex" => regex = Some(value),
-                    // Not listed in `unknown_keys`: `--prune-config` cannot edit an array.
-                    other => {
-                        let key_path = format!("{path}.{}", key_path(&[other]));
-                        self.error(
-                            Some(key.span()),
-                            Some(key_path.clone()),
-                            ConfigErrorKind::UnknownKey,
-                            ConfigMsg::UnknownKey(key_path),
-                        );
-                    }
-                }
-            }
-            let (Some(name), Some(regex)) = (name, regex) else {
-                let key = if name.is_none() { "name" } else { "regex" };
-                self.error(
-                    Some(item.span()),
-                    Some(path.clone()),
-                    ConfigErrorKind::InvalidValue,
-                    ConfigMsg::InvalidHintPattern {
-                        path,
-                        reason: HintPatternError::MissingKey(key.to_owned()),
-                    },
-                );
-                continue;
-            };
-            match hint_pattern(name, regex) {
-                Ok(pattern) => patterns.push(pattern),
-                Err((key, value, reason)) => {
-                    let path = format!("{path}.{key}");
+        }
+    }
+
+    fn read_hint_pattern(&mut self, entry: &ListEntry<'_, '_>) -> Option<HintPattern> {
+        let mut name = None;
+        let mut regex = None;
+        for (key, value) in entry.table.iter() {
+            match key.get_ref().as_ref() {
+                "name" => name = Some(value),
+                "regex" => regex = Some(value),
+                // Not listed in `unknown_keys`: `--prune-config` cannot edit an array.
+                other => {
+                    let key_path = format!("{}.{}", entry.path, key_path(&[other]));
                     self.error(
-                        Some(value.span()),
-                        Some(path.clone()),
-                        ConfigErrorKind::InvalidValue,
-                        ConfigMsg::InvalidHintPattern { path, reason },
+                        Some(key.span()),
+                        Some(key_path.clone()),
+                        ConfigErrorKind::UnknownKey,
+                        ConfigMsg::UnknownKey(key_path),
                     );
                 }
+            }
+        }
+        let (Some(name), Some(regex)) = (name, regex) else {
+            let key = if name.is_none() { "name" } else { "regex" };
+            self.error(
+                Some(entry.span.clone()),
+                Some(entry.path.clone()),
+                ConfigErrorKind::InvalidValue,
+                ConfigMsg::InvalidHintPattern {
+                    path: entry.path.clone(),
+                    reason: HintPatternError::MissingKey(key.to_owned()),
+                },
+            );
+            return None;
+        };
+        match hint_pattern(name, regex) {
+            Ok(pattern) => Some(pattern),
+            Err((key, value, reason)) => {
+                let path = format!("{}.{key}", entry.path);
+                self.error(
+                    Some(value.span()),
+                    Some(path.clone()),
+                    ConfigErrorKind::InvalidValue,
+                    ConfigMsg::InvalidHintPattern { path, reason },
+                );
+                None
             }
         }
     }

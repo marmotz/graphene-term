@@ -1,13 +1,14 @@
 //! `triggers.toml`: the `[[trigger]]` entries, read one by one so that an invalid one never
 //! discards the others.
 
+use std::ops::Range;
 use std::path::Path;
 
 use toml::Spanned;
 use toml::de::DeValue;
 
 use super::error::{ConfigError, ConfigErrorKind, key_path};
-use super::reader::{Reader, parse_root};
+use super::reader::{ListEntry, Reader, parse_root};
 use crate::i18n::{ConfigMsg, TriggerError};
 use crate::search::{self, Query};
 use crate::timeline::triggers::{HighlightMode, TriggerColor, TriggerPreset};
@@ -116,39 +117,23 @@ pub(super) fn parse(
             );
             continue;
         }
-        let DeValue::Array(array) = value.get_ref() else {
-            reader.error(
-                Some(value.span()),
-                Some(name.to_owned()),
-                ConfigErrorKind::InvalidValue,
-                ConfigMsg::MustBeTableList(name.to_owned()),
-            );
+        if !reader.table_list(value, name, |reader, item| {
+            triggers.extend(entry(reader, item));
+        }) {
             triggers = previous.to_vec();
-            continue;
-        };
-        for (index, item) in array.iter().enumerate() {
-            triggers.extend(entry(&mut reader, index, item));
         }
     }
     reader.errors.sort_by_key(|error| error.line);
     (triggers, reader.errors)
 }
 
-fn entry(
-    reader: &mut Reader<'_>,
-    index: usize,
-    item: &Spanned<DeValue<'_>>,
-) -> Option<TriggerConfig> {
-    let path = format!("trigger[{index}]");
-    let DeValue::Table(table) = item.get_ref() else {
-        reader.error(
-            Some(item.span()),
-            Some(path.clone()),
-            ConfigErrorKind::InvalidValue,
-            ConfigMsg::MustBeTable(path),
-        );
-        return None;
-    };
+fn entry(reader: &mut Reader<'_>, item: &ListEntry<'_, '_>) -> Option<TriggerConfig> {
+    let ListEntry {
+        index,
+        ref path,
+        ref span,
+        table,
+    } = *item;
     let mut keys = Keys::default();
     for (key, value) in table.iter() {
         let slot = match key.get_ref().as_ref() {
@@ -178,7 +163,7 @@ fn entry(
 
     let mut entry = match keys.preset {
         Some(value) => {
-            let preset = read(reader, &path, "preset", value, |value| {
+            let preset = read(reader, path, "preset", value, |value| {
                 let id = string(value)?;
                 TriggerPreset::from_id(id)
                     .ok_or_else(|| unknown(id, TriggerPreset::ALL.map(TriggerPreset::id)))
@@ -190,7 +175,7 @@ fn entry(
                 ("case_sensitive", keys.case_sensitive),
             ] {
                 if let Some(value) = value {
-                    report(reader, &path, key, value, TriggerError::NotOnPreset);
+                    report(reader, path, key, value, TriggerError::NotOnPreset);
                 }
             }
             TriggerConfig {
@@ -198,18 +183,16 @@ fn entry(
                 ..preset.config()
             }
         }
-        None => user_entry(reader, &path, index, item, &keys)?,
+        None => user_entry(reader, path, index, span, &keys)?,
     };
 
     if let Some(value) = keys.highlight {
-        entry.highlight = Some(read(reader, &path, "highlight", value, |value| {
+        entry.highlight = Some(read(reader, path, "highlight", value, |value| {
             choice(value, &HIGHLIGHTS)
         })?);
     }
     if let Some(value) = keys.color {
-        entry.color = read(reader, &path, "color", value, |value| {
-            choice(value, &COLORS)
-        })?;
+        entry.color = read(reader, path, "color", value, |value| choice(value, &COLORS))?;
     }
     for (key, value, target) in [
         ("notify", keys.notify, &mut entry.notify),
@@ -217,7 +200,7 @@ fn entry(
         ("enabled", keys.enabled, &mut entry.enabled),
     ] {
         if let Some(value) = value {
-            *target = read(reader, &path, key, value, boolean)?;
+            *target = read(reader, path, key, value, boolean)?;
         }
     }
     Some(entry)
@@ -228,14 +211,14 @@ fn user_entry(
     reader: &mut Reader<'_>,
     path: &str,
     index: usize,
-    item: &Spanned<DeValue<'_>>,
+    span: &Range<usize>,
     keys: &Keys<'_, '_>,
 ) -> Option<TriggerConfig> {
     let mut missing = |key: &str, value: Option<_>| {
         if value.is_none() {
             let key_path = path.to_owned();
             reader.error(
-                Some(item.span()),
+                Some(span.clone()),
                 Some(key_path.clone()),
                 ConfigErrorKind::InvalidValue,
                 ConfigMsg::InvalidTrigger {
