@@ -296,7 +296,7 @@ Questo è l'elenco completo. I valori mostrati sono quelli predefiniti.
 
 Il percorso di uno shader è relativo alla cartella di configurazione, e `~` indica la propria
 cartella personale. Un nome che non è un valore elencato né un percorso che termina in `.wgsl`
-viene segnalato e vale `"off"`.
+viene segnalato: l'effetto mantiene il valore precedente.
 
 Vedere [Effetti visivi](effects.md).
 
@@ -485,7 +485,7 @@ Gli snippet globali sono i file `*.toml` della cartella `snippets` della directo
 |---------------|-------------|--------|
 | `integration` | `"cache"` | `"cache"`, `"ephemeral"`, `"ask"` o `"off"`: integrazione shell degli host raggiunti con `ssh`. `"cache"` copia gli script una volta sull'host, `"ephemeral"` li invia a ogni connessione senza lasciare file, `"ask"` chiede alla prima connessione, `"off"` è un `ssh` semplice. |
 
-`[ssh.hosts]` contiene le eccezioni: una chiave `"utente@host"` o `"host"` per host, con uno di questi stessi valori. Si cerca prima `utente@host`, poi `host`, infine `integration`. Un valore sconosciuto viene segnalato: `integration` vale allora `"cache"`, una voce di host è ignorata. Vedi [Sessioni SSH](command-blocks.md#sessioni-ssh).
+`[ssh.hosts]` contiene le eccezioni: una chiave `"utente@host"` o `"host"` per host, con uno di questi stessi valori. Si cerca prima `utente@host`, poi `host`, infine `integration`. Un valore sconosciuto viene segnalato: `integration` mantiene allora il valore precedente, una voce di host è ignorata. Vedi [Sessioni SSH](command-blocks.md#sessioni-ssh).
 
 ```toml
 [ssh]
@@ -526,7 +526,7 @@ open = [
 |--------------|-------------|--------|
 | `patterns`   | `[]` | I tuoi obiettivi, come tabelle con un `name` e una `regex`. |
 
-`regex` usa la sintassi della ricerca con espressioni regolari. Un modello con nome vuoto, espressione non valida o che accetta un testo vuoto viene segnalato e ignorato; gli altri restano. Un `alphabet` non valido viene segnalato e si usa quello predefinito. Le modifiche valgono dalla successiva visualizzazione delle etichette.
+`regex` usa la sintassi della ricerca con espressioni regolari. Un modello con nome vuoto, espressione non valida o che accetta un testo vuoto viene segnalato e ignorato; gli altri restano. Le modifiche valgono dalla successiva visualizzazione delle etichette.
 
 ```toml
 [hints]
@@ -535,7 +535,7 @@ patterns = [
 ]
 ```
 
-Entrambe le chiavi si possono modificare anche nella sezione **Hints** delle impostazioni: le lettere delle etichette, poi una tabella con una riga per modello. Una riga viene scritta appena ha un nome e un’espressione valida. Modificare la tabella riscrive l’elenco: i commenti al suo interno e i modelli ignorati perché non validi vengono rimossi.
+I modelli si possono modificare anche nella sezione **Hints** delle impostazioni, in una tabella con una riga per modello. Una riga viene scritta appena ha un nome e un’espressione valida. Modificare la tabella riscrive l’elenco: i commenti al suo interno e i modelli ignorati perché non validi vengono rimossi.
 
 ### `[ai]`
 

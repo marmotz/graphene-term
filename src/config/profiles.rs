@@ -185,7 +185,7 @@ pub fn parse(text: &str, file: &Path, home: Option<&Path>) -> (Profile, Vec<Conf
     let root = match parse_root(text) {
         Ok(root) => root,
         Err((span, detail)) => {
-            reader.error(span, None, ConfigErrorKind::Syntax, detail);
+            reader.error(span, None, ConfigErrorKind::Syntax, *detail);
             return (profile, reader.errors);
         }
     };

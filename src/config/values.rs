@@ -462,6 +462,17 @@ impl EffectSource {
             .filter(|stem| !stem.is_empty())
             .map(|_| Self::File(value.into()))
     }
+
+    /// The value written to the file: a name of `values`, or the path of the shader.
+    pub fn name(&self, values: &[(&str, EffectSource)]) -> String {
+        match self {
+            Self::File(path) => path.to_string_lossy().into_owned(),
+            named => values
+                .iter()
+                .find(|(_, value)| value == named)
+                .map_or_else(String::new, |(name, _)| (*name).to_owned()),
+        }
+    }
 }
 
 /// `effects.window_scope`: the part of the window the window effect covers.

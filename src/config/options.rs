@@ -109,17 +109,6 @@ fn optional(name: Option<&str>) -> Scalar {
     Scalar::Text(name.unwrap_or_default().to_owned())
 }
 
-/// The value of an effect slot as written in the file: its name or its path.
-fn effect_name(source: &EffectSource, values: &[(&str, EffectSource)]) -> Scalar {
-    Scalar::Text(match source {
-        EffectSource::File(path) => path.to_string_lossy().into_owned(),
-        named => values
-            .iter()
-            .find(|(_, value)| value == named)
-            .map_or_else(String::new, |(name, _)| (*name).to_owned()),
-    })
-}
-
 /// A whole number from `min` to `max`.
 const fn whole(min: u32, max: u32) -> Control {
     Control::Number(NumberRange {
@@ -565,7 +554,7 @@ const DEFAULT_LAYOUT: OptionSpec = OptionSpec {
 const EFFECTS_CURSOR: OptionSpec = OptionSpec {
     path: &["effects", "cursor"],
     control: Control::Choice(Choices::Dynamic),
-    get: |config| effect_name(&config.effects.cursor, &EffectSource::CURSOR_VALUES),
+    get: |config| Scalar::Text(config.effects.cursor.name(&EffectSource::CURSOR_VALUES)),
     read: |reader, value, key, path, config, previous| {
         reader.set(
             value,
@@ -573,7 +562,7 @@ const EFFECTS_CURSOR: OptionSpec = OptionSpec {
             path,
             &mut config.effects.cursor,
             &previous.effects.cursor,
-            |name: String| effect(name, &EffectSource::CURSOR_VALUES),
+            |name: String| effect(name, &EffectSource::CURSOR_VALUES, &previous.effects.cursor),
         );
     },
 };
@@ -581,7 +570,7 @@ const EFFECTS_CURSOR: OptionSpec = OptionSpec {
 const EFFECTS_WINDOW: OptionSpec = OptionSpec {
     path: &["effects", "window"],
     control: Control::Choice(Choices::Dynamic),
-    get: |config| effect_name(&config.effects.window, &EffectSource::WINDOW_VALUES),
+    get: |config| Scalar::Text(config.effects.window.name(&EffectSource::WINDOW_VALUES)),
     read: |reader, value, key, path, config, previous| {
         reader.set(
             value,
@@ -589,7 +578,7 @@ const EFFECTS_WINDOW: OptionSpec = OptionSpec {
             path,
             &mut config.effects.window,
             &previous.effects.window,
-            |name: String| effect(name, &EffectSource::WINDOW_VALUES),
+            |name: String| effect(name, &EffectSource::WINDOW_VALUES, &previous.effects.window),
         );
     },
 };
@@ -873,8 +862,9 @@ const UPDATES_INTERVAL: OptionSpec = OptionSpec {
                     let clamp = Clamp::UnknownInterval {
                         value: interval,
                         expected: names.join(", "),
+                        used: name_of(&UpdateInterval::VALUES, previous.updates.interval),
                     };
-                    Checked::Clamped(UpdateInterval::Auto, clamp)
+                    Checked::Clamped(previous.updates.interval, clamp)
                 }
             },
         );
@@ -1218,9 +1208,9 @@ const SSH_INTEGRATION: OptionSpec = OptionSpec {
                     let clamp = Clamp::UnknownSshMode {
                         value: name,
                         expected: SshMode::expected(),
-                        used: SshMode::default().name(),
+                        used: previous.ssh.integration.name(),
                     };
-                    Checked::Clamped(SshMode::default(), clamp)
+                    Checked::Clamped(previous.ssh.integration, clamp)
                 }
             },
         );

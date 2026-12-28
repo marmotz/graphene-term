@@ -885,9 +885,9 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
 }
 config-out-of-range = `{ $path }` : { $value } est hors de l'intervalle { $min } à { $max }, { $used } est utilisé
 config-above-maximum = `{ $path }` : { $value } dépasse le maximum, { $max } est utilisé
-config-unknown-interval = `{ $path }` : valeur invalide "{ $value }", valeurs possibles : { $expected } ; "auto" est utilisé
+config-unknown-interval = `{ $path }` : valeur invalide "{ $value }", valeurs possibles : { $expected } ; "{ $used }" est utilisé
 config-effect-shader = `{ $path }` : shader invalide : { $message } ; aucun effet n'est utilisé
-config-unknown-effect = `{ $path }` : valeur invalide "{ $value }", valeurs possibles : { $expected } ou un chemin .wgsl ; "off" est utilisé
+config-unknown-effect = `{ $path }` : valeur invalide "{ $value }", valeurs possibles : { $expected } ou un chemin .wgsl ; "{ $used }" est utilisé
 config-unknown-ssh-mode = `{ $path }` : valeur invalide "{ $value }", valeurs possibles : { $expected } ; "{ $used }" est utilisé
 config-unknown-ssh-host-mode = `{ $path }` : valeur invalide "{ $value }", valeurs possibles : { $expected } ; entrée ignorée
 config-unknown-theme = thème inconnu `{ $name }`, `{ $fallback }` est utilisé

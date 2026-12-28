@@ -252,7 +252,7 @@ impl Config {
         let root = match parse_root(text) {
             Ok(root) => root,
             Err((span, detail)) => {
-                reader.error(span, None, ConfigErrorKind::Syntax, detail);
+                reader.error(span, None, ConfigErrorKind::Syntax, *detail);
                 return (previous.clone(), reader.errors, reader.unknown_keys);
             }
         };
@@ -322,7 +322,7 @@ impl Config {
         let root = match parse_root(text) {
             Ok(root) => root,
             Err((span, detail)) => {
-                reader.error(span, None, ConfigErrorKind::Syntax, detail);
+                reader.error(span, None, ConfigErrorKind::Syntax, *detail);
                 return (
                     KeyTables {
                         keybindings: previous.keybindings.clone(),

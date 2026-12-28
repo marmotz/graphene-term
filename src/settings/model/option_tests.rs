@@ -153,7 +153,7 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
         "window.startup_mode",
         "3",
         Previous,
-        "invalid value for `window.startup_mode`: wanted string or table",
+        "invalid value for `window.startup_mode`: invalid type: integer `3`, expected a string",
     ),
     (
         "window.startup",
@@ -165,7 +165,7 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
         "window.startup",
         "3",
         Previous,
-        "invalid value for `window.startup`: wanted string or table",
+        "invalid value for `window.startup`: invalid type: integer `3`, expected a string",
     ),
     (
         "window.on_close",
@@ -177,7 +177,7 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
         "window.on_close",
         "3",
         Previous,
-        "invalid value for `window.on_close`: wanted string or table",
+        "invalid value for `window.on_close`: invalid type: integer `3`, expected a string",
     ),
     (
         "cursor.shape",
@@ -189,7 +189,7 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
         "cursor.shape",
         "3",
         Previous,
-        "invalid value for `cursor.shape`: wanted string or table",
+        "invalid value for `cursor.shape`: invalid type: integer `3`, expected a string",
     ),
     (
         "effects.window_scope",
@@ -201,7 +201,7 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
         "effects.window_scope",
         "3",
         Previous,
-        "invalid value for `effects.window_scope`: wanted string or table",
+        "invalid value for `effects.window_scope`: invalid type: integer `3`, expected a string",
     ),
     (
         "clipboard.program_write",
@@ -213,7 +213,7 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
         "clipboard.program_write",
         "3",
         Previous,
-        "invalid value for `clipboard.program_write`: wanted string or table",
+        "invalid value for `clipboard.program_write`: invalid type: integer `3`, expected a string",
     ),
     (
         "tabs.position",
@@ -225,7 +225,7 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
         "tabs.position",
         "3",
         Previous,
-        "invalid value for `tabs.position`: wanted string or table",
+        "invalid value for `tabs.position`: invalid type: integer `3`, expected a string",
     ),
     (
         "quick_terminal.edge",
@@ -237,7 +237,7 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
         "quick_terminal.edge",
         "3",
         Previous,
-        "invalid value for `quick_terminal.edge`: wanted string or table",
+        "invalid value for `quick_terminal.edge`: invalid type: integer `3`, expected a string",
     ),
     (
         "window.width",
@@ -440,8 +440,8 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
     (
         "effects.cursor",
         r#""nope""#,
-        Value(r#""off""#),
-        "`effects.cursor`: invalid value \"nope\", expected one of \"off\", \"glide\", \"fade\" or a .wgsl path; using \"off\"",
+        Previous,
+        "`effects.cursor`: invalid value \"nope\", expected one of \"off\", \"glide\", \"fade\" or a .wgsl path; using \"fade\"",
     ),
     (
         "effects.cursor",
@@ -452,8 +452,8 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
     (
         "effects.window",
         r#""nope""#,
-        Value(r#""off""#),
-        "`effects.window`: invalid value \"nope\", expected one of \"off\", \"crt\" or a .wgsl path; using \"off\"",
+        Previous,
+        "`effects.window`: invalid value \"nope\", expected one of \"off\", \"crt\" or a .wgsl path; using \"crt\"",
     ),
     (
         "effects.window",
@@ -500,8 +500,8 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
     (
         "updates.interval",
         r#""5h""#,
-        Value(r#""auto""#),
-        "`updates.interval`: invalid value \"5h\", expected one of \"auto\", \"6h\", \"12h\", \"24h\", \"2d\", \"3d\", \"1w\"; using \"auto\"",
+        Previous,
+        "`updates.interval`: invalid value \"5h\", expected one of \"auto\", \"6h\", \"12h\", \"24h\", \"2d\", \"3d\", \"1w\"; using \"2d\"",
     ),
     (
         "updates.interval",
@@ -644,8 +644,8 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
     (
         "ssh.integration",
         r#""fast""#,
-        Value(r#""cache""#),
-        "`ssh.integration`: invalid value \"fast\", expected one of \"cache\", \"ephemeral\", \"ask\", \"off\"; using \"cache\"",
+        Previous,
+        "`ssh.integration`: invalid value \"fast\", expected one of \"cache\", \"ephemeral\", \"ask\", \"off\"; using \"off\"",
     ),
     (
         "ssh.integration",

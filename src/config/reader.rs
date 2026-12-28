@@ -5,6 +5,7 @@ use std::ops::Range;
 use std::path::Path;
 
 use alacritty_terminal::term::search::RegexSearch;
+use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use toml::Spanned;
 use toml::de::{DeTable, DeValue, ValueDeserializer};
@@ -20,12 +21,14 @@ use crate::input::keybindings::ModeTables;
 
 /// The root table of a TOML text, else where the syntax error is and what it says: the
 /// caller reports it and picks what to keep instead.
-pub(crate) fn parse_root(text: &str) -> Result<DeTable<'_>, (Option<Range<usize>>, ConfigMsg)> {
+pub(crate) fn parse_root(
+    text: &str,
+) -> Result<DeTable<'_>, (Option<Range<usize>>, Box<ConfigMsg>)> {
     DeTable::parse(text)
         .map(Spanned::into_inner)
         .map_err(|error| {
             let detail = ConfigMsg::Syntax(error.message().trim_end().to_owned());
-            (error.span(), detail)
+            (error.span(), Box::new(detail))
         })
 }
 
@@ -191,9 +194,7 @@ impl Reader<'_> {
     ) {
         let checked = match T::deserialize(ValueDeserializer::from(value.clone())) {
             Ok(raw) => check(raw),
-            Err(error) => {
-                Checked::Invalid(ValueError::Detail(error.message().trim_end().to_owned()))
-            }
+            Err(error) => Checked::Invalid(ValueError::Detail(type_error(value, &error))),
         };
         match checked {
             Checked::Valid(v) => *target = v,
@@ -821,10 +822,12 @@ pub(super) enum Clamp {
     UnknownInterval {
         value: String,
         expected: String,
+        used: &'static str,
     },
     UnknownEffect {
         value: String,
         expected: String,
+        used: String,
     },
     UnknownSshMode {
         value: String,
@@ -864,15 +867,25 @@ impl Clamp {
                 used,
             },
             Self::AboveMaximum { value, max } => ConfigMsg::AboveMaximum { path, value, max },
-            Self::UnknownInterval { value, expected } => ConfigMsg::UnknownInterval {
+            Self::UnknownInterval {
+                value,
+                expected,
+                used,
+            } => ConfigMsg::UnknownInterval {
                 path,
                 value,
                 expected,
+                used: used.to_owned(),
             },
-            Self::UnknownEffect { value, expected } => ConfigMsg::UnknownEffect {
+            Self::UnknownEffect {
+                value,
+                expected,
+                used,
+            } => ConfigMsg::UnknownEffect {
                 path,
                 value,
                 expected,
+                used,
             },
             Self::UnknownSshMode {
                 value,
@@ -893,6 +906,21 @@ impl Clamp {
     }
 }
 
+/// What is wrong with a value which cannot be read. For an enum given something else than
+/// a string, the deserializer only says "wanted string or table": say what was found.
+fn type_error(value: &Spanned<DeValue<'_>>, error: &toml::de::Error) -> String {
+    let unclear = error.message().starts_with("wanted ");
+    let clear = unclear
+        .then(|| String::deserialize(ValueDeserializer::from(value.clone())).err())
+        .flatten();
+    clear
+        .as_ref()
+        .unwrap_or(error)
+        .message()
+        .trim_end()
+        .to_owned()
+}
+
 /// `value` with the digits it is written with: `0.9_f32` is `0.9`, not the
 /// `0.8999999761581421` of its exact `f64`.
 pub(super) fn number(value: f32) -> f64 {
@@ -909,8 +937,12 @@ impl<T> Checked<T> {
     }
 }
 
-/// An effect slot: an unknown name turns it off.
-pub(super) fn effect(value: String, values: &[(&str, EffectSource)]) -> Checked<EffectSource> {
+/// An effect slot: an unknown name keeps the previous effect.
+pub(super) fn effect(
+    value: String,
+    values: &[(&str, EffectSource)],
+    previous: &EffectSource,
+) -> Checked<EffectSource> {
     match EffectSource::parse(&value, values) {
         Some(effect) => Checked::Valid(effect),
         None => {
@@ -919,10 +951,11 @@ pub(super) fn effect(value: String, values: &[(&str, EffectSource)]) -> Checked<
                 .map(|(name, _)| format!("\"{name}\""))
                 .collect();
             Checked::Clamped(
-                EffectSource::Off,
+                previous.clone(),
                 Clamp::UnknownEffect {
                     value,
                     expected: names.join(", "),
+                    used: previous.name(values),
                 },
             )
         }

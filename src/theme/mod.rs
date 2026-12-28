@@ -536,7 +536,7 @@ pub fn parse(text: &str, base: &Palette, file: &Path) -> (Palette, Vec<ConfigErr
     let root = match parse_root(text) {
         Ok(root) => root,
         Err((span, detail)) => {
-            reader.error(span, None, ConfigErrorKind::Syntax, detail);
+            reader.error(span, None, ConfigErrorKind::Syntax, *detail);
             return (base.clone(), reader.errors);
         }
     };

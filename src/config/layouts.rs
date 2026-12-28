@@ -334,7 +334,7 @@ pub fn parse(text: &str, file: &Path, home: Option<&Path>) -> (LayoutFile, Vec<C
         }
         Err((span, detail)) => parser
             .reader
-            .error(span, None, ConfigErrorKind::Syntax, detail),
+            .error(span, None, ConfigErrorKind::Syntax, *detail),
     }
     // Keys are visited in alphabetical order: report errors in file order.
     let mut errors = parser.reader.errors;

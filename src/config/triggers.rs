@@ -101,7 +101,7 @@ pub(super) fn parse(
     let root = match parse_root(text) {
         Ok(root) => root,
         Err((span, detail)) => {
-            reader.error(span, None, ConfigErrorKind::Syntax, detail);
+            reader.error(span, None, ConfigErrorKind::Syntax, *detail);
             return (previous.to_vec(), reader.errors);
         }
     };

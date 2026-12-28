@@ -936,9 +936,9 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
 config-out-of-range = `{ $path }`: { $value } is out of { $min } to { $max }, using { $used }
 config-above-maximum = `{ $path }`: { $value } is above the maximum, using { $max }
 # $expected: the accepted values, as written in the file.
-config-unknown-interval = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; using "auto"
+config-unknown-interval = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; using "{ $used }"
 config-effect-shader = `{ $path }`: invalid shader: { $message }; no effect is used
-config-unknown-effect = `{ $path }`: invalid value "{ $value }", expected one of { $expected } or a .wgsl path; using "off"
+config-unknown-effect = `{ $path }`: invalid value "{ $value }", expected one of { $expected } or a .wgsl path; using "{ $used }"
 config-unknown-ssh-mode = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; using "{ $used }"
 config-unknown-ssh-host-mode = `{ $path }`: invalid value "{ $value }", expected one of { $expected }; entry ignored
 config-unknown-theme = unknown theme `{ $name }`, using `{ $fallback }`

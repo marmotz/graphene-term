@@ -22,8 +22,8 @@ fn parse_root_locates_a_syntax_error() {
     };
     let span = span.expect("position of the error");
     assert_eq!(text[..span.start].matches('\n').count(), 1);
-    let ConfigMsg::Syntax(message) = detail else {
-        panic!("unexpected message: {detail:?}");
+    let ConfigMsg::Syntax(message) = *detail else {
+        panic!("unexpected message");
     };
     assert!(!message.is_empty());
     assert_eq!(message, message.trim_end());
