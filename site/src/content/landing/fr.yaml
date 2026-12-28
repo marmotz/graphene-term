@@ -1,0 +1,70 @@
+tagline: Un émulateur de terminal accéléré par le GPU pour Linux et macOS, avec des blocs de commandes, une invite pilotable à la souris, des onglets et des panneaux.
+headline: 'Votre terminal,'
+headlineAccent: 'bloc par bloc.'
+note: 'Libre et gratuit · Linux et macOS'
+source: 'Code source'
+ctaTitle: 'Envie de l’essayer ?'
+ctaText: 'Libre, gratuit et installé en une minute sur Linux et macOS.'
+download: Télécharger
+guide: Lire le guide d'utilisation
+learnMore: En savoir plus
+more: Et aussi
+heroAlt: Graphene Term avec deux panneaux côte à côte, chaque commande et sa sortie regroupées dans un bloc.
+features:
+  - id: structured-view
+    title: Lisez les sorties en arbres et en tableaux
+    text: Affichez une sortie JSON, YAML, TOML, CSV ou alignée en colonnes sous forme d'arbre ou de tableau dans son bloc, puis repliez, triez, filtrez et copiez-la.
+    screenshot:
+      scene: structured
+      alt: Un fichier JSON affiché en arbre repliable dans le bloc de sa commande.
+    page: command-blocks.md#vue-structurée
+  - id: command-palette
+    title: Toutes les actions en quelques touches
+    text: La palette de commandes cherche de façon approximative parmi les actions, les onglets et les panneaux, affiche leurs raccourcis et explique l'action sélectionnée.
+    screenshot:
+      scene: palette
+      alt: La palette de commandes ouverte par-dessus le terminal, avec la liste des actions et leurs raccourcis.
+    page: tabs-and-panes.md#palette-de-commandes
+  - id: themes
+    title: À votre goût, sans éditer de fichier
+    text: Une fenêtre de réglages avec recherche, huit thèmes intégrés, un éditeur de thèmes et des thèmes qui suivent le mode clair ou sombre du système.
+    screenshot:
+      scene: settings
+      alt: La fenêtre de réglages sur la section des thèmes, avec l'éditeur de thèmes.
+    page: themes.md
+  - id: command-blocks
+    title: Blocs de commandes
+    text: Chaque commande et sa sortie forment un bloc avec son code de retour. Sélectionnez-les, copiez-les, repliez-les, marquez-les, exportez-les et cherchez dedans.
+    page: command-blocks.md
+  - id: prompt-editor
+    title: Une invite qui se comporte comme un éditeur
+    text: Cliquez pour placer le curseur, sélectionnez à la souris ou avec Maj et les flèches, et utilisez les raccourcis d'un éditeur de texte.
+    page: input-editor.md
+  - id: tabs-and-panes
+    title: Onglets et panneaux
+    text: Réorganisez les panneaux à la souris, agrandissez-en un ou écrivez dans plusieurs à la fois.
+    page: tabs-and-panes.md
+  - id: persistence
+    title: Des programmes qui survivent à la fenêtre
+    text: Fermez la fenêtre ou laissez-la planter, le lancement suivant la rouvre avec ses écrans, son historique et ses blocs de commandes.
+    page: tabs-and-panes.md#fermeture-et-confirmation
+  - id: ssh
+    title: Des blocs à travers SSH
+    text: Gardez les blocs de commandes et l'éditeur d'invite sur une machine distante, sans rien y installer.
+    page: command-blocks.md#sessions-ssh
+  - id: profiles-and-layouts
+    title: Profils et dispositions
+    text: Nommez la commande, le répertoire et les couleurs d'un panneau, et ouvrez toute une organisation d'onglets et de panneaux en un clic.
+    page: profiles-and-layouts.md
+  - id: tmux
+    title: Sessions tmux
+    text: Lancez tmux -CC et les fenêtres et panneaux de la session deviennent des onglets et des panneaux de Graphene.
+    page: tmux.md
+  - id: remote-control
+    title: Pilotage à distance
+    text: Ouvrez des onglets, divisez des panneaux, saisissez du texte et lisez leur sortie depuis la ligne de commande ou un script.
+    page: remote-control.md
+  - id: assistant
+    title: Un assistant IA, si vous en voulez un
+    text: Désactivé par défaut. Interrogez le modèle de votre choix sur vos commandes ; ce qui part vers un fournisseur distant est prévisualisé, secrets masqués.
+    page: assistant.md

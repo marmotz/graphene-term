@@ -5799,3 +5799,10 @@ fn the_shortcuts_list_shows_the_mac_symbols() {
     assert_eq!(count(&texts, "\u{2318}T"), 1, "{texts:?}");
     assert!(count(&texts, "Cmd+T") == 0);
 }
+
+/// `scripts/screenshots.mjs` captures the theme choices by opening the settings of a new
+/// window, without looking for a translated text.
+#[test]
+fn a_new_view_shows_the_theme_section() {
+    assert_eq!(View::default().section, SettingsSection::Theme);
+}

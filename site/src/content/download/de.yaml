@@ -1,0 +1,43 @@
+# Content of the download page. The five files hold the same entries:
+# test/download.test.mjs checks it.
+title: "Herunterladen"
+intro: "Graphene Term läuft unter Linux (x86_64) und macOS (Apple Silicon und Intel)."
+version: "Version"
+releaseNotes: "Versionshinweise"
+download: "Herunterladen"
+proposal:
+  linux: "Für Ihren Linux-Rechner"
+  macos: "Für Ihren Mac"
+macHelp: "Unsicher? Öffnen Sie im Apple-Menü „Über diesen Mac“: Ein Chip namens Apple M bedeutet Apple Silicon, ein Intel-Prozessor bedeutet Intel."
+unsupported: "Für Ihren Prozessor gibt es noch kein Paket."
+buildLink: "Graphene aus dem Quellcode bauen"
+buildPage: "installation.md#aus-dem-quellcode-bauen"
+macLaunch: "Die App ist nicht notarisiert, daher blockiert macOS den ersten Start."
+macLaunchLink: "So öffnen Sie sie"
+macLaunchPage: "installation.md#macos-dmg"
+formats:
+  deb:
+    name: "Debian-Paket"
+    text: "Debian, Ubuntu und deren Ableger."
+  rpm:
+    name: "RPM-Paket"
+    text: "Fedora, openSUSE, RHEL und deren Ableger."
+  appimage:
+    name: "AppImage"
+    text: "Jedes Linux: eine einzige Datei, die ohne Installation läuft."
+  tarball:
+    name: "Linux-Archiv"
+    text: "Jedes Linux: das Programm und sein Menüeintrag."
+  dmg:
+    name: "Disk-Image"
+    text: "Ziehen Sie Graphene in den Ordner „Programme“."
+  macosTarball:
+    name: "Kommandozeilen-Archiv"
+    text: "Nur das Programm, zum Start aus einem Terminal oder Skript."
+checksums:
+  title: "Prüfsummen"
+  text: "Mit SHA256SUMS prüfen Sie, ob ein Download vollständig und unverändert ist."
+fallback:
+  text: "Die Dateien jeder Version liegen auf GitHub."
+  link: "Zur neuesten Version"
+installGuide: "Installationsbefehle und erster Start"

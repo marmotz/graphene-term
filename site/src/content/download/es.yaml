@@ -1,0 +1,43 @@
+# Content of the download page. The five files hold the same entries:
+# test/download.test.mjs checks it.
+title: "Descargar"
+intro: "Graphene Term funciona en Linux (x86_64) y macOS (Apple Silicon e Intel)."
+version: "Versión"
+releaseNotes: "Notas de la versión"
+download: "Descargar"
+proposal:
+  linux: "Para tu ordenador con Linux"
+  macos: "Para tu Mac"
+macHelp: "¿No sabes cuál elegir? Abre el menú Apple y «Acerca de este Mac»: un chip Apple M indica Apple Silicon, un procesador Intel indica Intel."
+unsupported: "Todavía no hay paquete para tu procesador."
+buildLink: "Compila Graphene desde el código fuente"
+buildPage: "installation.md#compilar-desde-el-código-fuente"
+macLaunch: "La aplicación no está certificada por Apple, así que macOS bloquea su primer inicio."
+macLaunchLink: "Cómo abrirla"
+macLaunchPage: "installation.md#macos-dmg"
+formats:
+  deb:
+    name: "Paquete Debian"
+    text: "Debian, Ubuntu y sus derivadas."
+  rpm:
+    name: "Paquete RPM"
+    text: "Fedora, openSUSE, RHEL y sus derivadas."
+  appimage:
+    name: "AppImage"
+    text: "Cualquier Linux: un solo archivo que se ejecuta sin instalación."
+  tarball:
+    name: "Archivo para Linux"
+    text: "Cualquier Linux: el programa y su entrada de menú."
+  dmg:
+    name: "Imagen de disco"
+    text: "Arrastra Graphene a Aplicaciones."
+  macosTarball:
+    name: "Archivo de línea de comandos"
+    text: "Solo el programa, para ejecutarlo desde un terminal o un script."
+checksums:
+  title: "Sumas de comprobación"
+  text: "SHA256SUMS permite comprobar que una descarga está completa y sin alteraciones."
+fallback:
+  text: "Los archivos de cada versión están en GitHub."
+  link: "Ir a la última versión"
+installGuide: "Comandos de instalación y primer inicio"

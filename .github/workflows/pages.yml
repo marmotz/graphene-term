@@ -1,0 +1,90 @@
+name: Pages
+
+# Publishes the site on GitHub Pages (graphene.marmotz.dev): called by release.yml after
+# each release, or launched by hand. It always publishes the latest release, so that the
+# guide and the download page describe the same version: a fix of the site waits for the
+# next release.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+# Deployments never overlap, and one that started is not cancelled.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Find the latest release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Nothing is checked out yet.
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "The latest release is not a vX.Y.Z tag: $tag." >&2
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.release.outputs.tag }}
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install
+        working-directory: site
+        run: npm ci
+
+      # Fails when the release has no file: the download page would list nothing.
+      - name: List the files of the release
+        working-directory: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: npm run release-data -- "$TAG"
+
+      - name: Build
+        working-directory: site
+        run: npm run build
+
+      # The apt and dnf repositories share the site: a deployment replaces all of it.
+      - name: Add the package repositories
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ -f scripts/build-repos.sh ]]; then
+            bash scripts/build-repos.sh
+            cp -R dist/pages/. site/dist/
+          fi
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

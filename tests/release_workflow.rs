@@ -1,5 +1,5 @@
-//! Checks invariants of `.github/workflows/release.yml` and `aur.yml` that are easy to
-//! regress.
+//! Checks invariants of `.github/workflows/release.yml`, `aur.yml` and `pages.yml` that
+//! are easy to regress.
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -21,6 +21,14 @@ fn aur_workflow() -> String {
     fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/.github/workflows/aur.yml"
+    ))
+    .unwrap()
+}
+
+fn pages_workflow() -> String {
+    fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/.github/workflows/pages.yml"
     ))
     .unwrap()
 }
@@ -180,4 +188,79 @@ fn every_release_file_is_attested_before_the_release_is_published() {
     assert!(checksums < attest && attest < release);
     assert_eq!(position("subject-path: dist/*"), Some(attest + 2));
     assert!(!workflow.contains("continue-on-error"));
+}
+
+#[test]
+fn the_site_is_deployed_after_the_release() {
+    let workflow = workflow();
+    let pages = job_lines(&workflow, "pages");
+    assert!(
+        pages.contains(&"needs: [publish]"),
+        "the site lists the files of the published release: {pages:?}"
+    );
+    assert!(pages.contains(&"uses: ./.github/workflows/pages.yml"));
+    // A called workflow has no more rights than its caller gives it.
+    for permission in ["contents: read", "pages: write", "id-token: write"] {
+        assert!(pages.contains(&permission), "pages needs {permission}");
+    }
+}
+
+#[test]
+fn the_site_can_be_called_and_launched_by_hand() {
+    let workflow = pages_workflow();
+    let triggers: Vec<&str> = workflow
+        .lines()
+        .skip_while(|line| *line != "on:")
+        .skip(1)
+        .take_while(|line| !line.is_empty())
+        .map(str::trim)
+        .collect();
+    assert_eq!(triggers, ["workflow_call:", "workflow_dispatch:"]);
+}
+
+#[test]
+fn the_site_is_built_from_the_latest_release() {
+    let workflow = pages_workflow();
+    let build = job_lines(&workflow, "build");
+    let position = |expected: &str| {
+        build
+            .iter()
+            .position(|line| *line == expected)
+            .unwrap_or_else(|| panic!("build must have `{expected}`: {build:?}"))
+    };
+    let find = position("tag=$(gh release view --json tagName --jq .tagName)");
+    let checkout = position("ref: refs/tags/${{ steps.release.outputs.tag }}");
+    let data = position("run: npm run release-data -- \"$TAG\"");
+    let site = position("run: npm run build");
+    let repositories = position("cp -R dist/pages/. site/dist/");
+    let upload = position("path: site/dist");
+    assert!(find < checkout && checkout < data && data < site);
+    // After the build, which empties site/dist, and before the upload.
+    assert!(site < repositories && repositories < upload);
+    position("if [[ -f scripts/build-repos.sh ]]; then");
+    assert!(!workflow.contains("continue-on-error"));
+}
+
+#[test]
+fn only_the_deployment_can_write_to_pages() {
+    let workflow = pages_workflow();
+    let build = job_lines(&workflow, "build");
+    assert!(
+        !build.iter().any(|line| line.ends_with(": write")),
+        "{build:?}"
+    );
+    let deploy = job_lines(&workflow, "deploy");
+    for expected in [
+        "needs: build",
+        "pages: write",
+        "id-token: write",
+        "name: github-pages",
+    ] {
+        assert!(deploy.contains(&expected), "deploy needs `{expected}`");
+    }
+    assert!(
+        deploy
+            .iter()
+            .any(|line| line.starts_with("uses: actions/deploy-pages@"))
+    );
 }

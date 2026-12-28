@@ -1,0 +1,11 @@
+---
+import { LANGS } from '../../../scripts/sync-docs.mjs';
+import Download from '../../components/Download.astro';
+
+export function getStaticPaths() {
+  // English is served from the root.
+  return LANGS.filter((lang) => lang !== 'en').map((lang) => ({ params: { lang } }));
+}
+---
+
+<Download lang={Astro.params.lang!} />

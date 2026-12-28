@@ -6,7 +6,9 @@ The repository pins the toolchain in `rust-toolchain.toml` (`stable`). This is n
 on machines where rustup has no default toolchain. Edition: 2024.
 
 Node.js 22 or later is only needed to run `scripts/changeset.mjs` (see
-[Changesets](#changesets)), never to build Graphene. Its tests are skipped without it.
+[Changesets](#changesets)), `scripts/screenshots.mjs` and `scripts/release.mjs`, never to
+build Graphene. Their tests are skipped without it.
+The [site](#site) needs Node.js 22.23.4 or later.
 
 ## Commands
 
@@ -57,6 +59,77 @@ release: it has its own runtime folder (`$XDG_RUNTIME_DIR/graphene-dev`), so its
 background process, detached windows and quick terminal. The configuration and the saved
 session are shared. Its quick terminal does not start by itself while the one of the
 release runs: use `cargo run -- --quick-toggle`.
+
+## Site
+
+The site of the user guide is an [Astro Starlight](https://starlight.astro.build) project in
+`site/`, the only npm project of the repository; `cargo build` and `cargo test` do not
+depend on it. It is published on `graphene.marmotz.dev` (see [Deployment](#deployment)).
+
+```bash
+cd site
+npm ci
+npm run dev      # writes the pages of the guide, then serves the site
+npm test         # tests of the scripts
+npm run build    # builds into site/dist, then checks every link and anchor
+```
+
+`docs/<lang>/` stays the only source of the guide. `site/scripts/sync-docs.mjs` writes the
+pages of Starlight from it, ignored by Git: the title comes from the first `#` heading, the
+line of languages is dropped, a link to a page becomes its route, and a link out of the
+guide goes to GitHub at the tag of the version of `Cargo.toml`. The sidebar follows the
+`##` sections of each `README.md`, which must list every page, the same ones in the five
+languages. `npm run dev` does not watch `docs/`: run `npm run sync` after a change.
+
+English is served from the root (`/docs/`), the other languages from `/<lang>/docs/`.
+
+The landing pages (`/` and `/<lang>/`) are the site's own content, in
+`site/src/content/landing/<lang>.yaml`, checked against the schema of
+`site/src/content.config.ts`: a feature with a `screenshot` gets a section with the capture,
+the others a card, and each one links a page of the guide. The five files hold the same
+features in the same order (`npm test`), and the anchors are those of each language. The
+captures follow the theme of the page, and a language which has none shows the English one.
+
+Starlight keeps the language and theme selectors of narrow screens in the menu of the
+sidebar, which the splash pages (landing, download) do not have:
+`site/src/styles/splash.css` shows the two selectors in their header, as icons.
+
+The download pages (`/download/` and `/<lang>/download/`, content in
+`site/src/content/download/<lang>.yaml`) list the files of one release, read at build time
+from `site/src/data/release.json`, ignored by Git. `npm run release-data` writes it from
+the latest release, or `npm run release-data -- vX.Y.Z` from that one, with the
+[GitHub CLI](https://cli.github.com) signed in or `GH_TOKEN` set. Without the file, the
+page links to the releases page of GitHub. `site/src/download.mjs` recognises the files by
+their names, those of `scripts/package.sh` and `scripts/package-macos.sh`, and proposes
+those of the visitor's system; without JavaScript every file is listed, in the same order
+for everybody.
+
+`site/scripts/check-links.mjs` fails the build on a link to a missing page or anchor, so a
+heading renamed in `docs/` must be renamed in the links to it. The CI job `site` runs the
+tests and the build, and Dependabot updates the packages every week.
+
+### Deployment
+
+`.github/workflows/pages.yml` publishes the site on GitHub Pages. The `pages` job of
+`release.yml` calls it after `publish`, and **Actions → Pages → Run workflow** launches it
+by hand (on `develop`), for instance after a failure. Both build the tag of the latest
+release, not the branch: a fix of the guide or of the site is published by the next
+release. Releases up to v0.9.0 have no `site/`: the first deployment is that of the next
+release, and a manual launch before it fails. The `build` job runs `npm ci`, `npm run release-data -- <tag>` then
+`npm run build`; a release without files or a broken link stops it, and the site already
+online stays. When `scripts/build-repos.sh` exists, its `dist/pages/` (the package
+repositories) is added to the site: a deployment replaces all of it, so they are published
+together. The `deploy` job alone may write to Pages, through the `github-pages`
+environment.
+
+To set up, once:
+
+1. DNS: a `CNAME` record of `graphene.marmotz.dev` to `marmotz.github.io`.
+2. **Settings → Pages**: source **GitHub Actions**, custom domain `graphene.marmotz.dev`,
+   then **Enforce HTTPS** once the certificate is issued. No `CNAME` file is needed with
+   this source.
+3. **Settings → Environments → github-pages**: keep `develop` (manual launches) and add a
+   tag rule `v*` (releases).
 
 ## Configuration
 
@@ -145,7 +218,7 @@ in `src/input/keybindings.rs`.
   `config_prune_command.rs`) or the scripts of `scripts/` in a sandbox with stubbed
   external tools (`package_script.rs`, `macos_package_script.rs`,
   `arch_package_script.rs`, `changeset_script.rs`), and check invariants of the release
-  workflow (`release_workflow.rs`), the pinning of the actions in every workflow
+  and Pages workflows (`release_workflow.rs`), the pinning of the actions in every workflow
   (`workflow_actions.rs`) and the policy of the [dependency audit](#dependency-audit)
   (`dependency_audit.rs`). `test_layout.rs` checks where the unit tests are written.
 
@@ -266,32 +339,51 @@ sleep 2; import -window $W shot.png
 Things worth checking after rendering changes: htop bottom bar (background/text
 alignment), wide characters, box drawing, colors, cursor in vim.
 
-## README screenshots
+## Screenshots
 
-`scripts/screenshots.mjs` captures `docs/images/screenshot-dark.png` (`graphene-night`)
-and `docs/images/screenshot-light.png` (`graphene-day`) from the real window. It needs
-Linux with an X11 session, `xdotool` and ImageMagick `import`.
+`scripts/screenshots.mjs` captures the images of the site and of the README from the real
+window, into `site/src/assets/screenshots/<language>/<scene>-<dark|light>.png`. They are
+committed. It needs Linux with an X11 session, `xdotool` and ImageMagick `import`.
 
 ```bash
-node scripts/screenshots.mjs                    # writes to docs/images
+node scripts/screenshots.mjs                    # every language, about 3 min after the build
+node scripts/screenshots.mjs --languages en     # English only
 node scripts/screenshots.mjs --out /tmp/shots   # writes elsewhere
 ```
 
-It runs `cargo build --release`, then, for each theme, starts that binary with its own
-temporary `HOME` and XDG folders and no access to the session bus: the instance sees
-neither your configuration, your session nor your background process, and the screen
-shows neither your user name nor your machine name. The demo (layout, project, commands)
-is in the constants at the top of the script. Each instance and its programs are stopped
-and its folders removed, on failure too. Both images are written only when both captures
-succeed.
+| Choice    | Values                                                          |
+|-----------|-----------------------------------------------------------------|
+| Languages | `en`, `fr`, `es`, `de`, `it`; `--languages` must hold `en`      |
+| Themes    | `dark` (`graphene-night`), `light` (`graphene-day`)             |
+| Scenes    | `overview`, `structured` (a JSON tree), `palette`, `settings`   |
+
+The language folders of the output are replaced as a whole: a language left out of
+`--languages` loses its folder, and the site shows the English image instead. The README
+files point to `en/overview-*.png`. Each full capture adds about 4 MB to the Git history.
+
+It runs `cargo build --release` with `GRAPHENE_CHANNEL=stable`, so the settings tab shows
+the version without the stamp of a development build. Then, for each language and theme,
+it starts that binary with its own temporary `HOME` and XDG folders and no access to the
+session bus: the instance sees neither your configuration, your session nor your
+background process, and the screen shows neither your user name nor your machine name.
+The demo (layout, project, commands) is in the constants at the top of the script. No
+scene looks for a translated text: the settings tab of a new window opens on the theme
+section, which is why it is captured last. Each instance and its programs are stopped and
+its folders removed, on failure too. The images are written only when every capture
+succeeds.
 
 Do not touch the keyboard nor the mouse while it runs: what you type would go into the
-captured window, and the script stops when that window loses the focus. Check both
-images by eye before committing them; `tests/screenshots_script.rs` covers the script
-with a fake `cargo`, `graphene`, `xdotool` and `import`.
+captured window, and the script stops when that window loses the focus. A locked screen
+makes it fail too. Check the images by eye before committing them;
+`tests/screenshots_script.rs` covers the script with a fake `cargo`, `graphene`,
+`xdotool` and `import`.
 
-`node scripts/changeset.mjs release` runs this script before its first write (see
-[Releases](#releases)).
+`node scripts/release.mjs` runs this script into a temporary folder before the version
+changes (see [Releases](#releases)). So that the settings tab shows the version being
+released, it sets `GRAPHENE_RELEASE_VERSION=X.Y.Z`, which `build.rs` then embeds instead
+of the version of `Cargo.toml`. `tests/release_script.rs` covers it in a temporary
+repository, with a fake `screenshots.mjs`: never try it on your checkout, it prepares a
+real release.
 
 ## Manual check of input methods
 
@@ -342,10 +434,10 @@ the GitHub release is the English section of the version (see [Releases](#releas
 Pull requests run the test suite and release build on Linux, Apple Silicon macOS and
 Intel macOS. To release:
 
-1. On `develop`, run `node scripts/changeset.mjs release`. It computes the version from the
-   changesets and updates `changelog.toml`, the Markdown changelogs, `Cargo.toml` and
-   `Cargo.lock`. It first captures the [README screenshots](#readme-screenshots): a failed
-   capture changes no file, and `--no-screenshots` releases without them.
+1. Run `node scripts/release.mjs` as [`docs/Release.md`](../Release.md) describes. It
+   computes the version from the changesets, captures the [screenshots](#screenshots),
+   updates `changelog.toml`, the Markdown changelogs, `Cargo.toml` and `Cargo.lock`
+   (`changeset.mjs release`) and replaces the images. A failed capture changes no file.
 2. Review the diff, reword `changelog.toml` if needed (then run
    `node scripts/changeset.mjs render`), and commit it as `Bump to vX.Y.Z`.
 3. Merge `develop` into `main`, then create and push a `vX.Y.Z` tag on that commit.
@@ -363,7 +455,7 @@ The release description is the English section of the version in `changelog.toml
 `node scripts/changeset.mjs notes X.Y.Z`.
 
 Once the release is published, the `aur` job publishes the AUR package of that version
-(see [AUR](#aur)).
+(see [AUR](#aur)), and the `pages` job the [site](#deployment).
 
 Assets:
 

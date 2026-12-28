@@ -48,7 +48,9 @@ sur une page ou une ancre absente.
 
 Contenu propre au site, court : `site/src/content/landing/<lang>.yaml` (accroche, liste
 des fonctionnalités avec titre, texte, capture, page de doc), validé par un schéma. Un
-test Node vérifie que les 5 fichiers ont les mêmes entrées.
+test Node vérifie que les 5 fichiers ont les mêmes entrées. La capture `overview` ouvre
+la page ; une fonctionnalité avec capture a sa section, les autres une carte. Les pages
+`/` et `/<lang>/` sont dans `site/src/pages/`, au gabarit `StarlightPage`.
 
 `AGENTS.md`, section « Documentation » : ajouter que tout ajout, modification ou
 suppression d'une fonctionnalité mise en avant met à jour ces 5 fichiers, avec la même
@@ -79,8 +81,9 @@ langue et thème :
 1. `overview` : le scénario actuel, puis capture ;
 2. `structured` : `cat forecast.json`, puis `Ctrl+Shift+J` ;
 3. `palette` : `Ctrl+Shift+P`, capture, `Échap` ;
-4. `settings` : `Ctrl+,`, section des thèmes (en dernier). La façon d'atteindre la
-   section sans dépendre du texte traduit est à valider à l'implémentation.
+4. `settings` : `Ctrl+,` (en dernier). Une fenêtre neuve ouvre les réglages sur la section
+   des thèmes, la première de la liste : aucun texte traduit à chercher (un test Rust
+   garde cette section par défaut).
 
 - Sortie : `site/src/assets/screenshots/<lang>/<scène>-<dark|light>.png`, commitée.
   Astro optimise les images au build.
@@ -88,25 +91,33 @@ langue et thème :
   `en/overview-*.png` (une seule source).
 - `--languages en` sert de repli si la capture est trop longue. Le dossier de sortie est
   remplacé en entier, et le site affiche l'image anglaise quand celle d'une langue
-  manque.
-- Coût dans l'historique Git : environ 2 Mo par release (40 images d'environ 50 Ko, la
-  taille actuelle). Accepté, contre une branche dédiée.
+  manque. La liste doit contenir `en`.
+- Le binaire est construit avec `GRAPHENE_CHANNEL=stable`, pour que la version affichée
+  dans les réglages n'ait pas le suffixe `-dev`.
+- Mesure du 2026-12-28 : 158 s de capture pour les 40 images (compilation en plus), 32 s
+  pour l'anglais seul. Les 5 langues sont gardées.
+- Coût dans l'historique Git : environ 4 Mo par release (40 images, de 50 à 180 Ko).
+  Accepté, contre une branche dédiée.
 
 ## 6. `scripts/release.mjs`
 
 Il s'arrête **avant le commit** : commit, merge, tag, push et lancement du workflow
 restent manuels ([Release.md](../../../docs/Release.md)).
 
-1. Vérifie que l'arbre de travail est propre et les prérequis de capture.
-2. Capture dans un dossier temporaire.
-3. Lance `changeset.mjs release` (version, changelogs, `Cargo.toml`, `Cargo.lock`).
-4. Installe les captures, puis affiche les commandes restantes.
+1. Vérifie que l'arbre de travail est propre, puis calcule la version avec
+   `changeset.mjs release --dry-run`, ce qui signale avant la capture ce qui ferait échouer
+   la release.
+2. Capture dans un dossier temporaire (`screenshots.mjs` vérifie ses prérequis avant de
+   compiler). `GRAPHENE_RELEASE_VERSION=X.Y.Z`, lu par `build.rs`, fait afficher la
+   version à venir dans les réglages sans modifier de fichier suivi.
+3. Lance `changeset.mjs release --as X.Y.Z` (changelogs, `Cargo.toml`, `Cargo.lock`).
+4. Installe les captures (les dossiers des 5 langues sont remplacés), puis affiche les
+   commandes restantes.
 
-Un échec avant l'étape 3 ne change aucun fichier. Options transmises : `--as`,
-`--dry-run`, `--no-screenshots`, `--languages`.
+Un échec avant l'étape 3 ne change aucun fichier. Options : `--as`, `--dry-run` (sans
+vérification de l'arbre ni capture), `--no-screenshots`, `--languages`.
 
-`changeset.mjs release` perd la capture (`captureScreenshots`, lignes 851 à 861 et 914 à
-917) et son option : il ne fait plus que la version et les changelogs.
+`changeset.mjs release` ne fait plus que la version et les changelogs.
 
 ## 7. CI et déploiement
 

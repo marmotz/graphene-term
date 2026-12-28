@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.astro/
+
+# Written by scripts/sync-docs.mjs from docs/<lang>/ and packaging/.
+src/content/docs/docs/
+src/content/docs/*/docs/
+src/generated/
+public/favicon.svg
+
+# Written by scripts/release-data.mjs from a GitHub release.
+src/data/release.json

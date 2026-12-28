@@ -216,3 +216,11 @@ jobs:
       tag: ${{ needs.guard.outputs.release_tag }}
     secrets:
       AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+
+  pages:
+    needs: [publish]
+    uses: ./.github/workflows/pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

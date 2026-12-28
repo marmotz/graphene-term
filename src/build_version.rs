@@ -21,6 +21,23 @@ impl BuildChannel {
     }
 }
 
+/// The package version to embed: `GRAPHENE_RELEASE_VERSION` (`X.Y.Z`) when set, so that
+/// the screenshots of a release show its version before `Cargo.toml` holds it.
+pub fn package_version<'a>(manifest: &'a str, release: Option<&'a str>) -> Result<&'a str, String> {
+    let Some(release) = release.filter(|value| !value.is_empty()) else {
+        return Ok(manifest);
+    };
+    let parts: Vec<&str> = release.split('.').collect();
+    let is_number = |part: &&str| part.parse::<u64>().is_ok_and(|n| n.to_string() == **part);
+    if parts.len() == 3 && parts.iter().all(is_number) {
+        Ok(release)
+    } else {
+        Err(format!(
+            "invalid GRAPHENE_RELEASE_VERSION {release:?}: expected X.Y.Z"
+        ))
+    }
+}
+
 /// Converts a number of days since 1970-01-01 to a proleptic Gregorian
 /// `(year, month, day)` (Howard Hinnant's `civil_from_days`).
 pub fn days_to_civil(days: i64) -> (i64, u32, u32) {

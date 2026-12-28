@@ -1278,8 +1278,9 @@ in 0.x, a minor version for `breaking`, `removed` and `feature`, a patch for the
 No existing tool does this for a single crate: changesets (npm) has fixed Major / Minor /
 Patch sections and only knows `package.json`, Knope gives a patch version to a feature in
 0.x, and Sampo orders the sections by appearance and leaves the version level to the
-author. `scripts/changeset.mjs` only uses the Node.js standard library, so the repository
-has no `package.json`, lockfile or `node_modules`.
+author. `scripts/changeset.mjs` only uses the Node.js standard library: it needs no
+`package.json`, lockfile or `node_modules` (the only ones are those of the
+[site](#site-of-the-user-guide-astro-starlight)).
 
 The version of `Cargo.lock` is replaced in the text rather than with `cargo update
 --workspace`: it is a single line, and `--locked` in CI already rejects a lockfile that
@@ -1525,6 +1526,20 @@ What depends on the model is keyed by that choice: whether the content leaves th
 (Ollama serves local and remote models) and the history shown before a sending, since the
 new model never received it. Which model reads images is declared by the user: compatible
 servers do not announce it reliably.
+
+### Site of the user guide: Astro Starlight
+
+The site is built by Astro Starlight in `site/`, an npm project the Rust build does not
+depend on. Starlight gives the language selector, the light, dark and automatic themes, the
+navigation and the search. A generator written in Rust (themes, translations and search to
+write) and Zola were rejected. Its pages are copies generated from `docs/<lang>/` at each
+build, never committed: the application embeds the same files, which keep no front matter
+and links between files.
+
+It is deployed to GitHub Pages by `pages.yml`, always from the tag of the latest release,
+manual launches included: the guide, the captures and the download page then describe the
+same version, the one users can install. The price is that a fix of the site waits for a
+release. Deploying `develop` would document features nobody has yet.
 
 ## Mac shortcut symbols: a font embedded on macOS
 

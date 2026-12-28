@@ -3,11 +3,11 @@
 A modern, GPU-accelerated terminal emulator for Linux and macOS, written in Rust, with
 command blocks, a mouse-friendly prompt, tabs and split panes.
 
-[Français](README.fr.md)
+[Website](https://graphene.marmotz.dev) · [Français](README.fr.md)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png">
-  <img alt="Graphene Term" src="docs/images/screenshot-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="site/src/assets/screenshots/en/overview-dark.png">
+  <img alt="Graphene Term" src="site/src/assets/screenshots/en/overview-light.png">
 </picture>
 
 - [Features](#features)

@@ -61,3 +61,21 @@ fn channel_parse() {
     );
     assert!(BuildChannel::parse(Some("beta")).is_err());
 }
+
+#[test]
+fn package_version_is_the_one_of_the_manifest_by_default() {
+    assert_eq!(package_version("0.5.0", None), Ok("0.5.0"));
+    assert_eq!(package_version("0.5.0", Some("")), Ok("0.5.0"));
+}
+
+#[test]
+fn package_version_takes_the_one_being_released() {
+    assert_eq!(package_version("0.5.0", Some("0.6.0")), Ok("0.6.0"));
+    assert_eq!(package_version("0.5.0", Some("10.0.12")), Ok("10.0.12"));
+    for invalid in ["0.6", "0.6.0.1", "v0.6.0", "0.06.0", "0.+6.0", "0.6.0-rc1"] {
+        assert!(
+            package_version("0.5.0", Some(invalid)).is_err(),
+            "{invalid}"
+        );
+    }
+}

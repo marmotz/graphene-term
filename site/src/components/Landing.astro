@@ -1,0 +1,239 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getEntry } from 'astro:content';
+import { downloadLink, guideLink } from '../landing.mjs';
+import FeatureIcon from './FeatureIcon.astro';
+import Screenshot from './Screenshot.astro';
+import '../styles/marketing.css';
+
+interface Props {
+  lang: string;
+}
+
+const { lang } = Astro.props;
+const entry = await getEntry('landing', lang);
+if (!entry) throw new Error(`no landing content for ${lang}`);
+const { data } = entry;
+const highlights = data.features.filter((feature) => feature.screenshot !== undefined);
+const cards = data.features.filter((feature) => feature.screenshot === undefined);
+const repository = 'https://github.com/marmotz/graphene-term';
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Graphene Term',
+    description: data.tagline,
+    // Without it, the title of the site is written twice.
+    head: [{ tag: 'title', content: 'Graphene Term' }],
+    template: 'splash',
+  }}
+>
+  <div class="landing marketing not-content">
+    <header class="hero">
+      <p class="pill">{data.note}</p>
+      <h1>{data.headline} <span>{data.headlineAccent}</span></h1>
+      <p class="lead">{data.tagline}</p>
+      <div class="actions">
+        <a class="button primary" href={downloadLink(lang)}>{data.download} <span>↓</span></a>
+        <a class="button" href={guideLink(lang, 'README.md')}>{data.guide} <span>→</span></a>
+      </div>
+      <div class="showcase">
+        <Screenshot
+          lang={lang}
+          scene="overview"
+          alt={data.heroAlt}
+          sizes="(min-width: 72rem) 68rem, 95vw"
+          eager
+        />
+      </div>
+    </header>
+
+    {
+      highlights.map((feature) => (
+        <section class="highlight">
+          <div class="words">
+            <FeatureIcon id={feature.id} />
+            <h2>{feature.title}</h2>
+            <p>{feature.text}</p>
+            <a href={guideLink(lang, feature.page)} aria-label={`${data.learnMore}: ${feature.title}`}>
+              {data.learnMore} →
+            </a>
+          </div>
+          <Screenshot
+            lang={lang}
+            scene={feature.screenshot!.scene}
+            alt={feature.screenshot!.alt}
+            sizes="(min-width: 72rem) 42rem, (min-width: 50rem) 60vw, 95vw"
+          />
+        </section>
+      ))
+    }
+
+    <section>
+      <h2 class="more">{data.more}</h2>
+      <ul class="cards">
+        {
+          cards.map((feature) => (
+            <li>
+              <FeatureIcon id={feature.id} />
+              <h3>
+                <a href={guideLink(lang, feature.page)}>{feature.title}</a>
+              </h3>
+              <p>{feature.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="closing">
+      <h2>{data.ctaTitle}</h2>
+      <p>{data.ctaText}</p>
+      <div class="actions">
+        <a class="button primary" href={downloadLink(lang)}>{data.download} <span>↓</span></a>
+        <a class="button" href={repository}>{data.source} <span>↗</span></a>
+      </div>
+    </section>
+  </div>
+</StarlightPage>
+
+<style>
+  .landing {
+    --glow: var(--brand);
+    display: flex;
+    flex-direction: column;
+    gap: 7rem;
+    padding-bottom: 2rem;
+  }
+  .showcase {
+    width: 100%;
+    margin-top: 2rem;
+    text-align: start;
+  }
+  /* The lower half of the overview is empty: leave it out. */
+  .showcase :global(img) {
+    aspect-ratio: 1200 / 500;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .highlight {
+    display: grid;
+    gap: 2rem;
+    align-items: center;
+  }
+  .words {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  h2 {
+    font-size: clamp(1.75rem, 3.5vw, 2.25rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .words a {
+    color: var(--brand);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .words a:hover {
+    text-decoration: underline;
+  }
+  @media (min-width: 50rem) {
+    .highlight {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      gap: 3.5rem;
+    }
+    /* Every other capture on the left. */
+    .highlight:nth-of-type(even) {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      --glow: var(--brand-2);
+    }
+    .highlight:nth-of-type(even) .words {
+      order: 1;
+    }
+  }
+
+  .more {
+    margin-bottom: 2.5rem;
+    text-align: center;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: 1.25rem;
+    padding: 0;
+    list-style: none;
+  }
+  .cards li {
+    position: relative;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    background: linear-gradient(160deg, var(--sl-color-gray-6), transparent 70%);
+    transition:
+      translate 0.2s,
+      border-color 0.2s,
+      box-shadow 0.2s;
+  }
+  .cards li:hover,
+  .cards li:focus-within {
+    translate: 0 -4px;
+    border-color: var(--brand);
+    box-shadow: 0 18px 40px -24px var(--brand);
+  }
+  h3 {
+    margin-block: 1rem 0.5rem;
+    font-size: var(--sl-text-lg);
+  }
+  h3 a {
+    color: var(--sl-color-white);
+    text-decoration: none;
+  }
+  /* The whole card leads to the page. */
+  h3 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .closing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 1.5rem;
+    padding: 3.5rem 1.5rem;
+    background:
+      radial-gradient(30rem 16rem at 15% 0%, color-mix(in srgb, var(--brand) 22%, transparent), transparent 70%),
+      radial-gradient(30rem 16rem at 85% 100%, color-mix(in srgb, var(--brand-2) 26%, transparent), transparent 70%);
+    text-align: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cards li {
+      transition: none;
+    }
+  }
+  /* The sections rise into view where the browser can tie an animation to the scroll. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .highlight,
+      .cards li,
+      .closing {
+        animation: rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 60%;
+      }
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(2rem);
+    }
+  }
+</style>
