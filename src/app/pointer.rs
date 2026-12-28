@@ -596,6 +596,10 @@ impl Session {
     pub(super) fn cursor_moved(
         &mut self,
         position: PhysicalPosition<f64>,
+        #[cfg_attr(
+            not(target_os = "linux"),
+            expect(unused_variables, reason = "only X11 hands a dragged tab over")
+        )]
         event_loop: &ActiveEventLoop,
     ) {
         self.mouse_position = position;
@@ -620,11 +624,15 @@ impl Session {
             self.pane_drag_moved();
             return;
         }
-        if let Some(Drag::Tab { index, .. }) = self.drag {
-            #[cfg(target_os = "linux")]
-            if self.hand_drag_to_window_manager(index, event_loop) {
-                self.update_pointer();
-            }
+        #[cfg(target_os = "linux")]
+        if let Some(Drag::Tab { index, .. }) = self.drag
+            && self.hand_drag_to_window_manager(index, event_loop)
+        {
+            self.update_pointer();
+            self.window.request_redraw();
+            return;
+        }
+        if matches!(self.drag, Some(Drag::Tab { .. })) {
             self.window.request_redraw();
             return;
         }

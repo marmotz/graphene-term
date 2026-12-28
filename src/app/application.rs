@@ -201,7 +201,6 @@ pub(super) fn earliest(a: Option<Instant>, b: Option<Instant>) -> Option<Instant
 
 pub struct App {
     /// Size of the window of a dragged tab, which the cursor takes once shown.
-    #[cfg_attr(not(target_os = "linux"), expect(dead_code, reason = "X11 only"))]
     follow_pointer: Option<(u32, u32)>,
     /// Target of the Quit entry of the application menu, which holds it weakly.
     #[cfg(target_os = "macos")]

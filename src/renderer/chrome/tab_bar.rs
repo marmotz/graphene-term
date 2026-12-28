@@ -415,12 +415,16 @@ impl TabBarLayout {
     }
 
     /// Rank a tab dropped at `along` the bar takes, see [`insertion_rank`].
+    // Used where a tab can be dropped on another window: X11.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     pub fn insertion_index(&self, along: f32) -> usize {
         insertion_rank(along, self.start(), self.step(), self.tabs.len())
     }
 
     /// Where the first tab starts along the bar, the size of a tab there, and whether
     /// the bar is vertical.
+    // Used where a tab can be dropped on another window: X11.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     pub fn slots(&self) -> (f32, f32, bool) {
         (self.start(), self.step(), self.vertical)
     }
@@ -461,6 +465,8 @@ impl TabBarLayout {
 
 /// Rank a tab dropped at `along` takes among `count` tabs of size `step` from `start`:
 /// between the two tabs it falls between, the half of a tab deciding the side.
+// Used where a tab can be dropped on another window: X11.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn insertion_rank(along: f32, start: f32, step: f32, count: usize) -> usize {
     if step <= 0.0 {
         return count;
