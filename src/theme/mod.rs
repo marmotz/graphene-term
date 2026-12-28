@@ -17,7 +17,7 @@ use alacritty_terminal::vte::ansi::Rgb;
 use toml::Spanned;
 use toml::de::{DeTable, DeValue};
 
-use crate::config::{CONFIG_FILE, ConfigError, ConfigErrorKind, key_path};
+use crate::config::{CONFIG_FILE, ConfigError, ConfigErrorKind, key_path, parse_root};
 use crate::i18n::{ConfigMsg, ValueError};
 use crate::renderer::frame::blend;
 use crate::theme::palette::{Palette, build_indexed};
@@ -533,15 +533,10 @@ pub fn parse(text: &str, base: &Palette, file: &Path) -> (Palette, Vec<ConfigErr
         file,
         errors: Vec::new(),
     };
-    let root = match DeTable::parse(text) {
-        Ok(root) => root.into_inner(),
-        Err(error) => {
-            reader.error(
-                error.span(),
-                None,
-                ConfigErrorKind::Syntax,
-                ConfigMsg::Syntax(error.message().trim_end().to_owned()),
-            );
+    let root = match parse_root(text) {
+        Ok(root) => root,
+        Err((span, detail)) => {
+            reader.error(span, None, ConfigErrorKind::Syntax, detail);
             return (base.clone(), reader.errors);
         }
     };

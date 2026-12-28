@@ -24,6 +24,17 @@ use crate::i18n::{ConfigMsg, HintPatternError, OpenRuleError, ValueError};
 use crate::input::keybindings;
 use crate::input::keybindings::ModeTables;
 
+/// The root table of a TOML text, else where the syntax error is and what it says: the
+/// caller reports it and picks what to keep instead.
+pub(crate) fn parse_root(text: &str) -> Result<DeTable<'_>, (Option<Range<usize>>, ConfigMsg)> {
+    DeTable::parse(text)
+        .map(Spanned::into_inner)
+        .map_err(|error| {
+            let detail = ConfigMsg::Syntax(error.message().trim_end().to_owned());
+            (error.span(), detail)
+        })
+}
+
 pub(super) struct Reader<'a> {
     pub(super) text: &'a str,
     pub(super) file: &'a Path,
@@ -1070,3 +1081,5 @@ pub(super) fn non_empty(name: String) -> Checked<String> {
 
 #[cfg(test)]
 mod rule_tests;
+#[cfg(test)]
+mod tests;

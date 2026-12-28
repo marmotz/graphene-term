@@ -4,10 +4,10 @@
 use std::path::Path;
 
 use toml::Spanned;
-use toml::de::{DeTable, DeValue};
+use toml::de::DeValue;
 
 use super::error::{ConfigError, ConfigErrorKind, key_path};
-use super::reader::Reader;
+use super::reader::{Reader, parse_root};
 use crate::i18n::{ConfigMsg, TriggerError};
 use crate::search::{self, Query};
 use crate::timeline::triggers::{HighlightMode, TriggerColor, TriggerPreset};
@@ -97,15 +97,10 @@ pub(super) fn parse(
         errors: Vec::new(),
         unknown_keys: Vec::new(),
     };
-    let root = match DeTable::parse(text) {
-        Ok(root) => root.into_inner(),
-        Err(error) => {
-            reader.error(
-                error.span(),
-                None,
-                ConfigErrorKind::Syntax,
-                ConfigMsg::Syntax(error.message().trim_end().to_owned()),
-            );
+    let root = match parse_root(text) {
+        Ok(root) => root,
+        Err((span, detail)) => {
+            reader.error(span, None, ConfigErrorKind::Syntax, detail);
             return (previous.to_vec(), reader.errors);
         }
     };

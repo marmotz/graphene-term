@@ -11,7 +11,7 @@ use uuid::Uuid;
 
 use super::error::{ConfigError, ConfigErrorKind, key_path};
 use super::profiles::{expand_home, invalid, read_env, string};
-use super::reader::Reader;
+use super::reader::{Reader, parse_root};
 use crate::i18n::{ConfigMsg, ValueError};
 use crate::state::session::{NodeSnapshot, TabSnapshot};
 use crate::workspace::tree::Axis;
@@ -323,21 +323,18 @@ pub fn parse(text: &str, file: &Path, home: Option<&Path>) -> (LayoutFile, Vec<C
         home,
     };
     let mut layout = LayoutFile::default();
-    match DeTable::parse(text) {
+    match parse_root(text) {
         Ok(root) => {
-            for (key, value) in root.get_ref().iter() {
+            for (key, value) in root.iter() {
                 match key.get_ref().as_ref() {
                     "tab" => parser.tabs(value, &mut layout.tabs),
                     name => parser.unknown(None, name, key.span(), value),
                 }
             }
         }
-        Err(error) => parser.reader.error(
-            error.span(),
-            None,
-            ConfigErrorKind::Syntax,
-            ConfigMsg::Syntax(error.message().trim_end().to_owned()),
-        ),
+        Err((span, detail)) => parser
+            .reader
+            .error(span, None, ConfigErrorKind::Syntax, detail),
     }
     // Keys are visited in alphabetical order: report errors in file order.
     let mut errors = parser.reader.errors;

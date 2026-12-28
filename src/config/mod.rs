@@ -6,7 +6,7 @@ use std::path::Path;
 
 use alacritty_terminal::term::{Config as TermConfig, Osc52};
 use alacritty_terminal::vte::ansi::CursorStyle;
-use toml::de::{DeTable, DeValue};
+use toml::de::DeValue;
 
 use crate::i18n::ConfigMsg;
 
@@ -37,7 +37,7 @@ pub use self::paths::{
     runtime_dir_refusal, state_dir,
 };
 use self::reader::{Checked, Reader};
-pub(crate) use self::reader::{UnknownConfigKey, check_hint_pattern};
+pub(crate) use self::reader::{UnknownConfigKey, check_hint_pattern, parse_root};
 pub use self::ssh::write_ssh_host;
 pub use self::ssh::{SshConfig, SshMode};
 pub use self::triggers::TriggerConfig;
@@ -248,15 +248,10 @@ impl Config {
             errors: Vec::new(),
             unknown_keys: Vec::new(),
         };
-        let root = match DeTable::parse(text) {
-            Ok(root) => root.into_inner(),
-            Err(error) => {
-                reader.error(
-                    error.span(),
-                    None,
-                    ConfigErrorKind::Syntax,
-                    ConfigMsg::Syntax(error.message().trim_end().to_owned()),
-                );
+        let root = match parse_root(text) {
+            Ok(root) => root,
+            Err((span, detail)) => {
+                reader.error(span, None, ConfigErrorKind::Syntax, detail);
                 return (previous.clone(), reader.errors, reader.unknown_keys);
             }
         };
@@ -327,15 +322,10 @@ impl Config {
             errors: Vec::new(),
             unknown_keys: Vec::new(),
         };
-        let root = match DeTable::parse(text) {
-            Ok(root) => root.into_inner(),
-            Err(error) => {
-                reader.error(
-                    error.span(),
-                    None,
-                    ConfigErrorKind::Syntax,
-                    ConfigMsg::Syntax(error.message().trim_end().to_owned()),
-                );
+        let root = match parse_root(text) {
+            Ok(root) => root,
+            Err((span, detail)) => {
+                reader.error(span, None, ConfigErrorKind::Syntax, detail);
                 return (
                     KeyTables {
                         keybindings: previous.keybindings.clone(),
