@@ -50,6 +50,14 @@ Retrouver une commande, sa sortie, son dossier et son hôte des semaines plus ta
 - Les commandes terminées pendant qu'aucune fenêtre n'est attachée sont enregistrées à la
   réouverture.
 
+## À traiter avec cette feature
+
+- **Historique d'un onglet ou d'un panneau rouvert.** La réouverture
+  ([window-tab-management](../window-tab-management/overview.md)) rend aujourd'hui des shells
+  neufs, sans la sortie précédente. Retour d'essai : sans elle, la réouverture perd beaucoup
+  de son intérêt. À concevoir ici : réafficher cette sortie à la réouverture, et décider ce
+  que cela donne quand l'historique est désactivé (le défaut).
+
 ## Dépend de
 
 [block-header-details](../block-header-details/overview.md) : l'heure de lancement des
