@@ -940,7 +940,12 @@ impl Server {
                     .and_then(|pane| pane.pty.current_dir());
                 self.send(id, &ServerMessage::Cwd { request, path });
             }
-            ClientMessage::Control(request) => self.control(id, request),
+            ClientMessage::Control(request) => {
+                self.control(id, request);
+                // At once: what waits for no window must not be resolved after the next
+                // message, which may attach the window it applies to.
+                self.settle_controls(Instant::now());
+            }
             ClientMessage::CommandDone { request, result } => {
                 self.command_done(id, request, result);
             }
