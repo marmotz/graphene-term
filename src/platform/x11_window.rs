@@ -16,8 +16,9 @@ use wgpu::rwh::{HasWindowHandle, RawWindowHandle};
 use winit::window::Window;
 use x11rb::connection::Connection;
 use x11rb::protocol::xproto::{
-    Atom, AtomEnum, ClientMessageEvent, ConnectionExt, EventMask, InputFocus, KeyButMask, MapState,
-    PropMode, Window as XWindow,
+    Atom, AtomEnum, ClientMessageEvent, ConfigureWindowAux, ConnectionExt, CreateWindowAux,
+    EventMask, InputFocus, KeyButMask, MapState, PropMode, StackMode, Window as XWindow,
+    WindowClass,
 };
 use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
@@ -135,20 +136,52 @@ const TAB_BAR: &[u8] = b"_GRAPHENE_TAB_BAR";
 /// A rectangle as `x`, `y`, `width`, `height`, in physical pixels.
 pub type Area = [i32; 4];
 
+/// The tab bar a window publishes: its area in the window, then along it where the first
+/// tab starts, the size of a tab and their number.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PublishedBar {
+    pub area: Area,
+    pub start: f32,
+    pub step: f32,
+    pub count: usize,
+    pub vertical: bool,
+}
+
+/// The window that takes a tab dropped where the cursor is.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Target {
+    /// Its window on the server.
+    pub id: u64,
+    /// Its top left corner on the screen.
+    pub origin: (i32, i32),
+    pub bar: PublishedBar,
+    /// The cursor, from `origin`.
+    pub cursor: (i32, i32),
+}
+
 /// A window as seen by a drop: its area on the screen and, when it takes tabs, its window on
 /// the server and its tab bar.
-type Seen = (Area, Option<(u64, Area)>);
+type Seen = (Area, Option<(u64, PublishedBar)>);
 
 fn holds([x, y, width, height]: Area, (px, py): (i32, i32)) -> bool {
     px >= x && px < x + width && py >= y && py < y + height
 }
 
-fn tab_bar_value(server: &str, id: u64, [x, y, width, height]: Area) -> String {
-    format!("{server}\n{id}\n{x} {y} {width} {height}")
+fn tab_bar_value(server: &str, id: u64, bar: PublishedBar) -> String {
+    let [x, y, width, height] = bar.area;
+    let PublishedBar {
+        start,
+        step,
+        count,
+        vertical,
+        ..
+    } = bar;
+    let vertical = u8::from(vertical);
+    format!("{server}\n{id}\n{x} {y} {width} {height}\n{start} {step} {count} {vertical}")
 }
 
 /// The window and the tab bar of a [`TAB_BAR`] value, when it is one of `server`.
-fn parse_tab_bar(value: &str, server: &str) -> Option<(u64, Area)> {
+fn parse_tab_bar(value: &str, server: &str) -> Option<(u64, PublishedBar)> {
     let mut lines = value.lines();
     if lines.next()? != server {
         return None;
@@ -156,23 +189,44 @@ fn parse_tab_bar(value: &str, server: &str) -> Option<(u64, Area)> {
     let id = lines.next()?.parse().ok()?;
     let mut numbers = lines.next()?.split(' ').map(str::parse);
     let mut next = || numbers.next()?.ok();
-    Some((id, [next()?, next()?, next()?, next()?]))
+    let area = [next()?, next()?, next()?, next()?];
+    let mut slots = lines.next()?.split(' ');
+    Some((
+        id,
+        PublishedBar {
+            area,
+            start: slots.next()?.parse().ok()?,
+            step: slots.next()?.parse().ok()?,
+            count: slots.next()?.parse().ok()?,
+            vertical: slots.next()? == "1",
+        },
+    ))
 }
 
 /// The window taking a tab dropped at `pointer`: the topmost one there, when the pointer
-/// is over its tab bar. `windows` go from the topmost down, each with its area on the
-/// screen and, when it takes tabs, its window on the server and its tab bar.
-fn drop_target(pointer: (i32, i32), windows: impl Iterator<Item = Seen>) -> Option<u64> {
+/// is over its tab bar. `windows` go from the topmost down.
+fn drop_target(pointer: (i32, i32), windows: impl Iterator<Item = Seen>) -> Option<Target> {
     let (area, takes) = windows
         .into_iter()
         .find(|&(area, _)| holds(area, pointer))?;
-    let (id, [x, y, width, height]) = takes?;
-    holds([area[0] + x, area[1] + y, width, height], pointer).then_some(id)
+    let (id, bar) = takes?;
+    let [x, y, width, height] = bar.area;
+    holds([area[0] + x, area[1] + y, width, height], pointer).then(|| Target {
+        id,
+        origin: (area[0], area[1]),
+        bar,
+        cursor: (pointer.0 - area[0], pointer.1 - area[1]),
+    })
 }
 
 /// Tells the other windows where the tab bar of `window` is, for them to drop tabs on:
 /// `id` is its window on `server`. Does nothing outside X11.
-pub fn publish_tab_bar(window: &Window, server: &str, id: u64, bar: Area) -> anyhow::Result<()> {
+pub fn publish_tab_bar(
+    window: &Window,
+    server: &str,
+    id: u64,
+    bar: PublishedBar,
+) -> anyhow::Result<()> {
     let Some(window) = window_id(window)? else {
         return Ok(());
     };
@@ -195,6 +249,8 @@ pub struct DropWatch {
     root: XWindow,
     own: XWindow,
     server: String,
+    /// The mark showing where the tab goes, once created.
+    mark: Option<XWindow>,
 }
 
 impl DropWatch {
@@ -211,12 +267,13 @@ impl DropWatch {
             root,
             own,
             server,
+            mark: None,
         }))
     }
 
     /// Whether the button is still held, and the window on the server that would take
     /// the tab dropped here.
-    pub fn poll(&self) -> anyhow::Result<(bool, Option<u64>)> {
+    pub fn poll(&self) -> anyhow::Result<(bool, Option<Target>)> {
         let pointer = self.connection.query_pointer(self.root)?.reply()?;
         let held = pointer.mask.contains(KeyButMask::BUTTON1);
         let cursor = (pointer.root_x.into(), pointer.root_y.into());
@@ -278,6 +335,51 @@ impl DropWatch {
         } else {
             self.connection.delete_property(self.own, opacity)?;
         }
+        self.connection.flush()?;
+        Ok(())
+    }
+
+    /// Shows the mark of where the tab goes over `area` of the screen, filled with
+    /// `color` (`0xRRGGBB`), or hides it.
+    pub fn mark(&mut self, area: Option<Area>, color: u32) -> anyhow::Result<()> {
+        let Some([x, y, width, height]) = area else {
+            if let Some(mark) = self.mark {
+                self.connection.unmap_window(mark)?;
+                self.connection.flush()?;
+            }
+            return Ok(());
+        };
+        let mark = match self.mark {
+            Some(mark) => mark,
+            None => {
+                let mark = self.connection.generate_id()?;
+                // Neither decorated nor focused, nor listed with the windows.
+                self.connection.create_window(
+                    x11rb::COPY_DEPTH_FROM_PARENT,
+                    mark,
+                    self.root,
+                    0,
+                    0,
+                    1,
+                    1,
+                    0,
+                    WindowClass::INPUT_OUTPUT,
+                    x11rb::COPY_FROM_PARENT,
+                    &CreateWindowAux::new()
+                        .background_pixel(color)
+                        .override_redirect(1),
+                )?;
+                *self.mark.insert(mark)
+            }
+        };
+        let place = ConfigureWindowAux::new()
+            .x(x)
+            .y(y)
+            .width(width.unsigned_abs())
+            .height(height.unsigned_abs())
+            .stack_mode(StackMode::ABOVE);
+        self.connection.configure_window(mark, &place)?;
+        self.connection.map_window(mark)?;
         self.connection.flush()?;
         Ok(())
     }

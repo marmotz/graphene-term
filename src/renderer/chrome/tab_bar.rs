@@ -414,14 +414,15 @@ impl TabBarLayout {
         (((center - self.start()) / self.step()).floor().max(0.0) as usize).min(last)
     }
 
-    /// Rank a tab dropped at `along` the bar takes: between the two tabs it falls
-    /// between, the half of a tab deciding the side.
+    /// Rank a tab dropped at `along` the bar takes, see [`insertion_rank`].
     pub fn insertion_index(&self, along: f32) -> usize {
-        if self.step() <= 0.0 {
-            return self.tabs.len();
-        }
-        let rank = ((along - self.start()) / self.step()).round().max(0.0);
-        (rank as usize).min(self.tabs.len())
+        insertion_rank(along, self.start(), self.step(), self.tabs.len())
+    }
+
+    /// Where the first tab starts along the bar, the size of a tab there, and whether
+    /// the bar is vertical.
+    pub fn slots(&self) -> (f32, f32, bool) {
+        (self.start(), self.step(), self.vertical)
     }
 
     /// Start a dragged tab follows the mouse with, kept inside the tabs.
@@ -456,6 +457,16 @@ impl TabBarLayout {
         self.tabs = tabs;
         to
     }
+}
+
+/// Rank a tab dropped at `along` takes among `count` tabs of size `step` from `start`:
+/// between the two tabs it falls between, the half of a tab deciding the side.
+pub fn insertion_rank(along: f32, start: f32, step: f32, count: usize) -> usize {
+    if step <= 0.0 {
+        return count;
+    }
+    let rank = ((along - start) / step).round().max(0.0);
+    (rank as usize).min(count)
 }
 
 #[cfg(test)]

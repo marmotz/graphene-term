@@ -6,7 +6,10 @@ use std::time::{Duration, Instant};
 use winit::event_loop::ActiveEventLoop;
 
 use crate::mux::protocol::WindowId as ServerWindowId;
-use crate::platform::x11_window::{Area, DropWatch, cursor_position, publish_tab_bar, window_id};
+use crate::platform::x11_window::{
+    Area, DropWatch, PublishedBar, Target, cursor_position, publish_tab_bar, window_id,
+};
+use crate::renderer::chrome::tab_bar::insertion_rank;
 
 use super::Session;
 
@@ -14,7 +17,31 @@ use super::Session;
 const POLL: Duration = Duration::from_millis(30);
 
 /// The tab bar last told to the other windows.
-pub(super) type PublishedTabBar = (ServerWindowId, Area);
+pub(super) type PublishedTabBar = (ServerWindowId, PublishedBar);
+
+/// Thickness of the mark showing where a dropped tab goes, in physical pixels.
+const MARK: i32 = 4;
+
+/// The mark of where a tab dropped on `target` goes, on the screen: across its bar,
+/// between the two tabs.
+fn mark_area(
+    Target {
+        origin,
+        bar,
+        cursor,
+        ..
+    }: Target,
+) -> Area {
+    let [x, y, width, height] = bar.area;
+    let along = if bar.vertical { cursor.1 } else { cursor.0 };
+    let rank = insertion_rank(along as f32, bar.start, bar.step, bar.count);
+    let at = (bar.start + rank as f32 * bar.step).round() as i32 - MARK / 2;
+    if bar.vertical {
+        [origin.0 + x, origin.1 + at, width, MARK]
+    } else {
+        [origin.0 + at, origin.1 + y, MARK, height]
+    }
+}
 
 /// What tells one multiplexing server from another: its folder.
 fn server_name() -> Option<String> {
@@ -50,10 +77,18 @@ impl Session {
         let Some(id) = self.host.connection().and_then(|c| c.window()) else {
             return;
         };
-        let rect = self.tab_bar().rect;
+        let layout = self.tab_bar();
+        let rect = layout.rect;
+        let (start, step, vertical) = layout.slots();
         let bar = (
             id,
-            [rect.x, rect.y, rect.width, rect.height].map(|side| side.round() as i32),
+            PublishedBar {
+                area: [rect.x, rect.y, rect.width, rect.height].map(|side| side.round() as i32),
+                start,
+                step,
+                count: layout.tabs.len(),
+                vertical,
+            },
         );
         if self.published_tab_bar == Some(bar) {
             return;
@@ -87,7 +122,9 @@ impl Session {
         now: Instant,
         event_loop: &ActiveEventLoop,
     ) -> Option<Instant> {
-        let watch = self.window_drag.as_ref()?;
+        let accent = self.palette.ui.palette_match;
+        let color = u32::from_be_bytes([0, accent.r, accent.g, accent.b]);
+        let watch = self.window_drag.as_mut()?;
         let (held, target) = watch.poll().unwrap_or_else(|error| {
             log::debug!("cannot follow the dragged window: {error:#}");
             (false, None)
@@ -95,14 +132,20 @@ impl Session {
         if let Err(error) = watch.set_faded(held && target.is_some()) {
             log::debug!("cannot fade the dragged window: {error:#}");
         }
+        if let Err(error) = watch.mark(target.filter(|_| held).map(mark_area), color) {
+            log::debug!("cannot mark where the tab goes: {error:#}");
+        }
         if held {
             return Some(now + POLL);
         }
         self.window_drag = None;
         if let Some(target) = target {
             let index = self.workspace.active_index();
-            self.move_tab_away(index, Some(ServerWindowId(target)), None, event_loop);
+            self.move_tab_away(index, Some(ServerWindowId(target.id)), None, event_loop);
         }
         None
     }
 }
+
+#[cfg(test)]
+mod tests;

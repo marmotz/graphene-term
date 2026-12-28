@@ -80,7 +80,7 @@ Puoi anche trascinare una scheda fuori dalla finestra. Su X11 diventa una finest
 desktop la sposta con il puntatore e la posiziona dove la rilasci, aggancio ai bordi dello schermo
 compreso, e trascinare l'unica scheda di una finestra sposta la finestra. Rilasciala sulla barra delle
 schede di una finestra di Graphene per spostare lì la scheda, tra le schede nel punto di rilascio: quella che ha lasciato per annullare, o
-un'altra. Sopra una barra così la finestra trascinata diventa traslucida. Su Wayland e macOS la scheda
+un'altra. Sopra una barra così la finestra trascinata diventa traslucida. Un segno sulla barra mostra dove andrà. Su Wayland e macOS la scheda
 ottiene una finestra tutta sua quando la rilasci fuori dalla finestra (la barra del titolo conta come
 esterno), e non può essere rilasciata su un'altra: usa **Sposta scheda**.
 

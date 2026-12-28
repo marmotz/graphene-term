@@ -82,7 +82,7 @@ verlässt: Der Desktop bewegt es mit dem Zeiger und setzt es dort ab, wo Sie los
 an den Bildschirmrändern, und zieht man den einzigen Tab eines Fensters, wird das Fenster bewegt.
 Lassen Sie es über der Tableiste eines Graphene-Fensters los, um den Tab dorthin zu verschieben, zwischen die Tabs an der Stelle:
 zurück in das verlassene Fenster, um abzubrechen, oder in ein anderes. Über einer solchen Leiste wird
-das gezogene Fenster durchscheinend. Unter Wayland und macOS bekommt der Tab ein eigenes Fenster,
+das gezogene Fenster durchscheinend. Eine Markierung auf der Leiste zeigt, wohin er kommt. Unter Wayland und macOS bekommt der Tab ein eigenes Fenster,
 wenn Sie ihn außerhalb des Fensters loslassen (die Titelleiste zählt als außerhalb), und kann nicht
 auf ein anderes gezogen werden: Verwenden Sie **Tab verschieben**.
 

@@ -79,7 +79,7 @@ También puedes arrastrar una pestaña fuera de la ventana. En X11, se convierte
 sale: el escritorio la mueve con el puntero y la coloca donde la sueltas, incluido el acoplamiento a
 los bordes de la pantalla, y arrastrar la única pestaña de una ventana mueve la ventana. Suéltala
 sobre la barra de pestañas de una ventana de Graphene para mover allí la pestaña, entre las pestañas donde la sueltas: la que dejó para
-cancelar, u otra. La ventana arrastrada se vuelve translúcida sobre esa barra. En Wayland y macOS, la
+cancelar, u otra. La ventana arrastrada se vuelve translúcida sobre esa barra. Una marca en la barra muestra dónde quedará. En Wayland y macOS, la
 pestaña obtiene su propia ventana cuando la sueltas fuera de la ventana (la barra de título cuenta
 como fuera), y no se puede soltar sobre otra: usa **Mover pestaña**.
 

@@ -73,7 +73,7 @@ You can also drag a tab out of the window. On X11, it becomes a window as soon a
 desktop moves it with the pointer and places it where you drop it, snapping to the screen edges
 included, and dragging the only tab of a window moves the window. Drop it on the tab bar of a
 Graphene window to move the tab there, between the tabs where you drop it: the one it left to cancel, or another one. The dragged window
-turns translucent over such a bar. On Wayland and macOS, the tab gets a window of its own when you
+turns translucent over such a bar. A mark on the bar shows where it will go. On Wayland and macOS, the tab gets a window of its own when you
 release it outside the window (the title bar counts as outside), and cannot be dropped onto another
 one: use **Move tab**.
 
