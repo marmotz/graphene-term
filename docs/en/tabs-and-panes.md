@@ -69,12 +69,13 @@ active tab with their number of tabs. In the command palette, **Move tab to a ne
 and **Move tab to window…**, which lists the windows, act on the active tab. Neither has a
 default shortcut.
 
-You can also drag a tab along the bar and release it outside the window: it gets a window of
-its own. The title bar counts as outside. Releasing it over another window opens a new one too:
-to join an existing window, use **Move tab**.
-On X11, the tab becomes a window as soon as it leaves this one: your desktop moves it with the
-pointer and places it where you drop it, snapping to the screen edges included. Dragging the only
-tab of a window this way moves the window.
+You can also drag a tab out of the window. On X11, it becomes a window as soon as it leaves: your
+desktop moves it with the pointer and places it where you drop it, snapping to the screen edges
+included, and dragging the only tab of a window moves the window. Drop it on the tab bar of a
+Graphene window to move the tab there: the one it left to cancel, or another one. The dragged window
+turns translucent over such a bar. On Wayland and macOS, the tab gets a window of its own when you
+release it outside the window (the title bar counts as outside), and cannot be dropped onto another
+one: use **Move tab**.
 
 The tab keeps its splits, scrollback, command blocks, folds and bookmarks, and the window
 that takes it shows it and comes to the front, where the system allows it. Moving the only
@@ -88,7 +89,7 @@ whose programs do not run in the background. **New window** is left out for a ta
 its window. A window of an older version of Graphene is not listed. If a tab cannot reach
 its destination once it has left, it is kept in a
 [background window](#closing-and-confirmation).
-Releasing such a tab, or a tab alone in its window, outside of it moves nothing.
+Releasing such a tab outside its window moves nothing.
 
 ## Panes
 

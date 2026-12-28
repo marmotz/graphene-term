@@ -76,12 +76,13 @@ tavolozza dei comandi, **Sposta la scheda in una nuova finestra** e **Sposta la 
 finestra…**, che elenca le finestre, agiscono sulla scheda attiva. Nessuna delle due ha una
 scorciatoia predefinita.
 
-Puoi anche trascinare una scheda dalla barra e rilasciarla fuori dalla finestra: ottiene una
-finestra tutta sua. La barra del titolo conta come esterno. Anche rilasciarla sopra un'altra
-finestra ne apre una nuova: per unirla a una finestra esistente, usa **Sposta scheda**.
-Su X11, la scheda diventa una finestra appena esce da questa: il desktop la sposta con il
-puntatore e la posiziona dove la rilasci, aggancio ai bordi dello schermo compreso. Trascinare
-così l'unica scheda di una finestra sposta la finestra.
+Puoi anche trascinare una scheda fuori dalla finestra. Su X11 diventa una finestra appena esce: il
+desktop la sposta con il puntatore e la posiziona dove la rilasci, aggancio ai bordi dello schermo
+compreso, e trascinare l'unica scheda di una finestra sposta la finestra. Rilasciala sulla barra delle
+schede di una finestra di Graphene per spostare lì la scheda: quella che ha lasciato per annullare, o
+un'altra. Sopra una barra così la finestra trascinata diventa traslucida. Su Wayland e macOS la scheda
+ottiene una finestra tutta sua quando la rilasci fuori dalla finestra (la barra del titolo conta come
+esterno), e non può essere rilasciata su un'altra: usa **Sposta scheda**.
 
 La scheda conserva le sue divisioni, la cronologia, i blocchi di comandi, le parti ripiegate e
 i segnalibri, e la finestra che la riceve la mostra e passa in primo piano, dove il sistema lo
@@ -95,8 +96,7 @@ quelle di una finestra i cui programmi non girano in background. **Nuova finestr
 una scheda sola nella sua finestra. Una finestra di una versione precedente di Graphene non
 compare nell'elenco. Se una scheda non può raggiungere la destinazione dopo essere partita, è
 conservata in una [finestra in background](#chiusura-e-conferma).
-Rilasciare fuori dalla finestra una di queste schede, o l'unica scheda di una finestra, non
-sposta nulla.
+Rilasciare una di queste schede fuori dalla sua finestra non sposta nulla.
 
 ## Riquadri
 

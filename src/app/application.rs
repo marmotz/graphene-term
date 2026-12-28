@@ -410,10 +410,11 @@ impl App {
             }
         }
         #[cfg(target_os = "linux")]
-        if self.follow_pointer.is_some()
-            && let Err(error) = crate::platform::x11_window::follow_pointer(&session.window)
-        {
-            log::warn!("cannot hold the new window by the cursor: {error:#}");
+        if self.follow_pointer.is_some() {
+            if let Err(error) = crate::platform::x11_window::follow_pointer(&session.window) {
+                log::warn!("cannot hold the new window by the cursor: {error:#}");
+            }
+            session.watch_window_drag();
         }
         self.run_opening(&mut session, by_ctl)?;
         Ok(session)
@@ -618,6 +619,10 @@ impl App {
             renderer,
             workspace,
             drag: None,
+            #[cfg(target_os = "linux")]
+            window_drag: None,
+            #[cfg(target_os = "linux")]
+            published_tab_bar: None,
             overlay: None,
             palette: self.palette.clone(),
             appearances: Appearances::new(
@@ -1228,6 +1233,8 @@ impl ApplicationHandler<UserEvent> for App {
             let deadline = earliest(deadline, session.hint_tick(now));
             let deadline = earliest(deadline, session.keys_tick(now));
             let deadline = earliest(deadline, session.tmux_tick(now));
+            #[cfg(target_os = "linux")]
+            let deadline = earliest(deadline, session.window_drag_tick(now, event_loop));
             session.flush_panes();
             if !event_loop.exiting() {
                 session.tell_changes(self.mode);

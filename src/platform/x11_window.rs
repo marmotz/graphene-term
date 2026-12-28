@@ -16,9 +16,10 @@ use wgpu::rwh::{HasWindowHandle, RawWindowHandle};
 use winit::window::Window;
 use x11rb::connection::Connection;
 use x11rb::protocol::xproto::{
-    Atom, AtomEnum, ClientMessageEvent, ConnectionExt, EventMask, InputFocus, KeyButMask, PropMode,
-    Window as XWindow,
+    Atom, AtomEnum, ClientMessageEvent, ConnectionExt, EventMask, InputFocus, KeyButMask, MapState,
+    PropMode, Window as XWindow,
 };
+use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
 
 use crate::quick_terminal::{self, PixelRect, Strut};
@@ -125,6 +126,165 @@ pub fn release_pointer(window: &Window) -> anyhow::Result<bool> {
     connection.flush()?;
     window.set_outer_position(origin);
     Ok(true)
+}
+
+/// Property of a window that takes dragged tabs: the server it is attached to, its window
+/// there, and its tab bar as `x y width height` in the window, one per line.
+const TAB_BAR: &[u8] = b"_GRAPHENE_TAB_BAR";
+
+/// A rectangle as `x`, `y`, `width`, `height`, in physical pixels.
+pub type Area = [i32; 4];
+
+/// A window as seen by a drop: its area on the screen and, when it takes tabs, its window on
+/// the server and its tab bar.
+type Seen = (Area, Option<(u64, Area)>);
+
+fn holds([x, y, width, height]: Area, (px, py): (i32, i32)) -> bool {
+    px >= x && px < x + width && py >= y && py < y + height
+}
+
+fn tab_bar_value(server: &str, id: u64, [x, y, width, height]: Area) -> String {
+    format!("{server}\n{id}\n{x} {y} {width} {height}")
+}
+
+/// The window and the tab bar of a [`TAB_BAR`] value, when it is one of `server`.
+fn parse_tab_bar(value: &str, server: &str) -> Option<(u64, Area)> {
+    let mut lines = value.lines();
+    if lines.next()? != server {
+        return None;
+    }
+    let id = lines.next()?.parse().ok()?;
+    let mut numbers = lines.next()?.split(' ').map(str::parse);
+    let mut next = || numbers.next()?.ok();
+    Some((id, [next()?, next()?, next()?, next()?]))
+}
+
+/// The window taking a tab dropped at `pointer`: the topmost one there, when the pointer
+/// is over its tab bar. `windows` go from the topmost down, each with its area on the
+/// screen and, when it takes tabs, its window on the server and its tab bar.
+fn drop_target(pointer: (i32, i32), windows: impl Iterator<Item = Seen>) -> Option<u64> {
+    let (area, takes) = windows
+        .into_iter()
+        .find(|&(area, _)| holds(area, pointer))?;
+    let (id, [x, y, width, height]) = takes?;
+    holds([area[0] + x, area[1] + y, width, height], pointer).then_some(id)
+}
+
+/// Tells the other windows where the tab bar of `window` is, for them to drop tabs on:
+/// `id` is its window on `server`. Does nothing outside X11.
+pub fn publish_tab_bar(window: &Window, server: &str, id: u64, bar: Area) -> anyhow::Result<()> {
+    let Some(window) = window_id(window)? else {
+        return Ok(());
+    };
+    let (connection, _) = x11rb::connect(None)?;
+    let property = connection.intern_atom(false, TAB_BAR)?.reply()?.atom;
+    connection.change_property8(
+        PropMode::REPLACE,
+        window,
+        property,
+        AtomEnum::STRING,
+        tab_bar_value(server, id, bar).as_bytes(),
+    )?;
+    connection.flush()?;
+    Ok(())
+}
+
+/// Watches the window the window manager drags, to know where it is dropped.
+pub struct DropWatch {
+    connection: RustConnection,
+    root: XWindow,
+    own: XWindow,
+    server: String,
+}
+
+impl DropWatch {
+    /// Watches the drag of `window`, attached to `server`. `Ok(None)` means it is not an
+    /// X11 window.
+    pub fn new(window: &Window, server: String) -> anyhow::Result<Option<Self>> {
+        let Some(own) = window_id(window)? else {
+            return Ok(None);
+        };
+        let (connection, screen) = x11rb::connect(None)?;
+        let root = connection.setup().roots[screen].root;
+        Ok(Some(Self {
+            connection,
+            root,
+            own,
+            server,
+        }))
+    }
+
+    /// Whether the button is still held, and the window on the server that would take
+    /// the tab dropped here.
+    pub fn poll(&self) -> anyhow::Result<(bool, Option<u64>)> {
+        let pointer = self.connection.query_pointer(self.root)?.reply()?;
+        let held = pointer.mask.contains(KeyButMask::BUTTON1);
+        let cursor = (pointer.root_x.into(), pointer.root_y.into());
+        let stacking = self.atom(b"_NET_CLIENT_LIST_STACKING")?;
+        let windows: Vec<XWindow> = self
+            .connection
+            .get_property(false, self.root, stacking, AtomEnum::WINDOW, 0, u32::MAX)?
+            .reply()?
+            .value32()
+            .map(Iterator::collect)
+            .unwrap_or_default();
+        let property = self.atom(TAB_BAR)?;
+        let below = windows
+            .into_iter()
+            .rev()
+            .filter(|&window| window != self.own)
+            // A window closed meanwhile is skipped.
+            .filter_map(|window| self.describe(window, property).ok().flatten());
+        Ok((held, drop_target(cursor, below)))
+    }
+
+    /// The area of `window` on the screen and what it takes, `None` when not shown.
+    fn describe(&self, window: XWindow, property: Atom) -> anyhow::Result<Option<Seen>> {
+        let attributes = self.connection.get_window_attributes(window)?.reply()?;
+        if attributes.map_state != MapState::VIEWABLE {
+            return Ok(None);
+        }
+        let size = self.connection.get_geometry(window)?.reply()?;
+        let origin = self
+            .connection
+            .translate_coordinates(window, self.root, 0, 0)?
+            .reply()?;
+        let value = self
+            .connection
+            .get_property(false, window, property, AtomEnum::STRING, 0, 1024)?
+            .reply()?
+            .value;
+        let area = [
+            origin.dst_x.into(),
+            origin.dst_y.into(),
+            size.width.into(),
+            size.height.into(),
+        ];
+        let takes = parse_tab_bar(&String::from_utf8_lossy(&value), &self.server);
+        Ok(Some((area, takes)))
+    }
+
+    /// Lets what is under the dragged window show through, or not.
+    pub fn set_faded(&self, faded: bool) -> anyhow::Result<()> {
+        let opacity = self.atom(b"_NET_WM_WINDOW_OPACITY")?;
+        if faded {
+            self.connection.change_property32(
+                PropMode::REPLACE,
+                self.own,
+                opacity,
+                AtomEnum::CARDINAL,
+                &[u32::MAX / 2],
+            )?;
+        } else {
+            self.connection.delete_property(self.own, opacity)?;
+        }
+        self.connection.flush()?;
+        Ok(())
+    }
+
+    fn atom(&self, name: &[u8]) -> anyhow::Result<Atom> {
+        Ok(self.connection.intern_atom(false, name)?.reply()?.atom)
+    }
 }
 
 /// Position of the mouse cursor on the X11 root window, in physical pixels.

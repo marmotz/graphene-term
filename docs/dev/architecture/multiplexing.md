@@ -236,7 +236,10 @@ its panes, then replays their journals to the window that takes them. No program
   window, so it sizes, places and snaps it: the only tab of a window drags that window; else
   the source releases its pointer grab (a `_NET_WM_MOVERESIZE` started then cancelled, the
   only way winit offers) and the new process, started with `--follow-pointer <size>`, asks
-  for the move once shown (`platform::x11_window`). Nothing is dropped onto another window.
+  for the move once shown (`platform::x11_window`). Each window
+  publishes its tab bar in an X11 property (`_GRAPHENE_TAB_BAR`); the process whose window is
+  dragged polls the pointer until the button is released (`app::tab_drag`) and, over one of
+  those bars, moves its tab to that window, the one it left included.
 
 ## Remote panes
 

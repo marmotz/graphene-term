@@ -102,6 +102,7 @@ src/
     layouts.rs       opening a layout in new tabs, saving the window as one
     moves.rs         a tab moved to another window: whether it can, what the source lets go of
                      and how the target takes it
+    tab_drag.rs      a dragged window on X11: the tab bars published, the tab dropped on one
     notices.rs       desktop notifications of the panes, unseen counts, window badge
     overlays.rs      dialog, command palette and context menus
     rules.rs         automatic profile switching: reads the pane contexts, applies the rules

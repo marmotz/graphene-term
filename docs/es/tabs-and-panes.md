@@ -75,12 +75,13 @@ ventanas, nombradas según su pestaña activa y con su número de pestañas. En 
 comandos, **Mover la pestaña a una ventana nueva** y **Mover la pestaña a una ventana…**, que
 lista las ventanas, actúan sobre la pestaña activa. Ninguna tiene atajo por defecto.
 
-También puedes arrastrar una pestaña de la barra y soltarla fuera de la ventana: obtiene su
-propia ventana. La barra de título cuenta como fuera. Soltarla sobre otra ventana abre también una
-nueva: para unirla a una ventana existente, usa **Mover pestaña**.
-En X11, la pestaña se convierte en ventana en cuanto sale de esta: el escritorio la mueve con el
-puntero y la coloca donde la sueltas, incluido el acoplamiento a los bordes de la pantalla.
-Arrastrar así la única pestaña de una ventana mueve la ventana.
+También puedes arrastrar una pestaña fuera de la ventana. En X11, se convierte en ventana en cuanto
+sale: el escritorio la mueve con el puntero y la coloca donde la sueltas, incluido el acoplamiento a
+los bordes de la pantalla, y arrastrar la única pestaña de una ventana mueve la ventana. Suéltala
+sobre la barra de pestañas de una ventana de Graphene para mover allí la pestaña: la que dejó para
+cancelar, u otra. La ventana arrastrada se vuelve translúcida sobre esa barra. En Wayland y macOS, la
+pestaña obtiene su propia ventana cuando la sueltas fuera de la ventana (la barra de título cuenta
+como fuera), y no se puede soltar sobre otra: usa **Mover pestaña**.
 
 La pestaña conserva sus divisiones, el historial, los bloques de comandos, los pliegues y los
 marcadores, y la ventana que la recibe la muestra y pasa al frente, cuando el sistema lo
@@ -94,7 +95,7 @@ de una ventana cuyos programas no se ejecutan en segundo plano. **Ventana nueva*
 para una pestaña sola en su ventana. Una ventana de una versión anterior de Graphene no
 aparece en la lista. Si una pestaña no puede llegar a su destino después de salir, se conserva
 en una [ventana en segundo plano](#cierre-y-confirmación).
-Soltar fuera de la ventana una de estas pestañas, o la única de una ventana, no mueve nada.
+Soltar una de estas pestañas fuera de su ventana no mueve nada.
 
 ## Paneles
 

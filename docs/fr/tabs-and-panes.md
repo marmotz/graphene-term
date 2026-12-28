@@ -75,13 +75,14 @@ d'onglets. Dans la palette de commandes, **Déplacer l'onglet vers une nouvelle 
 **Déplacer l'onglet vers une fenêtre…**, qui liste les fenêtres, agissent sur l'onglet actif.
 Aucune des deux n'a de raccourci par défaut.
 
-Vous pouvez aussi faire glisser un onglet de la barre et le relâcher hors de la fenêtre : il
-obtient sa propre fenêtre. La barre de titre compte comme extérieure. Le relâcher au-dessus d'une
-autre fenêtre en ouvre aussi une nouvelle : pour rejoindre une fenêtre existante, utilisez
+Vous pouvez aussi faire glisser un onglet hors de la fenêtre. Sous X11, il devient une fenêtre dès
+qu'il en sort : votre bureau la déplace avec le pointeur et la place là où vous la lâchez, ancrage
+aux bords de l'écran compris, et glisser le seul onglet d'une fenêtre déplace la fenêtre. Lâchez-la
+sur la barre d'onglets d'une fenêtre Graphene pour y déplacer l'onglet : celle qu'il a quittée pour
+annuler, ou une autre. La fenêtre déplacée devient translucide au-dessus d'une telle barre. Sous
+Wayland et macOS, l'onglet obtient sa propre fenêtre quand vous le relâchez hors de la fenêtre (la
+barre de titre compte comme extérieure), et ne peut pas être déposé sur une autre : utilisez
 **Déplacer l'onglet**.
-Sous X11, l'onglet devient une fenêtre dès qu'il sort de celle-ci : votre bureau la déplace avec
-le pointeur et la place là où vous la lâchez, ancrage aux bords de l'écran compris. Glisser ainsi
-le seul onglet d'une fenêtre déplace la fenêtre.
 
 L'onglet garde ses découpages, son historique, ses blocs de commandes, ses plis et ses
 signets, et la fenêtre qui le reçoit l'affiche et passe au premier plan, là où le système le
@@ -95,7 +96,7 @@ ceux d'une fenêtre dont les programmes ne tournent pas en arrière-plan. **Nouv
 est omis pour un onglet seul dans sa fenêtre. Une fenêtre d'une ancienne version de Graphene
 n'est pas listée. Si un onglet ne peut pas atteindre sa destination après son départ, il est
 gardé dans une [fenêtre en arrière-plan](#fermeture-et-confirmation).
-Relâcher un tel onglet, ou le seul onglet d'une fenêtre, hors de celle-ci ne déplace rien.
+Relâcher un tel onglet hors de sa fenêtre ne déplace rien.
 
 ## Panneaux
 

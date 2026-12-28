@@ -578,6 +578,7 @@ impl Session {
             if let Err(error) = self.window.drag_window() {
                 log::warn!("cannot drag the window: {error}");
             }
+            self.watch_window_drag();
             return true;
         }
         if !self.tab_can_leave(index) {

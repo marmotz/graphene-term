@@ -36,6 +36,8 @@ mod redraw;
 mod rules;
 mod settings_tab;
 mod ssh;
+#[cfg(target_os = "linux")]
+mod tab_drag;
 mod tips;
 mod tmux;
 mod tmux_actions;
@@ -256,6 +258,11 @@ struct Session {
     closed: ClosedStack,
     /// Mouse gesture in progress.
     drag: Option<Drag>,
+    /// The drag of this window by the window manager, its tab dropped where it ends.
+    #[cfg(target_os = "linux")]
+    window_drag: Option<crate::platform::x11_window::DropWatch>,
+    #[cfg(target_os = "linux")]
+    published_tab_bar: Option<tab_drag::PublishedTabBar>,
     /// Box open over the window, taking the keyboard and the mouse.
     overlay: Option<Overlay>,
     palette: Palette,

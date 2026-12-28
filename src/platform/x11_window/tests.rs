@@ -236,3 +236,23 @@ fn a_followed_window_is_held_by_its_title_bar_a_quarter_along() {
     assert_eq!(held_position((1000, 50), 800), (800, 38));
     assert_eq!(held_position((0, 0), 1), (0, -12));
 }
+
+#[test]
+fn a_tab_bar_is_read_back_only_by_the_windows_of_its_server() {
+    let value = tab_bar_value("/run/a", 7, [0, 0, 800, 30]);
+    assert_eq!(parse_tab_bar(&value, "/run/a"), Some((7, [0, 0, 800, 30])));
+    assert_eq!(parse_tab_bar(&value, "/run/b"), None);
+    assert_eq!(parse_tab_bar("", "/run/a"), None);
+}
+
+#[test]
+fn a_tab_is_dropped_on_the_tab_bar_of_the_topmost_window_only() {
+    let bar = Some((7, [0, 0, 800, 30]));
+    let window = [100, 100, 800, 600];
+    let at = |pointer, windows: &[_]| drop_target(pointer, windows.iter().copied());
+    assert_eq!(at((150, 110), &[(window, bar)]), Some(7));
+    assert_eq!(at((150, 300), &[(window, bar)]), None);
+    assert_eq!(at((50, 110), &[(window, bar)]), None);
+    // Another window covers the bar.
+    assert_eq!(at((150, 110), &[(window, None), (window, bar)]), None);
+}

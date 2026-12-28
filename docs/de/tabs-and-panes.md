@@ -77,13 +77,14 @@ ihrer Tabs. In der Befehlspalette wirken **Tab in ein neues Fenster verschieben*
 ein Fenster verschieben…**, das die Fenster auflistet, auf den aktiven Tab. Keiner der beiden
 Befehle hat ein Standard-Tastenkürzel.
 
-Sie können einen Tab auch aus der Leiste ziehen und außerhalb des Fensters loslassen: Er
-bekommt ein eigenes Fenster. Die Titelleiste zählt als außerhalb. Wird er über einem anderen
-Fenster losgelassen, öffnet sich ebenfalls ein neues: Um ihn einem vorhandenen Fenster
-hinzuzufügen, verwenden Sie **Tab verschieben**.
-Unter X11 wird der Tab zum Fenster, sobald er dieses verlässt: Der Desktop bewegt es mit dem
-Zeiger und setzt es dort ab, wo Sie loslassen, samt Andocken an den Bildschirmrändern. Zieht man
-so den einzigen Tab eines Fensters, wird das Fenster bewegt.
+Sie können einen Tab auch aus dem Fenster ziehen. Unter X11 wird er zum Fenster, sobald er es
+verlässt: Der Desktop bewegt es mit dem Zeiger und setzt es dort ab, wo Sie loslassen, samt Andocken
+an den Bildschirmrändern, und zieht man den einzigen Tab eines Fensters, wird das Fenster bewegt.
+Lassen Sie es über der Tableiste eines Graphene-Fensters los, um den Tab dorthin zu verschieben:
+zurück in das verlassene Fenster, um abzubrechen, oder in ein anderes. Über einer solchen Leiste wird
+das gezogene Fenster durchscheinend. Unter Wayland und macOS bekommt der Tab ein eigenes Fenster,
+wenn Sie ihn außerhalb des Fensters loslassen (die Titelleiste zählt als außerhalb), und kann nicht
+auf ein anderes gezogen werden: Verwenden Sie **Tab verschieben**.
 
 Der Tab behält seine Teilungen, den Verlauf, die Befehlsblöcke, die Einklappungen und die
 Lesezeichen, und das Fenster, das ihn übernimmt, zeigt ihn an und kommt in den Vordergrund,
@@ -98,8 +99,7 @@ Fensters, dessen Programme nicht im Hintergrund laufen. **Neues Fenster** entfä
 Tab, der allein in seinem Fenster ist. Ein Fenster einer älteren Graphene-Version wird nicht
 aufgeführt. Kann ein Tab sein Ziel nach dem Verlassen nicht erreichen, bleibt er in einem
 [Hintergrundfenster](#schließen-und-bestätigung) erhalten.
-Wird ein solcher Tab oder der einzige Tab eines Fensters außerhalb davon losgelassen, wird
-nichts verschoben.
+Wird ein solcher Tab außerhalb seines Fensters losgelassen, wird nichts verschoben.
 
 ## Bereiche
 
