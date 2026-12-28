@@ -79,19 +79,6 @@ _tâches créées, voir [technical.md](features/block-rerun/technical.md)_ — 0
 | [ ]  | [#686](https://github.com/marmotz/graphene-term/issues/686) | Rerun a block on each file change                   | #685, #593 |
 | [ ]  | [#687](https://github.com/marmotz/graphene-term/issues/687) | Keep a single block while rerunning on file changes | #686       |
 
-## Déclarer chaque option de configuration une seule fois ·  [overview](features/config-option-table/overview.md)
-
-_terminé — voir [technical.md](features/config-option-table/technical.md)_ — 6/6 tasks done
-
-| Done | Issue                                                       | Title                                                                               | Blocked by |
-|------|-------------------------------------------------------------|-------------------------------------------------------------------------------------|------------|
-| [x]  | [#586](https://github.com/marmotz/graphene-term/issues/586) | refactor(config): read the TOML root in one place                                   | —          |
-| [x]  | [#587](https://github.com/marmotz/graphene-term/issues/587) | refactor(config): share the reading of the lists of tables                          | —          |
-| [x]  | [#588](https://github.com/marmotz/graphene-term/issues/588) | refactor(config): share the creation and renaming of profile and layout files       | —          |
-| [x]  | [#589](https://github.com/marmotz/graphene-term/issues/589) | test(config): pin the behaviour of the simple options and their documented defaults | #586, #587 |
-| [x]  | [#590](https://github.com/marmotz/graphene-term/issues/590) | refactor(config): add the option table for the first sections                       | #589       |
-| [x]  | [#591](https://github.com/marmotz/graphene-term/issues/591) | refactor(config): describe every simple option in the table                         | #590       |
-
 ## Premiers pas et aide aux débutants ·  [overview](features/first-steps/overview.md)
 
 _tâches créées, voir [technical.md](features/first-steps/technical.md)_ — 0/5 tasks done
@@ -138,20 +125,6 @@ _tâches créées, voir [technical.md](features/keyboard-selection/technical.md)
 | [ ]  | [#639](https://github.com/marmotz/graphene-term/issues/639) | feat: select and copy text in copy mode                          | #635       |
 | [ ]  | [#643](https://github.com/marmotz/graphene-term/issues/643) | feat: jump between blocks and fold them in copy mode             | #639       |
 | [ ]  | [#647](https://github.com/marmotz/graphene-term/issues/647) | feat: put the copy mode cursor on search results                 | #639       |
-
-## Davantage de paquets et de plateformes ·  [overview](features/more-packages/overview.md)
-
-_tâches créées, voir [technical.md](features/more-packages/technical.md)_ — 0/7 tasks done
-
-| Done | Issue                                                       | Title                                               | Blocked by |
-|------|-------------------------------------------------------------|-----------------------------------------------------|------------|
-| [ ]  | [#650](https://github.com/marmotz/graphene-term/issues/650) | Release Linux ARM64 packages                        | —          |
-| [ ]  | [#651](https://github.com/marmotz/graphene-term/issues/651) | Publish the AUR package for aarch64                 | #650       |
-| [ ]  | [#652](https://github.com/marmotz/graphene-term/issues/652) | Sign the release RPM packages with a repository key | —          |
-| [ ]  | [#653](https://github.com/marmotz/graphene-term/issues/653) | Publish a signed apt repository on GitHub Pages     | #652       |
-| [ ]  | [#654](https://github.com/marmotz/graphene-term/issues/654) | Publish a signed dnf repository on GitHub Pages     | #652, #653 |
-| [ ]  | [#655](https://github.com/marmotz/graphene-term/issues/655) | Publish a Homebrew cask in marmotz/homebrew-tap     | —          |
-| [ ]  | [#656](https://github.com/marmotz/graphene-term/issues/656) | Add a Nix flake for Linux                           | —          |
 
 ## Filtrer une sortie sans relancer la commande ·  [overview](features/output-filters/overview.md)
 
@@ -329,16 +302,3 @@ _tâches créées, voir [technical.md](features/presentation-mode/technical.md)_
 | [ ]  | [#739](https://github.com/marmotz/graphene-term/issues/739) | Show shortcuts and special keys in presentation mode | #735, #703 |
 | [ ]  | [#741](https://github.com/marmotz/graphene-term/issues/741) | Redact recognized secrets in terminal frames         | #658       |
 | [ ]  | [#743](https://github.com/marmotz/graphene-term/issues/743) | Mask secrets on screen in presentation mode          | #735, #741 |
-
-## Site web de Graphene Term ·  [overview](features/website/overview.md)
-
-_terminé — voir [technical.md](features/website/technical.md)_ — 6/6 tasks done
-
-| Done | Issue                                                       | Title                                                                  | Blocked by       |
-|------|-------------------------------------------------------------|------------------------------------------------------------------------|------------------|
-| [x]  | [#744](https://github.com/marmotz/graphene-term/issues/744) | Publish the guide as an Astro Starlight site                           | —                |
-| [x]  | [#745](https://github.com/marmotz/graphene-term/issues/745) | Capture the site screenshots in five languages and two themes          | —                |
-| [x]  | [#746](https://github.com/marmotz/graphene-term/issues/746) | Add a release script which prepares version, changelog and screenshots | #745             |
-| [x]  | [#747](https://github.com/marmotz/graphene-term/issues/747) | Present the features on the site landing page                          | #744, #745       |
-| [x]  | [#748](https://github.com/marmotz/graphene-term/issues/748) | Add a download page which proposes the right file for the system       | #744             |
-| [x]  | [#749](https://github.com/marmotz/graphene-term/issues/749) | Deploy the site to GitHub Pages on graphene.marmotz.dev                | #744, #747, #748 |
