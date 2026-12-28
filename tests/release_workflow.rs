@@ -303,3 +303,32 @@ fn only_the_deployment_can_write_to_pages() {
             .any(|line| line.starts_with("uses: actions/deploy-pages@"))
     );
 }
+
+#[test]
+fn the_rpm_packages_are_signed_before_the_checksums() {
+    let workflow = workflow();
+    let publish = job_lines(&workflow, "publish");
+    let position = |expected: &str| {
+        publish
+            .iter()
+            .position(|line| *line == expected)
+            .unwrap_or_else(|| panic!("publish must have `{expected}`"))
+    };
+    let tools = position("sudo apt-get install --yes --no-install-recommends rpm");
+    let sign = position("run: scripts/sign-rpms.sh dist");
+    let checksums = position("- name: Create checksums");
+    assert!(tools < sign && sign < checksums);
+    // The signature format follows the rpm of the runner.
+    assert_eq!(
+        job_runner(&workflow, "publish").as_deref(),
+        Some("ubuntu-24.04")
+    );
+}
+
+#[test]
+fn only_the_signing_step_sees_the_repository_key() {
+    let workflow = workflow();
+    let secret = "REPO_GPG_PRIVATE_KEY: ${{ secrets.REPO_GPG_PRIVATE_KEY }}";
+    assert_eq!(workflow.matches("secrets.REPO_GPG_PRIVATE_KEY").count(), 1);
+    assert!(job_lines(&workflow, "publish").contains(&secret));
+}

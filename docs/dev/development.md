@@ -466,7 +466,7 @@ Assets:
 - Linux, for each `<arch>` (`x86_64` and `aarch64`; `<deb arch>` is `amd64` or `arm64`):
   - `graphene-<tag>-<arch>-linux-gnu.tar.gz`: binary, desktop entry, icon, licenses
   - `graphene-term_<version>_<deb arch>.deb`
-  - `graphene-term-<version>-1.<arch>.rpm`
+  - `graphene-term-<version>-1.<arch>.rpm`, [signed](#package-signing)
   - `graphene-<tag>-<arch>.AppImage`
 - macOS:
   - `graphene-<tag>-aarch64-apple-darwin.tar.gz` and `.dmg` for Apple Silicon
@@ -505,6 +505,39 @@ scripts/package.sh
 ```
 
 The packages are those of the machine's architecture.
+
+### Package signing
+
+The `.rpm` files are signed with a GPG key dedicated to the package repositories
+("Graphene Term Repository", RSA 4096, signing only, no passphrase, no expiry), of
+fingerprint `B03997CFA60CFD6FB9B9FA6654D4C86148A93A13`:
+
+- the private key is the secret `REPO_GPG_PRIVATE_KEY` of the repository;
+- the public key is [`packaging/repo/graphene-term.asc`](../../packaging/repo/graphene-term.asc),
+  which holds this one key.
+
+The `publish` job signs them with `rpmsign` (`scripts/sign-rpms.sh`) before `SHA256SUMS`,
+so that the checksums and the attestations are those of the signed files. The key never
+reaches the jobs that build and test, hence no `cargo generate-rpm --signing-key`. The
+script imports it in a temporary GPG folder, removed on exit, and fails, publishing
+nothing, when the secret does not match the public key or a package has no valid
+signature. `tests/sign_rpms_script.rs` covers it with a throwaway key and stubs of
+`rpmsign` and `rpmkeys`.
+
+**Backup.** GitHub never gives a secret back: keep a copy of the private key outside
+GitHub and the development machine (password manager or offline medium), exported with
+`gpg --armor --export-secret-keys <fingerprint>`, and the revocation certificate that
+`gpg` wrote in `~/.gnupg/openpgp-revocs.d/`.
+
+**Rotation** (lost or leaked key):
+
+1. `gpg --quick-generate-key 'Graphene Term Repository' rsa4096 sign never`, with an empty
+   passphrase.
+2. `gpg --armor --export-secret-keys <fingerprint> | gh secret set REPO_GPG_PRIVATE_KEY`.
+3. `gpg --armor --export <fingerprint> > packaging/repo/graphene-term.asc`, and update the
+   fingerprint here and in `docs/<lang>/installation.md`.
+4. Publish a release, and tell the users to import the new key. The packages of the older
+   releases keep the signature of the former key.
 
 ### AUR
 

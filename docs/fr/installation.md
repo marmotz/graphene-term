@@ -152,6 +152,16 @@ v0.9.0 n'ont pas d'attestation) :
 gh attestation verify <file> --repo marmotz/graphene-term
 ```
 
+Les fichiers `.rpm` des versions postérieures à la v0.9.0 sont aussi signés avec la
+[clé de dépôt de Graphene Term](https://raw.githubusercontent.com/marmotz/graphene-term/main/packaging/repo/graphene-term.asc), dont l'empreinte est
+`B039 97CF A60C FD6F B9B9  FA66 54D4 C861 48A9 3A13`. Importez-la une fois, puis
+vérifiez le paquet : le résultat doit indiquer `signatures OK`.
+
+```bash
+sudo rpm --import https://raw.githubusercontent.com/marmotz/graphene-term/main/packaging/repo/graphene-term.asc
+rpm --checksig graphene-term-<version>-1.x86_64.rpm
+```
+
 ## Compiler depuis les sources
 
 Il vous faut :

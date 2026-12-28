@@ -156,6 +156,16 @@ ihn mit der [GitHub CLI](https://cli.github.com), angemeldet mit einem GitHub-Ko
 gh attestation verify <file> --repo marmotz/graphene-term
 ```
 
+Die `.rpm`-Dateien der Veröffentlichungen nach v0.9.0 sind außerdem mit dem
+[Repository-Schlüssel von Graphene Term](https://raw.githubusercontent.com/marmotz/graphene-term/main/packaging/repo/graphene-term.asc) signiert, dessen Fingerabdruck
+`B039 97CF A60C FD6F B9B9  FA66 54D4 C861 48A9 3A13` lautet. Importieren Sie ihn
+einmal und prüfen Sie dann das Paket: Das Ergebnis muss `signatures OK` enthalten.
+
+```bash
+sudo rpm --import https://raw.githubusercontent.com/marmotz/graphene-term/main/packaging/repo/graphene-term.asc
+rpm --checksig graphene-term-<version>-1.x86_64.rpm
+```
+
 ## Aus dem Quellcode bauen
 
 Sie brauchen:

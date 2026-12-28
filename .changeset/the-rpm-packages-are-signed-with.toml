@@ -1,0 +1,22 @@
+type = "feature"
+guide = "installation.md#check-a-download"
+
+en = """
+The `.rpm` packages are signed with the repository key of Graphene Term: `rpm --checksig` shows that a download is authentic.
+"""
+
+fr = """
+Les paquets `.rpm` sont signés avec la clé de dépôt de Graphene Term : `rpm --checksig` montre qu'un téléchargement est authentique.
+"""
+
+es = """
+Los paquetes `.rpm` están firmados con la clave de repositorio de Graphene Term: `rpm --checksig` muestra que una descarga es auténtica.
+"""
+
+de = """
+Die `.rpm`-Pakete sind mit dem Repository-Schlüssel von Graphene Term signiert: `rpm --checksig` zeigt, dass ein Download echt ist.
+"""
+
+it = """
+I pacchetti `.rpm` sono firmati con la chiave di repository di Graphene Term: `rpm --checksig` dimostra che un download è autentico.
+"""

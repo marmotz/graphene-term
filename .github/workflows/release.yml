@@ -172,7 +172,8 @@ jobs:
 
   publish:
     needs: [guard, linux, macos]
-    runs-on: ubuntu-latest
+    # Pinned: it signs the RPM packages with the rpm of this system.
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
       id-token: write
@@ -185,6 +186,18 @@ jobs:
           pattern: release-*
           path: dist
           merge-multiple: true
+
+      - name: Install the RPM signing tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends rpm
+
+      # Before the checksums: the signature changes the files. Signed here rather than by
+      # cargo-generate-rpm, so that the key stays out of the jobs that build and test.
+      - name: Sign the RPM packages
+        env:
+          REPO_GPG_PRIVATE_KEY: ${{ secrets.REPO_GPG_PRIVATE_KEY }}
+        run: scripts/sign-rpms.sh dist
 
       - name: Create checksums
         run: |

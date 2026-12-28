@@ -148,6 +148,16 @@ signed in to a GitHub account (releases up to v0.9.0 have no attestation):
 gh attestation verify <file> --repo marmotz/graphene-term
 ```
 
+The `.rpm` files of the releases after v0.9.0 are also signed with the
+[repository key of Graphene Term](https://raw.githubusercontent.com/marmotz/graphene-term/main/packaging/repo/graphene-term.asc), whose fingerprint is
+`B039 97CF A60C FD6F B9B9  FA66 54D4 C861 48A9 3A13`. Import it once, then check the
+package: the result must say `signatures OK`.
+
+```bash
+sudo rpm --import https://raw.githubusercontent.com/marmotz/graphene-term/main/packaging/repo/graphene-term.asc
+rpm --checksig graphene-term-<version>-1.x86_64.rpm
+```
+
 ## Build from source
 
 You need:
