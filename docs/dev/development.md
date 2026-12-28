@@ -85,10 +85,10 @@ English is served from the root (`/docs/`), the other languages from `/<lang>/do
 
 The landing pages (`/` and `/<lang>/`) are the site's own content, in
 `site/src/content/landing/<lang>.yaml`, checked against the schema of
-`site/src/content.config.ts`: a feature with a `screenshot` gets a section with the capture,
-the others a card, and each one links a page of the guide. The five files hold the same
-features in the same order (`npm test`), and the anchors are those of each language. The
-captures follow the theme of the page, and a language which has none shows the English one.
+`site/src/content.config.ts`: each feature has a capture and links a page of the guide, and
+`Showcase.astro` lists them all beside the one shown (an accordion on a narrow screen). The
+five files hold the same features in the same order (`npm test`), and the anchors are those
+of each language. The captures follow the theme of the page, and a language which has none shows the English one.
 
 Starlight keeps the language and theme selectors of narrow screens in the menu of the
 sidebar, which the splash pages (landing, download) do not have:
@@ -343,32 +343,36 @@ alignment), wide characters, box drawing, colors, cursor in vim.
 
 `scripts/screenshots.mjs` captures the images of the site and of the README from the real
 window, into `site/src/assets/screenshots/<language>/<scene>-<dark|light>.png`. They are
-committed. It needs Linux with an X11 session, `xdotool` and ImageMagick `import`.
+committed. It needs Linux with an X11 session, `xdotool`, ImageMagick `import`, `tmux` and `bwrap`.
 
 ```bash
-node scripts/screenshots.mjs                    # every language, about 3 min after the build
-node scripts/screenshots.mjs --languages en     # English only
+node scripts/screenshots.mjs                    # English only, what a release does
+node scripts/screenshots.mjs --languages en,fr  # English and French
 node scripts/screenshots.mjs --out /tmp/shots   # writes elsewhere
 ```
 
 | Choice    | Values                                                          |
 |-----------|-----------------------------------------------------------------|
-| Languages | `en`, `fr`, `es`, `de`, `it`; `--languages` must hold `en`      |
+| Languages | `en` by default; `--languages` must hold `en`                   |
 | Themes    | `dark` (`graphene-night`), `light` (`graphene-day`)             |
-| Scenes    | `overview`, `structured` (a JSON tree), `palette`, `settings`   |
+| Scenes    | `overview` (the README), then one per feature of the showcase   |
 
 The language folders of the output are replaced as a whole: a language left out of
 `--languages` loses its folder, and the site shows the English image instead. The README
-files point to `en/overview-*.png`. Each full capture adds about 4 MB to the Git history.
+files point to `en/overview-*.png`.
 
 It runs `cargo build --release` with `GRAPHENE_CHANNEL=stable`, so the settings tab shows
 the version without the stamp of a development build. Then, for each language and theme,
 it starts that binary with its own temporary `HOME` and XDG folders and no access to the
 session bus: the instance sees neither your configuration, your session nor your
-background process, and the screen shows neither your user name nor your machine name.
+background process. `bwrap` runs it as the user `demo` on the machine `demo`, so no image
+shows your user name nor your machine name. Each scene waits for what it shows, and fails
+rather than capture something else.
 The demo (layout, project, commands) is in the constants at the top of the script. No
 scene looks for a translated text: the settings tab of a new window opens on the theme
-section, which is why it is captured last. Each instance and its programs are stopped and
+section. The SSH scene uses a fake `ssh` whose "host" is a folder of the sandbox, the
+assistant scene a fake model served by the script on the loopback address, and the tmux
+scene its own tmux server (`TMUX_TMPDIR`). Each instance and its programs are stopped and
 its folders removed, on failure too. The images are written only when every capture
 succeeds.
 

@@ -29,7 +29,21 @@ const LANGUAGES: [(&str, &str); 5] = [
     ("it", "it"),
 ];
 const THEMES: [(&str, &str); 2] = [("dark", "graphene-night"), ("light", "graphene-day")];
-const SCENES: [&str; 4] = ["overview", "structured", "palette", "settings"];
+const SCENES: [&str; 13] = [
+    "overview",
+    "structured",
+    "palette",
+    "settings",
+    "command-blocks",
+    "prompt-editor",
+    "tabs-and-panes",
+    "persistence",
+    "ssh",
+    "profiles-and-layouts",
+    "tmux",
+    "remote-control",
+    "assistant",
+];
 
 /// A folder holding the fakes (`bin`), what they recorded (`log`), the temporary folder
 /// of the script (`tmp`) and its output (`out`).
@@ -79,6 +93,22 @@ impl Sandbox {
                 self.path("bin").join("graphene").display()
             ),
         );
+        // Runs the command written after `--`.
+        self.executable(
+            "bwrap",
+            "echo \"$*\" >> \"$log/bwrap\"\n\
+             while [ \"$1\" != -- ]; do shift; done\n\
+             shift\n\
+             exec \"$@\"\n",
+        );
+        // Both panes of the split, and what was typed in them.
+        self.executable(
+            "tmux",
+            "case \"$1\" in\n\
+             list-panes) printf '0\\n1\\n' ;;\n\
+             capture-pane) echo '~/graphene ❯ fn main test result' ;;\n\
+             esac\n",
+        );
         // As a window: records its environment and configuration, leaves a detached
         // process behind, like the background server, then waits. As `ctl`: remembers
         // the last command typed in each pane and answers it is finished.
@@ -88,11 +118,13 @@ impl Sandbox {
     theme=$(sed -n 's/^name = "\(.*\)"/\1/p' "$XDG_CONFIG_HOME/graphene/config.toml")
     language=$(sed -n 's/^language = "\(.*\)"/\1/p' "$XDG_CONFIG_HOME/graphene/config.toml")
     instance="$language-$theme"
+    echo "$XDG_CONFIG_HOME" > "$log/config-home"
+    cp "$XAUTHORITY" "$log/xauthority" 2>/dev/null
     echo "$*" >> "$log/launches"
     env > "$log/env-$instance"
     cp "$XDG_CONFIG_HOME/graphene/config.toml" "$log/config-$instance.toml"
     cp "$XDG_CONFIG_HOME/graphene/layouts/demo.toml" "$log/layout-$instance.toml"
-    cp "$HOME/aurora/forecast.json" "$log/forecast.json"
+    cp "$HOME/graphene/forecast.json" "$log/forecast.json"
     setsid sleep 60 > /dev/null 2>&1 &
     echo "$!" >> "$log/pids"
     echo "$$" >> "$log/pids"
@@ -101,7 +133,12 @@ fi
 shift
 case "$1" in
     list)
-        echo '{"windows":[{"tabs":[{"panes":[{"id":"main"},{"id":"side"}]}]}]}'
+        printf '{"windows":[{"tabs":[{"id":"tab-%s","panes":[{"id":"main"},{"id":"side"}]}]}]}\n' \
+            "$(cat "$XDG_STATE_HOME/tab" 2>/dev/null)"
+        ;;
+    new-tab|open-layout)
+        echo "$*" >> "$log/opened"
+        echo "$(($(cat "$XDG_STATE_HOME/tab" 2>/dev/null || echo 0) + 1))" > "$XDG_STATE_HOME/tab"
         ;;
     send-text)
         printf '%s' "$4" > "$XDG_STATE_HOME/typed-$3"
@@ -112,7 +149,7 @@ case "$1" in
             *--block*)
                 printf '{"command":"%s"}\n' "$(cat "$XDG_STATE_HOME/typed-$3")"
                 ;;
-            *) echo '~/aurora ❯' ;;
+            *) echo '~/graphene ❯ listening site ❯ fn main test result Finished development staging production done' ;;
         esac
         ;;
 esac
@@ -122,7 +159,11 @@ esac
             "xdotool",
             "echo \"$*\" >> \"$log/xdotool\"\n\
              if [ \"$1\" = key ]; then echo \"key $3\" >> \"$log/events\"; fi\n\
-             case \"$1\" in search|getactivewindow) echo 4242 ;; esac\n",
+             case \"$1\" in search|getactivewindow) echo 4242 ;; esac\n\
+             if [ \"$3\" = ctrl+alt+f ]; then\n\
+             url=$(sed -n 's/^base_url = \"\\(.*\\)\"/\\1/p' \"$(cat \"$log/config-home\")/graphene/config.toml\")\n\
+             node -e 'fetch(process.argv[1], { method: \"POST\" })' \"$url\" > /dev/null 2>&1 &\n\
+             fi\n",
         );
         // `$4` is `png:<file>`; fails for the file holding `FAIL_CAPTURE`.
         self.executable(
@@ -159,6 +200,7 @@ esac
             .env("GRAPHENE_SCREENSHOTS_SETTLE_MS", "1")
             .env("GRAPHENE_PANE_ID", "pane-of-the-user")
             .env_remove("FAIL_CAPTURE")
+            .env_remove("XAUTHORITY")
             .env_remove("GRAPHENE_RELEASE_VERSION")
             .stdin(Stdio::null());
         command
@@ -249,7 +291,7 @@ fn builds_the_stable_release_and_writes_every_image() {
         return;
     }
     let sandbox = Sandbox::new();
-    let output = sandbox.capture(&[]);
+    let output = sandbox.capture(&["--languages", "en,fr,es,de,it"]);
     assert!(output.status.success(), "{}", stderr(&output));
     assert_eq!(
         sandbox.log("cargo").trim(),
@@ -264,7 +306,7 @@ fn builds_the_stable_release_and_writes_every_image() {
         images,
         expected_images(&LANGUAGES.map(|(folder, _)| folder))
     );
-    assert_eq!(images.len(), 40);
+    assert_eq!(images.len(), 130);
     for name in images {
         assert_eq!(
             fs::read_to_string(sandbox.path("out").join(name)).unwrap(),
@@ -272,8 +314,61 @@ fn builds_the_stable_release_and_writes_every_image() {
         );
     }
     assert_eq!(sandbox.log("launches"), "--layout demo\n".repeat(10));
-    assert!(String::from_utf8_lossy(&output.stdout).contains("captured 40 images in "));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("captured 130 images in "));
     sandbox.assert_cleaned();
+}
+
+#[test]
+fn captures_english_only_by_default() {
+    if !node_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let output = sandbox.capture(&[]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert_eq!(sandbox.images(), expected_images(&["en"]));
+}
+
+#[test]
+fn runs_each_window_under_the_demo_user_and_machine() {
+    if !node_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let output = sandbox.capture(&[]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let launches = sandbox.log("bwrap");
+    assert_eq!(launches.lines().count(), THEMES.len(), "{launches}");
+    for launch in launches.lines() {
+        assert!(
+            launch.contains("--unshare-uts --hostname demo "),
+            "{launch}"
+        );
+        assert!(launch.contains("/passwd /etc/passwd "), "{launch}");
+        assert!(launch.contains("/group /etc/group "), "{launch}");
+    }
+}
+
+#[test]
+fn gives_each_window_an_x_cookie_valid_on_the_demo_machine() {
+    if !node_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    // One entry of the local family: host "pc", display "0", a protocol and its cookie.
+    let entry: &[u8] = b"\x01\x00\x00\x02pc\x00\x010\x00\x01p\x00\x01c";
+    let authority = sandbox.path("user").join(".Xauthority");
+    fs::write(&authority, entry).unwrap();
+    let out = sandbox.path("out");
+    let output = sandbox
+        .command(&["--out", out.to_str().unwrap()])
+        .output()
+        .expect("run screenshots.mjs");
+    assert!(output.status.success(), "{}", stderr(&output));
+    let copy = fs::read(sandbox.path("log").join("xauthority")).expect("the copy");
+    assert_eq!(copy[..2], [0xff, 0xff]);
+    assert_eq!(copy[2..], entry[2..]);
+    assert_eq!(fs::read(authority).unwrap(), entry);
 }
 
 #[test]
@@ -370,6 +465,27 @@ fn captures_the_scenes_in_order_with_the_shortcuts_of_the_window() {
             "key Escape".to_owned(),
             "key ctrl+comma".to_owned(),
             format!("shot settings-{appearance}.png"),
+            "key ctrl+alt+w".to_owned(),
+            "key ctrl+shift+Prior".to_owned(),
+            "key ctrl+shift+Prior".to_owned(),
+            "key ctrl+shift+m".to_owned(),
+            "key ctrl+shift+f".to_owned(),
+            format!("shot command-blocks-{appearance}.png"),
+            "key Escape".to_owned(),
+            "key shift+Return".to_owned(),
+            "key shift+Return".to_owned(),
+            "key shift+Up".to_owned(),
+            format!("shot prompt-editor-{appearance}.png"),
+            format!("shot tabs-and-panes-{appearance}.png"),
+            "key ctrl+shift+q".to_owned(),
+            format!("shot persistence-{appearance}.png"),
+            "key Escape".to_owned(),
+            format!("shot ssh-{appearance}.png"),
+            format!("shot profiles-and-layouts-{appearance}.png"),
+            format!("shot remote-control-{appearance}.png"),
+            format!("shot tmux-{appearance}.png"),
+            "key ctrl+alt+f".to_owned(),
+            format!("shot assistant-{appearance}.png"),
         ]
     };
     let expected: Vec<String> = THEMES
@@ -411,11 +527,10 @@ fn each_instance_is_isolated_from_the_user() {
                 value(name)
             );
         }
-        // HOME moved: the authority file of the display is still the user's.
+        // HOME moved: without an authority file to copy, the path of the user's one stays.
         assert_eq!(
             value("XAUTHORITY"),
-            std::env::var("XAUTHORITY")
-                .unwrap_or_else(|_| sandbox.path("user/.Xauthority").display().to_string())
+            sandbox.path("user/.Xauthority").display().to_string()
         );
         assert_eq!(value("SHELL"), "/bin/bash");
         assert_eq!(value("USER"), "demo");
@@ -432,7 +547,7 @@ fn writes_the_configuration_and_files_of_the_demo() {
         return;
     }
     let sandbox = Sandbox::new();
-    let output = sandbox.capture(&[]);
+    let output = sandbox.capture(&["--languages", "en,fr,es,de,it"]);
     assert!(output.status.success(), "{}", stderr(&output));
     for (_, language) in LANGUAGES {
         for (_, theme) in THEMES {
@@ -503,7 +618,7 @@ fn keeps_the_previous_images_when_a_capture_fails() {
     fs::write(&previous, "old").unwrap();
     let out = sandbox.path("out");
     let output = sandbox
-        .command(&["--out", out.to_str().unwrap()])
+        .command(&["--out", out.to_str().unwrap(), "--languages", "en,fr"])
         .env("FAIL_CAPTURE", "fr/palette-light")
         .output()
         .expect("run screenshots.mjs");
@@ -515,6 +630,14 @@ fn keeps_the_previous_images_when_a_capture_fails() {
     );
     assert_eq!(sandbox.images(), ["en/overview-dark.png"]);
     assert_eq!(fs::read_to_string(previous).unwrap(), "old");
+    // What the failed window showed is kept, apart from the output.
+    let failure = sandbox.path("tmp").join("graphene-screenshots-failure.png");
+    assert!(
+        stderr(&output).contains("graphene-screenshots-failure.png"),
+        "{}",
+        stderr(&output)
+    );
+    fs::remove_file(failure).expect("the capture of the failure");
     sandbox.assert_cleaned();
 }
 

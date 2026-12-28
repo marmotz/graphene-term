@@ -2,7 +2,21 @@
 import { route } from '../scripts/sync-docs.mjs';
 
 /** The scenes captured by scripts/screenshots.mjs. */
-export const SCENES = ['overview', 'structured', 'palette', 'settings'];
+export const SCENES = [
+  'overview',
+  'structured',
+  'palette',
+  'settings',
+  'command-blocks',
+  'prompt-editor',
+  'tabs-and-panes',
+  'persistence',
+  'ssh',
+  'profiles-and-layouts',
+  'tmux',
+  'remote-control',
+  'assistant',
+];
 export const THEMES = ['dark', 'light'];
 
 /**

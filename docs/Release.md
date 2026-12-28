@@ -6,7 +6,7 @@
 site and the README (`scripts/screenshots.mjs`):
 
 - Linux with an X11 session;
-- `xdotool` and ImageMagick (`import`).
+- `xdotool`, ImageMagick (`import`), `tmux` and `bwrap` (bubblewrap).
 
 ## Prepare code
 
@@ -40,9 +40,10 @@ committing.
 | `--as <X.Y.Z>`      | releases this version instead of the one the changesets give       |
 | `--dry-run`         | only shows the version and its section of the changelog            |
 | `--no-screenshots`  | keeps the current images, on a machine without an X11 session      |
-| `--languages en,fr` | captures these languages only (`en` is required), see below        |
+| `--languages en,fr` | captures these languages instead of English alone, see below       |
 
-A language left out of `--languages` loses its images, and the site shows the English ones.
+Only the English images are captured by default, and the site shows them in every language.
+A language left out of `--languages` loses its images.
 
 ## Launch the release
 

@@ -57,16 +57,16 @@ const landing = defineCollection({
     download: text,
     guide: text,
     learnMore: text,
-    more: text,
-    heroAlt: text,
+    showcase: text,
+    enlarge: text,
+    close: text,
     features: z
       .array(
         z.strictObject({
           id: text,
           title: text,
           text,
-          // A feature with a capture gets a section of its own, the others a card.
-          screenshot: z.strictObject({ scene: z.enum(SCENES), alt: text }).optional(),
+              screenshot: z.strictObject({ scene: z.enum(SCENES), alt: text }),
           page,
         }),
       )

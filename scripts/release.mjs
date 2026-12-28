@@ -21,7 +21,7 @@ replaces the screenshots of the site. Nothing is committed.
   --as <X.Y.Z>      release this version instead of the one the changesets give
   --dry-run         only show the version and its section of the changelog
   --no-screenshots  keep the current images
-  --languages       passed to scripts/screenshots.mjs`;
+  --languages       passed to scripts/screenshots.mjs (en by default)`;
 
 const REPOSITORY = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const CHANGESET = join(REPOSITORY, "scripts", "changeset.mjs");
