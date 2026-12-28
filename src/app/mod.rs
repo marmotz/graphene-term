@@ -28,6 +28,7 @@ mod key_hints;
 mod key_state;
 mod keyboard;
 mod layouts;
+mod moves;
 mod overlays;
 mod pane_drag;
 mod pointer;

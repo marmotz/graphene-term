@@ -34,7 +34,8 @@ Tutte le scorciatoie qui sotto sono quelle predefinite; vedi
 | Mostrare una scheda                    | Farci clic                                       |
 | Riordinare le schede                   | Trascinare una scheda lungo la barra             |
 | Rinominare la scheda                   | Doppio clic sulla scheda, **Rinomina la scheda** nel suo menu o nella tavolozza dei comandi |
-| Menu della scheda (nuova scheda, chiudi, rinomina, impostazioni, temi) | Clic destro su una scheda |
+| Spostare la scheda in un'altra finestra | **Sposta scheda** nel suo menu, o la tavolozza dei comandi ([finestre](#finestre)) |
+| Menu della scheda (nuova scheda, chiudi, rinomina, sposta, impostazioni, temi) | Clic destro su una scheda |
 
 La barra delle schede è sempre visibile. Il suo primo posto, un'icona a cursori, è la
 [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni). Le scorciatoie
@@ -66,6 +67,26 @@ viene riaperta. Viene salvata nella sessione come ogni altra finestra.
 finestra tutto il suo schermo, senza bordi, e la seconda volta le restituisce le dimensioni.
 Lo schermo intero non viene ricordato: all'avvio successivo la finestra si apre come prima.
 Su macOS la scorciatoia è `Ctrl+Cmd+F`.
+
+Una scheda può passare in un'altra finestra mentre i suoi programmi continuano a girare. Fai
+clic destro sulla scheda, apri **Sposta scheda** e scegli **Nuova finestra** oppure una delle
+altre finestre, indicate con il nome della loro scheda attiva e il numero di schede. Nella
+tavolozza dei comandi, **Sposta la scheda in una nuova finestra** e **Sposta la scheda in una
+finestra…**, che elenca le finestre, agiscono sulla scheda attiva. Nessuna delle due ha una
+scorciatoia predefinita.
+
+La scheda conserva le sue divisioni, la cronologia, i blocchi di comandi, le parti ripiegate e
+i segnalibri, e la finestra che la riceve la mostra e passa in primo piano, dove il sistema lo
+consente. Spostare l'unica scheda di una finestra in un'altra chiude la finestra lasciata, senza
+chiedere conferma. La conversazione con l'[assistente](assistant.md), il broadcast, le notifiche
+non viste e l'attesa di un tasto di `-E` non la seguono.
+
+Alcune schede non possono essere spostate, e allora non viene proposto nulla: le schede tmux e
+la scheda che controlla una sessione tmux, quelle del [quick terminal](quick-terminal.md) e
+quelle di una finestra i cui programmi non girano in background. **Nuova finestra** è omessa per
+una scheda sola nella sua finestra. Una finestra di una versione precedente di Graphene non
+compare nell'elenco. Se una scheda non può raggiungere la destinazione dopo essere partita, è
+conservata in una [finestra in background](#chiusura-e-conferma).
 
 ## Riquadri
 

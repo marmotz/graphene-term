@@ -32,7 +32,8 @@ Tous les raccourcis ci-dessous sont ceux par défaut ; voir
 | Afficher un onglet                     | Cliquez dessus                                   |
 | Réordonner les onglets                 | Faites glisser un onglet le long de la barre     |
 | Renommer l'onglet                      | Double-clic sur l'onglet, **Renommer l'onglet** dans son menu ou dans la palette de commandes |
-| Menu de l'onglet (nouvel onglet, fermer, renommer, paramètres, thèmes) | Clic droit sur un onglet |
+| Déplacer l'onglet vers une autre fenêtre | **Déplacer l'onglet** dans son menu, ou la palette de commandes ([fenêtres](#fenêtres)) |
+| Menu de l'onglet (nouvel onglet, fermer, renommer, déplacer, paramètres, thèmes) | Clic droit sur un onglet |
 
 La barre d'onglets est toujours affichée. Sa première case, une icône de réglages, est
 l'[onglet des paramètres](configuration.md#onglet-des-paramètres). Les raccourcis
@@ -65,6 +66,26 @@ enregistrée n'est rouverte. Elle est enregistrée dans la session comme les aut
 la fenêtre, sans bordures, et lui rend sa taille la seconde fois. Le plein écran n'est pas
 retenu : au lancement suivant, la fenêtre s'ouvre comme avant. Sur macOS, le raccourci est
 `Ctrl+Cmd+F`.
+
+Un onglet peut passer dans une autre fenêtre pendant que ses programmes continuent de tourner.
+Faites un clic droit sur l'onglet, ouvrez **Déplacer l'onglet**, puis choisissez **Nouvelle
+fenêtre** ou l'une des autres fenêtres, nommées d'après leur onglet actif avec leur nombre
+d'onglets. Dans la palette de commandes, **Déplacer l'onglet vers une nouvelle fenêtre** et
+**Déplacer l'onglet vers une fenêtre…**, qui liste les fenêtres, agissent sur l'onglet actif.
+Aucune des deux n'a de raccourci par défaut.
+
+L'onglet garde ses découpages, son historique, ses blocs de commandes, ses plis et ses
+signets, et la fenêtre qui le reçoit l'affiche et passe au premier plan, là où le système le
+permet. Déplacer le seul onglet d'une fenêtre vers une autre ferme la fenêtre qu'il quitte,
+sans confirmation. La conversation de l'[assistant](assistant.md), la diffusion, les
+notifications non vues et l'attente d'une touche de `-E` ne suivent pas.
+
+Certains onglets ne peuvent pas être déplacés, et rien ne leur est alors proposé : les onglets
+tmux et l'onglet qui pilote une session tmux, ceux du [quick terminal](quick-terminal.md) et
+ceux d'une fenêtre dont les programmes ne tournent pas en arrière-plan. **Nouvelle fenêtre**
+est omis pour un onglet seul dans sa fenêtre. Une fenêtre d'une ancienne version de Graphene
+n'est pas listée. Si un onglet ne peut pas atteindre sa destination après son départ, il est
+gardé dans une [fenêtre en arrière-plan](#fermeture-et-confirmation).
 
 ## Panneaux
 

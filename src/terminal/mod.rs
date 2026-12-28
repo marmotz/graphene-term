@@ -98,6 +98,8 @@ pub enum UserEvent {
         allow(dead_code, reason = "sent by the OS notification backends")
     )]
     NotificationClicked(PaneId),
+    /// Another window offers the tab it moves to this one.
+    Offered(crate::mux::protocol::DetachedWindow),
     /// The Quit entry of the application menu of macOS was chosen.
     #[cfg_attr(
         not(target_os = "macos"),
@@ -882,7 +884,6 @@ impl Terminal {
     /// Lets go of a terminal whose pane moved to another window of the server: its
     /// output is no longer read and dropping it leaves its program running. Nothing
     /// changes for a terminal that does not run on the server.
-    #[expect(dead_code, reason = "called by the move of a tab (#600)")]
     pub fn release(&mut self) {
         if let Backend::Remote {
             connection,
@@ -893,6 +894,17 @@ impl Terminal {
         {
             connection.release(*pane);
             *released = true;
+        }
+    }
+
+    /// Gives the server the size of a pane it just gave to this window: it ignored the
+    /// sizes sent before. Nothing to do for a terminal that does not run on the server.
+    pub fn resend_size(&self, size: WindowSize) {
+        if let Backend::Remote {
+            connection, pane, ..
+        } = &self.backend
+        {
+            connection.resize(*pane, size);
         }
     }
 

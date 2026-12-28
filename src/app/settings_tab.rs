@@ -129,7 +129,10 @@ pub(super) fn settings_effect(action: Action, tab_count: usize) -> SettingsEffec
         Action::NextTab => SettingsEffect::Select(0),
         Action::PreviousTab => SettingsEffect::Select(tab_count.saturating_sub(1)),
         Action::GoToTab(number) if usize::from(number) > tab_count => SettingsEffect::Nothing,
-        Action::MoveTabLeft | Action::MoveTabRight => SettingsEffect::Nothing,
+        Action::MoveTabLeft
+        | Action::MoveTabRight
+        | Action::MoveTabToNewWindow
+        | Action::MoveTabToWindow => SettingsEffect::Nothing,
         Action::GoToTab(_)
         | Action::NewTab
         | Action::NewWindow
@@ -157,6 +160,7 @@ pub(super) fn leaves_settings(command: &Command) -> bool {
         | Command::Pane(_)
         | Command::Snippet(_)
         | Command::Bookmark(..)
+        | Command::MoveTab(_)
         | Command::Startup(_) => true,
         Command::Action(_) | Command::Tab(_) | Command::Secret(_) => false,
     }

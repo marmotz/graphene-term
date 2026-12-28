@@ -34,7 +34,8 @@ Todos los atajos de abajo son los de por defecto; consulte
 | Mostrar una pestaña                    | Hacer clic en ella                               |
 | Reordenar las pestañas                 | Arrastrar una pestaña a lo largo de la barra     |
 | Renombrar la pestaña                   | Doble clic en la pestaña, **Renombrar la pestaña** en su menú o en la paleta de comandos |
-| Menú de la pestaña (nueva pestaña, cerrar, renombrar, ajustes, temas) | Clic derecho en una pestaña |
+| Mover la pestaña a otra ventana        | **Mover pestaña** en su menú, o la paleta de comandos ([ventanas](#ventanas)) |
+| Menú de la pestaña (nueva pestaña, cerrar, renombrar, mover, ajustes, temas) | Clic derecho en una pestaña |
 
 La barra de pestañas se muestra siempre. Su primer hueco, un icono de controles
 deslizantes, es la [pestaña de ajustes](configuration.md#pestaña-de-ajustes). Los atajos
@@ -66,6 +67,25 @@ sesión guardada. Se guarda en la sesión como cualquier otra ventana.
 ventana ocupe toda la pantalla, sin bordes, y le devuelve su tamaño la segunda vez. La
 pantalla completa no se recuerda: en el siguiente inicio la ventana se abre como antes. En
 macOS el atajo es `Ctrl+Cmd+F`.
+
+Una pestaña puede pasar a otra ventana mientras sus programas siguen en marcha. Haz clic
+derecho en la pestaña, abre **Mover pestaña** y elige **Ventana nueva** o una de las otras
+ventanas, nombradas según su pestaña activa y con su número de pestañas. En la paleta de
+comandos, **Mover la pestaña a una ventana nueva** y **Mover la pestaña a una ventana…**, que
+lista las ventanas, actúan sobre la pestaña activa. Ninguna tiene atajo por defecto.
+
+La pestaña conserva sus divisiones, el historial, los bloques de comandos, los pliegues y los
+marcadores, y la ventana que la recibe la muestra y pasa al frente, cuando el sistema lo
+permite. Mover la única pestaña de una ventana a otra cierra la ventana que abandona, sin
+preguntar. La conversación del [asistente](assistant.md), la difusión, las notificaciones no
+vistas y la espera de una tecla de `-E` no la acompañan.
+
+Algunas pestañas no se pueden mover, y entonces no se les ofrece nada: las pestañas de tmux y
+la pestaña que controla una sesión de tmux, las del [quick terminal](quick-terminal.md) y las
+de una ventana cuyos programas no se ejecutan en segundo plano. **Ventana nueva** se omite
+para una pestaña sola en su ventana. Una ventana de una versión anterior de Graphene no
+aparece en la lista. Si una pestaña no puede llegar a su destino después de salir, se conserva
+en una [ventana en segundo plano](#cierre-y-confirmación).
 
 ## Paneles
 

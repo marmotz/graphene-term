@@ -428,6 +428,8 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `toggle_broadcast_all`                   | Trasmettere l'input a tutti i riquadri della scheda, o interrompere |
 | `equalise_panes`                         | Dare a tutti i riquadri della scheda la stessa dimensione (nessuna scorciatoia predefinita) |
 | `detach_pane`                            | Spostare il riquadro in una nuova scheda (nessuna scorciatoia predefinita) |
+| `move_tab_to_new_window`                 | Spostare la scheda in una nuova finestra (nessuna scorciatoia predefinita) |
+| `move_tab_to_window`                     | Spostare la scheda in un'altra finestra (nessuna scorciatoia predefinita) |
 | `new_window`                             | Aprire un'altra finestra nella cartella del riquadro attivo |
 | `toggle_fullscreen`                      | Occupare lo schermo con la finestra, o tornare    |
 | `reopen_closed`                          | Riaprire l'ultima scheda o riquadro chiuso |

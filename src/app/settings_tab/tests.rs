@@ -140,7 +140,12 @@ fn going_to_a_missing_tab_stays_in_the_settings() {
 
 #[test]
 fn moving_a_tab_does_nothing_from_the_settings() {
-    for action in [Action::MoveTabLeft, Action::MoveTabRight] {
+    for action in [
+        Action::MoveTabLeft,
+        Action::MoveTabRight,
+        Action::MoveTabToNewWindow,
+        Action::MoveTabToWindow,
+    ] {
         assert_eq!(settings_effect(action, 3), SettingsEffect::Nothing);
     }
 }
@@ -183,6 +188,7 @@ fn a_palette_entry_that_acts_on_the_terminal_leaves_the_settings() {
         Command::Snippet(0),
         Command::Bookmark(pane, BlockId(0)),
         Command::Startup(StartupChoice::EmptyWindow),
+        Command::MoveTab(crate::mux::protocol::WindowId(1)),
     ] {
         assert!(leaves_settings(&command), "{command:?}");
     }

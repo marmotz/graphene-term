@@ -35,6 +35,7 @@ use crate::input::Action;
 use crate::input::keybindings::{Binding, Keybindings, Launch, SWITCH_MODE_PREFIX};
 use crate::input::line_edit::{self, LineEdit};
 use crate::input::platform::Platform;
+use crate::mux::protocol::{OtherWindow, WindowId};
 use crate::renderer::UiFont;
 use crate::snippets::{Origin, Snippet};
 use crate::terminal::PaneId;
@@ -104,6 +105,8 @@ pub enum Command {
     Startup(StartupChoice),
     /// Selects this marked block of this pane and scrolls to it.
     Bookmark(PaneId, BlockId),
+    /// Moves the active tab to this window.
+    MoveTab(WindowId),
 }
 
 /// An entry of the list asking what to open at launch.
@@ -307,6 +310,10 @@ pub struct Context {
     pub settings: bool,
     /// A closed tab or pane can be opened again.
     pub reopen: bool,
+    /// The active tab can move to a window of its own.
+    pub move_to_new_window: bool,
+    /// The active tab can move to one of the other windows.
+    pub move_to_window: bool,
 }
 
 /// Whether `action` would do something now, in `workspace` laid out in `geometry`.
@@ -334,6 +341,9 @@ pub fn available<P>(
         | Action::Restart => true,
         Action::QuitQuickTerminal => context.quick,
         Action::ReopenClosed => context.reopen,
+        // The settings tab does not move.
+        Action::MoveTabToNewWindow => context.move_to_new_window && !context.settings,
+        Action::MoveTabToWindow => context.move_to_window && !context.settings,
         Action::ToggleAssistant => context.assistant,
         Action::AssistantExplain => context.assistant && pane.assistant_explain,
         Action::AssistantFix => context.assistant && pane.assistant_fix,
@@ -553,6 +563,37 @@ pub fn snippet_entries(snippets: &[Snippet], lang: Lang, home: Option<&Path>) ->
                     .then(|| UiText::user(snippet.description.clone())),
                 topic: Some(HelpTopic::Action(Action::Snippets)),
             }
+        })
+        .collect()
+}
+
+/// What another window is called in the menu and the list of the moves.
+pub fn window_label(lang: Lang, window: &OtherWindow) -> UiText {
+    let title = if window.title.is_empty() {
+        i18n::text(lang, &Msg::Action(ActionMsg::UntitledWindow)).into_string()
+    } else {
+        window.title.clone()
+    };
+    i18n::text(
+        lang,
+        &Msg::Action(ActionMsg::MoveToOtherWindow {
+            title,
+            tabs: window.tabs,
+        }),
+    )
+}
+
+/// The entries of the list of the `windows` the active tab can move to.
+pub fn window_entries(windows: &[OtherWindow], lang: Lang) -> Vec<Entry> {
+    windows
+        .iter()
+        .map(|window| Entry {
+            command: Command::MoveTab(window.window),
+            label: window_label(lang, window),
+            shortcut: None,
+            keywords: String::new(),
+            description: None,
+            topic: Some(HelpTopic::Action(Action::MoveTabToWindow)),
         })
         .collect()
 }

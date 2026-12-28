@@ -31,7 +31,8 @@ them.
 | Show a tab                             | Click it                                         |
 | Reorder the tabs                       | Drag a tab along the bar                         |
 | Rename the tab                         | Double click on the tab, **Rename the tab** in its menu or in the command palette |
-| Tab menu (new tab, close, rename, settings, themes) | Right click on a tab                |
+| Move the tab to another window         | **Move tab** in its menu, or the command palette ([windows](#windows)) |
+| Tab menu (new tab, close, rename, move, settings, themes) | Right click on a tab          |
 
 The tab bar is always shown. Its first slot, a sliders icon, is the
 [settings tab](configuration.md#settings-tab). The tab shortcuts (`Alt+1` to `Alt+9`,
@@ -60,6 +61,25 @@ saved with the session like any other window.
 `F11`, or **Toggle full screen** in the command palette, makes the window fill its screen,
 without borders, and gives it back its size the second time. Full screen is not remembered:
 the next launch opens the window as it was before. On macOS the shortcut is `Ctrl+Cmd+F`.
+
+A tab can move to another window while its programs keep running. Right click the tab and
+open **Move tab**, then choose **New window** or one of the other windows, named after their
+active tab with their number of tabs. In the command palette, **Move tab to a new window**
+and **Move tab to window…**, which lists the windows, act on the active tab. Neither has a
+default shortcut.
+
+The tab keeps its splits, scrollback, command blocks, folds and bookmarks, and the window
+that takes it shows it and comes to the front, where the system allows it. Moving the only
+tab of a window to another one closes the window it leaves, without asking. The
+conversation of the [assistant](assistant.md), the broadcast, unseen notifications and a
+pending `-E` key press stay behind.
+
+Some tabs cannot move, and are then offered nothing: tmux tabs and the tab controlling a
+tmux session, those of the [quick terminal](quick-terminal.md), and those of a window
+whose programs do not run in the background. **New window** is left out for a tab alone in
+its window. A window of an older version of Graphene is not listed. If a tab cannot reach
+its destination once it has left, it is kept in a
+[background window](#closing-and-confirmation).
 
 ## Panes
 

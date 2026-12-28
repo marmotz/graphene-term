@@ -1,0 +1,22 @@
+type = "feature"
+guide = "tabs-and-panes.md#windows"
+
+en = """
+Move a tab to a new window or to another one from its menu or the command palette: its programs keep running.
+"""
+
+fr = """
+Déplacez un onglet vers une nouvelle fenêtre ou une autre fenêtre depuis son menu ou la palette de commandes : ses programmes continuent de tourner.
+"""
+
+es = """
+Mueve una pestaña a una ventana nueva o a otra ventana desde su menú o la paleta de comandos: sus programas siguen en marcha.
+"""
+
+de = """
+Verschieben Sie einen Tab über sein Menü oder die Befehlspalette in ein neues oder ein anderes Fenster: seine Programme laufen weiter.
+"""
+
+it = """
+Sposta una scheda in una nuova finestra o in un'altra finestra dal suo menu o dalla tavolozza dei comandi: i suoi programmi continuano a girare.
+"""

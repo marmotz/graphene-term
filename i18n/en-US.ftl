@@ -13,6 +13,17 @@ scroll-line-up = Scroll up one line
 scroll-line-down = Scroll down one line
 move-tab-left = Move tab left
 move-tab-right = Move tab right
+move-tab-to-new-window = Move tab to a new window
+move-tab-to-window = Move tab to window…
+move-tab = Move tab
+move-to-new-window = New window
+# $title: title of the window, $tabs: how many tabs it holds.
+move-to-other-window = { $title } ({ $tabs ->
+    [one] 1 tab
+   *[other] { $tabs } tabs
+})
+move-tab-placeholder = Choose a window
+untitled-window = Untitled window
 scroll-to-top = Scroll to top
 scroll-to-bottom = Scroll to bottom
 font-size-increase = Increase font size
@@ -623,6 +634,8 @@ action-description = { $action ->
     [scroll-line-down] Scrolls down one line, in the selected block or the history.
     [move-tab-left] Moves the active tab one place to the left.
     [move-tab-right] Moves the active tab one place to the right.
+    [move-tab-to-new-window] Moves the active tab to a window of its own, its programs running on.
+    [move-tab-to-window] Moves the active tab to another window, its programs running on.
     [scroll-to-top] Goes to the top of the history.
     [scroll-to-bottom] Goes back to the bottom of the history, at the prompt.
     [font-size-increase] Makes the text of the pane bigger.
@@ -692,6 +705,8 @@ tip-via-palette = Palette
 ## Toast in the bottom right corner of the panes
 paste-cleaned = Control characters were removed from the pasted text.
 program-copied = A program copied text to the clipboard.
+tab-not-moved = The tab could not be moved.
+tab-left-detached = The tab could not be opened in the other window. It is kept in a detached window.
 program-copy-refused = A program was not allowed to write to the clipboard.
 copied = The text was copied to the clipboard.
 

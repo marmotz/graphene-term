@@ -4,7 +4,7 @@
 
 ## Gestion des fenêtres et des onglets ·  [overview](features/window-tab-management/overview.md)
 
-_tâches créées, voir [technical.md](features/window-tab-management/technical.md)_ — 4/6 tasks done
+_tâches créées, voir [technical.md](features/window-tab-management/technical.md)_ — 5/6 tasks done
 
 | Done | Issue                                                       | Title                                                  | Blocked by |
 |------|-------------------------------------------------------------|--------------------------------------------------------|------------|
@@ -12,7 +12,7 @@ _tâches créées, voir [technical.md](features/window-tab-management/technical.
 | [x]  | [#594](https://github.com/marmotz/graphene-term/issues/594) | feat: toggle full screen                               | #581       |
 | [x]  | [#596](https://github.com/marmotz/graphene-term/issues/596) | feat: reopen closed tabs and panes                     | #581       |
 | [x]  | [#598](https://github.com/marmotz/graphene-term/issues/598) | feat(mux): move panes between server windows           | —          |
-| [ ]  | [#600](https://github.com/marmotz/graphene-term/issues/600) | feat: move a tab to another window                     | #598       |
+| [x]  | [#600](https://github.com/marmotz/graphene-term/issues/600) | feat: move a tab to another window                     | #598       |
 | [ ]  | [#601](https://github.com/marmotz/graphene-term/issues/601) | feat: detach a tab by dragging it out of the window    | #600       |
 
 ## Écritures de droite à gauche ·  [overview](features/bidi-text/overview.md)

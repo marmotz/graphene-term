@@ -89,6 +89,10 @@ impl Session {
             }),
             Action::MoveTabLeft => self.change_tab(|workspace| workspace.move_active_tab(-1)),
             Action::MoveTabRight => self.change_tab(|workspace| workspace.move_active_tab(1)),
+            Action::MoveTabToNewWindow => {
+                self.move_tab_away(self.workspace.active_index(), None, event_loop);
+            }
+            Action::MoveTabToWindow => self.open_move_list(),
             Action::GoToTab(number) => {
                 let index = usize::from(number).saturating_sub(1);
                 self.change_tab(|workspace| workspace.select(index));
@@ -1045,6 +1049,8 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::PreviousTab
         | Action::MoveTabLeft
         | Action::MoveTabRight
+        | Action::MoveTabToNewWindow
+        | Action::MoveTabToWindow
         | Action::GoToTab(_)
         | Action::CommandPalette
         | Action::Snippets

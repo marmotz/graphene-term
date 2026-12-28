@@ -74,6 +74,8 @@ panneaux.
   [diffusion](docs/fr/tabs-and-panes.md#diffusion).
 - **Nouvelle fenêtre** par un raccourci ou la palette de commandes, dans le dossier du panneau
   actif : [fenêtres](docs/fr/tabs-and-panes.md#fenêtres).
+- **Déplacer un onglet vers une autre fenêtre**, ou vers une nouvelle, depuis son menu ou la palette
+  de commandes, ses programmes continuant de tourner : [fenêtres](docs/fr/tabs-and-panes.md#fenêtres).
 - **Plein écran** par `F11` (`Ctrl+Cmd+F` sur macOS) ou la palette de commandes :
   [fenêtres](docs/fr/tabs-and-panes.md#fenêtres).
 - **Rouvrir les onglets et panneaux fermés** par `Ctrl+Shift+U` (`Cmd+Shift+T` sur macOS),

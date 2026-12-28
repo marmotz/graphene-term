@@ -34,7 +34,8 @@ sie zu ändern.
 | Einen Tab anzeigen                     | Darauf klicken                                   |
 | Die Tabs umordnen                      | Einen Tab entlang der Leiste ziehen              |
 | Den Tab umbenennen                     | Doppelklick auf den Tab, **Tab umbenennen** in seinem Menü oder in der Befehlspalette |
-| Tab-Menü (neuer Tab, schließen, umbenennen, Einstellungen, Designs) | Rechtsklick auf einen Tab |
+| Den Tab in ein anderes Fenster verschieben | **Tab verschieben** in seinem Menü oder die Befehlspalette ([Fenster](#fenster)) |
+| Tab-Menü (neuer Tab, schließen, umbenennen, verschieben, Einstellungen, Designs) | Rechtsklick auf einen Tab |
 
 Die Tableiste wird immer angezeigt. Ihr erster Platz, ein Schieberegler-Symbol, ist der
 [Einstellungs-Tab](configuration.md#einstellungs-tab). Die Tab-Tastenkürzel (`Alt+1` bis
@@ -67,6 +68,27 @@ gespeichert.
 ganzen Bildschirm füllen und gibt ihm beim zweiten Mal seine Größe zurück. Das Vollbild wird
 nicht gemerkt: Beim nächsten Start öffnet sich das Fenster wie davor. Unter macOS lautet das
 Tastenkürzel `Ctrl+Cmd+F`.
+
+Ein Tab kann in ein anderes Fenster wechseln, während seine Programme weiterlaufen. Klicken Sie
+mit der rechten Maustaste auf den Tab, öffnen Sie **Tab verschieben** und wählen Sie **Neues
+Fenster** oder eines der anderen Fenster, benannt nach ihrem aktiven Tab und mit der Anzahl
+ihrer Tabs. In der Befehlspalette wirken **Tab in ein neues Fenster verschieben** und **Tab in
+ein Fenster verschieben…**, das die Fenster auflistet, auf den aktiven Tab. Keiner der beiden
+Befehle hat ein Standard-Tastenkürzel.
+
+Der Tab behält seine Teilungen, den Verlauf, die Befehlsblöcke, die Einklappungen und die
+Lesezeichen, und das Fenster, das ihn übernimmt, zeigt ihn an und kommt in den Vordergrund,
+soweit das System es erlaubt. Wird der einzige Tab eines Fensters in ein anderes verschoben,
+schließt sich das verlassene Fenster ohne Nachfrage. Die Unterhaltung mit dem
+[Assistenten](assistant.md), der Broadcast, ungesehene Benachrichtigungen und das Warten auf
+einen Tastendruck bei `-E` gehen nicht mit.
+
+Manche Tabs lassen sich nicht verschieben, ihnen wird dann nichts angeboten: tmux-Tabs und der
+Tab, der eine tmux-Sitzung steuert, die des [Quick-Terminals](quick-terminal.md) und die eines
+Fensters, dessen Programme nicht im Hintergrund laufen. **Neues Fenster** entfällt bei einem
+Tab, der allein in seinem Fenster ist. Ein Fenster einer älteren Graphene-Version wird nicht
+aufgeführt. Kann ein Tab sein Ziel nach dem Verlassen nicht erreichen, bleibt er in einem
+[Hintergrundfenster](#schließen-und-bestätigung) erhalten.
 
 ## Bereiche
 

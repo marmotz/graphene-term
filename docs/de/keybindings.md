@@ -437,6 +437,8 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `toggle_broadcast_all`                   | Eingabe an jeden Bereich des Tabs senden, oder beenden |
 | `equalise_panes`                         | Allen Bereichen des Tabs dieselbe Größe geben (kein Standard-Tastenkürzel) |
 | `detach_pane`                            | Den Bereich in einen neuen Tab verschieben (kein Standard-Tastenkürzel) |
+| `move_tab_to_new_window`                 | Den Tab in ein neues Fenster verschieben (kein Standard-Tastenkürzel) |
+| `move_tab_to_window`                     | Den Tab in ein anderes Fenster verschieben (kein Standard-Tastenkürzel) |
 | `new_window`                             | Ein weiteres Fenster im Ordner des aktiven Bereichs öffnen |
 | `toggle_fullscreen`                      | Den Bildschirm mit dem Fenster füllen, oder zurück |
 | `reopen_closed`                          | Den zuletzt geschlossenen Tab oder Bereich wieder öffnen |

@@ -113,6 +113,11 @@ pub enum Action {
     ToggleFullscreen,
     /// Opens the last closed tab or pane again, with new shells.
     ReopenClosed,
+    /// Moves the active tab, its programs running on, to a window of its own; no default
+    /// key.
+    MoveTabToNewWindow,
+    /// Asks which other window the active tab moves to; no default key.
+    MoveTabToWindow,
     /// Closes the window; the quick terminal hides and starts over.
     Quit,
     /// Ends the quick terminal process; no default key, nothing in an ordinary window.
@@ -125,7 +130,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 67] = [
+    pub const ALL: [Action; 69] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -136,6 +141,8 @@ impl Action {
         Action::PreviousTab,
         Action::MoveTabLeft,
         Action::MoveTabRight,
+        Action::MoveTabToNewWindow,
+        Action::MoveTabToWindow,
         Action::NextPane,
         Action::PreviousPane,
         Action::FocusPane(Direction::Left),
@@ -252,6 +259,8 @@ impl Action {
             Action::PreviousTab => "previous_tab",
             Action::MoveTabLeft => "move_tab_left",
             Action::MoveTabRight => "move_tab_right",
+            Action::MoveTabToNewWindow => "move_tab_to_new_window",
+            Action::MoveTabToWindow => "move_tab_to_window",
             Action::GoToTab(number) => return format!("go_to_tab_{number}"),
             Action::CommandPalette => "command_palette",
             Action::Snippets => "snippets",
@@ -339,6 +348,8 @@ impl Action {
             Action::PreviousTab => Msg::Action(ActionMsg::PreviousTab),
             Action::MoveTabLeft => Msg::Action(ActionMsg::MoveTabLeft),
             Action::MoveTabRight => Msg::Action(ActionMsg::MoveTabRight),
+            Action::MoveTabToNewWindow => Msg::Action(ActionMsg::MoveTabToNewWindow),
+            Action::MoveTabToWindow => Msg::Action(ActionMsg::MoveTabToWindow),
             Action::GoToTab(number) => Msg::Action(ActionMsg::GoToTab {
                 tab: usize::from(number),
             }),
@@ -420,6 +431,8 @@ impl Action {
             | Action::PreviousTab
             | Action::MoveTabLeft
             | Action::MoveTabRight
+            | Action::MoveTabToNewWindow
+            | Action::MoveTabToWindow
             | Action::GoToTab(_) => ActionGroup::Tabs,
             Action::SplitRight
             | Action::SplitDown

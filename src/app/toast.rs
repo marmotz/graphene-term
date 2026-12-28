@@ -26,6 +26,10 @@ pub(super) enum ToastNotice {
     ProgramCopyRefused,
     /// The user allowed a program's write, and it is done.
     Copied,
+    /// A tab could not be moved to another window.
+    TabNotMoved,
+    /// A tab being moved stayed in a detached window.
+    TabLeftDetached,
 }
 
 impl ToastNotice {
@@ -35,6 +39,8 @@ impl ToastNotice {
             Self::ProgramCopied => Msg::Terminal(TerminalMsg::ProgramCopied),
             Self::ProgramCopyRefused => Msg::Terminal(TerminalMsg::ProgramCopyRefused),
             Self::Copied => Msg::Terminal(TerminalMsg::Copied),
+            Self::TabNotMoved => Msg::Terminal(TerminalMsg::TabNotMoved),
+            Self::TabLeftDetached => Msg::Terminal(TerminalMsg::TabLeftDetached),
         }
     }
 }

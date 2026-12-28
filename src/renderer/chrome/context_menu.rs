@@ -3,11 +3,13 @@
 use crate::i18n::ActionMsg;
 use winit::keyboard::{Key, NamedKey};
 
+use super::command_palette;
 use super::tab_bar::UiMetrics;
 use crate::assistant::Action as Asked;
 use crate::i18n::{self, AssistantMsg, Lang, Msg, UiText};
 use crate::input::Action;
 use crate::input::keybindings::{Binding, Keybindings, Launch};
+use crate::mux::protocol::{OtherWindow, WindowId};
 use crate::renderer::frame;
 use crate::terminal::layout::Rect;
 use crate::timeline::BlockId;
@@ -32,6 +34,11 @@ pub enum Command {
     CloseTab(usize),
     /// Opens the box renaming the tab of this index.
     RenameTab(usize),
+    /// Moves the tab of this index to the window `to`, else to a window of its own.
+    MoveTab {
+        tab: usize,
+        to: Option<WindowId>,
+    },
     BlockCopy(BlockTarget, Part),
     BlockFold(BlockTarget),
     /// Marks the blocks, or removes their bookmarks.
@@ -68,6 +75,15 @@ pub enum BlockTarget {
     Selection,
     /// The clicked block alone, outside the selection.
     One(BlockId),
+}
+
+/// Where a tab can move, asked when a menu or the palette opens.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct MoveTargets {
+    /// To a window of its own.
+    pub new_window: bool,
+    /// To one of these windows.
+    pub windows: Vec<OtherWindow>,
 }
 
 /// A selectable line, a submenu or a section divider.
@@ -539,6 +555,7 @@ pub fn pane_menu(context: &MenuContext<'_>, keybindings: &Keybindings, lang: Lan
 pub fn tab_menu(
     index: usize,
     context: &MenuContext<'_>,
+    moves: &MoveTargets,
     keybindings: &Keybindings,
     lang: Lang,
 ) -> Vec<Item> {
@@ -565,8 +582,40 @@ pub fn tab_menu(
             lang,
         ),
     ];
+    items.extend(move_menu(index, moves, lang));
     items.extend(common_tail(context, lang));
     items
+}
+
+/// The submenu moving the tab `index` to one of `moves`, `None` without any.
+fn move_menu(index: usize, moves: &MoveTargets, lang: Lang) -> Option<Item> {
+    let to = |label: UiText, to: Option<WindowId>| Item::Entry {
+        label,
+        shortcut: None,
+        accelerator: None,
+        enabled: true,
+        command: Command::MoveTab { tab: index, to },
+    };
+    let mut entries = Vec::new();
+    if moves.new_window {
+        entries.push(to(
+            i18n::text(lang, &Msg::Action(ActionMsg::MoveToNewWindow)),
+            None,
+        ));
+    }
+    if moves.new_window && !moves.windows.is_empty() {
+        entries.push(Item::Separator);
+    }
+    entries.extend(moves.windows.iter().map(|window| {
+        to(
+            command_palette::window_label(lang, window),
+            Some(window.window),
+        )
+    }));
+    (!entries.is_empty()).then(|| Item::Submenu {
+        label: i18n::text(lang, &Msg::Action(ActionMsg::MoveTab)),
+        entries,
+    })
 }
 
 /// Builds the menu of the button next to the `+` of the tab bar: a tab of each of the

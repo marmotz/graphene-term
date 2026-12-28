@@ -225,6 +225,12 @@ its panes, then replays their journals to the window that takes them. No program
   `Connection::attach` forgets every pane.
 - **Failures** after `Moved` leave a detached window, reopened like any other. The icon
   and its notification ignore it for 10 s (`server::moves`), the time of a normal move.
+- **In the window** (`app::moves`): the targets are asked when the tab menu or the command
+  palette opens (`ListWindows`), and hidden for a tmux tab, the quick terminal, panes running
+  in the window, or a server too old. The source takes the tab out of its workspace without
+  recording it in the closed stack, and ends when it was its only one. The target, told by
+  `UserEvent::Offered`, lays the new panes out before `Merge`, then sends their sizes again:
+  the server ignores those of panes the window does not own yet.
 
 ## Remote panes
 

@@ -763,6 +763,12 @@ impl App {
                     log::debug!("remote control: the window closes");
                 }
             });
+            let proxy = self.proxy.clone();
+            connection.on_offered(move |window| {
+                if proxy.send_event(UserEvent::Offered(window)).is_err() {
+                    log::debug!("the window closes: the offered tab stays detached");
+                }
+            });
         }
         let scale = window.scale_factor() as f32;
         let mut glyphs = Glyphs::new(
@@ -1261,6 +1267,7 @@ impl ApplicationHandler<UserEvent> for App {
             | UserEvent::AssistantSettings(..)
             | UserEvent::Control(_)
             | UserEvent::Watching(_)
+            | UserEvent::Offered(_)
             | UserEvent::PathFound { .. }
             | UserEvent::PathsFound { .. }
             | UserEvent::OpenFile { .. }
@@ -1306,6 +1313,7 @@ impl ApplicationHandler<UserEvent> for App {
             }
             UserEvent::Control(command) => session.control(command, self.mode, event_loop),
             UserEvent::Watching(watching) => session.set_watched(watching, self.mode),
+            UserEvent::Offered(window) => session.take_offered(window),
             UserEvent::Update(release) => {
                 session.banners.update.set(release);
                 // The banner may show or hide: the panes make room for it.

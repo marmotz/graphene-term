@@ -13,6 +13,16 @@ scroll-line-up = Scorri su di una riga
 scroll-line-down = Scorri giù di una riga
 move-tab-left = Sposta la scheda a sinistra
 move-tab-right = Sposta la scheda a destra
+move-tab-to-new-window = Sposta la scheda in una nuova finestra
+move-tab-to-window = Sposta la scheda in una finestra…
+move-tab = Sposta scheda
+move-to-new-window = Nuova finestra
+move-to-other-window = { $title } ({ $tabs ->
+    [one] 1 scheda
+   *[other] { $tabs } schede
+})
+move-tab-placeholder = Scegli una finestra
+untitled-window = Finestra senza titolo
 scroll-to-top = Vai all'inizio
 scroll-to-bottom = Vai alla fine
 font-size-increase = Ingrandisci il carattere
@@ -606,6 +616,8 @@ action-description = { $action ->
     [scroll-line-down] Scorre giù di una riga, nel blocco selezionato o nella cronologia.
     [move-tab-left] Sposta la scheda attiva di un posto a sinistra.
     [move-tab-right] Sposta la scheda attiva di un posto a destra.
+    [move-tab-to-new-window] Sposta la scheda attiva in una finestra propria, con i programmi che continuano.
+    [move-tab-to-window] Sposta la scheda attiva in un'altra finestra, con i programmi che continuano.
     [scroll-to-top] Va all'inizio della cronologia.
     [scroll-to-bottom] Torna alla fine della cronologia, al prompt.
     [font-size-increase] Ingrandisce il testo del riquadro.
@@ -674,6 +686,8 @@ tip-via-palette = Tavolozza
 ## Avviso in basso a destra dei riquadri
 paste-cleaned = Dal testo incollato sono stati rimossi dei caratteri di controllo.
 program-copied = Un programma ha copiato del testo negli appunti.
+tab-not-moved = Impossibile spostare la scheda.
+tab-left-detached = Impossibile aprire la scheda nell'altra finestra. È conservata in una finestra staccata.
 program-copy-refused = A un programma non è stato permesso di scrivere negli appunti.
 copied = Il testo è stato copiato negli appunti.
 

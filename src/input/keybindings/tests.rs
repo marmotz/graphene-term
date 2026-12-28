@@ -119,6 +119,8 @@ fn labels_are_the_first_default_shortcut() {
                         | Action::ScrollLineDown
                         | Action::MoveTabLeft
                         | Action::MoveTabRight
+                        | Action::MoveTabToNewWindow
+                        | Action::MoveTabToWindow
                 ),
                 "{action:?} has no label"
             );
