@@ -36,8 +36,11 @@ Retrouver les gestes habituels d'un terminal ou d'un navigateur.
 
 - L'onglet garde ses programmes en marche.
 - Le glisser hors de la fenêtre crée une nouvelle fenêtre.
-- Vers une fenêtre existante : par la palette ou le menu de l'onglet. Pas de dépôt à la
-  souris sur la barre d'une autre fenêtre.
+- Vers une fenêtre existante : par la palette, le menu de l'onglet ou, sous X11, en lâchant
+  l'onglet sur sa barre d'onglets, entre les onglets visés (un trait montre où).
+- Sous X11, l'onglet sorti devient une fenêtre que le bureau déplace et ancre ; la lâcher
+  sur la barre d'origine annule. Wayland et macOS : la fenêtre s'ouvre au lâcher, sans dépôt
+  sur une autre fenêtre.
 - Les onglets tmux et le quick terminal sont exclus du déplacement.
 
 ### Rouvrir un onglet ou un panneau fermé
