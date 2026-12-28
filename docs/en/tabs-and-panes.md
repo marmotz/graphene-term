@@ -30,6 +30,7 @@ them.
 | Go to tab 1 to 9                       | `Alt+1` ... `Alt+9`                              |
 | Show a tab                             | Click it                                         |
 | Reorder the tabs                       | Drag a tab along the bar                         |
+| Move the tab to a new window           | Drag the tab out of the window                   |
 | Rename the tab                         | Double click on the tab, **Rename the tab** in its menu or in the command palette |
 | Move the tab to another window         | **Move tab** in its menu, or the command palette ([windows](#windows)) |
 | Tab menu (new tab, close, rename, move, settings, themes) | Right click on a tab          |
@@ -68,6 +69,10 @@ active tab with their number of tabs. In the command palette, **Move tab to a ne
 and **Move tab to window…**, which lists the windows, act on the active tab. Neither has a
 default shortcut.
 
+You can also drag a tab along the bar and release it outside the window: it gets a window of
+its own. The title bar counts as outside. Releasing it over another window opens a new one too:
+to join an existing window, use **Move tab**.
+
 The tab keeps its splits, scrollback, command blocks, folds and bookmarks, and the window
 that takes it shows it and comes to the front, where the system allows it. Moving the only
 tab of a window to another one closes the window it leaves, without asking. The
@@ -80,6 +85,7 @@ whose programs do not run in the background. **New window** is left out for a ta
 its window. A window of an older version of Graphene is not listed. If a tab cannot reach
 its destination once it has left, it is kept in a
 [background window](#closing-and-confirmation).
+Releasing such a tab, or a tab alone in its window, outside of it moves nothing.
 
 ## Panes
 

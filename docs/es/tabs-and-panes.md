@@ -33,6 +33,7 @@ Todos los atajos de abajo son los de por defecto; consulte
 | Ir a la pestaña 1 a 9                  | `Alt+1` ... `Alt+9`                              |
 | Mostrar una pestaña                    | Hacer clic en ella                               |
 | Reordenar las pestañas                 | Arrastrar una pestaña a lo largo de la barra     |
+| Separar la pestaña en una ventana nueva | Arrastrar la pestaña fuera de la ventana         |
 | Renombrar la pestaña                   | Doble clic en la pestaña, **Renombrar la pestaña** en su menú o en la paleta de comandos |
 | Mover la pestaña a otra ventana        | **Mover pestaña** en su menú, o la paleta de comandos ([ventanas](#ventanas)) |
 | Menú de la pestaña (nueva pestaña, cerrar, renombrar, mover, ajustes, temas) | Clic derecho en una pestaña |
@@ -74,6 +75,10 @@ ventanas, nombradas según su pestaña activa y con su número de pestañas. En 
 comandos, **Mover la pestaña a una ventana nueva** y **Mover la pestaña a una ventana…**, que
 lista las ventanas, actúan sobre la pestaña activa. Ninguna tiene atajo por defecto.
 
+También puedes arrastrar una pestaña de la barra y soltarla fuera de la ventana: obtiene su
+propia ventana. La barra de título cuenta como fuera. Soltarla sobre otra ventana abre también una
+nueva: para unirla a una ventana existente, usa **Mover pestaña**.
+
 La pestaña conserva sus divisiones, el historial, los bloques de comandos, los pliegues y los
 marcadores, y la ventana que la recibe la muestra y pasa al frente, cuando el sistema lo
 permite. Mover la única pestaña de una ventana a otra cierra la ventana que abandona, sin
@@ -86,6 +91,7 @@ de una ventana cuyos programas no se ejecutan en segundo plano. **Ventana nueva*
 para una pestaña sola en su ventana. Una ventana de una versión anterior de Graphene no
 aparece en la lista. Si una pestaña no puede llegar a su destino después de salir, se conserva
 en una [ventana en segundo plano](#cierre-y-confirmación).
+Soltar fuera de la ventana una de estas pestañas, o la única de una ventana, no mueve nada.
 
 ## Paneles
 

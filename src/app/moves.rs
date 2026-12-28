@@ -75,7 +75,7 @@ fn remove_moved<P>(
 
 impl Session {
     /// Whether the tab `index` can move to another window.
-    fn tab_can_leave(&self, index: usize) -> bool {
+    pub(super) fn tab_can_leave(&self, index: usize) -> bool {
         let Some(tab) = self.workspace.tabs().get(index) else {
             return false;
         };

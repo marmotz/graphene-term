@@ -31,6 +31,7 @@ Tous les raccourcis ci-dessous sont ceux par défaut ; voir
 | Aller à l'onglet 1 à 9                 | `Alt+1` ... `Alt+9`                              |
 | Afficher un onglet                     | Cliquez dessus                                   |
 | Réordonner les onglets                 | Faites glisser un onglet le long de la barre     |
+| Détacher l'onglet dans une nouvelle fenêtre | Faites glisser l'onglet hors de la fenêtre       |
 | Renommer l'onglet                      | Double-clic sur l'onglet, **Renommer l'onglet** dans son menu ou dans la palette de commandes |
 | Déplacer l'onglet vers une autre fenêtre | **Déplacer l'onglet** dans son menu, ou la palette de commandes ([fenêtres](#fenêtres)) |
 | Menu de l'onglet (nouvel onglet, fermer, renommer, déplacer, paramètres, thèmes) | Clic droit sur un onglet |
@@ -74,6 +75,11 @@ d'onglets. Dans la palette de commandes, **Déplacer l'onglet vers une nouvelle 
 **Déplacer l'onglet vers une fenêtre…**, qui liste les fenêtres, agissent sur l'onglet actif.
 Aucune des deux n'a de raccourci par défaut.
 
+Vous pouvez aussi faire glisser un onglet de la barre et le relâcher hors de la fenêtre : il
+obtient sa propre fenêtre. La barre de titre compte comme extérieure. Le relâcher au-dessus d'une
+autre fenêtre en ouvre aussi une nouvelle : pour rejoindre une fenêtre existante, utilisez
+**Déplacer l'onglet**.
+
 L'onglet garde ses découpages, son historique, ses blocs de commandes, ses plis et ses
 signets, et la fenêtre qui le reçoit l'affiche et passe au premier plan, là où le système le
 permet. Déplacer le seul onglet d'une fenêtre vers une autre ferme la fenêtre qu'il quitte,
@@ -86,6 +92,7 @@ ceux d'une fenêtre dont les programmes ne tournent pas en arrière-plan. **Nouv
 est omis pour un onglet seul dans sa fenêtre. Une fenêtre d'une ancienne version de Graphene
 n'est pas listée. Si un onglet ne peut pas atteindre sa destination après son départ, il est
 gardé dans une [fenêtre en arrière-plan](#fermeture-et-confirmation).
+Relâcher un tel onglet, ou le seul onglet d'une fenêtre, hors de celle-ci ne déplace rien.
 
 ## Panneaux
 

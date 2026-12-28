@@ -3,7 +3,7 @@
 use std::time::Instant;
 
 use alacritty_terminal::index::Point;
-use winit::dpi::PhysicalPosition;
+use winit::dpi::{PhysicalPosition, PhysicalSize};
 use winit::event::{ElementState, MouseButton, MouseScrollDelta};
 use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::ModifiersState;
@@ -37,7 +37,7 @@ impl Session {
         };
         match state {
             ElementState::Pressed => self.mouse_press(button, event_loop),
-            ElementState::Released => self.mouse_release(button),
+            ElementState::Released => self.mouse_release(button, event_loop),
         }
     }
 
@@ -479,12 +479,12 @@ impl Session {
         });
     }
 
-    pub(super) fn mouse_release(&mut self, button: mouse::Button) {
+    pub(super) fn mouse_release(&mut self, button: mouse::Button, event_loop: &ActiveEventLoop) {
         let link_press = match button {
             mouse::Button::Left => self.link_press.take(),
             _ => None,
         };
-        self.release_gesture(button);
+        self.release_gesture(button, event_loop);
         if let Some(press) = link_press {
             self.release_link(press);
         }
@@ -492,7 +492,7 @@ impl Session {
         self.update_pointer();
     }
 
-    pub(super) fn release_gesture(&mut self, button: mouse::Button) {
+    pub(super) fn release_gesture(&mut self, button: mouse::Button, event_loop: &ActiveEventLoop) {
         if button == mouse::Button::Left
             && let Some(Drag::BroadcastClick { pane, press, .. }) = self.drag
         {
@@ -518,10 +518,7 @@ impl Session {
             && let Some(Drag::Tab { index, grab_offset }) = self.drag
         {
             self.drag = None;
-            let mut bar = self.tab_bar();
-            let (x, y) = self.mouse_pixel();
-            let to = bar.dragged(index, bar.along(x, y) - grab_offset);
-            self.workspace.move_tab(index, to);
+            self.drop_tab(index, grab_offset, event_loop);
             self.window.request_redraw();
             self.update_pointer();
             return;
@@ -542,6 +539,22 @@ impl Session {
         {
             pane.left_release(position, modifiers);
         }
+    }
+
+    /// Releases the dragged tab `index`: out of the window it gets a window of its own,
+    /// when it can leave this one, else it takes its slot in the bar.
+    fn drop_tab(&mut self, index: usize, grab_offset: f32, event_loop: &ActiveEventLoop) {
+        if outside_window(self.mouse_position, self.window.inner_size())
+            && self.workspace.tabs().len() > 1
+            && self.tab_can_leave(index)
+        {
+            self.move_tab_away(index, None, event_loop);
+            return;
+        }
+        let mut bar = self.tab_bar();
+        let (x, y) = self.mouse_pixel();
+        let to = bar.dragged(index, bar.along(x, y) - grab_offset);
+        self.workspace.move_tab(index, to);
     }
 
     pub(super) fn cursor_moved(&mut self, position: PhysicalPosition<f64>) {
@@ -705,6 +718,15 @@ impl Session {
         self.update_hover(false);
         self.update_pointer();
     }
+}
+
+/// Whether `position`, relative to the window surface, is out of it. While a button is
+/// held, the pointer is still reported there, with negative or too large coordinates.
+fn outside_window(position: PhysicalPosition<f64>, size: PhysicalSize<u32>) -> bool {
+    position.x < 0.0
+        || position.y < 0.0
+        || position.x >= f64::from(size.width)
+        || position.y >= f64::from(size.height)
 }
 
 /// Whether the wheel changes the font size of the pane under the mouse instead of going

@@ -230,7 +230,9 @@ its panes, then replays their journals to the window that takes them. No program
   in the window, or a server too old. The source takes the tab out of its workspace without
   recording it in the closed stack, and ends when it was its only one. The target, told by
   `UserEvent::Offered`, lays the new panes out before `Merge`, then sends their sizes again:
-  the server ignores those of panes the window does not own yet.
+  the server ignores those of panes the window does not own yet. A tab dragged and released
+  out of the window surface goes to a new window (`app::pointer`): the pointer is reported
+  there while the button is held, and nothing is dropped onto another window.
 
 ## Remote panes
 

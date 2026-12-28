@@ -69,8 +69,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   [broadcast](docs/en/tabs-and-panes.md#broadcast).
 - **New window** from a shortcut or the command palette, in the folder of the active pane:
   [windows](docs/en/tabs-and-panes.md#windows).
-- **Move a tab to another window**, or to a new one, from its menu or the command palette, its
-  programs running on: [windows](docs/en/tabs-and-panes.md#windows).
+- **Move a tab to another window**, or to a new one, from its menu or the command palette, or
+  drag it out of the window, its programs running on: [windows](docs/en/tabs-and-panes.md#windows).
 - **Full screen** with `F11` (`Ctrl+Cmd+F` on macOS) or the command palette:
   [windows](docs/en/tabs-and-panes.md#windows).
 - **Reopen closed tabs and panes** with `Ctrl+Shift+U` (`Cmd+Shift+T` on macOS), layout,

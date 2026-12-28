@@ -33,6 +33,7 @@ Tutte le scorciatoie qui sotto sono quelle predefinite; vedi
 | Andare alla scheda da 1 a 9            | `Alt+1` ... `Alt+9`                              |
 | Mostrare una scheda                    | Farci clic                                       |
 | Riordinare le schede                   | Trascinare una scheda lungo la barra             |
+| Staccare la scheda in una nuova finestra | Trascinare la scheda fuori dalla finestra        |
 | Rinominare la scheda                   | Doppio clic sulla scheda, **Rinomina la scheda** nel suo menu o nella tavolozza dei comandi |
 | Spostare la scheda in un'altra finestra | **Sposta scheda** nel suo menu, o la tavolozza dei comandi ([finestre](#finestre)) |
 | Menu della scheda (nuova scheda, chiudi, rinomina, sposta, impostazioni, temi) | Clic destro su una scheda |
@@ -75,6 +76,10 @@ tavolozza dei comandi, **Sposta la scheda in una nuova finestra** e **Sposta la 
 finestra…**, che elenca le finestre, agiscono sulla scheda attiva. Nessuna delle due ha una
 scorciatoia predefinita.
 
+Puoi anche trascinare una scheda dalla barra e rilasciarla fuori dalla finestra: ottiene una
+finestra tutta sua. La barra del titolo conta come esterno. Anche rilasciarla sopra un'altra
+finestra ne apre una nuova: per unirla a una finestra esistente, usa **Sposta scheda**.
+
 La scheda conserva le sue divisioni, la cronologia, i blocchi di comandi, le parti ripiegate e
 i segnalibri, e la finestra che la riceve la mostra e passa in primo piano, dove il sistema lo
 consente. Spostare l'unica scheda di una finestra in un'altra chiude la finestra lasciata, senza
@@ -87,6 +92,8 @@ quelle di una finestra i cui programmi non girano in background. **Nuova finestr
 una scheda sola nella sua finestra. Una finestra di una versione precedente di Graphene non
 compare nell'elenco. Se una scheda non può raggiungere la destinazione dopo essere partita, è
 conservata in una [finestra in background](#chiusura-e-conferma).
+Rilasciare fuori dalla finestra una di queste schede, o l'unica scheda di una finestra, non
+sposta nulla.
 
 ## Riquadri
 

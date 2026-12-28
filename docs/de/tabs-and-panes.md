@@ -33,6 +33,7 @@ sie zu ändern.
 | Zu Tab 1 bis 9 gehen                   | `Alt+1` ... `Alt+9`                              |
 | Einen Tab anzeigen                     | Darauf klicken                                   |
 | Die Tabs umordnen                      | Einen Tab entlang der Leiste ziehen              |
+| Den Tab in ein neues Fenster lösen     | Den Tab aus dem Fenster ziehen                   |
 | Den Tab umbenennen                     | Doppelklick auf den Tab, **Tab umbenennen** in seinem Menü oder in der Befehlspalette |
 | Den Tab in ein anderes Fenster verschieben | **Tab verschieben** in seinem Menü oder die Befehlspalette ([Fenster](#fenster)) |
 | Tab-Menü (neuer Tab, schließen, umbenennen, verschieben, Einstellungen, Designs) | Rechtsklick auf einen Tab |
@@ -76,6 +77,11 @@ ihrer Tabs. In der Befehlspalette wirken **Tab in ein neues Fenster verschieben*
 ein Fenster verschieben…**, das die Fenster auflistet, auf den aktiven Tab. Keiner der beiden
 Befehle hat ein Standard-Tastenkürzel.
 
+Sie können einen Tab auch aus der Leiste ziehen und außerhalb des Fensters loslassen: Er
+bekommt ein eigenes Fenster. Die Titelleiste zählt als außerhalb. Wird er über einem anderen
+Fenster losgelassen, öffnet sich ebenfalls ein neues: Um ihn einem vorhandenen Fenster
+hinzuzufügen, verwenden Sie **Tab verschieben**.
+
 Der Tab behält seine Teilungen, den Verlauf, die Befehlsblöcke, die Einklappungen und die
 Lesezeichen, und das Fenster, das ihn übernimmt, zeigt ihn an und kommt in den Vordergrund,
 soweit das System es erlaubt. Wird der einzige Tab eines Fensters in ein anderes verschoben,
@@ -89,6 +95,8 @@ Fensters, dessen Programme nicht im Hintergrund laufen. **Neues Fenster** entfä
 Tab, der allein in seinem Fenster ist. Ein Fenster einer älteren Graphene-Version wird nicht
 aufgeführt. Kann ein Tab sein Ziel nach dem Verlassen nicht erreichen, bleibt er in einem
 [Hintergrundfenster](#schließen-und-bestätigung) erhalten.
+Wird ein solcher Tab oder der einzige Tab eines Fensters außerhalb davon losgelassen, wird
+nichts verschoben.
 
 ## Bereiche
 
