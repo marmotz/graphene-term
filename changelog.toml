@@ -1,4 +1,694 @@
 [[versions]]
+version = "0.10.0"
+date = "2026-12-28"
+
+[[versions.entries]]
+type = "feature"
+pr = 527
+guide = "tmux.md#opening-a-session"
+en = "Open a tmux session with `tmux -CC`: its windows and panes are tabs and panes of Graphene, with their history, even through `ssh`."
+fr = "Ouvrez une session tmux avec `tmux -CC` : ses fenêtres et ses panes deviennent des onglets et des panneaux de Graphene, avec leur historique, même à travers `ssh`."
+es = "Abra una sesión de tmux con `tmux -CC`: sus ventanas y paneles son pestañas y paneles de Graphene, con su historial, incluso a través de `ssh`."
+de = "Öffnen Sie eine tmux-Sitzung mit `tmux -CC`: Ihre Fenster und Bereiche werden zu Tabs und Bereichen von Graphene, mit ihrem Verlauf, auch über `ssh`."
+it = "Apri una sessione tmux con `tmux -CC`: le sue finestre e i suoi riquadri sono schede e riquadri di Graphene, con la loro cronologia, anche tramite `ssh`."
+
+[[versions.entries]]
+type = "feature"
+pr = 527
+guide = "tmux.md#tabs-and-panes-of-tmux"
+en = "Split, close, move, resize, zoom and rename the tabs and panes of a tmux session from Graphene, with the usual shortcuts and the mouse. Their font size changes for the whole session."
+fr = "Divisez, fermez, déplacez, redimensionnez, zoomez et renommez les onglets et panneaux d'une session tmux depuis Graphene, avec les raccourcis habituels et la souris. Leur taille de police change pour toute la session."
+es = "Divida, cierre, mueva, redimensione, amplíe y renombre las pestañas y paneles de una sesión de tmux desde Graphene, con los atajos habituales y el ratón. Su tamaño de letra cambia en toda la sesión."
+de = "Teilen, schließen, verschieben, vergrößern, zoomen und benennen Sie die Tabs und Bereiche einer tmux-Sitzung in Graphene um, mit den üblichen Tastenkürzeln und der Maus. Ihre Schriftgröße ändert sich für die ganze Sitzung."
+it = "Dividi, chiudi, sposta, ridimensiona, ingrandisci e rinomina le schede e i riquadri di una sessione tmux da Graphene, con le scorciatoie abituali e il mouse. La dimensione del carattere cambia per tutta la sessione."
+
+[[versions.entries]]
+type = "feature"
+pr = 527
+guide = "tmux.md#leaving-the-session"
+en = "The tabs of a tmux session come back by themselves after a crash, an update of Graphene or a window kept in the background. Closing the window leaves the session, whose programs go on."
+fr = "Les onglets d'une session tmux reviennent d'eux-mêmes après un plantage, une mise à jour de Graphene ou une fenêtre gardée en arrière-plan. Fermer la fenêtre quitte la session, dont les programmes continuent."
+es = "Las pestañas de una sesión de tmux vuelven solas tras un fallo, una actualización de Graphene o una ventana mantenida en segundo plano. Cerrar la ventana deja la sesión, cuyos programas siguen."
+de = "Die Tabs einer tmux-Sitzung kommen nach einem Absturz, einem Update von Graphene oder einem im Hintergrund behaltenen Fenster von selbst zurück. Das Schließen des Fensters verlässt die Sitzung, deren Programme weiterlaufen."
+it = "Le schede di una sessione tmux tornano da sole dopo un crash, un aggiornamento di Graphene o una finestra mantenuta in background. Chiudere la finestra lascia la sessione, i cui programmi continuano."
+
+[[versions.entries]]
+type = "feature"
+pr = 535
+guide = "assistant.md#answers-and-commands"
+en = "A command proposed by the assistant can be executed with one click; what you had typed at the prompt comes back afterwards."
+fr = "Une commande proposée par l’assistant s’exécute en un clic ; ce que vous aviez saisi à l’invite revient ensuite."
+es = "Un comando propuesto por el asistente se ejecuta con un clic; lo que había escrito en el prompt vuelve después."
+de = "Ein vom Assistenten vorgeschlagener Befehl lässt sich mit einem Klick ausführen; die Eingabe am Prompt erscheint danach wieder."
+it = "Un comando proposto dall’assistente si esegue con un clic; quanto avevi digitato al prompt ritorna dopo."
+
+[[versions.entries]]
+type = "feature"
+pr = 535
+guide = "assistant.md#from-a-block"
+en = "Ask the assistant to explain or fix a command from its block: context menu, command palette and a button on failed commands."
+fr = "Demandez à l'assistant d'expliquer ou de corriger une commande depuis son bloc : menu contextuel, palette de commandes et bouton sur les commandes en échec."
+es = "Pida al asistente que explique o corrija un comando desde su bloque: menú contextual, paleta de comandos y un botón en los comandos fallidos."
+de = "Lassen Sie den Assistenten einen Befehl von seinem Block aus erklären oder korrigieren: Kontextmenü, Befehlspalette und eine Schaltfläche bei fehlgeschlagenen Befehlen."
+it = "Chiedi all'assistente di spiegare o correggere un comando dal suo blocco: menu contestuale, tavolozza dei comandi e un pulsante sui comandi falliti."
+
+[[versions.entries]]
+type = "feature"
+pr = 535
+guide = "assistant.md#images"
+en = "Attach screenshots to a question of the assistant: paste them or drop PNG files, for models that accept images"
+fr = "Joignez des captures d'écran à une question de l'assistant : collez-les ou déposez des fichiers PNG, pour les modèles qui acceptent les images"
+es = "Adjunte capturas de pantalla a una pregunta del asistente: péguelas o suelte archivos PNG, para los modelos que aceptan imágenes"
+de = "Hängen Sie Bildschirmfotos an eine Frage an den Assistenten an: einfügen oder PNG-Dateien ablegen, für Modelle, die Bilder annehmen"
+it = "Allega schermate a una domanda dell'assistente: incollale o rilascia file PNG, per i modelli che accettano immagini"
+
+[[versions.entries]]
+type = "feature"
+pr = 535
+guide = "configuration.md#ai"
+en = "Choose how an API of the AI assistant receives its key: Authorization: Bearer or x-api-key."
+fr = "Choisissez comment une API de l'assistant IA reçoit sa clé : Authorization: Bearer ou x-api-key."
+es = "Elija cómo recibe su clave una API del asistente de IA: Authorization: Bearer o x-api-key."
+de = "Lege fest, wie eine API des KI-Assistenten ihren Schlüssel erhält: Authorization: Bearer oder x-api-key."
+it = "Scegliere come un'API dell'assistente IA riceve la chiave: Authorization: Bearer o x-api-key."
+
+[[versions.entries]]
+type = "feature"
+pr = 535
+guide = "assistant.md"
+en = "Choose the model of the AI assistant in its panel, among those you list for a provider."
+fr = "Choisissez le modèle de l'assistant IA dans son panneau, parmi ceux que vous listez pour un fournisseur."
+es = "Elija el modelo del asistente de IA en su panel, entre los que liste para un proveedor."
+de = "Wähle das Modell des KI-Assistenten in seinem Panel, unter denen, die du für einen Anbieter auflistest."
+it = "Scegli il modello dell'assistente IA nel suo pannello, tra quelli elencati per un fornitore."
+
+[[versions.entries]]
+type = "feature"
+pr = 535
+guide = "assistant.md#turning-it-on"
+en = "Configure the AI assistant in the settings: turn it on, add, change or remove providers, store an API key in the system keychain and test a provider."
+fr = "Configurez l'assistant IA dans les réglages : activez-le, ajoutez, modifiez ou supprimez des fournisseurs, enregistrez une clé d'API dans le trousseau du système et testez un fournisseur."
+es = "Configure el asistente de IA en los ajustes: actívelo, añada, modifique o elimine proveedores, guarde una clave de API en el llavero del sistema y pruebe un proveedor."
+de = "Richte den KI-Assistenten in den Einstellungen ein: einschalten, Anbieter hinzufügen, ändern oder entfernen, einen API-Schlüssel im Schlüsselbund des Systems speichern und einen Anbieter testen."
+it = "Configura l'assistente IA nelle impostazioni: attivalo, aggiungi, modifica o rimuovi fornitori, salva una chiave API nel portachiavi di sistema e prova un fornitore."
+
+[[versions.entries]]
+type = "feature"
+pr = 535
+guide = "assistant.md"
+en = "Load the models of an API provider of the assistant in the settings, and pick one in a filterable list."
+fr = "Chargez dans les réglages les modèles d’un fournisseur API de l’assistant, et choisissez-en un dans une liste filtrable."
+es = "Cargue en la configuración los modelos de un proveedor API del asistente y elija uno en una lista filtrable."
+de = "Laden Sie in den Einstellungen die Modelle eines API-Anbieters des Assistenten und wählen Sie eines aus einer filterbaren Liste."
+it = "Carica nelle impostazioni i modelli di un provider API dell’assistente e scegline uno in un elenco filtrabile."
+
+[[versions.entries]]
+type = "feature"
+pr = 535
+guide = "assistant.md"
+en = "Mark an HTTP header of an assistant provider as secret: its value is kept in the system keychain instead of the configuration file."
+fr = "Marquez comme secret un en-tête HTTP d’un fournisseur de l’assistant : sa valeur est gardée dans le trousseau du système et non dans le fichier de configuration."
+es = "Marque como secreta una cabecera HTTP de un proveedor del asistente: su valor se guarda en el llavero del sistema y no en el archivo de configuración."
+de = "Markieren Sie einen HTTP-Header eines Anbieters des Assistenten als geheim: Sein Wert liegt im Schlüsselbund des Systems statt in der Konfigurationsdatei."
+it = "Segna come segreta un’intestazione HTTP di un provider dell’assistente: il suo valore è conservato nel portachiavi di sistema e non nel file di configurazione."
+
+[[versions.entries]]
+type = "feature"
+pr = 535
+guide = "assistant.md#the-panel"
+en = "Optional AI assistant: ask a model questions in a panel beside the terminal (Ctrl+Shift+A), with a preview of what is sent and secrets masked. Off by default."
+fr = "Assistant IA facultatif : posez des questions à un modèle dans un panneau à côté du terminal (Ctrl+Shift+A), avec l'aperçu de ce qui est envoyé et les secrets masqués. Désactivé par défaut."
+es = "Asistente de IA opcional: haga preguntas a un modelo en un panel junto al terminal (Ctrl+Shift+A), con vista previa de lo que se envía y los secretos ocultos. Desactivado de forma predeterminada."
+de = "Optionaler KI-Assistent: Stelle einem Modell Fragen in einem Panel neben dem Terminal (Ctrl+Shift+A), mit Vorschau des Gesendeten und maskierten Geheimnissen. Standardmäßig aus."
+it = "Assistente IA facoltativo: fai domande a un modello in un pannello accanto al terminale (Ctrl+Shift+A), con anteprima di ciò che viene inviato e segreti nascosti. Disattivato di default."
+
+[[versions.entries]]
+type = "feature"
+pr = 535
+guide = "assistant.md"
+en = "Send your own HTTP headers to an API provider of the assistant, with {session_id} for an identifier of the conversation."
+fr = "Envoyez vos propres en-têtes HTTP à un fournisseur API de l’assistant, avec {session_id} pour un identifiant de la conversation."
+es = "Envíe sus propias cabeceras HTTP a un proveedor API del asistente, con {session_id} como identificador de la conversación."
+de = "Senden Sie eigene HTTP-Header an einen API-Anbieter des Assistenten, mit {session_id} für eine Kennung der Unterhaltung."
+it = "Invia le tue intestazioni HTTP a un provider API dell’assistente, con {session_id} per un identificativo della conversazione."
+
+[[versions.entries]]
+type = "feature"
+pr = 535
+guide = "assistant.md#answers-and-commands"
+en = "The answers of the assistant are formatted, and each proposed command can be copied, or inserted at the prompt without running it."
+fr = "Les réponses de l'assistant sont mises en forme, et chaque commande proposée se copie, ou s'insère à l'invite sans être exécutée."
+es = "Las respuestas del asistente se muestran con formato, y cada comando propuesto se copia, o se inserta en el prompt sin ejecutarlo."
+de = "Die Antworten des Assistenten werden formatiert, und jeder vorgeschlagene Befehl lässt sich kopieren oder an den Prompt einfügen, ohne ihn auszuführen."
+it = "Le risposte dell'assistente sono formattate, e ogni comando proposto si copia, o si inserisce al prompt senza eseguirlo."
+
+[[versions.entries]]
+type = "change"
+pr = 540
+guide = "configuration.md#removing-unknown-settings"
+en = "The settings tab lists the unknown settings of every configuration, theme and profile file with their file, and each has a **Delete** button."
+fr = "L'onglet des paramètres liste les paramètres inconnus de tous les fichiers de configuration, de thème et de profil avec leur fichier, et chacun a un bouton **Supprimer**."
+es = "La pestaña de ajustes lista los ajustes desconocidos de todos los archivos de configuración, de tema y de perfil con su archivo, y cada uno tiene un botón **Eliminar**."
+de = "Der Einstellungs-Tab listet die unbekannten Einstellungen aller Konfigurations-, Design- und Profildateien mit ihrer Datei auf, und jede hat eine Schaltfläche **Löschen**."
+it = "La scheda delle impostazioni elenca le impostazioni sconosciute di tutti i file di configurazione, tema e profilo con il loro file, e ognuna ha un pulsante **Elimina**."
+
+[[versions.entries]]
+type = "change"
+pr = 540
+guide = "configuration.md#live-reload-and-errors"
+en = "When the only configuration problems are unknown settings, the banner is now neutral, says they are ignored, and offers **View** to open the settings and **×** to hide it."
+fr = "Quand les seuls problèmes de configuration sont des paramètres inconnus, le bandeau est désormais neutre, indique qu'ils sont ignorés, et propose **Voir** pour ouvrir les paramètres et **×** pour le masquer."
+es = "Cuando los únicos problemas de configuración son ajustes desconocidos, el aviso es ahora neutro, indica que se ignoran y ofrece **Ver** para abrir los ajustes y **×** para ocultarlo."
+de = "Sind die einzigen Konfigurationsprobleme unbekannte Einstellungen, ist der Hinweis jetzt neutral, sagt, dass sie ignoriert werden, und bietet **Anzeigen** zum Öffnen der Einstellungen und **×** zum Ausblenden."
+it = "Quando gli unici problemi di configurazione sono impostazioni sconosciute, l'avviso ora è neutro, dice che vengono ignorate e propone **Mostra** per aprire le impostazioni e **×** per nasconderlo."
+
+[[versions.entries]]
+type = "fix"
+pr = 566
+en = "The error shown when `links.open`, `profiles.rules`, `hints.patterns` or `trigger` is not a list of tables now says what to write, for instance `[[links.open]]`."
+fr = "L’erreur affichée quand `links.open`, `profiles.rules`, `hints.patterns` ou `trigger` n’est pas une liste de tables dit maintenant quoi écrire, par exemple `[[links.open]]`."
+es = "El error que aparece cuando `links.open`, `profiles.rules`, `hints.patterns` o `trigger` no es una lista de tablas ahora dice qué escribir, por ejemplo `[[links.open]]`."
+de = "Die Fehlermeldung, wenn `links.open`, `profiles.rules`, `hints.patterns` oder `trigger` keine Liste von Tabellen ist, sagt jetzt, was zu schreiben ist, zum Beispiel `[[links.open]]`."
+it = "L’errore mostrato quando `links.open`, `profiles.rules`, `hints.patterns` o `trigger` non è un elenco di tabelle ora dice cosa scrivere, per esempio `[[links.open]]`."
+
+[[versions.entries]]
+type = "fix"
+pr = 567
+guide = "getting-started.md#how-programs-recognise-graphene"
+en = "Graphene now answers the XTVERSION query with its name and version, so that programs running over SSH can recognise it."
+fr = "Graphene répond désormais à la requête XTVERSION avec son nom et sa version, pour que les programmes exécutés par SSH le reconnaissent."
+es = "Graphene ahora responde a la consulta XTVERSION con su nombre y su versión, para que los programas ejecutados por SSH lo reconozcan."
+de = "Graphene beantwortet jetzt die XTVERSION-Abfrage mit seinem Namen und seiner Version, damit über SSH laufende Programme es erkennen."
+it = "Graphene ora risponde alla richiesta XTVERSION con il proprio nome e la propria versione, affinché i programmi eseguiti tramite SSH lo riconoscano."
+
+[[versions.entries]]
+type = "fix"
+pr = 567
+en = "On Linux, the window now identifies itself to the desktop, so that the dock can show the Graphene icon and group its windows."
+fr = "Sous Linux, la fenêtre s’identifie désormais auprès du bureau : le dock peut afficher l’icône de Graphene et regrouper ses fenêtres."
+es = "En Linux, la ventana ahora se identifica ante el escritorio, para que el dock pueda mostrar el icono de Graphene y agrupar sus ventanas."
+de = "Unter Linux gibt sich das Fenster jetzt gegenüber dem Desktop zu erkennen, sodass das Dock das Symbol von Graphene anzeigen und seine Fenster gruppieren kann."
+it = "Su Linux, la finestra ora si identifica presso il desktop, così il dock può mostrare l’icona di Graphene e raggruppare le sue finestre."
+
+[[versions.entries]]
+type = "fix"
+pr = 567
+guide = "getting-started.md#how-programs-recognise-graphene"
+en = "Programs can now read the Graphene version in the TERM_PROGRAM_VERSION environment variable, to adapt their behaviour to it."
+fr = "Les programmes peuvent désormais lire la version de Graphene dans la variable d’environnement TERM_PROGRAM_VERSION, pour adapter leur comportement."
+es = "Los programas ya pueden leer la versión de Graphene en la variable de entorno TERM_PROGRAM_VERSION, para adaptar su comportamiento."
+de = "Programme können jetzt die Version von Graphene in der Umgebungsvariable TERM_PROGRAM_VERSION lesen, um ihr Verhalten daran anzupassen."
+it = "I programmi ora possono leggere la versione di Graphene nella variabile d’ambiente TERM_PROGRAM_VERSION, per adattare il proprio comportamento."
+
+[[versions.entries]]
+type = "security"
+pr = 569
+guide = "selection-and-clipboard.md#pasting"
+en = "Control characters, except tabs and line breaks, are removed from pasted text, so that it can no longer act on the shell like a key press."
+fr = "Les caractères de contrôle, sauf les tabulations et les sauts de ligne, sont retirés du texte collé, qui ne peut plus agir sur le shell comme une frappe au clavier."
+es = "Los caracteres de control, salvo las tabulaciones y los saltos de línea, se eliminan del texto pegado, que ya no puede actuar sobre el shell como una pulsación de tecla."
+de = "Steuerzeichen, außer Tabulatoren und Zeilenumbrüchen, werden aus eingefügtem Text entfernt, sodass er nicht mehr wie ein Tastendruck auf die Shell wirken kann."
+it = "I caratteri di controllo, tranne le tabulazioni e le interruzioni di riga, vengono rimossi dal testo incollato, che non può più agire sulla shell come la pressione di un tasto."
+
+[[versions.entries]]
+type = "feature"
+pr = 569
+guide = "selection-and-clipboard.md#pasting"
+en = "When control characters are removed from a paste, a small notice in the bottom right corner of the panes says so; it closes after 5 seconds or on click."
+fr = "Quand des caractères de contrôle sont retirés d'un collage, un petit encart en bas à droite des panneaux le signale ; il se ferme au bout de 5 secondes ou d'un clic."
+es = "Cuando se eliminan caracteres de control de un pegado, un pequeño aviso en la esquina inferior derecha de los paneles lo indica; se cierra a los 5 segundos o con un clic."
+de = "Werden Steuerzeichen aus eingefügtem Text entfernt, weist ein kleiner Hinweis unten rechts in den Bereichen darauf hin; er schließt sich nach 5 Sekunden oder per Klick."
+it = "Quando dei caratteri di controllo vengono rimossi da un testo incollato, un piccolo avviso in basso a destra dei riquadri lo segnala; si chiude dopo 5 secondi o con un clic."
+
+[[versions.entries]]
+type = "fix"
+pr = 570
+guide = "selection-and-clipboard.md#dropping-files"
+en = "Dropping a file or a folder on the terminal inserts its path, quoted for the shell, under Wayland too, where the assistant also receives dropped images."
+fr = "Déposer un fichier ou un dossier sur le terminal insère son chemin, protégé pour le shell, y compris sous Wayland, où l'assistant reçoit aussi les images déposées."
+es = "Al soltar un archivo o una carpeta en el terminal se inserta su ruta, entrecomillada para el shell, también en Wayland, donde el asistente recibe además las imágenes soltadas."
+de = "Wird eine Datei oder ein Ordner auf dem Terminal abgelegt, wird der für die Shell maskierte Pfad eingefügt, auch unter Wayland, wo der Assistent nun ebenfalls abgelegte Bilder erhält."
+it = "Rilasciando un file o una cartella sul terminale se ne inserisce il percorso, protetto per la shell, anche in Wayland, dove l'assistente riceve ora anche le immagini rilasciate."
+
+[[versions.entries]]
+type = "security"
+pr = 572
+guide = "snippets.md#hidden-characters"
+en = "Snippets and the Insert action of hints no longer paste a text holding hidden characters (bidirectional or invisible ones), which could read differently from what it does; a banner shows where they are."
+fr = "Les snippets et l'action Insérer des hints ne collent plus un texte contenant des caractères cachés (bidirectionnels ou invisibles), qui pourrait se lire autrement que ce qu'il fait ; une bannière montre où ils sont."
+es = "Los snippets y la acción Insertar de los hints ya no pegan un texto con caracteres ocultos (bidireccionales o invisibles), que podría leerse de otro modo que lo que hace; un aviso muestra dónde están."
+de = "Snippets und die Aktion Einfügen der Hinweise fügen keinen Text mit versteckten Zeichen (bidirektionalen oder unsichtbaren) mehr ein, da er anders zu lesen sein könnte, als er wirkt; ein Banner zeigt, wo sie stehen."
+it = "Gli snippet e l'azione Inserisci degli hint non incollano più un testo con caratteri nascosti (bidirezionali o invisibili), che potrebbe leggersi diversamente da ciò che fa; un banner mostra dove si trovano."
+
+[[versions.entries]]
+type = "security"
+pr = 572
+guide = "assistant.md#answers-and-commands"
+en = "The assistant no longer inserts or runs a command holding hidden characters (bidirectional or invisible ones), which could read differently from what it does; it shows them by their code, such as U+202E."
+fr = "L'assistant n'insère et n'exécute plus une commande contenant des caractères cachés (bidirectionnels ou invisibles), qui pourrait se lire autrement que ce qu'elle fait ; il les montre par leur code, comme U+202E."
+es = "El asistente ya no inserta ni ejecuta un comando con caracteres ocultos (bidireccionales o invisibles), que podría leerse de otro modo que lo que hace; los muestra por su código, como U+202E."
+de = "Der Assistent fügt keinen Befehl mit versteckten Zeichen (bidirektionalen oder unsichtbaren) mehr ein und führt ihn nicht aus, da er anders zu lesen sein könnte, als er wirkt; er zeigt sie mit ihrem Code an, etwa U+202E."
+it = "L'assistente non inserisce né esegue più un comando con caratteri nascosti (bidirezionali o invisibili), che potrebbe leggersi diversamente da ciò che fa; li mostra con il loro codice, come U+202E."
+
+[[versions.entries]]
+type = "security"
+pr = 572
+guide = "assistant.md#what-is-sent"
+en = "The assistant now masks more secrets before sending: Google, npm and Hugging Face tokens, the values of options such as `--password`, of names such as `DB_PASS`, and the password given to `curl -u`."
+fr = "L'assistant masque davantage de secrets avant l'envoi : les jetons Google, npm et Hugging Face, les valeurs des options comme `--password`, des noms comme `DB_PASS`, et le mot de passe donné à `curl -u`."
+es = "El asistente oculta más secretos antes de enviar: los tokens de Google, npm y Hugging Face, los valores de opciones como `--password` y de nombres como `DB_PASS`, y la contraseña que se pasa a `curl -u`."
+de = "Der Assistent verbirgt vor dem Senden mehr Geheimnisse: die Token von Google, npm und Hugging Face, die Werte von Optionen wie `--password` und von Namen wie `DB_PASS` sowie das Passwort für `curl -u`."
+it = "L'assistente nasconde più segreti prima dell'invio: i token di Google, npm e Hugging Face, i valori di opzioni come `--password` e di nomi come `DB_PASS`, e la password passata a `curl -u`."
+
+[[versions.entries]]
+type = "fix"
+pr = 571
+guide = "tabs-and-panes.md#command-palette"
+en = "An action chosen in the command palette opened from the Settings tab no longer acts on the terminal hidden behind it: the settings are left first, so you see what happens."
+fr = "Une action choisie dans la palette de commandes ouverte depuis l'onglet Paramètres n'agit plus sur le terminal caché derrière : les paramètres sont d'abord quittés, pour voir ce qui se passe."
+es = "Una acción elegida en la paleta de comandos abierta desde la pestaña de ajustes ya no actúa sobre el terminal oculto detrás: primero se sale de los ajustes, para ver lo que ocurre."
+de = "Eine Aktion aus der Befehlspalette, die im Einstellungs-Tab geöffnet wurde, wirkt nicht mehr auf das dahinter verborgene Terminal: Zuerst werden die Einstellungen verlassen, damit Sie sehen, was passiert."
+it = "Un'azione scelta nella tavolozza dei comandi aperta dalla scheda delle impostazioni non agisce più sul terminale nascosto dietro: prima si lasciano le impostazioni, per vedere cosa succede."
+
+[[versions.entries]]
+type = "fix"
+pr = 571
+guide = "configuration.md#settings-tab"
+en = "The tab shortcuts and the command palette work from the Settings tab, instead of typing into its search field."
+fr = "Les raccourcis d'onglets et la palette de commandes fonctionnent depuis l'onglet Paramètres, au lieu d'écrire dans son champ de recherche."
+es = "Los atajos de pestañas y la paleta de comandos funcionan desde la pestaña de ajustes, en lugar de escribir en su campo de búsqueda."
+de = "Die Tab-Tastenkürzel und die Befehlspalette funktionieren aus dem Einstellungs-Tab, statt in sein Suchfeld zu schreiben."
+it = "Le scorciatoie delle schede e la tavolozza dei comandi funzionano dalla scheda delle impostazioni, invece di scrivere nel suo campo di ricerca."
+
+[[versions.entries]]
+type = "fix"
+pr = 573
+en = "The last output of a program that exits is no longer lost."
+fr = "La dernière sortie d'un programme qui se termine n'est plus perdue."
+es = "La última salida de un programa que termina ya no se pierde."
+de = "Die letzte Ausgabe eines Programms, das sich beendet, geht nicht mehr verloren."
+it = "L'ultimo output di un programma che termina non va più perso."
+
+[[versions.entries]]
+type = "fix"
+pr = 574
+en = "A window taken back keeps the integration of its SSH sessions, and their blocks keep their host, even when the oldest output is gone."
+fr = "Une fenêtre reprise conserve l’intégration de ses sessions SSH, et leurs blocs gardent leur hôte, même quand la sortie la plus ancienne a disparu."
+es = "Una ventana recuperada conserva la integración de sus sesiones SSH, y sus bloques mantienen su host, aunque ya no esté la salida más antigua."
+de = "Ein zurückgeholtes Fenster behält die Integration seiner SSH-Sitzungen, und deren Blöcke behalten ihren Host, auch wenn die älteste Ausgabe nicht mehr vorhanden ist."
+it = "Una finestra ripresa mantiene l’integrazione delle sue sessioni SSH, e i loro blocchi conservano il proprio host, anche quando l’output più vecchio non c’è più."
+
+[[versions.entries]]
+type = "security"
+pr = 574
+en = "Harden the SSH integration: each connection now has its own token, limited to that connection. Reconnect the SSH sessions opened before the update."
+fr = "Renforce l’intégration SSH : chaque connexion a désormais son propre jeton, limité à cette connexion. Reconnectez les sessions SSH ouvertes avant la mise à jour."
+es = "Refuerza la integración SSH: cada conexión tiene ahora su propio token, limitado a esa conexión. Vuelva a conectar las sesiones SSH abiertas antes de la actualización."
+de = "Die SSH-Integration ist besser abgesichert: Jede Verbindung hat jetzt ein eigenes Token, das auf diese Verbindung beschränkt ist. Verbinden Sie vor der Aktualisierung geöffnete SSH-Sitzungen neu."
+it = "Rafforza l’integrazione SSH: ogni connessione ha ora il proprio token, limitato a quella connessione. Riconnettere le sessioni SSH aperte prima dell’aggiornamento."
+
+[[versions.entries]]
+type = "security"
+pr = 574
+guide = "images-and-links.md#file-paths"
+en = "No file path and no file: link is clickable in the output of a remote session, nor in the block of an integrated ssh command, even when it is started through an alias."
+fr = "Aucun chemin de fichier ni lien file: n’est cliquable dans la sortie d’une session distante, ni dans le bloc d’une commande ssh intégrée, même lancée par un alias."
+es = "Ninguna ruta de archivo ni enlace file: se puede pulsar en la salida de una sesión remota, ni en el bloque de un comando ssh integrado, aunque se inicie mediante un alias."
+de = "Weder in der Ausgabe einer entfernten Sitzung noch im Block eines integrierten ssh-Befehls sind Dateipfade oder file:-Links anklickbar, auch wenn er über einen Alias gestartet wird."
+it = "Nessun percorso di file né link file: è cliccabile nell’output di una sessione remota, né nel blocco di un comando ssh integrato, anche se avviato tramite un alias."
+
+[[versions.entries]]
+type = "fix"
+pr = 574
+en = "The banner saying that command blocks are unavailable on a host no longer shows invisible characters in its reason."
+fr = "La bannière indiquant que les blocs de commandes sont indisponibles sur un hôte n’affiche plus de caractères invisibles dans son motif."
+es = "El aviso que indica que los bloques de comandos no están disponibles en un host ya no muestra caracteres invisibles en su motivo."
+de = "Das Banner, das meldet, dass auf einem Host keine Befehlsblöcke verfügbar sind, zeigt in seiner Begründung keine unsichtbaren Zeichen mehr an."
+it = "Il banner che segnala che i blocchi dei comandi non sono disponibili su un host non mostra più caratteri invisibili nel motivo."
+
+[[versions.entries]]
+type = "change"
+pr = 574
+guide = "command-blocks.md#ssh-sessions"
+en = "The SSH integration dialog says which host the request comes from when ssh was started from a remote host."
+fr = "Le dialogue d’intégration SSH indique de quel hôte vient la demande quand ssh a été lancé depuis un hôte distant."
+es = "El diálogo de integración SSH indica de qué host viene la solicitud cuando ssh se ha iniciado desde un host remoto."
+de = "Der Dialog zur SSH-Integration nennt den Host, von dem die Anfrage kommt, wenn ssh von einem entfernten Host aus gestartet wurde."
+it = "La finestra di integrazione SSH indica da quale host proviene la richiesta quando ssh è stato avviato da un host remoto."
+
+[[versions.entries]]
+type = "security"
+pr = 576
+guide = "images-and-links.md#clickable-links"
+en = "A link set by a program with an unusual scheme, such as `ssh:`, now shows its whole address and asks before it opens. An address without a scheme is never opened."
+fr = "Un lien défini par un programme avec un schéma inhabituel, comme `ssh:`, affiche désormais son adresse entière et demande avant de s'ouvrir. Une adresse sans schéma n'est jamais ouverte."
+es = "Un enlace definido por un programa con un esquema poco habitual, como `ssh:`, ahora muestra su dirección completa y pregunta antes de abrirse. Una dirección sin esquema nunca se abre."
+de = "Ein von einem Programm gesetzter Link mit einem ungewöhnlichen Schema wie `ssh:` zeigt jetzt seine ganze Adresse und fragt vor dem Öffnen nach. Eine Adresse ohne Schema wird nie geöffnet."
+it = "Un link impostato da un programma con uno schema insolito, come `ssh:`, ora mostra l'intero indirizzo e chiede conferma prima di aprirsi. Un indirizzo senza schema non viene mai aperto."
+
+[[versions.entries]]
+type = "security"
+pr = 576
+guide = "selection-and-clipboard.md#pasting-several-lines"
+en = "Pasting text with a line break into a program which would run each line at once now asks for confirmation, with a preview. **Don't ask again** turns it off, and **Confirm multi-line pastes** in the settings turns it back on."
+fr = "Coller un texte contenant un saut de ligne dans un programme qui exécuterait chaque ligne aussitôt demande désormais une confirmation, avec un aperçu. **Ne plus demander** la désactive, et **Confirmer les collages de plusieurs lignes** dans les paramètres la rétablit."
+es = "Pegar un texto con un salto de línea en un programa que ejecutaría cada línea al momento pide ahora una confirmación, con una vista previa. **No volver a preguntar** la desactiva, y **Confirmar el pegado de varias líneas** en los ajustes la recupera."
+de = "Wer Text mit einem Zeilenumbruch in ein Programm einfügt, das jede Zeile sofort ausführen würde, wird jetzt mit einer Vorschau um Bestätigung gebeten. **Nicht mehr fragen** schaltet das ab, und **Mehrzeiliges Einfügen bestätigen** in den Einstellungen schaltet es wieder ein."
+it = "Incollare un testo con un'interruzione di riga in un programma che eseguirebbe subito ogni riga chiede ora una conferma, con un'anteprima. **Non chiedere più** la disattiva, e **Conferma l'incollaggio di più righe** nelle impostazioni la riattiva."
+
+[[versions.entries]]
+type = "security"
+pr = 576
+guide = "selection-and-clipboard.md#programs-which-copy-text"
+en = "A program can now copy text to the clipboard only from the active pane of the focused window, and a note tells you when it does or is refused. **Clipboard writes by programs** in the settings can also ask first or refuse every time."
+fr = "Un programme ne peut désormais copier du texte dans le presse-papiers que depuis le panneau actif de la fenêtre qui a le focus, et une note signale chaque copie ou refus. **Écritures du presse-papiers par les programmes**, dans les paramètres, permet aussi de demander à chaque fois ou de toujours refuser."
+es = "Ahora un programa solo puede copiar texto en el portapapeles desde el panel activo de la ventana con el foco, y una nota avisa de cada copia o rechazo. **Escritura en el portapapeles por programas**, en los ajustes, permite además preguntar antes o rechazar siempre."
+de = "Ein Programm kann Text jetzt nur noch aus dem aktiven Bereich des Fensters mit dem Fokus in die Zwischenablage kopieren, und eine Meldung zeigt jede Kopie oder Ablehnung an. **Schreiben in die Zwischenablage durch Programme** in den Einstellungen kann auch vorher nachfragen oder immer ablehnen."
+it = "Ora un programma può copiare del testo negli appunti solo dal riquadro attivo della finestra con il focus, e una nota segnala ogni copia o rifiuto. **Scrittura degli appunti da parte dei programmi**, nelle impostazioni, consente anche di chiedere prima o di rifiutare sempre."
+
+[[versions.entries]]
+type = "security"
+pr = 657
+en = "Fix a flaw where a single message received over D-Bus could cut Graphene off from the Linux desktop services."
+fr = "Corrige une faille par laquelle un seul message reçu via D-Bus pouvait couper Graphene des services du bureau Linux."
+es = "Corrige un fallo por el que un solo mensaje recibido por D-Bus podía dejar a Graphene sin conexión con los servicios del escritorio Linux."
+de = "Behebt eine Schwachstelle, durch die eine einzige über D-Bus empfangene Nachricht Graphene von den Diensten des Linux-Desktops trennen konnte."
+it = "Corregge una vulnerabilità per cui un solo messaggio ricevuto tramite D-Bus poteva isolare Graphene dai servizi del desktop Linux."
+
+[[versions.entries]]
+type = "fix"
+pr = 694
+guide = "tabs-and-panes.md#closing-and-confirmation"
+en = "On macOS, **Quit** in the application menu now asks for confirmation when a program is still running, as closing the window does, and `Cmd+Q` follows your shortcuts."
+fr = "Sous macOS, l'entrée **Quit** du menu d'application demande désormais confirmation quand un programme tourne encore, comme la fermeture de la fenêtre, et `Cmd+Q` suit vos raccourcis."
+es = "En macOS, la entrada **Quit** del menú de aplicación pide ahora confirmación cuando un programa sigue en ejecución, como al cerrar la ventana, y `Cmd+Q` sigue tus atajos."
+de = "Unter macOS fragt **Quit** im Programmmenü jetzt nach, wenn noch ein Programm läuft, wie beim Schließen des Fensters, und `Cmd+Q` folgt deinen Tastenkürzeln."
+it = "Su macOS, la voce **Quit** del menu dell'applicazione ora chiede conferma quando un programma è ancora in esecuzione, come la chiusura della finestra, e `Cmd+Q` segue le tue scorciatoie."
+
+[[versions.entries]]
+type = "change"
+pr = 694
+guide = "keybindings.md#macos-shortcuts"
+en = "On macOS, shortcuts are shown with the Mac key symbols in the command palette, menus, settings, key help and cheat sheet."
+fr = "Sur macOS, les raccourcis s'affichent avec les symboles des touches Mac dans la palette de commandes, les menus, les réglages, l'aide des touches et l'aide-mémoire."
+es = "En macOS, los atajos se muestran con los símbolos de las teclas Mac en la paleta de comandos, los menús, los ajustes, la ayuda de teclas y la hoja de referencia."
+de = "Unter macOS werden Tastenkürzel in Befehlspalette, Menüs, Einstellungen, Tastenhilfe und Spickzettel mit den Mac-Tastensymbolen angezeigt."
+it = "Su macOS le scorciatoie sono mostrate con i simboli dei tasti Mac nella tavolozza dei comandi, nei menu, nelle impostazioni, nell'aiuto dei tasti e nel promemoria."
+
+[[versions.entries]]
+type = "change"
+pr = 694
+guide = "input-editor.md#shortcuts-on-macos"
+en = "On macOS, text fields and the command line at the prompt use the editing keys of the system: `Cmd+A`, `Cmd+Left` / `Right`, `Option+Left` / `Right` by word, and in text fields `Cmd+C`, `Cmd+X`, `Cmd+V`. Their `Ctrl` keys are no longer intercepted."
+fr = "Sous macOS, les champs de texte et la ligne de commande à l’invite utilisent les touches d’édition du système : `Cmd+A`, `Cmd+Left` / `Right`, `Option+Left` / `Right` par mot, et dans les champs de texte `Cmd+C`, `Cmd+X`, `Cmd+V`. Leurs touches `Ctrl` ne sont plus interceptées."
+es = "En macOS, los campos de texto y la línea de comandos del prompt usan las teclas de edición del sistema: `Cmd+A`, `Cmd+Left` / `Right`, `Option+Left` / `Right` por palabras, y en los campos de texto `Cmd+C`, `Cmd+X`, `Cmd+V`. Sus teclas `Ctrl` ya no se interceptan."
+de = "Unter macOS verwenden die Textfelder und die Befehlszeile am Prompt die Bearbeitungstasten des Systems: `Cmd+A`, `Cmd+Left` / `Right`, `Option+Left` / `Right` wortweise und in Textfeldern `Cmd+C`, `Cmd+X`, `Cmd+V`. Ihre `Ctrl`-Tasten werden nicht mehr abgefangen."
+it = "Su macOS i campi di testo e la riga di comando al prompt usano i tasti di modifica del sistema: `Cmd+A`, `Cmd+Left` / `Right`, `Option+Left` / `Right` per parola, e nei campi di testo `Cmd+C`, `Cmd+X`, `Cmd+V`. I loro tasti `Ctrl` non vengono più intercettati."
+
+[[versions.entries]]
+type = "breaking"
+pr = 694
+guide = "keybindings.md#macos-shortcuts"
+en = "On macOS, the default shortcuts now use `Cmd` instead of `Ctrl` (`Cmd+C`, `Cmd+V`, `Cmd+T`, `Cmd+W`...), and the `Ctrl` keys they used go to the program in the terminal. Your own shortcuts still apply: put the `Ctrl` ones back in `keybindings.toml` if you prefer. `Cmd` can be written there instead of `Super`."
+fr = "Sous macOS, les raccourcis par défaut utilisent désormais `Cmd` au lieu de `Ctrl` (`Cmd+C`, `Cmd+V`, `Cmd+T`, `Cmd+W`...), et les touches `Ctrl` libérées vont au programme du terminal. Vos propres raccourcis restent appliqués : remettez ceux avec `Ctrl` dans `keybindings.toml` si vous les préférez. `Cmd` peut y être écrit à la place de `Super`."
+es = "En macOS, los atajos por defecto usan ahora `Cmd` en lugar de `Ctrl` (`Cmd+C`, `Cmd+V`, `Cmd+T`, `Cmd+W`...), y las teclas `Ctrl` liberadas van al programa de la terminal. Tus propios atajos siguen aplicándose: recupera los de `Ctrl` en `keybindings.toml` si los prefieres. Allí se puede escribir `Cmd` en lugar de `Super`."
+de = "Unter macOS verwenden die Standard-Tastenkürzel jetzt `Cmd` statt `Ctrl` (`Cmd+C`, `Cmd+V`, `Cmd+T`, `Cmd+W`...), und die freigewordenen `Ctrl`-Tasten gehen an das Programm im Terminal. Deine eigenen Kürzel gelten weiter: Wer die `Ctrl`-Kürzel bevorzugt, trägt sie wieder in `keybindings.toml` ein. Dort kann `Cmd` statt `Super` stehen."
+it = "Su macOS le scorciatoie predefinite ora usano `Cmd` invece di `Ctrl` (`Cmd+C`, `Cmd+V`, `Cmd+T`, `Cmd+W`...), e i tasti `Ctrl` liberati vanno al programma nel terminale. Le tue scorciatoie restano valide: se preferisci quelle con `Ctrl`, rimettile in `keybindings.toml`. Lì si può scrivere `Cmd` al posto di `Super`."
+
+[[versions.entries]]
+type = "breaking"
+pr = 694
+guide = "keybindings.md#macos-shortcuts"
+en = "On macOS, the mouse gestures use Cmd instead of Ctrl (link in a program that uses the mouse, font zoom with the wheel, broadcast and block selection clicks), and Option + drag selects a rectangle."
+fr = "Sous macOS, les gestes à la souris utilisent Cmd au lieu de Ctrl (lien dans un programme qui utilise la souris, taille de police à la molette, clics de diffusion et de sélection de blocs), et Option + glisser sélectionne un rectangle."
+es = "En macOS, los gestos del ratón usan Cmd en lugar de Ctrl (enlace en un programa que usa el ratón, tamaño de fuente con la rueda, clics de difusión y de selección de bloques), y Opción + arrastrar selecciona un rectángulo."
+de = "Unter macOS verwenden die Mausgesten Cmd statt Ctrl (Link in einem Programm, das die Maus verwendet, Schriftgröße mit dem Mausrad, Klicks für Broadcast und Blockauswahl), und Wahltaste + Ziehen wählt ein Rechteck aus."
+it = "Su macOS i gesti del mouse usano Cmd invece di Ctrl (link in un programma che usa il mouse, dimensione del carattere con la rotella, clic per il broadcast e la selezione dei blocchi), e Opzione + trascinamento seleziona un rettangolo."
+
+[[versions.entries]]
+type = "security"
+pr = 750
+en = "A security policy explains how to report a vulnerability privately on GitHub. Only the latest version receives security fixes."
+fr = "Une politique de sécurité explique comment signaler une faille en privé sur GitHub. Seule la dernière version reçoit les correctifs de sécurité."
+es = "Una política de seguridad explica cómo notificar una vulnerabilidad en privado en GitHub. Solo la última versión recibe correcciones de seguridad."
+de = "Eine Sicherheitsrichtlinie erklärt, wie eine Schwachstelle vertraulich auf GitHub gemeldet wird. Nur die neueste Version erhält Sicherheitskorrekturen."
+it = "Una politica di sicurezza spiega come segnalare una vulnerabilità in privato su GitHub. Solo l'ultima versione riceve le correzioni di sicurezza."
+
+[[versions.entries]]
+type = "fix"
+pr = 750
+en = "Fixes a crash with some animated images."
+fr = "Corrige un plantage avec certaines images animées."
+es = "Corrige un cierre inesperado con algunas imágenes animadas."
+de = "Behebt einen Absturz bei manchen animierten Bildern."
+it = "Corregge un arresto anomalo con alcune immagini animate."
+
+[[versions.entries]]
+type = "security"
+pr = 750
+guide = "installation.md#check-a-download"
+en = "Release files have a provenance attestation: `gh attestation verify` shows that a download was built by the release workflow of the project."
+fr = "Les fichiers des versions ont une attestation de provenance : `gh attestation verify` montre qu'un téléchargement a été construit par le workflow de publication du projet."
+es = "Los archivos de las versiones tienen una atestación de procedencia: `gh attestation verify` muestra que una descarga la ha construido el flujo de publicación del proyecto."
+de = "Die Dateien der Veröffentlichungen haben einen Herkunftsnachweis: `gh attestation verify` zeigt, dass ein Download vom Veröffentlichungs-Workflow des Projekts gebaut wurde."
+it = "I file delle versioni hanno un'attestazione di provenienza: `gh attestation verify` dimostra che un download è stato compilato dal workflow di pubblicazione del progetto."
+
+[[versions.entries]]
+type = "fix"
+pr = 753
+en = "A graphene ctl command sent while a window is being attached again is no longer refused"
+fr = "Une commande graphene ctl envoyée pendant le rattachement d'une fenêtre n'est plus refusée"
+es = "Un comando graphene ctl enviado mientras se vuelve a conectar una ventana ya no se rechaza"
+de = "Ein graphene-ctl-Befehl, der beim erneuten Verbinden eines Fensters gesendet wird, wird nicht mehr abgelehnt"
+it = "Un comando graphene ctl inviato mentre una finestra viene ricollegata non viene più rifiutato"
+
+[[versions.entries]]
+type = "fix"
+pr = 753
+en = "An unknown value of an effect, of the update interval or of the SSH integration keeps the previous value, and a setting of the wrong type is reported with a clear message"
+fr = "Une valeur inconnue d'un effet, de l'intervalle des mises à jour ou de l'intégration SSH conserve la valeur précédente, et un réglage du mauvais type est signalé par un message clair"
+es = "Un valor desconocido de un efecto, del intervalo de actualizaciones o de la integración SSH conserva el valor anterior, y un ajuste de tipo incorrecto se señala con un mensaje claro"
+de = "Ein unbekannter Wert für einen Effekt, das Aktualisierungsintervall oder die SSH-Integration behält den bisherigen Wert, und eine Einstellung mit falschem Typ wird verständlich gemeldet"
+it = "Un valore sconosciuto di un effetto, dell'intervallo degli aggiornamenti o dell'integrazione SSH mantiene il valore precedente, e un'impostazione di tipo errato viene segnalata con un messaggio chiaro"
+
+[[versions.entries]]
+type = "fix"
+pr = 753
+en = "The banners at the top of the window now show over the settings tab instead of leaving an empty strip"
+fr = "Les bandeaux en haut de la fenêtre s'affichent maintenant au-dessus de l'onglet des réglages au lieu de laisser une bande vide"
+es = "Los avisos de la parte superior de la ventana ahora se muestran sobre la pestaña de ajustes en lugar de dejar una franja vacía"
+de = "Die Banner oben im Fenster werden jetzt über dem Einstellungs-Tab angezeigt, statt einen leeren Streifen zu hinterlassen"
+it = "I banner in cima alla finestra ora compaiono sopra la scheda delle impostazioni invece di lasciare una fascia vuota"
+
+[[versions.entries]]
+type = "feature"
+pr = 754
+guide = "installation.md#debian-ubuntu-deb"
+en = "Debian and Ubuntu: a signed apt repository brings the new versions of Graphene Term with the system updates."
+fr = "Debian et Ubuntu : un dépôt apt signé apporte les nouvelles versions de Graphene Term avec les mises à jour du système."
+es = "Debian y Ubuntu: un repositorio apt firmado trae las nuevas versiones de Graphene Term con las actualizaciones del sistema."
+de = "Debian und Ubuntu: Ein signiertes apt-Repository liefert neue Versionen von Graphene Term mit den Systemaktualisierungen."
+it = "Debian e Ubuntu: un repository apt firmato porta le nuove versioni di Graphene Term con gli aggiornamenti del sistema."
+
+[[versions.entries]]
+type = "feature"
+pr = 754
+guide = "installation.md#fedora-opensuse-rhel-rpm"
+en = "Fedora and RHEL: a signed dnf repository brings the new versions of Graphene Term with the system updates."
+fr = "Fedora et RHEL : un dépôt dnf signé apporte les nouvelles versions de Graphene Term avec les mises à jour du système."
+es = "Fedora y RHEL: un repositorio dnf firmado trae las nuevas versiones de Graphene Term con las actualizaciones del sistema."
+de = "Fedora und RHEL: Ein signiertes dnf-Repository liefert neue Versionen von Graphene Term mit den Systemaktualisierungen."
+it = "Fedora e RHEL: un repository dnf firmato porta le nuove versioni di Graphene Term con gli aggiornamenti del sistema."
+
+[[versions.entries]]
+type = "feature"
+pr = 754
+guide = "installation.md#packages"
+en = "Linux packages for ARM64 computers: `.deb`, `.rpm`, AppImage and `.tar.gz`, next to the x86_64 ones."
+fr = "Paquets Linux pour les ordinateurs ARM64 : `.deb`, `.rpm`, AppImage et `.tar.gz`, en plus de ceux pour x86_64."
+es = "Paquetes de Linux para equipos ARM64: `.deb`, `.rpm`, AppImage y `.tar.gz`, además de los de x86_64."
+de = "Linux-Pakete für ARM64-Rechner: `.deb`, `.rpm`, AppImage und `.tar.gz`, neben denen für x86_64."
+it = "Pacchetti Linux per i computer ARM64: `.deb`, `.rpm`, AppImage e `.tar.gz`, oltre a quelli per x86_64."
+
+[[versions.entries]]
+type = "feature"
+pr = 754
+guide = "installation.md#macos-homebrew"
+en = "macOS: install Graphene Term with Homebrew (`brew install --cask marmotz/tap/graphene-term`), and get new versions with `brew upgrade`."
+fr = "macOS : installez Graphene Term avec Homebrew (`brew install --cask marmotz/tap/graphene-term`) et recevez les nouvelles versions avec `brew upgrade`."
+es = "macOS: instala Graphene Term con Homebrew (`brew install --cask marmotz/tap/graphene-term`) y recibe las nuevas versiones con `brew upgrade`."
+de = "macOS: Graphene Term lässt sich mit Homebrew installieren (`brew install --cask marmotz/tap/graphene-term`), neue Versionen kommen mit `brew upgrade`."
+it = "macOS: installa Graphene Term con Homebrew (`brew install --cask marmotz/tap/graphene-term`) e ricevi le nuove versioni con `brew upgrade`."
+
+[[versions.entries]]
+type = "feature"
+pr = 754
+guide = "installation.md#arch-linux-aur"
+en = "The AUR package `graphene-term-bin` also installs on ARM64 (aarch64) computers."
+fr = "Le paquet AUR `graphene-term-bin` s’installe aussi sur les ordinateurs ARM64 (aarch64)."
+es = "El paquete de AUR `graphene-term-bin` también se instala en equipos ARM64 (aarch64)."
+de = "Das AUR-Paket `graphene-term-bin` lässt sich auch auf ARM64-Rechnern (aarch64) installieren."
+it = "Il pacchetto AUR `graphene-term-bin` si installa anche sui computer ARM64 (aarch64)."
+
+[[versions.entries]]
+type = "feature"
+pr = 754
+guide = "installation.md#check-a-download"
+en = "The `.rpm` packages are signed with the repository key of Graphene Term: `rpm --checksig` shows that a download is authentic."
+fr = "Les paquets `.rpm` sont signés avec la clé de dépôt de Graphene Term : `rpm --checksig` montre qu'un téléchargement est authentique."
+es = "Los paquetes `.rpm` están firmados con la clave de repositorio de Graphene Term: `rpm --checksig` muestra que una descarga es auténtica."
+de = "Die `.rpm`-Pakete sind mit dem Repository-Schlüssel von Graphene Term signiert: `rpm --checksig` zeigt, dass ein Download echt ist."
+it = "I pacchetti `.rpm` sono firmati con la chiave di repository di Graphene Term: `rpm --checksig` dimostra che un download è autentico."
+
+[[versions.entries]]
+type = "feature"
+pr = 755
+guide = "command-blocks.md#header-line"
+en = "Each command block has a header line showing how long the command ran and the exit code of a failed one. The **Blocks** section of the settings turns each of them off."
+fr = "Chaque bloc de commande a une ligne d'en-tête qui montre la durée de la commande et le code de retour d'une commande en échec. La section **Blocs** des réglages désactive chacun d'eux."
+es = "Cada bloque de comando tiene una línea de cabecera que muestra cuánto duró el comando y el código de salida de uno fallido. La sección **Bloques** de los ajustes desactiva cada uno de ellos."
+de = "Jeder Befehlsblock hat eine Kopfzeile mit der Laufzeit des Befehls und dem Exit-Code eines fehlgeschlagenen. Der Abschnitt **Blöcke** der Einstellungen schaltet beides einzeln ab."
+it = "Ogni blocco di comando ha una riga di intestazione con la durata del comando e il codice di uscita di uno fallito. La sezione **Blocchi** delle impostazioni disattiva ciascuno di essi."
+
+[[versions.entries]]
+type = "feature"
+pr = 755
+guide = "command-blocks.md#header-line"
+en = "The block under the pointer offers buttons to copy its command, copy its output and open its menu. The **Blocks** section of the settings turns each of them off."
+fr = "Le bloc survolé propose des boutons pour copier sa commande, copier sa sortie et ouvrir son menu. La section **Blocs** des réglages désactive chacun d'eux."
+es = "El bloque bajo el puntero ofrece botones para copiar su comando, copiar su salida y abrir su menú. La sección **Bloques** de los ajustes desactiva cada uno de ellos."
+de = "Der Block unter dem Zeiger bietet Schaltflächen, um seinen Befehl oder seine Ausgabe zu kopieren und sein Menü zu öffnen. Der Abschnitt **Blöcke** der Einstellungen schaltet jede einzeln ab."
+it = "Il blocco sotto il puntatore offre pulsanti per copiarne il comando, copiarne l'output e aprirne il menu. La sezione **Blocchi** delle impostazioni disattiva ciascuno di essi."
+
+[[versions.entries]]
+type = "feature"
+pr = 755
+guide = "command-blocks.md#header-line"
+en = "The header line of a command still running counts how long it has been running, from 1 s."
+fr = "La ligne d'en-tête d'une commande en cours compte sa durée, à partir de 1 s."
+es = "La línea de cabecera de un comando en ejecución cuenta cuánto tiempo lleva, desde 1 s."
+de = "Die Kopfzeile eines laufenden Befehls zählt seine Laufzeit mit, ab 1 s."
+it = "La riga di intestazione di un comando in esecuzione conta da quanto tempo è in corso, da 1 s."
+
+[[versions.entries]]
+type = "feature"
+pr = 755
+guide = "command-blocks.md#header-line"
+en = "The header line of a command block now shows when the command started, with the date if it was not today. The **Blocks** section of the settings turns it off."
+fr = "La ligne d'en-tête d'un bloc de commande montre désormais l'heure de lancement de la commande, avec la date si ce n'est pas aujourd'hui. La section **Blocs** des réglages permet de la désactiver."
+es = "La línea de cabecera de un bloque de comando muestra ahora cuándo empezó el comando, con la fecha si no fue hoy. La sección **Bloques** de los ajustes permite desactivarlo."
+de = "Die Kopfzeile eines Befehlsblocks zeigt nun, wann der Befehl gestartet wurde, mit Datum, wenn es nicht heute war. Der Abschnitt **Blöcke** der Einstellungen schaltet das ab."
+it = "La riga di intestazione di un blocco di comando mostra ora quando è stato avviato il comando, con la data se non è oggi. La sezione **Blocchi** delle impostazioni consente di disattivarlo."
+
+[[versions.entries]]
+type = "fix"
+pr = 756
+en = "A tab dragged along the bar now hides the titles it passes over instead of mixing with them."
+fr = "Un onglet glissé le long de la barre masque maintenant les titres qu'il survole au lieu de se mélanger à eux."
+es = "Una pestaña arrastrada por la barra oculta ahora los títulos sobre los que pasa en lugar de mezclarse con ellos."
+de = "Ein entlang der Leiste gezogener Tab verdeckt jetzt die überfahrenen Titel, statt sich mit ihnen zu vermischen."
+it = "Una scheda trascinata lungo la barra ora copre i titoli che attraversa invece di mescolarsi a essi."
+
+[[versions.entries]]
+type = "feature"
+pr = 756
+guide = "tabs-and-panes.md#windows"
+en = "Drag a tab out of the window to move it to a new window: its programs keep running."
+fr = "Faites glisser un onglet hors de la fenêtre pour le placer dans une nouvelle fenêtre : ses programmes continuent de tourner."
+es = "Arrastra una pestaña fuera de la ventana para moverla a una ventana nueva: sus programas siguen en marcha."
+de = "Ziehen Sie einen Tab aus dem Fenster, um ihn in ein neues Fenster zu verschieben: seine Programme laufen weiter."
+it = "Trascina una scheda fuori dalla finestra per spostarla in una nuova finestra: i suoi programmi continuano a girare."
+
+[[versions.entries]]
+type = "feature"
+pr = 756
+guide = "tabs-and-panes.md#windows"
+en = "Move a tab to a new window or to another one from its menu or the command palette: its programs keep running."
+fr = "Déplacez un onglet vers une nouvelle fenêtre ou une autre fenêtre depuis son menu ou la palette de commandes : ses programmes continuent de tourner."
+es = "Mueve una pestaña a una ventana nueva o a otra ventana desde su menú o la paleta de comandos: sus programas siguen en marcha."
+de = "Verschieben Sie einen Tab über sein Menü oder die Befehlspalette in ein neues oder ein anderes Fenster: seine Programme laufen weiter."
+it = "Sposta una scheda in una nuova finestra o in un'altra finestra dal suo menu o dalla tavolozza dei comandi: i suoi programmi continuano a girare."
+
+[[versions.entries]]
+type = "change"
+pr = 756
+guide = "tabs-and-panes.md#windows"
+en = "On X11, a tab dragged out of its window becomes a window that the desktop moves and snaps; drop it on a tab bar to move it there or to cancel."
+fr = "Sous X11, un onglet glissé hors de sa fenêtre devient une fenêtre que le bureau déplace et ancre ; lâchez-la sur une barre d'onglets pour l'y déplacer ou annuler."
+es = "En X11, una pestaña arrastrada fuera de su ventana se convierte en una ventana que el escritorio mueve y acopla; suéltala sobre una barra de pestañas para moverla allí o cancelar."
+de = "Unter X11 wird ein aus seinem Fenster gezogener Tab zu einem Fenster, das der Desktop bewegt und andockt; auf einer Tableiste losgelassen, wandert er dorthin oder der Vorgang wird abgebrochen."
+it = "Su X11, una scheda trascinata fuori dalla sua finestra diventa una finestra che il desktop sposta e aggancia; rilasciala su una barra delle schede per spostarla lì o annullare."
+
+[[versions.entries]]
+type = "feature"
+pr = 756
+guide = "tabs-and-panes.md#windows"
+en = "Open a new window from `Ctrl+Shift+N` (`Cmd+N` on macOS) or the command palette, in the folder of the active pane."
+fr = "Ouvrez une nouvelle fenêtre avec `Ctrl+Shift+N` (`Cmd+N` sur macOS) ou la palette de commandes, dans le dossier du panneau actif."
+es = "Abre una ventana nueva con `Ctrl+Shift+N` (`Cmd+N` en macOS) o desde la paleta de comandos, en la carpeta del panel activo."
+de = "Ein neues Fenster lässt sich mit `Ctrl+Shift+N` (`Cmd+N` unter macOS) oder über die Befehlspalette im Ordner des aktiven Bereichs öffnen."
+it = "Apri una nuova finestra con `Ctrl+Shift+N` (`Cmd+N` su macOS) o dalla tavolozza dei comandi, nella cartella del riquadro attivo."
+
+[[versions.entries]]
+type = "feature"
+pr = 756
+guide = "tabs-and-panes.md#reopening-closed-tabs-and-panes"
+en = "Reopen the last closed tabs and panes with `Ctrl+Alt+U` (`Cmd+Shift+T` on macOS) or from the command palette, with their layout, directories and name, in new shells."
+fr = "Rouvre les derniers onglets et panneaux fermés par `Ctrl+Alt+U` (`Cmd+Shift+T` sur macOS) ou depuis la palette de commandes, avec leur disposition, leurs dossiers et leur nom, dans des shells neufs."
+es = "Reabra las últimas pestañas y paneles cerrados con `Ctrl+Alt+U` (`Cmd+Shift+T` en macOS) o desde la paleta de comandos, con su disposición, sus directorios y su nombre, en shells nuevos."
+de = "Die zuletzt geschlossenen Tabs und Bereiche mit `Ctrl+Alt+U` (`Cmd+Shift+T` unter macOS) oder über die Befehlspalette wieder öffnen, mit Anordnung, Verzeichnissen und Namen, in neuen Shells."
+it = "Riapri le ultime schede e i riquadri chiusi con `Ctrl+Alt+U` (`Cmd+Shift+T` su macOS) o dalla tavolozza dei comandi, con disposizione, cartelle e nome, in nuove shell."
+
+[[versions.entries]]
+type = "feature"
+pr = 756
+guide = "tabs-and-panes.md#windows"
+en = "Toggle full screen with `F11` (`Ctrl+Cmd+F` on macOS) or from the command palette. `F11` no longer reaches the program running in the terminal."
+fr = "Bascule en plein écran par `F11` (`Ctrl+Cmd+F` sur macOS) ou depuis la palette de commandes. `F11` ne parvient plus au programme qui tourne dans le terminal."
+es = "Activa o desactiva la pantalla completa con `F11` (`Ctrl+Cmd+F` en macOS) o desde la paleta de comandos. `F11` ya no llega al programa que se ejecuta en el terminal."
+de = "Vollbild mit `F11` (`Ctrl+Cmd+F` unter macOS) oder über die Befehlspalette umschalten. `F11` erreicht das im Terminal laufende Programm nicht mehr."
+it = "Attiva o disattiva lo schermo intero con `F11` (`Ctrl+Cmd+F` su macOS) o dalla tavolozza dei comandi. `F11` non raggiunge più il programma in esecuzione nel terminale."
+
+[[versions.entries]]
+type = "feature"
+pr = 757
+guide = "quick-terminal.md#platforms"
+en = "The quick terminal now works under Wayland, through XWayland: `graphene --quick-toggle` shows and hides it with nothing to configure."
+fr = "Le quick terminal fonctionne désormais sous Wayland, par XWayland : `graphene --quick-toggle` l'affiche et le masque sans rien à configurer."
+es = "El quick terminal ya funciona con Wayland, a través de XWayland: `graphene --quick-toggle` lo muestra y lo oculta sin nada que configurar."
+de = "Das Quick terminal funktioniert jetzt unter Wayland, über XWayland: `graphene --quick-toggle` blendet es ein und aus, ohne dass etwas einzurichten ist."
+it = "Il quick terminal ora funziona con Wayland, tramite XWayland: `graphene --quick-toggle` lo mostra e lo nasconde senza nulla da configurare."
+
+[[versions.entries]]
+type = "feature"
+pr = 757
+guide = "quick-terminal.md#global-shortcut"
+en = "Under Wayland, the global shortcut of the quick terminal now works from Wayland applications too, through the desktop: it may ask you to confirm it and may use another key."
+fr = "Sous Wayland, le raccourci global du quick terminal marche désormais aussi depuis les applications Wayland, par le bureau : il peut vous demander de le confirmer et utiliser une autre touche."
+es = "En Wayland, el atajo global del quick terminal funciona ahora también desde las aplicaciones Wayland, a través del escritorio: puede pedirle que lo confirme y usar otra tecla."
+de = "Unter Wayland funktioniert das globale Tastenkürzel des Quick terminal jetzt auch aus Wayland-Anwendungen, über die Desktopumgebung: sie kann eine Bestätigung verlangen und eine andere Taste verwenden."
+it = "Su Wayland, la scorciatoia globale del quick terminal ora funziona anche dalle applicazioni Wayland, attraverso il desktop: può chiederti di confermarla e usare un altro tasto."
+
+[[versions.entries]]
+type = "change"
+pr = 759
+en = "In the graphene-night theme, the shown tab stands out more from the tab bar."
+fr = "Dans le thème graphene-night, l'onglet affiché se détache davantage de la barre d'onglets."
+es = "En el tema graphene-night, la pestaña mostrada se distingue más de la barra de pestañas."
+de = "Im Design graphene-night hebt sich der angezeigte Tab stärker von der Tableiste ab."
+it = "Nel tema graphene-night, la scheda mostrata si distingue di più dalla barra delle schede."
+
+[[versions.entries]]
+type = "change"
+pr = 759
+guide = "tabs-and-panes.md#pane-title-bar"
+en = "The pane title bars are thinner and a shade apart from the terminal background: with several panes, the active one is told by its frame and a title with more contrast. Broadcast panes keep their colored bar."
+fr = "Les barres de titre des panneaux sont plus fines et se détachent légèrement du fond du terminal : avec plusieurs panneaux, le panneau actif se repère à son cadre et à son titre plus contrasté. Les panneaux en diffusion gardent leur barre colorée."
+es = "Las barras de título de los paneles son más finas y se distinguen ligeramente del fondo del terminal: con varios paneles, el panel activo se reconoce por su marco y un título con más contraste. Los paneles en difusión conservan su barra de color."
+de = "Die Titelleisten der Bereiche sind schmaler und heben sich leicht vom Hintergrund des Terminals ab: Bei mehreren Bereichen erkennt man den aktiven an seinem Rahmen und seinem kontrastreicheren Titel. Bereiche im Broadcast behalten ihre farbige Leiste."
+it = "Le barre del titolo dei riquadri sono più sottili e si distinguono leggermente dallo sfondo del terminale: con più riquadri, quello attivo si riconosce dalla cornice e dal titolo con più contrasto. I riquadri in broadcast mantengono la barra colorata."
+
+[[versions]]
 version = "0.9.0"
 date = "2026-12-25"
 

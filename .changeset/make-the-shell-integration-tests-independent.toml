@@ -1,5 +1,0 @@
-type = "none"
-
-en = """
-Make the shell integration tests independent of the user and locale of the machine.
-"""

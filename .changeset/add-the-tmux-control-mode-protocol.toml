@@ -1,5 +1,0 @@
-type = "none"
-
-en = """
-Add the tmux control mode protocol, not wired to the panes yet.
-"""

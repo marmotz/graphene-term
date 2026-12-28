@@ -1,5 +1,0 @@
-type = "none"
-
-en = """
-Run the fuzz targets weekly in CI and email the failures.
-"""

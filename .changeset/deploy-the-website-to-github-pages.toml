@@ -1,5 +1,0 @@
-type = "none"
-
-en = """
-Deploy the website to GitHub Pages on graphene.marmotz.dev.
-"""

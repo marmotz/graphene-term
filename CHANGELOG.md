@@ -2,6 +2,93 @@
 
 _This file is generated from `changelog.toml`: do not edit it by hand._
 
+## 0.10.0 - 2026-12-28
+
+### Breaking changes
+
+- On macOS, the default shortcuts now use `Cmd` instead of `Ctrl` (`Cmd+C`, `Cmd+V`, `Cmd+T`, `Cmd+W`...), and the `Ctrl` keys they used go to the program in the terminal. Your own shortcuts still apply: put the `Ctrl` ones back in `keybindings.toml` if you prefer. `Cmd` can be written there instead of `Super`. ([#694](https://github.com/marmotz/graphene-term/pull/694))
+- On macOS, the mouse gestures use Cmd instead of Ctrl (link in a program that uses the mouse, font zoom with the wheel, broadcast and block selection clicks), and Option + drag selects a rectangle. ([#694](https://github.com/marmotz/graphene-term/pull/694))
+
+### Features
+
+- Open a tmux session with `tmux -CC`: its windows and panes are tabs and panes of Graphene, with their history, even through `ssh`. ([#527](https://github.com/marmotz/graphene-term/pull/527))
+- Split, close, move, resize, zoom and rename the tabs and panes of a tmux session from Graphene, with the usual shortcuts and the mouse. Their font size changes for the whole session. ([#527](https://github.com/marmotz/graphene-term/pull/527))
+- The tabs of a tmux session come back by themselves after a crash, an update of Graphene or a window kept in the background. Closing the window leaves the session, whose programs go on. ([#527](https://github.com/marmotz/graphene-term/pull/527))
+- A command proposed by the assistant can be executed with one click; what you had typed at the prompt comes back afterwards. ([#535](https://github.com/marmotz/graphene-term/pull/535))
+- Ask the assistant to explain or fix a command from its block: context menu, command palette and a button on failed commands. ([#535](https://github.com/marmotz/graphene-term/pull/535))
+- Attach screenshots to a question of the assistant: paste them or drop PNG files, for models that accept images ([#535](https://github.com/marmotz/graphene-term/pull/535))
+- Choose how an API of the AI assistant receives its key: Authorization: Bearer or x-api-key. ([#535](https://github.com/marmotz/graphene-term/pull/535))
+- Choose the model of the AI assistant in its panel, among those you list for a provider. ([#535](https://github.com/marmotz/graphene-term/pull/535))
+- Configure the AI assistant in the settings: turn it on, add, change or remove providers, store an API key in the system keychain and test a provider. ([#535](https://github.com/marmotz/graphene-term/pull/535))
+- Load the models of an API provider of the assistant in the settings, and pick one in a filterable list. ([#535](https://github.com/marmotz/graphene-term/pull/535))
+- Mark an HTTP header of an assistant provider as secret: its value is kept in the system keychain instead of the configuration file. ([#535](https://github.com/marmotz/graphene-term/pull/535))
+- Optional AI assistant: ask a model questions in a panel beside the terminal (Ctrl+Shift+A), with a preview of what is sent and secrets masked. Off by default. ([#535](https://github.com/marmotz/graphene-term/pull/535))
+- Send your own HTTP headers to an API provider of the assistant, with {session_id} for an identifier of the conversation. ([#535](https://github.com/marmotz/graphene-term/pull/535))
+- The answers of the assistant are formatted, and each proposed command can be copied, or inserted at the prompt without running it. ([#535](https://github.com/marmotz/graphene-term/pull/535))
+- When control characters are removed from a paste, a small notice in the bottom right corner of the panes says so; it closes after 5 seconds or on click. ([#569](https://github.com/marmotz/graphene-term/pull/569))
+- Debian and Ubuntu: a signed apt repository brings the new versions of Graphene Term with the system updates. ([#754](https://github.com/marmotz/graphene-term/pull/754))
+- Fedora and RHEL: a signed dnf repository brings the new versions of Graphene Term with the system updates. ([#754](https://github.com/marmotz/graphene-term/pull/754))
+- Linux packages for ARM64 computers: `.deb`, `.rpm`, AppImage and `.tar.gz`, next to the x86_64 ones. ([#754](https://github.com/marmotz/graphene-term/pull/754))
+- macOS: install Graphene Term with Homebrew (`brew install --cask marmotz/tap/graphene-term`), and get new versions with `brew upgrade`. ([#754](https://github.com/marmotz/graphene-term/pull/754))
+- The AUR package `graphene-term-bin` also installs on ARM64 (aarch64) computers. ([#754](https://github.com/marmotz/graphene-term/pull/754))
+- The `.rpm` packages are signed with the repository key of Graphene Term: `rpm --checksig` shows that a download is authentic. ([#754](https://github.com/marmotz/graphene-term/pull/754))
+- Each command block has a header line showing how long the command ran and the exit code of a failed one. The **Blocks** section of the settings turns each of them off. ([#755](https://github.com/marmotz/graphene-term/pull/755))
+- The block under the pointer offers buttons to copy its command, copy its output and open its menu. The **Blocks** section of the settings turns each of them off. ([#755](https://github.com/marmotz/graphene-term/pull/755))
+- The header line of a command still running counts how long it has been running, from 1 s. ([#755](https://github.com/marmotz/graphene-term/pull/755))
+- The header line of a command block now shows when the command started, with the date if it was not today. The **Blocks** section of the settings turns it off. ([#755](https://github.com/marmotz/graphene-term/pull/755))
+- Drag a tab out of the window to move it to a new window: its programs keep running. ([#756](https://github.com/marmotz/graphene-term/pull/756))
+- Move a tab to a new window or to another one from its menu or the command palette: its programs keep running. ([#756](https://github.com/marmotz/graphene-term/pull/756))
+- Open a new window from `Ctrl+Shift+N` (`Cmd+N` on macOS) or the command palette, in the folder of the active pane. ([#756](https://github.com/marmotz/graphene-term/pull/756))
+- Reopen the last closed tabs and panes with `Ctrl+Alt+U` (`Cmd+Shift+T` on macOS) or from the command palette, with their layout, directories and name, in new shells. ([#756](https://github.com/marmotz/graphene-term/pull/756))
+- Toggle full screen with `F11` (`Ctrl+Cmd+F` on macOS) or from the command palette. `F11` no longer reaches the program running in the terminal. ([#756](https://github.com/marmotz/graphene-term/pull/756))
+- The quick terminal now works under Wayland, through XWayland: `graphene --quick-toggle` shows and hides it with nothing to configure. ([#757](https://github.com/marmotz/graphene-term/pull/757))
+- Under Wayland, the global shortcut of the quick terminal now works from Wayland applications too, through the desktop: it may ask you to confirm it and may use another key. ([#757](https://github.com/marmotz/graphene-term/pull/757))
+
+### Changes
+
+- The settings tab lists the unknown settings of every configuration, theme and profile file with their file, and each has a **Delete** button. ([#540](https://github.com/marmotz/graphene-term/pull/540))
+- When the only configuration problems are unknown settings, the banner is now neutral, says they are ignored, and offers **View** to open the settings and **×** to hide it. ([#540](https://github.com/marmotz/graphene-term/pull/540))
+- The SSH integration dialog says which host the request comes from when ssh was started from a remote host. ([#574](https://github.com/marmotz/graphene-term/pull/574))
+- On macOS, shortcuts are shown with the Mac key symbols in the command palette, menus, settings, key help and cheat sheet. ([#694](https://github.com/marmotz/graphene-term/pull/694))
+- On macOS, text fields and the command line at the prompt use the editing keys of the system: `Cmd+A`, `Cmd+Left` / `Right`, `Option+Left` / `Right` by word, and in text fields `Cmd+C`, `Cmd+X`, `Cmd+V`. Their `Ctrl` keys are no longer intercepted. ([#694](https://github.com/marmotz/graphene-term/pull/694))
+- On X11, a tab dragged out of its window becomes a window that the desktop moves and snaps; drop it on a tab bar to move it there or to cancel. ([#756](https://github.com/marmotz/graphene-term/pull/756))
+- In the graphene-night theme, the shown tab stands out more from the tab bar. ([#759](https://github.com/marmotz/graphene-term/pull/759))
+- The pane title bars are thinner and a shade apart from the terminal background: with several panes, the active one is told by its frame and a title with more contrast. Broadcast panes keep their colored bar. ([#759](https://github.com/marmotz/graphene-term/pull/759))
+
+### Security
+
+- Control characters, except tabs and line breaks, are removed from pasted text, so that it can no longer act on the shell like a key press. ([#569](https://github.com/marmotz/graphene-term/pull/569))
+- Snippets and the Insert action of hints no longer paste a text holding hidden characters (bidirectional or invisible ones), which could read differently from what it does; a banner shows where they are. ([#572](https://github.com/marmotz/graphene-term/pull/572))
+- The assistant no longer inserts or runs a command holding hidden characters (bidirectional or invisible ones), which could read differently from what it does; it shows them by their code, such as U+202E. ([#572](https://github.com/marmotz/graphene-term/pull/572))
+- The assistant now masks more secrets before sending: Google, npm and Hugging Face tokens, the values of options such as `--password`, of names such as `DB_PASS`, and the password given to `curl -u`. ([#572](https://github.com/marmotz/graphene-term/pull/572))
+- Harden the SSH integration: each connection now has its own token, limited to that connection. Reconnect the SSH sessions opened before the update. ([#574](https://github.com/marmotz/graphene-term/pull/574))
+- No file path and no file: link is clickable in the output of a remote session, nor in the block of an integrated ssh command, even when it is started through an alias. ([#574](https://github.com/marmotz/graphene-term/pull/574))
+- A link set by a program with an unusual scheme, such as `ssh:`, now shows its whole address and asks before it opens. An address without a scheme is never opened. ([#576](https://github.com/marmotz/graphene-term/pull/576))
+- Pasting text with a line break into a program which would run each line at once now asks for confirmation, with a preview. **Don't ask again** turns it off, and **Confirm multi-line pastes** in the settings turns it back on. ([#576](https://github.com/marmotz/graphene-term/pull/576))
+- A program can now copy text to the clipboard only from the active pane of the focused window, and a note tells you when it does or is refused. **Clipboard writes by programs** in the settings can also ask first or refuse every time. ([#576](https://github.com/marmotz/graphene-term/pull/576))
+- Fix a flaw where a single message received over D-Bus could cut Graphene off from the Linux desktop services. ([#657](https://github.com/marmotz/graphene-term/pull/657))
+- A security policy explains how to report a vulnerability privately on GitHub. Only the latest version receives security fixes. ([#750](https://github.com/marmotz/graphene-term/pull/750))
+- Release files have a provenance attestation: `gh attestation verify` shows that a download was built by the release workflow of the project. ([#750](https://github.com/marmotz/graphene-term/pull/750))
+
+### Fixes
+
+- The error shown when `links.open`, `profiles.rules`, `hints.patterns` or `trigger` is not a list of tables now says what to write, for instance `[[links.open]]`. ([#566](https://github.com/marmotz/graphene-term/pull/566))
+- Graphene now answers the XTVERSION query with its name and version, so that programs running over SSH can recognise it. ([#567](https://github.com/marmotz/graphene-term/pull/567))
+- On Linux, the window now identifies itself to the desktop, so that the dock can show the Graphene icon and group its windows. ([#567](https://github.com/marmotz/graphene-term/pull/567))
+- Programs can now read the Graphene version in the TERM_PROGRAM_VERSION environment variable, to adapt their behaviour to it. ([#567](https://github.com/marmotz/graphene-term/pull/567))
+- Dropping a file or a folder on the terminal inserts its path, quoted for the shell, under Wayland too, where the assistant also receives dropped images. ([#570](https://github.com/marmotz/graphene-term/pull/570))
+- An action chosen in the command palette opened from the Settings tab no longer acts on the terminal hidden behind it: the settings are left first, so you see what happens. ([#571](https://github.com/marmotz/graphene-term/pull/571))
+- The tab shortcuts and the command palette work from the Settings tab, instead of typing into its search field. ([#571](https://github.com/marmotz/graphene-term/pull/571))
+- The last output of a program that exits is no longer lost. ([#573](https://github.com/marmotz/graphene-term/pull/573))
+- A window taken back keeps the integration of its SSH sessions, and their blocks keep their host, even when the oldest output is gone. ([#574](https://github.com/marmotz/graphene-term/pull/574))
+- The banner saying that command blocks are unavailable on a host no longer shows invisible characters in its reason. ([#574](https://github.com/marmotz/graphene-term/pull/574))
+- On macOS, **Quit** in the application menu now asks for confirmation when a program is still running, as closing the window does, and `Cmd+Q` follows your shortcuts. ([#694](https://github.com/marmotz/graphene-term/pull/694))
+- Fixes a crash with some animated images. ([#750](https://github.com/marmotz/graphene-term/pull/750))
+- A graphene ctl command sent while a window is being attached again is no longer refused ([#753](https://github.com/marmotz/graphene-term/pull/753))
+- An unknown value of an effect, of the update interval or of the SSH integration keeps the previous value, and a setting of the wrong type is reported with a clear message ([#753](https://github.com/marmotz/graphene-term/pull/753))
+- The banners at the top of the window now show over the settings tab instead of leaving an empty strip ([#753](https://github.com/marmotz/graphene-term/pull/753))
+- A tab dragged along the bar now hides the titles it passes over instead of mixing with them. ([#756](https://github.com/marmotz/graphene-term/pull/756))
+
 ## 0.9.0 - 2026-12-25
 
 ### Features
