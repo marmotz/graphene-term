@@ -146,7 +146,7 @@ panneaux.
   [page d'accueil](docs/fr/welcome.md) des fonctions clés.
 - **Premiers pas** : au premier lancement, une fenêtre propose de choisir le thème et la
   police, montre les touches à connaître, telles qu'elles sont réglées sur votre machine,
-  et renvoie vers la page d'accueil
+  renvoie vers la page d'accueil et propose de configurer l'assistant, facultatif
   ([premiers pas](docs/fr/getting-started.md#la-fenêtre-des-premiers-pas)) ; puis une
   [astuce](docs/fr/getting-started.md#astuces) s'affiche une fois quand une fonction
   devient utile.

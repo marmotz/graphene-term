@@ -127,6 +127,8 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
         TerminalMsg::OnboardingFontHint,
         TerminalMsg::OnboardingShortcuts,
         TerminalMsg::OnboardingShortcutsHint,
+        TerminalMsg::OnboardingAssistant,
+        TerminalMsg::OnboardingAssistantHint,
         TerminalMsg::OnboardingWelcome,
         TerminalMsg::OnboardingPrevious,
         TerminalMsg::OnboardingNext,

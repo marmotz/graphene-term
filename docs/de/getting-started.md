@@ -87,7 +87,7 @@ Handbuch sind von einer KI übersetzt und noch nicht geprüft.
 
 ## Das Fenster „Erste Schritte“
 
-Beim ersten Start öffnet sich über dem Terminal das Fenster **Erste Schritte** mit drei
+Beim ersten Start öffnet sich über dem Terminal das Fenster **Erste Schritte** mit vier
 Schritten:
 
 - **Thema**: dem Erscheinungsbild des Systems folgen oder nicht, und das Thema oder das
@@ -96,6 +96,10 @@ Schritten:
 - **Wichtige Tastenkürzel**: die wichtigsten Tasten, so wie sie auf Ihrem Rechner
   eingestellt sind: die Befehlspalette, das Teilen, einen neuen Tab, die Suche im Verlauf
   und die Hilfe.
+- **Assistent (optional)**: den [Assistenten](assistant.md) einschalten und einen Anbieter
+  einrichten, mit demselben Schalter und Formular wie im Abschnitt **KI-Assistent** der
+  Einstellungen. Klicke auf **Testen**, dann auf **Speichern**: Was eingegeben und nicht
+  gespeichert wurde, geht beim Schließen des Fensters verloren.
 
 Die Schritte zu Thema und Schrift sind dieselben Einstellungen wie im Einstellungs-Tab.
 Jede Änderung wird sofort in `config.toml` geschrieben und auf das Terminal hinter dem

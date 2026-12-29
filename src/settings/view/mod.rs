@@ -969,6 +969,26 @@ impl View {
         edits
     }
 
+    /// The assistant outside the settings tab (the first steps window): the problems of
+    /// the files, the switch turning it on, then its providers, without the links to the
+    /// help panel. Returns what to do.
+    pub fn show_providers(&mut self, ui: &mut Ui, lang: Lang, model: &SettingsModel) -> Edits {
+        let section = SettingsSection::Assistant;
+        let mut edits = Edits::default();
+        file_problems(ui, lang, model, section, &mut edits);
+        for message in model.section_errors(section) {
+            error_label(ui, message);
+        }
+        self.help_links_hidden = true;
+        ui.add_enabled_ui(model.locked().is_none(), |ui| {
+            let (changes, help) = (&mut edits.changes, &mut edits.help);
+            self.switch(ui, lang, model, Field::AiEnabled, changes, help);
+            ui.add_space(GROUP_GAP);
+            self.assistant_providers(ui, lang, model, &mut edits.assistant_ops);
+        });
+        edits
+    }
+
     /// The boxes of the section, their labels in a column of the same width.
     fn field_groups(
         &mut self,
@@ -1069,7 +1089,8 @@ impl View {
             self.write_input(model, field, Input::Toggle(on), changes);
         }
         ui.indent((field, "hint"), |ui| {
-            field_hint(ui, &self.marks, lang, field, Some(help));
+            let linked = !self.help_links_hidden;
+            field_hint(ui, &self.marks, lang, field, linked.then_some(help));
         });
         if field == Field::QuickTerminalEnabled && model.quick_terminal_disabled(self.section) {
             ui.indent((field, "disabled"), |ui| {

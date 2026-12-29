@@ -86,7 +86,7 @@ da un'IA e non ancora revisionate.
 
 ## La finestra dei primi passi
 
-Al primo avvio, una finestra **Primi passi** si apre sopra il terminale, in tre passi:
+Al primo avvio, una finestra **Primi passi** si apre sopra il terminale, in quattro passi:
 
 - **Tema**: seguire o no l'aspetto del sistema, e scegliere il tema, oppure quelli chiaro
   e scuro.
@@ -94,6 +94,10 @@ Al primo avvio, una finestra **Primi passi** si apre sopra il terminale, in tre 
 - **Scorciatoie principali**: i tasti da conoscere, così come sono impostati sul tuo
   computer: la tavolozza dei comandi, la divisione, una nuova scheda, la ricerca nella
   cronologia e l'aiuto.
+- **Assistente (facoltativo)**: attivare l'[assistente](assistant.md) e configurare un
+  fornitore, con lo stesso interruttore e lo stesso modulo della sezione **Assistente IA**
+  delle impostazioni. Premere **Prova**, poi **Salva**: ciò che è digitato e non salvato va
+  perso alla chiusura della finestra.
 
 I passi del tema e del carattere sono le stesse impostazioni della scheda delle
 impostazioni. Ogni modifica viene scritta subito in `config.toml` e applicata al

@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use egui::{Color32, Event, Modifiers, PointerButton, Pos2, RawInput, Rect, Shape, pos2, vec2};
 
 use super::*;
-use crate::i18n::SettingsMsg;
+use crate::i18n::{AiText, SettingsMsg};
 use crate::input::keybindings::{Keybindings, ModeTables};
 use crate::input::platform::Platform;
 use crate::renderer::egui_layer::fonts::Faces;
@@ -210,7 +210,11 @@ fn frame_with(
     events: Vec<Event>,
 ) -> (Option<Request>, Vec<egui::epaint::ClippedShape>) {
     run(ctx, window, SCREEN, events, &mut |ui, section, shown| {
-        fields.show(ui, section, shown);
+        if section == SettingsSection::Assistant {
+            fields.show_providers(ui);
+        } else {
+            fields.show(ui, section, shown);
+        }
     })
 }
 
@@ -384,4 +388,118 @@ fn a_config_file_with_a_syntax_error_is_reported_and_not_edited() {
     click_with(&ctx, &window, &mut fields, combo);
     assert!(!egui::Popup::is_any_open(&ctx));
     assert!(fields.shown.is_empty());
+}
+
+/// The assistant step, the last one.
+fn assistant_window() -> Onboarding {
+    let mut window = Onboarding::new(&Step::ALL, &keybindings());
+    window.current = Step::ALL.len() - 1;
+    window
+}
+
+fn settings_text(msg: SettingsMsg) -> String {
+    i18n::text(Lang::EnUs, &Msg::Settings(msg)).into_string()
+}
+
+fn ai(text: AiText) -> String {
+    settings_text(SettingsMsg::AiSettings(text))
+}
+
+#[test]
+fn the_assistant_step_shows_the_switch_above_the_providers() {
+    let ctx = context();
+    let window = assistant_window();
+    let mut fields = Fields::new("");
+    let texts = texts(&settle_with(&ctx, &window, &mut fields));
+    let heading = find(&texts, "Assistant (optional)");
+    let switch = find(
+        &texts,
+        &settings_text(SettingsMsg::Field(SettingsField::AiEnabled)),
+    );
+    let none = find(&texts, &ai(AiText::NoProviders));
+    let add = find(&texts, &ai(AiText::NewProvider));
+    assert!(heading.bottom() < switch.top());
+    assert!(switch.bottom() < none.top());
+    assert!(none.bottom() < add.top());
+    assert!(add.bottom() < find(&texts, "Finish").top());
+    // No link to the help panel, hidden under this window.
+    assert!(texts.iter().all(|(text, _)| text != "Learn more"));
+    assert_inside_the_box(&texts, WIDTH);
+}
+
+#[test]
+fn a_provider_with_headers_and_offered_models_stays_inside_the_box() {
+    let ctx = context();
+    let window = assistant_window();
+    let mut fields = Fields::new(
+        "[ai.providers.local]\ntype = \"openai\"\nmodel = \"llama3\"\n\
+         base_url = \"http://localhost:11434/v1\"\nheaders = { x-team = \"a\" }\n\
+         models = [{ name = \"llama3\" }]\n",
+    );
+    assert_inside_the_box(&texts(&settle_with(&ctx, &window, &mut fields)), WIDTH);
+    // A screen high enough to show the whole form, so that no row is scrolled away.
+    let ctx = context();
+    let tall = vec2(SCREEN.x, 2000.0);
+    let mut draw = || {
+        run(&ctx, &window, tall, Vec::new(), &mut |ui, _, _| {
+            fields.show_providers(ui);
+        })
+        .1
+    };
+    for _ in 0..3 {
+        draw();
+    }
+    let drawn = texts(&draw());
+    assert_inside_the_box(&drawn, WIDTH);
+    for label in [AiText::Key, AiText::Headers, AiText::Offered, AiText::Test] {
+        find(&drawn, &ai(label));
+    }
+}
+
+#[test]
+fn a_new_provider_is_asked_to_be_saved_from_the_step() {
+    let ctx = context();
+    let window = assistant_window();
+    let mut fields = Fields::new("");
+    let click_text = |fields: &mut Fields, text: &str| {
+        let drawn = texts(&settle_with(&ctx, &window, fields));
+        click_with(&ctx, &window, fields, find(&drawn, text).center());
+    };
+    click_text(&mut fields, &ai(AiText::NewProvider));
+    // The name field starts the control column, on the row of its title.
+    let drawn = texts(&settle_with(&ctx, &window, &mut fields));
+    let name = find(&drawn, &ai(AiText::Name));
+    let column = find(&drawn, &ai(AiText::NameHint)).left();
+    click_with(
+        &ctx,
+        &window,
+        &mut fields,
+        pos2(column + 20.0, name.center().y),
+    );
+    frame_with(
+        &ctx,
+        &window,
+        &mut fields,
+        vec![Event::Text("claude".to_owned())],
+    );
+    // The form is longer than the window: its buttons are at the end of the scroll.
+    let scroll = Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: vec2(0.0, -2000.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: Modifiers::NONE,
+    };
+    let inside = pos2(SCREEN.x / 2.0, SCREEN.y / 2.0);
+    frame_with(
+        &ctx,
+        &window,
+        &mut fields,
+        vec![Event::PointerMoved(inside), scroll],
+    );
+    for _ in 0..60 {
+        frame_with(&ctx, &window, &mut fields, Vec::new());
+    }
+    click_text(&mut fields, &ai(AiText::Save));
+    assert_eq!(fields.saved_providers(), ["claude"], "{:?}", fields.shown);
 }

@@ -86,7 +86,7 @@ y aún no se han revisado.
 
 ## La ventana de primeros pasos
 
-En el primer inicio, una ventana **Primeros pasos** se abre sobre el terminal, en tres
+En el primer inicio, una ventana **Primeros pasos** se abre sobre el terminal, en cuatro
 pasos:
 
 - **Tema**: seguir o no la apariencia del sistema, y elegir el tema, o los temas claro y
@@ -95,6 +95,10 @@ pasos:
 - **Atajos clave**: las teclas que conviene conocer, tal como están configuradas en su
   equipo: la paleta de comandos, la división, una pestaña nueva, la búsqueda en el
   historial y la ayuda.
+- **Asistente (opcional)**: activar el [asistente](assistant.md) y configurar un
+  proveedor, con el mismo interruptor y el mismo formulario que en la sección
+  **Asistente de IA** de los ajustes. Pulse **Probar** y después **Guardar**: lo que se
+  escribe sin guardar se pierde al cerrar la ventana.
 
 Los pasos del tema y de la fuente son los mismos ajustes que en la pestaña de ajustes.
 Cada cambio se escribe enseguida en `config.toml` y se aplica al terminal que hay detrás

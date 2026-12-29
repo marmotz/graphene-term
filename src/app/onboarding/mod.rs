@@ -1,8 +1,8 @@
 //! The first steps window of a session (`show_onboarding`): a box over the whole window
 //! walking through the steps, opened by itself once (see
 //! [`help::onboarding`](crate::help::onboarding)) or from the command palette. Drawn by
-//! [`view`] in the egui layer. The theme and font steps are fields of the settings,
-//! written by a [`SettingsTab`] of the window's own.
+//! [`view`] in the egui layer. The theme, font and assistant steps show settings, written
+//! by a [`SettingsTab`] of the window's own.
 
 pub mod view;
 
@@ -35,11 +35,13 @@ pub enum Step {
     Font,
     /// The keys worth knowing.
     Shortcuts,
+    /// The providers of the assistant, which is optional.
+    Assistant,
 }
 
 impl Step {
     /// Every step, in the order shown.
-    pub const ALL: [Step; 3] = [Step::Theme, Step::Font, Step::Shortcuts];
+    pub const ALL: [Step; 4] = [Step::Theme, Step::Font, Step::Shortcuts, Step::Assistant];
 
     /// The settings the step shows, with their section; `None` for a step holding none.
     pub fn settings(self) -> Option<(SettingsSection, &'static [SettingsField])> {
@@ -58,6 +60,8 @@ impl Step {
                 &[SettingsField::FontFamily, SettingsField::FontSize],
             )),
             Step::Shortcuts => None,
+            // With the list and the form of the providers, which are no fields.
+            Step::Assistant => Some((SettingsSection::Assistant, &[SettingsField::AiEnabled])),
         }
     }
 }

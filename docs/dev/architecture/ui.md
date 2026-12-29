@@ -471,8 +471,10 @@ Part of the [architecture](../architecture.md).
   `Overlay::Onboarding`: like the export window, egui takes its keyboard
   (`Overlay::takes_keyboard`) and `Escape` closes it. `Onboarding` holds the steps
   (`Step::ALL`) and the keys of the shortcuts step as they were at opening; its view
-  returns a `Request`, carried out by `Session::onboarding_request`. A click beside the
-  box does nothing. The settings tab is left before it opens, and opening the settings
+  returns a `Request`, carried out by `Session::onboarding_request`. The theme, font and
+  assistant steps draw settings through the window's own `SettingsTab` (`show_fields`,
+  `show_providers`), which writes them after each frame and takes the config reloads and
+  the assistant replies like the settings tab. A click beside the box does nothing. The settings tab is left before it opens, and opening the settings
   tab closes it.
 - Tips (`help::tips`, `app::tips`, `renderer::chrome::tip`): `Session.tips` follows what
   the user does: a split (`Session::split`, which also cancels the tip on splits), a third

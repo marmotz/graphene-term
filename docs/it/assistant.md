@@ -19,7 +19,9 @@ Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. S
 
 ## Attivarlo
 
-Aprire le impostazioni, sezione **Assistente IA** (in *Automazione*), poi:
+L'ultimo passo della [finestra dei primi passi](getting-started.md#la-finestra-dei-primi-passi)
+offre lo stesso interruttore e lo stesso modulo. Altrimenti aprire le impostazioni, sezione
+**Assistente IA** (in *Automazione*), poi:
 
 1. Attivare **Attiva l'assistente**.
 2. Premere **Nuovo fornitore** e compilare il modulo: un comando già in uso (Claude Code,

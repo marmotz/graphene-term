@@ -1,0 +1,6 @@
+type = "feature"
+guide = "getting-started.md#the-first-steps-window"
+
+en = """
+The **First steps** window ends with an optional step to turn the assistant on and set up a provider, test it and save it.
+"""

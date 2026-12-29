@@ -177,6 +177,10 @@ messages! {
         OnboardingShortcuts => "onboarding-shortcuts",
         /// What the shortcuts step lists, under its heading.
         OnboardingShortcutsHint => "onboarding-shortcuts-hint",
+        /// Heading of the step of the first steps window on the assistant.
+        OnboardingAssistant => "onboarding-assistant",
+        /// What the assistant step is for.
+        OnboardingAssistantHint => "onboarding-assistant-hint",
         /// Link of the first steps window opening the welcome page of the help.
         OnboardingWelcome => "onboarding-welcome",
         /// Button of the first steps window going back a step.

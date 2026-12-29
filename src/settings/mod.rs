@@ -559,6 +559,12 @@ impl SettingsTab {
             .show_fields(ui, self.lang, &self.model, section, fields);
     }
 
+    /// Draws the providers of the assistant alone, for the first steps window;
+    /// [`Self::write_shown`] does what they ask once the frame has run.
+    pub fn show_providers(&mut self, ui: &mut egui::Ui) {
+        self.shown = self.view.show_providers(ui, self.lang, &self.model);
+    }
+
     /// The configuration shown, with the changes written from the tab.
     pub fn config(&self) -> &Config {
         self.model.config()

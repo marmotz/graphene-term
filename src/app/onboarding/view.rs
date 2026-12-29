@@ -52,7 +52,12 @@ impl Onboarding {
         let sample = Sample { palette, font_size };
         let mut settings = self.settings.take();
         let request = self.show_with(ui, lang, sample, &mut |ui, section, fields| {
-            if let Some(settings) = settings.as_mut() {
+            let Some(settings) = settings.as_mut() else {
+                return;
+            };
+            if section == SettingsSection::Assistant {
+                settings.show_providers(ui);
+            } else {
                 settings.show_fields(ui, section, fields);
             }
         });
@@ -84,6 +89,8 @@ impl Onboarding {
                 // Each step starts from its top.
                 .id_salt(("onboarding-step", self.current))
                 .max_height(height)
+                // A long step takes its height at once, not a little more each frame.
+                .min_scrolled_height(height)
                 .auto_shrink([false, true])
                 .show(ui, |ui| match self.step() {
                     Step::Theme => self.settings_step(
@@ -108,6 +115,7 @@ impl Onboarding {
                             request = Some(Request::Welcome);
                         }
                     }
+                    Step::Assistant => self.assistant_step(ui, lang, form),
                 });
             ui.add_space(16.0);
             ui.allocate_ui_with_layout(
@@ -151,23 +159,46 @@ impl Onboarding {
         sample: Sample<'_>,
         form: &mut dyn FnMut(&mut Ui, SettingsSection, &'static [SettingsField]),
     ) {
-        let text = |msg| i18n::text(lang, &Msg::Terminal(msg));
-        ui.show_label(text(title).strong());
-        ui.show_label(text(hint).weak().small());
-        ui.add_space(8.0);
+        step_heading(ui, lang, (title, hint));
+        self.step_settings(ui, form);
+        sample.show(ui);
+    }
+
+    /// The assistant, which can be left out: the switch turning it on, then its providers.
+    fn assistant_step(
+        &self,
+        ui: &mut Ui,
+        lang: Lang,
+        form: &mut dyn FnMut(&mut Ui, SettingsSection, &'static [SettingsField]),
+    ) {
+        let heading = (
+            TerminalMsg::OnboardingAssistant,
+            TerminalMsg::OnboardingAssistantHint,
+        );
+        step_heading(ui, lang, heading);
+        self.step_settings(ui, form);
+    }
+
+    /// The settings of the step, drawn by `form`.
+    fn step_settings(
+        &self,
+        ui: &mut Ui,
+        form: &mut dyn FnMut(&mut Ui, SettingsSection, &'static [SettingsField]),
+    ) {
         if let Some((section, fields)) = self.step().settings() {
             form(ui, section, fields);
         }
-        sample.show(ui);
     }
 
     /// The keys worth knowing, each beside what it does, then the link to the welcome
     /// page; whether the link was clicked.
     fn shortcuts_step(&self, ui: &mut Ui, lang: Lang) -> bool {
         let text = |msg| i18n::text(lang, &Msg::Terminal(msg));
-        ui.show_label(text(TerminalMsg::OnboardingShortcuts).strong());
-        ui.show_label(text(TerminalMsg::OnboardingShortcutsHint).weak().small());
-        ui.add_space(8.0);
+        let heading = (
+            TerminalMsg::OnboardingShortcuts,
+            TerminalMsg::OnboardingShortcutsHint,
+        );
+        step_heading(ui, lang, heading);
         egui::Grid::new("onboarding-shortcuts")
             .num_columns(2)
             .spacing(vec2(24.0, 6.0))
@@ -188,6 +219,14 @@ impl Onboarding {
         ui.add_space(8.0);
         ui.show_link(text(TerminalMsg::OnboardingWelcome)).clicked()
     }
+}
+
+/// The title of a step and what it is for.
+fn step_heading(ui: &mut Ui, lang: Lang, (title, hint): (TerminalMsg, TerminalMsg)) {
+    let text = |msg| i18n::text(lang, &Msg::Terminal(msg));
+    ui.show_label(text(title).strong());
+    ui.show_label(text(hint).weak().small());
+    ui.add_space(8.0);
 }
 
 /// Lines of the sample of a terminal: texts, each in an ANSI color or in the foreground.

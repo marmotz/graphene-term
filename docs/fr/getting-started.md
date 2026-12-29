@@ -83,7 +83,7 @@ par IA et pas encore relus.
 
 ## La fenêtre des premiers pas
 
-Au premier lancement, une fenêtre **Premiers pas** s'ouvre sur le terminal, en trois
+Au premier lancement, une fenêtre **Premiers pas** s'ouvre sur le terminal, en quatre
 étapes :
 
 - **Thème** : suivre ou non l'apparence du système, et choisir le thème, ou les thèmes
@@ -92,6 +92,10 @@ Au premier lancement, une fenêtre **Premiers pas** s'ouvre sur le terminal, en 
 - **Raccourcis clés** : les touches à connaître, telles qu'elles sont réglées sur votre
   machine : la palette de commandes, le partage, un nouvel onglet, la recherche dans
   l'historique et l'aide.
+- **Assistant (facultatif)** : activer l'[assistant](assistant.md) et configurer un
+  fournisseur, avec le même interrupteur et le même formulaire que dans la section
+  **Assistant IA** des réglages. Cliquez sur **Tester**, puis sur **Enregistrer** : ce qui
+  est saisi sans être enregistré est perdu à la fermeture de la fenêtre.
 
 Les étapes du thème et de la police sont les mêmes réglages que dans l'onglet des
 paramètres. Chaque changement est écrit aussitôt dans `config.toml` et appliqué au
