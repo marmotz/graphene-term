@@ -11,7 +11,6 @@ the last step.
 
 - the missing-message tests of the `i18n` module;
 - the guide structure test of `help::guide` and the anchor tests of `help`;
-- the changeset test of `tests/changeset_script.rs`;
 - the parity tests of the landing and download page content (`npm test` in `site/`).
 
 Last step of each ticket, before stopping for review, or before the last commit of the
@@ -20,7 +19,7 @@ ticket when several tickets are implemented in a row:
 1. Translate the docs, `README.fr.md`, every `i18n/*.ftl` file (`en-GB` and `fr-CA`
    included when they differ), `site/src/content/landing/*.yaml` and
    `site/src/content/download/*.yaml`.
-2. Add the changeset, in the five languages.
+2. Add the changeset (English only).
 3. Run the full checks once: `cargo fmt`, `cargo clippy --all-targets` and `cargo test`,
    plus `npm test && npm run build` in `site/` when `site/`, `docs/<lang>/` or a heading
    they link to changed.
@@ -65,16 +64,16 @@ Every pull request MUST add at least one changeset in `.changeset/`, one per cha
 users can notice (format and types in `.changeset/README.md`), created in the last step
 of the ticket:
 
-- `node scripts/changeset.mjs add --type <type> --message <text> --fr <text> --es <text>
-  --de <text> --it <text>`, with the type `breaking`, `removed`, `feature`, `deprecated`,
-  `change`, `performance`, `security` or `fix`. The changeset is a TOML file with the
-  same text in the five languages (`--message` is the English one): what the users can do
-  or will notice, not how the code changed. `--guide <page.md#anchor>` links a page of
-  the user guide.
+- `node scripts/changeset.mjs add --type <type> --message <text>`, with the type
+  `breaking`, `removed`, `feature`, `deprecated`, `change`, `performance`, `security` or
+  `fix`. The changeset is a TOML file with an English text only, like the detailed
+  changelog: what the users can do or will notice, not how the code changed.
+  `--guide <page.md#anchor>` links a page of the user guide. The version summaries, in
+  five languages, are written at release time by the `release-notes` skill.
 - `node scripts/changeset.mjs add --type none` when the pull request has no effect for the
   users (internal documentation, CI, refactoring).
-- Never edit `changelog.toml`, `CHANGELOG.md` or `CHANGELOG.<lang>.md` or the version by
-  hand: the release command does it.
+- Never edit `changelog.toml`, `CHANGELOG.md` or the version by hand: the release command
+  does it.
 
 ## User interface
 

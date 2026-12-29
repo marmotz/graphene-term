@@ -33,10 +33,6 @@ version = "0.5.0"
 const CHANGESET: &str = r#"type = "feature"
 
 en = "New."
-fr = "Neuf."
-es = "Nuevo."
-de = "Neu."
-it = "Nuovo."
 "#;
 
 /// Stands for `scripts/screenshots.mjs`: records, outside of the repository, its

@@ -47,7 +47,7 @@ The version added by `release.mjs` has no summary yet. In Claude Code, run the
 
 It writes the `[[versions.summary]]` points of the version in `changelog.toml`, in the five
 languages (format in [`.changeset/README.md`](../.changeset/README.md#summary)),
-regenerates the Markdown changelogs and shows the summary to proofread. The release workflow
+regenerates `CHANGELOG.md` and shows the summary to proofread. The release workflow
 refuses a version without summary.
 
 | Option              | Effect                                                             |

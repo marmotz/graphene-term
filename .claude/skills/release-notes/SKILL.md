@@ -1,6 +1,6 @@
 ---
 name: release-notes
-description: Write the summary of a version in changelog.toml, the short release notes shown first in the changelogs and the GitHub release. Use after `node scripts/release.mjs` and before the release commit, or when asked for release notes or the summary of a version.
+description: Write the summary of a version in changelog.toml, the short release notes shown first in the changelog, the application and the GitHub release. Use after `node scripts/release.mjs` and before the release commit, or when asked for release notes or the summary of a version.
 argument-hint: "[version]"
 ---
 

@@ -43,17 +43,10 @@ dependencies = [
 "#;
 
 const LANGUAGES: [&str; 5] = ["en", "fr", "es", "de", "it"];
-const MARKDOWN_FILES: [&str; 5] = [
-    "CHANGELOG.md",
-    "CHANGELOG.fr.md",
-    "CHANGELOG.es.md",
-    "CHANGELOG.de.md",
-    "CHANGELOG.it.md",
-];
 const URL: &str = "https://github.com/marmotz/graphene-term";
 const NOTICE: &str = "_This file is generated from `changelog.toml`: do not edit it by hand._";
 
-/// The English Markdown changelog of the journal of the sandbox, without its header.
+/// The Markdown changelog of the journal of the sandbox, without its header.
 const PREVIOUS: &str = "## 0.5.0 - 2026-11-28
 
 ### Features
@@ -95,32 +88,33 @@ fn localized(language: &str, text: &str) -> String {
     }
 }
 
-/// A changeset with the same text in the five languages.
+/// A changeset, in English.
 fn changeset_text(kind: &str, text: &str) -> String {
-    let mut content = format!("type = \"{kind}\"\n");
-    for language in LANGUAGES {
-        let text = localized(language, text);
-        content.push_str(&format!("\n{language} = \"\"\"\n{text}\n\"\"\"\n"));
-    }
-    content
+    format!("type = \"{kind}\"\n\nen = \"\"\"\n{text}\n\"\"\"\n")
 }
 
-/// An entry of `changelog.toml`, as the script writes it.
-fn entry_toml(kind: &str, link: &str, text: &str) -> String {
-    let mut entry = format!("[[versions.entries]]\ntype = \"{kind}\"\n");
+/// A table of `changelog.toml` with its texts in the given languages, as the script writes
+/// it.
+fn table_toml(list: &str, kind: &str, link: &str, text: &str, languages: &[&str]) -> String {
+    let mut table = format!("[[versions.{list}]]\ntype = \"{kind}\"\n");
     if !link.is_empty() {
-        entry.push_str(&format!("{link}\n"));
+        table.push_str(&format!("{link}\n"));
     }
-    for language in LANGUAGES {
+    for language in languages {
         let text = toml_string(&localized(language, text));
-        entry.push_str(&format!("{language} = {text}\n"));
+        table.push_str(&format!("{language} = {text}\n"));
     }
-    entry
+    table
 }
 
-/// A summary point of `changelog.toml`, as the script writes it.
+/// An entry of `changelog.toml`, in English.
+fn entry_toml(kind: &str, link: &str, text: &str) -> String {
+    table_toml("entries", kind, link, text, &["en"])
+}
+
+/// A summary point of `changelog.toml`, in the five languages.
 fn summary_toml(kind: &str, text: &str) -> String {
-    entry_toml(kind, "", text).replace("versions.entries", "versions.summary")
+    table_toml("summary", kind, "", text, &LANGUAGES)
 }
 
 /// A journal of one version, 0.6.0, made of the given summary points and entries.
@@ -154,7 +148,7 @@ fn journal() -> String {
     .join("\n")
 }
 
-/// The header of the Markdown changelog of English.
+/// The header of the Markdown changelog.
 fn header() -> String {
     format!("# Changelog\n\n{NOTICE}\n\n")
 }
@@ -252,9 +246,8 @@ impl Sandbox {
 
     /// The files a release changes (an absent file reads as empty).
     fn release_files(&self) -> Vec<String> {
-        ["Cargo.toml", "Cargo.lock", "changelog.toml"]
+        ["Cargo.toml", "Cargo.lock", "changelog.toml", "CHANGELOG.md"]
             .into_iter()
-            .chain(MARKDOWN_FILES)
             .map(|path| fs::read_to_string(self.0.join(path)).unwrap_or_default())
             .collect()
     }
@@ -337,15 +330,9 @@ impl Drop for Sandbox {
     }
 }
 
-/// The arguments of `add` that give the four translations.
-const TRANSLATIONS: [&str; 8] = ["--fr", "Fr", "--es", "Es", "--de", "De", "--it", "It"];
-
-/// `add` with a type, an English message and the translations.
+/// `add` with a type and a message.
 fn add_args<'a>(kind: &'a str, message: &'a str) -> Vec<&'a str> {
-    ["add", "--type", kind, "--message", message]
-        .into_iter()
-        .chain(TRANSLATIONS)
-        .collect()
+    vec!["add", "--type", kind, "--message", message]
 }
 
 #[test]
@@ -357,17 +344,7 @@ fn add_writes_a_changeset_named_after_its_message() {
     let output = sandbox.succeed(&add_args("feature", message));
     let path = ".changeset/ete-search-the-history-of-a.toml";
     assert_eq!(output.trim(), format!("Created {path}"));
-    assert_eq!(
-        sandbox.read(path),
-        format!(
-            "type = \"feature\"\n\n\
-             en = \"\"\"\n{message}\n\"\"\"\n\n\
-             fr = \"\"\"\nFr\n\"\"\"\n\n\
-             es = \"\"\"\nEs\n\"\"\"\n\n\
-             de = \"\"\"\nDe\n\"\"\"\n\n\
-             it = \"\"\"\nIt\n\"\"\"\n"
-        )
-    );
+    assert_eq!(sandbox.read(path), changeset_text("feature", message));
     sandbox.check();
 }
 
@@ -455,7 +432,7 @@ fn add_accepts_an_empty_changeset_only_for_none() {
     assert_eq!(sandbox.read(".changeset/none.toml"), "type = \"none\"\n");
     sandbox.check();
 
-    // The reason is optional, in any language.
+    // The reason is optional.
     sandbox.succeed(&["add", "--type", "none", "--message", "Internal."]);
     assert_eq!(
         sandbox.read(".changeset/internal.toml"),
@@ -475,16 +452,9 @@ fn add_rejects_invalid_or_missing_arguments() {
     let before = sandbox.changesets();
     for (args, expected) in [
         (add_args("major", "x"), "unknown type \"major\""),
-        (
-            vec!["add", "--type", "fix"],
-            "missing --message, --fr, --es, --de, --it",
-        ),
-        (
-            vec!["add", "--type", "fix", "--message", "x", "--fr", "x"],
-            "missing --es, --de, --it",
-        ),
-        (vec!["add", "--message", "x"], "missing --type, --fr"),
-        (vec!["add"], "missing --type, --message, --fr"),
+        (vec!["add", "--type", "fix"], "missing --message"),
+        (vec!["add", "--message", "x"], "missing --type"),
+        (vec!["add"], "missing --type, --message"),
         (add_args("fix", "# Title"), "en: headings are not allowed"),
         (vec!["add", "--kind", "fix"], "--kind"),
         (vec!["publish"], "unknown command \"publish\""),
@@ -495,23 +465,13 @@ fn add_rejects_invalid_or_missing_arguments() {
         let error = sandbox.fail(&args);
         assert!(error.contains(expected), "{args:?}: {error}");
     }
-    // A text that is wrong in one language names that language.
-    let error = sandbox.fail(&[
-        "add",
-        "--type",
-        "fix",
-        "--message",
-        "x",
-        "--fr",
-        "x",
-        "--es",
-        "> quote",
-        "--de",
-        "x",
-        "--it",
-        "x",
-    ]);
-    assert!(error.contains("es: quotes are not allowed"), "{error}");
+    // The changesets are in English only.
+    for option in ["--fr", "--es", "--de", "--it"] {
+        let mut args = add_args("fix", "x");
+        args.extend([option, "x"]);
+        let error = sandbox.fail(&args);
+        assert!(error.contains(option), "{option}: {error}");
+    }
     assert_eq!(sandbox.changesets(), before);
 }
 
@@ -591,46 +551,44 @@ fn check_lists_every_invalid_changeset() {
         return;
     };
     sandbox.write("docs/en/page.md", "# Page\n\n## Real title\n");
-    // The valid text of the languages that the case does not break.
-    let texts = |skipped: &str| -> String {
-        LANGUAGES
-            .iter()
-            .filter(|language| **language != skipped)
-            .map(|language| format!("{language} = \"Text.\"\n"))
-            .collect()
-    };
-    let with_en = |text: &str| format!("type = \"fix\"\nen = {text}\n{}", texts("en"));
+    let valid = "en = \"Text.\"\n";
+    let with_en = |text: &str| format!("type = \"fix\"\nen = {text}\n");
     let invalid: Vec<(&str, String, &str)> = vec![
-        ("no-type", texts(""), "the file has no type"),
+        ("no-type", valid.to_string(), "the file has no type"),
         (
             "bad-type",
-            format!("type = \"major\"\n{}", texts("")),
+            format!("type = \"major\"\n{valid}"),
             "unknown type \"major\"",
         ),
         (
             "type-number",
-            format!("type = 3\n{}", texts("")),
+            format!("type = 3\n{valid}"),
             "type must be a string",
         ),
         (
             "other-key",
-            format!("type = \"fix\"\nfr_ = \"x\"\n{}", texts("")),
-            "unknown key \"fr_\"",
+            format!("type = \"fix\"\nen_ = \"x\"\n{valid}"),
+            "unknown key \"en_\"",
+        ),
+        (
+            "translation",
+            format!("type = \"fix\"\nfr = \"Texte.\"\n{valid}"),
+            "unknown key \"fr\"",
         ),
         (
             "two-types",
-            format!("type = \"fix\"\ntype = \"feature\"\n{}", texts("")),
+            format!("type = \"fix\"\ntype = \"feature\"\n{valid}"),
             "line 2: duplicate key \"type\"",
         ),
         (
-            "missing-translation",
-            format!("type = \"fix\"\n{}", texts("de")),
-            "de: the description is empty",
+            "missing-text",
+            "type = \"fix\"\n".to_string(),
+            "en: the description is empty",
         ),
         (
             "number-text",
-            format!("type = \"fix\"\nit = 3\n{}", texts("it")),
-            "it: the description must be a string",
+            "type = \"fix\"\nen = 3\n".to_string(),
+            "en: the description must be a string",
         ),
         (
             "no-text",
@@ -684,17 +642,17 @@ fn check_lists_every_invalid_changeset() {
         ),
         (
             "bad-value",
-            format!("type = fix\n{}", texts("")),
+            format!("type = fix\n{valid}"),
             "line 1: unsupported value",
         ),
         (
             "table",
-            format!("type = \"fix\"\n[section]\n{}", texts("")),
+            format!("type = \"fix\"\n[section]\n{valid}"),
             "line 2: unsupported table [section]",
         ),
         (
             "versions-table",
-            format!("type = \"fix\"\n[[versions]]\n{}", texts("")),
+            format!("type = \"fix\"\n[[versions]]\n{valid}"),
             "unknown key \"versions\"",
         ),
         (
@@ -714,17 +672,17 @@ fn check_lists_every_invalid_changeset() {
         ),
         (
             "guide-missing",
-            format!("type = \"fix\"\nguide = \"missing.md\"\n{}", texts("")),
+            format!("type = \"fix\"\nguide = \"missing.md\"\n{valid}"),
             "docs/en/missing.md does not exist",
         ),
         (
             "guide-anchor",
-            format!("type = \"fix\"\nguide = \"page.md#nope\"\n{}", texts("")),
+            format!("type = \"fix\"\nguide = \"page.md#nope\"\n{valid}"),
             "has no heading with that anchor",
         ),
         (
             "guide-number",
-            format!("type = \"fix\"\nguide = 3\n{}", texts("")),
+            format!("type = \"fix\"\nguide = 3\n{valid}"),
             "guide must be a string",
         ),
     ];
@@ -859,7 +817,6 @@ fn release_computes_the_version_from_the_strongest_type() {
 }
 
 #[test]
-#[expect(clippy::too_many_lines, reason = "one end-to-end scenario")]
 fn release_writes_the_journal_the_markdown_files_and_removes_the_changesets() {
     let Some(sandbox) = Sandbox::new() else {
         return;
@@ -952,64 +909,6 @@ fn release_writes_the_journal_the_markdown_files_and_removes_the_changesets() {
     );
     assert_eq!(changelog, format!("{}{section}{PREVIOUS}", header()));
 
-    // The other languages have their own texts and section titles, and no section is lost.
-    let french = sandbox.read("CHANGELOG.fr.md");
-    assert!(french.starts_with(&format!(
-        "# Changelog\n\n_Ce fichier est généré depuis `changelog.toml` : ne le modifiez pas à \
-         la main._\n\n{title}\n\n### Changements incompatibles\n\n- fr: Pushed directly. \
-         ([{short}]({URL}/commit/{direct}))\n\n### Nouveautés\n\n- fr: A feature over\n  \
-         two lines: ([#13]({URL}/pull/13))\n"
-    )));
-    assert!(
-        french.contains("\n### Changements\n\n- fr: - only"),
-        "{french}"
-    );
-    assert!(
-        french.contains("\n### Correctifs\n\n- fr: First fix. ([#11]"),
-        "{french}"
-    );
-    for (file, notice, sections) in [
-        (
-            "CHANGELOG.es.md",
-            "_Este archivo se genera desde `changelog.toml`: no lo edite a mano._",
-            [
-                "Cambios incompatibles",
-                "Novedades",
-                "Cambios",
-                "Correcciones",
-            ],
-        ),
-        (
-            "CHANGELOG.de.md",
-            "_Diese Datei wird aus `changelog.toml` erzeugt: bitte nicht von Hand bearbeiten._",
-            [
-                "Inkompatible Änderungen",
-                "Neuerungen",
-                "Änderungen",
-                "Fehlerbehebungen",
-            ],
-        ),
-        (
-            "CHANGELOG.it.md",
-            "_Questo file è generato da `changelog.toml`: non modificarlo a mano._",
-            [
-                "Modifiche incompatibili",
-                "Novità",
-                "Modifiche",
-                "Correzioni",
-            ],
-        ),
-    ] {
-        let text = sandbox.read(file);
-        assert!(text.contains(&format!("\n\n{notice}\n\n")), "{file}");
-        for section in sections {
-            assert!(
-                text.contains(&format!("\n### {section}\n")),
-                "{file}: {section}"
-            );
-        }
-    }
-
     // Only the version of the package changes, not the one of the dependencies.
     let bump = |text: &str| {
         text.replace(
@@ -1059,9 +958,8 @@ fn release_writes_the_removed_deprecated_performance_and_security_sections() {
     .collect();
     assert!(positions.is_sorted(), "{english}");
     assert!(
-        sandbox
-            .read("CHANGELOG.fr.md")
-            .contains("### Suppressions\n\n- fr: Text of a.\n\n### Nouveautés\n"),
+        english.contains("### Removed\n\n- Text of a.\n\n### Features\n"),
+        "{english}"
     );
 }
 
@@ -1113,18 +1011,12 @@ fn release_creates_a_missing_journal() {
         journal.starts_with("[[versions]]\nversion = \"0.5.1\"\ndate = \"2"),
         "{journal}"
     );
-    for file in MARKDOWN_FILES {
-        let changelog = sandbox.read(file);
-        assert!(
-            changelog.starts_with("# Changelog\n\n_") && changelog.contains("\n\n## 0.5.1 - "),
-            "{file}: {changelog}"
-        );
-    }
+    let changelog = sandbox.read("CHANGELOG.md");
     assert!(
-        sandbox
-            .read("CHANGELOG.md")
-            .contains("\n\n### Fixes\n\n- Earlier. (["),
+        changelog.starts_with("# Changelog\n\n_") && changelog.contains("\n\n## 0.5.1 - "),
+        "{changelog}"
     );
+    assert!(changelog.contains("\n\n### Fixes\n\n- Earlier. (["));
 }
 
 #[test]
@@ -1175,7 +1067,11 @@ fn release_changes_no_file_on_error() {
     let Some(sandbox) = Sandbox::new() else {
         return;
     };
-    let without_french = journal().replacen("fr = \"fr: Previous fix.\"\n", "", 1);
+    let translated = journal().replacen(
+        "en = \"Previous fix.\"\n",
+        "en = \"Previous fix.\"\nfr = \"Correctif.\"\n",
+        1,
+    );
     let cases: [(&str, String, &str); 10] = [
         (
             "Cargo.lock",
@@ -1205,8 +1101,8 @@ fn release_changes_no_file_on_error() {
         ),
         (
             "changelog.toml",
-            without_french,
-            "changelog.toml: version 0.5.0: the fr text of \"Previous fix.\" is missing",
+            translated,
+            "changelog.toml: version 0.5.0: entry 2: unknown key \"fr\"",
         ),
         (
             "changelog.toml",
@@ -1250,40 +1146,25 @@ fn release_changes_no_file_on_error() {
 }
 
 #[test]
-fn render_regenerates_the_markdown_files_from_the_journal() {
+fn render_regenerates_the_markdown_changelog_from_the_journal() {
     let Some(sandbox) = Sandbox::new() else {
         return;
     };
     let output = sandbox.succeed(&["render"]);
-    assert!(output.contains("CHANGELOG.it.md"), "{output}");
+    assert_eq!(output.trim(), "Wrote CHANGELOG.md");
     assert_eq!(
         sandbox.read("CHANGELOG.md"),
         format!("{}{PREVIOUS}", header())
     );
-    let german = sandbox.read("CHANGELOG.de.md");
-    assert!(
-        german.contains(
-            "\n## 0.5.0 - 2026-11-28\n\n### Neuerungen\n\n- de: Previous feature. ([#1]("
-        ),
-        "{german}"
-    );
-    assert!(
-        german.contains("\n### Fehlerbehebungen\n\n- de: Previous fix."),
-        "{german}"
-    );
-    assert!(german.ends_with("\n## 0.3.0 - 2026-11-22\n"), "{german}");
 
-    // A text that is missing in a language stops the command before any write.
+    // A missing text stops the command before any write.
     fs::remove_file(sandbox.0.join("CHANGELOG.md")).unwrap();
     sandbox.write(
         "changelog.toml",
-        &journal().replacen("it = \"it: Previous fix.\"\n", "", 1),
+        &journal().replacen("en = \"Previous fix.\"\n", "", 1),
     );
     let error = sandbox.fail(&["render"]);
-    assert!(
-        error.contains("the it text of \"Previous fix.\" is missing"),
-        "{error}"
-    );
+    assert!(error.contains("the English text is missing"), "{error}");
     assert!(!sandbox.0.join("CHANGELOG.md").exists());
 }
 
@@ -1397,18 +1278,6 @@ fn render_writes_the_summary_of_a_version_before_its_folded_detail() {
             header()
         )
     );
-    for (file, title) in [
-        ("CHANGELOG.fr.md", "Tous les changements"),
-        ("CHANGELOG.es.md", "Todos los cambios"),
-        ("CHANGELOG.de.md", "Alle Änderungen"),
-        ("CHANGELOG.it.md", "Tutte le modifiche"),
-    ] {
-        let text = sandbox.read(file);
-        assert!(
-            text.contains(&format!("<details>\n<summary>{title}</summary>\n\n### ")),
-            "{file}: {text}"
-        );
-    }
 }
 
 #[test]
@@ -1534,53 +1403,41 @@ fn the_journal_is_read_by_the_toml_crate_like_by_the_script() {
         return;
     };
     // Every kind of string the reader of the script accepts.
-    let changeset = r#"# A comment
-type = "feature"   # and another
-
-en = "One line with a \"quote\", a tab\t, an escape é and a backslash \\."
-fr = 'Literal \ with backslash'
-es = """
-Continued \
-   line, and "" two quotes and \""" three.
-"""
-de = '''
-Literal block with 'quotes'
-'''
-it = """
-
-Starts with a blank line
-"""
-"#;
+    let strings = [
+        r#""One line with a \"quote\", a tab\t, an escape \u00e9 and a backslash \\.""#,
+        r"'Literal \ with backslash'",
+        "\"\"\"\nContinued \\\n   line, and \"\" two quotes and \\\"\"\" three.\n\"\"\"",
+        "\'\'\'\nLiteral block with 'quotes'\n\'\'\'",
+        "\"\"\"\n\nStarts with a blank line\n\"\"\"",
+    ];
+    let changesets: Vec<String> = strings
+        .iter()
+        .map(|string| format!("# A comment\ntype = \"feature\"   # and another\n\nen = {string}\n"))
+        .collect();
     sandbox.set_changesets(&[]);
-    sandbox.write(".changeset/syntax.toml", changeset);
+    for (index, changeset) in changesets.iter().enumerate() {
+        sandbox.write(&format!(".changeset/syntax-{index}.toml"), changeset);
+    }
     sandbox.check();
     sandbox.succeed(&["release"]);
 
-    let source: toml::Table = toml::from_str(changeset).unwrap();
     let written: toml::Table = toml::from_str(&sandbox.read("changelog.toml")).unwrap();
     let versions = written["versions"].as_array().unwrap();
     assert_eq!(versions.len(), 4);
     let entries = versions[0]["entries"].as_array().unwrap();
-    assert_eq!(entries.len(), 1);
-    for language in LANGUAGES {
+    assert_eq!(entries.len(), changesets.len());
+    for (entry, changeset) in entries.iter().zip(&changesets) {
         // The script trims the texts, which `toml` keeps as written.
+        let source: toml::Table = toml::from_str(changeset).unwrap();
         assert_eq!(
-            entries[0][language].as_str().unwrap(),
-            source[language].as_str().unwrap().trim(),
-            "{language}"
+            entry["en"].as_str().unwrap(),
+            source["en"].as_str().unwrap().trim()
         );
+        assert_eq!(entry["type"].as_str(), Some("feature"));
     }
-    assert_eq!(entries[0]["type"].as_str(), Some("feature"));
-    assert!(
-        sandbox
-            .read("CHANGELOG.es.md")
-            .contains("- Continued line, and \"\" two quotes and \"\"\" three.")
-    );
-    assert!(
-        sandbox
-            .read("CHANGELOG.fr.md")
-            .contains("- Literal \\ with backslash")
-    );
+    let changelog = sandbox.read("CHANGELOG.md");
+    assert!(changelog.contains("- Continued line, and \"\" two quotes and \"\"\" three."));
+    assert!(changelog.contains("- Literal \\ with backslash"));
 
     // The previous versions are read back as they were written.
     let previous: toml::Table = toml::from_str(&journal()).unwrap();
@@ -1631,32 +1488,27 @@ fn every_version_of_the_journal_of_this_repository_has_a_valid_summary() {
 }
 
 #[test]
-fn the_markdown_changelogs_of_this_repository_are_generated_from_the_journal() {
+fn the_markdown_changelog_of_this_repository_is_generated_from_the_journal() {
     let Some(sandbox) = Sandbox::new() else {
         return;
     };
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     // The sandbox renders the journal of the repository with its own manifest, which
-    // names the same repository: the five files must come out as they are committed.
+    // names the same repository: the file must come out as it is committed.
     sandbox.write(
         "changelog.toml",
         &fs::read_to_string(root.join("changelog.toml")).unwrap(),
     );
     sandbox.succeed(&["render"]);
-    for file in MARKDOWN_FILES {
-        assert_eq!(
-            sandbox.read(file),
-            fs::read_to_string(root.join(file)).unwrap(),
-            "{file} is not generated from changelog.toml: run `node scripts/changeset.mjs render`"
-        );
-    }
+    assert_eq!(
+        sandbox.read("CHANGELOG.md"),
+        fs::read_to_string(root.join("CHANGELOG.md")).unwrap(),
+        "CHANGELOG.md is not generated from changelog.toml: run `node scripts/changeset.mjs render`"
+    );
 }
 
 #[test]
-fn the_journal_of_this_repository_has_five_texts_for_every_entry() {
-    let Some(_sandbox) = Sandbox::new() else {
-        return;
-    };
+fn the_journal_of_this_repository_has_an_english_text_for_every_entry() {
     let source =
         fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("changelog.toml")).unwrap();
     let table: toml::Table = toml::from_str(&source).unwrap();
@@ -1664,11 +1516,16 @@ fn the_journal_of_this_repository_has_five_texts_for_every_entry() {
     for version in table["versions"].as_array().unwrap() {
         for entry in version["entries"].as_array().into_iter().flatten() {
             entries += 1;
-            for language in LANGUAGES {
-                let text = entry[language].as_str().unwrap_or_default();
+            let text = entry["en"].as_str().unwrap_or_default();
+            assert!(
+                !text.trim().is_empty(),
+                "version {}: empty text in {entry}",
+                version["version"]
+            );
+            for language in &LANGUAGES[1..] {
                 assert!(
-                    !text.trim().is_empty(),
-                    "version {}: empty {language} text in {entry}",
+                    entry.get(*language).is_none(),
+                    "version {}: {language} text in {entry}",
                     version["version"]
                 );
             }

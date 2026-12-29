@@ -617,7 +617,7 @@ src/
     mod.rs           GitHub release check, release selection, notice and scheduling decisions,
                      `whats_new_due` (pure) and `start_whats_new` (version seen, at startup)
     changelog.rs     `changelog.toml` embedded in the binary (`include_str!`), parsed once: versions,
-                     entries in five languages, `between(seen, current)` (pure)
+                     summaries in five languages, `between(seen, current)` (pure)
     checker.rs       update-check thread, pure tick (check or reuse the cache, next wake-up)
     installed.rs     path of the installed executable, remembered at startup, and detection of a newer
                      version installed at this path
