@@ -131,15 +131,16 @@ tests and the build, and Dependabot updates the packages every week.
 
 `.github/workflows/pages.yml` publishes the site on GitHub Pages. The `pages` job of
 `release.yml` calls it after `publish`, and **Actions → Pages → Run workflow** launches it
-by hand (on `develop`), for instance after a failure or a hotfix of the site. Both build
-the site from `main`, whatever branch the launch is made on: `main` holds the latest
-release and its hotfixes, never the features of `develop`.
+by hand (on `main`), for instance after a failure or a hotfix of the site. Both build
+the site from `main`, which holds the latest release and its hotfixes, never the features
+of `develop`.
 
 To publish a fix of the guide or of the site without a release:
 
 1. Branch from `main`, fix, and merge into `main`. No version bump, no tag: the
    application is not rebuilt.
-2. Launch **Actions → Pages → Run workflow**.
+2. Launch **Actions → Pages → Run workflow**, and choose `main` in **Use workflow from**
+   (GitHub proposes `develop`, the default branch, which may not deploy).
 3. Merge `main` into `develop`.
 
 Between the merge of `develop` into `main` and the tag of a release, do not launch it: the
@@ -161,8 +162,8 @@ To set up, once:
 2. **Settings → Pages**: source **GitHub Actions**, custom domain `graphene.marmotz.dev`,
    then **Enforce HTTPS** once the certificate is issued. No `CNAME` file is needed with
    this source.
-3. **Settings → Environments → github-pages**: keep `develop` (manual launches) and add a
-   tag rule `v*` (releases).
+3. **Settings → Environments → github-pages**: allow the branch `main` (manual launches)
+   and add a tag rule `v*` (releases).
 
 ## Configuration
 

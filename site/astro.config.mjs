@@ -3,6 +3,7 @@ import { defineConfig } from 'astro/config';
 
 // Written by `npm run sync`, which `dev` and `build` run first.
 import sidebar from './src/generated/sidebar.json' with { type: 'json' };
+import { SITE_NAME } from './src/title.mjs';
 
 const SITE = 'https://graphene.marmotz.dev';
 
@@ -18,7 +19,8 @@ export default defineConfig({
   site: SITE,
   integrations: [
     starlight({
-      title: 'Graphene Term',
+      title: SITE_NAME,
+      routeMiddleware: './src/routeData.ts',
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/marmotz/graphene-term' },
       ],
