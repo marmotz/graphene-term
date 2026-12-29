@@ -82,8 +82,10 @@ par cas, médianes, processus de la fenêtre.
 | Images dessinées au repos (4 s) | 0 | 0 | 0 | 0 |
 
 - Cache de shaders froid (premier lancement après installation ou mise à jour du pilote) :
-  environ +40 ms sur ce lancement (20 lancements à cache vidé : +54 ms en médiane sur la
-  première image), le temps de compiler le shader d'egui.
+  +54 ms en médiane sur la première image quand le shader d'egui était compilé à la
+  création de la couche. Il est maintenant compilé sur un thread pendant le reste du
+  démarrage : trois séries contre `develop` (20, 40 et 40 lancements à cache vidé) donnent
+  +14 ms, -9 ms et +14 ms, soit autour du budget et dans la dispersion entre séries.
 - Non mesuré : latence de frappe, Wayland, macOS, Windows.
 
 ## Ordre des features

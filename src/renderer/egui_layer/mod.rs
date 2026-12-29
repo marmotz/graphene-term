@@ -17,6 +17,7 @@ pub mod dialog_box;
 pub mod fonts;
 pub mod modal;
 pub mod pane_bar;
+pub mod precompile;
 pub mod search_bar;
 pub mod search_box;
 pub mod snippet_box;
@@ -89,21 +90,19 @@ struct Prepared {
 }
 
 impl EguiLayer {
-    /// Creates the layer of `window`, drawn on `gpu` into textures of `format`, its text
+    /// Creates the layer of `window`, drawn on `gpu` by `renderer`, its text
     /// in the sans-serif font of `fonts` and its colors those of `palette`. `grid_family`
     /// is the family of the terminal grid, for [`fonts::GRID`]; the characters its
     /// fonts lack are drawn with another font of `fonts`.
     pub fn new(
         display: &dyn HasDisplayHandle,
         gpu: &Gpu,
-        format: wgpu::TextureFormat,
+        renderer: egui_wgpu::Renderer,
         window: Arc<Window>,
         fonts: FontSystem,
         grid_family: Option<&str>,
         palette: &Palette,
     ) -> Self {
-        let renderer =
-            egui_wgpu::Renderer::new(&gpu.device, format, egui_wgpu::RendererOptions::default());
         let max_texture_side = gpu.device.limits().max_texture_dimension_2d as usize;
         let egui = egui_winit::State::new(
             egui::Context::default(),

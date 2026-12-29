@@ -364,6 +364,7 @@ src/
       modal.rs         modal box shared by the egui views: dimmed window, frame, placement,
                        click beside it
       pane_bar.rs      egui painting of the pane title bars from their layouts
+      precompile.rs    egui's wgpu renderer built on a thread while the window starts
       search_bar.rs    egui painting of the search bars from their layouts
       search_box.rs    search field shared by the help panel and the settings tab
       snippet_box.rs   egui drawing of the box filling a snippet: texts, command in the

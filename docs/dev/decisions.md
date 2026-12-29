@@ -1114,8 +1114,10 @@ most 10 MB more at rest, 10 ms more on the first frame and no extra redraw at re
 Measured with the permanent layer and the tab bar (release, Linux X11, medians of 16
 launches, window process): +6.6 MB (PSS 130.7 to 137.3 MB), first frame after shell
 output within the noise (258 to 246 ms), no extra redraw at rest. With a cold GPU shader
-cache (first launch after an install or a driver update), compiling egui's shader costs
-about 40 ms once.
+cache (first launch after an install or a driver update), compiling egui's shader takes
+about 45 ms: it is done on a thread while the rest of the window starts
+(`egui_layer::precompile`), which brought the first frame from +54 ms to between -9 and
++14 ms of `develop` over three series, the spread between series.
 Rejected: a dimmed background and a shared modal box in our renderer, quicker but to be
 written again during the move.
 

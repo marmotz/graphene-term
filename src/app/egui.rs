@@ -141,14 +141,15 @@ impl Session {
     /// drawn by it.
     pub(super) fn new_egui_layer(
         display: &dyn HasDisplayHandle,
-        renderer: &Renderer,
+        renderer: &mut Renderer,
         window: Arc<Window>,
         palette: &Palette,
     ) -> EguiLayer {
+        let egui_renderer = renderer.egui_renderer();
         EguiLayer::new(
             display,
             renderer.gpu(),
-            renderer.format(),
+            egui_renderer,
             window,
             renderer.font_system(),
             renderer.grid_family(),

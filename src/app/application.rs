@@ -732,7 +732,7 @@ impl App {
         // Created with the window: it draws the tab bar.
         session.egui = Some(Session::new_egui_layer(
             &window,
-            &session.renderer,
+            &mut session.renderer,
             window.clone(),
             &session.palette,
         ));

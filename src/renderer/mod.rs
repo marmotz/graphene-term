@@ -721,6 +721,8 @@ pub struct Renderer {
     surface: Option<wgpu::Surface<'static>>,
     config: Option<wgpu::SurfaceConfiguration>,
     layers: Layers,
+    /// egui's renderer, compiled while the window starts, until its layer takes it.
+    egui_renderer: Option<egui_layer::precompile::Precompiled>,
     /// Format the layers draw in, see [`Self::format`].
     format: wgpu::TextureFormat,
     alpha_mode: SurfaceAlphaMode,
@@ -844,6 +846,9 @@ impl Renderer {
             log::debug!("using surface alpha mode {native_alpha_mode:?} via {alpha_mode:?}");
         }
 
+        // Compiled alongside our own pipelines and the window being shown.
+        let egui_renderer = egui_layer::precompile::Precompiled::start(device, format);
+
         let mut layers = Layers::new(device, format, glyphs);
         layers.alpha_mode = alpha_mode;
         perf::mark("renderer ready");
@@ -852,6 +857,7 @@ impl Renderer {
             surface: Some(surface),
             config,
             layers,
+            egui_renderer: Some(egui_renderer),
             format,
             alpha_mode,
             size: (size.width.max(1), size.height.max(1)),
@@ -1116,9 +1122,13 @@ impl Renderer {
         self.layers.glyphs.font_database()
     }
 
-    /// Format of the textures frames are drawn into.
-    pub fn format(&self) -> wgpu::TextureFormat {
-        self.format
+    /// egui's renderer for the layer of the window: the one compiled while it started,
+    /// waited for if needed, or a new one.
+    pub fn egui_renderer(&mut self) -> egui_wgpu::Renderer {
+        match self.egui_renderer.take() {
+            Some(precompiled) => precompiled.take(),
+            None => egui_layer::precompile::build(&self.gpu.device, self.format),
+        }
     }
 
     /// Configures the surface again and asks for a new frame, after it became outdated

@@ -35,6 +35,9 @@ Renderer::render(pane frames, interface rects)
   It gets lookups, hint mode batches and clicks on a channel, handles every click, the
   last lookup and the last batch (neither replaces the other), and answers with
   `UserEvent::PathFound`, `UserEvent::PathsFound` and `UserEvent::OpenFile`.
+- The `egui-pipeline` thread of a window (`renderer::egui_layer::precompile`) builds
+  egui's wgpu renderer while the window starts, and ends: with a cold shader cache it
+  takes about 45 ms. The UI thread joins it when it creates the egui layer.
 - The `structured` thread of a window (`timeline::structured::worker`) detects the format
   of block outputs, off the UI thread and outside the locks. After `view::prepare`, the
   redraw queues the shown finished blocks still pending (`Timeline::queue_detection`,
