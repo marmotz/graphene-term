@@ -629,6 +629,7 @@ fn a_lone_pane_with_nothing_to_act_on_offers_only_what_it_can_do() {
             Action::ToggleHelp,
             Action::ShowShortcuts,
             Action::ShowWelcome,
+            Action::ShowOnboarding,
             Action::Changelog,
             Action::Restart,
             Action::NewWindow,

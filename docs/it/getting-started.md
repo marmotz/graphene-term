@@ -84,18 +84,32 @@ La guida segue la lingua dell'interfaccia: inglese, francese, spagnolo, tedesco 
 italiano (francese per `fr-CA`). Le guide in spagnolo, tedesco e italiano sono tradotte
 da un'IA e non ancora revisionate.
 
+## La finestra dei primi passi
+
+Al primo avvio, una finestra **Primi passi** si apre sopra il terminale e mostra i tasti
+da conoscere, così come sono impostati sul tuo computer: la tavolozza dei comandi, la
+divisione, una nuova scheda, la ricerca nella cronologia e l'aiuto.
+
+- **Indietro** e **Avanti** percorrono i passi, e **Fine** chiude la finestra all'ultimo.
+  **Salta** o `Escape` la chiudono a qualsiasi passo.
+- **Leggi la pagina di benvenuto** la chiude e apre la
+  [pagina di benvenuto](welcome.md) nel pannello di aiuto.
+
+Si apre una sola volta, nella prima finestra o alla prima comparsa del
+[quick terminal](quick-terminal.md), non quando il quick terminal si avvia nascosto. Se è
+già aperta una finestra di dialogo, come la scelta di una disposizione all'avvio, attende
+che si chiuda. Dopo l'aggiornamento che la introduce, si apre una volta anche per te.
+
+Riaprila con **Primi passi** nella tavolozza dei comandi. Disattivala con
+`help.tips = false`, o con **Primi passi e suggerimenti** nella sezione **Aiuto** delle
+impostazioni (vedi [Configurazione](configuration.md#help)).
+
 ## La pagina di benvenuto
 
-Al primo avvio, il pannello di aiuto si apre da solo sulla
-[pagina di benvenuto](welcome.md): le funzioni principali di Graphene in poche righe,
-ognuna con la sua scorciatoia e la sua pagina. Si apre una sola volta, nella prima
-finestra o la prima volta che il [quick terminal](quick-terminal.md) appare, non quando
-parte nascosto.
-
-Riaprila dal menu delle pagine del pannello di aiuto, o con **Pagina di benvenuto** nella
-tavolozza dei comandi. Disattivala con `help.tips = false`, o con **Pagina di benvenuto e
-suggerimenti** nella sezione **Aiuto** delle impostazioni (vedi
-[Configurazione](configuration.md#help)).
+La [pagina di benvenuto](welcome.md) riassume in poche righe le funzioni principali di
+Graphene, ciascuna con la sua scorciatoia e la sua pagina. Aprila dalla
+[finestra dei primi passi](#la-finestra-dei-primi-passi), dal menu delle pagine del
+pannello di aiuto, o con **Pagina di benvenuto** nella tavolozza dei comandi.
 
 ## Il registro delle versioni
 
@@ -146,9 +160,10 @@ chiudi con **×** o ne segui il link.
 | Modalità etichette               | entri nella [modalità etichette](hints.md) per la prima volta                       |
 
 Un suggerimento attende finché la tavolozza dei comandi, una finestra di dialogo, la
-scheda delle impostazioni o la pagina di benvenuto è aperta, e appare quando viene
-chiusa. Disattiva i suggerimenti con `help.tips = false` (vedi
-[Configurazione](configuration.md#help)), che disattiva anche la pagina di benvenuto.
+finestra dei primi passi, la scheda delle impostazioni o la pagina di benvenuto è aperta,
+e appare quando viene chiusa. Disattiva i suggerimenti con `help.tips = false` (vedi
+[Configurazione](configuration.md#help)), che impedisce anche alla finestra dei primi
+passi di aprirsi da sola.
 
 ## Opzioni della riga di comando
 

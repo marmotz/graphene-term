@@ -81,17 +81,32 @@ Le guide suit la langue de l'interface : anglais, français, espagnol, allemand 
 italien (français pour `fr-CA`). Les guides espagnol, allemand et italien sont traduits
 par IA et pas encore relus.
 
+## La fenêtre des premiers pas
+
+Au premier lancement, une fenêtre **Premiers pas** s'ouvre sur le terminal et montre les
+touches à connaître, telles qu'elles sont réglées sur votre machine : la palette de
+commandes, le partage, un nouvel onglet, la recherche dans l'historique et l'aide.
+
+- **Précédent** et **Suivant** parcourent les étapes, et **Terminer** ferme la fenêtre à
+  la dernière. **Passer** ou `Échap` la ferment à n'importe quelle étape.
+- **Lire la page d'accueil** la ferme et ouvre la [page d'accueil](welcome.md) dans le
+  panneau d'aide.
+
+Elle s'ouvre une seule fois, dans la première fenêtre ou à la première apparition du
+[quick terminal](quick-terminal.md), pas quand le quick terminal démarre caché. Si une
+boîte est déjà ouverte, comme le choix d'une disposition au lancement, elle attend sa
+fermeture. Après la mise à jour qui l'apporte, elle s'ouvre aussi une fois pour vous.
+
+Rouvrez-la avec **Premiers pas** dans la palette de commandes. Désactivez-la avec
+`help.tips = false`, ou **Premiers pas et astuces** dans la section **Aide** des
+paramètres (voir [Configuration](configuration.md#help)).
+
 ## La page d'accueil
 
-Au premier lancement, le panneau d'aide s'ouvre de lui-même sur la
-[page d'accueil](welcome.md) : les fonctions clés de Graphene en quelques lignes, chacune
-avec son raccourci et sa page. Elle s'ouvre une seule fois, dans la première fenêtre ou
-la première fois que le [quick terminal](quick-terminal.md) s'affiche, pas quand il
-démarre masqué.
-
-Rouvrez-la depuis le menu des pages du panneau d'aide, ou avec **Page d'accueil** dans la
-palette de commandes. Désactivez-la avec `help.tips = false`, ou **Page d'accueil et
-astuces** dans la section **Aide** des paramètres (voir [Configuration](configuration.md#help)).
+La [page d'accueil](welcome.md) résume en quelques lignes les fonctions clés de Graphene,
+chacune avec son raccourci et sa page. Ouvrez-la depuis la
+[fenêtre des premiers pas](#la-fenêtre-des-premiers-pas), depuis le menu des pages du
+panneau d'aide, ou avec **Page d'accueil** dans la palette de commandes.
 
 ## Le journal des versions
 
@@ -141,10 +156,10 @@ vous la fermiez avec **×** ou suiviez son lien.
 | Toutes les actions au même endroit | vous utilisez dix raccourcis sans ouvrir la palette de commandes                      |
 | Mode hints                         | vous entrez dans le [mode hints](hints.md) pour la première fois                      |
 
-Une astuce attend tant que la palette de commandes, un dialogue, l'onglet des paramètres
-ou la page d'accueil est ouvert, et s'affiche une fois fermé. Désactivez les astuces avec
-`help.tips = false` (voir [Configuration](configuration.md#help)), ce qui désactive aussi
-la page d'accueil.
+Une astuce attend tant que la palette de commandes, un dialogue, la fenêtre des premiers
+pas, l'onglet des paramètres ou la page d'accueil est ouvert, et s'affiche une fois fermé.
+Désactivez les astuces avec `help.tips = false` (voir [Configuration](configuration.md#help)),
+ce qui empêche aussi la fenêtre des premiers pas de s'ouvrir seule.
 
 ## Options de la ligne de commande
 

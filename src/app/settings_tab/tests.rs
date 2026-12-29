@@ -32,6 +32,7 @@ fn quitting_shortcuts_reach_the_window_unless_a_shortcut_is_captured() {
         Action::ToggleHelp,
         Action::ShowShortcuts,
         Action::ShowWelcome,
+        Action::ShowOnboarding,
         Action::Changelog,
         Action::ToggleFullscreen,
     ] {
@@ -169,6 +170,8 @@ fn window_actions_run_and_terminal_actions_leave_first() {
     }
     for action in [
         Action::Paste,
+        // Never over the settings tab.
+        Action::ShowOnboarding,
         Action::SplitRight,
         Action::ClosePane,
         Action::ReopenClosed,

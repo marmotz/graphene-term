@@ -46,6 +46,6 @@ Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. U
 - [**Designs**](themes.md): Rechtsklick ins Fenster, dann **Designs**; oder folgen Sie
   dem hellen und dunklen Modus des Systems.
 
-Diese Seite öffnet sich nur einmal. Sie finden sie wieder im Seitenmenü der Hilfe oder mit
-**Willkommensseite** in der Befehlspalette. Willkommensseite und Tipps lassen sich im
-Abschnitt **Hilfe** der Einstellungen ausschalten.
+Sie finden diese Seite wieder im Seitenmenü der Hilfe oder mit **Willkommensseite** in
+der Befehlspalette. **Erste Schritte** in der Befehlspalette öffnet das
+[Fenster, das beim ersten Start erscheint](getting-started.md#das-fenster-erste-schritte).

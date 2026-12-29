@@ -454,6 +454,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `assistant_suggest`                      | Demander une commande à l'assistant               |
 | `show_shortcuts`                         | Ouvrir ou fermer l'aide-mémoire des raccourcis    |
 | `show_welcome`                           | Ouvrir le panneau d'aide sur la page d'accueil |
+| `show_onboarding`                        | Ouvrir la fenêtre des premiers pas             |
 | `changelog`                              | Ouvrir le panneau d'aide sur le journal des versions, tout l'historique (sans raccourci par défaut) |
 | `restart`                                | Redémarrer Graphene en gardant les programmes (pas de raccourci par défaut) |
 | `quit`                                   | Quitter Graphene                                  |

@@ -163,6 +163,22 @@ messages! {
         /// Button of the export window saving to a file.
         ExportSave => "export-save",
         ExportSaveFailed { error: String } => "export-save-failed",
+        /// Title of the first steps window.
+        OnboardingTitle => "onboarding-title",
+        /// Heading of the step of the first steps window on the shortcuts.
+        OnboardingShortcuts => "onboarding-shortcuts",
+        /// What the shortcuts step lists, under its heading.
+        OnboardingShortcutsHint => "onboarding-shortcuts-hint",
+        /// Link of the first steps window opening the welcome page of the help.
+        OnboardingWelcome => "onboarding-welcome",
+        /// Button of the first steps window going back a step.
+        OnboardingPrevious => "onboarding-previous",
+        /// Button of the first steps window going to the next step.
+        OnboardingNext => "onboarding-next",
+        /// Button of the last step of the first steps window, closing it.
+        OnboardingFinish => "onboarding-finish",
+        /// Button closing the first steps window at any step.
+        OnboardingSkip => "onboarding-skip",
         /// Button binding a captured shortcut over the other action.
         Replace => "replace",
         // Close confirmation dialog.

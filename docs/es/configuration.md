@@ -474,7 +474,7 @@ quick terminal.
 
 | Ajuste | Por defecto | Valores                                                                                   |
 |--------|-------------|-------------------------------------------------------------------------------------------|
-| `tips` | `true`      | `true` o `false`. Abrir la [página de bienvenida](welcome.md) de la ayuda una vez, en el primer inicio, y mostrar cada [consejo](getting-started.md#consejos) una vez, cuando su función se vuelve útil. `false` desactiva ambos. |
+| `tips` | `true`      | `true` o `false`. Abrir la [ventana de primeros pasos](getting-started.md#la-ventana-de-primeros-pasos) una vez, en el primer inicio, y mostrar cada [consejo](getting-started.md#consejos) una vez, cuando su función se vuelve útil. `false` desactiva ambos. |
 
 ### `[snippets]`
 
@@ -644,8 +644,8 @@ ni tampoco una versión más antigua que se vuelva a poner.
 Graphene conserva algunos archivos entre inicios: el último tamaño de ventana (para
 `startup_mode = "remember"`), el resultado de la última comprobación de
 actualizaciones, las acciones ejecutadas recientemente desde la paleta de comandos, la
-anchura del [panel de ayuda](getting-started.md#el-panel-de-ayuda) y si su página de
-bienvenida ya se mostró. La
+anchura del [panel de ayuda](getting-started.md#el-panel-de-ayuda) y si la ventana de
+primeros pasos ya se mostró. La
 subcarpeta `sessions/` contiene un archivo por
 ventana abierta, reescrito mientras se ejecuta y conservado tras cerrarse para el
 siguiente inicio.

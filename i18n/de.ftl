@@ -193,6 +193,7 @@ restart-graphene = Graphene neu starten
 toggle-help = Hilfe
 show-shortcuts = Tastenkürzel
 show-welcome = Willkommensseite
+show-onboarding = Erste Schritte
 
 ## Settings tab
 
@@ -285,7 +286,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Bildschirm
     [quick-terminal-animation] Dauer des Einblendens (ms)
     [quick-terminal-hide-on-focus-loss] Bei Fokusverlust ausblenden
-    [help-tips] Willkommensseite und Tipps
+    [help-tips] Erste Schritte und Tipps
     [snippets-project] Snippets der Projekte laden
     [ssh-integration] Integration
     [default-profile] Standardprofil
@@ -375,7 +376,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Bildschirm, auf dem es erscheint. Standard: der Bildschirm unter dem Mauszeiger.
     [quick-terminal-animation] Dauer des Gleitens; 0 für keines. Standard: { $default }.
     [quick-terminal-hide-on-focus-loss] Verbirgt es, wenn ein anderes Fenster den Fokus nimmt. Standard: an.
-    [help-tips] Willkommensseite, dann gelegentlich Tipps. Standard: an.
+    [help-tips] Erste Schritte beim ersten Start, dann gelegentlich Tipps. Standard: an.
     [snippets-project] Liest .graphene/snippets hier und darüber. Standard: an.
     [ssh-integration] Befehlsblöcke auf den per ssh erreichten Hosts. Standard: im Cache.
     [default-profile] Profil der Bereiche, die ohne Profil geöffnet werden, aus dem Ordner profiles. Standard: keines.
@@ -640,6 +641,7 @@ action-description = { $action ->
     [assistant-suggest] Fragt den Assistenten nach einem Befehl zu Ihrer Beschreibung.
     [show-shortcuts] Listet alle Tastenkürzel nach Gruppen, wie sie eingestellt sind.
     [show-welcome] Öffnet die Hilfe auf der Willkommensseite: die wichtigsten Funktionen auf einen Blick.
+    [show-onboarding] Öffnet das Fenster „Erste Schritte“, das beim ersten Start erscheint.
     [changelog] Öffnet die Hilfe auf dem Versionsprotokoll: was jede Version geändert hat, von der neuesten bis zur ersten.
     [quit] Schließt das Fenster, mit Rückfrage, wenn ein Programm läuft.
     [restart] Startet Graphene mit der installierten Version neu und behält die Programme der Fenster.
@@ -748,6 +750,15 @@ programs-running = { $count ->
    *[other] { $count } Programme laufen noch: { $programs }
 }
 close = Schließen
+# Das Fenster „Erste Schritte“, das beim ersten Start erscheint.
+onboarding-title = Erste Schritte
+onboarding-shortcuts = Wichtige Tastenkürzel
+onboarding-shortcuts-hint = Genug, um sich zurechtzufinden. Alles Weitere findet die Befehlspalette.
+onboarding-welcome = Willkommensseite lesen
+onboarding-previous = Zurück
+onboarding-next = Weiter
+onboarding-finish = Fertig
+onboarding-skip = Überspringen
 cancel = Abbrechen
 keep-in-background = Im Hintergrund behalten
 stop-all = Alle beenden

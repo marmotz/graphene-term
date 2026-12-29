@@ -85,18 +85,33 @@ Das Handbuch folgt der Sprache der Oberfläche: Englisch, Französisch, Spanisch
 oder Italienisch (Französisch für `fr-CA`). Das spanische, deutsche und italienische
 Handbuch sind von einer KI übersetzt und noch nicht geprüft.
 
+## Das Fenster „Erste Schritte“
+
+Beim ersten Start öffnet sich über dem Terminal das Fenster **Erste Schritte** und zeigt
+die wichtigsten Tasten, so wie sie auf Ihrem Rechner eingestellt sind: die
+Befehlspalette, das Teilen, einen neuen Tab, die Suche im Verlauf und die Hilfe.
+
+- **Zurück** und **Weiter** führen durch die Schritte, **Fertig** schließt das Fenster
+  beim letzten. **Überspringen** oder `Escape` schließen es bei jedem Schritt.
+- **Willkommensseite lesen** schließt es und öffnet die [Willkommensseite](welcome.md)
+  im Hilfe-Panel.
+
+Es öffnet sich einmal, im ersten Fenster oder beim ersten Erscheinen des
+[Quick terminal](quick-terminal.md), nicht wenn das Quick terminal verborgen startet.
+Ist bereits ein Dialog offen, etwa die Wahl einer Anordnung beim Start, wartet es, bis
+dieser geschlossen ist. Nach der Aktualisierung, die es mitbringt, öffnet es sich auch
+für Sie einmal.
+
+Öffnen Sie es erneut mit **Erste Schritte** in der Befehlspalette. Schalten Sie es mit
+`help.tips = false` aus, oder mit **Erste Schritte und Tipps** im Abschnitt **Hilfe** der
+Einstellungen (siehe [Konfiguration](configuration.md#help)).
+
 ## Die Willkommensseite
 
-Beim ersten Start öffnet sich das Hilfe-Panel von selbst auf der
-[Willkommensseite](welcome.md): die wichtigsten Funktionen von Graphene in wenigen
-Zeilen, jede mit ihrem Tastenkürzel und ihrer Seite. Sie öffnet sich nur einmal, im
-ersten Fenster oder wenn das [Quick terminal](quick-terminal.md) zum ersten Mal
-erscheint, nicht wenn es verborgen startet.
-
-Öffnen Sie sie erneut über das Seitenmenü des Hilfe-Panels oder mit **Willkommensseite**
-in der Befehlspalette. Schalten Sie sie mit `help.tips = false` aus, oder mit
-**Willkommensseite und Tipps** im Abschnitt **Hilfe** der Einstellungen (siehe
-[Konfiguration](configuration.md#help)).
+Die [Willkommensseite](welcome.md) fasst die wichtigsten Funktionen von Graphene in
+wenigen Zeilen zusammen, jede mit ihrem Tastenkürzel und ihrer Seite. Öffnen Sie sie aus
+dem [Fenster „Erste Schritte“](#das-fenster-erste-schritte), aus dem Seitenmenü des
+Hilfe-Panels oder mit **Willkommensseite** in der Befehlspalette.
 
 ## Das Versionsprotokoll
 
@@ -148,10 +163,11 @@ schließen oder seinem Link folgen.
 | Alle Aktionen an einem Ort   | Sie zehn Tastenkürzel benutzen, ohne die Befehlspalette zu öffnen                   |
 | Hinweismodus                 | Sie zum ersten Mal den [Hinweismodus](hints.md) aufrufen                            |
 
-Ein Tipp wartet, solange die Befehlspalette, ein Dialog, der Einstellungs-Tab oder die
-Willkommensseite offen ist, und erscheint, sobald sie geschlossen sind. Schalten Sie die
-Tipps mit `help.tips = false` aus (siehe [Konfiguration](configuration.md#help)); das
-schaltet auch die Willkommensseite aus.
+Ein Tipp wartet, solange die Befehlspalette, ein Dialog, das Fenster „Erste Schritte“,
+der Einstellungs-Tab oder die Willkommensseite offen ist, und erscheint, sobald sie
+geschlossen sind. Schalten Sie die Tipps mit `help.tips = false` aus (siehe
+[Konfiguration](configuration.md#help)); dann öffnet sich auch das Fenster „Erste
+Schritte“ nicht mehr von selbst.
 
 ## Befehlszeilenoptionen
 

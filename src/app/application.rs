@@ -26,8 +26,8 @@ use crate::easter_eggs;
 use crate::easter_eggs::konami::KonamiDetector;
 use crate::easter_eggs::special_days;
 use crate::help::HelpPanel;
+use crate::help::onboarding::OnboardingGate;
 use crate::help::tips::Tips;
-use crate::help::welcome::WelcomeGate;
 use crate::i18n::{Lang, TerminalMsg};
 use crate::input::ime::Composition;
 use crate::input::keybindings::Keybindings;
@@ -681,7 +681,7 @@ impl App {
             egui: None,
             help: HelpPanel::default(),
             assistant: AssistantUi::new(self.config.ai.clone()),
-            welcome: WelcomeGate::default(),
+            onboarding: OnboardingGate::default(),
             tips: Tips::new(
                 self.config.help.tips,
                 &help_state::path()
@@ -1053,6 +1053,7 @@ impl App {
         }
         // Never both on screen.
         session.close_export();
+        session.close_onboarding();
         let Some(dir) = config::config_dir() else {
             log::warn!("neither XDG_CONFIG_HOME nor HOME is set: no settings tab");
             return;
@@ -1225,6 +1226,8 @@ impl ApplicationHandler<UserEvent> for App {
             }
         }
         let deadline = self.session.as_mut().and_then(|session| {
+            // The box which covered it may just have closed.
+            session.offer_onboarding();
             let deadline = earliest(session.auto_scroll(now), session.animate(now));
             let deadline = earliest(deadline, session.blink(now));
             let deadline = earliest(deadline, session.stopwatch_tick(now));

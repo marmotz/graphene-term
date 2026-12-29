@@ -105,6 +105,8 @@ pub enum Action {
     ShowShortcuts,
     /// Opens the help panel on the welcome page.
     ShowWelcome,
+    /// Opens the first steps window; no default key.
+    ShowOnboarding,
     /// Opens the help panel on the version log, the whole history; no default key.
     Changelog,
     /// Opens another window, in the directory of the active pane.
@@ -130,7 +132,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 69] = [
+    pub const ALL: [Action; 70] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -193,6 +195,7 @@ impl Action {
         Action::AssistantSuggest,
         Action::ShowShortcuts,
         Action::ShowWelcome,
+        Action::ShowOnboarding,
         Action::Changelog,
         Action::Restart,
         Action::NewWindow,
@@ -272,6 +275,7 @@ impl Action {
             Action::AssistantSuggest => "assistant_suggest",
             Action::ShowShortcuts => "show_shortcuts",
             Action::ShowWelcome => "show_welcome",
+            Action::ShowOnboarding => "show_onboarding",
             Action::Changelog => "changelog",
             Action::NewWindow => "new_window",
             Action::ToggleFullscreen => "toggle_fullscreen",
@@ -363,6 +367,7 @@ impl Action {
             Action::AssistantSuggest => Msg::Assistant(AssistantMsg::Suggest),
             Action::ShowShortcuts => Msg::Action(ActionMsg::ShowShortcuts),
             Action::ShowWelcome => Msg::Action(ActionMsg::ShowWelcome),
+            Action::ShowOnboarding => Msg::Action(ActionMsg::ShowOnboarding),
             Action::Changelog => Msg::Terminal(TerminalMsg::WhatsNewTitle),
             Action::NewWindow => Msg::Action(ActionMsg::NewWindow),
             Action::ToggleFullscreen => Msg::Action(ActionMsg::ToggleFullscreen),
@@ -483,6 +488,7 @@ impl Action {
             | Action::AssistantSuggest
             | Action::ShowShortcuts
             | Action::ShowWelcome
+            | Action::ShowOnboarding
             | Action::Changelog
             | Action::NewWindow
             | Action::ToggleFullscreen

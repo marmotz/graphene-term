@@ -44,6 +44,6 @@ Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous m
 - [**Thèmes**](themes.md) : clic droit dans la fenêtre, puis **Thèmes** ; ou suivez le
   mode clair ou sombre du système.
 
-Cette page ne s'ouvre qu'une fois. Retrouvez-la dans le menu des pages de l'aide, ou avec
-**Page d'accueil** dans la palette de commandes. La page d'accueil et les astuces se
-désactivent dans la section **Aide** des paramètres.
+Retrouvez cette page dans le menu des pages de l'aide, ou avec **Page d'accueil** dans la
+palette de commandes. **Premiers pas**, dans la palette de commandes, ouvre la
+[fenêtre affichée au premier lancement](getting-started.md#la-fenêtre-des-premiers-pas).

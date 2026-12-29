@@ -29,6 +29,7 @@ mod key_state;
 mod keyboard;
 mod layouts;
 mod moves;
+mod onboarding;
 mod overlays;
 mod pane_drag;
 mod pointer;
@@ -61,8 +62,8 @@ use crate::config::{
 };
 use crate::easter_eggs::{honeycomb::Honeycomb, konami::KonamiDetector, special_days::Decoration};
 use crate::help::HelpPanel;
+use crate::help::onboarding::OnboardingGate;
 use crate::help::tips::Tips;
-use crate::help::welcome::WelcomeGate;
 use crate::i18n::Lang;
 use crate::input::ime::{self, Composition};
 use crate::input::keybindings::Keybindings;
@@ -196,6 +197,8 @@ enum Overlay {
     Art,
     /// The export window.
     Export(Box<export::ExportWindow>),
+    /// The first steps window.
+    Onboarding(Box<onboarding::Onboarding>),
 }
 
 impl Overlay {
@@ -203,6 +206,11 @@ impl Overlay {
     /// context menu leaves them to the window.
     fn is_modal(&self) -> bool {
         !matches!(self, Self::Menu(_))
+    }
+
+    /// Whether it is a box egui drives: it takes the keyboard too.
+    fn takes_keyboard(&self) -> bool {
+        matches!(self, Self::Export(_) | Self::Onboarding(_))
     }
 }
 
@@ -375,8 +383,8 @@ struct Session {
     help: HelpPanel,
     /// The assistant panel, beside the terminal while it is open.
     assistant: assistant_panel::AssistantUi,
-    /// Whether the window opened the welcome page at its first appearance.
-    welcome: WelcomeGate,
+    /// Whether the window opened the first steps window yet.
+    onboarding: OnboardingGate,
     /// The contextual tips: what triggers them, the one shown.
     tips: Tips,
     /// The bubble of the tip as drawn last, for the mouse.

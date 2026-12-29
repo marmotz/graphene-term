@@ -1,6 +1,6 @@
 //! What the help remembers between launches: `help.json` in the state directory, with
-//! the width and the shade of the help panel, whether the welcome page was shown and the tips already
-//! seen. A missing or unreadable file means nothing remembered: the unreadable one is
+//! the width and the shade of the help panel, whether the first steps window was shown and the tips
+//! already seen. A missing or unreadable file means nothing remembered: the unreadable one is
 //! logged.
 //!
 //! The quick terminal runs in another process and writes the same file: every save
@@ -31,8 +31,8 @@ pub struct HelpState {
     /// theme.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub panel_shade: Option<Shade>,
-    /// Whether the welcome page was shown once.
-    pub welcome_seen: bool,
+    /// Whether the first steps window was shown once.
+    pub onboarding_seen: bool,
     /// Identifiers of the tips already shown.
     pub tips_seen: BTreeSet<String>,
 }
@@ -50,7 +50,7 @@ impl HelpState {
     }
 
     /// Adds `newer` to this state: its width and its shade when it has them, the
-    /// welcome page seen in either, the tips seen in either.
+    /// first steps window seen in either, the tips seen in either.
     pub fn merge(&mut self, newer: &HelpState) {
         if newer.panel_width.is_some() {
             self.panel_width = newer.panel_width;
@@ -58,7 +58,7 @@ impl HelpState {
         if newer.panel_shade.is_some() {
             self.panel_shade = newer.panel_shade;
         }
-        self.welcome_seen |= newer.welcome_seen;
+        self.onboarding_seen |= newer.onboarding_seen;
         self.tips_seen.extend(newer.tips_seen.iter().cloned());
     }
 

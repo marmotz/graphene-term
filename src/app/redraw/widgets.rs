@@ -184,6 +184,7 @@ impl Session {
         });
         match asked.overlay {
             Some(OverlayAsked::Export(request)) => self.export_request(request),
+            Some(OverlayAsked::Onboarding(request)) => self.onboarding_request(request),
             Some(OverlayAsked::Name(NameAsked::Cancel)) => {
                 self.name_box_outcome(NameOutcome::Cancel);
             }
@@ -425,7 +426,7 @@ pub(super) fn show_widgets(
     let fields = settings.is_some()
         || help.is_open()
         || assistant.is_open()
-        || matches!(overlay, Some(Overlay::Export(_)));
+        || overlay.as_ref().is_some_and(Overlay::takes_keyboard);
     layer.leave_ime_to_window(
         !fields
             || matches!(

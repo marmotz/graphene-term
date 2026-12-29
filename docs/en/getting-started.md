@@ -74,16 +74,31 @@ The guide follows the language of the interface: English, French, Spanish, Germa
 Italian (French for `fr-CA`). The Spanish, German and Italian guides are translated by AI
 and not reviewed yet.
 
+## The first steps window
+
+At the first launch, a **First steps** window opens over the terminal and shows the keys
+worth knowing, as they are set on your machine: the command palette, splitting, a new
+tab, the history search and the help.
+
+- **Previous** and **Next** walk through the steps, and **Finish** closes the window on
+  the last one. **Skip** or `Escape` close it at any step.
+- **Read the welcome page** closes it and opens the [welcome page](welcome.md) in the
+  help panel.
+
+It opens once, in the first window or the first time the
+[quick terminal](quick-terminal.md) shows, not when the quick terminal starts hidden.
+If a box is already open, such as the choice of a layout at launch, it waits for it to
+close. After an update that brings it, it opens once for you too.
+
+Open it again with **First steps** in the command palette. Turn it off with
+`help.tips = false`, or **First steps and tips** in the **Help** section of the settings
+(see [Configuration](configuration.md#help)).
+
 ## The welcome page
 
-At the first launch, the help panel opens by itself on the [welcome page](welcome.md):
-the key features of Graphene in a few lines, each with its shortcut and its page. It
-opens once, in the first window or the first time the
-[quick terminal](quick-terminal.md) shows, not when the quick terminal starts hidden.
-
-Open it again from the page menu of the help panel, or with **Welcome page** in the
-command palette. Turn it off with `help.tips = false`, or **Welcome page and tips** in
-the **Help** section of the settings (see [Configuration](configuration.md#help)).
+The [welcome page](welcome.md) sums up the key features of Graphene in a few lines, each
+with its shortcut and its page. Open it from the [first steps window](#the-first-steps-window),
+from the page menu of the help panel, or with **Welcome page** in the command palette.
 
 ## The version log
 
@@ -130,9 +145,10 @@ quick terminal; it stays until you close it with **×** or follow its link.
 | Every action in one place   | you use ten shortcuts without opening the command palette             |
 | Hint mode                   | you enter the [hint mode](hints.md) for the first time                |
 
-A tip waits while the command palette, a dialog, the settings tab or the welcome page is
-open, and shows once it is closed. Turn the tips off with `help.tips = false` (see
-[Configuration](configuration.md#help)), which turns the welcome page off too.
+A tip waits while the command palette, a dialog, the first steps window, the settings tab
+or the welcome page is open, and shows once it is closed. Turn the tips off with
+`help.tips = false` (see [Configuration](configuration.md#help)), which keeps the first
+steps window from opening by itself too.
 
 ## Command line options
 

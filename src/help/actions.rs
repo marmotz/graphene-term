@@ -69,6 +69,7 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
             ("assistant.md", "from-a-block")
         }
         Action::ShowWelcome => ("getting-started.md", "the-welcome-page"),
+        Action::ShowOnboarding => ("getting-started.md", "the-first-steps-window"),
         Action::Changelog => ("getting-started.md", "the-version-log"),
         Action::Restart => ("configuration.md", "restart-after-an-update"),
         Action::QuitQuickTerminal => ("quick-terminal.md", "quit-the-quick-terminal"),

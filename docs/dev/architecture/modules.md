@@ -99,6 +99,8 @@ src/
     key_hints.rs     badge and list of the next keys of the sequence or mode: their content
     key_state.rs     sequence being typed or active mode: where each key goes
     layouts.rs       opening a layout in new tabs, saving the window as one
+    onboarding/      first steps window (`Overlay::Onboarding`): its steps, opening and requests
+                     (mod.rs); drawing in the egui layer (view.rs, pure)
     moves.rs         a tab moved to another window: whether it can, what the source lets go of
                      and how the target takes it
     tab_drag.rs      a dragged window on X11: the tab bars published, the tab dropped on one
@@ -453,14 +455,13 @@ src/
                      copy button, quotes, tables fitted to the width, search highlights
     guide.rs         the guide pages embedded with include_str! (docs/en, fr, es, de,
                      it), guide language of each interface language, heading anchors, link targets (pure)
+    onboarding.rs    OnboardingGate: when a window opens the first steps window by itself (pure)
     search.rs        full-text search of a guide language: pages read into folded runs by
                      section, matches as bytes of the page for the view's highlight (pure)
     shortcuts.rs     cheat sheet of the shortcuts: rows by group from Keybindings::rows, the
                      fixed keys of the prompt and the palette, filter, folded groups, key caps
     tips.rs          Tip and Tips: the contextual tips, what triggers them, the one shown, one
                      at a time and each once (pure, time passed in)
-    welcome.rs       WelcomeGate: whether a window opens the welcome page at its first
-                     appearance (pure)
     whats_new.rs     the version log page: WhatsNewPage (mode, versions and fixes
                      unfolded), badges and their egui-shape icons (icon_shapes, pure)
   settings/
@@ -513,7 +514,7 @@ src/
                      (window.startup_mode)
     export.rs        export.json state file: format of the last export
     assistant.rs     assistant.json state file: the provider used last
-    help.rs          help.json state file: help panel width and shade, welcome page and tips seen,
+    help.rs          help.json state file: help panel width and shade, first steps window and tips seen,
                      merged with the file on each save (the quick terminal writes it too)
   terminal/
     mod.rs           Host (multiplexing server or this process), PTY spawn on it, live Term,

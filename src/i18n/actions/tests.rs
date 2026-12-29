@@ -95,6 +95,7 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
         ActionMsg::ToggleHelp,
         ActionMsg::ShowShortcuts,
         ActionMsg::ShowWelcome,
+        ActionMsg::ShowOnboarding,
         ActionMsg::PaletteHelp,
         ActionMsg::PaletteRecent,
         ActionMsg::PaletteSnippets,

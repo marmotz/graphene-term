@@ -196,11 +196,13 @@ impl Session {
             }
             return true;
         }
-        let export = self.export_open();
+        // A box egui drives, such as the export window.
+        let driven = self.overlay.as_ref().is_some_and(Overlay::takes_keyboard);
         // The other modal boxes leave the keyboard to the window.
-        let modal = !export && self.modal_open();
-        if export && is_escape_press(event) {
+        let modal = !driven && self.modal_open();
+        if driven && is_escape_press(event) {
             self.close_export();
+            self.close_onboarding();
             return false;
         }
         if let Some(action) = self.settings_shortcut(event) {
@@ -245,15 +247,15 @@ impl Session {
             return true;
         };
         let (x, y) = self.mouse_pixel();
-        // The export window is an overlay drawn by egui: it takes what the others take
+        // A box driven by egui is an overlay it draws: it takes what the others take
         // from the window, over the whole of it.
         let state = EguiState {
             overlay: self.egui_overlay_open() && !self.modal_open(),
             modal,
-            over_egui: export
+            over_egui: driven
                 || (self.settings_shown() && self.settings_area().contains(x, y))
                 || self.over_side(x, y),
-            keyboard: export
+            keyboard: driven
                 || self.settings_shown()
                 || self.help.focused
                 || self.assistant.panel.focused
@@ -263,8 +265,8 @@ impl Session {
         if route.egui {
             self.egui_event(event);
         }
-        // A key held when the window opened still owes the program its release.
-        route.window || (export && is_key_release(event))
+        // A key held when the box opened still owes the program its release.
+        route.window || (driven && is_key_release(event))
     }
 
     /// Hands `event` to the settings tab when shown, which gives the egui layer what it

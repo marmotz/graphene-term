@@ -1,0 +1,22 @@
+type = "feature"
+guide = "getting-started.md#the-first-steps-window"
+
+en = """
+A **First steps** window opens at the first launch (once after this update too) with the keys worth knowing and a link to the welcome page, which no longer opens by itself. Open it again from the command palette.
+"""
+
+fr = """
+Une fenêtre **Premiers pas** s'ouvre au premier lancement (et une fois après cette mise à jour) avec les touches à connaître et un lien vers la page d'accueil, qui ne s'ouvre plus seule. Rouvrez-la depuis la palette de commandes.
+"""
+
+es = """
+En el primer inicio (y una vez tras esta actualización) se abre una ventana **Primeros pasos** con las teclas que conviene conocer y un enlace a la página de bienvenida, que ya no se abre sola. Vuelva a abrirla desde la paleta de comandos.
+"""
+
+de = """
+Beim ersten Start (und einmal nach dieser Aktualisierung) öffnet sich das Fenster **Erste Schritte** mit den wichtigsten Tasten und einem Link zur Willkommensseite, die sich nicht mehr von selbst öffnet. Öffnen Sie es erneut über die Befehlspalette.
+"""
+
+it = """
+Al primo avvio (e una volta dopo questo aggiornamento) si apre una finestra **Primi passi** con i tasti da conoscere e un link alla pagina di benvenuto, che non si apre più da sola. Riaprila dalla tavolozza dei comandi.
+"""

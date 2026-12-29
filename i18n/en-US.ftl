@@ -202,6 +202,7 @@ restart-graphene = Restart Graphene
 toggle-help = Help
 show-shortcuts = Keyboard shortcuts
 show-welcome = Welcome page
+show-onboarding = First steps
 
 ## Settings tab
 
@@ -295,7 +296,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Screen
     [quick-terminal-animation] Slide duration (ms)
     [quick-terminal-hide-on-focus-loss] Hide when the focus is lost
-    [help-tips] Welcome page and tips
+    [help-tips] First steps and tips
     [snippets-project] Load the snippets of projects
     [ssh-integration] Integration
     [default-profile] Default profile
@@ -385,7 +386,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Screen it shows on. Default: the screen under the mouse cursor.
     [quick-terminal-animation] Duration of the slide; 0 for none. Default: { $default }.
     [quick-terminal-hide-on-focus-loss] Hides it when another window takes the focus. Default: on.
-    [help-tips] Welcome page, then occasional tips. Default: on.
+    [help-tips] First steps at the first launch, then occasional tips. Default: on.
     [snippets-project] Reads .graphene/snippets here and above. Default: on.
     [ssh-integration] Command blocks on the hosts reached with ssh. Default: cached.
     [default-profile] Profile of the panes opened without one, from the profiles folder. Default: none.
@@ -658,6 +659,7 @@ action-description = { $action ->
     [assistant-suggest] Asks the assistant for a command from your description.
     [show-shortcuts] Lists every shortcut by group, as they are set now.
     [show-welcome] Opens the help on the welcome page: the key features at a glance.
+    [show-onboarding] Opens the first steps window shown at the first launch.
     [changelog] Opens the help on the version log: what each version changed, from the latest to the first.
     [quit] Closes the window, asking first if a program runs.
     [restart] Restarts Graphene on the installed version, keeping the programs of the windows.
@@ -781,6 +783,15 @@ programs-running = { $count ->
    *[other] { $count } programs are still running: { $programs }
 }
 close = Close
+# The first steps window, shown at the first launch.
+onboarding-title = First steps
+onboarding-shortcuts = Key shortcuts
+onboarding-shortcuts-hint = Enough to get around. The command palette finds everything else.
+onboarding-welcome = Read the welcome page
+onboarding-previous = Previous
+onboarding-next = Next
+onboarding-finish = Finish
+onboarding-skip = Skip
 cancel = Cancel
 keep-in-background = Keep in background
 stop-all = Stop all

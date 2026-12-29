@@ -192,6 +192,7 @@ restart-graphene = Redémarrer Graphene
 toggle-help = Aide
 show-shortcuts = Raccourcis clavier
 show-welcome = Page d'accueil
+show-onboarding = Premiers pas
 
 ## Settings tab
 
@@ -285,7 +286,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Écran
     [quick-terminal-animation] Durée du glissement (ms)
     [quick-terminal-hide-on-focus-loss] Masquer à la perte du focus
-    [help-tips] Page d'accueil et astuces
+    [help-tips] Premiers pas et astuces
     [snippets-project] Charger les snippets des projets
     [ssh-integration] Intégration
     [default-profile] Profil par défaut
@@ -375,7 +376,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Écran où il s'affiche. Par défaut : l'écran sous le pointeur de la souris.
     [quick-terminal-animation] Durée du glissement ; 0 pour aucun. Par défaut : { $default }.
     [quick-terminal-hide-on-focus-loss] Le masque quand une autre fenêtre prend le focus. Par défaut : activé.
-    [help-tips] Page d'accueil, puis quelques astuces. Par défaut : activé.
+    [help-tips] Premiers pas au premier lancement, puis quelques astuces. Par défaut : activé.
     [snippets-project] Lit .graphene/snippets ici et au-dessus. Par défaut : activé.
     [ssh-integration] Blocs de commande sur les hôtes joints par ssh. Par défaut : en cache.
     [default-profile] Profil des panes ouverts sans profil, pris dans le dossier profiles. Par défaut : aucun.
@@ -640,6 +641,7 @@ action-description = { $action ->
     [assistant-suggest] Demande à l’assistant une commande à partir de votre description.
     [show-shortcuts] Liste tous les raccourcis par groupe, tels qu'ils sont réglés.
     [show-welcome] Ouvre l'aide sur la page d'accueil : les fonctions clés en un coup d'œil.
+    [show-onboarding] Ouvre la fenêtre des premiers pas affichée au premier lancement.
     [changelog] Ouvre l'aide sur le journal des versions : ce que chaque version a changé, de la plus récente à la première.
     [quit] Ferme la fenêtre, après confirmation si un programme tourne.
     [restart] Redémarre Graphene sur la version installée, en gardant les programmes des fenêtres.
@@ -748,6 +750,15 @@ programs-running = { $count ->
    *[other] { $count } programmes sont toujours en cours d'exécution : { $programs }
 }
 close = Fermer
+# La fenêtre des premiers pas, affichée au premier lancement.
+onboarding-title = Premiers pas
+onboarding-shortcuts = Raccourcis clés
+onboarding-shortcuts-hint = De quoi s'y retrouver. La palette de commandes trouve tout le reste.
+onboarding-welcome = Lire la page d'accueil
+onboarding-previous = Précédent
+onboarding-next = Suivant
+onboarding-finish = Terminer
+onboarding-skip = Passer
 cancel = Annuler
 keep-in-background = Garder en arrière-plan
 stop-all = Tout arrêter

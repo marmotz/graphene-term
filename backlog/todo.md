@@ -57,11 +57,11 @@ _tâches créées, voir [technical.md](features/block-rerun/technical.md)_ — 0
 
 ## Premiers pas et aide aux débutants ·  [overview](features/first-steps/overview.md)
 
-_tâches créées, voir [technical.md](features/first-steps/technical.md)_ — 0/5 tasks done
+_tâches créées, voir [technical.md](features/first-steps/technical.md)_ — 1/5 tasks done
 
 | Done | Issue                                                       | Title                                                       | Blocked by |
 |------|-------------------------------------------------------------|-------------------------------------------------------------|------------|
-| [ ]  | [#668](https://github.com/marmotz/graphene-term/issues/668) | feat: first-launch onboarding window with shortcuts step    | —          |
+| [x]  | [#668](https://github.com/marmotz/graphene-term/issues/668) | feat: first-launch onboarding window with shortcuts step    | —          |
 | [ ]  | [#669](https://github.com/marmotz/graphene-term/issues/669) | feat: theme and font steps in the onboarding window         | #668       |
 | [ ]  | [#670](https://github.com/marmotz/graphene-term/issues/670) | feat: assistant provider step in the onboarding window      | #669       |
 | [ ]  | [#671](https://github.com/marmotz/graphene-term/issues/671) | feat: diagnose common command failures                      | —          |

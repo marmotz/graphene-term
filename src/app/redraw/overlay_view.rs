@@ -5,6 +5,7 @@
 use egui::{Rect, Ui};
 
 use crate::app::export::view::Request;
+use crate::app::onboarding::view::Request as OnboardingRequest;
 use crate::i18n::{self, Lang};
 use crate::renderer::chrome::command_palette::{CommandPalette, MAX_WIDTH, PADDING};
 use crate::renderer::chrome::dialog::DialogContent;
@@ -26,6 +27,7 @@ use super::super::Overlay;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum OverlayAsked {
     Export(Request),
+    Onboarding(OnboardingRequest),
     Name(NameAsked),
     Palette(PaletteAsked),
     Snippet(SnippetAsked),
@@ -83,6 +85,10 @@ pub(super) fn show(
     match overlay {
         Overlay::Export(window) => OverlayFrame {
             asked: window.show(ui, lang).map(OverlayAsked::Export),
+            ime_area: None,
+        },
+        Overlay::Onboarding(window) => OverlayFrame {
+            asked: window.show(ui, lang).map(OverlayAsked::Onboarding),
             ime_area: None,
         },
         Overlay::Name(rename) => name_box(ui, rename, lang, preedit),
