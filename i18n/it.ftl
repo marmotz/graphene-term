@@ -88,6 +88,7 @@ failure-run = Esegui
 ## Search bar
 
 open-search = Cerca nella cronologia
+open-history = Cerca nella cronologia dei blocchi
 hints = Etichetta gli elementi a schermo
 hint-open = Apri
 hint-insert = Inserisci
@@ -646,6 +647,7 @@ action-description = { $action ->
     [next-bookmark] Seleziona il blocco contrassegnato sotto.
     [list-bookmarks] Elenca i blocchi con segnalibro del pannello, per saltare a uno.
     [open-search] Cerca un testo nella cronologia del riquadro.
+    [open-history] Trova i comandi passati e il loro output nella cronologia dei blocchi.
     [hints] Etichetta URL, identificatori e numeri a schermo, per copiarli, aprirli o inserirli.
     [create-trigger] Crea un trigger dal testo selezionato, con la sua prima riga come modello.
     [scroll-page-up] Scorre su di una pagina, nel blocco selezionato o nella cronologia.
@@ -928,6 +930,34 @@ export-picture-failed = Impossibile disegnare l’immagine: { $error }
 export-copy-failed = Copia non riuscita: { $error }
 export-save = Salva…
 export-save-failed = Impossibile salvare il file: { $error }
+
+## History window
+history-window-title = Cronologia dei blocchi
+history-window-search = Cerca nei comandi e negli output
+history-window-failed-only = Solo falliti
+history-window-this-folder = Solo questa cartella
+history-window-all-hosts = Tutti gli host
+history-window-local-host = Questo computer
+history-window-period = { $period ->
+    [day] Ultime 24 ore
+    [week] Ultimi 7 giorni
+    [month] Ultimi 30 giorni
+    [quarter] Ultimi 90 giorni
+   *[any] Qualsiasi data
+}
+history-window-count = { $count ->
+    [one] { $count } blocco
+   *[other] { $count } blocchi
+}
+history-window-count-more = I { $count } blocchi più recenti
+history-window-loading = Lettura della cronologia…
+history-window-empty = Ancora nulla di registrato.
+history-window-no-match = Nessun blocco corrisponde.
+history-window-exit = codice { $code }
+history-window-turn-on = Attiva
+history-window-locked = Il portachiavi è bloccato: la cronologia non può essere letta.
+history-window-start-over = Cancella e ricomincia…
+history-window-start-over-confirm = Cancella e ricomincia
 
 ## Program run by -E
 

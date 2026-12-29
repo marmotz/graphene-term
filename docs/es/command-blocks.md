@@ -498,6 +498,34 @@ Los bloques más antiguos se eliminan cuando superan los 90 días o el historial
 guardados, tras una confirmación. Desactivar el historial detiene el guardado y conserva lo
 que hay.
 
+### Ventana del historial
+
+**Buscar en el historial de bloques** (`open_history`), en la
+[paleta de comandos](tabs-and-panes.md#paleta-de-comandos), abre los bloques guardados sobre la
+ventana; no tiene [atajo](keybindings.md) por defecto. La lista muestra primero los bloques
+más recientes, cada uno con su comando, cuándo y dónde se ejecutó, cuánto duró y su código
+de salida si falló. La vista previa de al lado muestra el bloque seleccionado: su prompt, su
+comando y su salida, con los colores del tema.
+
+- La **búsqueda** encuentra un texto en los comandos y su salida, sin distinguir mayúsculas.
+  Los secretos ocultados no se encuentran: no se guardan.
+- **Solo fallidos** conserva los comandos que terminaron con un código distinto de cero.
+- **Solo esta carpeta** conserva los ejecutados en la carpeta del panel desde el que se abrió
+  la ventana.
+- **Todos los hosts** permite limitarse a los comandos locales o a un host remoto, cuando hay
+  bloques remotos guardados.
+- **Cualquier fecha** permite limitarse a las últimas 24 horas o a los últimos 7, 30 o 90
+  días.
+
+`Arriba` y `Abajo` mueven la selección, `RePág` y `AvPág` diez bloques, y `Esc` cierra la
+ventana. Los bloques más antiguos se cargan al llegar al final de la lista.
+
+Cuando no se puede leer ni guardar nada, la ventana explica por qué y ofrece la salida:
+**Activar** cuando el historial está desactivado (los bloques guardados se siguen pudiendo
+leer), **Desbloquear** cuando el llavero está bloqueado, **Reintentar** cuando no está
+disponible, y **Borrar y empezar de nuevo** cuando el llavero ya no tiene la clave del
+historial.
+
 ### Paneles y pestañas privados
 
 Un panel privado no registra nada en el historial. **Panel privado**

@@ -59,6 +59,7 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
         | Action::ScrollToTop
         | Action::ScrollToBottom => ("command-blocks.md", "scrolling"),
         Action::OpenSearch => ("command-blocks.md", "searching-the-history"),
+        Action::OpenHistory => ("command-blocks.md", "history-window"),
         Action::Hints => ("hints.md", "entering-the-mode"),
         Action::FontSizeIncrease
         | Action::FontSizeDecrease

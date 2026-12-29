@@ -624,6 +624,7 @@ fn a_lone_pane_with_nothing_to_act_on_offers_only_what_it_can_do() {
             Action::SplitDown,
             Action::TogglePanePrivate,
             Action::ToggleTabPrivate,
+            Action::OpenHistory,
             Action::Hints,
             Action::FontSizeIncrease,
             Action::FontSizeDecrease,

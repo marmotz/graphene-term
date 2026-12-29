@@ -280,7 +280,7 @@ impl Session {
 
     /// Opens `overlay`, a modal box of egui with a text field, the window keeping the
     /// keyboard and the input method.
-    fn open_text_box(&mut self, overlay: Overlay) {
+    pub(super) fn open_text_box(&mut self, overlay: Overlay) {
         self.overlay = Some(overlay);
         self.field_ime_area = None;
         self.clear_composition();
@@ -293,7 +293,7 @@ impl Session {
     }
 
     /// Drops what the box with a text field left behind, once it is closed.
-    fn text_box_closed(&mut self) {
+    pub(super) fn text_box_closed(&mut self) {
         self.clear_composition();
         // The settings tab and the assistant let egui allow it for their fields.
         self.window.set_ime_allowed(

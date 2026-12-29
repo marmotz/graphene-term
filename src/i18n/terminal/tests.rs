@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use crate::app::Period;
 use crate::config::NotPrivateReason;
 use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::help::tips::Tip;
@@ -182,6 +183,26 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
     messages.extend(FixedGroup::ALL.map(TerminalMsg::HelpSheetGroup));
     messages.extend(SheetKey::ALL.map(TerminalMsg::HelpSheetKey));
     messages.extend(Format::ALL.map(TerminalMsg::ExportFormat));
+    messages.extend(Period::ALL.map(TerminalMsg::HistoryWindowPeriod));
+    messages.extend([
+        TerminalMsg::HistoryWindowTitle,
+        TerminalMsg::HistoryWindowSearch,
+        TerminalMsg::HistoryWindowFailedOnly,
+        TerminalMsg::HistoryWindowThisFolder,
+        TerminalMsg::HistoryWindowAllHosts,
+        TerminalMsg::HistoryWindowLocalHost,
+        TerminalMsg::HistoryWindowCount { count: 1 },
+        TerminalMsg::HistoryWindowCount { count: 3 },
+        TerminalMsg::HistoryWindowCountMore { count: 100 },
+        TerminalMsg::HistoryWindowLoading,
+        TerminalMsg::HistoryWindowEmpty,
+        TerminalMsg::HistoryWindowNoMatch,
+        TerminalMsg::HistoryWindowExit { code: 2 },
+        TerminalMsg::HistoryWindowTurnOn,
+        TerminalMsg::HistoryWindowLocked,
+        TerminalMsg::HistoryWindowStartOver,
+        TerminalMsg::HistoryWindowStartOverConfirm,
+    ]);
     messages.extend([
         TerminalMsg::TmuxSession {
             name: "work".into(),

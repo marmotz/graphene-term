@@ -505,6 +505,34 @@ mehr als 500 MiB belegt; beide Grenzen lassen sich ändern. **Alles löschen…*
 einer Bestätigung alle aufgezeichneten Blöcke. Das Ausschalten beendet die Aufzeichnung und
 behält den Bestand.
 
+### Verlaufsfenster
+
+**Im Blockverlauf suchen** (`open_history`) in der
+[Befehlspalette](tabs-and-panes.md#befehlspalette) öffnet die aufgezeichneten Blöcke über dem
+Fenster; eine [Tastenkombination](keybindings.md) ist nicht vorbelegt. Die Liste zeigt die
+neuesten Blöcke zuerst, jeden mit seinem Befehl, wann und wo er lief, wie lange er dauerte
+und mit dem Exit-Status, wenn er fehlschlug. Die Vorschau daneben zeigt den ausgewählten
+Block: Prompt, Befehl und Ausgabe in den Farben des Themes.
+
+- Die **Suche** findet einen Text in Befehlen und Ausgaben, unabhängig von der
+  Groß- und Kleinschreibung. Maskierte Geheimnisse werden nicht gefunden: Sie werden nicht
+  aufgezeichnet.
+- **Nur fehlgeschlagene** behält die Befehle, die mit einem Status ungleich null endeten.
+- **Nur dieser Ordner** behält die Befehle aus dem Ordner des Bereichs, aus dem das Fenster
+  geöffnet wurde.
+- **Alle Hosts** beschränkt auf lokale Befehle oder auf einen entfernten Host, sobald entfernte
+  Blöcke aufgezeichnet sind.
+- **Jederzeit** beschränkt auf die letzten 24 Stunden oder die letzten 7, 30 oder 90 Tage.
+
+`Auf` und `Ab` verschieben die Auswahl, `Bild auf` und `Bild ab` um zehn Blöcke, und `Esc`
+schließt das Fenster. Ältere Blöcke werden geladen, wenn Sie das Ende der Liste erreichen.
+
+Wenn nichts gelesen oder aufgezeichnet werden kann, sagt das Fenster warum und bietet den
+Ausweg an: **Einschalten**, wenn der Verlauf aus ist (die aufgezeichneten Blöcke bleiben
+lesbar), **Entsperren**, wenn der Schlüsselbund gesperrt ist, **Erneut versuchen**, wenn er
+nicht verfügbar ist, und **Löschen und neu beginnen**, wenn der Schlüsselbund den Schlüssel
+des Verlaufs nicht mehr hat.
+
 ### Private Bereiche und Tabs
 
 Ein privater Bereich zeichnet nichts im Verlauf auf. **Privater Bereich**

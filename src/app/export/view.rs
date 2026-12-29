@@ -230,7 +230,7 @@ fn line_of(ui: &mut Ui, mut job: LayoutJob, row: f32) {
     }
 }
 
-fn job(pieces: &[Piece], font: &FontId) -> LayoutJob {
+pub(crate) fn job(pieces: &[Piece], font: &FontId) -> LayoutJob {
     let mut job = LayoutJob::default();
     for piece in pieces {
         let line = |drawn: bool| {

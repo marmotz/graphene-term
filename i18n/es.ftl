@@ -88,6 +88,7 @@ failure-run = Ejecutar
 ## Search bar
 
 open-search = Buscar en el historial
+open-history = Buscar en el historial de bloques
 hints = Etiquetar los objetivos en pantalla
 hint-open = Abrir
 hint-insert = Insertar
@@ -646,6 +647,7 @@ action-description = { $action ->
     [next-bookmark] Selecciona el bloque marcado de abajo.
     [list-bookmarks] Lista los bloques marcados del panel para saltar a uno.
     [open-search] Busca un texto en el historial del panel.
+    [open-history] Encuentra comandos pasados y su salida en el historial de bloques.
     [hints] Etiqueta las URL, identificadores y números en pantalla, para copiarlos, abrirlos o insertarlos.
     [create-trigger] Crea un disparador a partir del texto seleccionado, con su primera línea como patrón.
     [scroll-page-up] Sube una página, en el bloque seleccionado o el historial.
@@ -928,6 +930,34 @@ export-picture-failed = No se pudo dibujar la imagen: { $error }
 export-copy-failed = Error al copiar: { $error }
 export-save = Guardar…
 export-save-failed = No se pudo guardar el archivo: { $error }
+
+## History window
+history-window-title = Historial de bloques
+history-window-search = Buscar en comandos y salidas
+history-window-failed-only = Solo fallidos
+history-window-this-folder = Solo esta carpeta
+history-window-all-hosts = Todos los hosts
+history-window-local-host = Este equipo
+history-window-period = { $period ->
+    [day] Últimas 24 horas
+    [week] Últimos 7 días
+    [month] Últimos 30 días
+    [quarter] Últimos 90 días
+   *[any] Cualquier fecha
+}
+history-window-count = { $count ->
+    [one] { $count } bloque
+   *[other] { $count } bloques
+}
+history-window-count-more = Los { $count } bloques más recientes
+history-window-loading = Leyendo el historial…
+history-window-empty = Todavía no hay nada guardado.
+history-window-no-match = Ningún bloque coincide.
+history-window-exit = código { $code }
+history-window-turn-on = Activar
+history-window-locked = El llavero está bloqueado: no se puede leer el historial.
+history-window-start-over = Borrar y empezar de nuevo…
+history-window-start-over-confirm = Borrar y empezar de nuevo
 
 ## Program run by -E
 

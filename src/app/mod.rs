@@ -21,6 +21,8 @@ mod copy_paste;
 mod effects;
 mod egui;
 mod export;
+mod history;
+pub(crate) use history::Period;
 mod file_drop;
 mod help_panel;
 mod hints;
@@ -87,6 +89,7 @@ use crate::search::selection::ClickTracker;
 use crate::settings::SettingsTab;
 use crate::snippets::Snippet;
 use crate::snippets::fill::SnippetFill;
+use crate::state::history::writer::History;
 use crate::state::window_state::WindowState;
 use crate::terminal::appearance::Appearances;
 use crate::terminal::layout::Rect;
@@ -200,6 +203,8 @@ enum Overlay {
     Export(Box<export::ExportWindow>),
     /// The first steps window.
     Onboarding(Box<onboarding::Onboarding>),
+    /// The history window.
+    History(Box<history::HistoryWindow>),
 }
 
 impl Overlay {
@@ -264,6 +269,8 @@ struct Session {
     window: Arc<Window>,
     /// Hands the events of new panes' terminals to the event loop.
     proxy: EventLoopProxy<UserEvent>,
+    /// The block history of the process.
+    history: History,
     /// Terminal settings new panes are spawned with.
     term_config: TermConfig,
     /// The compiled triggers, given to the timeline of each pane.

@@ -105,6 +105,7 @@ fn labels_are_the_first_default_shortcut() {
                     Action::EqualisePanes
                         | Action::DetachPane
                         | Action::TogglePanePrivate
+                        | Action::OpenHistory
                         | Action::ToggleTabPrivate
                         | Action::RenameTab
                         | Action::NameBookmark

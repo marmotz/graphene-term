@@ -89,6 +89,8 @@ pub enum Event {
     Changed,
     /// The history can be turned on: the key and the database are there.
     Activated,
+    /// The [reader](crate::state::history::reader) of the history window answered.
+    Read,
 }
 
 /// What the thread is asked.

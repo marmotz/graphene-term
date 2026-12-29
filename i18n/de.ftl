@@ -88,6 +88,7 @@ failure-run = Ausführen
 ## Search bar
 
 open-search = Im Verlauf suchen
+open-history = Im Blockverlauf suchen
 hints = Ziele auf dem Bildschirm beschriften
 hint-open = Öffnen
 hint-insert = Einfügen
@@ -646,6 +647,7 @@ action-description = { $action ->
     [next-bookmark] Wählt den markierten Block darunter aus.
     [list-bookmarks] Listet die markierten Blöcke des Bereichs auf, um zu einem zu springen.
     [open-search] Sucht einen Text im Verlauf des Bereichs.
+    [open-history] Findet frühere Befehle und ihre Ausgabe im Blockverlauf.
     [hints] Beschriftet URLs, Kennungen und Zahlen auf dem Bildschirm, um sie zu kopieren, zu öffnen oder einzufügen.
     [create-trigger] Erstellt aus dem ausgewählten Text einen Trigger mit dessen erster Zeile als Muster.
     [scroll-page-up] Blättert eine Seite nach oben, im ausgewählten Block oder im Verlauf.
@@ -928,6 +930,34 @@ export-picture-failed = Das Bild konnte nicht gezeichnet werden: { $error }
 export-copy-failed = Kopieren fehlgeschlagen: { $error }
 export-save = Speichern…
 export-save-failed = Die Datei konnte nicht gespeichert werden: { $error }
+
+## History window
+history-window-title = Blockverlauf
+history-window-search = Befehle und Ausgaben durchsuchen
+history-window-failed-only = Nur fehlgeschlagene
+history-window-this-folder = Nur dieser Ordner
+history-window-all-hosts = Alle Hosts
+history-window-local-host = Dieser Rechner
+history-window-period = { $period ->
+    [day] Letzte 24 Stunden
+    [week] Letzte 7 Tage
+    [month] Letzte 30 Tage
+    [quarter] Letzte 90 Tage
+   *[any] Jederzeit
+}
+history-window-count = { $count ->
+    [one] { $count } Block
+   *[other] { $count } Blöcke
+}
+history-window-count-more = Die { $count } neuesten Blöcke
+history-window-loading = Der Verlauf wird gelesen…
+history-window-empty = Noch nichts aufgezeichnet.
+history-window-no-match = Kein Block passt.
+history-window-exit = Exit-Status { $code }
+history-window-turn-on = Einschalten
+history-window-locked = Der Schlüsselbund ist gesperrt: Der Verlauf kann nicht gelesen werden.
+history-window-start-over = Löschen und neu beginnen…
+history-window-start-over-confirm = Löschen und neu beginnen
 
 ## Program run by -E
 

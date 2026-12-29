@@ -28,7 +28,7 @@ use crate::state::export::{self as export_state, ExportState};
 use crate::terminal::{UserEvent, pane};
 use crate::theme::palette::Palette;
 use crate::timeline::block_actions;
-use crate::timeline::export::{Document, ExportBlock, Format, ansi, html, markdown};
+use crate::timeline::export::{Document, Format, Span, ansi, html, markdown};
 
 use self::view::{Piece, Preview, Request};
 use super::{Overlay, Session};
@@ -170,7 +170,12 @@ impl ExportWindow {
                 lines.push(Vec::new());
             }
             lines.extend(block.prompted_command().map(plain));
-            lines.extend(self.output(block, background));
+            lines.extend(pieces(
+                &self.palette,
+                &self.overrides,
+                background,
+                &block.lines,
+            ));
             lines.extend(block.status_line(lang).map(plain));
         }
         Preview::Colored {
@@ -178,36 +183,6 @@ impl ExportWindow {
             foreground,
             lines,
         }
-    }
-
-    fn output(&self, block: &ExportBlock, background: Color32) -> Vec<Vec<Piece>> {
-        block
-            .lines
-            .iter()
-            .map(|spans| {
-                spans
-                    .iter()
-                    .map(|span| {
-                        let (fg, bg) =
-                            self.palette
-                                .cell_colors(span.fg, span.bg, span.flags, &self.overrides);
-                        let bg = color32(bg);
-                        Piece {
-                            text: span.text.clone(),
-                            fg: color32(fg),
-                            bg: if bg == background {
-                                Color32::TRANSPARENT
-                            } else {
-                                bg
-                            },
-                            italic: span.flags.contains(Flags::ITALIC),
-                            underline: span.flags.intersects(Flags::ALL_UNDERLINES),
-                            strikethrough: span.flags.contains(Flags::STRIKEOUT),
-                        }
-                    })
-                    .collect()
-            })
-            .collect()
     }
 
     /// What copying the shown format puts in the clipboard; `None` without a picture.
@@ -327,7 +302,40 @@ fn remember(format: Format) {
     }
 }
 
-fn color32(color: Rgb) -> Color32 {
+/// `lines` in the colors of `palette`, a default background left out.
+pub(super) fn pieces(
+    palette: &Palette,
+    overrides: &Colors,
+    background: Color32,
+    lines: &[Vec<Span>],
+) -> Vec<Vec<Piece>> {
+    lines
+        .iter()
+        .map(|spans| {
+            spans
+                .iter()
+                .map(|span| {
+                    let (fg, bg) = palette.cell_colors(span.fg, span.bg, span.flags, overrides);
+                    let bg = color32(bg);
+                    Piece {
+                        text: span.text.clone(),
+                        fg: color32(fg),
+                        bg: if bg == background {
+                            Color32::TRANSPARENT
+                        } else {
+                            bg
+                        },
+                        italic: span.flags.contains(Flags::ITALIC),
+                        underline: span.flags.intersects(Flags::ALL_UNDERLINES),
+                        strikethrough: span.flags.contains(Flags::STRIKEOUT),
+                    }
+                })
+                .collect()
+        })
+        .collect()
+}
+
+pub(super) fn color32(color: Rgb) -> Color32 {
     Color32::from_rgb(color.r, color.g, color.b)
 }
 

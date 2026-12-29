@@ -484,6 +484,32 @@ The oldest blocks are removed once they are older than 90 days or the history ta
 than 500 MiB; both limits can be changed. **Erase all…** removes every recorded block, after
 a confirmation. Turning the history off stops recording and keeps what is there.
 
+### History window
+
+**Search the block history** (`open_history`) in the
+[command palette](tabs-and-panes.md#command-palette) opens the recorded blocks over the
+window; it has no default [shortcut](keybindings.md). The list shows the most recent blocks
+first, each with its command, when and where it ran, how long it took and its exit code when
+it failed. The preview beside it shows the selected block: its prompt, command and output, in
+the colors of the theme.
+
+- **Search** looks for a text in the commands and their output, whatever the case. Masked
+  secrets are not found: they are not recorded.
+- **Failed only** keeps the commands which exited with a non-zero code.
+- **This folder only** keeps those run in the directory of the pane you opened the window
+  from.
+- **All hosts** restricts the list to local commands or to one remote host, once remote
+  blocks are recorded.
+- **Any time** restricts it to the past 24 hours, 7, 30 or 90 days.
+
+`Up` and `Down` move the selection, `PageUp` and `PageDown` by ten blocks, and `Escape`
+closes the window. Older blocks are loaded as you reach the end of the list.
+
+When nothing can be read or recorded, the window says why and offers the way out: **Turn on**
+when the history is off (the recorded blocks stay readable), **Unlock** when the keychain is
+locked, **Try again** when it is unavailable, and **Erase and start over** when the keychain
+no longer has the key of the history.
+
 ### Private panes and tabs
 
 A private pane records nothing in the history. **Private pane** (`toggle_pane_private`)

@@ -36,6 +36,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Block history: SQLCipher through `rusqlite`](#block-history-sqlcipher-through-rusqlite)
   - [Block history: written by a thread of the window, from the timeline](#block-history-written-by-a-thread-of-the-window-from-the-timeline)
   - [Block history: private panes are filtered by the timeline, from output offsets](#block-history-private-panes-are-filtered-by-the-timeline-from-output-offsets)
+  - [Block history: the window reads on a thread of its own](#block-history-the-window-reads-on-a-thread-of-its-own)
 - [Rendering](#rendering)
   - [Own glyph pipeline on `cosmic-text` (glyphon dropped)](#own-glyph-pipeline-on-cosmic-text-glyphon-dropped)
   - [Exact cell width, glyphs anchored per cell](#exact-cell-width-glyphs-anchored-per-cell)
@@ -619,6 +620,18 @@ end, since the timeline is not at the present yet. Rejected: a flag alone, which
 record on replay the commands of a mode since left, and removing the history sink from the
 pane, which says nothing to a replay. A new shell restored from a saved session or reopened
 from a closed pane keeps the mode through `NodeSnapshot`; saved layouts do not.
+
+### Block history: the window reads on a thread of its own
+
+The history window asks a `history-reader` thread of its own rather than the `history`
+thread, so that a long search never delays the recording, nor a recording the typing in the
+window. WAL lets it read while any window writes. It lists the `limit` most recent blocks
+again, rather than the next page by offset: a command recorded late (on reattach) or
+erased by another window would shift the pages. The preview replays the stored SGR text into
+a terminal as wide as it needs, so that wrapped rows are joined into the recorded lines.
+
+The window keeps the keyboard and edits its search field itself (`LineEdit`), like the
+command palette; egui only takes the pointer.
 
 ## Rendering
 

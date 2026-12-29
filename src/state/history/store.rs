@@ -124,10 +124,6 @@ impl From<rusqlite::Error> for StoreError {
 
 /// Which shell ran a block.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used once the history is searched")
-)]
 pub enum HostFilter {
     Local,
     /// The `user@host` of a remote shell.
@@ -343,10 +339,6 @@ impl Store {
 
     /// At most `limit` blocks matching `filter`, the most recent first, after skipping
     /// `offset` of them.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used once the history is searched and replayed")
-    )]
     pub fn list(
         &self,
         filter: &Filter,
@@ -365,10 +357,6 @@ impl Store {
     }
 
     /// The whole block `id`, `None` when it does not exist or was erased.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used once the history is searched and replayed")
-    )]
     pub fn get(&self, id: i64) -> Result<Option<Record>, StoreError> {
         Ok(self
             .connection
@@ -397,10 +385,6 @@ impl Store {
     }
 
     /// The remote hosts that have blocks, sorted.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used once the history is searched and replayed")
-    )]
     pub fn hosts(&self) -> Result<Vec<String>, StoreError> {
         let mut statement = self.connection.prepare(
             "SELECT DISTINCT host FROM blocks
@@ -413,7 +397,7 @@ impl Store {
     /// Erases the block `id`, keeping its fingerprint.
     #[cfg_attr(
         not(test),
-        expect(dead_code, reason = "used once the history is searched and replayed")
+        expect(dead_code, reason = "used once the history window erases blocks")
     )]
     pub fn erase(&self, id: i64) -> Result<(), StoreError> {
         self.connection
@@ -426,7 +410,7 @@ impl Store {
     /// many they were.
     #[cfg_attr(
         not(test),
-        expect(dead_code, reason = "used once the history is searched and replayed")
+        expect(dead_code, reason = "used once the history window erases blocks")
     )]
     pub fn erase_matching(&self, filter: &Filter) -> Result<usize, StoreError> {
         let (clause, values) = filter.clause();

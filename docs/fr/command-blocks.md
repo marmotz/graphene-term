@@ -501,6 +501,33 @@ l'historique dépasse 500 Mio ; les deux limites sont réglables. **Tout effacer
 tous les blocs enregistrés, après confirmation. Désactiver l'historique arrête
 l'enregistrement et conserve ce qu'il contient.
 
+### Fenêtre de l'historique
+
+**Chercher dans l’historique des blocs** (`open_history`), dans la
+[palette de commandes](tabs-and-panes.md#palette-de-commandes), ouvre les blocs enregistrés par-dessus
+la fenêtre ; il n'a pas de [raccourci](keybindings.md) par défaut. La liste montre les blocs
+les plus récents d'abord, chacun avec sa commande, le moment et le lieu de son exécution, sa
+durée et son code de retour s'il a échoué. L'aperçu à côté montre le bloc sélectionné : son
+invite, sa commande et sa sortie, aux couleurs du thème.
+
+- La **recherche** trouve un texte dans les commandes et leur sortie, sans tenir compte de la
+  casse. Les secrets masqués sont introuvables : ils ne sont pas enregistrés.
+- **En échec seulement** garde les commandes sorties avec un code non nul.
+- **Ce dossier seulement** garde celles lancées dans le dossier du panneau d'où la fenêtre a
+  été ouverte.
+- **Tous les hôtes** permet de se limiter aux commandes locales ou à un hôte distant, une fois
+  des blocs distants enregistrés.
+- **Toute période** permet de se limiter aux dernières 24 heures, ou aux 7, 30 ou 90 derniers
+  jours.
+
+`Haut` et `Bas` déplacent la sélection, `PageHaut` et `PageBas` de dix blocs, et `Échap` ferme
+la fenêtre. Les blocs plus anciens sont chargés quand vous atteignez la fin de la liste.
+
+Quand rien ne peut être lu ou enregistré, la fenêtre dit pourquoi et propose la sortie :
+**Activer** quand l'historique est désactivé (les blocs enregistrés restent lisibles),
+**Déverrouiller** quand le trousseau est verrouillé, **Réessayer** quand il est indisponible,
+et **Effacer et repartir** quand le trousseau n'a plus la clé de l'historique.
+
 ### Panneaux et onglets privés
 
 Un panneau privé n'enregistre rien dans l'historique. **Panneau privé**

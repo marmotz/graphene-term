@@ -71,6 +71,7 @@ messages! {
         ToggleZoom => "toggle-zoom",
         ToggleBroadcastAll => "toggle-broadcast-all",
         TogglePanePrivate => "toggle-pane-private",
+        OpenHistory => "open-history",
         ToggleTabPrivate => "toggle-tab-private",
         ZoomPane => "zoom-pane",
         UnzoomPane => "unzoom-pane",

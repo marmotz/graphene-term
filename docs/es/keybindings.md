@@ -419,6 +419,7 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Marcar un bloque / ir de marcador en marcador |
 | `name_bookmark` | Nombrar un marcador (sin atajo por defecto) |
 | `open_search`                            | Abrir la barra de búsqueda en el historial        |
+| `open_history`                           | Buscar en el [historial de bloques](command-blocks.md#ventana-del-historial) (sin atajo por defecto) |
 | `split_right`, `split_down`              | Dividir el panel                                  |
 | `close_pane`                             | Cerrar el panel                                   |
 | `focus_pane_left`, `focus_pane_right`, `focus_pane_up`, `focus_pane_down` | Dar el foco a un panel vecino |

@@ -340,7 +340,9 @@ pub fn available<P>(
         | Action::NewWindow
         | Action::ToggleFullscreen
         | Action::Quit
-        | Action::Restart => true,
+        | Action::Restart
+        // The window itself says why there is nothing to show.
+        | Action::OpenHistory => true,
         Action::QuitQuickTerminal => context.quick,
         Action::ReopenClosed => context.reopen,
         // The settings tab does not move.
@@ -647,7 +649,7 @@ pub fn bookmark_entries(pane: PaneId, blocks: &[BookmarkedBlock]) -> Vec<Entry> 
 }
 
 /// `dir` with the `home` directory at its start written `~`.
-fn abbreviate(dir: &Path, home: Option<&Path>) -> String {
+pub(crate) fn abbreviate(dir: &Path, home: Option<&Path>) -> String {
     match home.and_then(|home| dir.strip_prefix(home).ok()) {
         Some(rest) if rest.as_os_str().is_empty() => "~".to_owned(),
         Some(rest) => format!("~/{}", rest.display()),

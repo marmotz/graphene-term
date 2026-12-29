@@ -6,6 +6,7 @@ use egui::{Rect, Ui};
 
 use crate::app::export::view::Request;
 use crate::app::onboarding::view::Request as OnboardingRequest;
+use crate::app::history;
 use crate::i18n::{self, Lang};
 use crate::renderer::chrome::command_palette::{CommandPalette, MAX_WIDTH, PADDING};
 use crate::renderer::chrome::dialog::DialogContent;
@@ -24,10 +25,11 @@ use crate::theme::palette::{Palette, UiColors};
 use super::super::Overlay;
 
 /// What the user asked of an overlay during the frame.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum OverlayAsked {
     Export(Request),
     Onboarding(OnboardingRequest),
+    History(history::view::Ask),
     Name(NameAsked),
     Palette(PaletteAsked),
     Snippet(SnippetAsked),
@@ -91,6 +93,13 @@ pub(super) fn show(
             asked: window.show(ui, lang, colors).map(OverlayAsked::Onboarding),
             ime_area: None,
         },
+        Overlay::History(window) => {
+            let frame = history::view::show(ui, window, lang, preedit);
+            OverlayFrame {
+                asked: frame.asked.map(OverlayAsked::History),
+                ime_area: frame.ime_area,
+            }
+        }
         Overlay::Name(rename) => name_box(ui, rename, lang, preedit),
         Overlay::Palette { palette, .. } => palette_box(ui, palette, lang, preedit, &colors.ui),
         Overlay::SnippetPopup(fill) => snippet_popup(ui, fill, lang, preedit, colors),

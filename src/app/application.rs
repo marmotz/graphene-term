@@ -683,6 +683,7 @@ impl App {
                 height: size.height,
                 maximized,
             },
+            history: self.history.clone(),
             settings_requested: None,
             settings_section: None,
             settings: None,
@@ -1064,8 +1065,8 @@ impl App {
         {
             log::warn!("{}", error.text(Lang::EnUs));
         }
-        if let Some(session) = self.session.as_ref() {
-            session.window.request_redraw();
+        if let Some(session) = self.session.as_mut() {
+            session.history_event(event);
         }
     }
 
@@ -1080,6 +1081,7 @@ impl App {
         // Never both on screen.
         session.close_export();
         session.close_onboarding();
+        session.close_history();
         let Some(dir) = config::config_dir() else {
             log::warn!("neither XDG_CONFIG_HOME nor HOME is set: no settings tab");
             return;

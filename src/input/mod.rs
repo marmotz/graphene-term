@@ -71,6 +71,8 @@ pub enum Action {
     ToggleBroadcastAll,
     TogglePanePrivate,
     ToggleTabPrivate,
+    /// Opens the history window, on the recorded blocks; no default key.
+    OpenHistory,
     /// Gives every pane of the tab an equal share; no default key.
     EqualisePanes,
     /// Moves the active pane into a new tab; no default key.
@@ -134,7 +136,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 72] = [
+    pub const ALL: [Action; 73] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -180,6 +182,7 @@ impl Action {
         Action::NextBookmark,
         Action::ListBookmarks,
         Action::OpenSearch,
+        Action::OpenHistory,
         Action::Hints,
         Action::ScrollPageUp,
         Action::ScrollPageDown,
@@ -246,6 +249,7 @@ impl Action {
             Action::NextBookmark => "next_bookmark",
             Action::ListBookmarks => "list_bookmarks",
             Action::OpenSearch => "open_search",
+            Action::OpenHistory => "open_history",
             Action::Hints => "hints",
             Action::CreateTrigger => "create_trigger",
             Action::SplitRight => "split_right",
@@ -338,6 +342,7 @@ impl Action {
             Action::NextBookmark => Msg::Action(ActionMsg::NextBookmark),
             Action::ListBookmarks => Msg::Action(ActionMsg::ListBookmarks),
             Action::OpenSearch => Msg::Action(ActionMsg::OpenSearch),
+            Action::OpenHistory => Msg::Action(ActionMsg::OpenHistory),
             Action::Hints => Msg::Action(ActionMsg::Hints),
             Action::CreateTrigger => Msg::Action(ActionMsg::CreateTrigger),
             Action::SplitRight => Msg::Action(ActionMsg::SplitRight),
@@ -476,7 +481,8 @@ impl Action {
             | Action::NameBookmark
             | Action::PreviousBookmark
             | Action::NextBookmark
-            | Action::ListBookmarks => ActionGroup::Blocks,
+            | Action::ListBookmarks
+            | Action::OpenHistory => ActionGroup::Blocks,
             Action::OpenSearch
             | Action::ScrollPageUp
             | Action::ScrollPageDown

@@ -426,6 +426,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Marquer un bloc / aller de signet en signet |
 | `name_bookmark` | Nommer un signet (aucun raccourci par défaut) |
 | `open_search`                            | Ouvrir la barre de recherche dans l'historique    |
+| `open_history`                           | Chercher dans l’[historique des blocs](command-blocks.md#fenêtre-de-lhistorique) (pas de raccourci par défaut) |
 | `split_right`, `split_down`              | Diviser le panneau                                |
 | `close_pane`                             | Fermer le panneau                                 |
 | `focus_pane_left`, `focus_pane_right`, `focus_pane_up`, `focus_pane_down` | Aller à un panneau voisin |

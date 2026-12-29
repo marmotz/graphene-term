@@ -499,6 +499,33 @@ I blocchi più vecchi vengono rimossi quando hanno più di 90 giorni o la cronol
 registrati, dopo una conferma. Disattivare la cronologia interrompe la registrazione e
 conserva ciò che contiene.
 
+### Finestra della cronologia
+
+**Cerca nella cronologia dei blocchi** (`open_history`), nella
+[tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), apre i blocchi registrati sopra la
+finestra; non ha una [scorciatoia](keybindings.md) predefinita. L'elenco mostra prima i
+blocchi più recenti, ognuno con il comando, quando e dove è stato eseguito, quanto è durato e
+il codice di uscita se è fallito. L'anteprima accanto mostra il blocco selezionato: prompt,
+comando e output, con i colori del tema.
+
+- La **ricerca** trova un testo nei comandi e nel loro output, senza distinguere maiuscole e
+  minuscole. I segreti mascherati non si trovano: non vengono registrati.
+- **Solo falliti** tiene i comandi usciti con un codice diverso da zero.
+- **Solo questa cartella** tiene quelli eseguiti nella cartella del riquadro da cui è stata
+  aperta la finestra.
+- **Tutti gli host** permette di limitarsi ai comandi locali o a un host remoto, quando ci sono
+  blocchi remoti registrati.
+- **Qualsiasi data** permette di limitarsi alle ultime 24 ore o agli ultimi 7, 30 o 90 giorni.
+
+`Su` e `Giù` spostano la selezione, `PagSu` e `PagGiù` di dieci blocchi, ed `Esc` chiude la
+finestra. I blocchi più vecchi vengono caricati quando si raggiunge la fine dell'elenco.
+
+Quando non si può leggere né registrare nulla, la finestra spiega perché e offre la via
+d'uscita: **Attiva** quando la cronologia è disattivata (i blocchi registrati restano
+leggibili), **Sblocca** quando il portachiavi è bloccato, **Riprova** quando non è
+disponibile, e **Cancella e ricomincia** quando il portachiavi non ha più la chiave della
+cronologia.
+
 ### Riquadri e schede privati
 
 Un riquadro privato non registra nulla nella cronologia. **Riquadro privato**

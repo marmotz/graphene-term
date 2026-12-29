@@ -87,6 +87,7 @@ failure-run = Exécuter
 ## Search bar
 
 open-search = Rechercher dans l'historique
+open-history = Chercher dans l’historique des blocs
 hints = Étiqueter les cibles à l'écran
 hint-open = Ouvrir
 hint-insert = Insérer
@@ -646,6 +647,7 @@ action-description = { $action ->
     [next-bookmark] Sélectionne le bloc marqué en dessous.
     [list-bookmarks] Liste les blocs marqués du volet, pour aller à l’un d’eux.
     [open-search] Cherche un texte dans l'historique du panneau.
+    [open-history] Retrouve les anciennes commandes et leur sortie dans l’historique des blocs.
     [hints] Étiquette les URL, identifiants et nombres à l'écran, pour les copier, les ouvrir ou les insérer.
     [create-trigger] Crée un trigger depuis le texte sélectionné, avec sa première ligne comme motif.
     [scroll-page-up] Remonte d'une page, dans le bloc sélectionné ou l'historique.
@@ -928,6 +930,34 @@ export-picture-failed = Impossible de dessiner l’image : { $error }
 export-copy-failed = Échec de la copie : { $error }
 export-save = Enregistrer…
 export-save-failed = Impossible d’enregistrer le fichier : { $error }
+
+## History window
+history-window-title = Historique des blocs
+history-window-search = Chercher dans les commandes et les sorties
+history-window-failed-only = En échec seulement
+history-window-this-folder = Ce dossier seulement
+history-window-all-hosts = Tous les hôtes
+history-window-local-host = Ce poste
+history-window-period = { $period ->
+    [day] 24 dernières heures
+    [week] 7 derniers jours
+    [month] 30 derniers jours
+    [quarter] 90 derniers jours
+   *[any] Toute période
+}
+history-window-count = { $count ->
+    [one] { $count } bloc
+   *[other] { $count } blocs
+}
+history-window-count-more = Les { $count } blocs les plus récents
+history-window-loading = Lecture de l’historique…
+history-window-empty = Rien d’enregistré pour l’instant.
+history-window-no-match = Aucun bloc ne correspond.
+history-window-exit = code { $code }
+history-window-turn-on = Activer
+history-window-locked = Le trousseau est verrouillé : l’historique ne peut pas être lu.
+history-window-start-over = Effacer et repartir…
+history-window-start-over-confirm = Effacer et repartir
 
 ## Program run by -E
 

@@ -90,6 +90,7 @@ failure-run = Run
 ## Search bar
 
 open-search = Search the history
+open-history = Search the block history
 hints = Label the targets on screen
 hint-open = Open
 hint-insert = Insert
@@ -664,6 +665,7 @@ action-description = { $action ->
     [next-bookmark] Selects the bookmarked block below.
     [list-bookmarks] Lists the bookmarked blocks of the pane, to jump to one.
     [open-search] Searches the history of the pane for a text.
+    [open-history] Finds past commands and their output in the block history.
     [hints] Labels the URLs, identifiers and numbers on screen, to copy, open or insert them.
     [create-trigger] Creates a trigger from the selected text, its first line as the pattern.
     [scroll-page-up] Scrolls up a page, in the selected block or the history.
@@ -983,6 +985,34 @@ export-picture-failed = Could not draw the picture: { $error }
 export-copy-failed = Copy failed: { $error }
 export-save = Save…
 export-save-failed = Could not save the file: { $error }
+
+## History window
+history-window-title = Block history
+history-window-search = Search commands and output
+history-window-failed-only = Failed only
+history-window-this-folder = This folder only
+history-window-all-hosts = All hosts
+history-window-local-host = This computer
+history-window-period = { $period ->
+    [day] Past 24 hours
+    [week] Past 7 days
+    [month] Past 30 days
+    [quarter] Past 90 days
+   *[any] Any time
+}
+history-window-count = { $count ->
+    [one] { $count } block
+   *[other] { $count } blocks
+}
+history-window-count-more = { $count } most recent blocks
+history-window-loading = Reading the history…
+history-window-empty = Nothing recorded yet.
+history-window-no-match = No block matches.
+history-window-exit = exit { $code }
+history-window-turn-on = Turn on
+history-window-locked = The keychain is locked: the history cannot be read.
+history-window-start-over = Erase and start over…
+history-window-start-over-confirm = Erase and start over
 
 ## Program run by -E
 

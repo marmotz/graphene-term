@@ -37,7 +37,9 @@ panneaux.
   sont gardées dans une base chiffrée, dont la clé est dans le trousseau du système, avec
   des limites d'âge et de taille, les secrets reconnus masqués, des commandes et des dossiers
   écartés, les hôtes distants ajoutés un par un, des panneaux et onglets privés qui
-  n'enregistrent rien, les commandes terminées sans fenêtre ouverte enregistrées à sa reprise :
+  n'enregistrent rien, les commandes terminées sans fenêtre ouverte enregistrées à sa reprise, et une fenêtre pour
+  les retrouver des semaines plus tard (texte, échecs, dossier, hôte, période) avec un aperçu
+  de leur sortie :
   [historique des blocs](docs/fr/command-blocks.md#historique-des-blocs).
 - **Signets sur des blocs** : marquez un bloc par son icône ou `Ctrl+Shift+M`, allez d'un
   bloc marqué à l'autre, nommez-les, listez-les (`Ctrl+Alt+B`) et gardez-les quand

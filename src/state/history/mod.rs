@@ -1,12 +1,14 @@
 //! History of the finished blocks, kept on disk in a database encrypted with a key of
 //! the system keychain: [`key`] gets the key, [`store`] reads and writes the database,
 //! [`policy`] tells what is recorded, [`mask`] hides its secrets and [`writer`] records it
-//! on a thread of its own.
+//! on a thread of its own. [`reader`] reads it back for the history window.
 //! Every call to the keychain or the database blocks: none runs on the UI thread.
 
 pub mod key;
 mod mask;
 pub mod policy;
+pub mod reader;
+mod replay;
 pub mod store;
 pub mod writer;
 

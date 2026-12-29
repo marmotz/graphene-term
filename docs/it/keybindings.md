@@ -419,6 +419,7 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Contrassegnare un blocco / passare tra i segnalibri |
 | `name_bookmark` | Dare un nome a un segnalibro (nessuna scorciatoia predefinita) |
 | `open_search`                            | Aprire la barra di ricerca nella cronologia       |
+| `open_history`                           | Cercare nella [cronologia dei blocchi](command-blocks.md#finestra-della-cronologia) (nessuna scorciatoia predefinita) |
 | `split_right`, `split_down`              | Dividere il riquadro                              |
 | `close_pane`                             | Chiudere il riquadro                              |
 | `focus_pane_left`, `focus_pane_right`, `focus_pane_up`, `focus_pane_down` | Dare il focus a un riquadro vicino |

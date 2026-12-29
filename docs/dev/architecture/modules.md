@@ -90,6 +90,9 @@ src/
                      the menu does
     assistant_panel.rs  assistant panel: opened and closed, keyboard focus, locality asked off
                      the UI thread, requests sent and their events, configuration applied
+    history/         history window (`Overlay::History`): search, filters, selection and the way
+                     out of the states which record nothing (mod.rs, filled by the reader thread);
+                     drawing in the egui layer (view.rs, pure)
     help_panel.rs    help panel: placed right of the window below the banner, opened and
                      closed, keyboard focus and keys (pure), links clicked, width and shade saved to help.json
     hotkey.rs        global hotkey of the quick terminal process, its hidden start and autostart
@@ -533,6 +536,8 @@ src/
                        writer thread (pure)
       mask.rs          secrets of the command, header and output replaced before they are
                        written (`assistant::secrets::Masker`, one per block; pure)
+      reader.rs        the `history-reader` thread of the history window: listings and previews
+      replay.rs        the stored SGR text replayed into a terminal, for the previews (pure)
       writer.rs        the `history` thread: state, activation, insertion, purge, erasure;
                        `History` drives it, a `Sink` feeds it
       key.rs           key of the database: read from the keychain, else created under a

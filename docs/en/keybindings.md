@@ -403,6 +403,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Mark a block / move between bookmarks |
 | `name_bookmark` | Name a bookmark (no default shortcut) |
 | `open_search`                            | Open the history search bar                       |
+| `open_history`                           | Search the [block history](command-blocks.md#history-window) (no default shortcut) |
 | `split_right`, `split_down`              | Split the pane                                    |
 | `close_pane`                             | Close the pane                                    |
 | `focus_pane_left`, `focus_pane_right`, `focus_pane_up`, `focus_pane_down` | Focus a neighbour pane |
