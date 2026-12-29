@@ -299,7 +299,7 @@ fn line_of(lines: &[&str], expected: &str) -> usize {
 }
 
 #[test]
-fn the_site_is_built_from_the_latest_release() {
+fn the_site_is_built_from_main_with_the_files_of_the_latest_release() {
     let workflow = pages_workflow();
     let repositories = job_lines(&workflow, "repositories");
     let find = line_of(
@@ -316,10 +316,8 @@ fn the_site_is_built_from_the_latest_release() {
 
     let build = job_lines(&workflow, "build");
     line_of(&build, "needs: repositories");
-    let checkout = line_of(
-        &build,
-        "ref: refs/tags/${{ needs.repositories.outputs.tag }}",
-    );
+    let checkout = line_of(&build, "ref: main");
+    line_of(&build, "TAG: ${{ needs.repositories.outputs.tag }}");
     let data = line_of(&build, "run: npm run release-data -- \"$TAG\"");
     let site = line_of(&build, "run: npm run build");
     let download = line_of(&build, "name: package-repositories");
