@@ -208,7 +208,7 @@ contador de notificaciones no vistas sigue visible por encima.
 ## Paleta de comandos
 
 `Ctrl+Shift+P` abre la paleta de comandos: todas las acciones con su atajo, «Insertar un
-snippet», luego sus [snippets](snippets.md) y luego las pestañas y paneles abiertos, para saltar a uno. También ofrece «Entrar en el modo …» para cada
+snippet», sus [snippets](snippets.md), las pestañas y paneles abiertos, para saltar a uno. También ofrece «Entrar en el modo …» para cada
 [modo](keybindings.md#modos), con el primer atajo asignado a él.
 
 - Escriba para filtrar. La búsqueda es aproximada (`dder` encuentra «Dividir a la
@@ -222,7 +222,15 @@ snippet», luego sus [snippets](snippets.md) y luego las pestañas y paneles abi
   pie de la paleta, abre su sección de esta guía en el
   [panel de ayuda](getting-started.md#el-panel-de-ayuda); en una pestaña o un panel,
   esta sección.
-- Las acciones ejecutadas recientemente aparecen primero. Se recuerdan entre inicios.
+- En la paleta completa, mientras el campo está vacío, las entradas se muestran en grupos con título:
+  **Recientes**, las cinco últimas acciones ejecutadas como máximo, y después
+  **Pestañas** (con las pestañas y paneles abiertos), **Paneles**, **Portapapeles**,
+  **Bloques**, **Desplazamiento y búsqueda**, **Fuente**, **Aplicación**, **Snippets**,
+  **Perfiles y disposiciones** y **Modos**. Una acción reciente sigue también en su grupo,
+  y un grupo vacío no se muestra.
+- Al escribir, la lista es plana, con la mejor coincidencia primero, y las acciones
+  recientes deciden los empates. Se recuerdan entre inicios.
+- El icono a la izquierda de cada entrada indica su grupo.
 - `Ctrl+Shift+S` abre la paleta solo con los [snippets](snippets.md), como la entrada
   «Insertar un snippet».
 - Abierta desde la [pestaña de ajustes](configuration.md#pestaña-de-ajustes), sale de los

@@ -577,6 +577,12 @@ help-sheet-key = { $key ->
 ## Command palette
 
 palette-placeholder = Type a command, a tab or a pane
+# Titles of the groups of the command palette, beside those of the actions (action-group).
+palette-recent = Recent
+palette-snippets = Snippets
+palette-launch = Layouts and profiles
+palette-modes = Modes
+palette-bookmarks = Bookmarks
 secret-answer = The Answer to the Ultimate Question
 secret-author = marmotz on GitHub
 secret-graphene = Graphene

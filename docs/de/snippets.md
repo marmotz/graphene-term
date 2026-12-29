@@ -20,7 +20,7 @@ Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. U
 ## Ein Snippet einfügen
 
 `Ctrl+Shift+S` öffnet die Befehlspalette nur mit den Snippets. Sie stehen auch in der
-vollständigen Palette (`Ctrl+Shift+P`), nach den Aktionen und vor den Tabs.
+vollständigen Palette (`Ctrl+Shift+P`), in ihrer Gruppe **Snippets**.
 
 - Tippen Sie zum Filtern. Die Suche betrachtet Name, Beschreibung und Tags eines
   Snippets; nur der Name wird hervorgehoben.

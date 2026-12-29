@@ -219,7 +219,7 @@ Der Zähler ungesehener Benachrichtigungen bleibt darüber sichtbar.
 ## Befehlspalette
 
 `Ctrl+Shift+P` öffnet die Befehlspalette: jede Aktion mit ihrem Tastenkürzel, «Snippet einfügen»,
-dann Ihre [Snippets](snippets.md), dann die offenen Tabs und Bereiche, um zu einem zu springen. Außerdem bietet sie «In den Modus … wechseln» für jeden
+Ihre [Snippets](snippets.md), die offenen Tabs und Bereiche, um zu einem zu springen. Außerdem bietet sie «In den Modus … wechseln» für jeden
 [Modus](keybindings.md#modi), mit dem ersten dafür belegten Tastenkürzel.
 
 - Tippen zum Filtern. Die Suche ist unscharf (`nrt` findet „Nach rechts teilen“) und
@@ -233,7 +233,15 @@ dann Ihre [Snippets](snippets.md), dann die offenen Tabs und Bereiche, um zu ein
   `F1` am Fuß der Palette, öffnet ihren Abschnitt dieses Handbuchs im
   [Hilfe-Panel](getting-started.md#das-hilfe-panel); bei einem Tab oder Bereich diesen
   Abschnitt.
-- Kürzlich ausgeführte Aktionen kommen zuerst. Sie werden zwischen Starts gespeichert.
+- In der vollständigen Palette stehen, solange das Feld leer ist, die Einträge in Gruppen mit Titel: **Zuletzt
+  verwendet**, höchstens die fünf zuletzt ausgeführten Aktionen, danach **Tabs** (mit den
+  offenen Tabs und Bereichen), **Bereiche**, **Zwischenablage**, **Blöcke**, **Scrollen
+  und Suchen**, **Schrift**, **Anwendung**, **Snippets**, **Profile und Layouts** und
+  **Modi**. Eine kürzlich ausgeführte Aktion bleibt auch in ihrer Gruppe, und eine leere
+  Gruppe wird nicht angezeigt.
+- Beim Tippen ist die Liste flach, der beste Treffer zuerst, und kürzlich ausgeführte
+  Aktionen entscheiden bei Gleichstand. Sie werden zwischen Starts gespeichert.
+- Das Symbol links von jedem Eintrag zeigt seine Gruppe.
 - `Ctrl+Shift+S` öffnet die Palette nur mit den [Snippets](snippets.md), wie der Eintrag
   «Snippet einfügen».
 - Aus dem [Einstellungs-Tab](configuration.md#einstellungs-tab) geöffnet, verlässt sie die

@@ -294,7 +294,7 @@ impl Session {
             },
         ));
         entries.extend(command_palette::mode_entries(self.lang, &self.keybindings));
-        let palette = CommandPalette::new(self.lang, entries, recent);
+        let palette = CommandPalette::new(self.lang, entries, recent).grouped();
         self.open_palette_box(palette, snippets, None);
     }
 

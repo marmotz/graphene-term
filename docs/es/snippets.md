@@ -19,7 +19,7 @@ Los atajos de la aplicación que cita esta página son los de Linux. En macOS us
 ## Insertar un snippet
 
 `Ctrl+Shift+S` abre la paleta de comandos solo con los snippets. También aparecen en la
-paleta completa (`Ctrl+Shift+P`), después de las acciones y antes de las pestañas.
+paleta completa (`Ctrl+Shift+P`), en su grupo **Snippets**.
 
 - Escriba para filtrar. La búsqueda mira el nombre, la descripción y las etiquetas de un
   snippet; solo el nombre se resalta.

@@ -199,7 +199,7 @@ notifications stays visible above it.
 ## Command palette
 
 `Ctrl+Shift+P` opens the command palette: every action with its shortcut, **Insert a snippet**,
-then your [snippets](snippets.md), then the open tabs and panes, to jump to one, then
+your [snippets](snippets.md), the open tabs and panes, to jump to one,
 the [layouts and profiles](profiles-and-layouts.md#shortcuts-palette-and-menu), and
 **Enter … mode** for each [mode](keybindings.md#modes), with the first shortcut bound to it.
 
@@ -213,7 +213,14 @@ the [layouts and profiles](profiles-and-layouts.md#shortcuts-palette-and-menu), 
 - The selected action shows what it does under its name. `F1`, or a click on `F1` at
   the bottom of the palette, opens its section of this guide in the
   [help panel](getting-started.md#the-help-panel); on a tab or a pane, this section.
-- Actions you ran recently come first. They are remembered between launches.
+- In the full palette, while the field is empty, the entries are listed in titled groups: **Recent**, the last
+  five actions you ran at most, then **Tabs** (with the open tabs and panes), **Panes**,
+  **Clipboard**, **Blocks**, **Scrolling and search**, **Font**, **Application**,
+  **Snippets**, **Layouts and profiles** and **Modes**. A recent action stays in its group
+  too, and a group with nothing to show is left out.
+- While you type, the list is flat, best match first, and recent actions win a tie.
+  Recent actions are remembered between launches.
+- The icon left of each entry gives its group.
 - `Ctrl+Shift+S` opens the palette on the [snippets](snippets.md) only, like the
   **Insert a snippet** entry.
 - Opened from the [settings tab](configuration.md#settings-tab), it leaves the settings

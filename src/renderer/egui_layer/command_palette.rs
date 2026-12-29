@@ -1,20 +1,25 @@
 //! The egui drawing of a [`CommandPalette`]: its search field, the shown rows with the
-//! matching characters in the accent color, the description of the selected one and the
+//! icon of their group and the matching characters in the accent color, the titles of
+//! the groups, the description of the selected one and the
 //! foot. The window handles the keys and the input method, and edits the model: this
 //! view only reports the clicks and the wheel.
 
 use alacritty_terminal::vte::ansi::Rgb;
 use egui::text::{LayoutJob, TextFormat, TextWrapping};
 use egui::{
-    Align2, Color32, CornerRadius, Event, FontId, Frame, Id, Margin, MouseWheelUnit, Rect, Sense,
-    Stroke, StrokeKind, TextStyle, Ui, pos2, vec2,
+    Align2, Color32, CornerRadius, Event, FontFamily, FontId, Frame, Id, Margin, MouseWheelUnit,
+    Rect, Sense, Stroke, StrokeKind, TextStyle, Ui, pos2, vec2,
 };
 
 use crate::i18n::{self, ActionMsg, Lang, Msg};
+use crate::input::ActionGroup;
 use crate::renderer::UiFont;
-use crate::renderer::chrome::command_palette::{CommandPalette, PADDING, VISIBLE_ROWS};
+use crate::renderer::chrome::command_palette::{
+    CommandPalette, PADDING, PaletteGroup, VISIBLE_ROWS,
+};
 use crate::theme::palette::UiColors;
 
+use super::fonts;
 use super::text_field::{ROW_PADDING, TEXT_PADDING, text_field};
 
 /// Space between an entry label and its shortcut, in points.
@@ -22,6 +27,10 @@ const SHORTCUT_GAP: f32 = 16.0;
 /// Width of the accent bar on the left edge of the selected row, in points: the width of
 /// the active pane border.
 const MARKER_WIDTH: f32 = 2.0;
+/// Width of the column of the icons, left of the labels, in points.
+const ICON_WIDTH: f32 = 26.0;
+/// Space above a group title, the first one excepted, in points.
+const TITLE_SPACE: f32 = 6.0;
 /// Space above and below the text of the foot, in points.
 const FOOTER_PADDING: f32 = 6.0;
 /// Space left and right of the text of a key cap, in points.
@@ -103,9 +112,19 @@ pub fn command_palette(
                 .enumerate()
                 .skip(palette.scroll())
                 .take(VISIBLE_ROWS);
-            for (index, _) in shown {
-                if index == palette.scroll() {
+            for (index, found) in shown {
+                let first = index == palette.scroll();
+                if first {
                     ui.add_space(PADDING);
+                }
+                // A group scrolled into keeps its title above its first shown row.
+                if let Some(section) = found.section
+                    && (first || palette.matches()[index - 1].section != Some(section))
+                {
+                    if !first {
+                        ui.add_space(TITLE_SPACE);
+                    }
+                    title(ui, lang, section, &colors);
                 }
                 if row(ui, palette, index, &colors) {
                     clicked = Some(PaletteClick::Row(index));
@@ -186,7 +205,58 @@ fn label_job(
     job
 }
 
-/// The row of match `index`: its label, its shortcut at the right edge, and when it is
+/// Icon of the rows of `group`, a Phosphor glyph of the [`fonts::ICONS`] family.
+fn group_icon(group: PaletteGroup) -> char {
+    match group {
+        PaletteGroup::Recent => '\u{e1a0}', // clock-counter-clockwise
+        PaletteGroup::Actions(ActionGroup::Tabs) => '\u{e778}', // tabs
+        PaletteGroup::Actions(ActionGroup::Panes) => '\u{e546}', // columns
+        PaletteGroup::Actions(ActionGroup::Clipboard) => '\u{e196}', // clipboard
+        PaletteGroup::Actions(ActionGroup::Blocks) => '\u{f001}', // command block
+        PaletteGroup::Actions(ActionGroup::Scroll) => '\u{eb7a}', // scroll
+        PaletteGroup::Actions(ActionGroup::Font) => '\u{e6ee}', // text-aa
+        PaletteGroup::Actions(ActionGroup::Application) => '\u{e5da}', // app-window
+        PaletteGroup::Snippets => '\u{e1bc}', // code
+        PaletteGroup::Launch => '\u{e3fe}', // rocket-launch
+        PaletteGroup::Modes => '\u{e2d8}',  // keyboard
+        PaletteGroup::Bookmarks => '\u{e0ea}', // bookmark-simple
+    }
+}
+
+/// Title of `group` in a grouped list.
+fn group_title(group: PaletteGroup) -> Msg {
+    Msg::Action(match group {
+        PaletteGroup::Recent => ActionMsg::PaletteRecent,
+        PaletteGroup::Actions(group) => ActionMsg::ActionGroup(group),
+        PaletteGroup::Snippets => ActionMsg::PaletteSnippets,
+        PaletteGroup::Launch => ActionMsg::PaletteLaunch,
+        PaletteGroup::Modes => ActionMsg::PaletteModes,
+        PaletteGroup::Bookmarks => ActionMsg::PaletteBookmarks,
+    })
+}
+
+/// The title of a group, which cannot be selected: its name, small and dimmed, above
+/// the icons of its rows.
+fn title(ui: &mut Ui, lang: Lang, group: PaletteGroup, colors: &Colors) {
+    let small = FontId::proportional(UiFont::Chrome.size());
+    let line = ui.fonts_mut(|fonts| fonts.row_height(&small));
+    let width = ui.available_width();
+    let (rect, _) = ui.allocate_exact_size(vec2(width, line + ROW_PADDING), Sense::hover());
+    let job = one_line(
+        &i18n::text(lang, &group_title(group)),
+        small,
+        colors.dim,
+        width - 2.0 * TEXT_PADDING,
+    );
+    let painter = ui.painter();
+    painter.galley(
+        pos2(rect.left() + TEXT_PADDING, rect.top()),
+        painter.layout_job(job),
+        colors.dim,
+    );
+}
+
+/// The row of match `index`: the icon of its group, its label, its shortcut at the right edge, and when it is
 /// selected the description of its entry on a line under them. Returns whether it was
 /// clicked.
 fn row(ui: &mut Ui, palette: &CommandPalette, index: usize, colors: &Colors) -> bool {
@@ -213,9 +283,18 @@ fn row(ui: &mut Ui, palette: &CommandPalette, index: usize, colors: &Colors) -> 
             colors.accent,
         );
     }
-    let left = rect.left() + TEXT_PADDING;
+    let icon_left = rect.left() + TEXT_PADDING;
+    let left = icon_left + ICON_WIDTH;
     let right = rect.right() - TEXT_PADDING;
     let top = rect.top() + ROW_PADDING;
+    let icon_font = FontId::new(font.size, FontFamily::Name(fonts::ICONS.into()));
+    painter.text(
+        pos2(icon_left, top + line / 2.0),
+        Align2::LEFT_CENTER,
+        group_icon(found.section.unwrap_or(entry.group)),
+        icon_font,
+        colors.dim,
+    );
     let label_right = match &entry.shortcut {
         Some(shortcut) => {
             let drawn = painter.text(

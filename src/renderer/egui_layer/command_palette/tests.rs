@@ -4,8 +4,9 @@ use winit::keyboard::{Key, ModifiersState, NamedKey};
 use super::*;
 use crate::help::HelpTopic;
 use crate::i18n::UiText;
-use crate::input::Action;
+use crate::input::{Action, ActionGroup};
 use crate::renderer::chrome::command_palette::{Command, Entry};
+use crate::renderer::egui_layer::fonts::{self, Faces};
 use crate::theme::palette::Palette;
 
 const WIDTH: f32 = 400.0;
@@ -30,6 +31,7 @@ fn red(r: u8) -> Color32 {
 fn entry(label: &str, action: Action) -> Entry {
     Entry {
         command: Command::Action(action),
+        group: PaletteGroup::Actions(action.group()),
         label: UiText::user(label),
         shortcut: None,
         keywords: String::new(),
@@ -136,8 +138,20 @@ fn frame(
     }
 }
 
-fn draw(palette: &CommandPalette) -> Drawn {
+/// An egui context with the fonts of the layer, without the system faces.
+fn context() -> egui::Context {
     let ctx = egui::Context::default();
+    ctx.set_fonts(fonts::definitions(Faces::default()));
+    ctx
+}
+
+/// The glyph of the icon of the rows of the panes group.
+fn panes_icon() -> String {
+    group_icon(PaletteGroup::Actions(ActionGroup::Panes)).to_string()
+}
+
+fn draw(palette: &CommandPalette) -> Drawn {
+    let ctx = context();
     frame(&ctx, palette, None, Vec::new());
     frame(&ctx, palette, None, Vec::new())
 }
@@ -164,13 +178,16 @@ fn the_empty_query_shows_the_hint_the_rows_and_the_foot() {
         &palette(split_entries()).with_placeholder(Msg::Action(ActionMsg::SnippetsPlaceholder)),
     );
     let texts: Vec<&str> = drawn.texts.iter().map(|text| text.text.as_str()).collect();
+    let icon = panes_icon();
     assert_eq!(
         texts,
         [
             "Type a snippet",
+            icon.as_str(),
             "Ctrl+Shift+E",
             "Split right",
             "Splits the pane",
+            icon.as_str(),
             "Split down",
             "Help",
             "F1",
@@ -257,14 +274,14 @@ fn a_long_label_stops_before_the_shortcut() {
         shortcut: Some("Ctrl+Shift+E".to_owned()),
         ..entry(&"long ".repeat(40), Action::Copy)
     }]));
-    let label = &drawn.texts[2];
+    let label = &drawn.texts[3];
     let shortcut = drawn.text("Ctrl+Shift+E");
     assert!(label.rect.right() <= shortcut.rect.left() - SHORTCUT_GAP + 0.5);
 }
 
 #[test]
 fn clicks_give_the_row_the_help_and_the_offset_in_the_query() {
-    let ctx = egui::Context::default();
+    let ctx = context();
     let mut palette = palette(split_entries());
     palette.insert("split");
     frame(&ctx, &palette, None, Vec::new());
@@ -286,7 +303,7 @@ fn clicks_give_the_row_the_help_and_the_offset_in_the_query() {
 
 #[test]
 fn the_wheel_gives_the_rows_to_scroll_by() {
-    let ctx = egui::Context::default();
+    let ctx = context();
     let palette = many();
     frame(&ctx, &palette, None, Vec::new());
     let wheel = |unit, y| Event::MouseWheel {
@@ -305,7 +322,7 @@ fn the_wheel_gives_the_rows_to_scroll_by() {
 
 #[test]
 fn the_composition_is_shown_in_the_field_without_filtering() {
-    let ctx = egui::Context::default();
+    let ctx = context();
     let mut palette = palette(split_entries());
     palette.insert("s");
     frame(&ctx, &palette, None, Vec::new());
@@ -323,4 +340,89 @@ fn an_empty_list_leaves_the_field_and_the_foot() {
     let texts: Vec<&str> = drawn.texts.iter().map(|text| text.text.as_str()).collect();
     assert_eq!(texts, ["zzz", "Help", "F1"]);
     assert!(drawn.fills_of(red(4)).is_empty());
+}
+
+#[test]
+fn a_row_shows_the_icon_of_its_group_left_of_its_label() {
+    let drawn = draw(&palette(split_entries()));
+    let icon = drawn.text(&panes_icon()).rect;
+    let label = drawn.text("Split right").rect;
+    assert!(icon.right() <= label.left(), "{icon:?} vs {label:?}");
+    assert_eq!(label.left() - PADDING - TEXT_PADDING, ICON_WIDTH);
+    assert!((icon.center().y - label.center().y).abs() < 1.0);
+}
+
+#[test]
+fn each_group_has_its_own_glyph_in_the_icon_font() {
+    let ctx = context();
+    let mut output = ctx.run_ui(RawInput::default(), |_| {});
+    output.textures_delta.clear();
+    let font = FontId::new(14.0, FontFamily::Name(fonts::ICONS.into()));
+    let groups: Vec<PaletteGroup> = [PaletteGroup::Recent]
+        .into_iter()
+        .chain(ActionGroup::ALL.map(PaletteGroup::Actions))
+        .chain([
+            PaletteGroup::Snippets,
+            PaletteGroup::Launch,
+            PaletteGroup::Modes,
+            PaletteGroup::Bookmarks,
+        ])
+        .collect();
+    let icons: std::collections::BTreeSet<char> =
+        groups.iter().map(|&group| group_icon(group)).collect();
+    assert_eq!(icons.len(), groups.len());
+    for icon in icons {
+        assert!(ctx.fonts_mut(|f| f.has_glyph(&font, icon)), "{icon:?}");
+    }
+}
+
+fn grouped() -> CommandPalette {
+    let entries = vec![
+        entry("Split right", Action::SplitRight),
+        entry("Copy", Action::Copy),
+    ];
+    CommandPalette::new(Lang::EnUs, entries, vec![Action::Copy.id()]).grouped()
+}
+
+#[test]
+fn a_grouped_palette_titles_its_groups_and_the_titles_are_not_clickable() {
+    let ctx = context();
+    let palette = grouped();
+    frame(&ctx, &palette, None, Vec::new());
+    let drawn = frame(&ctx, &palette, None, Vec::new());
+    let top = |text: &str| drawn.text(text).rect.top();
+    assert!(top("Recent") < top("Panes"));
+    assert!(top("Panes") < top("Split right"));
+    assert!(top("Split right") < top("Clipboard"));
+    assert_eq!(drawn.text("Recent").colors, [red(2)]);
+    // The recent row has the icon of the recent group.
+    drawn.text(&group_icon(PaletteGroup::Recent).to_string());
+    let title = drawn.text("Panes").rect.center();
+    assert_eq!(click(&ctx, &palette, title), None);
+    let selected = drawn.fills_of(red(4))[0];
+    assert!(selected.top() > drawn.text("Recent").rect.bottom() - 0.5);
+}
+
+#[test]
+fn a_group_scrolled_into_keeps_its_title() {
+    let entries = Action::ALL
+        .into_iter()
+        .map(|action| entry(&action.id(), action))
+        .collect();
+    let mut palette = CommandPalette::new(Lang::EnUs, entries, Vec::new()).grouped();
+    palette.scroll_by(2);
+    let drawn = draw(&palette);
+    let first = &palette.matches()[2];
+    let label = palette.entry(first).label.to_string();
+    assert!(drawn.text("Tabs").rect.bottom() <= drawn.text(&label).rect.top() + 0.5);
+}
+
+#[test]
+fn a_flat_list_has_no_title() {
+    let mut palette = grouped();
+    palette.insert("c");
+    let drawn = draw(&palette);
+    for title in ["Recent", "Panes", "Clipboard"] {
+        assert!(drawn.texts.iter().all(|text| text.text != title));
+    }
 }

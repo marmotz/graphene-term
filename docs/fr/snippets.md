@@ -17,7 +17,7 @@ Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous m
 ## Insérer un snippet
 
 `Ctrl+Shift+S` ouvre la palette de commandes sur les seuls snippets. Ils sont aussi
-listés dans la palette complète (`Ctrl+Shift+P`), après les actions et avant les onglets.
+listés dans la palette complète (`Ctrl+Shift+P`), dans leur groupe **Snippets**.
 
 - Tapez pour filtrer. La recherche porte sur le nom, la description et les étiquettes
   d'un snippet ; seul le nom est surligné.

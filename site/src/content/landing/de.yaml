@@ -22,7 +22,7 @@ features:
     page: command-blocks.md#strukturierte-ansicht
   - id: command-palette
     title: Jede Aktion mit wenigen Tasten
-    text: Die Befehlspalette durchsucht Aktionen, Tabs und Bereiche unscharf, zeigt ihre Tastenkürzel und erklärt die ausgewählte Aktion.
+    text: Die Befehlspalette durchsucht Aktionen, Tabs und Bereiche unscharf, ordnet sie in Gruppen mit Symbol, zeigt ihre Tastenkürzel und erklärt die ausgewählte Aktion.
     screenshot:
       scene: palette
       alt: Die über dem Terminal geöffnete Befehlspalette mit Aktionen und ihren Tastenkürzeln.

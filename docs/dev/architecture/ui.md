@@ -58,6 +58,14 @@ Part of the [architecture](../architecture.md).
   normalization); the matches are sorted by score, then by rank in the recent actions,
   then in the default order, so an empty query lists the recent actions first. The
   matched characters are highlighted in the accent color.
+- Each `Entry` has a `PaletteGroup`. The full palette is `CommandPalette::grouped`: with
+  an empty query its matches are the recent group (`RECENT_SHOWN` actions at most, repeated
+  in their own group) then every entry sorted by group, each `Match` carrying its
+  `section`. The titles are not matches, so the selection, the scroll and `VISIBLE_ROWS`
+  count entries only; the view draws a title where the section changes and above the first
+  shown row. The derived lists and typed queries are flat (`section` is `None`). The icon
+  of a row is that of its section, else of its group (`group_icon`, glyphs of
+  `fonts::ICONS`).
 - It is drawn by egui, in the common modal box (`app::redraw::overlay_view`): the window,
   the help panel included, is dimmed behind it. `renderer::egui_layer::command_palette`
   draws the model (search field, rows, foot) and only reports the clicks and the wheel.

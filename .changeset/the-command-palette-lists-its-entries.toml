@@ -1,0 +1,22 @@
+type = "feature"
+guide = "tabs-and-panes.md#command-palette"
+
+en = """
+The command palette lists its entries in titled groups, your five latest actions first, and shows the icon of its group beside each entry.
+"""
+
+fr = """
+La palette de commandes range ses entrées en groupes titrés, avec vos cinq dernières actions en tête, et affiche à côté de chaque entrée l'icône de son groupe.
+"""
+
+es = """
+La paleta de comandos muestra sus entradas en grupos con título, con sus cinco últimas acciones primero, y el icono del grupo junto a cada entrada.
+"""
+
+de = """
+Die Befehlspalette ordnet ihre Einträge in Gruppen mit Titel, zeigt Ihre fünf letzten Aktionen zuerst und neben jedem Eintrag das Symbol seiner Gruppe.
+"""
+
+it = """
+La tavolozza dei comandi raccoglie le voci in gruppi con un titolo, con le ultime cinque azioni in testa, e mostra accanto a ogni voce l'icona del suo gruppo.
+"""

@@ -13,6 +13,7 @@ use crate::workspace::DIVIDER_THICKNESS;
 fn entry(label: &str, action: Action) -> Entry {
     Entry {
         command: Command::Action(action),
+        group: PaletteGroup::Actions(action.group()),
         label: UiText::user(label),
         shortcut: None,
         keywords: String::new(),
@@ -509,6 +510,12 @@ fn entries_list_actions_then_tabs_and_their_panes() {
             .iter()
             .all(|e| e.description.is_none() && e.topic.is_none()),
         "tabs and panes have neither"
+    );
+    assert!(
+        entries[actions..]
+            .iter()
+            .all(|e| e.group == PaletteGroup::Actions(ActionGroup::Tabs)),
+        "listed with the tab actions"
     );
     let rest: Vec<(&str, Command, Option<&str>)> = entries[actions..]
         .iter()
@@ -1577,5 +1584,142 @@ fn the_list_of_windows_names_each_and_counts_its_tabs() {
                 "Untitled window (3 tabs)".to_owned()
             ),
         ]
+    );
+}
+
+/// The group of each match, with its label.
+fn listed(palette: &CommandPalette) -> Vec<(Option<PaletteGroup>, &str)> {
+    palette
+        .matches()
+        .iter()
+        .map(|found| (found.section, palette.entry(found).label.as_str()))
+        .collect()
+}
+
+fn grouped_palette(recent: &[Action]) -> CommandPalette {
+    let entries = vec![
+        entry("Copy", Action::Copy),
+        entry("New tab", Action::NewTab),
+        Entry {
+            group: PaletteGroup::Snippets,
+            ..entry("A snippet", Action::Snippets)
+        },
+        entry("Split right", Action::SplitRight),
+        entry("Close tab", Action::CloseTab),
+    ];
+    let recent = recent.iter().map(|action| action.id()).collect();
+    CommandPalette::new(Lang::EnUs, entries, recent).grouped()
+}
+
+#[test]
+fn a_grouped_palette_lists_the_recent_actions_then_each_group() {
+    let palette = grouped_palette(&[Action::SplitRight, Action::Copy]);
+    let tabs = Some(PaletteGroup::Actions(ActionGroup::Tabs));
+    let recent = Some(PaletteGroup::Recent);
+    assert_eq!(
+        listed(&palette),
+        [
+            (recent, "Split right"),
+            (recent, "Copy"),
+            (tabs, "New tab"),
+            (tabs, "Close tab"),
+            (
+                Some(PaletteGroup::Actions(ActionGroup::Panes)),
+                "Split right"
+            ),
+            (Some(PaletteGroup::Actions(ActionGroup::Clipboard)), "Copy"),
+            (Some(PaletteGroup::Snippets), "A snippet"),
+        ]
+    );
+}
+
+#[test]
+fn a_grouped_palette_without_recent_actions_has_no_recent_group() {
+    let palette = grouped_palette(&[]);
+    assert_eq!(
+        palette.matches()[0].section,
+        Some(PaletteGroup::Actions(ActionGroup::Tabs))
+    );
+    assert_eq!(palette.matches().len(), 5);
+}
+
+#[test]
+fn the_recent_group_holds_five_actions_at_most() {
+    let actions = [
+        Action::Copy,
+        Action::Paste,
+        Action::NewTab,
+        Action::CloseTab,
+        Action::SplitRight,
+        Action::SplitDown,
+        Action::Quit,
+    ];
+    let entries = actions.iter().map(|&a| entry(&a.id(), a)).collect();
+    let recent = actions.iter().rev().map(|action| action.id()).collect();
+    let palette = CommandPalette::new(Lang::EnUs, entries, recent).grouped();
+    let shown: Vec<&str> = listed(&palette)
+        .into_iter()
+        .filter(|(section, _)| *section == Some(PaletteGroup::Recent))
+        .map(|(_, label)| label)
+        .collect();
+    let expected: Vec<String> = actions
+        .iter()
+        .rev()
+        .take(RECENT_SHOWN)
+        .map(|action| action.id())
+        .collect();
+    assert_eq!(shown, expected);
+    assert_eq!(palette.matches().len(), RECENT_SHOWN + actions.len());
+}
+
+#[test]
+fn a_typed_query_gives_a_flat_list_and_clearing_it_the_groups() {
+    let mut palette = grouped_palette(&[Action::Copy]);
+    let groups = listed(&palette).len();
+    typed(&mut palette, "c");
+    assert!(
+        palette
+            .matches()
+            .iter()
+            .all(|found| found.section.is_none())
+    );
+    assert_eq!(labels(&palette), ["Copy", "Close tab"]);
+    named(&mut palette, NamedKey::Backspace);
+    assert_eq!(listed(&palette).len(), groups);
+}
+
+#[test]
+fn the_selection_of_a_grouped_palette_runs_through_entries_only() {
+    let mut palette = grouped_palette(&[Action::Copy]);
+    named(&mut palette, NamedKey::ArrowDown);
+    assert_eq!(
+        named(&mut palette, NamedKey::Enter),
+        Some(Outcome::Run(Command::Action(Action::NewTab)))
+    );
+    named(&mut palette, NamedKey::ArrowUp);
+    named(&mut palette, NamedKey::ArrowUp);
+    assert_eq!(palette.selected(), palette.matches().len() - 1);
+}
+
+#[test]
+fn the_entries_belong_to_the_group_of_what_they_open() {
+    let snippets = sample_snippets();
+    let snippet = &snippet_entries(&snippets, Lang::EnUs, None)[0];
+    assert_eq!(snippet.group, PaletteGroup::Snippets);
+    let keys = linux_keys(&[]);
+    let launch = launch_entries(Lang::EnUs, &keys, &[], &[], |_| true);
+    assert!(
+        launch
+            .iter()
+            .all(|entry| entry.group == PaletteGroup::Launch)
+    );
+    let modes = mode_entries(Lang::EnUs, &keys);
+    assert!(!modes.is_empty());
+    assert!(modes.iter().all(|entry| entry.group == PaletteGroup::Modes));
+    let startup = startup_entries(Lang::EnUs, true, &[]);
+    assert!(
+        startup
+            .iter()
+            .all(|entry| entry.group == PaletteGroup::Launch)
     );
 }

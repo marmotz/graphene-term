@@ -19,7 +19,7 @@ Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. S
 ## Inserire uno snippet
 
 `Ctrl+Shift+S` apre la tavolozza dei comandi solo con gli snippet. Compaiono anche nella
-tavolozza completa (`Ctrl+Shift+P`), dopo le azioni e prima delle schede.
+tavolozza completa (`Ctrl+Shift+P`), nel loro gruppo **Snippet**.
 
 - Digita per filtrare. La ricerca guarda il nome, la descrizione e i tag di uno snippet;
   solo il nome viene evidenziato.

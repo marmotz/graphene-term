@@ -9,7 +9,9 @@
 //! a snippet); only the label is highlighted.
 //!
 //! Entries are ordered by match score, then by how recently their action was run, then
-//! in their default order; with an empty query, the recent actions come first.
+//! in their default order; with an empty query, the recent actions come first. A palette
+//! [`CommandPalette::grouped`] shows its empty query as titled groups instead: the recent
+//! actions, then each [`PaletteGroup`].
 
 use crate::i18n::ActionMsg;
 use std::cmp::Reverse;
@@ -30,10 +32,10 @@ use crate::config::{MAX_FONT_SIZE, MIN_FONT_SIZE};
 use crate::easter_eggs::secrets::{self, Secret};
 use crate::help::HelpTopic;
 use crate::i18n::{self, Lang, Msg, UiText};
-use crate::input::Action;
 use crate::input::keybindings::{Binding, Keybindings, Launch, SWITCH_MODE_PREFIX};
 use crate::input::line_edit::LineEdit;
 use crate::input::platform::Platform;
+use crate::input::{Action, ActionGroup};
 use crate::mux::protocol::{OtherWindow, WindowId};
 use crate::snippets::{Origin, Snippet};
 use crate::terminal::PaneId;
@@ -53,6 +55,8 @@ pub const RECENT_FILE: &str = "palette-recent";
 pub const MAX_RECENT: usize = 128;
 /// Most rows shown at once; the others are reached by scrolling.
 pub const VISIBLE_ROWS: usize = 12;
+/// Most entries of the recent group of a grouped palette.
+pub const RECENT_SHOWN: usize = 5;
 
 /// Widest box, in logical pixels.
 pub(crate) const MAX_WIDTH: f32 = 600.0;
@@ -66,6 +70,22 @@ pub(crate) const PADDING: f32 = 20.0;
 pub(super) const ROW_PADDING: f32 = 4.0;
 /// Space left and right of the text of a row, in logical pixels.
 pub(super) const TEXT_PADDING: f32 = 12.0;
+
+/// The group of entries an entry belongs to, in display order. It gives the icon of
+/// the row, and the titles of a grouped palette.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum PaletteGroup {
+    /// The recently run actions, repeated above their own group. No entry belongs to
+    /// it: it only heads them.
+    Recent,
+    /// The actions of a group; that of the tabs holds the open tabs and panes too.
+    Actions(ActionGroup),
+    Snippets,
+    /// Layouts and profiles.
+    Launch,
+    Modes,
+    Bookmarks,
+}
 
 /// What an entry does when it is run.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -105,6 +125,7 @@ pub enum StartupChoice {
 pub fn startup_entries(lang: Lang, session: bool, layouts: &[String]) -> Vec<Entry> {
     let entry = |choice, label, shortcut| Entry {
         command: Command::Startup(choice),
+        group: PaletteGroup::Launch,
         label,
         shortcut,
         keywords: String::new(),
@@ -135,6 +156,7 @@ pub fn startup_entries(lang: Lang, session: bool, layouts: &[String]) -> Vec<Ent
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
     pub command: Command,
+    pub group: PaletteGroup,
     pub label: UiText,
     /// What is shown at the right edge: the shortcut of an action, the origin of a
     /// snippet.
@@ -409,6 +431,7 @@ pub fn entries<P: TitleSource>(
         .filter(|&action| available(action, workspace, geometry, context))
         .map(|action| Entry {
             command: Command::Action(action),
+            group: PaletteGroup::Actions(action.group()),
             label: i18n::text(lang, &action.label()),
             shortcut: keybindings.label(action),
             keywords: String::new(),
@@ -427,6 +450,7 @@ pub fn entries<P: TitleSource>(
             .and_then(|number| keybindings.label(Action::GoToTab(number)));
         entries.push(Entry {
             command: Command::Tab(index),
+            group: PaletteGroup::Actions(ActionGroup::Tabs),
             label: i18n::text(
                 lang,
                 &Msg::Action(ActionMsg::TabEntry {
@@ -446,6 +470,7 @@ pub fn entries<P: TitleSource>(
             let title = workspace.pane_title(id).unwrap_or_default();
             entries.push(Entry {
                 command: Command::Pane(id),
+                group: PaletteGroup::Actions(ActionGroup::Tabs),
                 label: i18n::text(
                     lang,
                     &Msg::Action(ActionMsg::PaneEntry {
@@ -484,6 +509,7 @@ pub fn launch_entries(
             label: i18n::text(lang, &Binding::from(launch.clone()).label()),
             shortcut: keybindings.label(launch.clone()),
             command: Command::Launch(launch),
+            group: PaletteGroup::Launch,
             keywords: String::new(),
             description: None,
             topic: None,
@@ -498,6 +524,7 @@ pub fn mode_entries(lang: Lang, keybindings: &Keybindings) -> Vec<Entry> {
         .modes()
         .map(|(id, mode)| Entry {
             command: Command::Mode(mode.name.clone()),
+            group: PaletteGroup::Modes,
             label: i18n::text(
                 lang,
                 &Msg::Action(ActionMsg::EnterMode {
@@ -538,6 +565,7 @@ pub fn snippet_entries(snippets: &[Snippet], lang: Lang, home: Option<&Path>) ->
             }
             Entry {
                 command: Command::Snippet(index),
+                group: PaletteGroup::Snippets,
                 label: UiText::user(snippet.name.clone()),
                 shortcut: Some(origin.into_string()),
                 keywords,
@@ -571,6 +599,7 @@ pub fn window_entries(windows: &[OtherWindow], lang: Lang) -> Vec<Entry> {
         .iter()
         .map(|window| Entry {
             command: Command::MoveTab(window.window),
+            group: PaletteGroup::Actions(ActionGroup::Tabs),
             label: window_label(lang, window),
             shortcut: None,
             keywords: String::new(),
@@ -605,6 +634,7 @@ pub fn bookmark_entries(pane: PaneId, blocks: &[BookmarkedBlock]) -> Vec<Entry> 
             };
             Entry {
                 command: Command::Bookmark(pane, block.id),
+                group: PaletteGroup::Bookmarks,
                 label: UiText::user(label),
                 shortcut: status,
                 keywords: command,
@@ -637,6 +667,8 @@ pub struct Match {
     pub entry: usize,
     /// Characters of the label matching the query, by char index, ascending.
     pub indices: Vec<usize>,
+    /// The group listing the entry under its title; `None` in a flat list.
+    pub section: Option<PaletteGroup>,
 }
 
 /// What a key or a click asks of the open palette.
@@ -662,6 +694,8 @@ pub struct CommandPalette {
     /// Ids of the recently run actions, most recent first.
     recent: Vec<String>,
     query: LineEdit,
+    /// Whether the empty query shows titled groups.
+    grouped: bool,
     matches: Vec<Match>,
     /// Index of the selected match.
     selected: usize,
@@ -681,6 +715,7 @@ impl CommandPalette {
             placeholder: Msg::Action(ActionMsg::PalettePlaceholder),
             recent,
             query: LineEdit::default(),
+            grouped: false,
             matches: Vec::new(),
             selected: 0,
             scroll: 0,
@@ -688,6 +723,14 @@ impl CommandPalette {
         };
         palette.refilter();
         palette
+    }
+
+    /// This palette showing its empty query as titled groups: at most [`RECENT_SHOWN`]
+    /// recent actions, then every entry under its group.
+    pub fn grouped(mut self) -> Self {
+        self.grouped = true;
+        self.refilter();
+        self
     }
 
     /// This palette with `placeholder` as the hint of its search field.
@@ -864,12 +907,14 @@ impl CommandPalette {
             let found = Match {
                 entry: index,
                 indices: indices.into_iter().map(|i| i as usize).collect(),
+                section: None,
             };
             scored.push(((Reverse(score), rank, index), found));
         }
         scored.sort_by_key(|(key, _)| *key);
         self.secret = secrets::find(self.query.text()).map(|secret| Entry {
             command: Command::Secret(secret),
+            group: PaletteGroup::Actions(ActionGroup::Application),
             label: i18n::text(self.lang, &secret.label()),
             shortcut: None,
             keywords: String::new(),
@@ -879,13 +924,37 @@ impl CommandPalette {
         let secret = self.secret.as_ref().map(|_| Match {
             entry: SECRET_ENTRY,
             indices: Vec::new(),
+            section: None,
         });
-        self.matches = secret
-            .into_iter()
-            .chain(scored.into_iter().map(|(_, found)| found))
-            .collect();
+        self.matches = if self.grouped && self.query.text().is_empty() {
+            self.sections(scored.into_iter().map(|(_, found)| found).collect())
+        } else {
+            secret
+                .into_iter()
+                .chain(scored.into_iter().map(|(_, found)| found))
+                .collect()
+        };
         self.selected = 0;
         self.scroll = 0;
+    }
+
+    /// The `matches` of the empty query, the recent ones first, listed by group: the
+    /// recent group, then each entry under its own, in its default order.
+    fn sections(&self, mut matches: Vec<Match>) -> Vec<Match> {
+        let recent: Vec<Match> = matches
+            .iter()
+            .filter(|found| self.recent_rank(&self.entries[found.entry]).is_some())
+            .take(RECENT_SHOWN)
+            .map(|found| Match {
+                section: Some(PaletteGroup::Recent),
+                ..found.clone()
+            })
+            .collect();
+        for found in &mut matches {
+            found.section = Some(self.entries[found.entry].group);
+        }
+        matches.sort_by_key(|found| (found.section, found.entry));
+        recent.into_iter().chain(matches).collect()
     }
 }
 

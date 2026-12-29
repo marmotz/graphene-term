@@ -1,8 +1,9 @@
 use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Shape, pos2, vec2};
 
 use super::*;
-use crate::input::Action;
-use crate::renderer::chrome::command_palette::{Command, Entry};
+use crate::input::{Action, ActionGroup};
+use crate::renderer::chrome::command_palette::{Command, Entry, PaletteGroup};
+use crate::renderer::egui_layer::fonts::{self, Faces};
 use crate::terminal::PaneId;
 use crate::theme::palette::Palette;
 
@@ -132,9 +133,17 @@ fn an_overlay_of_the_window_draws_nothing() {
     assert!(name_overlay().in_egui());
 }
 
+/// An egui context with the fonts of the layer, the palette drawing its icons.
+fn context() -> egui::Context {
+    let ctx = egui::Context::default();
+    ctx.set_fonts(fonts::definitions(Faces::default()));
+    ctx
+}
+
 fn palette_overlay() -> Overlay {
     let entry = Entry {
         command: Command::Action(Action::Copy),
+        group: PaletteGroup::Actions(ActionGroup::Clipboard),
         label: crate::i18n::UiText::user("Copy"),
         shortcut: None,
         keywords: String::new(),
@@ -150,7 +159,7 @@ fn palette_overlay() -> Overlay {
 
 #[test]
 fn the_palette_dims_the_window_and_reports_the_clicked_row() {
-    let ctx = egui::Context::default();
+    let ctx = context();
     let mut overlay = palette_overlay();
     let texts = settle(&ctx, &mut overlay);
     let row = texts
@@ -172,7 +181,7 @@ fn the_palette_dims_the_window_and_reports_the_clicked_row() {
 
 #[test]
 fn a_click_beside_the_palette_closes_it() {
-    let ctx = egui::Context::default();
+    let ctx = context();
     let mut overlay = palette_overlay();
     settle(&ctx, &mut overlay);
     assert_eq!(
@@ -183,7 +192,7 @@ fn a_click_beside_the_palette_closes_it() {
 
 #[test]
 fn the_wheel_over_the_window_scrolls_the_palette() {
-    let ctx = egui::Context::default();
+    let ctx = context();
     let mut overlay = palette_overlay();
     settle(&ctx, &mut overlay);
     let wheel = Event::MouseWheel {

@@ -163,6 +163,12 @@ messages! {
         ActionGroup(group: ActionGroup) => action_group_id,
         /// Hint shown in the command palette's empty search field.
         PalettePlaceholder => "palette-placeholder",
+        /// Titles of the groups of the command palette that are not groups of actions.
+        PaletteRecent => "palette-recent",
+        PaletteSnippets => "palette-snippets",
+        PaletteLaunch => "palette-launch",
+        PaletteModes => "palette-modes",
+        PaletteBookmarks => "palette-bookmarks",
         // Secret command palette entries.
         SecretAnswer => "secret-answer",
         SecretAuthor => "secret-author",

@@ -17,7 +17,7 @@ The application shortcuts on this page are those of Linux. On macOS they use `Cm
 ## Inserting a snippet
 
 `Ctrl+Shift+S` opens the command palette on the snippets only. The snippets are also
-listed in the full palette (`Ctrl+Shift+P`), after the actions and before the tabs.
+listed in the full palette (`Ctrl+Shift+P`), in their **Snippets** group.
 
 - Type to filter. The search looks at the name, the description and the tags of a
   snippet; only the name is highlighted.
