@@ -7,17 +7,16 @@
 //! glyph is rasterized once and placed in the [`Atlas`]. The pixels of newly placed
 //! glyphs wait in [`Glyphs::take_uploads`] for the GPU side to copy them.
 //!
-//! [`Glyphs`] also owns the font system and the cell metrics, and the interface font:
-//! interface text uses a sans-serif font at a fixed size per [`UiFont`], independent of
-//! the terminal font and its zoom. Their glyphs share the cache and the atlas with the
-//! grid's, under keys with `ui` set.
+//! [`Glyphs`] also owns the font system and the cell metrics, and measures the texts of
+//! the interface, which egui draws: they use a sans-serif font at a fixed size per
+//! [`UiFont`], independent of the terminal font and its zoom.
 
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use cosmic_text::{
-    Attrs, AttrsOwned, Buffer, CacheKey, Family, FeatureTag, FontFeatures, FontSystem, Metrics,
-    Shaping, Style, SwashCache, SwashContent, Weight, fontdb,
+    Attrs, AttrsOwned, Buffer, CacheKey, Family, FontFeatures, FontSystem, Metrics, Shaping, Style,
+    SwashCache, SwashContent, Weight, fontdb,
 };
 
 use super::atlas::{Atlas, Page, Region};
@@ -73,9 +72,6 @@ fn line_height(font_size: f32) -> f32 {
 pub struct GridSize(u32);
 
 impl GridSize {
-    /// Size of the keys of interface glyphs, whose size comes from their [`UiFont`].
-    const UI: Self = Self(0);
-
     pub const fn new(pixels: f32) -> Self {
         Self(pixels.to_bits())
     }
@@ -103,9 +99,6 @@ pub struct GridFont {
 }
 
 impl GridFont {
-    /// Font of the keys of interface glyphs.
-    const UI: Self = Self::new(GridSize::UI);
-
     /// The family of `config.toml` at `size`.
     pub const fn new(size: GridSize) -> Self {
         Self {
@@ -127,10 +120,7 @@ pub struct GlyphKey {
     pub c: char,
     pub bold: bool,
     pub italic: bool,
-    /// Grid font; ignored, and normalized by [`Self::ui`], for the interface font.
     pub font: GridFont,
-    /// Interface font (sans-serif) instead of the grid font.
-    pub ui: Option<UiFont>,
 }
 
 impl GlyphKey {
@@ -141,28 +131,8 @@ impl GlyphKey {
             bold,
             italic,
             font: font.into(),
-            ui: None,
         }
     }
-
-    /// A character of the interface font `font`, regular.
-    pub fn ui(font: UiFont, c: char) -> Self {
-        Self {
-            c,
-            bold: false,
-            italic: false,
-            font: GridFont::UI,
-            ui: Some(font),
-        }
-    }
-}
-
-/// A line of interface text shaped with the interface font: each character with its
-/// x offset from the start of the line, and the width of the line.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct UiLine {
-    pub glyphs: Vec<(f32, char)>,
-    pub width: f32,
 }
 
 /// A rasterized glyph placed in the atlas.
@@ -556,38 +526,18 @@ impl Glyphs {
         self.families[0].as_deref()
     }
 
-    /// Shapes `text` on one line with the interface font `font`. A cluster of several
-    /// characters (ligature, combining mark) keeps its first character only.
-    pub fn shape_ui(&mut self, font: UiFont, text: &str) -> UiLine {
+    /// Width of `text` on one line in the interface font `font`, in pixels.
+    pub fn ui_text_width(&mut self, font: UiFont, text: &str) -> f32 {
         let metrics = self.ui_metrics(font);
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
-        // Each glyph is drawn as the character it starts with: a ligature would lose the
-        // others ("fi" drawn "f").
-        let mut features = FontFeatures::new();
-        features
-            .disable(FeatureTag::STANDARD_LIGATURES)
-            .disable(FeatureTag::CONTEXTUAL_LIGATURES);
         buffer.set_text(
             text,
-            &Attrs::new()
-                .family(ui_family(font, &self.families[0]))
-                .font_features(features),
+            &Attrs::new().family(ui_family(font, &self.families[0])),
             Shaping::Advanced,
             None,
         );
         buffer.shape_until_scroll(&mut self.font_system, false);
-        let Some(run) = buffer.layout_runs().next() else {
-            return UiLine::default();
-        };
-        let glyphs = run
-            .glyphs
-            .iter()
-            .filter_map(|glyph| Some((glyph.x, text.get(glyph.start..glyph.end)?.chars().next()?)))
-            .collect();
-        UiLine {
-            glyphs,
-            width: run.line_w,
-        }
+        buffer.layout_runs().next().map_or(0.0, |run| run.line_w)
     }
 
     /// Drops every cached glyph and shaped run, and frees the atlas.
@@ -656,19 +606,8 @@ impl Glyphs {
     }
 
     fn shape_char(&mut self, key: GlyphKey) -> Option<Shaped> {
-        let (attrs, metrics) = match key.ui {
-            Some(font) => {
-                let attrs = Attrs::new().family(ui_family(font, &self.families[0]));
-                (
-                    AttrsOwned::new(&styled(attrs, key.bold, key.italic)),
-                    self.ui_metrics(font),
-                )
-            }
-            None => (
-                self.grid_attrs(key.font.family, key.bold, key.italic),
-                self.grid(key.font).0,
-            ),
-        };
+        let attrs = self.grid_attrs(key.font.family, key.bold, key.italic);
+        let metrics = self.grid(key.font).0;
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
         let mut text = [0; 4];
         // Advanced shaping keeps the font fallback for characters missing from the font.

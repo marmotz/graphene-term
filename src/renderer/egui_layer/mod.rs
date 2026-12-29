@@ -2,11 +2,14 @@
 //! drawn in the window's frame. It lives as long as the window: the tab bar is painted
 //! in every frame, and every other egui view (the settings tab, the help panel, the
 //! modal boxes) is laid out in that same egui frame, so egui shares the keyboard, the
-//! input method and the clipboard between them. The frame is painted in two parts: the
+//! input method and the clipboard between them. The frame is painted in three parts: the
 //! chrome (tab bar, pane title bars, search bars, tmux cards) under the rest of the
-//! interface, the views over it.
+//! interface, the bubbles (banners, tip, toast, key hints) over it, then the views and
+//! what stays over them (hint help, tooltip).
 
 pub mod art_box;
+pub mod banner;
+pub mod bubbles;
 mod canvas;
 pub mod command_palette;
 pub mod context_menu;
@@ -59,12 +62,25 @@ pub struct EguiLayer {
 /// The most events of the window kept for the next frame while no view is shown.
 const IDLE_EVENTS: usize = 32;
 
+/// The shapes egui only paints in a frame, around the views it lays out.
+#[derive(Default)]
+pub struct Painted {
+    /// Under the rest of the interface.
+    pub chrome: Vec<ClippedShape>,
+    /// Over the rest of the interface, under the views.
+    pub bubbles: Vec<ClippedShape>,
+    /// Over the views.
+    pub top: Vec<ClippedShape>,
+}
+
 /// An egui frame ready to be painted.
 struct Prepared {
-    /// The chrome, then the views.
+    /// The chrome, the bubbles, then the views and what is over them.
     primitives: Vec<egui::ClippedPrimitive>,
     /// How many of `primitives` are the chrome.
-    base: usize,
+    chrome: usize,
+    /// How many of `primitives` are the chrome and the bubbles.
+    bubbles: usize,
     /// Whether the vertices and indices of `primitives` are on the GPU.
     uploaded: bool,
     pixels_per_point: f32,
@@ -232,11 +248,12 @@ impl EguiLayer {
         winit_cursor(self.pointer)
     }
 
-    /// Runs the egui frame of the window: `base` gives the shapes of the chrome, then,
-    /// when `views` are shown, `show` lays them out in `rect`, in physical pixels (both
-    /// once per egui pass: egui may run a frame twice). Textures are uploaded to `gpu`:
-    /// [`Self::paint_base`] then [`Self::paint`] draw it. Without views, egui asks for
-    /// no further frame and leaves the pointer and the input method to the window.
+    /// Runs the egui frame of the window: `base` gives the shapes egui only paints,
+    /// then, when `views` are shown, `show` lays them out in `rect`, in physical pixels
+    /// (both once per egui pass: egui may run a frame twice). Textures are uploaded to
+    /// `gpu`: [`Self::paint_chrome`], [`Self::paint_bubbles`] then [`Self::paint`] draw
+    /// it. Without views, egui asks for no further frame and leaves the pointer and the
+    /// input method to the window.
     /// Returns the addresses of the links clicked in the frame, which the views decide
     /// how to open.
     pub fn prepare(
@@ -244,16 +261,16 @@ impl EguiLayer {
         gpu: &Gpu,
         rect: Rect,
         views: bool,
-        mut base: impl FnMut(&egui::Context) -> Vec<ClippedShape>,
+        mut base: impl FnMut(&egui::Context) -> Painted,
         mut show: impl FnMut(&mut egui::Ui),
     ) -> Vec<String> {
         let mut input = self.egui.take_egui_input(&self.window);
         let scale = self.window.scale_factor() as f32;
         input.screen_rect = Some(rect_in_points(rect, scale));
         let ctx = self.ctx().clone();
-        let mut chrome = Vec::new();
+        let mut painted = Painted::default();
         let mut output = ctx.run_ui(input, |ui| {
-            chrome = base(ui.ctx());
+            painted = base(ui.ctx());
             show(ui);
         });
         self.views = views;
@@ -291,18 +308,22 @@ impl EguiLayer {
                     .update_texture(&gpu.device, &gpu.queue, id, &delta);
             }
         }
-        let mut primitives = ctx.tessellate(chrome, output.pixels_per_point);
-        let base = primitives.len();
+        let mut primitives = ctx.tessellate(painted.chrome, output.pixels_per_point);
+        let chrome = primitives.len();
+        primitives.extend(ctx.tessellate(painted.bubbles, output.pixels_per_point));
+        let bubbles = primitives.len();
         if views {
             primitives.extend(ctx.tessellate(output.shapes, output.pixels_per_point));
         }
+        primitives.extend(ctx.tessellate(painted.top, output.pixels_per_point));
         // A frame left unpainted frees its textures now.
         if let Some(stale) = self.frame.take() {
             self.free(stale.free);
         }
         self.frame = Some(Prepared {
             primitives,
-            base,
+            chrome,
+            bubbles,
             uploaded: false,
             pixels_per_point: output.pixels_per_point,
             free: textures.free.drain().collect(),
@@ -312,7 +333,7 @@ impl EguiLayer {
 
     /// Records the chrome of the frame [`Self::prepare`] ran into `encoder`, over
     /// `view`, a texture of `size` pixels holding the window's frame.
-    pub fn paint_base(
+    pub fn paint_chrome(
         &mut self,
         gpu: &Gpu,
         encoder: &mut wgpu::CommandEncoder,
@@ -322,16 +343,29 @@ impl EguiLayer {
         let Some(mut frame) = self.frame.take() else {
             return;
         };
-        if frame.base > 0 {
-            let screen = frame.screen(size);
-            self.upload(gpu, encoder, &mut frame, &screen);
-            self.render(encoder, view, &frame.primitives[..frame.base], &screen);
-        }
+        let range = 0..frame.chrome;
+        self.paint_range(gpu, encoder, view, size, &mut frame, range);
         self.frame = Some(frame);
     }
 
-    /// Records the rest of the frame, the views, into `encoder`, over `view`, then lets
-    /// the frame go.
+    /// Records the bubbles of the frame into `encoder`, over `view`.
+    pub fn paint_bubbles(
+        &mut self,
+        gpu: &Gpu,
+        encoder: &mut wgpu::CommandEncoder,
+        view: &wgpu::TextureView,
+        size: (u32, u32),
+    ) {
+        let Some(mut frame) = self.frame.take() else {
+            return;
+        };
+        let range = frame.chrome..frame.bubbles;
+        self.paint_range(gpu, encoder, view, size, &mut frame, range);
+        self.frame = Some(frame);
+    }
+
+    /// Records the rest of the frame, the views and what is over them, into `encoder`,
+    /// over `view`, then lets the frame go.
     pub fn paint(
         &mut self,
         gpu: &Gpu,
@@ -342,17 +376,32 @@ impl EguiLayer {
         let Some(mut frame) = self.frame.take() else {
             return;
         };
-        if frame.primitives.len() > frame.base {
-            let screen = frame.screen(size);
-            self.upload(gpu, encoder, &mut frame, &screen);
-            // Painted already: an empty clip skips them, their buffers still counted.
-            for primitive in &mut frame.primitives[..frame.base] {
-                primitive.clip_rect = egui::Rect::NOTHING;
-            }
-            self.render(encoder, view, &frame.primitives, &screen);
-        }
+        let range = frame.bubbles..frame.primitives.len();
+        self.paint_range(gpu, encoder, view, size, &mut frame, range);
         // Freed once recorded: the textures are only released after the submit.
         self.free(frame.free);
+    }
+
+    /// Records the `range` of the primitives of `frame`, the ranges painted in order.
+    fn paint_range(
+        &mut self,
+        gpu: &Gpu,
+        encoder: &mut wgpu::CommandEncoder,
+        view: &wgpu::TextureView,
+        size: (u32, u32),
+        frame: &mut Prepared,
+        range: std::ops::Range<usize>,
+    ) {
+        if range.is_empty() {
+            return;
+        }
+        let screen = frame.screen(size);
+        self.upload(gpu, encoder, frame, &screen);
+        // Painted already: an empty clip skips them, their buffers still counted.
+        for primitive in &mut frame.primitives[..range.start] {
+            primitive.clip_rect = egui::Rect::NOTHING;
+        }
+        self.render(encoder, view, &frame.primitives[..range.end], &screen);
     }
 
     /// Puts the vertices of `frame` on the GPU, once.

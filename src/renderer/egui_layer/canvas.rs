@@ -1,17 +1,20 @@
 //! Shapes of the parts of the interface egui only paints (the tab bar, the pane title
-//! bars, the search bars, the tmux cards), from layouts in physical pixels. They are
-//! given back rather than added to egui's layers, so the layer can paint them under the
-//! rest of the interface.
+//! bars, the search bars, the tmux cards, the banners and the bubbles), from layouts in
+//! physical pixels. They are given back rather than added to egui's layers, so the layer
+//! can paint them under or over the rest of the interface.
 
 use alacritty_terminal::vte::ansi::Rgb;
 use egui::emath::TSTransform;
-use egui::epaint::ClippedShape;
+use egui::epaint::{ClippedShape, Shadow};
 use egui::text::{LayoutJob, TextFormat, TextWrapping};
 use egui::{Color32, Context, CornerRadius, FontId, Pos2, Rect, Shape, pos2, vec2};
 
 use crate::renderer::chrome::badge::Pill;
 use crate::terminal::layout::Rect as LayoutRect;
 use crate::terminal::progress::{self, PROGRESS_TRACK_OPACITY, ProgressBar, ProgressColors};
+
+/// Opacity of the shadow of a floating card.
+const SHADOW_ALPHA: u8 = 60;
 
 pub(super) fn color(rgb: Rgb) -> Color32 {
     Color32::from_rgb(rgb.r, rgb.g, rgb.b)
@@ -81,6 +84,21 @@ impl<'a> Canvas<'a> {
         let radius = CornerRadius::same((radius / self.scale).round() as u8);
         let rect = self.rect(rect);
         self.push(Shape::rect_filled(rect, radius, color));
+    }
+
+    /// The soft shadow of a card with corners of `radius` pixels, `drop` pixels below
+    /// it and `blur` pixels wide.
+    pub(super) fn shadow(&mut self, rect: LayoutRect, radius: f32, drop: f32, blur: f32) {
+        let points = |pixels: f32| (pixels / self.scale).round();
+        let shadow = Shadow {
+            offset: [0, points(drop) as i8],
+            blur: points(blur) as u8,
+            spread: 0,
+            color: Color32::from_black_alpha(SHADOW_ALPHA),
+        };
+        let radius = CornerRadius::same(points(radius) as u8);
+        let rect = self.rect(rect);
+        self.push(shadow.as_shape(rect, radius));
     }
 
     /// The four sides of a `thickness` pixels border inside `r`.

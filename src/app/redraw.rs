@@ -155,16 +155,9 @@ impl Session {
     /// Body of [`Self::redraw`].
     fn draw(&mut self, event_loop: &ActiveEventLoop) {
         let boxes = self.collect_boxes();
-        let banners = self.frame_banners();
         let layout = self.shown_layout();
         let now = Instant::now();
-        // The settings tab has no pane to carry the banners, which keep their strip.
-        let lone_banners = if self.settings_shown() {
-            banners.clone()
-        } else {
-            Vec::new()
-        };
-        let composing = self.capture_panes(&layout, banners, now);
+        let composing = self.capture_panes(&layout, now);
         self.set_effects(composing.as_ref(), now);
         let bars = self.frame_bars(&layout);
         let mut assistant = self.assistant_data();
@@ -192,8 +185,7 @@ impl Session {
             return;
         }
         let tab_bar = self.frame_tab_bar();
-        let mut ui = self.interface_layer(&layout, &boxes, &bars, &tab_bar, now);
-        ui.banners = lone_banners;
+        let ui = self.interface_layer(&layout, &tab_bar, now);
         let areas = self.egui_areas();
         let scale = self.window.scale_factor() as f32;
         let lang = self.lang;
@@ -205,6 +197,8 @@ impl Session {
         let tmux_hovered = self.hovered_tmux_button();
         let error = self.progress_colors().error;
         let search_preedit = self.search_preedit();
+        let modal = self.modal_open();
+        let metrics = self.ui_metrics(UiFont::Chrome);
         let mut layer = self.egui.as_mut();
         let asked = layer
             .as_deref_mut()
@@ -227,6 +221,9 @@ impl Session {
                     line_height,
                     title_line_height,
                     views,
+                    boxes: &boxes,
+                    metrics,
+                    modal,
                 };
                 widgets::show_widgets(
                     layer,

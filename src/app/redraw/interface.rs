@@ -7,22 +7,21 @@ use crate::renderer::chrome::search_bar::SearchBarLayout;
 use crate::renderer::chrome::tab_bar::TabBarLayout;
 use crate::renderer::chrome::tmux_card::TmuxCardLayout;
 use crate::renderer::scene::gpu_color;
-use crate::renderer::{UiFont, UiLayer, chrome};
+use crate::renderer::{UiLayer, chrome};
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::workspace::drop;
 use crate::workspace::tree::Layout;
 
 use super::super::{Drag, Session};
-use super::collect::Boxes;
 
 /// What the panes and the hint mode add to the interface.
 pub(super) struct Bars {
     pub(super) panes: Vec<PaneBarLayout>,
     pub(super) search: Vec<SearchBarLayout>,
     pub(super) tmux_cards: Vec<TmuxCardLayout>,
-    tab_bar_rect: Rect,
-    hint_help: Option<(Vec<String>, f32)>,
+    pub(super) tab_bar_rect: Rect,
+    pub(super) hint_help: Option<(Vec<String>, f32)>,
 }
 
 impl Session {
@@ -60,8 +59,6 @@ impl Session {
     pub(super) fn interface_layer(
         &self,
         layout: &Layout,
-        boxes: &Boxes,
-        bars: &Bars,
         bar: &TabBarLayout,
         now: Instant,
     ) -> UiLayer {
@@ -79,7 +76,6 @@ impl Session {
         let mut ui = UiLayer::default();
         chrome::scene::panes(layout, active, colors, srgb, &mut ui);
         ui.background = Some(gpu_color(self.palette.background, srgb));
-        self.draw_hint_help(bars, &mut ui);
         if let Some(honeycomb) = &self.honeycomb {
             let color = gpu_color(self.palette.cursor, srgb);
             let scale = self.window.scale_factor() as f32;
@@ -88,46 +84,7 @@ impl Session {
         if let Some(highlight) = highlight {
             chrome::scene::drop_highlight(highlight, colors, srgb, &mut ui);
         }
-        self.draw_bubbles(boxes, bars.hint_help.is_some(), &mut ui);
         ui
-    }
-
-    /// The help of the hint mode.
-    fn draw_hint_help(&self, bars: &Bars, ui: &mut UiLayer) {
-        let colors = &self.palette.ui;
-        let srgb = self.renderer.is_srgb();
-        if let Some((lines, fade)) = &bars.hint_help {
-            chrome::scene::hint_bar(
-                bars.tab_bar_rect,
-                lines,
-                *fade,
-                self.ui_metrics(UiFont::Chrome),
-                colors,
-                srgb,
-                ui,
-            );
-        }
-    }
-
-    /// The hints of the keys, the tip, the toast and the tooltip, over the rest.
-    fn draw_bubbles(&self, boxes: &Boxes, hint_mode: bool, ui: &mut UiLayer) {
-        let colors = &self.palette.ui;
-        let srgb = self.renderer.is_srgb();
-        if let Some(hints) = &boxes.key_hints {
-            chrome::scene::key_hints(hints, colors, srgb, ui);
-        }
-        if let Some(tip) = &boxes.tip {
-            let mut card = UiLayer::default();
-            chrome::scene::tip(tip, colors, srgb, &mut card);
-            // In the hint mode the bubble goes on the top layer, over the labels.
-            add_card(ui, card, hint_mode);
-        }
-        if let Some(toast) = &boxes.toast {
-            chrome::scene::toast(toast, colors, srgb, ui);
-        }
-        if let Some(tooltip) = &boxes.tooltip {
-            chrome::scene::tooltip(tooltip, colors, srgb, ui);
-        }
     }
 }
 
@@ -157,17 +114,6 @@ fn close_hovered(pane_bars: &mut [PaneBarLayout], id: PaneId) {
     if let Some(pane_bar) = pane_bars.iter_mut().find(|bar| bar.pane == id) {
         pane_bar.close_hovered = true;
     }
-}
-
-/// Adds the shapes of `card` to the interface, on its top layer when `on_top`.
-fn add_card(ui: &mut UiLayer, mut card: UiLayer, on_top: bool) {
-    let (rects, texts) = if on_top {
-        (&mut ui.overlay_rects, &mut ui.overlay_texts)
-    } else {
-        (&mut ui.rects, &mut ui.texts)
-    };
-    rects.append(&mut card.rects);
-    texts.append(&mut card.texts);
 }
 
 #[cfg(test)]

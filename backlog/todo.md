@@ -231,7 +231,7 @@ _tâches créées, voir [technical.md](features/translations-workflow/technical.
 
 ## Interface cohérente et palette plus lisible ·  [overview](features/ui-consistency/overview.md)
 
-_tâches créées, voir [technical.md](features/ui-consistency/technical.md)_ — 8/14 tasks done
+_tâches créées, voir [technical.md](features/ui-consistency/technical.md)_ — 9/14 tasks done
 
 | Done | Issue                                                       | Title                                                   | Blocked by             |
 |------|-------------------------------------------------------------|---------------------------------------------------------|------------------------|
@@ -243,7 +243,7 @@ _tâches créées, voir [technical.md](features/ui-consistency/technical.md)_ �
 | [x]  | [#700](https://github.com/marmotz/graphene-term/issues/700) | Draw the context menus in egui                          | #695                   |
 | [x]  | [#701](https://github.com/marmotz/graphene-term/issues/701) | Permanent egui layer and tab bar in egui                | #697, #698, #699, #700 |
 | [x]  | [#702](https://github.com/marmotz/graphene-term/issues/702) | Draw pane title bars, search bar and tmux cards in egui | #701                   |
-| [ ]  | [#703](https://github.com/marmotz/graphene-term/issues/703) | Draw banners, bubbles and key hints in egui             | #701                   |
+| [x]  | [#703](https://github.com/marmotz/graphene-term/issues/703) | Draw banners, bubbles and key hints in egui             | #701                   |
 | [ ]  | [#704](https://github.com/marmotz/graphene-term/issues/704) | Share the naming row and text field of the settings     | —                      |
 | [ ]  | [#705](https://github.com/marmotz/graphene-term/issues/705) | Split the assistant provider form of the settings       | —                      |
 | [ ]  | [#712](https://github.com/marmotz/graphene-term/issues/712) | Stack toasts with information and error levels          | #703                   |

@@ -1,4 +1,6 @@
-use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Rect, Sense, Shape, pos2, vec2};
+use egui::{
+    Color32, Event, Modifiers, PointerButton, Pos2, RawInput, Rect, Sense, Shape, pos2, vec2,
+};
 
 use super::*;
 
@@ -101,4 +103,47 @@ fn a_click_beside_the_box_is_reported_and_one_inside_is_not() {
     let (content, ..) = settle(&ctx, Placement::Top);
     assert!(!click(&ctx, content.center()));
     assert!(click(&ctx, pos2(20.0, 500.0)));
+}
+
+#[test]
+fn what_goes_beneath_a_box_is_painted_over_its_dimming_and_under_it() {
+    let ctx = egui::Context::default();
+    let marker = Color32::from_rgb(1, 2, 3);
+    let mut shapes = Vec::new();
+    for _ in 0..3 {
+        let mut output = ctx.run_ui(input(Vec::new()), |ui| {
+            ModalBox {
+                id: "test",
+                width: 400.0,
+                padding: 10,
+                placement: Placement::Center,
+            }
+            .show(ui.ctx(), |ui| {
+                ui.allocate_exact_size(vec2(ui.available_width(), 50.0), Sense::hover());
+            });
+            let square = Rect::from_min_size(Pos2::ZERO, vec2(5.0, 5.0));
+            ui.ctx()
+                .layer_painter(beneath())
+                .rect_filled(square, 0.0, marker);
+        });
+        output.textures_delta.clear();
+        shapes = output
+            .shapes
+            .into_iter()
+            .map(|clipped| clipped.shape)
+            .collect();
+    }
+    let filled = |color| {
+        shapes
+            .iter()
+            .position(|shape| matches!(shape, Shape::Rect(rect) if rect.fill == color))
+            .unwrap()
+    };
+    // The frame of the box and its shadow are one group of shapes.
+    let frame = shapes
+        .iter()
+        .position(|shape| matches!(shape, Shape::Vec(_)))
+        .unwrap();
+    assert!(filled(Color32::from_black_alpha(DIM_ALPHA)) < filled(marker));
+    assert!(filled(marker) < frame, "{shapes:?}");
 }

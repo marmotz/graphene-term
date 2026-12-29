@@ -5,6 +5,7 @@ use winit::event_loop::ActiveEventLoop;
 
 use crate::config::NotPrivateDir;
 use crate::platform::opener;
+use crate::renderer::UiFont;
 use crate::renderer::banner::{
     Banner, BannerHit, BannerLayout, ConfigAction, RestartBanner, Shown, SshUnsupported,
     UpdateBanner, UpdateEffect,
@@ -108,10 +109,14 @@ impl Session {
     }
 
     /// Places `shown` in pixels, stacked from the top of the window.
-    pub(super) fn banner_layouts(&self, shown: &[Shown]) -> Vec<BannerLayout> {
+    pub(super) fn banner_layouts(&mut self, shown: &[Shown]) -> Vec<BannerLayout> {
         let width = self.window.inner_size().width as f32;
         let banners: Vec<_> = shown.iter().map(|shown| shown.banner().clone()).collect();
-        BannerLayout::stack(&banners, self.renderer.cell_size(), width)
+        let cell = self.renderer.cell_size();
+        let renderer = &mut self.renderer;
+        BannerLayout::stack(&banners, cell, width, |text| {
+            renderer.ui_text_width(UiFont::Chrome, text)
+        })
     }
 
     /// Handles a left press on a banner, before any selection. Returns whether a banner

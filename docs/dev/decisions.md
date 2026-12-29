@@ -1104,7 +1104,11 @@ keeps its pointer, and `TabBarLayout` stays the single model of its geometry (te
 size, hit tests, drags). Its shapes are tessellated apart from the views and painted
 first, under the interface still drawn by our renderer. The pane title bars, the search
 bars and the tmux cards follow the same way (painted from their layouts, under that
-interface), so the active pane border, bubbles and drop highlight stay over them. The fonts come from the database
+interface), so the active pane border and drop highlight stay over them. The banners, the
+bubbles and the help of the hint mode are painted last by egui as well, so the renderer
+draws no text of the interface any more. They stay readable over a modal box, between its
+dimming and itself: painted over the whole box, a banner or a toast could hide its field.
+The fonts come from the database
 the glyphs already scanned: a second scan cost about 30 ms of startup. Budget of egui: at
 most 10 MB more at rest, 10 ms more on the first frame and no extra redraw at rest.
 Measured with the permanent layer and the tab bar (release, Linux X11, medians of 16

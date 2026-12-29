@@ -14,12 +14,14 @@ use crate::input::keybindings::Keybindings;
 use crate::renderer::Gpu;
 use crate::renderer::chrome::command_palette::Outcome;
 use crate::renderer::chrome::name_box::NameOutcome;
-use crate::renderer::chrome::tab_bar::TabBarLayout;
+use crate::renderer::chrome::tab_bar::{TabBarLayout, UiMetrics};
 use crate::renderer::chrome::tmux_card::TmuxButton;
+use crate::renderer::egui_layer::bubbles::Bubble;
 use crate::renderer::egui_layer::command_palette::PaletteClick;
 use crate::renderer::egui_layer::dialog_box::DialogClick;
 use crate::renderer::egui_layer::{
-    EguiLayer, pane_bar, rect_in_points, search_bar, tab_bar, tmux_card,
+    EguiLayer, Painted, banner, bubbles, modal, pane_bar, rect_in_points, search_bar, tab_bar,
+    tmux_card,
 };
 use crate::settings::{HelpRequest, SettingsTab};
 use crate::snippets::fill::FillOutcome;
@@ -34,6 +36,7 @@ use winit::event_loop::ActiveEventLoop;
 
 use super::super::egui::egui_area;
 use super::super::{Overlay, Session};
+use super::collect::Boxes;
 use super::interface::Bars;
 use super::overlay_view::{self, NameAsked, OverlayAsked, PaletteAsked, SnippetAsked};
 
@@ -292,6 +295,65 @@ pub(super) struct ChromeView<'a> {
     pub(super) title_line_height: f32,
     /// Whether another egui view is shown.
     pub(super) views: bool,
+    pub(super) boxes: &'a Boxes,
+    /// Metrics of the interface font.
+    pub(super) metrics: UiMetrics,
+    /// Whether a modal box is open, which the bubbles stay readable over.
+    pub(super) modal: bool,
+}
+
+/// The bubbles of `boxes` under the views, then those over them, both bottom to top. In
+/// the hint mode the tip goes over the views with the help of the mode.
+fn bubble_order(boxes: &Boxes, hint_mode: bool) -> (Vec<Bubble<'_>>, Vec<Bubble<'_>>) {
+    let tip = boxes.tip.as_ref().map(Bubble::Tip);
+    let (low_tip, high_tip) = if hint_mode { (None, tip) } else { (tip, None) };
+    let under = [
+        boxes.key_hints.as_ref().map(Bubble::KeyHints),
+        low_tip,
+        boxes.toast.as_ref().map(Bubble::Toast),
+    ];
+    let over = [high_tip, boxes.tooltip.as_ref().map(Bubble::Tooltip)];
+    (
+        under.into_iter().flatten().collect(),
+        over.into_iter().flatten().collect(),
+    )
+}
+
+/// The shapes of the bubbles and banners of `chrome`, then those going over the views:
+/// the help of the hint mode, its tip and the tooltip.
+fn bubble_shapes(
+    ctx: &egui::Context,
+    chrome: &ChromeView<'_>,
+    colors: &UiColors,
+    scale: f32,
+) -> (Vec<ClippedShape>, Vec<ClippedShape>) {
+    let lines = tmux_card::CardLines {
+        chrome: chrome.line_height,
+        title: chrome.title_line_height,
+    };
+    let hint_help = chrome.bars.hint_help.as_ref();
+    let (under, over) = bubble_order(chrome.boxes, hint_help.is_some());
+    let mut shapes = bubbles::bubbles(ctx, &under, colors, lines, scale);
+    shapes.extend(banner::banners(
+        ctx,
+        &chrome.boxes.banners,
+        chrome.line_height,
+        scale,
+    ));
+    let mut top = Vec::new();
+    if let Some((text, fade)) = hint_help {
+        top = banner::hint_help(
+            ctx,
+            chrome.bars.tab_bar_rect,
+            text,
+            *fade,
+            chrome.metrics,
+            colors,
+            scale,
+        );
+    }
+    top.extend(bubbles::bubbles(ctx, &over, colors, lines, scale));
+    (shapes, top)
 }
 
 /// The shapes of `chrome`: the tab bar, the pane title bars, the tmux cards then the
@@ -377,7 +439,13 @@ pub(super) fn show_widgets(
     let base = |ctx: &egui::Context| {
         let (shapes, ime_area) = chrome_shapes(ctx, &chrome, colors, scale);
         search_ime_area = ime_area;
-        shapes
+        let (bubbles, top) = bubble_shapes(ctx, &chrome, colors, scale);
+        Painted {
+            chrome: shapes,
+            // Over a box, they go between its dimming and itself: see below.
+            bubbles: if chrome.modal { Vec::new() } else { bubbles },
+            top,
+        }
     };
     asked.links = layer.prepare(gpu, areas.area, chrome.views, base, |ui| {
         if let Some(settings) = settings.as_mut()
@@ -418,6 +486,12 @@ pub(super) fn show_widgets(
             asked.overlay = asked.overlay.take().or(frame.asked);
             asked.ime_area = frame.ime_area;
         }
+        if chrome.modal {
+            let (bubbles, _) = bubble_shapes(ui.ctx(), &chrome, colors, scale);
+            ui.ctx()
+                .layer_painter(modal::beneath())
+                .extend(bubbles.into_iter().map(|clipped| clipped.shape));
+        }
     });
     // A box over the window has the input method.
     asked.ime_area = asked.ime_area.or(search_ime_area);
@@ -427,3 +501,6 @@ pub(super) fn show_widgets(
     }
     asked
 }
+
+#[cfg(test)]
+mod tests;

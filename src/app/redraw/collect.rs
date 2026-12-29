@@ -1,16 +1,17 @@
 //! First step of a frame: the state brought up to date and the boxes laid out over the
 //! window.
 
+use crate::renderer::banner::PaintedBanner;
 use crate::renderer::chrome::key_hints::KeyHintsLayout;
 use crate::renderer::chrome::tip::TipLayout;
 use crate::renderer::chrome::toast::ToastLayout;
 use crate::renderer::chrome::tooltip::TooltipLayout;
-use crate::renderer::frame::FrameBanner;
 
 use super::super::Session;
 
 /// The boxes drawn over the window in this frame.
 pub(super) struct Boxes {
+    pub(super) banners: Vec<PaintedBanner>,
     pub(super) tooltip: Option<TooltipLayout>,
     pub(super) key_hints: Option<KeyHintsLayout>,
     pub(super) tip: Option<TipLayout>,
@@ -40,7 +41,9 @@ impl Session {
             None
         };
         let toast = self.toast_layout(tip.as_ref(), key_hints.as_ref());
+        let banners = self.painted_banners();
         Boxes {
+            banners,
             tooltip,
             key_hints,
             tip,
@@ -49,14 +52,15 @@ impl Session {
     }
 
     /// The banners shown, laid out, with their colors.
-    pub(super) fn frame_banners(&mut self) -> Vec<FrameBanner> {
+    fn painted_banners(&mut self) -> Vec<PaintedBanner> {
         let shown = self.shown_banners();
+        let layouts = self.banner_layouts(&shown);
         shown
             .iter()
-            .zip(self.banner_layouts(&shown))
+            .zip(layouts)
             .map(|(shown, layout)| {
                 let (background, text) = shown.banner().tone.colors(&self.palette.ui);
-                FrameBanner {
+                PaintedBanner {
                     layout,
                     background,
                     text,

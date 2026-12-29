@@ -159,8 +159,8 @@ Part of the [architecture](../architecture.md).
   shown, and `Renderer::render_with` paints the egui frame (`EguiLayer::prepare`, which
   draws the tab bar and runs `SettingsTab::show` in the content area) in two parts, each
   in a pass of its own, on the GPU surface as on the X11 offscreen target: the tab bar
-  after the panes and under the rest of the interface (`EguiLayer::paint_base`), the
-  views after the interface and the banner, before the overlay (`EguiLayer::paint`).
+  after the panes and under the rest of the interface (`EguiLayer::paint_chrome`), the
+  views after the interface and the bubbles (`EguiLayer::paint_bubbles`, `EguiLayer::paint`).
   egui lays it out
   in the content area (`RawInput::screen_rect`); `egui_wgpu::Renderer` draws in the
   renderer's format and picks its shader for an sRGB one. It is drawn on demand: when
@@ -474,7 +474,7 @@ Part of the [architecture](../architecture.md).
   the welcome page or a hidden window is in the way; it reads `tips_seen` from
   `help.json` then (another process may have shown it) and writes it back merged. The
   bubble (`TipLayout`) is laid out at each redraw in `geometry().area`, so it follows the
-  help panel, and drawn in the overlay layer (`chrome::scene::tip`) unless an overlay or
+  help panel, and painted by egui (`egui_layer::bubbles`) unless an overlay or
   the settings tab is shown; the last one drawn (`Session.tip_drawn`) answers the mouse:
   hover state, a press on × or **Learn more** (`Session::tip_press`), the card taking
   every other press.

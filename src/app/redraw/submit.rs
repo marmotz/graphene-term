@@ -20,7 +20,8 @@ pub(super) fn submit(
                      encoder: &mut wgpu::CommandEncoder,
                      view: &wgpu::TextureView,
                      size: (u32, u32)| match stage {
-        ContentStage::Chrome => layer.paint_base(gpu, encoder, view, size),
+        ContentStage::Chrome => layer.paint_chrome(gpu, encoder, view, size),
+        ContentStage::Bubbles => layer.paint_bubbles(gpu, encoder, view, size),
         ContentStage::Views => layer.paint(gpu, encoder, view, size),
     };
     renderer.render_with(panes, ui, Some(&mut paint))

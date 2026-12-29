@@ -1,9 +1,18 @@
 //! The modal box shared by the egui views: the window dimmed behind it, a framed box of
 //! a given width, centered or near the top, and the clicks beside it reported.
 
-use egui::{Align2, Context, Frame, Id, Modal, Ui, vec2};
+use egui::{Align2, Color32, Context, Frame, Id, LayerId, Modal, Order, Ui, vec2};
 
 use crate::renderer::chrome::command_palette::{MARGIN, TOP};
+
+/// Opacity of the black dimming the window behind a box.
+const DIM_ALPHA: u8 = 100;
+
+/// The layer under a box and over the rest of the window: the dimming, then what is
+/// added to it, which stays readable.
+pub fn beneath() -> LayerId {
+    LayerId::new(Order::Middle, Id::unique("beneath modal"))
+}
 
 /// Where the box sits in the window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,10 +58,17 @@ impl ModalBox {
             ),
         };
         let frame = Frame::popup(&ctx.global_style()).inner_margin(self.padding);
-        let response = Modal::new(id).area(area).frame(frame).show(ctx, |ui| {
-            ui.set_width((width - 2.0 * f32::from(self.padding)).max(0.0));
-            content(ui)
-        });
+        // The dimming is painted apart, so the bubbles can go between it and the box.
+        ctx.layer_painter(beneath())
+            .rect_filled(window, 0.0, Color32::from_black_alpha(DIM_ALPHA));
+        let response = Modal::new(id)
+            .area(area)
+            .frame(frame)
+            .backdrop_color(Color32::TRANSPARENT)
+            .show(ctx, |ui| {
+                ui.set_width((width - 2.0 * f32::from(self.padding)).max(0.0));
+                content(ui)
+            });
         let closed = response.should_close();
         Outcome {
             inner: response.inner,

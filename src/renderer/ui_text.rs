@@ -1,34 +1,7 @@
-//! Interface text (tab titles, palette rows, dialog text): lines of an interface font
-//! placed at pixel positions, truncated with `…` to a maximum width.
-//!
-//! Lines are shaped once per text and width, then turned into glyph instances drawn by
-//! the cell pipeline from the shared atlas.
-
-use std::collections::HashMap;
-
-use super::glyphs::{GlyphKey, Glyphs, UiFont, UiLine};
-use super::scene::GlyphInstance;
+//! Texts of the interface cut to the width they have.
 
 /// Marks a truncated text.
 pub const ELLIPSIS: char = '…';
-
-/// Shaped lines kept before the cache is dropped, so changing texts do not pile up.
-const CACHE_CAPACITY: usize = 512;
-
-/// One line of interface text to draw.
-#[derive(Debug, Clone, PartialEq)]
-pub struct UiTextItem {
-    pub text: String,
-    /// Top-left corner of the line box, in pixels.
-    pub x: f32,
-    pub y: f32,
-    /// GPU color (see [`super::scene::gpu_color`]).
-    pub color: [f32; 4],
-    /// Width the text is truncated to, in pixels.
-    pub max_width: f32,
-    /// Font the text is shaped with.
-    pub font: UiFont,
-}
 
 /// `text`, or its longest prefix followed by [`ELLIPSIS`] that `measure` finds no wider
 /// than `max_width` (the ellipsis alone when no prefix fits, nothing when even the
@@ -58,53 +31,6 @@ pub fn truncate(text: &str, max_width: f32, mut measure: impl FnMut(&str) -> f32
         }
     }
     with_ellipsis(fits)
-}
-
-/// Cache of the shaped interface lines.
-#[derive(Default)]
-pub struct UiText {
-    /// Lines by font, text and maximum width (bits of the `f32`).
-    lines: HashMap<(UiFont, String, u32), UiLine>,
-    /// Scale factor of the interface fonts the cached lines were shaped with.
-    scale: f32,
-}
-
-impl UiText {
-    /// The line of `text` truncated to `max_width`, shaped with the interface font `font`.
-    fn line(&mut self, glyphs: &mut Glyphs, font: UiFont, text: &str, max_width: f32) -> &UiLine {
-        if self.scale != glyphs.ui_scale() || self.lines.len() >= CACHE_CAPACITY {
-            self.lines.clear();
-            self.scale = glyphs.ui_scale();
-        }
-        self.lines
-            .entry((font, text.to_owned(), max_width.to_bits()))
-            .or_insert_with(|| {
-                let shown = truncate(text, max_width, |t| glyphs.shape_ui(font, t).width);
-                glyphs.shape_ui(font, &shown)
-            })
-    }
-
-    /// Glyph instances of `items`, appended to `out`; spaces draw nothing.
-    pub fn glyphs(
-        &mut self,
-        glyphs: &mut Glyphs,
-        items: &[UiTextItem],
-        out: &mut Vec<GlyphInstance>,
-    ) {
-        for item in items {
-            let line = self.line(glyphs, item.font, &item.text, item.max_width);
-            out.extend(
-                line.glyphs
-                    .iter()
-                    .filter(|&&(_, c)| !c.is_whitespace())
-                    .map(|&(x, c)| GlyphInstance {
-                        origin: [item.x + x, item.y],
-                        key: GlyphKey::ui(item.font, c),
-                        color: item.color,
-                    }),
-            );
-        }
-    }
 }
 
 #[cfg(test)]

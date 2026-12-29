@@ -2,7 +2,8 @@
 //! panes are laid out below it (see [`below_banner`]).
 //!
 //! The banner content is plain data; [`BannerLayout`] places it in pixels so both the
-//! renderer and the mouse handling use the same geometry.
+//! drawing ([`crate::renderer::egui_layer::banner`]) and the mouse handling use the same
+//! geometry.
 
 use semver::Version;
 
@@ -508,30 +509,40 @@ pub struct BannerLayout {
     pub texts: Vec<PlacedText>,
     /// Click target of each action, in [`Banner::actions`] order.
     pub actions: Vec<PixelRect>,
-    /// Width of a character of the texts: the width of the cell it was laid out with.
-    pub advance: f32,
+}
+
+/// A banner placed in the window, with the colors of its tone.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PaintedBanner {
+    pub layout: BannerLayout,
+    pub background: Rgb,
+    pub text: Rgb,
 }
 
 impl BannerLayout {
-    /// Places `banner` at the top of a window `width` pixels wide. The text uses the grid
-    /// font, so a character is one cell wide. A message too long for the window is cut, so
-    /// that the actions stay in it.
-    pub fn new(banner: &Banner, cell: CellSize, width: f32) -> Self {
+    /// Places `banner` at the top of a window `width` pixels wide, its texts measured by
+    /// `measure`. The strip and its spacing follow the grid `cell`. A message too long
+    /// for the window is cut, so that the actions stay in it.
+    pub fn new(
+        banner: &Banner,
+        cell: CellSize,
+        width: f32,
+        mut measure: impl FnMut(&str) -> f32,
+    ) -> Self {
         let margin = Self::margin(cell);
         let height = Self::height(cell);
         let gap = 2.0 * cell.width;
-        let text_width = |text: &str| text.chars().count() as f32 * cell.width;
 
         let mut x = 2.0 * cell.width;
         let actions_width: f32 = banner
             .actions
             .iter()
-            .map(|label| gap + text_width(label))
+            .map(|label| gap + measure(label))
             .sum();
         // Half a gap on the right: the target of the last action ends with the window.
         let max_width = width - x - actions_width - gap / 2.0;
-        let message = renderer::truncate(&banner.text, max_width, text_width);
-        x += text_width(&message);
+        let message = renderer::truncate(&banner.text, max_width, &mut measure);
+        x += measure(&message);
         let mut texts = vec![PlacedText {
             x: 2.0 * cell.width,
             y: margin,
@@ -540,6 +551,7 @@ impl BannerLayout {
         let mut actions = Vec::with_capacity(banner.actions.len());
         for label in &banner.actions {
             x += gap;
+            let label_width = measure(label);
             texts.push(PlacedText {
                 x,
                 y: margin,
@@ -549,10 +561,10 @@ impl BannerLayout {
             actions.push(PixelRect {
                 x: x - gap / 2.0,
                 y: 0.0,
-                width: text_width(label) + gap,
+                width: label_width + gap,
                 height,
             });
-            x += text_width(label);
+            x += label_width;
         }
 
         Self {
@@ -564,7 +576,6 @@ impl BannerLayout {
             },
             texts,
             actions,
-            advance: cell.width,
         }
     }
 
@@ -592,12 +603,18 @@ impl BannerLayout {
     }
 
     /// The `banners` stacked from the top of a window `width` pixels wide, in order.
-    pub fn stack(banners: &[Banner], cell: CellSize, width: f32) -> Vec<Self> {
+    pub fn stack(
+        banners: &[Banner],
+        cell: CellSize,
+        width: f32,
+        mut measure: impl FnMut(&str) -> f32,
+    ) -> Vec<Self> {
         banners
             .iter()
             .enumerate()
             .map(|(index, banner)| {
-                Self::new(banner, cell, width).shifted(index as f32 * Self::height(cell))
+                Self::new(banner, cell, width, &mut measure)
+                    .shifted(index as f32 * Self::height(cell))
             })
             .collect()
     }

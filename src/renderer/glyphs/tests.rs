@@ -204,11 +204,6 @@ fn shaped_runs_are_cached_per_size() {
 }
 
 #[test]
-fn interface_keys_ignore_the_grid_size() {
-    assert_eq!(GlyphKey::ui(UiFont::Chrome, 'a').font, GridFont::UI);
-}
-
-#[test]
 fn a_family_is_registered_once_and_none_is_the_configured_one() {
     let mut glyphs = test_font();
     assert_eq!(glyphs.family_id(None), FamilyId::CONFIGURED);
@@ -336,14 +331,6 @@ fn opentype_feature_changes_the_grid_glyph() {
 }
 
 #[test]
-fn opentype_features_are_not_applied_to_the_interface_font() {
-    let mut plain = Glyphs::with_test_font(&FontOptions::default(), FONT_SIZE);
-    let mut zero = Glyphs::with_test_font(&with_features(&[b"zero"]), FONT_SIZE);
-    let mono = GlyphKey::ui(UiFont::Mono, '0');
-    assert_eq!(pixels(&mut plain, mono), pixels(&mut zero, mono));
-}
-
-#[test]
 fn features_change_reloads_the_font_and_clears_the_cache() {
     let mut glyphs = Glyphs::with_test_font(&FontOptions::default(), FONT_SIZE);
     let dotted = pixels(&mut glyphs, key('0'));
@@ -425,12 +412,8 @@ fn palette_font_is_larger_than_the_chrome_font() {
         PALETTE_FONT_SIZE * 2.0
     );
     assert!(glyphs.ui_line_height(UiFont::Palette) > glyphs.ui_line_height(UiFont::Chrome));
-    let chrome = glyphs.get(GlyphKey::ui(UiFont::Chrome, 'M')).unwrap();
-    let palette = glyphs.get(GlyphKey::ui(UiFont::Palette, 'M')).unwrap();
-    assert!(palette.region.height > chrome.region.height);
     assert!(
-        glyphs.shape_ui(UiFont::Palette, "abc").width
-            > glyphs.shape_ui(UiFont::Chrome, "abc").width
+        glyphs.ui_text_width(UiFont::Palette, "abc") > glyphs.ui_text_width(UiFont::Chrome, "abc")
     );
 }
 
@@ -438,49 +421,9 @@ fn palette_font_is_larger_than_the_chrome_font() {
 fn mono_font_has_the_palette_size_and_a_fixed_advance() {
     let mut glyphs = Glyphs::new(&FontOptions::default(), FONT_SIZE);
     assert_eq!(glyphs.ui_font_size(UiFont::Mono), PALETTE_FONT_SIZE);
-    let narrow = glyphs.shape_ui(UiFont::Mono, "iiii").width;
-    let wide = glyphs.shape_ui(UiFont::Mono, "MMMM").width;
+    let narrow = glyphs.ui_text_width(UiFont::Mono, "iiii");
+    let wide = glyphs.ui_text_width(UiFont::Mono, "MMMM");
     assert!((narrow - wide).abs() < 0.5, "{narrow} != {wide}");
-    let mono = glyphs.get(GlyphKey::ui(UiFont::Mono, 'M')).unwrap();
-    let palette = glyphs.get(GlyphKey::ui(UiFont::Palette, 'M')).unwrap();
-    assert_ne!(mono.region, palette.region);
-}
-
-#[test]
-fn ui_glyphs_are_distinct_from_grid_glyphs() {
-    let mut glyphs = Glyphs::new(&FontOptions::default(), 30.0);
-    let grid = glyphs
-        .get(GlyphKey::grid('a', glyphs.font_size(), false, false))
-        .unwrap();
-    let ui = glyphs.get(GlyphKey::ui(UiFont::Chrome, 'a')).unwrap();
-    assert_ne!(grid.region, ui.region);
-    // The interface font is smaller than this grid font.
-    assert!(ui.region.height < grid.region.height);
-    assert_eq!(glyphs.take_uploads().len(), 2);
-}
-
-#[test]
-fn shaped_ui_line_places_each_character() {
-    let mut glyphs = Glyphs::new(&FontOptions::default(), FONT_SIZE);
-    let line = glyphs.shape_ui(UiFont::Chrome, "ab c");
-    let chars: Vec<char> = line.glyphs.iter().map(|&(_, c)| c).collect();
-    assert_eq!(chars, ['a', 'b', ' ', 'c']);
-    assert_eq!(line.glyphs[0].0, 0.0);
-    assert!(line.glyphs.windows(2).all(|pair| pair[0].0 < pair[1].0));
-    assert!(line.width > line.glyphs[3].0);
-    assert_eq!(glyphs.shape_ui(UiFont::Chrome, ""), UiLine::default());
-}
-
-#[test]
-fn interface_text_keeps_every_character_of_a_ligature() {
-    // The sans-serif fonts join "fi" and "fl" into one glyph by default.
-    let mut glyphs = Glyphs::new(&FontOptions::default(), FONT_SIZE);
-    for font in [UiFont::Chrome, UiFont::Palette] {
-        let text = "first flag, office";
-        let line = glyphs.shape_ui(font, text);
-        let chars: String = line.glyphs.iter().map(|&(_, c)| c).collect();
-        assert_eq!(chars, text, "{font:?}");
-    }
 }
 
 fn test_font() -> Glyphs {

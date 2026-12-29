@@ -345,7 +345,7 @@ src/
     rect.wgsl        shader for rectangles
     rects.rs         instanced solid rectangle pipeline
     scene.rs         Frame -> rects + glyph instances (pure, no GPU)
-    ui_text.rs       interface text: truncation with an ellipsis, shaped line cache, glyph instances
+    ui_text.rs       interface text cut to its width with an ellipsis
     x11_presenter.rs  X11 ARGB presentation when the GPU backend offers only opaque surfaces
     egui_layer/
       mod.rs           EguiLayer: the egui context, winit state and wgpu renderer of a window,
@@ -369,6 +369,8 @@ src/
                        terminal colors, clicks on its values; snippet_box/grid.rs puts the
                        command on a grid of columns (wrapping, scrolling, values as tags,
                        hit-testing, pure)
+      banner.rs        egui painting of the banners and of the help of the hint mode
+      bubbles.rs       egui painting of the tip, the toast, the key hints and the tooltip
       system_fonts.rs  fonts of the system for the characters egui's fonts lack, picked by
                        cosmic-text (an egui `FontProvider`)
       tab_bar.rs       egui painting of the tab bar from its layout
@@ -393,8 +395,8 @@ src/
       key_hints.rs     layout of the mode badge and of the list of the next keys (pure)
       name_box.rs      box asking a name (tab, bookmark, layout): field, heading, keys
                        (pure)
-      scene.rs         interface layer: dividers, active pane border, bubbles, colors of
-                       the pane bars (pure)
+      scene.rs         interface layer: dividers, active pane border, drop highlight,
+                       colors of the pane bars (pure)
       search_bar.rs    pane search bar: layout at the top right of the content, narrow layouts
                        dropping the selectors then the toggles, hit-testing (pure)
       tab_bar.rs       tab bar layout, hit-testing, dragged tab slots (pure)

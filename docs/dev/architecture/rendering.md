@@ -28,22 +28,22 @@ Part of the [architecture](../architecture.md).
       of the rect pipeline) and bookmark icons, non-block cursor;
     - glyph instances: one per drawn cell (spaces and wide-char spacers skipped),
       anchored at the cell origin, plus the fold summaries (one character per cell);
-    - overlay rects and glyph instances at pixel positions (banner).
+    - overlay rects and glyph instances at pixel positions (hint labels).
 3. A pane in hint mode is not captured: its frame is the one taken on entry
-   (`HintMode::base`) with `Frame::with_hints` over it, keyed by the mode's revision (the rest dimmed, the labels as `Frame::badges` drawn by the scene over the cells; the help strip is `chrome::scene::hint_bar`), so
+   (`HintMode::base`) with `Frame::with_hints` over it, keyed by the mode's revision (the rest dimmed, the labels as `Frame::badges` drawn by the scene over the cells; the help strip is painted by `egui_layer::banner::hint_help`), so
    the screen stays still while the PTY goes on being read.
 4. `Session::redraw` captures one frame per pane shown by the active tab, through its
    `FrameCache`: a pane's frame is captured again only when its `FrameKey` changed (the
    pane's `Workspace::revision`, raised by every `pane_mut`/`panes_mut`, by `touch` for
    changes behind a lock or a cell, and for a pane with a pending redraw; the view rows,
-   palette, focus, cursor blink phase, dimming, language, banner and hovered link), and
+   palette, focus, cursor blink phase, dimming, language and hovered link), and
    always while one of its fold chevrons animates. When the tab
    shows several panes, the inactive ones go through `Frame::dimmed(INACTIVE_PANE_DIM)`
    (every color mixed 30 % toward the background). The chrome under the rest of the
    interface is painted by egui from layouts computed without it (`egui_layer::tab_bar`,
    `pane_bar`, `tmux_card`, `search_bar`, in that order), so their heights still size the
-   PTYs. `chrome::scene` gives the interface layer (`UiLayer`: rects, then text items)
-   over it. The chrome holds the title bar of every pane
+   PTYs. `chrome::scene` gives the interface layer (`UiLayer`: rects only, the text of the
+   interface being egui's) over it. The chrome holds the title bar of every pane
    (`chrome::pane_bar::PaneBarLayout`, one interface text line high plus 3 logical
    pixels above and below, lower than a tab, titled by `Workspace::pane_title`; filled with the terminal background of the
    pane, `PANE_BAR_TINT` of `ui.tab_active_text` mixed into it; its title in
@@ -70,29 +70,31 @@ Part of the [architecture](../architecture.md).
    `workspace::drop::target` (a move `Workspace::can_move_pane` refuses is no target, nor
    the pane's own tab), and `chrome::scene::drop_highlight` draws its
    `workspace::drop::highlight` as one `ui.palette_match` rect at `DROP_HIGHLIGHT`
-   opacity, after the tab bar and before the overlay. Staying over another tab for
+   opacity, after the tab bar and under the bubbles. Staying over another tab for
    `drop::TAB_HOVER_DELAY` shows it (`Session::pane_drag_tick`, a deadline of
    `about_to_wait`), the drag going on. The release runs `move_pane`, `swap_panes`,
    `move_pane_to_tab` or `move_pane_to_new_tab`; without target, a refused move,
    `Escape`, the window losing the focus or any pane closing cancels it: the pane gets
    the focus back in its tab, zoomed again when it was. While started, the drag takes
    every key (only `Escape` acts) and ignores the other buttons. The context menu, the
-   dialogs, the command palette and the other boxes are drawn by egui, see below. The link
-   tooltip (`chrome::tooltip::TooltipLayout`, added by `chrome::scene::tooltip`) comes
-   last in the overlay, and is left out while an overlay of egui is open.
+   dialogs, the command palette and the other boxes are drawn by egui, see below. The banners
+   and the bubbles (`egui_layer::banner`, `egui_layer::bubbles`: tip, toast, key hints,
+   link tooltip) are painted by egui too, from layouts computed without it, which the
+   mouse hits. The tooltip is left out while an overlay of egui is open.
 5. `Renderer::render` builds the scene of each pane with its own `GridLayout`, resolves
    the glyph instances through the glyph cache (one group per pane, then the interface
-   text, the banner, the overlay text), uploads the newly rasterized glyphs, then draws
+   hint labels), uploads the newly rasterized glyphs, then draws
    in one pass: clear; for each pane, clipped to its rect by a scissor, `under` rects,
    images, glyphs, `over` rects; then over the whole window the interface rects, the interface
-   text, the banner rects and glyphs, and the overlay rects and text, where the link
-   tooltip covers the rest. Colors are linearized when the surface
-   format is sRGB. The egui frame is painted in two parts (`ContentStage`), each in a pass
+   the rects and glyphs of the hint labels. Colors are linearized when the surface
+   format is sRGB. The egui frame is painted in three parts (`ContentStage`), each in a pass
    of its own: the chrome after the panes, under the interface rects, so that the active
-   pane border, bubbles,
-   key hints and the drop highlight of a drag cover it; then the views before the overlay
-   rects and text: a modal box of egui dims the interface below it, and the context menu
-   covers it. A window effect of scope `interface` covers the chrome, not the views.
+   pane border and the drop highlight of a drag cover it; the bubbles after those rects
+   and the hint labels (banners, tip, toast, key hints); then the views, followed by what
+   stays over them (help of the hint mode, its tip, link tooltip). While a modal box is
+   open, the bubbles move into the views, on the layer `modal::beneath`, between the
+   dimming and the box, so they stay readable. A window effect of scope `interface`
+   covers the chrome and the bubbles, not the views.
 6. With `effects.cursor`, the cursor effect is drawn after the panes and before the
    interface, in the same pass, with a viewport and scissor of the active pane and
    premultiplied alpha blending. `app::effects::Effects` gives it its uniform at each
@@ -113,7 +115,7 @@ Part of the [architecture](../architecture.md).
    `easter_eggs::window_effect`), `Layers::draw` goes through two textures of the size of
    the window, which exist only then. Pass A draws the scene into the first one up to the
    point of `effects.window_scope`: after the panes and the cursor effect (`terminal`),
-   after the banner (`interface`) or after the overlay (`window`). Pass E copies it into
+   after the bubbles (`interface`) or after the views (`window`). Pass E copies it into
    the second one, then runs the effect over its zones (each pane for `terminal`, else the
    window), replacing the pixels, alpha included. The rest of the frame is drawn over the
    second texture, and pass F copies it to the surface or the X11 target (which may lack
@@ -122,27 +124,24 @@ Part of the [architecture](../architecture.md).
    a user window shader is told the clock and the cursor (`Effects::window_frame`) and
    may be animated; `crt` and the theme effect are still and never wake the window up.
 
-The interface text (`renderer/ui_text.rs`) uses its own font: sans-serif, at a size
-per `UiFont` (`Chrome`: `UI_FONT_SIZE`, 13 px, for the tab bar;
-`Palette`: `PALETTE_FONT_SIZE`, 16 px, for the command palette) times the window scale
-factor, independent of the terminal font and its zoom. Each line is shaped once per
-font, text and maximum width (truncated with `…`), and its characters go through the
-same glyph cache and atlas as the grid, under keys marked with their `UiFont`.
+The interface text is drawn by egui. `renderer::glyphs` still measures it for the
+layouts (`Renderer::ui_text_width`), in the font of each `UiFont` (`Chrome`:
+`UI_FONT_SIZE`, 13 px, for the tab bar; `Palette`: `PALETTE_FONT_SIZE`, 16 px, for the
+command palette) times the window scale factor, independent of the terminal font and its
+zoom; `renderer/ui_text.rs` cuts a text too long with `…`.
 
 ## Banner
 
-`Frame.banners` holds one `FrameBanner` per banner shown: its `BannerLayout` (from
-`renderer/banner.rs`, stacked by `BannerLayout::stack`, each shifted down by the height of
-the ones above) and its colors, picked by its `BannerTone`: `ui.banner_background` and
-`ui.banner_text` for `Error`, `ui.palette_background` and `ui.palette_text` for `Info`
-(every theme defines them, so no new theme key). They cover the top of the
-window, over the grid (the grid does not move), in the frame of the active pane: their
-rects go to the scene's overlay rects and their text to its overlay glyphs (one
-character per cell width), drawn after every pane and the interface, unclipped, under
-the dialog. A layout gives the pixel rect of each action, and `Session::banner_press`
-hit-tests every banner before starting a selection. The panes, the tab bar and the help
-panel start under all of them (`BannerLayout::stack_height`). A message too
-long for the window is cut with `…`, so that the actions stay in it.
+`renderer/banner.rs` holds the content of the banners and `BannerLayout`, which places
+them in pixels (stacked by `BannerLayout::stack`, each shifted down by the height of the
+ones above; the strip follows the grid cell, the texts are measured in the interface
+font). `egui_layer::banner::banners` paints each with the colors of its `BannerTone`:
+`ui.banner_background` and `ui.banner_text` for `Error`, `ui.palette_background` and
+`ui.palette_text` for `Info` (every theme defines them, so no new theme key). They cover
+the top of the window, over the panes. A layout gives the pixel rect of each action, and
+`Session::banner_press` hit-tests every banner before starting a selection. The panes,
+the tab bar and the help panel start under all of them (`BannerLayout::stack_height`). A
+message too long for the window is cut with `…`, so that the actions stay in it.
 
 The configuration banner shows the first error of `config.toml`, the theme and the profile
 files, with the count of the others when there are several (`ErrorMsg::MoreConfigErrors`, a

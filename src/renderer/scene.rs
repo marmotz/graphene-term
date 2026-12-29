@@ -12,8 +12,8 @@ use super::progress_bar::progress_rects;
 use crate::i18n::{self, Msg, TerminalMsg};
 use crate::platform::notifications::format_duration;
 use crate::renderer::frame::{
-    self, BookmarkMark, CARD_ALPHA, CARD_SELECTED_ALPHA, Card, Frame, FrameBanner, FrameImage,
-    HeaderBar, ScrollBar,
+    self, BookmarkMark, CARD_ALPHA, CARD_SELECTED_ALPHA, Card, Frame, FrameImage, HeaderBar,
+    ScrollBar,
 };
 use crate::renderer::graphics::{ImageCell, Pixels};
 use crate::renderer::rects::{RectInstance, Shape};
@@ -84,10 +84,9 @@ pub struct Scene {
     pub glyphs: Vec<GlyphInstance>,
     /// Runs of grid cells shaped together, with ligatures only.
     pub runs: Vec<TextRun>,
-    /// Rectangles covering the whole window, drawn after every pane and the interface
-    /// (banner background).
+    /// Rectangles drawn after every pane and the interface (hint labels).
     pub overlay_rects: Vec<RectInstance>,
-    /// Glyphs drawn after `overlay_rects` (banner text).
+    /// Glyphs drawn after `overlay_rects` (hint labels).
     pub overlay: Vec<GlyphInstance>,
 }
 
@@ -852,9 +851,6 @@ fn push_runs(
     }
 }
 
-/// The scene of `frame`, its grid drawn with the grid font `font` and its banner
-/// with the base size `base_size`. With `ligatures`, the grid cells are grouped into
-/// [`TextRun`]s shaped together; otherwise each cell is drawn on its own.
 /// Who draws the cursor of a pane.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub enum CursorPaint {
@@ -866,36 +862,9 @@ pub enum CursorPaint {
     Effect { block_opacity: f32 },
 }
 
-/// The rects and glyphs of the banners, one character per cell width from the text
-/// position. They are laid out and drawn at the base size, whatever the pane's.
-pub fn banners(
-    banners: &[FrameBanner],
-    base_size: GridSize,
-    srgb_target: bool,
-) -> (Vec<RectInstance>, Vec<GlyphInstance>) {
-    let mut rects = Vec::new();
-    let mut glyphs = Vec::new();
-    for banner in banners {
-        let color = gpu_color(banner.text, srgb_target);
-        let layout = &banner.layout;
-        let rect = layout.rect;
-        rects.push(RectInstance::new(
-            [rect.x, rect.y],
-            [rect.width, rect.height],
-            gpu_color(banner.background, srgb_target),
-        ));
-        for placed in &layout.texts {
-            let characters = placed.text.chars().enumerate().filter(|(_, c)| *c != ' ');
-            glyphs.extend(characters.map(|(index, c)| GlyphInstance {
-                origin: [placed.x + index as f32 * layout.advance, placed.y],
-                key: GlyphKey::grid(c, base_size, false, false),
-                color,
-            }));
-        }
-    }
-    (rects, glyphs)
-}
-
+/// The scene of `frame`, its grid drawn with the grid font `font`. With `ligatures`, the
+/// grid cells are grouped into [`TextRun`]s shaped together; otherwise each cell is drawn
+/// on its own.
 #[expect(
     clippy::too_many_lines,
     reason = "scene elements are appended in drawing order"
@@ -904,7 +873,6 @@ pub fn build(
     frame: &Frame,
     layout: &GridLayout,
     font: GridFont,
-    base_size: GridSize,
     srgb_target: bool,
     ligatures: bool,
     cursor_paint: CursorPaint,
@@ -1084,9 +1052,8 @@ pub fn build(
         }
     }
 
-    // The banners sit in their own strip above the tab bar and the panes, drawn after
-    // them: their rects and their glyphs go in the overlay.
-    let (mut overlay_rects, mut overlay) = banners(&frame.banners, base_size, srgb_target);
+    let mut overlay_rects = Vec::new();
+    let mut overlay = Vec::new();
 
     // The labels of the hint mode, over the cells and the margin of the pane.
     for badge in &frame.badges {
