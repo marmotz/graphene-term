@@ -1,0 +1,149 @@
+@@ bash 127
+$ nosuchcmd
+bash: nosuchcmd: orden no encontrada
+@@ bash 127
+$ ./missing.sh
+bash: ./missing.sh: No existe el fichero o el directorio
+@@ bash 126
+$ ./deploy.sh
+bash: ./deploy.sh: Permiso denegado
+@@ bash 126
+$ ./folder
+bash: ./folder: Es un directorio
+@@ bash 126
+$ ./bad-interpreter.sh
+bash: ./bad-interpreter.sh: /nonexistent/sh: intérprete erróneo: No existe el fichero o el directorio
+@@ bash 127
+$ ./garbage.bin
+./garbage.bin: línea 1: $'\001\002garbage': orden no encontrada
+@@ bash 1
+$ cat secret.txt
+cat: secret.txt: Permiso denegado
+@@ bash 1
+$ cat missing.txt
+cat: missing.txt: No existe el fichero o el directorio
+@@ bash 1
+$ cd missing-dir
+bash: cd: missing-dir: No existe el fichero o el directorio
+@@ bash 1
+$ echo hi > /dev/full
+bash: echo: error de escritura: No queda espacio en el dispositivo
+@@ bash 1
+$ echo hi > locked/new.txt
+bash: locked/new.txt: Permiso denegado
+@@ bash 127
+$ env nosuchcmd
+env: «nosuchcmd»: No existe el fichero o el directorio
+@@ bash 2
+$ ls missing-dir/file.txt
+ls: no se puede acceder a 'missing-dir/file.txt': No existe el fichero o el directorio
+@@ bash 2
+$ ls -l missing.txt
+ls: no se puede acceder a 'missing.txt': No existe el fichero o el directorio
+@@ bash 1
+$ cp data.txt /dev/full
+cp: error al escribir en '/dev/full': No queda espacio en el dispositivo
+@@ bash 1
+$ dd if=data.txt of=/dev/full status=none
+dd: error al escribir en '/dev/full': No queda espacio en el dispositivo
+@@ bash 1
+$ touch locked/new.txt
+touch: no se puede efectuar `touch' sobre 'locked/new.txt': Permiso denegado
+@@ bash 1
+$ mkdir locked/sub
+mkdir: no se puede crear el directorio «locked/sub»: Permiso denegado
+@@ bash 1
+$ rm missing.txt
+rm: no se puede borrar 'missing.txt': No existe el fichero o el directorio
+@@ bash 1
+$ cp missing.txt copy.txt
+cp: no se puede efectuar `stat' sobre 'missing.txt': No existe el fichero o el directorio
+@@ bash 1
+$ mv data.txt locked/data.txt
+mv: no se puede mover 'data.txt' a 'locked/data.txt': Permiso denegado
+@@ bash 1
+$ head missing.txt
+head: no se puede abrir 'missing.txt' para lectura: No existe el fichero o el directorio
+@@ zsh 127
+$ nosuchcmd
+zsh: command not found: nosuchcmd
+@@ zsh 127
+$ ./missing.sh
+zsh: no existe el fichero o el directorio: ./missing.sh
+@@ zsh 126
+$ ./deploy.sh
+zsh: permiso denegado: ./deploy.sh
+@@ zsh 126
+$ ./folder
+zsh: permiso denegado: ./folder
+@@ zsh 127
+$ ./bad-interpreter.sh
+zsh: ./bad-interpreter.sh: bad interpreter: /nonexistent/sh: no existe el fichero o el directorio
+@@ zsh 127
+$ ./garbage.bin
+./garbage.bin: línea 1: $'\001\002garbage': orden no encontrada
+@@ zsh 1
+$ cat secret.txt
+cat: secret.txt: Permiso denegado
+@@ zsh 1
+$ cat missing.txt
+cat: missing.txt: No existe el fichero o el directorio
+@@ zsh 1
+$ cd missing-dir
+cd: no existe el fichero o el directorio: missing-dir
+@@ zsh 1
+$ echo hi > /dev/full
+echo: write error: no queda espacio en el dispositivo
+@@ zsh 1
+$ echo hi > locked/new.txt
+zsh: permiso denegado: locked/new.txt
+@@ fish 127
+$ nosuchcmd
+fish: Unknown command: nosuchcmd
+fish:
+nosuchcmd
+^~~~~~~~^
+@@ fish 127
+$ ./missing.sh
+fish: Unknown command: ./missing.sh
+fish:
+./missing.sh
+^~~~~~~~~~~^
+@@ fish 126
+$ ./deploy.sh
+fish: Comando desconocido. ‘./deploy.sh’ existe pero no es un archivo ejecutable.
+./deploy.sh
+^~~~~~~~~~^
+@@ fish 0
+$ ./folder
+
+@@ fish 127
+$ ./bad-interpreter.sh
+exec: Failed to execute process './bad-interpreter.sh': The file specified the interpreter '/nonexistent/sh', which is not an executable command.
+@@ fish 127
+$ ./garbage.bin
+./garbage.bin: línea 1: $'\001\002garbage': orden no encontrada
+@@ fish 1
+$ cat secret.txt
+cat: secret.txt: Permiso denegado
+@@ fish 1
+$ cat missing.txt
+cat: missing.txt: No existe el fichero o el directorio
+@@ fish 1
+$ cd missing-dir
+cd: El directorio 'missing-dir' no existe
+
+embedded:functions/cd.fish (línea 26):
+    builtin cd $argv
+    ^
+en la función ‘cd’ con los argumentos 'missing-dir'
+@@ fish 1
+$ echo hi > /dev/full
+write: No queda espacio en el dispositivo
+@@ fish 1
+$ echo hi > locked/new.txt
+warning: An error occurred while redirecting file 'locked/new.txt'
+open: Permiso denegado
+@@ bash 98
+$ perl -MPOSIX -MIO::Socket::INET -e 'setlocale(LC_ALL, ""); use locale; binmode(STDERR, q(:utf8)); IO::Socket::INET->new(LocalAddr => "127.0.0.1", LocalPort => 33675, Listen => 1) or die "listen 127.0.0.1:33675: $!\n"'
+listen 127.0.0.1:33675: La dirección ya se está usando

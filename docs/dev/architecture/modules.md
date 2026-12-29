@@ -582,6 +582,11 @@ src/
                      each new frame (the output grids and the running live grid only)
       presets.rs     the built-in triggers: patterns and default actions (recorded outputs in
                      fixtures/)
+    diagnosis.rs     why a command failed (command not found, permission denied, missing file,
+                     port in use, disk full), from its exit code and last lines, and the command
+                     suggested, computed when the block finishes (pure but for the package
+                     manager looked up in the PATH; recorded outputs in diagnosis/fixtures/).
+                     Names, paths and ports of an output are validated and quoted
     block_actions.rs  target blocks, block navigation, copied block / command / output (pure)
     block_selection.rs  selected blocks of a pane: range anchor and last block targeted (pure)
     bookmarks.rs     bookmarks of the blocks: mark, unmark, name (pure)

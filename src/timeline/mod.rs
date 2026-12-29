@@ -11,6 +11,7 @@
 pub mod block_actions;
 pub mod block_selection;
 pub mod bookmarks;
+pub mod diagnosis;
 pub mod export;
 pub mod fold_animation;
 pub mod pane_text;
@@ -40,6 +41,7 @@ use crate::config::BlocksConfig;
 use crate::search::selection::clean_copied_text;
 use crate::terminal::progress::Progress;
 use crate::timeline::bookmarks::Bookmark;
+use crate::timeline::diagnosis::Diagnosis;
 use crate::timeline::signals::{Chunk, EnvName, Notice, Origin, Signal};
 use crate::timeline::ssh::{Level, Link, SshEvent};
 use crate::timeline::stopwatch::Stopwatch;
@@ -136,6 +138,9 @@ pub struct Block {
     pub remote_output: bool,
     /// Structured data found in the output.
     pub structured: Structured,
+    /// Why the command failed, when its exit code and its output tell (see
+    /// [`diagnosis`]).
+    pub diagnosis: Option<Diagnosis>,
 }
 
 impl Block {
@@ -1171,6 +1176,15 @@ impl Timeline {
         let mut structured = current.structured;
         structured.detection = Detection::Pending;
         self.keep_changed |= current.bookmark.is_some();
+        let diagnosis = match status {
+            Status::Failure(code) => Diagnosis::of(
+                code,
+                &current.command,
+                &last_lines(&output),
+                current.host.is_some() || current.remote_output,
+            ),
+            _ => None,
+        };
         let index = self.blocks.len();
         self.blocks.push_back(Block {
             id: current.id,
@@ -1191,6 +1205,7 @@ impl Timeline {
             host: current.host,
             remote_output: current.remote_output,
             structured,
+            diagnosis,
         });
         &mut self.blocks[index]
     }
@@ -1295,6 +1310,18 @@ pub fn detach<L: EventListener>(term: &mut Term<L>, scrollback: usize) -> Term<V
     cursor.input_needs_wrap = false;
     term.selection = None;
     freeze(old)
+}
+
+/// The last rows of a frozen output, where a failure says why, the wrapped lines
+/// joined.
+fn last_lines(output: &Term<VoidListener>) -> String {
+    const ROWS: i32 = 60;
+    let last = output.bottommost_line();
+    let first = output.topmost_line().max(last - ROWS);
+    output.bounds_to_string(
+        Point::new(first, Column(0)),
+        Point::new(last, output.last_column()),
+    )
 }
 
 /// A terminal holding exactly the content rows of `grid`, with no history.
