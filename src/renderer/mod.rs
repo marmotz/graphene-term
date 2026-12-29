@@ -27,6 +27,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::Context;
+use cosmic_text::{FontSystem, fontdb};
 use winit::window::Window;
 
 use crate::config::{BuiltinEffect, WindowScope};
@@ -62,12 +63,20 @@ pub struct UiLayer {
     pub banners: Vec<FrameBanner>,
 }
 
-/// Records drawing over the window into the encoder and texture view of a frame, after
-/// the interface and the banner and before the overlay: the settings tab, drawn with
-/// egui. It also gets the size of that texture in pixels, which can lag behind the
+/// Where in the frame a [`ContentPainter`] records.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ContentStage {
+    /// The tab bar: after the panes, under the rest of the interface.
+    TabBar,
+    /// The egui views: after the interface and the banner, before the overlay.
+    Views,
+}
+
+/// Records drawing over the window into the encoder and texture view of a frame, at
+/// each [`ContentStage`]: what egui draws. It also gets the size of that texture in pixels, which can lag behind the
 /// window's own size until its `Resized` event: drawing past it is a GPU error.
 pub type ContentPainter<'a> =
-    &'a mut dyn FnMut(&mut wgpu::CommandEncoder, &wgpu::TextureView, (u32, u32));
+    &'a mut dyn FnMut(ContentStage, &mut wgpu::CommandEncoder, &wgpu::TextureView, (u32, u32));
 
 /// One pane to draw: its frame, the layout placing its grid in the window and its grid
 /// font, whose cell is the layout's.
@@ -427,7 +436,7 @@ impl Layers {
         encoder: &mut wgpu::CommandEncoder,
         view: &wgpu::TextureView,
         prepared: &Prepared,
-        content: Option<ContentPainter<'_>>,
+        mut content: Option<ContentPainter<'_>>,
     ) {
         let window = self
             .window_pass()
@@ -469,6 +478,11 @@ impl Layers {
             };
         }
         apply_at!(WindowScope::Terminal);
+        if let Some(content) = content.as_mut() {
+            drop(pass);
+            content(ContentStage::TabBar, encoder, target, prepared.screen);
+            pass = begin_pass(encoder, target, wgpu::LoadOp::Load);
+        }
         let (width, height) = prepared.screen;
         pass.set_scissor_rect(0, 0, width, height);
         self.rects.render(&mut pass, prepared.ui.clone());
@@ -478,7 +492,7 @@ impl Layers {
         apply_at!(WindowScope::Interface);
         if let Some(content) = content {
             drop(pass);
-            content(encoder, target, prepared.screen);
+            content(ContentStage::Views, encoder, target, prepared.screen);
             pass = begin_pass(encoder, target, wgpu::LoadOp::Load);
         }
         self.rects.render(&mut pass, prepared.overlay.clone());
@@ -1118,6 +1132,16 @@ impl Renderer {
     /// Longest side of a picture the GPU draws, in pixels.
     pub fn max_picture_side(&self) -> u32 {
         self.gpu.device.limits().max_texture_dimension_2d
+    }
+
+    /// The fonts of the grid's database, for another reader of the system fonts.
+    pub fn font_system(&self) -> FontSystem {
+        self.layers.glyphs.font_system()
+    }
+
+    /// The fonts of the system, as scanned for the grid.
+    pub fn font_database(&self) -> &fontdb::Database {
+        self.layers.glyphs.font_database()
     }
 
     /// Format of the textures frames are drawn into.

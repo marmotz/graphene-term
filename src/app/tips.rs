@@ -4,8 +4,6 @@
 use std::collections::BTreeSet;
 use std::time::Instant;
 
-use winit::event_loop::ActiveEventLoop;
-
 use crate::help::shortcuts::key_caps;
 use crate::help::tips::Tip;
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
@@ -133,7 +131,7 @@ impl Session {
     /// A press on the bubble: its × closes it, "Learn more" closes it and opens the
     /// help on its topic, the rest of the card takes the press and does nothing.
     /// Returns whether the bubble took the press.
-    pub(super) fn tip_press(&mut self, event_loop: &ActiveEventLoop) -> bool {
+    pub(super) fn tip_press(&mut self) -> bool {
         let Some(hit) = self.tip_under_mouse() else {
             return false;
         };
@@ -144,7 +142,7 @@ impl Session {
             TipHit::Close => self.close_tip(),
             TipHit::LearnMore => {
                 self.close_tip();
-                self.open_help(event_loop);
+                self.open_help();
                 self.help.show_topic(&tip.topic());
             }
             TipHit::Body => {}

@@ -6,7 +6,6 @@ use super::SettingsRequest;
 use std::path::Path;
 
 use winit::event::{ElementState, WindowEvent};
-use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{Key, NamedKey};
 
 use crate::assistant::panel::layout::Side;
@@ -77,41 +76,37 @@ impl Session {
     }
 
     /// Opens the help panel, or closes it.
-    pub(super) fn toggle_help(&mut self, event_loop: &ActiveEventLoop) {
+    pub(super) fn toggle_help(&mut self) {
         if self.help.is_open() && !self.help_behind() {
             self.close_help();
         } else {
-            self.open_help(event_loop);
+            self.open_help();
         }
     }
 
     /// Opens the help panel on the cheat sheet of the shortcuts, or closes it when it
     /// shows it already.
-    pub(super) fn toggle_shortcuts(&mut self, event_loop: &ActiveEventLoop) {
+    pub(super) fn toggle_shortcuts(&mut self) {
         if self.help.showing_shortcuts() && !self.help_behind() {
             self.close_help();
             return;
         }
-        self.open_help(event_loop);
+        self.open_help();
         self.help.show_topic(&HelpTopic::Shortcuts);
         self.window.request_redraw();
     }
 
     /// Opens the help panel on the welcome page.
-    pub(super) fn show_welcome(&mut self, event_loop: &ActiveEventLoop) {
-        self.open_help(event_loop);
+    pub(super) fn show_welcome(&mut self) {
+        self.open_help();
         self.help.show_topic(&HelpTopic::welcome());
         self.window.request_redraw();
     }
 
     /// Opens the help panel on the version log: the changes after an update (`Some`), or
     /// the whole history.
-    pub(super) fn show_changelog(
-        &mut self,
-        event_loop: &ActiveEventLoop,
-        since: Option<update::Range>,
-    ) {
-        self.open_help(event_loop);
+    pub(super) fn show_changelog(&mut self, since: Option<update::Range>) {
+        self.open_help();
         self.help
             .show_topic(&HelpTopic::WhatsNew(since.map(Box::new)));
         self.window.request_redraw();
@@ -120,7 +115,7 @@ impl Session {
     /// Opens the welcome page when the window appears, `visible` or still hidden, for
     /// the first time: once for every window, unless `tips` are off (see
     /// [`help::welcome::WelcomeGate`]). Notes it seen in `help.json`.
-    pub(super) fn appear(&mut self, event_loop: &ActiveEventLoop, visible: bool, tips: bool) {
+    pub(super) fn appear(&mut self, visible: bool, tips: bool) {
         if visible {
             self.tips.appear(std::time::Instant::now());
         }
@@ -132,7 +127,7 @@ impl Session {
         if !self.welcome.appear(visible, tips, seen) {
             return;
         }
-        self.show_welcome(event_loop);
+        self.show_welcome();
         let Some(file) = file else {
             return;
         };
@@ -150,12 +145,11 @@ impl Session {
 
     /// Opens the help panel on the page seen last, at the width remembered in
     /// `help.json`, and creates the egui layer it is drawn in when needed.
-    pub(super) fn open_help(&mut self, event_loop: &ActiveEventLoop) {
+    pub(super) fn open_help(&mut self) {
         self.show_side(Side::Help);
         if self.help.is_open() {
             return;
         }
-        self.ensure_egui(event_loop);
         self.open_help_panel();
     }
 
@@ -190,7 +184,7 @@ impl Session {
             return;
         }
         self.help.close();
-        self.drop_unused_egui();
+        self.release_egui_views();
         self.relayout();
         self.update_hover(false);
         self.update_pointer();

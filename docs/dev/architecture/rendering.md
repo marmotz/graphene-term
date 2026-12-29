@@ -84,9 +84,11 @@ Part of the [architecture](../architecture.md).
    images, glyphs, `over` rects; then over the whole window the interface rects, the interface
    text, the banner rects and glyphs, and the overlay rects and text, where the link
    tooltip covers the rest. Colors are linearized when the surface
-   format is sRGB. The egui frame, when there is one, is painted before the overlay rects and
-   text, in a pass of its own: a modal box of egui dims the interface below it, and the
-   context menu covers it, while bubbles, toasts and key hints stay above.
+   format is sRGB. The egui frame is painted in two parts (`ContentStage`), each in a pass
+   of its own: the tab bar after the panes, under the interface rects, so that bubbles,
+   key hints and the drop highlight of a drag cover it; then the views before the overlay
+   rects and text: a modal box of egui dims the interface below it, and the context menu
+   covers it. A window effect of scope `interface` covers the tab bar, not the views.
 6. With `effects.cursor`, the cursor effect is drawn after the panes and before the
    interface, in the same pass, with a viewport and scissor of the active pane and
    premultiplied alpha blending. `app::effects::Effects` gives it its uniform at each

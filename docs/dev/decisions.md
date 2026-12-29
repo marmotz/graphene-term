@@ -878,7 +878,7 @@ binds one itself, on a thread with its own event queue on the connection of wini
 the API of the whole application and its drop support was not checked, and forcing
 XWayland would degrade the display.
 
-The data device of `smithay-clipboard`, which exists while an egui view does, belongs to
+The data device of `smithay-clipboard`, which the egui layer of the window holds, belongs to
 the same client. Checked on mutter 51 (headless): our device receives the drag whether it
 was created before or after it, and the surface of `enter` is the pointer given by
 `raw-window-handle`. KDE was not checked.
@@ -1079,8 +1079,8 @@ rejected: each would want the keyboard, the input method and the clipboard, and
 `take_egui_input` drains the events of a single `State`. With one frame, egui moves the
 focus between the views itself.
 
-The layer exists only while one of its views is shown (`Session.egui`), so a window
-without one holds no egui GPU resources. The route of the window events stays a pure
+The layer lives as long as its window, since the tab bar is drawn by it (it was first
+created only while one of its views was shown). The route of the window events stays a pure
 function (`app::egui::egui_route`): presses and the wheel go to egui over the areas it
 draws, the keyboard when it has it, so an egui view that has not been clicked does not
 take the keyboard from the terminal. Another window (the export window of the block
@@ -1098,6 +1098,18 @@ modal boxes, before egui, which draws them and reports the clicks and the wheel.
 context menu is only painted by egui: the window keeps its pointer too, since a press acts
 at once, outside to close it, and egui-winit drops a press in a layer it just created
 before the pointer moved. A whole window fits in one egui frame: two passes per redraw never stop asking for frames.
+
+The layer is permanent once the tab bar is egui's. The tab bar is only painted: the window
+keeps its pointer, and `TabBarLayout` stays the single model of its geometry (terminal
+size, hit tests, drags). Its shapes are tessellated apart from the views and painted
+first, under the interface still drawn by our renderer. The fonts come from the database
+the glyphs already scanned: a second scan cost about 30 ms of startup. Budget of egui: at
+most 10 MB more at rest, 10 ms more on the first frame and no extra redraw at rest.
+Measured with the permanent layer and the tab bar (release, Linux X11, medians of 16
+launches, window process): +6.6 MB (PSS 130.7 to 137.3 MB), first frame after shell
+output within the noise (258 to 246 ms), no extra redraw at rest. With a cold GPU shader
+cache (first launch after an install or a driver update), compiling egui's shader costs
+about 40 ms once.
 Rejected: a dimmed background and a shared modal box in our renderer, quicker but to be
 written again during the move.
 

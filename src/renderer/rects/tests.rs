@@ -102,40 +102,6 @@ fn instance_stays_pod_and_aligned() {
         (hexagon.radius, hexagon.shape),
         (1.0, Shape::Hexagon as u32)
     );
-    let sliders = rect.sliders();
-    assert_eq!(
-        (sliders.shape, sliders.position),
-        (Shape::Sliders as u32, rect.position)
-    );
-}
-
-#[test]
-fn sliders_have_two_bars_crossed_by_ring_knobs() {
-    // A 64 pixel square at the origin.
-    let sliders = RectInstance::new([0.0, 0.0], [64.0, 64.0], WHITE).sliders();
-    let Some(pixels) = draw(&[sliders]) else {
-        eprintln!("no GPU adapter available, skipped");
-        return;
-    };
-    // In pixels: design (x, y) maps to ((x - 400) * 64 / 680 + 32, ...).
-    let at = |x: f32, y: f32| {
-        let map = |v: f32| ((v - 400.0) * 64.0 / 680.0 + 32.0) as u32;
-        red(&pixels, map(x), map(y))
-    };
-    // The holes of the knobs, top left and bottom right.
-    assert_eq!(at(280.0, 260.0), 0, "top hole");
-    assert_eq!(at(520.0, 540.0), 0, "bottom hole");
-    // Their rings, above the holes.
-    assert_eq!(at(280.0, 160.0), 255, "top ring");
-    assert_eq!(at(520.0, 440.0), 255, "bottom ring");
-    // The bars, away from the knobs.
-    assert_eq!(at(600.0, 260.0), 255, "top bar");
-    assert_eq!(at(220.0, 540.0), 255, "bottom bar");
-    // Between the bars, and the corners of the box.
-    assert_eq!(at(650.0, 400.0), 0, "between the bars");
-    for (x, y) in [(1, 1), (62, 1), (1, 62), (62, 62)] {
-        assert_eq!(red(&pixels, x, y), 0, "corner ({x}, {y})");
-    }
 }
 
 #[test]

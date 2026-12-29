@@ -20,16 +20,11 @@ pub(super) struct Boxes {
 impl Session {
     /// Brings the state up to date, then lays out the boxes over the window.
     pub(super) fn collect_boxes(&mut self) -> Boxes {
-        self.drop_unused_egui();
+        self.release_egui_views();
         self.sync_hints();
         self.sync_menu_theme();
         // A request that waited behind another overlay.
         self.open_ssh_dialog();
-        // A box opened since the last frame is drawn in this one.
-        if self.egui_overlay_open() {
-            let window = self.window.clone();
-            self.ensure_egui(&window);
-        }
         // A tooltip would stay over a box of egui: nothing updates the hover under it.
         let tooltip = if self.egui_overlay_open() {
             None

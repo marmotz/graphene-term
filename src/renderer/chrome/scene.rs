@@ -7,7 +7,6 @@ use super::badge::Pill;
 use super::key_hints::KeyHintsLayout;
 use super::pane_bar::PaneBarLayout;
 use super::search_bar::SearchBarLayout;
-use super::tab_bar::TabBarLayout;
 use super::tab_bar::UiMetrics;
 use super::tip::{CAP_RADIUS as TIP_CAP_RADIUS, RADIUS as TIP_RADIUS, TextLine, TipHit, TipLayout};
 use super::tmux_card::{
@@ -49,35 +48,11 @@ pub const DROP_HIGHLIGHT: f32 = 0.3;
 /// Character of the tab close buttons.
 const CLOSE: &str = "×";
 
-/// Thickness of the strokes of the `+` button, relative to the bar height.
-const PLUS_STROKE: f32 = 1.0 / 15.0;
-/// Side of the settings tab's sliders icon, as a fraction of the smaller side of its
-/// slot.
-const ICON_SIZE: f32 = 0.6;
-
 /// Thickness of the border of a box, in physical pixels.
 const DIALOG_BORDER: f32 = 1.0;
 
 /// Opacity of the text color in the background of a hovered button.
 pub const BUTTON_HOVER: f32 = 0.2;
-
-/// The interface over the panes of `layout`: the pane chrome (see [`panes`]), then the
-/// tab bar when `tab_bar` is given.
-pub fn build(
-    layout: &Layout,
-    active: Option<PaneId>,
-    pane_bars: &[PaneBarLayout],
-    tab_bar: Option<&TabBarLayout>,
-    colors: &UiColors,
-    srgb_target: bool,
-) -> UiLayer {
-    let mut ui = UiLayer::default();
-    panes(layout, active, pane_bars, colors, srgb_target, &mut ui);
-    if let Some(bar) = tab_bar {
-        tabs(bar, colors, srgb_target, &mut ui);
-    }
-    ui
-}
 
 /// Background and text colors of a pane bar over the terminal background `terminal`.
 /// The bar is that background tinted toward the text color: the title of the active
@@ -637,172 +612,6 @@ fn inset(r: Rect, by: f32) -> Rect {
         width: (r.width - 2.0 * by).max(0.0),
         height: (r.height - 2.0 * by).max(0.0),
     }
-}
-
-/// The tab bar: its background, the settings tab, the shown tab's background, each
-/// title and close button, then the `+` button.
-fn tabs(bar: &TabBarLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
-    let color = |c| gpu_color(c, srgb_target);
-    ui.rects
-        .push(rect(bar.rect, color(colors.tab_bar_background)));
-    settings_tab(bar, colors, srgb_target, ui);
-    let lifted = bar.tabs.len().checked_sub(1).filter(|_| bar.lifted);
-    for (index, tab) in bar.tabs.iter().enumerate() {
-        let below = (ui.rects.len(), ui.texts.len());
-        if lifted == Some(index) && !tab.active {
-            ui.rects
-                .push(rect(tab.rect, color(colors.tab_bar_background)));
-        }
-        let text = if tab.active {
-            ui.rects
-                .push(rect(tab.rect, color(colors.tab_active_background)));
-            color(colors.tab_active_text)
-        } else {
-            color(colors.tab_inactive_text)
-        };
-        if tab.close_hovered {
-            button_hover(tab.close, text, ui);
-        }
-        if let Some(icon) = tab.tmux_icon {
-            tmux_icon(icon, text, ui);
-        }
-        if let Some(pill) = &tab.pill {
-            let (fill, label) = badge_colors(colors, colors.palette_match);
-            badge(pill, fill, label, srgb_target, ui);
-        }
-        if let Some(bar) = &tab.progress {
-            progress_bar(bar, bar.colors, srgb_target, ui);
-        }
-        ui.texts.push(UiTextItem {
-            text: tab.title.clone(),
-            x: tab.title_x,
-            y: tab.title_y,
-            color: text,
-            max_width: tab.title_width,
-            font: UiFont::Chrome,
-        });
-        // The glyph is about half the line height wide: centered in its square.
-        ui.texts.push(UiTextItem {
-            text: UiText::symbol(CLOSE).into(),
-            x: (tab.close.x + tab.close.width / 4.0).round(),
-            y: tab.title_y,
-            color: text,
-            max_width: tab.close.width,
-            font: UiFont::Chrome,
-        });
-        // Every rect is drawn before every text: only the overlay hides the titles under
-        // the dragged tab.
-        if lifted == Some(index) {
-            ui.overlay_rects.extend(ui.rects.drain(below.0..));
-            ui.overlay_texts.extend(ui.texts.drain(below.1..));
-        }
-    }
-    let plus = bar.new_tab;
-    let stroke = (plus.height * PLUS_STROKE).round().max(1.0);
-    let arm = (plus.height / 3.0).round();
-    let (cx, cy) = (
-        (plus.x + plus.width / 2.0).round(),
-        (plus.y + plus.height / 2.0).round(),
-    );
-    let text = color(colors.tab_inactive_text);
-    if bar.new_tab_hovered {
-        button_hover(plus, text, ui);
-    }
-    ui.rects.push(RectInstance::new(
-        [cx - arm / 2.0, cy - stroke / 2.0],
-        [arm, stroke],
-        text,
-    ));
-    ui.rects.push(RectInstance::new(
-        [cx - stroke / 2.0, cy - arm / 2.0],
-        [stroke, arm],
-        text,
-    ));
-    chevron(bar, text, ui);
-}
-
-/// The icon of a tmux tab: a window split in two panes, over its status line.
-fn tmux_icon(icon: Rect, color: [f32; 4], ui: &mut UiLayer) {
-    let stroke = (icon.width * PLUS_STROKE).round().max(1.0);
-    ui.rects.extend(border(icon, stroke, color));
-    let status = (icon.height / 4.0).round().max(stroke);
-    let inner = Rect {
-        x: icon.x + stroke,
-        y: icon.y + stroke,
-        width: icon.width - 2.0 * stroke,
-        height: icon.height - 2.0 * stroke - status,
-    };
-    ui.rects.push(rect(
-        Rect {
-            x: (icon.x + (icon.width - stroke) / 2.0).round(),
-            width: stroke,
-            ..inner
-        },
-        color,
-    ));
-    ui.rects.push(rect(
-        Rect {
-            y: inner.y + inner.height,
-            height: status,
-            ..inner
-        },
-        color,
-    ));
-}
-
-/// The chevron opening the new tab menu: a small triangle pointing down, its rows
-/// narrowing by a stroke on each side.
-fn chevron(bar: &TabBarLayout, text: [f32; 4], ui: &mut UiLayer) {
-    let slot = bar.new_tab_menu;
-    if bar.new_tab_menu_hovered {
-        button_hover(slot, text, ui);
-    }
-    let stroke = (bar.new_tab.height * PLUS_STROKE).round().max(1.0);
-    let rows = (slot.width.min(slot.height) / (4.0 * stroke))
-        .floor()
-        .max(2.0);
-    let (cx, cy) = (
-        (slot.x + slot.width / 2.0).round(),
-        (slot.y + slot.height / 2.0).round(),
-    );
-    let top = cy - (rows * stroke / 2.0).round();
-    for row in 0..rows as u8 {
-        let half = (rows - f32::from(row)) * stroke;
-        ui.rects.push(RectInstance::new(
-            [cx - half, top + f32::from(row) * stroke],
-            [2.0 * half, stroke],
-            text,
-        ));
-    }
-}
-
-/// The settings tab, first in the bar: a sliders icon, on the shown tab's background when
-/// it is the one shown.
-fn settings_tab(bar: &TabBarLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
-    let color = |c| gpu_color(c, srgb_target);
-    let slot = bar.settings;
-    let text = if bar.settings_active {
-        ui.rects
-            .push(rect(slot, color(colors.tab_active_background)));
-        color(colors.tab_active_text)
-    } else {
-        color(colors.tab_inactive_text)
-    };
-    if bar.settings_hovered && !bar.settings_active {
-        button_hover(slot, text, ui);
-    }
-    let side = (slot.width.min(slot.height) * ICON_SIZE).round();
-    ui.rects.push(
-        RectInstance::new(
-            [
-                (slot.x + (slot.width - side) / 2.0).round(),
-                (slot.y + (slot.height - side) / 2.0).round(),
-            ],
-            [side, side],
-            text,
-        )
-        .sliders(),
-    );
 }
 
 /// The chrome over the panes of `layout`: the title bar of every pane (see

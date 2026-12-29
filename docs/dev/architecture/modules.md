@@ -77,8 +77,8 @@ src/
     copy_paste.rs    clipboard and primary selection, paste fan-out to the broadcast targets,
                      paste held for the user's answer
     effects.rs       Effects: what the cursor effect paints and when its next frame is due
-    egui.rs          egui layer of the session: created for a view and dropped without any,
-                     modal boxes included, route of the window events between egui and the window (pure), events
+    egui.rs          egui layer of the session: created with the window, released by its
+                     views, route of the window events between egui and the window (pure), events
                      handed to the shown egui views, area of the egui frame (pure)
     export/          export window (`Overlay::Export`): blocks captured at opening, preview of
                      each format, picture drawn when first selected, copy and save (mod.rs); drawing in
@@ -91,8 +91,7 @@ src/
     assistant_panel.rs  assistant panel: opened and closed, keyboard focus, locality asked off
                      the UI thread, requests sent and their events, configuration applied
     help_panel.rs    help panel: placed right of the window below the banner, opened and
-                     closed, egui layer created and dropped with it, keyboard focus and keys
-                     (pure), links clicked, width and shade saved to help.json
+                     closed, keyboard focus and keys (pure), links clicked, width and shade saved to help.json
     hotkey.rs        global hotkey of the quick terminal process, its hidden start and autostart
                      entry
     hover.rs         what the pointer is on (`Hover`): pointer shape, hovered links and tooltips
@@ -117,7 +116,7 @@ src/
     refresh.rs       configuration, font size, animations, cursor blink and title kept up to date
     restart.rs       restart on a newer version installed or on demand (palette action): what the
                      next process reopens, its arguments, same-server check of `follow_server`
-    settings_tab.rs  settings tab: shown and left, egui layer created and dropped with it,
+    settings_tab.rs  settings tab: shown and left,
                      quit shortcuts while it has the keyboard
     terminal_events.rs  events sent by the terminals
     ssh.rs           answers the mode asked by the ssh wrapper: from `[ssh]`, or through
@@ -350,7 +349,8 @@ src/
     x11_presenter.rs  X11 ARGB presentation when the GPU backend offers only opaque surfaces
     egui_layer/
       mod.rs           EguiLayer: the egui context, winit state and wgpu renderer of a window,
-                       one frame laid out in a given area, painted over the window's frame,
+                       one frame holding the tab bar and the shown views, painted in the
+                       window's frame,
                        repaint deadline, pointer shape, links clicked taken from egui-winit
       art_box.rs       egui drawing of the ASCII drawing of graphene
       command_palette.rs  egui drawing of the command palette: field, rows, foot, clicks and
@@ -368,6 +368,7 @@ src/
                        hit-testing, pure)
       system_fonts.rs  fonts of the system for the characters egui's fonts lack, picked by
                        cosmic-text (an egui `FontProvider`)
+      tab_bar.rs       egui painting of the tab bar from its layout
       text.rs          UiText wrappers of egui's text widgets (`Texts`, `Style`), highlighted parts
       text_field.rs    egui drawing of a `LineEdit` edited by the window: caret, selection,
                        composition of the input method
@@ -388,7 +389,7 @@ src/
       key_hints.rs     layout of the mode badge and of the list of the next keys (pure)
       name_box.rs      box asking a name (tab, bookmark, layout): field, heading, keys
                        (pure)
-      scene.rs         interface layer: pane title bars, tab bar, dividers, active pane border
+      scene.rs         interface layer: pane title bars, dividers, active pane border
                        (pure)
       search_bar.rs    pane search bar: layout at the top right of the content, narrow layouts
                        dropping the selectors then the toggles, hit-testing (pure)

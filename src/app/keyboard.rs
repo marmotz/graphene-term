@@ -71,14 +71,14 @@ impl Session {
                     self.settings_requested = Some(SettingsRequest::NewTrigger { pattern });
                 }
             }
-            Action::ToggleHelp => self.toggle_help(event_loop),
-            Action::ToggleAssistant => self.toggle_assistant(event_loop),
-            Action::AssistantExplain => self.ask_about(event_loop, Asked::Explain, None),
-            Action::AssistantFix => self.ask_about(event_loop, Asked::Fix, None),
-            Action::AssistantSuggest => self.ask_about(event_loop, Asked::Suggest, None),
-            Action::ShowShortcuts => self.toggle_shortcuts(event_loop),
-            Action::ShowWelcome => self.show_welcome(event_loop),
-            Action::Changelog => self.show_changelog(event_loop, None),
+            Action::ToggleHelp => self.toggle_help(),
+            Action::ToggleAssistant => self.toggle_assistant(),
+            Action::AssistantExplain => self.ask_about(Asked::Explain, None),
+            Action::AssistantFix => self.ask_about(Asked::Fix, None),
+            Action::AssistantSuggest => self.ask_about(Asked::Suggest, None),
+            Action::ShowShortcuts => self.toggle_shortcuts(),
+            Action::ShowWelcome => self.show_welcome(),
+            Action::Changelog => self.show_changelog(None),
             Action::NextTab => self.change_tab(|workspace| {
                 workspace.next();
                 true
@@ -163,7 +163,7 @@ impl Session {
             Action::FontSizeResetAll => self.reset_all_pane_fonts(),
             Action::CopyCommand => self.copy_block_part(Part::Command),
             Action::CopyOutput => self.copy_block_part(Part::Output),
-            Action::ExportBlock => self.open_export(BlockTarget::Selection, event_loop),
+            Action::ExportBlock => self.open_export(BlockTarget::Selection),
             _ => {
                 if let Some(pane) = self.workspace.active_pane_mut() {
                     run_pane_action(pane, action);

@@ -25,7 +25,8 @@ fn bars() -> (TabBarLayout, Vec<PaneBarLayout>) {
 /// The bars once `button` is under the pointer, to compare with the ones expected.
 fn hovered(button: Option<ChromeButton>) -> (TabBarLayout, Vec<PaneBarLayout>) {
     let (mut bar, mut panes) = bars();
-    hover_button(button, &mut bar, &mut panes);
+    hover_tab_button(button, &mut bar);
+    hover_pane_button(button, &mut panes);
     (bar, panes)
 }
 

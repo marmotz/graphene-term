@@ -163,9 +163,9 @@ fn content_painter_gets_the_size_of_the_drawn_target() {
     let mut encoder = renderer
         .device
         .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
-    let mut received = None;
-    let mut paint = |_: &mut wgpu::CommandEncoder, _: &wgpu::TextureView, size| {
-        received = Some(size);
+    let mut received = Vec::new();
+    let mut paint = |stage, _: &mut wgpu::CommandEncoder, _: &wgpu::TextureView, size| {
+        received.push((stage, size));
     };
     renderer.layers.draw(
         &mut encoder,
@@ -174,8 +174,14 @@ fn content_painter_gets_the_size_of_the_drawn_target() {
         Some(&mut paint),
     );
     renderer.queue.submit(Some(encoder.finish()));
-    assert_eq!(received, Some((width, height)));
-    assert_eq!(received, Some(renderer.target.size));
+    assert_eq!((width, height), renderer.target.size);
+    assert_eq!(
+        received,
+        [
+            (ContentStage::TabBar, (width, height)),
+            (ContentStage::Views, (width, height)),
+        ]
+    );
 }
 
 #[test]

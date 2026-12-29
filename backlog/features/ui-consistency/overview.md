@@ -69,6 +69,23 @@ toujours actif, avec une bande de 8 onglets factices. Médianes, processus de la
   dans une seule passe.
 - Non mesuré : latence de frappe, interface complète, Wayland, macOS, Windows.
 
+### Mesure avec la couche permanente
+
+29/12/2026, #701 : `develop` contre la branche (surfaces migrées, couche egui permanente,
+barre d'onglets en egui), release, Linux X11, cache de shaders du pilote chaud, 16 lancements
+par cas, médianes, processus de la fenêtre.
+
+| | `develop` | Couche permanente | Écart | Budget |
+|---|---|---|---|---|
+| Mémoire au repos (PSS) | 130,7 Mo | 137,3 Mo | +6,6 Mo | +10 Mo |
+| Première image après sortie du shell | 258 ms | 246 ms | dans le bruit | +10 ms |
+| Images dessinées au repos (4 s) | 0 | 0 | 0 | 0 |
+
+- Cache de shaders froid (premier lancement après installation ou mise à jour du pilote) :
+  environ +40 ms sur ce lancement (20 lancements à cache vidé : +54 ms en médiane sur la
+  première image), le temps de compiler le shader d'egui.
+- Non mesuré : latence de frappe, Wayland, macOS, Windows.
+
 ## Ordre des features
 
 - [presentation-mode](../presentation-mode/overview.md) dépend de cette feature.

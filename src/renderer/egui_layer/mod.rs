@@ -1,7 +1,9 @@
 //! The egui layer of a window: one egui context, its winit state and its wgpu renderer,
-//! drawn over the window's frame, redrawn on demand. Every egui view of the window (the
-//! settings tab, the help panel) is laid out in one frame of this layer, so egui shares
-//! the keyboard, the input method and the clipboard between them.
+//! drawn in the window's frame. It lives as long as the window: the tab bar is painted
+//! in every frame, and every other egui view (the settings tab, the help panel, the
+//! modal boxes) is laid out in that same egui frame, so egui shares the keyboard, the
+//! input method and the clipboard between them. The frame is painted in two parts: the
+//! tab bar under the rest of the interface, the views over it.
 
 pub mod art_box;
 pub mod command_palette;
@@ -12,6 +14,7 @@ pub mod modal;
 pub mod search_box;
 pub mod snippet_box;
 pub mod system_fonts;
+pub mod tab_bar;
 pub mod text;
 pub mod text_field;
 pub mod visuals;
@@ -19,8 +22,9 @@ pub mod visuals;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use cosmic_text::FontSystem;
+use cosmic_text::{FontSystem, fontdb};
 use egui::ViewportId;
+use egui::epaint::ClippedShape;
 use winit::event::WindowEvent;
 use winit::raw_window_handle::HasDisplayHandle;
 use winit::window::Window;
@@ -43,11 +47,21 @@ pub struct EguiLayer {
     /// The window has the input method, not a widget of egui: see
     /// [`Self::leave_ime_to_window`].
     window_ime: bool,
+    /// The last frame showed a view besides the tab bar: see [`Self::prepare`].
+    views: bool,
 }
+
+/// The most events of the window kept for the next frame while no view is shown.
+const IDLE_EVENTS: usize = 32;
 
 /// An egui frame ready to be painted.
 struct Prepared {
+    /// The tab bar, then the views.
     primitives: Vec<egui::ClippedPrimitive>,
+    /// How many of `primitives` are the tab bar.
+    base: usize,
+    /// Whether the vertices and indices of `primitives` are on the GPU.
+    uploaded: bool,
     pixels_per_point: f32,
     /// Textures freed once the frame is painted: it may still use them.
     free: Vec<egui::TextureId>,
@@ -79,8 +93,9 @@ impl EguiLayer {
             Some(max_texture_side),
         );
         let ctx = egui.egui_ctx();
-        let faces = fonts::Faces::of(fonts.db()).with_grid(fonts.db(), grid_family);
-        ctx.set_fonts(fonts::definitions(faces));
+        install_fonts(ctx, fonts.db(), grid_family);
+        // A zoomed egui would no longer draw the tab bar where the window hits it.
+        ctx.options_mut(|options| options.zoom_with_keyboard = false);
         ctx.add_font_provider(Arc::new(system_fonts::SystemFonts::new(fonts)));
         ctx.all_styles_mut(|style| style.text_styles = fonts::text_styles());
         let mut egui = egui;
@@ -95,9 +110,17 @@ impl EguiLayer {
             frame: None,
             pointer: egui::CursorIcon::Default,
             window_ime: false,
+            views: false,
         };
         layer.recolor(palette);
         layer
+    }
+
+    /// Writes with the faces of `db`, the terminal grid's being of `grid_family`, from
+    /// the next frame on.
+    pub fn set_fonts(&self, db: &fontdb::Database, grid_family: Option<&str>) {
+        install_fonts(self.ctx(), db, grid_family);
+        self.window.request_redraw();
     }
 
     /// The egui context of the layer.
@@ -116,6 +139,35 @@ impl EguiLayer {
         if self.egui.on_window_event(&self.window, event).repaint {
             self.window.request_redraw();
         }
+    }
+
+    /// Keeps egui's idea of the pointer, the modifiers and the focus up to date with
+    /// `event` while no view is shown, without asking for a frame: a view opened later
+    /// reacts to the first press.
+    pub fn observe(&mut self, event: &WindowEvent) {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "only views want the frame egui asks for"
+        )]
+        let _ = self.egui.on_window_event(&self.window, event);
+        let events = &mut self.egui.egui_input_mut().events;
+        let extra = events.len().saturating_sub(IDLE_EVENTS);
+        events.drain(..extra);
+    }
+
+    /// Whether the last frame showed a view besides the tab bar.
+    pub fn has_views(&self) -> bool {
+        self.views
+    }
+
+    /// Forgets what the views closed since the last frame held: the focus of a widget,
+    /// and the input method, which the window takes back.
+    pub fn release_views(&mut self) {
+        self.views = false;
+        self.surrender_focus();
+        self.egui.set_allow_ime(false);
+        self.pointer = egui::CursorIcon::Default;
+        self.repaint_at = None;
     }
 
     /// Whether egui has the keyboard: one of its widgets has the focus.
@@ -175,35 +227,50 @@ impl EguiLayer {
         winit_cursor(self.pointer)
     }
 
-    /// Runs the egui frame laid out in `rect`, in physical pixels, its views drawn by
-    /// `show` (once per egui pass: egui may run a frame twice), and uploads its textures
-    /// to `gpu`: [`Self::paint`] then draws it. Returns the addresses of the links
-    /// clicked in the frame, which the views decide how to open.
+    /// Runs the egui frame of the window: `base` gives the shapes of the tab bar, then,
+    /// when `views` are shown, `show` lays them out in `rect`, in physical pixels (both
+    /// once per egui pass: egui may run a frame twice). Textures are uploaded to `gpu`:
+    /// [`Self::paint_base`] then [`Self::paint`] draw it. Without views, egui asks for
+    /// no further frame and leaves the pointer and the input method to the window.
+    /// Returns the addresses of the links clicked in the frame, which the views decide
+    /// how to open.
     pub fn prepare(
         &mut self,
         gpu: &Gpu,
         rect: Rect,
-        show: impl FnMut(&mut egui::Ui),
+        views: bool,
+        mut base: impl FnMut(&egui::Context) -> Vec<ClippedShape>,
+        mut show: impl FnMut(&mut egui::Ui),
     ) -> Vec<String> {
         let mut input = self.egui.take_egui_input(&self.window);
         let scale = self.window.scale_factor() as f32;
         input.screen_rect = Some(rect_in_points(rect, scale));
         let ctx = self.ctx().clone();
-        let mut output = ctx.run_ui(input, show);
-        self.pointer = output.platform_output.cursor_icon;
-        let links = take_links(&mut output.platform_output);
-        if self.window_ime {
-            // egui-winit calls `set_ime_allowed` only when its own flag changes.
-            self.egui.set_allow_ime(false);
-            output.platform_output.ime = None;
+        let mut bar = Vec::new();
+        let mut output = ctx.run_ui(input, |ui| {
+            bar = base(ui.ctx());
+            show(ui);
+        });
+        self.views = views;
+        let mut links = Vec::new();
+        if views {
+            self.pointer = output.platform_output.cursor_icon;
+            links = take_links(&mut output.platform_output);
+            if self.window_ime {
+                // egui-winit calls `set_ime_allowed` only when its own flag changes.
+                self.egui.set_allow_ime(false);
+                output.platform_output.ime = None;
+            }
+            self.egui
+                .handle_platform_output(&self.window, output.platform_output);
         }
-        self.egui
-            .handle_platform_output(&self.window, output.platform_output);
         let delay = output
             .viewport_output
             .get(&ViewportId::ROOT)
             .map_or(Duration::MAX, |viewport| viewport.repaint_delay);
-        self.repaint_at = if delay.is_zero() {
+        self.repaint_at = if !views {
+            None
+        } else if delay.is_zero() {
             self.window.request_redraw();
             None
         } else {
@@ -219,21 +286,47 @@ impl EguiLayer {
                     .update_texture(&gpu.device, &gpu.queue, id, &delta);
             }
         }
-        let primitives = ctx.tessellate(output.shapes, output.pixels_per_point);
+        let mut primitives = ctx.tessellate(bar, output.pixels_per_point);
+        let base = primitives.len();
+        if views {
+            primitives.extend(ctx.tessellate(output.shapes, output.pixels_per_point));
+        }
         // A frame left unpainted frees its textures now.
         if let Some(stale) = self.frame.take() {
             self.free(stale.free);
         }
         self.frame = Some(Prepared {
             primitives,
+            base,
+            uploaded: false,
             pixels_per_point: output.pixels_per_point,
             free: textures.free.drain().collect(),
         });
         links
     }
 
-    /// Records the frame [`Self::prepare`] ran into `encoder`, over `view`, a texture of
-    /// `size` pixels holding the window's frame.
+    /// Records the tab bar of the frame [`Self::prepare`] ran into `encoder`, over
+    /// `view`, a texture of `size` pixels holding the window's frame.
+    pub fn paint_base(
+        &mut self,
+        gpu: &Gpu,
+        encoder: &mut wgpu::CommandEncoder,
+        view: &wgpu::TextureView,
+        size: (u32, u32),
+    ) {
+        let Some(mut frame) = self.frame.take() else {
+            return;
+        };
+        if frame.base > 0 {
+            let screen = frame.screen(size);
+            self.upload(gpu, encoder, &mut frame, &screen);
+            self.render(encoder, view, &frame.primitives[..frame.base], &screen);
+        }
+        self.frame = Some(frame);
+    }
+
+    /// Records the rest of the frame, the views, into `encoder`, over `view`, then lets
+    /// the frame go.
     pub fn paint(
         &mut self,
         gpu: &Gpu,
@@ -241,46 +334,72 @@ impl EguiLayer {
         view: &wgpu::TextureView,
         size: (u32, u32),
     ) {
-        let Some(frame) = self.frame.take() else {
+        let Some(mut frame) = self.frame.take() else {
             return;
         };
-        let screen = egui_wgpu::ScreenDescriptor {
-            size_in_pixels: [size.0, size.1],
-            pixels_per_point: frame.pixels_per_point,
-        };
+        if frame.primitives.len() > frame.base {
+            let screen = frame.screen(size);
+            self.upload(gpu, encoder, &mut frame, &screen);
+            // Painted already: an empty clip skips them, their buffers still counted.
+            for primitive in &mut frame.primitives[..frame.base] {
+                primitive.clip_rect = egui::Rect::NOTHING;
+            }
+            self.render(encoder, view, &frame.primitives, &screen);
+        }
+        // Freed once recorded: the textures are only released after the submit.
+        self.free(frame.free);
+    }
+
+    /// Puts the vertices of `frame` on the GPU, once.
+    fn upload(
+        &mut self,
+        gpu: &Gpu,
+        encoder: &mut wgpu::CommandEncoder,
+        frame: &mut Prepared,
+        screen: &egui_wgpu::ScreenDescriptor,
+    ) {
+        if std::mem::replace(&mut frame.uploaded, true) {
+            return;
+        }
         let callbacks = self.renderer.update_buffers(
             &gpu.device,
             &gpu.queue,
             encoder,
             &frame.primitives,
-            &screen,
+            screen,
         );
         // Paint callbacks run before the frame's own commands.
         if !callbacks.is_empty() {
             gpu.queue.submit(callbacks);
         }
-        {
-            let pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("egui pass"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view,
-                    depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Load,
-                        store: wgpu::StoreOp::Store,
-                    },
-                })],
-                depth_stencil_attachment: None,
-                timestamp_writes: None,
-                occlusion_query_set: None,
-                multiview_mask: None,
-            });
-            self.renderer
-                .render(&mut pass.forget_lifetime(), &frame.primitives, &screen);
-        }
-        // Freed once recorded: the textures are only released after the submit.
-        self.free(frame.free);
+    }
+
+    /// Records a pass painting `primitives`, the first ones of the uploaded frame.
+    fn render(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        view: &wgpu::TextureView,
+        primitives: &[egui::ClippedPrimitive],
+        screen: &egui_wgpu::ScreenDescriptor,
+    ) {
+        let pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("egui pass"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view,
+                depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Load,
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        self.renderer
+            .render(&mut pass.forget_lifetime(), primitives, screen);
     }
 
     fn free(&mut self, ids: Vec<egui::TextureId>) {
@@ -288,6 +407,22 @@ impl EguiLayer {
             self.renderer.free_texture(&id);
         }
     }
+}
+
+impl Prepared {
+    /// The screen of the frame drawn into a texture of `size` pixels.
+    fn screen(&self, size: (u32, u32)) -> egui_wgpu::ScreenDescriptor {
+        egui_wgpu::ScreenDescriptor {
+            size_in_pixels: [size.0, size.1],
+            pixels_per_point: self.pixels_per_point,
+        }
+    }
+}
+
+/// Gives `ctx` the faces of `db` it writes with.
+fn install_fonts(ctx: &egui::Context, db: &fontdb::Database, grid_family: Option<&str>) {
+    let faces = fonts::Faces::of(db).with_grid(db, grid_family);
+    ctx.set_fonts(fonts::definitions(faces));
 }
 
 /// The area `rect`, in physical pixels, in the points of a window of `scale`: the

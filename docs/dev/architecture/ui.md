@@ -105,7 +105,15 @@ Part of the [architecture](../architecture.md).
   per line, at most 50; the file is read each time the palette opens, and a missing or
   unreadable file means no recent actions. Tab and pane entries are not stored.
 
-## Settings tab
+## Tab bar
+
+- `chrome::tab_bar::TabBarLayout` (pure, computed without egui, so its height still sizes
+  the PTYs) stays the model of the bar: hit tests, dragged tab slots, the drop targets of
+  a dragged pane (`workspace::drop`) and the bar published to the other windows.
+- `egui_layer::tab_bar` paints it, in every frame and without animation: it only gives
+  shapes, the window keeps the pointer, and the hover and the drag come with the layout
+  (`Session::frame_tab_bar`). Its pixels are turned into points with the window's scale,
+  so egui's zoom shortcuts are turned off.
 
 - The tab bar is always shown, even for a single tab: its first slot, a sliders icon
   (`TabBarLayout::settings`, `TabBarHit::Settings`), is the settings tab. It is never
@@ -136,17 +144,28 @@ Part of the [architecture](../architecture.md).
   when shown again. Closing the last terminal tab closes the window as before.
 - Drawn in the terminal window's frame: `Session::shown_layout` has no pane while it is
   shown, and `Renderer::render_with` paints the egui frame (`EguiLayer::prepare`, which
-  runs `SettingsTab::show` in the content area, then `EguiLayer::paint`) after the
-  interface and the banner, before the overlay, in a
-  pass of its own, on the GPU surface as on the X11 offscreen target. egui lays it out
+  draws the tab bar and runs `SettingsTab::show` in the content area) in two parts, each
+  in a pass of its own, on the GPU surface as on the X11 offscreen target: the tab bar
+  after the panes and under the rest of the interface (`EguiLayer::paint_base`), the
+  views after the interface and the banner, before the overlay (`EguiLayer::paint`).
+  egui lays it out
   in the content area (`RawInput::screen_rect`); `egui_wgpu::Renderer` draws in the
   renderer's format and picks its shader for an sRGB one. It is drawn on demand: when
   egui says an event needs a repaint, or after the delay egui asks for
   (`repaint_delay`, folded into `about_to_wait`'s deadline).
 - One egui layer per window (`renderer::egui_layer::EguiLayer`, `Session.egui`): created
-  when the tab is shown, dropped when it is left unless another egui view (the help
-  panel, a modal box) is open, so no GPU resources are held for egui otherwise. The tab keeps its model and view and draws in the `Ui` the layer gives it.
-- Events (`Session::egui_window_event`, `egui::egui_route`): the keyboard goes to egui
+  with the window, for the tab bar, and dropped when it exits (its clipboard uses the
+  display connection). Its fonts come from the database the glyphs scanned
+  (`Renderer::font_system`), installed again when the font configuration changes. The tab
+  keeps its model and view and draws in the `Ui` the layer gives it.
+- A view is shown while the settings tab, the help panel, the assistant panel or an
+  overlay is open (`Session::egui_view_shown`). Without one, egui asks for no frame of
+  its own, leaves the pointer shape and the input method to the window, and the window's
+  events only keep its pointer, modifiers and focus up to date (`EguiLayer::observe`), so
+  a view just opened reacts to the first press. When the last view closes,
+  `Session::release_egui_views` drops the focus of its widgets and gives the input method
+  back to the window.
+- Events while a view is shown (`Session::egui_window_event`, `egui::egui_route`): the keyboard goes to egui
   when it has it (the settings tab is shown, or one of its widgets has the focus), to the
   window while an overlay is open (a modal box of egui takes every press and wheel turn,
   see below); presses and the wheel over an area egui draws (the
@@ -163,8 +182,7 @@ Part of the [architecture](../architecture.md).
   widget with the focus, and `EguiLayer::leave_ime_to_window` keeps egui-winit from
   turning the input method off. The frame gives back what the mouse asked and where the
   candidate window goes. The export window keeps the keyboard in egui.
-  A box opened by the window creates the layer in the frame which first draws it
-  (`collect_boxes`). The dialogs (`egui_layer::dialog_box`) are drawn from a
+  The dialogs (`egui_layer::dialog_box`) are drawn from a
   `DialogContent` (`chrome::dialog`, pure), sized to their texts; a click beside one does
   nothing, while any press closes the ASCII drawing (`egui_layer::art_box`).
 - Why not a second window: under Cinnamon X11 a settings window stayed under the quick

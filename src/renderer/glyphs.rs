@@ -348,14 +348,24 @@ impl Glyphs {
         Self::with_font_system(font_system, &font, font_size, ATLAS_SIZE)
     }
 
+    /// The fonts of the database, without scanning the system again.
+    pub fn font_system(&self) -> FontSystem {
+        FontSystem::new_with_locale_and_db(
+            self.font_system.locale().to_owned(),
+            self.font_system.db().clone(),
+        )
+    }
+
+    /// The fonts of the system, as scanned for the grid.
+    pub fn font_database(&self) -> &fontdb::Database {
+        self.font_system.db()
+    }
+
     /// The same fonts with nothing cached, to draw outside the window: the font
     /// database is shared rather than scanned again, and [`FamilyId`]s keep their
     /// meaning.
     pub(super) fn detached(&self) -> Self {
-        let font_system = FontSystem::new_with_locale_and_db(
-            self.font_system.locale().to_owned(),
-            self.font_system.db().clone(),
-        );
+        let font_system = self.font_system();
         let font = FontOptions {
             family: self.families[0].clone(),
             ligatures: self.ligatures,

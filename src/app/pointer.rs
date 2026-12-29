@@ -68,7 +68,7 @@ impl Session {
         // The bubble of a tip is over the panes: it takes every press on it.
         if self.tip_under_mouse().is_some() {
             if button == mouse::Button::Left {
-                self.tip_press(event_loop);
+                self.tip_press();
             }
             return;
         }
@@ -150,7 +150,7 @@ impl Session {
                 .pane(target)
                 .and_then(|pane| pane.assistant_button_at(position))
         {
-            self.ask_about(event_loop, Asked::Fix, Some(block));
+            self.ask_about(Asked::Fix, Some(block));
             return;
         }
         let Some(pane) = self.workspace.pane_mut(target) else {

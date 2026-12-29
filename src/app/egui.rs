@@ -1,21 +1,26 @@
-//! The egui layer of a session (`renderer::egui_layer`): created while one of its views
-//! is shown (the settings tab, the help panel, a modal box), drawn over the window's frame, and given
-//! the events of the window that fall on it.
+//! The egui layer of a session (`renderer::egui_layer`): created with the window, it
+//! draws the tab bar, and, while one of its views is shown (the settings tab, the help
+//! panel, a modal box), is given the events of the window that fall on them.
+
+use std::sync::Arc;
 
 use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{Key, NamedKey};
 use winit::raw_window_handle::HasDisplayHandle;
+use winit::window::Window;
 
 use crate::input::Action;
+use crate::renderer::Renderer;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::settings;
 use crate::terminal::layout::Rect;
+use crate::theme::palette::Palette;
 
 use super::help_panel::HelpKey;
 use super::{Overlay, Session};
 
-/// Who gets an event of the window while the egui layer exists.
+/// Who gets an event of the window while an egui view is shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct EguiRoute {
     pub egui: bool,
@@ -124,22 +129,31 @@ impl Session {
         self.overlay.as_ref().is_some_and(Overlay::is_modal)
     }
 
-    /// Creates the egui layer of the window, for a view about to be shown.
-    pub(super) fn ensure_egui(&mut self, display: &dyn HasDisplayHandle) {
-        if self.egui.is_some() {
-            return;
-        }
-        // The database cosmic-text builds: the egui text is in its sans-serif family.
-        let system = cosmic_text::FontSystem::new();
-        self.egui = Some(EguiLayer::new(
+    /// Whether an egui view besides the tab bar is shown.
+    pub(super) fn egui_view_shown(&self) -> bool {
+        self.settings_shown()
+            || self.help.is_open()
+            || self.assistant.panel.is_open()
+            || self.egui_overlay_open()
+    }
+
+    /// The egui layer of the window, which lives as long as the window: the tab bar is
+    /// drawn by it.
+    pub(super) fn new_egui_layer(
+        display: &dyn HasDisplayHandle,
+        renderer: &Renderer,
+        window: Arc<Window>,
+        palette: &Palette,
+    ) -> EguiLayer {
+        EguiLayer::new(
             display,
-            self.renderer.gpu(),
-            self.renderer.format(),
-            self.window.clone(),
-            system,
-            self.renderer.grid_family(),
-            &self.palette,
-        ));
+            renderer.gpu(),
+            renderer.format(),
+            window,
+            renderer.font_system(),
+            renderer.grid_family(),
+            palette,
+        )
     }
 
     /// Hands the egui layer an event made by a shortcut of the window.
@@ -149,30 +163,36 @@ impl Session {
         }
     }
 
-    /// Drops the egui layer, with its GPU resources, once none of its views is shown:
-    /// also an egui overlay closed or replaced by another box.
-    pub(super) fn drop_unused_egui(&mut self) {
-        if self.egui.is_some()
-            && !self.settings_shown()
-            && !self.help.is_open()
-            && !self.assistant.panel.is_open()
-            && !self.egui_overlay_open()
-        {
-            self.egui = None;
-            self.window.set_ime_allowed(self.ime_allowed);
-            self.ime_area = None;
-        }
+    /// Gives the keyboard and the input method back to the window once the last egui
+    /// view is gone: also an egui overlay closed or replaced by another box.
+    pub(super) fn release_egui_views(&mut self) {
+        let shown = self.egui_view_shown();
+        let Some(layer) = self
+            .egui
+            .as_mut()
+            .filter(|layer| !shown && layer.has_views())
+        else {
+            return;
+        };
+        layer.release_views();
+        self.window.set_ime_allowed(self.ime_allowed);
+        self.ime_area = None;
     }
 
-    /// Hands `event` to the egui layer when it exists and takes it (see
-    /// [`egui_route`]). Returns whether the window handles the event too.
+    /// Hands `event` to the egui layer when a view takes it (see [`egui_route`]); with
+    /// none shown, the layer only follows the pointer and the focus. Returns whether the window handles the event too.
     pub(super) fn egui_window_event(
         &mut self,
         event: &WindowEvent,
         event_loop: &ActiveEventLoop,
     ) -> bool {
-        self.drop_unused_egui();
-        if self.egui.is_none() {
+        self.release_egui_views();
+        if !self.egui_view_shown() {
+            if EventKind::of(event) == EventKind::Other
+                && let Some(layer) = self.egui.as_mut()
+            {
+                layer.observe(event);
+            }
             return true;
         }
         let export = self.export_open();

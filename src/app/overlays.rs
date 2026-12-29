@@ -281,8 +281,6 @@ impl Session {
     /// Opens `overlay`, a modal box of egui with a text field, the window keeping the
     /// keyboard and the input method.
     fn open_text_box(&mut self, overlay: Overlay) {
-        let window = self.window.clone();
-        self.ensure_egui(&window);
         self.overlay = Some(overlay);
         self.overlay_ime_area = None;
         self.clear_composition();
@@ -540,7 +538,7 @@ impl Session {
         };
         match command {
             MenuCommand::Action(action) => self.run_action(action, event_loop),
-            MenuCommand::Assistant(action, clicked) => self.ask_about(event_loop, action, clicked),
+            MenuCommand::Assistant(action, clicked) => self.ask_about(action, clicked),
             MenuCommand::Hint(action) => {
                 if let Some((id, targets)) = hint {
                     self.run_hint_action(id, action, &targets);
@@ -586,7 +584,7 @@ impl Session {
                 }
             }
             MenuCommand::ViewCopy(block, what) => self.copy_from_view(block, what),
-            MenuCommand::BlockExport(target) => self.open_export(target, event_loop),
+            MenuCommand::BlockExport(target) => self.open_export(target),
             MenuCommand::Theme(name) => {
                 if self.write_theme(&name) {
                     // The previewed colors stay until the reload shows the same ones.
@@ -696,7 +694,7 @@ impl Session {
         let command = match outcome {
             Outcome::Run(command) => command,
             Outcome::Help(topic) => {
-                self.open_help(event_loop);
+                self.open_help();
                 self.help.show_topic(&topic);
                 return;
             }

@@ -6,7 +6,6 @@ use crate::renderer::chrome::tab_bar::UiMetrics;
 use crate::renderer::chrome::tip::CLOSE_GLYPH;
 use crate::terminal::progress::{ProgressState, ProgressView};
 use crate::theme::palette::Palette;
-use crate::workspace::TabBarPosition;
 use crate::workspace::tree::{Axis, Branch, Divider};
 
 const BORDER: Rgb = Rgb { r: 1, g: 2, b: 3 };
@@ -65,6 +64,19 @@ fn pane_rects(
     ui.rects
 }
 
+/// The interface of the pane chrome alone.
+fn build(
+    layout: &Layout,
+    active: Option<PaneId>,
+    bars: &[PaneBarLayout],
+    colors: &UiColors,
+    srgb_target: bool,
+) -> UiLayer {
+    let mut ui = UiLayer::default();
+    panes(layout, active, bars, colors, srgb_target, &mut ui);
+    ui
+}
+
 /// (position, size, color) of each rect.
 fn drawn(rects: &[RectInstance]) -> Vec<([f32; 2], [f32; 2], [f32; 4])> {
     rects
@@ -83,7 +95,7 @@ fn a_single_pane_without_bar_draws_nothing() {
     };
     assert!(pane_rects(&layout, Some(PaneId(1)), &[], &colors(), false).is_empty());
     assert_eq!(
-        build(&layout, Some(PaneId(1)), &[], None, &colors(), false),
+        build(&layout, Some(PaneId(1)), &[], &colors(), false),
         UiLayer::default()
     );
 }
@@ -142,141 +154,9 @@ fn tab_colors() -> UiColors {
     }
 }
 
-fn bar() -> TabBarLayout {
-    let metrics = UiMetrics {
-        line_height: 18.0,
-        scale: 1.0,
-    };
-    let titles = ["one".to_owned(), "two".to_owned()];
-    let window = Rect {
-        x: 0.0,
-        y: 0.0,
-        width: 1000.0,
-        height: 600.0,
-    };
-    TabBarLayout::new(window, TabBarPosition::Top, &titles, 1, metrics)
-}
-
 #[test]
-fn tab_bar_draws_its_background_the_shown_tab_and_the_titles() {
-    let single = Layout {
-        panes: vec![(PaneId(1), area(0.0, 30.0, 1000.0, 100.0))],
-        dividers: Vec::new(),
-        divider: 1.0,
-        title_bar: None,
-    };
-    let bar = bar();
-    let ui = build(
-        &single,
-        Some(PaneId(1)),
-        &[],
-        Some(&bar),
-        &tab_colors(),
-        false,
-    );
-    let color = |c| gpu_color(c, false);
-    assert_eq!(ui.rects[0].position, [0.0, 0.0]);
-    assert_eq!(ui.rects[0].size, [1000.0, bar.rect.height]);
-    assert_eq!(ui.rects[0].color, color(BAR));
-    // The settings icon, inside its slot.
-    let icon = ui.rects[1];
-    assert!(bar.settings.contains(icon.position[0], icon.position[1]));
-    assert_eq!(icon.color, color(INACTIVE_TEXT));
-    // Only the shown tab (the second) gets a background.
-    assert_eq!(ui.rects[2].position, [bar.tabs[1].rect.x, 0.0]);
-    assert_eq!(ui.rects[2].color, color(ACTIVE_TAB));
-    // Then the two strokes of the `+` button, inside it, and the two rows of the
-    // chevron, inside it.
-    assert_eq!(ui.rects.len(), 7);
-    assert!(
-        ui.rects[3..5]
-            .iter()
-            .all(|r| bar.new_tab.contains(r.position[0], r.position[1]))
-    );
-    assert!(
-        ui.rects[5..]
-            .iter()
-            .all(|r| bar.new_tab_menu.contains(r.position[0], r.position[1]))
-    );
-
-    let titles: Vec<(&str, [f32; 4])> = ui
-        .texts
-        .iter()
-        .map(|t| (t.text.as_str(), t.color))
-        .collect();
-    assert_eq!(
-        titles,
-        [
-            ("one", color(INACTIVE_TEXT)),
-            (CLOSE, color(INACTIVE_TEXT)),
-            ("two", color(ACTIVE_TEXT)),
-            (CLOSE, color(ACTIVE_TEXT)),
-        ]
-    );
-    assert_eq!(ui.texts[2].x, bar.tabs[1].title_x);
-    assert_eq!(ui.texts[2].max_width, bar.tabs[1].title_width);
-    assert!(ui.texts.iter().all(|t| t.y == bar.tabs[0].title_y));
-}
-
-#[test]
-fn a_tab_badge_is_an_accent_pill_with_its_count_after_the_title() {
-    let single = Layout {
-        panes: vec![(PaneId(1), area(0.0, 30.0, 1000.0, 100.0))],
-        dividers: Vec::new(),
-        divider: 1.0,
-        title_bar: None,
-    };
-    let colors = UiColors {
-        palette_background: LABEL,
-        ..tab_colors()
-    };
-    let mut bar = bar();
-    bar.set_badges(&[0, 150]);
-    let ui = build(&single, Some(PaneId(1)), &[], Some(&bar), &colors, false);
-    let pill = bar.tabs[1].pill.as_ref().unwrap();
-    let drawn_pill = ui
-        .rects
-        .iter()
-        .find(|r| r.position == [pill.rect.x, pill.rect.y])
-        .unwrap();
-    assert_eq!(drawn_pill.color, gpu_color(ACCENT, false));
-    assert_eq!(drawn_pill.radius, pill.rect.height / 2.0);
-    let label = ui.texts.iter().find(|t| t.text == "99+").unwrap();
-    assert_eq!(label.x, pill.label_x);
-    assert_eq!(label.color, gpu_color(readable_on(LABEL, ACCENT), false));
-    // The tab without unseen notifications has no pill.
-    assert!(bar.tabs[0].pill.is_none());
-    assert_eq!(ui.texts.len(), 5);
-}
-
-#[test]
-fn tab_bar_comes_after_the_pane_rects() {
-    let bar = bar();
-    let ui = build(
-        &two_columns(),
-        Some(PaneId(1)),
-        &[],
-        Some(&bar),
-        &tab_colors(),
-        false,
-    );
-    let [r, g, b, _] = gpu_color(INACTIVE_TEXT, false);
-    assert_eq!(ui.rects[0].color, [r, g, b, DIVIDER_OPACITY]);
-    assert_eq!(ui.rects[1 + 4].color, gpu_color(BAR, false));
-    assert!(ui.overlay_rects.is_empty() && ui.overlay_texts.is_empty());
-}
-
-#[test]
-fn drop_highlight_is_a_translucent_accent_rect_after_the_tab_bar() {
-    let bar = bar();
-    let mut ui = build(
-        &two_columns(),
-        Some(PaneId(1)),
-        &[],
-        Some(&bar),
-        &colors(),
-        false,
-    );
+fn drop_highlight_is_a_translucent_accent_rect_after_the_panes() {
+    let mut ui = build(&two_columns(), Some(PaneId(1)), &[], &colors(), false);
     let drawn_before = ui.rects.len();
     let target = area(101.0, 0.0, 50.0, 100.0);
     drop_highlight(target, &colors(), false, &mut ui);
@@ -307,39 +187,6 @@ fn a_tmux_window_draws_its_dividers_but_no_active_border() {
             .iter()
             .all(|r| r.color == gpu_color(bar_fill(&colors), false))
     );
-}
-
-#[test]
-fn a_tmux_tab_shows_a_split_window_before_its_title() {
-    let titles = ["one".to_owned(), "two".to_owned()];
-    let window = area(0.0, 0.0, 1000.0, 600.0);
-    let metrics = pane_bar_metrics();
-    let mut bar = TabBarLayout::new(window, TabBarPosition::Top, &titles, 0, metrics);
-    let plain = bar_rects(&bar);
-    bar.set_tmux(&[true, false]);
-    let icon = bar.tabs[0].tmux_icon.unwrap();
-    let rects: Vec<_> = bar_rects(&bar)
-        .into_iter()
-        .filter(|rect| !plain.contains(rect))
-        .collect();
-    // The frame, the border between the panes and the status line, all in the icon.
-    assert_eq!(rects.len(), 4 + 2);
-    for (position, size) in &rects {
-        assert!(position[0] >= icon.x && position[1] >= icon.y);
-        assert!(position[0] + size[0] <= icon.x + icon.width);
-        assert!(position[1] + size[1] <= icon.y + icon.height);
-        assert!(size.iter().all(|side| *side >= 1.0));
-    }
-    let (split, status) = (rects[4], rects[5]);
-    assert_eq!(split.0[1] + split.1[1], status.0[1], "they touch");
-    assert!(icon.x + icon.width < bar.tabs[0].title_x);
-}
-
-/// Position and size of the rectangles of a tab bar.
-fn bar_rects(bar: &TabBarLayout) -> Vec<([f32; 2], [f32; 2])> {
-    let mut ui = UiLayer::default();
-    tabs(bar, &tab_colors(), false, &mut ui);
-    ui.rects.iter().map(|r| (r.position, r.size)).collect()
 }
 
 fn pane_bar_metrics() -> UiMetrics {
@@ -383,7 +230,7 @@ fn a_single_pane_draws_its_title_bar_but_no_border() {
     };
     let colors = tab_colors();
     let bars = pane_bars_of(&layout, Some(PaneId(1)));
-    let ui = build(&layout, Some(PaneId(1)), &bars, None, &colors, false);
+    let ui = build(&layout, Some(PaneId(1)), &bars, &colors, false);
     let color = |c| gpu_color(c, false);
     assert_eq!(
         drawn(&ui.rects),
@@ -453,7 +300,7 @@ fn a_pane_badge_is_an_accent_pill_on_both_bars() {
         .into_iter()
         .map(|bar| bar.with_badge(3, pane_bar_metrics()))
         .collect();
-    let ui = build(&layout, Some(PaneId(2)), &bars, None, &colors, false);
+    let ui = build(&layout, Some(PaneId(2)), &bars, &colors, false);
     let fill_of = |bar: &PaneBarLayout| {
         let pill = bar.pill.as_ref().unwrap();
         ui.rects
@@ -550,7 +397,7 @@ fn a_pane_bar_of_a_profile_takes_its_own_colors() {
         ProgressColors::resolve(&palette, &Default::default()),
     );
 
-    let ui = build(&layout, Some(PaneId(2)), &bars, None, &colors, false);
+    let ui = build(&layout, Some(PaneId(2)), &bars, &colors, false);
 
     let color = |c| gpu_color(c, false);
     assert_eq!(ui.rects[0].color, color(bar_fill(&colors)));
@@ -641,35 +488,6 @@ fn progress_fill(ui: &UiLayer, band: Rect) -> [f32; 4] {
 }
 
 #[test]
-fn a_tab_shows_its_progress_on_its_bottom_edge() {
-    let mut tabs = bar();
-    tabs.set_progress(
-        &[Some(progress_view(ProgressState::Paused, 50)), None],
-        progress_colors(),
-    );
-    let band = tabs.tabs[0].progress.unwrap().rect;
-    let ui = build(&two_columns(), None, &[], Some(&tabs), &tab_colors(), false);
-    let [r, g, b, _] = gpu_color(INACTIVE_TEXT, false);
-    let track = ui
-        .rects
-        .iter()
-        .find(|rect| rect.position == [band.x, band.y])
-        .expect("the track");
-    assert_eq!(track.size, [band.width, band.height]);
-    assert_eq!(
-        track.color,
-        [r, g, b, crate::terminal::progress::PROGRESS_TRACK_OPACITY]
-    );
-    assert_eq!(progress_fill(&ui, band), gpu_color(WARM, false));
-    let bars = ui
-        .rects
-        .iter()
-        .filter(|rect| rect.size[1] == band.height && rect.position[1] == band.y)
-        .count();
-    assert_eq!(bars, 2, "only the first tab has a progress bar");
-}
-
-#[test]
 fn a_pane_bar_shows_its_progress_in_the_accent() {
     let layout = two_columns();
     let colors = tab_colors();
@@ -684,7 +502,7 @@ fn a_pane_bar_shows_its_progress_in_the_accent() {
             )
         })
         .collect();
-    let ui = build(&layout, Some(PaneId(2)), &bars, None, &colors, false);
+    let ui = build(&layout, Some(PaneId(2)), &bars, &colors, false);
     let inactive = bars[0].progress.unwrap().rect;
     let active = bars[1].progress.unwrap().rect;
     assert_eq!(
@@ -716,11 +534,11 @@ fn a_broadcast_pane_bar_shows_the_set_size_before_the_title() {
         ..tab_colors()
     };
     let mut bars = pane_bars_of(&layout, Some(PaneId(2)));
-    let plain = build(&layout, Some(PaneId(2)), &bars, None, &colors, false);
+    let plain = build(&layout, Some(PaneId(2)), &bars, &colors, false);
     assert_eq!(plain.texts[0].text, "pane 1");
     bars[0].broadcast = Some(2);
     bars[1].broadcast = Some(2);
-    let ui = build(&layout, Some(PaneId(2)), &bars, None, &colors, false);
+    let ui = build(&layout, Some(PaneId(2)), &bars, &colors, false);
     assert_eq!(ui.texts[0].text, "»2 pane 1");
     assert_eq!(ui.texts[0].max_width, bars[0].title_width);
     assert_eq!(
@@ -752,122 +570,6 @@ fn a_hovered_pane_close_button_gets_a_translucent_text_background() {
     assert_eq!(rects[3..], plain[2..]);
 }
 
-#[test]
-fn a_hovered_tab_close_button_gets_a_translucent_text_background() {
-    let single = Layout {
-        panes: vec![(PaneId(1), area(0.0, 30.0, 1000.0, 100.0))],
-        dividers: Vec::new(),
-        divider: 1.0,
-        title_bar: None,
-    };
-    let mut bar = bar();
-    bar.tabs[0].close_hovered = true;
-    let ui = build(&single, None, &[], Some(&bar), &tab_colors(), false);
-    // Bar background, settings icon, hover of the first tab's button (the first tab
-    // is not shown: inactive text color), shown tab background, then the `+` strokes.
-    let [r, g, b, _] = gpu_color(INACTIVE_TEXT, false);
-    let close = bar.tabs[0].close;
-    assert_eq!(ui.rects.len(), 8);
-    assert_eq!(
-        drawn(&ui.rects[2..3]),
-        vec![(
-            [close.x, close.y],
-            [close.width, close.height],
-            [r, g, b, BUTTON_HOVER]
-        )]
-    );
-}
-
-#[test]
-fn a_hovered_new_tab_button_gets_a_translucent_text_background() {
-    let single = Layout {
-        panes: vec![(PaneId(1), area(0.0, 30.0, 1000.0, 100.0))],
-        dividers: Vec::new(),
-        divider: 1.0,
-        title_bar: None,
-    };
-    let mut bar = bar();
-    bar.new_tab_hovered = true;
-    let ui = build(&single, None, &[], Some(&bar), &tab_colors(), false);
-    // Bar background, settings icon, shown tab background, hover of the `+` button,
-    // its strokes.
-    let [r, g, b, _] = gpu_color(INACTIVE_TEXT, false);
-    let plus = bar.new_tab;
-    assert_eq!(ui.rects.len(), 8);
-    assert_eq!(
-        drawn(&ui.rects[3..4]),
-        vec![(
-            [plus.x, plus.y],
-            [plus.width, plus.height],
-            [r, g, b, BUTTON_HOVER]
-        )]
-    );
-}
-
-#[test]
-fn the_shown_settings_tab_gets_the_shown_tab_background() {
-    let mut bar = bar();
-    bar.set_settings_active(true);
-    let ui = build(
-        &Layout::default(),
-        None,
-        &[],
-        Some(&bar),
-        &tab_colors(),
-        false,
-    );
-    let color = |c| gpu_color(c, false);
-    let slot = bar.settings;
-    assert_eq!(
-        drawn(&ui.rects[1..2]),
-        vec![(
-            [slot.x, slot.y],
-            [slot.width, slot.height],
-            color(ACTIVE_TAB)
-        )]
-    );
-    // The icon in the shown tab's text color, centered in the slot; no tab
-    // background after it.
-    let icon = ui.rects[2];
-    assert_eq!(
-        (icon.shape, icon.color),
-        (
-            RectInstance::new([0.0; 2], [0.0; 2], [0.0; 4])
-                .sliders()
-                .shape,
-            color(ACTIVE_TEXT)
-        )
-    );
-    let side = (slot.width.min(slot.height) * ICON_SIZE).round();
-    assert_eq!(icon.size, [side, side]);
-    assert!((icon.position[0] + side / 2.0 - (slot.x + slot.width / 2.0)).abs() <= 0.5);
-    assert_eq!(ui.rects.len(), 7);
-}
-
-#[test]
-fn a_hovered_settings_tab_gets_a_translucent_text_background() {
-    let mut bar = bar();
-    bar.settings_hovered = true;
-    let ui = build(
-        &Layout::default(),
-        None,
-        &[],
-        Some(&bar),
-        &tab_colors(),
-        false,
-    );
-    let [r, g, b, _] = gpu_color(INACTIVE_TEXT, false);
-    let slot = bar.settings;
-    assert_eq!(
-        drawn(&ui.rects[1..2]),
-        vec![(
-            [slot.x, slot.y],
-            [slot.width, slot.height],
-            [r, g, b, BUTTON_HOVER]
-        )]
-    );
-}
-
 const DIALOG_BACKGROUND: Rgb = Rgb { r: 50, g: 0, b: 0 };
 const DIALOG_TEXT: Rgb = Rgb { r: 60, g: 0, b: 0 };
 
@@ -890,7 +592,7 @@ fn tooltip_is_drawn_last_in_the_overlay() {
         |t| t.chars().count() as f32 * 8.0,
     )
     .unwrap();
-    let mut ui = build(&two_columns(), Some(PaneId(1)), &[], None, &colors, false);
+    let mut ui = build(&two_columns(), Some(PaneId(1)), &[], &colors, false);
     let before = ui.clone();
     tooltip(&layout, &colors, false, &mut ui);
     assert_eq!((&ui.rects, &ui.texts), (&before.rects, &before.texts));
@@ -1277,23 +979,4 @@ fn a_search_bar_draws_its_box_field_and_controls_with_an_error_border() {
             .all(|r| r.color == color(ACCENT))
     );
     assert!(ui.overlay_rects.is_empty() && ui.overlay_texts.is_empty());
-}
-
-#[test]
-fn a_dragged_tab_hides_the_titles_under_it() {
-    let mut bar = bar();
-    bar.dragged(0, bar.tab_width / 4.0);
-    let title = bar.tabs.last().unwrap().title.clone();
-    let mut ui = UiLayer::default();
-
-    tabs(&bar, &tab_colors(), false, &mut ui);
-
-    assert!(ui.overlay_texts.iter().any(|item| item.text == title));
-    assert!(ui.texts.iter().all(|item| item.text != title));
-    let dragged = bar.tabs.last().unwrap().rect;
-    assert!(
-        ui.overlay_rects
-            .iter()
-            .any(|drawn| drawn.position == [dragged.x, dragged.y])
-    );
 }

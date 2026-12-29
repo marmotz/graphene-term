@@ -42,7 +42,6 @@ use crate::renderer::chrome::dialog::Target;
 use crate::renderer::chrome::pane_bar;
 use crate::renderer::chrome::tab_bar::UiMetrics;
 use crate::renderer::cursor_blink::CursorBlink;
-use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::frame_cache::FrameCache;
 use crate::renderer::{FontOptions, Glyphs, Gpu, Renderer, UiFont};
 use crate::search::selection::ClickTracker;
@@ -601,7 +600,7 @@ impl App {
             .ok();
         let lang = self.config.language.resolve(Lang::detect);
 
-        Session {
+        let mut session = Session {
             #[cfg(target_os = "linux")]
             wayland_drop,
             window,
@@ -727,7 +726,16 @@ impl App {
                 .session_saver
                 .as_ref()
                 .map(|saver| saver.file().to_path_buf()),
-        }
+        };
+        let window = session.window.clone();
+        // Created with the window: it draws the tab bar.
+        session.egui = Some(Session::new_egui_layer(
+            &window,
+            &session.renderer,
+            window.clone(),
+            &session.palette,
+        ));
+        session
     }
 
     /// Restores or opens what the window shows instead of its single pane, `by_ctl`
@@ -1049,25 +1057,6 @@ impl App {
             return;
         };
         let lang = self.config.language.resolve(Lang::detect);
-        // The database cosmic-text builds: the egui text is in its sans-serif family, the
-        // font field lists its monospaced ones.
-        let system = cosmic_text::FontSystem::new();
-        let fonts = system.db();
-        let layer = session.egui.is_none().then(|| {
-            let layer_fonts = cosmic_text::FontSystem::new_with_locale_and_db(
-                system.locale().to_owned(),
-                fonts.clone(),
-            );
-            EguiLayer::new(
-                event_loop,
-                session.renderer.gpu(),
-                session.renderer.format(),
-                session.window.clone(),
-                layer_fonts,
-                session.renderer.grid_family(),
-                &self.palette,
-            )
-        });
         let proxy = self.proxy.clone();
         let replies: crate::settings::Replies = std::sync::Arc::new(move |reply| {
             #[expect(
@@ -1076,10 +1065,12 @@ impl App {
             )]
             let _ = proxy.send_event(UserEvent::AssistantSettings(reply));
         });
+        // The egui text is in the sans-serif family of this database, the font field
+        // lists its monospaced ones.
         let settings = SettingsTab::open(
             event_loop,
             session.window.clone(),
-            fonts,
+            session.renderer.font_database(),
             lang,
             &self.config,
             &self.load_errors,
@@ -1094,7 +1085,7 @@ impl App {
             }),
             replies,
         );
-        session.show_settings(settings, layer);
+        session.show_settings(settings);
     }
 
     /// Shows the settings tab when the last event asked for it.
@@ -1148,10 +1139,10 @@ impl ApplicationHandler<UserEvent> for App {
                 session.update_pointer();
                 // The quick terminal appears when it is shown, hidden or not at launch.
                 let visible = !session.quick;
-                session.appear(event_loop, visible, self.config.help.tips);
+                session.appear(visible, self.config.help.tips);
                 self.session = Some(session);
                 if visible {
-                    self.show_pending_whats_new(event_loop);
+                    self.show_pending_whats_new();
                 }
             }
             Err(error) if error.is::<WindowGone>() => {
@@ -1183,6 +1174,10 @@ impl ApplicationHandler<UserEvent> for App {
         #[cfg(target_os = "linux")]
         if let Some(session) = self.session.as_mut() {
             session.wayland_drop = None;
+        }
+        // So does the clipboard of the egui layer.
+        if let Some(session) = self.session.as_mut() {
+            session.egui = None;
         }
         // The window closes: its programs stop, as they would in it, unless the user
         // kept them in the background. A crash never gets here, and leaves them running
@@ -1775,7 +1770,7 @@ pub fn run_quick(
 impl App {
     /// Opens the version log on the changes after an update in the window, once: the
     /// first window that appears shows them.
-    pub(super) fn show_pending_whats_new(&mut self, event_loop: &ActiveEventLoop) {
+    pub(super) fn show_pending_whats_new(&mut self) {
         if self.session.is_none() {
             return;
         }
@@ -1783,7 +1778,7 @@ impl App {
             return;
         };
         if let Some(session) = self.session.as_mut() {
-            session.show_changelog(event_loop, Some(since));
+            session.show_changelog(Some(since));
         }
     }
 

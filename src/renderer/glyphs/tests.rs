@@ -626,3 +626,12 @@ fn the_system_fonts_have_the_symbols_of_the_mac_shortcuts() {
         );
     }
 }
+
+#[test]
+fn another_font_system_reads_the_database_already_scanned() {
+    let glyphs = Glyphs::with_test_font(&FontOptions::default(), FONT_SIZE);
+    let ids = |db: &fontdb::Database| db.faces().map(|face| face.id).collect::<Vec<_>>();
+    let other = glyphs.font_system();
+    assert_eq!(ids(other.db()), ids(glyphs.font_database()));
+    assert_eq!(ids(glyphs.font_database()).len(), 1);
+}

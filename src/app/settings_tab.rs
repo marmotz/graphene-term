@@ -172,12 +172,8 @@ impl Session {
         self.settings.is_some()
     }
 
-    /// Shows the settings tab `settings`, opened by [`App`](super::application::App),
-    /// drawn in the egui `layer` (the session's own when it has one already).
-    pub(super) fn show_settings(&mut self, settings: SettingsTab, layer: Option<EguiLayer>) {
-        if self.egui.is_none() {
-            self.egui = layer;
-        }
+    /// Shows the settings tab `settings`, opened by [`App`](super::application::App).
+    pub(super) fn show_settings(&mut self, settings: SettingsTab) {
         self.unfocus_assistant();
         self.settings = Some(settings);
         // egui allows the input method while one of its text fields has the keyboard.
@@ -197,12 +193,8 @@ impl Session {
         };
         settings.leave();
         self.settings_memory = settings.memory();
-        // Unless the help panel is open, no other view of the layer is shown: it is
-        // dropped with its GPU resources.
-        if !self.help.is_open() && !self.assistant.panel.is_open() {
-            self.egui = None;
-        }
         // The terminal takes the input method back from egui.
+        self.release_egui_views();
         self.window.set_ime_allowed(self.ime_allowed);
         self.ime_area = None;
         if let Some(palette) = settings.take_preview() {

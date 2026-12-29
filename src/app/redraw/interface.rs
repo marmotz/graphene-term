@@ -39,33 +39,41 @@ impl Session {
         }
     }
 
-    /// The interface layer of the frame.
-    pub(super) fn interface_layer(
-        &self,
-        layout: &Layout,
-        boxes: &Boxes,
-        bars: &Bars,
-        now: Instant,
-    ) -> UiLayer {
-        let active = self.workspace.active_pane_id();
+    /// The tab bar as this frame shows it: a dragged tab follows the mouse.
+    pub(super) fn frame_tab_bar(&self) -> TabBarLayout {
         let mut bar = self.tab_bar();
         if let Some(Drag::Tab { index, grab_offset }) = &self.drag {
             let (x, y) = self.mouse_pixel();
             bar.dragged(*index, bar.along(x, y) - grab_offset);
         }
+        hover_tab_button(self.hover.button, &mut bar);
+        bar
+    }
+
+    /// The interface layer of the frame, under the tab bar `bar` drawn by egui.
+    pub(super) fn interface_layer(
+        &self,
+        layout: &Layout,
+        boxes: &Boxes,
+        bars: &Bars,
+        bar: &TabBarLayout,
+        now: Instant,
+    ) -> UiLayer {
+        let active = self.workspace.active_pane_id();
         let mut pane_bars = self.pane_bars(layout, active);
-        hover_button(self.hover.button, &mut bar, &mut pane_bars);
+        hover_pane_button(self.hover.button, &mut pane_bars);
         let highlight = match &self.drag {
             Some(Drag::Pane {
                 started: true,
                 target: Some(target),
                 ..
-            }) => drop::highlight(*target, layout, Some(&bar)),
+            }) => drop::highlight(*target, layout, Some(bar)),
             _ => None,
         };
         let colors = &self.palette.ui;
         let srgb = self.renderer.is_srgb();
-        let mut ui = chrome::scene::build(layout, active, &pane_bars, Some(&bar), colors, srgb);
+        let mut ui = UiLayer::default();
+        chrome::scene::panes(layout, active, &pane_bars, colors, srgb, &mut ui);
         ui.background = Some(gpu_color(self.palette.background, srgb));
         self.draw_pane_extras(bars, &mut ui);
         if let Some(honeycomb) = &self.honeycomb {
@@ -130,12 +138,8 @@ impl Session {
     }
 }
 
-/// Marks the button of the tab and pane bars under the pointer.
-fn hover_button(
-    button: Option<chrome::ChromeButton>,
-    bar: &mut TabBarLayout,
-    pane_bars: &mut [PaneBarLayout],
-) {
+/// Marks the button of the tab bar under the pointer.
+fn hover_tab_button(button: Option<chrome::ChromeButton>, bar: &mut TabBarLayout) {
     match button {
         Some(chrome::ChromeButton::Settings) => bar.settings_hovered = true,
         Some(chrome::ChromeButton::TabClose(index)) => {
@@ -143,10 +147,16 @@ fn hover_button(
                 tab.close_hovered = true;
             }
         }
-        Some(chrome::ChromeButton::PaneClose(id)) => close_hovered(pane_bars, id),
         Some(chrome::ChromeButton::NewTab) => bar.new_tab_hovered = true,
         Some(chrome::ChromeButton::NewTabMenu) => bar.new_tab_menu_hovered = true,
-        Some(chrome::ChromeButton::Tmux(..)) | None => {}
+        Some(chrome::ChromeButton::PaneClose(_) | chrome::ChromeButton::Tmux(..)) | None => {}
+    }
+}
+
+/// Marks the close button of the pane bar under the pointer.
+fn hover_pane_button(button: Option<chrome::ChromeButton>, pane_bars: &mut [PaneBarLayout]) {
+    if let Some(chrome::ChromeButton::PaneClose(id)) = button {
+        close_hovered(pane_bars, id);
     }
 }
 

@@ -15,8 +15,8 @@ use winit::dpi::PhysicalSize;
 
 use crate::input::ime::Preedit;
 use crate::perf;
-use crate::renderer::PaneFrame;
 use crate::renderer::scene::{card_rect, gpu_color};
+use crate::renderer::{PaneFrame, UiFont};
 use crate::terminal::PaneId;
 
 pub(super) use self::capture::{FrameKey, search_highlights};
@@ -172,13 +172,16 @@ impl Session {
             self.restore_chat(assistant);
             return;
         }
-        let mut ui = self.interface_layer(&layout, &boxes, &bars, now);
+        let tab_bar = self.frame_tab_bar();
+        let mut ui = self.interface_layer(&layout, &boxes, &bars, &tab_bar, now);
         ui.banners = lone_banners;
         let areas = self.egui_areas();
         let scale = self.window.scale_factor() as f32;
         let lang = self.lang;
         let gpu = self.renderer.gpu().clone();
         widgets::feed_snippet_dirs(&mut self.settings, &self.workspace);
+        let views = self.egui_view_shown();
+        let line_height = self.ui_metrics(UiFont::Chrome).line_height;
         let mut layer = self.egui.as_mut();
         let asked = layer
             .as_deref_mut()
@@ -192,7 +195,21 @@ impl Session {
                     preedit: self.ime.preedit(),
                     palette: &self.palette,
                 };
-                widgets::show_widgets(layer, &gpu, widgets, &areas, &mut assistant, lang, scale)
+                let bar = widgets::TabBarView {
+                    layout: &tab_bar,
+                    line_height,
+                    views,
+                };
+                widgets::show_widgets(
+                    layer,
+                    &gpu,
+                    widgets,
+                    bar,
+                    &areas,
+                    &mut assistant,
+                    lang,
+                    scale,
+                )
             })
             .unwrap_or_default();
         let rendered = submit::submit(&mut self.renderer, layer, &gpu, &panes, &ui);

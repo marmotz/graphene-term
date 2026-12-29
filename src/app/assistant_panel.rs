@@ -8,7 +8,6 @@ use std::path::Path;
 use std::thread;
 
 use winit::event::{ElementState, WindowEvent};
-use winit::event_loop::ActiveEventLoop;
 
 use crate::assistant::chat::Choice;
 use crate::assistant::image::{Image, ImageError};
@@ -203,20 +202,19 @@ impl Session {
 
     /// Opens the panel, or closes it. Behind the help panel's tab, it comes to the
     /// front instead. Nothing while the assistant is off.
-    pub(super) fn toggle_assistant(&mut self, event_loop: &ActiveEventLoop) {
+    pub(super) fn toggle_assistant(&mut self) {
         if self.assistant.panel.is_open() && self.side_layout().assistant.is_some() {
             self.close_assistant();
         } else {
-            self.open_assistant(event_loop);
+            self.open_assistant();
         }
     }
 
     /// Opens the panel, or brings it to the front, with the keyboard.
-    pub(super) fn open_assistant(&mut self, event_loop: &ActiveEventLoop) {
+    pub(super) fn open_assistant(&mut self) {
         if !self.assistant.config.enabled || self.settings_shown() {
             return;
         }
-        self.ensure_egui(event_loop);
         self.assistant.panel.open();
         self.assistant.front = Side::Assistant;
         self.assistant.restore_ime = false;
@@ -234,7 +232,7 @@ impl Session {
         }
         self.unfocus_assistant();
         self.assistant.panel.close();
-        self.drop_unused_egui();
+        self.release_egui_views();
         self.relayout();
         self.update_hover(false);
         self.update_pointer();
@@ -416,8 +414,8 @@ impl Session {
 
     /// Opens the panel on `draft` for the active pane. An action to a local provider
     /// leaves at once.
-    pub(super) fn ask_assistant(&mut self, event_loop: &ActiveEventLoop, draft: Draft) {
-        self.open_assistant(event_loop);
+    pub(super) fn ask_assistant(&mut self, draft: Draft) {
+        self.open_assistant();
         if !self.assistant.panel.is_open() {
             return;
         }
@@ -450,12 +448,7 @@ impl Session {
     /// Asks `action` about the active pane: about the `clicked` block, or about its
     /// selection or last command. Nothing while the assistant is off or without
     /// anything to ask about.
-    pub(super) fn ask_about(
-        &mut self,
-        event_loop: &ActiveEventLoop,
-        action: Asked,
-        clicked: Option<BlockId>,
-    ) {
+    pub(super) fn ask_about(&mut self, action: Asked, clicked: Option<BlockId>) {
         if !self.assistant.enabled() {
             return;
         }
@@ -465,7 +458,7 @@ impl Session {
             .active_pane()
             .and_then(|pane| pane.assistant_context(action, clicked));
         if let Some(context) = context {
-            self.ask_assistant(event_loop, Draft::new(action, Some(context)));
+            self.ask_assistant(Draft::new(action, Some(context)));
         }
     }
 

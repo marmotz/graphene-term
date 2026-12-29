@@ -1,9 +1,9 @@
 //! Last step of a frame: its panes, interface and egui panels sent to the GPU.
 
 use crate::renderer::egui_layer::EguiLayer;
-use crate::renderer::{Gpu, PaneFrame, Renderer, UiLayer};
+use crate::renderer::{ContentStage, Gpu, PaneFrame, Renderer, UiLayer};
 
-/// Draws the frame, the egui panels painted over the interface when `layer` has some.
+/// Draws the frame, the tab bar and the egui views of `layer` painted in it.
 pub(super) fn submit(
     renderer: &mut Renderer,
     layer: Option<&mut EguiLayer>,
@@ -16,9 +16,12 @@ pub(super) fn submit(
     };
     // The size of the drawn texture, not of the window: right after a resize
     // the window is already at its new size while the surface is not yet.
-    let mut paint =
-        |encoder: &mut wgpu::CommandEncoder, view: &wgpu::TextureView, size: (u32, u32)| {
-            layer.paint(gpu, encoder, view, size);
-        };
+    let mut paint = |stage: ContentStage,
+                     encoder: &mut wgpu::CommandEncoder,
+                     view: &wgpu::TextureView,
+                     size: (u32, u32)| match stage {
+        ContentStage::TabBar => layer.paint_base(gpu, encoder, view, size),
+        ContentStage::Views => layer.paint(gpu, encoder, view, size),
+    };
     renderer.render_with(panes, ui, Some(&mut paint))
 }

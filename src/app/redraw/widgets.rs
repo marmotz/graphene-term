@@ -14,9 +14,10 @@ use crate::input::keybindings::Keybindings;
 use crate::renderer::Gpu;
 use crate::renderer::chrome::command_palette::Outcome;
 use crate::renderer::chrome::name_box::NameOutcome;
+use crate::renderer::chrome::tab_bar::TabBarLayout;
 use crate::renderer::egui_layer::command_palette::PaletteClick;
 use crate::renderer::egui_layer::dialog_box::DialogClick;
-use crate::renderer::egui_layer::{EguiLayer, rect_in_points};
+use crate::renderer::egui_layer::{EguiLayer, rect_in_points, tab_bar};
 use crate::settings::{HelpRequest, SettingsTab};
 use crate::snippets::fill::FillOutcome;
 use crate::terminal::PaneId;
@@ -268,11 +269,23 @@ pub(super) fn feed_snippet_dirs(settings: &mut Option<SettingsTab>, workspace: &
     }
 }
 
-/// Runs the egui frame of the panels, painted later with the rest of the window.
+/// The tab bar the frame draws.
+pub(super) struct TabBarView<'a> {
+    pub(super) layout: &'a TabBarLayout,
+    /// Height of a line of its text, in pixels.
+    pub(super) line_height: f32,
+    /// Whether another egui view is shown.
+    pub(super) views: bool,
+}
+
+/// Runs the egui frame of the tab bar and the views, painted later with the rest of the
+/// window.
+#[expect(clippy::too_many_arguments, reason = "the parts of one frame")]
 pub(super) fn show_widgets(
     layer: &mut EguiLayer,
     gpu: &Gpu,
     widgets: Widgets<'_>,
+    bar: TabBarView<'_>,
     areas: &Areas,
     data: &mut AssistantData,
     lang: Lang,
@@ -287,12 +300,24 @@ pub(super) fn show_widgets(
         preedit,
         palette,
     } = widgets;
-    layer.leave_ime_to_window(matches!(
-        overlay,
-        Some(Overlay::Name(_) | Overlay::Palette { .. } | Overlay::SnippetPopup(_))
-    ));
+    // The window edits the text of these boxes itself, and of the terminal while no view
+    // has a text field.
+    let fields = settings.is_some()
+        || help.is_open()
+        || assistant.is_open()
+        || matches!(overlay, Some(Overlay::Export(_)));
+    layer.leave_ime_to_window(
+        !fields
+            || matches!(
+                overlay,
+                Some(Overlay::Name(_) | Overlay::Palette { .. } | Overlay::SnippetPopup(_))
+            ),
+    );
     let mut asked = Asked::default();
-    asked.links = layer.prepare(gpu, areas.area, |ui| {
+    let colors = &palette.ui;
+    let base =
+        |ctx: &egui::Context| tab_bar::tab_bar(ctx, bar.layout, colors, bar.line_height, scale);
+    asked.links = layer.prepare(gpu, areas.area, bar.views, base, |ui| {
         if let Some(settings) = settings.as_mut()
             && let Some(rect) = areas.settings
         {
