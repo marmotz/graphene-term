@@ -6,6 +6,9 @@
 //! history; on demand, every version, the current one unfolded and the others folded to
 //! a line with their date and the number of changes of each kind.
 //!
+//! A version shows the summary of its changes, not every one of them: under it, a link to
+//! its release on GitHub gives the whole list.
+//!
 //! In a version the changes are grouped by kind, the new features first. A group has a
 //! round badge in the color of its kind with a small icon drawn by [`icon_shapes`]; the
 //! breaking changes sit on a tinted banner with a solid edge so that they are not
@@ -40,6 +43,10 @@ const VERSION_HEIGHT: f32 = 44.0;
 const GROUP_GAP: f32 = 14.0;
 /// Space between two entries of a group.
 const ENTRY_GAP: f32 = 8.0;
+/// Left margin of a group.
+const GROUP_MARGIN: i8 = 14;
+/// Where the badges of the groups start.
+const GROUP_INDENT: f32 = GROUP_MARGIN as f32;
 /// Width of the solid edge of the breaking changes.
 const EDGE: f32 = 3.0;
 /// A list of fixes longer than this is folded to its count.
@@ -178,6 +185,8 @@ pub enum Part {
     Entry,
     /// "Learn more" under an entry.
     Learn,
+    /// "All changes on GitHub" under an unfolded version.
+    Release,
     /// "See the full history".
     All,
 }
@@ -328,6 +337,8 @@ impl WhatsNewPage {
                     &mut outcome,
                 );
             }
+            ui.add_space(if first { 4.0 } else { GROUP_GAP });
+            self.release(ui, version, lang, theme, &mut outcome);
             ui.add_space(8.0);
         }
 
@@ -342,6 +353,30 @@ impl WhatsNewPage {
         }
         self.hovered = hovered;
         outcome
+    }
+
+    /// The link to the release of `version` on GitHub, which lists all its changes,
+    /// aligned with the badges of its groups.
+    fn release(
+        &mut self,
+        ui: &mut Ui,
+        version: &Version,
+        lang: Lang,
+        theme: &Theme,
+        outcome: &mut Outcome,
+    ) {
+        let label: String =
+            i18n::text(lang, &Msg::Terminal(TerminalMsg::WhatsNewAllChanges)).into();
+        let (rect, response) = ui
+            .horizontal(|ui| {
+                ui.add_space(GROUP_INDENT);
+                text_link(ui, &label, SECONDARY, theme)
+            })
+            .inner;
+        self.note(Part::Release, rect);
+        if response.clicked() {
+            outcome.link = Some(release_url(&version.version));
+        }
     }
 
     /// The line of `version`: a chevron, its number and its date, and when it is folded
@@ -484,14 +519,14 @@ impl WhatsNewPage {
         };
         let margin = if breaking {
             Margin {
-                left: 14,
+                left: GROUP_MARGIN,
                 right: 12,
                 top: 10,
                 bottom: 12,
             }
         } else {
             Margin {
-                left: 14,
+                left: GROUP_MARGIN,
                 right: 12,
                 top: 0,
                 bottom: 0,
@@ -706,6 +741,14 @@ fn current_version<'a>(journal: &'a [Version], current: &SemVer) -> Option<&'a V
         .iter()
         .find(|version| version.number().is_some_and(|number| number <= current))
         .or_else(|| journal.first())
+}
+
+/// The page of the release of `version` on GitHub.
+fn release_url(version: &str) -> String {
+    format!(
+        "{}/releases/tag/v{version}",
+        env!("CARGO_PKG_REPOSITORY").trim_end_matches('/')
+    )
 }
 
 /// A link written `text` at `size`, in the accent color, underlined under the mouse, with

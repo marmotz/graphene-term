@@ -718,6 +718,7 @@ command-not-run = Commande non exécutée. { $reason }
 whats-new-title = Journal des versions
 whats-new-since = Nouveautés depuis la version { $version }
 whats-new-all = Voir tout l'historique
+whats-new-all-changes = Tous les changements sur GitHub
 change-group = { $kind ->
     [feature] Nouveautés
     [breaking] Changements incompatibles

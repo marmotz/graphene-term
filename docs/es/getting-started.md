@@ -107,6 +107,10 @@ no hay una versión anterior con la que comparar. No usa la red. Desactívelo co
 sección **Actualizaciones** de los ajustes (consulte
 [Configuración](configuration.md#updates)).
 
+Cada versión muestra un resumen de lo que ha cambiado: los cambios relacionados se reúnen
+en una línea y los menores se omiten. **Todos los cambios en GitHub ›**, bajo una versión,
+abre la página de su release, que los enumera todos (en inglés).
+
 Los cambios se agrupan por tipo, las novedades primero, cada grupo con su icono y su
 color: novedades, cambios incompatibles, eliminaciones, obsolescencias, cambios,
 rendimiento, seguridad y correcciones. Los cambios incompatibles van en una franja
@@ -120,7 +124,7 @@ tipo; haga clic en una línea para desplegarla. Vuelva a abrir el registro de ve
 completo, desde el menú de páginas del panel de ayuda, con **Registro de versiones** en la
 paleta de comandos (la acción `changelog`, sin atajo por defecto), o con el botón
 **Registro de versiones** bajo los ajustes de **Actualizaciones**. Su enlace de abajo abre
-el registro en GitHub.
+el registro completo, en inglés, en GitHub.
 
 ## Consejos
 

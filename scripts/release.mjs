@@ -103,6 +103,10 @@ function remainingCommands(version, captured) {
     ? "Check the changelog and the images of site/src/assets/screenshots/"
     : "Check the changelog";
   return `
+Write the summary of the version with the release-notes skill of Claude Code
+(/release-notes ${version}), and proofread it: the release workflow refuses a version
+without summary.
+
 ${review}, then:
 
   git add -A && git commit -m "Bump to v${version}"

@@ -104,6 +104,10 @@ comparer. Il n'utilise pas le réseau. Désactivez-le avec `updates.whats_new = 
 **Afficher les nouveautés après une mise à jour** dans la section **Mises à jour** des
 paramètres (voir [Configuration](configuration.md#updates)).
 
+Chaque version montre un résumé de ce qui a changé : les changements proches sont réunis
+en une ligne et les plus mineurs sont laissés de côté. **Tous les changements sur
+GitHub ›**, sous une version, ouvre la page de sa release, qui les liste tous (en anglais).
+
 Les changements sont groupés par type, les nouveautés en premier, chaque groupe avec son
 icône et sa couleur : nouveautés, changements incompatibles, suppressions, obsolescences,
 changements, performances, sécurité et correctifs. Les changements incompatibles sont sur
@@ -117,7 +121,7 @@ changements de chaque type ; cliquez une ligne pour la déplier. Rouvrez le jour
 versions, en entier, depuis le menu des pages du panneau d'aide, avec **Journal des
 versions** dans la palette de commandes (l'action `changelog`, sans raccourci par défaut),
 ou avec le bouton **Journal des versions** sous les paramètres **Mises à jour**. Son lien
-du bas ouvre le journal sur GitHub.
+du bas ouvre le journal complet, en anglais, sur GitHub.
 
 ## Astuces
 

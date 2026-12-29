@@ -20,13 +20,13 @@ import { parseArgs } from "node:util";
 
 const USAGE = `usage: node scripts/changeset.mjs <command>
 
-  add [--type <type>] [--message <en>] [--fr <text>] [--es <text>] [--de <text>] [--it <text>]
-      [--guide <page.md#anchor>]           create a changeset, asking for what is missing
+  add [--type <type>] [--message <text>] [--guide <page.md#anchor>]
+                                           create a changeset, asking for what is missing
   check --base <ref>                       require a changeset added since <ref>
   release [--as <X.Y.Z>] [--dry-run]       turn the changesets into a version and its changelog
                                            (scripts/release.mjs also captures the screenshots)
-  render                                   regenerate the Markdown changelogs from changelog.toml
-  notes <X.Y.Z>                            print the changelog of a version
+  render                                   regenerate CHANGELOG.md from changelog.toml
+  notes <X.Y.Z>                            print the changelog of a version, which needs its summary
 
 types: breaking, removed, feature, deprecated, change, performance, security, fix, none`;
 
@@ -37,94 +37,31 @@ const MANIFEST = "Cargo.toml";
 const LOCKFILE = "Cargo.lock";
 const PACKAGE = "graphene";
 const GUIDE_DIRECTORY = "docs/en";
-/** The languages of the texts, English first. */
+/** The languages of a summary point, English first. Everything else is in English only. */
 const LANGUAGES = ["en", "fr", "es", "de", "it"];
-const LANGUAGE_NAMES = {
-  en: "English",
-  fr: "French",
-  es: "Spanish",
-  de: "German",
-  it: "Italian",
-};
-/** The Markdown changelog of each language. */
-const MARKDOWN = {
-  en: "CHANGELOG.md",
-  fr: "CHANGELOG.fr.md",
-  es: "CHANGELOG.es.md",
-  de: "CHANGELOG.de.md",
-  it: "CHANGELOG.it.md",
-};
-const NOTICES = {
-  en: "_This file is generated from `changelog.toml`: do not edit it by hand._",
-  fr: "_Ce fichier est généré depuis `changelog.toml` : ne le modifiez pas à la main._",
-  es: "_Este archivo se genera desde `changelog.toml`: no lo edite a mano._",
-  de: "_Diese Datei wird aus `changelog.toml` erzeugt: bitte nicht von Hand bearbeiten._",
-  it: "_Questo file è generato da `changelog.toml`: non modificarlo a mano._",
-};
-/** Sections of the Markdown changelogs, in order, with their title in each language. */
+const MARKDOWN = "CHANGELOG.md";
+const NOTICE = "_This file is generated from `changelog.toml`: do not edit it by hand._";
+/** Sections of the Markdown changelog, in order, with their title. */
 const SECTIONS = [
-  [
-    "breaking",
-    {
-      en: "Breaking changes",
-      fr: "Changements incompatibles",
-      es: "Cambios incompatibles",
-      de: "Inkompatible Änderungen",
-      it: "Modifiche incompatibili",
-    },
-  ],
-  [
-    "removed",
-    { en: "Removed", fr: "Suppressions", es: "Eliminaciones", de: "Entfernt", it: "Rimosso" },
-  ],
-  [
-    "feature",
-    { en: "Features", fr: "Nouveautés", es: "Novedades", de: "Neuerungen", it: "Novità" },
-  ],
-  [
-    "deprecated",
-    {
-      en: "Deprecated",
-      fr: "Obsolescences",
-      es: "Obsolescencias",
-      de: "Veraltet",
-      it: "Deprecato",
-    },
-  ],
-  [
-    "change",
-    { en: "Changes", fr: "Changements", es: "Cambios", de: "Änderungen", it: "Modifiche" },
-  ],
-  [
-    "performance",
-    {
-      en: "Performance",
-      fr: "Performances",
-      es: "Rendimiento",
-      de: "Leistung",
-      it: "Prestazioni",
-    },
-  ],
-  [
-    "security",
-    { en: "Security", fr: "Sécurité", es: "Seguridad", de: "Sicherheit", it: "Sicurezza" },
-  ],
-  [
-    "fix",
-    {
-      en: "Fixes",
-      fr: "Correctifs",
-      es: "Correcciones",
-      de: "Fehlerbehebungen",
-      it: "Correzioni",
-    },
-  ],
+  ["breaking", "Breaking changes"],
+  ["removed", "Removed"],
+  ["feature", "Features"],
+  ["deprecated", "Deprecated"],
+  ["change", "Changes"],
+  ["performance", "Performance"],
+  ["security", "Security"],
+  ["fix", "Fixes"],
 ];
+/** The title of the folded detail of a version that has a summary. */
+const ALL_CHANGES = "All changes";
 const CHANGE_TYPES = SECTIONS.map(([type]) => type);
+/** The types whose changes a summary cannot leave out. */
+const SUMMARY_REQUIRED_TYPES = ["breaking", "removed", "security"];
 const TYPES = [...CHANGE_TYPES, "none"];
 const SLUG_WORDS = 6;
-const CHANGESET_KEYS = ["type", "guide", ...LANGUAGES];
-const ENTRY_KEYS = ["type", "pr", "commit", "guide", ...LANGUAGES];
+const CHANGESET_KEYS = ["type", "guide", "en"];
+const ENTRY_KEYS = ["type", "pr", "commit", "guide", "en"];
+const SUMMARY_KEYS = ["type", "guide", ...LANGUAGES];
 
 function git(root, ...args) {
   try {
@@ -313,8 +250,9 @@ function readTomlValue(lines, first, rest) {
 
 /**
  * Reads the subset of TOML used by the changesets and the journal: `key = value` lines
- * (strings, non-negative integers), comments, and the `[[versions]]` and
- * `[[versions.entries]]` tables. Anything else is refused with its line.
+ * (strings, non-negative integers), comments, and the `[[versions]]`,
+ * `[[versions.summary]]` and `[[versions.entries]]` tables. Anything else is refused with
+ * its line.
  */
 function parseToml(source) {
   const lines = source.replace(/\r\n/g, "\n").split("\n");
@@ -332,17 +270,20 @@ function parseToml(source) {
       (root.versions ??= []).push(table);
       continue;
     }
-    if (header === "versions.entries") {
+    const list = header?.match(/^versions\.(entries|summary)$/)?.[1];
+    if (list !== undefined) {
       const version = root.versions?.at(-1);
       if (!version) {
-        throw fail("[[versions.entries]] comes before any [[versions]]");
+        throw fail(`[[${header}]] comes before any [[versions]]`);
       }
       table = {};
-      (version.entries ??= []).push(table);
+      (version[list] ??= []).push(table);
       continue;
     }
     if (line.startsWith("[")) {
-      throw fail(`unsupported table ${line} (only [[versions]] and [[versions.entries]])`);
+      throw fail(
+        `unsupported table ${line} (only [[versions]], [[versions.summary]] and [[versions.entries]])`,
+      );
     }
     const [, key, rest] = lines[number].match(/^\s*([A-Za-z0-9_-]+)\s*=\s*(.*)$/) ?? [];
     if (key === undefined) {
@@ -399,24 +340,17 @@ function parseChangeset(root, content) {
     throw new Error("type must be a string");
   }
   checkType(data.type);
-  const texts = {};
-  for (const language of LANGUAGES) {
-    const value = data[language];
-    if (value !== undefined && typeof value !== "string") {
-      throw new Error(`${language}: the description must be a string`);
+  if (data.en !== undefined && typeof data.en !== "string") {
+    throw new Error("en: the description must be a string");
+  }
+  const text = (data.en ?? "").trim();
+  try {
+    // The text of the type none is optional.
+    if (text !== "" || data.type !== "none") {
+      checkText(data.type, text);
     }
-    const text = (value ?? "").trim();
-    try {
-      // The text of the type none is optional, whatever the language.
-      if (text !== "" || data.type !== "none") {
-        checkText(data.type, text);
-      }
-    } catch (error) {
-      throw new Error(`${language}: ${error.message}`);
-    }
-    if (text !== "") {
-      texts[language] = text;
-    }
+  } catch (error) {
+    throw new Error(`en: ${error.message}`);
   }
   if (data.guide !== undefined) {
     if (typeof data.guide !== "string") {
@@ -424,7 +358,7 @@ function parseChangeset(root, content) {
     }
     checkGuide(root, data.guide);
   }
-  return { type: data.type, guide: data.guide, texts };
+  return { type: data.type, guide: data.guide, en: text };
 }
 
 /** Reads every changeset; one error lists all the invalid files. */
@@ -542,7 +476,7 @@ function journalEntries(root, changes) {
       ...(pr === undefined ? {} : { pr }),
       ...(commit === undefined ? {} : { commit }),
       ...(change.guide === undefined ? {} : { guide: change.guide }),
-      ...Object.fromEntries(LANGUAGES.map((language) => [language, change.texts[language]])),
+      en: change.en,
     }));
 }
 
@@ -576,41 +510,86 @@ function listItem(text, link) {
   return [`- ${first}`, ...rest.map((line) => (line.trim() ? `  ${line}` : ""))].join("\n");
 }
 
-/** The sections of a version in a language, the title of each at the given Markdown level. */
-function renderSections(version, language, repository, level) {
-  return SECTIONS.flatMap(([type, titles]) => {
-    const items = version.entries
+/**
+ * The sections of the English texts of the entries or summary points of a version, the
+ * title of each at the given Markdown level.
+ */
+function renderSections(changes, repository, level) {
+  return SECTIONS.flatMap(([type, title]) => {
+    const items = changes
       .filter((entry) => entry.type === type)
-      .map((entry) => {
-        if (!isText(entry[language])) {
-          const start = entry.en.slice(0, 40).replace(/\s+/g, " ");
-          throw new Error(
-            `${JOURNAL}: version ${version.version}: the ${language} text of "${start}" is missing`,
-          );
-        }
-        return listItem(entry[language], entryLink(repository, entry));
-      });
-    return items.length > 0 ? [`${level} ${titles[language]}\n\n${items.join("\n")}\n`] : [];
+      .map((entry) => listItem(entry.en, entryLink(repository, entry)));
+    return items.length > 0 ? [`${level} ${title}\n\n${items.join("\n")}\n`] : [];
   }).join("\n");
 }
 
-/** A version of the Markdown changelog: its title and its sections. */
-function renderVersion(version, language, repository) {
-  const sections = renderSections(version, language, repository, "###");
-  return `## ${version.version} - ${version.date}\n${sections && `\n${sections}`}`;
+/**
+ * The text of a version: its summary, then its detail folded away. A version without a
+ * summary only shows its detail.
+ */
+function renderBody(version, repository, level) {
+  const summary = renderSections(version.summary, repository, level);
+  const detail = renderSections(version.entries, repository, level);
+  if (!summary || !detail) {
+    return summary || detail;
+  }
+  // The blank lines make GitHub read the Markdown inside the HTML block.
+  return `${summary}\n<details>\n<summary>${ALL_CHANGES}</summary>\n\n${detail}\n</details>\n`;
 }
 
-/** The Markdown changelog of a language. */
-function renderMarkdown(journal, language, repository) {
-  const versions = journal.versions.map((version) => renderVersion(version, language, repository));
-  return [`# Changelog\n\n${NOTICES[language]}\n`, ...versions].join("\n");
+/** A version of the Markdown changelog: its title and its text. */
+function renderVersion(version, repository) {
+  const body = renderBody(version, repository, "###");
+  return `## ${version.version} - ${version.date}\n${body && `\n${body}`}`;
 }
 
-/** Every Markdown changelog, by path. */
-function renderAllMarkdown(journal, repository) {
-  return Object.fromEntries(
-    LANGUAGES.map((language) => [MARKDOWN[language], renderMarkdown(journal, language, repository)]),
-  );
+/** The Markdown changelog. */
+function renderMarkdown(journal, repository) {
+  const versions = journal.versions.map((version) => renderVersion(version, repository));
+  return [`# Changelog\n\n${NOTICE}\n`, ...versions].join("\n");
+}
+
+/** Checks the summary of a version, which may be absent, and returns it with trimmed texts. */
+function readSummary(table, entries, fail) {
+  const summary = (table.summary ?? []).map((point, index) => {
+    const where = `version ${table.version}: summary ${index + 1}`;
+    const unknown = unknownKey(point, SUMMARY_KEYS);
+    if (unknown !== undefined) {
+      throw fail(`${where}: unknown key "${unknown}"`);
+    }
+    if (!CHANGE_TYPES.includes(point.type)) {
+      throw fail(`${where}: type must be one of ${CHANGE_TYPES.join(", ")}`);
+    }
+    if (point.guide !== undefined && typeof point.guide !== "string") {
+      throw fail(`${where}: guide must be a string`);
+    }
+    const texts = LANGUAGES.map((language) => {
+      if (point[language] !== undefined && typeof point[language] !== "string") {
+        throw fail(`${where}: ${language} must be a string`);
+      }
+      const text = (point[language] ?? "").trim();
+      try {
+        checkText(point.type, text);
+      } catch (error) {
+        throw fail(`${where}: ${language}: ${error.message}`);
+      }
+      return [language, text];
+    });
+    return { ...point, ...Object.fromEntries(texts) };
+  });
+  if (summary.length > 0) {
+    const missing = SUMMARY_REQUIRED_TYPES.find(
+      (type) =>
+        entries.some((entry) => entry.type === type) && !summary.some((point) => point.type === type),
+    );
+    if (missing !== undefined) {
+      throw fail(
+        `version ${table.version}: the summary has no "${missing}" point, ` +
+          "although the version has entries of that type",
+      );
+    }
+  }
+  return summary;
 }
 
 /** Reads and checks `changelog.toml`; an absent file is an empty journal. */
@@ -630,7 +609,7 @@ function readJournal(root) {
     throw fail(`unknown key "${unknownKey(data, ["versions"])}" outside the versions`);
   }
   const versions = (data.versions ?? []).map((table) => {
-    const unknown = unknownKey(table, ["version", "date", "entries"]);
+    const unknown = unknownKey(table, ["version", "date", "summary", "entries"]);
     if (unknown !== undefined) {
       throw fail(`unknown version key "${unknown}"`);
     }
@@ -654,49 +633,45 @@ function readJournal(root) {
       if (!isText(entry.en)) {
         throw fail(`${where}: the English text is missing`);
       }
-      for (const language of LANGUAGES) {
-        if (entry[language] !== undefined && typeof entry[language] !== "string") {
-          throw fail(`${where}: ${language} must be a string`);
-        }
-      }
       if (entry.pr !== undefined && (typeof entry.pr !== "number" || entry.commit !== undefined)) {
         throw fail(`${where}: give pr as an integer, and not together with commit`);
       }
       if (entry.commit !== undefined && !/^[0-9a-f]{7,40}$/.test(entry.commit)) {
         throw fail(`${where}: commit must be a hexadecimal hash`);
       }
-      // The texts are written on their own lines, whose last end of line is not theirs.
-      const texts = LANGUAGES.filter((language) => entry[language] !== undefined);
-      return {
-        ...entry,
-        ...Object.fromEntries(texts.map((language) => [language, entry[language].trim()])),
-      };
+      // The text is written on its own lines, whose last end of line is not its own.
+      return { ...entry, en: entry.en.trim() };
     });
-    return { version: table.version, date: table.date, entries };
+    const summary = readSummary(table, entries, fail);
+    return { version: table.version, date: table.date, summary, entries };
   });
   return { versions };
 }
 
+/** A summary point or an entry of `changelog.toml`, as a table of the given list. */
+function changeTable(list, change) {
+  const fields = [`type = "${change.type}"`];
+  if (change.pr !== undefined) {
+    fields.push(`pr = ${change.pr}`);
+  }
+  if (change.commit !== undefined) {
+    fields.push(`commit = "${change.commit}"`);
+  }
+  if (change.guide !== undefined) {
+    fields.push(`guide = ${tomlString(change.guide)}`);
+  }
+  for (const language of LANGUAGES.filter((language) => change[language] !== undefined)) {
+    fields.push(`${language} = ${tomlString(change[language])}`);
+  }
+  return `[[versions.${list}]]\n${fields.join("\n")}\n`;
+}
+
 /** The text of `changelog.toml`. */
 function serializeJournal(journal) {
-  const tables = journal.versions.flatMap(({ version, date, entries }) => [
+  const tables = journal.versions.flatMap(({ version, date, summary, entries }) => [
     `[[versions]]\nversion = "${version}"\ndate = "${date}"\n`,
-    ...entries.map((entry) => {
-      const fields = [`type = "${entry.type}"`];
-      if (entry.pr !== undefined) {
-        fields.push(`pr = ${entry.pr}`);
-      }
-      if (entry.commit !== undefined) {
-        fields.push(`commit = "${entry.commit}"`);
-      }
-      if (entry.guide !== undefined) {
-        fields.push(`guide = ${tomlString(entry.guide)}`);
-      }
-      for (const language of LANGUAGES.filter((language) => entry[language] !== undefined)) {
-        fields.push(`${language} = ${tomlString(entry[language])}`);
-      }
-      return `[[versions.entries]]\n${fields.join("\n")}\n`;
-    }),
+    ...summary.map((point) => changeTable("summary", point)),
+    ...entries.map((entry) => changeTable("entries", entry)),
   ]);
   return tables.join("\n");
 }
@@ -725,9 +700,6 @@ function fileName(root, type, text) {
   return name;
 }
 
-/** The options of `add` that hold the texts, by language. */
-const TEXT_OPTIONS = { en: "message", fr: "fr", es: "es", de: "de", it: "it" };
-
 /** Asks for the values that are not given on the command line. */
 async function askMissing(values) {
   const answers = { ...values };
@@ -735,8 +707,8 @@ async function askMissing(values) {
   if (answers.type === undefined) {
     missing.push("type");
   }
-  if (answers.type !== "none") {
-    missing.push(...Object.values(TEXT_OPTIONS).filter((option) => answers[option] === undefined));
+  if (answers.type !== "none" && answers.message === undefined) {
+    missing.push("message");
   }
   if (missing.length === 0) {
     return answers;
@@ -760,13 +732,10 @@ async function askMissing(values) {
         answers.type = answer;
       }
     }
-    for (const [language, option] of Object.entries(TEXT_OPTIONS)) {
-      const optional = answers.type === "none";
-      while (answers[option] === undefined && !optional) {
-        const answer = await ask(`Description, in ${LANGUAGE_NAMES[language]}, for the users: `);
-        if (answer.trim()) {
-          answers[option] = answer;
-        }
+    while (answers.message === undefined && answers.type !== "none") {
+      const answer = await ask("Description, in English, for the users: ");
+      if (answer.trim()) {
+        answers.message = answer;
       }
     }
   } finally {
@@ -780,8 +749,8 @@ async function add(args) {
     args,
     options: {
       type: { type: "string" },
+      message: { type: "string" },
       guide: { type: "string" },
-      ...Object.fromEntries(Object.values(TEXT_OPTIONS).map((option) => [option, { type: "string" }])),
     },
   });
   if (values.type !== undefined) {
@@ -789,23 +758,20 @@ async function add(args) {
   }
   const root = repositoryRoot();
   const answers = await askMissing(values);
-  const texts = Object.fromEntries(
-    Object.entries(TEXT_OPTIONS)
-      .filter(([, option]) => answers[option] !== undefined)
-      .map(([language, option]) => [language, answers[option].replace(/\r\n/g, "\n").trim()]),
-  );
+  const text = (answers.message ?? "").replace(/\r\n/g, "\n").trim();
   const fields = [`type = "${answers.type}"`];
   if (answers.guide !== undefined) {
     fields.push(`guide = ${tomlString(answers.guide)}`);
   }
-  const body = Object.entries(texts)
-    .filter(([, text]) => text !== "" || answers.type !== "none")
-    .map(([language, text]) => `${language} = ${tomlBlock(text)}`);
-  const content = `${[fields.join("\n"), ...body].join("\n\n")}\n`;
+  const blocks = [fields.join("\n")];
+  if (answers.message !== undefined && (text !== "" || answers.type !== "none")) {
+    blocks.push(`en = ${tomlBlock(text)}`);
+  }
+  const content = `${blocks.join("\n\n")}\n`;
   parseChangeset(root, content);
 
   mkdirSync(join(root, DIRECTORY), { recursive: true });
-  const path = `${DIRECTORY}/${fileName(root, answers.type, texts.en ?? "")}`;
+  const path = `${DIRECTORY}/${fileName(root, answers.type, text)}`;
   writeFileSync(join(root, path), content, { flag: "wx" });
   console.log(`Created ${path}`);
 }
@@ -874,12 +840,13 @@ function release(args) {
   if (previous.versions.some((entry) => entry.version === version)) {
     throw new Error(`${JOURNAL}: the version ${version} already exists`);
   }
-  const added = { version, date, entries: journalEntries(root, changes) };
+  // The summary is written afterwards: `notes` requires it.
+  const added = { version, date, summary: [], entries: journalEntries(root, changes) };
   const journal = { versions: [added, ...previous.versions] };
   const table = manifest.match(PACKAGE_TABLE)[0];
   const files = {
     [JOURNAL]: serializeJournal(journal),
-    ...renderAllMarkdown(journal, repository),
+    [MARKDOWN]: renderMarkdown(journal, repository),
     [MANIFEST]: manifest.replace(table, () =>
       replaceVersion(MANIFEST, table, /^(version\s*=\s*")([^"]+)(")/gm, current, version),
     ),
@@ -892,7 +859,7 @@ function release(args) {
     ),
   };
   if (values["dry-run"]) {
-    const section = renderVersion(added, "en", repository);
+    const section = renderVersion(added, repository);
     console.log(`${current} -> ${version} (dry run, nothing is written)\n\n${section.trimEnd()}`);
     return;
   }
@@ -905,18 +872,13 @@ function release(args) {
   console.log(`${current} -> ${version}: review the changes, then commit them`);
 }
 
-/** Regenerates the Markdown changelogs, for instance after a change of `changelog.toml`. */
+/** Regenerates the Markdown changelog, for instance after a change of `changelog.toml`. */
 function render(args) {
   parseArgs({ args });
   const root = repositoryRoot();
-  const files = renderAllMarkdown(
-    readJournal(root),
-    repositoryUrl(readFileSync(join(root, MANIFEST), "utf8")),
-  );
-  for (const [path, content] of Object.entries(files)) {
-    writeFileSync(join(root, path), content);
-  }
-  console.log(`Wrote ${Object.keys(files).join(", ")}`);
+  const repository = repositoryUrl(readFileSync(join(root, MANIFEST), "utf8"));
+  writeFileSync(join(root, MARKDOWN), renderMarkdown(readJournal(root), repository));
+  console.log(`Wrote ${MARKDOWN}`);
 }
 
 function notes(args) {
@@ -931,13 +893,22 @@ function notes(args) {
   if (!found) {
     throw new Error(`${JOURNAL}: no version ${version}`);
   }
+  if (found.summary.length === 0) {
+    const reason = found.entries.length === 0 ? "is empty" : "has no summary";
+    throw new Error(`${JOURNAL}: the version ${version} ${reason}`);
+  }
+  // Only for the version being published: a page renamed later must not block a release
+  // because of an older summary.
+  for (const { guide } of found.summary.filter((point) => point.guide !== undefined)) {
+    try {
+      checkGuide(root, guide);
+    } catch (error) {
+      throw new Error(`${JOURNAL}: version ${version}: ${error.message}`);
+    }
+  }
   // The version is the title of the release: its sections are at the level of a title.
   const repository = repositoryUrl(readFileSync(join(root, MANIFEST), "utf8"));
-  const text = renderSections(found, "en", repository, "##").trim();
-  if (!text) {
-    throw new Error(`${JOURNAL}: the version ${version} is empty`);
-  }
-  console.log(text);
+  console.log(renderBody(found, repository, "##").trim());
 }
 
 const COMMANDS = { add, check, release, render, notes };

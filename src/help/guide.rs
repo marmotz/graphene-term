@@ -192,14 +192,11 @@ impl GuideLang {
     pub fn online(self, file: &str) -> String {
         format!("{ONLINE}/docs/{}/{file}", self.folder())
     }
+}
 
-    /// The address online of the journal of the versions in this language.
-    pub fn changelog_online(self) -> String {
-        match self {
-            GuideLang::En => format!("{ONLINE}/CHANGELOG.md"),
-            other => format!("{ONLINE}/CHANGELOG.{}.md", other.folder()),
-        }
-    }
+/// The address online of the journal of the versions, in English for every language.
+pub fn changelog_online() -> String {
+    format!("{ONLINE}/CHANGELOG.md")
 }
 
 /// The title of a page: the text of its first top-level heading.

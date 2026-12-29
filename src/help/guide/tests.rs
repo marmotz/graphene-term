@@ -3,21 +3,10 @@ use std::collections::BTreeSet;
 use super::*;
 
 #[test]
-fn the_journal_of_each_language_is_a_file_of_the_repository() {
-    assert_eq!(
-        GuideLang::En.changelog_online(),
-        format!("{ONLINE}/CHANGELOG.md")
-    );
-    for lang in GuideLang::ALL
-        .into_iter()
-        .filter(|lang| *lang != GuideLang::En)
-    {
-        let address = lang.changelog_online();
-        let file = address.rsplit('/').next().unwrap();
-        assert_eq!(file, format!("CHANGELOG.{}.md", lang.folder()));
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(file);
-        assert!(path.exists(), "{file}");
-    }
+fn the_journal_online_is_the_english_file_of_the_repository() {
+    assert_eq!(changelog_online(), format!("{ONLINE}/CHANGELOG.md"));
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("CHANGELOG.md");
+    assert!(path.exists());
 }
 
 const REFERENCE: &str = "# Configuration

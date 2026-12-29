@@ -130,7 +130,8 @@ Renderer::render(pane frames, interface rects)
   settings through an `mpsc` channel (`recv_timeout` is the sleep); `check = false` ends
   the thread, `true` again restarts it. A failed check is retried after one hour.
 - What's new: `changelog.toml` (written by `scripts/changeset.mjs release` from the
-  changesets, never by hand) is embedded in the binary by `update::changelog`. At startup
+  changesets, never by hand) is embedded in the binary by `update::changelog`, which reads
+  the summaries of the versions, not their detailed entries. At startup
   `run_app` calls `update::start_whats_new`, which reads `update.json`, decides with the
   pure `whats_new_due` (no `seen`: record only; older `seen`: record, and open the changes
   in `]seen, current]` when `updates.whats_new` is on; same or newer: nothing; compared on

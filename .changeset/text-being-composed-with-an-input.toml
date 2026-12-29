@@ -4,19 +4,3 @@ guide = "input-editor.md#input-methods-ime"
 en = """
 Text being composed with an input method now shows in the history search field, with the candidate window next to it.
 """
-
-fr = """
-Le texte en cours de composition avec une méthode de saisie s'affiche désormais dans le champ de recherche de l'historique, avec la fenêtre des candidats à côté.
-"""
-
-es = """
-El texto en composición con un método de entrada ahora se muestra en el campo de búsqueda del historial, con la ventana de candidatos al lado.
-"""
-
-de = """
-Mit einer Eingabemethode zusammengesetzter Text wird jetzt im Feld der Verlaufssuche angezeigt, mit dem Kandidatenfenster daneben.
-"""
-
-it = """
-Il testo in composizione con un metodo di input ora appare nel campo di ricerca della cronologia, con la finestra dei candidati accanto.
-"""

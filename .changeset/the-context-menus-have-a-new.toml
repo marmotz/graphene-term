@@ -3,19 +3,3 @@ type = "change"
 en = """
 The context menus have a new look, with rounded corners and a shadow like the other boxes of the window.
 """
-
-fr = """
-Les menus contextuels ont une nouvelle apparence, avec des coins arrondis et une ombre comme les autres boîtes de la fenêtre.
-"""
-
-es = """
-Los menús contextuales tienen un nuevo aspecto, con esquinas redondeadas y una sombra como los demás cuadros de la ventana.
-"""
-
-de = """
-Die Kontextmenüs haben ein neues Aussehen, mit abgerundeten Ecken und einem Schatten wie die anderen Boxen des Fensters.
-"""
-
-it = """
-I menu contestuali hanno un nuovo aspetto, con angoli arrotondati e un'ombra come gli altri riquadri della finestra.
-"""

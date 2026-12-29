@@ -146,10 +146,10 @@ panneaux.
   sur une courte [page d'accueil](docs/fr/welcome.md) des fonctions clés, et une
   [astuce](docs/fr/getting-started.md#astuces) s'affiche une fois quand une fonction
   devient utile.
-- **Journal des versions** : après une mise à jour, les changements depuis la dernière
-  version lancée s'ouvrent dans le panneau d'aide, groupés par type avec une icône et une
+- **Journal des versions** : après une mise à jour, un résumé des changements depuis la
+  dernière version lancée s'ouvre dans le panneau d'aide, groupé par type avec une icône et une
   couleur, les changements incompatibles sur un bandeau, dans la langue de l'interface ;
-  tout l'historique est à un clic :
+  tout l'historique et le détail sur GitHub sont à un clic :
   [journal des versions](docs/fr/getting-started.md#le-journal-des-versions).
 - **Images dans le terminal** (protocole graphique de kitty avec animations, sixel) et **liens cliquables** (OSC 8 et
   URL détectées), un schéma inhabituel demandant avant de s'ouvrir :

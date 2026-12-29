@@ -1377,20 +1377,27 @@ The application shows what changed after an update, in the language of its inter
 the changelog is data before it is a document. `changelog.toml` (at the root, so that
 `include_str!` finds it without build configuration) is the source: each entry has its
 type, the pull request or commit that added it, an optional page of the user guide, and
-its text in the five languages. `CHANGELOG.md` and its four translations are generated
-from it by `changeset.mjs release` (and `render`), and say so in their first line.
+its English text. A version also has a short summary in the five languages, grouped by the
+same types, whose points merge several entries and so have no pull request. The application
+shows the summary alone, with a link to the release on GitHub for the detail, and does
+not read the entries: a version may hold dozens of them, which hide what matters.
+`CHANGELOG.md`, in English, is generated from it by `changeset.mjs release` (and `render`),
+and says so in its first line.
+
+The changesets and the detail are in English only: translating every change in each pull
+request cost more than it brought, since users read the summary, which is translated once
+per release.
 
 Alternatives that were not kept:
 
 - **A Markdown file per language read by the application**: the type of an entry would be
   found by recognising the translated title of its section, and the pull request links
   removed by pattern. TOML gives them as fields.
-- **A Markdown changeset split by language** (a `[fr]` marker in the body): one more
-  hand-written parser. The TOML changeset has the five texts as keys, and a mistyped key
-  (`fr_`) is an error.
+- **A Markdown changeset** (the type in a front matter): one more hand-written parser. The
+  TOML changeset has its fields as keys, and a mistyped key (`en_`) is an error.
 
-The script reads and writes a fixed subset of TOML (strings, integers, `[[versions]]` and
-`[[versions.entries]]`) instead of depending on a parser, to stay without `package.json`.
+The script reads and writes a fixed subset of TOML (strings, integers, `[[versions]]`,
+`[[versions.summary]]` and `[[versions.entries]]`) instead of depending on a parser, to stay without `package.json`.
 A test has the `toml` crate, which the application uses, read what the script wrote, so
 the two readers cannot drift apart. The texts are written on their own lines inside `"""`,
 which adds an end of line that the readers trim.

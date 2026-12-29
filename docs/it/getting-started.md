@@ -108,6 +108,10 @@ Disattivalo con `updates.whats_new = false`, o con **Mostra le novità dopo un
 aggiornamento** nella sezione **Aggiornamenti** delle impostazioni (vedi
 [Configurazione](configuration.md#updates)).
 
+Ogni versione mostra un riepilogo di ciò che è cambiato: le modifiche affini sono riunite
+in una riga e quelle minori sono omesse. **Tutte le modifiche su GitHub ›**, sotto una
+versione, apre la pagina della sua release, che le elenca tutte (in inglese).
+
 Le modifiche sono raggruppate per tipo, le novità per prime, ogni gruppo con la sua icona
 e il suo colore: novità, modifiche incompatibili, rimozioni, funzioni obsolete,
 modifiche, prestazioni, sicurezza e correzioni. Le modifiche incompatibili stanno su un
@@ -121,7 +125,7 @@ ogni tipo; fai clic su una riga per aprirla. Riapri il registro delle versioni, 
 dal menu delle pagine del pannello di aiuto, con **Registro delle versioni** nella
 tavolozza dei comandi (l'azione `changelog`, senza scorciatoia predefinita), o con il
 pulsante **Registro delle versioni** sotto le impostazioni **Aggiornamenti**. Il suo link
-in basso apre il registro su GitHub.
+in basso apre il registro completo, in inglese, su GitHub.
 
 ## Suggerimenti
 

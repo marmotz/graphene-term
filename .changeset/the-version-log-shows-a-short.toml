@@ -1,0 +1,6 @@
+type = "change"
+guide = "getting-started.md#the-version-log"
+
+en = """
+The version log shows a short summary of each version, with a link to its release on GitHub for every change. The link at the bottom of the page opens the English journal in every language.
+"""

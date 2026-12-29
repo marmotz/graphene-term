@@ -15,6 +15,7 @@ git switch develop && git pull
 git switch main && git pull
 git merge develop
 ./scripts/release.mjs
+# write the summary of the version (see below), then:
 git add -A && git commit -m "Bump to vx.x.x"
 git tag vx.x.x
 git push && git push --tags
@@ -34,6 +35,20 @@ It does, in this order:
 
 A failed check or capture changes no file. Check the changelog and the images by eye before
 committing.
+
+## Write the summary
+
+The version added by `release.mjs` has no summary yet. In Claude Code, run the
+`release-notes` skill of the repository before the commit:
+
+```
+/release-notes x.x.x
+```
+
+It writes the `[[versions.summary]]` points of the version in `changelog.toml`, in the five
+languages (format in [`.changeset/README.md`](../.changeset/README.md#summary)),
+regenerates `CHANGELOG.md` and shows the summary to proofread. The release workflow
+refuses a version without summary.
 
 | Option              | Effect                                                             |
 |---------------------|--------------------------------------------------------------------|

@@ -718,6 +718,7 @@ command-not-run = Befehl nicht ausgeführt. { $reason }
 whats-new-title = Versionsprotokoll
 whats-new-since = Neuigkeiten seit Version { $version }
 whats-new-all = Gesamten Verlauf anzeigen
+whats-new-all-changes = Alle Änderungen auf GitHub
 change-group = { $kind ->
     [feature] Neuerungen
     [breaking] Inkompatible Änderungen

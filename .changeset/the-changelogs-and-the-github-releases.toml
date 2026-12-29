@@ -1,0 +1,5 @@
+type = "change"
+
+en = """
+The changelog and the GitHub releases show a short summary of each version first, with all its changes below.
+"""

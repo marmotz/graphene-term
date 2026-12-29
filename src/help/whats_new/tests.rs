@@ -3,11 +3,11 @@ use egui::{Event, PointerButton, RawInput};
 use super::*;
 use crate::help::theme::{DARK, LIGHT};
 
-/// One entry of a test journal, with the same text in the five languages.
+/// One point of the summary of a test journal, with the same text in the five languages.
 fn entry(kind: &str, text: &str, guide: Option<&str>) -> String {
     let guide = guide.map_or(String::new(), |guide| format!("guide = \"{guide}\"\n"));
     format!(
-        "[[versions.entries]]\ntype = \"{kind}\"\n{guide}en = \"{text}\"\nfr = \"{text}\"\n\
+        "[[versions.summary]]\ntype = \"{kind}\"\n{guide}en = \"{text}\"\nfr = \"{text}\"\n\
              es = \"{text}\"\nde = \"{text}\"\nit = \"{text}\"\n"
     )
 }
@@ -471,6 +471,65 @@ fn after_an_update_the_title_names_the_version_and_a_link_opens_the_whole_histor
 }
 
 #[test]
+fn each_unfolded_version_links_to_its_release_on_github() {
+    let mut bench = Bench::new(
+        journal(&[
+            ("0.7.0", &[("feature", "New", None), ("fix", "Fixed", None)]),
+            ("0.6.1", &[("feature", "Old", None)]),
+        ]),
+        560.0,
+    );
+    bench.page.open(&bench.journal, None, &bench.current);
+    let (_, shapes) = bench.frame(Vec::new());
+    // Only the unfolded version has its link.
+    let links = bench.parts(Part::Release);
+    assert_eq!(links.len(), 1);
+    assert!(texts(&shapes).contains(&"All changes on GitHub".to_owned()));
+    // Under its last group, aligned with the badges, above the next version.
+    let groups = bench.parts(Part::Group);
+    assert!(links[0].top() >= groups.last().unwrap().bottom());
+    assert_eq!(links[0].left(), bench.parts(Part::Badge)[0].left());
+    assert!(links[0].bottom() <= bench.parts(Part::Version)[1].top());
+    assert_eq!(
+        bench.click(links[0]).link.as_deref(),
+        Some("https://github.com/marmotz/graphene-term/releases/tag/v0.7.0")
+    );
+    // Unfolding another version gives it its own link.
+    bench.click(bench.parts(Part::Version)[1]);
+    bench.frame(Vec::new());
+    let links = bench.parts(Part::Release);
+    assert_eq!(links.len(), 2);
+    assert_eq!(
+        bench.click(links[1]).link.as_deref(),
+        Some("https://github.com/marmotz/graphene-term/releases/tag/v0.6.1")
+    );
+}
+
+#[test]
+fn a_version_without_a_summary_still_links_to_its_release() {
+    let mut bench = Bench::new(journal(&[("0.7.0", &[])]), 560.0);
+    bench.page.open(&bench.journal, None, &bench.current);
+    bench.frame(Vec::new());
+    assert!(bench.parts(Part::Group).is_empty());
+    let line = bench.parts(Part::Version)[0];
+    let link = bench.parts(Part::Release);
+    assert_eq!(link.len(), 1);
+    assert!(link[0].top() >= line.bottom());
+}
+
+#[test]
+fn the_release_link_fits_a_narrow_column_in_every_language() {
+    for lang in [Lang::EnUs, Lang::Fr, Lang::Es, Lang::De, Lang::It] {
+        let mut bench = Bench::new(journal(&[("0.7.0", SEVEN)]), 232.0);
+        bench.lang = lang;
+        bench.page.open(&bench.journal, None, &bench.current);
+        bench.frame(Vec::new());
+        let link = bench.parts(Part::Release)[0];
+        assert!(link.right() <= 232.0, "{lang:?}: {link:?}");
+    }
+}
+
+#[test]
 fn learn_more_follows_the_page_of_the_guide_of_the_entry() {
     let mut bench = Bench::new(journal(&[("0.7.0", SEVEN)]), 560.0);
     bench.page.open(&bench.journal, None, &bench.current);
@@ -591,7 +650,7 @@ fn the_page_is_drawn_in_every_language_and_in_both_shades() {
 #[test]
 fn the_embedded_journal_reads_as_one_paragraph_per_entry() {
     for version in changelog::versions() {
-        for entry in &version.entries {
+        for entry in &version.summary {
             for lang in [Lang::EnUs, Lang::Fr, Lang::Es, Lang::De, Lang::It] {
                 let document = Document::parse(entry.text(lang));
                 assert_eq!(
@@ -614,7 +673,7 @@ fn the_embedded_journal_reads_as_one_paragraph_per_entry() {
 fn the_guide_links_of_the_embedded_journal_lead_to_a_page_in_every_language() {
     use crate::help::guide::{GuideLang, LinkTarget, resolve};
     for version in changelog::versions() {
-        for entry in &version.entries {
+        for entry in &version.summary {
             let Some(guide) = &entry.guide else {
                 continue;
             };

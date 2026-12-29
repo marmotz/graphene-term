@@ -95,6 +95,10 @@ no earlier version to compare with. It needs no network. Turn it off with
 `updates.whats_new = false`, or **Show what's new after an update** in the **Updates**
 section of the settings (see [Configuration](configuration.md#updates)).
 
+Each version shows a summary of what changed: related changes are gathered in one line,
+and the smallest ones are left out. **All changes on GitHub ›**, under a version, opens
+its release page, which lists them all (in English).
+
 The changes are grouped by kind, the new features first, each group with its own icon
 and color: features, breaking changes, removals, deprecations, changes, performance,
 security and fixes. Breaking changes sit on a tinted banner with a red edge, so that
@@ -107,7 +111,7 @@ unfolded, the others folded to a line with their date and the number of changes 
 kind; click a line to unfold it. Open the version log again, whole, from the page menu of
 the help panel, with **Version log** in the command palette (the `changelog` action, with
 no default shortcut), or with the **Version log** button under the **Updates** settings.
-Its link at the bottom opens the journal on GitHub.
+Its link at the bottom opens the full journal, in English, on GitHub.
 
 ## Tips
 

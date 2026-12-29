@@ -7,16 +7,12 @@ request that makes the change; a pull request can add several.
 node scripts/changeset.mjs add
 ```
 
-The command asks for the type, then for the description in English, French, Spanish,
-German and Italian. Pass them to skip the questions:
+The command asks for the type, then for the description, in English only. Pass them to
+skip the questions:
 
 ```bash
 node scripts/changeset.mjs add --type fix \
-  --message "Keep the selection when the window is resized." \
-  --fr "Conserve la sélection quand la fenêtre est redimensionnée." \
-  --es "Conserva la selección al cambiar el tamaño de la ventana." \
-  --de "Die Auswahl bleibt beim Ändern der Fenstergröße erhalten." \
-  --it "Mantiene la selezione quando la finestra viene ridimensionata."
+  --message "Keep the selection when the window is resized."
 ```
 
 `--guide <page.md#anchor>` adds a link to a page of the user guide. It needs Node.js 22 or
@@ -30,23 +26,11 @@ guide = "selection-and-clipboard.md#selecting-with-the-mouse"   # optional
 en = """
 Keep the selection when the window is resized.
 """
-fr = """
-Conserve la sélection quand la fenêtre est redimensionnée.
-"""
-es = """
-Conserva la selección al cambiar el tamaño de la ventana.
-"""
-de = """
-Die Auswahl bleibt beim Ändern der Fenstergröße erhalten.
-"""
-it = """
-Mantiene la selezione quando la finestra viene ridimensionata.
-"""
 ```
 
 The file only uses a subset of TOML: `key = value` lines whose value is a string (`"..."`,
 `'...'`, or the multi-line forms `"""` and `'''`) or an integer, and comments. Any other
-key than `type`, `guide`, `en`, `fr`, `es`, `de` and `it` is refused. The former
+key than `type`, `guide` and `en` is refused. The former
 `.changeset/*.md` format is refused too.
 
 ## Types
@@ -66,9 +50,9 @@ key than `type`, `guide`, `en`, `fr`, `es`, `de` and `it` is refused. The former
 ## Description
 
 Write it for the users of Graphene: what they can do or what they will notice, not how
-the code changed. The five texts are required, except with the type `none`, where all are
-optional and the English one can give the reason. They are shown as they are in the
-changelog and in the application, so only inline Markdown is allowed: paragraphs, lists,
+the code changed. The text is required, except with the type `none`, where it is optional
+and can give the reason. It is shown as it is in the changelog, so only inline Markdown is
+allowed: paragraphs, lists,
 `**bold**`, `` `code` `` and links. Headings, code blocks, quotes, images and HTML are
 refused.
 
@@ -88,7 +72,7 @@ node scripts/changeset.mjs check --base origin/develop
 ## Release
 
 This command computes the next version from the types, adds it at the top of
-`changelog.toml`, regenerates the Markdown changelogs, updates `Cargo.toml` and
+`changelog.toml`, regenerates `CHANGELOG.md`, updates `Cargo.toml` and
 `Cargo.lock`, and deletes the changesets. It does not commit: review the result first.
 
 ```bash
@@ -109,19 +93,49 @@ screenshots of the site and the README (see [`docs/Release.md`](../docs/Release.
 entry of `changelog.toml` records the pull request that added its changeset (`pr`), or else
 the commit (`commit`).
 
-## Changelog files
+## Changelog
 
 `changelog.toml` is the source: one `[[versions]]` table per version, newest first, with
-its `[[versions.entries]]` (`type`, `pr` or `commit`, `guide`, and the five texts). The
-application embeds it. `CHANGELOG.md` (English), `CHANGELOG.fr.md`, `CHANGELOG.es.md`,
-`CHANGELOG.de.md` and `CHANGELOG.it.md` are generated from it and never edited by hand.
-After a correction of `changelog.toml`, regenerate them:
+its `[[versions.summary]]` points and its `[[versions.entries]]` (`type`, `pr` or
+`commit`, `guide`, and the English text `en`). The application embeds it and reads the
+summaries. `CHANGELOG.md`, in English, is generated from it and never edited by hand. After
+a correction of `changelog.toml`, regenerate it:
 
 ```bash
 node scripts/changeset.mjs render
 ```
 
-This command prints the section of a version, ready for the text of a GitHub release:
+### Summary
+
+A release adds a version without a summary. The summary is then written, before the
+release commit, by the `release-notes` skill of Claude Code (see
+[`docs/Release.md`](../docs/Release.md#write-the-summary)), or by hand: one
+`[[versions.summary]]` table per point, after the `[[versions]]` table of the version, with
+`type`, an optional `guide`, and the text in the five languages of the application, `en`,
+`fr`, `es`, `de` and `it` (no `pr` nor `commit`: a point can merge several changes).
+
+```toml
+[[versions]]
+version = "0.6.0"
+date = "2027-01-15"
+
+[[versions.summary]]
+type = "feature"
+guide = "tmux.md"   # optional
+en = "..."
+fr = "..."
+es = "..."
+de = "..."
+it = "..."
+```
+
+Every command that reads `changelog.toml` checks a summary: the five texts follow the rules
+of [Description](#description), and a version with `breaking`, `removed` or `security`
+entries has a point of each of these types. `render` and `notes` show the English summary, then the
+detail folded under "All changes"; a version without a summary only shows its detail.
+
+This command prints the text of a version, ready for a GitHub release. It fails when the
+version has no summary, or when a `guide` of its summary does not exist:
 
 ```bash
 node scripts/changeset.mjs notes 0.6.0

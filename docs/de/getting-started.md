@@ -109,6 +109,11 @@ Schalten Sie es mit `updates.whats_new = false` aus, oder mit **Neuerungen nach 
 Update anzeigen** im Abschnitt **Aktualisierungen** der Einstellungen (siehe
 [Konfiguration](configuration.md#updates)).
 
+Jede Version zeigt eine Zusammenfassung dessen, was sich geändert hat: Verwandte
+Änderungen stehen in einer Zeile zusammen, die kleinsten fehlen. **Alle Änderungen auf
+GitHub ›** unter einer Version öffnet die Seite ihres Release, die alle auflistet (auf
+Englisch).
+
 Die Änderungen sind nach Art gruppiert, die Neuerungen zuerst, jede Gruppe mit eigenem
 Symbol und eigener Farbe: Neuerungen, inkompatible Änderungen, Entfernungen, veraltete
 Funktionen, Änderungen, Leistung, Sicherheit und Fehlerbehebungen. Inkompatible
@@ -123,7 +128,7 @@ zugeklappt; ein Klick auf eine Zeile klappt sie auf. Öffnen Sie das Versionspro
 erneut, vollständig, über das Seitenmenü des Hilfe-Panels, mit **Versionsprotokoll** in der
 Befehlspalette (die Aktion `changelog`, ohne Standardkürzel) oder mit der Schaltfläche
 **Versionsprotokoll** unter den Einstellungen **Aktualisierungen**. Sein Link unten öffnet das
-Protokoll auf GitHub.
+vollständige Protokoll, auf Englisch, auf GitHub.
 
 ## Tipps
 
