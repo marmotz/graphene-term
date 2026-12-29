@@ -7,6 +7,7 @@ pub mod command_palette;
 pub mod fonts;
 pub mod modal;
 pub mod search_box;
+pub mod system_fonts;
 pub mod text;
 pub mod text_field;
 pub mod visuals;
@@ -14,7 +15,7 @@ pub mod visuals;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use cosmic_text::fontdb;
+use cosmic_text::FontSystem;
 use egui::ViewportId;
 use winit::event::WindowEvent;
 use winit::raw_window_handle::HasDisplayHandle;
@@ -50,13 +51,14 @@ struct Prepared {
 
 impl EguiLayer {
     /// Creates the layer of `window`, drawn on `gpu` into textures of `format`, its text
-    /// in the sans-serif font of `fonts` and its colors those of `palette`.
+    /// in the sans-serif font of `fonts` and its colors those of `palette`; the
+    /// characters its fonts lack are drawn with another font of `fonts`.
     pub fn new(
         display: &dyn HasDisplayHandle,
         gpu: &Gpu,
         format: wgpu::TextureFormat,
         window: Arc<Window>,
-        fonts: &fontdb::Database,
+        fonts: FontSystem,
         palette: &Palette,
     ) -> Self {
         let renderer =
@@ -71,7 +73,8 @@ impl EguiLayer {
             Some(max_texture_side),
         );
         let ctx = egui.egui_ctx();
-        ctx.set_fonts(fonts::definitions(fonts::Faces::of(fonts)));
+        ctx.set_fonts(fonts::definitions(fonts::Faces::of(fonts.db())));
+        ctx.add_font_provider(Arc::new(system_fonts::SystemFonts::new(fonts)));
         ctx.all_styles_mut(|style| style.text_styles = fonts::text_styles());
         let mut egui = egui;
         // winit sent the focus of the window long before this layer existed, and egui

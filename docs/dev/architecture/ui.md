@@ -54,6 +54,9 @@ Part of the [architecture](../architecture.md).
   the active one framed, the placeholder of an empty required value in
   `tab_inactive_text`). The input method types in the active value (`ImeTarget::Form`,
   `SnippetPopupLayout::ime_area`), its composition spliced at the caret.
+- The characters the fonts of egui lack (CJK above all) are drawn with a font of the
+  system: `egui_layer::system_fonts::SystemFonts`, an egui `FontProvider`, shapes them
+  with cosmic-text the first time they are met, for every egui view.
 - The query is matched with `nucleo-matcher` (fuzzy, smart case, Unicode
   normalization); the matches are sorted by score, then by rank in the recent actions,
   then in the default order, so an empty query lists the recent actions first. The

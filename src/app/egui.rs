@@ -131,7 +131,7 @@ impl Session {
             self.renderer.gpu(),
             self.renderer.format(),
             self.window.clone(),
-            system.db(),
+            system,
             &self.palette,
         ));
     }

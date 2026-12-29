@@ -1099,6 +1099,11 @@ window fits in one egui frame: two passes per redraw never stop asking for frame
 Rejected: a dimmed background and a shared modal box in our renderer, quicker but to be
 written again during the move.
 
+egui has no font of the system: a character its fonts lack (CJK above all) would show as a
+box, while our renderer draws it. A `FontProvider` of the layer asks cosmic-text for a font
+holding it, the first time it is met. Rejected: installing a CJK font when the layer is
+created, several megabytes paid by everyone and one script covered.
+
 ### Help panel: a Markdown view of our own on `pulldown-cmark`
 
 The user guide is drawn by a view of our own (`help::markdown`, `help::view`) on

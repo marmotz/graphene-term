@@ -1054,12 +1054,16 @@ impl App {
         let system = cosmic_text::FontSystem::new();
         let fonts = system.db();
         let layer = session.egui.is_none().then(|| {
+            let layer_fonts = cosmic_text::FontSystem::new_with_locale_and_db(
+                system.locale().to_owned(),
+                fonts.clone(),
+            );
             EguiLayer::new(
                 event_loop,
                 session.renderer.gpu(),
                 session.renderer.format(),
                 session.window.clone(),
-                fonts,
+                layer_fonts,
                 &self.palette,
             )
         });

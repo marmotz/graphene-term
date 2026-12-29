@@ -359,6 +359,8 @@ src/
       modal.rs         modal box shared by the egui views: dimmed window, frame, placement,
                        click beside it
       search_box.rs    search field shared by the help panel and the settings tab
+      system_fonts.rs  fonts of the system for the characters egui's fonts lack, picked by
+                       cosmic-text (an egui `FontProvider`)
       text.rs          UiText wrappers of egui's text widgets (`Texts`, `Style`), highlighted parts
       text_field.rs    egui drawing of a `LineEdit` edited by the window: caret, selection,
                        composition of the input method
