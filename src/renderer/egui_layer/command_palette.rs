@@ -15,7 +15,7 @@ use crate::i18n::{self, ActionMsg, Lang, Msg};
 use crate::input::ActionGroup;
 use crate::renderer::UiFont;
 use crate::renderer::chrome::command_palette::{
-    CommandPalette, PADDING, PaletteGroup, VISIBLE_ROWS,
+    CommandPalette, MARGIN, PADDING, PaletteGroup, TOP, VISIBLE_ROWS,
 };
 use crate::theme::palette::UiColors;
 
@@ -101,26 +101,28 @@ pub fn command_palette(
     let font = TextStyle::Body.resolve(ui.style());
     let line = ui.fonts_mut(|fonts| fonts.row_height(&font));
     let mut clicked = None;
+    let top = ui.cursor().top();
     let field = Frame::NONE
         .inner_margin(Margin::same(PADDING as i8))
         .show(ui, |ui| {
             let hint = i18n::text(lang, palette.placeholder());
             let field = text_field(ui, palette.field(), preedit, &hint);
-            let shown = palette
-                .matches()
-                .iter()
-                .enumerate()
-                .skip(palette.scroll())
-                .take(VISIBLE_ROWS);
-            for (index, found) in shown {
-                let first = index == palette.scroll();
+            // What the window leaves under the field, over the foot and the margin.
+            let window = ui.ctx().content_rect().height();
+            let room = window
+                - (window * TOP).round()
+                - (ui.cursor().top() - top)
+                - 2.0 * PADDING
+                - footer_height(ui)
+                - MARGIN;
+            let (start, end) = fitting(ui, palette, room);
+            palette.set_shown(start, end - start);
+            for index in start..end {
+                let first = index == start;
                 if first {
                     ui.add_space(PADDING);
                 }
-                // A group scrolled into keeps its title above its first shown row.
-                if let Some(section) = found.section
-                    && (first || palette.matches()[index - 1].section != Some(section))
-                {
+                if let Some(section) = heading(palette, start, index) {
                     if !first {
                         ui.add_space(TITLE_SPACE);
                     }
@@ -141,6 +143,62 @@ pub fn command_palette(
         scroll: wheel_rows(ui, line),
         ime_area: field.ime_area,
     }
+}
+
+/// The group whose title is over the row of match `index`, the first shown row being
+/// `start`: a group scrolled into keeps its title above that row.
+fn heading(palette: &CommandPalette, start: usize, index: usize) -> Option<PaletteGroup> {
+    let section = palette.matches()[index].section?;
+    (index == start || palette.matches()[index - 1].section != Some(section)).then_some(section)
+}
+
+/// The matches `start..end` drawn in `room` points: from the scroll of `palette`, or
+/// further so the selected one is among them.
+fn fitting(ui: &mut Ui, palette: &CommandPalette, room: f32) -> (usize, usize) {
+    let body = TextStyle::Body.resolve(ui.style());
+    let small = FontId::proportional(UiFont::Chrome.size());
+    let (line, small_line) =
+        ui.fonts_mut(|fonts| (fonts.row_height(&body), fonts.row_height(&small)));
+    let height = |start: usize, end: usize| -> f32 {
+        (start..end)
+            .map(|index| {
+                let entry = palette.entry(&palette.matches()[index]);
+                let described = index == palette.selected() && entry.description.is_some();
+                let row = line + 2.0 * ROW_PADDING + if described { small_line } else { 0.0 };
+                let title = heading(palette, start, index).map_or(0.0, |_| {
+                    let space = if index == start { 0.0 } else { TITLE_SPACE };
+                    space + small_line + ROW_PADDING
+                });
+                title + row
+            })
+            .sum()
+    };
+    let len = palette.matches().len();
+    let selected = palette.selected();
+    let mut start = palette.scroll().min(selected);
+    let end_from = |start: usize| {
+        let most = (start + VISIBLE_ROWS).min(len);
+        let mut end = (start + 1).min(len);
+        while end < most && height(start, end + 1) <= room {
+            end += 1;
+        }
+        end
+    };
+    let mut end = end_from(start);
+    if selected >= end && selected < len {
+        start = selected;
+        end = selected + 1;
+        while start > 0 && end - start < VISIBLE_ROWS && height(start - 1, end) <= room {
+            start -= 1;
+        }
+    }
+    (start, end)
+}
+
+/// Height of the foot, its separator included.
+fn footer_height(ui: &mut Ui) -> f32 {
+    let small = FontId::proportional(UiFont::Chrome.size());
+    1.0 + ui.fonts_mut(|fonts| fonts.row_height(&small)) + 2.0 * FOOTER_PADDING
 }
 
 /// The rows the wheel events of the frame scroll by, a row being `line` points of a

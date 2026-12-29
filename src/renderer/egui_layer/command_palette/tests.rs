@@ -426,3 +426,36 @@ fn a_flat_list_has_no_title() {
         assert!(drawn.texts.iter().all(|text| text.text != title));
     }
 }
+
+/// The height of the window of [`frame`] made short, and the frame drawn in it.
+fn short(ctx: &egui::Context, palette: &CommandPalette, height: f32) -> Rect {
+    let input = RawInput {
+        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(WIDTH, height))),
+        ..RawInput::default()
+    };
+    let mut drawn = Rect::NOTHING;
+    let mut output = ctx.run_ui(input, |ui| {
+        command_palette(ui, palette, None, Lang::EnUs, &colors());
+        drawn = ui.min_rect();
+    });
+    output.textures_delta.clear();
+    drawn
+}
+
+#[test]
+fn a_short_window_shows_fewer_rows_and_keeps_the_selection_in_view() {
+    let ctx = egui::Context::default();
+    ctx.set_fonts(fonts::definitions(Faces::default()));
+    let mut palette = many();
+    for _ in 0..VISIBLE_ROWS {
+        palette.key(
+            &Key::Named(NamedKey::ArrowDown),
+            None,
+            ModifiersState::empty(),
+        );
+        let drawn = short(&ctx, &palette, 400.0);
+        assert!(drawn.bottom() <= 400.0 * (1.0 - TOP), "{drawn:?}");
+        assert!(palette.scroll() <= palette.selected());
+    }
+    assert!(palette.scroll() > 0);
+}

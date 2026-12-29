@@ -14,6 +14,7 @@
 //! actions, then each [`PaletteGroup`].
 
 use crate::i18n::ActionMsg;
+use std::cell::Cell;
 use std::cmp::Reverse;
 use std::ffi::OsString;
 use std::io;
@@ -696,7 +697,9 @@ pub struct CommandPalette {
     /// Index of the selected match.
     selected: usize,
     /// Index of the first shown match.
-    scroll: usize,
+    scroll: Cell<usize>,
+    /// Rows the last frame drawn had room for.
+    rows: Cell<usize>,
     matcher: Matcher,
 }
 
@@ -714,7 +717,8 @@ impl CommandPalette {
             grouped: false,
             matches: Vec::new(),
             selected: 0,
-            scroll: 0,
+            scroll: Cell::new(0),
+            rows: Cell::new(VISIBLE_ROWS),
             matcher: Matcher::new(Config::DEFAULT),
         };
         palette.refilter();
@@ -773,7 +777,7 @@ impl CommandPalette {
 
     /// Index of the first shown match.
     pub fn scroll(&self) -> usize {
-        self.scroll
+        self.scroll.get()
     }
 
     /// Handles a key: `Up` / `Down` move the selection, `Enter` runs the selected entry,
@@ -826,14 +830,23 @@ impl CommandPalette {
         Some(Outcome::Run(self.entry(found).command.clone()))
     }
 
+    /// Records what the view drew: `rows` rows from the match `first`. A small window
+    /// has room for fewer than [`VISIBLE_ROWS`], which the keys and the wheel follow.
+    pub fn set_shown(&self, first: usize, rows: usize) {
+        self.scroll.set(first);
+        self.rows.set(rows.clamp(1, VISIBLE_ROWS));
+    }
+
     /// Scrolls the rows by `rows`, keeping the selection on a shown row.
     pub fn scroll_by(&mut self, rows: isize) {
-        let last = self.matches.len().saturating_sub(VISIBLE_ROWS);
-        self.scroll = self.scroll.saturating_add_signed(rows).min(last);
-        let shown_last = (self.scroll + VISIBLE_ROWS).min(self.matches.len());
+        let visible = self.rows.get();
+        let last = self.matches.len().saturating_sub(visible);
+        let scroll = self.scroll().saturating_add_signed(rows).min(last);
+        self.scroll.set(scroll);
+        let shown_last = (scroll + visible).min(self.matches.len());
         self.selected = self
             .selected
-            .clamp(self.scroll, shown_last.saturating_sub(1).max(self.scroll));
+            .clamp(scroll, shown_last.saturating_sub(1).max(scroll));
     }
 
     /// Moves the selection by `delta` rows, wrapping around, and scrolls it into view.
@@ -844,10 +857,10 @@ impl CommandPalette {
         }
         let count = count as isize;
         self.selected = (self.selected as isize + delta).rem_euclid(count) as usize;
-        if self.selected < self.scroll {
-            self.scroll = self.selected;
-        } else if self.selected >= self.scroll + VISIBLE_ROWS {
-            self.scroll = self.selected + 1 - VISIBLE_ROWS;
+        if self.selected < self.scroll() {
+            self.scroll.set(self.selected);
+        } else if self.selected >= self.scroll() + self.rows.get() {
+            self.scroll.set(self.selected + 1 - self.rows.get());
         }
     }
 
@@ -931,7 +944,7 @@ impl CommandPalette {
                 .collect()
         };
         self.selected = 0;
-        self.scroll = 0;
+        self.scroll.set(0);
     }
 
     /// The `matches` of the empty query, the recent ones first, listed by group: the
