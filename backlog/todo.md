@@ -125,6 +125,17 @@ _tâches créées — voir [technical.md](features/redacted-export/technical.md)
 | [ ]  | [#661](https://github.com/marmotz/graphene-term/issues/661) | feat: hide the user, host and home directory in block exports | #660       |
 | [ ]  | [#662](https://github.com/marmotz/graphene-term/issues/662) | feat: restore or add redactions in the export preview         | #660       |
 
+## Résumé des notes de version  ·  [overview](features/release-notes-summary/overview.md)
+
+_tâches créées, voir [technical.md](features/release-notes-summary/technical.md)_ — 0/4 tasks done
+
+| Done | Issue                                                       | Title                                                       | Blocked by |
+|------|-------------------------------------------------------------|-------------------------------------------------------------|------------|
+| [ ]  | [#765](https://github.com/marmotz/graphene-term/issues/765) | Release script: per-version summary in changelog.toml       | —          |
+| [ ]  | [#766](https://github.com/marmotz/graphene-term/issues/766) | Release-notes skill and summaries of the published versions | #765       |
+| [ ]  | [#767](https://github.com/marmotz/graphene-term/issues/767) | What's new: show the version summary and a link to GitHub   | #766       |
+| [ ]  | [#768](https://github.com/marmotz/graphene-term/issues/768) | Changesets and full changelog in English only               | #767       |
+
 ## Runbooks : des blocs rejouables en Markdown ·  [overview](features/runbooks/overview.md)
 
 _tâches créées, voir [technical.md](features/runbooks/technical.md)_ — 0/6 tasks done
