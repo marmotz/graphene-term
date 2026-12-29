@@ -169,7 +169,7 @@ impl Session {
             return;
         }
         let (x, y) = self.mouse_pixel();
-        if self.export_open() {
+        if self.egui_overlay_open() {
             if let Some(icon) = self.egui.as_ref().and_then(EguiLayer::pointer) {
                 self.set_pointer(icon);
             }

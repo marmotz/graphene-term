@@ -87,6 +87,7 @@ use crate::snippets::Snippet;
 use crate::snippets::fill::SnippetFill;
 use crate::state::window_state::WindowState;
 use crate::terminal::appearance::Appearances;
+use crate::terminal::layout::Rect;
 use crate::terminal::links::{self, Link};
 use crate::terminal::pane::Pane;
 use crate::terminal::path_lookup::PathLookup;
@@ -195,6 +196,13 @@ enum Overlay {
     Art,
     /// The export window, drawn in the egui layer.
     Export(Box<export::ExportWindow>),
+}
+
+impl Overlay {
+    /// Whether egui draws it, in a modal box over the window.
+    fn in_egui(&self) -> bool {
+        matches!(self, Self::Name(_) | Self::Export(_))
+    }
 }
 
 /// A theme of the context menu previewed in the terminal, and the colors to restore
@@ -421,6 +429,9 @@ struct Session {
     /// Rectangle given to the input method last for its candidate window, `None` until
     /// one is given again.
     ime_area: Option<ime::CursorArea>,
+    /// Where the text field of the open egui overlay asks for the candidate window of
+    /// the input method, in window pixels, as last drawn.
+    overlay_ime_area: Option<Rect>,
     /// Keeps the layout of the window on the multiplexing server.
     layout_sync: attach::LayoutSync,
     /// `window.on_close`: what closing the window does to its running programs.

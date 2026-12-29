@@ -9,7 +9,6 @@ use super::command_palette::PaletteLayout;
 use super::context_menu::{MenuLayout, MenuRow};
 use super::dialog::DialogLayout;
 use super::key_hints::KeyHintsLayout;
-use super::name_box::NameBoxLayout;
 use super::pane_bar::PaneBarLayout;
 use super::search_bar::SearchBarLayout;
 use super::snippet_popup::{Line, PopupColors, RunStyle, SnippetPopupLayout};
@@ -76,7 +75,6 @@ const MENU_HOVER_HIGHLIGHT: f32 = 0.45;
 pub enum Overlay<'a> {
     Dialog(&'a DialogLayout),
     Palette(&'a PaletteLayout),
-    Name(&'a NameBoxLayout),
     /// The snippet popup, with the colors of the terminal it borrows.
     SnippetPopup(&'a SnippetPopupLayout, PopupColors),
     Menu(&'a MenuLayout),
@@ -102,7 +100,6 @@ pub fn build(
     match overlay {
         Some(Overlay::Dialog(layout)) => dialog(layout, colors, srgb_target, &mut ui),
         Some(Overlay::Palette(layout)) => palette(layout, colors, srgb_target, &mut ui),
-        Some(Overlay::Name(layout)) => rename_tab(layout, colors, srgb_target, &mut ui),
         Some(Overlay::SnippetPopup(layout, terminal)) => {
             snippet_popup(layout, terminal, colors, srgb_target, &mut ui);
         }
@@ -379,44 +376,6 @@ fn palette(palette: &PaletteLayout, colors: &UiColors, srgb_target: bool, ui: &m
         // rounded.
         max_width: palette.rect.x + palette.rect.width - footer.label_x,
         font: UiFont::Chrome,
-    });
-}
-
-/// The name box, in the overlay, drawn like the palette's search field: its box
-/// and border, its heading, the field, the highlight of a selected text, the text
-/// cursor and the text.
-fn rename_tab(rename: &NameBoxLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
-    let color = |c| gpu_color(c, srgb_target);
-    let text = color(colors.palette_text);
-    ui.overlay_rects
-        .push(rect(rename.rect, color(colors.palette_background)));
-    ui.overlay_rects.extend(border(
-        rename.rect,
-        DIALOG_BORDER,
-        color(colors.pane_border),
-    ));
-    ui.overlay_rects
-        .push(rect(rename.input, color(colors.tab_bar_background)));
-    if let Some(selection) = rename.selection {
-        ui.overlay_rects
-            .push(rect(selection, color(colors.palette_selection_background)));
-    }
-    ui.overlay_rects.push(rect(rename.caret, text));
-    ui.overlay_texts.push(UiTextItem {
-        text: rename.heading.to_string(),
-        x: rename.heading_x,
-        y: rename.heading_y,
-        color: color(colors.tab_inactive_text),
-        max_width: rename.text_width,
-        font: UiFont::Palette,
-    });
-    ui.overlay_texts.push(UiTextItem {
-        text: rename.input_text.clone(),
-        x: rename.text_x,
-        y: rename.input_text_y,
-        color: text,
-        max_width: rename.text_width,
-        font: UiFont::Palette,
     });
 }
 

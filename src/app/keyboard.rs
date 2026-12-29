@@ -472,6 +472,7 @@ impl Session {
         match &self.overlay {
             Some(Overlay::Palette { .. }) => return ImeTarget::Palette,
             Some(Overlay::SnippetPopup(_)) => return ImeTarget::Form,
+            Some(Overlay::Name(_)) => return ImeTarget::Name,
             Some(_) => return ImeTarget::Other,
             None => {}
         }
@@ -524,13 +525,14 @@ impl Session {
 
     /// Gives the input method where its composition starts, for its candidate window,
     /// when it changed since it was given last: the cell in the active pane, or the
-    /// search field of the command palette while it is open. Nothing is given while the
+    /// field of the open palette, snippet form or name box. Nothing is given while the
     /// input method is off, the settings tab has it, or something else has the keyboard.
     pub(super) fn place_ime_area(&mut self) {
-        if !self.ime_allowed || self.settings_shown() {
+        let target = self.ime_target();
+        if !self.ime_allowed || (self.settings_shown() && target != ImeTarget::Name) {
             return;
         }
-        let area = match self.ime_target() {
+        let area = match target {
             ImeTarget::Pane(id) => self
                 .frames
                 .get(id)
@@ -542,6 +544,7 @@ impl Session {
             ImeTarget::Form => self
                 .snippet_popup_layout()
                 .map(|layout| ime::CursorArea::of_rect(layout.ime_area())),
+            ImeTarget::Name => self.overlay_ime_area.map(ime::CursorArea::of_rect),
             ImeTarget::Search(_) | ImeTarget::Filter(_) | ImeTarget::Other => None,
         };
         if let Some(area) = area
@@ -585,8 +588,8 @@ impl Session {
 
     /// Delivers `text`, committed by the input method, as typed text: to the search
     /// field of the active pane when it has the keyboard, otherwise to every input target
-    /// (see [`ime::commit_to_panes`]). It runs no shortcut. The overlays take no text
-    /// from the input method.
+    /// (see [`ime::commit_to_panes`]). It runs no shortcut. The overlays without a text
+    /// field take no text from the input method.
     pub(super) fn commit_text(&mut self, text: &str) {
         if let Some(Overlay::Palette { palette, .. }) = &mut self.overlay {
             palette.insert(text);
@@ -595,6 +598,11 @@ impl Session {
         }
         if let Some(Overlay::SnippetPopup(fill)) = &mut self.overlay {
             fill.insert(text);
+            self.window.request_redraw();
+            return;
+        }
+        if let Some(Overlay::Name(rename)) = &mut self.overlay {
+            rename.edit(|field| field.insert(text));
             self.window.request_redraw();
             return;
         }
@@ -957,6 +965,8 @@ pub(super) enum ImeTarget {
     Palette,
     /// The snippet form, its active field.
     Form,
+    /// The name box.
+    Name,
     /// Something that takes no text: a dialog, a menu, the settings tab, no pane.
     Other,
 }

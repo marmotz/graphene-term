@@ -16,6 +16,7 @@ fn route(egui: bool, window: bool) -> EguiRoute {
 fn state(overlay: bool, over_egui: bool, keyboard: bool) -> EguiState {
     EguiState {
         overlay,
+        modal: false,
         over_egui,
         keyboard,
     }
@@ -145,4 +146,18 @@ fn events_are_sorted_by_kind() {
         EventKind::Keyboard
     );
     assert_eq!(EventKind::of(&WindowEvent::Focused(true)), EventKind::Other);
+}
+
+#[test]
+fn a_modal_box_takes_the_mouse_and_leaves_the_keyboard_to_the_window() {
+    let modal = EguiState {
+        modal: true,
+        ..state(false, false, true)
+    };
+    assert_eq!(egui_route(EventKind::Keyboard, modal), route(false, true));
+    for kind in [EventKind::Press, EventKind::Wheel] {
+        assert_eq!(egui_route(kind, modal), route(true, false));
+    }
+    assert_eq!(egui_route(EventKind::Redraw, modal), route(false, true));
+    assert_eq!(egui_route(EventKind::Other, modal), route(true, true));
 }

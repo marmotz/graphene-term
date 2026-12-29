@@ -263,9 +263,7 @@ impl Session {
     /// Opens the box asking the name the window is saved under, as a layout.
     pub(super) fn open_save_layout(&mut self) {
         self.leave_settings();
-        self.overlay = Some(Overlay::Name(NameBox::save_layout()));
-        self.window.request_redraw();
-        self.update_pointer();
+        self.open_name_box(NameBox::save_layout());
     }
 
     /// Saves the window as the layout `name`, asking first when there is one already.

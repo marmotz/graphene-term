@@ -100,6 +100,9 @@ zusammengesetzte Zeichen.
   unterstrichen, und filtert die Liste, sobald er bestätigt ist.
 - **Im Feld der [Suche im Verlauf](command-blocks.md#im-verlauf-suchen)** geht
   bestätigter Text in das Feld.
+- **Im Dialog, der nach einem Namen fragt** (Tab, Lesezeichen, Layout), wird der
+  zusammengesetzte Text im Feld angezeigt, unterstrichen, und geht beim Bestätigen
+  hinein.
 - **Im Einstellungs-Tab** verwenden Textfelder ebenfalls die Eingabemethode.
 
 Wenn der Fokus wechselt (ein anderer Bereich, die Palette, die Suchleiste, ein anderes

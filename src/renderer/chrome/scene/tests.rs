@@ -1237,60 +1237,6 @@ fn the_keep_dialog_draws_its_box_to_check_then_three_buttons() {
 }
 
 #[test]
-fn rename_box_is_drawn_in_the_overlay() {
-    use crate::i18n::Lang;
-    use crate::renderer::chrome::name_box::{NameBox, NameBoxLayout};
-    const SELECTION: Rgb = Rgb { r: 70, g: 0, b: 0 };
-    let colors = UiColors {
-        palette_background: DIALOG_BACKGROUND,
-        palette_text: DIALOG_TEXT,
-        palette_selection_background: SELECTION,
-        ..tab_colors()
-    };
-    let metrics = UiMetrics {
-        line_height: 18.0,
-        scale: 1.0,
-    };
-    let draw = |rename: &NameBox| {
-        let layout = NameBoxLayout::new(
-            rename,
-            Lang::EnUs,
-            area(0.0, 0.0, 1000.0, 600.0),
-            metrics,
-            |t| t.chars().count() as f32 * 8.0,
-        );
-        build(
-            &two_columns(),
-            Some(PaneId(1)),
-            &[],
-            None,
-            Some(Overlay::Name(&layout)),
-            &colors,
-            false,
-        )
-    };
-    let color = |c| gpu_color(c, false);
-    let mut rename = NameBox::new(PaneId(1), "~/dev");
-    let ui = draw(&rename);
-    // Box, its 4 border sides, the field, the selection and the text cursor.
-    assert_eq!(ui.overlay_rects.len(), 8);
-    assert_eq!(ui.overlay_rects[0].color, color(DIALOG_BACKGROUND));
-    assert_eq!(ui.overlay_rects[5].color, color(BAR));
-    assert_eq!(ui.overlay_rects[6].color, color(SELECTION));
-    assert_eq!(ui.overlay_rects[7].color, color(DIALOG_TEXT));
-    let texts: Vec<&str> = ui.overlay_texts.iter().map(|t| t.text.as_str()).collect();
-    assert_eq!(texts, ["Rename the tab", "~/dev"]);
-    assert!(ui.overlay_texts.iter().all(|t| t.font == UiFont::Palette));
-    // Once edited, the selection is gone.
-    rename.key(
-        &winit::keyboard::Key::Character("x".into()),
-        Some("x"),
-        winit::keyboard::ModifiersState::empty(),
-    );
-    assert_eq!(draw(&rename).overlay_rects.len(), 7);
-}
-
-#[test]
 #[expect(clippy::too_many_lines, reason = "one scenario with its assertions")]
 fn snippet_popup_is_drawn_in_the_overlay() {
     use crate::renderer::chrome::snippet_popup::{LineHeights, PopupText, SnippetPopupLayout};

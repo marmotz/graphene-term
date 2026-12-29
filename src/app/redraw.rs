@@ -4,6 +4,7 @@
 mod capture;
 mod collect;
 mod interface;
+mod overlay_view;
 mod submit;
 mod widgets;
 
@@ -187,6 +188,7 @@ impl Session {
                     assistant: &mut self.assistant.panel,
                     overlay: &mut self.overlay,
                     keys: &self.keybindings,
+                    preedit: self.ime.preedit(),
                 };
                 widgets::show_widgets(layer, &gpu, widgets, &areas, &mut assistant, lang, scale)
             })

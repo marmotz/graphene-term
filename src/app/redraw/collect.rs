@@ -6,7 +6,6 @@ use crate::renderer::chrome::command_palette::PaletteLayout;
 use crate::renderer::chrome::context_menu::MenuLayout;
 use crate::renderer::chrome::dialog::DialogLayout;
 use crate::renderer::chrome::key_hints::KeyHintsLayout;
-use crate::renderer::chrome::name_box::NameBoxLayout;
 use crate::renderer::chrome::scene as chrome_scene;
 use crate::renderer::chrome::snippet_popup::{PopupColors, SnippetPopupLayout};
 use crate::renderer::chrome::tip::TipLayout;
@@ -20,7 +19,6 @@ use super::super::Session;
 pub(super) struct Boxes {
     dialog: Option<DialogLayout>,
     palette: Option<PaletteLayout>,
-    rename: Option<NameBoxLayout>,
     popup: Option<SnippetPopupLayout>,
     menu: Option<MenuLayout>,
     art: Option<ArtLayout>,
@@ -37,16 +35,14 @@ impl Boxes {
         match (
             &self.dialog,
             &self.palette,
-            &self.rename,
             &self.popup,
             &self.menu,
             &self.art,
         ) {
             (Some(dialog), ..) => Some(Overlay::Dialog(dialog)),
             (_, Some(palette), ..) => Some(Overlay::Palette(palette)),
-            (_, _, Some(rename), ..) => Some(Overlay::Name(rename)),
-            (_, _, _, Some(popup), ..) => Some(Overlay::SnippetPopup(popup, popup_colors)),
-            (_, _, _, _, Some(menu), _) => Some(Overlay::Menu(menu)),
+            (_, _, Some(popup), ..) => Some(Overlay::SnippetPopup(popup, popup_colors)),
+            (_, _, _, Some(menu), _) => Some(Overlay::Menu(menu)),
             (.., Some(art)) => Some(Overlay::Art(art)),
             _ => None,
         }
@@ -63,7 +59,6 @@ impl Session {
         self.open_ssh_dialog();
         let dialog = self.dialog_layout();
         let palette = self.palette_layout();
-        let rename = self.name_box_layout();
         let popup = self.snippet_popup_layout();
         let menu = self.menu_layout();
         let art = self.art_layout();
@@ -80,7 +75,6 @@ impl Session {
         Boxes {
             dialog,
             palette,
-            rename,
             popup,
             menu,
             art,

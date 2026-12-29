@@ -1,7 +1,6 @@
 //! Fourth step of a frame: the egui panels and windows, and what the user asked in
 //! them.
 
-use crate::app::export::view::Request;
 use crate::assistant::answer::Prompt;
 use crate::assistant::chat::{Chat, Choice};
 use crate::assistant::panel as assistant_panel;
@@ -10,8 +9,10 @@ use crate::assistant::panel::layout::Side;
 use crate::assistant::provider::{Addition, Locality};
 use crate::help::{HelpPanel, HelpTopic};
 use crate::i18n::Lang;
+use crate::input::ime::Preedit;
 use crate::input::keybindings::Keybindings;
 use crate::renderer::Gpu;
+use crate::renderer::chrome::name_box::NameOutcome;
 use crate::renderer::egui_layer::{EguiLayer, rect_in_points};
 use crate::settings::{HelpRequest, SettingsTab};
 use crate::terminal::PaneId;
@@ -21,6 +22,7 @@ use crate::workspace::Workspace;
 
 use super::super::egui::egui_area;
 use super::super::{Overlay, Session};
+use super::overlay_view::{self, NameAsked, OverlayAsked};
 
 /// What the assistant panel shows, read from the session before the panes borrow it.
 pub(super) struct AssistantData {
@@ -55,6 +57,7 @@ pub(super) struct Widgets<'a> {
     pub(super) assistant: &'a mut AssistantPanel,
     pub(super) overlay: &'a mut Option<Overlay>,
     pub(super) keys: &'a Keybindings,
+    pub(super) preedit: Option<&'a Preedit>,
 }
 
 /// What the user asked in the egui panels during the frame.
@@ -63,7 +66,9 @@ pub(super) struct Asked {
     links: Vec<String>,
     settings: HelpRequest,
     capture: Option<String>,
-    export: Option<Request>,
+    overlay: Option<OverlayAsked>,
+    /// See [`overlay_view::OverlayFrame::ime_area`].
+    ime_area: Option<egui::Rect>,
     picked: Option<Side>,
 }
 
@@ -121,12 +126,12 @@ impl Session {
     pub(super) fn egui_areas(&self) -> Areas {
         let settings = self.settings_shown().then(|| self.settings_area());
         let sides = self.side_layout();
-        // The export window is drawn over everything.
-        let export = self.export_open().then(|| {
+        // A modal box is drawn over everything.
+        let overlay = self.egui_overlay_open().then(|| {
             let size = self.window.inner_size();
             Rect::from_size(size.width, size.height)
         });
-        let area = export
+        let area = overlay
             .unwrap_or_else(|| egui_area(&[settings, sides.help, sides.assistant, sides.tabs]));
         Areas {
             settings,
@@ -152,8 +157,28 @@ impl Session {
         if let Some(side) = asked.picked {
             self.show_side(side);
         }
-        if let Some(request) = asked.export {
-            self.export_request(request);
+        let scale = self.window.scale_factor() as f32;
+        self.overlay_ime_area = asked.ime_area.map(|area| Rect {
+            x: area.left() * scale,
+            y: area.top() * scale,
+            width: area.width() * scale,
+            height: area.height() * scale,
+        });
+        match asked.overlay {
+            Some(OverlayAsked::Export(request)) => self.export_request(request),
+            Some(OverlayAsked::Name(NameAsked::Cancel)) => {
+                self.name_box_outcome(NameOutcome::Cancel);
+            }
+            Some(OverlayAsked::Name(NameAsked::Caret(at))) => {
+                if let Some(Overlay::Name(rename)) = &mut self.overlay {
+                    rename.edit(|field| {
+                        field.click(at);
+                        false
+                    });
+                    self.window.request_redraw();
+                }
+            }
+            None => {}
         }
         if let Some(field) = asked.settings.setting {
             self.show_help_topic(&HelpTopic::Setting(field));
@@ -168,7 +193,7 @@ impl Session {
         if self.settings_shown()
             || self.help.is_open()
             || self.assistant.panel.is_open()
-            || self.export_open()
+            || self.egui_overlay_open()
         {
             self.update_pointer();
         }
@@ -207,11 +232,9 @@ pub(super) fn show_widgets(
         assistant,
         overlay,
         keys,
+        preedit,
     } = widgets;
-    let mut export_window = match overlay {
-        Some(Overlay::Export(window)) => Some(window),
-        _ => None,
-    };
+    layer.leave_ime_to_window(matches!(overlay, Some(Overlay::Name(_))));
     let mut asked = Asked::default();
     asked.links = layer.prepare(gpu, areas.area, |ui| {
         if let Some(settings) = settings.as_mut()
@@ -246,8 +269,11 @@ pub(super) fn show_widgets(
         if let Some(rect) = areas.help {
             help.show(ui, rect_in_points(rect, scale), lang, keys);
         }
-        if let Some(window) = export_window.as_mut() {
-            asked.export = asked.export.take().or(window.show(ui, lang));
+        if let Some(overlay) = overlay.as_mut() {
+            let preedit = preedit.map(|preedit| preedit.text.as_str());
+            let frame = overlay_view::show(ui, overlay, lang, preedit);
+            asked.overlay = asked.overlay.take().or(frame.asked);
+            asked.ime_area = frame.ime_area;
         }
     });
     if let Some(settings) = settings.as_mut() {

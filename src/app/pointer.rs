@@ -610,8 +610,8 @@ impl Session {
             self.update_pointer();
             return;
         }
-        // Nothing under the export window follows the pointer.
-        if self.export_open() {
+        // Nothing under a modal box of egui follows the pointer.
+        if self.egui_overlay_open() {
             self.update_pointer();
             return;
         }

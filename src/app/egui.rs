@@ -1,18 +1,19 @@
 //! The egui layer of a session (`renderer::egui_layer`): created while one of its views
-//! is shown (the settings tab, the help panel, the export window), drawn over the window's frame, and given
+//! is shown (the settings tab, the help panel, a modal box), drawn over the window's frame, and given
 //! the events of the window that fall on it.
 
 use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{Key, NamedKey};
+use winit::raw_window_handle::HasDisplayHandle;
 
 use crate::input::Action;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::settings;
 use crate::terminal::layout::Rect;
 
-use super::Session;
 use super::help_panel::HelpKey;
+use super::{Overlay, Session};
 
 /// Who gets an event of the window while the egui layer exists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,6 +61,10 @@ pub(super) struct EguiState {
     /// An overlay (dialog, menu) of the window is open: it keeps the keyboard and the
     /// presses.
     pub overlay: bool,
+    /// A modal box of egui whose text the window edits is open: egui takes the clicks
+    /// and the wheel of the whole window, the window keeps the keyboard and the input
+    /// method.
+    pub modal: bool,
     /// The pointer is over an area egui draws (the settings tab's content area, the
     /// help panel).
     pub over_egui: bool,
@@ -69,16 +74,16 @@ pub(super) struct EguiState {
 }
 
 /// Routes an event of `kind`: the keyboard goes to egui when it has it, presses and
-/// the wheel when they fall on an area it draws, both unless an overlay is open; the
-/// window gets the rest of them.
+/// the wheel when they fall on an area it draws, both unless an overlay is open; a modal
+/// box of egui takes every press and wheel turn and leaves the keyboard. The window gets the rest of them.
 pub(super) fn egui_route(kind: EventKind, state: EguiState) -> EguiRoute {
     let (egui, window) = match kind {
         EventKind::Keyboard => {
-            let egui = !state.overlay && state.keyboard;
+            let egui = !state.overlay && !state.modal && state.keyboard;
             (egui, !egui)
         }
         EventKind::Press | EventKind::Wheel => {
-            let egui = !state.overlay && state.over_egui;
+            let egui = state.modal || (!state.overlay && state.over_egui);
             (egui, !egui)
         }
         EventKind::Redraw | EventKind::Close => (false, true),
@@ -109,15 +114,20 @@ pub(super) fn egui_area(views: &[Option<Rect>]) -> Rect {
 }
 
 impl Session {
+    /// Whether the open overlay is drawn by egui, over the whole window.
+    pub(super) fn egui_overlay_open(&self) -> bool {
+        self.overlay.as_ref().is_some_and(Overlay::in_egui)
+    }
+
     /// Creates the egui layer of the window, for a view about to be shown.
-    pub(super) fn ensure_egui(&mut self, event_loop: &ActiveEventLoop) {
+    pub(super) fn ensure_egui(&mut self, display: &dyn HasDisplayHandle) {
         if self.egui.is_some() {
             return;
         }
         // The database cosmic-text builds: the egui text is in its sans-serif family.
         let system = cosmic_text::FontSystem::new();
         self.egui = Some(EguiLayer::new(
-            event_loop,
+            display,
             self.renderer.gpu(),
             self.renderer.format(),
             self.window.clone(),
@@ -134,13 +144,13 @@ impl Session {
     }
 
     /// Drops the egui layer, with its GPU resources, once none of its views is shown:
-    /// also the export window replaced by another box.
+    /// also an egui overlay closed or replaced by another box.
     pub(super) fn drop_unused_egui(&mut self) {
         if self.egui.is_some()
             && !self.settings_shown()
             && !self.help.is_open()
             && !self.assistant.panel.is_open()
-            && !self.export_open()
+            && !self.egui_overlay_open()
         {
             self.egui = None;
             self.window.set_ime_allowed(self.ime_allowed);
@@ -160,6 +170,8 @@ impl Session {
             return true;
         }
         let export = self.export_open();
+        // The other egui overlays leave the keyboard to the window.
+        let modal = !export && self.egui_overlay_open();
         if export && is_escape_press(event) {
             self.close_export();
             return false;
@@ -209,7 +221,8 @@ impl Session {
         // The export window is an overlay drawn by egui: it takes what the others take
         // from the window, over the whole of it.
         let state = EguiState {
-            overlay: self.overlay.is_some() && !export,
+            overlay: self.overlay.is_some() && !self.egui_overlay_open(),
+            modal,
             over_egui: export
                 || (self.settings_shown() && self.settings_area().contains(x, y))
                 || self.over_side(x, y),
@@ -230,10 +243,13 @@ impl Session {
     /// Hands `event` to the settings tab when shown, which gives the egui layer what it
     /// does not take, or else to the layer.
     fn egui_event(&mut self, event: &WindowEvent) {
+        // The settings tab is under the modal box: the presses and the wheel are the box's.
+        let covered = self.egui_overlay_open()
+            && matches!(EventKind::of(event), EventKind::Press | EventKind::Wheel);
         let Some(layer) = self.egui.as_mut() else {
             return;
         };
-        let Some(settings) = self.settings.as_mut() else {
+        let Some(settings) = self.settings.as_mut().filter(|_| !covered) else {
             layer.on_window_event(event);
             return;
         };

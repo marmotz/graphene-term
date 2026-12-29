@@ -78,7 +78,7 @@ src/
                      paste held for the user's answer
     effects.rs       Effects: what the cursor effect paints and when its next frame is due
     egui.rs          egui layer of the session: created for a view and dropped without any,
-                     route of the window events between egui and the window (pure), events
+                     modal boxes included, route of the window events between egui and the window (pure), events
                      handed to the shown egui views, area of the egui frame (pure)
     export/          export window (`Overlay::Export`): blocks captured at opening, preview of
                      each format, picture drawn when first selected, copy and save (mod.rs); drawing in
@@ -112,7 +112,8 @@ src/
     quick.rs         window of the quick terminal: placement, shown and hidden on the commands of
                      its socket
     redraw.rs        drawing the window, its steps in redraw/: boxes collected, panes captured,
-                     interface built, egui panels run, frame sent to the GPU
+                     interface built, egui panels run, frame sent to the GPU; overlay_view.rs is
+                     the egui view of an overlay
     refresh.rs       configuration, font size, animations, cursor blink and title kept up to date
     restart.rs       restart on a newer version installed or on demand (palette action): what the
                      next process reopens, its arguments, same-server check of `follow_server`
@@ -353,8 +354,12 @@ src/
                        repaint deadline, pointer shape, links clicked taken from egui-winit
       fonts.rs         the palette's sans-serif font and sizes for egui, embedded icon font
                        (and on macOS the JetBrains Mono of the shortcut symbols)
+      modal.rs         modal box shared by the egui views: dimmed window, frame, placement,
+                       click beside it
       search_box.rs    search field shared by the help panel and the settings tab
       text.rs          UiText wrappers of egui's text widgets (`Texts`, `Style`), highlighted parts
+      text_field.rs    egui drawing of a `LineEdit` edited by the window: caret, selection,
+                       composition of the input method
       visuals.rs       egui Visuals from the active theme's colors (pure)
     chrome/
       mod.rs           declarations only
@@ -369,8 +374,8 @@ src/
       pane_bar.rs      pane title bar: bar / content split, title and close button layout,
                        hit-testing, press routing (pure)
       key_hints.rs     layout of the mode badge and of the list of the next keys (pure)
-      name_box.rs      box asking a name (tab, bookmark, layout): keys, layout centered like
-                       the palette (pure)
+      name_box.rs      box asking a name (tab, bookmark, layout): field, heading, keys
+                       (pure)
       scene.rs         interface layer: pane title bars, tab bar, dividers, active pane border,
                        dialog or palette overlay (pure)
       search_bar.rs    pane search bar: layout at the top right of the content, narrow layouts

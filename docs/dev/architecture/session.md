@@ -120,7 +120,9 @@ Part of the [architecture](../architecture.md).
   over `Session.tab_bar_clicks`, the drag is not started) open
   `chrome::name_box::NameBox` as the session overlay, prefilled with the shown
   title, all selected. It knows the tab by its active pane, so a tab closing meanwhile
-  does not shift it. `Enter` renames, `Escape` or a press outside the box cancels.
+  does not shift it. `Enter` renames, `Escape` or a click beside the box cancels. The box
+  is an egui modal (`app::redraw::overlay_view`); its keys and input method stay with the
+  window (see [ui.md](ui.md)).
 - The list of bookmarks (`Action::ListBookmarks`) is the command palette over other
   entries: `Timeline::bookmarked_blocks` gives the marked blocks of the active pane,
   `command_palette::bookmark_entries` turns them into `Command::Bookmark` entries, and

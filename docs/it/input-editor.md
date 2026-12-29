@@ -99,6 +99,8 @@ composti.
   ricerca, sottolineato, e filtra l'elenco una volta confermato.
 - **Nel campo della [ricerca nella cronologia](command-blocks.md#cercare-nella-cronologia)**,
   il testo confermato va nel campo.
+- **Nella finestra che chiede un nome** (scheda, segnalibro, disposizione), il testo in
+  composizione è mostrato nel campo, sottolineato, e vi entra una volta confermato.
 - **Nella scheda delle impostazioni**, anche i campi di testo usano il metodo di input.
 
 Spostare il focus (un altro riquadro, la tavolozza, la barra di ricerca, un'altra

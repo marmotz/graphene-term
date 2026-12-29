@@ -1,0 +1,22 @@
+type = "fix"
+guide = "input-editor.md#input-methods-ime"
+
+en = """
+Text composed with an input method can be typed into the box asking for a name (tab, bookmark, layout).
+"""
+
+fr = """
+Le texte composé avec une méthode de saisie peut être saisi dans la boîte qui demande un nom (onglet, signet, disposition).
+"""
+
+es = """
+El texto compuesto con un método de entrada se puede escribir en el cuadro que pide un nombre (pestaña, marcador, disposición).
+"""
+
+de = """
+Mit einer Eingabemethode zusammengesetzter Text lässt sich in den Dialog eingeben, der nach einem Namen fragt (Tab, Lesezeichen, Layout).
+"""
+
+it = """
+Il testo composto con un metodo di input si può inserire nella finestra che chiede un nome (scheda, segnalibro, disposizione).
+"""

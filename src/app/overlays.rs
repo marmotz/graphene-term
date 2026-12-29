@@ -31,7 +31,7 @@ use crate::renderer::chrome::context_menu::{
 };
 use crate::renderer::chrome::dialog::guard::GuardAction;
 use crate::renderer::chrome::dialog::{Answer, DialogHit, DialogLayout, GuardRequest, Target};
-use crate::renderer::chrome::name_box::{NameBox, NameBoxLayout, NameOutcome};
+use crate::renderer::chrome::name_box::{NameBox, NameOutcome};
 use crate::renderer::chrome::snippet_popup::{
     LineHeights, PopupHit, PopupText, SnippetPopupLayout,
 };
@@ -361,9 +361,7 @@ impl Session {
         };
         let pane = tab.active;
         let title = self.workspace.tab_title(index).unwrap_or_default();
-        self.overlay = Some(Overlay::Name(NameBox::new(pane, &title)));
-        self.window.request_redraw();
-        self.update_pointer();
+        self.open_name_box(NameBox::new(pane, &title));
     }
 
     /// Opens the box naming the bookmark of block `block` of the active pane, prefilled
@@ -375,26 +373,23 @@ impl Session {
         let Some(name) = pane.bookmark_name(block) else {
             return;
         };
-        self.overlay = Some(Overlay::Name(NameBox::bookmark(pane.id, block, &name)));
-        self.window.request_redraw();
-        self.update_pointer();
+        self.open_name_box(NameBox::bookmark(pane.id, block, &name));
     }
 
-    /// The open box laid out in the window.
-    pub(super) fn name_box_layout(&mut self) -> Option<NameBoxLayout> {
-        let Some(Overlay::Name(rename)) = &self.overlay else {
-            return None;
-        };
-        let size = self.window.inner_size();
-        let metrics = self.ui_metrics(UiFont::Palette);
-        let renderer = &mut self.renderer;
-        Some(NameBoxLayout::new(
-            rename,
-            self.lang,
-            Rect::from_size(size.width, size.height),
-            metrics,
-            |text| renderer.ui_text_width(UiFont::Palette, text),
-        ))
+    /// Opens `rename` in a modal box of egui, the window keeping the keyboard and the
+    /// input method.
+    pub(super) fn open_name_box(&mut self, rename: NameBox) {
+        let window = self.window.clone();
+        self.ensure_egui(&window);
+        self.overlay = Some(Overlay::Name(rename));
+        self.overlay_ime_area = None;
+        self.clear_composition();
+        // A field of egui may have left it off.
+        self.window.set_ime_allowed(self.ime_allowed);
+        self.ime_area = None;
+        self.update_hover(false);
+        self.window.request_redraw();
+        self.update_pointer();
     }
 
     /// Closes the box, then applies the name asked for, if any.
@@ -403,6 +398,12 @@ impl Session {
             return;
         }
         self.overlay = None;
+        self.clear_composition();
+        // The settings tab and the assistant let egui allow it for their fields.
+        self.window.set_ime_allowed(
+            self.ime_allowed && !self.settings_shown() && !self.assistant.panel.focused,
+        );
+        self.ime_area = None;
         self.window.request_redraw();
         self.update_pointer();
         match outcome {
@@ -919,37 +920,15 @@ impl Session {
     }
 
     /// Handles a press while an overlay is open: a button of the dialog answers it, a
-    /// row of the palette runs it and a press outside the palette or the rename box
-    /// closes it, any press closes the ASCII drawing; anything else is ignored.
-    #[expect(clippy::too_many_lines, reason = "one arm per overlay")]
+    /// row of the palette runs it and a press outside the palette closes it, any press
+    /// closes the ASCII drawing; anything else is ignored. The overlays drawn by egui
+    /// take their presses there.
     pub(super) fn overlay_press(&mut self, button: mouse::Button, event_loop: &ActiveEventLoop) {
         if matches!(self.overlay, Some(Overlay::Art)) {
             self.close_art();
             return;
         }
         let (x, y) = self.mouse_pixel();
-        if matches!(self.overlay, Some(Overlay::Name(_))) {
-            let Some(layout) = self.name_box_layout() else {
-                return;
-            };
-            if !layout.contains(x, y) {
-                self.name_box_outcome(NameOutcome::Cancel);
-                return;
-            }
-            let renderer = &mut self.renderer;
-            let caret = layout.caret_at(x, y, |text| renderer.ui_text_width(UiFont::Palette, text));
-            if button == mouse::Button::Left
-                && let Some(at) = caret
-                && let Some(Overlay::Name(rename)) = &mut self.overlay
-            {
-                rename.edit(|field| {
-                    field.click(at);
-                    false
-                });
-                self.window.request_redraw();
-            }
-            return;
-        }
         if matches!(self.overlay, Some(Overlay::SnippetPopup(_))) {
             match self
                 .snippet_popup_layout()

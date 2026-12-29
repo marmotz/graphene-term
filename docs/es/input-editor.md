@@ -99,6 +99,8 @@ compuestos.
   subrayado, y filtra la lista una vez confirmado.
 - **En el campo de [búsqueda en el historial](command-blocks.md#buscar-en-el-historial)**,
   el texto confirmado va al campo.
+- **En el cuadro que pide un nombre** (pestaña, marcador, disposición), el texto en
+  composición se muestra en el campo, subrayado, y entra en él una vez confirmado.
 - **En la pestaña de ajustes**, los campos de texto también usan el método de entrada.
 
 Mover el foco (otro panel, la paleta, la barra de búsqueda, otra ventana) descarta el

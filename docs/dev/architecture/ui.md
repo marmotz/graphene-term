@@ -120,14 +120,24 @@ Part of the [architecture](../architecture.md).
   egui says an event needs a repaint, or after the delay egui asks for
   (`repaint_delay`, folded into `about_to_wait`'s deadline).
 - One egui layer per window (`renderer::egui_layer::EguiLayer`, `Session.egui`): created
-  when the tab is shown, dropped when it is left unless the help panel is open, so no GPU
-  resources are held for egui otherwise. The tab keeps its model and view and draws in the `Ui` the layer gives it.
+  when the tab is shown, dropped when it is left unless another egui view (the help
+  panel, a modal box) is open, so no GPU resources are held for egui otherwise. The tab keeps its model and view and draws in the `Ui` the layer gives it.
 - Events (`Session::egui_window_event`, `egui::egui_route`): the keyboard goes to egui
   when it has it (the settings tab is shown, or one of its widgets has the focus), to the
-  window while an overlay is open; presses and the wheel over an area egui draws (the
+  window while an overlay is open (a modal box of egui takes every press and wheel turn,
+  see below); presses and the wheel over an area egui draws (the
   content area while the tab is shown) go to egui, the others (tab bar, banner, an
   overlay) to the window; moves, releases, focus, size and modifiers go to both.
   `egui_winit::State` applies the platform output (cursor, clipboard, IME).
+- Modal boxes: an overlay drawn by egui (`Overlay::in_egui`: the name box and the export
+  window) is shown by `app::redraw::overlay_view`, called by `show_widgets`, in the box of
+  `renderer::egui_layer::modal` (dimmed window, frame, centered or near the top, clicks
+  beside it reported), laid out over the whole window. The name box leaves the keyboard
+  and the input method to the window: its field is drawn by
+  `renderer::egui_layer::text_field` from the `LineEdit` of the model, it is never an egui
+  widget with the focus, and `EguiLayer::leave_ime_to_window` keeps egui-winit from
+  turning the input method off. The frame gives back what the mouse asked and where the
+  candidate window goes. The export window keeps the keyboard in egui.
 - Why not a second window: under Cinnamon X11 a settings window stayed under the quick
   terminal, a dock window: the window manager raises docks when the pointer enters
   them, and forgets `WM_TRANSIENT_FOR` when the quick terminal is unmapped at each hide.

@@ -4,8 +4,10 @@
 //! the keyboard, the input method and the clipboard between them.
 
 pub mod fonts;
+pub mod modal;
 pub mod search_box;
 pub mod text;
+pub mod text_field;
 pub mod visuals;
 
 use std::sync::Arc;
@@ -14,7 +16,7 @@ use std::time::{Duration, Instant};
 use cosmic_text::fontdb;
 use egui::ViewportId;
 use winit::event::WindowEvent;
-use winit::event_loop::ActiveEventLoop;
+use winit::raw_window_handle::HasDisplayHandle;
 use winit::window::Window;
 
 use crate::renderer::Gpu;
@@ -32,6 +34,9 @@ pub struct EguiLayer {
     frame: Option<Prepared>,
     /// The pointer shape egui asked for in that frame: see [`Self::pointer`].
     pointer: egui::CursorIcon,
+    /// The window has the input method, not a widget of egui: see
+    /// [`Self::leave_ime_to_window`].
+    window_ime: bool,
 }
 
 /// An egui frame ready to be painted.
@@ -46,7 +51,7 @@ impl EguiLayer {
     /// Creates the layer of `window`, drawn on `gpu` into textures of `format`, its text
     /// in the sans-serif font of `fonts` and its colors those of `palette`.
     pub fn new(
-        event_loop: &ActiveEventLoop,
+        display: &dyn HasDisplayHandle,
         gpu: &Gpu,
         format: wgpu::TextureFormat,
         window: Arc<Window>,
@@ -59,7 +64,7 @@ impl EguiLayer {
         let egui = egui_winit::State::new(
             egui::Context::default(),
             ViewportId::ROOT,
-            event_loop,
+            display,
             Some(window.scale_factor() as f32),
             None,
             Some(max_texture_side),
@@ -78,6 +83,7 @@ impl EguiLayer {
             repaint_at: None,
             frame: None,
             pointer: egui::CursorIcon::Default,
+            window_ime: false,
         };
         layer.recolor(palette);
         layer
@@ -132,6 +138,12 @@ impl EguiLayer {
         self.window.request_redraw();
     }
 
+    /// Whether the window keeps the input method from the next frame on, egui neither
+    /// allowing nor forbidding it: a view edits a text without an egui text field.
+    pub fn leave_ime_to_window(&mut self, window_ime: bool) {
+        self.window_ime = window_ime;
+    }
+
     /// Next time the layer wants a frame, when egui asked for a delayed one.
     pub fn deadline(&self) -> Option<Instant> {
         self.repaint_at
@@ -169,6 +181,11 @@ impl EguiLayer {
         let mut output = ctx.run_ui(input, show);
         self.pointer = output.platform_output.cursor_icon;
         let links = take_links(&mut output.platform_output);
+        if self.window_ime {
+            // egui-winit calls `set_ime_allowed` only when its own flag changes.
+            self.egui.set_allow_ime(false);
+            output.platform_output.ime = None;
+        }
         self.egui
             .handle_platform_output(&self.window, output.platform_output);
         let delay = output

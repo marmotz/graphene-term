@@ -5,11 +5,12 @@ use crate::i18n::ActionMsg;
 use egui::text::{LayoutJob, TextFormat};
 use egui::text_selection::LabelSelectionState;
 use egui::{
-    Align, Color32, ColorImage, FontId, Id, Layout, Modal, ScrollArea, Sense, Stroke, TextStyle,
+    Align, Color32, ColorImage, FontId, Layout, ScrollArea, Sense, Stroke, TextStyle,
     TextureHandle, TextureOptions, Ui, vec2,
 };
 
 use crate::i18n::{self, Lang, Msg, TerminalMsg, UiText};
+use crate::renderer::egui_layer::modal::{ModalBox, Placement};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::timeline::export::Format;
 
@@ -76,60 +77,62 @@ pub fn show(
     let mut request = None;
     let room = ui.ctx().content_rect().size() - vec2(2.0 * MARGIN, 2.0 * MARGIN);
     let size = room.min(SIZE).max(vec2(240.0, 200.0));
-    let frame = egui::Frame::popup(ui.style()).inner_margin(PADDING);
-    let modal = Modal::new(Id::unique("export"))
-        .frame(frame)
-        .show(ui.ctx(), |ui| {
-            ui.set_width(size.x - 2.0 * f32::from(PADDING));
-            ui.show_heading(i18n::text(
-                lang,
-                &Msg::Terminal(TerminalMsg::ExportTitle { count: blocks }),
-            ));
-            ui.add_space(4.0);
-            ui.horizontal_wrapped(|ui| {
-                for choice in Format::ALL {
-                    let label = i18n::text(lang, &Msg::Terminal(TerminalMsg::ExportFormat(choice)));
-                    if ui.show_selectable(choice == format, label).clicked() && choice != format {
-                        request = Some(Request::Select(choice));
-                    }
+    let modal = ModalBox {
+        id: "export",
+        width: size.x,
+        padding: PADDING,
+        placement: Placement::Center,
+    };
+    let modal = modal.show(ui.ctx(), |ui| {
+        ui.show_heading(i18n::text(
+            lang,
+            &Msg::Terminal(TerminalMsg::ExportTitle { count: blocks }),
+        ));
+        ui.add_space(4.0);
+        ui.horizontal_wrapped(|ui| {
+            for choice in Format::ALL {
+                let label = i18n::text(lang, &Msg::Terminal(TerminalMsg::ExportFormat(choice)));
+                if ui.show_selectable(choice == format, label).clicked() && choice != format {
+                    request = Some(Request::Select(choice));
                 }
-            });
-            ui.add_space(4.0);
-            show_preview(ui, format, preview, (size.y - CHROME).max(40.0));
-            if let Some(error) = error {
-                let color = ui.visuals().error_fg_color;
-                ui.show_label(error.clone().small().color(color));
             }
-            ui.add_space(8.0);
-            ui.allocate_ui_with_layout(
-                vec2(ui.available_width(), ui.spacing().interact_size.y),
-                Layout::right_to_left(Align::Center),
-                |ui| {
-                    let copyable = !matches!(preview, Preview::Unavailable(_));
-                    ui.add_enabled_ui(copyable, |ui| {
-                        if ui
-                            .show_button(i18n::text(lang, &Msg::Action(ActionMsg::Copy)))
-                            .clicked()
-                        {
-                            request = Some(Request::Copy);
-                        }
-                        if ui
-                            .show_button(i18n::text(lang, &Msg::Terminal(TerminalMsg::ExportSave)))
-                            .clicked()
-                        {
-                            request = Some(Request::Save);
-                        }
-                    });
+        });
+        ui.add_space(4.0);
+        show_preview(ui, format, preview, (size.y - CHROME).max(40.0));
+        if let Some(error) = error {
+            let color = ui.visuals().error_fg_color;
+            ui.show_label(error.clone().small().color(color));
+        }
+        ui.add_space(8.0);
+        ui.allocate_ui_with_layout(
+            vec2(ui.available_width(), ui.spacing().interact_size.y),
+            Layout::right_to_left(Align::Center),
+            |ui| {
+                let copyable = !matches!(preview, Preview::Unavailable(_));
+                ui.add_enabled_ui(copyable, |ui| {
                     if ui
-                        .show_button(i18n::text(lang, &Msg::Terminal(TerminalMsg::Close)))
+                        .show_button(i18n::text(lang, &Msg::Action(ActionMsg::Copy)))
                         .clicked()
                     {
-                        request = Some(Request::Close);
+                        request = Some(Request::Copy);
                     }
-                },
-            );
-        });
-    request.or_else(|| modal.should_close().then_some(Request::Close))
+                    if ui
+                        .show_button(i18n::text(lang, &Msg::Terminal(TerminalMsg::ExportSave)))
+                        .clicked()
+                    {
+                        request = Some(Request::Save);
+                    }
+                });
+                if ui
+                    .show_button(i18n::text(lang, &Msg::Terminal(TerminalMsg::Close)))
+                    .clicked()
+                {
+                    request = Some(Request::Close);
+                }
+            },
+        );
+    });
+    request.or_else(|| modal.closed.then_some(Request::Close))
 }
 
 /// The preview in a box `height` points high. Only the visible lines are laid out.

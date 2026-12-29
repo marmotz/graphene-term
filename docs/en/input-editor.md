@@ -92,6 +92,8 @@ sources on macOS): Chinese, Japanese and Korean text, emoji, composed characters
   underlined, and filters the list once committed.
 - **In the [history search](command-blocks.md#searching-the-history) field**, committed
   text goes into the field.
+- **In the box asking for a name** (a tab, a bookmark, a layout), the text being composed
+  is shown in the field, underlined, and goes into it once committed.
 - **In the settings tab**, text fields use the input method as well.
 
 Moving the focus (another pane, the palette, the search bar, another window) drops the

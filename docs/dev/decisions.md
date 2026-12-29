@@ -59,6 +59,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Command palette: `nucleo-matcher` and a recent actions file](#command-palette-nucleo-matcher-and-a-recent-actions-file)
   - [Notifications: a burst then a rate, limited on the UI thread](#notifications-a-burst-then-a-rate-limited-on-the-ui-thread)
   - [One egui layer per window](#one-egui-layer-per-window)
+  - [egui for the whole interface, except the terminal grid](#egui-for-the-whole-interface-except-the-terminal-grid)
   - [Help panel: a Markdown view of our own on `pulldown-cmark`](#help-panel-a-markdown-view-of-our-own-on-pulldown-cmark)
   - [Help panel: a light and a dark palette of its own](#help-panel-a-light-and-a-dark-palette-of-its-own)
   - [Version log: icons drawn from egui shapes, entries drawn by the guide's engine](#version-log-icons-drawn-from-egui-shapes-entries-drawn-by-the-guides-engine)
@@ -1084,6 +1085,19 @@ function (`app::egui::egui_route`): presses and the wheel go to egui over the ar
 draws, the keyboard when it has it, so an egui view that has not been clicked does not
 take the keyboard from the terminal. Another window (the export window of the block
 export) builds its own layer.
+
+### egui for the whole interface, except the terminal grid
+
+Two interface systems lived side by side: egui (settings, help, export) and a renderer of
+our own (tabs, palette, menus, dialogs), with the text fields and styles written twice.
+The whole interface moves to egui, one surface after the other; only the terminal grid
+keeps our renderer. The models (keys, fuzzy search, line editing, dialog answers) stay
+pure and tested, only drawing and layout move: rewriting them with egui widgets would
+lose those behaviours. The window keeps handling the keyboard and the input method of the
+modal boxes, before egui, which draws them and reports the clicks and the wheel. A whole
+window fits in one egui frame: two passes per redraw never stop asking for frames.
+Rejected: a dimmed background and a shared modal box in our renderer, quicker but to be
+written again during the move.
 
 ### Help panel: a Markdown view of our own on `pulldown-cmark`
 
