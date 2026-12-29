@@ -216,6 +216,11 @@ fn prepares_the_version_the_changelog_and_the_images_without_committing() {
     assert_eq!(sandbox.read(&format!("{IMAGES}/kept.txt")), "kept");
     assert_eq!(sandbox.git(&["rev-parse", "HEAD"]), head);
     assert_eq!(sandbox.git(&["tag"]), "");
+    // The summary comes before the commit.
+    let summary = output
+        .find("/release-notes 0.6.0")
+        .expect("no summary step");
+    assert!(summary < output.find("git commit").unwrap(), "{output}");
     for command in [
         "git commit -m \"Bump to v0.6.0\"",
         "git tag v0.6.0",

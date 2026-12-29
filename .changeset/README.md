@@ -123,7 +123,9 @@ node scripts/changeset.mjs render
 
 ### Summary
 
-A release adds a version without a summary. The summary is then written by hand: one
+A release adds a version without a summary. The summary is then written, before the
+release commit, by the `release-notes` skill of Claude Code (see
+[`docs/Release.md`](../docs/Release.md#write-the-summary)), or by hand: one
 `[[versions.summary]]` table per point, after the `[[versions]]` table of the version, with
 `type`, an optional `guide`, and the five texts (no `pr` nor `commit`: a point can merge
 several changes).

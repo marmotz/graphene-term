@@ -473,9 +473,12 @@ changelog, and regenerates from it `CHANGELOG.md` and its four translations
 the GitHub release is the English section of the version (see [Releases](#releases)).
 
 A version also has a summary, `[[versions.summary]]`, written after `release` (format in
-[`.changeset/README.md`](../../.changeset/README.md#summary)). The Markdown changelogs and
-`notes` show it first, then the detail folded in a `<details>` block. `notes` fails without
-it, which makes the release workflow refuse the version before any build.
+[`.changeset/README.md`](../../.changeset/README.md#summary)) by the `release-notes` skill
+of Claude Code (`.claude/skills/release-notes/SKILL.md`, versioned with the repository:
+`git add -f` a new file of `.claude/`, which a global ignore file may exclude). The
+Markdown changelogs and `notes` show it first, then the detail folded in a `<details>`
+block. `notes` fails without it, which makes the release workflow refuse the version before
+any build.
 
 ## Releases
 
@@ -486,10 +489,11 @@ Intel macOS. To release:
    computes the version from the changesets, captures the [screenshots](#screenshots),
    updates `changelog.toml`, the Markdown changelogs, `Cargo.toml` and `Cargo.lock`
    (`changeset.mjs release`) and replaces the images. A failed capture changes no file.
-2. Review the diff, reword `changelog.toml` if needed (then run
+2. Write the summary of the version with the `release-notes` skill and proofread it.
+3. Review the diff, reword `changelog.toml` if needed (then run
    `node scripts/changeset.mjs render`), and commit it as `Bump to vX.Y.Z`.
-3. Merge `develop` into `main`, then create and push a `vX.Y.Z` tag on that commit.
-4. Launch **Actions → Release → Run workflow** with the tag selected.
+4. Merge `develop` into `main`, then create and push a `vX.Y.Z` tag on that commit.
+5. Launch **Actions → Release → Run workflow** with the tag selected.
 
 The workflow rejects branch refs, tags not on `main`, tags that do not match the
 `Cargo.toml` version, and versions without a section in `changelog.toml`. It builds from the
