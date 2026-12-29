@@ -6,6 +6,43 @@ _Ce fichier est généré depuis `changelog.toml` : ne le modifiez pas à la mai
 
 ### Changements incompatibles
 
+- Sous macOS, les raccourcis par défaut utilisent `Cmd` au lieu de `Ctrl`, et les touches `Ctrl` libérées vont au programme du terminal. Vos propres raccourcis restent appliqués : si vous préférez ceux avec `Ctrl`, remettez-les dans `keybindings.toml`, où `Cmd` peut être écrit à la place de `Super`.
+- Sous macOS, les gestes à la souris utilisent `Cmd` au lieu de `Ctrl` (liens dans les programmes qui utilisent la souris, taille de police à la molette, clics de diffusion et de sélection de blocs), et `Option` + glisser sélectionne un rectangle.
+
+### Nouveautés
+
+- Intégration de tmux : avec `tmux -CC`, les fenêtres et les panes d'une session deviennent des onglets et des panneaux de Graphene, même à travers `ssh`, avec leur historique, les raccourcis habituels et la souris. Ils reviennent d'eux-mêmes après un plantage ou une mise à jour, et fermer la fenêtre quitte la session sans l'arrêter.
+- Assistant IA facultatif, désactivé par défaut, dans un panneau à côté du terminal (`Ctrl+Shift+A`) : il montre ce qui est envoyé, les secrets masqués. Il peut expliquer ou corriger une commande depuis son bloc, exécuter ou insérer les commandes qu'il propose et lire des captures d'écran. Les fournisseurs et les clés se configurent dans les paramètres.
+- Les blocs de commande ont une ligne d'en-tête avec l'heure de début, la durée (comptée tant que la commande s'exécute) et le code de sortie d'une commande en échec, ainsi que des boutons pour copier la commande ou sa sortie.
+- Déplacez un onglet vers une nouvelle fenêtre ou une autre, en le faisant glisser hors de la sienne ou depuis son menu, sans arrêter ses programmes. Ouvrez de nouvelles fenêtres, rouvrez les onglets et panneaux fermés, et passez en plein écran avec `F11` (`Ctrl+Cmd+F` sous macOS), qui n'est plus transmis au programme du terminal.
+- Le terminal rapide fonctionne sous Wayland. Son raccourci global fonctionne aussi depuis les applications Wayland, par l'intermédiaire du bureau, qui peut demander de le confirmer et utiliser une autre touche.
+- De nouvelles façons d'installer et de mettre à jour : des dépôts apt et dnf signés, un cask Homebrew sous macOS et des paquets Linux pour ARM64. Les téléchargements peuvent être vérifiés (paquets `.rpm` signés, attestation de provenance).
+
+### Changements
+
+- Sous macOS, les raccourcis sont affichés avec les symboles des touches Mac, et les champs de texte comme la ligne de commande à l'invite utilisent les touches d'édition du système ; leurs touches `Ctrl` ne sont plus interceptées.
+- Les paramètres inconnus sont listés dans les paramètres avec un bouton pour les supprimer, et leur bannière est désormais neutre.
+
+### Sécurité
+
+- Intégration SSH renforcée : chaque connexion a désormais son propre jeton, limité à cette connexion. Reconnectez les sessions SSH ouvertes avant la mise à jour.
+- Le texte collé ne peut plus agir sur le shell comme une frappe au clavier : les caractères de contrôle, sauf les tabulations et les sauts de ligne, sont retirés. Coller plusieurs lignes dans un programme qui les exécuterait aussitôt demande désormais une confirmation, avec un aperçu.
+- Les snippets, l'action Insérer des hints et l'assistant ne collent, n'insèrent et n'exécutent plus un texte contenant des caractères cachés (bidirectionnels ou invisibles), qui pourrait se lire autrement que ce qu'il fait. L'assistant masque aussi davantage de secrets avant l'envoi.
+- Aucun chemin de fichier ni lien `file:` n'est cliquable dans la sortie d'une session distante ou d'une commande ssh intégrée. Un lien avec un schéma inhabituel affiche son adresse entière et demande avant de s'ouvrir ; une adresse sans schéma n'est jamais ouverte.
+- Un programme ne peut copier dans le presse-papiers que depuis le panneau actif de la fenêtre qui a le focus, et une note le signale ; un paramètre permet aussi de demander à chaque fois ou de toujours refuser.
+- Corrige une faille par laquelle un seul message reçu via D-Bus pouvait couper Graphene des services du bureau Linux.
+
+### Correctifs
+
+- Déposer un fichier ou un dossier sur le terminal insère son chemin, protégé pour le shell, sous Wayland aussi.
+- Les programmes peuvent reconnaître Graphene et sa version, y compris à travers SSH (XTVERSION et `TERM_PROGRAM_VERSION`).
+- La dernière sortie d'un programme qui se termine n'est plus perdue, un plantage avec certaines images animées est corrigé et, sous macOS, **Quit** demande confirmation quand un programme s'exécute encore.
+
+<details>
+<summary>Tous les changements</summary>
+
+### Changements incompatibles
+
 - Sous macOS, les raccourcis par défaut utilisent désormais `Cmd` au lieu de `Ctrl` (`Cmd+C`, `Cmd+V`, `Cmd+T`, `Cmd+W`...), et les touches `Ctrl` libérées vont au programme du terminal. Vos propres raccourcis restent appliqués : remettez ceux avec `Ctrl` dans `keybindings.toml` si vous les préférez. `Cmd` peut y être écrit à la place de `Super`. ([#694](https://github.com/marmotz/graphene-term/pull/694))
 - Sous macOS, les gestes à la souris utilisent Cmd au lieu de Ctrl (lien dans un programme qui utilise la souris, taille de police à la molette, clics de diffusion et de sélection de blocs), et Option + glisser sélectionne un rectangle. ([#694](https://github.com/marmotz/graphene-term/pull/694))
 
@@ -89,7 +126,31 @@ _Ce fichier est généré depuis `changelog.toml` : ne le modifiez pas à la mai
 - Les bandeaux en haut de la fenêtre s'affichent maintenant au-dessus de l'onglet des réglages au lieu de laisser une bande vide ([#753](https://github.com/marmotz/graphene-term/pull/753))
 - Un onglet glissé le long de la barre masque maintenant les titres qu'il survole au lieu de se mélanger à eux. ([#756](https://github.com/marmotz/graphene-term/pull/756))
 
+</details>
+
 ## 0.9.0 - 2026-12-25
+
+### Nouveautés
+
+- Pilotez Graphene depuis la ligne de commande et vos scripts avec `graphene ctl` : listez, ouvrez, divisez et fermez fenêtres, onglets et panneaux, saisissez-y du texte, lisez leur sortie et suivez les événements. Il permet aussi de lire, de saisir et de fermer dans les fenêtres gardées en arrière-plan. Le paramètre **Autoriser le pilotage** permet de le désactiver.
+- Vue structurée : affichez une sortie JSON, YAML, TOML, CSV ou alignée en colonnes sous forme d'arbre ou de tableau, puis triez, filtrez, repliez, copiez ou exportez-la. Les sorties CSV, TSV, JSON Lines et les tableaux alignés peuvent être suivis pendant que la commande s'exécute.
+- Le mode hints (`Ctrl+Shift+Space`) étiquette les URL, chemins de fichiers, identifiants, nombres et vos propres motifs à l'écran, pour les copier, les ouvrir ou les insérer au clavier. Un clic sur un chemin de fichier comme `src/main.rs:12:5` l'ouvre à sa ligne dans votre éditeur.
+- Placez des signets sur les blocs de commande (`Ctrl+Shift+M`), nommez-les, listez-les et passez de l'un à l'autre. Les blocs marqués sont conservés quand l'historique est plein.
+- Déclencheurs : surlignez du texte dans la sortie, recevez une notification du bureau ou placez un signet sur le bloc quand vos motifs correspondent. Créez-les dans les paramètres ou à partir d'une sélection.
+- Associez des actions à des séquences de touches comme `Ctrl+A V`, et utilisez des modes où une seule touche redimensionne les panneaux, passe de l'un à l'autre, gère les onglets ou fait défiler, avec la liste des touches suivantes à l'écran.
+- Recherchez dans les paramètres (`Ctrl+Shift+F`), avec les résultats surlignés ; leurs sections sont désormais classées en groupes titrés.
+
+### Changements
+
+- Les liens `file:` s'ouvrent désormais comme les chemins de fichiers : dans votre éditeur pour un fichier texte, ou selon votre règle pour son extension.
+
+### Correctifs
+
+- Les champs de texte (palette de commandes, saisie d'un nom, barre de recherche, valeurs des snippets) permettent de placer le curseur, de sélectionner, de copier et de coller.
+- Faire défiler au-delà du début d'une longue sortie continue vers les commandes précédentes, une expression régulière commençant par `^` trouve toutes les lignes et les exports ANSI conservent les styles de soulignement.
+
+<details>
+<summary>Tous les changements</summary>
 
 ### Nouveautés
 
@@ -150,7 +211,27 @@ _Ce fichier est généré depuis `changelog.toml` : ne le modifiez pas à la mai
 - L'export des blocs de commande en texte ANSI garde les soulignements doubles, ondulés, pointillés et en tirets au lieu de les rendre simples. ([#526](https://github.com/marmotz/graphene-term/pull/526))
 - Quitter le quick terminal pendant qu'il est affiché ne le fait plus glisser de nouveau à l'écran avant de demander la confirmation. ([#526](https://github.com/marmotz/graphene-term/pull/526))
 
+</details>
+
 ## 0.8.0 - 2026-12-14
+
+### Nouveautés
+
+- Les blocs de commande et l'éditeur de saisie fonctionnent dans les sessions SSH, sans rien installer sur l'hôte distant.
+- Les profils définissent la commande, le dossier, les variables, les couleurs et la police d'un panneau, et des règles peuvent changer d'elles-mêmes les couleurs et la police, par exemple quand vous êtes root ou sur un hôte ssh donné.
+- Les dispositions décrivent les onglets, les divisions et ce que chaque panneau lance ; ouvrez-les au démarrage ou depuis la fenêtre. Les profils et les dispositions se modifient dans les paramètres.
+- Exportez des blocs de commande en Markdown, en HTML en couleurs, en texte ANSI ou en image PNG, et sélectionnez plusieurs blocs pour les copier ou les replier ensemble.
+
+### Changements
+
+- Le paramètre `window.startup` remplace `window.restore_session` ; une configuration existante est mise à jour au lancement.
+
+### Correctifs
+
+- Les fichiers de configuration qui sont des liens symboliques le restent quand Graphene les enregistre, et sont rechargés quand leur cible change.
+
+<details>
+<summary>Tous les changements</summary>
 
 ### Nouveautés
 
@@ -179,7 +260,28 @@ _Ce fichier est généré depuis `changelog.toml` : ne le modifiez pas à la mai
 - Corrige certains libellés de groupes des paramètres en anglais (Royaume-Uni). ([#503](https://github.com/marmotz/graphene-term/pull/503))
 - Les fichiers de configuration qui sont des liens symboliques, vers un dépôt de dotfiles par exemple, restent des liens quand Graphene les enregistre, et sont rechargés quand leur cible change. ([#505](https://github.com/marmotz/graphene-term/pull/505))
 
+</details>
+
 ## 0.7.0 - 2026-12-11
+
+### Nouveautés
+
+- Snippets : enregistrez vos commandes, organisez-les dans les paramètres et insérez-les avec `Ctrl+Shift+S` ou la palette de commandes, en remplissant au passage leurs paramètres `{{name}}`.
+- Effets visuels : l'aspect d'un vieil écran cathodique, un curseur qui glisse ou s'estompe, ou vos propres shaders WGSL.
+- Après une mise à jour, un **Journal des versions** dans le panneau d'aide liste les changements ; rouvrez-le à tout moment, ou désactivez-le dans les paramètres.
+- Redémarrez Graphene sans arrêter vos programmes, avec `graphene --restart` ou la palette de commandes.
+
+### Changements
+
+- Les paramètres sont plus lisibles, avec des icônes, des cadres et des explications plus courtes ; les raccourcis clavier sont désormais dans la section **Clavier**.
+
+### Correctifs
+
+- Après un redémarrage ou à la reprise d'une fenêtre détachée, le contenu du terminal revient tel qu'il était, y compris les barres de progression et ce qui est redessiné sur place.
+- À l'invite, `Ctrl+A` sélectionne seulement votre commande, la copie d'une commande de plusieurs lignes dans fish n'ajoute plus d'espaces, et l'onglet des paramètres retient où vous en étiez.
+
+<details>
+<summary>Tous les changements</summary>
 
 ### Nouveautés
 
@@ -213,14 +315,48 @@ _Ce fichier est généré depuis `changelog.toml` : ne le modifiez pas à la mai
 - Ctrl+A à l'invite sélectionne désormais uniquement la commande saisie, sans le texte de l'invite devant elle. ([#495](https://github.com/marmotz/graphene-term/pull/495))
 - Dans fish, copier une commande sur plusieurs lignes n'inclut plus les blancs que fish dessine devant ses lignes suivantes. ([#495](https://github.com/marmotz/graphene-term/pull/495))
 
+</details>
+
 ## 0.6.1 - 2026-12-07
+
+### Sécurité
+
+- Un programme partageant votre compte utilisateur ne peut plus faire planter Graphene avec un message JSON forgé sur le socket de multiplexage (serde_json 1.0.157, avis RUSTSEC-2026-0649 et RUSTSEC-2026-0650).
+
+### Correctifs
+
+- La vérification des mises à jour reprend au lancement suivant après une horloge système déréglée.
+
+<details>
+<summary>Tous les changements</summary>
 
 ### Correctifs
 
 - Après une horloge système erronée, Graphene vérifie de nouveau les mises à jour au prochain lancement, au lieu de rester muet jusqu'à ce que la date enregistrée soit passée. ([#456](https://github.com/marmotz/graphene-term/pull/456))
 - Sécurité : un programme qui partage le compte utilisateur ne peut plus faire planter Graphene avec un message JSON forgé sur la socket du multiplexage, qui contournait la limite d'imbrication de l'analyseur jusqu'au débordement de la pile. L'analyseur JSON passe à serde_json 1.0.157, ce qui clôt les avis RUSTSEC-2026-0649 et RUSTSEC-2026-0650. ([#458](https://github.com/marmotz/graphene-term/pull/458))
 
+</details>
+
 ## 0.6.0 - 2026-12-06
+
+### Nouveautés
+
+- L'aide dans Graphene : le guide d'utilisation avec recherche (`Ctrl+Shift+F1`), un aide-mémoire de vos raccourcis (`Ctrl+Shift+?`), une page de bienvenue, des astuces occasionnelles et la description de chaque paramètre.
+- Le guide d'utilisation est désormais disponible en espagnol, en allemand et en italien, traduit par une IA et pas encore relu.
+- Les utilisateurs d'Arch Linux peuvent installer Graphene depuis l'AUR (`graphene-term-bin`).
+
+### Changements
+
+- Après une mise à jour, une bannière propose de redémarrer, et toutes les fenêtres ainsi que le terminal rapide reviennent sur la nouvelle version avec leurs onglets et leurs programmes en cours.
+- L'archive Linux d'une version s'appelle désormais `graphene-v<version>-x86_64-linux-gnu.tar.gz`, sans `unknown`.
+
+### Correctifs
+
+- Sous Linux, après qu'une mise à jour a remplacé l'exécutable en cours, les nouvelles fenêtres et le terminal rapide s'ouvrent à nouveau ; ouvrir une fenêtre ne prend plus les onglets du terminal rapide et ne laisse plus de fenêtre vide.
+- L'onglet des paramètres affiche le bon pointeur, et les boutons de la bannière comme `Ctrl+Shift+Q` y fonctionnent. Les textes de l'interface ne perdent plus les lettres liées par la police, comme le i de « fi ».
+
+<details>
+<summary>Tous les changements</summary>
 
 ### Nouveautés
 
@@ -253,7 +389,22 @@ _Ce fichier est généré depuis `changelog.toml` : ne le modifiez pas à la mai
 - Les textes de l'interface ne perdent plus les lettres liées par la police, comme le i de « fi » dans un titre d'onglet ou un menu. ([#454](https://github.com/marmotz/graphene-term/pull/454))
 - Les boutons du bandeau fonctionnent pendant que l'onglet des réglages est affiché. ([#454](https://github.com/marmotz/graphene-term/pull/454))
 
+</details>
+
 ## 0.5.1 - 2026-12-04
+
+### Changements
+
+- Quand Graphene refuse son dossier d'exécution, la bannière nomme le dossier et la raison, et une bannière trop longue pour la fenêtre garde ses boutons accessibles.
+
+### Correctifs
+
+- Gestion des fichiers plus stricte : un dossier des sockets et des scripts qui est un lien symbolique ou appartient à un autre utilisateur est refusé, un dossier trop ouvert est fermé aux autres utilisateurs, et les erreurs d'images Kitty ne décrivent plus les fichiers locaux.
+- Le débit des notifications du bureau est limité, pour qu'un programme en boucle n'inonde plus le bureau ; la limite se règle dans les paramètres.
+- Un gros collage ne bloque plus les autres fenêtres, et la reprise d'une fenêtre à la longue sortie ne conserve plus la mémoire du transfert.
+
+<details>
+<summary>Tous les changements</summary>
 
 ### Changements
 
@@ -270,7 +421,24 @@ _Ce fichier est généré depuis `changelog.toml` : ne le modifiez pas à la mai
 - Lorsqu'un programme ne peut pas écrire dans le presse-papiers (OSC 52), ou que le presse-papiers ne peut pas être lu pour un collage, Graphene écrit désormais un avertissement dans son journal au lieu d'échouer en silence. ([#329](https://github.com/marmotz/graphene-term/pull/329))
 - Une version compilée depuis les sources ne partage plus son processus d'arrière-plan avec une version installée : ses programmes continuent de tourner quand sa fenêtre se ferme, au lieu que le bandeau annonce leur arrêt. ([#330](https://github.com/marmotz/graphene-term/pull/330))
 
+</details>
+
 ## 0.5.0 - 2026-11-28
+
+### Nouveautés
+
+- Fenêtres détachées : un serveur de multiplexage permet de les reprendre plus tard.
+- Clavier et saisie : le protocole clavier kitty, modifyOtherKeys et la prise en charge des méthodes de saisie (IME).
+- L'interface est disponible en espagnol, en allemand et en italien, avec des variantes et des formats régionaux.
+- Cherchez dans l'historique d'un panneau, réglez la taille de police de chaque panneau et gardez la fenêtre ouverte après un programme avec `-E`.
+- Le terminal rapide peut être activé ou désactivé et il est restauré avec la session ; un bouton « + » ajoute un raccourci dans les paramètres.
+
+### Correctifs
+
+- La navigation entre blocs peut sélectionner le bloc courant, et le terminal rapide ne plante plus après un changement de taille dans les paramètres.
+
+<details>
+<summary>Tous les changements</summary>
 
 ### Nouveautés
 
@@ -295,7 +463,21 @@ _Ce fichier est généré depuis `changelog.toml` : ne le modifiez pas à la mai
 - **blocks:** la navigation entre blocs sélectionne le bloc courant ([#281](https://github.com/marmotz/graphene-term/pull/281))
 - **quick-terminal:** ne plante plus après un changement de taille dans les réglages ([#269](https://github.com/marmotz/graphene-term/pull/269))
 
+</details>
+
 ## 0.4.0 - 2026-11-26
+
+### Nouveautés
+
+- Restaurez la session au lancement et démarrez le terminal rapide avec la session.
+- Les paramètres s'affichent dans un onglet de la fenêtre, et les blocs de commande sont des cartes translucides.
+
+### Correctifs
+
+- `--help` affiche l'aide et les arguments inconnus sont refusés ; le terminal rapide en pleine hauteur reste à côté des panneaux du bureau, et son écran se choisit dans une liste.
+
+<details>
+<summary>Tous les changements</summary>
 
 ### Nouveautés
 
@@ -310,7 +492,18 @@ _Ce fichier est généré depuis `changelog.toml` : ne le modifiez pas à la mai
 - **quick-terminal:** garde le terminal rapide pleine hauteur à côté des panneaux du bureau ([#262](https://github.com/marmotz/graphene-term/pull/262))
 - **settings:** choix de l'écran du terminal rapide dans une liste ([#242](https://github.com/marmotz/graphene-term/pull/242))
 
+</details>
+
 ## 0.3.0 - 2026-11-22
+
+### Nouveautés
+
+- Terminal rapide déroulant.
+- Notifications du bureau, compteurs de non-vus et indicateur de progression (OSC 9;4).
+- Ligatures et fonctionnalités OpenType de la police, et recherche dans la liste des raccourcis.
+
+<details>
+<summary>Tous les changements</summary>
 
 ### Nouveautés
 
@@ -320,13 +513,32 @@ _Ce fichier est généré depuis `changelog.toml` : ne le modifiez pas à la mai
 - **notifications:** notifications de bureau et compteurs de non-vus ([#237](https://github.com/marmotz/graphene-term/pull/237))
 - **settings:** recherche dans la liste des raccourcis par nom ou par raccourci ([#235](https://github.com/marmotz/graphene-term/pull/235))
 
+</details>
+
 ## 0.2.1 - 2026-11-21
+
+### Changements
+
+- Affichage et démarrage plus rapides.
+
+<details>
+<summary>Tous les changements</summary>
 
 ### Changements
 
 - rendu et démarrage plus rapides, découpage des gros modules ([#168](https://github.com/marmotz/graphene-term/pull/168))
 
+</details>
+
 ## 0.2.0 - 2026-11-20
+
+### Nouveautés
+
+- Éditeur de thèmes personnalisés.
+- Diffusez votre saisie vers plusieurs panneaux (`Ctrl+Shift+B`) et gardez vos raccourcis dans un fichier `keybindings.toml` dédié.
+
+<details>
+<summary>Tous les changements</summary>
 
 ### Nouveautés
 
@@ -342,13 +554,32 @@ _Ce fichier est généré depuis `changelog.toml` : ne le modifiez pas à la mai
 
 - **update:** ne plus notifier les builds de développement de leur propre version publiée ([bb8bdaa](https://github.com/marmotz/graphene-term/commit/bb8bdaa7fb61ebc45f67923af69358876255a211))
 
+</details>
+
 ## 0.1.3 - 2026-11-18
+
+### Nouveautés
+
+- Réorganisez les panneaux à la souris.
+
+<details>
+<summary>Tous les changements</summary>
 
 ### Nouveautés
 
 - réorganisation des panneaux à la souris ([#138](https://github.com/marmotz/graphene-term/pull/138))
 
+</details>
+
 ## 0.1.2 - 2026-11-18
+
+### Correctifs
+
+- Les lignes de commande abandonnées ou vides ont leur propre bloc, et les panneaux du bord se redimensionnent depuis le séparateur opposé.
+- Meilleurs empaquetage de l'application et démarrage du shell sous macOS.
+
+<details>
+<summary>Tous les changements</summary>
 
 ### Nouveautés
 
@@ -364,14 +595,35 @@ _Ce fichier est généré depuis `changelog.toml` : ne le modifiez pas à la mai
 - redimensionnement des panneaux de bord depuis le séparateur opposé ([#122](https://github.com/marmotz/graphene-term/pull/122))
 - **macos:** amélioration du paquetage de l'application et du démarrage du shell ([706d569](https://github.com/marmotz/graphene-term/commit/706d569da57474b3c09c9ffcd303d39c450c6a1e))
 
+</details>
+
 ## 0.1.1 - 2026-11-16
+
+### Correctifs
+
+- Corrige les paquets Linux publiés : ils sont construits sur Ubuntu 24.04, et le paquet Arch accepte les sommes de contrôle contenant des chemins.
+
+<details>
+<summary>Tous les changements</summary>
 
 ### Correctifs
 
 - **release:** compilation des paquets Linux sur ubuntu-24.04 ([#121](https://github.com/marmotz/graphene-term/pull/121))
 - **arch:** acceptation des sommes de contrôle de version avec chemins ([#120](https://github.com/marmotz/graphene-term/pull/120))
 
+</details>
+
 ## 0.1.0 - 2026-11-15
+
+### Nouveautés
+
+- Première version : un émulateur de terminal utilisant le GPU, avec onglets, panneaux divisés, palette de commandes et menus contextuels.
+- Blocs de commande et éditeur de saisie enrichi à l'invite.
+- Images en ligne, liens cliquables, transmission de la souris aux programmes, et sélection à la souris avec copier et coller.
+- Une fenêtre de paramètres avec rechargement à chaud et suivi de l'apparence du système, une bannière de mise à jour et des versions macOS.
+
+<details>
+<summary>Tous les changements</summary>
 
 ### Nouveautés
 
@@ -393,3 +645,5 @@ _Ce fichier est généré depuis `changelog.toml` : ne le modifiez pas à la mai
 - **selection:** surlignage des cellules sélectionnées dans l'image ([56bed15](https://github.com/marmotz/graphene-term/commit/56bed1553f8df1037ae2a52c12825575af56dc5c))
 - **selection:** ajout des aides de sélection et de la géométrie pixel vers cellule ([99296e1](https://github.com/marmotz/graphene-term/commit/99296e10106250b6ac5143e2d115c018b2aeae1a))
 - émulateur de terminal GPU initial ([20b0585](https://github.com/marmotz/graphene-term/commit/20b0585f3ad1c4b6ca0bd9ab25827d9654a43d94))
+
+</details>

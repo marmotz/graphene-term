@@ -1597,14 +1597,37 @@ fn the_journal_of_this_repository_has_the_current_version() {
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
         .unwrap();
-    // Between a release and the writing of its summary, `notes` refuses the version.
-    let error = String::from_utf8_lossy(&output.stderr);
-    if !output.status.success() {
-        assert!(error.contains("has no summary"), "{error}");
-        return;
-    }
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let notes = String::from_utf8(output.stdout).unwrap();
     assert!(notes.starts_with("## "), "{notes}");
+}
+
+#[test]
+fn every_version_of_the_journal_of_this_repository_has_a_valid_summary() {
+    if Sandbox::new().is_none() {
+        return;
+    }
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let source = fs::read_to_string(root.join("changelog.toml")).unwrap();
+    let table: toml::Table = toml::from_str(&source).unwrap();
+    for version in table["versions"].as_array().unwrap() {
+        let version = version["version"].as_str().unwrap();
+        // `notes` checks the five texts, the required types and the guides.
+        let output = Command::new("node")
+            .args(["scripts/changeset.mjs", "notes", version])
+            .current_dir(root)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "version {version}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
 }
 
 #[test]

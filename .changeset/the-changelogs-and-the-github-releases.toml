@@ -1,0 +1,21 @@
+type = "change"
+
+en = """
+The changelogs and the GitHub releases show a short summary of each version first, with all its changes below.
+"""
+
+fr = """
+Les journaux des versions et les releases GitHub présentent d'abord un résumé court de chaque version, suivi de tous ses changements.
+"""
+
+es = """
+Los registros de cambios y las releases de GitHub muestran primero un resumen breve de cada versión, seguido de todos sus cambios.
+"""
+
+de = """
+Die Änderungsprotokolle und die GitHub-Releases zeigen zuerst eine kurze Zusammenfassung jeder Version, gefolgt von allen Änderungen.
+"""
+
+it = """
+I changelog e le release di GitHub mostrano prima un breve riepilogo di ogni versione, seguito da tutte le modifiche.
+"""

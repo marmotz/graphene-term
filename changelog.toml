@@ -2,6 +2,174 @@
 version = "0.10.0"
 date = "2026-12-28"
 
+[[versions.summary]]
+type = "breaking"
+guide = "keybindings.md#macos-shortcuts"
+en = "On macOS, the default shortcuts use `Cmd` instead of `Ctrl`, and the freed `Ctrl` keys go to the program in the terminal. Your own shortcuts still apply: if you prefer the `Ctrl` ones, put them back in `keybindings.toml`, where `Cmd` can be written instead of `Super`."
+fr = "Sous macOS, les raccourcis par défaut utilisent `Cmd` au lieu de `Ctrl`, et les touches `Ctrl` libérées vont au programme du terminal. Vos propres raccourcis restent appliqués : si vous préférez ceux avec `Ctrl`, remettez-les dans `keybindings.toml`, où `Cmd` peut être écrit à la place de `Super`."
+es = "En macOS, los atajos por defecto usan `Cmd` en lugar de `Ctrl`, y las teclas `Ctrl` liberadas van al programa de la terminal. Sus propios atajos se siguen aplicando: si prefiere los de `Ctrl`, vuelva a ponerlos en `keybindings.toml`, donde se puede escribir `Cmd` en lugar de `Super`."
+de = "Unter macOS verwenden die Standard-Tastenkürzel `Cmd` statt `Ctrl`, und die freigewordenen `Ctrl`-Tasten gehen an das Programm im Terminal. Ihre eigenen Kürzel gelten weiter: Wenn Sie die `Ctrl`-Kürzel bevorzugen, tragen Sie sie wieder in `keybindings.toml` ein, wo `Cmd` statt `Super` stehen kann."
+it = "Su macOS le scorciatoie predefinite usano `Cmd` invece di `Ctrl`, e i tasti `Ctrl` liberati vanno al programma nel terminale. Le tue scorciatoie restano valide: se preferisci quelle con `Ctrl`, rimettile in `keybindings.toml`, dove si può scrivere `Cmd` al posto di `Super`."
+
+[[versions.summary]]
+type = "breaking"
+guide = "keybindings.md#macos-shortcuts"
+en = "On macOS, mouse gestures use `Cmd` instead of `Ctrl` (links in programs that use the mouse, font zoom with the wheel, broadcast and block selection clicks), and `Option` + drag selects a rectangle."
+fr = "Sous macOS, les gestes à la souris utilisent `Cmd` au lieu de `Ctrl` (liens dans les programmes qui utilisent la souris, taille de police à la molette, clics de diffusion et de sélection de blocs), et `Option` + glisser sélectionne un rectangle."
+es = "En macOS, los gestos del ratón usan `Cmd` en lugar de `Ctrl` (enlaces en programas que usan el ratón, tamaño de letra con la rueda, clics de difusión y de selección de bloques), y `Opción` + arrastrar selecciona un rectángulo."
+de = "Unter macOS verwenden die Mausgesten `Cmd` statt `Ctrl` (Links in Programmen, die die Maus verwenden, Schriftgröße mit dem Mausrad, Klicks für Broadcast und Blockauswahl), und `Wahltaste` + Ziehen wählt ein Rechteck aus."
+it = "Su macOS i gesti del mouse usano `Cmd` invece di `Ctrl` (link nei programmi che usano il mouse, dimensione del carattere con la rotella, clic per il broadcast e la selezione dei blocchi), e `Opzione` + trascinamento seleziona un rettangolo."
+
+[[versions.summary]]
+type = "feature"
+guide = "tmux.md"
+en = "tmux integration: with `tmux -CC`, the windows and panes of a session become tabs and panes of Graphene, even through `ssh`, with their history, the usual shortcuts and the mouse. They come back by themselves after a crash or an update, and closing the window leaves the session running."
+fr = "Intégration de tmux : avec `tmux -CC`, les fenêtres et les panes d'une session deviennent des onglets et des panneaux de Graphene, même à travers `ssh`, avec leur historique, les raccourcis habituels et la souris. Ils reviennent d'eux-mêmes après un plantage ou une mise à jour, et fermer la fenêtre quitte la session sans l'arrêter."
+es = "Integración con tmux: con `tmux -CC`, las ventanas y los paneles de una sesión se convierten en pestañas y paneles de Graphene, incluso a través de `ssh`, con su historial, los atajos habituales y el ratón. Vuelven solos tras un fallo o una actualización, y al cerrar la ventana la sesión sigue en marcha."
+de = "tmux-Integration: Mit `tmux -CC` werden die Fenster und Bereiche einer Sitzung zu Tabs und Bereichen von Graphene, auch über `ssh`, mit ihrem Verlauf, den üblichen Tastenkürzeln und der Maus. Nach einem Absturz oder einem Update kommen sie von selbst zurück, und beim Schließen des Fensters läuft die Sitzung weiter."
+it = "Integrazione con tmux: con `tmux -CC`, le finestre e i riquadri di una sessione diventano schede e riquadri di Graphene, anche tramite `ssh`, con la loro cronologia, le scorciatoie abituali e il mouse. Tornano da soli dopo un crash o un aggiornamento, e chiudendo la finestra la sessione resta attiva."
+
+[[versions.summary]]
+type = "feature"
+guide = "assistant.md"
+en = "Optional AI assistant, off by default, in a panel beside the terminal (`Ctrl+Shift+A`): it shows what is sent, with secrets masked. It can explain or fix a command from its block, run or insert the commands it proposes, and read screenshots. Providers and keys are set up in the settings."
+fr = "Assistant IA facultatif, désactivé par défaut, dans un panneau à côté du terminal (`Ctrl+Shift+A`) : il montre ce qui est envoyé, les secrets masqués. Il peut expliquer ou corriger une commande depuis son bloc, exécuter ou insérer les commandes qu'il propose et lire des captures d'écran. Les fournisseurs et les clés se configurent dans les paramètres."
+es = "Asistente de IA opcional, desactivado por defecto, en un panel junto a la terminal (`Ctrl+Shift+A`): muestra lo que se envía, con los secretos ocultos. Puede explicar o corregir un comando desde su bloque, ejecutar o insertar los comandos que propone y leer capturas de pantalla. Los proveedores y las claves se configuran en los ajustes."
+de = "Optionaler KI-Assistent, standardmäßig ausgeschaltet, in einem Panel neben dem Terminal (`Ctrl+Shift+A`): Er zeigt, was gesendet wird, mit verborgenen Geheimnissen. Er kann einen Befehl von seinem Block aus erklären oder korrigieren, vorgeschlagene Befehle ausführen oder einfügen und Screenshots lesen. Anbieter und Schlüssel werden in den Einstellungen eingerichtet."
+it = "Assistente IA facoltativo, disattivato per impostazione predefinita, in un pannello accanto al terminale (`Ctrl+Shift+A`): mostra ciò che viene inviato, con i segreti nascosti. Può spiegare o correggere un comando dal suo blocco, eseguire o inserire i comandi che propone e leggere schermate. Fornitori e chiavi si configurano nelle impostazioni."
+
+[[versions.summary]]
+type = "feature"
+guide = "command-blocks.md#header-line"
+en = "Command blocks have a header line with the start time, the duration (counting while the command runs) and the exit code of a failed command, and buttons to copy the command or its output."
+fr = "Les blocs de commande ont une ligne d'en-tête avec l'heure de début, la durée (comptée tant que la commande s'exécute) et le code de sortie d'une commande en échec, ainsi que des boutons pour copier la commande ou sa sortie."
+es = "Los bloques de comandos tienen una línea de encabezado con la hora de inicio, la duración (que avanza mientras el comando se ejecuta) y el código de salida de un comando fallido, además de botones para copiar el comando o su salida."
+de = "Befehlsblöcke haben eine Kopfzeile mit der Startzeit, der Laufzeit (die während der Ausführung mitzählt) und dem Exit-Code eines fehlgeschlagenen Befehls sowie Schaltflächen zum Kopieren des Befehls oder seiner Ausgabe."
+it = "I blocchi di comando hanno una riga di intestazione con l'ora di avvio, la durata (che avanza mentre il comando è in esecuzione) e il codice di uscita di un comando fallito, oltre a pulsanti per copiare il comando o il suo output."
+
+[[versions.summary]]
+type = "feature"
+guide = "tabs-and-panes.md#windows"
+en = "Move a tab to a new or another window, by dragging it out or from its menu, while its programs keep running. Open new windows, reopen closed tabs and panes, and go full screen with `F11` (`Ctrl+Cmd+F` on macOS), which no longer reaches the program in the terminal."
+fr = "Déplacez un onglet vers une nouvelle fenêtre ou une autre, en le faisant glisser hors de la sienne ou depuis son menu, sans arrêter ses programmes. Ouvrez de nouvelles fenêtres, rouvrez les onglets et panneaux fermés, et passez en plein écran avec `F11` (`Ctrl+Cmd+F` sous macOS), qui n'est plus transmis au programme du terminal."
+es = "Mueva una pestaña a una ventana nueva o a otra, arrastrándola fuera o desde su menú, sin detener sus programas. Abra ventanas nuevas, reabra pestañas y paneles cerrados y pase a pantalla completa con `F11` (`Ctrl+Cmd+F` en macOS), que ya no llega al programa de la terminal."
+de = "Verschieben Sie einen Tab in ein neues oder ein anderes Fenster, durch Herausziehen oder über sein Menü, während seine Programme weiterlaufen. Öffnen Sie neue Fenster, stellen Sie geschlossene Tabs und Bereiche wieder her und wechseln Sie mit `F11` (`Ctrl+Cmd+F` unter macOS) in den Vollbildmodus; `F11` erreicht das Programm im Terminal nicht mehr."
+it = "Sposta una scheda in una finestra nuova o in un'altra, trascinandola fuori o dal suo menu, senza fermare i suoi programmi. Apri nuove finestre, riapri schede e riquadri chiusi e passa a schermo intero con `F11` (`Ctrl+Cmd+F` su macOS), che non arriva più al programma nel terminale."
+
+[[versions.summary]]
+type = "feature"
+guide = "quick-terminal.md#platforms"
+en = "The quick terminal works under Wayland. Its global shortcut also works from Wayland applications, through the desktop, which may ask you to confirm it and may use another key."
+fr = "Le terminal rapide fonctionne sous Wayland. Son raccourci global fonctionne aussi depuis les applications Wayland, par l'intermédiaire du bureau, qui peut demander de le confirmer et utiliser une autre touche."
+es = "La terminal rápida funciona en Wayland. Su atajo global también funciona desde las aplicaciones Wayland, a través del escritorio, que puede pedir que lo confirme y usar otra tecla."
+de = "Das Schnellterminal funktioniert unter Wayland. Sein globales Tastenkürzel wirkt über den Desktop auch aus Wayland-Anwendungen; dieser fragt möglicherweise nach einer Bestätigung und verwendet eventuell eine andere Taste."
+it = "Il terminale rapido funziona con Wayland. La sua scorciatoia globale funziona anche dalle applicazioni Wayland, tramite il desktop, che può chiedere di confermarla e usare un altro tasto."
+
+[[versions.summary]]
+type = "feature"
+guide = "installation.md"
+en = "More ways to install and update: signed apt and dnf repositories, a Homebrew cask on macOS, and Linux packages for ARM64. Downloads can be checked (signed `.rpm` packages, provenance attestation)."
+fr = "De nouvelles façons d'installer et de mettre à jour : des dépôts apt et dnf signés, un cask Homebrew sous macOS et des paquets Linux pour ARM64. Les téléchargements peuvent être vérifiés (paquets `.rpm` signés, attestation de provenance)."
+es = "Más formas de instalar y actualizar: repositorios apt y dnf firmados, un cask de Homebrew en macOS y paquetes de Linux para ARM64. Las descargas se pueden comprobar (paquetes `.rpm` firmados, atestación de procedencia)."
+de = "Mehr Wege zum Installieren und Aktualisieren: signierte apt- und dnf-Paketquellen, ein Homebrew-Cask unter macOS und Linux-Pakete für ARM64. Downloads lassen sich prüfen (signierte `.rpm`-Pakete, Herkunftsnachweis)."
+it = "Nuovi modi per installare e aggiornare: repository apt e dnf firmati, un cask Homebrew su macOS e pacchetti Linux per ARM64. I download si possono verificare (pacchetti `.rpm` firmati, attestazione di provenienza)."
+
+[[versions.summary]]
+type = "change"
+guide = "keybindings.md#macos-shortcuts"
+en = "On macOS, shortcuts are shown with the Mac key symbols, and text fields and the command line at the prompt use the editing keys of the system; their `Ctrl` keys are no longer intercepted."
+fr = "Sous macOS, les raccourcis sont affichés avec les symboles des touches Mac, et les champs de texte comme la ligne de commande à l'invite utilisent les touches d'édition du système ; leurs touches `Ctrl` ne sont plus interceptées."
+es = "En macOS, los atajos se muestran con los símbolos de las teclas de Mac, y los campos de texto y la línea de comandos del prompt usan las teclas de edición del sistema; sus teclas `Ctrl` ya no se interceptan."
+de = "Unter macOS werden Tastenkürzel mit den Mac-Tastensymbolen angezeigt, und Textfelder sowie die Befehlszeile am Prompt verwenden die Bearbeitungstasten des Systems; deren `Ctrl`-Tasten werden nicht mehr abgefangen."
+it = "Su macOS le scorciatoie sono mostrate con i simboli dei tasti Mac, e i campi di testo e la riga di comando al prompt usano i tasti di modifica del sistema; i loro tasti `Ctrl` non vengono più intercettati."
+
+[[versions.summary]]
+type = "change"
+guide = "configuration.md#removing-unknown-settings"
+en = "Unknown settings are listed in the settings with a button to delete them, and their banner is now neutral."
+fr = "Les paramètres inconnus sont listés dans les paramètres avec un bouton pour les supprimer, et leur bannière est désormais neutre."
+es = "Los ajustes desconocidos se muestran en los ajustes con un botón para eliminarlos, y su aviso es ahora neutro."
+de = "Unbekannte Einstellungen werden in den Einstellungen mit einer Schaltfläche zum Löschen aufgelistet und ihr Banner ist jetzt neutral."
+it = "Le impostazioni sconosciute sono elencate nelle impostazioni con un pulsante per eliminarle, e il loro banner è ora neutro."
+
+[[versions.summary]]
+type = "security"
+en = "Hardened SSH integration: each connection now has its own token, limited to that connection. Reconnect the SSH sessions opened before the update."
+fr = "Intégration SSH renforcée : chaque connexion a désormais son propre jeton, limité à cette connexion. Reconnectez les sessions SSH ouvertes avant la mise à jour."
+es = "Integración SSH reforzada: cada conexión tiene ahora su propio token, limitado a esa conexión. Vuelva a conectar las sesiones SSH abiertas antes de la actualización."
+de = "Besser abgesicherte SSH-Integration: Jede Verbindung hat jetzt ein eigenes Token, das auf diese Verbindung beschränkt ist. Verbinden Sie vor der Aktualisierung geöffnete SSH-Sitzungen neu."
+it = "Integrazione SSH rafforzata: ogni connessione ha ora il proprio token, limitato a quella connessione. Riconnetti le sessioni SSH aperte prima dell'aggiornamento."
+
+[[versions.summary]]
+type = "security"
+guide = "selection-and-clipboard.md#pasting"
+en = "Pasted text can no longer act on the shell like a key press: control characters, except tabs and line breaks, are removed. Pasting several lines into a program that would run each one at once now asks for confirmation, with a preview."
+fr = "Le texte collé ne peut plus agir sur le shell comme une frappe au clavier : les caractères de contrôle, sauf les tabulations et les sauts de ligne, sont retirés. Coller plusieurs lignes dans un programme qui les exécuterait aussitôt demande désormais une confirmation, avec un aperçu."
+es = "El texto pegado ya no puede actuar sobre el shell como una pulsación de tecla: se eliminan los caracteres de control, salvo las tabulaciones y los saltos de línea. Pegar varias líneas en un programa que ejecutaría cada una al momento pide ahora una confirmación, con una vista previa."
+de = "Eingefügter Text kann nicht mehr wie ein Tastendruck auf die Shell wirken: Steuerzeichen, außer Tabulatoren und Zeilenumbrüchen, werden entfernt. Das Einfügen mehrerer Zeilen in ein Programm, das jede sofort ausführen würde, verlangt jetzt eine Bestätigung mit Vorschau."
+it = "Il testo incollato non può più agire sulla shell come la pressione di un tasto: i caratteri di controllo, tranne le tabulazioni e le interruzioni di riga, vengono rimossi. Incollare più righe in un programma che le eseguirebbe subito chiede ora una conferma, con un'anteprima."
+
+[[versions.summary]]
+type = "security"
+guide = "assistant.md#answers-and-commands"
+en = "Snippets, the Insert action of hints and the assistant no longer paste, insert or run a text holding hidden characters (bidirectional or invisible ones), which could read differently from what it does. The assistant also masks more secrets before sending them."
+fr = "Les snippets, l'action Insérer des hints et l'assistant ne collent, n'insèrent et n'exécutent plus un texte contenant des caractères cachés (bidirectionnels ou invisibles), qui pourrait se lire autrement que ce qu'il fait. L'assistant masque aussi davantage de secrets avant l'envoi."
+es = "Los snippets, la acción Insertar de los hints y el asistente ya no pegan, insertan ni ejecutan un texto con caracteres ocultos (bidireccionales o invisibles), que podría leerse de otro modo que lo que hace. El asistente también oculta más secretos antes de enviarlos."
+de = "Snippets, die Aktion Einfügen der Hinweise und der Assistent fügen keinen Text mit versteckten Zeichen (bidirektionalen oder unsichtbaren) mehr ein und führen ihn nicht aus, da er anders zu lesen sein könnte, als er wirkt. Der Assistent verbirgt außerdem vor dem Senden mehr Geheimnisse."
+it = "Gli snippet, l'azione Inserisci degli hint e l'assistente non incollano, inseriscono né eseguono più un testo con caratteri nascosti (bidirezionali o invisibili), che potrebbe leggersi diversamente da ciò che fa. L'assistente nasconde inoltre più segreti prima di inviarli."
+
+[[versions.summary]]
+type = "security"
+guide = "images-and-links.md#clickable-links"
+en = "No file path or `file:` link is clickable in the output of a remote session or of an integrated ssh command. A link with an unusual scheme shows its whole address and asks before opening; an address without a scheme is never opened."
+fr = "Aucun chemin de fichier ni lien `file:` n'est cliquable dans la sortie d'une session distante ou d'une commande ssh intégrée. Un lien avec un schéma inhabituel affiche son adresse entière et demande avant de s'ouvrir ; une adresse sans schéma n'est jamais ouverte."
+es = "Ninguna ruta de archivo ni enlace `file:` se puede pulsar en la salida de una sesión remota o de un comando ssh integrado. Un enlace con un esquema poco habitual muestra su dirección completa y pregunta antes de abrirse; una dirección sin esquema nunca se abre."
+de = "In der Ausgabe einer entfernten Sitzung oder eines integrierten ssh-Befehls sind weder Dateipfade noch `file:`-Links anklickbar. Ein Link mit ungewöhnlichem Schema zeigt seine ganze Adresse und fragt vor dem Öffnen nach; eine Adresse ohne Schema wird nie geöffnet."
+it = "Nessun percorso di file né link `file:` è cliccabile nell'output di una sessione remota o di un comando ssh integrato. Un link con uno schema insolito mostra l'intero indirizzo e chiede conferma prima di aprirsi; un indirizzo senza schema non viene mai aperto."
+
+[[versions.summary]]
+type = "security"
+guide = "selection-and-clipboard.md#programs-which-copy-text"
+en = "A program can copy to the clipboard only from the active pane of the focused window, and a note tells you; a setting can also ask first or always refuse."
+fr = "Un programme ne peut copier dans le presse-papiers que depuis le panneau actif de la fenêtre qui a le focus, et une note le signale ; un paramètre permet aussi de demander à chaque fois ou de toujours refuser."
+es = "Un programa solo puede copiar en el portapapeles desde el panel activo de la ventana con el foco, y una nota lo avisa; un ajuste permite además preguntar antes o rechazar siempre."
+de = "Ein Programm kann nur aus dem aktiven Bereich des Fensters mit dem Fokus in die Zwischenablage kopieren, und eine Meldung zeigt es an; eine Einstellung kann auch vorher nachfragen oder immer ablehnen."
+it = "Un programma può copiare negli appunti solo dal riquadro attivo della finestra con il focus, e una nota lo segnala; un'impostazione consente anche di chiedere prima o di rifiutare sempre."
+
+[[versions.summary]]
+type = "security"
+en = "Fixed a flaw where a single message received over D-Bus could cut Graphene off from the Linux desktop services."
+fr = "Corrige une faille par laquelle un seul message reçu via D-Bus pouvait couper Graphene des services du bureau Linux."
+es = "Corregido un fallo por el que un solo mensaje recibido por D-Bus podía dejar a Graphene sin conexión con los servicios del escritorio Linux."
+de = "Behebt eine Schwachstelle, durch die eine einzige über D-Bus empfangene Nachricht Graphene von den Diensten des Linux-Desktops trennen konnte."
+it = "Corretta una vulnerabilità per cui un solo messaggio ricevuto tramite D-Bus poteva isolare Graphene dai servizi del desktop Linux."
+
+[[versions.summary]]
+type = "fix"
+guide = "selection-and-clipboard.md#dropping-files"
+en = "Dropping a file or folder on the terminal inserts its path, quoted for the shell, under Wayland too."
+fr = "Déposer un fichier ou un dossier sur le terminal insère son chemin, protégé pour le shell, sous Wayland aussi."
+es = "Soltar un archivo o una carpeta en la terminal inserta su ruta, entrecomillada para el shell, también en Wayland."
+de = "Das Ablegen einer Datei oder eines Ordners auf dem Terminal fügt den Pfad ein, für die Shell in Anführungszeichen gesetzt, auch unter Wayland."
+it = "Trascinando un file o una cartella sul terminale ne viene inserito il percorso, con le virgolette per la shell, anche con Wayland."
+
+[[versions.summary]]
+type = "fix"
+guide = "getting-started.md#how-programs-recognise-graphene"
+en = "Programs can recognise Graphene and its version, including over SSH (XTVERSION and `TERM_PROGRAM_VERSION`)."
+fr = "Les programmes peuvent reconnaître Graphene et sa version, y compris à travers SSH (XTVERSION et `TERM_PROGRAM_VERSION`)."
+es = "Los programas pueden reconocer Graphene y su versión, también a través de SSH (XTVERSION y `TERM_PROGRAM_VERSION`)."
+de = "Programme können Graphene und seine Version erkennen, auch über SSH (XTVERSION und `TERM_PROGRAM_VERSION`)."
+it = "I programmi possono riconoscere Graphene e la sua versione, anche tramite SSH (XTVERSION e `TERM_PROGRAM_VERSION`)."
+
+[[versions.summary]]
+type = "fix"
+en = "The last output of a program that exits is no longer lost, a crash with some animated images is fixed, and on macOS **Quit** asks for confirmation when a program is still running."
+fr = "La dernière sortie d'un programme qui se termine n'est plus perdue, un plantage avec certaines images animées est corrigé et, sous macOS, **Quit** demande confirmation quand un programme s'exécute encore."
+es = "La última salida de un programa que termina ya no se pierde, se corrige un fallo con algunas imágenes animadas y, en macOS, **Quit** pide confirmación cuando un programa sigue en marcha."
+de = "Die letzte Ausgabe eines Programms, das sich beendet, geht nicht mehr verloren, ein Absturz bei manchen animierten Bildern ist behoben, und unter macOS fragt **Quit** nach, wenn noch ein Programm läuft."
+it = "L'ultimo output di un programma che termina non va più perso, è stato corretto un crash con alcune immagini animate e su macOS **Quit** chiede conferma quando un programma è ancora in esecuzione."
+
 [[versions.entries]]
 type = "feature"
 pr = 527
@@ -692,6 +860,96 @@ it = "Le barre del titolo dei riquadri sono più sottili e si distinguono legger
 version = "0.9.0"
 date = "2026-12-25"
 
+[[versions.summary]]
+type = "feature"
+guide = "remote-control.md"
+en = "Control Graphene from the command line and your scripts with `graphene ctl`: list, open, split and close windows, tabs and panes, type in them, read their output and watch events. It also reads, types in and closes windows kept in the background. The setting **Allow remote control** turns it off."
+fr = "Pilotez Graphene depuis la ligne de commande et vos scripts avec `graphene ctl` : listez, ouvrez, divisez et fermez fenêtres, onglets et panneaux, saisissez-y du texte, lisez leur sortie et suivez les événements. Il permet aussi de lire, de saisir et de fermer dans les fenêtres gardées en arrière-plan. Le paramètre **Autoriser le pilotage** permet de le désactiver."
+es = "Controle Graphene desde la línea de comandos y sus scripts con `graphene ctl`: liste, abra, divida y cierre ventanas, pestañas y paneles, escriba en ellos, lea su salida y siga los eventos. También lee, escribe y cierra en las ventanas mantenidas en segundo plano. El ajuste **Permitir el control remoto** lo desactiva."
+de = "Steuern Sie Graphene mit `graphene ctl` von der Befehlszeile und aus Skripten: Fenster, Tabs und Bereiche auflisten, öffnen, teilen und schließen, darin tippen, ihre Ausgabe lesen und Ereignisse verfolgen. Auch in Fenstern, die im Hintergrund behalten werden, lässt sich lesen, tippen und schließen. Die Einstellung **Fernsteuerung erlauben** schaltet das ab."
+it = "Controlla Graphene dalla riga di comando e dai tuoi script con `graphene ctl`: elenca, apri, dividi e chiudi finestre, schede e riquadri, digita al loro interno, leggine l'output e segui gli eventi. Permette anche di leggere, digitare e chiudere nelle finestre mantenute in background. L'impostazione **Consenti il controllo remoto** lo disattiva."
+
+[[versions.summary]]
+type = "feature"
+guide = "command-blocks.md#structured-view"
+en = "Structured view: show a JSON, YAML, TOML, CSV or column aligned output as a tree or table, then sort, filter, fold, copy or export it. CSV, TSV, JSON Lines and aligned tables can be followed while the command runs."
+fr = "Vue structurée : affichez une sortie JSON, YAML, TOML, CSV ou alignée en colonnes sous forme d'arbre ou de tableau, puis triez, filtrez, repliez, copiez ou exportez-la. Les sorties CSV, TSV, JSON Lines et les tableaux alignés peuvent être suivis pendant que la commande s'exécute."
+es = "Vista estructurada: muestre una salida JSON, YAML, TOML, CSV o alineada en columnas como árbol o tabla, y después ordénela, fíltrela, pliéguela, cópiela o expórtela. Las salidas CSV, TSV, JSON Lines y las tablas alineadas se pueden seguir mientras el comando se ejecuta."
+de = "Strukturierte Ansicht: Zeigen Sie eine JSON-, YAML-, TOML-, CSV- oder spaltenweise ausgerichtete Ausgabe als Baum oder Tabelle an und sortieren, filtern, falten, kopieren oder exportieren Sie sie. CSV, TSV, JSON Lines und ausgerichtete Tabellen lassen sich schon während der Ausführung verfolgen."
+it = "Vista strutturata: mostra un output JSON, YAML, TOML, CSV o allineato in colonne come albero o tabella, poi ordinalo, filtralo, comprimilo, copialo o esportalo. CSV, TSV, JSON Lines e tabelle allineate si possono seguire mentre il comando è in esecuzione."
+
+[[versions.summary]]
+type = "feature"
+guide = "hints.md"
+en = "Hint mode (`Ctrl+Shift+Space`) labels the URLs, file paths, identifiers, numbers and your own patterns on screen, to copy, open or insert them from the keyboard. Clicking a file path such as `src/main.rs:12:5` opens it at its line in your editor."
+fr = "Le mode hints (`Ctrl+Shift+Space`) étiquette les URL, chemins de fichiers, identifiants, nombres et vos propres motifs à l'écran, pour les copier, les ouvrir ou les insérer au clavier. Un clic sur un chemin de fichier comme `src/main.rs:12:5` l'ouvre à sa ligne dans votre éditeur."
+es = "El modo hints (`Ctrl+Shift+Space`) etiqueta las URL, rutas de archivos, identificadores, números y sus propios patrones en pantalla, para copiarlos, abrirlos o insertarlos con el teclado. Al hacer clic en una ruta como `src/main.rs:12:5` se abre en su línea en su editor."
+de = "Der Hinweismodus (`Ctrl+Shift+Space`) beschriftet URLs, Dateipfade, Kennungen, Zahlen und eigene Muster auf dem Bildschirm, um sie per Tastatur zu kopieren, zu öffnen oder einzufügen. Ein Klick auf einen Dateipfad wie `src/main.rs:12:5` öffnet ihn an seiner Zeile in Ihrem Editor."
+it = "La modalità hint (`Ctrl+Shift+Space`) etichetta URL, percorsi di file, identificatori, numeri e i tuoi modelli sullo schermo, per copiarli, aprirli o inserirli da tastiera. Un clic su un percorso come `src/main.rs:12:5` lo apre alla sua riga nel tuo editor."
+
+[[versions.summary]]
+type = "feature"
+guide = "command-blocks.md#bookmarks"
+en = "Bookmark command blocks (`Ctrl+Shift+M`), name them, list them and jump between them. Bookmarked blocks are kept when the history is full."
+fr = "Placez des signets sur les blocs de commande (`Ctrl+Shift+M`), nommez-les, listez-les et passez de l'un à l'autre. Les blocs marqués sont conservés quand l'historique est plein."
+es = "Ponga marcadores en los bloques de comandos (`Ctrl+Shift+M`), póngales nombre, enumérelos y salte entre ellos. Los bloques marcados se conservan cuando el historial está lleno."
+de = "Setzen Sie Lesezeichen auf Befehlsblöcke (`Ctrl+Shift+M`), benennen und listen Sie sie auf und springen Sie zwischen ihnen. Markierte Blöcke bleiben erhalten, wenn der Verlauf voll ist."
+it = "Aggiungi segnalibri ai blocchi di comando (`Ctrl+Shift+M`), dagli un nome, elencali e passa dall'uno all'altro. I blocchi con segnalibro vengono conservati quando la cronologia è piena."
+
+[[versions.summary]]
+type = "feature"
+guide = "triggers.md"
+en = "Triggers: highlight text in the output, get a desktop notification or bookmark the block when your patterns match. Create them in the settings or from a selection."
+fr = "Déclencheurs : surlignez du texte dans la sortie, recevez une notification du bureau ou placez un signet sur le bloc quand vos motifs correspondent. Créez-les dans les paramètres ou à partir d'une sélection."
+es = "Disparadores: resalte texto en la salida, reciba una notificación de escritorio o marque el bloque cuando sus patrones coincidan. Créelos en los ajustes o a partir de una selección."
+de = "Trigger: Heben Sie Text in der Ausgabe hervor, erhalten Sie eine Desktop-Benachrichtigung oder setzen Sie ein Lesezeichen auf den Block, wenn Ihre Muster zutreffen. Erstellen Sie sie in den Einstellungen oder aus einer Auswahl."
+it = "Trigger: evidenzia testo nell'output, ricevi una notifica del desktop o aggiungi un segnalibro al blocco quando i tuoi modelli corrispondono. Creali nelle impostazioni o da una selezione."
+
+[[versions.summary]]
+type = "feature"
+guide = "keybindings.md#key-sequences"
+en = "Bind actions to key sequences such as `Ctrl+A V`, and use modes where single keys resize panes, move between them, manage tabs or scroll, with a list of the next keys on screen."
+fr = "Associez des actions à des séquences de touches comme `Ctrl+A V`, et utilisez des modes où une seule touche redimensionne les panneaux, passe de l'un à l'autre, gère les onglets ou fait défiler, avec la liste des touches suivantes à l'écran."
+es = "Asigne acciones a secuencias de teclas como `Ctrl+A V` y use modos en los que una sola tecla redimensiona paneles, se mueve entre ellos, gestiona pestañas o desplaza, con la lista de las teclas siguientes en pantalla."
+de = "Belegen Sie Aktionen mit Tastenfolgen wie `Ctrl+A V` und nutzen Sie Modi, in denen einzelne Tasten Bereiche vergrößern, zwischen ihnen wechseln, Tabs verwalten oder scrollen, mit einer Liste der nächsten Tasten auf dem Bildschirm."
+it = "Associa azioni a sequenze di tasti come `Ctrl+A V` e usa modalità in cui un solo tasto ridimensiona i riquadri, passa dall'uno all'altro, gestisce le schede o scorre, con l'elenco dei tasti successivi sullo schermo."
+
+[[versions.summary]]
+type = "feature"
+guide = "configuration.md#settings-tab"
+en = "Search the settings (`Ctrl+Shift+F`), with the matches highlighted; their sections are now sorted into titled groups."
+fr = "Recherchez dans les paramètres (`Ctrl+Shift+F`), avec les résultats surlignés ; leurs sections sont désormais classées en groupes titrés."
+es = "Busque en los ajustes (`Ctrl+Shift+F`), con las coincidencias resaltadas; sus secciones están ahora ordenadas en grupos con título."
+de = "Durchsuchen Sie die Einstellungen (`Ctrl+Shift+F`), mit hervorgehobenen Treffern; ihre Abschnitte sind jetzt in Gruppen mit Überschriften sortiert."
+it = "Cerca nelle impostazioni (`Ctrl+Shift+F`), con le corrispondenze evidenziate; le sezioni sono ora ordinate in gruppi con titolo."
+
+[[versions.summary]]
+type = "change"
+guide = "images-and-links.md#file-paths"
+en = "`file:` links now open like file paths: in your editor for a text file, or by your rule for its extension."
+fr = "Les liens `file:` s'ouvrent désormais comme les chemins de fichiers : dans votre éditeur pour un fichier texte, ou selon votre règle pour son extension."
+es = "Los enlaces `file:` se abren ahora como las rutas de archivos: en su editor si es un archivo de texto, o según su regla para su extensión."
+de = "`file:`-Links werden jetzt wie Dateipfade geöffnet: eine Textdatei in Ihrem Editor, andere nach Ihrer Regel für die Dateiendung."
+it = "I link `file:` si aprono ora come i percorsi di file: nel tuo editor per un file di testo, oppure secondo la tua regola per la sua estensione."
+
+[[versions.summary]]
+type = "fix"
+guide = "keybindings.md#text-fields"
+en = "Text fields (command palette, name box, search bar, snippet values) let you place the caret, select, copy and paste."
+fr = "Les champs de texte (palette de commandes, saisie d'un nom, barre de recherche, valeurs des snippets) permettent de placer le curseur, de sélectionner, de copier et de coller."
+es = "Los campos de texto (paleta de comandos, cuadro de nombre, barra de búsqueda, valores de los snippets) permiten colocar el cursor, seleccionar, copiar y pegar."
+de = "In Textfeldern (Befehlspalette, Namensfeld, Suchleiste, Snippet-Werte) können Sie den Cursor setzen, markieren, kopieren und einfügen."
+it = "I campi di testo (tavolozza dei comandi, casella del nome, barra di ricerca, valori degli snippet) consentono di posizionare il cursore, selezionare, copiare e incollare."
+
+[[versions.summary]]
+type = "fix"
+guide = "command-blocks.md#scrolling"
+en = "Scrolling past the start of a long output goes on to the previous commands, a regular expression starting with `^` finds every line, and ANSI exports keep the underline styles."
+fr = "Faire défiler au-delà du début d'une longue sortie continue vers les commandes précédentes, une expression régulière commençant par `^` trouve toutes les lignes et les exports ANSI conservent les styles de soulignement."
+es = "Al desplazarse más allá del principio de una salida larga se sigue con los comandos anteriores, una expresión regular que empieza por `^` encuentra todas las líneas y las exportaciones ANSI conservan los estilos de subrayado."
+de = "Über den Anfang einer langen Ausgabe hinaus scrollt es zu den vorherigen Befehlen weiter, ein regulärer Ausdruck mit `^` am Anfang findet jede Zeile, und ANSI-Exporte behalten die Unterstreichungsstile."
+it = "Scorrendo oltre l'inizio di un output lungo si passa ai comandi precedenti, un'espressione regolare che inizia con `^` trova tutte le righe e le esportazioni ANSI mantengono gli stili di sottolineatura."
+
 [[versions.entries]]
 type = "feature"
 pr = 507
@@ -1190,6 +1448,60 @@ it = "Mostra o nascondi il quick terminal da uno script: `graphene ctl show --ma
 version = "0.8.0"
 date = "2026-12-14"
 
+[[versions.summary]]
+type = "feature"
+guide = "command-blocks.md#ssh-sessions"
+en = "Command blocks and the input editor work in SSH sessions, with nothing to install on the remote host."
+fr = "Les blocs de commande et l'éditeur de saisie fonctionnent dans les sessions SSH, sans rien installer sur l'hôte distant."
+es = "Los bloques de comandos y el editor de entrada funcionan en las sesiones SSH, sin instalar nada en el equipo remoto."
+de = "Befehlsblöcke und der Eingabeeditor funktionieren in SSH-Sitzungen, ohne etwas auf dem entfernten Rechner zu installieren."
+it = "I blocchi di comando e l'editor di input funzionano nelle sessioni SSH, senza installare nulla sull'host remoto."
+
+[[versions.summary]]
+type = "feature"
+guide = "profiles-and-layouts.md"
+en = "Profiles set the command, directory, variables, colors and font of a pane, and rules can switch colors and font on their own, for instance while you are root or on a given ssh host."
+fr = "Les profils définissent la commande, le dossier, les variables, les couleurs et la police d'un panneau, et des règles peuvent changer d'elles-mêmes les couleurs et la police, par exemple quand vous êtes root ou sur un hôte ssh donné."
+es = "Los perfiles definen el comando, el directorio, las variables, los colores y la fuente de un panel, y unas reglas pueden cambiar los colores y la fuente automáticamente, por ejemplo cuando es root o en un equipo ssh concreto."
+de = "Profile legen Befehl, Verzeichnis, Variablen, Farben und Schrift eines Bereichs fest, und Regeln können Farben und Schrift selbsttätig umschalten, etwa solange Sie root sind oder auf einem bestimmten ssh-Host."
+it = "I profili definiscono comando, cartella, variabili, colori e carattere di un riquadro, e alcune regole possono cambiare da sole colori e carattere, per esempio quando sei root o su un determinato host ssh."
+
+[[versions.summary]]
+type = "feature"
+guide = "profiles-and-layouts.md#layout-files"
+en = "Layouts describe tabs, splits and what each pane starts; open them at launch or from the window. Profiles and layouts are edited in the settings."
+fr = "Les dispositions décrivent les onglets, les divisions et ce que chaque panneau lance ; ouvrez-les au démarrage ou depuis la fenêtre. Les profils et les dispositions se modifient dans les paramètres."
+es = "Las disposiciones describen las pestañas, las divisiones y lo que inicia cada panel; ábralas al arrancar o desde la ventana. Los perfiles y las disposiciones se editan en los ajustes."
+de = "Layouts beschreiben Tabs, Teilungen und was jeder Bereich startet; öffnen Sie sie beim Start oder aus dem Fenster. Profile und Layouts werden in den Einstellungen bearbeitet."
+it = "I layout descrivono schede, divisioni e ciò che ogni riquadro avvia; aprili all'avvio o dalla finestra. Profili e layout si modificano nelle impostazioni."
+
+[[versions.summary]]
+type = "feature"
+guide = "command-blocks.md#exporting-blocks"
+en = "Export command blocks as Markdown, colored HTML, ANSI text or a PNG image, and select several blocks to copy or fold them together."
+fr = "Exportez des blocs de commande en Markdown, en HTML en couleurs, en texte ANSI ou en image PNG, et sélectionnez plusieurs blocs pour les copier ou les replier ensemble."
+es = "Exporte bloques de comandos como Markdown, HTML en color, texto ANSI o imagen PNG, y seleccione varios bloques para copiarlos o plegarlos a la vez."
+de = "Exportieren Sie Befehlsblöcke als Markdown, farbiges HTML, ANSI-Text oder PNG-Bild und wählen Sie mehrere Blöcke aus, um sie gemeinsam zu kopieren oder einzuklappen."
+it = "Esporta blocchi di comando in Markdown, HTML a colori, testo ANSI o immagine PNG, e seleziona più blocchi per copiarli o comprimerli insieme."
+
+[[versions.summary]]
+type = "change"
+guide = "configuration.md#window"
+en = "The setting `window.startup` replaces `window.restore_session`; an existing configuration is updated at launch."
+fr = "Le paramètre `window.startup` remplace `window.restore_session` ; une configuration existante est mise à jour au lancement."
+es = "El ajuste `window.startup` sustituye a `window.restore_session`; una configuración existente se actualiza al arrancar."
+de = "Die Einstellung `window.startup` ersetzt `window.restore_session`; eine bestehende Konfiguration wird beim Start angepasst."
+it = "L'impostazione `window.startup` sostituisce `window.restore_session`; una configurazione esistente viene aggiornata all'avvio."
+
+[[versions.summary]]
+type = "fix"
+guide = "configuration.md#live-reload-and-errors"
+en = "Configuration files that are symbolic links stay links when Graphene saves them, and are reloaded when their target changes."
+fr = "Les fichiers de configuration qui sont des liens symboliques le restent quand Graphene les enregistre, et sont rechargés quand leur cible change."
+es = "Los archivos de configuración que son enlaces simbólicos siguen siéndolo cuando Graphene los guarda, y se recargan cuando cambia su destino."
+de = "Konfigurationsdateien, die symbolische Links sind, bleiben beim Speichern durch Graphene Links und werden neu geladen, wenn sich ihr Ziel ändert."
+it = "I file di configurazione che sono collegamenti simbolici restano tali quando Graphene li salva, e vengono ricaricati quando cambia la destinazione."
+
 [[versions.entries]]
 type = "change"
 pr = 499
@@ -1371,6 +1683,66 @@ it = "I file di configurazione che sono collegamenti simbolici, per esempio a un
 [[versions]]
 version = "0.7.0"
 date = "2026-12-11"
+
+[[versions.summary]]
+type = "feature"
+guide = "snippets.md"
+en = "Snippets: save your commands, organize them in the settings, and insert them with `Ctrl+Shift+S` or the command palette, filling their `{{name}}` parameters on the way."
+fr = "Snippets : enregistrez vos commandes, organisez-les dans les paramètres et insérez-les avec `Ctrl+Shift+S` ou la palette de commandes, en remplissant au passage leurs paramètres `{{name}}`."
+es = "Snippets: guarde sus comandos, organícelos en los ajustes e insértelos con `Ctrl+Shift+S` o la paleta de comandos, rellenando de paso sus parámetros `{{name}}`."
+de = "Snippets: Speichern Sie Ihre Befehle, ordnen Sie sie in den Einstellungen und fügen Sie sie mit `Ctrl+Shift+S` oder über die Befehlspalette ein, wobei Sie ihre Parameter `{{name}}` ausfüllen."
+it = "Snippet: salva i tuoi comandi, organizzali nelle impostazioni e inseriscili con `Ctrl+Shift+S` o dalla tavolozza dei comandi, compilando i loro parametri `{{name}}`."
+
+[[versions.summary]]
+type = "feature"
+guide = "effects.md#visual-effects"
+en = "Visual effects: an old CRT screen look, a gliding or fading cursor, or your own WGSL shaders."
+fr = "Effets visuels : l'aspect d'un vieil écran cathodique, un curseur qui glisse ou s'estompe, ou vos propres shaders WGSL."
+es = "Efectos visuales: el aspecto de una antigua pantalla CRT, un cursor que se desliza o se atenúa, o sus propios shaders WGSL."
+de = "Visuelle Effekte: die Optik eines alten Röhrenbildschirms, ein gleitender oder weich blinkender Cursor oder eigene WGSL-Shader."
+it = "Effetti visivi: l'aspetto di un vecchio schermo CRT, un cursore che scivola o sfuma, oppure i tuoi shader WGSL."
+
+[[versions.summary]]
+type = "feature"
+guide = "getting-started.md#the-version-log"
+en = "After an update, a **Version log** in the help panel lists what changed; reopen it at any time, or turn it off in the settings."
+fr = "Après une mise à jour, un **Journal des versions** dans le panneau d'aide liste les changements ; rouvrez-le à tout moment, ou désactivez-le dans les paramètres."
+es = "Tras una actualización, un **Registro de versiones** en el panel de ayuda enumera los cambios; vuelva a abrirlo cuando quiera o desactívelo en los ajustes."
+de = "Nach einem Update listet ein **Versionsprotokoll** im Hilfe-Panel die Änderungen auf; Sie können es jederzeit erneut öffnen oder in den Einstellungen abschalten."
+it = "Dopo un aggiornamento, un **Registro delle versioni** nel pannello di aiuto elenca le novità; riaprilo quando vuoi o disattivalo nelle impostazioni."
+
+[[versions.summary]]
+type = "feature"
+en = "Restart Graphene without stopping your programs, with `graphene --restart` or the command palette."
+fr = "Redémarrez Graphene sans arrêter vos programmes, avec `graphene --restart` ou la palette de commandes."
+es = "Reinicie Graphene sin detener sus programas, con `graphene --restart` o desde la paleta de comandos."
+de = "Starten Sie Graphene neu, ohne Ihre Programme zu beenden, mit `graphene --restart` oder über die Befehlspalette."
+it = "Riavvia Graphene senza fermare i tuoi programmi, con `graphene --restart` o dalla tavolozza dei comandi."
+
+[[versions.summary]]
+type = "change"
+guide = "configuration.md#settings-tab"
+en = "The settings are easier to read, with icons, grouped boxes and shorter explanations; keyboard shortcuts are now in the **Keyboard** section."
+fr = "Les paramètres sont plus lisibles, avec des icônes, des cadres et des explications plus courtes ; les raccourcis clavier sont désormais dans la section **Clavier**."
+es = "Los ajustes se leen mejor, con iconos, recuadros y explicaciones más cortas; los atajos de teclado están ahora en la sección **Teclado**."
+de = "Die Einstellungen sind übersichtlicher, mit Symbolen, gruppierten Kästen und kürzeren Erklärungen; die Tastenkürzel stehen jetzt im Abschnitt **Tastatur**."
+it = "Le impostazioni sono più leggibili, con icone, riquadri e spiegazioni più brevi; le scorciatoie da tastiera sono ora nella sezione **Tastiera**."
+
+[[versions.summary]]
+type = "fix"
+en = "After a restart or when taking back a detached window, the terminal content comes back as it was, including progress bars and other output redrawn in place."
+fr = "Après un redémarrage ou à la reprise d'une fenêtre détachée, le contenu du terminal revient tel qu'il était, y compris les barres de progression et ce qui est redessiné sur place."
+es = "Tras un reinicio o al recuperar una ventana separada, el contenido de la terminal vuelve tal como estaba, incluidas las barras de progreso y lo que se redibuja en el mismo sitio."
+de = "Nach einem Neustart oder beim Zurückholen eines abgelösten Fensters erscheint der Terminalinhalt wieder wie zuvor, einschließlich Fortschrittsbalken und anderer an Ort und Stelle neu gezeichneter Ausgaben."
+it = "Dopo un riavvio o riprendendo una finestra staccata, il contenuto del terminale torna com'era, comprese le barre di avanzamento e ciò che viene ridisegnato sul posto."
+
+[[versions.summary]]
+type = "fix"
+en = "At the prompt, `Ctrl+A` selects only your command, copying a multi-line command in fish adds no extra blanks, and the settings tab keeps your place."
+fr = "À l'invite, `Ctrl+A` sélectionne seulement votre commande, la copie d'une commande de plusieurs lignes dans fish n'ajoute plus d'espaces, et l'onglet des paramètres retient où vous en étiez."
+es = "En el prompt, `Ctrl+A` selecciona solo su comando, copiar un comando de varias líneas en fish ya no añade espacios, y la pestaña de ajustes recuerda dónde estaba."
+de = "Am Prompt wählt `Ctrl+A` nur Ihren Befehl aus, beim Kopieren eines mehrzeiligen Befehls in fish entstehen keine zusätzlichen Leerzeichen mehr, und der Einstellungen-Tab merkt sich Ihre Position."
+it = "Al prompt, `Ctrl+A` seleziona solo il tuo comando, copiando un comando su più righe in fish non vengono aggiunti spazi e la scheda delle impostazioni ricorda dove eri."
 
 [[versions.entries]]
 type = "fix"
@@ -1602,6 +1974,22 @@ it = "Il popup degli snippet riceve gli effetti visivi del terminale: l'effetto 
 version = "0.6.1"
 date = "2026-12-07"
 
+[[versions.summary]]
+type = "security"
+en = "A program sharing your user account can no longer crash Graphene with a crafted JSON message on the multiplexing socket (serde_json 1.0.157, advisories RUSTSEC-2026-0649 and RUSTSEC-2026-0650)."
+fr = "Un programme partageant votre compte utilisateur ne peut plus faire planter Graphene avec un message JSON forgé sur le socket de multiplexage (serde_json 1.0.157, avis RUSTSEC-2026-0649 et RUSTSEC-2026-0650)."
+es = "Un programa que comparte su cuenta de usuario ya no puede bloquear Graphene con un mensaje JSON manipulado en el socket de multiplexación (serde_json 1.0.157, avisos RUSTSEC-2026-0649 y RUSTSEC-2026-0650)."
+de = "Ein Programm unter Ihrem Benutzerkonto kann Graphene nicht mehr mit einer manipulierten JSON-Nachricht auf dem Multiplexing-Socket zum Absturz bringen (serde_json 1.0.157, Sicherheitshinweise RUSTSEC-2026-0649 und RUSTSEC-2026-0650)."
+it = "Un programma che condivide il tuo account utente non può più mandare in crash Graphene con un messaggio JSON costruito ad arte sul socket di multiplexing (serde_json 1.0.157, avvisi RUSTSEC-2026-0649 e RUSTSEC-2026-0650)."
+
+[[versions.summary]]
+type = "fix"
+en = "Update checks resume at the next launch after the system clock was wrong."
+fr = "La vérification des mises à jour reprend au lancement suivant après une horloge système déréglée."
+es = "La comprobación de actualizaciones se reanuda en el siguiente arranque después de que el reloj del sistema estuviera mal."
+de = "Nach einer falsch gestellten Systemuhr sucht Graphene beim nächsten Start wieder nach Updates."
+it = "Dopo un orologio di sistema errato, il controllo degli aggiornamenti riprende al successivo avvio."
+
 [[versions.entries]]
 type = "fix"
 pr = 456
@@ -1623,6 +2011,62 @@ it = "Sicurezza: un programma che condivide l'account utente non può più far a
 [[versions]]
 version = "0.6.0"
 date = "2026-12-06"
+
+[[versions.summary]]
+type = "feature"
+en = "Help inside Graphene: the searchable user guide (`Ctrl+Shift+F1`), a cheat sheet of your shortcuts (`Ctrl+Shift+?`), a welcome page, occasional tips and a description of each setting."
+fr = "L'aide dans Graphene : le guide d'utilisation avec recherche (`Ctrl+Shift+F1`), un aide-mémoire de vos raccourcis (`Ctrl+Shift+?`), une page de bienvenue, des astuces occasionnelles et la description de chaque paramètre."
+es = "Ayuda dentro de Graphene: la guía de usuario con búsqueda (`Ctrl+Shift+F1`), una chuleta de sus atajos (`Ctrl+Shift+?`), una página de bienvenida, consejos ocasionales y la descripción de cada ajuste."
+de = "Hilfe direkt in Graphene: das durchsuchbare Benutzerhandbuch (`Ctrl+Shift+F1`), eine Übersicht Ihrer Tastenkürzel (`Ctrl+Shift+?`), eine Willkommensseite, gelegentliche Tipps und eine Beschreibung jeder Einstellung."
+it = "Aiuto dentro Graphene: la guida utente con ricerca (`Ctrl+Shift+F1`), un promemoria delle tue scorciatoie (`Ctrl+Shift+?`), una pagina di benvenuto, suggerimenti occasionali e la descrizione di ogni impostazione."
+
+[[versions.summary]]
+type = "feature"
+en = "The user guide is now available in Spanish, German and Italian, translated by AI and not reviewed yet."
+fr = "Le guide d'utilisation est désormais disponible en espagnol, en allemand et en italien, traduit par une IA et pas encore relu."
+es = "La guía de usuario ya está disponible en español, alemán e italiano, traducida por IA y aún sin revisar."
+de = "Das Benutzerhandbuch gibt es jetzt auf Spanisch, Deutsch und Italienisch, von einer KI übersetzt und noch nicht geprüft."
+it = "La guida utente è ora disponibile in spagnolo, tedesco e italiano, tradotta dall'IA e non ancora revisionata."
+
+[[versions.summary]]
+type = "feature"
+en = "Arch Linux users can install Graphene from the AUR (`graphene-term-bin`)."
+fr = "Les utilisateurs d'Arch Linux peuvent installer Graphene depuis l'AUR (`graphene-term-bin`)."
+es = "Los usuarios de Arch Linux pueden instalar Graphene desde el AUR (`graphene-term-bin`)."
+de = "Unter Arch Linux lässt sich Graphene aus dem AUR installieren (`graphene-term-bin`)."
+it = "Gli utenti di Arch Linux possono installare Graphene dall'AUR (`graphene-term-bin`)."
+
+[[versions.summary]]
+type = "change"
+en = "After an update, a banner offers to restart, and every window and the quick terminal come back on the new version with their tabs and running programs."
+fr = "Après une mise à jour, une bannière propose de redémarrer, et toutes les fenêtres ainsi que le terminal rapide reviennent sur la nouvelle version avec leurs onglets et leurs programmes en cours."
+es = "Tras una actualización, un aviso propone reiniciar, y todas las ventanas y la terminal rápida vuelven en la versión nueva con sus pestañas y programas en marcha."
+de = "Nach einem Update bietet ein Banner den Neustart an, und alle Fenster sowie das Schnellterminal kehren mit ihren Tabs und laufenden Programmen in der neuen Version zurück."
+it = "Dopo un aggiornamento un banner propone di riavviare, e tutte le finestre e il terminale rapido tornano nella nuova versione con le schede e i programmi in esecuzione."
+
+[[versions.summary]]
+type = "change"
+en = "The Linux archive of a release is now named `graphene-v<version>-x86_64-linux-gnu.tar.gz`, without `unknown`."
+fr = "L'archive Linux d'une version s'appelle désormais `graphene-v<version>-x86_64-linux-gnu.tar.gz`, sans `unknown`."
+es = "El archivo de Linux de una versión se llama ahora `graphene-v<version>-x86_64-linux-gnu.tar.gz`, sin `unknown`."
+de = "Das Linux-Archiv einer Version heißt jetzt `graphene-v<version>-x86_64-linux-gnu.tar.gz`, ohne `unknown`."
+it = "L'archivio Linux di una versione si chiama ora `graphene-v<version>-x86_64-linux-gnu.tar.gz`, senza `unknown`."
+
+[[versions.summary]]
+type = "fix"
+en = "On Linux, after an update replaced the running executable, new windows and the quick terminal open again; opening a window no longer takes the tabs of the quick terminal or leaves an empty window."
+fr = "Sous Linux, après qu'une mise à jour a remplacé l'exécutable en cours, les nouvelles fenêtres et le terminal rapide s'ouvrent à nouveau ; ouvrir une fenêtre ne prend plus les onglets du terminal rapide et ne laisse plus de fenêtre vide."
+es = "En Linux, después de que una actualización sustituya el ejecutable en marcha, las ventanas nuevas y la terminal rápida vuelven a abrirse; abrir una ventana ya no se lleva las pestañas de la terminal rápida ni deja una ventana vacía."
+de = "Unter Linux lassen sich nach einem Update, das das laufende Programm ersetzt hat, wieder neue Fenster und das Schnellterminal öffnen; das Öffnen eines Fensters übernimmt nicht mehr die Tabs des Schnellterminals und hinterlässt kein leeres Fenster."
+it = "Su Linux, dopo che un aggiornamento ha sostituito l'eseguibile in uso, si aprono di nuovo le finestre e il terminale rapido; l'apertura di una finestra non prende più le schede del terminale rapido né lascia una finestra vuota."
+
+[[versions.summary]]
+type = "fix"
+en = "The settings tab shows the right pointer, and its banner buttons and `Ctrl+Shift+Q` work. Interface texts no longer lose letters joined by the font, such as the i of \"fi\"."
+fr = "L'onglet des paramètres affiche le bon pointeur, et les boutons de la bannière comme `Ctrl+Shift+Q` y fonctionnent. Les textes de l'interface ne perdent plus les lettres liées par la police, comme le i de « fi »."
+es = "La pestaña de ajustes muestra el puntero correcto, y en ella funcionan los botones de los avisos y `Ctrl+Shift+Q`. Los textos de la interfaz ya no pierden las letras unidas por la fuente, como la i de «fi»."
+de = "Der Einstellungen-Tab zeigt den richtigen Mauszeiger, und die Schaltflächen des Banners sowie `Ctrl+Shift+Q` funktionieren dort. Texte der Oberfläche verlieren keine von der Schrift verbundenen Buchstaben mehr, etwa das i in „fi“."
+it = "La scheda delle impostazioni mostra il puntatore giusto, e vi funzionano i pulsanti del banner e `Ctrl+Shift+Q`. I testi dell'interfaccia non perdono più le lettere unite dal carattere, come la i di \"fi\"."
 
 [[versions.entries]]
 type = "feature"
@@ -1826,6 +2270,38 @@ it = "I pulsanti del banner funzionano mentre è mostrata la scheda delle impost
 version = "0.5.1"
 date = "2026-12-04"
 
+[[versions.summary]]
+type = "change"
+en = "When Graphene refuses its runtime folder, the banner names the folder and the reason, and a banner too long for the window keeps its buttons reachable."
+fr = "Quand Graphene refuse son dossier d'exécution, la bannière nomme le dossier et la raison, et une bannière trop longue pour la fenêtre garde ses boutons accessibles."
+es = "Cuando Graphene rechaza su carpeta de ejecución, el aviso indica la carpeta y el motivo, y un aviso demasiado largo para la ventana mantiene sus botones accesibles."
+de = "Wenn Graphene seinen Laufzeitordner ablehnt, nennt das Banner den Ordner und den Grund, und bei einem zu langen Banner bleiben die Schaltflächen erreichbar."
+it = "Quando Graphene rifiuta la sua cartella di runtime, il banner indica la cartella e il motivo, e un banner troppo lungo per la finestra mantiene raggiungibili i pulsanti."
+
+[[versions.summary]]
+type = "fix"
+en = "Stricter file handling: a socket and script folder that is a symbolic link or belongs to another user is refused, one that is too open is closed to other users, and Kitty image errors no longer describe local files."
+fr = "Gestion des fichiers plus stricte : un dossier des sockets et des scripts qui est un lien symbolique ou appartient à un autre utilisateur est refusé, un dossier trop ouvert est fermé aux autres utilisateurs, et les erreurs d'images Kitty ne décrivent plus les fichiers locaux."
+es = "Gestión de archivos más estricta: se rechaza una carpeta de sockets y scripts que sea un enlace simbólico o pertenezca a otro usuario, una demasiado abierta se cierra a los demás usuarios y los errores de imágenes de Kitty ya no describen archivos locales."
+de = "Strengerer Umgang mit Dateien: Ein Ordner für Sockets und Skripte, der ein symbolischer Link ist oder einem anderen Benutzer gehört, wird abgelehnt, ein zu offener wird für andere Benutzer geschlossen, und Fehler zu Kitty-Bildern beschreiben keine lokalen Dateien mehr."
+it = "Gestione dei file più rigorosa: una cartella di socket e script che è un collegamento simbolico o appartiene a un altro utente viene rifiutata, una troppo aperta viene chiusa agli altri utenti e gli errori delle immagini Kitty non descrivono più i file locali."
+
+[[versions.summary]]
+type = "fix"
+en = "Desktop notifications are rate limited, so that a looping program no longer floods the desktop; the limit can be changed in the settings."
+fr = "Le débit des notifications du bureau est limité, pour qu'un programme en boucle n'inonde plus le bureau ; la limite se règle dans les paramètres."
+es = "Las notificaciones de escritorio tienen un límite de frecuencia, para que un programa en bucle ya no inunde el escritorio; el límite se cambia en los ajustes."
+de = "Desktop-Benachrichtigungen sind in ihrer Häufigkeit begrenzt, damit ein Programm in einer Schleife den Desktop nicht mehr überflutet; die Grenze lässt sich in den Einstellungen ändern."
+it = "Le notifiche del desktop hanno un limite di frequenza, così un programma in loop non inonda più il desktop; il limite si modifica nelle impostazioni."
+
+[[versions.summary]]
+type = "fix"
+en = "A large paste no longer holds up the other windows, and taking back a window with a long output no longer keeps the transfer memory."
+fr = "Un gros collage ne bloque plus les autres fenêtres, et la reprise d'une fenêtre à la longue sortie ne conserve plus la mémoire du transfert."
+es = "Un pegado grande ya no frena las demás ventanas, y recuperar una ventana con una salida larga ya no retiene la memoria de la transferencia."
+de = "Ein großes Einfügen hält die anderen Fenster nicht mehr auf, und das Zurückholen eines Fensters mit langer Ausgabe behält den Übertragungsspeicher nicht mehr belegt."
+it = "Un incollaggio di grandi dimensioni non blocca più le altre finestre, e riprendere una finestra con un output lungo non trattiene più la memoria del trasferimento."
+
 [[versions.entries]]
 type = "change"
 pr = 323
@@ -1910,6 +2386,54 @@ it = "Una versione compilata dai sorgenti non condivide più il suo processo in 
 [[versions]]
 version = "0.5.0"
 date = "2026-11-28"
+
+[[versions.summary]]
+type = "feature"
+en = "Detached windows: a multiplexing server lets you take them back later."
+fr = "Fenêtres détachées : un serveur de multiplexage permet de les reprendre plus tard."
+es = "Ventanas separadas: un servidor de multiplexación permite recuperarlas más tarde."
+de = "Abgelöste Fenster: Ein Multiplexing-Server erlaubt es, sie später zurückzuholen."
+it = "Finestre staccate: un server di multiplexing permette di riprenderle in seguito."
+
+[[versions.summary]]
+type = "feature"
+en = "Keyboard and input: the kitty keyboard protocol, modifyOtherKeys and input method (IME) support."
+fr = "Clavier et saisie : le protocole clavier kitty, modifyOtherKeys et la prise en charge des méthodes de saisie (IME)."
+es = "Teclado y entrada: el protocolo de teclado kitty, modifyOtherKeys y compatibilidad con métodos de entrada (IME)."
+de = "Tastatur und Eingabe: das kitty-Tastaturprotokoll, modifyOtherKeys und Unterstützung für Eingabemethoden (IME)."
+it = "Tastiera e input: il protocollo tastiera kitty, modifyOtherKeys e il supporto dei metodi di input (IME)."
+
+[[versions.summary]]
+type = "feature"
+en = "The interface is available in Spanish, German and Italian, with regional variants and formats."
+fr = "L'interface est disponible en espagnol, en allemand et en italien, avec des variantes et des formats régionaux."
+es = "La interfaz está disponible en español, alemán e italiano, con variantes y formatos regionales."
+de = "Die Oberfläche gibt es auf Spanisch, Deutsch und Italienisch, mit regionalen Varianten und Formaten."
+it = "L'interfaccia è disponibile in spagnolo, tedesco e italiano, con varianti e formati regionali."
+
+[[versions.summary]]
+type = "feature"
+en = "Search the pane history, set the font size of each pane, and keep the window open after a program with `-E`."
+fr = "Cherchez dans l'historique d'un panneau, réglez la taille de police de chaque panneau et gardez la fenêtre ouverte après un programme avec `-E`."
+es = "Busque en el historial de un panel, ajuste el tamaño de letra de cada panel y mantenga la ventana abierta tras un programa con `-E`."
+de = "Durchsuchen Sie den Verlauf eines Bereichs, stellen Sie die Schriftgröße je Bereich ein und halten Sie das Fenster mit `-E` nach einem Programm offen."
+it = "Cerca nella cronologia di un riquadro, imposta la dimensione del carattere di ogni riquadro e tieni aperta la finestra dopo un programma con `-E`."
+
+[[versions.summary]]
+type = "feature"
+en = "The quick terminal can be switched on or off and is restored with the session; a \"+\" button adds a shortcut in the settings."
+fr = "Le terminal rapide peut être activé ou désactivé et il est restauré avec la session ; un bouton « + » ajoute un raccourci dans les paramètres."
+es = "La terminal rápida se puede activar o desactivar y se restaura con la sesión; un botón «+» añade un atajo en los ajustes."
+de = "Das Schnellterminal lässt sich ein- oder ausschalten und wird mit der Sitzung wiederhergestellt; eine Schaltfläche „+“ fügt in den Einstellungen ein Tastenkürzel hinzu."
+it = "Il terminale rapido si può attivare o disattivare e viene ripristinato con la sessione; un pulsante \"+\" aggiunge una scorciatoia nelle impostazioni."
+
+[[versions.summary]]
+type = "fix"
+en = "Block navigation can select the current block, and the quick terminal no longer crashes after a size change in the settings."
+fr = "La navigation entre blocs peut sélectionner le bloc courant, et le terminal rapide ne plante plus après un changement de taille dans les paramètres."
+es = "La navegación entre bloques puede seleccionar el bloque actual, y la terminal rápida ya no se bloquea tras cambiar su tamaño en los ajustes."
+de = "Die Blocknavigation kann den aktuellen Block auswählen, und das Schnellterminal stürzt nach einer Größenänderung in den Einstellungen nicht mehr ab."
+it = "La navigazione tra i blocchi può selezionare il blocco corrente, e il terminale rapido non va più in crash dopo una modifica delle dimensioni nelle impostazioni."
 
 [[versions.entries]]
 type = "feature"
@@ -2041,6 +2565,30 @@ it = "**quick-terminal:** non va più in crash dopo un cambio di dimensione nell
 version = "0.4.0"
 date = "2026-11-26"
 
+[[versions.summary]]
+type = "feature"
+en = "Restore the session at launch, and start the quick terminal with the session."
+fr = "Restaurez la session au lancement et démarrez le terminal rapide avec la session."
+es = "Restaure la sesión al arrancar e inicie la terminal rápida con la sesión."
+de = "Stellen Sie die Sitzung beim Start wieder her und starten Sie das Schnellterminal mit der Sitzung."
+it = "Ripristina la sessione all'avvio e avvia il terminale rapido con la sessione."
+
+[[versions.summary]]
+type = "feature"
+en = "The settings are shown in a tab of the window, and command blocks are translucent cards."
+fr = "Les paramètres s'affichent dans un onglet de la fenêtre, et les blocs de commande sont des cartes translucides."
+es = "Los ajustes se muestran en una pestaña de la ventana, y los bloques de comandos son tarjetas translúcidas."
+de = "Die Einstellungen erscheinen in einem Tab des Fensters, und Befehlsblöcke sind durchscheinende Karten."
+it = "Le impostazioni si aprono in una scheda della finestra, e i blocchi di comando sono schede traslucide."
+
+[[versions.summary]]
+type = "fix"
+en = "`--help` shows the help and unknown arguments are rejected; the full-height quick terminal stays beside the desktop panels, and its screen is picked from a list."
+fr = "`--help` affiche l'aide et les arguments inconnus sont refusés ; le terminal rapide en pleine hauteur reste à côté des panneaux du bureau, et son écran se choisit dans une liste."
+es = "`--help` muestra la ayuda y los argumentos desconocidos se rechazan; la terminal rápida a toda altura queda junto a los paneles del escritorio, y su pantalla se elige en una lista."
+de = "`--help` zeigt die Hilfe, unbekannte Argumente werden abgelehnt; das Schnellterminal in voller Höhe bleibt neben den Desktop-Leisten, und sein Bildschirm wird aus einer Liste gewählt."
+it = "`--help` mostra la guida e gli argomenti sconosciuti vengono rifiutati; il terminale rapido a tutta altezza resta accanto ai pannelli del desktop, e il suo schermo si sceglie da un elenco."
+
 [[versions.entries]]
 type = "feature"
 pr = 253
@@ -2108,6 +2656,30 @@ it = "**settings:** sceglie lo schermo del terminale rapido da un elenco"
 version = "0.3.0"
 date = "2026-11-22"
 
+[[versions.summary]]
+type = "feature"
+en = "Drop-down quick terminal."
+fr = "Terminal rapide déroulant."
+es = "Terminal rápida desplegable."
+de = "Aufklappbares Schnellterminal."
+it = "Terminale rapido a discesa."
+
+[[versions.summary]]
+type = "feature"
+en = "Desktop notifications, unseen counters and a progress indicator (OSC 9;4)."
+fr = "Notifications du bureau, compteurs de non-vus et indicateur de progression (OSC 9;4)."
+es = "Notificaciones de escritorio, contadores de novedades sin ver e indicador de progreso (OSC 9;4)."
+de = "Desktop-Benachrichtigungen, Zähler für Ungesehenes und eine Fortschrittsanzeige (OSC 9;4)."
+it = "Notifiche del desktop, contatori dei contenuti non visti e indicatore di avanzamento (OSC 9;4)."
+
+[[versions.summary]]
+type = "feature"
+en = "Font ligatures and OpenType features, and search in the shortcuts list."
+fr = "Ligatures et fonctionnalités OpenType de la police, et recherche dans la liste des raccourcis."
+es = "Ligaduras y funciones OpenType de la fuente, y búsqueda en la lista de atajos."
+de = "Ligaturen und OpenType-Funktionen der Schrift sowie eine Suche in der Liste der Tastenkürzel."
+it = "Legature e funzioni OpenType del carattere, e ricerca nell'elenco delle scorciatoie."
+
 [[versions.entries]]
 type = "feature"
 pr = 240
@@ -2157,6 +2729,14 @@ it = "**settings:** ricerca nell'elenco delle scorciatoie per nome o per scorcia
 version = "0.2.1"
 date = "2026-11-21"
 
+[[versions.summary]]
+type = "change"
+en = "Faster rendering and startup."
+fr = "Affichage et démarrage plus rapides."
+es = "Representación y arranque más rápidos."
+de = "Schnellere Darstellung und schnellerer Start."
+it = "Rendering e avvio più veloci."
+
 [[versions.entries]]
 type = "change"
 pr = 168
@@ -2169,6 +2749,22 @@ it = "rendering e avvio più veloci, suddivisione dei moduli grandi"
 [[versions]]
 version = "0.2.0"
 date = "2026-11-20"
+
+[[versions.summary]]
+type = "feature"
+en = "Custom theme editor."
+fr = "Éditeur de thèmes personnalisés."
+es = "Editor de temas personalizados."
+de = "Editor für eigene Themes."
+it = "Editor di temi personalizzati."
+
+[[versions.summary]]
+type = "feature"
+en = "Broadcast your typing to several panes (`Ctrl+Shift+B`), and keep your shortcuts in a dedicated `keybindings.toml` file."
+fr = "Diffusez votre saisie vers plusieurs panneaux (`Ctrl+Shift+B`) et gardez vos raccourcis dans un fichier `keybindings.toml` dédié."
+es = "Difunda lo que escribe a varios paneles (`Ctrl+Shift+B`) y guarde sus atajos en un archivo `keybindings.toml` propio."
+de = "Senden Sie Ihre Eingaben an mehrere Bereiche (`Ctrl+Shift+B`) und bewahren Sie Ihre Tastenkürzel in einer eigenen Datei `keybindings.toml` auf."
+it = "Trasmetti ciò che digiti a più riquadri (`Ctrl+Shift+B`) e conserva le scorciatoie in un file `keybindings.toml` dedicato."
 
 [[versions.entries]]
 type = "feature"
@@ -2219,6 +2815,14 @@ it = "**update:** smette di notificare alle build di sviluppo la loro stessa ver
 version = "0.1.3"
 date = "2026-11-18"
 
+[[versions.summary]]
+type = "feature"
+en = "Rearrange panes with the mouse."
+fr = "Réorganisez les panneaux à la souris."
+es = "Reorganice los paneles con el ratón."
+de = "Bereiche mit der Maus neu anordnen."
+it = "Riorganizza i riquadri con il mouse."
+
 [[versions.entries]]
 type = "feature"
 pr = 138
@@ -2231,6 +2835,22 @@ it = "riorganizzare i pannelli con il mouse"
 [[versions]]
 version = "0.1.2"
 date = "2026-11-18"
+
+[[versions.summary]]
+type = "fix"
+en = "Abandoned and empty command lines get their own block, and edge panes resize from the opposite divider."
+fr = "Les lignes de commande abandonnées ou vides ont leur propre bloc, et les panneaux du bord se redimensionnent depuis le séparateur opposé."
+es = "Las líneas de comando abandonadas o vacías tienen su propio bloque, y los paneles del borde se redimensionan desde el separador opuesto."
+de = "Abgebrochene und leere Befehlszeilen erhalten einen eigenen Block, und Bereiche am Rand lassen sich über den gegenüberliegenden Trenner in der Größe ändern."
+it = "Le righe di comando abbandonate o vuote hanno un proprio blocco, e i riquadri sul bordo si ridimensionano dal divisore opposto."
+
+[[versions.summary]]
+type = "fix"
+en = "Better app packaging and shell startup on macOS."
+fr = "Meilleurs empaquetage de l'application et démarrage du shell sous macOS."
+es = "Mejor empaquetado de la aplicación y arranque del shell en macOS."
+de = "Verbesserte Paketierung der App und verbesserter Shell-Start unter macOS."
+it = "Migliorati il pacchetto dell'applicazione e l'avvio della shell su macOS."
 
 [[versions.entries]]
 type = "feature"
@@ -2281,6 +2901,14 @@ it = "**macos:** migliora il pacchetto dell'applicazione e l'avvio della shell"
 version = "0.1.1"
 date = "2026-11-16"
 
+[[versions.summary]]
+type = "fix"
+en = "Fixed the Linux release packages: they are built on Ubuntu 24.04, and the Arch package accepts release checksums with paths."
+fr = "Corrige les paquets Linux publiés : ils sont construits sur Ubuntu 24.04, et le paquet Arch accepte les sommes de contrôle contenant des chemins."
+es = "Corregidos los paquetes de Linux publicados: se compilan en Ubuntu 24.04, y el paquete de Arch acepta sumas de comprobación con rutas."
+de = "Die veröffentlichten Linux-Pakete sind korrigiert: Sie werden unter Ubuntu 24.04 gebaut, und das Arch-Paket akzeptiert Prüfsummen mit Pfaden."
+it = "Corretti i pacchetti Linux pubblicati: vengono compilati su Ubuntu 24.04 e il pacchetto Arch accetta somme di controllo con percorsi."
+
 [[versions.entries]]
 type = "fix"
 pr = 121
@@ -2302,6 +2930,38 @@ it = "**arch:** accetta i checksum delle release con percorsi"
 [[versions]]
 version = "0.1.0"
 date = "2026-11-15"
+
+[[versions.summary]]
+type = "feature"
+en = "First release: a GPU terminal emulator with tabs, split panes, a command palette and context menus."
+fr = "Première version : un émulateur de terminal utilisant le GPU, avec onglets, panneaux divisés, palette de commandes et menus contextuels."
+es = "Primera versión: un emulador de terminal que usa la GPU, con pestañas, paneles divididos, paleta de comandos y menús contextuales."
+de = "Erste Version: ein Terminalemulator mit GPU-Darstellung, mit Tabs, geteilten Bereichen, Befehlspalette und Kontextmenüs."
+it = "Prima versione: un emulatore di terminale basato sulla GPU, con schede, riquadri divisi, tavolozza dei comandi e menu contestuali."
+
+[[versions.summary]]
+type = "feature"
+en = "Command blocks and a rich input editor at the prompt."
+fr = "Blocs de commande et éditeur de saisie enrichi à l'invite."
+es = "Bloques de comandos y un editor de entrada enriquecido en el prompt."
+de = "Befehlsblöcke und ein komfortabler Eingabeeditor am Prompt."
+it = "Blocchi di comando e un editor di input avanzato al prompt."
+
+[[versions.summary]]
+type = "feature"
+en = "Inline images, clickable links, mouse reporting, and mouse selection with copy and paste."
+fr = "Images en ligne, liens cliquables, transmission de la souris aux programmes, et sélection à la souris avec copier et coller."
+es = "Imágenes en línea, enlaces en los que se puede hacer clic, envío del ratón a los programas y selección con el ratón con copiar y pegar."
+de = "Bilder im Terminal, anklickbare Links, Mausmeldungen an Programme sowie Mausauswahl mit Kopieren und Einfügen."
+it = "Immagini in linea, link cliccabili, invio del mouse ai programmi e selezione con il mouse con copia e incolla."
+
+[[versions.summary]]
+type = "feature"
+en = "A settings window with hot reload and system appearance, an update banner and macOS builds."
+fr = "Une fenêtre de paramètres avec rechargement à chaud et suivi de l'apparence du système, une bannière de mise à jour et des versions macOS."
+es = "Una ventana de ajustes con recarga en caliente y apariencia del sistema, un aviso de actualización y versiones para macOS."
+de = "Ein Einstellungsfenster mit sofortigem Neuladen und Systemdarstellung, ein Update-Banner und Builds für macOS."
+it = "Una finestra delle impostazioni con ricaricamento a caldo e aspetto di sistema, un banner di aggiornamento e build per macOS."
 
 [[versions.entries]]
 type = "feature"
