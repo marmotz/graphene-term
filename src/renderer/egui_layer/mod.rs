@@ -116,7 +116,9 @@ impl EguiLayer {
         install_fonts(ctx, fonts.db(), grid_family);
         // A zoomed egui would no longer draw the tab bar where the window hits it.
         ctx.options_mut(|options| options.zoom_with_keyboard = false);
-        ctx.add_font_provider(Arc::new(system_fonts::SystemFonts::new(fonts)));
+        let system_fonts = system_fonts::SystemFonts::new(fonts);
+        ctx.add_glyph_rasterizer(system_fonts.color_emoji());
+        ctx.add_font_provider(Arc::new(system_fonts));
         ctx.all_styles_mut(|style| style.text_styles = fonts::text_styles());
         let mut egui = egui;
         // winit sent the focus of the window long before this layer existed, and egui

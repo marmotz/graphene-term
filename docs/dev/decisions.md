@@ -1123,7 +1123,9 @@ written again during the move.
 
 egui has no font of the system: a character its fonts lack (CJK above all) would show as a
 box, while our renderer draws it. A `FontProvider` of the layer asks cosmic-text for a font
-holding it, the first time it is met. Rejected: installing a CJK font when the layer is
+holding it, the first time it is met. Color emoji are rasterized by cosmic-text through a glyph
+rasterizer, as in the grid: egui's own emoji fonts are monochrome, and its color fonts
+feature is off. Rejected: installing a CJK font when the layer is
 created, several megabytes paid by everyone and one script covered.
 
 ### Help panel: a Markdown view of our own on `pulldown-cmark`
