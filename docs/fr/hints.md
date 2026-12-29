@@ -47,8 +47,8 @@ Les couleurs du mode se règlent avec le
 `Entrée` copie. Les flèches parcourent le menu, et `Échap` revient aux étiquettes.
 
 **Insérer** ne colle rien quand le texte contient des [caractères cachés](snippets.md#caractères-cachés),
-qu'un programme peut avoir affichés pour qu'il se lise autrement : une bannière le signale et
-montre la partie concernée, et `×` la ferme. **Copier** n'est pas concerné.
+qu'un programme peut avoir affichés pour qu'il se lise autrement : un encart en bas à droite des panneaux le signale
+et montre la partie concernée, et un clic le ferme. **Copier** n'est pas concerné.
 Un texte de plusieurs lignes peut être [d'abord confirmé](selection-and-clipboard.md#coller-plusieurs-lignes).
 
 ## Sélectionner plusieurs cibles

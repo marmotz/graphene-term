@@ -16,7 +16,8 @@ sigue en tmux cuando la deja.
 ## Abrir una sesión
 
 Se necesita tmux 3.2 o posterior, en la máquina donde se ejecuta: la suya, o un host al que se
-accede con `ssh`.
+accede con `ssh`. Con una versión anterior, Graphene abandona de inmediato el modo de control, y un
+aviso en la esquina de los paneles explica el motivo hasta que hace clic en él.
 
 ```bash
 tmux -CC new-session -s work

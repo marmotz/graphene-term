@@ -19,7 +19,7 @@ const DURATION: Duration = Duration::from_secs(5);
 const CAPACITY: usize = 3;
 
 /// What a toast says.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum ToastNotice {
     /// Control characters were removed from the pasted text.
     PasteCleaned,
@@ -33,19 +33,31 @@ pub(super) enum ToastNotice {
     TabNotMoved,
     /// A tab being moved stayed in a detached window.
     TabLeftDetached,
+    /// A snippet or a hint holding hidden characters was not inserted; `excerpt` shows
+    /// where they are.
+    HiddenCharactersRefused { excerpt: String },
+    /// `host` (`user@host`) has no command blocks, for the `reason` sent by the
+    /// bootstrap script (`shell <name>`, `base64`, `write` or `package`).
+    SshUnsupported { host: String, reason: String },
+    /// The control mode of this version of tmux (`None` when it is unreadable) is not
+    /// supported.
+    TmuxTooOld(Option<String>),
 }
 
 impl ToastNotice {
-    fn level(self) -> ToastLevel {
+    fn level(&self) -> ToastLevel {
         match self {
             Self::PasteCleaned | Self::ProgramCopied | Self::Copied => ToastLevel::Info,
-            Self::ProgramCopyRefused | Self::TabNotMoved | Self::TabLeftDetached => {
-                ToastLevel::Error
-            }
+            Self::ProgramCopyRefused
+            | Self::TabNotMoved
+            | Self::TabLeftDetached
+            | Self::HiddenCharactersRefused { .. }
+            | Self::SshUnsupported { .. }
+            | Self::TmuxTooOld(_) => ToastLevel::Error,
         }
     }
 
-    fn message(self) -> Msg {
+    fn message(&self) -> Msg {
         match self {
             Self::PasteCleaned => Msg::Terminal(TerminalMsg::PasteCleaned),
             Self::ProgramCopied => Msg::Terminal(TerminalMsg::ProgramCopied),
@@ -53,6 +65,20 @@ impl ToastNotice {
             Self::Copied => Msg::Terminal(TerminalMsg::Copied),
             Self::TabNotMoved => Msg::Terminal(TerminalMsg::TabNotMoved),
             Self::TabLeftDetached => Msg::Terminal(TerminalMsg::TabLeftDetached),
+            Self::HiddenCharactersRefused { excerpt } => {
+                Msg::Terminal(TerminalMsg::HiddenCharactersRefused {
+                    text: excerpt.clone(),
+                })
+            }
+            Self::SshUnsupported { host, reason } => {
+                let (reason, detail) = reason.split_once(' ').unwrap_or((reason, ""));
+                Msg::Terminal(TerminalMsg::SshUnsupported {
+                    host: host.clone(),
+                    reason: reason.to_owned(),
+                    detail: detail.to_owned(),
+                })
+            }
+            Self::TmuxTooOld(version) => Msg::Terminal(TerminalMsg::TmuxTooOld(version.clone())),
         }
     }
 }
@@ -99,6 +125,15 @@ impl ToastStack {
 
     fn close(&mut self, id: u64) {
         self.shown.retain(|toast| toast.id != id);
+    }
+
+    /// Closes the toasts about a text refused for its hidden characters: returns whether
+    /// it closed any.
+    fn close_refused_texts(&mut self) -> bool {
+        let count = self.shown.len();
+        self.shown
+            .retain(|toast| !matches!(toast.notice, ToastNotice::HiddenCharactersRefused { .. }));
+        self.shown.len() != count
     }
 
     /// Closes the toasts whose time is up: returns whether it closed any.
@@ -153,6 +188,14 @@ impl Session {
     pub(super) fn show_toast(&mut self, notice: ToastNotice) {
         self.toasts.show(notice, Instant::now());
         self.window.request_redraw();
+    }
+
+    /// Closes what says a text was refused, once another one is let through.
+    pub(super) fn close_refused_texts(&mut self) {
+        if self.toasts.close_refused_texts() {
+            self.forget_closed_toasts();
+            self.update_pointer();
+        }
     }
 
     /// Closes the toasts whose time is up. Returns when the next one is.

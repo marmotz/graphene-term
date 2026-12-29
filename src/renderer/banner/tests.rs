@@ -185,17 +185,7 @@ fn the_banners_stack_in_priority_order() {
     let mut update = UpdateBanner::default();
     update.set(Some(release("v0.7.0")));
     let restart = installed("0.6.0");
-    let all = Shown::all(
-        Some(&config),
-        None,
-        None,
-        None,
-        true,
-        None,
-        &restart,
-        &update,
-        Lang::EnUs,
-    );
+    let all = Shown::all(Some(&config), true, None, &restart, &update, Lang::EnUs);
     assert_eq!(
         all,
         vec![
@@ -207,9 +197,6 @@ fn the_banners_stack_in_priority_order() {
     );
     // Each one goes when its cause does.
     let all = Shown::all(
-        None,
-        None,
-        None,
         None,
         false,
         None,
@@ -226,9 +213,6 @@ fn the_banners_stack_in_priority_order() {
     );
     assert!(
         Shown::all(
-            None,
-            None,
-            None,
             None,
             false,
             None,
@@ -261,66 +245,6 @@ fn installed(version: &str) -> RestartBanner {
 }
 
 #[test]
-fn a_host_without_blocks_is_named_after_the_configuration_errors() {
-    let config = Banner::config_errors(&[error(1, "a.toml")], Lang::EnUs);
-    let ssh = SshUnsupported {
-        host: "me@prod".into(),
-        reason: "shell sh".into(),
-    };
-    let shown = Shown::all(
-        config.as_ref(),
-        None,
-        Some(&ssh),
-        Some(&Some("3.1c".to_owned())),
-        true,
-        None,
-        &RestartBanner::default(),
-        &UpdateBanner::default(),
-        Lang::EnUs,
-    );
-    assert!(matches!(
-        shown.as_slice(),
-        [
-            Shown::Config(_),
-            Shown::Ssh(_),
-            Shown::Tmux(_),
-            Shown::Local(_)
-        ]
-    ));
-    assert_eq!(
-        shown[1].banner().text,
-        "Command blocks unavailable on me@prod: shell sh is not supported"
-    );
-    assert_eq!(shown[1].banner().actions, vec!["×"]);
-}
-
-#[test]
-fn a_tmux_too_old_is_named_with_the_version_it_needs() {
-    let text = |version| Banner::tmux_too_old(version, Lang::EnUs).text;
-    assert_eq!(
-        text(Some("3.1c")),
-        "tmux 3.1c is too old for tmux -CC: version 3.2 or newer is required"
-    );
-    assert!(text(None).starts_with("The version of tmux cannot be read"));
-}
-
-#[test]
-fn every_reason_of_an_unsupported_host_has_its_text() {
-    let text = |reason: &str| Banner::ssh_unsupported("me@prod", reason, Lang::Fr).text;
-    for (reason, end) in [
-        ("shell ash", "shell ash non pris en charge"),
-        ("base64", "base64 est absent"),
-        ("write", "les scripts n’ont pas pu être écrits"),
-        ("package", "scripts d’intégration invalides"),
-    ] {
-        assert_eq!(
-            text(reason).to_string(),
-            format!("Blocs indisponibles sur me@prod : {end}")
-        );
-    }
-}
-
-#[test]
 fn restart_banner_text_and_actions() {
     let version = Version::new(0, 6, 0);
     let banner = Banner::restart(&version, Lang::EnUs);
@@ -336,26 +260,13 @@ fn the_update_banner_follows_the_installed_version() {
     let mut restart = installed("0.7.0");
     let mut update = UpdateBanner::default();
     let all = |restart: &RestartBanner, update: &UpdateBanner| {
-        Shown::all(
-            None,
-            None,
-            None,
-            None,
-            false,
-            None,
-            restart,
-            update,
-            Lang::EnUs,
-        )
+        Shown::all(None, false, None, restart, update, Lang::EnUs)
     };
     let kinds = |shown: Vec<Shown>| -> Vec<&'static str> {
         shown
             .iter()
             .map(|shown| match shown {
                 Shown::Config(_) => "config",
-                Shown::Refused(_) => "refused",
-                Shown::Ssh(_) => "ssh",
-                Shown::Tmux(_) => "tmux",
                 Shown::Local(_) => "local",
                 Shown::Restart(_) => "restart",
                 Shown::Update(_) => "update",
@@ -463,9 +374,6 @@ fn the_refusal_shows_in_the_local_programs_banner_only() {
     let all = |config, local| {
         Shown::all(
             config,
-            None,
-            None,
-            None,
             local,
             Some(&refused),
             &RestartBanner::default(),
@@ -742,67 +650,4 @@ fn a_banner_taller_than_the_window_leaves_an_empty_area() {
     let area = below_banner(window(), 900.0);
     assert_eq!(area.y, 600.0);
     assert_eq!(area.height, 0.0);
-}
-
-#[test]
-fn a_refused_text_is_shown_after_the_configuration_errors() {
-    let config = Banner::config_errors(&[error(1, "a.toml")], Lang::EnUs);
-    let ssh = SshUnsupported {
-        host: "me@prod".into(),
-        reason: "shell sh".into(),
-    };
-    let shown = Shown::all(
-        config.as_ref(),
-        Some("echo <U+202E>hi"),
-        Some(&ssh),
-        None,
-        false,
-        None,
-        &RestartBanner::default(),
-        &UpdateBanner::default(),
-        Lang::EnUs,
-    );
-    assert!(matches!(
-        shown.as_slice(),
-        [Shown::Config(_), Shown::Refused(_), Shown::Ssh(_)]
-    ));
-    let banner = shown[1].banner();
-    assert_eq!(
-        banner.text,
-        "Not inserted, hidden characters: echo <U+202E>hi"
-    );
-    assert_eq!(banner.actions, vec![UiText::symbol(CLOSE_SYMBOL)]);
-    assert_eq!(banner.tone, BannerTone::Error);
-}
-
-#[test]
-fn the_refused_text_banner_shows_the_marker_and_closes_in_a_narrow_window() {
-    let text = format!("{}\u{202E}{}", "a".repeat(100), "b".repeat(100));
-    let banner = Banner::hidden_characters(&crate::input::hidden::excerpt(&text), Lang::EnUs);
-    let width = 80.0 * CELL.width;
-    let layout = BannerLayout::new(&banner, CELL, width, cells);
-    assert!(layout.texts[0].text.contains("<U+202E>"));
-    let close = layout.actions[0];
-    assert!(close.x + close.width <= width);
-    assert_eq!(
-        layout.hit(close.x + close.width / 2.0, close.y + 1.0),
-        Some(BannerHit::Action(0))
-    );
-}
-
-#[test]
-fn the_targets_follow_the_measured_widths() {
-    let banner = Banner {
-        text: UiText::user("abc"),
-        actions: vec![UiText::user("open")],
-        tone: BannerTone::Error,
-    };
-    let layout = BannerLayout::new(&banner, CELL, 800.0, |text| {
-        text.chars().count() as f32 * 7.0
-    });
-    assert_eq!(
-        layout.texts[1].x,
-        CELL.width * 2.0 + 21.0 + CELL.width * 2.0
-    );
-    assert_eq!(layout.actions[0].width, 28.0 + CELL.width * 2.0);
 }

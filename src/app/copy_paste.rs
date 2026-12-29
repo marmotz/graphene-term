@@ -110,19 +110,16 @@ impl Session {
     }
 
     /// Whether `text`, which the user did not type (a snippet, a hint), may be pasted:
-    /// one holding hidden characters reaches no pane, and a banner shows it.
+    /// one holding hidden characters reaches no pane, and a toast shows it.
     pub(super) fn accept_untyped(&mut self, text: &str) -> bool {
         match check_untyped(text) {
             Ok(()) => {
-                if self.banners.refused_text.take().is_some() {
-                    self.relayout();
-                }
+                self.close_refused_texts();
                 true
             }
             Err(excerpt) => {
                 log::warn!("text not inserted: it holds hidden characters");
-                self.banners.refused_text = Some(excerpt);
-                self.relayout();
+                self.show_toast(ToastNotice::HiddenCharactersRefused { excerpt });
                 false
             }
         }

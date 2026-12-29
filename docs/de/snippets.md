@@ -43,9 +43,9 @@ werden bei jedem Öffnen der Palette neu gelesen.
 Ein Befehl mit bidirektionalen Steuerzeichen, die den angezeigten Text umordnen, oder
 unsichtbaren Zeichen ist vielleicht nicht der, den du liest. Ein solches Snippet wird in keinen
 Bereich eingefügt, ob die Zeichen aus seinem Befehl oder aus den Werten seiner Parameter
-stammen, Standardwerte eingeschlossen. Ein Banner meldet es und zeigt die betroffene Stelle,
-jedes dieser Zeichen als `<U+202E>` geschrieben; `×` schließt es, ebenso das nächste eingefügte
-Snippet oder der nächste Hinweis. Emoji und Schriften, die ihre Zeichen verbinden oder
+stammen, Standardwerte eingeschlossen. Eine Meldung in der Ecke der Bereiche weist darauf
+hin und zeigt die betroffene Stelle, jedes dieser Zeichen als `<U+202E>` geschrieben; ein Klick
+schließt sie, ebenso das nächste eingefügte Snippet oder der nächste Hinweis. Emoji und Schriften, die ihre Zeichen verbinden oder
 variieren, werden angenommen. Flaggen von Unterteilungen, etwa die Schottlands, und ein
 Verbinder am Wortende werden abgelehnt.
 

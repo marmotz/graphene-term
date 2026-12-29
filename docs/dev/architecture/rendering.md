@@ -152,13 +152,11 @@ ignored (`ErrorMsg::ConfigKeyIgnored`) and only its actions take a click (`Confi
 from `Banner::config_press`): **View** asks for the settings tab and hides it, "×" hides
 it.
 
-`Shown::all` returns the banners to stack, top to bottom: configuration errors, the one of a snippet or a hint
-refused for its hidden characters (`Shown::Refused`), the one of an `ssh` host without
-command blocks (`Shown::Ssh`), the one of a tmux too old (`Shown::Tmux`), then the one of a window whose
-programs run in it rather than in the multiplexing server (`Shown::Local`, closed by
-its "×"), then the one of a newer version installed (`Shown::Restart`), then the update
-banner, which leaves out a release already installed (at most seven, one per kind; closing
-one leaves the others). When `config::runtime_dir_refusal` tells that the
+`Shown::all` returns the banners to stack, top to bottom: configuration errors, the one of
+a window whose programs run in it rather than in the multiplexing server (`Shown::Local`,
+closed by its "×"), then the one of a newer version installed (`Shown::Restart`), then the
+update banner, which leaves out a release already installed (at most four, one per kind;
+closing one leaves the others). When `config::runtime_dir_refusal` tells that the
 runtime folder is refused (`Session.banners.runtime_refusal`), the `Shown::Local` one names the folder
 and the reason (`TerminalMsg::LocalProgramsRefused`), the path last since the end is what a
 narrow window cuts.

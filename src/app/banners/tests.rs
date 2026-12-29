@@ -3,9 +3,7 @@ use semver::Version;
 use super::{Banners, PressEffect};
 use crate::config::{ConfigError, ConfigErrorKind};
 use crate::i18n::{ConfigMsg, Lang};
-use crate::renderer::banner::{
-    Banner, BannerHit, RestartAction, Shown, SshUnsupported, UpdateAction,
-};
+use crate::renderer::banner::{Banner, BannerHit, RestartAction, Shown, UpdateAction};
 use crate::update::Release;
 
 const CLOSE: BannerHit = BannerHit::Action(0);
@@ -25,9 +23,6 @@ fn config_banner(kind: ConfigErrorKind) -> Banner {
 fn first(banners: &Banners) -> Shown {
     Shown::all(
         banners.config.as_ref(),
-        banners.refused_text.as_deref(),
-        banners.ssh_unsupported.as_ref(),
-        banners.tmux_too_old.as_ref(),
         banners.local,
         banners.runtime_refusal.as_ref(),
         &banners.restart,
@@ -68,28 +63,14 @@ fn a_click_anywhere_closes_the_configuration_error_banner() {
 #[test]
 fn only_the_close_action_dismisses_a_notice() {
     let mut banners = Banners {
-        refused_text: Some("text".to_owned()),
-        ssh_unsupported: Some(SshUnsupported {
-            host: "user@host".to_owned(),
-            reason: "base64".to_owned(),
-        }),
-        tmux_too_old: Some(None),
         local: true,
         ..Banners::default()
     };
 
-    for remaining in (1..=4).rev() {
-        let shown = |banners: &Banners| {
-            usize::from(banners.refused_text.is_some())
-                + usize::from(banners.ssh_unsupported.is_some())
-                + usize::from(banners.tmux_too_old.is_some())
-                + usize::from(banners.local)
-        };
-        banners.press(first(&banners), BannerHit::Body);
-        assert_eq!(shown(&banners), remaining);
-        banners.press(first(&banners), CLOSE);
-        assert_eq!(shown(&banners), remaining - 1);
-    }
+    banners.press(first(&banners), BannerHit::Body);
+    assert!(banners.local);
+    banners.press(first(&banners), CLOSE);
+    assert!(!banners.local);
 }
 
 #[test]

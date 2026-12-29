@@ -14,7 +14,8 @@ you leave it.
 ## Opening a session
 
 tmux 3.2 or newer is required, on the machine it runs on: yours, or a host reached with
-`ssh`.
+`ssh`. With an older version, Graphene leaves the control mode at once, and a note in the
+corner of the panes says why until you click it.
 
 ```bash
 tmux -CC new-session -s work

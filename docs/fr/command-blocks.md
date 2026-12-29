@@ -61,9 +61,9 @@ installer sur l'hôte. Un `ssh` lancé depuis l'hôte garde aussi l'intégration
   et de l'onglet deviennent `utilisateur@hôte:répertoire`, sauf si un programme pose
   son propre titre.
 - **Sans blocs** : avec un autre shell (sh, ash, nushell...), sans `base64`, ou quand
-  les scripts ne peuvent pas être écrits, un bandeau indique **Blocs indisponibles sur
-  utilisateur@hôte** avec la raison, et la session continue normalement. Son bouton `×`
-  le ferme.
+  les scripts ne peuvent pas être écrits, un encart en bas à droite des panneaux indique
+  **Blocs indisponibles sur utilisateur@hôte** avec la raison, et la session continue
+  normalement. Un clic ferme l'encart.
 - **`ssh` brut** : `command ssh hôte` contourne l'intégration pour une connexion. Une
   fonction `ssh` que vous avez définie l'emporte sur celle de Graphene. Une connexion
   avec une commande distante, sans terminal (`-T`, `-N`, `-W`, `-f`...), ou réglée

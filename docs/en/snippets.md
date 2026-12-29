@@ -40,8 +40,8 @@ read again each time the palette opens.
 A command holding bidirectional controls, which reorder the text shown, or invisible
 characters may not be what you read. Such a snippet is inserted in no pane, whether the
 characters come from its command or from the values of its parameters, defaults included. A
-banner says so and shows the part concerned, each of these characters written as `<U+202E>`;
-`×` closes it, and so does the next snippet or hint inserted. Emoji and scripts which join or
+note in the corner of the panes says so and shows the part concerned, each of these characters
+written as `<U+202E>`; a click closes it, and so does the next snippet or hint inserted. Emoji and scripts which join or
 vary their characters are accepted. Flags of subdivisions, such as Scotland's, and a joiner
 at the end of a word are refused.
 

@@ -148,7 +148,7 @@ terminal and a journal per tmux pane in the server, and another handover format,
 tmux gives its state back at any time.
 
 tmux 3.2 is required: `refresh-client` gained there the flow control (`-f pause-after`) and the
-subscriptions to formats (`-B`). An older one is left at once, and a banner says why: the
+subscriptions to formats (`-B`). An older one is left at once, and an error toast says why: the
 control pane goes back to its shell, a message shown in its card would vanish with it.
 
 The protocol is read once the terminal of the control pane is released, not while it is
@@ -1245,7 +1245,7 @@ first, so the reason does not depend on the shell; the panel writes each one as 
 in the block and in what **Copy** takes. Removing them was rejected: what would be inserted
 would still not be what the model wrote. The rule is in `input::hidden`, for any text the user
 did not type: the commands of the assistant, the snippets (personal ones too) and the Insert
-action of the hints. A refused snippet or hint shows a banner with an excerpt: a modal dialog
+action of the hints. A refused snippet or hint shows an error toast with an excerpt: a modal dialog
 would interrupt typing, and the log alone would make the action seem to do nothing. The
 clipboard is not concerned.
 

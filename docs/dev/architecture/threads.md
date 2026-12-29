@@ -139,9 +139,9 @@ Renderer::render(pane frames, interface rects)
   version log (`Session::show_changelog`).
 - Snippets (`app/overlays.rs`, `Session::insert_untyped`) and the Insert action of the
   hints (`app/hints.rs`) go through `Session::accept_untyped` (`app/copy_paste.rs`): a
-  text holding hidden characters reaches no pane and `Session.banners.refused_text` holds its
-  `hidden::excerpt`, shown by `Shown::Refused` until closed or until another one is
-  inserted. The clipboard is not checked.
+  text holding hidden characters reaches no pane and an error toast
+  (`ToastNotice::HiddenCharactersRefused`) shows its `hidden::excerpt` until closed or until
+  another one is inserted. The clipboard is not checked.
 - Text from outside (clipboard, primary selection, the hint insert) goes through
   `Session::paste_external`. It is held when `clipboard.confirm_paste` is on, the text has
   a line break (`\n` or `\r`) and a target pane is not in bracketed paste mode:
@@ -169,9 +169,9 @@ Renderer::render(pane frames, interface rects)
   gathered in the `OpenLinks` variant of the guard dialog, never opened over another
   overlay and closed with its pane. `egui_layer::dialog_box` folds the escaped addresses
   (`dialog::guard::fold_addresses`) to the width and height of the window.
-- Banners stack in the order of `banner::Shown`. `Session.banners.ssh_unsupported` holds the last
-  `ssh` host without command blocks (`Shown::Ssh`, after the configuration errors), with
-  the reason sent by the bootstrap script; only its "×" closes it.
+- Banners stack in the order of `banner::Shown`. An `ssh` host without command blocks
+  (`SshEvent::Unsupported`, with the reason sent by the bootstrap script) and a tmux too old
+  (`Step::TooOld`) are error toasts (`ToastNotice`), not banners: the panes do not move.
 - The update banner shows once the configuration error banner is gone. Its click
   targets are hit-tested in `left_press` before any selection: "Open release" runs
   `opener::open`, "×" hides the banner until a newer release, "Ignore this version"

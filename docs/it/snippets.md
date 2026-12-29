@@ -42,8 +42,9 @@ riletti a ogni apertura della tavolozza.
 Un comando con controlli bidirezionali, che riordinano il testo mostrato, o caratteri
 invisibili può non essere quello che leggete. Uno snippet così non viene inserito in nessun
 pannello, che i caratteri vengano dal suo comando o dai valori dei suoi parametri, predefiniti
-compresi. Un banner lo segnala e mostra la parte interessata, con ognuno di questi caratteri
-scritto come `<U+202E>`; `×` lo chiude, come pure il successivo snippet o hint inserito. Sono
+compresi. Una nota nell'angolo dei riquadri lo segnala
+e mostra la parte interessata, con ognuno di questi caratteri scritto come `<U+202E>`; un clic
+la chiude, come pure il successivo snippet o hint inserito. Sono
 accettate le emoji e le scritture che legano o variano i loro caratteri. Sono rifiutate le
 bandiere di suddivisioni, come quella della Scozia, e un legante a fine parola.
 

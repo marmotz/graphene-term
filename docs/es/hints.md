@@ -47,8 +47,8 @@ Los colores del modo se ajustan con el
 `Enter` copia. Las flechas recorren el menú y `Escape` vuelve a las etiquetas.
 
 **Insertar** no pega nada cuando el texto contiene [caracteres ocultos](snippets.md#caracteres-ocultos),
-que un programa puede haber mostrado para que se lea de otro modo: un aviso lo indica y muestra
-la parte afectada, y `×` lo cierra. **Copiar** no se ve afectado.
+que un programa puede haber mostrado para que se lea de otro modo: un aviso en la esquina de los paneles lo
+indica y muestra la parte afectada, y un clic lo cierra. **Copiar** no se ve afectado.
 Un texto de varias líneas puede [confirmarse antes](selection-and-clipboard.md#pegar-varias-líneas).
 
 ## Seleccionar varios objetivos

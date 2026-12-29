@@ -40,9 +40,9 @@ chaque ouverture de la palette.
 Une commande contenant des contrôles bidirectionnels, qui réordonnent le texte affiché, ou des
 caractères invisibles n'est peut-être pas celle que vous lisez. Un tel snippet n'est inséré
 dans aucun panneau, que les caractères viennent de sa commande ou des valeurs de ses
-paramètres, valeurs par défaut comprises. Une bannière le signale et montre la partie
-concernée, chacun de ces caractères écrit sous la forme `<U+202E>` ; `×` la ferme, de même que
-le snippet ou le hint inséré ensuite. Les emoji et les écritures qui lient ou font varier leurs
+paramètres, valeurs par défaut comprises. Un encart en bas à droite des panneaux le signale
+et montre la partie concernée, chacun de ces caractères écrit sous la forme `<U+202E>` ; un clic
+le ferme, de même que le snippet ou le hint inséré ensuite. Les emoji et les écritures qui lient ou font varier leurs
 caractères sont acceptés. Les drapeaux de subdivision, comme celui de l'Écosse, et un liant en
 fin de mot sont refusés.
 

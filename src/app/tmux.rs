@@ -24,6 +24,7 @@ use crate::workspace::tmux::WindowLayout;
 use crate::workspace::tree::{Geometry, Layout};
 
 use super::application::earliest;
+use super::toast::ToastNotice;
 use super::{Drag, Overlay, Session};
 
 /// What the window keeps of the tmux tabs and cards it shows.
@@ -355,9 +356,7 @@ impl Session {
                 }
                 Step::TooOld(version) => {
                     log::warn!("tmux is too old for its control mode: {version:?}");
-                    self.banners.tmux_too_old = Some(version);
-                    // The banner takes a strip above the panes.
-                    self.relayout();
+                    self.show_toast(ToastNotice::TmuxTooOld(version));
                 }
                 Step::Windows(windows) => {
                     self.change_tmux_tabs(id, |workspace, session, spawn| {

@@ -58,9 +58,9 @@ An `ssh` started from the host keeps the integration too.
   reaches that far. The pane and tab titles become
   `user@host:directory`, unless a program sets its own title.
 - **Without blocks**: with another shell (sh, ash, nushell...), without `base64`, or
-  when the scripts cannot be written, a banner says **Command blocks unavailable on
-  user@host** with the reason, and the session goes on as a plain one. Its `×` button
-  closes it.
+  when the scripts cannot be written, a note in the corner of the panes says **Command
+  blocks unavailable on user@host** with the reason, and the session goes on as a plain
+  one. A click closes the note.
 - **Plain `ssh`**: `command ssh host` skips the integration for one connection. An
   `ssh` function of your own wins over Graphene's. A connection with a remote command,
   without a terminal (`-T`, `-N`, `-W`, `-f`...), or set so in `~/.ssh/config`

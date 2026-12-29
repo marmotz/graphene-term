@@ -47,8 +47,8 @@ I colori della modalità si impostano con il
 `Enter` copia. Le frecce scorrono il menu ed `Escape` torna alle etichette.
 
 **Inserisci** non incolla nulla quando il testo contiene [caratteri nascosti](snippets.md#caratteri-nascosti),
-che un programma può aver stampato perché si legga diversamente: un banner lo segnala e mostra
-la parte interessata, e `×` lo chiude. **Copia** non è interessato.
+che un programma può aver stampato perché si legga diversamente: una nota nell'angolo dei riquadri lo
+segnala e mostra la parte interessata, e un clic la chiude. **Copia** non è interessato.
 Un testo di più righe può essere [prima confermato](selection-and-clipboard.md#incollare-più-righe).
 
 ## Selezionare più elementi

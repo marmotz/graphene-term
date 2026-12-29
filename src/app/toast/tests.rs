@@ -1,8 +1,12 @@
 use super::*;
-use crate::i18n::TerminalMsg;
+use crate::i18n::{Lang, TerminalMsg};
 
 fn notices(toasts: &ToastStack) -> Vec<ToastNotice> {
-    toasts.shown.iter().map(|toast| toast.notice).collect()
+    toasts
+        .shown
+        .iter()
+        .map(|toast| toast.notice.clone())
+        .collect()
 }
 
 #[test]
@@ -104,7 +108,7 @@ fn closing_a_toast_leaves_the_others() {
 
 #[test]
 fn only_the_successes_are_information_toasts() {
-    let level = ToastNotice::level;
+    let level = |notice: ToastNotice| notice.level();
     for notice in [
         ToastNotice::PasteCleaned,
         ToastNotice::ProgramCopied,
@@ -116,6 +120,11 @@ fn only_the_successes_are_information_toasts() {
         ToastNotice::ProgramCopyRefused,
         ToastNotice::TabNotMoved,
         ToastNotice::TabLeftDetached,
+        ToastNotice::HiddenCharactersRefused {
+            excerpt: "a<U+202E>b".to_owned(),
+        },
+        ssh("me@prod", "base64"),
+        ToastNotice::TmuxTooOld(None),
     ] {
         assert_eq!(level(notice), ToastLevel::Error);
     }
@@ -165,7 +174,7 @@ fn each_notice_has_its_own_message() {
         ToastNotice::ProgramCopyRefused,
         ToastNotice::Copied,
     ]
-    .map(ToastNotice::message);
+    .map(|notice| notice.message());
 
     assert_eq!(
         messages,
@@ -176,4 +185,87 @@ fn each_notice_has_its_own_message() {
             Msg::Terminal(TerminalMsg::Copied),
         ]
     );
+}
+
+fn ssh(host: &str, reason: &str) -> ToastNotice {
+    ToastNotice::SshUnsupported {
+        host: host.to_owned(),
+        reason: reason.to_owned(),
+    }
+}
+
+fn text(notice: &ToastNotice, lang: Lang) -> String {
+    i18n::text(lang, &notice.message()).to_string()
+}
+
+#[test]
+fn a_refused_text_is_shown_with_its_excerpt() {
+    let notice = ToastNotice::HiddenCharactersRefused {
+        excerpt: "echo <U+202E>hi".to_owned(),
+    };
+
+    assert_eq!(
+        text(&notice, Lang::EnUs),
+        "Not inserted, hidden characters: echo <U+202E>hi"
+    );
+}
+
+#[test]
+fn a_tmux_too_old_is_named_with_the_version_it_needs() {
+    let message = |version: Option<&str>| {
+        let version = version.map(str::to_owned);
+        text(&ToastNotice::TmuxTooOld(version), Lang::EnUs)
+    };
+
+    assert_eq!(
+        message(Some("3.1c")),
+        "tmux 3.1c is too old for tmux -CC: version 3.2 or newer is required"
+    );
+    assert!(message(None).starts_with("The version of tmux cannot be read"));
+}
+
+#[test]
+fn every_reason_of_an_unsupported_host_has_its_text() {
+    for (reason, end) in [
+        ("shell ash", "shell ash non pris en charge"),
+        ("base64", "base64 est absent"),
+        ("write", "les scripts n\u{2019}ont pas pu être écrits"),
+        ("package", "scripts d\u{2019}intégration invalides"),
+    ] {
+        assert_eq!(
+            text(&ssh("me@prod", reason), Lang::Fr),
+            format!("Blocs indisponibles sur me@prod : {end}")
+        );
+    }
+}
+
+#[test]
+fn each_host_without_blocks_has_its_toast() {
+    let mut toasts = ToastStack::default();
+    for host in ["me@prod", "me@test", "me@prod"] {
+        toasts.show(ssh(host, "base64"), Instant::now());
+    }
+
+    assert_eq!(
+        notices(&toasts),
+        [ssh("me@test", "base64"), ssh("me@prod", "base64")]
+    );
+}
+
+#[test]
+fn a_text_let_through_closes_what_refused_one() {
+    let mut toasts = ToastStack::default();
+    assert!(!toasts.close_refused_texts());
+    toasts.show(ToastNotice::TabNotMoved, Instant::now());
+    for excerpt in ["a", "b"] {
+        let excerpt = excerpt.to_owned();
+        toasts.show(
+            ToastNotice::HiddenCharactersRefused { excerpt },
+            Instant::now(),
+        );
+    }
+
+    assert!(toasts.close_refused_texts());
+
+    assert_eq!(notices(&toasts), [ToastNotice::TabNotMoved]);
 }

@@ -42,8 +42,9 @@ cada vez que se abre la paleta.
 Un comando con controles bidireccionales, que reordenan el texto mostrado, o caracteres
 invisibles puede no ser el que usted lee. Un snippet así no se inserta en ningún panel, ya
 vengan los caracteres de su comando o de los valores de sus parámetros, valores por defecto
-incluidos. Un aviso lo indica y muestra la parte afectada, con cada uno de esos caracteres
-escrito como `<U+202E>`; `×` lo cierra, igual que el siguiente snippet o hint insertado. Se
+incluidos. Un aviso en la esquina de los paneles lo
+indica y muestra la parte afectada, con cada uno de esos caracteres escrito como `<U+202E>`; un
+clic lo cierra, igual que el siguiente snippet o hint insertado. Se
 admiten los emoji y las escrituras que unen o varían sus caracteres. Se rechazan las banderas
 de subdivisiones, como la de Escocia, y un carácter de unión al final de una palabra.
 

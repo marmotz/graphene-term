@@ -344,7 +344,8 @@ or on the multiplexing server, is its **control pane**. Each tmux window is a ta
 - **UI thread** (`app::tmux`): `Pane::tmux` holds the `ControlSession`. At `Started`, it asks
   for the version (`tmux::command::VERSION`), then for the session, its host and its number of
   windows, again at each window added or closed. Under 3.2, or with an unreadable version, it
-  detaches and shows a banner (`Shown::Tmux`): the card goes away with the control mode.
+  detaches and shows an error toast (`ToastNotice::TmuxTooOld`): the card goes away with the
+  control mode.
 - **Journal** (pane of the multiplexing server): once a read is dispatched,
   `OutputReader::forget_tmux` records an empty `OutputPatch` over the whole messages read, and
   moves its count back. The journal keeps `ESC P1000p` and the message in progress

@@ -127,3 +127,20 @@ fn the_oldest_toasts_without_room_are_left_out() {
     assert_eq!(cards.iter().map(|card| card.id).collect::<Vec<_>>(), [1, 2]);
     assert_eq!(cards[0].rect.y, low.y + MARGIN);
 }
+
+#[test]
+fn a_word_wider_than_the_card_is_cut_into_lines() {
+    let excerpt = format!("{}<U+202E>{}", "a".repeat(30), "b".repeat(30));
+
+    let toast = ToastLayout::new(entry(0, &excerpt), AREA, METRICS, width).unwrap();
+
+    assert!(toast.lines.len() > 1);
+    assert!(
+        toast
+            .lines
+            .iter()
+            .all(|line| width(&line.text) <= line.width)
+    );
+    let shown: String = toast.lines.iter().map(|line| line.text.as_str()).collect();
+    assert_eq!(shown, excerpt);
+}

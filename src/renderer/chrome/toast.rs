@@ -76,7 +76,7 @@ impl ToastLayout {
         if room < px(MIN_TEXT_WIDTH) {
             return None;
         }
-        let texts = wrap(entry.message, room, &mut measure);
+        let texts = wrap_all(entry.message, room, &mut measure);
         let text_width = texts
             .iter()
             .map(|text| measure(text))
@@ -121,6 +121,28 @@ impl ToastLayout {
             hovered: false,
         })
     }
+}
+
+/// [`wrap`], then the words wider than `width` cut into pieces: a card shows all of a
+/// refused text or of a host name.
+fn wrap_all(text: &str, width: f32, mut measure: impl FnMut(&str) -> f32) -> Vec<String> {
+    let mut lines = Vec::new();
+    for line in wrap(text, width, &mut measure) {
+        if measure(&line) <= width {
+            lines.push(line);
+            continue;
+        }
+        let mut piece = String::new();
+        for c in line.chars() {
+            piece.push(c);
+            if measure(&piece) > width && piece.chars().count() > 1 {
+                piece.pop();
+                lines.push(std::mem::replace(&mut piece, c.to_string()));
+            }
+        }
+        lines.push(piece);
+    }
+    lines
 }
 
 /// Lays `entries`, oldest first, out as a stack in the bottom right corner of `area`, the

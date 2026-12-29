@@ -61,9 +61,9 @@ host. Un `ssh` iniciado desde el host también conserva la integración.
   panel y de la pestaña pasan a ser `usuario@host:directorio`, salvo que un programa
   ponga su propio título.
 - **Sin bloques**: con otro shell (sh, ash, nushell...), sin `base64`, o cuando no se
-  pueden escribir los scripts, un aviso indica **Bloques no disponibles en
-  usuario@host** con el motivo, y la sesión continúa con normalidad. Su botón `×` lo
-  cierra.
+  pueden escribir los scripts, un aviso en la esquina de los paneles indica **Bloques no
+  disponibles en usuario@host** con el motivo, y la sesión continúa con normalidad. Un
+  clic cierra el aviso.
 - **`ssh` sin más**: `command ssh host` omite la integración en una conexión. Una
   función `ssh` propia tiene prioridad sobre la de Graphene. Una conexión con un comando
   remoto, sin terminal (`-T`, `-N`, `-W`, `-f`...), o configurada así en
