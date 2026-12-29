@@ -23,6 +23,33 @@ env:
   CARGO_PROFILE_DEV_DEBUG: 0
 
 jobs:
+  # Which jobs the change needs. A push to develop runs them all, so that the caches stay
+  # up to date.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      linux: ${{ steps.scope.outputs.linux }}
+      macos: ${{ steps.scope.outputs.macos }}
+      site: ${{ steps.scope.outputs.site }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The merge commit of the pull request and its parents: HEAD^1 is develop.
+          fetch-depth: 2
+
+      - name: Find the changed areas
+        id: scope
+        # Explicit for pipefail: a failed diff must not look like an empty one.
+        shell: bash
+        run: |
+          if [[ $GITHUB_EVENT_NAME == pull_request ]]; then
+            git -c core.quotePath=false diff --name-only --no-renames HEAD^1 |
+              bash scripts/ci-scope.sh >> "$GITHUB_OUTPUT"
+          else
+            bash scripts/ci-scope.sh --all >> "$GITHUB_OUTPUT"
+          fi
+
   # Dependabot cannot write a changeset, and its updates have no effect for the users.
   changeset:
     if: >-
@@ -40,6 +67,8 @@ jobs:
 
   # The site of the user guide, built from docs/: a broken link or anchor fails it.
   site:
+    needs: changes
+    if: needs.changes.outputs.site == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -65,6 +94,8 @@ jobs:
         run: npm run build
 
   check-linux:
+    needs: changes
+    if: needs.changes.outputs.linux == 'true'
     runs-on: ubuntu-latest
     # A stuck test would hold the runner for 6 hours, the default.
     timeout-minutes: 30
@@ -95,6 +126,8 @@ jobs:
         run: SOURCE_DATE_EPOCH=$(date +%s) cargo build --release --locked
 
   check-macos:
+    needs: changes
+    if: needs.changes.outputs.macos == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -130,3 +163,16 @@ jobs:
       - name: Release build
         if: github.event_name == 'push'
         run: SOURCE_DATE_EPOCH=$(date +%s) cargo build --release --locked
+
+  # The only check required by develop: a skipped job would otherwise never report, and
+  # block the pull request. It must run even after a cancellation, since GitHub takes a
+  # skipped required check for a success.
+  ci-ok:
+    needs: [changes, site, check-linux, check-macos]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail when a job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

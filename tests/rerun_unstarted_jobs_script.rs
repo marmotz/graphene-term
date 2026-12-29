@@ -47,7 +47,7 @@ dir=$(dirname "$0")/..
 case "$*" in
     *"--method POST"*) echo "$*" >> "$dir/reruns" ;;
     */annotations*) job=${2#*check-runs/}; cat "$dir/annotation-${job%/annotations}" ;;
-    */jobs*) cat "$dir/jobs" ;;
+    */jobs*) echo "$*" > "$dir/listing"; cat "$dir/jobs" ;;
     *) exit 1 ;;
 esac
 "#,
@@ -137,6 +137,17 @@ fn a_run_without_a_failed_job_is_left_as_it_is() {
     sandbox.run(1);
 
     assert_eq!(sandbox.reruns(), "");
+}
+
+/// It fails with any job it needs: counted, it would forbid every rerun.
+#[test]
+fn the_job_that_only_reports_the_others_is_ignored() {
+    let sandbox = Sandbox::new(&[NOT_ACQUIRED]);
+
+    sandbox.run(1);
+
+    let listing = fs::read_to_string(sandbox.dir.join("listing")).unwrap();
+    assert!(listing.contains(r#"select(.name != "ci-ok")"#), "{listing}");
 }
 
 #[test]
