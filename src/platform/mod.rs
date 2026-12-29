@@ -10,6 +10,7 @@ pub mod cli_output;
 pub mod clipboard;
 pub mod clock;
 pub mod editor;
+pub mod file_lock;
 pub mod hotkey;
 pub mod keychain;
 pub mod notifications;

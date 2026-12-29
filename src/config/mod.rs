@@ -32,11 +32,11 @@ pub use self::ai::{
 pub use self::error::{ConfigError, ConfigErrorKind, key_path};
 pub(crate) use self::files::reload_from;
 pub use self::files::{load, reload};
-pub(crate) use self::paths::config_file;
 pub use self::paths::{
     NotPrivateDir, NotPrivateReason, config_dir, release_runtime_dir, runtime_dir,
     runtime_dir_refusal, state_dir,
 };
+pub(crate) use self::paths::{config_file, create_private_dir};
 use self::reader::Reader;
 pub(crate) use self::reader::{UnknownConfigKey, check_hint_pattern, parse_root};
 pub use self::ssh::write_ssh_host;

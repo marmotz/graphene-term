@@ -14,7 +14,7 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 | `renderer`  | Everything drawn: frame capture, interface (`chrome`), images, effects, GPU   |
 | `search`    | History search and text selection                                             |
 | `snippets`  | Snippet files: format, `{{name}}` parameters, discovery from a directory      |
-| `state`     | State kept between two launches: saved session, window size, help             |
+| `state`     | State kept between two launches: saved session, window size, help, block history |
 | `terminal`  | A shell and its pane: PTY, processes, progress, grid geometry, links, hints   |
 | `theme`     | Theme files, palette, system appearance                                       |
 | `timeline`  | Command blocks: block signals, shell integration, view rows, block actions    |
@@ -276,6 +276,7 @@ src/
     clock.rs         local date (`LocalDate`) and time left until midnight, from `localtime_r`
     editor.rs        application opening a file (rule, desktop, VISUAL/EDITOR) and its command line,
                      syntax of the known editors
+    file_lock.rs     exclusive `flock` on a file, held until it is closed
     keychain.rs      secrets kept by the system (`Secret`, `Keychain`, `SystemKeychain`): Secret
                      Service on Linux, Keychain on macOS, blocking calls run `in_background`
     opener.rs        opens a URI with xdg-open (open on macOS) from a detached thread
@@ -520,6 +521,14 @@ src/
     assistant.rs     assistant.json state file: the provider used last
     help.rs          help.json state file: help panel width and shade, first steps window and tips seen,
                      merged with the file on each save (the quick terminal writes it too)
+    history/
+      mod.rs           history of the finished blocks: `Record`, `Fingerprint`, its folder
+                       `<state_dir>/history/`
+      key.rs           key of the database: read from the keychain, else created under a
+                       file lock; `KeyError` (no keychain, locked, key missing)
+      store.rs         encrypted database `history.db`: schema, insertion ignoring a known
+                       fingerprint, listing and search (`Filter`), erasure keeping the
+                       fingerprint, purge by age then size
   terminal/
     mod.rs           Host (multiplexing server or this process), PTY spawn on it, live Term,
                      timeline and session token, event proxy to the UI thread

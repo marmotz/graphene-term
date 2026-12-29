@@ -58,6 +58,7 @@ choices are in [decisions.md](decisions.md).
 | Global hotkey under Wayland       | `zbus` (XDG `GlobalShortcuts` portal)                    | 6       |
 | UI language on macOS              | `sys-locale`                                             | 0.3     |
 | System keychain                   | `secret-service` (Linux) + `security-framework` (macOS)  | 6, 3    |
+| Encrypted block history           | `rusqlite` with its bundled SQLCipher (FTS5)             | 0.44    |
 
 ## Weekly fuzzing
 

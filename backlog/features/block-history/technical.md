@@ -43,8 +43,10 @@ L'en-tête et la sortie sont stockés comme le produit
 [ansi.rs](../../../src/timeline/export/ansi.rs). À la lecture, ils sont rejoués dans un
 `Term` : l'aperçu et l'export (texte, Markdown, HTML, PNG) réutilisent le code existant.
 
-Recherche : index FTS5 à trigrammes sur la commande et le texte brut. À vérifier dès la
-première tâche : FTS5 est-il compilé dans le SQLCipher embarqué ? Sinon, `LIKE`.
+Recherche : index FTS5 à trigrammes sur la commande et le texte brut. Vérifié
+([#623](https://github.com/marmotz/graphene-term/issues/623)) : FTS5 et son découpage en
+trigrammes sont compilés dans le SQLCipher embarqué par `rusqlite` 0.44. `LIKE` ne sert
+qu'aux recherches de moins de trois caractères.
 
 ### Clé
 

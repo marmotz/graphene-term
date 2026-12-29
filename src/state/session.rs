@@ -17,6 +17,7 @@ use uuid::Uuid;
 
 use crate::config;
 use crate::platform::atomic_file;
+use crate::platform::file_lock::lock;
 use crate::state::window_state::WindowState;
 use crate::workspace::tree::Axis;
 
@@ -462,27 +463,6 @@ fn is_pending(dir: &Path, file: &Path) -> bool {
             .file_name()
             .and_then(|name| name.to_str())
             .is_some_and(|name| name.starts_with(PENDING_PREFIX))
-}
-
-/// Opens `path` and waits for an exclusive `flock` on it, held as long as the file is
-/// open.
-fn lock(path: &Path) -> io::Result<File> {
-    use std::os::fd::AsRawFd;
-    let file = File::options()
-        .create(true)
-        .truncate(false)
-        .write(true)
-        .open(path)?;
-    loop {
-        // SAFETY: the descriptor belongs to `file`, open for the whole call.
-        if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX) } == 0 {
-            return Ok(file);
-        }
-        let error = io::Error::last_os_error();
-        if error.kind() != io::ErrorKind::Interrupted {
-            return Err(error);
-        }
-    }
 }
 
 /// The directory a restored shell starts in: `path` when it still exists, else its

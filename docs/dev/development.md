@@ -5,6 +5,11 @@
 The repository pins the toolchain in `rust-toolchain.toml` (`stable`). This is needed
 on machines where rustup has no default toolchain. Edition: 2024.
 
+Building needs a C compiler, and on Linux Perl and `make`: the SQLCipher of the block
+history is compiled with the OpenSSL it uses (see
+[Block history](decisions.md#block-history-sqlcipher-through-rusqlite)). macOS encrypts
+with CommonCrypto and needs neither.
+
 Node.js 22 or later is only needed to run `scripts/changeset.mjs` (see
 [Changesets](#changesets)), `scripts/screenshots.mjs` and `scripts/release.mjs`, never to
 build Graphene. Their tests are skipped without it.
@@ -282,6 +287,9 @@ For an advisory, first look for a fixed version (`cargo update -p <crate>`). Wit
 add it to `advisories.ignore` with a `reason`: why it does not affect Graphene, and what
 to wait for before removing the exception. `tests/dependency_audit.rs` rejects an
 exception without a reason.
+
+A license accepted for one crate only goes in `licenses.exceptions`, not in the allowed
+list, with a comment saying why (`sqlcipher-src`: SQLite is in the public domain).
 
 ## Benchmarks
 

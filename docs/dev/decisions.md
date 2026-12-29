@@ -33,6 +33,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Gaps between cards keep the PTY size](#gaps-between-cards-keep-the-pty-size)
   - [Bookmarked blocks have a scrollback cap of their own](#bookmarked-blocks-have-a-scrollback-cap-of-their-own)
   - [Scroll positions owned by Graphene](#scroll-positions-owned-by-graphene)
+  - [Block history: SQLCipher through `rusqlite`](#block-history-sqlcipher-through-rusqlite)
 - [Rendering](#rendering)
   - [Own glyph pipeline on `cosmic-text` (glyphon dropped)](#own-glyph-pipeline-on-cosmic-text-glyphon-dropped)
   - [Exact cell width, glyphs anchored per cell](#exact-cell-width-glyphs-anchored-per-cell)
@@ -531,6 +532,30 @@ are Graphene's: one for the timeline (half-lines from its bottom) and one per bl
 up, the timeline offset grows by what was added below (`view::follow`), so the view
 stays still while output arrives, which alacritty used to do for its viewport. Folding
 a block replaces its output with one summary row; the grids are untouched.
+
+### Block history: SQLCipher through `rusqlite`
+
+The history of the blocks is searched weeks later, written by several window processes at
+once and purged: a database does all of it, where an encrypted format of our own would
+have to write the index, the search and the concurrent writes. SQLCipher encrypts the
+whole database, its index and its WAL included, with 32 random bytes kept in the system
+keychain (a raw key, with no key derivation). Nothing is written without it: opening fails
+when the SQLite in use answers no `cipher_version`.
+
+SQLCipher is compiled with the binary, so that every package has the same one:
+`bundled-sqlcipher-vendored-openssl` on Linux, which compiles OpenSSL too (Perl and `make`
+at build time) rather than depend on the `libcrypto` of the distribution, and
+`bundled-sqlcipher` on macOS, which encrypts with CommonCrypto. Its license
+(`packaging/LICENSE-SQLCIPHER`) is shipped in the packages.
+
+The bundled SQLCipher has FTS5 and its trigram tokenizer (the tests of the store use
+them), which finds a text anywhere in a command or an output, whatever the case. A search
+shorter than a trigram uses `LIKE`.
+
+Removed content must not stay in the file: `secure_delete` blanks the freed pages, the
+index is rewritten (`optimize`) after an erasure or a purge, `incremental_vacuum` gives
+the pages back and the WAL is truncated. Since the rewrite costs as much as the index is
+big, a purge for the size goes a tenth below the limit.
 
 ## Rendering
 

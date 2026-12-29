@@ -1504,6 +1504,7 @@ dependencies = [
  "fluent-syntax",
  "futures-channel",
  "futures-util",
+ "getrandom 0.4.3",
  "icu_calendar",
  "icu_datetime",
  "icu_decimal",
