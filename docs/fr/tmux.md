@@ -15,7 +15,7 @@ dans tmux quand vous la quittez.
 
 tmux 3.2 ou plus récent est nécessaire, sur la machine où il tourne : la vôtre, ou un hôte
 joint avec `ssh`. Avec une version plus ancienne, Graphene quitte aussitôt le mode de contrôle, et
-un encart en bas à droite des panneaux en donne la raison jusqu'à ce que vous cliquiez dessus.
+un encart en bas à droite des panneaux en donne la raison.
 
 ```bash
 tmux -CC new-session -s work

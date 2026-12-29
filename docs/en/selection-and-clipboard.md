@@ -77,8 +77,8 @@ refused.
 These notes stack, three at most, the newest at the bottom: a fourth one takes the place of
 the oldest, and the same message is not shown twice. Each has an icon for its level. An
 information, such as a copied text, closes after 5 seconds; an error, such as a refused
-write, takes the error colors of the theme and stays until you click it. A click closes
-only the note under the mouse.
+write, takes the error colors of the theme and closes after 10 seconds. A note under the
+mouse stays, and its time resumes once the mouse leaves it. A click closes only that note.
 
 Failures are told by the same error notes: a copy the system refuses, a paste or an address
 left out because a box is open over the window, an address Graphene does not open, a

@@ -16,7 +16,9 @@ use crate::terminal::links::Refusal as LinkRefusal;
 use super::Session;
 
 /// How long an information toast shows.
-const DURATION: Duration = Duration::from_secs(5);
+const INFO_DURATION: Duration = Duration::from_secs(5);
+/// How long an error toast shows.
+const ERROR_DURATION: Duration = Duration::from_secs(10);
 /// Most toasts shown at once.
 const CAPACITY: usize = 3;
 
@@ -171,14 +173,22 @@ impl ToastNotice {
 struct Toast {
     id: u64,
     notice: ToastNotice,
-    /// When it closes by itself, `None` when it waits for a click.
-    until: Option<Instant>,
+    /// When it closes by itself, unless the mouse is over it.
+    until: Instant,
+}
+
+/// The toast the mouse is over, whose time does not run.
+#[derive(Debug, Clone, Copy)]
+struct Held {
+    id: u64,
+    since: Instant,
 }
 
 /// The toasts shown, oldest first: [`CAPACITY`] at most, each one a different notice.
 #[derive(Debug, Default)]
 pub(super) struct ToastStack {
     shown: Vec<Toast>,
+    held: Option<Held>,
     next_id: u64,
 }
 
@@ -190,10 +200,11 @@ impl ToastStack {
         if self.shown.len() == CAPACITY {
             self.shown.remove(0);
         }
-        let until = match notice.level() {
-            ToastLevel::Info => Some(now + DURATION),
-            ToastLevel::Error => None,
-        };
+        let until = now
+            + match notice.level() {
+                ToastLevel::Info => INFO_DURATION,
+                ToastLevel::Error => ERROR_DURATION,
+            };
         self.shown.push(Toast {
             id: self.next_id,
             notice,
@@ -219,17 +230,41 @@ impl ToastStack {
         self.shown.len() != count
     }
 
+    /// Stops the time of the toast under the mouse, `id`, and gives the one it left
+    /// back the time spent there.
+    fn hold(&mut self, id: Option<u64>, now: Instant) {
+        if self.held.map(|held| held.id) == id {
+            return;
+        }
+        if let Some(held) = self.held.take()
+            && let Some(toast) = self.shown.iter_mut().find(|toast| toast.id == held.id)
+        {
+            toast.until += now.saturating_duration_since(held.since);
+        }
+        self.held = id.map(|id| Held { id, since: now });
+    }
+
+    fn is_held(&self, id: u64) -> bool {
+        self.held.is_some_and(|held| held.id == id)
+    }
+
     /// Closes the toasts whose time is up: returns whether it closed any.
     fn expire(&mut self, now: Instant) -> bool {
         let count = self.shown.len();
+        let held = self.held.map(|held| held.id);
         self.shown
-            .retain(|toast| toast.until.is_none_or(|until| until > now));
+            .retain(|toast| held == Some(toast.id) || toast.until > now);
         self.shown.len() != count
     }
 
-    /// When the next toast is due to close, `None` when none closes by itself.
+    /// When the next toast is due to close, `None` when there is none, or only the one
+    /// under the mouse.
     fn deadline(&self) -> Option<Instant> {
-        self.shown.iter().filter_map(|toast| toast.until).min()
+        self.shown
+            .iter()
+            .filter(|toast| !self.is_held(toast.id))
+            .map(|toast| toast.until)
+            .min()
     }
 }
 
@@ -287,6 +322,15 @@ impl Session {
             self.forget_closed_toasts();
         }
         self.toasts.deadline()
+    }
+
+    /// Whether the mouse is over the toast `id`, which then stays, or over none.
+    pub(super) fn hover_toast(&mut self, id: Option<u64>) {
+        self.toasts.hold(id, Instant::now());
+        if id != self.toast_hovered {
+            self.toast_hovered = id;
+            self.window.request_redraw();
+        }
     }
 
     /// The toasts laid out over the panes, above `tip` and `key_hints`, which are in the

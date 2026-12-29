@@ -17,7 +17,7 @@ in tmux weiter, wenn Sie sie verlassen.
 
 Erforderlich ist tmux 3.2 oder neuer auf dem Rechner, auf dem es läuft: Ihrem eigenen oder einem
 per `ssh` erreichten Host. Bei einer älteren Version verlässt Graphene den Kontrollmodus sofort, und
-eine Meldung in der Ecke der Bereiche nennt den Grund, bis du darauf klickst.
+eine Meldung in der Ecke der Bereiche nennt den Grund.
 
 ```bash
 tmux -CC new-session -s work

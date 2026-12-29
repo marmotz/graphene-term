@@ -80,8 +80,9 @@ qu'il faudrait confirmer est refusée.
 Ces encarts s'empilent, trois au plus, le plus récent en bas : un quatrième prend la place
 du plus ancien, et un même message n'est pas affiché deux fois. Chacun porte l'icône de
 son niveau. Une information, comme un texte copié, se ferme au bout de 5 secondes ; une
-erreur, comme une écriture refusée, prend les couleurs d'erreur du thème et reste jusqu'à
-ce que vous cliquiez dessus. Un clic ne ferme que l'encart sous la souris.
+erreur, comme une écriture refusée, prend les couleurs d'erreur du thème et se ferme au
+bout de 10 secondes. Un encart sous la souris reste affiché, et son décompte reprend quand
+la souris le quitte. Un clic ne ferme que cet encart.
 
 Les échecs sont signalés par les mêmes encarts d'erreur : une copie refusée par le système,
 un collage ou une adresse abandonnés parce qu'une boîte est ouverte sur la fenêtre, une

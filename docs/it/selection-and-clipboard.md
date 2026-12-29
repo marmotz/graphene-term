@@ -82,8 +82,9 @@ rifiutata.
 Queste note si impilano, tre al massimo, la più recente in basso: una quarta prende il
 posto della più vecchia, e uno stesso messaggio non compare due volte. Ognuna ha l'icona
 del suo livello. Un'informazione, come un testo copiato, si chiude dopo 5 secondi; un
-errore, come una scrittura rifiutata, prende i colori di errore del tema e resta finché non
-ci fai clic. Un clic chiude solo la nota sotto il mouse.
+errore, come una scrittura rifiutata, prende i colori di errore del tema e si chiude dopo 10
+secondi. Una nota sotto il mouse resta, e il suo tempo riprende quando il mouse la lascia.
+Un clic chiude solo quella nota.
 
 Gli insuccessi sono segnalati dalle stesse note di errore: una copia rifiutata dal sistema,
 un incollaggio o un indirizzo abbandonati perché c'è una finestra aperta sopra la finestra

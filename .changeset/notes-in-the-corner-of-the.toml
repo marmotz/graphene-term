@@ -2,21 +2,21 @@ type = "change"
 guide = "selection-and-clipboard.md#programs-which-copy-text"
 
 en = """
-Notes in the corner of the panes now stack, three at most, each with an icon; errors stay until you click them.
+Notes in the corner of the panes now stack, three at most, each with an icon; errors close after 10 seconds, and a note under the mouse stays.
 """
 
 fr = """
-Les encarts en bas à droite des panneaux s'empilent désormais, trois au plus, chacun avec une icône ; les erreurs restent jusqu'au clic.
+Les encarts en bas à droite des panneaux s'empilent désormais, trois au plus, chacun avec une icône ; les erreurs se ferment au bout de 10 secondes, et un encart survolé reste affiché.
 """
 
 es = """
-Los avisos de la esquina de los paneles ahora se apilan, tres como máximo, cada uno con un icono; los errores permanecen hasta que haces clic en ellos.
+Los avisos de la esquina de los paneles ahora se apilan, tres como máximo, cada uno con un icono; los errores se cierran a los 10 segundos, y un aviso bajo el ratón permanece.
 """
 
 de = """
-Die Meldungen in der Ecke der Bereiche werden nun gestapelt, höchstens drei, jede mit einem Symbol; Fehler bleiben, bis du darauf klickst.
+Die Meldungen in der Ecke der Bereiche werden nun gestapelt, höchstens drei, jede mit einem Symbol; Fehler schließen sich nach 10 Sekunden, und eine Meldung unter der Maus bleibt stehen.
 """
 
 it = """
-Le note nell'angolo dei riquadri ora si impilano, tre al massimo, ciascuna con un'icona; gli errori restano finché non ci fai clic.
+Le note nell'angolo dei riquadri ora si impilano, tre al massimo, ciascuna con un'icona; gli errori si chiudono dopo 10 secondi, e una nota sotto il mouse resta.
 """

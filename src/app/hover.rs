@@ -124,10 +124,7 @@ impl Session {
         let toast = self
             .toast_under_mouse()
             .filter(|_| self.drag.is_none() && self.overlay.is_none());
-        if toast != self.toast_hovered {
-            self.toast_hovered = toast;
-            self.window.request_redraw();
-        }
+        self.hover_toast(toast);
         if toast.is_some() {
             self.set_pointer(winit::window::CursorIcon::Pointer);
             if self.tip_hovered.take().is_some() | self.hover.button.take().is_some() {
@@ -473,6 +470,8 @@ impl Session {
             self.window.request_redraw();
         }
         self.update_pointer();
+        // The last position of the pointer may still be on a toast.
+        self.hover_toast(None);
         self.hover.slow_view = false;
         if self.tmux.hovered_tab.take().is_some() {
             self.window.request_redraw();

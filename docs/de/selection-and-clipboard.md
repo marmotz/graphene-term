@@ -83,8 +83,9 @@ bestätigt werden müsste, abgelehnt.
 Diese Meldungen werden gestapelt, höchstens drei, die neueste unten: Eine vierte ersetzt
 die älteste, und dieselbe Meldung erscheint nicht zweimal. Jede trägt das Symbol ihrer
 Stufe. Eine Information, etwa ein kopierter Text, schließt sich nach 5 Sekunden; ein
-Fehler, etwa ein abgelehntes Schreiben, erhält die Fehlerfarben des Themes und bleibt, bis
-du darauf klickst. Ein Klick schließt nur die Meldung unter der Maus.
+Fehler, etwa ein abgelehntes Schreiben, erhält die Fehlerfarben des Themes und schließt
+sich nach 10 Sekunden. Eine Meldung unter der Maus bleibt stehen, und ihre Zeit läuft
+weiter, sobald die Maus sie verlässt. Ein Klick schließt nur diese Meldung.
 
 Fehlschläge werden mit denselben Fehlermeldungen angezeigt: ein vom System abgelehntes
 Kopieren, ein Einfügen oder eine Adresse, die entfallen, weil ein Dialog über dem Fenster

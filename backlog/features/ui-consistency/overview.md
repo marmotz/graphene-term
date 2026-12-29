@@ -46,7 +46,8 @@ Une seule apparence, et une seule façon d'écrire chaque composant.
   - Les bandeaux de configuration, de programmes locaux, de redémarrage et de mise à jour
     restent des bandeaux.
   - 3 toasts visibles au plus, empilés ; le plus ancien part en premier.
-  - Deux niveaux : information (5 s) et erreur (couleurs d'erreur, reste jusqu'au clic).
+  - Deux niveaux : information (5 s) et erreur (couleurs d'erreur, se ferme après 10 s ; clic
+    pour fermer plus tôt). Le survol suspend le décompte du toast visé.
   - Une icône par niveau, pour que le niveau se lise sans la couleur, comme dans
     [high-contrast](../high-contrast/overview.md).
 

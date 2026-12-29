@@ -82,8 +82,9 @@ habría que confirmar se rechaza.
 Estos avisos se apilan, tres como máximo, el más reciente abajo: un cuarto ocupa el lugar
 del más antiguo, y un mismo mensaje no se muestra dos veces. Cada uno lleva el icono de su
 nivel. Una información, como un texto copiado, se cierra a los 5 segundos; un error, como
-una escritura rechazada, toma los colores de error del tema y permanece hasta que haces
-clic en él. Un clic solo cierra el aviso que está bajo el ratón.
+una escritura rechazada, toma los colores de error del tema y se cierra a los 10 segundos.
+Un aviso bajo el ratón permanece, y su tiempo sigue cuando el ratón se va. Un clic solo
+cierra ese aviso.
 
 Los fallos se indican con los mismos avisos de error: una copia que el sistema rechaza, un
 pegado o una dirección abandonados porque hay un cuadro abierto sobre la ventana, una

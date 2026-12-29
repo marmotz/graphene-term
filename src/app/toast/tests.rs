@@ -26,15 +26,56 @@ fn an_information_toast_shows_for_five_seconds() {
 }
 
 #[test]
-fn an_error_toast_stays_until_it_is_closed() {
+fn an_error_toast_shows_for_ten_seconds() {
     let start = Instant::now();
     let mut toasts = ToastStack::default();
 
     toasts.show(ToastNotice::ProgramCopyRefused, start);
 
+    assert_eq!(toasts.deadline(), Some(start + Duration::from_secs(10)));
+    assert!(!toasts.expire(start + Duration::from_millis(9999)));
+    assert!(toasts.expire(start + Duration::from_secs(10)));
+    assert_eq!(notices(&toasts), []);
+}
+
+#[test]
+fn the_toast_under_the_mouse_stays_and_then_gets_its_remaining_time_back() {
+    let start = Instant::now();
+    let after = |seconds| start + Duration::from_secs(seconds);
+    let mut toasts = ToastStack::default();
+    toasts.show(ToastNotice::PasteCleaned, start);
+    toasts.show(ToastNotice::TabNotMoved, start);
+    let held = toasts.shown[1].id;
+
+    toasts.hold(Some(held), after(3));
+    // The pointer moving on the same toast does not start its pause over.
+    toasts.hold(Some(held), after(8));
+
+    assert_eq!(toasts.deadline(), Some(after(5)));
+    assert!(toasts.expire(after(60)));
+    assert_eq!(notices(&toasts), [ToastNotice::TabNotMoved]);
     assert_eq!(toasts.deadline(), None);
-    assert!(!toasts.expire(start + Duration::from_secs(3600)));
-    assert_eq!(notices(&toasts), [ToastNotice::ProgramCopyRefused]);
+
+    toasts.hold(None, after(63));
+
+    // 7 of its 10 seconds were left when the pointer came.
+    assert_eq!(toasts.deadline(), Some(after(70)));
+}
+
+#[test]
+fn moving_to_another_toast_resumes_the_one_left() {
+    let start = Instant::now();
+    let after = |seconds| start + Duration::from_secs(seconds);
+    let mut toasts = ToastStack::default();
+    toasts.show(ToastNotice::TabNotMoved, start);
+    toasts.show(ToastNotice::ProgramCopyRefused, start);
+    let (first, second) = (toasts.shown[0].id, toasts.shown[1].id);
+
+    toasts.hold(Some(first), after(2));
+    toasts.hold(Some(second), after(6));
+
+    assert_eq!(toasts.deadline(), Some(after(14)));
+    assert!(!toasts.expire(after(13)));
 }
 
 #[test]

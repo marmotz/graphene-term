@@ -100,7 +100,7 @@ la vue egui des toasts, pour n'écrire le dessin qu'une fois.
 - `ToastNotice` porte ses arguments (extrait refusé, hôte et raison, version de tmux,
   fichier) et donne son niveau : `Info` ou `Error`.
 - `ToastTimer` devient une pile de 3 au plus, la plus ancienne retirée la première.
-  `Info` expire après 5 s, `Error` sans échéance. Un message identique à un toast affiché
+  `Info` expire après 5 s, `Error` après 10 s ; le survol suspend le décompte. Un message identique à un toast affiché
   le remplace au lieu de s'ajouter.
 - Un clic ferme le toast visé ; le survol est suivi par toast.
 - Icône Phosphor par niveau (`scripts/subset-icon-font.py`, `fonts::ICONS`). `Error` prend
