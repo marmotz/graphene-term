@@ -21,6 +21,7 @@ fn plain(text: &str) -> Span {
 fn block(command: &str, header: Vec<Vec<Span>>, output: Vec<Vec<Span>>) -> Finished {
     Finished {
         token: "token".to_owned(),
+        replayed: false,
         shell_time: None,
         shell_duration: None,
         date: UNIX_EPOCH + Duration::from_secs(1),

@@ -17,7 +17,7 @@ _tâches créées, voir [technical.md](features/bidi-text/technical.md)_ — 0/6
 
 ## Historique de blocs persistant ·  [overview](features/block-history/overview.md)
 
-_tâches créées, voir [technical.md](features/block-history/technical.md)_ — 5/8 tasks done
+_tâches créées, voir [technical.md](features/block-history/technical.md)_ — 6/8 tasks done
 
 | Done | Issue                                                       | Title                                                    | Blocked by       |
 |------|-------------------------------------------------------------|----------------------------------------------------------|------------------|
@@ -26,7 +26,7 @@ _tâches créées, voir [technical.md](features/block-history/technical.md)_ —
 | [x]  | [#627](https://github.com/marmotz/graphene-term/issues/627) | Mask secrets before writing blocks to the history        | #625             |
 | [x]  | [#629](https://github.com/marmotz/graphene-term/issues/629) | History exclusions and SSH host allow list               | #625             |
 | [x]  | [#632](https://github.com/marmotz/graphene-term/issues/632) | Private panes and tabs not recorded in the history       | #625             |
-| [ ]  | [#636](https://github.com/marmotz/graphene-term/issues/636) | Record commands finished while no window was attached    | #625, #632, #595 |
+| [x]  | [#636](https://github.com/marmotz/graphene-term/issues/636) | Record commands finished while no window was attached    | #625, #632, #595 |
 | [ ]  | [#641](https://github.com/marmotz/graphene-term/issues/641) | Block history search window                              | #625             |
 | [ ]  | [#645](https://github.com/marmotz/graphene-term/issues/645) | Copy, reinsert, erase and export from the history window | #641             |
 

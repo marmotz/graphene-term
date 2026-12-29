@@ -12,6 +12,7 @@ fn the_history_has_its_own_folder_of_the_state_directory() {
 fn finished() -> Finished {
     Finished {
         token: "token".to_owned(),
+        replayed: false,
         shell_time: Some(UNIX_EPOCH + Duration::from_secs(100)),
         shell_duration: Some(Duration::from_millis(20)),
         date: UNIX_EPOCH + Duration::from_secs(100),

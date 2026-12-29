@@ -529,7 +529,8 @@ src/
                        the timeline hands it over (`Finished`), its folder
                        `<state_dir>/history/`
       policy.rs        which blocks are recorded: by their status in the timeline, then by the
-                       listed hosts and the exclusions on the writer thread (pure)
+                       listed hosts, the exclusions and, for a replayed one, its date on the
+                       writer thread (pure)
       mask.rs          secrets of the command, header and output replaced before they are
                        written (`assistant::secrets::Masker`, one per block; pure)
       writer.rs        the `history` thread: state, activation, insertion, purge, erasure;

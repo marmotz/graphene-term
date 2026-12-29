@@ -301,10 +301,6 @@ impl Store {
     }
 
     /// When the history was last turned on: at first, when the database was created.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used once the history is searched and replayed")
-    )]
     pub fn activated_at(&self) -> Result<Option<SystemTime>, StoreError> {
         Ok(self.meta("activated")?.map(time))
     }
@@ -314,10 +310,6 @@ impl Store {
     }
 
     /// When everything was last erased, `None` if it never was.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used once the history is searched and replayed")
-    )]
     pub fn erased_at(&self) -> Result<Option<SystemTime>, StoreError> {
         Ok(self.meta("erased")?.map(time))
     }

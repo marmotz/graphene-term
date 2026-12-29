@@ -431,9 +431,19 @@ Not recorded:
 - the commands of a remote host, in an [SSH session](#ssh-sessions), unless it is listed
   (the `ssh` command typed on your machine is recorded);
 - the commands you exclude, see below;
-- commands finished while no window was open on their pane;
+- commands finished while no window was open, when the shell gives no start time (Bash older
+  than 4.2);
 - the commands of a [private pane or tab](#private-panes-and-tabs);
 - commands of a shell without [shell integration](#shell-integration).
+
+**Commands finished while no window was open** (a window left running in the
+[multiplexing server](tabs-and-panes.md#closing-and-confirmation)) are recorded when the
+window is taken back, with the same exclusions, if they started after the history was last
+turned on and after the last **Erase all**, and within the age limit. Each command is
+recorded once, however many times its window is taken back; an erased one does not come
+back, and those of a private pane stay out. Only what Graphene still keeps of the output of
+the pane can be recorded, and nothing when it lost what the window had saved about the
+pane.
 
 **Remote hosts are added one by one.** Under **Recorded SSH hosts**, or in `hosts`, write
 each one as `user@host`, exactly as the [header line](#header-line) of its blocks shows it

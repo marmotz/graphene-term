@@ -477,6 +477,8 @@ impl Timeline {
             status: block.status,
             command: &block.command,
             replayed,
+            timed: shell_time.is_some(),
+            known_pane: !self.token.is_empty(),
         };
         if history.enabled()
             && !self.privacy.covers(ran_from, block.closed)
@@ -487,6 +489,7 @@ impl Timeline {
                 self.token.clone(),
                 shell_time,
                 shell_duration,
+                replayed,
             ));
         }
     }

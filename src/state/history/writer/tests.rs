@@ -43,6 +43,7 @@ fn on() -> HistoryConfig {
 fn block(command: &str) -> Finished {
     Finished {
         token: "token".to_owned(),
+        replayed: false,
         shell_time: None,
         shell_duration: None,
         date: SystemTime::now(),
@@ -287,6 +288,93 @@ fn turning_the_history_on_again_dates_its_activation() {
     configure(&mut writer, on());
     let store = writer.store.as_ref().unwrap();
     assert!(store.activated_at().unwrap() > Some(UNIX_EPOCH));
+}
+
+/// A block read again from the journal of a pane, started `after` seconds from now.
+fn replayed(command: &str, after: i64) -> Finished {
+    let now = SystemTime::now();
+    let offset = Duration::from_secs(after.unsigned_abs());
+    let started = if after < 0 {
+        now - offset
+    } else {
+        now + offset
+    };
+    Finished {
+        replayed: true,
+        shell_time: Some(started),
+        date: started,
+        ..block(command)
+    }
+}
+
+fn hand(writer: &mut Writer, block: Finished) {
+    writer.handle(Message::Record(Box::new(block)));
+}
+
+#[test]
+fn a_replayed_block_is_written_only_when_new_since_the_activation_and_erasure() {
+    let temp = TempDir::new();
+    let mut writer = writer(&FakeKeychain::default(), &temp.history());
+    configure(&mut writer, on());
+    let store = writer.store.as_ref().unwrap();
+    let activated = SystemTime::now() - Duration::from_secs(1000);
+    store.set_activated_at(activated).unwrap();
+
+    hand(&mut writer, replayed("before", -2000));
+    hand(&mut writer, replayed("after", -100));
+    hand(
+        &mut writer,
+        Finished {
+            shell_time: None,
+            ..replayed("without time", -100)
+        },
+    );
+    assert_eq!(commands(&writer), ["after"]);
+
+    writer.handle(Message::EraseAll);
+    hand(&mut writer, replayed("after", -100));
+    assert!(commands(&writer).is_empty());
+    hand(&mut writer, replayed("later", 10));
+    assert_eq!(commands(&writer), ["later"]);
+}
+
+#[test]
+fn a_replayed_block_is_written_once_and_an_erased_one_stays_erased() {
+    let temp = TempDir::new();
+    let mut writer = writer(&FakeKeychain::default(), &temp.history());
+    configure(&mut writer, on());
+    let block = replayed("ls", 10);
+    // Recorded live, then read twice from the journal.
+    hand(
+        &mut writer,
+        Finished {
+            replayed: false,
+            ..block.clone()
+        },
+    );
+    hand(&mut writer, block.clone());
+    hand(&mut writer, block.clone());
+    assert_eq!(commands(&writer), ["ls"]);
+
+    let store = writer.store.as_ref().unwrap();
+    let id = store.list(&Filter::default(), 0, 1).unwrap()[0].id;
+    store.erase(id).unwrap();
+    hand(&mut writer, block);
+    assert!(commands(&writer).is_empty());
+}
+
+#[test]
+fn a_replayed_block_past_the_age_limit_does_not_come_back() {
+    let temp = TempDir::new();
+    let mut writer = writer(&FakeKeychain::default(), &temp.history());
+    configure(&mut writer, on());
+    let store = writer.store.as_ref().unwrap();
+    store.set_activated_at(UNIX_EPOCH).unwrap();
+
+    let age = i64::from(on().max_age_days) * DAY as i64;
+    hand(&mut writer, replayed("expired", -age - 60));
+
+    assert!(commands(&writer).is_empty());
 }
 
 #[test]

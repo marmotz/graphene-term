@@ -574,8 +574,8 @@ width).
 The setting is only written once the key and the database are ready, so that a system
 without keychain leaves it off.
 
-The timeline leaves out what can never be recorded (empty, abandoned and replayed
-commands); the listed hosts and the exclusions are applied by the thread, which holds the
+The timeline leaves out what can never be recorded (empty and abandoned commands, replayed
+ones without a shell time or a session token); the listed hosts and the exclusions are applied by the thread, which holds the
 `[history]` section, on the command and directory as the shell said them, before masking.
 So the blocks waiting for the keychain follow a change of the settings too. A remote host is
 matched exactly against the `user@host` announced by the `ssh` wrapper; there is no list of
@@ -589,6 +589,23 @@ is masked in the others, and the ranges are then replaced in the styled lines. R
 masking the SGR text, where a sequence may cut a secret. Detection is not exhaustive, which
 the guide says. The fingerprint is taken on the command before masking, from what the shell
 said, so that a replayed command stays the same whatever the detection recognises.
+
+### Block history: replayed blocks are dated by the shell, checked by the writer
+
+The commands finished while no window watched are read again from the journal when a window
+takes the pane back, and go the same way as live ones, with `Finished::replayed` set. The
+writer records such a block only if its shell time is after the last activation and the last
+full erasure (both kept in the database, hence on the `history` thread, the blocks waiting
+for the keychain included) and within the age limit, so that what a purge removed does not
+come back. The fingerprint then ignores a command already recorded or erased. Without a
+shell time nothing can date the command, and its fingerprint would use the date of the
+window: it is dropped. Without the session token (a layout lost, `Layout::fallback`), so is
+it, since which commands were private is lost too. The `Sink` is given to the timeline of an
+attached pane before the server is asked for its journal (`append_attached`), the replay
+running on the reader thread. Rejected: giving it only when the window is idle
+(`sync_history`), which may come after the replay. The shell time of a remote block is the
+clock of its host: a host ahead of this computer may bring back blocks erased by **Erase
+all**.
 
 ### Block history: private panes are filtered by the timeline, from output offsets
 

@@ -1409,7 +1409,7 @@ impl ApplicationHandler<UserEvent> for App {
             }
             UserEvent::Control(command) => session.control(command, self.mode, event_loop),
             UserEvent::Watching(watching) => session.set_watched(watching, self.mode),
-            UserEvent::Offered(window) => session.take_offered(window),
+            UserEvent::Offered(window) => session.take_offered(window, &self.history),
             UserEvent::Update(release) => {
                 session.banners.update.set(release);
                 // The banner may show or hide: the panes make room for it.

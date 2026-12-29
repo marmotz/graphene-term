@@ -2,6 +2,7 @@ use super::testing::*;
 use super::*;
 use crate::state::history::writer::Captured;
 use crate::terminal::progress::ProgressState;
+use crate::timeline::private::PrivateSpan;
 use alacritty_terminal::vte::ansi::NamedColor;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -1070,7 +1071,7 @@ fn a_command_without_shell_clock_gives_no_shell_time_nor_duration() {
 }
 
 #[test]
-fn a_replayed_end_is_not_handed_to_the_history() {
+fn a_replayed_command_without_shell_time_is_not_handed_to_the_history() {
     let (mut session, history) = recorded_session();
     session.timeline.set_replaying(true);
     session.command("ls", &["file"], 0);
@@ -1079,9 +1080,63 @@ fn a_replayed_end_is_not_handed_to_the_history() {
     // Started while no window watched, ended live.
     session.feed(&end(0));
 
-    let commands: Vec<String> = history.blocks().into_iter().map(|b| b.command).collect();
+    let blocks = history.blocks();
 
-    assert_eq!(commands, ["sleep 9"]);
+    assert_eq!(blocks.len(), 1);
+    assert_eq!(blocks[0].command, "sleep 9");
+    assert!(!blocks[0].replayed);
+}
+
+#[test]
+fn a_replayed_command_with_its_shell_time_is_handed_to_the_history() {
+    let (mut session, history) = recorded_session();
+    session.timeline.set_replaying(true);
+    session.feed(&signal("time;1700000000"));
+    session.command("ls", &["file"], 0);
+    session.timeline.set_replaying(false);
+
+    let blocks = history.blocks();
+
+    assert_eq!(blocks.len(), 1);
+    assert!(blocks[0].replayed);
+    let started = UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+    assert_eq!(blocks[0].date, started);
+}
+
+#[test]
+fn nothing_replayed_is_handed_to_the_history_without_the_token_of_the_pane() {
+    let (mut session, history) = recorded_session();
+    session.timeline.set_token("");
+    session.timeline.set_replaying(true);
+    session.feed(&signal("time;1700000000"));
+    session.command("ls", &["file"], 0);
+    session.timeline.set_replaying(false);
+
+    assert_eq!(session.timeline.blocks().len(), 1);
+    assert!(history.blocks().is_empty());
+}
+
+#[test]
+fn a_replayed_private_command_is_not_handed_to_the_history() {
+    let (mut session, history) = recorded_session();
+    let secret = format!(
+        "{}$ secret\r\n{}",
+        signal("time;1700000000"),
+        start("secret")
+    );
+    session.timeline.restore_private(vec![PrivateSpan {
+        from: 0,
+        to: Some(secret.len() as u64),
+    }]);
+    let mut offset = 0;
+    session.timeline.set_replaying(true);
+    feed_counted(&mut session, &mut offset, &secret);
+    feed_counted(&mut session, &mut offset, &end(0));
+    feed_counted(&mut session, &mut offset, &signal("time;1700000001"));
+    run_counted(&mut session, &mut offset, "after");
+    session.timeline.set_replaying(false);
+
+    assert_eq!(recorded(&history), ["after"]);
 }
 
 #[test]

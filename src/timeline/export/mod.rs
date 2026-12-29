@@ -187,12 +187,14 @@ pub(crate) fn finished_block(
     token: String,
     shell_time: Option<SystemTime>,
     shell_duration: Option<Duration>,
+    replayed: bool,
 ) -> Finished {
     Finished {
         token,
+        replayed,
         shell_time,
         shell_duration,
-        // A command whose start was replayed without a time: it ends now.
+        // A command whose start was replayed without a time, ended live: now.
         date: block.started_at.unwrap_or_else(SystemTime::now),
         duration: block.duration,
         exit_code: match block.status {

@@ -1,6 +1,7 @@
 //! What goes in the history, pure.
 
 use std::path::Path;
+use std::time::SystemTime;
 
 use crate::config::HistoryConfig;
 use crate::config::profiles::expand_home;
@@ -13,16 +14,38 @@ pub struct Candidate<'a> {
     pub command: &'a str,
     /// Its end was read again from the journal of its pane.
     pub replayed: bool,
+    /// The shell said when it started.
+    pub timed: bool,
+    /// The window knows the session token of the pane: a layout lost says neither it
+    /// nor which commands were private.
+    pub known_pane: bool,
 }
 
-/// Whether the block can be recorded at all: a command which ran while its window
-/// watched. The settings of the user then decide, see [`admitted`].
+/// Whether the block can be recorded at all: a command which ran. One replayed also needs
+/// what tells that it is new, see [`replay_admitted`]. The settings of the user then
+/// decide, see [`admitted`].
 pub fn recordable(candidate: &Candidate<'_>) -> bool {
     let ran = matches!(
         candidate.status,
         Status::Success | Status::Failure(_) | Status::Unknown
     );
-    ran && !candidate.command.trim().is_empty() && !candidate.replayed
+    ran && !candidate.command.trim().is_empty()
+        && (!candidate.replayed || (candidate.timed && candidate.known_pane))
+}
+
+/// Whether a replayed command started at `started`, by the clock of its shell, can be
+/// recorded: after the history was last turned on (`activated`) and last wholly erased
+/// (`erased`), and not so long ago that it was purged (`expired`). Nothing tells without
+/// the date of the activation.
+pub fn replay_admitted(
+    started: SystemTime,
+    activated: Option<SystemTime>,
+    erased: Option<SystemTime>,
+    expired: SystemTime,
+) -> bool {
+    activated.is_some_and(|activated| started > activated)
+        && erased.is_none_or(|erased| started > erased)
+        && started > expired
 }
 
 /// Whether `rules` let a command be recorded: run here or on a listed host, outside the

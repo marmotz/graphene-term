@@ -444,9 +444,19 @@ Ne sont pas enregistrés :
 - les commandes d'un hôte distant, dans une [session SSH](#sessions-ssh), sauf s'il est listé
   (la commande `ssh` tapée sur votre machine est enregistrée) ;
 - les commandes que vous excluez, voir ci-dessous ;
-- les commandes terminées alors qu'aucune fenêtre n'était ouverte sur leur panneau ;
+- les commandes terminées alors qu'aucune fenêtre n'était ouverte, quand le shell ne donne pas
+  d'heure de lancement (Bash antérieur à 4.2) ;
 - les commandes d'un [panneau ou onglet privé](#panneaux-et-onglets-privés) ;
 - les commandes d'un shell sans [intégration](#intégration-shell).
+
+**Les commandes terminées alors qu'aucune fenêtre n'était ouverte** (une fenêtre laissée au
+[serveur multiplexeur](tabs-and-panes.md#fermeture-et-confirmation)) sont enregistrées à la
+reprise de la fenêtre, avec les mêmes exclusions, si elles ont été lancées après la dernière
+activation de l'historique et après le dernier **Tout effacer**, et dans la limite d'âge.
+Chaque commande est enregistrée une seule fois, quel que soit le nombre de reprises de sa
+fenêtre ; une commande effacée ne revient pas, et celles d'un panneau privé restent écartées.
+Seul ce que Graphene conserve encore de la sortie du panneau peut être enregistré, et rien
+quand il a perdu ce que la fenêtre avait retenu du panneau.
 
 **Les hôtes distants s'ajoutent un par un.** Sous **Hôtes SSH enregistrés**, ou dans `hosts`,
 écrivez chacun sous la forme `user@host`, exactement comme la

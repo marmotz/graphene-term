@@ -442,9 +442,19 @@ No se guardan:
 - los comandos de un host remoto, en una [sesión SSH](#sesiones-ssh), salvo que esté en la
   lista (el comando `ssh` escrito en su equipo sí se guarda);
 - los comandos que excluya, véase más abajo;
-- los comandos terminados cuando ninguna ventana estaba abierta en su panel;
+- los comandos terminados cuando ninguna ventana estaba abierta, si el shell no da la hora de
+  inicio (Bash anterior a 4.2);
 - los comandos de un [panel o una pestaña privados](#paneles-y-pestañas-privados);
 - los comandos de un shell sin [integración](#integración-con-el-shell).
+
+**Los comandos terminados cuando ninguna ventana estaba abierta** (una ventana que sigue en
+el [servidor multiplexor](tabs-and-panes.md#cierre-y-confirmación)) se guardan al recuperar
+la ventana, con las mismas exclusiones, si empezaron después de la última activación del
+historial y del último **Borrar todo**, y dentro del límite de antigüedad. Cada comando se
+guarda una sola vez, por muchas veces que se recupere su ventana; un comando borrado no
+vuelve, y los de un panel privado siguen fuera. Solo puede guardarse lo que Graphene aún
+conserva de la salida del panel, y nada si ha perdido lo que la ventana había guardado sobre
+el panel.
 
 **Los hosts remotos se añaden uno a uno.** En **Hosts SSH registrados**, o en `hosts`, escriba
 cada uno como `user@host`, exactamente como lo muestra la

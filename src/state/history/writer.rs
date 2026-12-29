@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::config::HistoryConfig;
 use crate::platform::keychain::Keychain;
@@ -474,6 +474,10 @@ impl Writer {
         let Some(store) = &self.store else {
             return;
         };
+        // Checked here, the pending blocks included: only the database knows since when.
+        if block.replayed && !self.new_to(store, &block) {
+            return;
+        }
         match store.insert(&block.into_record()) {
             Ok(true) => {
                 self.inserted += 1;
@@ -486,13 +490,38 @@ impl Writer {
         }
     }
 
+    /// Whether the replayed `block` is one `store` never had the chance to record. One
+    /// it has, erased or not, is then ignored by its fingerprint.
+    fn new_to(&self, store: &Store, block: &Finished) -> bool {
+        let Some(started) = block.shell_time else {
+            return false;
+        };
+        let marks = store
+            .activated_at()
+            .and_then(|activated| Ok((activated, store.erased_at()?)));
+        match marks {
+            Ok((activated, erased)) => {
+                let now = SystemTime::now();
+                let expired = now.checked_sub(self.max_age()).unwrap_or(UNIX_EPOCH);
+                policy::replay_admitted(started, activated, erased, expired)
+            }
+            Err(error) => {
+                log::warn!("cannot tell whether a replayed block is new: {error}");
+                false
+            }
+        }
+    }
+
+    fn max_age(&self) -> Duration {
+        Duration::from_secs(u64::from(self.config.max_age_days) * DAY)
+    }
+
     fn purge(&self) {
         let Some(store) = &self.store else {
             return;
         };
-        let max_age = Duration::from_secs(u64::from(self.config.max_age_days) * DAY);
         let max_size = u64::from(self.config.max_size_mb) * MIB;
-        if let Err(error) = store.purge(max_age, max_size, SystemTime::now()) {
+        if let Err(error) = store.purge(self.max_age(), max_size, SystemTime::now()) {
             log::warn!("cannot purge the history: {error}");
         }
     }

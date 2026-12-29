@@ -55,6 +55,9 @@ pub struct Record {
 pub struct Finished {
     /// Session token of the pane.
     pub token: String,
+    /// Its end was read again from the journal of the pane: recorded only when new, see
+    /// [`policy::replay_admitted`].
+    pub replayed: bool,
     /// The `time` signal of the shell, `None` when it cannot read its clock.
     pub shell_time: Option<SystemTime>,
     /// The `duration` signal of the shell.
@@ -73,7 +76,7 @@ pub struct Finished {
 impl Finished {
     /// The fingerprint of the command: the same when the journal of its pane is replayed.
     /// Only what the shell said goes in, but for the date of a shell which gives no time,
-    /// whose blocks are only recorded live.
+    /// whose blocks are only recorded live: a replayed one without a time is dropped.
     pub fn fingerprint(&self) -> Fingerprint {
         let mut hash = Sha256::new();
         // Each field with its length, so that no two commands give the same bytes.

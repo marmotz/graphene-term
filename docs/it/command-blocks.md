@@ -443,9 +443,19 @@ Non vengono registrati:
 - i comandi di un host remoto, in una [sessione SSH](#sessioni-ssh), a meno che sia
   elencato (il comando `ssh` digitato sul tuo computer viene registrato);
 - i comandi che escludi, vedi sotto;
-- i comandi terminati mentre nessuna finestra era aperta sul loro riquadro;
+- i comandi terminati mentre nessuna finestra era aperta, quando la shell non fornisce l'ora di
+  avvio (Bash precedente alla 4.2);
 - i comandi di un [riquadro o di una scheda privati](#riquadri-e-schede-privati);
 - i comandi di una shell senza [integrazione](#integrazione-con-la-shell).
+
+**I comandi terminati mentre nessuna finestra era aperta** (una finestra lasciata al
+[server multiplexer](tabs-and-panes.md#chiusura-e-conferma)) vengono registrati quando la
+finestra viene ripresa, con le stesse esclusioni, se sono stati avviati dopo l'ultima
+attivazione della cronologia e dopo l'ultimo **Cancella tutto**, ed entro il limite di età.
+Ogni comando viene registrato una sola volta, per quante volte si riprenda la sua finestra;
+uno cancellato non ritorna, e quelli di un riquadro privato restano esclusi. Si può
+registrare solo ciò che Graphene conserva ancora dell'output del riquadro, e nulla se ha
+perso ciò che la finestra aveva salvato sul riquadro.
 
 **Gli host remoti si aggiungono uno alla volta.** In **Host SSH registrati**, o in `hosts`,
 scrivi ciascuno come `user@host`, esattamente come lo mostra la

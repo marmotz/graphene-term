@@ -473,8 +473,15 @@ fn descriptors_are_closed_on_exec_from_the_first_one_given() {
 use alacritty_terminal::term::Config;
 use alacritty_terminal::term::test::TermSize;
 
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use crate::config::HistoryConfig;
 use crate::mux::journal::Journal;
+use crate::platform::keychain::fake::FakeKeychain;
 use crate::renderer::graphics::ImageStore;
+use crate::state::history::key;
+use crate::state::history::store::{Filter, Store};
+use crate::state::history::writer::History;
 use crate::terminal::tmux::command::CapturePart;
 use crate::terminal::tmux::{Gateway, GatewayHandle, Notification, PaneSink, TmuxEvent};
 use crate::timeline::PaneNotice;
@@ -1536,4 +1543,63 @@ fn only_titles_and_cursor_blinking_survive_a_replay() {
 fn exit_codes_become_exit_statuses() {
     assert_eq!(ExitStatus::from_raw(3 << 8).code(), Some(3));
     assert!(ExitStatus::from_raw(0).success());
+}
+
+/// Replays `stream` into a fresh pane recording its blocks in `history`, as a window
+/// which takes the pane back does.
+fn replay_recorded(history: &History, stream: &str) {
+    let (mut output, _events) = pane(100);
+    {
+        let mut timeline = lock(&output.timeline);
+        timeline.set_token(TOKEN);
+        timeline.set_history(history.sink());
+    }
+    output.replay(0, false, stream.as_bytes());
+}
+
+#[test]
+fn replaying_a_journal_twice_records_each_command_once() {
+    let dir = std::env::temp_dir().join(format!("graphene-replay-{}", std::process::id()));
+    let keychain = FakeKeychain::default();
+    let config = HistoryConfig {
+        enabled: true,
+        ..HistoryConfig::default()
+    };
+    let history = History::start(keychain.clone(), dir.clone(), &config, |_| {});
+    history.flush(Duration::from_secs(30));
+    // Run while no window was attached, after the history was turned on.
+    let later = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
+        + 60;
+    let stream: String = ["ls", "pwd"]
+        .into_iter()
+        .map(|command| {
+            format!(
+                "{}{}$ {command}\r\n{}out\r\n{}",
+                signal("prompt"),
+                signal(&format!("time;{later}")),
+                start(command),
+                end(0)
+            )
+        })
+        .collect();
+
+    replay_recorded(&history, &stream);
+    replay_recorded(&history, &stream);
+    history.flush(Duration::from_secs(30));
+
+    let key = key::load_or_create(&keychain, &dir).unwrap();
+    let store = Store::open(&dir, &key).unwrap();
+    let mut commands: Vec<String> = store
+        .list(&Filter::default(), 0, 100)
+        .unwrap()
+        .into_iter()
+        .map(|block| block.command)
+        .collect();
+    drop(store);
+    std::fs::remove_dir_all(&dir).unwrap();
+    commands.sort();
+    assert_eq!(commands, ["ls", "pwd"]);
 }

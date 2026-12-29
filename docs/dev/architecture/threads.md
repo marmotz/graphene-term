@@ -266,7 +266,8 @@ Renderer::render(pane frames, interface rects)
 - The `history` thread (`state::history::writer`), one per window process, is the only one
   to call the keychain and the database of the block history. It gets the finished blocks
   from the timelines through a `Sink` (a channel, silent while the history is off), drops
-  those of unlisted hosts and excluded commands or directories, turns
+  those of unlisted hosts and excluded commands or directories and the replayed ones which
+  are not new, turns
   the others into records, their secrets masked, inserts and purges them. It shares a `Status` with the settings tab
   and sends `UserEvent::History` when it changes, or when the history can be turned on.
   While the keychain is locked it keeps at most 100 blocks, and reads the key again once

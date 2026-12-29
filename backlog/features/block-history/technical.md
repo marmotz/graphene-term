@@ -87,6 +87,9 @@ L'insertion ignore une empreinte déjà présente.
 - Un bloc rejoué n'est enregistré que s'il porte une heure du shell postérieure à
   l'activation et au dernier effacement total. Sans heure (bash < 4.2), les commandes
   terminées sans fenêtre sont perdues.
+- Ni sans jeton de session (mise en page perdue : l'état privé est inconnu), ni plus vieux
+  que la limite d'âge (un bloc purgé ne revient pas). Le filtre par date est appliqué par le
+  thread d'écriture, qui seul connaît les dates de la base.
 - Un bloc effacé garde une ligne `deleted` avec sa seule empreinte, pour ne pas réapparaître
   à la réouverture.
 

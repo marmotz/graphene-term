@@ -13,9 +13,10 @@ use crate::config;
 use crate::mux::layout::{Layout, PaneLayout};
 use crate::mux::protocol::{DetachedWindow, ServerPaneId, WindowId as ServerWindowId};
 use crate::perf;
+use crate::state::history::writer::History;
 use crate::state::window_state::WindowState;
 use crate::terminal::layout::GridLayout;
-use crate::terminal::pane::Pane;
+use crate::terminal::pane::{self, Pane};
 use crate::terminal::{EventProxy, Host, PaneId, Terminal, UserEvent};
 use crate::workspace::Workspace;
 
@@ -146,6 +147,7 @@ impl App {
             attaching,
             layout,
             &self.config.term_config(),
+            &self.history,
         );
         perf::mark("detached window rebuilt");
         workspace
@@ -163,6 +165,7 @@ pub(super) fn append_attached(
     attaching: &Attaching,
     layout: GridLayout,
     config: &TermConfig,
+    history: &History,
 ) -> bool {
     let mut rank = 0;
     workspace.append(
@@ -178,10 +181,13 @@ pub(super) fn append_attached(
                 config.clone(),
                 saved?,
             );
+            // Before the output is replayed, for the commands finished meanwhile.
+            pane::lock(&terminal.timeline).set_history(history.sink());
             let mut pane = Pane::new(id, terminal, layout, restored.font_offset);
             pane.profile = restored.profile;
             pane.tmux_font_offset = saved?.tmux_font_offset;
             pane.set_private(crate::timeline::private::is_on(&saved?.private));
+            pane.records_history.set(true);
             Some(pane)
         },
     )

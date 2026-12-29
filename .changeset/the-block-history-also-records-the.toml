@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#block-history"
+
+en = """
+The block history also records the commands finished while no window was open, when their window is taken back.
+"""

@@ -447,9 +447,20 @@ Nicht aufgezeichnet werden:
 - die Befehle eines entfernten Hosts in einer [SSH-Sitzung](#ssh-sitzungen), sofern er nicht
   aufgeführt ist (der auf Ihrem Rechner getippte Befehl `ssh` wird aufgezeichnet);
 - die Befehle, die Sie ausschließen, siehe unten;
-- Befehle, die endeten, während kein Fenster auf ihrem Bereich offen war;
+- Befehle, die endeten, während kein Fenster offen war, wenn die Shell keine Startzeit liefert
+  (Bash älter als 4.2);
 - die Befehle eines [privaten Bereichs oder Tabs](#private-bereiche-und-tabs);
 - Befehle einer Shell ohne [Shell-Integration](#shell-integration).
+
+**Befehle, die endeten, während kein Fenster offen war** (ein Fenster, das im
+[Multiplexer-Server](tabs-and-panes.md#schließen-und-bestätigung) weiterläuft), werden beim
+Zurückholen des Fensters aufgezeichnet, mit denselben Ausschlüssen, wenn sie nach dem
+letzten Einschalten des Verlaufs und nach dem letzten **Alles löschen** gestartet wurden und
+innerhalb der Altersgrenze liegen. Jeder Befehl wird nur einmal aufgezeichnet, wie oft sein
+Fenster auch zurückgeholt wird; ein gelöschter Befehl kommt nicht wieder, und die eines
+privaten Bereichs bleiben außen vor. Aufgezeichnet werden kann nur, was Graphene von der
+Ausgabe des Bereichs noch behält, und nichts, wenn verloren ging, was sich das Fenster zu
+dem Bereich gemerkt hatte.
 
 **Entfernte Hosts werden einzeln hinzugefügt.** Schreiben Sie unter **Aufgezeichnete
 SSH-Hosts** oder in `hosts` jeden als `user@host`, genau so, wie die

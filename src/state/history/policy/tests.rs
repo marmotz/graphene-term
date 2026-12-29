@@ -1,4 +1,5 @@
 use std::path::Path;
+use std::time::{Duration, UNIX_EPOCH};
 
 use super::*;
 
@@ -7,6 +8,8 @@ fn candidate(command: &str) -> Candidate<'_> {
         status: Status::Success,
         command,
         replayed: false,
+        timed: false,
+        known_pane: false,
     }
 }
 
@@ -39,12 +42,39 @@ fn a_block_without_a_command_line_is_not_recorded() {
 }
 
 #[test]
-fn a_replayed_block_is_not_recorded() {
-    let replayed = Candidate {
-        replayed: true,
-        ..candidate("ls")
+fn a_replayed_block_needs_its_shell_time_and_a_known_pane() {
+    for (timed, known_pane, expected) in [
+        (true, true, true),
+        (false, true, false),
+        (true, false, false),
+        (false, false, false),
+    ] {
+        let replayed = Candidate {
+            replayed: true,
+            timed,
+            known_pane,
+            ..candidate("ls")
+        };
+        assert_eq!(recordable(&replayed), expected, "{timed} {known_pane}");
+    }
+}
+
+#[test]
+fn a_replayed_block_is_new_only_after_the_activation_the_erasure_and_the_age_limit() {
+    let at = |seconds| UNIX_EPOCH + Duration::from_secs(seconds);
+    let admitted = |started, activated: Option<u64>, erased: Option<u64>| {
+        replay_admitted(at(started), activated.map(at), erased.map(at), at(10))
     };
-    assert!(!recordable(&replayed));
+
+    assert!(admitted(100, Some(50), None));
+    assert!(admitted(100, Some(50), Some(99)));
+    assert!(!admitted(50, Some(50), None));
+    assert!(!admitted(40, Some(50), None));
+    assert!(!admitted(100, Some(50), Some(100)));
+    assert!(!admitted(100, Some(50), Some(200)));
+    assert!(!admitted(100, None, None));
+    // Old enough to have been purged.
+    assert!(!admitted(10, Some(5), None));
 }
 
 fn rules(hosts: &[&str], commands: &[&str], directories: &[&str]) -> HistoryConfig {
