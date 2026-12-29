@@ -292,6 +292,9 @@ El [historial de los bloques terminados](command-blocks.md#historial-de-bloques)
 | `enabled` | `false` | Guarda los comandos terminados y su salida en una base de datos cifrada, con su clave en el llavero del sistema. |
 | `max_size_mb` | `500` | Tamaño en MiB a partir del cual se eliminan los bloques más antiguos, al menos 1. |
 | `max_age_days` | `90` | Antigüedad en días a partir de la cual se elimina un bloque, al menos 1. |
+| `hosts` | `[]` | Hosts remotos cuyos bloques también se guardan, cada uno como `user@host`. |
+| `exclude_commands` | `[]` | Líneas de comandos que no se guardan, donde `*` sustituye cualquier texto. |
+| `exclude_directories` | `[]` | Carpetas cuyos comandos, incluidas las subcarpetas, no se guardan: rutas completas, o que empiecen por `~`. |
 
 ### `[cursor]`
 

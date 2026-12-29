@@ -331,6 +331,9 @@ settings-group = { $group ->
     [display] Affichage
     [hosts] Hôtes
     [history-state] État
+    [history-hosts] Hôtes SSH enregistrés
+    [history-commands] Commandes exclues
+    [history-directories] Dossiers exclus
     [open-rules] Règles d’ouverture
     [hint-patterns] Motifs personnalisés
    *[behavior] Comportement
@@ -1063,7 +1066,7 @@ ssh-hosts-empty = Aucune exception : tous les hôtes suivent le mode ci-dessus.
 ssh-hosts-hint = Exceptions au mode ci-dessus. utilisateur@hôte l'emporte sur hôte.
 history-state-off = Désactivé : rien n'est enregistré.
 history-state-starting = Ouverture de l'historique…
-history-state-active = Activé : les commandes locales terminées sont enregistrées.
+history-state-active = Activé : les commandes terminées sont enregistrées.
 history-state-paused = En pause : le trousseau est verrouillé. { $count ->
     [one] { $count } bloc attend
    *[other] { $count } blocs attendent
@@ -1079,6 +1082,18 @@ history-erase-ask = Tout effacer…
 history-erase-all = Tout effacer
 history-erase-confirm = Effacer tous les blocs enregistrés ? Cette action est irréversible.
 history-erase-cancel = Annuler
+history-hosts-hint = Les commandes locales sont enregistrées. Ajoutez un hôte distant pour enregistrer aussi les siennes, écrit comme dans ses blocs.
+history-hosts-empty = Aucun hôte : rien d'un shell distant n'est enregistré.
+history-host-add = Ajouter un hôte
+history-host-invalid = Non enregistré : écrivez-le sous la forme user@host.
+history-commands-hint = Lignes de commande à ne pas enregistrer. * remplace n'importe quel texte.
+history-commands-empty = Aucune commande exclue.
+history-command-add = Ajouter une commande
+history-directories-hint = Les commandes lancées dans ces dossiers, sous-dossiers compris, ne sont pas enregistrées. ~ est votre dossier personnel.
+history-directories-empty = Aucun dossier exclu.
+history-directory-add = Ajouter un dossier
+history-directory-invalid = Non enregistré : saisissez un chemin complet, ou commençant par ~/.
+history-entry-remove = Retirer cette entrée
 open-rules-hint = Commande qui ouvre un fichier selon son extension, la première règle qui correspond gagne. {"{file}"}, {"{line}"} et {"{column}"} sont remplacés.
 open-rules-empty = Aucune règle : Graphene choisit l’application.
 open-rule-extensions = Extensions

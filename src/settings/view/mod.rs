@@ -177,6 +177,7 @@ pub struct View {
     assistant: assistant::AssistantUi,
     /// Whether "Erase all" of the history section waits for its confirmation.
     confirm_erase: bool,
+    history_lists: history::lists::HistoryListsUi,
     /// The host exception being added in the SSH section.
     new_host: ssh::NewHost,
     /// What is selected and pending in the profiles section.
@@ -908,6 +909,7 @@ impl View {
         }
         if self.section == SettingsSection::History {
             self.history_state(ui, lang, model, &mut edits.history_ops);
+            self.history_lists(ui, lang, model, changes);
         }
         if self.section == SettingsSection::Assistant {
             self.assistant_providers(ui, lang, model, &mut edits.assistant_ops);

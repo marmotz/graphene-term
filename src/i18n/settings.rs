@@ -238,6 +238,20 @@ messages! {
         HistoryEraseAll => "history-erase-all",
         HistoryEraseConfirm => "history-erase-confirm",
         HistoryEraseCancel => "history-erase-cancel",
+        HistoryHostsHint => "history-hosts-hint",
+        HistoryHostsEmpty => "history-hosts-empty",
+        HistoryHostAdd => "history-host-add",
+        /// A host entry which is not `user@host`.
+        HistoryHostInvalid => "history-host-invalid",
+        HistoryCommandsHint => "history-commands-hint",
+        HistoryCommandsEmpty => "history-commands-empty",
+        HistoryCommandAdd => "history-command-add",
+        HistoryDirectoriesHint => "history-directories-hint",
+        HistoryDirectoriesEmpty => "history-directories-empty",
+        HistoryDirectoryAdd => "history-directory-add",
+        /// A directory entry which is not a full path.
+        HistoryDirectoryInvalid => "history-directory-invalid",
+        HistoryEntryRemove => "history-entry-remove",
         OpenRulesHint => "open-rules-hint",
         OpenRulesEmpty => "open-rules-empty",
         OpenRuleExtensions => "open-rule-extensions",
@@ -555,6 +569,9 @@ pub enum SettingsGroup {
     Behavior,
     Hosts,
     HistoryState,
+    HistoryHosts,
+    HistoryCommands,
+    HistoryDirectories,
     OpenRules,
     HintPatterns,
     ProfileList,
@@ -567,7 +584,7 @@ pub enum SettingsGroup {
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 20] = [
+    pub const ALL: [SettingsGroup; 23] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
         SettingsGroup::Effects,
@@ -580,6 +597,9 @@ impl SettingsGroup {
         SettingsGroup::Behavior,
         SettingsGroup::Hosts,
         SettingsGroup::HistoryState,
+        SettingsGroup::HistoryHosts,
+        SettingsGroup::HistoryCommands,
+        SettingsGroup::HistoryDirectories,
         SettingsGroup::OpenRules,
         SettingsGroup::HintPatterns,
         SettingsGroup::ProfileList,
@@ -1366,6 +1386,9 @@ fn group_key(group: SettingsGroup) -> &'static str {
         SettingsGroup::Behavior => "behavior",
         SettingsGroup::Hosts => "hosts",
         SettingsGroup::HistoryState => "history-state",
+        SettingsGroup::HistoryHosts => "history-hosts",
+        SettingsGroup::HistoryCommands => "history-commands",
+        SettingsGroup::HistoryDirectories => "history-directories",
         SettingsGroup::OpenRules => "open-rules",
         SettingsGroup::HintPatterns => "hint-patterns",
         SettingsGroup::ProfileList => "profile-list",

@@ -440,10 +440,34 @@ riconosce viene registrato così com'è.
 Non vengono registrati:
 
 - le righe di comando vuote o abbandonate;
-- i comandi di un host remoto, in una [sessione SSH](#sessioni-ssh) (il comando `ssh`
-  digitato sul tuo computer sì);
+- i comandi di un host remoto, in una [sessione SSH](#sessioni-ssh), a meno che sia
+  elencato (il comando `ssh` digitato sul tuo computer viene registrato);
+- i comandi che escludi, vedi sotto;
 - i comandi terminati mentre nessuna finestra era aperta sul loro riquadro;
 - i comandi di una shell senza [integrazione](#integrazione-con-la-shell).
+
+**Gli host remoti si aggiungono uno alla volta.** In **Host SSH registrati**, o in `hosts`,
+scrivi ciascuno come `user@host`, esattamente come lo mostra la
+[riga di intestazione](#riga-di-intestazione) dei suoi blocchi (l'utente e l'host che `ssh`
+ricava dalla sua configurazione, non un alias). Hanno un host solo i blocchi eseguiti in una
+[sessione SSH](#sessioni-ssh) con l'integrazione.
+
+**Le esclusioni** tengono fuori alcuni comandi:
+
+- **Comandi esclusi** (`exclude_commands`): modelli confrontati con l'intera riga di comando,
+  dove `*` sta per qualsiasi testo. `vault *` esclude `vault kv get api` ma non
+  `sudo vault status`; `*--password*` esclude ogni riga che contiene `--password`.
+- **Cartelle escluse** (`exclude_directories`): i comandi eseguiti in queste cartelle o nelle
+  loro sottocartelle. Scrivi un percorso completo, o che inizia con `~/`; `~` è la tua
+  cartella personale su questo computer: per una cartella di un host remoto scrivi il
+  percorso completo.
+
+Senza l'integrazione (`command ssh host`, un host con un'altra shell, **Disattiva** nella
+finestra di dialogo), tutto ciò che una sessione `ssh` mostra resta in un unico blocco
+**locale**, quello del comando `ssh`, che viene registrato. Escludi `ssh *` per tenerlo fuori.
+
+Esclusioni e host valgono per i comandi terminati da quel momento: ciò che è già registrato
+resta.
 
 Il database è `history/history.db` nella cartella di stato di Graphene
 (`~/.local/state/graphene/`, o `$XDG_STATE_HOME/graphene/`), leggibile solo da te e cifrato.

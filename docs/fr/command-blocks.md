@@ -441,10 +441,34 @@ reconnaît pas est enregistré tel quel.
 Ne sont pas enregistrés :
 
 - les lignes de commande vides ou abandonnées ;
-- les commandes d'un hôte distant, dans une [session SSH](#sessions-ssh) (la commande `ssh`
-  tapée sur votre machine l'est) ;
+- les commandes d'un hôte distant, dans une [session SSH](#sessions-ssh), sauf s'il est listé
+  (la commande `ssh` tapée sur votre machine est enregistrée) ;
+- les commandes que vous excluez, voir ci-dessous ;
 - les commandes terminées alors qu'aucune fenêtre n'était ouverte sur leur panneau ;
 - les commandes d'un shell sans [intégration](#intégration-shell).
+
+**Les hôtes distants s'ajoutent un par un.** Sous **Hôtes SSH enregistrés**, ou dans `hosts`,
+écrivez chacun sous la forme `user@host`, exactement comme la
+[ligne d'en-tête](#ligne-den-tête) de ses blocs le montre (l'utilisateur et l'hôte que `ssh`
+tire de sa configuration, pas un alias). Seuls les blocs lancés dans une
+[session SSH](#sessions-ssh) avec l'intégration ont un hôte.
+
+**Les exclusions** écartent certaines commandes :
+
+- **Commandes exclues** (`exclude_commands`) : motifs comparés à toute la ligne de commande,
+  `*` remplaçant n'importe quel texte. `vault *` exclut `vault kv get api` mais pas
+  `sudo vault status` ; `*--password*` exclut toute ligne contenant `--password`.
+- **Dossiers exclus** (`exclude_directories`) : les commandes lancées dans ces dossiers ou
+  leurs sous-dossiers. Écrivez un chemin complet, ou commençant par `~/` ; `~` est votre
+  dossier personnel sur cet ordinateur : pour un dossier d'un hôte distant, écrivez le chemin
+  complet.
+
+Sans l'intégration (`command ssh host`, un hôte avec un autre shell, **Désactiver** dans la
+boîte de dialogue), tout ce qu'une session `ssh` affiche reste dans un seul bloc **local**,
+celui de la commande `ssh`, qui est enregistré. Excluez `ssh *` pour l'écarter.
+
+Les exclusions et les hôtes s'appliquent aux commandes terminées à partir de ce moment : ce
+qui est déjà enregistré reste.
 
 La base est `history/history.db` dans le dossier d'état de Graphene
 (`~/.local/state/graphene/`, ou `$XDG_STATE_HOME/graphene/`), lisible par vous seul et

@@ -331,6 +331,9 @@ settings-group = { $group ->
     [display] Anzeige
     [hosts] Hosts
     [history-state] Zustand
+    [history-hosts] Aufgezeichnete SSH-Hosts
+    [history-commands] Ausgeschlossene Befehle
+    [history-directories] Ausgeschlossene Ordner
     [open-rules] Öffnungsregeln
     [hint-patterns] Eigene Muster
    *[behavior] Verhalten
@@ -1063,7 +1066,7 @@ ssh-hosts-empty = Keine Ausnahme: Alle Hosts folgen dem Modus oben.
 ssh-hosts-hint = Ausnahmen vom Modus oben. benutzer@host hat Vorrang vor host.
 history-state-off = Aus: Es wird nichts aufgezeichnet.
 history-state-starting = Verlauf wird geöffnet…
-history-state-active = An: Beendete lokale Befehle werden aufgezeichnet.
+history-state-active = Ein: abgeschlossene Befehle werden aufgezeichnet.
 history-state-paused = Angehalten: Der Schlüsselbund ist gesperrt. { $count ->
     [one] { $count } Block wartet
    *[other] { $count } Blöcke warten
@@ -1079,6 +1082,18 @@ history-erase-ask = Alles löschen…
 history-erase-all = Alles löschen
 history-erase-confirm = Alle aufgezeichneten Blöcke löschen? Das lässt sich nicht rückgängig machen.
 history-erase-cancel = Abbrechen
+history-hosts-hint = Lokale Befehle werden aufgezeichnet. Füge einen entfernten Host hinzu, um auch seine aufzuzeichnen, so geschrieben, wie seine Blöcke ihn zeigen.
+history-hosts-empty = Kein Host: aus einer entfernten Shell wird nichts aufgezeichnet.
+history-host-add = Host hinzufügen
+history-host-invalid = Nicht gespeichert: schreibe ihn als user@host.
+history-commands-hint = Befehlszeilen, die nicht aufgezeichnet werden. * steht für beliebigen Text.
+history-commands-empty = Kein Befehl ist ausgeschlossen.
+history-command-add = Befehl hinzufügen
+history-directories-hint = In diesen Ordnern samt Unterordnern ausgeführte Befehle werden nicht aufgezeichnet. ~ ist dein persönlicher Ordner.
+history-directories-empty = Kein Ordner ist ausgeschlossen.
+history-directory-add = Ordner hinzufügen
+history-directory-invalid = Nicht gespeichert: gib einen vollständigen Pfad ein oder einen, der mit ~/ beginnt.
+history-entry-remove = Diesen Eintrag entfernen
 open-rules-hint = Befehl, der eine Datei nach ihrer Endung öffnet; die erste passende Regel gewinnt. {"{file}"}, {"{line}"} und {"{column}"} werden ersetzt.
 open-rules-empty = Keine Regel: Graphene wählt die Anwendung.
 open-rule-extensions = Endungen

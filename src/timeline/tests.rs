@@ -1098,15 +1098,26 @@ fn empty_and_cancelled_lines_are_not_handed_to_the_history() {
 }
 
 #[test]
-fn of_an_ssh_session_only_the_local_command_is_handed_to_the_history() {
+fn the_blocks_of_an_ssh_session_are_handed_to_the_history_with_their_host() {
     let (mut session, history) = recorded_session();
     session.feed(&format!("$ ssh me@box\r\n{}", start("ssh me@box")));
     session.feed(&enter(1, "me@box"));
     session.command("uptime", &[], 0);
 
-    let commands: Vec<String> = history.blocks().into_iter().map(|b| b.command).collect();
+    let blocks: Vec<(String, Option<String>)> = history
+        .blocks()
+        .into_iter()
+        .map(|b| (b.command, b.host))
+        .collect();
 
-    assert_eq!(commands, ["ssh me@box"]);
+    // The history thread keeps only the listed hosts.
+    assert_eq!(
+        blocks,
+        [
+            ("ssh me@box".to_owned(), None),
+            ("uptime".to_owned(), Some("me@box".to_owned())),
+        ]
+    );
 }
 
 #[test]

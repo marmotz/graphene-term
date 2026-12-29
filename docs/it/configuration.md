@@ -297,6 +297,9 @@ La [cronologia dei blocchi terminati](command-blocks.md#cronologia-dei-blocchi),
 | `enabled` | `false` | Registra i comandi terminati e il loro output in un database cifrato, con la chiave nel portachiavi del sistema. |
 | `max_size_mb` | `500` | Dimensione in MiB oltre la quale vengono rimossi i blocchi più vecchi, almeno 1. |
 | `max_age_days` | `90` | Età in giorni oltre la quale un blocco viene rimosso, almeno 1. |
+| `hosts` | `[]` | Host remoti di cui si registrano anche i blocchi, ciascuno come `user@host`. |
+| `exclude_commands` | `[]` | Righe di comando non registrate, dove `*` sta per qualsiasi testo. |
+| `exclude_directories` | `[]` | Cartelle i cui comandi, sottocartelle comprese, non vengono registrati: percorsi completi, o che iniziano con `~`. |
 
 ### `[cursor]`
 

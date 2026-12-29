@@ -62,6 +62,12 @@
 # max_size_mb = 500
 ## Age above which a block is removed from the history, in days.
 # max_age_days = 90
+## Remote hosts whose commands are recorded too, as "user@host"; only local commands are recorded otherwise.
+# hosts = []
+## Command lines which are not recorded, "*" standing for any text, e.g. "ssh *".
+# exclude_commands = []
+## Folders whose commands, and those of their subfolders, are not recorded, e.g. "~/private".
+# exclude_directories = []
 
 # [cursor]
 ## Cursor shape: "block", "beam" or "underline".

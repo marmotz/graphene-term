@@ -4,7 +4,7 @@
 
 use std::collections::VecDeque;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -15,6 +15,7 @@ use crate::config::HistoryConfig;
 use crate::platform::keychain::Keychain;
 use crate::state::history::Finished;
 use crate::state::history::key::{self, KeyError};
+use crate::state::history::policy;
 use crate::state::history::store::{self, Store, StoreError};
 
 /// Most blocks kept in memory while the keychain is locked; the oldest go first.
@@ -316,6 +317,8 @@ struct Writer {
     state: State,
     pending: VecDeque<Finished>,
     inserted: u32,
+    /// What a leading `~` of an excluded directory stands for.
+    home: Option<PathBuf>,
 }
 
 impl Writer {
@@ -330,6 +333,7 @@ impl Writer {
             state: State::Off,
             pending: VecDeque::new(),
             inserted: 0,
+            home: std::env::var_os("HOME").map(PathBuf::from),
         }
     }
 
@@ -366,6 +370,9 @@ impl Writer {
     fn configure(&mut self, config: HistoryConfig) {
         let previous = std::mem::replace(&mut self.config, config);
         let first = !std::mem::replace(&mut self.configured, true);
+        // Blocks waiting for the keychain follow the new exclusions too.
+        let (rules, home) = (&self.config, self.home.as_deref());
+        self.pending.retain(|block| admitted(rules, block, home));
         if self.config.enabled {
             if first || !previous.enabled {
                 // At startup, the history was not turned on: it already was.
@@ -443,7 +450,8 @@ impl Writer {
     }
 
     fn record(&mut self, block: Finished) {
-        if !self.config.enabled {
+        // On the block as the shell said it, before its secrets are masked.
+        if !self.config.enabled || !admitted(&self.config, &block, self.home.as_deref()) {
             return;
         }
         let replaced = self.store.as_ref().is_some_and(Store::replaced);
@@ -527,6 +535,16 @@ impl Writer {
             self.store = None;
         }
     }
+}
+
+fn admitted(rules: &HistoryConfig, block: &Finished, home: Option<&Path>) -> bool {
+    policy::admitted(
+        rules,
+        &block.command,
+        block.directory.as_deref(),
+        block.host.as_deref(),
+        home,
+    )
 }
 
 #[cfg(test)]

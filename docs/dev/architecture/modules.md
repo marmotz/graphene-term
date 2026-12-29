@@ -501,6 +501,7 @@ src/
         connection_test.rs  save, test and delete, and where the test stands
       ssh.rs           SSH section: the [ssh.hosts] exceptions, under the mode field
       history.rs       history section: where the block history stands, its size, "Erase all"
+      history/lists.rs its lists: recorded SSH hosts, excluded commands and folders
       naming.rs        naming row and remembered text field shared by the profiles and layouts
                        sections
       profiles.rs      profiles section: list of profiles, their fields, the ordered rules
@@ -526,7 +527,8 @@ src/
       mod.rs           history of the finished blocks: `Record`, `Fingerprint`, the block as
                        the timeline hands it over (`Finished`), its folder
                        `<state_dir>/history/`
-      policy.rs        which blocks are recorded (pure)
+      policy.rs        which blocks are recorded: by their status in the timeline, then by the
+                       listed hosts and the exclusions on the writer thread (pure)
       mask.rs          secrets of the command, header and output replaced before they are
                        written (`assistant::secrets::Masker`, one per block; pure)
       writer.rs        the `history` thread: state, activation, insertion, purge, erasure;

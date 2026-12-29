@@ -439,10 +439,34 @@ se guarda tal cual.
 No se guardan:
 
 - las líneas de comandos vacías o abandonadas;
-- los comandos de un host remoto, en una [sesión SSH](#sesiones-ssh) (el comando `ssh`
-  escrito en su equipo sí);
+- los comandos de un host remoto, en una [sesión SSH](#sesiones-ssh), salvo que esté en la
+  lista (el comando `ssh` escrito en su equipo sí se guarda);
+- los comandos que excluya, véase más abajo;
 - los comandos terminados cuando ninguna ventana estaba abierta en su panel;
 - los comandos de un shell sin [integración](#integración-con-el-shell).
+
+**Los hosts remotos se añaden uno a uno.** En **Hosts SSH registrados**, o en `hosts`, escriba
+cada uno como `user@host`, exactamente como lo muestra la
+[línea de cabecera](#línea-de-cabecera) de sus bloques (el usuario y el host que `ssh`
+obtiene de su configuración, no un alias). Solo tienen host los bloques ejecutados en una
+[sesión SSH](#sesiones-ssh) con la integración.
+
+**Las exclusiones** dejan fuera algunos comandos:
+
+- **Comandos excluidos** (`exclude_commands`): patrones comparados con toda la línea de
+  comandos, donde `*` sustituye cualquier texto. `vault *` excluye `vault kv get api` pero no
+  `sudo vault status`; `*--password*` excluye toda línea que contenga `--password`.
+- **Carpetas excluidas** (`exclude_directories`): los comandos ejecutados en estas carpetas o
+  sus subcarpetas. Escriba una ruta completa, o que empiece por `~/`; `~` es su carpeta
+  personal en este equipo, así que para una carpeta de un host remoto escriba la ruta
+  completa.
+
+Sin la integración (`command ssh host`, un host con otro shell, **Desactivar** en el cuadro
+de diálogo), todo lo que muestra una sesión `ssh` queda en un único bloque **local**, el del
+comando `ssh`, que se guarda. Excluya `ssh *` para dejarlo fuera.
+
+Las exclusiones y los hosts se aplican a los comandos terminados a partir de entonces: lo ya
+guardado permanece.
 
 La base de datos es `history/history.db` en la carpeta de estado de Graphene
 (`~/.local/state/graphene/`, o `$XDG_STATE_HOME/graphene/`), legible solo por usted y

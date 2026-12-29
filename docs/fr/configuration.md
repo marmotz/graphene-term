@@ -298,6 +298,9 @@ L'[historique des blocs terminés](command-blocks.md#historique-des-blocs), dés
 | `enabled` | `false` | Enregistre les commandes terminées et leur sortie dans une base chiffrée, dont la clé est dans le trousseau du système. |
 | `max_size_mb` | `500` | Taille en Mio au-delà de laquelle les blocs les plus anciens sont supprimés, au moins 1. |
 | `max_age_days` | `90` | Âge en jours au-delà duquel un bloc est supprimé, au moins 1. |
+| `hosts` | `[]` | Hôtes distants dont les blocs sont aussi enregistrés, chacun sous la forme `user@host`. |
+| `exclude_commands` | `[]` | Lignes de commande non enregistrées, `*` remplaçant n'importe quel texte. |
+| `exclude_directories` | `[]` | Dossiers dont les commandes, sous-dossiers compris, ne sont pas enregistrées : chemins complets, ou commençant par `~`. |
 
 ### `[cursor]`
 

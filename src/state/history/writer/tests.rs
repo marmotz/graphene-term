@@ -139,6 +139,71 @@ fn a_refused_activation_keeps_its_reason() {
 }
 
 #[test]
+fn excluded_commands_directories_and_unlisted_hosts_are_not_written() {
+    let temp = TempDir::new();
+    let mut writer = writer(&FakeKeychain::default(), &temp.history());
+    writer.home = Some(PathBuf::from("/home/me"));
+    configure(
+        &mut writer,
+        HistoryConfig {
+            hosts: vec!["me@box".to_owned()],
+            exclude_commands: vec!["ssh *".to_owned(), "*hunter2*".to_owned()],
+            exclude_directories: vec!["~/private".to_owned()],
+            ..on()
+        },
+    );
+    let blocks = [
+        block("ssh other"),
+        // The exclusions read the command before its secrets are masked.
+        block("login --password=hunter2"),
+        Finished {
+            directory: Some(PathBuf::from("/home/me/private/keys")),
+            ..block("ls keys")
+        },
+        Finished {
+            host: Some("me@other".to_owned()),
+            ..block("uptime")
+        },
+        Finished {
+            host: Some("me@box".to_owned()),
+            ..block("hostname")
+        },
+        block("ls"),
+    ];
+
+    for block in blocks {
+        writer.handle(Message::Record(Box::new(block)));
+    }
+
+    let mut written = commands(&writer);
+    written.sort();
+    assert_eq!(written, ["hostname", "ls"]);
+}
+
+#[test]
+fn blocks_waiting_for_the_keychain_follow_a_new_exclusion() {
+    let temp = TempDir::new();
+    let keychain = FakeKeychain::failing(KeychainError::Locked);
+    let mut writer = writer(&keychain, &temp.history());
+    configure(&mut writer, on());
+    record(&mut writer, "ssh box");
+    record(&mut writer, "ls");
+
+    configure(
+        &mut writer,
+        HistoryConfig {
+            exclude_commands: vec!["ssh *".to_owned()],
+            ..on()
+        },
+    );
+    assert_eq!(writer.status().waiting, 1);
+    keychain.set_error(None);
+    writer.handle(Message::Retry);
+
+    assert_eq!(commands(&writer), ["ls"]);
+}
+
+#[test]
 fn a_locked_keychain_keeps_the_last_hundred_blocks_until_it_is_unlocked() {
     let temp = TempDir::new();
     let keychain = FakeKeychain::default();

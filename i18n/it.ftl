@@ -331,6 +331,9 @@ settings-group = { $group ->
     [display] Visualizzazione
     [hosts] Host
     [history-state] Stato
+    [history-hosts] Host SSH registrati
+    [history-commands] Comandi esclusi
+    [history-directories] Cartelle escluse
     [open-rules] Regole di apertura
     [hint-patterns] Modelli personalizzati
    *[behavior] Comportamento
@@ -1063,7 +1066,7 @@ ssh-hosts-empty = Nessuna eccezione: tutti gli host seguono la modalità qui sop
 ssh-hosts-hint = Eccezioni alla modalità qui sopra. utente@host prevale su host.
 history-state-off = Disattivata: non viene registrato nulla.
 history-state-starting = Apertura della cronologia…
-history-state-active = Attiva: i comandi locali terminati vengono registrati.
+history-state-active = Attivo: i comandi terminati vengono registrati.
 history-state-paused = In pausa: il portachiavi è bloccato. { $count ->
     [one] { $count } blocco attende
    *[other] { $count } blocchi attendono
@@ -1079,6 +1082,18 @@ history-erase-ask = Cancella tutto…
 history-erase-all = Cancella tutto
 history-erase-confirm = Cancellare tutti i blocchi registrati? L'operazione non si può annullare.
 history-erase-cancel = Annulla
+history-hosts-hint = I comandi locali vengono registrati. Aggiungi un host remoto per registrare anche i suoi, scritto come lo mostrano i suoi blocchi.
+history-hosts-empty = Nessun host: non viene registrato nulla di una shell remota.
+history-host-add = Aggiungi un host
+history-host-invalid = Non salvato: scrivilo come user@host.
+history-commands-hint = Righe di comando da non registrare. * sta per qualsiasi testo.
+history-commands-empty = Nessun comando escluso.
+history-command-add = Aggiungi un comando
+history-directories-hint = I comandi eseguiti in queste cartelle, sottocartelle comprese, non vengono registrati. ~ è la tua cartella personale.
+history-directories-empty = Nessuna cartella esclusa.
+history-directory-add = Aggiungi una cartella
+history-directory-invalid = Non salvato: inserisci un percorso completo, o che inizia con ~/.
+history-entry-remove = Rimuovi questa voce
 open-rules-hint = Comando che apre un file in base all’estensione; vince la prima regola corrispondente. {"{file}"}, {"{line}"} e {"{column}"} vengono sostituiti.
 open-rules-empty = Nessuna regola: Graphene sceglie l’applicazione.
 open-rule-extensions = Estensioni

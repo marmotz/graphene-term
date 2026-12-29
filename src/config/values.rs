@@ -430,6 +430,13 @@ pub struct HistoryConfig {
     pub max_size_mb: u32,
     /// Age above which a block is removed, in days.
     pub max_age_days: u32,
+    /// Remote shells whose blocks are recorded, as `user@host`.
+    pub hosts: Vec<String>,
+    /// Command lines which are not recorded, `*` standing for any text.
+    pub exclude_commands: Vec<String>,
+    /// Directories whose commands, and those of their subfolders, are not recorded, as
+    /// written in the file (a leading `~` is the home directory).
+    pub exclude_directories: Vec<String>,
 }
 
 impl Default for HistoryConfig {
@@ -438,6 +445,9 @@ impl Default for HistoryConfig {
             enabled: false,
             max_size_mb: 500,
             max_age_days: 90,
+            hosts: Vec::new(),
+            exclude_commands: Vec::new(),
+            exclude_directories: Vec::new(),
         }
     }
 }

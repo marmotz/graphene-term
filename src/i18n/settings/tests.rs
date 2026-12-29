@@ -266,6 +266,18 @@ pub(in crate::i18n) fn all_messages() -> Vec<SettingsMsg> {
         SettingsMsg::HistoryEraseAll,
         SettingsMsg::HistoryEraseConfirm,
         SettingsMsg::HistoryEraseCancel,
+        SettingsMsg::HistoryHostsHint,
+        SettingsMsg::HistoryHostsEmpty,
+        SettingsMsg::HistoryHostAdd,
+        SettingsMsg::HistoryHostInvalid,
+        SettingsMsg::HistoryCommandsHint,
+        SettingsMsg::HistoryCommandsEmpty,
+        SettingsMsg::HistoryCommandAdd,
+        SettingsMsg::HistoryDirectoriesHint,
+        SettingsMsg::HistoryDirectoriesEmpty,
+        SettingsMsg::HistoryDirectoryAdd,
+        SettingsMsg::HistoryDirectoryInvalid,
+        SettingsMsg::HistoryEntryRemove,
     ];
     messages.extend(SettingsSection::ALL.map(SettingsMsg::Section));
     messages.extend(AiText::ALL.map(SettingsMsg::AiSettings));

@@ -444,10 +444,34 @@ erkennt, wird unverändert aufgezeichnet.
 Nicht aufgezeichnet werden:
 
 - leere und abgebrochene Befehlszeilen;
-- die Befehle eines entfernten Hosts in einer [SSH-Sitzung](#ssh-sitzungen) (der auf Ihrem
-  Rechner getippte Befehl `ssh` wird aufgezeichnet);
+- die Befehle eines entfernten Hosts in einer [SSH-Sitzung](#ssh-sitzungen), sofern er nicht
+  aufgeführt ist (der auf Ihrem Rechner getippte Befehl `ssh` wird aufgezeichnet);
+- die Befehle, die Sie ausschließen, siehe unten;
 - Befehle, die endeten, während kein Fenster auf ihrem Bereich offen war;
 - Befehle einer Shell ohne [Shell-Integration](#shell-integration).
+
+**Entfernte Hosts werden einzeln hinzugefügt.** Schreiben Sie unter **Aufgezeichnete
+SSH-Hosts** oder in `hosts` jeden als `user@host`, genau so, wie die
+[Kopfzeile](#kopfzeile) seiner Blöcke ihn zeigt (Benutzer und Host, die `ssh` aus seiner
+Konfiguration auflöst, kein Alias). Nur Blöcke einer [SSH-Sitzung](#ssh-sitzungen) mit
+Integration haben einen Host.
+
+**Ausschlüsse** halten bestimmte Befehle heraus:
+
+- **Ausgeschlossene Befehle** (`exclude_commands`): Muster, die mit der ganzen Befehlszeile
+  verglichen werden, `*` steht für beliebigen Text. `vault *` schließt `vault kv get api` aus,
+  aber nicht `sudo vault status`; `*--password*` schließt jede Zeile mit `--password` aus.
+- **Ausgeschlossene Ordner** (`exclude_directories`): die in diesen Ordnern oder ihren
+  Unterordnern ausgeführten Befehle. Schreiben Sie einen vollständigen Pfad oder einen, der
+  mit `~/` beginnt; `~` ist Ihr persönlicher Ordner auf diesem Rechner, schreiben Sie für
+  einen Ordner eines entfernten Hosts also den vollständigen Pfad.
+
+Ohne Integration (`command ssh host`, ein Host mit einer anderen Shell, **Deaktivieren** im
+Dialog) bleibt alles, was eine `ssh`-Sitzung ausgibt, in einem einzigen **lokalen** Block, dem
+des Befehls `ssh`, der aufgezeichnet wird. Schließen Sie `ssh *` aus, um ihn herauszuhalten.
+
+Ausschlüsse und Hosts gelten für die ab dann beendeten Befehle: Bereits Aufgezeichnetes
+bleibt erhalten.
 
 Die Datenbank ist `history/history.db` im Zustandsordner von Graphene
 (`~/.local/state/graphene/` oder `$XDG_STATE_HOME/graphene/`), nur für Sie lesbar und

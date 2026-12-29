@@ -1,5 +1,7 @@
-//! The state of the history section: whether blocks are recorded and why not, the size
-//! used, and "Erase all" with its confirmation.
+//! The boxes of the history section under its fields: whether blocks are recorded and why
+//! not, the size used and "Erase all" with its confirmation, then the lists of [`lists`].
+
+pub(super) mod lists;
 
 use egui::Ui;
 

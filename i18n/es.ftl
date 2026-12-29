@@ -331,6 +331,9 @@ settings-group = { $group ->
     [display] Visualización
     [hosts] Hosts
     [history-state] Estado
+    [history-hosts] Hosts SSH registrados
+    [history-commands] Comandos excluidos
+    [history-directories] Carpetas excluidas
     [open-rules] Reglas de apertura
     [hint-patterns] Patrones propios
    *[behavior] Comportamiento
@@ -1060,7 +1063,7 @@ ssh-hosts-empty = Ninguna excepción: todos los hosts siguen el modo de arriba.
 ssh-hosts-hint = Excepciones al modo de arriba. usuario@host prevalece sobre host.
 history-state-off = Desactivado: no se guarda nada.
 history-state-starting = Abriendo el historial…
-history-state-active = Activado: se guardan los comandos locales terminados.
+history-state-active = Activado: se registran los comandos terminados.
 history-state-paused = En pausa: el llavero está bloqueado. { $count ->
     [one] { $count } bloque espera
    *[other] { $count } bloques esperan
@@ -1076,6 +1079,18 @@ history-erase-ask = Borrar todo…
 history-erase-all = Borrar todo
 history-erase-confirm = ¿Borrar todos los bloques guardados? No se puede deshacer.
 history-erase-cancel = Cancelar
+history-hosts-hint = Se registran los comandos locales. Añade un host remoto para registrar también los suyos, escrito como aparece en sus bloques.
+history-hosts-empty = Ningún host: no se registra nada de un shell remoto.
+history-host-add = Añadir un host
+history-host-invalid = Sin guardar: escríbelo como user@host.
+history-commands-hint = Líneas de comando que no se registran. * sustituye cualquier texto.
+history-commands-empty = Ningún comando excluido.
+history-command-add = Añadir un comando
+history-directories-hint = Los comandos ejecutados en estas carpetas, incluidas sus subcarpetas, no se registran. ~ es tu carpeta personal.
+history-directories-empty = Ninguna carpeta excluida.
+history-directory-add = Añadir una carpeta
+history-directory-invalid = Sin guardar: escribe una ruta completa, o que empiece por ~/.
+history-entry-remove = Quitar esta entrada
 open-rules-hint = Comando que abre un archivo según su extensión; gana la primera regla que coincide. Se sustituyen {"{file}"}, {"{line}"} y {"{column}"}.
 open-rules-empty = Sin reglas: Graphene elige la aplicación.
 open-rule-extensions = Extensiones

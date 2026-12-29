@@ -341,6 +341,9 @@ settings-group = { $group ->
     [display] Display
     [hosts] Hosts
     [history-state] State
+    [history-hosts] Recorded SSH hosts
+    [history-commands] Excluded commands
+    [history-directories] Excluded folders
     [open-rules] Open rules
     [hint-patterns] Custom patterns
    *[behavior] Behavior
@@ -1126,7 +1129,7 @@ ssh-hosts-empty = No exception: every host follows the mode above.
 ssh-hosts-hint = Exceptions to the mode above. user@host wins over host.
 history-state-off = Off: nothing is recorded.
 history-state-starting = Opening the history…
-history-state-active = On: finished local commands are recorded.
+history-state-active = On: finished commands are recorded.
 history-state-paused = Paused: the keychain is locked. { $count ->
     [one] { $count } block waits
    *[other] { $count } blocks wait
@@ -1142,6 +1145,18 @@ history-erase-ask = Erase all…
 history-erase-all = Erase all
 history-erase-confirm = Erase every recorded block? This cannot be undone.
 history-erase-cancel = Cancel
+history-hosts-hint = Local commands are recorded. Add a remote host to record its commands too, written as its blocks show it.
+history-hosts-empty = No host: nothing from a remote shell is recorded.
+history-host-add = Add a host
+history-host-invalid = Not saved: write it as user@host.
+history-commands-hint = Command lines not to record. * stands for any text.
+history-commands-empty = No command is excluded.
+history-command-add = Add a command
+history-directories-hint = Commands run in these folders, subfolders included, are not recorded. ~ is your home folder.
+history-directories-empty = No folder is excluded.
+history-directory-add = Add a folder
+history-directory-invalid = Not saved: enter a full path, or one starting with ~/.
+history-entry-remove = Remove this entry
 open-rules-hint = Command opening a file by its extension, the first match wins. {"{file}"}, {"{line}"} and {"{column}"} are replaced.
 open-rules-empty = No rule: Graphene chooses the application.
 open-rule-extensions = Extensions

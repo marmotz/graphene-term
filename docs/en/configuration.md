@@ -280,6 +280,9 @@ The [history of the finished blocks](command-blocks.md#block-history), off by de
 | `enabled` | `false` | Records the finished commands and their output in an encrypted database, its key in the system keychain. |
 | `max_size_mb` | `500` | Size in MiB above which the oldest blocks are removed, at least 1. |
 | `max_age_days` | `90` | Age in days above which a block is removed, at least 1. |
+| `hosts` | `[]` | Remote hosts whose blocks are recorded too, each as `user@host`. |
+| `exclude_commands` | `[]` | Command lines which are not recorded, `*` standing for any text. |
+| `exclude_directories` | `[]` | Folders whose commands, subfolders included, are not recorded: full paths, or starting with `~`. |
 
 ### `[cursor]`
 

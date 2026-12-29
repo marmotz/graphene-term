@@ -428,10 +428,32 @@ recorded as it is.
 Not recorded:
 
 - empty and abandoned command lines;
-- the commands of a remote host, in an [SSH session](#ssh-sessions) (the `ssh` command
-  typed on your machine is);
+- the commands of a remote host, in an [SSH session](#ssh-sessions), unless it is listed
+  (the `ssh` command typed on your machine is recorded);
+- the commands you exclude, see below;
 - commands finished while no window was open on their pane;
 - commands of a shell without [shell integration](#shell-integration).
+
+**Remote hosts are added one by one.** Under **Recorded SSH hosts**, or in `hosts`, write
+each one as `user@host`, exactly as the [header line](#header-line) of its blocks shows it
+(the user and host `ssh` resolves from its configuration, not an alias). Only blocks run in
+an [SSH session](#ssh-sessions) with the integration have a host.
+
+**Exclusions** keep some commands out:
+
+- **Excluded commands** (`exclude_commands`): patterns matched against the whole command
+  line, `*` standing for any text. `vault *` excludes `vault kv get api` but not
+  `sudo vault status`; `*--password*` excludes every line holding `--password`.
+- **Excluded folders** (`exclude_directories`): the commands run in these folders or their
+  subfolders. Write a full path, or one starting with `~/`; `~` is your home folder on this
+  computer, so write the full path for a folder of a remote host.
+
+Without the integration (`command ssh host`, a host with another shell, **Disable** in the
+dialog), everything an `ssh` session prints stays in one **local** block, that of the `ssh`
+command, which is recorded. Exclude `ssh *` to keep it out.
+
+Exclusions and hosts apply to the commands finished from then on: what is already recorded
+stays.
 
 The database is `history/history.db` in the state folder of Graphene
 (`~/.local/state/graphene/`, or `$XDG_STATE_HOME/graphene/`), readable by you alone and

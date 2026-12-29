@@ -13,7 +13,7 @@ use toml::de::{DeTable, DeValue, ValueDeserializer};
 use super::error::{ConfigError, ConfigErrorKind, key_path};
 use super::options;
 use super::rules::Rule;
-use super::values::{EffectSource, HintPattern, OpenMode, OpenRule};
+use super::values::{EffectSource, HintPattern, HistoryConfig, OpenMode, OpenRule};
 use super::{Config, SshMode};
 use crate::i18n::{ConfigMsg, HintPatternError, OpenRuleError, ValueError};
 use crate::input::keybindings;
@@ -255,6 +255,9 @@ impl Reader<'_> {
                     )
                 },
             ),
+            ("history", "hosts" | "exclude_commands" | "exclude_directories") => {
+                self.read_history_list(value, name, &mut config.history, &previous.history);
+            }
             ("ssh", "hosts") => {
                 self.read_ssh_hosts(value, &mut config.ssh.hosts, &previous.ssh.hosts);
             }
@@ -619,6 +622,41 @@ impl Reader<'_> {
                 None
             }
         }
+    }
+
+    /// Reads the list `name` of `[history]`, the blank entries left out and the others
+    /// trimmed.
+    fn read_history_list(
+        &mut self,
+        value: &Spanned<DeValue<'_>>,
+        name: &str,
+        config: &mut HistoryConfig,
+        previous: &HistoryConfig,
+    ) {
+        let (target, previous) = match name {
+            "hosts" => (&mut config.hosts, &previous.hosts),
+            "exclude_commands" => (&mut config.exclude_commands, &previous.exclude_commands),
+            _ => (
+                &mut config.exclude_directories,
+                &previous.exclude_directories,
+            ),
+        };
+        self.set(
+            value,
+            &["history", name],
+            &format!("history.{name}"),
+            target,
+            previous,
+            |entries: Vec<String>| {
+                Checked::Valid(
+                    entries
+                        .iter()
+                        .map(|entry| entry.trim().to_owned())
+                        .filter(|entry| !entry.is_empty())
+                        .collect(),
+                )
+            },
+        );
     }
 
     /// Reads `[ssh.hosts]`: an unknown mode drops the entry, so the host takes

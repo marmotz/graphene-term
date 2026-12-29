@@ -573,6 +573,14 @@ width).
 The setting is only written once the key and the database are ready, so that a system
 without keychain leaves it off.
 
+The timeline leaves out what can never be recorded (empty, abandoned and replayed
+commands); the listed hosts and the exclusions are applied by the thread, which holds the
+`[history]` section, on the command and directory as the shell said them, before masking.
+So the blocks waiting for the keychain follow a change of the settings too. A remote host is
+matched exactly against the `user@host` announced by the `ssh` wrapper; there is no list of
+excluded hosts. A leading `~` of an excluded directory is the home of this computer: the
+timeline does not keep the home of a remote block.
+
 Secrets are masked with the `Masker` of the assistant, a new one per block, so that the
 numbers say nothing about other blocks. It reads the text of the command, header and
 output (a private key spans several lines), twice, so that a value recognised in one place

@@ -299,6 +299,9 @@ Der [Verlauf der beendeten Blöcke](command-blocks.md#blockverlauf), standardmä
 | `enabled` | `false` | Zeichnet die beendeten Befehle und ihre Ausgabe in einer verschlüsselten Datenbank auf, deren Schlüssel im Schlüsselbund des Systems liegt. |
 | `max_size_mb` | `500` | Größe in MiB, oberhalb der die ältesten Blöcke entfernt werden, mindestens 1. |
 | `max_age_days` | `90` | Alter in Tagen, oberhalb dessen ein Block entfernt wird, mindestens 1. |
+| `hosts` | `[]` | Entfernte Hosts, deren Blöcke ebenfalls aufgezeichnet werden, jeder als `user@host`. |
+| `exclude_commands` | `[]` | Befehlszeilen, die nicht aufgezeichnet werden, `*` steht für beliebigen Text. |
+| `exclude_directories` | `[]` | Ordner, deren Befehle samt Unterordnern nicht aufgezeichnet werden: vollständige Pfade oder mit `~` beginnend. |
 
 ### `[cursor]`
 

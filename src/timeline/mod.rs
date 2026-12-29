@@ -450,7 +450,6 @@ impl Timeline {
         let candidate = Candidate {
             status: block.status,
             command: &block.command,
-            host: block.host.as_deref(),
             replayed,
         };
         if history.enabled() && policy::recordable(&candidate) {

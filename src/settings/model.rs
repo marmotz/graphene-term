@@ -124,6 +124,37 @@ pub enum Input {
 /// Entry of an effect list opening the path field of a user shader; never written.
 pub const FILE_CHOICE: &str = "file";
 
+/// A list of the `[history]` section, edited row by row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HistoryList {
+    Hosts,
+    Commands,
+    Directories,
+}
+
+impl HistoryList {
+    /// In the order of the settings window.
+    pub const ALL: [Self; 3] = [Self::Hosts, Self::Commands, Self::Directories];
+
+    /// Its key in the section.
+    fn key(self) -> &'static str {
+        match self {
+            Self::Hosts => "hosts",
+            Self::Commands => "exclude_commands",
+            Self::Directories => "exclude_directories",
+        }
+    }
+
+    /// What it does, at the top of its box.
+    pub fn hint(self) -> SettingsMsg {
+        match self {
+            Self::Hosts => SettingsMsg::HistoryHostsHint,
+            Self::Commands => SettingsMsg::HistoryCommandsHint,
+            Self::Directories => SettingsMsg::HistoryDirectoriesHint,
+        }
+    }
+}
+
 /// A value written to the file.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
@@ -437,7 +468,12 @@ fn own_boxes(section: Section) -> &'static [SettingsGroup] {
         Section::Links => &[SettingsGroup::OpenRules],
         Section::Hints => &[SettingsGroup::HintPatterns],
         Section::Ssh => &[SettingsGroup::Hosts],
-        Section::History => &[SettingsGroup::HistoryState],
+        Section::History => &[
+            SettingsGroup::HistoryState,
+            SettingsGroup::HistoryHosts,
+            SettingsGroup::HistoryCommands,
+            SettingsGroup::HistoryDirectories,
+        ],
         Section::Assistant => &[SettingsGroup::Providers],
         Section::Profiles => &[SettingsGroup::ProfileList, SettingsGroup::Rules],
         Section::Layouts => &[SettingsGroup::LayoutList],
@@ -1227,6 +1263,9 @@ impl SettingsModel {
                 Msg::Settings(SettingsMsg::SshHostNew),
             ],
             Section::Assistant => self.assistant_texts(),
+            Section::History => HistoryList::ALL
+                .map(|list| Msg::Settings(list.hint()))
+                .to_vec(),
             Section::Links => {
                 let mut texts = vec![Msg::Settings(SettingsMsg::OpenRulesHint)];
                 texts.extend(columns(
@@ -1443,6 +1482,30 @@ impl SettingsModel {
     /// Removes the exception of `host`, which then follows `ssh.integration`.
     pub fn remove_ssh_host(&self, host: &str) -> Change {
         Change::Remove(owned(&["ssh", "hosts", host]))
+    }
+
+    /// The entries of a list of the `[history]` section, in the order of the file.
+    pub fn history_list(&self, list: HistoryList) -> &[String] {
+        let history = &self.config.history;
+        match list {
+            HistoryList::Hosts => &history.hosts,
+            HistoryList::Commands => &history.exclude_commands,
+            HistoryList::Directories => &history.exclude_directories,
+        }
+    }
+
+    /// The change writing `entries` as `list`, `None` when they are the current ones. An
+    /// empty list removes the key.
+    pub fn set_history_list(&self, list: HistoryList, entries: &[String]) -> Option<Change> {
+        if self.history_list(list) == entries {
+            return None;
+        }
+        let path = owned(&["history", list.key()]);
+        Some(if entries.is_empty() {
+            Change::Remove(path)
+        } else {
+            Change::Set(path, Value::List(entries.to_vec()))
+        })
     }
 
     /// The valid rules of `links.open`, in the order of the file.
