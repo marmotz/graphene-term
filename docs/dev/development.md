@@ -346,6 +346,17 @@ scripts/benchmark-terminals.py render results.json        # print the tables aga
 - Throughput and fps measure how fast a terminal accepts output, not what it draws.
 - PSS is read from `/proc/<pid>/smaps_rollup`, summed over the terminal and its
   descendants, the payload excluded.
+- Graphene runs the programs in its multiplexing server, detached from the window by a
+  double fork: the `--mux` process started from the measured binary after the launch is
+  added, with its descendants (payload excluded). The memory figures are that total. A
+  second table gives the window and server parts (each a median of its own, so they may
+  not add up exactly to the total), stored in the JSON as `memory_idle_window`,
+  `memory_idle_server`, `memory_load_window` and `memory_load_server`, next to the totals
+  `memory_idle` and `memory_load`. Results written before have no detail, and no second
+  table; their memory figures omit the server, so they do not compare with newer ones.
+- The script waits for the server to end between two launches. It stops with a message
+  when a dev server (`graphene-dev` runtime folder) already listens: close the windows of
+  `cargo run` first. An installed Graphene does not get in the way.
 - `shakespeare.txt` is downloaded once into `$XDG_CACHE_HOME/graphene-benchmark/` and
   checked against its SHA-256; a mismatch aborts.
 - Missing terminals are skipped and listed on stderr. GNOME Terminal is skipped while
@@ -356,7 +367,8 @@ scripts/benchmark-terminals.py render results.json        # print the tables aga
   it is the only place to fix when a terminal changes its options.
 - `tests/benchmark_script.rs` covers `render` (on `tests/fixtures/benchmark-results.json`),
   the `fire` and `throughput` payloads, the launch command of every terminal, the
-  Terminator configuration copy, and the release build that `run` starts.
+  Terminator configuration copy, the release build that `run` starts, the detection of the
+  multiplexing server and the sum of its memory.
 
 ## Manual check on X11
 

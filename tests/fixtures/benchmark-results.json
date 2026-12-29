@@ -73,6 +73,26 @@
           90.0,
           95.0,
           92.0
+        ],
+        "memory_idle_window": [
+          45.0,
+          46.0,
+          44.0
+        ],
+        "memory_idle_server": [
+          15.0,
+          15.0,
+          15.0
+        ],
+        "memory_load_window": [
+          59.0,
+          62.0,
+          60.0
+        ],
+        "memory_load_server": [
+          31.0,
+          33.0,
+          32.0
         ]
       },
       "grids": [

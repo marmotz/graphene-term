@@ -185,11 +185,11 @@ _tâches créées — voir [technical.md](features/standard-shell-marks/technica
 
 ## Démarrage plus rapide et mémoire réduite ·  [overview](features/startup-and-memory/overview.md)
 
-_tâches créées, voir [technical.md](features/startup-and-memory/technical.md)_ — 0/4 tasks done
+_tâches créées, voir [technical.md](features/startup-and-memory/technical.md)_ — 1/4 tasks done
 
 | Done | Issue                                                       | Title                                                               | Blocked by |
 |------|-------------------------------------------------------------|---------------------------------------------------------------------|------------|
-| [ ]  | [#626](https://github.com/marmotz/graphene-term/issues/626) | fix(benchmark): count the multiplexing server in the memory figures | —          |
+| [x]  | [#626](https://github.com/marmotz/graphene-term/issues/626) | fix(benchmark): count the multiplexing server in the memory figures | —          |
 | [ ]  | [#628](https://github.com/marmotz/graphene-term/issues/628) | feat(benchmark): record the startup steps of Graphene               | #626       |
 | [ ]  | [#630](https://github.com/marmotz/graphene-term/issues/630) | feat(benchmark): compare two results and track them at each release | #626, #628 |
 | [ ]  | [#634](https://github.com/marmotz/graphene-term/issues/634) | perf: profile startup and memory and set the targets                | #626, #628 |

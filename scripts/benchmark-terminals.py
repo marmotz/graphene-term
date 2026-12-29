@@ -14,6 +14,9 @@ test: it writes its measurement to `--result` and exits, which closes the termin
 
 Every terminal is opened with the same grid (`--columns` x `--lines`), so that each one
 draws as many cells; the grid each payload saw is recorded and a mismatch reported.
+
+The programs of Graphene run in its multiplexing server, a process detached from the
+window: its memory is added to the window's, and both parts are recorded.
 """
 
 import argparse
@@ -25,6 +28,7 @@ import platform
 import random
 import re
 import shutil
+import socket
 import statistics
 import struct
 import subprocess
@@ -34,6 +38,7 @@ import termios
 import time
 import urllib.request
 from pathlib import Path
+from typing import NamedTuple, Optional
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -79,12 +84,14 @@ def terminator_config(workdir):
 # `setup`, when given, writes files into a temporary directory and returns more
 # placeholders. Each one was checked against the terminal's `--help` or manual. `server`
 # names the process that holds the windows when the launcher only forwards the request.
+# `mux` marks Graphene, whose programs run in a detached `--mux` server.
 TERMINALS = [
     {
         "name": "Graphene",
         "binary": "graphene",
         "version": ["--version"],
         "prefix": ["--columns", "{columns}", "--lines", "{lines}", "-e"],
+        "mux": True,
     },
     {
         "name": "Alacritty",
@@ -144,6 +151,14 @@ METRICS = [
     ("memory_load", "Memory under load (MiB)", "{:.1f}", False),
 ]
 
+# (key, header) of the parts of the memory figures, for a terminal with a server.
+MEMORY_DETAIL = [
+    ("memory_idle_window", "Idle: window (MiB)"),
+    ("memory_idle_server", "Idle: server (MiB)"),
+    ("memory_load_window", "Under load: window (MiB)"),
+    ("memory_load_server", "Under load: server (MiB)"),
+]
+
 
 # --- Rendering ------------------------------------------------------------------------
 
@@ -193,6 +208,7 @@ def render(results):
                 text = f"**{text}**"
             cells.append(text)
         lines.append("| " + " | ".join(cells) + " |")
+    lines += memory_detail(terminals)
 
     machine = results.get("machine", {})
     runs = results.get("runs")
@@ -220,6 +236,30 @@ def render(results):
         "- Versions: " + ", ".join(t.get("version", t["name"]) for t in terminals)
     )
     return "\n".join(lines) + "\n"
+
+
+def memory_detail(terminals):
+    """The table splitting the memory of the terminals with a server, empty when the
+    results hold no such detail."""
+    rows = []
+    for terminal in terminals:
+        runs = terminal.get("runs", {})
+        values = [median(runs.get(key, [])) for key, _ in MEMORY_DETAIL]
+        if all(value is None for value in values):
+            continue
+        cells = [terminal["name"]]
+        cells += ["n/a" if value is None else f"{value:.1f}" for value in values]
+        rows.append("| " + " | ".join(cells) + " |")
+    if not rows:
+        return []
+    return [
+        "",
+        "Memory detail:",
+        "",
+        "| Terminal | " + " | ".join(header for _, header in MEMORY_DETAIL) + " |",
+        "|---" * (len(MEMORY_DETAIL) + 1) + "|",
+        *rows,
+    ]
 
 
 # --- Payloads (run inside the terminal under test) -------------------------------------
@@ -357,6 +397,48 @@ def find_server(name, exclude=()):
     return None
 
 
+def mux_servers(binary, exclude=()):
+    """The multiplexing servers, `<binary> --mux`, running from `binary`."""
+    executable = os.path.realpath(binary)
+    servers = []
+    for pid in processes():
+        if pid in exclude:
+            continue
+        try:
+            argv = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
+            if len(argv) > 1 and argv[1] == b"--mux" and os.readlink(f"/proc/{pid}/exe") == executable:
+                servers.append(pid)
+        except OSError:
+            continue
+    return servers
+
+
+def dev_server_socket():
+    """Socket of the server of a dev build, which is what the script builds. Mirrors
+    `runtime_dir` in `src/config/paths.rs`."""
+    runtime = os.environ.get("XDG_RUNTIME_DIR", "")
+    if os.path.isabs(runtime):
+        return Path(runtime) / "graphene-dev" / "mux.sock"
+    tmp = os.environ.get("TMPDIR", "")
+    tmp = Path(tmp) if os.path.isabs(tmp) else Path("/tmp")
+    return tmp / f"graphene-dev-{os.getuid()}" / "mux.sock"
+
+
+def refuse_running_server():
+    """Stop when a dev server already listens: the window would use it, and its memory
+    would not be that of the benchmark."""
+    path = dev_server_socket()
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+        try:
+            client.connect(str(path))
+        except OSError:
+            return
+    sys.exit(
+        f"error: a Graphene dev server is already listening on {path}; "
+        "close the dev builds of Graphene (`cargo run`) and try again"
+    )
+
+
 def terminal_tree(root, table):
     """The root and its descendants, minus the payload and its children."""
     children = {}
@@ -385,6 +467,25 @@ def pss_mib(pids):
     return total_kib / 1024
 
 
+class Memory(NamedTuple):
+    """PSS of a terminal, in MiB. `server` is None without a separate server."""
+
+    window: float
+    server: Optional[float] = None
+
+    @property
+    def total(self):
+        return self.window + (self.server or 0.0)
+
+
+def sample_memory(window, server, table):
+    """The memory of the process tree of `window`, and of `server` when it has one."""
+    return Memory(
+        pss_mib(terminal_tree(window, table)),
+        None if server is None or server not in table else pss_mib(terminal_tree(server, table)),
+    )
+
+
 # --- Running a terminal ----------------------------------------------------------------
 
 
@@ -394,6 +495,7 @@ class Terminal:
         self.binary = binary
         self.prefix = spec["prefix"]
         self.server = spec.get("server")
+        self.mux = spec.get("mux", False)
         self.pixels = spec.get("size") == "pixels"
         self.setup = spec.get("setup")
         self.size = {}
@@ -460,8 +562,12 @@ class Terminal:
     def launch(self, command, sample_at=None):
         """Run `command` inside the terminal and sample the terminal's memory.
 
-        Returns (elapsed seconds or None on timeout, peak PSS, PSS at `sample_at`).
+        Returns (elapsed seconds or None on timeout, `Memory` at the peak, `Memory` at
+        `sample_at`). With `mux`, the server the launch started is counted, and waited
+        for before returning, so that the next launch starts its own.
         """
+        if self.mux:
+            refuse_running_server()
         existing = set(processes())
         start = time.monotonic()
         proc = subprocess.Popen(
@@ -471,7 +577,8 @@ class Terminal:
             stderr=subprocess.DEVNULL,
         )
         root = None if self.server else proc.pid
-        peak, at_sample = 0.0, None
+        server = None
+        peak, at_sample = None, None
         timed_out = False
         while proc.poll() is None:
             now = time.monotonic() - start
@@ -482,16 +589,23 @@ class Terminal:
                 break
             if root is None:
                 root = find_server(self.server, existing)
+            if self.mux and server is None:
+                server = next(iter(mux_servers(self.binary, existing)), None)
             if root is not None:
-                memory = pss_mib(terminal_tree(root, processes()))
-                peak = max(peak, memory)
+                memory = sample_memory(root, server, processes())
+                if memory.total and (peak is None or memory.total > peak.total):
+                    peak = memory
                 if sample_at is not None and at_sample is None and now >= sample_at:
                     at_sample = memory
             time.sleep(SAMPLE_INTERVAL)
         elapsed = time.monotonic() - start
         if self.server and root is not None:
             wait_exit(root)
-        return (None if timed_out else elapsed), peak or None, at_sample
+        if self.mux:
+            # A short launch may end before a sample saw its server.
+            for pid in mux_servers(self.binary, existing):
+                wait_exit(pid)
+        return (None if timed_out else elapsed), peak, at_sample
 
 
 def wait_exit(pid, timeout=30.0):
@@ -527,7 +641,17 @@ def measure(terminal, shakespeare, runs, grid):
     """Run every benchmark `runs` times. Returns the values of each metric and the grids
     the payloads ran in."""
     data = {key: [] for key, *_ in METRICS}
+    if terminal.mux:
+        data.update({key: [] for key, _ in MEMORY_DETAIL})
     grids = []
+
+    def record(key, memory):
+        data[key].append(None if memory is None else memory.total)
+        if terminal.mux:
+            if memory is not None and memory.server is None:
+                print(f"  warning: no multiplexing server found for {key}", file=sys.stderr)
+            data[f"{key}_window"].append(None if memory is None else memory.window)
+            data[f"{key}_server"].append(None if memory is None else memory.server)
 
     def payload(kind, *extra, sample_at=None):
         Path(result).unlink(missing_ok=True)
@@ -563,7 +687,7 @@ def measure(terminal, shakespeare, runs, grid):
 
             value, peak, _ = payload("throughput", "--file", str(shakespeare))
             data["throughput"].append(value)
-            data["memory_load"].append(peak if value is not None else None)
+            record("memory_load", peak if value is not None else None)
 
             value, _, _ = payload("fire", "--duration", str(FIRE_DURATION))
             data["fps"].append(value)
@@ -571,7 +695,7 @@ def measure(terminal, shakespeare, runs, grid):
             _, _, idle = payload(
                 "idle", "--duration", str(IDLE_DURATION), sample_at=IDLE_SAMPLE_AT
             )
-            data["memory_idle"].append(idle)
+            record("memory_idle", idle)
     return data, unique(grids)
 
 
@@ -664,6 +788,8 @@ def command_run(args):
     for spec in TERMINALS:
         if wanted is not None and spec["name"].lower() not in wanted:
             continue
+        if spec.get("mux"):
+            refuse_running_server()
         binary = graphene_binary() if spec["name"] == "Graphene" else shutil.which(spec["binary"])
         if binary is None:
             skipped.append(f"{spec['name']} (not installed)")

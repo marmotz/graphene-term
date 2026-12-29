@@ -166,6 +166,143 @@ fn prints_the_machine_block() {
 }
 
 #[test]
+fn details_the_memory_of_the_window_and_the_server() {
+    if !python_available() {
+        return;
+    }
+    let table = render_fixture();
+    let detail: Vec<&str> = table
+        .lines()
+        .skip_while(|line| *line != "Memory detail:")
+        .skip(2)
+        .take_while(|line| !line.is_empty())
+        .collect();
+    assert_eq!(
+        detail,
+        [
+            "| Terminal | Idle: window (MiB) | Idle: server (MiB) \
+             | Under load: window (MiB) | Under load: server (MiB) |",
+            "|---|---|---|---|---|",
+            "| Graphene | 45.0 | 15.0 | 60.0 | 32.0 |",
+        ]
+    );
+}
+
+#[test]
+fn renders_older_results_without_the_memory_detail() {
+    if !python_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let old = sandbox.0.join("old.json");
+    fs::write(
+        &old,
+        r#"{"terminals": [{"name": "Graphene", "runs": {"memory_idle": [60.0]}}]}"#,
+    )
+    .unwrap();
+    let output = script(&["render", old.to_str().unwrap()]);
+    assert!(
+        output.status.success(),
+        "render failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let table = String::from_utf8(output.stdout).unwrap();
+    assert!(table.contains("| **60.0** |"), "{table}");
+    assert!(!table.contains("Memory detail"), "{table}");
+}
+
+#[test]
+fn adds_the_server_memory_without_the_payload() {
+    if !python_available() {
+        return;
+    }
+    // Window 10 with a child 11; server 20 with the payload 21 and a shell 22.
+    let out = python(
+        "table = {10: (1, 'w'), 11: (10, 'x'), 20: (1, 's'), 21: (20, 'p'), 22: (20, 'sh')}\n\
+         bt.is_payload = lambda pid: pid == 21\n\
+         bt.pss_mib = lambda pids: float(sum(pids))\n\
+         both = bt.sample_memory(10, 20, table)\n\
+         alone = bt.sample_memory(10, None, table)\n\
+         print(json.dumps([both.window, both.server, both.total, alone.server, alone.total]))",
+        &[],
+    );
+    assert_eq!(out.trim(), "[21.0, 42.0, 63.0, null, 21.0]");
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn finds_the_server_of_the_measured_binary_and_refuses_a_running_one() {
+    if !python_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    // The server leaves on its own when no window connects, and is killed before that.
+    let out = python(
+        &format!(
+            "import os, subprocess, time\n\
+             binary = {binary:?}\n\
+             bt.refuse_running_server()\n\
+             server = subprocess.Popen([binary, '--mux'], stdin=subprocess.DEVNULL)\n\
+             try:\n\
+             \x20   deadline = time.monotonic() + 5\n\
+             \x20   while not bt.dev_server_socket().exists() and time.monotonic() < deadline:\n\
+             \x20       time.sleep(0.05)\n\
+             \x20   found = [server.pid in bt.mux_servers(binary),\n\
+             \x20            server.pid in bt.mux_servers(binary, {{server.pid}}),\n\
+             \x20            server.pid in bt.mux_servers('/bin/sh')]\n\
+             \x20   try:\n\
+             \x20       bt.refuse_running_server()\n\
+             \x20       found.append('accepted')\n\
+             \x20   except SystemExit as error:\n\
+             \x20       found.append('already listening' in str(error))\n\
+             finally:\n\
+             \x20   server.kill()\n\
+             \x20   server.wait()\n\
+             print(json.dumps(found))",
+            binary = env!("CARGO_BIN_EXE_graphene")
+        ),
+        &[
+            ("XDG_RUNTIME_DIR", &sandbox.0),
+            ("XDG_CONFIG_HOME", &sandbox.0),
+            ("XDG_STATE_HOME", &sandbox.0),
+        ],
+    );
+    assert_eq!(out.trim(), "[true, false, false, true]");
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn a_launch_counts_its_server_and_waits_for_its_end() {
+    if !python_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let pid_file = sandbox.0.join("server.pid");
+    // The "window" leaves a detached "server" behind, which outlives it.
+    let out = python(
+        &format!(
+            "import os\n\
+             pid_file = {pid_file:?}\n\
+             def servers(binary, exclude=()):\n\
+             \x20   try:\n\
+             \x20       pid = int(open(pid_file).read())\n\
+             \x20   except (OSError, ValueError):\n\
+             \x20       return []\n\
+             \x20   return [pid] if os.path.exists(f'/proc/{{pid}}') else []\n\
+             bt.mux_servers = servers\n\
+             t = bt.Terminal({{'name': 'Fake', 'version': ['-c', ':'], 'prefix': ['-c'], 'mux': True}}, '/bin/sh')\n\
+             elapsed, peak, sampled = t.launch(\n\
+             \x20   [f'(sleep 2 & echo $! > {{pid_file}}); sleep 0.6'], sample_at=0.3)\n\
+             print(json.dumps([elapsed < 1.5, peak.server > 0, sampled.server > 0,\n\
+             \x20                 sampled.total > sampled.window, bool(servers(''))]))",
+            pid_file = pid_file.display().to_string()
+        ),
+        &[("XDG_RUNTIME_DIR", &sandbox.0)],
+    );
+    assert_eq!(out.trim(), "[true, true, true, true, false]");
+}
+
+#[test]
 fn every_terminal_is_launched_with_the_grid() {
     if !python_available() {
         return;
@@ -352,6 +489,8 @@ fn run_with_fake_cargo(sandbox: &Sandbox, exit_code: i32) -> (Output, String) {
         .arg(sandbox.0.join("results.json"))
         .env("PATH", path)
         .env("CARGO_TARGET_DIR", sandbox.0.join("target"))
+        // A dev server of the developer must not stop the run.
+        .env("XDG_RUNTIME_DIR", &sandbox.0)
         .stdin(Stdio::null())
         .output()
         .expect("run benchmark-terminals.py");
