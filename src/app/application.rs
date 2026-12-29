@@ -1518,7 +1518,7 @@ impl App {
                     self.update_checker.ignore(&tag);
                 }
             }
-            WindowEvent::RedrawRequested => session.redraw(),
+            WindowEvent::RedrawRequested => session.redraw(event_loop),
             WindowEvent::DroppedFile(path) => session.drop_file(&path),
             _ => {}
         }

@@ -217,6 +217,8 @@ directement à l'un d'eux. Elle propose aussi « Entrer dans le mode … » pour
   droite ») et ignore la casse et les accents, sauf si vous tapez une majuscule ou une
   lettre accentuée.
 - `Up` / `Down` pour choisir, `Entrée` pour lancer, `Échap` pour fermer.
+- La fenêtre derrière la palette, panneau d'aide compris, est assombrie ; un clic à cet
+  endroit ferme la palette.
 - Le texte saisi se corrige là où est la faute : déplacez le curseur, sélectionnez,
   copiez et collez avec les [touches d'un champ de texte](keybindings.md#champs-de-texte).
 - L'action sélectionnée affiche ce qu'elle fait sous son nom. `F1`, ou un clic sur `F1`

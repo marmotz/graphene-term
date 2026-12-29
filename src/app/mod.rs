@@ -201,7 +201,7 @@ enum Overlay {
 impl Overlay {
     /// Whether egui draws it, in a modal box over the window.
     fn in_egui(&self) -> bool {
-        matches!(self, Self::Name(_) | Self::Export(_))
+        matches!(self, Self::Palette { .. } | Self::Name(_) | Self::Export(_))
     }
 }
 

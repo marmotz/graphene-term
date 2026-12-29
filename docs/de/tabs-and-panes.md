@@ -225,6 +225,8 @@ dann Ihre [Snippets](snippets.md), dann die offenen Tabs und Bereiche, um zu ein
 - Tippen zum Filtern. Die Suche ist unscharf (`nrt` findet „Nach rechts teilen“) und
   ignoriert Groß- und Kleinschreibung, außer Sie tippen einen Großbuchstaben.
 - `Up` / `Down` zum Auswählen, `Enter` zum Ausführen, `Escape` zum Schließen.
+- Das Fenster hinter der Palette, das Hilfefeld eingeschlossen, wird abgedunkelt; ein
+  Klick dorthin schließt sie.
 - Der getippte Text wird dort korrigiert, wo der Fehler ist: Cursor bewegen, markieren,
   kopieren und einfügen mit den [Tasten eines Textfelds](keybindings.md#textfelder).
 - Die ausgewählte Aktion zeigt unter ihrem Namen, was sie tut. `F1`, oder ein Klick auf

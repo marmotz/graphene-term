@@ -206,6 +206,8 @@ the [layouts and profiles](profiles-and-layouts.md#shortcuts-palette-and-menu), 
 - Type to filter. The search is fuzzy (`spr` finds "Split right") and ignores case,
   unless you type an uppercase letter.
 - `Up` / `Down` to choose, `Enter` to run, `Escape` to close.
+- The window behind the palette, the help panel included, is dimmed; a click there closes
+  it.
 - The typed text is corrected where the mistake is: move the caret, select, copy and
   paste with the usual [keys of a text field](keybindings.md#text-fields).
 - The selected action shows what it does under its name. `F1`, or a click on `F1` at

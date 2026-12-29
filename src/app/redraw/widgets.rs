@@ -12,17 +12,21 @@ use crate::i18n::Lang;
 use crate::input::ime::Preedit;
 use crate::input::keybindings::Keybindings;
 use crate::renderer::Gpu;
+use crate::renderer::chrome::command_palette::Outcome;
 use crate::renderer::chrome::name_box::NameOutcome;
+use crate::renderer::egui_layer::command_palette::PaletteClick;
 use crate::renderer::egui_layer::{EguiLayer, rect_in_points};
 use crate::settings::{HelpRequest, SettingsTab};
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::terminal::pane::Pane;
+use crate::theme::palette::UiColors;
 use crate::workspace::Workspace;
+use winit::event_loop::ActiveEventLoop;
 
 use super::super::egui::egui_area;
 use super::super::{Overlay, Session};
-use super::overlay_view::{self, NameAsked, OverlayAsked};
+use super::overlay_view::{self, NameAsked, OverlayAsked, PaletteAsked};
 
 /// What the assistant panel shows, read from the session before the panes borrow it.
 pub(super) struct AssistantData {
@@ -58,6 +62,7 @@ pub(super) struct Widgets<'a> {
     pub(super) overlay: &'a mut Option<Overlay>,
     pub(super) keys: &'a Keybindings,
     pub(super) preedit: Option<&'a Preedit>,
+    pub(super) colors: &'a UiColors,
 }
 
 /// What the user asked in the egui panels during the frame.
@@ -144,7 +149,7 @@ impl Session {
     }
 
     /// Applies what the user asked in the egui panels, once the frame is drawn.
-    pub(super) fn apply_asked(&mut self, asked: Asked) {
+    pub(super) fn apply_asked(&mut self, asked: Asked, event_loop: &ActiveEventLoop) {
         self.open_links(asked.links);
         if let Some(name) = asked.capture {
             self.write_layout(&name);
@@ -178,6 +183,7 @@ impl Session {
                     self.window.request_redraw();
                 }
             }
+            Some(OverlayAsked::Palette(asked)) => self.palette_asked(asked, event_loop),
             None => {}
         }
         if let Some(field) = asked.settings.setting {
@@ -196,6 +202,35 @@ impl Session {
             || self.egui_overlay_open()
         {
             self.update_pointer();
+        }
+    }
+}
+
+impl Session {
+    /// Applies what the mouse asked of the command palette.
+    fn palette_asked(&mut self, asked: PaletteAsked, event_loop: &ActiveEventLoop) {
+        let Some(Overlay::Palette { palette, .. }) = &mut self.overlay else {
+            return;
+        };
+        let outcome = match asked {
+            PaletteAsked::Close => Some(Outcome::Close),
+            PaletteAsked::Click(PaletteClick::Row(index)) => palette.choose(index),
+            PaletteAsked::Click(PaletteClick::Help) => Some(palette.help()),
+            PaletteAsked::Click(PaletteClick::Caret(at)) => {
+                palette.edit(|query| {
+                    query.click(at);
+                    false
+                });
+                None
+            }
+            PaletteAsked::Scroll(rows) => {
+                palette.scroll_by(rows);
+                None
+            }
+        };
+        match outcome {
+            Some(outcome) => self.palette_outcome(outcome, event_loop),
+            None => self.window.request_redraw(),
         }
     }
 }
@@ -233,8 +268,12 @@ pub(super) fn show_widgets(
         overlay,
         keys,
         preedit,
+        colors,
     } = widgets;
-    layer.leave_ime_to_window(matches!(overlay, Some(Overlay::Name(_))));
+    layer.leave_ime_to_window(matches!(
+        overlay,
+        Some(Overlay::Name(_) | Overlay::Palette { .. })
+    ));
     let mut asked = Asked::default();
     asked.links = layer.prepare(gpu, areas.area, |ui| {
         if let Some(settings) = settings.as_mut()
@@ -271,7 +310,7 @@ pub(super) fn show_widgets(
         }
         if let Some(overlay) = overlay.as_mut() {
             let preedit = preedit.map(|preedit| preedit.text.as_str());
-            let frame = overlay_view::show(ui, overlay, lang, preedit);
+            let frame = overlay_view::show(ui, overlay, lang, preedit, colors);
             asked.overlay = asked.overlay.take().or(frame.asked);
             asked.ime_area = frame.ime_area;
         }

@@ -177,13 +177,7 @@ impl Session {
         let entries = command_palette::startup_entries(self.lang, session, &layouts);
         let palette = CommandPalette::new(self.lang, entries, Vec::new())
             .with_placeholder(Msg::Action(ActionMsg::StartupPlaceholder));
-        self.overlay = Some(Overlay::Palette {
-            palette: Box::new(palette),
-            snippets: Vec::new(),
-            picker: Some(layouts),
-        });
-        self.window.request_redraw();
-        self.update_pointer();
+        self.open_palette_box(palette, Vec::new(), Some(layouts));
     }
 
     /// Whether the list asking what to open at launch is shown.

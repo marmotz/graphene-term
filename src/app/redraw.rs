@@ -9,6 +9,7 @@ mod submit;
 mod widgets;
 
 use std::time::{Duration, Instant};
+use winit::event_loop::ActiveEventLoop;
 
 use winit::dpi::PhysicalSize;
 
@@ -55,7 +56,7 @@ impl Session {
     /// Draws every pane of the shown tab, inactive ones dimmed when it shows several,
     /// then the pane title bars, the dividers, the active pane border and the tab bar, then the banner, then
     /// the open dialog or command palette.
-    pub(super) fn redraw(&mut self) {
+    pub(super) fn redraw(&mut self, event_loop: &ActiveEventLoop) {
         #[cfg(target_os = "linux")]
         self.publish_tab_bar();
         let start = Instant::now();
@@ -73,7 +74,7 @@ impl Session {
             }
         }
         self.redraw_at = None;
-        self.draw();
+        self.draw(event_loop);
         self.place_ime_area();
         self.redraw_stats.redraw_done(start);
     }
@@ -133,7 +134,7 @@ impl Session {
     }
 
     /// Body of [`Self::redraw`].
-    fn draw(&mut self) {
+    fn draw(&mut self, event_loop: &ActiveEventLoop) {
         let boxes = self.collect_boxes();
         let banners = self.frame_banners();
         let layout = self.shown_layout();
@@ -189,6 +190,7 @@ impl Session {
                     overlay: &mut self.overlay,
                     keys: &self.keybindings,
                     preedit: self.ime.preedit(),
+                    colors: &self.palette.ui,
                 };
                 widgets::show_widgets(layer, &gpu, widgets, &areas, &mut assistant, lang, scale)
             })
@@ -199,7 +201,7 @@ impl Session {
         self.toast_drawn = boxes.toast;
         self.tmux.cards_drawn = bars.tmux_cards;
         self.restore_chat(assistant);
-        self.apply_asked(asked);
+        self.apply_asked(asked, event_loop);
         match rendered {
             Ok(true) if self.first_frame.frame_drawn() => {
                 perf::mark("first frame drawn after PTY output");

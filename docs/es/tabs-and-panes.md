@@ -214,6 +214,8 @@ snippet», luego sus [snippets](snippets.md) y luego las pestañas y paneles abi
 - Escriba para filtrar. La búsqueda es aproximada (`dder` encuentra «Dividir a la
   derecha») e ignora las mayúsculas, salvo que escriba una letra mayúscula.
 - `Up` / `Down` para elegir, `Enter` para ejecutar, `Escape` para cerrar.
+- La ventana que queda detrás de la paleta, incluido el panel de ayuda, se oscurece; un
+  clic en ella cierra la paleta.
 - El texto escrito se corrige donde está el error: mueva el cursor, seleccione, copie y
   pegue con las [teclas de un campo de texto](keybindings.md#campos-de-texto).
 - La acción seleccionada muestra lo que hace bajo su nombre. `F1`, o un clic en `F1` al

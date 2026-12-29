@@ -1,11 +1,10 @@
 //! Interface of the window (pure, no GPU access): the title bar of every pane, the tab
 //! bar, the dividers between the panes of the shown tab and the border of its active
-//! pane, and the confirmation dialog or the command palette over everything. Dividers
+//! pane, and the confirmation dialog or another box over everything. Dividers
 //! and border are only drawn while the tab shows several panes, the tab bar while there
 //! are several tabs.
 
 use super::badge::Pill;
-use super::command_palette::PaletteLayout;
 use super::context_menu::{MenuLayout, MenuRow};
 use super::dialog::DialogLayout;
 use super::key_hints::KeyHintsLayout;
@@ -74,7 +73,6 @@ const MENU_HOVER_HIGHLIGHT: f32 = 0.45;
 #[derive(Debug, Clone, Copy)]
 pub enum Overlay<'a> {
     Dialog(&'a DialogLayout),
-    Palette(&'a PaletteLayout),
     /// The snippet popup, with the colors of the terminal it borrows.
     SnippetPopup(&'a SnippetPopupLayout, PopupColors),
     Menu(&'a MenuLayout),
@@ -99,7 +97,6 @@ pub fn build(
     }
     match overlay {
         Some(Overlay::Dialog(layout)) => dialog(layout, colors, srgb_target, &mut ui),
-        Some(Overlay::Palette(layout)) => palette(layout, colors, srgb_target, &mut ui),
         Some(Overlay::SnippetPopup(layout, terminal)) => {
             snippet_popup(layout, terminal, colors, srgb_target, &mut ui);
         }
@@ -274,109 +271,6 @@ fn blend(background: Rgb, highlight: Rgb, opacity: f32) -> Rgb {
         g: channel(background.g, highlight.g),
         b: channel(background.b, highlight.b),
     }
-}
-
-/// The command palette, in the overlay: its box and border, the search field, the
-/// highlight of its selection, its
-/// text cursor and the line under the composition of the input method, the selected row
-/// and its accent bar, the line above the foot and the cap of its key, then the texts:
-/// the query or its hint, each row's label (matching characters in the accent color),
-/// shortcut and, for the selected one, description, then the key of the foot and what
-/// it does.
-fn palette(palette: &PaletteLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
-    let color = |c| gpu_color(c, srgb_target);
-    let text = color(colors.palette_text);
-    let dim = color(colors.tab_inactive_text);
-    ui.overlay_rects
-        .push(rect(palette.rect, color(colors.palette_background)));
-    ui.overlay_rects.extend(border(
-        palette.rect,
-        DIALOG_BORDER,
-        color(colors.pane_border),
-    ));
-    ui.overlay_rects
-        .push(rect(palette.input, color(colors.tab_bar_background)));
-    if let Some(selection) = palette.selection {
-        ui.overlay_rects
-            .push(rect(selection, color(colors.palette_selection_background)));
-    }
-    ui.overlay_rects.push(rect(palette.caret, text));
-    if let Some(line) = palette.composition {
-        ui.overlay_rects.push(rect(line, text));
-    }
-    if let Some(row) = palette.rows.iter().find(|row| row.selected) {
-        ui.overlay_rects
-            .push(rect(row.rect, color(colors.palette_selection_background)));
-    }
-    let matching = color(colors.palette_match);
-    if let Some(marker) = palette.marker {
-        ui.overlay_rects.push(rect(marker, matching));
-    }
-    ui.overlay_texts.push(UiTextItem {
-        text: palette.input_text.clone(),
-        x: palette.text_x,
-        y: palette.input_text_y,
-        color: if palette.placeholder { dim } else { text },
-        max_width: palette.text_width,
-        font: UiFont::Palette,
-    });
-    for row in &palette.rows {
-        for run in &row.runs {
-            ui.overlay_texts.push(UiTextItem {
-                text: run.text.clone(),
-                x: run.x,
-                y: row.text_y,
-                color: if run.highlighted { matching } else { text },
-                max_width: run.max_width,
-                font: UiFont::Palette,
-            });
-        }
-        if let Some((shortcut, x)) = &row.shortcut {
-            ui.overlay_texts.push(UiTextItem {
-                text: shortcut.clone(),
-                x: *x,
-                y: row.text_y,
-                color: dim,
-                max_width: row.rect.x + row.rect.width - x,
-                font: UiFont::Palette,
-            });
-        }
-        if let Some(description) = &row.description {
-            ui.overlay_texts.push(UiTextItem {
-                text: description.text.clone(),
-                x: description.x,
-                y: description.y,
-                color: dim,
-                max_width: description.max_width,
-                font: UiFont::Chrome,
-            });
-        }
-    }
-    let footer = &palette.footer;
-    let line = color(colors.pane_border);
-    ui.overlay_rects.push(rect(footer.separator, line));
-    ui.overlay_rects
-        .push(rect(footer.key, color(colors.tab_bar_background)));
-    ui.overlay_rects
-        .extend(border(footer.key, DIALOG_BORDER, line));
-    ui.overlay_texts.push(UiTextItem {
-        text: footer.key_text.to_owned(),
-        x: footer.key_x,
-        y: footer.text_y,
-        color: text,
-        max_width: footer.key.x + footer.key.width - footer.key_x,
-        font: UiFont::Chrome,
-    });
-    ui.overlay_texts.push(UiTextItem {
-        text: footer.label.clone(),
-        x: footer.label_x,
-        y: footer.text_y,
-        color: dim,
-        // Up to the edge of the box: the label ends at the edge of the rows' text,
-        // rounded.
-        max_width: palette.rect.x + palette.rect.width - footer.label_x,
-        font: UiFont::Chrome,
-    });
 }
 
 /// The snippet popup, in the overlay: its box and border, the name and description of the

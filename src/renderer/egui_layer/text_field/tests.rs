@@ -37,7 +37,7 @@ fn frame(
     };
     let mut drawn = None;
     let mut output = ctx.run_ui(input, |ui| {
-        drawn = Some(text_field(ui, field, preedit));
+        drawn = Some(text_field(ui, field, preedit, "Type here"));
     });
     output.textures_delta.clear();
     let (mut fills, mut texts, mut lines) = (Vec::new(), Vec::new(), Vec::new());
@@ -142,4 +142,15 @@ fn a_click_gives_the_offset_in_the_text() {
     assert_eq!(click(&ctx, left, Some("a")), None);
     // Egui does not take the keyboard.
     assert!(ctx.memory(|memory| memory.focused().is_none()));
+}
+
+#[test]
+fn the_hint_is_shown_dimmed_while_the_field_is_empty() {
+    let ctx = egui::Context::default();
+    let empty = LineEdit::default();
+    assert_eq!(
+        frame(&ctx, &empty, None, Vec::new()).texts[0].1,
+        "Type here"
+    );
+    assert_eq!(frame(&ctx, &empty, Some("a"), Vec::new()).texts[0].1, "a");
 }

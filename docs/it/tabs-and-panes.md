@@ -220,6 +220,8 @@ di essi. Offre anche «Entra nella modalità …» per ogni
 - Digita per filtrare. La ricerca è approssimativa (`dvd` trova «Dividi a destra») e
   ignora maiuscole e minuscole, a meno che tu non digiti una lettera maiuscola.
 - `Up` / `Down` per scegliere, `Enter` per eseguire, `Escape` per chiudere.
+- La finestra dietro la tavolozza, pannello di aiuto compreso, è oscurata; un clic lì la
+  chiude.
 - Il testo digitato si corregge dove c'è l'errore: sposta il cursore, seleziona, copia e
   incolla con i [tasti di un campo di testo](keybindings.md#campi-di-testo).
 - L'azione selezionata mostra cosa fa sotto il suo nome. `F1`, o un clic su `F1` in

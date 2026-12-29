@@ -1,0 +1,22 @@
+type = "change"
+guide = "tabs-and-panes.md#command-palette"
+
+en = """
+The command palette, and the lists of snippets, bookmarks and layouts, now dim the window behind them, the help panel included.
+"""
+
+fr = """
+La palette de commandes, et les listes de snippets, de signets et de dispositions, assombrissent désormais la fenêtre derrière elles, panneau d'aide compris.
+"""
+
+es = """
+La paleta de comandos, y las listas de fragmentos, marcadores y disposiciones, ahora oscurecen la ventana que queda detrás, incluido el panel de ayuda.
+"""
+
+de = """
+Die Befehlspalette und die Listen der Snippets, Lesezeichen und Layouts dunkeln jetzt das Fenster dahinter ab, das Hilfefeld eingeschlossen.
+"""
+
+it = """
+La tavolozza dei comandi e gli elenchi di snippet, segnalibri e disposizioni ora oscurano la finestra retrostante, pannello di aiuto compreso.
+"""

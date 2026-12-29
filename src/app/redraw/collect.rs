@@ -2,7 +2,6 @@
 //! window.
 
 use crate::easter_eggs::art::ArtLayout;
-use crate::renderer::chrome::command_palette::PaletteLayout;
 use crate::renderer::chrome::context_menu::MenuLayout;
 use crate::renderer::chrome::dialog::DialogLayout;
 use crate::renderer::chrome::key_hints::KeyHintsLayout;
@@ -18,7 +17,6 @@ use super::super::Session;
 /// The boxes drawn over the window in this frame.
 pub(super) struct Boxes {
     dialog: Option<DialogLayout>,
-    palette: Option<PaletteLayout>,
     popup: Option<SnippetPopupLayout>,
     menu: Option<MenuLayout>,
     art: Option<ArtLayout>,
@@ -32,17 +30,10 @@ impl Boxes {
     /// The box covering the window: there is only one at a time, the first of these.
     pub(super) fn overlay(&self, popup_colors: PopupColors) -> Option<chrome_scene::Overlay<'_>> {
         use chrome_scene::Overlay;
-        match (
-            &self.dialog,
-            &self.palette,
-            &self.popup,
-            &self.menu,
-            &self.art,
-        ) {
+        match (&self.dialog, &self.popup, &self.menu, &self.art) {
             (Some(dialog), ..) => Some(Overlay::Dialog(dialog)),
-            (_, Some(palette), ..) => Some(Overlay::Palette(palette)),
-            (_, _, Some(popup), ..) => Some(Overlay::SnippetPopup(popup, popup_colors)),
-            (_, _, _, Some(menu), _) => Some(Overlay::Menu(menu)),
+            (_, Some(popup), ..) => Some(Overlay::SnippetPopup(popup, popup_colors)),
+            (_, _, Some(menu), _) => Some(Overlay::Menu(menu)),
             (.., Some(art)) => Some(Overlay::Art(art)),
             _ => None,
         }
@@ -58,7 +49,6 @@ impl Session {
         // A request that waited behind another overlay.
         self.open_ssh_dialog();
         let dialog = self.dialog_layout();
-        let palette = self.palette_layout();
         let popup = self.snippet_popup_layout();
         let menu = self.menu_layout();
         let art = self.art_layout();
@@ -74,7 +64,6 @@ impl Session {
         let toast = self.toast_layout(tip.as_ref(), key_hints.as_ref());
         Boxes {
             dialog,
-            palette,
             popup,
             menu,
             art,

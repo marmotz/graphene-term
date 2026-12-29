@@ -58,8 +58,9 @@ impl Shown {
     }
 }
 
-/// Draws `field`, as wide as `ui`, with the text being composed by the input method.
-pub fn text_field(ui: &mut Ui, field: &LineEdit, preedit: Option<&str>) -> TextField {
+/// Draws `field`, as wide as `ui`, with the text being composed by the input method;
+/// `hint` is shown dimmed while both are empty.
+pub fn text_field(ui: &mut Ui, field: &LineEdit, preedit: Option<&str>, hint: &str) -> TextField {
     let font = TextStyle::Body.resolve(ui.style());
     let line = ui.fonts_mut(|fonts| fonts.row_height(&font));
     let color = ui.visuals().text_color();
@@ -111,7 +112,12 @@ pub fn text_field(ui: &mut Ui, field: &LineEdit, preedit: Option<&str>) -> TextF
             ui.visuals().selection.bg_fill,
         );
     }
-    painter.text(inner.min, Align2::LEFT_TOP, visible, font, color);
+    if shown.text.is_empty() {
+        let dim = ui.visuals().weak_text_color();
+        painter.text(inner.min, Align2::LEFT_TOP, hint, font, dim);
+    } else {
+        painter.text(inner.min, Align2::LEFT_TOP, visible, font, color);
+    }
     if let Some((from, to)) = composition {
         let y = inner.bottom() - 0.5;
         painter.line_segment(

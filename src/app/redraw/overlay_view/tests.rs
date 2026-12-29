@@ -1,7 +1,10 @@
 use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Shape, pos2, vec2};
 
 use super::*;
+use crate::input::Action;
+use crate::renderer::chrome::command_palette::{Command, Entry};
 use crate::terminal::PaneId;
+use crate::theme::palette::Palette;
 
 fn screen() -> Rect {
     Rect::from_min_size(Pos2::ZERO, vec2(900.0, 600.0))
@@ -21,7 +24,7 @@ fn frame(
     };
     let mut shown = OverlayFrame::default();
     let mut output = ctx.run_ui(input, |ui| {
-        shown = show(ui, overlay, Lang::EnUs, preedit);
+        shown = show(ui, overlay, Lang::EnUs, preedit, &Palette::blank().ui);
     });
     output.textures_delta.clear();
     let texts = output
@@ -127,4 +130,72 @@ fn an_overlay_of_the_window_draws_nothing() {
     assert!(shown.ime_area.is_none());
     assert!(!overlay.in_egui());
     assert!(name_overlay().in_egui());
+}
+
+fn palette_overlay() -> Overlay {
+    let entry = Entry {
+        command: Command::Action(Action::Copy),
+        label: crate::i18n::UiText::user("Copy"),
+        shortcut: None,
+        keywords: String::new(),
+        description: None,
+        topic: None,
+    };
+    Overlay::Palette {
+        palette: Box::new(CommandPalette::new(Lang::EnUs, vec![entry], Vec::new())),
+        picker: None,
+        snippets: Vec::new(),
+    }
+}
+
+#[test]
+fn the_palette_dims_the_window_and_reports_the_clicked_row() {
+    let ctx = egui::Context::default();
+    let mut overlay = palette_overlay();
+    let texts = settle(&ctx, &mut overlay);
+    let row = texts
+        .iter()
+        .find(|(_, text)| text == "Copy")
+        .expect("row")
+        .0;
+    let (shown, _) = frame(&ctx, &mut overlay, None, Vec::new());
+    assert_eq!(shown.asked, None);
+    assert!(shown.ime_area.is_some());
+    assert_eq!(
+        click(&ctx, &mut overlay, row.center()),
+        Some(OverlayAsked::Palette(PaletteAsked::Click(
+            PaletteClick::Row(0)
+        )))
+    );
+    assert!(overlay.in_egui());
+}
+
+#[test]
+fn a_click_beside_the_palette_closes_it() {
+    let ctx = egui::Context::default();
+    let mut overlay = palette_overlay();
+    settle(&ctx, &mut overlay);
+    assert_eq!(
+        click(&ctx, &mut overlay, pos2(10.0, 550.0)),
+        Some(OverlayAsked::Palette(PaletteAsked::Close))
+    );
+}
+
+#[test]
+fn the_wheel_over_the_window_scrolls_the_palette() {
+    let ctx = egui::Context::default();
+    let mut overlay = palette_overlay();
+    settle(&ctx, &mut overlay);
+    let wheel = Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Line,
+        delta: vec2(0.0, -2.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: Modifiers::NONE,
+    };
+    let (shown, _) = frame(&ctx, &mut overlay, None, vec![wheel]);
+    assert_eq!(
+        shown.asked,
+        Some(OverlayAsked::Palette(PaletteAsked::Scroll(2)))
+    );
 }

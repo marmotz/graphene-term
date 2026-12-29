@@ -352,6 +352,8 @@ src/
       mod.rs           EguiLayer: the egui context, winit state and wgpu renderer of a window,
                        one frame laid out in a given area, painted over the window's frame,
                        repaint deadline, pointer shape, links clicked taken from egui-winit
+      command_palette.rs  egui drawing of the command palette: field, rows, foot, clicks and
+                          wheel
       fonts.rs         the palette's sans-serif font and sizes for egui, embedded icon font
                        (and on macOS the JetBrains Mono of the shortcut symbols)
       modal.rs         modal box shared by the egui views: dimmed window, frame, placement,
@@ -364,8 +366,8 @@ src/
     chrome/
       mod.rs           declarations only
       badge.rs         counter badge of the unseen notifications (pure)
-      command_palette.rs  palette entries and their descriptions, fuzzy matching, keys, layout
-                          with the foot, recent actions file (pure)
+      command_palette.rs  palette entries and their descriptions, fuzzy matching, keys,
+                          recent actions file (pure)
       context_menu.rs  pane and tab context menus: entries, submenus, keys, layout (pure)
       dialog.rs        close confirmation (targeted panes, messages), ssh mode dialog and the
                        box of every dialog: preview, buttons, hit-testing, keys (pure)
@@ -377,7 +379,7 @@ src/
       name_box.rs      box asking a name (tab, bookmark, layout): field, heading, keys
                        (pure)
       scene.rs         interface layer: pane title bars, tab bar, dividers, active pane border,
-                       dialog or palette overlay (pure)
+                       dialog or another box of the window (pure)
       search_bar.rs    pane search bar: layout at the top right of the content, narrow layouts
                        dropping the selectors then the toggles, hit-testing (pure)
       snippet_popup.rs snippet popup: the command filled in place on a grid of columns (wrapping,

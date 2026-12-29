@@ -6,11 +6,13 @@ use egui::{Rect, Ui};
 
 use crate::app::export::view::Request;
 use crate::i18n::{self, Lang};
-use crate::renderer::chrome::command_palette::{MAX_WIDTH, PADDING};
+use crate::renderer::chrome::command_palette::{CommandPalette, MAX_WIDTH, PADDING};
 use crate::renderer::chrome::name_box::NameBox;
+use crate::renderer::egui_layer::command_palette::{PaletteClick, command_palette};
 use crate::renderer::egui_layer::modal::{ModalBox, Placement};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::renderer::egui_layer::text_field::{ROW_PADDING, TEXT_PADDING, text_field};
+use crate::theme::palette::UiColors;
 
 use super::super::Overlay;
 
@@ -19,6 +21,17 @@ use super::super::Overlay;
 pub(super) enum OverlayAsked {
     Export(Request),
     Name(NameAsked),
+    Palette(PaletteAsked),
+}
+
+/// What the user asked of the command palette with the mouse.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum PaletteAsked {
+    /// A click beside the box.
+    Close,
+    Click(PaletteClick),
+    /// The wheel turned by these rows.
+    Scroll(isize),
 }
 
 /// What the user asked of the name box.
@@ -46,6 +59,7 @@ pub(super) fn show(
     overlay: &mut Overlay,
     lang: Lang,
     preedit: Option<&str>,
+    colors: &UiColors,
 ) -> OverlayFrame {
     match overlay {
         Overlay::Export(window) => OverlayFrame {
@@ -53,6 +67,7 @@ pub(super) fn show(
             ime_area: None,
         },
         Overlay::Name(rename) => name_box(ui, rename, lang, preedit),
+        Overlay::Palette { palette, .. } => palette_box(ui, palette, lang, preedit, colors),
         _ => OverlayFrame::default(),
     }
 }
@@ -73,7 +88,7 @@ fn name_box(ui: &mut Ui, rename: &NameBox, lang: Lang, preedit: Option<&str>) ->
             ui.show_label(i18n::text(lang, &rename.heading()).weak());
         });
         ui.add_space(2.0 * ROW_PADDING);
-        text_field(ui, rename.field(), preedit)
+        text_field(ui, rename.field(), preedit, "")
     });
     let asked = if shown.closed {
         Some(NameAsked::Cancel)
@@ -83,6 +98,38 @@ fn name_box(ui: &mut Ui, rename: &NameBox, lang: Lang, preedit: Option<&str>) ->
     OverlayFrame {
         asked: asked.map(OverlayAsked::Name),
         ime_area: Some(shown.inner.ime_area),
+    }
+}
+
+/// The command palette, near the top of the window.
+fn palette_box(
+    ui: &mut Ui,
+    palette: &CommandPalette,
+    lang: Lang,
+    preedit: Option<&str>,
+    colors: &UiColors,
+) -> OverlayFrame {
+    let modal = ModalBox {
+        id: "palette",
+        width: MAX_WIDTH,
+        // The line above the foot goes across the box: the view pads its own parts.
+        padding: 0,
+        placement: Placement::Top,
+    };
+    let shown = modal.show(ui.ctx(), |ui| {
+        command_palette(ui, palette, preedit, lang, colors)
+    });
+    let frame = shown.inner;
+    let asked = if shown.closed {
+        Some(PaletteAsked::Close)
+    } else if let Some(click) = frame.clicked {
+        Some(PaletteAsked::Click(click))
+    } else {
+        (frame.scroll != 0).then_some(PaletteAsked::Scroll(frame.scroll))
+    };
+    OverlayFrame {
+        asked: asked.map(OverlayAsked::Palette),
+        ime_area: Some(frame.ime_area),
     }
 }
 

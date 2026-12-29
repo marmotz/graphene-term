@@ -231,12 +231,12 @@ _tâches créées, voir [technical.md](features/translations-workflow/technical.
 
 ## Interface cohérente et palette plus lisible ·  [overview](features/ui-consistency/overview.md)
 
-_tâches créées, voir [technical.md](features/ui-consistency/technical.md)_ — 1/14 tasks done
+_tâches créées, voir [technical.md](features/ui-consistency/technical.md)_ — 2/14 tasks done
 
 | Done | Issue                                                       | Title                                                   | Blocked by             |
 |------|-------------------------------------------------------------|---------------------------------------------------------|------------------------|
 | [x]  | [#695](https://github.com/marmotz/graphene-term/issues/695) | Common egui modal, first used by the name box           | —                      |
-| [ ]  | [#696](https://github.com/marmotz/graphene-term/issues/696) | Draw the command palette in egui                        | #695                   |
+| [x]  | [#696](https://github.com/marmotz/graphene-term/issues/696) | Draw the command palette in egui                        | #695                   |
 | [ ]  | [#697](https://github.com/marmotz/graphene-term/issues/697) | Command palette: groups and an icon per group           | #696                   |
 | [ ]  | [#698](https://github.com/marmotz/graphene-term/issues/698) | Draw the snippet parameters box in egui                 | #695                   |
 | [ ]  | [#699](https://github.com/marmotz/graphene-term/issues/699) | Draw the dialogs in egui                                | #695                   |

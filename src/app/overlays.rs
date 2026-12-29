@@ -22,9 +22,7 @@ use crate::platform::clipboard;
 use crate::platform::opener;
 use crate::renderer::UiFont;
 use crate::renderer::banner::Banner;
-use crate::renderer::chrome::command_palette::{
-    self, Command, CommandPalette, Outcome, PaletteHit, PaletteLayout,
-};
+use crate::renderer::chrome::command_palette::{self, Command, CommandPalette, Outcome};
 use crate::renderer::chrome::context_menu::AssistantState;
 use crate::renderer::chrome::context_menu::{
     self, BlockTarget, Command as MenuCommand, ContextMenu, MenuContext, MenuHit, MenuLayout,
@@ -216,13 +214,7 @@ impl Session {
         let entries = command_palette::snippet_entries(&snippets, self.lang, home.as_deref());
         let palette = CommandPalette::new(self.lang, entries, Vec::new())
             .with_placeholder(Msg::Action(ActionMsg::SnippetsPlaceholder));
-        self.overlay = Some(Overlay::Palette {
-            picker: None,
-            palette: Box::new(palette),
-            snippets,
-        });
-        self.window.request_redraw();
-        self.update_pointer();
+        self.open_palette_box(palette, snippets, None);
     }
 
     /// Opens the list of the marked blocks of the active pane; nothing without one.
@@ -236,13 +228,7 @@ impl Session {
         }
         let palette = CommandPalette::new(self.lang, entries, Vec::new())
             .with_placeholder(Msg::Action(ActionMsg::BookmarksPlaceholder));
-        self.overlay = Some(Overlay::Palette {
-            picker: None,
-            palette: Box::new(palette),
-            snippets: Vec::new(),
-        });
-        self.window.request_redraw();
-        self.update_pointer();
+        self.open_palette_box(palette, Vec::new(), None);
     }
 
     /// Opens the command palette over the window, its recent actions read from the
@@ -308,34 +294,51 @@ impl Session {
             },
         ));
         entries.extend(command_palette::mode_entries(self.lang, &self.keybindings));
-        self.overlay = Some(Overlay::Palette {
-            picker: None,
-            palette: Box::new(CommandPalette::new(self.lang, entries, recent)),
+        let palette = CommandPalette::new(self.lang, entries, recent);
+        self.open_palette_box(palette, snippets, None);
+    }
+
+    /// Opens `palette` in a modal box of egui; `snippets` are those its entries index,
+    /// `picker` the layouts of the list asking what to open at launch.
+    pub(super) fn open_palette_box(
+        &mut self,
+        palette: CommandPalette,
+        snippets: Vec<Snippet>,
+        picker: Option<Vec<String>>,
+    ) {
+        self.open_text_box(Overlay::Palette {
+            palette: Box::new(palette),
             snippets,
+            picker,
         });
+    }
+
+    /// Opens `overlay`, a modal box of egui with a text field, the window keeping the
+    /// keyboard and the input method.
+    fn open_text_box(&mut self, overlay: Overlay) {
+        let window = self.window.clone();
+        self.ensure_egui(&window);
+        self.overlay = Some(overlay);
+        self.overlay_ime_area = None;
+        self.clear_composition();
+        // A field of egui may have left it off.
+        self.window.set_ime_allowed(self.ime_allowed);
+        self.ime_area = None;
+        self.update_hover(false);
         self.window.request_redraw();
         self.update_pointer();
     }
 
-    /// The open command palette laid out in the window.
-    pub(super) fn palette_layout(&mut self) -> Option<PaletteLayout> {
-        let Some(Overlay::Palette { palette, .. }) = &self.overlay else {
-            return None;
-        };
-        let size = self.window.inner_size();
-        let metrics = self.ui_metrics(UiFont::Palette);
-        let hint_line = self.ui_metrics(UiFont::Chrome).line_height;
-        let composition = self.ime.preedit().map(|preedit| preedit.text.as_str());
-        let renderer = &mut self.renderer;
-        Some(PaletteLayout::new(
-            palette,
-            composition,
-            self.lang,
-            Rect::from_size(size.width, size.height),
-            metrics,
-            hint_line,
-            |font, text| renderer.ui_text_width(font, text),
-        ))
+    /// Drops what the box with a text field left behind, once it is closed.
+    fn text_box_closed(&mut self) {
+        self.clear_composition();
+        // The settings tab and the assistant let egui allow it for their fields.
+        self.window.set_ime_allowed(
+            self.ime_allowed && !self.settings_shown() && !self.assistant.panel.focused,
+        );
+        self.ime_area = None;
+        self.window.request_redraw();
+        self.update_pointer();
     }
 
     /// The open context menu laid out in the window.
@@ -376,20 +379,9 @@ impl Session {
         self.open_name_box(NameBox::bookmark(pane.id, block, &name));
     }
 
-    /// Opens `rename` in a modal box of egui, the window keeping the keyboard and the
-    /// input method.
+    /// Opens the box asking for a name.
     pub(super) fn open_name_box(&mut self, rename: NameBox) {
-        let window = self.window.clone();
-        self.ensure_egui(&window);
-        self.overlay = Some(Overlay::Name(rename));
-        self.overlay_ime_area = None;
-        self.clear_composition();
-        // A field of egui may have left it off.
-        self.window.set_ime_allowed(self.ime_allowed);
-        self.ime_area = None;
-        self.update_hover(false);
-        self.window.request_redraw();
-        self.update_pointer();
+        self.open_text_box(Overlay::Name(rename));
     }
 
     /// Closes the box, then applies the name asked for, if any.
@@ -398,14 +390,7 @@ impl Session {
             return;
         }
         self.overlay = None;
-        self.clear_composition();
-        // The settings tab and the assistant let egui allow it for their fields.
-        self.window.set_ime_allowed(
-            self.ime_allowed && !self.settings_shown() && !self.assistant.panel.focused,
-        );
-        self.ime_area = None;
-        self.window.request_redraw();
-        self.update_pointer();
+        self.text_box_closed();
         match outcome {
             NameOutcome::Rename { pane, title } => {
                 if let Some(index) = self.workspace.tab_of(pane) {
@@ -746,8 +731,7 @@ impl Session {
         else {
             return;
         };
-        self.window.request_redraw();
-        self.update_pointer();
+        self.text_box_closed();
         let command = match outcome {
             Outcome::Run(command) => command,
             Outcome::Help(topic) => {
@@ -919,10 +903,9 @@ impl Session {
         }
     }
 
-    /// Handles a press while an overlay is open: a button of the dialog answers it, a
-    /// row of the palette runs it and a press outside the palette closes it, any press
-    /// closes the ASCII drawing; anything else is ignored. The overlays drawn by egui
-    /// take their presses there.
+    /// Handles a press while an overlay is open: a button of the dialog answers it, any
+    /// press closes the ASCII drawing; anything else is ignored. The overlays drawn by
+    /// egui take their presses there.
     pub(super) fn overlay_press(&mut self, button: mouse::Button, event_loop: &ActiveEventLoop) {
         if matches!(self.overlay, Some(Overlay::Art)) {
             self.close_art();
@@ -968,47 +951,12 @@ impl Session {
             }
             return;
         }
-        if !matches!(self.overlay, Some(Overlay::Palette { .. })) {
-            if button == mouse::Button::Left {
-                match self.dialog_layout().and_then(|layout| layout.hit(x, y)) {
-                    Some(DialogHit::Button(answer)) => self.answer_dialog(answer, event_loop),
-                    Some(DialogHit::DontAsk) => self.toggle_dont_ask(),
-                    Some(DialogHit::Box) | None => {}
-                }
+        if button == mouse::Button::Left {
+            match self.dialog_layout().and_then(|layout| layout.hit(x, y)) {
+                Some(DialogHit::Button(answer)) => self.answer_dialog(answer, event_loop),
+                Some(DialogHit::DontAsk) => self.toggle_dont_ask(),
+                Some(DialogHit::Box) | None => {}
             }
-            return;
-        }
-        let layout = self.palette_layout();
-        let outcome = match layout.as_ref().and_then(|layout| layout.hit(x, y)) {
-            None => Some(Outcome::Close),
-            Some(PaletteHit::Field) if button == mouse::Button::Left => {
-                let renderer = &mut self.renderer;
-                let caret = layout.as_ref().and_then(|layout| {
-                    layout.caret_at(x, |text| renderer.ui_text_width(UiFont::Palette, text))
-                });
-                if let Some(at) = caret
-                    && let Some(Overlay::Palette { palette, .. }) = &mut self.overlay
-                {
-                    palette.edit(|query| {
-                        query.click(at);
-                        false
-                    });
-                    self.window.request_redraw();
-                }
-                None
-            }
-            Some(PaletteHit::Row(index)) if button == mouse::Button::Left => match &self.overlay {
-                Some(Overlay::Palette { palette, .. }) => palette.choose(index),
-                _ => None,
-            },
-            Some(PaletteHit::Help) if button == mouse::Button::Left => match &self.overlay {
-                Some(Overlay::Palette { palette, .. }) => Some(palette.help()),
-                _ => None,
-            },
-            Some(_) => None,
-        };
-        if let Some(outcome) = outcome {
-            self.palette_outcome(outcome, event_loop);
         }
     }
 

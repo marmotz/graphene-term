@@ -11,7 +11,6 @@ use winit::keyboard::ModifiersState;
 use crate::assistant::Action as Asked;
 use crate::input::mouse;
 use crate::input::platform::Platform;
-use crate::renderer::UiFont;
 use crate::renderer::chrome::dialog::Target;
 use crate::renderer::chrome::pane_bar::{self, PaneBarAction, PaneBarHit};
 use crate::renderer::chrome::search_bar::SearchBarHit;
@@ -714,18 +713,6 @@ impl Session {
         // The menus fit in the window: "More..." pages long theme lists instead of a
         // scroll, and the wheel does nothing while a menu is open.
         if matches!(&self.overlay, Some(Overlay::Menu(_))) {
-            return;
-        }
-        if let Some(Overlay::Palette { palette, .. }) = &mut self.overlay {
-            let rows = match delta {
-                MouseScrollDelta::LineDelta(_, y) => y,
-                MouseScrollDelta::PixelDelta(position) => {
-                    position.y as f32 / self.renderer.ui_line_height(UiFont::Palette)
-                }
-            };
-            // Wheel up shows the rows above.
-            palette.scroll_by(-rows.round() as isize);
-            self.window.request_redraw();
             return;
         }
         if self.overlay.is_some() {

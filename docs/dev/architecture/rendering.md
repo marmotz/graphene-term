@@ -74,9 +74,8 @@ Part of the [architecture](../architecture.md).
    `Escape`, the window losing the focus or any pane closing cancels it: the pane gets
    the focus back in its tab, zoomed again when it was. While started, the drag takes
    every key (only `Escape` acts) and ignores the other buttons. The open dialog
-   (`chrome::dialog::DialogLayout`, centered) or command palette
-   (`chrome::command_palette::PaletteLayout`, at most 600 px wide, its top at 15 % of
-   the window height) goes to the overlay rects and texts of the layer. The link
+   (`chrome::dialog::DialogLayout`, centered) goes to the overlay rects and texts of the
+   layer (the command palette is drawn by egui, see below). The link
    tooltip (`chrome::tooltip::TooltipLayout`, added by `chrome::scene::tooltip`) comes
    last in the overlay.
 5. `Renderer::render` builds the scene of each pane with its own `GridLayout`, resolves
@@ -85,7 +84,7 @@ Part of the [architecture](../architecture.md).
    in one pass: clear; for each pane, clipped to its rect by a scissor, `under` rects,
    images, glyphs, `over` rects; then over the whole window the interface rects, the interface
    text, the banner rects and glyphs, and the overlay rects and text, so the dialog
-   or the palette covers everything, and the link tooltip covers them in turn. Colors are linearized when the surface
+   covers everything, and the link tooltip covers them in turn. Colors are linearized when the surface
    format is sRGB. The egui frame, when there is one, is painted before the overlay rects and
    text, in a pass of its own: a modal box of egui dims the interface below it, while bubbles,
    toasts and key hints stay above.
