@@ -118,6 +118,21 @@ fn entry_toml(kind: &str, link: &str, text: &str) -> String {
     entry
 }
 
+/// A summary point of `changelog.toml`, as the script writes it.
+fn summary_toml(kind: &str, text: &str) -> String {
+    entry_toml(kind, "", text).replace("versions.entries", "versions.summary")
+}
+
+/// A journal of one version, 0.6.0, made of the given summary points and entries.
+fn summarized_journal(tables: &[String]) -> String {
+    let mut journal = "[[versions]]\nversion = \"0.6.0\"\ndate = \"2026-12-01\"\n".to_string();
+    for table in tables {
+        journal.push('\n');
+        journal.push_str(table);
+    }
+    journal
+}
+
 /// The journal of the sandbox: three versions, the last one without entries.
 fn journal() -> String {
     [
@@ -1006,12 +1021,12 @@ fn release_writes_the_journal_the_markdown_files_and_removes_the_changesets() {
     assert_eq!(sandbox.read("Cargo.lock"), bump(LOCKFILE));
     assert_eq!(sandbox.changesets(), ["README.md"]);
 
-    let notes = sandbox.succeed(&["notes", "0.6.0"]);
+    // The release leaves the summary to be written.
+    let error = sandbox.fail(&["notes", "0.6.0"]);
     assert!(
-        notes.starts_with("## Breaking changes\n\n- Pushed"),
-        "{notes}"
+        error.contains("the version 0.6.0 has no summary"),
+        "{error}"
     );
-    assert!(notes.ends_with("- Not committed.\n"), "{notes}");
     sandbox.check();
 }
 
@@ -1273,14 +1288,43 @@ fn render_regenerates_the_markdown_files_from_the_journal() {
 }
 
 #[test]
-fn notes_prints_one_version_with_its_titles_moved_up() {
+fn notes_prints_the_summary_then_the_folded_detail() {
     let Some(sandbox) = Sandbox::new() else {
         return;
     };
+    sandbox.write(
+        "changelog.toml",
+        &summarized_journal(&[
+            summary_toml("feature", "Short feature."),
+            summary_toml("fix", "Short fix."),
+            entry_toml(
+                "feature",
+                "pr = 1",
+                "Previous feature.\n```markdown\n## 0.4.9 in code\n### Not a title\n```",
+            ),
+            entry_toml("fix", "pr = 2", "Previous fix."),
+            entry_toml(
+                "fix",
+                "commit = \"0123456789abcdef0123456789abcdef01234567\"",
+                "Older fix.",
+            ),
+        ]),
+    );
     assert_eq!(
-        sandbox.succeed(&["notes", "0.5.0"]),
+        sandbox.succeed(&["notes", "0.6.0"]),
         format!(
             "## Features
+
+- Short feature.
+
+## Fixes
+
+- Short fix.
+
+<details>
+<summary>All changes</summary>
+
+## Features
 
 - Previous feature. ([#1]({URL}/pull/1))
   ```markdown
@@ -1291,16 +1335,22 @@ fn notes_prints_one_version_with_its_titles_moved_up() {
 ## Fixes
 
 - Previous fix. ([#2]({URL}/pull/2))
+- Older fix. ([0123456]({URL}/commit/0123456789abcdef0123456789abcdef01234567))
+
+</details>
 "
         )
     );
-    assert_eq!(
-        sandbox.succeed(&["notes", "0.4.0"]),
-        "## Fixes\n\n- Older fix. ([0123456](https://github.com/marmotz/graphene-term/commit/\
-         0123456789abcdef0123456789abcdef01234567))\n"
-    );
+}
+
+#[test]
+fn notes_needs_an_existing_version_with_a_summary() {
+    let Some(sandbox) = Sandbox::new() else {
+        return;
+    };
     for (args, expected) in [
-        (&["notes", "0.4.9"][..], "no version 0.4.9"),
+        (&["notes", "0.5.0"][..], "the version 0.5.0 has no summary"),
+        (&["notes", "0.4.9"], "no version 0.4.9"),
         (&["notes", "0.3.0"], "0.3.0 is empty"),
         (&["notes", "0.5"], "invalid version \"0.5\""),
         (&["notes"], "notes needs one version"),
@@ -1311,6 +1361,171 @@ fn notes_prints_one_version_with_its_titles_moved_up() {
     }
     fs::remove_file(sandbox.0.join("changelog.toml")).unwrap();
     assert!(sandbox.fail(&["notes", "0.5.0"]).contains("no version"));
+}
+
+#[test]
+fn render_writes_the_summary_of_a_version_before_its_folded_detail() {
+    let Some(sandbox) = Sandbox::new() else {
+        return;
+    };
+    sandbox.write(
+        "changelog.toml",
+        &summarized_journal(&[
+            summary_toml("feature", "Short."),
+            entry_toml("feature", "pr = 1", "Long."),
+        ]),
+    );
+    sandbox.succeed(&["render"]);
+    assert_eq!(
+        sandbox.read("CHANGELOG.md"),
+        format!(
+            "{}## 0.6.0 - 2026-12-01
+
+### Features
+
+- Short.
+
+<details>
+<summary>All changes</summary>
+
+### Features
+
+- Long. ([#1]({URL}/pull/1))
+
+</details>
+",
+            header()
+        )
+    );
+    for (file, title) in [
+        ("CHANGELOG.fr.md", "Tous les changements"),
+        ("CHANGELOG.es.md", "Todos los cambios"),
+        ("CHANGELOG.de.md", "Alle Änderungen"),
+        ("CHANGELOG.it.md", "Tutte le modifiche"),
+    ] {
+        let text = sandbox.read(file);
+        assert!(
+            text.contains(&format!("<details>\n<summary>{title}</summary>\n\n### ")),
+            "{file}: {text}"
+        );
+    }
+}
+
+#[test]
+fn release_reads_back_the_summaries_and_keeps_them() {
+    let Some(sandbox) = Sandbox::new() else {
+        return;
+    };
+    let previous = summarized_journal(&[
+        summary_toml("feature", "Short\nover two lines.").replace(
+            "type = \"feature\"\n",
+            "type = \"feature\"\nguide = \"gone.md\"\n",
+        ),
+        entry_toml("feature", "pr = 1", "Long."),
+    ]);
+    sandbox.write("changelog.toml", &previous);
+    sandbox.write("Cargo.toml", &MANIFEST.replace("0.5.0", "0.6.0"));
+    sandbox.write(
+        "Cargo.lock",
+        &LOCKFILE.replace(
+            "name = \"graphene\"\nversion = \"0.5.0\"",
+            "name = \"graphene\"\nversion = \"0.6.0\"",
+        ),
+    );
+    // The guide of an older summary that no longer exists does not stop the release.
+    sandbox.succeed(&["release"]);
+
+    let journal = sandbox.read("changelog.toml");
+    assert!(journal.ends_with(&previous), "{journal}");
+    let table: toml::Table = toml::from_str(&journal).unwrap();
+    let versions = table["versions"].as_array().unwrap();
+    assert!(versions[0].get("summary").is_none(), "{journal}");
+    assert_eq!(versions[1]["summary"].as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn notes_checks_the_guides_of_the_summary() {
+    let Some(sandbox) = Sandbox::new() else {
+        return;
+    };
+    sandbox.write("docs/en/page.md", "## Real title\n");
+    let guided = |guide: &str| {
+        summarized_journal(&[summary_toml("fix", "Short.").replace(
+            "type = \"fix\"\n",
+            &format!("type = \"fix\"\nguide = {guide}\n"),
+        )])
+    };
+    sandbox.write("changelog.toml", &guided("\"page.md#real-title\""));
+    assert!(sandbox.succeed(&["notes", "0.6.0"]).contains("- Short."));
+    for (guide, expected) in [
+        ("\"gone.md\"", "docs/en/gone.md does not exist"),
+        ("\"page.md#nope\"", "no heading with that anchor"),
+        ("3", "guide must be a string"),
+    ] {
+        sandbox.write("changelog.toml", &guided(guide));
+        let error = sandbox.fail(&["notes", "0.6.0"]);
+        assert!(error.contains(expected), "{guide}: {error}");
+    }
+}
+
+#[test]
+fn the_journal_is_refused_with_an_invalid_summary() {
+    let Some(sandbox) = Sandbox::new() else {
+        return;
+    };
+    let point = summary_toml("fix", "Short.");
+    let with_entry =
+        |kind: &str| summarized_journal(&[point.clone(), entry_toml(kind, "pr = 1", "Long.")]);
+    let mut cases = vec![
+        (
+            summarized_journal(&[point.replace("de = \"de: Short.\"\n", "")]),
+            "version 0.6.0: summary 1: de: the description is empty",
+        ),
+        (
+            summarized_journal(&[point.replace("\"es: Short.\"", "\"> quoted\"")]),
+            "summary 1: es: quotes are not allowed",
+        ),
+        (
+            summarized_journal(&[point.replace("\"it: Short.\"", "3")]),
+            "summary 1: it must be a string",
+        ),
+        (
+            summarized_journal(&[point.replace("\"fix\"", "\"none\"")]),
+            "summary 1: type must be one of",
+        ),
+        (
+            summarized_journal(&[format!("{point}pr = 1\n")]),
+            "summary 1: unknown key \"pr\"",
+        ),
+        (
+            "[[versions.summary]]\n".to_string(),
+            "line 1: [[versions.summary]] comes before any [[versions]]",
+        ),
+    ];
+    let missing: Vec<(String, String)> = ["breaking", "removed", "security"]
+        .into_iter()
+        .map(|kind| {
+            (
+                with_entry(kind),
+                format!("version 0.6.0: the summary has no \"{kind}\" point"),
+            )
+        })
+        .collect();
+    cases.extend(
+        missing
+            .iter()
+            .map(|(journal, expected)| (journal.clone(), expected.as_str())),
+    );
+    for (journal, expected) in cases {
+        sandbox.write("changelog.toml", &journal);
+        for args in [&["render"][..], &["notes", "0.6.0"], &["release"]] {
+            let error = sandbox.fail(args);
+            assert!(error.contains(expected), "{args:?}: {error}");
+        }
+    }
+    // The other types may be left out of a summary.
+    sandbox.write("changelog.toml", &with_entry("feature"));
+    sandbox.succeed(&["notes", "0.6.0"]);
 }
 
 #[test]
@@ -1382,11 +1597,12 @@ fn the_journal_of_this_repository_has_the_current_version() {
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
         .unwrap();
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
+    // Between a release and the writing of its summary, `notes` refuses the version.
+    let error = String::from_utf8_lossy(&output.stderr);
+    if !output.status.success() {
+        assert!(error.contains("has no summary"), "{error}");
+        return;
+    }
     let notes = String::from_utf8(output.stdout).unwrap();
     assert!(notes.starts_with("## "), "{notes}");
 }

@@ -112,8 +112,8 @@ the commit (`commit`).
 ## Changelog files
 
 `changelog.toml` is the source: one `[[versions]]` table per version, newest first, with
-its `[[versions.entries]]` (`type`, `pr` or `commit`, `guide`, and the five texts). The
-application embeds it. `CHANGELOG.md` (English), `CHANGELOG.fr.md`, `CHANGELOG.es.md`,
+its `[[versions.summary]]` points and its `[[versions.entries]]` (`type`, `pr` or
+`commit`, `guide`, and the five texts). The application embeds it. `CHANGELOG.md` (English), `CHANGELOG.fr.md`, `CHANGELOG.es.md`,
 `CHANGELOG.de.md` and `CHANGELOG.it.md` are generated from it and never edited by hand.
 After a correction of `changelog.toml`, regenerate them:
 
@@ -121,7 +121,35 @@ After a correction of `changelog.toml`, regenerate them:
 node scripts/changeset.mjs render
 ```
 
-This command prints the section of a version, ready for the text of a GitHub release:
+### Summary
+
+A release adds a version without a summary. The summary is then written by hand: one
+`[[versions.summary]]` table per point, after the `[[versions]]` table of the version, with
+`type`, an optional `guide`, and the five texts (no `pr` nor `commit`: a point can merge
+several changes).
+
+```toml
+[[versions]]
+version = "0.6.0"
+date = "2027-01-15"
+
+[[versions.summary]]
+type = "feature"
+guide = "tmux.md"   # optional
+en = "..."
+fr = "..."
+es = "..."
+de = "..."
+it = "..."
+```
+
+Every command that reads `changelog.toml` checks a summary: the five texts follow the rules
+of [Description](#description), and a version with `breaking`, `removed` or `security`
+entries has a point of each of these types. `render` and `notes` show the summary, then the
+detail folded under "All changes"; a version without a summary only shows its detail.
+
+This command prints the text of a version, ready for a GitHub release. It fails when the
+version has no summary, or when a `guide` of its summary does not exist:
 
 ```bash
 node scripts/changeset.mjs notes 0.6.0

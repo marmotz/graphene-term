@@ -26,7 +26,7 @@ const USAGE = `usage: node scripts/changeset.mjs <command>
   release [--as <X.Y.Z>] [--dry-run]       turn the changesets into a version and its changelog
                                            (scripts/release.mjs also captures the screenshots)
   render                                   regenerate the Markdown changelogs from changelog.toml
-  notes <X.Y.Z>                            print the changelog of a version
+  notes <X.Y.Z>                            print the changelog of a version, which needs its summary
 
 types: breaking, removed, feature, deprecated, change, performance, security, fix, none`;
 
@@ -120,11 +120,22 @@ const SECTIONS = [
     },
   ],
 ];
+/** The title of the folded detail of a version that has a summary. */
+const ALL_CHANGES = {
+  en: "All changes",
+  fr: "Tous les changements",
+  es: "Todos los cambios",
+  de: "Alle Änderungen",
+  it: "Tutte le modifiche",
+};
 const CHANGE_TYPES = SECTIONS.map(([type]) => type);
+/** The types whose changes a summary cannot leave out. */
+const SUMMARY_REQUIRED_TYPES = ["breaking", "removed", "security"];
 const TYPES = [...CHANGE_TYPES, "none"];
 const SLUG_WORDS = 6;
 const CHANGESET_KEYS = ["type", "guide", ...LANGUAGES];
 const ENTRY_KEYS = ["type", "pr", "commit", "guide", ...LANGUAGES];
+const SUMMARY_KEYS = ["type", "guide", ...LANGUAGES];
 
 function git(root, ...args) {
   try {
@@ -313,8 +324,9 @@ function readTomlValue(lines, first, rest) {
 
 /**
  * Reads the subset of TOML used by the changesets and the journal: `key = value` lines
- * (strings, non-negative integers), comments, and the `[[versions]]` and
- * `[[versions.entries]]` tables. Anything else is refused with its line.
+ * (strings, non-negative integers), comments, and the `[[versions]]`,
+ * `[[versions.summary]]` and `[[versions.entries]]` tables. Anything else is refused with
+ * its line.
  */
 function parseToml(source) {
   const lines = source.replace(/\r\n/g, "\n").split("\n");
@@ -332,17 +344,20 @@ function parseToml(source) {
       (root.versions ??= []).push(table);
       continue;
     }
-    if (header === "versions.entries") {
+    const list = header?.match(/^versions\.(entries|summary)$/)?.[1];
+    if (list !== undefined) {
       const version = root.versions?.at(-1);
       if (!version) {
-        throw fail("[[versions.entries]] comes before any [[versions]]");
+        throw fail(`[[${header}]] comes before any [[versions]]`);
       }
       table = {};
-      (version.entries ??= []).push(table);
+      (version[list] ??= []).push(table);
       continue;
     }
     if (line.startsWith("[")) {
-      throw fail(`unsupported table ${line} (only [[versions]] and [[versions.entries]])`);
+      throw fail(
+        `unsupported table ${line} (only [[versions]], [[versions.summary]] and [[versions.entries]])`,
+      );
     }
     const [, key, rest] = lines[number].match(/^\s*([A-Za-z0-9_-]+)\s*=\s*(.*)$/) ?? [];
     if (key === undefined) {
@@ -576,10 +591,13 @@ function listItem(text, link) {
   return [`- ${first}`, ...rest.map((line) => (line.trim() ? `  ${line}` : ""))].join("\n");
 }
 
-/** The sections of a version in a language, the title of each at the given Markdown level. */
-function renderSections(version, language, repository, level) {
+/**
+ * The sections of the entries or summary points of a version in a language, the title of
+ * each at the given Markdown level.
+ */
+function renderSections(version, changes, language, repository, level) {
   return SECTIONS.flatMap(([type, titles]) => {
-    const items = version.entries
+    const items = changes
       .filter((entry) => entry.type === type)
       .map((entry) => {
         if (!isText(entry[language])) {
@@ -594,10 +612,26 @@ function renderSections(version, language, repository, level) {
   }).join("\n");
 }
 
-/** A version of the Markdown changelog: its title and its sections. */
+/**
+ * The text of a version: its summary, then its detail folded away. A version without a
+ * summary only shows its detail.
+ */
+function renderBody(version, language, repository, level) {
+  const sections = (changes) => renderSections(version, changes, language, repository, level);
+  const summary = sections(version.summary);
+  const detail = sections(version.entries);
+  if (!summary || !detail) {
+    return summary || detail;
+  }
+  // The blank lines make GitHub read the Markdown inside the HTML block.
+  const title = `<summary>${ALL_CHANGES[language]}</summary>`;
+  return `${summary}\n<details>\n${title}\n\n${detail}\n</details>\n`;
+}
+
+/** A version of the Markdown changelog: its title and its text. */
 function renderVersion(version, language, repository) {
-  const sections = renderSections(version, language, repository, "###");
-  return `## ${version.version} - ${version.date}\n${sections && `\n${sections}`}`;
+  const body = renderBody(version, language, repository, "###");
+  return `## ${version.version} - ${version.date}\n${body && `\n${body}`}`;
 }
 
 /** The Markdown changelog of a language. */
@@ -611,6 +645,49 @@ function renderAllMarkdown(journal, repository) {
   return Object.fromEntries(
     LANGUAGES.map((language) => [MARKDOWN[language], renderMarkdown(journal, language, repository)]),
   );
+}
+
+/** Checks the summary of a version, which may be absent, and returns it with trimmed texts. */
+function readSummary(table, entries, fail) {
+  const summary = (table.summary ?? []).map((point, index) => {
+    const where = `version ${table.version}: summary ${index + 1}`;
+    const unknown = unknownKey(point, SUMMARY_KEYS);
+    if (unknown !== undefined) {
+      throw fail(`${where}: unknown key "${unknown}"`);
+    }
+    if (!CHANGE_TYPES.includes(point.type)) {
+      throw fail(`${where}: type must be one of ${CHANGE_TYPES.join(", ")}`);
+    }
+    if (point.guide !== undefined && typeof point.guide !== "string") {
+      throw fail(`${where}: guide must be a string`);
+    }
+    const texts = LANGUAGES.map((language) => {
+      if (point[language] !== undefined && typeof point[language] !== "string") {
+        throw fail(`${where}: ${language} must be a string`);
+      }
+      const text = (point[language] ?? "").trim();
+      try {
+        checkText(point.type, text);
+      } catch (error) {
+        throw fail(`${where}: ${language}: ${error.message}`);
+      }
+      return [language, text];
+    });
+    return { ...point, ...Object.fromEntries(texts) };
+  });
+  if (summary.length > 0) {
+    const missing = SUMMARY_REQUIRED_TYPES.find(
+      (type) =>
+        entries.some((entry) => entry.type === type) && !summary.some((point) => point.type === type),
+    );
+    if (missing !== undefined) {
+      throw fail(
+        `version ${table.version}: the summary has no "${missing}" point, ` +
+          "although the version has entries of that type",
+      );
+    }
+  }
+  return summary;
 }
 
 /** Reads and checks `changelog.toml`; an absent file is an empty journal. */
@@ -630,7 +707,7 @@ function readJournal(root) {
     throw fail(`unknown key "${unknownKey(data, ["versions"])}" outside the versions`);
   }
   const versions = (data.versions ?? []).map((table) => {
-    const unknown = unknownKey(table, ["version", "date", "entries"]);
+    const unknown = unknownKey(table, ["version", "date", "summary", "entries"]);
     if (unknown !== undefined) {
       throw fail(`unknown version key "${unknown}"`);
     }
@@ -672,31 +749,36 @@ function readJournal(root) {
         ...Object.fromEntries(texts.map((language) => [language, entry[language].trim()])),
       };
     });
-    return { version: table.version, date: table.date, entries };
+    const summary = readSummary(table, entries, fail);
+    return { version: table.version, date: table.date, summary, entries };
   });
   return { versions };
 }
 
+/** A summary point or an entry of `changelog.toml`, as a table of the given list. */
+function changeTable(list, change) {
+  const fields = [`type = "${change.type}"`];
+  if (change.pr !== undefined) {
+    fields.push(`pr = ${change.pr}`);
+  }
+  if (change.commit !== undefined) {
+    fields.push(`commit = "${change.commit}"`);
+  }
+  if (change.guide !== undefined) {
+    fields.push(`guide = ${tomlString(change.guide)}`);
+  }
+  for (const language of LANGUAGES.filter((language) => change[language] !== undefined)) {
+    fields.push(`${language} = ${tomlString(change[language])}`);
+  }
+  return `[[versions.${list}]]\n${fields.join("\n")}\n`;
+}
+
 /** The text of `changelog.toml`. */
 function serializeJournal(journal) {
-  const tables = journal.versions.flatMap(({ version, date, entries }) => [
+  const tables = journal.versions.flatMap(({ version, date, summary, entries }) => [
     `[[versions]]\nversion = "${version}"\ndate = "${date}"\n`,
-    ...entries.map((entry) => {
-      const fields = [`type = "${entry.type}"`];
-      if (entry.pr !== undefined) {
-        fields.push(`pr = ${entry.pr}`);
-      }
-      if (entry.commit !== undefined) {
-        fields.push(`commit = "${entry.commit}"`);
-      }
-      if (entry.guide !== undefined) {
-        fields.push(`guide = ${tomlString(entry.guide)}`);
-      }
-      for (const language of LANGUAGES.filter((language) => entry[language] !== undefined)) {
-        fields.push(`${language} = ${tomlString(entry[language])}`);
-      }
-      return `[[versions.entries]]\n${fields.join("\n")}\n`;
-    }),
+    ...summary.map((point) => changeTable("summary", point)),
+    ...entries.map((entry) => changeTable("entries", entry)),
   ]);
   return tables.join("\n");
 }
@@ -874,7 +956,8 @@ function release(args) {
   if (previous.versions.some((entry) => entry.version === version)) {
     throw new Error(`${JOURNAL}: the version ${version} already exists`);
   }
-  const added = { version, date, entries: journalEntries(root, changes) };
+  // The summary is written afterwards: `notes` requires it.
+  const added = { version, date, summary: [], entries: journalEntries(root, changes) };
   const journal = { versions: [added, ...previous.versions] };
   const table = manifest.match(PACKAGE_TABLE)[0];
   const files = {
@@ -931,13 +1014,22 @@ function notes(args) {
   if (!found) {
     throw new Error(`${JOURNAL}: no version ${version}`);
   }
+  if (found.summary.length === 0) {
+    const reason = found.entries.length === 0 ? "is empty" : "has no summary";
+    throw new Error(`${JOURNAL}: the version ${version} ${reason}`);
+  }
+  // Only for the version being published: a page renamed later must not block a release
+  // because of an older summary.
+  for (const { guide } of found.summary.filter((point) => point.guide !== undefined)) {
+    try {
+      checkGuide(root, guide);
+    } catch (error) {
+      throw new Error(`${JOURNAL}: version ${version}: ${error.message}`);
+    }
+  }
   // The version is the title of the release: its sections are at the level of a title.
   const repository = repositoryUrl(readFileSync(join(root, MANIFEST), "utf8"));
-  const text = renderSections(found, "en", repository, "##").trim();
-  if (!text) {
-    throw new Error(`${JOURNAL}: the version ${version} is empty`);
-  }
-  console.log(text);
+  console.log(renderBody(found, "en", repository, "##").trim());
 }
 
 const COMMANDS = { add, check, release, render, notes };

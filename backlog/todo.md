@@ -127,11 +127,11 @@ _tâches créées — voir [technical.md](features/redacted-export/technical.md)
 
 ## Résumé des notes de version  ·  [overview](features/release-notes-summary/overview.md)
 
-_tâches créées, voir [technical.md](features/release-notes-summary/technical.md)_ — 0/4 tasks done
+_tâches créées, voir [technical.md](features/release-notes-summary/technical.md)_ — 1/4 tasks done
 
 | Done | Issue                                                       | Title                                                       | Blocked by |
 |------|-------------------------------------------------------------|-------------------------------------------------------------|------------|
-| [ ]  | [#765](https://github.com/marmotz/graphene-term/issues/765) | Release script: per-version summary in changelog.toml       | —          |
+| [x]  | [#765](https://github.com/marmotz/graphene-term/issues/765) | Release script: per-version summary in changelog.toml       | —          |
 | [ ]  | [#766](https://github.com/marmotz/graphene-term/issues/766) | Release-notes skill and summaries of the published versions | #765       |
 | [ ]  | [#767](https://github.com/marmotz/graphene-term/issues/767) | What's new: show the version summary and a link to GitHub   | #766       |
 | [ ]  | [#768](https://github.com/marmotz/graphene-term/issues/768) | Changesets and full changelog in English only               | #767       |

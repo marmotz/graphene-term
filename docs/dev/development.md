@@ -464,13 +464,18 @@ node scripts/changeset.mjs add                            # create one, with que
 node scripts/changeset.mjs check --base origin/develop    # require one on this branch
 node scripts/changeset.mjs release                        # next version and its changelog
 node scripts/changeset.mjs render                         # regenerate the Markdown changelogs
-node scripts/changeset.mjs notes 0.6.0                    # changelog of one version
+node scripts/changeset.mjs notes 0.6.0                    # summary and detail of one version
 ```
 
 `release` adds the changesets to [`changelog.toml`](../../changelog.toml), the source of the
 changelog, and regenerates from it `CHANGELOG.md` and its four translations
 (`CHANGELOG.fr.md`, `CHANGELOG.es.md`, `CHANGELOG.de.md`, `CHANGELOG.it.md`). The text of
 the GitHub release is the English section of the version (see [Releases](#releases)).
+
+A version also has a summary, `[[versions.summary]]`, written after `release` (format in
+[`.changeset/README.md`](../../.changeset/README.md#summary)). The Markdown changelogs and
+`notes` show it first, then the detail folded in a `<details>` block. `notes` fails without
+it, which makes the release workflow refuse the version before any build.
 
 ## Releases
 
@@ -494,8 +499,8 @@ The version is computed at build time by `build.rs`: `<crate version>-dev.<UTC
 YYYYMMDDHHMMSS>` by default, `<crate version>` when built with `GRAPHENE_CHANNEL=stable`.
 All release builds use the stable channel, so the app version matches the tag.
 
-The release description is the English section of the version in `changelog.toml`, printed by
-`node scripts/changeset.mjs notes X.Y.Z`.
+The release description is the English summary of the version in `changelog.toml`, followed by
+its folded detail, printed by `node scripts/changeset.mjs notes X.Y.Z`.
 
 Once the release is published, the `aur` job publishes the AUR package of that version
 (see [AUR](#aur)), the `cask` job the [Homebrew cask](#homebrew-cask), and the `pages` job
