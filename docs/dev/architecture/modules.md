@@ -486,7 +486,12 @@ src/
       modes.rs         modes list under it: the keys of each mode, new, renamed, deleted and
                        restored modes
       marks.rs         what a search highlights in the page: marked texts, place of the first one
-      assistant.rs     assistant section: the providers, the form of one, its key and its test
+      assistant.rs     assistant section: the providers and the frame of the form of one
+      assistant/
+        identity.rs         name, type, command or address, and the preview
+        key.rs              key and its variable, authentication, headers
+        models.rs           model used, models offered, and the list asked from the server
+        connection_test.rs  save, test and delete, and where the test stands
       ssh.rs           SSH section: the [ssh.hosts] exceptions, under the mode field
       naming.rs        naming row and remembered text field shared by the profiles and layouts
                        sections
