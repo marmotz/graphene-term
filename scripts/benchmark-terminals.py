@@ -6,11 +6,13 @@ Linux only, Python 3 standard library only.
     benchmark-terminals.py run [--terminals a,b,..] [--runs N] [--out results.json]
                                [--columns N] [--lines N]
     benchmark-terminals.py render results.json
+    benchmark-terminals.py compare old.json new.json
     benchmark-terminals.py payload {throughput|fire|idle} --result FILE [...]
 
 `run` benchmarks every installed terminal and prints a Markdown table, `render` turns
-saved results into that table, and `payload` is what runs inside the terminal under
-test: it writes its measurement to `--result` and exits, which closes the terminal.
+saved results into that table, `compare` shows the change between two results of the
+same terminals, and `payload` is what runs inside the terminal under test: it writes its
+measurement to `--result` and exits, which closes the terminal.
 
 Every terminal is opened with the same grid (`--columns` x `--lines`), so that each one
 draws as many cells; the grid each payload saw is recorded and a mismatch reported.
@@ -296,6 +298,94 @@ def startup_detail(terminals):
             *(f"| {step} | {value:.1f} |" for step, value in steps),
         ]
     return lines
+
+
+# --- Comparing --------------------------------------------------------------------------
+
+
+def change(old, new):
+    """The difference from `old` to `new`, in percent of `old`."""
+    if old is None or new is None or not old:
+        return "n/a"
+    percent = (new - old) / old * 100
+    return f"{percent:+.1f}%" if round(percent, 1) else "0.0%"
+
+
+def comparison_row(label, fmt, old, new):
+    cells = ["n/a" if value is None else fmt.format(value) for value in (old, new)]
+    return "| " + " | ".join([label, *cells, change(old, new)]) + " |"
+
+
+def comparison_warnings(old, new):
+    """What makes the figures of two results not comparable."""
+    warnings = []
+    before, after = old.get("machine", {}), new.get("machine", {})
+    for key in unique([*before, *after]):
+        if before.get(key) != after.get(key):
+            warnings.append(
+                f"the machine differs: {key} was {before.get(key, 'unknown')!r}, "
+                f"is {after.get(key, 'unknown')!r}"
+            )
+    if old.get("grid") != new.get("grid"):
+        warnings.append(f"the grid differs: {old.get('grid')} then {new.get('grid')}")
+    names = [[t["name"] for t in results.get("terminals", [])] for results in (old, new)]
+    for name in unique(names[0] + names[1]):
+        if name not in names[0] or name not in names[1]:
+            warnings.append(f"{name} is in one result only: not compared")
+    previous = {t["name"]: t.get("runs", {}) for t in old.get("terminals", [])}
+    for terminal in new.get("terminals", []):
+        if terminal["name"] not in previous:
+            continue
+        counted = [
+            any(median(runs.get(key, [])) is not None for key, _ in MEMORY_DETAIL if "server" in key)
+            for runs in (previous[terminal["name"]], terminal.get("runs", {}))
+        ]
+        if counted[0] != counted[1]:
+            warnings.append(
+                f"the memory of {terminal['name']} counts its server in one result only: "
+                "the memory figures do not compare"
+            )
+    return warnings
+
+
+def compare(old, new):
+    """Return the Markdown tables of the changes from `old` to `new`, one per terminal
+    found in both, empty when there is none."""
+    previous = {t["name"]: t for t in old.get("terminals", [])}
+    metrics = [(key, header, fmt) for key, header, fmt, _ in METRICS]
+    metrics += [(key, header, "{:.1f}") for key, header in MEMORY_DETAIL]
+    metrics.append((STARTUP_METRIC, "First frame (ms)", "{:.1f}"))
+
+    lines = []
+    for terminal in new.get("terminals", []):
+        name = terminal["name"]
+        if name not in previous:
+            continue
+        pair = (previous[name], terminal)
+        head = [
+            "",
+            "| Metric | " + " | ".join(t.get("version", name) for t in pair) + " | Change |",
+            "|---|---|---|---|",
+        ]
+        lines += ["", f"{name}:", *head]
+        for key, label, fmt in metrics:
+            values = [median(t.get("runs", {}).get(key, [])) for t in pair]
+            if any(value is not None for value in values):
+                lines.append(comparison_row(label, fmt, *values))
+
+        steps = [t.get("startup_steps", {}) for t in pair]
+        rows = []
+        for step in unique([*steps[1], *steps[0]]):
+            values = [median(recorded.get(step, [])) for recorded in steps]
+            if any(value is not None for value in values):
+                rows.append((values, step))
+        if rows:
+            # In the order the steps happen, those gone from the new result last.
+            rows.sort(key=lambda row: (row[0][1] is None, row[0][1] or row[0][0]))
+            lines += ["", f"Startup steps of {name} (ms since the start of `main`):"]
+            lines += ["", head[1].replace("Metric", "Step", 1), head[2]]
+            lines += [comparison_row(step, "{:.1f}", *values) for values, step in rows]
+    return "\n".join(lines[1:] if lines else []) + ("\n" if lines else "")
 
 
 # --- Payloads (run inside the terminal under test) -------------------------------------
@@ -887,13 +977,26 @@ def command_run(args):
             entry["startup_steps"] = steps
         results["terminals"].append(entry)
 
-    Path(args.out).write_text(json.dumps(results, indent=2) + "\n")
+    out = Path(args.out)
+    # The versioned results of a release go to a folder the first one creates.
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(results, indent=2) + "\n")
     print(f"Raw results written to {args.out}", file=sys.stderr)
     sys.stdout.write(render(results))
 
 
 def command_render(args):
     sys.stdout.write(render(json.loads(Path(args.results).read_text())))
+
+
+def command_compare(args):
+    old, new = (json.loads(Path(path).read_text()) for path in (args.old, args.new))
+    for warning in comparison_warnings(old, new):
+        print(f"warning: {warning}", file=sys.stderr)
+    tables = compare(old, new)
+    if not tables:
+        sys.exit("error: no terminal is in both results")
+    sys.stdout.write(tables)
 
 
 def main():
@@ -911,6 +1014,11 @@ def main():
     rend = sub.add_parser("render", help="print the Markdown tables of a results JSON")
     rend.add_argument("results")
     rend.set_defaults(func=command_render)
+
+    comp = sub.add_parser("compare", help="print the changes between two results JSON")
+    comp.add_argument("old")
+    comp.add_argument("new")
+    comp.set_defaults(func=command_compare)
 
     payload = sub.add_parser("payload", help="run inside the terminal under test")
     payload.add_argument("kind", choices=["throughput", "fire", "idle"])

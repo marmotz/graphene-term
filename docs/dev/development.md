@@ -320,6 +320,7 @@ scripts/benchmark-terminals.py run                        # every installed term
 scripts/benchmark-terminals.py run --terminals graphene,alacritty --runs 3 --out results.json
 scripts/benchmark-terminals.py run --columns 120 --lines 40   # another grid (default 100x30)
 scripts/benchmark-terminals.py render results.json        # print the tables again
+scripts/benchmark-terminals.py compare old.json new.json  # changes between two results
 ```
 
 | Metric            | How                                                                         | Unit |
@@ -368,6 +369,14 @@ scripts/benchmark-terminals.py render results.json        # print the tables aga
   `cargo run` first. An installed Graphene does not get in the way.
 - `shakespeare.txt` is downloaded once into `$XDG_CACHE_HOME/graphene-benchmark/` and
   checked against its SHA-256; a mismatch aborts.
+- `compare <old.json> <new.json>` prints, for each terminal found in both files, the
+  medians of the two results and the change in percent of the old one, startup steps
+  included; a value missing on a side is `n/a`. It warns on stderr, without failing, when
+  the machine (any field, the kernel included) or the grid differs, when a terminal is in
+  one file only, and when only one result counts the multiplexing server in the memory.
+  There is no threshold: the reader judges.
+- The results followed from release to release are in `docs/dev/benchmarks/<version>.json`,
+  Graphene alone (see [Releases](#releases)). `run` creates the folder of `--out`.
 - Missing terminals are skipped and listed on stderr. GNOME Terminal is skipped while
   another `gnome-terminal-server` runs: the script never kills the user's terminals.
 - A payload that does not report within 60 s gives `n/a`; only the process the script
@@ -377,8 +386,8 @@ scripts/benchmark-terminals.py render results.json        # print the tables aga
 - `tests/benchmark_script.rs` covers `render` (on `tests/fixtures/benchmark-results.json`),
   the `fire` and `throughput` payloads, the launch command of every terminal, the
   Terminator configuration copy, the release build that `run` starts, the detection of the
-  multiplexing server, the sum of its memory, and the reading and recording of the
-  startup steps.
+  multiplexing server, the sum of its memory, the reading and recording of the startup
+  steps, and `compare`.
 
 ## Manual check on X11
 
@@ -511,10 +520,19 @@ Intel macOS. To release:
    updates `changelog.toml`, `CHANGELOG.md`, `Cargo.toml` and `Cargo.lock`
    (`changeset.mjs release`) and replaces the images. A failed capture changes no file.
 2. Write the summary of the version with the `release-notes` skill and proofread it.
-3. Review the diff, reword `changelog.toml` if needed (then run
+3. Measure the version, on Linux and on the same machine as the previous one, idle and
+   unlocked, then read the changes (see [Comparing terminals](#comparing-terminals)):
+   ```bash
+   scripts/benchmark-terminals.py run --terminals graphene --out docs/dev/benchmarks/X.Y.Z.json
+   scripts/benchmark-terminals.py compare docs/dev/benchmarks/<previous>.json docs/dev/benchmarks/X.Y.Z.json
+   ```
+   The results file is committed with the version. `release.mjs` does not do it: it opens
+   windows and takes several minutes. The other terminals are compared now and then, not at
+   each release.
+4. Review the diff, reword `changelog.toml` if needed (then run
    `node scripts/changeset.mjs render`), and commit it as `Bump to vX.Y.Z`.
-4. Merge `develop` into `main`, then create and push a `vX.Y.Z` tag on that commit.
-5. Launch **Actions → Release → Run workflow** with the tag selected.
+5. Merge `develop` into `main`, then create and push a `vX.Y.Z` tag on that commit.
+6. Launch **Actions → Release → Run workflow** with the tag selected.
 
 The workflow rejects branch refs, tags not on `main`, tags that do not match the
 `Cargo.toml` version, and versions without a section in `changelog.toml`. It builds from the

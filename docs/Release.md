@@ -15,7 +15,7 @@ git switch develop && git pull
 git switch main && git pull
 git merge develop
 ./scripts/release.mjs
-# write the summary of the version (see below), then:
+# write the summary of the version and measure it (see below), then:
 git add -A && git commit -m "Bump to vx.x.x"
 git tag vx.x.x
 git push && git push --tags
@@ -59,6 +59,22 @@ refuses a version without summary.
 
 Only the English images are captured by default, and the site shows them in every language.
 A language left out of `--languages` loses its images.
+
+## Measure the version
+
+On Linux, on the same machine as the previous release, unlocked and idle, with the dev
+builds of Graphene closed, before the commit and the tag:
+
+```
+scripts/benchmark-terminals.py run --terminals graphene --out docs/dev/benchmarks/x.x.x.json
+scripts/benchmark-terminals.py compare docs/dev/benchmarks/<previous>.json docs/dev/benchmarks/x.x.x.json
+```
+
+`run` opens windows for several minutes: do not touch the keyboard nor the mouse
+meanwhile. `compare` shows the changes in percent and warns when the machine differs;
+nothing blocks the release, read the figures. The first release measured has nothing to
+compare with. The results file goes into the version commit. Details in
+[Comparing terminals](dev/development.md#comparing-terminals).
 
 ## Launch the release
 

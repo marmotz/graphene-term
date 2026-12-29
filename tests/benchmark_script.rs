@@ -1,7 +1,8 @@
 //! Checks the Markdown rendering of `scripts/benchmark-terminals.py` on a fixture and
 //! that its payloads write a measurement and their grid, that every terminal is launched
-//! with the same grid, that the startup steps of Graphene are read and recorded, and
-//! that `run` builds Graphene in release mode.
+//! with the same grid, that the startup steps of Graphene are read and recorded, that
+//! `compare` shows the changes between two results, and that `run` builds Graphene in
+//! release mode.
 //! Skipped when `python3` is missing.
 #![allow(
     clippy::unwrap_used,
@@ -416,6 +417,143 @@ fn records_the_startup_steps_of_each_run() {
         "[[40.0, null], {\"window created\": [10.0, 10.0], \
          \"first frame drawn after PTY output\": [40.0, null]}]"
     );
+}
+
+/// Writes two results files and runs `compare` on them: (success, stdout, stderr).
+fn compare(old: &str, new: &str) -> (bool, String, String) {
+    let sandbox = Sandbox::new();
+    let paths = [sandbox.0.join("old.json"), sandbox.0.join("new.json")];
+    fs::write(&paths[0], old).unwrap();
+    fs::write(&paths[1], new).unwrap();
+    let output = script(&[
+        "compare",
+        paths[0].to_str().unwrap(),
+        paths[1].to_str().unwrap(),
+    ]);
+    (
+        output.status.success(),
+        String::from_utf8(output.stdout).unwrap(),
+        String::from_utf8(output.stderr).unwrap(),
+    )
+}
+
+#[test]
+fn compare_shows_the_changes_in_percent() {
+    if !python_available() {
+        return;
+    }
+    let old = r#"{"machine": {"cpu": "A"}, "grid": [100, 30], "terminals": [{
+        "name": "Graphene", "version": "graphene 1.0.0",
+        "runs": {"throughput": [2.0], "fps": [100.0, 120.0, 80.0], "startup": [null],
+                 "memory_idle": [80.0], "memory_idle_server": [20.0],
+                 "startup_first_frame": [50.0]},
+        "startup_steps": {"window created": [20.0], "gone": [5.0]}}]}"#;
+    let new = r#"{"machine": {"cpu": "A"}, "grid": [100, 30], "terminals": [{
+        "name": "Graphene", "version": "graphene 1.1.0",
+        "runs": {"throughput": [1.5], "fps": [100.0], "startup": [70.0],
+                 "memory_idle": [88.0], "memory_idle_server": [20.0],
+                 "startup_first_frame": [null]},
+        "startup_steps": {"first PTY output": [40.0], "window created": [25.0]}}]}"#;
+    let (success, stdout, stderr) = compare(old, new);
+    assert!(success, "{stderr}");
+    assert_eq!(stderr, "");
+    assert_eq!(
+        stdout.lines().collect::<Vec<_>>(),
+        [
+            "Graphene:",
+            "",
+            "| Metric | graphene 1.0.0 | graphene 1.1.0 | Change |",
+            "|---|---|---|---|",
+            "| Throughput (s) | 2.00 | 1.50 | -25.0% |",
+            "| Refresh rate (fps) | 100.0 | 100.0 | 0.0% |",
+            "| Startup (ms) | n/a | 70 | n/a |",
+            "| Memory idle (MiB) | 80.0 | 88.0 | +10.0% |",
+            "| Idle: server (MiB) | 20.0 | 20.0 | 0.0% |",
+            "| First frame (ms) | 50.0 | n/a | n/a |",
+            "",
+            "Startup steps of Graphene (ms since the start of `main`):",
+            "",
+            "| Step | graphene 1.0.0 | graphene 1.1.0 | Change |",
+            "|---|---|---|---|",
+            "| window created | 20.0 | 25.0 | +25.0% |",
+            "| first PTY output | n/a | 40.0 | n/a |",
+            "| gone | 5.0 | n/a | n/a |",
+        ]
+    );
+}
+
+#[test]
+fn compare_warns_without_failing_when_results_do_not_compare() {
+    if !python_available() {
+        return;
+    }
+    let old = r#"{"machine": {"cpu": "A", "gpu": "G"}, "grid": [100, 30], "terminals": [
+        {"name": "Graphene", "runs": {"memory_idle": [60.0]}},
+        {"name": "Kitty", "runs": {"memory_idle": [60.0]}}]}"#;
+    let new = r#"{"machine": {"cpu": "B", "gpu": "G"}, "grid": [120, 40], "terminals": [
+        {"name": "Graphene", "runs": {"memory_idle": [600.0], "memory_idle_server": [9.0]}}]}"#;
+    let (success, stdout, stderr) = compare(old, new);
+    assert!(success, "{stderr}");
+    assert!(
+        stdout.contains("| Memory idle (MiB) | 60.0 | 600.0 | +900.0% |"),
+        "{stdout}"
+    );
+    assert_eq!(
+        stderr.lines().collect::<Vec<_>>(),
+        [
+            "warning: the machine differs: cpu was 'A', is 'B'",
+            "warning: the grid differs: [100, 30] then [120, 40]",
+            "warning: Kitty is in one result only: not compared",
+            "warning: the memory of Graphene counts its server in one result only: \
+             the memory figures do not compare",
+        ]
+    );
+}
+
+#[test]
+fn compare_fails_without_a_common_terminal() {
+    if !python_available() {
+        return;
+    }
+    let (success, stdout, stderr) = compare(
+        r#"{"terminals": [{"name": "Kitty"}]}"#,
+        r#"{"terminals": [{"name": "Graphene"}]}"#,
+    );
+    assert!(!success);
+    assert_eq!(stdout, "");
+    assert!(
+        stderr.contains("no terminal is in both results"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn run_creates_the_folder_of_the_results() {
+    if !python_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let out = sandbox.0.join("benchmarks/1.0.0.json");
+    // Nothing is built nor launched: only what `run` does with the measures.
+    python(
+        &format!(
+            "import argparse, contextlib, io\n\
+             bt.sys.platform = 'linux'\n\
+             bt.refuse_running_server = lambda: None\n\
+             bt.graphene_binary = lambda: 'graphene'\n\
+             bt.shakespeare_file = lambda: 'unused'\n\
+             bt.machine_info = lambda: {{}}\n\
+             bt.Terminal.read_version = lambda self, args: 'graphene 1.0.0'\n\
+             bt.measure = lambda *args: ({{}}, [], {{}})\n\
+             args = argparse.Namespace(terminals='graphene', runs=1, out={out:?}, columns=100, lines=30)\n\
+             with contextlib.redirect_stdout(io.StringIO()):\n\
+             \x20   bt.command_run(args)",
+            out = out.display().to_string()
+        ),
+        &[],
+    );
+    let text = fs::read_to_string(&out).expect("results written");
+    assert!(text.contains("graphene 1.0.0"), "{text}");
 }
 
 #[test]
