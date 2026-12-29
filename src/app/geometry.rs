@@ -4,6 +4,7 @@ use std::time::Instant;
 
 use alacritty_terminal::term::color::Colors;
 
+use super::keyboard::ImeTarget;
 use crate::easter_eggs::special_days;
 use crate::renderer::UiFont;
 use crate::renderer::chrome::pane_bar::{self, PaneBarHit, PaneBarLayout};
@@ -209,14 +210,32 @@ impl Session {
             .find_map(|bar| bar.hit(x, y).map(|hit| (bar.pane, hit)))
     }
 
-    /// The byte offset of the query of the search bar of `pane` that the mouse points to.
+    /// The byte offset of the query of the search bar of `pane` that the mouse points to,
+    /// its text measured as egui draws it. None while the input method composes in it,
+    /// what is shown not being the query.
     pub(super) fn search_caret_at_mouse(&mut self, pane: PaneId) -> Option<usize> {
+        let composing = self.ime_target() == ImeTarget::Search(pane)
+            && self
+                .ime
+                .preedit()
+                .is_some_and(|preedit| !preedit.text.is_empty());
+        if composing {
+            return None;
+        }
         let (x, _) = self.mouse_pixel();
         let layout = self.shown_layout();
         let bars = self.search_bars(&layout);
         let bar = bars.iter().find(|bar| bar.pane == pane)?;
-        let renderer = &mut self.renderer;
-        Some(bar.caret_at(x, |text| renderer.ui_text_width(UiFont::Chrome, text)))
+        let ctx = self.egui.as_ref()?.ctx();
+        let scale = self.window.scale_factor() as f32;
+        let font = egui::FontId::proportional(UiFont::Chrome.size());
+        Some(bar.caret_at(x, |text| {
+            let color = egui::Color32::WHITE;
+            ctx.fonts_mut(|fonts| fonts.layout_no_wrap(text.to_owned(), font.clone(), color))
+                .size()
+                .x
+                * scale
+        }))
     }
 
     /// Layout of the shown tab: no pane while the settings tab is shown.

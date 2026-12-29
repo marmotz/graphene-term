@@ -380,3 +380,12 @@ fn on_mac_keys_are_classified_by_cmd_letter() {
     }
     assert_eq!(of("a", CMD, Some(Action::NewTab)), FieldKey::Edit);
 }
+
+#[test]
+fn a_click_gives_an_offset_from_the_shown_start() {
+    let measure = |text: &str| 10.0 * text.chars().count() as f32;
+    let field = LineEdit::new("hello");
+    assert_eq!(field.offset_at(21.0, 100.0, measure), 2);
+    // Only "llo" fits before the caret.
+    assert_eq!(field.offset_at(11.0, 30.0, measure), 3);
+}

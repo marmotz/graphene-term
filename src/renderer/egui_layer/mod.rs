@@ -3,20 +3,25 @@
 //! in every frame, and every other egui view (the settings tab, the help panel, the
 //! modal boxes) is laid out in that same egui frame, so egui shares the keyboard, the
 //! input method and the clipboard between them. The frame is painted in two parts: the
-//! tab bar under the rest of the interface, the views over it.
+//! chrome (tab bar, pane title bars, search bars, tmux cards) under the rest of the
+//! interface, the views over it.
 
 pub mod art_box;
+mod canvas;
 pub mod command_palette;
 pub mod context_menu;
 pub mod dialog_box;
 pub mod fonts;
 pub mod modal;
+pub mod pane_bar;
+pub mod search_bar;
 pub mod search_box;
 pub mod snippet_box;
 pub mod system_fonts;
 pub mod tab_bar;
 pub mod text;
 pub mod text_field;
+pub mod tmux_card;
 pub mod visuals;
 
 use std::sync::Arc;
@@ -47,7 +52,7 @@ pub struct EguiLayer {
     /// The window has the input method, not a widget of egui: see
     /// [`Self::leave_ime_to_window`].
     window_ime: bool,
-    /// The last frame showed a view besides the tab bar: see [`Self::prepare`].
+    /// The last frame showed a view besides the chrome: see [`Self::prepare`].
     views: bool,
 }
 
@@ -56,9 +61,9 @@ const IDLE_EVENTS: usize = 32;
 
 /// An egui frame ready to be painted.
 struct Prepared {
-    /// The tab bar, then the views.
+    /// The chrome, then the views.
     primitives: Vec<egui::ClippedPrimitive>,
-    /// How many of `primitives` are the tab bar.
+    /// How many of `primitives` are the chrome.
     base: usize,
     /// Whether the vertices and indices of `primitives` are on the GPU.
     uploaded: bool,
@@ -155,7 +160,7 @@ impl EguiLayer {
         events.drain(..extra);
     }
 
-    /// Whether the last frame showed a view besides the tab bar.
+    /// Whether the last frame showed a view besides the chrome.
     pub fn has_views(&self) -> bool {
         self.views
     }
@@ -227,7 +232,7 @@ impl EguiLayer {
         winit_cursor(self.pointer)
     }
 
-    /// Runs the egui frame of the window: `base` gives the shapes of the tab bar, then,
+    /// Runs the egui frame of the window: `base` gives the shapes of the chrome, then,
     /// when `views` are shown, `show` lays them out in `rect`, in physical pixels (both
     /// once per egui pass: egui may run a frame twice). Textures are uploaded to `gpu`:
     /// [`Self::paint_base`] then [`Self::paint`] draw it. Without views, egui asks for
@@ -246,9 +251,9 @@ impl EguiLayer {
         let scale = self.window.scale_factor() as f32;
         input.screen_rect = Some(rect_in_points(rect, scale));
         let ctx = self.ctx().clone();
-        let mut bar = Vec::new();
+        let mut chrome = Vec::new();
         let mut output = ctx.run_ui(input, |ui| {
-            bar = base(ui.ctx());
+            chrome = base(ui.ctx());
             show(ui);
         });
         self.views = views;
@@ -286,7 +291,7 @@ impl EguiLayer {
                     .update_texture(&gpu.device, &gpu.queue, id, &delta);
             }
         }
-        let mut primitives = ctx.tessellate(bar, output.pixels_per_point);
+        let mut primitives = ctx.tessellate(chrome, output.pixels_per_point);
         let base = primitives.len();
         if views {
             primitives.extend(ctx.tessellate(output.shapes, output.pixels_per_point));
@@ -305,7 +310,7 @@ impl EguiLayer {
         links
     }
 
-    /// Records the tab bar of the frame [`Self::prepare`] ran into `encoder`, over
+    /// Records the chrome of the frame [`Self::prepare`] ran into `encoder`, over
     /// `view`, a texture of `size` pixels holding the window's frame.
     pub fn paint_base(
         &mut self,

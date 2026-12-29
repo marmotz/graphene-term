@@ -15,20 +15,26 @@ use crate::renderer::Gpu;
 use crate::renderer::chrome::command_palette::Outcome;
 use crate::renderer::chrome::name_box::NameOutcome;
 use crate::renderer::chrome::tab_bar::TabBarLayout;
+use crate::renderer::chrome::tmux_card::TmuxButton;
 use crate::renderer::egui_layer::command_palette::PaletteClick;
 use crate::renderer::egui_layer::dialog_box::DialogClick;
-use crate::renderer::egui_layer::{EguiLayer, rect_in_points, tab_bar};
+use crate::renderer::egui_layer::{
+    EguiLayer, pane_bar, rect_in_points, search_bar, tab_bar, tmux_card,
+};
 use crate::settings::{HelpRequest, SettingsTab};
 use crate::snippets::fill::FillOutcome;
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::terminal::pane::Pane;
-use crate::theme::palette::Palette;
+use crate::theme::palette::{Palette, UiColors};
 use crate::workspace::Workspace;
+use alacritty_terminal::vte::ansi::Rgb;
+use egui::epaint::ClippedShape;
 use winit::event_loop::ActiveEventLoop;
 
 use super::super::egui::egui_area;
 use super::super::{Overlay, Session};
+use super::interface::Bars;
 use super::overlay_view::{self, NameAsked, OverlayAsked, PaletteAsked, SnippetAsked};
 
 /// What the assistant panel shows, read from the session before the panes borrow it.
@@ -75,7 +81,8 @@ pub(super) struct Asked {
     settings: HelpRequest,
     capture: Option<String>,
     overlay: Option<OverlayAsked>,
-    /// See [`overlay_view::OverlayFrame::ime_area`].
+    /// Where the input method places its candidate window in the field of a box (see
+    /// [`overlay_view::OverlayFrame::ime_area`]) or of a search bar.
     ime_area: Option<egui::Rect>,
     picked: Option<Side>,
 }
@@ -166,7 +173,7 @@ impl Session {
             self.show_side(side);
         }
         let scale = self.window.scale_factor() as f32;
-        self.overlay_ime_area = asked.ime_area.map(|area| Rect {
+        self.field_ime_area = asked.ime_area.map(|area| Rect {
             x: area.left() * scale,
             y: area.top() * scale,
             width: area.width() * scale,
@@ -269,23 +276,74 @@ pub(super) fn feed_snippet_dirs(settings: &mut Option<SettingsTab>, workspace: &
     }
 }
 
-/// The tab bar the frame draws.
-pub(super) struct TabBarView<'a> {
-    pub(super) layout: &'a TabBarLayout,
-    /// Height of a line of its text, in pixels.
+/// The parts of the window the frame draws whatever views are shown.
+pub(super) struct ChromeView<'a> {
+    pub(super) tab_bar: &'a TabBarLayout,
+    pub(super) bars: &'a Bars,
+    /// The button of a tmux card under the pointer.
+    pub(super) tmux_hovered: Option<(PaneId, TmuxButton)>,
+    /// The search bar the input method composes in.
+    pub(super) search_preedit: Option<&'a str>,
+    /// The terminal red, for an invalid search.
+    pub(super) error: Rgb,
+    /// Height of a line of text in the interface font, in pixels.
     pub(super) line_height: f32,
+    /// Height of a line of text in the palette font, in pixels.
+    pub(super) title_line_height: f32,
     /// Whether another egui view is shown.
     pub(super) views: bool,
 }
 
-/// Runs the egui frame of the tab bar and the views, painted later with the rest of the
+/// The shapes of `chrome`: the tab bar, the pane title bars, the tmux cards then the
+/// search bars, and where the input method places its candidate window in the focused
+/// search bar.
+fn chrome_shapes(
+    ctx: &egui::Context,
+    chrome: &ChromeView<'_>,
+    colors: &UiColors,
+    scale: f32,
+) -> (Vec<ClippedShape>, Option<egui::Rect>) {
+    let line = chrome.line_height;
+    let mut shapes = tab_bar::tab_bar(ctx, chrome.tab_bar, colors, line, scale);
+    shapes.extend(pane_bar::pane_bars(
+        ctx,
+        &chrome.bars.panes,
+        colors,
+        line,
+        scale,
+    ));
+    shapes.extend(tmux_card::tmux_cards(
+        ctx,
+        &chrome.bars.tmux_cards,
+        chrome.tmux_hovered,
+        colors,
+        tmux_card::CardLines {
+            chrome: line,
+            title: chrome.title_line_height,
+        },
+        scale,
+    ));
+    let search = search_bar::search_bars(
+        ctx,
+        &chrome.bars.search,
+        chrome.search_preedit,
+        colors,
+        chrome.error,
+        line,
+        scale,
+    );
+    shapes.extend(search.shapes);
+    (shapes, search.ime_area)
+}
+
+/// Runs the egui frame of the chrome and the views, painted later with the rest of the
 /// window.
 #[expect(clippy::too_many_arguments, reason = "the parts of one frame")]
 pub(super) fn show_widgets(
     layer: &mut EguiLayer,
     gpu: &Gpu,
     widgets: Widgets<'_>,
-    bar: TabBarView<'_>,
+    chrome: ChromeView<'_>,
     areas: &Areas,
     data: &mut AssistantData,
     lang: Lang,
@@ -315,9 +373,13 @@ pub(super) fn show_widgets(
     );
     let mut asked = Asked::default();
     let colors = &palette.ui;
-    let base =
-        |ctx: &egui::Context| tab_bar::tab_bar(ctx, bar.layout, colors, bar.line_height, scale);
-    asked.links = layer.prepare(gpu, areas.area, bar.views, base, |ui| {
+    let mut search_ime_area = None;
+    let base = |ctx: &egui::Context| {
+        let (shapes, ime_area) = chrome_shapes(ctx, &chrome, colors, scale);
+        search_ime_area = ime_area;
+        shapes
+    };
+    asked.links = layer.prepare(gpu, areas.area, chrome.views, base, |ui| {
         if let Some(settings) = settings.as_mut()
             && let Some(rect) = areas.settings
         {
@@ -357,6 +419,8 @@ pub(super) fn show_widgets(
             asked.ime_area = frame.ime_area;
         }
     });
+    // A box over the window has the input method.
+    asked.ime_area = asked.ime_area.or(search_ime_area);
     if let Some(settings) = settings.as_mut() {
         asked.settings = settings.write_shown();
         asked.capture = settings.take_layout_capture();

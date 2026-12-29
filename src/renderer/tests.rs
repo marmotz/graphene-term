@@ -178,7 +178,7 @@ fn content_painter_gets_the_size_of_the_drawn_target() {
     assert_eq!(
         received,
         [
-            (ContentStage::TabBar, (width, height)),
+            (ContentStage::Chrome, (width, height)),
             (ContentStage::Views, (width, height)),
         ]
     );

@@ -109,6 +109,8 @@ Part of the [architecture](../architecture.md).
   candidate window goes (the start of the composition, else the caret), kept in
   `Session::overlay_ime_area` for `Session::place_ime_area`
   (`ime::CursorArea::of_rect`).
+- Composition in the search bar (`ImeTarget::Search`): the same field drawing shows it in
+  the focused bar (`egui_layer::search_bar`) and gives the area of the candidate window.
 - Mouse wheel: block or timeline scrolling on the primary screen (see [Command blocks](command-blocks.md)),
   arrow keys on the alternate screen when the application enabled alternate scroll.
 - Mouse reporting only covers the live grid's rows (`mouse::reports_at`: a

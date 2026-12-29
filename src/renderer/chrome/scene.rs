@@ -1,26 +1,19 @@
-//! Interface of the window (pure, no GPU access): the title bar of every pane, the tab
-//! bar, the dividers between the panes of the shown tab and the border of its active
-//! pane. Dividers and border are only drawn while the tab shows several panes, the tab
-//! bar while there are several tabs.
+//! Interface of the window the GPU draws (pure, no GPU access): the dividers between the
+//! panes of the shown tab and the border of its active pane, drawn while the tab shows
+//! several panes, the help of the hint mode, the bubbles and the toast, and the colors of
+//! the pane title bars.
 
-use super::badge::Pill;
 use super::key_hints::KeyHintsLayout;
 use super::pane_bar::PaneBarLayout;
-use super::search_bar::SearchBarLayout;
 use super::tab_bar::UiMetrics;
 use super::tip::{CAP_RADIUS as TIP_CAP_RADIUS, RADIUS as TIP_RADIUS, TextLine, TipHit, TipLayout};
-use super::tmux_card::{
-    BUTTON_RADIUS as TMUX_BUTTON_RADIUS, RADIUS as TMUX_RADIUS, TmuxButton, TmuxCardLayout,
-};
 use super::toast::{RADIUS as TOAST_RADIUS, ToastLayout};
 use super::tooltip::TooltipLayout;
-use crate::i18n::UiText;
-use crate::renderer::progress_bar::progress_rects;
 use crate::renderer::scene::gpu_color;
 use crate::renderer::{RectInstance, UiFont, UiLayer, UiTextItem};
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
-use crate::terminal::progress::{ProgressBar, ProgressColors};
+use crate::terminal::progress::ProgressColors;
 use crate::theme::palette::UiColors;
 use crate::workspace::tree::Layout;
 use alacritty_terminal::vte::ansi::Rgb;
@@ -45,11 +38,8 @@ pub const PANE_BAR_TINT: f32 = 0.1;
 /// Opacity of the accent rectangle showing where a dragged pane would land.
 pub const DROP_HIGHLIGHT: f32 = 0.3;
 
-/// Character of the tab close buttons.
-const CLOSE: &str = "×";
-
 /// Thickness of the border of a box, in physical pixels.
-const DIALOG_BORDER: f32 = 1.0;
+pub const DIALOG_BORDER: f32 = 1.0;
 
 /// Opacity of the text color in the background of a hovered button.
 pub const BUTTON_HOVER: f32 = 0.2;
@@ -89,7 +79,7 @@ const BAR_TEXT_CONTRAST: f64 = 4.5;
 /// `text`, pushed toward white on a dark `background` or toward black on a light one
 /// until it reaches [`BAR_TEXT_CONTRAST`] (or the extreme): a pane bar must stay
 /// readable whatever the theme's own text color is.
-fn readable_on(text: Rgb, background: Rgb) -> Rgb {
+pub fn readable_on(text: Rgb, background: Rgb) -> Rgb {
     let target = if luminance(background) < 0.18 { 255 } else { 0 };
     let target = Rgb {
         r: target,
@@ -130,7 +120,8 @@ pub fn pane_bar_text(bar: &PaneBarLayout) -> String {
     }
 }
 
-fn blend(background: Rgb, highlight: Rgb, opacity: f32) -> Rgb {
+/// `highlight` over `background` at `opacity`.
+pub fn blend(background: Rgb, highlight: Rgb, opacity: f32) -> Rgb {
     let channel = |background: u8, highlight: u8| {
         (f32::from(background) * (1.0 - opacity) + f32::from(highlight) * opacity).round() as u8
     };
@@ -200,84 +191,6 @@ pub fn hint_bar(
             font: UiFont::Chrome,
         });
     }
-}
-
-/// The search bar of a pane, over its rows and under the overlay: its box and border
-/// (in `error`, the terminal red, while the regex is invalid), the field with its
-/// selection, caret and text or placeholder, the counter, then the toggles, selectors
-/// and buttons, an active one filled with the accent and a greyed out one in the
-/// inactive tab text color.
-pub fn search_bar(
-    bar: &SearchBarLayout,
-    colors: &UiColors,
-    error: Rgb,
-    srgb_target: bool,
-    ui: &mut UiLayer,
-) {
-    let color = |c| gpu_color(c, srgb_target);
-    let text = color(colors.palette_text);
-    let dim = color(colors.tab_inactive_text);
-    ui.rects
-        .push(rect(bar.rect, color(colors.palette_background)));
-    let edge = if bar.invalid {
-        error
-    } else if bar.focused {
-        colors.palette_match
-    } else {
-        colors.pane_border
-    };
-    ui.rects
-        .push(rect(bar.field, color(colors.tab_bar_background)));
-    if let Some(selection) = bar.selection {
-        ui.rects
-            .push(rect(selection, color(colors.palette_selection_background)));
-    }
-    if let Some(caret) = bar.caret {
-        ui.rects.push(rect(caret, text));
-    }
-    ui.texts.push(UiTextItem {
-        text: bar.text.clone(),
-        x: bar.text_x,
-        y: bar.text_y,
-        color: if bar.placeholder { dim } else { text },
-        max_width: bar.text_width,
-        font: UiFont::Chrome,
-    });
-    if !bar.counter.is_empty() {
-        let first_button = bar
-            .buttons
-            .first()
-            .map_or(bar.rect.x + bar.rect.width, |button| button.rect.x);
-        ui.texts.push(UiTextItem {
-            text: bar.counter.clone(),
-            x: bar.counter_x,
-            y: bar.text_y,
-            color: if bar.invalid { color(error) } else { dim },
-            max_width: (first_button - bar.counter_x).max(0.0),
-            font: UiFont::Chrome,
-        });
-    }
-    for button in &bar.buttons {
-        let label = if button.active {
-            ui.rects
-                .push(rect(button.rect, color(colors.palette_match)));
-            color(readable_on(colors.palette_background, colors.palette_match))
-        } else if button.enabled {
-            text
-        } else {
-            dim
-        };
-        ui.texts.push(UiTextItem {
-            text: button.label.clone(),
-            x: button.label_x,
-            y: bar.text_y,
-            color: label,
-            max_width: button.rect.width,
-            font: UiFont::Chrome,
-        });
-    }
-    ui.rects
-        .extend(border(bar.rect, DIALOG_BORDER, color(edge)));
 }
 
 /// The translucent accent rectangle `area` showing where a dragged pane would land:
@@ -530,77 +443,6 @@ fn floating_card(
     );
 }
 
-/// Opacity of the background over the frozen screen of a tmux control pane.
-const TMUX_BACKDROP: f32 = 0.6;
-
-/// The card of a tmux control pane, over its frozen screen and under the overlay: the
-/// screen faded, the rounded card and its border, the title, the rows with their labels
-/// dimmed, the hint dimmed, then the buttons, **Detach** in the accent color. A disabled
-/// button is dimmed, the `hovered` one lightened.
-pub fn tmux_card(
-    card: &TmuxCardLayout,
-    hovered: Option<TmuxButton>,
-    colors: &UiColors,
-    srgb_target: bool,
-    ui: &mut UiLayer,
-) {
-    let color = |c| gpu_color(c, srgb_target);
-    let px = |logical: f32| (logical * card.scale).round();
-    let text = color(colors.palette_text);
-    let dim = color(colors.tab_inactive_text);
-    let [r, g, b, _] = color(colors.palette_background);
-    ui.rects.push(rect(card.backdrop, [r, g, b, TMUX_BACKDROP]));
-    let edge = px(1.0).max(1.0);
-    let radius = px(TMUX_RADIUS);
-    ui.rects
-        .push(rect(card.rect, color(colors.pane_border)).with_radius(radius));
-    ui.rects.push(
-        rect(inset(card.rect, edge), color(colors.palette_background))
-            .with_radius((radius - edge).max(0.0)),
-    );
-    let mut line = |line: &TextLine, color: [f32; 4], font: UiFont| {
-        ui.texts.push(UiTextItem {
-            text: line.text.clone(),
-            x: line.x,
-            y: line.y,
-            color,
-            max_width: line.width,
-            font,
-        });
-    };
-    if !card.title.text.is_empty() {
-        line(&card.title, text, UiFont::Palette);
-    }
-    for label in card.labels.iter().chain(&card.hint) {
-        line(label, dim, UiFont::Chrome);
-    }
-    for value in &card.values {
-        line(value, text, UiFont::Chrome);
-    }
-    for button in &card.buttons {
-        let (fill, label) = match (button.button, button.enabled) {
-            (TmuxButton::Detach, true) => (
-                colors.palette_match,
-                color(readable_on(colors.palette_background, colors.palette_match)),
-            ),
-            (_, true) => (colors.tab_bar_background, text),
-            (_, false) => (colors.tab_bar_background, dim),
-        };
-        line(&button.label, label, UiFont::Chrome);
-        let fill = if hovered == Some(button.button) && button.enabled {
-            blend(fill, colors.palette_text, BUTTON_HOVER)
-        } else {
-            fill
-        };
-        let radius = px(TMUX_BUTTON_RADIUS);
-        ui.rects
-            .push(rect(button.rect, color(colors.pane_border)).with_radius(radius));
-        ui.rects.push(
-            rect(inset(button.rect, edge), color(fill)).with_radius((radius - edge).max(0.0)),
-        );
-    }
-}
-
 /// How far above the bottom of the link's area its underline is, in logical pixels.
 const TIP_UNDERLINE_LIFT: f32 = 5.0;
 
@@ -614,21 +456,18 @@ fn inset(r: Rect, by: f32) -> Rect {
     }
 }
 
-/// The chrome over the panes of `layout`: the title bar of every pane (see
-/// [`pane_bar`]), then, while it shows several panes, its dividers, in the translucent
-/// inactive tab text color, and the border of the `active` pane, inside its rectangle, in the accent
-/// color (the one highlighting command palette matches).
+/// The lines over the panes of `layout`, while it shows several of them: its dividers,
+/// in the translucent inactive tab text color, and the border of the `active` pane,
+/// inside its rectangle, in the accent color (the one highlighting command palette
+/// matches). The title bars under them are drawn by egui
+/// ([`crate::renderer::egui_layer::pane_bar`]).
 pub fn panes(
     layout: &Layout,
     active: Option<PaneId>,
-    pane_bars: &[PaneBarLayout],
     colors: &UiColors,
     srgb_target: bool,
     ui: &mut UiLayer,
 ) {
-    for bar in pane_bars {
-        pane_bar(bar, bar.colors.as_ref().unwrap_or(colors), srgb_target, ui);
-    }
     if layout.panes.len() < 2 {
         return;
     }
@@ -642,47 +481,6 @@ pub fn panes(
         let accent = gpu_color(colors.palette_match, srgb_target);
         ui.rects.extend(border(pane, ACTIVE_BORDER, accent));
     }
-}
-
-/// One pane title bar: its background, then its title and close button.
-fn pane_bar(bar: &PaneBarLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
-    let (background, text_rgb) =
-        pane_bar_colors(colors, bar.background, bar.active, bar.broadcast.is_some());
-    let text = gpu_color(text_rgb, srgb_target);
-    ui.rects
-        .push(rect(bar.rect, gpu_color(background, srgb_target)));
-    if bar.close_hovered {
-        button_hover(bar.close, text, ui);
-    }
-    if let Some(pill) = &bar.pill {
-        let (fill, label) = badge_colors(colors, pane_badge_fill(colors, background, text_rgb));
-        badge(pill, fill, label, srgb_target, ui);
-    }
-    if let Some(progress) = &bar.progress {
-        progress_bar(
-            progress,
-            pane_progress_colors(progress.colors, background, text_rgb),
-            srgb_target,
-            ui,
-        );
-    }
-    ui.texts.push(UiTextItem {
-        text: pane_bar_text(bar),
-        x: bar.title_x,
-        y: bar.title_y,
-        color: text,
-        max_width: bar.title_width,
-        font: UiFont::Chrome,
-    });
-    // The glyph is about half the line height wide: centered in its square.
-    ui.texts.push(UiTextItem {
-        text: UiText::symbol(CLOSE).into(),
-        x: (bar.close.x + bar.close.width / 4.0).round(),
-        y: bar.title_y,
-        color: text,
-        max_width: bar.close.width,
-        font: UiFont::Chrome,
-    });
 }
 
 /// Colors of the progress bar of a pane bar: the accent of a percentage or of an
@@ -699,16 +497,10 @@ pub fn pane_progress_colors(colors: ProgressColors, background: Rgb, text: Rgb) 
     }
 }
 
-/// A progress bar of the interface, in `colors`.
-fn progress_bar(bar: &ProgressBar, colors: ProgressColors, srgb_target: bool, ui: &mut UiLayer) {
-    ui.rects
-        .extend(progress_rects(bar.rect, bar.view, &colors, srgb_target));
-}
-
 /// Fill of the badge of a pane bar: the accent color, unless the bar is filled with that
 /// same color (a theme whose bar background is the accent), where the pill takes the
 /// bar's text color.
-fn pane_badge_fill(colors: &UiColors, background: Rgb, text: Rgb) -> Rgb {
+pub fn pane_badge_fill(colors: &UiColors, background: Rgb, text: Rgb) -> Rgb {
     if background == colors.palette_match {
         text
     } else {
@@ -720,27 +512,6 @@ fn pane_badge_fill(colors: &UiColors, background: Rgb, text: Rgb) -> Rgb {
 /// background, made readable on the fill.
 pub fn badge_colors(colors: &UiColors, fill: Rgb) -> (Rgb, Rgb) {
     (fill, readable_on(colors.palette_background, fill))
-}
-
-/// A counter badge: its rounded pill in `fill`, then its label in `label`.
-fn badge(pill: &Pill, fill: Rgb, label: Rgb, srgb_target: bool, ui: &mut UiLayer) {
-    ui.rects
-        .push(rect(pill.rect, gpu_color(fill, srgb_target)).with_radius(pill.rect.height / 2.0));
-    ui.texts.push(UiTextItem {
-        text: pill.label.clone(),
-        x: pill.label_x,
-        y: pill.rect.y,
-        color: gpu_color(label, srgb_target),
-        max_width: pill.rect.width,
-        font: UiFont::Chrome,
-    });
-}
-
-/// The background of a hovered button: its rectangle in the translucent `text` color
-/// of its glyph.
-fn button_hover(button: Rect, text: [f32; 4], ui: &mut UiLayer) {
-    let [r, g, b, _] = text;
-    ui.rects.push(rect(button, [r, g, b, BUTTON_HOVER]));
 }
 
 fn rect(r: Rect, color: [f32; 4]) -> RectInstance {

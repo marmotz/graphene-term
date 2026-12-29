@@ -105,6 +105,19 @@ Part of the [architecture](../architecture.md).
   per line, at most 50; the file is read each time the palette opens, and a missing or
   unreadable file means no recent actions. Tab and pane entries are not stored.
 
+## Pane title bars, search bar and tmux cards
+
+- `PaneBarLayout`, `SearchBarLayout` and `TmuxCardLayout` (`renderer/chrome`, pure) stay
+  the models: the window hits them with the pointer, and the height of a pane bar, which
+  sizes the PTY, needs no egui.
+- `egui_layer::pane_bar`, `search_bar` and `tmux_card` only paint them, like the tab bar
+  (`egui_layer::canvas` holds the shared shapes): no egui widget, so no frame is asked
+  for at rest.
+- The field of the search bar is drawn by `text_field::field_shapes`, shared with the
+  modal boxes. A click in it is placed with the widths egui gives its text
+  (`Session::search_caret_at_mouse`), and the candidate window of the input method goes
+  where the frame says (`Session::field_ime_area`).
+
 ## Tab bar
 
 - `chrome::tab_bar::TabBarLayout` (pure, computed without egui, so its height still sizes
@@ -154,7 +167,8 @@ Part of the [architecture](../architecture.md).
   egui says an event needs a repaint, or after the delay egui asks for
   (`repaint_delay`, folded into `about_to_wait`'s deadline).
 - One egui layer per window (`renderer::egui_layer::EguiLayer`, `Session.egui`): created
-  with the window, for the tab bar, and dropped when it exits (its clipboard uses the
+  with the window, for the chrome (tab bar, pane title bars, search bars, tmux cards),
+  and dropped when it exits (its clipboard uses the
   display connection). Its fonts come from the database the glyphs scanned
   (`Renderer::font_system`), installed again when the font configuration changes. The tab
   keeps its model and view and draws in the `Ui` the layer gives it.

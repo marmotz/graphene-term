@@ -1,7 +1,12 @@
+use alacritty_terminal::vte::ansi::Rgb;
+use egui::{Color32, Context, Rect, Shape, pos2, vec2};
+
 use super::*;
 use crate::renderer::chrome::tab_bar::UiMetrics;
 use crate::renderer::egui_layer::fonts;
-use crate::terminal::progress::{ProgressColors, ProgressState, ProgressView};
+use crate::terminal::progress::{
+    PROGRESS_TRACK_OPACITY, ProgressColors, ProgressState, ProgressView,
+};
 use crate::workspace::TabBarPosition;
 
 const BAR: Rgb = Rgb { r: 10, g: 0, b: 0 };

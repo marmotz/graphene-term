@@ -18,6 +18,7 @@ use super::collect::Boxes;
 
 /// What the panes and the hint mode add to the interface.
 pub(super) struct Bars {
+    pub(super) panes: Vec<PaneBarLayout>,
     pub(super) search: Vec<SearchBarLayout>,
     pub(super) tmux_cards: Vec<TmuxCardLayout>,
     tab_bar_rect: Rect,
@@ -27,11 +28,15 @@ pub(super) struct Bars {
 impl Session {
     /// Lays out the bars of the panes of `layout` and the help of the hint mode.
     pub(super) fn frame_bars(&mut self, layout: &Layout) -> Bars {
+        let active = self.workspace.active_pane_id();
+        let mut panes = self.pane_bars(layout, active);
+        hover_pane_button(self.hover.button, &mut panes);
         let search = self.search_bars(layout);
         let tmux_cards = self.tmux_cards(layout);
         let tab_bar_rect = self.tab_bar().rect;
         let hint_help = self.hint_help(tab_bar_rect);
         Bars {
+            panes,
             search,
             tmux_cards,
             tab_bar_rect,
@@ -50,7 +55,8 @@ impl Session {
         bar
     }
 
-    /// The interface layer of the frame, under the tab bar `bar` drawn by egui.
+    /// The interface layer of the frame, over the chrome egui draws, `bar` being its tab
+    /// bar.
     pub(super) fn interface_layer(
         &self,
         layout: &Layout,
@@ -60,8 +66,6 @@ impl Session {
         now: Instant,
     ) -> UiLayer {
         let active = self.workspace.active_pane_id();
-        let mut pane_bars = self.pane_bars(layout, active);
-        hover_pane_button(self.hover.button, &mut pane_bars);
         let highlight = match &self.drag {
             Some(Drag::Pane {
                 started: true,
@@ -73,9 +77,9 @@ impl Session {
         let colors = &self.palette.ui;
         let srgb = self.renderer.is_srgb();
         let mut ui = UiLayer::default();
-        chrome::scene::panes(layout, active, &pane_bars, colors, srgb, &mut ui);
+        chrome::scene::panes(layout, active, colors, srgb, &mut ui);
         ui.background = Some(gpu_color(self.palette.background, srgb));
-        self.draw_pane_extras(bars, &mut ui);
+        self.draw_hint_help(bars, &mut ui);
         if let Some(honeycomb) = &self.honeycomb {
             let color = gpu_color(self.palette.cursor, srgb);
             let scale = self.window.scale_factor() as f32;
@@ -88,21 +92,10 @@ impl Session {
         ui
     }
 
-    /// The tmux cards, the search bars and the help of the hint mode.
-    fn draw_pane_extras(&self, bars: &Bars, ui: &mut UiLayer) {
+    /// The help of the hint mode.
+    fn draw_hint_help(&self, bars: &Bars, ui: &mut UiLayer) {
         let colors = &self.palette.ui;
         let srgb = self.renderer.is_srgb();
-        for card in &bars.tmux_cards {
-            let hovered = match self.hover.button {
-                Some(chrome::ChromeButton::Tmux(pane, button)) if pane == card.pane => Some(button),
-                _ => None,
-            };
-            chrome::scene::tmux_card(card, hovered, colors, srgb, ui);
-        }
-        let error = self.progress_colors().error;
-        for search_bar in &bars.search {
-            chrome::scene::search_bar(search_bar, colors, error, srgb, ui);
-        }
         if let Some((lines, fade)) = &bars.hint_help {
             chrome::scene::hint_bar(
                 bars.tab_bar_rect,

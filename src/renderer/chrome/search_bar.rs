@@ -6,11 +6,9 @@
 //! A narrow pane drops the selectors first, then the toggles, so the field keeps room
 //! for its text; the counter and the buttons always stay.
 
-use std::ops::Range;
-
 use super::tab_bar::UiMetrics;
 use crate::i18n::UiText;
-use crate::input::line_edit;
+use crate::input::line_edit::LineEdit;
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 
@@ -54,11 +52,8 @@ pub enum SearchBarHit {
 /// What the bar shows, read from the pane's search state.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SearchBarView {
-    pub text: String,
-    /// Byte offset of the caret in `text`.
-    pub caret: usize,
-    /// The selected bytes of `text`.
-    pub selection: Option<Range<usize>>,
+    /// The query, its caret and its selection.
+    pub field: LineEdit,
     /// The bar has the keyboard: its caret is shown.
     pub focused: bool,
     /// Shown in the empty field.
@@ -87,8 +82,6 @@ pub struct BarButton {
     pub hit: SearchBarHit,
     pub rect: Rect,
     pub label: String,
-    /// Left edge of the label.
-    pub label_x: f32,
     /// Highlighted: an active toggle or a selector off its default.
     pub active: bool,
     /// Greyed out and inert: a selector without blocks to filter.
@@ -102,20 +95,14 @@ pub struct SearchBarLayout {
     pub rect: Rect,
     /// The text field.
     pub field: Rect,
-    /// Text shown in the field: its end when it does not fit before the caret, or the
-    /// placeholder.
-    pub text: String,
-    pub placeholder: bool,
-    /// Byte offset in the query of the first shown character.
-    pub text_start: usize,
-    pub text_x: f32,
+    /// What the field holds.
+    pub query: LineEdit,
+    /// Shown in the empty field.
+    pub placeholder: String,
+    /// Room left and right of the text in the field.
+    pub text_padding: f32,
     /// Top of every line of text in the bar.
     pub text_y: f32,
-    pub text_width: f32,
-    /// The text cursor, while the bar has the keyboard.
-    pub caret: Option<Rect>,
-    /// Highlight behind a selected text.
-    pub selection: Option<Rect>,
     pub counter: String,
     pub counter_x: f32,
     pub invalid: bool,
@@ -157,7 +144,7 @@ impl SearchBarLayout {
         let mut button = |hit, label: &str, active, enabled| {
             let label_width = measure(label);
             let width = (label_width + 2.0 * text_padding).max(line).round();
-            (hit, label.to_owned(), active, enabled, width, label_width)
+            (hit, label.to_owned(), active, enabled, width)
         };
         let fixed = [
             button(SearchBarHit::Older, OLDER_LABEL, false, true),
@@ -193,7 +180,7 @@ impl SearchBarLayout {
         } else {
             (measure(&view.counter) + 2.0 * text_padding).round()
         };
-        let sum = |group: &[(SearchBarHit, String, bool, bool, f32, f32)]| -> f32 {
+        let sum = |group: &[(SearchBarHit, String, bool, bool, f32)]| -> f32 {
             group.iter().map(|b| b.4).sum()
         };
         let min_field = MIN_FIELD * scale;
@@ -220,7 +207,7 @@ impl SearchBarLayout {
         let mut x = field.x + field.width + counter_width;
         let buttons = shown
             .into_iter()
-            .map(|(hit, label, active, enabled, button_width, label_width)| {
+            .map(|(hit, label, active, enabled, button_width)| {
                 let rect = Rect {
                     x,
                     y: rect.y,
@@ -230,7 +217,6 @@ impl SearchBarLayout {
                 x += button_width;
                 BarButton {
                     hit,
-                    label_x: (rect.x + (button_width - label_width) / 2.0).round(),
                     rect,
                     label,
                     active,
@@ -239,50 +225,14 @@ impl SearchBarLayout {
             })
             .collect();
 
-        let text_x = field.x + text_padding;
-        let text_width = (field.width - 2.0 * text_padding).max(0.0);
-        let placeholder = view.text.is_empty();
-        let (text, text_start, caret_offset, selected) = if placeholder {
-            (view.placeholder.to_string(), 0, 0.0, None)
-        } else {
-            let shown = line_edit::view(
-                &view.text,
-                view.caret,
-                view.selection.clone(),
-                text_width,
-                &mut measure,
-            );
-            (
-                view.text[shown.start..].to_owned(),
-                shown.start,
-                shown.caret,
-                shown.selection,
-            )
-        };
-        let caret = view.focused.then(|| Rect {
-            x: (text_x + caret_offset).round(),
-            y: text_y,
-            width: scale.round().max(1.0),
-            height: line,
-        });
-        let selection = selected.map(|(from, to)| Rect {
-            x: (text_x + from).round(),
-            y: text_y,
-            width: (to - from).round(),
-            height: line,
-        });
         Self {
             pane,
             rect,
             field,
-            text,
-            placeholder,
-            text_start,
-            text_x,
+            query: view.field.clone(),
+            placeholder: view.placeholder.to_string(),
+            text_padding,
             text_y,
-            text_width,
-            caret,
-            selection,
             counter: view.counter.to_string(),
             counter_x,
             invalid: view.invalid,
@@ -294,10 +244,9 @@ impl SearchBarLayout {
     /// The byte offset in the query that a click at the pixel `x` of the field points
     /// to, texts measured by `measure`.
     pub fn caret_at(&self, x: f32, measure: impl FnMut(&str) -> f32) -> usize {
-        if self.placeholder {
-            return 0;
-        }
-        self.text_start + line_edit::offset_at(&self.text, x - self.text_x, measure)
+        let left = self.field.x + self.text_padding;
+        let width = (self.field.width - 2.0 * self.text_padding).max(0.0);
+        self.query.offset_at(x - left, width, measure)
     }
 
     /// What is under the pixel `(x, y)`: a button, the field, the rest of the bar. A

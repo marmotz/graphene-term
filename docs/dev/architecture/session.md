@@ -41,7 +41,9 @@ Part of the [architecture](../architecture.md).
   searches again (`SearchState::requery`) and shows the new current match; each frame,
   a pane whose revision changed is searched again without moving the view
   (`Pane::refresh_search`). The bar is drawn in the interface layer over the rows
-  (`chrome::scene::search_bar`), under the overlay. While the bar is open, the frame
+  (`egui_layer::search_bar`, from `chrome::search_bar::SearchBarLayout`, its field the
+  shared `egui_layer::text_field`, with the composition of the input method), under the
+  interface layer. While the bar is open, the frame
   of the pane paints the background of the matches whose source is in the view after
   the capture (`Frame::highlight_matches`, `ui.search_current_background` for the
   current one, `ui.search_match_background` for the others, the text keeping its

@@ -39,8 +39,11 @@ Part of the [architecture](../architecture.md).
    palette, focus, cursor blink phase, dimming, language, banner and hovered link), and
    always while one of its fold chevrons animates. When the tab
    shows several panes, the inactive ones go through `Frame::dimmed(INACTIVE_PANE_DIM)`
-   (every color mixed 30 % toward the background). `chrome::scene::build` gives the
-   interface layer (`UiLayer`: rects, then text items): the title bar of every pane
+   (every color mixed 30 % toward the background). The chrome under the rest of the
+   interface is painted by egui from layouts computed without it (`egui_layer::tab_bar`,
+   `pane_bar`, `tmux_card`, `search_bar`, in that order), so their heights still size the
+   PTYs. `chrome::scene` gives the interface layer (`UiLayer`: rects, then text items)
+   over it. The chrome holds the title bar of every pane
    (`chrome::pane_bar::PaneBarLayout`, one interface text line high plus 3 logical
    pixels above and below, lower than a tab, titled by `Workspace::pane_title`; filled with the terminal background of the
    pane, `PANE_BAR_TINT` of `ui.tab_active_text` mixed into it; its title in
@@ -48,7 +51,7 @@ Part of the [architecture](../architecture.md).
    away from the bar when below a 4.5 contrast); a pane of the broadcast set has a bar filled with
    `ui.pane_broadcast` when active, with `INACTIVE_BROADCAST_BAR` of it mixed into
    `ui.tab_bar_background` otherwise, and its text starts with `»<count>`),
-   then the dividers (`ui.pane_border`) and a 2 px border inside the active pane (`ui.palette_match`, the accent color) when
+   the interface layer the dividers (`ui.pane_border`) and a 2 px border inside the active pane (`ui.palette_match`, the accent color) when
    the tab shows several panes, and the tab bar (`chrome::tab_bar::TabBarLayout`), always
    shown with the settings tab first, on the edge of `tabs.position` (`TabBarPosition`): side by
    side along the top or bottom edge, stacked in a bar `TAB_MAX_WIDTH` wide (at most a
@@ -85,10 +88,11 @@ Part of the [architecture](../architecture.md).
    text, the banner rects and glyphs, and the overlay rects and text, where the link
    tooltip covers the rest. Colors are linearized when the surface
    format is sRGB. The egui frame is painted in two parts (`ContentStage`), each in a pass
-   of its own: the tab bar after the panes, under the interface rects, so that bubbles,
+   of its own: the chrome after the panes, under the interface rects, so that the active
+   pane border, bubbles,
    key hints and the drop highlight of a drag cover it; then the views before the overlay
    rects and text: a modal box of egui dims the interface below it, and the context menu
-   covers it. A window effect of scope `interface` covers the tab bar, not the views.
+   covers it. A window effect of scope `interface` covers the chrome, not the views.
 6. With `effects.cursor`, the cursor effect is drawn after the panes and before the
    interface, in the same pass, with a viewport and scissor of the active pane and
    premultiplied alpha blending. `app::effects::Effects` gives it its uniform at each

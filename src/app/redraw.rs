@@ -23,6 +23,9 @@ pub(super) use self::capture::{FrameKey, search_highlights};
 use self::widgets::Widgets;
 use super::Session;
 use super::effects::EffectCursor;
+use super::keyboard::ImeTarget;
+use crate::renderer::chrome::ChromeButton;
+use crate::renderer::chrome::tmux_card::TmuxButton;
 
 /// Longest wait for the window manager to maximize a window shown maximized, before
 /// its first frame is drawn anyway.
@@ -54,7 +57,7 @@ impl MaximizeHold {
 
 impl Session {
     /// Draws every pane of the shown tab, inactive ones dimmed when it shows several,
-    /// then the pane title bars, the dividers, the active pane border and the tab bar, then the banner, then
+    /// then the dividers and the active pane border over the pane title bars and the tab bar, then the banner, then
     /// the open dialog or command palette.
     pub(super) fn redraw(&mut self, event_loop: &ActiveEventLoop) {
         #[cfg(target_os = "linux")]
@@ -77,6 +80,22 @@ impl Session {
         self.draw(event_loop);
         self.place_ime_area();
         self.redraw_stats.redraw_done(start);
+    }
+
+    /// The button of a tmux card under the pointer, with its pane.
+    fn hovered_tmux_button(&self) -> Option<(PaneId, TmuxButton)> {
+        match self.hover.button {
+            Some(ChromeButton::Tmux(pane, button)) => Some((pane, button)),
+            _ => None,
+        }
+    }
+
+    /// What the input method composes in the focused search bar.
+    fn search_preedit(&self) -> Option<String> {
+        matches!(self.ime_target(), ImeTarget::Search(_))
+            .then(|| self.ime.preedit())
+            .flatten()
+            .map(|preedit| preedit.text.clone())
     }
 
     /// The cursor of the pane `id` as drawn by its captured frame, `None` when it is
@@ -182,6 +201,10 @@ impl Session {
         widgets::feed_snippet_dirs(&mut self.settings, &self.workspace);
         let views = self.egui_view_shown();
         let line_height = self.ui_metrics(UiFont::Chrome).line_height;
+        let title_line_height = self.ui_metrics(UiFont::Palette).line_height;
+        let tmux_hovered = self.hovered_tmux_button();
+        let error = self.progress_colors().error;
+        let search_preedit = self.search_preedit();
         let mut layer = self.egui.as_mut();
         let asked = layer
             .as_deref_mut()
@@ -195,16 +218,21 @@ impl Session {
                     preedit: self.ime.preedit(),
                     palette: &self.palette,
                 };
-                let bar = widgets::TabBarView {
-                    layout: &tab_bar,
+                let chrome = widgets::ChromeView {
+                    tab_bar: &tab_bar,
+                    bars: &bars,
+                    tmux_hovered,
+                    search_preedit: search_preedit.as_deref(),
+                    error,
                     line_height,
+                    title_line_height,
                     views,
                 };
                 widgets::show_widgets(
                     layer,
                     &gpu,
                     widgets,
-                    bar,
+                    chrome,
                     &areas,
                     &mut assistant,
                     lang,

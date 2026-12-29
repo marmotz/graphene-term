@@ -98,8 +98,9 @@ zusammengesetzte Zeichen.
   Auswahl in der Befehlszeile, wie beim Tippen. Er löst nie ein Tastenkürzel aus.
 - **In der Befehlspalette** wird der zusammengesetzte Text nach Ihrer Suche angezeigt,
   unterstrichen, und filtert die Liste, sobald er bestätigt ist.
-- **Im Feld der [Suche im Verlauf](command-blocks.md#im-verlauf-suchen)** geht
-  bestätigter Text in das Feld.
+- **Im Feld der [Suche im Verlauf](command-blocks.md#im-verlauf-suchen)** wird der
+  zusammengesetzte Text im Feld angezeigt, unterstrichen, und geht beim Bestätigen
+  hinein. Das Kandidatenfenster öffnet sich dort.
 - **Im Dialog, der nach einem Namen fragt** (Tab, Lesezeichen, Layout), wird der
   zusammengesetzte Text im Feld angezeigt, unterstrichen, und geht beim Bestätigen
   hinein.

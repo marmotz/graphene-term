@@ -5,7 +5,8 @@
 use std::ops::Range;
 
 use egui::{
-    Align2, CornerRadius, CursorIcon, Pos2, Rect, Sense, Stroke, TextStyle, Ui, pos2, vec2,
+    Color32, Context, CornerRadius, CursorIcon, FontId, Pos2, Rect, Sense, Shape, Stroke,
+    TextStyle, Ui, Vec2, pos2, vec2,
 };
 
 use crate::input::line_edit::{self, LineEdit};
@@ -58,78 +59,169 @@ impl Shown {
     }
 }
 
-/// Draws `field`, as wide as `ui`, with the text being composed by the input method;
-/// `hint` is shown dimmed while both are empty.
-pub fn text_field(ui: &mut Ui, field: &LineEdit, preedit: Option<&str>, hint: &str) -> TextField {
-    let font = TextStyle::Body.resolve(ui.style());
-    let line = ui.fonts_mut(|fonts| fonts.row_height(&font));
-    let color = ui.visuals().text_color();
-    // Not focusable: egui must not take the keyboard from the window.
-    let (rect, response) = ui.allocate_exact_size(
-        vec2(ui.available_width(), line + 2.0 * ROW_PADDING),
-        Sense::click() - Sense::FOCUSABLE,
+/// The colors of a field.
+pub(super) struct FieldColors {
+    pub(super) text: Color32,
+    /// The text of the hint.
+    pub(super) hint: Color32,
+    pub(super) background: Color32,
+    pub(super) selection: Color32,
+}
+
+/// The box of a field and what it shows.
+pub(super) struct FieldView<'a> {
+    pub(super) rect: Rect,
+    /// Room left and right, and above and below the text, in points.
+    pub(super) padding: Vec2,
+    pub(super) field: &'a LineEdit,
+    pub(super) preedit: Option<&'a str>,
+    /// Shown dimmed while the field and the composition are empty.
+    pub(super) hint: &'a str,
+    pub(super) font: FontId,
+    pub(super) colors: FieldColors,
+    /// Corner radius of the background, in points.
+    pub(super) radius: u8,
+    /// Whether the caret is drawn: the field has the keyboard.
+    pub(super) caret: bool,
+}
+
+/// What [`field_shapes`] drew: its shapes, to clip to the field, and where the input
+/// method places its candidate window.
+pub(super) struct Painted {
+    pub(super) shapes: Vec<Shape>,
+    pub(super) ime_area: Rect,
+}
+
+/// Width of `text` in `font`.
+fn width(ctx: &Context, font: &FontId, text: &str) -> f32 {
+    ctx.fonts_mut(|fonts| fonts.layout_no_wrap(text.to_owned(), font.clone(), Color32::WHITE))
+        .size()
+        .x
+}
+
+/// The shapes of the field `view`, with the fonts of `ctx`, during one of its passes.
+pub(super) fn field_shapes(ctx: &Context, view: &FieldView<'_>) -> Painted {
+    let FieldView {
+        rect,
+        padding,
+        field,
+        preedit,
+        hint,
+        ref font,
+        ref colors,
+        radius,
+        caret: shows_caret,
+    } = *view;
+    let line = ctx.fonts_mut(|fonts| fonts.row_height(font));
+    let inner = Rect::from_center_size(
+        rect.center(),
+        vec2((rect.width() - 2.0 * padding.x).max(0.0), line),
     );
-    let response = response.on_hover_cursor(CursorIcon::Text);
-    let inner = rect.shrink2(vec2(TEXT_PADDING, ROW_PADDING));
-    let mut measure = |text: &str| {
-        ui.fonts_mut(|fonts| fonts.layout_no_wrap(text.to_owned(), font.clone(), color))
-            .size()
-            .x
-    };
+    let mut measure = |text: &str| width(ctx, font, text);
     let shown = Shown::new(field, preedit);
-    let view = line_edit::view(
+    let line_view = line_edit::view(
         &shown.text,
         shown.caret,
         shown.selection.clone(),
         inner.width(),
         &mut measure,
     );
-    let visible = &shown.text[view.start..];
-    let clicked = response
-        .interact_pointer_pos()
-        // What is shown while composing is not the text of the model.
-        .filter(|_| response.clicked() && shown.composition.is_none())
-        .map(|at| view.start + line_edit::offset_at(visible, at.x - inner.left(), &mut measure));
+    let visible = &shown.text[line_view.start..];
     let composition = shown.composition.map(|range| {
-        let offset =
-            |at: usize| measure(&shown.text[view.start..at.max(view.start)]).min(inner.width());
+        let offset = |at: usize| {
+            measure(&shown.text[line_view.start..at.max(line_view.start)]).min(inner.width())
+        };
         (offset(range.start), offset(range.end))
     });
-
     let caret = Rect::from_min_size(
-        pos2(inner.left() + view.caret, inner.top()),
+        pos2(inner.left() + line_view.caret, inner.top()),
         vec2(1.0, line),
     );
-    let painter = ui.painter().with_clip_rect(rect);
-    painter.rect_filled(rect, CornerRadius::same(4), ui.visuals().extreme_bg_color);
-    if let Some((from, to)) = view.selection {
-        painter.rect_filled(
+
+    let mut shapes = vec![Shape::rect_filled(
+        rect,
+        CornerRadius::same(radius),
+        colors.background,
+    )];
+    if let Some((from, to)) = line_view.selection {
+        shapes.push(Shape::rect_filled(
             Rect::from_min_max(
                 pos2(inner.left() + from, inner.top()),
                 pos2(inner.left() + to, inner.bottom()),
             ),
             CornerRadius::ZERO,
-            ui.visuals().selection.bg_fill,
-        );
+            colors.selection,
+        ));
     }
-    if shown.text.is_empty() {
-        let dim = ui.visuals().weak_text_color();
-        painter.text(inner.min, Align2::LEFT_TOP, hint, font, dim);
+    let (text, color) = if shown.text.is_empty() {
+        (hint, colors.hint)
     } else {
-        painter.text(inner.min, Align2::LEFT_TOP, visible, font, color);
-    }
+        (visible, colors.text)
+    };
+    let galley = ctx.fonts_mut(|fonts| fonts.layout_no_wrap(text.to_owned(), font.clone(), color));
+    shapes.push(Shape::galley(inner.min, galley, color));
     if let Some((from, to)) = composition {
         let y = inner.bottom() - 0.5;
-        painter.line_segment(
+        shapes.push(Shape::line_segment(
             [pos2(inner.left() + from, y), pos2(inner.left() + to, y)],
-            Stroke::new(1.0, color),
-        );
+            Stroke::new(1.0, colors.text),
+        ));
     }
-    painter.rect_filled(caret, CornerRadius::ZERO, color);
+    if shows_caret {
+        shapes.push(Shape::rect_filled(caret, CornerRadius::ZERO, colors.text));
+    }
     let ime_area = composition.map_or(caret, |(from, _)| {
         Rect::from_min_size(Pos2::new(inner.left() + from, inner.top()), caret.size())
     });
-    TextField { clicked, ime_area }
+    Painted { shapes, ime_area }
+}
+
+/// Draws `field`, as wide as `ui`, with the text being composed by the input method;
+/// `hint` is shown dimmed while both are empty.
+pub fn text_field(ui: &mut Ui, field: &LineEdit, preedit: Option<&str>, hint: &str) -> TextField {
+    let font = TextStyle::Body.resolve(ui.style());
+    let line = ui.fonts_mut(|fonts| fonts.row_height(&font));
+    // Not focusable: egui must not take the keyboard from the window.
+    let (rect, response) = ui.allocate_exact_size(
+        vec2(ui.available_width(), line + 2.0 * ROW_PADDING),
+        Sense::click() - Sense::FOCUSABLE,
+    );
+    let response = response.on_hover_cursor(CursorIcon::Text);
+    let painted = field_shapes(
+        ui.ctx(),
+        &FieldView {
+            rect,
+            padding: vec2(TEXT_PADDING, ROW_PADDING),
+            field,
+            preedit,
+            hint,
+            font: font.clone(),
+            colors: FieldColors {
+                text: ui.visuals().text_color(),
+                hint: ui.visuals().weak_text_color(),
+                background: ui.visuals().extreme_bg_color,
+                selection: ui.visuals().selection.bg_fill,
+            },
+            radius: 4,
+            caret: true,
+        },
+    );
+    // What is shown while composing is not the text of the model.
+    let composing = preedit.is_some_and(|text| !text.is_empty());
+    let clicked = response
+        .interact_pointer_pos()
+        .filter(|_| response.clicked() && !composing)
+        .map(|at| {
+            let inner = rect.width() - 2.0 * TEXT_PADDING;
+            field.offset_at(at.x - rect.left() - TEXT_PADDING, inner, |text| {
+                width(ui.ctx(), &font, text)
+            })
+        });
+    ui.painter().with_clip_rect(rect).extend(painted.shapes);
+    TextField {
+        clicked,
+        ime_area: painted.ime_area,
+    }
 }
 
 #[cfg(test)]

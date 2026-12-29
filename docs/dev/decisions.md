@@ -1102,7 +1102,9 @@ before the pointer moved. A whole window fits in one egui frame: two passes per 
 The layer is permanent once the tab bar is egui's. The tab bar is only painted: the window
 keeps its pointer, and `TabBarLayout` stays the single model of its geometry (terminal
 size, hit tests, drags). Its shapes are tessellated apart from the views and painted
-first, under the interface still drawn by our renderer. The fonts come from the database
+first, under the interface still drawn by our renderer. The pane title bars, the search
+bars and the tmux cards follow the same way (painted from their layouts, under that
+interface), so the active pane border, bubbles and drop highlight stay over them. The fonts come from the database
 the glyphs already scanned: a second scan cost about 30 ms of startup. Budget of egui: at
 most 10 MB more at rest, 10 ms more on the first frame and no extra redraw at rest.
 Measured with the permanent layer and the tab bar (release, Linux X11, medians of 16

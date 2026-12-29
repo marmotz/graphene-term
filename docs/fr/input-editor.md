@@ -97,7 +97,8 @@ caractères composés.
 - **Dans la palette de commandes**, le texte en cours de composition s'affiche après
   votre recherche, souligné, et ne filtre la liste qu'une fois validé.
 - **Dans le champ de [recherche de l'historique](command-blocks.md#rechercher-dans-lhistorique)**,
-  le texte validé va dans le champ.
+  le texte en cours de composition s'affiche dans le champ, souligné, et y entre une fois
+  validé. La fenêtre des candidats s'ouvre à cet endroit.
 - **Dans la boîte qui demande un nom** (onglet, signet, disposition), le texte en cours
   de composition s'affiche dans le champ, souligné, et y entre une fois validé.
 - **Dans l'onglet des paramètres**, les champs texte utilisent aussi la méthode de

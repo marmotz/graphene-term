@@ -282,7 +282,7 @@ impl Session {
     /// keyboard and the input method.
     fn open_text_box(&mut self, overlay: Overlay) {
         self.overlay = Some(overlay);
-        self.overlay_ime_area = None;
+        self.field_ime_area = None;
         self.clear_composition();
         // A field of egui may have left it off.
         self.window.set_ime_allowed(self.ime_allowed);

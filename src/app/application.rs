@@ -713,7 +713,7 @@ impl App {
             ime_allowed: self.config.keyboard.ime,
             ime: Composition::default(),
             ime_area: None,
-            overlay_ime_area: None,
+            field_ime_area: None,
             layout_sync: LayoutSync::default(),
             on_close: self.config.window.on_close,
             program_write: self.config.clipboard.program_write,

@@ -67,7 +67,7 @@ pub struct UiLayer {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ContentStage {
     /// The tab bar: after the panes, under the rest of the interface.
-    TabBar,
+    Chrome,
     /// The egui views: after the interface and the banner, before the overlay.
     Views,
 }
@@ -480,7 +480,7 @@ impl Layers {
         apply_at!(WindowScope::Terminal);
         if let Some(content) = content.as_mut() {
             drop(pass);
-            content(ContentStage::TabBar, encoder, target, prepared.screen);
+            content(ContentStage::Chrome, encoder, target, prepared.screen);
             pass = begin_pass(encoder, target, wgpu::LoadOp::Load);
         }
         let (width, height) = prepared.screen;

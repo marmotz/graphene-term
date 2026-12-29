@@ -1,11 +1,8 @@
-use crate::renderer::chrome::pane_bar;
 use alacritty_terminal::vte::ansi::Rgb;
 
 use super::*;
 use crate::renderer::chrome::tab_bar::UiMetrics;
 use crate::renderer::chrome::tip::CLOSE_GLYPH;
-use crate::terminal::progress::{ProgressState, ProgressView};
-use crate::theme::palette::Palette;
 use crate::workspace::tree::{Axis, Branch, Divider};
 
 const BORDER: Rgb = Rgb { r: 1, g: 2, b: 3 };
@@ -51,29 +48,20 @@ fn two_columns() -> Layout {
     }
 }
 
-/// Rectangles of the pane chrome alone.
+/// Rectangles of the lines over the panes.
 fn pane_rects(
     layout: &Layout,
     active: Option<PaneId>,
-    bars: &[PaneBarLayout],
     colors: &UiColors,
     srgb_target: bool,
 ) -> Vec<RectInstance> {
-    let mut ui = UiLayer::default();
-    panes(layout, active, bars, colors, srgb_target, &mut ui);
-    ui.rects
+    build(layout, active, colors, srgb_target).rects
 }
 
-/// The interface of the pane chrome alone.
-fn build(
-    layout: &Layout,
-    active: Option<PaneId>,
-    bars: &[PaneBarLayout],
-    colors: &UiColors,
-    srgb_target: bool,
-) -> UiLayer {
+/// The interface of the lines over the panes alone.
+fn build(layout: &Layout, active: Option<PaneId>, colors: &UiColors, srgb_target: bool) -> UiLayer {
     let mut ui = UiLayer::default();
-    panes(layout, active, bars, colors, srgb_target, &mut ui);
+    panes(layout, active, colors, srgb_target, &mut ui);
     ui
 }
 
@@ -86,23 +74,23 @@ fn drawn(rects: &[RectInstance]) -> Vec<([f32; 2], [f32; 2], [f32; 4])> {
 }
 
 #[test]
-fn a_single_pane_without_bar_draws_nothing() {
+fn a_single_pane_draws_no_line() {
     let layout = Layout {
         panes: vec![(PaneId(1), area(0.0, 0.0, 200.0, 100.0))],
         dividers: Vec::new(),
         divider: 1.0,
         title_bar: None,
     };
-    assert!(pane_rects(&layout, Some(PaneId(1)), &[], &colors(), false).is_empty());
+    assert!(pane_rects(&layout, Some(PaneId(1)), &colors(), false).is_empty());
     assert_eq!(
-        build(&layout, Some(PaneId(1)), &[], &colors(), false),
+        build(&layout, Some(PaneId(1)), &colors(), false),
         UiLayer::default()
     );
 }
 
 #[test]
 fn several_panes_draw_the_dividers_then_the_active_border() {
-    let rects = pane_rects(&two_columns(), Some(PaneId(2)), &[], &colors(), false);
+    let rects = pane_rects(&two_columns(), Some(PaneId(2)), &colors(), false);
     let [r, g, b, _] = gpu_color(MUTED, false);
     let accent = gpu_color(ACCENT, false);
     assert_eq!(
@@ -122,7 +110,7 @@ fn several_panes_draw_the_dividers_then_the_active_border() {
 #[test]
 fn unknown_active_pane_draws_only_the_dividers() {
     for active in [Some(PaneId(9)), None] {
-        let rects = pane_rects(&two_columns(), active, &[], &colors(), false);
+        let rects = pane_rects(&two_columns(), active, &colors(), false);
         assert_eq!(rects.len(), 1);
         assert_eq!(rects[0].color[3], DIVIDER_OPACITY);
     }
@@ -130,7 +118,7 @@ fn unknown_active_pane_draws_only_the_dividers() {
 
 #[test]
 fn colors_follow_the_target_encoding() {
-    let rects = pane_rects(&two_columns(), Some(PaneId(1)), &[], &colors(), true);
+    let rects = pane_rects(&two_columns(), Some(PaneId(1)), &colors(), true);
     let [r, g, b, _] = gpu_color(MUTED, true);
     assert_eq!(rects[0].color, [r, g, b, DIVIDER_OPACITY]);
     assert_eq!(rects[1].color, gpu_color(ACCENT, true));
@@ -156,7 +144,7 @@ fn tab_colors() -> UiColors {
 
 #[test]
 fn drop_highlight_is_a_translucent_accent_rect_after_the_panes() {
-    let mut ui = build(&two_columns(), Some(PaneId(1)), &[], &colors(), false);
+    let mut ui = build(&two_columns(), Some(PaneId(1)), &colors(), false);
     let drawn_before = ui.rects.len();
     let target = area(101.0, 0.0, 50.0, 100.0);
     drop_highlight(target, &colors(), false, &mut ui);
@@ -177,154 +165,9 @@ fn a_tmux_window_draws_its_dividers_but_no_active_border() {
         title_bar: Some(18.0),
         ..two_columns()
     };
-    let colors = tab_colors();
-    let bars = pane_bars_of(&layout, Some(PaneId(2)));
-    let rects = pane_rects(&layout, Some(PaneId(2)), &bars, &colors, false);
-    // The two neutral bars, then the divider: the title alone tells the active one.
-    assert_eq!(rects.len(), 3);
-    assert!(
-        rects[..2]
-            .iter()
-            .all(|r| r.color == gpu_color(bar_fill(&colors), false))
-    );
-}
-
-fn pane_bar_metrics() -> UiMetrics {
-    UiMetrics {
-        line_height: 18.0,
-        scale: 1.0,
-    }
-}
-
-/// The background of a neutral pane bar.
-fn bar_fill(colors: &UiColors) -> Rgb {
-    blend(PANE, colors.tab_active_text, PANE_BAR_TINT)
-}
-
-fn pane_bars_of(layout: &Layout, active: Option<PaneId>) -> Vec<PaneBarLayout> {
-    layout
-        .panes
-        .iter()
-        .map(|&(id, rect)| {
-            let title = format!("pane {}", id.0);
-            PaneBarLayout::new(
-                id,
-                rect,
-                title,
-                Some(id) == active,
-                pane_bar::height(pane_bar_metrics()),
-                pane_bar_metrics(),
-            )
-            .with_background(PANE)
-        })
-        .collect()
-}
-
-#[test]
-fn a_single_pane_draws_its_title_bar_but_no_border() {
-    let layout = Layout {
-        panes: vec![(PaneId(1), area(0.0, 0.0, 200.0, 100.0))],
-        dividers: Vec::new(),
-        divider: 1.0,
-        title_bar: None,
-    };
-    let colors = tab_colors();
-    let bars = pane_bars_of(&layout, Some(PaneId(1)));
-    let ui = build(&layout, Some(PaneId(1)), &bars, &colors, false);
-    let color = |c| gpu_color(c, false);
-    assert_eq!(
-        drawn(&ui.rects),
-        vec![(
-            [0.0, 0.0],
-            [200.0, bars[0].rect.height],
-            color(bar_fill(&colors))
-        )]
-    );
-    let texts: Vec<(&str, [f32; 4], f32)> = ui
-        .texts
-        .iter()
-        .map(|t| (t.text.as_str(), t.color, t.max_width))
-        .collect();
-    assert_eq!(
-        texts,
-        [
-            (
-                "pane 1",
-                color(readable_on(ACTIVE_TEXT, bar_fill(&colors))),
-                bars[0].title_width
-            ),
-            (
-                CLOSE,
-                color(readable_on(ACTIVE_TEXT, bar_fill(&colors))),
-                bars[0].close.width
-            ),
-        ]
-    );
-    assert!(ui.texts.iter().all(|t| t.font == UiFont::Chrome));
-    assert_eq!(ui.texts[0].x, bars[0].title_x);
-    assert!(ui.texts.iter().all(|t| t.y == bars[0].title_y));
-}
-
-#[test]
-fn pane_bars_come_before_the_dividers_and_the_active_border() {
-    let layout = two_columns();
-    let colors = tab_colors();
-    let bars = pane_bars_of(&layout, Some(PaneId(2)));
-    let rects = pane_rects(&layout, Some(PaneId(2)), &bars, &colors, false);
-    let color = |c| gpu_color(c, false);
-    assert_eq!(rects.len(), 2 + 1 + 4);
-    assert_eq!(rects[0].position, [0.0, 0.0]);
-    assert_eq!(rects[0].color, color(bar_fill(&colors)));
-    assert_eq!(rects[1].position, [101.0, 0.0]);
-    assert_eq!(rects[1].color, color(bar_fill(&colors)));
-    let [r, g, b, _] = color(INACTIVE_TEXT);
-    assert_eq!(rects[2].color, [r, g, b, DIVIDER_OPACITY]);
-    assert!(rects[3..].iter().all(|r| r.color == color(ACCENT)));
-}
-
-#[test]
-fn a_pane_badge_takes_the_text_color_on_a_bar_filled_with_the_accent() {
-    let colors = tab_colors();
-    assert_eq!(pane_badge_fill(&colors, ACCENT, LABEL), LABEL);
-    assert_eq!(pane_badge_fill(&colors, BAR, LABEL), ACCENT);
-}
-
-#[test]
-fn a_pane_badge_is_an_accent_pill_on_both_bars() {
-    let layout = two_columns();
-    let colors = UiColors {
-        palette_background: LABEL,
-        ..tab_colors()
-    };
-    let bars: Vec<PaneBarLayout> = pane_bars_of(&layout, Some(PaneId(2)))
-        .into_iter()
-        .map(|bar| bar.with_badge(3, pane_bar_metrics()))
-        .collect();
-    let ui = build(&layout, Some(PaneId(2)), &bars, &colors, false);
-    let fill_of = |bar: &PaneBarLayout| {
-        let pill = bar.pill.as_ref().unwrap();
-        ui.rects
-            .iter()
-            .find(|r| r.position == [pill.rect.x, pill.rect.y] && r.radius > 0.0)
-            .unwrap()
-            .color
-    };
-    // Both bars are neutral: the accent shows on each.
-    assert_eq!(fill_of(&bars[0]), gpu_color(ACCENT, false));
-    assert_eq!(fill_of(&bars[1]), gpu_color(ACCENT, false));
-    let labels: Vec<[f32; 4]> = ui
-        .texts
-        .iter()
-        .filter(|t| t.text == "3")
-        .map(|t| t.color)
-        .collect();
-    assert_eq!(
-        labels,
-        [
-            gpu_color(readable_on(LABEL, ACCENT), false),
-            gpu_color(readable_on(LABEL, ACCENT), false),
-        ]
-    );
+    let rects = pane_rects(&layout, Some(PaneId(2)), &tab_colors(), false);
+    // The divider alone: the title tells the active pane.
+    assert_eq!(rects.len(), 1);
 }
 
 #[test]
@@ -376,38 +219,23 @@ fn an_inactive_pane_title_keeps_the_theme_color_unless_too_faint() {
     );
 }
 
+/// The background of a neutral pane bar.
+fn bar_fill(colors: &UiColors) -> Rgb {
+    blend(PANE, colors.tab_active_text, PANE_BAR_TINT)
+}
+
+#[test]
+fn a_pane_badge_takes_the_text_color_on_a_bar_filled_with_the_accent() {
+    let colors = tab_colors();
+    assert_eq!(pane_badge_fill(&colors, ACCENT, LABEL), LABEL);
+    assert_eq!(pane_badge_fill(&colors, BAR, LABEL), ACCENT);
+}
+
 const WARM: Rgb = Rgb {
     r: 200,
     g: 100,
     b: 0,
 };
-
-#[test]
-fn a_pane_bar_of_a_profile_takes_its_own_colors() {
-    let layout = two_columns();
-    let colors = tab_colors();
-    let mut palette = Palette::blank();
-    palette.ui = UiColors {
-        tab_active_text: WARM,
-        ..tab_colors()
-    };
-    let mut bars = pane_bars_of(&layout, Some(PaneId(2)));
-    bars[1] = bars[1].clone().with_palette(
-        &palette,
-        ProgressColors::resolve(&palette, &Default::default()),
-    );
-
-    let ui = build(&layout, Some(PaneId(2)), &bars, &colors, false);
-
-    let color = |c| gpu_color(c, false);
-    assert_eq!(ui.rects[0].color, color(bar_fill(&colors)));
-    assert_eq!(
-        ui.rects[1].color,
-        color(blend(palette.background, WARM, PANE_BAR_TINT))
-    );
-    // The active border stays in the colors of the window.
-    assert_eq!(ui.rects.last().unwrap().color, color(ACCENT));
-}
 
 #[test]
 fn a_broadcast_pane_bar_uses_the_broadcast_color() {
@@ -458,118 +286,6 @@ fn readable_on_keeps_a_readable_text_and_fixes_a_dim_one() {
     assert!(luminance(fixed) < luminance(pale));
 }
 
-const RED: Rgb = Rgb { r: 200, g: 0, b: 0 };
-
-fn progress_colors() -> ProgressColors {
-    ProgressColors {
-        normal: ACCENT,
-        error: RED,
-        paused: WARM,
-        track: INACTIVE_TEXT,
-    }
-}
-
-fn progress_view(state: ProgressState, value: u8) -> ProgressView {
-    ProgressView {
-        state,
-        value,
-        offset: 0.0,
-    }
-}
-
-/// Color of the filled part of the progress bar drawn on `band`.
-fn progress_fill(ui: &UiLayer, band: Rect) -> [f32; 4] {
-    let pair = ui
-        .rects
-        .windows(2)
-        .find(|pair| pair[0].position == [band.x, band.y] && pair[0].size[1] == band.height)
-        .expect("a progress bar");
-    pair[1].color
-}
-
-#[test]
-fn a_pane_bar_shows_its_progress_in_the_accent() {
-    let layout = two_columns();
-    let colors = tab_colors();
-    let metrics = pane_bar_metrics();
-    let bars: Vec<_> = pane_bars_of(&layout, Some(PaneId(2)))
-        .into_iter()
-        .map(|bar| {
-            bar.with_progress(
-                Some(progress_view(ProgressState::Normal, 30)),
-                progress_colors(),
-                metrics,
-            )
-        })
-        .collect();
-    let ui = build(&layout, Some(PaneId(2)), &bars, &colors, false);
-    let inactive = bars[0].progress.unwrap().rect;
-    let active = bars[1].progress.unwrap().rect;
-    assert_eq!(
-        inactive.y + inactive.height,
-        bars[0].rect.y + bars[0].rect.height
-    );
-    // Both bars are neutral: the accent shows on each.
-    assert_eq!(progress_fill(&ui, inactive), gpu_color(ACCENT, false));
-    assert_eq!(progress_fill(&ui, active), gpu_color(ACCENT, false));
-}
-
-#[test]
-fn an_error_keeps_its_color_on_a_bar_filled_with_the_accent() {
-    let colors = pane_progress_colors(progress_colors(), ACCENT, LABEL);
-    assert_eq!(colors.bar(ProgressState::Error), RED);
-    assert_eq!(colors.bar(ProgressState::Normal), LABEL);
-    assert_eq!(colors.bar(ProgressState::Indeterminate), LABEL);
-    assert_eq!(
-        pane_progress_colors(progress_colors(), BAR, LABEL),
-        progress_colors()
-    );
-}
-
-#[test]
-fn a_broadcast_pane_bar_shows_the_set_size_before_the_title() {
-    let layout = two_columns();
-    let colors = UiColors {
-        pane_broadcast: WARM,
-        ..tab_colors()
-    };
-    let mut bars = pane_bars_of(&layout, Some(PaneId(2)));
-    let plain = build(&layout, Some(PaneId(2)), &bars, &colors, false);
-    assert_eq!(plain.texts[0].text, "pane 1");
-    bars[0].broadcast = Some(2);
-    bars[1].broadcast = Some(2);
-    let ui = build(&layout, Some(PaneId(2)), &bars, &colors, false);
-    assert_eq!(ui.texts[0].text, "»2 pane 1");
-    assert_eq!(ui.texts[0].max_width, bars[0].title_width);
-    assert_eq!(
-        ui.rects[1].color,
-        gpu_color(WARM, false),
-        "the active bar of the set"
-    );
-}
-
-#[test]
-fn a_hovered_pane_close_button_gets_a_translucent_text_background() {
-    let layout = two_columns();
-    let colors = tab_colors();
-    let mut bars = pane_bars_of(&layout, Some(PaneId(2)));
-    let plain = pane_rects(&layout, Some(PaneId(2)), &bars, &colors, false);
-    bars[1].close_hovered = true;
-    let rects = pane_rects(&layout, Some(PaneId(2)), &bars, &colors, false);
-    assert_eq!(rects.len(), plain.len() + 1);
-    // Right after the background of the hovered bar, in its text color.
-    let [r, g, b, _] = gpu_color(readable_on(ACTIVE_TEXT, bar_fill(&colors)), false);
-    assert_eq!(
-        drawn(&rects[2..3]),
-        vec![(
-            [bars[1].close.x, bars[1].close.y],
-            [bars[1].close.width, bars[1].close.height],
-            [r, g, b, BUTTON_HOVER]
-        )]
-    );
-    assert_eq!(rects[3..], plain[2..]);
-}
-
 const DIALOG_BACKGROUND: Rgb = Rgb { r: 50, g: 0, b: 0 };
 const DIALOG_TEXT: Rgb = Rgb { r: 60, g: 0, b: 0 };
 
@@ -592,7 +308,7 @@ fn tooltip_is_drawn_last_in_the_overlay() {
         |t| t.chars().count() as f32 * 8.0,
     )
     .unwrap();
-    let mut ui = build(&two_columns(), Some(PaneId(1)), &[], &colors, false);
+    let mut ui = build(&two_columns(), Some(PaneId(1)), &colors, false);
     let before = ui.clone();
     tooltip(&layout, &colors, false, &mut ui);
     assert_eq!((&ui.rects, &ui.texts), (&before.rects, &before.texts));
@@ -744,69 +460,6 @@ fn a_toast_is_a_rounded_card_with_its_message_under_the_overlay() {
 }
 
 #[test]
-fn a_tmux_card_is_drawn_over_its_faded_pane_under_the_overlay() {
-    use crate::renderer::chrome::tmux_card::TmuxCardContent;
-    let colors = UiColors {
-        palette_background: DIALOG_BACKGROUND,
-        palette_text: DIALOG_TEXT,
-        ..colors()
-    };
-    let metrics = UiMetrics {
-        line_height: 18.0,
-        scale: 1.0,
-    };
-    let drawn = |detaching, hovered| {
-        let content = TmuxCardContent {
-            title: "work".to_owned(),
-            rows: vec![("Host".to_owned(), "prod".to_owned())],
-            hint: "Leaves the programs running.".to_owned(),
-            detach: "Detach".to_owned(),
-            detaching,
-            force_exit: "Force exit".to_owned(),
-        };
-        let pane = area(0.0, 0.0, 800.0, 600.0);
-        let card = TmuxCardLayout::new(PaneId(1), pane, &content, metrics, metrics, |_, text| {
-            text.chars().count() as f32 * 8.0
-        });
-        let mut ui = UiLayer::default();
-        tmux_card(&card, hovered, &colors, false, &mut ui);
-        assert!(ui.overlay_rects.is_empty() && ui.overlay_texts.is_empty());
-        (card, ui)
-    };
-    let (card, ui) = drawn(false, None);
-    let backdrop = &ui.rects[0];
-    assert_eq!(backdrop.size, [800.0, 600.0]);
-    assert_eq!(backdrop.color[3], TMUX_BACKDROP);
-    assert_eq!(ui.rects[1].position, [card.rect.x, card.rect.y]);
-    assert_eq!(ui.rects[1].radius, TMUX_RADIUS);
-    let background = gpu_color(DIALOG_BACKGROUND, false);
-    assert_eq!(ui.rects[2].color, background);
-    let text = |ui: &UiLayer, s: &str| {
-        ui.texts
-            .iter()
-            .find(|t| t.text == s)
-            .map(|t| (t.color, t.font))
-            .unwrap()
-    };
-    let (strong, dim) = (gpu_color(DIALOG_TEXT, false), gpu_color(MUTED, false));
-    assert_eq!(text(&ui, "work"), (strong, UiFont::Palette));
-    assert_eq!(text(&ui, "Host"), (dim, UiFont::Chrome));
-    assert_eq!(text(&ui, "prod"), (strong, UiFont::Chrome));
-    // The face of each button is the second of its two rectangles.
-    let face = |ui: &UiLayer, button: usize| ui.rects[4 + 2 * button].color;
-    assert_eq!(face(&ui, 1), gpu_color(ACCENT, false));
-    assert_ne!(face(&ui, 0), face(&ui, 1));
-
-    let (_, hovered) = drawn(false, Some(TmuxButton::ForceExit));
-    assert_ne!(face(&hovered, 0), face(&ui, 0));
-    assert_eq!(face(&hovered, 1), face(&ui, 1));
-
-    let (_, waiting) = drawn(true, Some(TmuxButton::Detach));
-    assert_eq!(text(&waiting, "Detach").0, dim);
-    assert_eq!(face(&waiting, 1), face(&ui, 0));
-}
-
-#[test]
 fn a_hovered_tip_control_is_highlighted() {
     let colors = UiColors {
         palette_text: DIALOG_TEXT,
@@ -898,85 +551,4 @@ fn the_hint_bar_flashes_in_the_label_color_before_its_text_appears() {
     assert_eq!(drawn(0.0), (black, black));
     assert_eq!(drawn(HINT_FLASH), (red, red));
     assert_eq!(drawn(1.0), (black, gpu_color(colors.palette_text, false)));
-}
-
-#[test]
-fn a_search_bar_draws_its_box_field_and_controls_with_an_error_border() {
-    use crate::renderer::chrome::search_bar::{SearchBarHit, SearchBarView};
-    const ERROR: Rgb = Rgb { r: 90, g: 0, b: 0 };
-    let colors = UiColors {
-        palette_background: DIALOG_BACKGROUND,
-        palette_text: DIALOG_TEXT,
-        ..tab_colors()
-    };
-    let view = |invalid| SearchBarView {
-        text: "foo(".to_owned(),
-        caret: 4,
-        selection: None,
-        focused: true,
-        placeholder: UiText::user("Search"),
-        counter: UiText::user(if invalid { "Invalid regex" } else { "1/2" }),
-        invalid,
-        case_sensitive: false,
-        regex: true,
-        whole_word: false,
-        zone: UiText::user("All"),
-        status: UiText::user("Any"),
-        filters: false,
-        zone_active: false,
-        status_active: false,
-    };
-    let metrics = UiMetrics {
-        line_height: 18.0,
-        scale: 1.0,
-    };
-    let layout = |invalid| {
-        SearchBarLayout::new(
-            PaneId(1),
-            area(0.0, 30.0, 1000.0, 400.0),
-            &view(invalid),
-            metrics,
-            |t| t.chars().count() as f32 * 8.0,
-        )
-    };
-    let color = |c| gpu_color(c, false);
-    let bar = layout(true);
-    let mut ui = UiLayer::default();
-    search_bar(&bar, &colors, ERROR, false, &mut ui);
-    assert_eq!(ui.rects[0].position, [bar.rect.x, bar.rect.y]);
-    assert_eq!(ui.rects[0].color, color(DIALOG_BACKGROUND));
-    assert_eq!(ui.rects[1].position, [bar.field.x, bar.field.y]);
-    // Caret, the active regex toggle, then the four border sides in the error color.
-    assert_eq!(ui.rects[2].color, color(DIALOG_TEXT));
-    let regex = bar
-        .buttons
-        .iter()
-        .find(|b| b.hit == SearchBarHit::Regex)
-        .expect("regex toggle");
-    assert_eq!(ui.rects[3].position, [regex.rect.x, regex.rect.y]);
-    assert_eq!(ui.rects[3].color, color(ACCENT));
-    assert_eq!(ui.rects.len(), 8);
-    assert!(ui.rects[4..].iter().all(|r| r.color == color(ERROR)));
-    let text_color = |text: &str| {
-        ui.texts
-            .iter()
-            .find(|t| t.text == text)
-            .map(|t| t.color)
-            .expect(text)
-    };
-    assert_eq!(text_color("foo("), color(DIALOG_TEXT));
-    assert_eq!(text_color("Invalid regex"), color(ERROR));
-    // Greyed out selectors without blocks.
-    assert_eq!(text_color("All"), color(INACTIVE_TEXT));
-
-    // A valid query has the accent border while the bar has the keyboard.
-    let bar = layout(false);
-    let mut ui = UiLayer::default();
-    search_bar(&bar, &colors, ERROR, false, &mut ui);
-    assert!(
-        ui.rects[ui.rects.len() - 4..]
-            .iter()
-            .all(|r| r.color == color(ACCENT))
-    );
-    assert!(ui.overlay_rects.is_empty() && ui.overlay_texts.is_empty());
 }

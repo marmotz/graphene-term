@@ -3,7 +3,7 @@
 use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::{ContentStage, Gpu, PaneFrame, Renderer, UiLayer};
 
-/// Draws the frame, the tab bar and the egui views of `layer` painted in it.
+/// Draws the frame, the chrome and the egui views of `layer` painted in it.
 pub(super) fn submit(
     renderer: &mut Renderer,
     layer: Option<&mut EguiLayer>,
@@ -20,7 +20,7 @@ pub(super) fn submit(
                      encoder: &mut wgpu::CommandEncoder,
                      view: &wgpu::TextureView,
                      size: (u32, u32)| match stage {
-        ContentStage::TabBar => layer.paint_base(gpu, encoder, view, size),
+        ContentStage::Chrome => layer.paint_base(gpu, encoder, view, size),
         ContentStage::Views => layer.paint(gpu, encoder, view, size),
     };
     renderer.render_with(panes, ui, Some(&mut paint))

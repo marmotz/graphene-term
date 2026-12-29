@@ -525,7 +525,7 @@ impl Session {
 
     /// Gives the input method where its composition starts, for its candidate window,
     /// when it changed since it was given last: the cell in the active pane, or the
-    /// field of the open palette, snippet form or name box. Nothing is given while the
+    /// field of the open palette, snippet form, name box or search bar. Nothing is given while the
     /// input method is off, the settings tab has it, or something else has the keyboard.
     pub(super) fn place_ime_area(&mut self) {
         let target = self.ime_target();
@@ -542,10 +542,10 @@ impl Session {
                 .get(id)
                 .zip(self.workspace.pane(id))
                 .and_then(|(frame, pane)| ime::CursorArea::of_cursor(frame, &pane.layout)),
-            ImeTarget::Palette | ImeTarget::Name | ImeTarget::Form => {
-                self.overlay_ime_area.map(ime::CursorArea::of_rect)
+            ImeTarget::Palette | ImeTarget::Name | ImeTarget::Form | ImeTarget::Search(_) => {
+                self.field_ime_area.map(ime::CursorArea::of_rect)
             }
-            ImeTarget::Search(_) | ImeTarget::Filter(_) | ImeTarget::Other => None,
+            ImeTarget::Filter(_) | ImeTarget::Other => None,
         };
         if let Some(area) = area
             && area.replace(&mut self.ime_area)

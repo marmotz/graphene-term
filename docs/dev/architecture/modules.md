@@ -349,10 +349,11 @@ src/
     x11_presenter.rs  X11 ARGB presentation when the GPU backend offers only opaque surfaces
     egui_layer/
       mod.rs           EguiLayer: the egui context, winit state and wgpu renderer of a window,
-                       one frame holding the tab bar and the shown views, painted in the
+                       one frame holding the chrome and the shown views, painted in the
                        window's frame,
                        repaint deadline, pointer shape, links clicked taken from egui-winit
       art_box.rs       egui drawing of the ASCII drawing of graphene
+      canvas.rs        shapes shared by the parts egui only paints, from layouts in pixels
       command_palette.rs  egui drawing of the command palette: field, rows, foot, clicks and
                           wheel
       context_menu.rs  egui painting of the context menu and its submenus
@@ -361,6 +362,8 @@ src/
                        (and on macOS the JetBrains Mono of the shortcut symbols)
       modal.rs         modal box shared by the egui views: dimmed window, frame, placement,
                        click beside it
+      pane_bar.rs      egui painting of the pane title bars from their layouts
+      search_bar.rs    egui painting of the search bars from their layouts
       search_box.rs    search field shared by the help panel and the settings tab
       snippet_box.rs   egui drawing of the box filling a snippet: texts, command in the
                        terminal colors, clicks on its values; snippet_box/grid.rs puts the
@@ -370,6 +373,7 @@ src/
                        cosmic-text (an egui `FontProvider`)
       tab_bar.rs       egui painting of the tab bar from its layout
       text.rs          UiText wrappers of egui's text widgets (`Texts`, `Style`), highlighted parts
+      tmux_card.rs     egui painting of the tmux control cards from their layouts
       text_field.rs    egui drawing of a `LineEdit` edited by the window: caret, selection,
                        composition of the input method
       visuals.rs       egui Visuals from the active theme's colors (pure)
@@ -389,8 +393,8 @@ src/
       key_hints.rs     layout of the mode badge and of the list of the next keys (pure)
       name_box.rs      box asking a name (tab, bookmark, layout): field, heading, keys
                        (pure)
-      scene.rs         interface layer: pane title bars, dividers, active pane border
-                       (pure)
+      scene.rs         interface layer: dividers, active pane border, bubbles, colors of
+                       the pane bars (pure)
       search_bar.rs    pane search bar: layout at the top right of the content, narrow layouts
                        dropping the selectors then the toggles, hit-testing (pure)
       tab_bar.rs       tab bar layout, hit-testing, dragged tab slots (pure)
