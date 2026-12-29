@@ -958,6 +958,20 @@ history-window-turn-on = Activar
 history-window-locked = El llavero está bloqueado: no se puede leer el historial.
 history-window-start-over = Borrar y empezar de nuevo…
 history-window-start-over-confirm = Borrar y empezar de nuevo
+history-window-reinsert = Reinsertar
+history-window-reinsert-hint = Pone el comando en el prompt sin ejecutarlo (Intro)
+history-window-copy = Copiar
+history-window-copy-command = Comando
+history-window-copy-output = Salida
+history-window-copy-both = Comando y salida
+history-window-export = Exportar…
+history-window-erase = Borrar
+history-window-erase-block = Este bloque…
+history-window-erase-period = Bloques de este periodo…
+history-window-erase-block-ask = ¿Borrar este bloque? No se puede deshacer.
+history-window-erase-period-ask = ¿Borrar los bloques de este periodo que coinciden con la búsqueda y los filtros? No se puede deshacer.
+history-window-erase-confirm = Borrar
+history-window-erase-failed = No se han podido borrar los bloques.
 
 ## Program run by -E
 

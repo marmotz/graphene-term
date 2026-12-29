@@ -37,7 +37,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   recognized secrets masked, commands and folders left out, remote hosts added one by one,
   private panes and tabs which record nothing, commands finished while no window was open
   recorded when it is taken back, and a window to search them weeks later (text, failures,
-  folder, host, period) with a preview of their output:
+  folder, host, period) with a preview of their output, to copy, reinsert, export or erase
+  them:
   [block history](docs/en/command-blocks.md#block-history).
 - **Block bookmarks**: mark a block with its icon or `Ctrl+Shift+M`, move between marked
   blocks, name them, list them (`Ctrl+Alt+B`), and keep them when the history is full:

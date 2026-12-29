@@ -1,8 +1,9 @@
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::UNIX_EPOCH;
 
-use super::view::{Ask, notice};
+use super::view::{Ask, CopyPart, EraseTarget, notice};
 use super::*;
+use crate::i18n::{Msg, TerminalMsg};
 use crate::state::history::{Fingerprint, Record};
 use crate::theme::palette::Palette;
 
@@ -339,4 +340,118 @@ fn without_a_history_folder_the_window_is_empty() {
     );
     assert!(window.loaded);
     assert!(window.listing.rows.is_empty());
+}
+
+fn listed_with_preview() -> (HistoryWindow, Reader) {
+    let (mut window, reader) = window(State::Active, true);
+    answer(&mut window, &reader, rows(&[3, 2, 1]), false);
+    answer_preview(&mut window, &reader, "out");
+    window.shown.as_mut().unwrap().preview.record.text = "out".to_owned();
+    (window, reader)
+}
+
+#[test]
+fn each_part_of_the_selected_block_can_be_copied() {
+    let (mut window, _reader) = listed_with_preview();
+
+    assert_eq!(
+        window.copy_text(CopyPart::Command).as_deref(),
+        Some("cmd 3")
+    );
+    assert_eq!(window.copy_text(CopyPart::Output).as_deref(), Some("out"));
+    assert_eq!(
+        window.copy_text(CopyPart::Both).as_deref(),
+        Some("cmd 3\nout")
+    );
+
+    window.shown.as_mut().unwrap().preview.record.text = String::new();
+    assert_eq!(window.copy_text(CopyPart::Output), None);
+    assert_eq!(window.copy_text(CopyPart::Both), None);
+}
+
+#[test]
+fn the_export_takes_the_selected_block_once_read() {
+    let (mut window, _reader) = listed_with_preview();
+
+    let (block, _) = window.export_block().unwrap();
+    assert_eq!(block.command.as_deref(), Some("cmd 3"));
+    assert_eq!(block.lines.len(), 1);
+
+    window.step(1);
+    assert!(window.export_block().is_none(), "the preview is awaited");
+}
+
+#[test]
+fn enter_reinserts_unless_an_erasure_waits() {
+    let (mut window, _reader) = listed_with_preview();
+
+    assert_eq!(press(&mut window, NamedKey::Enter), Some(Ask::Reinsert));
+    window.ask(&Ask::Erase(EraseTarget::All));
+    assert_eq!(press(&mut window, NamedKey::Enter), None);
+    assert_eq!(window.confirm, Some(Erasure::All));
+    assert_eq!(press(&mut window, NamedKey::Escape), None);
+    assert_eq!(window.confirm, None);
+    assert_eq!(press(&mut window, NamedKey::Escape), Some(Ask::Close));
+}
+
+#[test]
+fn a_confirmed_block_leaves_the_selection_to_its_neighbor() {
+    let (mut window, _reader) = listed_with_preview();
+    window.ask(&Ask::Erase(EraseTarget::Block));
+
+    assert_eq!(window.confirmed(), Some(Erasure::Block(3)));
+    assert_eq!(window.selected, Some(2));
+    assert_eq!(window.confirmed(), None);
+
+    window.step(1);
+    window.ask(&Ask::Erase(EraseTarget::Block));
+    assert_eq!(window.confirmed(), Some(Erasure::Block(1)));
+    assert_eq!(window.selected, Some(2));
+}
+
+#[test]
+fn moving_or_searching_drops_the_confirmation() {
+    let (mut window, _reader) = listed_with_preview();
+
+    window.ask(&Ask::Erase(EraseTarget::Block));
+    window.step(1);
+    assert_eq!(window.confirm, None);
+
+    window.ask(&Ask::Erase(EraseTarget::All));
+    type_text(&mut window, "a");
+    assert_eq!(window.confirm, None);
+}
+
+#[test]
+fn a_period_erasure_takes_what_is_listed() {
+    let (mut window, _reader) = listed_with_preview();
+    window.ask(&Ask::Erase(EraseTarget::Period));
+    assert_eq!(window.confirm, None, "no period chosen");
+
+    window.ask(&Ask::Period(Period::Week));
+    window.ask(&Ask::Failed(true));
+    window.ask(&Ask::Erase(EraseTarget::Period));
+
+    let Some(Erasure::Matching(filter)) = &window.confirm else {
+        panic!("{:?}", window.confirm);
+    };
+    assert!(filter.failed && filter.since.is_some());
+}
+
+#[test]
+fn an_erasure_lists_again_and_tells_when_it_failed() {
+    let (mut window, reader) = listed_with_preview();
+    reader.requests();
+
+    window.erased(status(State::Active), true);
+    assert_eq!(window.message, None);
+    reader.listing_asked();
+
+    window.erased(status(State::Active), false);
+    assert_eq!(
+        window.message,
+        Some(Msg::Terminal(TerminalMsg::HistoryWindowEraseFailed))
+    );
+    window.ask(&Ask::Failed(true));
+    assert_eq!(window.message, None);
 }

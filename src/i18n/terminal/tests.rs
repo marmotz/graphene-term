@@ -202,6 +202,20 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
         TerminalMsg::HistoryWindowLocked,
         TerminalMsg::HistoryWindowStartOver,
         TerminalMsg::HistoryWindowStartOverConfirm,
+        TerminalMsg::HistoryWindowReinsert,
+        TerminalMsg::HistoryWindowReinsertHint,
+        TerminalMsg::HistoryWindowCopy,
+        TerminalMsg::HistoryWindowCopyCommand,
+        TerminalMsg::HistoryWindowCopyOutput,
+        TerminalMsg::HistoryWindowCopyBoth,
+        TerminalMsg::HistoryWindowExport,
+        TerminalMsg::HistoryWindowErase,
+        TerminalMsg::HistoryWindowEraseBlock,
+        TerminalMsg::HistoryWindowErasePeriod,
+        TerminalMsg::HistoryWindowEraseBlockAsk,
+        TerminalMsg::HistoryWindowErasePeriodAsk,
+        TerminalMsg::HistoryWindowEraseConfirm,
+        TerminalMsg::HistoryWindowEraseFailed,
     ]);
     messages.extend([
         TerminalMsg::TmuxSession {

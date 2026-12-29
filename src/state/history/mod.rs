@@ -8,7 +8,7 @@ pub mod key;
 mod mask;
 pub mod policy;
 pub mod reader;
-mod replay;
+pub mod replay;
 pub mod store;
 pub mod writer;
 

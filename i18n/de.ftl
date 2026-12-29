@@ -958,6 +958,20 @@ history-window-turn-on = Einschalten
 history-window-locked = Der Schlüsselbund ist gesperrt: Der Verlauf kann nicht gelesen werden.
 history-window-start-over = Löschen und neu beginnen…
 history-window-start-over-confirm = Löschen und neu beginnen
+history-window-reinsert = Erneut einfügen
+history-window-reinsert-hint = Setzt den Befehl an den Prompt, ohne ihn auszuführen (Eingabetaste)
+history-window-copy = Kopieren
+history-window-copy-command = Befehl
+history-window-copy-output = Ausgabe
+history-window-copy-both = Befehl und Ausgabe
+history-window-export = Exportieren…
+history-window-erase = Löschen
+history-window-erase-block = Diesen Block…
+history-window-erase-period = Blöcke dieses Zeitraums…
+history-window-erase-block-ask = Diesen Block löschen? Das lässt sich nicht rückgängig machen.
+history-window-erase-period-ask = Die Blöcke dieses Zeitraums löschen, die zur Suche und den Filtern passen? Das lässt sich nicht rückgängig machen.
+history-window-erase-confirm = Löschen
+history-window-erase-failed = Die Blöcke konnten nicht gelöscht werden.
 
 ## Program run by -E
 

@@ -395,10 +395,6 @@ impl Store {
     }
 
     /// Erases the block `id`, keeping its fingerprint.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used once the history window erases blocks")
-    )]
     pub fn erase(&self, id: i64) -> Result<(), StoreError> {
         self.connection
             .execute(&format!("{ERASE} WHERE id = ?1 AND deleted = 0"), [id])?;
@@ -408,10 +404,6 @@ impl Store {
 
     /// Erases the blocks matching `filter`, keeping their fingerprints, and returns how
     /// many they were.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used once the history window erases blocks")
-    )]
     pub fn erase_matching(&self, filter: &Filter) -> Result<usize, StoreError> {
         let (clause, values) = filter.clause();
         let erased = self

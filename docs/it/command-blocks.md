@@ -517,8 +517,30 @@ comando e output, con i colori del tema.
   blocchi remoti registrati.
 - **Qualsiasi data** permette di limitarsi alle ultime 24 ore o agli ultimi 7, 30 o 90 giorni.
 
-`Su` e `Giù` spostano la selezione, `PagSu` e `PagGiù` di dieci blocchi, ed `Esc` chiude la
-finestra. I blocchi più vecchi vengono caricati quando si raggiunge la fine dell'elenco.
+`Su` e `Giù` spostano la selezione, `PagSu` e `PagGiù` di dieci blocchi, `Invio` reinserisce
+il comando ed `Esc` chiude la finestra. I blocchi più vecchi vengono caricati quando si
+raggiunge la fine dell'elenco.
+
+I pulsanti sotto l'elenco agiscono sul blocco selezionato:
+
+- **Reinserisci** mette il suo comando al prompt del riquadro attivo, senza eseguirlo: ciò che
+  è già digitato resta. La shell deve essere in attesa al prompt, con
+  l'[integrazione della shell](#integrazione-con-la-shell). Un comando su più righe richiede
+  una shell con bracketed paste; senza, i ritorni a capo lo eseguirebbero, quindi viene
+  rifiutato. Sono rifiutati anche i comandi con caratteri nascosti o di controllo. La finestra
+  dice perché.
+- **Copia** mette il comando, il suo output o entrambi negli appunti, come testo semplice.
+- **Esporta…** apre la [finestra di esportazione](#esportare-blocchi) sul blocco, disegnato
+  con i colori del tema e alla larghezza del riquadro attivo, per copiarlo o salvarlo come
+  Markdown, HTML, testo ANSI o PNG.
+- **Cancella** rimuove questo blocco, i blocchi del periodo scelto nei filtri (solo quelli che
+  corrispondono anche alla ricerca e agli altri filtri) o tutto. Ogni cancellazione chiede
+  conferma e non si può annullare. Un blocco cancellato non torna quando la sua finestra
+  viene ripresa.
+
+**I segreti mascherati restano mascherati**: ciò che viene copiato, reinserito o esportato
+contiene `[secret 1]` al loro posto, perché il valore non è mai stato registrato.
+Sostituiscilo prima di eseguire il comando.
 
 Quando non si può leggere né registrare nulla, la finestra spiega perché e offre la via
 d'uscita: **Attiva** quando la cronologia è disattivata (i blocchi registrati restano

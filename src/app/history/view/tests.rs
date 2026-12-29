@@ -4,6 +4,8 @@ use super::*;
 use crate::app::history::Shown;
 use crate::app::history::tests::{preview, row, window};
 use crate::state::history::reader::Listing;
+use crate::state::history::store::Filter;
+use crate::state::history::writer::Erasure;
 
 struct Drawn {
     asked: Option<Ask>,
@@ -162,14 +164,22 @@ fn a_small_window_keeps_everything_inside() {
     for screen in [egui::vec2(420.0, 320.0), egui::vec2(700.0, 480.0)] {
         let ctx = egui::Context::default();
         let mut window = listed(40, true);
-        let drawn = settled(&ctx, screen, &mut window);
-
-        let close = find(&drawn, "Close");
-        assert!(close.bottom() <= screen.y, "{close:?} in {screen:?}");
-        let inside = Rect::from_min_size(Pos2::ZERO, screen).expand(1.0);
-        for rect in &drawn.bounds {
-            assert!(inside.contains_rect(*rect), "{rect:?} out of {screen:?}");
+        window.period = Period::Week;
+        for confirm in [None, Some(Erasure::Matching(Filter::default()))] {
+            window.confirm = confirm;
+            check_inside(&ctx, screen, &mut window);
         }
+    }
+}
+
+fn check_inside(ctx: &egui::Context, screen: egui::Vec2, window: &mut HistoryWindow) {
+    let drawn = settled(ctx, screen, window);
+
+    let close = find(&drawn, "Close");
+    assert!(close.bottom() <= screen.y, "{close:?} in {screen:?}");
+    let inside = Rect::from_min_size(Pos2::ZERO, screen).expand(1.0);
+    for rect in &drawn.bounds {
+        assert!(inside.contains_rect(*rect), "{rect:?} out of {screen:?}");
     }
 }
 
@@ -271,4 +281,99 @@ fn a_row_tells_when_where_and_how_it_failed() {
     assert!(details.contains("me@box"), "{details}");
     assert!(details.ends_with("2 s"), "{details}");
     assert_eq!(first_line("a\nb"), "a …");
+}
+
+#[test]
+fn the_actions_sit_between_the_preview_and_the_footer() {
+    let ctx = egui::Context::default();
+    let mut window = listed(3, false);
+    let drawn = settled(&ctx, SCREEN, &mut window);
+
+    let output = find(&drawn, "the output");
+    let close = find(&drawn, "Close");
+    for label in ["Reinsert", "Copy", "Export…", "Erase"] {
+        let rect = find(&drawn, label);
+        assert!(rect.top() > output.bottom(), "{label}");
+        assert!(rect.bottom() < close.top(), "{label}");
+    }
+    let reinsert = find(&drawn, "Reinsert").center();
+    assert_eq!(
+        click(&ctx, SCREEN, &mut window, reinsert),
+        Some(Ask::Reinsert)
+    );
+    let export = find(&drawn, "Export…").center();
+    assert_eq!(click(&ctx, SCREEN, &mut window, export), Some(Ask::Export));
+}
+
+/// Opens the menu `menu` and clicks its `entry`.
+fn pick(window: &mut HistoryWindow, menu: &str, entry: &str) -> Option<Ask> {
+    let ctx = egui::Context::default();
+    let drawn = settled(&ctx, SCREEN, window);
+    let at = find(&drawn, menu).center();
+    assert_eq!(click(&ctx, SCREEN, window, at), None);
+    let drawn = settled(&ctx, SCREEN, window);
+    let at = find(&drawn, entry).center();
+    click(&ctx, SCREEN, window, at)
+}
+
+#[test]
+fn the_menus_offer_the_copies_and_the_erasures() {
+    let mut window = listed(3, false);
+    window.shown.as_mut().unwrap().preview.record.text = "the output".to_owned();
+
+    assert_eq!(
+        pick(&mut window, "Copy", "Command and output"),
+        Some(Ask::Copy(CopyPart::Both))
+    );
+    assert_eq!(
+        pick(&mut window, "Erase", "This block…"),
+        Some(Ask::Erase(EraseTarget::Block))
+    );
+    assert_eq!(
+        pick(&mut window, "Erase", "Erase all…"),
+        Some(Ask::Erase(EraseTarget::All))
+    );
+    window.period = Period::Week;
+    assert_eq!(
+        pick(&mut window, "Erase", "Blocks of this period…"),
+        Some(Ask::Erase(EraseTarget::Period))
+    );
+}
+
+#[test]
+fn an_erasure_is_confirmed_in_place_of_the_actions() {
+    let ctx = egui::Context::default();
+    let mut window = listed(3, false);
+    window.ask(&Ask::Erase(EraseTarget::Block));
+    let drawn = settled(&ctx, SCREEN, &mut window);
+
+    find(&drawn, "Erase this block? This cannot be undone.");
+    assert!(!drawn.texts.iter().any(|(text, _)| text == "Reinsert"));
+    let erase = drawn
+        .texts
+        .iter()
+        .find(|(text, _)| text == "Erase")
+        .expect("the confirmation")
+        .1
+        .center();
+    assert_eq!(
+        click(&ctx, SCREEN, &mut window, erase),
+        Some(Ask::ConfirmErase)
+    );
+    let cancel = find(&drawn, "Cancel").center();
+    assert_eq!(
+        click(&ctx, SCREEN, &mut window, cancel),
+        Some(Ask::CancelErase)
+    );
+}
+
+#[test]
+fn why_an_action_failed_shows_in_the_footer() {
+    let ctx = egui::Context::default();
+    let mut window = listed(3, false);
+    window.refused(crate::assistant::answer::Refusal::NotAtPrompt);
+    let drawn = settled(&ctx, SCREEN, &mut window);
+
+    let why = find(&drawn, "waiting at its prompt");
+    assert!(why.right() < find(&drawn, "Close").left());
 }

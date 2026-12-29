@@ -517,8 +517,30 @@ comando y su salida, con los colores del tema.
 - **Cualquier fecha** permite limitarse a las últimas 24 horas o a los últimos 7, 30 o 90
   días.
 
-`Arriba` y `Abajo` mueven la selección, `RePág` y `AvPág` diez bloques, y `Esc` cierra la
-ventana. Los bloques más antiguos se cargan al llegar al final de la lista.
+`Arriba` y `Abajo` mueven la selección, `RePág` y `AvPág` diez bloques, `Intro` reinserta el
+comando y `Esc` cierra la ventana. Los bloques más antiguos se cargan al llegar al final de
+la lista.
+
+Los botones bajo la lista actúan sobre el bloque seleccionado:
+
+- **Reinsertar** pone su comando en el prompt del panel activo, sin ejecutarlo: lo que ya
+  está escrito se conserva. El shell debe estar esperando en su prompt, con la
+  [integración del shell](#integración-con-el-shell). Un comando de varias líneas necesita un
+  shell con pegado entre corchetes (bracketed paste); sin él, sus saltos de línea lo
+  ejecutarían, por lo que se rechaza. También se rechazan los comandos con caracteres ocultos
+  o de control. La ventana explica por qué.
+- **Copiar** pone el comando, su salida o ambos en el portapapeles, como texto sin formato.
+- **Exportar…** abre la [ventana de exportación](#exportar-bloques) con el bloque, dibujado
+  con los colores del tema y el ancho del panel activo, para copiarlo o guardarlo como
+  Markdown, HTML, texto ANSI o PNG.
+- **Borrar** elimina este bloque, los bloques del periodo elegido en los filtros (solo los que
+  también coinciden con la búsqueda y los demás filtros) o todo. Cada borrado pide
+  confirmación y no se puede deshacer. Un bloque borrado no vuelve cuando se recupera su
+  ventana.
+
+**Los secretos ocultados siguen ocultos**: lo que se copia, reinserta o exporta contiene
+`[secret 1]` en su lugar, ya que el valor nunca se guardó. Sustitúyalo antes de ejecutar el
+comando.
 
 Cuando no se puede leer ni guardar nada, la ventana explica por qué y ofrece la salida:
 **Activar** cuando el historial está desactivado (los bloques guardados se siguen pudiendo

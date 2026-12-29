@@ -126,18 +126,49 @@ impl Document {
 
 impl ExportBlock {
     fn capture(block: &Block) -> Self {
+        Self::new(
+            block.id,
+            &block.command,
+            block.status,
+            block.duration,
+            lines(&block.output),
+        )
+    }
+
+    /// A block of the history, `lines` being its stored output replayed. Its identifier
+    /// is that of no block of a timeline.
+    pub fn recorded(
+        command: &str,
+        exit_code: Option<i32>,
+        duration: Option<Duration>,
+        lines: Vec<Vec<Span>>,
+    ) -> Self {
+        let status = match exit_code {
+            Some(0) => Status::Success,
+            Some(code) => Status::Failure(code),
+            None => Status::Unknown,
+        };
+        Self::new(BlockId(0), command, status, duration, lines)
+    }
+
+    fn new(
+        id: BlockId,
+        command: &str,
+        status: Status,
+        duration: Option<Duration>,
+        lines: Vec<Vec<Span>>,
+    ) -> Self {
         // Control characters typed in a command must not reach a terminal or a page.
-        let command: String = block
-            .command
+        let command: String = command
             .chars()
             .filter(|&c| c == '\n' || c == '\t' || !c.is_control())
             .collect();
         ExportBlock {
-            id: block.id,
+            id,
             command: Some(command).filter(|command| !command.is_empty()),
-            status: block.status,
-            duration: block.duration,
-            lines: lines(&block.output),
+            status,
+            duration,
+            lines,
         }
     }
 

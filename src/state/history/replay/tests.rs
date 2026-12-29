@@ -1,3 +1,4 @@
+use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::term::cell::Flags;
 use alacritty_terminal::vte::ansi::{Color, NamedColor, Rgb};
 
@@ -64,4 +65,16 @@ fn every_line_of_a_long_output_is_kept_with_wide_characters() {
 fn blank_lines_at_the_end_are_left_out() {
     assert!(lines("").is_empty());
     assert_eq!(lines("a\n\n").len(), 1);
+}
+
+#[test]
+fn a_replayed_screen_holds_the_whole_text_without_scrollback() {
+    let text = format!("{}\n\nlast", "x".repeat(25));
+
+    let term = screen(&text, 10);
+
+    assert_eq!(term.columns(), 10);
+    // Three rows for the long line, the empty one and the last.
+    assert_eq!(term.screen_lines(), 5);
+    assert_eq!(term.history_size(), 0);
 }

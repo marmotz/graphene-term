@@ -16,7 +16,7 @@ use crate::platform::keychain::Keychain;
 use crate::state::history::Finished;
 use crate::state::history::key::{self, KeyError};
 use crate::state::history::policy;
-use crate::state::history::store::{self, Store, StoreError};
+use crate::state::history::store::{self, Filter, Store, StoreError};
 
 /// Most blocks kept in memory while the keychain is locked; the oldest go first.
 const PENDING_MAX: usize = 100;
@@ -91,6 +91,21 @@ pub enum Event {
     Activated,
     /// The [reader](crate::state::history::reader) of the history window answered.
     Read,
+    /// Blocks were erased: what is listed is outdated.
+    Erased,
+    /// Blocks could not be erased.
+    EraseFailed,
+}
+
+/// The blocks to erase.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Erasure {
+    /// The block of this identifier.
+    Block(i64),
+    /// Those the filter keeps.
+    Matching(Filter),
+    /// Everything, fingerprints included.
+    All,
 }
 
 /// What the thread is asked.
@@ -100,7 +115,7 @@ enum Message {
     Record(Box<Finished>),
     Activate,
     Retry,
-    EraseAll,
+    Erase(Erasure),
     Refresh,
     /// Answered once every message before it is handled.
     Flush(Sender<()>),
@@ -250,8 +265,13 @@ impl History {
         send(&self.sink.sender, Message::Retry);
     }
 
+    /// Erases blocks; [`Event::Erased`] or [`Event::EraseFailed`] tells how it went.
+    pub fn erase(&self, erasure: Erasure) {
+        send(&self.sink.sender, Message::Erase(erasure));
+    }
+
     pub fn erase_all(&self) {
-        send(&self.sink.sender, Message::EraseAll);
+        self.erase(Erasure::All);
     }
 
     /// Reads the size of the database again.
@@ -363,7 +383,7 @@ impl Writer {
                     self.state = State::Off;
                 }
             }
-            Message::EraseAll => self.erase_all(),
+            Message::Erase(erasure) => return Some(self.erase(&erasure)),
             Message::Refresh | Message::Flush(_) => {}
         }
         None
@@ -528,43 +548,93 @@ impl Writer {
         }
     }
 
+    fn erase(&mut self, erasure: &Erasure) -> Event {
+        let erased = match erasure {
+            Erasure::Block(id) => self.erase_some(|store| store.erase(*id)),
+            Erasure::Matching(filter) => {
+                self.erase_some(|store| store.erase_matching(filter).map(drop))
+            }
+            Erasure::All => self.erase_all(),
+        };
+        if erased {
+            Event::Erased
+        } else {
+            Event::EraseFailed
+        }
+    }
+
+    /// Erases what `erase` takes from the database; `false` when it could not.
+    fn erase_some(&mut self, erase: impl FnOnce(&Store) -> Result<(), StoreError>) -> bool {
+        match self.dir.join(store::FILE_NAME).try_exists() {
+            // Nothing is recorded, and no database is created to erase from it.
+            Ok(false) => return true,
+            Ok(true) => {}
+            Err(error) => log::debug!("cannot look for the history database: {error}"),
+        }
+        // What waits for the keychain is written first, so that it is erased too.
+        if self.config.enabled && self.state == State::Paused {
+            self.start();
+            if self.state != State::Active {
+                return false;
+            }
+        }
+        if let Err(problem) = self.open() {
+            log::warn!("cannot erase from the history: {problem:?}");
+            return false;
+        }
+        let erased = self.store.as_ref().map(erase);
+        if !self.config.enabled {
+            self.store = None;
+        }
+        match erased {
+            Some(Ok(())) => true,
+            Some(Err(error)) => {
+                log::warn!("cannot erase from the history: {error}");
+                false
+            }
+            None => false,
+        }
+    }
+
     /// Erases every block. A database which cannot be opened is deleted, with the key
-    /// which does not open it, and recording starts again.
-    fn erase_all(&mut self) {
+    /// which does not open it, and recording starts again. `false` when it could not.
+    fn erase_all(&mut self) -> bool {
         self.pending.clear();
         match self.dir.join(store::FILE_NAME).try_exists() {
-            Ok(false) => return,
+            Ok(false) => return true,
             Ok(true) => {}
             Err(error) => log::debug!("cannot look for the history database: {error}"),
         }
         let problem = match self.open() {
             Ok(()) => {
+                let mut erased = true;
                 if let Some(store) = &self.store
                     && let Err(error) = store.erase_all()
                 {
                     log::warn!("cannot erase the history: {error}");
+                    erased = false;
                 }
-                None
+                if !self.config.enabled {
+                    self.store = None;
+                }
+                return erased;
             }
-            Err(problem) => Some(problem),
+            Err(problem) => problem,
         };
-        if let Some(problem) = problem {
-            if problem == Problem::KeyMissing
-                && let Err(error) = key::forget(self.keychain.as_ref())
-            {
-                log::warn!("cannot forget the key of the history: {error}");
-            }
-            if let Err(error) = store::delete(&self.dir) {
-                log::warn!("cannot erase the history: {error}");
-                return;
-            }
-            self.state = State::Off;
-            if self.config.enabled {
-                self.start();
-            }
-        } else if !self.config.enabled {
-            self.store = None;
+        if problem == Problem::KeyMissing
+            && let Err(error) = key::forget(self.keychain.as_ref())
+        {
+            log::warn!("cannot forget the key of the history: {error}");
         }
+        if let Err(error) = store::delete(&self.dir) {
+            log::warn!("cannot erase the history: {error}");
+            return false;
+        }
+        self.state = State::Off;
+        if self.config.enabled {
+            self.start();
+        }
+        true
     }
 }
 

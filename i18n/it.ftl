@@ -958,6 +958,20 @@ history-window-turn-on = Attiva
 history-window-locked = Il portachiavi è bloccato: la cronologia non può essere letta.
 history-window-start-over = Cancella e ricomincia…
 history-window-start-over-confirm = Cancella e ricomincia
+history-window-reinsert = Reinserisci
+history-window-reinsert-hint = Mette il comando al prompt senza eseguirlo (Invio)
+history-window-copy = Copia
+history-window-copy-command = Comando
+history-window-copy-output = Output
+history-window-copy-both = Comando e output
+history-window-export = Esporta…
+history-window-erase = Cancella
+history-window-erase-block = Questo blocco…
+history-window-erase-period = Blocchi di questo periodo…
+history-window-erase-block-ask = Cancellare questo blocco? L'operazione non si può annullare.
+history-window-erase-period-ask = Cancellare i blocchi di questo periodo che corrispondono alla ricerca e ai filtri? L'operazione non si può annullare.
+history-window-erase-confirm = Cancella
+history-window-erase-failed = Impossibile cancellare i blocchi.
 
 ## Program run by -E
 

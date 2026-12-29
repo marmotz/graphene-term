@@ -1013,6 +1013,20 @@ history-window-turn-on = Turn on
 history-window-locked = The keychain is locked: the history cannot be read.
 history-window-start-over = Erase and start over…
 history-window-start-over-confirm = Erase and start over
+history-window-reinsert = Reinsert
+history-window-reinsert-hint = Put the command at the prompt without running it (Enter)
+history-window-copy = Copy
+history-window-copy-command = Command
+history-window-copy-output = Output
+history-window-copy-both = Command and output
+history-window-export = Export…
+history-window-erase = Erase
+history-window-erase-block = This block…
+history-window-erase-period = Blocks of this period…
+history-window-erase-block-ask = Erase this block? This cannot be undone.
+history-window-erase-period-ask = Erase the blocks of this period which match the search and the filters? This cannot be undone.
+history-window-erase-confirm = Erase
+history-window-erase-failed = The blocks could not be erased.
 
 ## Program run by -E
 

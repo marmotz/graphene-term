@@ -17,20 +17,24 @@ use alacritty_terminal::vte::ansi::{Color, NamedColor};
 use egui::Color32;
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 
+use crate::assistant::answer::Refusal;
+use crate::i18n::{AssistantMsg, Msg, TerminalMsg};
 use crate::input::line_edit::LineEdit;
 use crate::input::platform::Platform;
 use crate::platform::keychain::SystemKeychain;
+use crate::search::selection::clean_copied_text;
 use crate::state::history::history_dir;
 use crate::state::history::reader::{self, Listing, Preview, Reply, Request};
 use crate::state::history::store::{Filter, HostFilter, Summary};
-use crate::state::history::writer::{Event, Problem, State, Status};
+use crate::state::history::writer::{Erasure, Event, Problem, State, Status};
 use crate::terminal::{UserEvent, pane};
 use crate::theme::palette::Palette;
+use crate::timeline::export::ExportBlock;
 
 use super::export::view::Piece;
 use super::{Overlay, Session};
 
-use self::view::Ask;
+use self::view::{Ask, CopyPart, EraseTarget};
 
 /// Blocks listed at first, and added each time the end of the list is reached.
 const PAGE: usize = 100;
@@ -120,6 +124,12 @@ pub struct HistoryWindow {
     enabled: bool,
     /// "Erase and start over" waits for its confirmation.
     confirm_start_over: bool,
+    /// What waits for its confirmation to be erased.
+    confirm: Option<Erasure>,
+    /// Why the last action failed.
+    message: Option<Msg>,
+    /// Height of what is under the list and the preview, at the last frame.
+    bottom: f32,
     theme: Theme,
     /// The list scrolls to the selection at the next frame.
     reveal: bool,
@@ -159,6 +169,9 @@ impl HistoryWindow {
             status,
             enabled,
             confirm_start_over: false,
+            confirm: None,
+            message: None,
+            bottom: view::BOTTOM,
             theme: Theme { palette, overrides },
             reveal: false,
             list_offset: 0.0,
@@ -216,6 +229,8 @@ impl HistoryWindow {
 
     /// Lists again after a change of the search or of a filter.
     fn search(&mut self) {
+        self.confirm = None;
+        self.message = None;
         self.limit = PAGE;
         self.list_offset = 0.0;
         self.reveal = true;
@@ -326,6 +341,9 @@ impl HistoryWindow {
             self.previewed = None;
             self.shown = None;
             self.reveal = true;
+            if matches!(self.confirm, Some(Erasure::Block(_))) {
+                self.confirm = None;
+            }
         }
         // A block of the listing never changes: its preview is asked once.
         if self.previewed != self.selected {
@@ -344,7 +362,82 @@ impl HistoryWindow {
         }
         self.selected = Some(id);
         self.shown = None;
+        self.confirm = None;
+        self.message = None;
         self.query_preview();
+    }
+
+    /// What copying `part` of the selected block puts in the clipboard, `None` when it
+    /// has none or is not read yet.
+    fn copy_text(&self, part: CopyPart) -> Option<String> {
+        let command = || {
+            let command = &self.selected_summary()?.command;
+            Some(clean_copied_text(command)).filter(|command| !command.is_empty())
+        };
+        let output = || {
+            let output = &self.shown.as_ref()?.preview.record.text;
+            Some(clean_copied_text(output)).filter(|output| !output.is_empty())
+        };
+        match part {
+            CopyPart::Command => command(),
+            CopyPart::Output => output(),
+            CopyPart::Both => Some(format!("{}\n{}", command()?, output()?)),
+        }
+    }
+
+    /// The selected block as the export window takes it, with its stored output.
+    fn export_block(&self) -> Option<(ExportBlock, &str)> {
+        let shown = self.shown.as_ref()?;
+        let record = &shown.preview.record;
+        let block = ExportBlock::recorded(
+            &record.command,
+            record.exit_code,
+            record.duration,
+            shown.preview.output.clone(),
+        );
+        Some((block, &record.output))
+    }
+
+    /// What erasing `target` takes, `None` when there is nothing to take.
+    fn erasure(&self, target: EraseTarget, now: SystemTime) -> Option<Erasure> {
+        match target {
+            EraseTarget::Block => self.selected_summary().map(|row| Erasure::Block(row.id)),
+            // The filters narrow the period: only what is listed can be erased.
+            EraseTarget::Period => {
+                (self.period != Period::Any).then(|| Erasure::Matching(self.filter(now)))
+            }
+            EraseTarget::All => Some(Erasure::All),
+        }
+    }
+
+    /// Takes the confirmed erasure. The selection leaves a block which goes away for
+    /// its neighbor.
+    fn confirmed(&mut self) -> Option<Erasure> {
+        let erasure = self.confirm.take()?;
+        if let Erasure::Block(id) = erasure {
+            let rows = &self.listing.rows;
+            let neighbor = rows.iter().position(|row| row.id == id).and_then(|at| {
+                rows.get(at + 1)
+                    .or_else(|| rows.get(at.checked_sub(1)?))
+                    .map(|row| row.id)
+            });
+            if let Some(neighbor) = neighbor {
+                self.reveal = true;
+                self.select(neighbor);
+            }
+        }
+        Some(erasure)
+    }
+
+    /// The writer erased blocks, or could not.
+    pub(super) fn erased(&mut self, status: Status, erased: bool) {
+        self.status = status;
+        self.message = (!erased).then_some(Msg::Terminal(TerminalMsg::HistoryWindowEraseFailed));
+        self.query();
+    }
+
+    fn refused(&mut self, refusal: Refusal) {
+        self.message = Some(Msg::Assistant(AssistantMsg::Refusal(refusal)));
     }
 
     /// Moves the selection by `delta` rows, stopping at both ends.
@@ -374,7 +467,7 @@ impl HistoryWindow {
         }
     }
 
-    /// Handles a key: `Escape` closes, the arrows and `PageUp` and `PageDown` move the
+    /// Handles a key: `Escape` closes, `Enter` reinserts the command, the arrows and `PageUp` and `PageDown` move the
     /// selection, the others edit the search field. Returns what it asks of the session.
     pub(super) fn key(
         &mut self,
@@ -388,10 +481,18 @@ impl HistoryWindow {
                 if self.popup_open {
                     self.close_popup = true;
                     self.popup_open = false;
+                } else if self.confirm.is_some() {
+                    self.confirm = None;
                 } else if self.confirm_start_over {
                     self.confirm_start_over = false;
                 } else {
                     return Some(Ask::Close);
+                }
+            }
+            // Never confirms an erasure.
+            Key::Named(NamedKey::Enter) => {
+                if self.confirm.is_none() && self.selected.is_some() {
+                    return Some(Ask::Reinsert);
                 }
             }
             Key::Named(NamedKey::ArrowUp) => self.step(-1),
@@ -416,6 +517,9 @@ impl HistoryWindow {
 
     /// Carries out what only concerns the window.
     fn ask(&mut self, ask: &Ask) {
+        if !matches!(ask, Ask::Caret(_) | Ask::More) {
+            self.message = None;
+        }
         match ask {
             Ask::Caret(at) => self.field.click(*at),
             Ask::Failed(failed) => {
@@ -439,7 +543,17 @@ impl HistoryWindow {
             Ask::StartOver => self.confirm_start_over = true,
             Ask::CancelStartOver => self.confirm_start_over = false,
             Ask::ConfirmStartOver => self.confirm_start_over = false,
-            Ask::Close | Ask::Enable | Ask::Unlock | Ask::Retry => {}
+            Ask::Erase(target) => self.confirm = self.erasure(*target, SystemTime::now()),
+            Ask::CancelErase => self.confirm = None,
+            // The session takes the erasure itself, see `confirmed`.
+            Ask::ConfirmErase => {}
+            Ask::Close
+            | Ask::Enable
+            | Ask::Unlock
+            | Ask::Retry
+            | Ask::Copy(_)
+            | Ask::Reinsert
+            | Ask::Export => {}
         }
     }
 }
@@ -496,10 +610,11 @@ impl Session {
         let status = self.history.status();
         let enabled = self.history.sink().enabled();
         if let Some(Overlay::History(window)) = &mut self.overlay {
-            if event == Event::Read {
-                window.drain();
-            } else {
-                window.set_status(status, enabled);
+            match event {
+                Event::Read => window.drain(),
+                Event::Erased => window.erased(status, true),
+                Event::EraseFailed => window.erased(status, false),
+                Event::Changed | Event::Activated => window.set_status(status, enabled),
             }
         }
         self.window.request_redraw();
@@ -513,6 +628,16 @@ impl Session {
             Ask::Enable => self.history.activate(),
             Ask::Unlock | Ask::Retry => self.history.retry(),
             Ask::ConfirmStartOver => self.history.erase_all(),
+            Ask::Copy(part) => return self.copy_history(part),
+            Ask::Reinsert => return self.reinsert_history(),
+            Ask::Export => return self.export_history(),
+            Ask::ConfirmErase => {
+                if let Some(Overlay::History(window)) = &mut self.overlay
+                    && let Some(erasure) = window.confirmed()
+                {
+                    self.history.erase(erasure);
+                }
+            }
             _ => {}
         }
         let status = self.history.status();
@@ -525,6 +650,52 @@ impl Session {
             }
             self.window.request_redraw();
         }
+    }
+
+    /// Copies a part of the selected block and closes the window; a failure shows in a
+    /// toast, the window kept.
+    fn copy_history(&mut self, part: CopyPart) {
+        let Some(Overlay::History(window)) = &self.overlay else {
+            return;
+        };
+        let text = window.copy_text(part);
+        if self.set_clipboard(text) {
+            self.close_history();
+        }
+    }
+
+    /// Pastes the command of the selected block at the prompt of the active pane,
+    /// without running it, and closes the window; the window tells why it cannot.
+    fn reinsert_history(&mut self) {
+        let Some(Overlay::History(window)) = &mut self.overlay else {
+            return;
+        };
+        let Some(command) = window.selected_summary().map(|row| row.command.clone()) else {
+            return;
+        };
+        let Some(pane) = self.workspace.active_pane_mut() else {
+            return;
+        };
+        match pane.insert_command(&command) {
+            Ok(()) => self.close_history(),
+            Err(refusal) => {
+                window.refused(refusal);
+                self.window.request_redraw();
+            }
+        }
+    }
+
+    /// Replaces the window by the export one, on the selected block.
+    fn export_history(&mut self) {
+        let Some(Overlay::History(window)) = &self.overlay else {
+            return;
+        };
+        let Some((block, output)) = window.export_block() else {
+            return;
+        };
+        let output = output.to_owned();
+        let (palette, overrides) = (window.theme.palette.clone(), window.theme.overrides);
+        self.open_history_export(block, &output, palette, overrides);
     }
 
     pub(super) fn close_history(&mut self) {

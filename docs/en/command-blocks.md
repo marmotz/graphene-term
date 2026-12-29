@@ -502,8 +502,28 @@ the colors of the theme.
   blocks are recorded.
 - **Any time** restricts it to the past 24 hours, 7, 30 or 90 days.
 
-`Up` and `Down` move the selection, `PageUp` and `PageDown` by ten blocks, and `Escape`
-closes the window. Older blocks are loaded as you reach the end of the list.
+`Up` and `Down` move the selection, `PageUp` and `PageDown` by ten blocks, `Enter` reinserts
+the command and `Escape` closes the window. Older blocks are loaded as you reach the end of
+the list.
+
+The buttons under the list act on the selected block:
+
+- **Reinsert** puts its command at the prompt of the active pane, without running it: what is
+  already typed there stays. The shell must be waiting at its prompt, with
+  [shell integration](#shell-integration). A command of several lines needs a shell with
+  bracketed paste; without it, its line breaks would run it, so it is refused. Commands with
+  hidden or control characters are refused too. The window says why.
+- **Copy** puts the command, its output, or both, in the clipboard, as plain text.
+- **Export…** opens the [export window](#exporting-blocks) on the block, drawn in the colors
+  of the theme and at the width of the active pane, to copy or save it as Markdown, HTML,
+  ANSI text or PNG.
+- **Erase** removes this block, the blocks of the period chosen in the filters (only those
+  which also match the search and the other filters), or everything. Each asks for a
+  confirmation, and cannot be undone. An erased block does not come back when its window is
+  taken back.
+
+**Masked secrets stay masked**: what is copied, reinserted or exported holds `[secret 1]` in
+their place, since the value was never recorded. Replace it before running the command.
 
 When nothing can be read or recorded, the window says why and offers the way out: **Turn on**
 when the history is off (the recorded blocks stay readable), **Unlock** when the keychain is

@@ -6,8 +6,8 @@ use std::path::PathBuf;
 
 use egui::text::{LayoutJob, TextFormat, TextWrapping};
 use egui::{
-    Align, ComboBox, CornerRadius, Label, Layout, Popup, Rect, ScrollArea, Sense, TextStyle, Ui,
-    UiBuilder, Vec2, WidgetText, vec2,
+    Align, ComboBox, CornerRadius, Label, Layout, Popup, Rect, Response, ScrollArea, Sense,
+    TextStyle, Ui, UiBuilder, Vec2, WidgetText, vec2,
 };
 
 use crate::i18n::format_start_time;
@@ -19,7 +19,7 @@ use crate::renderer::egui_layer::modal::{ModalBox, Placement};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::renderer::egui_layer::text_field::text_field;
 use crate::state::history::store::{HostFilter, Summary};
-use crate::state::history::writer::{Problem, State};
+use crate::state::history::writer::{Erasure, Problem, State};
 
 use super::{HistoryWindow, Period};
 use crate::app::export::view::job;
@@ -30,8 +30,9 @@ const SIZE: Vec2 = vec2(980.0, 660.0);
 const MARGIN: f32 = 24.0;
 /// Room between the edges of the box and what it holds, in points.
 const PADDING: i8 = 20;
-/// Room taken by the footer, its separation from the body included, in points.
-const FOOTER: f32 = 36.0;
+/// Room first given to the actions and the footer under the list and the preview, in
+/// points; the next frame measures it.
+pub(super) const BOTTOM: f32 = 64.0;
 /// Share of the width the list takes, within these bounds in points.
 const LIST_SHARE: f32 = 0.4;
 const LIST_WIDTH: (f32, f32) = (180.0, 380.0);
@@ -62,6 +63,32 @@ pub enum Ask {
     StartOver,
     CancelStartOver,
     ConfirmStartOver,
+    /// Copy a part of the selected block.
+    Copy(CopyPart),
+    /// Put the command of the selected block at the prompt.
+    Reinsert,
+    /// Open the export window on the selected block.
+    Export,
+    /// Erase blocks: asks to confirm it.
+    Erase(EraseTarget),
+    CancelErase,
+    ConfirmErase,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CopyPart {
+    Command,
+    Output,
+    Both,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EraseTarget {
+    /// The selected block.
+    Block,
+    /// The listed blocks of the chosen period.
+    Period,
+    All,
 }
 
 /// What a frame of the window gave.
@@ -204,12 +231,22 @@ pub fn show(ui: &mut Ui, window: &mut HistoryWindow, lang: Lang, preedit: Option
             show_filters(ui, window, lang, &mut frame.asked);
             ui.add_space(8.0);
         }
-        if searchable {
-            let body = (height - (ui.cursor().top() - top) - FOOTER).max(60.0);
-            show_body(ui, window, lang, body, &mut frame.asked);
-            ui.add_space(8.0);
+        if !searchable {
+            show_footer(ui, window, lang, &mut frame.asked);
+            return;
         }
+        let body = (height - (ui.cursor().top() - top) - window.bottom).max(60.0);
+        show_body(ui, window, lang, body, &mut frame.asked);
+        let below = ui.cursor().top();
+        ui.add_space(8.0);
+        show_actions(ui, window, lang, &mut frame.asked);
+        ui.add_space(8.0);
         show_footer(ui, window, lang, &mut frame.asked);
+        let bottom = ui.min_rect().bottom() - below;
+        if (bottom - window.bottom).abs() > 0.5 {
+            window.bottom = bottom;
+            ui.ctx().request_repaint();
+        }
     });
     window.popup_open = Popup::is_any_open(ui.ctx());
     if frame.asked.is_none() && shown.closed {
@@ -549,6 +586,86 @@ fn show_preview(ui: &mut Ui, window: &HistoryWindow, lang: Lang) {
         });
 }
 
+/// The actions on the selected block and the erasures, or the confirmation of one.
+fn show_actions(ui: &mut Ui, window: &HistoryWindow, lang: Lang, asked: &mut Option<Ask>) {
+    let settings = |msg| i18n::text(lang, &Msg::Settings(msg));
+    if let Some(erasure) = &window.confirm {
+        ui.horizontal_wrapped(|ui| {
+            let question = match erasure {
+                Erasure::Block(_) => text(lang, TerminalMsg::HistoryWindowEraseBlockAsk),
+                Erasure::Matching(_) => text(lang, TerminalMsg::HistoryWindowErasePeriodAsk),
+                Erasure::All => settings(SettingsMsg::HistoryEraseConfirm),
+            };
+            let color = ui.visuals().error_fg_color;
+            let question = question.color(color).into_widget_text(ui, TextStyle::Body);
+            ui.add(Label::new(question).wrap());
+            let erase = text(lang, TerminalMsg::HistoryWindowEraseConfirm);
+            if ui.show_button(erase).clicked() {
+                *asked = Some(Ask::ConfirmErase);
+            }
+            if ui
+                .show_button(settings(SettingsMsg::HistoryEraseCancel))
+                .clicked()
+            {
+                *asked = Some(Ask::CancelErase);
+            }
+        });
+        return;
+    }
+    let selected = window.selected_summary().is_some();
+    ui.horizontal_wrapped(|ui| {
+        let reinsert = text(lang, TerminalMsg::HistoryWindowReinsert);
+        let hint = text(lang, TerminalMsg::HistoryWindowReinsertHint);
+        if button(ui, selected, reinsert)
+            .on_hover_text(WidgetText::from(hint))
+            .clicked()
+        {
+            *asked = Some(Ask::Reinsert);
+        }
+        let copy = WidgetText::from(text(lang, TerminalMsg::HistoryWindowCopy));
+        ui.add_enabled_ui(selected, |ui| {
+            ui.menu_button(copy, |ui| {
+                for (msg, part) in [
+                    (TerminalMsg::HistoryWindowCopyCommand, CopyPart::Command),
+                    (TerminalMsg::HistoryWindowCopyOutput, CopyPart::Output),
+                    (TerminalMsg::HistoryWindowCopyBoth, CopyPart::Both),
+                ] {
+                    let enabled = window.copy_text(part).is_some();
+                    if button(ui, enabled, text(lang, msg)).clicked() {
+                        *asked = Some(Ask::Copy(part));
+                    }
+                }
+            });
+        });
+        let export = text(lang, TerminalMsg::HistoryWindowExport);
+        if button(ui, window.shown.is_some(), export).clicked() {
+            *asked = Some(Ask::Export);
+        }
+        // Apart from what keeps the history as it is.
+        ui.add_space(16.0);
+        let erase = WidgetText::from(text(lang, TerminalMsg::HistoryWindowErase));
+        ui.menu_button(erase, |ui| {
+            let mut entry = |ui: &mut Ui, enabled, label, target| {
+                if button(ui, enabled, label).clicked() {
+                    *asked = Some(Ask::Erase(target));
+                }
+            };
+            let block = text(lang, TerminalMsg::HistoryWindowEraseBlock);
+            entry(ui, selected, block, EraseTarget::Block);
+            if window.period != Period::Any {
+                let period = text(lang, TerminalMsg::HistoryWindowErasePeriod);
+                entry(ui, true, period, EraseTarget::Period);
+            }
+            let all = settings(SettingsMsg::HistoryEraseAsk);
+            entry(ui, true, all, EraseTarget::All);
+        });
+    });
+}
+
+fn button(ui: &mut Ui, enabled: bool, label: UiText) -> Response {
+    ui.add_enabled_ui(enabled, |ui| ui.show_button(label)).inner
+}
+
 fn show_footer(ui: &mut Ui, window: &HistoryWindow, lang: Lang, asked: &mut Option<Ask>) {
     ui.allocate_ui_with_layout(
         vec2(ui.available_width(), ui.spacing().interact_size.y),
@@ -559,6 +676,13 @@ fn show_footer(ui: &mut Ui, window: &HistoryWindow, lang: Lang, asked: &mut Opti
                 *asked = Some(Ask::Close);
             }
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                if let Some(message) = &window.message {
+                    let color = ui.visuals().error_fg_color;
+                    let message = i18n::text(lang, message).color(color).small();
+                    let message = message.into_widget_text(ui, TextStyle::Small);
+                    ui.add(Label::new(message).wrap());
+                    return;
+                }
                 let count = window.listing.rows.len();
                 if count == 0 {
                     return;

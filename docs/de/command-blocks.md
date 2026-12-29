@@ -524,8 +524,31 @@ Block: Prompt, Befehl und Ausgabe in den Farben des Themes.
   Blöcke aufgezeichnet sind.
 - **Jederzeit** beschränkt auf die letzten 24 Stunden oder die letzten 7, 30 oder 90 Tage.
 
-`Auf` und `Ab` verschieben die Auswahl, `Bild auf` und `Bild ab` um zehn Blöcke, und `Esc`
-schließt das Fenster. Ältere Blöcke werden geladen, wenn Sie das Ende der Liste erreichen.
+`Auf` und `Ab` verschieben die Auswahl, `Bild auf` und `Bild ab` um zehn Blöcke, die
+`Eingabetaste` fügt den Befehl erneut ein und `Esc` schließt das Fenster. Ältere Blöcke
+werden geladen, wenn Sie das Ende der Liste erreichen.
+
+Die Schaltflächen unter der Liste wirken auf den ausgewählten Block:
+
+- **Erneut einfügen** setzt seinen Befehl an den Prompt des aktiven Bereichs, ohne ihn
+  auszuführen: Bereits Getipptes bleibt stehen. Die Shell muss an ihrem Prompt warten, mit
+  [Shell-Integration](#shell-integration). Ein mehrzeiliger Befehl braucht eine Shell mit
+  Bracketed Paste; ohne sie würden seine Zeilenumbrüche ihn ausführen, daher wird er
+  abgelehnt. Befehle mit verborgenen Zeichen oder Steuerzeichen werden ebenfalls abgelehnt.
+  Das Fenster sagt warum.
+- **Kopieren** legt den Befehl, seine Ausgabe oder beides als reinen Text in die
+  Zwischenablage.
+- **Exportieren…** öffnet das [Exportfenster](#blöcke-exportieren) für den Block, gezeichnet
+  in den Farben des Themes und in der Breite des aktiven Bereichs, um ihn als Markdown, HTML,
+  ANSI-Text oder PNG zu kopieren oder zu speichern.
+- **Löschen** entfernt diesen Block, die Blöcke des in den Filtern gewählten Zeitraums (nur
+  die, die auch zur Suche und den anderen Filtern passen) oder alles. Jedes Löschen verlangt
+  eine Bestätigung und lässt sich nicht rückgängig machen. Ein gelöschter Block kommt nicht
+  zurück, wenn sein Fenster wieder übernommen wird.
+
+**Maskierte Geheimnisse bleiben maskiert**: Was kopiert, erneut eingefügt oder exportiert
+wird, enthält an ihrer Stelle `[secret 1]`, da der Wert nie aufgezeichnet wurde. Ersetzen Sie
+ihn, bevor Sie den Befehl ausführen.
 
 Wenn nichts gelesen oder aufgezeichnet werden kann, sagt das Fenster warum und bietet den
 Ausweg an: **Einschalten**, wenn der Verlauf aus ist (die aufgezeichneten Blöcke bleiben

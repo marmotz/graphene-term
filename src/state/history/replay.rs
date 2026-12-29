@@ -13,6 +13,7 @@ const COLUMNS: usize = 200;
 
 struct Size {
     lines: usize,
+    columns: usize,
 }
 
 impl Dimensions for Size {
@@ -25,7 +26,7 @@ impl Dimensions for Size {
     }
 
     fn columns(&self) -> usize {
-        COLUMNS
+        self.columns
     }
 }
 
@@ -36,11 +37,34 @@ pub fn lines(text: &str) -> Vec<Vec<Span>> {
         .split('\n')
         .map(|line| line.chars().count() * 2 / COLUMNS + 1)
         .sum();
+    let term = replay(text, 1, COLUMNS, rows);
+    let mut lines = styled_lines(&term, term.topmost_line(), term.bottommost_line());
+    while lines.last().is_some_and(Vec::is_empty) {
+        lines.pop();
+    }
+    lines
+}
+
+/// A terminal of `columns` whose screen holds the whole of `text`, with no scrollback:
+/// what a picture of the block is drawn from.
+pub fn screen(text: &str, columns: usize) -> Term<VoidListener> {
+    let columns = columns.max(2);
+    // As above, for this width.
+    let rows: usize = text
+        .split('\n')
+        .map(|line| line.chars().count() * 2 / columns + 1)
+        .sum();
+    // A first pass counts the rows the text really takes.
+    let rows = replay(text, 1, columns, rows).total_lines();
+    replay(text, rows, columns, 0)
+}
+
+fn replay(text: &str, lines: usize, columns: usize, scrollback: usize) -> Term<VoidListener> {
     let config = Config {
-        scrolling_history: rows,
+        scrolling_history: scrollback,
         ..Config::default()
     };
-    let mut term = Term::new(config, &Size { lines: 1 }, VoidListener);
+    let mut term = Term::new(config, &Size { lines, columns }, VoidListener);
     let mut parser: Processor = Processor::new();
     for (index, line) in text.split('\n').enumerate() {
         if index > 0 {
@@ -48,11 +72,7 @@ pub fn lines(text: &str) -> Vec<Vec<Span>> {
         }
         parser.advance(&mut term, line.as_bytes());
     }
-    let mut lines = styled_lines(&term, term.topmost_line(), term.bottommost_line());
-    while lines.last().is_some_and(Vec::is_empty) {
-        lines.pop();
-    }
-    lines
+    term
 }
 
 #[cfg(test)]

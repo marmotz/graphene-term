@@ -269,7 +269,9 @@ Renderer::render(pane frames, interface rects)
   those of unlisted hosts and excluded commands or directories and the replayed ones which
   are not new, turns
   the others into records, their secrets masked, inserts and purges them. It shares a `Status` with the settings tab
-  and sends `UserEvent::History` when it changes, or when the history can be turned on.
+  and sends `UserEvent::History` when it changes, or when the history can be turned on. It
+  also erases what the history window or the settings ask (one block, those a filter keeps,
+  everything), and says whether it could, so that the window lists again.
   While the keychain is locked it keeps at most 100 blocks, and reads the key again once
   that needs no prompt, or on demand. `App::exiting` waits half a second for it.
 - A `history-reader` thread (`state::history::reader`) per open history window reads the key

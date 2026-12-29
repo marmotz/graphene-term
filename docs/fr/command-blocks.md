@@ -520,8 +520,30 @@ invite, sa commande et sa sortie, aux couleurs du thème.
 - **Toute période** permet de se limiter aux dernières 24 heures, ou aux 7, 30 ou 90 derniers
   jours.
 
-`Haut` et `Bas` déplacent la sélection, `PageHaut` et `PageBas` de dix blocs, et `Échap` ferme
-la fenêtre. Les blocs plus anciens sont chargés quand vous atteignez la fin de la liste.
+`Haut` et `Bas` déplacent la sélection, `PageHaut` et `PageBas` de dix blocs, `Entrée`
+réinsère la commande et `Échap` ferme la fenêtre. Les blocs plus anciens sont chargés quand
+vous atteignez la fin de la liste.
+
+Les boutons sous la liste agissent sur le bloc sélectionné :
+
+- **Réinsérer** place sa commande à l'invite du panneau actif, sans l'exécuter : ce qui est
+  déjà tapé reste. Le shell doit attendre à son invite, avec
+  l'[intégration shell](#intégration-shell). Une commande de plusieurs lignes demande un shell
+  avec le collage encadré (bracketed paste) ; sans lui, ses retours à la ligne
+  l'exécuteraient, elle est donc refusée. Les commandes contenant des caractères cachés ou de
+  contrôle sont refusées aussi. La fenêtre dit pourquoi.
+- **Copier** met la commande, sa sortie ou les deux dans le presse-papiers, en texte brut.
+- **Exporter…** ouvre la [fenêtre d'export](#exporter-des-blocs) sur le bloc, dessiné aux
+  couleurs du thème et à la largeur du panneau actif, pour le copier ou l'enregistrer en
+  Markdown, HTML, texte ANSI ou PNG.
+- **Effacer** retire ce bloc, les blocs de la période choisie dans les filtres (seulement
+  ceux qui correspondent aussi à la recherche et aux autres filtres), ou tout. Chaque
+  effacement demande une confirmation et est irréversible. Un bloc effacé ne revient pas
+  quand sa fenêtre est reprise.
+
+**Les secrets masqués restent masqués** : ce qui est copié, réinséré ou exporté contient
+`[secret 1]` à leur place, puisque la valeur n'a jamais été enregistrée. Remplacez-le avant
+d'exécuter la commande.
 
 Quand rien ne peut être lu ou enregistré, la fenêtre dit pourquoi et propose la sortie :
 **Activer** quand l'historique est désactivé (les blocs enregistrés restent lisibles),

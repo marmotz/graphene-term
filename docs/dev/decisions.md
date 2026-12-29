@@ -633,6 +633,14 @@ a terminal as wide as it needs, so that wrapped rows are joined into the recorde
 The window keeps the keyboard and edits its search field itself (`LineEdit`), like the
 command palette; egui only takes the pointer.
 
+Its erasures go to the `history` thread, the only writer. **Erasing a period** erases what
+the filters keep, not the whole period: nothing goes that the list did not show.
+**Reinsert** uses the insertion of the assistant (`Pane::insert_command`) rather than a
+plain paste, which turns line breaks into Enter without bracketed paste. **Export** builds
+a `Document` from the replayed text and, for the picture, replays it again into a screen
+at the width of the active pane (`ExportOutputs`, which a `Timeline` implements too),
+rather than adding recorded blocks to a timeline.
+
 ## Rendering
 
 ### Own glyph pipeline on `cosmic-text` (glyphon dropped)

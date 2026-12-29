@@ -219,6 +219,23 @@ messages! {
         /// Button asking to erase a history which cannot be opened.
         HistoryWindowStartOver => "history-window-start-over",
         HistoryWindowStartOverConfirm => "history-window-start-over-confirm",
+        /// Button putting the command of a recorded block at the prompt.
+        HistoryWindowReinsert => "history-window-reinsert",
+        HistoryWindowReinsertHint => "history-window-reinsert-hint",
+        /// Menu of the copy actions.
+        HistoryWindowCopy => "history-window-copy",
+        /// Menu of the erasures.
+        HistoryWindowErase => "history-window-erase",
+        HistoryWindowCopyCommand => "history-window-copy-command",
+        HistoryWindowCopyOutput => "history-window-copy-output",
+        HistoryWindowCopyBoth => "history-window-copy-both",
+        HistoryWindowExport => "history-window-export",
+        HistoryWindowEraseBlock => "history-window-erase-block",
+        HistoryWindowErasePeriod => "history-window-erase-period",
+        HistoryWindowEraseBlockAsk => "history-window-erase-block-ask",
+        HistoryWindowErasePeriodAsk => "history-window-erase-period-ask",
+        HistoryWindowEraseConfirm => "history-window-erase-confirm",
+        HistoryWindowEraseFailed => "history-window-erase-failed",
         /// Button binding a captured shortcut over the other action.
         Replace => "replace",
         // Close confirmation dialog.

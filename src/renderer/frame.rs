@@ -8,8 +8,8 @@ use std::ops::{Range, RangeInclusive};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use alacritty_terminal::event::EventListener;
-use alacritty_terminal::grid::{Dimensions, Row};
+use alacritty_terminal::event::{EventListener, VoidListener};
+use alacritty_terminal::grid::{Dimensions, Grid, Row};
 use alacritty_terminal::index::{Column, Line, Point};
 use alacritty_terminal::selection::SelectionRange;
 use alacritty_terminal::term::Term;
@@ -758,10 +758,10 @@ impl Frame {
 
     /// The blocks of `document` as a picture: for each, the command after a bare `$`,
     /// the whole output and the status, in a card of its own, `columns` wide. No cursor,
-    /// selection, fold nor host. The blocks are reflowed to `columns` in `timeline`; the
-    /// images of their output come from `images`.
+    /// selection, fold nor host. Their output comes from `outputs` at this width, the
+    /// images of their output from `images`.
     pub fn export(
-        timeline: &mut Timeline,
+        outputs: &mut dyn ExportOutputs,
         document: &Document,
         palette: &Palette,
         overrides: &Colors,
@@ -787,8 +787,8 @@ impl Frame {
         let mut row_tops = Vec::new();
         let mut cards = Vec::new();
         for exported in &document.blocks {
-            timeline.reflow(exported.id, columns);
-            let block_rows = export_rows(timeline, exported, &style, status_style, lang);
+            let output = outputs.output(exported.id, columns);
+            let block_rows = export_rows(output, exported, &style, status_style, lang);
             if block_rows.is_empty() {
                 continue;
             }
@@ -907,9 +907,31 @@ impl Frame {
     }
 }
 
+/// Where the picture of an export reads the output of its blocks.
+pub trait ExportOutputs {
+    /// The output of block `id` at `columns`, `None` when it has none.
+    fn output(&mut self, id: BlockId, columns: usize) -> Option<&Grid<Cell>>;
+}
+
+impl ExportOutputs for Timeline {
+    fn output(&mut self, id: BlockId, columns: usize) -> Option<&Grid<Cell>> {
+        self.reflow(id, columns);
+        self.block(id)
+            .filter(|block| !block.output_is_empty())
+            .map(|block| block.output.grid())
+    }
+}
+
+/// The output of a single block replayed at the width of the picture.
+impl ExportOutputs for Term<VoidListener> {
+    fn output(&mut self, _: BlockId, _: usize) -> Option<&Grid<Cell>> {
+        Some(self.grid())
+    }
+}
+
 /// Rows of one exported block: its command, its output, its status.
 fn export_rows(
-    timeline: &Timeline,
+    output: Option<&Grid<Cell>>,
     exported: &ExportBlock,
     style: &RowStyle<'_>,
     status_style: FrameCell,
@@ -919,10 +941,6 @@ fn export_rows(
     if let Some(command) = exported.prompted_command() {
         rows.extend(text_rows(&command, style.blank, style.columns));
     }
-    let output = timeline
-        .block(exported.id)
-        .filter(|block| !block.output_is_empty())
-        .map(|block| block.output.grid());
     if let Some(grid) = output {
         let start = rows.len();
         for line in 0..grid.screen_lines() as i32 {

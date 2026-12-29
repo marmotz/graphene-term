@@ -958,6 +958,20 @@ history-window-turn-on = Activer
 history-window-locked = Le trousseau est verrouillé : l’historique ne peut pas être lu.
 history-window-start-over = Effacer et repartir…
 history-window-start-over-confirm = Effacer et repartir
+history-window-reinsert = Réinsérer
+history-window-reinsert-hint = Place la commande à l’invite sans l’exécuter (Entrée)
+history-window-copy = Copier
+history-window-copy-command = Commande
+history-window-copy-output = Sortie
+history-window-copy-both = Commande et sortie
+history-window-export = Exporter…
+history-window-erase = Effacer
+history-window-erase-block = Ce bloc…
+history-window-erase-period = Blocs de cette période…
+history-window-erase-block-ask = Effacer ce bloc ? Cette action est irréversible.
+history-window-erase-period-ask = Effacer les blocs de cette période qui correspondent à la recherche et aux filtres ? Cette action est irréversible.
+history-window-erase-confirm = Effacer
+history-window-erase-failed = Les blocs n’ont pas pu être effacés.
 
 ## Program run by -E
 

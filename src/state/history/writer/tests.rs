@@ -85,7 +85,7 @@ fn nothing_is_written_while_the_history_is_off() {
     configure(&mut writer, HistoryConfig::default());
     record(&mut writer, "ls");
     writer.handle(Message::Retry);
-    writer.handle(Message::EraseAll);
+    writer.handle(Message::Erase(Erasure::All));
 
     assert_eq!(writer.status(), Status::default());
     assert!(!temp.history().exists());
@@ -331,7 +331,7 @@ fn a_replayed_block_is_written_only_when_new_since_the_activation_and_erasure() 
     );
     assert_eq!(commands(&writer), ["after"]);
 
-    writer.handle(Message::EraseAll);
+    writer.handle(Message::Erase(Erasure::All));
     hand(&mut writer, replayed("after", -100));
     assert!(commands(&writer).is_empty());
     hand(&mut writer, replayed("later", 10));
@@ -426,7 +426,7 @@ fn erasing_all_empties_the_database_even_while_off() {
     record(&mut writer, "secret");
     configure(&mut writer, HistoryConfig::default());
 
-    writer.handle(Message::EraseAll);
+    writer.handle(Message::Erase(Erasure::All));
     configure(&mut writer, on());
 
     assert!(commands(&writer).is_empty());
@@ -455,7 +455,7 @@ fn erasing_all_starts_again_when_the_key_is_lost() {
         );
         record(&mut writer, "not written");
 
-        writer.handle(Message::EraseAll);
+        writer.handle(Message::Erase(Erasure::All));
 
         assert_eq!(writer.status().state, State::Active);
         assert!(commands(&writer).is_empty());
@@ -509,4 +509,65 @@ fn a_history_without_a_thread_records_nothing() {
     history.flush(Duration::from_millis(1));
 
     assert_eq!(history.status(), Status::default());
+}
+
+#[test]
+fn a_block_or_the_listed_ones_are_erased_even_while_off() {
+    let temp = TempDir::new();
+    let mut writer = writer(&FakeKeychain::default(), &temp.history());
+    configure(&mut writer, on());
+    for command in ["cargo build", "cargo test", "ls", "pwd"] {
+        record(&mut writer, command);
+    }
+    let listed = writer.store.as_ref().unwrap();
+    let id = listed.list(&Filter::default(), 0, 1).unwrap()[0].id;
+    configure(&mut writer, HistoryConfig::default());
+
+    let event = writer.handle(Message::Erase(Erasure::Block(id)));
+    assert_eq!(event, Some(Event::Erased));
+    assert!(writer.store.is_none());
+    let filter = Filter {
+        search: "cargo".to_owned(),
+        ..Filter::default()
+    };
+    let event = writer.handle(Message::Erase(Erasure::Matching(filter)));
+
+    assert_eq!(event, Some(Event::Erased));
+    configure(&mut writer, on());
+    assert_eq!(commands(&writer), ["ls"]);
+}
+
+#[test]
+fn erasing_without_a_database_creates_none() {
+    let temp = TempDir::new();
+    let mut writer = writer(&FakeKeychain::default(), &temp.history());
+    configure(&mut writer, HistoryConfig::default());
+
+    let event = writer.handle(Message::Erase(Erasure::Block(1)));
+
+    assert_eq!(event, Some(Event::Erased));
+    assert!(!temp.history().exists());
+}
+
+#[test]
+fn erasing_a_period_takes_the_blocks_waiting_for_the_keychain_too() {
+    let temp = TempDir::new();
+    let keychain = FakeKeychain::default();
+    let mut earlier = writer(&keychain, &temp.history());
+    configure(&mut earlier, on());
+    drop(earlier);
+    keychain.set_error(Some(KeychainError::Locked));
+    let mut writer = writer(&keychain, &temp.history());
+    configure(&mut writer, on());
+    record(&mut writer, "waiting");
+
+    let matching = || Message::Erase(Erasure::Matching(Filter::default()));
+    assert_eq!(writer.handle(matching()), Some(Event::EraseFailed));
+    assert_eq!(writer.status().waiting, 1);
+
+    keychain.set_error(None);
+    assert_eq!(writer.handle(matching()), Some(Event::Erased));
+
+    assert_eq!(writer.status().state, State::Active);
+    assert!(commands(&writer).is_empty());
 }
