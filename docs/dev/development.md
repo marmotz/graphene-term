@@ -399,6 +399,10 @@ of the version of `Cargo.toml`. `tests/release_script.rs` covers it in a tempora
 repository, with a fake `screenshots.mjs`: never try it on your checkout, it prepares a
 real release.
 
+The preview image of the site, shown when a link to it is shared, holds the `en/overview-dark`
+capture. When a new capture changes it, run `npm run og-image` in `site/` and commit
+`site/public/og-image.png`.
+
 ## Manual check of input methods
 
 The input method cannot be driven from the tests: check it by hand after changes to

@@ -12,6 +12,7 @@
     "build": "npm run sync && astro build && npm run check-links",
     "check-links": "node scripts/check-links.mjs",
     "release-data": "node scripts/release-data.mjs",
+    "og-image": "node scripts/og-image.mjs",
     "preview": "astro preview",
     "test": "node --test"
   },
@@ -21,6 +22,7 @@
     "astro": "7.5.3"
   },
   "devDependencies": {
+    "sharp": "0.35.6",
     "yaml": "2.9.1"
   }
 }
