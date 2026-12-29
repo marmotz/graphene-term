@@ -488,6 +488,8 @@ src/
       marks.rs         what a search highlights in the page: marked texts, place of the first one
       assistant.rs     assistant section: the providers, the form of one, its key and its test
       ssh.rs           SSH section: the [ssh.hosts] exceptions, under the mode field
+      naming.rs        naming row and remembered text field shared by the profiles and layouts
+                       sections
       profiles.rs      profiles section: list of profiles, their fields, the ordered rules
       layouts.rs       layouts section: default layout, list, tabs, scaled preview and pane fields
       snippets.rs      snippets section: switch, selector of the root, search, tree of categories
