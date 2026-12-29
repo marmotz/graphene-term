@@ -1,4 +1,5 @@
-//! Context menu contents, keyboard state and geometry (pure, no GPU access).
+//! Context menu contents, keyboard state and geometry (pure, no GPU access). egui draws
+//! it (`renderer::egui_layer::context_menu`), in points.
 
 use crate::i18n::ActionMsg;
 use winit::keyboard::{Key, NamedKey};
@@ -704,6 +705,9 @@ struct SubmenuState {
     selected: Option<usize>,
 }
 
+/// Line height of the menu texts when the window does not give one, in points.
+const LINE_HEIGHT: f32 = 18.0;
+
 /// An open context menu and its current keyboard / hover selection.
 #[derive(Debug, Clone)]
 pub struct ContextMenu {
@@ -716,6 +720,10 @@ pub struct ContextMenu {
     /// The level whose selection the pointer or the arrows moved last, so its theme is
     /// previewed: opening a submenu selects its first entry without previewing it.
     preview_level: Option<usize>,
+    /// Line height of the texts of the rows, in points.
+    line_height: f32,
+    /// Where the menu was drawn last, in points, for the pointer to hit.
+    layout: Option<MenuLayout>,
 }
 
 impl ContextMenu {
@@ -727,7 +735,34 @@ impl ContextMenu {
             submenus: Vec::new(),
             active_theme: None,
             preview_level: None,
+            line_height: LINE_HEIGHT,
+            layout: None,
         }
+    }
+
+    /// Sets the line height of the texts of the rows, in points.
+    pub fn with_line_height(mut self, line_height: f32) -> Self {
+        self.line_height = line_height;
+        self
+    }
+
+    /// Lays the menu out in `window`, in points, `measure` giving the width of a text,
+    /// and keeps the layout for [`Self::hit_at`].
+    pub fn lay_out(&mut self, window: Rect, measure: impl FnMut(&str) -> f32) -> &MenuLayout {
+        let metrics = UiMetrics {
+            line_height: self.line_height,
+            scale: 1.0,
+        };
+        let layout = MenuLayout::new(self, window, metrics, measure);
+        self.layout.insert(layout)
+    }
+
+    /// What lies under `(x, y)`, in points, in the menu as drawn last; a blank part of
+    /// it before it is drawn.
+    pub fn hit_at(&self, x: f32, y: f32) -> MenuHit {
+        self.layout
+            .as_ref()
+            .map_or(MenuHit::Box, |layout| layout.hit(x, y))
     }
 
     pub fn with_active_theme(mut self, theme: impl Into<String>) -> Self {
@@ -844,9 +879,9 @@ impl ContextMenu {
         }
     }
 
-    /// Updates hover state from pointer coordinates and the current layout.
-    pub fn hover_at(&mut self, layout: &MenuLayout, x: f32, y: f32) {
-        self.hover(layout.hit(x, y));
+    /// Updates hover state from pointer coordinates, in points.
+    pub fn hover_at(&mut self, x: f32, y: f32) {
+        self.hover(self.hit_at(x, y));
     }
 
     /// Chooses the enabled row under a press; presses outside close without passing
@@ -998,7 +1033,6 @@ pub struct MenuRow {
     pub index: usize,
     pub label: Option<UiText>,
     pub text_x: f32,
-    pub text_y: f32,
     pub max_width: f32,
     pub shortcut: Option<(String, f32)>,
     pub separator: bool,
@@ -1246,9 +1280,6 @@ fn layout_rows(
                 Item::Separator => (None, None, false, false),
             };
             let text_x = rect.x + TEXT_PADDING * scale;
-            let text_y = y
-                + (height - row_height.min(height)) / 2.0
-                + ((row_height - (row_height - 2.0 * ROW_PADDING * scale).max(1.0)) / 2.0);
             let shortcut_position = shortcut.as_ref().map(|text| {
                 (
                     text.clone(),
@@ -1264,7 +1295,6 @@ fn layout_rows(
                 index,
                 label,
                 text_x,
-                text_y,
                 max_width,
                 shortcut: shortcut_position,
                 separator: matches!(item, Item::Separator),

@@ -1,11 +1,9 @@
 //! Interface of the window (pure, no GPU access): the title bar of every pane, the tab
 //! bar, the dividers between the panes of the shown tab and the border of its active
-//! pane, and the context menu over everything. Dividers
-//! and border are only drawn while the tab shows several panes, the tab bar while there
-//! are several tabs.
+//! pane. Dividers and border are only drawn while the tab shows several panes, the tab
+//! bar while there are several tabs.
 
 use super::badge::Pill;
-use super::context_menu::{MenuLayout, MenuRow};
 use super::key_hints::KeyHintsLayout;
 use super::pane_bar::PaneBarLayout;
 use super::search_bar::SearchBarLayout;
@@ -63,23 +61,13 @@ const DIALOG_BORDER: f32 = 1.0;
 /// Opacity of the text color in the background of a hovered button.
 pub const BUTTON_HOVER: f32 = 0.2;
 
-/// Opacity of the hovered context-menu row, matching the shortcuts table in settings.
-const MENU_HOVER_HIGHLIGHT: f32 = 0.45;
-
-/// The box drawn over everything, laid out.
-#[derive(Debug, Clone, Copy)]
-pub enum Overlay<'a> {
-    Menu(&'a MenuLayout),
-}
-
 /// The interface over the panes of `layout`: the pane chrome (see [`panes`]), then the
-/// tab bar when `tab_bar` is given, and the `overlay`.
+/// tab bar when `tab_bar` is given.
 pub fn build(
     layout: &Layout,
     active: Option<PaneId>,
     pane_bars: &[PaneBarLayout],
     tab_bar: Option<&TabBarLayout>,
-    overlay: Option<Overlay<'_>>,
     colors: &UiColors,
     srgb_target: bool,
 ) -> UiLayer {
@@ -88,90 +76,7 @@ pub fn build(
     if let Some(bar) = tab_bar {
         tabs(bar, colors, srgb_target, &mut ui);
     }
-    match overlay {
-        Some(Overlay::Menu(layout)) => menu(layout, colors, srgb_target, &mut ui),
-        None => {}
-    }
     ui
-}
-
-/// A context menu: its box and border, hovered rows, separators, labels and shortcuts.
-fn menu(layout: &MenuLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
-    let color = |c| gpu_color(c, srgb_target);
-    let background = color(colors.palette_background);
-    let border_color = color(colors.pane_border);
-    ui.overlay_rects.push(rect(layout.rect, background));
-    ui.overlay_rects
-        .extend(border(layout.rect, DIALOG_BORDER, border_color));
-    draw_menu_rows(&layout.rows, colors, srgb_target, ui);
-    for submenu in &layout.submenus {
-        ui.overlay_rects.push(rect(submenu.rect, background));
-        ui.overlay_rects
-            .extend(border(submenu.rect, DIALOG_BORDER, border_color));
-        draw_menu_rows(&submenu.rows, colors, srgb_target, ui);
-    }
-}
-
-fn draw_menu_rows(rows: &[MenuRow], colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
-    let color = |c| gpu_color(c, srgb_target);
-    for row in rows {
-        if row.separator {
-            let line = Rect {
-                x: row.rect.x + 1.0,
-                y: row.rect.y + row.rect.height / 2.0,
-                width: (row.rect.width - 2.0).max(0.0),
-                height: 1.0,
-            };
-            ui.overlay_rects.push(rect(line, color(colors.pane_border)));
-            continue;
-        }
-        if row.hovered {
-            ui.overlay_rects.push(rect(
-                row.rect,
-                color(blend(
-                    colors.palette_background,
-                    colors.palette_selection_background,
-                    MENU_HOVER_HIGHLIGHT,
-                )),
-            ));
-        }
-        if let Some(label) = &row.label {
-            ui.overlay_texts.push(UiTextItem {
-                text: label.to_string(),
-                x: row.text_x,
-                y: row.text_y,
-                color: if row.active_theme {
-                    color(colors.palette_match)
-                } else if row.enabled {
-                    color(colors.palette_text)
-                } else {
-                    color(colors.tab_inactive_text)
-                },
-                max_width: row.max_width,
-                font: UiFont::Palette,
-            });
-        }
-        if let Some((shortcut, x)) = &row.shortcut {
-            ui.overlay_texts.push(UiTextItem {
-                text: shortcut.clone(),
-                x: *x,
-                y: row.text_y,
-                color: color(colors.tab_inactive_text),
-                max_width: (row.rect.x + row.rect.width - x).max(0.0),
-                font: UiFont::Palette,
-            });
-        }
-        if row.submenu_arrow {
-            ui.overlay_texts.push(UiTextItem {
-                text: "›".to_owned(),
-                x: row.rect.x + row.rect.width - 14.0,
-                y: row.text_y,
-                color: color(colors.tab_inactive_text),
-                max_width: 12.0,
-                font: UiFont::Palette,
-            });
-        }
-    }
 }
 
 /// Background and text colors of a pane bar over the terminal background `terminal`.

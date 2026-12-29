@@ -73,21 +73,20 @@ Part of the [architecture](../architecture.md).
    `move_pane_to_tab` or `move_pane_to_new_tab`; without target, a refused move,
    `Escape`, the window losing the focus or any pane closing cancels it: the pane gets
    the focus back in its tab, zoomed again when it was. While started, the drag takes
-   every key (only `Escape` acts) and ignores the other buttons. The open context menu
-   goes to the overlay rects and texts of the layer (the dialogs, the command palette and
-   the other boxes are drawn by egui, see below). The link
+   every key (only `Escape` acts) and ignores the other buttons. The context menu, the
+   dialogs, the command palette and the other boxes are drawn by egui, see below. The link
    tooltip (`chrome::tooltip::TooltipLayout`, added by `chrome::scene::tooltip`) comes
-   last in the overlay, and is left out while a box of egui is open.
+   last in the overlay, and is left out while an overlay of egui is open.
 5. `Renderer::render` builds the scene of each pane with its own `GridLayout`, resolves
    the glyph instances through the glyph cache (one group per pane, then the interface
    text, the banner, the overlay text), uploads the newly rasterized glyphs, then draws
    in one pass: clear; for each pane, clipped to its rect by a scissor, `under` rects,
    images, glyphs, `over` rects; then over the whole window the interface rects, the interface
-   text, the banner rects and glyphs, and the overlay rects and text, so the menu
-   covers everything, and the link tooltip covers them in turn. Colors are linearized when the surface
+   text, the banner rects and glyphs, and the overlay rects and text, where the link
+   tooltip covers the rest. Colors are linearized when the surface
    format is sRGB. The egui frame, when there is one, is painted before the overlay rects and
-   text, in a pass of its own: a modal box of egui dims the interface below it, while bubbles,
-   toasts and key hints stay above.
+   text, in a pass of its own: a modal box of egui dims the interface below it, and the
+   context menu covers it, while bubbles, toasts and key hints stay above.
 6. With `effects.cursor`, the cursor effect is drawn after the panes and before the
    interface, in the same pass, with a viewport and scissor of the active pane and
    premultiplied alpha blending. `app::effects::Effects` gives it its uniform at each

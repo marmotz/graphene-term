@@ -1,9 +1,10 @@
 use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Shape, pos2, vec2};
 
 use super::*;
+use crate::i18n::UiText;
 use crate::input::{Action, ActionGroup};
 use crate::renderer::chrome::command_palette::{Command, Entry, PaletteGroup};
-use crate::renderer::chrome::context_menu::ContextMenu;
+use crate::renderer::chrome::context_menu::{Command as MenuCommand, ContextMenu, Item, MenuHit};
 use crate::renderer::chrome::dialog::{Answer, ConfirmClose, GuardRequest, SshModeRequest, Target};
 use crate::renderer::egui_layer::fonts::{self, Faces};
 use crate::terminal::PaneId;
@@ -124,21 +125,36 @@ fn a_click_in_the_field_of_the_name_box_places_the_caret() {
 }
 
 #[test]
-fn the_context_menu_is_left_to_the_window() {
-    let ctx = egui::Context::default();
-    let mut overlay = Overlay::Menu(ContextMenu::new((0.0, 0.0), Vec::new()));
-    let (shown, texts) = frame(&ctx, &mut overlay, None, Vec::new());
-    assert!(texts.is_empty());
-    assert_eq!(shown.asked, None);
+fn the_context_menu_is_painted_without_dimming_nor_asking_anything() {
+    let ctx = context();
+    let mut overlay = Overlay::Menu(ContextMenu::new(
+        (100.0, 50.0),
+        vec![Item::Entry {
+            label: UiText::user("Copy"),
+            shortcut: None,
+            accelerator: None,
+            enabled: true,
+            command: MenuCommand::Action(Action::Copy),
+        }],
+    ));
+    let texts = settle(&ctx, &mut overlay);
+    let drawn: Vec<&str> = texts.iter().map(|text| text.1.as_str()).collect();
+    assert_eq!(drawn, ["Copy"]);
+    let (shown, _) = frame(&ctx, &mut overlay, None, Vec::new());
     assert!(shown.ime_area.is_none());
-    assert!(!overlay.in_egui());
-    assert!(name_overlay().in_egui());
+    assert_eq!(click(&ctx, &mut overlay, pos2(5.0, 5.0)), None);
+    assert!(!overlay.is_modal());
+    assert!(name_overlay().is_modal());
+    let Overlay::Menu(menu) = &overlay else {
+        unreachable!();
+    };
+    assert_eq!(menu.hit_at(5.0, 5.0), MenuHit::Outside);
 }
 
 #[test]
 fn a_dialog_reports_its_buttons_and_ignores_a_click_beside_it() {
     let mut overlay = Overlay::ReplaceLayout("dev".to_owned());
-    assert!(overlay.in_egui());
+    assert!(overlay.is_modal());
     let ctx = context();
     let texts = settle(&ctx, &mut overlay);
     let replace = texts.iter().find(|t| t.1 == "Replace").expect("button").0;
@@ -169,7 +185,7 @@ fn every_dialog_shows_its_title() {
         (Overlay::SshMode(ssh), "Shell integration on me@db"),
         (Overlay::Guard(guard), "Paste 1 line?"),
     ] {
-        assert!(overlay.in_egui());
+        assert!(overlay.is_modal());
         let ctx = context();
         let texts = settle(&ctx, &mut overlay);
         assert_eq!(texts[0].1, title);
@@ -179,7 +195,7 @@ fn every_dialog_shows_its_title() {
 #[test]
 fn any_press_closes_the_ascii_drawing() {
     let mut overlay = Overlay::Art;
-    assert!(overlay.in_egui());
+    assert!(overlay.is_modal());
     for at in [pos2(450.0, 300.0), pos2(5.0, 5.0)] {
         let ctx = context();
         settle(&ctx, &mut overlay);
@@ -240,7 +256,7 @@ fn the_palette_dims_the_window_and_reports_the_clicked_row() {
             PaletteClick::Row(0)
         )))
     );
-    assert!(overlay.in_egui());
+    assert!(overlay.is_modal());
 }
 
 #[test]
@@ -288,7 +304,7 @@ fn the_snippet_box_is_drawn_near_the_top_and_closed_beside_it() {
         origin: crate::snippets::Origin::Global,
     };
     let mut overlay = Overlay::SnippetPopup(SnippetFill::new(&snippet));
-    assert!(overlay.in_egui());
+    assert!(overlay.is_modal());
     let ctx = egui::Context::default();
     ctx.set_fonts(fonts::definitions(Faces::default()));
     let texts = settle(&ctx, &mut overlay);

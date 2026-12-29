@@ -5,6 +5,7 @@
 
 pub mod art_box;
 pub mod command_palette;
+pub mod context_menu;
 pub mod dialog_box;
 pub mod fonts;
 pub mod modal;

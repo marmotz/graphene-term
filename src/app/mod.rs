@@ -199,8 +199,9 @@ enum Overlay {
 }
 
 impl Overlay {
-    /// Whether egui draws it, in a modal box over the window.
-    fn in_egui(&self) -> bool {
+    /// Whether it is a modal box of egui, which takes the presses and the wheel: the
+    /// context menu leaves them to the window.
+    fn is_modal(&self) -> bool {
         !matches!(self, Self::Menu(_))
     }
 }

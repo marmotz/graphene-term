@@ -602,9 +602,9 @@ impl Session {
         event_loop: &ActiveEventLoop,
     ) {
         self.mouse_position = position;
-        let menu_layout = self.menu_layout();
-        if let (Some(Overlay::Menu(menu)), Some(layout)) = (&mut self.overlay, menu_layout) {
-            menu.hover_at(&layout, position.x as f32, position.y as f32);
+        let (x, y) = self.menu_pointer();
+        if let Some(Overlay::Menu(menu)) = &mut self.overlay {
+            menu.hover_at(x, y);
             self.window.request_redraw();
             self.update_pointer();
             return;

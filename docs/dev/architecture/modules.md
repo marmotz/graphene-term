@@ -355,6 +355,7 @@ src/
       art_box.rs       egui drawing of the ASCII drawing of graphene
       command_palette.rs  egui drawing of the command palette: field, rows, foot, clicks and
                           wheel
+      context_menu.rs  egui painting of the context menu and its submenus
       dialog_box.rs    egui drawing of a dialog: texts, preview, box to check, buttons
       fonts.rs         the palette's sans-serif font and sizes for egui, embedded icon font
                        (and on macOS the JetBrains Mono of the shortcut symbols)
@@ -376,7 +377,8 @@ src/
       badge.rs         counter badge of the unseen notifications (pure)
       command_palette.rs  palette entries and their descriptions, fuzzy matching, keys,
                           recent actions file (pure)
-      context_menu.rs  pane and tab context menus: entries, submenus, keys, layout (pure)
+      context_menu.rs  pane and tab context menus: entries, submenus, keys, layout in
+                       points (pure)
       dialog.rs        close confirmation (targeted panes, messages), ssh mode dialog and
                        what every dialog says, keys (pure)
       dialog/guard.rs  an action held until the user allows it: texts, preview, focus of
@@ -386,8 +388,8 @@ src/
       key_hints.rs     layout of the mode badge and of the list of the next keys (pure)
       name_box.rs      box asking a name (tab, bookmark, layout): field, heading, keys
                        (pure)
-      scene.rs         interface layer: pane title bars, tab bar, dividers, active pane border,
-                       context menu (pure)
+      scene.rs         interface layer: pane title bars, tab bar, dividers, active pane border
+                       (pure)
       search_bar.rs    pane search bar: layout at the top right of the content, narrow layouts
                        dropping the selectors then the toggles, hit-testing (pure)
       tab_bar.rs       tab bar layout, hit-testing, dragged tab slots (pure)

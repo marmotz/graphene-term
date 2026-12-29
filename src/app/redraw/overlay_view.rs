@@ -1,6 +1,6 @@
-//! The egui view of an [`Overlay`]: each one drawn by egui is shown in the common modal
-//! box, and reports what the user asked with the mouse. The keys and the input method stay
-//! with the window, which edits the models.
+//! The egui view of an [`Overlay`]: each box is shown in the common modal box, and
+//! reports what the user asked with the mouse; the context menu is only painted. The keys
+//! and the input method stay with the window, which edits the models.
 
 use egui::{Rect, Ui};
 
@@ -11,6 +11,7 @@ use crate::renderer::chrome::dialog::DialogContent;
 use crate::renderer::chrome::name_box::NameBox;
 use crate::renderer::egui_layer::art_box::art_box;
 use crate::renderer::egui_layer::command_palette::{PaletteClick, command_palette};
+use crate::renderer::egui_layer::context_menu::context_menu;
 use crate::renderer::egui_layer::dialog_box::{DialogClick, dialog_box};
 use crate::renderer::egui_layer::modal::{ModalBox, Placement};
 use crate::renderer::egui_layer::snippet_box::{WIDTH, snippet_box};
@@ -106,8 +107,11 @@ pub(super) fn show(
             asked: art_box(ui.ctx(), &colors.ui).then_some(OverlayAsked::CloseArt),
             ime_area: None,
         },
-        // Drawn by the window.
-        Overlay::Menu(_) => OverlayFrame::default(),
+        // The window handles its keys and its pointer: nothing is asked.
+        Overlay::Menu(menu) => {
+            context_menu(ui.ctx(), menu, &colors.ui);
+            OverlayFrame::default()
+        }
     }
 }
 

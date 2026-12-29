@@ -83,7 +83,7 @@ fn a_single_pane_without_bar_draws_nothing() {
     };
     assert!(pane_rects(&layout, Some(PaneId(1)), &[], &colors(), false).is_empty());
     assert_eq!(
-        build(&layout, Some(PaneId(1)), &[], None, None, &colors(), false),
+        build(&layout, Some(PaneId(1)), &[], None, &colors(), false),
         UiLayer::default()
     );
 }
@@ -171,7 +171,6 @@ fn tab_bar_draws_its_background_the_shown_tab_and_the_titles() {
         Some(PaneId(1)),
         &[],
         Some(&bar),
-        None,
         &tab_colors(),
         false,
     );
@@ -233,15 +232,7 @@ fn a_tab_badge_is_an_accent_pill_with_its_count_after_the_title() {
     };
     let mut bar = bar();
     bar.set_badges(&[0, 150]);
-    let ui = build(
-        &single,
-        Some(PaneId(1)),
-        &[],
-        Some(&bar),
-        None,
-        &colors,
-        false,
-    );
+    let ui = build(&single, Some(PaneId(1)), &[], Some(&bar), &colors, false);
     let pill = bar.tabs[1].pill.as_ref().unwrap();
     let drawn_pill = ui
         .rects
@@ -266,7 +257,6 @@ fn tab_bar_comes_after_the_pane_rects() {
         Some(PaneId(1)),
         &[],
         Some(&bar),
-        None,
         &tab_colors(),
         false,
     );
@@ -284,7 +274,6 @@ fn drop_highlight_is_a_translucent_accent_rect_after_the_tab_bar() {
         Some(PaneId(1)),
         &[],
         Some(&bar),
-        None,
         &colors(),
         false,
     );
@@ -394,7 +383,7 @@ fn a_single_pane_draws_its_title_bar_but_no_border() {
     };
     let colors = tab_colors();
     let bars = pane_bars_of(&layout, Some(PaneId(1)));
-    let ui = build(&layout, Some(PaneId(1)), &bars, None, None, &colors, false);
+    let ui = build(&layout, Some(PaneId(1)), &bars, None, &colors, false);
     let color = |c| gpu_color(c, false);
     assert_eq!(
         drawn(&ui.rects),
@@ -464,7 +453,7 @@ fn a_pane_badge_is_an_accent_pill_on_both_bars() {
         .into_iter()
         .map(|bar| bar.with_badge(3, pane_bar_metrics()))
         .collect();
-    let ui = build(&layout, Some(PaneId(2)), &bars, None, None, &colors, false);
+    let ui = build(&layout, Some(PaneId(2)), &bars, None, &colors, false);
     let fill_of = |bar: &PaneBarLayout| {
         let pill = bar.pill.as_ref().unwrap();
         ui.rects
@@ -561,7 +550,7 @@ fn a_pane_bar_of_a_profile_takes_its_own_colors() {
         ProgressColors::resolve(&palette, &Default::default()),
     );
 
-    let ui = build(&layout, Some(PaneId(2)), &bars, None, None, &colors, false);
+    let ui = build(&layout, Some(PaneId(2)), &bars, None, &colors, false);
 
     let color = |c| gpu_color(c, false);
     assert_eq!(ui.rects[0].color, color(bar_fill(&colors)));
@@ -659,15 +648,7 @@ fn a_tab_shows_its_progress_on_its_bottom_edge() {
         progress_colors(),
     );
     let band = tabs.tabs[0].progress.unwrap().rect;
-    let ui = build(
-        &two_columns(),
-        None,
-        &[],
-        Some(&tabs),
-        None,
-        &tab_colors(),
-        false,
-    );
+    let ui = build(&two_columns(), None, &[], Some(&tabs), &tab_colors(), false);
     let [r, g, b, _] = gpu_color(INACTIVE_TEXT, false);
     let track = ui
         .rects
@@ -703,7 +684,7 @@ fn a_pane_bar_shows_its_progress_in_the_accent() {
             )
         })
         .collect();
-    let ui = build(&layout, Some(PaneId(2)), &bars, None, None, &colors, false);
+    let ui = build(&layout, Some(PaneId(2)), &bars, None, &colors, false);
     let inactive = bars[0].progress.unwrap().rect;
     let active = bars[1].progress.unwrap().rect;
     assert_eq!(
@@ -735,11 +716,11 @@ fn a_broadcast_pane_bar_shows_the_set_size_before_the_title() {
         ..tab_colors()
     };
     let mut bars = pane_bars_of(&layout, Some(PaneId(2)));
-    let plain = build(&layout, Some(PaneId(2)), &bars, None, None, &colors, false);
+    let plain = build(&layout, Some(PaneId(2)), &bars, None, &colors, false);
     assert_eq!(plain.texts[0].text, "pane 1");
     bars[0].broadcast = Some(2);
     bars[1].broadcast = Some(2);
-    let ui = build(&layout, Some(PaneId(2)), &bars, None, None, &colors, false);
+    let ui = build(&layout, Some(PaneId(2)), &bars, None, &colors, false);
     assert_eq!(ui.texts[0].text, "»2 pane 1");
     assert_eq!(ui.texts[0].max_width, bars[0].title_width);
     assert_eq!(
@@ -781,7 +762,7 @@ fn a_hovered_tab_close_button_gets_a_translucent_text_background() {
     };
     let mut bar = bar();
     bar.tabs[0].close_hovered = true;
-    let ui = build(&single, None, &[], Some(&bar), None, &tab_colors(), false);
+    let ui = build(&single, None, &[], Some(&bar), &tab_colors(), false);
     // Bar background, settings icon, hover of the first tab's button (the first tab
     // is not shown: inactive text color), shown tab background, then the `+` strokes.
     let [r, g, b, _] = gpu_color(INACTIVE_TEXT, false);
@@ -807,7 +788,7 @@ fn a_hovered_new_tab_button_gets_a_translucent_text_background() {
     };
     let mut bar = bar();
     bar.new_tab_hovered = true;
-    let ui = build(&single, None, &[], Some(&bar), None, &tab_colors(), false);
+    let ui = build(&single, None, &[], Some(&bar), &tab_colors(), false);
     // Bar background, settings icon, shown tab background, hover of the `+` button,
     // its strokes.
     let [r, g, b, _] = gpu_color(INACTIVE_TEXT, false);
@@ -832,7 +813,6 @@ fn the_shown_settings_tab_gets_the_shown_tab_background() {
         None,
         &[],
         Some(&bar),
-        None,
         &tab_colors(),
         false,
     );
@@ -873,7 +853,6 @@ fn a_hovered_settings_tab_gets_a_translucent_text_background() {
         None,
         &[],
         Some(&bar),
-        None,
         &tab_colors(),
         false,
     );
@@ -891,83 +870,6 @@ fn a_hovered_settings_tab_gets_a_translucent_text_background() {
 
 const DIALOG_BACKGROUND: Rgb = Rgb { r: 50, g: 0, b: 0 };
 const DIALOG_TEXT: Rgb = Rgb { r: 60, g: 0, b: 0 };
-
-#[test]
-fn context_menu_uses_chrome_colors_and_palette_font() {
-    use crate::input::Action;
-    use crate::renderer::chrome::context_menu::{
-        Command, ContextMenu, Item, MenuHit, MenuLayout, MenuLevel,
-    };
-    const HOVER_SELECTION: Rgb = Rgb {
-        r: 150,
-        g: 100,
-        b: 50,
-    };
-    let colors = UiColors {
-        palette_background: DIALOG_BACKGROUND,
-        palette_selection_background: HOVER_SELECTION,
-        palette_text: DIALOG_TEXT,
-        tab_active_background: ACTIVE_TAB,
-        tab_inactive_text: INACTIVE_TEXT,
-        ..colors()
-    };
-    let mut menu = ContextMenu::new(
-        (20.0, 20.0),
-        vec![Item::Entry {
-            label: UiText::user("Copy"),
-            shortcut: Some("Ctrl+C".into()),
-            accelerator: None,
-            enabled: true,
-            command: Command::Action(Action::Copy),
-        }],
-    );
-    let metrics = UiMetrics {
-        line_height: 18.0,
-        scale: 1.0,
-    };
-    let layout = MenuLayout::new(&menu, area(0.0, 0.0, 300.0, 200.0), metrics, |text| {
-        text.chars().count() as f32 * 8.0
-    });
-    menu.hover(MenuHit::Entry {
-        level: MenuLevel(0),
-        index: layout.rows[0].index,
-    });
-    let layout = MenuLayout::new(&menu, area(0.0, 0.0, 300.0, 200.0), metrics, |text| {
-        text.chars().count() as f32 * 8.0
-    });
-    let ui = build(
-        &two_columns(),
-        Some(PaneId(1)),
-        &[],
-        None,
-        Some(Overlay::Menu(&layout)),
-        &colors,
-        false,
-    );
-    let color = |c| gpu_color(c, false);
-    assert_eq!(ui.overlay_rects[0].color, color(DIALOG_BACKGROUND));
-    assert_eq!(ui.overlay_rects[1].color, color(BORDER));
-    assert_eq!(
-        ui.overlay_rects[5].color,
-        color(Rgb {
-            r: 95,
-            g: 45,
-            b: 23,
-        })
-    );
-    let texts: Vec<_> = ui
-        .overlay_texts
-        .iter()
-        .map(|text| (text.text.as_str(), text.color, text.font))
-        .collect();
-    assert_eq!(
-        texts,
-        [
-            ("Copy", color(DIALOG_TEXT), UiFont::Palette),
-            ("Ctrl+C", color(INACTIVE_TEXT), UiFont::Palette)
-        ]
-    );
-}
 
 #[test]
 fn tooltip_is_drawn_last_in_the_overlay() {
@@ -988,15 +890,7 @@ fn tooltip_is_drawn_last_in_the_overlay() {
         |t| t.chars().count() as f32 * 8.0,
     )
     .unwrap();
-    let mut ui = build(
-        &two_columns(),
-        Some(PaneId(1)),
-        &[],
-        None,
-        None,
-        &colors,
-        false,
-    );
+    let mut ui = build(&two_columns(), Some(PaneId(1)), &[], None, &colors, false);
     let before = ui.clone();
     tooltip(&layout, &colors, false, &mut ui);
     assert_eq!((&ui.rects, &ui.texts), (&before.rects, &before.texts));

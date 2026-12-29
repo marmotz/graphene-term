@@ -13,7 +13,7 @@ use crate::config::HintsConfig;
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::platform::opener;
 use crate::renderer::UiFont;
-use crate::renderer::chrome::context_menu::{Command, ContextMenu, HintAction, Item};
+use crate::renderer::chrome::context_menu::{Command, HintAction, Item};
 use crate::renderer::chrome::tip;
 use crate::renderer::frame::Frame;
 use crate::renderer::graphics;
@@ -390,7 +390,7 @@ impl Session {
             mode.can_check(),
             self.lang,
         );
-        let mut menu = ContextMenu::new(anchor, items);
+        let mut menu = self.new_menu(anchor, items);
         // `Enter` copies.
         menu.hovered = Some(0);
         self.hints.menu = Some((id, targets));

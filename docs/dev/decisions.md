@@ -1094,8 +1094,10 @@ The whole interface moves to egui, one surface after the other; only the termina
 keeps our renderer. The models (keys, fuzzy search, line editing, dialog answers) stay
 pure and tested, only drawing and layout move: rewriting them with egui widgets would
 lose those behaviours. The window keeps handling the keyboard and the input method of the
-modal boxes, before egui, which draws them and reports the clicks and the wheel. A whole
-window fits in one egui frame: two passes per redraw never stop asking for frames.
+modal boxes, before egui, which draws them and reports the clicks and the wheel. The
+context menu is only painted by egui: the window keeps its pointer too, since a press acts
+at once, outside to close it, and egui-winit drops a press in a layer it just created
+before the pointer moved. A whole window fits in one egui frame: two passes per redraw never stop asking for frames.
 Rejected: a dimmed background and a shared modal box in our renderer, quicker but to be
 written again during the move.
 

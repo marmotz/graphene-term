@@ -58,8 +58,8 @@ impl EventKind {
 /// Where the egui layer stands for the route of an event.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(super) struct EguiState {
-    /// An overlay (dialog, menu) of the window is open: it keeps the keyboard and the
-    /// presses.
+    /// A context menu is open: the window keeps the keyboard, the presses and the
+    /// wheel.
     pub overlay: bool,
     /// A modal box of egui whose text the window edits is open: egui takes the clicks
     /// and the wheel of the whole window, the window keeps the keyboard and the input
@@ -114,9 +114,14 @@ pub(super) fn egui_area(views: &[Option<Rect>]) -> Rect {
 }
 
 impl Session {
-    /// Whether the open overlay is drawn by egui, over the whole window.
+    /// Whether an overlay is open: egui draws it, over the whole window.
     pub(super) fn egui_overlay_open(&self) -> bool {
-        self.overlay.as_ref().is_some_and(Overlay::in_egui)
+        self.overlay.is_some()
+    }
+
+    /// Whether the open overlay is a modal box (see [`Overlay::is_modal`]).
+    pub(super) fn modal_open(&self) -> bool {
+        self.overlay.as_ref().is_some_and(Overlay::is_modal)
     }
 
     /// Creates the egui layer of the window, for a view about to be shown.
@@ -171,8 +176,8 @@ impl Session {
             return true;
         }
         let export = self.export_open();
-        // The other egui overlays leave the keyboard to the window.
-        let modal = !export && self.egui_overlay_open();
+        // The other modal boxes leave the keyboard to the window.
+        let modal = !export && self.modal_open();
         if export && is_escape_press(event) {
             self.close_export();
             return false;
@@ -222,7 +227,7 @@ impl Session {
         // The export window is an overlay drawn by egui: it takes what the others take
         // from the window, over the whole of it.
         let state = EguiState {
-            overlay: self.overlay.is_some() && !self.egui_overlay_open(),
+            overlay: self.egui_overlay_open() && !self.modal_open(),
             modal,
             over_egui: export
                 || (self.settings_shown() && self.settings_area().contains(x, y))
@@ -245,7 +250,7 @@ impl Session {
     /// does not take, or else to the layer.
     fn egui_event(&mut self, event: &WindowEvent) {
         // The settings tab is under the modal box: the presses and the wheel are the box's.
-        let covered = self.egui_overlay_open()
+        let covered = self.modal_open()
             && matches!(EventKind::of(event), EventKind::Press | EventKind::Wheel);
         let Some(layer) = self.egui.as_mut() else {
             return;

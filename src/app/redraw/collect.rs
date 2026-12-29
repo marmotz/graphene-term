@@ -1,9 +1,7 @@
 //! First step of a frame: the state brought up to date and the boxes laid out over the
 //! window.
 
-use crate::renderer::chrome::context_menu::MenuLayout;
 use crate::renderer::chrome::key_hints::KeyHintsLayout;
-use crate::renderer::chrome::scene as chrome_scene;
 use crate::renderer::chrome::tip::TipLayout;
 use crate::renderer::chrome::toast::ToastLayout;
 use crate::renderer::chrome::tooltip::TooltipLayout;
@@ -13,18 +11,10 @@ use super::super::Session;
 
 /// The boxes drawn over the window in this frame.
 pub(super) struct Boxes {
-    menu: Option<MenuLayout>,
     pub(super) tooltip: Option<TooltipLayout>,
     pub(super) key_hints: Option<KeyHintsLayout>,
     pub(super) tip: Option<TipLayout>,
     pub(super) toast: Option<ToastLayout>,
-}
-
-impl Boxes {
-    /// The box of the window covering the others, drawn over them: the context menu.
-    pub(super) fn overlay(&self) -> Option<chrome_scene::Overlay<'_>> {
-        self.menu.as_ref().map(chrome_scene::Overlay::Menu)
-    }
 }
 
 impl Session {
@@ -40,7 +30,6 @@ impl Session {
             let window = self.window.clone();
             self.ensure_egui(&window);
         }
-        let menu = self.menu_layout();
         // A tooltip would stay over a box of egui: nothing updates the hover under it.
         let tooltip = if self.egui_overlay_open() {
             None
@@ -57,7 +46,6 @@ impl Session {
         };
         let toast = self.toast_layout(tip.as_ref(), key_hints.as_ref());
         Boxes {
-            menu,
             tooltip,
             key_hints,
             tip,

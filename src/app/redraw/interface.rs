@@ -65,15 +65,7 @@ impl Session {
         };
         let colors = &self.palette.ui;
         let srgb = self.renderer.is_srgb();
-        let mut ui = chrome::scene::build(
-            layout,
-            active,
-            &pane_bars,
-            Some(&bar),
-            boxes.overlay(),
-            colors,
-            srgb,
-        );
+        let mut ui = chrome::scene::build(layout, active, &pane_bars, Some(&bar), colors, srgb);
         ui.background = Some(gpu_color(self.palette.background, srgb));
         self.draw_pane_extras(bars, &mut ui);
         if let Some(honeycomb) = &self.honeycomb {

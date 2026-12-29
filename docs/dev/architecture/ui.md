@@ -11,11 +11,16 @@ Part of the [architecture](../architecture.md).
   adds `QuitQuickTerminal`). A right press on a tab
   opens the tab menu (`tab_menu`), whose close and rename entries keep the clicked index.
 - The menu is the session overlay (`Overlay::Menu`): it takes the keys and presses
-  while open (a press outside closes it), the wheel scrolls an open submenu, and entries
+  while open (a press outside closes it), the wheel does nothing, and entries
   the context disables (`MenuContext`: last pane, only tab...) cannot be chosen. A
   chosen entry closes the menu, then runs (`Session::menu_outcome`): an action goes
   through `Session::run_action` like a shortcut, a block entry copies or folds that
   block, a theme entry writes `theme.name` to `config.toml`.
+- `egui_layer::context_menu` draws it, without dimming the window: it only paints, on a
+  layer over everything egui draws. The window keeps the keys and the pointer, which
+  hits the `MenuLayout` (`ContextMenu::hit_at`) the view computes in points with egui's
+  text widths and keeps in the model, so a press never depends on egui knowing where
+  the pointer is in a layer just created.
 
 ## Command palette
 
@@ -148,9 +153,9 @@ Part of the [architecture](../architecture.md).
   content area while the tab is shown) go to egui, the others (tab bar, banner, an
   overlay) to the window; moves, releases, focus, size and modifiers go to both.
   `egui_winit::State` applies the platform output (cursor, clipboard, IME).
-- Modal boxes: an overlay drawn by egui (`Overlay::in_egui`: every box over the window but the
-  context menu: the command palette, the name box, the snippet box, the dialogs, the
-  ASCII drawing and the export window) is shown by `app::redraw::overlay_view`, called by `show_widgets`, in the box of
+- Modal boxes: every overlay is drawn by egui, over the whole window; all but the context
+  menu are modal (`Overlay::is_modal`: the command palette, the name box, the snippet box, the dialogs, the
+  ASCII drawing and the export window). Each is shown by `app::redraw::overlay_view`, called by `show_widgets`, in the box of
   `renderer::egui_layer::modal` (dimmed window, frame, centered or near the top, clicks
   beside it reported), laid out over the whole window. The palette and the name box leave the keyboard
   and the input method to the window: their field is drawn by

@@ -24,16 +24,17 @@ use crate::renderer::banner::Banner;
 use crate::renderer::chrome::command_palette::{self, Command, CommandPalette, Outcome};
 use crate::renderer::chrome::context_menu::AssistantState;
 use crate::renderer::chrome::context_menu::{
-    self, BlockTarget, Command as MenuCommand, ContextMenu, MenuContext, MenuHit, MenuLayout,
+    self, BlockTarget, Command as MenuCommand, ContextMenu, MenuContext, MenuHit,
 };
 use crate::renderer::chrome::dialog::guard::GuardAction;
 use crate::renderer::chrome::dialog::{Answer, GuardRequest, Target};
 use crate::renderer::chrome::name_box::{NameBox, NameOutcome};
+use crate::renderer::chrome::tab_bar::UiMetrics;
 use crate::renderer::chrome::tab_bar::{self, TabBarHit, TabBarLayout};
 use crate::snippets::fill::{FillOutcome, SnippetFill};
 use crate::snippets::{self, Snippet};
 use crate::terminal::PaneId;
-use crate::terminal::layout::{Hit, Rect};
+use crate::terminal::layout::Hit;
 use crate::terminal::pane::{self, Pane};
 use crate::theme;
 use crate::timeline::BlockId;
@@ -305,22 +306,6 @@ impl Session {
         self.update_pointer();
     }
 
-    /// The open context menu laid out in the window.
-    pub(super) fn menu_layout(&mut self) -> Option<MenuLayout> {
-        let Some(Overlay::Menu(menu)) = &self.overlay else {
-            return None;
-        };
-        let size = self.window.inner_size();
-        let metrics = self.ui_metrics(UiFont::Palette);
-        let renderer = &mut self.renderer;
-        Some(MenuLayout::new(
-            menu,
-            Rect::from_size(size.width, size.height),
-            metrics,
-            |text| renderer.ui_text_width(UiFont::Palette, text),
-        ))
-    }
-
     /// Opens the box renaming the tab `index`, prefilled with its shown title.
     pub(super) fn open_rename_tab(&mut self, index: usize) {
         let Some(tab) = self.workspace.tabs().get(index) else {
@@ -389,8 +374,35 @@ impl Session {
 
     /// How many themes a menu shows before "More...": as many as the window height holds.
     pub(super) fn theme_rows(&self) -> usize {
-        let height = self.window.inner_size().height as f32;
-        context_menu::rows_fitting(height, self.ui_metrics(UiFont::Palette))
+        let height = self.window.inner_size().height as f32 / self.window.scale_factor() as f32;
+        context_menu::rows_fitting(height, self.menu_metrics())
+    }
+
+    /// Sizes of the texts of the context menu, in points.
+    fn menu_metrics(&self) -> UiMetrics {
+        let metrics = self.ui_metrics(UiFont::Palette);
+        UiMetrics {
+            line_height: metrics.line_height / metrics.scale,
+            scale: 1.0,
+        }
+    }
+
+    /// The context menu of `items` at the window pixel `anchor`.
+    pub(super) fn new_menu(
+        &self,
+        (x, y): (f32, f32),
+        items: Vec<context_menu::Item>,
+    ) -> ContextMenu {
+        let scale = self.window.scale_factor() as f32;
+        ContextMenu::new((x / scale, y / scale), items)
+            .with_line_height(self.menu_metrics().line_height)
+    }
+
+    /// The pointer in points, where the context menu is laid out.
+    pub(super) fn menu_pointer(&self) -> (f32, f32) {
+        let (x, y) = self.mouse_pixel();
+        let scale = self.window.scale_factor() as f32;
+        (x / scale, y / scale)
     }
 
     /// Opens a pane menu at the pointer, retaining the pane's text selection.
@@ -497,11 +509,11 @@ impl Session {
         self.open_menu_at(items, pointer);
     }
 
-    fn open_menu_at(&mut self, items: Vec<context_menu::Item>, (x, y): (f32, f32)) {
+    fn open_menu_at(&mut self, items: Vec<context_menu::Item>, anchor: (f32, f32)) {
         self.close_hints();
         let active_theme = self.theme.active(self.appearance).to_owned();
         self.overlay = Some(Overlay::Menu(
-            ContextMenu::new((x, y), items).with_active_theme(active_theme),
+            self.new_menu(anchor, items).with_active_theme(active_theme),
         ));
         self.window.request_redraw();
         self.update_pointer();
@@ -822,19 +834,17 @@ impl Session {
         }
     }
 
-    /// Handles a press while an overlay is open: the context menu takes it. The boxes
-    /// drawn by egui take their presses there; a press closes the ASCII drawing even
+    /// Handles a press while an overlay is open: the context menu takes it. The modal
+    /// boxes of egui take their presses there; a press closes the ASCII drawing even
     /// before its first frame.
     pub(super) fn overlay_press(&mut self, button: mouse::Button, event_loop: &ActiveEventLoop) {
         if matches!(self.overlay, Some(Overlay::Art)) {
             self.close_art();
             return;
         }
-        let (x, y) = self.mouse_pixel();
-        if matches!(self.overlay, Some(Overlay::Menu(_))) {
-            let hit = self
-                .menu_layout()
-                .map_or(MenuHit::Outside, |layout| layout.hit(x, y));
+        let (x, y) = self.menu_pointer();
+        if let Some(Overlay::Menu(menu)) = &self.overlay {
+            let hit = menu.hit_at(x, y);
             // A press beside the menu of the hint mode leaves the mode.
             if hit == MenuHit::Outside && self.hints.menu.is_some() {
                 self.close_hints();
