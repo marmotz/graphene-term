@@ -13,7 +13,6 @@ use crate::assistant::Action as Asked;
 use crate::config::edit::ConfigEdit;
 use crate::config::{self, ConfigError, ConfigErrorKind, OnClose, layouts, profiles};
 use crate::easter_eggs;
-use crate::easter_eggs::art::ArtLayout;
 use crate::easter_eggs::secrets::{self, Secret};
 use crate::i18n::{ConfigMsg, Lang, Msg};
 use crate::input::keybindings::{Command as KeyCommand, Keybindings, Launch};
@@ -28,7 +27,7 @@ use crate::renderer::chrome::context_menu::{
     self, BlockTarget, Command as MenuCommand, ContextMenu, MenuContext, MenuHit, MenuLayout,
 };
 use crate::renderer::chrome::dialog::guard::GuardAction;
-use crate::renderer::chrome::dialog::{Answer, DialogHit, DialogLayout, GuardRequest, Target};
+use crate::renderer::chrome::dialog::{Answer, GuardRequest, Target};
 use crate::renderer::chrome::name_box::{NameBox, NameOutcome};
 use crate::renderer::chrome::tab_bar::{self, TabBarHit, TabBarLayout};
 use crate::snippets::fill::{FillOutcome, SnippetFill};
@@ -45,38 +44,6 @@ use super::toast::ToastNotice;
 use super::{Drag, MenuTheme, MenuThemeStep, Overlay, Session, menu_theme_step};
 
 impl Session {
-    /// The open dialog laid out in the window.
-    pub(super) fn dialog_layout(&mut self) -> Option<DialogLayout> {
-        let size = self.window.inner_size();
-        let window = Rect::from_size(size.width, size.height);
-        let metrics = self.ui_metrics(UiFont::Chrome);
-        let mono = self.ui_metrics(UiFont::Mono);
-        let renderer = &mut self.renderer;
-        if let Some(Overlay::Guard(request)) = &self.overlay {
-            return Some(DialogLayout::guard(
-                request,
-                self.lang,
-                window,
-                metrics,
-                mono,
-                |font, text| renderer.ui_text_width(font, text),
-            ));
-        }
-        let measure = |text: &str| renderer.ui_text_width(UiFont::Chrome, text);
-        match &self.overlay {
-            Some(Overlay::Confirm(confirm)) => Some(DialogLayout::new(
-                confirm, self.lang, window, metrics, measure,
-            )),
-            Some(Overlay::SshMode(request)) => Some(DialogLayout::ssh(
-                request, self.lang, window, metrics, measure,
-            )),
-            Some(Overlay::ReplaceLayout(name)) => Some(DialogLayout::replace_layout(
-                name, self.lang, window, metrics, measure,
-            )),
-            _ => None,
-        }
-    }
-
     /// Applies the user's `answer` to the open dialog and closes it. With "Don't ask
     /// again" checked, the answer becomes `window.on_close` in the configuration file.
     pub(super) fn answer_dialog(&mut self, answer: Answer, event_loop: &ActiveEventLoop) {
@@ -402,21 +369,6 @@ impl Session {
             }
             NameOutcome::Cancel => {}
         }
-    }
-
-    /// The open ASCII drawing laid out in the window.
-    pub(super) fn art_layout(&mut self) -> Option<ArtLayout> {
-        if !matches!(self.overlay, Some(Overlay::Art)) {
-            return None;
-        }
-        let size = self.window.inner_size();
-        let metrics = self.ui_metrics(UiFont::Mono);
-        let renderer = &mut self.renderer;
-        Some(ArtLayout::new(
-            Rect::from_size(size.width, size.height),
-            metrics,
-            |text| renderer.ui_text_width(UiFont::Mono, text),
-        ))
     }
 
     /// Opens the ASCII drawing over the window.
@@ -870,9 +822,9 @@ impl Session {
         }
     }
 
-    /// Handles a press while an overlay is open: a button of the dialog answers it, any
-    /// press closes the ASCII drawing; anything else is ignored. The overlays drawn by
-    /// egui take their presses there.
+    /// Handles a press while an overlay is open: the context menu takes it. The boxes
+    /// drawn by egui take their presses there; a press closes the ASCII drawing even
+    /// before its first frame.
     pub(super) fn overlay_press(&mut self, button: mouse::Button, event_loop: &ActiveEventLoop) {
         if matches!(self.overlay, Some(Overlay::Art)) {
             self.close_art();
@@ -898,14 +850,6 @@ impl Session {
             };
             if let Some(outcome) = outcome {
                 self.menu_outcome(outcome, event_loop);
-            }
-            return;
-        }
-        if button == mouse::Button::Left {
-            match self.dialog_layout().and_then(|layout| layout.hit(x, y)) {
-                Some(DialogHit::Button(answer)) => self.answer_dialog(answer, event_loop),
-                Some(DialogHit::DontAsk) => self.toggle_dont_ask(),
-                Some(DialogHit::Box) | None => {}
             }
         }
     }

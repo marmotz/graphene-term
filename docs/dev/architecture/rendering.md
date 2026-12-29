@@ -73,17 +73,17 @@ Part of the [architecture](../architecture.md).
    `move_pane_to_tab` or `move_pane_to_new_tab`; without target, a refused move,
    `Escape`, the window losing the focus or any pane closing cancels it: the pane gets
    the focus back in its tab, zoomed again when it was. While started, the drag takes
-   every key (only `Escape` acts) and ignores the other buttons. The open dialog
-   (`chrome::dialog::DialogLayout`, centered) goes to the overlay rects and texts of the
-   layer (the command palette is drawn by egui, see below). The link
+   every key (only `Escape` acts) and ignores the other buttons. The open context menu
+   goes to the overlay rects and texts of the layer (the dialogs, the command palette and
+   the other boxes are drawn by egui, see below). The link
    tooltip (`chrome::tooltip::TooltipLayout`, added by `chrome::scene::tooltip`) comes
-   last in the overlay.
+   last in the overlay, and is left out while a box of egui is open.
 5. `Renderer::render` builds the scene of each pane with its own `GridLayout`, resolves
    the glyph instances through the glyph cache (one group per pane, then the interface
    text, the banner, the overlay text), uploads the newly rasterized glyphs, then draws
    in one pass: clear; for each pane, clipped to its rect by a scissor, `under` rects,
    images, glyphs, `over` rects; then over the whole window the interface rects, the interface
-   text, the banner rects and glyphs, and the overlay rects and text, so the dialog
+   text, the banner rects and glyphs, and the overlay rects and text, so the menu
    covers everything, and the link tooltip covers them in turn. Colors are linearized when the surface
    format is sRGB. The egui frame, when there is one, is painted before the overlay rects and
    text, in a pass of its own: a modal box of egui dims the interface below it, while bubbles,
@@ -118,7 +118,7 @@ Part of the [architecture](../architecture.md).
    may be animated; `crt` and the theme effect are still and never wake the window up.
 
 The interface text (`renderer/ui_text.rs`) uses its own font: sans-serif, at a size
-per `UiFont` (`Chrome`: `UI_FONT_SIZE`, 13 px, for the tab bar and the dialog;
+per `UiFont` (`Chrome`: `UI_FONT_SIZE`, 13 px, for the tab bar;
 `Palette`: `PALETTE_FONT_SIZE`, 16 px, for the command palette) times the window scale
 factor, independent of the terminal font and its zoom. Each line is shaped once per
 font, text and maximum width (truncated with `…`), and its characters go through the

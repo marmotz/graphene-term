@@ -3,7 +3,9 @@
 //! settings tab, the help panel) is laid out in one frame of this layer, so egui shares
 //! the keyboard, the input method and the clipboard between them.
 
+pub mod art_box;
 pub mod command_palette;
+pub mod dialog_box;
 pub mod fonts;
 pub mod modal;
 pub mod search_box;

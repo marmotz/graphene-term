@@ -7,8 +7,11 @@ use egui::{Rect, Ui};
 use crate::app::export::view::Request;
 use crate::i18n::{self, Lang};
 use crate::renderer::chrome::command_palette::{CommandPalette, MAX_WIDTH, PADDING};
+use crate::renderer::chrome::dialog::DialogContent;
 use crate::renderer::chrome::name_box::NameBox;
+use crate::renderer::egui_layer::art_box::art_box;
 use crate::renderer::egui_layer::command_palette::{PaletteClick, command_palette};
+use crate::renderer::egui_layer::dialog_box::{DialogClick, dialog_box};
 use crate::renderer::egui_layer::modal::{ModalBox, Placement};
 use crate::renderer::egui_layer::snippet_box::{WIDTH, snippet_box};
 use crate::renderer::egui_layer::text::{Style, Texts};
@@ -25,6 +28,9 @@ pub(super) enum OverlayAsked {
     Name(NameAsked),
     Palette(PaletteAsked),
     Snippet(SnippetAsked),
+    Dialog(DialogClick),
+    /// A press while the ASCII drawing is shown.
+    CloseArt,
 }
 
 /// What the user asked of the box filling a snippet.
@@ -81,7 +87,35 @@ pub(super) fn show(
         Overlay::Name(rename) => name_box(ui, rename, lang, preedit),
         Overlay::Palette { palette, .. } => palette_box(ui, palette, lang, preedit, &colors.ui),
         Overlay::SnippetPopup(fill) => snippet_popup(ui, fill, lang, preedit, colors),
-        _ => OverlayFrame::default(),
+        Overlay::Confirm(confirm) => {
+            dialog(ui, &DialogContent::confirm(confirm, lang), lang, &colors.ui)
+        }
+        Overlay::SshMode(request) => {
+            dialog(ui, &DialogContent::ssh(request, lang), lang, &colors.ui)
+        }
+        Overlay::Guard(request) => {
+            dialog(ui, &DialogContent::guard(request, lang), lang, &colors.ui)
+        }
+        Overlay::ReplaceLayout(name) => dialog(
+            ui,
+            &DialogContent::replace_layout(name, lang),
+            lang,
+            &colors.ui,
+        ),
+        Overlay::Art => OverlayFrame {
+            asked: art_box(ui.ctx(), &colors.ui).then_some(OverlayAsked::CloseArt),
+            ime_area: None,
+        },
+        // Drawn by the window.
+        Overlay::Menu(_) => OverlayFrame::default(),
+    }
+}
+
+/// A dialog in the middle of the window.
+fn dialog(ui: &mut Ui, content: &DialogContent, lang: Lang, colors: &UiColors) -> OverlayFrame {
+    OverlayFrame {
+        asked: dialog_box(ui.ctx(), content, lang, colors).map(OverlayAsked::Dialog),
+        ime_area: None,
     }
 }
 

@@ -194,17 +194,14 @@ enum Overlay {
     Menu(ContextMenu),
     /// The ASCII drawing of graphene.
     Art,
-    /// The export window, drawn in the egui layer.
+    /// The export window.
     Export(Box<export::ExportWindow>),
 }
 
 impl Overlay {
     /// Whether egui draws it, in a modal box over the window.
     fn in_egui(&self) -> bool {
-        matches!(
-            self,
-            Self::Palette { .. } | Self::Name(_) | Self::SnippetPopup(_) | Self::Export(_)
-        )
+        !matches!(self, Self::Menu(_))
     }
 }
 

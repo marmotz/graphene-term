@@ -148,8 +148,9 @@ Part of the [architecture](../architecture.md).
   content area while the tab is shown) go to egui, the others (tab bar, banner, an
   overlay) to the window; moves, releases, focus, size and modifiers go to both.
   `egui_winit::State` applies the platform output (cursor, clipboard, IME).
-- Modal boxes: an overlay drawn by egui (`Overlay::in_egui`: the command palette, the name box
-  and the export window) is shown by `app::redraw::overlay_view`, called by `show_widgets`, in the box of
+- Modal boxes: an overlay drawn by egui (`Overlay::in_egui`: every box over the window but the
+  context menu: the command palette, the name box, the snippet box, the dialogs, the
+  ASCII drawing and the export window) is shown by `app::redraw::overlay_view`, called by `show_widgets`, in the box of
   `renderer::egui_layer::modal` (dimmed window, frame, centered or near the top, clicks
   beside it reported), laid out over the whole window. The palette and the name box leave the keyboard
   and the input method to the window: their field is drawn by
@@ -157,6 +158,10 @@ Part of the [architecture](../architecture.md).
   widget with the focus, and `EguiLayer::leave_ime_to_window` keeps egui-winit from
   turning the input method off. The frame gives back what the mouse asked and where the
   candidate window goes. The export window keeps the keyboard in egui.
+  A box opened by the window creates the layer in the frame which first draws it
+  (`collect_boxes`). The dialogs (`egui_layer::dialog_box`) are drawn from a
+  `DialogContent` (`chrome::dialog`, pure), sized to their texts; a click beside one does
+  nothing, while any press closes the ASCII drawing (`egui_layer::art_box`).
 - Why not a second window: under Cinnamon X11 a settings window stayed under the quick
   terminal, a dock window: the window manager raises docks when the pointer enters
   them, and forgets `WM_TRANSIENT_FOR` when the quick terminal is unmapped at each hide.

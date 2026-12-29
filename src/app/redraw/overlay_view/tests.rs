@@ -3,6 +3,8 @@ use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Shape, pos2, vec2};
 use super::*;
 use crate::input::{Action, ActionGroup};
 use crate::renderer::chrome::command_palette::{Command, Entry, PaletteGroup};
+use crate::renderer::chrome::context_menu::ContextMenu;
+use crate::renderer::chrome::dialog::{Answer, ConfirmClose, GuardRequest, SshModeRequest, Target};
 use crate::renderer::egui_layer::fonts::{self, Faces};
 use crate::terminal::PaneId;
 use crate::theme::palette::Palette;
@@ -122,15 +124,77 @@ fn a_click_in_the_field_of_the_name_box_places_the_caret() {
 }
 
 #[test]
-fn an_overlay_of_the_window_draws_nothing() {
+fn the_context_menu_is_left_to_the_window() {
     let ctx = egui::Context::default();
-    let mut overlay = Overlay::Art;
+    let mut overlay = Overlay::Menu(ContextMenu::new((0.0, 0.0), Vec::new()));
     let (shown, texts) = frame(&ctx, &mut overlay, None, Vec::new());
     assert!(texts.is_empty());
     assert_eq!(shown.asked, None);
     assert!(shown.ime_area.is_none());
     assert!(!overlay.in_egui());
     assert!(name_overlay().in_egui());
+}
+
+#[test]
+fn a_dialog_reports_its_buttons_and_ignores_a_click_beside_it() {
+    let mut overlay = Overlay::ReplaceLayout("dev".to_owned());
+    assert!(overlay.in_egui());
+    let ctx = context();
+    let texts = settle(&ctx, &mut overlay);
+    let replace = texts.iter().find(|t| t.1 == "Replace").expect("button").0;
+    assert_eq!(
+        click(&ctx, &mut overlay, replace.center()),
+        Some(OverlayAsked::Dialog(DialogClick::Button(Answer::Replace)))
+    );
+    assert_eq!(click(&ctx, &mut overlay, pos2(5.0, 5.0)), None);
+}
+
+#[test]
+fn every_dialog_shows_its_title() {
+    let confirm = ConfirmClose {
+        target: Target::Window,
+        programs: vec!["vim".to_owned()],
+        background: false,
+        dont_ask: false,
+    };
+    let ssh = SshModeRequest {
+        pane: PaneId(0),
+        id: 1,
+        host: "me@db".to_owned(),
+        from: None,
+    };
+    let guard = GuardRequest::paste("ls\n".to_owned(), vec![PaneId(0)]);
+    for (mut overlay, title) in [
+        (Overlay::Confirm(confirm), "Close the window?"),
+        (Overlay::SshMode(ssh), "Shell integration on me@db"),
+        (Overlay::Guard(guard), "Paste 1 line?"),
+    ] {
+        assert!(overlay.in_egui());
+        let ctx = context();
+        let texts = settle(&ctx, &mut overlay);
+        assert_eq!(texts[0].1, title);
+    }
+}
+
+#[test]
+fn any_press_closes_the_ascii_drawing() {
+    let mut overlay = Overlay::Art;
+    assert!(overlay.in_egui());
+    for at in [pos2(450.0, 300.0), pos2(5.0, 5.0)] {
+        let ctx = context();
+        settle(&ctx, &mut overlay);
+        let press = vec![
+            Event::PointerMoved(at),
+            Event::PointerButton {
+                pos: at,
+                button: PointerButton::Secondary,
+                pressed: true,
+                modifiers: Modifiers::NONE,
+            },
+        ];
+        let (shown, _) = frame(&ctx, &mut overlay, None, press);
+        assert_eq!(shown.asked, Some(OverlayAsked::CloseArt));
+    }
 }
 
 /// An egui context with the fonts of the layer, the palette drawing its icons.

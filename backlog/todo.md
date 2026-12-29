@@ -231,7 +231,7 @@ _tâches créées, voir [technical.md](features/translations-workflow/technical.
 
 ## Interface cohérente et palette plus lisible ·  [overview](features/ui-consistency/overview.md)
 
-_tâches créées, voir [technical.md](features/ui-consistency/technical.md)_ — 4/14 tasks done
+_tâches créées, voir [technical.md](features/ui-consistency/technical.md)_ — 5/14 tasks done
 
 | Done | Issue                                                       | Title                                                   | Blocked by             |
 |------|-------------------------------------------------------------|---------------------------------------------------------|------------------------|
@@ -239,7 +239,7 @@ _tâches créées, voir [technical.md](features/ui-consistency/technical.md)_ �
 | [x]  | [#696](https://github.com/marmotz/graphene-term/issues/696) | Draw the command palette in egui                        | #695                   |
 | [x]  | [#697](https://github.com/marmotz/graphene-term/issues/697) | Command palette: groups and an icon per group           | #696                   |
 | [x]  | [#698](https://github.com/marmotz/graphene-term/issues/698) | Draw the snippet parameters box in egui                 | #695                   |
-| [ ]  | [#699](https://github.com/marmotz/graphene-term/issues/699) | Draw the dialogs in egui                                | #695                   |
+| [x]  | [#699](https://github.com/marmotz/graphene-term/issues/699) | Draw the dialogs in egui                                | #695                   |
 | [ ]  | [#700](https://github.com/marmotz/graphene-term/issues/700) | Draw the context menus in egui                          | #695                   |
 | [ ]  | [#701](https://github.com/marmotz/graphene-term/issues/701) | Permanent egui layer and tab bar in egui                | #697, #698, #699, #700 |
 | [ ]  | [#702](https://github.com/marmotz/graphene-term/issues/702) | Draw pane title bars, search bar and tmux cards in egui | #701                   |

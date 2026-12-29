@@ -1,12 +1,11 @@
 //! Interface of the window (pure, no GPU access): the title bar of every pane, the tab
 //! bar, the dividers between the panes of the shown tab and the border of its active
-//! pane, and the confirmation dialog or another box over everything. Dividers
+//! pane, and the context menu over everything. Dividers
 //! and border are only drawn while the tab shows several panes, the tab bar while there
 //! are several tabs.
 
 use super::badge::Pill;
 use super::context_menu::{MenuLayout, MenuRow};
-use super::dialog::DialogLayout;
 use super::key_hints::KeyHintsLayout;
 use super::pane_bar::PaneBarLayout;
 use super::search_bar::SearchBarLayout;
@@ -18,7 +17,6 @@ use super::tmux_card::{
 };
 use super::toast::{RADIUS as TOAST_RADIUS, ToastLayout};
 use super::tooltip::TooltipLayout;
-use crate::easter_eggs::art::ArtLayout;
 use crate::i18n::UiText;
 use crate::renderer::progress_bar::progress_rects;
 use crate::renderer::scene::gpu_color;
@@ -59,7 +57,7 @@ const PLUS_STROKE: f32 = 1.0 / 15.0;
 /// slot.
 const ICON_SIZE: f32 = 0.6;
 
-/// Thickness of the dialog border, in physical pixels.
+/// Thickness of the border of a box, in physical pixels.
 const DIALOG_BORDER: f32 = 1.0;
 
 /// Opacity of the text color in the background of a hovered button.
@@ -71,9 +69,7 @@ const MENU_HOVER_HIGHLIGHT: f32 = 0.45;
 /// The box drawn over everything, laid out.
 #[derive(Debug, Clone, Copy)]
 pub enum Overlay<'a> {
-    Dialog(&'a DialogLayout),
     Menu(&'a MenuLayout),
-    Art(&'a ArtLayout),
 }
 
 /// The interface over the panes of `layout`: the pane chrome (see [`panes`]), then the
@@ -93,9 +89,7 @@ pub fn build(
         tabs(bar, colors, srgb_target, &mut ui);
     }
     match overlay {
-        Some(Overlay::Dialog(layout)) => dialog(layout, colors, srgb_target, &mut ui),
         Some(Overlay::Menu(layout)) => menu(layout, colors, srgb_target, &mut ui),
-        Some(Overlay::Art(layout)) => art(layout, colors, srgb_target, &mut ui),
         None => {}
     }
     ui
@@ -404,132 +398,6 @@ pub fn search_bar(
     }
     ui.rects
         .extend(border(bar.rect, DIALOG_BORDER, color(edge)));
-}
-
-/// The dialog, in the overlay: its box and border, its title and message, its framed
-/// preview, its "Don't ask again" box (a bordered square, filled in the accent color when checked, then its
-/// label), then its buttons, the default one in the accent color.
-fn dialog(dialog: &DialogLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
-    let color = |c| gpu_color(c, srgb_target);
-    let (background, text) = (color(colors.palette_background), color(colors.palette_text));
-    ui.overlay_rects.push(rect(dialog.rect, background));
-    ui.overlay_rects.extend(border(
-        dialog.rect,
-        DIALOG_BORDER,
-        color(colors.pane_border),
-    ));
-    let message = if dialog.secondary_message {
-        color(colors.tab_inactive_text)
-    } else {
-        text
-    };
-    let origin = dialog
-        .origin
-        .as_ref()
-        .map(|origin| (origin, dialog.origin_y, text));
-    for (line, y, line_color) in [(&dialog.title, dialog.title_y, text)]
-        .into_iter()
-        .chain(origin)
-        .chain([(&dialog.message, dialog.message_y, message)])
-    {
-        ui.overlay_texts.push(UiTextItem {
-            text: line.to_string(),
-            x: dialog.text_x,
-            y,
-            color: line_color,
-            max_width: dialog.text_width,
-            font: UiFont::Chrome,
-        });
-    }
-    if let Some(preview) = &dialog.preview {
-        ui.overlay_rects
-            .push(rect(preview.rect, color(colors.tab_bar_background)));
-        ui.overlay_rects.extend(border(
-            preview.rect,
-            DIALOG_BORDER,
-            color(colors.pane_border),
-        ));
-        let mut item = |line: String, y, line_color, font| {
-            ui.overlay_texts.push(UiTextItem {
-                text: line,
-                x: preview.text_x,
-                y,
-                color: line_color,
-                max_width: preview.text_width,
-                font,
-            });
-        };
-        for (line, y) in &preview.lines {
-            item(line.clone(), *y, text, UiFont::Mono);
-        }
-        if let Some((notice, y)) = &preview.more {
-            let dimmed = color(colors.tab_inactive_text);
-            item(notice.to_string(), *y, dimmed, UiFont::Chrome);
-        }
-    }
-    if let Some(check) = &dialog.check {
-        ui.overlay_rects.extend(border(
-            check.square,
-            DIALOG_BORDER,
-            color(colors.pane_border),
-        ));
-        if check.checked {
-            let inset = (check.square.width / 4.0).round();
-            ui.overlay_rects.push(rect(
-                Rect {
-                    x: check.square.x + inset,
-                    y: check.square.y + inset,
-                    width: check.square.width - 2.0 * inset,
-                    height: check.square.height - 2.0 * inset,
-                },
-                color(colors.palette_match),
-            ));
-        }
-        ui.overlay_texts.push(UiTextItem {
-            text: check.label.to_string(),
-            x: check.label_x,
-            y: check.label_y,
-            color: text,
-            max_width: (dialog.text_x + dialog.text_width - check.label_x).max(0.0),
-            font: UiFont::Chrome,
-        });
-    }
-    for button in &dialog.buttons {
-        let (fill, label) = if button.default {
-            (color(colors.palette_match), background)
-        } else {
-            (color(colors.tab_bar_background), text)
-        };
-        ui.overlay_rects.push(rect(button.rect, fill));
-        ui.overlay_texts.push(UiTextItem {
-            text: button.label.to_string(),
-            x: button.label_x,
-            y: dialog.label_y,
-            color: label,
-            max_width: button.rect.width,
-            font: UiFont::Chrome,
-        });
-    }
-}
-
-/// The ASCII drawing, in the overlay: its box and border, then each line in the
-/// fixed-width interface font.
-fn art(art: &ArtLayout, colors: &UiColors, srgb_target: bool, ui: &mut UiLayer) {
-    let color = |c| gpu_color(c, srgb_target);
-    ui.overlay_rects
-        .push(rect(art.rect, color(colors.palette_background)));
-    ui.overlay_rects
-        .extend(border(art.rect, DIALOG_BORDER, color(colors.pane_border)));
-    let text = color(colors.palette_text);
-    ui.overlay_texts
-        .extend(art.lines.iter().map(|line| UiTextItem {
-            text: line.text.to_owned(),
-            x: art.text_x,
-            y: line.y,
-            color: text,
-            max_width: art.text_width,
-            font: UiFont::Mono,
-        }));
 }
 
 /// The translucent accent rectangle `area` showing where a dragged pane would land:

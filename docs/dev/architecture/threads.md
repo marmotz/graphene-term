@@ -145,8 +145,8 @@ Renderer::render(pane frames, interface rects)
 - Text from outside (clipboard, primary selection, the hint insert) goes through
   `Session::paste_external`. It is held when `clipboard.confirm_paste` is on, the text has
   a line break (`\n` or `\r`) and a target pane is not in bracketed paste mode:
-  `Overlay::Guard(GuardRequest)` (`chrome::dialog::guard`, laid out by
-  `DialogLayout::guard`) keeps the text and the target panes, frozen at that moment, one
+  `Overlay::Guard(GuardRequest)` (`chrome::dialog::guard`, described by
+  `DialogContent::guard`) keeps the text and the target panes, frozen at that moment, one
   dialog for the whole broadcast. It is never opened over another overlay (the paste is
   dropped), and it closes once none of its targets is left. "Cancel" has the focus when it
   opens (`GuardRequest.focus`): `Enter` gives the focused button, `Tab` and the arrows move
@@ -166,7 +166,7 @@ Renderer::render(pane frames, interface rects)
 - Links (a click, or the Open action of the hints) go through `Session::follow_links`
   (`app/hover.rs`), which sorts them with `links::follow`: opened, refused and logged, or
   gathered in the `OpenLinks` variant of the guard dialog, never opened over another
-  overlay and closed with its pane. `DialogLayout::guard` folds the escaped addresses
+  overlay and closed with its pane. `egui_layer::dialog_box` folds the escaped addresses
   (`dialog::guard::fold_addresses`) to the width and height of the window.
 - Banners stack in the order of `banner::Shown`. `Session.banners.ssh_unsupported` holds the last
   `ssh` host without command blocks (`Shown::Ssh`, after the configuration errors), with

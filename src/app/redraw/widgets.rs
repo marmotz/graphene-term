@@ -15,6 +15,7 @@ use crate::renderer::Gpu;
 use crate::renderer::chrome::command_palette::Outcome;
 use crate::renderer::chrome::name_box::NameOutcome;
 use crate::renderer::egui_layer::command_palette::PaletteClick;
+use crate::renderer::egui_layer::dialog_box::DialogClick;
 use crate::renderer::egui_layer::{EguiLayer, rect_in_points};
 use crate::settings::{HelpRequest, SettingsTab};
 use crate::snippets::fill::FillOutcome;
@@ -195,6 +196,11 @@ impl Session {
                     self.window.request_redraw();
                 }
             }
+            Some(OverlayAsked::Dialog(DialogClick::Button(answer))) => {
+                self.answer_dialog(answer, event_loop);
+            }
+            Some(OverlayAsked::Dialog(DialogClick::DontAsk)) => self.toggle_dont_ask(),
+            Some(OverlayAsked::CloseArt) => self.close_art(),
             None => {}
         }
         if let Some(field) = asked.settings.setting {

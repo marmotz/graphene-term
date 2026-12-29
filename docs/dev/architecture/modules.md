@@ -187,7 +187,7 @@ src/
       unknown.rs       removal of one unknown key from any configuration, theme or profile file
   easter_eggs/
     mod.rs           hidden features
-    art.rs           ASCII drawing of graphene and its box (pure)
+    art.rs           ASCII drawing of graphene (pure)
     honeycomb.rs     honeycomb shown over the active pane by the Konami code
     konami.rs        detection of the Konami code
     secrets.rs       secret entries of the command palette
@@ -352,8 +352,10 @@ src/
       mod.rs           EguiLayer: the egui context, winit state and wgpu renderer of a window,
                        one frame laid out in a given area, painted over the window's frame,
                        repaint deadline, pointer shape, links clicked taken from egui-winit
+      art_box.rs       egui drawing of the ASCII drawing of graphene
       command_palette.rs  egui drawing of the command palette: field, rows, foot, clicks and
                           wheel
+      dialog_box.rs    egui drawing of a dialog: texts, preview, box to check, buttons
       fonts.rs         the palette's sans-serif font and sizes for egui, embedded icon font
                        (and on macOS the JetBrains Mono of the shortcut symbols)
       modal.rs         modal box shared by the egui views: dimmed window, frame, placement,
@@ -375,8 +377,8 @@ src/
       command_palette.rs  palette entries and their descriptions, fuzzy matching, keys,
                           recent actions file (pure)
       context_menu.rs  pane and tab context menus: entries, submenus, keys, layout (pure)
-      dialog.rs        close confirmation (targeted panes, messages), ssh mode dialog and the
-                       box of every dialog: preview, buttons, hit-testing, keys (pure)
+      dialog.rs        close confirmation (targeted panes, messages), ssh mode dialog and
+                       what every dialog says, keys (pure)
       dialog/guard.rs  an action held until the user allows it: texts, preview, focus of
                        the buttons, keys (pure)
       pane_bar.rs      pane title bar: bar / content split, title and close button layout,
@@ -385,7 +387,7 @@ src/
       name_box.rs      box asking a name (tab, bookmark, layout): field, heading, keys
                        (pure)
       scene.rs         interface layer: pane title bars, tab bar, dividers, active pane border,
-                       dialog or another box of the window (pure)
+                       context menu (pure)
       search_bar.rs    pane search bar: layout at the top right of the content, narrow layouts
                        dropping the selectors then the toggles, hit-testing (pure)
       tab_bar.rs       tab bar layout, hit-testing, dragged tab slots (pure)
