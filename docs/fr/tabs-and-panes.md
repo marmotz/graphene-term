@@ -209,7 +209,7 @@ Le compteur des notifications non vues reste visible par-dessus.
 ## Palette de commandes
 
 `Ctrl+Shift+P` ouvre la palette de commandes : toutes les actions avec leur raccourci,
-« Insérer un snippet », puis vos [snippets](snippets.md), puis les onglets et panneaux ouverts, pour aller
+« Insérer un snippet », vos [snippets](snippets.md), les onglets et panneaux ouverts, pour aller
 directement à l'un d'eux. Elle propose aussi « Entrer dans le mode … » pour chaque
 [mode](keybindings.md#modes), avec le premier raccourci qui y mène.
 
@@ -217,14 +217,24 @@ directement à l'un d'eux. Elle propose aussi « Entrer dans le mode … » pour
   droite ») et ignore la casse et les accents, sauf si vous tapez une majuscule ou une
   lettre accentuée.
 - `Up` / `Down` pour choisir, `Entrée` pour lancer, `Échap` pour fermer.
+- La fenêtre derrière la palette, panneau d'aide compris, est assombrie ; un clic à cet
+  endroit ferme la palette.
 - Le texte saisi se corrige là où est la faute : déplacez le curseur, sélectionnez,
   copiez et collez avec les [touches d'un champ de texte](keybindings.md#champs-de-texte).
 - L'action sélectionnée affiche ce qu'elle fait sous son nom. `F1`, ou un clic sur `F1`
   en bas de la palette, ouvre sa section de ce guide dans le
   [panneau d'aide](getting-started.md#le-panneau-daide) ; sur un onglet ou un panneau,
   cette section.
-- Les actions lancées récemment viennent en premier. Elles sont mémorisées d'un
-  lancement à l'autre.
+- Dans la palette complète, tant que le champ est vide, les entrées sont rangées en groupes titrés : **Récentes**,
+  les cinq dernières actions lancées au plus, puis **Onglets** (avec les onglets et
+  panneaux ouverts), **Panneaux**, **Presse-papiers**, **Blocs**, **Défilement et
+  recherche**, **Police**, **Application**, **Snippets**, **Profils et layouts** et
+  **Modes**. Une action récente reste aussi dans son groupe, et un groupe vide n'est pas
+  affiché.
+- Pendant la saisie, la liste est à plat, la meilleure correspondance d'abord, et les
+  actions récentes départagent les égalités. Elles sont mémorisées d'un lancement à
+  l'autre.
+- L'icône à gauche de chaque entrée indique son groupe.
 - `Ctrl+Shift+S` ouvre la palette sur les seuls [snippets](snippets.md), comme l'entrée
   « Insérer un snippet ».
 - Ouverte depuis l'[onglet des paramètres](configuration.md#onglet-des-paramètres), elle

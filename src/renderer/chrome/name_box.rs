@@ -1,16 +1,14 @@
 //! Box asking for a name (pure, no GPU access), to rename a tab, to name the bookmark of
-//! a block or to save the window as a layout: its text field, the keys it reacts to and where it sits, centered like the command palette.
+//! a block or to save the window as a layout: its text field, its heading and the keys it
+//! reacts to. Drawn by egui in the common modal box.
 
 use crate::i18n::ActionMsg;
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 
-use super::command_palette::{MARGIN, MAX_WIDTH, PADDING, ROW_PADDING, TEXT_PADDING, TOP};
-use super::tab_bar::UiMetrics;
-use crate::i18n::{self, Lang, Msg, UiText};
-use crate::input::line_edit::{self, LineEdit};
+use crate::i18n::Msg;
+use crate::input::line_edit::LineEdit;
 use crate::input::platform::Platform;
 use crate::terminal::PaneId;
-use crate::terminal::layout::Rect;
 use crate::timeline::BlockId;
 
 /// What a key asks of the open box.
@@ -81,6 +79,15 @@ impl NameBox {
         &self.field
     }
 
+    /// The heading of the box.
+    pub fn heading(&self) -> Msg {
+        Msg::Action(match self.target {
+            Target::Tab(_) => ActionMsg::RenameTab,
+            Target::Bookmark { .. } => ActionMsg::NameBookmark,
+            Target::Layout => ActionMsg::SaveAsLayout,
+        })
+    }
+
     /// Handles a key: `Enter` gives the name, `Escape` cancels, the other keys edit the field
     /// (see [`LineEdit::key`]). `None` while the box stays open.
     pub fn key(
@@ -113,131 +120,6 @@ impl NameBox {
     /// Edits the field with `edit`.
     pub fn edit(&mut self, edit: impl FnOnce(&mut LineEdit) -> bool) {
         edit(&mut self.field);
-    }
-}
-
-/// The box placed in a window, in physical pixels.
-#[derive(Debug, Clone, PartialEq)]
-pub struct NameBoxLayout {
-    pub rect: Rect,
-    /// Heading of the box and its left edge and top.
-    pub heading: UiText,
-    pub heading_x: f32,
-    pub heading_y: f32,
-    /// The text field.
-    pub input: Rect,
-    pub input_text: String,
-    /// Byte offset in the field of the first shown character.
-    pub text_start: usize,
-    /// Left edge and top of the field text.
-    pub text_x: f32,
-    pub input_text_y: f32,
-    /// Width the field text and the heading are truncated to.
-    pub text_width: f32,
-    /// The text cursor.
-    pub caret: Rect,
-    /// Highlight behind the selected part of the text.
-    pub selection: Option<Rect>,
-}
-
-impl NameBoxLayout {
-    /// Lays `rename` out in a `window`: centered and at most [`MAX_WIDTH`] wide like the
-    /// palette, its top at [`TOP`] of the height, a heading above the field; texts are
-    /// measured by `measure` in pixels.
-    pub fn new(
-        rename: &NameBox,
-        lang: Lang,
-        window: Rect,
-        metrics: UiMetrics,
-        mut measure: impl FnMut(&str) -> f32,
-    ) -> Self {
-        let scale = metrics.scale;
-        let line = metrics.line_height;
-        let (padding, row_padding, text_padding) =
-            (PADDING * scale, ROW_PADDING * scale, TEXT_PADDING * scale);
-        let width = (MAX_WIDTH * scale)
-            .min(window.width - 2.0 * MARGIN * scale)
-            .max(0.0)
-            .round();
-        let row_height = (line + 2.0 * row_padding).round();
-        let x = (window.x + (window.width - width) / 2.0).round();
-        let y = (window.y + window.height * TOP).round();
-        let inner_width = (width - 2.0 * padding).max(0.0);
-
-        let heading_x = x + padding + text_padding;
-        let heading_y = y + padding + row_padding;
-        let input = Rect {
-            x: x + padding,
-            y: y + padding + row_height,
-            width: inner_width,
-            height: row_height,
-        };
-        let text_x = input.x + text_padding;
-        let text_width = (input.width - 2.0 * text_padding).max(0.0);
-        let input_text_y = input.y + row_padding;
-        let field = rename.field();
-        let view = line_edit::view(
-            field.text(),
-            field.caret(),
-            field.selection(),
-            text_width,
-            &mut measure,
-        );
-        let input_text = field.text()[view.start..].to_owned();
-        let caret = Rect {
-            x: (text_x + view.caret).round(),
-            y: input_text_y,
-            width: scale.round().max(1.0),
-            height: line,
-        };
-        let selection = view.selection.map(|(from, to)| {
-            let x = (text_x + from).round();
-            Rect {
-                x,
-                y: input_text_y,
-                width: (text_x + to).round() - x,
-                height: line,
-            }
-        });
-        Self {
-            rect: Rect {
-                x,
-                y,
-                width,
-                height: 2.0 * row_height + 2.0 * padding,
-            },
-            heading: i18n::text(
-                lang,
-                &match rename.target {
-                    Target::Tab(_) => Msg::Action(ActionMsg::RenameTab),
-                    Target::Bookmark { .. } => Msg::Action(ActionMsg::NameBookmark),
-                    Target::Layout => Msg::Action(ActionMsg::SaveAsLayout),
-                },
-            ),
-            heading_x,
-            heading_y,
-            input,
-            input_text,
-            text_start: view.start,
-            text_x,
-            input_text_y,
-            text_width,
-            caret,
-            selection,
-        }
-    }
-
-    /// The byte offset in the field that a click at the pixel (`x`, `y`) points to,
-    /// texts measured by `measure`; `None` outside of the field.
-    pub fn caret_at(&self, x: f32, y: f32, measure: impl FnMut(&str) -> f32) -> Option<usize> {
-        self.input.contains(x, y).then(|| {
-            self.text_start + line_edit::offset_at(&self.input_text, x - self.text_x, measure)
-        })
-    }
-
-    /// Whether the pixel (`x`, `y`) is in the box.
-    pub fn contains(&self, x: f32, y: f32) -> bool {
-        self.rect.contains(x, y)
     }
 }
 

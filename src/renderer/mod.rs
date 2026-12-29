@@ -27,11 +27,12 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::Context;
+use cosmic_text::{FontSystem, fontdb};
 use winit::window::Window;
 
 use crate::config::{BuiltinEffect, WindowScope};
 use crate::perf;
-use crate::renderer::frame::{Frame, FrameBanner};
+use crate::renderer::frame::Frame;
 use crate::terminal::layout::{CellSize, GridLayout, Rect};
 use cells::{CellRenderer, GlyphGroup};
 use effects::{
@@ -42,32 +43,34 @@ use images::ImageRenderer;
 pub use rects::RectInstance;
 use rects::RectRenderer;
 use scene::{CursorPaint, GlyphInstance};
-use ui_text::UiText;
-pub use ui_text::{UiTextItem, truncate};
+pub use ui_text::truncate;
 
-/// The interface drawn over the panes (tab bar, dividers, active pane border): its
-/// rectangles, then its text over them. The overlay (confirmation dialog) is drawn
-/// last, over everything else, the banner included.
+/// The interface drawn over the panes by the renderer itself (dividers, active pane
+/// border, drag feedback), the rest being egui's.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct UiLayer {
     pub rects: Vec<RectInstance>,
-    pub texts: Vec<UiTextItem>,
-    pub overlay_rects: Vec<RectInstance>,
-    pub overlay_texts: Vec<UiTextItem>,
     /// Color of the window behind the panes, which fill their own when it differs;
     /// `None` takes that of the first pane.
     pub background: Option<[f32; 4]>,
-    /// Banners of a window showing no pane (the settings tab), drawn like those the
-    /// frame of a pane carries.
-    pub banners: Vec<FrameBanner>,
 }
 
-/// Records drawing over the window into the encoder and texture view of a frame, after
-/// the interface and the banner and before the overlay: the settings tab, drawn with
-/// egui. It also gets the size of that texture in pixels, which can lag behind the
+/// Where in the frame a [`ContentPainter`] records.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ContentStage {
+    /// The tab bar: after the panes, under the rest of the interface.
+    Chrome,
+    /// The banners and the bubbles: over the interface.
+    Bubbles,
+    /// The egui views: after the interface and the banner, before the overlay.
+    Views,
+}
+
+/// Records drawing over the window into the encoder and texture view of a frame, at
+/// each [`ContentStage`]: what egui draws. It also gets the size of that texture in pixels, which can lag behind the
 /// window's own size until its `Resized` event: drawing past it is a GPU error.
 pub type ContentPainter<'a> =
-    &'a mut dyn FnMut(&mut wgpu::CommandEncoder, &wgpu::TextureView, (u32, u32));
+    &'a mut dyn FnMut(ContentStage, &mut wgpu::CommandEncoder, &wgpu::TextureView, (u32, u32));
 
 /// One pane to draw: its frame, the layout placing its grid in the window and its grid
 /// font, whose cell is the layout's.
@@ -101,7 +104,6 @@ struct Layers {
     /// Font system, cell metrics and glyph cache feeding `cells`.
     glyphs: Glyphs,
     /// Shaped lines of the interface text.
-    ui_text: UiText,
     srgb: bool,
     /// Opacity of the clear color, 1.0 when the surface cannot be transparent.
     background_opacity: f32,
@@ -149,14 +151,11 @@ struct Prepared {
     clear: [f32; 4],
     screen: (u32, u32),
     panes: Vec<PreparedPane>,
-    /// Interface rects (tab bar, dividers, active pane border), over every pane; the
-    /// interface text is the glyph group after the panes'.
+    /// Interface rects (dividers, active pane border), over every pane.
     ui: Range<u32>,
-    /// Banner rects, over the interface; their glyphs are the glyph group after the
-    /// interface text.
-    banner: Range<u32>,
-    /// Overlay rects (dialog), last; their glyphs are the last glyph group.
-    overlay: Range<u32>,
+    /// Rects of the hint labels, over the interface; their glyphs are the last glyph
+    /// group.
+    labels: Range<u32>,
     /// Zone of the cursor effect, `None` when it paints nothing.
     effect: Option<[u32; 4]>,
     /// How the window effect is drawn, `None` without one.
@@ -170,7 +169,6 @@ impl Layers {
             images: ImageRenderer::new(device, format),
             cells: CellRenderer::new(device, format, glyphs.atlas_size()),
             glyphs,
-            ui_text: UiText::default(),
             srgb: format.is_srgb(),
             background_opacity: 1.0,
             alpha_mode: SurfaceAlphaMode::Premultiplied,
@@ -284,10 +282,6 @@ impl Layers {
     }
 
     /// Builds the scene of each pane and uploads them with the interface `ui`.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "GPU buffers of one frame, prepared in order"
-    )]
     fn prepare(
         &mut self,
         device: &wgpu::Device,
@@ -297,7 +291,6 @@ impl Layers {
         ui: &UiLayer,
     ) -> Prepared {
         let ligatures = self.glyphs.ligatures();
-        let base_size = self.glyphs.font_size();
         // The effects drawing the cursor take it over in the pane they paint.
         let replaced = self
             .cursor_effect
@@ -317,7 +310,6 @@ impl Layers {
                     pane.frame,
                     pane.layout,
                     pane.font,
-                    base_size,
                     self.srgb,
                     ligatures,
                     cursor_paint,
@@ -351,29 +343,19 @@ impl Layers {
             .collect();
         let mut push = |items: &[RectInstance]| push_rects(&mut rects, items);
         let ui_rects = push(&ui.rects);
-        let (lone_rects, lone_glyphs) = scene::banners(&ui.banners, base_size, self.srgb);
-        let banner_rects: Vec<_> = scenes
+        let label_rects: Vec<_> = scenes
             .iter()
             .flat_map(|scene| scene.overlay_rects.iter().copied())
-            .chain(lone_rects)
             .collect();
-        let banner = push(&banner_rects);
-        let overlay = push(&ui.overlay_rects);
+        let labels = push(&label_rects);
         self.rects.prepare(device, queue, screen, &rects);
         let images: Vec<_> = scenes.iter().map(|scene| scene.images.as_slice()).collect();
         self.images.prepare(device, queue, screen, &images);
 
-        let banner_glyphs: Vec<GlyphInstance> = scenes
+        let label_glyphs: Vec<GlyphInstance> = scenes
             .iter()
             .flat_map(|scene| scene.overlay.iter().copied())
-            .chain(lone_glyphs)
             .collect();
-        let mut ui_glyphs = Vec::new();
-        self.ui_text
-            .glyphs(&mut self.glyphs, &ui.texts, &mut ui_glyphs);
-        let mut overlay_glyphs = Vec::new();
-        self.ui_text
-            .glyphs(&mut self.glyphs, &ui.overlay_texts, &mut overlay_glyphs);
         let mut groups: Vec<GlyphGroup<'_>> = scenes
             .iter()
             .map(|scene| GlyphGroup {
@@ -381,9 +363,7 @@ impl Layers {
                 runs: &scene.runs,
             })
             .collect();
-        groups.push(ui_glyphs.as_slice().into());
-        groups.push(banner_glyphs.as_slice().into());
-        groups.push(overlay_glyphs.as_slice().into());
+        groups.push(label_glyphs.as_slice().into());
         self.cells
             .prepare(device, queue, screen, &mut self.glyphs, &groups);
 
@@ -406,8 +386,7 @@ impl Layers {
             screen,
             panes: prepared_panes,
             ui: ui_rects,
-            banner,
-            overlay,
+            labels,
         }
     }
 
@@ -427,7 +406,7 @@ impl Layers {
         encoder: &mut wgpu::CommandEncoder,
         view: &wgpu::TextureView,
         prepared: &Prepared,
-        content: Option<ContentPainter<'_>>,
+        mut content: Option<ContentPainter<'_>>,
     ) {
         let window = self
             .window_pass()
@@ -469,20 +448,27 @@ impl Layers {
             };
         }
         apply_at!(WindowScope::Terminal);
+        if let Some(content) = content.as_mut() {
+            drop(pass);
+            content(ContentStage::Chrome, encoder, target, prepared.screen);
+            pass = begin_pass(encoder, target, wgpu::LoadOp::Load);
+        }
         let (width, height) = prepared.screen;
         pass.set_scissor_rect(0, 0, width, height);
         self.rects.render(&mut pass, prepared.ui.clone());
+        self.rects.render(&mut pass, prepared.labels.clone());
         self.cells.render(&mut pass, prepared.panes.len());
-        self.rects.render(&mut pass, prepared.banner.clone());
-        self.cells.render(&mut pass, prepared.panes.len() + 1);
+        if let Some(content) = content.as_mut() {
+            drop(pass);
+            content(ContentStage::Bubbles, encoder, target, prepared.screen);
+            pass = begin_pass(encoder, target, wgpu::LoadOp::Load);
+        }
         apply_at!(WindowScope::Interface);
         if let Some(content) = content {
             drop(pass);
-            content(encoder, target, prepared.screen);
+            content(ContentStage::Views, encoder, target, prepared.screen);
             pass = begin_pass(encoder, target, wgpu::LoadOp::Load);
         }
-        self.rects.render(&mut pass, prepared.overlay.clone());
-        self.cells.render(&mut pass, prepared.panes.len() + 2);
         apply_at!(WindowScope::Window);
         drop(pass);
         if let Some((_, draw, _)) = window {
@@ -735,6 +721,8 @@ pub struct Renderer {
     surface: Option<wgpu::Surface<'static>>,
     config: Option<wgpu::SurfaceConfiguration>,
     layers: Layers,
+    /// egui's renderer, compiled while the window starts, until its layer takes it.
+    egui_renderer: Option<egui_layer::precompile::Precompiled>,
     /// Format the layers draw in, see [`Self::format`].
     format: wgpu::TextureFormat,
     alpha_mode: SurfaceAlphaMode,
@@ -858,6 +846,9 @@ impl Renderer {
             log::debug!("using surface alpha mode {native_alpha_mode:?} via {alpha_mode:?}");
         }
 
+        // Compiled alongside our own pipelines and the window being shown.
+        let egui_renderer = egui_layer::precompile::Precompiled::start(device, format);
+
         let mut layers = Layers::new(device, format, glyphs);
         layers.alpha_mode = alpha_mode;
         perf::mark("renderer ready");
@@ -866,6 +857,7 @@ impl Renderer {
             surface: Some(surface),
             config,
             layers,
+            egui_renderer: Some(egui_renderer),
             format,
             alpha_mode,
             size: (size.width.max(1), size.height.max(1)),
@@ -1033,8 +1025,13 @@ impl Renderer {
     }
 
     /// Width of `text` in the interface font `font`, in pixels.
+    /// The family of the terminal grid, `None` for the monospace family of the system.
+    pub fn grid_family(&self) -> Option<&str> {
+        self.layers.glyphs.grid_family()
+    }
+
     pub fn ui_text_width(&mut self, font: UiFont, text: &str) -> f32 {
-        self.layers.glyphs.shape_ui(font, text).width
+        self.layers.glyphs.ui_text_width(font, text)
     }
 
     pub fn resize(&mut self, width: u32, height: u32) {
@@ -1115,9 +1112,23 @@ impl Renderer {
         self.gpu.device.limits().max_texture_dimension_2d
     }
 
-    /// Format of the textures frames are drawn into.
-    pub fn format(&self) -> wgpu::TextureFormat {
-        self.format
+    /// The fonts of the grid's database, for another reader of the system fonts.
+    pub fn font_system(&self) -> FontSystem {
+        self.layers.glyphs.font_system()
+    }
+
+    /// The fonts of the system, as scanned for the grid.
+    pub fn font_database(&self) -> &fontdb::Database {
+        self.layers.glyphs.font_database()
+    }
+
+    /// egui's renderer for the layer of the window: the one compiled while it started,
+    /// waited for if needed, or a new one.
+    pub fn egui_renderer(&mut self) -> egui_wgpu::Renderer {
+        match self.egui_renderer.take() {
+            Some(precompiled) => precompiled.take(),
+            None => egui_layer::precompile::build(&self.gpu.device, self.format),
+        }
     }
 
     /// Configures the surface again and asks for a new frame, after it became outdated

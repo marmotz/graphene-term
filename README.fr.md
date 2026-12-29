@@ -120,8 +120,9 @@ panneaux.
   [raccourcis clavier](docs/fr/keybindings.md#défilement-et-taille-de-police).
 - **Ligatures** et fonctionnalités OpenType des polices :
   [paramètres de police](docs/fr/configuration.md#font).
-- **Palette de commandes** avec recherche approximative sur toutes les actions, ce que
-  fait celle sélectionnée, et `F1` pour ouvrir son aide :
+- **Palette de commandes** avec recherche approximative sur toutes les actions, rangées
+  en groupes titrés avec leurs icônes et vos actions récentes en tête, ce que fait celle
+  sélectionnée, et `F1` pour ouvrir son aide :
   [palette de commandes](docs/fr/tabs-and-panes.md#palette-de-commandes).
 - **Snippets** : des commandes enregistrées dans des fichiers TOML, globaux ou rangés
   dans un projet, listées dans la palette de commandes et insérées au prompt avec

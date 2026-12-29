@@ -215,6 +215,13 @@ impl LineEdit {
         self.text.replace_range(range, "");
         true
     }
+
+    /// Byte offset in the text that a click `x` pixels from the left of a field `width`
+    /// wide points to, the field showing the text up to its caret as [`view`] does.
+    pub fn offset_at(&self, x: f32, width: f32, mut measure: impl FnMut(&str) -> f32) -> usize {
+        let shown = view(&self.text, self.caret, None, width, &mut measure);
+        shown.start + offset_at(&self.text[shown.start..], x, measure)
+    }
 }
 
 /// What a key press asks of a field besides [`LineEdit::key`].

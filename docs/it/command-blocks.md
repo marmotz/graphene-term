@@ -61,9 +61,9 @@ sull'host. Anche un `ssh` avviato dall'host mantiene l'integrazione.
   della scheda diventano `utente@host:cartella`, a meno che un programma imposti il
   proprio titolo.
 - **Senza blocchi**: con un'altra shell (sh, ash, nushell...), senza `base64`, o quando
-  non è possibile scrivere gli script, un banner indica **Blocchi non disponibili su
-  utente@host** con il motivo, e la sessione continua normalmente. Il pulsante `×` lo
-  chiude.
+  non è possibile scrivere gli script, una nota nell'angolo dei riquadri indica **Blocchi
+  non disponibili su utente@host** con il motivo, e la sessione continua normalmente. Un
+  clic chiude la nota.
 - **`ssh` semplice**: `command ssh host` salta l'integrazione per una connessione. Una
   tua funzione `ssh` ha la precedenza su quella di Graphene. Una connessione con un
   comando remoto, senza terminale (`-T`, `-N`, `-W`, `-f`...), o impostata così in

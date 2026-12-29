@@ -1,24 +1,5 @@
 use super::*;
 
-/// Every character 10 px wide.
-fn width(text: &str) -> f32 {
-    text.chars().count() as f32 * 10.0
-}
-
-const METRICS: UiMetrics = UiMetrics {
-    line_height: 20.0,
-    scale: 1.0,
-};
-
-fn window(width: f32, height: f32) -> Rect {
-    Rect {
-        x: 0.0,
-        y: 0.0,
-        width,
-        height,
-    }
-}
-
 fn confirm(target: Target, programs: &[&str]) -> ConfirmClose {
     ConfirmClose {
         target,
@@ -26,6 +7,15 @@ fn confirm(target: Target, programs: &[&str]) -> ConfirmClose {
         background: false,
         dont_ask: false,
     }
+}
+
+/// The buttons of `content`, left to right.
+fn buttons(content: &DialogContent) -> Vec<(Answer, &str)> {
+    content
+        .answers
+        .iter()
+        .map(|(answer, label)| (*answer, label.as_str()))
+        .collect()
 }
 
 /// The dialog that offers to keep the window's programs in the background.
@@ -121,20 +111,12 @@ fn restarting_with_local_programs_asks_without_offering_to_keep_them() {
             CloseRequest::Ask(dialog.clone())
         );
     }
-    let layout = DialogLayout::new(&dialog, Lang::EnUs, window(1000.0, 600.0), METRICS, width);
-    let labels: Vec<_> = layout
-        .buttons
-        .iter()
-        .map(|button| (button.label.to_string(), button.answer))
-        .collect();
+    let content = DialogContent::confirm(&dialog, Lang::EnUs);
     assert_eq!(
-        labels,
-        [
-            ("Cancel".to_owned(), Answer::Cancel),
-            ("Restart".to_owned(), Answer::Stop)
-        ]
+        buttons(&content),
+        [(Answer::Cancel, "Cancel"), (Answer::Stop, "Restart")]
     );
-    assert!(layout.check.is_none());
+    assert_eq!(content.check, None);
 }
 
 #[test]
@@ -310,162 +292,6 @@ fn a_checked_box_remembers_the_answer_that_closes() {
 }
 
 #[test]
-fn the_keep_dialog_has_its_box_above_cancel_stop_and_keep() {
-    let dialog = keep_dialog(&["vim"]);
-    let layout = DialogLayout::new(&dialog, Lang::EnUs, window(1000.0, 600.0), METRICS, width);
-    let answers: Vec<(Answer, &str, bool)> = layout
-        .buttons
-        .iter()
-        .map(|b| (b.answer, b.label.as_str(), b.default))
-        .collect();
-    assert_eq!(
-        answers,
-        [
-            (Answer::Cancel, "Cancel", false),
-            (Answer::Stop, "Stop all", false),
-            (Answer::Keep, "Keep in background", true),
-        ]
-    );
-    // All three as wide as the widest label, a gap apart, the last at the edge.
-    let widest = width("Keep in background") + 2.0 * BUTTON_PADDING;
-    assert!(layout.buttons.iter().all(|b| b.rect.width == widest));
-    let right = layout.rect.x + layout.rect.width - PADDING;
-    assert_eq!(layout.buttons[2].rect.x + widest, right);
-    assert_eq!(
-        layout.buttons[1].rect.x + widest + GAP,
-        layout.buttons[2].rect.x
-    );
-    // The box is wide enough for the three buttons.
-    assert_eq!(layout.rect.width, 3.0 * widest + 2.0 * GAP + 2.0 * PADDING);
-
-    let check = layout.check.as_ref().expect("the box is offered");
-    assert_eq!(check.label, "Don't ask again");
-    assert!(!check.checked);
-    // Aligned with the text, below the message, above the buttons.
-    assert_eq!(check.square.x, layout.text_x);
-    assert_eq!(check.square.width, METRICS.line_height);
-    assert_eq!(
-        check.square.y,
-        layout.message_y + METRICS.line_height + 2.0 * GAP
-    );
-    assert_eq!(check.label_y, check.square.y);
-    assert_eq!(check.label_x, check.square.x + check.square.width + GAP);
-    let buttons_top = layout.buttons[0].rect.y;
-    assert_eq!(
-        check.square.y + check.square.height + 2.0 * GAP,
-        buttons_top
-    );
-    assert_eq!(
-        layout.rect.y + layout.rect.height - PADDING,
-        buttons_top + layout.buttons[0].rect.height
-    );
-    // Without the box, the dialog has no such row.
-    let plain = DialogLayout::new(
-        &confirm(Target::Window, &["vim"]),
-        Lang::EnUs,
-        window(1000.0, 600.0),
-        METRICS,
-        width,
-    );
-    assert_eq!(plain.check, None);
-    assert_eq!(
-        layout.rect.height - plain.rect.height,
-        METRICS.line_height + 2.0 * GAP
-    );
-}
-
-#[test]
-fn the_keep_dialog_box_is_hit_by_its_square_and_its_label() {
-    let mut dialog = keep_dialog(&["vim"]);
-    dialog.dont_ask = true;
-    let layout = DialogLayout::new(&dialog, Lang::EnUs, window(1000.0, 600.0), METRICS, width);
-    let check = layout.check.as_ref().unwrap();
-    assert!(check.checked);
-    let middle = check.square.y + check.square.height / 2.0;
-    assert_eq!(
-        layout.hit(check.square.x + 1.0, middle),
-        Some(DialogHit::DontAsk)
-    );
-    assert_eq!(
-        layout.hit(check.label_x + width(&check.label) - 1.0, middle),
-        Some(DialogHit::DontAsk)
-    );
-    assert_eq!(
-        layout.hit(check.label_x + width(&check.label) + 1.0, middle),
-        Some(DialogHit::Box)
-    );
-    let keep = &layout.buttons[2].rect;
-    assert_eq!(
-        layout.hit(keep.x + 1.0, keep.y + 1.0),
-        Some(DialogHit::Button(Answer::Keep))
-    );
-}
-
-#[test]
-fn the_box_is_centered_with_cancel_then_close_on_the_right() {
-    let dialog = confirm(Target::Pane(PaneId(0)), &["vim"]);
-    let layout = DialogLayout::new(&dialog, Lang::EnUs, window(1000.0, 600.0), METRICS, width);
-    assert_eq!(layout.rect.width, MIN_WIDTH);
-    assert_eq!(layout.rect.x, 340.0);
-    assert_eq!(
-        layout.rect.y,
-        ((600.0 - layout.rect.height) / 2.0_f32).round()
-    );
-    let [cancel, close] = layout.buttons.as_slice() else {
-        panic!("two buttons");
-    };
-    assert_eq!(
-        (cancel.answer, cancel.label.as_str()),
-        (Answer::Cancel, "Cancel")
-    );
-    assert_eq!(
-        (close.answer, close.label.as_str()),
-        (Answer::Stop, "Close")
-    );
-    assert!(close.default && !cancel.default);
-    assert_eq!(close.rect.x + close.rect.width, 340.0 + MIN_WIDTH - PADDING);
-    assert!(cancel.rect.x + cancel.rect.width < close.rect.x);
-    // Labels are centered: "Cancel" is the widest, "Close" sits 5 px in.
-    assert_eq!(cancel.label_x, cancel.rect.x + BUTTON_PADDING);
-    assert_eq!(close.label_x, close.rect.x + BUTTON_PADDING + 5.0);
-    assert!(
-        layout
-            .rect
-            .contains(close.rect.x, close.rect.y + close.rect.height - 1.0)
-    );
-}
-
-#[test]
-fn the_box_grows_with_its_text_up_to_the_window() {
-    let programs: Vec<String> = (0..10).map(|i| format!("program{i}")).collect();
-    let names: Vec<&str> = programs.iter().map(String::as_str).collect();
-    let dialog = confirm(Target::Window, &names);
-    let wide = DialogLayout::new(&dialog, Lang::EnUs, window(2000.0, 600.0), METRICS, width);
-    let message = width(&dialog.message(Lang::EnUs));
-    assert_eq!(wide.rect.width, message + 2.0 * PADDING);
-    assert_eq!(wide.text_width, message);
-    let narrow = DialogLayout::new(&dialog, Lang::EnUs, window(500.0, 600.0), METRICS, width);
-    assert_eq!(narrow.rect.width, 500.0 - 2.0 * MARGIN);
-    assert_eq!(narrow.rect.x, MARGIN);
-}
-
-#[test]
-fn hits_find_the_buttons_and_the_box() {
-    let dialog = confirm(Target::Pane(PaneId(0)), &["vim"]);
-    let layout = DialogLayout::new(&dialog, Lang::EnUs, window(1000.0, 600.0), METRICS, width);
-    let center = |r: Rect| (r.x + r.width / 2.0, r.y + r.height / 2.0);
-    let (x, y) = center(layout.buttons[0].rect);
-    assert_eq!(layout.hit(x, y), Some(DialogHit::Button(Answer::Cancel)));
-    let (x, y) = center(layout.buttons[1].rect);
-    assert_eq!(layout.hit(x, y), Some(DialogHit::Button(Answer::Stop)));
-    assert_eq!(
-        layout.hit(layout.text_x, layout.title_y),
-        Some(DialogHit::Box)
-    );
-    assert_eq!(layout.hit(0.0, 0.0), None);
-}
-
-#[test]
 fn the_ssh_dialog_keeps_cached_on_enter_and_cancels_on_escape() {
     let key = |named| SshModeRequest::key(&Key::Named(named));
     assert_eq!(key(NamedKey::Enter), Some(Answer::Ssh(SshMode::Cache)));
@@ -475,28 +301,73 @@ fn the_ssh_dialog_keeps_cached_on_enter_and_cancels_on_escape() {
 
 #[test]
 fn the_ssh_dialog_names_the_host_and_offers_three_modes() {
-    let request = SshModeRequest {
-        pane: PaneId(0),
-        id: 7,
-        host: "deploy@prod".to_owned(),
-        from: None,
-    };
-    let layout = DialogLayout::ssh(&request, Lang::EnUs, window(1400.0, 600.0), METRICS, width);
-    assert_eq!(layout.title, "Shell integration on deploy@prod");
-    assert!(layout.secondary_message);
-    assert!(layout.check.is_none());
-    let buttons: Vec<(Answer, &str, bool)> = layout
-        .buttons
-        .iter()
-        .map(|b| (b.answer, b.label.as_str(), b.default))
-        .collect();
+    let content = DialogContent::ssh(&ssh_from(None), Lang::EnUs);
+    assert_eq!(content.title, "Shell integration on me@db");
+    assert!(content.secondary_message);
+    assert_eq!(content.origin, None);
+    assert_eq!(content.check, None);
     assert_eq!(
-        buttons,
+        buttons(&content),
         [
-            (Answer::Ssh(SshMode::Off), "Disable", false),
-            (Answer::Ssh(SshMode::Ephemeral), "Leave no trace", false),
-            (Answer::Ssh(SshMode::Cache), "Keep cached", true),
+            (Answer::Ssh(SshMode::Off), "Disable"),
+            (Answer::Ssh(SshMode::Ephemeral), "Leave no trace"),
+            (Answer::Ssh(SshMode::Cache), "Keep cached"),
         ]
+    );
+    assert_eq!(content.default, Answer::Ssh(SshMode::Cache));
+}
+
+#[test]
+fn the_ssh_dialog_says_which_host_asks() {
+    let content = DialogContent::ssh(&ssh_from(Some("me@prod")), Lang::EnUs);
+    assert_eq!(content.origin.as_deref(), Some("Requested from me@prod"));
+}
+
+#[test]
+fn a_window_that_can_keep_its_programs_offers_the_box_and_three_buttons() {
+    let mut dialog = keep_dialog(&["vim"]);
+    dialog.dont_ask = true;
+    let content = DialogContent::confirm(&dialog, Lang::EnUs);
+    assert_eq!(
+        buttons(&content),
+        [
+            (Answer::Cancel, "Cancel"),
+            (Answer::Stop, "Stop all"),
+            (Answer::Keep, "Keep in background"),
+        ]
+    );
+    assert_eq!(content.default, Answer::Keep);
+    let check = content.check.expect("the box is offered");
+    assert_eq!((check.0.as_str(), check.1), ("Don't ask again", true));
+}
+
+#[test]
+fn the_guard_dialogs_follow_the_focus_and_preview_what_they_allow() {
+    let mut request = GuardRequest::paste("ls\n".to_owned(), vec![PaneId(1)]);
+    let content = DialogContent::guard(&request, Lang::EnUs);
+    assert_eq!(
+        buttons(&content),
+        [(Answer::Cancel, "Cancel"), (Answer::Accept, "Paste")]
+    );
+    assert_eq!(content.default, Answer::Cancel);
+    assert!(content.check.is_some());
+    assert!(matches!(content.preview, Some(PreviewText::Lines(_))));
+    request.key(&Key::Named(NamedKey::Tab));
+    assert_eq!(
+        DialogContent::guard(&request, Lang::EnUs).default,
+        Answer::Accept
+    );
+
+    let copy = GuardRequest::clipboard_write("secret".to_owned(), PaneId(1));
+    let content = DialogContent::guard(&copy, Lang::EnUs);
+    assert_eq!(buttons(&content)[1], (Answer::Accept, "Copy"));
+    assert_eq!(content.check, None);
+
+    let links = GuardRequest::open_links(vec!["ssh://host".to_owned()], PaneId(1));
+    let content = DialogContent::guard(&links, Lang::EnUs);
+    assert_eq!(
+        content.preview,
+        Some(PreviewText::Addresses(vec!["ssh://host".to_owned()]))
     );
 }
 
@@ -507,225 +378,13 @@ fn replacing_a_layout_offers_cancel_and_replace() {
     assert_eq!(key(NamedKey::Escape), Some(Answer::Cancel));
     assert_eq!(key(NamedKey::Space), None);
 
-    let metrics = UiMetrics {
-        line_height: 18.0,
-        scale: 1.0,
-    };
-    let layout = DialogLayout::replace_layout(
-        "dev",
-        Lang::EnUs,
-        Rect::from_size(1000, 600),
-        metrics,
-        |text| text.chars().count() as f32 * 8.0,
-    );
-    let buttons: Vec<_> = layout
-        .buttons
-        .iter()
-        .map(|button| (button.answer, button.default))
-        .collect();
-    assert_eq!(buttons, [(Answer::Cancel, false), (Answer::Replace, true)]);
-    assert!(layout.title.to_string().contains("dev"));
-}
-
-const MONO: UiMetrics = UiMetrics {
-    line_height: 16.0,
-    scale: 1.0,
-};
-
-fn guard_layout(request: &GuardRequest, window_width: f32, window_height: f32) -> DialogLayout {
-    DialogLayout::guard(
-        request,
-        Lang::EnUs,
-        window(window_width, window_height),
-        METRICS,
-        MONO,
-        |_, text| width(text),
-    )
-}
-
-fn pasted(text: &str) -> GuardRequest {
-    GuardRequest::paste(text.to_owned(), vec![PaneId(1)])
-}
-
-/// Whether `inner` lies inside `outer`.
-fn inside(inner: Rect, outer: Rect) -> bool {
-    inner.x >= outer.x
-        && inner.y >= outer.y
-        && inner.x + inner.width <= outer.x + outer.width
-        && inner.y + inner.height <= outer.y + outer.height
-}
-
-#[test]
-fn a_paste_dialog_frames_its_preview_between_the_message_and_the_box() {
-    let layout = guard_layout(&pasted("cd /tmp\nls\n"), 1000.0, 600.0);
-    let preview = layout.preview.as_ref().expect("a preview");
-    let lines: Vec<_> = preview
-        .lines
-        .iter()
-        .map(|(line, _)| line.as_str())
-        .collect();
-    assert_eq!(lines, ["cd /tmp", "ls"]);
-    assert_eq!(preview.more, None);
-    assert!(inside(preview.rect, layout.rect));
-    assert!(preview.rect.y >= layout.message_y + METRICS.line_height);
-    assert_eq!(preview.lines[1].1 - preview.lines[0].1, MONO.line_height);
-    assert!(preview.lines[1].1 + MONO.line_height <= preview.rect.y + preview.rect.height);
-    let check = layout.check.as_ref().expect("Don't ask again");
-    assert!(check.square.y >= preview.rect.y + preview.rect.height);
-    for button in &layout.buttons {
-        assert!(button.rect.y >= check.square.y + check.square.height);
-        assert!(inside(button.rect, layout.rect));
-    }
-}
-
-#[test]
-fn a_paste_dialog_highlights_the_focused_button() {
-    let mut request = pasted("ls\n");
-    let highlighted = |request: &GuardRequest| -> Vec<(String, Answer, bool)> {
-        guard_layout(request, 1000.0, 600.0)
-            .buttons
-            .iter()
-            .map(|b| (b.label.to_string(), b.answer, b.default))
-            .collect()
-    };
+    let content = DialogContent::replace_layout("dev", Lang::EnUs);
     assert_eq!(
-        highlighted(&request),
-        [
-            ("Cancel".to_owned(), Answer::Cancel, true),
-            ("Paste".to_owned(), Answer::Accept, false)
-        ]
+        buttons(&content),
+        [(Answer::Cancel, "Cancel"), (Answer::Replace, "Replace")]
     );
-    request.key(&Key::Named(NamedKey::Tab));
-    assert!(highlighted(&request)[1].2);
-}
-
-#[test]
-fn a_long_paste_counts_the_lines_left_out_under_the_preview() {
-    let text = "ls\n".repeat(20);
-    let layout = guard_layout(&pasted(&text), 1000.0, 600.0);
-    let preview = layout.preview.expect("a preview");
-    assert_eq!(preview.lines.len(), 8);
-    let (notice, y) = preview.more.expect("a notice");
-    assert_eq!(notice.to_string(), "+ 12 lines");
-    assert!(y >= preview.lines[7].1 + MONO.line_height);
-    assert!(y + METRICS.line_height <= preview.rect.y + preview.rect.height);
-}
-
-#[test]
-fn a_short_window_shows_fewer_lines_and_counts_the_others() {
-    let text = "ls\n".repeat(8);
-    let layout = guard_layout(&pasted(&text), 1000.0, 300.0);
-    assert!(layout.rect.y >= 0.0 && layout.rect.height <= 300.0);
-    let preview = layout.preview.expect("a preview");
-    assert!(preview.lines.len() < 8);
-    let (notice, _) = preview.more.expect("a notice");
-    assert_eq!(
-        notice.to_string(),
-        format!("+ {} lines", 8 - preview.lines.len())
-    );
-    // Too short for any line: the dialog still asks.
-    let tiny = guard_layout(&pasted(&text), 1000.0, 120.0);
-    assert!(tiny.preview.is_none());
-    assert_eq!(tiny.buttons.len(), 2);
-}
-
-#[test]
-fn a_wide_preview_widens_the_dialog_up_to_the_window() {
-    let request = pasted(&format!("{}\n", "x".repeat(60)));
-    let wide = guard_layout(&request, 1000.0, 600.0);
-    let preview = wide.preview.as_ref().expect("a preview");
-    assert!(preview.text_width >= 600.0);
-    let narrow = guard_layout(&request, 400.0, 600.0);
-    let preview = narrow.preview.as_ref().expect("a preview");
-    assert!(inside(narrow.rect, window(400.0, 600.0)));
-    assert!(inside(preview.rect, narrow.rect));
-    assert!(preview.text_width < 600.0);
-}
-
-#[test]
-fn a_clipboard_write_dialog_shows_its_text_and_no_box() {
-    let request = GuardRequest::clipboard_write("secret".to_owned(), PaneId(1));
-    let layout = guard_layout(&request, 1000.0, 600.0);
-    assert!(layout.check.is_none());
-    let preview = layout.preview.as_ref().expect("a preview");
-    assert_eq!(preview.lines.len(), 1);
-    assert!(inside(preview.rect, layout.rect));
-    let buttons: Vec<_> = layout
-        .buttons
-        .iter()
-        .map(|b| (b.label.to_string(), b.answer, b.default))
-        .collect();
-    assert_eq!(
-        buttons,
-        [
-            ("Cancel".to_owned(), Answer::Cancel, true),
-            ("Copy".to_owned(), Answer::Accept, false),
-        ]
-    );
-}
-
-fn opening(address: &str) -> GuardRequest {
-    GuardRequest::open_links(vec![address.to_owned()], PaneId(1))
-}
-
-fn preview_lines(layout: &DialogLayout) -> Vec<&str> {
-    let preview = layout.preview.as_ref().expect("a preview");
-    preview
-        .lines
-        .iter()
-        .map(|(line, _)| line.as_str())
-        .collect()
-}
-
-#[test]
-fn a_link_dialog_folds_its_address_within_the_window() {
-    let address = format!("ssh://{}/end", "h".repeat(150));
-    for window_width in [1000.0, 400.0] {
-        let layout = guard_layout(&opening(&address), window_width, 600.0);
-        assert!(layout.check.is_none());
-        assert!(inside(layout.rect, window(window_width, 600.0)));
-        let lines = preview_lines(&layout);
-        assert!(lines.len() > 1);
-        assert_eq!(lines.concat(), address);
-        let text_width = layout.preview.as_ref().map(|p| p.text_width);
-        assert!(lines.iter().all(|line| Some(width(line)) <= text_width));
-    }
-}
-
-#[test]
-fn a_short_window_cuts_the_middle_of_an_address_not_its_end() {
-    let address = format!("ssh://{}/end", "h".repeat(2000));
-    let layout = guard_layout(&opening(&address), 1000.0, 300.0);
-    assert!(layout.rect.height <= 300.0);
-    let lines = preview_lines(&layout);
-    assert!(lines.len() < 12);
-    assert!(lines[0].starts_with("ssh://"));
-    assert!(lines.last().is_some_and(|line| line.ends_with("/end")));
-    assert!(lines.contains(&"…"));
-    assert!(layout.preview.as_ref().is_some_and(|p| p.more.is_none()));
-}
-
-#[test]
-fn a_message_of_a_fractional_width_is_never_cut() {
-    // Rounding the box to the nearest pixel could leave less room than the message.
-    let request = pasted("cd /tmp\nls\n");
-    let message = request.message(Lang::EnUs);
-    let measured = 500.2;
-    let layout = DialogLayout::guard(
-        &request,
-        Lang::EnUs,
-        window(1000.0, 600.0),
-        METRICS,
-        MONO,
-        |_, text| {
-            if text == &*message {
-                measured
-            } else {
-                width(text)
-            }
-        },
-    );
-    assert!(layout.text_width >= measured);
+    assert_eq!(content.default, Answer::Replace);
+    assert!(content.title.contains("dev"));
 }
 
 /// The request of an `ssh` to `me@db` run on `from`.
@@ -739,35 +398,13 @@ fn ssh_from(from: Option<&str>) -> SshModeRequest {
 }
 
 #[test]
-fn the_ssh_dialog_says_which_host_asks_on_a_line_under_the_title() {
-    let layout = |from| {
-        let request = ssh_from(from);
-        DialogLayout::ssh(&request, Lang::EnUs, window(1400.0, 600.0), METRICS, width)
-    };
-    let local = layout(None);
-    assert_eq!(local.origin, None);
-    let remote = layout(Some("me@prod"));
-    assert_eq!(remote.origin.as_deref(), Some("Requested from me@prod"));
-    // Its own row: the rest moves down by a line and a gap.
-    let row = METRICS.line_height + GAP;
-    assert_eq!(remote.origin_y, remote.title_y + row);
-    assert_eq!(remote.message_y, remote.origin_y + row);
-    assert_eq!(remote.rect.height, local.rect.height + row);
-    let buttons = remote.buttons[0].rect;
-    assert!(remote.message_y + METRICS.line_height < buttons.y);
-    assert!(buttons.y + buttons.height <= remote.rect.y + remote.rect.height - PADDING);
-}
-
-#[test]
 fn a_long_host_keeps_its_two_ends_in_the_ssh_dialog() {
     let from = format!("me@{}.example.org", "a".repeat(600));
-    let request = ssh_from(Some(&from));
-    let layout = DialogLayout::ssh(&request, Lang::EnUs, window(1400.0, 600.0), METRICS, width);
-    let origin = layout.origin.expect("the origin is named");
+    let content = DialogContent::ssh(&ssh_from(Some(&from)), Lang::EnUs);
+    let origin = content.origin.expect("the origin is named");
     let shown = origin.strip_prefix("Requested from ").expect("the host");
     assert_eq!(shown.chars().count(), MAX_SHOWN_HOST_LEN);
     assert!(shown.starts_with("me@aaa"), "{shown}");
     assert!(shown.ends_with("a.example.org"), "{shown}");
     assert!(shown.contains(ELLIPSIS), "{shown}");
-    assert!(layout.rect.width < 1400.0 - 2.0 * MARGIN);
 }

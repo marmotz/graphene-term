@@ -563,6 +563,12 @@ help-sheet-key = { $key ->
 ## Command palette
 
 palette-placeholder = Digita un comando, una scheda o un riquadro
+# Titoli dei gruppi della tavolozza dei comandi, accanto a quelli delle azioni (action-group).
+palette-recent = Recenti
+palette-snippets = Snippet
+palette-launch = Profili e layout
+palette-modes = Modalità
+palette-bookmarks = Segnalibri
 secret-answer = La risposta alla domanda fondamentale
 secret-author = marmotz su GitHub
 secret-graphene = Graphene
@@ -692,6 +698,21 @@ tab-not-moved = Impossibile spostare la scheda.
 tab-left-detached = Impossibile aprire la scheda nell'altra finestra. È conservata in una finestra staccata.
 program-copy-refused = A un programma non è stato permesso di scrivere negli appunti.
 copied = Il testo è stato copiato negli appunti.
+copy-failed = Impossibile copiare il testo: { $error }
+image-not-copied = Impossibile copiare l’immagine: { $error }
+paste-refused = Non incollato: c’è una finestra di dialogo aperta.
+address-refused = Non aperto, { $reason ->
+    [remote-file] un file su un altro computer
+    [no-scheme] un indirizzo senza schema
+   *[scheme] un tipo di indirizzo non supportato
+}: { $address }
+address-not-opened = L’indirizzo non è stato aperto: c’è una finestra di dialogo aperta.
+path-refused = Non inserito, il percorso non è UTF-8 o contiene un carattere di controllo: { $name }
+shell-not-started = Impossibile avviare la shell: { $error }
+editor-not-started = Impossibile avviare l’editor { $name }: { $error }
+file-not-written = Impossibile scrivere { $file }: { $error }
+command-not-inserted = Comando non inserito. { $reason }
+command-not-run = Comando non eseguito. { $reason }
 
 ## Version log page of the help panel
 whats-new-title = Registro delle versioni

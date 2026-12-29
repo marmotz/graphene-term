@@ -213,21 +213,29 @@ contatore delle notifiche non viste resta visibile sopra di essa.
 ## Tavolozza dei comandi
 
 `Ctrl+Shift+P` apre la tavolozza dei comandi: tutte le azioni con la loro scorciatoia,
-«Inserisci uno snippet», poi i tuoi [snippet](snippets.md), poi le schede e i riquadri aperti, per saltare a uno
+«Inserisci uno snippet», i tuoi [snippet](snippets.md), le schede e i riquadri aperti, per saltare a uno
 di essi. Offre anche «Entra nella modalità …» per ogni
 [modalità](keybindings.md#modalità), con la prima scorciatoia che la attiva.
 
 - Digita per filtrare. La ricerca è approssimativa (`dvd` trova «Dividi a destra») e
   ignora maiuscole e minuscole, a meno che tu non digiti una lettera maiuscola.
 - `Up` / `Down` per scegliere, `Enter` per eseguire, `Escape` per chiudere.
+- La finestra dietro la tavolozza, pannello di aiuto compreso, è oscurata; un clic lì la
+  chiude.
 - Il testo digitato si corregge dove c'è l'errore: sposta il cursore, seleziona, copia e
   incolla con i [tasti di un campo di testo](keybindings.md#campi-di-testo).
 - L'azione selezionata mostra cosa fa sotto il suo nome. `F1`, o un clic su `F1` in
   fondo alla tavolozza, apre la sua sezione di questa guida nel
   [pannello di aiuto](getting-started.md#il-pannello-di-aiuto); su una scheda o un
   riquadro, questa sezione.
-- Le azioni eseguite di recente vengono per prime. Sono ricordate tra un avvio e
-  l'altro.
+- Nella tavolozza completa, finché il campo è vuoto, le voci sono raccolte in gruppi con un titolo: **Recenti**, al
+  massimo le ultime cinque azioni eseguite, poi **Schede** (con le schede e i riquadri
+  aperti), **Riquadri**, **Appunti**, **Blocchi**, **Scorrimento e ricerca**,
+  **Carattere**, **Applicazione**, **Snippet**, **Profili e layout** e **Modalità**.
+  Un'azione recente resta anche nel suo gruppo, e un gruppo vuoto non è mostrato.
+- Mentre digiti, l'elenco è piatto, con la corrispondenza migliore per prima, e le azioni
+  recenti decidono i pari merito. Sono ricordate tra un avvio e l'altro.
+- L'icona a sinistra di ogni voce indica il suo gruppo.
 - `Ctrl+Shift+S` apre la tavolozza solo con gli [snippet](snippets.md), come la voce
   «Inserisci uno snippet».
 - Aperta dalla [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni),

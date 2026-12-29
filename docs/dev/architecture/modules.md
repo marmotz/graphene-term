@@ -77,8 +77,8 @@ src/
     copy_paste.rs    clipboard and primary selection, paste fan-out to the broadcast targets,
                      paste held for the user's answer
     effects.rs       Effects: what the cursor effect paints and when its next frame is due
-    egui.rs          egui layer of the session: created for a view and dropped without any,
-                     route of the window events between egui and the window (pure), events
+    egui.rs          egui layer of the session: created with the window, released by its
+                     views, route of the window events between egui and the window (pure), events
                      handed to the shown egui views, area of the egui frame (pure)
     export/          export window (`Overlay::Export`): blocks captured at opening, preview of
                      each format, picture drawn when first selected, copy and save (mod.rs); drawing in
@@ -91,8 +91,7 @@ src/
     assistant_panel.rs  assistant panel: opened and closed, keyboard focus, locality asked off
                      the UI thread, requests sent and their events, configuration applied
     help_panel.rs    help panel: placed right of the window below the banner, opened and
-                     closed, egui layer created and dropped with it, keyboard focus and keys
-                     (pure), links clicked, width and shade saved to help.json
+                     closed, keyboard focus and keys (pure), links clicked, width and shade saved to help.json
     hotkey.rs        global hotkey of the quick terminal process, its hidden start and autostart
                      entry
     hover.rs         what the pointer is on (`Hover`): pointer shape, hovered links and tooltips
@@ -112,18 +111,20 @@ src/
     quick.rs         window of the quick terminal: placement, shown and hidden on the commands of
                      its socket
     redraw.rs        drawing the window, its steps in redraw/: boxes collected, panes captured,
-                     interface built, egui panels run, frame sent to the GPU
+                     interface built, egui panels run, frame sent to the GPU; overlay_view.rs is
+                     the egui view of an overlay
     refresh.rs       configuration, font size, animations, cursor blink and title kept up to date
     restart.rs       restart on a newer version installed or on demand (palette action): what the
                      next process reopens, its arguments, same-server check of `follow_server`
-    settings_tab.rs  settings tab: shown and left, egui layer created and dropped with it,
+    settings_tab.rs  settings tab: shown and left,
                      quit shortcuts while it has the keyboard
     terminal_events.rs  events sent by the terminals
     ssh.rs           answers the mode asked by the ssh wrapper: from `[ssh]`, or through
                      the mode dialog, its requests waiting their turn
     tips.rs          contextual tips of the session: triggers, bubble shown, laid out, clicked,
                      tips seen written to help.json
-    toast.rs         toast of a paste with characters removed: shown 5 seconds, closed by a click
+    toast.rs         stack of toasts: levels, 3 at most, information closed after 5 seconds, errors
+                     kept until clicked
     tmux.rs          tmux control mode: events of the gateways, tabs of the tmux windows, card of the
                      control panes and its clicks
     tmux_actions.rs  what the user does to the tabs and panes of tmux, as commands for tmux
@@ -186,7 +187,7 @@ src/
       unknown.rs       removal of one unknown key from any configuration, theme or profile file
   easter_eggs/
     mod.rs           hidden features
-    art.rs           ASCII drawing of graphene and its box (pure)
+    art.rs           ASCII drawing of graphene (pure)
     honeycomb.rs     honeycomb shown over the active pane by the Konami code
     konami.rs        detection of the Konami code
     secrets.rs       secret entries of the command palette
@@ -345,43 +346,66 @@ src/
     rect.wgsl        shader for rectangles
     rects.rs         instanced solid rectangle pipeline
     scene.rs         Frame -> rects + glyph instances (pure, no GPU)
-    ui_text.rs       interface text: truncation with an ellipsis, shaped line cache, glyph instances
+    ui_text.rs       interface text cut to its width with an ellipsis
     x11_presenter.rs  X11 ARGB presentation when the GPU backend offers only opaque surfaces
     egui_layer/
       mod.rs           EguiLayer: the egui context, winit state and wgpu renderer of a window,
-                       one frame laid out in a given area, painted over the window's frame,
+                       one frame holding the chrome and the shown views, painted in the
+                       window's frame,
                        repaint deadline, pointer shape, links clicked taken from egui-winit
+      art_box.rs       egui drawing of the ASCII drawing of graphene
+      canvas.rs        shapes shared by the parts egui only paints, from layouts in pixels
+      command_palette.rs  egui drawing of the command palette: field, rows, foot, clicks and
+                          wheel
+      context_menu.rs  egui painting of the context menu and its submenus
+      dialog_box.rs    egui drawing of a dialog: texts, preview, box to check, buttons
       fonts.rs         the palette's sans-serif font and sizes for egui, embedded icon font
                        (and on macOS the JetBrains Mono of the shortcut symbols)
+      modal.rs         modal box shared by the egui views: dimmed window, frame, placement,
+                       click beside it
+      pane_bar.rs      egui painting of the pane title bars from their layouts
+      precompile.rs    egui's wgpu renderer built on a thread while the window starts
+      search_bar.rs    egui painting of the search bars from their layouts
       search_box.rs    search field shared by the help panel and the settings tab
+      snippet_box.rs   egui drawing of the box filling a snippet: texts, command in the
+                       terminal colors, clicks on its values; snippet_box/grid.rs puts the
+                       command on a grid of columns (wrapping, scrolling, values as tags,
+                       hit-testing, pure)
+      banner.rs        egui painting of the banners and of the help of the hint mode
+      bubbles.rs       egui painting of the tip, the toasts, the key hints and the tooltip
+      system_fonts.rs  fonts of the system for the characters egui's fonts lack, picked by
+                       cosmic-text (an egui `FontProvider`)
+      tab_bar.rs       egui painting of the tab bar from its layout
       text.rs          UiText wrappers of egui's text widgets (`Texts`, `Style`), highlighted parts
+      tmux_card.rs     egui painting of the tmux control cards from their layouts
+      text_field.rs    egui drawing of a `LineEdit` edited by the window: caret, selection,
+                       composition of the input method
       visuals.rs       egui Visuals from the active theme's colors (pure)
     chrome/
       mod.rs           declarations only
       badge.rs         counter badge of the unseen notifications (pure)
-      command_palette.rs  palette entries and their descriptions, fuzzy matching, keys, layout
-                          with the foot, recent actions file (pure)
-      context_menu.rs  pane and tab context menus: entries, submenus, keys, layout (pure)
-      dialog.rs        close confirmation (targeted panes, messages), ssh mode dialog and the
-                       box of every dialog: preview, buttons, hit-testing, keys (pure)
+      command_palette.rs  palette entries and their descriptions, fuzzy matching, keys,
+                          recent actions file (pure)
+      context_menu.rs  pane and tab context menus: entries, submenus, keys, layout in
+                       points (pure)
+      dialog.rs        close confirmation (targeted panes, messages), ssh mode dialog and
+                       what every dialog says, keys (pure)
       dialog/guard.rs  an action held until the user allows it: texts, preview, focus of
                        the buttons, keys (pure)
       pane_bar.rs      pane title bar: bar / content split, title and close button layout,
                        hit-testing, press routing (pure)
       key_hints.rs     layout of the mode badge and of the list of the next keys (pure)
-      name_box.rs      box asking a name (tab, bookmark, layout): keys, layout centered like
-                       the palette (pure)
-      scene.rs         interface layer: pane title bars, tab bar, dividers, active pane border,
-                       dialog or palette overlay (pure)
+      name_box.rs      box asking a name (tab, bookmark, layout): field, heading, keys
+                       (pure)
+      scene.rs         interface layer: dividers, active pane border, drop highlight,
+                       colors of the pane bars (pure)
       search_bar.rs    pane search bar: layout at the top right of the content, narrow layouts
                        dropping the selectors then the toggles, hit-testing (pure)
-      snippet_popup.rs snippet popup: the command filled in place on a grid of columns (wrapping,
-                       scrolling, values as tags), active parameter, keys, layout centered like
-                       the palette, hit-testing (pure)
       tab_bar.rs       tab bar layout, hit-testing, dragged tab slots (pure)
       tip.rs           bubble of a contextual tip: card in the bottom right corner of the panes,
                        label, title, wrapped text, rows of key caps, link, hit-testing (pure)
-      toast.rs         toast: short notice in the bottom right corner of the panes (pure)
+      toast.rs         toasts: cards of short notices stacked in the bottom right corner of the
+                       panes, by level (pure)
       tmux_card.rs     card of a tmux control pane: session, host, windows, buttons, details left out
                        of a small pane, hit-testing (pure)
       tooltip.rs       link tooltip layout: box near the mouse, inside the window, URI truncated
@@ -463,8 +487,15 @@ src/
       modes.rs         modes list under it: the keys of each mode, new, renamed, deleted and
                        restored modes
       marks.rs         what a search highlights in the page: marked texts, place of the first one
-      assistant.rs     assistant section: the providers, the form of one, its key and its test
+      assistant.rs     assistant section: the providers and the frame of the form of one
+      assistant/
+        identity.rs         name, type, command or address, and the preview
+        key.rs              key and its variable, authentication, headers
+        models.rs           model used, models offered, and the list asked from the server
+        connection_test.rs  save, test and delete, and where the test stands
       ssh.rs           SSH section: the [ssh.hosts] exceptions, under the mode field
+      naming.rs        naming row and remembered text field shared by the profiles and layouts
+                       sections
       profiles.rs      profiles section: list of profiles, their fields, the ordered rules
       layouts.rs       layouts section: default layout, list, tabs, scaled preview and pane fields
       snippets.rs      snippets section: switch, selector of the root, search, tree of categories

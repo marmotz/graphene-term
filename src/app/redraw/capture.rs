@@ -13,7 +13,7 @@ use crate::config::BlocksConfig;
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::input::ime::Preedit;
 use crate::platform::clock::{self, LocalDate};
-use crate::renderer::frame::{self, Frame, FrameBanner, INACTIVE_PANE_DIM};
+use crate::renderer::frame::{self, Frame, INACTIVE_PANE_DIM};
 use crate::renderer::{UiFont, graphics};
 use crate::search::pane_search::SearchState;
 use crate::terminal::EventProxy;
@@ -42,7 +42,6 @@ pub(in crate::app) struct FrameKey {
     cursor_visible: bool,
     dimmed: bool,
     lang: Lang,
-    banners: Vec<FrameBanner>,
     link: Option<(RowSource, RangeInclusive<Point>)>,
     /// Block under the pointer, whose card offers to mark it.
     hovered: Option<BlockId>,
@@ -109,12 +108,10 @@ struct CaptureContext {
 }
 
 impl Session {
-    /// Captures the frames of the panes of `layout`, the `banners` going on the active
-    /// one. Returns the composition of the input method, with the pane it is typed in.
+    /// Captures the frames of the panes of `layout`. Returns the composition of the input method, with the pane it is typed in.
     pub(super) fn capture_panes(
         &mut self,
         layout: &Layout,
-        mut banners: Vec<FrameBanner>,
         now: Instant,
     ) -> Option<(PaneId, Preedit)> {
         let active = self.workspace.active_pane_id();
@@ -142,15 +139,10 @@ impl Session {
                 continue;
             };
             let frozen = pane.hints.is_some();
-            let banners = if Some(id) == active {
-                std::mem::take(&mut banners)
-            } else {
-                Vec::new()
-            };
             if frozen {
-                self.capture_frozen_pane(id, banners);
+                self.capture_frozen_pane(id);
             } else {
-                self.capture_live_pane(id, banners, &context);
+                self.capture_live_pane(id, &context);
             }
         }
         context.composing
@@ -178,7 +170,7 @@ impl Session {
 
     /// The frame of a pane in hint mode. The screen is frozen: the terminal is left
     /// alone.
-    fn capture_frozen_pane(&mut self, id: PaneId, banners: Vec<FrameBanner>) {
+    fn capture_frozen_pane(&mut self, id: PaneId) {
         let Some(pane) = self.workspace.pane(id) else {
             return;
         };
@@ -198,7 +190,6 @@ impl Session {
             cursor_visible: false,
             dimmed: false,
             lang,
-            banners: banners.clone(),
             link: None,
             hovered: None,
             bar_button: None,
@@ -218,18 +209,12 @@ impl Session {
             let mut frame = mode.base.clone();
             frame.with_hints(&mode.rows, &mode.view(), &palette.ui);
             frame.lang = lang;
-            frame.banners = banners;
             frame
         });
     }
 
     /// The frame of a pane showing its terminal, and the analysis of its blocks queued.
-    fn capture_live_pane(
-        &mut self,
-        id: PaneId,
-        banners: Vec<FrameBanner>,
-        context: &CaptureContext,
-    ) {
+    fn capture_live_pane(&mut self, id: PaneId, context: &CaptureContext) {
         let &CaptureContext { now, .. } = context;
         let Some(pane) = self.workspace.pane(id) else {
             return;
@@ -281,7 +266,6 @@ impl Session {
                 || self.effects.fades(self.focused),
             dimmed: context.several && !is_active,
             lang: self.lang,
-            banners,
             link: context
                 .link
                 .as_ref()
@@ -389,6 +373,5 @@ fn live_frame(
     if key.dimmed {
         frame = frame.dimmed(INACTIVE_PANE_DIM);
     }
-    frame.banners.clone_from(&key.banners);
     frame
 }

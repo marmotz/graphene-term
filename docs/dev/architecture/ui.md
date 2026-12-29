@@ -11,11 +11,16 @@ Part of the [architecture](../architecture.md).
   adds `QuitQuickTerminal`). A right press on a tab
   opens the tab menu (`tab_menu`), whose close and rename entries keep the clicked index.
 - The menu is the session overlay (`Overlay::Menu`): it takes the keys and presses
-  while open (a press outside closes it), the wheel scrolls an open submenu, and entries
+  while open (a press outside closes it), the wheel does nothing, and entries
   the context disables (`MenuContext`: last pane, only tab...) cannot be chosen. A
   chosen entry closes the menu, then runs (`Session::menu_outcome`): an action goes
   through `Session::run_action` like a shortcut, a block entry copies or folds that
   block, a theme entry writes `theme.name` to `config.toml`.
+- `egui_layer::context_menu` draws it, without dimming the window: it only paints, on a
+  layer over everything egui draws. The window keeps the keys and the pointer, which
+  hits the `MenuLayout` (`ContextMenu::hit_at`) the view computes in points with egui's
+  text widths and keeps in the model, so a press never depends on egui knowing where
+  the pointer is in a layer just created.
 
 ## Command palette
 
@@ -39,29 +44,48 @@ Part of the [architecture](../architecture.md).
   order of first appearance), each starting with the default, the first one active and
   selected. `Tab` / `Shift+Tab` stop at the ends, `Enter` gives `FillOutcome::Insert(filled)`
   (`template::fill` of the values) unless a required value is empty, which becomes active,
-  `Escape` or a press outside the box `Cancel`; a click on a value focuses it and places the caret
-  (`PopupHit`; every one line field turns a click into an offset with
+  `Escape` or a click beside the box `Cancel`; a click on a value focuses it and places the caret
+  (`grid::Placed::hit`; every one line field turns a click into an offset with
   `line_edit::offset_at`). Copy, cut, paste and select all go through `line_edit::classify`, as in the
   palette, and the popup highlights the selected cells only. `Session::snippet_popup_outcome` closes the overlay and pastes with
   `Session::insert_untyped`, as for a snippet without parameter. Nothing is written in the
-  terminal before. `SnippetPopupLayout` is laid out like the palette (`TOP`, `PADDING`)
-  but `WIDTH` wide: title and description, the command on a grid of fixed-width columns
-  (`SnippetFill::pieces` put cell by cell, wide characters on two columns, wrapped at the
-  last column, at most `MAX_ROWS` lines scrolled to keep the caret shown) with a tag per
-  value and line, then the active parameter, its position and help, and the keys.
-  `chrome::scene` draws the command with the colors of the terminal (`PopupColors`) and
-  the values with the interface colors (`palette_match` on `palette_selection_background`,
-  the active one framed, the placeholder of an empty required value in
-  `tab_inactive_text`). The input method types in the active value (`ImeTarget::Form`,
-  `SnippetPopupLayout::ime_area`), its composition spliced at the caret.
+  terminal before. The box is a modal of egui (`egui_layer::snippet_box`), near the top
+  like the palette but `WIDTH` wide: title and description, the command on a grid of
+  fixed-width columns (`snippet_box::grid::CommandGrid`: `SnippetFill::pieces` put cell by
+  cell, wide characters on two columns, wrapped at the last column, at most `MAX_ROWS`
+  lines scrolled to keep the caret shown) with a tag per value and line, then the active
+  parameter, its position and help, and the keys. The command is written in the face of
+  the terminal grid (`fonts::GRID`) with the colors of the terminal (`PopupColors`), the
+  values with the interface colors (`palette_match` on `palette_selection_background`, the
+  active one framed, the placeholder of an empty required value in `tab_inactive_text`).
+  Only characters one column wide are drawn in runs: each of the others starts at its own
+  cell, whatever the advance of the fallback font. The window keeps the keyboard and the
+  input method, which types in the active value (`ImeTarget::Form`, the area given by the
+  view as `Session::overlay_ime_area`), its composition spliced at the caret.
+- The characters the fonts of egui lack (CJK above all) are drawn with a font of the
+  system: `egui_layer::system_fonts::SystemFonts`, an egui `FontProvider`, shapes them
+  with cosmic-text the first time they are met, for every egui view.
 - The query is matched with `nucleo-matcher` (fuzzy, smart case, Unicode
   normalization); the matches are sorted by score, then by rank in the recent actions,
   then in the default order, so an empty query lists the recent actions first. The
   matched characters are highlighted in the accent color.
-- While it is open, keys and mouse presses go to it only: typed text edits the query,
-  `Backspace`, `Up` / `Down` (wrapping), `Enter` runs the selected entry, `Escape` or a
-  press outside the box closes it; a click on a row runs it, the wheel scrolls the rows.
-  At most 12 rows are shown.
+- Each `Entry` has a `PaletteGroup`. The full palette is `CommandPalette::grouped`: with
+  an empty query its matches are the recent group (`RECENT_SHOWN` actions at most, repeated
+  in their own group) then every entry sorted by group, each `Match` carrying its
+  `section`. The titles are not matches, so the selection, the scroll and `VISIBLE_ROWS`
+  count entries only; the view draws a title where the section changes and above the first
+  shown row. The derived lists and typed queries are flat (`section` is `None`). The icon
+  of a row is that of its section, else of its group (`group_icon`, glyphs of
+  `fonts::ICONS`).
+- It is drawn by egui, in the common modal box (`app::redraw::overlay_view`): the window,
+  the help panel included, is dimmed behind it. `renderer::egui_layer::command_palette`
+  draws the model (search field, rows, foot) and only reports the clicks and the wheel.
+  `Session::open_palette_box` opens it, for the palette and the lists sharing it
+  (snippets, bookmarks, windows, what to open at launch).
+- While it is open, keys go to it only: typed text edits the query, `Backspace`, `Up` /
+  `Down` (wrapping), `Enter` runs the selected entry and `Escape` closes it. egui takes
+  the mouse: a click beside the box closes it, a click on a row runs it, the wheel
+  anywhere in the window scrolls the rows. At most 12 rows are shown.
 - An action entry carries its description (`action-description`, selector on the action
   id with `-` for `_`) and its help (`HelpTopic::Action`). Only the selected row shows
   the description, on a line in the smaller `UiFont::Chrome` under its label: that row
@@ -81,7 +105,28 @@ Part of the [architecture](../architecture.md).
   per line, at most 50; the file is read each time the palette opens, and a missing or
   unreadable file means no recent actions. Tab and pane entries are not stored.
 
-## Settings tab
+## Pane title bars, search bar and tmux cards
+
+- `PaneBarLayout`, `SearchBarLayout` and `TmuxCardLayout` (`renderer/chrome`, pure) stay
+  the models: the window hits them with the pointer, and the height of a pane bar, which
+  sizes the PTY, needs no egui.
+- `egui_layer::pane_bar`, `search_bar` and `tmux_card` only paint them, like the tab bar
+  (`egui_layer::canvas` holds the shared shapes): no egui widget, so no frame is asked
+  for at rest.
+- The field of the search bar is drawn by `text_field::field_shapes`, shared with the
+  modal boxes. A click in it is placed with the widths egui gives its text
+  (`Session::search_caret_at_mouse`), and the candidate window of the input method goes
+  where the frame says (`Session::field_ime_area`).
+
+## Tab bar
+
+- `chrome::tab_bar::TabBarLayout` (pure, computed without egui, so its height still sizes
+  the PTYs) stays the model of the bar: hit tests, dragged tab slots, the drop targets of
+  a dragged pane (`workspace::drop`) and the bar published to the other windows.
+- `egui_layer::tab_bar` paints it, in every frame and without animation: it only gives
+  shapes, the window keeps the pointer, and the hover and the drag come with the layout
+  (`Session::frame_tab_bar`). Its pixels are turned into points with the window's scale,
+  so egui's zoom shortcuts are turned off.
 
 - The tab bar is always shown, even for a single tab: its first slot, a sliders icon
   (`TabBarLayout::settings`, `TabBarHit::Settings`), is the settings tab. It is never
@@ -112,22 +157,48 @@ Part of the [architecture](../architecture.md).
   when shown again. Closing the last terminal tab closes the window as before.
 - Drawn in the terminal window's frame: `Session::shown_layout` has no pane while it is
   shown, and `Renderer::render_with` paints the egui frame (`EguiLayer::prepare`, which
-  runs `SettingsTab::show` in the content area, then `EguiLayer::paint`) after the
-  interface and the banner, before the overlay, in a
-  pass of its own, on the GPU surface as on the X11 offscreen target. egui lays it out
+  draws the tab bar and runs `SettingsTab::show` in the content area) in two parts, each
+  in a pass of its own, on the GPU surface as on the X11 offscreen target: the tab bar
+  after the panes and under the rest of the interface (`EguiLayer::paint_chrome`), the
+  views after the interface and the bubbles (`EguiLayer::paint_bubbles`, `EguiLayer::paint`).
+  egui lays it out
   in the content area (`RawInput::screen_rect`); `egui_wgpu::Renderer` draws in the
   renderer's format and picks its shader for an sRGB one. It is drawn on demand: when
   egui says an event needs a repaint, or after the delay egui asks for
   (`repaint_delay`, folded into `about_to_wait`'s deadline).
 - One egui layer per window (`renderer::egui_layer::EguiLayer`, `Session.egui`): created
-  when the tab is shown, dropped when it is left unless the help panel is open, so no GPU
-  resources are held for egui otherwise. The tab keeps its model and view and draws in the `Ui` the layer gives it.
-- Events (`Session::egui_window_event`, `egui::egui_route`): the keyboard goes to egui
+  with the window, for the chrome (tab bar, pane title bars, search bars, tmux cards),
+  and dropped when it exits (its clipboard uses the
+  display connection). Its fonts come from the database the glyphs scanned
+  (`Renderer::font_system`), installed again when the font configuration changes. The tab
+  keeps its model and view and draws in the `Ui` the layer gives it.
+- A view is shown while the settings tab, the help panel, the assistant panel or an
+  overlay is open (`Session::egui_view_shown`). Without one, egui asks for no frame of
+  its own, leaves the pointer shape and the input method to the window, and the window's
+  events only keep its pointer, modifiers and focus up to date (`EguiLayer::observe`), so
+  a view just opened reacts to the first press. When the last view closes,
+  `Session::release_egui_views` drops the focus of its widgets and gives the input method
+  back to the window.
+- Events while a view is shown (`Session::egui_window_event`, `egui::egui_route`): the keyboard goes to egui
   when it has it (the settings tab is shown, or one of its widgets has the focus), to the
-  window while an overlay is open; presses and the wheel over an area egui draws (the
+  window while an overlay is open (a modal box of egui takes every press and wheel turn,
+  see below); presses and the wheel over an area egui draws (the
   content area while the tab is shown) go to egui, the others (tab bar, banner, an
   overlay) to the window; moves, releases, focus, size and modifiers go to both.
   `egui_winit::State` applies the platform output (cursor, clipboard, IME).
+- Modal boxes: every overlay is drawn by egui, over the whole window; all but the context
+  menu are modal (`Overlay::is_modal`: the command palette, the name box, the snippet box, the dialogs, the
+  ASCII drawing and the export window). Each is shown by `app::redraw::overlay_view`, called by `show_widgets`, in the box of
+  `renderer::egui_layer::modal` (dimmed window, frame, centered or near the top, clicks
+  beside it reported), laid out over the whole window. The palette and the name box leave the keyboard
+  and the input method to the window: their field is drawn by
+  `renderer::egui_layer::text_field` from the `LineEdit` of the model, it is never an egui
+  widget with the focus, and `EguiLayer::leave_ime_to_window` keeps egui-winit from
+  turning the input method off. The frame gives back what the mouse asked and where the
+  candidate window goes. The export window keeps the keyboard in egui.
+  The dialogs (`egui_layer::dialog_box`) are drawn from a
+  `DialogContent` (`chrome::dialog`, pure), sized to their texts; a click beside one does
+  nothing, while any press closes the ASCII drawing (`egui_layer::art_box`).
 - Why not a second window: under Cinnamon X11 a settings window stayed under the quick
   terminal, a dock window: the window manager raises docks when the pointer enters
   them, and forgets `WM_TRANSIENT_FOR` when the quick terminal is unmapped at each hide.
@@ -403,7 +474,7 @@ Part of the [architecture](../architecture.md).
   the welcome page or a hidden window is in the way; it reads `tips_seen` from
   `help.json` then (another process may have shown it) and writes it back merged. The
   bubble (`TipLayout`) is laid out at each redraw in `geometry().area`, so it follows the
-  help panel, and drawn in the overlay layer (`chrome::scene::tip`) unless an overlay or
+  help panel, and painted by egui (`egui_layer::bubbles`) unless an overlay or
   the settings tab is shown; the last one drawn (`Session.tip_drawn`) answers the mouse:
   hover state, a press on × or **Learn more** (`Session::tip_press`), the card taking
   every other press.

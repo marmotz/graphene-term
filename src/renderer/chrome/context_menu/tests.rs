@@ -681,7 +681,7 @@ fn more_opens_the_next_themes_beside_it() {
 
     // Pointing at "More..." (the 10th row) opens the next page beside it.
     let more = rows_rect(&first.rows, 9);
-    menu.hover_at(&layout, more.x + 1.0, more.y + 1.0);
+    menu.hover(layout.hit(more.x + 1.0, more.y + 1.0));
     assert_eq!(menu.depth(), 2);
     assert_eq!(menu.previewed_theme(), None);
     let layout = MenuLayout::new(&menu, window, METRICS, width);
@@ -1076,4 +1076,25 @@ fn the_tab_menu_moves_the_clicked_tab_to_the_offered_windows() {
         windows: Vec::new(),
     };
     assert_eq!(move_entries(&new_only), Some(vec![to(None)]));
+}
+
+#[test]
+fn the_pointer_hits_the_menu_as_laid_out_last() {
+    let mut menu = ContextMenu::new((10.0, 10.0), two_items()).with_line_height(20.0);
+    assert_eq!(menu.hit_at(0.0, 0.0), MenuHit::Box);
+    menu.hover_at(12.0, 20.0);
+    assert_eq!(menu.hovered, None);
+    let layout = menu.lay_out(Rect::from_size(400, 300), width).clone();
+    let row = layout.rows[1].rect;
+    assert!((row.height - 28.0).abs() < f32::EPSILON);
+    menu.hover_at(row.x + 1.0, row.y + 1.0);
+    assert_eq!(menu.hovered, Some(1));
+    assert_eq!(menu.hit_at(399.0, 299.0), MenuHit::Outside);
+}
+
+fn two_items() -> Vec<Item> {
+    vec![
+        accelerated("Copy", None, true, Action::Copy),
+        accelerated("Paste", None, true, Action::Paste),
+    ]
 }

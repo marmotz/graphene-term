@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use super::*;
 use crate::i18n::Direction;
 use crate::input::keybindings::ModeTables;
-use crate::terminal::layout::CellSize;
+use crate::terminal::layout::{CellSize, Rect};
 use crate::timeline::BlockId;
 use crate::timeline::testing::{Session, start};
 use crate::workspace::DIVIDER_THICKNESS;
@@ -13,6 +13,7 @@ use crate::workspace::DIVIDER_THICKNESS;
 fn entry(label: &str, action: Action) -> Entry {
     Entry {
         command: Command::Action(action),
+        group: PaletteGroup::Actions(action.group()),
         label: UiText::user(label),
         shortcut: None,
         keywords: String::new(),
@@ -459,17 +460,6 @@ fn the_snippets_palette_lists_only_them_with_its_own_hint() {
         palette.placeholder(),
         &Msg::Action(ActionMsg::SnippetsPlaceholder)
     );
-    let layout = PaletteLayout::new(
-        &palette,
-        None,
-        Lang::EnUs,
-        Rect::from_size(1000, 800),
-        METRICS,
-        HINT_LINE,
-        measure,
-    );
-    assert!(layout.placeholder);
-    assert_eq!(layout.input_text, "Type a snippet");
     let all = CommandPalette::new(Lang::EnUs, Vec::new(), Vec::new());
     assert_eq!(
         all.placeholder(),
@@ -520,6 +510,12 @@ fn entries_list_actions_then_tabs_and_their_panes() {
             .iter()
             .all(|e| e.description.is_none() && e.topic.is_none()),
         "tabs and panes have neither"
+    );
+    assert!(
+        entries[actions..]
+            .iter()
+            .all(|e| e.group == PaletteGroup::Actions(ActionGroup::Tabs)),
+        "listed with the tab actions"
     );
     let rest: Vec<(&str, Command, Option<&str>)> = entries[actions..]
         .iter()
@@ -1212,19 +1208,7 @@ fn unreadable_recent_file_is_an_empty_list() {
     assert!(load_recent(&file).is_empty());
 }
 
-const METRICS: UiMetrics = UiMetrics {
-    line_height: 20.0,
-    scale: 1.0,
-};
-
 /// Line height of the smaller font of the description and the foot.
-const HINT_LINE: f32 = 16.0;
-
-/// Each char 10 pixels wide in the palette font, 8 in the smaller one.
-fn measure(font: UiFont, text: &str) -> f32 {
-    let width = if font == UiFont::Palette { 10.0 } else { 8.0 };
-    text.chars().count() as f32 * width
-}
 
 #[test]
 fn inserted_text_filters_like_typed_text() {
@@ -1241,289 +1225,6 @@ fn inserted_text_filters_like_typed_text() {
     assert_eq!(labels(&palette), ["Copy"]);
     palette.insert("\n");
     assert_eq!(palette.query(), "cop", "control characters are left out");
-}
-
-#[test]
-fn composition_is_shown_after_the_query_without_filtering() {
-    let mut palette = CommandPalette::new(
-        Lang::EnUs,
-        vec![
-            entry("New tab", Action::NewTab),
-            entry("Copy", Action::Copy),
-        ],
-        Vec::new(),
-    );
-    palette.insert("c");
-    let layout = |composition| {
-        PaletteLayout::new(
-            &palette,
-            composition,
-            Lang::EnUs,
-            Rect::from_size(1000, 1000),
-            METRICS,
-            HINT_LINE,
-            measure,
-        )
-    };
-    let plain = layout(None);
-    assert_eq!(plain.composition, None);
-    assert_eq!(plain.ime_area(), plain.caret);
-
-    let composing = layout(Some("ひら"));
-    assert_eq!(composing.input_text, "cひら");
-    assert!(!composing.placeholder);
-    assert_eq!(
-        composing.caret.x,
-        composing.text_x + 30.0,
-        "after the composition"
-    );
-    let line = composing.composition.expect("composition line");
-    assert_eq!(line.x, composing.text_x + 10.0, "starts after the query");
-    assert_eq!(line.width, 20.0);
-    assert_eq!(
-        line.y + line.height,
-        composing.input_text_y + METRICS.line_height
-    );
-    assert_eq!(
-        composing.ime_area(),
-        Rect {
-            x: line.x,
-            ..composing.caret
-        },
-        "the candidate window stays at the composition start"
-    );
-    assert_eq!(
-        composing.rows, plain.rows,
-        "the composition does not filter"
-    );
-    assert_eq!(palette.query(), "c");
-
-    let empty = CommandPalette::new(Lang::EnUs, Vec::new(), Vec::new());
-    let only = PaletteLayout::new(
-        &empty,
-        Some("か"),
-        Lang::EnUs,
-        Rect::from_size(1000, 1000),
-        METRICS,
-        HINT_LINE,
-        measure,
-    );
-    assert!(!only.placeholder, "no hint under a composition");
-    assert_eq!(only.input_text, "か");
-    assert_eq!(only.composition.expect("line").x, only.text_x);
-    let hint = PaletteLayout::new(
-        &empty,
-        Some(""),
-        Lang::EnUs,
-        Rect::from_size(1000, 1000),
-        METRICS,
-        HINT_LINE,
-        measure,
-    );
-    assert!(hint.placeholder, "an empty composition is none");
-    assert_eq!(hint.composition, None);
-}
-
-#[test]
-fn composition_past_the_field_is_cut_at_its_width() {
-    let mut palette = CommandPalette::new(Lang::EnUs, Vec::new(), Vec::new());
-    palette.insert(&"x".repeat(200));
-    let layout = PaletteLayout::new(
-        &palette,
-        Some("あ"),
-        Lang::EnUs,
-        Rect::from_size(1000, 1000),
-        METRICS,
-        HINT_LINE,
-        measure,
-    );
-    let end = layout.text_x + layout.text_width;
-    assert!(layout.caret.x <= end.round());
-    assert!(layout.caret.x > end - 10.0, "scrolled to the caret");
-    assert!(layout.input_text.ends_with('あ'));
-    assert!(layout.input_text.chars().count() < 201);
-    let line = layout.composition.expect("line");
-    assert!(line.x + line.width <= end.round());
-}
-
-#[test]
-fn layout_is_capped_in_width_and_placed_at_the_top() {
-    let palette = CommandPalette::new(Lang::EnUs, vec![entry("Copy", Action::Copy)], Vec::new());
-    let wide = PaletteLayout::new(
-        &palette,
-        None,
-        Lang::EnUs,
-        Rect::from_size(2000, 1000),
-        METRICS,
-        HINT_LINE,
-        measure,
-    );
-    assert_eq!(wide.rect.width, MAX_WIDTH);
-    assert_eq!(wide.rect.x, 700.0);
-    assert_eq!(wide.rect.y, 150.0);
-    assert!(wide.placeholder);
-    assert_eq!(wide.caret.x, wide.text_x);
-    let narrow = PaletteLayout::new(
-        &palette,
-        None,
-        Lang::EnUs,
-        Rect::from_size(300, 1000),
-        METRICS,
-        HINT_LINE,
-        measure,
-    );
-    assert_eq!(narrow.rect.width, 300.0 - 2.0 * MARGIN);
-    assert_eq!(narrow.rect.x, MARGIN);
-}
-
-#[test]
-fn layout_shows_at_most_the_visible_rows_from_the_scroll() {
-    let entries: Vec<Entry> = Action::ALL
-        .into_iter()
-        .map(|action| entry(&action.id(), action))
-        .collect();
-    let mut palette = CommandPalette::new(Lang::EnUs, entries, Vec::new());
-    palette.scroll_by(2);
-    let layout = PaletteLayout::new(
-        &palette,
-        None,
-        Lang::EnUs,
-        Rect::from_size(1000, 1000),
-        METRICS,
-        HINT_LINE,
-        measure,
-    );
-    assert_eq!(layout.rows.len(), VISIBLE_ROWS);
-    assert_eq!(layout.rows[0].index, 2);
-    assert!(layout.rows[0].selected, "the selection follows the scroll");
-    assert!(layout.rows.windows(2).all(|w| w[0].rect.y < w[1].rect.y));
-    let last = layout.rows.last().unwrap().rect;
-    assert!(last.y + last.height <= layout.rect.y + layout.rect.height);
-
-    let row = layout.rows[3].rect;
-    assert_eq!(
-        layout.hit(row.x + 1.0, row.y + 1.0),
-        Some(PaletteHit::Row(5))
-    );
-    assert_eq!(
-        layout.hit(layout.input.x + 1.0, layout.input.y + 1.0),
-        Some(PaletteHit::Field)
-    );
-    assert_eq!(layout.hit(0.0, 0.0), None);
-}
-
-#[test]
-fn layout_splits_labels_into_highlighted_runs_and_places_shortcuts() {
-    let mut palette = CommandPalette::new(
-        Lang::EnUs,
-        vec![Entry {
-            shortcut: Some("Ctrl+Shift+E".to_owned()),
-            ..entry("Split right", Action::SplitRight)
-        }],
-        Vec::new(),
-    );
-    typed(&mut palette, "sr");
-    let layout = PaletteLayout::new(
-        &palette,
-        None,
-        Lang::EnUs,
-        Rect::from_size(1000, 1000),
-        METRICS,
-        HINT_LINE,
-        measure,
-    );
-    assert!(!layout.placeholder);
-    assert_eq!(layout.input_text, "sr");
-    assert_eq!(layout.caret.x, layout.text_x + 20.0);
-    let row = &layout.rows[0];
-    let runs: Vec<(&str, bool)> = row
-        .runs
-        .iter()
-        .map(|run| (run.text.as_str(), run.highlighted))
-        .collect();
-    assert_eq!(
-        runs,
-        [("S", true), ("plit ", false), ("r", true), ("ight", false)]
-    );
-    let text_x = row.rect.x + TEXT_PADDING;
-    assert_eq!(row.runs[0].x, text_x);
-    assert_eq!(row.runs[2].x, text_x + 60.0);
-    let (shortcut, x) = row.shortcut.clone().expect("shortcut");
-    assert_eq!(shortcut, "Ctrl+Shift+E");
-    assert_eq!(x, row.rect.x + row.rect.width - TEXT_PADDING - 120.0);
-    assert!(row.runs.iter().all(|run| run.x + run.max_width <= x));
-}
-
-#[test]
-fn marker_follows_the_selected_row_and_scales() {
-    let entries: Vec<Entry> = Action::ALL
-        .into_iter()
-        .map(|action| entry(&action.id(), action))
-        .collect();
-    let mut palette = CommandPalette::new(Lang::EnUs, entries, Vec::new());
-    let lay = |palette: &CommandPalette, scale: f32| {
-        PaletteLayout::new(
-            palette,
-            None,
-            Lang::EnUs,
-            Rect::from_size(1000, 1000),
-            UiMetrics { scale, ..METRICS },
-            HINT_LINE,
-            measure,
-        )
-    };
-
-    let layout = lay(&palette, 1.0);
-    let row = layout.rows[0].rect;
-    assert_eq!(
-        layout.marker,
-        Some(Rect {
-            x: row.x,
-            y: row.y,
-            width: MARKER_WIDTH,
-            height: row.height,
-        })
-    );
-    assert!(
-        layout.rows[0].runs[0].x >= row.x + MARKER_WIDTH,
-        "the marker does not cover the label"
-    );
-
-    assert_eq!(named(&mut palette, NamedKey::ArrowDown), None);
-    let layout = lay(&palette, 1.0);
-    let marker = layout.marker.expect("marker");
-    assert_eq!(marker.y, layout.rows[1].rect.y, "it follows the selection");
-
-    palette.scroll_by(2);
-    let layout = lay(&palette, 1.0);
-    let selected = layout.rows.iter().find(|row| row.selected).expect("row");
-    assert_eq!(layout.marker.expect("marker").y, selected.rect.y);
-
-    assert_eq!(lay(&palette, 2.0).marker.expect("marker").width, 4.0);
-    assert_eq!(lay(&palette, 1.5).marker.expect("marker").width, 3.0);
-    assert_eq!(
-        lay(&palette, 0.25).marker.expect("marker").width,
-        1.0,
-        "at least one pixel"
-    );
-}
-
-#[test]
-fn marker_is_absent_without_a_match() {
-    let mut palette =
-        CommandPalette::new(Lang::EnUs, vec![entry("Copy", Action::Copy)], Vec::new());
-    typed(&mut palette, "zzz");
-    let layout = PaletteLayout::new(
-        &palette,
-        None,
-        Lang::EnUs,
-        Rect::from_size(1000, 1000),
-        METRICS,
-        HINT_LINE,
-        measure,
-    );
-    assert!(layout.rows.is_empty());
-    assert_eq!(layout.marker, None);
 }
 
 fn described(label: &str, action: Action, description: &str) -> Entry {
@@ -1562,209 +1263,6 @@ fn f1_opens_the_help_of_the_selected_entry_or_of_the_palette() {
         "nor has no match"
     );
     assert_eq!(palette.query(), "zzz", "F1 does not edit the query");
-}
-
-#[test]
-fn only_the_selected_row_shows_its_description_on_a_line_under_its_label() {
-    let mut palette = CommandPalette::new(
-        Lang::EnUs,
-        vec![
-            Entry {
-                shortcut: Some("Ctrl+Shift+E".to_owned()),
-                ..described("Split right", Action::SplitRight, "Splits the pane")
-            },
-            described("Split down", Action::SplitDown, "Splits it below"),
-            entry("Copy", Action::Copy),
-        ],
-        Vec::new(),
-    );
-    let lay = |palette: &CommandPalette| {
-        PaletteLayout::new(
-            palette,
-            None,
-            Lang::EnUs,
-            Rect::from_size(1000, 1000),
-            METRICS,
-            HINT_LINE,
-            measure,
-        )
-    };
-    let plain = METRICS.line_height + 2.0 * ROW_PADDING;
-    let layout = lay(&palette);
-    let [first, second, third] = &layout.rows[..] else {
-        panic!("three rows");
-    };
-    assert_eq!(first.rect.height, plain + HINT_LINE, "a line taller");
-    let description = first.description.clone().expect("description");
-    assert_eq!(description.text, "Splits the pane");
-    assert_eq!(description.x, first.runs[0].x, "under the label");
-    assert_eq!(description.y, first.text_y + METRICS.line_height);
-    assert_eq!(
-        description.y + HINT_LINE + ROW_PADDING,
-        first.rect.y + first.rect.height,
-        "the padding of the row under it"
-    );
-    assert_eq!(
-        description.x + description.max_width,
-        first.rect.x + first.rect.width - TEXT_PADDING,
-        "it may run under the shortcut, up to the edge of the text"
-    );
-    assert_eq!(second.description, None, "not selected");
-    assert_eq!(second.rect.height, plain);
-    assert_eq!(second.rect.y, first.rect.y + first.rect.height);
-    assert_eq!(third.rect.y, second.rect.y + plain);
-    assert_eq!(layout.marker.expect("marker").height, first.rect.height);
-    assert_eq!(
-        layout.hit(second.rect.x + 1.0, second.rect.y + 1.0),
-        Some(PaletteHit::Row(1)),
-        "the mouse finds the rows under the taller one"
-    );
-    assert_eq!(
-        layout.hit(first.rect.x + 1.0, description.y + 1.0),
-        Some(PaletteHit::Row(0)),
-        "the description belongs to its row"
-    );
-
-    assert_eq!(named(&mut palette, NamedKey::ArrowDown), None);
-    let moved = lay(&palette);
-    assert_eq!(moved.rows[0].description, None);
-    assert_eq!(moved.rows[1].rect.height, plain + HINT_LINE);
-    assert_eq!(
-        moved.rect.height, layout.rect.height,
-        "the box keeps its height"
-    );
-
-    assert_eq!(named(&mut palette, NamedKey::ArrowDown), None);
-    let copy = lay(&palette);
-    assert!(copy.rows.iter().all(|row| row.rect.height == plain));
-    assert_eq!(
-        copy.rect.height,
-        layout.rect.height - HINT_LINE,
-        "an entry without description keeps one line"
-    );
-}
-
-#[test]
-fn a_scrolled_palette_keeps_its_rows_inside_the_box_above_the_foot() {
-    let entries: Vec<Entry> = Action::ALL
-        .into_iter()
-        .map(|action| described(&action.id(), action, "What it does"))
-        .collect();
-    let mut palette = CommandPalette::new(Lang::EnUs, entries, Vec::new());
-    for _ in 0..VISIBLE_ROWS + 3 {
-        assert_eq!(named(&mut palette, NamedKey::ArrowDown), None);
-    }
-    let layout = PaletteLayout::new(
-        &palette,
-        None,
-        Lang::EnUs,
-        Rect::from_size(1000, 1000),
-        METRICS,
-        HINT_LINE,
-        measure,
-    );
-    assert_eq!(layout.rows.len(), VISIBLE_ROWS);
-    let selected = layout.rows.iter().find(|row| row.selected).expect("shown");
-    assert_eq!(selected.index, VISIBLE_ROWS + 3);
-    assert!(selected.description.is_some());
-    let last = layout.rows.last().expect("row").rect;
-    assert!(last.y + last.height <= layout.footer.separator.y);
-    assert!(
-        layout
-            .rows
-            .windows(2)
-            .all(|w| { w[0].rect.y + w[0].rect.height == w[1].rect.y })
-    );
-}
-
-#[test]
-fn the_foot_shows_the_help_key_at_the_right_edge_of_the_text() {
-    let palette = CommandPalette::new(
-        Lang::EnUs,
-        vec![described("Split right", Action::SplitRight, "Splits")],
-        Vec::new(),
-    );
-    for (scale, window) in [(1.0, 1000), (2.0, 2000), (1.0, 300)] {
-        let metrics = UiMetrics {
-            scale,
-            line_height: METRICS.line_height * scale,
-        };
-        let hint_line = HINT_LINE * scale;
-        let layout = PaletteLayout::new(
-            &palette,
-            None,
-            Lang::EnUs,
-            Rect::from_size(window, 1000),
-            metrics,
-            hint_line,
-            measure,
-        );
-        let footer = &layout.footer;
-        let row = &layout.rows[0];
-        let bottom = layout.rect.y + layout.rect.height;
-        let separator = footer.separator;
-        assert_eq!(
-            (separator.x, separator.width),
-            (layout.rect.x, layout.rect.width),
-            "the line goes across the box"
-        );
-        assert_eq!(separator.y, row.rect.y + row.rect.height + PADDING * scale);
-        assert_eq!(footer.hit.y, separator.y + separator.height);
-        assert_eq!(
-            footer.hit.y + footer.hit.height,
-            bottom,
-            "the foot ends the box"
-        );
-        assert_eq!(
-            footer.hit.height,
-            (hint_line + 2.0 * FOOTER_PADDING * scale).round()
-        );
-        assert_eq!(footer.label, "Help");
-        assert_eq!(
-            footer.label_x + 4.0 * 8.0,
-            row.rect.x + row.rect.width - TEXT_PADDING * scale,
-            "the label ends where the shortcuts end"
-        );
-        let key = footer.key;
-        assert_eq!(footer.key_text, "F1");
-        assert_eq!(footer.key_x, key.x + KEY_PADDING * scale);
-        assert_eq!(key.width, 2.0 * 8.0 + 2.0 * KEY_PADDING * scale);
-        assert_eq!(key.x + key.width + KEY_GAP * scale, footer.label_x);
-        assert!(key.y > separator.y + separator.height, "under the line");
-        assert!(key.y + key.height < bottom, "inside the box");
-        assert_eq!(
-            (key.y + key.height / 2.0).round(),
-            (footer.text_y + hint_line / 2.0).round(),
-            "centered on the text"
-        );
-        assert!(key.x > layout.rect.x, "inside the box");
-        assert_eq!(layout.hit(key.x + 1.0, key.y + 1.0), Some(PaletteHit::Help));
-        assert_eq!(
-            layout.hit(footer.label_x + 1.0, footer.text_y + 1.0),
-            Some(PaletteHit::Help)
-        );
-        assert_eq!(
-            layout.hit(layout.rect.x + 1.0, footer.text_y + 1.0),
-            Some(PaletteHit::Box),
-            "left of the key is the box"
-        );
-    }
-    let empty = CommandPalette::new(Lang::Fr, Vec::new(), Vec::new());
-    let layout = PaletteLayout::new(
-        &empty,
-        None,
-        Lang::Fr,
-        Rect::from_size(1000, 1000),
-        METRICS,
-        HINT_LINE,
-        measure,
-    );
-    assert_eq!(layout.footer.label, "Aide", "in the language of the window");
-    assert_eq!(
-        layout.footer.separator.y,
-        layout.input.y + layout.input.height + PADDING,
-        "without rows, under the field"
-    );
 }
 
 #[test]
@@ -1997,72 +1495,6 @@ fn cmd_with_up_or_down_leaves_the_selected_entry() {
 }
 
 #[test]
-fn a_click_in_the_query_gives_its_offset() {
-    let mut palette = CommandPalette::new(Lang::EnUs, Vec::new(), Vec::new());
-    let lay = |palette: &CommandPalette, composition| {
-        PaletteLayout::new(
-            palette,
-            composition,
-            Lang::EnUs,
-            Rect::from_size(1000, 1000),
-            METRICS,
-            HINT_LINE,
-            measure,
-        )
-    };
-    let width = |text: &str| measure(UiFont::Palette, text);
-    let empty = lay(&palette, None);
-    assert_eq!(empty.caret_at(empty.input.x + 50.0, width), Some(0));
-
-    palette.insert("hello");
-    let layout = lay(&palette, None);
-    assert_eq!(layout.caret_at(layout.text_x + width("he"), width), Some(2));
-    assert_eq!(layout.caret_at(layout.input.x, width), Some(0));
-    assert_eq!(layout.caret_at(layout.text_x + 1000.0, width), Some(5));
-    assert_eq!(
-        lay(&palette, Some("ひ")).caret_at(layout.text_x, width),
-        None
-    );
-}
-
-#[test]
-fn layout_places_caret_selection_and_composition_inside_the_query() {
-    let mut palette = CommandPalette::new(Lang::EnUs, Vec::new(), Vec::new());
-    palette.insert("abcd");
-    for (key, mods) in [
-        (NamedKey::ArrowLeft, ModifiersState::empty()),
-        (NamedKey::ArrowLeft, ModifiersState::SHIFT),
-        (NamedKey::ArrowLeft, ModifiersState::SHIFT),
-    ] {
-        palette.key(&Key::Named(key), None, mods);
-    }
-    let layout = |composition| {
-        PaletteLayout::new(
-            &palette,
-            composition,
-            Lang::EnUs,
-            Rect::from_size(1000, 1000),
-            METRICS,
-            HINT_LINE,
-            measure,
-        )
-    };
-    let plain = layout(None);
-    assert_eq!(plain.caret.x, plain.text_x + 10.0);
-    let selection = plain.selection.expect("selection");
-    assert_eq!(selection.x, plain.text_x + 10.0);
-    assert_eq!(selection.width, 20.0);
-
-    // The composition takes the place of the selection.
-    let composing = layout(Some("ひ"));
-    assert_eq!(composing.input_text, "aひd");
-    assert_eq!(composing.selection, None);
-    assert_eq!(composing.caret.x, composing.text_x + 20.0);
-    let line = composing.composition.expect("line");
-    assert_eq!((line.x, line.width), (composing.text_x + 10.0, 10.0));
-}
-
-#[test]
 fn the_assistant_actions_need_the_assistant_and_something_to_ask_about() {
     let ws = single_pane();
     let asked = [
@@ -2152,5 +1584,142 @@ fn the_list_of_windows_names_each_and_counts_its_tabs() {
                 "Untitled window (3 tabs)".to_owned()
             ),
         ]
+    );
+}
+
+/// The group of each match, with its label.
+fn listed(palette: &CommandPalette) -> Vec<(Option<PaletteGroup>, &str)> {
+    palette
+        .matches()
+        .iter()
+        .map(|found| (found.section, palette.entry(found).label.as_str()))
+        .collect()
+}
+
+fn grouped_palette(recent: &[Action]) -> CommandPalette {
+    let entries = vec![
+        entry("Copy", Action::Copy),
+        entry("New tab", Action::NewTab),
+        Entry {
+            group: PaletteGroup::Snippets,
+            ..entry("A snippet", Action::Snippets)
+        },
+        entry("Split right", Action::SplitRight),
+        entry("Close tab", Action::CloseTab),
+    ];
+    let recent = recent.iter().map(|action| action.id()).collect();
+    CommandPalette::new(Lang::EnUs, entries, recent).grouped()
+}
+
+#[test]
+fn a_grouped_palette_lists_the_recent_actions_then_each_group() {
+    let palette = grouped_palette(&[Action::SplitRight, Action::Copy]);
+    let tabs = Some(PaletteGroup::Actions(ActionGroup::Tabs));
+    let recent = Some(PaletteGroup::Recent);
+    assert_eq!(
+        listed(&palette),
+        [
+            (recent, "Split right"),
+            (recent, "Copy"),
+            (tabs, "New tab"),
+            (tabs, "Close tab"),
+            (
+                Some(PaletteGroup::Actions(ActionGroup::Panes)),
+                "Split right"
+            ),
+            (Some(PaletteGroup::Actions(ActionGroup::Clipboard)), "Copy"),
+            (Some(PaletteGroup::Snippets), "A snippet"),
+        ]
+    );
+}
+
+#[test]
+fn a_grouped_palette_without_recent_actions_has_no_recent_group() {
+    let palette = grouped_palette(&[]);
+    assert_eq!(
+        palette.matches()[0].section,
+        Some(PaletteGroup::Actions(ActionGroup::Tabs))
+    );
+    assert_eq!(palette.matches().len(), 5);
+}
+
+#[test]
+fn the_recent_group_holds_five_actions_at_most() {
+    let actions = [
+        Action::Copy,
+        Action::Paste,
+        Action::NewTab,
+        Action::CloseTab,
+        Action::SplitRight,
+        Action::SplitDown,
+        Action::Quit,
+    ];
+    let entries = actions.iter().map(|&a| entry(&a.id(), a)).collect();
+    let recent = actions.iter().rev().map(|action| action.id()).collect();
+    let palette = CommandPalette::new(Lang::EnUs, entries, recent).grouped();
+    let shown: Vec<&str> = listed(&palette)
+        .into_iter()
+        .filter(|(section, _)| *section == Some(PaletteGroup::Recent))
+        .map(|(_, label)| label)
+        .collect();
+    let expected: Vec<String> = actions
+        .iter()
+        .rev()
+        .take(RECENT_SHOWN)
+        .map(|action| action.id())
+        .collect();
+    assert_eq!(shown, expected);
+    assert_eq!(palette.matches().len(), RECENT_SHOWN + actions.len());
+}
+
+#[test]
+fn a_typed_query_gives_a_flat_list_and_clearing_it_the_groups() {
+    let mut palette = grouped_palette(&[Action::Copy]);
+    let groups = listed(&palette).len();
+    typed(&mut palette, "c");
+    assert!(
+        palette
+            .matches()
+            .iter()
+            .all(|found| found.section.is_none())
+    );
+    assert_eq!(labels(&palette), ["Copy", "Close tab"]);
+    named(&mut palette, NamedKey::Backspace);
+    assert_eq!(listed(&palette).len(), groups);
+}
+
+#[test]
+fn the_selection_of_a_grouped_palette_runs_through_entries_only() {
+    let mut palette = grouped_palette(&[Action::Copy]);
+    named(&mut palette, NamedKey::ArrowDown);
+    assert_eq!(
+        named(&mut palette, NamedKey::Enter),
+        Some(Outcome::Run(Command::Action(Action::NewTab)))
+    );
+    named(&mut palette, NamedKey::ArrowUp);
+    named(&mut palette, NamedKey::ArrowUp);
+    assert_eq!(palette.selected(), palette.matches().len() - 1);
+}
+
+#[test]
+fn the_entries_belong_to_the_group_of_what_they_open() {
+    let snippets = sample_snippets();
+    let snippet = &snippet_entries(&snippets, Lang::EnUs, None)[0];
+    assert_eq!(snippet.group, PaletteGroup::Snippets);
+    let keys = linux_keys(&[]);
+    let launch = launch_entries(Lang::EnUs, &keys, &[], &[], |_| true);
+    assert!(
+        launch
+            .iter()
+            .all(|entry| entry.group == PaletteGroup::Launch)
+    );
+    let modes = mode_entries(Lang::EnUs, &keys);
+    assert!(!modes.is_empty());
+    assert!(modes.iter().all(|entry| entry.group == PaletteGroup::Modes));
+    let startup = startup_entries(Lang::EnUs, true, &[]);
+    assert!(
+        startup
+            .iter()
+            .all(|entry| entry.group == PaletteGroup::Launch)
     );
 }

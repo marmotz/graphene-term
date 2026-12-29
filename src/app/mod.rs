@@ -87,6 +87,7 @@ use crate::snippets::Snippet;
 use crate::snippets::fill::SnippetFill;
 use crate::state::window_state::WindowState;
 use crate::terminal::appearance::Appearances;
+use crate::terminal::layout::Rect;
 use crate::terminal::links::{self, Link};
 use crate::terminal::pane::Pane;
 use crate::terminal::path_lookup::PathLookup;
@@ -193,8 +194,16 @@ enum Overlay {
     Menu(ContextMenu),
     /// The ASCII drawing of graphene.
     Art,
-    /// The export window, drawn in the egui layer.
+    /// The export window.
     Export(Box<export::ExportWindow>),
+}
+
+impl Overlay {
+    /// Whether it is a modal box of egui, which takes the presses and the wheel: the
+    /// context menu leaves them to the window.
+    fn is_modal(&self) -> bool {
+        !matches!(self, Self::Menu(_))
+    }
 }
 
 /// A theme of the context menu previewed in the terminal, and the colors to restore
@@ -375,11 +384,11 @@ struct Session {
     /// What of the bubble is under the mouse, drawn hovered.
     tip_hovered: Option<TipHit>,
     /// The short notice in the corner of the panes.
-    toast: toast::ToastTimer,
-    /// The toast as drawn last, for the mouse.
-    toast_drawn: Option<ToastLayout>,
-    /// Whether the mouse is over the toast, drawn hovered.
-    toast_hovered: bool,
+    toasts: toast::ToastStack,
+    /// The toasts as drawn last, for the mouse.
+    toasts_drawn: Vec<ToastLayout>,
+    /// The toast the mouse is over, drawn hovered.
+    toast_hovered: Option<u64>,
     /// Whether the window was sized by `--columns` or `--lines`: its size is then not
     /// saved to `window.json`.
     sized_by_grid: bool,
@@ -421,6 +430,10 @@ struct Session {
     /// Rectangle given to the input method last for its candidate window, `None` until
     /// one is given again.
     ime_area: Option<ime::CursorArea>,
+    /// Where the text field of the open egui overlay, else of the focused search bar,
+    /// asks for the candidate window of the input method, in window pixels, as last
+    /// drawn.
+    field_ime_area: Option<Rect>,
     /// Keeps the layout of the window on the multiplexing server.
     layout_sync: attach::LayoutSync,
     /// `window.on_close`: what closing the window does to its running programs.

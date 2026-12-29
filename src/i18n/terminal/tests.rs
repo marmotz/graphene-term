@@ -170,6 +170,38 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
     messages.extend(Tip::ALL.map(TerminalMsg::TipText));
     messages.push(TerminalMsg::TipViaPalette);
     messages.push(TerminalMsg::PasteCleaned);
+    messages.extend([
+        TerminalMsg::CopyFailed {
+            error: "denied".into(),
+        },
+        TerminalMsg::ImageNotCopied {
+            error: "denied".into(),
+        },
+        TerminalMsg::PasteRefused,
+        TerminalMsg::AddressRefused {
+            address: "file://other/a".into(),
+            reason: "remote-file".into(),
+        },
+        TerminalMsg::AddressNotOpened,
+        TerminalMsg::PathRefused { name: "a b".into() },
+        TerminalMsg::ShellNotStarted {
+            error: "denied".into(),
+        },
+        TerminalMsg::EditorNotStarted {
+            name: "vim".into(),
+            error: "denied".into(),
+        },
+        TerminalMsg::FileNotWritten {
+            file: "palette.json".into(),
+            error: "denied".into(),
+        },
+        TerminalMsg::CommandNotInserted {
+            reason: "Why.".into(),
+        },
+        TerminalMsg::CommandNotRun {
+            reason: "Why.".into(),
+        },
+    ]);
     messages.push(TerminalMsg::HiddenCharactersRefused {
         text: "<U+202E>".into(),
     });

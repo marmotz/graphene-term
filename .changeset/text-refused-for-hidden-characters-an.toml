@@ -1,0 +1,22 @@
+type = "change"
+guide = "snippets.md#hidden-characters"
+
+en = """
+Text refused for hidden characters, an SSH host without command blocks and a too old tmux are now reported by error notes in the corner of the panes, which no longer move the panes.
+"""
+
+fr = """
+Le texte refusé pour ses caractères cachés, l'hôte SSH sans blocs de commande et le tmux trop ancien sont désormais signalés par des encarts d'erreur en bas à droite, qui ne déplacent plus les panneaux.
+"""
+
+es = """
+El texto rechazado por sus caracteres ocultos, el host SSH sin bloques de comandos y un tmux demasiado antiguo ahora se indican con avisos de error en la esquina de los paneles, que ya no desplazan los paneles.
+"""
+
+de = """
+Wegen versteckter Zeichen abgelehnter Text, ein SSH-Host ohne Befehlsblöcke und ein zu altes tmux werden nun durch Fehlermeldungen in der Ecke der Bereiche gemeldet, die die Bereiche nicht mehr verschieben.
+"""
+
+it = """
+Il testo rifiutato per i caratteri nascosti, l'host SSH senza blocchi dei comandi e un tmux troppo vecchio sono ora segnalati da note di errore nell'angolo dei riquadri, che non spostano più i riquadri.
+"""

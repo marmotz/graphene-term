@@ -108,8 +108,9 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   (`Cmd` on macOS):
   [keyboard shortcuts](docs/en/keybindings.md#scrolling-and-font-size).
 - **Font ligatures** and OpenType features: [font settings](docs/en/configuration.md#font).
-- **Command palette** with fuzzy search over every action, what the selected one does,
-  and `F1` to open its help:
+- **Command palette** with fuzzy search over every action, listed in titled groups with
+  their icons and your recent actions first, what the selected one does, and `F1` to open
+  its help:
   [command palette](docs/en/tabs-and-panes.md#command-palette).
 - **Snippets**: commands saved in TOML files, global or kept in a project, listed in the
   command palette and inserted at the prompt with `Ctrl+Shift+S`, with a popup to fill

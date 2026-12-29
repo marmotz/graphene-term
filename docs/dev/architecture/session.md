@@ -41,7 +41,9 @@ Part of the [architecture](../architecture.md).
   searches again (`SearchState::requery`) and shows the new current match; each frame,
   a pane whose revision changed is searched again without moving the view
   (`Pane::refresh_search`). The bar is drawn in the interface layer over the rows
-  (`chrome::scene::search_bar`), under the overlay. While the bar is open, the frame
+  (`egui_layer::search_bar`, from `chrome::search_bar::SearchBarLayout`, its field the
+  shared `egui_layer::text_field`, with the composition of the input method), under the
+  interface layer. While the bar is open, the frame
   of the pane paints the background of the matches whose source is in the view after
   the capture (`Frame::highlight_matches`, `ui.search_current_background` for the
   current one, `ui.search_match_background` for the others, the text keeping its
@@ -120,7 +122,9 @@ Part of the [architecture](../architecture.md).
   over `Session.tab_bar_clicks`, the drag is not started) open
   `chrome::name_box::NameBox` as the session overlay, prefilled with the shown
   title, all selected. It knows the tab by its active pane, so a tab closing meanwhile
-  does not shift it. `Enter` renames, `Escape` or a press outside the box cancels.
+  does not shift it. `Enter` renames, `Escape` or a click beside the box cancels. The box
+  is an egui modal (`app::redraw::overlay_view`); its keys and input method stay with the
+  window (see [ui.md](ui.md)).
 - The list of bookmarks (`Action::ListBookmarks`) is the command palette over other
   entries: `Timeline::bookmarked_blocks` gives the marked blocks of the active pane,
   `command_palette::bookmark_entries` turns them into `Command::Bookmark` entries, and

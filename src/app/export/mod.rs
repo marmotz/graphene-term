@@ -13,7 +13,7 @@ use alacritty_terminal::term::cell::Flags;
 use alacritty_terminal::term::color::Colors;
 use alacritty_terminal::vte::ansi::{Color, NamedColor, Rgb};
 use egui::{Color32, ColorImage};
-use winit::event_loop::{ActiveEventLoop, EventLoopProxy};
+use winit::event_loop::EventLoopProxy;
 use winit::window::Window;
 
 use crate::i18n::{self, Lang, Msg, TerminalMsg, UiText};
@@ -381,7 +381,7 @@ impl Session {
 
     /// Opens the export window on the blocks `target` of the active pane, in the format
     /// used last; nothing without a finished command among them.
-    pub(super) fn open_export(&mut self, target: BlockTarget, event_loop: &ActiveEventLoop) {
+    pub(super) fn open_export(&mut self, target: BlockTarget) {
         let Some(id) = self.workspace.active_pane_id() else {
             return;
         };
@@ -427,7 +427,6 @@ impl Session {
         let format = export_state::path()
             .map(|file| ExportState::load(&file).format)
             .unwrap_or_default();
-        self.ensure_egui(event_loop);
         self.overlay = Some(Overlay::Export(Box::new(window)));
         self.clear_composition();
         self.window.set_ime_allowed(false);
@@ -531,7 +530,7 @@ impl Session {
         self.overlay = None;
         self.window.set_ime_allowed(self.ime_allowed);
         self.ime_area = None;
-        self.drop_unused_egui();
+        self.release_egui_views();
         self.update_hover(false);
         self.update_pointer();
         self.window.request_redraw();

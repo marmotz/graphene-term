@@ -35,6 +35,9 @@ Renderer::render(pane frames, interface rects)
   It gets lookups, hint mode batches and clicks on a channel, handles every click, the
   last lookup and the last batch (neither replaces the other), and answers with
   `UserEvent::PathFound`, `UserEvent::PathsFound` and `UserEvent::OpenFile`.
+- The `egui-pipeline` thread of a window (`renderer::egui_layer::precompile`) builds
+  egui's wgpu renderer while the window starts, and ends: with a cold shader cache it
+  takes about 45 ms. The UI thread joins it when it creates the egui layer.
 - The `structured` thread of a window (`timeline::structured::worker`) detects the format
   of block outputs, off the UI thread and outside the locks. After `view::prepare`, the
   redraw queues the shown finished blocks still pending (`Timeline::queue_detection`,
@@ -139,14 +142,18 @@ Renderer::render(pane frames, interface rects)
   version log (`Session::show_changelog`).
 - Snippets (`app/overlays.rs`, `Session::insert_untyped`) and the Insert action of the
   hints (`app/hints.rs`) go through `Session::accept_untyped` (`app/copy_paste.rs`): a
-  text holding hidden characters reaches no pane and `Session.banners.refused_text` holds its
-  `hidden::excerpt`, shown by `Shown::Refused` until closed or until another one is
-  inserted. The clipboard is not checked.
+  text holding hidden characters reaches no pane and an error toast
+  (`ToastNotice::HiddenCharactersRefused`) shows its `hidden::excerpt` until closed or until
+  another one is inserted. The clipboard is not checked.
+- The other failures of an action show an error toast too, next to their log line. Code
+  without access to the session sends it an event: a shell which does not start is
+  `UserEvent::ShellNotStarted` (`EventProxy::shell_not_started`). `window.json` is written
+  as the window closes, when no toast can show: its failure is only logged.
 - Text from outside (clipboard, primary selection, the hint insert) goes through
   `Session::paste_external`. It is held when `clipboard.confirm_paste` is on, the text has
   a line break (`\n` or `\r`) and a target pane is not in bracketed paste mode:
-  `Overlay::Guard(GuardRequest)` (`chrome::dialog::guard`, laid out by
-  `DialogLayout::guard`) keeps the text and the target panes, frozen at that moment, one
+  `Overlay::Guard(GuardRequest)` (`chrome::dialog::guard`, described by
+  `DialogContent::guard`) keeps the text and the target panes, frozen at that moment, one
   dialog for the whole broadcast. It is never opened over another overlay (the paste is
   dropped), and it closes once none of its targets is left. "Cancel" has the focus when it
   opens (`GuardRequest.focus`): `Enter` gives the focused button, `Tab` and the arrows move
@@ -160,17 +167,18 @@ Renderer::render(pane frames, interface rects)
   `clipboard.program_write` at `deny` nothing happens; a pane which is not the active one
   of a focused window is refused; otherwise the text is written (`allow`) or held in the
   `ClipboardWrite` variant of the guard dialog (`ask`), which is refused while another
-  overlay is open and closes with its pane. The toast (`app/toast.rs`, `ToastNotice`)
-  tells of each write and refusal. `alacritty_terminal` stays at `Osc52::OnlyCopy`: the
+  overlay is open and closes with its pane. A toast (`app/toast.rs`, `ToastNotice`)
+  tells of each write and refusal; `ToastStack` holds three at most, the deadline of the
+  next information toast waking the event loop. `alacritty_terminal` stays at `Osc52::OnlyCopy`: the
   rule applies in the session, so a reload covers the panes already open.
 - Links (a click, or the Open action of the hints) go through `Session::follow_links`
   (`app/hover.rs`), which sorts them with `links::follow`: opened, refused and logged, or
   gathered in the `OpenLinks` variant of the guard dialog, never opened over another
-  overlay and closed with its pane. `DialogLayout::guard` folds the escaped addresses
+  overlay and closed with its pane. `egui_layer::dialog_box` folds the escaped addresses
   (`dialog::guard::fold_addresses`) to the width and height of the window.
-- Banners stack in the order of `banner::Shown`. `Session.banners.ssh_unsupported` holds the last
-  `ssh` host without command blocks (`Shown::Ssh`, after the configuration errors), with
-  the reason sent by the bootstrap script; only its "×" closes it.
+- Banners stack in the order of `banner::Shown`. An `ssh` host without command blocks
+  (`SshEvent::Unsupported`, with the reason sent by the bootstrap script) and a tmux too old
+  (`Step::TooOld`) are error toasts (`ToastNotice`), not banners: the panes do not move.
 - The update banner shows once the configuration error banner is gone. Its click
   targets are hit-tested in `left_press` before any selection: "Open release" runs
   `opener::open`, "×" hides the banner until a newer release, "Ignore this version"

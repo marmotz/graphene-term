@@ -563,6 +563,12 @@ help-sheet-key = { $key ->
 ## Command palette
 
 palette-placeholder = Befehl, Tab oder Bereich eingeben
+# Titel der Gruppen der Befehlspalette, neben denen der Aktionen (action-group).
+palette-recent = Zuletzt verwendet
+palette-snippets = Snippets
+palette-launch = Profile und Layouts
+palette-modes = Modi
+palette-bookmarks = Lesezeichen
 secret-answer = Die Antwort auf die endgültige Frage
 secret-author = marmotz auf GitHub
 secret-graphene = Graphene
@@ -692,6 +698,21 @@ tab-not-moved = Der Tab konnte nicht verschoben werden.
 tab-left-detached = Der Tab konnte im anderen Fenster nicht geöffnet werden. Er bleibt in einem abgetrennten Fenster erhalten.
 program-copy-refused = Ein Programm durfte nicht in die Zwischenablage schreiben.
 copied = Der Text wurde in die Zwischenablage kopiert.
+copy-failed = Der Text konnte nicht kopiert werden: { $error }
+image-not-copied = Das Bild konnte nicht kopiert werden: { $error }
+paste-refused = Nicht eingefügt: Ein Dialog ist über dem Fenster offen.
+address-refused = Nicht geöffnet, { $reason ->
+    [remote-file] eine Datei auf einem anderen Rechner
+    [no-scheme] eine Adresse ohne Schema
+   *[scheme] eine nicht unterstützte Art von Adresse
+}: { $address }
+address-not-opened = Die Adresse wurde nicht geöffnet: Ein Dialog ist über dem Fenster offen.
+path-refused = Nicht eingefügt, der Pfad ist kein UTF-8 oder enthält ein Steuerzeichen: { $name }
+shell-not-started = Die Shell konnte nicht gestartet werden: { $error }
+editor-not-started = Der Editor { $name } konnte nicht gestartet werden: { $error }
+file-not-written = { $file } konnte nicht geschrieben werden: { $error }
+command-not-inserted = Befehl nicht eingefügt. { $reason }
+command-not-run = Befehl nicht ausgeführt. { $reason }
 
 ## Version log page of the help panel
 whats-new-title = Versionsprotokoll

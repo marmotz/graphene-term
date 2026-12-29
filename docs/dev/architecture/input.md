@@ -103,12 +103,14 @@ Part of the [architecture](../architecture.md).
   (`ime::CursorArea::of_cursor`, from `GridLayout::cell_x` / `row_top`), only when it
   changed since it was given last (`Session::ime_area`, forgotten when the input method
   is allowed again).
-- Composition in the command palette (target `ImeTarget::Palette`):
-  `PaletteLayout::new` shows it after the query in the search field, the caret after
-  it, and lays out the line drawn under it (`PaletteLayout::composition`, drawn by
-  `chrome::scene`); only the query filters. `Session::place_ime_area` gives
-  `PaletteLayout::ime_area`: the start of the composition, else the caret
+- Composition in a modal box of egui (targets `ImeTarget::Palette` and `ImeTarget::Name`):
+  `egui_layer::text_field` shows it at the caret of the field, over its selection, with a
+  line under it; only the committed text filters the palette. The frame gives where the
+  candidate window goes (the start of the composition, else the caret), kept in
+  `Session::overlay_ime_area` for `Session::place_ime_area`
   (`ime::CursorArea::of_rect`).
+- Composition in the search bar (`ImeTarget::Search`): the same field drawing shows it in
+  the focused bar (`egui_layer::search_bar`) and gives the area of the candidate window.
 - Mouse wheel: block or timeline scrolling on the primary screen (see [Command blocks](command-blocks.md)),
   arrow keys on the alternate screen when the application enabled alternate scroll.
 - Mouse reporting only covers the live grid's rows (`mouse::reports_at`: a

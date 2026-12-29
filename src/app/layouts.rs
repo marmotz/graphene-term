@@ -86,9 +86,11 @@ impl Session {
                     let detail = ConfigMsg::UnknownLayoutProfile(missing);
                     errors.push(layout_error(file.clone(), detail));
                 }
+                let events = EventProxy::new(proxy.clone(), id);
+                let failures = events.clone();
                 match Terminal::spawn(
                     host,
-                    EventProxy::new(proxy.clone(), id),
+                    events,
                     pane_layout.window_size(),
                     term_config.clone(),
                     spawn.spec,
@@ -103,6 +105,7 @@ impl Session {
                     }
                     Err(error) => {
                         log::error!("cannot start a pane of the layout: {error:#}");
+                        failures.shell_not_started(&error);
                         None
                     }
                 }
@@ -177,13 +180,7 @@ impl Session {
         let entries = command_palette::startup_entries(self.lang, session, &layouts);
         let palette = CommandPalette::new(self.lang, entries, Vec::new())
             .with_placeholder(Msg::Action(ActionMsg::StartupPlaceholder));
-        self.overlay = Some(Overlay::Palette {
-            palette: Box::new(palette),
-            snippets: Vec::new(),
-            picker: Some(layouts),
-        });
-        self.window.request_redraw();
-        self.update_pointer();
+        self.open_palette_box(palette, Vec::new(), Some(layouts));
     }
 
     /// Whether the list asking what to open at launch is shown.
@@ -263,9 +260,7 @@ impl Session {
     /// Opens the box asking the name the window is saved under, as a layout.
     pub(super) fn open_save_layout(&mut self) {
         self.leave_settings();
-        self.overlay = Some(Overlay::Name(NameBox::save_layout()));
-        self.window.request_redraw();
-        self.update_pointer();
+        self.open_name_box(NameBox::save_layout());
     }
 
     /// Saves the window as the layout `name`, asking first when there is one already.
@@ -342,6 +337,7 @@ pub(super) fn restored_pane(
         home.as_deref(),
     );
     let spec = SpawnSpec::reopened(found.as_ref().map(|(_, profile)| profile), saved.cwd, home);
+    let failures = events.clone();
     match Terminal::spawn(host, events, layout.window_size(), term_config, spec) {
         Ok(terminal) => {
             let mut pane = Pane::new(id, terminal, layout, saved.font_offset);
@@ -351,6 +347,7 @@ pub(super) fn restored_pane(
         }
         Err(error) => {
             log::error!("cannot start a shell of the restored session: {error:#}");
+            failures.shell_not_started(&error);
             None
         }
     }

@@ -1,6 +1,6 @@
 # Interface cohérente et palette plus lisible
 
-**Statut** : tâches créées, voir [technical.md](technical.md)
+**Statut** : terminé — voir [technical.md](technical.md)
 
 ## Contexte
 
@@ -46,7 +46,8 @@ Une seule apparence, et une seule façon d'écrire chaque composant.
   - Les bandeaux de configuration, de programmes locaux, de redémarrage et de mise à jour
     restent des bandeaux.
   - 3 toasts visibles au plus, empilés ; le plus ancien part en premier.
-  - Deux niveaux : information (5 s) et erreur (couleurs d'erreur, reste jusqu'au clic).
+  - Deux niveaux : information (5 s) et erreur (couleurs d'erreur, se ferme après 10 s ; clic
+    pour fermer plus tôt). Le survol suspend le décompte du toast visé.
   - Une icône par niveau, pour que le niveau se lise sans la couleur, comme dans
     [high-contrast](../high-contrast/overview.md).
 
@@ -68,6 +69,25 @@ toujours actif, avec une bande de 8 onglets factices. Médianes, processus de la
 - Deux passes egui par image relancent le rendu sans fin : toute la fenêtre doit tenir
   dans une seule passe.
 - Non mesuré : latence de frappe, interface complète, Wayland, macOS, Windows.
+
+### Mesure avec la couche permanente
+
+29/12/2026, #701 : `develop` contre la branche (surfaces migrées, couche egui permanente,
+barre d'onglets en egui), release, Linux X11, cache de shaders du pilote chaud, 16 lancements
+par cas, médianes, processus de la fenêtre.
+
+| | `develop` | Couche permanente | Écart | Budget |
+|---|---|---|---|---|
+| Mémoire au repos (PSS) | 130,7 Mo | 137,3 Mo | +6,6 Mo | +10 Mo |
+| Première image après sortie du shell | 258 ms | 246 ms | dans le bruit | +10 ms |
+| Images dessinées au repos (4 s) | 0 | 0 | 0 | 0 |
+
+- Cache de shaders froid (premier lancement après installation ou mise à jour du pilote) :
+  +54 ms en médiane sur la première image quand le shader d'egui était compilé à la
+  création de la couche. Il est maintenant compilé sur un thread pendant le reste du
+  démarrage : trois séries contre `develop` (20, 40 et 40 lancements à cache vidé) donnent
+  +14 ms, -9 ms et +14 ms, soit autour du budget et dans la dispersion entre séries.
+- Non mesuré : latence de frappe, Wayland, macOS, Windows.
 
 ## Ordre des features
 

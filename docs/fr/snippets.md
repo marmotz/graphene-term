@@ -17,7 +17,7 @@ Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous m
 ## Insérer un snippet
 
 `Ctrl+Shift+S` ouvre la palette de commandes sur les seuls snippets. Ils sont aussi
-listés dans la palette complète (`Ctrl+Shift+P`), après les actions et avant les onglets.
+listés dans la palette complète (`Ctrl+Shift+P`), dans leur groupe **Snippets**.
 
 - Tapez pour filtrer. La recherche porte sur le nom, la description et les étiquettes
   d'un snippet ; seul le nom est surligné.
@@ -40,16 +40,16 @@ chaque ouverture de la palette.
 Une commande contenant des contrôles bidirectionnels, qui réordonnent le texte affiché, ou des
 caractères invisibles n'est peut-être pas celle que vous lisez. Un tel snippet n'est inséré
 dans aucun panneau, que les caractères viennent de sa commande ou des valeurs de ses
-paramètres, valeurs par défaut comprises. Une bannière le signale et montre la partie
-concernée, chacun de ces caractères écrit sous la forme `<U+202E>` ; `×` la ferme, de même que
-le snippet ou le hint inséré ensuite. Les emoji et les écritures qui lient ou font varier leurs
+paramètres, valeurs par défaut comprises. Un encart en bas à droite des panneaux le signale
+et montre la partie concernée, chacun de ces caractères écrit sous la forme `<U+202E>` ; un clic
+le ferme, de même que le snippet ou le hint inséré ensuite. Les emoji et les écritures qui lient ou font varier leurs
 caractères sont acceptés. Les drapeaux de subdivision, comme celui de l'Écosse, et un liant en
 fin de mot sont refusés.
 
 ## Remplir les paramètres
 
 Choisir un snippet dont la commande contient des paramètres `{{nom}}` ouvre une popup sur
-la fenêtre au lieu de l'insérer. Rien n'est écrit dans le terminal avant la validation.
+la fenêtre assombrie au lieu de l'insérer. Rien n'est écrit dans le terminal avant la validation.
 
 - La popup montre la commande elle-même, remplie sur place, dans la police et les couleurs
   du terminal : les valeurs sont colorées et se distinguent du reste de la commande, et

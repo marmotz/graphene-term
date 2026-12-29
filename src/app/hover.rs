@@ -4,6 +4,7 @@ use alacritty_terminal::index::Point;
 use alacritty_terminal::term::TermMode;
 
 use crate::i18n::{self, ActionMsg, Msg, TerminalMsg};
+use crate::input::hidden;
 use crate::input::mouse;
 use crate::input::platform::Platform;
 use crate::platform::editor::{self, Plan};
@@ -22,6 +23,7 @@ use crate::terminal::path_lookup::{self, FoundPath, OpenRequest, OpenTarget, Pat
 use crate::timeline::BlockId;
 use crate::timeline::view::RowSource;
 
+use super::toast::ToastNotice;
 use super::{Drag, LinkPress, Overlay, Session};
 
 #[cfg(test)]
@@ -119,12 +121,11 @@ impl Session {
         reason = "one branch per hovered target, in priority order"
     )]
     fn update_pointer_shape(&mut self) {
-        let toast = self.drag.is_none() && self.overlay.is_none() && self.toast_under_mouse();
-        if toast != self.toast_hovered {
-            self.toast_hovered = toast;
-            self.window.request_redraw();
-        }
-        if toast {
+        let toast = self
+            .toast_under_mouse()
+            .filter(|_| self.drag.is_none() && self.overlay.is_none());
+        self.hover_toast(toast);
+        if toast.is_some() {
             self.set_pointer(winit::window::CursorIcon::Pointer);
             if self.tip_hovered.take().is_some() | self.hover.button.take().is_some() {
                 self.window.request_redraw();
@@ -169,7 +170,7 @@ impl Session {
             return;
         }
         let (x, y) = self.mouse_pixel();
-        if self.export_open() {
+        if self.modal_open() {
             if let Some(icon) = self.egui.as_ref().and_then(EguiLayer::pointer) {
                 self.set_pointer(icon);
             }
@@ -469,6 +470,8 @@ impl Session {
             self.window.request_redraw();
         }
         self.update_pointer();
+        // The last position of the pointer may still be on a toast.
+        self.hover_toast(None);
         self.hover.slow_view = false;
         if self.tmux.hovered_tab.take().is_some() {
             self.window.request_redraw();
@@ -505,6 +508,10 @@ impl Session {
         let followed = links::follow(links, opener::hostname().as_deref());
         for (address, reason) in followed.refused {
             log::warn!("not opening {address:?}: {reason}");
+            self.show_toast(ToastNotice::AddressRefused {
+                address: hidden::excerpt(&address),
+                reason,
+            });
         }
         for (source, link) in followed.open {
             self.open_link(id, source, link);
@@ -515,6 +522,7 @@ impl Session {
         // The content of an open box never changes under the user's click.
         if self.overlay.is_some() {
             log::warn!("address not opened: a box is open over the window");
+            self.show_toast(ToastNotice::AddressNotOpened);
             return;
         }
         self.overlay = Some(Overlay::Guard(GuardRequest::open_links(
@@ -557,7 +565,16 @@ impl Session {
     pub(super) fn open_planned(&mut self, beside: PaneId, plan: Plan) {
         match plan {
             Plan::Desktop(path) => opener::open(&path),
-            Plan::External(launch) => editor::launch_external(launch),
+            Plan::External(launch) => {
+                let name = launch.name.clone();
+                if let Err(error) = editor::launch_external(launch) {
+                    log::warn!("cannot start the editor {name}: {error}");
+                    self.show_toast(ToastNotice::EditorNotStarted {
+                        name,
+                        error: error.to_string(),
+                    });
+                }
+            }
             Plan::Pane(launch) => self.open_editor(beside, launch),
         }
     }

@@ -585,6 +585,8 @@ fn texts_differ_between_languages() {
         Msg::Settings(SettingsMsg::Choice(ChoiceMsg::AiAuth(AiAuth::Bearer))),
         Msg::Settings(SettingsMsg::Choice(ChoiceMsg::AiAuth(AiAuth::XApiKey))),
         Msg::Action(ActionMsg::LayoutTag),
+        Msg::Action(ActionMsg::PaletteSnippets),
+        Msg::Action(ActionMsg::PaletteModes),
         Msg::Settings(SettingsMsg::ModesTitle),
         Msg::Action(ActionMsg::SnippetGlobal),
         Msg::Settings(SettingsMsg::ProfileEditor(ProfileMsg::Points)),

@@ -2,7 +2,8 @@
 //! panes are laid out below it (see [`below_banner`]).
 //!
 //! The banner content is plain data; [`BannerLayout`] places it in pixels so both the
-//! renderer and the mouse handling use the same geometry.
+//! drawing ([`crate::renderer::egui_layer::banner`]) and the mouse handling use the same
+//! geometry.
 
 use semver::Version;
 
@@ -202,112 +203,33 @@ impl Banner {
     }
 }
 
-impl Banner {
-    /// Banner telling that `host` has no command blocks, for the `reason` sent by the
-    /// bootstrap script (`shell <name>`, `base64`, `write` or `package`). Its only
-    /// action closes it.
-    pub fn ssh_unsupported(host: &str, reason: &str, lang: Lang) -> Self {
-        let (reason, detail) = reason.split_once(' ').unwrap_or((reason, ""));
-        Self {
-            text: i18n::text(
-                lang,
-                &Msg::Terminal(TerminalMsg::SshUnsupported {
-                    host: host.to_owned(),
-                    reason: reason.to_owned(),
-                    detail: detail.to_owned(),
-                }),
-            ),
-            actions: vec![UiText::symbol(CLOSE_SYMBOL)],
-            tone: BannerTone::Error,
-        }
-    }
-}
-
-impl Banner {
-    /// Banner telling that the control mode of tmux `version` (`None` when it is
-    /// unreadable) is not supported. Its only action closes it.
-    pub fn tmux_too_old(version: Option<&str>, lang: Lang) -> Self {
-        Self {
-            text: i18n::text(
-                lang,
-                &Msg::Terminal(TerminalMsg::TmuxTooOld(version.map(str::to_owned))),
-            ),
-            actions: vec![UiText::symbol(CLOSE_SYMBOL)],
-            tone: BannerTone::Error,
-        }
-    }
-}
-
-impl Banner {
-    /// Banner telling that a snippet or a hint holding hidden characters was not
-    /// inserted, `excerpt` showing where they are. Its only action closes it.
-    pub fn hidden_characters(excerpt: &str, lang: Lang) -> Self {
-        Self {
-            text: i18n::text(
-                lang,
-                &Msg::Terminal(TerminalMsg::HiddenCharactersRefused {
-                    text: excerpt.to_owned(),
-                }),
-            ),
-            actions: vec![UiText::symbol(CLOSE_SYMBOL)],
-            tone: BannerTone::Error,
-        }
-    }
-}
-
-/// A host reached by `ssh` without command blocks.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SshUnsupported {
-    /// `user@host`.
-    pub host: String,
-    /// The reason code of the signal.
-    pub reason: String,
-}
-
 /// The banners shown, stacked from the top of the window in this order: the configuration
-/// error banner, the one of a text refused for its hidden characters, the one of a host without command blocks, the one of a tmux too old, the
-/// one of the programs that stop with the window, the one of a newer version installed, then the update banner.
+/// error banner, the one of the programs that stop with the window, the one of a newer
+/// version installed, then the update banner.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Shown {
     Config(Banner),
-    Refused(Banner),
-    Ssh(Banner),
-    Tmux(Banner),
     Local(Banner),
     Restart(Banner),
     Update(Banner),
 }
 
 impl Shown {
-    /// The banners to show, top to bottom. `refused` is what shows of the text refused for
-    /// its hidden characters, `local` says that the programs of the window
+    /// The banners to show, top to bottom. `local` says that the programs of the window
     /// stop with it and the user did not close that banner, `refusal` that it is because
     /// the runtime folder is refused. A release already installed is not announced again
     /// by the update banner.
-    #[expect(clippy::too_many_arguments, reason = "what each kind of banner needs")]
     pub fn all(
         config: Option<&Banner>,
-        refused: Option<&str>,
-        ssh: Option<&SshUnsupported>,
-        tmux: Option<&Option<String>>,
         local: bool,
         refusal: Option<&NotPrivateDir>,
         restart: &RestartBanner,
         update: &UpdateBanner,
         lang: Lang,
     ) -> Vec<Self> {
-        let mut shown = Vec::with_capacity(7);
+        let mut shown = Vec::with_capacity(4);
         if let Some(banner) = config {
             shown.push(Shown::Config(banner.clone()));
-        }
-        if let Some(excerpt) = refused {
-            shown.push(Shown::Refused(Banner::hidden_characters(excerpt, lang)));
-        }
-        if let Some(SshUnsupported { host, reason }) = ssh {
-            shown.push(Shown::Ssh(Banner::ssh_unsupported(host, reason, lang)));
-        }
-        if let Some(version) = tmux {
-            shown.push(Shown::Tmux(Banner::tmux_too_old(version.as_deref(), lang)));
         }
         if local {
             shown.push(Shown::Local(Banner::local_programs(lang, refusal)));
@@ -324,9 +246,6 @@ impl Shown {
     pub fn banner(&self) -> &Banner {
         match self {
             Shown::Config(banner)
-            | Shown::Refused(banner)
-            | Shown::Ssh(banner)
-            | Shown::Tmux(banner)
             | Shown::Local(banner)
             | Shown::Restart(banner)
             | Shown::Update(banner) => banner,
@@ -508,30 +427,40 @@ pub struct BannerLayout {
     pub texts: Vec<PlacedText>,
     /// Click target of each action, in [`Banner::actions`] order.
     pub actions: Vec<PixelRect>,
-    /// Width of a character of the texts: the width of the cell it was laid out with.
-    pub advance: f32,
+}
+
+/// A banner placed in the window, with the colors of its tone.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PaintedBanner {
+    pub layout: BannerLayout,
+    pub background: Rgb,
+    pub text: Rgb,
 }
 
 impl BannerLayout {
-    /// Places `banner` at the top of a window `width` pixels wide. The text uses the grid
-    /// font, so a character is one cell wide. A message too long for the window is cut, so
-    /// that the actions stay in it.
-    pub fn new(banner: &Banner, cell: CellSize, width: f32) -> Self {
+    /// Places `banner` at the top of a window `width` pixels wide, its texts measured by
+    /// `measure`. The strip and its spacing follow the grid `cell`. A message too long
+    /// for the window is cut, so that the actions stay in it.
+    pub fn new(
+        banner: &Banner,
+        cell: CellSize,
+        width: f32,
+        mut measure: impl FnMut(&str) -> f32,
+    ) -> Self {
         let margin = Self::margin(cell);
         let height = Self::height(cell);
         let gap = 2.0 * cell.width;
-        let text_width = |text: &str| text.chars().count() as f32 * cell.width;
 
         let mut x = 2.0 * cell.width;
         let actions_width: f32 = banner
             .actions
             .iter()
-            .map(|label| gap + text_width(label))
+            .map(|label| gap + measure(label))
             .sum();
         // Half a gap on the right: the target of the last action ends with the window.
         let max_width = width - x - actions_width - gap / 2.0;
-        let message = renderer::truncate(&banner.text, max_width, text_width);
-        x += text_width(&message);
+        let message = renderer::truncate(&banner.text, max_width, &mut measure);
+        x += measure(&message);
         let mut texts = vec![PlacedText {
             x: 2.0 * cell.width,
             y: margin,
@@ -540,6 +469,7 @@ impl BannerLayout {
         let mut actions = Vec::with_capacity(banner.actions.len());
         for label in &banner.actions {
             x += gap;
+            let label_width = measure(label);
             texts.push(PlacedText {
                 x,
                 y: margin,
@@ -549,10 +479,10 @@ impl BannerLayout {
             actions.push(PixelRect {
                 x: x - gap / 2.0,
                 y: 0.0,
-                width: text_width(label) + gap,
+                width: label_width + gap,
                 height,
             });
-            x += text_width(label);
+            x += label_width;
         }
 
         Self {
@@ -564,7 +494,6 @@ impl BannerLayout {
             },
             texts,
             actions,
-            advance: cell.width,
         }
     }
 
@@ -592,12 +521,18 @@ impl BannerLayout {
     }
 
     /// The `banners` stacked from the top of a window `width` pixels wide, in order.
-    pub fn stack(banners: &[Banner], cell: CellSize, width: f32) -> Vec<Self> {
+    pub fn stack(
+        banners: &[Banner],
+        cell: CellSize,
+        width: f32,
+        mut measure: impl FnMut(&str) -> f32,
+    ) -> Vec<Self> {
         banners
             .iter()
             .enumerate()
             .map(|(index, banner)| {
-                Self::new(banner, cell, width).shifted(index as f32 * Self::height(cell))
+                Self::new(banner, cell, width, &mut measure)
+                    .shifted(index as f32 * Self::height(cell))
             })
             .collect()
     }

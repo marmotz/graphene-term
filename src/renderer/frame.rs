@@ -22,7 +22,6 @@ use unicode_width::UnicodeWidthChar;
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::input::ime::Preedit;
 use crate::platform::clock::{self, LocalDate, LocalDateTime};
-use crate::renderer::banner::BannerLayout;
 use crate::renderer::graphics::placeholder::{self, PLACEHOLDER};
 use crate::renderer::graphics::{ImageCell, ImageStore, Pixels, SourceRect};
 use crate::terminal::hints::{HintLabel, HintView};
@@ -99,15 +98,6 @@ pub struct BakedBlock {
     pub text: Rgb,
     pub fg: Rgb,
     pub bg: Rgb,
-}
-
-/// One of the banners drawn at the top of the window, stacked in the strip left above the
-/// tab bar and panes.
-#[derive(Debug, Clone, PartialEq)]
-pub struct FrameBanner {
-    pub layout: BannerLayout,
-    pub background: Rgb,
-    pub text: Rgb,
 }
 
 /// Fold state shown by a block's chevron.
@@ -573,8 +563,6 @@ pub struct Frame {
     /// composition of the input method starts.
     pub anchor: Option<CursorAnchor>,
     pub background: Rgb,
-    /// Top to bottom.
-    pub banners: Vec<FrameBanner>,
     /// Language of the fold summaries.
     pub lang: Lang,
     /// The image placements shown by the cells of `rows`, once [`Frame::attach_images`]
@@ -706,7 +694,6 @@ impl Frame {
             ligature_break,
             anchor,
             background,
-            banners: Vec::new(),
             lang: Lang::default(),
             images: Vec::new(),
             progress_colors: ProgressColors::resolve(palette, overrides),
@@ -782,7 +769,6 @@ impl Frame {
             ligature_break: None,
             anchor: None,
             background,
-            banners: Vec::new(),
             lang,
             images: Vec::new(),
             progress_colors: ProgressColors::resolve(palette, overrides),

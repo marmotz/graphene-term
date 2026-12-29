@@ -1,0 +1,22 @@
+type = "fix"
+guide = "remote-control.md#limits"
+
+en = """
+Reading a long history with `graphene ctl get-text` no longer fails after two seconds on a slow machine.
+"""
+
+fr = """
+La lecture d'un long historique avec `graphene ctl get-text` n'échoue plus au bout de deux secondes sur une machine lente.
+"""
+
+es = """
+Leer un historial largo con `graphene ctl get-text` ya no falla a los dos segundos en una máquina lenta.
+"""
+
+de = """
+Das Lesen eines langen Verlaufs mit `graphene ctl get-text` schlägt auf einem langsamen Rechner nicht mehr nach zwei Sekunden fehl.
+"""
+
+it = """
+La lettura di una cronologia lunga con `graphene ctl get-text` non fallisce più dopo due secondi su una macchina lenta.
+"""

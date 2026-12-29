@@ -535,9 +535,9 @@ impl App {
         state.ask_focus(now);
         let tips = self.config.help.tips;
         if let Some(session) = self.session.as_mut() {
-            session.appear(event_loop, true, tips);
+            session.appear(true, tips);
         }
-        self.show_pending_whats_new(event_loop);
+        self.show_pending_whats_new();
     }
 
     /// Slides the quick terminal out to its edge, from where it is, then hides it.

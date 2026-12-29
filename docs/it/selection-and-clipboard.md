@@ -79,6 +79,19 @@ Mostra le prime otto righe, con i caratteri di controllo e invisibili scritti co
 `<U+001B>`. Finché è aperta una finestra o un menu, una scrittura da confermare viene
 rifiutata.
 
+Queste note si impilano, tre al massimo, la più recente in basso: una quarta prende il
+posto della più vecchia, e uno stesso messaggio non compare due volte. Ognuna ha l'icona
+del suo livello. Un'informazione, come un testo copiato, si chiude dopo 5 secondi; un
+errore, come una scrittura rifiutata, prende i colori di errore del tema e si chiude dopo 10
+secondi. Una nota sotto il mouse resta, e il suo tempo riprende quando il mouse la lascia.
+Un clic chiude solo quella nota.
+
+Gli insuccessi sono segnalati dalle stesse note di errore: una copia rifiutata dal sistema,
+un incollaggio o un indirizzo abbandonati perché c'è una finestra aperta sopra la finestra
+principale, un indirizzo che Graphene non apre, un percorso trascinato non inserito, una
+shell o un editor che non si avvia, le voci recenti della palette dei comandi non salvate e
+un comando dell'[assistente](assistant.md) non inserito o non eseguito.
+
 ## Cosa viene copiato
 
 Il testo copiato viene ripulito perché si incolli bene:

@@ -5,9 +5,9 @@ use winit::event_loop::ActiveEventLoop;
 
 use crate::config::NotPrivateDir;
 use crate::platform::opener;
+use crate::renderer::UiFont;
 use crate::renderer::banner::{
-    Banner, BannerHit, BannerLayout, ConfigAction, RestartBanner, Shown, SshUnsupported,
-    UpdateBanner, UpdateEffect,
+    Banner, BannerHit, BannerLayout, ConfigAction, RestartBanner, Shown, UpdateBanner, UpdateEffect,
 };
 
 use super::{Session, SettingsRequest};
@@ -20,14 +20,6 @@ mod tests;
 pub(super) struct Banners {
     /// Configuration error banner; `None` once dismissed or without error.
     pub(super) config: Option<Banner>,
-    /// What shows of the last snippet or hint refused for its hidden characters; shown by
-    /// a banner until closed or until another one is inserted.
-    pub(super) refused_text: Option<String>,
-    /// The last `ssh` host without command blocks, shown by a banner until closed.
-    pub(super) ssh_unsupported: Option<SshUnsupported>,
-    /// The version of the last tmux too old for its control mode, `None` inside when it is
-    /// unreadable; shown by a banner until closed.
-    pub(super) tmux_too_old: Option<Option<String>>,
     /// Whether the banner saying that the programs stop with the window shows: the
     /// panes run in this process, and the user did not close it.
     pub(super) local: bool,
@@ -62,9 +54,6 @@ impl Banners {
                 }
                 ConfigAction::Close => self.config = None,
             },
-            (Shown::Refused(_), BannerHit::Action(_)) => self.refused_text = None,
-            (Shown::Ssh(_), BannerHit::Action(_)) => self.ssh_unsupported = None,
-            (Shown::Tmux(_), BannerHit::Action(_)) => self.tmux_too_old = None,
             (Shown::Local(_), BannerHit::Action(_)) => self.local = false,
             (Shown::Restart(_), BannerHit::Action(index)) => {
                 return self.restart.press(index).then_some(PressEffect::Restart);
@@ -73,15 +62,7 @@ impl Banners {
                 UpdateEffect::Open(url) => return Some(PressEffect::Open(url)),
                 UpdateEffect::Ignore(tag) => self.ignored_tag = Some(tag),
             },
-            (
-                Shown::Refused(_)
-                | Shown::Ssh(_)
-                | Shown::Tmux(_)
-                | Shown::Local(_)
-                | Shown::Restart(_)
-                | Shown::Update(_),
-                BannerHit::Body,
-            ) => {}
+            (Shown::Local(_) | Shown::Restart(_) | Shown::Update(_), BannerHit::Body) => {}
         }
         None
     }
@@ -89,16 +70,12 @@ impl Banners {
 
 impl Session {
     /// Banners shown at the top of the window, top to bottom: the configuration errors,
-    /// the text refused for its hidden characters, the host without command blocks, the
-    /// tmux too old, the programs that stop with the window, the newer version installed,
-    /// then the update notice.
+    /// the programs that stop with the window, the newer version installed, then the update
+    /// notice.
     pub(super) fn shown_banners(&self) -> Vec<Shown> {
         let banners = &self.banners;
         Shown::all(
             banners.config.as_ref(),
-            banners.refused_text.as_deref(),
-            banners.ssh_unsupported.as_ref(),
-            banners.tmux_too_old.as_ref(),
             banners.local,
             banners.runtime_refusal.as_ref(),
             &banners.restart,
@@ -108,10 +85,14 @@ impl Session {
     }
 
     /// Places `shown` in pixels, stacked from the top of the window.
-    pub(super) fn banner_layouts(&self, shown: &[Shown]) -> Vec<BannerLayout> {
+    pub(super) fn banner_layouts(&mut self, shown: &[Shown]) -> Vec<BannerLayout> {
         let width = self.window.inner_size().width as f32;
         let banners: Vec<_> = shown.iter().map(|shown| shown.banner().clone()).collect();
-        BannerLayout::stack(&banners, self.renderer.cell_size(), width)
+        let cell = self.renderer.cell_size();
+        let renderer = &mut self.renderer;
+        BannerLayout::stack(&banners, cell, width, |text| {
+            renderer.ui_text_width(UiFont::Chrome, text)
+        })
     }
 
     /// Handles a left press on a banner, before any selection. Returns whether a banner

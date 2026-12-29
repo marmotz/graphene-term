@@ -19,7 +19,7 @@ Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. S
 ## Inserire uno snippet
 
 `Ctrl+Shift+S` apre la tavolozza dei comandi solo con gli snippet. Compaiono anche nella
-tavolozza completa (`Ctrl+Shift+P`), dopo le azioni e prima delle schede.
+tavolozza completa (`Ctrl+Shift+P`), nel loro gruppo **Snippet**.
 
 - Digita per filtrare. La ricerca guarda il nome, la descrizione e i tag di uno snippet;
   solo il nome viene evidenziato.
@@ -42,15 +42,16 @@ riletti a ogni apertura della tavolozza.
 Un comando con controlli bidirezionali, che riordinano il testo mostrato, o caratteri
 invisibili può non essere quello che leggete. Uno snippet così non viene inserito in nessun
 pannello, che i caratteri vengano dal suo comando o dai valori dei suoi parametri, predefiniti
-compresi. Un banner lo segnala e mostra la parte interessata, con ognuno di questi caratteri
-scritto come `<U+202E>`; `×` lo chiude, come pure il successivo snippet o hint inserito. Sono
+compresi. Una nota nell'angolo dei riquadri lo segnala
+e mostra la parte interessata, con ognuno di questi caratteri scritto come `<U+202E>`; un clic
+la chiude, come pure il successivo snippet o hint inserito. Sono
 accettate le emoji e le scritture che legano o variano i loro caratteri. Sono rifiutate le
 bandiere di suddivisioni, come quella della Scozia, e un legante a fine parola.
 
 ## Compilare i parametri
 
 Scegliere uno snippet il cui comando contiene parametri `{{nome}}` apre un popup sopra la
-finestra invece di inserirlo. Nel terminale non viene scritto nulla finché non confermi.
+finestra oscurata invece di inserirlo. Nel terminale non viene scritto nulla finché non confermi.
 
 - Il popup mostra il comando stesso, compilato sul posto, con il carattere e i colori del
   terminale: i valori sono colorati e si distinguono dal resto del comando, e quello in

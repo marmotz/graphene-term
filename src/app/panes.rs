@@ -23,6 +23,7 @@ use crate::workspace::{self, Workspace};
 use super::application::spawn_new_window;
 use super::layouts::restored_pane;
 use super::tmux_actions::{TmuxAction, program_to_kill};
+use super::toast::ToastNotice;
 use super::{Drag, Overlay, Session};
 
 impl Session {
@@ -113,21 +114,20 @@ impl Session {
             std::env::var_os("HOME").map(PathBuf::from),
         );
         let spec = start.over(spec);
-        move |id| match Terminal::spawn(
-            &host,
-            EventProxy::new(proxy, id),
-            layout.window_size(),
-            config,
-            spec,
-        ) {
-            Ok(terminal) => {
-                let mut pane = Pane::new(id, terminal, layout, font_offset);
-                pane.profile = profile;
-                Some(pane)
-            }
-            Err(error) => {
-                log::error!("cannot start a shell for the new pane: {error:#}");
-                None
+        move |id| {
+            let events = EventProxy::new(proxy, id);
+            let failures = events.clone();
+            match Terminal::spawn(&host, events, layout.window_size(), config, spec) {
+                Ok(terminal) => {
+                    let mut pane = Pane::new(id, terminal, layout, font_offset);
+                    pane.profile = profile;
+                    Some(pane)
+                }
+                Err(error) => {
+                    log::error!("cannot start a shell for the new pane: {error:#}");
+                    failures.shell_not_started(&error);
+                    None
+                }
             }
         }
     }
@@ -165,8 +165,12 @@ impl Session {
     /// Runs the editor of `launch` next to the pane `beside` (see
     /// [`Workspace::open_beside`]); the pane closes when the editor ends.
     pub(super) fn open_editor(&mut self, beside: PaneId, launch: Launch) {
-        let Some((spec, name)) = editor_spec(launch) else {
-            return;
+        let (spec, name) = match editor_spec(launch) {
+            Ok(spec) => spec,
+            Err(notice) => {
+                self.show_toast(notice);
+                return;
+            }
         };
         let Some((layout, font_offset)) = self
             .workspace
@@ -178,7 +182,8 @@ impl Session {
         self.leave_settings();
         let (proxy, config) = (self.proxy.clone(), self.term_config.clone());
         let host = self.host.clone();
-        let spawn = move |id| match Terminal::spawn(
+        let mut failure = None;
+        let spawn = |id| match Terminal::spawn(
             &host,
             EventProxy::new(proxy, id),
             layout.window_size(),
@@ -186,11 +191,12 @@ impl Session {
             spec,
         ) {
             Ok(mut terminal) => {
-                terminal.runs_editor(name);
+                terminal.runs_editor(name.clone());
                 Some(Pane::new(id, terminal, layout, font_offset))
             }
             Err(error) => {
                 log::warn!("cannot start the editor {name}: {error:#}");
+                failure = Some(format!("{error:#}"));
                 None
             }
         };
@@ -202,6 +208,9 @@ impl Session {
             .is_some()
         {
             self.focus_changed(old);
+        }
+        if let Some(error) = failure {
+            self.show_toast(ToastNotice::EditorNotStarted { name, error });
         }
     }
 
@@ -535,9 +544,10 @@ pub(super) fn with_program(mut spec: SpawnSpec, program: Option<Vec<String>>) ->
     spec
 }
 
-/// What the pane of an editor is spawned with, and the name of the editor. `None`,
-/// logged, when the command cannot be passed to a terminal, which takes UTF-8 only.
-fn editor_spec(launch: Launch) -> Option<(SpawnSpec, String)> {
+/// What the pane of an editor is spawned with, and the name of the editor. The error,
+/// logged, is the toast saying that the command cannot be passed to a terminal, which
+/// takes UTF-8 only.
+fn editor_spec(launch: Launch) -> Result<(SpawnSpec, String), ToastNotice> {
     let words = std::iter::once(launch.program.into_os_string())
         .chain(launch.args)
         .map(std::ffi::OsString::into_string)
@@ -545,12 +555,12 @@ fn editor_spec(launch: Launch) -> Option<(SpawnSpec, String)> {
     let program = match words {
         Ok(program) => program,
         Err(word) => {
-            log::warn!(
-                "cannot start the editor {} in a pane: {} is not valid UTF-8",
-                launch.name,
-                word.display()
-            );
-            return None;
+            let error = format!("{} is not valid UTF-8", word.display());
+            log::warn!("cannot start the editor {} in a pane: {error}", launch.name);
+            return Err(ToastNotice::EditorNotStarted {
+                name: launch.name,
+                error,
+            });
         }
     };
     let spec = SpawnSpec {
@@ -562,7 +572,7 @@ fn editor_spec(launch: Launch) -> Option<(SpawnSpec, String)> {
             .into_iter()
             .collect(),
     };
-    Some((spec, launch.name))
+    Ok((spec, launch.name))
 }
 
 /// Where a new pane goes, which decides the font size it starts with.

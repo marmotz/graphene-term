@@ -163,9 +163,9 @@ fn content_painter_gets_the_size_of_the_drawn_target() {
     let mut encoder = renderer
         .device
         .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
-    let mut received = None;
-    let mut paint = |_: &mut wgpu::CommandEncoder, _: &wgpu::TextureView, size| {
-        received = Some(size);
+    let mut received = Vec::new();
+    let mut paint = |stage, _: &mut wgpu::CommandEncoder, _: &wgpu::TextureView, size| {
+        received.push((stage, size));
     };
     renderer.layers.draw(
         &mut encoder,
@@ -174,8 +174,15 @@ fn content_painter_gets_the_size_of_the_drawn_target() {
         Some(&mut paint),
     );
     renderer.queue.submit(Some(encoder.finish()));
-    assert_eq!(received, Some((width, height)));
-    assert_eq!(received, Some(renderer.target.size));
+    assert_eq!((width, height), renderer.target.size);
+    assert_eq!(
+        received,
+        [
+            (ContentStage::Chrome, (width, height)),
+            (ContentStage::Bubbles, (width, height)),
+            (ContentStage::Views, (width, height)),
+        ]
+    );
 }
 
 #[test]
@@ -227,7 +234,6 @@ fn x11_presentation_packs_the_drawn_pixels_as_argb() {
         ligature_break: None,
         anchor: None,
         background: BLACK,
-        banners: Vec::new(),
         lang: crate::i18n::Lang::EnUs,
         images: Vec::new(),
         progress_colors: crate::terminal::progress::ProgressColors {
@@ -275,7 +281,6 @@ fn x11_readback_finishes_once_and_one_at_a_time() {
         ligature_break: None,
         anchor: None,
         background: BLACK,
-        banners: Vec::new(),
         lang: crate::i18n::Lang::EnUs,
         images: Vec::new(),
         progress_colors: crate::terminal::progress::ProgressColors {
@@ -327,7 +332,6 @@ fn grid_glyph_pixels_reach_the_target_inside_their_cell() {
         ligature_break: None,
         anchor: None,
         background: BLACK,
-        banners: Vec::new(),
         lang: crate::i18n::Lang::EnUs,
         images: Vec::new(),
         progress_colors: crate::terminal::progress::ProgressColors {
@@ -395,7 +399,6 @@ fn rounded_card_leaves_its_corner_pixel_at_the_background() {
         ligature_break: None,
         anchor: None,
         background: BLACK,
-        banners: Vec::new(),
         lang: crate::i18n::Lang::EnUs,
         images: Vec::new(),
         progress_colors: crate::terminal::progress::ProgressColors {
@@ -466,7 +469,6 @@ fn blank_frame(rows: Vec<Vec<FrameCell>>) -> Frame {
         ligature_break: None,
         anchor: None,
         background: BLACK,
-        banners: Vec::new(),
         lang: crate::i18n::Lang::EnUs,
         images: Vec::new(),
         progress_colors: crate::terminal::progress::ProgressColors {
@@ -601,36 +603,8 @@ fn a_pane_of_another_color_than_the_window_fills_its_own_background() {
     assert_eq!(red(SIZE - 2, SIZE - 2), 0, "beside the pane");
 }
 
-#[test]
-fn a_window_without_a_pane_draws_its_banners() {
-    let Some(mut renderer) = Headless::new(SIZE, SIZE, Glyphs::new(&FontOptions::default(), 14.0))
-    else {
-        eprintln!("no GPU adapter available, skipped");
-        return;
-    };
-    let cell_size = renderer.cell_size();
-    let banner = banner::Banner::local_programs(crate::i18n::Lang::EnUs, None);
-    let banners = banner::BannerLayout::stack(&[banner], cell_size, SIZE as f32)
-        .into_iter()
-        .map(|layout| frame::FrameBanner {
-            layout,
-            background: Rgb { r: 255, g: 0, b: 0 },
-            text: Rgb { r: 255, g: 0, b: 0 },
-        })
-        .collect();
-    let ui = UiLayer {
-        background: Some(scene::gpu_color(BLACK, renderer.layers.srgb)),
-        banners,
-        ..UiLayer::default()
-    };
-    renderer.render_panes(&[], &ui).unwrap();
-    let pixels = renderer.read_pixels();
-    assert_eq!(red_at(&pixels, 1, 1), 255, "in the banner");
-    assert_eq!(red_at(&pixels, 1, SIZE - 2), 0, "below the banner");
-}
-
 /// Pixels of a pane filling the top left quarter of a white background, with white
-/// rects of the interface at the top right and of the overlay at the bottom right,
+/// rects of the interface at the top right and of the views at the bottom right,
 /// drawn with the window effect `setup` sets.
 fn window_pixels(setup: impl FnOnce(&mut Layers, &wgpu::Device)) -> Option<Vec<u8>> {
     let Some(mut renderer) = Headless::new(SIZE, SIZE, Glyphs::new(&FontOptions::default(), 14.0))
@@ -647,7 +621,6 @@ fn window_pixels(setup: impl FnOnce(&mut Layers, &wgpu::Device)) -> Option<Vec<u
     let white = |x, y| RectInstance::new([x, y], [half, half], [1.0; 4]);
     let ui = UiLayer {
         rects: vec![white(half, 0.0)],
-        overlay_rects: vec![white(half, half)],
         ..UiLayer::default()
     };
     let font_size = renderer.layers.glyphs.font_size();
@@ -656,7 +629,39 @@ fn window_pixels(setup: impl FnOnce(&mut Layers, &wgpu::Device)) -> Option<Vec<u
         layout: &layout,
         font: font_size.into(),
     };
-    renderer.render_panes(&[pane], &ui).unwrap();
+    let mut views = RectRenderer::new(&renderer.device, renderer.layers.format);
+    views.prepare(
+        &renderer.device,
+        &renderer.queue,
+        renderer.screen,
+        &[white(half, half)],
+    );
+    let mut paint = |stage: ContentStage,
+                     encoder: &mut wgpu::CommandEncoder,
+                     view: &wgpu::TextureView,
+                     _: (u32, u32)| {
+        if stage == ContentStage::Views {
+            let mut pass = begin_pass(encoder, view, wgpu::LoadOp::Load);
+            views.render(&mut pass, 0..1);
+        }
+    };
+    let prepared = renderer.layers.prepare(
+        &renderer.device,
+        &renderer.queue,
+        renderer.screen,
+        &[pane],
+        &ui,
+    );
+    let mut encoder = renderer
+        .device
+        .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
+    renderer.layers.draw(
+        &mut encoder,
+        &renderer.target.view,
+        &prepared,
+        Some(&mut paint),
+    );
+    renderer.queue.submit(Some(encoder.finish()));
     Some(renderer.read_pixels())
 }
 
@@ -675,7 +680,7 @@ fn crt_changes_the_pixels_of_its_scope_only() {
         return;
     };
     for (scope, changed) in [
-        // Pane, interface, overlay.
+        // Pane, interface, views.
         (WindowScope::Terminal, [true, false, false]),
         (WindowScope::Interface, [true, true, false]),
         (WindowScope::Window, [true, true, true]),
@@ -918,104 +923,6 @@ fn each_pane_is_clipped_to_its_rect_and_the_ui_drawn_over_all() {
         (0..SIZE).all(|x| red(x, SIZE - 1) == 255),
         "ui rect clipped"
     );
-}
-
-#[test]
-fn ui_text_is_drawn_over_the_panes_at_its_position() {
-    let Some(mut renderer) = Headless::new(SIZE, SIZE, Glyphs::new(&FontOptions::default(), 14.0))
-    else {
-        eprintln!("no GPU adapter available, skipped");
-        return;
-    };
-    let layout = GridLayout::new(Rect::from_size(SIZE, SIZE), renderer.cell_size(), 0.0);
-    let frame = blank_frame(vec![vec![cell(' ')]]);
-    let line_height = renderer.layers.glyphs.ui_line_height(UiFont::Chrome);
-    let ui = UiLayer {
-        rects: Vec::new(),
-        texts: vec![UiTextItem {
-            text: "MM".to_owned(),
-            x: 32.0,
-            y: 16.0,
-            color: [1.0; 4],
-            max_width: 32.0,
-            font: UiFont::Chrome,
-        }],
-        ..UiLayer::default()
-    };
-    renderer
-        .render_panes(
-            &[PaneFrame {
-                frame: &frame,
-                layout: &layout,
-                font: renderer.layers.glyphs.font_size().into(),
-            }],
-            &ui,
-        )
-        .unwrap();
-    let pixels = renderer.read_pixels();
-    let lit: Vec<(u32, u32)> = (0..SIZE)
-        .flat_map(|y| (0..SIZE).map(move |x| (x, y)))
-        .filter(|&(x, y)| pixels[((y * SIZE + x) * 4) as usize] > 0)
-        .collect();
-    assert!(!lit.is_empty(), "no ui text drawn");
-    // Inside the line box, one pixel of antialiasing slack.
-    assert!(
-        lit.iter()
-            .all(|&(x, y)| x + 1 >= 32 && y + 1 >= 16 && (y as f32) <= 16.0 + line_height),
-        "{lit:?}"
-    );
-}
-
-#[test]
-fn overlay_is_drawn_over_the_interface_with_its_own_text() {
-    let Some(mut renderer) = Headless::new(SIZE, SIZE, Glyphs::new(&FontOptions::default(), 14.0))
-    else {
-        eprintln!("no GPU adapter available, skipped");
-        return;
-    };
-    let layout = GridLayout::new(Rect::from_size(SIZE, SIZE), renderer.cell_size(), 0.0);
-    let frame = blank_frame(vec![vec![cell(' ')]]);
-    let text = |x: f32, color: [f32; 4]| UiTextItem {
-        text: "MM".to_owned(),
-        x,
-        y: 0.0,
-        color,
-        max_width: 32.0,
-        font: UiFont::Chrome,
-    };
-    let half = SIZE as f32 / 2.0;
-    // White interface text in both halves; the overlay covers the left half in
-    // black and draws its own red text in the right half.
-    let ui = UiLayer {
-        texts: vec![text(0.0, [1.0; 4]), text(half, [1.0; 4])],
-        overlay_rects: vec![RectInstance::new(
-            [0.0, 0.0],
-            [half, SIZE as f32],
-            [0.0, 0.0, 0.0, 1.0],
-        )],
-        overlay_texts: vec![text(half, [1.0, 0.0, 0.0, 1.0])],
-        ..UiLayer::default()
-    };
-    renderer
-        .render_panes(
-            &[PaneFrame {
-                frame: &frame,
-                layout: &layout,
-                font: renderer.layers.glyphs.font_size().into(),
-            }],
-            &ui,
-        )
-        .unwrap();
-    let pixels = renderer.read_pixels();
-    let lit = |x: u32, y: u32, channel: u32| pixels[((y * SIZE + x) * 4 + channel) as usize] > 0;
-    let left_lit = (0..SIZE)
-        .flat_map(|y| (0..half as u32).map(move |x| (x, y)))
-        .any(|(x, y)| lit(x, y, 0) || lit(x, y, 1));
-    assert!(!left_lit, "interface text shows through the overlay");
-    let right_red = (0..SIZE)
-        .flat_map(|y| (half as u32..SIZE).map(move |x| (x, y)))
-        .any(|(x, y)| lit(x, y, 0));
-    assert!(right_red, "overlay text not drawn");
 }
 
 #[test]

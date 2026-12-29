@@ -271,9 +271,7 @@ impl SearchState {
             }
         };
         SearchBarView {
-            text: self.field.text().to_owned(),
-            caret: self.field.caret(),
-            selection: self.field.selection(),
+            field: self.field.clone(),
             focused: self.focused,
             placeholder: text(Msg::Terminal(TerminalMsg::SearchPlaceholder)),
             counter,

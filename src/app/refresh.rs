@@ -243,6 +243,9 @@ impl Session {
             let scale = self.window.scale_factor() as f32;
             self.renderer
                 .set_font(&font_options(&new.font), self.font_size * scale);
+            if let Some(layer) = &self.egui {
+                layer.set_fonts(self.renderer.font_database(), self.renderer.grid_family());
+            }
         } else if font_size != self.font_size {
             self.apply_font_size(font_size);
         }

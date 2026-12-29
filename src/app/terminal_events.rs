@@ -9,13 +9,13 @@ use crate::i18n::{self, Exit, Msg, TerminalMsg};
 use crate::perf;
 use crate::platform::clipboard;
 use crate::platform::notifications::Notice;
-use crate::renderer::banner::SshUnsupported;
 use crate::terminal::PaneId;
 use crate::terminal::pane::{self, HoldStep};
 use crate::timeline::PaneNotice;
 use crate::timeline::ssh::SshEvent;
 
 use super::Session;
+use super::toast::ToastNotice;
 
 impl Session {
     /// Handles an event from the terminal of the pane `id`; events of a pane already
@@ -43,7 +43,7 @@ impl Session {
                     timeline.take_ssh_events()
                 };
                 let mut mode_requests = Vec::new();
-                let mut unsupported = None;
+                let mut unsupported = Vec::new();
                 for event in ssh_events {
                     match event {
                         SshEvent::ModeRequest { id, host, from } => {
@@ -51,7 +51,7 @@ impl Session {
                         }
                         SshEvent::Unsupported { host, reason } => {
                             log::warn!("no command blocks on {host}: {reason}");
-                            unsupported = Some(SshUnsupported { host, reason });
+                            unsupported.push(ToastNotice::SshUnsupported { host, reason });
                         }
                     }
                 }
@@ -83,10 +83,8 @@ impl Session {
                 if title {
                     self.refresh_title();
                 }
-                if let Some(unsupported) = unsupported {
-                    self.banners.ssh_unsupported = Some(unsupported);
-                    // The banner takes a strip above the panes.
-                    self.relayout();
+                for notice in unsupported {
+                    self.show_toast(notice);
                 }
                 for (connection, host, from) in mode_requests {
                     self.ssh_mode_requested(id, connection, host, from);

@@ -46,10 +46,6 @@ pub enum Shape {
     /// `sqrt(3)` sides wide and 2 sides high holds it exactly. The stroke is twice the
     /// instance's radius, inside the box.
     Hexagon = 2,
-    /// The settings icon, filling the largest square centered in the box: two
-    /// horizontal bars with round ends, each crossed by a ring knob, the top one on
-    /// the left, the bottom one on the right.
-    Sliders = 3,
     /// A bookmark ribbon filling the box, a notch cut in its bottom edge: filled when
     /// the instance's radius is 0, otherwise an outline twice the radius wide, inside.
     Bookmark = 4,
@@ -113,11 +109,6 @@ impl RectInstance {
             radius: stroke / 2.0,
             ..self.with_shape(shape)
         }
-    }
-
-    /// The same box drawing a [`Shape::Sliders`].
-    pub fn sliders(self) -> Self {
-        self.with_shape(Shape::Sliders)
     }
 
     /// The same box drawing `shape`.

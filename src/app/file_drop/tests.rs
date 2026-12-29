@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use super::{DropContext, DropRoute, insertion, route};
+use super::{DropContext, DropRoute, insertion, route, shown_name};
 
 #[test]
 fn a_file_dropped_on_the_terminal_is_pasted() {
@@ -109,4 +109,10 @@ fn a_path_that_is_not_utf8_is_not_inserted() {
 
     let path = Path::new(OsStr::from_bytes(b"/tmp/caf\xe9"));
     assert_eq!(insertion(path), None);
+}
+
+#[test]
+fn a_refused_path_is_named_by_its_file_with_nothing_hidden() {
+    assert_eq!(shown_name(Path::new("/tmp/a\nb")), "a b");
+    assert_eq!(shown_name(Path::new("/tmp/a\u{202e}b")), "a<U+202E>b");
 }

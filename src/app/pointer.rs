@@ -11,7 +11,6 @@ use winit::keyboard::ModifiersState;
 use crate::assistant::Action as Asked;
 use crate::input::mouse;
 use crate::input::platform::Platform;
-use crate::renderer::UiFont;
 use crate::renderer::chrome::dialog::Target;
 use crate::renderer::chrome::pane_bar::{self, PaneBarAction, PaneBarHit};
 use crate::renderer::chrome::search_bar::SearchBarHit;
@@ -59,17 +58,17 @@ impl Session {
         if button == mouse::Button::Left && self.banner_press(event_loop) {
             return;
         }
-        // The toast is over everything on the panes: a click closes it.
-        if self.toast_under_mouse() {
+        // A toast is over everything on the panes: a click closes it.
+        if let Some(id) = self.toast_under_mouse() {
             if button == mouse::Button::Left {
-                self.close_toast();
+                self.close_toast(id);
             }
             return;
         }
         // The bubble of a tip is over the panes: it takes every press on it.
         if self.tip_under_mouse().is_some() {
             if button == mouse::Button::Left {
-                self.tip_press(event_loop);
+                self.tip_press();
             }
             return;
         }
@@ -151,7 +150,7 @@ impl Session {
                 .pane(target)
                 .and_then(|pane| pane.assistant_button_at(position))
         {
-            self.ask_about(event_loop, Asked::Fix, Some(block));
+            self.ask_about(Asked::Fix, Some(block));
             return;
         }
         let Some(pane) = self.workspace.pane_mut(target) else {
@@ -603,15 +602,15 @@ impl Session {
         event_loop: &ActiveEventLoop,
     ) {
         self.mouse_position = position;
-        let menu_layout = self.menu_layout();
-        if let (Some(Overlay::Menu(menu)), Some(layout)) = (&mut self.overlay, menu_layout) {
-            menu.hover_at(&layout, position.x as f32, position.y as f32);
+        let (x, y) = self.menu_pointer();
+        if let Some(Overlay::Menu(menu)) = &mut self.overlay {
+            menu.hover_at(x, y);
             self.window.request_redraw();
             self.update_pointer();
             return;
         }
-        // Nothing under the export window follows the pointer.
-        if self.export_open() {
+        // Nothing under a modal box of egui follows the pointer.
+        if self.egui_overlay_open() {
             self.update_pointer();
             return;
         }
@@ -714,18 +713,6 @@ impl Session {
         // The menus fit in the window: "More..." pages long theme lists instead of a
         // scroll, and the wheel does nothing while a menu is open.
         if matches!(&self.overlay, Some(Overlay::Menu(_))) {
-            return;
-        }
-        if let Some(Overlay::Palette { palette, .. }) = &mut self.overlay {
-            let rows = match delta {
-                MouseScrollDelta::LineDelta(_, y) => y,
-                MouseScrollDelta::PixelDelta(position) => {
-                    position.y as f32 / self.renderer.ui_line_height(UiFont::Palette)
-                }
-            };
-            // Wheel up shows the rows above.
-            palette.scroll_by(-rows.round() as isize);
-            self.window.request_redraw();
             return;
         }
         if self.overlay.is_some() {

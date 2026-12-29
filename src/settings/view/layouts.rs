@@ -9,6 +9,7 @@ use egui::{
 };
 
 use super::marks::Marks;
+use super::naming::{Choice, naming_row, remembered_field};
 use super::profiles::{arrow_button, join_command, name_list, non_empty, split_command};
 use super::{Edits, FIELD_WIDTH, HINT_GAP, ROW_GAP, View, error_label, group, square_button};
 use crate::config::edit::layouts::{self as edit, LayoutDraft, LayoutOp};
@@ -140,56 +141,23 @@ impl LayoutsUi {
         example: UiText,
         width: f32,
     ) -> Option<String> {
-        let mut text = self
-            .texts
-            .get(id)
-            .cloned()
-            .unwrap_or_else(|| current.to_owned());
-        let response = ui.add(
-            TextEdit::singleline(&mut text)
-                .id_salt(("layouts_text", &self.selected, self.tab, self.pane, id))
-                .hint_text(example)
-                .desired_width(width),
-        );
-        if response.has_focus() || response.changed() {
-            self.texts.insert(id.to_owned(), text.clone());
-        }
-        (response.lost_focus() && text != current).then_some(text)
+        let salt = ("layouts_text", &self.selected, self.tab, self.pane, id);
+        remembered_field(ui, &mut self.texts, id, salt, current, example, width)
     }
 
     /// The name field of a new, saved or renamed layout; `Enter` confirms.
     fn naming_row(&mut self, ui: &mut Ui, lang: Lang, model: &SettingsModel, edits: &mut Edits) {
-        let label = |msg: Msg| i18n::text(lang, &msg);
         let Some(naming) = &mut self.naming else {
             return;
         };
-        let (mut confirm, mut cancel) = (false, false);
-        ui.horizontal(|ui| {
-            ui.show_label(label(Msg::Settings(SettingsMsg::ProfileEditor(
-                ProfileMsg::NewName,
-            ))));
-            let response = ui.add(TextEdit::singleline(&mut naming.text).desired_width(LIST_WIDTH));
-            confirm =
-                response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-            confirm |= ui
-                .show_button(label(Msg::Settings(SettingsMsg::Confirm)))
-                .clicked();
-            cancel = ui
-                .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
-                .clicked();
+        let error = naming.error.map(|error| match error {
+            NameError::Taken => Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::NameTaken)),
+            other => Msg::Settings(SettingsMsg::ProfileNameError(other)),
         });
-        if let Some(error) = naming.error {
-            let message = match error {
-                NameError::Taken => Msg::Settings(SettingsMsg::LayoutEditor(LayoutMsg::NameTaken)),
-                other => Msg::Settings(SettingsMsg::ProfileNameError(other)),
-            };
-            error_label(ui, label(message));
-        }
-        ui.add_space(HINT_GAP);
-        if cancel {
-            self.naming = None;
-        } else if confirm {
-            self.confirm_naming(model, edits);
+        match naming_row(ui, lang, &mut naming.text, LIST_WIDTH, error) {
+            Some(Choice::Cancel) => self.naming = None,
+            Some(Choice::Confirm) => self.confirm_naming(model, edits),
+            None => {}
         }
     }
 

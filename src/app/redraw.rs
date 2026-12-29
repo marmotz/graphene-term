@@ -4,23 +4,28 @@
 mod capture;
 mod collect;
 mod interface;
+mod overlay_view;
 mod submit;
 mod widgets;
 
 use std::time::{Duration, Instant};
+use winit::event_loop::ActiveEventLoop;
 
 use winit::dpi::PhysicalSize;
 
 use crate::input::ime::Preedit;
 use crate::perf;
-use crate::renderer::PaneFrame;
 use crate::renderer::scene::{card_rect, gpu_color};
+use crate::renderer::{PaneFrame, UiFont};
 use crate::terminal::PaneId;
 
 pub(super) use self::capture::{FrameKey, search_highlights};
 use self::widgets::Widgets;
 use super::Session;
 use super::effects::EffectCursor;
+use super::keyboard::ImeTarget;
+use crate::renderer::chrome::ChromeButton;
+use crate::renderer::chrome::tmux_card::TmuxButton;
 
 /// Longest wait for the window manager to maximize a window shown maximized, before
 /// its first frame is drawn anyway.
@@ -52,9 +57,9 @@ impl MaximizeHold {
 
 impl Session {
     /// Draws every pane of the shown tab, inactive ones dimmed when it shows several,
-    /// then the pane title bars, the dividers, the active pane border and the tab bar, then the banner, then
+    /// then the dividers and the active pane border over the pane title bars and the tab bar, then the banner, then
     /// the open dialog or command palette.
-    pub(super) fn redraw(&mut self) {
+    pub(super) fn redraw(&mut self, event_loop: &ActiveEventLoop) {
         #[cfg(target_os = "linux")]
         self.publish_tab_bar();
         let start = Instant::now();
@@ -72,9 +77,25 @@ impl Session {
             }
         }
         self.redraw_at = None;
-        self.draw();
+        self.draw(event_loop);
         self.place_ime_area();
         self.redraw_stats.redraw_done(start);
+    }
+
+    /// The button of a tmux card under the pointer, with its pane.
+    fn hovered_tmux_button(&self) -> Option<(PaneId, TmuxButton)> {
+        match self.hover.button {
+            Some(ChromeButton::Tmux(pane, button)) => Some((pane, button)),
+            _ => None,
+        }
+    }
+
+    /// What the input method composes in the focused search bar.
+    fn search_preedit(&self) -> Option<String> {
+        matches!(self.ime_target(), ImeTarget::Search(_))
+            .then(|| self.ime.preedit())
+            .flatten()
+            .map(|preedit| preedit.text.clone())
     }
 
     /// The cursor of the pane `id` as drawn by its captured frame, `None` when it is
@@ -132,18 +153,11 @@ impl Session {
     }
 
     /// Body of [`Self::redraw`].
-    fn draw(&mut self) {
+    fn draw(&mut self, event_loop: &ActiveEventLoop) {
         let boxes = self.collect_boxes();
-        let banners = self.frame_banners();
         let layout = self.shown_layout();
         let now = Instant::now();
-        // The settings tab has no pane to carry the banners, which keep their strip.
-        let lone_banners = if self.settings_shown() {
-            banners.clone()
-        } else {
-            Vec::new()
-        };
-        let composing = self.capture_panes(&layout, banners, now);
+        let composing = self.capture_panes(&layout, now);
         self.set_effects(composing.as_ref(), now);
         let bars = self.frame_bars(&layout);
         let mut assistant = self.assistant_data();
@@ -170,13 +184,21 @@ impl Session {
             self.restore_chat(assistant);
             return;
         }
-        let mut ui = self.interface_layer(&layout, &boxes, &bars, now);
-        ui.banners = lone_banners;
+        let tab_bar = self.frame_tab_bar();
+        let ui = self.interface_layer(&layout, &tab_bar, now);
         let areas = self.egui_areas();
         let scale = self.window.scale_factor() as f32;
         let lang = self.lang;
         let gpu = self.renderer.gpu().clone();
         widgets::feed_snippet_dirs(&mut self.settings, &self.workspace);
+        let views = self.egui_view_shown();
+        let line_height = self.ui_metrics(UiFont::Chrome).line_height;
+        let title_line_height = self.ui_metrics(UiFont::Palette).line_height;
+        let tmux_hovered = self.hovered_tmux_button();
+        let error = self.progress_colors().error;
+        let search_preedit = self.search_preedit();
+        let modal = self.modal_open();
+        let metrics = self.ui_metrics(UiFont::Chrome);
         let mut layer = self.egui.as_mut();
         let asked = layer
             .as_deref_mut()
@@ -187,17 +209,41 @@ impl Session {
                     assistant: &mut self.assistant.panel,
                     overlay: &mut self.overlay,
                     keys: &self.keybindings,
+                    preedit: self.ime.preedit(),
+                    palette: &self.palette,
                 };
-                widgets::show_widgets(layer, &gpu, widgets, &areas, &mut assistant, lang, scale)
+                let chrome = widgets::ChromeView {
+                    tab_bar: &tab_bar,
+                    bars: &bars,
+                    tmux_hovered,
+                    search_preedit: search_preedit.as_deref(),
+                    error,
+                    line_height,
+                    title_line_height,
+                    views,
+                    boxes: &boxes,
+                    metrics,
+                    modal,
+                };
+                widgets::show_widgets(
+                    layer,
+                    &gpu,
+                    widgets,
+                    chrome,
+                    &areas,
+                    &mut assistant,
+                    lang,
+                    scale,
+                )
             })
             .unwrap_or_default();
         let rendered = submit::submit(&mut self.renderer, layer, &gpu, &panes, &ui);
         // What the mouse is tested against until the next frame.
         self.tip_drawn = boxes.tip;
-        self.toast_drawn = boxes.toast;
+        self.toasts_painted(boxes.toasts);
         self.tmux.cards_drawn = bars.tmux_cards;
         self.restore_chat(assistant);
-        self.apply_asked(asked);
+        self.apply_asked(asked, event_loop);
         match rendered {
             Ok(true) if self.first_frame.frame_drawn() => {
                 perf::mark("first frame drawn after PTY output");

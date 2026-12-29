@@ -339,8 +339,8 @@ cours se termine à l'événement suivant.
 - Un historique de plus de 80 Mo environ, couleurs comprises, est refusé : lisez l'écran ou
   un bloc.
 - Une fenêtre qui ne répond pas en 2 secondes est abandonnée avec une erreur, mais peut
-  encore exécuter l'action plus tard. Une fenêtre nouvelle ou rouverte a 10 secondes pour
-  s'ouvrir.
+  encore exécuter l'action plus tard. L'envoi du texte d'un panneau (`get-text`) dispose de
+  10 secondes, comme une fenêtre nouvelle ou rouverte pour s'ouvrir.
 - Une fenêtre qui fait tourner ses programmes elle-même, comme le dit le bandeau en haut
   (voir [Fermeture](tabs-and-panes.md#fermeture-et-confirmation)), n'est pas listée.
 - Après une mise à jour de Graphene, le premier `graphene ctl` fait passer le processus

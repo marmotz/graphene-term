@@ -19,7 +19,7 @@ Los atajos de la aplicación que cita esta página son los de Linux. En macOS us
 ## Insertar un snippet
 
 `Ctrl+Shift+S` abre la paleta de comandos solo con los snippets. También aparecen en la
-paleta completa (`Ctrl+Shift+P`), después de las acciones y antes de las pestañas.
+paleta completa (`Ctrl+Shift+P`), en su grupo **Snippets**.
 
 - Escriba para filtrar. La búsqueda mira el nombre, la descripción y las etiquetas de un
   snippet; solo el nombre se resalta.
@@ -42,15 +42,16 @@ cada vez que se abre la paleta.
 Un comando con controles bidireccionales, que reordenan el texto mostrado, o caracteres
 invisibles puede no ser el que usted lee. Un snippet así no se inserta en ningún panel, ya
 vengan los caracteres de su comando o de los valores de sus parámetros, valores por defecto
-incluidos. Un aviso lo indica y muestra la parte afectada, con cada uno de esos caracteres
-escrito como `<U+202E>`; `×` lo cierra, igual que el siguiente snippet o hint insertado. Se
+incluidos. Un aviso en la esquina de los paneles lo
+indica y muestra la parte afectada, con cada uno de esos caracteres escrito como `<U+202E>`; un
+clic lo cierra, igual que el siguiente snippet o hint insertado. Se
 admiten los emoji y las escrituras que unen o varían sus caracteres. Se rechazan las banderas
 de subdivisiones, como la de Escocia, y un carácter de unión al final de una palabra.
 
 ## Rellenar los parámetros
 
 Elegir un snippet cuyo comando tiene parámetros `{{nombre}}` abre una ventana emergente
-sobre la ventana en lugar de insertarlo. No se escribe nada en el terminal hasta que se
+sobre la ventana oscurecida en lugar de insertarlo. No se escribe nada en el terminal hasta que se
 confirma.
 
 - La ventana emergente muestra el propio comando, rellenado en su sitio, con la fuente y

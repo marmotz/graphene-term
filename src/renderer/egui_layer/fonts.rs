@@ -18,6 +18,8 @@ const FONT_NAME: &str = "graphene-sans";
 pub const BOLD: &str = "graphene-sans-bold";
 /// Name of the italic face of the font, and of its egui family.
 pub const ITALIC: &str = "graphene-sans-italic";
+/// Name of the face of the terminal grid, and of its egui family.
+pub const GRID: &str = "graphene-grid";
 /// Name of the icon font, and of its egui family.
 pub const ICONS: &str = "graphene-icons";
 /// Phosphor Regular (MIT, `assets/fonts/LICENSE-PHOSPHOR`), reduced to the glyphs used
@@ -34,15 +36,25 @@ const SYMBOL_FONT: &[u8] = include_bytes!("../../../assets/fonts/JetBrainsMono-R
 /// The sans-serif face `db` resolves (the one the palette is shaped with), regular
 /// weight; `None` when the family is not installed, egui then keeps its own font.
 pub fn sans_serif(db: &fontdb::Database) -> Option<FontData> {
-    face(db, fontdb::Weight::NORMAL, fontdb::Style::Normal)
+    face(
+        db,
+        fontdb::Family::SansSerif,
+        fontdb::Weight::NORMAL,
+        fontdb::Style::Normal,
+    )
 }
 
 /// The face of the sans-serif family of `db` at `weight` and in `style`; `None` when
 /// the family has no such face: `db` would give the nearest one, the regular face for
 /// a bold one.
-fn face(db: &fontdb::Database, weight: fontdb::Weight, style: fontdb::Style) -> Option<FontData> {
+fn face(
+    db: &fontdb::Database,
+    family: fontdb::Family<'_>,
+    weight: fontdb::Weight,
+    style: fontdb::Style,
+) -> Option<FontData> {
     let id = db.query(&fontdb::Query {
-        families: &[fontdb::Family::SansSerif],
+        families: &[family],
         weight,
         style,
         ..fontdb::Query::default()
@@ -58,12 +70,14 @@ fn face(db: &fontdb::Database, weight: fontdb::Weight, style: fontdb::Style) -> 
     })
 }
 
-/// The faces of the sans-serif family of a font database.
+/// The faces egui writes with, of a font database.
 #[derive(Default)]
 pub struct Faces {
     pub regular: Option<FontData>,
     pub bold: Option<FontData>,
     pub italic: Option<FontData>,
+    /// The face of the terminal grid.
+    pub grid: Option<FontData>,
 }
 
 impl Faces {
@@ -71,8 +85,29 @@ impl Faces {
     pub fn of(db: &fontdb::Database) -> Self {
         Self {
             regular: sans_serif(db),
-            bold: face(db, fontdb::Weight::BOLD, fontdb::Style::Normal),
-            italic: face(db, fontdb::Weight::NORMAL, fontdb::Style::Italic),
+            bold: face(
+                db,
+                fontdb::Family::SansSerif,
+                fontdb::Weight::BOLD,
+                fontdb::Style::Normal,
+            ),
+            italic: face(
+                db,
+                fontdb::Family::SansSerif,
+                fontdb::Weight::NORMAL,
+                fontdb::Style::Italic,
+            ),
+            grid: None,
+        }
+    }
+
+    /// Adds the face of the terminal grid: that of the family `name` of `db`, else of
+    /// its monospace family.
+    pub fn with_grid(self, db: &fontdb::Database, name: Option<&str>) -> Self {
+        let family = name.map_or(fontdb::Family::Monospace, fontdb::Family::Name);
+        Self {
+            grid: face(db, family, fontdb::Weight::NORMAL, fontdb::Style::Normal),
+            ..self
         }
     }
 }
@@ -81,7 +116,8 @@ impl Faces {
 /// egui's fonts staying as fallback for the glyphs it lacks; the bold and italic faces
 /// each in a family of its own ([`BOLD`], [`ITALIC`]), in front of the same fonts. A
 /// missing face leaves its family to the regular one. The [`ICONS`] family holds the
-/// icon font alone.
+/// icon font alone. The [`GRID`] family writes with the face of the terminal grid before
+/// egui's monospace fonts.
 /// On macOS the symbol font follows the first of egui's fonts, for the shortcuts.
 pub fn definitions(faces: Faces) -> FontDefinitions {
     definitions_on(Platform::current(), faces)
@@ -123,6 +159,20 @@ fn definitions_on(platform: Platform, faces: Faces) -> FontDefinitions {
     definitions
         .families
         .insert(FontFamily::Proportional, proportional);
+    let mut grid = definitions
+        .families
+        .get(&FontFamily::Monospace)
+        .cloned()
+        .unwrap_or_default();
+    if let Some(face) = faces.grid {
+        definitions
+            .font_data
+            .insert(GRID.to_owned(), Arc::new(face));
+        grid.insert(0, GRID.to_owned());
+    }
+    definitions
+        .families
+        .insert(FontFamily::Name(GRID.into()), grid);
     definitions
         .font_data
         .insert(ICONS.to_owned(), Arc::new(FontData::from_static(ICON_FONT)));

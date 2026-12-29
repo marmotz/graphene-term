@@ -15,7 +15,7 @@ use crate::workspace::Workspace;
 
 use super::attach::{Attaching, append_attached, spawn_attached_window};
 use super::toast::ToastNotice;
-use super::{Drag, Overlay, Session};
+use super::{Drag, Session};
 use crate::i18n::{ActionMsg, Msg};
 
 /// What decides whether a tab can leave its window.
@@ -128,13 +128,7 @@ impl Session {
         let entries = command_palette::window_entries(&windows, self.lang);
         let palette = CommandPalette::new(self.lang, entries, Vec::new())
             .with_placeholder(Msg::Action(ActionMsg::MoveTabPlaceholder));
-        self.overlay = Some(Overlay::Palette {
-            picker: None,
-            palette: Box::new(palette),
-            snippets: Vec::new(),
-        });
-        self.window.request_redraw();
-        self.update_pointer();
+        self.open_palette_box(palette, Vec::new(), None);
     }
 
     /// Moves the tab `index` to the window `to`, else to a window of its own, its

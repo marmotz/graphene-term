@@ -338,8 +338,8 @@ termina con el evento siguiente.
 - Un historial de más de unos 80 MB, colores incluidos, se rechaza: lea la pantalla o un
   bloque.
 - Una ventana que no responde en 2 segundos se abandona con un error, pero aún puede
-  realizar la acción más tarde. Una ventana nueva, o reabierta, tiene 10 segundos
-  para abrirse.
+  realizar la acción más tarde. El envío del texto de un panel (`get-text`) dispone de
+  10 segundos, igual que una ventana nueva, o reabierta, para abrirse.
 - Una ventana que ejecuta ella misma sus programas, como dice el aviso en su parte superior
   (consulte [Cierre](tabs-and-panes.md#cierre-y-confirmación)), no se lista.
 - Tras una actualización de Graphene, el primer `graphene ctl` pasa el proceso en segundo

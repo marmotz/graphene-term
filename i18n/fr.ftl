@@ -563,6 +563,12 @@ help-sheet-key = { $key ->
 ## Command palette
 
 palette-placeholder = Tapez une commande, un onglet ou un panneau
+# Titres des groupes de la palette de commandes, à côté de ceux des actions (action-group).
+palette-recent = Récentes
+palette-snippets = Snippets
+palette-launch = Profils et layouts
+palette-modes = Modes
+palette-bookmarks = Marque-pages
 secret-answer = La grande question sur la vie, l'univers et le reste
 secret-author = marmotz sur GitHub
 secret-graphene = Graphene
@@ -692,6 +698,21 @@ tab-not-moved = L'onglet n'a pas pu être déplacé.
 tab-left-detached = L'onglet n'a pas pu s'ouvrir dans l'autre fenêtre. Il est gardé dans une fenêtre détachée.
 program-copy-refused = Un programme n'a pas été autorisé à écrire dans le presse-papiers.
 copied = Le texte a été copié dans le presse-papiers.
+copy-failed = Le texte n’a pas pu être copié : { $error }
+image-not-copied = L’image n’a pas pu être copiée : { $error }
+paste-refused = Non collé : une boîte est ouverte sur la fenêtre.
+address-refused = Non ouverte, { $reason ->
+    [remote-file] un fichier d’une autre machine
+    [no-scheme] une adresse sans schéma
+   *[scheme] un type d’adresse non pris en charge
+} : { $address }
+address-not-opened = L’adresse n’a pas été ouverte : une boîte est ouverte sur la fenêtre.
+path-refused = Non inséré, le chemin n’est pas en UTF-8 ou contient un caractère de contrôle : { $name }
+shell-not-started = Le shell n’a pas pu démarrer : { $error }
+editor-not-started = L’éditeur { $name } n’a pas pu démarrer : { $error }
+file-not-written = Impossible d’écrire { $file } : { $error }
+command-not-inserted = Commande non insérée. { $reason }
+command-not-run = Commande non exécutée. { $reason }
 
 ## Version log page of the help panel
 whats-new-title = Journal des versions

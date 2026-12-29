@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use alacritty_terminal::vte::ansi::Rgb;
 use egui::{Button, ComboBox, Grid, Popup, Response, Shape, Stroke, TextEdit, TextStyle, Ui, vec2};
 
+use super::naming::{Choice, naming_row, remembered_field};
 use super::{
     Edits, FIELD_WIDTH, HEX_CHARS, HINT_GAP, ROW_GAP, View, error_label, group, parse_hex,
     square_button,
@@ -112,21 +113,8 @@ impl ProfilesUi {
         example: UiText,
         width: f32,
     ) -> Option<String> {
-        let mut text = self
-            .texts
-            .get(id)
-            .cloned()
-            .unwrap_or_else(|| current.to_owned());
-        let response = ui.add(
-            TextEdit::singleline(&mut text)
-                .id_salt(("profiles_text", id))
-                .hint_text(example)
-                .desired_width(width),
-        );
-        if response.has_focus() || response.changed() {
-            self.texts.insert(id.to_owned(), text.clone());
-        }
-        (response.lost_focus() && text != current).then_some(text)
+        let salt = ("profiles_text", id);
+        remembered_field(ui, &mut self.texts, id, salt, current, example, width)
     }
 
     /// The text being typed in the field `id`, else `current`.
@@ -708,36 +696,16 @@ impl ProfilesUi {
         model: &SettingsModel,
         ops: &mut Vec<ProfileOp>,
     ) {
-        let label = |msg: Msg| i18n::text(lang, &msg);
         let Some(naming) = &mut self.naming else {
             return;
         };
-        let (mut confirm, mut cancel) = (false, false);
-        ui.horizontal(|ui| {
-            ui.show_label(label(Msg::Settings(SettingsMsg::ProfileEditor(
-                ProfileMsg::NewName,
-            ))));
-            let response = ui.add(TextEdit::singleline(&mut naming.text).desired_width(LIST_WIDTH));
-            confirm =
-                response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-            confirm |= ui
-                .show_button(label(Msg::Settings(SettingsMsg::Confirm)))
-                .clicked();
-            cancel = ui
-                .show_button(label(Msg::Terminal(TerminalMsg::Cancel)))
-                .clicked();
-        });
-        if let Some(error) = naming.error {
-            error_label(
-                ui,
-                label(Msg::Settings(SettingsMsg::ProfileNameError(error))),
-            );
-        }
-        ui.add_space(HINT_GAP);
-        if cancel {
-            self.naming = None;
-        } else if confirm {
-            self.confirm_naming(model, ops);
+        let error = naming
+            .error
+            .map(|error| Msg::Settings(SettingsMsg::ProfileNameError(error)));
+        match naming_row(ui, lang, &mut naming.text, LIST_WIDTH, error) {
+            Some(Choice::Cancel) => self.naming = None,
+            Some(Choice::Confirm) => self.confirm_naming(model, ops),
+            None => {}
         }
     }
 

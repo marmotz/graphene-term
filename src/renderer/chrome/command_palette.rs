@@ -1,6 +1,6 @@
 //! Command palette (pure, no GPU access): its entries (every action and "Insert a
-//! snippet", the snippets, then the open tabs and panes), the fuzzy search over them, the keys it reacts to, where its box, rows and
-//! foot sit, and the file of recently run actions.
+//! snippet", the snippets, then the open tabs and panes), the fuzzy search over them, the keys it reacts to and the file of recently run
+//! actions. `renderer::egui_layer::command_palette` draws it.
 //!
 //! The selected action shows what it does under its label; `F1` opens its section of
 //! the user guide in the help panel.
@@ -9,9 +9,12 @@
 //! a snippet); only the label is highlighted.
 //!
 //! Entries are ordered by match score, then by how recently their action was run, then
-//! in their default order; with an empty query, the recent actions come first.
+//! in their default order; with an empty query, the recent actions come first. A palette
+//! [`CommandPalette::grouped`] shows its empty query as titled groups instead: the recent
+//! actions, then each [`PaletteGroup`].
 
 use crate::i18n::ActionMsg;
+use std::cell::Cell;
 use std::cmp::Reverse;
 use std::ffi::OsString;
 use std::io;
@@ -24,22 +27,19 @@ use winit::keyboard::{Key, ModifiersState, NamedKey};
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::term::{Term, TermMode};
 
-use super::tab_bar::UiMetrics;
 use crate::assistant::Action as Asked;
 use crate::assistant::context as block_context;
 use crate::config::{MAX_FONT_SIZE, MIN_FONT_SIZE};
 use crate::easter_eggs::secrets::{self, Secret};
 use crate::help::HelpTopic;
 use crate::i18n::{self, Lang, Msg, UiText};
-use crate::input::Action;
 use crate::input::keybindings::{Binding, Keybindings, Launch, SWITCH_MODE_PREFIX};
-use crate::input::line_edit::{self, LineEdit};
+use crate::input::line_edit::LineEdit;
 use crate::input::platform::Platform;
+use crate::input::{Action, ActionGroup};
 use crate::mux::protocol::{OtherWindow, WindowId};
-use crate::renderer::UiFont;
 use crate::snippets::{Origin, Snippet};
 use crate::terminal::PaneId;
-use crate::terminal::layout::Rect;
 use crate::timeline::block_actions::{self, Direction as BlockDirection, Part};
 use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::bookmarks::BookmarkedBlock;
@@ -56,34 +56,33 @@ pub const RECENT_FILE: &str = "palette-recent";
 pub const MAX_RECENT: usize = 128;
 /// Most rows shown at once; the others are reached by scrolling.
 pub const VISIBLE_ROWS: usize = 12;
+/// Most entries of the recent group of a grouped palette.
+pub const RECENT_SHOWN: usize = 5;
 
 /// Widest box, in logical pixels.
-pub(super) const MAX_WIDTH: f32 = 600.0;
+pub(crate) const MAX_WIDTH: f32 = 600.0;
 /// Space kept between the box and the window edges, in logical pixels.
-pub(super) const MARGIN: f32 = 16.0;
+pub(crate) const MARGIN: f32 = 16.0;
 /// Top of the box, as a fraction of the window height.
-pub(super) const TOP: f32 = 0.15;
+pub(crate) const TOP: f32 = 0.15;
 /// Space between the box edges and its content, in logical pixels.
-pub(super) const PADDING: f32 = 20.0;
-/// Space above and below the text of a row, in logical pixels.
-pub(super) const ROW_PADDING: f32 = 4.0;
-/// Space left and right of the text of a row, in logical pixels.
-pub(super) const TEXT_PADDING: f32 = 12.0;
-/// Space between an entry label and its shortcut, in logical pixels.
-const SHORTCUT_GAP: f32 = 16.0;
-/// Width of the accent bar on the left edge of the selected row, in logical pixels: the
-/// width of the active pane border.
-const MARKER_WIDTH: f32 = 2.0;
-/// Space above and below the text of the foot, in logical pixels.
-pub(super) const FOOTER_PADDING: f32 = 6.0;
-/// Space left and right of the text of a key cap, in logical pixels.
-const KEY_PADDING: f32 = 5.0;
-/// How far a key cap reaches above and below its text, in logical pixels.
-const KEY_INSET: f32 = 2.0;
-/// Space between a key cap and what the key does, in logical pixels.
-const KEY_GAP: f32 = 6.0;
-/// The key opening the help of the selected entry.
-const HELP_KEY: &str = "F1";
+pub(crate) const PADDING: f32 = 20.0;
+
+/// The group of entries an entry belongs to, in display order. It gives the icon of
+/// the row, and the titles of a grouped palette.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum PaletteGroup {
+    /// The recently run actions, repeated above their own group. No entry belongs to
+    /// it: it only heads them.
+    Recent,
+    /// The actions of a group; that of the tabs holds the open tabs and panes too.
+    Actions(ActionGroup),
+    Snippets,
+    /// Layouts and profiles.
+    Launch,
+    Modes,
+    Bookmarks,
+}
 
 /// What an entry does when it is run.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -123,6 +122,7 @@ pub enum StartupChoice {
 pub fn startup_entries(lang: Lang, session: bool, layouts: &[String]) -> Vec<Entry> {
     let entry = |choice, label, shortcut| Entry {
         command: Command::Startup(choice),
+        group: PaletteGroup::Launch,
         label,
         shortcut,
         keywords: String::new(),
@@ -153,6 +153,7 @@ pub fn startup_entries(lang: Lang, session: bool, layouts: &[String]) -> Vec<Ent
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
     pub command: Command,
+    pub group: PaletteGroup,
     pub label: UiText,
     /// What is shown at the right edge: the shortcut of an action, the origin of a
     /// snippet.
@@ -427,6 +428,7 @@ pub fn entries<P: TitleSource>(
         .filter(|&action| available(action, workspace, geometry, context))
         .map(|action| Entry {
             command: Command::Action(action),
+            group: PaletteGroup::Actions(action.group()),
             label: i18n::text(lang, &action.label()),
             shortcut: keybindings.label(action),
             keywords: String::new(),
@@ -445,6 +447,7 @@ pub fn entries<P: TitleSource>(
             .and_then(|number| keybindings.label(Action::GoToTab(number)));
         entries.push(Entry {
             command: Command::Tab(index),
+            group: PaletteGroup::Actions(ActionGroup::Tabs),
             label: i18n::text(
                 lang,
                 &Msg::Action(ActionMsg::TabEntry {
@@ -464,6 +467,7 @@ pub fn entries<P: TitleSource>(
             let title = workspace.pane_title(id).unwrap_or_default();
             entries.push(Entry {
                 command: Command::Pane(id),
+                group: PaletteGroup::Actions(ActionGroup::Tabs),
                 label: i18n::text(
                     lang,
                     &Msg::Action(ActionMsg::PaneEntry {
@@ -502,6 +506,7 @@ pub fn launch_entries(
             label: i18n::text(lang, &Binding::from(launch.clone()).label()),
             shortcut: keybindings.label(launch.clone()),
             command: Command::Launch(launch),
+            group: PaletteGroup::Launch,
             keywords: String::new(),
             description: None,
             topic: None,
@@ -516,6 +521,7 @@ pub fn mode_entries(lang: Lang, keybindings: &Keybindings) -> Vec<Entry> {
         .modes()
         .map(|(id, mode)| Entry {
             command: Command::Mode(mode.name.clone()),
+            group: PaletteGroup::Modes,
             label: i18n::text(
                 lang,
                 &Msg::Action(ActionMsg::EnterMode {
@@ -556,6 +562,7 @@ pub fn snippet_entries(snippets: &[Snippet], lang: Lang, home: Option<&Path>) ->
             }
             Entry {
                 command: Command::Snippet(index),
+                group: PaletteGroup::Snippets,
                 label: UiText::user(snippet.name.clone()),
                 shortcut: Some(origin.into_string()),
                 keywords,
@@ -589,6 +596,7 @@ pub fn window_entries(windows: &[OtherWindow], lang: Lang) -> Vec<Entry> {
         .iter()
         .map(|window| Entry {
             command: Command::MoveTab(window.window),
+            group: PaletteGroup::Actions(ActionGroup::Tabs),
             label: window_label(lang, window),
             shortcut: None,
             keywords: String::new(),
@@ -623,6 +631,7 @@ pub fn bookmark_entries(pane: PaneId, blocks: &[BookmarkedBlock]) -> Vec<Entry> 
             };
             Entry {
                 command: Command::Bookmark(pane, block.id),
+                group: PaletteGroup::Bookmarks,
                 label: UiText::user(label),
                 shortcut: status,
                 keywords: command,
@@ -655,6 +664,8 @@ pub struct Match {
     pub entry: usize,
     /// Characters of the label matching the query, by char index, ascending.
     pub indices: Vec<usize>,
+    /// The group listing the entry under its title; `None` in a flat list.
+    pub section: Option<PaletteGroup>,
 }
 
 /// What a key or a click asks of the open palette.
@@ -680,11 +691,15 @@ pub struct CommandPalette {
     /// Ids of the recently run actions, most recent first.
     recent: Vec<String>,
     query: LineEdit,
+    /// Whether the empty query shows titled groups.
+    grouped: bool,
     matches: Vec<Match>,
     /// Index of the selected match.
     selected: usize,
     /// Index of the first shown match.
-    scroll: usize,
+    scroll: Cell<usize>,
+    /// Rows the last frame drawn had room for.
+    rows: Cell<usize>,
     matcher: Matcher,
 }
 
@@ -699,13 +714,23 @@ impl CommandPalette {
             placeholder: Msg::Action(ActionMsg::PalettePlaceholder),
             recent,
             query: LineEdit::default(),
+            grouped: false,
             matches: Vec::new(),
             selected: 0,
-            scroll: 0,
+            scroll: Cell::new(0),
+            rows: Cell::new(VISIBLE_ROWS),
             matcher: Matcher::new(Config::DEFAULT),
         };
         palette.refilter();
         palette
+    }
+
+    /// This palette showing its empty query as titled groups: at most [`RECENT_SHOWN`]
+    /// recent actions, then every entry under its group.
+    pub fn grouped(mut self) -> Self {
+        self.grouped = true;
+        self.refilter();
+        self
     }
 
     /// This palette with `placeholder` as the hint of its search field.
@@ -719,8 +744,14 @@ impl CommandPalette {
         &self.placeholder
     }
 
+    #[cfg(test)]
     pub fn query(&self) -> &str {
         self.query.text()
+    }
+
+    /// The search field, for the view drawing it.
+    pub fn field(&self) -> &LineEdit {
+        &self.query
     }
 
     /// The entries matching the query, best first.
@@ -746,7 +777,7 @@ impl CommandPalette {
 
     /// Index of the first shown match.
     pub fn scroll(&self) -> usize {
-        self.scroll
+        self.scroll.get()
     }
 
     /// Handles a key: `Up` / `Down` move the selection, `Enter` runs the selected entry,
@@ -799,14 +830,23 @@ impl CommandPalette {
         Some(Outcome::Run(self.entry(found).command.clone()))
     }
 
+    /// Records what the view drew: `rows` rows from the match `first`. A small window
+    /// has room for fewer than [`VISIBLE_ROWS`], which the keys and the wheel follow.
+    pub fn set_shown(&self, first: usize, rows: usize) {
+        self.scroll.set(first);
+        self.rows.set(rows.clamp(1, VISIBLE_ROWS));
+    }
+
     /// Scrolls the rows by `rows`, keeping the selection on a shown row.
     pub fn scroll_by(&mut self, rows: isize) {
-        let last = self.matches.len().saturating_sub(VISIBLE_ROWS);
-        self.scroll = self.scroll.saturating_add_signed(rows).min(last);
-        let shown_last = (self.scroll + VISIBLE_ROWS).min(self.matches.len());
+        let visible = self.rows.get();
+        let last = self.matches.len().saturating_sub(visible);
+        let scroll = self.scroll().saturating_add_signed(rows).min(last);
+        self.scroll.set(scroll);
+        let shown_last = (scroll + visible).min(self.matches.len());
         self.selected = self
             .selected
-            .clamp(self.scroll, shown_last.saturating_sub(1).max(self.scroll));
+            .clamp(scroll, shown_last.saturating_sub(1).max(scroll));
     }
 
     /// Moves the selection by `delta` rows, wrapping around, and scrolls it into view.
@@ -817,10 +857,10 @@ impl CommandPalette {
         }
         let count = count as isize;
         self.selected = (self.selected as isize + delta).rem_euclid(count) as usize;
-        if self.selected < self.scroll {
-            self.scroll = self.selected;
-        } else if self.selected >= self.scroll + VISIBLE_ROWS {
-            self.scroll = self.selected + 1 - VISIBLE_ROWS;
+        if self.selected < self.scroll() {
+            self.scroll.set(self.selected);
+        } else if self.selected >= self.scroll() + self.rows.get() {
+            self.scroll.set(self.selected + 1 - self.rows.get());
         }
     }
 
@@ -876,12 +916,14 @@ impl CommandPalette {
             let found = Match {
                 entry: index,
                 indices: indices.into_iter().map(|i| i as usize).collect(),
+                section: None,
             };
             scored.push(((Reverse(score), rank, index), found));
         }
         scored.sort_by_key(|(key, _)| *key);
         self.secret = secrets::find(self.query.text()).map(|secret| Entry {
             command: Command::Secret(secret),
+            group: PaletteGroup::Actions(ActionGroup::Application),
             label: i18n::text(self.lang, &secret.label()),
             shortcut: None,
             keywords: String::new(),
@@ -891,13 +933,37 @@ impl CommandPalette {
         let secret = self.secret.as_ref().map(|_| Match {
             entry: SECRET_ENTRY,
             indices: Vec::new(),
+            section: None,
         });
-        self.matches = secret
-            .into_iter()
-            .chain(scored.into_iter().map(|(_, found)| found))
-            .collect();
+        self.matches = if self.grouped && self.query.text().is_empty() {
+            self.sections(scored.into_iter().map(|(_, found)| found).collect())
+        } else {
+            secret
+                .into_iter()
+                .chain(scored.into_iter().map(|(_, found)| found))
+                .collect()
+        };
         self.selected = 0;
-        self.scroll = 0;
+        self.scroll.set(0);
+    }
+
+    /// The `matches` of the empty query, the recent ones first, listed by group: the
+    /// recent group, then each entry under its own, in its default order.
+    fn sections(&self, mut matches: Vec<Match>) -> Vec<Match> {
+        let recent: Vec<Match> = matches
+            .iter()
+            .filter(|found| self.recent_rank(&self.entries[found.entry]).is_some())
+            .take(RECENT_SHOWN)
+            .map(|found| Match {
+                section: Some(PaletteGroup::Recent),
+                ..found.clone()
+            })
+            .collect();
+        for found in &mut matches {
+            found.section = Some(self.entries[found.entry].group);
+        }
+        matches.sort_by_key(|found| (found.section, found.entry));
+        recent.into_iter().chain(matches).collect()
     }
 }
 
@@ -972,440 +1038,6 @@ fn remember_id(recent: &[String], id: String) -> Vec<String> {
         .chain(recent.iter().filter(|recent| **recent != id).cloned())
         .take(MAX_RECENT)
         .collect()
-}
-
-/// A piece of an entry label, drawn highlighted when it matches the query.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Run {
-    pub text: String,
-    pub x: f32,
-    /// Width the piece is truncated to: the room left for the label.
-    pub max_width: f32,
-    pub highlighted: bool,
-}
-
-/// A shown row of the palette.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Row {
-    pub rect: Rect,
-    /// Index of the match it shows.
-    pub index: usize,
-    pub selected: bool,
-    /// Top of its text.
-    pub text_y: f32,
-    pub runs: Vec<Run>,
-    /// The shortcut and the left edge of its text.
-    pub shortcut: Option<(String, f32)>,
-    /// The line under the label of the selected row: what its entry does.
-    pub description: Option<RowDescription>,
-}
-
-/// What the entry of the selected row does, on a line under its label, in the smaller
-/// font of the interface ([`UiFont::Chrome`]).
-#[derive(Debug, Clone, PartialEq)]
-pub struct RowDescription {
-    pub text: String,
-    /// Top-left corner of the text.
-    pub x: f32,
-    pub y: f32,
-    /// Width the text is truncated to: the width of the row.
-    pub max_width: f32,
-}
-
-/// The foot of the palette, under a line across the box: the `F1` key in its cap and
-/// what it does, at the right edge, in the smaller font of the interface
-/// ([`UiFont::Chrome`]).
-#[derive(Debug, Clone, PartialEq)]
-pub struct PaletteFooter {
-    /// The line between the rows and the foot.
-    pub separator: Rect,
-    /// The cap of the key.
-    pub key: Rect,
-    pub key_text: &'static str,
-    /// Left edge of the key text.
-    pub key_x: f32,
-    /// What the key does.
-    pub label: String,
-    /// Left edge of the label.
-    pub label_x: f32,
-    /// Top of the key text and of the label.
-    pub text_y: f32,
-    /// The key and its label: a click there opens the help.
-    pub hit: Rect,
-}
-
-/// The palette placed in a window, in physical pixels.
-#[derive(Debug, Clone, PartialEq)]
-pub struct PaletteLayout {
-    pub rect: Rect,
-    /// The search field.
-    pub input: Rect,
-    /// Text of the search field: the query with the composition of the input method
-    /// at its caret, from the first shown character, or a hint while both are
-    /// empty.
-    pub input_text: String,
-    pub placeholder: bool,
-    /// Byte offset in the query of the first shown character.
-    pub text_start: usize,
-    /// Left edge and top of the search field text.
-    pub text_x: f32,
-    pub input_text_y: f32,
-    /// Width the search field text is truncated to.
-    pub text_width: f32,
-    /// The text cursor, after the composition while there is one.
-    pub caret: Rect,
-    /// Highlight behind the selected part of the query.
-    pub selection: Option<Rect>,
-    /// The line under the composition of the input method, while there is one.
-    pub composition: Option<Rect>,
-    pub rows: Vec<Row>,
-    /// The accent bar on the left edge of the selected row, when it is shown.
-    pub marker: Option<Rect>,
-    pub footer: PaletteFooter,
-}
-
-/// What the mouse is over in the palette.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PaletteHit {
-    /// The row of the match of this index.
-    Row(usize),
-    /// The `F1` key of the foot and its label.
-    Help,
-    /// The field of the query.
-    Field,
-    Box,
-}
-
-impl PaletteLayout {
-    /// Lays `palette` out in a `window`: centered, at most [`MAX_WIDTH`] wide, its top
-    /// at [`TOP`] of the height, at most [`VISIBLE_ROWS`] rows, the selected one a line
-    /// of `hint_line` pixels taller when it has a description, then the foot; texts are
-    /// measured by `measure` in pixels, in their font. `composition`, the text being
-    /// composed by the input method, is shown at the caret of the query, over its
-    /// selection, without filtering it.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "geometry of every part of the component"
-    )]
-    pub fn new(
-        palette: &CommandPalette,
-        composition: Option<&str>,
-        lang: Lang,
-        window: Rect,
-        metrics: UiMetrics,
-        hint_line: f32,
-        mut measure: impl FnMut(UiFont, &str) -> f32,
-    ) -> Self {
-        let scale = metrics.scale;
-        let line = metrics.line_height;
-        let (padding, row_padding, text_padding) =
-            (PADDING * scale, ROW_PADDING * scale, TEXT_PADDING * scale);
-        let width = (MAX_WIDTH * scale)
-            .min(window.width - 2.0 * MARGIN * scale)
-            .max(0.0)
-            .round();
-        let row_height = (line + 2.0 * row_padding).round();
-        let x = (window.x + (window.width - width) / 2.0).round();
-        let y = (window.y + window.height * TOP).round();
-        let inner_width = (width - 2.0 * padding).max(0.0);
-
-        let input = Rect {
-            x: x + padding,
-            y: y + padding,
-            width: inner_width,
-            height: row_height,
-        };
-        let text_x = input.x + text_padding;
-        let text_width = (input.width - 2.0 * text_padding).max(0.0);
-        let input_text_y = input.y + row_padding;
-        let composition = composition.filter(|text| !text.is_empty());
-        let query = &palette.query;
-        // A composition takes the place of the selection, as its commit will.
-        let (typed, from, to, selected) = match composition {
-            Some(composition) => {
-                let replaced = query.selection().unwrap_or(query.caret()..query.caret());
-                let mut typed = palette.query().to_owned();
-                typed.replace_range(replaced.clone(), composition);
-                let end = replaced.start + composition.len();
-                (typed, replaced.start, end, None)
-            }
-            None => (
-                palette.query().to_owned(),
-                query.caret(),
-                query.caret(),
-                query.selection(),
-            ),
-        };
-        let placeholder = typed.is_empty();
-        let mut measure_field = |text: &str| measure(UiFont::Palette, text);
-        let view = line_edit::view(&typed, to, selected, text_width, &mut measure_field);
-        let thickness = scale.round().max(1.0);
-        let caret = Rect {
-            x: (text_x + view.caret).round(),
-            y: input_text_y,
-            width: thickness,
-            height: line,
-        };
-        let selection = view.selection.map(|(from, to)| {
-            let x = (text_x + from).round();
-            Rect {
-                x,
-                y: input_text_y,
-                width: (text_x + to).round() - x,
-                height: line,
-            }
-        });
-        let composition = composition.map(|_| {
-            let before = &typed[view.start..from.max(view.start)];
-            let offset = if before.is_empty() {
-                0.0
-            } else {
-                measure_field(before).min(text_width)
-            };
-            let start = (text_x + offset).round();
-            Rect {
-                x: start,
-                y: (input_text_y + line - thickness).round(),
-                width: (text_x + view.caret).round() - start,
-                height: thickness,
-            }
-        });
-        let text_start = view.start;
-        let input_text = if placeholder {
-            i18n::text(lang, palette.placeholder()).into()
-        } else {
-            typed[view.start..].to_owned()
-        };
-
-        let shown = palette
-            .matches()
-            .len()
-            .saturating_sub(palette.scroll())
-            .min(VISIBLE_ROWS);
-        let rows_top = input.y + input.height + padding;
-        let description_height = hint_line.round();
-        let mut rows: Vec<Row> = Vec::with_capacity(shown);
-        let mut rows_bottom = rows_top;
-        for offset in 0..shown {
-            let index = palette.scroll() + offset;
-            let described = index == palette.selected()
-                && palette
-                    .entry(&palette.matches()[index])
-                    .description
-                    .is_some();
-            let rect = Rect {
-                x: input.x,
-                y: rows_bottom,
-                width: inner_width,
-                height: row_height + if described { description_height } else { 0.0 },
-            };
-            rows_bottom += rect.height;
-            rows.push(Self::row(
-                palette,
-                index,
-                rect,
-                (line, row_padding, text_padding, SHORTCUT_GAP * scale),
-                &mut measure,
-            ));
-        }
-        let marker = rows.iter().find(|row| row.selected).map(|row| Rect {
-            x: row.rect.x,
-            y: row.rect.y,
-            width: (MARKER_WIDTH * scale).round().max(1.0),
-            height: row.rect.height,
-        });
-        let top_height = if shown == 0 {
-            input.height + 2.0 * padding
-        } else {
-            input.height + 3.0 * padding + (rows_bottom - rows_top)
-        };
-        let footer = Self::footer(
-            Rect {
-                x,
-                y: y + top_height,
-                width,
-                height: 0.0,
-            },
-            input.x + inner_width - text_padding,
-            (scale, thickness, hint_line),
-            i18n::text(lang, &Msg::Action(ActionMsg::PaletteHelp)).into(),
-            &mut measure,
-        );
-        let height = footer.hit.y + footer.hit.height - y;
-
-        Self {
-            rect: Rect {
-                x,
-                y,
-                width,
-                height,
-            },
-            input,
-            input_text,
-            placeholder,
-            text_start,
-            text_x,
-            input_text_y,
-            text_width,
-            caret,
-            selection,
-            composition,
-            rows,
-            marker,
-            footer,
-        }
-    }
-
-    /// The foot under `top`, a line across the box at its top edge: the `F1` key and
-    /// `label`, ending at `right`.
-    fn footer(
-        top: Rect,
-        right: f32,
-        (scale, thickness, hint_line): (f32, f32, f32),
-        label: String,
-        measure: &mut impl FnMut(UiFont, &str) -> f32,
-    ) -> PaletteFooter {
-        let separator = Rect {
-            height: thickness,
-            ..top
-        };
-        let footer_top = separator.y + thickness;
-        let footer_height = (hint_line + 2.0 * FOOTER_PADDING * scale).round();
-        let text_y = footer_top + ((footer_height - hint_line) / 2.0).round();
-        let label_x = (right - measure(UiFont::Chrome, &label)).round();
-        let key_padding = (KEY_PADDING * scale).round();
-        let inset = (KEY_INSET * scale).round();
-        let key_width = (measure(UiFont::Chrome, HELP_KEY) + 2.0 * key_padding).round();
-        let key = Rect {
-            x: label_x - (KEY_GAP * scale).round() - key_width,
-            y: text_y - inset,
-            width: key_width,
-            height: hint_line.round() + 2.0 * inset,
-        };
-        PaletteFooter {
-            separator,
-            key,
-            key_text: HELP_KEY,
-            key_x: key.x + key_padding,
-            label,
-            label_x,
-            text_y,
-            hit: Rect {
-                x: key.x,
-                y: footer_top,
-                width: right - key.x,
-                height: footer_height,
-            },
-        }
-    }
-
-    /// The row of match `index` in `rect`: its label split in matching and other
-    /// pieces, its shortcut at the right edge, and when it is selected the description of
-    /// its entry on a line under them.
-    fn row(
-        palette: &CommandPalette,
-        index: usize,
-        rect: Rect,
-        (line, row_padding, text_padding, gap): (f32, f32, f32, f32),
-        measure: &mut impl FnMut(UiFont, &str) -> f32,
-    ) -> Row {
-        let found = &palette.matches()[index];
-        let entry = palette.entry(found);
-        let text_x = rect.x + text_padding;
-        let right = rect.x + rect.width - text_padding;
-        let shortcut = entry.shortcut.as_ref().map(|shortcut| {
-            let x = (right - measure(UiFont::Palette, shortcut)).round();
-            (shortcut.clone(), x)
-        });
-        let label_right = shortcut.as_ref().map_or(right, |(_, x)| x - gap);
-        // Pieces of consecutive characters that match, or not: (first char, text).
-        let mut pieces: Vec<(usize, String, bool)> = Vec::new();
-        for (i, c) in entry.label.chars().enumerate() {
-            let matching = found.indices.binary_search(&i).is_ok();
-            match pieces.last_mut() {
-                Some((_, text, highlighted)) if *highlighted == matching => text.push(c),
-                _ => pieces.push((i, c.to_string(), matching)),
-            }
-        }
-        let runs = pieces
-            .into_iter()
-            .filter_map(|(start, text, highlighted)| {
-                let prefix: String = entry.label.chars().take(start).collect();
-                let x = (text_x + measure(UiFont::Palette, &prefix)).round();
-                let max_width = label_right - x;
-                (max_width > 0.0).then_some(Run {
-                    text,
-                    x,
-                    max_width,
-                    highlighted,
-                })
-            })
-            .collect();
-        let selected = index == palette.selected();
-        let text_y = rect.y + row_padding;
-        let description = entry
-            .description
-            .as_ref()
-            .filter(|_| selected)
-            .map(|description| RowDescription {
-                text: description.as_str().to_owned(),
-                x: text_x,
-                y: text_y + line,
-                max_width: right - text_x,
-            });
-        Row {
-            rect,
-            index,
-            selected,
-            text_y,
-            runs,
-            shortcut,
-            description,
-        }
-    }
-
-    /// Where the input method places its candidate window: the start of the
-    /// composition while there is one, so the window stays put while typing, else the
-    /// text cursor.
-    pub fn ime_area(&self) -> Rect {
-        match self.composition {
-            Some(line) => Rect {
-                x: line.x,
-                ..self.caret
-            },
-            None => self.caret,
-        }
-    }
-
-    /// The byte offset in the query that a click at the pixel `x` of the field points
-    /// to, texts measured by `measure`. `None` while a text is composed: what is shown
-    /// is not the query.
-    pub fn caret_at(&self, x: f32, measure: impl FnMut(&str) -> f32) -> Option<usize> {
-        if self.composition.is_some() {
-            return None;
-        }
-        if self.placeholder {
-            return Some(0);
-        }
-        let shown = line_edit::offset_at(&self.input_text, x - self.text_x, measure);
-        Some(self.text_start + shown)
-    }
-
-    /// What is under the pixel (`x`, `y`): the field, a row, the help key of the foot, the rest
-    /// of the box, or `None` outside of it.
-    pub fn hit(&self, x: f32, y: f32) -> Option<PaletteHit> {
-        if !self.rect.contains(x, y) {
-            return None;
-        }
-        if self.footer.hit.contains(x, y) {
-            return Some(PaletteHit::Help);
-        }
-        if self.input.contains(x, y) {
-            return Some(PaletteHit::Field);
-        }
-        let row = self.rows.iter().find(|row| row.rect.contains(x, y));
-        Some(row.map_or(PaletteHit::Box, |row| PaletteHit::Row(row.index)))
-    }
 }
 
 #[cfg(test)]

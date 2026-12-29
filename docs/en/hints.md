@@ -45,8 +45,8 @@ The colors of the mode are set by the
 `Enter` copies. The arrows move in the menu, and `Escape` goes back to the labels.
 
 **Insert** pastes nothing when the text holds [hidden characters](snippets.md#hidden-characters),
-which a program may have printed to make it read differently: a banner says so and shows the
-part concerned, and `×` closes it. **Copy** is not concerned.
+which a program may have printed to make it read differently: a note in the corner of the
+panes says so and shows the part concerned, and a click closes it. **Copy** is not concerned.
 A text of several lines may be [confirmed first](selection-and-clipboard.md#pasting-several-lines).
 
 ## Selecting several targets

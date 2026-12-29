@@ -329,8 +329,8 @@ at the next event.
 
 - A history of more than about 80 MB, colors included, is refused: read the screen or a block.
 - A window that does not answer within 2 seconds is given up with an error, but may still
-  do the action later. A new window, or one opened again, has 10 seconds
-  to open.
+  do the action later. Sending the text of a pane (`get-text`) has 10 seconds, as has a
+  new window, or one opened again, to open.
 - A window that runs its programs itself, as the banner at its top says (see
   [Closing](tabs-and-panes.md#closing-and-confirmation)), is not listed.
 - After an update of Graphene, the first `graphene ctl` moves the background process to

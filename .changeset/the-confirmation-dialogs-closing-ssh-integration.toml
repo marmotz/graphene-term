@@ -1,0 +1,21 @@
+type = "change"
+
+en = """
+The confirmation dialogs (closing, SSH integration, paste, links, replacing a layout) now dim the window behind them.
+"""
+
+fr = """
+Les boîtes de confirmation (fermeture, intégration SSH, collage, liens, remplacement d'une disposition) assombrissent désormais la fenêtre derrière elles.
+"""
+
+es = """
+Los diálogos de confirmación (cierre, integración SSH, pegado, enlaces, sustitución de una disposición) ahora oscurecen la ventana que queda detrás.
+"""
+
+de = """
+Die Bestätigungsdialoge (Schließen, SSH-Integration, Einfügen, Links, Ersetzen eines Layouts) dunkeln jetzt das Fenster dahinter ab.
+"""
+
+it = """
+Le finestre di conferma (chiusura, integrazione SSH, incolla, link, sostituzione di una disposizione) ora oscurano la finestra retrostante.
+"""

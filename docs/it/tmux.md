@@ -15,7 +15,8 @@ continua in tmux quando la lasci.
 
 ## Aprire una sessione
 
-Serve tmux 3.2 o successivo, sulla macchina su cui gira: la tua, o un host raggiunto con `ssh`.
+Serve tmux 3.2 o successivo, sulla macchina su cui gira: la tua, o un host raggiunto con `ssh`. Con una versione più vecchia, Graphene lascia subito la modalità di
+controllo, e una nota nell'angolo dei riquadri ne dice il motivo.
 
 ```bash
 tmux -CC new-session -s work

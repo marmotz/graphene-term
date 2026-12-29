@@ -13,33 +13,28 @@ use crate::assistant::Action as Asked;
 use crate::config::edit::ConfigEdit;
 use crate::config::{self, ConfigError, ConfigErrorKind, OnClose, layouts, profiles};
 use crate::easter_eggs;
-use crate::easter_eggs::art::ArtLayout;
 use crate::easter_eggs::secrets::{self, Secret};
-use crate::i18n::{self, ConfigMsg, Lang, Msg};
+use crate::i18n::{ConfigMsg, Lang, Msg};
 use crate::input::keybindings::{Command as KeyCommand, Keybindings, Launch};
 use crate::input::mouse;
 use crate::platform::clipboard;
 use crate::platform::opener;
 use crate::renderer::UiFont;
 use crate::renderer::banner::Banner;
-use crate::renderer::chrome::command_palette::{
-    self, Command, CommandPalette, Outcome, PaletteHit, PaletteLayout,
-};
+use crate::renderer::chrome::command_palette::{self, Command, CommandPalette, Outcome};
 use crate::renderer::chrome::context_menu::AssistantState;
 use crate::renderer::chrome::context_menu::{
-    self, BlockTarget, Command as MenuCommand, ContextMenu, MenuContext, MenuHit, MenuLayout,
+    self, BlockTarget, Command as MenuCommand, ContextMenu, MenuContext, MenuHit,
 };
 use crate::renderer::chrome::dialog::guard::GuardAction;
-use crate::renderer::chrome::dialog::{Answer, DialogHit, DialogLayout, GuardRequest, Target};
-use crate::renderer::chrome::name_box::{NameBox, NameBoxLayout, NameOutcome};
-use crate::renderer::chrome::snippet_popup::{
-    LineHeights, PopupHit, PopupText, SnippetPopupLayout,
-};
+use crate::renderer::chrome::dialog::{Answer, GuardRequest, Target};
+use crate::renderer::chrome::name_box::{NameBox, NameOutcome};
+use crate::renderer::chrome::tab_bar::UiMetrics;
 use crate::renderer::chrome::tab_bar::{self, TabBarHit, TabBarLayout};
 use crate::snippets::fill::{FillOutcome, SnippetFill};
 use crate::snippets::{self, Snippet};
 use crate::terminal::PaneId;
-use crate::terminal::layout::{Hit, Rect};
+use crate::terminal::layout::Hit;
 use crate::terminal::pane::{self, Pane};
 use crate::theme;
 use crate::timeline::BlockId;
@@ -50,38 +45,6 @@ use super::toast::ToastNotice;
 use super::{Drag, MenuTheme, MenuThemeStep, Overlay, Session, menu_theme_step};
 
 impl Session {
-    /// The open dialog laid out in the window.
-    pub(super) fn dialog_layout(&mut self) -> Option<DialogLayout> {
-        let size = self.window.inner_size();
-        let window = Rect::from_size(size.width, size.height);
-        let metrics = self.ui_metrics(UiFont::Chrome);
-        let mono = self.ui_metrics(UiFont::Mono);
-        let renderer = &mut self.renderer;
-        if let Some(Overlay::Guard(request)) = &self.overlay {
-            return Some(DialogLayout::guard(
-                request,
-                self.lang,
-                window,
-                metrics,
-                mono,
-                |font, text| renderer.ui_text_width(font, text),
-            ));
-        }
-        let measure = |text: &str| renderer.ui_text_width(UiFont::Chrome, text);
-        match &self.overlay {
-            Some(Overlay::Confirm(confirm)) => Some(DialogLayout::new(
-                confirm, self.lang, window, metrics, measure,
-            )),
-            Some(Overlay::SshMode(request)) => Some(DialogLayout::ssh(
-                request, self.lang, window, metrics, measure,
-            )),
-            Some(Overlay::ReplaceLayout(name)) => Some(DialogLayout::replace_layout(
-                name, self.lang, window, metrics, measure,
-            )),
-            _ => None,
-        }
-    }
-
     /// Applies the user's `answer` to the open dialog and closes it. With "Don't ask
     /// again" checked, the answer becomes `window.on_close` in the configuration file.
     pub(super) fn answer_dialog(&mut self, answer: Answer, event_loop: &ActiveEventLoop) {
@@ -216,13 +179,7 @@ impl Session {
         let entries = command_palette::snippet_entries(&snippets, self.lang, home.as_deref());
         let palette = CommandPalette::new(self.lang, entries, Vec::new())
             .with_placeholder(Msg::Action(ActionMsg::SnippetsPlaceholder));
-        self.overlay = Some(Overlay::Palette {
-            picker: None,
-            palette: Box::new(palette),
-            snippets,
-        });
-        self.window.request_redraw();
-        self.update_pointer();
+        self.open_palette_box(palette, snippets, None);
     }
 
     /// Opens the list of the marked blocks of the active pane; nothing without one.
@@ -236,13 +193,7 @@ impl Session {
         }
         let palette = CommandPalette::new(self.lang, entries, Vec::new())
             .with_placeholder(Msg::Action(ActionMsg::BookmarksPlaceholder));
-        self.overlay = Some(Overlay::Palette {
-            picker: None,
-            palette: Box::new(palette),
-            snippets: Vec::new(),
-        });
-        self.window.request_redraw();
-        self.update_pointer();
+        self.open_palette_box(palette, Vec::new(), None);
     }
 
     /// Opens the command palette over the window, its recent actions read from the
@@ -308,50 +259,49 @@ impl Session {
             },
         ));
         entries.extend(command_palette::mode_entries(self.lang, &self.keybindings));
-        self.overlay = Some(Overlay::Palette {
-            picker: None,
-            palette: Box::new(CommandPalette::new(self.lang, entries, recent)),
+        let palette = CommandPalette::new(self.lang, entries, recent).grouped();
+        self.open_palette_box(palette, snippets, None);
+    }
+
+    /// Opens `palette` in a modal box of egui; `snippets` are those its entries index,
+    /// `picker` the layouts of the list asking what to open at launch.
+    pub(super) fn open_palette_box(
+        &mut self,
+        palette: CommandPalette,
+        snippets: Vec<Snippet>,
+        picker: Option<Vec<String>>,
+    ) {
+        self.open_text_box(Overlay::Palette {
+            palette: Box::new(palette),
             snippets,
+            picker,
         });
+    }
+
+    /// Opens `overlay`, a modal box of egui with a text field, the window keeping the
+    /// keyboard and the input method.
+    fn open_text_box(&mut self, overlay: Overlay) {
+        self.overlay = Some(overlay);
+        self.field_ime_area = None;
+        self.clear_composition();
+        // A field of egui may have left it off.
+        self.window.set_ime_allowed(self.ime_allowed);
+        self.ime_area = None;
+        self.update_hover(false);
         self.window.request_redraw();
         self.update_pointer();
     }
 
-    /// The open command palette laid out in the window.
-    pub(super) fn palette_layout(&mut self) -> Option<PaletteLayout> {
-        let Some(Overlay::Palette { palette, .. }) = &self.overlay else {
-            return None;
-        };
-        let size = self.window.inner_size();
-        let metrics = self.ui_metrics(UiFont::Palette);
-        let hint_line = self.ui_metrics(UiFont::Chrome).line_height;
-        let composition = self.ime.preedit().map(|preedit| preedit.text.as_str());
-        let renderer = &mut self.renderer;
-        Some(PaletteLayout::new(
-            palette,
-            composition,
-            self.lang,
-            Rect::from_size(size.width, size.height),
-            metrics,
-            hint_line,
-            |font, text| renderer.ui_text_width(font, text),
-        ))
-    }
-
-    /// The open context menu laid out in the window.
-    pub(super) fn menu_layout(&mut self) -> Option<MenuLayout> {
-        let Some(Overlay::Menu(menu)) = &self.overlay else {
-            return None;
-        };
-        let size = self.window.inner_size();
-        let metrics = self.ui_metrics(UiFont::Palette);
-        let renderer = &mut self.renderer;
-        Some(MenuLayout::new(
-            menu,
-            Rect::from_size(size.width, size.height),
-            metrics,
-            |text| renderer.ui_text_width(UiFont::Palette, text),
-        ))
+    /// Drops what the box with a text field left behind, once it is closed.
+    fn text_box_closed(&mut self) {
+        self.clear_composition();
+        // The settings tab and the assistant let egui allow it for their fields.
+        self.window.set_ime_allowed(
+            self.ime_allowed && !self.settings_shown() && !self.assistant.panel.focused,
+        );
+        self.ime_area = None;
+        self.window.request_redraw();
+        self.update_pointer();
     }
 
     /// Opens the box renaming the tab `index`, prefilled with its shown title.
@@ -361,9 +311,7 @@ impl Session {
         };
         let pane = tab.active;
         let title = self.workspace.tab_title(index).unwrap_or_default();
-        self.overlay = Some(Overlay::Name(NameBox::new(pane, &title)));
-        self.window.request_redraw();
-        self.update_pointer();
+        self.open_name_box(NameBox::new(pane, &title));
     }
 
     /// Opens the box naming the bookmark of block `block` of the active pane, prefilled
@@ -375,26 +323,12 @@ impl Session {
         let Some(name) = pane.bookmark_name(block) else {
             return;
         };
-        self.overlay = Some(Overlay::Name(NameBox::bookmark(pane.id, block, &name)));
-        self.window.request_redraw();
-        self.update_pointer();
+        self.open_name_box(NameBox::bookmark(pane.id, block, &name));
     }
 
-    /// The open box laid out in the window.
-    pub(super) fn name_box_layout(&mut self) -> Option<NameBoxLayout> {
-        let Some(Overlay::Name(rename)) = &self.overlay else {
-            return None;
-        };
-        let size = self.window.inner_size();
-        let metrics = self.ui_metrics(UiFont::Palette);
-        let renderer = &mut self.renderer;
-        Some(NameBoxLayout::new(
-            rename,
-            self.lang,
-            Rect::from_size(size.width, size.height),
-            metrics,
-            |text| renderer.ui_text_width(UiFont::Palette, text),
-        ))
+    /// Opens the box asking for a name.
+    pub(super) fn open_name_box(&mut self, rename: NameBox) {
+        self.open_text_box(Overlay::Name(rename));
     }
 
     /// Closes the box, then applies the name asked for, if any.
@@ -403,8 +337,7 @@ impl Session {
             return;
         }
         self.overlay = None;
-        self.window.request_redraw();
-        self.update_pointer();
+        self.text_box_closed();
         match outcome {
             NameOutcome::Rename { pane, title } => {
                 if let Some(index) = self.workspace.tab_of(pane) {
@@ -419,21 +352,6 @@ impl Session {
             }
             NameOutcome::Cancel => {}
         }
-    }
-
-    /// The open ASCII drawing laid out in the window.
-    pub(super) fn art_layout(&mut self) -> Option<ArtLayout> {
-        if !matches!(self.overlay, Some(Overlay::Art)) {
-            return None;
-        }
-        let size = self.window.inner_size();
-        let metrics = self.ui_metrics(UiFont::Mono);
-        let renderer = &mut self.renderer;
-        Some(ArtLayout::new(
-            Rect::from_size(size.width, size.height),
-            metrics,
-            |text| renderer.ui_text_width(UiFont::Mono, text),
-        ))
     }
 
     /// Opens the ASCII drawing over the window.
@@ -454,8 +372,35 @@ impl Session {
 
     /// How many themes a menu shows before "More...": as many as the window height holds.
     pub(super) fn theme_rows(&self) -> usize {
-        let height = self.window.inner_size().height as f32;
-        context_menu::rows_fitting(height, self.ui_metrics(UiFont::Palette))
+        let height = self.window.inner_size().height as f32 / self.window.scale_factor() as f32;
+        context_menu::rows_fitting(height, self.menu_metrics())
+    }
+
+    /// Sizes of the texts of the context menu, in points.
+    fn menu_metrics(&self) -> UiMetrics {
+        let metrics = self.ui_metrics(UiFont::Palette);
+        UiMetrics {
+            line_height: metrics.line_height / metrics.scale,
+            scale: 1.0,
+        }
+    }
+
+    /// The context menu of `items` at the window pixel `anchor`.
+    pub(super) fn new_menu(
+        &self,
+        (x, y): (f32, f32),
+        items: Vec<context_menu::Item>,
+    ) -> ContextMenu {
+        let scale = self.window.scale_factor() as f32;
+        ContextMenu::new((x / scale, y / scale), items)
+            .with_line_height(self.menu_metrics().line_height)
+    }
+
+    /// The pointer in points, where the context menu is laid out.
+    pub(super) fn menu_pointer(&self) -> (f32, f32) {
+        let (x, y) = self.mouse_pixel();
+        let scale = self.window.scale_factor() as f32;
+        (x / scale, y / scale)
     }
 
     /// Opens a pane menu at the pointer, retaining the pane's text selection.
@@ -562,11 +507,11 @@ impl Session {
         self.open_menu_at(items, pointer);
     }
 
-    fn open_menu_at(&mut self, items: Vec<context_menu::Item>, (x, y): (f32, f32)) {
+    fn open_menu_at(&mut self, items: Vec<context_menu::Item>, anchor: (f32, f32)) {
         self.close_hints();
         let active_theme = self.theme.active(self.appearance).to_owned();
         self.overlay = Some(Overlay::Menu(
-            ContextMenu::new((x, y), items).with_active_theme(active_theme),
+            self.new_menu(anchor, items).with_active_theme(active_theme),
         ));
         self.window.request_redraw();
         self.update_pointer();
@@ -593,7 +538,7 @@ impl Session {
         };
         match command {
             MenuCommand::Action(action) => self.run_action(action, event_loop),
-            MenuCommand::Assistant(action, clicked) => self.ask_about(event_loop, action, clicked),
+            MenuCommand::Assistant(action, clicked) => self.ask_about(action, clicked),
             MenuCommand::Hint(action) => {
                 if let Some((id, targets)) = hint {
                     self.run_hint_action(id, action, &targets);
@@ -639,7 +584,7 @@ impl Session {
                 }
             }
             MenuCommand::ViewCopy(block, what) => self.copy_from_view(block, what),
-            MenuCommand::BlockExport(target) => self.open_export(target, event_loop),
+            MenuCommand::BlockExport(target) => self.open_export(target),
             MenuCommand::Theme(name) => {
                 if self.write_theme(&name) {
                     // The previewed colors stay until the reload shows the same ones.
@@ -727,6 +672,20 @@ impl Session {
         }
     }
 
+    /// Writes the palette's recent file; a failure is logged and shown.
+    fn save_recent(&mut self, recent: &[String]) {
+        let Some(path) = command_palette::recent_path() else {
+            return;
+        };
+        if let Err(error) = command_palette::save_recent(&path, recent) {
+            log::warn!("cannot write {}: {error}", path.display());
+            self.show_toast(ToastNotice::FileNotWritten {
+                file: path.display().to_string(),
+                error: error.to_string(),
+            });
+        }
+    }
+
     pub(super) fn show_config_error(&mut self, error: ConfigError) {
         log::warn!("{}", error.text(Lang::EnUs));
         self.banners.config = Banner::config_errors(std::slice::from_ref(&error), self.lang);
@@ -745,12 +704,11 @@ impl Session {
         else {
             return;
         };
-        self.window.request_redraw();
-        self.update_pointer();
+        self.text_box_closed();
         let command = match outcome {
             Outcome::Run(command) => command,
             Outcome::Help(topic) => {
-                self.open_help(event_loop);
+                self.open_help();
                 self.help.show_topic(&topic);
                 return;
             }
@@ -761,7 +719,7 @@ impl Session {
         }
         match command {
             Command::Action(action) => {
-                save_recent(&command_palette::remember(palette.recent(), action));
+                self.save_recent(&command_palette::remember(palette.recent(), action));
                 if self.settings_shown() {
                     self.run_from_settings(action, event_loop);
                 } else {
@@ -769,13 +727,13 @@ impl Session {
                 }
             }
             Command::Launch(launch) => {
-                save_recent(&command_palette::remember(palette.recent(), launch.clone()));
+                self.save_recent(&command_palette::remember(palette.recent(), launch.clone()));
                 self.run_launch(launch);
             }
             Command::Mode(name) => {
                 // Looked up again: a reload may have removed it meanwhile.
                 if let Some(id) = self.keybindings.mode_id(&name) {
-                    save_recent(&command_palette::remember_mode(palette.recent(), &name));
+                    self.save_recent(&command_palette::remember_mode(palette.recent(), &name));
                     self.run_command(KeyCommand::SwitchMode(id), event_loop);
                 }
             }
@@ -872,36 +830,7 @@ impl Session {
             self.insert_untyped(&command, &targets);
             return;
         }
-        self.overlay = Some(Overlay::SnippetPopup(SnippetFill::new(snippet)));
-        self.window.request_redraw();
-        self.update_pointer();
-    }
-
-    /// The open snippet popup laid out in the window.
-    pub(super) fn snippet_popup_layout(&mut self) -> Option<SnippetPopupLayout> {
-        let Some(Overlay::SnippetPopup(fill)) = &self.overlay else {
-            return None;
-        };
-        let size = self.window.inner_size();
-        let metrics = self.ui_metrics(UiFont::Palette);
-        let lines = LineHeights {
-            mono: self.ui_metrics(UiFont::Mono).line_height,
-            hint: self.ui_metrics(UiFont::Chrome).line_height,
-        };
-        let keys = i18n::text(self.lang, &Msg::Action(ActionMsg::SnippetPopupKeys));
-        let text = PopupText {
-            composition: self.ime.preedit().map(|preedit| preedit.text.as_str()),
-            keys: keys.as_str(),
-        };
-        let renderer = &mut self.renderer;
-        Some(SnippetPopupLayout::new(
-            fill,
-            text,
-            Rect::from_size(size.width, size.height),
-            metrics,
-            lines,
-            |font, text| renderer.ui_text_width(font, text),
-        ))
+        self.open_text_box(Overlay::SnippetPopup(SnippetFill::new(snippet)));
     }
 
     /// Closes the snippet popup, then inserts the filled command, if asked.
@@ -910,67 +839,24 @@ impl Session {
             return;
         }
         self.overlay = None;
-        self.window.request_redraw();
-        self.update_pointer();
+        self.text_box_closed();
         if let FillOutcome::Insert(command) = outcome {
             let targets = self.workspace.input_targets();
             self.insert_untyped(&command, &targets);
         }
     }
 
-    /// Handles a press while an overlay is open: a button of the dialog answers it, a
-    /// row of the palette runs it and a press outside the palette or the rename box
-    /// closes it, any press closes the ASCII drawing; anything else is ignored.
-    #[expect(clippy::too_many_lines, reason = "one arm per overlay")]
+    /// Handles a press while an overlay is open: the context menu takes it. The modal
+    /// boxes of egui take their presses there; a press closes the ASCII drawing even
+    /// before its first frame.
     pub(super) fn overlay_press(&mut self, button: mouse::Button, event_loop: &ActiveEventLoop) {
         if matches!(self.overlay, Some(Overlay::Art)) {
             self.close_art();
             return;
         }
-        let (x, y) = self.mouse_pixel();
-        if matches!(self.overlay, Some(Overlay::Name(_))) {
-            let Some(layout) = self.name_box_layout() else {
-                return;
-            };
-            if !layout.contains(x, y) {
-                self.name_box_outcome(NameOutcome::Cancel);
-                return;
-            }
-            let renderer = &mut self.renderer;
-            let caret = layout.caret_at(x, y, |text| renderer.ui_text_width(UiFont::Palette, text));
-            if button == mouse::Button::Left
-                && let Some(at) = caret
-                && let Some(Overlay::Name(rename)) = &mut self.overlay
-            {
-                rename.edit(|field| {
-                    field.click(at);
-                    false
-                });
-                self.window.request_redraw();
-            }
-            return;
-        }
-        if matches!(self.overlay, Some(Overlay::SnippetPopup(_))) {
-            match self
-                .snippet_popup_layout()
-                .and_then(|layout| layout.hit(x, y))
-            {
-                None => self.snippet_popup_outcome(FillOutcome::Cancel),
-                Some(PopupHit::Value { param, offset }) if button == mouse::Button::Left => {
-                    if let Some(Overlay::SnippetPopup(fill)) = &mut self.overlay
-                        && fill.click(param, offset)
-                    {
-                        self.window.request_redraw();
-                    }
-                }
-                Some(_) => {}
-            }
-            return;
-        }
-        if matches!(self.overlay, Some(Overlay::Menu(_))) {
-            let hit = self
-                .menu_layout()
-                .map_or(MenuHit::Outside, |layout| layout.hit(x, y));
+        let (x, y) = self.menu_pointer();
+        if let Some(Overlay::Menu(menu)) = &self.overlay {
+            let hit = menu.hit_at(x, y);
             // A press beside the menu of the hint mode leaves the mode.
             if hit == MenuHit::Outside && self.hints.menu.is_some() {
                 self.close_hints();
@@ -987,49 +873,6 @@ impl Session {
             if let Some(outcome) = outcome {
                 self.menu_outcome(outcome, event_loop);
             }
-            return;
-        }
-        if !matches!(self.overlay, Some(Overlay::Palette { .. })) {
-            if button == mouse::Button::Left {
-                match self.dialog_layout().and_then(|layout| layout.hit(x, y)) {
-                    Some(DialogHit::Button(answer)) => self.answer_dialog(answer, event_loop),
-                    Some(DialogHit::DontAsk) => self.toggle_dont_ask(),
-                    Some(DialogHit::Box) | None => {}
-                }
-            }
-            return;
-        }
-        let layout = self.palette_layout();
-        let outcome = match layout.as_ref().and_then(|layout| layout.hit(x, y)) {
-            None => Some(Outcome::Close),
-            Some(PaletteHit::Field) if button == mouse::Button::Left => {
-                let renderer = &mut self.renderer;
-                let caret = layout.as_ref().and_then(|layout| {
-                    layout.caret_at(x, |text| renderer.ui_text_width(UiFont::Palette, text))
-                });
-                if let Some(at) = caret
-                    && let Some(Overlay::Palette { palette, .. }) = &mut self.overlay
-                {
-                    palette.edit(|query| {
-                        query.click(at);
-                        false
-                    });
-                    self.window.request_redraw();
-                }
-                None
-            }
-            Some(PaletteHit::Row(index)) if button == mouse::Button::Left => match &self.overlay {
-                Some(Overlay::Palette { palette, .. }) => palette.choose(index),
-                _ => None,
-            },
-            Some(PaletteHit::Help) if button == mouse::Button::Left => match &self.overlay {
-                Some(Overlay::Palette { palette, .. }) => Some(palette.help()),
-                _ => None,
-            },
-            Some(_) => None,
-        };
-        if let Some(outcome) = outcome {
-            self.palette_outcome(outcome, event_loop);
         }
     }
 
@@ -1082,16 +925,6 @@ fn launch_names() -> (Vec<String>, Vec<String>) {
     config::config_dir()
         .map(|dir| (profiles::list(&dir), layouts::list(&dir)))
         .unwrap_or_default()
-}
-
-/// Writes the palette's recent file; a failure is only logged.
-fn save_recent(recent: &[String]) {
-    let Some(path) = command_palette::recent_path() else {
-        return;
-    };
-    if let Err(error) = command_palette::save_recent(&path, recent) {
-        log::warn!("cannot write {}: {error}", path.display());
-    }
 }
 
 /// Writes `choice` as `window.on_close` in the configuration `file`, keeping the rest

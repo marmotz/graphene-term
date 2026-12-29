@@ -6,6 +6,7 @@ mod hint_patterns;
 mod layouts;
 mod marks;
 mod modes;
+mod naming;
 mod open_rules;
 mod profiles;
 mod rows;

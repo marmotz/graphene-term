@@ -80,6 +80,20 @@ hervorgehoben. Er zeigt die ersten acht Zeilen, Steuerzeichen und unsichtbare Ze
 `<U+001B>` geschrieben. Solange ein Dialog oder ein Menü offen ist, wird ein Schreiben, das
 bestätigt werden müsste, abgelehnt.
 
+Diese Meldungen werden gestapelt, höchstens drei, die neueste unten: Eine vierte ersetzt
+die älteste, und dieselbe Meldung erscheint nicht zweimal. Jede trägt das Symbol ihrer
+Stufe. Eine Information, etwa ein kopierter Text, schließt sich nach 5 Sekunden; ein
+Fehler, etwa ein abgelehntes Schreiben, erhält die Fehlerfarben des Themes und schließt
+sich nach 10 Sekunden. Eine Meldung unter der Maus bleibt stehen, und ihre Zeit läuft
+weiter, sobald die Maus sie verlässt. Ein Klick schließt nur diese Meldung.
+
+Fehlschläge werden mit denselben Fehlermeldungen angezeigt: ein vom System abgelehntes
+Kopieren, ein Einfügen oder eine Adresse, die entfallen, weil ein Dialog über dem Fenster
+offen ist, eine Adresse, die Graphene nicht öffnet, ein nicht eingefügter abgelegter Pfad,
+eine Shell oder ein Editor, die nicht starten, nicht gespeicherte zuletzt verwendete
+Einträge der Befehlspalette und ein nicht eingefügter oder nicht ausgeführter Befehl des
+[Assistenten](assistant.md).
+
 ## Was kopiert wird
 
 Kopierter Text wird bereinigt, damit er sich gut einfügen lässt:

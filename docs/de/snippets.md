@@ -20,7 +20,7 @@ Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. U
 ## Ein Snippet einfügen
 
 `Ctrl+Shift+S` öffnet die Befehlspalette nur mit den Snippets. Sie stehen auch in der
-vollständigen Palette (`Ctrl+Shift+P`), nach den Aktionen und vor den Tabs.
+vollständigen Palette (`Ctrl+Shift+P`), in ihrer Gruppe **Snippets**.
 
 - Tippen Sie zum Filtern. Die Suche betrachtet Name, Beschreibung und Tags eines
   Snippets; nur der Name wird hervorgehoben.
@@ -43,16 +43,16 @@ werden bei jedem Öffnen der Palette neu gelesen.
 Ein Befehl mit bidirektionalen Steuerzeichen, die den angezeigten Text umordnen, oder
 unsichtbaren Zeichen ist vielleicht nicht der, den du liest. Ein solches Snippet wird in keinen
 Bereich eingefügt, ob die Zeichen aus seinem Befehl oder aus den Werten seiner Parameter
-stammen, Standardwerte eingeschlossen. Ein Banner meldet es und zeigt die betroffene Stelle,
-jedes dieser Zeichen als `<U+202E>` geschrieben; `×` schließt es, ebenso das nächste eingefügte
-Snippet oder der nächste Hinweis. Emoji und Schriften, die ihre Zeichen verbinden oder
+stammen, Standardwerte eingeschlossen. Eine Meldung in der Ecke der Bereiche weist darauf
+hin und zeigt die betroffene Stelle, jedes dieser Zeichen als `<U+202E>` geschrieben; ein Klick
+schließt sie, ebenso das nächste eingefügte Snippet oder der nächste Hinweis. Emoji und Schriften, die ihre Zeichen verbinden oder
 variieren, werden angenommen. Flaggen von Unterteilungen, etwa die Schottlands, und ein
 Verbinder am Wortende werden abgelehnt.
 
 ## Die Parameter ausfüllen
 
 Wählen Sie ein Snippet, dessen Befehl `{{name}}`-Parameter enthält, öffnet sich über dem
-Fenster ein Popup, statt dass es eingefügt wird. Im Terminal wird nichts geschrieben, bis
+abgedunkelten Fenster ein Popup, statt dass es eingefügt wird. Im Terminal wird nichts geschrieben, bis
 Sie bestätigen.
 
 - Das Popup zeigt den Befehl selbst, an Ort und Stelle ausgefüllt, in Schrift und Farben

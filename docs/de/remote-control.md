@@ -343,8 +343,9 @@ endet beim nächsten Ereignis.
 - Ein Verlauf von mehr als etwa 80 MB, Farben eingeschlossen, wird abgelehnt: Lesen Sie den
   Bildschirm oder einen Block.
 - Ein Fenster, das nicht innerhalb von 2 Sekunden antwortet, wird mit einem Fehler
-  aufgegeben, kann die Aktion aber später noch ausführen. Ein neues oder wieder geöffnetes
-  Fenster hat 10 Sekunden, um sich zu öffnen.
+  aufgegeben, kann die Aktion aber später noch ausführen. Für das Senden des Textes eines
+  Bereichs (`get-text`) gelten 10 Sekunden, ebenso für das Öffnen eines neuen oder wieder
+  geöffneten Fensters.
 - Ein Fenster, das seine Programme selbst ausführt, wie der Hinweis an seinem oberen Rand
   sagt (siehe [Schließen](tabs-and-panes.md#schließen-und-bestätigung)), wird nicht
   aufgelistet.

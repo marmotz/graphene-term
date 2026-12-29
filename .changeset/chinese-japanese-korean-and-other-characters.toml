@@ -1,0 +1,21 @@
+type = "fix"
+
+en = """
+Chinese, Japanese, Korean and other characters missing from the interface fonts are drawn with a font of the system instead of empty boxes.
+"""
+
+fr = """
+Les caractères chinois, japonais, coréens et les autres absents des polices de l'interface sont dessinés avec une police du système au lieu de carrés vides.
+"""
+
+es = """
+Los caracteres chinos, japoneses, coreanos y otros que faltan en las fuentes de la interfaz se dibujan con una fuente del sistema en lugar de recuadros vacíos.
+"""
+
+de = """
+Chinesische, japanische, koreanische und andere in den Oberflächenschriften fehlende Zeichen werden mit einer Systemschrift statt als leere Kästchen gezeichnet.
+"""
+
+it = """
+I caratteri cinesi, giapponesi, coreani e gli altri assenti dai font dell'interfaccia vengono disegnati con un font di sistema invece che come riquadri vuoti.
+"""

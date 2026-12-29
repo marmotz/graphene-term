@@ -19,9 +19,9 @@ const PREVIEW_COLUMNS: usize = 512;
 /// What a tab of a previewed line shows as.
 const TAB: &str = "    ";
 /// Most lines one address takes.
-pub(super) const ADDRESS_LINES: usize = 12;
+pub(crate) const ADDRESS_LINES: usize = 12;
 /// Most characters of a line of an address, whatever the width of the window.
-pub(super) const ADDRESS_COLUMNS: usize = 80;
+pub(crate) const ADDRESS_COLUMNS: usize = 80;
 /// Stands for the middle of an address cut out; addresses are written in ASCII, so it
 /// cannot be one of their characters.
 const CUT: char = '…';
@@ -62,7 +62,7 @@ impl Preview {
     }
 
     /// One line per address of `addresses`, whole, everything but printable ASCII
-    /// written `%XX` so that no character passes for another. The layout folds them
+    /// written `%XX` so that no character passes for another. The view folds them
     /// (see [`fold_addresses`]).
     fn of_addresses(addresses: &[String]) -> Self {
         Self {
@@ -113,7 +113,7 @@ fn escaped_address(address: &str) -> String {
 
 /// The lines of the escaped `addresses`, each folded at `columns` characters on at most
 /// `limit` lines, its middle cut out beyond, a blank line between two addresses.
-pub(super) fn fold_addresses(addresses: &[String], columns: usize, limit: usize) -> Vec<String> {
+pub(crate) fn fold_addresses(addresses: &[String], columns: usize, limit: usize) -> Vec<String> {
     let mut lines = Vec::new();
     for address in addresses {
         if !lines.is_empty() {

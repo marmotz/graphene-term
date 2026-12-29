@@ -59,6 +59,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Command palette: `nucleo-matcher` and a recent actions file](#command-palette-nucleo-matcher-and-a-recent-actions-file)
   - [Notifications: a burst then a rate, limited on the UI thread](#notifications-a-burst-then-a-rate-limited-on-the-ui-thread)
   - [One egui layer per window](#one-egui-layer-per-window)
+  - [egui for the whole interface, except the terminal grid](#egui-for-the-whole-interface-except-the-terminal-grid)
   - [Help panel: a Markdown view of our own on `pulldown-cmark`](#help-panel-a-markdown-view-of-our-own-on-pulldown-cmark)
   - [Help panel: a light and a dark palette of its own](#help-panel-a-light-and-a-dark-palette-of-its-own)
   - [Version log: icons drawn from egui shapes, entries drawn by the guide's engine](#version-log-icons-drawn-from-egui-shapes-entries-drawn-by-the-guides-engine)
@@ -147,7 +148,7 @@ terminal and a journal per tmux pane in the server, and another handover format,
 tmux gives its state back at any time.
 
 tmux 3.2 is required: `refresh-client` gained there the flow control (`-f pause-after`) and the
-subscriptions to formats (`-B`). An older one is left at once, and a banner says why: the
+subscriptions to formats (`-B`). An older one is left at once, and an error toast says why: the
 control pane goes back to its shell, a message shown in its card would vanish with it.
 
 The protocol is read once the terminal of the control pane is released, not while it is
@@ -877,7 +878,7 @@ binds one itself, on a thread with its own event queue on the connection of wini
 the API of the whole application and its drop support was not checked, and forcing
 XWayland would degrade the display.
 
-The data device of `smithay-clipboard`, which exists while an egui view does, belongs to
+The data device of `smithay-clipboard`, which the egui layer of the window holds, belongs to
 the same client. Checked on mutter 51 (headless): our device receives the drag whether it
 was created before or after it, and the surface of `enter` is the pointer given by
 `raw-window-handle`. KDE was not checked.
@@ -1078,12 +1079,54 @@ rejected: each would want the keyboard, the input method and the clipboard, and
 `take_egui_input` drains the events of a single `State`. With one frame, egui moves the
 focus between the views itself.
 
-The layer exists only while one of its views is shown (`Session.egui`), so a window
-without one holds no egui GPU resources. The route of the window events stays a pure
+The layer lives as long as its window, since the tab bar is drawn by it (it was first
+created only while one of its views was shown). The route of the window events stays a pure
 function (`app::egui::egui_route`): presses and the wheel go to egui over the areas it
 draws, the keyboard when it has it, so an egui view that has not been clicked does not
 take the keyboard from the terminal. Another window (the export window of the block
 export) builds its own layer.
+
+### egui for the whole interface, except the terminal grid
+
+Two interface systems lived side by side: egui (settings, help, export) and a renderer of
+our own (tabs, palette, menus, dialogs), with the text fields and styles written twice.
+The whole interface moves to egui, one surface after the other; only the terminal grid
+keeps our renderer. The models (keys, fuzzy search, line editing, dialog answers) stay
+pure and tested, only drawing and layout move: rewriting them with egui widgets would
+lose those behaviours. The window keeps handling the keyboard and the input method of the
+modal boxes, before egui, which draws them and reports the clicks and the wheel. The
+context menu is only painted by egui: the window keeps its pointer too, since a press acts
+at once, outside to close it, and egui-winit drops a press in a layer it just created
+before the pointer moved. A whole window fits in one egui frame: two passes per redraw never stop asking for frames.
+
+The layer is permanent once the tab bar is egui's. The tab bar is only painted: the window
+keeps its pointer, and `TabBarLayout` stays the single model of its geometry (terminal
+size, hit tests, drags). Its shapes are tessellated apart from the views and painted
+first, under the interface still drawn by our renderer. The pane title bars, the search
+bars and the tmux cards follow the same way (painted from their layouts, under that
+interface), so the active pane border and drop highlight stay over them. The banners, the
+bubbles and the help of the hint mode are painted last by egui as well, so the renderer
+draws no text of the interface any more. They stay readable over a modal box, between its
+dimming and itself: painted over the whole box, a banner or a toast could hide its field.
+The fonts come from the database
+the glyphs already scanned: a second scan cost about 30 ms of startup. Budget of egui: at
+most 10 MB more at rest, 10 ms more on the first frame and no extra redraw at rest.
+Measured with the permanent layer and the tab bar (release, Linux X11, medians of 16
+launches, window process): +6.6 MB (PSS 130.7 to 137.3 MB), first frame after shell
+output within the noise (258 to 246 ms), no extra redraw at rest. With a cold GPU shader
+cache (first launch after an install or a driver update), compiling egui's shader takes
+about 45 ms: it is done on a thread while the rest of the window starts
+(`egui_layer::precompile`), which brought the first frame from +54 ms to between -9 and
++14 ms of `develop` over three series, the spread between series.
+Rejected: a dimmed background and a shared modal box in our renderer, quicker but to be
+written again during the move.
+
+egui has no font of the system: a character its fonts lack (CJK above all) would show as a
+box, while our renderer draws it. A `FontProvider` of the layer asks cosmic-text for a font
+holding it, the first time it is met. Color emoji are rasterized by cosmic-text through a glyph
+rasterizer, as in the grid: egui's own emoji fonts are monochrome, and its color fonts
+feature is off. Rejected: installing a CJK font when the layer is
+created, several megabytes paid by everyone and one script covered.
 
 ### Help panel: a Markdown view of our own on `pulldown-cmark`
 
@@ -1206,7 +1249,7 @@ first, so the reason does not depend on the shell; the panel writes each one as 
 in the block and in what **Copy** takes. Removing them was rejected: what would be inserted
 would still not be what the model wrote. The rule is in `input::hidden`, for any text the user
 did not type: the commands of the assistant, the snippets (personal ones too) and the Insert
-action of the hints. A refused snippet or hint shows a banner with an excerpt: a modal dialog
+action of the hints. A refused snippet or hint shows an error toast with an excerpt: a modal dialog
 would interrupt typing, and the log alone would make the action seem to do nothing. The
 clipboard is not concerned.
 

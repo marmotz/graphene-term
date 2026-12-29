@@ -17,7 +17,7 @@ The application shortcuts on this page are those of Linux. On macOS they use `Cm
 ## Inserting a snippet
 
 `Ctrl+Shift+S` opens the command palette on the snippets only. The snippets are also
-listed in the full palette (`Ctrl+Shift+P`), after the actions and before the tabs.
+listed in the full palette (`Ctrl+Shift+P`), in their **Snippets** group.
 
 - Type to filter. The search looks at the name, the description and the tags of a
   snippet; only the name is highlighted.
@@ -40,15 +40,15 @@ read again each time the palette opens.
 A command holding bidirectional controls, which reorder the text shown, or invisible
 characters may not be what you read. Such a snippet is inserted in no pane, whether the
 characters come from its command or from the values of its parameters, defaults included. A
-banner says so and shows the part concerned, each of these characters written as `<U+202E>`;
-`×` closes it, and so does the next snippet or hint inserted. Emoji and scripts which join or
+note in the corner of the panes says so and shows the part concerned, each of these characters
+written as `<U+202E>`; a click closes it, and so does the next snippet or hint inserted. Emoji and scripts which join or
 vary their characters are accepted. Flags of subdivisions, such as Scotland's, and a joiner
 at the end of a word are refused.
 
 ## Filling the parameters
 
-Choosing a snippet whose command has `{{name}}` parameters opens a popup over the window
-instead of inserting it. Nothing is written in the terminal until you confirm.
+Choosing a snippet whose command has `{{name}}` parameters opens a popup over the dimmed
+window instead of inserting it. Nothing is written in the terminal until you confirm.
 
 - The popup shows the command itself, filled in place, in the font and colors of the
   terminal: the values are colored and told apart from the rest of the command, and the

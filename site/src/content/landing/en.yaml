@@ -24,7 +24,7 @@ features:
     page: command-blocks.md#structured-view
   - id: command-palette
     title: Every action a few keys away
-    text: The command palette searches all actions, tabs and panes with fuzzy matching, shows their shortcuts and explains the selected one.
+    text: The command palette searches all actions, tabs and panes with fuzzy matching, groups them with an icon, shows their shortcuts and explains the selected one.
     screenshot:
       scene: palette
       alt: The command palette open over the terminal, listing actions and their shortcuts.

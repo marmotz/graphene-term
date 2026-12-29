@@ -19,6 +19,11 @@ const CELL: CellSize = CellSize {
     height: 20.0,
 };
 
+/// Every character as wide as a cell.
+fn cells(text: &str) -> f32 {
+    text.chars().count() as f32 * CELL.width
+}
+
 #[test]
 fn no_error_gives_no_banner() {
     assert_eq!(Banner::config_errors(&[], Lang::EnUs), None);
@@ -99,7 +104,7 @@ fn a_click_on_the_error_banner_closes_it_anywhere() {
 #[test]
 fn only_the_actions_of_the_neutral_banner_take_a_click() {
     let banner = Banner::config_errors(&[error(2, "a")], Lang::EnUs).unwrap();
-    let layout = BannerLayout::new(&banner, CELL, 2000.0);
+    let layout = BannerLayout::new(&banner, CELL, 2000.0, cells);
     let click = |index: usize| {
         let target = &layout.actions[index];
         banner.config_press(layout.hit(target.x + 1.0, 1.0).unwrap())
@@ -180,17 +185,7 @@ fn the_banners_stack_in_priority_order() {
     let mut update = UpdateBanner::default();
     update.set(Some(release("v0.7.0")));
     let restart = installed("0.6.0");
-    let all = Shown::all(
-        Some(&config),
-        None,
-        None,
-        None,
-        true,
-        None,
-        &restart,
-        &update,
-        Lang::EnUs,
-    );
+    let all = Shown::all(Some(&config), true, None, &restart, &update, Lang::EnUs);
     assert_eq!(
         all,
         vec![
@@ -202,9 +197,6 @@ fn the_banners_stack_in_priority_order() {
     );
     // Each one goes when its cause does.
     let all = Shown::all(
-        None,
-        None,
-        None,
         None,
         false,
         None,
@@ -221,9 +213,6 @@ fn the_banners_stack_in_priority_order() {
     );
     assert!(
         Shown::all(
-            None,
-            None,
-            None,
             None,
             false,
             None,
@@ -256,66 +245,6 @@ fn installed(version: &str) -> RestartBanner {
 }
 
 #[test]
-fn a_host_without_blocks_is_named_after_the_configuration_errors() {
-    let config = Banner::config_errors(&[error(1, "a.toml")], Lang::EnUs);
-    let ssh = SshUnsupported {
-        host: "me@prod".into(),
-        reason: "shell sh".into(),
-    };
-    let shown = Shown::all(
-        config.as_ref(),
-        None,
-        Some(&ssh),
-        Some(&Some("3.1c".to_owned())),
-        true,
-        None,
-        &RestartBanner::default(),
-        &UpdateBanner::default(),
-        Lang::EnUs,
-    );
-    assert!(matches!(
-        shown.as_slice(),
-        [
-            Shown::Config(_),
-            Shown::Ssh(_),
-            Shown::Tmux(_),
-            Shown::Local(_)
-        ]
-    ));
-    assert_eq!(
-        shown[1].banner().text,
-        "Command blocks unavailable on me@prod: shell sh is not supported"
-    );
-    assert_eq!(shown[1].banner().actions, vec!["×"]);
-}
-
-#[test]
-fn a_tmux_too_old_is_named_with_the_version_it_needs() {
-    let text = |version| Banner::tmux_too_old(version, Lang::EnUs).text;
-    assert_eq!(
-        text(Some("3.1c")),
-        "tmux 3.1c is too old for tmux -CC: version 3.2 or newer is required"
-    );
-    assert!(text(None).starts_with("The version of tmux cannot be read"));
-}
-
-#[test]
-fn every_reason_of_an_unsupported_host_has_its_text() {
-    let text = |reason: &str| Banner::ssh_unsupported("me@prod", reason, Lang::Fr).text;
-    for (reason, end) in [
-        ("shell ash", "shell ash non pris en charge"),
-        ("base64", "base64 est absent"),
-        ("write", "les scripts n’ont pas pu être écrits"),
-        ("package", "scripts d’intégration invalides"),
-    ] {
-        assert_eq!(
-            text(reason).to_string(),
-            format!("Blocs indisponibles sur me@prod : {end}")
-        );
-    }
-}
-
-#[test]
 fn restart_banner_text_and_actions() {
     let version = Version::new(0, 6, 0);
     let banner = Banner::restart(&version, Lang::EnUs);
@@ -331,26 +260,13 @@ fn the_update_banner_follows_the_installed_version() {
     let mut restart = installed("0.7.0");
     let mut update = UpdateBanner::default();
     let all = |restart: &RestartBanner, update: &UpdateBanner| {
-        Shown::all(
-            None,
-            None,
-            None,
-            None,
-            false,
-            None,
-            restart,
-            update,
-            Lang::EnUs,
-        )
+        Shown::all(None, false, None, restart, update, Lang::EnUs)
     };
     let kinds = |shown: Vec<Shown>| -> Vec<&'static str> {
         shown
             .iter()
             .map(|shown| match shown {
                 Shown::Config(_) => "config",
-                Shown::Refused(_) => "refused",
-                Shown::Ssh(_) => "ssh",
-                Shown::Tmux(_) => "tmux",
                 Shown::Local(_) => "local",
                 Shown::Restart(_) => "restart",
                 Shown::Update(_) => "update",
@@ -403,7 +319,7 @@ fn restarting_keeps_the_banner_until_the_window_ends() {
 fn the_restart_banner_targets_stay_in_a_narrow_window() {
     let banner = Banner::restart(&Version::new(0, 6, 0), Lang::EnUs);
     for width in [2000.0, 300.0] {
-        let layout = BannerLayout::new(&banner, CELL, width);
+        let layout = BannerLayout::new(&banner, CELL, width, cells);
         assert_eq!(layout.texts[1].text, "Restart");
         assert_eq!(layout.texts[2].text, CLOSE_SYMBOL);
         assert_eq!(layout.actions.len(), RestartAction::ALL.len());
@@ -458,9 +374,6 @@ fn the_refusal_shows_in_the_local_programs_banner_only() {
     let all = |config, local| {
         Shown::all(
             config,
-            None,
-            None,
-            None,
             local,
             Some(&refused),
             &RestartBanner::default(),
@@ -482,7 +395,7 @@ fn a_long_path_is_cut_and_keeps_the_close_target_in_a_narrow_window() {
         NotPrivateReason::Symlink,
     );
     let banner = Banner::local_programs(Lang::EnUs, Some(&refused));
-    let layout = BannerLayout::new(&banner, CELL, 800.0);
+    let layout = BannerLayout::new(&banner, CELL, 800.0, cells);
     let message = &layout.texts[0].text;
     assert!(
         message.starts_with("Programs will stop with this window, symbolic link refused: /var/"),
@@ -494,10 +407,10 @@ fn a_long_path_is_cut_and_keeps_the_close_target_in_a_narrow_window() {
     assert!(layout.texts[0].x + message.chars().count() as f32 * CELL.width <= close.x);
     assert_eq!(layout.hit(795.0, 10.0), Some(BannerHit::Action(0)));
     // The whole text is back as soon as it fits.
-    let wide = BannerLayout::new(&banner, CELL, 2000.0);
+    let wide = BannerLayout::new(&banner, CELL, 2000.0, cells);
     assert_eq!(wide.texts[0].text, banner.text.to_string());
     // Even without any room for the message, the action stays.
-    let tiny = BannerLayout::new(&banner, CELL, 60.0);
+    let tiny = BannerLayout::new(&banner, CELL, 60.0, cells);
     assert_eq!(tiny.texts[0].text, "");
     assert_eq!(tiny.texts[1].x, 40.0);
 }
@@ -556,7 +469,7 @@ fn press_without_visible_release_or_out_of_range_does_nothing() {
 #[test]
 fn update_banner_targets_are_hit_tested() {
     let banner = Banner::update(&release("v0.2.0"), Lang::EnUs);
-    let layout = BannerLayout::new(&banner, CELL, 2000.0);
+    let layout = BannerLayout::new(&banner, CELL, 2000.0, cells);
     for (index, target) in layout.actions.iter().enumerate() {
         let (x, y) = (target.x + target.width / 2.0, target.y + 1.0);
         assert_eq!(layout.hit(x, y), Some(BannerHit::Action(index)));
@@ -568,7 +481,7 @@ fn update_banner_targets_are_hit_tested() {
 #[test]
 fn the_local_programs_banner_places_its_close_target_after_the_text() {
     let banner = Banner::local_programs(Lang::EnUs, None);
-    let layout = BannerLayout::new(&banner, CELL, 2000.0);
+    let layout = BannerLayout::new(&banner, CELL, 2000.0, cells);
     assert_eq!(layout.texts.len(), 2);
     assert_eq!(layout.texts[1].text, CLOSE_SYMBOL);
     assert_eq!(layout.actions.len(), 1);
@@ -588,7 +501,7 @@ fn layout_spans_the_window_top() {
         actions: Vec::new(),
         tone: BannerTone::Error,
     };
-    let layout = BannerLayout::new(&banner, CELL, 800.0);
+    let layout = BannerLayout::new(&banner, CELL, 800.0, cells);
     assert_eq!(
         layout.rect,
         PixelRect {
@@ -616,7 +529,7 @@ fn actions_follow_the_text() {
         actions: vec![UiText::user("open"), UiText::user("x")],
         tone: BannerTone::Error,
     };
-    let layout = BannerLayout::new(&banner, CELL, 800.0);
+    let layout = BannerLayout::new(&banner, CELL, 800.0, cells);
     // Text from 20 to 50, then a 20 px gap before each action.
     let xs: Vec<f32> = layout.texts.iter().map(|t| t.x).collect();
     assert_eq!(xs, vec![20.0, 70.0, 130.0]);
@@ -640,12 +553,12 @@ fn stacked_banners_sit_one_under_the_other() {
     };
     let height = BannerLayout::height(CELL);
     assert_eq!(height, 30.0);
-    let layouts = BannerLayout::stack(&[first.clone(), second.clone()], CELL, 800.0);
+    let layouts = BannerLayout::stack(&[first.clone(), second.clone()], CELL, 800.0, cells);
     assert_eq!(layouts.len(), 2);
-    assert_eq!(layouts[0], BannerLayout::new(&first, CELL, 800.0));
+    assert_eq!(layouts[0], BannerLayout::new(&first, CELL, 800.0, cells));
     assert_eq!(
         layouts[1],
-        BannerLayout::new(&second, CELL, 800.0).shifted(height)
+        BannerLayout::new(&second, CELL, 800.0, cells).shifted(height)
     );
     // The second one starts where the first ends, texts and targets included.
     assert_eq!(layouts[1].rect.y, height);
@@ -677,7 +590,7 @@ fn hit_testing() {
         actions: vec![UiText::user("open"), UiText::user("x")],
         tone: BannerTone::Error,
     };
-    let layout = BannerLayout::new(&banner, CELL, 800.0);
+    let layout = BannerLayout::new(&banner, CELL, 800.0, cells);
     assert_eq!(layout.hit(30.0, 10.0), Some(BannerHit::Body));
     assert_eq!(layout.hit(75.0, 10.0), Some(BannerHit::Action(0)));
     assert_eq!(layout.hit(135.0, 29.0), Some(BannerHit::Action(1)));
@@ -695,8 +608,14 @@ fn layout_height_does_not_depend_on_the_text() {
     let long = Banner::update(&release("v0.2.0"), Lang::EnUs);
     let height = BannerLayout::height(CELL);
     assert_eq!(height, 30.0);
-    assert_eq!(BannerLayout::new(&short, CELL, 800.0).rect.height, height);
-    assert_eq!(BannerLayout::new(&long, CELL, 800.0).rect.height, height);
+    assert_eq!(
+        BannerLayout::new(&short, CELL, 800.0, cells).rect.height,
+        height
+    );
+    assert_eq!(
+        BannerLayout::new(&long, CELL, 800.0, cells).rect.height,
+        height
+    );
 }
 
 fn window() -> Rect {
@@ -731,50 +650,4 @@ fn a_banner_taller_than_the_window_leaves_an_empty_area() {
     let area = below_banner(window(), 900.0);
     assert_eq!(area.y, 600.0);
     assert_eq!(area.height, 0.0);
-}
-
-#[test]
-fn a_refused_text_is_shown_after_the_configuration_errors() {
-    let config = Banner::config_errors(&[error(1, "a.toml")], Lang::EnUs);
-    let ssh = SshUnsupported {
-        host: "me@prod".into(),
-        reason: "shell sh".into(),
-    };
-    let shown = Shown::all(
-        config.as_ref(),
-        Some("echo <U+202E>hi"),
-        Some(&ssh),
-        None,
-        false,
-        None,
-        &RestartBanner::default(),
-        &UpdateBanner::default(),
-        Lang::EnUs,
-    );
-    assert!(matches!(
-        shown.as_slice(),
-        [Shown::Config(_), Shown::Refused(_), Shown::Ssh(_)]
-    ));
-    let banner = shown[1].banner();
-    assert_eq!(
-        banner.text,
-        "Not inserted, hidden characters: echo <U+202E>hi"
-    );
-    assert_eq!(banner.actions, vec![UiText::symbol(CLOSE_SYMBOL)]);
-    assert_eq!(banner.tone, BannerTone::Error);
-}
-
-#[test]
-fn the_refused_text_banner_shows_the_marker_and_closes_in_a_narrow_window() {
-    let text = format!("{}\u{202E}{}", "a".repeat(100), "b".repeat(100));
-    let banner = Banner::hidden_characters(&crate::input::hidden::excerpt(&text), Lang::EnUs);
-    let width = 80.0 * CELL.width;
-    let layout = BannerLayout::new(&banner, CELL, width);
-    assert!(layout.texts[0].text.contains("<U+202E>"));
-    let close = layout.actions[0];
-    assert!(close.x + close.width <= width);
-    assert_eq!(
-        layout.hit(close.x + close.width / 2.0, close.y + 1.0),
-        Some(BannerHit::Action(0))
-    );
 }

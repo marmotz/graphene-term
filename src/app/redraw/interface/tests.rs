@@ -1,5 +1,4 @@
 use super::*;
-use crate::renderer::RectInstance;
 use crate::renderer::chrome::ChromeButton;
 use crate::renderer::chrome::pane_bar;
 use crate::renderer::chrome::tab_bar::UiMetrics;
@@ -25,7 +24,8 @@ fn bars() -> (TabBarLayout, Vec<PaneBarLayout>) {
 /// The bars once `button` is under the pointer, to compare with the ones expected.
 fn hovered(button: Option<ChromeButton>) -> (TabBarLayout, Vec<PaneBarLayout>) {
     let (mut bar, mut panes) = bars();
-    hover_button(button, &mut bar, &mut panes);
+    hover_tab_button(button, &mut bar);
+    hover_pane_button(button, &mut panes);
     (bar, panes)
 }
 
@@ -60,25 +60,4 @@ fn hovers_nothing_without_a_button_of_the_bars() {
     assert_eq!(hovered(None), bars());
     assert_eq!(hovered(Some(ChromeButton::TabClose(9))), bars());
     assert_eq!(hovered(Some(ChromeButton::PaneClose(PaneId(9)))), bars());
-}
-
-fn card() -> UiLayer {
-    let mut card = UiLayer::default();
-    card.rects
-        .push(RectInstance::new([0.0; 2], [1.0; 2], [1.0; 4]));
-    card
-}
-
-#[test]
-fn adds_a_card_under_the_overlay() {
-    let mut ui = UiLayer::default();
-    add_card(&mut ui, card(), false);
-    assert_eq!((ui.rects.len(), ui.overlay_rects.len()), (1, 0));
-}
-
-#[test]
-fn adds_a_card_on_the_top_layer() {
-    let mut ui = UiLayer::default();
-    add_card(&mut ui, card(), true);
-    assert_eq!((ui.rects.len(), ui.overlay_rects.len()), (0, 1));
 }

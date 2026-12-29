@@ -62,9 +62,9 @@ installiert werden. Auch ein vom Host aus gestartetes `ssh` behält die Integrat
   Bereichs und des Tabs werden zu `benutzer@host:verzeichnis`, außer ein Programm setzt
   seinen eigenen Titel.
 - **Ohne Blöcke**: Mit einer anderen Shell (sh, ash, nushell...), ohne `base64` oder
-  wenn die Skripte nicht geschrieben werden können, meldet ein Banner
-  **Befehlsblöcke auf benutzer@host nicht verfügbar** mit dem Grund, und die Sitzung
-  läuft normal weiter. Seine Schaltfläche `×` schließt es.
+  wenn die Skripte nicht geschrieben werden können, meldet ein Hinweis in der Ecke der
+  Bereiche **Befehlsblöcke auf benutzer@host nicht verfügbar** mit dem Grund, und die
+  Sitzung läuft normal weiter. Ein Klick schließt den Hinweis.
 - **Reines `ssh`**: `command ssh host` umgeht die Integration für eine Verbindung. Eine
   eigene Funktion `ssh` hat Vorrang vor der von Graphene. Eine Verbindung mit einem
   entfernten Befehl, ohne Terminal (`-T`, `-N`, `-W`, `-f`...) oder so in

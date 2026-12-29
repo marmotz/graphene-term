@@ -21,32 +21,27 @@ fn content(width: f32) -> Rect {
 
 #[test]
 fn a_click_in_the_field_gives_the_offset_of_the_scrolled_query() {
-    let layout_of = |view: &SearchBarView| {
-        SearchBarLayout::new(PaneId(0), content(800.0), view, METRICS, measure)
+    let layout_of = |text: &str| {
+        let view = SearchBarView {
+            field: LineEdit::new(text),
+            ..view()
+        };
+        SearchBarLayout::new(PaneId(0), content(800.0), &view, METRICS, measure)
     };
-    let short = layout_of(&view());
-    assert_eq!(short.caret_at(short.text_x + 21.0, measure), 2);
+    let short = layout_of("error");
+    let left = |layout: &SearchBarLayout| layout.field.x + layout.text_padding;
+    assert_eq!(short.caret_at(left(&short) + 21.0, measure), 2);
 
-    let mut long = view();
-    long.text = "x".repeat(200);
-    long.caret = 200;
-    let layout = layout_of(&long);
-    assert!(layout.text_start > 0);
-    assert_eq!(
-        layout.caret_at(layout.text_x + 20.0, measure),
-        layout.text_start + 2
-    );
+    let long = layout_of(&"x".repeat(200));
+    let fits = ((long.field.width - 2.0 * long.text_padding) / 10.0) as usize;
+    assert_eq!(long.caret_at(left(&long) + 20.0, measure), 200 - fits + 2);
 
-    long.text = String::new();
-    long.caret = 0;
-    assert_eq!(layout_of(&long).caret_at(500.0, measure), 0);
+    assert_eq!(layout_of("").caret_at(500.0, measure), 0);
 }
 
 fn view() -> SearchBarView {
     SearchBarView {
-        text: "error".to_owned(),
-        caret: 5,
-        selection: None,
+        field: LineEdit::new("error"),
         focused: true,
         placeholder: UiText::user("Search"),
         counter: UiText::user("2/7"),
@@ -108,11 +103,8 @@ fn a_wide_bar_sits_at_the_top_right_of_the_content_with_every_control() {
     assert!(layout.counter_x > layout.field.x + layout.field.width);
     assert!(layout.buttons[0].active, "case toggle is on");
     assert!(!layout.buttons[1].active);
-    assert_eq!(layout.text, "error");
-    assert_eq!(
-        layout.caret.map(|caret| caret.x),
-        Some(layout.text_x + 50.0)
-    );
+    assert_eq!(layout.query.text(), "error");
+    assert_eq!(layout.placeholder, "Search");
 }
 
 #[test]
@@ -192,58 +184,4 @@ fn selectors_are_greyed_out_without_blocks() {
     assert!(!zone.active);
     let (x, y) = (zone.rect.x + 1.0, zone.rect.y + 1.0);
     assert_eq!(layout.hit(x, y), Some(SearchBarHit::Bar));
-}
-
-#[test]
-fn the_field_shows_the_placeholder_then_the_end_of_a_long_text() {
-    let empty = SearchBarView {
-        text: String::new(),
-        caret: 0,
-        ..view()
-    };
-    let layout = bar(1000.0, &empty);
-    assert!(layout.placeholder);
-    assert_eq!(layout.text, "Search");
-    assert_eq!(layout.caret.map(|caret| caret.x), Some(layout.text_x));
-
-    let long = "x".repeat(40);
-    let view = SearchBarView {
-        caret: long.len(),
-        text: long,
-        ..view()
-    };
-    let layout = bar(1000.0, &view);
-    let fits = (layout.text_width / 10.0) as usize;
-    assert_eq!(layout.text.len(), fits);
-    let caret = layout.caret.expect("caret");
-    assert!(caret.x <= layout.text_x + layout.text_width);
-
-    // A selection reaching before the shown text is cut at the field's left.
-    let selected = SearchBarView {
-        selection: Some(0..40),
-        ..view
-    };
-    let layout = bar(1000.0, &selected);
-    let selection = layout.selection.expect("selection");
-    assert_eq!(selection.x, layout.text_x);
-    assert_eq!(selection.width, fits as f32 * 10.0);
-}
-
-#[test]
-fn the_caret_shows_only_with_the_keyboard_and_a_selection_is_highlighted() {
-    let unfocused = SearchBarView {
-        focused: false,
-        ..view()
-    };
-    assert_eq!(bar(1000.0, &unfocused).caret, None);
-    let selected = SearchBarView {
-        selection: Some(1..3),
-        ..view()
-    };
-    let layout = bar(1000.0, &selected);
-    assert_eq!(
-        layout.selection.map(|s| (s.x, s.width)),
-        Some((layout.text_x + 10.0, 20.0))
-    );
-    assert_eq!(bar(1000.0, &view()).selection, None);
 }

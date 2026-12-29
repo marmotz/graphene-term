@@ -340,8 +340,8 @@ termina con l'evento successivo.
 - Una cronologia di oltre 80 MB circa, colori inclusi, viene rifiutata: leggi lo schermo o
   un blocco.
 - Una finestra che non risponde entro 2 secondi viene abbandonata con un errore, ma può
-  ancora eseguire l'azione più tardi. Una finestra nuova, o riaperta, ha 10 secondi
-  per aprirsi.
+  ancora eseguire l'azione più tardi. L'invio del testo di un riquadro (`get-text`) ha a
+  disposizione 10 secondi, come una finestra nuova, o riaperta, per aprirsi.
 - Una finestra che esegue da sola i suoi programmi, come dice l'avviso in alto (vedi
   [Chiusura](tabs-and-panes.md#chiusura-e-conferma)), non è elencata.
 - Dopo un aggiornamento di Graphene, il primo `graphene ctl` porta il processo in background

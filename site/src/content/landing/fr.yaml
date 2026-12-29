@@ -22,7 +22,7 @@ features:
     page: command-blocks.md#vue-structurée
   - id: command-palette
     title: Toutes les actions en quelques touches
-    text: La palette de commandes cherche de façon approximative parmi les actions, les onglets et les panneaux, affiche leurs raccourcis et explique l'action sélectionnée.
+    text: La palette de commandes cherche de façon approximative parmi les actions, les onglets et les panneaux, les range par groupes avec une icône, affiche leurs raccourcis et explique l'action sélectionnée.
     screenshot:
       scene: palette
       alt: La palette de commandes ouverte par-dessus le terminal, avec la liste des actions et leurs raccourcis.

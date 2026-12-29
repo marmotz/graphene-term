@@ -373,6 +373,7 @@ mod shells {
             unsafe {
                 libc::kill(self.pty.child().id() as i32, libc::SIGKILL);
             }
+            self.drain_until_exit();
         }
     }
 
@@ -463,6 +464,30 @@ mod shells {
             };
             session.read_until("the first prompt", |s| s.prompts() >= 1);
             session
+        }
+
+        /// Reads what the killed shell left until it has exited: macOS holds a
+        /// process in its exit while its terminal output is not read, and the wait
+        /// of the PTY's drop would then never return.
+        fn drain_until_exit(&mut self) {
+            let pid = self.pty.child().id();
+            let deadline = Instant::now() + TIMEOUT;
+            let mut buf = [0u8; 4096];
+            while Instant::now() < deadline {
+                // SAFETY: `info` is a valid out-pointer; WNOWAIT leaves the child to
+                // be reaped by the drop of the PTY.
+                let exited = unsafe {
+                    let mut info: libc::siginfo_t = std::mem::zeroed();
+                    let options = libc::WEXITED | libc::WNOHANG | libc::WNOWAIT;
+                    libc::waitid(libc::P_PID, pid, &mut info, options) != 0 || info.si_pid() != 0
+                };
+                if exited {
+                    return;
+                }
+                if !matches!(self.pty.reader().read(&mut buf), Ok(n) if n > 0) {
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+            }
         }
 
         fn prompts(&self) -> usize {
@@ -1030,6 +1055,20 @@ mod shells {
             let output = String::from_utf8_lossy(&session.output);
             assert!(output.contains("p:yes:yes::end"), "{shell}: {output:?}");
         }
+    }
+
+    #[test]
+    fn a_session_ends_with_output_left_unread() {
+        if find("bash").is_none() {
+            eprintln!("bash not installed, skipped");
+            return;
+        }
+        let home = TempDir::new("bash-unread");
+        fs::write(home.0.join(".bashrc"), format!("PS1='$ '\n{BASH_READY}")).unwrap();
+        let mut session = Session::spawn("bash", &home.0);
+        session.write("yes\r");
+        std::thread::sleep(Duration::from_millis(200));
+        drop(session);
     }
 
     #[test]

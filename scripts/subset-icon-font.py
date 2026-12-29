@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Reduces the Phosphor icon font to the glyphs the settings use (stdlib only).
+"""Reduces the Phosphor icon font to the glyphs the settings, the command palette
+and the toasts use (stdlib only).
 
 Source: `src/regular/Phosphor.ttf` of the npm package `@phosphor-icons/web` 2.1.2.
 Usage: scripts/subset-icon-font.py <Phosphor.ttf> assets/fonts/phosphor-subset.ttf
 
 Add a code point (see `style.css` of the same package) to `CODE_POINTS` when a new
-icon is needed, and keep `section_icon` of the settings view in step. The glyphs of
+icon is needed, and keep `section_icon` of the settings view, `group_icon` of the
+command palette and `toast_icon` of the bubbles in step. The glyphs of
 `DRAWN` are not Phosphor ones: they are drawn here, so the subset itself can be given
 as the source to add one.
 """
@@ -16,15 +18,22 @@ import sys
 CODE_POINTS = [
     0xE094,  # arrows-clockwise
     0xE0CE,  # bell
+    0xE0EA,  # bookmark-simple
+    0xE196,  # clipboard
+    0xE1A0,  # clock-counter-clockwise
     0xE1BC,  # code
     0xE1D6,  # crosshair
+    0xE2CE,  # info
     0xE2D8,  # keyboard
     0xE2DE,  # lightning
     0xE2E2,  # link
     0xE3E8,  # question
+    0xE3FE,  # rocket-launch
     0xE478,  # tag
     0xE4A2,  # translate
     0xE4C2,  # user
+    0xE4E2,  # warning-circle
+    0xE546,  # columns
     0xE5DA,  # app-window
     0xE69A,  # selection
     0xE6A2,  # sparkle

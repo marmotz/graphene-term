@@ -3,7 +3,7 @@
 
 use std::ffi::{OsStr, OsString};
 use std::fs::File;
-use std::io::Read;
+use std::io::{self, Read};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -77,22 +77,20 @@ pub fn plan(rules: &[OpenRule], target: FileTarget<'_>, variables: Variables<'_>
         .unwrap_or_else(desktop)
 }
 
-/// Starts a program with its own window, without blocking. Failures are only logged.
-pub fn launch_external(launch: Launch) {
-    let mut command = command(&launch);
+/// Starts a program with its own window, without blocking. The error says why it did
+/// not start; how it ends is only logged.
+pub fn launch_external(launch: Launch) -> io::Result<()> {
+    let mut child = command(&launch).spawn()?;
     let name = launch.name;
-    let thread_name = name.clone();
-    let spawned =
-        std::thread::Builder::new()
-            .name("editor".to_owned())
-            .spawn(move || match command.status() {
-                Ok(status) if status.success() => {}
-                Ok(status) => log::warn!("{thread_name} failed: {status}"),
-                Err(error) => log::warn!("cannot run {thread_name}: {error}"),
-            });
-    if let Err(error) = spawned {
-        log::warn!("cannot start the thread of {name}: {error}");
-    }
+    // Waits for the program, so that it leaves no zombie process.
+    std::thread::Builder::new()
+        .name("editor".to_owned())
+        .spawn(move || match child.wait() {
+            Ok(status) if status.success() => {}
+            Ok(status) => log::warn!("{name} failed: {status}"),
+            Err(error) => log::warn!("cannot wait for {name}: {error}"),
+        })?;
+    Ok(())
 }
 
 fn command(launch: &Launch) -> Command {

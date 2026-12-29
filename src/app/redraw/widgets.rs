@@ -1,7 +1,6 @@
 //! Fourth step of a frame: the egui panels and windows, and what the user asked in
 //! them.
 
-use crate::app::export::view::Request;
 use crate::assistant::answer::Prompt;
 use crate::assistant::chat::{Chat, Choice};
 use crate::assistant::panel as assistant_panel;
@@ -10,17 +9,36 @@ use crate::assistant::panel::layout::Side;
 use crate::assistant::provider::{Addition, Locality};
 use crate::help::{HelpPanel, HelpTopic};
 use crate::i18n::Lang;
+use crate::input::ime::Preedit;
 use crate::input::keybindings::Keybindings;
 use crate::renderer::Gpu;
-use crate::renderer::egui_layer::{EguiLayer, rect_in_points};
+use crate::renderer::chrome::command_palette::Outcome;
+use crate::renderer::chrome::name_box::NameOutcome;
+use crate::renderer::chrome::tab_bar::{TabBarLayout, UiMetrics};
+use crate::renderer::chrome::tmux_card::TmuxButton;
+use crate::renderer::egui_layer::bubbles::Bubble;
+use crate::renderer::egui_layer::command_palette::PaletteClick;
+use crate::renderer::egui_layer::dialog_box::DialogClick;
+use crate::renderer::egui_layer::{
+    EguiLayer, Painted, banner, bubbles, modal, pane_bar, rect_in_points, search_bar, tab_bar,
+    tmux_card,
+};
 use crate::settings::{HelpRequest, SettingsTab};
+use crate::snippets::fill::FillOutcome;
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::terminal::pane::Pane;
+use crate::theme::palette::{Palette, UiColors};
 use crate::workspace::Workspace;
+use alacritty_terminal::vte::ansi::Rgb;
+use egui::epaint::ClippedShape;
+use winit::event_loop::ActiveEventLoop;
 
 use super::super::egui::egui_area;
 use super::super::{Overlay, Session};
+use super::collect::Boxes;
+use super::interface::Bars;
+use super::overlay_view::{self, NameAsked, OverlayAsked, PaletteAsked, SnippetAsked};
 
 /// What the assistant panel shows, read from the session before the panes borrow it.
 pub(super) struct AssistantData {
@@ -55,6 +73,8 @@ pub(super) struct Widgets<'a> {
     pub(super) assistant: &'a mut AssistantPanel,
     pub(super) overlay: &'a mut Option<Overlay>,
     pub(super) keys: &'a Keybindings,
+    pub(super) preedit: Option<&'a Preedit>,
+    pub(super) palette: &'a Palette,
 }
 
 /// What the user asked in the egui panels during the frame.
@@ -63,7 +83,10 @@ pub(super) struct Asked {
     links: Vec<String>,
     settings: HelpRequest,
     capture: Option<String>,
-    export: Option<Request>,
+    overlay: Option<OverlayAsked>,
+    /// Where the input method places its candidate window in the field of a box (see
+    /// [`overlay_view::OverlayFrame::ime_area`]) or of a search bar.
+    ime_area: Option<egui::Rect>,
     picked: Option<Side>,
 }
 
@@ -121,12 +144,12 @@ impl Session {
     pub(super) fn egui_areas(&self) -> Areas {
         let settings = self.settings_shown().then(|| self.settings_area());
         let sides = self.side_layout();
-        // The export window is drawn over everything.
-        let export = self.export_open().then(|| {
+        // A modal box is drawn over everything.
+        let overlay = self.egui_overlay_open().then(|| {
             let size = self.window.inner_size();
             Rect::from_size(size.width, size.height)
         });
-        let area = export
+        let area = overlay
             .unwrap_or_else(|| egui_area(&[settings, sides.help, sides.assistant, sides.tabs]));
         Areas {
             settings,
@@ -139,7 +162,7 @@ impl Session {
     }
 
     /// Applies what the user asked in the egui panels, once the frame is drawn.
-    pub(super) fn apply_asked(&mut self, asked: Asked) {
+    pub(super) fn apply_asked(&mut self, asked: Asked, event_loop: &ActiveEventLoop) {
         self.open_links(asked.links);
         if let Some(name) = asked.capture {
             self.write_layout(&name);
@@ -152,8 +175,44 @@ impl Session {
         if let Some(side) = asked.picked {
             self.show_side(side);
         }
-        if let Some(request) = asked.export {
-            self.export_request(request);
+        let scale = self.window.scale_factor() as f32;
+        self.field_ime_area = asked.ime_area.map(|area| Rect {
+            x: area.left() * scale,
+            y: area.top() * scale,
+            width: area.width() * scale,
+            height: area.height() * scale,
+        });
+        match asked.overlay {
+            Some(OverlayAsked::Export(request)) => self.export_request(request),
+            Some(OverlayAsked::Name(NameAsked::Cancel)) => {
+                self.name_box_outcome(NameOutcome::Cancel);
+            }
+            Some(OverlayAsked::Name(NameAsked::Caret(at))) => {
+                if let Some(Overlay::Name(rename)) = &mut self.overlay {
+                    rename.edit(|field| {
+                        field.click(at);
+                        false
+                    });
+                    self.window.request_redraw();
+                }
+            }
+            Some(OverlayAsked::Palette(asked)) => self.palette_asked(asked, event_loop),
+            Some(OverlayAsked::Snippet(SnippetAsked::Cancel)) => {
+                self.snippet_popup_outcome(FillOutcome::Cancel);
+            }
+            Some(OverlayAsked::Snippet(SnippetAsked::Value { param, offset })) => {
+                if let Some(Overlay::SnippetPopup(fill)) = &mut self.overlay
+                    && fill.click(param, offset)
+                {
+                    self.window.request_redraw();
+                }
+            }
+            Some(OverlayAsked::Dialog(DialogClick::Button(answer))) => {
+                self.answer_dialog(answer, event_loop);
+            }
+            Some(OverlayAsked::Dialog(DialogClick::DontAsk)) => self.toggle_dont_ask(),
+            Some(OverlayAsked::CloseArt) => self.close_art(),
+            None => {}
         }
         if let Some(field) = asked.settings.setting {
             self.show_help_topic(&HelpTopic::Setting(field));
@@ -168,9 +227,38 @@ impl Session {
         if self.settings_shown()
             || self.help.is_open()
             || self.assistant.panel.is_open()
-            || self.export_open()
+            || self.egui_overlay_open()
         {
             self.update_pointer();
+        }
+    }
+}
+
+impl Session {
+    /// Applies what the mouse asked of the command palette.
+    fn palette_asked(&mut self, asked: PaletteAsked, event_loop: &ActiveEventLoop) {
+        let Some(Overlay::Palette { palette, .. }) = &mut self.overlay else {
+            return;
+        };
+        let outcome = match asked {
+            PaletteAsked::Close => Some(Outcome::Close),
+            PaletteAsked::Click(PaletteClick::Row(index)) => palette.choose(index),
+            PaletteAsked::Click(PaletteClick::Help) => Some(palette.help()),
+            PaletteAsked::Click(PaletteClick::Caret(at)) => {
+                palette.edit(|query| {
+                    query.click(at);
+                    false
+                });
+                None
+            }
+            PaletteAsked::Scroll(rows) => {
+                palette.scroll_by(rows);
+                None
+            }
+        };
+        match outcome {
+            Some(outcome) => self.palette_outcome(outcome, event_loop),
+            None => self.window.request_redraw(),
         }
     }
 }
@@ -191,11 +279,133 @@ pub(super) fn feed_snippet_dirs(settings: &mut Option<SettingsTab>, workspace: &
     }
 }
 
-/// Runs the egui frame of the panels, painted later with the rest of the window.
+/// The parts of the window the frame draws whatever views are shown.
+pub(super) struct ChromeView<'a> {
+    pub(super) tab_bar: &'a TabBarLayout,
+    pub(super) bars: &'a Bars,
+    /// The button of a tmux card under the pointer.
+    pub(super) tmux_hovered: Option<(PaneId, TmuxButton)>,
+    /// The search bar the input method composes in.
+    pub(super) search_preedit: Option<&'a str>,
+    /// The terminal red, for an invalid search.
+    pub(super) error: Rgb,
+    /// Height of a line of text in the interface font, in pixels.
+    pub(super) line_height: f32,
+    /// Height of a line of text in the palette font, in pixels.
+    pub(super) title_line_height: f32,
+    /// Whether another egui view is shown.
+    pub(super) views: bool,
+    pub(super) boxes: &'a Boxes,
+    /// Metrics of the interface font.
+    pub(super) metrics: UiMetrics,
+    /// Whether a modal box is open, which the bubbles stay readable over.
+    pub(super) modal: bool,
+}
+
+/// The bubbles of `boxes` under the views, then those over them, both bottom to top. In
+/// the hint mode the tip goes over the views with the help of the mode.
+fn bubble_order(boxes: &Boxes, hint_mode: bool) -> (Vec<Bubble<'_>>, Vec<Bubble<'_>>) {
+    let tip = boxes.tip.as_ref().map(Bubble::Tip);
+    let (low_tip, high_tip) = if hint_mode { (None, tip) } else { (tip, None) };
+    let under = [boxes.key_hints.as_ref().map(Bubble::KeyHints), low_tip];
+    let over = [high_tip, boxes.tooltip.as_ref().map(Bubble::Tooltip)];
+    (
+        under
+            .into_iter()
+            .flatten()
+            .chain(boxes.toasts.iter().map(Bubble::Toast))
+            .collect(),
+        over.into_iter().flatten().collect(),
+    )
+}
+
+/// The shapes of the bubbles and banners of `chrome`, then those going over the views:
+/// the help of the hint mode, its tip and the tooltip.
+fn bubble_shapes(
+    ctx: &egui::Context,
+    chrome: &ChromeView<'_>,
+    colors: &UiColors,
+    scale: f32,
+) -> (Vec<ClippedShape>, Vec<ClippedShape>) {
+    let lines = tmux_card::CardLines {
+        chrome: chrome.line_height,
+        title: chrome.title_line_height,
+    };
+    let hint_help = chrome.bars.hint_help.as_ref();
+    let (under, over) = bubble_order(chrome.boxes, hint_help.is_some());
+    let mut shapes = bubbles::bubbles(ctx, &under, colors, lines, scale);
+    shapes.extend(banner::banners(
+        ctx,
+        &chrome.boxes.banners,
+        chrome.line_height,
+        scale,
+    ));
+    let mut top = Vec::new();
+    if let Some((text, fade)) = hint_help {
+        top = banner::hint_help(
+            ctx,
+            chrome.bars.tab_bar_rect,
+            text,
+            *fade,
+            chrome.metrics,
+            colors,
+            scale,
+        );
+    }
+    top.extend(bubbles::bubbles(ctx, &over, colors, lines, scale));
+    (shapes, top)
+}
+
+/// The shapes of `chrome`: the tab bar, the pane title bars, the tmux cards then the
+/// search bars, and where the input method places its candidate window in the focused
+/// search bar.
+fn chrome_shapes(
+    ctx: &egui::Context,
+    chrome: &ChromeView<'_>,
+    colors: &UiColors,
+    scale: f32,
+) -> (Vec<ClippedShape>, Option<egui::Rect>) {
+    let line = chrome.line_height;
+    let mut shapes = tab_bar::tab_bar(ctx, chrome.tab_bar, colors, line, scale);
+    shapes.extend(pane_bar::pane_bars(
+        ctx,
+        &chrome.bars.panes,
+        colors,
+        line,
+        scale,
+    ));
+    shapes.extend(tmux_card::tmux_cards(
+        ctx,
+        &chrome.bars.tmux_cards,
+        chrome.tmux_hovered,
+        colors,
+        tmux_card::CardLines {
+            chrome: line,
+            title: chrome.title_line_height,
+        },
+        scale,
+    ));
+    let search = search_bar::search_bars(
+        ctx,
+        &chrome.bars.search,
+        chrome.search_preedit,
+        colors,
+        chrome.error,
+        line,
+        scale,
+    );
+    shapes.extend(search.shapes);
+    (shapes, search.ime_area)
+}
+
+/// Runs the egui frame of the chrome and the views, painted later with the rest of the
+/// window.
+#[expect(clippy::too_many_arguments, reason = "the parts of one frame")]
 pub(super) fn show_widgets(
     layer: &mut EguiLayer,
     gpu: &Gpu,
     widgets: Widgets<'_>,
+    chrome: ChromeView<'_>,
     areas: &Areas,
     data: &mut AssistantData,
     lang: Lang,
@@ -207,13 +417,37 @@ pub(super) fn show_widgets(
         assistant,
         overlay,
         keys,
+        preedit,
+        palette,
     } = widgets;
-    let mut export_window = match overlay {
-        Some(Overlay::Export(window)) => Some(window),
-        _ => None,
-    };
+    // The window edits the text of these boxes itself, and of the terminal while no view
+    // has a text field.
+    let fields = settings.is_some()
+        || help.is_open()
+        || assistant.is_open()
+        || matches!(overlay, Some(Overlay::Export(_)));
+    layer.leave_ime_to_window(
+        !fields
+            || matches!(
+                overlay,
+                Some(Overlay::Name(_) | Overlay::Palette { .. } | Overlay::SnippetPopup(_))
+            ),
+    );
     let mut asked = Asked::default();
-    asked.links = layer.prepare(gpu, areas.area, |ui| {
+    let colors = &palette.ui;
+    let mut search_ime_area = None;
+    let base = |ctx: &egui::Context| {
+        let (shapes, ime_area) = chrome_shapes(ctx, &chrome, colors, scale);
+        search_ime_area = ime_area;
+        let (bubbles, top) = bubble_shapes(ctx, &chrome, colors, scale);
+        Painted {
+            chrome: shapes,
+            // Over a box, they go between its dimming and itself: see below.
+            bubbles: if chrome.modal { Vec::new() } else { bubbles },
+            top,
+        }
+    };
+    asked.links = layer.prepare(gpu, areas.area, chrome.views, base, |ui| {
         if let Some(settings) = settings.as_mut()
             && let Some(rect) = areas.settings
         {
@@ -246,13 +480,27 @@ pub(super) fn show_widgets(
         if let Some(rect) = areas.help {
             help.show(ui, rect_in_points(rect, scale), lang, keys);
         }
-        if let Some(window) = export_window.as_mut() {
-            asked.export = asked.export.take().or(window.show(ui, lang));
+        if let Some(overlay) = overlay.as_mut() {
+            let preedit = preedit.map(|preedit| preedit.text.as_str());
+            let frame = overlay_view::show(ui, overlay, lang, preedit, palette);
+            asked.overlay = asked.overlay.take().or(frame.asked);
+            asked.ime_area = frame.ime_area;
+        }
+        if chrome.modal {
+            let (bubbles, _) = bubble_shapes(ui.ctx(), &chrome, colors, scale);
+            ui.ctx()
+                .layer_painter(modal::beneath())
+                .extend(bubbles.into_iter().map(|clipped| clipped.shape));
         }
     });
+    // A box over the window has the input method.
+    asked.ime_area = asked.ime_area.or(search_ime_area);
     if let Some(settings) = settings.as_mut() {
         asked.settings = settings.write_shown();
         asked.capture = settings.take_layout_capture();
     }
     asked
 }
+
+#[cfg(test)]
+mod tests;

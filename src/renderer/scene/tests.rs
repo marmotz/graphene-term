@@ -1,10 +1,9 @@
 use super::*;
 use crate::platform::clock::{LocalDate, LocalDateTime};
-use crate::renderer::banner::{Banner, BannerLayout, BannerTone};
 use crate::renderer::frame::HintBadge;
 use crate::renderer::frame::{
-    AssistantButton, BakedBlock, BlockColors, Card, CardButtons, CursorAnchor, Fold, FrameBanner,
-    FrameCell, FrameCursor, HeaderBar, RowDecoration, ScrollBar, StartTime,
+    AssistantButton, BakedBlock, BlockColors, Card, CardButtons, CursorAnchor, Fold, FrameCell,
+    FrameCursor, HeaderBar, RowDecoration, ScrollBar, StartTime,
 };
 use crate::renderer::rects::Shape;
 use crate::terminal::layout::CellSize;
@@ -63,7 +62,6 @@ fn build_base(frame: &Frame, layout: &GridLayout, srgb_target: bool, ligatures: 
         frame,
         layout,
         SIZE.into(),
-        SIZE,
         srgb_target,
         ligatures,
         CursorPaint::Scene,
@@ -149,7 +147,6 @@ fn frame(rows: Vec<Vec<FrameCell>>) -> Frame {
         ligature_break: None,
         anchor: None,
         background: BG,
-        banners: Vec::new(),
         lang: crate::i18n::Lang::EnUs,
         images: Vec::new(),
         progress_colors: PROGRESS_COLORS,
@@ -344,94 +341,15 @@ fn underline_and_beam_cursor_go_over_text() {
 }
 
 #[test]
-fn no_banner_draws_no_overlay() {
+fn without_hint_labels_nothing_goes_in_the_overlay() {
     let scene = build_base(&frame(vec![vec![cell('a')]]), &layout(), false, false);
     assert!(scene.over.is_empty());
     assert!(scene.overlay_rects.is_empty());
     assert!(scene.overlay.is_empty());
 }
 
-#[test]
-fn the_restart_banner_draws_its_message_then_its_actions() {
-    let version = semver::Version::new(0, 6, 0);
-    let banner = Banner::restart(&version, crate::i18n::Lang::EnUs);
-    let mut f = frame(vec![vec![cell('a')]]);
-    f.banners = vec![FrameBanner {
-        layout: BannerLayout::new(&banner, layout().cell, 600.0),
-        background: RED,
-        text: FG,
-    }];
-    let scene = build_base(&f, &layout(), false, false);
-    assert_eq!(scene.overlay_rects.len(), 1);
-    assert_eq!(scene.overlay_rects[0].size, [600.0, 30.0]);
-    let drawn = placed(&scene.overlay);
-    let text: String = drawn.iter().map(|(_, c)| c).collect();
-    assert_eq!(text, "Graphene0.6.0isinstalledRestart×");
-    // One line, left to right, inside the window.
-    assert!(drawn.windows(2).all(|pair| pair[0].0[0] < pair[1].0[0]));
-    assert!(drawn.iter().all(|([x, y], _)| *x < 590.0 && *y == 5.0));
-}
-
-#[test]
-fn stacked_banners_draw_one_rect_each() {
-    let version = semver::Version::new(0, 6, 0);
-    let restart = Banner::restart(&version, crate::i18n::Lang::EnUs);
-    let local = Banner::local_programs(crate::i18n::Lang::EnUs, None);
-    let mut f = frame(vec![vec![cell('a')]]);
-    f.banners = BannerLayout::stack(&[local, restart], layout().cell, 600.0)
-        .into_iter()
-        .map(|layout| FrameBanner {
-            layout,
-            background: RED,
-            text: FG,
-        })
-        .collect();
-    let scene = build_base(&f, &layout(), false, false);
-    assert_eq!(scene.overlay_rects.len(), 2);
-    assert_eq!(scene.overlay_rects[0].position, [0.0, 0.0]);
-    assert_eq!(scene.overlay_rects[1].position, [0.0, 30.0]);
-    let drawn = placed(&scene.overlay);
-    // The text of the second banner is drawn one banner lower than the first's.
-    assert!(drawn.iter().any(|([_, y], _)| *y == 5.0));
-    assert!(drawn.iter().any(|([_, y], _)| *y == 35.0));
-}
-
-#[test]
-fn each_stacked_banner_is_drawn_in_its_own_colors() {
-    let local = Banner::local_programs(crate::i18n::Lang::EnUs, None);
-    let layouts = BannerLayout::stack(&[local.clone(), local], layout().cell, 600.0);
-    let mut f = frame(vec![vec![cell('a')]]);
-    f.banners = layouts
-        .into_iter()
-        .zip([(RED, FG), (FG, RED)])
-        .map(|(layout, (background, text))| FrameBanner {
-            layout,
-            background,
-            text,
-        })
-        .collect();
-    let scene = build_base(&f, &layout(), false, false);
-    let [first, second] = &scene.overlay_rects[..] else {
-        panic!("one rect per banner");
-    };
-    assert_eq!(first.color, gpu_color(RED, false));
-    assert_eq!(second.color, gpu_color(FG, false));
-    for glyph in &scene.overlay {
-        let text = if glyph.origin[1] < 30.0 { FG } else { RED };
-        assert_eq!(glyph.color, gpu_color(text, false));
-    }
-}
-
 fn paint(frame: &Frame, cursor_paint: CursorPaint) -> Scene {
-    build(
-        frame,
-        &layout(),
-        SIZE.into(),
-        SIZE,
-        false,
-        false,
-        cursor_paint,
-    )
+    build(frame, &layout(), SIZE.into(), false, false, cursor_paint)
 }
 
 #[test]
@@ -492,56 +410,8 @@ fn hint_badges_are_drawn_over_the_cells_and_the_margin() {
 }
 
 #[test]
-fn banner_goes_in_the_overlay_above_the_cursor() {
-    let banner = Banner {
-        text: crate::i18n::UiText::user("oops"),
-        actions: vec![crate::i18n::UiText::user("x")],
-        tone: BannerTone::Error,
-    };
-    let mut f = frame(vec![vec![cell('a')]]);
-    f.cursor = Some(FrameCursor {
-        column: 0,
-        line: 0,
-        shape: CursorShape::Beam,
-        color: RED,
-    });
-    f.banners = vec![FrameBanner {
-        layout: BannerLayout::new(&banner, layout().cell, 100.0),
-        background: RED,
-        text: FG,
-    }];
-    let scene = build_base(&f, &layout(), false, false);
-    // The cursor stays in `over`, clipped to its pane; the banner is drawn later.
-    assert_eq!(scene.over.len(), 1);
-    assert_eq!(scene.overlay_rects.len(), 1);
-    let last = scene.overlay_rects[0];
-    assert_eq!(last.position, [0.0, 0.0]);
-    assert_eq!(last.size, [100.0, 30.0]);
-    assert_eq!(last.color, [1.0, 0.0, 0.0, 1.0]);
-    // Overlay glyphs follow the banner text, one cell width apart, spaces skipped.
-    let texts = &f.banners[0].layout.texts;
-    let (oops, x) = (&texts[0], &texts[1]);
-    let expected: Vec<([f32; 2], char)> = "oops"
-        .chars()
-        .enumerate()
-        .map(|(i, c)| ([oops.x + i as f32 * 10.0, oops.y], c))
-        .chain([([x.x, x.y], 'x')])
-        .collect();
-    assert_eq!(placed(&scene.overlay), expected);
-    assert!(scene.overlay.iter().all(|g| g.color == [1.0; 4]));
-    // The grid glyph stays in the grid list, drawn before the `over` rects.
-    assert_eq!(placed(&scene.glyphs), vec![([0.0, 0.0], 'a')]);
-}
-
-#[test]
-fn grid_is_drawn_at_the_pane_size_and_the_banner_at_the_base_size() {
+fn grid_is_drawn_at_the_pane_size() {
     let large = GridSize::new(20.0);
-    let banner = Banner {
-        text: crate::i18n::UiText::user("ok"),
-        actions: Vec::new(),
-        tone: BannerTone::Error,
-    };
-    // The pane's cells are twice as wide as the base cells the banner is laid out with.
     let pane = GridLayout {
         cell: CellSize {
             width: 20.0,
@@ -555,14 +425,9 @@ fn grid_is_drawn_at_the_pane_size_and_the_banner_at_the_base_size() {
         summary: Some(1),
         ..RowDecoration::default()
     }];
-    f.banners = vec![FrameBanner {
-        layout: BannerLayout::new(&banner, layout().cell, 100.0),
-        background: RED,
-        text: FG,
-    }];
     for ligatures in [false, true] {
         let paint = CursorPaint::Scene;
-        let scene = build(&f, &pane, large.into(), SIZE, false, ligatures, paint);
+        let scene = build(&f, &pane, large.into(), false, ligatures, paint);
         assert!(!scene.glyphs.is_empty());
         assert!(
             scene
@@ -572,40 +437,7 @@ fn grid_is_drawn_at_the_pane_size_and_the_banner_at_the_base_size() {
         );
         assert!(scene.runs.iter().all(|run| run.font.size == large));
         assert_eq!(scene.runs.is_empty(), !ligatures);
-        assert!(
-            scene
-                .overlay
-                .iter()
-                .all(|glyph| glyph.key.font.size == SIZE)
-        );
-        let ok = &f.banners[0].layout.texts[0];
-        assert_eq!(
-            placed(&scene.overlay),
-            vec![([ok.x, ok.y], 'o'), ([ok.x + 10.0, ok.y], 'k')]
-        );
     }
-}
-
-#[test]
-fn banner_spaces_draw_no_glyph() {
-    let banner = Banner {
-        text: crate::i18n::UiText::user("a b"),
-        actions: vec![],
-        tone: BannerTone::Error,
-    };
-    let mut f = frame(vec![vec![cell(' ')]]);
-    f.banners = vec![FrameBanner {
-        layout: BannerLayout::new(&banner, layout().cell, 100.0),
-        background: RED,
-        text: FG,
-    }];
-    let scene = build_base(&f, &layout(), false, false);
-    let text = &f.banners[0].layout.texts[0];
-    assert_eq!(
-        placed(&scene.overlay),
-        vec![([text.x, text.y], 'a'), ([text.x + 20.0, text.y], 'b')]
-    );
-    assert!(scene.glyphs.is_empty());
 }
 
 /// (position, size, color, radius, shape) of a rect.
@@ -1063,13 +895,8 @@ fn opacity_premultiplies_the_clear_color_in_the_target_space() {
 }
 
 #[test]
-fn backgrounds_cursor_and_banner_stay_opaque() {
-    let banner = Banner {
-        text: crate::i18n::UiText::user("oops"),
-        actions: vec![crate::i18n::UiText::user("x")],
-        tone: BannerTone::Error,
-    };
-    // Explicit background (also how the selection is drawn), cursor and banner.
+fn backgrounds_and_cursor_stay_opaque() {
+    // Explicit background (also how the selection is drawn) and cursor.
     let mut row = vec![cell('a'), cell('b')];
     row[1].bg = RED;
     let mut f = frame(vec![row]);
@@ -1079,11 +906,6 @@ fn backgrounds_cursor_and_banner_stay_opaque() {
         shape: CursorShape::Block,
         color: FG,
     });
-    f.banners = vec![FrameBanner {
-        layout: BannerLayout::new(&banner, layout().cell, 100.0),
-        background: RED,
-        text: FG,
-    }];
     let scene = build_base(&f, &layout(), true, false);
     let rects: Vec<_> = scene
         .under
@@ -1091,7 +913,7 @@ fn backgrounds_cursor_and_banner_stay_opaque() {
         .chain(&scene.over)
         .chain(&scene.overlay_rects)
         .collect();
-    assert!(rects.len() >= 3);
+    assert!(rects.len() >= 2);
     assert!(rects.iter().all(|rect| rect.color[3] == 1.0));
 }
 

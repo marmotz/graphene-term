@@ -1,0 +1,22 @@
+type = "change"
+guide = "snippets.md#filling-the-parameters"
+
+en = """
+The popup filling the parameters of a snippet now dims the window behind it.
+"""
+
+fr = """
+La popup qui remplit les paramètres d'un snippet assombrit désormais la fenêtre derrière elle.
+"""
+
+es = """
+La ventana emergente que rellena los parámetros de un snippet ahora oscurece la ventana que queda detrás.
+"""
+
+de = """
+Das Popup zum Ausfüllen der Parameter eines Snippets dunkelt jetzt das Fenster dahinter ab.
+"""
+
+it = """
+Il popup che compila i parametri di uno snippet ora oscura la finestra retrostante.
+"""
