@@ -113,8 +113,9 @@ boîte est déjà ouverte, comme le choix d'une disposition au lancement, elle a
 fermeture. Après la mise à jour qui l'apporte, elle s'ouvre aussi une fois pour vous.
 
 Rouvrez-la avec **Premiers pas** dans la palette de commandes. Désactivez-la avec
-`help.tips = false`, ou **Premiers pas et astuces** dans la section **Aide** des
-paramètres (voir [Configuration](configuration.md#help)).
+`help.tips = false`, ou **Premiers pas, astuces et explications** dans la section **Aide**
+des paramètres (voir [Configuration](configuration.md#help)), ce qui masque aussi les
+[explications des commandes en échec](command-blocks.md#commandes-en-échec).
 
 ## La page d'accueil
 
@@ -174,7 +175,8 @@ vous la fermiez avec **×** ou suiviez son lien.
 Une astuce attend tant que la palette de commandes, un dialogue, la fenêtre des premiers
 pas, l'onglet des paramètres ou la page d'accueil est ouvert, et s'affiche une fois fermé.
 Désactivez les astuces avec `help.tips = false` (voir [Configuration](configuration.md#help)),
-ce qui empêche aussi la fenêtre des premiers pas de s'ouvrir seule.
+ce qui empêche aussi la fenêtre des premiers pas de s'ouvrir seule et masque les
+[explications des commandes en échec](command-blocks.md#commandes-en-échec).
 
 ## Options de la ligne de commande
 

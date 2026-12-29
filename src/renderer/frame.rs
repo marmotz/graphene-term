@@ -29,6 +29,7 @@ use crate::terminal::layout::{BUTTON_COLUMNS, BarButton, BarButtons};
 use crate::terminal::progress::{ProgressColors, ProgressView};
 use crate::theme::palette::{Palette, UiColors};
 use crate::timeline::block_selection::BlockSelection;
+use crate::timeline::explanation::CommandRow;
 use crate::timeline::export::{Document, ExportBlock};
 use crate::timeline::structured::{Detection, Format, WARN_SIZE};
 use crate::timeline::triggers::highlights::Highlight;
@@ -313,6 +314,56 @@ pub struct AssistantButton {
     pub hovered: bool,
 }
 
+/// A row of the explanation of a failure.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExplanationRow {
+    /// View row it is drawn on.
+    pub row: usize,
+    pub content: ExplanationContent,
+}
+
+/// What a row of an explanation shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ExplanationContent {
+    Text(String),
+    /// The suggested command and its Insert button.
+    Command {
+        command: CommandRow,
+        /// The shell is at its prompt: the button can be pressed.
+        enabled: bool,
+        hovered: bool,
+    },
+}
+
+/// The explanation rows of `view`.
+fn explanation_rows(timeline: &Timeline, view: &[ViewRow], columns: usize) -> Vec<ExplanationRow> {
+    let explained = view
+        .iter()
+        .any(|row| matches!(row.source, RowSource::Explanation(_)));
+    let Some(explanation) = explained.then(|| timeline.explanation(columns)).flatten() else {
+        return Vec::new();
+    };
+    view.iter()
+        .enumerate()
+        .filter(|(_, row)| row.source == RowSource::Explanation(explanation.block))
+        .filter_map(|(index, row)| {
+            let line = usize::try_from(row.line.0).ok()?;
+            let content = match explanation.lines.get(line) {
+                Some(text) => ExplanationContent::Text(text.clone()),
+                None => ExplanationContent::Command {
+                    command: explanation.command.clone()?,
+                    enabled: timeline.can_insert_suggestion(),
+                    hovered: false,
+                },
+            };
+            Some(ExplanationRow {
+                row: index,
+                content,
+            })
+        })
+        .collect()
+}
+
 /// Durations shorter than this are not worth showing.
 const SHOWN_DURATION: Duration = Duration::from_secs(1);
 
@@ -550,6 +601,8 @@ pub struct Frame {
     pub decorations: Vec<RowDecoration>,
     /// Block cards, top to bottom.
     pub cards: Vec<Card>,
+    /// Rows of the failure explanation, top to bottom; their cells are blank.
+    pub explanations: Vec<ExplanationRow>,
     /// Offset of each row of `rows` from the view top, in half-lines (see
     /// [`ViewRow::top`]).
     pub row_tops: Vec<u32>,
@@ -688,6 +741,7 @@ impl Frame {
             rows,
             decorations,
             cards,
+            explanations: explanation_rows(timeline, view, columns),
             row_tops: view.iter().map(|row| row.top).collect(),
             block_colors: BlockColors::resolve(palette, overrides),
             cursor,
@@ -763,6 +817,7 @@ impl Frame {
             decorations: vec![RowDecoration::default(); rows.len()],
             rows,
             cards,
+            explanations: Vec::new(),
             row_tops,
             block_colors,
             cursor: None,
@@ -792,6 +847,15 @@ impl Frame {
             next.bg = blend(block.bg, block.color, opacity);
         }
         Some((anchor.line, row))
+    }
+
+    /// Marks the Insert button of the explanation as under the pointer.
+    pub fn hover_insert(&mut self) {
+        for row in &mut self.explanations {
+            if let ExplanationContent::Command { hovered, .. } = &mut row.content {
+                *hovered = true;
+            }
+        }
     }
 
     /// Shows `progress` on the card of the current block while its command runs (the
@@ -1094,9 +1158,10 @@ pub fn marks<T>(
                     RowSource::Live => {
                         timeline.current().phase == Phase::Prompt && row.line == live_top
                     }
-                    RowSource::Output(_) | RowSource::Summary(_) | RowSource::Structured(_) => {
-                        false
-                    }
+                    RowSource::Output(_)
+                    | RowSource::Summary(_)
+                    | RowSource::Structured(_)
+                    | RowSource::Explanation(_) => false,
                 };
                 cards.push(Card {
                     rows: index..index + 1,
@@ -1143,7 +1208,10 @@ fn scroll_bar<T>(
     let output = |row: &ViewRow| match row.source {
         RowSource::Output(of) | RowSource::Structured(of) => of == id,
         RowSource::Live => timeline.current().id == id,
-        RowSource::Bar(_) | RowSource::Header(_) | RowSource::Summary(_) => false,
+        RowSource::Bar(_)
+        | RowSource::Header(_)
+        | RowSource::Summary(_)
+        | RowSource::Explanation(_) => false,
     };
     let first = rows.clone().find(|&row| output(&view[row]))?;
     let last = rows.clone().rev().find(|&row| output(&view[row]))?;

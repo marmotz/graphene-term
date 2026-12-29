@@ -222,6 +222,7 @@ fn x11_presentation_packs_the_drawn_pixels_as_argb() {
         rows: vec![vec![cell('M')]],
         decorations: Vec::new(),
         cards: Vec::new(),
+        explanations: Vec::new(),
         row_tops: vec![0],
         block_colors: BlockColors {
             success: WHITE,
@@ -269,6 +270,7 @@ fn x11_readback_finishes_once_and_one_at_a_time() {
         rows: vec![vec![cell('M')]],
         decorations: Vec::new(),
         cards: Vec::new(),
+        explanations: Vec::new(),
         row_tops: vec![0],
         block_colors: BlockColors {
             success: WHITE,
@@ -320,6 +322,7 @@ fn grid_glyph_pixels_reach_the_target_inside_their_cell() {
         rows: vec![vec![cell(' '), cell('M'), cell(' ')]],
         decorations: Vec::new(),
         cards: Vec::new(),
+        explanations: Vec::new(),
         row_tops: vec![0],
         block_colors: BlockColors {
             success: WHITE,
@@ -387,6 +390,7 @@ fn rounded_card_leaves_its_corner_pixel_at_the_background() {
             progress: None,
             host: None,
         }],
+        explanations: Vec::new(),
         row_tops: vec![0],
         block_colors: BlockColors {
             success: WHITE,
@@ -458,6 +462,7 @@ fn blank_frame(rows: Vec<Vec<FrameCell>>) -> Frame {
         decorations: vec![Default::default(); rows.len()],
         rows,
         cards: Vec::new(),
+        explanations: Vec::new(),
         block_colors: BlockColors {
             success: WHITE,
             failure: WHITE,

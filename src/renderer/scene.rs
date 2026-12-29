@@ -12,8 +12,8 @@ use super::progress_bar::progress_rects;
 use crate::i18n::{self, Msg, TerminalMsg};
 use crate::platform::notifications::format_duration;
 use crate::renderer::frame::{
-    self, BookmarkMark, CARD_ALPHA, CARD_SELECTED_ALPHA, Card, Frame, FrameImage, HeaderBar,
-    ScrollBar,
+    self, BookmarkMark, CARD_ALPHA, CARD_SELECTED_ALPHA, Card, ExplanationContent, Frame,
+    FrameImage, HeaderBar, ScrollBar,
 };
 use crate::renderer::graphics::{ImageCell, Pixels};
 use crate::renderer::rects::{RectInstance, Shape};
@@ -21,6 +21,7 @@ use crate::terminal::layout::{BUTTON_COLUMNS, BarButton};
 use crate::terminal::layout::{GridLayout, Rect};
 use crate::terminal::progress;
 use crate::timeline::Status;
+use crate::timeline::explanation::INDENT;
 use crate::timeline::fold_animation;
 
 /// A glyph to draw: the character of one cell (or of the banner), anchored at the
@@ -254,7 +255,12 @@ fn host_place(
     card: &Card,
     names: &[NameTag],
 ) -> Option<(f32, Vec<char>)> {
-    if card.clipped_top {
+    if card.clipped_top
+        || frame
+            .explanations
+            .iter()
+            .any(|row| row.row == card.rows.start)
+    {
         return None;
     }
     let advance = layout.cell.width * HOST_SCALE;
@@ -650,6 +656,102 @@ fn assistant_buttons(
     (discs, marks)
 }
 
+/// Opacity of the panel behind a failure explanation, in the failure color.
+const EXPLANATION_ALPHA: f32 = 0.035;
+/// Opacity of the Insert button, in the foreground color: at rest, under the pointer,
+/// and while it cannot be pressed.
+const INSERT_ALPHA: f32 = 0.14;
+const INSERT_HOVER_ALPHA: f32 = 0.3;
+const INSERT_DISABLED_ALPHA: f32 = 0.06;
+
+/// The failure explanation: a tinted panel with an accent bar on its left, the text and
+/// the suggested command in the foreground color, and the Insert button as a pill,
+/// faint and dim while it cannot be pressed.
+fn explanations(
+    frame: &Frame,
+    layout: &GridLayout,
+    font: GridFont,
+    srgb_target: bool,
+) -> (Vec<RectInstance>, Vec<GlyphInstance>) {
+    let mut rects = Vec::new();
+    let mut glyphs = Vec::new();
+    let (Some(first), Some(last)) = (frame.explanations.first(), frame.explanations.last()) else {
+        return (rects, glyphs);
+    };
+    let cell = layout.cell;
+    let top = layout.row_top(frame.row_tops[first.row]);
+    let bottom = layout.row_top(frame.row_tops[last.row] + 2);
+    let radius = card_radius(layout);
+    let mut panel = gpu_color(frame.block_colors.failure, srgb_target);
+    let accent = (cell.width / 6.0).round().max(2.0);
+    rects.push(
+        RectInstance::new([layout.grid_left(), top], [accent, bottom - top], panel)
+            .with_radius(accent / 2.0),
+    );
+    panel[3] = EXPLANATION_ALPHA;
+    rects.push(
+        RectInstance::new(
+            [layout.grid_left(), top],
+            [layout.grid_right() - layout.grid_left(), bottom - top],
+            panel,
+        )
+        .with_radius(radius),
+    );
+
+    let foreground = gpu_color(frame.block_colors.card_tint, srgb_target);
+    let dim = gpu_color(frame.block_colors.dim, srgb_target);
+    let mut write = |text: &str, column: usize, y: f32, bold: bool, color: [f32; 4]| {
+        let mut column = column;
+        for c in text.chars() {
+            let width = c.width().unwrap_or(0);
+            if width > 0 && c != ' ' {
+                glyphs.push(GlyphInstance {
+                    origin: [layout.cell_x(column), y],
+                    key: GlyphKey::grid(c, font, bold, false),
+                    color,
+                });
+            }
+            column += width;
+        }
+    };
+    for row in &frame.explanations {
+        let y = layout.row_top(frame.row_tops[row.row]);
+        match &row.content {
+            ExplanationContent::Text(text) => write(text, INDENT, y, false, foreground),
+            ExplanationContent::Command {
+                command,
+                enabled,
+                hovered,
+            } => {
+                write(&command.shown, INDENT, y, true, foreground);
+                let mut pill = foreground;
+                pill[3] = match (*enabled, *hovered) {
+                    (false, _) => INSERT_DISABLED_ALPHA,
+                    (true, false) => INSERT_ALPHA,
+                    (true, true) => INSERT_HOVER_ALPHA,
+                };
+                rects.push(
+                    RectInstance::new(
+                        [layout.cell_x(command.button), y + 1.0],
+                        [command.width as f32 * cell.width, cell.height - 2.0],
+                        pill,
+                    )
+                    .with_radius(radius),
+                );
+                // One column of padding inside the pill.
+                write(
+                    &command.label,
+                    command.button + 1,
+                    y,
+                    false,
+                    if *enabled { foreground } else { dim },
+                );
+            }
+        }
+    }
+    (rects, glyphs)
+}
+
 /// Quads of the image cells of `cells`, frame row `line`: one per run of cells showing
 /// consecutive columns of one row of one placement. The image is scaled to fit its
 /// placement's box of cells, keeping its aspect ratio, and centered in it; each quad
@@ -1013,6 +1115,9 @@ pub fn build(
         }
     }
 
+    let (panels, text) = explanations(frame, layout, font, srgb_target);
+    under.extend(panels);
+    glyphs.extend(text);
     over.extend(chevrons(frame, layout, srgb_target));
     over.extend(bookmarks(frame, layout, srgb_target));
     over.extend(bar_buttons(frame, layout, srgb_target));

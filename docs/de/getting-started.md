@@ -118,8 +118,10 @@ dieser geschlossen ist. Nach der Aktualisierung, die es mitbringt, öffnet es si
 für Sie einmal.
 
 Öffnen Sie es erneut mit **Erste Schritte** in der Befehlspalette. Schalten Sie es mit
-`help.tips = false` aus, oder mit **Erste Schritte und Tipps** im Abschnitt **Hilfe** der
-Einstellungen (siehe [Konfiguration](configuration.md#help)).
+`help.tips = false` aus, oder mit **Erste Schritte, Tipps und Erklärungen** im Abschnitt
+**Hilfe** der Einstellungen (siehe [Konfiguration](configuration.md#help)); das blendet
+auch die [Erklärungen fehlgeschlagener Befehle](command-blocks.md#fehlgeschlagene-befehle)
+aus.
 
 ## Die Willkommensseite
 
@@ -182,7 +184,8 @@ Ein Tipp wartet, solange die Befehlspalette, ein Dialog, das Fenster „Erste Sc
 der Einstellungs-Tab oder die Willkommensseite offen ist, und erscheint, sobald sie
 geschlossen sind. Schalten Sie die Tipps mit `help.tips = false` aus (siehe
 [Konfiguration](configuration.md#help)); dann öffnet sich auch das Fenster „Erste
-Schritte“ nicht mehr von selbst.
+Schritte“ nicht mehr von selbst, und die
+[Erklärungen fehlgeschlagener Befehle](command-blocks.md#fehlgeschlagene-befehle) entfallen.
 
 ## Befehlszeilenoptionen
 

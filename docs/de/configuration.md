@@ -483,7 +483,7 @@ terminal.
 
 | Einstellung | Standard | Werte                                                                                    |
 |-------------|----------|------------------------------------------------------------------------------------------|
-| `tips`      | `true`   | `true` oder `false`. Das [Fenster „Erste Schritte“](getting-started.md#das-fenster-erste-schritte) einmal beim ersten Start öffnen und jeden [Tipp](getting-started.md#tipps) einmal zeigen, wenn seine Funktion nützlich wird. `false` schaltet beides aus. |
+| `tips`      | `true`   | `true` oder `false`. Das [Fenster „Erste Schritte“](getting-started.md#das-fenster-erste-schritte) einmal beim ersten Start öffnen und jeden [Tipp](getting-started.md#tipps) einmal zeigen, wenn seine Funktion nützlich wird. Zeigt außerdem die [Erklärungen fehlgeschlagener Befehle](command-blocks.md#fehlgeschlagene-befehle). `false` schaltet alles aus. |
 
 ### `[snippets]`
 

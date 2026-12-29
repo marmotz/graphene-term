@@ -153,6 +153,15 @@ impl Session {
             self.ask_about(Asked::Fix, Some(block));
             return;
         }
+        if button == mouse::Button::Left
+            && let Some(command) = self
+                .workspace
+                .pane(target)
+                .and_then(|pane| pane.insert_button_at(position))
+        {
+            self.insert_untyped(&command, &[target]);
+            return;
+        }
         let Some(pane) = self.workspace.pane_mut(target) else {
             return;
         };

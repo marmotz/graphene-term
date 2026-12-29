@@ -4,8 +4,10 @@
 //! The timeline is a column of cards, oldest at the top, the current block at the
 //! bottom. A card holds its block's header bar (a row without grid, for a command which
 //! runs or ran), its header rows, then its output rows, or one summary row when the
-//! block is folded. A block never takes more than [`cap`] rows: a taller one shows its
-//! bar, its header and the last output rows that fit, shifted up by its own scroll.
+//! block is folded, then the rows explaining its failure (see
+//! [`explanation`](crate::timeline::explanation)). A block never takes more than [`cap`]
+//! rows: a taller one shows its bar, its header and the last output rows that fit,
+//! shifted up by its own scroll.
 //!
 //! Heights are counted in half-lines: a row takes two, the gap between two cards one.
 //! Positions are measured from the bottom of the timeline: the view shows the half-lines
@@ -39,6 +41,9 @@ pub enum RowSource {
     Summary(BlockId),
     /// The structured view of a finished block, shown in place of its output.
     Structured(BlockId),
+    /// A row explaining why a block failed, at the bottom of its card: no grid, the
+    /// renderer draws it.
+    Explanation(BlockId),
 }
 
 /// One view row.
@@ -48,7 +53,7 @@ pub struct ViewRow {
     /// Block the row belongs to; `None` on the alternate screen, where there is no card.
     pub block: Option<BlockId>,
     /// Line shown in the source's grid (live history lines are negative). Meaningless on
-    /// a bar or summary row.
+    /// a bar or summary row; on an explanation row, its rank in the explanation.
     pub line: Line,
     /// On a summary row, the output rows the fold hides.
     pub hidden: usize,
@@ -100,6 +105,8 @@ struct Shape {
     folded: bool,
     /// Body rows hidden below.
     scroll: usize,
+    /// Rows of the explanation of its failure.
+    explanation: usize,
 }
 
 /// What a block shows under its cap.
@@ -136,7 +143,9 @@ impl Shape {
     /// Body rows shown under `cap`, and the most the body can scroll.
     fn body_window(&self, cap: usize) -> (usize, usize) {
         let header = self.header_shown(cap) + usize::from(self.bar_shown(cap));
-        let shown = self.body_rows().min(cap - header);
+        let shown = self
+            .body_rows()
+            .min(cap - header - self.explanation_shown(cap));
         (shown, self.body_rows() - shown)
     }
 
@@ -155,6 +164,15 @@ impl Shape {
     fn header_shown(&self, cap: usize) -> usize {
         let bar = usize::from(self.bar_shown(cap));
         self.header_rows().min(cap - self.below() - bar)
+    }
+
+    /// Explanation rows shown: all of them when they leave the bar, the header and one
+    /// output row under `cap`, else none.
+    fn explanation_shown(&self, cap: usize) -> usize {
+        let above = usize::from(self.bar_shown(cap)) + self.header_shown(cap) + self.below();
+        Some(self.explanation)
+            .filter(|rows| above + rows <= cap)
+            .unwrap_or(0)
     }
 
     fn shown(&self, cap: usize) -> Shown {
@@ -183,6 +201,7 @@ impl Shape {
                 Body::Summary(_) => 1,
                 Body::Rows(_, count) => count,
             }
+            + self.explanation_shown(cap)
     }
 
     fn units(&self, cap: usize) -> usize {
@@ -207,6 +226,10 @@ impl Shape {
             }
             _ => {}
         }
+        rows.extend(
+            (0..self.explanation_shown(cap))
+                .map(|i| (RowSource::Explanation(self.id), Line(i as i32), 0)),
+        );
         rows
     }
 }
@@ -238,6 +261,7 @@ pub fn live_part<L>(timeline: &Timeline, live: &Term<L>) -> (Line, usize) {
 
 /// The blocks, oldest first, the current one last.
 fn shapes<L>(timeline: &Timeline, live: &Term<L>) -> Vec<Shape> {
+    let explanation = timeline.explanation(live.columns());
     let mut shapes: Vec<Shape> = timeline
         .blocks()
         .iter()
@@ -263,6 +287,10 @@ fn shapes<L>(timeline: &Timeline, live: &Term<L>) -> Vec<Shape> {
             },
             folded: block.folded,
             scroll: block.scroll,
+            explanation: explanation
+                .as_ref()
+                .filter(|explanation| explanation.block == block.id)
+                .map_or(0, |explanation| explanation.rows()),
         })
         .collect();
     let current = timeline.current();
@@ -293,6 +321,7 @@ fn shapes<L>(timeline: &Timeline, live: &Term<L>) -> Vec<Shape> {
         }),
         folded: current.folded,
         scroll: current.scroll,
+        explanation: 0,
     });
     shapes
 }
@@ -662,12 +691,12 @@ pub fn reveal<L>(timeline: &mut Timeline, live: &Term<L>, lines: usize, id: Bloc
 }
 
 /// Block of the cards shown by `source`: the current block for the live grid; `None`
-/// for a bar or summary row.
+/// for a bar, summary or explanation row.
 fn source_block(timeline: &Timeline, source: RowSource) -> Option<BlockId> {
     match source {
         RowSource::Header(id) | RowSource::Output(id) | RowSource::Structured(id) => Some(id),
         RowSource::Live => Some(timeline.current().id),
-        RowSource::Bar(_) | RowSource::Summary(_) => None,
+        RowSource::Bar(_) | RowSource::Summary(_) | RowSource::Explanation(_) => None,
     }
 }
 
@@ -761,7 +790,8 @@ pub fn reveal_line<L>(
 }
 
 /// Frozen terminal shown by `source`: a block's header, output or structured view.
-/// `None` for the live grid, bar and summary rows, or a block no longer in the timeline.
+/// `None` for the live grid, bar, summary and explanation rows, or a block no longer in
+/// the timeline.
 pub fn frozen_term(timeline: &Timeline, source: RowSource) -> Option<&Term<VoidListener>> {
     match source {
         RowSource::Header(id) => match timeline.block(id) {
@@ -776,7 +806,9 @@ pub fn frozen_term(timeline: &Timeline, source: RowSource) -> Option<&Term<VoidL
             .structured(id)
             .and_then(|structured| structured.view.as_ref())
             .map(|view| &view.grid),
-        RowSource::Live | RowSource::Bar(_) | RowSource::Summary(_) => None,
+        RowSource::Live | RowSource::Bar(_) | RowSource::Summary(_) | RowSource::Explanation(_) => {
+            None
+        }
     }
 }
 

@@ -116,8 +116,9 @@ hay un cuadro abierto, como la elección de una disposición al inicio, espera a
 cierre. Tras la actualización que la incorpora, también se abre una vez para usted.
 
 Vuelva a abrirla con **Primeros pasos** en la paleta de comandos. Desactívela con
-`help.tips = false`, o **Primeros pasos y consejos** en la sección **Ayuda** de los
-ajustes (consulte [Configuración](configuration.md#help)).
+`help.tips = false`, o **Primeros pasos, consejos y explicaciones** en la sección
+**Ayuda** de los ajustes (consulte [Configuración](configuration.md#help)), lo que también
+oculta las [explicaciones de los comandos fallidos](command-blocks.md#comandos-fallidos).
 
 ## La página de bienvenida
 
@@ -178,7 +179,8 @@ Un consejo espera mientras la paleta de comandos, un diálogo, la ventana de pri
 pasos, la pestaña de ajustes o la página de bienvenida está abierta, y aparece al
 cerrarla. Desactive los consejos con `help.tips = false` (consulte
 [Configuración](configuration.md#help)), lo que también impide que la ventana de primeros
-pasos se abra sola.
+pasos se abra sola y oculta las
+[explicaciones de los comandos fallidos](command-blocks.md#comandos-fallidos).
 
 ## Opciones de la línea de comandos
 

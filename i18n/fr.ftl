@@ -69,6 +69,19 @@ lines-hidden = { $rows ->
     [one] { $rows } ligne masquée
    *[other] { $rows } lignes masquées
 }
+# Explications sous la dernière commande en échec, puis le bouton qui insère la commande
+# suggérée à l'invite.
+failure-command-not-found = La commande « { $name } » est introuvable. Elle n'est peut-être pas installée, ou son nom est mal écrit.
+failure-command-unknown = Une commande est introuvable. Elle n'est peut-être pas installée, ou son nom est mal écrit.
+failure-not-executable = « { $path } » n'a pas le droit d'être exécuté. Donnez-lui le droit d'exécution, puis relancez.
+failure-permission = Vous n'avez pas le droit d'accéder à « { $path } ». Vérifiez son propriétaire et ses droits.
+failure-permission-unknown = Vous n'avez pas le droit de faire cela. Vérifiez les droits des fichiers concernés.
+failure-no-such-file = « { $path } » n'existe pas. Vérifiez le nom et le dossier où vous êtes.
+failure-no-such-file-unknown = Un fichier ou un dossier n'existe pas. Vérifiez les noms et le dossier où vous êtes.
+failure-port-in-use = Le port { $port } est déjà utilisé par un autre programme. Arrêtez-le, ou choisissez un autre port.
+failure-port-in-use-unknown = Le port réseau est déjà utilisé par un autre programme. Arrêtez-le, ou choisissez un autre port.
+failure-disk-full = Le disque est plein. Libérez de la place, puis relancez la commande.
+failure-insert = Insérer
 
 ## Search bar
 
@@ -286,7 +299,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Écran
     [quick-terminal-animation] Durée du glissement (ms)
     [quick-terminal-hide-on-focus-loss] Masquer à la perte du focus
-    [help-tips] Premiers pas et astuces
+    [help-tips] Premiers pas, astuces et explications
     [snippets-project] Charger les snippets des projets
     [ssh-integration] Intégration
     [default-profile] Profil par défaut
@@ -376,7 +389,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Écran où il s'affiche. Par défaut : l'écran sous le pointeur de la souris.
     [quick-terminal-animation] Durée du glissement ; 0 pour aucun. Par défaut : { $default }.
     [quick-terminal-hide-on-focus-loss] Le masque quand une autre fenêtre prend le focus. Par défaut : activé.
-    [help-tips] Premiers pas au premier lancement, puis quelques astuces. Par défaut : activé.
+    [help-tips] Premiers pas au premier lancement, quelques astuces, et les commandes en échec expliquées. Par défaut : activé.
     [snippets-project] Lit .graphene/snippets ici et au-dessus. Par défaut : activé.
     [ssh-integration] Blocs de commande sur les hôtes joints par ssh. Par défaut : en cache.
     [default-profile] Profil des panes ouverts sans profil, pris dans le dossier profiles. Par défaut : aucun.

@@ -105,6 +105,25 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
         refused(NotPrivateReason::OtherOwner),
         TerminalMsg::LinesHidden { rows: 1 },
         TerminalMsg::LinesHidden { rows: 42 },
+        TerminalMsg::FailureCommandNotFound { name: "gti".into() },
+        TerminalMsg::FailureCommandUnknown,
+        TerminalMsg::FailureNotExecutable {
+            path: "./run".into(),
+        },
+        TerminalMsg::FailurePermission {
+            path: "/etc/shadow".into(),
+        },
+        TerminalMsg::FailurePermissionUnknown,
+        TerminalMsg::FailureNoSuchFile {
+            path: "notes".into(),
+        },
+        TerminalMsg::FailureNoSuchFileUnknown,
+        TerminalMsg::FailurePortInUse {
+            port: "8080".into(),
+        },
+        TerminalMsg::FailurePortInUseUnknown,
+        TerminalMsg::FailureDiskFull,
+        TerminalMsg::FailureInsert,
         TerminalMsg::ExportSucceeded,
         TerminalMsg::ExportFailed { code: 2 },
         TerminalMsg::ExportTitle { count: 1 },

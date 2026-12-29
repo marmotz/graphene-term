@@ -12,6 +12,7 @@ pub mod block_actions;
 pub mod block_selection;
 pub mod bookmarks;
 pub mod diagnosis;
+pub mod explanation;
 pub mod export;
 pub mod fold_animation;
 pub mod pane_text;
@@ -38,6 +39,7 @@ use alacritty_terminal::term::{Config, Term, TermMode};
 use alacritty_terminal::vte::ansi::Color;
 
 use crate::config::BlocksConfig;
+use crate::i18n::Lang;
 use crate::search::selection::clean_copied_text;
 use crate::terminal::progress::Progress;
 use crate::timeline::bookmarks::Bookmark;
@@ -332,6 +334,8 @@ pub struct Timeline {
     /// What the header bar of the blocks shows: nothing (no bar) until
     /// [`Timeline::set_bar`].
     bar: BlocksConfig,
+    /// Language of the explanations of the failures, `None` to show none.
+    explanations: Option<Lang>,
     /// Cap on the frozen rows, and history size of the live grid.
     scrollback: usize,
     /// Signals received on the alternate screen, applied once it is left, each with
@@ -389,6 +393,7 @@ impl Timeline {
             next_id: 1,
             scroll: 0,
             bar: BlocksConfig::default(),
+            explanations: None,
             scrollback,
             pending: Vec::new(),
             replaying: false,

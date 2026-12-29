@@ -72,6 +72,19 @@ lines-hidden = { $rows ->
     [one] { $rows } line hidden
    *[other] { $rows } lines hidden
 }
+# Explanations under the last failed command, then the button inserting the suggested
+# command at the prompt.
+failure-command-not-found = The command "{ $name }" was not found. It may not be installed, or its name may be misspelled.
+failure-command-unknown = A command was not found. It may not be installed, or its name may be misspelled.
+failure-not-executable = "{ $path }" is not allowed to run. Give it the permission to be executed, then run it again.
+failure-permission = You are not allowed to access "{ $path }". Check who owns it and its permissions.
+failure-permission-unknown = You are not allowed to do this. Check the permissions of the files involved.
+failure-no-such-file = "{ $path }" does not exist. Check the name and the folder you are in.
+failure-no-such-file-unknown = A file or folder does not exist. Check the names and the folder you are in.
+failure-port-in-use = Port { $port } is already used by another program. Stop that program, or choose another port.
+failure-port-in-use-unknown = The network port is already used by another program. Stop that program, or choose another port.
+failure-disk-full = The disk is full. Free some space, then run the command again.
+failure-insert = Insert
 
 ## Search bar
 
@@ -296,7 +309,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Screen
     [quick-terminal-animation] Slide duration (ms)
     [quick-terminal-hide-on-focus-loss] Hide when the focus is lost
-    [help-tips] First steps and tips
+    [help-tips] First steps, tips and explanations
     [snippets-project] Load the snippets of projects
     [ssh-integration] Integration
     [default-profile] Default profile
@@ -386,7 +399,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Screen it shows on. Default: the screen under the mouse cursor.
     [quick-terminal-animation] Duration of the slide; 0 for none. Default: { $default }.
     [quick-terminal-hide-on-focus-loss] Hides it when another window takes the focus. Default: on.
-    [help-tips] First steps at the first launch, then occasional tips. Default: on.
+    [help-tips] First steps at the first launch, occasional tips, and failed commands explained. Default: on.
     [snippets-project] Reads .graphene/snippets here and above. Default: on.
     [ssh-integration] Command blocks on the hosts reached with ssh. Default: cached.
     [default-profile] Profile of the panes opened without one, from the profiles folder. Default: none.

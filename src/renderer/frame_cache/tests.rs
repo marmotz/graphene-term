@@ -15,6 +15,7 @@ fn frame(background: u8) -> Frame {
         rows: Vec::new(),
         decorations: Vec::new(),
         cards: Vec::new(),
+        explanations: Vec::new(),
         row_tops: Vec::new(),
         block_colors: BlockColors {
             success: color,

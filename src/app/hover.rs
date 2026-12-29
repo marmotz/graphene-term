@@ -55,6 +55,8 @@ pub(super) struct Hover {
     pub(super) card: Option<(PaneId, BlockId)>,
     /// Button of a header bar under the pointer, drawn hovered and named by a tooltip.
     pub(super) bar_button: Option<(PaneId, BarButton)>,
+    /// Pane whose Insert button, under a failed block, is under the pointer.
+    pub(super) insert_button: Option<PaneId>,
     /// Link under the mouse, Graphene's or not (see [`Session::active_link`]).
     pub(super) link: Option<HoveredLink>,
     /// Lookup of the path under the pointer, kept during a press on it.
@@ -236,8 +238,9 @@ impl Session {
                 .is_some_and(|hovered| hovered.pane == pane.id);
             self.hover.slow_view = badge == Some(true);
             let over_view = pane.view_control_hover(self.mouse_position);
-            let over_button =
-                self.assistant.enabled() && pane.assistant_button_at(self.mouse_position).is_some();
+            let over_button = pane.insert_button_at(self.mouse_position).is_some()
+                || (self.assistant.enabled()
+                    && pane.assistant_button_at(self.mouse_position).is_some());
             mouse::pointer_icon(
                 captured,
                 over_control || over_link || badge.is_some() || over_view || over_button,
@@ -302,6 +305,20 @@ impl Session {
         };
         if bar_button != self.hover.bar_button {
             self.hover.bar_button = bar_button;
+            self.window.request_redraw();
+        }
+        let insert = if covered {
+            None
+        } else {
+            let position = self.mouse_position;
+            self.pane_under_mouse().filter(|&id| {
+                self.workspace
+                    .pane(id)
+                    .is_some_and(|pane| pane.insert_button_at(position).is_some())
+            })
+        };
+        if insert != self.hover.insert_button {
+            self.hover.insert_button = insert;
             self.window.request_redraw();
         }
         let button = if covered || !self.assistant.enabled() {

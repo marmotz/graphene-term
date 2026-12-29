@@ -102,8 +102,9 @@ If a box is already open, such as the choice of a layout at launch, it waits for
 close. After an update that brings it, it opens once for you too.
 
 Open it again with **First steps** in the command palette. Turn it off with
-`help.tips = false`, or **First steps and tips** in the **Help** section of the settings
-(see [Configuration](configuration.md#help)).
+`help.tips = false`, or **First steps, tips and explanations** in the **Help** section of
+the settings (see [Configuration](configuration.md#help)), which also hides the
+[explanations of failed commands](command-blocks.md#failed-commands).
 
 ## The welcome page
 
@@ -159,7 +160,8 @@ quick terminal; it stays until you close it with **×** or follow its link.
 A tip waits while the command palette, a dialog, the first steps window, the settings tab
 or the welcome page is open, and shows once it is closed. Turn the tips off with
 `help.tips = false` (see [Configuration](configuration.md#help)), which keeps the first
-steps window from opening by itself too.
+steps window from opening by itself and hides the
+[explanations of failed commands](command-blocks.md#failed-commands) too.
 
 ## Command line options
 

@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#failed-commands"
+
+en = """
+A command that fails for a common reason (not found, permission denied, missing file, port in use, full disk) is now explained under its block, with a command to look into it that an **Insert** button puts at the prompt. Turn it off with `help.tips`.
+"""

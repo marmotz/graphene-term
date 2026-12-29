@@ -57,7 +57,7 @@ _tâches créées, voir [technical.md](features/block-rerun/technical.md)_ — 0
 
 ## Premiers pas et aide aux débutants ·  [overview](features/first-steps/overview.md)
 
-_tâches créées, voir [technical.md](features/first-steps/technical.md)_ — 4/5 tasks done
+_terminé, voir [technical.md](features/first-steps/technical.md)_ — 5/5 tasks done
 
 | Done | Issue                                                       | Title                                                       | Blocked by |
 |------|-------------------------------------------------------------|-------------------------------------------------------------|------------|
@@ -65,7 +65,7 @@ _tâches créées, voir [technical.md](features/first-steps/technical.md)_ — 4
 | [x]  | [#669](https://github.com/marmotz/graphene-term/issues/669) | feat: theme and font steps in the onboarding window         | #668       |
 | [x]  | [#670](https://github.com/marmotz/graphene-term/issues/670) | feat: assistant provider step in the onboarding window      | #669       |
 | [x]  | [#671](https://github.com/marmotz/graphene-term/issues/671) | feat: diagnose common command failures                      | —          |
-| [ ]  | [#672](https://github.com/marmotz/graphene-term/issues/672) | feat: show failure explanations under the last failed block | #671       |
+| [x]  | [#672](https://github.com/marmotz/graphene-term/issues/672) | feat: show failure explanations under the last failed block | #671       |
 
 ## Réglages de police ·  [overview](features/font-settings/overview.md)
 

@@ -479,7 +479,7 @@ quick terminal viene mostrato.
 
 | Impostazione | Predefinito | Valori                                                                               |
 |--------------|-------------|--------------------------------------------------------------------------------------|
-| `tips`       | `true`      | `true` o `false`. Aprire la [finestra dei primi passi](getting-started.md#la-finestra-dei-primi-passi) una volta, al primo avvio, e mostrare ogni [suggerimento](getting-started.md#suggerimenti) una volta, quando la sua funzione diventa utile. `false` li disattiva entrambi. |
+| `tips`       | `true`      | `true` o `false`. Aprire la [finestra dei primi passi](getting-started.md#la-finestra-dei-primi-passi) una volta, al primo avvio, e mostrare ogni [suggerimento](getting-started.md#suggerimenti) una volta, quando la sua funzione diventa utile. Mostra anche le [spiegazioni dei comandi falliti](command-blocks.md#comandi-falliti). `false` disattiva tutto. |
 
 ### `[snippets]`
 

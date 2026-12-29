@@ -587,6 +587,10 @@ src/
                      suggested, computed when the block finishes (pure but for the package
                      manager looked up in the PATH; recorded outputs in diagnosis/fixtures/).
                      Names, paths and ports of an output are validated and quoted
+    explanation.rs   what the view shows under the last failed block: its text wrapped for
+                     the columns, the suggested command and its Insert button (pure but
+                     for the lookups of diagnosis.rs); view.rs gives it rows at the bottom
+                     of the card, which no selection, copy nor `graphene ctl` reads
     block_actions.rs  target blocks, block navigation, copied block / command / output (pure)
     block_selection.rs  selected blocks of a pane: range anchor and last block targeted (pure)
     bookmarks.rs     bookmarks of the blocks: mark, unmark, name (pure)

@@ -2,8 +2,8 @@ use super::*;
 use crate::platform::clock::{LocalDate, LocalDateTime};
 use crate::renderer::frame::HintBadge;
 use crate::renderer::frame::{
-    AssistantButton, BakedBlock, BlockColors, Card, CardButtons, CursorAnchor, Fold, FrameCell,
-    FrameCursor, HeaderBar, RowDecoration, ScrollBar, StartTime,
+    AssistantButton, BakedBlock, BlockColors, Card, CardButtons, CursorAnchor, ExplanationContent,
+    ExplanationRow, Fold, FrameCell, FrameCursor, HeaderBar, RowDecoration, ScrollBar, StartTime,
 };
 use crate::renderer::rects::Shape;
 use crate::terminal::layout::CellSize;
@@ -12,6 +12,7 @@ use crate::terminal::progress::{
     PROGRESS_TRACK_OPACITY, ProgressColors, ProgressState, ProgressView,
 };
 use crate::timeline::Status;
+use crate::timeline::explanation::CommandRow;
 use crate::timeline::structured::Format;
 use std::time::Duration;
 
@@ -134,6 +135,7 @@ fn frame(rows: Vec<Vec<FrameCell>>) -> Frame {
         badges: Vec::new(),
         decorations: vec![RowDecoration::default(); rows.len()],
         cards: Vec::new(),
+        explanations: Vec::new(),
         row_tops: (0..rows.len() as u32).map(|row| 2 * row).collect(),
         block_colors: BlockColors {
             success: GREEN,
@@ -1428,4 +1430,94 @@ fn the_bookmark_name_and_the_header_bar_leave_room_for_the_buttons() {
     // The duration no longer fits before the name.
     assert_eq!(column_of(&with, 'm'), None);
     assert_eq!(column_of(&with, '✗'), Some(0));
+}
+
+/// A frame of two explanation rows, a sentence then `df -h`, in a 30-column pane.
+fn explanation_frame(enabled: bool, hovered: bool) -> Frame {
+    let mut f = frame(vec![vec![cell(' '); 30]; 2]);
+    f.cards = vec![card(0..2, Some(Status::Failure(1)))];
+    f.explanations = vec![
+        ExplanationRow {
+            row: 0,
+            content: ExplanationContent::Text("Full".into()),
+        },
+        ExplanationRow {
+            row: 1,
+            content: ExplanationContent::Command {
+                command: CommandRow {
+                    command: "df -h".into(),
+                    shown: "df -h".into(),
+                    button: 9,
+                    width: 8,
+                    label: "Insert".into(),
+                },
+                enabled,
+                hovered,
+            },
+        },
+    ];
+    f
+}
+
+#[test]
+fn an_explanation_is_drawn_in_a_panel_with_its_button() {
+    let l = buttons_layout();
+    let scene = build_base(&explanation_frame(true, false), &l, false, false);
+    let height = 2.0 * l.cell.height;
+    let panel = scene
+        .under
+        .iter()
+        .find(|rect| rect.size == [l.grid_right() - l.grid_left(), height])
+        .expect("panel");
+    assert_eq!(panel.position, [l.grid_left(), l.row_top(0)]);
+    let accent = scene
+        .under
+        .iter()
+        .find(|rect| rect.position == [l.grid_left(), l.row_top(0)] && rect.size[0] < l.cell.width)
+        .expect("accent bar");
+    assert!(accent.color[3] > panel.color[3]);
+    let pill = scene
+        .under
+        .iter()
+        .find(|rect| rect.position == [l.cell_x(9), l.row_top(2) + 1.0])
+        .expect("button");
+    assert_eq!(pill.size, [8.0 * l.cell.width, l.cell.height - 2.0]);
+
+    // Text and command from the third column, the label inside the button.
+    let at = |c: char| {
+        scene
+            .glyphs
+            .iter()
+            .find(|glyph| glyph.key.c == c)
+            .map(|glyph| glyph.origin)
+            .expect("glyph")
+    };
+    assert_eq!(at('F'), [l.cell_x(2), l.row_top(0)]);
+    assert_eq!(at('d'), [l.cell_x(2), l.row_top(2)]);
+    assert_eq!(at('I'), [l.cell_x(10), l.row_top(2)]);
+}
+
+#[test]
+fn the_insert_button_shows_whether_it_can_be_pressed() {
+    let l = buttons_layout();
+    let look = |enabled, hovered| {
+        let scene = build_base(&explanation_frame(enabled, hovered), &l, false, false);
+        let pill = scene
+            .under
+            .iter()
+            .find(|rect| rect.position == [l.cell_x(9), l.row_top(2) + 1.0])
+            .expect("button");
+        let label = scene
+            .glyphs
+            .iter()
+            .find(|glyph| glyph.key.c == 'I')
+            .expect("label");
+        (pill.color[3], label.color)
+    };
+    let (rest, text) = look(true, false);
+    let (under_pointer, _) = look(true, true);
+    let (disabled, dim) = look(false, false);
+    assert!(under_pointer > rest);
+    assert!(disabled < rest);
+    assert_ne!(dim, text);
 }

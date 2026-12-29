@@ -483,7 +483,7 @@ terminal.
 
 | Paramètre | Défaut | Valeurs                                                                                        |
 |-----------|--------|------------------------------------------------------------------------------------------------|
-| `tips`    | `true` | `true` ou `false`. Ouvrir la [fenêtre des premiers pas](getting-started.md#la-fenêtre-des-premiers-pas) une fois, au premier lancement, et afficher chaque [astuce](getting-started.md#astuces) une fois, quand sa fonction devient utile. `false` coupe les deux. |
+| `tips`    | `true` | `true` ou `false`. Ouvrir la [fenêtre des premiers pas](getting-started.md#la-fenêtre-des-premiers-pas) une fois, au premier lancement, et afficher chaque [astuce](getting-started.md#astuces) une fois, quand sa fonction devient utile. Affiche aussi les [explications des commandes en échec](command-blocks.md#commandes-en-échec). `false` coupe le tout. |
 
 ### `[snippets]`
 

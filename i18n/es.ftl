@@ -70,6 +70,19 @@ lines-hidden = { $rows ->
     [one] { $rows } línea oculta
    *[other] { $rows } líneas ocultas
 }
+# Explicaciones bajo el último comando fallido y el botón que inserta el comando sugerido
+# en el prompt.
+failure-command-not-found = No se encontró el comando «{ $name }». Puede que no esté instalado o que su nombre esté mal escrito.
+failure-command-unknown = No se encontró un comando. Puede que no esté instalado o que su nombre esté mal escrito.
+failure-not-executable = «{ $path }» no tiene permiso de ejecución. Déselo y vuelva a ejecutarlo.
+failure-permission = No tiene permiso para acceder a «{ $path }». Compruebe su propietario y sus permisos.
+failure-permission-unknown = No tiene permiso para hacer esto. Compruebe los permisos de los archivos afectados.
+failure-no-such-file = «{ $path }» no existe. Compruebe el nombre y la carpeta en la que está.
+failure-no-such-file-unknown = Un archivo o una carpeta no existe. Compruebe los nombres y la carpeta en la que está.
+failure-port-in-use = Otro programa ya usa el puerto { $port }. Deténgalo o elija otro puerto.
+failure-port-in-use-unknown = Otro programa ya usa el puerto de red. Deténgalo o elija otro puerto.
+failure-disk-full = El disco está lleno. Libere espacio y vuelva a ejecutar el comando.
+failure-insert = Insertar
 
 ## Search bar
 
@@ -286,7 +299,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Pantalla
     [quick-terminal-animation] Duración del deslizamiento (ms)
     [quick-terminal-hide-on-focus-loss] Ocultar al perder el foco
-    [help-tips] Primeros pasos y consejos
+    [help-tips] Primeros pasos, consejos y explicaciones
     [snippets-project] Cargar los snippets de los proyectos
     [ssh-integration] Integración
     [default-profile] Perfil predeterminado
@@ -376,7 +389,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Pantalla en la que aparece. Predeterminado: la pantalla bajo el puntero del ratón.
     [quick-terminal-animation] Duración del deslizamiento; 0 para ninguno. Predeterminado: { $default }.
     [quick-terminal-hide-on-focus-loss] Lo oculta cuando otra ventana toma el foco. Predeterminado: activado.
-    [help-tips] Primeros pasos en el primer inicio y después consejos ocasionales. Predeterminado: activado.
+    [help-tips] Primeros pasos en el primer inicio, consejos ocasionales y explicaciones de los comandos fallidos. Predeterminado: activado.
     [snippets-project] Lee .graphene/snippets aquí y más arriba. Por defecto: activado.
     [ssh-integration] Bloques de comandos en los hosts alcanzados por ssh. Predeterminado: en caché.
     [default-profile] Perfil de los paneles abiertos sin ninguno, de la carpeta profiles. Predeterminado: ninguno.

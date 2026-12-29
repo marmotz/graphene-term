@@ -70,6 +70,19 @@ lines-hidden = { $rows ->
     [one] { $rows } Zeile ausgeblendet
    *[other] { $rows } Zeilen ausgeblendet
 }
+# Erklärungen unter dem letzten fehlgeschlagenen Befehl und die Schaltfläche, die den
+# vorgeschlagenen Befehl an die Eingabezeile setzt.
+failure-command-not-found = Der Befehl „{ $name }“ wurde nicht gefunden. Vielleicht ist er nicht installiert oder falsch geschrieben.
+failure-command-unknown = Ein Befehl wurde nicht gefunden. Vielleicht ist er nicht installiert oder falsch geschrieben.
+failure-not-executable = „{ $path }“ darf nicht ausgeführt werden. Erteilen Sie das Ausführungsrecht und starten Sie es erneut.
+failure-permission = Sie dürfen nicht auf „{ $path }“ zugreifen. Prüfen Sie den Besitzer und die Rechte.
+failure-permission-unknown = Sie dürfen das nicht tun. Prüfen Sie die Rechte der betroffenen Dateien.
+failure-no-such-file = „{ $path }“ existiert nicht. Prüfen Sie den Namen und den Ordner, in dem Sie sind.
+failure-no-such-file-unknown = Eine Datei oder ein Ordner existiert nicht. Prüfen Sie die Namen und den Ordner, in dem Sie sind.
+failure-port-in-use = Port { $port } wird bereits von einem anderen Programm benutzt. Beenden Sie es oder wählen Sie einen anderen Port.
+failure-port-in-use-unknown = Der Netzwerkport wird bereits von einem anderen Programm benutzt. Beenden Sie es oder wählen Sie einen anderen Port.
+failure-disk-full = Der Datenträger ist voll. Schaffen Sie Platz und führen Sie den Befehl erneut aus.
+failure-insert = Einfügen
 
 ## Search bar
 
@@ -286,7 +299,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Bildschirm
     [quick-terminal-animation] Dauer des Einblendens (ms)
     [quick-terminal-hide-on-focus-loss] Bei Fokusverlust ausblenden
-    [help-tips] Erste Schritte und Tipps
+    [help-tips] Erste Schritte, Tipps und Erklärungen
     [snippets-project] Snippets der Projekte laden
     [ssh-integration] Integration
     [default-profile] Standardprofil
@@ -376,7 +389,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Bildschirm, auf dem es erscheint. Standard: der Bildschirm unter dem Mauszeiger.
     [quick-terminal-animation] Dauer des Gleitens; 0 für keines. Standard: { $default }.
     [quick-terminal-hide-on-focus-loss] Verbirgt es, wenn ein anderes Fenster den Fokus nimmt. Standard: an.
-    [help-tips] Erste Schritte beim ersten Start, dann gelegentlich Tipps. Standard: an.
+    [help-tips] Erste Schritte beim ersten Start, gelegentlich Tipps und Erklärungen zu fehlgeschlagenen Befehlen. Standard: an.
     [snippets-project] Liest .graphene/snippets hier und darüber. Standard: an.
     [ssh-integration] Befehlsblöcke auf den per ssh erreichten Hosts. Standard: im Cache.
     [default-profile] Profil der Bereiche, die ohne Profil geöffnet werden, aus dem Ordner profiles. Standard: keines.

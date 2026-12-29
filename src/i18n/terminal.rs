@@ -290,6 +290,28 @@ messages! {
         // Command blocks.
         /// Summary of a folded block: its hidden output rows.
         LinesHidden { rows: usize } => "lines-hidden",
+        /// Explanation of a failure: the shell does not find the command.
+        FailureCommandNotFound { name: String } => "failure-command-not-found",
+        /// The same without the name of the command.
+        FailureCommandUnknown => "failure-command-unknown",
+        /// Explanation of a failure: a script lacks the permission to be run.
+        FailureNotExecutable { path: String } => "failure-not-executable",
+        /// Explanation of a failure: a file is not allowed to the user.
+        FailurePermission { path: String } => "failure-permission",
+        /// The same without the name of the file.
+        FailurePermissionUnknown => "failure-permission-unknown",
+        /// Explanation of a failure: a file or folder does not exist.
+        FailureNoSuchFile { path: String } => "failure-no-such-file",
+        /// The same without the name of the file.
+        FailureNoSuchFileUnknown => "failure-no-such-file-unknown",
+        /// Explanation of a failure: a network port is taken.
+        FailurePortInUse { port: String } => "failure-port-in-use",
+        /// The same without the number of the port.
+        FailurePortInUseUnknown => "failure-port-in-use-unknown",
+        /// Explanation of a failure: the disk is full.
+        FailureDiskFull => "failure-disk-full",
+        /// Button inserting the suggested command at the prompt, without running it.
+        FailureInsert => "failure-insert",
         // Desktop notifications.
         /// Title of the notification of a command that succeeded, or whose status is
         /// unknown.

@@ -209,7 +209,10 @@ fn is_remote(
             };
             (block.command.as_str(), &block.host, block.remote_output)
         }
-        RowSource::Bar(_) | RowSource::Header(_) | RowSource::Summary(_) => return true,
+        RowSource::Bar(_)
+        | RowSource::Header(_)
+        | RowSource::Summary(_)
+        | RowSource::Explanation(_) => return true,
     };
     if host.is_some() || remote_output {
         return true;

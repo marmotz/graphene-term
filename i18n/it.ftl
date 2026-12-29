@@ -70,6 +70,19 @@ lines-hidden = { $rows ->
     [one] { $rows } riga nascosta
    *[other] { $rows } righe nascoste
 }
+# Spiegazioni sotto l'ultimo comando fallito e il pulsante che inserisce nel prompt il
+# comando suggerito.
+failure-command-not-found = Il comando «{ $name }» non è stato trovato. Forse non è installato o il nome è scritto male.
+failure-command-unknown = Un comando non è stato trovato. Forse non è installato o il nome è scritto male.
+failure-not-executable = «{ $path }» non ha il permesso di esecuzione. Assegnalo, poi eseguilo di nuovo.
+failure-permission = Non hai il permesso di accedere a «{ $path }». Controlla il proprietario e i permessi.
+failure-permission-unknown = Non hai il permesso di farlo. Controlla i permessi dei file interessati.
+failure-no-such-file = «{ $path }» non esiste. Controlla il nome e la cartella in cui ti trovi.
+failure-no-such-file-unknown = Un file o una cartella non esiste. Controlla i nomi e la cartella in cui ti trovi.
+failure-port-in-use = La porta { $port } è già usata da un altro programma. Fermalo o scegli un'altra porta.
+failure-port-in-use-unknown = La porta di rete è già usata da un altro programma. Fermalo o scegli un'altra porta.
+failure-disk-full = Il disco è pieno. Libera spazio, poi esegui di nuovo il comando.
+failure-insert = Inserisci
 
 ## Search bar
 
@@ -286,7 +299,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Schermo
     [quick-terminal-animation] Durata dello scorrimento (ms)
     [quick-terminal-hide-on-focus-loss] Nascondi alla perdita del focus
-    [help-tips] Primi passi e suggerimenti
+    [help-tips] Primi passi, suggerimenti e spiegazioni
     [snippets-project] Carica gli snippet dei progetti
     [ssh-integration] Integrazione
     [default-profile] Profilo predefinito
@@ -376,7 +389,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Schermo su cui appare. Predefinito: lo schermo sotto il puntatore del mouse.
     [quick-terminal-animation] Durata dello scorrimento; 0 per nessuno. Predefinito: { $default }.
     [quick-terminal-hide-on-focus-loss] Lo nasconde quando un'altra finestra prende il focus. Predefinito: attivo.
-    [help-tips] Primi passi al primo avvio, poi suggerimenti occasionali. Predefinito: attivo.
+    [help-tips] Primi passi al primo avvio, suggerimenti occasionali e spiegazioni dei comandi falliti. Predefinito: attivo.
     [snippets-project] Legge .graphene/snippets qui e più in alto. Predefinito: attivo.
     [ssh-integration] Blocchi dei comandi sugli host raggiunti con ssh. Predefinito: in cache.
     [default-profile] Profilo dei riquadri aperti senza profilo, preso dalla cartella profiles. Predefinito: nessuno.

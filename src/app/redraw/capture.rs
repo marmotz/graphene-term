@@ -47,6 +47,8 @@ pub(in crate::app) struct FrameKey {
     hovered: Option<BlockId>,
     /// Button of its header bar under the pointer.
     bar_button: Option<BarButton>,
+    /// The Insert button of the failure explanation is under the pointer.
+    insert_hovered: bool,
     /// `None` while the assistant is off, else the block whose button is hovered.
     assistant: Option<Option<BlockId>>,
     /// Progress of the pane drawn on the card of its running block, with the bar's
@@ -193,6 +195,7 @@ impl Session {
             link: None,
             hovered: None,
             bar_button: None,
+            insert_hovered: false,
             assistant: None,
             progress: None,
             search: None,
@@ -281,6 +284,7 @@ impl Session {
                 .bar_button
                 .filter(|(pane, _)| *pane == id)
                 .map(|(_, button)| button),
+            insert_hovered: self.hover.insert_button == Some(id),
             assistant: self.assistant.enabled().then(|| {
                 self.assistant
                     .hovered
@@ -352,6 +356,9 @@ fn live_frame(
             term.columns(),
             key.bar_button,
         );
+    }
+    if key.insert_hovered {
+        frame.hover_insert();
     }
     if let Some(hovered) = key.assistant {
         frame::offer_assistant(&mut frame.cards, timeline, rows, hovered);

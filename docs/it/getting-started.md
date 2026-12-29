@@ -115,8 +115,9 @@ già aperta una finestra di dialogo, come la scelta di una disposizione all'avvi
 che si chiuda. Dopo l'aggiornamento che la introduce, si apre una volta anche per te.
 
 Riaprila con **Primi passi** nella tavolozza dei comandi. Disattivala con
-`help.tips = false`, o con **Primi passi e suggerimenti** nella sezione **Aiuto** delle
-impostazioni (vedi [Configurazione](configuration.md#help)).
+`help.tips = false`, o con **Primi passi, suggerimenti e spiegazioni** nella sezione
+**Aiuto** delle impostazioni (vedi [Configurazione](configuration.md#help)), che nasconde
+anche le [spiegazioni dei comandi falliti](command-blocks.md#comandi-falliti).
 
 ## La pagina di benvenuto
 
@@ -177,7 +178,8 @@ Un suggerimento attende finché la tavolozza dei comandi, una finestra di dialog
 finestra dei primi passi, la scheda delle impostazioni o la pagina di benvenuto è aperta,
 e appare quando viene chiusa. Disattiva i suggerimenti con `help.tips = false` (vedi
 [Configurazione](configuration.md#help)), che impedisce anche alla finestra dei primi
-passi di aprirsi da sola.
+passi di aprirsi da sola e nasconde le
+[spiegazioni dei comandi falliti](command-blocks.md#comandi-falliti).
 
 ## Opzioni della riga di comando
 
