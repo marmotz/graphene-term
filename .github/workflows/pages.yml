@@ -1,9 +1,9 @@
 name: Pages
 
 # Publishes the site on GitHub Pages (graphene.marmotz.dev): called by release.yml after
-# each release, or launched by hand. It always publishes the latest release, so that the
-# guide and the download page describe the same version: a fix of the site waits for the
-# next release.
+# each release, or launched by hand. The site and the guide are built from main, which
+# holds the latest release and its hotfixes: a fix of the site is published without a
+# release. The download page and the package repositories are those of the latest release.
 
 on:
   workflow_call:
@@ -84,7 +84,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/${{ needs.repositories.outputs.tag }}
+          # Never develop: it documents features nobody has yet.
+          ref: main
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

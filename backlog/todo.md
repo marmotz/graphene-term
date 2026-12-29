@@ -1,4 +1,4 @@
-<!-- backlog-sync 2026-12-27T22:30Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
+<!-- backlog-sync 2026-12-29T08:38Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
 
 # Backlog
 
@@ -261,3 +261,13 @@ _tâches créées, voir [technical.md](features/presentation-mode/technical.md)_
 | [ ]  | [#739](https://github.com/marmotz/graphene-term/issues/739) | Show shortcuts and special keys in presentation mode | #735, #703 |
 | [ ]  | [#741](https://github.com/marmotz/graphene-term/issues/741) | Redact recognized secrets in terminal frames         | #658       |
 | [ ]  | [#743](https://github.com/marmotz/graphene-term/issues/743) | Mask secrets on screen in presentation mode          | #735, #741 |
+
+## Bugs
+
+### Aperçu vide lors du partage du site (balises Open Graph manquantes)  ·  [overview](bugs/site-open-graph-tags/overview.md)
+
+_terminé, voir [technical.md](bugs/site-open-graph-tags/technical.md)_ — 1/1 tasks done
+
+| Done | Issue       | Title                                     | Blocked by |
+|------|-------------|-------------------------------------------|------------|
+| [x]  | [#761](https://github.com/marmotz/graphene-term/issues/761) | fix(site): add the Open Graph preview image | —          |

@@ -1578,10 +1578,11 @@ write) and Zola were rejected. Its pages are copies generated from `docs/<lang>/
 build, never committed: the application embeds the same files, which keep no front matter
 and links between files.
 
-It is deployed to GitHub Pages by `pages.yml`, always from the tag of the latest release,
-manual launches included: the guide, the captures and the download page then describe the
-same version, the one users can install. The price is that a fix of the site waits for a
-release. Deploying `develop` would document features nobody has yet.
+It is deployed to GitHub Pages by `pages.yml` from `main`, which holds the latest release
+and its hotfixes, so that the site has its own updates, apart from the versions of the
+application. The download page and the package repositories stay those of the latest
+release. Deploying `develop` would document features nobody has yet; deploying the tag of
+the latest release would make a fix of the site wait for a release.
 
 ### apt repository: indexes on Pages, packages on the releases
 

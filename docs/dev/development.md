@@ -117,14 +117,24 @@ tests and the build, and Dependabot updates the packages every week.
 
 `.github/workflows/pages.yml` publishes the site on GitHub Pages. The `pages` job of
 `release.yml` calls it after `publish`, and **Actions → Pages → Run workflow** launches it
-by hand (on `develop`), for instance after a failure. Both build the tag of the latest
-release, not the branch: a fix of the guide or of the site is published by the next
-release. Releases up to v0.9.0 have no `site/`: the first deployment is that of the next
-release, and a manual launch before it fails.
+by hand (on `develop`), for instance after a failure or a hotfix of the site. Both build
+the site from `main`, whatever branch the launch is made on: `main` holds the latest
+release and its hotfixes, never the features of `develop`.
+
+To publish a fix of the guide or of the site without a release:
+
+1. Branch from `main`, fix, and merge into `main`. No version bump, no tag: the
+   application is not rebuilt.
+2. Launch **Actions → Pages → Run workflow**.
+3. Merge `main` into `develop`.
+
+Between the merge of `develop` into `main` and the tag of a release, do not launch it: the
+guide would describe the version being released.
 
 The `repositories` job finds the latest release and, when its tag has
 `scripts/build-repos.sh`, builds the [package repositories](#apt-and-dnf-repositories). The `build`
-job runs `npm ci`, `npm run release-data -- <tag>` then `npm run build`, and adds the
+job checks out `main`, runs `npm ci`, `npm run release-data -- <tag>` then
+`npm run build`, and adds the
 repositories to the site: a deployment replaces all of it, so they are published together.
 A release without files, a package which does not match its checksum or a broken link
 stops the workflow, and the site already online stays. The two jobs are apart so that the
@@ -398,6 +408,10 @@ released, it sets `GRAPHENE_RELEASE_VERSION=X.Y.Z`, which `build.rs` then embeds
 of the version of `Cargo.toml`. `tests/release_script.rs` covers it in a temporary
 repository, with a fake `screenshots.mjs`: never try it on your checkout, it prepares a
 real release.
+
+The preview image of the site, shown when a link to it is shared, holds the `en/overview-dark`
+capture. When a new capture changes it, run `npm run og-image` in `site/` and commit
+`site/public/og-image.png`.
 
 ## Manual check of input methods
 
