@@ -769,7 +769,7 @@ fn each_sidebar_group_has_a_small_title_above_its_sections() {
     let ctx = context();
     ctx.all_styles_mut(|style| style.text_styles = fonts::text_styles());
     let input = egui::RawInput {
-        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, 1600.0))),
+        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, 1700.0))),
         ..Default::default()
     };
     let mut output = ctx.run_ui(input, |ui| {
@@ -1558,7 +1558,7 @@ fn each_field_explains_itself_under_its_control_above_the_next_field() {
             let switch = match section {
                 SettingsSection::QuickTerminal => 1,
                 SettingsSection::Snippets => 1,
-                SettingsSection::Links | SettingsSection::Assistant => 1,
+                SettingsSection::Links | SettingsSection::Assistant | SettingsSection::History => 1,
                 SettingsSection::Effects => EFFECT_SWITCHES.len(),
                 _ => 0,
             };

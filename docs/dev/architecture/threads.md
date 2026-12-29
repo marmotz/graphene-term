@@ -263,6 +263,13 @@ Renderer::render(pane frames, interface rects)
   keychain, then ends: the call blocks for as long as the system asks the user to unlock the
   keychain, so it never runs on the UI thread. The job hands its result over itself. Code
   already on a thread of its own calls the `Keychain` directly.
+- The `history` thread (`state::history::writer`), one per window process, is the only one
+  to call the keychain and the database of the block history. It gets the finished blocks
+  from the timelines through a `Sink` (a channel, silent while the history is off), turns
+  them into records, inserts and purges them. It shares a `Status` with the settings tab
+  and sends `UserEvent::History` when it changes, or when the history can be turned on.
+  While the keychain is locked it keeps at most 100 blocks, and reads the key again once
+  that needs no prompt, or on demand. `App::exiting` waits half a second for it.
 - An `assistant-models` thread (`settings::assistant::load_models`) asks an API for its list
   of models, on a click, and replies by the same event as the test below.
 - An `assistant-test` thread (`settings::assistant::test`) runs the test request of the

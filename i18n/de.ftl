@@ -217,6 +217,7 @@ settings-section = { $section ->
     [window] Fenster
     [scrollback] Verlauf
     [blocks] Blöcke
+    [history] Blockverlauf
     [cursor] Cursor
     [effects] Effekte
     [selection] Auswahl
@@ -260,6 +261,9 @@ settings-field = { $field ->
     [on-close] Beim Schließen eines Fensters
     [remote-control] Fernsteuerung erlauben
     [scrollback-lines] Behaltene Zeilen
+    [history-enabled] Verlauf aufzeichnen
+    [history-max-size-mb] Maximale Größe (MiB)
+    [history-max-age-days] Maximales Alter (Tage)
     [blocks-show-duration] Dauer
     [blocks-show-exit-code] Exit-Code
     [blocks-show-start-time] Startzeit
@@ -326,6 +330,7 @@ settings-group = { $group ->
     [limits] Grenzen
     [display] Anzeige
     [hosts] Hosts
+    [history-state] Zustand
     [open-rules] Öffnungsregeln
     [hint-patterns] Eigene Muster
    *[behavior] Verhalten
@@ -350,6 +355,9 @@ settings-field-hint = { $field ->
     [on-close] Was das Schließen eines Fensters mit noch laufenden Programmen macht. Standard: fragen.
     [remote-control] Der Befehl graphene ctl kann Fenster, Tabs und Bereiche auflisten. Standard: an.
     [scrollback-lines] Verlaufszeilen, die jeder Bereich behält. Standard: { $default }.
+    [history-enabled] Befehle und Ausgaben, auf diesem Rechner verschlüsselt, Geheimnisse inbegriffen. Standard: aus.
+    [history-max-size-mb] Darüber werden die ältesten Blöcke entfernt. Standard: { $default }.
+    [history-max-age-days] Ältere Blöcke werden entfernt. Standard: { $default }.
     [blocks-show-duration] Laufzeit in der Kopfzeile des Blocks, ab 1 s. Standard: an.
     [blocks-show-exit-code] Exit-Code eines fehlgeschlagenen Befehls in der Kopfzeile. Standard: an.
     [blocks-show-start-time] Start des Befehls, mit Datum, wenn nicht heute. Standard: an.
@@ -1053,6 +1061,24 @@ ssh-host-add = Hinzufügen
 ssh-host-remove = Diese Ausnahme entfernen
 ssh-hosts-empty = Keine Ausnahme: Alle Hosts folgen dem Modus oben.
 ssh-hosts-hint = Ausnahmen vom Modus oben. benutzer@host hat Vorrang vor host.
+history-state-off = Aus: Es wird nichts aufgezeichnet.
+history-state-starting = Verlauf wird geöffnet…
+history-state-active = An: Beendete lokale Befehle werden aufgezeichnet.
+history-state-paused = Angehalten: Der Schlüsselbund ist gesperrt. { $count ->
+    [one] { $count } Block wartet
+   *[other] { $count } Blöcke warten
+} im Speicher.
+history-no-keychain = Nicht verfügbar: kein Schlüsselbund des Systems (GNOME Keyring, KWallet, KeePassXC…). Ohne ihn wird nichts geschrieben.
+history-locked = Nicht eingeschaltet: Der Schlüsselbund blieb gesperrt.
+history-key-missing = Nicht verfügbar: Der Schlüsselbund hat keinen Schlüssel für den aufgezeichneten Verlauf. Alles löschen, um neu zu beginnen.
+history-failed = Nicht verfügbar: { $detail }
+history-size = Belegte Größe: { $size } MiB
+history-unlock = Entsperren
+history-retry = Erneut versuchen
+history-erase-ask = Alles löschen…
+history-erase-all = Alles löschen
+history-erase-confirm = Alle aufgezeichneten Blöcke löschen? Das lässt sich nicht rückgängig machen.
+history-erase-cancel = Abbrechen
 open-rules-hint = Befehl, der eine Datei nach ihrer Endung öffnet; die erste passende Regel gewinnt. {"{file}"}, {"{line}"} und {"{column}"} werden ersetzt.
 open-rules-empty = Keine Regel: Graphene wählt die Anwendung.
 open-rule-extensions = Endungen

@@ -421,6 +421,27 @@ impl BlocksConfig {
     }
 }
 
+/// The `[history]` section: the history of the finished blocks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HistoryConfig {
+    /// Records the finished commands and their output, encrypted: off by default.
+    pub enabled: bool,
+    /// Size of the database above which the oldest blocks are removed, in MiB.
+    pub max_size_mb: u32,
+    /// Age above which a block is removed, in days.
+    pub max_age_days: u32,
+}
+
+impl Default for HistoryConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            max_size_mb: 500,
+            max_age_days: 90,
+        }
+    }
+}
+
 /// The `[help]` section.
 #[derive(Debug, Clone, PartialEq)]
 pub struct HelpConfig {

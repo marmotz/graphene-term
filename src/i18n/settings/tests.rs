@@ -249,6 +249,23 @@ pub(in crate::i18n) fn all_messages() -> Vec<SettingsMsg> {
         SettingsMsg::AddModeKey,
         SettingsMsg::ConfirmDeleteMode { name: "git".into() },
         SettingsMsg::Restore,
+        SettingsMsg::HistoryStateOff,
+        SettingsMsg::HistoryStateStarting,
+        SettingsMsg::HistoryStateActive,
+        SettingsMsg::HistoryStatePaused { count: 2 },
+        SettingsMsg::HistoryNoKeychain,
+        SettingsMsg::HistoryLocked,
+        SettingsMsg::HistoryKeyMissing,
+        SettingsMsg::HistoryFailed {
+            detail: "disk full".into(),
+        },
+        SettingsMsg::HistorySize { size: 1.5 },
+        SettingsMsg::HistoryUnlock,
+        SettingsMsg::HistoryRetry,
+        SettingsMsg::HistoryEraseAsk,
+        SettingsMsg::HistoryEraseAll,
+        SettingsMsg::HistoryEraseConfirm,
+        SettingsMsg::HistoryEraseCancel,
     ];
     messages.extend(SettingsSection::ALL.map(SettingsMsg::Section));
     messages.extend(AiText::ALL.map(SettingsMsg::AiSettings));

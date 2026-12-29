@@ -89,10 +89,6 @@ impl From<KeychainError> for KeyError {
 
 /// The key of the database of the folder `dir`, created when neither the key nor the
 /// database exists. Blocks while the keychain asks the user to unlock it.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used once blocks are recorded in the history")
-)]
 pub fn load_or_create<K: Keychain + ?Sized>(keychain: &K, dir: &Path) -> Result<Key, KeyError> {
     config::create_private_dir(dir)?;
     let _creating = lock(&dir.join(LOCK_FILE))?;
@@ -105,6 +101,19 @@ pub fn load_or_create<K: Keychain + ?Sized>(keychain: &K, dir: &Path) -> Result<
             keychain.write(ACCOUNT, &key.0)?;
             Ok(key)
         }
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// Whether the key can be read without asking the user anything.
+pub fn readable_without_prompt<K: Keychain + ?Sized>(keychain: &K) -> bool {
+    keychain.readable_without_prompt(ACCOUNT)
+}
+
+/// Forgets the key, when it no longer opens a database.
+pub fn forget<K: Keychain + ?Sized>(keychain: &K) -> Result<(), KeyError> {
+    match keychain.delete(ACCOUNT) {
+        Ok(()) | Err(KeychainError::Missing) => Ok(()),
         Err(error) => Err(error.into()),
     }
 }

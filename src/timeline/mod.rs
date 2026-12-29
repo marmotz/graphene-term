@@ -41,6 +41,8 @@ use alacritty_terminal::vte::ansi::Color;
 use crate::config::BlocksConfig;
 use crate::i18n::Lang;
 use crate::search::selection::clean_copied_text;
+use crate::state::history::policy::{self, Candidate};
+use crate::state::history::writer::Sink;
 use crate::terminal::progress::Progress;
 use crate::timeline::bookmarks::Bookmark;
 use crate::timeline::diagnosis::Diagnosis;
@@ -201,6 +203,8 @@ pub struct Current {
     replayed: bool,
     /// Duration sent by the shell (`duration` signal).
     duration: Option<Duration>,
+    /// Time sent by the shell (`time` signal).
+    shell_time: Option<SystemTime>,
     /// Absolute offset in the pane's output where the block opened (see
     /// [`Block::opened`]).
     pub opened: u64,
@@ -241,6 +245,7 @@ impl Current {
             started_at: None,
             replayed: false,
             duration: None,
+            shell_time: None,
             opened,
             bookmark: None,
             host: None,
@@ -380,6 +385,10 @@ pub struct Timeline {
     triggers: Triggers,
     /// The command Graphene runs for the user, and the typed line to put back.
     pub line_run: run::LineRun,
+    /// Session token of the pane, see [`Timeline::set_token`].
+    token: String,
+    /// Where the finished blocks are recorded.
+    history: Option<Sink>,
 }
 
 impl Timeline {
@@ -412,6 +421,45 @@ impl Timeline {
             progress: None,
             filter_label: String::new(),
             triggers: Triggers::default(),
+            token: String::new(),
+            history: None,
+        }
+    }
+
+    /// The session token of the pane, part of what identifies its commands in the
+    /// history.
+    pub fn set_token(&mut self, token: &str) {
+        token.clone_into(&mut self.token);
+    }
+
+    /// Where the finished blocks are recorded from now on.
+    pub fn set_history(&mut self, history: Sink) {
+        self.history = Some(history);
+    }
+
+    /// Hands the newest finished block to the history, when it is recorded.
+    fn record(
+        &self,
+        shell_time: Option<SystemTime>,
+        shell_duration: Option<Duration>,
+        replayed: bool,
+    ) {
+        let (Some(history), Some(block)) = (&self.history, self.blocks.back()) else {
+            return;
+        };
+        let candidate = Candidate {
+            status: block.status,
+            command: &block.command,
+            host: block.host.as_deref(),
+            replayed,
+        };
+        if history.enabled() && policy::recordable(&candidate) {
+            history.send(export::finished_block(
+                block,
+                self.token.clone(),
+                shell_time,
+                shell_duration,
+            ));
         }
     }
 
@@ -1030,7 +1078,10 @@ impl Timeline {
             return;
         }
         match (signal, self.current.phase) {
-            (Signal::Time { time }, Phase::Prompt) => self.current.started_at = Some(time),
+            (Signal::Time { time }, Phase::Prompt) => {
+                self.current.started_at = Some(time);
+                self.current.shell_time = Some(time);
+            }
             (Signal::Start { command }, Phase::Prompt) => {
                 self.line_run.new_line(false);
                 self.current.header = Some(detach_header(term, self.scrollback));
@@ -1051,6 +1102,8 @@ impl Timeline {
             }
             (Signal::End { status }, Phase::Running) => {
                 let status = Status::from_signal(status);
+                let shell_duration = self.current.duration;
+                let shell_time = self.current.shell_time;
                 // The notice of a replayed command is dropped: zero is never shown.
                 let duration = self.current.duration.or_else(|| self.current.measured(now));
                 self.current.duration = duration;
@@ -1072,6 +1125,8 @@ impl Timeline {
                     block.pin_top = false;
                     self.current.pin_top = true;
                 }
+                // Before the block may be evicted.
+                self.record(shell_time, shell_duration, replayed);
                 self.evict();
             }
             (Signal::Cancel, Phase::Prompt) if self.current.editing => {
@@ -1109,7 +1164,12 @@ impl Timeline {
                     home,
                     cwd: String::new(),
                 };
-                self.enter(term, level, offset);
+                let shell_time = self.current.shell_time;
+                if self.enter(term, level, offset) {
+                    // The `ssh` command typed here, before the blocks of its host.
+                    self.record(shell_time, None, replayed);
+                    self.evict();
+                }
             }
             (Signal::Leave { id, status }, _) => self.leave(term, id, status, offset, now),
             (Signal::Cwd { path }, phase) => {

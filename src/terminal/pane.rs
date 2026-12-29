@@ -193,6 +193,8 @@ pub struct Pane {
     sent_keys: SentKeys,
     /// Generation of the triggers the timeline was last given.
     pub trigger_generation: Cell<u64>,
+    /// Whether the timeline knows where to record its blocks.
+    pub records_history: Cell<bool>,
     /// What the timeline was last told to show in the header bars.
     pub bar: Cell<BlocksConfig>,
     /// Language of the failure explanations given to the timeline, `None` for none.
@@ -295,6 +297,7 @@ impl Pane {
             hints: None,
             sent_keys: SentKeys::default(),
             trigger_generation: Cell::new(0),
+            records_history: Cell::new(false),
             bar: Cell::default(),
             explanations: Cell::default(),
             stopwatch: Cell::default(),

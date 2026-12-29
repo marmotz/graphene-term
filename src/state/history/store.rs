@@ -8,7 +8,7 @@ use std::fmt;
 use std::fs::{self, OpenOptions};
 use std::io;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -22,6 +22,9 @@ use crate::state::history::{Fingerprint, Record};
 
 /// Name of the database in the folder of the history.
 pub const FILE_NAME: &str = "history.db";
+/// Files SQLite keeps next to it.
+const WAL_NAME: &str = "history.db-wal";
+const SHM_NAME: &str = "history.db-shm";
 /// Lock held while the database is opened: two processes must not set it up together.
 const LOCK_FILE: &str = "open.lock";
 /// Version of the schema written.
@@ -212,15 +215,10 @@ pub struct Summary {
 pub struct Store {
     connection: Connection,
     path: PathBuf,
+    /// Device and inode of the file opened.
+    file: (u64, u64),
 }
 
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "used once blocks are recorded and searched in the history"
-    )
-)]
 impl Store {
     /// Opens the database of the folder `dir` with `key`, creating it when it does not
     /// exist. The folder and the file are private to the user.
@@ -250,7 +248,13 @@ impl Store {
         connection.pragma_update(None, "secure_delete", true)?;
         connection.query_row("PRAGMA journal_mode = wal", [], |_| Ok(()))?;
 
-        let store = Self { connection, path };
+        let metadata = fs::metadata(&path)?;
+        let file = (metadata.dev(), metadata.ino());
+        let store = Self {
+            connection,
+            path,
+            file,
+        };
         store.create_schema()?;
         Ok(store)
     }
@@ -297,6 +301,10 @@ impl Store {
     }
 
     /// When the history was last turned on: at first, when the database was created.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used once the history is searched and replayed")
+    )]
     pub fn activated_at(&self) -> Result<Option<SystemTime>, StoreError> {
         Ok(self.meta("activated")?.map(time))
     }
@@ -306,6 +314,10 @@ impl Store {
     }
 
     /// When everything was last erased, `None` if it never was.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used once the history is searched and replayed")
+    )]
     pub fn erased_at(&self) -> Result<Option<SystemTime>, StoreError> {
         Ok(self.meta("erased")?.map(time))
     }
@@ -339,6 +351,10 @@ impl Store {
 
     /// At most `limit` blocks matching `filter`, the most recent first, after skipping
     /// `offset` of them.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used once the history is searched and replayed")
+    )]
     pub fn list(
         &self,
         filter: &Filter,
@@ -357,6 +373,10 @@ impl Store {
     }
 
     /// The whole block `id`, `None` when it does not exist or was erased.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used once the history is searched and replayed")
+    )]
     pub fn get(&self, id: i64) -> Result<Option<Record>, StoreError> {
         Ok(self
             .connection
@@ -385,6 +405,10 @@ impl Store {
     }
 
     /// The remote hosts that have blocks, sorted.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used once the history is searched and replayed")
+    )]
     pub fn hosts(&self) -> Result<Vec<String>, StoreError> {
         let mut statement = self.connection.prepare(
             "SELECT DISTINCT host FROM blocks
@@ -395,6 +419,10 @@ impl Store {
     }
 
     /// Erases the block `id`, keeping its fingerprint.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used once the history is searched and replayed")
+    )]
     pub fn erase(&self, id: i64) -> Result<(), StoreError> {
         self.connection
             .execute(&format!("{ERASE} WHERE id = ?1 AND deleted = 0"), [id])?;
@@ -404,6 +432,10 @@ impl Store {
 
     /// Erases the blocks matching `filter`, keeping their fingerprints, and returns how
     /// many they were.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used once the history is searched and replayed")
+    )]
     pub fn erase_matching(&self, filter: &Filter) -> Result<usize, StoreError> {
         let (clause, values) = filter.clause();
         let erased = self
@@ -528,17 +560,44 @@ impl Store {
         Ok(())
     }
 
-    /// Bytes the database takes on disk, its WAL included.
-    pub fn size(&self) -> Result<u64, StoreError> {
-        let mut wal = self.path.clone().into_os_string();
-        wal.push("-wal");
-        let wal = match fs::metadata(PathBuf::from(wal)) {
-            Ok(metadata) => metadata.len(),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => 0,
-            Err(error) => return Err(error.into()),
-        };
-        Ok(fs::metadata(&self.path)?.len() + wal)
+    /// Whether the file opened is no longer the database of its folder: another window
+    /// deleted it, and what is written now would be lost.
+    pub fn replaced(&self) -> bool {
+        match fs::metadata(&self.path) {
+            Ok(metadata) => (metadata.dev(), metadata.ino()) != self.file,
+            Err(error) => {
+                log::debug!("cannot read the history database: {error}");
+                error.kind() == io::ErrorKind::NotFound
+            }
+        }
     }
+}
+
+/// Bytes the database of the folder `dir` takes on disk, its WAL included: 0 when there
+/// is none. Needs no key.
+pub fn size_on_disk(dir: &Path) -> Result<u64, StoreError> {
+    let mut size = 0;
+    for name in [FILE_NAME, WAL_NAME] {
+        match fs::metadata(dir.join(name)) {
+            Ok(metadata) => size += metadata.len(),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error.into()),
+        }
+    }
+    Ok(size)
+}
+
+/// Deletes the database of the folder `dir`, whether it can be opened or not.
+pub fn delete(dir: &Path) -> Result<(), StoreError> {
+    let _opening = lock(&dir.join(LOCK_FILE))?;
+    for name in [FILE_NAME, WAL_NAME, SHM_NAME] {
+        match fs::remove_file(dir.join(name)) {
+            Ok(()) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error.into()),
+        }
+    }
+    Ok(())
 }
 
 /// Reads the first columns of a row of `blocks`.

@@ -217,6 +217,7 @@ settings-section = { $section ->
     [window] Ventana
     [scrollback] Historial
     [blocks] Bloques
+    [history] Historial de bloques
     [cursor] Cursor
     [effects] Efectos
     [selection] Selección
@@ -260,6 +261,9 @@ settings-field = { $field ->
     [on-close] Al cerrar una ventana
     [remote-control] Permitir el control remoto
     [scrollback-lines] Líneas conservadas
+    [history-enabled] Guardar el historial
+    [history-max-size-mb] Tamaño máximo (MiB)
+    [history-max-age-days] Antigüedad máxima (días)
     [blocks-show-duration] Duración
     [blocks-show-exit-code] Código de salida
     [blocks-show-start-time] Hora de inicio
@@ -326,6 +330,7 @@ settings-group = { $group ->
     [limits] Límites
     [display] Visualización
     [hosts] Hosts
+    [history-state] Estado
     [open-rules] Reglas de apertura
     [hint-patterns] Patrones propios
    *[behavior] Comportamiento
@@ -350,6 +355,9 @@ settings-field-hint = { $field ->
     [on-close] Qué hace el cierre de una ventana con los programas aún en marcha. Predeterminado: preguntar.
     [remote-control] El comando graphene ctl puede listar las ventanas, pestañas y paneles. Predeterminado: activado.
     [scrollback-lines] Líneas de historial que guarda cada panel. Predeterminado: { $default }.
+    [history-enabled] Comandos y salidas, cifrados en este equipo, secretos incluidos. Predeterminado: no.
+    [history-max-size-mb] Al superarlo se eliminan los bloques más antiguos. Predeterminado: { $default }.
+    [history-max-age-days] Se eliminan los bloques más antiguos. Predeterminado: { $default }.
     [blocks-show-duration] Duración del comando en la cabecera del bloque, desde 1 s. Predeterminado: sí.
     [blocks-show-exit-code] Código de salida de un comando fallido en la cabecera. Predeterminado: sí.
     [blocks-show-start-time] Inicio del comando, con la fecha si no fue hoy. Predeterminado: sí.
@@ -1050,6 +1058,24 @@ ssh-host-add = Añadir
 ssh-host-remove = Eliminar esta excepción
 ssh-hosts-empty = Ninguna excepción: todos los hosts siguen el modo de arriba.
 ssh-hosts-hint = Excepciones al modo de arriba. usuario@host prevalece sobre host.
+history-state-off = Desactivado: no se guarda nada.
+history-state-starting = Abriendo el historial…
+history-state-active = Activado: se guardan los comandos locales terminados.
+history-state-paused = En pausa: el llavero está bloqueado. { $count ->
+    [one] { $count } bloque espera
+   *[other] { $count } bloques esperan
+} en memoria.
+history-no-keychain = No disponible: no hay llavero del sistema (GNOME Keyring, KWallet, KeePassXC…). Sin él no se escribe nada.
+history-locked = No activado: el llavero siguió bloqueado.
+history-key-missing = No disponible: el llavero no tiene la clave del historial guardado. Borra todo para empezar de nuevo.
+history-failed = No disponible: { $detail }
+history-size = Tamaño ocupado: { $size } MiB
+history-unlock = Desbloquear
+history-retry = Reintentar
+history-erase-ask = Borrar todo…
+history-erase-all = Borrar todo
+history-erase-confirm = ¿Borrar todos los bloques guardados? No se puede deshacer.
+history-erase-cancel = Cancelar
 open-rules-hint = Comando que abre un archivo según su extensión; gana la primera regla que coincide. Se sustituyen {"{file}"}, {"{line}"} y {"{column}"}.
 open-rules-empty = Sin reglas: Graphene elige la aplicación.
 open-rule-extensions = Extensiones

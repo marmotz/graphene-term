@@ -22,7 +22,7 @@ son las de la interfaz en español: consulte el ajuste `language` en
 
 | Página                                                    | Contenido                                                                  |
 |-----------------------------------------------------------|----------------------------------------------------------------------------|
-| [Bloques de comando](command-blocks.md)                  | Integración con el shell, sesiones SSH, bloques de comando, colores de estado, línea de cabecera, copia, plegado, búsqueda en el historial |
+| [Bloques de comando](command-blocks.md)                  | Integración con el shell, sesiones SSH, bloques de comando, colores de estado, línea de cabecera, copia, plegado, búsqueda en el historial, historial de bloques |
 | [Editor de entrada](input-editor.md)                      | Editar la línea de comandos con el ratón y con atajos de editor, métodos de entrada (IME) |
 | [Pestañas y paneles](tabs-and-panes.md)                   | Pestañas, paneles divididos, zoom, reorganizar arrastrando, difusión, progreso, paleta de comandos |
 | [Perfiles y disposiciones](profiles-and-layouts.md) | Perfiles: orden, directorio y entorno de un panel, perfil predeterminado; disposiciones de pestañas y divisiones |

@@ -9,6 +9,7 @@ use crate::input::keybindings::Keybindings;
 use crate::renderer::banner::Banner;
 use crate::renderer::chrome::pane_bar;
 use crate::renderer::{self, FamilyId, UiFont, graphics};
+use crate::state::history::writer::History;
 use crate::terminal::PaneId;
 use crate::terminal::layout::GridLayout;
 use crate::terminal::pane;
@@ -199,6 +200,16 @@ impl Session {
         for (_, pane) in self.workspace.panes() {
             if pane.trigger_generation.replace(generation) != generation {
                 pane::lock(&pane.terminal.timeline).set_triggers(self.triggers.clone());
+            }
+        }
+    }
+
+    /// Gives the panes which do not have it where to record their blocks, the new ones
+    /// included.
+    pub(super) fn sync_history(&self, history: &History) {
+        for (_, pane) in self.workspace.panes() {
+            if !pane.records_history.replace(true) {
+                pane::lock(&pane.terminal.timeline).set_history(history.sink());
             }
         }
     }

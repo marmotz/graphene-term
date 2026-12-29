@@ -31,6 +31,7 @@ use crate::input::platform::event_shortcut_key;
 use crate::platform::keychain::SystemKeychain;
 use crate::platform::opener;
 use crate::renderer::egui_layer::EguiLayer;
+use crate::state::history::writer::History;
 use crate::theme;
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
@@ -43,7 +44,7 @@ pub use model::{LoadErrors, reference};
 use snippets::SnippetOp;
 pub use trigger_editor::PreviewSource;
 pub use view::ViewMemory;
-use view::{Edits, View};
+use view::{Edits, HistoryOp, View};
 
 /// What the window does after an event of the settings tab.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,6 +74,10 @@ pub struct SettingsTab {
     enables_assistant: bool,
     /// Whether the snippets section was shown at the last frame.
     snippets_shown: bool,
+    /// The thread recording the finished blocks.
+    history: History,
+    /// Whether the history section was shown at the last frame.
+    history_shown: bool,
     /// The layout name the window has to be saved under.
     save_layout: Option<String>,
 }
@@ -95,6 +100,7 @@ impl SettingsTab {
         memory: ViewMemory,
         preview: Option<PreviewSource>,
         replies: Replies,
+        history: History,
     ) -> Self {
         let mut model = SettingsModel::new(config, errors, Some(dir.clone()), appearance);
         model.set_font_families(model::monospace_families(fonts));
@@ -126,6 +132,8 @@ impl SettingsTab {
             shown: Edits::default(),
             enables_assistant: false,
             snippets_shown: false,
+            history,
+            history_shown: false,
             save_layout: None,
         };
         settings.apply(lang, config, errors, appearance);
@@ -247,9 +255,20 @@ impl SettingsTab {
     /// Writes the `edits` of a frame to the files, and shows the result before the
     /// reload reports it.
     fn write(&mut self, edits: &Edits) {
-        if !edits.changes.is_empty() || !edits.theme_ops.is_empty() {
+        let mut changes = edits.changes.clone();
+        // The setting is only written once the history can record.
+        if take_history_activation(&mut changes) {
+            self.history.activate();
+        }
+        for op in &edits.history_ops {
+            match op {
+                HistoryOp::Retry => self.history.retry(),
+                HistoryOp::EraseAll => self.history.erase_all(),
+            }
+        }
+        if !changes.is_empty() || !edits.theme_ops.is_empty() {
             let edited = self.model.edited_theme().to_owned();
-            let (next, result) = write_edits(&self.dir, &edited, &edits.changes, &edits.theme_ops);
+            let (next, result) = write_edits(&self.dir, &edited, &changes, &edits.theme_ops);
             let (config, errors) = config::reload_from(&self.dir, self.model.config());
             self.model.written(config, errors);
             let unlocked = &self.model.config().theme.unlocked;
@@ -570,6 +589,13 @@ impl SettingsTab {
     /// Draws the tab in `ui`, the content area of a pass of the window's egui frame;
     /// [`Self::write_shown`] writes its changes once the frame has run.
     pub fn show(&mut self, ui: &mut egui::Ui) {
+        let history = self.view.section == SettingsSection::History;
+        if history && !self.history_shown {
+            // Other windows write to the history too: read its size again.
+            self.history.refresh();
+        }
+        self.history_shown = history;
+        self.model.set_history(self.history.status());
         self.shown = self.view.show(ui, self.lang, &self.model);
     }
 
@@ -675,6 +701,26 @@ impl LivePreview {
 /// Whether a key event is a press of `Escape` with no modifier held.
 fn leaves_on_escape(key: &Key, state: ElementState, mods: ModifiersState) -> bool {
     state == ElementState::Pressed && mods.is_empty() && *key == Key::Named(NamedKey::Escape)
+}
+
+/// The change turning the history on.
+fn history_activation() -> Change {
+    let path = ["history", "enabled"].map(str::to_owned).to_vec();
+    Change::Set(path, model::Value::Bool(true))
+}
+
+/// Removes from `changes` the one turning the history on, which waits until the history
+/// can record; `true` when it was there.
+fn take_history_activation(changes: &mut Vec<Change>) -> bool {
+    let activation = history_activation();
+    let before = changes.len();
+    changes.retain(|change| *change != activation);
+    changes.len() < before
+}
+
+/// Writes `history.enabled = true` to the `config.toml` of `dir`: the history can record.
+pub fn enable_history(dir: &Path) -> Result<(), ConfigError> {
+    write_changes(dir, &[history_activation()])
 }
 
 /// Applies `changes` to the files of `dir`: the shortcuts to `keybindings.toml`, the rest

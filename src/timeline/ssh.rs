@@ -500,14 +500,16 @@ impl Timeline {
 
     /// The remote shell is ready: the running `ssh` command ends here, and the next
     /// blocks belong to the host. Ignored at the prompt.
+    /// Returns whether a block was finished, the one of the local or remote command
+    /// which connected: the caller evicts once done with it.
     pub(super) fn enter<L: EventListener>(
         &mut self,
         term: &mut Term<L>,
         level: Level,
         offset: u64,
-    ) {
+    ) -> bool {
         if self.current.phase != Phase::Running {
-            return;
+            return false;
         }
         if let Some(link) = self.links.iter_mut().find(|link| link.id == level.id) {
             link.home = Some(level.home.clone()).filter(|home| home.len() <= MAX_DIRECTORY_LEN);
@@ -516,7 +518,7 @@ impl Timeline {
         self.progress = None;
         let output = detach(term, self.scrollback);
         self.finish(term, output, Status::Success, offset);
-        self.evict();
+        true
     }
 
     /// The connection `id` ended with `status`: its level closes, with the levels

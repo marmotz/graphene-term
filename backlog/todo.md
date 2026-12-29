@@ -17,12 +17,12 @@ _tâches créées, voir [technical.md](features/bidi-text/technical.md)_ — 0/6
 
 ## Historique de blocs persistant ·  [overview](features/block-history/overview.md)
 
-_tâches créées, voir [technical.md](features/block-history/technical.md)_ — 1/8 tasks done
+_tâches créées, voir [technical.md](features/block-history/technical.md)_ — 2/8 tasks done
 
 | Done | Issue                                                       | Title                                                    | Blocked by       |
 |------|-------------------------------------------------------------|----------------------------------------------------------|------------------|
 | [x]  | [#623](https://github.com/marmotz/graphene-term/issues/623) | Add the encrypted block history store                    | —                |
-| [ ]  | [#625](https://github.com/marmotz/graphene-term/issues/625) | Record finished blocks in the history, opt-in            | #623, #595       |
+| [x]  | [#625](https://github.com/marmotz/graphene-term/issues/625) | Record finished blocks in the history, opt-in            | #623, #595       |
 | [ ]  | [#627](https://github.com/marmotz/graphene-term/issues/627) | Mask secrets before writing blocks to the history        | #625             |
 | [ ]  | [#629](https://github.com/marmotz/graphene-term/issues/629) | History exclusions and SSH host allow list               | #625             |
 | [ ]  | [#632](https://github.com/marmotz/graphene-term/issues/632) | Private panes and tabs not recorded in the history       | #625             |

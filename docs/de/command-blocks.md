@@ -419,3 +419,46 @@ eines Vollbildprogramms (`vim`, `less`, `htop`...). Solange ein solches Programm
 tut `Ctrl+Shift+F` nichts, und eine offene Leiste schließt sich.
 
 Tastenkürzel können geändert werden: siehe [Tastenkürzel](keybindings.md).
+
+## Blockverlauf
+
+Graphene kann die beendeten Befehle und ihre Ausgabe aufbewahren, nachdem ihr Bereich
+geschlossen wurde. Der Verlauf ist **standardmäßig aus**: Nichts wird auf die Festplatte
+geschrieben, bevor Sie ihn einschalten, mit **Verlauf aufzeichnen** im Abschnitt
+**Blockverlauf** des [Einstellungs-Tabs](configuration.md#einstellungs-tab) oder mit
+`enabled` in [`[history]`](configuration.md#history).
+
+Für jeden ausgeführten und beendeten Befehl werden aufgezeichnet: die Befehlszeile, ihr
+Prompt und ihre ganze Ausgabe mit Farben, der Exit-Code, die Startzeit, die Dauer und das
+Verzeichnis. Die Ausgabe ist die, die der Block am Ende des Befehls noch enthält, höchstens
+die Zeilen des [Scrollbacks](configuration.md#scrollback); Bilder werden ausgelassen.
+
+**Alles, was ein Befehl ausgibt, wird unverändert aufgezeichnet, auch Passwörter und Tokens.**
+
+Nicht aufgezeichnet werden:
+
+- leere und abgebrochene Befehlszeilen;
+- die Befehle eines entfernten Hosts in einer [SSH-Sitzung](#ssh-sitzungen) (der auf Ihrem
+  Rechner getippte Befehl `ssh` wird aufgezeichnet);
+- Befehle, die endeten, während kein Fenster auf ihrem Bereich offen war;
+- Befehle einer Shell ohne [Shell-Integration](#shell-integration).
+
+Die Datenbank ist `history/history.db` im Zustandsordner von Graphene
+(`~/.local/state/graphene/` oder `$XDG_STATE_HOME/graphene/`), nur für Sie lesbar und
+verschlüsselt. Ihr Schlüssel liegt im Schlüsselbund Ihres Systems (GNOME Keyring, KWallet,
+KeePassXC, der Schlüsselbund von macOS). Ohne Schlüsselbund lässt sich der Verlauf nicht
+einschalten: Nichts wird je im Klartext geschrieben.
+
+Der Abschnitt **Blockverlauf** der Einstellungen zeigt, ob aufgezeichnet wird oder warum
+nicht, und wie viel Platz belegt ist:
+
+- **Angehalten**: Der Schlüsselbund ist gesperrt. Die letzten 100 Befehle warten im
+  Speicher und werden geschrieben, sobald er entsperrt ist (**Entsperren**); wird das
+  Fenster geschlossen, gehen sie verloren.
+- **Nicht verfügbar**: Es gibt keinen Schlüsselbund, oder er hat den Schlüssel des
+  aufgezeichneten Verlaufs nicht mehr. **Alles löschen** entfernt ihn dann und beginnt neu.
+
+Die ältesten Blöcke werden entfernt, sobald sie älter als 90 Tage sind oder der Verlauf
+mehr als 500 MiB belegt; beide Grenzen lassen sich ändern. **Alles löschen…** entfernt nach
+einer Bestätigung alle aufgezeichneten Blöcke. Das Ausschalten beendet die Aufzeichnung und
+behält den Bestand.

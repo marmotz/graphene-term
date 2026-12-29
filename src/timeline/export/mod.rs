@@ -5,7 +5,7 @@ pub mod ansi;
 pub mod html;
 pub mod markdown;
 
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use serde::{Deserialize, Serialize};
 
@@ -18,6 +18,7 @@ use alacritty_terminal::vte::ansi::{Color, NamedColor};
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::platform::notifications::format_duration;
 use crate::renderer::graphics::placeholder::PLACEHOLDER;
+use crate::state::history::Finished;
 use crate::timeline::{Block, BlockId, Status, Timeline};
 
 /// Attributes of a cell an export keeps.
@@ -176,6 +177,34 @@ impl ExportBlock {
             .map(String::from)
             .collect();
         (!parts.is_empty()).then(|| parts.join(" · "))
+    }
+}
+
+/// The finished `block` of the pane of session `token`, as the history takes it: a copy
+/// of its styled lines, with what the shell said of the command.
+pub(crate) fn finished_block(
+    block: &Block,
+    token: String,
+    shell_time: Option<SystemTime>,
+    shell_duration: Option<Duration>,
+) -> Finished {
+    Finished {
+        token,
+        shell_time,
+        shell_duration,
+        // A command whose start was replayed without a time: it ends now.
+        date: block.started_at.unwrap_or_else(SystemTime::now),
+        duration: block.duration,
+        exit_code: match block.status {
+            Status::Success => Some(0),
+            Status::Failure(code) => Some(code),
+            _ => None,
+        },
+        command: block.command.clone(),
+        directory: block.directory.clone(),
+        host: block.host.as_deref().map(str::to_owned),
+        header: lines(&block.header),
+        output: lines(&block.output),
     }
 }
 

@@ -1,0 +1,359 @@
+use std::fs;
+use std::path::Path;
+use std::sync::atomic::AtomicUsize;
+use std::time::UNIX_EPOCH;
+
+use super::*;
+use crate::platform::keychain::KeychainError;
+use crate::platform::keychain::fake::FakeKeychain;
+use crate::state::history::store::Filter;
+
+struct TempDir(PathBuf);
+
+impl TempDir {
+    fn new() -> Self {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let dir = std::env::temp_dir().join(format!(
+            "graphene-history-writer-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        Self(dir)
+    }
+
+    fn history(&self) -> PathBuf {
+        self.0.join("history")
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn on() -> HistoryConfig {
+    HistoryConfig {
+        enabled: true,
+        ..HistoryConfig::default()
+    }
+}
+
+fn block(command: &str) -> Finished {
+    Finished {
+        token: "token".to_owned(),
+        shell_time: None,
+        shell_duration: None,
+        date: SystemTime::now(),
+        duration: None,
+        exit_code: Some(0),
+        command: command.to_owned(),
+        directory: None,
+        host: None,
+        header: Vec::new(),
+        output: Vec::new(),
+    }
+}
+
+fn writer(keychain: &FakeKeychain, dir: &Path) -> Writer {
+    Writer::new(Box::new(keychain.clone()), dir.to_owned())
+}
+
+fn configure(writer: &mut Writer, config: HistoryConfig) {
+    writer.handle(Message::Configure(config));
+}
+
+fn record(writer: &mut Writer, command: &str) {
+    writer.handle(Message::Record(Box::new(block(command))));
+}
+
+/// The commands of the database, the most recent first.
+fn commands(writer: &Writer) -> Vec<String> {
+    let store = writer.store.as_ref().unwrap();
+    let summaries = store.list(&Filter::default(), 0, 1000).unwrap();
+    summaries.into_iter().map(|block| block.command).collect()
+}
+
+#[test]
+fn nothing_is_written_while_the_history_is_off() {
+    let temp = TempDir::new();
+    let keychain = FakeKeychain::default();
+    let mut writer = writer(&keychain, &temp.history());
+
+    configure(&mut writer, HistoryConfig::default());
+    record(&mut writer, "ls");
+    writer.handle(Message::Retry);
+    writer.handle(Message::EraseAll);
+
+    assert_eq!(writer.status(), Status::default());
+    assert!(!temp.history().exists());
+    assert!(keychain.read("block-history").is_err());
+}
+
+#[test]
+fn the_history_records_once_on() {
+    let temp = TempDir::new();
+    let mut writer = writer(&FakeKeychain::default(), &temp.history());
+
+    configure(&mut writer, on());
+    record(&mut writer, "ls");
+
+    assert_eq!(commands(&writer), ["ls"]);
+    let status = writer.status();
+    assert_eq!(status.state, State::Active);
+    assert!(status.size > 0);
+}
+
+#[test]
+fn activating_prepares_the_database_without_turning_the_history_on() {
+    let temp = TempDir::new();
+    let mut writer = writer(&FakeKeychain::default(), &temp.history());
+    configure(&mut writer, HistoryConfig::default());
+
+    let event = writer.handle(Message::Activate);
+
+    assert_eq!(event, Some(Event::Activated));
+    assert_eq!(writer.status().state, State::Off);
+    configure(&mut writer, on());
+    assert_eq!(writer.status().state, State::Active);
+}
+
+#[test]
+fn a_refused_activation_keeps_its_reason() {
+    for (error, problem) in [
+        (KeychainError::Unavailable, Problem::NoKeychain),
+        (KeychainError::Locked, Problem::Locked),
+    ] {
+        let temp = TempDir::new();
+        let mut writer = writer(&FakeKeychain::failing(error), &temp.history());
+        configure(&mut writer, HistoryConfig::default());
+
+        assert_eq!(writer.handle(Message::Activate), None);
+        // A reload which leaves the history off keeps the reason.
+        configure(&mut writer, HistoryConfig::default());
+
+        assert_eq!(writer.status().state, State::Unavailable(problem));
+        assert!(!temp.history().join(store::FILE_NAME).exists());
+    }
+}
+
+#[test]
+fn a_locked_keychain_keeps_the_last_hundred_blocks_until_it_is_unlocked() {
+    let temp = TempDir::new();
+    let keychain = FakeKeychain::default();
+    // The key and the database exist from an earlier session.
+    let mut earlier = writer(&keychain, &temp.history());
+    configure(&mut earlier, on());
+    drop(earlier);
+    keychain.set_error(Some(KeychainError::Locked));
+    let mut writer = writer(&keychain, &temp.history());
+
+    configure(&mut writer, on());
+    for index in 0..PENDING_MAX + 5 {
+        record(&mut writer, &format!("command {index}"));
+    }
+
+    let status = writer.status();
+    assert_eq!(status.state, State::Paused);
+    assert_eq!(status.waiting, PENDING_MAX);
+
+    keychain.set_error(None);
+    record(&mut writer, "last");
+
+    assert_eq!(writer.status().state, State::Active);
+    assert_eq!(writer.status().waiting, 0);
+    let commands = commands(&writer);
+    assert_eq!(commands.len(), PENDING_MAX + 1);
+    assert_eq!(commands.first().map(String::as_str), Some("last"));
+    assert_eq!(commands.last().map(String::as_str), Some("command 5"));
+}
+
+#[test]
+fn retrying_after_an_unlock_writes_what_was_waiting() {
+    let temp = TempDir::new();
+    let keychain = FakeKeychain::failing(KeychainError::Locked);
+    let mut writer = writer(&keychain, &temp.history());
+    configure(&mut writer, on());
+    record(&mut writer, "waiting");
+
+    keychain.set_error(None);
+    writer.handle(Message::Retry);
+
+    assert_eq!(commands(&writer), ["waiting"]);
+}
+
+#[test]
+fn turning_the_history_off_keeps_the_database_and_stops_recording() {
+    let temp = TempDir::new();
+    let mut writer = writer(&FakeKeychain::default(), &temp.history());
+    configure(&mut writer, on());
+    record(&mut writer, "kept");
+
+    configure(&mut writer, HistoryConfig::default());
+    record(&mut writer, "dropped");
+    assert_eq!(writer.status().state, State::Off);
+    assert!(writer.status().size > 0);
+
+    configure(&mut writer, on());
+    assert_eq!(commands(&writer), ["kept"]);
+}
+
+#[test]
+fn turning_the_history_on_again_dates_its_activation() {
+    let temp = TempDir::new();
+    let mut writer = writer(&FakeKeychain::default(), &temp.history());
+    configure(&mut writer, on());
+    let store = writer.store.as_ref().unwrap();
+    store.set_activated_at(UNIX_EPOCH).unwrap();
+
+    // A change of the limits does not.
+    configure(
+        &mut writer,
+        HistoryConfig {
+            max_age_days: 30,
+            ..on()
+        },
+    );
+    let store = writer.store.as_ref().unwrap();
+    assert_eq!(store.activated_at().unwrap(), Some(UNIX_EPOCH));
+
+    configure(&mut writer, HistoryConfig::default());
+    configure(&mut writer, on());
+    let store = writer.store.as_ref().unwrap();
+    assert!(store.activated_at().unwrap() > Some(UNIX_EPOCH));
+}
+
+#[test]
+fn old_blocks_are_purged_at_startup() {
+    let temp = TempDir::new();
+    let keychain = FakeKeychain::default();
+    let mut first = writer(&keychain, &temp.history());
+    configure(&mut first, on());
+    let old = Finished {
+        date: UNIX_EPOCH + Duration::from_secs(1),
+        ..block("old")
+    };
+    // Written straight to the database: the writer only purges now and then.
+    first.handle(Message::Record(Box::new(old)));
+    assert_eq!(commands(&first), ["old"]);
+    drop(first);
+
+    let mut second = writer(&keychain, &temp.history());
+    configure(&mut second, on());
+
+    assert!(commands(&second).is_empty());
+}
+
+#[test]
+fn old_blocks_are_purged_every_hundred_insertions() {
+    let temp = TempDir::new();
+    let mut writer = writer(&FakeKeychain::default(), &temp.history());
+    configure(&mut writer, on());
+    let old = Finished {
+        date: UNIX_EPOCH + Duration::from_secs(1),
+        ..block("old")
+    };
+    writer.handle(Message::Record(Box::new(old)));
+
+    for index in 0..PURGE_EVERY - 2 {
+        record(&mut writer, &format!("command {index}"));
+    }
+    assert!(commands(&writer).contains(&"old".to_owned()));
+    record(&mut writer, "hundredth");
+
+    assert!(!commands(&writer).contains(&"old".to_owned()));
+}
+
+#[test]
+fn erasing_all_empties_the_database_even_while_off() {
+    let temp = TempDir::new();
+    let mut writer = writer(&FakeKeychain::default(), &temp.history());
+    configure(&mut writer, on());
+    record(&mut writer, "secret");
+    configure(&mut writer, HistoryConfig::default());
+
+    writer.handle(Message::EraseAll);
+    configure(&mut writer, on());
+
+    assert!(commands(&writer).is_empty());
+    let store = writer.store.as_ref().unwrap();
+    assert!(store.erased_at().unwrap().is_some());
+}
+
+#[test]
+fn erasing_all_starts_again_when_the_key_is_lost() {
+    let temp = TempDir::new();
+    let mut first = writer(&FakeKeychain::default(), &temp.history());
+    configure(&mut first, on());
+    record(&mut first, "lost");
+    drop(first);
+    // Another keychain: no key, then a key which does not open the database.
+    let empty = FakeKeychain::default();
+    let other = FakeKeychain::default();
+    let elsewhere = temp.0.join("elsewhere");
+    let _ = key::load_or_create(&other, &elsewhere).unwrap();
+    for keychain in [empty, other] {
+        let mut writer = writer(&keychain, &temp.history());
+        configure(&mut writer, on());
+        assert_eq!(
+            writer.status().state,
+            State::Unavailable(Problem::KeyMissing)
+        );
+        record(&mut writer, "not written");
+
+        writer.handle(Message::EraseAll);
+
+        assert_eq!(writer.status().state, State::Active);
+        assert!(commands(&writer).is_empty());
+        record(&mut writer, "new");
+        assert_eq!(commands(&writer), ["new"]);
+    }
+}
+
+#[test]
+fn a_database_deleted_by_another_window_is_opened_again() {
+    let temp = TempDir::new();
+    let mut writer = writer(&FakeKeychain::default(), &temp.history());
+    configure(&mut writer, on());
+    record(&mut writer, "before");
+
+    store::delete(&temp.history()).unwrap();
+    record(&mut writer, "after");
+
+    assert_eq!(commands(&writer), ["after"]);
+}
+
+#[test]
+fn the_thread_records_what_its_sink_is_given() {
+    let temp = TempDir::new();
+    let keychain = FakeKeychain::default();
+    let (events, received) = mpsc::channel();
+    let history = History::start(keychain.clone(), temp.history(), &on(), move |event| {
+        let _ = events.send(event);
+    });
+    let sink = history.sink();
+    assert!(sink.enabled());
+
+    sink.send(block("ls"));
+    history.flush(Duration::from_secs(30));
+
+    assert_eq!(history.status().state, State::Active);
+    assert_eq!(received.try_recv(), Ok(Event::Changed));
+    let mut reader = writer(&keychain, &temp.history());
+    configure(&mut reader, on());
+    assert_eq!(commands(&reader), ["ls"]);
+
+    history.configure(&HistoryConfig::default());
+    assert!(!sink.enabled());
+}
+
+#[test]
+fn a_history_without_a_thread_records_nothing() {
+    let history = History::inactive();
+
+    history.configure(&on());
+    history.flush(Duration::from_millis(1));
+
+    assert_eq!(history.status(), Status::default());
+}

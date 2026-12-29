@@ -500,6 +500,7 @@ src/
         models.rs           model used, models offered, and the list asked from the server
         connection_test.rs  save, test and delete, and where the test stands
       ssh.rs           SSH section: the [ssh.hosts] exceptions, under the mode field
+      history.rs       history section: where the block history stands, its size, "Erase all"
       naming.rs        naming row and remembered text field shared by the profiles and layouts
                        sections
       profiles.rs      profiles section: list of profiles, their fields, the ordered rules
@@ -522,13 +523,17 @@ src/
     help.rs          help.json state file: help panel width and shade, first steps window and tips seen,
                      merged with the file on each save (the quick terminal writes it too)
     history/
-      mod.rs           history of the finished blocks: `Record`, `Fingerprint`, its folder
+      mod.rs           history of the finished blocks: `Record`, `Fingerprint`, the block as
+                       the timeline hands it over (`Finished`), its folder
                        `<state_dir>/history/`
+      policy.rs        which blocks are recorded (pure)
+      writer.rs        the `history` thread: state, activation, insertion, purge, erasure;
+                       `History` drives it, a `Sink` feeds it
       key.rs           key of the database: read from the keychain, else created under a
                        file lock; `KeyError` (no keychain, locked, key missing)
       store.rs         encrypted database `history.db`: schema, insertion ignoring a known
                        fingerprint, listing and search (`Filter`), erasure keeping the
-                       fingerprint, purge by age then size
+                       fingerprint, purge by age then size, deletion
   terminal/
     mod.rs           Host (multiplexing server or this process), PTY spawn on it, live Term,
                      timeline and session token, event proxy to the UI thread

@@ -85,6 +85,11 @@ pub trait Keychain: Send {
     fn write(&self, account: &str, secret: &Secret) -> Result<(), KeychainError>;
     /// Forgets the secret of `account`.
     fn delete(&self, account: &str) -> Result<(), KeychainError>;
+    /// Whether [`Keychain::read`] of `account` would answer without asking the user
+    /// anything; `false` when that cannot be told.
+    fn readable_without_prompt(&self, _account: &str) -> bool {
+        false
+    }
 }
 
 /// The keychain of the system.
@@ -193,6 +198,17 @@ mod system {
 
         fn delete(&self, account: &str) -> Result<(), KeychainError> {
             Ok(delete(account)?)
+        }
+
+        fn readable_without_prompt(&self, account: &str) -> bool {
+            let unlocked = connect().and_then(|service| {
+                let found = service.search_items(attributes(account))?;
+                Ok(!found.unlocked.is_empty())
+            });
+            unlocked.unwrap_or_else(|error| {
+                log::debug!("cannot tell whether the keychain is locked: {error}");
+                false
+            })
         }
     }
 

@@ -186,6 +186,9 @@ pub(crate) fn spec(field: Field) -> Option<&'static OptionSpec> {
         Field::QuickTerminalAnimation => &QUICK_TERMINAL_ANIMATION,
         Field::QuickTerminalHideOnFocusLoss => &QUICK_TERMINAL_HIDE_ON_FOCUS_LOSS,
         Field::QuickTerminalAutostart => &QUICK_TERMINAL_AUTOSTART,
+        Field::HistoryEnabled => &HISTORY_ENABLED,
+        Field::HistoryMaxSizeMb => &HISTORY_MAX_SIZE_MB,
+        Field::HistoryMaxAgeDays => &HISTORY_MAX_AGE_DAYS,
         Field::SnippetsProject => &SNIPPETS_PROJECT,
         Field::HelpTips => &HELP_TIPS,
         Field::BlocksShowDuration => &BLOCKS_SHOW_DURATION,
@@ -1161,6 +1164,66 @@ const QUICK_TERMINAL_AUTOSTART: OptionSpec = OptionSpec {
             &mut config.quick_terminal.autostart,
             &previous.quick_terminal.autostart,
             Checked::Valid,
+        );
+    },
+};
+
+const HISTORY_ENABLED: OptionSpec = OptionSpec {
+    path: &["history", "enabled"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.history.enabled),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.history.enabled,
+            &previous.history.enabled,
+            Checked::Valid,
+        );
+    },
+};
+
+const HISTORY_MAX_SIZE_MB: OptionSpec = OptionSpec {
+    path: &["history", "max_size_mb"],
+    control: whole(1, u32::MAX),
+    get: |config| Scalar::Integer(i64::from(config.history.max_size_mb)),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.history.max_size_mb,
+            &previous.history.max_size_mb,
+            |amount: u32| {
+                if amount >= 1 {
+                    Checked::Valid(amount)
+                } else {
+                    Checked::Invalid(ValueError::AtLeast(1.0))
+                }
+            },
+        );
+    },
+};
+
+const HISTORY_MAX_AGE_DAYS: OptionSpec = OptionSpec {
+    path: &["history", "max_age_days"],
+    control: whole(1, u32::MAX),
+    get: |config| Scalar::Integer(i64::from(config.history.max_age_days)),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.history.max_age_days,
+            &previous.history.max_age_days,
+            |amount: u32| {
+                if amount >= 1 {
+                    Checked::Valid(amount)
+                } else {
+                    Checked::Invalid(ValueError::AtLeast(1.0))
+                }
+            },
         );
     },
 };

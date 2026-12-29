@@ -25,6 +25,7 @@ settings-group = { $group ->
     [limits] Limits
     [display] Display
     [hosts] Hosts
+    [history-state] State
    *[behavior] Behaviour
     [providers] Providers
 }

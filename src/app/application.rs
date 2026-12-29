@@ -35,6 +35,7 @@ use crate::input::keybindings::Keybindings;
 use crate::input::mouse;
 use crate::mux::control::ControlLaunch;
 use crate::perf;
+use crate::platform::keychain::SystemKeychain;
 use crate::platform::notifications::limit::Bucket;
 use crate::platform::notifications::{self, Badge};
 use crate::quick_terminal::QuickCommand;
@@ -48,6 +49,8 @@ use crate::renderer::{FontOptions, Glyphs, Gpu, Renderer, UiFont};
 use crate::search::selection::ClickTracker;
 use crate::settings::{LoadErrors, SettingsTab};
 use crate::state::help::{self as help_state, HelpState};
+use crate::state::history::history_dir;
+use crate::state::history::writer::{self as history, History};
 use crate::state::session::{SessionSaver, WindowKind, WindowSnapshot};
 use crate::state::window_state::{self, WindowState};
 use crate::terminal::appearance::Appearances;
@@ -200,6 +203,9 @@ pub(super) fn earliest(a: Option<Instant>, b: Option<Instant>) -> Option<Instant
     }
 }
 
+/// Longest wait for the history when the process ends.
+const HISTORY_FLUSH: std::time::Duration = std::time::Duration::from_millis(500);
+
 pub struct App {
     /// Size of the window of a dragged tab, which the cursor takes once shown.
     follow_pointer: Option<(u32, u32)>,
@@ -212,6 +218,8 @@ pub struct App {
     pub(super) palette: Palette,
     pub(super) session: Option<Session>,
     pub(super) update_checker: Checker,
+    /// The thread recording the finished blocks.
+    pub(super) history: History,
     /// Tells when a newer version is installed; `None` without a path to the executable.
     installed: Option<installed::Monitor>,
     pub(super) error: Option<anyhow::Error>,
@@ -940,6 +948,7 @@ impl App {
         let (config, palette, _, load_errors) = with_theme(config, errors, self.appearance);
         let old = std::mem::replace(&mut self.config, config);
         self.watch_appearance();
+        self.history.configure(&self.config.history);
         self.palette = palette;
         self.load_errors = load_errors;
         self.register_hotkey();
@@ -1046,6 +1055,20 @@ impl App {
         }
     }
 
+    /// Writes the setting turning the history on once it can be, and shows where it
+    /// stands in the settings tab.
+    fn history_event(&mut self, event: history::Event) {
+        if event == history::Event::Activated
+            && let Some(dir) = config::config_dir()
+            && let Err(error) = crate::settings::enable_history(&dir)
+        {
+            log::warn!("{}", error.text(Lang::EnUs));
+        }
+        if let Some(session) = self.session.as_ref() {
+            session.window.request_redraw();
+        }
+    }
+
     /// Shows the settings tab of the window; it does nothing more when already shown.
     pub(super) fn open_settings(&mut self, event_loop: &ActiveEventLoop) {
         let Some(session) = self.session.as_mut() else {
@@ -1122,6 +1145,7 @@ impl App {
             memory,
             preview,
             replies,
+            self.history.clone(),
         ))
     }
 
@@ -1207,6 +1231,8 @@ impl ApplicationHandler<UserEvent> for App {
     }
 
     fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        // The last commands may still be on their way to the database.
+        self.history.flush(HISTORY_FLUSH);
         // Its thread uses the display connection, which closes with the event loop.
         #[cfg(target_os = "linux")]
         if let Some(session) = self.session.as_mut() {
@@ -1256,6 +1282,7 @@ impl ApplicationHandler<UserEvent> for App {
         let now = Instant::now();
         if let Some(session) = self.session.as_ref() {
             session.sync_triggers();
+            session.sync_history(&self.history);
             if session.sync_bars() {
                 session.window.request_redraw();
             }
@@ -1326,6 +1353,7 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::Quick(command) => return self.quick_command(event_loop, command),
             UserEvent::HotkeyFailed(id, error) => return self.hotkey_failed(id, error),
             UserEvent::Installed(version) => return self.show_installed(version),
+            UserEvent::History(event) => return self.history_event(event),
             UserEvent::Terminal(..)
             | UserEvent::Tmux(..)
             | UserEvent::Assistant(..)
@@ -1415,7 +1443,8 @@ impl ApplicationHandler<UserEvent> for App {
             | UserEvent::Appearance(_)
             | UserEvent::Quick(_)
             | UserEvent::HotkeyFailed(..)
-            | UserEvent::Installed(_) => {}
+            | UserEvent::Installed(_)
+            | UserEvent::History(_) => {}
         }
         session.flush_panes();
         self.open_requested_settings(event_loop);
@@ -2014,6 +2043,16 @@ fn build_app(
         whats_new,
     } = launch;
     let update_proxy = event_loop.create_proxy();
+    let history_proxy = event_loop.create_proxy();
+    let history = history_dir().map_or_else(History::inactive, |dir| {
+        History::start(SystemKeychain, dir, &config.history, move |event| {
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "the event loop may already be closed during shutdown"
+            )]
+            let _ = history_proxy.send_event(UserEvent::History(event));
+        })
+    });
     let installed_proxy = event_loop.create_proxy();
     App {
         installed: installed::Monitor::new(Instant::now(), move |version| {
@@ -2030,6 +2069,7 @@ fn build_app(
             )]
             let _ = update_proxy.send_event(UserEvent::Update(release));
         }),
+        history,
         proxy: event_loop.create_proxy(),
         config,
         palette,

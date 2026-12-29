@@ -140,7 +140,7 @@ La barre latérale présente les sections par groupes :
 | Groupe | Sections |
 |---|---|
 | Apparence | **Thème**, **Police**, **Curseur**, **Effets**, **Fenêtre**, **Onglets** |
-| Terminal | **Historique**, **Blocs**, **Sélection**, **Liens**, **Hints**, **Notifications** |
+| Terminal | **Historique**, **Blocs**, **Historique des blocs**, **Sélection**, **Liens**, **Hints**, **Notifications** |
 | Clavier et automatisation | **Clavier**, **Snippets**, **Triggers**, **Quick terminal** |
 | Sessions | **Profils**, **Layouts**, **SSH** |
 | Application | **Langue**, **Mises à jour**, **Aide** |
@@ -288,6 +288,16 @@ Voici la liste complète. Les valeurs indiquées sont les valeurs par défaut.
 | `copy_command_button` | `true` | `true` ou `false`. Affiche un bouton qui copie la commande dans la ligne d'en-tête du bloc survolé. |
 | `copy_output_button` | `true` | `true` ou `false`. Y affiche un bouton qui copie la sortie ; absent pendant l'exécution. |
 | `menu_button` | `true` | `true` ou `false`. Y affiche un bouton qui ouvre le menu du bloc. Les six désactivés, les blocs n'ont pas de ligne d'en-tête. |
+
+### `[history]`
+
+L'[historique des blocs terminés](command-blocks.md#historique-des-blocs), désactivé par défaut.
+
+| Clé | Défaut | Signification |
+| --- | --- | --- |
+| `enabled` | `false` | Enregistre les commandes terminées et leur sortie dans une base chiffrée, dont la clé est dans le trousseau du système. |
+| `max_size_mb` | `500` | Taille en Mio au-delà de laquelle les blocs les plus anciens sont supprimés, au moins 1. |
+| `max_age_days` | `90` | Âge en jours au-delà duquel un bloc est supprimé, au moins 1. |
 
 ### `[cursor]`
 

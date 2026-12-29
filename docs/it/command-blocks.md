@@ -415,3 +415,45 @@ schermo intero (`vim`, `less`, `htop`...). Mentre è in esecuzione un tale progr
 `Ctrl+Shift+F` non fa nulla, e una barra aperta si chiude.
 
 Le scorciatoie si possono cambiare: vedi [Scorciatoie da tastiera](keybindings.md).
+
+## Cronologia dei blocchi
+
+Graphene può conservare i comandi terminati e il loro output dopo la chiusura del riquadro.
+La cronologia è **disattivata per impostazione predefinita**: nulla viene scritto su disco
+prima che tu la attivi, con **Registra la cronologia** nella sezione
+**Cronologia dei blocchi** della [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni),
+o con `enabled` in [`[history]`](configuration.md#history).
+
+Di ogni comando eseguito e terminato vengono registrati: la riga di comando, il suo prompt
+e tutto il suo output con i colori, il codice di uscita, l'ora di avvio, la durata e la
+cartella. L'output è quello che il blocco contiene ancora alla fine del comando, al massimo
+le righe dello [scrollback](configuration.md#scrollback); le immagini sono escluse.
+
+**Tutto ciò che un comando stampa viene registrato così com'è, password e token compresi.**
+
+Non vengono registrati:
+
+- le righe di comando vuote o abbandonate;
+- i comandi di un host remoto, in una [sessione SSH](#sessioni-ssh) (il comando `ssh`
+  digitato sul tuo computer sì);
+- i comandi terminati mentre nessuna finestra era aperta sul loro riquadro;
+- i comandi di una shell senza [integrazione](#integrazione-con-la-shell).
+
+Il database è `history/history.db` nella cartella di stato di Graphene
+(`~/.local/state/graphene/`, o `$XDG_STATE_HOME/graphene/`), leggibile solo da te e cifrato.
+La sua chiave è conservata nel portachiavi del sistema (GNOME Keyring, KWallet, KeePassXC,
+il Portachiavi di macOS). Senza portachiavi la cronologia non si può attivare: nulla viene
+mai scritto in chiaro.
+
+La sezione **Cronologia dei blocchi** delle impostazioni mostra se sta registrando, o perché
+no, e lo spazio occupato:
+
+- **In pausa**: il portachiavi è bloccato. Gli ultimi 100 comandi attendono in memoria e
+  vengono scritti quando viene sbloccato (**Sblocca**); chiudendo la finestra si perdono.
+- **Non disponibile**: non c'è un portachiavi, oppure non ha più la chiave della cronologia
+  registrata. **Cancella tutto** la elimina e ricomincia.
+
+I blocchi più vecchi vengono rimossi quando hanno più di 90 giorni o la cronologia supera i
+500 MiB; entrambi i limiti si possono cambiare. **Cancella tutto…** rimuove tutti i blocchi
+registrati, dopo una conferma. Disattivare la cronologia interrompe la registrazione e
+conserva ciò che contiene.

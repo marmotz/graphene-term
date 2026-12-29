@@ -140,7 +140,7 @@ Die Seitenleiste zeigt die Abschnitte in Gruppen:
 | Gruppe | Abschnitte |
 |---|---|
 | Darstellung | **Design**, **Schrift**, **Cursor**, **Effekte**, **Fenster**, **Tabs** |
-| Terminal | **Verlauf**, **Blöcke**, **Auswahl**, **Links**, **Hints**, **Benachrichtigungen** |
+| Terminal | **Verlauf**, **Blöcke**, **Blockverlauf**, **Auswahl**, **Links**, **Hints**, **Benachrichtigungen** |
 | Tastatur und Automatisierung | **Tastatur**, **Snippets**, **Trigger**, **Quick terminal** |
 | Sitzungen | **Profile**, **Layouts**, **SSH** |
 | Anwendung | **Sprache**, **Aktualisierungen**, **Hilfe** |
@@ -289,6 +289,16 @@ Das ist die vollständige Liste. Die angegebenen Werte sind die Standardwerte.
 | `copy_command_button` | `true` | `true` oder `false`. Zeigt in der Kopfzeile des Blocks unter dem Zeiger eine Schaltfläche, die den Befehl kopiert. |
 | `copy_output_button` | `true` | `true` oder `false`. Zeigt dort eine Schaltfläche, die die Ausgabe kopiert; fehlt, solange der Befehl läuft. |
 | `menu_button` | `true` | `true` oder `false`. Zeigt dort eine Schaltfläche, die das Menü des Blocks öffnet. Sind alle sechs aus, haben die Blöcke keine Kopfzeile. |
+
+### `[history]`
+
+Der [Verlauf der beendeten Blöcke](command-blocks.md#blockverlauf), standardmäßig aus.
+
+| Schlüssel | Standard | Bedeutung |
+| --- | --- | --- |
+| `enabled` | `false` | Zeichnet die beendeten Befehle und ihre Ausgabe in einer verschlüsselten Datenbank auf, deren Schlüssel im Schlüsselbund des Systems liegt. |
+| `max_size_mb` | `500` | Größe in MiB, oberhalb der die ältesten Blöcke entfernt werden, mindestens 1. |
+| `max_age_days` | `90` | Alter in Tagen, oberhalb dessen ein Block entfernt wird, mindestens 1. |
 
 ### `[cursor]`
 

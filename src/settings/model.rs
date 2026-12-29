@@ -32,6 +32,7 @@ use crate::input::keybindings::{
 };
 use crate::input::platform::Platform;
 use crate::input::{Action, ActionGroup};
+use crate::state::history::writer as history;
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
 use crate::theme::{self, ColorGroup, ColorKey, NameError};
@@ -291,12 +292,13 @@ impl InputError {
 }
 
 /// Section of the file holding the keys of each settings section.
-const SECTION_KEYS: [(&str, Section); 24] = [
+const SECTION_KEYS: [(&str, Section); 25] = [
     ("language", Section::Language),
     ("font", Section::Font),
     ("window", Section::Window),
     ("scrollback", Section::Scrollback),
     ("blocks", Section::Blocks),
+    ("history", Section::History),
     ("cursor", Section::Cursor),
     ("effects", Section::Effects),
     ("selection", Section::Selection),
@@ -324,6 +326,7 @@ pub type FieldGroup = (Option<SettingsGroup>, &'static [Field]);
 /// The boxes of `section`, in display order: one after the other, their fields are
 /// [`section_fields`]. The quick terminal switch is alone in the first one of its
 /// section, which the view draws without a box.
+#[expect(clippy::too_many_lines, reason = "one table of the sections")]
 pub fn section_groups(section: Section) -> &'static [FieldGroup] {
     match section {
         Section::Layouts => &[(None, &[Field::DefaultLayout])],
@@ -400,6 +403,13 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
         Section::Scrollback => const { &[(None, section_fields(Section::Scrollback))] },
         Section::Effects => const { &[(None, section_fields(Section::Effects))] },
         Section::Blocks => const { &[(None, section_fields(Section::Blocks))] },
+        Section::History => &[
+            (None, &[Field::HistoryEnabled]),
+            (
+                Some(SettingsGroup::Limits),
+                &[Field::HistoryMaxSizeMb, Field::HistoryMaxAgeDays],
+            ),
+        ],
         Section::Selection => &[
             (None, &[Field::WordSeparators]),
             (
@@ -427,6 +437,7 @@ fn own_boxes(section: Section) -> &'static [SettingsGroup] {
         Section::Links => &[SettingsGroup::OpenRules],
         Section::Hints => &[SettingsGroup::HintPatterns],
         Section::Ssh => &[SettingsGroup::Hosts],
+        Section::History => &[SettingsGroup::HistoryState],
         Section::Assistant => &[SettingsGroup::Providers],
         Section::Profiles => &[SettingsGroup::ProfileList, SettingsGroup::Rules],
         Section::Layouts => &[SettingsGroup::LayoutList],
@@ -460,6 +471,11 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::RemoteControl,
         ],
         Section::Scrollback => &[Field::ScrollbackLines],
+        Section::History => &[
+            Field::HistoryEnabled,
+            Field::HistoryMaxSizeMb,
+            Field::HistoryMaxAgeDays,
+        ],
         Section::Blocks => &[
             Field::BlocksShowDuration,
             Field::BlocksShowExitCode,
@@ -657,6 +673,8 @@ fn same(current: &Value, new: &Value) -> bool {
 #[derive(Debug, Clone)]
 pub struct SettingsModel {
     config: Config,
+    /// Where the block history stands, as its thread last told.
+    history: history::Status,
     errors: LoadErrors,
     /// Error of the last write, cleared by the next write or reload.
     write_error: Option<ConfigError>,
@@ -708,6 +726,7 @@ impl SettingsModel {
     ) -> Self {
         let edited_theme = config.theme.active(appearance).to_owned();
         let mut model = Self {
+            history: history::Status::default(),
             config: config.clone(),
             errors: errors.clone(),
             write_error: None,
@@ -1122,6 +1141,19 @@ impl SettingsModel {
     }
 
     /// Records whether the quick terminal can run ([`crate::quick_terminal::supported`]).
+    pub fn set_history(&mut self, status: history::Status) {
+        self.history = status;
+    }
+
+    pub fn history(&self) -> &history::Status {
+        &self.history
+    }
+
+    /// Whether the configuration turns the history on.
+    pub fn history_enabled(&self) -> bool {
+        self.config.history.enabled
+    }
+
     pub fn set_quick_supported(&mut self, supported: bool) {
         self.quick_unsupported = !supported;
     }

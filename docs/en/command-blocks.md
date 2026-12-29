@@ -403,3 +403,44 @@ program (`vim`, `less`, `htop`...). While such a program runs, `Ctrl+Shift+F` do
 nothing, and an open bar closes.
 
 Shortcuts can be changed: see [Keyboard shortcuts](keybindings.md).
+
+## Block history
+
+Graphene can keep the finished commands and their output after their pane is closed. The
+history is **off by default**: nothing is written to disk before you turn it on, with
+**Record the history** in the **Block history** section of the
+[settings tab](configuration.md#settings-tab), or `enabled` in
+[`[history]`](configuration.md#history).
+
+It records, for each command which ran and finished: the command line, its prompt and its
+whole output with its colors, its exit status, when it started, how long it ran and its
+directory. The output is what the block still holds when the command ends, at most the
+[scrollback](configuration.md#scrollback) lines; images are left out.
+
+**Everything a command prints is recorded as it is, passwords and tokens included.**
+
+Not recorded:
+
+- empty and abandoned command lines;
+- the commands of a remote host, in an [SSH session](#ssh-sessions) (the `ssh` command
+  typed on your machine is);
+- commands finished while no window was open on their pane;
+- commands of a shell without [shell integration](#shell-integration).
+
+The database is `history/history.db` in the state folder of Graphene
+(`~/.local/state/graphene/`, or `$XDG_STATE_HOME/graphene/`), readable by you alone and
+encrypted. Its key is kept in the keychain of your system (GNOME Keyring, KWallet,
+KeePassXC, the macOS Keychain). Without a keychain, the history cannot be turned on:
+nothing is ever written in clear.
+
+The **Block history** section of the settings shows whether it records, or why not, and the size
+it takes:
+
+- **Paused**: the keychain is locked. The last 100 commands wait in memory and are written
+  once it is unlocked (**Unlock**); closing the window loses them.
+- **Unavailable**: no keychain, or the keychain no longer has the key of the recorded
+  history. **Erase all** then deletes it and starts again.
+
+The oldest blocks are removed once they are older than 90 days or the history takes more
+than 500 MiB; both limits can be changed. **Erase all…** removes every recorded block, after
+a confirmation. Turning the history off stops recording and keeps what is there.

@@ -1,5 +1,6 @@
 use super::testing::*;
 use super::*;
+use crate::state::history::writer::Captured;
 use crate::terminal::progress::ProgressState;
 use alacritty_terminal::vte::ansi::NamedColor;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -1017,4 +1018,113 @@ fn the_stopwatch_of_a_replayed_command_without_start_time_shows_nothing() {
     session.feed(&start("sleep"));
     session.timeline.set_replaying(false);
     assert_eq!(stopwatch_of(&session, 3), None);
+}
+
+/// A session whose finished blocks are sent to a history.
+fn recorded_session() -> (Session, Captured) {
+    let mut session = Session::new(100);
+    let (sink, captured) = Captured::sink(true);
+    session.timeline.set_token(TOKEN);
+    session.timeline.set_history(sink);
+    (session, captured)
+}
+
+#[test]
+fn a_finished_command_is_handed_to_the_history() {
+    let (mut session, history) = recorded_session();
+    session.feed(&signal("cwd;L3RtcA=="));
+    session.feed(&signal("time;1700000000"));
+    session.feed(&format!("$ false\r\n{}", start("false")));
+    session.feed("nope\r\n");
+    session.feed(&signal("duration;12"));
+    session.feed(&end(1));
+
+    let blocks = history.blocks();
+
+    assert_eq!(blocks.len(), 1);
+    let block = &blocks[0];
+    assert_eq!(block.token, TOKEN);
+    assert_eq!(block.command, "false");
+    assert_eq!(block.exit_code, Some(1));
+    let shell_time = UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+    assert_eq!(block.shell_time, Some(shell_time));
+    assert_eq!(block.date, shell_time);
+    assert_eq!(block.shell_duration, Some(Duration::from_millis(12)));
+    assert_eq!(block.host, None);
+    let record = block.clone().into_record();
+    assert_eq!(record.header, "$ false");
+    assert_eq!(record.text, "nope");
+}
+
+#[test]
+fn a_command_without_shell_clock_gives_no_shell_time_nor_duration() {
+    let (mut session, history) = recorded_session();
+    session.command("ls", &["file"], 0);
+
+    let blocks = history.blocks();
+
+    assert_eq!(blocks[0].shell_time, None);
+    assert_eq!(blocks[0].shell_duration, None);
+    // Graphene's own measure.
+    assert!(blocks[0].duration.is_some());
+}
+
+#[test]
+fn a_replayed_end_is_not_handed_to_the_history() {
+    let (mut session, history) = recorded_session();
+    session.timeline.set_replaying(true);
+    session.command("ls", &["file"], 0);
+    session.feed(&format!("$ sleep 9\r\n{}", start("sleep 9")));
+    session.timeline.set_replaying(false);
+    // Started while no window watched, ended live.
+    session.feed(&end(0));
+
+    let commands: Vec<String> = history.blocks().into_iter().map(|b| b.command).collect();
+
+    assert_eq!(commands, ["sleep 9"]);
+}
+
+#[test]
+fn empty_and_cancelled_lines_are_not_handed_to_the_history() {
+    let (mut session, history) = recorded_session();
+    session.feed(&prompt());
+    session.feed("$ \r\n");
+    session.feed(&prompt());
+    session.feed("$ gone");
+    session.feed(&signal("cancel"));
+
+    assert_eq!(session.timeline.blocks().len(), 2);
+    assert!(history.blocks().is_empty());
+}
+
+#[test]
+fn of_an_ssh_session_only_the_local_command_is_handed_to_the_history() {
+    let (mut session, history) = recorded_session();
+    session.feed(&format!("$ ssh me@box\r\n{}", start("ssh me@box")));
+    session.feed(&enter(1, "me@box"));
+    session.command("uptime", &[], 0);
+
+    let commands: Vec<String> = history.blocks().into_iter().map(|b| b.command).collect();
+
+    assert_eq!(commands, ["ssh me@box"]);
+}
+
+#[test]
+fn nothing_is_handed_to_a_history_which_is_off() {
+    let mut session = Session::new(100);
+    let (sink, history) = Captured::sink(false);
+    session.timeline.set_history(sink);
+    session.command("ls", &[], 0);
+
+    assert!(history.blocks().is_empty());
+}
+
+#[test]
+fn a_block_too_long_to_stay_is_still_recorded() {
+    let (mut session, history) = recorded_session();
+    session.timeline.set_scrollback(1);
+    session.command("seq", &["1", "2", "3"], 0);
+
+    assert!(session.timeline.blocks().is_empty());
+    assert_eq!(history.blocks().len(), 1);
 }

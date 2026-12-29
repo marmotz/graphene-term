@@ -5,6 +5,7 @@ use alacritty_terminal::vte::ansi::CursorShape as TermCursorShape;
 use cosmic_text::FeatureTag;
 
 use super::*;
+use crate::config::HistoryConfig;
 use crate::i18n::{Lang, UiText, ValueError};
 use crate::theme::appearance::Appearance;
 
@@ -634,6 +635,11 @@ when = 'user == "root"'
                 copy_command_button: false,
                 copy_output_button: false,
                 menu_button: false,
+            },
+            history: HistoryConfig {
+                enabled: false,
+                max_size_mb: 500,
+                max_age_days: 90,
             },
             snippets: SnippetsConfig {
                 project: false,

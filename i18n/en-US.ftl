@@ -226,6 +226,7 @@ settings-section = { $section ->
     [window] Window
     [scrollback] Scrollback
     [blocks] Blocks
+    [history] Block history
     [cursor] Cursor
     [effects] Effects
     [selection] Selection
@@ -270,6 +271,9 @@ settings-field = { $field ->
     [on-close] When a window closes
     [remote-control] Allow remote control
     [scrollback-lines] Lines kept
+    [history-enabled] Record the history
+    [history-max-size-mb] Maximum size (MiB)
+    [history-max-age-days] Maximum age (days)
     [blocks-show-duration] Duration
     [blocks-show-exit-code] Exit code
     [blocks-show-start-time] Start time
@@ -336,6 +340,7 @@ settings-group = { $group ->
     [limits] Limits
     [display] Display
     [hosts] Hosts
+    [history-state] State
     [open-rules] Open rules
     [hint-patterns] Custom patterns
    *[behavior] Behavior
@@ -360,6 +365,9 @@ settings-field-hint = { $field ->
     [on-close] What closing a window does to the programs still running. Default: ask.
     [remote-control] The graphene ctl command can list the windows, tabs and panes. Default: on.
     [scrollback-lines] History lines kept by each pane. Default: { $default }.
+    [history-enabled] Commands and their output, encrypted on this computer, secrets included. Default: off.
+    [history-max-size-mb] The oldest blocks are removed beyond it. Default: { $default }.
+    [history-max-age-days] Older blocks are removed. Default: { $default }.
     [blocks-show-duration] Run time in the block header, from 1 s. Default: on.
     [blocks-show-exit-code] Exit code of a failed command in the header. Default: on.
     [blocks-show-start-time] Start of the command, with the date before today. Default: on.
@@ -1116,6 +1124,24 @@ ssh-host-add = Add
 ssh-host-remove = Remove this exception
 ssh-hosts-empty = No exception: every host follows the mode above.
 ssh-hosts-hint = Exceptions to the mode above. user@host wins over host.
+history-state-off = Off: nothing is recorded.
+history-state-starting = Opening the history…
+history-state-active = On: finished local commands are recorded.
+history-state-paused = Paused: the keychain is locked. { $count ->
+    [one] { $count } block waits
+   *[other] { $count } blocks wait
+} in memory.
+history-no-keychain = Unavailable: no system keychain (GNOME Keyring, KWallet, KeePassXC…). Nothing is written without one.
+history-locked = Not turned on: the keychain stayed locked.
+history-key-missing = Unavailable: the keychain has no key for the recorded history. Erase all to start again.
+history-failed = Unavailable: { $detail }
+history-size = Size used: { $size } MiB
+history-unlock = Unlock
+history-retry = Try again
+history-erase-ask = Erase all…
+history-erase-all = Erase all
+history-erase-confirm = Erase every recorded block? This cannot be undone.
+history-erase-cancel = Cancel
 open-rules-hint = Command opening a file by its extension, the first match wins. {"{file}"}, {"{line}"} and {"{column}"} are replaced.
 open-rules-empty = No rule: Graphene chooses the application.
 open-rule-extensions = Extensions

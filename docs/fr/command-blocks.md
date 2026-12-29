@@ -415,3 +415,47 @@ plein écran (`vim`, `less`, `htop`...). Pendant qu'un tel programme tourne,
 `Ctrl+Shift+F` ne fait rien, et une barre ouverte se ferme.
 
 Les raccourcis sont modifiables : voir [Raccourcis clavier](keybindings.md).
+
+## Historique des blocs
+
+Graphene peut conserver les commandes terminées et leur sortie après la fermeture de leur
+panneau. L'historique est **désactivé par défaut** : rien n'est écrit sur le disque avant
+que vous ne l'activiez, avec **Enregistrer l'historique** dans la section
+**Historique des blocs** de l'[onglet des réglages](configuration.md#onglet-des-paramètres), ou
+`enabled` dans [`[history]`](configuration.md#history).
+
+Il enregistre, pour chaque commande exécutée et terminée : la ligne de commande, son
+prompt et toute sa sortie avec ses couleurs, son code de retour, son heure de lancement,
+sa durée et son dossier. La sortie est celle que le bloc contient encore à la fin de la
+commande, au plus le nombre de lignes de l'[historique du terminal](configuration.md#scrollback) ;
+les images sont laissées de côté.
+
+**Tout ce qu'une commande affiche est enregistré tel quel, mots de passe et jetons compris.**
+
+Ne sont pas enregistrés :
+
+- les lignes de commande vides ou abandonnées ;
+- les commandes d'un hôte distant, dans une [session SSH](#sessions-ssh) (la commande `ssh`
+  tapée sur votre machine l'est) ;
+- les commandes terminées alors qu'aucune fenêtre n'était ouverte sur leur panneau ;
+- les commandes d'un shell sans [intégration](#intégration-shell).
+
+La base est `history/history.db` dans le dossier d'état de Graphene
+(`~/.local/state/graphene/`, ou `$XDG_STATE_HOME/graphene/`), lisible par vous seul et
+chiffrée. Sa clé est gardée dans le trousseau de votre système (GNOME Keyring, KWallet,
+KeePassXC, le Trousseau de macOS). Sans trousseau, l'historique ne peut pas être activé :
+rien n'est jamais écrit en clair.
+
+La section **Historique des blocs** des réglages indique s'il enregistre, sinon pourquoi,
+et la taille qu'il occupe :
+
+- **En pause** : le trousseau est verrouillé. Les 100 dernières commandes attendent en
+  mémoire et sont écrites une fois qu'il est déverrouillé (**Déverrouiller**) ; fermer la
+  fenêtre les perd.
+- **Indisponible** : pas de trousseau, ou le trousseau n'a plus la clé de l'historique
+  enregistré. **Tout effacer** le supprime alors et repart de zéro.
+
+Les blocs les plus anciens sont supprimés dès qu'ils ont plus de 90 jours ou que
+l'historique dépasse 500 Mio ; les deux limites sont réglables. **Tout effacer…** supprime
+tous les blocs enregistrés, après confirmation. Désactiver l'historique arrête
+l'enregistrement et conserve ce qu'il contient.

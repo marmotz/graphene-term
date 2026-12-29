@@ -33,6 +33,10 @@ panneaux.
   fichier, dont le port est pris ou le disque plein, une phrase dit ce qui s'est passé,
   sans IA, avec une commande pour comprendre qu'un bouton insère à l'invite ou exécute :
   [commandes en échec](docs/fr/command-blocks.md#commandes-en-échec).
+- **Historique des blocs** (désactivé par défaut) : les commandes terminées et leur sortie
+  sont gardées dans une base chiffrée, dont la clé est dans le trousseau du système, avec
+  des limites d'âge et de taille :
+  [historique des blocs](docs/fr/command-blocks.md#historique-des-blocs).
 - **Signets sur des blocs** : marquez un bloc par son icône ou `Ctrl+Shift+M`, allez d'un
   bloc marqué à l'autre, nommez-les, listez-les (`Ctrl+Alt+B`) et gardez-les quand
   l'historique est plein :

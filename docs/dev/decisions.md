@@ -34,6 +34,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Bookmarked blocks have a scrollback cap of their own](#bookmarked-blocks-have-a-scrollback-cap-of-their-own)
   - [Scroll positions owned by Graphene](#scroll-positions-owned-by-graphene)
   - [Block history: SQLCipher through `rusqlite`](#block-history-sqlcipher-through-rusqlite)
+  - [Block history: written by a thread of the window, from the timeline](#block-history-written-by-a-thread-of-the-window-from-the-timeline)
 - [Rendering](#rendering)
   - [Own glyph pipeline on `cosmic-text` (glyphon dropped)](#own-glyph-pipeline-on-cosmic-text-glyphon-dropped)
   - [Exact cell width, glyphs anchored per cell](#exact-cell-width-glyphs-anchored-per-cell)
@@ -556,6 +557,21 @@ Removed content must not stay in the file: `secure_delete` blanks the freed page
 index is rewritten (`optimize`) after an erasure or a purge, `incremental_vacuum` gives
 the pages back and the WAL is truncated. Since the rewrite costs as much as the index is
 big, a purge for the size goes a tenth below the limit.
+
+### Block history: written by a thread of the window, from the timeline
+
+`Timeline` hands each finished block to the `history` thread with its styled lines, so that
+what is filtered or changed works on the text before it becomes SGR sequences and plain
+text. Rejected: going through `PaneNotice::CommandFinished`, dropped during a replay and
+without the output.
+
+A block is identified by the SHA-256 of the session token of its pane and of what its shell
+said (time, command, status, duration): replaying the journal of a pane gives the same one.
+Rejected: its position in the journal (moved by `Patch`) and its output (depends on the
+width).
+
+The setting is only written once the key and the database are ready, so that a system
+without keychain leaves it off.
 
 ## Rendering
 

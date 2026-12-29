@@ -55,6 +55,14 @@
 ## A button opening the menu of the block, in the same place; all six off: no header line (true or false).
 # menu_button = true
 
+# [history]
+## Record the finished commands and their output in an encrypted history, its key kept in the system keychain (true or false). Nothing is written while off.
+# enabled = false
+## Size of the history above which the oldest blocks are removed, in MiB.
+# max_size_mb = 500
+## Age above which a block is removed from the history, in days.
+# max_age_days = 90
+
 # [cursor]
 ## Cursor shape: "block", "beam" or "underline".
 # shape = "block"

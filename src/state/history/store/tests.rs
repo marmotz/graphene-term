@@ -87,6 +87,11 @@ fn on_disk(dir: &Path, needle: &str) -> bool {
     })
 }
 
+/// Bytes `store` takes on disk.
+fn size(store: &Store) -> Result<u64, StoreError> {
+    size_on_disk(store.path.parent().unwrap())
+}
+
 #[test]
 fn a_block_is_read_back_whole() {
     let temp = TempDir::new();
@@ -387,7 +392,7 @@ fn erasing_everything_dates_the_erasure() {
 
     assert!(commands(&store, &Filter::default()).is_empty());
     assert!(store.erased_at().unwrap().unwrap() > before);
-    assert!(store.size().unwrap() < 100_000);
+    assert!(size(&store).unwrap() < 100_000);
     // No fingerprint is left: the date of the erasure filters the replays.
     assert!(store.insert(&record(1, "one", "")).unwrap());
 }
@@ -422,18 +427,18 @@ fn a_purge_removes_the_oldest_blocks_until_the_database_fits() {
             .insert(&record(seconds, &format!("cmd{seconds}"), &text))
             .unwrap();
     }
-    let full = store.size().unwrap();
+    let full = size(&store).unwrap();
     assert!(full > 2 * LIMIT, "{full}");
 
     let removed = store.purge(Duration::MAX, LIMIT, at(1000)).unwrap();
 
-    assert!(store.size().unwrap() <= LIMIT, "{}", store.size().unwrap());
+    assert!(size(&store).unwrap() <= LIMIT, "{}", size(&store).unwrap());
     let left = commands(&store, &Filter::default());
     assert_eq!(left.len() + removed, 200);
     assert_eq!(left[0], "cmd200");
     assert_eq!(left[left.len() - 1], format!("cmd{}", removed + 1));
     // Not much more than needed.
-    let size = store.size().unwrap();
+    let size = size(&store).unwrap();
     assert!(size > LIMIT / 2, "{} blocks left, {size} bytes", left.len());
     // Nothing more to remove.
     assert_eq!(store.purge(Duration::MAX, LIMIT, at(1000)).unwrap(), 0);

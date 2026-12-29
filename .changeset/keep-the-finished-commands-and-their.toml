@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#block-history"
+
+en = """
+Keep the finished commands and their output in an encrypted history on this computer, with limits of age and size. Off by default: turn it on in the Block history section of the settings.
+"""

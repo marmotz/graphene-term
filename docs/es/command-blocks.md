@@ -414,3 +414,45 @@ programa a pantalla completa (`vim`, `less`, `htop`...). Mientras se ejecuta uno
 programas, `Ctrl+Shift+F` no hace nada, y una barra abierta se cierra.
 
 Los atajos se pueden cambiar: consulte [Atajos de teclado](keybindings.md).
+
+## Historial de bloques
+
+Graphene puede conservar los comandos terminados y su salida después de cerrar su panel. El
+historial está **desactivado de forma predeterminada**: no se escribe nada en el disco antes
+de que lo active, con **Guardar el historial** en la sección **Historial de bloques** de la
+[pestaña de ajustes](configuration.md#pestaña-de-ajustes), o con `enabled` en
+[`[history]`](configuration.md#history).
+
+De cada comando ejecutado y terminado se guardan: la línea de comandos, su prompt y toda su
+salida con sus colores, su código de salida, cuándo empezó, cuánto duró y su directorio. La
+salida es la que el bloque aún contiene cuando el comando termina, como mucho las líneas del
+[scrollback](configuration.md#scrollback); las imágenes se omiten.
+
+**Todo lo que un comando muestra se guarda tal cual, incluidas contraseñas y tokens.**
+
+No se guardan:
+
+- las líneas de comandos vacías o abandonadas;
+- los comandos de un host remoto, en una [sesión SSH](#sesiones-ssh) (el comando `ssh`
+  escrito en su equipo sí);
+- los comandos terminados cuando ninguna ventana estaba abierta en su panel;
+- los comandos de un shell sin [integración](#integración-con-el-shell).
+
+La base de datos es `history/history.db` en la carpeta de estado de Graphene
+(`~/.local/state/graphene/`, o `$XDG_STATE_HOME/graphene/`), legible solo por usted y
+cifrada. Su clave se guarda en el llavero del sistema (GNOME Keyring, KWallet, KeePassXC,
+el Llavero de macOS). Sin llavero, el historial no se puede activar: nunca se escribe nada
+en claro.
+
+La sección **Historial de bloques** de los ajustes indica si se está guardando, o por qué
+no, y el tamaño que ocupa:
+
+- **En pausa**: el llavero está bloqueado. Los últimos 100 comandos esperan en memoria y se
+  escriben cuando se desbloquea (**Desbloquear**); al cerrar la ventana se pierden.
+- **No disponible**: no hay llavero, o el llavero ya no tiene la clave del historial
+  guardado. **Borrar todo** lo elimina entonces y empieza de nuevo.
+
+Los bloques más antiguos se eliminan cuando superan los 90 días o el historial ocupa más de
+500 MiB; ambos límites se pueden cambiar. **Borrar todo…** elimina todos los bloques
+guardados, tras una confirmación. Desactivar el historial detiene el guardado y conserva lo
+que hay.

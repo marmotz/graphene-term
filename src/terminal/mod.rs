@@ -81,6 +81,8 @@ pub enum UserEvent {
         u64,
         crate::assistant::provider::Locality,
     ),
+    /// What the thread of the block history tells.
+    History(crate::state::history::writer::Event),
     /// The global hotkey of the quick terminal failed after its registration, see
     /// [`crate::platform::hotkey::Hotkey::failed`].
     HotkeyFailed(u64, crate::platform::hotkey::HotkeyError),
@@ -634,7 +636,7 @@ impl Terminal {
         let integrated = shell && launch.is_some();
 
         let dims = TermSize::new(size.num_cols as usize, size.num_lines as usize);
-        let timeline = Arc::new(Mutex::new(Timeline::new(config.scrolling_history)));
+        let timeline = session_timeline(config.scrolling_history, &token);
         let wakeup = proxy.wakeup.clone();
         let term = Arc::new(FairMutex::new(Term::new(config, &dims, proxy.clone())));
         let images = Arc::new(Mutex::new(ImageStore::new()));
@@ -740,7 +742,7 @@ impl Terminal {
         saved: &crate::mux::layout::PaneLayout,
     ) -> Self {
         let dims = TermSize::new(size.num_cols as usize, size.num_lines as usize);
-        let timeline = Arc::new(Mutex::new(Timeline::new(config.scrolling_history)));
+        let timeline = session_timeline(config.scrolling_history, &saved.token);
         let wakeup = proxy.wakeup.clone();
         let term = Arc::new(FairMutex::new(Term::new(config, &dims, proxy.clone())));
         let images = Arc::new(Mutex::new(ImageStore::new()));
@@ -800,7 +802,8 @@ impl Terminal {
     ) -> Self {
         let history = config.scrolling_history;
         let dims = TermSize::new(size.num_cols as usize, size.num_lines as usize);
-        let timeline = Arc::new(Mutex::new(Timeline::new(history)));
+        let token = session_token();
+        let timeline = session_timeline(history, &token);
         let wakeup = proxy.wakeup.clone();
         let term = Arc::new(FairMutex::new(Term::new(config, &dims, proxy.clone())));
         let images = Arc::new(Mutex::new(ImageStore::new()));
@@ -809,7 +812,7 @@ impl Terminal {
             term.clone(),
             timeline.clone(),
             images.clone(),
-            session_token(),
+            token,
             size,
             proxy,
             move || events.send_tmux(TmuxEvent::Nested),
@@ -1286,6 +1289,13 @@ fn connect_tmux(
             connection.input(pane, bytes);
         }
     });
+}
+
+/// The timeline of the pane of session `token`.
+fn session_timeline(scrollback: usize, token: &str) -> Arc<Mutex<Timeline>> {
+    let mut timeline = Timeline::new(scrollback);
+    timeline.set_token(token);
+    Arc::new(Mutex::new(timeline))
 }
 
 /// A new session token: 32 random hex characters, so a signal printed by a program (a
