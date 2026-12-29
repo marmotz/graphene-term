@@ -336,7 +336,8 @@ Chaque paramètre est décrit dans le [guide de configuration](docs/fr/configura
 
 ## Compiler depuis les sources
 
-Il faut Rust (stable, via [rustup](https://rustup.rs)), Git et un compilateur C.
+Il faut Rust (stable, via [rustup](https://rustup.rs)), Git et un compilateur C, ainsi
+que Perl et `make` sur Linux.
 
 ```bash
 git clone https://github.com/marmotz/graphene-term.git

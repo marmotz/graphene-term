@@ -20,6 +20,8 @@ Open an [issue](https://github.com/marmotz/graphene-term/issues) with:
   the stable toolchain in `rust-toolchain.toml`, so rustup picks it automatically.
 - **Git** and a **C compiler**: `build-essential` on Debian and Ubuntu, `gcc` on
   Fedora, the Xcode Command Line Tools on macOS (`xcode-select --install`).
+- **Perl** and **make**, on Linux: they build the OpenSSL compiled into the binary
+  (`perl` on Debian and Ubuntu, `perl-core` and `make` on Fedora).
 - **Python 3** to run the scripts' tests and the terminal benchmark (optional).
 
 ## Build and run

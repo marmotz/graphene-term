@@ -170,6 +170,27 @@ fn stable_build_uses_the_plain_version() {
     assert!(log.contains("release = \"1\""), "{log}");
 }
 
+#[test]
+fn the_tarball_ships_the_license_of_the_encrypted_database() {
+    let sandbox = Sandbox::new();
+    assert_success(&sandbox.package("graphene 0.2.0"));
+
+    let listing = Command::new("tar")
+        .arg("-tzf")
+        .arg(
+            sandbox
+                .dist()
+                .join("graphene-v0.2.0-x86_64-linux-gnu.tar.gz"),
+        )
+        .output()
+        .unwrap();
+    let listing = String::from_utf8(listing.stdout).unwrap();
+    assert!(
+        listing.contains("graphene-v0.2.0-x86_64-linux-gnu/LICENSE-SQLCIPHER"),
+        "{listing}"
+    );
+}
+
 const AARCH64_FILES: [&str; 5] = [
     "SHA256SUMS",
     "graphene-term-0.2.0-1.aarch64.rpm",

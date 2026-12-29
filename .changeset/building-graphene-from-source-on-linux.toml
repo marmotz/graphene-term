@@ -1,0 +1,22 @@
+type = "change"
+guide = "installation.md#build-from-source"
+
+en = """
+Building Graphene from source on Linux now also needs Perl and `make`.
+"""
+
+fr = """
+Compiler Graphene depuis les sources sous Linux demande désormais aussi Perl et `make`.
+"""
+
+es = """
+Compilar Graphene desde el código fuente en Linux requiere ahora también Perl y `make`.
+"""
+
+de = """
+Um Graphene unter Linux aus dem Quellcode zu bauen, werden jetzt auch Perl und `make` benötigt.
+"""
+
+it = """
+Per compilare Graphene dai sorgenti su Linux servono ora anche Perl e `make`.
+"""

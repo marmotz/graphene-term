@@ -41,7 +41,7 @@ trap 'rm -rf "$work"' EXIT
 dirname="graphene-${tag}-${target}"
 mkdir -p "$dist/$dirname"
 install -m755 "$binary" "$dist/$dirname/graphene"
-install -m644 README.md LICENSE-MIT LICENSE-APACHE assets/fonts/LICENSE-PHOSPHOR assets/fonts/LICENSE-JETBRAINS "$dist/$dirname/"
+install -m644 README.md LICENSE-MIT LICENSE-APACHE assets/fonts/LICENSE-PHOSPHOR assets/fonts/LICENSE-JETBRAINS packaging/LICENSE-SQLCIPHER "$dist/$dirname/"
 COPYFILE_DISABLE=1 tar -C "$dist" -czf "$dist/${dirname}.tar.gz" "$dirname"
 rm -rf "$dist/$dirname"
 
@@ -50,6 +50,7 @@ stage="$work/stage"
 app="$stage/Graphene.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 install -m755 "$binary" "$app/Contents/MacOS/graphene"
+install -m644 packaging/LICENSE-SQLCIPHER "$app/Contents/Resources/LICENSE-SQLCIPHER"
 
 iconset="$work/graphene.iconset"
 mkdir -p "$iconset"

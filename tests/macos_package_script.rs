@@ -135,6 +135,7 @@ fn builds_an_archive_and_dmg_for_each_supported_architecture() {
         let listing = String::from_utf8(listing.stdout).unwrap();
         assert!(listing.contains(&format!("{dirname}/graphene")));
         assert!(listing.contains(&format!("{dirname}/LICENSE-MIT")));
+        assert!(listing.contains(&format!("{dirname}/LICENSE-SQLCIPHER")));
 
         let codesign = fs::read_to_string(sandbox.codesign_log()).unwrap();
         let calls: Vec<&str> = codesign.lines().collect();

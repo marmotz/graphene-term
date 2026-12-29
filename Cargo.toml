@@ -75,6 +75,9 @@ objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std"
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSBundle", "NSDate", "NSError", "NSGeometry", "NSString", "NSTimer"] }
 objc2-user-notifications = { version = "0.3.2", default-features = false, features = ["std", "block2", "UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationTrigger", "UNUserNotificationCenter"] }
 security-framework = "3.7.0"
+# The block history: SQLite encrypted by SQLCipher, built with the binary. CommonCrypto
+# does the encryption.
+rusqlite = { version = "0.44.0", default-features = false, features = ["bundled-sqlcipher"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 futures-channel = "0.3.34"
@@ -85,6 +88,9 @@ wl-clipboard-rs = "0.9.5"
 wayland-backend = { version = "0.3.17", features = ["client_system"] }
 wayland-client = "0.31.15"
 x11rb = { version = "0.13.2", features = ["render"] }
+# The block history: SQLite encrypted by SQLCipher, built with the binary, as is the
+# OpenSSL that encrypts it (`perl` and `make` at build time).
+rusqlite = { version = "0.44.0", default-features = false, features = ["bundled-sqlcipher-vendored-openssl"] }
 
 [dev-dependencies]
 criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support", "rayon"] }
@@ -110,6 +116,7 @@ assets = [
     ["LICENSE-MIT", "usr/share/doc/graphene-term/", "644"],
     ["LICENSE-APACHE", "usr/share/doc/graphene-term/", "644"],
     ["assets/fonts/LICENSE-PHOSPHOR", "usr/share/doc/graphene-term/", "644"],
+    ["packaging/LICENSE-SQLCIPHER", "usr/share/doc/graphene-term/", "644"],
 ]
 
 [package.metadata.generate-rpm]
@@ -122,6 +129,7 @@ assets = [
     { source = "LICENSE-MIT", dest = "/usr/share/licenses/graphene-term/LICENSE-MIT", mode = "644" },
     { source = "LICENSE-APACHE", dest = "/usr/share/licenses/graphene-term/LICENSE-APACHE", mode = "644" },
     { source = "assets/fonts/LICENSE-PHOSPHOR", dest = "/usr/share/licenses/graphene-term/LICENSE-PHOSPHOR", mode = "644" },
+    { source = "packaging/LICENSE-SQLCIPHER", dest = "/usr/share/licenses/graphene-term/LICENSE-SQLCIPHER", mode = "644" },
 ]
 
 [lints.rust]

@@ -26,4 +26,8 @@ package() {
   install -Dm644 LICENSE-MIT "$pkgdir/usr/share/licenses/$pkgname/LICENSE-MIT"
   install -Dm644 LICENSE-APACHE "$pkgdir/usr/share/licenses/$pkgname/LICENSE-APACHE"
   install -Dm644 LICENSE-PHOSPHOR "$pkgdir/usr/share/licenses/$pkgname/LICENSE-PHOSPHOR"
+  # Absent from the tarballs of the releases that had no encrypted database.
+  if [[ -f LICENSE-SQLCIPHER ]]; then
+    install -Dm644 LICENSE-SQLCIPHER "$pkgdir/usr/share/licenses/$pkgname/LICENSE-SQLCIPHER"
+  fi
 }

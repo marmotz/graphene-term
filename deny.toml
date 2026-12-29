@@ -39,6 +39,11 @@ allow = [
     "OFL-1.1",
     "Ubuntu-font-1.0",
 ]
+# Licenses accepted for one crate only. SQLCipher builds on SQLite, in the public domain
+# ("blessing"), and its source crate declares the WTFPL of the libtomcrypt it carries.
+exceptions = [
+    { crate = "sqlcipher-src", allow = ["blessing", "WTFPL"] },
+]
 
 [bans]
 multiple-versions = "warn"

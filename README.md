@@ -316,7 +316,8 @@ Every setting is described in the [configuration guide](docs/en/configuration.md
 
 ## Build from source
 
-You need Rust (stable, through [rustup](https://rustup.rs)), Git and a C compiler.
+You need Rust (stable, through [rustup](https://rustup.rs)), Git and a C compiler, plus
+Perl and `make` on Linux.
 
 ```bash
 git clone https://github.com/marmotz/graphene-term.git

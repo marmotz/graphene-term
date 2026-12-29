@@ -69,7 +69,8 @@ dirname="graphene-${tag}-${target}"
 archive="${dirname}.tar.gz"
 mkdir -p "$dist/$dirname"
 cp "$binary" packaging/graphene.desktop packaging/graphene.svg \
-  README.md LICENSE-MIT LICENSE-APACHE assets/fonts/LICENSE-PHOSPHOR "$dist/$dirname/"
+  README.md LICENSE-MIT LICENSE-APACHE assets/fonts/LICENSE-PHOSPHOR \
+  packaging/LICENSE-SQLCIPHER "$dist/$dirname/"
 tar -C "$dist" -czf "$dist/$archive" "$dirname"
 rm -rf "${dist:?}/$dirname"
 
@@ -90,6 +91,7 @@ install -Dm644 packaging/graphene.desktop "$appdir/usr/share/applications/graphe
 install -Dm644 packaging/graphene.png "$appdir/graphene.png"
 install -Dm644 packaging/graphene.png "$appdir/usr/share/icons/hicolor/256x256/apps/graphene.png"
 install -Dm644 packaging/graphene.svg "$appdir/usr/share/icons/hicolor/scalable/apps/graphene.svg"
+install -Dm644 packaging/LICENSE-SQLCIPHER "$appdir/usr/share/licenses/graphene-term/LICENSE-SQLCIPHER"
 ln -s usr/bin/graphene "$appdir/AppRun"
 ARCH="$arch" VERSION="$tag" "${APPIMAGETOOL:-appimagetool}" --no-appstream \
   "$appdir" "$dist/graphene-${tag}-${arch}.AppImage"
