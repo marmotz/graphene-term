@@ -3,19 +3,3 @@ type = "change"
 en = """
 Banners, tips, notices, tooltips and key hints have the look of the rest of the interface, banners now using its font, and stay readable above the dimmed window of an open box.
 """
-
-fr = """
-Les bandeaux, astuces, notifications, infobulles et aides des touches ont l'apparence du reste de l'interface, les bandeaux utilisant désormais sa police, et restent lisibles au-dessus de la fenêtre assombrie par une boîte ouverte.
-"""
-
-es = """
-Los avisos en franja, consejos, notificaciones, descripciones emergentes y ayudas de teclas tienen el aspecto del resto de la interfaz, las franjas usan ahora su fuente, y siguen siendo legibles sobre la ventana oscurecida por un cuadro abierto.
-"""
-
-de = """
-Banner, Tipps, Benachrichtigungen, Tooltips und Tastenhinweise sehen wie der Rest der Oberfläche aus, Banner verwenden nun deren Schrift, und sie bleiben über dem abgedunkelten Fenster eines offenen Dialogs lesbar.
-"""
-
-it = """
-Banner, suggerimenti, notifiche, descrizioni comando e aiuti sui tasti hanno l'aspetto del resto dell'interfaccia, i banner ora ne usano il font, e restano leggibili sopra la finestra oscurata da un riquadro aperto.
-"""

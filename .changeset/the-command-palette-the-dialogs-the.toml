@@ -3,19 +3,3 @@ type = "performance"
 en = """
 The command palette, the dialogs, the menus and the settings tab open faster: they no longer scan the system fonts again.
 """
-
-fr = """
-La palette de commandes, les dialogues, les menus et l'onglet des réglages s'ouvrent plus vite : ils ne parcourent plus à nouveau les polices du système.
-"""
-
-es = """
-La paleta de comandos, los diálogos, los menús y la pestaña de ajustes se abren más rápido: ya no vuelven a examinar las fuentes del sistema.
-"""
-
-de = """
-Befehlspalette, Dialoge, Menüs und Einstellungs-Tab öffnen sich schneller: Die Schriftarten des Systems werden dafür nicht erneut durchsucht.
-"""
-
-it = """
-La palette dei comandi, le finestre di dialogo, i menu e la scheda delle impostazioni si aprono più velocemente: non esaminano più di nuovo i font di sistema.
-"""

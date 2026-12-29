@@ -3,19 +3,3 @@ type = "change"
 en = """
 The box asking for a name (tab, bookmark, layout) now dims the window behind it.
 """
-
-fr = """
-La boîte qui demande un nom (onglet, signet, disposition) assombrit désormais la fenêtre derrière elle.
-"""
-
-es = """
-El cuadro que pide un nombre (pestaña, marcador, disposición) ahora oscurece la ventana que queda detrás.
-"""
-
-de = """
-Der Dialog, der nach einem Namen fragt (Tab, Lesezeichen, Layout), dunkelt jetzt das Fenster dahinter ab.
-"""
-
-it = """
-La finestra che chiede un nome (scheda, segnalibro, disposizione) ora oscura la finestra retrostante.
-"""
