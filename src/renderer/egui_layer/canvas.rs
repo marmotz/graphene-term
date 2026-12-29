@@ -166,6 +166,15 @@ impl<'a> Canvas<'a> {
         self.push(Shape::galley(at, galley, color));
     }
 
+    /// The glyph `glyph` of `font`, centered in `rect`.
+    pub(super) fn glyph(&mut self, glyph: char, rect: LayoutRect, font: FontId, color: Color32) {
+        let galley = self
+            .ctx
+            .fonts_mut(|fonts| fonts.layout_no_wrap(glyph.to_string(), font, color));
+        let at = self.rect(rect).center() - galley.size() / 2.0;
+        self.push(Shape::galley(at, galley, color));
+    }
+
     /// A counter badge: its rounded pill in `fill`, then its label in `label`.
     pub(super) fn badge(&mut self, pill: &Pill, size: f32, fill: Color32, label: Color32) {
         self.round(pill.rect, pill.rect.height / 2.0, fill);

@@ -384,11 +384,11 @@ struct Session {
     /// What of the bubble is under the mouse, drawn hovered.
     tip_hovered: Option<TipHit>,
     /// The short notice in the corner of the panes.
-    toast: toast::ToastTimer,
-    /// The toast as drawn last, for the mouse.
-    toast_drawn: Option<ToastLayout>,
-    /// Whether the mouse is over the toast, drawn hovered.
-    toast_hovered: bool,
+    toasts: toast::ToastStack,
+    /// The toasts as drawn last, for the mouse.
+    toasts_drawn: Vec<ToastLayout>,
+    /// The toast the mouse is over, drawn hovered.
+    toast_hovered: Option<u64>,
     /// Whether the window was sized by `--columns` or `--lines`: its size is then not
     /// saved to `window.json`.
     sized_by_grid: bool,

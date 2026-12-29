@@ -1,6 +1,6 @@
 use super::*;
 use crate::renderer::chrome::tip::{TipContent, TipLayout};
-use crate::renderer::chrome::toast::ToastLayout;
+use crate::renderer::chrome::toast::{self, ToastEntry, ToastLevel};
 use crate::renderer::chrome::tooltip::TooltipLayout;
 
 const METRICS: UiMetrics = UiMetrics {
@@ -23,7 +23,16 @@ fn boxes() -> Boxes {
         tooltip: TooltipLayout::new("uri", (10.0, 10.0), area, METRICS, measure),
         key_hints: None,
         tip: TipLayout::new(&content, area, METRICS, METRICS, |_, t| measure(t)),
-        toast: ToastLayout::new("Done", area, METRICS, measure),
+        toasts: toast::stack(
+            &[0, 1].map(|id| ToastEntry {
+                id,
+                level: ToastLevel::Info,
+                message: "Done",
+            }),
+            area,
+            METRICS,
+            measure,
+        ),
     }
 }
 
@@ -43,7 +52,7 @@ fn names(bubbles: &[Bubble<'_>]) -> Vec<&'static str> {
 fn the_tooltip_alone_goes_over_the_views() {
     let boxes = boxes();
     let (under, over) = bubble_order(&boxes, false);
-    assert_eq!(names(&under), ["tip", "toast"]);
+    assert_eq!(names(&under), ["tip", "toast", "toast"]);
     assert_eq!(names(&over), ["tooltip"]);
 }
 
@@ -51,6 +60,6 @@ fn the_tooltip_alone_goes_over_the_views() {
 fn in_the_hint_mode_the_tip_goes_over_the_views_too() {
     let boxes = boxes();
     let (under, over) = bubble_order(&boxes, true);
-    assert_eq!(names(&under), ["toast"]);
+    assert_eq!(names(&under), ["toast", "toast"]);
     assert_eq!(names(&over), ["tip", "tooltip"]);
 }

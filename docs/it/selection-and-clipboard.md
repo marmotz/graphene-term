@@ -79,6 +79,12 @@ Mostra le prime otto righe, con i caratteri di controllo e invisibili scritti co
 `<U+001B>`. Finché è aperta una finestra o un menu, una scrittura da confermare viene
 rifiutata.
 
+Queste note si impilano, tre al massimo, la più recente in basso: una quarta prende il
+posto della più vecchia, e uno stesso messaggio non compare due volte. Ognuna ha l'icona
+del suo livello. Un'informazione, come un testo copiato, si chiude dopo 5 secondi; un
+errore, come una scrittura rifiutata, prende i colori di errore del tema e resta finché non
+ci fai clic. Un clic chiude solo la nota sotto il mouse.
+
 ## Cosa viene copiato
 
 Il testo copiato viene ripulito perché si incolli bene:

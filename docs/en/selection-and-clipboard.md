@@ -74,6 +74,12 @@ opens. It shows the first eight lines, with control and invisible characters wri
 `<U+001B>`. While a box or a menu is open, a write which would need your agreement is
 refused.
 
+These notes stack, three at most, the newest at the bottom: a fourth one takes the place of
+the oldest, and the same message is not shown twice. Each has an icon for its level. An
+information, such as a copied text, closes after 5 seconds; an error, such as a refused
+write, takes the error colors of the theme and stays until you click it. A click closes
+only the note under the mouse.
+
 ## What gets copied
 
 Copied text is cleaned up so it pastes well:

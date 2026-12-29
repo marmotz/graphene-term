@@ -307,14 +307,14 @@ pub(super) struct ChromeView<'a> {
 fn bubble_order(boxes: &Boxes, hint_mode: bool) -> (Vec<Bubble<'_>>, Vec<Bubble<'_>>) {
     let tip = boxes.tip.as_ref().map(Bubble::Tip);
     let (low_tip, high_tip) = if hint_mode { (None, tip) } else { (tip, None) };
-    let under = [
-        boxes.key_hints.as_ref().map(Bubble::KeyHints),
-        low_tip,
-        boxes.toast.as_ref().map(Bubble::Toast),
-    ];
+    let under = [boxes.key_hints.as_ref().map(Bubble::KeyHints), low_tip];
     let over = [high_tip, boxes.tooltip.as_ref().map(Bubble::Tooltip)];
     (
-        under.into_iter().flatten().collect(),
+        under
+            .into_iter()
+            .flatten()
+            .chain(boxes.toasts.iter().map(Bubble::Toast))
+            .collect(),
         over.into_iter().flatten().collect(),
     )
 }

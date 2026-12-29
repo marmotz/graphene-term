@@ -3,16 +3,17 @@
 //! ([`TooltipLayout`]). It only paints: the window keeps the pointer, which hits the
 //! layouts.
 
-use egui::Context;
 use egui::epaint::ClippedShape;
+use egui::{Context, FontFamily, FontId};
 
 use super::canvas::{Canvas, color, faded};
+use super::fonts;
 use super::tmux_card::CardLines;
 use crate::renderer::UiFont;
 use crate::renderer::chrome::key_hints::KeyHintsLayout;
 use crate::renderer::chrome::scene::{BUTTON_HOVER, DIALOG_BORDER, blend};
 use crate::renderer::chrome::tip::{CAP_RADIUS, RADIUS, TextLine, TipHit, TipLayout};
-use crate::renderer::chrome::toast::{RADIUS as TOAST_RADIUS, ToastLayout};
+use crate::renderer::chrome::toast::{RADIUS as TOAST_RADIUS, ToastLayout, ToastLevel};
 use crate::renderer::chrome::tooltip::TooltipLayout;
 use crate::terminal::layout::Rect;
 use crate::theme::palette::UiColors;
@@ -255,11 +256,34 @@ fn tip(canvas: &mut Canvas<'_>, tip: &TipLayout, colors: &UiColors, lines: CardL
     }
 }
 
-/// A toast: a soft shadow, the rounded card and its border, in the accent color while
-/// hovered, then the message.
+/// Icon of a toast of `level`, a Phosphor glyph of the [`fonts::ICONS`] family.
+fn toast_icon(level: ToastLevel) -> char {
+    match level {
+        ToastLevel::Info => '\u{e2ce}',  // info
+        ToastLevel::Error => '\u{e4e2}', // warning-circle
+    }
+}
+
+/// A toast: a soft shadow, the rounded card and its border, highlighted while hovered,
+/// then the icon of its level and the message. An error takes the colors of the error
+/// banners.
 fn toast(canvas: &mut Canvas<'_>, toast: &ToastLayout, colors: &UiColors, lines: CardLines) {
+    let (face, tone, icon, hovered) = match toast.level {
+        ToastLevel::Info => (
+            colors.palette_background,
+            colors.palette_text,
+            colors.palette_match,
+            colors.palette_match,
+        ),
+        ToastLevel::Error => (
+            colors.banner_background,
+            colors.banner_text,
+            colors.banner_text,
+            colors.banner_text,
+        ),
+    };
     let border = if toast.hovered {
-        colors.palette_match
+        hovered
     } else {
         colors.pane_border
     };
@@ -269,11 +293,12 @@ fn toast(canvas: &mut Canvas<'_>, toast: &ToastLayout, colors: &UiColors, lines:
         (TOAST_RADIUS * toast.scale).round(),
         toast.scale,
         color(border),
-        color(colors.palette_background),
+        color(face),
     );
+    let font = FontId::new(UiFont::Chrome.size(), FontFamily::Name(fonts::ICONS.into()));
+    canvas.glyph(toast_icon(toast.level), toast.icon, font, color(icon));
     for line in &toast.lines {
-        let tone = color(colors.palette_text);
-        text(canvas, line, lines.chrome, UiFont::Chrome, tone);
+        text(canvas, line, lines.chrome, UiFont::Chrome, color(tone));
     }
 }
 

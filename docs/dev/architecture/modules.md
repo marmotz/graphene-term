@@ -123,7 +123,8 @@ src/
                      the mode dialog, its requests waiting their turn
     tips.rs          contextual tips of the session: triggers, bubble shown, laid out, clicked,
                      tips seen written to help.json
-    toast.rs         toast of a paste with characters removed: shown 5 seconds, closed by a click
+    toast.rs         stack of toasts: levels, 3 at most, information closed after 5 seconds, errors
+                     kept until clicked
     tmux.rs          tmux control mode: events of the gateways, tabs of the tmux windows, card of the
                      control panes and its clicks
     tmux_actions.rs  what the user does to the tabs and panes of tmux, as commands for tmux
@@ -370,7 +371,7 @@ src/
                        command on a grid of columns (wrapping, scrolling, values as tags,
                        hit-testing, pure)
       banner.rs        egui painting of the banners and of the help of the hint mode
-      bubbles.rs       egui painting of the tip, the toast, the key hints and the tooltip
+      bubbles.rs       egui painting of the tip, the toasts, the key hints and the tooltip
       system_fonts.rs  fonts of the system for the characters egui's fonts lack, picked by
                        cosmic-text (an egui `FontProvider`)
       tab_bar.rs       egui painting of the tab bar from its layout
@@ -402,7 +403,8 @@ src/
       tab_bar.rs       tab bar layout, hit-testing, dragged tab slots (pure)
       tip.rs           bubble of a contextual tip: card in the bottom right corner of the panes,
                        label, title, wrapped text, rows of key caps, link, hit-testing (pure)
-      toast.rs         toast: short notice in the bottom right corner of the panes (pure)
+      toast.rs         toasts: cards of short notices stacked in the bottom right corner of the
+                       panes, by level (pure)
       tmux_card.rs     card of a tmux control pane: session, host, windows, buttons, details left out
                        of a small pane, hit-testing (pure)
       tooltip.rs       link tooltip layout: box near the mouse, inside the window, URI truncated

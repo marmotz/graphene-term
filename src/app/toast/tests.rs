@@ -1,45 +1,146 @@
 use super::*;
 use crate::i18n::TerminalMsg;
 
-#[test]
-fn a_toast_shows_for_five_seconds() {
-    let start = Instant::now();
-    let mut toast = ToastTimer::default();
-    assert_eq!(toast.notice(), None);
-    assert_eq!(toast.deadline(), None);
-
-    toast.show(ToastNotice::PasteCleaned, start);
-
-    assert_eq!(toast.deadline(), Some(start + Duration::from_secs(5)));
-    assert!(!toast.expire(start + Duration::from_millis(4999)));
-    assert_eq!(toast.notice(), Some(ToastNotice::PasteCleaned));
-    assert!(toast.expire(start + Duration::from_secs(5)));
-    assert_eq!(toast.notice(), None);
-    assert!(!toast.expire(start + Duration::from_secs(6)));
+fn notices(toasts: &ToastStack) -> Vec<ToastNotice> {
+    toasts.shown.iter().map(|toast| toast.notice).collect()
 }
 
 #[test]
-fn a_new_toast_takes_the_place_and_starts_the_time_over() {
+fn an_information_toast_shows_for_five_seconds() {
     let start = Instant::now();
-    let mut toast = ToastTimer::default();
-    toast.show(ToastNotice::PasteCleaned, start);
+    let mut toasts = ToastStack::default();
+    assert_eq!(toasts.deadline(), None);
 
-    toast.show(ToastNotice::ProgramCopied, start + Duration::from_secs(3));
+    toasts.show(ToastNotice::PasteCleaned, start);
 
-    assert_eq!(toast.notice(), Some(ToastNotice::ProgramCopied));
-    assert!(!toast.expire(start + Duration::from_secs(5)));
-    assert!(toast.expire(start + Duration::from_secs(8)));
+    assert_eq!(toasts.deadline(), Some(start + Duration::from_secs(5)));
+    assert!(!toasts.expire(start + Duration::from_millis(4999)));
+    assert_eq!(notices(&toasts), [ToastNotice::PasteCleaned]);
+    assert!(toasts.expire(start + Duration::from_secs(5)));
+    assert_eq!(notices(&toasts), []);
+    assert!(!toasts.expire(start + Duration::from_secs(6)));
 }
 
 #[test]
-fn a_closed_toast_is_gone() {
-    let mut toast = ToastTimer::default();
-    toast.show(ToastNotice::PasteCleaned, Instant::now());
+fn an_error_toast_stays_until_it_is_closed() {
+    let start = Instant::now();
+    let mut toasts = ToastStack::default();
 
-    toast.close();
+    toasts.show(ToastNotice::ProgramCopyRefused, start);
 
-    assert_eq!(toast.notice(), None);
-    assert_eq!(toast.deadline(), None);
+    assert_eq!(toasts.deadline(), None);
+    assert!(!toasts.expire(start + Duration::from_secs(3600)));
+    assert_eq!(notices(&toasts), [ToastNotice::ProgramCopyRefused]);
+}
+
+#[test]
+fn toasts_stack_and_each_expires_in_its_own_time() {
+    let start = Instant::now();
+    let mut toasts = ToastStack::default();
+    toasts.show(ToastNotice::TabNotMoved, start);
+    toasts.show(ToastNotice::PasteCleaned, start);
+    toasts.show(ToastNotice::ProgramCopied, start + Duration::from_secs(3));
+
+    assert_eq!(toasts.deadline(), Some(start + Duration::from_secs(5)));
+    assert!(toasts.expire(start + Duration::from_secs(5)));
+    assert_eq!(
+        notices(&toasts),
+        [ToastNotice::TabNotMoved, ToastNotice::ProgramCopied]
+    );
+    assert_eq!(toasts.deadline(), Some(start + Duration::from_secs(8)));
+}
+
+#[test]
+fn a_full_stack_drops_its_oldest_toast() {
+    let mut toasts = ToastStack::default();
+    for notice in [
+        ToastNotice::TabNotMoved,
+        ToastNotice::PasteCleaned,
+        ToastNotice::ProgramCopied,
+        ToastNotice::Copied,
+    ] {
+        toasts.show(notice, Instant::now());
+    }
+
+    assert_eq!(
+        notices(&toasts),
+        [
+            ToastNotice::PasteCleaned,
+            ToastNotice::ProgramCopied,
+            ToastNotice::Copied,
+        ]
+    );
+}
+
+#[test]
+fn the_same_message_takes_the_place_of_the_one_shown_and_starts_over() {
+    let start = Instant::now();
+    let mut toasts = ToastStack::default();
+    toasts.show(ToastNotice::PasteCleaned, start);
+    toasts.show(ToastNotice::ProgramCopied, start);
+    let first = toasts.shown[0].id;
+
+    toasts.show(ToastNotice::PasteCleaned, start + Duration::from_secs(3));
+
+    assert_eq!(
+        notices(&toasts),
+        [ToastNotice::ProgramCopied, ToastNotice::PasteCleaned]
+    );
+    assert!(!toasts.contains(first));
+    assert!(toasts.expire(start + Duration::from_secs(5)));
+    assert_eq!(notices(&toasts), [ToastNotice::PasteCleaned]);
+}
+
+#[test]
+fn closing_a_toast_leaves_the_others() {
+    let mut toasts = ToastStack::default();
+    toasts.show(ToastNotice::PasteCleaned, Instant::now());
+    toasts.show(ToastNotice::TabNotMoved, Instant::now());
+
+    toasts.close(toasts.shown[0].id);
+
+    assert_eq!(notices(&toasts), [ToastNotice::TabNotMoved]);
+}
+
+#[test]
+fn only_the_successes_are_information_toasts() {
+    let level = ToastNotice::level;
+    for notice in [
+        ToastNotice::PasteCleaned,
+        ToastNotice::ProgramCopied,
+        ToastNotice::Copied,
+    ] {
+        assert_eq!(level(notice), ToastLevel::Info);
+    }
+    for notice in [
+        ToastNotice::ProgramCopyRefused,
+        ToastNotice::TabNotMoved,
+        ToastNotice::TabLeftDetached,
+    ] {
+        assert_eq!(level(notice), ToastLevel::Error);
+    }
+}
+
+#[test]
+fn the_stack_goes_over_the_other_card_when_it_has_no_room_above() {
+    let area = Rect::from_size(800, 600);
+    let metrics = UiMetrics {
+        line_height: 20.0,
+        scale: 1.0,
+    };
+    let entries = [0, 1].map(|id| ToastEntry {
+        id,
+        level: ToastLevel::Info,
+        message: "Done",
+    });
+    let measure = |text: &str| text.len() as f32 * 10.0;
+    let bottom = |cards: &[ToastLayout]| cards.last().map(|card| card.rect.y + card.rect.height);
+
+    let cards = place(&entries, area, Some(400.0), metrics, measure);
+    assert_eq!((cards.len(), bottom(&cards)), (2, Some(384.0)));
+
+    let cards = place(&entries, area, Some(80.0), metrics, measure);
+    assert_eq!((cards.len(), bottom(&cards)), (2, Some(584.0)));
 }
 
 #[test]

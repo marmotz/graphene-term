@@ -77,6 +77,12 @@ l'ouverture. Elle montre les huit premières lignes, caractères de contrôle et
 écrits sous la forme `<U+001B>`. Tant qu'une boîte ou un menu est ouvert, une écriture
 qu'il faudrait confirmer est refusée.
 
+Ces encarts s'empilent, trois au plus, le plus récent en bas : un quatrième prend la place
+du plus ancien, et un même message n'est pas affiché deux fois. Chacun porte l'icône de
+son niveau. Une information, comme un texte copié, se ferme au bout de 5 secondes ; une
+erreur, comme une écriture refusée, prend les couleurs d'erreur du thème et reste jusqu'à
+ce que vous cliquiez dessus. Un clic ne ferme que l'encart sous la souris.
+
 ## Ce qui est copié
 
 Le texte copié est nettoyé pour bien se coller :

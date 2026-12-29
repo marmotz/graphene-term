@@ -80,6 +80,12 @@ hervorgehoben. Er zeigt die ersten acht Zeilen, Steuerzeichen und unsichtbare Ze
 `<U+001B>` geschrieben. Solange ein Dialog oder ein Menü offen ist, wird ein Schreiben, das
 bestätigt werden müsste, abgelehnt.
 
+Diese Meldungen werden gestapelt, höchstens drei, die neueste unten: Eine vierte ersetzt
+die älteste, und dieselbe Meldung erscheint nicht zweimal. Jede trägt das Symbol ihrer
+Stufe. Eine Information, etwa ein kopierter Text, schließt sich nach 5 Sekunden; ein
+Fehler, etwa ein abgelehntes Schreiben, erhält die Fehlerfarben des Themes und bleibt, bis
+du darauf klickst. Ein Klick schließt nur die Meldung unter der Maus.
+
 ## Was kopiert wird
 
 Kopierter Text wird bereinigt, damit er sich gut einfügen lässt:

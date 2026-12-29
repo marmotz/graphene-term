@@ -240,7 +240,7 @@ impl Session {
         let rendered = submit::submit(&mut self.renderer, layer, &gpu, &panes, &ui);
         // What the mouse is tested against until the next frame.
         self.tip_drawn = boxes.tip;
-        self.toast_drawn = boxes.toast;
+        self.toasts_painted(boxes.toasts);
         self.tmux.cards_drawn = bars.tmux_cards;
         self.restore_chat(assistant);
         self.apply_asked(asked, event_loop);

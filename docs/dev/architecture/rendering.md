@@ -78,7 +78,7 @@ Part of the [architecture](../architecture.md).
    the focus back in its tab, zoomed again when it was. While started, the drag takes
    every key (only `Escape` acts) and ignores the other buttons. The context menu, the
    dialogs, the command palette and the other boxes are drawn by egui, see below. The banners
-   and the bubbles (`egui_layer::banner`, `egui_layer::bubbles`: tip, toast, key hints,
+   and the bubbles (`egui_layer::banner`, `egui_layer::bubbles`: tip, toasts, key hints,
    link tooltip) are painted by egui too, from layouts computed without it, which the
    mouse hits. The tooltip is left out while an overlay of egui is open.
 5. `Renderer::render` builds the scene of each pane with its own `GridLayout`, resolves
@@ -90,7 +90,7 @@ Part of the [architecture](../architecture.md).
    format is sRGB. The egui frame is painted in three parts (`ContentStage`), each in a pass
    of its own: the chrome after the panes, under the interface rects, so that the active
    pane border and the drop highlight of a drag cover it; the bubbles after those rects
-   and the hint labels (banners, tip, toast, key hints); then the views, followed by what
+   and the hint labels (banners, tip, toasts, key hints); then the views, followed by what
    stays over them (help of the hint mode, its tip, link tooltip). While a modal box is
    open, the bubbles move into the views, on the layer `modal::beneath`, between the
    dimming and the box, so they stay readable. A window effect of scope `interface`

@@ -119,12 +119,14 @@ impl Session {
         reason = "one branch per hovered target, in priority order"
     )]
     fn update_pointer_shape(&mut self) {
-        let toast = self.drag.is_none() && self.overlay.is_none() && self.toast_under_mouse();
+        let toast = self
+            .toast_under_mouse()
+            .filter(|_| self.drag.is_none() && self.overlay.is_none());
         if toast != self.toast_hovered {
             self.toast_hovered = toast;
             self.window.request_redraw();
         }
-        if toast {
+        if toast.is_some() {
             self.set_pointer(winit::window::CursorIcon::Pointer);
             if self.tip_hovered.take().is_some() | self.hover.button.take().is_some() {
                 self.window.request_redraw();

@@ -1,9 +1,10 @@
 use alacritty_terminal::vte::ansi::Rgb;
-use egui::{Color32, Context, Shape, pos2};
+use egui::{Color32, Context, FontFamily, FontId, Shape, pos2};
 
 use super::*;
 use crate::renderer::chrome::tab_bar::UiMetrics;
 use crate::renderer::chrome::tip::{CLOSE_GLYPH, TipContent, TipRow};
+use crate::renderer::chrome::toast::ToastEntry;
 use crate::renderer::egui_layer::fonts;
 use crate::theme::palette::Palette;
 
@@ -16,6 +17,8 @@ const ACCENT: Rgb = Rgb {
     g: 100,
     b: 50,
 };
+const ERROR_BOX: Rgb = Rgb { r: 70, g: 0, b: 0 };
+const ERROR_TEXT: Rgb = Rgb { r: 80, g: 0, b: 0 };
 const METRICS: UiMetrics = UiMetrics {
     line_height: 18.0,
     scale: 1.0,
@@ -28,6 +31,8 @@ fn colors() -> UiColors {
         tab_inactive_text: DIM,
         pane_border: BORDER,
         palette_match: ACCENT,
+        banner_background: ERROR_BOX,
+        banner_text: ERROR_TEXT,
         ..Palette::default().ui
     }
 }
@@ -171,18 +176,57 @@ fn a_hovered_tip_control_is_highlighted() {
     assert_eq!(close.text_color(CLOSE_GLYPH), color(TEXT));
 }
 
+fn toast_layout(level: ToastLevel) -> ToastLayout {
+    let entry = ToastEntry {
+        id: 0,
+        level,
+        message: "Characters removed",
+    };
+    ToastLayout::new(entry, area(), METRICS, measure).unwrap()
+}
+
 #[test]
-fn a_toast_is_a_card_with_its_message_bordered_in_the_accent_while_hovered() {
-    let mut layout = ToastLayout::new("Characters removed", area(), METRICS, measure).unwrap();
+fn a_toast_is_a_card_with_its_icon_and_message_bordered_in_the_accent_while_hovered() {
+    let mut layout = toast_layout(ToastLevel::Info);
     let drawn = draw(Bubble::Toast(&layout));
     let fills = drawn.fills();
     assert_eq!(fills[1], (rect_of(layout.rect), color(BORDER)));
     assert_eq!(fills[2].1, color(BOX));
-    assert_eq!(drawn.texts(), ["Characters removed"]);
+    assert_eq!(drawn.texts(), ["\u{e2ce}", "Characters removed"]);
+    assert_eq!(drawn.text_color("\u{e2ce}"), color(ACCENT));
     assert_eq!(drawn.text_color("Characters removed"), color(TEXT));
 
     layout.hovered = true;
     assert_eq!(draw(Bubble::Toast(&layout)).fills()[1].1, color(ACCENT));
+}
+
+#[test]
+fn an_error_toast_has_its_own_icon_and_the_error_colors() {
+    let mut layout = toast_layout(ToastLevel::Error);
+    let drawn = draw(Bubble::Toast(&layout));
+    let fills = drawn.fills();
+    assert_eq!(fills[1], (rect_of(layout.rect), color(BORDER)));
+    assert_eq!(fills[2].1, color(ERROR_BOX));
+    assert_eq!(drawn.texts(), ["\u{e4e2}", "Characters removed"]);
+    assert_eq!(drawn.text_color("\u{e4e2}"), color(ERROR_TEXT));
+    assert_eq!(drawn.text_color("Characters removed"), color(ERROR_TEXT));
+
+    layout.hovered = true;
+    assert_eq!(draw(Bubble::Toast(&layout)).fills()[1].1, color(ERROR_TEXT));
+}
+
+#[test]
+fn the_icon_font_has_the_glyphs_of_the_toasts() {
+    let ctx = Context::default();
+    ctx.set_fonts(fonts::definitions(fonts::Faces::default()));
+    let font = FontId::new(14.0, FontFamily::Name(fonts::ICONS.into()));
+    let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+        for level in [ToastLevel::Info, ToastLevel::Error] {
+            let glyph = toast_icon(level);
+            assert!(ui.fonts_mut(|fonts| fonts.has_glyph(&font, glyph)));
+        }
+    });
+    output.textures_delta.clear();
 }
 
 #[test]

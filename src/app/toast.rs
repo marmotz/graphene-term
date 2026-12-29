@@ -1,19 +1,22 @@
-//! The toast of a session: a short notice (about a paste or a program's copy), how long
-//! it shows, where it is and what closes it.
+//! The toasts of a session: short notices (about a paste, a program's copy or a failure)
+//! stacked, how long each shows, where they are and what closes them.
 
 use std::time::{Duration, Instant};
 
 use crate::i18n::{self, Msg, TerminalMsg};
 use crate::renderer::UiFont;
 use crate::renderer::chrome::key_hints::KeyHintsLayout;
+use crate::renderer::chrome::tab_bar::UiMetrics;
 use crate::renderer::chrome::tip::TipLayout;
-use crate::renderer::chrome::toast::ToastLayout;
+use crate::renderer::chrome::toast::{self, ToastEntry, ToastLayout, ToastLevel};
 use crate::terminal::layout::Rect;
 
 use super::Session;
 
-/// How long a toast shows.
+/// How long an information toast shows.
 const DURATION: Duration = Duration::from_secs(5);
+/// Most toasts shown at once.
+const CAPACITY: usize = 3;
 
 /// What a toast says.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,6 +36,15 @@ pub(super) enum ToastNotice {
 }
 
 impl ToastNotice {
+    fn level(self) -> ToastLevel {
+        match self {
+            Self::PasteCleaned | Self::ProgramCopied | Self::Copied => ToastLevel::Info,
+            Self::ProgramCopyRefused | Self::TabNotMoved | Self::TabLeftDetached => {
+                ToastLevel::Error
+            }
+        }
+    }
+
     fn message(self) -> Msg {
         match self {
             Self::PasteCleaned => Msg::Terminal(TerminalMsg::PasteCleaned),
@@ -45,38 +57,61 @@ impl ToastNotice {
     }
 }
 
-/// The toast shown, and until when.
-#[derive(Debug, Default)]
-pub(super) struct ToastTimer {
-    shown: Option<(ToastNotice, Instant)>,
+/// A toast of the stack.
+#[derive(Debug)]
+struct Toast {
+    id: u64,
+    notice: ToastNotice,
+    /// When it closes by itself, `None` when it waits for a click.
+    until: Option<Instant>,
 }
 
-impl ToastTimer {
-    /// Shows `notice` for [`DURATION`] from `now`, in place of the toast already shown.
+/// The toasts shown, oldest first: [`CAPACITY`] at most, each one a different notice.
+#[derive(Debug, Default)]
+pub(super) struct ToastStack {
+    shown: Vec<Toast>,
+    next_id: u64,
+}
+
+impl ToastStack {
+    /// Puts `notice` on top of the stack at `now`, in place of the same notice already
+    /// shown, or of the oldest one when the stack is full.
     fn show(&mut self, notice: ToastNotice, now: Instant) {
-        self.shown = Some((notice, now + DURATION));
-    }
-
-    fn notice(&self) -> Option<ToastNotice> {
-        self.shown.map(|(notice, _)| notice)
-    }
-
-    fn close(&mut self) {
-        self.shown = None;
-    }
-
-    /// Closes the toast once its time is up: returns whether it just did.
-    fn expire(&mut self, now: Instant) -> bool {
-        let expired = self.deadline().is_some_and(|until| until <= now);
-        if expired {
-            self.close();
+        self.shown.retain(|toast| toast.notice != notice);
+        if self.shown.len() == CAPACITY {
+            self.shown.remove(0);
         }
-        expired
+        let until = match notice.level() {
+            ToastLevel::Info => Some(now + DURATION),
+            ToastLevel::Error => None,
+        };
+        self.shown.push(Toast {
+            id: self.next_id,
+            notice,
+            until,
+        });
+        self.next_id += 1;
     }
 
-    /// When the toast is due to close, `None` without toast.
+    fn contains(&self, id: u64) -> bool {
+        self.shown.iter().any(|toast| toast.id == id)
+    }
+
+    fn close(&mut self, id: u64) {
+        self.shown.retain(|toast| toast.id != id);
+    }
+
+    /// Closes the toasts whose time is up: returns whether it closed any.
+    fn expire(&mut self, now: Instant) -> bool {
+        let count = self.shown.len();
+        self.shown
+            .retain(|toast| toast.until.is_none_or(|until| until > now));
+        self.shown.len() != count
+    }
+
+    /// When the next toast is due to close, `None` when none closes by itself.
     fn deadline(&self) -> Option<Instant> {
-        self.shown.map(|(_, until)| until)
+        self.shown.iter().filter_map(|toast| toast.until).min()
     }
 }
 
@@ -92,29 +127,52 @@ fn above(area: Rect, floor: Option<f32>) -> Rect {
     }
 }
 
+/// Stacks `entries` above `floor` (see [`above`]), or over the whole `area` when more
+/// of them find room there.
+fn place(
+    entries: &[ToastEntry<'_>],
+    area: Rect,
+    floor: Option<f32>,
+    metrics: UiMetrics,
+    mut measure: impl FnMut(&str) -> f32,
+) -> Vec<ToastLayout> {
+    let cards = toast::stack(entries, above(area, floor), metrics, &mut measure);
+    if cards.len() == entries.len() {
+        return cards;
+    }
+    let over = toast::stack(entries, area, metrics, &mut measure);
+    if over.len() > cards.len() {
+        over
+    } else {
+        cards
+    }
+}
+
 impl Session {
     /// Shows `notice` in the corner of the panes.
     pub(super) fn show_toast(&mut self, notice: ToastNotice) {
-        self.toast.show(notice, Instant::now());
+        self.toasts.show(notice, Instant::now());
         self.window.request_redraw();
     }
 
-    /// Closes the toast once its time is up. Returns when that is.
+    /// Closes the toasts whose time is up. Returns when the next one is.
     pub(super) fn toast_tick(&mut self, now: Instant) -> Option<Instant> {
-        if self.toast.expire(now) {
-            self.forget_toast();
+        if self.toasts.expire(now) {
+            self.forget_closed_toasts();
         }
-        self.toast.deadline()
+        self.toasts.deadline()
     }
 
-    /// The toast laid out over the panes, above `tip` and `key_hints`, which are in the
-    /// same corner, when there is room; `None` without toast.
-    pub(super) fn toast_layout(
+    /// The toasts laid out over the panes, above `tip` and `key_hints`, which are in the
+    /// same corner, when there is room.
+    pub(super) fn toast_layouts(
         &mut self,
         tip: Option<&TipLayout>,
         key_hints: Option<&KeyHintsLayout>,
-    ) -> Option<ToastLayout> {
-        let notice = self.toast.notice().filter(|_| !self.settings_shown())?;
+    ) -> Vec<ToastLayout> {
+        if self.toasts.shown.is_empty() || self.settings_shown() {
+            return Vec::new();
+        }
         let floor = tip.map(|tip| tip.rect.y).or_else(|| {
             key_hints.map(|hints| {
                 let badge = hints.badge.rect.y;
@@ -124,35 +182,75 @@ impl Session {
                     .map_or(badge, |help| help.rect.y.min(badge))
             })
         });
-        let message = i18n::text(self.lang, &notice.message());
+        let messages: Vec<_> = self
+            .toasts
+            .shown
+            .iter()
+            .map(|toast| i18n::text(self.lang, &toast.notice.message()))
+            .collect();
+        let entries: Vec<ToastEntry<'_>> = self
+            .toasts
+            .shown
+            .iter()
+            .zip(&messages)
+            .map(|(toast, message)| ToastEntry {
+                id: toast.id,
+                level: toast.notice.level(),
+                message,
+            })
+            .collect();
         let area = self.geometry().area;
         let metrics = self.ui_metrics(UiFont::Chrome);
         let renderer = &mut self.renderer;
-        let mut measure = |text: &str| renderer.ui_text_width(UiFont::Chrome, text);
-        let mut layout = ToastLayout::new(&message, above(area, floor), metrics, &mut measure)
-            .or_else(|| ToastLayout::new(&message, area, metrics, &mut measure))?;
-        layout.hovered = self.toast_hovered;
-        Some(layout)
+        let mut cards = place(&entries, area, floor, metrics, |text: &str| {
+            renderer.ui_text_width(UiFont::Chrome, text)
+        });
+        for card in &mut cards {
+            card.hovered = self.toast_hovered == Some(card.id);
+        }
+        cards
     }
 
-    /// Whether the mouse is over the toast drawn last.
-    pub(super) fn toast_under_mouse(&self) -> bool {
+    /// The toast drawn last that the mouse is over.
+    pub(super) fn toast_under_mouse(&self) -> Option<u64> {
         let (x, y) = self.mouse_pixel();
-        self.toast_drawn
-            .as_ref()
-            .is_some_and(|toast| toast.rect.contains(x, y))
+        self.toasts_drawn
+            .iter()
+            .find(|toast| toast.rect.contains(x, y))
+            .map(|toast| toast.id)
     }
 
-    /// A click on the toast.
-    pub(super) fn close_toast(&mut self) {
-        self.toast.close();
-        self.forget_toast();
+    /// Keeps the toasts just drawn for the mouse. When they moved, what is under the
+    /// mouse may have changed.
+    pub(super) fn toasts_painted(&mut self, cards: Vec<ToastLayout>) {
+        let moved = !cards
+            .iter()
+            .map(|card| (card.id, card.rect))
+            .eq(self.toasts_drawn.iter().map(|card| (card.id, card.rect)));
+        self.toasts_drawn = cards;
+        if moved {
+            self.update_pointer();
+        }
+    }
+
+    /// A click on the toast `id`.
+    pub(super) fn close_toast(&mut self, id: u64) {
+        self.toasts.close(id);
+        self.forget_closed_toasts();
         self.update_pointer();
     }
 
-    fn forget_toast(&mut self) {
-        self.toast_drawn = None;
-        self.toast_hovered = false;
+    /// Takes the closed toasts from the mouse; the others stay where they are drawn
+    /// until the next frame.
+    fn forget_closed_toasts(&mut self) {
+        self.toasts_drawn
+            .retain(|card| self.toasts.contains(card.id));
+        if self
+            .toast_hovered
+            .is_some_and(|id| !self.toasts.contains(id))
+        {
+            self.toast_hovered = None;
+        }
         self.window.request_redraw();
     }
 }

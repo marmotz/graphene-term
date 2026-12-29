@@ -160,8 +160,9 @@ Renderer::render(pane frames, interface rects)
   `clipboard.program_write` at `deny` nothing happens; a pane which is not the active one
   of a focused window is refused; otherwise the text is written (`allow`) or held in the
   `ClipboardWrite` variant of the guard dialog (`ask`), which is refused while another
-  overlay is open and closes with its pane. The toast (`app/toast.rs`, `ToastNotice`)
-  tells of each write and refusal. `alacritty_terminal` stays at `Osc52::OnlyCopy`: the
+  overlay is open and closes with its pane. A toast (`app/toast.rs`, `ToastNotice`)
+  tells of each write and refusal; `ToastStack` holds three at most, the deadline of the
+  next information toast waking the event loop. `alacritty_terminal` stays at `Osc52::OnlyCopy`: the
   rule applies in the session, so a reload covers the panes already open.
 - Links (a click, or the Open action of the hints) go through `Session::follow_links`
   (`app/hover.rs`), which sorts them with `links::follow`: opened, refused and logged, or

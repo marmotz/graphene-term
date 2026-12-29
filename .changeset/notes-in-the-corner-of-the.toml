@@ -1,0 +1,22 @@
+type = "change"
+guide = "selection-and-clipboard.md#programs-which-copy-text"
+
+en = """
+Notes in the corner of the panes now stack, three at most, each with an icon; errors stay until you click them.
+"""
+
+fr = """
+Les encarts en bas à droite des panneaux s'empilent désormais, trois au plus, chacun avec une icône ; les erreurs restent jusqu'au clic.
+"""
+
+es = """
+Los avisos de la esquina de los paneles ahora se apilan, tres como máximo, cada uno con un icono; los errores permanecen hasta que haces clic en ellos.
+"""
+
+de = """
+Die Meldungen in der Ecke der Bereiche werden nun gestapelt, höchstens drei, jede mit einem Symbol; Fehler bleiben, bis du darauf klickst.
+"""
+
+it = """
+Le note nell'angolo dei riquadri ora si impilano, tre al massimo, ciascuna con un'icona; gli errori restano finché non ci fai clic.
+"""

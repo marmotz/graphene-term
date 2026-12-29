@@ -58,10 +58,10 @@ impl Session {
         if button == mouse::Button::Left && self.banner_press(event_loop) {
             return;
         }
-        // The toast is over everything on the panes: a click closes it.
-        if self.toast_under_mouse() {
+        // A toast is over everything on the panes: a click closes it.
+        if let Some(id) = self.toast_under_mouse() {
             if button == mouse::Button::Left {
-                self.close_toast();
+                self.close_toast(id);
             }
             return;
         }

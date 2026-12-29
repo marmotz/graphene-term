@@ -15,7 +15,7 @@ pub(super) struct Boxes {
     pub(super) tooltip: Option<TooltipLayout>,
     pub(super) key_hints: Option<KeyHintsLayout>,
     pub(super) tip: Option<TipLayout>,
-    pub(super) toast: Option<ToastLayout>,
+    pub(super) toasts: Vec<ToastLayout>,
 }
 
 impl Session {
@@ -40,14 +40,14 @@ impl Session {
         } else {
             None
         };
-        let toast = self.toast_layout(tip.as_ref(), key_hints.as_ref());
+        let toasts = self.toast_layouts(tip.as_ref(), key_hints.as_ref());
         let banners = self.painted_banners();
         Boxes {
             banners,
             tooltip,
             key_hints,
             tip,
-            toast,
+            toasts,
         }
     }
 

@@ -79,6 +79,12 @@ abrirse. Muestra las ocho primeras líneas, con los caracteres de control e invi
 escritos como `<U+001B>`. Mientras haya un cuadro o un menú abierto, una escritura que
 habría que confirmar se rechaza.
 
+Estos avisos se apilan, tres como máximo, el más reciente abajo: un cuarto ocupa el lugar
+del más antiguo, y un mismo mensaje no se muestra dos veces. Cada uno lleva el icono de su
+nivel. Una información, como un texto copiado, se cierra a los 5 segundos; un error, como
+una escritura rechazada, toma los colores de error del tema y permanece hasta que haces
+clic en él. Un clic solo cierra el aviso que está bajo el ratón.
+
 ## Qué se copia
 
 El texto copiado se limpia para que se pegue bien:
