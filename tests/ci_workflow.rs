@@ -181,3 +181,46 @@ fn tmux_is_installed_before_the_tests() {
         );
     }
 }
+
+#[test]
+fn each_job_runs_only_for_the_areas_it_tests() {
+    let workflow = workflow();
+    for (job, output) in [
+        ("site", "site"),
+        ("check-linux", "linux"),
+        ("check-macos", "macos"),
+    ] {
+        let lines = job_lines(&workflow, job);
+        let condition = format!("if: needs.changes.outputs.{output} == 'true'");
+        assert!(
+            lines.iter().any(|line| line.trim() == "needs: changes"),
+            "{job}"
+        );
+        assert!(lines.iter().any(|line| line.trim() == condition), "{job}");
+    }
+    let changes = job_lines(&workflow, "changes");
+    assert!(changes.iter().any(|line| line.trim() == "fetch-depth: 2"));
+    let step = step_lines(&changes, "Find the changed areas");
+    for part in [
+        "shell: bash",
+        "diff --name-only --no-renames HEAD^1",
+        "bash scripts/ci-scope.sh --all",
+    ] {
+        assert!(step.iter().any(|line| line.contains(part)), "{part}");
+    }
+}
+
+/// The only required check: a job it does not need could fail without blocking.
+#[test]
+fn the_final_job_reports_every_tested_area() {
+    let workflow = workflow();
+    let lines = job_lines(&workflow, "ci-ok");
+    for line in [
+        "needs: [changes, site, check-linux, check-macos]",
+        "if: always()",
+        "if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')",
+        "run: exit 1",
+    ] {
+        assert!(lines.iter().any(|other| other.trim() == line), "{line}");
+    }
+}

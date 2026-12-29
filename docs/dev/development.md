@@ -27,6 +27,20 @@ CI runs `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings
 Apple Silicon and Intel macOS (`.github/workflows/ci.yml`). Pull requests must also add a
 [changeset](#changesets), except those of Dependabot.
 
+A pull request only runs the jobs of the areas it changes, as `scripts/ci-scope.sh` tells:
+
+| Changed files | Linux | macOS | Site |
+|---|---|---|---|
+| `backlog/`, `.changeset/` | no | no | no |
+| `site/` | no | no | yes |
+| `docs/`, `site/package.json` | yes | no | yes |
+| `.github/`, `Cargo.toml`, `packaging/graphene.svg` | yes | yes | yes |
+| anything else | yes | yes | no |
+
+A pull request changing several areas runs the jobs of each, and a push to `develop` runs
+them all. `ci-ok` fails when one of them fails or is cancelled: it is the only check that
+`develop` requires, since a skipped job never reports its own.
+
 GitHub sometimes gives no runner to a job, mostly on macOS, and fails it.
 `.github/workflows/rerun-unstarted-jobs.yml` then reruns the failed jobs of the CI run, up
 to three times, with `scripts/rerun-unstarted-jobs.sh`. A run holding any other failure,

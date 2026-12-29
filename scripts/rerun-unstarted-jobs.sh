@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Reruns the failed jobs of a workflow run when GitHub never gave any of them a runner,
 # which happens when the macOS runners run short. A job that ran and failed, or that was
-# cancelled by hand or by a newer push, leaves the whole run as it is.
+# cancelled by hand or by a newer push, leaves the whole run as it is. `ci-ok`, which only
+# reports the others, is ignored: the rerun includes it.
 # Called by .github/workflows/rerun-unstarted-jobs.yml.
 #
 # Environment: GH_REPO (owner/name), RUN_ID, RUN_ATTEMPT, and GH_TOKEN for gh.
@@ -20,7 +21,8 @@ if ((RUN_ATTEMPT >= MAX_ATTEMPTS)); then
 fi
 
 jobs=$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs" \
-    --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | .id')
+    --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled")
+        | select(.name != "ci-ok") | .id')
 
 if [[ -z $jobs ]]; then
     echo "No failed job: nothing to rerun."
