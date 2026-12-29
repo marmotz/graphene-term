@@ -1,6 +1,7 @@
 //! Checks the Markdown rendering of `scripts/benchmark-terminals.py` on a fixture and
 //! that its payloads write a measurement and their grid, that every terminal is launched
-//! with the same grid, and that `run` builds Graphene in release mode.
+//! with the same grid, that the startup steps of Graphene are read and recorded, and
+//! that `run` builds Graphene in release mode.
 //! Skipped when `python3` is missing.
 #![allow(
     clippy::unwrap_used,
@@ -209,6 +210,7 @@ fn renders_older_results_without_the_memory_detail() {
     let table = String::from_utf8(output.stdout).unwrap();
     assert!(table.contains("| **60.0** |"), "{table}");
     assert!(!table.contains("Memory detail"), "{table}");
+    assert!(!table.contains("Startup steps"), "{table}");
 }
 
 #[test]
@@ -300,6 +302,120 @@ fn a_launch_counts_its_server_and_waits_for_its_end() {
         &[("XDG_RUNTIME_DIR", &sandbox.0)],
     );
     assert_eq!(out.trim(), "[true, true, true, true, false]");
+}
+
+#[test]
+fn lists_the_startup_steps_in_the_order_they_happen() {
+    if !python_available() {
+        return;
+    }
+    let table = render_fixture();
+    let detail: Vec<&str> = table
+        .lines()
+        .skip_while(|line| !line.starts_with("Startup steps of"))
+        .take_while(|line| *line != "Machine:")
+        .filter(|line| !line.is_empty())
+        .collect();
+    assert_eq!(
+        detail,
+        [
+            "Startup steps of Graphene (ms since the start of `main`):",
+            "| Step | Time (ms) |",
+            "|---|---|",
+            "| window created | 21.0 |",
+            "| first PTY output | 51.0 |",
+            "| first frame drawn after PTY output | 66.0 |",
+        ]
+    );
+}
+
+#[test]
+fn reads_the_startup_marks_of_a_log() {
+    if !python_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let log = sandbox.0.join("perf.log");
+    let line = |level: &str, target: &str, text: &str| {
+        format!("[2026-01-01T00:00:00Z {level} {target}] {text}\n")
+    };
+    let perf = |text: &str| line("DEBUG", "graphene::perf", text);
+    fs::write(
+        &log,
+        [
+            perf("window created: 20.5 ms"),
+            line("WARN ", "graphene::app", "retrying: 3 ms"),
+            perf("120 redraws: mean 1.20 ms, longest 3.40 ms"),
+            perf("first frame drawn after PTY output: 66.0 ms"),
+            perf("window created: 900.0 ms"),
+        ]
+        .concat(),
+    )
+    .unwrap();
+    let out = python(
+        &format!(
+            "print(json.dumps([bt.read_perf_marks({log:?}), bt.read_perf_marks({log:?} + '.no')]))",
+            log = log.display().to_string()
+        ),
+        &[],
+    );
+    assert_eq!(
+        out.trim(),
+        "[{\"window created\": 20.5, \"first frame drawn after PTY output\": 66.0}, {}]"
+    );
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn a_launch_with_a_perf_log_enables_the_marks_and_keeps_stderr() {
+    if !python_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let log = sandbox.0.join("perf.log");
+    let out = python(
+        &format!(
+            "t = bt.Terminal({{'name': 'Fake', 'version': ['-c', ':'], 'prefix': ['-c']}}, '/bin/sh')\n\
+             t.launch(['echo \"$RUST_LOG $RUST_LOG_STYLE\" >&2'], perf_log={log:?})\n\
+             print(open({log:?}).read())",
+            log = log.display().to_string()
+        ),
+        &[],
+    );
+    assert_eq!(out.trim(), "graphene::perf=debug never");
+}
+
+#[test]
+fn records_the_startup_steps_of_each_run() {
+    if !python_available() {
+        return;
+    }
+    // The second run misses the followed mark, and the file of the first is not reused.
+    let out = python(
+        "class Fake:\n\
+         \x20   name, mux, pixels, runs = 'Fake', True, False, 0\n\
+         \x20   def prepare(self, workdir): pass\n\
+         \x20   def set_grid(self, columns, lines): pass\n\
+         \x20   def launch(self, command, sample_at=None, perf_log=None):\n\
+         \x20       if perf_log is None:\n\
+         \x20           return None, None, None\n\
+         \x20       assert command == bt.STARTUP_COMMAND\n\
+         \x20       self.runs += 1\n\
+         \x20       steps = ['window created: 10.0 ms']\n\
+         \x20       if self.runs == 1:\n\
+         \x20           steps.append(bt.FIRST_FRAME + ': 40.0 ms')\n\
+         \x20       with open(perf_log, 'w') as log:\n\
+         \x20           log.writelines(f'[t DEBUG graphene::perf] {s}\\n' for s in steps)\n\
+         \x20       return 2.0, None, None\n\
+         data, _, steps = bt.measure(Fake(), 'unused', 2, [100, 30])\n\
+         print(json.dumps([data['startup_first_frame'], steps]))",
+        &[],
+    );
+    assert_eq!(
+        out.trim(),
+        "[[40.0, null], {\"window created\": [10.0, 10.0], \
+         \"first frame drawn after PTY output\": [40.0, null]}]"
+    );
 }
 
 #[test]

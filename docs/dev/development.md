@@ -343,6 +343,15 @@ scripts/benchmark-terminals.py render results.json        # print the tables aga
 - Each payload records the grid it ran in. A grid other than the requested one (a
   tiling window manager, a too small screen) is warned about on stderr, stored in the
   JSON (`grids`) and listed as `Grid mismatch` under the table.
+- Startup is the time to open the window, run `true` and close it: it compares terminals,
+  but mixes the startup with the exit. Graphene is therefore launched once more per run,
+  with `RUST_LOG=graphene::perf=debug` (`src/perf.rs`) and a shell that writes a line and
+  stays open 2 s, and the marks are read from its stderr. The followed value is
+  `first frame drawn after PTY output`, in milliseconds since the start of `main`,
+  stored in the JSON as `runs.startup_first_frame`; every step is in `startup_steps`
+  (step name to one value per run, `null` when a run did not log it), and a third table
+  lists their medians in order. A run without the followed mark is warned about. This
+  launch uses the same release binary as the others and leaves their figures alone.
 - Throughput and fps measure how fast a terminal accepts output, not what it draws.
 - PSS is read from `/proc/<pid>/smaps_rollup`, summed over the terminal and its
   descendants, the payload excluded.
@@ -368,7 +377,8 @@ scripts/benchmark-terminals.py render results.json        # print the tables aga
 - `tests/benchmark_script.rs` covers `render` (on `tests/fixtures/benchmark-results.json`),
   the `fire` and `throughput` payloads, the launch command of every terminal, the
   Terminator configuration copy, the release build that `run` starts, the detection of the
-  multiplexing server and the sum of its memory.
+  multiplexing server, the sum of its memory, and the reading and recording of the
+  startup steps.
 
 ## Manual check on X11
 

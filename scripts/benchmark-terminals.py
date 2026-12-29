@@ -17,6 +17,9 @@ draws as many cells; the grid each payload saw is recorded and a mismatch report
 
 The programs of Graphene run in its multiplexing server, a process detached from the
 window: its memory is added to the window's, and both parts are recorded.
+
+Graphene dates its startup steps (`RUST_LOG=graphene::perf=debug`): one more launch per
+run reads them, apart from the startup time compared between terminals.
 """
 
 import argparse
@@ -53,6 +56,15 @@ SAMPLE_INTERVAL = 0.1
 IDLE_SAMPLE_AT = 3.0
 IDLE_DURATION = 5.0
 FIRE_DURATION = 10.0
+# Program of the launch that reads the startup steps: it writes a line, for the first
+# output, then stays open long enough for the frame showing it. A shell, so that no
+# interpreter startup adds to the figures.
+STARTUP_COMMAND = ["/bin/sh", "-c", "echo ready; exec sleep 2"]
+PERF_FILTER = "graphene::perf=debug"
+# A timing line of `src/perf.rs`: `[<time> DEBUG graphene::perf] <step>: <n> ms`.
+PERF_MARK = re.compile(r"graphene::perf\] ([^:]+): (\d+(?:\.\d+)?) ms$", re.MULTILINE)
+# The step followed from release to release.
+FIRST_FRAME = "first frame drawn after PTY output"
 GRID = (100, 30)
 # First window sizes, in pixels, probed to fit a terminal sized in pixels to the grid.
 CALIBRATION_SIZES = ((800, 600), (1200, 900))
@@ -159,6 +171,9 @@ MEMORY_DETAIL = [
     ("memory_load_server", "Under load: server (MiB)"),
 ]
 
+# Key in `runs` of the followed startup step, for a terminal that dates its steps.
+STARTUP_METRIC = "startup_first_frame"
+
 
 # --- Rendering ------------------------------------------------------------------------
 
@@ -209,6 +224,7 @@ def render(results):
             cells.append(text)
         lines.append("| " + " | ".join(cells) + " |")
     lines += memory_detail(terminals)
+    lines += startup_detail(terminals)
 
     machine = results.get("machine", {})
     runs = results.get("runs")
@@ -260,6 +276,26 @@ def memory_detail(terminals):
         "|---" * (len(MEMORY_DETAIL) + 1) + "|",
         *rows,
     ]
+
+
+def startup_detail(terminals):
+    """The tables of the startup steps of the terminals that date them, in the order
+    they happen, empty when the results hold none."""
+    lines = []
+    for terminal in terminals:
+        steps = [(step, median(values)) for step, values in terminal.get("startup_steps", {}).items()]
+        steps = sorted((s for s in steps if s[1] is not None), key=lambda s: s[1])
+        if not steps:
+            continue
+        lines += [
+            "",
+            f"Startup steps of {terminal['name']} (ms since the start of `main`):",
+            "",
+            "| Step | Time (ms) |",
+            "|---|---|",
+            *(f"| {step} | {value:.1f} |" for step, value in steps),
+        ]
+    return lines
 
 
 # --- Payloads (run inside the terminal under test) -------------------------------------
@@ -559,23 +595,30 @@ class Terminal:
                 return line
         return self.name
 
-    def launch(self, command, sample_at=None):
+    def launch(self, command, sample_at=None, perf_log=None):
         """Run `command` inside the terminal and sample the terminal's memory.
 
         Returns (elapsed seconds or None on timeout, `Memory` at the peak, `Memory` at
         `sample_at`). With `mux`, the server the launch started is counted, and waited
-        for before returning, so that the next launch starts its own.
+        for before returning, so that the next launch starts its own. With `perf_log`,
+        the terminal logs its startup steps, and its stderr is written to that file.
         """
         if self.mux:
             refuse_running_server()
         existing = set(processes())
-        start = time.monotonic()
-        proc = subprocess.Popen(
-            self.command(command),
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+        env = None
+        if perf_log is not None:
+            # A file, not a pipe: a process outliving the window never blocks on it.
+            env = {**os.environ, "RUST_LOG": PERF_FILTER, "RUST_LOG_STYLE": "never"}
+        with open(perf_log or os.devnull, "wb") as stderr:
+            start = time.monotonic()
+            proc = subprocess.Popen(
+                self.command(command),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=stderr,
+                env=env,
+            )
         root = None if self.server else proc.pid
         server = None
         peak, at_sample = None, None
@@ -608,6 +651,19 @@ class Terminal:
         return (None if timed_out else elapsed), peak, at_sample
 
 
+def read_perf_marks(path):
+    """Map step -> milliseconds since the start of `main`, from the log of a launch. The
+    first mark of a step wins."""
+    try:
+        text = Path(path).read_text(errors="replace")
+    except OSError:
+        return {}
+    marks = {}
+    for step, value in PERF_MARK.findall(text):
+        marks.setdefault(step, float(value))
+    return marks
+
+
 def wait_exit(pid, timeout=30.0):
     deadline = time.monotonic() + timeout
     while Path(f"/proc/{pid}").exists() and time.monotonic() < deadline:
@@ -638,12 +694,15 @@ def payload_command(kind, result, *extra):
 
 
 def measure(terminal, shakespeare, runs, grid):
-    """Run every benchmark `runs` times. Returns the values of each metric and the grids
-    the payloads ran in."""
+    """Run every benchmark `runs` times. Returns the values of each metric, the grids
+    the payloads ran in, and the startup steps of a terminal that dates them (one value
+    per run and step, empty for the others)."""
     data = {key: [] for key, *_ in METRICS}
     if terminal.mux:
         data.update({key: [] for key, _ in MEMORY_DETAIL})
+        data[STARTUP_METRIC] = []
     grids = []
+    startups = []
 
     def record(key, memory):
         data[key].append(None if memory is None else memory.total)
@@ -685,6 +744,16 @@ def measure(terminal, shakespeare, runs, grid):
             elapsed, _, _ = terminal.launch(["true"])
             data["startup"].append(None if elapsed is None else elapsed * 1000)
 
+            if terminal.mux:
+                log = os.path.join(tmp, "perf.log")
+                Path(log).unlink(missing_ok=True)
+                elapsed, _, _ = terminal.launch(STARTUP_COMMAND, perf_log=log)
+                marks = {} if elapsed is None else read_perf_marks(log)
+                if FIRST_FRAME not in marks:
+                    print(f"  warning: no `{FIRST_FRAME}` mark from {terminal.name}", file=sys.stderr)
+                startups.append(marks)
+                data[STARTUP_METRIC].append(marks.get(FIRST_FRAME))
+
             value, peak, _ = payload("throughput", "--file", str(shakespeare))
             data["throughput"].append(value)
             record("memory_load", peak if value is not None else None)
@@ -696,7 +765,8 @@ def measure(terminal, shakespeare, runs, grid):
                 "idle", "--duration", str(IDLE_DURATION), sample_at=IDLE_SAMPLE_AT
             )
             record("memory_idle", idle)
-    return data, unique(grids)
+    steps = unique([step for marks in startups for step in marks])
+    return data, unique(grids), {step: [marks.get(step) for marks in startups] for step in steps}
 
 
 def shakespeare_file():
@@ -811,10 +881,11 @@ def command_run(args):
     results = {"machine": machine_info(), "runs": args.runs, "grid": grid, "terminals": []}
     for terminal in terminals:
         print(f"Benchmarking {terminal.name} ({terminal.version})", file=sys.stderr)
-        runs, grids = measure(terminal, shakespeare, args.runs, grid)
-        results["terminals"].append(
-            {"name": terminal.name, "version": terminal.version, "runs": runs, "grids": grids}
-        )
+        runs, grids, steps = measure(terminal, shakespeare, args.runs, grid)
+        entry = {"name": terminal.name, "version": terminal.version, "runs": runs, "grids": grids}
+        if terminal.mux:
+            entry["startup_steps"] = steps
+        results["terminals"].append(entry)
 
     Path(args.out).write_text(json.dumps(results, indent=2) + "\n")
     print(f"Raw results written to {args.out}", file=sys.stderr)
