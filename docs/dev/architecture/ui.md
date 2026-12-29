@@ -39,21 +39,24 @@ Part of the [architecture](../architecture.md).
   order of first appearance), each starting with the default, the first one active and
   selected. `Tab` / `Shift+Tab` stop at the ends, `Enter` gives `FillOutcome::Insert(filled)`
   (`template::fill` of the values) unless a required value is empty, which becomes active,
-  `Escape` or a press outside the box `Cancel`; a click on a value focuses it and places the caret
-  (`PopupHit`; every one line field turns a click into an offset with
+  `Escape` or a click beside the box `Cancel`; a click on a value focuses it and places the caret
+  (`grid::Placed::hit`; every one line field turns a click into an offset with
   `line_edit::offset_at`). Copy, cut, paste and select all go through `line_edit::classify`, as in the
   palette, and the popup highlights the selected cells only. `Session::snippet_popup_outcome` closes the overlay and pastes with
   `Session::insert_untyped`, as for a snippet without parameter. Nothing is written in the
-  terminal before. `SnippetPopupLayout` is laid out like the palette (`TOP`, `PADDING`)
-  but `WIDTH` wide: title and description, the command on a grid of fixed-width columns
-  (`SnippetFill::pieces` put cell by cell, wide characters on two columns, wrapped at the
-  last column, at most `MAX_ROWS` lines scrolled to keep the caret shown) with a tag per
-  value and line, then the active parameter, its position and help, and the keys.
-  `chrome::scene` draws the command with the colors of the terminal (`PopupColors`) and
-  the values with the interface colors (`palette_match` on `palette_selection_background`,
-  the active one framed, the placeholder of an empty required value in
-  `tab_inactive_text`). The input method types in the active value (`ImeTarget::Form`,
-  `SnippetPopupLayout::ime_area`), its composition spliced at the caret.
+  terminal before. The box is a modal of egui (`egui_layer::snippet_box`), near the top
+  like the palette but `WIDTH` wide: title and description, the command on a grid of
+  fixed-width columns (`snippet_box::grid::CommandGrid`: `SnippetFill::pieces` put cell by
+  cell, wide characters on two columns, wrapped at the last column, at most `MAX_ROWS`
+  lines scrolled to keep the caret shown) with a tag per value and line, then the active
+  parameter, its position and help, and the keys. The command is written in the face of
+  the terminal grid (`fonts::GRID`) with the colors of the terminal (`PopupColors`), the
+  values with the interface colors (`palette_match` on `palette_selection_background`, the
+  active one framed, the placeholder of an empty required value in `tab_inactive_text`).
+  Only characters one column wide are drawn in runs: each of the others starts at its own
+  cell, whatever the advance of the fallback font. The window keeps the keyboard and the
+  input method, which types in the active value (`ImeTarget::Form`, the area given by the
+  view as `Session::overlay_ime_area`), its composition spliced at the caret.
 - The characters the fonts of egui lack (CJK above all) are drawn with a font of the
   system: `egui_layer::system_fonts::SystemFonts`, an egui `FontProvider`, shapes them
   with cosmic-text the first time they are met, for every egui view.

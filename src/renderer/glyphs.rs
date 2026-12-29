@@ -541,6 +541,11 @@ impl Glyphs {
         Metrics::new(font_size, line_height(font_size))
     }
 
+    /// The family the grid is shaped with, `None` for the monospace family of the system.
+    pub fn grid_family(&self) -> Option<&str> {
+        self.families[0].as_deref()
+    }
+
     /// Shapes `text` on one line with the interface font `font`. A cluster of several
     /// characters (ligature, combining mark) keeps its first character only.
     pub fn shape_ui(&mut self, font: UiFont, text: &str) -> UiLine {

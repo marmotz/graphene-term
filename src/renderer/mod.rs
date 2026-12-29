@@ -1033,6 +1033,11 @@ impl Renderer {
     }
 
     /// Width of `text` in the interface font `font`, in pixels.
+    /// The family of the terminal grid, `None` for the monospace family of the system.
+    pub fn grid_family(&self) -> Option<&str> {
+        self.layers.glyphs.grid_family()
+    }
+
     pub fn ui_text_width(&mut self, font: UiFont, text: &str) -> f32 {
         self.layers.glyphs.shape_ui(font, text).width
     }

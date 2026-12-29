@@ -47,8 +47,8 @@ at the end of a word are refused.
 
 ## Filling the parameters
 
-Choosing a snippet whose command has `{{name}}` parameters opens a popup over the window
-instead of inserting it. Nothing is written in the terminal until you confirm.
+Choosing a snippet whose command has `{{name}}` parameters opens a popup over the dimmed
+window instead of inserting it. Nothing is written in the terminal until you confirm.
 
 - The popup shows the command itself, filled in place, in the font and colors of the
   terminal: the values are colored and told apart from the rest of the command, and the

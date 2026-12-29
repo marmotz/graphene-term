@@ -15,7 +15,7 @@ use crate::config::{self, ConfigError, ConfigErrorKind, OnClose, layouts, profil
 use crate::easter_eggs;
 use crate::easter_eggs::art::ArtLayout;
 use crate::easter_eggs::secrets::{self, Secret};
-use crate::i18n::{self, ConfigMsg, Lang, Msg};
+use crate::i18n::{ConfigMsg, Lang, Msg};
 use crate::input::keybindings::{Command as KeyCommand, Keybindings, Launch};
 use crate::input::mouse;
 use crate::platform::clipboard;
@@ -30,9 +30,6 @@ use crate::renderer::chrome::context_menu::{
 use crate::renderer::chrome::dialog::guard::GuardAction;
 use crate::renderer::chrome::dialog::{Answer, DialogHit, DialogLayout, GuardRequest, Target};
 use crate::renderer::chrome::name_box::{NameBox, NameOutcome};
-use crate::renderer::chrome::snippet_popup::{
-    LineHeights, PopupHit, PopupText, SnippetPopupLayout,
-};
 use crate::renderer::chrome::tab_bar::{self, TabBarHit, TabBarLayout};
 use crate::snippets::fill::{FillOutcome, SnippetFill};
 use crate::snippets::{self, Snippet};
@@ -857,36 +854,7 @@ impl Session {
             self.insert_untyped(&command, &targets);
             return;
         }
-        self.overlay = Some(Overlay::SnippetPopup(SnippetFill::new(snippet)));
-        self.window.request_redraw();
-        self.update_pointer();
-    }
-
-    /// The open snippet popup laid out in the window.
-    pub(super) fn snippet_popup_layout(&mut self) -> Option<SnippetPopupLayout> {
-        let Some(Overlay::SnippetPopup(fill)) = &self.overlay else {
-            return None;
-        };
-        let size = self.window.inner_size();
-        let metrics = self.ui_metrics(UiFont::Palette);
-        let lines = LineHeights {
-            mono: self.ui_metrics(UiFont::Mono).line_height,
-            hint: self.ui_metrics(UiFont::Chrome).line_height,
-        };
-        let keys = i18n::text(self.lang, &Msg::Action(ActionMsg::SnippetPopupKeys));
-        let text = PopupText {
-            composition: self.ime.preedit().map(|preedit| preedit.text.as_str()),
-            keys: keys.as_str(),
-        };
-        let renderer = &mut self.renderer;
-        Some(SnippetPopupLayout::new(
-            fill,
-            text,
-            Rect::from_size(size.width, size.height),
-            metrics,
-            lines,
-            |font, text| renderer.ui_text_width(font, text),
-        ))
+        self.open_text_box(Overlay::SnippetPopup(SnippetFill::new(snippet)));
     }
 
     /// Closes the snippet popup, then inserts the filled command, if asked.
@@ -895,8 +863,7 @@ impl Session {
             return;
         }
         self.overlay = None;
-        self.window.request_redraw();
-        self.update_pointer();
+        self.text_box_closed();
         if let FillOutcome::Insert(command) = outcome {
             let targets = self.workspace.input_targets();
             self.insert_untyped(&command, &targets);
@@ -912,23 +879,6 @@ impl Session {
             return;
         }
         let (x, y) = self.mouse_pixel();
-        if matches!(self.overlay, Some(Overlay::SnippetPopup(_))) {
-            match self
-                .snippet_popup_layout()
-                .and_then(|layout| layout.hit(x, y))
-            {
-                None => self.snippet_popup_outcome(FillOutcome::Cancel),
-                Some(PopupHit::Value { param, offset }) if button == mouse::Button::Left => {
-                    if let Some(Overlay::SnippetPopup(fill)) = &mut self.overlay
-                        && fill.click(param, offset)
-                    {
-                        self.window.request_redraw();
-                    }
-                }
-                Some(_) => {}
-            }
-            return;
-        }
         if matches!(self.overlay, Some(Overlay::Menu(_))) {
             let hit = self
                 .menu_layout()

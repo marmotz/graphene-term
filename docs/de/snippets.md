@@ -52,7 +52,7 @@ Verbinder am Wortende werden abgelehnt.
 ## Die Parameter ausfüllen
 
 Wählen Sie ein Snippet, dessen Befehl `{{name}}`-Parameter enthält, öffnet sich über dem
-Fenster ein Popup, statt dass es eingefügt wird. Im Terminal wird nichts geschrieben, bis
+abgedunkelten Fenster ein Popup, statt dass es eingefügt wird. Im Terminal wird nichts geschrieben, bis
 Sie bestätigen.
 
 - Das Popup zeigt den Befehl selbst, an Ort und Stelle ausgefüllt, in Schrift und Farben

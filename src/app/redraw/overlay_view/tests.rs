@@ -25,7 +25,7 @@ fn frame(
     };
     let mut shown = OverlayFrame::default();
     let mut output = ctx.run_ui(input, |ui| {
-        shown = show(ui, overlay, Lang::EnUs, preedit, &Palette::blank().ui);
+        shown = show(ui, overlay, Lang::EnUs, preedit, &Palette::blank());
     });
     output.textures_delta.clear();
     let texts = output
@@ -206,5 +206,37 @@ fn the_wheel_over_the_window_scrolls_the_palette() {
     assert_eq!(
         shown.asked,
         Some(OverlayAsked::Palette(PaletteAsked::Scroll(2)))
+    );
+}
+
+#[test]
+fn the_snippet_box_is_drawn_near_the_top_and_closed_beside_it() {
+    let snippet = crate::snippets::Snippet {
+        name: "Checkout".into(),
+        command: "git checkout {{branch}}".into(),
+        description: String::new(),
+        tags: Vec::new(),
+        author: None,
+        url: None,
+        mail: None,
+        updated: None,
+        params: Vec::new(),
+        origin: crate::snippets::Origin::Global,
+    };
+    let mut overlay = Overlay::SnippetPopup(SnippetFill::new(&snippet));
+    assert!(overlay.in_egui());
+    let ctx = egui::Context::default();
+    ctx.set_fonts(fonts::definitions(Faces::default()));
+    let texts = settle(&ctx, &mut overlay);
+    let (title, _) = texts.iter().find(|t| t.1 == "Checkout").unwrap();
+    assert!(title.top() < screen().center().y);
+    let (value, _) = texts.iter().find(|t| t.1 == "{{branch}}").unwrap();
+    assert!(matches!(
+        click(&ctx, &mut overlay, value.center()),
+        Some(OverlayAsked::Snippet(SnippetAsked::Value { param: 0, .. }))
+    ));
+    assert_eq!(
+        click(&ctx, &mut overlay, pos2(5.0, 5.0)),
+        Some(OverlayAsked::Snippet(SnippetAsked::Cancel))
     );
 }

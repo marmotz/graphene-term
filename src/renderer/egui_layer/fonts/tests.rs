@@ -29,6 +29,7 @@ fn each_face_heads_its_family_before_the_fonts_of_egui() {
         regular: Some(font(1)),
         bold: Some(font(2)),
         italic: None,
+        grid: Some(font(3)),
     });
     let family = |name: FontFamily| definitions.families[&name].clone();
     let proportional = family(FontFamily::Proportional);
@@ -107,4 +108,27 @@ fn the_symbol_font_is_installed_on_mac_only() {
     assert!(!linux.font_data.contains_key(SYMBOLS));
     let mac = definitions_on(Platform::Mac, Faces::default());
     assert_eq!(mac.families[&FontFamily::Proportional][1], SYMBOLS);
+}
+
+#[test]
+fn the_grid_family_writes_with_the_face_of_the_terminal_first() {
+    let mut db = fontdb::Database::new();
+    db.load_font_file(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/assets/fonts/JetBrainsMono-Regular.ttf"
+    ))
+    .expect("test font is vendored");
+    let grid = |faces| {
+        let definitions = definitions(faces);
+        definitions.families[&FontFamily::Name(GRID.into())].clone()
+    };
+    let with = grid(Faces::default().with_grid(&db, Some("JetBrains Mono")));
+    assert_eq!(with[0], GRID);
+    let monospace = definitions(Faces::default()).families[&FontFamily::Monospace].clone();
+    assert_eq!(with[1..], monospace[..]);
+    // Without the family, egui's monospace fonts alone.
+    assert_eq!(
+        grid(Faces::default().with_grid(&db, Some("Nope"))),
+        monospace
+    );
 }

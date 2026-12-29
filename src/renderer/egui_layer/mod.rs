@@ -7,6 +7,7 @@ pub mod command_palette;
 pub mod fonts;
 pub mod modal;
 pub mod search_box;
+pub mod snippet_box;
 pub mod system_fonts;
 pub mod text;
 pub mod text_field;
@@ -51,14 +52,16 @@ struct Prepared {
 
 impl EguiLayer {
     /// Creates the layer of `window`, drawn on `gpu` into textures of `format`, its text
-    /// in the sans-serif font of `fonts` and its colors those of `palette`; the
-    /// characters its fonts lack are drawn with another font of `fonts`.
+    /// in the sans-serif font of `fonts` and its colors those of `palette`. `grid_family`
+    /// is the family of the terminal grid, for [`fonts::GRID`]; the characters its
+    /// fonts lack are drawn with another font of `fonts`.
     pub fn new(
         display: &dyn HasDisplayHandle,
         gpu: &Gpu,
         format: wgpu::TextureFormat,
         window: Arc<Window>,
         fonts: FontSystem,
+        grid_family: Option<&str>,
         palette: &Palette,
     ) -> Self {
         let renderer =
@@ -73,7 +76,8 @@ impl EguiLayer {
             Some(max_texture_side),
         );
         let ctx = egui.egui_ctx();
-        ctx.set_fonts(fonts::definitions(fonts::Faces::of(fonts.db())));
+        let faces = fonts::Faces::of(fonts.db()).with_grid(fonts.db(), grid_family);
+        ctx.set_fonts(fonts::definitions(faces));
         ctx.add_font_provider(Arc::new(system_fonts::SystemFonts::new(fonts)));
         ctx.all_styles_mut(|style| style.text_styles = fonts::text_styles());
         let mut egui = egui;

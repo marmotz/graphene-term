@@ -10,9 +10,11 @@ use crate::renderer::chrome::command_palette::{CommandPalette, MAX_WIDTH, PADDIN
 use crate::renderer::chrome::name_box::NameBox;
 use crate::renderer::egui_layer::command_palette::{PaletteClick, command_palette};
 use crate::renderer::egui_layer::modal::{ModalBox, Placement};
+use crate::renderer::egui_layer::snippet_box::{WIDTH, snippet_box};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::renderer::egui_layer::text_field::{ROW_PADDING, TEXT_PADDING, text_field};
-use crate::theme::palette::UiColors;
+use crate::snippets::fill::SnippetFill;
+use crate::theme::palette::{Palette, UiColors};
 
 use super::super::Overlay;
 
@@ -22,6 +24,16 @@ pub(super) enum OverlayAsked {
     Export(Request),
     Name(NameAsked),
     Palette(PaletteAsked),
+    Snippet(SnippetAsked),
+}
+
+/// What the user asked of the box filling a snippet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum SnippetAsked {
+    /// A click beside the box.
+    Cancel,
+    /// A click on a value, at this byte offset of it if any.
+    Value { param: usize, offset: Option<usize> },
 }
 
 /// What the user asked of the command palette with the mouse.
@@ -59,7 +71,7 @@ pub(super) fn show(
     overlay: &mut Overlay,
     lang: Lang,
     preedit: Option<&str>,
-    colors: &UiColors,
+    colors: &Palette,
 ) -> OverlayFrame {
     match overlay {
         Overlay::Export(window) => OverlayFrame {
@@ -67,7 +79,8 @@ pub(super) fn show(
             ime_area: None,
         },
         Overlay::Name(rename) => name_box(ui, rename, lang, preedit),
-        Overlay::Palette { palette, .. } => palette_box(ui, palette, lang, preedit, colors),
+        Overlay::Palette { palette, .. } => palette_box(ui, palette, lang, preedit, &colors.ui),
+        Overlay::SnippetPopup(fill) => snippet_popup(ui, fill, lang, preedit, colors),
         _ => OverlayFrame::default(),
     }
 }
@@ -97,6 +110,35 @@ fn name_box(ui: &mut Ui, rename: &NameBox, lang: Lang, preedit: Option<&str>) ->
     };
     OverlayFrame {
         asked: asked.map(OverlayAsked::Name),
+        ime_area: Some(shown.inner.ime_area),
+    }
+}
+
+/// The box filling the parameters of a snippet, near the top of the window.
+fn snippet_popup(
+    ui: &mut Ui,
+    fill: &SnippetFill,
+    lang: Lang,
+    preedit: Option<&str>,
+    palette: &Palette,
+) -> OverlayFrame {
+    let modal = ModalBox {
+        id: "snippet",
+        width: WIDTH,
+        padding: PADDING as i8,
+        placement: Placement::Top,
+    };
+    let shown = modal.show(ui.ctx(), |ui| snippet_box(ui, fill, preedit, lang, palette));
+    let asked = if shown.closed {
+        Some(SnippetAsked::Cancel)
+    } else {
+        shown
+            .inner
+            .clicked
+            .map(|(param, offset)| SnippetAsked::Value { param, offset })
+    };
+    OverlayFrame {
+        asked: asked.map(OverlayAsked::Snippet),
         ime_area: Some(shown.inner.ime_area),
     }
 }

@@ -4,7 +4,6 @@ use std::time::Instant;
 
 use crate::renderer::chrome::pane_bar::PaneBarLayout;
 use crate::renderer::chrome::search_bar::SearchBarLayout;
-use crate::renderer::chrome::snippet_popup::PopupColors;
 use crate::renderer::chrome::tab_bar::TabBarLayout;
 use crate::renderer::chrome::tmux_card::TmuxCardLayout;
 use crate::renderer::scene::gpu_color;
@@ -71,7 +70,7 @@ impl Session {
             active,
             &pane_bars,
             Some(&bar),
-            boxes.overlay(PopupColors::of(&self.palette)),
+            boxes.overlay(),
             colors,
             srgb,
         );

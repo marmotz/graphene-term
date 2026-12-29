@@ -190,7 +190,7 @@ impl Session {
                     overlay: &mut self.overlay,
                     keys: &self.keybindings,
                     preedit: self.ime.preedit(),
-                    colors: &self.palette.ui,
+                    palette: &self.palette,
                 };
                 widgets::show_widgets(layer, &gpu, widgets, &areas, &mut assistant, lang, scale)
             })

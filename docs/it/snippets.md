@@ -50,7 +50,7 @@ bandiere di suddivisioni, come quella della Scozia, e un legante a fine parola.
 ## Compilare i parametri
 
 Scegliere uno snippet il cui comando contiene parametri `{{nome}}` apre un popup sopra la
-finestra invece di inserirlo. Nel terminale non viene scritto nulla finché non confermi.
+finestra oscurata invece di inserirlo. Nel terminale non viene scritto nulla finché non confermi.
 
 - Il popup mostra il comando stesso, compilato sul posto, con il carattere e i colori del
   terminale: i valori sono colorati e si distinguono dal resto del comando, e quello in

@@ -49,7 +49,7 @@ fin de mot sont refusés.
 ## Remplir les paramètres
 
 Choisir un snippet dont la commande contient des paramètres `{{nom}}` ouvre une popup sur
-la fenêtre au lieu de l'insérer. Rien n'est écrit dans le terminal avant la validation.
+la fenêtre assombrie au lieu de l'insérer. Rien n'est écrit dans le terminal avant la validation.
 
 - La popup montre la commande elle-même, remplie sur place, dans la police et les couleurs
   du terminal : les valeurs sont colorées et se distinguent du reste de la commande, et

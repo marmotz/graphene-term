@@ -66,10 +66,6 @@ pub(crate) const MARGIN: f32 = 16.0;
 pub(crate) const TOP: f32 = 0.15;
 /// Space between the box edges and its content, in logical pixels.
 pub(crate) const PADDING: f32 = 20.0;
-/// Space above and below the text of a row, in logical pixels.
-pub(super) const ROW_PADDING: f32 = 4.0;
-/// Space left and right of the text of a row, in logical pixels.
-pub(super) const TEXT_PADDING: f32 = 12.0;
 
 /// The group of entries an entry belongs to, in display order. It gives the icon of
 /// the row, and the titles of a grouped palette.

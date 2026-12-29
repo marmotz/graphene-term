@@ -17,16 +17,17 @@ use crate::renderer::chrome::name_box::NameOutcome;
 use crate::renderer::egui_layer::command_palette::PaletteClick;
 use crate::renderer::egui_layer::{EguiLayer, rect_in_points};
 use crate::settings::{HelpRequest, SettingsTab};
+use crate::snippets::fill::FillOutcome;
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::terminal::pane::Pane;
-use crate::theme::palette::UiColors;
+use crate::theme::palette::Palette;
 use crate::workspace::Workspace;
 use winit::event_loop::ActiveEventLoop;
 
 use super::super::egui::egui_area;
 use super::super::{Overlay, Session};
-use super::overlay_view::{self, NameAsked, OverlayAsked, PaletteAsked};
+use super::overlay_view::{self, NameAsked, OverlayAsked, PaletteAsked, SnippetAsked};
 
 /// What the assistant panel shows, read from the session before the panes borrow it.
 pub(super) struct AssistantData {
@@ -62,7 +63,7 @@ pub(super) struct Widgets<'a> {
     pub(super) overlay: &'a mut Option<Overlay>,
     pub(super) keys: &'a Keybindings,
     pub(super) preedit: Option<&'a Preedit>,
-    pub(super) colors: &'a UiColors,
+    pub(super) palette: &'a Palette,
 }
 
 /// What the user asked in the egui panels during the frame.
@@ -184,6 +185,16 @@ impl Session {
                 }
             }
             Some(OverlayAsked::Palette(asked)) => self.palette_asked(asked, event_loop),
+            Some(OverlayAsked::Snippet(SnippetAsked::Cancel)) => {
+                self.snippet_popup_outcome(FillOutcome::Cancel);
+            }
+            Some(OverlayAsked::Snippet(SnippetAsked::Value { param, offset })) => {
+                if let Some(Overlay::SnippetPopup(fill)) = &mut self.overlay
+                    && fill.click(param, offset)
+                {
+                    self.window.request_redraw();
+                }
+            }
             None => {}
         }
         if let Some(field) = asked.settings.setting {
@@ -268,11 +279,11 @@ pub(super) fn show_widgets(
         overlay,
         keys,
         preedit,
-        colors,
+        palette,
     } = widgets;
     layer.leave_ime_to_window(matches!(
         overlay,
-        Some(Overlay::Name(_) | Overlay::Palette { .. })
+        Some(Overlay::Name(_) | Overlay::Palette { .. } | Overlay::SnippetPopup(_))
     ));
     let mut asked = Asked::default();
     asked.links = layer.prepare(gpu, areas.area, |ui| {
@@ -310,7 +321,7 @@ pub(super) fn show_widgets(
         }
         if let Some(overlay) = overlay.as_mut() {
             let preedit = preedit.map(|preedit| preedit.text.as_str());
-            let frame = overlay_view::show(ui, overlay, lang, preedit, colors);
+            let frame = overlay_view::show(ui, overlay, lang, preedit, palette);
             asked.overlay = asked.overlay.take().or(frame.asked);
             asked.ime_area = frame.ime_area;
         }

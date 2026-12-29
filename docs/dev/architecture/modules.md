@@ -359,6 +359,10 @@ src/
       modal.rs         modal box shared by the egui views: dimmed window, frame, placement,
                        click beside it
       search_box.rs    search field shared by the help panel and the settings tab
+      snippet_box.rs   egui drawing of the box filling a snippet: texts, command in the
+                       terminal colors, clicks on its values; snippet_box/grid.rs puts the
+                       command on a grid of columns (wrapping, scrolling, values as tags,
+                       hit-testing, pure)
       system_fonts.rs  fonts of the system for the characters egui's fonts lack, picked by
                        cosmic-text (an egui `FontProvider`)
       text.rs          UiText wrappers of egui's text widgets (`Texts`, `Style`), highlighted parts
@@ -384,9 +388,6 @@ src/
                        dialog or another box of the window (pure)
       search_bar.rs    pane search bar: layout at the top right of the content, narrow layouts
                        dropping the selectors then the toggles, hit-testing (pure)
-      snippet_popup.rs snippet popup: the command filled in place on a grid of columns (wrapping,
-                       scrolling, values as tags), active parameter, keys, layout centered like
-                       the palette, hit-testing (pure)
       tab_bar.rs       tab bar layout, hit-testing, dragged tab slots (pure)
       tip.rs           bubble of a contextual tip: card in the bottom right corner of the panes,
                        label, title, wrapped text, rows of key caps, link, hit-testing (pure)

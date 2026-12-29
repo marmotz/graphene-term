@@ -1064,6 +1064,7 @@ impl App {
                 session.renderer.format(),
                 session.window.clone(),
                 layer_fonts,
+                session.renderer.grid_family(),
                 &self.palette,
             )
         });

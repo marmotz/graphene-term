@@ -529,7 +529,10 @@ impl Session {
     /// input method is off, the settings tab has it, or something else has the keyboard.
     pub(super) fn place_ime_area(&mut self) {
         let target = self.ime_target();
-        let in_box = matches!(target, ImeTarget::Palette | ImeTarget::Name);
+        let in_box = matches!(
+            target,
+            ImeTarget::Palette | ImeTarget::Name | ImeTarget::Form
+        );
         if !self.ime_allowed || (self.settings_shown() && !in_box) {
             return;
         }
@@ -539,10 +542,7 @@ impl Session {
                 .get(id)
                 .zip(self.workspace.pane(id))
                 .and_then(|(frame, pane)| ime::CursorArea::of_cursor(frame, &pane.layout)),
-            ImeTarget::Form => self
-                .snippet_popup_layout()
-                .map(|layout| ime::CursorArea::of_rect(layout.ime_area())),
-            ImeTarget::Palette | ImeTarget::Name => {
+            ImeTarget::Palette | ImeTarget::Name | ImeTarget::Form => {
                 self.overlay_ime_area.map(ime::CursorArea::of_rect)
             }
             ImeTarget::Search(_) | ImeTarget::Filter(_) | ImeTarget::Other => None,

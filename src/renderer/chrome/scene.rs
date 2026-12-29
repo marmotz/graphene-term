@@ -10,7 +10,6 @@ use super::dialog::DialogLayout;
 use super::key_hints::KeyHintsLayout;
 use super::pane_bar::PaneBarLayout;
 use super::search_bar::SearchBarLayout;
-use super::snippet_popup::{Line, PopupColors, RunStyle, SnippetPopupLayout};
 use super::tab_bar::TabBarLayout;
 use super::tab_bar::UiMetrics;
 use super::tip::{CAP_RADIUS as TIP_CAP_RADIUS, RADIUS as TIP_RADIUS, TextLine, TipHit, TipLayout};
@@ -73,8 +72,6 @@ const MENU_HOVER_HIGHLIGHT: f32 = 0.45;
 #[derive(Debug, Clone, Copy)]
 pub enum Overlay<'a> {
     Dialog(&'a DialogLayout),
-    /// The snippet popup, with the colors of the terminal it borrows.
-    SnippetPopup(&'a SnippetPopupLayout, PopupColors),
     Menu(&'a MenuLayout),
     Art(&'a ArtLayout),
 }
@@ -97,9 +94,6 @@ pub fn build(
     }
     match overlay {
         Some(Overlay::Dialog(layout)) => dialog(layout, colors, srgb_target, &mut ui),
-        Some(Overlay::SnippetPopup(layout, terminal)) => {
-            snippet_popup(layout, terminal, colors, srgb_target, &mut ui);
-        }
         Some(Overlay::Menu(layout)) => menu(layout, colors, srgb_target, &mut ui),
         Some(Overlay::Art(layout)) => art(layout, colors, srgb_target, &mut ui),
         None => {}
@@ -271,97 +265,6 @@ fn blend(background: Rgb, highlight: Rgb, opacity: f32) -> Rgb {
         g: channel(background.g, highlight.g),
         b: channel(background.b, highlight.b),
     }
-}
-
-/// The snippet popup, in the overlay: its box and border, the name and description of the
-/// snippet, the command on the background of the terminal with its values on tags (the
-/// active one framed, selected on the selection of the terminal), the text cursor and
-/// composition line, then the active parameter with its position and help, and the keys.
-fn snippet_popup(
-    popup: &SnippetPopupLayout,
-    terminal: PopupColors,
-    colors: &UiColors,
-    srgb_target: bool,
-    ui: &mut UiLayer,
-) {
-    let color = |c| gpu_color(c, srgb_target);
-    let text = color(colors.palette_text);
-    let dim = color(colors.tab_inactive_text);
-    let line = |line: &Line, color, font| UiTextItem {
-        text: line.text.clone(),
-        x: line.x,
-        y: line.y,
-        color,
-        max_width: line.max_width,
-        font,
-    };
-    let border_color = color(colors.pane_border);
-    ui.overlay_rects
-        .push(rect(popup.rect, color(colors.palette_background)));
-    ui.overlay_rects
-        .extend(border(popup.rect, DIALOG_BORDER, border_color));
-    ui.overlay_texts
-        .push(line(&popup.title, text, UiFont::Palette));
-    if let Some(description) = &popup.description {
-        ui.overlay_texts
-            .push(line(description, dim, UiFont::Chrome));
-    }
-    ui.overlay_rects
-        .push(rect(popup.command, color(terminal.background)));
-    ui.overlay_rects
-        .extend(border(popup.command, DIALOG_BORDER, border_color));
-    for chip in &popup.chips {
-        ui.overlay_rects
-            .push(rect(chip.rect, color(colors.palette_selection_background)));
-        if chip.active {
-            ui.overlay_rects.extend(border(
-                chip.rect,
-                DIALOG_BORDER,
-                color(colors.palette_match),
-            ));
-        }
-    }
-    for selection in &popup.selection {
-        ui.overlay_rects
-            .push(rect(*selection, color(terminal.selection)));
-    }
-    for run in &popup.runs {
-        let ink = match run.style {
-            RunStyle::Plain => color(terminal.text),
-            // Selected, the text is drawn as the terminal draws selected text.
-            RunStyle::Value { selected: true, .. } => color(terminal.selected_text),
-            RunStyle::Value {
-                placeholder: true, ..
-            } => dim,
-            RunStyle::Value { .. } => color(colors.palette_match),
-        };
-        ui.overlay_texts.push(UiTextItem {
-            text: run.text.clone(),
-            x: run.x,
-            y: run.y,
-            color: ink,
-            max_width: run.max_width,
-            font: UiFont::Mono,
-        });
-    }
-    ui.overlay_rects
-        .push(rect(popup.caret, color(terminal.text)));
-    if let Some(composition) = popup.composition {
-        ui.overlay_rects
-            .push(rect(composition, color(terminal.text)));
-    }
-    if let Some(param) = &popup.param {
-        ui.overlay_texts
-            .push(line(param, color(colors.palette_match), UiFont::Palette));
-    }
-    if let Some(position) = &popup.position {
-        ui.overlay_texts.push(line(position, dim, UiFont::Chrome));
-    }
-    if let Some(help) = &popup.help {
-        ui.overlay_texts.push(line(help, text, UiFont::Chrome));
-    }
-    ui.overlay_texts
-        .push(line(&popup.keys, dim, UiFont::Chrome));
 }
 
 /// Share of the appearance of the help of the hint mode spent reaching its color.

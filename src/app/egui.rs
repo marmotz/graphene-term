@@ -132,6 +132,7 @@ impl Session {
             self.renderer.format(),
             self.window.clone(),
             system,
+            self.renderer.grid_family(),
             &self.palette,
         ));
     }

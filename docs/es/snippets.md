@@ -50,7 +50,7 @@ de subdivisiones, como la de Escocia, y un carácter de unión al final de una p
 ## Rellenar los parámetros
 
 Elegir un snippet cuyo comando tiene parámetros `{{nombre}}` abre una ventana emergente
-sobre la ventana en lugar de insertarlo. No se escribe nada en el terminal hasta que se
+sobre la ventana oscurecida en lugar de insertarlo. No se escribe nada en el terminal hasta que se
 confirma.
 
 - La ventana emergente muestra el propio comando, rellenado en su sitio, con la fuente y
