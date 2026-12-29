@@ -143,6 +143,8 @@ messages! {
         WhatsNewSince { version: String } => "whats-new-since",
         /// Link of the version log page to the whole history.
         WhatsNewAll => "whats-new-all",
+        /// Link under a version of the version log to its release on GitHub.
+        WhatsNewAllChanges => "whats-new-all-changes",
         /// Title of a group of changes of the version log.
         ChangeGroup(kind: ChangeType) => change_group_id,
         /// A folded group of fixes of the version log: how many it holds.

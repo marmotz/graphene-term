@@ -1378,7 +1378,10 @@ the changelog is data before it is a document. `changelog.toml` (at the root, so
 `include_str!` finds it without build configuration) is the source: each entry has its
 type, the pull request or commit that added it, an optional page of the user guide, and
 its text in the five languages. A version also has a short summary, grouped by the same
-types, whose points merge several entries and so have no pull request. `CHANGELOG.md` and its four translations are generated
+types, whose points merge several entries and so have no pull request. The application
+shows the summary alone, with a link to the release on GitHub for the detail, and does
+not read the entries: a version may hold dozens of them, which hide what matters.
+`CHANGELOG.md` and its four translations are generated
 from it by `changeset.mjs release` (and `render`), and say so in their first line.
 
 Alternatives that were not kept:

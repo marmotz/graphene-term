@@ -1,7 +1,8 @@
-//! The journal of the versions, `changelog.toml`, embedded in the binary: what each
-//! released version added or changed, in the five languages of the interface. The file
-//! is written by `scripts/changeset.mjs` when a version is released; the application
-//! only reads it.
+//! The journal of the versions, `changelog.toml`, embedded in the binary: the summary of
+//! what each released version added or changed, in the five languages of the interface.
+//! `scripts/changeset.mjs` writes the detailed entries of a version when it is released,
+//! and its summary is added before the release is committed; the application only reads
+//! the summaries.
 
 use std::sync::LazyLock;
 
@@ -41,7 +42,7 @@ impl ChangeType {
     ];
 }
 
-/// One change of a version.
+/// One point of the summary of a version: a change, or several related ones.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct Entry {
     #[serde(rename = "type")]
@@ -70,15 +71,17 @@ impl Entry {
     }
 }
 
-/// A released version and its changes.
+/// A released version and the summary of its changes.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct Version {
     /// `major.minor.patch`.
     pub version: String,
     /// Release date, `YYYY-MM-DD`.
     pub date: String,
+    /// Empty between the release script and the writing of the summary. The detailed
+    /// `entries` of the file are not read.
     #[serde(default)]
-    pub entries: Vec<Entry>,
+    pub summary: Vec<Entry>,
 }
 
 impl Version {
@@ -87,9 +90,9 @@ impl Version {
         SemVer::parse(&self.version).ok()
     }
 
-    /// The entries of one type, in the order of the journal.
+    /// The points of the summary of one type, in the order of the journal.
     pub fn of_type(&self, kind: ChangeType) -> impl Iterator<Item = &Entry> {
-        self.entries.iter().filter(move |entry| entry.kind == kind)
+        self.summary.iter().filter(move |entry| entry.kind == kind)
     }
 }
 
@@ -99,14 +102,14 @@ struct Journal {
     versions: Vec<Version>,
 }
 
-/// Parses a journal, newest version first as written. The text of an entry loses the
+/// Parses a journal, newest version first as written. The text of a point loses the
 /// line break a multi-line TOML string ends with.
 pub fn parse(source: &str) -> Result<Vec<Version>, toml::de::Error> {
     let mut journal: Journal = toml::from_str(source)?;
     for entry in journal
         .versions
         .iter_mut()
-        .flat_map(|version| version.entries.iter_mut())
+        .flat_map(|version| version.summary.iter_mut())
     {
         for text in [
             &mut entry.en,

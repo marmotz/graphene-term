@@ -210,6 +210,7 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
         version: "0.6.1".into(),
     });
     messages.push(TerminalMsg::WhatsNewAll);
+    messages.push(TerminalMsg::WhatsNewAllChanges);
     messages.extend(ChangeType::ALL.map(TerminalMsg::ChangeGroup));
     messages.push(TerminalMsg::FixesCount { count: 1 });
     messages.push(TerminalMsg::FixesCount { count: 12 });

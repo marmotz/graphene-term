@@ -748,6 +748,7 @@ whats-new-title = Version log
 # $version: the version the user ran last.
 whats-new-since = What's new since version { $version }
 whats-new-all = See the full history
+whats-new-all-changes = All changes on GitHub
 # $kind: the kind of the changes of a version.
 change-group = { $kind ->
     [feature] Features

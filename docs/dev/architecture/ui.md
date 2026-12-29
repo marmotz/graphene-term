@@ -441,12 +441,15 @@ Part of the [architecture](../architecture.md).
   (`SettingsTab::show_section`).
 - Version log (`help::whats_new`): `HelpTopic::WhatsNew(Option<update::Range>)`, a page
   drawn by code like the cheat sheet (the page `whats_new`, in the menu of the pages after
-  the cheat sheet, its footer link going to `CHANGELOG.<lang>.md`). `Some(range)` is the
+  the cheat sheet, its footer link going to `CHANGELOG.md`, `guide::changelog_online`).
+  `Some(range)` is the
   mode after an update (the versions of `]seen, current]` unfolded, a link to the whole
   history), `None` the whole history (the current version unfolded, the others folded
   to a line with their date and a small badge with the number of changes of each kind).
   `WhatsNewPage` holds the mode and what is unfolded; `show_topic` opens it. In a version
-  the groups follow `ChangeType::ALL`; a group is a round badge in the color of its kind
+  the groups follow `ChangeType::ALL` and hold the points of its summary
+  (`Version::summary`), followed by a link to its release, `releases/tag/v<version>`;
+  a group is a round badge in the color of its kind
   (`Theme::hues`, each at least 3:1 on the background, checked by a test) holding the
   shapes of `icon_shapes`, a title and its entries. The text of an entry is read once with
   `markdown::Document::parse` and drawn by `View::paragraph`, the same engine as the

@@ -928,7 +928,7 @@ impl HelpPanel {
             // The version log is the journal of the repository.
             let address = match page {
                 SHORTCUTS => guide.online(KEYBINDINGS),
-                WHATS_NEW => guide.changelog_online(),
+                WHATS_NEW => guide::changelog_online(),
                 page => guide.online(page),
             };
             ui.ctx().open_url(OpenUrl::new_tab(address));

@@ -1,0 +1,22 @@
+type = "change"
+guide = "getting-started.md#the-version-log"
+
+en = """
+The version log shows a short summary of each version, with a link to its release on GitHub for every change. The link at the bottom of the page opens the English journal in every language.
+"""
+
+fr = """
+Le journal des versions montre un court résumé de chaque version, avec un lien vers sa release sur GitHub pour le détail de tous les changements. Le lien en bas de page ouvre le journal en anglais dans toutes les langues.
+"""
+
+es = """
+El registro de versiones muestra un breve resumen de cada versión, con un enlace a su release en GitHub con todos los cambios. El enlace al pie de la página abre el registro en inglés en todos los idiomas.
+"""
+
+de = """
+Das Versionsprotokoll zeigt zu jeder Version eine kurze Zusammenfassung mit einem Link zu ihrem Release auf GitHub, das alle Änderungen auflistet. Der Link am Ende der Seite öffnet in allen Sprachen das englische Protokoll.
+"""
+
+it = """
+Il registro delle versioni mostra un breve riepilogo di ogni versione, con un link alla sua release su GitHub per tutte le modifiche. Il link in fondo alla pagina apre il registro in inglese in tutte le lingue.
+"""

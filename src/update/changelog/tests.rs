@@ -8,7 +8,7 @@ fn version(number: &str) -> Version {
     Version {
         version: number.to_owned(),
         date: "2026-01-01".to_owned(),
-        entries: Vec::new(),
+        summary: Vec::new(),
     }
 }
 
@@ -20,14 +20,19 @@ fn numbers(versions: &[&Version]) -> Vec<String> {
 }
 
 #[test]
-fn the_embedded_journal_parses_with_five_texts_everywhere() {
+fn every_version_of_the_embedded_journal_has_a_summary_in_five_languages() {
     let journal = parse(SOURCE).expect("changelog.toml parses");
     assert!(!journal.is_empty());
     assert_eq!(versions(), journal.as_slice());
     for version in &journal {
         assert!(version.number().is_some(), "{}", version.version);
         assert!(!version.date.is_empty(), "{}", version.version);
-        for entry in &version.entries {
+        assert!(
+            !version.summary.is_empty(),
+            "{} has no summary: write it with the release-notes skill",
+            version.version
+        );
+        for entry in &version.summary {
             for lang in [Lang::EnUs, Lang::Fr, Lang::Es, Lang::De, Lang::It] {
                 assert!(
                     !entry.text(lang).is_empty(),
@@ -58,7 +63,7 @@ fn a_text_follows_the_language_and_its_base_language() {
 version = "1.0.0"
 date = "2026-01-01"
 
-[[versions.entries]]
+[[versions.summary]]
 type = "fix"
 guide = "tabs.md"
 en = """
@@ -71,7 +76,7 @@ it = "Corretto."
 "#,
     )
     .unwrap();
-    let entry = &journal[0].entries[0];
+    let entry = &journal[0].summary[0];
     assert_eq!(entry.kind, ChangeType::Fix);
     assert_eq!(entry.guide.as_deref(), Some("tabs.md"));
     assert_eq!(entry.text(Lang::EnUs), "Fixed.", "trimmed");
@@ -99,18 +104,61 @@ fn the_groups_are_listed_in_the_documented_order() {
         ]
     );
     for version in versions() {
-        for entry in &version.entries {
+        for entry in &version.summary {
             assert!(ChangeType::ALL.contains(&entry.kind));
         }
     }
 }
 
 #[test]
-fn an_entry_missing_a_language_is_refused() {
+fn a_point_of_a_summary_missing_a_language_is_refused() {
     let error = parse(
-        "[[versions]]\nversion = \"1.0.0\"\ndate = \"2026-01-01\"\n[[versions.entries]]\ntype = \"fix\"\nen = \"x\"\n",
+        "[[versions]]\nversion = \"1.0.0\"\ndate = \"2026-01-01\"\n[[versions.summary]]\ntype = \"fix\"\nen = \"x\"\n",
     );
     assert!(error.is_err());
+}
+
+#[test]
+fn the_summary_is_read_and_the_detailed_entries_are_not() {
+    let journal = parse(
+        r#"
+[[versions]]
+version = "1.0.1"
+date = "2026-01-02"
+
+[[versions.entries]]
+type = "fix"
+pr = 3
+en = "Only in English."
+
+[[versions]]
+version = "1.0.0"
+date = "2026-01-01"
+
+[[versions.summary]]
+type = "feature"
+en = "a"
+fr = "b"
+es = "c"
+de = "d"
+it = "e"
+
+[[versions.entries]]
+type = "fix"
+commit = "abc1234"
+en = "Detail."
+"#,
+    )
+    .unwrap();
+    assert!(
+        journal[0].summary.is_empty(),
+        "released, not yet summarized"
+    );
+    let [point] = journal[1].summary.as_slice() else {
+        panic!("one point: {:?}", journal[1].summary);
+    };
+    assert_eq!(point.kind, ChangeType::Feature);
+    assert_eq!(point.text(Lang::Fr), "b");
 }
 
 #[test]
@@ -153,7 +201,7 @@ fn of_type_keeps_the_order_of_the_journal() {
         de: text.to_owned(),
         it: text.to_owned(),
     };
-    version.entries = vec![
+    version.summary = vec![
         entry(ChangeType::Fix, "a"),
         entry(ChangeType::Feature, "b"),
         entry(ChangeType::Fix, "c"),
