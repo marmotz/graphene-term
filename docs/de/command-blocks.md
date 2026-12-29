@@ -448,6 +448,7 @@ Nicht aufgezeichnet werden:
   aufgeführt ist (der auf Ihrem Rechner getippte Befehl `ssh` wird aufgezeichnet);
 - die Befehle, die Sie ausschließen, siehe unten;
 - Befehle, die endeten, während kein Fenster auf ihrem Bereich offen war;
+- die Befehle eines [privaten Bereichs oder Tabs](#private-bereiche-und-tabs);
 - Befehle einer Shell ohne [Shell-Integration](#shell-integration).
 
 **Entfernte Hosts werden einzeln hinzugefügt.** Schreiben Sie unter **Aufgezeichnete
@@ -492,3 +493,23 @@ Die ältesten Blöcke werden entfernt, sobald sie älter als 90 Tage sind oder d
 mehr als 500 MiB belegt; beide Grenzen lassen sich ändern. **Alles löschen…** entfernt nach
 einer Bestätigung alle aufgezeichneten Blöcke. Das Ausschalten beendet die Aufzeichnung und
 behält den Bestand.
+
+### Private Bereiche und Tabs
+
+Ein privater Bereich zeichnet nichts im Verlauf auf. **Privater Bereich**
+(`toggle_pane_private`) schaltet diesen Modus für den aktiven Bereich ein oder aus, und
+**Privater Tab** (`toggle_tab_private`) für alle Bereiche des Tabs: Alle werden privat, oder
+keiner mehr, wenn es alle schon waren. Beide stehen in der
+[Befehlspalette](tabs-and-panes.md#befehlspalette), ohne
+[Tastenkürzel](keybindings.md) als Vorgabe. Ein Schloss erscheint auf der Titelleiste eines
+privaten Bereichs und auf dem Tab, der einen enthält.
+
+Ein Befehl wird nicht aufgezeichnet, wenn sein Bereich zu irgendeinem Zeitpunkt seiner
+Ausführung privat war, auch wenn der Modus vor seinem Ende beendet wurde. Ein Bereich, der
+durch Teilen eines privaten entsteht, ist ebenfalls privat; ein neuer Tab oder ein neues
+Fenster nicht. Der Modus bleibt erhalten, wenn das Fenster abgelöst und wieder geöffnet wird,
+wenn die letzte Sitzung wiederhergestellt wird und wenn ein geschlossener Tab oder Bereich
+wieder geöffnet wird.
+
+Der private Modus betrifft nur den Blockverlauf: Bildschirm, Zurückblättern, die Blöcke des
+Bereichs und der Verlauf Ihrer Shell ändern sich nicht.

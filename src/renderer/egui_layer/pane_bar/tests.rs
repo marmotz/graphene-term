@@ -248,3 +248,25 @@ fn a_scaled_window_draws_in_points() {
     let fills = rects(&draw(&bars, 2.0));
     assert_eq!(fills[0].0.width(), 200.0);
 }
+
+#[test]
+fn a_private_pane_draws_its_lock_on_the_accent() {
+    let metrics = UiMetrics {
+        line_height: LINE,
+        scale: 1.0,
+    };
+    let bars = bars().map(|bar| bar.with_private(true, metrics));
+    let shapes = draw(&bars, 1.0);
+    let rects = rects(&shapes);
+    for bar in &bars {
+        let lock = bar.private.unwrap();
+        let badge = Rect::from_min_size(pos2(lock.x, lock.y), vec2(lock.width, lock.height));
+        assert!(rects.contains(&(badge, color(ACCENT))));
+        // The body of the padlock, inside the badge.
+        assert!(
+            rects
+                .iter()
+                .any(|(rect, _)| *rect != badge && badge.contains_rect(*rect))
+        );
+    }
+}

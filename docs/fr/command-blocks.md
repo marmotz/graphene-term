@@ -445,6 +445,7 @@ Ne sont pas enregistrés :
   (la commande `ssh` tapée sur votre machine est enregistrée) ;
 - les commandes que vous excluez, voir ci-dessous ;
 - les commandes terminées alors qu'aucune fenêtre n'était ouverte sur leur panneau ;
+- les commandes d'un [panneau ou onglet privé](#panneaux-et-onglets-privés) ;
 - les commandes d'un shell sans [intégration](#intégration-shell).
 
 **Les hôtes distants s'ajoutent un par un.** Sous **Hôtes SSH enregistrés**, ou dans `hosts`,
@@ -489,3 +490,22 @@ Les blocs les plus anciens sont supprimés dès qu'ils ont plus de 90 jours ou q
 l'historique dépasse 500 Mio ; les deux limites sont réglables. **Tout effacer…** supprime
 tous les blocs enregistrés, après confirmation. Désactiver l'historique arrête
 l'enregistrement et conserve ce qu'il contient.
+
+### Panneaux et onglets privés
+
+Un panneau privé n'enregistre rien dans l'historique. **Panneau privé**
+(`toggle_pane_private`) active ou arrête ce mode pour le panneau actif, et **Onglet privé**
+(`toggle_tab_private`) pour tous les panneaux de l'onglet : ils deviennent tous privés, ou
+plus aucun s'ils l'étaient tous. Les deux sont dans la
+[palette de commandes](tabs-and-panes.md#palette-de-commandes), sans
+[raccourci](keybindings.md) par défaut. Un cadenas apparaît sur la barre de titre d'un
+panneau privé et sur l'onglet qui en contient un.
+
+Une commande n'est pas enregistrée si son panneau était privé à un moment de son exécution,
+même si le mode a été arrêté avant sa fin. Un panneau obtenu en divisant un panneau privé
+est privé aussi ; un nouvel onglet ou une nouvelle fenêtre ne l'est pas. Le mode est gardé
+quand la fenêtre est détachée puis rouverte, quand la dernière session est restaurée et
+quand un onglet ou un panneau fermé est rouvert.
+
+Le mode privé ne concerne que l'historique des blocs : l'écran, le défilement, les blocs du
+panneau et l'historique de votre shell ne changent pas.

@@ -10,6 +10,7 @@ mod geometry;
 mod hotkey;
 mod notices;
 mod panes;
+mod private;
 mod quick;
 mod refresh;
 mod restart;

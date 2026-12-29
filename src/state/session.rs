@@ -105,6 +105,9 @@ pub enum NodeSnapshot {
         /// Profile the pane was opened with.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         profile: Option<String>,
+        /// Nothing of the pane goes to the block history. Left out of the file when off.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        private: bool,
     },
     Split {
         axis: Axis,

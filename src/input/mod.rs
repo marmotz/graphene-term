@@ -69,6 +69,8 @@ pub enum Action {
     ToggleZoom,
     /// Sends the typed input to every pane of the tab, or stops doing so.
     ToggleBroadcastAll,
+    TogglePanePrivate,
+    ToggleTabPrivate,
     /// Gives every pane of the tab an equal share; no default key.
     EqualisePanes,
     /// Moves the active pane into a new tab; no default key.
@@ -132,7 +134,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 70] = [
+    pub const ALL: [Action; 72] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -157,6 +159,8 @@ impl Action {
         Action::ResizePane(Direction::Down),
         Action::ToggleZoom,
         Action::ToggleBroadcastAll,
+        Action::TogglePanePrivate,
+        Action::ToggleTabPrivate,
         Action::EqualisePanes,
         Action::DetachPane,
         Action::Copy,
@@ -253,6 +257,8 @@ impl Action {
             Action::PreviousPane => "previous_pane",
             Action::ToggleZoom => "toggle_zoom",
             Action::ToggleBroadcastAll => "toggle_broadcast_all",
+            Action::TogglePanePrivate => "toggle_pane_private",
+            Action::ToggleTabPrivate => "toggle_tab_private",
             Action::EqualisePanes => "equalise_panes",
             Action::DetachPane => "detach_pane",
             Action::RenameTab => "rename_tab",
@@ -343,6 +349,8 @@ impl Action {
             Action::PreviousPane => Msg::Action(ActionMsg::PreviousPane),
             Action::ToggleZoom => Msg::Action(ActionMsg::ToggleZoom),
             Action::ToggleBroadcastAll => Msg::Action(ActionMsg::ToggleBroadcastAll),
+            Action::TogglePanePrivate => Msg::Action(ActionMsg::TogglePanePrivate),
+            Action::ToggleTabPrivate => Msg::Action(ActionMsg::ToggleTabPrivate),
             Action::EqualisePanes => Msg::Action(ActionMsg::EqualisePanes),
             Action::DetachPane => Msg::Action(ActionMsg::DetachPane),
             Action::RenameTab => Msg::Action(ActionMsg::RenameTab),
@@ -448,6 +456,8 @@ impl Action {
             | Action::ResizePane(_)
             | Action::ToggleZoom
             | Action::ToggleBroadcastAll
+            | Action::TogglePanePrivate
+            | Action::ToggleTabPrivate
             | Action::EqualisePanes
             | Action::DetachPane => ActionGroup::Panes,
             Action::Copy

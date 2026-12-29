@@ -152,6 +152,9 @@ programme utilise la souris (voir
 [Sélection et presse-papiers](selection-and-clipboard.md#quand-un-programme-utilise-la-souris)),
 maintenez `Shift` pendant le clic droit dans le panneau.
 
+Un cadenas sur une barre de titre signale un [panneau privé](command-blocks.md#panneaux-et-onglets-privés), dont les
+commandes ne sont pas enregistrées dans l'historique des blocs.
+
 ## Déplacer les panneaux à la souris
 
 Faites glisser un panneau par sa barre de titre et déposez-le :

@@ -444,6 +444,7 @@ Non vengono registrati:
   elencato (il comando `ssh` digitato sul tuo computer viene registrato);
 - i comandi che escludi, vedi sotto;
 - i comandi terminati mentre nessuna finestra era aperta sul loro riquadro;
+- i comandi di un [riquadro o di una scheda privati](#riquadri-e-schede-privati);
 - i comandi di una shell senza [integrazione](#integrazione-con-la-shell).
 
 **Gli host remoti si aggiungono uno alla volta.** In **Host SSH registrati**, o in `hosts`,
@@ -487,3 +488,22 @@ I blocchi più vecchi vengono rimossi quando hanno più di 90 giorni o la cronol
 500 MiB; entrambi i limiti si possono cambiare. **Cancella tutto…** rimuove tutti i blocchi
 registrati, dopo una conferma. Disattivare la cronologia interrompe la registrazione e
 conserva ciò che contiene.
+
+### Riquadri e schede privati
+
+Un riquadro privato non registra nulla nella cronologia. **Riquadro privato**
+(`toggle_pane_private`) attiva o interrompe questa modalità per il riquadro attivo, e
+**Scheda privata** (`toggle_tab_private`) per tutti i riquadri della scheda: diventano tutti
+privati, o nessuno se lo erano già tutti. Entrambi sono nella
+[tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), senza una
+[scorciatoia](keybindings.md) predefinita. Un lucchetto compare sulla barra del titolo di un
+riquadro privato e sulla scheda che ne contiene uno.
+
+Un comando non viene registrato se il suo riquadro è stato privato in un momento qualsiasi
+della sua esecuzione, anche se la modalità è stata interrotta prima della fine. Un riquadro
+ottenuto dividendone uno privato è privato anch'esso; una nuova scheda o finestra no. La
+modalità viene mantenuta quando la finestra viene staccata e riaperta, quando si ripristina
+l'ultima sessione e quando si riapre una scheda o un riquadro chiusi.
+
+La modalità privata riguarda solo la cronologia dei blocchi: lo schermo, lo scorrimento, i
+blocchi del riquadro e la cronologia della shell non cambiano.

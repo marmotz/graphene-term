@@ -290,3 +290,49 @@ fn ctrl_press_on_the_title_toggles_the_broadcast_and_on_the_button_still_closes(
         Some(PaneBarAction::Menu)
     );
 }
+
+#[test]
+fn a_private_pane_has_a_lock_before_its_title() {
+    let metrics = UiMetrics {
+        line_height: 18.0,
+        scale: 1.0,
+    };
+    let rect = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: 200.0,
+        height: 100.0,
+    };
+    let plain = PaneBarLayout::new(PaneId(1), rect, "zsh".into(), true, 24.0, metrics)
+        .with_badge(3, metrics);
+    assert_eq!(plain.clone().with_private(false, metrics), plain);
+    let bar = plain.clone().with_private(true, metrics);
+    let lock = bar.private.expect("a lock");
+    assert_eq!((lock.width, lock.height), (16.0, 16.0));
+    assert_eq!(lock.x, plain.title_x);
+    assert!(lock.x + lock.width < bar.title_x);
+    assert!((lock.y + lock.height / 2.0 - bar.rect.height / 2.0).abs() <= 1.0);
+    assert_eq!(
+        bar.title_x + bar.title_width,
+        plain.title_x + plain.title_width
+    );
+    assert_eq!(bar.pill, plain.pill);
+}
+
+#[test]
+fn a_bar_too_narrow_has_no_room_for_the_lock() {
+    let metrics = UiMetrics {
+        line_height: 18.0,
+        scale: 1.0,
+    };
+    let rect = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: 40.0,
+        height: 100.0,
+    };
+    let bar = PaneBarLayout::new(PaneId(1), rect, "zsh".into(), true, 24.0, metrics)
+        .with_private(true, metrics);
+    assert_eq!(bar.private.expect("a lock").width, 0.0);
+    assert!(bar.title_width >= 0.0);
+}

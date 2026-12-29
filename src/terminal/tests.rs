@@ -10,7 +10,7 @@ fn saving_the_marks_of_a_pane_does_not_deadlock() {
     let marks = receiver
         .recv_timeout(std::time::Duration::from_secs(5))
         .expect("the timeline must be locked once");
-    assert_eq!(marks, (Vec::new(), Vec::new(), Vec::new()));
+    assert_eq!(marks, (Vec::new(), Vec::new(), Vec::new(), Vec::new()));
 }
 
 #[test]

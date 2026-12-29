@@ -195,6 +195,8 @@ pub struct Pane {
     pub trigger_generation: Cell<u64>,
     /// Whether the timeline knows where to record its blocks.
     pub records_history: Cell<bool>,
+    /// Whether the pane is private, see [`Pane::set_private`].
+    private: bool,
     /// What the timeline was last told to show in the header bars.
     pub bar: Cell<BlocksConfig>,
     /// Language of the failure explanations given to the timeline, `None` for none.
@@ -245,6 +247,10 @@ impl TitleSource for Pane {
 }
 
 impl ProfileSource for Pane {
+    fn private(&self) -> bool {
+        self.private
+    }
+
     fn profile(&self) -> Option<&str> {
         self.profile.as_deref()
     }
@@ -298,10 +304,22 @@ impl Pane {
             sent_keys: SentKeys::default(),
             trigger_generation: Cell::new(0),
             records_history: Cell::new(false),
+            private: false,
             bar: Cell::default(),
             explanations: Cell::default(),
             stopwatch: Cell::default(),
         }
+    }
+
+    /// Whether nothing of the pane goes to the block history.
+    pub fn private(&self) -> bool {
+        self.private
+    }
+
+    /// Turns the private mode of the pane on or off.
+    pub fn set_private(&mut self, private: bool) {
+        self.private = private;
+        lock(&self.terminal.timeline).set_private(private);
     }
 
     /// The program that closing the pane ends, `None` when it only runs its shell or goes on

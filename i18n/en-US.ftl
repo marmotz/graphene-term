@@ -137,6 +137,8 @@ next-pane = Next pane
 previous-pane = Previous pane
 toggle-zoom = Zoom / unzoom pane
 toggle-broadcast-all = Broadcast input to all panes / stop
+toggle-pane-private = Private pane: record nothing / stop
+toggle-tab-private = Private tab: record nothing / stop
 zoom-pane = Zoom the pane
 unzoom-pane = Unzoom the pane
 split-vertical = Split vertically
@@ -642,6 +644,8 @@ action-description = { $action ->
     [resize-pane-down] Moves the edge of the pane downward.
     [toggle-zoom] Shows the pane over the whole tab, or puts it back.
     [toggle-broadcast-all] Sends what you type to every pane of the tab, or stops.
+    [toggle-pane-private] Keeps the commands of the pane out of the block history, or stops.
+    [toggle-tab-private] Keeps the commands of every pane of the tab out of the block history, or stops.
     [equalise-panes] Gives every pane of the tab the same size.
     [detach-pane] Moves the pane to a new tab of its own.
     [copy] Copies the selection, or the selected block, to the clipboard.

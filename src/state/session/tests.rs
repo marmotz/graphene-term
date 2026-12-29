@@ -42,11 +42,13 @@ fn snapshot() -> WindowSnapshot {
                         cwd: Some(PathBuf::from("/tmp")),
                         font_offset: 3.0,
                         profile: None,
+                        private: false,
                     }),
                     second: Box::new(NodeSnapshot::Pane {
                         cwd: None,
                         font_offset: 0.0,
                         profile: None,
+                        private: false,
                     }),
                 },
                 active: 1,
@@ -59,6 +61,7 @@ fn snapshot() -> WindowSnapshot {
                     cwd: Some(PathBuf::from("/")),
                     font_offset: -2.0,
                     profile: None,
+                    private: false,
                 },
                 active: 0,
                 zoomed: false,
@@ -133,6 +136,7 @@ fn font_offset_is_left_out_of_the_file_at_zero() {
             cwd: None,
             font_offset,
             profile: None,
+            private: false,
         })
         .unwrap()
     };
@@ -164,6 +168,7 @@ fn pane_without_font_offset_is_read_at_zero() {
             cwd: Some(PathBuf::from("/tmp")),
             font_offset: 0.0,
             profile: None,
+            private: false,
         }
     );
 }
@@ -621,6 +626,7 @@ fn a_pane_without_profile_reads_and_writes_as_before() {
             cwd: Some(PathBuf::from("/a")),
             font_offset: 0.0,
             profile: None,
+            private: false,
         }
     );
     assert_eq!(
@@ -635,6 +641,7 @@ fn a_pane_keeps_its_profile_through_the_file() {
         cwd: None,
         font_offset: 0.0,
         profile: Some("prod".to_owned()),
+        private: false,
     };
     let text = serde_json::to_string(&pane).unwrap();
     assert_eq!(serde_json::from_str::<NodeSnapshot>(&text).unwrap(), pane);
@@ -720,4 +727,19 @@ fn the_last_session_is_reopened_in_a_running_process() {
     assert_eq!(reopened.len(), 1);
     assert!(!first.exists() && !second.exists());
     assert!(!has_last(&dir.0, WindowKind::Normal, instance.file()));
+}
+
+#[test]
+fn a_private_pane_stays_private_in_the_session_file() {
+    let pane = NodeSnapshot::Pane {
+        cwd: None,
+        font_offset: 0.0,
+        profile: None,
+        private: true,
+    };
+    let json = serde_json::to_string(&pane).unwrap();
+    assert_eq!(serde_json::from_str::<NodeSnapshot>(&json).unwrap(), pane);
+    // A file without the key holds a pane which is not.
+    let old: NodeSnapshot = serde_json::from_str(r#"{"Pane":{"cwd":null}}"#).unwrap();
+    assert!(matches!(old, NodeSnapshot::Pane { private: false, .. }));
 }

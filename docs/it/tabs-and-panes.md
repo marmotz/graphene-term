@@ -153,6 +153,9 @@ anche di copiarne il comando o l'output, di esportarlo e di comprimerlo, per tut
 [Selezione e appunti](selection-and-clipboard.md#quando-un-programma-usa-il-mouse)),
 tieni premuto `Shift` facendo clic destro dentro il riquadro.
 
+Un lucchetto su una barra del titolo segnala un [riquadro privato](command-blocks.md#riquadri-e-schede-privati), i cui
+comandi non vengono registrati nella cronologia dei blocchi.
+
 ## Spostare i riquadri con il mouse
 
 Trascina un riquadro dalla sua barra del titolo e rilascialo:

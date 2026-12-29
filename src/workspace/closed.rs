@@ -126,6 +126,7 @@ impl<P: TitleSource + FontOffsetSource + ProfileSource> Workspace<P> {
                 cwd: pane.current_dir(),
                 font_offset: pane.font_offset(),
                 profile: pane.profile().map(str::to_owned),
+                private: pane.private(),
             },
         })
     }
@@ -205,6 +206,7 @@ impl<P> Workspace<P> {
                             cwd: pane.cwd.clone(),
                             font_offset: pane.font_offset,
                             profile: pane.profile.clone(),
+                            private: pane.private,
                         },
                         active: 0,
                         zoomed: false,

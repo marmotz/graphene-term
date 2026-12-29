@@ -63,5 +63,28 @@ impl Pill {
     }
 }
 
+/// Side of the lock of a private pane or tab, relative to the line height.
+const LOCK_SIDE: f32 = 0.9;
+
+/// The lock badge of a private pane or tab, put before a title starting at `title_x`
+/// with `title_width` of room, centered on `middle`: its square and the room it takes
+/// from the title. A title too narrow for it gets an empty square, taking none.
+pub fn lock_before(title_x: f32, title_width: f32, middle: f32, metrics: UiMetrics) -> (Rect, f32) {
+    let side = (metrics.line_height * LOCK_SIDE).round();
+    let room = side + (metrics.padding() * GAP).round();
+    let (side, room) = if room <= title_width {
+        (side, room)
+    } else {
+        (0.0, 0.0)
+    };
+    let rect = Rect {
+        x: title_x.round(),
+        y: (middle - side / 2.0).round(),
+        width: side,
+        height: side,
+    };
+    (rect, room)
+}
+
 #[cfg(test)]
 mod tests;

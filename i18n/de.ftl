@@ -134,6 +134,8 @@ next-pane = Nächster Bereich
 previous-pane = Vorheriger Bereich
 toggle-zoom = Bereich maximieren / wiederherstellen
 toggle-broadcast-all = Eingabe an alle Bereiche senden / beenden
+toggle-pane-private = Privater Bereich: nichts aufzeichnen / beenden
+toggle-tab-private = Privater Tab: nichts aufzeichnen / beenden
 zoom-pane = Bereich maximieren
 unzoom-pane = Bereich wiederherstellen
 split-vertical = Vertikal teilen
@@ -624,6 +626,8 @@ action-description = { $action ->
     [resize-pane-down] Verschiebt den Rand des Bereichs nach unten.
     [toggle-zoom] Zeigt den Bereich über den ganzen Tab, oder stellt ihn wieder her.
     [toggle-broadcast-all] Sendet Ihre Eingabe an alle Bereiche des Tabs, oder hört damit auf.
+    [toggle-pane-private] Hält die Befehle des Bereichs aus dem Blockverlauf heraus, oder hört damit auf.
+    [toggle-tab-private] Hält die Befehle aller Bereiche des Tabs aus dem Blockverlauf heraus, oder hört damit auf.
     [equalise-panes] Gibt allen Bereichen des Tabs dieselbe Größe.
     [detach-pane] Verschiebt den Bereich in einen eigenen Tab.
     [copy] Kopiert die Auswahl, oder den ausgewählten Block, in die Zwischenablage.

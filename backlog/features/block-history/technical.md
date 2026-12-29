@@ -104,7 +104,8 @@ L'insertion ignore une empreinte déjà présente.
 - **Mode privé** : actions « panneau privé » et « onglet privé », badge visible, drapeau
   gardé dans `PaneLayout` ([layout.rs](../../../src/mux/layout.rs), l. 24-42) pour que la
   relecture ne l'ignore pas. Un bloc est privé si le mode l'est à sa fin ou l'a été
-  pendant son exécution.
+  pendant son exécution. `PaneLayout::private` garde les intervalles de sortie passés en
+  mode privé (`timeline/private.rs`), pour que la relecture n'enregistre aucun bloc privé.
 
 ## Configuration et réglages
 

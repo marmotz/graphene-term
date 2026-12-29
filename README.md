@@ -34,7 +34,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   [failed commands](docs/en/command-blocks.md#failed-commands).
 - **Block history** (off by default): finished commands and their output are kept in an
   encrypted database, its key in the system keychain, with limits of age and size,
-  recognized secrets masked, commands and folders left out, remote hosts added one by one:
+  recognized secrets masked, commands and folders left out, remote hosts added one by one,
+  private panes and tabs which record nothing:
   [block history](docs/en/command-blocks.md#block-history).
 - **Block bookmarks**: mark a block with its icon or `Ctrl+Shift+M`, move between marked
   blocks, name them, list them (`Ctrl+Alt+B`), and keep them when the history is full:

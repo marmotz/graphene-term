@@ -46,6 +46,8 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
         ActionMsg::PreviousPane,
         ActionMsg::ToggleZoom,
         ActionMsg::ToggleBroadcastAll,
+        ActionMsg::TogglePanePrivate,
+        ActionMsg::ToggleTabPrivate,
         ActionMsg::ZoomPane,
         ActionMsg::UnzoomPane,
         ActionMsg::SplitVertical,

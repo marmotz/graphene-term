@@ -138,6 +138,8 @@ impl Session {
                     self.window.request_redraw();
                 }
             }
+            Action::TogglePanePrivate => self.toggle_pane_private(),
+            Action::ToggleTabPrivate => self.toggle_tab_private(),
             Action::EqualisePanes => self.equalise(),
             Action::DetachPane => self.detach_active_pane(),
             Action::RenameTab => self.open_rename_tab(self.workspace.active_index()),
@@ -1045,6 +1047,8 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::PreviousPane
         | Action::ToggleZoom
         | Action::ToggleBroadcastAll
+        | Action::TogglePanePrivate
+        | Action::ToggleTabPrivate
         | Action::EqualisePanes
         | Action::DetachPane
         | Action::RenameTab

@@ -157,6 +157,7 @@ impl Session {
         let id = self
             .workspace
             .split_at(axis, share, self.geometry(), spawn)?;
+        self.inherit_private(old, id);
         self.focus_changed(old);
         self.tips_split();
         Some(id)
@@ -202,11 +203,8 @@ impl Session {
         };
         let old = self.workspace.active_pane_id();
         let geometry = self.geometry();
-        if self
-            .workspace
-            .open_beside(beside, geometry, spawn)
-            .is_some()
-        {
+        if let Some(id) = self.workspace.open_beside(beside, geometry, spawn) {
+            self.inherit_private(Some(beside), id);
             self.focus_changed(old);
         }
         if let Some(error) = failure {

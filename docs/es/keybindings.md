@@ -426,6 +426,8 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `next_pane`, `previous_pane`             | Recorrer los paneles de la pestaña                |
 | `toggle_zoom`                            | Ampliar el panel, o volver                        |
 | `toggle_broadcast_all`                   | Difundir la entrada a todos los paneles de la pestaña, o detener |
+| `toggle_pane_private`                    | No registrar nada del panel en el historial de bloques, o detener |
+| `toggle_tab_private`                     | No registrar nada de la pestaña en el historial de bloques, o detener |
 | `equalise_panes`                         | Dar a todos los paneles de la pestaña el mismo tamaño (sin atajo por defecto) |
 | `detach_pane`                            | Mover el panel a una pestaña nueva (sin atajo por defecto) |
 | `move_tab_to_new_window`                 | Mover la pestaña a una ventana nueva (sin atajo por defecto) |

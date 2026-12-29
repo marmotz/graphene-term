@@ -50,6 +50,7 @@ fn tab(title: &str) -> TabSnapshot {
             cwd: Some(PathBuf::from("/")),
             font_offset: 0.0,
             profile: None,
+            private: false,
         },
         active: 0,
         zoomed: false,

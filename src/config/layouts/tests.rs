@@ -141,6 +141,7 @@ fn capture_keeps_the_trees_and_what_a_session_saves() {
         cwd: Some(cwd.into()),
         font_offset: 2.0,
         profile: profile.map(str::to_owned),
+        private: false,
     };
     let tabs = [
         TabSnapshot {

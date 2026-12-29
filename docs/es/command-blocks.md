@@ -443,6 +443,7 @@ No se guardan:
   lista (el comando `ssh` escrito en su equipo sí se guarda);
 - los comandos que excluya, véase más abajo;
 - los comandos terminados cuando ninguna ventana estaba abierta en su panel;
+- los comandos de un [panel o una pestaña privados](#paneles-y-pestañas-privados);
 - los comandos de un shell sin [integración](#integración-con-el-shell).
 
 **Los hosts remotos se añaden uno a uno.** En **Hosts SSH registrados**, o en `hosts`, escriba
@@ -486,3 +487,21 @@ Los bloques más antiguos se eliminan cuando superan los 90 días o el historial
 500 MiB; ambos límites se pueden cambiar. **Borrar todo…** elimina todos los bloques
 guardados, tras una confirmación. Desactivar el historial detiene el guardado y conserva lo
 que hay.
+
+### Paneles y pestañas privados
+
+Un panel privado no registra nada en el historial. **Panel privado**
+(`toggle_pane_private`) activa o detiene este modo en el panel activo, y **Pestaña privada**
+(`toggle_tab_private`) en todos los paneles de la pestaña: todos pasan a ser privados, o
+ninguno si ya lo eran todos. Ambos están en la
+[paleta de comandos](tabs-and-panes.md#paleta-de-comandos), sin
+[atajo](keybindings.md) predeterminado. Un candado aparece en la barra de título de un panel
+privado y en la pestaña que contiene uno.
+
+Un comando no se registra si su panel fue privado en algún momento de su ejecución, aunque
+el modo se detuviera antes de que terminara. Un panel obtenido al dividir uno privado también
+es privado; una pestaña o ventana nueva no. El modo se conserva al separar y volver a abrir
+la ventana, al restaurar la última sesión y al reabrir una pestaña o un panel cerrados.
+
+El modo privado solo afecta al historial de bloques: la pantalla, el desplazamiento, los
+bloques del panel y el historial de su shell no cambian.

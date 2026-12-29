@@ -130,6 +130,10 @@ impl Painter<'_> {
         if let Some(icon) = tab.tmux_icon {
             self.tmux_icon(icon, color(text));
         }
+        if let Some(lock) = tab.private {
+            let (fill, ink) = badge_colors(colors, colors.palette_match);
+            self.canvas.lock_badge(lock, color(fill), color(ink));
+        }
         let size = UiFont::Chrome.size();
         if let Some(pill) = &tab.pill {
             let (fill, label) = badge_colors(colors, colors.palette_match);

@@ -426,6 +426,8 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `next_pane`, `previous_pane`             | Scorrere i riquadri della scheda                  |
 | `toggle_zoom`                            | Ingrandire il riquadro, o tornare indietro        |
 | `toggle_broadcast_all`                   | Trasmettere l'input a tutti i riquadri della scheda, o interrompere |
+| `toggle_pane_private`                    | Non registrare nulla del riquadro nella cronologia dei blocchi, o interrompere |
+| `toggle_tab_private`                     | Non registrare nulla della scheda nella cronologia dei blocchi, o interrompere |
 | `equalise_panes`                         | Dare a tutti i riquadri della scheda la stessa dimensione (nessuna scorciatoia predefinita) |
 | `detach_pane`                            | Spostare il riquadro in una nuova scheda (nessuna scorciatoia predefinita) |
 | `move_tab_to_new_window`                 | Spostare la scheda in una nuova finestra (nessuna scorciatoia predefinita) |

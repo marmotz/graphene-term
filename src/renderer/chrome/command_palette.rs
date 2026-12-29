@@ -374,6 +374,9 @@ pub fn available<P>(
         | Action::ToggleBroadcastAll
         | Action::EqualisePanes
         | Action::DetachPane => several_panes,
+        Action::TogglePanePrivate | Action::ToggleTabPrivate => {
+            workspace.active_pane_id().is_some()
+        }
         Action::FontSizeIncrease => context.font_size < MAX_FONT_SIZE,
         Action::FontSizeDecrease => context.font_size > MIN_FONT_SIZE,
         Action::FontSizeReset => {

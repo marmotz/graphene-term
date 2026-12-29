@@ -83,6 +83,19 @@ impl Session {
         bar.set_badges(&badges);
         let tmux: Vec<_> = self.workspace.tabs().iter().map(Tab::is_tmux).collect();
         bar.set_tmux(&tmux);
+        let private: Vec<_> = self
+            .workspace
+            .tabs()
+            .iter()
+            .map(|tab| {
+                tab.tree
+                    .leaves()
+                    .into_iter()
+                    .filter_map(|id| self.workspace.pane(id))
+                    .any(Pane::private)
+            })
+            .collect();
+        bar.set_private(&private);
         let now = Instant::now();
         let progress: Vec<_> = (0..count)
             .map(|index| {
@@ -151,6 +164,7 @@ impl Session {
                 let mut bar =
                     PaneBarLayout::new(id, rect, title, Some(id) == active, height, metrics)
                         .with_badge(unseen, metrics)
+                        .with_private(self.workspace.pane(id).is_some_and(Pane::private), metrics)
                         .with_progress(progress, colors, metrics)
                         .with_background(self.palette.background);
                 let (rules, profile) = self.workspace.pane(id).map_or((&[][..], None), |pane| {

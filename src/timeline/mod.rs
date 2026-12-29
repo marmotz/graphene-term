@@ -16,6 +16,7 @@ pub mod explanation;
 pub mod export;
 pub mod fold_animation;
 pub mod pane_text;
+pub mod private;
 pub mod run;
 pub mod shell_integration;
 pub mod signals;
@@ -46,6 +47,7 @@ use crate::state::history::writer::Sink;
 use crate::terminal::progress::Progress;
 use crate::timeline::bookmarks::Bookmark;
 use crate::timeline::diagnosis::Diagnosis;
+use crate::timeline::private::{Privacy, PrivateSpan};
 use crate::timeline::signals::{Chunk, EnvName, Notice, Origin, Signal};
 use crate::timeline::ssh::{Level, Link, SshEvent};
 use crate::timeline::stopwatch::Stopwatch;
@@ -201,6 +203,8 @@ pub struct Current {
     pub started_at: Option<SystemTime>,
     /// The command started during a replay: `started` says nothing about it.
     replayed: bool,
+    /// Absolute offset in the pane's output of the `start` signal.
+    ran_from: u64,
     /// Duration sent by the shell (`duration` signal).
     duration: Option<Duration>,
     /// Time sent by the shell (`time` signal).
@@ -244,6 +248,7 @@ impl Current {
             started: None,
             started_at: None,
             replayed: false,
+            ran_from: 0,
             duration: None,
             shell_time: None,
             opened,
@@ -389,6 +394,8 @@ pub struct Timeline {
     token: String,
     /// Where the finished blocks are recorded.
     history: Option<Sink>,
+    /// The private mode of the pane, see [`Timeline::set_private`].
+    privacy: Privacy,
 }
 
 impl Timeline {
@@ -423,6 +430,7 @@ impl Timeline {
             triggers: Triggers::default(),
             token: String::new(),
             history: None,
+            privacy: Privacy::default(),
         }
     }
 
@@ -437,9 +445,27 @@ impl Timeline {
         self.history = Some(history);
     }
 
-    /// Hands the newest finished block to the history, when it is recorded.
+    /// Turns the private mode on or off: the commands run while it is on are not
+    /// recorded in the history.
+    pub fn set_private(&mut self, private: bool) {
+        self.privacy.set(private, self.offset, self.replaying);
+    }
+
+    /// The private stretches saved by an earlier window, to set before the replay.
+    pub fn restore_private(&mut self, spans: Vec<PrivateSpan>) {
+        self.privacy.restore(spans);
+    }
+
+    /// The private stretches, as [`Timeline::restore_private`] takes them.
+    pub fn saved_private(&self) -> Vec<PrivateSpan> {
+        self.privacy.saved(self.offset)
+    }
+
+    /// Hands the newest finished block to the history, when it is recorded: not a
+    /// private one, which ran from `ran_from`, the offset of its start.
     fn record(
         &self,
+        ran_from: u64,
         shell_time: Option<SystemTime>,
         shell_duration: Option<Duration>,
         replayed: bool,
@@ -452,7 +478,10 @@ impl Timeline {
             command: &block.command,
             replayed,
         };
-        if history.enabled() && policy::recordable(&candidate) {
+        if history.enabled()
+            && !self.privacy.covers(ran_from, block.closed)
+            && policy::recordable(&candidate)
+        {
             history.send(export::finished_block(
                 block,
                 self.token.clone(),
@@ -551,6 +580,7 @@ impl Timeline {
     pub fn set_replaying(&mut self, replaying: bool) {
         self.replaying = replaying;
         if !replaying {
+            self.privacy.replay_ended(self.offset);
             self.restoring.clear();
             self.end_restore();
             self.keep_changed = true;
@@ -1088,6 +1118,7 @@ impl Timeline {
                 self.current.phase = Phase::Running;
                 self.current.editing = false;
                 self.current.started = Some(now);
+                self.current.ran_from = offset;
                 self.current.replayed = replayed;
                 // Without a `time` signal, Graphene's clock, which says nothing about a
                 // replayed command.
@@ -1117,6 +1148,7 @@ impl Timeline {
                     duration: duration.unwrap_or_default(),
                     triggered: self.current.triggered,
                 });
+                let ran_from = self.current.ran_from;
                 let output = detach(term, self.scrollback);
                 let block = self.finish(term, output, status, offset);
                 // A `clear` command: its block is empty, the next prompt goes on top.
@@ -1125,7 +1157,7 @@ impl Timeline {
                     self.current.pin_top = true;
                 }
                 // Before the block may be evicted.
-                self.record(shell_time, shell_duration, replayed);
+                self.record(ran_from, shell_time, shell_duration, replayed);
                 self.evict();
             }
             (Signal::Cancel, Phase::Prompt) if self.current.editing => {
@@ -1164,9 +1196,10 @@ impl Timeline {
                     cwd: String::new(),
                 };
                 let shell_time = self.current.shell_time;
+                let ran_from = self.current.ran_from;
                 if self.enter(term, level, offset) {
                     // The `ssh` command typed here, before the blocks of its host.
-                    self.record(shell_time, None, replayed);
+                    self.record(ran_from, shell_time, None, replayed);
                     self.evict();
                 }
             }

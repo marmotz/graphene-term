@@ -1139,3 +1139,110 @@ fn a_block_too_long_to_stay_is_still_recorded() {
     assert!(session.timeline.blocks().is_empty());
     assert_eq!(history.blocks().len(), 1);
 }
+
+/// Feeds `bytes`, counting the output as the reader of a pane does.
+fn feed_counted(session: &mut Session, offset: &mut u64, bytes: &str) {
+    *offset += bytes.len() as u64;
+    session.timeline.set_offset(*offset);
+    session.feed(bytes);
+}
+
+/// A whole command, its start, output and end counted apart.
+fn run_counted(session: &mut Session, offset: &mut u64, name: &str) {
+    feed_counted(session, offset, &format!("$ {name}\r\n{}", start(name)));
+    feed_counted(session, offset, "out\r\n");
+    feed_counted(session, offset, &end(0));
+}
+
+fn recorded(history: &Captured) -> Vec<String> {
+    history.blocks().into_iter().map(|b| b.command).collect()
+}
+
+#[test]
+fn the_commands_of_a_private_pane_are_not_handed_to_the_history() {
+    let (mut session, history) = recorded_session();
+    let mut offset = 0;
+    run_counted(&mut session, &mut offset, "before");
+    session.timeline.set_private(true);
+    run_counted(&mut session, &mut offset, "secret");
+    session.timeline.set_private(false);
+    run_counted(&mut session, &mut offset, "after");
+
+    assert_eq!(recorded(&history), ["before", "after"]);
+}
+
+#[test]
+fn a_command_private_at_any_time_while_it_ran_is_not_recorded() {
+    let (mut session, history) = recorded_session();
+    let mut offset = 0;
+    // Turned on while it runs.
+    feed_counted(&mut session, &mut offset, &start("on"));
+    session.timeline.set_private(true);
+    feed_counted(&mut session, &mut offset, &end(0));
+    // Turned off while it runs.
+    feed_counted(&mut session, &mut offset, &start("off"));
+    session.timeline.set_private(false);
+    feed_counted(&mut session, &mut offset, &end(0));
+    // Both while a silent command runs.
+    feed_counted(&mut session, &mut offset, &start("both"));
+    session.timeline.set_private(true);
+    session.timeline.set_private(false);
+    feed_counted(&mut session, &mut offset, &end(0));
+    run_counted(&mut session, &mut offset, "next");
+
+    assert_eq!(recorded(&history), ["next"]);
+}
+
+#[test]
+fn a_mode_left_at_the_prompt_does_not_hide_the_next_command() {
+    let (mut session, history) = recorded_session();
+    let mut offset = 0;
+    session.timeline.set_private(true);
+    feed_counted(&mut session, &mut offset, &prompt());
+    session.timeline.set_private(false);
+    run_counted(&mut session, &mut offset, "ls");
+
+    assert_eq!(recorded(&history), ["ls"]);
+}
+
+#[test]
+fn the_ssh_command_of_a_private_pane_is_not_recorded() {
+    let (mut session, history) = recorded_session();
+    let mut offset = 0;
+    session.timeline.set_private(true);
+    feed_counted(&mut session, &mut offset, &start("ssh me@box"));
+    feed_counted(&mut session, &mut offset, &enter(1, "me@box"));
+
+    assert!(history.blocks().is_empty());
+}
+
+#[test]
+fn saved_private_spans_hide_the_replayed_commands_from_a_later_window() {
+    let (mut first, _) = recorded_session();
+    let mut offset = 0;
+    let shown = |session: &mut Session, offset: &mut u64| {
+        run_counted(session, offset, "before");
+        session.timeline.set_private(true);
+        run_counted(session, offset, "secret");
+    };
+    shown(&mut first, &mut offset);
+    let saved = first.timeline.saved_private();
+
+    // A window replaying the same output, then watching it go on.
+    let (mut second, history) = recorded_session();
+    second.timeline.restore_private(saved);
+    let mut offset = 0;
+    second.timeline.set_replaying(true);
+    run_counted(&mut second, &mut offset, "before");
+    run_counted(&mut second, &mut offset, "secret");
+    // Left before the replay ends: it must not uncover what was replayed.
+    second.timeline.set_private(false);
+    run_counted(&mut second, &mut offset, "detached");
+    second.timeline.set_replaying(false);
+    run_counted(&mut second, &mut offset, "live");
+
+    assert_eq!(recorded(&history), ["live"]);
+    let spans = second.timeline.saved_private();
+    assert_eq!(spans.len(), 1);
+    assert!(spans[0].to.is_some());
+}

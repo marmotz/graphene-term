@@ -35,6 +35,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Scroll positions owned by Graphene](#scroll-positions-owned-by-graphene)
   - [Block history: SQLCipher through `rusqlite`](#block-history-sqlcipher-through-rusqlite)
   - [Block history: written by a thread of the window, from the timeline](#block-history-written-by-a-thread-of-the-window-from-the-timeline)
+  - [Block history: private panes are filtered by the timeline, from output offsets](#block-history-private-panes-are-filtered-by-the-timeline-from-output-offsets)
 - [Rendering](#rendering)
   - [Own glyph pipeline on `cosmic-text` (glyphon dropped)](#own-glyph-pipeline-on-cosmic-text-glyphon-dropped)
   - [Exact cell width, glyphs anchored per cell](#exact-cell-width-glyphs-anchored-per-cell)
@@ -588,6 +589,19 @@ is masked in the others, and the ranges are then replaced in the styled lines. R
 masking the SGR text, where a sequence may cut a secret. Detection is not exhaustive, which
 the guide says. The fingerprint is taken on the command before masking, from what the shell
 said, so that a replayed command stays the same whatever the detection recognises.
+
+### Block history: private panes are filtered by the timeline, from output offsets
+
+The private mode of a pane is kept as stretches of its output, in absolute offsets
+(`timeline/private.rs`), saved in the `PaneLayout` of the pane. A command is private when a
+stretch meets the range from its `start` signal to its `end` signal; the timeline then
+never hands it to the history. A later window gets the stretches back before it replays the
+journal, so that the commands run in private mode, the ones finished while no window was
+attached included, stay out. A mode changed while the replay is pending is applied at its
+end, since the timeline is not at the present yet. Rejected: a flag alone, which would
+record on replay the commands of a mode since left, and removing the history sink from the
+pane, which says nothing to a replay. A new shell restored from a saved session or reopened
+from a closed pane keeps the mode through `NodeSnapshot`; saved layouts do not.
 
 ## Rendering
 

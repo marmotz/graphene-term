@@ -134,6 +134,8 @@ next-pane = Panel siguiente
 previous-pane = Panel anterior
 toggle-zoom = Ampliar / reducir el panel
 toggle-broadcast-all = Difundir la entrada a todos los paneles / detener
+toggle-pane-private = Panel privado: no registrar nada / detener
+toggle-tab-private = Pestaña privada: no registrar nada / detener
 zoom-pane = Ampliar el panel
 unzoom-pane = Reducir el panel
 split-vertical = Dividir verticalmente
@@ -624,6 +626,8 @@ action-description = { $action ->
     [resize-pane-down] Mueve el borde del panel hacia abajo.
     [toggle-zoom] Muestra el panel en toda la pestaña, o lo devuelve a su sitio.
     [toggle-broadcast-all] Envía lo que escribe a todos los paneles de la pestaña, o se detiene.
+    [toggle-pane-private] Deja las órdenes del panel fuera del historial de bloques, o se detiene.
+    [toggle-tab-private] Deja las órdenes de todos los paneles de la pestaña fuera del historial de bloques, o se detiene.
     [equalise-panes] Da el mismo tamaño a todos los paneles de la pestaña.
     [detach-pane] Mueve el panel a una pestaña propia.
     [copy] Copia la selección, o el bloque seleccionado, al portapapeles.

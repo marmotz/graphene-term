@@ -157,6 +157,9 @@ die Maus verwendet (siehe
 [Auswahl und Zwischenablage](selection-and-clipboard.md#wenn-ein-programm-die-maus-verwendet)),
 halten Sie beim Rechtsklick in den Bereich `Shift` gedrückt.
 
+Ein Schloss auf einer Titelleiste kennzeichnet einen [privaten Bereich](command-blocks.md#private-bereiche-und-tabs), dessen
+Befehle nicht im Blockverlauf aufgezeichnet werden.
+
 ## Bereiche mit der Maus verschieben
 
 Ziehen Sie einen Bereich an seiner Titelleiste und lassen Sie ihn los:

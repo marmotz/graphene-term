@@ -44,6 +44,7 @@ use crate::state::session::{WindowKind, nearest_existing_dir};
 use crate::terminal::pty::{Msg, OutputReader, PtyLoop};
 use crate::terminal::tmux::{Gateway, GatewayHandle, TmuxEvent};
 use crate::timeline::Timeline;
+use crate::timeline::private::PrivateSpan;
 use crate::timeline::shell_integration;
 use crate::timeline::ssh::Link;
 
@@ -743,6 +744,11 @@ impl Terminal {
     ) -> Self {
         let dims = TermSize::new(size.num_cols as usize, size.num_lines as usize);
         let timeline = session_timeline(config.scrolling_history, &saved.token);
+        // Before the replay, which must not record the private commands.
+        timeline
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .restore_private(saved.private.clone());
         let wakeup = proxy.wakeup.clone();
         let term = Arc::new(FairMutex::new(Term::new(config, &dims, proxy.clone())));
         let images = Arc::new(Mutex::new(ImageStore::new()));
@@ -948,7 +954,7 @@ impl Terminal {
                 token,
                 ..
             } => {
-                let (folded, bookmarks, links) = saved_state(&self.timeline);
+                let (folded, bookmarks, links, private) = saved_state(&self.timeline);
                 Some(crate::mux::layout::PaneLayout {
                     pane: *pane,
                     token: token.clone(),
@@ -960,6 +966,7 @@ impl Terminal {
                     // Of the session of the pane, not of its terminal.
                     tmux_font_offset: 0.0,
                     links,
+                    private,
                 })
             }
         }
@@ -1205,7 +1212,9 @@ fn shell_name(launch: &Launch, user: &ShellUser) -> Option<String> {
 
 /// The folded blocks, the bookmarks and the `ssh` connections to save in the window
 /// layout, read under one lock.
-fn saved_state(timeline: &Mutex<Timeline>) -> (Vec<u64>, Vec<BookmarkLayout>, Vec<Link>) {
+fn saved_state(
+    timeline: &Mutex<Timeline>,
+) -> (Vec<u64>, Vec<BookmarkLayout>, Vec<Link>, Vec<PrivateSpan>) {
     let timeline = timeline
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -1214,7 +1223,12 @@ fn saved_state(timeline: &Mutex<Timeline>) -> (Vec<u64>, Vec<BookmarkLayout>, Ve
         .into_iter()
         .map(|(opened, name)| BookmarkLayout { opened, name })
         .collect();
-    (timeline.folded_offsets(), bookmarks, timeline.saved_links())
+    (
+        timeline.folded_offsets(),
+        bookmarks,
+        timeline.saved_links(),
+        timeline.saved_private(),
+    )
 }
 
 /// The environment of a remote pane: this window's (`vars`), as a local PTY inherits

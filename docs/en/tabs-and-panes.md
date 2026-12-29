@@ -144,6 +144,9 @@ output, export it and fold it, for the whole block selection when the clicked bl
 [Selection and clipboard](selection-and-clipboard.md#when-a-program-uses-the-mouse)),
 hold `Shift` while right-clicking inside the pane.
 
+A padlock on a title bar marks a [private pane](command-blocks.md#private-panes-and-tabs), whose commands are not
+recorded in the block history.
+
 ## Moving panes with the mouse
 
 Drag a pane by its title bar and drop it:

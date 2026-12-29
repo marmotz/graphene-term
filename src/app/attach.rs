@@ -181,6 +181,7 @@ pub(super) fn append_attached(
             let mut pane = Pane::new(id, terminal, layout, restored.font_offset);
             pane.profile = restored.profile;
             pane.tmux_font_offset = saved?.tmux_font_offset;
+            pane.set_private(crate::timeline::private::is_on(&saved?.private));
             Some(pane)
         },
     )

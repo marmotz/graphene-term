@@ -1,4 +1,5 @@
 use super::*;
+use crate::timeline::private::PrivateSpan;
 use crate::workspace::tree::Axis;
 
 fn state() -> WindowState {
@@ -14,6 +15,7 @@ fn layout() -> Layout {
         cwd: Some(cwd.into()),
         font_offset: 0.0,
         profile: None,
+        private: false,
     };
     let window = WindowSnapshot {
         version: SESSION_VERSION,
@@ -50,6 +52,7 @@ fn layout() -> Layout {
                 editor: Some("vim".into()),
                 tmux_control: true,
                 links: Vec::new(),
+                private: vec![PrivateSpan { from: 40, to: None }],
                 tmux_font_offset: 1.5,
             }),
             None,
@@ -71,6 +74,7 @@ fn a_pane_layout_of_an_older_version_is_still_read() {
     assert!(!pane.tmux_control && pane.tmux_font_offset == 0.0);
     assert_eq!(pane.folded, [1]);
     assert!(pane.links.is_empty());
+    assert!(pane.private.is_empty());
 }
 
 #[test]

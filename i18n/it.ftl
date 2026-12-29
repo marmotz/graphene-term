@@ -134,6 +134,8 @@ next-pane = Riquadro successivo
 previous-pane = Riquadro precedente
 toggle-zoom = Ingrandisci / riduci il riquadro
 toggle-broadcast-all = Trasmetti l'input a tutti i riquadri / interrompi
+toggle-pane-private = Riquadro privato: non registrare nulla / interrompi
+toggle-tab-private = Scheda privata: non registrare nulla / interrompi
 zoom-pane = Ingrandisci il riquadro
 unzoom-pane = Riduci il riquadro
 split-vertical = Dividi verticalmente
@@ -624,6 +626,8 @@ action-description = { $action ->
     [resize-pane-down] Sposta il bordo del riquadro verso il basso.
     [toggle-zoom] Mostra il riquadro su tutta la scheda, o lo rimette al suo posto.
     [toggle-broadcast-all] Invia ciò che scrivi a tutti i riquadri della scheda, o smette.
+    [toggle-pane-private] Tiene i comandi del riquadro fuori dalla cronologia dei blocchi, o smette.
+    [toggle-tab-private] Tiene i comandi di tutti i riquadri della scheda fuori dalla cronologia dei blocchi, o smette.
     [equalise-panes] Dà la stessa dimensione a tutti i riquadri della scheda.
     [detach-pane] Sposta il riquadro in una scheda tutta sua.
     [copy] Copia la selezione, o il blocco selezionato, negli appunti.

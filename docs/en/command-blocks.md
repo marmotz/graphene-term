@@ -432,6 +432,7 @@ Not recorded:
   (the `ssh` command typed on your machine is recorded);
 - the commands you exclude, see below;
 - commands finished while no window was open on their pane;
+- the commands of a [private pane or tab](#private-panes-and-tabs);
 - commands of a shell without [shell integration](#shell-integration).
 
 **Remote hosts are added one by one.** Under **Recorded SSH hosts**, or in `hosts`, write
@@ -472,3 +473,20 @@ it takes:
 The oldest blocks are removed once they are older than 90 days or the history takes more
 than 500 MiB; both limits can be changed. **Erase all…** removes every recorded block, after
 a confirmation. Turning the history off stops recording and keeps what is there.
+
+### Private panes and tabs
+
+A private pane records nothing in the history. **Private pane** (`toggle_pane_private`)
+turns it on or off for the active pane, and **Private tab** (`toggle_tab_private`) for every
+pane of the tab: it makes them all private, or none when they all are. Both are in the
+[command palette](tabs-and-panes.md#command-palette), without a default
+[shortcut](keybindings.md). A padlock shows on the title bar of a private pane and on the
+tab holding one.
+
+A command is not recorded when its pane was private at any time while it ran, even if the
+mode was turned off before it ended. A pane split from a private one is private too; a new
+tab or window is not. The mode is kept when the window is detached and reattached, when the
+last session is restored and when a closed tab or pane is reopened.
+
+Private mode only concerns the block history: the screen, the scrollback, the blocks of the
+pane and the history of your shell are not changed.

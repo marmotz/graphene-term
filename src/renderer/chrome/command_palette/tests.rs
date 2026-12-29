@@ -622,6 +622,8 @@ fn a_lone_pane_with_nothing_to_act_on_offers_only_what_it_can_do() {
             Action::ClosePane,
             Action::SplitRight,
             Action::SplitDown,
+            Action::TogglePanePrivate,
+            Action::ToggleTabPrivate,
             Action::Hints,
             Action::FontSizeIncrease,
             Action::FontSizeDecrease,
@@ -768,6 +770,8 @@ fn tab_and_pane_actions_follow_the_workspace() {
         Action::ResizePane(Direction::Left),
         Action::ToggleZoom,
         Action::ToggleBroadcastAll,
+        Action::TogglePanePrivate,
+        Action::ToggleTabPrivate,
         Action::EqualisePanes,
         Action::DetachPane,
     ] {

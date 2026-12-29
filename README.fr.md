@@ -36,7 +36,8 @@ panneaux.
 - **Historique des blocs** (désactivé par défaut) : les commandes terminées et leur sortie
   sont gardées dans une base chiffrée, dont la clé est dans le trousseau du système, avec
   des limites d'âge et de taille, les secrets reconnus masqués, des commandes et des dossiers
-  écartés, les hôtes distants ajoutés un par un :
+  écartés, les hôtes distants ajoutés un par un, des panneaux et onglets privés qui
+  n'enregistrent rien :
   [historique des blocs](docs/fr/command-blocks.md#historique-des-blocs).
 - **Signets sur des blocs** : marquez un bloc par son icône ou `Ctrl+Shift+M`, allez d'un
   bloc marqué à l'autre, nommez-les, listez-les (`Ctrl+Alt+B`) et gardez-les quand

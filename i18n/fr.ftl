@@ -133,6 +133,8 @@ next-pane = Panneau suivant
 previous-pane = Panneau précédent
 toggle-zoom = Agrandir / réduire le panneau
 toggle-broadcast-all = Diffuser la saisie à tous les panneaux / arrêter
+toggle-pane-private = Panneau privé : ne rien enregistrer / arrêter
+toggle-tab-private = Onglet privé : ne rien enregistrer / arrêter
 zoom-pane = Agrandir le panneau
 unzoom-pane = Réduire le panneau
 split-vertical = Diviser verticalement
@@ -624,6 +626,8 @@ action-description = { $action ->
     [resize-pane-down] Déplace le bord du panneau vers le bas.
     [toggle-zoom] Affiche le panneau sur tout l'onglet, ou le remet en place.
     [toggle-broadcast-all] Envoie ce que vous tapez à tous les panneaux de l'onglet, ou arrête.
+    [toggle-pane-private] Garde les commandes du panneau hors de l'historique de blocs, ou arrête.
+    [toggle-tab-private] Garde les commandes de tous les panneaux de l'onglet hors de l'historique de blocs, ou arrête.
     [equalise-panes] Donne la même taille à tous les panneaux de l'onglet.
     [detach-pane] Déplace le panneau dans un onglet à lui.
     [copy] Copie la sélection, ou le bloc sélectionné, dans le presse-papiers.

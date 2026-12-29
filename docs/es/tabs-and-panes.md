@@ -150,6 +150,9 @@ copiar su comando o su salida, exportarlo y plegarlo, para toda la selección de
 [Selección y portapapeles](selection-and-clipboard.md#cuando-un-programa-usa-el-ratón)),
 mantenga `Shift` al hacer clic derecho dentro del panel.
 
+Un candado en una barra de título señala un [panel privado](command-blocks.md#paneles-y-pestañas-privados), cuyos
+comandos no se registran en el historial de bloques.
+
 ## Mover paneles con el ratón
 
 Arrastre un panel por su barra de título y suéltelo:

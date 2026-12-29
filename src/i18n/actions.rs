@@ -70,6 +70,8 @@ messages! {
         PreviousPane => "previous-pane",
         ToggleZoom => "toggle-zoom",
         ToggleBroadcastAll => "toggle-broadcast-all",
+        TogglePanePrivate => "toggle-pane-private",
+        ToggleTabPrivate => "toggle-tab-private",
         ZoomPane => "zoom-pane",
         UnzoomPane => "unzoom-pane",
         SplitVertical => "split-vertical",

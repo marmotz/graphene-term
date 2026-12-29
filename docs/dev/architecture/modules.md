@@ -110,6 +110,7 @@ src/
     overlays.rs      dialog, command palette and context menus
     rules.rs         automatic profile switching: reads the pane contexts, applies the rules
     pane_drag.rs     dragging a pane to another place of the workspace
+    private.rs       private panes and tabs: toggles, inherited by a split
     panes.rs         panes and tabs: focus, split, creation, closing
     pointer.rs       mouse buttons, moves and wheel
     quick.rs         window of the quick terminal: placement, shown and hidden on the commands of
@@ -612,6 +613,8 @@ src/
     block_actions.rs  target blocks, block navigation, copied block / command / output (pure)
     block_selection.rs  selected blocks of a pane: range anchor and last block targeted (pure)
     bookmarks.rs     bookmarks of the blocks: mark, unmark, name (pure)
+    private.rs       private mode of a pane: the stretches of its output kept out of the block
+                     history (pure)
     pane_text.rs     text of a pane read by a program: screen, history, one block, plain or with
                      its SGR sequences (pure)
     export/          exported blocks (pure)
@@ -687,6 +690,7 @@ Pure modules (`config/ai`, `config/mod`, `config/reader`, `config/values`, `i18n
 `search/pane_search`, `search/selection`, `settings/model`, `settings/search`, `renderer/egui_layer/visuals`,
 `terminal/layout`, `terminal/links`, `terminal/tmux` but its gateway, `theme/mod`, `theme/palette`,
 `timeline/block_actions`, `timeline/fold_animation`, `timeline/mod`, `timeline/pane_text`,
+`timeline/private`,
 `timeline/signals`,
 `timeline/view`, `timeline/export`, `timeline/structured`, `update`, `workspace`) hold the logic and are unit tested. GPU, window
 and HTTP code (`update::fetch_latest`) stay thin.

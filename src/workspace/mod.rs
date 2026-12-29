@@ -172,10 +172,15 @@ pub trait TitleSource {
     }
 }
 
-/// The profile a pane was opened with, saved with it.
+/// What a pane was opened with or set to, saved with it.
 pub trait ProfileSource {
     fn profile(&self) -> Option<&str> {
         None
+    }
+
+    /// Whether nothing of the pane goes to the block history.
+    fn private(&self) -> bool {
+        false
     }
 }
 
@@ -185,6 +190,7 @@ pub struct SavedPane {
     pub cwd: Option<PathBuf>,
     pub font_offset: f32,
     pub profile: Option<String>,
+    pub private: bool,
 }
 
 /// What the session saves of a pane besides its directory.
@@ -412,6 +418,7 @@ impl<P> Workspace<P> {
                 cwd,
                 font_offset,
                 profile,
+                private,
             } => {
                 let id = self.allocate_id();
                 let pane = spawn(
@@ -420,6 +427,7 @@ impl<P> Workspace<P> {
                         cwd: cwd.clone(),
                         font_offset: *font_offset,
                         profile: profile.clone(),
+                        private: *private,
                     },
                 );
                 ranks.push(pane.is_some().then_some(id));
@@ -1121,6 +1129,7 @@ impl<P: TitleSource + FontOffsetSource + ProfileSource> Workspace<P> {
                     .pane(*id)
                     .and_then(ProfileSource::profile)
                     .map(str::to_owned),
+                private: self.pane(*id).is_some_and(ProfileSource::private),
             },
             Node::Split {
                 axis,

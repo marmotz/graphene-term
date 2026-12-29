@@ -433,6 +433,8 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `next_pane`, `previous_pane`             | Parcourir les panneaux de l'onglet                |
 | `toggle_zoom`                            | Agrandir le panneau, ou le réduire                |
 | `toggle_broadcast_all`                   | Diffuser la saisie à tous les panneaux de l'onglet, ou arrêter |
+| `toggle_pane_private`                    | Ne rien enregistrer du panneau dans l'historique des blocs, ou arrêter |
+| `toggle_tab_private`                     | Ne rien enregistrer de l'onglet dans l'historique des blocs, ou arrêter |
 | `equalise_panes`                         | Donner la même taille à tous les panneaux de l'onglet (pas de raccourci par défaut) |
 | `detach_pane`                            | Déplacer le panneau dans un nouvel onglet (pas de raccourci par défaut) |
 | `move_tab_to_new_window`                 | Déplacer l'onglet vers une nouvelle fenêtre (sans raccourci par défaut) |

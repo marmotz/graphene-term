@@ -48,6 +48,10 @@ fn pane_bar(canvas: &mut Canvas<'_>, bar: &PaneBarLayout, colors: &UiColors, lin
     if bar.close_hovered {
         canvas.fill(bar.close, faded(text, BUTTON_HOVER));
     }
+    if let Some(lock) = bar.private {
+        let (fill, ink) = badge_colors(colors, pane_badge_fill(colors, background, text));
+        canvas.lock_badge(lock, color(fill), color(ink));
+    }
     if let Some(pill) = &bar.pill {
         let (fill, label) = badge_colors(colors, pane_badge_fill(colors, background, text));
         canvas.badge(pill, size, color(fill), color(label));

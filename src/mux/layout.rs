@@ -13,6 +13,7 @@ use crate::state::session::{
     NodeSnapshot, SESSION_VERSION, TabSnapshot, WindowKind, WindowSnapshot,
 };
 use crate::state::window_state::WindowState;
+use crate::timeline::private::PrivateSpan;
 use crate::timeline::ssh::Link;
 
 /// Version of the blob written; a blob of another version is not used.
@@ -39,6 +40,9 @@ pub struct PaneLayout {
     pub tmux_font_offset: f32,
     /// The `ssh` connections announced in the pane.
     pub links: Vec<Link>,
+    /// The stretches of the output run in private mode, the last one open while the
+    /// mode is on: their commands are never recorded, replayed or not.
+    pub private: Vec<PrivateSpan>,
 }
 
 /// A bookmarked block of a pane.
@@ -108,6 +112,7 @@ impl Layout {
                     cwd: None,
                     font_offset: 0.0,
                     profile: None,
+                    private: false,
                 },
                 active: 0,
                 zoomed: false,

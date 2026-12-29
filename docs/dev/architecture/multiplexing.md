@@ -423,7 +423,10 @@ or on the multiplexing server, is its **control pane**. Each tmux window is a ta
   place, tabs, split trees and ratios, custom titles, active tab and panes, zoom, font
   offsets) and, per leaf (tab after tab, depth first), a `PaneLayout`: the
   `ServerPaneId`, the session token of the block signals (a pane taken back keeps its
-  shell, so its hooks keep sending it) and the `opened` offsets of the folded blocks.
+  shell, so its hooks keep sending it), the `opened` offsets of the folded blocks and the
+  private stretches of the output (`timeline::private`), given back to the timeline before
+  the replay so that it records no private command. A layout just changed by a toggle of the
+  private mode is sent at once.
   `Session::sync_layout` (in `about_to_wait`) builds it every second at most and sends
   `SetLayout` when it changed.
 - **Launch** (`run_app`, before the session): an ordinary window without `-e` nor
