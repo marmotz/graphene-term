@@ -365,7 +365,7 @@ settings-field-hint = { $field ->
     [on-close] What closing a window does to the programs still running. Default: ask.
     [remote-control] The graphene ctl command can list the windows, tabs and panes. Default: on.
     [scrollback-lines] History lines kept by each pane. Default: { $default }.
-    [history-enabled] Commands and their output, encrypted on this computer, secrets included. Default: off.
+    [history-enabled] Commands and their output, encrypted on this computer, recognized secrets masked. Default: off.
     [history-max-size-mb] The oldest blocks are removed beyond it. Default: { $default }.
     [history-max-age-days] Older blocks are removed. Default: { $default }.
     [blocks-show-duration] Run time in the block header, from 1 s. Default: on.

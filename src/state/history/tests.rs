@@ -122,3 +122,24 @@ fn a_record_keeps_the_styled_and_the_plain_text() {
     assert_eq!(record.output, "\x1b[31mred\x1b[0m  \n\nend");
     assert_eq!(record.text, "red\n\nend");
 }
+
+#[test]
+fn a_record_holds_no_secret_and_keeps_the_fingerprint_of_the_command() {
+    let token = format!("ghp_{}", "a1B2".repeat(9));
+    let command = format!("echo {token}");
+    let block = Finished {
+        command: command.clone(),
+        header: vec![vec![span(&command, NamedColor::Foreground)]],
+        output: vec![vec![span(&token, NamedColor::Red)]],
+        ..finished()
+    };
+    let fingerprint = block.fingerprint();
+
+    let record = block.into_record();
+
+    assert_eq!(record.fingerprint, fingerprint);
+    assert_eq!(record.command, "echo [secret 1]");
+    assert_eq!(record.header, "echo [secret 1]");
+    assert_eq!(record.output, "\x1b[31m[secret 1]\x1b[0m");
+    assert_eq!(record.text, "[secret 1]");
+}

@@ -355,7 +355,7 @@ settings-field-hint = { $field ->
     [on-close] Cosa fa la chiusura di una finestra ai programmi ancora in esecuzione. Predefinito: chiedi.
     [remote-control] Il comando graphene ctl può elencare finestre, schede e riquadri. Predefinito: attivo.
     [scrollback-lines] Righe di cronologia tenute da ogni riquadro. Predefinito: { $default }.
-    [history-enabled] Comandi e output, cifrati su questo computer, segreti compresi. Predefinito: no.
+    [history-enabled] Comandi e output, cifrati su questo computer, segreti riconosciuti nascosti. Predefinito: no.
     [history-max-size-mb] Oltre questa vengono rimossi i blocchi più vecchi. Predefinito: { $default }.
     [history-max-age-days] I blocchi più vecchi vengono rimossi. Predefinito: { $default }.
     [blocks-show-duration] Durata del comando nell'intestazione del blocco, da 1 s. Predefinito: sì.

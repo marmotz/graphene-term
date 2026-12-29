@@ -417,7 +417,13 @@ whole output with its colors, its exit status, when it started, how long it ran 
 directory. The output is what the block still holds when the command ends, at most the
 [scrollback](configuration.md#scrollback) lines; images are left out.
 
-**Everything a command prints is recorded as it is, passwords and tokens included.**
+**Recognized secrets are masked before anything is written.** Keys, tokens and passwords
+that Graphene recognizes, in the command line, its prompt and the output, are recorded as
+`[secret 1]`, `[secret 2]`..., the same number for the same value in one block. They are the
+ones the [assistant masks](assistant.md#what-is-sent).
+
+**Detection is not exhaustive**: a secret written in a way Graphene does not recognize is
+recorded as it is.
 
 Not recorded:
 

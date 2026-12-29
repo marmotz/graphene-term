@@ -428,7 +428,13 @@ salida con sus colores, su código de salida, cuándo empezó, cuánto duró y s
 salida es la que el bloque aún contiene cuando el comando termina, como mucho las líneas del
 [scrollback](configuration.md#scrollback); las imágenes se omiten.
 
-**Todo lo que un comando muestra se guarda tal cual, incluidas contraseñas y tokens.**
+**Los secretos reconocidos se ocultan antes de escribir nada.** Las claves, tokens y
+contraseñas que Graphene reconoce, en la línea de comandos, su prompt y la salida, se
+guardan como `[secret 1]`, `[secret 2]`..., con el mismo número para el mismo valor dentro
+de un bloque. Son los que [oculta el asistente](assistant.md#qué-se-envía).
+
+**La detección no es exhaustiva**: un secreto escrito de una forma que Graphene no reconoce
+se guarda tal cual.
 
 No se guardan:
 

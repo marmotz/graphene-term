@@ -433,7 +433,13 @@ Prompt und ihre ganze Ausgabe mit Farben, der Exit-Code, die Startzeit, die Daue
 Verzeichnis. Die Ausgabe ist die, die der Block am Ende des Befehls noch enthält, höchstens
 die Zeilen des [Scrollbacks](configuration.md#scrollback); Bilder werden ausgelassen.
 
-**Alles, was ein Befehl ausgibt, wird unverändert aufgezeichnet, auch Passwörter und Tokens.**
+**Erkannte Geheimnisse werden vor dem Schreiben verdeckt.** Schlüssel, Token und
+Passwörter, die Graphene in der Befehlszeile, ihrem Prompt und der Ausgabe erkennt, werden
+als `[secret 1]`, `[secret 2]`... aufgezeichnet, mit derselben Nummer für denselben Wert in
+einem Block. Es sind dieselben, die der [Assistent verdeckt](assistant.md#was-gesendet-wird).
+
+**Die Erkennung ist nicht vollständig**: Ein Geheimnis in einer Form, die Graphene nicht
+erkennt, wird unverändert aufgezeichnet.
 
 Nicht aufgezeichnet werden:
 

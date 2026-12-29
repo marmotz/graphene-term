@@ -429,7 +429,13 @@ e tutto il suo output con i colori, il codice di uscita, l'ora di avvio, la dura
 cartella. L'output è quello che il blocco contiene ancora alla fine del comando, al massimo
 le righe dello [scrollback](configuration.md#scrollback); le immagini sono escluse.
 
-**Tutto ciò che un comando stampa viene registrato così com'è, password e token compresi.**
+**I segreti riconosciuti vengono nascosti prima di scrivere qualsiasi cosa.** Le chiavi, i
+token e le password che Graphene riconosce, nella riga di comando, nel suo prompt e
+nell'output, vengono registrati come `[secret 1]`, `[secret 2]`..., con lo stesso numero
+per lo stesso valore in un blocco. Sono quelli che l'[assistente nasconde](assistant.md#cosa-viene-inviato).
+
+**Il rilevamento non è esaustivo**: un segreto scritto in un modo che Graphene non
+riconosce viene registrato così com'è.
 
 Non vengono registrati:
 

@@ -527,6 +527,8 @@ src/
                        the timeline hands it over (`Finished`), its folder
                        `<state_dir>/history/`
       policy.rs        which blocks are recorded (pure)
+      mask.rs          secrets of the command, header and output replaced before they are
+                       written (`assistant::secrets::Masker`, one per block; pure)
       writer.rs        the `history` thread: state, activation, insertion, purge, erasure;
                        `History` drives it, a `Sink` feeds it
       key.rs           key of the database: read from the keychain, else created under a

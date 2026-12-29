@@ -156,8 +156,7 @@ impl Masker {
             found: BTreeSet::new(),
         };
         let mut copied = 0;
-        for span in self.spans(text) {
-            let number = self.number(&text[span.clone()]);
+        for (span, number) in self.ranges(text) {
             masked.found.insert(number);
             if restored.contains(&number) {
                 continue;
@@ -168,6 +167,18 @@ impl Masker {
         }
         masked.text.push_str(&text[copied..]);
         masked
+    }
+
+    /// The secret parts of `text`, in order and apart, each with the number of its value,
+    /// remembered for the texts masked next.
+    pub fn ranges(&mut self, text: &str) -> Vec<(Range<usize>, usize)> {
+        self.spans(text)
+            .into_iter()
+            .map(|span| {
+                let number = self.number(&text[span.clone()]);
+                (span, number)
+            })
+            .collect()
     }
 
     /// Secret parts of `text`, in order, the overlapping ones merged.

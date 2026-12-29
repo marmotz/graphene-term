@@ -355,7 +355,7 @@ settings-field-hint = { $field ->
     [on-close] Qué hace el cierre de una ventana con los programas aún en marcha. Predeterminado: preguntar.
     [remote-control] El comando graphene ctl puede listar las ventanas, pestañas y paneles. Predeterminado: activado.
     [scrollback-lines] Líneas de historial que guarda cada panel. Predeterminado: { $default }.
-    [history-enabled] Comandos y salidas, cifrados en este equipo, secretos incluidos. Predeterminado: no.
+    [history-enabled] Comandos y salidas, cifrados en este equipo, secretos reconocidos ocultos. Predeterminado: no.
     [history-max-size-mb] Al superarlo se eliminan los bloques más antiguos. Predeterminado: { $default }.
     [history-max-age-days] Se eliminan los bloques más antiguos. Predeterminado: { $default }.
     [blocks-show-duration] Duración del comando en la cabecera del bloque, desde 1 s. Predeterminado: sí.

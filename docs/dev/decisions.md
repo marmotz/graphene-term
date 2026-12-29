@@ -573,6 +573,14 @@ width).
 The setting is only written once the key and the database are ready, so that a system
 without keychain leaves it off.
 
+Secrets are masked with the `Masker` of the assistant, a new one per block, so that the
+numbers say nothing about other blocks. It reads the text of the command, header and
+output (a private key spans several lines), twice, so that a value recognised in one place
+is masked in the others, and the ranges are then replaced in the styled lines. Rejected:
+masking the SGR text, where a sequence may cut a secret. Detection is not exhaustive, which
+the guide says. The fingerprint is taken on the command before masking, from what the shell
+said, so that a replayed command stays the same whatever the detection recognises.
+
 ## Rendering
 
 ### Own glyph pipeline on `cosmic-text` (glyphon dropped)

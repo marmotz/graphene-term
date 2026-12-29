@@ -1,9 +1,11 @@
 //! History of the finished blocks, kept on disk in a database encrypted with a key of
 //! the system keychain: [`key`] gets the key, [`store`] reads and writes the database,
-//! [`policy`] tells what is recorded and [`writer`] records it on a thread of its own.
+//! [`policy`] tells what is recorded, [`mask`] hides its secrets and [`writer`] records it
+//! on a thread of its own.
 //! Every call to the keychain or the database blocks: none runs on the UI thread.
 
 pub mod key;
+mod mask;
 pub mod policy;
 pub mod store;
 pub mod writer;
@@ -102,9 +104,11 @@ impl Finished {
         Fingerprint(hash.finalize().into())
     }
 
-    /// What the database keeps of the block.
-    pub fn into_record(self) -> Record {
+    /// What the database keeps of the block, its secrets masked.
+    pub fn into_record(mut self) -> Record {
+        // Before masking: what the shell said identifies the command.
         let fingerprint = self.fingerprint();
+        mask::mask(&mut self);
         let text: Vec<String> = self.output.iter().map(|line| plain(line)).collect();
         Record {
             fingerprint,

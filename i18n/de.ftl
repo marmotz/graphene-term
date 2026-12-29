@@ -355,7 +355,7 @@ settings-field-hint = { $field ->
     [on-close] Was das Schließen eines Fensters mit noch laufenden Programmen macht. Standard: fragen.
     [remote-control] Der Befehl graphene ctl kann Fenster, Tabs und Bereiche auflisten. Standard: an.
     [scrollback-lines] Verlaufszeilen, die jeder Bereich behält. Standard: { $default }.
-    [history-enabled] Befehle und Ausgaben, auf diesem Rechner verschlüsselt, Geheimnisse inbegriffen. Standard: aus.
+    [history-enabled] Befehle und Ausgaben, auf diesem Rechner verschlüsselt, erkannte Geheimnisse verdeckt. Standard: aus.
     [history-max-size-mb] Darüber werden die ältesten Blöcke entfernt. Standard: { $default }.
     [history-max-age-days] Ältere Blöcke werden entfernt. Standard: { $default }.
     [blocks-show-duration] Laufzeit in der Kopfzeile des Blocks, ab 1 s. Standard: an.

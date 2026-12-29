@@ -430,7 +430,13 @@ sa durée et son dossier. La sortie est celle que le bloc contient encore à la 
 commande, au plus le nombre de lignes de l'[historique du terminal](configuration.md#scrollback) ;
 les images sont laissées de côté.
 
-**Tout ce qu'une commande affiche est enregistré tel quel, mots de passe et jetons compris.**
+**Les secrets reconnus sont masqués avant toute écriture.** Les clés, jetons et mots de
+passe que Graphene reconnaît, dans la ligne de commande, son prompt et la sortie, sont
+enregistrés sous la forme `[secret 1]`, `[secret 2]`..., avec le même numéro pour la même
+valeur dans un bloc. Ce sont ceux que l'[assistant masque](assistant.md#ce-qui-est-envoyé).
+
+**La détection n'est pas exhaustive** : un secret écrit d'une façon que Graphene ne
+reconnaît pas est enregistré tel quel.
 
 Ne sont pas enregistrés :
 
