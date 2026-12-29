@@ -16,6 +16,8 @@ const download = defineCollection({
   loader: glob({ pattern: '*.yaml', base: './src/content/download' }),
   schema: z.strictObject({
     title: text,
+    // Title of the tab, of search results and of the shared preview.
+    metaTitle: text,
     intro: text,
     version: text,
     releaseNotes: text,
@@ -47,6 +49,8 @@ const download = defineCollection({
 const landing = defineCollection({
   loader: glob({ pattern: '*.yaml', base: './src/content/landing' }),
   schema: z.strictObject({
+    // Title of the tab, of search results and of the shared preview.
+    metaTitle: text,
     tagline: text,
     headline: text,
     headlineAccent: text,

@@ -1,6 +1,7 @@
 # Content of the download page. The five files hold the same entries:
 # test/download.test.mjs checks it.
 title: "Scarica"
+metaTitle: "Scarica Graphene Term per Linux e per macOS"
 intro: "Graphene Term funziona su Linux (x86_64 e ARM64) e macOS (Apple Silicon e Intel)."
 version: "Versione"
 releaseNotes: "Note di rilascio"

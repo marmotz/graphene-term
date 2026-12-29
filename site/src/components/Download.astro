@@ -35,7 +35,12 @@ const megabytes = (bytes: number) => size.format(bytes / 1_000_000);
 ---
 
 <StarlightPage
-  frontmatter={{ title: content.title, description: content.intro, template: 'splash' }}
+  frontmatter={{
+    title: content.title,
+    description: content.intro,
+    head: [{ tag: 'title', content: content.metaTitle }],
+    template: 'splash',
+  }}
 >
   <div class="download marketing not-content">
     <header class="hero">

@@ -21,8 +21,7 @@ const repository = 'https://github.com/marmotz/graphene-term';
   frontmatter={{
     title: 'Graphene Term',
     description: data.tagline,
-    // Without it, the title of the site is written twice.
-    head: [{ tag: 'title', content: 'Graphene Term' }],
+    head: [{ tag: 'title', content: data.metaTitle }],
     template: 'splash',
   }}
 >

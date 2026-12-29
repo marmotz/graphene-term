@@ -1,5 +1,6 @@
 # Presentation content of the landing page. The five files hold the same entries, in the
 # same order: test/landing.test.mjs checks it.
+metaTitle: "Graphene Term: GPU terminal emulator for Linux and macOS"
 tagline: A GPU-accelerated terminal emulator for Linux and macOS, with command blocks, a mouse-friendly prompt, tabs and split panes.
 headline: 'Your terminal,'
 headlineAccent: 'block by block.'
