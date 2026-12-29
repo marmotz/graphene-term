@@ -752,6 +752,10 @@ programs-running = { $count ->
 close = Cerrar
 # La ventana de primeros pasos, mostrada en el primer inicio.
 onboarding-title = Primeros pasos
+onboarding-theme = Tema
+onboarding-theme-hint = Elija los colores. El terminal de detrás cambia enseguida.
+onboarding-font = Fuente
+onboarding-font-hint = La fuente del terminal y su tamaño.
 onboarding-shortcuts = Atajos clave
 onboarding-shortcuts-hint = Lo suficiente para orientarse. La paleta de comandos encuentra todo lo demás.
 onboarding-welcome = Leer la página de bienvenida

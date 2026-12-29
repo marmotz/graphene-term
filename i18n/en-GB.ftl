@@ -91,3 +91,7 @@ choice-startup-mode = { $mode ->
     [maximized] Maximised
     [remember] Size of the last window
 }
+
+## First steps window
+
+onboarding-theme-hint = Pick the colours. The terminal behind changes at once.

@@ -86,9 +86,19 @@ da un'IA e non ancora revisionate.
 
 ## La finestra dei primi passi
 
-Al primo avvio, una finestra **Primi passi** si apre sopra il terminale e mostra i tasti
-da conoscere, così come sono impostati sul tuo computer: la tavolozza dei comandi, la
-divisione, una nuova scheda, la ricerca nella cronologia e l'aiuto.
+Al primo avvio, una finestra **Primi passi** si apre sopra il terminale, in tre passi:
+
+- **Tema**: seguire o no l'aspetto del sistema, e scegliere il tema, oppure quelli chiaro
+  e scuro.
+- **Carattere**: la famiglia di caratteri e la dimensione.
+- **Scorciatoie principali**: i tasti da conoscere, così come sono impostati sul tuo
+  computer: la tavolozza dei comandi, la divisione, una nuova scheda, la ricerca nella
+  cronologia e l'aiuto.
+
+I passi del tema e del carattere sono le stesse impostazioni della scheda delle
+impostazioni. Ogni modifica viene scritta subito in `config.toml` e applicata al
+terminale dietro la finestra, e alcune righe di esempio mostrano i colori e il carattere.
+Saltare la finestra conserva ciò che hai cambiato.
 
 - **Indietro** e **Avanti** percorrono i passi, e **Fine** chiude la finestra all'ultimo.
   **Salta** o `Escape` la chiudono a qualsiasi passo.

@@ -87,9 +87,20 @@ Handbuch sind von einer KI übersetzt und noch nicht geprüft.
 
 ## Das Fenster „Erste Schritte“
 
-Beim ersten Start öffnet sich über dem Terminal das Fenster **Erste Schritte** und zeigt
-die wichtigsten Tasten, so wie sie auf Ihrem Rechner eingestellt sind: die
-Befehlspalette, das Teilen, einen neuen Tab, die Suche im Verlauf und die Hilfe.
+Beim ersten Start öffnet sich über dem Terminal das Fenster **Erste Schritte** mit drei
+Schritten:
+
+- **Thema**: dem Erscheinungsbild des Systems folgen oder nicht, und das Thema oder das
+  helle und das dunkle Thema wählen.
+- **Schrift**: die Schriftfamilie und ihre Größe.
+- **Wichtige Tastenkürzel**: die wichtigsten Tasten, so wie sie auf Ihrem Rechner
+  eingestellt sind: die Befehlspalette, das Teilen, einen neuen Tab, die Suche im Verlauf
+  und die Hilfe.
+
+Die Schritte zu Thema und Schrift sind dieselben Einstellungen wie im Einstellungs-Tab.
+Jede Änderung wird sofort in `config.toml` geschrieben und auf das Terminal hinter dem
+Fenster angewendet, und einige Beispielzeilen zeigen die Farben und die Schrift. Wer das
+Fenster überspringt, behält die Änderungen.
 
 - **Zurück** und **Weiter** führen durch die Schritte, **Fertig** schließt das Fenster
   beim letzten. **Überspringen** oder `Escape` schließen es bei jedem Schritt.

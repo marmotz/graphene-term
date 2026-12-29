@@ -83,9 +83,20 @@ par IA et pas encore relus.
 
 ## La fenêtre des premiers pas
 
-Au premier lancement, une fenêtre **Premiers pas** s'ouvre sur le terminal et montre les
-touches à connaître, telles qu'elles sont réglées sur votre machine : la palette de
-commandes, le partage, un nouvel onglet, la recherche dans l'historique et l'aide.
+Au premier lancement, une fenêtre **Premiers pas** s'ouvre sur le terminal, en trois
+étapes :
+
+- **Thème** : suivre ou non l'apparence du système, et choisir le thème, ou les thèmes
+  clair et sombre.
+- **Police** : la famille de police et sa taille.
+- **Raccourcis clés** : les touches à connaître, telles qu'elles sont réglées sur votre
+  machine : la palette de commandes, le partage, un nouvel onglet, la recherche dans
+  l'historique et l'aide.
+
+Les étapes du thème et de la police sont les mêmes réglages que dans l'onglet des
+paramètres. Chaque changement est écrit aussitôt dans `config.toml` et appliqué au
+terminal derrière la fenêtre, et quelques lignes d'exemple montrent les couleurs et la
+police. Passer la fenêtre garde ce que vous avez changé.
 
 - **Précédent** et **Suivant** parcourent les étapes, et **Terminer** ferme la fenêtre à
   la dernière. **Passer** ou `Échap` la ferment à n'importe quelle étape.

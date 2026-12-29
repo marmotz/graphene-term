@@ -100,7 +100,9 @@ src/
     key_state.rs     sequence being typed or active mode: where each key goes
     layouts.rs       opening a layout in new tabs, saving the window as one
     onboarding/      first steps window (`Overlay::Onboarding`): its steps, opening and requests
-                     (mod.rs); drawing in the egui layer (view.rs, pure)
+                     (mod.rs); drawing in the egui layer (view.rs, pure). The theme and font
+                     steps are fields of a SettingsTab of its own, given by `App` after the
+                     opening
     moves.rs         a tab moved to another window: whether it can, what the source lets go of
                      and how the target takes it
     tab_drag.rs      a dragged window on X11: the tab bars published, the tab dropped on one
@@ -466,7 +468,9 @@ src/
                      unfolded), badges and their egui-shape icons (icon_shapes, pure)
   settings/
     mod.rs           SettingsTab: model and view of the tab, drawn in the window's egui layer
-                     over the content area, edits written to the files
+                     over the content area, edits written to the files; `show_fields` draws a
+                     few fields alone, for the first steps window
+    testing.rs       those fields without a window, for the tests of the views showing them
     model.rs         SettingsModel: field values from Config, errors by key, locked state, edits ->
                      changes to write (pure)
     search.rs        what the search field finds: Query, the sections holding a match and what

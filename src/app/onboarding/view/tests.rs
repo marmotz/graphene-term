@@ -1,37 +1,60 @@
 use std::collections::BTreeMap;
 
-use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Rect, Shape, pos2, vec2};
+use egui::{Color32, Event, Modifiers, PointerButton, Pos2, RawInput, Rect, Shape, pos2, vec2};
 
 use super::*;
+use crate::i18n::SettingsMsg;
 use crate::input::keybindings::{Keybindings, ModeTables};
 use crate::input::platform::Platform;
+use crate::renderer::egui_layer::fonts::Faces;
+use crate::settings::testing::Fields;
+use crate::theme;
 
 const THREE: [Step; 3] = [Step::Shortcuts, Step::Shortcuts, Step::Shortcuts];
+const SHORTCUTS_ONLY: [Step; 1] = [Step::Shortcuts];
 
 fn keybindings() -> Keybindings {
     Keybindings::for_platform(Platform::Linux, &BTreeMap::new(), &ModeTables::new())
 }
 
-/// Runs a frame of `window` on a screen of `screen` points: what it asked for and the
-/// texts drawn with their visible bounds.
-fn frame(
+/// A context with the fonts of the window.
+fn context() -> egui::Context {
+    let ctx = egui::Context::default();
+    ctx.set_fonts(fonts::definitions(Faces::default()));
+    ctx
+}
+
+type Form<'a> = dyn FnMut(&mut Ui, SettingsSection, &'static [SettingsField]) + 'a;
+
+/// Runs a frame of `window` on a screen of `screen` points, its settings drawn by
+/// `form`: what it asked for and the shapes drawn.
+fn run(
     ctx: &egui::Context,
     window: &Onboarding,
     screen: egui::Vec2,
     events: Vec<Event>,
-) -> (Option<Request>, Vec<(String, Rect)>) {
+    form: &mut Form<'_>,
+) -> (Option<Request>, Vec<egui::epaint::ClippedShape>) {
     let input = RawInput {
         screen_rect: Some(Rect::from_min_size(Pos2::ZERO, screen)),
         events,
         ..RawInput::default()
     };
     let mut request = None;
+    let palette = theme::default_palette();
+    let sample = Sample {
+        palette,
+        font_size: 14.0,
+    };
     let mut output = ctx.run_ui(input, |ui| {
-        request = request.or(window.show(ui, Lang::EnUs));
+        request = request.or(window.show_with(ui, Lang::EnUs, sample, form));
     });
     output.textures_delta.clear();
-    let texts = output
-        .shapes
+    (request, output.shapes)
+}
+
+fn texts(shapes: &[egui::epaint::ClippedShape]) -> Vec<(String, Rect)> {
+    shapes
         .iter()
         .filter_map(|clipped| match &clipped.shape {
             Shape::Text(text) => {
@@ -45,8 +68,18 @@ fn frame(
             }
             _ => None,
         })
-        .collect();
-    (request, texts)
+        .collect()
+}
+
+/// A frame of `window` with no settings drawn.
+fn frame(
+    ctx: &egui::Context,
+    window: &Onboarding,
+    screen: egui::Vec2,
+    events: Vec<Event>,
+) -> (Option<Request>, Vec<(String, Rect)>) {
+    let (request, shapes) = run(ctx, window, screen, events, &mut |_, _, _| {});
+    (request, texts(&shapes))
 }
 
 /// Frames until the box is shown: its first pass only measures it.
@@ -90,9 +123,9 @@ const SCREEN: egui::Vec2 = vec2(900.0, 600.0);
 
 #[test]
 fn the_shortcuts_step_lists_each_action_beside_its_keys() {
-    let ctx = egui::Context::default();
+    let ctx = context();
     let keybindings = keybindings();
-    let window = Onboarding::new(&Step::ALL, &keybindings);
+    let window = Onboarding::new(&SHORTCUTS_ONLY, &keybindings);
     let texts = settle(&ctx, &window, SCREEN);
     let title = find(&texts, "First steps");
     for action in super::super::SHORTCUTS {
@@ -112,7 +145,7 @@ fn the_shortcuts_step_lists_each_action_beside_its_keys() {
 
 #[test]
 fn the_buttons_and_the_link_ask_for_what_they_say() {
-    let ctx = egui::Context::default();
+    let ctx = context();
     let mut window = Onboarding::new(&THREE, &keybindings());
     window.current = 1;
     let texts = settle(&ctx, &window, SCREEN);
@@ -135,7 +168,7 @@ fn the_buttons_and_the_link_ask_for_what_they_say() {
 
 #[test]
 fn previous_does_nothing_on_the_first_step_and_a_click_beside_the_box_neither() {
-    let ctx = egui::Context::default();
+    let ctx = context();
     let window = Onboarding::new(&THREE, &keybindings());
     let texts = settle(&ctx, &window, SCREEN);
     let previous = find(&texts, "Previous").center();
@@ -145,8 +178,8 @@ fn previous_does_nothing_on_the_first_step_and_a_click_beside_the_box_neither() 
 
 #[test]
 fn a_small_window_keeps_the_buttons_on_screen() {
-    let ctx = egui::Context::default();
-    let window = Onboarding::new(&Step::ALL, &keybindings());
+    let ctx = context();
+    let window = Onboarding::new(&SHORTCUTS_ONLY, &keybindings());
     let screen = vec2(360.0, 260.0);
     let texts = settle(&ctx, &window, screen);
     for button in ["Skip", "Previous", "Finish"] {
@@ -156,4 +189,199 @@ fn a_small_window_keeps_the_buttons_on_screen() {
             "{button} at {rect:?}"
         );
     }
+}
+
+/// The frames of `window` with its settings drawn by `fields`, until the box is shown.
+fn settle_with(
+    ctx: &egui::Context,
+    window: &Onboarding,
+    fields: &mut Fields,
+) -> Vec<egui::epaint::ClippedShape> {
+    for _ in 0..3 {
+        frame_with(ctx, window, fields, Vec::new());
+    }
+    frame_with(ctx, window, fields, Vec::new()).1
+}
+
+fn frame_with(
+    ctx: &egui::Context,
+    window: &Onboarding,
+    fields: &mut Fields,
+    events: Vec<Event>,
+) -> (Option<Request>, Vec<egui::epaint::ClippedShape>) {
+    run(ctx, window, SCREEN, events, &mut |ui, section, shown| {
+        fields.show(ui, section, shown);
+    })
+}
+
+fn click_with(ctx: &egui::Context, window: &Onboarding, fields: &mut Fields, at: Pos2) {
+    let button = |pressed| Event::PointerButton {
+        pos: at,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::NONE,
+    };
+    let events = vec![Event::PointerMoved(at), button(true)];
+    frame_with(ctx, window, fields, events);
+    frame_with(ctx, window, fields, vec![button(false)]);
+}
+
+/// The smallest filled rectangle drawn around `inner`.
+fn filled_around(shapes: &[egui::epaint::ClippedShape], fill: Color32, inner: Rect) -> Rect {
+    shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            Shape::Rect(rect) if rect.fill == fill && rect.rect.contains_rect(inner) => {
+                Some(rect.rect)
+            }
+            _ => None,
+        })
+        .min_by(|a, b| a.area().total_cmp(&b.area()))
+        .unwrap_or_else(|| panic!("nothing filled around {inner:?}"))
+}
+
+fn assert_inside_the_box(texts: &[(String, Rect)], window_width: f32) {
+    let title = find(texts, "First steps");
+    let right = title.left() + window_width - 2.0 * f32::from(PADDING);
+    for (text, rect) in texts {
+        assert!(
+            rect.left() >= title.left() - 1.0 && rect.right() <= right + 1.0,
+            "{text} at {rect:?} leaves the box"
+        );
+    }
+}
+
+#[test]
+fn the_theme_step_shows_its_fields_above_a_sample_in_the_colors_of_the_theme() {
+    let ctx = context();
+    let window = Onboarding::new(&Step::ALL, &keybindings());
+    let mut fields = Fields::new("");
+    let shapes = settle_with(&ctx, &window, &mut fields);
+    let texts = texts(&shapes);
+    // The heading of the step, then the label of the theme.
+    let heading = find(&texts, "Theme");
+    let follow = find(&texts, "Follow the system appearance");
+    let name = find(&texts, "graphene-night");
+    let sample = find(&texts, "docs  src  build.sh  README.md");
+    assert!(heading.bottom() < follow.top());
+    assert!(follow.bottom() < name.top());
+    assert!(name.bottom() < sample.top());
+    assert!(sample.bottom() < find(&texts, "Next").top());
+    let background = color32(theme::default_palette().background);
+    let around = filled_around(&shapes, background, sample);
+    assert!(
+        around.top() > name.bottom(),
+        "the sample has a box of its own"
+    );
+    // The link to the help panel, hidden under this window, is left out.
+    assert!(texts.iter().all(|(text, _)| text != "Learn more"));
+    assert_inside_the_box(&texts, WIDTH);
+}
+
+#[test]
+fn the_theme_step_shows_the_light_and_dark_themes_when_following_the_system() {
+    let ctx = context();
+    let window = Onboarding::new(&Step::ALL, &keybindings());
+    let mut fields =
+        Fields::new("[theme]\nlight = \"catppuccin-latte\"\ndark = \"gruvbox-dark\"\n");
+    let texts = texts(&settle_with(&ctx, &window, &mut fields));
+    find(&texts, "Light theme");
+    find(&texts, "Dark theme");
+    assert!(texts.iter().all(|(text, _)| text != "graphene-night"));
+}
+
+#[test]
+fn checking_follow_system_appearance_asks_to_write_it() {
+    let ctx = context();
+    let window = Onboarding::new(&Step::ALL, &keybindings());
+    let mut fields = Fields::new("");
+    let texts = texts(&settle_with(&ctx, &window, &mut fields));
+    let label = find(&texts, "Follow the system appearance");
+    // The checkbox starts the control column, which the hint under it starts too.
+    let column = find(
+        &texts,
+        "Switches between a light and a dark theme with the system. Default: off.",
+    )
+    .left();
+    assert!(label.right() < column);
+    click_with(
+        &ctx,
+        &window,
+        &mut fields,
+        pos2(column + 4.0, label.center().y),
+    );
+    assert!(!fields.shown.changes.is_empty());
+}
+
+#[test]
+fn the_font_step_shows_the_family_and_the_size_above_a_sample_in_that_size() {
+    let ctx = context();
+    let mut window = Onboarding::new(&Step::ALL, &keybindings());
+    window.current = 1;
+    let mut fields = Fields::new("");
+    let texts = texts(&settle_with(&ctx, &window, &mut fields));
+    let family = find(&texts, "Family");
+    let size = find(&texts, "Size");
+    let sample = find(&texts, "0O 1lI |  {} [] ()  => != ->");
+    assert!(family.bottom() < size.top());
+    assert!(size.bottom() < sample.top());
+    assert!(texts.iter().all(|(text, _)| text != "Ligatures"));
+    assert_inside_the_box(&texts, WIDTH);
+}
+
+#[test]
+fn a_size_typed_then_left_for_the_next_button_is_written() {
+    let ctx = context();
+    let mut window = Onboarding::new(&Step::ALL, &keybindings());
+    window.current = 1;
+    let mut fields = Fields::new("");
+    let drawn = texts(&settle_with(&ctx, &window, &mut fields));
+    let field = find(&drawn, "14");
+    click_with(&ctx, &window, &mut fields, field.center());
+    let select_all = Event::Key {
+        key: egui::Key::A,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::COMMAND,
+    };
+    frame_with(&ctx, &window, &mut fields, vec![select_all]);
+    frame_with(
+        &ctx,
+        &window,
+        &mut fields,
+        vec![Event::Text("20".to_owned())],
+    );
+    assert!(fields.shown.is_empty(), "written while typed");
+    click_with(&ctx, &window, &mut fields, find(&drawn, "Next").center());
+    assert!(!fields.shown.changes.is_empty());
+}
+
+#[test]
+fn a_theme_picked_in_the_list_opened_over_the_box_is_asked_to_be_written() {
+    let ctx = context();
+    let window = Onboarding::new(&Step::ALL, &keybindings());
+    let mut fields = Fields::new("");
+    let drawn = texts(&settle_with(&ctx, &window, &mut fields));
+    let combo = find(&drawn, "graphene-night").center();
+    click_with(&ctx, &window, &mut fields, combo);
+    assert!(egui::Popup::is_any_open(&ctx));
+    let drawn = texts(&settle_with(&ctx, &window, &mut fields));
+    let choice = find(&drawn, "gruvbox-dark").center();
+    click_with(&ctx, &window, &mut fields, choice);
+    assert!(!fields.shown.changes.is_empty());
+}
+
+#[test]
+fn a_config_file_with_a_syntax_error_is_reported_and_not_edited() {
+    let ctx = context();
+    let window = Onboarding::new(&Step::ALL, &keybindings());
+    let mut fields = Fields::new("[theme\n");
+    let drawn = texts(&settle_with(&ctx, &window, &mut fields));
+    let fix = i18n::text(Lang::EnUs, &Msg::Settings(SettingsMsg::FixFileByHand));
+    find(&drawn, &fix);
+    let combo = find(&drawn, "graphene-night").center();
+    click_with(&ctx, &window, &mut fields, combo);
+    assert!(!egui::Popup::is_any_open(&ctx));
+    assert!(fields.shown.is_empty());
 }

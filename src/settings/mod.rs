@@ -25,7 +25,7 @@ use crate::config::edit::layouts::LayoutOp;
 use crate::config::edit::profiles::ProfileOp;
 use crate::config::edit::triggers::TriggerOp;
 use crate::config::{self, Config, ConfigError};
-use crate::i18n::{Lang, SettingsField, SettingsSection};
+use crate::i18n::{Lang, SettingsField as Field, SettingsSection};
 use crate::input::Action;
 use crate::input::platform::event_shortcut_key;
 use crate::platform::keychain::SystemKeychain;
@@ -551,6 +551,19 @@ impl SettingsTab {
         self.shown = self.view.show(ui, self.lang, &self.model);
     }
 
+    /// Draws the `fields` of `section` alone, for the first steps window;
+    /// [`Self::write_shown`] writes their changes once the frame has run.
+    pub fn show_fields(&mut self, ui: &mut egui::Ui, section: SettingsSection, fields: &[Field]) {
+        self.shown = self
+            .view
+            .show_fields(ui, self.lang, &self.model, section, fields);
+    }
+
+    /// The configuration shown, with the changes written from the tab.
+    pub fn config(&self) -> &Config {
+        self.model.config()
+    }
+
     /// Writes the changes made in the last pass of the egui frame. Gives back what the
     /// tab asks of the help panel.
     pub fn write_shown(&mut self) -> HelpRequest {
@@ -595,7 +608,7 @@ fn remove_unknown_keys(dir: &Path, model: &mut SettingsModel, removals: &[(PathB
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct HelpRequest {
     /// The setting whose help to show.
-    pub setting: Option<SettingsField>,
+    pub setting: Option<Field>,
     /// Whether to show the version log, the whole history.
     pub changelog: bool,
     /// The section of the guide to show: its page and its anchor.
@@ -757,5 +770,7 @@ pub(crate) fn is_wayland(event_loop: &ActiveEventLoop) -> bool {
     }
 }
 
+#[cfg(test)]
+pub(crate) mod testing;
 #[cfg(test)]
 mod tests;

@@ -165,6 +165,14 @@ messages! {
         ExportSaveFailed { error: String } => "export-save-failed",
         /// Title of the first steps window.
         OnboardingTitle => "onboarding-title",
+        /// Title of the theme step.
+        OnboardingTheme => "onboarding-theme",
+        /// What the theme step is for.
+        OnboardingThemeHint => "onboarding-theme-hint",
+        /// Title of the font step.
+        OnboardingFont => "onboarding-font",
+        /// What the font step is for.
+        OnboardingFontHint => "onboarding-font-hint",
         /// Heading of the step of the first steps window on the shortcuts.
         OnboardingShortcuts => "onboarding-shortcuts",
         /// What the shortcuts step lists, under its heading.

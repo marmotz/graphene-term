@@ -161,3 +161,19 @@ fn a_modal_box_takes_the_mouse_and_leaves_the_keyboard_to_the_window() {
     assert_eq!(egui_route(EventKind::Redraw, modal), route(false, true));
     assert_eq!(egui_route(EventKind::Other, modal), route(true, true));
 }
+
+#[test]
+fn escape_is_left_to_an_open_list_or_field_of_the_first_steps_window() {
+    let keybindings = crate::input::keybindings::Keybindings::for_platform(
+        crate::input::platform::Platform::Linux,
+        &Default::default(),
+        &Default::default(),
+    );
+    let window =
+        crate::app::onboarding::Onboarding::new(&crate::app::onboarding::Step::ALL, &keybindings);
+    let onboarding = Overlay::Onboarding(Box::new(window));
+    assert!(escape_closes(&onboarding, false));
+    assert!(!escape_closes(&onboarding, true));
+    // A box whose keys are the window's is not closed here.
+    assert!(!escape_closes(&Overlay::Art, false));
+}

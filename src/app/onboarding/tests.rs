@@ -58,3 +58,35 @@ fn the_shortcuts_step_shows_a_changed_shortcut() {
     let unbound = Onboarding::new(&Step::ALL, &keybindings).shortcuts;
     assert!(unbound.contains(&(Action::OpenSearch, None)));
 }
+
+#[test]
+fn the_theme_and_the_font_come_before_the_shortcuts() {
+    assert_eq!(Step::ALL, [Step::Theme, Step::Font, Step::Shortcuts]);
+    assert_eq!(
+        Step::Theme.settings(),
+        Some((
+            SettingsSection::Theme,
+            [
+                SettingsField::ThemeFollow,
+                SettingsField::ThemeName,
+                SettingsField::ThemeLight,
+                SettingsField::ThemeDark,
+            ]
+            .as_slice()
+        ))
+    );
+    assert_eq!(
+        Step::Font.settings(),
+        Some((
+            SettingsSection::Font,
+            [SettingsField::FontFamily, SettingsField::FontSize].as_slice()
+        ))
+    );
+    assert_eq!(Step::Shortcuts.settings(), None);
+}
+
+#[test]
+fn a_tab_is_wanted_only_for_steps_with_settings() {
+    assert!(Onboarding::new(&Step::ALL, &keybindings()).wants_settings());
+    assert!(!Onboarding::new(&THREE, &keybindings()).wants_settings());
+}

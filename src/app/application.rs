@@ -1,5 +1,6 @@
 //! The application: its windows, their creation from the configuration, and the routing of the event loop to them.
 
+use super::Overlay;
 use super::SettingsRequest;
 use super::assistant_panel::AssistantUi;
 use super::banners::Banners;
@@ -966,13 +967,15 @@ impl App {
             self.config.language.resolve(Lang::detect),
         );
         self.config_banner = banner.clone();
-        if let Some(settings) = self.session.as_mut().and_then(|s| s.settings.as_mut()) {
-            settings.apply(
-                self.config.language.resolve(Lang::detect),
-                &self.config,
-                &self.load_errors,
-                self.appearance,
-            );
+        if let Some(session) = self.session.as_mut() {
+            for settings in session.settings_tabs_mut() {
+                settings.apply(
+                    self.config.language.resolve(Lang::detect),
+                    &self.config,
+                    &self.load_errors,
+                    self.appearance,
+                );
+            }
         }
         if let Some(session) = self.session.as_mut() {
             session.apply_config(&old, &self.config, &self.palette, banner);
@@ -1058,7 +1061,45 @@ impl App {
             log::warn!("neither XDG_CONFIG_HOME nor HOME is set: no settings tab");
             return;
         };
-        let lang = self.config.language.resolve(Lang::detect);
+        let preview = session.workspace.active_pane().map(|pane| {
+            crate::settings::PreviewSource::new(
+                pane.terminal.term.clone(),
+                pane.terminal.timeline.clone(),
+            )
+        });
+        let memory = session.settings_memory.clone();
+        let settings = self.settings_tab(event_loop, dir, memory, preview);
+        if let (Some(settings), Some(session)) = (settings, self.session.as_mut()) {
+            session.show_settings(settings);
+        }
+    }
+
+    /// Gives the first steps window, once open, the settings tab drawing its settings.
+    pub(super) fn equip_onboarding(&mut self, event_loop: &ActiveEventLoop) {
+        let wanted = self.session.as_ref().is_some_and(|session| {
+            matches!(&session.overlay, Some(Overlay::Onboarding(window)) if window.wants_settings())
+        });
+        let Some(dir) = config::config_dir().filter(|_| wanted) else {
+            return;
+        };
+        let settings = self.settings_tab(event_loop, dir, Default::default(), None);
+        if let (Some(settings), Some(session)) = (settings, self.session.as_mut())
+            && let Some(Overlay::Onboarding(window)) = &mut session.overlay
+        {
+            window.set_settings(settings);
+            session.window.request_redraw();
+        }
+    }
+
+    /// A settings tab drawn in the window of the session, editing the files of `dir`.
+    fn settings_tab(
+        &self,
+        event_loop: &ActiveEventLoop,
+        dir: PathBuf,
+        memory: crate::settings::ViewMemory,
+        preview: Option<crate::settings::PreviewSource>,
+    ) -> Option<SettingsTab> {
+        let session = self.session.as_ref()?;
         let proxy = self.proxy.clone();
         let replies: crate::settings::Replies = std::sync::Arc::new(move |reply| {
             #[expect(
@@ -1069,25 +1110,19 @@ impl App {
         });
         // The egui text is in the sans-serif family of this database, the font field
         // lists its monospaced ones.
-        let settings = SettingsTab::open(
+        Some(SettingsTab::open(
             event_loop,
             session.window.clone(),
             session.renderer.font_database(),
-            lang,
+            self.config.language.resolve(Lang::detect),
             &self.config,
             &self.load_errors,
             self.appearance,
             dir,
-            session.settings_memory.clone(),
-            session.workspace.active_pane().map(|pane| {
-                crate::settings::PreviewSource::new(
-                    pane.terminal.term.clone(),
-                    pane.terminal.timeline.clone(),
-                )
-            }),
+            memory,
+            preview,
             replies,
-        );
-        session.show_settings(settings);
+        ))
     }
 
     /// Shows the settings tab when the last event asked for it.
@@ -1280,6 +1315,7 @@ impl ApplicationHandler<UserEvent> for App {
                     layer.deadline()
                 }),
         );
+        self.equip_onboarding(event_loop);
         event_loop.set_control_flow(deadline.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
     }
 
@@ -1335,8 +1371,9 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::Tmux(pane, event) => session.handle_tmux_event(pane, &event),
             UserEvent::Assistant(pane, id, event) => session.assistant_event(pane, id, event),
             UserEvent::AssistantSettings(reply) => {
-                if let Some(settings) = session.settings.as_mut() {
-                    settings.assistant_reply(reply);
+                // The one which asked keeps the reply, by the identifier it holds.
+                for settings in session.settings_tabs_mut() {
+                    settings.assistant_reply(reply.clone());
                 }
             }
             UserEvent::AssistantLocality(name, generation, locality) => {
@@ -1386,6 +1423,8 @@ impl ApplicationHandler<UserEvent> for App {
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
+        // Before a frame of the first steps window just opened.
+        self.equip_onboarding(event_loop);
         let session_window = self.session.as_ref().map(|session| session.window.id());
         match route(id, session_window) {
             Route::Session => {

@@ -1,0 +1,6 @@
+type = "feature"
+guide = "getting-started.md#the-first-steps-window"
+
+en = """
+The **First steps** window now starts with two steps to pick the theme and the font with its size, with a sample of the result.
+"""

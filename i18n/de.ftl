@@ -752,6 +752,10 @@ programs-running = { $count ->
 close = Schließen
 # Das Fenster „Erste Schritte“, das beim ersten Start erscheint.
 onboarding-title = Erste Schritte
+onboarding-theme = Thema
+onboarding-theme-hint = Wählen Sie die Farben. Das Terminal dahinter ändert sich sofort.
+onboarding-font = Schrift
+onboarding-font-hint = Die Schrift des Terminals und ihre Größe.
 onboarding-shortcuts = Wichtige Tastenkürzel
 onboarding-shortcuts-hint = Genug, um sich zurechtzufinden. Alles Weitere findet die Befehlspalette.
 onboarding-welcome = Willkommensseite lesen

@@ -86,9 +86,20 @@ y aún no se han revisado.
 
 ## La ventana de primeros pasos
 
-En el primer inicio, una ventana **Primeros pasos** se abre sobre el terminal y muestra
-las teclas que conviene conocer, tal como están configuradas en su equipo: la paleta de
-comandos, la división, una pestaña nueva, la búsqueda en el historial y la ayuda.
+En el primer inicio, una ventana **Primeros pasos** se abre sobre el terminal, en tres
+pasos:
+
+- **Tema**: seguir o no la apariencia del sistema, y elegir el tema, o los temas claro y
+  oscuro.
+- **Fuente**: la familia de fuente y su tamaño.
+- **Atajos clave**: las teclas que conviene conocer, tal como están configuradas en su
+  equipo: la paleta de comandos, la división, una pestaña nueva, la búsqueda en el
+  historial y la ayuda.
+
+Los pasos del tema y de la fuente son los mismos ajustes que en la pestaña de ajustes.
+Cada cambio se escribe enseguida en `config.toml` y se aplica al terminal que hay detrás
+de la ventana, y unas líneas de ejemplo muestran los colores y la fuente. Omitir la
+ventana conserva lo que ha cambiado.
 
 - **Anterior** y **Siguiente** recorren los pasos, y **Finalizar** cierra la ventana en
   el último. **Omitir** o `Escape` la cierran en cualquier paso.

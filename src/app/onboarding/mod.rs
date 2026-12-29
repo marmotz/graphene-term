@@ -1,12 +1,16 @@
 //! The first steps window of a session (`show_onboarding`): a box over the whole window
 //! walking through the steps, opened by itself once (see
 //! [`help::onboarding`](crate::help::onboarding)) or from the command palette. Drawn by
-//! [`view`] in the egui layer.
+//! [`view`] in the egui layer. The theme and font steps are fields of the settings,
+//! written by a [`SettingsTab`] of the window's own.
 
 pub mod view;
 
+use crate::config;
+use crate::i18n::{SettingsField, SettingsSection};
 use crate::input::Action;
 use crate::input::keybindings::Keybindings;
+use crate::settings::SettingsTab;
 use crate::state::help::{self as help_state, HelpState};
 
 use self::view::Request;
@@ -25,13 +29,37 @@ pub const SHORTCUTS: [Action; 6] = [
 /// A step of the window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Step {
+    /// The color theme.
+    Theme,
+    /// The font and its size.
+    Font,
     /// The keys worth knowing.
     Shortcuts,
 }
 
 impl Step {
     /// Every step, in the order shown.
-    pub const ALL: [Step; 1] = [Step::Shortcuts];
+    pub const ALL: [Step; 3] = [Step::Theme, Step::Font, Step::Shortcuts];
+
+    /// The settings the step shows, with their section; `None` for a step holding none.
+    pub fn settings(self) -> Option<(SettingsSection, &'static [SettingsField])> {
+        match self {
+            Step::Theme => Some((
+                SettingsSection::Theme,
+                &[
+                    SettingsField::ThemeFollow,
+                    SettingsField::ThemeName,
+                    SettingsField::ThemeLight,
+                    SettingsField::ThemeDark,
+                ],
+            )),
+            Step::Font => Some((
+                SettingsSection::Font,
+                &[SettingsField::FontFamily, SettingsField::FontSize],
+            )),
+            Step::Shortcuts => None,
+        }
+    }
 }
 
 /// What a request of the window leads to.
@@ -52,10 +80,13 @@ pub struct Onboarding {
     current: usize,
     /// The actions of the shortcuts step with their keys, as they were at opening.
     shortcuts: Vec<(Action, Option<String>)>,
+    /// Draws and writes the settings of the steps, given by
+    /// [`App`](super::application::App) right after the opening.
+    settings: Option<SettingsTab>,
 }
 
 impl Onboarding {
-    fn new(steps: &'static [Step], keybindings: &Keybindings) -> Self {
+    pub(super) fn new(steps: &'static [Step], keybindings: &Keybindings) -> Self {
         Onboarding {
             steps,
             current: 0,
@@ -63,6 +94,28 @@ impl Onboarding {
                 .into_iter()
                 .map(|action| (action, keybindings.label(action)))
                 .collect(),
+            settings: None,
+        }
+    }
+
+    /// Whether a step shows settings and no tab was given to draw them yet.
+    pub(super) fn wants_settings(&self) -> bool {
+        self.settings.is_none() && self.steps.iter().any(|step| step.settings().is_some())
+    }
+
+    pub(super) fn set_settings(&mut self, settings: SettingsTab) {
+        self.settings = Some(settings);
+    }
+
+    pub(super) fn settings_mut(&mut self) -> Option<&mut SettingsTab> {
+        self.settings.as_mut()
+    }
+
+    /// Writes what was changed in the last egui frame.
+    pub(super) fn write_shown(&mut self) {
+        if let Some(settings) = self.settings.as_mut() {
+            // The fields have no link to the help panel: nothing to ask of it.
+            settings.write_shown();
         }
     }
 
@@ -114,7 +167,14 @@ impl Session {
     /// Opens the first steps window and notes it seen in `help.json` at once, so that
     /// closing the terminal does not bring it back.
     pub(super) fn open_onboarding(&mut self) {
-        let window = Onboarding::new(&Step::ALL, &self.keybindings);
+        // Without a config directory, the settings cannot be written.
+        let steps: &'static [Step] = if config::config_dir().is_some() {
+            &Step::ALL
+        } else {
+            log::warn!("neither XDG_CONFIG_HOME nor HOME is set: no settings in the first steps");
+            &[Step::Shortcuts]
+        };
+        let window = Onboarding::new(steps, &self.keybindings);
         self.overlay = Some(Overlay::Onboarding(Box::new(window)));
         self.clear_composition();
         self.window.set_ime_allowed(false);
@@ -149,6 +209,16 @@ impl Session {
                 self.show_welcome();
             }
         }
+    }
+
+    /// The settings tabs alive, the one shown and the one of the first steps window:
+    /// both take the reloads and the replies of the assistant.
+    pub(super) fn settings_tabs_mut(&mut self) -> impl Iterator<Item = &mut SettingsTab> {
+        let onboarding = match &mut self.overlay {
+            Some(Overlay::Onboarding(window)) => window.settings_mut(),
+            _ => None,
+        };
+        self.settings.as_mut().into_iter().chain(onboarding)
     }
 
     pub(super) fn close_onboarding(&mut self) {

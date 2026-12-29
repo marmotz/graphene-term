@@ -76,9 +76,17 @@ and not reviewed yet.
 
 ## The first steps window
 
-At the first launch, a **First steps** window opens over the terminal and shows the keys
-worth knowing, as they are set on your machine: the command palette, splitting, a new
-tab, the history search and the help.
+At the first launch, a **First steps** window opens over the terminal, in three steps:
+
+- **Theme**: follow the system appearance or not, and pick the theme, or the light and
+  dark ones.
+- **Font**: the font family and its size.
+- **Key shortcuts**: the keys worth knowing, as they are set on your machine: the command
+  palette, splitting, a new tab, the history search and the help.
+
+The theme and font steps are the same settings as in the settings tab. Each change is
+written to `config.toml` at once and applied to the terminal behind the window, and a few
+sample lines show the colors and the font. Skipping the window keeps what you changed.
 
 - **Previous** and **Next** walk through the steps, and **Finish** closes the window on
   the last one. **Skip** or `Escape` close it at any step.

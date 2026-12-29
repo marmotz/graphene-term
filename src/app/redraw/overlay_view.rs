@@ -88,7 +88,7 @@ pub(super) fn show(
             ime_area: None,
         },
         Overlay::Onboarding(window) => OverlayFrame {
-            asked: window.show(ui, lang).map(OverlayAsked::Onboarding),
+            asked: window.show(ui, lang, colors).map(OverlayAsked::Onboarding),
             ime_area: None,
         },
         Overlay::Name(rename) => name_box(ui, rename, lang, preedit),

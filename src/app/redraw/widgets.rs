@@ -496,6 +496,9 @@ pub(super) fn show_widgets(
     });
     // A box over the window has the input method.
     asked.ime_area = asked.ime_area.or(search_ime_area);
+    if let Some(Overlay::Onboarding(window)) = overlay.as_mut() {
+        window.write_shown();
+    }
     if let Some(settings) = settings.as_mut() {
         asked.settings = settings.write_shown();
         asked.capture = settings.take_layout_capture();

@@ -200,7 +200,13 @@ impl Session {
         let driven = self.overlay.as_ref().is_some_and(Overlay::takes_keyboard);
         // The other modal boxes leave the keyboard to the window.
         let modal = !driven && self.modal_open();
-        if driven && is_escape_press(event) {
+        let egui_uses_escape = self.egui.as_ref().is_some_and(EguiLayer::uses_escape);
+        if is_escape_press(event)
+            && self
+                .overlay
+                .as_ref()
+                .is_some_and(|overlay| escape_closes(overlay, egui_uses_escape))
+        {
             self.close_export();
             self.close_onboarding();
             return false;
@@ -290,6 +296,12 @@ impl Session {
             self.leave_settings();
         }
     }
+}
+
+/// Whether `Escape` closes `overlay`: a box egui drives, unless one of the first steps
+/// window's lists or fields takes the key, as `egui_uses_escape` tells.
+fn escape_closes(overlay: &Overlay, egui_uses_escape: bool) -> bool {
+    overlay.takes_keyboard() && !(egui_uses_escape && matches!(overlay, Overlay::Onboarding(_)))
 }
 
 fn is_escape_press(event: &WindowEvent) -> bool {
