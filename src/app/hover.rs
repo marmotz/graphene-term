@@ -4,6 +4,7 @@ use alacritty_terminal::index::Point;
 use alacritty_terminal::term::TermMode;
 
 use crate::i18n::{self, ActionMsg, Msg, TerminalMsg};
+use crate::input::hidden;
 use crate::input::mouse;
 use crate::input::platform::Platform;
 use crate::platform::editor::{self, Plan};
@@ -22,6 +23,7 @@ use crate::terminal::path_lookup::{self, FoundPath, OpenRequest, OpenTarget, Pat
 use crate::timeline::BlockId;
 use crate::timeline::view::RowSource;
 
+use super::toast::ToastNotice;
 use super::{Drag, LinkPress, Overlay, Session};
 
 #[cfg(test)]
@@ -507,6 +509,10 @@ impl Session {
         let followed = links::follow(links, opener::hostname().as_deref());
         for (address, reason) in followed.refused {
             log::warn!("not opening {address:?}: {reason}");
+            self.show_toast(ToastNotice::AddressRefused {
+                address: hidden::excerpt(&address),
+                reason,
+            });
         }
         for (source, link) in followed.open {
             self.open_link(id, source, link);
@@ -517,6 +523,7 @@ impl Session {
         // The content of an open box never changes under the user's click.
         if self.overlay.is_some() {
             log::warn!("address not opened: a box is open over the window");
+            self.show_toast(ToastNotice::AddressNotOpened);
             return;
         }
         self.overlay = Some(Overlay::Guard(GuardRequest::open_links(
@@ -559,7 +566,16 @@ impl Session {
     pub(super) fn open_planned(&mut self, beside: PaneId, plan: Plan) {
         match plan {
             Plan::Desktop(path) => opener::open(&path),
-            Plan::External(launch) => editor::launch_external(launch),
+            Plan::External(launch) => {
+                let name = launch.name.clone();
+                if let Err(error) = editor::launch_external(launch) {
+                    log::warn!("cannot start the editor {name}: {error}");
+                    self.show_toast(ToastNotice::EditorNotStarted {
+                        name,
+                        error: error.to_string(),
+                    });
+                }
+            }
             Plan::Pane(launch) => self.open_editor(beside, launch),
         }
     }

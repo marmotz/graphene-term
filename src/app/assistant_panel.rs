@@ -26,6 +26,7 @@ use crate::timeline::BlockId;
 
 use super::Session;
 use super::help_panel::{HelpKey, help_key};
+use super::toast::ToastNotice;
 
 /// What a session keeps for the assistant.
 pub(super) struct AssistantUi {
@@ -627,7 +628,10 @@ impl Session {
                     self.reset_blink();
                     self.unfocus_assistant();
                 }
-                Err(refusal) => log::warn!("the command was not inserted: {refusal:?}"),
+                Err(refusal) => {
+                    log::warn!("the command was not inserted: {refusal:?}");
+                    self.show_toast(ToastNotice::CommandNotInserted(refusal));
+                }
             }
             self.window.request_redraw();
         }
@@ -639,7 +643,10 @@ impl Session {
                     self.reset_blink();
                     self.unfocus_assistant();
                 }
-                Err(refusal) => log::warn!("the command was not run: {refusal:?}"),
+                Err(refusal) => {
+                    log::warn!("the command was not run: {refusal:?}");
+                    self.show_toast(ToastNotice::CommandNotRun(refusal));
+                }
             }
             self.window.request_redraw();
         }

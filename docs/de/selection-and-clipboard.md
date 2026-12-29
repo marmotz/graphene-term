@@ -86,6 +86,13 @@ Stufe. Eine Information, etwa ein kopierter Text, schließt sich nach 5 Sekunden
 Fehler, etwa ein abgelehntes Schreiben, erhält die Fehlerfarben des Themes und bleibt, bis
 du darauf klickst. Ein Klick schließt nur die Meldung unter der Maus.
 
+Fehlschläge werden mit denselben Fehlermeldungen angezeigt: ein vom System abgelehntes
+Kopieren, ein Einfügen oder eine Adresse, die entfallen, weil ein Dialog über dem Fenster
+offen ist, eine Adresse, die Graphene nicht öffnet, ein nicht eingefügter abgelegter Pfad,
+eine Shell oder ein Editor, die nicht starten, nicht gespeicherte zuletzt verwendete
+Einträge der Befehlspalette und ein nicht eingefügter oder nicht ausgeführter Befehl des
+[Assistenten](assistant.md).
+
 ## Was kopiert wird
 
 Kopierter Text wird bereinigt, damit er sich gut einfügen lässt:

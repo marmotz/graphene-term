@@ -85,6 +85,12 @@ nivel. Una información, como un texto copiado, se cierra a los 5 segundos; un e
 una escritura rechazada, toma los colores de error del tema y permanece hasta que haces
 clic en él. Un clic solo cierra el aviso que está bajo el ratón.
 
+Los fallos se indican con los mismos avisos de error: una copia que el sistema rechaza, un
+pegado o una dirección abandonados porque hay un cuadro abierto sobre la ventana, una
+dirección que Graphene no abre, una ruta soltada que no se inserta, un shell o un editor que
+no arranca, las entradas recientes de la paleta de comandos sin guardar, y una orden del
+[asistente](assistant.md) no insertada o no ejecutada.
+
 ## Qué se copia
 
 El texto copiado se limpia para que se pegue bien:

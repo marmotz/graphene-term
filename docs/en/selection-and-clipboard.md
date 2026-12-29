@@ -80,6 +80,12 @@ information, such as a copied text, closes after 5 seconds; an error, such as a 
 write, takes the error colors of the theme and stays until you click it. A click closes
 only the note under the mouse.
 
+Failures are told by the same error notes: a copy the system refuses, a paste or an address
+left out because a box is open over the window, an address Graphene does not open, a
+dropped path not inserted, a shell or an editor which does not start, the recent entries of
+the command palette not saved, and a command of the [assistant](assistant.md) not inserted
+or not run.
+
 ## What gets copied
 
 Copied text is cleaned up so it pastes well:

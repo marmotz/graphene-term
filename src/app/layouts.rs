@@ -86,9 +86,11 @@ impl Session {
                     let detail = ConfigMsg::UnknownLayoutProfile(missing);
                     errors.push(layout_error(file.clone(), detail));
                 }
+                let events = EventProxy::new(proxy.clone(), id);
+                let failures = events.clone();
                 match Terminal::spawn(
                     host,
-                    EventProxy::new(proxy.clone(), id),
+                    events,
                     pane_layout.window_size(),
                     term_config.clone(),
                     spawn.spec,
@@ -103,6 +105,7 @@ impl Session {
                     }
                     Err(error) => {
                         log::error!("cannot start a pane of the layout: {error:#}");
+                        failures.shell_not_started(&error);
                         None
                     }
                 }
@@ -334,6 +337,7 @@ pub(super) fn restored_pane(
         home.as_deref(),
     );
     let spec = SpawnSpec::reopened(found.as_ref().map(|(_, profile)| profile), saved.cwd, home);
+    let failures = events.clone();
     match Terminal::spawn(host, events, layout.window_size(), term_config, spec) {
         Ok(terminal) => {
             let mut pane = Pane::new(id, terminal, layout, saved.font_offset);
@@ -343,6 +347,7 @@ pub(super) fn restored_pane(
         }
         Err(error) => {
             log::error!("cannot start a shell of the restored session: {error:#}");
+            failures.shell_not_started(&error);
             None
         }
     }

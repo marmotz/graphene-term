@@ -44,6 +44,7 @@ impl Session {
         // The content of an open box never changes under the user's click.
         if self.overlay.is_some() {
             log::warn!("text not pasted: a box is open over the window");
+            self.show_toast(ToastNotice::PasteRefused);
             return;
         }
         self.overlay = Some(Overlay::Guard(GuardRequest::paste(text, targets)));
@@ -144,6 +145,9 @@ impl Session {
 
                 if let Err(error) = result {
                     log::warn!("image copy failed, copying the text only: {error:#}");
+                    self.show_toast(ToastNotice::ImageNotCopied {
+                        error: format!("{error:#}"),
+                    });
                     self.set_clipboard(text);
                 }
             }
@@ -166,13 +170,17 @@ impl Session {
         let Some(text) = text else {
             return false;
         };
-        match self.clipboard.as_mut().map(|c| c.set_text(text)) {
-            Some(Ok(())) => true,
-            Some(Err(error)) => {
+        let result = match self.clipboard.as_mut() {
+            Some(clipboard) => clipboard.set_text(text).map_err(|error| error.to_string()),
+            None => Err("clipboard unavailable".to_owned()),
+        };
+        match result {
+            Ok(()) => true,
+            Err(error) => {
                 log::warn!("copy failed: {error}");
+                self.show_toast(ToastNotice::CopyFailed { error });
                 false
             }
-            None => false,
         }
     }
 

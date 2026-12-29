@@ -672,6 +672,20 @@ impl Session {
         }
     }
 
+    /// Writes the palette's recent file; a failure is logged and shown.
+    fn save_recent(&mut self, recent: &[String]) {
+        let Some(path) = command_palette::recent_path() else {
+            return;
+        };
+        if let Err(error) = command_palette::save_recent(&path, recent) {
+            log::warn!("cannot write {}: {error}", path.display());
+            self.show_toast(ToastNotice::FileNotWritten {
+                file: path.display().to_string(),
+                error: error.to_string(),
+            });
+        }
+    }
+
     pub(super) fn show_config_error(&mut self, error: ConfigError) {
         log::warn!("{}", error.text(Lang::EnUs));
         self.banners.config = Banner::config_errors(std::slice::from_ref(&error), self.lang);
@@ -705,7 +719,7 @@ impl Session {
         }
         match command {
             Command::Action(action) => {
-                save_recent(&command_palette::remember(palette.recent(), action));
+                self.save_recent(&command_palette::remember(palette.recent(), action));
                 if self.settings_shown() {
                     self.run_from_settings(action, event_loop);
                 } else {
@@ -713,13 +727,13 @@ impl Session {
                 }
             }
             Command::Launch(launch) => {
-                save_recent(&command_palette::remember(palette.recent(), launch.clone()));
+                self.save_recent(&command_palette::remember(palette.recent(), launch.clone()));
                 self.run_launch(launch);
             }
             Command::Mode(name) => {
                 // Looked up again: a reload may have removed it meanwhile.
                 if let Some(id) = self.keybindings.mode_id(&name) {
-                    save_recent(&command_palette::remember_mode(palette.recent(), &name));
+                    self.save_recent(&command_palette::remember_mode(palette.recent(), &name));
                     self.run_command(KeyCommand::SwitchMode(id), event_loop);
                 }
             }
@@ -911,16 +925,6 @@ fn launch_names() -> (Vec<String>, Vec<String>) {
     config::config_dir()
         .map(|dir| (profiles::list(&dir), layouts::list(&dir)))
         .unwrap_or_default()
-}
-
-/// Writes the palette's recent file; a failure is only logged.
-fn save_recent(recent: &[String]) {
-    let Some(path) = command_palette::recent_path() else {
-        return;
-    };
-    if let Err(error) = command_palette::save_recent(&path, recent) {
-        log::warn!("cannot write {}: {error}", path.display());
-    }
 }
 
 /// Writes `choice` as `window.on_close` in the configuration `file`, keeping the rest

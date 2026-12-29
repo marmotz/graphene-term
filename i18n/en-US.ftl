@@ -717,6 +717,30 @@ tab-not-moved = The tab could not be moved.
 tab-left-detached = The tab could not be opened in the other window. It is kept in a detached window.
 program-copy-refused = A program was not allowed to write to the clipboard.
 copied = The text was copied to the clipboard.
+# $error: what the system says.
+copy-failed = The text could not be copied: { $error }
+# $error: what the system says.
+image-not-copied = The image could not be copied: { $error }
+paste-refused = Not pasted: a box is open over the window.
+# $address: the address, cut when long.
+address-refused = Not opened, { $reason ->
+    [remote-file] a file on another host
+    [no-scheme] an address without a scheme
+   *[scheme] an unsupported kind of address
+}: { $address }
+address-not-opened = The address was not opened: a box is open over the window.
+# $name: the name of the dropped file.
+path-refused = Not inserted, the path is not UTF-8 or holds a control character: { $name }
+# $error: what the system says.
+shell-not-started = The shell could not be started: { $error }
+# $name: the editor, $error: what the system says.
+editor-not-started = The editor { $name } could not be started: { $error }
+# $file: the path of the file, $error: what the system says.
+file-not-written = Could not write { $file }: { $error }
+# $reason: a sentence saying why.
+command-not-inserted = Command not inserted. { $reason }
+# $reason: a sentence saying why.
+command-not-run = Command not run. { $reason }
 
 ## Version log page of the help panel
 # Title of the page, and its entry in the menu of the pages.

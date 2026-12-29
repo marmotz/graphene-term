@@ -84,6 +84,8 @@ pub enum UserEvent {
     /// The global hotkey of the quick terminal failed after its registration, see
     /// [`crate::platform::hotkey::Hotkey::failed`].
     HotkeyFailed(u64, crate::platform::hotkey::HotkeyError),
+    /// The shell of a new pane did not start, for this reason.
+    ShellNotStarted(String),
     /// The system light/dark appearance, at startup and on each change.
     Appearance(crate::theme::appearance::Appearance),
     /// Files dropped on a Wayland surface, identified by its pointer.
@@ -207,6 +209,17 @@ impl EventProxy {
     fn gateway(&self, handle: &GatewayHandle) -> Gateway {
         let proxy = self.clone();
         Gateway::new(handle.clone(), move |event| proxy.send_tmux(event))
+    }
+
+    /// Tells the window that the shell of a new pane did not start.
+    pub fn shell_not_started(&self, error: &anyhow::Error) {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "the event loop may already be closed during shutdown"
+        )]
+        let _ = self
+            .proxy
+            .send_event(UserEvent::ShellNotStarted(format!("{error:#}")));
     }
 
     fn send_tmux(&self, event: TmuxEvent) {

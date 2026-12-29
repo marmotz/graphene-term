@@ -115,6 +115,8 @@ la vue egui des toasts, pour n'écrire le dessin qu'une fois.
   refusé), `hover.rs` (adresse refusée), `file_drop.rs` (chemin non inséré), `panes.rs`
   (shell, éditeur, `window.json`), `overlays.rs` (fichier récent de la palette),
   `assistant_panel.rs` (commande non insérée ou non exécutée).
+  `window.json` n'est écrit qu'à la fermeture de la fenêtre, quand aucun toast ne peut
+  s'afficher : son échec reste seulement journalisé.
 - Textes dans `i18n` (cinq langues).
 
 ## Réglages

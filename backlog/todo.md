@@ -231,7 +231,7 @@ _tâches créées, voir [technical.md](features/translations-workflow/technical.
 
 ## Interface cohérente et palette plus lisible ·  [overview](features/ui-consistency/overview.md)
 
-_tâches créées, voir [technical.md](features/ui-consistency/technical.md)_ — 11/14 tasks done
+_tâches créées, voir [technical.md](features/ui-consistency/technical.md)_ — 12/14 tasks done
 
 | Done | Issue                                                       | Title                                                   | Blocked by             |
 |------|-------------------------------------------------------------|---------------------------------------------------------|------------------------|
@@ -248,7 +248,7 @@ _tâches créées, voir [technical.md](features/ui-consistency/technical.md)_ �
 | [ ]  | [#705](https://github.com/marmotz/graphene-term/issues/705) | Split the assistant provider form of the settings       | —                      |
 | [x]  | [#712](https://github.com/marmotz/graphene-term/issues/712) | Stack toasts with information and error levels          | #703                   |
 | [x]  | [#715](https://github.com/marmotz/graphene-term/issues/715) | Show one-off banners as toasts                          | #712                   |
-| [ ]  | [#717](https://github.com/marmotz/graphene-term/issues/717) | Report silent failures in a toast                       | #712                   |
+| [x]  | [#717](https://github.com/marmotz/graphene-term/issues/717) | Report silent failures in a toast                       | #712                   |
 
 ## Mode présentation ·  [overview](features/presentation-mode/overview.md)
 

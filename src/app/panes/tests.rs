@@ -30,7 +30,10 @@ fn an_editor_pane_runs_the_command_in_its_directory_with_its_path() {
 fn an_editor_command_that_is_not_utf8_is_not_run() {
     use std::os::unix::ffi::OsStringExt;
     let file = std::ffi::OsString::from_vec(vec![b'/', 0xff]);
-    assert!(editor_spec(launch(file)).is_none());
+    assert!(matches!(
+        editor_spec(launch(file)),
+        Err(ToastNotice::EditorNotStarted { name, .. }) if name == "vim"
+    ));
 }
 
 fn config_dir(name: &str) -> PathBuf {

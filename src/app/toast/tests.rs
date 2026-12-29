@@ -125,7 +125,10 @@ fn only_the_successes_are_information_toasts() {
         },
         ssh("me@prod", "base64"),
         ToastNotice::TmuxTooOld(None),
-    ] {
+    ]
+    .into_iter()
+    .chain(failures())
+    {
         assert_eq!(level(notice), ToastLevel::Error);
     }
 }
@@ -174,7 +177,7 @@ fn each_notice_has_its_own_message() {
         ToastNotice::ProgramCopyRefused,
         ToastNotice::Copied,
     ]
-    .map(|notice| notice.message());
+    .map(|notice| notice.message(Lang::EnUs));
 
     assert_eq!(
         messages,
@@ -195,7 +198,7 @@ fn ssh(host: &str, reason: &str) -> ToastNotice {
 }
 
 fn text(notice: &ToastNotice, lang: Lang) -> String {
-    i18n::text(lang, &notice.message()).to_string()
+    i18n::text(lang, &notice.message(lang)).to_string()
 }
 
 #[test]
@@ -268,4 +271,73 @@ fn a_text_let_through_closes_what_refused_one() {
     assert!(toasts.close_refused_texts());
 
     assert_eq!(notices(&toasts), [ToastNotice::TabNotMoved]);
+}
+
+/// One notice of each failure.
+fn failures() -> [ToastNotice; 11] {
+    let error = || "denied".to_owned();
+    [
+        ToastNotice::CopyFailed { error: error() },
+        ToastNotice::ImageNotCopied { error: error() },
+        ToastNotice::PasteRefused,
+        ToastNotice::AddressRefused {
+            address: "file://other/a".to_owned(),
+            reason: LinkRefusal::RemoteFile,
+        },
+        ToastNotice::AddressNotOpened,
+        ToastNotice::PathRefused {
+            name: "a b".to_owned(),
+        },
+        ToastNotice::ShellNotStarted { error: error() },
+        ToastNotice::EditorNotStarted {
+            name: "vim".to_owned(),
+            error: error(),
+        },
+        ToastNotice::FileNotWritten {
+            file: "/state/palette.json".to_owned(),
+            error: error(),
+        },
+        ToastNotice::CommandNotInserted(CommandRefusal::NotAtPrompt),
+        ToastNotice::CommandNotRun(CommandRefusal::CannotKeepLine),
+    ]
+}
+
+#[test]
+fn a_refused_address_says_why_and_which() {
+    for (reason, why) in [
+        (LinkRefusal::RemoteFile, "a file on another host"),
+        (LinkRefusal::NoScheme, "an address without a scheme"),
+        (LinkRefusal::Scheme, "an unsupported kind of address"),
+    ] {
+        let notice = ToastNotice::AddressRefused {
+            address: "x:y".to_owned(),
+            reason,
+        };
+        assert_eq!(text(&notice, Lang::EnUs), format!("Not opened, {why}: x:y"));
+    }
+}
+
+#[test]
+fn a_refused_command_says_why_as_the_assistant_panel_does() {
+    for lang in [Lang::EnUs, Lang::Fr] {
+        let why = i18n::text(
+            lang,
+            &Msg::Assistant(AssistantMsg::Refusal(CommandRefusal::NotAtPrompt)),
+        );
+        let notice = ToastNotice::CommandNotInserted(CommandRefusal::NotAtPrompt);
+        assert!(text(&notice, lang).ends_with(&*why), "{lang:?}");
+    }
+}
+
+#[test]
+fn a_file_not_written_is_named_with_the_error() {
+    let notice = ToastNotice::FileNotWritten {
+        file: "/state/palette.json".to_owned(),
+        error: "denied".to_owned(),
+    };
+
+    assert_eq!(
+        text(&notice, Lang::EnUs),
+        "Could not write /state/palette.json: denied"
+    );
 }

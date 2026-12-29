@@ -290,3 +290,16 @@ fn the_program_is_looked_up_in_the_path_of_the_shell() {
     let (_, launch) = launch(plan(&[], target(&text, None, None), missing));
     assert_eq!(launch.program, PathBuf::from("my-editor"));
 }
+
+#[test]
+fn a_program_that_does_not_start_is_reported() {
+    let program = |program: &str| Launch {
+        program: PathBuf::from(program),
+        args: Vec::new(),
+        directory: None,
+        path: None,
+        name: program.to_owned(),
+    };
+    assert!(launch_external(program("/nonexistent/editor")).is_err());
+    assert!(launch_external(program("true")).is_ok());
+}

@@ -698,6 +698,21 @@ tab-not-moved = No se ha podido mover la pestaña.
 tab-left-detached = No se ha podido abrir la pestaña en la otra ventana. Se conserva en una ventana separada.
 program-copy-refused = No se ha permitido a un programa escribir en el portapapeles.
 copied = El texto se ha copiado en el portapapeles.
+copy-failed = No se ha podido copiar el texto: { $error }
+image-not-copied = No se ha podido copiar la imagen: { $error }
+paste-refused = No se ha pegado: hay un cuadro abierto sobre la ventana.
+address-refused = No se ha abierto, { $reason ->
+    [remote-file] un archivo de otra máquina
+    [no-scheme] una dirección sin esquema
+   *[scheme] un tipo de dirección no admitido
+}: { $address }
+address-not-opened = No se ha abierto la dirección: hay un cuadro abierto sobre la ventana.
+path-refused = No se ha insertado, la ruta no es UTF-8 o contiene un carácter de control: { $name }
+shell-not-started = No se ha podido iniciar el shell: { $error }
+editor-not-started = No se ha podido iniciar el editor { $name }: { $error }
+file-not-written = No se ha podido escribir { $file }: { $error }
+command-not-inserted = Orden no insertada. { $reason }
+command-not-run = Orden no ejecutada. { $reason }
 
 ## Version log page of the help panel
 whats-new-title = Registro de versiones

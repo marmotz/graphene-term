@@ -85,6 +85,12 @@ del suo livello. Un'informazione, come un testo copiato, si chiude dopo 5 second
 errore, come una scrittura rifiutata, prende i colori di errore del tema e resta finché non
 ci fai clic. Un clic chiude solo la nota sotto il mouse.
 
+Gli insuccessi sono segnalati dalle stesse note di errore: una copia rifiutata dal sistema,
+un incollaggio o un indirizzo abbandonati perché c'è una finestra aperta sopra la finestra
+principale, un indirizzo che Graphene non apre, un percorso trascinato non inserito, una
+shell o un editor che non si avvia, le voci recenti della palette dei comandi non salvate e
+un comando dell'[assistente](assistant.md) non inserito o non eseguito.
+
 ## Cosa viene copiato
 
 Il testo copiato viene ripulito perché si incolli bene:

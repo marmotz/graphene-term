@@ -3,13 +3,15 @@
 
 use std::time::{Duration, Instant};
 
-use crate::i18n::{self, Msg, TerminalMsg};
+use crate::assistant::answer::Refusal as CommandRefusal;
+use crate::i18n::{self, AssistantMsg, Lang, Msg, TerminalMsg};
 use crate::renderer::UiFont;
 use crate::renderer::chrome::key_hints::KeyHintsLayout;
 use crate::renderer::chrome::tab_bar::UiMetrics;
 use crate::renderer::chrome::tip::TipLayout;
 use crate::renderer::chrome::toast::{self, ToastEntry, ToastLayout, ToastLevel};
 use crate::terminal::layout::Rect;
+use crate::terminal::links::Refusal as LinkRefusal;
 
 use super::Session;
 
@@ -42,6 +44,31 @@ pub(super) enum ToastNotice {
     /// The control mode of this version of tmux (`None` when it is unreadable) is not
     /// supported.
     TmuxTooOld(Option<String>),
+    /// The clipboard did not take a text.
+    CopyFailed { error: String },
+    /// The clipboard did not take an image.
+    ImageNotCopied { error: String },
+    /// A paste to confirm found a box already open.
+    PasteRefused,
+    /// `address`, shown escaped, may not be opened.
+    AddressRefused {
+        address: String,
+        reason: LinkRefusal,
+    },
+    /// Addresses to confirm found a box already open.
+    AddressNotOpened,
+    /// The path of the dropped file `name` may not be typed.
+    PathRefused { name: String },
+    /// The shell of a new pane did not start.
+    ShellNotStarted { error: String },
+    /// The editor `name` did not start.
+    EditorNotStarted { name: String, error: String },
+    /// `file` could not be written.
+    FileNotWritten { file: String, error: String },
+    /// A command of the assistant was not inserted.
+    CommandNotInserted(CommandRefusal),
+    /// A command of the assistant was not run.
+    CommandNotRun(CommandRefusal),
 }
 
 impl ToastNotice {
@@ -53,11 +80,26 @@ impl ToastNotice {
             | Self::TabLeftDetached
             | Self::HiddenCharactersRefused { .. }
             | Self::SshUnsupported { .. }
-            | Self::TmuxTooOld(_) => ToastLevel::Error,
+            | Self::TmuxTooOld(_)
+            | Self::CopyFailed { .. }
+            | Self::ImageNotCopied { .. }
+            | Self::PasteRefused
+            | Self::AddressRefused { .. }
+            | Self::AddressNotOpened
+            | Self::PathRefused { .. }
+            | Self::ShellNotStarted { .. }
+            | Self::EditorNotStarted { .. }
+            | Self::FileNotWritten { .. }
+            | Self::CommandNotInserted(_)
+            | Self::CommandNotRun(_) => ToastLevel::Error,
         }
     }
 
-    fn message(&self) -> Msg {
+    fn message(&self, lang: Lang) -> Msg {
+        // Why the assistant panel disables the button of such a command.
+        let why = |refusal: &CommandRefusal| {
+            i18n::text(lang, &Msg::Assistant(AssistantMsg::Refusal(*refusal))).to_string()
+        };
         match self {
             Self::PasteCleaned => Msg::Terminal(TerminalMsg::PasteCleaned),
             Self::ProgramCopied => Msg::Terminal(TerminalMsg::ProgramCopied),
@@ -79,6 +121,47 @@ impl ToastNotice {
                 })
             }
             Self::TmuxTooOld(version) => Msg::Terminal(TerminalMsg::TmuxTooOld(version.clone())),
+            Self::CopyFailed { error } => Msg::Terminal(TerminalMsg::CopyFailed {
+                error: error.clone(),
+            }),
+            Self::ImageNotCopied { error } => Msg::Terminal(TerminalMsg::ImageNotCopied {
+                error: error.clone(),
+            }),
+            Self::PasteRefused => Msg::Terminal(TerminalMsg::PasteRefused),
+            Self::AddressRefused { address, reason } => {
+                let reason = match reason {
+                    LinkRefusal::RemoteFile => "remote-file",
+                    LinkRefusal::NoScheme => "no-scheme",
+                    LinkRefusal::Scheme => "scheme",
+                };
+                Msg::Terminal(TerminalMsg::AddressRefused {
+                    address: address.clone(),
+                    reason: reason.to_owned(),
+                })
+            }
+            Self::AddressNotOpened => Msg::Terminal(TerminalMsg::AddressNotOpened),
+            Self::PathRefused { name } => {
+                Msg::Terminal(TerminalMsg::PathRefused { name: name.clone() })
+            }
+            Self::ShellNotStarted { error } => Msg::Terminal(TerminalMsg::ShellNotStarted {
+                error: error.clone(),
+            }),
+            Self::EditorNotStarted { name, error } => {
+                Msg::Terminal(TerminalMsg::EditorNotStarted {
+                    name: name.clone(),
+                    error: error.clone(),
+                })
+            }
+            Self::FileNotWritten { file, error } => Msg::Terminal(TerminalMsg::FileNotWritten {
+                file: file.clone(),
+                error: error.clone(),
+            }),
+            Self::CommandNotInserted(refusal) => Msg::Terminal(TerminalMsg::CommandNotInserted {
+                reason: why(refusal),
+            }),
+            Self::CommandNotRun(refusal) => Msg::Terminal(TerminalMsg::CommandNotRun {
+                reason: why(refusal),
+            }),
         }
     }
 }
@@ -229,7 +312,7 @@ impl Session {
             .toasts
             .shown
             .iter()
-            .map(|toast| i18n::text(self.lang, &toast.notice.message()))
+            .map(|toast| i18n::text(self.lang, &toast.notice.message(self.lang)))
             .collect();
         let entries: Vec<ToastEntry<'_>> = self
             .toasts

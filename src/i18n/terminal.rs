@@ -217,6 +217,24 @@ messages! {
         /// Banner of a snippet or a hint not inserted: the part of it showing its hidden
         /// characters.
         HiddenCharactersRefused { text: String } => "hidden-characters-refused",
+        // Toasts of failures.
+        CopyFailed { error: String } => "copy-failed",
+        ImageNotCopied { error: String } => "image-not-copied",
+        /// A box is open over the window.
+        PasteRefused => "paste-refused",
+        /// `reason` is `remote-file`, `no-scheme` or `scheme`.
+        AddressRefused { address: String, reason: String } => "address-refused",
+        /// A box is open over the window.
+        AddressNotOpened => "address-not-opened",
+        /// The name of a dropped file which may not be typed.
+        PathRefused { name: String } => "path-refused",
+        ShellNotStarted { error: String } => "shell-not-started",
+        EditorNotStarted { name: String, error: String } => "editor-not-started",
+        FileNotWritten { file: String, error: String } => "file-not-written",
+        /// `reason` is the translated sentence saying why.
+        CommandNotInserted { reason: String } => "command-not-inserted",
+        /// `reason` is the translated sentence saying why.
+        CommandNotRun { reason: String } => "command-not-run",
         /// Tooltip of a tmux tab.
         TmuxTab { session: String, host: String } => "tmux-tab",
         /// Written in a pane of tmux where `tmux -CC` is started again.

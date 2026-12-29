@@ -142,6 +142,10 @@ Renderer::render(pane frames, interface rects)
   text holding hidden characters reaches no pane and an error toast
   (`ToastNotice::HiddenCharactersRefused`) shows its `hidden::excerpt` until closed or until
   another one is inserted. The clipboard is not checked.
+- The other failures of an action show an error toast too, next to their log line. Code
+  without access to the session sends it an event: a shell which does not start is
+  `UserEvent::ShellNotStarted` (`EventProxy::shell_not_started`). `window.json` is written
+  as the window closes, when no toast can show: its failure is only logged.
 - Text from outside (clipboard, primary selection, the hint insert) goes through
   `Session::paste_external`. It is held when `clipboard.confirm_paste` is on, the text has
   a line break (`\n` or `\r`) and a target pane is not in bracketed paste mode:

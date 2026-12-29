@@ -4,6 +4,8 @@
 use std::path::{Path, PathBuf};
 
 use super::Session;
+use super::toast::ToastNotice;
+use crate::input::hidden;
 
 /// What has a say in where a dropped file goes.
 #[derive(Debug, Clone, Copy, Default)]
@@ -54,6 +56,13 @@ fn insertion(path: &Path) -> Option<String> {
     Some(format!("{quoted} "))
 }
 
+/// The name of the file of `path` as a toast shows it: hidden characters escaped and
+/// control characters made spaces.
+fn shown_name(path: &Path) -> String {
+    let name = path.file_name().unwrap_or(path.as_os_str());
+    hidden::excerpt(&name.to_string_lossy())
+}
+
 impl Session {
     /// Takes the files dropped on a Wayland surface: nothing happens when it is not the one
     /// of the window, a border of the decorations for instance.
@@ -98,6 +107,9 @@ impl Session {
                         "dropped path not inserted, it is not UTF-8 or holds a control \
                          character: {path:?}"
                     );
+                    self.show_toast(ToastNotice::PathRefused {
+                        name: shown_name(path),
+                    });
                     return;
                 };
                 self.reset_blink();

@@ -83,6 +83,12 @@ son niveau. Une information, comme un texte copié, se ferme au bout de 5 second
 erreur, comme une écriture refusée, prend les couleurs d'erreur du thème et reste jusqu'à
 ce que vous cliquiez dessus. Un clic ne ferme que l'encart sous la souris.
 
+Les échecs sont signalés par les mêmes encarts d'erreur : une copie refusée par le système,
+un collage ou une adresse abandonnés parce qu'une boîte est ouverte sur la fenêtre, une
+adresse que Graphene n'ouvre pas, un chemin déposé non inséré, un shell ou un éditeur qui
+ne démarre pas, les entrées récentes de la palette de commandes non enregistrées, et une
+commande de l'[assistant](assistant.md) non insérée ou non exécutée.
+
 ## Ce qui est copié
 
 Le texte copié est nettoyé pour bien se coller :

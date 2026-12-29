@@ -69,6 +69,7 @@ use super::layouts::{Opening, opening, restored_pane};
 use super::panes::{PaneStart, launch_spec, with_program};
 use super::quick::{QuickState, WindowMode};
 use super::restart::{Plan, stops_programs};
+use super::toast::ToastNotice;
 use super::{APPEARANCE_STARTUP_WAIT, DEFAULT_TITLE, Session, control, hotkey, quick, redraw};
 
 /// Window size asked on the command line, in cells of the first pane's grid. A
@@ -1304,6 +1305,7 @@ impl ApplicationHandler<UserEvent> for App {
             | UserEvent::NotificationClicked(_)
             | UserEvent::FilesDropped { .. }
             | UserEvent::ExportPath { .. }
+            | UserEvent::ShellNotStarted(_)
             | UserEvent::QuitRequested => {}
         }
         if let UserEvent::Control(command) = &event
@@ -1350,6 +1352,9 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::QuitRequested => session.request_close(Target::Window, event_loop),
             UserEvent::FilesDropped { surface, paths } => session.drop_on_surface(surface, &paths),
             UserEvent::ExportPath { window, path } => session.export_path(window, path),
+            UserEvent::ShellNotStarted(error) => {
+                session.show_toast(ToastNotice::ShellNotStarted { error });
+            }
             UserEvent::PathFound { key, found } => session.path_found(&key, found),
             UserEvent::PathsFound { key, found } => session.paths_found(key, &found),
             UserEvent::OpenFile { pane, plan } => session.open_planned(pane, plan),
