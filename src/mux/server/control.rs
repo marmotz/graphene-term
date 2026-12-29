@@ -35,8 +35,19 @@ use crate::workspace::title_for;
 
 /// How long a window may take to answer.
 const RELAY_TIMEOUT: Duration = Duration::from_secs(2);
+/// How long a window may take to send the text of a pane: a long history is several
+/// megabytes.
+const TEXT_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long a new window may take to open: its process starts, then the GPU.
 const OPEN_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// How long a window may take to answer `action`.
+fn answer_timeout(action: &Action) -> Duration {
+    match action {
+        Action::GetText { .. } => TEXT_TIMEOUT,
+        _ => RELAY_TIMEOUT,
+    }
+}
 
 /// What a connection is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -637,6 +648,7 @@ impl Server {
             .and_then(|(id, state)| Some((*id, state.client?)))
             .ok_or(ControlError::WindowGone)?;
         let closes = action == Action::Close;
+        let timeout = answer_timeout(&action);
         let command = self.command(asked, action, target);
         if let Some(client) = self.clients.get_mut(&asked) {
             client.flush();
@@ -649,7 +661,7 @@ impl Server {
             asked,
             closes,
             result: None,
-            deadline: now + RELAY_TIMEOUT,
+            deadline: now + timeout,
         });
         Ok(())
     }

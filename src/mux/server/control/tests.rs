@@ -1,4 +1,5 @@
 use super::*;
+use crate::mux::control::TextRange;
 use crate::mux::layout::PaneLayout;
 use crate::state::session::{SESSION_VERSION, TabSnapshot, WindowKind, WindowSnapshot};
 use crate::state::window_state::WindowState;
@@ -508,6 +509,17 @@ fn a_new_tab_does_not_open_unseen() {
         ..Target::default()
     };
     assert_eq!(new_tab(&by_id, &[hidden]), Ok(on_quick(2)));
+}
+
+#[test]
+fn a_window_has_longer_to_send_a_text_than_to_do_an_action() {
+    let get = Action::GetText {
+        range: TextRange::History,
+        ansi: false,
+    };
+
+    assert_eq!(answer_timeout(&get), Duration::from_secs(10));
+    assert_eq!(answer_timeout(&Action::Close), Duration::from_secs(2));
 }
 
 #[test]
