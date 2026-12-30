@@ -1,4 +1,4 @@
-//! The changes the settings tab makes to profiles: their files in `profiles/`, and the
+//! The changes the settings window makes to profiles: their files in `profiles/`, and the
 //! `[[profiles.rules]]` of `config.toml`. Comments and layout of the files are kept.
 
 use std::path::{Path, PathBuf};

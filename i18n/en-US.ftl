@@ -181,7 +181,7 @@ empty-window = Empty window
 layout-tag = Layout
 snippet-popup-keys = Tab: next value · Shift+Tab: previous · Enter: insert · Esc: cancel
 snippet-global = global
-# Settings tab, snippets section.
+# Settings window, snippets section.
 add = Add
 remove = Remove
 snippets-global-root = My snippets
@@ -243,7 +243,7 @@ show-shortcuts = Keyboard shortcuts
 show-welcome = Welcome page
 show-onboarding = First steps
 
-## Settings tab
+## Settings window
 
 settings-section = { $section ->
     [language] Language
@@ -359,7 +359,7 @@ settings-field = { $field ->
     [ai-enabled] Turn the assistant on
     [ai-provider] Default provider
 }
-# Title of a group of fields in a section of the settings tab.
+# Title of a group of fields in a section of the settings window.
 settings-group = { $group ->
     [layout-list] Layouts
     [profile-list] Profiles
@@ -388,7 +388,7 @@ settings-group = { $group ->
     [providers] Providers
     [failed-blocks] Failed blocks
 }
-# Line under each field of the settings tab: what it does and its default.
+# Line under each field of the settings window: what it does and its default.
 # $default: the default of a number field, formatted for the language.
 settings-field-hint = { $field ->
     [language] Language of the menus, the palette and the settings. Default: the system's.
@@ -751,7 +751,7 @@ action-description = { $action ->
     [font-size-decrease] Makes the text of the pane smaller.
     [font-size-reset] Puts the pane back to the configured font size.
     [font-size-reset-all] Puts every pane back to the configured font size.
-    [open-settings] Changes Graphene in a tab, without editing a file.
+    [open-settings] Changes Graphene in a window of its own, without editing a file.
     [toggle-help] Opens the user guide beside the terminal, or closes it.
     [toggle-assistant] Opens the assistant beside the terminal, or closes it.
     [assistant-explain] Asks the assistant to explain the selection, or the selected or last command.

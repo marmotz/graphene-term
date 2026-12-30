@@ -25,7 +25,7 @@ Chacun de ces moyens change le thème aussitôt :
   les flèches) l'affiche en aperçu dans le terminal, et fermer le menu sans en choisir
   un rétablit les couleurs. Quand les thèmes ne tiennent pas tous dans la hauteur de la
   fenêtre, la dernière ligne, **Plus...**, ouvre les suivants ;
-- la section **Thème** de l'onglet des paramètres (`Ctrl+,`) ;
+- la section **Thème** de la fenêtre des paramètres (`Ctrl+,`) ;
 - `name` dans la section `[theme]` du [fichier de configuration](configuration.md) :
 
   ```toml
@@ -33,7 +33,7 @@ Chacun de ces moyens change le thème aussitôt :
   name = "gruvbox-dark"
   ```
 
-Le menu et l'onglet des paramètres écrivent ce même paramètre dans le fichier de
+Le menu et la fenêtre des paramètres écrivent ce même paramètre dans le fichier de
 configuration.
 
 Un [profil](profiles-and-layouts.md#couleurs-dun-panneau) peut donner à certains
@@ -83,7 +83,7 @@ disponible, le thème `dark` est utilisé.
 Quand votre système demande aussi plus de contraste, Graphene utilise
 `graphene-contrast-light` ou `graphene-contrast-dark` à la place de vos deux thèmes, puis
 les reprend dès que le système ne le demande plus. Un thème que vous choisissez dans le
-menu **Thèmes** ou dans l'onglet des réglages pour le mode en cours l'emporte sur le thème
+menu **Thèmes** ou dans la fenêtre des réglages pour le mode en cours l'emporte sur le thème
 à fort contraste jusqu'au prochain changement d'apparence du système (clair ou sombre,
 ou contraste). Ce choix n'est pas enregistré : après un redémarrage, le thème à fort
 contraste revient.
@@ -92,7 +92,7 @@ contraste revient.
 
 Un programme peut afficher un texte dans des couleurs peu lisibles sur le fond de votre
 thème. `minimum_contrast` dans la section `[theme]`, ou **Contraste minimal** dans la
-section **Thème** de l'onglet des paramètres, corrige ce texte à l'affichage :
+section **Thème** de la fenêtre des paramètres, corrige ce texte à l'affichage :
 
 ```toml
 [theme]
@@ -129,7 +129,7 @@ de configuration :
 
 Le nom du fichier, sans `.toml`, est le nom du thème : `themes/mon-theme.toml`
 s'utilise avec `name = "mon-theme"`, et il apparaît dans le menu des thèmes et dans
-l'onglet des paramètres.
+la fenêtre des paramètres.
 
 - Un fichier de thème qui porte le nom d'un thème intégré le remplace.
 - Un fichier de thème n'a besoin que des couleurs qu'il change : chaque couleur absente

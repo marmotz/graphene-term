@@ -1,11 +1,11 @@
 //! The application: its windows, their creation from the configuration, and the routing of the event loop to them.
 
 use super::Overlay;
-use super::SettingsRequest;
 use super::assistant_panel::AssistantUi;
 use super::banners::Banners;
 use super::hints::HintState;
 use super::hover::Hover;
+use super::settings_link::SettingsLink;
 use super::tmux::TmuxUi;
 use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
@@ -47,7 +47,7 @@ use crate::renderer::cursor_blink::CursorBlink;
 use crate::renderer::frame_cache::FrameCache;
 use crate::renderer::{FontOptions, Glyphs, Gpu, Renderer, UiFont};
 use crate::search::selection::ClickTracker;
-use crate::settings::{LoadErrors, SettingsTab};
+use crate::settings::{LoadErrors, SettingsWindow};
 use crate::state::help::{self as help_state, HelpState};
 use crate::state::history::history_dir;
 use crate::state::history::writer::{self as history, History};
@@ -230,13 +230,15 @@ pub struct App {
     pub(super) update_checker: Checker,
     /// The thread recording the finished blocks.
     pub(super) history: History,
+    /// The link to the settings process.
+    pub(super) settings_link: SettingsLink,
     /// Tells when a newer version is installed; `None` without a path to the executable.
     installed: Option<installed::Monitor>,
     pub(super) error: Option<anyhow::Error>,
     /// Banner reporting the errors of the configuration and theme files.
     pub(super) config_banner: Option<Banner>,
     /// Errors of the last load of the configuration and theme files, shown by the
-    /// settings tab.
+    /// settings window.
     pub(super) load_errors: LoadErrors,
     /// System appearance, which picks the theme when following it.
     pub(super) appearance: AppearanceState,
@@ -697,9 +699,6 @@ impl App {
             },
             history: self.history.clone(),
             settings_requested: None,
-            settings_section: None,
-            settings: None,
-            settings_memory: Default::default(),
             egui: None,
             help: HelpPanel::default(),
             assistant: AssistantUi::new(self.config.ai.clone()),
@@ -992,15 +991,15 @@ impl App {
         );
         self.config_banner = banner.clone();
         let appearance = self.appearance.effective();
-        if let Some(session) = self.session.as_mut() {
-            for settings in session.settings_tabs_mut() {
-                settings.apply(
-                    self.config.language.resolve(Lang::detect),
-                    &self.config,
-                    &self.load_errors,
-                    appearance,
-                );
-            }
+        if let Some(session) = self.session.as_mut()
+            && let Some(settings) = session.onboarding_settings_mut()
+        {
+            settings.apply(
+                self.config.language.resolve(Lang::detect),
+                &self.config,
+                &self.load_errors,
+                appearance,
+            );
         }
         if let Some(session) = self.session.as_mut() {
             session.appearance = appearance;
@@ -1067,11 +1066,7 @@ impl App {
         let Some(session) = self.session.as_mut() else {
             return;
         };
-        let mut picked = std::mem::take(&mut session.theme_picked);
-        for settings in session.settings_tabs_mut() {
-            picked |= settings.take_theme_picked();
-        }
-        if picked && self.appearance.pick_theme() {
+        if std::mem::take(&mut session.theme_picked) && self.appearance.pick_theme() {
             self.reload_config();
         }
     }
@@ -1084,7 +1079,7 @@ impl App {
     }
 
     /// Writes the setting turning the history on once it can be, and shows where it
-    /// stands in the settings tab.
+    /// stands in the settings window.
     fn history_event(&mut self, event: history::Event) {
         if event == history::Event::Activated
             && let Some(dir) = config::config_dir()
@@ -1097,36 +1092,7 @@ impl App {
         }
     }
 
-    /// Shows the settings tab of the window; it does nothing more when already shown.
-    pub(super) fn open_settings(&mut self, event_loop: &ActiveEventLoop) {
-        let Some(session) = self.session.as_mut() else {
-            return;
-        };
-        if session.settings.is_some() {
-            return;
-        }
-        // Never both on screen.
-        session.close_export();
-        session.close_onboarding();
-        session.close_history();
-        let Some(dir) = config::config_dir() else {
-            log::warn!("neither XDG_CONFIG_HOME nor HOME is set: no settings tab");
-            return;
-        };
-        let preview = session.workspace.active_pane().map(|pane| {
-            crate::settings::PreviewSource::new(
-                pane.terminal.term.clone(),
-                pane.terminal.timeline.clone(),
-            )
-        });
-        let memory = session.settings_memory.clone();
-        let settings = self.settings_tab(event_loop, dir, memory, preview);
-        if let (Some(settings), Some(session)) = (settings, self.session.as_mut()) {
-            session.show_settings(settings);
-        }
-    }
-
-    /// Gives the first steps window, once open, the settings tab drawing its settings.
+    /// Gives the first steps window, once open, the settings drawing its fields.
     pub(super) fn equip_onboarding(&mut self, event_loop: &ActiveEventLoop) {
         let wanted = self.session.as_ref().is_some_and(|session| {
             matches!(&session.overlay, Some(Overlay::Onboarding(window)) if window.wants_settings())
@@ -1134,7 +1100,7 @@ impl App {
         let Some(dir) = config::config_dir().filter(|_| wanted) else {
             return;
         };
-        let settings = self.settings_tab(event_loop, dir, Default::default(), None);
+        let settings = self.settings_window(event_loop, dir);
         if let (Some(settings), Some(session)) = (settings, self.session.as_mut())
             && let Some(Overlay::Onboarding(window)) = &mut session.overlay
         {
@@ -1143,14 +1109,12 @@ impl App {
         }
     }
 
-    /// A settings tab drawn in the window of the session, editing the files of `dir`.
-    fn settings_tab(
+    /// The settings drawn in the window of the session, editing the files of `dir`.
+    fn settings_window(
         &self,
         event_loop: &ActiveEventLoop,
         dir: PathBuf,
-        memory: crate::settings::ViewMemory,
-        preview: Option<crate::settings::PreviewSource>,
-    ) -> Option<SettingsTab> {
+    ) -> Option<SettingsWindow> {
         let session = self.session.as_ref()?;
         let proxy = self.proxy.clone();
         let replies: crate::settings::Replies = std::sync::Arc::new(move |reply| {
@@ -1162,7 +1126,7 @@ impl App {
         });
         // The egui text is in the sans-serif family of this database, the font field
         // lists its monospaced ones.
-        Some(SettingsTab::open(
+        Some(SettingsWindow::open(
             event_loop,
             session.window.clone(),
             session.renderer.font_database(),
@@ -1171,36 +1135,9 @@ impl App {
             &self.load_errors,
             self.appearance.effective(),
             dir,
-            memory,
-            preview,
             replies,
             self.history.clone(),
         ))
-    }
-
-    /// Shows the settings tab when the last event asked for it.
-    pub(super) fn open_requested_settings(&mut self, event_loop: &ActiveEventLoop) {
-        let request = self
-            .session
-            .as_mut()
-            .and_then(|session| session.settings_requested.take());
-        if let Some(request) = request {
-            self.open_settings(event_loop);
-            if let SettingsRequest::NewTrigger { pattern } = request
-                && let Some(settings) = self
-                    .session
-                    .as_mut()
-                    .and_then(|session| session.settings.as_mut())
-            {
-                settings.new_trigger(pattern);
-            }
-        }
-        if let Some(session) = self.session.as_mut()
-            && let Some(section) = session.settings_section.take()
-            && let Some(settings) = session.settings.as_mut()
-        {
-            settings.show_section(section);
-        }
     }
 
     pub(super) fn fail(&mut self, event_loop: &ActiveEventLoop, error: anyhow::Error) {
@@ -1373,6 +1310,7 @@ impl ApplicationHandler<UserEvent> for App {
         );
         self.equip_onboarding(event_loop);
         self.take_theme_pick();
+        self.publish_state();
         event_loop.set_control_flow(deadline.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
     }
 
@@ -1384,6 +1322,7 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::HotkeyFailed(id, error) => return self.hotkey_failed(id, error),
             UserEvent::Installed(version) => return self.show_installed(version),
             UserEvent::History(event) => return self.history_event(event),
+            UserEvent::SettingsLink(incoming) => return self.follow_settings_link(incoming),
             UserEvent::Terminal(..)
             | UserEvent::Tmux(..)
             | UserEvent::Assistant(..)
@@ -1428,12 +1367,7 @@ impl ApplicationHandler<UserEvent> for App {
             }
             UserEvent::Tmux(pane, event) => session.handle_tmux_event(pane, &event),
             UserEvent::Assistant(pane, id, event) => session.assistant_event(pane, id, event),
-            UserEvent::AssistantSettings(reply) => {
-                // The one which asked keeps the reply, by the identifier it holds.
-                for settings in session.settings_tabs_mut() {
-                    settings.assistant_reply(reply.clone());
-                }
-            }
+            UserEvent::AssistantSettings(reply) => session.settings_reply(&reply),
             UserEvent::AssistantLocality(name, generation, locality) => {
                 session.set_locality(name, generation, locality);
             }
@@ -1474,10 +1408,11 @@ impl ApplicationHandler<UserEvent> for App {
             | UserEvent::Quick(_)
             | UserEvent::HotkeyFailed(..)
             | UserEvent::Installed(_)
-            | UserEvent::History(_) => {}
+            | UserEvent::History(_)
+            | UserEvent::SettingsLink(_) => {}
         }
         session.flush_panes();
-        self.open_requested_settings(event_loop);
+        self.open_requested_settings();
         self.reset_closed_quick(event_loop);
     }
 
@@ -1490,8 +1425,12 @@ impl ApplicationHandler<UserEvent> for App {
                 if let WindowEvent::Focused(focused) = event {
                     self.quick_focus_changed(focused);
                     if focused {
+                        self.settings_link.focused(SystemTime::now());
                         self.check_installed();
                     }
+                }
+                if let WindowEvent::ActivationTokenDone { ref token, .. } = event {
+                    self.settings_token(token.clone());
                 }
                 if let WindowEvent::MouseInput {
                     state: winit::event::ElementState::Pressed,
@@ -1501,7 +1440,7 @@ impl ApplicationHandler<UserEvent> for App {
                     self.quick_clicked();
                 }
                 self.session_window_event(event_loop, event);
-                self.open_requested_settings(event_loop);
+                self.open_requested_settings();
                 self.reset_closed_quick(event_loop);
             }
             Route::Unknown => {}
@@ -1642,7 +1581,7 @@ pub(super) fn load_config() -> (Config, Palette, Option<Banner>, LoadErrors) {
 
 /// Loads the theme of `config`; `errors`, those of the configuration file, and the
 /// theme's are logged, reported by the returned banner and returned apart.
-pub(super) fn with_theme(
+pub(crate) fn with_theme(
     config: Config,
     errors: Vec<ConfigError>,
     appearance: Appearance,
@@ -2100,6 +2039,7 @@ fn build_app(
             let _ = update_proxy.send_event(UserEvent::Update(release));
         }),
         history,
+        settings_link: SettingsLink::default(),
         proxy: event_loop.create_proxy(),
         config,
         palette,
@@ -2162,6 +2102,7 @@ fn run_app(
         session,
     );
     app.follow_pointer = restore.follow_pointer;
+    app.listen_settings();
     if let Some(first) = app.watch_appearance()
         && let Ok(appearance) = first.recv_timeout(APPEARANCE_STARTUP_WAIT)
     {

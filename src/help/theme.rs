@@ -3,7 +3,7 @@
 //!
 //! The panel follows the shade of the terminal's theme until the user picks one with
 //! the button of its header; the choice is remembered in `help.json`. Only the panel
-//! changes: the settings tab beside it keeps the colors of the terminal's theme.
+//! changes: the settings window keeps the colors of the terminal's theme.
 
 use egui::{Color32, CornerRadius, FontFamily, FontId, Stroke, Visuals};
 use serde::{Deserialize, Serialize};

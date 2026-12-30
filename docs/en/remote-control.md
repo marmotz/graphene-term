@@ -315,7 +315,7 @@ Errors go to the standard error, and the exit code tells them apart:
 
 Only your own user can use `graphene ctl` on your windows. To refuse it to your programs
 too, turn off **Allow remote control** in the **Window** section of the
-[settings tab](configuration.md#settings-tab), or write in `config.toml`:
+[settings window](configuration.md#settings-window), or write in `config.toml`:
 
 ```toml
 [window]

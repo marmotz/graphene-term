@@ -2,8 +2,9 @@ use super::*;
 use crate::timeline::testing::*;
 
 fn run(session: &Session, editor: &mut TriggerEditor) -> Preview {
-    let _ = editor.searcher.set_query(editor.query());
-    preview(&mut editor.searcher, &session.timeline, &session.term)
+    let mut searcher = Searcher::new();
+    let _ = searcher.set_query(editor.query().search_query());
+    preview(&mut searcher, &session.timeline, &session.term)
 }
 
 fn texts(preview: &Preview) -> Vec<(&str, Vec<&str>)> {
@@ -111,4 +112,41 @@ fn editing_replaces_the_entry_until_it_changes_in_the_file() {
     ));
     assert!(!editor.outdated(&triggers));
     assert!(editor.outdated(&[]));
+}
+
+#[test]
+fn a_query_is_asked_again_only_when_it_changes() {
+    let mut editor = TriggerEditor::new("err".to_owned());
+    assert_eq!(editor.preview(), None);
+    let query = editor.take_query().expect("a new editor asks");
+    assert_eq!(query.pattern, "err");
+    assert_eq!(editor.take_query(), None);
+    editor.show_preview(Preview::default());
+    assert_eq!(editor.preview(), Some(&Preview::default()));
+    editor.case_sensitive = true;
+    assert!(
+        editor
+            .take_query()
+            .is_some_and(|query| query.case_sensitive)
+    );
+}
+
+#[test]
+fn the_query_and_its_preview_cross_a_process() {
+    let session = {
+        let mut session = Session::new(100);
+        session.command("x", &["an err"], 0);
+        session
+    };
+    let query = TriggerQuery {
+        pattern: "err".to_owned(),
+        regex: true,
+        case_sensitive: false,
+    };
+    let json = serde_json::to_string(&query).unwrap();
+    assert_eq!(serde_json::from_str::<TriggerQuery>(&json).unwrap(), query);
+    let preview = query.search(&FairMutex::new(session.term), &Mutex::new(session.timeline));
+    assert_eq!(preview.total, 1);
+    let json = serde_json::to_string(&preview).unwrap();
+    assert_eq!(serde_json::from_str::<Preview>(&json).unwrap(), preview);
 }

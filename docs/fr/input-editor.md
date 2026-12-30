@@ -101,12 +101,12 @@ caractères composés.
   validé. La fenêtre des candidats s'ouvre à cet endroit.
 - **Dans la boîte qui demande un nom** (onglet, signet, disposition), le texte en cours
   de composition s'affiche dans le champ, souligné, et y entre une fois validé.
-- **Dans l'onglet des paramètres**, les champs texte utilisent aussi la méthode de
+- **Dans la fenêtre des paramètres**, les champs texte utilisent aussi la méthode de
   saisie.
 
 Déplacer le focus (un autre panneau, la palette, la barre de recherche, une autre
 fenêtre) abandonne le texte en cours de composition. Pour taper sans la méthode de
-saisie, désactivez **Méthode de saisie (IME)** dans la section **Clavier** de l'onglet
+saisie, désactivez **Méthode de saisie (IME)** dans la section **Clavier** de la fenêtre
 des paramètres, ou mettez `ime = false` dans [`[keyboard]`](configuration.md#keyboard).
 
 ## Limites

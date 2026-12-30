@@ -264,10 +264,10 @@ fn links_to_the_guide_open_in_the_panel() {
         }
     );
     assert_eq!(
-        resolve(en, "configuration.md", "#settings-tab"),
+        resolve(en, "configuration.md", "#settings-window"),
         LinkTarget::Page {
             page: "configuration.md",
-            anchor: Some("settings-tab".to_owned())
+            anchor: Some("settings-window".to_owned())
         }
     );
     assert_eq!(
@@ -314,4 +314,23 @@ fn a_page_is_found_online_in_its_language() {
         GuideLang::Fr.online("themes.md"),
         format!("{ONLINE}/docs/fr/themes.md")
     );
+}
+
+#[test]
+fn a_link_to_a_renamed_heading_leads_to_its_new_anchor() {
+    let (page, _) = GuideLang::En
+        .page("configuration.md")
+        .expect("the configuration page");
+    for (from, url) in [
+        ("configuration.md", "#settings-tab"),
+        ("README.md", "configuration.md#settings-tab"),
+    ] {
+        assert_eq!(
+            resolve(GuideLang::En, from, url),
+            LinkTarget::Page {
+                page,
+                anchor: Some("settings-window".to_owned())
+            }
+        );
+    }
 }

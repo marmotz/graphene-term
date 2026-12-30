@@ -3,14 +3,19 @@
 use alacritty_terminal::term::cell::Flags;
 use alacritty_terminal::term::color::Colors;
 use alacritty_terminal::vte::ansi::{Color, NamedColor, Rgb};
+use serde::{Deserialize, Deserializer, Serialize};
 
 /// Factor applied to a color to produce its dimmed variant.
 const DIM_FACTOR: f32 = 0.66;
 
 /// A complete color theme, read from a theme file by [`crate::theme`].
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Palette {
     /// The 256 indexed colors (16 ANSI + 6x6x6 cube + 24 grays).
+    #[serde(
+        serialize_with = "<[Rgb]>::serialize",
+        deserialize_with = "indexed_table"
+    )]
     pub indexed: [Rgb; 256],
     pub foreground: Rgb,
     pub background: Rgb,
@@ -25,7 +30,7 @@ pub struct Palette {
 }
 
 /// Colors of the interface drawn around the grid.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct UiColors {
     pub tab_bar_background: Rgb,
     pub tab_active_background: Rgb,
@@ -54,6 +59,15 @@ pub struct UiColors {
     pub hint_target_background: Rgb,
     /// Background of a checked hint target.
     pub hint_checked_background: Rgb,
+}
+
+/// The 256 colors, more than serde reads into an array by itself.
+fn indexed_table<'de, D: Deserializer<'de>>(deserializer: D) -> Result<[Rgb; 256], D::Error> {
+    let colors = Vec::<Rgb>::deserialize(deserializer)?;
+    let count = colors.len();
+    colors
+        .try_into()
+        .map_err(|_| serde::de::Error::invalid_length(count, &"256 colors"))
 }
 
 impl UiColors {

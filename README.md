@@ -139,7 +139,7 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **Snippets**: commands saved in TOML files, global or kept in a project, listed in the
   command palette and inserted at the prompt with `Ctrl+Shift+S`, with a popup to fill
   their `{{name}}` parameters in the command itself, and created, sorted into categories and edited in the
-  settings tab; one holding hidden characters is not inserted:
+  settings window; one holding hidden characters is not inserted:
   [snippets](docs/en/snippets.md).
 - **AI assistant** (optional, off by default): ask a question in a panel beside the
   terminal (`Ctrl+Shift+A`), with Claude Code, Codex, Ollama or an OpenAI or Anthropic
@@ -203,7 +203,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   portal under Wayland),
   ended by `graphene --quick-quit`:
   [quick terminal](docs/en/quick-terminal.md).
-- **Settings window** with a search field, each setting explained with a link to its help,
+- **Settings window** of its own, to place beside the terminal or on another screen and see
+  each change live, with a search field, each setting explained with a link to its help,
   live config reload, unknown settings deleted in one click, remembered window size, update
   notification, restart on the version just
   installed with the tabs and programs kept, or on demand with

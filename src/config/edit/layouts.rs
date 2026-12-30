@@ -1,4 +1,4 @@
-//! The changes the settings tab makes to layouts: the tree operations on a loaded
+//! The changes the settings window makes to layouts: the tree operations on a loaded
 //! [`LayoutFile`], then the files of `layouts/` and what names them (`layouts.default`
 //! and the shortcuts opening a layout). The comments of the files are kept.
 

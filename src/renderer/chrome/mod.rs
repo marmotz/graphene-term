@@ -20,7 +20,7 @@ use crate::workspace::tree::Layout;
 use tab_bar::{TabBarHit, TabBarLayout, UiMetrics};
 use tmux_card::TmuxButton;
 
-/// A button of the chrome drawn hovered under the mouse: the settings tab, the close
+/// A button of the chrome drawn hovered under the mouse: the settings button, the close
 /// button of a tab, by index, or of a pane bar, or the `+` button of the tab bar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChromeButton {

@@ -38,10 +38,8 @@ sie zu ändern.
 | Den Tab in ein anderes Fenster verschieben | **Tab verschieben** in seinem Menü oder die Befehlspalette ([Fenster](#fenster)) |
 | Tab-Menü (neuer Tab, schließen, umbenennen, verschieben, Einstellungen, Designs) | Rechtsklick auf einen Tab |
 
-Die Tableiste wird immer angezeigt. Ihr erster Platz, ein Schieberegler-Symbol, ist der
-[Einstellungs-Tab](configuration.md#einstellungs-tab). Die Tab-Tastenkürzel (`Alt+1` bis
-`Alt+9`, nächster, vorheriger) wirken auch von dort und zählen nur die anderen Tabs;
-**Tab schließen** verlässt ihn.
+Die Tableiste wird immer angezeigt. Ihr erster Platz, ein Schieberegler-Symbol, ist kein Tab: Er öffnet das
+[Einstellungsfenster](configuration.md#einstellungsfenster).
 Den Rand der Tableiste legt `position` im Abschnitt `[tabs]` der
 [Konfiguration](configuration.md#tabs) fest: `"top"` (Standard), `"bottom"`, `"left"`
 oder `"right"`. Links oder rechts werden die Tabs gestapelt.
@@ -251,8 +249,6 @@ Ihre [Snippets](snippets.md), die offenen Tabs und Bereiche, um zu einem zu spri
 - Das Symbol links von jedem Eintrag zeigt seine Gruppe.
 - `Ctrl+Shift+S` öffnet die Palette nur mit den [Snippets](snippets.md), wie der Eintrag
   «Snippet einfügen».
-- Aus dem [Einstellungs-Tab](configuration.md#einstellungs-tab) geöffnet, verlässt sie die
-  Einstellungen vor einem Eintrag, der sich auf das Terminal bezieht.
 
 Aktionen ohne Standard-Tastenkürzel, wie **Bereiche angleichen** und
 **Bereich in einen neuen Tab verschieben**, werden von hier ausgeführt (oder bekommen
@@ -283,7 +279,7 @@ während eines von ihnen läuft, fragt, was mit ihnen geschehen soll:
 
 Setzen Sie **Nicht mehr fragen** (oder drücken Sie `Space`), um die Antwort zur
 Einstellung [`window.on_close`](configuration.md#window) zu machen: Die nächsten Fenster
-tun es dann ohne zu fragen. Setzen Sie sie im Einstellungs-Tab auf `"ask"` zurück, um
+tun es dann ohne zu fragen. Setzen Sie sie im Einstellungsfenster auf `"ask"` zurück, um
 den Dialog wieder zu bekommen. Laufen nur Shells, schließt sich das Fenster, und sie
 werden beendet, unabhängig von der Einstellung. Das Schließen eines Bereichs oder eines
 Tabs beendet immer seine Programme. Das Quick terminal beendet sie ebenfalls immer, da

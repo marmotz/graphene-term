@@ -95,11 +95,11 @@ sources on macOS): Chinese, Japanese and Korean text, emoji, composed characters
   candidate window opens there.
 - **In the box asking for a name** (a tab, a bookmark, a layout), the text being composed
   is shown in the field, underlined, and goes into it once committed.
-- **In the settings tab**, text fields use the input method as well.
+- **In the settings window**, text fields use the input method as well.
 
 Moving the focus (another pane, the palette, the search bar, another window) drops the
 text being composed. To type without the input method, turn off **Input method (IME)**
-in the **Keyboard** section of the settings tab, or set `ime = false` in
+in the **Keyboard** section of the settings window, or set `ime = false` in
 [`[keyboard]`](configuration.md#keyboard).
 
 ## Limits

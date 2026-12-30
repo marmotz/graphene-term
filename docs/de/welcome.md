@@ -41,7 +41,7 @@ Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. U
 
 ## Nach Ihrem Geschmack
 
-- [**Einstellungen**](configuration.md#einstellungs-tab) `Ctrl+,`: Schrift, Cursor,
+- [**Einstellungen**](configuration.md#einstellungsfenster) `Ctrl+,`: Schrift, Cursor,
   Tastenkürzel und mehr, sofort angewendet.
 - [**Designs**](themes.md): Rechtsklick ins Fenster, dann **Designs**; oder folgen Sie
   dem hellen und dunklen Modus des Systems.

@@ -4,7 +4,7 @@
 
 # Editor de snippets
 
-La sección **Snippets** de la [pestaña de ajustes](configuration.md#pestaña-de-ajustes)
+La sección **Snippets** de la [ventana de ajustes](configuration.md#ventana-de-ajustes)
 crea y edita los archivos de [snippets](snippets.md), sin escribir TOML a mano. Ábrala
 con `Ctrl+,` y haga clic en **Snippets** en la barra lateral.
 

@@ -125,7 +125,7 @@ pub fn serve(
 /// The result of setting the read timeout of a connection. macOS refuses it with
 /// `EINVAL` once the peer has closed its end, which [`send`] does right after writing:
 /// the line is then already there and reading it cannot block.
-fn timeout_set(result: io::Result<()>) -> io::Result<()> {
+pub(crate) fn timeout_set(result: io::Result<()>) -> io::Result<()> {
     match result {
         Err(error) if error.raw_os_error() == Some(libc::EINVAL) => Ok(()),
         result => result,

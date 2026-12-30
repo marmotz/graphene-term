@@ -2,7 +2,7 @@
 //! walking through the steps, opened by itself once (see
 //! [`help::onboarding`](crate::help::onboarding)) or from the command palette. Drawn by
 //! [`view`] in the egui layer. The theme, font and help steps show settings, written
-//! by a [`SettingsTab`] of the window's own.
+//! by a [`SettingsWindow`] of its own.
 
 pub mod view;
 
@@ -10,7 +10,7 @@ use crate::config;
 use crate::i18n::{SettingsField, SettingsSection};
 use crate::input::Action;
 use crate::input::keybindings::Keybindings;
-use crate::settings::SettingsTab;
+use crate::settings::{Reply, Requests, SettingsWindow};
 use crate::state::help::{self as help_state, HelpState};
 
 use self::view::Request;
@@ -86,7 +86,7 @@ pub struct Onboarding {
     shortcuts: Vec<(Action, Option<String>)>,
     /// Draws and writes the settings of the steps, given by
     /// [`App`](super::application::App) right after the opening.
-    settings: Option<SettingsTab>,
+    settings: Option<SettingsWindow>,
 }
 
 impl Onboarding {
@@ -102,23 +102,22 @@ impl Onboarding {
         }
     }
 
-    /// Whether a step shows settings and no tab was given to draw them yet.
+    /// Whether a step shows settings and none was given to draw them yet.
     pub(super) fn wants_settings(&self) -> bool {
         self.settings.is_none() && self.steps.iter().any(|step| step.settings().is_some())
     }
 
-    pub(super) fn set_settings(&mut self, settings: SettingsTab) {
+    pub(super) fn set_settings(&mut self, settings: SettingsWindow) {
         self.settings = Some(settings);
     }
 
-    pub(super) fn settings_mut(&mut self) -> Option<&mut SettingsTab> {
+    pub(super) fn settings_mut(&mut self) -> Option<&mut SettingsWindow> {
         self.settings.as_mut()
     }
 
     /// Writes what was changed in the last egui frame.
     pub(super) fn write_shown(&mut self) {
         if let Some(settings) = self.settings.as_mut() {
-            // The fields have no link to the help panel: nothing to ask of it.
             settings.write_shown();
         }
     }
@@ -214,14 +213,38 @@ impl Session {
         }
     }
 
-    /// The settings tabs alive, the one shown and the one of the first steps window:
-    /// both take the reloads and the replies of the assistant.
-    pub(super) fn settings_tabs_mut(&mut self) -> impl Iterator<Item = &mut SettingsTab> {
-        let onboarding = match &mut self.overlay {
+    /// The settings of the first steps window, when open: they take the reloads and the
+    /// replies of the assistant.
+    pub(super) fn onboarding_settings_mut(&mut self) -> Option<&mut SettingsWindow> {
+        match &mut self.overlay {
             Some(Overlay::Onboarding(window)) => window.settings_mut(),
             _ => None,
-        };
-        self.settings.as_mut().into_iter().chain(onboarding)
+        }
+    }
+
+    /// Hands a reply of the assistant section to the settings which asked: they keep it
+    /// when they hold its identifier.
+    pub(super) fn settings_reply(&mut self, reply: &Reply) {
+        if let Some(settings) = self.onboarding_settings_mut() {
+            settings.assistant_reply(reply.clone());
+        }
+    }
+
+    /// Does in the window what the settings of the first steps asked.
+    pub(super) fn apply_settings_requests(&mut self, requests: Requests) {
+        // The first steps hold no layout nor trigger: nothing else is asked.
+        let Requests {
+            colors,
+            theme_picked,
+            help,
+            ..
+        } = requests;
+        if let Some(palette) = colors {
+            self.preview_palette(&palette);
+        }
+        // Taken after the event (see `App::take_theme_pick`).
+        self.theme_picked |= theme_picked;
+        self.show_requested_help(&help);
     }
 
     pub(super) fn close_onboarding(&mut self) {

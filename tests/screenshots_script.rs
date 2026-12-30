@@ -159,7 +159,13 @@ esac
             "xdotool",
             "echo \"$*\" >> \"$log/xdotool\"\n\
              if [ \"$1\" = key ]; then echo \"key $3\" >> \"$log/events\"; fi\n\
-             case \"$1\" in search|getactivewindow) echo 4242 ;; esac\n\
+             case \"$1\" in\n\
+             search) echo 4242; if [ -e \"$log/settings-open\" ]; then echo 4343; fi ;;\n\
+             windowactivate) echo \"$3\" > \"$log/active\" ;;\n\
+             getactivewindow) cat \"$log/active\" ;;\n\
+             esac\n\
+             if [ \"$3\" = ctrl+comma ]; then touch \"$log/settings-open\"; fi\n\
+             if [ \"$3\" = ctrl+alt+w ]; then rm -f \"$log/settings-open\"; fi\n\
              if [ \"$3\" = ctrl+alt+f ]; then\n\
              url=$(sed -n 's/^base_url = \"\\(.*\\)\"/\\1/p' \"$(cat \"$log/config-home\")/graphene/config.toml\")\n\
              node -e 'fetch(process.argv[1], { method: \"POST\" })' \"$url\" > /dev/null 2>&1 &\n\
@@ -605,6 +611,26 @@ fn folds_the_first_block_with_the_keyboard_of_the_started_window() {
         .expect("the fold shortcut");
     assert_eq!(lines[key - 1], "getactivewindow");
     assert!(lines.contains(&"windowactivate --sync 4242"));
+}
+
+#[test]
+fn captures_the_settings_in_their_own_window() {
+    if !node_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let output = sandbox.capture(&[]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let imports = sandbox.log("import");
+    for line in imports.lines() {
+        // The settings scene is taken from the second window, the others from the first.
+        let window = if line.contains("/settings-") {
+            "4343"
+        } else {
+            "4242"
+        };
+        assert!(line.starts_with(&format!("-window {window} ")), "{line}");
+    }
 }
 
 #[test]

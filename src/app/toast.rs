@@ -340,7 +340,7 @@ impl Session {
         tip: Option<&TipLayout>,
         key_hints: Option<&KeyHintsLayout>,
     ) -> Vec<ToastLayout> {
-        if self.toasts.shown.is_empty() || self.settings_shown() {
+        if self.toasts.shown.is_empty() {
             return Vec::new();
         }
         let floor = tip.map(|tip| tip.rect.y).or_else(|| {

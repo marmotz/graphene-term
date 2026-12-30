@@ -60,7 +60,6 @@ impl Session {
             .as_deref()
             .and_then(|dir| layouts::file(dir, name))
             .unwrap_or_default();
-        self.leave_settings();
         let Some((cwd, pane_layout, _)) = self.new_pane_start(NewPane::Tab) else {
             return Vec::new();
         };
@@ -260,7 +259,6 @@ impl Session {
 
     /// Opens the box asking the name the window is saved under, as a layout.
     pub(super) fn open_save_layout(&mut self) {
-        self.leave_settings();
         self.open_name_box(NameBox::save_layout());
     }
 

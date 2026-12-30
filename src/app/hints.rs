@@ -121,12 +121,9 @@ impl Session {
         (now.duration_since(since).as_secs_f32() / HELP_FADE.as_secs_f32()).min(1.0)
     }
 
-    /// Freezes the screen of the active pane and labels its targets. Nothing happens in
-    /// the settings tab, or with nothing to label.
+    /// Freezes the screen of the active pane and labels its targets. Nothing happens
+    /// with nothing to label.
     pub(super) fn open_hints(&mut self) {
-        if self.settings_shown() {
-            return;
-        }
         let Some(id) = self.workspace.active_pane_id() else {
             return;
         };
@@ -286,13 +283,9 @@ impl Session {
     }
 
     /// Leaves the mode of a pane that is no longer the one typed in: another pane or
-    /// tab has the focus, the settings are shown, or the pane was closed or resized.
+    /// tab has the focus, or the pane was closed or resized.
     pub(super) fn sync_hints(&mut self) {
-        let shown = if self.settings_shown() {
-            None
-        } else {
-            self.workspace.active_pane_id()
-        };
+        let shown = self.workspace.active_pane_id();
         let mut stray = false;
         let mut menu_has_mode = false;
         for (_, pane) in self.workspace.panes_mut() {

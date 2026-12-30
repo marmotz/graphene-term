@@ -12,7 +12,7 @@ redémarrer.
 
 ## Dans les paramètres
 
-La section **Triggers** de l'[onglet des paramètres](configuration.md#onglet-des-paramètres)
+La section **Triggers** de la [fenêtre des paramètres](configuration.md#fenêtre-des-paramètres)
 liste les triggers prêts à l'emploi, chacun avec son interrupteur et ce qu'il cherche : en
 activer un écrit son entrée dans `triggers.toml` ; le désactiver retire l'entrée, ou la
 garde avec `enabled = false` quand elle change les actions. En dessous viennent vos

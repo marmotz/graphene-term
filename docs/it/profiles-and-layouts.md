@@ -105,7 +105,7 @@ Salvare il profilo o la configurazione cambia subito il carattere dei riquadri a
 
 `profiles.default` indica il profilo dei riquadri aperti senza profilo: il primo
 riquadro, le nuove schede e le divisioni. Sceglilo nella sezione **Profili** della
-[scheda delle impostazioni](configuration.md#scheda-delle-impostazioni), o in
+[finestra delle impostazioni](configuration.md#finestra-delle-impostazioni), o in
 `config.toml`:
 
 ```toml
@@ -164,7 +164,7 @@ Su macOS, un riquadro che non passa dal server in background indica la shell com
 
 ## Modifica nelle impostazioni
 
-La sezione **Profili** della [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni) modifica tutto
+La sezione **Profili** della [finestra delle impostazioni](configuration.md#finestra-delle-impostazioni) modifica tutto
 quanto sopra senza aprire alcun file:
 
 - **Profilo predefinito**, in alto.
@@ -248,7 +248,7 @@ tralasciato.
 ## Apertura all'avvio
 
 `window.startup` indica cosa apre un avvio. Sceglilo nella sezione **Finestra** della
-[scheda delle impostazioni](configuration.md#scheda-delle-impostazioni) (il layout
+[finestra delle impostazioni](configuration.md#finestra-delle-impostazioni) (il layout
 predefinito nella sua sezione **Layout**), o in `config.toml`:
 
 ```toml
@@ -288,7 +288,7 @@ Una volta creati profili e layout, avviali da:
 - uno script, con [`graphene ctl`](remote-control.md#aprire-finestre-schede-e-riquadri):
   `new-tab --profile prod` o `open-layout dev`;
 - una tua scorciatoia, impostata nel gruppo **Layout e profili** della sezione
-  **Tastiera** della [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni),
+  **Tastiera** della [finestra delle impostazioni](configuration.md#finestra-delle-impostazioni),
   o in [`keybindings.toml`](keybindings.md#nomi-delle-azioni):
 
 ```toml
@@ -309,7 +309,7 @@ già usato chiede conferma prima di sostituire il file.
 
 ## Modificare i layout nelle impostazioni
 
-La sezione **Layout** della [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni)
+La sezione **Layout** della [finestra delle impostazioni](configuration.md#finestra-delle-impostazioni)
 modifica i layout senza aprire un file:
 
 - **Layout predefinito**, in alto: quello aperto all'avvio con `window.startup = "layout"`.

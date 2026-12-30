@@ -19,6 +19,7 @@ use crate::i18n::{
     UiText,
 };
 use crate::renderer::egui_layer::text::{Style, Texts};
+use crate::settings::link::{SNIPPET_EDITOR_GUIDE, SNIPPET_FORM_GUIDE};
 use crate::settings::model::{Input, SettingsModel};
 use crate::settings::search::Query;
 use crate::settings::snippets::{
@@ -167,13 +168,6 @@ impl SnippetsUi {
             self.search = before.search;
             self.closed = before.closed;
         }
-    }
-
-    /// The folders the user closed, those a search opens included.
-    pub(super) fn closed_by_user(&self) -> &BTreeSet<PathBuf> {
-        self.before_search
-            .as_ref()
-            .map_or(&self.closed, |before| &before.closed)
     }
 
     /// The place in `roots` of the location shown.
@@ -465,7 +459,7 @@ impl SnippetsUi {
             );
             let more = label(Msg::Terminal(TerminalMsg::HelpLearnMore)).small();
             if ui.show_link(more).clicked() {
-                edits.guide = Some((EDITOR_PAGE, "snippet-editor"));
+                edits.guide = Some(SNIPPET_EDITOR_GUIDE);
             }
         });
         if self.folder_error == Some(FolderError::Missing) {
@@ -917,7 +911,7 @@ impl SnippetsUi {
                         .clicked();
                     let more = label(Msg::Terminal(TerminalMsg::HelpLearnMore)).small();
                     if ui.show_link(more).clicked() {
-                        edits.guide = Some((EDITOR_PAGE, "the-snippet-form"));
+                        edits.guide = Some(SNIPPET_FORM_GUIDE);
                     }
                 });
             });
@@ -940,9 +934,6 @@ impl SnippetsUi {
         self.draft = Some(draft);
     }
 }
-
-/// The page of the guide on the snippet editor.
-const EDITOR_PAGE: &str = "snippet-editor.md";
 
 /// The optional fields of the form: tags, then author, URL and e-mail.
 fn advanced_fields(ui: &mut Ui, lang: Lang, draft: &mut Draft) {

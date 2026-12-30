@@ -27,7 +27,7 @@ Cualquiera de estos cambia el tema al instante:
   teclas de flecha) lo previsualiza en el terminal, y cerrar el menú sin elegir ninguno
   restaura los colores. Cuando los temas no caben todos en la altura de la ventana, la
   última fila, **Más...**, abre los siguientes;
-- la sección **Tema** de la pestaña de ajustes (`Ctrl+,`);
+- la sección **Tema** de la ventana de ajustes (`Ctrl+,`);
 - `name` en la sección `[theme]` del [archivo de configuración](configuration.md):
 
   ```toml
@@ -35,7 +35,7 @@ Cualquiera de estos cambia el tema al instante:
   name = "gruvbox-dark"
   ```
 
-El menú y la pestaña de ajustes escriben el mismo ajuste en el archivo de configuración.
+El menú y la ventana de ajustes escriben el mismo ajuste en el archivo de configuración.
 
 Un [perfil](profiles-and-layouts.md#colores-de-un-panel) puede dar a algunos paneles
 un tema propio.
@@ -82,7 +82,7 @@ disponible, se usa el tema `dark`.
 
 Cuando su sistema pide además más contraste, Graphene usa `graphene-contrast-light` o
 `graphene-contrast-dark` en lugar de sus dos temas, y vuelve a ellos en cuanto el sistema
-deja de pedirlo. Un tema que elija en el menú **Temas** o en la pestaña de ajustes para el
+deja de pedirlo. Un tema que elija en el menú **Temas** o en la ventana de ajustes para el
 modo actual prevalece sobre el tema de alto contraste hasta el siguiente cambio de
 apariencia del sistema (claro u oscuro, o contraste). Esta elección no se guarda: tras un
 reinicio, vuelve el tema de alto contraste.
@@ -91,7 +91,7 @@ reinicio, vuelve el tema de alto contraste.
 
 Un programa puede mostrar texto en colores difíciles de leer sobre el fondo de su tema.
 `minimum_contrast` en la sección `[theme]`, o **Contraste mínimo** en la sección **Tema**
-de la pestaña de ajustes, corrige ese texto en pantalla:
+de la ventana de ajustes, corrige ese texto en pantalla:
 
 ```toml
 [theme]
@@ -126,7 +126,7 @@ configuración:
 | macOS   | `~/Library/Application Support/graphene/themes/`     |
 
 El nombre del archivo, sin `.toml`, es el nombre del tema: `themes/my-theme.toml` se usa
-con `name = "my-theme"`, y aparece en el menú de temas y en la pestaña de ajustes.
+con `name = "my-theme"`, y aparece en el menú de temas y en la ventana de ajustes.
 
 - Un archivo de tema con el nombre de un tema integrado lo sustituye.
 - Un archivo de tema solo necesita los colores que cambia: cada color que falta viene de
@@ -140,7 +140,7 @@ Para crear o cambiar un tema sin editar su archivo a mano, use el
 
 ## Editor de temas
 
-El **Editor de temas** está al final de la sección **Tema** de la pestaña de ajustes
+El **Editor de temas** está al final de la sección **Tema** de la ventana de ajustes
 (`Ctrl+,`). **Tema que editar** elige el tema que cambiar; se abre en el tema en uso,
 pero cualquier tema se puede editar sin cambiar a él.
 

@@ -101,7 +101,7 @@ Saving the profile or the configuration changes the font of the open panes at on
 
 `profiles.default` names the profile of the panes opened without one: the first pane,
 new tabs and splits. Pick it in the **Profiles** section of the
-[settings tab](configuration.md#settings-tab), or in `config.toml`:
+[settings window](configuration.md#settings-window), or in `config.toml`:
 
 ```toml
 [profiles]
@@ -156,7 +156,7 @@ macOS, a pane that does not run through the background server gives your shell a
 
 ## Editing in the settings
 
-The **Profiles** section of the [settings tab](configuration.md#settings-tab) edits
+The **Profiles** section of the [settings window](configuration.md#settings-window) edits
 everything above without opening a file:
 
 - **Default profile**, at the top.
@@ -236,7 +236,7 @@ Nothing is closed and no program stops. A pane that cannot start is left out.
 ## Opening at launch
 
 `window.startup` says what a launch opens. Choose it in the **Window** section of the
-[settings tab](configuration.md#settings-tab) (the default layout in its **Layouts**
+[settings window](configuration.md#settings-window) (the default layout in its **Layouts**
 section), or in `config.toml`:
 
 ```toml
@@ -274,7 +274,7 @@ Once profiles and layouts exist, run them from:
 - a script, with [`graphene ctl`](remote-control.md#open-windows-tabs-and-panes):
   `new-tab --profile prod` or `open-layout dev`;
 - a shortcut of yours, set in the **Layouts and profiles** group of the **Keyboard**
-  section of the [settings tab](configuration.md#settings-tab), or in
+  section of the [settings window](configuration.md#settings-window), or in
   [`keybindings.toml`](keybindings.md#action-names):
 
 ```toml
@@ -295,7 +295,7 @@ A name already taken asks before the file is replaced.
 
 ## Editing layouts in the settings
 
-The **Layouts** section of the [settings tab](configuration.md#settings-tab) edits layouts
+The **Layouts** section of the [settings window](configuration.md#settings-window) edits layouts
 without opening a file:
 
 - **Default layout**, at the top: the one opened at launch with `window.startup = "layout"`.

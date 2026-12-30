@@ -138,7 +138,7 @@ pub enum Action {
     CommandPalette,
     /// Opens the command palette on the snippets only.
     Snippets,
-    /// Shows the settings tab.
+    /// Shows the settings window.
     OpenSettings,
     /// Opens the help panel on the page seen last, or closes it.
     ToggleHelp,

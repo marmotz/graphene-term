@@ -354,6 +354,22 @@ pub enum LinkTarget {
     Browser(String),
 }
 
+/// Anchors of headings renamed since a release, which the journal of the released
+/// versions still links: page, former anchor, new one. `scripts/changeset.mjs` has the
+/// same list.
+const RENAMED_ANCHORS: [(&str, &str, &str); 1] =
+    [("configuration.md", "settings-tab", "settings-window")];
+
+/// `anchor` of `page`, under its name of today.
+fn current_anchor(page: &str, anchor: Option<String>) -> Option<String> {
+    anchor.map(|anchor| {
+        RENAMED_ANCHORS
+            .iter()
+            .find(|(renamed, former, _)| *renamed == page && *former == anchor)
+            .map_or(anchor, |(_, _, new)| (*new).to_owned())
+    })
+}
+
 /// Where the link `url` of the page `page` of the guide in `lang` leads: a page of the
 /// same guide opens in the panel; any other file of the repository (a page in another
 /// language, the contributor documentation) opens online; an address opens as is.
@@ -366,6 +382,7 @@ pub fn resolve(lang: GuideLang, page: &'static str, url: &str) -> LinkTarget {
         None => (url, None),
     };
     if path.is_empty() {
+        let anchor = current_anchor(page, anchor);
         return LinkTarget::Page { page, anchor };
     }
     let mut parts: Vec<&str> = vec!["docs", lang.folder()];
@@ -383,6 +400,7 @@ pub fn resolve(lang: GuideLang, page: &'static str, url: &str) -> LinkTarget {
     if let Some(file) = in_repository.strip_prefix(&own)
         && let Some((page, _)) = lang.page(file)
     {
+        let anchor = current_anchor(page, anchor);
         return LinkTarget::Page { page, anchor };
     }
     let mut online = format!("{ONLINE}/{in_repository}");

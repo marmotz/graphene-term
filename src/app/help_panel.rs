@@ -2,7 +2,6 @@
 //! drawn in the egui layer; the tab bar and the panes are laid out on its left, so that
 //! opening, closing or resizing it resizes the panes like the window would.
 
-use super::SettingsRequest;
 use std::path::Path;
 
 use winit::event::{ElementState, WindowEvent};
@@ -16,6 +15,7 @@ use crate::input::platform::event_shortcut_key;
 use crate::platform::opener;
 use crate::renderer::banner::{self, BannerLayout};
 use crate::renderer::egui_layer::EguiLayer;
+use crate::settings::OpenRequest;
 use crate::state::help::{self as help_state, HelpState};
 use crate::terminal::layout::Rect;
 use crate::update;
@@ -147,7 +147,7 @@ impl Session {
     }
 
     /// Closes the help panel: the panes take its place, and the keyboard back. The egui
-    /// layer goes with it unless the settings tab is shown.
+    /// layer goes with it unless another view is shown.
     pub(super) fn close_help(&mut self) {
         if !self.help.is_open() {
             return;
@@ -232,9 +232,8 @@ impl Session {
             edit_shortcuts,
         } = self.help.take_requests();
         if edit_shortcuts {
-            // The window opens the settings tab once the event is handled.
-            self.settings_requested = Some(SettingsRequest::Open);
-            self.settings_section = Some(SettingsSection::Keyboard);
+            // The settings window is asked once the event is handled.
+            self.settings_requested = Some(OpenRequest::section(SettingsSection::Keyboard));
         }
         if let Some(shade) = shade
             && let Some(file) = help_state::path()

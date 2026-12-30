@@ -1,4 +1,4 @@
-//! The messages of the settings tab, and the values which name its sections, fields and
+//! The messages of the settings window, and the values which name its sections, fields and
 //! choices.
 
 use std::sync::LazyLock;
@@ -17,7 +17,7 @@ use crate::theme::{ColorGroup, ColorKey, NameError};
 use crate::timeline::triggers::{HighlightMode, TriggerColor, TriggerPreset};
 
 messages! {
-    /// A text of the settings tab.
+    /// A text of the settings window.
     pub enum SettingsMsg {
         AiSettings(text: AiText) => ai_id,
         /// Entry of the default layout choice that sets none.
@@ -100,9 +100,9 @@ messages! {
         AddModeKey => "add-mode-key",
         ConfirmDeleteMode { name: String } => "confirm-delete-mode",
         Restore => "restore",
-        /// Sidebar entry of the settings tab.
+        /// Sidebar entry of the settings window.
         Section(section: SettingsSection) => section_id,
-        /// Title of a group of sections in the sidebar of the settings tab.
+        /// Title of a group of sections in the sidebar of the settings window.
         SidebarGroup(group: SidebarGroup) => sidebar_group_id,
         /// Title of a group of settings fields.
         SettingsGroup(group: SettingsGroup) => settings_group_id,
@@ -182,7 +182,7 @@ messages! {
         UnfoldAll => "unfold-all",
         /// Button folding every group of the shortcuts list.
         FoldAll => "fold-all",
-        // Theme editor of the settings tab.
+        // Theme editor of the settings window.
         /// Heading of the theme editor block.
         ThemeEditor => "theme-editor",
         /// What the theme editor is for, under its heading.
@@ -318,7 +318,7 @@ messages! {
     }
 }
 
-/// A section of the settings tab, in sidebar order.
+/// A section of the settings window, in sidebar order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum SettingsSection {
     #[default]
@@ -349,6 +349,18 @@ pub enum SettingsSection {
 }
 
 impl SettingsSection {
+    /// The section named `key`, its identifier between processes.
+    pub fn from_key(key: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|section| section_key(*section) == key)
+    }
+
+    /// The name of the section between processes, read back by [`Self::from_key`].
+    pub fn key(self) -> &'static str {
+        section_key(self)
+    }
+
     /// Every section, in sidebar order.
     pub const ALL: [SettingsSection; 24] = [
         SettingsSection::Theme,
@@ -378,7 +390,7 @@ impl SettingsSection {
     ];
 }
 
-/// A titled group of sections in the sidebar of the settings tab.
+/// A titled group of sections in the sidebar of the settings window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SidebarGroup {
     Appearance,
@@ -562,7 +574,7 @@ impl AiText {
     ];
 }
 
-/// A titled group of fields in a section of the settings tab.
+/// A titled group of fields in a section of the settings window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SettingsGroup {
     Startup,
@@ -625,7 +637,7 @@ impl SettingsGroup {
     ];
 }
 
-/// A field of the settings tab, one per setting of the file but the keyboard
+/// A field of the settings window, one per setting of the file but the keyboard
 /// shortcuts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum SettingsField {
@@ -795,7 +807,7 @@ impl SettingsField {
     ];
 }
 
-/// Labels and hints of the layout editor of the settings tab.
+/// Labels and hints of the layout editor of the settings window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LayoutMsg {
     New,
@@ -871,7 +883,7 @@ impl LayoutMsg {
     }
 }
 
-/// Labels and hints of the profile and rule editors of the settings tab.
+/// Labels and hints of the profile and rule editors of the settings window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProfileMsg {
     Command,
@@ -1004,7 +1016,7 @@ impl ProfileMsg {
     }
 }
 
-/// A label of the snippet form of the settings tab.
+/// A label of the snippet form of the settings window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SnippetLabel {
     Name,

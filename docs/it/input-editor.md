@@ -102,11 +102,11 @@ composti.
   confermato. La finestra dei candidati si apre lì.
 - **Nella finestra che chiede un nome** (scheda, segnalibro, disposizione), il testo in
   composizione è mostrato nel campo, sottolineato, e vi entra una volta confermato.
-- **Nella scheda delle impostazioni**, anche i campi di testo usano il metodo di input.
+- **Nella finestra delle impostazioni**, anche i campi di testo usano il metodo di input.
 
 Spostare il focus (un altro riquadro, la tavolozza, la barra di ricerca, un'altra
 finestra) scarta il testo in composizione. Per digitare senza il metodo di input,
-disattiva **Metodo di input (IME)** nella sezione **Tastiera** della scheda delle
+disattiva **Metodo di input (IME)** nella sezione **Tastiera** della finestra delle
 impostazioni, o imposta `ime = false` in [`[keyboard]`](configuration.md#keyboard).
 
 ## Limiti

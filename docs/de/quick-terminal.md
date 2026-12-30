@@ -13,7 +13,7 @@ wie Sie es verlassen haben.
 
 Das Quick terminal ist standardmäßig deaktiviert. Schalten Sie es mit **Quick terminal
 aktivieren** ein, oben im Abschnitt **Quick terminal** des
-[Einstellungs-Tabs](configuration.md#einstellungs-tab), oder mit dem Schlüssel `enabled`
+[Einstellungsfensters](configuration.md#einstellungsfenster), oder mit dem Schlüssel `enabled`
 des Abschnitts [`[quick_terminal]`](configuration.md#quick_terminal):
 
 ```toml
@@ -71,7 +71,7 @@ Das Tastenkürzel erfordert `enabled = true` (siehe
 jeder Anwendung. Solange es gesetzt ist, startet das erste Graphene-Fenster, das Sie
 öffnen, auch das Quick terminal im Hintergrund, ausgeblendet, damit das Tastenkürzel
 sofort funktioniert, vor jedem `graphene --quick-toggle`. Das Setzen des Tastenkürzels
-in einem laufenden Graphene, über die Konfigurationsdatei oder den Einstellungs-Tab,
+in einem laufenden Graphene, über die Konfigurationsdatei oder das Einstellungsfenster,
 startet es auf dieselbe Weise, ebenso das Einschalten von `enabled`, während das
 Tastenkürzel gesetzt ist.
 Eine Änderung ersetzt das vorherige ohne Neustart.
@@ -104,7 +104,7 @@ angezeigt. Das Quick terminal funktioniert weiter mit `graphene --quick-toggle`.
 ## Mit der Sitzung starten
 
 Mit `autostart = true` im Abschnitt [`[quick_terminal]`](configuration.md#quick_terminal)
-oder mit aktiviertem **Mit der Sitzung starten** im Einstellungs-Tab startet das Quick
+oder mit aktiviertem **Mit der Sitzung starten** im Einstellungsfenster startet das Quick
 terminal bei der Anmeldung ausgeblendet, ohne ein Graphene-Fenster zu öffnen. Graphene
 legt den Eintrag sofort an und entfernt ihn, wenn die Einstellung ausgeschaltet wird,
 und stellt ihn bei jedem Start wieder her, falls er gelöscht wurde oder die
@@ -130,7 +130,8 @@ und auszublenden). Es erneut umzuschalten, während es gleitet, kehrt es von sei
 aktuellen Position aus um.
 
 Wenn es den Fokus an eine andere Anwendung verliert, blendet es sich nach einer kurzen
-Verzögerung aus (`hide_on_focus_loss`, standardmäßig an).
+Verzögerung aus (`hide_on_focus_loss`, standardmäßig an). Es bleibt sichtbar, solange das
+[Einstellungsfenster](configuration.md#einstellungsfenster) den Fokus hat.
 
 Es zu schließen, durch seinen letzten Bereich, durch das Ende der Shell oder durch das
 Fenster-Tastenkürzel, beendet das Quick terminal nicht: Es blendet sich aus und kommt
@@ -194,12 +195,12 @@ zurück.
 
 Das Quick terminal bedeckt einen Teil des Bildschirms an einem seiner Ränder, festgelegt
 im Abschnitt [`[quick_terminal]`](configuration.md#quick_terminal) der Konfiguration
-oder im Abschnitt **Quick terminal** des Einstellungs-Tabs:
+oder im Abschnitt **Quick terminal** des Einstellungsfensters:
 
 - `edge`: der Rand, an dem es sitzt, standardmäßig `top`;
 - `size`: der Anteil des Bildschirms, den es bedeckt, standardmäßig 40%;
 - `screen`: der Bildschirm, auf dem es erscheint, standardmäßig der unter dem
-  Mauszeiger. Der Einstellungs-Tab bietet den Bildschirm unter dem Zeiger, den
+  Mauszeiger. Das Einstellungsfenster bietet den Bildschirm unter dem Zeiger, den
   Hauptbildschirm und die beim Öffnen angeschlossenen Bildschirme an.
 
 Diese Einstellungen gelten beim nächsten Anzeigen. Es hat keine Titelleiste, bleibt über

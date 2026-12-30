@@ -1,8 +1,8 @@
-//! Tab bar (pure, no GPU access): where the settings tab, each tab, its close button
+//! Tab bar (pure, no GPU access): where the settings button, each tab, its close button
 //! and the new tab button sit, which one the mouse is over, and where a dragged tab
 //! lands.
 //!
-//! The bar is always shown: its first slot, a settings icon, is the settings tab. It
+//! The bar is always shown: its first slot, a settings icon, opens the settings window. It
 //! sits on the edge the configuration picks. Along the top or bottom edge, tabs share its width equally,
 //! up to a maximum width; along the left or right edge, they are stacked, one text line
 //! high each, in a bar as wide as that maximum. Titles are truncated by the interface
@@ -72,7 +72,7 @@ pub fn thickness(position: TabBarPosition, window_width: f32, metrics: UiMetrics
 /// What the mouse is over in the bar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TabBarHit {
-    /// The settings tab, first in the bar.
+    /// The settings button, first in the bar.
     Settings,
     Tab(usize),
     Close(usize),
@@ -142,11 +142,9 @@ impl TabSlot {
 #[derive(Debug, Clone, PartialEq)]
 pub struct TabBarLayout {
     pub rect: Rect,
-    /// The settings tab: a square icon before the tabs, as big as the `+` button.
+    /// The settings button: a square icon before the tabs, as big as the `+` button.
     pub settings: Rect,
-    /// Whether the settings tab is the one shown: no tab is then active.
-    pub settings_active: bool,
-    /// Whether the mouse is over the settings tab.
+    /// Whether the mouse is over the settings button.
     pub settings_hovered: bool,
     /// Tabs in order; while one is dragged, see [`TabBarLayout::dragged`].
     pub tabs: Vec<TabSlot>,
@@ -184,7 +182,7 @@ impl TabBarLayout {
         let thickness = thickness(position, window.width, metrics);
         let line = metrics.bar_height();
         let count = titles.len().max(1) as f32;
-        // The settings tab and the `+` button take a line each, the chevron less.
+        // The settings button and the `+` button take a line each, the chevron less.
         let chevron = (line * CHEVRON_SHARE).floor();
         let buttons = 2.0 * line + chevron;
         let rect = match position {
@@ -225,7 +223,6 @@ impl TabBarLayout {
                 height: new_tab_size.1,
                 ..rect
             },
-            settings_active: false,
             settings_hovered: false,
             tabs: Vec::with_capacity(titles.len()),
             new_tab: rect,
@@ -279,19 +276,9 @@ impl TabBarLayout {
         }
     }
 
-    /// Start of the tabs along the bar, after the settings tab.
+    /// Start of the tabs along the bar, after the settings button.
     fn start(&self) -> f32 {
         self.along(self.rect.x, self.rect.y) + self.along(self.settings.width, self.settings.height)
-    }
-
-    /// Shows the settings tab rather than the active tab, when `active`.
-    pub fn set_settings_active(&mut self, active: bool) {
-        self.settings_active = active;
-        if active {
-            for tab in &mut self.tabs {
-                tab.active = false;
-            }
-        }
     }
 
     /// Start of slot `index` along the bar.

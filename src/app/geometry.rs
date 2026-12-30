@@ -41,7 +41,7 @@ impl Session {
     }
 
     /// Size of the tab bar across its edge: it is always shown, holding the settings
-    /// tab.
+    /// button.
     pub(super) fn tab_bar_thickness(&self) -> f32 {
         tab_bar::thickness(
             self.tab_position,
@@ -50,7 +50,7 @@ impl Session {
         )
     }
 
-    /// The tab bar, the settings tab first.
+    /// The tab bar, the settings button first.
     pub(super) fn tab_bar(&self) -> TabBarLayout {
         let count = self.workspace.tabs().len();
         let titles: Vec<String> = (0..count)
@@ -105,7 +105,6 @@ impl Session {
             })
             .collect();
         bar.set_progress(&progress, self.progress_colors());
-        bar.set_settings_active(self.settings_shown());
         bar
     }
 
@@ -252,11 +251,8 @@ impl Session {
         }))
     }
 
-    /// Layout of the shown tab: no pane while the settings tab is shown.
+    /// Layout of the shown tab.
     pub(super) fn shown_layout(&self) -> Layout {
-        if self.settings_shown() {
-            return Layout::default();
-        }
         let index = self.workspace.active_index();
         self.workspace.layout(index, self.tab_geometry(index))
     }

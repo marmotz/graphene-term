@@ -263,12 +263,23 @@ Renderer::render(pane frames, interface rects)
   keychain, then ends: the call blocks for as long as the system asks the user to unlock the
   keychain, so it never runs on the UI thread. The job hands its result over itself. Code
   already on a thread of its own calls the `Keychain` directly.
-- The `history` thread (`state::history::writer`), one per window process, is the only one
+- The settings process (`graphene --settings`, `settings::window`) has a UI thread of its
+  own, with no PTY: the `settings-socket` thread reads the requests of other processes, and
+  `config-watcher`, `appearance`, `history`, `keychain` and `assistant-*` threads work as
+  in a window process, each posting to its event loop. The system fonts are scanned on a
+  thread while the GPU starts (in turn on macOS). Closing waits up to five seconds for the
+  history, so that an erase asked just before is not lost. Its `settings-terminals` thread
+  looks every half second for the sockets of new terminals, and a `settings-terminal`
+  thread per terminal reads what it says.
+- In a window process, the `settings-link` thread accepts the connections of the settings
+  process and a `settings-link-read` thread per connection reads them; both post
+  `UserEvent::SettingsLink`. The UI thread writes the state of the window to them.
+- The `history` thread (`state::history::writer`), one per window or settings process, is the only one
   to write the database of the block history. It gets the finished blocks
   from the timelines through a `Sink` (a channel, silent while the history is off), drops
   those of unlisted hosts and excluded commands or directories and the replayed ones which
   are not new, turns
-  the others into records, their secrets masked, inserts and purges them. It shares a `Status` with the settings tab
+  the others into records, their secrets masked, inserts and purges them. It shares a `Status` with the settings
   and sends `UserEvent::History` when it changes, or when the history can be turned on. It
   also erases what the history window or the settings ask (one block, those a filter keeps,
   everything), and says whether it could, so that the window lists again.
@@ -284,7 +295,7 @@ Renderer::render(pane frames, interface rects)
   of models, on a click, and replies by the same event as the test below.
 - An `assistant-test` thread (`settings::assistant::test`) runs the test request of the
   settings. It and the `keychain` threads started there reply with
-  `UserEvent::AssistantSettings`, dropped once the settings tab is closed; closing it or
+  `UserEvent::AssistantSettings`, dropped once the settings asking are closed; closing it or
   editing the provider cancels the test.
 - The `quick-terminal-hotkey` thread of the quick terminal process
   (`platform::hotkey`) watches the global hotkey. On X11 it reads the events of the key
@@ -304,5 +315,5 @@ Renderer::render(pane frames, interface rects)
   `app::run` waits up to 200 ms for the first value so the first window opens with the
   right theme. `ThemeConfig::active` picks the theme to load; a new appearance goes
   through `App::reload_config`, the hot reload path. `AppearanceState` drops the request
-  for high contrast once a theme is picked: the menu and the settings tabs note the pick,
+  for high contrast once a theme is picked: the menu and the settings note the pick,
   and `App::take_theme_pick` takes it before the event loop waits.

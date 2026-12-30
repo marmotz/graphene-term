@@ -27,7 +27,7 @@ Ognuno di questi cambia subito il tema:
   freccia) lo mostra in anteprima nel terminale, e chiudere il menu senza sceglierne uno
   ripristina i colori. Quando i temi non entrano tutti nell'altezza della finestra,
   l'ultima riga, **Altro...**, apre i successivi;
-- la sezione **Tema** della scheda delle impostazioni (`Ctrl+,`);
+- la sezione **Tema** della finestra delle impostazioni (`Ctrl+,`);
 - `name` nella sezione `[theme]` del [file di configurazione](configuration.md):
 
   ```toml
@@ -35,7 +35,7 @@ Ognuno di questi cambia subito il tema:
   name = "gruvbox-dark"
   ```
 
-Il menu e la scheda delle impostazioni scrivono la stessa impostazione nel file di
+Il menu e la finestra delle impostazioni scrivono la stessa impostazione nel file di
 configurazione.
 
 Un [profilo](profiles-and-layouts.md#colori-di-un-riquadro) può dare ad alcuni
@@ -84,7 +84,7 @@ disponibile, viene usato il tema `dark`.
 
 Quando il sistema richiede anche più contrasto, Graphene usa `graphene-contrast-light` o
 `graphene-contrast-dark` al posto dei due temi scelti, e torna a questi appena il sistema
-non lo richiede più. Un tema scelto nel menu **Temi** o nella scheda delle impostazioni per
+non lo richiede più. Un tema scelto nel menu **Temi** o nella finestra delle impostazioni per
 la modalità corrente prevale sul tema ad alto contrasto fino al successivo cambiamento
 dell'aspetto del sistema (chiaro o scuro, o contrasto). Questa scelta non viene salvata:
 dopo un riavvio torna il tema ad alto contrasto.
@@ -93,7 +93,7 @@ dopo un riavvio torna il tema ad alto contrasto.
 
 Un programma può scrivere testo in colori difficili da leggere sullo sfondo del tuo tema.
 `minimum_contrast` nella sezione `[theme]`, o **Contrasto minimo** nella sezione **Tema**
-della scheda delle impostazioni, corregge quel testo a schermo:
+della finestra delle impostazioni, corregge quel testo a schermo:
 
 ```toml
 [theme]
@@ -129,7 +129,7 @@ configurazione:
 | macOS   | `~/Library/Application Support/graphene/themes/`     |
 
 Il nome del file, senza `.toml`, è il nome del tema: `themes/my-theme.toml` si usa con
-`name = "my-theme"`, e compare nel menu dei temi e nella scheda delle impostazioni.
+`name = "my-theme"`, e compare nel menu dei temi e nella finestra delle impostazioni.
 
 - Un file di tema con il nome di un tema integrato lo sostituisce.
 - Un file di tema contiene solo i colori che cambia: ogni colore mancante viene da
@@ -144,7 +144,7 @@ l'[editor dei temi](#editor-dei-temi).
 
 ## Editor dei temi
 
-L'**Editor dei temi** si trova in fondo alla sezione **Tema** della scheda delle
+L'**Editor dei temi** si trova in fondo alla sezione **Tema** della finestra delle
 impostazioni (`Ctrl+,`). **Tema da modificare** sceglie il tema da cambiare; si apre sul
 tema in uso, ma qualsiasi tema può essere modificato senza passare a esso.
 

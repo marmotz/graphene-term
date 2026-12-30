@@ -16,7 +16,7 @@ leave. No key reaches the program or triggers a shortcut in the meantime.
 
 `Escape` leaves the mode. A click, a change of pane or tab, a resize or a loss of focus of
 the window leaves it too. Nothing happens when there is nothing to label, or in the
-settings tab.
+settings window.
 
 ## Choosing a target
 

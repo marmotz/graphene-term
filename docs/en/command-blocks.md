@@ -76,7 +76,7 @@ What is sent to the host depends on the mode, set for all hosts or per host in t
 | Ask | `"ask"` | A dialog opens at the first connection to a `user@host`. |
 | Off | `"off"` | No integration: a plain `ssh`. |
 
-The mode and the exceptions per host are also set in the **SSH** section of the [settings tab](configuration.md#settings-tab).
+The mode and the exceptions per host are also set in the **SSH** section of the [settings window](configuration.md#settings-window).
 
 The dialog offers **Keep cached** (`Enter`), **Leave no trace** and **Disable**, and
 remembers the choice in the configuration. `Escape` connects without integration and
@@ -99,7 +99,7 @@ The bar in its left margin shows its status:
 A failed command can also be told apart without colors: its bar is dashed, and a cross
 stands in the margin on the first line of its card (not while that line is above the
 view). Each mark has a switch under **Failed blocks** in the **Blocks** section of the
-[settings tab](configuration.md#settings-tab), also in the
+[settings window](configuration.md#settings-window), also in the
 [`[blocks]` section](configuration.md#blocks) of the configuration.
 
 While the command runs, a progress it reports (see
@@ -142,7 +142,7 @@ remote host it follows the clock of that host. Without it (Bash older than 4.2),
 uses its own clock, and a command still running in a window taken back shows no duration.
 
 Each element has a switch in the **Blocks** section of the
-[settings tab](configuration.md#settings-tab), also in the
+[settings window](configuration.md#settings-window), also in the
 [`[blocks]` section](configuration.md#blocks) of the configuration. With all of them off, the
 header line disappears, and the chevron, the bookmark and the host are on the first line
 of the command.
@@ -415,7 +415,7 @@ Shortcuts can be changed: see [Keyboard shortcuts](keybindings.md).
 Graphene can keep the finished commands and their output after their pane is closed. The
 history is **off by default**: nothing is written to disk before you turn it on, with
 **Record the history** in the **Block history** section of the
-[settings tab](configuration.md#settings-tab), or `enabled` in
+[settings window](configuration.md#settings-window), or `enabled` in
 [`[history]`](configuration.md#history).
 
 It records, for each command which ran and finished: the command line, its prompt and its

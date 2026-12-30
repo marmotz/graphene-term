@@ -263,3 +263,30 @@ fn a_full_screen_window_is_neither_placed_nor_slid() {
     assert_eq!(unless_fullscreen(Some(1), true), None);
     assert_eq!(unless_fullscreen(None::<u8>, false), None);
 }
+
+#[test]
+fn the_focus_of_the_settings_keeps_the_window_shown() {
+    let now = Instant::now();
+    let mut state = QuickState::new(false);
+    state.shown = true;
+    state.focus_changed(true, now, true);
+    state.focus_changed(false, now, true);
+
+    state.settings_focus_changed(true, now, true);
+    assert!(!state.blur_due(now + BLUR_DELAY));
+
+    state.settings_focus_changed(false, now, true);
+    assert!(state.blur_due(now + BLUR_DELAY));
+}
+
+#[test]
+fn the_end_of_the_settings_focus_leaves_a_focused_window() {
+    let now = Instant::now();
+    let mut state = QuickState::new(false);
+    state.shown = true;
+    state.focus_changed(true, now, true);
+
+    state.settings_focus_changed(false, now, true);
+
+    assert!(!state.blur_due(now + BLUR_DELAY));
+}

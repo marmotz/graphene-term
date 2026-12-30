@@ -159,11 +159,10 @@ fn hovered_buttons_get_a_translucent_background() {
 }
 
 #[test]
-fn the_settings_icon_stays_in_its_slot_on_the_active_background() {
-    let mut bar = bar();
-    bar.set_settings_active(true);
+fn the_settings_button_is_never_active_and_its_icon_stays_in_its_slot() {
+    let bar = bar();
     let shapes = draw(&bar, 1.0);
-    assert!(rects(&shapes).contains(&(egui_rect(bar.settings), color(ACTIVE))));
+    assert!(!rects(&shapes).contains(&(egui_rect(bar.settings), color(ACTIVE))));
     let circles: Vec<_> = shapes
         .iter()
         .filter_map(|clipped| match &clipped.shape {

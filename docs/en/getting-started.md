@@ -30,11 +30,11 @@ not modified.
 3. **Split the window.** Press `Ctrl+Shift+E` to split right, `Ctrl+Shift+O` to split
    down. Click a pane or use `Ctrl+Shift+Arrow` to move between them, and drag a
    pane's title bar to move it. See [Tabs and panes](tabs-and-panes.md).
-4. **The settings tab.** Press `Ctrl+,` to change the font, the cursor, the
+4. **The settings window.** Press `Ctrl+,` to change the font, the cursor, the
    keyboard shortcuts and more. Changes apply at once. See
-   [Configuration](configuration.md#settings-tab).
+   [Configuration](configuration.md#settings-window).
 5. **A theme.** Right click in the window, open **Themes** and pick one; or set it in
-   the settings tab. See [Themes](themes.md).
+   the settings window. See [Themes](themes.md).
 
 At the prompt, you can also click in your command line to move the cursor, and select
 text with `Shift+Arrow` like in an editor: see [Input editor](input-editor.md).
@@ -65,8 +65,8 @@ close it. The panel opens on the page you read last, the index the first time.
 - The panel takes the keyboard only once you click in it: the terminal keeps it until
   then. Clicked, `Escape` closes it and gives the keyboard back to the pane; a click in
   a pane gives it back too. The shortcuts of Graphene keep working.
-- It opens next to the settings tab too, and in the
-  [quick terminal](quick-terminal.md).
+- **Learn more** in the [settings window](configuration.md#settings-window) opens it in
+  the terminal used last. It works in the [quick terminal](quick-terminal.md) too.
 - In the [command palette](tabs-and-panes.md#command-palette), `F1` opens it at the
   section on the selected action.
 
@@ -89,7 +89,7 @@ At the first launch, a **First steps** window opens over the terminal, in four s
 - **Key shortcuts**: the keys worth knowing, as they are set on your machine: the command
   palette, splitting, a new tab, the history search and the help.
 
-The theme and font steps are the same settings as in the settings tab. Each change is
+The theme and font steps are the same settings as in the settings window. Each change is
 written to `config.toml` at once and applied to the terminal behind the window, and a few
 sample lines show the colors and the font. Skipping the window keeps what you changed.
 
@@ -157,7 +157,7 @@ quick terminal; it stays until you close it with **×** or follow its link.
 | Every action in one place   | you use ten shortcuts without opening the command palette             |
 | Hint mode                   | you enter the [hint mode](hints.md) for the first time                |
 
-A tip waits while the command palette, a dialog, the first steps window, the settings tab
+A tip waits while the command palette, a dialog, the first steps window
 or the welcome page is open, and shows once it is closed. Turn the tips off with
 `help.tips = false` (see [Configuration](configuration.md#help)), which also hides the
 [explanations of failed commands](command-blocks.md#failed-commands).

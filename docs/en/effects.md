@@ -5,7 +5,7 @@
 Graphene can animate the text cursor and change the look of the window. Effects are off by default: the terminal then draws
 exactly as without them and never wakes up for them.
 
-You can also choose the effects in the [settings tab](configuration.md#settings-tab), section
+You can also choose the effects in the [settings window](configuration.md#settings-window), section
 **Effects**: both lists offer the built-in effects and **File…** for your own shader.
 The cursor list is also in the **Cursor** section, the window list and its area in
 **Window**.

@@ -31,7 +31,7 @@ in [Configurazione](configuration.md#generale).
 | [Hints](hints.md)                                          | Etichettare URL, identificatori e numeri per copiarli, aprirli o inserirli |
 | [Trigger](triggers.md)                                     | Modelli cercati nell'output dei comandi: evidenziare, notificare, segnare |
 | [Snippet](snippets.md)                                     | Comandi salvati in file, inseriti dalla tavolozza dei comandi              |
-| [Editor degli snippet](snippet-editor.md)                  | Creare e modificare gli snippet nella scheda delle impostazioni |
+| [Editor degli snippet](snippet-editor.md)                  | Creare e modificare gli snippet nella finestra delle impostazioni |
 | [Quick terminal](quick-terminal.md)                        | Un terminale residente agganciato a un bordo dello schermo, mostrato da un comando |
 | [Assistente](assistant.md)                                 | Domande a un modello accanto al terminale, disattivato di default         |
 | [Sessioni tmux](tmux.md)                                   | Le finestre di `tmux -CC` come schede e riquadri: aprire, usare, lasciare |
@@ -41,7 +41,7 @@ in [Configurazione](configuration.md#generale).
 
 | Pagina                                   | Contenuto                                                                  |
 |------------------------------------------|----------------------------------------------------------------------------|
-| [Configurazione](configuration.md)       | Il file di configurazione, la scheda delle impostazioni, ogni impostazione |
+| [Configurazione](configuration.md)       | Il file di configurazione, la finestra delle impostazioni, ogni impostazione |
 | [Temi](themes.md)                        | Temi integrati, temi propri, editor dei temi, seguire la modalità chiara/scura del sistema |
 | [Effetti visivi](effects.md)             | Cursore animato, schermo CRT, movimento ridotto |
 | [Scorciatoie da tastiera](keybindings.md) | Tutte le scorciatoie predefinite e come cambiarle                         |

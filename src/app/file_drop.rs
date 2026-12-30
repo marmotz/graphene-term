@@ -12,8 +12,6 @@ use crate::input::hidden;
 struct DropContext {
     /// An overlay is open: a dialog, a menu, the palette, a name box, the export window.
     overlay: bool,
-    /// The settings tab is shown.
-    settings: bool,
     /// The search bar or the filter of a view of the active pane has the keyboard.
     pane_field: bool,
     /// The assistant panel is shown and has the keyboard.
@@ -31,7 +29,7 @@ enum DropRoute {
 /// A dropped file goes where a paste would reach: nowhere while something else than the
 /// terminal or the assistant takes the text. The help panel does not count.
 fn route(context: DropContext) -> DropRoute {
-    if context.overlay || context.settings {
+    if context.overlay {
         DropRoute::Ignore
     } else if context.assistant {
         // Before the pane field, which keeps its focus behind the assistant.
@@ -91,7 +89,6 @@ impl Session {
     pub(super) fn drop_file(&mut self, path: &Path) {
         let context = DropContext {
             overlay: self.overlay.is_some(),
-            settings: self.settings_shown(),
             pane_field: self
                 .workspace
                 .active_pane()

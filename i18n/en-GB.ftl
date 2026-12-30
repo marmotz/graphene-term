@@ -3,7 +3,7 @@
 # English (United Kingdom). Only the messages whose text differs from en-US.ftl: every
 # other message falls back to en-US.
 
-## Settings tab
+## Settings window
 
 # This message overrides the whole selector: keep branches that match en-US so every
 # settings group keeps its own label.

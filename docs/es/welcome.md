@@ -40,7 +40,7 @@ Los atajos de la aplicación que cita esta página son los de Linux. En macOS us
 
 ## Hacerlo suyo
 
-- [**Ajustes**](configuration.md#pestaña-de-ajustes) `Ctrl+,`: fuente, cursor, atajos y
+- [**Ajustes**](configuration.md#ventana-de-ajustes) `Ctrl+,`: fuente, cursor, atajos y
   más, aplicados al instante.
 - [**Temas**](themes.md): clic derecho en la ventana y luego **Temas**; o siga el modo
   claro u oscuro del sistema.

@@ -7,7 +7,7 @@ use crate::assistant::panel as assistant_panel;
 use crate::assistant::panel::AssistantPanel;
 use crate::assistant::panel::layout::Side;
 use crate::assistant::provider::{Addition, Locality};
-use crate::help::{HelpPanel, HelpTopic};
+use crate::help::HelpPanel;
 use crate::i18n::Lang;
 use crate::input::ime::Preedit;
 use crate::input::keybindings::Keybindings;
@@ -23,7 +23,7 @@ use crate::renderer::egui_layer::{
     EguiLayer, Painted, banner, bubbles, modal, pane_bar, rect_in_points, search_bar, tab_bar,
     tmux_card,
 };
-use crate::settings::{HelpRequest, SettingsTab};
+use crate::settings::Requests;
 use crate::snippets::fill::FillOutcome;
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
@@ -32,6 +32,7 @@ use crate::theme::palette::{Palette, UiColors};
 use crate::workspace::Workspace;
 use alacritty_terminal::vte::ansi::Rgb;
 use egui::epaint::ClippedShape;
+use std::path::PathBuf;
 use winit::event_loop::ActiveEventLoop;
 
 use super::super::egui::egui_area;
@@ -57,7 +58,6 @@ pub(super) struct AssistantData {
 
 /// Where the egui panels are drawn, in window pixels.
 pub(super) struct Areas {
-    settings: Option<Rect>,
     help: Option<Rect>,
     assistant: Option<Rect>,
     tabs: Option<Rect>,
@@ -68,7 +68,6 @@ pub(super) struct Areas {
 
 /// The state the egui panels change.
 pub(super) struct Widgets<'a> {
-    pub(super) settings: &'a mut Option<SettingsTab>,
     pub(super) help: &'a mut HelpPanel,
     pub(super) assistant: &'a mut AssistantPanel,
     pub(super) overlay: &'a mut Option<Overlay>,
@@ -81,8 +80,7 @@ pub(super) struct Widgets<'a> {
 #[derive(Default)]
 pub(super) struct Asked {
     links: Vec<String>,
-    settings: HelpRequest,
-    capture: Option<String>,
+    settings: Requests,
     overlay: Option<OverlayAsked>,
     /// Where the input method places its candidate window in the field of a box (see
     /// [`overlay_view::OverlayFrame::ime_area`]) or of a search bar.
@@ -142,17 +140,14 @@ impl Session {
     }
 
     pub(super) fn egui_areas(&self) -> Areas {
-        let settings = self.settings_shown().then(|| self.settings_area());
         let sides = self.side_layout();
         // A modal box is drawn over everything.
         let overlay = self.egui_overlay_open().then(|| {
             let size = self.window.inner_size();
             Rect::from_size(size.width, size.height)
         });
-        let area = overlay
-            .unwrap_or_else(|| egui_area(&[settings, sides.help, sides.assistant, sides.tabs]));
+        let area = overlay.unwrap_or_else(|| egui_area(&[sides.help, sides.assistant, sides.tabs]));
         Areas {
-            settings,
             help: sides.help,
             assistant: sides.assistant,
             tabs: sides.tabs,
@@ -164,12 +159,6 @@ impl Session {
     /// Applies what the user asked in the egui panels, once the frame is drawn.
     pub(super) fn apply_asked(&mut self, asked: Asked, event_loop: &ActiveEventLoop) {
         self.open_links(asked.links);
-        if let Some(name) = asked.capture {
-            self.write_layout(&name);
-            if let Some(settings) = self.settings.as_mut() {
-                settings.layouts_saved();
-            }
-        }
         self.after_help_frame();
         self.after_assistant_frame();
         if let Some(side) = asked.picked {
@@ -216,21 +205,10 @@ impl Session {
             Some(OverlayAsked::CloseArt) => self.close_art(),
             None => {}
         }
-        if let Some(field) = asked.settings.setting {
-            self.show_help_topic(&HelpTopic::Setting(field));
-        }
-        if let Some((page, anchor)) = asked.settings.section {
-            self.show_help_topic(&HelpTopic::Section { page, anchor });
-        }
-        if asked.settings.changelog {
-            self.show_help_topic(&HelpTopic::WhatsNew(None));
-        }
+        // After the box it may come from.
+        self.apply_settings_requests(asked.settings);
         // The egui frame gave the pointer shape it wants.
-        if self.settings_shown()
-            || self.help.is_open()
-            || self.assistant.panel.is_open()
-            || self.egui_overlay_open()
-        {
+        if self.help.is_open() || self.assistant.panel.is_open() || self.egui_overlay_open() {
             self.update_pointer();
         }
     }
@@ -265,20 +243,19 @@ impl Session {
     }
 }
 
-/// Gives the settings tab, when it asks for them, the folders the panes are in.
-pub(super) fn feed_snippet_dirs(settings: &mut Option<SettingsTab>, workspace: &Workspace<Pane>) {
-    if let Some(settings) = settings.as_mut()
-        && settings.wants_snippet_dirs()
-    {
-        let dirs = workspace
-            .panes()
-            .filter_map(|(_, pane)| pane.terminal.local_dir())
-            .collect();
-        let active = workspace
-            .active_pane()
-            .and_then(|pane| pane.terminal.local_dir());
-        settings.set_snippet_dirs(dirs, active);
-    }
+/// The folder of each local pane, sorted, and that of the active one.
+pub(in crate::app) fn pane_dirs(workspace: &Workspace<Pane>) -> (Vec<PathBuf>, Option<PathBuf>) {
+    let mut dirs: Vec<PathBuf> = workspace
+        .panes()
+        .filter_map(|(_, pane)| pane.terminal.local_dir())
+        .collect();
+    // The panes come in no particular order.
+    dirs.sort();
+    dirs.dedup();
+    let active = workspace
+        .active_pane()
+        .and_then(|pane| pane.terminal.local_dir());
+    (dirs, active)
 }
 
 /// The parts of the window the frame draws whatever views are shown.
@@ -420,7 +397,6 @@ pub(super) fn show_widgets(
     scale: f32,
 ) -> Asked {
     let Widgets {
-        settings,
         help,
         assistant,
         overlay,
@@ -430,8 +406,7 @@ pub(super) fn show_widgets(
     } = widgets;
     // The window edits the text of these boxes itself, and of the terminal while no view
     // has a text field.
-    let fields = settings.is_some()
-        || help.is_open()
+    let fields = help.is_open()
         || assistant.is_open()
         || overlay.as_ref().is_some_and(Overlay::takes_keyboard);
     layer.leave_ime_to_window(
@@ -461,14 +436,6 @@ pub(super) fn show_widgets(
         }
     };
     asked.links = layer.prepare(gpu, areas.area, chrome.views, base, |ui| {
-        if let Some(settings) = settings.as_mut()
-            && let Some(rect) = areas.settings
-        {
-            let rect = rect_in_points(rect, scale);
-            ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
-                settings.show(ui);
-            });
-        }
         if let Some(rect) = areas.tabs {
             let rect = rect_in_points(rect, scale);
             asked.picked = asked
@@ -510,10 +477,9 @@ pub(super) fn show_widgets(
     asked.ime_area = asked.ime_area.or(search_ime_area);
     if let Some(Overlay::Onboarding(window)) = overlay.as_mut() {
         window.write_shown();
-    }
-    if let Some(settings) = settings.as_mut() {
-        asked.settings = settings.write_shown();
-        asked.capture = settings.take_layout_capture();
+        if let Some(settings) = window.settings_mut() {
+            settings.send(&mut asked.settings);
+        }
     }
     asked
 }

@@ -17,7 +17,7 @@ raccourci.
 
 `Échap` quitte le mode. Un clic, un changement de panneau ou d'onglet, un
 redimensionnement ou la perte du focus de la fenêtre le quittent aussi. Rien ne se passe
-quand il n'y a rien à étiqueter, ni dans l'onglet des réglages.
+quand il n'y a rien à étiqueter, ni dans la fenêtre des réglages.
 
 ## Choisir une cible
 

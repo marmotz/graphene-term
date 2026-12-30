@@ -34,9 +34,8 @@ impl Session {
             self.tooltip_layout()
         };
         let key_hints = self.key_hints_layout();
-        // The bubble steps aside for a box over the window, the settings tab and the hints
-        // of the keys.
-        let tip = if self.overlay.is_none() && !self.settings_shown() && key_hints.is_none() {
+        // The bubble steps aside for a box over the window and the hints of the keys.
+        let tip = if self.overlay.is_none() && key_hints.is_none() {
             self.tip_layout()
         } else {
             None

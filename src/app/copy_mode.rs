@@ -90,7 +90,7 @@ impl Session {
             .mode()
             .and_then(|id| self.keybindings.mode(id))
             .is_some_and(|mode| mode.name == COPY_MODE);
-        let shown = if self.settings_shown() || self.overlay.is_some() {
+        let shown = if self.overlay.is_some() {
             None
         } else {
             self.workspace.active_pane_id()

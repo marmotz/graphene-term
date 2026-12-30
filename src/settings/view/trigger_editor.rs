@@ -138,15 +138,14 @@ impl View {
                     .clicked();
             });
         });
-        let preview = match &self.triggers.source {
-            Some(source) => editor.preview(source).clone(),
-            None => Preview::default(),
-        };
+        let preview = editor.preview().cloned();
         group(
             ui,
             Some(label(Msg::Settings(SettingsMsg::TriggerPreviewTitle))),
             |ui| {
-                preview_lines(ui, lang, &palette, editor, &preview);
+                if let Some(preview) = &preview {
+                    preview_lines(ui, lang, &palette, editor, preview);
+                }
             },
         );
         if save {

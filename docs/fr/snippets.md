@@ -133,7 +133,7 @@ default = "3"
 
 ## Modifier les snippets
 
-La section **Snippets** de l'[onglet des paramètres](configuration.md#onglet-des-paramètres)
+La section **Snippets** de la [fenêtre des paramètres](configuration.md#fenêtre-des-paramètres)
 (`Ctrl+,`) crée et modifie les fichiers de snippets, sans écrire de TOML à la main. La page
 [éditeur de snippets](snippet-editor.md) décrit l'arbre, le formulaire, les paramètres et
 les avertissements.

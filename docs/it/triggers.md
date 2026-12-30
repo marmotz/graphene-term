@@ -14,7 +14,7 @@ anche lì. Le modifiche salvate si applicano senza riavviare.
 
 ## Nelle impostazioni
 
-La sezione **Trigger** della [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni) elenca i
+La sezione **Trigger** della [finestra delle impostazioni](configuration.md#finestra-delle-impostazioni) elenca i
 trigger inclusi, ognuno con il suo interruttore e ciò che cerca: attivarne uno scrive la sua
 voce in `triggers.toml`; disattivarlo rimuove la voce, o la conserva con `enabled = false`
 quando modifica le azioni. Sotto ci sono i tuoi trigger, nell'ordine del file, ognuno con il

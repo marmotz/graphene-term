@@ -327,7 +327,7 @@ Fehler gehen auf die Standardfehlerausgabe, und der Exit-Code unterscheidet sie:
 
 Nur Ihr eigener Benutzer kann `graphene ctl` mit Ihren Fenstern verwenden. Um es auch Ihren
 Programmen zu verweigern, schalten Sie **Fernsteuerung erlauben** im Abschnitt **Fenster**
-des [Einstellungs-Tabs](configuration.md#einstellungs-tab) aus, oder schreiben Sie in
+des [Einstellungsfensters](configuration.md#einstellungsfenster) aus, oder schreiben Sie in
 `config.toml`:
 
 ```toml

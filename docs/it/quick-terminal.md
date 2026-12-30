@@ -12,7 +12,7 @@ shell continua a funzionare mentre è nascosto, e torna subito, come l'avevi las
 
 Il quick terminal è disattivato per impostazione predefinita. Attivalo con **Attiva il
 quick terminal**, in cima alla sezione **Quick terminal** della
-[scheda delle impostazioni](configuration.md#scheda-delle-impostazioni), o con la
+[finestra delle impostazioni](configuration.md#finestra-delle-impostazioni), o con la
 chiave `enabled` della sezione [`[quick_terminal]`](configuration.md#quick_terminal):
 
 ```toml
@@ -66,7 +66,7 @@ La scorciatoia richiede `enabled = true` (vedi
 applicazione. Finché è impostata, la prima finestra di Graphene che apri avvia anche il
 quick terminal in background, nascosto, così la scorciatoia funziona subito, prima di
 qualsiasi `graphene --quick-toggle`. Impostare la scorciatoia in un Graphene in
-esecuzione, dal file di configurazione o dalla scheda delle impostazioni, lo avvia allo
+esecuzione, dal file di configurazione o dalla finestra delle impostazioni, lo avvia allo
 stesso modo, e così anche attivare `enabled` mentre la scorciatoia è impostata.
 Cambiarla sostituisce la precedente senza riavvio.
 
@@ -95,7 +95,7 @@ Il quick terminal continua a funzionare con `graphene --quick-toggle`.
 ## Avviare con la sessione
 
 Con `autostart = true` nella sezione [`[quick_terminal]`](configuration.md#quick_terminal),
-o con **Avvia con la sessione** spuntato nella scheda delle impostazioni, il quick
+o con **Avvia con la sessione** spuntato nella finestra delle impostazioni, il quick
 terminal si avvia nascosto quando accedi, senza aprire alcuna finestra di Graphene.
 Graphene crea la voce subito e la rimuove quando l'impostazione viene spenta, e la
 rimette a ogni avvio se è stata cancellata o se l'eseguibile di Graphene è stato
@@ -120,7 +120,9 @@ mostrarlo e nasconderlo di colpo). Alternarlo di nuovo mentre scorre lo fa torna
 indietro da dove si trova.
 
 Quando perde il focus, a favore di un'altra applicazione, si nasconde dopo un breve
-ritardo (`hide_on_focus_loss`, attivo per impostazione predefinita).
+ritardo (`hide_on_focus_loss`, attivo per impostazione predefinita). Resta visibile
+finché la [finestra delle impostazioni](configuration.md#finestra-delle-impostazioni)
+ha il focus.
 
 Chiuderlo, con il suo ultimo riquadro, con l'uscita della shell o con la scorciatoia
 della finestra, non termina il quick terminal: si nasconde, e la volta successiva torna
@@ -181,12 +183,12 @@ riporta le schede chiuse.
 
 Il quick terminal copre una parte dello schermo contro uno dei suoi bordi, impostata
 nella sezione [`[quick_terminal]`](configuration.md#quick_terminal) della
-configurazione o nella sezione **Quick terminal** della scheda delle impostazioni:
+configurazione o nella sezione **Quick terminal** della finestra delle impostazioni:
 
 - `edge`: il bordo a cui è agganciato, `top` per impostazione predefinita;
 - `size`: la parte di schermo che copre, 40% per impostazione predefinita;
 - `screen`: lo schermo su cui appare, quello sotto il cursore del mouse per
-  impostazione predefinita. La scheda delle impostazioni offre lo schermo sotto il
+  impostazione predefinita. La finestra delle impostazioni offre lo schermo sotto il
   cursore, lo schermo principale e gli schermi collegati quando si apre.
 
 Queste impostazioni si applicano alla volta successiva in cui viene mostrato. Non ha

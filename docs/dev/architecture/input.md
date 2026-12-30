@@ -101,9 +101,8 @@ Part of the [architecture](../architecture.md).
   `Current::prompt_indented`: `timeline_selection::text` then drops the blanks fish draws
   before the lines after the first one from a selection made in the input.
 - Input method (`ime`): the terminal window allows it (`set_ime_allowed`, from
-  `[keyboard] ime`, set again on reload; `ImePurpose::Terminal`); the settings tab turns
-  it off while shown, egui allowing it in its text fields, and the window takes it back
-  when the tab is left. `WindowEvent::Ime` goes to `Session::ime_event`: a `Preedit`
+  `[keyboard] ime`, set again on reload; `ImePurpose::Terminal`); egui allows it in the
+  text fields of its views, and the window takes it back when the last view closes. `WindowEvent::Ime` goes to `Session::ime_event`: a `Preedit`
   sets the `ime::Composition` (an empty one clears it), tagged with what has the
   keyboard (`keyboard::ImeTarget`: a pane, its search bar, the palette, something else);
   a `Commit` clears it and `Session::commit_text` delivers the text: to the open

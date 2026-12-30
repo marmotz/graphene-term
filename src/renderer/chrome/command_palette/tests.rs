@@ -579,7 +579,6 @@ fn context() -> Context {
         any_pane_font_changed: false,
         quick: false,
         assistant: false,
-        settings: false,
         reopen: false,
         move_to_new_window: false,
         move_to_window: false,
@@ -713,30 +712,10 @@ fn restarting_is_offered_in_every_window() {
 }
 
 #[test]
-fn from_the_settings_one_terminal_tab_is_enough_to_switch_and_none_moves() {
-    let settings = Context {
-        settings: true,
-        ..context()
-    };
-    let mut ws = single_pane();
-    let offered = actions(&ws, &settings);
-    assert!(offered.contains(&Action::NextTab));
-    assert!(offered.contains(&Action::PreviousTab));
-    // From a terminal, a lone tab has no other one to show.
+fn a_lone_tab_has_no_other_one_to_show() {
+    let ws = single_pane();
     assert!(!actions(&ws, &context()).contains(&Action::NextTab));
     assert!(!actions(&ws, &context()).contains(&Action::PreviousTab));
-
-    let id = ws.allocate_id();
-    ws.new_tab(id, Fake(None));
-    let id = ws.allocate_id();
-    ws.new_tab(id, Fake(None));
-    assert!(ws.select(1));
-    let from_terminal = actions(&ws, &context());
-    let from_settings = actions(&ws, &settings);
-    for action in [Action::MoveTabLeft, Action::MoveTabRight] {
-        assert!(from_terminal.contains(&action), "{action:?}");
-        assert!(!from_settings.contains(&action), "{action:?}");
-    }
 }
 
 #[test]
@@ -1542,11 +1521,10 @@ fn the_assistant_actions_need_the_assistant_and_something_to_ask_about() {
 #[test]
 fn moving_a_tab_is_offered_only_where_it_can_go() {
     let ws = single_pane();
-    let listed = |new_window, window, settings| {
+    let listed = |new_window, window| {
         let context = Context {
             move_to_new_window: new_window,
             move_to_window: window,
-            settings,
             ..context()
         };
         let shown = actions(&ws, &context);
@@ -1555,11 +1533,10 @@ fn moving_a_tab_is_offered_only_where_it_can_go() {
             shown.contains(&Action::MoveTabToWindow),
         )
     };
-    assert_eq!(listed(false, false, false), (false, false));
-    assert_eq!(listed(true, false, false), (true, false));
-    assert_eq!(listed(false, true, false), (false, true));
-    // The settings tab does not move.
-    assert_eq!(listed(true, true, true), (false, false));
+    assert_eq!(listed(false, false), (false, false));
+    assert_eq!(listed(true, false), (true, false));
+    assert_eq!(listed(false, true), (false, true));
+    assert_eq!(listed(true, true), (true, true));
 }
 
 #[test]
@@ -1739,10 +1716,4 @@ fn the_palette_offers_the_copy_mode_in_a_terminal_and_never_its_movements() {
     let offered = actions(&single_pane(), &context());
     assert!(offered.contains(&Action::CopyMode));
     assert!(!offered.iter().any(|a| a.is_copy_mode_key()));
-
-    let settings = Context {
-        settings: true,
-        ..context()
-    };
-    assert!(!actions(&single_pane(), &settings).contains(&Action::CopyMode));
 }

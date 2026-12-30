@@ -102,11 +102,11 @@ compuestos.
   confirmado. La ventana de candidatos se abre ahí.
 - **En el cuadro que pide un nombre** (pestaña, marcador, disposición), el texto en
   composición se muestra en el campo, subrayado, y entra en él una vez confirmado.
-- **En la pestaña de ajustes**, los campos de texto también usan el método de entrada.
+- **En la ventana de ajustes**, los campos de texto también usan el método de entrada.
 
 Mover el foco (otro panel, la paleta, la barra de búsqueda, otra ventana) descarta el
 texto en composición. Para escribir sin el método de entrada, desactive
-**Método de entrada (IME)** en la sección **Teclado** de la pestaña de ajustes, o
+**Método de entrada (IME)** en la sección **Teclado** de la ventana de ajustes, o
 defina `ime = false` en [`[keyboard]`](configuration.md#keyboard).
 
 ## Límites

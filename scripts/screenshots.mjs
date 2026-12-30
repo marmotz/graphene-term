@@ -377,6 +377,14 @@ function createSandbox(language, theme, appearance) {
   }
   writeFileSync(join(config, "keybindings.toml"), '[keybindings]\n"Ctrl+Alt+F" = "assistant_fix"\n');
 
+  // The settings window, as large as the terminal one.
+  const state = join(folders.XDG_STATE_HOME, "graphene");
+  mkdirSync(state, { recursive: true });
+  writeFileSync(
+    join(state, "settings-window.json"),
+    JSON.stringify({ ...WINDOW, maximized: false, placement: null }),
+  );
+
   // What the instance reads instead of the accounts of the machine.
   const uid = process.getuid();
   const gid = process.getgid();
@@ -485,23 +493,25 @@ async function destroySandbox(sandbox) {
 async function play(binary, sandbox, child, target, model) {
   const asked = model.requests();
   const ctl = (...args) => run(binary, ["ctl", ...args], sandbox.env);
-  const windowId = await waitFor("the window", async () => {
-    if (child.exitCode !== null) {
-      throw new Error(`graphene ended with the exit code ${child.exitCode}`);
-    }
-    // By process id: a search by class would also find the windows of the user. The
-    // window belongs to a child of `bwrap`, hence every process of the sandbox.
+  // By process id: a search by class would also find the windows of the user. The
+  // windows belong to children of `bwrap`, hence every process of the sandbox.
+  const visibleWindows = async () => {
+    const windows = [];
     for (const pid of processesOf(sandbox)) {
       try {
         const found = await run("xdotool", ["search", "--onlyvisible", "--pid", String(pid)]);
-        if (found.trim() !== "") {
-          return found.trim().split("\n")[0];
-        }
+        windows.push(...found.split("\n").filter((id) => id.trim() !== ""));
       } catch {
         // No window for this one.
       }
     }
-    return undefined;
+    return windows;
+  };
+  const windowId = await waitFor("the window", async () => {
+    if (child.exitCode !== null) {
+      throw new Error(`graphene ended with the exit code ${child.exitCode}`);
+    }
+    return (await visibleWindows())[0];
   });
   child.windowId = windowId;
   const [main, side] = await waitFor("the panes of the layout", async () => {
@@ -522,26 +532,26 @@ async function play(binary, sandbox, child, target, model) {
       return block.command === command ? true : undefined;
     });
   };
-  const activate = async () => {
-    await run("xdotool", ["windowactivate", "--sync", windowId]);
-    await run("xdotool", ["windowraise", windowId]);
+  const activate = async (id = windowId) => {
+    await run("xdotool", ["windowactivate", "--sync", id]);
+    await run("xdotool", ["windowraise", id]);
     await sleep(SETTLE_MS);
     const active = (await run("xdotool", ["getactivewindow"])).trim();
-    if (active !== windowId) {
+    if (active !== id) {
       throw new Error("the Graphene window lost the focus: do not use the desktop meanwhile");
     }
   };
 
   // A shortcut of the window, not of the program: only the keyboard reaches it.
-  const press = async (keys) => {
-    await activate();
+  const press = async (keys, id) => {
+    await activate(id);
     await run("xdotool", ["key", "--clearmodifiers", keys]);
   };
-  const capture = async (scene) => {
+  const capture = async (scene, id = windowId) => {
     // Raised right before: `import` would capture what covers the window.
-    await activate();
+    await activate(id);
     const file = target(scene);
-    await run("import", ["-window", windowId, "-strip", `png:${file}`]);
+    await run("import", ["-window", id, "-strip", `png:${file}`]);
     if (!existsSync(file) || statSync(file).size === 0) {
       throw new Error("import wrote no image");
     }
@@ -565,11 +575,17 @@ async function play(binary, sandbox, child, target, model) {
   await capture("palette");
   await press("Escape");
 
-  // Last: it leaves the panes. A new window opens it on the theme section, so no
+  // The settings have a window of their own, which opens on the theme section, so no
   // translated text has to be found.
   await press("ctrl+comma");
-  await capture("settings");
-  await press("ctrl+alt+w");
+  const settingsId = await waitFor("the settings window", async () =>
+    (await visibleWindows()).find((id) => id !== windowId),
+  );
+  await capture("settings", settingsId);
+  await press("ctrl+alt+w", settingsId);
+  await waitFor("the settings window to close", async () =>
+    (await visibleWindows()).includes(settingsId) ? undefined : true,
+  );
 
   const tabs = async () => JSON.parse(await ctl("list", "--json")).windows[0]?.tabs ?? [];
   /** Opens tabs with `ctl`, closes every other one, and gives the panes of the first. */

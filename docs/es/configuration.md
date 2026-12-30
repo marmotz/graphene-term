@@ -5,7 +5,7 @@
 # Configuración
 
 Graphene funciona sin ninguna configuración. Para cambiarla, use la
-[pestaña de ajustes](#pestaña-de-ajustes) (`Ctrl+,`) o edite el archivo de
+[ventana de ajustes](#ventana-de-ajustes) (`Ctrl+,`) o edite el archivo de
 configuración a mano: ambos escriben el mismo archivo, y cada cambio se aplica al
 instante a la ventana abierta.
 
@@ -14,7 +14,7 @@ Los atajos de la aplicación que cita esta página son los de Linux. En macOS us
 - [Ubicación de los archivos](#ubicación-de-los-archivos)
 - [El archivo de configuración](#el-archivo-de-configuración)
 - [Recarga en vivo y errores](#recarga-en-vivo-y-errores)
-- [Pestaña de ajustes](#pestaña-de-ajustes)
+- [Ventana de ajustes](#ventana-de-ajustes)
 - [Eliminar los ajustes desconocidos](#eliminar-los-ajustes-desconocidos)
 - [Referencia de los ajustes](#referencia-de-los-ajustes)
 - [Comprobación de actualizaciones](#comprobación-de-actualizaciones)
@@ -88,50 +88,45 @@ ajustes desconocidos):
 
 Cuando los únicos problemas son ajustes desconocidos, el aviso toma en su lugar los
 colores neutros de la paleta de comandos: indica que el ajuste se ignora y ofrece
-**Ver**, que abre la [pestaña de ajustes](#pestaña-de-ajustes), donde puede
+**Ver**, que abre la [ventana de ajustes](#ventana-de-ajustes), donde puede
 [eliminarlo](#eliminar-los-ajustes-desconocidos), y **×**, que oculta el aviso. Un clic
 en otra parte del aviso no hace nada. Vuelve en cada arranque mientras el ajuste siga en
 su archivo. Un ajuste desconocido en un archivo de disposición conserva el aviso de error.
 
-El aviso y la pestaña de ajustes escriben estos errores en el idioma de la interfaz
+El aviso y la ventana de ajustes escriben estos errores en el idioma de la interfaz
 (`language`). El detalle de un error de sintaxis TOML y el texto de un error del sistema
 (un archivo que no se puede leer o escribir) se quedan en inglés, tras un prefijo
 traducido.
 
-## Pestaña de ajustes
+## Ventana de ajustes
 
-Los ajustes son la primera pestaña de la ventana, el icono de controles deslizantes al
-principio de la barra de pestañas. Muéstrela con un clic en el icono, `Ctrl+,`,
-**Ajustes** en la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos), o el menú
-del clic derecho; salga con un clic en otra pestaña, con `Escape` o con un
-[atajo de pestañas](tabs-and-panes.md#pestañas). Cada cambio se escribe al instante en
-`config.toml`, o en `keybindings.toml` para los atajos de teclado, conservando los
-comentarios de los archivos, y luego se aplica como una edición a mano.
+Los ajustes tienen su propia ventana, que puede colocar junto al terminal o en otra
+pantalla. Ábrala con `Ctrl+,`, el icono de controles deslizantes al principio de la barra
+de pestañas, **Ajustes** en la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos)
+o en el menú del clic derecho. Cada cambio se escribe al instante en `config.toml`, o en
+`keybindings.toml` para los atajos de teclado, conservando los comentarios de los
+archivos, y luego se aplica como una edición a mano: todas las ventanas de terminal lo
+muestran mientras los ajustes siguen abiertos.
 
-Desde la pestaña de ajustes, los atajos de pestañas funcionan como desde un terminal:
+Hay una sola ventana de ajustes para todas las ventanas de terminal: volver a abrir los
+ajustes la trae al frente. Se vuelve a abrir con su último tamaño y posición (en Wayland,
+solo el tamaño). Se cierra con `Escape`, con el atajo que cierra una pestaña o con su
+botón de cierre, y con su última ventana de terminal visible: una ventana minimizada
+cuenta, un [quick terminal](quick-terminal.md) oculto no. Al cerrarla se olvidan la
+sección, la búsqueda y lo desplegado: vuelve a abrirse en la sección **Tema**.
 
-| Atajo de | Desde la pestaña de ajustes |
-|---|---|
-| Ir a la pestaña 1 a 9 | Muestra esa pestaña de terminal; nada si no existe |
-| Pestaña siguiente / anterior | Muestra la primera / última pestaña de terminal |
-| Pestaña nueva | Abre una pestaña y la muestra |
-| Cerrar la pestaña | Sale de los ajustes, sin cerrar ningún terminal |
-| Mover la pestaña a la izquierda, a la derecha | No hace nada |
-| Paleta de comandos | Abre la paleta sobre los ajustes (véase más abajo) |
+Lo que necesita un terminal va al último que haya usado: la disposición guardada desde los
+ajustes (allí se pide confirmación antes de reemplazar una), el panel de ayuda que abre
+**Más información**, la vista previa en directo de un disparador y las carpetas de
+proyecto de los snippets. Los colores que se están eligiendo y el tema elegido se muestran
+en todas las ventanas de terminal.
 
-Mientras un campo de texto tiene el teclado, las teclas que escriben o editan su texto se
-quedan en él, aunque sean un atajo de pestañas: las teclas sin `Ctrl`, `Alt` ni `Super`
-salvo las teclas de función, `Ctrl` o `Super` con `A`, `C`, `X`, `V`, `Z` o `Y`, y
-`Ctrl`, `Alt` o `Super` con las flechas, `Home`, `End`, `Retroceso` o `Supr`. Mientras se
-captura un atajo, todas las teclas van a la captura. Los demás atajos (paneles, copia,
-desplazamiento) no hacen nada en la pestaña de ajustes.
-
-En la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos) abierta desde los
-ajustes, una entrada dirigida al terminal (una acción como **Pegar** o **Dividir a la
-derecha**, un panel, un snippet, una disposición, un perfil o un modo) sale de los ajustes
-y luego se ejecuta. Las acciones de pestañas hacen lo mismo que sus atajos; pestaña
-siguiente y anterior se ofrecen aunque solo haya una pestaña de terminal, y mover la
-pestaña no se ofrece.
+Los demás atajos del terminal no hacen nada en esta ventana. Mientras un campo de texto
+tiene el teclado, las teclas que escriben o editan su texto se quedan en él, aunque sean
+el atajo que cierra una pestaña: las teclas sin `Ctrl`, `Alt` ni `Super` salvo las teclas
+de función, `Ctrl` o `Super` con `A`, `C`, `X`, `V`, `Z` o `Y`, y `Ctrl`, `Alt` o `Super`
+con las flechas, `Home`, `End`, `Retroceso` o `Supr`. Mientras se captura un atajo, todas
+las teclas van a la captura.
 
 La barra lateral presenta las secciones por grupos:
 
@@ -150,8 +145,8 @@ acentos. La barra lateral solo presenta entonces las secciones que la contienen,
 la primera si la sección mostrada no está entre ellas. Lo encontrado se resalta en la
 página, que se desplaza hasta la primera coincidencia; se resalta la etiqueta entera cuando
 solo la clave del ajuste contiene el texto. Los demás ajustes siguen en su sitio. El campo
-tiene el teclado al abrir la pestaña, y `Ctrl+Shift+F` se lo devuelve. La cruz del campo o
-`Escape` borra la búsqueda; con el campo vacío, `Escape` sale de la pestaña.
+tiene el teclado al abrir la ventana, y `Ctrl+Shift+F` se lo devuelve. La cruz del campo o
+`Escape` borra la búsqueda; con el campo vacío, `Escape` cierra la ventana.
 
 La búsqueda abarca también la sección **Teclado**: los nombres de las acciones, de sus
 grupos y de los [modos](keybindings.md#modos), las teclas de los modos y lo que ejecutan,
@@ -167,17 +162,13 @@ encuentran las etiquetas de sus campos (**Comando**, **Variables de entorno**...
 encontrado se muestra en su ubicación, con sus carpetas abiertas; borrar la búsqueda devuelve
 la ubicación y las carpetas plegadas antes.
 
-Al volver a la pestaña, encuentra la sección, la búsqueda, la posición de desplazamiento, el filtro
-de los atajos y los grupos y modos desplegados tal como los dejó, y las carpetas de snippets
-plegadas siguen plegadas. Cada ventana conserva su propia posición hasta que se cierra.
-
 - Los ajustes se muestran en recuadros. **Ventana**, **Cursor**, **Notificaciones** y
   **Quick terminal** tienen varios, con títulos, igual que **Selección**.
 - El efecto del cursor está también en **Cursor**, y el efecto de ventana y su zona
   también en **Ventana**: son los mismos ajustes que en **Efectos**.
 - Bajo cada ajuste, una línea corta dice qué hace y da su valor predeterminado. **Más
-  información** abre el [panel de ayuda](getting-started.md#el-panel-de-ayuda) junto a la
-  pestaña, en el ajuste de la [referencia](#referencia-de-los-ajustes) más abajo.
+  información** abre el [panel de ayuda](getting-started.md#el-panel-de-ayuda) del último terminal
+  usado, en el ajuste de la [referencia](#referencia-de-los-ajustes) más abajo.
 - **Teclado**: los ajustes del teclado y, bajo **Atajos de teclado**, todas las
   acciones con sus atajos. Haga clic en **+**
   tras los atajos de una acción y pulse el nuevo para añadirlo (`Escape` cancela), o
@@ -201,7 +192,7 @@ plegadas siguen plegadas. Cada ventana conserva su propia posición hasta que se
 - Los problemas del archivo se muestran bajo el ajuste afectado; los ajustes
   desconocidos se listan arriba, cada uno con su archivo, su línea y un botón
   **Eliminar** (consulte [Eliminar los ajustes desconocidos](#eliminar-los-ajustes-desconocidos)).
-- Mientras un archivo tiene un error de sintaxis, la pestaña lo muestra y bloquea lo que
+- Mientras un archivo tiene un error de sintaxis, la ventana lo muestra y bloquea lo que
   depende de ese archivo (la lista de atajos de teclado para `keybindings.toml`, los demás
   ajustes, incluidos los de la sección **Teclado**, para `config.toml`) hasta que corrija el archivo a mano.
 
@@ -210,7 +201,7 @@ plegadas siguen plegadas. Cada ventana conserva su propia posición hasta que se
 Los ajustes que Graphene no conoce (una errata, o un ajuste de una versión antigua) se
 ignoran y se conservan en el archivo hasta que los elimine.
 
-La [pestaña de ajustes](#pestaña-de-ajustes) lista los de `config.toml`,
+La [ventana de ajustes](#ventana-de-ajustes) lista los de `config.toml`,
 `keybindings.toml`, `triggers.toml`, el tema en uso y sus perfiles. **Eliminar** quita
 uno de su archivo al instante, conservando los comentarios y el formato del resto.
 
@@ -445,7 +436,7 @@ seguidas se muestran todas, y luego se espacian.
 | `per_second`  | `1.0`   | Número, cero o mayor. Notificaciones por segundo una vez agotada la ráfaga: `0.2` es una cada 5 segundos. `0` desactiva el límite. |
 
 Ambos están también en la sección **Notificaciones** de la
-[pestaña de ajustes](#pestaña-de-ajustes). Un valor no válido se rechaza y se conserva
+[ventana de ajustes](#ventana-de-ajustes). Un valor no válido se rechaza y se conserva
 el anterior. Por ejemplo, para permitir 3 notificaciones seguidas, y luego una cada 5
 segundos:
 

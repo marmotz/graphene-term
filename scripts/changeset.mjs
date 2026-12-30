@@ -165,9 +165,15 @@ function headingAnchors(markdown) {
   return anchors;
 }
 
+/**
+ * Guides of released versions whose heading was renamed since, as the journal keeps them.
+ * `src/help/guide.rs` has the same list.
+ */
+const RENAMED_GUIDES = { "configuration.md#settings-tab": "configuration.md#settings-window" };
+
 /** Rejects a guide page that does not exist in the English guide, or an unknown anchor. */
 function checkGuide(root, guide) {
-  const [page, anchor] = guide.split("#");
+  const [page, anchor] = (RENAMED_GUIDES[guide] ?? guide).split("#");
   if (!/^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*\.md$/.test(page) || guide.split("#").length > 2) {
     throw new Error(`guide "${guide}" must be a page like page.md or page.md#anchor`);
   }

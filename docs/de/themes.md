@@ -27,7 +27,7 @@ Jede dieser Möglichkeiten wechselt das Design sofort:
   Pfeiltasten zu erreichen) zeigt eine Vorschau im Terminal, und das Schließen des
   Menüs ohne Auswahl stellt die Farben wieder her. Passen nicht alle Designs in die
   Fensterhöhe, öffnet die letzte Zeile, **Mehr...**, die nächsten;
-- der Abschnitt **Design** des Einstellungs-Tabs (`Ctrl+,`);
+- der Abschnitt **Design** des Einstellungsfensters (`Ctrl+,`);
 - `name` im Abschnitt `[theme]` der [Konfigurationsdatei](configuration.md):
 
   ```toml
@@ -35,7 +35,7 @@ Jede dieser Möglichkeiten wechselt das Design sofort:
   name = "gruvbox-dark"
   ```
 
-Das Menü und der Einstellungs-Tab schreiben dieselbe Einstellung in die
+Das Menü und das Einstellungsfenster schreiben dieselbe Einstellung in die
 Konfigurationsdatei.
 
 Ein [Profil](profiles-and-layouts.md#farben-eines-bereichs) kann einzelnen Bereichen
@@ -85,7 +85,7 @@ verfügbar ist, wird das Design `dark` verwendet.
 Wenn Ihr System zusätzlich mehr Kontrast verlangt, verwendet Graphene
 `graphene-contrast-light` oder `graphene-contrast-dark` anstelle Ihrer beiden Designs und
 kehrt zu ihnen zurück, sobald das System dies nicht mehr verlangt. Ein Design, das Sie im
-Menü **Designs** oder im Einstellungs-Tab für den aktuellen Modus wählen, hat bis zur
+Menü **Designs** oder im Einstellungsfenster für den aktuellen Modus wählen, hat bis zur
 nächsten Änderung des Erscheinungsbilds des Systems (hell oder dunkel, oder Kontrast)
 Vorrang vor dem kontrastreichen Design. Diese Wahl wird nicht gespeichert: Nach einem
 Neustart ist das kontrastreiche Design wieder da.
@@ -94,7 +94,7 @@ Neustart ist das kontrastreiche Design wieder da.
 
 Ein Programm kann Text in Farben ausgeben, die auf dem Hintergrund Ihres Designs schwer
 lesbar sind. `minimum_contrast` im Abschnitt `[theme]` oder **Mindestkontrast** im
-Abschnitt **Design** des Einstellungs-Tabs korrigiert solchen Text auf dem Bildschirm:
+Abschnitt **Design** des Einstellungsfensters korrigiert solchen Text auf dem Bildschirm:
 
 ```toml
 [theme]
@@ -129,7 +129,7 @@ Ein Design ist eine `.toml`-Datei im Ordner `themes` neben Ihrer Konfigurationsd
 | macOS  | `~/Library/Application Support/graphene/themes/`      |
 
 Der Dateiname ohne `.toml` ist der Name des Designs: `themes/my-theme.toml` wird mit
-`name = "my-theme"` verwendet und erscheint im Design-Menü und im Einstellungs-Tab.
+`name = "my-theme"` verwendet und erscheint im Design-Menü und im Einstellungsfenster.
 
 - Eine Design-Datei mit dem Namen eines integrierten Designs ersetzt es.
 - Eine Design-Datei braucht nur die Farben, die sie ändert: Jede fehlende Farbe kommt
@@ -143,7 +143,7 @@ verwenden Sie den [Design-Editor](#design-editor).
 
 ## Design-Editor
 
-Der **Design-Editor** sitzt am Ende des Abschnitts **Design** des Einstellungs-Tabs
+Der **Design-Editor** sitzt am Ende des Abschnitts **Design** des Einstellungsfensters
 (`Ctrl+,`). **Zu bearbeitendes Design** wählt das zu ändernde Design; er öffnet sich
 auf dem verwendeten Design, aber jedes Design kann bearbeitet werden, ohne zu ihm zu
 wechseln.

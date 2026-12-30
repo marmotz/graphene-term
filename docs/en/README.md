@@ -24,7 +24,7 @@ is called `graphene`.
 | [Hints](hints.md)                                     | Label URLs, identifiers and numbers on screen to copy, open or insert them |
 | [Triggers](triggers.md)                               | Patterns looked for in the output of commands: highlight, notify, bookmark |
 | [Snippets](snippets.md)                               | Commands saved in files, inserted from the command palette         |
-| [Snippet editor](snippet-editor.md)                   | Create and edit snippets in the settings tab                       |
+| [Snippet editor](snippet-editor.md)                   | Create and edit snippets in the settings window                    |
 | [Quick terminal](quick-terminal.md)                   | A resident terminal attached to a screen edge, shown by a command  |
 | [Assistant](assistant.md)                             | Questions to a model beside the terminal, off by default             |
 | [tmux sessions](tmux.md)                              | The windows of `tmux -CC` as tabs and panes: open, use, leave        |
@@ -34,7 +34,7 @@ is called `graphene`.
 
 | Page                                | What it covers                                                         |
 |-------------------------------------|------------------------------------------------------------------------|
-| [Configuration](configuration.md)   | The configuration file, the settings tab, every setting             |
+| [Configuration](configuration.md)   | The configuration file, the settings window, every setting          |
 | [Themes](themes.md)                 | Built-in themes, your own theme files, theme editor, following the system light/dark |
 | [Visual effects](effects.md)        | Animated cursor, CRT screen, reduced motion                                     |
 | [Keyboard shortcuts](keybindings.md) | Every default shortcut and how to change them                          |

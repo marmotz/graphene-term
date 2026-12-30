@@ -3,7 +3,7 @@
 # Configuration
 
 Graphene works without any configuration. To change it, use the
-[settings tab](#settings-tab) (`Ctrl+,`) or edit the configuration file by hand:
+[settings window](#settings-window) (`Ctrl+,`) or edit the configuration file by hand:
 both write the same file, and every change applies to the open window at once.
 
 The application shortcuts on this page are those of Linux. On macOS they use `Cmd`: see [macOS shortcuts](keybindings.md#macos-shortcuts).
@@ -11,7 +11,7 @@ The application shortcuts on this page are those of Linux. On macOS they use `Cm
 - [File locations](#file-locations)
 - [The configuration file](#the-configuration-file)
 - [Live reload and errors](#live-reload-and-errors)
-- [Settings tab](#settings-tab)
+- [Settings window](#settings-window)
 - [Removing unknown settings](#removing-unknown-settings)
 - [Settings reference](#settings-reference)
 - [Update check](#update-check)
@@ -83,48 +83,42 @@ settings):
 
 When the only problems are unknown settings, the banner takes the neutral colors of the
 command palette instead: it says that the setting is ignored, and has **View**, which
-opens the [settings tab](#settings-tab) where you can
+opens the [settings window](#settings-window) where you can
 [delete it](#removing-unknown-settings), and **×**, which hides the banner. A click
 elsewhere on it does nothing. It comes back at each launch while the setting stays in its
 file. An unknown setting in a layout file keeps the error banner.
 
-The banner and the Settings tab write these errors in the interface language
+The banner and the settings window write these errors in the interface language
 (`language`). The detail of a TOML syntax error and the text of a system error (a file
 that cannot be read or written) stay in English, after a translated prefix.
 
-## Settings tab
+## Settings window
 
-The settings are the first tab of the window, the sliders icon at the start of the tab
-bar. Show it with a click on the icon, `Ctrl+,`, **Settings** in the
-[command palette](tabs-and-panes.md#command-palette), or the right-click menu; leave it
-with a click on another tab, with `Escape` or with a
-[tab shortcut](tabs-and-panes.md#tabs). Each change is written at once to `config.toml`, or
-to `keybindings.toml` for keyboard shortcuts, keeping the files' comments, then applied
-like a hand edit.
+The settings have a window of their own, which you can move next to the terminal or to
+another screen. Open it with `Ctrl+,`, the sliders icon at the start of the tab bar,
+**Settings** in the [command palette](tabs-and-panes.md#command-palette) or in the
+right-click menu. Each change is written at once to `config.toml`, or to
+`keybindings.toml` for keyboard shortcuts, keeping the files' comments, then applied like
+a hand edit: every terminal window shows it while the settings stay open.
 
-From the settings tab, the tab shortcuts work as from a terminal:
+There is one settings window for all the terminal windows: opening the settings again
+brings it to the front. It comes back at its last size and position (under Wayland, only
+the size). It closes with `Escape`, the shortcut closing a tab or its close button, and
+with your last visible terminal window: a minimized window counts, a hidden
+[quick terminal](quick-terminal.md) does not. Closing it forgets the section, the search
+and what was unfolded: it opens on the **Theme** section again.
 
-| Shortcut of          | From the settings tab                                  |
-|----------------------|--------------------------------------------------------|
-| Go to tab 1 to 9     | Shows that terminal tab; nothing when there is none    |
-| Next / previous tab  | Shows the first / last terminal tab                    |
-| New tab              | Opens a tab and shows it                               |
-| Close tab            | Leaves the settings, closing no terminal               |
-| Move tab left, right | Does nothing                                           |
-| Command palette      | Opens the palette over the settings (see below)        |
+What needs a terminal goes to the one you used last: the layout saved from the settings
+(it asks there before replacing one), the help panel opened by **Learn more**, the live
+preview of a trigger and the project folders of the snippets. The colors being picked and
+the chosen theme show in every terminal window.
 
-While a text field has the keyboard, the keys that type or edit its text stay with it,
-even when they are a tab shortcut: keys without `Ctrl`, `Alt` or `Super` other than the
-function keys, `Ctrl` or `Super` with `A`, `C`, `X`, `V`, `Z` or `Y`, and `Ctrl`, `Alt`
-or `Super` with the arrows, `Home`, `End`, `Backspace` or `Delete`. While a shortcut is
-being captured, every key goes to the capture. The other shortcuts (panes, copy,
-scrolling) do nothing in the settings tab.
-
-In the [command palette](tabs-and-panes.md#command-palette) opened from the settings, an
-entry that targets the terminal (an action such as **Paste** or **Split right**, a pane,
-a snippet, a layout, a profile or a mode) leaves the settings, then runs. The tab actions
-behave as their shortcuts do; next and previous tab are offered even with a single
-terminal tab, and moving a tab is not offered.
+The other shortcuts of the terminal do nothing in this window. While a text field has the
+keyboard, the keys that type or edit its text stay with it, even when they are the
+shortcut closing a tab: keys without `Ctrl`, `Alt` or `Super` other than the function
+keys, `Ctrl` or `Super` with `A`, `C`, `X`, `V`, `Z` or `Y`, and `Ctrl`, `Alt` or `Super`
+with the arrows, `Home`, `End`, `Backspace` or `Delete`. While a shortcut is being
+captured, every key goes to the capture.
 
 The sidebar lists the sections in groups:
 
@@ -142,8 +136,8 @@ the title of a box, of the label or short line of a setting, or of its key in th
 and the first one opens when the section shown is not among them. What is found is
 highlighted in the page, which scrolls to the first match; the whole label is highlighted
 when only the key of the setting holds the text. The other settings stay in place. The field
-has the keyboard when the tab opens, and `Ctrl+Shift+F` gives it back. The cross in the
-field or `Escape` clears the search; once it is empty, `Escape` leaves the tab.
+has the keyboard when the window opens, and `Ctrl+Shift+F` gives it back. The cross in the
+field or `Escape` clears the search; once it is empty, `Escape` closes the window.
 
 The search also covers the **Keyboard** section: the names of the actions, of their groups
 and of the [modes](keybindings.md#modes), the keys of the modes and what they run, but not
@@ -158,17 +152,13 @@ profile rules. Once you have a profile or a layout, the labels of its fields (**
 **Environment variables**...) are found too. A snippet found shows in its location, its folders open;
 clearing the search gives back the location and the folders closed before.
 
-Coming back to the tab, you find the section, the search, the scroll position, the shortcuts
-filter and the unfolded groups and modes as you left them, and the closed snippet folders stay closed.
-Each window keeps its own position until it is closed.
-
 - The settings are shown in boxes. **Window**, **Cursor**, **Notifications** and **Quick
   terminal** have several, with titles, and so does **Selection**.
 - The cursor effect is also in **Cursor**, the window effect and its area also in
   **Window**: they are the same settings as in **Effects**.
 - Under each setting, a short line says what it does and gives its default. **Learn
-  more** opens the [help panel](getting-started.md#the-help-panel) beside the tab, on
-  the setting in the [reference](#settings-reference) below.
+  more** opens the [help panel](getting-started.md#the-help-panel) of the terminal
+  used last, on the setting in the [reference](#settings-reference) below.
 - **Keyboard**: the keyboard settings, then, under **Keyboard shortcuts**, every action
   with its shortcuts. Click **+** after an
   action's shortcuts and press the new one to add it (`Escape` cancels), or remove one.
@@ -189,7 +179,7 @@ Each window keeps its own position until it is closed.
 - Problems in the file are shown under the setting concerned; unknown settings are
   listed at the top, each with its file, its line and a **Delete** button (see
   [Removing unknown settings](#removing-unknown-settings)).
-- While a file has a syntax error, the tab shows it and locks what depends on that
+- While a file has a syntax error, the window shows it and locks what depends on that
   file (the list of keyboard shortcuts for `keybindings.toml`, the other settings, those of
   the **Keyboard** section included, for `config.toml`) until you fix the file by hand.
 
@@ -198,7 +188,7 @@ Each window keeps its own position until it is closed.
 Settings that Graphene does not know (a typo, or a setting from an older version) are
 ignored and kept in the file until you remove them.
 
-The [settings tab](#settings-tab) lists those of `config.toml`, `keybindings.toml`,
+The [settings window](#settings-window) lists those of `config.toml`, `keybindings.toml`,
 `triggers.toml`, the theme in use and your profiles. **Delete** removes one of them from
 its file at once, keeping the comments and the layout of the rest.
 
@@ -429,7 +419,7 @@ show, then they are spaced out.
 | `burst_count` | `5`     | Whole number, at least 1. Notifications a pane can send at once before being limited.      |
 | `per_second`  | `1.0`   | Number, zero or greater. Notifications per second once the burst is used up: `0.2` is one every 5 seconds. `0` turns the limit off. |
 
-Both are also in the **Notifications** section of the [settings tab](#settings-tab). An
+Both are also in the **Notifications** section of the [settings window](#settings-window). An
 invalid value is rejected and the previous one kept. For example, to allow 3
 notifications in a row, then one every 5 seconds:
 

@@ -324,7 +324,7 @@ Gli errori vanno sullo standard error, e il codice di uscita li distingue:
 
 Solo il tuo utente può usare `graphene ctl` sulle tue finestre. Per negarlo anche ai tuoi
 programmi, disattiva **Consenti il controllo remoto** nella sezione **Finestra** della
-[scheda delle impostazioni](configuration.md#scheda-delle-impostazioni), oppure scrivi in
+[finestra delle impostazioni](configuration.md#finestra-delle-impostazioni), oppure scrivi in
 `config.toml`:
 
 ```toml

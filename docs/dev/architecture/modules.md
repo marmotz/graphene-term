@@ -21,7 +21,7 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 
 The other modules each stand for a whole part of the application: `app` (windows and
 events), `workspace` (tabs and splits), `mux` (multiplexing server and its client),
-`settings` (settings tab), `help` (help panel and embedded user guide), `quick_terminal`,
+`settings` (settings window), `help` (help panel and embedded user guide), `quick_terminal`,
 `update`, `easter_eggs`, `i18n`, `perf` and `build_version`.
 
 A new module joins one of these families, not the root of `src/`. Inside a family, a
@@ -38,6 +38,7 @@ src/
                    without a window, alone), ctl <action> (first argument),
                    -e <program>, internal --mux [--resume <fd>], --attach <window> (also with
                    --quick), --show (with --quick) and --control-token <id> [--control-start <json>],
+                   internal --settings [<json>] (first argument),
                    logger setup, calls lib::run
   lib.rs           library root (modules, VERSION, run); `bench` re-exports for benches/
   fuzzing.rs       only in `cargo fuzz` and test builds: one entry point per fuzz target of
@@ -106,7 +107,7 @@ src/
     layouts.rs       opening a layout in new tabs, saving the window as one
     onboarding/      first steps window (`Overlay::Onboarding`): its steps, opening and requests
                      (mod.rs); drawing in the egui layer (view.rs, pure). The theme, font and
-                     assistant steps show the settings of a SettingsTab of its own, given by
+                     assistant steps show the settings of a SettingsWindow of its own, given by
                      `App` after the opening
     moves.rs         a tab moved to another window: whether it can, what the source lets go of
                      and how the target takes it
@@ -126,8 +127,10 @@ src/
     refresh.rs       configuration, font size, animations, cursor blink and title kept up to date
     restart.rs       restart on a newer version installed or on demand (palette action): what the
                      next process reopens, its arguments, same-server check of `follow_server`
-    settings_tab.rs  settings tab: shown and left,
-                     quit shortcuts while it has the keyboard
+    settings_link.rs terminal side of the settings process: listens for it, tells it whether the
+                     window stands and where its panes are, applies what it
+                     sends (colors, picked theme, trigger preview, layout, help, focus), and asks it
+                     to open on what the window was asked
     terminal_events.rs  events sent by the terminals
     ssh.rs           answers the mode asked by the ssh wrapper: from `[ssh]`, or through
                      the mode dialog, its requests waiting their turn
@@ -287,11 +290,14 @@ src/
     keychain.rs      secrets kept by the system (`Secret`, `Keychain`, `SystemKeychain`): Secret
                      Service on Linux, Keychain on macOS, blocking calls run `in_background`
     opener.rs        opens a URI with xdg-open (open on macOS) from a detached thread
+    wayland_activation.rs  brings an open window to the front under Wayland with an activation
+                     token (xdg_activation_v1)
     wayland_drop.rs  files dropped under Wayland, which winit does not report: thread with its
                      own event queue on the connection of winit, `text/uri-list` parsing (pure)
     x11_window.rs    X11 _NET_WM_STATE (maximized, quick terminal) written on the hidden window
                      before it is mapped, cursor position (QueryPointer), keyboard focus of the
-                     quick terminal dock window (SetInputFocus)
+                     quick terminal dock window (SetInputFocus), activation of the settings window
+                     (_NET_ACTIVE_WINDOW)
     clipboard/
       mod.rs           copy with an image: text or image choice, PNG of the shown part
       wayland.rs       Wayland offer (`wl-clipboard-rs`)
@@ -332,6 +338,7 @@ src/
     mod.rs           Gpu context (shared), per-window surface, frame orchestration, headless
                      renderer (benches)
     atlas.rs         shelf allocator of the mask and color atlas pages (pure, no GPU)
+    egui_surface.rs  GPU surface of a window drawn by egui alone (the settings window)
     banner.rs        top banner: content, priority, update banner actions, pixel layout, hit-testing
     cell.wgsl        shader for glyphs (mask tinted with the cell color, or color glyph)
     cells.rs         instanced glyph pipeline: atlas textures, uploads, one quad per glyph
@@ -379,7 +386,7 @@ src/
       pane_bar.rs      egui painting of the pane title bars from their layouts
       precompile.rs    egui's wgpu renderer built on a thread while the window starts
       search_bar.rs    egui painting of the search bars from their layouts
-      search_box.rs    search field shared by the help panel and the settings tab
+      search_box.rs    search field shared by the help panel and the settings
       snippet_box.rs   egui drawing of the box filling a snippet: texts, command in the
                        terminal colors, clicks on its values; snippet_box/grid.rs puts the
                        command on a grid of columns (wrapping, scrolling, values as tags,
@@ -476,9 +483,28 @@ src/
     whats_new.rs     the version log page: WhatsNewPage (mode, versions and fixes
                      unfolded), badges and their egui-shape icons (icon_shapes, pure)
   settings/
-    mod.rs           SettingsTab: model and view of the tab, drawn in the window's egui layer
-                     over the content area, edits written to the files; `show_fields` draws a
-                     few fields alone and `show_providers` the tips switch and the assistant, for the first steps window
+    mod.rs           SettingsWindow: model and view of the settings, drawn in the egui layer of
+                     the window hosting it (the settings window or the first steps window), edits
+                     written to the files;
+                     `show_fields` draws a few fields alone and `show_providers` the tips switch
+                     and the assistant, for the first steps window
+    link/            what goes back to the terminal: the TerminalLink interface, HelpRequest,
+                     the Requests a host in the terminal collects
+    link/open.rs     OpenRequest: what another process asks the settings window to show, one
+                     JSON line (pure)
+    link/protocol.rs the messages between the settings process and the terminals, one JSON line
+                     each, the files of a terminal in <runtime>/windows/
+    link/listener.rs terminal side: term-<pid>.sock and its lock, state sent to each connection
+    link/terminals.rs settings side: finds and connects to the terminals, picks the last focused
+                     one, tells when the last visible one is gone
+    keys.rs          which keys a focused text field edits its text with, and whether a key
+                     press closes the settings (pure)
+    window/          the settings process (`graphene --settings`):
+      mod.rs           asking it from another process (`open`); its event loop, window, configuration and appearance watchers, fonts,
+                       block history and egui layer
+      control.rs       settings.lock single instance (flock) and settings.sock, where the
+                       requests of other processes arrive
+      geometry.rs      size and place of the window, in settings-window.json
     testing.rs       those fields without a window, for the tests of the views showing them
     model.rs         SettingsModel: field values from Config, errors by key, locked state, edits ->
                      changes to write (pure)
@@ -487,8 +513,9 @@ src/
     assistant.rs     assistant section: the provider being edited and its problems (pure), the
                      keychain writes, the test request and the list of models, each on its own thread
     model/modes.rs   the modes of the keyboard section: rows and changes of keybindings.toml (pure)
-    trigger_editor.rs  the trigger being edited (pure but for the locks of PreviewSource):
-                     validity, the TriggerOps saving it, the preview of its pattern
+    trigger_editor.rs  the trigger being edited (pure but for the locks of TriggerQuery::search):
+                     validity, the TriggerOps saving it, the preview of its pattern, asked
+                     of the terminal (TriggerQuery) and answered (Preview), both serializable
     snippets.rs      model of the snippets section (pure): roots of the tree (global folder, projects
                      found from the panes, `snippets.folders`) and their labels, the changes of
                      `snippets.folders`, the categories (the folders of a root) and the destinations
@@ -606,7 +633,7 @@ src/
     appearance.rs    appearance thread: system light/dark from the XDG desktop portal (zbus)
     contrast.rs      WCAG luminance and contrast ratio, and the correction of a faint text,
                      shared by the pane bars and `theme.minimum_contrast` (pure)
-    edit.rs          user theme files written by the theme editor of the settings tab
+    edit.rs          user theme files written by the theme editor of the settings
     palette.rs       Palette (terminal, selection and UI colors), 256-color table, color resolution
   timeline/
     mod.rs           command blocks: finished blocks frozen in their own Term, current block (pure)

@@ -106,7 +106,7 @@ Das Speichern des Profils oder der Konfiguration ändert die Schrift offener Ber
 
 `profiles.default` nennt das Profil der Bereiche, die ohne Profil geöffnet werden:
 den ersten Bereich, neue Tabs und Teilungen. Wählen Sie es im Abschnitt **Profile** des
-[Einstellungs-Tabs](configuration.md#einstellungs-tab) oder in `config.toml`:
+[Einstellungsfensters](configuration.md#einstellungsfenster) oder in `config.toml`:
 
 ```toml
 [profiles]
@@ -164,7 +164,7 @@ Shell als `command`.
 
 ## In den Einstellungen bearbeiten
 
-Der Abschnitt **Profile** im [Einstellungen-Tab](configuration.md#einstellungs-tab) bearbeitet all das,
+Der Abschnitt **Profile** im [Einstellungsfenster](configuration.md#einstellungsfenster) bearbeitet all das,
 ohne eine Datei zu öffnen:
 
 - **Standardprofil**, ganz oben.
@@ -248,7 +248,7 @@ kann, wird ausgelassen.
 ## Öffnen beim Start
 
 `window.startup` legt fest, was ein Start öffnet. Wählen Sie es im Abschnitt **Fenster**
-des [Einstellungen-Tabs](configuration.md#einstellungs-tab) (das Standard-Layout in seinem
+des [Einstellungsfensters](configuration.md#einstellungsfenster) (das Standard-Layout in seinem
 Abschnitt **Layouts**) oder in `config.toml`:
 
 ```toml
@@ -287,7 +287,7 @@ Sobald Profile und Layouts vorhanden sind, starten Sie sie über:
 - ein Skript, mit [`graphene ctl`](remote-control.md#fenster-tabs-und-bereiche-öffnen):
   `new-tab --profile prod` oder `open-layout dev`;
 - ein eigenes Tastenkürzel, festgelegt in der Gruppe **Layouts und Profile** des Abschnitts
-  **Tastatur** im [Einstellungs-Tab](configuration.md#einstellungs-tab) oder in
+  **Tastatur** im [Einstellungsfenster](configuration.md#einstellungsfenster) oder in
   [`keybindings.toml`](keybindings.md#aktionsnamen):
 
 ```toml
@@ -309,7 +309,7 @@ nachgefragt.
 
 ## Layouts in den Einstellungen bearbeiten
 
-Der Abschnitt **Layouts** des [Einstellungen-Tabs](configuration.md#einstellungs-tab)
+Der Abschnitt **Layouts** des [Einstellungsfensters](configuration.md#einstellungsfenster)
 bearbeitet Layouts, ohne eine Datei zu öffnen:
 
 - **Standard-Layout**, ganz oben: das beim Start mit `window.startup = "layout"` geöffnete.

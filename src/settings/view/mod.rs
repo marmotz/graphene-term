@@ -1,4 +1,4 @@
-//! egui drawing of the settings tab: the sections sidebar, the file problems at the
+//! egui drawing of the settings window: the sections sidebar, the file problems at the
 //! top and the selected section's fields.
 
 mod assistant;
@@ -55,6 +55,7 @@ use crate::input::{Action, ActionGroup};
 use crate::renderer::egui_layer::fonts;
 use crate::renderer::egui_layer::search_box::{self, search_box};
 use crate::renderer::egui_layer::text::{Shown, Style, Texts};
+use crate::settings::link::EFFECTS_GUIDE;
 use crate::theme::{ColorKey, NameError, parse_color};
 use marks::Marks;
 
@@ -189,29 +190,11 @@ pub struct View {
     /// Whether the fields are drawn without their links to the help panel, which the
     /// first steps window covers.
     help_links_hidden: bool,
-    /// Vertical scroll offset of the section, as drawn last.
+    /// Vertical scroll offset of the section as drawn last, which the tests read.
+    #[cfg(test)]
     scroll: f32,
     /// Scroll offset to apply at the next frame.
     restore_scroll: Option<f32>,
-}
-
-/// Where the user was in the view, kept by the window while the tab is not shown.
-/// Typed values and dialogs are left out, so they are dropped with the view.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct ViewMemory {
-    section: SettingsSection,
-    search: String,
-    scroll: f32,
-    filter: ShortcutFilter,
-    unfolded: BTreeSet<Group>,
-    unfolded_before_filter: Option<BTreeSet<Group>>,
-    filter_before_search: Option<ShortcutFilter>,
-    unfolded_modes: BTreeSet<String>,
-    modes_before_search: Option<BTreeSet<String>>,
-    /// The order of the shortcuts added, so the rows do not change.
-    added: Vec<KeySequence>,
-    /// The folders of the snippets section the user closed.
-    closed_folders: BTreeSet<PathBuf>,
 }
 
 /// What one frame asks to write or change.
@@ -363,48 +346,12 @@ struct Conflict {
 }
 
 impl View {
-    /// Where the user is, to come back to it with [`Self::restore`].
-    pub fn memory(&self) -> ViewMemory {
-        ViewMemory {
-            section: self.section,
-            search: self.search.clone(),
-            scroll: self.scroll,
-            filter: self.filter.clone(),
-            unfolded: self.unfolded.clone(),
-            unfolded_before_filter: self.unfolded_before_filter.clone(),
-            filter_before_search: self.filter_before_search.clone(),
-            unfolded_modes: self.modes_ui.unfolded.clone(),
-            modes_before_search: self.modes_before_search.clone(),
-            added: self.added.clone(),
-            closed_folders: self.snippets.closed_by_user().clone(),
-        }
-    }
-
-    /// A view showing what `memory` was taken from, with nothing pending. The search
-    /// field takes the focus.
-    pub fn restore(memory: ViewMemory) -> Self {
-        let query = Query::new(&memory.search);
-        let mut view = Self {
-            section: memory.section,
-            // The page comes back where it was, not at the first match.
-            scrolled_to: query.clone().map(|query| (memory.section, query)),
-            // The snippets are adapted again: only what the user closed is kept.
-            adapted_to: query.filter(|_| memory.section == SettingsSection::Keyboard),
-            search: memory.search,
+    /// The view as the settings open: the search field takes the focus.
+    pub fn opened() -> Self {
+        Self {
             focus_search: true,
-            scroll: memory.scroll,
-            restore_scroll: Some(memory.scroll),
-            filter: memory.filter,
-            unfolded: memory.unfolded,
-            unfolded_before_filter: memory.unfolded_before_filter,
-            filter_before_search: memory.filter_before_search,
-            modes_before_search: memory.modes_before_search,
-            added: memory.added,
             ..Self::default()
-        };
-        view.modes_ui.unfolded = memory.unfolded_modes;
-        view.snippets.closed = memory.closed_folders;
-        view
+        }
     }
 
     /// Drops the typed values not written, so a reload shows the file's values.
@@ -427,7 +374,7 @@ impl View {
 
     /// Takes an `Escape` press egui leaves alone: dismisses a pending shortcut conflict,
     /// theme name or theme deletion, or else empties the search, and returns `true`; or
-    /// returns `false` when there is nothing to dismiss, so the tab is left.
+    /// returns `false` when there is nothing to dismiss, so the settings close.
     pub fn escape(&mut self) -> bool {
         std::mem::take(&mut self.confirm_erase)
             || self.conflict.take().is_some()
@@ -449,12 +396,6 @@ impl View {
     /// Whether the search field has the focus and is empty.
     pub fn in_empty_search(&self) -> bool {
         self.search_focused && self.search.is_empty()
-    }
-
-    /// The view previewing the triggers on the output of `source`.
-    pub fn with_preview(mut self, source: Option<super::PreviewSource>) -> Self {
-        self.triggers.source = source;
-        self
     }
 
     /// Draws one frame; returns what to write.
@@ -512,7 +453,7 @@ impl View {
             if let Some(offset) = self.restore_scroll {
                 area = area.vertical_scroll_offset(offset);
             }
-            let output = area.show(ui, |ui| {
+            let _output = area.show(ui, |ui| {
                 file_problems(ui, lang, model, self.section, &mut edits);
                 ui.show_heading(label(Msg::Settings(SettingsMsg::Section(self.section))));
                 ui.separator();
@@ -532,10 +473,13 @@ impl View {
                     ui.scroll_to_rect_animation(around, None, ScrollAnimation::none());
                 }
             });
-            // A discarded pass has not laid out the content yet: its offset does not
-            // count, and the restored one is applied again.
+            // A discarded pass has not laid out the content yet: the offset asked for
+            // is applied again.
             if !ui.ctx().will_discard() {
-                self.scroll = output.state.clamped_offset().y;
+                #[cfg(test)]
+                {
+                    self.scroll = _output.state.clamped_offset().y;
+                }
                 self.restore_scroll = None;
                 // A folder unfolding moves the match: scrolled to again until it is open.
                 if !self.marks.is_moving() {
@@ -681,7 +625,10 @@ impl View {
 
     /// Shows `section` from its top, see [`Self::select_section`].
     fn open_section(&mut self, section: SettingsSection) -> Option<ThemeOp> {
-        self.scroll = 0.0;
+        #[cfg(test)]
+        {
+            self.scroll = 0.0;
+        }
         self.restore_scroll = Some(0.0);
         self.select_section(section)
     }
@@ -923,7 +870,7 @@ impl View {
             ui.add_space(4.0);
             let link = i18n::text(lang, &Msg::Settings(SettingsMsg::EffectsGuide)).small();
             if ui.show_link(link).clicked() {
-                *guide = Some(("effects.md", "visual-effects"));
+                *guide = Some(EFFECTS_GUIDE);
             }
         }
         if self.section == SettingsSection::Theme {
@@ -941,7 +888,7 @@ impl View {
         }
     }
 
-    /// One box of the `fields` of `section`, outside the settings tab (the first steps
+    /// One box of the `fields` of `section`, outside the settings window (the first steps
     /// window): the problems of the files, then the fields, without the links to the help
     /// panel. Returns what to write.
     pub fn show_fields(

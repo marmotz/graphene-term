@@ -104,12 +104,12 @@ zusammengesetzte Zeichen.
 - **Im Dialog, der nach einem Namen fragt** (Tab, Lesezeichen, Layout), wird der
   zusammengesetzte Text im Feld angezeigt, unterstrichen, und geht beim Bestätigen
   hinein.
-- **Im Einstellungs-Tab** verwenden Textfelder ebenfalls die Eingabemethode.
+- **Im Einstellungsfenster** verwenden Textfelder ebenfalls die Eingabemethode.
 
 Wenn der Fokus wechselt (ein anderer Bereich, die Palette, die Suchleiste, ein anderes
 Fenster), wird der zusammengesetzte Text verworfen. Um ohne die Eingabemethode zu
 tippen, schalten Sie **Eingabemethode (IME)** im Abschnitt **Tastatur** des
-Einstellungs-Tabs aus, oder setzen Sie `ime = false` in
+Einstellungsfensters aus, oder setzen Sie `ime = false` in
 [`[keyboard]`](configuration.md#keyboard).
 
 ## Grenzen

@@ -40,17 +40,6 @@ _tâches créées, voir [technical.md](features/block-rerun/technical.md)_ — 0
 | [ ]  | [#686](https://github.com/marmotz/graphene-term/issues/686) | Rerun a block on each file change                   | #685, #593 |
 | [ ]  | [#687](https://github.com/marmotz/graphene-term/issues/687) | Keep a single block while rerunning on file changes | #686       |
 
-## Réglages de police ·  [overview](features/font-settings/overview.md)
-
-_terminé, voir [technical.md](features/font-settings/technical.md)_ — 4/4 tasks done
-
-| Done | Issue                                                       | Title                                                           | Blocked by |
-|------|-------------------------------------------------------------|-----------------------------------------------------------------|------------|
-| [x]  | [#633](https://github.com/marmotz/graphene-term/issues/633) | feat: set the line height and letter spacing                    | —          |
-| [x]  | [#637](https://github.com/marmotz/graphene-term/issues/637) | feat: draw box, block and Powerline characters without the font | —          |
-| [x]  | [#640](https://github.com/marmotz/graphene-term/issues/640) | feat: choose fallback fonts                                     | #633       |
-| [x]  | [#644](https://github.com/marmotz/graphene-term/issues/644) | feat: choose the fonts of bold and italic text                  | #633       |
-
 ## Filtrer une sortie sans relancer la commande ·  [overview](features/output-filters/overview.md)
 
 _tâches créées, voir [technical.md](features/output-filters/technical.md)_ — 0/4 tasks done
@@ -86,18 +75,6 @@ _tâches créées, voir [technical.md](features/settings-preview-and-reset/techn
 | [ ]  | [#665](https://github.com/marmotz/graphene-term/issues/665) | feat(settings): reset a whole section to the default values                    | #664       |
 | [ ]  | [#666](https://github.com/marmotz/graphene-term/issues/666) | feat(settings): filter the modified settings                                   | #664       |
 | [x]  | [#667](https://github.com/marmotz/graphene-term/issues/667) | feat(settings): preview a terminal next to the theme, font and cursor settings | —          |
-
-## Fenêtre de réglages indépendante ·  [overview](features/settings-window/overview.md)
-
-_tâches créées, voir [technical.md](features/settings-window/technical.md)_ — 0/5 tasks done
-
-| Done | Issue                                                       | Title                                                                 | Blocked by |
-|------|-------------------------------------------------------------|-----------------------------------------------------------------------|------------|
-| [ ]  | [#786](https://github.com/marmotz/graphene-term/issues/786) | refactor(settings): detach the settings view from the terminal window | —          |
-| [ ]  | [#787](https://github.com/marmotz/graphene-term/issues/787) | feat(settings): run the settings in a dedicated process and window    | #786       |
-| [ ]  | [#788](https://github.com/marmotz/graphene-term/issues/788) | feat(settings): link the settings process to the terminals            | #787       |
-| [ ]  | [#789](https://github.com/marmotz/graphene-term/issues/789) | feat(settings): route the terminal actions of the settings window     | #788       |
-| [ ]  | [#790](https://github.com/marmotz/graphene-term/issues/790) | feat(settings): open the settings window instead of the settings tab  | #789       |
 
 ## Gestionnaire d'hôtes SSH ·  [overview](features/ssh-hosts/overview.md)
 

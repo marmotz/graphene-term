@@ -64,6 +64,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Command palette: `nucleo-matcher` and a recent actions file](#command-palette-nucleo-matcher-and-a-recent-actions-file)
   - [Notifications: a burst then a rate, limited on the UI thread](#notifications-a-burst-then-a-rate-limited-on-the-ui-thread)
   - [One egui layer per window](#one-egui-layer-per-window)
+  - [Settings window in a process of its own](#settings-window-in-a-process-of-its-own)
   - [egui for the whole interface, except the terminal grid](#egui-for-the-whole-interface-except-the-terminal-grid)
   - [Help panel: a Markdown view of our own on `pulldown-cmark`](#help-panel-a-markdown-view-of-our-own-on-pulldown-cmark)
   - [Help panel: a light and a dark palette of its own](#help-panel-a-light-and-a-dark-palette-of-its-own)
@@ -1212,7 +1213,7 @@ the rule that keeps the latest.
 
 ### One egui layer per window
 
-The egui views of a window (the settings tab, and the help panel shown next to it) share
+The egui views of a window (the help panel, the assistant panel, the boxes) share
 one egui context: `renderer::egui_layer::EguiLayer` holds the `egui_winit::State`, the
 `egui_wgpu::Renderer` and the frame, and runs one frame over the area the shown views
 cover, each view drawing in the `Ui` it is given. Two contexts on the same window were
@@ -1226,6 +1227,21 @@ function (`app::egui::egui_route`): presses and the wheel go to egui over the ar
 draws, the keyboard when it has it, so an egui view that has not been clicked does not
 take the keyboard from the terminal. Another window (the export window of the block
 export) builds its own layer.
+
+### Settings window in a process of its own
+
+The settings window is a process without shell nor multiplexer, with one window and its
+own GPU context, kept single by a lock and a socket like the quick terminal. Rejected: a
+second window in the terminal process which opened it (it would close with that terminal,
+and the color preview would only reach it), a relay through the `--mux` server (absent for
+local panes), and egui viewports (the application drives winit itself, without eframe).
+The cost is a GPU start at each opening, about 0.2 s on the development machine (X11,
+release build).
+
+Bringing the open window to the front cannot rely on `Window::focus_window`: X11 window
+managers only flag a window whose application asks by itself, so the request is sent as
+made for the user (`_NET_ACTIVE_WINDOW`, source 2), and Wayland needs the activation
+token of the process which asked, which winit only takes for a window it creates.
 
 ### egui for the whole interface, except the terminal grid
 
@@ -1309,7 +1325,7 @@ The help panel is read for long stretches, so it gets the colors of a document r
 than those of the terminal: two palettes of its own (`help::theme::LIGHT` and `DARK`),
 warm off-white and blue-gray, set on the panel's `Ui` only. Taking the terminal's egui
 visuals would tie the reading comfort to a color scheme chosen for a shell; letting the
-panel change the whole window would change the settings tab and the dialogs too. By
+panel change the whole window would change the dialogs too. By
 default the panel follows the terminal's appearance; a button of its header switches
 it, and the choice is kept in `help.json` (`panel_shade`) rather than `config.toml`:
 it is a state of the panel, like its width, not a setting to write by hand. A test

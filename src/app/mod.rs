@@ -15,7 +15,9 @@ mod private;
 mod quick;
 mod refresh;
 mod restart;
+mod settings_link;
 mod terminal_events;
+pub(crate) use self::application::with_theme;
 pub use self::application::{GridSize, LaunchOptions, NewWindow, Program, run, run_quick};
 
 mod copy_paste;
@@ -39,7 +41,6 @@ mod pane_drag;
 mod pointer;
 mod redraw;
 mod rules;
-mod settings_tab;
 mod ssh;
 #[cfg(target_os = "linux")]
 mod tab_drag;
@@ -88,7 +89,7 @@ use crate::renderer::cursor_blink::CursorBlink;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::frame_cache::FrameCache;
 use crate::search::selection::ClickTracker;
-use crate::settings::SettingsTab;
+use crate::settings::OpenRequest;
 use crate::snippets::Snippet;
 use crate::snippets::fill::SnippetFill;
 use crate::state::history::Record;
@@ -117,7 +118,7 @@ const DEFAULT_TITLE: &str = "Graphene Term";
 /// How long startup waits for the system appearance, so the first window opens with
 /// the right `light`/`dark` theme. Without answer, it opens with the dark one and
 /// switches when the answer comes.
-const APPEARANCE_STARTUP_WAIT: Duration = Duration::from_millis(200);
+pub(crate) const APPEARANCE_STARTUP_WAIT: Duration = Duration::from_millis(200);
 
 /// A mouse gesture in progress, decided by the press: moves and the release go to it.
 enum Drag {
@@ -254,16 +255,6 @@ fn menu_theme_step<'a>(shown: Option<&str>, wanted: Option<&'a str>) -> MenuThem
     }
 }
 
-/// What the settings tab is asked to open on.
-#[derive(Debug)]
-enum SettingsRequest {
-    Open,
-    /// The trigger editor, on a new trigger looking for `pattern`.
-    NewTrigger {
-        pattern: String,
-    },
-}
-
 struct Session {
     /// Receives the dropped files under Wayland. First, so that it stops before the window
     /// and the display connection close.
@@ -381,19 +372,10 @@ struct Session {
     /// The size and maximized state to save: those of the window outside full screen.
     restore: WindowState,
     /// Set by [`Action::OpenSettings`](crate::input::Action::OpenSettings), the settings
-    /// tab of the bar and [`Action::CreateTrigger`](crate::input::Action::CreateTrigger): [`App`](application::App), which holds the configuration,
-    /// opens the tab after the event.
-    settings_requested: Option<SettingsRequest>,
-    /// The section the settings tab shows once [`Self::settings_requested`] opened it:
-    /// "Edit" of the help's cheat sheet asks for the shortcuts.
-    settings_section: Option<crate::i18n::SettingsSection>,
-    /// The settings tab, while it is the one shown; the active tab of the workspace is
-    /// the terminal tab shown again once it is left.
-    settings: Option<SettingsTab>,
-    /// Where the user was in the settings tab when it was left last, for the next
-    /// opening; never written to disk.
-    settings_memory: crate::settings::ViewMemory,
-    /// The egui layer the settings tab, the help panel and the export window are drawn
+    /// button of the bar and [`Action::CreateTrigger`](crate::input::Action::CreateTrigger):
+    /// [`App`](application::App) asks the settings window after the event.
+    settings_requested: Option<OpenRequest>,
+    /// The egui layer the help panel and the export window are drawn
     /// in, while one of them is shown: no GPU resources are held for egui otherwise.
     egui: Option<EguiLayer>,
     /// The help panel, on the right of the window while it is open.
@@ -447,8 +429,7 @@ struct Session {
     /// Set when the quick terminal's last pane or window was closed: `App` hides it and
     /// starts it over after the event.
     quick_closed: bool,
-    /// Whether the input method is allowed in the terminal (`[keyboard] ime`); the
-    /// settings tab hands it to egui while shown.
+    /// Whether the input method is allowed in the terminal (`[keyboard] ime`).
     ime_allowed: bool,
     /// Text being composed by the input method, and what it is typed into.
     ime: Composition<keyboard::ImeTarget>,

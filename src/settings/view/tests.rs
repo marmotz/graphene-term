@@ -14,11 +14,11 @@ use super::model::{LoadErrors, Value};
 use crate::config::Config;
 use crate::i18n::{SettingsGroup, SettingsMsg, SnippetHint, SnippetLabel, TerminalMsg};
 use crate::renderer::egui_layer::visuals;
-use crate::settings::trigger_editor::{PreviewSource, Target, TriggerEditor};
+use crate::settings::trigger_editor::{Preview, Target, TriggerEditor, TriggerQuery};
 use crate::theme::appearance::Appearance;
 use crate::timeline::triggers::TriggerPreset;
 use alacritty_terminal::sync::FairMutex;
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 
 fn model(text: &str) -> SettingsModel {
     let file = std::path::PathBuf::from("/tmp/config.toml");
@@ -3720,59 +3720,14 @@ fn the_snippets_section_fits_the_default_window_in_every_language() {
 }
 
 #[test]
-fn the_memory_gives_back_where_the_user_was() {
-    let mut view = View {
-        section: SettingsSection::Keyboard,
-        search: "tab".into(),
-        scroll: 120.0,
-        filter: ShortcutFilter::Text("tab".into()),
-        unfolded: BTreeSet::from([Group::Actions(Action::NewTab.group())]),
-        unfolded_before_filter: Some(BTreeSet::from([Group::Actions(Action::DetachPane.group())])),
-        filter_before_search: Some(ShortcutFilter::Text("pane".into())),
-        modes_before_search: Some(BTreeSet::from(["tabs".into()])),
-        added: vec![Shortcut::parse("Ctrl+Alt+D").expect("shortcut").into()],
-        ..View::default()
-    };
-    view.modes_ui.unfolded.insert("resize".into());
-    view.snippets
-        .closed
-        .insert(PathBuf::from("/snippets/docker"));
-    let restored = View::restore(view.memory());
-    assert_eq!(restored.memory(), view.memory());
-    assert_eq!(restored.restore_scroll, Some(120.0));
-}
-
-#[test]
-fn the_memory_drops_what_was_pending() {
-    let mut view = View {
-        capturing: Some(Capture::Bind(Action::NewTab.into(), Vec::new())),
-        confirm_delete: true,
-        naming: Some(Naming {
-            action: NameAction::Rename,
-            text: "x".into(),
-            error: None,
-        }),
-        ..View::default()
-    };
-    view.snippets.draft = Some(super::super::snippets::Draft::default());
-    let mut restored = View::restore(view.memory());
-    assert!(!restored.capturing());
-    assert!(!restored.escape());
-    assert!(restored.conflict.is_none() && restored.picking.is_none());
-    assert!(restored.snippets.draft.is_none());
-}
-
-#[test]
 fn the_search_takes_the_focus_when_the_settings_open_not_the_shortcuts_filter() {
     let model = model("");
     for section in [SettingsSection::Keyboard, SettingsSection::Font] {
-        let view = View {
+        let mut view = View {
             section,
             search: "font".into(),
-            ..View::default()
+            ..View::opened()
         };
-        let mut view = View::restore(view.memory());
-        assert_eq!(view.search, "font");
         assert!(!view.focus_filter);
         let ctx = context();
         frame(&ctx, &mut view, &model, vec![]);
@@ -3968,8 +3923,6 @@ fn clearing_the_search_gives_back_the_filter_of_the_user() {
         search_keyboard(&mut view, &model, text);
         assert_eq!(view.filter, ShortcutFilter::Text(text.into()));
     }
-    // Coming back to the tab does not lose it.
-    let mut view = View::restore(view.memory());
     search_keyboard(&mut view, &model, "");
     assert_eq!(view.filter, typed);
     assert_eq!(view.unfolded, font);
@@ -4009,8 +3962,6 @@ fn a_search_unfolds_the_modes_it_finds_until_it_changes() {
     let both = BTreeSet::from(["git".to_owned(), "work".to_owned()]);
     assert_eq!(view.modes_ui.unfolded, both);
     assert_eq!(view.filter, ShortcutFilter::None);
-    let mut view = View::restore(view.memory());
-    assert_eq!(view.modes_ui.unfolded, both);
     view.capturing = Some(Capture::ModeKey("git".into(), mode_target("copy")));
     search_keyboard(&mut view, &model, "keyboard.ime");
     assert_eq!(view.modes_ui.unfolded, BTreeSet::from(["work".to_owned()]));
@@ -4415,8 +4366,6 @@ fn a_search_opens_the_folders_of_the_snippets_it_finds_until_it_changes() {
     search_snippets(&ctx, &mut view, &model, "up");
     assert_eq!(view.snippets.closed, BTreeSet::from([folders[2].clone()]));
     assert_eq!(view.snippets.search, "");
-    // Folders closed by the search only are not kept with the tab.
-    assert_eq!(view.memory().closed_folders, closed);
     // What the user opens meanwhile stays open.
     view.snippets.toggle(&folders[2]);
     search_snippets(&ctx, &mut view, &model, "");
@@ -4593,74 +4542,6 @@ fn clicking_the_window_section_shows(path: &str, field: Field) {
         label.top() > 0.0 && label.bottom() < LOW,
         "{path} {label:?}"
     );
-}
-
-#[test]
-fn coming_back_to_a_search_keeps_the_scroll_position() {
-    let model = model("");
-    let mut view = view_searching(SettingsSection::Window, "window.on_close");
-    view.scroll = 20.0;
-    let mut view = View::restore(view.memory());
-    drawn(&context(), &mut view, &model, LOW);
-    assert_eq!(view.scroll, 20.0);
-}
-
-#[test]
-fn the_restored_scroll_offset_is_applied_and_kept() {
-    let model = model("");
-    let ctx = context();
-    let mut view = View::restore(
-        View {
-            section: SettingsSection::Window,
-            scroll: 80.0,
-            ..View::default()
-        }
-        .memory(),
-    );
-    for _ in 0..3 {
-        let input = egui::RawInput {
-            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(800.0, 200.0))),
-            ..Default::default()
-        };
-        let mut output = ctx.run_ui(input, |ui| {
-            view.show(ui, Lang::Fr, &model);
-        });
-        output.textures_delta.clear();
-        assert_eq!(view.memory().scroll, 80.0);
-    }
-    assert_eq!(view.restore_scroll, None);
-}
-
-#[test]
-fn another_section_requested_after_a_restore_starts_at_the_top() {
-    let memory = View {
-        section: SettingsSection::Window,
-        scroll: 80.0,
-        ..View::default()
-    }
-    .memory();
-    let mut view = View::restore(memory.clone());
-    view.show_section(SettingsSection::Window);
-    assert_eq!(view.restore_scroll, Some(80.0));
-    view.show_section(SettingsSection::Font);
-    assert_eq!(view.restore_scroll, Some(0.0));
-    assert_eq!(view.memory().scroll, 0.0);
-}
-
-#[test]
-fn a_closed_snippet_folder_stays_closed() {
-    let dir = SnippetDir::new("closed");
-    dir.write("global/docker/up.toml", "command = \"docker compose up\"\n");
-    let model = snippets_model("", &dir, None);
-    let folder = model.snippet_roots()[0].tree.folders[0].path.clone();
-    let mut view = View::default();
-    view.snippets.closed.insert(folder.clone());
-    view.snippets.clear();
-    let mut view = View::restore(view.memory());
-    assert!(view.snippets.closed.contains(&folder));
-    let (texts, _) = snippets_texts(&mut view, &model, Lang::Fr);
-    assert_eq!(count(&texts, "docker"), 1);
-    assert_eq!(count(&texts, "up"), 0);
 }
 
 #[test]
@@ -5253,14 +5134,15 @@ fn editor_view(editor: TriggerEditor) -> View {
     view
 }
 
-/// A pane whose last command printed `output`.
-fn preview_source(output: &str) -> PreviewSource {
+/// What a pane whose last command printed `output` answers for `pattern`.
+fn preview_of(output: &str, pattern: &str) -> Preview {
     let mut session = crate::timeline::testing::Session::new(100);
     session.command("make", &[output], 0);
-    PreviewSource::new(
-        Arc::new(FairMutex::new(session.term)),
-        Arc::new(Mutex::new(session.timeline)),
-    )
+    let query = TriggerQuery {
+        pattern: pattern.to_owned(),
+        ..TriggerQuery::default()
+    };
+    query.search(&FairMutex::new(session.term), &Mutex::new(session.timeline))
 }
 
 #[test]
@@ -5286,7 +5168,8 @@ fn the_editor_shows_its_fields_actions_and_preview_in_order() {
     let mut editor = TriggerEditor::edit(&triggers_model(TRIGGERS).triggers()[1]);
     editor.pattern = "deployed".to_owned();
     let mut view = editor_view(editor);
-    view.triggers.source = Some(preview_source("app deployed"));
+    assert!(view.take_trigger_query().is_some());
+    view.show_trigger_preview(preview_of("app deployed", "deployed"));
     let texts = triggers_texts(view, &triggers_model(TRIGGERS));
 
     let name = rect_of(&texts, "Nom");
@@ -5328,6 +5211,7 @@ fn pasted_line_breaks_leave_the_pattern() {
 fn highlight_choices_hide_while_off_and_errors_show() {
     let mut editor = TriggerEditor::new("(".to_owned());
     editor.regex = true;
+    editor.show_preview(Preview::default());
     let texts = triggers_texts(editor_view(editor), &triggers_model(""));
     assert_eq!(count(&texts, "Ligne"), 0, "{texts:?}");
     assert_eq!(count(&texts, "Expression régulière invalide"), 1);

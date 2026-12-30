@@ -195,7 +195,7 @@ fn progress_follows_its_tab_through_badges_and_drags() {
 }
 
 #[test]
-fn the_settings_tab_is_a_square_before_the_tabs() {
+fn the_settings_button_is_a_square_before_the_tabs() {
     let bar = top(2000.0, &titles(2), 1, METRICS);
     assert_eq!(
         bar.settings,
@@ -206,25 +206,12 @@ fn the_settings_tab_is_a_square_before_the_tabs() {
             height: 30.0
         }
     );
-    assert!(!bar.settings_active && !bar.settings_hovered);
+    assert!(!bar.settings_hovered);
     assert_eq!(bar.tabs[0].rect.x, bar.settings.width);
-    // A single tab still gets the bar, the settings tab first.
+    // A single tab still gets the bar, the settings button first.
     let single = top(2000.0, &titles(1), 0, METRICS);
     assert_eq!(single.tabs.len(), 1);
     assert_eq!(single.hit(5.0, 15.0), Some(TabBarHit::Settings));
-}
-
-#[test]
-fn the_shown_settings_tab_leaves_no_tab_active() {
-    let mut bar = top(2000.0, &titles(3), 1, METRICS);
-    assert!(bar.tabs[1].active);
-    bar.set_settings_active(true);
-    assert!(bar.settings_active);
-    assert!(bar.tabs.iter().all(|tab| !tab.active));
-    // Left, the tabs keep what the workspace shows.
-    let mut bar = top(2000.0, &titles(3), 1, METRICS);
-    bar.set_settings_active(false);
-    assert!(!bar.settings_active && bar.tabs[1].active);
 }
 
 #[test]

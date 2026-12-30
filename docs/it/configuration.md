@@ -5,7 +5,7 @@
 # Configurazione
 
 Graphene funziona senza alcuna configurazione. Per cambiarla, usa la
-[scheda delle impostazioni](#scheda-delle-impostazioni) (`Ctrl+,`) o modifica a mano il
+[finestra delle impostazioni](#finestra-delle-impostazioni) (`Ctrl+,`) o modifica a mano il
 file di configurazione: entrambi scrivono lo stesso file, e ogni modifica si applica
 subito alla finestra aperta.
 
@@ -14,7 +14,7 @@ Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. S
 - [Posizione dei file](#posizione-dei-file)
 - [Il file di configurazione](#il-file-di-configurazione)
 - [Ricaricamento dal vivo ed errori](#ricaricamento-dal-vivo-ed-errori)
-- [Scheda delle impostazioni](#scheda-delle-impostazioni)
+- [Finestra delle impostazioni](#finestra-delle-impostazioni)
 - [Rimuovere le impostazioni sconosciute](#rimuovere-le-impostazioni-sconosciute)
 - [Riferimento delle impostazioni](#riferimento-delle-impostazioni)
 - [Controllo degli aggiornamenti](#controllo-degli-aggiornamenti)
@@ -88,51 +88,46 @@ impostazioni sconosciute):
 
 Quando gli unici problemi sono impostazioni sconosciute, l'avviso prende invece i colori
 neutri della tavolozza dei comandi: dice che l'impostazione viene ignorata e propone
-**Mostra**, che apre la [scheda delle impostazioni](#scheda-delle-impostazioni) dove puoi
+**Mostra**, che apre la [finestra delle impostazioni](#finestra-delle-impostazioni) dove puoi
 [eliminarla](#rimuovere-le-impostazioni-sconosciute), e **×**, che nasconde l'avviso. Un
 clic altrove sull'avviso non fa nulla. Ritorna a ogni avvio finché l'impostazione resta
 nel suo file. Un'impostazione sconosciuta in un file di layout mantiene l'avviso di errore.
 
-L'avviso e la scheda delle impostazioni scrivono questi errori nella lingua
+L'avviso e la finestra delle impostazioni scrivono questi errori nella lingua
 dell'interfaccia (`language`). Il dettaglio di un errore di sintassi TOML e il testo di
 un errore di sistema (un file che non si può leggere o scrivere) restano in inglese,
 dopo un prefisso tradotto.
 
-## Scheda delle impostazioni
+## Finestra delle impostazioni
 
-Le impostazioni sono la prima scheda della finestra, l'icona a cursori all'inizio della
-barra delle schede. Mostrala con un clic sull'icona, `Ctrl+,`, **Impostazioni** nella
-[tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), o il menu del clic
-destro; lasciala con un clic su un'altra scheda, con `Escape` o con una
-[scorciatoia delle schede](tabs-and-panes.md#schede). Ogni modifica viene scritta subito
-in `config.toml`, o in `keybindings.toml` per le scorciatoie da tastiera, conservando i
-commenti dei file, poi applicata come una modifica a mano.
+Le impostazioni hanno una finestra propria, da mettere accanto al terminale o su un altro
+schermo. Aprila con `Ctrl+,`, l'icona a cursori all'inizio della barra delle schede,
+**Impostazioni** nella [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi) o
+nel menu del clic destro. Ogni modifica viene scritta subito in `config.toml`, o in
+`keybindings.toml` per le scorciatoie da tastiera, conservando i commenti dei file, poi
+applicata come una modifica a mano: tutte le finestre di terminale la mostrano mentre le
+impostazioni restano aperte.
 
-Dalla scheda delle impostazioni, le scorciatoie delle schede funzionano come da un
-terminale:
+C'è una sola finestra delle impostazioni per tutte le finestre di terminale: riaprire le
+impostazioni la porta in primo piano. Riapre con l'ultima dimensione e posizione (sotto
+Wayland, solo la dimensione). Si chiude con `Escape`, con la scorciatoia che chiude una
+scheda o con il suo pulsante di chiusura, e con l'ultima finestra di terminale visibile:
+una finestra ridotta a icona conta, un [quick terminal](quick-terminal.md) nascosto no.
+Chiudendola si dimenticano la sezione, la ricerca e ciò che era espanso: riapre sulla
+sezione **Tema**.
 
-| Scorciatoia di | Dalla scheda delle impostazioni |
-|---|---|
-| Andare alla scheda da 1 a 9 | Mostra quella scheda di terminale; nulla se non esiste |
-| Scheda successiva / precedente | Mostra la prima / ultima scheda di terminale |
-| Nuova scheda | Apre una scheda e la mostra |
-| Chiudi la scheda | Lascia le impostazioni, senza chiudere alcun terminale |
-| Sposta la scheda a sinistra, a destra | Non fa nulla |
-| Tavolozza dei comandi | Apre la tavolozza sopra le impostazioni (vedi sotto) |
+Ciò che richiede un terminale va all'ultimo che hai usato: il layout salvato dalle
+impostazioni (lì viene chiesta conferma prima di sostituirne uno), il pannello di aiuto
+aperto da **Scopri di più**, l'anteprima in tempo reale di un trigger e le cartelle di
+progetto degli snippet. I colori che stai scegliendo e il tema scelto compaiono in tutte
+le finestre di terminale.
 
-Finché un campo di testo ha la tastiera, i tasti che ne scrivono o modificano il testo
-restano al campo, anche se sono una scorciatoia delle schede: i tasti senza `Ctrl`, `Alt`
-o `Super` tranne i tasti funzione, `Ctrl` o `Super` con `A`, `C`, `X`, `V`, `Z` o `Y`, e
-`Ctrl`, `Alt` o `Super` con le frecce, `Home`, `End`, `Backspace` o `Canc`. Mentre si
-registra una scorciatoia, tutti i tasti vanno alla registrazione. Le altre scorciatoie
-(riquadri, copia, scorrimento) non fanno nulla nella scheda delle impostazioni.
-
-Nella [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi) aperta dalle
-impostazioni, una voce che riguarda il terminale (un'azione come **Incolla** o **Dividi a
-destra**, un riquadro, uno snippet, un layout, un profilo o una modalità) lascia le
-impostazioni, poi viene eseguita. Le azioni delle schede si comportano come le loro
-scorciatoie; scheda successiva e precedente sono proposte anche con una sola scheda di
-terminale, e lo spostamento di una scheda non è proposto.
+Le altre scorciatoie del terminale non fanno nulla in questa finestra. Finché un campo di
+testo ha la tastiera, i tasti che ne scrivono o modificano il testo restano al campo,
+anche se sono la scorciatoia che chiude una scheda: i tasti senza `Ctrl`, `Alt` o `Super`
+tranne i tasti funzione, `Ctrl` o `Super` con `A`, `C`, `X`, `V`, `Z` o `Y`, e `Ctrl`,
+`Alt` o `Super` con le frecce, `Home`, `End`, `Backspace` o `Canc`. Mentre si registra una
+scorciatoia, tutti i tasti vanno alla registrazione.
 
 La barra laterale presenta le sezioni per gruppi:
 
@@ -151,9 +146,9 @@ accenti. La barra laterale mostra allora solo le sezioni che la contengono, e si
 prima se la sezione mostrata non è tra queste. Ciò che viene trovato è evidenziato nella
 pagina, che scorre fino alla prima corrispondenza; l'etichetta è evidenziata per intero
 quando solo la chiave dell'impostazione contiene il testo. Le altre impostazioni restano al
-loro posto. Il campo ha la tastiera all'apertura della scheda, e `Ctrl+Shift+F` gliela ridà.
-La croce del campo o `Escape` cancella la ricerca; quando il campo è vuoto, `Escape` lascia
-la scheda.
+loro posto. Il campo ha la tastiera all'apertura della finestra, e `Ctrl+Shift+F` gliela ridà.
+La croce del campo o `Escape` cancella la ricerca; quando il campo è vuoto, `Escape` chiude
+la finestra.
 
 La ricerca copre anche la sezione **Tastiera**: i nomi delle azioni, dei loro gruppi e delle
 [modalità](keybindings.md#modalità), i tasti delle modalità e ciò che eseguono, ma non le
@@ -169,18 +164,13 @@ profilo. Appena hai un profilo o un layout, sono trovate anche le etichette dei 
 con le cartelle aperte; cancellare la ricerca restituisce la posizione e le cartelle chiuse
 prima.
 
-Quando torni sulla scheda, ritrovi la sezione, la ricerca, la posizione di scorrimento, il filtro
-delle scorciatoie, i gruppi e le modalità espansi come li avevi lasciati, e le cartelle di snippet
-chiuse restano chiuse. Ogni finestra conserva la propria posizione fino alla sua
-chiusura.
-
 - Le impostazioni sono raccolte in riquadri. **Finestra**, **Cursore**, **Notifiche** e
   **Quick terminal** ne hanno diversi, con dei titoli, come anche **Selezione**.
 - L'effetto del cursore è anche in **Cursore**, l'effetto finestra e la sua area anche in
   **Finestra**: sono le stesse impostazioni di **Effetti**.
 - Sotto ogni impostazione, una riga breve dice cosa fa e ne dà il valore predefinito.
   **Scopri di più** apre il [pannello di aiuto](getting-started.md#il-pannello-di-aiuto)
-  accanto alla scheda, sull'impostazione nel [riferimento](#riferimento-delle-impostazioni)
+  dell'ultimo terminale usato, sull'impostazione nel [riferimento](#riferimento-delle-impostazioni)
   più in basso.
 - **Tastiera**: le impostazioni della tastiera, poi, sotto **Scorciatoie da tastiera**,
   tutte le azioni con le loro scorciatoie. Fai clic
@@ -205,7 +195,7 @@ chiusura.
 - I problemi del file sono mostrati sotto l'impostazione interessata; le impostazioni
   sconosciute sono elencate in alto, ognuna con il suo file, la sua riga e un pulsante
   **Elimina** (vedi [Rimuovere le impostazioni sconosciute](#rimuovere-le-impostazioni-sconosciute)).
-- Finché un file ha un errore di sintassi, la scheda lo mostra e blocca ciò che dipende
+- Finché un file ha un errore di sintassi, la finestra lo mostra e blocca ciò che dipende
   da quel file (l'elenco delle scorciatoie da tastiera per `keybindings.toml`, le altre
   impostazioni, comprese quelle della sezione **Tastiera**, per `config.toml`) finché non correggi il file a mano.
 
@@ -214,7 +204,7 @@ chiusura.
 Le impostazioni che Graphene non conosce (un errore di battitura, o un'impostazione di
 una versione precedente) vengono ignorate e conservate nel file finché non le rimuovi.
 
-La [scheda delle impostazioni](#scheda-delle-impostazioni) elenca quelle di
+La [finestra delle impostazioni](#finestra-delle-impostazioni) elenca quelle di
 `config.toml`, `keybindings.toml`, `triggers.toml`, del tema in uso e dei tuoi profili.
 **Elimina** ne toglie una dal suo file subito, conservando i commenti e la formattazione
 del resto.
@@ -450,7 +440,7 @@ vengono tutte mostrate, poi vengono distanziate.
 | `per_second`  | `1.0`   | Numero, zero o maggiore. Notifiche al secondo una volta esaurita la raffica: `0.2` è una ogni 5 secondi. `0` disattiva il limite. |
 
 Entrambe sono anche nella sezione **Notifiche** della
-[scheda delle impostazioni](#scheda-delle-impostazioni). Un valore non valido viene
+[finestra delle impostazioni](#finestra-delle-impostazioni). Un valore non valido viene
 rifiutato e si conserva il precedente. Per esempio, per consentire 3 notifiche di fila,
 poi una ogni 5 secondi:
 

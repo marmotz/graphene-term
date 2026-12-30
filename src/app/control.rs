@@ -215,7 +215,6 @@ impl Session {
         self.end_drag();
         match place {
             Place::Pane(id) => {
-                self.leave_settings();
                 self.focus_pane(id);
             }
             Place::Tab(index) => self.change_tab(|workspace| workspace.select(index)),

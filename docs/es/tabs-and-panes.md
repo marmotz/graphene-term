@@ -39,9 +39,8 @@ Todos los atajos de abajo son los de por defecto; consulte
 | Menú de la pestaña (nueva pestaña, cerrar, renombrar, mover, ajustes, temas) | Clic derecho en una pestaña |
 
 La barra de pestañas se muestra siempre. Su primer hueco, un icono de controles
-deslizantes, es la [pestaña de ajustes](configuration.md#pestaña-de-ajustes). Los atajos
-de pestañas (`Alt+1` a `Alt+9`, siguiente, anterior) también funcionan desde ella y solo
-cuentan las demás pestañas; **Cerrar la pestaña** sale de ella.
+deslizantes, no es una pestaña: abre la
+[ventana de ajustes](configuration.md#ventana-de-ajustes).
 El borde de la barra de pestañas lo fija `position` en la sección `[tabs]` de la
 [configuración](configuration.md#tabs): `"top"` (por defecto), `"bottom"`, `"left"` o
 `"right"`. A la izquierda o a la derecha, las pestañas se apilan.
@@ -240,8 +239,6 @@ snippet», sus [snippets](snippets.md), las pestañas y paneles abiertos, para s
 - El icono a la izquierda de cada entrada indica su grupo.
 - `Ctrl+Shift+S` abre la paleta solo con los [snippets](snippets.md), como la entrada
   «Insertar un snippet».
-- Abierta desde la [pestaña de ajustes](configuration.md#pestaña-de-ajustes), sale de los
-  ajustes antes de una entrada dirigida al terminal.
 
 Las acciones sin atajo por defecto, como **Igualar los paneles** y
 **Mover el panel a una pestaña nueva**, se ejecutan desde aquí (o se les asigna un
@@ -272,7 +269,7 @@ uno de ellos se ejecuta pregunta qué hacer con ellos:
 
 Marque **No volver a preguntar** (o pulse `Space`) para que la respuesta pase a ser el
 ajuste [`window.on_close`](configuration.md#window): las ventanas siguientes lo harán
-entonces sin preguntar. Vuelva a ponerlo en `"ask"` en la pestaña de ajustes para
+entonces sin preguntar. Vuelva a ponerlo en `"ask"` en la ventana de ajustes para
 recuperar el diálogo. Cuando solo se ejecutan shells, la ventana se cierra y se
 detienen, sea cual sea el ajuste. Cerrar un panel o una pestaña siempre detiene sus
 programas. El quick terminal también los detiene siempre, ya que vuelve a empezar o se

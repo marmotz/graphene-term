@@ -183,7 +183,7 @@ impl Session {
     }
 
     /// Shows `palette` until the next reload: the live preview of the theme being
-    /// edited in the settings tab.
+    /// edited in the settings window.
     pub(super) fn preview_palette(&mut self, palette: &Palette) {
         palette.clone_into(&mut self.palette);
         self.appearances.reset(palette.clone());
@@ -441,8 +441,8 @@ impl Session {
     /// next second. Returns when the one after is due, `None` while no such bar is
     /// shown.
     pub(super) fn stopwatch_tick(&mut self, now: Instant) -> Option<Instant> {
-        // Nothing to refresh behind the settings tab or in a hidden window.
-        if self.settings_shown() || self.window.is_visible() == Some(false) {
+        // Nothing to refresh in a hidden window.
+        if self.window.is_visible() == Some(false) {
             return None;
         }
         let shown = self.workspace.active_tab()?;

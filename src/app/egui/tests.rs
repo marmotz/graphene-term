@@ -105,8 +105,8 @@ fn every_event_reaches_someone() {
 }
 
 #[test]
-fn the_egui_frame_holds_the_settings_tab_and_the_help_panel() {
-    let settings = Rect {
+fn the_egui_frame_holds_two_views() {
+    let first = Rect {
         x: 0.0,
         y: 70.0,
         width: 1200.0,
@@ -118,10 +118,10 @@ fn the_egui_frame_holds_the_settings_tab_and_the_help_panel() {
         width: 400.0,
         height: 870.0,
     };
-    assert_eq!(egui_area(&[Some(settings), None]), settings);
+    assert_eq!(egui_area(&[Some(first), None]), first);
     assert_eq!(egui_area(&[None, Some(help)]), help);
     assert_eq!(
-        egui_area(&[Some(settings), Some(help)]),
+        egui_area(&[Some(first), Some(help)]),
         Rect {
             x: 0.0,
             y: 30.0,

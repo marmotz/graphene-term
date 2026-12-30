@@ -1,6 +1,6 @@
 //! The egui layer of a window: one egui context, its winit state and its wgpu renderer,
 //! drawn in the window's frame. It lives as long as the window: the tab bar is painted
-//! in every frame, and every other egui view (the settings tab, the help panel, the
+//! in every frame, and every other egui view (the help panel, the
 //! modal boxes) is laid out in that same egui frame, so egui shares the keyboard, the
 //! input method and the clipboard between them. The frame is painted in three parts: the
 //! chrome (tab bar, pane title bars, search bars, tmux cards) under the rest of the

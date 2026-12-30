@@ -37,9 +37,8 @@ Tous les raccourcis ci-dessous sont ceux par défaut ; voir
 | Menu de l'onglet (nouvel onglet, fermer, renommer, déplacer, paramètres, thèmes) | Clic droit sur un onglet |
 
 La barre d'onglets est toujours affichée. Sa première case, une icône de réglages, est
-l'[onglet des paramètres](configuration.md#onglet-des-paramètres). Les raccourcis
-d'onglets (`Alt+1` à `Alt+9`, suivant, précédent) agissent aussi depuis lui et ne
-comptent que les autres onglets ; **Fermer l'onglet** le quitte. Le bord de la barre
+n'est pas un onglet : elle ouvre la
+[fenêtre des paramètres](configuration.md#fenêtre-des-paramètres). Le bord de la barre
 d'onglets est défini par
 `position` dans la section `[tabs]` de la [configuration](configuration.md#tabs) :
 `"top"` (par défaut), `"bottom"`, `"left"` ou `"right"`. À gauche ou à droite, les
@@ -244,8 +243,6 @@ directement à l'un d'eux. Elle propose aussi « Entrer dans le mode … » pour
 - L'icône à gauche de chaque entrée indique son groupe.
 - `Ctrl+Shift+S` ouvre la palette sur les seuls [snippets](snippets.md), comme l'entrée
   « Insérer un snippet ».
-- Ouverte depuis l'[onglet des paramètres](configuration.md#onglet-des-paramètres), elle
-  quitte les paramètres avant une entrée qui vise le terminal.
 
 Les actions sans raccourci par défaut, comme **Égaliser les panneaux** et
 **Déplacer le panneau dans un nouvel onglet**, se lancent d'ici (ou attribuez-leur un
@@ -276,7 +273,7 @@ pendant que l'un d'eux tourne demande quoi en faire :
 
 Cochez **Ne plus demander** (ou appuyez sur `Espace`) pour faire de la réponse le
 réglage [`window.on_close`](configuration.md#window) : les fenêtres suivantes
-l'appliquent alors sans demander. Remettez-le à `"ask"` dans l'onglet des réglages pour
+l'appliquent alors sans demander. Remettez-le à `"ask"` dans la fenêtre des réglages pour
 retrouver le dialogue. Quand seuls des shells tournent, la fenêtre se ferme et ils
 s'arrêtent, quel que soit le réglage. Fermer un panneau ou un onglet arrête toujours ses
 programmes. Le quick terminal les arrête toujours aussi, puisqu'il repart de zéro ou
