@@ -15,6 +15,7 @@ pub mod diagnosis;
 pub mod explanation;
 pub mod export;
 pub mod fold_animation;
+mod frozen_view;
 pub mod pane_text;
 pub mod private;
 pub mod restore;
@@ -49,6 +50,7 @@ use crate::state::history::writer::Sink;
 use crate::terminal::progress::Progress;
 use crate::timeline::bookmarks::Bookmark;
 use crate::timeline::diagnosis::Diagnosis;
+use crate::timeline::frozen_view::FrozenView;
 use crate::timeline::private::{Privacy, PrivateSpan};
 use crate::timeline::signals::{Chunk, EnvName, Notice, Origin, Signal};
 use crate::timeline::ssh::{Level, Link, SshEvent};
@@ -405,6 +407,8 @@ pub struct Timeline {
     /// The greatest [`Block::closed`] of the evicted blocks: everything after it is
     /// continuous.
     tail: u64,
+    /// See [`Timeline::freeze_view`].
+    frozen_view: Option<Box<FrozenView>>,
     /// Number of evictions, so that the view knows blocks may be gone from anywhere.
     evictions: u64,
     /// Bookmarks to give back to the blocks of a replay, by the offset they opened at.
@@ -466,6 +470,7 @@ impl Timeline {
             offset: 0,
             trim: None,
             tail: 0,
+            frozen_view: None,
             evictions: 0,
             restoring: HashMap::new(),
             keep_changed: false,
@@ -969,6 +974,8 @@ impl Timeline {
         detection: Detection,
         columns: usize,
     ) -> bool {
+        // A frozen view shows its own copy: its scroll stays.
+        let frozen = self.is_frozen_on(id);
         let current = &mut self.current;
         if current.id != id {
             return false;
@@ -991,7 +998,7 @@ impl Timeline {
         let before = view.grid.screen_lines();
         view.redraw(&data, columns, &self.filter_label);
         // A scrolled block keeps its rows in place; one at its bottom follows.
-        if current.scroll > 0 {
+        if current.scroll > 0 && !frozen {
             let grown = view.grid.screen_lines() as isize - before as isize;
             current.scroll = current.scroll.saturating_add_signed(grown);
         }
@@ -1057,7 +1064,12 @@ impl Timeline {
         if id == self.current.id {
             return self.current.folded;
         }
-        self.block(id).is_some_and(|block| block.folded)
+        if let Some(block) = self.block(id) {
+            return block.folded;
+        }
+        self.frozen_view
+            .as_ref()
+            .is_some_and(|frozen| frozen.id == id && frozen.folded)
     }
 
     /// Folds block `id` when it is unfolded, unfolds it otherwise.
@@ -1066,6 +1078,8 @@ impl Timeline {
             self.current.folded = !self.current.folded;
         } else if let Some(block) = self.block_mut(id) {
             block.folded = !block.folded;
+        } else if let Some(frozen) = self.frozen_view.as_mut().filter(|frozen| frozen.id == id) {
+            frozen.folded = !frozen.folded;
         }
     }
 
@@ -1124,9 +1138,15 @@ impl Timeline {
             });
         if other {
             block.structured.view = None;
-            block.scroll = 0;
         }
         block.structured.detection = detection;
+        // A frozen view shows its own copy: its scroll stays.
+        if other
+            && !self.is_frozen_on(id)
+            && let Some(block) = self.block_mut(id)
+        {
+            block.scroll = 0;
+        }
     }
 
     /// Reflows block `id` (or the current header) when it was frozen with other columns

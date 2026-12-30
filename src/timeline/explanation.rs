@@ -145,6 +145,12 @@ impl Timeline {
 
     /// The explanation shown in a pane of `columns` cells, if any.
     pub fn explanation(&self, columns: usize) -> Option<Explanation> {
+        // A frozen view keeps the one it showed, whatever ran since.
+        if let Some(frozen) = &self.frozen_view {
+            return frozen.explanation.clone().filter(|explanation| {
+                self.contains(explanation.block) && !self.is_folded(explanation.block)
+            });
+        }
         let lang = self.explanations?;
         let (block, diagnosis) = self.explained()?;
         let system = System::host(self.shell_env().path.as_deref());

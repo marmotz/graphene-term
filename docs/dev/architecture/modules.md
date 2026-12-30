@@ -636,6 +636,8 @@ src/
       html.rs        HTML with inline styles, colors of the active theme
       ansi.rs        text with SGR sequences, from the colors the program set
     fold_animation.rs  fold chevron animations, per pane (pure, time passed in)
+    frozen_view.rs   history view held still while output arrives: copy of the current block,
+                     later blocks ignored by view.rs (pure)
     run.rs           command run for the user (**Execute** of the assistant): the typed line put
                      aside by the shell, the command and the restore written after its answers (pure)
     shell_integration.rs  zsh / bash / fish integration: scripts written at startup, injection env
