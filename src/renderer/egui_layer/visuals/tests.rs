@@ -98,3 +98,53 @@ fn the_high_contrast_themes_keep_selected_controls_readable() {
         }
     }
 }
+
+#[test]
+fn the_high_contrast_themes_write_secondary_texts_at_the_strong_ratio() {
+    for name in ["graphene-contrast-dark", "graphene-contrast-light"] {
+        let visuals = visuals(&crate::theme::load(name, None).0);
+        let as_rgb = |color: Color32| rgb(color.r(), color.g(), color.b());
+        let texts = [
+            visuals.weak_text_color(),
+            visuals.warn_fg_color,
+            visuals.error_fg_color,
+        ];
+        let fills = [
+            visuals.panel_fill,
+            visuals.window_fill,
+            visuals.faint_bg_color,
+        ];
+        for text in texts {
+            for fill in fills {
+                let ratio = contrast_ratio(as_rgb(text), as_rgb(fill));
+                assert!(ratio >= STRONG, "{name}: {text:?} on {fill:?}: {ratio}");
+            }
+        }
+    }
+}
+
+#[test]
+fn only_the_light_high_contrast_theme_fades_disabled_controls_less() {
+    let alpha = |name: &str| visuals(&crate::theme::load(name, None).0).disabled_alpha;
+    assert_eq!(
+        alpha("graphene-contrast-light"),
+        HIGH_CONTRAST_DISABLED_ALPHA
+    );
+    assert_eq!(
+        alpha("graphene-contrast-dark"),
+        Visuals::dark().disabled_alpha
+    );
+    assert_eq!(alpha("graphene-day"), Visuals::light().disabled_alpha);
+}
+
+#[test]
+fn only_the_high_contrast_themes_are_strengthened() {
+    for (name, _) in crate::theme::BUILT_IN {
+        let visuals = visuals(&crate::theme::load(name, None).0);
+        assert_eq!(
+            visuals.weak_text_color.is_some(),
+            name.starts_with("graphene-contrast-"),
+            "{name}"
+        );
+    }
+}
