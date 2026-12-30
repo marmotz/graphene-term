@@ -377,9 +377,11 @@ function createSandbox(language, theme, appearance) {
   }
   writeFileSync(join(config, "keybindings.toml"), '[keybindings]\n"Ctrl+Alt+F" = "assistant_fix"\n');
 
-  // The settings window, as large as the terminal one.
   const state = join(folders.XDG_STATE_HOME, "graphene");
   mkdirSync(state, { recursive: true });
+  // The first steps window, which would cover the captures, is already seen.
+  writeFileSync(join(state, "help.json"), JSON.stringify({ onboarding_seen: true }));
+  // The settings window, as large as the terminal one.
   writeFileSync(
     join(state, "settings-window.json"),
     JSON.stringify({ ...WINDOW, maximized: false, placement: null }),

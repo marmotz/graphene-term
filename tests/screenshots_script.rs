@@ -125,6 +125,7 @@ impl Sandbox {
     cp "$XDG_CONFIG_HOME/graphene/config.toml" "$log/config-$instance.toml"
     cp "$XDG_CONFIG_HOME/graphene/layouts/demo.toml" "$log/layout-$instance.toml"
     cp "$HOME/graphene/forecast.json" "$log/forecast.json"
+    cp "$XDG_STATE_HOME/graphene/help.json" "$log/help-$instance.json"
     setsid sleep 60 > /dev/null 2>&1 &
     echo "$!" >> "$log/pids"
     echo "$$" >> "$log/pids"
@@ -310,6 +311,11 @@ fn assert_demo_files(sandbox: &Sandbox) {
             assert_eq!(config["updates"]["whats_new"].as_bool(), Some(false));
             assert!(config["window"]["width"].as_integer().is_some());
             assert!(config["window"]["height"].as_integer().is_some());
+
+            let help: serde_json::Value =
+                serde_json::from_str(&sandbox.log(&format!("help-{instance}.json")))
+                    .expect("help.json is JSON");
+            assert_eq!(help["onboarding_seen"].as_bool(), Some(true));
 
             let layout: toml::Table =
                 toml::from_str(&sandbox.log(&format!("layout-{instance}.toml")))
