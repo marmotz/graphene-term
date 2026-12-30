@@ -87,7 +87,7 @@ failure-run = Esegui
 
 ## Search bar
 
-open-search = Cerca nella cronologia
+open-search = Cerca nella cronologia del riquadro
 open-history = Cerca nella cronologia dei blocchi
 hints = Etichetta gli elementi a schermo
 hint-open = Apri

@@ -67,6 +67,8 @@ En el prompt, `Shift+Home` y `Shift+End` seleccionan en cambio en la línea de c
 | `Ctrl+Shift+J` | Mostrar la vista estructurada del bloque seleccionado (o del último), o su texto |
 | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown`   | Seleccionar el bloque marcado anterior / siguiente |
 | Listar los bloques marcados del panel     | `Ctrl+Alt+B`                                       |
+| Buscar en el historial de bloques         | `Ctrl+Alt+F`                                       |
+| Panel privado, pestaña privada: no registrar nada en el historial de bloques, o volver a registrar| `Ctrl+Alt+P`, `Ctrl+Shift+Alt+P`                   |
 | `Ctrl+Shift+Alt+Z`                        | Plegar todos los bloques terminados, o desplegarlos todos |
 
 Consulte [Bloques de comando](command-blocks.md).
@@ -146,9 +148,10 @@ En macOS los atajos con `Cmd` sustituyen a los de `Ctrl`: las teclas `Ctrl` libe
 | `Cmd+Alt+S` | Exportar los bloques |
 | `Cmd+Shift+Z`, `Cmd+Alt+Z` | Plegar / desplegar los bloques, o todos los terminados |
 | `Cmd+Shift+M`, `Cmd+Alt+B` | Marcar un bloque; listar los bloques marcados |
+| `Cmd+Alt+F`, `Cmd+Alt+P`, `Cmd+Shift+Alt+P` | Buscar en el historial de bloques; panel privado; pestaña privada |
 | `Cmd+Shift+Alt+Up` / `Cmd+Shift+Alt+Down` | Seleccionar el bloque marcado anterior / siguiente |
 | `Cmd+Shift+J` | Vista estructurada de un bloque, o su texto |
-| `Cmd+F` | Buscar en el historial |
+| `Cmd+F` | Buscar en el historial del panel |
 | `Cmd+D`, `Cmd+Shift+D` | Dividir el panel, panel nuevo a la derecha / abajo |
 | `Cmd+W`, `Cmd+Alt+W` | Cerrar el panel / la pestaña |
 | `Cmd+Alt+Left` / `Right` / `Up` / `Down` | Enfocar el panel en esa dirección |
@@ -419,7 +422,7 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Marcar un bloque / ir de marcador en marcador |
 | `name_bookmark` | Nombrar un marcador (sin atajo por defecto) |
 | `open_search`                            | Abrir la barra de búsqueda en el historial        |
-| `open_history`                           | Buscar en el [historial de bloques](command-blocks.md#ventana-del-historial) (sin atajo por defecto) |
+| `open_history`                           | Buscar en el [historial de bloques](command-blocks.md#ventana-del-historial) |
 | `split_right`, `split_down`              | Dividir el panel                                  |
 | `close_pane`                             | Cerrar el panel                                   |
 | `focus_pane_left`, `focus_pane_right`, `focus_pane_up`, `focus_pane_down` | Dar el foco a un panel vecino |

@@ -359,7 +359,7 @@ salida, sin abrir la búsqueda.
 
 | Hacer esto                             | Con                                                 |
 |----------------------------------------|-----------------------------------------------------|
-| Abrir la barra de búsqueda, o devolverle el teclado | `Ctrl+Shift+F`, o **Buscar en el historial** en la paleta de comandos |
+| Abrir la barra de búsqueda, o devolverle el teclado | `Ctrl+Shift+F`, o **Buscar en el historial del panel** en la paleta de comandos |
 | Ir a la coincidencia más antigua / más reciente | `Enter` / `Shift+Enter`, o los botones `↑` / `↓` |
 | Cerrar la barra                        | `Escape`, o el botón `×`                            |
 | Devolver el teclado al shell, con la barra abierta | Clic en el contenido del panel           |
@@ -502,10 +502,10 @@ que hay.
 
 **Buscar en el historial de bloques** (`open_history`), en la
 [paleta de comandos](tabs-and-panes.md#paleta-de-comandos), abre los bloques guardados sobre la
-ventana; no tiene [atajo](keybindings.md) por defecto. La lista muestra primero los bloques
+ventana; su [atajo](keybindings.md) es `Ctrl+Alt+F` (`Cmd+Alt+F` en macOS). La lista muestra primero los bloques
 más recientes, cada uno con su comando, cuándo y dónde se ejecutó, cuánto duró y su código
 de salida si falló. La vista previa de al lado muestra el bloque seleccionado: su prompt, su
-comando y su salida, con los colores del tema.
+comando y su salida, con los colores del tema. Una línea más larga que la vista previa continúa en la siguiente.
 
 - La **búsqueda** encuentra un texto en los comandos y su salida, sin distinguir mayúsculas.
   Los secretos ocultados no se encuentran: no se guardan.
@@ -554,9 +554,7 @@ Un panel privado no registra nada en el historial. **Panel privado**
 (`toggle_pane_private`) activa o detiene este modo en el panel activo, y **Pestaña privada**
 (`toggle_tab_private`) en todos los paneles de la pestaña: todos pasan a ser privados, o
 ninguno si ya lo eran todos. Ambos están en la
-[paleta de comandos](tabs-and-panes.md#paleta-de-comandos), sin
-[atajo](keybindings.md) predeterminado. Un candado aparece en la barra de título de un panel
-privado y en la pestaña que contiene uno.
+[paleta de comandos](tabs-and-panes.md#paleta-de-comandos), con los [atajos](keybindings.md) `Ctrl+Alt+P` para el panel y `Ctrl+Shift+Alt+P` para la pestaña (`Cmd` en lugar de `Ctrl` en macOS). Un candado grande y tenue aparece detrás del texto de un panel privado, y otro pequeño en su barra de título y en la pestaña que lo contiene.
 
 Un comando no se registra si su panel fue privado en algún momento de su ejecución, aunque
 el modo se detuviera antes de que terminara. Un panel obtenido al dividir uno privado también

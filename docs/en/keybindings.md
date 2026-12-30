@@ -64,6 +64,8 @@ At the prompt, `Shift+Home` and `Shift+End` select in the command line instead (
 | `Ctrl+Shift+J` | Show the structured view of the selected (or last) block, or its text |
 | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown`   | Select the previous / next bookmarked block |
 | List the bookmarked blocks of the pane    | `Ctrl+Alt+B`                                |
+| Search the block history                  | `Ctrl+Alt+F`                                |
+| Private pane, private tab: record nothing in the block history, or record again| `Ctrl+Alt+P`, `Ctrl+Shift+Alt+P`            |
 | `Ctrl+Shift+Alt+Z`                        | Fold all finished blocks, or unfold them all        |
 
 See [Command blocks](command-blocks.md).
@@ -143,9 +145,10 @@ On macOS the `Cmd` shortcuts replace the `Ctrl` ones: the `Ctrl` keys they used 
 | `Cmd+Alt+S` | Export the blocks |
 | `Cmd+Shift+Z`, `Cmd+Alt+Z` | Fold / unfold the blocks, or all finished blocks |
 | `Cmd+Shift+M`, `Cmd+Alt+B` | Bookmark a block; list the bookmarked blocks |
+| `Cmd+Alt+F`, `Cmd+Alt+P`, `Cmd+Shift+Alt+P` | Search the block history; private pane; private tab |
 | `Cmd+Shift+Alt+Up` / `Cmd+Shift+Alt+Down` | Select the previous / next bookmarked block |
 | `Cmd+Shift+J` | Structured view of a block, or its text |
-| `Cmd+F` | Search the history |
+| `Cmd+F` | Search the pane's history |
 | `Cmd+D`, `Cmd+Shift+D` | Split the pane, new pane on the right / below |
 | `Cmd+W`, `Cmd+Alt+W` | Close the pane / the tab |
 | `Cmd+Alt+Left` / `Right` / `Up` / `Down` | Focus the pane in that direction |
@@ -403,7 +406,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Mark a block / move between bookmarks |
 | `name_bookmark` | Name a bookmark (no default shortcut) |
 | `open_search`                            | Open the history search bar                       |
-| `open_history`                           | Search the [block history](command-blocks.md#history-window) (no default shortcut) |
+| `open_history`                           | Search the [block history](command-blocks.md#history-window) |
 | `split_right`, `split_down`              | Split the pane                                    |
 | `close_pane`                             | Close the pane                                    |
 | `focus_pane_left`, `focus_pane_right`, `focus_pane_up`, `focus_pane_down` | Focus a neighbour pane |

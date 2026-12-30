@@ -1,0 +1,5 @@
+type = "change"
+
+en = """
+The command palette now names the two searches "Search the pane's history" and "Search the block history". The latter has a shortcut (Ctrl+Alt+F), as do private panes (Ctrl+Alt+P) and private tabs (Ctrl+Shift+Alt+P), and a private pane shows a large faint padlock.
+"""

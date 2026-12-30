@@ -364,7 +364,7 @@ ohne die Suche zu öffnen.
 
 | Aktion                                 | Mit                                                 |
 |----------------------------------------|-----------------------------------------------------|
-| Die Suchleiste öffnen oder ihr die Tastatur zurückgeben | `Ctrl+Shift+F` oder **Im Verlauf suchen** in der Befehlspalette |
+| Die Suchleiste öffnen oder ihr die Tastatur zurückgeben | `Ctrl+Shift+F` oder **Im Verlauf des Bereichs suchen** in der Befehlspalette |
 | Zum älteren / neueren Treffer gehen    | `Enter` / `Shift+Enter` oder die Schaltflächen `↑` / `↓` |
 | Die Leiste schließen                   | `Escape` oder die Schaltfläche `×`                  |
 | Die Tastatur der Shell zurückgeben, Leiste bleibt offen | Klick in den Inhalt des Bereichs    |
@@ -509,10 +509,10 @@ behält den Bestand.
 
 **Im Blockverlauf suchen** (`open_history`) in der
 [Befehlspalette](tabs-and-panes.md#befehlspalette) öffnet die aufgezeichneten Blöcke über dem
-Fenster; eine [Tastenkombination](keybindings.md) ist nicht vorbelegt. Die Liste zeigt die
+Fenster; die [Tastenkombination](keybindings.md) ist `Ctrl+Alt+F` (`Cmd+Alt+F` unter macOS). Die Liste zeigt die
 neuesten Blöcke zuerst, jeden mit seinem Befehl, wann und wo er lief, wie lange er dauerte
 und mit dem Exit-Status, wenn er fehlschlug. Die Vorschau daneben zeigt den ausgewählten
-Block: Prompt, Befehl und Ausgabe in den Farben des Themes.
+Block: Prompt, Befehl und Ausgabe in den Farben des Themes. Eine Zeile, die länger als die Vorschau ist, wird in der nächsten fortgesetzt.
 
 - Die **Suche** findet einen Text in Befehlen und Ausgaben, unabhängig von der
   Groß- und Kleinschreibung. Maskierte Geheimnisse werden nicht gefunden: Sie werden nicht
@@ -562,9 +562,7 @@ Ein privater Bereich zeichnet nichts im Verlauf auf. **Privater Bereich**
 (`toggle_pane_private`) schaltet diesen Modus für den aktiven Bereich ein oder aus, und
 **Privater Tab** (`toggle_tab_private`) für alle Bereiche des Tabs: Alle werden privat, oder
 keiner mehr, wenn es alle schon waren. Beide stehen in der
-[Befehlspalette](tabs-and-panes.md#befehlspalette), ohne
-[Tastenkürzel](keybindings.md) als Vorgabe. Ein Schloss erscheint auf der Titelleiste eines
-privaten Bereichs und auf dem Tab, der einen enthält.
+[Befehlspalette](tabs-and-panes.md#befehlspalette), mit den [Tastenkombinationen](keybindings.md) `Ctrl+Alt+P` für den Bereich und `Ctrl+Shift+Alt+P` für den Tab (unter macOS `Cmd` statt `Ctrl`). Ein großes, blasses Schloss erscheint hinter dem Text eines privaten Bereichs, und ein kleines auf seiner Titelleiste und auf dem Tab, der ihn enthält.
 
 Ein Befehl wird nicht aufgezeichnet, wenn sein Bereich zu irgendeinem Zeitpunkt seiner
 Ausführung privat war, auch wenn der Modus vor seinem Ende beendet wurde. Ein Bereich, der

@@ -360,7 +360,7 @@ sortie, sans ouvrir la recherche.
 
 | Pour                                   | Utilisez                                            |
 |----------------------------------------|-----------------------------------------------------|
-| Ouvrir la barre de recherche, ou lui redonner le clavier | `Ctrl+Shift+F`, ou **Rechercher dans l'historique** dans la palette de commandes |
+| Ouvrir la barre de recherche, ou lui redonner le clavier | `Ctrl+Shift+F`, ou **Rechercher dans l'historique du panneau** dans la palette de commandes |
 | Aller à l'occurrence plus ancienne / plus récente | `Enter` / `Shift+Enter`, ou les boutons `↑` / `↓` |
 | Fermer la barre                        | `Escape`, ou le bouton `×`                           |
 | Rendre le clavier au shell, barre ouverte | Cliquez dans le contenu du pane                  |
@@ -503,12 +503,12 @@ l'enregistrement et conserve ce qu'il contient.
 
 ### Fenêtre de l'historique
 
-**Chercher dans l’historique des blocs** (`open_history`), dans la
+**Rechercher dans l’historique des blocs** (`open_history`), dans la
 [palette de commandes](tabs-and-panes.md#palette-de-commandes), ouvre les blocs enregistrés par-dessus
-la fenêtre ; il n'a pas de [raccourci](keybindings.md) par défaut. La liste montre les blocs
+la fenêtre ; son [raccourci](keybindings.md) est `Ctrl+Alt+F` (`Cmd+Alt+F` sous macOS). La liste montre les blocs
 les plus récents d'abord, chacun avec sa commande, le moment et le lieu de son exécution, sa
 durée et son code de retour s'il a échoué. L'aperçu à côté montre le bloc sélectionné : son
-invite, sa commande et sa sortie, aux couleurs du thème.
+invite, sa commande et sa sortie, aux couleurs du thème. Une ligne plus longue que l'aperçu continue à la ligne.
 
 - La **recherche** trouve un texte dans les commandes et leur sortie, sans tenir compte de la
   casse. Les secrets masqués sont introuvables : ils ne sont pas enregistrés.
@@ -556,9 +556,7 @@ Un panneau privé n'enregistre rien dans l'historique. **Panneau privé**
 (`toggle_pane_private`) active ou arrête ce mode pour le panneau actif, et **Onglet privé**
 (`toggle_tab_private`) pour tous les panneaux de l'onglet : ils deviennent tous privés, ou
 plus aucun s'ils l'étaient tous. Les deux sont dans la
-[palette de commandes](tabs-and-panes.md#palette-de-commandes), sans
-[raccourci](keybindings.md) par défaut. Un cadenas apparaît sur la barre de titre d'un
-panneau privé et sur l'onglet qui en contient un.
+[palette de commandes](tabs-and-panes.md#palette-de-commandes), avec les [raccourcis](keybindings.md) `Ctrl+Alt+P` pour le panneau et `Ctrl+Shift+Alt+P` pour l'onglet (`Cmd` à la place de `Ctrl` sous macOS). Un grand cadenas discret apparaît derrière le texte d'un panneau privé, et un petit sur sa barre de titre et sur l'onglet qui le contient.
 
 Une commande n'est pas enregistrée si son panneau était privé à un moment de son exécution,
 même si le mode a été arrêté avant sa fin. Un panneau obtenu en divisant un panneau privé

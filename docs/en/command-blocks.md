@@ -350,7 +350,7 @@ time, without opening the search.
 
 | Do this                                | With                                                |
 |----------------------------------------|-----------------------------------------------------|
-| Open the search bar, or give it the keyboard back | `Ctrl+Shift+F`, or **Search the history** in the command palette |
+| Open the search bar, or give it the keyboard back | `Ctrl+Shift+F`, or **Search the pane's history** in the command palette |
 | Go to the older / more recent match    | `Enter` / `Shift+Enter`, or the `↑` / `↓` buttons   |
 | Close the bar                          | `Escape`, or the `×` button                         |
 | Give the keyboard back to the shell, bar left open | Click in the pane content             |
@@ -488,10 +488,10 @@ a confirmation. Turning the history off stops recording and keeps what is there.
 
 **Search the block history** (`open_history`) in the
 [command palette](tabs-and-panes.md#command-palette) opens the recorded blocks over the
-window; it has no default [shortcut](keybindings.md). The list shows the most recent blocks
+window; its [shortcut](keybindings.md) is `Ctrl+Alt+F` (`Cmd+Alt+F` on macOS). The list shows the most recent blocks
 first, each with its command, when and where it ran, how long it took and its exit code when
 it failed. The preview beside it shows the selected block: its prompt, command and output, in
-the colors of the theme.
+the colors of the theme. A line longer than the preview goes on on the next one.
 
 - **Search** looks for a text in the commands and their output, whatever the case. Masked
   secrets are not found: they are not recorded.
@@ -535,9 +535,7 @@ no longer has the key of the history.
 A private pane records nothing in the history. **Private pane** (`toggle_pane_private`)
 turns it on or off for the active pane, and **Private tab** (`toggle_tab_private`) for every
 pane of the tab: it makes them all private, or none when they all are. Both are in the
-[command palette](tabs-and-panes.md#command-palette), without a default
-[shortcut](keybindings.md). A padlock shows on the title bar of a private pane and on the
-tab holding one.
+[command palette](tabs-and-panes.md#command-palette), with the [shortcuts](keybindings.md) `Ctrl+Alt+P` for the pane and `Ctrl+Shift+Alt+P` for the tab (`Cmd` in place of `Ctrl` on macOS). A large faint padlock shows behind the text of a private pane, and a small one on its title bar and on the tab holding it.
 
 A command is not recorded when its pane was private at any time while it ran, even if the
 mode was turned off before it ended. A pane split from a private one is private too; a new

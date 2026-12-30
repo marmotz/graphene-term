@@ -360,7 +360,7 @@ senza aprire la ricerca.
 
 | Per fare questo                        | Con                                                 |
 |----------------------------------------|-----------------------------------------------------|
-| Aprire la barra di ricerca, o ridarle la tastiera | `Ctrl+Shift+F`, o **Cerca nella cronologia** nella tavolozza dei comandi |
+| Aprire la barra di ricerca, o ridarle la tastiera | `Ctrl+Shift+F`, o **Cerca nella cronologia del riquadro** nella tavolozza dei comandi |
 | Andare alla corrispondenza più vecchia / più recente | `Enter` / `Shift+Enter`, o i pulsanti `↑` / `↓` |
 | Chiudere la barra                      | `Escape`, o il pulsante `×`                         |
 | Ridare la tastiera alla shell, barra aperta | Clic nel contenuto del riquadro                |
@@ -503,10 +503,10 @@ conserva ciò che contiene.
 
 **Cerca nella cronologia dei blocchi** (`open_history`), nella
 [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), apre i blocchi registrati sopra la
-finestra; non ha una [scorciatoia](keybindings.md) predefinita. L'elenco mostra prima i
+finestra; la sua [scorciatoia](keybindings.md) è `Ctrl+Alt+F` (`Cmd+Alt+F` su macOS). L'elenco mostra prima i
 blocchi più recenti, ognuno con il comando, quando e dove è stato eseguito, quanto è durato e
 il codice di uscita se è fallito. L'anteprima accanto mostra il blocco selezionato: prompt,
-comando e output, con i colori del tema.
+comando e output, con i colori del tema. Una riga più lunga dell'anteprima continua sulla successiva.
 
 - La **ricerca** trova un testo nei comandi e nel loro output, senza distinguere maiuscole e
   minuscole. I segreti mascherati non si trovano: non vengono registrati.
@@ -554,9 +554,7 @@ Un riquadro privato non registra nulla nella cronologia. **Riquadro privato**
 (`toggle_pane_private`) attiva o interrompe questa modalità per il riquadro attivo, e
 **Scheda privata** (`toggle_tab_private`) per tutti i riquadri della scheda: diventano tutti
 privati, o nessuno se lo erano già tutti. Entrambi sono nella
-[tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), senza una
-[scorciatoia](keybindings.md) predefinita. Un lucchetto compare sulla barra del titolo di un
-riquadro privato e sulla scheda che ne contiene uno.
+[tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), con le [scorciatoie](keybindings.md) `Ctrl+Alt+P` per il riquadro e `Ctrl+Shift+Alt+P` per la scheda (`Cmd` al posto di `Ctrl` su macOS). Un grande lucchetto tenue compare dietro il testo di un riquadro privato, e uno piccolo sulla sua barra del titolo e sulla scheda che lo contiene.
 
 Un comando non viene registrato se il suo riquadro è stato privato in un momento qualsiasi
 della sua esecuzione, anche se la modalità è stata interrotta prima della fine. Un riquadro

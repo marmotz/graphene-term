@@ -87,7 +87,7 @@ failure-run = Ausführen
 
 ## Search bar
 
-open-search = Im Verlauf suchen
+open-search = Im Verlauf des Bereichs suchen
 open-history = Im Blockverlauf suchen
 hints = Ziele auf dem Bildschirm beschriften
 hint-open = Öffnen

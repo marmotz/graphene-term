@@ -86,8 +86,8 @@ failure-run = Exécuter
 
 ## Search bar
 
-open-search = Rechercher dans l'historique
-open-history = Chercher dans l’historique des blocs
+open-search = Rechercher dans l'historique du panneau
+open-history = Rechercher dans l'historique des blocs
 hints = Étiqueter les cibles à l'écran
 hint-open = Ouvrir
 hint-insert = Insérer

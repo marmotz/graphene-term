@@ -89,7 +89,7 @@ failure-run = Run
 
 ## Search bar
 
-open-search = Search the history
+open-search = Search the pane's history
 open-history = Search the block history
 hints = Label the targets on screen
 hint-open = Open

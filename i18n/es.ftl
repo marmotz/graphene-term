@@ -87,7 +87,7 @@ failure-run = Ejecutar
 
 ## Search bar
 
-open-search = Buscar en el historial
+open-search = Buscar en el historial del panel
 open-history = Buscar en el historial de bloques
 hints = Etiquetar los objetivos en pantalla
 hint-open = Abrir
