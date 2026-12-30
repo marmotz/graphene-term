@@ -50,12 +50,14 @@ pub use keys::edits_text;
 use link::Outbound;
 pub use link::listener::{Incoming as LinkIncoming, TerminalListener};
 pub use link::open::OpenRequest;
-pub use link::protocol::{TerminalState, ToTerminal};
+#[cfg(test)]
+pub use link::protocol::HelpMessage;
+pub use link::protocol::{TerminalState, ToSettings, ToTerminal};
 pub use link::{HelpRequest, Requests, TerminalLink};
 use model::{Change, SettingsModel, ThemeOp};
 pub use model::{LoadErrors, reference};
 use snippets::SnippetOp;
-pub use trigger_editor::Preview;
+pub use trigger_editor::{Preview, TriggerQuery};
 pub use view::ViewMemory;
 use view::{Edits, HistoryOp, View};
 pub use window::run as run_window;

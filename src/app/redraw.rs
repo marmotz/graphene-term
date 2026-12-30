@@ -7,6 +7,7 @@ mod interface;
 mod overlay_view;
 mod submit;
 mod widgets;
+pub(super) use widgets::pane_dirs;
 
 use std::time::{Duration, Instant};
 use winit::event_loop::ActiveEventLoop;

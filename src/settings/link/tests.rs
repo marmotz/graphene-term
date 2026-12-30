@@ -1,4 +1,7 @@
+#![allow(clippy::unwrap_used)]
+
 use super::*;
+use crate::help::guide::{self, GuideLang};
 use crate::theme;
 
 #[test]
@@ -33,4 +36,15 @@ fn what_is_pending_is_sent_once() {
     assert_eq!(second.save_layout, None);
     assert_eq!(second.help, HelpRequest::default());
     assert_eq!(second.trigger_query, None);
+}
+
+#[test]
+fn the_sections_linked_to_are_in_the_guide() {
+    for (page, anchor) in GUIDE_SECTIONS {
+        let (_, markdown) = GuideLang::En.page(page).unwrap();
+        assert!(
+            guide::with_anchors(markdown).contains(&format!("{{#{anchor}}}")),
+            "{page}#{anchor}"
+        );
+    }
 }

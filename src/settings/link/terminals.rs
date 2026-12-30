@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use super::protocol::{self, TerminalState, ToSettings, ToTerminal};
 use crate::quick_terminal::control::try_lock;
+use crate::settings::trigger_editor::{Preview, TriggerQuery};
 
 /// Interval between two looks for new terminals.
 const SCAN_INTERVAL: Duration = Duration::from_millis(500);
@@ -20,6 +21,8 @@ pub enum TerminalEvent {
     /// A terminal of this process was reached; the stream writes to it.
     Connected(u32, UnixStream),
     State(u32, TerminalState),
+    Preview(u32, Preview),
+    LayoutsSaved,
     Disconnected(u32),
 }
 
@@ -97,8 +100,12 @@ fn follow(
     std::thread::Builder::new()
         .name("settings-terminal".into())
         .spawn(move || {
-            let read = protocol::read(stream, |message| match message {
-                ToSettings::State(state) => on_event(TerminalEvent::State(pid, state)),
+            let read = protocol::read(stream, |message| {
+                on_event(match message {
+                    ToSettings::State(state) => TerminalEvent::State(pid, state),
+                    ToSettings::TriggerPreview { preview } => TerminalEvent::Preview(pid, preview),
+                    ToSettings::LayoutsSaved => TerminalEvent::LayoutsSaved,
+                })
             });
             if let Err(error) = read {
                 log::debug!("settings link: {error}");
@@ -134,12 +141,21 @@ struct Terminal {
     state: Option<TerminalState>,
 }
 
-/// The connected terminals.
+/// The connected terminals. What concerns one of them goes to the last focused, the
+/// preview of the triggers and the focus of the settings following it when it changes.
 #[derive(Default)]
 pub struct Terminals {
     connected: BTreeMap<u32, Terminal>,
     /// Whether a visible terminal was ever connected.
     seen_visible: bool,
+    /// The last preview asked for.
+    query: Option<TriggerQuery>,
+    /// The terminal it was asked of.
+    asked: Option<u32>,
+    /// Whether the settings window has the keyboard focus.
+    focused: bool,
+    /// The terminal told so.
+    told_focused: Option<u32>,
 }
 
 impl Terminals {
@@ -154,22 +170,98 @@ impl Terminals {
             }
             TerminalEvent::State(pid, state) => {
                 if let Some(terminal) = self.connected.get_mut(&pid) {
-                    terminal.state = Some(state);
                     self.seen_visible |= state.visible;
+                    terminal.state = Some(state);
                 }
             }
+            // Read by the window.
+            TerminalEvent::Preview(..) | TerminalEvent::LayoutsSaved => return,
             TerminalEvent::Disconnected(pid) => {
                 self.connected.remove(&pid);
+                self.asked = self.asked.filter(|asked| *asked != pid);
+                self.told_focused = self.told_focused.filter(|told| *told != pid);
             }
+        }
+        self.follow_target();
+    }
+
+    /// The terminal which had the focus last, among those which said where they stand.
+    fn target(&self) -> Option<u32> {
+        self.connected
+            .iter()
+            .filter_map(|(pid, terminal)| Some((*pid, terminal.state.as_ref()?)))
+            .max_by_key(|(_, state)| (state.focused_at, state.visible))
+            .map(|(pid, _)| pid)
+    }
+
+    /// Hands the preview and the focus to the last focused terminal, when it changed.
+    fn follow_target(&mut self) {
+        let Some(target) = self.target() else {
+            return;
+        };
+        if self.asked != Some(target)
+            && let Some(query) = self.query.clone()
+        {
+            self.asked = Some(target);
+            self.write(target, &ToTerminal::PreviewTriggers { query });
+        }
+        if self.focused && self.told_focused != Some(target) {
+            if let Some(told) = self.told_focused.replace(target) {
+                self.write(told, &ToTerminal::SettingsFocus { focused: false });
+            }
+            self.write(target, &ToTerminal::SettingsFocus { focused: true });
+        }
+    }
+
+    /// Asks the last focused terminal what `query` finds, or the first to connect.
+    pub fn preview_triggers(&mut self, query: TriggerQuery) {
+        self.query = Some(query);
+        self.asked = None;
+        self.follow_target();
+    }
+
+    /// Whether the preview of the terminal `pid` is that of the terminal asked.
+    pub fn answers(&self, pid: u32) -> bool {
+        self.asked == Some(pid)
+    }
+
+    /// Tells the last focused terminal whether the settings window has the focus.
+    pub fn settings_focus(&mut self, focused: bool) {
+        self.focused = focused;
+        if focused {
+            self.follow_target();
+        } else if let Some(told) = self.told_focused.take() {
+            self.write(told, &ToTerminal::SettingsFocus { focused: false });
+        }
+    }
+
+    /// The directories of the panes of the last focused terminal, and that of its
+    /// active one.
+    pub fn dirs(&self) -> Option<(Vec<PathBuf>, Option<PathBuf>)> {
+        let state = self.connected.get(&self.target()?)?.state.as_ref()?;
+        Some((state.pane_dirs.clone(), state.active_dir.clone()))
+    }
+
+    /// Sends `message` to the last focused terminal.
+    pub fn send(&self, message: &ToTerminal) {
+        match self.target() {
+            Some(pid) => self.write(pid, message),
+            None => log::warn!("no terminal to send the request of the settings to"),
+        }
+    }
+
+    fn write(&self, pid: u32, message: &ToTerminal) {
+        if let Some(terminal) = self.connected.get(&pid)
+            && let Err(error) = protocol::write(&terminal.stream, message)
+        {
+            log::debug!("cannot send to the terminal {pid}: {error}");
         }
     }
 
     /// Sends `message` to every terminal.
     pub fn broadcast(&self, message: &ToTerminal) {
-        for (pid, terminal) in &self.connected {
-            if let Err(error) = protocol::write(&terminal.stream, message) {
-                log::debug!("cannot send to the terminal {pid}: {error}");
-            }
+        for pid in self.connected.keys() {
+            self.write(*pid, message);
         }
     }
 
@@ -180,7 +272,7 @@ impl Terminals {
             && self
                 .connected
                 .values()
-                .all(|terminal| terminal.state.is_some_and(|state| !state.visible))
+                .all(|terminal| terminal.state.as_ref().is_some_and(|state| !state.visible))
     }
 }
 

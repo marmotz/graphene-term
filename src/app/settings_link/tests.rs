@@ -2,6 +2,7 @@ use std::time::{Duration, SystemTime};
 
 use super::*;
 use crate::app::quick::QuickState;
+use crate::settings::HelpMessage;
 
 fn colors() -> LinkIncoming {
     LinkIncoming::Message(ToTerminal::Colors {
@@ -12,14 +13,67 @@ fn colors() -> LinkIncoming {
 #[test]
 fn the_colors_sent_are_shown_until_the_settings_leave() {
     let mut link = SettingsLink::default();
-    assert_eq!(link.take(LinkIncoming::Closed), LinkAction::Nothing);
+    assert_eq!(link.take(LinkIncoming::Closed), left(false, false));
 
     assert_eq!(
         link.take(colors()),
         LinkAction::Show(Box::new(Palette::blank()))
     );
-    assert_eq!(link.take(LinkIncoming::Closed), LinkAction::Restore);
-    assert_eq!(link.take(LinkIncoming::Closed), LinkAction::Nothing);
+    assert_eq!(link.take(LinkIncoming::Closed), left(true, false));
+    assert_eq!(link.take(LinkIncoming::Closed), left(false, false));
+}
+
+fn left(restore: bool, unfocused: bool) -> LinkAction {
+    LinkAction::Left { restore, unfocused }
+}
+
+fn sent(message: ToTerminal) -> LinkIncoming {
+    LinkIncoming::Message(message)
+}
+
+#[test]
+fn the_requests_of_the_settings_are_carried_out() {
+    let mut link = SettingsLink::default();
+    let query = TriggerQuery {
+        pattern: "err".to_owned(),
+        ..TriggerQuery::default()
+    };
+    let name = "work".to_owned();
+
+    assert_eq!(
+        link.take(sent(ToTerminal::PreviewTriggers {
+            query: query.clone()
+        })),
+        LinkAction::Search(query)
+    );
+    assert_eq!(
+        link.take(sent(ToTerminal::SaveLayout { name: name.clone() })),
+        LinkAction::SaveLayout(name)
+    );
+    let help = HelpMessage {
+        changelog: true,
+        ..HelpMessage::default()
+    };
+    assert_eq!(
+        link.take(sent(ToTerminal::OpenHelp(help))),
+        LinkAction::Help(HelpRequest {
+            changelog: true,
+            ..HelpRequest::default()
+        })
+    );
+    assert_eq!(link.take(LinkIncoming::Connected), LinkAction::Nothing);
+}
+
+#[test]
+fn the_focus_of_the_settings_is_dropped_when_they_leave() {
+    let mut link = SettingsLink::default();
+
+    let focus = link.take(sent(ToTerminal::SettingsFocus { focused: true }));
+    assert_eq!(focus, LinkAction::SettingsFocus(true));
+    assert!(link.settings_focused());
+
+    assert_eq!(link.take(LinkIncoming::Closed), left(false, true));
+    assert!(!link.settings_focused());
 }
 
 #[test]

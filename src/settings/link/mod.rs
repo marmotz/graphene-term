@@ -27,6 +27,23 @@ pub trait TerminalLink {
     fn preview_triggers(&mut self, query: TriggerQuery);
 }
 
+/// A section of the guide the settings link to: its page and its anchor.
+pub type GuideSection = (&'static str, &'static str);
+
+pub const EFFECTS_GUIDE: GuideSection = ("effects.md", "visual-effects");
+pub const SNIPPET_EDITOR_GUIDE: GuideSection = ("snippet-editor.md", "snippet-editor");
+pub const SNIPPET_FORM_GUIDE: GuideSection = ("snippet-editor.md", "the-snippet-form");
+pub const TRIGGERS_GUIDE: GuideSection = ("triggers.md", "the-triggers-file");
+
+/// Every section of the guide the settings link to: those a terminal shows when the
+/// settings process asks.
+pub const GUIDE_SECTIONS: [GuideSection; 4] = [
+    EFFECTS_GUIDE,
+    SNIPPET_EDITOR_GUIDE,
+    SNIPPET_FORM_GUIDE,
+    TRIGGERS_GUIDE,
+];
+
 /// What a frame of the settings asks of the help panel.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct HelpRequest {
@@ -34,8 +51,8 @@ pub struct HelpRequest {
     pub setting: Option<Field>,
     /// Whether to show the version log, the whole history.
     pub changelog: bool,
-    /// The section of the guide to show: its page and its anchor.
-    pub section: Option<(&'static str, &'static str)>,
+    /// The section of the guide to show, one of [`GUIDE_SECTIONS`].
+    pub section: Option<GuideSection>,
 }
 
 /// What the settings asked, kept until a host living in the terminal can do it.

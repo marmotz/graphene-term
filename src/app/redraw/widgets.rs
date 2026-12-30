@@ -32,6 +32,7 @@ use crate::theme::palette::{Palette, UiColors};
 use crate::workspace::Workspace;
 use alacritty_terminal::vte::ansi::Rgb;
 use egui::epaint::ClippedShape;
+use std::path::PathBuf;
 use winit::event_loop::ActiveEventLoop;
 
 use super::super::egui::egui_area;
@@ -259,15 +260,24 @@ pub(super) fn feed_snippet_dirs(
     if let Some(settings) = settings.as_mut()
         && settings.wants_snippet_dirs()
     {
-        let dirs = workspace
-            .panes()
-            .filter_map(|(_, pane)| pane.terminal.local_dir())
-            .collect();
-        let active = workspace
-            .active_pane()
-            .and_then(|pane| pane.terminal.local_dir());
+        let (dirs, active) = pane_dirs(workspace);
         settings.set_snippet_dirs(dirs, active);
     }
+}
+
+/// The folder of each local pane, sorted, and that of the active one.
+pub(in crate::app) fn pane_dirs(workspace: &Workspace<Pane>) -> (Vec<PathBuf>, Option<PathBuf>) {
+    let mut dirs: Vec<PathBuf> = workspace
+        .panes()
+        .filter_map(|(_, pane)| pane.terminal.local_dir())
+        .collect();
+    // The panes come in no particular order.
+    dirs.sort();
+    dirs.dedup();
+    let active = workspace
+        .active_pane()
+        .and_then(|pane| pane.terminal.local_dir());
+    (dirs, active)
 }
 
 /// The parts of the window the frame draws whatever views are shown.

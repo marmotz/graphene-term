@@ -5,13 +5,12 @@
 use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
 
-use crate::help::HelpTopic;
 use crate::input::Action;
 use crate::input::keybindings::Shortcut;
 use crate::input::platform::event_shortcut_key;
 use crate::renderer::chrome::command_palette::Command;
 use crate::renderer::egui_layer::EguiLayer;
-use crate::settings::{Preview, Reply, Requests, SettingsWindow, edits_text};
+use crate::settings::{Reply, Requests, SettingsWindow, edits_text};
 use crate::terminal::layout::Rect;
 
 use super::Session;
@@ -236,22 +235,9 @@ impl Session {
                 settings.layouts_saved();
             }
         }
-        if let Some(field) = help.setting {
-            self.show_help_topic(&HelpTopic::Setting(field));
-        }
-        if let Some((page, anchor)) = help.section {
-            self.show_help_topic(&HelpTopic::Section { page, anchor });
-        }
-        if help.changelog {
-            self.show_help_topic(&HelpTopic::WhatsNew(None));
-        }
+        self.show_requested_help(&help);
         if let Some(query) = trigger_query {
-            let preview = self
-                .workspace
-                .active_pane()
-                .map_or_else(Preview::default, |pane| {
-                    query.search(&pane.terminal.term, &pane.terminal.timeline)
-                });
+            let preview = self.search_triggers(&query);
             if let Some(settings) = self.settings.as_mut() {
                 settings.show_trigger_preview(preview);
             }

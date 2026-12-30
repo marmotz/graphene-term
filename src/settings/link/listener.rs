@@ -14,6 +14,8 @@ use crate::quick_terminal::control::try_lock;
 /// What the listener hands to the event loop of the terminal.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Incoming {
+    /// A settings process connected: the state may now hold more.
+    Connected,
     Message(ToTerminal),
     /// A settings process closed its connection, or ended.
     Closed,
@@ -64,17 +66,32 @@ impl TerminalListener {
         })
     }
 
+    /// Whether a settings process is connected.
+    pub fn connected(&self) -> bool {
+        !locked(&self.published).clients.is_empty()
+    }
+
     /// Sends `state` to the settings, when it changed.
     pub fn publish(&self, state: TerminalState) {
         let mut published = locked(&self.published);
-        if published.last == Some(state) {
+        if published.last.as_ref() == Some(&state) {
             return;
         }
-        published.last = Some(state);
-        let message = ToSettings::State(state);
-        published
-            .clients
-            .retain(|(_, stream)| match protocol::write(stream, &message) {
+        published.last = Some(state.clone());
+        published.write(&ToSettings::State(state));
+    }
+
+    /// Sends `message` to the settings.
+    pub fn send(&self, message: &ToSettings) {
+        locked(&self.published).write(message);
+    }
+}
+
+impl Published {
+    /// Writes `message` to every connection, dropping those which fail.
+    fn write(&mut self, message: &ToSettings) {
+        self.clients
+            .retain(|(_, stream)| match protocol::write(stream, message) {
                 Ok(()) => true,
                 Err(error) => {
                     log::debug!("settings link: {error}");
@@ -116,7 +133,7 @@ fn serve(
             let reading = stream.try_clone()?;
             {
                 let mut published = locked(published);
-                if let Some(state) = published.last {
+                if let Some(state) = published.last.clone() {
                     protocol::write(&stream, &ToSettings::State(state))?;
                 }
                 published.clients.push((id, stream));
@@ -126,6 +143,7 @@ fn serve(
             std::thread::Builder::new()
                 .name("settings-link-read".into())
                 .spawn(move || {
+                    on_incoming(Incoming::Connected);
                     let read = protocol::read(reading, |message| {
                         on_incoming(Incoming::Message(message));
                         true

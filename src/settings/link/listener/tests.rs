@@ -19,6 +19,7 @@ fn visible(visible: bool) -> TerminalState {
     TerminalState {
         visible,
         focused_at: 5,
+        ..TerminalState::default()
     }
 }
 
@@ -36,6 +37,7 @@ fn a_connection_gets_the_state_and_hands_its_messages() {
         sender.send(message).unwrap();
     })
     .unwrap();
+    assert!(!listener.connected());
     listener.publish(visible(true));
     let socket = protocol::socket_path(&protocol::windows_dir(&runtime), 1);
 
@@ -48,6 +50,11 @@ fn a_connection_gets_the_state_and_hands_its_messages() {
     listener.publish(visible(true));
     listener.publish(visible(false));
     assert_eq!(next_state(&mut reader), ToSettings::State(visible(false)));
+
+    assert_eq!(incoming.recv_timeout(WAIT).unwrap(), Incoming::Connected);
+    assert!(listener.connected());
+    listener.send(&ToSettings::LayoutsSaved);
+    assert_eq!(next_state(&mut reader), ToSettings::LayoutsSaved);
 
     protocol::write(&stream, &ToTerminal::ThemePicked).unwrap();
     assert_eq!(

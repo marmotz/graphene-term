@@ -10,6 +10,9 @@ use std::time::Duration;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+use super::HelpRequest;
+use crate::i18n::SettingsField;
+use crate::settings::trigger_editor::{Preview, TriggerQuery};
 use crate::theme::palette::Palette;
 
 /// The longest line read.
@@ -26,6 +29,58 @@ pub enum ToTerminal {
     Colors { palette: Box<Palette> },
     /// A theme was picked: it replaces the high contrast one.
     ThemePicked,
+    /// Looks for a trigger pattern in the output of the active pane, answered with
+    /// [`ToSettings::TriggerPreview`].
+    PreviewTriggers { query: TriggerQuery },
+    /// Saves the window as a layout under this name, answered with
+    /// [`ToSettings::LayoutsSaved`].
+    SaveLayout { name: String },
+    /// Shows a page of the help panel.
+    OpenHelp(HelpMessage),
+    /// The settings window got or lost the keyboard focus.
+    SettingsFocus { focused: bool },
+}
+
+/// A [`HelpRequest`] as sent, its names being checked by the terminal.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct HelpMessage {
+    /// The name of the setting.
+    pub setting: Option<String>,
+    pub changelog: bool,
+    /// The page and the anchor of a section of the guide.
+    pub section: Option<(String, String)>,
+}
+
+impl From<&HelpRequest> for HelpMessage {
+    fn from(request: &HelpRequest) -> Self {
+        Self {
+            setting: request.setting.map(|field| format!("{field:?}")),
+            changelog: request.changelog,
+            section: request
+                .section
+                .map(|(page, anchor)| (page.to_owned(), anchor.to_owned())),
+        }
+    }
+}
+
+impl HelpMessage {
+    /// The request, without what this version does not know.
+    pub fn request(&self) -> HelpRequest {
+        HelpRequest {
+            setting: self.setting.as_deref().and_then(|name| {
+                SettingsField::ALL
+                    .into_iter()
+                    .find(|field| format!("{field:?}") == name)
+            }),
+            changelog: self.changelog,
+            section: self.section.as_ref().and_then(|(page, anchor)| {
+                super::GUIDE_SECTIONS
+                    .into_iter()
+                    .find(|section| section.0 == page && section.1 == anchor)
+            }),
+        }
+    }
 }
 
 /// What a terminal sends to the settings.
@@ -33,10 +88,16 @@ pub enum ToTerminal {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ToSettings {
     State(TerminalState),
+    /// What the pattern of [`ToTerminal::PreviewTriggers`] finds.
+    TriggerPreview {
+        preview: Preview,
+    },
+    /// The window was saved as a layout: the layouts are to be read again.
+    LayoutsSaved,
 }
 
 /// Where the window of a terminal stands.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct TerminalState {
     /// Whether it counts to keep the settings open: not a hidden quick terminal.
@@ -44,6 +105,11 @@ pub struct TerminalState {
     /// When it last got the keyboard focus, in milliseconds since the Unix epoch; 0
     /// when it never did.
     pub focused_at: u64,
+    /// The current directory of each local pane, sorted, the projects of the snippets
+    /// are found from.
+    pub pane_dirs: Vec<PathBuf>,
+    /// That of the active pane.
+    pub active_dir: Option<PathBuf>,
 }
 
 /// The folder of the sockets of the terminals in the runtime folder `runtime`.

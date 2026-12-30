@@ -21,7 +21,7 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy}
 use winit::window::{Window, WindowId};
 
 use super::link::open::OpenRequest;
-use super::link::protocol::ToTerminal;
+use super::link::protocol::{HelpMessage, ToTerminal};
 use super::link::terminals::{self, TerminalEvent, Terminals};
 use super::{HelpRequest, LoadErrors, Outcome, Replies, Reply, Requests, SettingsWindow};
 use crate::app::{APPEARANCE_STARTUP_WAIT, with_theme};
@@ -315,18 +315,12 @@ impl Host {
         };
         let mut requests = Requests::default();
         shown.settings.send(&mut requests);
-        if requests.save_layout.is_some()
-            || requests.help != HelpRequest::default()
-            || requests.trigger_query.is_some()
-        {
-            log::debug!("the terminals do not take this request yet: it is dropped");
-        }
         if let Some(palette) = &requests.colors {
             self.palette = palette.clone();
             shown.layer.recolor(&self.palette);
         }
         let picked = requests.theme_picked;
-        forward(&self.terminals, requests);
+        forward(&mut self.terminals, requests);
         // A picked theme replaces the high contrast one, here too.
         if picked && self.appearance.pick_theme() {
             self.reload();
@@ -342,9 +336,12 @@ impl Host {
         if size.width == 0 || size.height == 0 {
             return;
         }
-        // The snippet tree is read again when its section opens. The folders of the
-        // panes come from the terminals.
-        shown.settings.wants_snippet_dirs();
+        // The folders of the panes are those of the last focused terminal.
+        if shown.settings.wants_snippet_dirs()
+            && let Some((pane_dirs, active_dir)) = self.terminals.dirs()
+        {
+            shown.settings.set_snippet_dirs(pane_dirs, active_dir);
+        }
         let area = Rect {
             x: 0.0,
             y: 0.0,
@@ -407,7 +404,7 @@ impl Host {
         // The terminals get the theme's colors back.
         let mut requests = Requests::default();
         shown.settings.send(&mut requests);
-        forward(&self.terminals, requests);
+        forward(&mut self.terminals, requests);
         if let Some(file) = geometry::path()
             && let Err(error) = shown.geometry.save(&file)
         {
@@ -472,6 +469,16 @@ impl ApplicationHandler<Event> for Host {
                 }
             }
             Event::Terminal(event) => {
+                if let Some(shown) = self.shown.as_mut() {
+                    match &event {
+                        TerminalEvent::Preview(pid, preview) if self.terminals.answers(*pid) => {
+                            shown.settings.show_trigger_preview(preview.clone());
+                        }
+                        TerminalEvent::LayoutsSaved => shown.settings.layouts_saved(),
+                        // The folders of the panes may have changed.
+                        _ => shown.window.request_redraw(),
+                    }
+                }
                 self.terminals.handle(event);
                 if self.terminals.none_visible_left() {
                     self.shut_down();
@@ -498,6 +505,7 @@ impl ApplicationHandler<Event> for Host {
                 shown.window.request_redraw();
             }
             WindowEvent::Moved(_) => follow_window(&mut shown.geometry, &shown.window),
+            WindowEvent::Focused(focused) => self.terminals.settings_focus(focused),
             _ => {}
         }
         if shown.settings.window_event(&event, &mut shown.layer) == Outcome::Leave {
@@ -522,8 +530,18 @@ impl ApplicationHandler<Event> for Host {
     }
 }
 
-/// Sends the terminals what concerns all of them.
-fn forward(terminals: &Terminals, requests: Requests) {
+/// Sends the terminals what the settings asked: the colors and the picked theme to all
+/// of them, the rest to the last focused one.
+fn forward(terminals: &mut Terminals, requests: Requests) {
+    if let Some(name) = requests.save_layout {
+        terminals.send(&ToTerminal::SaveLayout { name });
+    }
+    if requests.help != HelpRequest::default() {
+        terminals.send(&ToTerminal::OpenHelp(HelpMessage::from(&requests.help)));
+    }
+    if let Some(query) = requests.trigger_query {
+        terminals.preview_triggers(query);
+    }
     if let Some(palette) = requests.colors {
         let palette = Box::new(palette);
         terminals.broadcast(&ToTerminal::Colors { palette });
@@ -606,3 +624,6 @@ fn attributes(
     let _ = token;
     attributes
 }
+
+#[cfg(test)]
+mod tests;

@@ -8,12 +8,10 @@ use crate::config::TriggerConfig;
 use crate::config::edit::triggers::TriggerOp;
 use crate::i18n::{self, Lang, Msg, SettingsGroup, SettingsMsg, TerminalMsg, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
+use crate::settings::link::TRIGGERS_GUIDE;
 use crate::settings::model::SettingsModel;
 use crate::settings::trigger_editor::{Preview, TriggerEditor, TriggerQuery};
 use crate::timeline::triggers::{HighlightMode, TriggerPreset};
-
-/// Anchor of the guide page of the triggers file.
-const GUIDE: (&str, &str) = ("triggers.md", "the-triggers-file");
 
 /// What is pending in the section.
 #[derive(Debug, Default)]
@@ -142,7 +140,7 @@ impl View {
                 .show_link(label(Msg::Settings(SettingsMsg::TriggersGuide)).small())
                 .clicked()
             {
-                edits.guide = Some(GUIDE);
+                edits.guide = Some(TRIGGERS_GUIDE);
             }
         });
         if opened.is_some() {

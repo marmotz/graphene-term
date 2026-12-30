@@ -1,5 +1,6 @@
 #![allow(clippy::unwrap_used)]
 
+use std::io::Read;
 use std::os::unix::net::UnixListener;
 use std::sync::mpsc;
 
@@ -19,6 +20,7 @@ fn state(visible: bool) -> TerminalState {
     TerminalState {
         visible,
         focused_at: 0,
+        ..TerminalState::default()
     }
 }
 
@@ -88,10 +90,11 @@ fn terminals_opening_later_are_found_and_their_loss_told() {
     assert!(matches!(event, TerminalEvent::Connected(7, _)));
     terminals.handle(event);
     let event = events.recv_timeout(WAIT).unwrap();
-    assert!(matches!(event, TerminalEvent::State(7, told) if told == state(true)));
+    assert!(matches!(event, TerminalEvent::State(7, ref told) if *told == state(true)));
     terminals.handle(event);
 
     terminals.broadcast(&ToTerminal::ThemePicked);
+    assert_eq!(received.recv_timeout(WAIT).unwrap(), Incoming::Connected);
     assert_eq!(
         received.recv_timeout(WAIT).unwrap(),
         Incoming::Message(ToTerminal::ThemePicked)
@@ -137,4 +140,85 @@ fn the_files_of_a_dead_terminal_are_removed() {
     assert!(!protocol::socket_path(&dir, 9).exists());
     assert!(!protocol::lock_path(&dir, 9).exists());
     std::fs::remove_dir_all(runtime).unwrap();
+}
+
+fn focused(focused_at: u64, dir: &str) -> TerminalState {
+    TerminalState {
+        visible: true,
+        focused_at,
+        pane_dirs: vec![PathBuf::from(dir)],
+        active_dir: Some(PathBuf::from(dir)),
+    }
+}
+
+/// What was sent to `stream` since the last call.
+fn sent(stream: &UnixStream) -> Vec<ToTerminal> {
+    stream.set_nonblocking(true).unwrap();
+    let mut bytes = Vec::new();
+    let mut reader = stream;
+    // Ends with `WouldBlock` once everything is read.
+    assert!(reader.read_to_end(&mut bytes).is_err());
+    String::from_utf8(bytes)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect()
+}
+
+fn query() -> TriggerQuery {
+    TriggerQuery {
+        pattern: "err".to_owned(),
+        ..TriggerQuery::default()
+    }
+}
+
+#[test]
+fn the_requests_go_to_the_last_focused_terminal() {
+    let mut terminals = Terminals::default();
+    let first = connected(&mut terminals, 1);
+    terminals.handle(TerminalEvent::State(1, focused(20, "/first")));
+    let second = connected(&mut terminals, 2);
+    terminals.handle(TerminalEvent::State(2, focused(10, "/second")));
+    let message = ToTerminal::SaveLayout {
+        name: "work".to_owned(),
+    };
+
+    terminals.send(&message);
+
+    assert_eq!(sent(&first), [message]);
+    assert_eq!(sent(&second), []);
+    let dir = PathBuf::from("/first");
+    assert_eq!(terminals.dirs(), Some((vec![dir.clone()], Some(dir))));
+}
+
+#[test]
+fn the_preview_and_the_focus_follow_the_last_focused_terminal() {
+    let mut terminals = Terminals::default();
+    // Asked before any terminal is there.
+    terminals.settings_focus(true);
+    terminals.preview_triggers(query());
+    let first = connected(&mut terminals, 1);
+    assert_eq!(sent(&first), []);
+
+    terminals.handle(TerminalEvent::State(1, focused(10, "/first")));
+    let asked = ToTerminal::PreviewTriggers { query: query() };
+    let gained = ToTerminal::SettingsFocus { focused: true };
+    let lost = ToTerminal::SettingsFocus { focused: false };
+    assert_eq!(sent(&first), [asked.clone(), gained.clone()]);
+    assert!(terminals.answers(1));
+    // Sent once while the target stays.
+    terminals.handle(TerminalEvent::State(1, focused(11, "/first")));
+    assert_eq!(sent(&first), []);
+
+    let second = connected(&mut terminals, 2);
+    terminals.handle(TerminalEvent::State(2, focused(20, "/second")));
+    assert_eq!(sent(&first), std::slice::from_ref(&lost));
+    assert_eq!(sent(&second), [asked.clone(), gained]);
+    assert!(terminals.answers(2) && !terminals.answers(1));
+
+    terminals.settings_focus(false);
+    assert_eq!(sent(&second), [lost]);
+
+    terminals.handle(TerminalEvent::Disconnected(2));
+    assert_eq!(sent(&first), [asked]);
 }

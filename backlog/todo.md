@@ -89,14 +89,14 @@ _tâches créées, voir [technical.md](features/settings-preview-and-reset/techn
 
 ## Fenêtre de réglages indépendante ·  [overview](features/settings-window/overview.md)
 
-_tâches créées, voir [technical.md](features/settings-window/technical.md)_ — 3/5 tasks done
+_tâches créées, voir [technical.md](features/settings-window/technical.md)_ — 4/5 tasks done
 
 | Done | Issue                                                       | Title                                                                 | Blocked by |
 |------|-------------------------------------------------------------|-----------------------------------------------------------------------|------------|
 | [x]  | [#786](https://github.com/marmotz/graphene-term/issues/786) | refactor(settings): detach the settings view from the terminal window | —          |
 | [x]  | [#787](https://github.com/marmotz/graphene-term/issues/787) | feat(settings): run the settings in a dedicated process and window    | #786       |
 | [x]  | [#788](https://github.com/marmotz/graphene-term/issues/788) | feat(settings): link the settings process to the terminals            | #787       |
-| [ ]  | [#789](https://github.com/marmotz/graphene-term/issues/789) | feat(settings): route the terminal actions of the settings window     | #788       |
+| [x]  | [#789](https://github.com/marmotz/graphene-term/issues/789) | feat(settings): route the terminal actions of the settings window     | #788       |
 | [ ]  | [#790](https://github.com/marmotz/graphene-term/issues/790) | feat(settings): open the settings window instead of the settings tab  | #789       |
 
 ## Gestionnaire d'hôtes SSH ·  [overview](features/ssh-hosts/overview.md)

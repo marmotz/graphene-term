@@ -172,9 +172,16 @@ Part of the [architecture](../architecture.md).
   whether it is visible (a hidden quick terminal is not, a minimized window is) and when it
   last had the focus; the settings send the color being picked and the picked theme to all.
   A terminal shows its theme again when the settings leave while their colors are shown.
+  The rest goes to the terminal which had the focus last: the layout to save
+  (`Session::save_layout`, its replacement confirmed in the terminal, answered with
+  `LayoutsSaved`), the help to show (names checked by the terminal, the guide sections
+  being those of `GUIDE_SECTIONS`), the trigger preview, searched in its active pane and
+  answered with `TriggerPreview`, and the focus of the settings window, which suspends
+  `hide_on_focus_loss` of the quick terminal. The preview and the focus follow that
+  terminal when another one takes its place. While the settings are connected, a terminal
+  also says the folders of its panes, which the snippet projects are found from.
   The settings close when no visible terminal remains, once they have seen one: opened with
-  no terminal, or a hidden quick terminal only, they stay. The help, the layout to save
-  and the trigger preview do nothing there yet.
+  no terminal, or a hidden quick terminal only, they stay.
 - Left by `Escape` alone (unless egui uses it), a click on a terminal tab, a new tab
   (`Session::change_tab`, `Session::new_tab`): `Session::leave_settings` writes a color
   being picked, gives the terminal the theme's colors back and drops the tab, rebuilt

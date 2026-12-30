@@ -117,6 +117,22 @@ impl QuickState {
             (!focused && hide_on_focus_loss && self.shown).then(|| now + BLUR_DELAY);
     }
 
+    /// The settings window gains or loses the focus at `now`: a shown window does not
+    /// hide while it has it, and one without the focus hides after [`BLUR_DELAY`] once
+    /// it leaves, when `hide_on_focus_loss` is set.
+    pub(super) fn settings_focus_changed(
+        &mut self,
+        focused: bool,
+        now: Instant,
+        hide_on_focus_loss: bool,
+    ) {
+        if focused {
+            self.blur_deadline = None;
+        } else if !self.focused {
+            self.blur_deadline = (hide_on_focus_loss && self.shown).then(|| now + BLUR_DELAY);
+        }
+    }
+
     /// Whether the window hides now for having lost the focus; the deadline is spent.
     pub(super) fn blur_due(&mut self, now: Instant) -> bool {
         let due = self.blur_deadline.is_some_and(|deadline| now >= deadline);
@@ -641,9 +657,19 @@ impl App {
 
     /// A focus change of the quick terminal window.
     pub(super) fn quick_focus_changed(&mut self, focused: bool) {
-        let hide_on_focus_loss = self.config.quick_terminal.hide_on_focus_loss;
+        // The focus going to the settings window does not hide it.
+        let hide_on_focus_loss =
+            self.config.quick_terminal.hide_on_focus_loss && !self.settings_link.settings_focused();
         if let Some(state) = state_of(&mut self.mode) {
             state.focus_changed(focused, Instant::now(), hide_on_focus_loss);
+        }
+    }
+
+    /// A focus change of the settings window.
+    pub(super) fn quick_settings_focus_changed(&mut self, focused: bool) {
+        let hide_on_focus_loss = self.config.quick_terminal.hide_on_focus_loss;
+        if let Some(state) = state_of(&mut self.mode) {
+            state.settings_focus_changed(focused, Instant::now(), hide_on_focus_loss);
         }
     }
 

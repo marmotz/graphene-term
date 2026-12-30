@@ -55,6 +55,7 @@ use crate::input::{Action, ActionGroup};
 use crate::renderer::egui_layer::fonts;
 use crate::renderer::egui_layer::search_box::{self, search_box};
 use crate::renderer::egui_layer::text::{Shown, Style, Texts};
+use crate::settings::link::EFFECTS_GUIDE;
 use crate::theme::{ColorKey, NameError, parse_color};
 use marks::Marks;
 
@@ -917,7 +918,7 @@ impl View {
             ui.add_space(4.0);
             let link = i18n::text(lang, &Msg::Settings(SettingsMsg::EffectsGuide)).small();
             if ui.show_link(link).clicked() {
-                *guide = Some(("effects.md", "visual-effects"));
+                *guide = Some(EFFECTS_GUIDE);
             }
         }
         if self.section == SettingsSection::Theme {
