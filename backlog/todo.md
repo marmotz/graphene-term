@@ -100,7 +100,7 @@ _tâches créées — voir [technical.md](features/standard-shell-marks/technica
 
 ## startup-and-memory
 
-8/9 tasks done
+9/9 tasks done
 
 | Done | Issue                                                       | Title                                                               | Blocked by |
 |------|-------------------------------------------------------------|---------------------------------------------------------------------|------------|
@@ -108,7 +108,7 @@ _tâches créées — voir [technical.md](features/standard-shell-marks/technica
 | [x]  | [#777](https://github.com/marmotz/graphene-term/issues/777) | perf(i18n): parse a language bundle on first use                    | #634       |
 | [x]  | [#778](https://github.com/marmotz/graphene-term/issues/778) | perf(mux): release the client output queue once drained             | #634       |
 | [x]  | [#779](https://github.com/marmotz/graphene-term/issues/779) | build: tune the release profile (LTO, one codegen unit, strip)      | #634       |
-| [ ]  | [#780](https://github.com/marmotz/graphene-term/issues/780) | perf(terminal): reduce the synchronized update buffer of each pane  | #634       |
+| [x]  | [#780](https://github.com/marmotz/graphene-term/issues/780) | perf(terminal): reduce the synchronized update buffer of each pane  | #634       |
 | [x]  | [#626](https://github.com/marmotz/graphene-term/issues/626) | fix(benchmark): count the multiplexing server in the memory figures | —          |
 | [x]  | [#628](https://github.com/marmotz/graphene-term/issues/628) | feat(benchmark): record the startup steps of Graphene               | #626       |
 | [x]  | [#630](https://github.com/marmotz/graphene-term/issues/630) | feat(benchmark): compare two results and track them at each release | #626, #628 |
