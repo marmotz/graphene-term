@@ -45,11 +45,15 @@ XDG_CONFIG_HOME="$bench/config" XDG_STATE_HOME="$bench/state" \
 
 ### Profiles
 
-Release build with symbols, made without touching `Cargo.toml`:
+Release build with debug information, made without touching `Cargo.toml`:
 
 ```bash
-CARGO_PROFILE_RELEASE_DEBUG=true CARGO_TARGET_DIR=target/profiling cargo build --release
+CARGO_PROFILE_RELEASE_DEBUG=true CARGO_PROFILE_RELEASE_STRIP=none \
+    CARGO_TARGET_DIR=target/profiling cargo build --release
 ```
+
+Without `CARGO_PROFILE_RELEASE_STRIP=none`, the [release profile](#release-profile) strips
+the debug information asked for.
 
 - Resident memory: `/proc/<pid>/smaps` of the window and of the server, grouped by file,
   4 s after the launch (idle) and after a `cat` of `shakespeare.txt` (11 MB, load).
@@ -195,7 +199,7 @@ The hypotheses drawn from the code before measuring, checked against the profile
 | Buffers of the server under load | Confirmed; queue released | Journal 12.4 MiB, queue of the window 6.2 MiB kept after it is drained, now [released](#output-queue-of-the-server) |
 | Buffers of the window under load | Scrollback only | 23.5 MiB of grid for 10 000 lines, the only heap that grows: it belongs to the compressed scrollback work |
 | VTE synchronized update buffer (not expected) | Found by the profile | 2.0 MiB of heap per pane, allocated by `OutputReader::new` |
-| Release profile (LTO, one codegen unit, `strip`) | Confirmed for the size, small for memory | Trial below |
+| Release profile (LTO, one codegen unit, `strip`) | Applied: size, a little memory | [Release profile](#release-profile) |
 | Server launch at startup | Ruled out | Off the critical path: connected at 25 ms, the GPU is ready at 116 ms |
 | System font scan at startup | Ruled out | Off the critical path: glyphs ready at 66 ms |
 | GPU initialisation | Confirmed as the critical path, no fix identified | 106 ms from "window created" to "GPU device ready", in the driver |
@@ -301,6 +305,45 @@ That is about 4.4 MiB less in the server after a burst of output. The last row i
 until this client, a slower reader than a window, received all the output: it shows no
 cost in the server, but it is not the `cat` throughput of the benchmark, which was not
 measured.
+
+### Release profile
+
+`[profile.release]` in `Cargo.toml` sets `lto = "fat"`, `codegen-units = 1` and
+`strip = "debuginfo"`. Measured with `cargo build --release --locked` from an empty target
+folder, crates already downloaded, on 12 threads, rustc 1.99.1, one build each:
+
+| Metric | Before | After |
+|---|---|---|
+| Build time from an empty target folder (s) | 205 | 402 |
+| Binary (MB) | 61.8 | 48.1 |
+| `size` total: code, data and bss (MB) | 48.5 | 42.4 |
+| `.tar.gz` package (MB) | 21.3 | 19.3 |
+| `.deb` package (MB) | 14.9 | 13.9 |
+| `.rpm` package (MB) | 16.1 | 14.9 |
+| Server at rest (MiB) | 9.5 | 8.0 |
+| Server, queue full (MiB) | 18.1 | 16.5 |
+| Server, queue drained (MiB) | 21.3 | 19.6 |
+| `cat` of the file ten times, read as it comes (s) | 1.30 | 1.30 |
+
+The server rows are medians of 5 runs (7 for the last one), measured as for the
+[output queue](#output-queue-of-the-server), without a window.
+
+The session was locked, so no window was opened: the memory of the window, idle and under
+load, the startup, the first frame, `cat` and the DOOM-fire frames per second were not
+measured with this profile. The [trial](#trial-release-profile), on an older build, gave
+4.5 MiB less at rest and an unchanged first frame.
+
+`strip = "debuginfo"` keeps the function names, so that a backtrace stays readable;
+`strip = "symbols"` would make this binary 5.8 MB smaller. Cargo already leaves debug
+information out of a release build by default, so the gain comes from `lto` and
+`codegen-units`. `cargo bench` inherits the profile: compare only baselines built with the
+same one.
+
+The packages strip nothing on top: the binary of the tarball, the `.deb`, the `.rpm` and
+the Arch package built from the source is byte for byte the one of `cargo build --release`
+(`--no-strip` in `scripts/package.sh`, `!strip` in the AUR package). The AppImage copies
+the same file into its folder; `appimagetool` itself was not run. The macOS package was not
+built.
 
 ## Not measured
 

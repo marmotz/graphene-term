@@ -18,6 +18,13 @@ name = "graphene"
 path = "src/main.rs"
 bench = false
 
+# What every package and download is built with (`cargo bench` inherits it). Stripping
+# the symbols too would leave error traces without function names.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = "debuginfo"
+
 [dependencies]
 alacritty_terminal = "0.26.0"
 anyhow = "1.0.104"
