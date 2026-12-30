@@ -341,7 +341,18 @@ pub fn text<L>(term: &Term<L>, timeline: &Timeline) -> Option<String> {
         }
     });
     parts.extend(live);
-    (!parts.is_empty()).then(|| clean_copied_text(&parts.join("\n")))
+    joined(&parts)
+}
+
+/// The cleaned text of the parts of a selection, one below the other. `None` without
+/// part.
+fn joined(parts: &[String]) -> Option<String> {
+    // The text of whole lines ends with the line break which then separates the parts.
+    let lines: Vec<&str> = parts
+        .iter()
+        .map(|part| part.strip_suffix('\n').unwrap_or(part))
+        .collect();
+    (!lines.is_empty()).then(|| clean_copied_text(&lines.join("\n")))
 }
 
 /// Width of the blanks the shell draws before the lines after the first one of the
@@ -423,7 +434,7 @@ pub fn shown_text(timeline: &Timeline) -> Option<String> {
             None => part,
         })
         .collect();
-    (!parts.is_empty()).then(|| clean_copied_text(&parts.join("\n")))
+    joined(&parts)
 }
 
 /// [`images`] of the selection set on the grids a frozen view shows.

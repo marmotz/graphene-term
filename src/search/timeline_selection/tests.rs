@@ -94,6 +94,59 @@ fn continuation_indent_is_only_dropped_in_the_input() {
     );
 }
 
+/// Whole lines from the command of the first block into its output, on the frozen
+/// grids too when `frozen`.
+fn lines_over_two_grids(session: &mut Session, frozen: bool) {
+    if frozen {
+        session.timeline.freeze_view(&session.term);
+    }
+    let mut selection = TimelineSelection::new(
+        SelectionType::Lines,
+        at(RowSource::Header(ONE), 0, 2, Side::Left),
+        &session.timeline,
+        &session.term,
+    );
+    selection.update(at(RowSource::Output(ONE), 1, 0, Side::Right), &session.term);
+    if frozen {
+        apply_shown(Some(&selection), &mut session.timeline);
+    } else {
+        apply(Some(&selection), &mut session.term, &mut session.timeline);
+    }
+}
+
+#[test]
+fn whole_lines_over_two_grids_have_no_blank_line_between_them() {
+    let mut session = two_blocks();
+    lines_over_two_grids(&mut session, false);
+    assert_eq!(copied(&session).as_deref(), Some("$ one\n1a\n1b"));
+}
+
+#[test]
+fn whole_lines_over_two_frozen_grids_have_no_blank_line_between_them() {
+    let mut session = two_blocks();
+    lines_over_two_grids(&mut session, true);
+    assert_eq!(
+        shown_text(&session.timeline).as_deref(),
+        Some("$ one\n1a\n1b")
+    );
+}
+
+#[test]
+fn a_blank_line_inside_the_output_is_kept() {
+    let mut session = Session::sized(20, 10, 1000);
+    session.command("one", &["1a", "", "1b"], 0);
+    session.command("two", &["2a"], 0);
+    let mut selection = TimelineSelection::new(
+        SelectionType::Lines,
+        at(RowSource::Output(ONE), 0, 0, Side::Left),
+        &session.timeline,
+        &session.term,
+    );
+    selection.update(at(RowSource::Header(TWO), 0, 0, Side::Right), &session.term);
+    apply(Some(&selection), &mut session.term, &mut session.timeline);
+    assert_eq!(copied(&session).as_deref(), Some("1a\n\n1b\n$ two"));
+}
+
 const ONE: BlockId = BlockId(0);
 const TWO: BlockId = BlockId(1);
 
