@@ -102,8 +102,37 @@ fn theme(light: Option<&str>, dark: Option<&str>) -> ThemeConfig {
 fn light_and_dark_pick_the_theme_by_appearance() {
     let theme = theme(Some("graphene-day"), Some("graphene-night"));
     assert!(theme.follows_appearance());
-    assert_eq!(theme.active(Appearance::Light), "graphene-day");
-    assert_eq!(theme.active(Appearance::Dark), "graphene-night");
+    assert_eq!(theme.active(Appearance::LIGHT), "graphene-day");
+    assert_eq!(theme.active(Appearance::DARK), "graphene-night");
+}
+
+#[test]
+fn high_contrast_picks_the_built_in_contrast_theme_of_the_scheme() {
+    let following = theme(Some("graphene-day"), Some("graphene-night"));
+    let high = |appearance| Appearance {
+        high_contrast: true,
+        ..appearance
+    };
+    assert_eq!(
+        following.active(high(Appearance::LIGHT)),
+        "graphene-contrast-light"
+    );
+    assert_eq!(
+        following.active(high(Appearance::DARK)),
+        "graphene-contrast-dark"
+    );
+    // The key written by a picked theme stays that of the scheme.
+    assert_eq!(
+        following.active_key(high(Appearance::LIGHT)),
+        &["theme", "light"]
+    );
+    for theme in [
+        theme(None, None),
+        theme(Some("graphene-day"), None),
+        theme(None, Some("graphene-night")),
+    ] {
+        assert_eq!(theme.active(high(Appearance::DARK)), "gruvbox-dark");
+    }
 }
 
 #[test]
@@ -114,8 +143,8 @@ fn without_both_light_and_dark_the_name_is_used() {
         theme(None, Some("graphene-night")),
     ] {
         assert!(!theme.follows_appearance());
-        assert_eq!(theme.active(Appearance::Light), "gruvbox-dark");
-        assert_eq!(theme.active(Appearance::Dark), "gruvbox-dark");
+        assert_eq!(theme.active(Appearance::LIGHT), "gruvbox-dark");
+        assert_eq!(theme.active(Appearance::DARK), "gruvbox-dark");
     }
 }
 

@@ -78,6 +78,13 @@ Graphene reads the system mode from the desktop settings portal
 (`xdg-desktop-portal`), which most Linux desktops provide. Where it is not available,
 the `dark` theme is used.
 
+When your system also asks for more contrast, Graphene uses `graphene-contrast-light` or
+`graphene-contrast-dark` instead of your two themes, and goes back to them once the
+system no longer does. A theme you pick in the **Themes** menu or in the settings tab for
+the current mode wins over the high contrast theme until the next change of the system
+appearance (light or dark, or contrast). This choice is not saved: after a restart, the
+high contrast theme is back.
+
 ## Minimum contrast
 
 A program can print text in colors that are hard to read on the background of your

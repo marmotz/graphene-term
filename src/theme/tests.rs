@@ -752,3 +752,10 @@ fn valid_name_rejects_empty_invalid_and_taken_names() {
     assert_eq!(valid_name("solarized-dark", None), Err(NameError::Taken));
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn the_high_contrast_names_are_built_in_themes() {
+    for name in [HIGH_CONTRAST_DARK, HIGH_CONTRAST_LIGHT] {
+        assert!(BUILT_IN.iter().any(|(built_in, _)| *built_in == name));
+    }
+}

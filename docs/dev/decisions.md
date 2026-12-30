@@ -1394,6 +1394,13 @@ Wayland, so the appearance comes from the XDG desktop portal
 thread only runs when the configuration sets both `theme.light` and `theme.dark`; with
 no portal or no preference, `dark` is used.
 
+The `contrast` key of the same namespace is read and watched with it. When it asks for
+high contrast, the built-in high contrast theme of the scheme replaces `theme.light` or
+`theme.dark`. A theme picked in the menu or the settings goes over it until the
+appearance changes, through a flag in memory: saving it would keep the high contrast
+theme away after the user forgot the choice. Rejected: keeping the high contrast theme
+and explaining why the picked one does not show.
+
 ### Editor context from the shell hooks: raw `env` signals
 
 Opening a clicked path needs the `PATH`, `VISUAL` and `EDITOR` of the shell that ran the

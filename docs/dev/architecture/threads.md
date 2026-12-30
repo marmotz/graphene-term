@@ -294,12 +294,15 @@ Renderer::render(pane frames, interface rects)
   press. The portal answers after the registration returned, so a failure comes back as
   `UserEvent::HotkeyFailed` with the number of the session, which drops the stale ones.
 - The `appearance` thread (`src/theme/appearance.rs`) follows the system light/dark
-  appearance: winit 0.30 does not report the theme on X11 or Wayland, so it reads
-  `color-scheme` from `org.freedesktop.portal.Settings` (`ReadOne`, else `Read` on older
-  portals) with zbus, then listens to `SettingChanged`. 2 is light; 1, 0 (no
-  preference), or no portal at all, dark. Each value is sent as
+  appearance and contrast: winit 0.30 does not report the theme on X11 or Wayland, so it
+  reads `color-scheme` and `contrast` from `org.freedesktop.portal.Settings` (`ReadOne`,
+  else `Read` on older portals) with zbus, then listens to `SettingChanged`.
+  `color-scheme` 2 is light; 1, 0 (no preference), or no portal at all, dark. `contrast`
+  1 is high; anything else, or no such key, normal. Both are sent together as
   `UserEvent::Appearance`. `App::watch_appearance` starts it only once a configuration
   sets both `theme.light` and `theme.dark` (at startup or by hot reload); at startup,
   `app::run` waits up to 200 ms for the first value so the first window opens with the
   right theme. `ThemeConfig::active` picks the theme to load; a new appearance goes
-  through `App::reload_config`, the hot reload path.
+  through `App::reload_config`, the hot reload path. `AppearanceState` drops the request
+  for high contrast once a theme is picked: the menu and the settings tabs note the pick,
+  and `App::take_theme_pick` takes it before the event loop waits.

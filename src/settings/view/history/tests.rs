@@ -10,7 +10,7 @@ fn model(text: &str, status: Status) -> SettingsModel {
     let file = std::path::PathBuf::from("/tmp/config.toml");
     let (config, errors) = Config::parse(text, &Config::default(), &file);
     assert!(errors.is_empty(), "{errors:?}");
-    let mut model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark);
+    let mut model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::DARK);
     model.set_history(status);
     model
 }

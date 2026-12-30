@@ -80,6 +80,14 @@ Graphene lit le mode du système via le portail de paramètres du bureau
 (`xdg-desktop-portal`), fourni par la plupart des bureaux Linux. Quand il n'est pas
 disponible, le thème `dark` est utilisé.
 
+Quand votre système demande aussi plus de contraste, Graphene utilise
+`graphene-contrast-light` ou `graphene-contrast-dark` à la place de vos deux thèmes, puis
+les reprend dès que le système ne le demande plus. Un thème que vous choisissez dans le
+menu **Thèmes** ou dans l'onglet des réglages pour le mode en cours l'emporte sur le thème
+à fort contraste jusqu'au prochain changement d'apparence du système (clair ou sombre,
+ou contraste). Ce choix n'est pas enregistré : après un redémarrage, le thème à fort
+contraste revient.
+
 ## Contraste minimal
 
 Un programme peut afficher un texte dans des couleurs peu lisibles sur le fond de votre

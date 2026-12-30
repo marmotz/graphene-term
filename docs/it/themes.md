@@ -82,6 +82,13 @@ Graphene legge la modalità del sistema dal portale delle impostazioni del deskt
 (`xdg-desktop-portal`), fornito dalla maggior parte dei desktop Linux. Dove non è
 disponibile, viene usato il tema `dark`.
 
+Quando il sistema richiede anche più contrasto, Graphene usa `graphene-contrast-light` o
+`graphene-contrast-dark` al posto dei due temi scelti, e torna a questi appena il sistema
+non lo richiede più. Un tema scelto nel menu **Temi** o nella scheda delle impostazioni per
+la modalità corrente prevale sul tema ad alto contrasto fino al successivo cambiamento
+dell'aspetto del sistema (chiaro o scuro, o contrasto). Questa scelta non viene salvata:
+dopo un riavvio torna il tema ad alto contrasto.
+
 ## Contrasto minimo
 
 Un programma può scrivere testo in colori difficili da leggere sullo sfondo del tuo tema.

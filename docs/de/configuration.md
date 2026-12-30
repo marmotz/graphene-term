@@ -377,7 +377,9 @@ ganz ausgewählt wird.
 | `minimum_contrast` | `"off"` | Kontrast, auf den schwer lesbarer Text auf dem Bildschirm korrigiert wird: `"off"`, `"readable"` (4,5:1) oder `"strong"` (7:1). Siehe [Designs](themes.md#mindestkontrast). |
 
 Sind `light` und `dark` beide gesetzt, folgt Graphene dem Erscheinungsbild des Systems,
-und `name` wird nicht verwendet. Siehe [Designs](themes.md).
+und `name` wird nicht verwendet. Verlangt das System mehr Kontrast, treten die
+mitgelieferten kontrastreichen Designs an ihre Stelle. Siehe
+[Designs](themes.md#dem-hellendunklen-modus-des-systems-folgen).
 
 ### `[layouts]`
 

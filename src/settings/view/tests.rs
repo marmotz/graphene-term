@@ -30,7 +30,7 @@ fn model(text: &str) -> SettingsModel {
             ..Default::default()
         },
         None,
-        Appearance::Dark,
+        Appearance::DARK,
     )
     .with_platform(Platform::Linux)
 }
@@ -49,7 +49,7 @@ fn model_with_keys(entries: &str) -> SettingsModel {
         keybindings: tables.keybindings,
         ..Config::default()
     };
-    SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark)
+    SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::DARK)
         .with_platform(Platform::Linux)
 }
 
@@ -1096,7 +1096,7 @@ fn model_with_keybindings(keybindings: &str) -> SettingsModel {
             ..Default::default()
         },
         None,
-        Appearance::Dark,
+        Appearance::DARK,
     )
     .with_platform(Platform::Linux)
 }
@@ -1271,7 +1271,7 @@ fn a_locked_shortcuts_file_cancels_the_capture() {
             ..Default::default()
         },
         None,
-        Appearance::Dark,
+        Appearance::DARK,
     );
     assert!(model.shortcuts_locked().is_some());
     let mut view = View {
@@ -2241,7 +2241,7 @@ fn model_in(dir: &std::path::Path, text: &str) -> SettingsModel {
             ..Default::default()
         },
         Some(dir.to_owned()),
-        Appearance::Dark,
+        Appearance::DARK,
     )
 }
 
@@ -2796,7 +2796,7 @@ fn a_broken_file_is_named_at_the_top_of_the_keyboard_section() {
             ..Default::default()
         },
         None,
-        Appearance::Dark,
+        Appearance::DARK,
     );
     let ctx = context();
     let mut view = View::default();
@@ -5102,7 +5102,7 @@ fn triggers_model(text: &str) -> SettingsModel {
             ..Default::default()
         },
         None,
-        Appearance::Dark,
+        Appearance::DARK,
     )
 }
 

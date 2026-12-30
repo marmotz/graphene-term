@@ -123,7 +123,7 @@
 # [theme]
 ## Theme name. Built-ins: graphene-night, graphene-day, graphene-contrast-dark, graphene-contrast-light, solarized-dark, solarized-light, gruvbox-dark, gruvbox-light, catppuccin-mocha, catppuccin-latte; custom theme files are also supported.
 # name = "graphene-night"
-## Optional light theme name (built-in or custom file); set both `light` and `dark` to follow system appearance.
+## Optional light theme name (built-in or custom file); set both `light` and `dark` to follow system appearance (the high contrast themes are used when the system asks for more contrast).
 ## light = "graphene-day"
 ## Optional dark theme name (built-in or custom file).
 ## dark = "graphene-night"

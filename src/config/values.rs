@@ -8,7 +8,8 @@ use cosmic_text::{FeatureTag, FontFeatures};
 use serde::Deserialize;
 
 use crate::i18n::{Lang, ValueError};
-use crate::theme::appearance::Appearance;
+use crate::theme;
+use crate::theme::appearance::{Appearance, ColorScheme};
 use crate::theme::contrast;
 
 /// Value of the `language` setting: a BCP 47 tag, case ignored.
@@ -701,12 +702,17 @@ impl ThemeConfig {
     }
 
     /// The theme to load: `light` or `dark` by `appearance` when both are set,
-    /// otherwise `name`.
+    /// otherwise `name`. Following the system, a high contrast appearance gives the
+    /// built-in high contrast theme of the scheme instead.
     pub fn active(&self, appearance: Appearance) -> &str {
-        match (&self.light, &self.dark, appearance) {
-            (Some(light), Some(_), Appearance::Light) => light,
-            (Some(_), Some(dark), Appearance::Dark) => dark,
-            _ => &self.name,
+        let (Some(light), Some(dark)) = (&self.light, &self.dark) else {
+            return &self.name;
+        };
+        match (appearance.scheme, appearance.high_contrast) {
+            (ColorScheme::Light, false) => light,
+            (ColorScheme::Dark, false) => dark,
+            (ColorScheme::Light, true) => theme::HIGH_CONTRAST_LIGHT,
+            (ColorScheme::Dark, true) => theme::HIGH_CONTRAST_DARK,
         }
     }
 
@@ -714,9 +720,9 @@ impl ThemeConfig {
     /// following the system appearance, otherwise `theme.name`.
     pub fn active_key(&self, appearance: Appearance) -> &'static [&'static str] {
         if self.follows_appearance() {
-            match appearance {
-                Appearance::Light => &["theme", "light"],
-                Appearance::Dark => &["theme", "dark"],
+            match appearance.scheme {
+                ColorScheme::Light => &["theme", "light"],
+                ColorScheme::Dark => &["theme", "dark"],
             }
         } else {
             &["theme", "name"]

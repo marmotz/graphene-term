@@ -29,7 +29,7 @@ impl Fields {
         };
         Fields {
             view: View::default(),
-            model: SettingsModel::new(&config, &errors, None, Appearance::Dark),
+            model: SettingsModel::new(&config, &errors, None, Appearance::DARK),
             shown: Edits::default(),
         }
     }

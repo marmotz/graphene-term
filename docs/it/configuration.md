@@ -375,7 +375,8 @@ un doppio clic.
 | `minimum_contrast` | `"off"` | Contrasto a cui viene corretto a schermo un testo poco leggibile: `"off"`, `"readable"` (4,5:1) o `"strong"` (7:1). Vedi [Temi](themes.md#contrasto-minimo). |
 
 Con `light` e `dark` impostati entrambi, Graphene segue l'aspetto del sistema e `name`
-non viene usato. Vedi [Temi](themes.md).
+non viene usato. Quando il sistema richiede più contrasto, li sostituiscono i temi ad
+alto contrasto integrati. Vedi [Temi](themes.md#seguire-la-modalità-chiarascura-del-sistema).
 
 ### `[layouts]`
 

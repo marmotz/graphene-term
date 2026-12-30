@@ -82,6 +82,14 @@ Graphene liest den Modus des Systems aus dem Einstellungsportal des Desktops
 (`xdg-desktop-portal`), das die meisten Linux-Desktops bereitstellen. Wo es nicht
 verfügbar ist, wird das Design `dark` verwendet.
 
+Wenn Ihr System zusätzlich mehr Kontrast verlangt, verwendet Graphene
+`graphene-contrast-light` oder `graphene-contrast-dark` anstelle Ihrer beiden Designs und
+kehrt zu ihnen zurück, sobald das System dies nicht mehr verlangt. Ein Design, das Sie im
+Menü **Designs** oder im Einstellungs-Tab für den aktuellen Modus wählen, hat bis zur
+nächsten Änderung des Erscheinungsbilds des Systems (hell oder dunkel, oder Kontrast)
+Vorrang vor dem kontrastreichen Design. Diese Wahl wird nicht gespeichert: Nach einem
+Neustart ist das kontrastreiche Design wieder da.
+
 ## Mindestkontrast
 
 Ein Programm kann Text in Farben ausgeben, die auf dem Hintergrund Ihres Designs schwer

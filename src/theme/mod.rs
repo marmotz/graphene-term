@@ -29,6 +29,10 @@ pub const DEFAULT_THEME: &str = "graphene-night";
 /// Subdirectory of the config directory holding user themes.
 pub const THEMES_DIR: &str = "themes";
 
+/// The themes used while following a system which asks for more contrast.
+pub const HIGH_CONTRAST_DARK: &str = "graphene-contrast-dark";
+pub const HIGH_CONTRAST_LIGHT: &str = "graphene-contrast-light";
+
 /// Built-in themes, by name.
 pub const BUILT_IN: &[(&str, &str)] = &[
     (

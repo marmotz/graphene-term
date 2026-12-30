@@ -29,8 +29,8 @@ fn theme_menu_writes_the_matching_appearance_key_when_following_system() {
         unlocked: Vec::new(),
         minimum_contrast: MinimumContrast::Off,
     };
-    assert_eq!(theme.active_key(Appearance::Light), &["theme", "light"]);
-    assert_eq!(theme.active_key(Appearance::Dark), &["theme", "dark"]);
+    assert_eq!(theme.active_key(Appearance::LIGHT), &["theme", "light"]);
+    assert_eq!(theme.active_key(Appearance::DARK), &["theme", "dark"]);
 }
 
 #[test]
@@ -58,7 +58,7 @@ fn theme_menu_writes_name_when_not_following_system_appearance() {
             minimum_contrast: MinimumContrast::Off,
         },
     ] {
-        for appearance in [Appearance::Light, Appearance::Dark] {
+        for appearance in [Appearance::LIGHT, Appearance::DARK] {
             assert_eq!(theme.active_key(appearance), &["theme", "name"]);
         }
     }

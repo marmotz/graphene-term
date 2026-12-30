@@ -1075,6 +1075,25 @@ impl SettingsModel {
         Ok((changes, op))
     }
 
+    /// Whether these edits pick the theme of the current appearance while following the
+    /// system: a choice of its key, unlocking the hidden theme or duplicating a theme.
+    /// Renaming and deleting keep the choice made.
+    pub fn picks_theme(&self, changes: &[Change], theme_ops: &[(Vec<Change>, ThemeOp)]) -> bool {
+        let theme = &self.config.theme;
+        if !theme.follows_appearance() {
+            return false;
+        }
+        let key = owned(theme.active_key(self.appearance));
+        let copies = theme_ops
+            .iter()
+            .filter(|(_, op)| matches!(op, ThemeOp::Duplicate(_)))
+            .flat_map(|(changes, _)| changes);
+        changes
+            .iter()
+            .chain(copies)
+            .any(|change| matches!(change, Change::Set(path, _) if *path == key))
+    }
+
     /// Sets to `name` each of `theme.name`, `theme.light` and `theme.dark` that names
     /// the edited theme.
     fn theme_keys_naming_edited(&self, name: &str) -> Vec<Change> {

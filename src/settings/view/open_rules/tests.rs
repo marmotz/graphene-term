@@ -11,7 +11,7 @@ fn model(text: &str) -> SettingsModel {
         config: errors,
         ..LoadErrors::default()
     };
-    SettingsModel::new(&config, &errors, None, Appearance::Dark)
+    SettingsModel::new(&config, &errors, None, Appearance::DARK)
 }
 
 const ONE: &str = "[links]\nopen = [{ extensions = [\"md\"], command = \"nvim {file}\" }]\n";
