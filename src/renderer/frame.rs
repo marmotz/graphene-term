@@ -28,6 +28,7 @@ use crate::renderer::graphics::{ImageCell, ImageStore, Pixels, SourceRect};
 use crate::terminal::hints::{HintLabel, HintView};
 use crate::terminal::layout::{BUTTON_COLUMNS, BarButton, BarButtons};
 use crate::terminal::progress::{ProgressColors, ProgressView};
+use crate::theme::contrast::readable_on;
 use crate::theme::palette::{Palette, UiColors};
 use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::explanation::{ButtonKind, CommandRow};
@@ -1094,6 +1095,12 @@ impl FrameCell {
     }
 }
 
+/// Whether the color of `c` draws a shape rather than a text: box drawing, block
+/// elements and Powerline separators.
+fn draws_shape(c: char) -> bool {
+    matches!(c, '\u{2500}'..='\u{259f}' | '\u{e0b0}'..='\u{e0bf}')
+}
+
 /// What turns a grid row into frame cells.
 struct RowStyle<'a> {
     /// Columns of the live grid: a frozen row frozen with fewer is padded with blanks.
@@ -1793,6 +1800,28 @@ impl Frame {
         }
         if let Some(anchor) = &mut self.anchor {
             anchor.block = None;
+        }
+    }
+
+    /// Corrects the text of each cell to reach the contrast `ratio` on its background.
+    /// Left as they are: a hidden text (the color of its background), the characters
+    /// whose color draws a shape (box drawing, blocks, Powerline separators) and the
+    /// cells of an image.
+    pub fn ensure_contrast(&mut self, ratio: f64) {
+        // Neighbor cells mostly share their colors: the last correction is reused.
+        let mut last: Option<(Rgb, Rgb, Rgb)> = None;
+        for cell in self.rows.iter_mut().flatten() {
+            if cell.fg == cell.bg || cell.image.is_some() || draws_shape(cell.c) {
+                continue;
+            }
+            cell.fg = match last {
+                Some((fg, bg, fixed)) if fg == cell.fg && bg == cell.bg => fixed,
+                _ => {
+                    let fixed = readable_on(cell.fg, cell.bg, ratio);
+                    last = Some((cell.fg, cell.bg, fixed));
+                    fixed
+                }
+            };
         }
     }
 

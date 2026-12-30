@@ -127,6 +127,8 @@
 ## light = "graphene-day"
 ## Optional dark theme name (built-in or custom file).
 ## dark = "graphene-night"
+## Contrast a terminal text too faint to read is corrected to, on screen only: "off", "readable" (4.5:1) or "strong" (7:1).
+# minimum_contrast = "off"
 
 # [updates]
 ## Check GitHub for a newer release and show a banner (true or false); false makes no network call.

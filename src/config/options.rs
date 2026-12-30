@@ -9,9 +9,9 @@ use super::reader::{Checked, Clamp, Reader, effect, non_empty, number, positive_
 use super::{
     Config, CursorShape, EffectSource, FontFeatureList, Language, MAX_FONT_SIZE,
     MAX_KEY_HINTS_DELAY_MS, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE,
-    MAX_SCROLLBACK_LINES, MAX_SEQUENCE_TIMEOUT_MS, MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE, OnClose,
-    ProgramWrite, QuickTerminalEdge, QuickTerminalScreen, SshMode, StartupMode, TabPosition,
-    UpdateInterval, WindowScope, WindowStartup,
+    MAX_SCROLLBACK_LINES, MAX_SEQUENCE_TIMEOUT_MS, MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE,
+    MinimumContrast, OnClose, ProgramWrite, QuickTerminalEdge, QuickTerminalScreen, SshMode,
+    StartupMode, TabPosition, UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::i18n::{ChoiceMsg, SettingsField as Field, ValueError};
 use crate::input::keybindings;
@@ -169,6 +169,7 @@ pub(crate) fn spec(field: Field) -> Option<&'static OptionSpec> {
         Field::ThemeName => &THEME_NAME,
         Field::ThemeLight => &THEME_LIGHT,
         Field::ThemeDark => &THEME_DARK,
+        Field::ThemeMinimumContrast => &THEME_MINIMUM_CONTRAST,
         Field::UpdatesCheck => &UPDATES_CHECK,
         Field::UpdatesInterval => &UPDATES_INTERVAL,
         Field::UpdatesWhatsNew => &UPDATES_WHATS_NEW,
@@ -832,6 +833,22 @@ const THEME_DARK: OptionSpec = OptionSpec {
             &mut config.theme.dark,
             &previous.theme.dark,
             |name: String| non_empty(name).map(Some),
+        );
+    },
+};
+
+const THEME_MINIMUM_CONTRAST: OptionSpec = OptionSpec {
+    path: &["theme", "minimum_contrast"],
+    control: Control::Choice(Choices::Fixed(|| labelled(&MinimumContrast::VALUES))),
+    get: |config| named(&MinimumContrast::VALUES, config.theme.minimum_contrast),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.theme.minimum_contrast,
+            &previous.theme.minimum_contrast,
+            Checked::Valid,
         );
     },
 };

@@ -9,8 +9,9 @@ use egui::{Context, FontId, vec2};
 use super::canvas::{Canvas, color};
 use super::text_field::{FieldColors, FieldView, field_shapes};
 use crate::renderer::UiFont;
-use crate::renderer::chrome::scene::{DIALOG_BORDER, readable_on};
+use crate::renderer::chrome::scene::{BAR_TEXT_CONTRAST, DIALOG_BORDER};
 use crate::renderer::chrome::search_bar::SearchBarLayout;
+use crate::theme::contrast::readable_on;
 use crate::theme::palette::UiColors;
 
 /// What [`search_bars`] drew.
@@ -89,7 +90,11 @@ pub fn search_bars(
         for button in &bar.buttons {
             let label = if button.active {
                 canvas.fill(button.rect, color(colors.palette_match));
-                color(readable_on(colors.palette_background, colors.palette_match))
+                color(readable_on(
+                    colors.palette_background,
+                    colors.palette_match,
+                    BAR_TEXT_CONTRAST,
+                ))
             } else if button.enabled {
                 text
             } else {

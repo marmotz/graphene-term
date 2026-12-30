@@ -13,6 +13,7 @@ Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. U
 - [Ein Design wählen](#ein-design-wählen)
 - [Integrierte Designs](#integrierte-designs)
 - [Dem hellen/dunklen Modus des Systems folgen](#dem-hellendunklen-modus-des-systems-folgen)
+- [Mindestkontrast](#mindestkontrast)
 - [Eigene Designs](#eigene-designs)
 - [Design-Editor](#design-editor)
 - [Format der Design-Dateien](#format-der-design-dateien)
@@ -74,6 +75,35 @@ wird nicht verwendet, solange beide gesetzt sind; ist nur eines davon gesetzt, w
 Graphene liest den Modus des Systems aus dem Einstellungsportal des Desktops
 (`xdg-desktop-portal`), das die meisten Linux-Desktops bereitstellen. Wo es nicht
 verfügbar ist, wird das Design `dark` verwendet.
+
+## Mindestkontrast
+
+Ein Programm kann Text in Farben ausgeben, die auf dem Hintergrund Ihres Designs schwer
+lesbar sind. `minimum_contrast` im Abschnitt `[theme]` oder **Mindestkontrast** im
+Abschnitt **Design** des Einstellungs-Tabs korrigiert solchen Text auf dem Bildschirm:
+
+```toml
+[theme]
+minimum_contrast = "readable"
+```
+
+| Wert         | Mindestkontrast                                                  |
+|--------------|------------------------------------------------------------------|
+| `"off"`      | keiner (Standard): die Farben werden unverändert dargestellt     |
+| `"readable"` | 4,5:1                                                            |
+| `"strong"`   | 7:1                                                              |
+
+Die Textfarbe wird auf dunklem Hintergrund in Richtung Weiß, auf hellem in Richtung
+Schwarz verschoben, bis das Verhältnis erreicht ist; der Hintergrund ändert sich nie.
+Erreicht keine Farbe das Verhältnis, wird Weiß oder Schwarz verwendet. Ausreichend
+kontrastreicher Text behält seine Farbe.
+
+Manche Farben bleiben unangetastet: Text in der Farbe seines Hintergrunds (vom Programm
+versteckt), Rahmen-, Block- und Powerline-Trennzeichen sowie Bilder. Inaktive Bereiche
+bleiben abgedunkelt. Die Oberfläche (Tabs, Befehlspalette, Einstellungen) und die
+[Exporte](command-blocks.md#blöcke-exportieren) behalten die Farben des Designs. Bei
+[durchscheinendem Hintergrund](#durchscheinender-hintergrund) wird das Verhältnis zur
+Hintergrundfarbe des Designs gemessen.
 
 ## Eigene Designs
 

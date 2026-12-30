@@ -48,10 +48,10 @@ pub use self::values::LinksConfig;
 pub use self::values::WindowScope;
 pub use self::values::{
     BlocksConfig, ClipboardConfig, CursorShape, EffectsConfig, FontConfig, FontFeatureList,
-    HelpConfig, HistoryConfig, Language, NotificationsConfig, OnClose, ProgramWrite,
-    QuickTerminalConfig, QuickTerminalEdge, QuickTerminalScreen, RateLimit, SnippetsConfig,
-    StartupMode, TabPosition, ThemeConfig, UpdateInterval, UpdatesConfig, WindowConfig,
-    WindowStartup,
+    HelpConfig, HistoryConfig, Language, MinimumContrast, NotificationsConfig, OnClose,
+    ProgramWrite, QuickTerminalConfig, QuickTerminalEdge, QuickTerminalScreen, RateLimit,
+    SnippetsConfig, StartupMode, TabPosition, ThemeConfig, UpdateInterval, UpdatesConfig,
+    WindowConfig, WindowStartup,
 };
 pub use self::values::{BuiltinEffect, EffectSource};
 use self::values::{CursorConfig, KeyboardConfig};
@@ -185,6 +185,7 @@ impl Default for Config {
                 light: None,
                 dark: None,
                 unlocked: Vec::new(),
+                minimum_contrast: MinimumContrast::Off,
             },
             keybindings: BTreeMap::new(),
             modes: ModeTables::new(),

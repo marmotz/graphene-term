@@ -3,12 +3,13 @@ use egui::{Color32, Context, Rect, Shape, pos2, vec2};
 
 use super::*;
 use crate::renderer::chrome::pane_bar::height;
-use crate::renderer::chrome::scene::{blend, readable_on};
+use crate::renderer::chrome::scene::{BAR_TEXT_CONTRAST, blend};
 use crate::renderer::chrome::tab_bar::UiMetrics;
 use crate::renderer::egui_layer::fonts;
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect as LayoutRect;
 use crate::terminal::progress::{ProgressColors, ProgressState, ProgressView};
+use crate::theme::contrast::readable_on;
 use crate::theme::palette::Palette;
 
 /// Terminal background of the panes.
@@ -128,8 +129,14 @@ fn each_bar_has_its_background_its_title_and_its_close_button() {
     assert_eq!(texts[0].1.left(), bars[0].title_x);
     assert!((texts[1].1.center().x - egui_rect(bars[0].close).center().x).abs() < 1.0);
     // The title alone tells the active pane.
-    assert_eq!(texts[2].2, color(readable_on(ACTIVE_TEXT, neutral())));
-    assert_eq!(texts[0].2, color(readable_on(INACTIVE_TEXT, neutral())));
+    assert_eq!(
+        texts[2].2,
+        color(readable_on(ACTIVE_TEXT, neutral(), BAR_TEXT_CONTRAST))
+    );
+    assert_eq!(
+        texts[0].2,
+        color(readable_on(INACTIVE_TEXT, neutral(), BAR_TEXT_CONTRAST))
+    );
 }
 
 #[test]
@@ -179,7 +186,7 @@ fn a_hovered_close_button_gets_a_translucent_text_background() {
     bars[1].close_hovered = true;
     let fills = rects(&draw(&bars, 1.0));
     assert_eq!(fills.len(), plain + 1);
-    let text = readable_on(ACTIVE_TEXT, neutral());
+    let text = readable_on(ACTIVE_TEXT, neutral(), BAR_TEXT_CONTRAST);
     assert_eq!(
         fills[2],
         (egui_rect(bars[1].close), faded(text, BUTTON_HOVER))

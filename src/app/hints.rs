@@ -185,6 +185,10 @@ impl Session {
                 let (matches, current) = redraw::search_highlights(search, &rows, &*term);
                 frame.highlight_matches(&rows, &matches, current, &palette.ui);
             }
+            // Before the hint mode dims the text out of its targets.
+            if let Some(ratio) = self.theme.minimum_contrast.ratio() {
+                frame.ensure_contrast(ratio);
+            }
             if paths {
                 let deadline = Instant::now() + PATH_WAIT;
                 let mode = HintMode::waiting(frame, rows, targets, deadline);

@@ -293,6 +293,7 @@ settings-field = { $field ->
     [theme-name] Tema
     [theme-light] Tema chiaro
     [theme-dark] Tema scuro
+    [theme-minimum-contrast] Contrasto minimo
     [updates-check] Cerca aggiornamenti
     [updates-interval] Intervallo di ricerca
     [updates-whats-new] Mostra le novità dopo un aggiornamento
@@ -393,6 +394,7 @@ settings-field-hint = { $field ->
     [theme-name] Tema del terminale e dell'interfaccia. Predefinito: Graphene Night.
     [theme-light] Tema usato quando il sistema è in modalità chiara.
     [theme-dark] Tema usato quando il sistema è in modalità scura.
+    [theme-minimum-contrast] Corregge il testo del terminale poco leggibile sul suo sfondo. Predefinito: disattivato.
     [updates-check] Chiede a GitHub se c'è una nuova versione. Predefinito: attivo.
     [updates-interval] Tempo tra due controlli. Predefinito: automatico, ogni 24 ore.
     [updates-whats-new] Elenca le modifiche dopo un aggiornamento, senza rete. Predefinito: attivo.
@@ -1093,6 +1095,11 @@ choice-on-close = { $choice ->
    *[ask] Chiedi
     [keep] Mantieni i programmi in background
     [stop] Arresta i programmi
+}
+choice-minimum-contrast = { $choice ->
+   *[off] Disattivato
+    [readable] Leggibile (4,5:1)
+    [strong] Forte (7:1)
 }
 choice-program-write = { $choice ->
    *[allow] Consenti

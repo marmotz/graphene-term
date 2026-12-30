@@ -9,7 +9,7 @@ use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::Point;
 use alacritty_terminal::term::Term;
 
-use crate::config::BlocksConfig;
+use crate::config::{BlocksConfig, MinimumContrast};
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::input::ime::Preedit;
 use crate::platform::clock::{self, LocalDate};
@@ -42,6 +42,8 @@ pub(in crate::app) struct FrameKey {
     focused: bool,
     cursor_visible: bool,
     dimmed: bool,
+    /// The contrast the text is corrected to.
+    contrast: MinimumContrast,
     lang: Lang,
     link: Option<(RowSource, RangeInclusive<Point>)>,
     /// Block under the pointer, whose card offers to mark it.
@@ -192,6 +194,7 @@ impl Session {
             focused: true,
             cursor_visible: false,
             dimmed: false,
+            contrast: self.theme.minimum_contrast,
             lang,
             link: None,
             hovered: None,
@@ -269,6 +272,7 @@ impl Session {
                 || self.cursor_blink.visible()
                 || self.effects.fades(self.focused),
             dimmed: context.several && !is_active,
+            contrast: self.theme.minimum_contrast,
             lang: self.lang,
             link: context
                 .link
@@ -382,6 +386,10 @@ fn live_frame(
         frame.with_preedit(preedit, *shift);
     }
     frame.lang = key.lang;
+    // Before the dimming: an inactive pane is faded on purpose.
+    if let Some(ratio) = key.contrast.ratio() {
+        frame.ensure_contrast(ratio);
+    }
     if key.dimmed {
         frame = frame.dimmed(INACTIVE_PANE_DIM);
     }

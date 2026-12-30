@@ -597,6 +597,8 @@ src/
   theme/
     mod.rs           theme files: key-by-key parsing, built-in themes, name resolution
     appearance.rs    appearance thread: system light/dark from the XDG desktop portal (zbus)
+    contrast.rs      WCAG luminance and contrast ratio, and the correction of a faint text,
+                     shared by the pane bars and `theme.minimum_contrast` (pure)
     edit.rs          user theme files written by the theme editor of the settings tab
     palette.rs       Palette (terminal, selection and UI colors), 256-color table, color resolution
   timeline/

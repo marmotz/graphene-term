@@ -293,6 +293,7 @@ settings-field = { $field ->
     [theme-name] Design
     [theme-light] Helles Design
     [theme-dark] Dunkles Design
+    [theme-minimum-contrast] Mindestkontrast
     [updates-check] Nach Aktualisierungen suchen
     [updates-interval] Suchintervall
     [updates-whats-new] Neuerungen nach einem Update anzeigen
@@ -393,6 +394,7 @@ settings-field-hint = { $field ->
     [theme-name] Theme des Terminals und der Oberfläche. Standard: Graphene Night.
     [theme-light] Theme, wenn das System im hellen Modus ist.
     [theme-dark] Theme, wenn das System im dunklen Modus ist.
+    [theme-minimum-contrast] Korrigiert Terminaltext, der auf seinem Hintergrund kaum lesbar ist. Standard: aus.
     [updates-check] Sucht auf GitHub nach einer neuen Version; aus, kein Netzwerkzugriff. Standard: an.
     [updates-interval] Zeit zwischen zwei Prüfungen. Standard: automatisch, alle 24 Stunden.
     [updates-whats-new] Zeigt nach einem Update die Änderungen, offline. Standard: an.
@@ -1093,6 +1095,11 @@ choice-on-close = { $choice ->
    *[ask] Fragen
     [keep] Programme im Hintergrund behalten
     [stop] Programme beenden
+}
+choice-minimum-contrast = { $choice ->
+   *[off] Aus
+    [readable] Lesbar (4,5:1)
+    [strong] Stark (7:1)
 }
 choice-program-write = { $choice ->
    *[allow] Erlauben

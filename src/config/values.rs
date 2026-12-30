@@ -9,6 +9,7 @@ use serde::Deserialize;
 
 use crate::i18n::{Lang, ValueError};
 use crate::theme::appearance::Appearance;
+use crate::theme::contrast;
 
 /// Value of the `language` setting: a BCP 47 tag, case ignored.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -689,6 +690,8 @@ pub struct ThemeConfig {
     pub dark: Option<String>,
     /// Hidden themes unlocked by the user, listed with the others once unlocked.
     pub unlocked: Vec<String>,
+    /// Contrast the terminal text is corrected to, whatever the theme and the program.
+    pub minimum_contrast: MinimumContrast,
 }
 
 impl ThemeConfig {
@@ -717,6 +720,38 @@ impl ThemeConfig {
             }
         } else {
             &["theme", "name"]
+        }
+    }
+}
+
+/// `theme.minimum_contrast`: the contrast a terminal text too faint to read is
+/// corrected to, on screen only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MinimumContrast {
+    /// The colors are drawn as they are.
+    #[default]
+    Off,
+    /// 4.5:1.
+    Readable,
+    /// 7:1.
+    Strong,
+}
+
+impl MinimumContrast {
+    /// Accepted values, in the order shown to the user.
+    pub const VALUES: [(&'static str, MinimumContrast); 3] = [
+        ("off", MinimumContrast::Off),
+        ("readable", MinimumContrast::Readable),
+        ("strong", MinimumContrast::Strong),
+    ];
+
+    /// The contrast ratio to reach; `None` while off.
+    pub fn ratio(self) -> Option<f64> {
+        match self {
+            Self::Off => None,
+            Self::Readable => Some(contrast::READABLE),
+            Self::Strong => Some(contrast::STRONG),
         }
     }
 }

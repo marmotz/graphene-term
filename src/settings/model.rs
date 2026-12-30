@@ -564,6 +564,7 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::ThemeName,
             Field::ThemeLight,
             Field::ThemeDark,
+            Field::ThemeMinimumContrast,
         ],
         Section::Keyboard => &[
             Field::KeyboardIme,

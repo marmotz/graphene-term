@@ -353,6 +353,7 @@ word_separators = ",│`|\"' ()[]{}<>\t"
 | `name`  | `"graphene-night"` | Theme name: a built-in theme or one of your theme files.                      |
 | `light` | not set            | Theme used when the system is in light mode. Needs `dark` too.                |
 | `dark`  | not set            | Theme used when the system is in dark mode. Needs `light` too.                |
+| `minimum_contrast` | `"off"` | Contrast a text too faint to read is corrected to on screen: `"off"`, `"readable"` (4.5:1) or `"strong"` (7:1). See [Themes](themes.md#minimum-contrast). |
 
 With both `light` and `dark` set, Graphene follows the system appearance and `name` is
 not used. See [Themes](themes.md).

@@ -11,7 +11,6 @@ use super::glyphs::{GlyphKey, GridFont, GridSize};
 use super::progress_bar::progress_rects;
 use crate::i18n::{self, Msg, TerminalMsg};
 use crate::platform::notifications::format_duration;
-use crate::renderer::chrome::scene::luminance;
 use crate::renderer::frame::{
     self, BookmarkMark, CARD_ALPHA, CARD_SELECTED_ALPHA, Card, ExplanationContent, Frame,
     FrameImage, HeaderBar, ScrollBar,
@@ -21,6 +20,7 @@ use crate::renderer::rects::{RectInstance, Shape};
 use crate::terminal::layout::{BUTTON_COLUMNS, BarButton};
 use crate::terminal::layout::{GridLayout, Rect};
 use crate::terminal::progress;
+use crate::theme::contrast::luminance;
 use crate::timeline::Status;
 use crate::timeline::explanation::INDENT;
 use crate::timeline::fold_animation;

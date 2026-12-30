@@ -1177,6 +1177,24 @@ fn half_set_appearance_themes_are_completed_or_removed() {
 }
 
 #[test]
+fn minimum_contrast_offers_three_levels_under_the_theme() {
+    let m = model("");
+    assert!(m.visible(Field::ThemeMinimumContrast));
+    assert_eq!(widget(Field::ThemeMinimumContrast), Widget::Choice);
+    assert_eq!(m.text(Field::ThemeMinimumContrast), "off");
+    let values: Vec<String> = m
+        .choices(Field::ThemeMinimumContrast)
+        .into_iter()
+        .map(|choice| choice.value)
+        .collect();
+    assert_eq!(values, ["off", "readable", "strong"]);
+    assert_eq!(
+        m.edit(Field::ThemeMinimumContrast, Input::Choice("strong".into())),
+        Ok(set(&["theme", "minimum_contrast"], text("strong")))
+    );
+}
+
+#[test]
 fn quick_terminal_screen_offers_the_connected_screens() {
     assert_eq!(widget(Field::QuickTerminalScreen), Widget::Choice);
     let mut m = model("[quick_terminal]\nscreen = \"HDMI-1\"\n");

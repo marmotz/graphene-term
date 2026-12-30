@@ -18,6 +18,7 @@ fn the_menu_theme_is_shown_then_restored() {
 }
 
 use super::*;
+use crate::config::MinimumContrast;
 
 #[test]
 fn theme_menu_writes_the_matching_appearance_key_when_following_system() {
@@ -26,6 +27,7 @@ fn theme_menu_writes_the_matching_appearance_key_when_following_system() {
         light: Some("day".to_owned()),
         dark: Some("night".to_owned()),
         unlocked: Vec::new(),
+        minimum_contrast: MinimumContrast::Off,
     };
     assert_eq!(theme.active_key(Appearance::Light), &["theme", "light"]);
     assert_eq!(theme.active_key(Appearance::Dark), &["theme", "dark"]);
@@ -39,18 +41,21 @@ fn theme_menu_writes_name_when_not_following_system_appearance() {
             light: None,
             dark: None,
             unlocked: Vec::new(),
+            minimum_contrast: MinimumContrast::Off,
         },
         ThemeConfig {
             name: "base".to_owned(),
             light: Some("day".to_owned()),
             dark: None,
             unlocked: Vec::new(),
+            minimum_contrast: MinimumContrast::Off,
         },
         ThemeConfig {
             name: "base".to_owned(),
             light: None,
             dark: Some("night".to_owned()),
             unlocked: Vec::new(),
+            minimum_contrast: MinimumContrast::Off,
         },
     ] {
         for appearance in [Appearance::Light, Appearance::Dark] {

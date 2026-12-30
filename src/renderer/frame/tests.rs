@@ -1,5 +1,6 @@
 use super::*;
 use crate::config::BlocksConfig;
+use crate::theme::contrast;
 use crate::timeline::triggers::TriggerColor;
 use alacritty_terminal::index::Side;
 use alacritty_terminal::selection::{Selection, SelectionType};
@@ -1840,4 +1841,55 @@ fn a_capture_takes_the_failure_marks_of_the_configuration() {
             symbol: true,
         }
     );
+}
+
+fn low_contrast_frame(output: &str) -> Frame {
+    capture(&session_with(output), &Palette::default(), true)
+}
+
+#[test]
+fn ensure_contrast_corrects_the_text_only_where_it_is_too_faint() {
+    // A dark gray text, then the default one.
+    let mut frame = low_contrast_frame("\x1b[38;2;60;60;60mab\x1b[0mc\r\n");
+    let before = frame.clone();
+    frame.ensure_contrast(contrast::READABLE);
+    for column in 0..2 {
+        let cell = frame.rows[0][column];
+        assert!(contrast::contrast_ratio(cell.fg, cell.bg) >= contrast::READABLE);
+        assert_eq!(cell.bg, before.rows[0][column].bg);
+    }
+    assert_eq!(frame.rows[0][2], before.rows[0][2]);
+}
+
+#[test]
+fn ensure_contrast_follows_the_asked_ratio() {
+    let output = "\x1b[38;2;60;60;60mab\r\n";
+    let mut readable = low_contrast_frame(output);
+    readable.ensure_contrast(contrast::READABLE);
+    let mut strong = low_contrast_frame(output);
+    strong.ensure_contrast(contrast::STRONG);
+    let cell = strong.rows[0][0];
+    assert!(contrast::contrast_ratio(cell.fg, cell.bg) >= contrast::STRONG);
+    assert_ne!(readable.rows[0][0].fg, cell.fg);
+}
+
+#[test]
+fn ensure_contrast_keeps_hidden_text_shapes_and_images() {
+    // Concealed text, then box drawing, block and Powerline characters in a faint color.
+    let mut frame = low_contrast_frame(
+        "\x1b[38;2;40;40;40;48;2;40;40;40mh\x1b[0m\x1b[38;2;60;60;60m\u{2500}\u{259f}\u{e0b0}\u{e0bf}x\r\n",
+    );
+    frame.rows[0][6] = FrameCell {
+        image: image_cell(1, 1, 0, 0),
+        ..frame.rows[0][5]
+    };
+    let before = frame.clone();
+    frame.ensure_contrast(contrast::STRONG);
+    for column in [0, 1, 2, 3, 4, 6] {
+        assert_eq!(
+            frame.rows[0][column], before.rows[0][column],
+            "column {column}"
+        );
+    }
+    assert_ne!(frame.rows[0][5].fg, before.rows[0][5].fg);
 }

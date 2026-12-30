@@ -8,9 +8,9 @@ use fluent_bundle::FluentArgs;
 use super::{action_group_key, language_id, name_error_key};
 use crate::config::options::{self, Control, Scalar};
 use crate::config::{
-    AiAuth, AiPreview, AiProviderType, BuiltinEffect, Config, CursorShape, Language, OnClose,
-    OpenMode, ProgramWrite, QuickTerminalEdge, SshMode, StartupMode, TabPosition, UpdateInterval,
-    WindowScope, WindowStartup,
+    AiAuth, AiPreview, AiProviderType, BuiltinEffect, Config, CursorShape, Language,
+    MinimumContrast, OnClose, OpenMode, ProgramWrite, QuickTerminalEdge, SshMode, StartupMode,
+    TabPosition, UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::input::ActionGroup;
 use crate::theme::{ColorGroup, ColorKey, NameError};
@@ -662,6 +662,7 @@ pub enum SettingsField {
     ThemeName,
     ThemeLight,
     ThemeDark,
+    ThemeMinimumContrast,
     UpdatesCheck,
     UpdatesInterval,
     UpdatesWhatsNew,
@@ -692,7 +693,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 69] = [
+    pub const ALL: [SettingsField; 70] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -736,6 +737,7 @@ impl SettingsField {
         SettingsField::ThemeName,
         SettingsField::ThemeLight,
         SettingsField::ThemeDark,
+        SettingsField::ThemeMinimumContrast,
         SettingsField::UpdatesCheck,
         SettingsField::UpdatesInterval,
         SettingsField::UpdatesWhatsNew,
@@ -1054,6 +1056,7 @@ pub enum ChoiceMsg {
     UpdateInterval(UpdateInterval),
     QuickTerminalEdge(QuickTerminalEdge),
     OnClose(OnClose),
+    MinimumContrast(MinimumContrast),
     ProgramWrite(ProgramWrite),
     SshMode(SshMode),
     OpenMode(OpenMode),
@@ -1083,6 +1086,7 @@ choice_from!(
     UpdateInterval,
     QuickTerminalEdge,
     OnClose,
+    MinimumContrast,
     ProgramWrite,
     SshMode,
     OpenMode,
@@ -1324,6 +1328,17 @@ fn choice_fluent(choice: ChoiceMsg, args: &mut FluentArgs) -> &'static str {
             );
             "choice-on-close"
         }
+        ChoiceMsg::MinimumContrast(choice) => {
+            args.set(
+                "choice",
+                match choice {
+                    MinimumContrast::Off => "off",
+                    MinimumContrast::Readable => "readable",
+                    MinimumContrast::Strong => "strong",
+                },
+            );
+            "choice-minimum-contrast"
+        }
         ChoiceMsg::ProgramWrite(choice) => {
             args.set(
                 "choice",
@@ -1508,6 +1523,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::ThemeName => "theme-name",
         SettingsField::ThemeLight => "theme-light",
         SettingsField::ThemeDark => "theme-dark",
+        SettingsField::ThemeMinimumContrast => "theme-minimum-contrast",
         SettingsField::UpdatesCheck => "updates-check",
         SettingsField::UpdatesInterval => "updates-interval",
         SettingsField::UpdatesWhatsNew => "updates-whats-new",

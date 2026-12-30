@@ -45,6 +45,7 @@ const PREVIOUS: &[(&str, &str)] = &[
     ("theme.name", r#""gruvbox-dark""#),
     ("theme.light", r#""graphene-day""#),
     ("theme.dark", r#""dracula""#),
+    ("theme.minimum_contrast", r#""strong""#),
     ("updates.check", "false"),
     ("updates.interval", r#""2d""#),
     ("updates.whats_new", "false"),
@@ -507,6 +508,12 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
         "3",
         Previous,
         "invalid value for `theme.dark`: invalid type: integer `3`, expected a string",
+    ),
+    (
+        "theme.minimum_contrast",
+        r#""extreme""#,
+        Previous,
+        "invalid value for `theme.minimum_contrast`: unknown variant `extreme`, expected one of `off`, `readable`, `strong`",
     ),
     (
         "updates.interval",

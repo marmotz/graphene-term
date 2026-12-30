@@ -6,6 +6,7 @@
 //! the base palette (`graphene-night`), so a partial user theme still works.
 
 pub mod appearance;
+pub mod contrast;
 pub mod edit;
 pub mod palette;
 

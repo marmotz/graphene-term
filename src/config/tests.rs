@@ -94,6 +94,7 @@ fn theme(light: Option<&str>, dark: Option<&str>) -> ThemeConfig {
         light: light.map(str::to_owned),
         dark: dark.map(str::to_owned),
         unlocked: Vec::new(),
+        minimum_contrast: MinimumContrast::Off,
     }
 }
 
@@ -456,6 +457,7 @@ position = "left"
 name = "gruvbox-dark"
 light = "graphene-day"
 dark = "graphene-night"
+minimum_contrast = "strong"
 
 [updates]
 check = false
@@ -582,6 +584,7 @@ when = 'user == "root"'
                 light: Some("graphene-day".to_owned()),
                 dark: Some("graphene-night".to_owned()),
                 unlocked: Vec::new(),
+                minimum_contrast: MinimumContrast::Strong,
             },
             keybindings: BTreeMap::new(),
             modes: ModeTables::new(),
@@ -1241,6 +1244,37 @@ fn startup_mode_is_read() {
         assert!(errors.is_empty());
         assert_eq!(config.window.startup_mode, mode);
     }
+}
+
+#[test]
+fn minimum_contrast_is_read() {
+    for (name, level) in MinimumContrast::VALUES {
+        let text = format!("[theme]\nminimum_contrast = \"{name}\"\n");
+        let (config, errors) = parse(&text);
+        assert!(errors.is_empty(), "{errors:?}");
+        assert_eq!(config.theme.minimum_contrast, level);
+    }
+    assert_eq!(
+        Config::default().theme.minimum_contrast,
+        MinimumContrast::Off
+    );
+}
+
+#[test]
+fn unknown_minimum_contrast_keeps_the_previous_value() {
+    let mut previous = Config::default();
+    previous.theme.minimum_contrast = MinimumContrast::Strong;
+    let text = "[theme]\nminimum_contrast = \"extreme\"\n";
+    let (config, errors) = Config::parse(text, &previous, &file());
+    assert_eq!(config.theme.minimum_contrast, MinimumContrast::Strong);
+    assert_eq!(errors.len(), 1, "{errors:?}");
+}
+
+#[test]
+fn minimum_contrast_levels_name_their_ratio() {
+    assert_eq!(MinimumContrast::Off.ratio(), None);
+    assert_eq!(MinimumContrast::Readable.ratio(), Some(4.5));
+    assert_eq!(MinimumContrast::Strong.ratio(), Some(7.0));
 }
 
 #[test]

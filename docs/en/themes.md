@@ -11,6 +11,7 @@ The application shortcuts on this page are those of Linux. On macOS they use `Cm
 - [Choosing a theme](#choosing-a-theme)
 - [Built-in themes](#built-in-themes)
 - [Following the system light/dark mode](#following-the-system-lightdark-mode)
+- [Minimum contrast](#minimum-contrast)
 - [Custom themes](#custom-themes)
 - [Theme editor](#theme-editor)
 - [Theme file format](#theme-file-format)
@@ -70,6 +71,34 @@ while both are set; with only one of them set, `name` is used.
 Graphene reads the system mode from the desktop settings portal
 (`xdg-desktop-portal`), which most Linux desktops provide. Where it is not available,
 the `dark` theme is used.
+
+## Minimum contrast
+
+A program can print text in colors that are hard to read on the background of your
+theme. `minimum_contrast` in the `[theme]` section, or **Minimum contrast** in the
+**Theme** section of the settings tab, corrects such a text on screen:
+
+```toml
+[theme]
+minimum_contrast = "readable"
+```
+
+| Value        | Minimum contrast                                        |
+|--------------|---------------------------------------------------------|
+| `"off"`      | none (the default): colors are drawn as they are        |
+| `"readable"` | 4.5:1                                                   |
+| `"strong"`   | 7:1                                                     |
+
+The text color is moved toward white on a dark background, or toward black on a light
+one, until it reaches the ratio; the background never changes. When no color reaches the
+ratio, white or black is used. A text already contrasted enough keeps its color.
+
+Some colors are left alone: a text written in the color of its background (hidden by the
+program), box drawing, block and Powerline separator characters, and images. Inactive
+panes stay dimmed. The interface (tabs, command palette, settings) and the
+[exports](command-blocks.md#exporting-blocks) keep the colors of the theme. On a
+[translucent background](#translucent-background), the ratio is measured against the
+background color of the theme.
 
 ## Custom themes
 

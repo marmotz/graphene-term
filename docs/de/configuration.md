@@ -374,6 +374,7 @@ ganz ausgewählt wird.
 | `name`  | `"graphene-night"` | Name des Designs: ein integriertes Design oder eine Ihrer Design-Dateien.     |
 | `light` | nicht gesetzt      | Design, wenn das System im hellen Modus ist. Braucht auch `dark`.             |
 | `dark`  | nicht gesetzt      | Design, wenn das System im dunklen Modus ist. Braucht auch `light`.           |
+| `minimum_contrast` | `"off"` | Kontrast, auf den schwer lesbarer Text auf dem Bildschirm korrigiert wird: `"off"`, `"readable"` (4,5:1) oder `"strong"` (7:1). Siehe [Designs](themes.md#mindestkontrast). |
 
 Sind `light` und `dark` beide gesetzt, folgt Graphene dem Erscheinungsbild des Systems,
 und `name` wird nicht verwendet. Siehe [Designs](themes.md).

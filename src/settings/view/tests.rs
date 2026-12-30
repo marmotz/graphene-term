@@ -1,5 +1,5 @@
 use super::*;
-use crate::config::OpenMode;
+use crate::config::{MinimumContrast, OpenMode};
 use crate::i18n::ActionMsg;
 use crate::i18n::AiText;
 use crate::input::platform::Platform;
@@ -1391,6 +1391,24 @@ fn the_open_rules_fit_the_default_window_in_every_language() {
         let remove = rect_of(&drawn_texts(&output), "\u{d7}");
         assert!(remove.right() < screen.right(), "{lang:?}: {remove:?}");
     }
+}
+
+#[test]
+fn the_minimum_contrast_list_follows_the_themes() {
+    let french = |msg| i18n::text(Lang::Fr, &msg).into_string();
+    let toml = "[theme]\nminimum_contrast = \"strong\"\n";
+    let (texts, _) = section_texts(View::default(), SettingsSection::Theme, toml);
+    let label = |field| rect_of(&texts, &french(Msg::Settings(SettingsMsg::Field(field))));
+    let theme = label(Field::ThemeName);
+    let contrast = label(Field::ThemeMinimumContrast);
+    assert!(theme.bottom() < contrast.top());
+    let value = rect_of(
+        &texts,
+        &french(Msg::Settings(SettingsMsg::Choice(
+            MinimumContrast::Strong.into(),
+        ))),
+    );
+    assert!(contrast.right() < value.left());
 }
 
 #[test]

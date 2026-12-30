@@ -372,6 +372,7 @@ un doppio clic.
 | `name`  | `"graphene-night"` | Nome del tema: un tema integrato o uno dei tuoi file di tema.                  |
 | `light` | non impostato      | Tema usato quando il sistema è in modalità chiara. Richiede anche `dark`.      |
 | `dark`  | non impostato      | Tema usato quando il sistema è in modalità scura. Richiede anche `light`.      |
+| `minimum_contrast` | `"off"` | Contrasto a cui viene corretto a schermo un testo poco leggibile: `"off"`, `"readable"` (4,5:1) o `"strong"` (7:1). Vedi [Temi](themes.md#contrasto-minimo). |
 
 Con `light` e `dark` impostati entrambi, Graphene segue l'aspetto del sistema e `name`
 non viene usato. Vedi [Temi](themes.md).

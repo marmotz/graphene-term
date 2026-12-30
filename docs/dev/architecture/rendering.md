@@ -37,7 +37,12 @@ Part of the [architecture](../architecture.md).
    pane's `Workspace::revision`, raised by every `pane_mut`/`panes_mut`, by `touch` for
    changes behind a lock or a cell, and for a pane with a pending redraw; the view rows,
    palette, focus, cursor blink phase, dimming, language and hovered link), and
-   always while one of its fold chevrons animates. When the tab
+   always while one of its fold chevrons animates. With `theme.minimum_contrast` on,
+   `Frame::ensure_contrast` then corrects the text color of each cell against its
+   background (`theme::contrast`), after selection, triggers, search, link and
+   preedit: hidden text (`fg == bg`), U+2500-U+259F, U+E0B0-U+E0BF and images are
+   left alone, exports and the interface too. The hint mode applies it to its frozen
+   frame before `with_hints`, and the level is part of `FrameKey`. When the tab
    shows several panes, the inactive ones go through `Frame::dimmed(INACTIVE_PANE_DIM)`
    (every color mixed 30 % toward the background). The chrome under the rest of the
    interface is painted by egui from layouts computed without it (`egui_layer::tab_bar`,
