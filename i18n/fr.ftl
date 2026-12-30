@@ -104,6 +104,13 @@ copy-page-up = Curseur une page plus haut
 copy-page-down = Curseur une page plus bas
 copy-block-start = Début du bloc
 copy-block-end = Fin du bloc
+copy-select = Sélectionner des caractères
+copy-select-lines = Sélectionner des lignes
+copy-select-block = Sélectionner un rectangle
+copy-extend-left = Étendre la sélection à gauche
+copy-extend-right = Étendre la sélection à droite
+copy-extend-up = Étendre la sélection vers le haut
+copy-extend-down = Étendre la sélection vers le bas
 hint-open = Ouvrir
 hint-insert = Insérer
 # Name of the global shortcut, shown by the desktop under Wayland.
@@ -686,6 +693,13 @@ action-description = { $action ->
     [copy-page-down] Mode copie : déplace le curseur d’une page vers le bas dans son bloc.
     [copy-block-start] Mode copie : déplace le curseur au début de son bloc.
     [copy-block-end] Mode copie : déplace le curseur à la fin de son bloc.
+    [copy-select] Mode copie : commence ou abandonne une sélection de caractères.
+    [copy-select-lines] Mode copie : commence ou abandonne une sélection de lignes entières.
+    [copy-select-block] Mode copie : commence ou abandonne une sélection en rectangle.
+    [copy-extend-left] Mode copie : sélectionne en se déplaçant d'un caractère à gauche.
+    [copy-extend-right] Mode copie : sélectionne en se déplaçant d'un caractère à droite.
+    [copy-extend-up] Mode copie : sélectionne en montant d'une ligne.
+    [copy-extend-down] Mode copie : sélectionne en descendant d'une ligne.
     [create-trigger] Crée un trigger depuis le texte sélectionné, avec sa première ligne comme motif.
     [scroll-page-up] Remonte d'une page, dans le bloc sélectionné ou l'historique.
     [scroll-page-down] Descend d'une page, dans le bloc sélectionné ou l'historique.

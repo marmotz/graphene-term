@@ -105,6 +105,13 @@ copy-page-up = Cursor eine Seite nach oben
 copy-page-down = Cursor eine Seite nach unten
 copy-block-start = Blockanfang
 copy-block-end = Blockende
+copy-select = Zeichen auswählen
+copy-select-lines = Zeilen auswählen
+copy-select-block = Rechteck auswählen
+copy-extend-left = Auswahl nach links erweitern
+copy-extend-right = Auswahl nach rechts erweitern
+copy-extend-up = Auswahl nach oben erweitern
+copy-extend-down = Auswahl nach unten erweitern
 hint-open = Öffnen
 hint-insert = Einfügen
 # Name of the global shortcut, shown by the desktop under Wayland.
@@ -686,6 +693,13 @@ action-description = { $action ->
     [copy-page-down] Kopiermodus: bewegt den Cursor in seinem Block eine Seite nach unten.
     [copy-block-start] Kopiermodus: bewegt den Cursor an den Anfang seines Blocks.
     [copy-block-end] Kopiermodus: bewegt den Cursor ans Ende seines Blocks.
+    [copy-select] Kopiermodus: beginnt oder verwirft eine Auswahl von Zeichen.
+    [copy-select-lines] Kopiermodus: beginnt oder verwirft eine Auswahl ganzer Zeilen.
+    [copy-select-block] Kopiermodus: beginnt oder verwirft eine Rechteckauswahl.
+    [copy-extend-left] Kopiermodus: wählt beim Bewegen um ein Zeichen nach links aus.
+    [copy-extend-right] Kopiermodus: wählt beim Bewegen um ein Zeichen nach rechts aus.
+    [copy-extend-up] Kopiermodus: wählt beim Bewegen um eine Zeile nach oben aus.
+    [copy-extend-down] Kopiermodus: wählt beim Bewegen um eine Zeile nach unten aus.
     [create-trigger] Erstellt aus dem ausgewählten Text einen Trigger mit dessen erster Zeile als Muster.
     [scroll-page-up] Blättert eine Seite nach oben, im ausgewählten Block oder im Verlauf.
     [scroll-page-down] Blättert eine Seite nach unten, im ausgewählten Block oder im Verlauf.

@@ -15,7 +15,6 @@ use super::{
     warn_label,
 };
 use crate::i18n::{self, Lang, Msg, SettingsMsg, TerminalMsg, UiText};
-use crate::input::Action;
 use crate::input::keybindings::{Binding, KeySequence, Shortcut};
 use crate::renderer::egui_layer::text::{Style, Texts, with_arrow};
 use crate::settings::model::{Change, Input, SettingsModel, ShortcutConflict};
@@ -43,7 +42,7 @@ pub(super) fn grouped(rows: Vec<Row>) -> Vec<(Group, Vec<Row>)> {
     let mut groups: Vec<_> = Group::all().map(|group| (group, Vec::new())).collect();
     for row in rows {
         // The movements of the copy mode are keys of the mode, listed with the modes.
-        if matches!(row.0, Binding::Action(Action::CopyMove(_))) {
+        if matches!(row.0, Binding::Action(action) if action.is_copy_mode_key()) {
             continue;
         }
         // Every group is in `ActionGroup::ALL` (tested in `input`): no row is lost.

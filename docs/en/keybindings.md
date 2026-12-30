@@ -322,7 +322,7 @@ A **mode** replaces the shortcuts with single keys until you leave it, to resize
 | `panes` | Arrows or `H` `J` `K` `L`: focus; `V` / `S`: split right / down; `X`: close; `Z`: zoom; `Tab`: next pane; `R`: resize mode; `Enter`: leave |
 | `tabs` | `Left` `Right` or `H` `L`: previous / next; `Shift+Left` / `Shift+Right`: move; `T`: new; `W`: close; `N`: rename and leave; `1` to `9`: go to the tab and leave; `Enter`: leave |
 | `scroll` | Arrows or `K` `J`: one line; `PageUp` `PageDown`: one page; `Home` `End`: top / bottom; `[` `]`: previous / next block; `Enter`: leave |
-| `copy` | Arrows or `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: move the cursor of the [copy mode](selection-and-clipboard.md#copy-mode) |
+| `copy` | Arrows or `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: move the cursor of the [copy mode](selection-and-clipboard.md#copy-mode); `V`, `Shift+V`, `Ctrl+V`, `Shift` + arrows: select; `Y`, `Enter`: copy and leave |
 
 The **Keyboard** section of the settings tab lists the modes under the shortcuts. Unfold a
 mode to add a key (**+**, or **Add a key for…** for something it does not run yet),
@@ -398,6 +398,8 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `hints`                                  | Label the targets on screen                       |
 | `copy_mode`                              | Enter the copy mode |
 | `copy_left`, `copy_right`, `copy_up`, `copy_down`, `copy_word_next`, `copy_word_previous`, `copy_word_end`, `copy_line_start`, `copy_line_end`, `copy_first_non_blank`, `copy_page_up`, `copy_page_down`, `copy_block_start`, `copy_block_end` | Move the cursor of the copy mode (in the `copy` mode) |
+| `copy_select`, `copy_select_lines`, `copy_select_block` | Start or drop a selection of characters, lines or a rectangle in the copy mode |
+| `copy_extend_left`, `copy_extend_right`, `copy_extend_up`, `copy_extend_down` | Move the cursor of the copy mode, selecting |
 | `create_trigger`                         | Open the trigger editor on the selected text (no default shortcut) |
 | `scroll_page_up`, `scroll_page_down`     | Scroll a page                                     |
 | `scroll_line_up`, `scroll_line_down`     | Scroll one line |

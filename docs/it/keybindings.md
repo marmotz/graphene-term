@@ -334,7 +334,7 @@ Una **modalità** sostituisce le scorciatoie con tasti singoli finché non ne es
 | `panes` | Frecce o `H` `J` `K` `L`: sposta il focus; `V` / `S`: dividi a destra / in basso; `X`: chiudi; `Z`: zoom; `Tab`: riquadro successivo; `R`: modalità ridimensionamento; `Enter`: esci |
 | `tabs` | `Left` `Right` o `H` `L`: precedente / successiva; `Shift+Left` / `Shift+Right`: sposta; `T`: nuova; `W`: chiudi; `N`: rinomina ed esci; `1` a `9`: vai alla scheda ed esci; `Enter`: esci |
 | `scroll` | Frecce o `K` `J`: una riga; `PageUp` `PageDown`: una pagina; `Home` `End`: inizio / fine; `[` `]`: blocco precedente / successivo; `Enter`: esci |
-| `copy` | Frecce o `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: spostare il cursore della [modalità copia](selection-and-clipboard.md#modalità-copia) |
+| `copy` | Frecce o `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: spostare il cursore della [modalità copia](selection-and-clipboard.md#modalità-copia); `V`, `Shift+V`, `Ctrl+V`, `Shift` + frecce: selezionare; `Y`, `Enter`: copiare e uscire |
 
 La sezione **Tastiera** della scheda delle impostazioni elenca le modalità sotto le
 scorciatoie. Espandi una modalità per aggiungere un tasto (**+**, o **Aggiungi un tasto
@@ -414,6 +414,8 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `hints`                                  | Etichettare gli elementi a schermo                |
 | `copy_mode`                              | Entrare nella modalità copia |
 | `copy_left`, `copy_right`, `copy_up`, `copy_down`, `copy_word_next`, `copy_word_previous`, `copy_word_end`, `copy_line_start`, `copy_line_end`, `copy_first_non_blank`, `copy_page_up`, `copy_page_down`, `copy_block_start`, `copy_block_end` | Spostare il cursore della modalità copia (nella modalità `copy`) |
+| `copy_select`, `copy_select_lines`, `copy_select_block` | Iniziare o abbandonare una selezione di caratteri, di righe o di un rettangolo nella modalità copia |
+| `copy_extend_left`, `copy_extend_right`, `copy_extend_up`, `copy_extend_down` | Spostare il cursore della modalità copia selezionando |
 | `create_trigger`                         | Aprire l'editor dei trigger sul testo selezionato (nessuna scorciatoia predefinita) |
 | `scroll_page_up`, `scroll_page_down`     | Scorrere di una pagina                            |
 | `scroll_line_up`, `scroll_line_down`     | Scorrere di una riga |

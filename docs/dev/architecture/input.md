@@ -60,7 +60,10 @@ Part of the [architecture](../architecture.md).
   it and scrolls to the bottom. Another pane or tab, a resize, a press of the mouse, a
   menu, a dialog or the loss of the focus end both the mode and the pane state. The wheel
   scrolls without leaving and is not reported to the program. The cursor is baked in the
-  captured frame (`Frame::with_copy_cursor`).
+  captured frame (`Frame::with_copy_cursor`). The selection is an anchor in `CopyMode`;
+  after each change it becomes a `TimelineSelection` set on the grids the frozen view
+  shows, its copies included (`timeline_selection::apply_shown`), which the frame draws
+  and `Y` / `Enter` (`copy, exit`) read (`timeline_selection::shown_text`).
 - Any input scrolls the view back to the bottom.
 - Rich input editor (`input_editor`): active while the current block is at an editing
   prompt (`timeline::Current::editing`, set by the `prompt` signal, cleared when the

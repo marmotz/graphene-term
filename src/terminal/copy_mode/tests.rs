@@ -2,6 +2,9 @@ use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Line, Point};
 
 use super::*;
+use crate::renderer::frame::Frame;
+use crate::theme::palette::Palette;
+use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::testing::{Session, end, start};
 
 use CopyMotion::{
@@ -299,4 +302,225 @@ fn a_block_evicted_under_the_cursor_gives_it_to_the_oldest_left() {
     assert_ne!(mode.block(), FIRST);
     let oldest = view::block_ids(&session.timeline, &session.term)[0];
     assert_eq!(mode.block(), oldest);
+}
+
+fn selected(session: &mut Session, mode: &CopyMode) -> Option<String> {
+    mode.apply_selection(&mut session.timeline, &session.term);
+    timeline_selection::shown_text(&session.timeline)
+}
+
+fn select(session: &mut Session, mode: &mut CopyMode, kind: CopySelect) {
+    mode.select(&mut session.timeline, &session.term, kind);
+}
+
+fn extend(session: &mut Session, mode: &mut CopyMode, arrows: &[CopyArrow]) {
+    for &arrow in arrows {
+        mode.extend(&mut session.timeline, &session.term, arrow);
+    }
+}
+
+/// Three lines of a table, then a prompt.
+fn table() -> Session {
+    let mut session = Session::sized(20, 10, 100);
+    session.command("ls", &["ab 12", "cd 34", "ef 56"], 0);
+    session.feed("$ ");
+    session
+}
+
+#[test]
+fn nothing_is_selected_until_asked() {
+    let mut session = finished();
+    let mut mode = enter(&mut session, Some(FIRST));
+    press(&mut session, &mut mode, &[Down, Right]);
+    assert_eq!(selected(&mut session, &mode), None);
+}
+
+#[test]
+fn characters_are_selected_both_ends_included_in_either_direction() {
+    let mut session = table();
+    let mut mode = enter(&mut session, Some(FIRST));
+    press(&mut session, &mut mode, &[Down, Right]);
+    select(&mut session, &mut mode, CopySelect::Chars);
+    assert_eq!(selected(&mut session, &mode).as_deref(), Some("b"));
+    press(&mut session, &mut mode, &[Down]);
+    assert_eq!(selected(&mut session, &mode).as_deref(), Some("b 12\ncd"));
+    // The cursor goes before the start.
+    press(&mut session, &mut mode, &[Up, Left]);
+    assert_eq!(selected(&mut session, &mode).as_deref(), Some("ab"));
+}
+
+#[test]
+fn a_selection_goes_from_the_header_into_the_output() {
+    let mut session = table();
+    let mut mode = enter(&mut session, Some(FIRST));
+    press(&mut session, &mut mode, &[Right, Right]);
+    select(&mut session, &mut mode, CopySelect::Chars);
+    press(&mut session, &mut mode, &[Down]);
+    assert_eq!(selected(&mut session, &mode).as_deref(), Some("ls\nab"));
+}
+
+#[test]
+fn lines_and_rectangles_are_selected() {
+    let mut session = table();
+    let mut mode = enter(&mut session, Some(FIRST));
+    press(&mut session, &mut mode, &[Down, Right]);
+    select(&mut session, &mut mode, CopySelect::Lines);
+    press(&mut session, &mut mode, &[Down]);
+    assert_eq!(
+        selected(&mut session, &mode).as_deref(),
+        Some("ab 12\ncd 34")
+    );
+    // Another kind keeps where the selection started.
+    select(&mut session, &mut mode, CopySelect::Block);
+    press(&mut session, &mut mode, &[Down]);
+    assert_eq!(selected(&mut session, &mode).as_deref(), Some("b\nd\nf"));
+    press(&mut session, &mut mode, &[Right, Right]);
+    assert_eq!(
+        selected(&mut session, &mode).as_deref(),
+        Some("b 1\nd 3\nf 5")
+    );
+    // Columns left of the start, on lines below it.
+    press(&mut session, &mut mode, &[Left, Left, Left]);
+    assert_eq!(selected(&mut session, &mode).as_deref(), Some("ab\ncd\nef"));
+}
+
+#[test]
+fn the_key_of_the_kind_in_use_drops_the_selection() {
+    let mut session = table();
+    let mut mode = enter(&mut session, Some(FIRST));
+    select(&mut session, &mut mode, CopySelect::Lines);
+    assert!(selected(&mut session, &mode).is_some());
+    select(&mut session, &mut mode, CopySelect::Lines);
+    assert_eq!(selected(&mut session, &mode), None);
+}
+
+#[test]
+fn an_extending_arrow_starts_a_selection_or_keeps_the_kind_of_the_one_there() {
+    let mut session = table();
+    let mut mode = enter(&mut session, Some(FIRST));
+    press(&mut session, &mut mode, &[Down]);
+    extend(
+        &mut session,
+        &mut mode,
+        &[CopyArrow::Right, CopyArrow::Right],
+    );
+    assert_eq!(mode.cursor(), output(0, 2));
+    assert_eq!(selected(&mut session, &mode).as_deref(), Some("ab"));
+    select(&mut session, &mut mode, CopySelect::Lines);
+    extend(&mut session, &mut mode, &[CopyArrow::Down]);
+    assert_eq!(
+        selected(&mut session, &mode).as_deref(),
+        Some("ab 12\ncd 34")
+    );
+    extend(&mut session, &mut mode, &[CopyArrow::Up, CopyArrow::Left]);
+    assert_eq!(selected(&mut session, &mode).as_deref(), Some("ab 12"));
+}
+
+#[test]
+fn a_summary_row_in_the_selection_stands_for_the_whole_hidden_output() {
+    let mut session = table();
+    session.timeline.toggle_fold(FIRST);
+    let mut mode = enter(&mut session, Some(FIRST));
+    press(&mut session, &mut mode, &[Down]);
+    select(&mut session, &mut mode, CopySelect::Chars);
+    assert_eq!(
+        selected(&mut session, &mode).as_deref(),
+        Some("ab 12\ncd 34\nef 56")
+    );
+    press(&mut session, &mut mode, &[Up]);
+    assert_eq!(
+        selected(&mut session, &mode).as_deref(),
+        Some("$ ls\nab 12\ncd 34\nef 56")
+    );
+}
+
+#[test]
+fn folding_the_block_keeps_its_output_selected() {
+    let mut session = table();
+    let mut mode = enter(&mut session, Some(FIRST));
+    press(&mut session, &mut mode, &[Down]);
+    select(&mut session, &mut mode, CopySelect::Chars);
+    press(&mut session, &mut mode, &[Right]);
+    session.timeline.toggle_fold(FIRST);
+    mode.settle(&mut session.timeline, &session.term);
+    assert_eq!(
+        selected(&mut session, &mode).as_deref(),
+        Some("ab 12\ncd 34\nef 56")
+    );
+}
+
+#[test]
+fn the_selection_keeps_what_the_screen_showed_once_the_command_finished() {
+    let mut session = Session::sized(20, 10, 100);
+    session.feed(&format!("$ make\r\n{}one\r\ntwo\r\n", start("make")));
+    let mut mode = enter(&mut session, None);
+    press(&mut session, &mut mode, &[BlockEnd, Up, Up]);
+    select(&mut session, &mut mode, CopySelect::Lines);
+    press(&mut session, &mut mode, &[Down]);
+    let before = selected(&mut session, &mode);
+    assert_eq!(before.as_deref(), Some("one\ntwo"));
+
+    session.feed("three\r\n");
+    session.feed(&end(0));
+    session.command("b", &["b1"], 0);
+    mode.settle(&mut session.timeline, &session.term);
+
+    assert_eq!(selected(&mut session, &mode), before);
+}
+
+#[test]
+fn a_folded_running_block_copies_its_output_even_once_finished() {
+    let mut session = Session::sized(20, 10, 100);
+    session.feed(&format!("$ make\r\n{}one\r\ntwo\r\n", start("make")));
+    let id = session.timeline.current().id;
+    session.timeline.toggle_fold(id);
+    let mut mode = enter(&mut session, None);
+    assert_eq!(mode.cursor(), at(RowSource::Summary(id), 0, 0));
+    select(&mut session, &mut mode, CopySelect::Chars);
+    session.feed(&end(0));
+    assert_eq!(selected(&mut session, &mode).as_deref(), Some("one\ntwo"));
+}
+
+#[test]
+fn an_evicted_block_takes_its_selection_with_it() {
+    let mut session = Session::sized(20, 10, 6);
+    session.command("a", &["a1", "a2"], 0);
+    session.command("b", &["b1"], 0);
+    let mut mode = enter(&mut session, Some(FIRST));
+    select(&mut session, &mut mode, CopySelect::Lines);
+    session.command("c", &["c1", "c2", "c3", "c4"], 0);
+
+    assert!(mode.settle(&mut session.timeline, &session.term));
+
+    assert_eq!(selected(&mut session, &mode), None);
+}
+
+#[test]
+fn the_selection_is_drawn_on_the_header_and_on_the_output() {
+    let mut session = table();
+    let mut mode = enter(&mut session, Some(FIRST));
+    select(&mut session, &mut mode, CopySelect::Chars);
+    press(&mut session, &mut mode, &[Down]);
+    mode.apply_selection(&mut session.timeline, &session.term);
+    let palette = Palette::default();
+    let rows = rows(&session);
+    let frame = Frame::capture(
+        &session.term,
+        &session.timeline,
+        &rows,
+        &palette,
+        true,
+        true,
+        &BlockSelection::default(),
+    );
+    let selected: Vec<RowSource> = rows
+        .iter()
+        .zip(&frame.rows)
+        .filter(|(_, cells)| cells[0].bg == palette.selection_background)
+        .map(|(row, _)| row.source)
+        .collect();
+    assert_eq!(
+        selected,
+        [RowSource::Header(FIRST), RowSource::Output(FIRST)]
+    );
 }

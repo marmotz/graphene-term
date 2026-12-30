@@ -1,16 +1,19 @@
 //! Copy mode: a keyboard cursor over the history, its movements and where it starts.
 //! It never leaves its block, whose rows are its header, then its output (or the summary
-//! row which stands for the hidden output of a folded block).
+//! row which stands for the hidden output of a folded block). The selection goes from the
+//! cell where it started to the cursor, both in that block.
 //!
 //! The view must be frozen ([`Timeline::freeze_view`]): live rows are read from the
 //! copy, and the blocks which came after it are not seen.
 
 use alacritty_terminal::grid::{Dimensions, Grid, Scroll};
-use alacritty_terminal::index::{Column, Line, Point};
+use alacritty_terminal::index::{Column, Line, Point, Side};
+use alacritty_terminal::selection::SelectionType;
 use alacritty_terminal::term::Term;
 use alacritty_terminal::term::cell::{Cell, Flags};
 use alacritty_terminal::vi_mode::{ViModeCursor, ViMotion};
 
+use crate::search::timeline_selection::{self, End, TimelineSelection};
 use crate::timeline::view::{self, RowSource, Span, ViewRow};
 use crate::timeline::{BlockId, Timeline};
 
@@ -33,6 +36,44 @@ pub enum CopyMotion {
     BlockEnd,
 }
 
+/// What a selection takes between the cell where it started and the cursor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CopySelect {
+    /// The characters in reading order.
+    Chars,
+    /// Whole lines.
+    Lines,
+    /// A rectangle.
+    Block,
+}
+
+/// A movement of the cursor which selects.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CopyArrow {
+    Left,
+    Right,
+    Up,
+    Down,
+}
+
+impl From<CopyArrow> for CopyMotion {
+    fn from(arrow: CopyArrow) -> Self {
+        match arrow {
+            CopyArrow::Left => CopyMotion::Left,
+            CopyArrow::Right => CopyMotion::Right,
+            CopyArrow::Up => CopyMotion::Up,
+            CopyArrow::Down => CopyMotion::Down,
+        }
+    }
+}
+
+/// Where the selection started, and its kind.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Anchor {
+    kind: CopySelect,
+    at: CopyCursor,
+}
+
 /// Where the cursor is: a cell of the grid shown by `source`. On a summary row, which
 /// has no grid, the point is the first cell of line 0.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,6 +88,8 @@ pub struct CopyMode {
     /// The block the cursor is in.
     block: BlockId,
     cursor: CopyCursor,
+    /// `None` without selection. In the same block as the cursor.
+    anchor: Option<Anchor>,
 }
 
 impl CopyMode {
@@ -65,7 +108,11 @@ impl CopyMode {
         if let Some(id) = selected {
             timeline.reflow(id, live.columns());
             if let Some(cursor) = start_of(&view::block_spans(timeline, live, id)) {
-                return Some(Self { block: id, cursor });
+                return Some(Self {
+                    block: id,
+                    cursor,
+                    anchor: None,
+                });
             }
         }
         let row = rows
@@ -84,6 +131,7 @@ impl CopyMode {
                 source: row.source,
                 point: Point::new(line, Column(0)),
             },
+            anchor: None,
         };
         mode.settle(timeline, live);
         Some(mode)
@@ -102,8 +150,73 @@ impl CopyMode {
         self.block
     }
 
+    /// Starts a selection of kind `kind` at the cursor. A selection of another kind
+    /// takes this one and keeps where it started; one of the same kind is dropped.
+    pub fn select<L>(&mut self, timeline: &mut Timeline, live: &Term<L>, kind: CopySelect) {
+        self.settle(timeline, live);
+        self.anchor = match self.anchor {
+            Some(anchor) if anchor.kind == kind => None,
+            Some(anchor) => Some(Anchor { kind, ..anchor }),
+            None => Some(Anchor {
+                kind,
+                at: self.cursor,
+            }),
+        };
+    }
+
+    /// Moves the cursor by `arrow`, starting a selection of characters without one.
+    pub fn extend<L>(&mut self, timeline: &mut Timeline, live: &Term<L>, arrow: CopyArrow) {
+        self.settle(timeline, live);
+        self.anchor.get_or_insert(Anchor {
+            kind: CopySelect::Chars,
+            at: self.cursor,
+        });
+        self.motion(timeline, live, arrow.into());
+    }
+
+    /// The selection over the grids of the frozen view, both ends included.
+    fn selection<L>(&self, timeline: &Timeline, live: &Term<L>) -> Option<TimelineSelection> {
+        let anchor = self.anchor?;
+        let copy = timeline.frozen_live()?;
+        let spans = view::block_spans(timeline, live, self.block);
+        let rank = |at: CopyCursor| {
+            let span = spans.iter().position(|span| span.source == at.source);
+            (span, at.point)
+        };
+        let anchor_first = rank(anchor.at) <= rank(self.cursor);
+        // A rectangle is oriented by its columns: the side of an end must not depend on
+        // its line, unless both are in the same column.
+        let anchor_left = match anchor.kind {
+            CopySelect::Block if anchor.at.point.column != self.cursor.point.column => {
+                anchor.at.point.column < self.cursor.point.column
+            }
+            _ => anchor_first,
+        };
+        let side = |left: bool| if left { Side::Left } else { Side::Right };
+        let end = |at: CopyCursor, left: bool| End {
+            source: at.source,
+            point: at.point,
+            side: side(left),
+        };
+        let ty = match anchor.kind {
+            CopySelect::Chars => SelectionType::Simple,
+            CopySelect::Lines => SelectionType::Lines,
+            CopySelect::Block => SelectionType::Block,
+        };
+        let mut selection = TimelineSelection::new(ty, end(anchor.at, anchor_left), timeline, copy);
+        selection.update(end(self.cursor, !anchor_left), copy);
+        Some(selection)
+    }
+
+    /// Sets the selection on the grids of the frozen view, to be drawn and copied.
+    pub fn apply_selection<L>(&self, timeline: &mut Timeline, live: &Term<L>) {
+        let selection = self.selection(timeline, live);
+        timeline_selection::apply_shown(selection.as_ref(), timeline);
+    }
+
     /// Puts the cursor back on a row of its block after the rows changed, or on the
-    /// oldest block left once its own was evicted. Returns whether it changed block.
+    /// oldest block left once its own was evicted, which drops the selection. Returns
+    /// whether it changed block.
     pub fn settle<L>(&mut self, timeline: &mut Timeline, live: &Term<L>) -> bool {
         let blocks = view::block_ids(timeline, live);
         if !blocks.contains(&self.block) {
@@ -114,25 +227,18 @@ impl CopyMode {
             if let Some(cursor) = start_of(&view::block_spans(timeline, live, oldest)) {
                 self.block = oldest;
                 self.cursor = cursor;
+                self.anchor = None;
             }
             return true;
         }
         let spans = view::block_spans(timeline, live, self.block);
-        let source = self.cursor.source;
-        let span = spans
-            .iter()
-            .find(|span| span.source == source)
-            // The output was folded, or replaced by its structured view.
-            .or_else(|| spans.last());
-        let Some(&span) = span else {
-            return false;
-        };
-        let line = if span.source == source {
-            self.cursor.point.line.clamp(span.first, span.last())
-        } else {
-            span.first
-        };
-        self.cursor = at(timeline, span, line, self.cursor.point.column);
+        if let Some(cursor) = kept(timeline, &spans, self.cursor) {
+            self.cursor = cursor;
+        }
+        self.anchor = self.anchor.and_then(|anchor| {
+            let at = kept(timeline, &spans, anchor.at)?;
+            Some(Anchor { at, ..anchor })
+        });
         false
     }
 
@@ -177,6 +283,21 @@ impl CopyMode {
     }
 }
 
+/// `cursor` back on a row of `spans`, those of its block.
+fn kept(timeline: &Timeline, spans: &[Span], cursor: CopyCursor) -> Option<CopyCursor> {
+    let span = spans
+        .iter()
+        .find(|span| span.source == cursor.source)
+        // The output was folded, or replaced by its structured view.
+        .or_else(|| spans.last())?;
+    let line = if span.source == cursor.source {
+        cursor.point.line.clamp(span.first, span.last())
+    } else {
+        span.first
+    };
+    Some(at(timeline, *span, line, cursor.point.column))
+}
+
 /// The first cell of the first row of `spans`.
 fn start_of(spans: &[Span]) -> Option<CopyCursor> {
     spans.first().map(|span| CopyCursor {
@@ -187,10 +308,7 @@ fn start_of(spans: &[Span]) -> Option<CopyCursor> {
 
 /// The grid shown by `source`, `None` for a summary row.
 fn grid(timeline: &Timeline, source: RowSource) -> Option<&Grid<Cell>> {
-    match source {
-        RowSource::Live => timeline.frozen_live().map(Term::grid),
-        _ => view::frozen_term(timeline, source).map(Term::grid),
-    }
+    timeline.shown_term(source).map(Term::grid)
 }
 
 /// The cursor on `line` of `span`, the column kept inside its grid and out of the second

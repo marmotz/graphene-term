@@ -694,7 +694,9 @@ fn grouped_rows_follow_the_groups_then_the_list_order() {
             .iter()
             .filter(|(binding, _)| Group::of(binding) == *group)
             // Listed with the modes.
-            .filter(|(binding, _)| !matches!(binding, Binding::Action(Action::CopyMove(_))))
+            .filter(|(binding, _)| {
+                !matches!(binding, Binding::Action(action) if action.is_copy_mode_key())
+            })
             .cloned()
             .collect();
         assert!(!group_rows.is_empty(), "{group:?}");

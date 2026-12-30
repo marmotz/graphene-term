@@ -17,7 +17,43 @@ use crate::i18n::{AssistantMsg, Direction, Msg, TerminalMsg};
 use crate::input::input_editor::EditorCommand;
 use crate::input::keyboard_protocol::KeyInput;
 use crate::input::platform::Platform;
-use crate::terminal::copy_mode::CopyMotion;
+use crate::terminal::copy_mode::{CopyArrow, CopyMotion, CopySelect};
+
+fn copy_move_name(motion: CopyMotion) -> &'static str {
+    match motion {
+        CopyMotion::Left => "copy_left",
+        CopyMotion::Right => "copy_right",
+        CopyMotion::Up => "copy_up",
+        CopyMotion::Down => "copy_down",
+        CopyMotion::WordNext => "copy_word_next",
+        CopyMotion::WordPrevious => "copy_word_previous",
+        CopyMotion::WordEnd => "copy_word_end",
+        CopyMotion::LineStart => "copy_line_start",
+        CopyMotion::LineEnd => "copy_line_end",
+        CopyMotion::FirstNonBlank => "copy_first_non_blank",
+        CopyMotion::PageUp => "copy_page_up",
+        CopyMotion::PageDown => "copy_page_down",
+        CopyMotion::BlockStart => "copy_block_start",
+        CopyMotion::BlockEnd => "copy_block_end",
+    }
+}
+
+fn copy_select_name(kind: CopySelect) -> &'static str {
+    match kind {
+        CopySelect::Chars => "copy_select",
+        CopySelect::Lines => "copy_select_lines",
+        CopySelect::Block => "copy_select_block",
+    }
+}
+
+fn copy_extend_name(arrow: CopyArrow) -> &'static str {
+    match arrow {
+        CopyArrow::Left => "copy_extend_left",
+        CopyArrow::Right => "copy_extend_right",
+        CopyArrow::Up => "copy_extend_up",
+        CopyArrow::Down => "copy_extend_down",
+    }
+}
 
 /// Actions handled by Graphene Term itself rather than forwarded to the shell.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,6 +95,10 @@ pub enum Action {
     CopyMode,
     /// Moves the cursor of the copy mode; nothing outside it, no default key.
     CopyMove(CopyMotion),
+    /// Starts, changes or drops the selection of the copy mode; no default key outside it.
+    CopySelect(CopySelect),
+    /// Moves the cursor of the copy mode, selecting; no default key outside it.
+    CopyExtend(CopyArrow),
     /// Splits the active pane, the new one on its right.
     SplitRight,
     /// Splits the active pane, the new one below it.
@@ -141,7 +181,7 @@ pub enum Action {
 impl Action {
     /// Every action the command palette lists, in its default order. The tabs are
     /// listed by the palette itself, so `GoToTab` is left out, and so is the palette.
-    pub const ALL: [Action; 88] = [
+    pub const ALL: [Action; 95] = [
         Action::NewTab,
         Action::CloseTab,
         Action::RenameTab,
@@ -204,6 +244,13 @@ impl Action {
         Action::CopyMove(CopyMotion::PageDown),
         Action::CopyMove(CopyMotion::BlockStart),
         Action::CopyMove(CopyMotion::BlockEnd),
+        Action::CopySelect(CopySelect::Chars),
+        Action::CopySelect(CopySelect::Lines),
+        Action::CopySelect(CopySelect::Block),
+        Action::CopyExtend(CopyArrow::Left),
+        Action::CopyExtend(CopyArrow::Right),
+        Action::CopyExtend(CopyArrow::Up),
+        Action::CopyExtend(CopyArrow::Down),
         Action::ScrollPageUp,
         Action::ScrollPageDown,
         Action::ScrollLineUp,
@@ -272,22 +319,9 @@ impl Action {
             Action::OpenHistory => "open_history",
             Action::Hints => "hints",
             Action::CopyMode => "copy_mode",
-            Action::CopyMove(motion) => match motion {
-                CopyMotion::Left => "copy_left",
-                CopyMotion::Right => "copy_right",
-                CopyMotion::Up => "copy_up",
-                CopyMotion::Down => "copy_down",
-                CopyMotion::WordNext => "copy_word_next",
-                CopyMotion::WordPrevious => "copy_word_previous",
-                CopyMotion::WordEnd => "copy_word_end",
-                CopyMotion::LineStart => "copy_line_start",
-                CopyMotion::LineEnd => "copy_line_end",
-                CopyMotion::FirstNonBlank => "copy_first_non_blank",
-                CopyMotion::PageUp => "copy_page_up",
-                CopyMotion::PageDown => "copy_page_down",
-                CopyMotion::BlockStart => "copy_block_start",
-                CopyMotion::BlockEnd => "copy_block_end",
-            },
+            Action::CopyMove(motion) => copy_move_name(motion),
+            Action::CopySelect(kind) => copy_select_name(kind),
+            Action::CopyExtend(arrow) => copy_extend_name(arrow),
             Action::CreateTrigger => "create_trigger",
             Action::SplitRight => "split_right",
             Action::SplitDown => "split_down",
@@ -383,6 +417,8 @@ impl Action {
             Action::Hints => Msg::Action(ActionMsg::Hints),
             Action::CopyMode => Msg::Action(ActionMsg::CopyMode),
             Action::CopyMove(motion) => Msg::Action(ActionMsg::CopyMove(motion)),
+            Action::CopySelect(kind) => Msg::Action(ActionMsg::CopySelect(kind)),
+            Action::CopyExtend(arrow) => Msg::Action(ActionMsg::CopyExtend(arrow)),
             Action::CreateTrigger => Msg::Action(ActionMsg::CreateTrigger),
             Action::SplitRight => Msg::Action(ActionMsg::SplitRight),
             Action::SplitDown => Msg::Action(ActionMsg::SplitDown),
@@ -477,6 +513,14 @@ impl Action {
 }
 
 impl Action {
+    /// Whether the action only does something as a key of the copy mode.
+    pub fn is_copy_mode_key(self) -> bool {
+        matches!(
+            self,
+            Action::CopyMove(_) | Action::CopySelect(_) | Action::CopyExtend(_)
+        )
+    }
+
     /// The group the action is listed under. No default arm: a new action does not
     /// compile until it has a group.
     pub fn group(self) -> ActionGroup {
@@ -509,6 +553,8 @@ impl Action {
             | Action::Hints
             | Action::CopyMode
             | Action::CopyMove(_)
+            | Action::CopySelect(_)
+            | Action::CopyExtend(_)
             | Action::CreateTrigger
             | Action::CopyCommand
             | Action::CopyOutput => ActionGroup::Clipboard,

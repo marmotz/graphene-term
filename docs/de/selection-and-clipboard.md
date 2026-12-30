@@ -123,6 +123,23 @@ Cursor beginnt in der letzten sichtbaren Zeile oder in der ersten Zeile des ausg
 | `PageUp` / `PageDown`                  | Eine Seite                          |
 | `G` / `Shift+G`                        | Anfang / Ende des Blocks            |
 
+| Tasten                  | Auswählen und kopieren                                 |
+|-------------------------|--------------------------------------------------------|
+| `V`                     | Zeichen ab dem Cursor auswählen oder damit aufhören    |
+| `Shift+V`               | Ganze Zeilen auswählen                                 |
+| `Ctrl+V`                | Ein Rechteck auswählen                                 |
+| `Shift` + Pfeile        | Beim Bewegen auswählen                                 |
+| `Y` oder `Enter`        | Die Auswahl kopieren und den Modus verlassen           |
+
+- Eine Auswahl reicht von ihrem Anfang bis zum Cursor, beide eingeschlossen, und bleibt im
+  Block. Die anderen Bewegungen erweitern sie. `Shift+V` oder `Ctrl+V` ändert die Art einer
+  schon begonnenen Auswahl.
+- Die Zusammenfassungszeile eines eingeklappten Blocks steht für seine ganze verborgene
+  Ausgabe.
+- Der kopierte Text geht in die Zwischenablage, [bereinigt](#was-kopiert-wird) wie bei
+  einer Mausauswahl, und der Bereich springt ans Ende. Ohne Auswahl verlassen `Y` und
+  `Enter` den Modus, ohne zu kopieren.
+
 - Der Cursor bleibt in seinem Block: dessen Befehlszeile, dann dessen Ausgabe. Ein
   eingeklappter Block besteht aus Befehlszeile und Zusammenfassungszeile.
 - Der Bildschirm ist eingefroren: Was das Programm währenddessen ausgibt, erscheint beim

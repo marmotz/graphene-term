@@ -114,6 +114,22 @@ last visible line, or on the first line of the selected [block](command-blocks.m
 | `PageUp` / `PageDown`                  | One page                            |
 | `G` / `Shift+G`                        | Start / end of the block            |
 
+| Keys                    | Select and copy                                        |
+|-------------------------|--------------------------------------------------------|
+| `V`                     | Select characters from the cursor, or stop selecting   |
+| `Shift+V`               | Select whole lines                                     |
+| `Ctrl+V`                | Select a rectangle                                     |
+| `Shift` + arrows        | Select while moving                                    |
+| `Y` or `Enter`          | Copy the selection and leave                           |
+
+- A selection goes from where it started to the cursor, both included, and stays in the
+  block. The other movements extend it. `Shift+V` or `Ctrl+V` changes the kind of a
+  selection already started.
+- A folded block's summary line stands for its whole hidden output.
+- The copied text goes to the clipboard, [cleaned up](#what-gets-copied) like a mouse
+  selection, and the pane goes back to the bottom. Without a selection, `Y` and `Enter`
+  leave without copying.
+
 - The cursor stays in its block: its command line, then its output. A folded block is
   its command line and its summary line.
 - The screen is frozen: what the program prints meanwhile is shown when you leave.

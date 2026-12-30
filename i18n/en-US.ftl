@@ -107,6 +107,13 @@ copy-page-up = Cursor one page up
 copy-page-down = Cursor one page down
 copy-block-start = Start of block
 copy-block-end = End of block
+copy-select = Select characters
+copy-select-lines = Select lines
+copy-select-block = Select a rectangle
+copy-extend-left = Extend selection left
+copy-extend-right = Extend selection right
+copy-extend-up = Extend selection up
+copy-extend-down = Extend selection down
 hint-open = Open
 hint-insert = Insert
 # Name of the global shortcut, shown by the desktop under Wayland.
@@ -704,6 +711,13 @@ action-description = { $action ->
     [copy-page-down] Copy mode: moves the cursor one page down in its block.
     [copy-block-start] Copy mode: moves the cursor to the start of its block.
     [copy-block-end] Copy mode: moves the cursor to the end of its block.
+    [copy-select] Copy mode: starts or drops a selection of characters.
+    [copy-select-lines] Copy mode: starts or drops a selection of whole lines.
+    [copy-select-block] Copy mode: starts or drops a rectangle selection.
+    [copy-extend-left] Copy mode: selects while moving one character left.
+    [copy-extend-right] Copy mode: selects while moving one character right.
+    [copy-extend-up] Copy mode: selects while moving one line up.
+    [copy-extend-down] Copy mode: selects while moving one line down.
     [create-trigger] Creates a trigger from the selected text, its first line as the pattern.
     [scroll-page-up] Scrolls up a page, in the selected block or the history.
     [scroll-page-down] Scrolls down a page, in the selected block or the history.

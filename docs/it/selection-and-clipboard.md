@@ -120,6 +120,22 @@ dall'ultima riga visibile, o dalla prima riga del [blocco](command-blocks.md#sel
 | `PageUp` / `PageDown`                  | Di una pagina                       |
 | `G` / `Shift+G`                        | Inizio / fine del blocco            |
 
+| Tasti                   | Selezionare e copiare                                  |
+|-------------------------|--------------------------------------------------------|
+| `V`                     | Selezionare caratteri dal cursore, o smettere          |
+| `Shift+V`               | Selezionare righe intere                               |
+| `Ctrl+V`                | Selezionare un rettangolo                              |
+| `Shift` + frecce        | Selezionare spostandosi                                |
+| `Y` o `Enter`           | Copiare la selezione e uscire                          |
+
+- Una selezione va dal suo inizio al cursore, entrambi compresi, e resta nel blocco. Gli
+  altri spostamenti la estendono. `Shift+V` o `Ctrl+V` cambia il tipo di una selezione già
+  iniziata.
+- La riga di riepilogo di un blocco compresso vale per tutto il suo output nascosto.
+- Il testo copiato va negli appunti, [ripulito](#cosa-viene-copiato) come una selezione con
+  il mouse, e il riquadro torna in fondo. Senza selezione, `Y` e `Enter` escono senza
+  copiare nulla.
+
 - Il cursore resta nel suo blocco: la riga del comando, poi il suo output. Un blocco
   compresso è la riga del comando e la riga di riepilogo.
 - Lo schermo è congelato: ciò che il programma scrive nel frattempo compare quando esci.

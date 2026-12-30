@@ -167,6 +167,8 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
     messages.push(ActionMsg::CopyMode);
     messages.extend(Action::ALL.iter().filter_map(|action| match action {
         Action::CopyMove(motion) => Some(ActionMsg::CopyMove(*motion)),
+        Action::CopySelect(kind) => Some(ActionMsg::CopySelect(*kind)),
+        Action::CopyExtend(arrow) => Some(ActionMsg::CopyExtend(*arrow)),
         _ => None,
     }));
     messages

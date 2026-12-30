@@ -1,6 +1,6 @@
 //! The names of the actions, and the entries of the menus and of the command palette.
 
-use crate::terminal::copy_mode::CopyMotion;
+use crate::terminal::copy_mode::{CopyArrow, CopyMotion, CopySelect};
 use fluent_bundle::FluentArgs;
 
 use super::{Direction, action_group_key};
@@ -38,6 +38,8 @@ messages! {
         Hints => "hints",
         CopyMode => "copy-mode",
         CopyMove(motion: CopyMotion) => copy_move_id,
+        CopySelect(kind: CopySelect) => copy_select_id,
+        CopyExtend(arrow: CopyArrow) => copy_extend_id,
         HintOpen => "hint-open",
         HintCheck => "hint-check",
         HintInsert => "hint-insert",
@@ -221,6 +223,23 @@ fn action_group_id<'a>(group: &ActionGroup, args: &mut FluentArgs<'a>) -> &'stat
 fn action_description_id<'a>(action: &Action, args: &mut FluentArgs<'a>) -> &'static str {
     args.set("action", action.id().replace('_', "-"));
     "action-description"
+}
+
+fn copy_select_id<'a>(kind: &CopySelect, _: &mut FluentArgs<'a>) -> &'static str {
+    match kind {
+        CopySelect::Chars => "copy-select",
+        CopySelect::Lines => "copy-select-lines",
+        CopySelect::Block => "copy-select-block",
+    }
+}
+
+fn copy_extend_id<'a>(arrow: &CopyArrow, _: &mut FluentArgs<'a>) -> &'static str {
+    match arrow {
+        CopyArrow::Left => "copy-extend-left",
+        CopyArrow::Right => "copy-extend-right",
+        CopyArrow::Up => "copy-extend-up",
+        CopyArrow::Down => "copy-extend-down",
+    }
 }
 
 fn copy_move_id<'a>(motion: &CopyMotion, _: &mut FluentArgs<'a>) -> &'static str {

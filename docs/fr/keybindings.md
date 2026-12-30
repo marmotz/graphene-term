@@ -342,7 +342,7 @@ Un **mode** remplace les raccourcis par des touches simples jusqu'à ce que vous
 | `panes` | Flèches ou `H` `J` `K` `L` : donner le focus ; `V` / `S` : diviser à droite / en bas ; `X` : fermer ; `Z` : zoom ; `Tab` : panneau suivant ; `R` : mode de redimensionnement ; `Enter` : sortir |
 | `tabs` | `Left` `Right` ou `H` `L` : précédent / suivant ; `Shift+Left` / `Shift+Right` : déplacer ; `T` : nouveau ; `W` : fermer ; `N` : renommer et sortir ; `1` à `9` : aller à l'onglet et sortir ; `Enter` : sortir |
 | `scroll` | Flèches ou `K` `J` : une ligne ; `PageUp` `PageDown` : une page ; `Home` `End` : début / fin ; `[` `]` : bloc précédent / suivant ; `Enter` : sortir |
-| `copy` | Flèches ou `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G` : déplacer le curseur du [mode copie](selection-and-clipboard.md#mode-copie) |
+| `copy` | Flèches ou `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G` : déplacer le curseur du [mode copie](selection-and-clipboard.md#mode-copie) ; `V`, `Shift+V`, `Ctrl+V`, `Shift` + flèches : sélectionner ; `Y`, `Enter` : copier et sortir |
 
 La section **Clavier** de l'onglet des paramètres liste les modes sous les raccourcis.
 Dépliez un mode pour ajouter une touche (**+**, ou **Ajouter une touche pour…** pour ce
@@ -421,6 +421,8 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `hints`                                  | Étiqueter les cibles à l'écran                    |
 | `copy_mode`                              | Entrer dans le mode copie |
 | `copy_left`, `copy_right`, `copy_up`, `copy_down`, `copy_word_next`, `copy_word_previous`, `copy_word_end`, `copy_line_start`, `copy_line_end`, `copy_first_non_blank`, `copy_page_up`, `copy_page_down`, `copy_block_start`, `copy_block_end` | Déplacer le curseur du mode copie (dans le mode `copy`) |
+| `copy_select`, `copy_select_lines`, `copy_select_block` | Commencer ou abandonner une sélection de caractères, de lignes ou d'un rectangle dans le mode copie |
+| `copy_extend_left`, `copy_extend_right`, `copy_extend_up`, `copy_extend_down` | Déplacer le curseur du mode copie en sélectionnant |
 | `create_trigger`                         | Ouvrir l'éditeur de trigger sur le texte sélectionné (aucun raccourci par défaut) |
 | `scroll_page_up`, `scroll_page_down`     | Défiler d'une page                                |
 | `scroll_line_up`, `scroll_line_down`     | Défiler d'une ligne |

@@ -43,7 +43,7 @@ use crate::search::selection::{self, ClickTracker, SelectionSnapshot};
 use crate::search::timeline_selection::{self, End, TimelineSelection};
 use crate::state::history::{Fingerprint, Record};
 use crate::terminal::context::RuleContext;
-use crate::terminal::copy_mode::{CopyMode, CopyMotion};
+use crate::terminal::copy_mode::{CopyArrow, CopyMode, CopyMotion, CopySelect};
 use crate::terminal::hints::HintMode;
 use crate::terminal::layout::{BarButton, GridLayout, Hit};
 use crate::terminal::links::{self, Link};
@@ -1169,6 +1169,10 @@ impl Pane {
     pub fn selected_text(&self) -> Option<String> {
         let term = self.terminal.term.lock();
         let timeline = lock(&self.terminal.timeline);
+        // The selection of the copy mode is on the grids its frozen view shows.
+        if self.copy.is_some() {
+            return timeline_selection::shown_text(&timeline);
+        }
         let blocks = self.block_selection.present(&timeline);
         if !blocks.is_empty() {
             return block_actions::blocks_text(&timeline, &blocks);
@@ -1193,7 +1197,9 @@ impl Pane {
     /// exactly one (see [`clipboard::content`]). Selected blocks copy their text only.
     pub fn copy_content(&self) -> Option<Content> {
         let text = self.selected_text();
-        let images = if self.block_selection.is_empty() && self.selection.is_some() {
+        let images = if self.copy.is_some() {
+            timeline_selection::shown_images(&lock(&self.terminal.timeline))
+        } else if self.block_selection.is_empty() && self.selection.is_some() {
             let term = self.terminal.term.lock();
             let timeline = lock(&self.terminal.timeline);
             timeline_selection::images(&*term, &timeline)
@@ -2006,18 +2012,41 @@ impl Pane {
             return;
         }
         self.clear_selection();
-        lock(&self.terminal.timeline).unfreeze_view();
+        {
+            let mut term = self.terminal.term.lock();
+            let mut timeline = lock(&self.terminal.timeline);
+            timeline_selection::clear(&mut *term, &mut timeline);
+            timeline.unfreeze_view();
+        }
         self.scroll_to_bottom();
     }
 
-    /// Moves the cursor of the copy mode and scrolls to it.
+    /// Moves the cursor of the copy mode, extending its selection, and scrolls to it.
     pub fn move_copy_cursor(&mut self, motion: CopyMotion) {
+        self.change_copy(|mode, timeline, term| mode.motion(timeline, term, motion));
+    }
+
+    /// Starts, changes or drops the selection of the copy mode.
+    pub fn select_copy(&mut self, kind: CopySelect) {
+        self.change_copy(|mode, timeline, term| mode.select(timeline, term, kind));
+    }
+
+    /// Moves the cursor of the copy mode, selecting from where it was.
+    pub fn extend_copy_selection(&mut self, arrow: CopyArrow) {
+        self.change_copy(|mode, timeline, term| mode.extend(timeline, term, arrow));
+    }
+
+    fn change_copy(
+        &mut self,
+        change: impl FnOnce(&mut CopyMode, &mut Timeline, &term::Term<EventProxy>),
+    ) {
         let Some(mode) = &mut self.copy else {
             return;
         };
         let term = self.terminal.term.lock();
         let mut timeline = lock(&self.terminal.timeline);
-        mode.motion(&mut timeline, &*term, motion);
+        change(mode, &mut timeline, &term);
+        mode.apply_selection(&mut timeline, &*term);
         reveal_cursor(&mut timeline, &term, mode);
         drop(timeline);
         drop(term);
@@ -2032,6 +2061,7 @@ impl Pane {
         let term = self.terminal.term.lock();
         let mut timeline = lock(&self.terminal.timeline);
         mode.settle(&mut timeline, &*term);
+        mode.apply_selection(&mut timeline, &*term);
     }
 
     /// Rows of a page of the view, for the tips counting how far it is scrolled.

@@ -6,7 +6,8 @@ use std::time::Instant;
 
 use crate::input::keybindings::COPY_MODE;
 use crate::terminal::PaneId;
-use crate::terminal::copy_mode::CopyMotion;
+use crate::terminal::copy_mode::{CopyArrow, CopyMotion, CopySelect};
+use crate::terminal::pane::Pane;
 
 use super::Session;
 
@@ -48,8 +49,20 @@ impl Session {
     }
 
     pub(super) fn move_copy_cursor(&mut self, motion: CopyMotion) {
+        self.with_copy_pane(|pane| pane.move_copy_cursor(motion));
+    }
+
+    pub(super) fn select_copy(&mut self, kind: CopySelect) {
+        self.with_copy_pane(|pane| pane.select_copy(kind));
+    }
+
+    pub(super) fn extend_copy_selection(&mut self, arrow: CopyArrow) {
+        self.with_copy_pane(|pane| pane.extend_copy_selection(arrow));
+    }
+
+    fn with_copy_pane(&mut self, run: impl FnOnce(&mut Pane)) {
         if let Some(pane) = self.copy_pane.and_then(|id| self.workspace.pane_mut(id)) {
-            pane.move_copy_cursor(motion);
+            run(pane);
             self.window.request_redraw();
         }
     }

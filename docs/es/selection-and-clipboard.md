@@ -120,6 +120,21 @@ comandos, para mover un cursor por la salida con el teclado. El cursor empieza e
 | `PageUp` / `PageDown`                  | Una página                          |
 | `G` / `Shift+G`                        | Principio / final del bloque        |
 
+| Teclas                  | Seleccionar y copiar                                   |
+|-------------------------|--------------------------------------------------------|
+| `V`                     | Seleccionar caracteres desde el cursor, o dejar de hacerlo |
+| `Shift+V`               | Seleccionar líneas enteras                             |
+| `Ctrl+V`                | Seleccionar un rectángulo                              |
+| `Shift` + flechas       | Seleccionar al moverse                                 |
+| `Y` o `Enter`           | Copiar la selección y salir                            |
+
+- Una selección va desde donde empezó hasta el cursor, ambos incluidos, y se queda en el
+  bloque. Los demás movimientos la amplían. `Shift+V` o `Ctrl+V` cambia el tipo de una
+  selección ya empezada.
+- La línea de resumen de un bloque plegado representa toda su salida oculta.
+- El texto copiado va al portapapeles, [limpiado](#qué-se-copia) como una selección con el
+  ratón, y el panel vuelve al final. Sin selección, `Y` y `Enter` salen sin copiar nada.
+
 - El cursor se queda en su bloque: su línea de comando y después su salida. Un bloque
   plegado es su línea de comando y su línea de resumen.
 - La pantalla queda congelada: lo que el programa escribe mientras tanto aparece al salir.

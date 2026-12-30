@@ -109,6 +109,8 @@ fn labels_are_the_first_default_shortcut() {
                         | Action::ToggleTabPrivate
                         | Action::RenameTab
                         | Action::CopyMove(_)
+                        | Action::CopySelect(_)
+                        | Action::CopyExtend(_)
                         | Action::NameBookmark
                         | Action::ListBookmarks
                         | Action::AssistantExplain
@@ -1354,4 +1356,35 @@ fn the_keys_of_the_copy_mode_move_its_cursor() {
     ] {
         assert_eq!(motion(named(key), NONE), Some(expected), "{key:?}");
     }
+}
+
+#[test]
+fn the_keys_of_the_copy_mode_select_and_copy() {
+    use crate::terminal::copy_mode::{CopyArrow, CopySelect};
+    let bindings = defaults();
+    let mode = bindings.mode_id(COPY_MODE).expect("built in");
+    let bound = |key: Key, mods| {
+        bindings
+            .mode_step(mode, &key, UNIDENTIFIED, mods)
+            .map(|binding| (binding.command.clone(), binding.exit))
+    };
+    let stays = |action| Some((Command::Binding(Binding::Action(action)), false));
+    for (key, mods, kind) in [
+        ("v", NONE, CopySelect::Chars),
+        ("V", SHIFT, CopySelect::Lines),
+        ("v", CTRL, CopySelect::Block),
+    ] {
+        assert_eq!(bound(ch(key), mods), stays(Action::CopySelect(kind)));
+    }
+    for (key, arrow) in [
+        (NamedKey::ArrowLeft, CopyArrow::Left),
+        (NamedKey::ArrowRight, CopyArrow::Right),
+        (NamedKey::ArrowUp, CopyArrow::Up),
+        (NamedKey::ArrowDown, CopyArrow::Down),
+    ] {
+        assert_eq!(bound(named(key), SHIFT), stays(Action::CopyExtend(arrow)));
+    }
+    let copies = Some((Command::Binding(Binding::Action(Action::Copy)), true));
+    assert_eq!(bound(ch("y"), NONE), copies);
+    assert_eq!(bound(named(NamedKey::Enter), NONE), copies);
 }

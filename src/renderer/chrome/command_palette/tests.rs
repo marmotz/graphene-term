@@ -889,6 +889,8 @@ fn pane_and_clipboard_actions_follow_the_context() {
                 | Action::FontSizeResetAll
                 | Action::QuitQuickTerminal
                 | Action::CopyMove(_)
+                | Action::CopySelect(_)
+                | Action::CopyExtend(_)
         );
         assert_eq!(shown.contains(&action), expected, "{action:?}");
     }
@@ -1736,7 +1738,7 @@ fn the_entries_belong_to_the_group_of_what_they_open() {
 fn the_palette_offers_the_copy_mode_in_a_terminal_and_never_its_movements() {
     let offered = actions(&single_pane(), &context());
     assert!(offered.contains(&Action::CopyMode));
-    assert!(!offered.iter().any(|a| matches!(a, Action::CopyMove(_))));
+    assert!(!offered.iter().any(|a| a.is_copy_mode_key()));
 
     let settings = Context {
         settings: true,

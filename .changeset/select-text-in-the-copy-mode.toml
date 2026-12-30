@@ -1,0 +1,6 @@
+type = "feature"
+guide = "selection-and-clipboard.md#copy-mode"
+
+en = """
+Select text in the copy mode with the keyboard: `V` for characters, `Shift+V` for lines, `Ctrl+V` for a rectangle, or `Shift` with the arrows, then `Y` or `Enter` to copy and leave.
+"""

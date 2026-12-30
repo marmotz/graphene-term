@@ -342,7 +342,7 @@ Ein **Modus** ersetzt die Kürzel durch einzelne Tasten, bis Sie ihn verlassen, 
 | `panes` | Pfeile oder `H` `J` `K` `L`: Fokus; `V` / `S`: nach rechts / unten teilen; `X`: schließen; `Z`: Zoom; `Tab`: nächster Bereich; `R`: Größenmodus; `Enter`: verlassen |
 | `tabs` | `Left` `Right` oder `H` `L`: vorheriger / nächster; `Shift+Left` / `Shift+Right`: verschieben; `T`: neu; `W`: schließen; `N`: umbenennen und verlassen; `1` bis `9`: zum Tab und verlassen; `Enter`: verlassen |
 | `scroll` | Pfeile oder `K` `J`: eine Zeile; `PageUp` `PageDown`: eine Seite; `Home` `End`: Anfang / Ende; `[` `]`: vorheriger / nächster Block; `Enter`: verlassen |
-| `copy` | Pfeile oder `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: den Cursor des [Kopiermodus](selection-and-clipboard.md#kopiermodus) bewegen |
+| `copy` | Pfeile oder `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: den Cursor des [Kopiermodus](selection-and-clipboard.md#kopiermodus) bewegen; `V`, `Shift+V`, `Ctrl+V`, `Shift` + Pfeile: auswählen; `Y`, `Enter`: kopieren und verlassen |
 
 Der Abschnitt **Tastatur** des Einstellungs-Tabs listet die Modi unter den
 Tastenkürzeln auf. Klappen Sie einen Modus auf, um eine Taste hinzuzufügen (**+**, oder
@@ -423,6 +423,8 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `hints`                                  | Ziele auf dem Bildschirm beschriften              |
 | `copy_mode`                              | Den Kopiermodus betreten |
 | `copy_left`, `copy_right`, `copy_up`, `copy_down`, `copy_word_next`, `copy_word_previous`, `copy_word_end`, `copy_line_start`, `copy_line_end`, `copy_first_non_blank`, `copy_page_up`, `copy_page_down`, `copy_block_start`, `copy_block_end` | Den Cursor des Kopiermodus bewegen (im Modus `copy`) |
+| `copy_select`, `copy_select_lines`, `copy_select_block` | Im Kopiermodus eine Auswahl von Zeichen, Zeilen oder eines Rechtecks beginnen oder verwerfen |
+| `copy_extend_left`, `copy_extend_right`, `copy_extend_up`, `copy_extend_down` | Den Cursor des Kopiermodus bewegen und dabei auswählen |
 | `create_trigger`                         | Den Trigger-Editor mit dem ausgewählten Text öffnen (kein Standard-Tastaturbefehl) |
 | `scroll_page_up`, `scroll_page_down`     | Eine Seite blättern                               |
 | `scroll_line_up`, `scroll_line_down`     | Eine Zeile blättern |

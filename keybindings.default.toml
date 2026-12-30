@@ -14,7 +14,9 @@
 ## "command_palette", "open_settings", "quit", "hints", "copy_mode" (Ctrl+Shift+Y).
 ## In the "copy" mode only: "copy_left", "copy_right", "copy_up", "copy_down", "copy_word_next",
 ## "copy_word_previous", "copy_word_end", "copy_line_start", "copy_line_end",
-## "copy_first_non_blank", "copy_page_up", "copy_page_down", "copy_block_start", "copy_block_end".
+## "copy_first_non_blank", "copy_page_up", "copy_page_down", "copy_block_start", "copy_block_end",
+## "copy_select", "copy_select_lines", "copy_select_block", "copy_extend_left",
+## "copy_extend_right", "copy_extend_up", "copy_extend_down".
 ## Keys separated by spaces make a sequence, typed one after the other ("Ctrl+A V"); Escape cancels it.
 ## A key cannot be both a shortcut and the start of a sequence: free it first with "none".
 ## "switch_mode:NAME" enters a mode, a set of single keys that replace the shortcuts until Escape or "exit_mode".
@@ -107,3 +109,12 @@
 # "PageDown" = "copy_page_down"
 # "G" = "copy_block_start"
 # "Shift+G" = "copy_block_end"
+# "Shift+Left" = "copy_extend_left"
+# "Shift+Right" = "copy_extend_right"
+# "Shift+Up" = "copy_extend_up"
+# "Shift+Down" = "copy_extend_down"
+# "V" = "copy_select"
+# "Shift+V" = "copy_select_lines"
+# "Ctrl+V" = "copy_select_block"
+# "Y" = "copy, exit"
+# "Enter" = "copy, exit"

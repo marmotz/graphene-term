@@ -12,7 +12,7 @@ use alacritty_terminal::term::cell::Cell;
 use alacritty_terminal::term::{Term, TermMode};
 
 use crate::timeline::explanation::Explanation;
-use crate::timeline::view::RowSource;
+use crate::timeline::view::{self, RowSource};
 use crate::timeline::{BlockId, Phase, Timeline, empty_term_sized};
 
 /// The current block as it was when the view was frozen.
@@ -97,6 +97,26 @@ impl Timeline {
         self.frozen_view.as_ref().map(|frozen| &frozen.live)
     }
 
+    /// The terminal the view reads the rows of `source` from: the copies while frozen.
+    /// `None` for the rows without grid, and for the live grid while the view is not
+    /// frozen.
+    pub(crate) fn shown_term(&self, source: RowSource) -> Option<&Term<VoidListener>> {
+        match source {
+            RowSource::Live => self.frozen_live(),
+            _ => view::frozen_term(self, source),
+        }
+    }
+
+    /// The copies of the frozen view.
+    pub(crate) fn copies_mut(&mut self) -> impl Iterator<Item = &mut Term<VoidListener>> {
+        self.frozen_view.iter_mut().flat_map(|frozen| {
+            [&mut frozen.live]
+                .into_iter()
+                .chain(frozen.header.as_mut())
+                .chain(frozen.structured.as_mut())
+        })
+    }
+
     /// The phase of the current block the view shows: at the time of the copy while
     /// frozen.
     pub(crate) fn shown_phase(&self) -> Phase {
@@ -145,7 +165,7 @@ impl Timeline {
     }
 
     /// Whether the view is frozen on block `id` as its current one.
-    pub(super) fn is_frozen_on(&self, id: BlockId) -> bool {
+    pub(crate) fn is_frozen_on(&self, id: BlockId) -> bool {
         self.frozen_view
             .as_ref()
             .is_some_and(|frozen| frozen.id == id)

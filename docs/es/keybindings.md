@@ -334,7 +334,7 @@ Un **modo** sustituye los atajos por teclas simples hasta que salga de él, para
 | `panes` | Flechas o `H` `J` `K` `L`: dar el foco; `V` / `S`: dividir a la derecha / abajo; `X`: cerrar; `Z`: zoom; `Tab`: panel siguiente; `R`: modo de redimensionado; `Enter`: salir |
 | `tabs` | `Left` `Right` o `H` `L`: anterior / siguiente; `Shift+Left` / `Shift+Right`: mover; `T`: nueva; `W`: cerrar; `N`: renombrar y salir; `1` a `9`: ir a la pestaña y salir; `Enter`: salir |
 | `scroll` | Flechas o `K` `J`: una línea; `PageUp` `PageDown`: una página; `Home` `End`: principio / final; `[` `]`: bloque anterior / siguiente; `Enter`: salir |
-| `copy` | Flechas o `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: mover el cursor del [modo copia](selection-and-clipboard.md#modo-copia) |
+| `copy` | Flechas o `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: mover el cursor del [modo copia](selection-and-clipboard.md#modo-copia); `V`, `Shift+V`, `Ctrl+V`, `Shift` + flechas: seleccionar; `Y`, `Enter`: copiar y salir |
 
 La sección **Teclado** de la pestaña de ajustes muestra los modos bajo los atajos.
 Despliegue un modo para añadir una tecla (**+**, o **Añadir una tecla para…** para lo que
@@ -414,6 +414,8 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `hints`                                  | Etiquetar los objetivos en pantalla               |
 | `copy_mode`                              | Entrar en el modo copia |
 | `copy_left`, `copy_right`, `copy_up`, `copy_down`, `copy_word_next`, `copy_word_previous`, `copy_word_end`, `copy_line_start`, `copy_line_end`, `copy_first_non_blank`, `copy_page_up`, `copy_page_down`, `copy_block_start`, `copy_block_end` | Mover el cursor del modo copia (en el modo `copy`) |
+| `copy_select`, `copy_select_lines`, `copy_select_block` | Empezar o abandonar una selección de caracteres, líneas o un rectángulo en el modo copia |
+| `copy_extend_left`, `copy_extend_right`, `copy_extend_up`, `copy_extend_down` | Mover el cursor del modo copia seleccionando |
 | `create_trigger`                         | Abrir el editor de disparadores con el texto seleccionado (sin atajo por defecto) |
 | `scroll_page_up`, `scroll_page_down`     | Desplazar una página                              |
 | `scroll_line_up`, `scroll_line_down`     | Desplazar una línea |

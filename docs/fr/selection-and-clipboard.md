@@ -118,6 +118,22 @@ de la dernière ligne visible, ou de la première ligne du [bloc](command-blocks
 | `PageUp` / `PageDown`                  | D'une page                          |
 | `G` / `Shift+G`                        | Début / fin du bloc                 |
 
+| Touches                 | Sélectionner et copier                                 |
+|-------------------------|--------------------------------------------------------|
+| `V`                     | Sélectionner des caractères depuis le curseur, ou arrêter |
+| `Shift+V`               | Sélectionner des lignes entières                       |
+| `Ctrl+V`                | Sélectionner un rectangle                              |
+| `Shift` + flèches       | Sélectionner en se déplaçant                           |
+| `Y` ou `Enter`          | Copier la sélection et sortir                          |
+
+- Une sélection va de son départ au curseur, les deux compris, et reste dans le bloc. Les
+  autres déplacements l'étendent. `Shift+V` ou `Ctrl+V` change le type d'une sélection déjà
+  commencée.
+- La ligne de résumé d'un bloc replié vaut pour toute sa sortie masquée.
+- Le texte copié va dans le presse-papiers, [nettoyé](#ce-qui-est-copié) comme une
+  sélection à la souris, et le panneau revient en bas. Sans sélection, `Y` et `Enter`
+  sortent sans rien copier.
+
 - Le curseur reste dans son bloc : sa ligne de commande, puis sa sortie. Un bloc replié
   se réduit à sa ligne de commande et à sa ligne de résumé.
 - L'écran est figé : ce que le programme écrit entre-temps s'affiche quand vous sortez.

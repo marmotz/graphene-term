@@ -158,6 +158,8 @@ impl Session {
             Action::Hints => self.open_hints(),
             Action::CopyMode => self.open_copy_mode(),
             Action::CopyMove(motion) => self.move_copy_cursor(motion),
+            Action::CopySelect(kind) => self.select_copy(kind),
+            Action::CopyExtend(arrow) => self.extend_copy_selection(arrow),
             Action::Paste => self.paste(),
             Action::FontSizeIncrease => self.step_active_pane_font(1.0),
             Action::FontSizeDecrease => self.step_active_pane_font(-1.0),
@@ -1074,6 +1076,8 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::Hints
         | Action::CopyMode
         | Action::CopyMove(_)
+        | Action::CopySelect(_)
+        | Action::CopyExtend(_)
         | Action::FontSizeIncrease
         | Action::FontSizeDecrease
         | Action::FontSizeReset

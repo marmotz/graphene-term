@@ -553,8 +553,8 @@ src/
                      timeline and session token, event proxy to the UI thread
     layout.rs        pixels <-> grid geometry, card margins, rows in half-lines, hit-testing
     links.rs         OSC 8 and detected URL under a point, hover / click / open rules (pure)
-    copy_mode.rs     cursor of the copy mode over the frozen view: starting row, movements in its
-                     block (pure)
+    copy_mode.rs     cursor and selection of the copy mode over the frozen view: starting row,
+                     movements in its block (pure)
     hints.rs         targets of the hint mode on the visible lines: OSC 8, URL, identifiers, numbers, user patterns (pure)
     paths.rs         file paths that may cover a cell, with their line and column, and
                      commands that open a remote session (pure)
