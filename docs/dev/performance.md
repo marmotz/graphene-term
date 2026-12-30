@@ -45,11 +45,15 @@ XDG_CONFIG_HOME="$bench/config" XDG_STATE_HOME="$bench/state" \
 
 ### Profiles
 
-Release build with symbols, made without touching `Cargo.toml`:
+Release build with debug information, made without touching `Cargo.toml`:
 
 ```bash
-CARGO_PROFILE_RELEASE_DEBUG=true CARGO_TARGET_DIR=target/profiling cargo build --release
+CARGO_PROFILE_RELEASE_DEBUG=true CARGO_PROFILE_RELEASE_STRIP=none \
+    CARGO_TARGET_DIR=target/profiling cargo build --release
 ```
+
+Without `CARGO_PROFILE_RELEASE_STRIP=none`, the [release profile](#release-profile) strips
+the debug information asked for.
 
 - Resident memory: `/proc/<pid>/smaps` of the window and of the server, grouped by file,
   4 s after the launch (idle) and after a `cat` of `shakespeare.txt` (11 MB, load).
@@ -187,36 +191,18 @@ The hypotheses drawn from the code before measuring, checked against the profile
 
 | Track | Verdict | Evidence |
 |---|---|---|
-| `MemoryHints::MemoryUsage` on the GPU device | Confirmed, the largest gain | Trial below: 56 MiB less, 7 % fewer frames per second |
-| Parse a language on demand | Confirmed, small | Fluent bundles: 3.7 MiB of heap, 7 languages parsed at once |
+| `MemoryHints::MemoryUsage` on the GPU device | Applied, the largest gain | [Memory hints](#memory-hints): 56 MiB less at rest, no measured loss of frames per second |
+| Parse a language on demand | Applied, small | [Fluent bundles](#fluent-bundles): 3.7 MiB of heap in the profile, 7 languages parsed at once |
 | ICU formatters on demand | Ruled out for memory | No ICU allocation seen by heaptrack in these runs (the formatters are only built to show a date or a number) |
 | Load only the useful GPU backend | Ruled out on X11 | Vulkan alone is initialised: an opaque surface is enough there, and no GL or EGL library is mapped but those of the Vulkan driver. Not checked on Wayland |
 | Reuse the font database | Ruled out | egui gets a copy of the database (`Glyphs::font_system`), without a second scan. Fonts take 1.8 MiB of heap in all |
-| Buffers of the server under load | Confirmed | Journal 12.4 MiB, queue of the window 6.2 MiB kept after it is drained |
+| Buffers of the server under load | Confirmed; queue released | Journal 12.4 MiB, queue of the window 6.2 MiB kept after it is drained, now [released](#output-queue-of-the-server) |
 | Buffers of the window under load | Scrollback only | 23.5 MiB of grid for 10 000 lines, the only heap that grows: it belongs to the compressed scrollback work |
-| VTE synchronized update buffer (not expected) | Found by the profile | 2.0 MiB of heap per pane, allocated by `OutputReader::new` |
-| Release profile (LTO, one codegen unit, `strip`) | Confirmed for the size, small for memory | Trial below |
+| VTE synchronized update buffer (not expected) | Found by the profile, [kept](#synchronized-update-buffer) | 2.0 MiB of heap per pane, allocated by `OutputReader::new`, resident only once written |
+| Release profile (LTO, one codegen unit, `strip`) | Applied: size, a little memory | [Release profile](#release-profile) |
 | Server launch at startup | Ruled out | Off the critical path: connected at 25 ms, the GPU is ready at 116 ms |
 | System font scan at startup | Ruled out | Off the critical path: glyphs ready at 66 ms |
 | GPU initialisation | Confirmed as the critical path, no fix identified | 106 ms from "window created" to "GPU device ready", in the driver |
-
-### Trial: memory hints
-
-`memory_hints: wgpu::MemoryHints::MemoryUsage` in the `DeviceDescriptor` of `Gpu::new`,
-not committed. 5 runs against the reference:
-
-| Metric | Reference | Memory hints |
-|---|---|---|
-| Memory idle (MiB) | 154.7 | 98.6 |
-| Memory under load (MiB) | 190.2 | 134.9 |
-| `/dev/nvidiactl`, idle (MiB) | 77.9 | 21.9 |
-| DOOM-fire (fps) | 4108 | 3825 (3802 to 3850) |
-| Throughput, `cat` (s) | 0.15 | 0.16 |
-| Startup, `graphene -e true` (ms) | 378 | 378 |
-| First frame after PTY output (ms) | 219 | 200 |
-
-The frame rate loss is a trade-off to decide. It was measured on this GPU and driver only,
-and `cargo bench -- gpu_prepare present` was not run.
 
 ### Trial: release profile
 
@@ -237,6 +223,172 @@ was not timed the same way.
 Stripping alone takes the binary from 52.2 to 40.0 MB. Symbols are not mapped, so it only
 shrinks the packages, which ship unstripped today (`--no-strip` in `scripts/package.sh`,
 `!strip` in the AUR package), and makes the backtraces unreadable.
+
+## Reductions applied
+
+Each one is measured before and after on the machine above, with the same
+[isolated configuration](#isolated-configuration-and-state), medians of 5 runs. The
+baseline is the build just before the change, so it does not match the
+[reference figures](#reference-figures): Graphene gained features in between.
+
+### Memory hints
+
+The GPU device is requested with `wgpu::MemoryHints::MemoryUsage` instead of the default
+`Performance` (`device_descriptor` in `src/renderer/mod.rs`, also used by the headless
+renderer of the benchmarks). rustc 1.99.1, driver 620.85.02.
+
+| Metric | Before | After |
+|---|---|---|
+| Memory idle (MiB) | 162.5 | 106.2 |
+| Idle: window / server (MiB) | 155.2 / 7.3 | 99.0 / 7.2 |
+| Memory under load (MiB) | 196.4 | 140.3 |
+| Under load: window / server (MiB) | 173.6 / 22.9 | 117.4 / 23.0 |
+| DOOM-fire (fps) | 3902 | 3934 |
+| Throughput, `cat` (s) | 0.15 | 0.16 |
+| Startup, `graphene -e true` (ms) | 379 | 379 |
+| First frame after PTY output (ms) | 217 | 203 |
+
+Idle memory is still above the [target](#targets) of 100 MiB by 6 MiB (the window alone
+is under it).
+
+`cargo bench -- '^(gpu_prepare|present)'` against a baseline of the build before:
+
+- `gpu_prepare` (10 cases): no change beyond the noise (within 1.5 %).
+- `present/x11`, `x11_async` and `x11_pack`, the X11 presentation: no change detected.
+- `present/direct`, a frame drawn and waited for: 224 us before, 240 to 258 us over three
+  runs after (3 to 10 % slower, about 20 to 30 us per frame).
+
+The first trial, on an older build, had lost 7 % of the DOOM-fire frames per second
+(4108 to 3825 fps). This run does not reproduce it; the floor of 3700 fps holds in both.
+Measured on this GPU and driver only.
+
+### Fluent bundles
+
+Each language is parsed the first time a text is looked up in it (`Bundles` in
+`src/i18n.rs`), instead of the seven together. A French or English interface parses one
+bundle, a regional variant (`en-GB`, `fr-CA`) its own and, for the messages it lacks, that
+of its parent.
+
+Heap taken by the bundles, read with `mallinfo2` around each parse in a temporary test (a
+dev build, glibc allocator, rustc 1.99.1):
+
+| Bundles parsed | Heap (MiB) |
+|---|---|
+| Before: the 7 languages | 4.38 |
+| After: `fr` | 0.87 |
+| After: `fr` and `fr-CA` | 0.88 |
+
+That is about 3.5 MiB less in the window. The effect on the PSS of the whole window, on the
+first frame and on the DOOM-fire frames per second was not measured separately: the session
+was locked. See [all reductions together](#all-reductions-together).
+
+### Output queue of the server
+
+The queue of a window (`Client` in `src/mux/server/mod.rs`) is released once drained when
+its capacity is over 256 KiB (`CLIENT_QUEUE_KEPT`). A smaller one is kept, not to allocate
+again at each echo of a key.
+
+The session was locked, so no window was opened and the benchmark script was not run. A
+temporary script spoke the protocol to a release build of the server alone, with a runtime
+folder of its own and the isolated configuration: it spawns a `cat` of `shakespeare.txt`,
+reads nothing for 2 s so that the queue fills, then reads everything. PSS of the server
+after that, medians of 5 runs, rustc 1.99.1:
+
+| Metric | Before | After |
+|---|---|---|
+| Server at rest (MiB) | 9.5 | 9.5 |
+| Server, queue full (MiB) | 18.0 | 18.1 |
+| Server, queue drained (MiB) | 25.7 (25.6 to 25.9) | 21.3 (21.1 to 21.4) |
+| `cat` of the file ten times, read as it comes (s) | 1.30 | 1.30 |
+
+That is about 4.4 MiB less in the server after a burst of output. The last row is the time
+until this client, a slower reader than a window, received all the output: it shows no
+cost in the server, but it is not the `cat` throughput of the benchmark, which was not
+measured.
+
+### Synchronized update buffer
+
+Not reduced: `vte` 0.15.0, the latest release, gives no way to. The buffer of synchronized
+updates (`CSI ? 2026 h`) of `ansi::Processor` is created with
+`Vec::with_capacity(SYNC_BUFFER_SIZE)`, a private constant of 2 MiB. No parameter, feature
+or method changes it: the `Timeout` type given to the processor only drives the delay. The
+development branch of `vte` had the same code when this was checked. A smaller buffer
+needs a change in `vte` itself; Graphene neither forks nor vendors it for this.
+
+It costs much less than the 2.0 MiB per pane seen by heaptrack, which counts allocations:
+the pages of the reservation are only resident once written. A temporary program created
+processors and gave each one synchronized update, then read its private memory
+(`/proc/self/smaps_rollup`), with `vte` 0.15.0, rustc 1.99.1 and the glibc allocator:
+
+| Private memory added (KiB)          | 1 pane | 8 panes | 32 panes |
+|-------------------------------------|--------|---------|----------|
+| Processors created                  | 4      | 36      | 140      |
+| After an update of 64 KiB in each   | 68     | 612     | 2192     |
+| After an update of 1 MiB in each    | 1028   | 8228    | 32912    |
+| After an update of 2040 KiB in each | 2044   | 16356   | 65424    |
+
+A pane costs a few KiB until its program uses synchronized updates, then about the size of
+its largest one, up to 2 MiB, kept until the pane closes. The window itself was not
+measured with several panes.
+
+### Release profile
+
+`[profile.release]` in `Cargo.toml` sets `lto = "fat"`, `codegen-units = 1` and
+`strip = "debuginfo"`. Measured with `cargo build --release --locked` from an empty target
+folder, crates already downloaded, on 12 threads, rustc 1.99.1, one build each:
+
+| Metric | Before | After |
+|---|---|---|
+| Build time from an empty target folder (s) | 205 | 402 |
+| Binary (MB) | 61.8 | 48.1 |
+| `size` total: code, data and bss (MB) | 48.5 | 42.4 |
+| `.tar.gz` package (MB) | 21.3 | 19.3 |
+| `.deb` package (MB) | 14.9 | 13.9 |
+| `.rpm` package (MB) | 16.1 | 14.9 |
+| Server at rest (MiB) | 9.5 | 8.0 |
+| Server, queue full (MiB) | 18.1 | 16.5 |
+| Server, queue drained (MiB) | 21.3 | 19.6 |
+| `cat` of the file ten times, read as it comes (s) | 1.30 | 1.30 |
+
+The server rows are medians of 5 runs (7 for the last one), measured as for the
+[output queue](#output-queue-of-the-server), without a window.
+
+The session was locked, so no window was opened: the memory of the window, idle and under
+load, the startup, the first frame, `cat` and the DOOM-fire frames per second were not
+measured with this profile. The [trial](#trial-release-profile), on an older build, gave
+4.5 MiB less at rest and an unchanged first frame. See
+[all reductions together](#all-reductions-together).
+
+`strip = "debuginfo"` keeps the function names, so that a backtrace stays readable;
+`strip = "symbols"` would make this binary 5.8 MB smaller. Cargo already leaves debug
+information out of a release build by default, so the gain comes from `lto` and
+`codegen-units`. `cargo bench` inherits the profile: compare only baselines built with the
+same one.
+
+The packages strip nothing on top: the binary of the tarball, the `.deb`, the `.rpm` and
+the Arch package built from the source is byte for byte the one of `cargo build --release`
+(`--no-strip` in `scripts/package.sh`, `!strip` in the AUR package). The AppImage copies
+the same file into its folder; `appimagetool` itself was not run. The macOS package was not
+built.
+
+### All reductions together
+
+The build with every reduction above, measured with the benchmark script once the session
+was unlocked, medians of 5 runs, one campaign. "Before" is the build just before the
+[memory hints](#memory-hints).
+
+| Metric | Before | After the memory hints | All | Target |
+|---|---|---|---|---|
+| Memory idle (MiB) | 162.5 | 106.2 | 98.9 | ≤ 100 |
+| Idle: window / server (MiB) | 155.2 / 7.3 | 99.0 / 7.2 | 92.8 / 6.1 | |
+| Memory under load (MiB) | 196.4 | 140.3 | 133.6 | ≤ 130 |
+| Under load: window / server (MiB) | 173.6 / 22.9 | 117.4 / 23.0 | 110.6 / 23.2 | |
+| First frame after PTY output (ms) | 217 | 203 | 212 | ≤ 220 |
+| DOOM-fire (fps) | 3902 | 3934 | 4225 | ≥ 3700 |
+| Throughput, `cat` (s) | 0.15 | 0.16 | 0.15 | |
+| Startup, `graphene -e true` (ms) | 379 | 379 | 381 | |
+
+Three targets are met. The memory under load is still 3.6 MiB above its own.
 
 ## Not measured
 

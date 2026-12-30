@@ -67,6 +67,10 @@ const STARTUP_GRACE: Duration = Duration::from_secs(10);
 const LOCK_WAIT: Duration = Duration::from_secs(2);
 /// Output queued for a client beyond which the PTYs of its window are no longer read.
 const CLIENT_BACKLOG: usize = 4 * 1024 * 1024;
+
+/// Capacity the queue of a client keeps once drained. It holds the output of a few reads
+/// of a PTY, so that only the queue grown by a slow window is released.
+const CLIENT_QUEUE_KEPT: usize = 256 * 1024;
 /// Bytes read from one PTY or client per turn of the loop, so that none starves the
 /// others.
 const READ_CHUNK: usize = 64 * 1024;
@@ -340,7 +344,8 @@ impl Client {
         }
     }
 
-    /// Writes what the socket takes of the queued output.
+    /// Writes what the socket takes of the queued output, and releases the memory of a
+    /// large queue once it is drained.
     fn flush(&mut self) {
         while !self.out.is_empty() {
             let (front, _) = self.out.as_slices();
@@ -371,6 +376,9 @@ impl Client {
                     return;
                 }
             }
+        }
+        if self.out.capacity() > CLIENT_QUEUE_KEPT {
+            self.out = VecDeque::new();
         }
     }
 }

@@ -1,0 +1,5 @@
+type = "performance"
+
+en = """
+Use a few MiB less memory after a burst of output: the multiplexing server now releases the queue of the output sent to a window.
+"""

@@ -646,6 +646,15 @@ fn background_clear(color: [f32; 4], opacity: f32, alpha_mode: SurfaceAlphaMode)
     }
 }
 
+/// Descriptor of the GPU device. The driver is asked to save memory, which keeps tens of
+/// MiB less resident (see `docs/dev/performance.md`).
+fn device_descriptor() -> wgpu::DeviceDescriptor<'static> {
+    wgpu::DeviceDescriptor {
+        memory_hints: wgpu::MemoryHints::MemoryUsage,
+        ..Default::default()
+    }
+}
+
 /// GPU context shared by every window of the process: one instance, adapter, device
 /// and queue, so a second window does not pay the GPU initialisation again.
 pub struct Gpu {
@@ -694,9 +703,7 @@ impl Gpu {
             })
             .await?;
         perf::mark("GPU adapter ready");
-        let (device, queue) = adapter
-            .request_device(&wgpu::DeviceDescriptor::default())
-            .await?;
+        let (device, queue) = adapter.request_device(&device_descriptor()).await?;
         install_error_handler(&device);
         perf::mark("GPU device ready");
         let gpu = Self {
@@ -1285,10 +1292,9 @@ impl Headless {
             pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
                 .inspect_err(|error| log::debug!("no headless GPU adapter: {error}"))
                 .ok()?;
-        let (device, queue) =
-            pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default()))
-                .inspect_err(|error| log::debug!("no headless GPU device: {error}"))
-                .ok()?;
+        let (device, queue) = pollster::block_on(adapter.request_device(&device_descriptor()))
+            .inspect_err(|error| log::debug!("no headless GPU device: {error}"))
+            .ok()?;
         let format = wgpu::TextureFormat::Rgba8UnormSrgb;
         let target = offscreen::OffscreenTarget::new(&device, format, width, height)
             .inspect_err(|error| log::debug!("no headless target: {error:#}"))

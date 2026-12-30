@@ -17,6 +17,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Remote control: routed through the server](#remote-control-routed-through-the-server)
   - [Ids shown to the user: UUID v7](#ids-shown-to-the-user-uuid-v7)
   - [Lint policy in `Cargo.toml`](#lint-policy-in-cargotoml)
+  - [Release profile: whole program, function names kept](#release-profile-whole-program-function-names-kept)
   - [Explicit imports](#explicit-imports)
 - [Images](#images)
   - [Image splitter before the block signal scanner](#image-splitter-before-the-block-signal-scanner)
@@ -352,6 +353,16 @@ Tests may panic and print: `clippy.toml` exempts the `#[test]` functions and the
 `clippy.toml` has no option for `let_underscore_must_use`: `src/lib.rs` allows it under
 `cfg(test)`, and the files of `tests/` that need it list it in their `#![allow(...)]`. The
 library is also compiled without `cfg(test)`, so its production code stays checked.
+
+### Release profile: whole program, function names kept
+
+Release builds use fat LTO and one codegen unit: a binary about a fifth smaller and a
+little less memory, for a build about twice as long
+([figures](performance.md#release-profile)). `strip` stops at `debuginfo`: removing the
+symbols too would save a few more MB but leave the backtraces of a crash report without
+function names. The packages strip nothing themselves, so this profile is the only place
+deciding what a shipped binary keeps. Release builds are made by the release workflow and
+by CI on pushes, so pull requests do not pay the longer build.
 
 ### Explicit imports
 
@@ -1108,7 +1119,9 @@ regional variants `en-GB.ftl` and `fr-CA.ftl`, then `es.ftl`, `de.ftl` and `it.f
 translated by AI and marked `unreviewed`, see `i18n/CONTRIBUTING.md`),
 embedded by `include_str!` and parsed once into `fluent_bundle::concurrent::FluentBundle`s
 (`Sync`: notifications are formatted on another thread), with Unicode isolation marks
-turned off since the interface has no right-to-left text. One exhaustive `match`
+turned off since the interface has no right-to-left text. A bundle is parsed the first
+time a text is looked up in its language, so that the languages the user does not read
+cost no memory: a test parses every file instead. One exhaustive `match`
 (`i18n::fluent`) gives the identifier and the arguments of each variant, so a new variant
 does not compile until it has an identifier. A domain has its own enum, held by a variant
 of `Msg` (`Msg::Assistant(AssistantMsg)`) and declared in its module of `i18n` with the
