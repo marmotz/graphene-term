@@ -675,7 +675,7 @@ fn the_system_fonts_have_the_symbols_of_the_mac_shortcuts() {
         let mut buffer = Buffer::new(&mut glyphs.font_system, metrics);
         buffer.set_text(
             "⌃⌥⇧⌘↑↓←→",
-            &Attrs::new().family(ui_family(font, &glyphs.families[0])),
+            &Attrs::new().family(ui_family(font, &glyphs.sets[0].family)),
             Shaping::Advanced,
             None,
         );
