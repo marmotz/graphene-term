@@ -352,7 +352,7 @@ src/
     offscreen.rs     offscreen target read back without waiting, pixel packing for X11
     pipeline.rs      shared pipeline building blocks; screen uniform and instance buffers that skip
                      the upload of unchanged contents
-    progress_bar.rs  progress bar track and fill rects, shared by tabs, pane bars and cards (pure)
+    progress_bar.rs  progress bar track and fill rects of the cards (pure), the fill cut by `terminal/progress.rs`
     rect.wgsl        shader for rectangles
     rects.rs         instanced solid rectangle pipeline
     scene.rs         Frame -> rects + glyph instances (pure, no GPU)
@@ -597,6 +597,8 @@ src/
   theme/
     mod.rs           theme files: key-by-key parsing, built-in themes, name resolution
     appearance.rs    appearance thread: system light/dark from the XDG desktop portal (zbus)
+    contrast.rs      WCAG luminance and contrast ratio, and the correction of a faint text,
+                     shared by the pane bars and `theme.minimum_contrast` (pure)
     edit.rs          user theme files written by the theme editor of the settings tab
     palette.rs       Palette (terminal, selection and UI colors), 256-color table, color resolution
   timeline/

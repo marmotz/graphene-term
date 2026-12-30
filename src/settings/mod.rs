@@ -80,6 +80,8 @@ pub struct SettingsTab {
     history_shown: bool,
     /// The layout name the window has to be saved under.
     save_layout: Option<String>,
+    /// A theme was picked for the current appearance, not yet taken by the window.
+    theme_picked: bool,
 }
 
 impl SettingsTab {
@@ -135,6 +137,7 @@ impl SettingsTab {
             history,
             history_shown: false,
             save_layout: None,
+            theme_picked: false,
         };
         settings.apply(lang, config, errors, appearance);
         settings
@@ -268,6 +271,7 @@ impl SettingsTab {
         }
         if !changes.is_empty() || !edits.theme_ops.is_empty() {
             let edited = self.model.edited_theme().to_owned();
+            let picks = self.model.picks_theme(&changes, &edits.theme_ops);
             let (next, result) = write_edits(&self.dir, &edited, &changes, &edits.theme_ops);
             let (config, errors) = config::reload_from(&self.dir, self.model.config());
             self.model.written(config, errors);
@@ -277,9 +281,12 @@ impl SettingsTab {
             if let Some(name) = next {
                 self.model.edit_theme(&name);
             }
-            if let Err(error) = result {
-                log::warn!("{}", error.text(Lang::EnUs));
-                self.model.write_failed(&error);
+            match result {
+                Ok(()) => self.theme_picked |= picks,
+                Err(error) => {
+                    log::warn!("{}", error.text(Lang::EnUs));
+                    self.model.write_failed(&error);
+                }
             }
         }
         self.write_snippet_ops(&edits.snippet_ops);
@@ -520,6 +527,11 @@ impl SettingsTab {
     pub fn assistant_reply(&mut self, reply: Reply) {
         self.view.assistant_reply(reply);
         self.window.request_redraw();
+    }
+
+    /// Whether a theme was picked for the current appearance since the last call.
+    pub fn take_theme_picked(&mut self) -> bool {
+        std::mem::take(&mut self.theme_picked)
     }
 
     /// The name the window is to be saved under, as asked by the layouts section.

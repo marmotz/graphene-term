@@ -69,3 +69,82 @@ fn a_light_background_gives_light_visuals() {
     };
     assert!(!visuals(&palette).dark_mode);
 }
+
+#[test]
+fn a_selection_as_strong_as_the_accent_is_replaced_under_selected_controls() {
+    let mut palette = Palette {
+        selection_background: rgb(0xff, 0xd7, 0),
+        ..Palette::default()
+    };
+    palette.ui.palette_match = rgb(0xff, 0xd7, 0);
+    palette.ui.palette_selection_background = rgb(0x33, 0x33, 0x33);
+    assert_eq!(
+        visuals(&palette).selection.bg_fill,
+        Color32::from_rgb(0x33, 0x33, 0x33)
+    );
+}
+
+#[test]
+fn the_high_contrast_themes_keep_selected_controls_readable() {
+    for name in ["graphene-contrast-dark", "graphene-contrast-light"] {
+        let palette = crate::theme::load(name, None).0;
+        let visuals = visuals(&palette);
+        let fill = visuals.selection.bg_fill;
+        let fill = rgb(fill.r(), fill.g(), fill.b());
+        // The accent writes the selected entries, the text the filled buttons.
+        for text in [palette.ui.palette_match, palette.foreground] {
+            let ratio = contrast_ratio(text, fill);
+            assert!(ratio >= 4.5, "{name}: {ratio}");
+        }
+    }
+}
+
+#[test]
+fn the_high_contrast_themes_write_secondary_texts_at_the_strong_ratio() {
+    for name in ["graphene-contrast-dark", "graphene-contrast-light"] {
+        let visuals = visuals(&crate::theme::load(name, None).0);
+        let as_rgb = |color: Color32| rgb(color.r(), color.g(), color.b());
+        let texts = [
+            visuals.weak_text_color(),
+            visuals.warn_fg_color,
+            visuals.error_fg_color,
+        ];
+        let fills = [
+            visuals.panel_fill,
+            visuals.window_fill,
+            visuals.faint_bg_color,
+        ];
+        for text in texts {
+            for fill in fills {
+                let ratio = contrast_ratio(as_rgb(text), as_rgb(fill));
+                assert!(ratio >= STRONG, "{name}: {text:?} on {fill:?}: {ratio}");
+            }
+        }
+    }
+}
+
+#[test]
+fn only_the_light_high_contrast_theme_fades_disabled_controls_less() {
+    let alpha = |name: &str| visuals(&crate::theme::load(name, None).0).disabled_alpha;
+    assert_eq!(
+        alpha("graphene-contrast-light"),
+        HIGH_CONTRAST_DISABLED_ALPHA
+    );
+    assert_eq!(
+        alpha("graphene-contrast-dark"),
+        Visuals::dark().disabled_alpha
+    );
+    assert_eq!(alpha("graphene-day"), Visuals::light().disabled_alpha);
+}
+
+#[test]
+fn only_the_high_contrast_themes_are_strengthened() {
+    for (name, _) in crate::theme::BUILT_IN {
+        let visuals = visuals(&crate::theme::load(name, None).0);
+        assert_eq!(
+            visuals.weak_text_color.is_some(),
+            name.starts_with("graphene-contrast-"),
+            "{name}"
+        );
+    }
+}

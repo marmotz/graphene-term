@@ -6,6 +6,7 @@
 //! the base palette (`graphene-night`), so a partial user theme still works.
 
 pub mod appearance;
+pub mod contrast;
 pub mod edit;
 pub mod palette;
 
@@ -28,6 +29,10 @@ pub const DEFAULT_THEME: &str = "graphene-night";
 /// Subdirectory of the config directory holding user themes.
 pub const THEMES_DIR: &str = "themes";
 
+/// The themes used while following a system which asks for more contrast.
+pub const HIGH_CONTRAST_DARK: &str = "graphene-contrast-dark";
+pub const HIGH_CONTRAST_LIGHT: &str = "graphene-contrast-light";
+
 /// Built-in themes, by name.
 pub const BUILT_IN: &[(&str, &str)] = &[
     (
@@ -37,6 +42,14 @@ pub const BUILT_IN: &[(&str, &str)] = &[
     (
         "graphene-day",
         include_str!("../../themes/graphene-day.toml"),
+    ),
+    (
+        "graphene-contrast-dark",
+        include_str!("../../themes/graphene-contrast-dark.toml"),
+    ),
+    (
+        "graphene-contrast-light",
+        include_str!("../../themes/graphene-contrast-light.toml"),
     ),
     (
         "solarized-dark",

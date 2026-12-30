@@ -252,17 +252,23 @@ impl<'a> Canvas<'a> {
         self.round(body, rect.width * 0.06, ink);
     }
 
-    /// The track of a progress bar, then the part its view fills, in `colors`.
+    /// The track of a progress bar, then the pieces of the part its view fills (see
+    /// [`progress::filled_pieces`]), in `colors`.
     pub(super) fn progress(&mut self, bar: &ProgressBar, colors: ProgressColors) {
         self.fill(bar.rect, faded(colors.track, PROGRESS_TRACK_OPACITY));
-        let (x, width) = progress::filled_span(bar.rect.x, bar.rect.width, bar.view);
-        self.fill(
-            LayoutRect {
-                x,
-                width,
-                ..bar.rect
-            },
-            color(colors.bar(bar.view.state)),
-        );
+        let ink = color(colors.bar(bar.view.state));
+        let LayoutRect {
+            x, width, height, ..
+        } = bar.rect;
+        for (x, width) in progress::filled_pieces(x, width, height, bar.view) {
+            self.fill(
+                LayoutRect {
+                    x,
+                    width,
+                    ..bar.rect
+                },
+                ink,
+            );
+        }
     }
 }

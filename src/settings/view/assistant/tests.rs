@@ -9,7 +9,7 @@ use crate::theme::appearance::Appearance;
 fn model(providers: &str) -> SettingsModel {
     let file = std::path::PathBuf::from("/tmp/config.toml");
     let (config, _) = Config::parse(providers, &Config::default(), &file);
-    SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark)
+    SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::DARK)
 }
 
 fn table(name: &str, command: &str) -> String {

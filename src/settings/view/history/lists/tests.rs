@@ -7,7 +7,7 @@ fn model(text: &str) -> SettingsModel {
     let file = std::path::PathBuf::from("/tmp/config.toml");
     let (config, errors) = Config::parse(text, &Config::default(), &file);
     assert!(errors.is_empty(), "{errors:?}");
-    SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark)
+    SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::DARK)
 }
 
 fn row<K: ListKind + Default>(text: &str) -> EntryRow<K> {

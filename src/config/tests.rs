@@ -94,6 +94,7 @@ fn theme(light: Option<&str>, dark: Option<&str>) -> ThemeConfig {
         light: light.map(str::to_owned),
         dark: dark.map(str::to_owned),
         unlocked: Vec::new(),
+        minimum_contrast: MinimumContrast::Off,
     }
 }
 
@@ -101,8 +102,37 @@ fn theme(light: Option<&str>, dark: Option<&str>) -> ThemeConfig {
 fn light_and_dark_pick_the_theme_by_appearance() {
     let theme = theme(Some("graphene-day"), Some("graphene-night"));
     assert!(theme.follows_appearance());
-    assert_eq!(theme.active(Appearance::Light), "graphene-day");
-    assert_eq!(theme.active(Appearance::Dark), "graphene-night");
+    assert_eq!(theme.active(Appearance::LIGHT), "graphene-day");
+    assert_eq!(theme.active(Appearance::DARK), "graphene-night");
+}
+
+#[test]
+fn high_contrast_picks_the_built_in_contrast_theme_of_the_scheme() {
+    let following = theme(Some("graphene-day"), Some("graphene-night"));
+    let high = |appearance| Appearance {
+        high_contrast: true,
+        ..appearance
+    };
+    assert_eq!(
+        following.active(high(Appearance::LIGHT)),
+        "graphene-contrast-light"
+    );
+    assert_eq!(
+        following.active(high(Appearance::DARK)),
+        "graphene-contrast-dark"
+    );
+    // The key written by a picked theme stays that of the scheme.
+    assert_eq!(
+        following.active_key(high(Appearance::LIGHT)),
+        &["theme", "light"]
+    );
+    for theme in [
+        theme(None, None),
+        theme(Some("graphene-day"), None),
+        theme(None, Some("graphene-night")),
+    ] {
+        assert_eq!(theme.active(high(Appearance::DARK)), "gruvbox-dark");
+    }
 }
 
 #[test]
@@ -113,8 +143,8 @@ fn without_both_light_and_dark_the_name_is_used() {
         theme(None, Some("graphene-night")),
     ] {
         assert!(!theme.follows_appearance());
-        assert_eq!(theme.active(Appearance::Light), "gruvbox-dark");
-        assert_eq!(theme.active(Appearance::Dark), "gruvbox-dark");
+        assert_eq!(theme.active(Appearance::LIGHT), "gruvbox-dark");
+        assert_eq!(theme.active(Appearance::DARK), "gruvbox-dark");
     }
 }
 
@@ -456,6 +486,7 @@ position = "left"
 name = "gruvbox-dark"
 light = "graphene-day"
 dark = "graphene-night"
+minimum_contrast = "strong"
 
 [updates]
 check = false
@@ -528,6 +559,8 @@ show_start_time = false
 copy_command_button = false
 copy_output_button = false
 menu_button = false
+failure_dashes = false
+failure_symbol = false
 
 [[profiles.rules]]
 profile = "danger"
@@ -580,6 +613,7 @@ when = 'user == "root"'
                 light: Some("graphene-day".to_owned()),
                 dark: Some("graphene-night".to_owned()),
                 unlocked: Vec::new(),
+                minimum_contrast: MinimumContrast::Strong,
             },
             keybindings: BTreeMap::new(),
             modes: ModeTables::new(),
@@ -635,6 +669,8 @@ when = 'user == "root"'
                 copy_command_button: false,
                 copy_output_button: false,
                 menu_button: false,
+                failure_dashes: false,
+                failure_symbol: false,
             },
             history: HistoryConfig {
                 enabled: false,
@@ -1237,6 +1273,37 @@ fn startup_mode_is_read() {
         assert!(errors.is_empty());
         assert_eq!(config.window.startup_mode, mode);
     }
+}
+
+#[test]
+fn minimum_contrast_is_read() {
+    for (name, level) in MinimumContrast::VALUES {
+        let text = format!("[theme]\nminimum_contrast = \"{name}\"\n");
+        let (config, errors) = parse(&text);
+        assert!(errors.is_empty(), "{errors:?}");
+        assert_eq!(config.theme.minimum_contrast, level);
+    }
+    assert_eq!(
+        Config::default().theme.minimum_contrast,
+        MinimumContrast::Off
+    );
+}
+
+#[test]
+fn unknown_minimum_contrast_keeps_the_previous_value() {
+    let mut previous = Config::default();
+    previous.theme.minimum_contrast = MinimumContrast::Strong;
+    let text = "[theme]\nminimum_contrast = \"extreme\"\n";
+    let (config, errors) = Config::parse(text, &previous, &file());
+    assert_eq!(config.theme.minimum_contrast, MinimumContrast::Strong);
+    assert_eq!(errors.len(), 1, "{errors:?}");
+}
+
+#[test]
+fn minimum_contrast_levels_name_their_ratio() {
+    assert_eq!(MinimumContrast::Off.ratio(), None);
+    assert_eq!(MinimumContrast::Readable.ratio(), Some(4.5));
+    assert_eq!(MinimumContrast::Strong.ratio(), Some(7.0));
 }
 
 #[test]

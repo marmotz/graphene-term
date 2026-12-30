@@ -27,7 +27,8 @@ panneaux.
 - **Blocs de commande** : chaque commande et sa sortie forment un bloc avec son code de
   retour, et une ligne d'en-tête avec son heure de lancement, sa durée et ce code ; sélectionnez-en un ou
   plusieurs, copiez-les, repliez-les et dépliez-les, ou utilisez les boutons du bloc survolé
-  pour copier sa commande ou sa sortie et ouvrir son menu :
+  pour copier sa commande ou sa sortie et ouvrir son menu ; un bloc en échec a aussi une
+  bande en tirets et une croix, reconnaissables sans les couleurs :
   [blocs de commande](docs/fr/command-blocks.md).
 - **Erreurs expliquées** : sous une commande introuvable, refusée, à laquelle il manque un
   fichier, dont le port est pris ou le disque plein, une phrase dit ce qui s'est passé,
@@ -193,7 +194,8 @@ panneaux.
   demandent (Neovim, Helix, fish 4, Vim), raccourcis de Graphene conservés :
   [protocoles clavier](docs/fr/keybindings.md#protocoles-clavier).
 - **Notifications de bureau** pour les commandes longues, les programmes (OSC 9, OSC 777)
-  et la cloche, et un **indicateur de progression** (OSC 9;4) :
+  et la cloche, et un **indicateur de progression** (OSC 9;4), dont les erreurs et les
+  pauses se reconnaissent sans les couleurs :
   [notifications](docs/fr/configuration.md#notifications),
   [progression](docs/fr/tabs-and-panes.md#progression).
 - **Quick terminal** attaché à un bord de l'écran, à activer (`enabled`), affiché et
@@ -208,8 +210,11 @@ panneaux.
   mise à jour, redémarrage sur la version qui vient d'être installée en gardant onglets
   et programmes, ou à la demande avec `graphene --restart` ou la palette de commandes :
   [configuration](docs/fr/configuration.md).
-- **Huit thèmes intégrés**, vos propres fichiers de thème, un éditeur de thème, et des
-  thèmes qui suivent le mode clair/sombre du système : [thèmes](docs/fr/themes.md).
+- **Dix thèmes intégrés**, dont deux à fort contraste, vos propres fichiers de thème, un
+  éditeur de thème, et des thèmes qui suivent le mode clair/sombre du système, avec ceux à fort contraste
+  quand le système demande plus de contraste : [thèmes](docs/fr/themes.md).
+- **Contraste minimal** (à activer) : un texte trop peu lisible sur son fond est corrigé
+  à l'affichage, à 4,5:1 ou 7:1 : [thèmes](docs/fr/themes.md#contraste-minimal).
 - **Curseur animé** (à activer) : un glissement
   lissé ou un clignotement en fondu, coupés quand la fenêtre n'a pas le focus. Vous
   pouvez aussi écrire votre propre effet de

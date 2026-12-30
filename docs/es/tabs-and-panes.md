@@ -199,6 +199,10 @@ barra. Desaparece cuando el programa la borra, cuando termina el comando, o tras
 segundos sin novedades. `[window] progress = false` (consulte
 [Configuración](configuration.md)) oculta todas las barras de progreso.
 
+Un error y una pausa también se distinguen sin los colores: tras un error, la parte
+rellena es discontinua, y en pausa dos muescas la cortan cerca de su final (una parte muy
+corta queda entera).
+
 En Linux, el progreso de la pestaña activa también aparece en el icono de Graphene de la
 barra de tareas o del dock, donde el escritorio lo admite (KDE Plasma, Ubuntu Dock, Dash
 to Dock, Plank, y Cinnamon en X11). Un error o una pausa muestran ahí su valor; un

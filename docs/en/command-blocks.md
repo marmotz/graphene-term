@@ -96,6 +96,12 @@ The bar in its left margin shows its status:
 | Green     | It ended successfully (exit status 0) |
 | Red       | It failed (any other exit status) |
 
+A failed command can also be told apart without colors: its bar is dashed, and a cross
+stands in the margin on the first line of its card (not while that line is above the
+view). Each mark has a switch under **Failed blocks** in the **Blocks** section of the
+[settings tab](configuration.md#settings-tab), also in the
+[`[blocks]` section](configuration.md#blocks) of the configuration.
+
 While the command runs, a progress it reports (see
 [Tabs and panes](tabs-and-panes.md#progress)) is also drawn on the bottom edge of its
 card.

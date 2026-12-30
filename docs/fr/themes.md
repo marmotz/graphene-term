@@ -11,6 +11,7 @@ Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous m
 - [Choisir un thème](#choisir-un-thème)
 - [Thèmes intégrés](#thèmes-intégrés)
 - [Suivre le mode clair/sombre du système](#suivre-le-mode-clairsombre-du-système)
+- [Contraste minimal](#contraste-minimal)
 - [Thèmes personnalisés](#thèmes-personnalisés)
 - [Éditeur de thème](#éditeur-de-thème)
 - [Format d'un fichier de thème](#format-dun-fichier-de-thème)
@@ -40,16 +41,22 @@ panneaux un thème à eux.
 
 ## Thèmes intégrés
 
-| Nom                | Type   |
-|--------------------|--------|
-| `graphene-night`   | sombre (par défaut) |
-| `graphene-day`     | clair  |
-| `solarized-dark`   | sombre |
-| `solarized-light`  | clair  |
-| `gruvbox-dark`     | sombre |
-| `gruvbox-light`    | clair  |
-| `catppuccin-mocha` | sombre |
-| `catppuccin-latte` | clair  |
+| Nom                       | Type                   |
+|---------------------------|------------------------|
+| `graphene-night`          | sombre (par défaut)    |
+| `graphene-day`            | clair                  |
+| `graphene-contrast-dark`  | sombre, fort contraste |
+| `graphene-contrast-light` | clair, fort contraste  |
+| `solarized-dark`          | sombre                 |
+| `solarized-light`         | clair                  |
+| `gruvbox-dark`            | sombre                 |
+| `gruvbox-light`           | clair                  |
+| `catppuccin-mocha`        | sombre                 |
+| `catppuccin-latte`        | clair                  |
+
+Dans les deux thèmes à fort contraste, le texte et les couleurs ANSI atteignent au
+moins 7:1 sur le fond, sauf le noir dans le sombre et le blanc dans le clair, que les
+programmes dessinent surtout comme des fonds.
 
 Leurs fichiers sont dans le dossier [themes/](../../themes/) du dépôt, un bon point de
 départ pour créer le vôtre.
@@ -72,6 +79,43 @@ s'applique.
 Graphene lit le mode du système via le portail de paramètres du bureau
 (`xdg-desktop-portal`), fourni par la plupart des bureaux Linux. Quand il n'est pas
 disponible, le thème `dark` est utilisé.
+
+Quand votre système demande aussi plus de contraste, Graphene utilise
+`graphene-contrast-light` ou `graphene-contrast-dark` à la place de vos deux thèmes, puis
+les reprend dès que le système ne le demande plus. Un thème que vous choisissez dans le
+menu **Thèmes** ou dans l'onglet des réglages pour le mode en cours l'emporte sur le thème
+à fort contraste jusqu'au prochain changement d'apparence du système (clair ou sombre,
+ou contraste). Ce choix n'est pas enregistré : après un redémarrage, le thème à fort
+contraste revient.
+
+## Contraste minimal
+
+Un programme peut afficher un texte dans des couleurs peu lisibles sur le fond de votre
+thème. `minimum_contrast` dans la section `[theme]`, ou **Contraste minimal** dans la
+section **Thème** de l'onglet des paramètres, corrige ce texte à l'affichage :
+
+```toml
+[theme]
+minimum_contrast = "readable"
+```
+
+| Valeur       | Contraste minimal                                              |
+|--------------|----------------------------------------------------------------|
+| `"off"`      | aucun (par défaut) : les couleurs sont affichées telles quelles |
+| `"readable"` | 4,5:1                                                          |
+| `"strong"`   | 7:1                                                            |
+
+La couleur du texte est rapprochée du blanc sur un fond sombre, ou du noir sur un fond
+clair, jusqu'à atteindre le rapport ; le fond ne change jamais. Quand aucune couleur ne
+l'atteint, le blanc ou le noir est utilisé. Un texte déjà assez contrasté garde sa
+couleur.
+
+Certaines couleurs ne sont pas touchées : un texte écrit de la couleur de son fond (masqué
+par le programme), les filets, les blocs et les séparateurs Powerline, et les images. Les
+panneaux inactifs restent atténués. L'interface (onglets, palette de commandes,
+paramètres) et les [exports](command-blocks.md#exporter-des-blocs) gardent les couleurs du
+thème. Sur un [fond translucide](#fond-translucide), le rapport est mesuré avec la couleur
+de fond du thème.
 
 ## Thèmes personnalisés
 

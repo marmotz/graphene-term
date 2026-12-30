@@ -1,6 +1,7 @@
 use alacritty_terminal::vte::ansi::Rgb;
 
 use super::*;
+use crate::theme::contrast::contrast_ratio;
 use crate::workspace::tree::{Axis, Branch, Divider};
 
 const BORDER: Rgb = Rgb { r: 1, g: 2, b: 3 };
@@ -174,14 +175,14 @@ fn pane_bars_are_a_tint_of_the_terminal_background_and_the_title_tells_the_activ
         pane_bar_colors(&colors, PANE, true, false),
         (
             bar_fill(&colors),
-            readable_on(ACTIVE_TEXT, bar_fill(&colors))
+            readable_on(ACTIVE_TEXT, bar_fill(&colors), BAR_TEXT_CONTRAST)
         )
     );
     assert_eq!(
         pane_bar_colors(&colors, PANE, false, false),
         (
             bar_fill(&colors),
-            readable_on(INACTIVE_TEXT, bar_fill(&colors))
+            readable_on(INACTIVE_TEXT, bar_fill(&colors), BAR_TEXT_CONTRAST)
         )
     );
 }
@@ -246,39 +247,4 @@ fn a_broadcast_pane_bar_uses_the_broadcast_color() {
     assert_eq!(background, blend(BAR, WARM, INACTIVE_BROADCAST_BAR));
     assert!(contrast_ratio(text, background) >= BAR_TEXT_CONTRAST);
     assert_ne!(background, BAR);
-}
-
-#[test]
-fn readable_on_keeps_a_readable_text_and_fixes_a_dim_one() {
-    let dark = Rgb {
-        r: 10,
-        g: 40,
-        b: 45,
-    };
-    let good = Rgb {
-        r: 240,
-        g: 240,
-        b: 240,
-    };
-    assert_eq!(readable_on(good, dark), good);
-    let dim = Rgb {
-        r: 90,
-        g: 110,
-        b: 110,
-    };
-    let fixed = readable_on(dim, dark);
-    assert!(contrast_ratio(fixed, dark) >= BAR_TEXT_CONTRAST);
-    let light = Rgb {
-        r: 235,
-        g: 230,
-        b: 215,
-    };
-    let pale = Rgb {
-        r: 170,
-        g: 165,
-        b: 150,
-    };
-    let fixed = readable_on(pale, light);
-    assert!(contrast_ratio(fixed, light) >= BAR_TEXT_CONTRAST);
-    assert!(luminance(fixed) < luminance(pale));
 }

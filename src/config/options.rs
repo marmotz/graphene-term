@@ -9,9 +9,9 @@ use super::reader::{Checked, Clamp, Reader, effect, non_empty, number, positive_
 use super::{
     Config, CursorShape, EffectSource, FontFeatureList, Language, MAX_FONT_SIZE,
     MAX_KEY_HINTS_DELAY_MS, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE,
-    MAX_SCROLLBACK_LINES, MAX_SEQUENCE_TIMEOUT_MS, MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE, OnClose,
-    ProgramWrite, QuickTerminalEdge, QuickTerminalScreen, SshMode, StartupMode, TabPosition,
-    UpdateInterval, WindowScope, WindowStartup,
+    MAX_SCROLLBACK_LINES, MAX_SEQUENCE_TIMEOUT_MS, MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE,
+    MinimumContrast, OnClose, ProgramWrite, QuickTerminalEdge, QuickTerminalScreen, SshMode,
+    StartupMode, TabPosition, UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::i18n::{ChoiceMsg, SettingsField as Field, ValueError};
 use crate::input::keybindings;
@@ -169,6 +169,7 @@ pub(crate) fn spec(field: Field) -> Option<&'static OptionSpec> {
         Field::ThemeName => &THEME_NAME,
         Field::ThemeLight => &THEME_LIGHT,
         Field::ThemeDark => &THEME_DARK,
+        Field::ThemeMinimumContrast => &THEME_MINIMUM_CONTRAST,
         Field::UpdatesCheck => &UPDATES_CHECK,
         Field::UpdatesInterval => &UPDATES_INTERVAL,
         Field::UpdatesWhatsNew => &UPDATES_WHATS_NEW,
@@ -197,6 +198,8 @@ pub(crate) fn spec(field: Field) -> Option<&'static OptionSpec> {
         Field::BlocksCopyCommandButton => &BLOCKS_COPY_COMMAND_BUTTON,
         Field::BlocksCopyOutputButton => &BLOCKS_COPY_OUTPUT_BUTTON,
         Field::BlocksMenuButton => &BLOCKS_MENU_BUTTON,
+        Field::BlocksFailureDashes => &BLOCKS_FAILURE_DASHES,
+        Field::BlocksFailureSymbol => &BLOCKS_FAILURE_SYMBOL,
         Field::SshIntegration => &SSH_INTEGRATION,
         Field::DefaultProfile => &DEFAULT_PROFILE,
         Field::AiEnabled => &AI_ENABLED,
@@ -834,6 +837,22 @@ const THEME_DARK: OptionSpec = OptionSpec {
     },
 };
 
+const THEME_MINIMUM_CONTRAST: OptionSpec = OptionSpec {
+    path: &["theme", "minimum_contrast"],
+    control: Control::Choice(Choices::Fixed(|| labelled(&MinimumContrast::VALUES))),
+    get: |config| named(&MinimumContrast::VALUES, config.theme.minimum_contrast),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.theme.minimum_contrast,
+            &previous.theme.minimum_contrast,
+            Checked::Valid,
+        );
+    },
+};
+
 const UPDATES_CHECK: OptionSpec = OptionSpec {
     path: &["updates", "check"],
     control: Control::Toggle,
@@ -1351,6 +1370,38 @@ const BLOCKS_MENU_BUTTON: OptionSpec = OptionSpec {
             path,
             &mut config.blocks.menu_button,
             &previous.blocks.menu_button,
+            Checked::Valid,
+        );
+    },
+};
+
+const BLOCKS_FAILURE_DASHES: OptionSpec = OptionSpec {
+    path: &["blocks", "failure_dashes"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.blocks.failure_dashes),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.blocks.failure_dashes,
+            &previous.blocks.failure_dashes,
+            Checked::Valid,
+        );
+    },
+};
+
+const BLOCKS_FAILURE_SYMBOL: OptionSpec = OptionSpec {
+    path: &["blocks", "failure_symbol"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.blocks.failure_symbol),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.blocks.failure_symbol,
+            &previous.blocks.failure_symbol,
             Checked::Valid,
         );
     },

@@ -273,6 +273,8 @@ settings-field = { $field ->
     [blocks-copy-command-button] Botón de copiar el comando
     [blocks-copy-output-button] Botón de copiar la salida
     [blocks-menu-button] Botón del menú
+    [blocks-failure-dashes] Barra discontinua
+    [blocks-failure-symbol] Cruz en el margen
     [cursor-shape] Forma
     [cursor-blinking] Parpadeo
     [effects-cursor] Efecto del cursor
@@ -291,6 +293,7 @@ settings-field = { $field ->
     [theme-name] Tema
     [theme-light] Tema claro
     [theme-dark] Tema oscuro
+    [theme-minimum-contrast] Contraste mínimo
     [updates-check] Buscar actualizaciones
     [updates-interval] Intervalo de búsqueda
     [updates-whats-new] Mostrar las novedades tras una actualización
@@ -341,6 +344,7 @@ settings-group = { $group ->
     [hint-patterns] Patrones propios
    *[behavior] Comportamiento
     [providers] Proveedores
+    [failed-blocks] Bloques fallidos
 }
 # Línea bajo cada campo de la pestaña de ajustes: su efecto y su valor predeterminado.
 # $default: valor predeterminado de un campo numérico, con el formato del idioma.
@@ -370,6 +374,8 @@ settings-field-hint = { $field ->
     [blocks-copy-command-button] Copia el comando del bloque bajo el puntero. Predeterminado: sí.
     [blocks-copy-output-button] Copia la salida del bloque bajo el puntero. Predeterminado: sí.
     [blocks-menu-button] Abre el menú del bloque bajo el puntero. Predeterminado: sí.
+    [blocks-failure-dashes] Dibuja discontinua la barra de estado de un comando fallido. Predeterminado: sí.
+    [blocks-failure-symbol] Marca con una cruz un comando fallido. Predeterminado: sí.
     [cursor-shape] Forma del cursor; los programas pueden cambiarla. Predeterminado: bloque.
     [cursor-blinking] Hace parpadear el cursor; los programas pueden cambiarlo. Predeterminado: desactivado.
     [effects-cursor] Anima el cursor de texto. Predeterminado: desactivado.
@@ -388,6 +394,7 @@ settings-field-hint = { $field ->
     [theme-name] Tema del terminal y de la interfaz. Predeterminado: Graphene Night.
     [theme-light] Tema usado cuando el sistema está en modo claro.
     [theme-dark] Tema usado cuando el sistema está en modo oscuro.
+    [theme-minimum-contrast] Corrige el texto del terminal poco legible sobre su fondo. Predeterminado: desactivado.
     [updates-check] Consulta en GitHub si hay versión nueva. Predeterminado: activado.
     [updates-interval] Tiempo entre dos comprobaciones. Predeterminado: automático, cada 24 horas.
     [updates-whats-new] Lista los cambios tras actualizar, sin red. Predeterminado: activado.
@@ -1085,6 +1092,11 @@ choice-on-close = { $choice ->
    *[ask] Preguntar
     [keep] Mantener los programas en segundo plano
     [stop] Detener los programas
+}
+choice-minimum-contrast = { $choice ->
+   *[off] Desactivado
+    [readable] Legible (4,5:1)
+    [strong] Fuerte (7:1)
 }
 choice-program-write = { $choice ->
    *[allow] Permitir

@@ -40,7 +40,7 @@ impl Window {
             &Config::default(),
             &LoadErrors::default(),
             Some(dir.to_owned()),
-            Appearance::Dark,
+            Appearance::DARK,
         );
         let view = View {
             section: SettingsSection::Layouts,

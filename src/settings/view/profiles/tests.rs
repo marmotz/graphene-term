@@ -40,7 +40,7 @@ fn model(dir: &Path) -> SettingsModel {
         &Config::default(),
         &LoadErrors::default(),
         Some(dir.to_owned()),
-        Appearance::Dark,
+        Appearance::DARK,
     )
 }
 

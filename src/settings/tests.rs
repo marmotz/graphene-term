@@ -94,7 +94,7 @@ fn unlocking_the_hidden_theme_writes_a_config_that_loads_it() {
         &config,
         &model::LoadErrors::default(),
         None,
-        crate::theme::appearance::Appearance::Dark,
+        crate::theme::appearance::Appearance::DARK,
     );
     write_changes(&dir, &model.unlock_hidden_theme()).unwrap();
     let text = std::fs::read_to_string(&file).unwrap();
@@ -489,7 +489,7 @@ fn unknown_keys_are_deleted_from_their_files_and_a_failure_is_shown() {
         theme: theme_errors,
         ..LoadErrors::default()
     };
-    let mut model = SettingsModel::new(&config, &load_errors, Some(dir.clone()), Appearance::Dark);
+    let mut model = SettingsModel::new(&config, &load_errors, Some(dir.clone()), Appearance::DARK);
     let listed = |model: &SettingsModel| -> Vec<(PathBuf, String)> {
         model
             .unknown_keys()

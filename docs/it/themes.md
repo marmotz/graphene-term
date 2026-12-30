@@ -13,6 +13,7 @@ Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. S
 - [Scegliere un tema](#scegliere-un-tema)
 - [Temi integrati](#temi-integrati)
 - [Seguire la modalità chiara/scura del sistema](#seguire-la-modalità-chiarascura-del-sistema)
+- [Contrasto minimo](#contrasto-minimo)
 - [Temi personalizzati](#temi-personalizzati)
 - [Editor dei temi](#editor-dei-temi)
 - [Formato dei file di tema](#formato-dei-file-di-tema)
@@ -42,16 +43,22 @@ riquadri un tema proprio.
 
 ## Temi integrati
 
-| Nome               | Tipo   |
-|--------------------|--------|
-| `graphene-night`   | scuro (predefinito) |
-| `graphene-day`     | chiaro |
-| `solarized-dark`   | scuro  |
-| `solarized-light`  | chiaro |
-| `gruvbox-dark`     | scuro  |
-| `gruvbox-light`    | chiaro |
-| `catppuccin-mocha` | scuro  |
-| `catppuccin-latte` | chiaro |
+| Nome                      | Tipo                   |
+|---------------------------|------------------------|
+| `graphene-night`          | scuro (predefinito)    |
+| `graphene-day`            | chiaro                 |
+| `graphene-contrast-dark`  | scuro, alto contrasto  |
+| `graphene-contrast-light` | chiaro, alto contrasto |
+| `solarized-dark`          | scuro                  |
+| `solarized-light`         | chiaro                 |
+| `gruvbox-dark`            | scuro                  |
+| `gruvbox-light`           | chiaro                 |
+| `catppuccin-mocha`        | scuro                  |
+| `catppuccin-latte`        | chiaro                 |
+
+Nei due temi ad alto contrasto, il testo e i colori ANSI raggiungono almeno 7:1 sullo
+sfondo, tranne il nero in quello scuro e il bianco in quello chiaro, che i programmi
+disegnano per lo più come sfondi.
 
 I loro file sono nella cartella [themes/](../../themes/) del repository, un buon punto
 di partenza per i tuoi.
@@ -74,6 +81,42 @@ usato finché sono impostati entrambi; con uno solo dei due impostato, viene usa
 Graphene legge la modalità del sistema dal portale delle impostazioni del desktop
 (`xdg-desktop-portal`), fornito dalla maggior parte dei desktop Linux. Dove non è
 disponibile, viene usato il tema `dark`.
+
+Quando il sistema richiede anche più contrasto, Graphene usa `graphene-contrast-light` o
+`graphene-contrast-dark` al posto dei due temi scelti, e torna a questi appena il sistema
+non lo richiede più. Un tema scelto nel menu **Temi** o nella scheda delle impostazioni per
+la modalità corrente prevale sul tema ad alto contrasto fino al successivo cambiamento
+dell'aspetto del sistema (chiaro o scuro, o contrasto). Questa scelta non viene salvata:
+dopo un riavvio torna il tema ad alto contrasto.
+
+## Contrasto minimo
+
+Un programma può scrivere testo in colori difficili da leggere sullo sfondo del tuo tema.
+`minimum_contrast` nella sezione `[theme]`, o **Contrasto minimo** nella sezione **Tema**
+della scheda delle impostazioni, corregge quel testo a schermo:
+
+```toml
+[theme]
+minimum_contrast = "readable"
+```
+
+| Valore       | Contrasto minimo                                              |
+|--------------|---------------------------------------------------------------|
+| `"off"`      | nessuno (predefinito): i colori sono mostrati così come sono  |
+| `"readable"` | 4,5:1                                                         |
+| `"strong"`   | 7:1                                                           |
+
+Il colore del testo viene spostato verso il bianco su uno sfondo scuro, o verso il nero su
+uno chiaro, fino a raggiungere il rapporto; lo sfondo non cambia mai. Quando nessun colore
+lo raggiunge, si usa il bianco o il nero. Un testo già abbastanza contrastato mantiene il
+suo colore.
+
+Alcuni colori non vengono toccati: un testo scritto nel colore del suo sfondo (nascosto dal
+programma), i caratteri di riquadro, di blocco e i separatori Powerline, e le immagini. I
+riquadri inattivi restano attenuati. L'interfaccia (schede, tavolozza dei comandi,
+impostazioni) e le [esportazioni](command-blocks.md#esportare-blocchi) mantengono i colori
+del tema. Su uno [sfondo traslucido](#sfondo-traslucido), il rapporto è misurato rispetto
+al colore di sfondo del tema.
 
 ## Temi personalizzati
 

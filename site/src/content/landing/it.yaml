@@ -29,7 +29,7 @@ features:
     page: tabs-and-panes.md#tavolozza-dei-comandi
   - id: themes
     title: Come piace a te, senza modificare file
-    text: Una finestra delle impostazioni con ricerca, otto temi integrati, un editor dei temi e temi che seguono la modalità chiara o scura del sistema.
+    text: Una finestra delle impostazioni con ricerca, dieci temi integrati, un editor dei temi e temi che seguono la modalità chiara o scura del sistema, e la sua richiesta di più contrasto.
     screenshot:
       scene: settings
       alt: La finestra delle impostazioni nella sezione dei temi, con l'editor dei temi.

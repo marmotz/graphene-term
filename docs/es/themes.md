@@ -13,6 +13,7 @@ Los atajos de la aplicación que cita esta página son los de Linux. En macOS us
 - [Elegir un tema](#elegir-un-tema)
 - [Temas integrados](#temas-integrados)
 - [Seguir el modo claro/oscuro del sistema](#seguir-el-modo-clarooscuro-del-sistema)
+- [Contraste mínimo](#contraste-mínimo)
 - [Temas personalizados](#temas-personalizados)
 - [Editor de temas](#editor-de-temas)
 - [Formato de los archivos de tema](#formato-de-los-archivos-de-tema)
@@ -41,16 +42,22 @@ un tema propio.
 
 ## Temas integrados
 
-| Nombre             | Tipo   |
-|--------------------|--------|
-| `graphene-night`   | oscuro (por defecto) |
-| `graphene-day`     | claro  |
-| `solarized-dark`   | oscuro |
-| `solarized-light`  | claro  |
-| `gruvbox-dark`     | oscuro |
-| `gruvbox-light`    | claro  |
-| `catppuccin-mocha` | oscuro |
-| `catppuccin-latte` | claro  |
+| Nombre                    | Tipo                   |
+|---------------------------|------------------------|
+| `graphene-night`          | oscuro (por defecto)   |
+| `graphene-day`            | claro                  |
+| `graphene-contrast-dark`  | oscuro, alto contraste |
+| `graphene-contrast-light` | claro, alto contraste  |
+| `solarized-dark`          | oscuro                 |
+| `solarized-light`         | claro                  |
+| `gruvbox-dark`            | oscuro                 |
+| `gruvbox-light`           | claro                  |
+| `catppuccin-mocha`        | oscuro                 |
+| `catppuccin-latte`        | claro                  |
+
+En los dos temas de alto contraste, el texto y los colores ANSI alcanzan al menos 7:1
+sobre el fondo, salvo el negro en el oscuro y el blanco en el claro, que los programas
+dibujan sobre todo como fondos.
 
 Sus archivos están en la carpeta [themes/](../../themes/) del repositorio, un buen punto
 de partida para los suyos.
@@ -72,6 +79,41 @@ usa mientras ambos estén definidos; con solo uno de ellos definido, se usa `nam
 Graphene lee el modo del sistema del portal de ajustes del escritorio
 (`xdg-desktop-portal`), que proporcionan la mayoría de escritorios Linux. Donde no está
 disponible, se usa el tema `dark`.
+
+Cuando su sistema pide además más contraste, Graphene usa `graphene-contrast-light` o
+`graphene-contrast-dark` en lugar de sus dos temas, y vuelve a ellos en cuanto el sistema
+deja de pedirlo. Un tema que elija en el menú **Temas** o en la pestaña de ajustes para el
+modo actual prevalece sobre el tema de alto contraste hasta el siguiente cambio de
+apariencia del sistema (claro u oscuro, o contraste). Esta elección no se guarda: tras un
+reinicio, vuelve el tema de alto contraste.
+
+## Contraste mínimo
+
+Un programa puede mostrar texto en colores difíciles de leer sobre el fondo de su tema.
+`minimum_contrast` en la sección `[theme]`, o **Contraste mínimo** en la sección **Tema**
+de la pestaña de ajustes, corrige ese texto en pantalla:
+
+```toml
+[theme]
+minimum_contrast = "readable"
+```
+
+| Valor        | Contraste mínimo                                             |
+|--------------|--------------------------------------------------------------|
+| `"off"`      | ninguno (por defecto): los colores se muestran tal cual      |
+| `"readable"` | 4,5:1                                                        |
+| `"strong"`   | 7:1                                                          |
+
+El color del texto se acerca al blanco sobre un fondo oscuro, o al negro sobre uno claro,
+hasta alcanzar la relación; el fondo no cambia nunca. Cuando ningún color la alcanza, se
+usa blanco o negro. Un texto con contraste suficiente conserva su color.
+
+Algunos colores no se tocan: un texto escrito del color de su fondo (ocultado por el
+programa), los caracteres de recuadro, de bloques y los separadores Powerline, y las
+imágenes. Los paneles inactivos siguen atenuados. La interfaz (pestañas, paleta de
+comandos, ajustes) y las [exportaciones](command-blocks.md#exportar-bloques) conservan los
+colores del tema. Sobre un [fondo translúcido](#fondo-translúcido), la relación se mide
+con el color de fondo del tema.
 
 ## Temas personalizados
 

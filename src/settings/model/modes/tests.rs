@@ -15,7 +15,7 @@ fn model(text: &str) -> SettingsModel {
         modes: tables.modes,
         ..Config::default()
     };
-    SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark)
+    SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::DARK)
         .with_platform(Platform::Linux)
 }
 

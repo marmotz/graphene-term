@@ -6,11 +6,12 @@ use egui::epaint::ClippedShape;
 
 use super::canvas::{Canvas, color, faded};
 use crate::renderer::UiFont;
-use crate::renderer::chrome::scene::{BUTTON_HOVER, blend, readable_on};
+use crate::renderer::chrome::scene::{BAR_TEXT_CONTRAST, BUTTON_HOVER, blend};
 use crate::renderer::chrome::tip::TextLine;
 use crate::renderer::chrome::tmux_card::{BUTTON_RADIUS, RADIUS, TmuxButton, TmuxCardLayout};
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
+use crate::theme::contrast::readable_on;
 use crate::theme::palette::UiColors;
 
 /// Opacity of the background over the frozen screen of a tmux control pane.
@@ -93,7 +94,11 @@ fn tmux_card(
         let (fill, label) = match (button.button, button.enabled) {
             (TmuxButton::Detach, true) => (
                 colors.palette_match,
-                color(readable_on(colors.palette_background, colors.palette_match)),
+                color(readable_on(
+                    colors.palette_background,
+                    colors.palette_match,
+                    BAR_TEXT_CONTRAST,
+                )),
             ),
             (_, true) => (colors.tab_bar_background, text),
             (_, false) => (colors.tab_bar_background, dim),

@@ -1,9 +1,9 @@
 use std::collections::BTreeSet;
 
 use crate::config::{
-    AiAuth, AiPreview, AiProviderType, BuiltinEffect, Config, CursorShape, Language, OnClose,
-    OpenMode, ProgramWrite, QuickTerminalEdge, SshMode, StartupMode, TabPosition, UpdateInterval,
-    WindowScope, WindowStartup,
+    AiAuth, AiPreview, AiProviderType, BuiltinEffect, Config, CursorShape, Language,
+    MinimumContrast, OnClose, OpenMode, ProgramWrite, QuickTerminalEdge, SshMode, StartupMode,
+    TabPosition, UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::i18n::{
     ActionMsg, AiText, ChoiceMsg, LANGS, Lang, LayoutMsg, Msg, ProfileMsg, SettingsField,
@@ -44,6 +44,7 @@ pub(in crate::i18n) fn choice_lists() -> Vec<Vec<ChoiceMsg>> {
         list(&AiProviderType::VALUES),
         list(&AiPreview::VALUES),
         list(&AiAuth::VALUES),
+        list(&MinimumContrast::VALUES),
     ];
     for (i, choices) in lists.iter().enumerate() {
         let index = match choices[0] {
@@ -63,6 +64,7 @@ pub(in crate::i18n) fn choice_lists() -> Vec<Vec<ChoiceMsg>> {
             ChoiceMsg::AiProviderType(_) => 13,
             ChoiceMsg::AiPreview(_) => 14,
             ChoiceMsg::AiAuth(_) => 15,
+            ChoiceMsg::MinimumContrast(_) => 16,
         };
         assert_eq!(index, i);
     }

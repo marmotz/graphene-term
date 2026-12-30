@@ -244,6 +244,7 @@ fn x11_presentation_packs_the_drawn_pixels_as_argb() {
             track: WHITE,
         },
         progress_thickness: 0.0,
+        failure_marks: Default::default(),
     };
     let packed = renderer.present_x11(&frame, &layout).unwrap().to_vec();
     let rgba = renderer.read_pixels();
@@ -292,6 +293,7 @@ fn x11_readback_finishes_once_and_one_at_a_time() {
             track: WHITE,
         },
         progress_thickness: 0.0,
+        failure_marks: Default::default(),
     };
     assert!(!renderer.finish_x11(false).unwrap(), "nothing to finish");
     renderer.start_x11(&frame, &layout).unwrap();
@@ -344,6 +346,7 @@ fn grid_glyph_pixels_reach_the_target_inside_their_cell() {
             track: WHITE,
         },
         progress_thickness: 0.0,
+        failure_marks: Default::default(),
     };
     renderer.render(&frame, &layout).unwrap();
     let pixels = renderer.read_pixels();
@@ -412,6 +415,7 @@ fn rounded_card_leaves_its_corner_pixel_at_the_background() {
             track: WHITE,
         },
         progress_thickness: 0.0,
+        failure_marks: Default::default(),
     };
     renderer.render(&frame, &layout).unwrap();
     let pixels = renderer.read_pixels();
@@ -483,6 +487,7 @@ fn blank_frame(rows: Vec<Vec<FrameCell>>) -> Frame {
             track: WHITE,
         },
         progress_thickness: 0.0,
+        failure_marks: Default::default(),
     }
 }
 

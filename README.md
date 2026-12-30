@@ -26,7 +26,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **Command blocks**: each command and its output form a block with its exit status,
   and a header line with when it started, how long it ran and its exit code;
   select one or several, copy, fold and unfold them, or use the buttons of the block
-  under the pointer to copy its command or its output and open its menu:
+  under the pointer to copy its command or its output and open its menu; a failed one
+  also has a dashed stripe and a cross, told apart without colors:
   [command blocks](docs/en/command-blocks.md).
 - **Failures explained**: under a command that was not found, was refused, missed a file,
   found its port taken or its disk full, a sentence says what happened, without AI, with a
@@ -179,7 +180,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   them (Neovim, Helix, fish 4, Vim), Graphene shortcuts kept:
   [keyboard protocols](docs/en/keybindings.md#keyboard-protocols).
 - **Desktop notifications** for long commands, programs (OSC 9, OSC 777) and the bell,
-  and a **progress indicator** (OSC 9;4): [notifications](docs/en/configuration.md#notifications),
+  and a **progress indicator** (OSC 9;4), its errors and pauses told apart without colors:
+  [notifications](docs/en/configuration.md#notifications),
   [progress](docs/en/tabs-and-panes.md#progress).
 - **Quick terminal** attached to a screen edge, opt-in (`enabled`), shown and hidden by
   `graphene --quick-toggle` (macOS, X11, and Wayland through XWayland), started and
@@ -193,8 +195,11 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   installed with the tabs and programs kept, or on demand with
   `graphene --restart` or the command palette:
   [configuration](docs/en/configuration.md).
-- **Eight built-in themes**, your own theme files, a theme editor, and themes that follow
-  the system light/dark mode: [themes](docs/en/themes.md).
+- **Ten built-in themes**, two of them high contrast, your own theme files, a theme
+  editor, and themes that follow the system light/dark mode, with the high contrast ones
+  when the system asks for more contrast: [themes](docs/en/themes.md).
+- **Minimum contrast** (opt-in): a text too faint to read on its background is corrected
+  on screen, to 4.5:1 or 7:1: [themes](docs/en/themes.md#minimum-contrast).
 - **Animated cursor** (opt-in): a smooth glide or a
   fading blink, off while the window does not have the focus. You can also write your
   own cursor effect

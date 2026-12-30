@@ -273,6 +273,8 @@ settings-field = { $field ->
     [blocks-copy-command-button] Bouton « Copier la commande »
     [blocks-copy-output-button] Bouton « Copier la sortie »
     [blocks-menu-button] Bouton du menu
+    [blocks-failure-dashes] Bande en tirets
+    [blocks-failure-symbol] Croix dans la marge
     [cursor-shape] Forme
     [cursor-blinking] Clignotement
     [effects-cursor] Effet du curseur
@@ -291,6 +293,7 @@ settings-field = { $field ->
     [theme-name] Thème
     [theme-light] Thème clair
     [theme-dark] Thème sombre
+    [theme-minimum-contrast] Contraste minimal
     [updates-check] Rechercher les mises à jour
     [updates-interval] Intervalle de recherche
     [updates-whats-new] Afficher les nouveautés après une mise à jour
@@ -341,6 +344,7 @@ settings-group = { $group ->
     [hint-patterns] Motifs personnalisés
    *[behavior] Comportement
     [providers] Fournisseurs
+    [failed-blocks] Blocs en échec
 }
 # Ligne sous chaque champ de l'onglet réglages : son effet et sa valeur par défaut.
 # $default : valeur par défaut d'un champ numérique, formatée pour la langue.
@@ -370,6 +374,8 @@ settings-field-hint = { $field ->
     [blocks-copy-command-button] Copie la commande du bloc survolé. Par défaut : activé.
     [blocks-copy-output-button] Copie la sortie du bloc survolé. Par défaut : activé.
     [blocks-menu-button] Ouvre le menu du bloc survolé. Par défaut : activé.
+    [blocks-failure-dashes] Met en tirets la bande d'une commande en échec. Par défaut : activé.
+    [blocks-failure-symbol] Marque d'une croix une commande en échec. Par défaut : activé.
     [cursor-shape] Forme du curseur ; les programmes peuvent la changer. Par défaut : bloc.
     [cursor-blinking] Fait clignoter le curseur ; les programmes peuvent le changer. Par défaut : désactivé.
     [effects-cursor] Anime le curseur du texte. Par défaut : désactivé.
@@ -388,6 +394,7 @@ settings-field-hint = { $field ->
     [theme-name] Thème du terminal et de l'interface. Par défaut : Graphene Night.
     [theme-light] Thème utilisé quand le système est en mode clair.
     [theme-dark] Thème utilisé quand le système est en mode sombre.
+    [theme-minimum-contrast] Corrige le texte du terminal trop peu lisible sur son fond. Par défaut : désactivé.
     [updates-check] Interroge GitHub sur les nouvelles versions. Par défaut : activé.
     [updates-interval] Temps entre deux vérifications. Par défaut : automatique, toutes les 24 heures.
     [updates-whats-new] Liste les changements après une mise à jour, hors ligne. Par défaut : activé.
@@ -1088,6 +1095,11 @@ choice-on-close = { $choice ->
    *[ask] Demander
     [keep] Garder les programmes en arrière-plan
     [stop] Arrêter les programmes
+}
+choice-minimum-contrast = { $choice ->
+   *[off] Désactivé
+    [readable] Lisible (4,5:1)
+    [strong] Fort (7:1)
 }
 choice-program-write = { $choice ->
    *[allow] Autoriser

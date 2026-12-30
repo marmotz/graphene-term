@@ -13,6 +13,7 @@ Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. U
 - [Ein Design wählen](#ein-design-wählen)
 - [Integrierte Designs](#integrierte-designs)
 - [Dem hellen/dunklen Modus des Systems folgen](#dem-hellendunklen-modus-des-systems-folgen)
+- [Mindestkontrast](#mindestkontrast)
 - [Eigene Designs](#eigene-designs)
 - [Design-Editor](#design-editor)
 - [Format der Design-Dateien](#format-der-design-dateien)
@@ -42,16 +43,22 @@ ein eigenes Design geben.
 
 ## Integrierte Designs
 
-| Name               | Art    |
-|--------------------|--------|
-| `graphene-night`   | dunkel (Standard) |
-| `graphene-day`     | hell   |
-| `solarized-dark`   | dunkel |
-| `solarized-light`  | hell   |
-| `gruvbox-dark`     | dunkel |
-| `gruvbox-light`    | hell   |
-| `catppuccin-mocha` | dunkel |
-| `catppuccin-latte` | hell   |
+| Name                      | Art                    |
+|---------------------------|------------------------|
+| `graphene-night`          | dunkel (Standard)      |
+| `graphene-day`            | hell                   |
+| `graphene-contrast-dark`  | dunkel, hoher Kontrast |
+| `graphene-contrast-light` | hell, hoher Kontrast   |
+| `solarized-dark`          | dunkel                 |
+| `solarized-light`         | hell                   |
+| `gruvbox-dark`            | dunkel                 |
+| `gruvbox-light`           | hell                   |
+| `catppuccin-mocha`        | dunkel                 |
+| `catppuccin-latte`        | hell                   |
+
+In den beiden Designs mit hohem Kontrast erreichen der Text und die ANSI-Farben
+mindestens 7:1 auf dem Hintergrund, außer Schwarz im dunklen und Weiß im hellen, die
+Programme meist als Hintergrund zeichnen.
 
 Ihre Dateien liegen im Ordner [themes/](../../themes/) des Repositorys, ein guter
 Ausgangspunkt für eigene.
@@ -74,6 +81,43 @@ wird nicht verwendet, solange beide gesetzt sind; ist nur eines davon gesetzt, w
 Graphene liest den Modus des Systems aus dem Einstellungsportal des Desktops
 (`xdg-desktop-portal`), das die meisten Linux-Desktops bereitstellen. Wo es nicht
 verfügbar ist, wird das Design `dark` verwendet.
+
+Wenn Ihr System zusätzlich mehr Kontrast verlangt, verwendet Graphene
+`graphene-contrast-light` oder `graphene-contrast-dark` anstelle Ihrer beiden Designs und
+kehrt zu ihnen zurück, sobald das System dies nicht mehr verlangt. Ein Design, das Sie im
+Menü **Designs** oder im Einstellungs-Tab für den aktuellen Modus wählen, hat bis zur
+nächsten Änderung des Erscheinungsbilds des Systems (hell oder dunkel, oder Kontrast)
+Vorrang vor dem kontrastreichen Design. Diese Wahl wird nicht gespeichert: Nach einem
+Neustart ist das kontrastreiche Design wieder da.
+
+## Mindestkontrast
+
+Ein Programm kann Text in Farben ausgeben, die auf dem Hintergrund Ihres Designs schwer
+lesbar sind. `minimum_contrast` im Abschnitt `[theme]` oder **Mindestkontrast** im
+Abschnitt **Design** des Einstellungs-Tabs korrigiert solchen Text auf dem Bildschirm:
+
+```toml
+[theme]
+minimum_contrast = "readable"
+```
+
+| Wert         | Mindestkontrast                                                  |
+|--------------|------------------------------------------------------------------|
+| `"off"`      | keiner (Standard): die Farben werden unverändert dargestellt     |
+| `"readable"` | 4,5:1                                                            |
+| `"strong"`   | 7:1                                                              |
+
+Die Textfarbe wird auf dunklem Hintergrund in Richtung Weiß, auf hellem in Richtung
+Schwarz verschoben, bis das Verhältnis erreicht ist; der Hintergrund ändert sich nie.
+Erreicht keine Farbe das Verhältnis, wird Weiß oder Schwarz verwendet. Ausreichend
+kontrastreicher Text behält seine Farbe.
+
+Manche Farben bleiben unangetastet: Text in der Farbe seines Hintergrunds (vom Programm
+versteckt), Rahmen-, Block- und Powerline-Trennzeichen sowie Bilder. Inaktive Bereiche
+bleiben abgedunkelt. Die Oberfläche (Tabs, Befehlspalette, Einstellungen) und die
+[Exporte](command-blocks.md#blöcke-exportieren) behalten die Farben des Designs. Bei
+[durchscheinendem Hintergrund](#durchscheinender-hintergrund) wird das Verhältnis zur
+Hintergrundfarbe des Designs gemessen.
 
 ## Eigene Designs
 

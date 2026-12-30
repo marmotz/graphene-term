@@ -1,0 +1,52 @@
+# Graphene contrast light: the high contrast light theme. Text and ANSI colors reach
+# 7:1 on the background (except white, which programs draw as a background).
+#
+# Graphene Term built-in theme.
+
+[colors]
+foreground = "#000000"
+background = "#ffffff"
+cursor = "#000000"
+cursor_text = "#ffffff"
+selection_background = "#00277a"
+selection_foreground = "#ffffff"
+
+[colors.normal]
+black = "#000000"
+red = "#a1000e"
+green = "#005c00"
+yellow = "#6b4900"
+blue = "#0037b3"
+magenta = "#7d007d"
+cyan = "#005759"
+white = "#d6d6d6"
+
+[colors.bright]
+black = "#404040"
+red = "#94001f"
+green = "#1a5700"
+yellow = "#704000"
+blue = "#1d2fc4"
+magenta = "#6a1496"
+cyan = "#00526b"
+white = "#ffffff"
+
+[ui]
+tab_bar_background = "#e0e0e0"
+tab_active_background = "#ffffff"
+tab_active_text = "#000000"
+tab_inactive_text = "#333333"
+pane_border = "#595959"
+pane_broadcast = "#005759"
+palette_background = "#ffffff"
+palette_text = "#000000"
+palette_match = "#0037b3"
+palette_selection_background = "#d6e4ff"
+banner_background = "#ffd6d6"
+banner_text = "#000000"
+search_match_background = "#ffe680"
+search_current_background = "#ffb000"
+hint_label_foreground = "#ffffff"
+hint_label_background = "#00277a"
+hint_target_background = "#d6e4ff"
+hint_checked_background = "#ffd700"

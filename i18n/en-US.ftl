@@ -283,6 +283,8 @@ settings-field = { $field ->
     [blocks-copy-command-button] Copy command button
     [blocks-copy-output-button] Copy output button
     [blocks-menu-button] Menu button
+    [blocks-failure-dashes] Dashed stripe
+    [blocks-failure-symbol] Cross in the margin
     [cursor-shape] Shape
     [cursor-blinking] Blinking
     [effects-cursor] Cursor effect
@@ -301,6 +303,7 @@ settings-field = { $field ->
     [theme-name] Theme
     [theme-light] Light theme
     [theme-dark] Dark theme
+    [theme-minimum-contrast] Minimum contrast
     [updates-check] Check for updates
     [updates-interval] Check interval
     [updates-whats-new] Show what's new after an update
@@ -351,6 +354,7 @@ settings-group = { $group ->
     [hint-patterns] Custom patterns
    *[behavior] Behavior
     [providers] Providers
+    [failed-blocks] Failed blocks
 }
 # Line under each field of the settings tab: what it does and its default.
 # $default: the default of a number field, formatted for the language.
@@ -380,6 +384,8 @@ settings-field-hint = { $field ->
     [blocks-copy-command-button] Copies the command of the hovered block. Default: on.
     [blocks-copy-output-button] Copies the output of the hovered block. Default: on.
     [blocks-menu-button] Opens the menu of the hovered block. Default: on.
+    [blocks-failure-dashes] Dashes the status stripe of a failed command. Default: on.
+    [blocks-failure-symbol] Marks a failed command with a cross. Default: on.
     [cursor-shape] Shape of the cursor; programs can change it. Default: block.
     [cursor-blinking] Makes the cursor blink; programs can change it. Default: off.
     [effects-cursor] Animates the text cursor. Default: off.
@@ -398,6 +404,7 @@ settings-field-hint = { $field ->
     [theme-name] Theme of the terminal and the interface. Default: Graphene Night.
     [theme-light] Theme used while the system is in light mode.
     [theme-dark] Theme used while the system is in dark mode.
+    [theme-minimum-contrast] Adjusts terminal text too faint to read on its background. Default: off.
     [updates-check] Asks GitHub for a newer version. Default: on.
     [updates-interval] Time between two checks. Default: automatic, every 24 hours.
     [updates-whats-new] Lists the changes after an update, offline. Default: on.
@@ -1151,6 +1158,11 @@ choice-on-close = { $choice ->
    *[ask] Ask
     [keep] Keep the programs in the background
     [stop] Stop the programs
+}
+choice-minimum-contrast = { $choice ->
+   *[off] Off
+    [readable] Readable (4.5:1)
+    [strong] Strong (7:1)
 }
 choice-program-write = { $choice ->
    *[allow] Allow

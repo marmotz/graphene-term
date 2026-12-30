@@ -629,7 +629,10 @@ impl Session {
             config::edit::default_file_text,
             |edit: &mut ConfigEdit| edit.set(key, name),
         ) {
-            Ok(()) => true,
+            Ok(()) => {
+                self.theme_picked |= self.theme.follows_appearance();
+                true
+            }
             Err(error) => {
                 self.show_config_error(error);
                 false

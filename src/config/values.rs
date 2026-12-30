@@ -8,7 +8,9 @@ use cosmic_text::{FeatureTag, FontFeatures};
 use serde::Deserialize;
 
 use crate::i18n::{Lang, ValueError};
-use crate::theme::appearance::Appearance;
+use crate::theme;
+use crate::theme::appearance::{Appearance, ColorScheme};
+use crate::theme::contrast;
 
 /// Value of the `language` setting: a BCP 47 tag, case ignored.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -384,8 +386,8 @@ pub struct QuickTerminalConfig {
     pub autostart: bool,
 }
 
-/// `[blocks]`: what the header bar of the command blocks shows. With everything off,
-/// the blocks have no bar.
+/// `[blocks]`: what the header bar of the command blocks shows, and how a failed block
+/// is marked besides its color. With every bar element off, the blocks have no bar.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct BlocksConfig {
     /// How long the command ran, from one second.
@@ -400,6 +402,10 @@ pub struct BlocksConfig {
     pub copy_output_button: bool,
     /// The button opening the block menu, on the hovered block.
     pub menu_button: bool,
+    /// The status stripe of a failed block is dashed.
+    pub failure_dashes: bool,
+    /// A cross stands in the margin of a failed block.
+    pub failure_symbol: bool,
 }
 
 impl BlocksConfig {
@@ -685,6 +691,8 @@ pub struct ThemeConfig {
     pub dark: Option<String>,
     /// Hidden themes unlocked by the user, listed with the others once unlocked.
     pub unlocked: Vec<String>,
+    /// Contrast the terminal text is corrected to, whatever the theme and the program.
+    pub minimum_contrast: MinimumContrast,
 }
 
 impl ThemeConfig {
@@ -694,12 +702,17 @@ impl ThemeConfig {
     }
 
     /// The theme to load: `light` or `dark` by `appearance` when both are set,
-    /// otherwise `name`.
+    /// otherwise `name`. Following the system, a high contrast appearance gives the
+    /// built-in high contrast theme of the scheme instead.
     pub fn active(&self, appearance: Appearance) -> &str {
-        match (&self.light, &self.dark, appearance) {
-            (Some(light), Some(_), Appearance::Light) => light,
-            (Some(_), Some(dark), Appearance::Dark) => dark,
-            _ => &self.name,
+        let (Some(light), Some(dark)) = (&self.light, &self.dark) else {
+            return &self.name;
+        };
+        match (appearance.scheme, appearance.high_contrast) {
+            (ColorScheme::Light, false) => light,
+            (ColorScheme::Dark, false) => dark,
+            (ColorScheme::Light, true) => theme::HIGH_CONTRAST_LIGHT,
+            (ColorScheme::Dark, true) => theme::HIGH_CONTRAST_DARK,
         }
     }
 
@@ -707,12 +720,44 @@ impl ThemeConfig {
     /// following the system appearance, otherwise `theme.name`.
     pub fn active_key(&self, appearance: Appearance) -> &'static [&'static str] {
         if self.follows_appearance() {
-            match appearance {
-                Appearance::Light => &["theme", "light"],
-                Appearance::Dark => &["theme", "dark"],
+            match appearance.scheme {
+                ColorScheme::Light => &["theme", "light"],
+                ColorScheme::Dark => &["theme", "dark"],
             }
         } else {
             &["theme", "name"]
+        }
+    }
+}
+
+/// `theme.minimum_contrast`: the contrast a terminal text too faint to read is
+/// corrected to, on screen only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MinimumContrast {
+    /// The colors are drawn as they are.
+    #[default]
+    Off,
+    /// 4.5:1.
+    Readable,
+    /// 7:1.
+    Strong,
+}
+
+impl MinimumContrast {
+    /// Accepted values, in the order shown to the user.
+    pub const VALUES: [(&'static str, MinimumContrast); 3] = [
+        ("off", MinimumContrast::Off),
+        ("readable", MinimumContrast::Readable),
+        ("strong", MinimumContrast::Strong),
+    ];
+
+    /// The contrast ratio to reach; `None` while off.
+    pub fn ratio(self) -> Option<f64> {
+        match self {
+            Self::Off => None,
+            Self::Readable => Some(contrast::READABLE),
+            Self::Strong => Some(contrast::STRONG),
         }
     }
 }

@@ -8,7 +8,7 @@ fn model(text: &str) -> SettingsModel {
     let file = std::path::Path::new("/tmp/config.toml");
     let (config, errors) = Config::parse(text, &Config::default(), file);
     assert_eq!(errors, vec![]);
-    SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark)
+    SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::DARK)
         .with_platform(Platform::Linux)
 }
 
@@ -160,7 +160,7 @@ fn a_mode_is_found_by_its_name_its_keys_and_what_they_run() {
         modes: tables.modes,
         ..Config::default()
     };
-    let model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark);
+    let model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::DARK);
     let copy = i18n::text(
         Lang::Fr,
         &Binding::Action(crate::input::Action::Copy).label(),
@@ -237,7 +237,7 @@ fn the_labels_of_a_profile_and_a_layout_are_found_once_there_is_one() {
         &Config::default(),
         &LoadErrors::default(),
         Some(dir.clone()),
-        Appearance::Dark,
+        Appearance::DARK,
     );
     std::fs::remove_dir_all(&dir).expect("removed");
     let label = Msg::Settings(SettingsMsg::ProfileEditor(
@@ -290,7 +290,7 @@ fn the_entries_of_the_user_are_found_by_their_name_not_their_values() {
         &config,
         &LoadErrors::default(),
         Some(dir.clone()),
-        Appearance::Dark,
+        Appearance::DARK,
     );
     model.set_snippet_env(crate::settings::snippets::Env {
         global: Some(dir.join("snippets")),
@@ -375,7 +375,7 @@ fn a_mac_mode_key_is_found_by_its_symbols_and_by_its_file_form() {
         modes: tables.modes,
         ..Config::default()
     };
-    let model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark)
+    let model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::DARK)
         .with_platform(Platform::Mac);
     for typed in ["\u{2318}K", "cmd+k"] {
         let found = search(&model, Lang::EnUs, typed);

@@ -100,6 +100,12 @@ sa sortie. La barre dans sa marge gauche indique son état :
 | Verte               | Elle s'est terminée avec succès (code de sortie 0) |
 | Rouge               | Elle a échoué (tout autre code de sortie) |
 
+Une commande en échec se reconnaît aussi sans les couleurs : sa barre est en tirets, et une
+croix figure dans la marge sur la première ligne de sa carte (pas tant que cette ligne est
+au-dessus de la vue). Chaque marque a son interrupteur sous **Blocs en échec**, dans la
+section **Blocs** de l'[onglet des paramètres](configuration.md#onglet-des-paramètres), et dans
+la [section `[blocks]`](configuration.md#blocks) de la configuration.
+
 Pendant l'exécution de la commande, la progression qu'elle signale (voir
 [Onglets et panneaux](tabs-and-panes.md#progression)) est aussi dessinée sur le bord
 inférieur de sa carte.

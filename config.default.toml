@@ -54,6 +54,10 @@
 # copy_output_button = true
 ## A button opening the menu of the block, in the same place; all six off: no header line (true or false).
 # menu_button = true
+## The status stripe of a failed command is dashed (true or false).
+# failure_dashes = true
+## A cross in the margin of a failed command (true or false).
+# failure_symbol = true
 
 # [history]
 ## Record the finished commands and their output in an encrypted history, its key kept in the system keychain (true or false). Nothing is written while off.
@@ -117,12 +121,14 @@
 ## Rules in [[profiles.rules]] tables change the look of a pane after what runs in it, with a profile and a condition "when" on user, host (ssh), dir and command, e.g. user == "root". See "Profiles and layouts" in the guide.
 
 # [theme]
-## Theme name. Built-ins: graphene-night, graphene-day, solarized-dark, solarized-light, gruvbox-dark, gruvbox-light, catppuccin-mocha, catppuccin-latte; custom theme files are also supported.
+## Theme name. Built-ins: graphene-night, graphene-day, graphene-contrast-dark, graphene-contrast-light, solarized-dark, solarized-light, gruvbox-dark, gruvbox-light, catppuccin-mocha, catppuccin-latte; custom theme files are also supported.
 # name = "graphene-night"
-## Optional light theme name (built-in or custom file); set both `light` and `dark` to follow system appearance.
+## Optional light theme name (built-in or custom file); set both `light` and `dark` to follow system appearance (the high contrast themes are used when the system asks for more contrast).
 ## light = "graphene-day"
 ## Optional dark theme name (built-in or custom file).
 ## dark = "graphene-night"
+## Contrast a terminal text too faint to read is corrected to, on screen only: "off", "readable" (4.5:1) or "strong" (7:1).
+# minimum_contrast = "off"
 
 # [updates]
 ## Check GitHub for a newer release and show a banner (true or false); false makes no network call.

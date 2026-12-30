@@ -421,7 +421,7 @@ impl Session {
             // Wrapping only adds rows: more lines than rows of a picture never fit.
             let fits = document.line_count() as f32 * cell_height <= max_side as f32;
             let frame = fits.then(|| {
-                Frame::export(
+                let mut frame = Frame::export(
                     &mut *timeline,
                     &document,
                     &palette,
@@ -429,7 +429,9 @@ impl Session {
                     alacritty_terminal::grid::Dimensions::columns(&*term),
                     lang,
                     &graphics::lock(&pane.terminal.images),
-                )
+                );
+                frame.failure_marks = self.blocks.into();
+                frame
             });
             ExportWindow::new(document, palette, overrides, frame, font, max_side)
         };
@@ -462,7 +464,7 @@ impl Session {
             blocks: vec![block],
         };
         let frame = (document.line_count() as f32 * cell_height <= max_side as f32).then(|| {
-            Frame::export(
+            let mut frame = Frame::export(
                 &mut replay::screen(output, columns),
                 &document,
                 &palette,
@@ -471,7 +473,9 @@ impl Session {
                 self.lang,
                 // The history records no image.
                 &ImageStore::default(),
-            )
+            );
+            frame.failure_marks = self.blocks.into();
+            frame
         });
         let window = ExportWindow::new(document, palette, overrides, frame, font, max_side);
         self.show_export(window);

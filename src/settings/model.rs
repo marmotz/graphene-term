@@ -433,7 +433,23 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
         Section::Font => const { &[(None, section_fields(Section::Font))] },
         Section::Scrollback => const { &[(None, section_fields(Section::Scrollback))] },
         Section::Effects => const { &[(None, section_fields(Section::Effects))] },
-        Section::Blocks => const { &[(None, section_fields(Section::Blocks))] },
+        Section::Blocks => &[
+            (
+                None,
+                &[
+                    Field::BlocksShowDuration,
+                    Field::BlocksShowExitCode,
+                    Field::BlocksShowStartTime,
+                    Field::BlocksCopyCommandButton,
+                    Field::BlocksCopyOutputButton,
+                    Field::BlocksMenuButton,
+                ],
+            ),
+            (
+                Some(SettingsGroup::FailedBlocks),
+                &[Field::BlocksFailureDashes, Field::BlocksFailureSymbol],
+            ),
+        ],
         Section::History => &[
             (None, &[Field::HistoryEnabled]),
             (
@@ -519,6 +535,8 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::BlocksCopyCommandButton,
             Field::BlocksCopyOutputButton,
             Field::BlocksMenuButton,
+            Field::BlocksFailureDashes,
+            Field::BlocksFailureSymbol,
         ],
         Section::Cursor => &[
             Field::CursorShape,
@@ -546,6 +564,7 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::ThemeName,
             Field::ThemeLight,
             Field::ThemeDark,
+            Field::ThemeMinimumContrast,
         ],
         Section::Keyboard => &[
             Field::KeyboardIme,
@@ -1054,6 +1073,25 @@ impl SettingsModel {
             ThemeOp::Delete => self.theme_keys_naming_edited(theme::DEFAULT_THEME),
         };
         Ok((changes, op))
+    }
+
+    /// Whether these edits pick the theme of the current appearance while following the
+    /// system: a choice of its key, unlocking the hidden theme or duplicating a theme.
+    /// Renaming and deleting keep the choice made.
+    pub fn picks_theme(&self, changes: &[Change], theme_ops: &[(Vec<Change>, ThemeOp)]) -> bool {
+        let theme = &self.config.theme;
+        if !theme.follows_appearance() {
+            return false;
+        }
+        let key = owned(theme.active_key(self.appearance));
+        let copies = theme_ops
+            .iter()
+            .filter(|(_, op)| matches!(op, ThemeOp::Duplicate(_)))
+            .flat_map(|(changes, _)| changes);
+        changes
+            .iter()
+            .chain(copies)
+            .any(|change| matches!(change, Change::Set(path, _) if *path == key))
     }
 
     /// Sets to `name` each of `theme.name`, `theme.light` and `theme.dark` that names

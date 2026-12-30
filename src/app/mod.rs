@@ -302,6 +302,8 @@ struct Session {
     /// Theme settings and system appearance used by the menu.
     theme: ThemeConfig,
     appearance: Appearance,
+    /// A theme was written from the menu while following the system appearance.
+    theme_picked: bool,
     clipboard: Option<arboard::Clipboard>,
     focused: bool,
     /// When the window last lost the focus.

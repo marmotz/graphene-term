@@ -3,12 +3,13 @@ use egui::{Color32, Context, Rect, Shape, pos2, vec2};
 
 use super::*;
 use crate::renderer::chrome::pane_bar::height;
-use crate::renderer::chrome::scene::{blend, readable_on};
+use crate::renderer::chrome::scene::{BAR_TEXT_CONTRAST, blend};
 use crate::renderer::chrome::tab_bar::UiMetrics;
 use crate::renderer::egui_layer::fonts;
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect as LayoutRect;
 use crate::terminal::progress::{ProgressColors, ProgressState, ProgressView};
+use crate::theme::contrast::readable_on;
 use crate::theme::palette::Palette;
 
 /// Terminal background of the panes.
@@ -128,8 +129,14 @@ fn each_bar_has_its_background_its_title_and_its_close_button() {
     assert_eq!(texts[0].1.left(), bars[0].title_x);
     assert!((texts[1].1.center().x - egui_rect(bars[0].close).center().x).abs() < 1.0);
     // The title alone tells the active pane.
-    assert_eq!(texts[2].2, color(readable_on(ACTIVE_TEXT, neutral())));
-    assert_eq!(texts[0].2, color(readable_on(INACTIVE_TEXT, neutral())));
+    assert_eq!(
+        texts[2].2,
+        color(readable_on(ACTIVE_TEXT, neutral(), BAR_TEXT_CONTRAST))
+    );
+    assert_eq!(
+        texts[0].2,
+        color(readable_on(INACTIVE_TEXT, neutral(), BAR_TEXT_CONTRAST))
+    );
 }
 
 #[test]
@@ -179,7 +186,7 @@ fn a_hovered_close_button_gets_a_translucent_text_background() {
     bars[1].close_hovered = true;
     let fills = rects(&draw(&bars, 1.0));
     assert_eq!(fills.len(), plain + 1);
-    let text = readable_on(ACTIVE_TEXT, neutral());
+    let text = readable_on(ACTIVE_TEXT, neutral(), BAR_TEXT_CONTRAST);
     assert_eq!(
         fills[2],
         (egui_rect(bars[1].close), faded(text, BUTTON_HOVER))
@@ -225,6 +232,35 @@ fn a_progress_runs_along_the_bottom_of_its_bar() {
         .find(|(rect, fill)| *fill == color(ACCENT) && rect.top() == track.y)
         .expect("the filled part");
     assert!((filled.0.width() - 0.3 * track.width).abs() < 1.0);
+}
+
+#[test]
+fn a_failed_progress_is_dashed_on_its_bar() {
+    let metrics = UiMetrics {
+        line_height: LINE,
+        scale: 1.0,
+    };
+    let view = ProgressView {
+        state: ProgressState::Error,
+        value: 100,
+        offset: 0.0,
+    };
+    let progress = ProgressColors {
+        normal: ACCENT,
+        error: WARM,
+        paused: WARM,
+        track: INACTIVE_TEXT,
+    };
+    let bars = bars().map(|bar| bar.with_progress(Some(view), progress, metrics));
+    let track = bars[0].progress.unwrap().rect;
+    let dashes: Vec<_> = rects(&draw(&bars, 1.0))
+        .into_iter()
+        .filter(|(rect, fill)| {
+            *fill == color(WARM) && rect.top() == track.y && rect.left() < track.x + track.width
+        })
+        .collect();
+    assert!(dashes.len() > 1);
+    assert!(dashes[0].0.right() < dashes[1].0.left());
 }
 
 #[test]

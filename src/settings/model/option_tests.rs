@@ -45,6 +45,7 @@ const PREVIOUS: &[(&str, &str)] = &[
     ("theme.name", r#""gruvbox-dark""#),
     ("theme.light", r#""graphene-day""#),
     ("theme.dark", r#""dracula""#),
+    ("theme.minimum_contrast", r#""strong""#),
     ("updates.check", "false"),
     ("updates.interval", r#""2d""#),
     ("updates.whats_new", "false"),
@@ -73,6 +74,8 @@ const PREVIOUS: &[(&str, &str)] = &[
     ("blocks.copy_command_button", "false"),
     ("blocks.copy_output_button", "false"),
     ("blocks.menu_button", "false"),
+    ("blocks.failure_dashes", "false"),
+    ("blocks.failure_symbol", "false"),
     ("ssh.integration", r#""off""#),
     ("profiles.default", r#""work""#),
     ("ai.enabled", "true"),
@@ -505,6 +508,12 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
         "3",
         Previous,
         "invalid value for `theme.dark`: invalid type: integer `3`, expected a string",
+    ),
+    (
+        "theme.minimum_contrast",
+        r#""extreme""#,
+        Previous,
+        "invalid value for `theme.minimum_contrast`: unknown variant `extreme`, expected one of `off`, `readable`, `strong`",
     ),
     (
         "updates.interval",
@@ -991,6 +1000,18 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
         r#""off""#,
         Previous,
         "invalid value for `blocks.menu_button`: invalid type: string \"off\", expected a boolean",
+    ),
+    (
+        "blocks.failure_dashes",
+        r#""off""#,
+        Previous,
+        "invalid value for `blocks.failure_dashes`: invalid type: string \"off\", expected a boolean",
+    ),
+    (
+        "blocks.failure_symbol",
+        r#""off""#,
+        Previous,
+        "invalid value for `blocks.failure_symbol`: invalid type: string \"off\", expected a boolean",
     ),
     (
         "ai.enabled",

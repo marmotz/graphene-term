@@ -213,7 +213,9 @@ Built-in themes are TOML files in [themes/](../../themes/), embedded in the bina
 holds the palette type and the 256-color table). User themes are files in the `themes/`
 subfolder of the configuration directory. A missing or invalid color keeps the value of
 the base theme `graphene-night`, so a partial theme still works. `theme.light` and
-`theme.dark` follow the system appearance (`src/theme/appearance.rs`). To add a built-in
+`theme.dark` follow the system appearance (`src/theme/appearance.rs`), with the
+`theme::HIGH_CONTRAST_*` themes when it asks for more contrast. To try it, change the
+contrast setting of your desktop, which the portal reports as `contrast`. To add a built-in
 theme, add its file to `themes/` and an entry to `theme::BUILT_IN`.
 
 ### Startup and redraw timing

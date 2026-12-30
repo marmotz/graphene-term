@@ -273,6 +273,8 @@ settings-field = { $field ->
     [blocks-copy-command-button] Schaltfläche „Befehl kopieren“
     [blocks-copy-output-button] Schaltfläche „Ausgabe kopieren“
     [blocks-menu-button] Menü-Schaltfläche
+    [blocks-failure-dashes] Gestrichelter Balken
+    [blocks-failure-symbol] Kreuz im Rand
     [cursor-shape] Form
     [cursor-blinking] Blinken
     [effects-cursor] Cursor-Effekt
@@ -291,6 +293,7 @@ settings-field = { $field ->
     [theme-name] Design
     [theme-light] Helles Design
     [theme-dark] Dunkles Design
+    [theme-minimum-contrast] Mindestkontrast
     [updates-check] Nach Aktualisierungen suchen
     [updates-interval] Suchintervall
     [updates-whats-new] Neuerungen nach einem Update anzeigen
@@ -341,6 +344,7 @@ settings-group = { $group ->
     [hint-patterns] Eigene Muster
    *[behavior] Verhalten
     [providers] Anbieter
+    [failed-blocks] Fehlgeschlagene Blöcke
 }
 # Zeile unter jedem Feld des Einstellungs-Tabs: seine Wirkung und sein Standardwert.
 # $default: Standardwert eines Zahlenfelds, im Format der Sprache.
@@ -370,6 +374,8 @@ settings-field-hint = { $field ->
     [blocks-copy-command-button] Kopiert den Befehl des Blocks unter dem Zeiger. Standard: an.
     [blocks-copy-output-button] Kopiert die Ausgabe des Blocks unter dem Zeiger. Standard: an.
     [blocks-menu-button] Öffnet das Menü des Blocks unter dem Zeiger. Standard: an.
+    [blocks-failure-dashes] Strichelt den Statusbalken eines fehlgeschlagenen Befehls. Standard: an.
+    [blocks-failure-symbol] Markiert einen fehlgeschlagenen Befehl mit einem Kreuz. Standard: an.
     [cursor-shape] Form des Cursors; Programme können sie ändern. Standard: Block.
     [cursor-blinking] Lässt den Cursor blinken; Programme können das ändern. Standard: aus.
     [effects-cursor] Animiert den Textcursor. Standard: aus.
@@ -388,6 +394,7 @@ settings-field-hint = { $field ->
     [theme-name] Theme des Terminals und der Oberfläche. Standard: Graphene Night.
     [theme-light] Theme, wenn das System im hellen Modus ist.
     [theme-dark] Theme, wenn das System im dunklen Modus ist.
+    [theme-minimum-contrast] Korrigiert Terminaltext, der auf seinem Hintergrund kaum lesbar ist. Standard: aus.
     [updates-check] Sucht auf GitHub nach einer neuen Version; aus, kein Netzwerkzugriff. Standard: an.
     [updates-interval] Zeit zwischen zwei Prüfungen. Standard: automatisch, alle 24 Stunden.
     [updates-whats-new] Zeigt nach einem Update die Änderungen, offline. Standard: an.
@@ -1088,6 +1095,11 @@ choice-on-close = { $choice ->
    *[ask] Fragen
     [keep] Programme im Hintergrund behalten
     [stop] Programme beenden
+}
+choice-minimum-contrast = { $choice ->
+   *[off] Aus
+    [readable] Lesbar (4,5:1)
+    [strong] Stark (7:1)
 }
 choice-program-write = { $choice ->
    *[allow] Erlauben

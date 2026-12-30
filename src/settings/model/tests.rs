@@ -38,7 +38,7 @@ fn model(text: &str) -> SettingsModel {
             ..Default::default()
         },
         None,
-        Appearance::Dark,
+        Appearance::DARK,
     )
     .with_platform(Platform::Linux)
 }
@@ -263,7 +263,7 @@ fn window_section_has_the_remote_control_toggle_in_a_group_of_its_own() {
 }
 
 #[test]
-fn blocks_section_has_one_toggle_per_header_element() {
+fn blocks_section_has_one_toggle_per_header_element_and_failure_mark() {
     assert_eq!(
         section_fields(Section::Blocks),
         &[
@@ -273,6 +273,8 @@ fn blocks_section_has_one_toggle_per_header_element() {
             Field::BlocksCopyCommandButton,
             Field::BlocksCopyOutputButton,
             Field::BlocksMenuButton,
+            Field::BlocksFailureDashes,
+            Field::BlocksFailureSymbol,
         ]
     );
     for (field, key) in [
@@ -282,6 +284,8 @@ fn blocks_section_has_one_toggle_per_header_element() {
         (Field::BlocksCopyCommandButton, "copy_command_button"),
         (Field::BlocksCopyOutputButton, "copy_output_button"),
         (Field::BlocksMenuButton, "menu_button"),
+        (Field::BlocksFailureDashes, "failure_dashes"),
+        (Field::BlocksFailureSymbol, "failure_symbol"),
     ] {
         assert_eq!(widget(field), Widget::Toggle);
         assert_eq!(path(field), Some(&["blocks", key][..]));
@@ -973,7 +977,7 @@ fn unknown_keys_of_themes_and_profiles_are_listed_once_and_forgotten() {
             profiles: vec![profile.clone(), theme.clone()],
         },
         Some(PathBuf::from("/c")),
-        Appearance::Dark,
+        Appearance::DARK,
     );
     let names: Vec<_> = m
         .unknown_keys()
@@ -1020,7 +1024,7 @@ fn theme_errors_are_kept_apart() {
             ..Default::default()
         },
         None,
-        Appearance::Dark,
+        Appearance::DARK,
     );
     assert_eq!(
         m.theme_errors(),
@@ -1042,7 +1046,7 @@ fn a_syntax_error_locks_until_a_valid_reload() {
             theme: Vec::new(),
             ..Default::default()
         },
-        Appearance::Dark,
+        Appearance::DARK,
     );
     let locked = m.locked().expect("locked by the syntax error");
     assert_eq!(locked.kind, ConfigErrorKind::Syntax);
@@ -1058,7 +1062,7 @@ fn a_syntax_error_locks_until_a_valid_reload() {
             theme: Vec::new(),
             ..Default::default()
         },
-        Appearance::Dark,
+        Appearance::DARK,
     );
     assert!(m.locked().is_none());
     assert_eq!(m.text(Field::FontSize), "18");
@@ -1077,7 +1081,7 @@ fn a_read_error_locks() {
             ..Default::default()
         },
         None,
-        Appearance::Dark,
+        Appearance::DARK,
     );
     assert!(m.locked().is_some());
     assert!(m.shortcuts_locked().is_none());
@@ -1097,7 +1101,7 @@ fn each_file_locks_only_its_own_settings() {
             ..Default::default()
         },
         None,
-        Appearance::Dark,
+        Appearance::DARK,
     );
     assert!(m.shortcuts_locked().is_some());
     assert!(m.locked().is_none());
@@ -1113,7 +1117,7 @@ fn each_file_locks_only_its_own_settings() {
             ..Default::default()
         },
         None,
-        Appearance::Dark,
+        Appearance::DARK,
     );
     assert!(m.shortcuts_locked().is_none());
     assert!(m.locked().is_some());
@@ -1169,6 +1173,24 @@ fn half_set_appearance_themes_are_completed_or_removed() {
             Change::Remove(owned(&["theme", "light"])),
             Change::Remove(owned(&["theme", "dark"])),
         ])
+    );
+}
+
+#[test]
+fn minimum_contrast_offers_three_levels_under_the_theme() {
+    let m = model("");
+    assert!(m.visible(Field::ThemeMinimumContrast));
+    assert_eq!(widget(Field::ThemeMinimumContrast), Widget::Choice);
+    assert_eq!(m.text(Field::ThemeMinimumContrast), "off");
+    let values: Vec<String> = m
+        .choices(Field::ThemeMinimumContrast)
+        .into_iter()
+        .map(|choice| choice.value)
+        .collect();
+    assert_eq!(values, ["off", "readable", "strong"]);
+    assert_eq!(
+        m.edit(Field::ThemeMinimumContrast, Input::Choice("strong".into())),
+        Ok(set(&["theme", "minimum_contrast"], text("strong")))
     );
 }
 
@@ -1661,7 +1683,7 @@ fn shortcuts_follow_a_written_configuration() {
     );
     m.written(config, errors);
     assert_eq!(labels(&m, Action::DetachPane), ["F7"]);
-    m.refresh(&Config::default(), &LoadErrors::default(), Appearance::Dark);
+    m.refresh(&Config::default(), &LoadErrors::default(), Appearance::DARK);
     assert!(labels(&m, Action::DetachPane).is_empty());
 }
 
@@ -1704,7 +1726,7 @@ const FOLLOWING: &str = "[theme]\nname = \"mine\"\nlight = \"mine\"\ndark = \"ot
 #[test]
 fn the_editor_shows_the_active_theme() {
     let dir = theme_dir("active", &["mine", "other"]);
-    let m = theme_model(FOLLOWING, &dir, Appearance::Dark);
+    let m = theme_model(FOLLOWING, &dir, Appearance::DARK);
     assert_eq!(m.active_theme(), "other");
     assert_eq!(m.edited_theme(), "other");
     assert!(!m.edited_is_built_in());
@@ -1717,7 +1739,7 @@ fn the_editor_shows_the_active_theme() {
         }
     );
 
-    let m = theme_model("", &dir, Appearance::Light);
+    let m = theme_model("", &dir, Appearance::LIGHT);
     assert_eq!(m.edited_theme(), theme::DEFAULT_THEME);
     assert!(m.edited_is_built_in());
     assert_eq!(m.edited_palette(), theme::default_palette());
@@ -1727,7 +1749,7 @@ fn the_editor_shows_the_active_theme() {
 #[test]
 fn the_edited_theme_is_independent_of_the_active_theme() {
     let dir = theme_dir("independent", &["mine"]);
-    let mut m = theme_model("", &dir, Appearance::Dark);
+    let mut m = theme_model("", &dir, Appearance::DARK);
     m.edit_theme("mine");
     assert_eq!(m.edited_theme(), "mine");
     assert_eq!(m.active_theme(), theme::DEFAULT_THEME);
@@ -1739,7 +1761,7 @@ fn the_edited_theme_is_independent_of_the_active_theme() {
         "[colors]\nbackground = \"#654321\"\n",
     )
     .unwrap();
-    m.refresh(&Config::default(), &LoadErrors::default(), Appearance::Dark);
+    m.refresh(&Config::default(), &LoadErrors::default(), Appearance::DARK);
     assert_eq!(m.edited_theme(), "mine");
     assert_eq!(
         m.edited_palette().background,
@@ -1758,7 +1780,7 @@ fn the_edited_theme_is_independent_of_the_active_theme() {
 #[test]
 fn a_removed_edited_theme_falls_back_to_the_active_theme() {
     let dir = theme_dir("fallback", &["mine", "other"]);
-    let mut m = theme_model("[theme]\nname = \"other\"\n", &dir, Appearance::Dark);
+    let mut m = theme_model("[theme]\nname = \"other\"\n", &dir, Appearance::DARK);
     m.edit_theme("mine");
     std::fs::remove_file(theme::user_file(&dir, "mine").unwrap()).unwrap();
     let config = m.config().clone();
@@ -1771,7 +1793,7 @@ fn a_removed_edited_theme_falls_back_to_the_active_theme() {
 #[test]
 fn set_color_changes_no_configuration() {
     let dir = theme_dir("set-color", &["mine"]);
-    let m = theme_model("", &dir, Appearance::Dark);
+    let m = theme_model("", &dir, Appearance::DARK);
     let op = ThemeOp::SetColor(ColorKey::SelectionForeground, None);
     assert_eq!(m.theme_op(op.clone()), Ok((Vec::new(), op)));
     std::fs::remove_dir_all(dir).unwrap();
@@ -1782,12 +1804,12 @@ fn duplicating_points_the_active_key_to_the_copy() {
     let dir = theme_dir("duplicate", &["mine", "other"]);
     let copy = ThemeOp::Duplicate("copy".to_owned());
 
-    let m = theme_model("", &dir, Appearance::Dark);
+    let m = theme_model("", &dir, Appearance::DARK);
     assert_eq!(
         m.theme_op(copy.clone()),
         Ok((set(&["theme", "name"], text("copy")), copy.clone()))
     );
-    for (appearance, key) in [(Appearance::Light, "light"), (Appearance::Dark, "dark")] {
+    for (appearance, key) in [(Appearance::LIGHT, "light"), (Appearance::DARK, "dark")] {
         let m = theme_model(FOLLOWING, &dir, appearance);
         assert_eq!(
             m.theme_op(copy.clone()),
@@ -1800,7 +1822,7 @@ fn duplicating_points_the_active_key_to_the_copy() {
 #[test]
 fn renaming_moves_every_key_naming_the_edited_theme() {
     let dir = theme_dir("rename", &["mine", "other"]);
-    let mut m = theme_model(FOLLOWING, &dir, Appearance::Dark);
+    let mut m = theme_model(FOLLOWING, &dir, Appearance::DARK);
     m.edit_theme("mine");
     let op = ThemeOp::Rename("renamed".to_owned());
     let (changes, returned) = m.theme_op(op.clone()).unwrap();
@@ -1814,7 +1836,7 @@ fn renaming_moves_every_key_naming_the_edited_theme() {
     );
 
     // A theme no key names changes no configuration.
-    let mut m = theme_model("", &dir, Appearance::Dark);
+    let mut m = theme_model("", &dir, Appearance::DARK);
     m.edit_theme("other");
     assert_eq!(m.theme_op(op.clone()), Ok((Vec::new(), op)));
     std::fs::remove_dir_all(dir).unwrap();
@@ -1823,7 +1845,7 @@ fn renaming_moves_every_key_naming_the_edited_theme() {
 #[test]
 fn deleting_sets_the_keys_naming_the_edited_theme_back_to_the_default() {
     let dir = theme_dir("delete", &["mine", "other"]);
-    let m = theme_model(FOLLOWING, &dir, Appearance::Dark);
+    let m = theme_model(FOLLOWING, &dir, Appearance::DARK);
     assert_eq!(m.edited_theme(), "other");
     assert_eq!(
         m.theme_op(ThemeOp::Delete),
@@ -1836,9 +1858,33 @@ fn deleting_sets_the_keys_naming_the_edited_theme_back_to_the_default() {
 }
 
 #[test]
+fn only_a_choice_for_the_current_appearance_picks_the_theme() {
+    let dir = theme_dir("picks", &["mine", "other"]);
+    let m = theme_model(FOLLOWING, &dir, Appearance::DARK);
+    let dark = set(&["theme", "dark"], text("mine"));
+    assert!(m.picks_theme(&dark, &[]));
+    assert!(m.picks_theme(&m.unlock_hidden_theme(), &[]));
+    assert!(!m.picks_theme(&set(&["theme", "light"], text("other")), &[]));
+    assert!(!m.picks_theme(&set(&["theme", "minimum_contrast"], text("strong")), &[]));
+    let copy = m.theme_op(ThemeOp::Duplicate("copy".to_owned())).unwrap();
+    assert!(m.picks_theme(&[], &[copy]));
+    // Renaming and deleting keep the choice made.
+    let rename = m.theme_op(ThemeOp::Rename("new".to_owned())).unwrap();
+    let delete = m.theme_op(ThemeOp::Delete).unwrap();
+    assert!(!m.picks_theme(&[], &[rename, delete]));
+
+    // Not following the system, or turning it on, picks nothing.
+    let m = theme_model("", &dir, Appearance::DARK);
+    assert!(!m.picks_theme(&set(&["theme", "name"], text("mine")), &[]));
+    let follow = m.edit(Field::ThemeFollow, Input::Toggle(true)).unwrap();
+    assert!(!m.picks_theme(&follow, &[]));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn new_names_must_be_valid_and_free() {
     let dir = theme_dir("names", &["mine"]);
-    let mut m = theme_model("", &dir, Appearance::Dark);
+    let mut m = theme_model("", &dir, Appearance::DARK);
     m.edit_theme("mine");
     for op in [ThemeOp::Duplicate, ThemeOp::Rename] {
         for (name, error) in [
@@ -1863,7 +1909,7 @@ const GREEN: Rgb = Rgb {
 #[test]
 fn the_picked_color_of_the_active_theme_is_previewed() {
     let dir = theme_dir("preview", &["mine"]);
-    let m = theme_model("[theme]\nname = \"mine\"\n", &dir, Appearance::Dark);
+    let m = theme_model("[theme]\nname = \"mine\"\n", &dir, Appearance::DARK);
     assert_eq!(m.live_preview(None), None);
     let preview = m
         .live_preview(Some((ColorKey::Cursor, GREEN)))
@@ -1881,7 +1927,7 @@ fn the_picked_color_of_the_active_theme_is_previewed() {
 #[test]
 fn a_theme_that_is_not_active_is_not_previewed() {
     let dir = theme_dir("no-preview", &["mine", "other"]);
-    let mut m = theme_model("[theme]\nname = \"other\"\n", &dir, Appearance::Dark);
+    let mut m = theme_model("[theme]\nname = \"other\"\n", &dir, Appearance::DARK);
     m.edit_theme("mine");
     assert_eq!(m.live_preview(Some((ColorKey::Cursor, GREEN))), None);
     assert_eq!(m.active_palette(), theme::load("other", Some(&dir)).0);
@@ -2083,7 +2129,7 @@ fn a_key_event_gives_the_action_of_the_configured_shortcuts() {
         model.action(&Key::Character(key.into()), PhysicalKey::Code(code), mods)
     };
     let config = Config::default();
-    let model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark)
+    let model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::DARK)
         .with_platform(Platform::Linux);
     let search = Some(Action::OpenSearch);
     assert_eq!(action(&model, "F", KeyCode::KeyF, ctrl_shift), search);
@@ -2091,7 +2137,7 @@ fn a_key_event_gives_the_action_of_the_configured_shortcuts() {
         keybindings: BTreeMap::from([("Ctrl+Alt+Y".to_owned(), "open_search".to_owned())]),
         ..Config::default()
     };
-    let model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark)
+    let model = SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::DARK)
         .with_platform(Platform::Linux);
     let ctrl_alt = ModifiersState::CONTROL | ModifiersState::ALT;
     assert_eq!(action(&model, "y", KeyCode::KeyY, ctrl_alt), search);

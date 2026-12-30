@@ -210,6 +210,10 @@ verschwindet, wenn das Programm ihn löscht, wenn der Befehl endet oder nach 15 
 ohne Neuigkeiten. `[window] progress = false` (siehe [Konfiguration](configuration.md))
 blendet jeden Fortschrittsbalken aus.
 
+Fehler und Pause lassen sich auch ohne Farben unterscheiden: Nach einem Fehler ist der
+gefüllte Teil gestrichelt, bei einer Pause unterbrechen ihn zwei Kerben kurz vor seinem
+Ende (ein sehr kurzer bleibt durchgehend).
+
 Unter Linux erscheint der Fortschritt des aktiven Tabs auch auf dem Graphene-Symbol der
 Taskleiste oder des Docks, wo der Desktop es unterstützt (KDE Plasma, Ubuntu Dock, Dash
 to Dock, Plank und Cinnamon unter X11). Ein Fehler oder eine Pause zeigt dort seinen

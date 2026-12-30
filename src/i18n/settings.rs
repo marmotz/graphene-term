@@ -8,9 +8,9 @@ use fluent_bundle::FluentArgs;
 use super::{action_group_key, language_id, name_error_key};
 use crate::config::options::{self, Control, Scalar};
 use crate::config::{
-    AiAuth, AiPreview, AiProviderType, BuiltinEffect, Config, CursorShape, Language, OnClose,
-    OpenMode, ProgramWrite, QuickTerminalEdge, SshMode, StartupMode, TabPosition, UpdateInterval,
-    WindowScope, WindowStartup,
+    AiAuth, AiPreview, AiProviderType, BuiltinEffect, Config, CursorShape, Language,
+    MinimumContrast, OnClose, OpenMode, ProgramWrite, QuickTerminalEdge, SshMode, StartupMode,
+    TabPosition, UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::input::ActionGroup;
 use crate::theme::{ColorGroup, ColorKey, NameError};
@@ -580,11 +580,12 @@ pub enum SettingsGroup {
     BuiltInTriggers,
     OwnTriggers,
     Providers,
+    FailedBlocks,
 }
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 23] = [
+    pub const ALL: [SettingsGroup; 24] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
         SettingsGroup::Effects,
@@ -608,6 +609,7 @@ impl SettingsGroup {
         SettingsGroup::BuiltInTriggers,
         SettingsGroup::OwnTriggers,
         SettingsGroup::Providers,
+        SettingsGroup::FailedBlocks,
     ];
 }
 
@@ -637,6 +639,8 @@ pub enum SettingsField {
     BlocksCopyCommandButton,
     BlocksCopyOutputButton,
     BlocksMenuButton,
+    BlocksFailureDashes,
+    BlocksFailureSymbol,
     CursorShape,
     CursorBlinking,
     EffectsCursor,
@@ -658,6 +662,7 @@ pub enum SettingsField {
     ThemeName,
     ThemeLight,
     ThemeDark,
+    ThemeMinimumContrast,
     UpdatesCheck,
     UpdatesInterval,
     UpdatesWhatsNew,
@@ -688,7 +693,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 67] = [
+    pub const ALL: [SettingsField; 70] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -711,6 +716,8 @@ impl SettingsField {
         SettingsField::BlocksCopyCommandButton,
         SettingsField::BlocksCopyOutputButton,
         SettingsField::BlocksMenuButton,
+        SettingsField::BlocksFailureDashes,
+        SettingsField::BlocksFailureSymbol,
         SettingsField::CursorShape,
         SettingsField::CursorBlinking,
         SettingsField::EffectsCursor,
@@ -730,6 +737,7 @@ impl SettingsField {
         SettingsField::ThemeName,
         SettingsField::ThemeLight,
         SettingsField::ThemeDark,
+        SettingsField::ThemeMinimumContrast,
         SettingsField::UpdatesCheck,
         SettingsField::UpdatesInterval,
         SettingsField::UpdatesWhatsNew,
@@ -1048,6 +1056,7 @@ pub enum ChoiceMsg {
     UpdateInterval(UpdateInterval),
     QuickTerminalEdge(QuickTerminalEdge),
     OnClose(OnClose),
+    MinimumContrast(MinimumContrast),
     ProgramWrite(ProgramWrite),
     SshMode(SshMode),
     OpenMode(OpenMode),
@@ -1077,6 +1086,7 @@ choice_from!(
     UpdateInterval,
     QuickTerminalEdge,
     OnClose,
+    MinimumContrast,
     ProgramWrite,
     SshMode,
     OpenMode,
@@ -1318,6 +1328,17 @@ fn choice_fluent(choice: ChoiceMsg, args: &mut FluentArgs) -> &'static str {
             );
             "choice-on-close"
         }
+        ChoiceMsg::MinimumContrast(choice) => {
+            args.set(
+                "choice",
+                match choice {
+                    MinimumContrast::Off => "off",
+                    MinimumContrast::Readable => "readable",
+                    MinimumContrast::Strong => "strong",
+                },
+            );
+            "choice-minimum-contrast"
+        }
         ChoiceMsg::ProgramWrite(choice) => {
             args.set(
                 "choice",
@@ -1397,6 +1418,7 @@ fn group_key(group: SettingsGroup) -> &'static str {
         SettingsGroup::BuiltInTriggers => "built-in-triggers",
         SettingsGroup::OwnTriggers => "own-triggers",
         SettingsGroup::Providers => "providers",
+        SettingsGroup::FailedBlocks => "failed-blocks",
     }
 }
 
@@ -1480,6 +1502,8 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::BlocksCopyCommandButton => "blocks-copy-command-button",
         SettingsField::BlocksCopyOutputButton => "blocks-copy-output-button",
         SettingsField::BlocksMenuButton => "blocks-menu-button",
+        SettingsField::BlocksFailureDashes => "blocks-failure-dashes",
+        SettingsField::BlocksFailureSymbol => "blocks-failure-symbol",
         SettingsField::CursorShape => "cursor-shape",
         SettingsField::CursorBlinking => "cursor-blinking",
         SettingsField::EffectsCursor => "effects-cursor",
@@ -1499,6 +1523,7 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::ThemeName => "theme-name",
         SettingsField::ThemeLight => "theme-light",
         SettingsField::ThemeDark => "theme-dark",
+        SettingsField::ThemeMinimumContrast => "theme-minimum-contrast",
         SettingsField::UpdatesCheck => "updates-check",
         SettingsField::UpdatesInterval => "updates-interval",
         SettingsField::UpdatesWhatsNew => "updates-whats-new",

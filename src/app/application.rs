@@ -59,7 +59,7 @@ use crate::terminal::pane::{Hold, Pane};
 use crate::terminal::path_lookup::PathLookup;
 use crate::terminal::{EventProxy, Host, Terminal, UserEvent};
 use crate::theme;
-use crate::theme::appearance::{self, Appearance};
+use crate::theme::appearance::{self, Appearance, AppearanceState};
 use crate::theme::palette::Palette;
 use crate::timeline::structured::worker::StructuredWorker;
 use crate::timeline::triggers::Triggers;
@@ -228,8 +228,8 @@ pub struct App {
     /// Errors of the last load of the configuration and theme files, shown by the
     /// settings tab.
     pub(super) load_errors: LoadErrors,
-    /// System appearance, which picks the `light` or `dark` theme.
-    pub(super) appearance: Appearance,
+    /// System appearance, which picks the theme when following it.
+    pub(super) appearance: AppearanceState,
     /// Whether the appearance thread runs: started once a configuration needs it.
     pub(super) appearance_watched: bool,
     /// Program given by `-e` or `-E`, run by the first pane instead of the shell; taken
@@ -549,7 +549,7 @@ impl App {
     /// join the configuration banner.
     fn load_effects(&mut self, renderer: &mut Renderer) -> super::effects::Effects {
         renderer.set_theme_effect(easter_eggs::window_effect(
-            self.config.theme.active(self.appearance),
+            self.config.theme.active(self.appearance.effective()),
         ));
 
         let now = Instant::now();
@@ -640,7 +640,8 @@ impl App {
             ),
             menu_theme: None,
             theme: self.config.theme.clone(),
-            appearance: self.appearance,
+            appearance: self.appearance.effective(),
+            theme_picked: false,
             clipboard,
             focused: true,
             focus_lost_at: None,
@@ -947,7 +948,8 @@ impl App {
     /// them to the open window.
     pub(super) fn reload_config(&mut self) {
         let (config, errors) = config::reload(&self.config);
-        let (config, palette, _, load_errors) = with_theme(config, errors, self.appearance);
+        let (config, palette, _, load_errors) =
+            with_theme(config, errors, self.appearance.effective());
         let old = std::mem::replace(&mut self.config, config);
         self.watch_appearance();
         self.history.configure(&self.config.history);
@@ -978,23 +980,25 @@ impl App {
             self.config.language.resolve(Lang::detect),
         );
         self.config_banner = banner.clone();
+        let appearance = self.appearance.effective();
         if let Some(session) = self.session.as_mut() {
             for settings in session.settings_tabs_mut() {
                 settings.apply(
                     self.config.language.resolve(Lang::detect),
                     &self.config,
                     &self.load_errors,
-                    self.appearance,
+                    appearance,
                 );
             }
         }
         if let Some(session) = self.session.as_mut() {
+            session.appearance = appearance;
             session.apply_config(&old, &self.config, &self.palette, banner);
             session.window.request_redraw();
             session
                 .renderer
                 .set_theme_effect(easter_eggs::window_effect(
-                    self.config.theme.active(self.appearance),
+                    self.config.theme.active(appearance),
                 ));
             if old.updates != self.config.updates {
                 self.update_checker.apply(&self.config.updates);
@@ -1041,11 +1045,22 @@ impl App {
 
     /// A new system appearance: the theme is loaded again when it depends on it.
     pub(super) fn set_appearance(&mut self, appearance: Appearance) {
-        if appearance == self.appearance {
-            return;
+        if self.appearance.change(appearance) && self.config.theme.follows_appearance() {
+            self.reload_config();
         }
-        self.appearance = appearance;
-        if self.config.theme.follows_appearance() {
+    }
+
+    /// Takes the theme picked in the menu or the settings since the last call: it
+    /// replaces the high contrast theme, when one is shown.
+    pub(super) fn take_theme_pick(&mut self) {
+        let Some(session) = self.session.as_mut() else {
+            return;
+        };
+        let mut picked = std::mem::take(&mut session.theme_picked);
+        for settings in session.settings_tabs_mut() {
+            picked |= settings.take_theme_picked();
+        }
+        if picked && self.appearance.pick_theme() {
             self.reload_config();
         }
     }
@@ -1143,7 +1158,7 @@ impl App {
             self.config.language.resolve(Lang::detect),
             &self.config,
             &self.load_errors,
-            self.appearance,
+            self.appearance.effective(),
             dir,
             memory,
             preview,
@@ -1346,6 +1361,7 @@ impl ApplicationHandler<UserEvent> for App {
                 }),
         );
         self.equip_onboarding(event_loop);
+        self.take_theme_pick();
         event_loop.set_control_flow(deadline.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
     }
 
@@ -2080,7 +2096,7 @@ fn build_app(
         error: None,
         config_banner,
         load_errors,
-        appearance: Appearance::default(),
+        appearance: AppearanceState::default(),
         appearance_watched: false,
         first_program,
         control,

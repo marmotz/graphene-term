@@ -241,7 +241,11 @@ Part of the [architecture](../architecture.md).
   background blended 6 % toward the foreground, 14 % when selected) behind the grid and
   its card padding, a status stripe in the margin (green, red, yellow, or
   `DimForeground` for `Success`, `Failure`, `Running`, `Unknown`; none for the neutral
-  card of the current block at its prompt), and, on a finished block with output whose
+  card of the current block at its prompt), marks of a failure that do not rely on the
+  color (`Frame::failure_marks`, from `[blocks]`: the stripe drawn as dashes, and a
+  `Shape::Cross` one cell wide over the margin and the card padding of the first row,
+  the stripe starting below it; no cross when that row is above the view, nor without a
+  margin), and, on a finished block with output whose
   first row is shown, a fold chevron centered in the right card padding of its first
   row: a stroke in the status color bent into a slight V, pointing down unfolded and up
   folded. When the fold of a shown block changes, its chevron straightens into a line

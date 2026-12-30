@@ -29,7 +29,7 @@ features:
     page: tabs-and-panes.md#palette-de-commandes
   - id: themes
     title: À votre goût, sans éditer de fichier
-    text: Une fenêtre de réglages avec recherche, huit thèmes intégrés, un éditeur de thèmes et des thèmes qui suivent le mode clair ou sombre du système.
+    text: Une fenêtre de réglages avec recherche, dix thèmes intégrés, un éditeur de thèmes et des thèmes qui suivent le mode clair ou sombre du système, et sa demande de contraste plus élevé.
     screenshot:
       scene: settings
       alt: La fenêtre de réglages sur la section des thèmes, avec l'éditeur de thèmes.

@@ -288,6 +288,8 @@ Voici la liste complète. Les valeurs indiquées sont les valeurs par défaut.
 | `copy_command_button` | `true` | `true` ou `false`. Affiche un bouton qui copie la commande dans la ligne d'en-tête du bloc survolé. |
 | `copy_output_button` | `true` | `true` ou `false`. Y affiche un bouton qui copie la sortie ; absent pendant l'exécution. |
 | `menu_button` | `true` | `true` ou `false`. Y affiche un bouton qui ouvre le menu du bloc. Les six désactivés, les blocs n'ont pas de ligne d'en-tête. |
+| `failure_dashes` | `true` | `true` ou `false`. Met en tirets la barre d'état d'une [commande en échec](command-blocks.md#blocs). |
+| `failure_symbol` | `true` | `true` ou `false`. Affiche une croix dans la marge d'une commande en échec. |
 
 ### `[history]`
 
@@ -371,9 +373,12 @@ par un double clic.
 | `name`    | `"graphene-night"` | Nom du thème : un thème intégré ou l'un de vos fichiers de thème.             |
 | `light`   | non défini         | Thème utilisé quand le système est en mode clair. Nécessite aussi `dark`.     |
 | `dark`    | non défini         | Thème utilisé quand le système est en mode sombre. Nécessite aussi `light`.   |
+| `minimum_contrast` | `"off"` | Contraste auquel un texte trop peu lisible est corrigé à l'affichage : `"off"`, `"readable"` (4,5:1) ou `"strong"` (7:1). Voir [Thèmes](themes.md#contraste-minimal). |
 
 Si `light` et `dark` sont tous deux définis, Graphene suit l'apparence du système et
-`name` n'est pas utilisé. Voir [Thèmes](themes.md).
+`name` n'est pas utilisé. Quand le système demande plus de contraste, les thèmes à fort
+contraste intégrés les remplacent. Voir
+[Thèmes](themes.md#suivre-le-mode-clairsombre-du-système).
 
 ### `[layouts]`
 

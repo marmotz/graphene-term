@@ -8,6 +8,7 @@ use crate::renderer::{RectInstance, UiLayer};
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
 use crate::terminal::progress::ProgressColors;
+use crate::theme::contrast::{self, readable_on};
 use crate::theme::palette::UiColors;
 use crate::workspace::tree::Layout;
 use alacritty_terminal::vte::ansi::Rgb;
@@ -53,8 +54,14 @@ pub fn pane_bar_colors(
 ) -> (Rgb, Rgb) {
     let neutral = blend(terminal, colors.tab_active_text, PANE_BAR_TINT);
     match (broadcast, active) {
-        (false, true) => (neutral, readable_on(colors.tab_active_text, neutral)),
-        (false, false) => (neutral, readable_on(colors.tab_inactive_text, neutral)),
+        (false, true) => (
+            neutral,
+            readable_on(colors.tab_active_text, neutral, BAR_TEXT_CONTRAST),
+        ),
+        (false, false) => (
+            neutral,
+            readable_on(colors.tab_inactive_text, neutral, BAR_TEXT_CONTRAST),
+        ),
         (true, true) => (colors.pane_broadcast, colors.palette_background),
         (true, false) => {
             let background = blend(
@@ -62,46 +69,16 @@ pub fn pane_bar_colors(
                 colors.pane_broadcast,
                 INACTIVE_BROADCAST_BAR,
             );
-            (background, readable_on(colors.tab_active_text, background))
+            (
+                background,
+                readable_on(colors.tab_active_text, background, BAR_TEXT_CONTRAST),
+            )
         }
     }
 }
 
 /// Minimum WCAG contrast ratio for the text of a pane bar.
-const BAR_TEXT_CONTRAST: f64 = 4.5;
-
-/// `text`, pushed toward white on a dark `background` or toward black on a light one
-/// until it reaches [`BAR_TEXT_CONTRAST`] (or the extreme): a pane bar must stay
-/// readable whatever the theme's own text color is.
-pub fn readable_on(text: Rgb, background: Rgb) -> Rgb {
-    let target = if luminance(background) < 0.18 { 255 } else { 0 };
-    let target = Rgb {
-        r: target,
-        g: target,
-        b: target,
-    };
-    (0..=10)
-        .map(|step| blend(text, target, step as f32 / 10.0))
-        .find(|candidate| contrast_ratio(*candidate, background) >= BAR_TEXT_CONTRAST)
-        .unwrap_or(target)
-}
-
-pub(crate) fn luminance(color: Rgb) -> f64 {
-    let channel = |value: u8| {
-        let c = f64::from(value) / 255.0;
-        if c <= 0.039_28 {
-            c / 12.92
-        } else {
-            ((c + 0.055) / 1.055).powf(2.4)
-        }
-    };
-    0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b)
-}
-
-fn contrast_ratio(a: Rgb, b: Rgb) -> f64 {
-    let (a, b) = (luminance(a), luminance(b));
-    (a.max(b) + 0.05) / (a.min(b) + 0.05)
-}
+pub const BAR_TEXT_CONTRAST: f64 = contrast::READABLE;
 
 /// Glyph announcing the broadcast set, followed by its size, before the title.
 const BROADCAST_GLYPH: &str = "»";
@@ -189,7 +166,10 @@ pub fn pane_badge_fill(colors: &UiColors, background: Rgb, text: Rgb) -> Rgb {
 /// Fill and label colors of a badge filled with `fill`: the label is the palette
 /// background, made readable on the fill.
 pub fn badge_colors(colors: &UiColors, fill: Rgb) -> (Rgb, Rgb) {
-    (fill, readable_on(colors.palette_background, fill))
+    (
+        fill,
+        readable_on(colors.palette_background, fill, BAR_TEXT_CONTRAST),
+    )
 }
 
 fn rect(r: Rect, color: [f32; 4]) -> RectInstance {

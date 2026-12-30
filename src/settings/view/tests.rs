@@ -1,5 +1,5 @@
 use super::*;
-use crate::config::OpenMode;
+use crate::config::{MinimumContrast, OpenMode};
 use crate::i18n::ActionMsg;
 use crate::i18n::AiText;
 use crate::input::platform::Platform;
@@ -30,7 +30,7 @@ fn model(text: &str) -> SettingsModel {
             ..Default::default()
         },
         None,
-        Appearance::Dark,
+        Appearance::DARK,
     )
     .with_platform(Platform::Linux)
 }
@@ -49,7 +49,7 @@ fn model_with_keys(entries: &str) -> SettingsModel {
         keybindings: tables.keybindings,
         ..Config::default()
     };
-    SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::Dark)
+    SettingsModel::new(&config, &LoadErrors::default(), None, Appearance::DARK)
         .with_platform(Platform::Linux)
 }
 
@@ -1096,7 +1096,7 @@ fn model_with_keybindings(keybindings: &str) -> SettingsModel {
             ..Default::default()
         },
         None,
-        Appearance::Dark,
+        Appearance::DARK,
     )
     .with_platform(Platform::Linux)
 }
@@ -1271,7 +1271,7 @@ fn a_locked_shortcuts_file_cancels_the_capture() {
             ..Default::default()
         },
         None,
-        Appearance::Dark,
+        Appearance::DARK,
     );
     assert!(model.shortcuts_locked().is_some());
     let mut view = View {
@@ -1391,6 +1391,24 @@ fn the_open_rules_fit_the_default_window_in_every_language() {
         let remove = rect_of(&drawn_texts(&output), "\u{d7}");
         assert!(remove.right() < screen.right(), "{lang:?}: {remove:?}");
     }
+}
+
+#[test]
+fn the_minimum_contrast_list_follows_the_themes() {
+    let french = |msg| i18n::text(Lang::Fr, &msg).into_string();
+    let toml = "[theme]\nminimum_contrast = \"strong\"\n";
+    let (texts, _) = section_texts(View::default(), SettingsSection::Theme, toml);
+    let label = |field| rect_of(&texts, &french(Msg::Settings(SettingsMsg::Field(field))));
+    let theme = label(Field::ThemeName);
+    let contrast = label(Field::ThemeMinimumContrast);
+    assert!(theme.bottom() < contrast.top());
+    let value = rect_of(
+        &texts,
+        &french(Msg::Settings(SettingsMsg::Choice(
+            MinimumContrast::Strong.into(),
+        ))),
+    );
+    assert!(contrast.right() < value.left());
 }
 
 #[test]
@@ -2223,7 +2241,7 @@ fn model_in(dir: &std::path::Path, text: &str) -> SettingsModel {
             ..Default::default()
         },
         Some(dir.to_owned()),
-        Appearance::Dark,
+        Appearance::DARK,
     )
 }
 
@@ -2778,7 +2796,7 @@ fn a_broken_file_is_named_at_the_top_of_the_keyboard_section() {
             ..Default::default()
         },
         None,
-        Appearance::Dark,
+        Appearance::DARK,
     );
     let ctx = context();
     let mut view = View::default();
@@ -5084,7 +5102,7 @@ fn triggers_model(text: &str) -> SettingsModel {
             ..Default::default()
         },
         None,
-        Appearance::Dark,
+        Appearance::DARK,
     )
 }
 

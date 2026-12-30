@@ -19,6 +19,7 @@ use alacritty_terminal::vte::ansi::{Color, CursorShape, NamedColor, Rgb};
 
 use unicode_width::UnicodeWidthChar;
 
+use crate::config::BlocksConfig;
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::input::ime::Preedit;
 use crate::platform::clock::{self, LocalDate, LocalDateTime};
@@ -27,6 +28,7 @@ use crate::renderer::graphics::{ImageCell, ImageStore, Pixels, SourceRect};
 use crate::terminal::hints::{HintLabel, HintView};
 use crate::terminal::layout::{BUTTON_COLUMNS, BarButton, BarButtons};
 use crate::terminal::progress::{ProgressColors, ProgressView};
+use crate::theme::contrast::readable_on;
 use crate::theme::palette::{Palette, UiColors};
 use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::explanation::{ButtonKind, CommandRow};
@@ -438,6 +440,24 @@ pub struct CardButtons {
     pub hovered: Option<BarButton>,
 }
 
+/// What marks a failed card besides its color.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct FailureMarks {
+    /// The status stripe is dashed.
+    pub dashes: bool,
+    /// A cross stands in the margin, on the card's first row.
+    pub symbol: bool,
+}
+
+impl From<BlocksConfig> for FailureMarks {
+    fn from(config: BlocksConfig) -> Self {
+        Self {
+            dashes: config.failure_dashes,
+            symbol: config.failure_symbol,
+        }
+    }
+}
+
 /// Card drawn behind the consecutive view rows of one block.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Card {
@@ -628,6 +648,8 @@ pub struct Frame {
     pub progress_colors: ProgressColors,
     /// Thickness of the progress bar of a card, in physical pixels.
     pub progress_thickness: f32,
+    /// How the cards of failed blocks are marked.
+    pub failure_marks: FailureMarks,
 }
 
 impl Frame {
@@ -755,6 +777,7 @@ impl Frame {
             images: Vec::new(),
             progress_colors: ProgressColors::resolve(palette, overrides),
             progress_thickness: 0.0,
+            failure_marks: timeline.bar().into(),
         }
     }
 
@@ -831,6 +854,7 @@ impl Frame {
             images: Vec::new(),
             progress_colors: ProgressColors::resolve(palette, overrides),
             progress_thickness: 0.0,
+            failure_marks: FailureMarks::default(),
         };
         frame.attach_images(images);
         frame
@@ -1069,6 +1093,12 @@ impl FrameCell {
             image: None,
         }
     }
+}
+
+/// Whether the color of `c` draws a shape rather than a text: box drawing, block
+/// elements and Powerline separators.
+fn draws_shape(c: char) -> bool {
+    matches!(c, '\u{2500}'..='\u{259f}' | '\u{e0b0}'..='\u{e0bf}')
 }
 
 /// What turns a grid row into frame cells.
@@ -1770,6 +1800,28 @@ impl Frame {
         }
         if let Some(anchor) = &mut self.anchor {
             anchor.block = None;
+        }
+    }
+
+    /// Corrects the text of each cell to reach the contrast `ratio` on its background.
+    /// Left as they are: a hidden text (the color of its background), the characters
+    /// whose color draws a shape (box drawing, blocks, Powerline separators) and the
+    /// cells of an image.
+    pub fn ensure_contrast(&mut self, ratio: f64) {
+        // Neighbor cells mostly share their colors: the last correction is reused.
+        let mut last: Option<(Rgb, Rgb, Rgb)> = None;
+        for cell in self.rows.iter_mut().flatten() {
+            if cell.fg == cell.bg || cell.image.is_some() || draws_shape(cell.c) {
+                continue;
+            }
+            cell.fg = match last {
+                Some((fg, bg, fixed)) if fg == cell.fg && bg == cell.bg => fixed,
+                _ => {
+                    let fixed = readable_on(cell.fg, cell.bg, ratio);
+                    last = Some((cell.fg, cell.bg, fixed));
+                    fixed
+                }
+            };
         }
     }
 
