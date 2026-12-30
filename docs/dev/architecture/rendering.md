@@ -262,9 +262,38 @@ GPU texture limit is not drawn.
 ## Glyphs
 
 A cell holds one character, so nothing is shaped per frame. `Glyphs` (`glyphs.rs`)
-resolves each `(char, bold, italic)` once per `GridFont` (family and size), by shaping that single character with
+resolves each `(char, bold, italic)` once per `GridFont` (face set and size), by shaping that single character with
 `Shaping::Advanced` (font fallback included), rasterizes it once and places it in the
 atlas (`atlas.rs`: an `R8Unorm` mask page and an RGBA color page for emoji).
+
+A face set (`FaceSetId`) is a family, a line height, a letter spacing, a fallback list and the
+family and style of the bold, italic and bold italic faces, registered by
+`Glyphs::face_set` from what a pane changes of the configuration. The cell is
+`ceil(size × line_height)` high and `max(1, advance + spacing)` wide, and each glyph is
+moved by half the spacing of the columns it covers. The interface fonts keep their own
+line height. A change of the configured font or of the window scale empties the registry:
+an id is asked for again, not kept.
+
+`Glyphs::face` resolves the family, weight and style of each `(set, bold, italic)`, cached.
+A face with no family nor style of its own asks the family of the set for bold and italic.
+A chosen one (`config::FaceChoices`) asks for the weight and style of the face of its family
+closest to the chosen style, since cosmic-text passes over a named family without the exact
+weight, and slants an upright face standing for an italic one. Cells are measured on the
+regular face alone.
+
+cosmic-text only takes a `'static` fallback list for the whole font system, so `Glyphs`
+picks the family of the fallback list itself: when the requested face lacks a character, the
+first family of the list whose closest face has it shapes it, asked at the weight and style
+chosen for that face (with a synthetic slant for italics), else the system fallback applies. The
+choice is cached by `(set, char, bold, italic)`. In a ligature run, these characters are
+shaped alone and the stretches between them together.
+
+Box drawing, block elements and Powerline separators (U+2500 to U+259F, U+E0B0 to
+U+E0B3, `glyphs::is_builtin`) are not shaped: `glyphs/builtin.rs` draws their alpha mask at
+the size of the cell, cached by `(char, width, height)` and dropped with the atlas. Bold,
+italic and the letter spacing shift do not apply. `Glyphs::get_at` takes the left edge of
+the cell and ends the mask where the next cell starts, so that with a fractional cell width
+the masks tile without gap nor overlap. These characters stay out of the ligature runs.
 
 `CellRenderer` (`cells.rs`) turns each glyph instance into one quad at the cell origin
 plus the glyph placement, rounded to whole pixels, and copies the pixels of new glyphs

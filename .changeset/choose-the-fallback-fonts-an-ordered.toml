@@ -1,0 +1,6 @@
+type = "feature"
+guide = "configuration.md#font"
+
+en = """
+Choose the fallback fonts: an ordered list of families tried for the characters the terminal font lacks, in the settings, config.toml and profiles.
+"""

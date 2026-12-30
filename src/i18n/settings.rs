@@ -112,6 +112,10 @@ messages! {
         FieldHint(field: SettingsField) => field_hint_id,
         /// Font family choice that leaves `font.family` empty.
         SystemMonospace => "system-monospace",
+        /// Family choice of a bold or italic face that leaves it to the terminal font.
+        TerminalFont => "terminal-font",
+        /// Style choice that leaves the key of a face empty, with the style it then is.
+        DefaultStyle { style: String } => "default-style",
         /// Screen choice under the mouse cursor (`quick_terminal.screen = "active"`).
         ActiveScreen => "active-screen",
         /// Primary screen choice (`quick_terminal.screen = "primary"`).
@@ -238,6 +242,10 @@ messages! {
         HistoryEraseAll => "history-erase-all",
         HistoryEraseConfirm => "history-erase-confirm",
         HistoryEraseCancel => "history-erase-cancel",
+        FontFallbackHint => "font-fallback-hint",
+        FontFallbackEmpty => "font-fallback-empty",
+        FontFallbackAdd => "font-fallback-add",
+        FontFallbackRemove => "font-fallback-remove",
         HistoryHostsHint => "history-hosts-hint",
         HistoryHostsEmpty => "history-hosts-empty",
         HistoryHostAdd => "history-host-add",
@@ -574,6 +582,8 @@ pub enum SettingsGroup {
     HistoryDirectories,
     OpenRules,
     HintPatterns,
+    FontFaces,
+    FontFallback,
     ProfileList,
     Rules,
     LayoutList,
@@ -585,7 +595,7 @@ pub enum SettingsGroup {
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 24] = [
+    pub const ALL: [SettingsGroup; 26] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
         SettingsGroup::Effects,
@@ -603,6 +613,8 @@ impl SettingsGroup {
         SettingsGroup::HistoryDirectories,
         SettingsGroup::OpenRules,
         SettingsGroup::HintPatterns,
+        SettingsGroup::FontFaces,
+        SettingsGroup::FontFallback,
         SettingsGroup::ProfileList,
         SettingsGroup::Rules,
         SettingsGroup::LayoutList,
@@ -620,8 +632,16 @@ pub enum SettingsField {
     Language,
     FontFamily,
     FontSize,
+    FontLineHeight,
+    FontLetterSpacing,
     FontLigatures,
     FontFeatures,
+    FontBoldFamily,
+    FontBoldStyle,
+    FontItalicFamily,
+    FontItalicStyle,
+    FontBoldItalicFamily,
+    FontBoldItalicStyle,
     StartupMode,
     WindowWidth,
     WindowHeight,
@@ -693,12 +713,20 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 70] = [
+    pub const ALL: [SettingsField; 78] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
+        SettingsField::FontLineHeight,
+        SettingsField::FontLetterSpacing,
         SettingsField::FontLigatures,
         SettingsField::FontFeatures,
+        SettingsField::FontBoldFamily,
+        SettingsField::FontBoldStyle,
+        SettingsField::FontItalicFamily,
+        SettingsField::FontItalicStyle,
+        SettingsField::FontBoldItalicFamily,
+        SettingsField::FontBoldItalicStyle,
         SettingsField::StartupMode,
         SettingsField::WindowWidth,
         SettingsField::WindowHeight,
@@ -863,6 +891,13 @@ pub enum ProfileMsg {
     Points,
     Relative,
     SizeInvalid,
+    LineHeight,
+    LetterSpacing,
+    FallbackFonts,
+    GlobalValue,
+    CustomValue,
+    LineHeightInvalid,
+    LetterSpacingInvalid,
     Colors,
     AddColor,
     RemoveValue,
@@ -882,7 +917,7 @@ pub enum ProfileMsg {
 
 impl ProfileMsg {
     #[cfg(test)]
-    pub const ALL: [ProfileMsg; 32] = [
+    pub const ALL: [ProfileMsg; 39] = [
         ProfileMsg::Command,
         ProfileMsg::CommandExample,
         ProfileMsg::CommandUnterminated,
@@ -900,6 +935,13 @@ impl ProfileMsg {
         ProfileMsg::Points,
         ProfileMsg::Relative,
         ProfileMsg::SizeInvalid,
+        ProfileMsg::LineHeight,
+        ProfileMsg::LetterSpacing,
+        ProfileMsg::FallbackFonts,
+        ProfileMsg::GlobalValue,
+        ProfileMsg::CustomValue,
+        ProfileMsg::LineHeightInvalid,
+        ProfileMsg::LetterSpacingInvalid,
         ProfileMsg::Colors,
         ProfileMsg::AddColor,
         ProfileMsg::RemoveValue,
@@ -936,6 +978,13 @@ impl ProfileMsg {
             Self::Points => "points",
             Self::Relative => "relative",
             Self::SizeInvalid => "size-invalid",
+            Self::LineHeight => "line-height",
+            Self::LetterSpacing => "letter-spacing",
+            Self::FallbackFonts => "fallback-fonts",
+            Self::GlobalValue => "global-value",
+            Self::CustomValue => "custom-value",
+            Self::LineHeightInvalid => "line-height-invalid",
+            Self::LetterSpacingInvalid => "letter-spacing-invalid",
             Self::Colors => "colors",
             Self::AddColor => "add-color",
             Self::RemoveValue => "remove",
@@ -1412,6 +1461,8 @@ fn group_key(group: SettingsGroup) -> &'static str {
         SettingsGroup::HistoryDirectories => "history-directories",
         SettingsGroup::OpenRules => "open-rules",
         SettingsGroup::HintPatterns => "hint-patterns",
+        SettingsGroup::FontFaces => "font-faces",
+        SettingsGroup::FontFallback => "font-fallback",
         SettingsGroup::ProfileList => "profile-list",
         SettingsGroup::Rules => "rules",
         SettingsGroup::LayoutList => "layout-list",
@@ -1483,8 +1534,16 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::Language => "language",
         SettingsField::FontFamily => "font-family",
         SettingsField::FontSize => "font-size",
+        SettingsField::FontLineHeight => "font-line-height",
+        SettingsField::FontLetterSpacing => "font-letter-spacing",
         SettingsField::FontLigatures => "font-ligatures",
         SettingsField::FontFeatures => "font-features",
+        SettingsField::FontBoldFamily => "font-bold-family",
+        SettingsField::FontBoldStyle => "font-bold-style",
+        SettingsField::FontItalicFamily => "font-italic-family",
+        SettingsField::FontItalicStyle => "font-italic-style",
+        SettingsField::FontBoldItalicFamily => "font-bold-italic-family",
+        SettingsField::FontBoldItalicStyle => "font-bold-italic-style",
         SettingsField::StartupMode => "startup-mode",
         SettingsField::WindowWidth => "window-width",
         SettingsField::WindowHeight => "window-height",

@@ -273,8 +273,16 @@ settings-field = { $field ->
     [language] Langue
     [font-family] Famille
     [font-size] Taille
+    [font-line-height] Interligne
+    [font-letter-spacing] Espacement des caractères
     [font-ligatures] Ligatures
     [font-features] Fonctionnalités OpenType
+    [font-bold-family] Police du gras
+    [font-bold-style] Style du gras
+    [font-italic-family] Police de l'italique
+    [font-italic-style] Style de l'italique
+    [font-bold-italic-family] Police du gras italique
+    [font-bold-italic-style] Style du gras italique
     [startup-mode] Taille de la fenêtre
     [window-startup] Au démarrage
     [default-layout] Layout par défaut
@@ -359,6 +367,8 @@ settings-group = { $group ->
     [display] Affichage
     [hosts] Hôtes
     [history-state] État
+    [font-faces] Gras et italique
+    [font-fallback] Polices de secours
     [history-hosts] Hôtes SSH enregistrés
     [history-commands] Commandes exclues
     [history-directories] Dossiers exclus
@@ -374,8 +384,16 @@ settings-field-hint = { $field ->
     [language] Langue des menus, de la palette et des réglages. Par défaut : celle du système.
     [font-family] Police du texte du terminal. Par défaut : la police monospace du système.
     [font-size] Taille du texte du terminal, en points. Par défaut : { $default }.
+    [font-line-height] Hauteur d'une ligne, en multiple de la taille de police, de 1 à 2. Par défaut : { $default }.
+    [font-letter-spacing] Pixels ajoutés entre les caractères, ou retirés si négatif, de -2 à 10. Par défaut : { $default }.
     [font-ligatures] -> ou === en un seul symbole, si la police le permet. Par défaut : activé.
     [font-features] Fonctionnalités OpenType de la police, comme zero ou ss01. Par défaut : aucune.
+    [font-bold-family] Police du texte en gras. Par défaut : la police du terminal.
+    [font-bold-style] Graisse et pente du texte en gras. Par défaut : Bold.
+    [font-italic-family] Police du texte en italique. Par défaut : la police du terminal.
+    [font-italic-style] Graisse et pente du texte en italique. Par défaut : Italic.
+    [font-bold-italic-family] Police du texte en gras italique. Par défaut : la police du terminal.
+    [font-bold-italic-style] Graisse et pente du texte en gras italique. Par défaut : Bold Italic.
     [startup-mode] Taille d'une nouvelle fenêtre. Par défaut : taille configurée.
     [window-startup] Ce que Graphene ouvre à son lancement. Par défaut : fenêtre vide.
     [default-layout] Layout ouvert au lancement si Fenêtre › Au démarrage demande un layout. Par défaut : aucun.
@@ -1060,6 +1078,7 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [ratio] un nombre entre 0 et 1 attendu
     [tab-tables] des tables [[tab]] attendues
     [invalid-feature] fonctionnalité invalide "{ $item }", attendu "tag", "+tag", "-tag" ou "tag=N" avec un tag de 4 caractères ASCII
+    [font-style] style « { $style } » inconnu, attendu une graisse comme « Regular » ou « Bold », suivie ou non de « Italic » ou « Oblique »
     [empty-screen] ne doit pas être vide, attendu "active", "primary" ou un nom d'écran
     [unknown-modifier] modificateur inconnu "{ $modifier }" dans "{ $shortcut }"
     [missing-key] touche manquante dans "{ $shortcut }"
@@ -1082,6 +1101,7 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [model-twice] ce modèle est déjà dans la liste
     [header-list] une liste de noms d’en-têtes est attendue
     [font-size] une taille de { $min } à { $max }, ou une chaîne signée comme "+2"
+    [number-range] un nombre de { $min } à { $max }
     [not-one-of] valeur invalide « { $value } », valeurs possibles : { $expected }
     [provider-name] un nom de fournisseur ne contient que des lettres sans accent, des chiffres, « - » et « _ »
     [base-url] une adresse https:// sans nom d'utilisateur, « ? » ni « # » attendue
@@ -1190,6 +1210,12 @@ history-erase-ask = Tout effacer…
 history-erase-all = Tout effacer
 history-erase-confirm = Effacer tous les blocs enregistrés ? Cette action est irréversible.
 history-erase-cancel = Annuler
+terminal-font = Police du terminal
+default-style = Par défaut ({ $style })
+font-fallback-hint = Essayées dans cet ordre pour les caractères absents de la police du terminal, avant les polices du système.
+font-fallback-empty = Aucune police de secours : le système en choisit une pour les caractères absents.
+font-fallback-add = Ajouter une police
+font-fallback-remove = Retirer cette police
 history-hosts-hint = Les commandes locales sont enregistrées. Ajoutez un hôte distant pour enregistrer aussi les siennes, écrit comme dans ses blocs.
 history-hosts-empty = Aucun hôte : rien d'un shell distant n'est enregistré.
 history-host-add = Ajouter un hôte
@@ -1301,6 +1327,13 @@ profile-editor = { $label ->
     [font-family] Police
     [global-font] Police des réglages
     [font-size] Taille de police
+    [line-height] Interligne
+    [letter-spacing] Espacement des caractères
+    [fallback-fonts] Polices de secours
+    [global-value] Valeur des réglages
+    [custom-value] Personnalisé
+    [line-height-invalid] Saisissez un nombre de 1 à 2
+    [letter-spacing-invalid] Saisissez un nombre de -2 à 10
     [global-size] Taille des réglages
     [points] Points
     [relative] Relative à la taille

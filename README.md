@@ -123,6 +123,15 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   (`Cmd` on macOS):
   [keyboard shortcuts](docs/en/keybindings.md#scrolling-and-font-size).
 - **Font ligatures** and OpenType features: [font settings](docs/en/configuration.md#font).
+- **Line height and letter spacing**, adjustable to your eyes, screen and font, also per
+  profile: [font settings](docs/en/configuration.md#font).
+- **Fallback fonts** of your choice, in order, for the symbols, icons or scripts your font
+  lacks, also per profile: [font settings](docs/en/configuration.md#font).
+- **Fonts of bold and italic text**: a family and a style for each of bold, italic and bold
+  italic, also per profile: [font settings](docs/en/configuration.md#font).
+- **Seamless frames and Powerline separators**: box drawing, block and Powerline
+  characters are drawn by the terminal, joined whatever the font and line height:
+  [font settings](docs/en/configuration.md#font).
 - **Command palette** with fuzzy search over every action, listed in titled groups with
   their icons and your recent actions first, what the selected one does, and `F1` to open
   its help:

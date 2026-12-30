@@ -268,6 +268,10 @@ pub(in crate::i18n) fn all_messages() -> Vec<SettingsMsg> {
         SettingsMsg::HistoryEraseAll,
         SettingsMsg::HistoryEraseConfirm,
         SettingsMsg::HistoryEraseCancel,
+        SettingsMsg::FontFallbackHint,
+        SettingsMsg::FontFallbackEmpty,
+        SettingsMsg::FontFallbackAdd,
+        SettingsMsg::FontFallbackRemove,
         SettingsMsg::HistoryHostsHint,
         SettingsMsg::HistoryHostsEmpty,
         SettingsMsg::HistoryHostAdd,
@@ -280,6 +284,10 @@ pub(in crate::i18n) fn all_messages() -> Vec<SettingsMsg> {
         SettingsMsg::HistoryDirectoryAdd,
         SettingsMsg::HistoryDirectoryInvalid,
         SettingsMsg::HistoryEntryRemove,
+        SettingsMsg::TerminalFont,
+        SettingsMsg::DefaultStyle {
+            style: "Bold".into(),
+        },
     ];
     messages.extend(SettingsSection::ALL.map(SettingsMsg::Section));
     messages.extend(AiText::ALL.map(SettingsMsg::AiSettings));

@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use alacritty_terminal::vte::ansi::{CursorShape, Rgb};
 
-use super::glyphs::{GlyphKey, GridFont, GridSize};
+use super::glyphs::{GlyphKey, GridFont, GridSize, is_builtin};
 use super::progress_bar::progress_rects;
 use crate::i18n::{self, Msg, TerminalMsg};
 use crate::platform::notifications::format_duration;
@@ -931,12 +931,13 @@ fn cell_glyph(c: &frame::FrameCell, origin: [f32; 2], text: GridText) -> GlyphIn
 }
 
 /// Whether the cell `column` of `cells` can be part of a [`TextRun`]: a drawn character
-/// of one column, outside images.
+/// of one column, outside images, that the font draws.
 fn runnable(cells: &[frame::FrameCell], column: usize) -> bool {
     let c = &cells[column];
     !c.spacer
         && c.c != ' '
         && c.image.is_none()
+        && !is_builtin(c.c)
         && !cells.get(column + 1).is_some_and(|next| next.spacer)
 }
 

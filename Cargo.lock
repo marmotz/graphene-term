@@ -1539,6 +1539,7 @@ dependencies = [
  "sys-locale",
  "toml",
  "toml_edit",
+ "ttf-parser",
  "unic-langid",
  "unicode-normalization",
  "unicode-width",

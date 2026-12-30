@@ -55,7 +55,7 @@ background = "#3b0000"
 | `cwd` | Cartella di partenza, `~` per la cartella personale. Senza, la cartella del riquadro attivo. Una cartella che non esiste più dà la superiore più vicina. |
 | `[env]` | Variabili aggiunte all'ambiente del programma. |
 | `theme` | Tema del riquadro, per nome: vedi [colori di un riquadro](#colori-di-un-riquadro). |
-| `[font]` | `family`, e `size`: punti da 6 a 72, oppure `"+2"` / `"-1"` rispetto a `font.size`. Vedi [carattere di un riquadro](#carattere-di-un-riquadro). |
+| `[font]` | `family`, `size` (punti da 6 a 72, oppure `"+2"` / `"-1"` rispetto a `font.size`), `line_height`, `letter_spacing`, `fallback`, e famiglia e stile `bold_*`, `italic_*` e `bold_italic_*`. Vedi [carattere di un riquadro](#carattere-di-un-riquadro). |
 | `[colors]`, `[ui]` | Colori che sostituiscono quelli del tema, con le chiavi di un [file di tema](themes.md). |
 
 Un file viene letto chiave per chiave: un errore è descritto nel banner in cima alla
@@ -86,6 +86,15 @@ e il resto dell'interfaccia mantengono il proprio.
 - `family` indica il carattere della griglia. Senza, il riquadro usa `font.family`.
 - `size` è un numero di punti, da 6 a 72, oppure una stringa con segno come `"+2"` o
   `"-1"` sommata a `font.size`. Senza, il riquadro usa `font.size`.
+- `line_height` (da 1,0 a 2,0) e `letter_spacing` (da -2 a 10 pixel logici) regolano lo spazio tra
+  le righe e tra i caratteri. Senza, il riquadro usa quelli di
+  [`[font]`](configuration.md#font).
+- `fallback` elenca le famiglie provate per i caratteri che mancano al carattere.
+  Sostituisce `font.fallback`, non vi si aggiunge; `[]` toglie l'elenco per il riquadro.
+- `bold_family`, `bold_style`, `italic_family`, `italic_style`, `bold_italic_family` e
+  `bold_italic_style` scelgono i caratteri del grassetto e del corsivo. Ogni chiave
+  sostituisce da sola quella di [`[font]`](configuration.md#font); una chiave assente o
+  vuota la mantiene.
 - Lo [zoom del riquadro](keybindings.md#scorrimento-e-dimensione-del-carattere) si applica
   sopra, e azzerarlo riporta alla dimensione del profilo.
 - Legature e `font.features` sono quelli di `config.toml` per tutti i riquadri.

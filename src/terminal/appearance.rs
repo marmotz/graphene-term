@@ -9,7 +9,8 @@ use std::sync::Arc;
 use alacritty_terminal::vte::ansi::Rgb;
 
 use crate::config::profiles::{self, FontSize, ProfileFont};
-use crate::config::{MAX_FONT_SIZE, MIN_FONT_SIZE};
+use crate::config::{FaceChoices, MAX_FONT_SIZE, MIN_FONT_SIZE};
+use crate::renderer::FaceOverrides;
 use crate::theme::palette::Palette;
 use crate::theme::{self, ColorKey};
 
@@ -28,9 +29,28 @@ pub struct PaneFont {
     /// `None` is the family of `config.toml`.
     pub family: Option<Arc<str>>,
     size: Option<FontSize>,
+    /// `None` is `font.line_height`.
+    line_height: Option<f32>,
+    /// `None` is `font.letter_spacing`.
+    letter_spacing: Option<f32>,
+    /// `None` is `font.fallback`.
+    fallback: Option<Arc<[String]>>,
+    /// The keys of the bold and italic faces set over those of `config.toml`.
+    styled: Option<Arc<FaceChoices>>,
 }
 
 impl PaneFont {
+    /// What the face set of the pane changes of the configured one.
+    pub fn faces(&self) -> FaceOverrides<'_> {
+        FaceOverrides {
+            family: self.family.as_deref(),
+            line_height: self.line_height,
+            letter_spacing: self.letter_spacing,
+            fallback: self.fallback.as_deref(),
+            styled: self.styled.as_deref(),
+        }
+    }
+
     /// Size in points of the pane before its zoom, `configured` being `font.size`.
     pub fn base_size(&self, configured: f32) -> f32 {
         match self.size {
@@ -48,6 +68,10 @@ impl From<ProfileFont> for PaneFont {
         Self {
             family: font.family.map(Arc::from),
             size: font.size,
+            line_height: font.line_height,
+            letter_spacing: font.letter_spacing,
+            fallback: font.fallback.map(Arc::from),
+            styled: (font.faces != FaceChoices::default()).then(|| Arc::new(font.faces)),
         }
     }
 }
@@ -167,6 +191,10 @@ impl Appearances {
             }
             font.family = font.family.or(profile.font.family);
             font.size = font.size.or(profile.font.size);
+            font.line_height = font.line_height.or(profile.font.line_height);
+            font.letter_spacing = font.letter_spacing.or(profile.font.letter_spacing);
+            font.fallback = font.fallback.or(profile.font.fallback);
+            font.faces = font.faces.or(&profile.font.faces);
         }
         Appearance {
             palette: resolve(&self.global, theme.as_ref(), &colors),

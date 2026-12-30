@@ -283,8 +283,16 @@ settings-field = { $field ->
     [language] Language
     [font-family] Family
     [font-size] Size
+    [font-line-height] Line height
+    [font-letter-spacing] Letter spacing
     [font-ligatures] Ligatures
     [font-features] OpenType features
+    [font-bold-family] Bold font
+    [font-bold-style] Bold style
+    [font-italic-family] Italic font
+    [font-italic-style] Italic style
+    [font-bold-italic-family] Bold italic font
+    [font-bold-italic-style] Bold italic style
     [startup-mode] Window size
     [window-startup] At launch
     [default-layout] Default layout
@@ -369,6 +377,8 @@ settings-group = { $group ->
     [display] Display
     [hosts] Hosts
     [history-state] State
+    [font-faces] Bold and italic
+    [font-fallback] Fallback fonts
     [history-hosts] Recorded SSH hosts
     [history-commands] Excluded commands
     [history-directories] Excluded folders
@@ -384,8 +394,16 @@ settings-field-hint = { $field ->
     [language] Language of the menus, the palette and the settings. Default: the system's.
     [font-family] Font of the terminal text. Default: the system monospace font.
     [font-size] Size of the terminal text, in points. Default: { $default }.
+    [font-line-height] Height of a line, as a multiple of the font size, from 1 to 2. Default: { $default }.
+    [font-letter-spacing] Pixels added between characters, or removed when negative, from -2 to 10. Default: { $default }.
     [font-ligatures] Draws -> or === as one symbol, with the fonts that have ligatures. Default: on.
     [font-features] OpenType features of the font, such as zero or ss01. Default: none.
+    [font-bold-family] Font of bold text. Default: the terminal font.
+    [font-bold-style] Weight and slant of bold text. Default: Bold.
+    [font-italic-family] Font of italic text. Default: the terminal font.
+    [font-italic-style] Weight and slant of italic text. Default: Italic.
+    [font-bold-italic-family] Font of bold italic text. Default: the terminal font.
+    [font-bold-italic-style] Weight and slant of bold italic text. Default: Bold Italic.
     [startup-mode] Size of a new window. Default: configured size.
     [window-startup] What Graphene opens when it starts. Default: empty window.
     [default-layout] Layout opened at launch when Window › At startup is set to a layout. Default: none.
@@ -1120,6 +1138,7 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [ratio] expected a number between 0 and 1
     [tab-tables] expected [[tab]] tables
     [invalid-feature] invalid feature "{ $item }", expected "tag", "+tag", "-tag" or "tag=N" with a tag of 4 ASCII characters
+    [font-style] unknown style "{ $style }", expected a weight such as "Regular" or "Bold", followed or not by "Italic" or "Oblique"
     [empty-screen] must not be empty, expected "active", "primary" or a screen name
     [unknown-modifier] unknown modifier "{ $modifier }" in "{ $shortcut }"
     [missing-key] missing key in "{ $shortcut }"
@@ -1142,6 +1161,7 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [model-twice] this model is already listed
     [header-list] expected a list of header names
     [font-size] a size from { $min } to { $max }, or a signed string such as "+2"
+    [number-range] a number from { $min } to { $max }
     [not-one-of] invalid value "{ $value }", expected one of { $expected }
     [provider-name] a provider name only has unaccented letters, digits, "-" and "_"
     [base-url] expected an https:// address without a user name, "?" nor "#"
@@ -1253,6 +1273,12 @@ history-erase-ask = Erase all…
 history-erase-all = Erase all
 history-erase-confirm = Erase every recorded block? This cannot be undone.
 history-erase-cancel = Cancel
+terminal-font = Terminal font
+default-style = Default ({ $style })
+font-fallback-hint = Tried in this order for the characters the terminal font lacks, before the fonts of the system.
+font-fallback-empty = No fallback font: the system chooses one for missing characters.
+font-fallback-add = Add a font
+font-fallback-remove = Remove this font
 history-hosts-hint = Local commands are recorded. Add a remote host to record its commands too, written as its blocks show it.
 history-hosts-empty = No host: nothing from a remote shell is recorded.
 history-host-add = Add a host
@@ -1364,6 +1390,13 @@ profile-editor = { $label ->
     [font-family] Font family
     [global-font] Font of the settings
     [font-size] Font size
+    [line-height] Line height
+    [letter-spacing] Letter spacing
+    [fallback-fonts] Fallback fonts
+    [global-value] Value of the settings
+    [custom-value] Custom
+    [line-height-invalid] Enter a number from 1 to 2
+    [letter-spacing-invalid] Enter a number from -2 to 10
     [global-size] Size of the settings
     [points] Points
     [relative] Relative to the size

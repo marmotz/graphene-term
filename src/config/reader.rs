@@ -255,6 +255,14 @@ impl Reader<'_> {
                     )
                 },
             ),
+            ("font", "fallback") => self.set(
+                value,
+                key_segments,
+                path,
+                &mut config.font.fallback,
+                &previous.font.fallback,
+                |families: Vec<String>| Checked::Valid(super::values::family_list(families)),
+            ),
             ("history", "hosts" | "exclude_commands" | "exclude_directories") => {
                 self.read_history_list(value, name, &mut config.history, &previous.history);
             }

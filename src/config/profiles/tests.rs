@@ -1,4 +1,5 @@
 use super::*;
+use crate::config::{FaceChoice, FaceStyle, FontFace};
 use crate::i18n::Lang;
 
 fn parse_text(text: &str) -> (Profile, Vec<ConfigError>) {
@@ -197,4 +198,50 @@ fn check_reports_an_unknown_theme_and_the_errors_of_a_theme_once() {
     assert_eq!(errors[0].file, profiles.join("a.toml"));
     assert_eq!(errors[1].file, dir.join("themes/mine.toml"));
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn line_height_and_letter_spacing_are_read_within_their_bounds() {
+    let (profile, errors) = parse_text("[font]\nline_height = 1.5\nletter_spacing = -2");
+    assert!(errors.is_empty(), "{errors:?}");
+    assert_eq!(profile.font.line_height, Some(1.5));
+    assert_eq!(profile.font.letter_spacing, Some(-2.0));
+    let (profile, errors) = parse_text("[font]\nline_height = 3\nletter_spacing = \"wide\"");
+    assert_eq!(profile.font.line_height, None);
+    assert_eq!(profile.font.letter_spacing, None);
+    assert_eq!(keys(&errors), ["font.line_height", "font.letter_spacing"]);
+    assert_eq!(
+        errors[0].message(Lang::EnUs).to_string(),
+        "invalid value for `font.line_height`: a number from 1 to 2"
+    );
+}
+
+#[test]
+fn a_fallback_list_is_read_and_may_be_empty() {
+    let (profile, errors) = parse_text("[font]\nfallback = [\"A\", \" \", \"B\"]");
+    assert!(errors.is_empty(), "{errors:?}");
+    assert_eq!(
+        profile.font.fallback,
+        Some(vec!["A".to_owned(), "B".to_owned()])
+    );
+    let (profile, _) = parse_text("[font]\nfallback = []");
+    assert_eq!(profile.font.fallback, Some(Vec::new()));
+    let (profile, errors) = parse_text("[font]\nfallback = 3");
+    assert_eq!(profile.font.fallback, None);
+    assert_eq!(keys(&errors), ["font.fallback"]);
+}
+
+#[test]
+fn a_profile_reads_the_bold_and_italic_keys_and_ignores_an_unreadable_style() {
+    let (profile, errors) = parse_text(
+        "[font]\nbold_family = \"Hack\"\nitalic_style = \"Heavy\"\nbold_italic_style = \"Black Italic\"",
+    );
+    assert_eq!(keys(&errors), ["font.italic_style"]);
+    let faces = &profile.font.faces;
+    assert_eq!(faces[FontFace::Bold].family.as_deref(), Some("Hack"));
+    assert_eq!(faces[FontFace::Italic], FaceChoice::default());
+    assert_eq!(
+        faces[FontFace::BoldItalic].style,
+        FaceStyle::parse("Black Italic")
+    );
 }

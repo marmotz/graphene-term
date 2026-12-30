@@ -55,7 +55,7 @@ background = "#3b0000"
 | `cwd` | Directorio inicial, `~` para su carpeta personal. Sin ella, el directorio del panel activo. Un directorio que ya no existe da su antecesor más cercano. |
 | `[env]` | Variables añadidas al entorno del programa. |
 | `theme` | Tema del panel, por su nombre: véase [colores de un panel](#colores-de-un-panel). |
-| `[font]` | `family`, y `size`: puntos de 6 a 72, o `"+2"` / `"-1"` respecto a `font.size`. Véase [fuente de un panel](#fuente-de-un-panel). |
+| `[font]` | `family`, `size` (puntos de 6 a 72, o `"+2"` / `"-1"` respecto a `font.size`), `line_height`, `letter_spacing`, `fallback`, y la familia y el estilo `bold_*`, `italic_*` y `bold_italic_*`. Véase [fuente de un panel](#fuente-de-un-panel). |
 | `[colors]`, `[ui]` | Colores que sustituyen a los del tema, con las claves de un [archivo de tema](themes.md). |
 
 Un archivo se lee clave por clave: un error se describe en el aviso de la parte
@@ -85,6 +85,14 @@ el resto de la interfaz conservan la suya.
 - `family` nombra la fuente de la rejilla. Sin ella, el panel usa `font.family`.
 - `size` es un número de puntos, de 6 a 72, o una cadena con signo como `"+2"` o `"-1"`
   que se suma a `font.size`. Sin ella, el panel usa `font.size`.
+- `line_height` (1,0 a 2,0) y `letter_spacing` (-2 a 10 píxeles lógicos) fijan el espacio entre
+  líneas y entre caracteres. Sin ellas, el panel usa las de
+  [`[font]`](configuration.md#font).
+- `fallback` enumera las familias que se prueban para los caracteres que no tiene la
+  fuente. Sustituye a `font.fallback`, no se añade a ella; `[]` quita la lista en el panel.
+- `bold_family`, `bold_style`, `italic_family`, `italic_style`, `bold_italic_family` y
+  `bold_italic_style` eligen las fuentes de la negrita y la cursiva. Cada clave sustituye
+  por sí sola la de [`[font]`](configuration.md#font); una clave ausente o vacía la conserva.
 - El [zoom del panel](keybindings.md#desplazamiento-y-tamaño-de-fuente) se aplica encima, y
   restablecerlo vuelve al tamaño del perfil.
 - Las ligaduras y `font.features` son los de `config.toml` en todos los paneles.

@@ -1,4 +1,5 @@
 use super::*;
+use crate::config::{FaceStyle, FontFace};
 use std::path::Path;
 
 const RED: Rgb = Rgb { r: 200, g: 0, b: 0 };
@@ -172,4 +173,54 @@ fn reset_reads_profiles_and_themes_again() {
     let palette = appearances.of(Some("prod")).palette;
     assert_eq!(palette.background, RED);
     assert_eq!(palette.foreground, RED);
+}
+
+#[test]
+fn line_height_and_letter_spacing_come_from_the_first_profile_that_has_them() {
+    let dir = temp_dir("spacing");
+    write_profile(&dir, "wide", "[font]\nletter_spacing = 3\n");
+    write_profile(
+        &dir,
+        "tall",
+        "[font]\nline_height = 1.8\nletter_spacing = 1\n",
+    );
+    let appearances = appearances(&dir);
+    let appearance = appearances.of_layers(&["wide".to_owned()], Some("tall"));
+    let faces = appearance.font.faces();
+    assert_eq!(faces.family, None);
+    assert_eq!(faces.line_height, Some(1.8));
+    assert_eq!(faces.letter_spacing, Some(3.0));
+    assert_eq!(appearances.of(None).font.faces(), Default::default());
+}
+
+#[test]
+fn the_fallback_list_of_the_first_profile_replaces_the_others() {
+    let dir = temp_dir("fallback");
+    write_profile(&dir, "symbols", "[font]\nfallback = [\"Symbols\"]\n");
+    write_profile(&dir, "emoji", "[font]\nfallback = [\"Emoji\"]\n");
+    let appearances = appearances(&dir);
+    let appearance = appearances.of_layers(&["symbols".to_owned()], Some("emoji"));
+    assert_eq!(
+        appearance.font.faces().fallback,
+        Some(["Symbols".to_owned()].as_slice())
+    );
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn the_bold_and_italic_keys_of_profiles_are_merged_key_by_key() {
+    let dir = temp_dir("faces");
+    write_profile(&dir, "rule", "[font]\nbold_family = \"Hack\"\n");
+    write_profile(
+        &dir,
+        "base",
+        "[font]\nbold_family = \"Other\"\nbold_style = \"Black\"\n",
+    );
+    let appearances = appearances(&dir);
+    let appearance = appearances.of_layers(&["rule".to_owned()], Some("base"));
+    let styled = appearance.font.faces().styled.expect("bold keys");
+    assert_eq!(styled[FontFace::Bold].family.as_deref(), Some("Hack"));
+    assert_eq!(styled[FontFace::Bold].style, FaceStyle::parse("Black"));
+    assert_eq!(appearances.of(None).font.faces().styled, None);
+    std::fs::remove_dir_all(dir).unwrap();
 }

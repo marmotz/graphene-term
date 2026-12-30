@@ -184,6 +184,10 @@ pub(super) fn initial_window(
 pub(super) fn font_options(font: &FontConfig) -> FontOptions {
     FontOptions {
         family: font.family.clone(),
+        line_height: font.line_height,
+        letter_spacing: font.letter_spacing,
+        fallback: font.fallback.clone(),
+        faces: font.faces.clone(),
         ligatures: font.ligatures,
         features: font.features.font_features(),
     }
@@ -192,7 +196,13 @@ pub(super) fn font_options(font: &FontConfig) -> FontOptions {
 /// Whether a reload from `old` to `new` changes the grid font, so it must be loaded
 /// again (which drops the glyph caches).
 pub(super) fn font_changed(old: &FontConfig, new: &FontConfig) -> bool {
-    new.family != old.family || new.ligatures != old.ligatures || new.features != old.features
+    new.family != old.family
+        || new.line_height != old.line_height
+        || new.letter_spacing != old.letter_spacing
+        || new.fallback != old.fallback
+        || new.faces != old.faces
+        || new.ligatures != old.ligatures
+        || new.features != old.features
 }
 
 /// The earlier of two optional deadlines.

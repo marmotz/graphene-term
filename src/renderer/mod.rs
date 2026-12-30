@@ -38,7 +38,9 @@ use cells::{CellRenderer, GlyphGroup};
 use effects::{
     EffectFrame, EffectPass, SceneTextures, ShaderEffect, ShaderError, WindowDraw, WindowPass,
 };
-pub use glyphs::{FamilyId, FontOptions, GlyphKey, Glyphs, GridFont, GridSize, UiFont};
+pub use glyphs::{
+    FaceOverrides, FaceSetId, FontOptions, GlyphKey, Glyphs, GridFont, GridSize, UiFont,
+};
 use images::ImageRenderer;
 pub use rects::RectInstance;
 use rects::RectRenderer;
@@ -942,9 +944,9 @@ impl Renderer {
         self.layers.glyphs.cell_size()
     }
 
-    /// The id of the grid font family `name`, see [`Glyphs::family_id`].
-    pub fn family_id(&mut self, name: Option<&str>) -> FamilyId {
-        self.layers.glyphs.family_id(name)
+    /// The id of the face set of a pane, see [`Glyphs::face_set`].
+    pub fn face_set(&mut self, overrides: FaceOverrides<'_>) -> FaceSetId {
+        self.layers.glyphs.face_set(overrides)
     }
 
     /// Cell of the grid font `font`, measured on first use.
@@ -1009,7 +1011,7 @@ impl Renderer {
         self.layers.glyphs.set_font_size(font_size);
     }
 
-    /// Changes the font (family, ligatures, features) and size.
+    /// Changes the font (family, spacing, ligatures, features) and size.
     pub fn set_font(&mut self, font: &FontOptions, font_size: f32) {
         self.layers.glyphs.set_font(font, font_size);
     }

@@ -350,3 +350,113 @@ fn font_sizes_are_written_as_points_or_as_a_change() {
     );
     assert_eq!(size_value("big", true), None);
 }
+
+#[test]
+fn line_height_and_letter_spacing_are_read_from_the_typed_text() {
+    let line = FontNumber::LineHeight;
+    assert_eq!(line.value("1,4"), Some(ProfileValue::Float(1.4)));
+    assert_eq!(line.value("3"), None);
+    let spacing = FontNumber::LetterSpacing;
+    assert_eq!(spacing.value("-1.5"), Some(ProfileValue::Float(-1.5)));
+    assert_eq!(spacing.value("11"), None);
+    assert_eq!(spacing.value("wide"), None);
+}
+
+#[test]
+fn the_profile_editor_shows_the_spacing_of_the_profile() {
+    let dir = directory("spacing");
+    std::fs::write(
+        dir.join("profiles/prod.toml"),
+        "[font]\nline_height = 1.6\n",
+    )
+    .unwrap();
+    let mut window = Window::open(model(&dir));
+    window.click("prod");
+    let texts: Vec<&str> = window.texts.iter().map(|(text, _)| text.as_str()).collect();
+    for expected in [
+        "Line height",
+        "Letter spacing",
+        "Custom",
+        "1.6",
+        "Value of the settings",
+    ] {
+        assert!(texts.contains(&expected), "{expected} not in {texts:?}");
+    }
+}
+
+#[test]
+fn a_profile_edits_its_own_fallback_list() {
+    let dir = directory("fallback");
+    std::fs::write(
+        dir.join("profiles/prod.toml"),
+        "[font]\nfallback = [\"Alpha\", \"Beta\"]\n",
+    )
+    .unwrap();
+    let mut model = model(&dir);
+    model.set_installed_families(vec!["Alpha".to_owned(), "Beta".to_owned()]);
+    let mut window = Window::open(model);
+    let label = window.label(ProfileMsg::FallbackFonts);
+    let (alpha, beta) = (window.rect("Alpha"), window.rect("Beta"));
+    assert!(label.right() < alpha.left(), "{label:?} vs {alpha:?}");
+    assert!(alpha.bottom() < beta.top());
+    assert!(beta.bottom() < window.label(ProfileMsg::Colors).top());
+    let down = window.arrow(false);
+    let list = vec!["Beta".to_owned(), "Alpha".to_owned()];
+    assert_eq!(
+        window.click_at(down),
+        [set(
+            "prod",
+            &["font", "fallback"],
+            Some(ProfileValue::List(list))
+        )]
+    );
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn the_bold_and_italic_lists_follow_the_spacing_and_write_their_key() {
+    let dir = directory("faces");
+    let mut model = model(&dir);
+    model.set_font_families(vec!["Alpha".into()]);
+    let mut window = Window::open(model);
+    let labels: Vec<Rect> = model::FACE_FIELDS
+        .into_iter()
+        .map(|field| {
+            let wanted =
+                i18n::text(Lang::EnUs, &Msg::Settings(SettingsMsg::Field(field))).into_string();
+            window.rect(&wanted)
+        })
+        .collect();
+    let spacing = window.label(ProfileMsg::LetterSpacing);
+    let fallback = window.label(ProfileMsg::FallbackFonts);
+    let tops: Vec<f32> = std::iter::once(spacing)
+        .chain(labels.iter().copied())
+        .chain(std::iter::once(fallback))
+        .map(|rect| rect.top())
+        .collect();
+    assert!(tops.is_sorted(), "{tops:?}");
+    assert!(labels.iter().all(|label| label.left() == spacing.left()));
+    // The first list under the labels is that of the bold family.
+    let value = i18n::text(
+        Lang::EnUs,
+        &Msg::Settings(SettingsMsg::ProfileEditor(ProfileMsg::GlobalValue)),
+    )
+    .into_string();
+    let closed = window
+        .texts
+        .iter()
+        .find(|(text, rect)| *text == value && (rect.center().y - labels[0].center().y).abs() < 4.0)
+        .map(|(_, rect)| *rect)
+        .expect("the bold family list beside its label");
+    assert!(labels[0].right() < closed.left());
+    assert_eq!(window.click_at(closed.center()), []);
+    assert_eq!(
+        window.click("Alpha"),
+        [set_text("prod", &["font", "bold_family"], "Alpha")]
+    );
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+fn set_text(name: &str, path: &[&str], value: &str) -> ProfileOp {
+    set(name, path, Some(ProfileValue::Text(value.to_owned())))
+}

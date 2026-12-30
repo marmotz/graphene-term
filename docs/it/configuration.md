@@ -254,8 +254,24 @@ Questo è l'elenco completo. I valori mostrati sono quelli predefiniti.
 |--------------|-------------|-------------------------------------------------------------------------------------|
 | `family` | `""`    | Nome della famiglia di caratteri. Vuoto usa il carattere a spaziatura fissa del sistema. Su Linux, `fc-list : family` elenca i caratteri installati. |
 | `size`   | `14.0`  | Dimensione in punti, da 6 a 72.                                                         |
+| `line_height` | `1.3` | Altezza di una riga, come multiplo della dimensione, da 1,0 a 2,0. |
+| `letter_spacing` | `0.0` | Pixel logici aggiunti tra i caratteri, da -2 a 10; un valore negativo li avvicina. |
+| `bold_family` | `""` | Famiglia del carattere del testo in grassetto. Vuoto: `family`. |
+| `bold_style` | `""` | Stile del testo in grassetto: uno spessore (`Thin`, `ExtraLight`, `Light`, `Regular`, `Medium`, `SemiBold`, `Bold`, `ExtraBold`, `Black`), seguito o no da `Italic` o `Oblique`. Vuoto: `Bold`. |
+| `italic_family` | `""` | Famiglia del carattere del testo in corsivo. Vuoto: `family`. |
+| `italic_style` | `""` | Stile del testo in corsivo: uno spessore (`Thin`, `ExtraLight`, `Light`, `Regular`, `Medium`, `SemiBold`, `Bold`, `ExtraBold`, `Black`), seguito o no da `Italic` o `Oblique`. Vuoto: `Italic`. |
+| `bold_italic_family` | `""` | Famiglia del carattere del testo in grassetto corsivo. Vuoto: `family`. |
+| `bold_italic_style` | `""` | Stile del testo in grassetto corsivo: uno spessore (`Thin`, `ExtraLight`, `Light`, `Regular`, `Medium`, `SemiBold`, `Bold`, `ExtraBold`, `Black`), seguito o no da `Italic` o `Oblique`. Vuoto: `Bold Italic`. |
+| `fallback` | `[]` | Famiglie provate, in quest'ordine, per i caratteri che mancano a `family`, per esempio `["Symbols Nerd Font", "Noto Color Emoji"]`. Un carattere che nessuna di esse ha passa ai caratteri del sistema, come senza elenco. Una famiglia non installata viene saltata. Questi caratteri non entrano nelle legature. |
 | `ligatures` | `true` | Mostra le legature dei caratteri che ne hanno (Fira Code, JetBrains Mono...): `->`, `===` e simili sono disegnati come un unico simbolo. |
 | `features` | `""`   | Funzionalità OpenType del testo del terminale, separate da spazi o virgole: `"ss01"` o `"+ss01"` attiva una funzionalità, `"-calt"` la disattiva, `"cv05=2"` imposta un valore. Un tag ha 4 caratteri; quando un tag è ripetuto, vince l'ultimo. Esempio: `"zero ss01"`. |
+
+I caratteri per riquadri e gli elementi a blocco (da U+2500 a U+259F) e i separatori
+Powerline (da U+E0B0 a U+E0B3) non provengono dal font: Graphene li disegna alla
+dimensione della cella, così cornici e separatori del prompt restano uniti con qualsiasi
+dimensione, interlinea e spaziatura tra i caratteri. Grassetto, corsivo e le impostazioni
+del font qui sopra non ne cambiano la forma. Il braille, i sestanti e gli altri mosaici
+provengono ancora dal font.
 
 ### `[window]`
 

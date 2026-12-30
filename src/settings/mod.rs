@@ -106,6 +106,11 @@ impl SettingsTab {
     ) -> Self {
         let mut model = SettingsModel::new(config, errors, Some(dir.clone()), appearance);
         model.set_font_families(model::monospace_families(fonts));
+        model.set_installed_families(model::installed_families(fonts));
+        model.set_font_styles(
+            model::monospace_styles(fonts),
+            Some(fonts.family_name(&fontdb::Family::Monospace).to_owned()),
+        );
         model.set_quick_supported(crate::quick_terminal::supported(
             is_wayland(event_loop),
             crate::quick_terminal::has_x_server(),

@@ -1,0 +1,6 @@
+type = "change"
+guide = "configuration.md#font"
+
+en = """
+Box drawing, block and Powerline characters are now drawn by the terminal instead of the font: frames and prompt separators stay joined at any size, line height and letter spacing.
+"""

@@ -212,6 +212,8 @@ pub enum ValueError {
     /// The detail of the `toml` crate: wrong type, unknown variant.
     Detail(String),
     NotANumber,
+    /// Not a weight name followed or not by `Italic` or `Oblique`.
+    FontStyle(String),
     NotNegative,
     AtLeast(f64),
     GreaterThanZero,
@@ -264,6 +266,11 @@ pub enum ValueError {
     HeaderList,
     /// The `font.size` of a profile: points from `min` to `max`, or a signed string.
     FontSize {
+        min: f64,
+        max: f64,
+    },
+    /// A number of a profile: from `min` to `max`.
+    NumberRange {
         min: f64,
         max: f64,
     },
@@ -587,6 +594,10 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
             args.set("item", item.as_str());
             "invalid-feature"
         }
+        ValueError::FontStyle(style) => {
+            args.set("style", style.as_str());
+            "font-style"
+        }
         ValueError::EmptyScreen => "empty-screen",
         ValueError::UnknownModifier { modifier, shortcut } => {
             args.set("modifier", modifier.as_str());
@@ -635,6 +646,11 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
             args.set("min", *min);
             args.set("max", *max);
             "font-size"
+        }
+        ValueError::NumberRange { min, max } => {
+            args.set("min", *min);
+            args.set("max", *max);
+            "number-range"
         }
     }
 }

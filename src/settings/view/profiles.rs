@@ -6,20 +6,25 @@ use std::collections::BTreeMap;
 use alacritty_terminal::vte::ansi::Rgb;
 use egui::{Button, ComboBox, Grid, Popup, Response, Shape, Stroke, TextEdit, TextStyle, Ui, vec2};
 
+use super::font_list::font_list;
 use super::naming::{Choice, naming_row, remembered_field};
 use super::{
     Edits, FIELD_WIDTH, HEX_CHARS, HINT_GAP, ROW_GAP, View, error_label, group, parse_hex,
     square_button,
 };
 use crate::config::edit::profiles::{ProfileOp, ProfileValue, RuleEntry};
-use crate::config::profiles::{FontSize, Profile};
+use crate::config::profiles::{FontSize, Profile, ProfileFont};
 use crate::config::rules::Expr;
-use crate::config::{ConfigError, ConfigErrorKind, MAX_FONT_SIZE, MIN_FONT_SIZE};
+use crate::config::{
+    Config, ConfigError, ConfigErrorKind, MAX_FONT_SIZE, MAX_LETTER_SPACING, MAX_LINE_HEIGHT,
+    MIN_FONT_SIZE, MIN_LETTER_SPACING, MIN_LINE_HEIGHT,
+};
 use crate::i18n::{
-    self, ConfigMsg, Lang, Msg, ProfileMsg, SettingsGroup, SettingsMsg, TerminalMsg, UiText,
+    self, ConfigMsg, Lang, Msg, ProfileMsg, SettingsField as Field, SettingsGroup, SettingsMsg,
+    TerminalMsg, UiText,
 };
 use crate::renderer::egui_layer::text::{Style, Texts};
-use crate::settings::model::SettingsModel;
+use crate::settings::model::{self, SettingsModel};
 use crate::theme::{ColorKey, NameError, format_color};
 
 /// Width of the list of profiles, beside the fields of the selected one.
@@ -339,6 +344,25 @@ impl View {
                 ui.vertical(|ui| self.size_field(ui, lang, model, name, profile, ops));
                 ui.end_row();
 
+                for field in FontNumber::ALL {
+                    self.marks.label(ui, self.marks.text(label(field.label())));
+                    ui.vertical(|ui| {
+                        self.number_field(ui, lang, model, name, profile, field, ops);
+                    });
+                    ui.end_row();
+                }
+
+                for field in model::FACE_FIELDS {
+                    self.marks.label(ui, self.marks.field(lang, field));
+                    face_list(ui, lang, model, name, profile, field, ops);
+                    ui.end_row();
+                }
+
+                self.marks
+                    .label(ui, self.marks.text(label(ProfileMsg::FallbackFonts)));
+                ui.vertical(|ui| fallback_field(ui, lang, model, name, profile, ops));
+                ui.end_row();
+
                 self.marks
                     .label(ui, self.marks.text(label(ProfileMsg::Colors)));
                 ui.vertical(|ui| self.colors(ui, lang, model, name, profile, ops));
@@ -467,6 +491,67 @@ impl View {
             && size_value(self.profiles.shown("size", &number), relative).is_none()
         {
             error_label(ui, label(ProfileMsg::SizeInvalid));
+        }
+    }
+
+    /// Whether the profile changes `field`, then its number.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "one row of the profile editor, like the other fields"
+    )]
+    fn number_field(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        name: &str,
+        profile: &Profile,
+        field: FontNumber,
+        ops: &mut Vec<ProfileOp>,
+    ) {
+        let label =
+            |msg: ProfileMsg| i18n::text(lang, &Msg::Settings(SettingsMsg::ProfileEditor(msg)));
+        let value = field.of(&profile.font);
+        let current = match value {
+            None => ProfileMsg::GlobalValue,
+            Some(_) => ProfileMsg::CustomValue,
+        };
+        let key = field.key();
+        let path = ["font", key];
+        let typed = ui
+            .horizontal(|ui| {
+                let mut picked = current;
+                ComboBox::from_id_salt(("profile_number_mode", key))
+                    .width(FIELD_WIDTH - SIZE_WIDTH)
+                    .selected_text(label(current))
+                    .show_ui(ui, |ui| {
+                        for mode in [ProfileMsg::GlobalValue, ProfileMsg::CustomValue] {
+                            if ui.show_selectable(mode == picked, label(mode)).clicked() {
+                                picked = mode;
+                            }
+                        }
+                    });
+                if picked != current {
+                    self.profiles.texts.remove(key);
+                    let global = number(field.configured(model.config()));
+                    let value =
+                        (picked == ProfileMsg::CustomValue).then_some(ProfileValue::Float(global));
+                    ops.push(set(name, &path, value));
+                }
+                let shown = number(value?).to_string();
+                let typed = self
+                    .profiles
+                    .text(ui, key, &shown, UiText::default(), SIZE_WIDTH);
+                if let Some(value) = typed.as_deref().and_then(|text| field.value(text)) {
+                    ops.push(set(name, &path, Some(value)));
+                }
+                Some(shown)
+            })
+            .inner;
+        if let Some(shown) = typed
+            && field.value(self.profiles.shown(key, &shown)).is_none()
+        {
+            error_label(ui, label(field.invalid()));
         }
     }
 
@@ -835,6 +920,86 @@ fn family_list(
     }
 }
 
+/// The family or the style of a bold or italic face the profile sets, or the one of the
+/// settings.
+fn face_list(
+    ui: &mut Ui,
+    lang: Lang,
+    model: &SettingsModel,
+    name: &str,
+    profile: &Profile,
+    field: Field,
+    ops: &mut Vec<ProfileOp>,
+) {
+    let Some((face, style)) = model::face_field(field) else {
+        return;
+    };
+    let choice = &profile.font.faces[face];
+    let (key, current, names) = if style {
+        // The styles of the family the face has in the panes of the profile.
+        let family = choice
+            .family
+            .as_deref()
+            .or(model.config().font.faces[face].family.as_deref())
+            .or(profile.font.family.as_deref());
+        let current = choice.style.map(|style| style.to_string());
+        (face.style_key(), current, model.face_styles(family))
+    } else {
+        let names = model.font_families().to_vec();
+        (face.family_key(), choice.family.clone(), names)
+    };
+    let global = || {
+        i18n::text(
+            lang,
+            &Msg::Settings(SettingsMsg::ProfileEditor(ProfileMsg::GlobalValue)),
+        )
+    };
+    let current = current.unwrap_or_default();
+    if let Some(picked) = name_list(ui, key, &current, global, &names) {
+        ops.push(set(name, &["font", key], non_empty(picked)));
+    }
+}
+
+/// Whether the profile replaces the fallback list, then its own list.
+fn fallback_field(
+    ui: &mut Ui,
+    lang: Lang,
+    model: &SettingsModel,
+    name: &str,
+    profile: &Profile,
+    ops: &mut Vec<ProfileOp>,
+) {
+    let label = |msg: ProfileMsg| i18n::text(lang, &Msg::Settings(SettingsMsg::ProfileEditor(msg)));
+    let path = ["font", "fallback"];
+    let families = profile.font.fallback.as_deref();
+    let current = match families {
+        None => ProfileMsg::GlobalValue,
+        Some(_) => ProfileMsg::CustomValue,
+    };
+    let mut picked = current;
+    ComboBox::from_id_salt("profile_fallback_mode")
+        .width(FIELD_WIDTH)
+        .selected_text(label(current))
+        .show_ui(ui, |ui| {
+            for mode in [ProfileMsg::GlobalValue, ProfileMsg::CustomValue] {
+                if ui.show_selectable(mode == picked, label(mode)).clicked() {
+                    picked = mode;
+                }
+            }
+        });
+    if picked != current {
+        // It starts from the list of the settings, to be changed.
+        let value = (picked == ProfileMsg::CustomValue)
+            .then(|| ProfileValue::List(model.config().font.fallback.clone()));
+        ops.push(set(name, &path, value));
+    }
+    if let Some(families) = families
+        && let Some(edited) = font_list(ui, lang, families, model.installed_families())
+    {
+        ops.push(set(name, &path, Some(ProfileValue::List(edited))));
+    }
+}
+
 /// A combo box of `names` after an entry `unset`, picked as an empty name; returns the
 /// name picked when it changed.
 pub(super) fn name_list(
@@ -925,6 +1090,70 @@ fn set_color(name: String, key: ColorKey, color: Option<Rgb>) -> ProfileOp {
 
 fn color_id(key: ColorKey) -> String {
     format!("color.{}", key.path().join("."))
+}
+
+/// A number of `[font]` a profile can change, besides the size.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FontNumber {
+    LineHeight,
+    LetterSpacing,
+}
+
+impl FontNumber {
+    const ALL: [Self; 2] = [Self::LineHeight, Self::LetterSpacing];
+
+    /// Its key in `[font]`.
+    fn key(self) -> &'static str {
+        match self {
+            Self::LineHeight => "line_height",
+            Self::LetterSpacing => "letter_spacing",
+        }
+    }
+
+    fn label(self) -> ProfileMsg {
+        match self {
+            Self::LineHeight => ProfileMsg::LineHeight,
+            Self::LetterSpacing => ProfileMsg::LetterSpacing,
+        }
+    }
+
+    fn invalid(self) -> ProfileMsg {
+        match self {
+            Self::LineHeight => ProfileMsg::LineHeightInvalid,
+            Self::LetterSpacing => ProfileMsg::LetterSpacingInvalid,
+        }
+    }
+
+    fn of(self, font: &ProfileFont) -> Option<f32> {
+        match self {
+            Self::LineHeight => font.line_height,
+            Self::LetterSpacing => font.letter_spacing,
+        }
+    }
+
+    fn configured(self, config: &Config) -> f32 {
+        match self {
+            Self::LineHeight => config.font.line_height,
+            Self::LetterSpacing => config.font.letter_spacing,
+        }
+    }
+
+    /// The typed number as written in a profile; `None` out of bounds.
+    fn value(self, text: &str) -> Option<ProfileValue> {
+        let (min, max) = match self {
+            Self::LineHeight => (MIN_LINE_HEIGHT, MAX_LINE_HEIGHT),
+            Self::LetterSpacing => (MIN_LETTER_SPACING, MAX_LETTER_SPACING),
+        };
+        let typed: f32 = text.trim().replace(',', ".").parse().ok()?;
+        (min..=max)
+            .contains(&typed)
+            .then(|| ProfileValue::Float(number(typed)))
+    }
+}
+
+/// `value` as typed, without the digits an `f32` gains as an `f64`.
+fn number(value: f32) -> f64 {
+    value.to_string().parse().unwrap_or(f64::from(value))
 }
 
 /// `text` as a value, an empty one removing the key.

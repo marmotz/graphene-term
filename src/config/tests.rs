@@ -449,6 +449,9 @@ language = "fr"
 [font]
 family = "JetBrains Mono"
 size = 11.5
+line_height = 1.5
+letter_spacing = -1
+fallback = ["Symbols", "Noto Color Emoji"]
 ligatures = false
 features = "ss01 -calt cv05=2"
 
@@ -575,6 +578,10 @@ when = 'user == "root"'
             font: FontConfig {
                 family: Some("JetBrains Mono".to_owned()),
                 size: 11.5,
+                line_height: 1.5,
+                letter_spacing: -1.0,
+                fallback: vec!["Symbols".to_owned(), "Noto Color Emoji".to_owned()],
+                faces: FaceChoices::default(),
                 ligatures: false,
                 features: FontFeatureList(vec![
                     (FeatureTag::new(b"ss01"), 1),
@@ -1600,6 +1607,37 @@ fn font_size_is_clamped() {
 }
 
 #[test]
+fn line_height_and_letter_spacing_are_clamped_and_reported() {
+    let (config, errors) = parse("[font]\nline_height = 3\nletter_spacing = -5\n");
+    assert_eq!(config.font.line_height, MAX_LINE_HEIGHT);
+    assert_eq!(config.font.letter_spacing, MIN_LETTER_SPACING);
+    let messages: Vec<_> = errors.iter().map(|e| e.message(Lang::EnUs)).collect();
+    assert_eq!(
+        messages,
+        [
+            "`font.line_height`: 3 is out of 1 to 2, using 2",
+            "`font.letter_spacing`: -5 is out of -2 to 10, using -2",
+        ]
+    );
+    let (config, _) = parse("[font]\nline_height = 0.5\nletter_spacing = 40\n");
+    assert_eq!(config.font.line_height, MIN_LINE_HEIGHT);
+    assert_eq!(config.font.letter_spacing, MAX_LETTER_SPACING);
+}
+
+#[test]
+fn the_fallback_list_keeps_its_order_without_blanks_nor_repetitions() {
+    let (config, errors) = parse("[font]\nfallback = [\" B \", \"\", \"A\", \"B\"]\n");
+    assert!(errors.is_empty(), "{errors:?}");
+    assert_eq!(config.font.fallback, ["B", "A"]);
+    let (config, errors) = parse("[font]\nfallback = \"A\"\n");
+    assert!(config.font.fallback.is_empty());
+    assert_eq!(
+        keys(&errors),
+        [(Some("font.fallback"), ConfigErrorKind::InvalidValue)]
+    );
+}
+
+#[test]
 fn background_opacity_is_clamped() {
     let (config, errors) = parse("[window]\nbackground_opacity = 1.5\n");
     assert_eq!(config.window.background_opacity, 1.0);
@@ -1907,4 +1945,21 @@ fn a_history_list_which_is_not_a_list_is_reported() {
 
     assert_eq!(errors.len(), 1, "{errors:?}");
     assert!(config.history.hosts.is_empty());
+}
+
+#[test]
+fn bold_and_italic_faces_are_read_key_by_key() {
+    let (config, errors) = parse(
+        "[font]\nbold_family = \"Hack\"\nitalic_style = \"light italic\"\nbold_italic_family = \"\"\nbold_style = \"\"\n",
+    );
+    assert!(errors.is_empty(), "{errors:?}");
+    let faces = &config.font.faces;
+    assert_eq!(faces[FontFace::Bold].family.as_deref(), Some("Hack"));
+    assert_eq!(faces[FontFace::Bold].style, None);
+    assert_eq!(faces[FontFace::Italic].family, None);
+    assert_eq!(
+        faces[FontFace::Italic].style,
+        FaceStyle::parse("Light Italic")
+    );
+    assert_eq!(faces[FontFace::BoldItalic], FaceChoice::default());
 }

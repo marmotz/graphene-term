@@ -4,8 +4,10 @@ use std::path::{Path, PathBuf};
 use winit::keyboard::KeyCode;
 
 use super::*;
+use crate::config::FaceStyle;
 use crate::config::{ConfigError, ConfigErrorKind, UpdateInterval};
 use crate::i18n::{ConfigMsg, SettingsMsg, ValueError};
+use cosmic_text::fontdb;
 
 fn file() -> PathBuf {
     PathBuf::from("/home/user/.config/graphene/config.toml")
@@ -320,8 +322,16 @@ fn font_section_has_the_ligature_toggle_and_the_features_field() {
         &[
             Field::FontFamily,
             Field::FontSize,
+            Field::FontLineHeight,
+            Field::FontLetterSpacing,
             Field::FontLigatures,
             Field::FontFeatures,
+            Field::FontBoldFamily,
+            Field::FontBoldStyle,
+            Field::FontItalicFamily,
+            Field::FontItalicStyle,
+            Field::FontBoldItalicFamily,
+            Field::FontBoldItalicStyle,
         ]
     );
     assert_eq!(path(Field::FontLigatures), Some(&["font", "ligatures"][..]));
@@ -2201,4 +2211,105 @@ fn a_mac_model_writes_cmd_and_compares_with_the_mac_defaults() {
     assert_eq!(changes, set(&["keybindings", "Cmd+T"], text("none")));
     let changes = m.replace_shortcut(Action::NewTab, shortcut("Super+F7"));
     assert_eq!(changes, set(&["keybindings", "Cmd+F7"], text("new_tab")));
+}
+
+#[test]
+fn line_height_and_letter_spacing_show_and_write_their_key() {
+    let m = model("");
+    assert_eq!(m.text(Field::FontLineHeight), "1.3");
+    assert_eq!(m.text(Field::FontLetterSpacing), "0");
+    assert_eq!(
+        m.edit(Field::FontLineHeight, Input::Text("1.5".into())),
+        Ok(set(&["font", "line_height"], Value::Float(1.5)))
+    );
+    assert_eq!(
+        m.edit(Field::FontLetterSpacing, Input::Text("-1".into())),
+        Ok(set(&["font", "letter_spacing"], Value::Float(-1.0)))
+    );
+    assert_eq!(
+        m.edit(Field::FontLetterSpacing, Input::Text("11".into())),
+        Err(InputError::AtMost(10.0))
+    );
+}
+
+#[test]
+fn the_fallback_list_is_written_whole_and_removed_when_empty() {
+    let list = ["Symbols".to_owned(), "Emoji".to_owned()];
+    let model = model("");
+    assert_eq!(model.set_fallback(&[]), None);
+    assert_eq!(
+        model.set_fallback(&list),
+        Some(Change::Set(
+            owned(&["font", "fallback"]),
+            Value::List(list.to_vec())
+        ))
+    );
+    let model = self::model("[font]\nfallback = [\"Symbols\", \"Emoji\"]\n");
+    assert_eq!(model.set_fallback(&list), None);
+    assert_eq!(
+        model.set_fallback(&[]),
+        Some(Change::Remove(owned(&["font", "fallback"])))
+    );
+}
+
+#[test]
+fn the_styles_offered_are_those_of_the_family_of_the_face() {
+    let mut m = model("[font]\nfamily = \"Main\"\nitalic_family = \"Other\"\n");
+    m.set_font_families(vec!["Main".into(), "Other".into()]);
+    let styles = |names: &[&str]| {
+        names
+            .iter()
+            .map(|name| FaceStyle::parse(name).expect("a style"))
+            .collect::<Vec<_>>()
+    };
+    m.set_font_styles(
+        [
+            ("Main".to_owned(), styles(&["Regular", "Bold"])),
+            ("Other".to_owned(), styles(&["Light Italic"])),
+            ("System".to_owned(), styles(&["Thin"])),
+        ]
+        .into(),
+        Some("System".into()),
+    );
+    let values = |m: &SettingsModel, field| {
+        m.choices(field)
+            .into_iter()
+            .map(|choice| choice.value)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(values(&m, Field::FontBoldFamily), ["", "Main", "Other"]);
+    assert_eq!(values(&m, Field::FontBoldStyle), ["", "Regular", "Bold"]);
+    assert_eq!(values(&m, Field::FontItalicStyle), ["", "Light Italic"]);
+    assert_eq!(
+        m.choices(Field::FontBoldStyle)[0].label,
+        Some(Msg::Settings(SettingsMsg::DefaultStyle {
+            style: "Bold".into()
+        }))
+    );
+    assert_eq!(
+        m.edit(Field::FontBoldStyle, Input::Choice("Bold".into())),
+        Ok(set(&["font", "bold_style"], text("Bold")))
+    );
+    // Without a family of its own nor a terminal font, those of the system one.
+    let mut system = model("");
+    system.set_font_styles(
+        [("System".to_owned(), styles(&["Thin"]))].into(),
+        Some("System".into()),
+    );
+    assert_eq!(values(&system, Field::FontBoldStyle), ["", "Thin"]);
+}
+
+#[test]
+fn the_styles_of_the_fonts_are_read_from_their_faces() {
+    let mut db = fontdb::Database::new();
+    db.load_font_file(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/assets/fonts/JetBrainsMono-Regular.ttf"
+    ))
+    .expect("test font is vendored");
+    let styles = monospace_styles(&db);
+    assert_eq!(
+        styles.get("JetBrains Mono"),
+        Some(&vec![FaceStyle::parse("Regular").unwrap()])
+    );
 }

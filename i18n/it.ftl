@@ -273,8 +273,16 @@ settings-field = { $field ->
     [language] Lingua
     [font-family] Famiglia
     [font-size] Dimensione
+    [font-line-height] Interlinea
+    [font-letter-spacing] Spaziatura dei caratteri
     [font-ligatures] Legature
     [font-features] Funzionalità OpenType
+    [font-bold-family] Carattere del grassetto
+    [font-bold-style] Stile del grassetto
+    [font-italic-family] Carattere del corsivo
+    [font-italic-style] Stile del corsivo
+    [font-bold-italic-family] Carattere del grassetto corsivo
+    [font-bold-italic-style] Stile del grassetto corsivo
     [startup-mode] Dimensione della finestra
     [window-startup] All'avvio
     [default-layout] Layout predefinito
@@ -359,6 +367,8 @@ settings-group = { $group ->
     [display] Visualizzazione
     [hosts] Host
     [history-state] Stato
+    [font-faces] Grassetto e corsivo
+    [font-fallback] Caratteri di riserva
     [history-hosts] Host SSH registrati
     [history-commands] Comandi esclusi
     [history-directories] Cartelle escluse
@@ -374,8 +384,16 @@ settings-field-hint = { $field ->
     [language] Lingua dei menu, della palette e delle impostazioni. Predefinito: quella del sistema.
     [font-family] Carattere del testo del terminale. Predefinito: il carattere a spaziatura fissa del sistema.
     [font-size] Dimensione del testo del terminale, in punti. Predefinito: { $default }.
+    [font-line-height] Altezza di una riga, come multiplo della dimensione del carattere, da 1 a 2. Predefinito: { $default }.
+    [font-letter-spacing] Pixel aggiunti tra i caratteri, o tolti se negativo, da -2 a 10. Predefinito: { $default }.
     [font-ligatures] -> o === come un solo simbolo, se il carattere lo permette. Predefinito: attivo.
     [font-features] Funzionalità OpenType del carattere, come zero o ss01. Predefinito: nessuna.
+    [font-bold-family] Carattere del testo in grassetto. Predefinito: il carattere del terminale.
+    [font-bold-style] Spessore e inclinazione del testo in grassetto. Predefinito: Bold.
+    [font-italic-family] Carattere del testo in corsivo. Predefinito: il carattere del terminale.
+    [font-italic-style] Spessore e inclinazione del testo in corsivo. Predefinito: Italic.
+    [font-bold-italic-family] Carattere del testo in grassetto corsivo. Predefinito: il carattere del terminale.
+    [font-bold-italic-style] Spessore e inclinazione del testo in grassetto corsivo. Predefinito: Bold Italic.
     [startup-mode] Dimensione di una nuova finestra. Predefinito: dimensione configurata.
     [window-startup] Cosa apre Graphene all’avvio. Predefinito: finestra vuota.
     [default-layout] Layout aperto all’avvio se Finestra › All’avvio richiede un layout. Predefinito: nessuno.
@@ -1060,6 +1078,7 @@ config-invalid-value = valore non valido per `{ $path }`: { $reason ->
     [ratio] atteso un numero tra 0 e 1
     [tab-tables] attese tabelle [[tab]]
     [invalid-feature] funzionalità non valida "{ $item }", atteso "tag", "+tag", "-tag" o "tag=N" con un tag di 4 caratteri ASCII
+    [font-style] stile "{ $style }" sconosciuto, atteso uno spessore come "Regular" o "Bold", seguito o no da "Italic" o "Oblique"
     [empty-screen] non deve essere vuoto, atteso "active", "primary" o il nome di uno schermo
     [unknown-modifier] modificatore sconosciuto "{ $modifier }" in "{ $shortcut }"
     [missing-key] tasto mancante in "{ $shortcut }"
@@ -1082,6 +1101,7 @@ config-invalid-value = valore non valido per `{ $path }`: { $reason ->
     [model-twice] questo modello è già nell’elenco
     [header-list] è richiesto un elenco di nomi di intestazioni
     [font-size] una dimensione da { $min } a { $max }, o una stringa con segno come "+2"
+    [number-range] un numero da { $min } a { $max }
     [not-one-of] valore non valido «{ $value }», valori possibili: { $expected }
     [provider-name] il nome di un provider contiene solo lettere senza accenti, cifre, «-» e «_»
     [base-url] previsto un indirizzo https:// senza nome utente, «?» né «#»
@@ -1190,6 +1210,12 @@ history-erase-ask = Cancella tutto…
 history-erase-all = Cancella tutto
 history-erase-confirm = Cancellare tutti i blocchi registrati? L'operazione non si può annullare.
 history-erase-cancel = Annulla
+terminal-font = Carattere del terminale
+default-style = Predefinito ({ $style })
+font-fallback-hint = Provati in quest'ordine per i caratteri che mancano al carattere del terminale, prima di quelli del sistema.
+font-fallback-empty = Nessun carattere di riserva: il sistema ne sceglie uno per i caratteri mancanti.
+font-fallback-add = Aggiungi un carattere
+font-fallback-remove = Rimuovi questo carattere
 history-hosts-hint = I comandi locali vengono registrati. Aggiungi un host remoto per registrare anche i suoi, scritto come lo mostrano i suoi blocchi.
 history-hosts-empty = Nessun host: non viene registrato nulla di una shell remota.
 history-host-add = Aggiungi un host
@@ -1301,6 +1327,13 @@ profile-editor = { $label ->
     [font-family] Carattere
     [global-font] Carattere delle impostazioni
     [font-size] Dimensione del carattere
+    [line-height] Interlinea
+    [letter-spacing] Spaziatura dei caratteri
+    [fallback-fonts] Caratteri di riserva
+    [global-value] Valore delle impostazioni
+    [custom-value] Personalizzato
+    [line-height-invalid] Inserisci un numero da 1 a 2
+    [letter-spacing-invalid] Inserisci un numero da -2 a 10
     [global-size] Dimensione delle impostazioni
     [points] Punti
     [relative] Relativa alla dimensione

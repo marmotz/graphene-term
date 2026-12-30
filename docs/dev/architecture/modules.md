@@ -171,6 +171,7 @@ src/
     mod.rs           Config: the model of config.toml, key-by-key parsing and validation
     ai.rs            the [ai] section: assistant and [ai.providers.<name>] tables, their checks (pure)
     error.rs         errors found in the files, with their place and key path
+    faces.rs         family and style of the bold, italic and bold italic text (FaceChoices, pure)
     files.rs         loading and reloading of the files: creation, completion, migration
     options.rs       the table of the simple options: key, control, value and reading, shared by the
                      reader and the settings (pure)
@@ -347,6 +348,7 @@ src/
     frame_cache.rs   frame of each shown pane, drawn again while its key is unchanged
     glyphs.rs        font system, cell metrics, glyph cache (char, bold, italic, ui) -> atlas slot,
                      interface font shaping
+      builtin.rs     masks of the box drawing, block and Powerline characters (pure)
     image.wgsl       shader for images
     export.rs        PNG of exported blocks, drawn off screen on the window's GPU
     images.rs        textured image quad pipeline, one texture per image frame
@@ -506,6 +508,8 @@ src/
         models.rs           model used, models offered, and the list asked from the server
         connection_test.rs  save, test and delete, and where the test stands
       ssh.rs           SSH section: the [ssh.hosts] exceptions, under the mode field
+      font_list.rs     ordered list of the fallback fonts, in the font section and the profile
+                       editor
       history.rs       history section: where the block history stands, its size, "Erase all"
       history/lists.rs its lists: recorded SSH hosts, excluded commands and folders
       naming.rs        naming row and remembered text field shared by the profiles and layouts

@@ -1,0 +1,6 @@
+type = "feature"
+guide = "configuration.md#font"
+
+en = """
+Choose the fonts of bold and italic text: a family and a style for bold, italic and bold italic, in the settings, config.toml and profiles.
+"""

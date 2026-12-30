@@ -2515,11 +2515,7 @@ fn each_group_is_a_titled_box_holding_its_fields_with_aligned_controls() {
 
 #[test]
 fn a_section_with_one_group_is_one_box_without_a_title() {
-    for section in [
-        SettingsSection::Font,
-        SettingsSection::Effects,
-        SettingsSection::Keyboard,
-    ] {
+    for section in [SettingsSection::Effects, SettingsSection::Keyboard] {
         let (_, boxes) = boxes(section);
         assert!(!boxes.is_empty(), "{section:?}");
         let (texts, frame) = (self::boxes(section).0, boxes[0]);

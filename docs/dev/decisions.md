@@ -40,6 +40,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
 - [Rendering](#rendering)
   - [Own glyph pipeline on `cosmic-text` (glyphon dropped)](#own-glyph-pipeline-on-cosmic-text-glyphon-dropped)
   - [Exact cell width, glyphs anchored per cell](#exact-cell-width-glyphs-anchored-per-cell)
+  - [Box drawing and Powerline drawn without the font](#box-drawing-and-powerline-drawn-without-the-font)
   - [Block cursor baked into cells](#block-cursor-baked-into-cells)
   - [Inactive panes dimmed in the frame](#inactive-panes-dimmed-in-the-frame)
   - [Interface font separate from the terminal font](#interface-font-separate-from-the-terminal-font)
@@ -665,6 +666,32 @@ Fix:
 - the cell width is the exact advance of `M`, not rounded;
 - each glyph is positioned at its own cell origin (see [architecture.md](architecture/rendering.md#glyphs)).
 
+### Flat keys for the bold and italic faces
+
+`font.bold_family`, `font.bold_style` and the others are flat keys rather than a table per
+face (`[font.bold]`): they are read, reported and written by the settings like any key of
+`[font]`, without a new mechanism. Each is independent: the bold italic face takes nothing
+from the bold nor the italic one.
+
+The styles offered by the settings come from the faces of the family, and for a variable
+font from the range of its weight axis, read with `ttf-parser` (already a dependency of
+`fontdb`) without loading the font into the `FontSystem`.
+
+### Box drawing and Powerline drawn without the font
+
+Font glyphs of frames rarely fill a cell once the line height or the letter spacing
+changes, and fallback fonts have other metrics. `renderer/glyphs/builtin.rs` draws them as
+alpha masks in the glyph atlas. Instead of rectangles in `renderer/rects.rs`, which would
+need new shapes for arcs, diagonals and shades in the shader and a second drawing path,
+they go through the same quads as the other glyphs.
+
+- A mask is as wide as the pixels between the rounded edges of its cell and of the next
+  one, not the cell width rounded up: an overlap of one pixel would show as stripes in
+  the shades.
+- The thickness of the strokes follows the cell height alone, as the widths of the cells
+  of one row differ by a pixel.
+- Shades are an even alpha rather than a dot pattern, which would not tile across cells.
+
 ### Block cursor baked into cells
 
 Drawing the block cursor as a rect under the text and recoloring the glyph keeps the
@@ -689,10 +716,15 @@ needed.
 
 ### `GridFont` rather than one `Glyphs` per family
 
-A profile can give its panes a font family. `Glyphs` keeps a table of families and its
-caches are keyed by `GridFont { family, size }`, `FamilyId(0)` being the family of
+A profile can give its panes a font family, a line height, a letter spacing, a fallback
+list and the fonts of bold and italic text. `Glyphs` keeps a registry of face sets (family,
+line height, letter spacing in physical pixels, fallback list, faces) and
+its caches are keyed by `GridFont { faces, size }`, `FaceSetId(0)` being the set of
 `config.toml`. One `Glyphs` per family would multiply the atlas textures in GPU memory and
-duplicate the glyphs of the interface. Ligatures and `font.features` stay global.
+duplicate the glyphs of the interface. The values do not go into `GridFont` itself, which
+is `Copy` and `Hash` and cannot carry a list of families. A change of the
+configured font or of the window scale empties the registry, so ids are asked for again
+rather than kept. Ligatures and `font.features` stay global.
 
 ## Input, selection and clipboard
 

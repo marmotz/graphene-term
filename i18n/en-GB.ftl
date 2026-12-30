@@ -26,6 +26,8 @@ settings-group = { $group ->
     [display] Display
     [hosts] Hosts
     [history-state] State
+    [font-faces] Bold and italic
+    [font-fallback] Fallback fonts
     [history-hosts] Recorded SSH hosts
     [history-commands] Excluded commands
     [history-directories] Excluded folders
@@ -60,6 +62,7 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [ratio] expected a number between 0 and 1
     [tab-tables] expected [[tab]] tables
     [invalid-feature] invalid feature "{ $item }", expected "tag", "+tag", "-tag" or "tag=N" with a tag of 4 ASCII characters
+    [font-style] unknown style "{ $style }", expected a weight such as "Regular" or "Bold", followed or not by "Italic" or "Oblique"
     [empty-screen] must not be empty, expected "active", "primary" or a screen name
     [unknown-modifier] unknown modifier "{ $modifier }" in "{ $shortcut }"
     [missing-key] missing key in "{ $shortcut }"
@@ -82,6 +85,7 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [model-twice] this model is already listed
     [header-list] expected a list of header names
     [font-size] a size from { $min } to { $max }, or a signed string such as "+2"
+    [number-range] a number from { $min } to { $max }
     [not-one-of] invalid value "{ $value }", expected one of { $expected }
     [provider-name] a provider name only has unaccented letters, digits, "-" and "_"
     [base-url] expected an https:// address without a user name, "?" nor "#"
