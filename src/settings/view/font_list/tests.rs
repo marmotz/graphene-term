@@ -174,6 +174,20 @@ fn the_rows_are_numbered_and_aligned_under_the_fields() {
 }
 
 #[test]
+fn a_long_name_keeps_the_buttons_of_every_row_in_a_column() {
+    let long = "An Extremely Long Monospace Family Name Nerd Font Propo";
+    let screen = Screen::open(model(&format!(
+        "[font]\nfallback = [\"Alpha\", \"{long}\"]\n"
+    )));
+    let removes = screen.rects("\u{00d7}");
+    assert_eq!(removes.len(), 2);
+    assert_eq!(screen.arrow(0, true).x, screen.arrow(1, true).x);
+    assert_eq!(screen.arrow(0, false).x, screen.arrow(1, false).x);
+    assert!((removes[0].center().x - removes[1].center().x).abs() < 0.5);
+    assert!(screen.rect(long).right() < screen.arrow(1, true).x);
+}
+
+#[test]
 fn a_row_is_moved_and_removed() {
     let mut screen = Screen::open(model(THREE));
     let down = screen.arrow(0, false);
