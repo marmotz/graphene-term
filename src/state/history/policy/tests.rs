@@ -14,31 +14,26 @@ fn candidate(command: &str) -> Candidate<'_> {
 }
 
 #[test]
-fn a_finished_local_command_is_recorded() {
-    for status in [Status::Success, Status::Failure(1), Status::Unknown] {
+fn only_a_finished_command_line_is_recorded() {
+    let cases = [
+        (Status::Success, "ls", true),
+        (Status::Failure(1), "ls", true),
+        (Status::Unknown, "ls", true),
+        // Did not run.
+        (Status::Empty, "ls", false),
+        (Status::Cancelled, "ls", false),
+        (Status::Running, "ls", false),
+        // No command line.
+        (Status::Success, "", false),
+        (Status::Success, "  \n", false),
+    ];
+    for (status, command, expected) in cases {
         let candidate = Candidate {
             status,
-            ..candidate("ls")
+            ..candidate(command)
         };
-        assert!(recordable(&candidate), "{status:?}");
+        assert_eq!(recordable(&candidate), expected, "{status:?} {command:?}");
     }
-}
-
-#[test]
-fn a_line_which_did_not_run_is_not_recorded() {
-    for status in [Status::Empty, Status::Cancelled, Status::Running] {
-        let candidate = Candidate {
-            status,
-            ..candidate("ls")
-        };
-        assert!(!recordable(&candidate), "{status:?}");
-    }
-}
-
-#[test]
-fn a_block_without_a_command_line_is_not_recorded() {
-    assert!(!recordable(&candidate("")));
-    assert!(!recordable(&candidate("  \n")));
 }
 
 #[test]

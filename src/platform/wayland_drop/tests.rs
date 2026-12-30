@@ -16,14 +16,13 @@ fn file_uris_give_their_decoded_paths_in_order() {
             PathBuf::from("/home/me/été/")
         ]
     );
-}
-
-#[test]
-fn lines_without_a_carriage_return_are_read_too() {
+    // Lines without a carriage return are read too.
     assert_eq!(
         parse("file:///a\nfile:///b"),
         [PathBuf::from("/a"), PathBuf::from("/b")]
     );
+    // A control character is decoded, for the drop to refuse it.
+    assert_eq!(parse("file:///tmp/a%0Ab"), [PathBuf::from("/tmp/a\nb")]);
 }
 
 #[test]
@@ -44,11 +43,6 @@ fn a_name_which_is_not_utf8_keeps_its_bytes() {
     let paths = parse("file:///tmp/%FF");
     assert_eq!(paths.len(), 1);
     assert_eq!(paths[0].as_os_str().as_encoded_bytes(), b"/tmp/\xff");
-}
-
-#[test]
-fn a_control_character_is_decoded_for_the_drop_to_refuse_it() {
-    assert_eq!(parse("file:///tmp/a%0Ab"), [PathBuf::from("/tmp/a\nb")]);
 }
 
 #[test]

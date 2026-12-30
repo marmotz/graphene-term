@@ -1,22 +1,13 @@
 use super::*;
 
 #[test]
-fn body_and_buttons_use_the_palette_size() {
+fn body_and_buttons_use_the_palette_size_between_heading_and_small() {
     let styles = text_styles();
     let palette = UiFont::Palette.size();
     assert_eq!(styles[&TextStyle::Body], FontId::proportional(palette));
     assert_eq!(styles[&TextStyle::Button], FontId::proportional(palette));
     assert!(styles[&TextStyle::Heading].size > palette);
-    assert!(styles[&TextStyle::Small].size < palette);
-}
-
-#[test]
-fn small_text_is_four_points_under_the_body() {
-    let styles = text_styles();
-    assert_eq!(
-        styles[&TextStyle::Small].size,
-        styles[&TextStyle::Body].size - 4.0
-    );
+    assert_eq!(styles[&TextStyle::Small].size, palette - 4.0);
 }
 
 fn font(bytes: u8) -> FontData {

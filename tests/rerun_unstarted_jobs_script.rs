@@ -103,51 +103,31 @@ fn jobs_that_never_got_a_runner_are_rerun_up_to_the_third_time() {
             sandbox.reruns(),
             "api --method POST repos/owner/name/actions/runs/42/rerun-failed-jobs\n"
         );
+        // The job which only reports the others is ignored: it fails with any job it
+        // needs, so counted, it would forbid every rerun.
+        let listing = fs::read_to_string(sandbox.dir.join("listing")).unwrap();
+        assert!(listing.contains(r#"select(.name != "ci-ok")"#), "{listing}");
     }
 }
 
 #[test]
-fn the_fourth_attempt_is_the_last() {
-    let sandbox = Sandbox::new(&[NOT_ACQUIRED]);
-
-    sandbox.run(4);
-
-    assert_eq!(sandbox.reruns(), "");
-}
-
-#[test]
-fn a_run_with_another_failure_or_a_cancellation_is_left_as_it_is() {
-    for other in [
-        "Process completed with exit code 101.",
-        "The run was canceled by @someone.",
-        "",
+fn a_run_that_should_not_be_rerun_is_left_as_it_is() {
+    for (annotations, attempt) in [
+        // The fourth attempt is the last.
+        (&[NOT_ACQUIRED][..], 4),
+        // Another failure or a cancellation.
+        (&[NOT_ACQUIRED, "Process completed with exit code 101."], 1),
+        (&[NOT_ACQUIRED, "The run was canceled by @someone."], 1),
+        (&[NOT_ACQUIRED, ""], 1),
+        // No failed job.
+        (&[], 1),
     ] {
-        let sandbox = Sandbox::new(&[NOT_ACQUIRED, other]);
+        let sandbox = Sandbox::new(annotations);
 
-        sandbox.run(1);
+        sandbox.run(attempt);
 
-        assert_eq!(sandbox.reruns(), "", "{other}");
+        assert_eq!(sandbox.reruns(), "", "{annotations:?}, attempt {attempt}");
     }
-}
-
-#[test]
-fn a_run_without_a_failed_job_is_left_as_it_is() {
-    let sandbox = Sandbox::new(&[]);
-
-    sandbox.run(1);
-
-    assert_eq!(sandbox.reruns(), "");
-}
-
-/// It fails with any job it needs: counted, it would forbid every rerun.
-#[test]
-fn the_job_that_only_reports_the_others_is_ignored() {
-    let sandbox = Sandbox::new(&[NOT_ACQUIRED]);
-
-    sandbox.run(1);
-
-    let listing = fs::read_to_string(sandbox.dir.join("listing")).unwrap();
-    assert!(listing.contains(r#"select(.name != "ci-ok")"#), "{listing}");
 }
 
 #[test]

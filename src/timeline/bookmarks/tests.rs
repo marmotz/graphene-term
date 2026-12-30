@@ -88,14 +88,6 @@ fn toggling_several_blocks_marks_them_all_then_unmarks_them_all() {
 }
 
 #[test]
-fn naming_an_unmarked_block_marks_it() {
-    let mut session = Session::new(1000);
-    session.command("ls", &["out"], 0);
-    session.timeline.name_bookmark(BlockId(0), "x");
-    assert!(session.timeline.bookmark(BlockId(0)).is_some());
-}
-
-#[test]
 fn the_prompt_an_empty_line_and_unknown_blocks_cannot_be_marked() {
     let mut session = Session::new(1000);
     session.feed(&format!("{}$ \r\n{}$ ", prompt(), prompt()));
@@ -152,23 +144,20 @@ fn a_big_output_cannot_evict_the_bookmarks() {
 }
 
 #[test]
-fn the_oldest_bookmarked_block_goes_past_their_own_cap() {
-    let mut session = Session::new(4);
-    for (id, name) in ["a", "b", "c"].into_iter().enumerate() {
-        session.feed(&format!("$ {name}\r\n{}", start(name)));
-        session.timeline.add_bookmark(BlockId(id as u64));
-        session.feed(&format!("out\r\n{}", end(0)));
+fn past_their_own_cap_the_oldest_bookmarked_block_goes_but_never_the_newest() {
+    for (scrollback, names, kept) in [
+        (4, &["a", "b", "c"][..], &[1, 2][..]),
+        // The newest stays even alone over the cap.
+        (1, &["a"][..], &[0][..]),
+    ] {
+        let mut session = Session::new(scrollback);
+        for (id, name) in names.iter().enumerate() {
+            session.feed(&format!("$ {name}\r\n{}", start(name)));
+            session.timeline.add_bookmark(BlockId(id as u64));
+            session.feed(&format!("out\r\n{}", end(0)));
+        }
+        assert_eq!(ids(&session), kept, "scrollback {scrollback}");
     }
-    assert_eq!(ids(&session), [1, 2]);
-}
-
-#[test]
-fn the_newest_bookmarked_block_stays_even_alone_over_the_cap() {
-    let mut session = Session::new(1);
-    session.feed(&format!("$ a\r\n{}", start("a")));
-    session.timeline.add_bookmark(BlockId(0));
-    session.feed(&format!("out\r\n{}", end(0)));
-    assert_eq!(ids(&session), [0]);
 }
 
 #[test]

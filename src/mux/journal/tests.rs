@@ -11,12 +11,6 @@ fn offsets_count_from_the_creation_of_the_pane() {
     assert_eq!((journal.start(), journal.end()), (0, 11));
     assert_eq!(journal.len(), 11);
     assert!(!journal.is_truncated());
-}
-
-#[test]
-fn read_from_an_offset_returns_the_rest() {
-    let mut journal = Journal::new();
-    journal.append(b"hello world");
 
     let slice = journal.read_from(6);
     assert_eq!(slice.from_offset, 6);
@@ -45,21 +39,15 @@ fn trim_forgets_before_the_offset_and_keeps_absolute_offsets() {
     journal.append(b"three");
     assert_eq!(journal.end(), 25);
     assert_eq!(journal.read_from(20).bytes, b"three");
-}
 
-#[test]
-fn stale_and_excessive_trims() {
-    let mut journal = Journal::new();
-    journal.append(b"0123456789");
-    journal.trim(4);
+    // A stale trim brings nothing back, an excessive one forgets everything.
     journal.trim(2);
-    assert_eq!(journal.start(), 4);
-
+    assert_eq!(journal.start(), 10);
     journal.trim(100);
-    assert_eq!((journal.start(), journal.end()), (10, 10));
+    assert_eq!((journal.start(), journal.end()), (25, 25));
     assert!(journal.is_empty());
     journal.append(b"ab");
-    assert_eq!((journal.start(), journal.end()), (10, 12));
+    assert_eq!((journal.start(), journal.end()), (25, 27));
 }
 
 #[test]
@@ -102,13 +90,10 @@ fn cap_without_newline_forgets_the_excess_only() {
 
 #[test]
 fn default_cap_is_64_mib() {
+    // The cut itself is tested on small caps: filling 64 MiB takes seconds in debug.
     assert_eq!(JOURNAL_CAP, 64 << 20);
-    let mut journal = Journal::new();
-    journal.append(&vec![b'x'; JOURNAL_CAP]);
-    assert!(!journal.is_truncated());
-    journal.append(b"\nmore");
-    assert!(journal.is_truncated());
-    assert_eq!(journal.replay().bytes, b"more");
+    assert_eq!(Journal::new().cap, JOURNAL_CAP);
+    assert_eq!(Journal::restore(0, false, Vec::new()).cap, JOURNAL_CAP);
 }
 
 #[test]
@@ -204,7 +189,8 @@ fn patch_refuses_ranges_past_the_end_or_reversed() {
 }
 
 #[test]
-fn patch_of_a_range_partly_forgotten_drops_its_rest_and_shifts_what_follows() {
+fn patch_of_a_forgotten_range_drops_its_rest_and_shifts_what_follows() {
+    // Partly forgotten.
     let mut journal = Journal::new();
     journal.append(b"0123456789");
     journal.trim(4);
@@ -214,10 +200,8 @@ fn patch_of_a_range_partly_forgotten_drops_its_rest_and_shifts_what_follows() {
     assert_eq!(journal.start(), 8);
     assert_eq!(journal.end(), 12);
     assert!(!journal.is_truncated());
-}
 
-#[test]
-fn patch_of_a_range_forgotten_shifts_what_follows() {
+    // Wholly forgotten.
     let mut journal = Journal::new();
     journal.append(b"0123456789");
     journal.trim(6);
@@ -267,10 +251,8 @@ fn trim_keeps_the_protected_ranges_apart() {
     // A later trim leaves the segment alone.
     journal.trim(19);
     assert_eq!(segments(&journal), [(4, b"two\n".as_slice())]);
-}
 
-#[test]
-fn a_trim_in_the_middle_of_a_protected_range_cuts_at_its_end() {
+    // A trim in the middle of a protected range cuts at its end.
     let mut journal = with_a_protected_line(1024);
     journal.trim(6);
     assert_eq!(journal.start(), 8);

@@ -49,16 +49,11 @@ fn names(bubbles: &[Bubble<'_>]) -> Vec<&'static str> {
 }
 
 #[test]
-fn the_tooltip_alone_goes_over_the_views() {
+fn the_tooltip_goes_over_the_views_and_the_tip_too_in_the_hint_mode() {
     let boxes = boxes();
     let (under, over) = bubble_order(&boxes, false);
     assert_eq!(names(&under), ["tip", "toast", "toast"]);
     assert_eq!(names(&over), ["tooltip"]);
-}
-
-#[test]
-fn in_the_hint_mode_the_tip_goes_over_the_views_too() {
-    let boxes = boxes();
     let (under, over) = bubble_order(&boxes, true);
     assert_eq!(names(&under), ["toast", "toast"]);
     assert_eq!(names(&over), ["tip", "tooltip"]);

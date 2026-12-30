@@ -168,13 +168,8 @@ fn stable_build_uses_the_plain_version() {
     let log = sandbox.cargo_log();
     assert!(log.contains("--deb-version 0.2.0 "), "{log}");
     assert!(log.contains("release = \"1\""), "{log}");
-}
 
-#[test]
-fn the_tarball_ships_the_license_of_the_encrypted_database() {
-    let sandbox = Sandbox::new();
-    assert_success(&sandbox.package("graphene 0.2.0"));
-
+    // The license of the encrypted database is shipped.
     let listing = Command::new("tar")
         .arg("-tzf")
         .arg(
@@ -200,39 +195,32 @@ const AARCH64_FILES: [&str; 5] = [
 ];
 
 #[test]
-fn packages_are_named_after_the_requested_architecture() {
-    let sandbox = Sandbox::new();
-    let output = sandbox.package_for("graphene 0.2.0", Some("aarch64"));
-    assert_success(&output);
-    assert_eq!(sandbox.files(), AARCH64_FILES);
+fn packages_are_named_after_the_requested_architecture_or_the_one_of_the_machine() {
+    for arch in [Some("aarch64"), None] {
+        let sandbox = Sandbox::new();
+        if arch.is_none() {
+            sandbox.script("bin/uname", "echo aarch64\n");
+        }
+        let output = sandbox.package_for("graphene 0.2.0", arch);
+        assert_success(&output);
+        assert_eq!(sandbox.files(), AARCH64_FILES, "{arch:?}");
+    }
 }
 
 #[test]
-fn the_architecture_is_the_one_of_the_machine_by_default() {
+fn rejects_an_unsupported_architecture_or_an_unexpected_version_output() {
     let sandbox = Sandbox::new();
-    sandbox.script("bin/uname", "echo aarch64\n");
-    let output = sandbox.package_for("graphene 0.2.0", None);
-    assert_success(&output);
-    assert_eq!(sandbox.files(), AARCH64_FILES);
-}
-
-#[test]
-fn rejects_an_unsupported_architecture() {
-    let sandbox = Sandbox::new();
-    let output = sandbox.package_for("graphene 0.2.0", Some("armv7l"));
-    assert!(!output.status.success());
-    let stderr = String::from_utf8(output.stderr).unwrap();
-    assert!(
-        stderr.contains("unsupported architecture: armv7l"),
-        "{stderr}"
-    );
-}
-
-#[test]
-fn rejects_an_unexpected_version_output() {
-    let sandbox = Sandbox::new();
-    let output = sandbox.package("graphene 0.1.0-dev.3");
-    assert!(!output.status.success());
-    let stderr = String::from_utf8(output.stderr).unwrap();
-    assert!(stderr.contains("unexpected"), "{stderr}");
+    for (version, arch, message) in [
+        (
+            "graphene 0.2.0",
+            "armv7l",
+            "unsupported architecture: armv7l",
+        ),
+        ("graphene 0.1.0-dev.3", "x86_64", "unexpected"),
+    ] {
+        let output = sandbox.package_for(version, Some(arch));
+        assert!(!output.status.success(), "{version} {arch}");
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert!(stderr.contains(message), "{stderr}");
+    }
 }

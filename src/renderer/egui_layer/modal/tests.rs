@@ -74,7 +74,7 @@ fn click(ctx: &egui::Context, at: Pos2) -> bool {
 }
 
 #[test]
-fn a_top_box_dims_the_window_and_sits_under_its_top() {
+fn a_box_dims_the_window_and_sits_where_its_placement_says() {
     let ctx = egui::Context::default();
     let (content, fills, delay) = settle(&ctx, Placement::Top);
     assert_eq!(content.width(), 380.0);
@@ -88,12 +88,8 @@ fn a_top_box_dims_the_window_and_sits_under_its_top() {
     assert!(fills.contains(&window), "{fills:?}");
     // Nothing keeps asking for frames.
     assert_eq!(delay, std::time::Duration::MAX);
-}
 
-#[test]
-fn a_centered_box_sits_in_the_middle() {
-    let ctx = egui::Context::default();
-    let (content, ..) = settle(&ctx, Placement::Center);
+    let (content, ..) = settle(&egui::Context::default(), Placement::Center);
     assert!((content.center().y - 300.0).abs() <= 1.0, "{content:?}");
 }
 

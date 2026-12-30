@@ -52,17 +52,12 @@ fn is_pinned(reference: &str) -> bool {
 }
 
 #[test]
-fn a_full_sha_with_its_version_is_accepted() {
+fn a_full_sha_with_its_version_and_a_local_action_are_accepted() {
     let workflow = format!(
         "steps:\n  - uses: actions/checkout@{SHA} # v7.0.1\n  - name: Cache\n    \
-         uses: actions/cache/restore@{SHA} # v6.1.0\n"
+         uses: actions/cache/restore@{SHA} # v6.1.0\n  - uses: ./.github/actions/setup\n"
     );
     assert_eq!(unpinned_uses(&workflow), []);
-}
-
-#[test]
-fn a_local_action_is_accepted() {
-    assert_eq!(unpinned_uses("- uses: ./.github/actions/setup\n"), []);
 }
 
 #[test]
@@ -79,15 +74,15 @@ fn a_tag_is_rejected_with_its_line() {
 }
 
 #[test]
-fn a_short_sha_is_rejected() {
-    let workflow = format!("- uses: actions/checkout@{} # v7.0.1\n", &SHA[..7]);
-    assert_eq!(unpinned_uses(&workflow).len(), 1);
-}
-
-#[test]
-fn a_sha_without_its_exact_version_is_rejected() {
-    for comment in ["", " # v7", " # main"] {
-        let workflow = format!("- uses: actions/checkout@{SHA}{comment}\n");
+fn a_short_sha_or_a_sha_without_its_exact_version_is_rejected() {
+    let short = &SHA[..7];
+    for reference in [
+        format!("{short} # v7.0.1"),
+        SHA.to_string(),
+        format!("{SHA} # v7"),
+        format!("{SHA} # main"),
+    ] {
+        let workflow = format!("- uses: actions/checkout@{reference}\n");
         assert_eq!(unpinned_uses(&workflow).len(), 1, "{workflow}");
     }
 }

@@ -65,10 +65,7 @@ fn a_window_is_labelled_by_its_active_tab() {
     assert_eq!(label(&layout(Some("logs"), None), home), "logs");
     assert_eq!(label(&layout(None, Some("/home/me/src")), home), "~/src");
     assert_eq!(label(&layout(None, None), home), "fish");
-}
-
-#[test]
-fn a_layout_without_tabs_has_no_label() {
+    // A layout without tabs has no label.
     let empty = Layout::fallback(&[], STATE);
     assert_eq!(label(&empty, None), "");
 }

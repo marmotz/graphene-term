@@ -351,29 +351,24 @@ fn the_host_of_a_level_is_the_announced_one() {
 #[test]
 fn the_reason_of_unsupported_is_bounded_and_printable() {
     let mut session = linked();
-    let reason = format!("shell \x1b[31m\n{}", "x".repeat(MAX_REASON_LEN));
-    session.feed(&from(
-        TOKEN_A,
-        &format!("unsupported;{};{}", b64("me@prod"), b64(&reason)),
-    ));
-    let events = session.timeline.take_ssh_events();
+    let unsupported = |session: &mut Session, reason: &str| {
+        session.feed(&from(
+            TOKEN_A,
+            &format!("unsupported;{};{}", b64("me@prod"), b64(reason)),
+        ));
+        session.timeline.take_ssh_events()
+    };
+    let long = format!("shell \x1b[31m\n{}", "x".repeat(MAX_REASON_LEN));
+    let events = unsupported(&mut session, &long);
     let [SshEvent::Unsupported { reason, .. }] = &events[..] else {
         panic!("{events:?}");
     };
     assert_eq!(reason.chars().count(), MAX_REASON_LEN);
     assert!(!reason.chars().any(char::is_control), "{reason:?}");
-}
 
-#[test]
-fn the_reason_of_unsupported_has_no_invisible_character() {
-    let mut session = linked();
-    let reason = "\u{202e}wri\u{200b}te\u{2066}\u{feff}";
-    session.feed(&from(
-        TOKEN_A,
-        &format!("unsupported;{};{}", b64("me@prod"), b64(reason)),
-    ));
+    // Invisible characters are dropped.
     assert_eq!(
-        session.timeline.take_ssh_events(),
+        unsupported(&mut session, "\u{202e}wri\u{200b}te\u{2066}\u{feff}"),
         [SshEvent::Unsupported {
             host: "me@prod".to_owned(),
             reason: "write".to_owned()
@@ -707,14 +702,21 @@ fn a_full_list_of_connections_forgets_the_oldest_ended_one() {
 }
 
 #[test]
-fn an_announced_host_is_bounded() {
-    let mut session = connecting();
-    session.feed(&announce(TOKEN, 1, &"h".repeat(MAX_HOST_LEN + 1), TOKEN_A));
-    let events = session.timeline.take_ssh_events();
-    let [SshEvent::ModeRequest { host, .. }] = &events[..] else {
-        panic!("{events:?}");
+fn an_announced_host_is_bounded_and_has_no_invisible_character() {
+    let announced = |host: &str| {
+        let mut session = connecting();
+        session.feed(&announce(TOKEN, 1, host, TOKEN_A));
+        let events = session.timeline.take_ssh_events();
+        let [SshEvent::ModeRequest { host, .. }] = &events[..] else {
+            panic!("{events:?}");
+        };
+        host.clone()
     };
-    assert_eq!(host.len(), MAX_HOST_LEN);
+    assert_eq!(announced(&"h".repeat(MAX_HOST_LEN + 1)).len(), MAX_HOST_LEN);
+    assert_eq!(
+        announced("me@\u{202e}pr\u{200b}o\u{2066}d\u{feff}\u{7}"),
+        "me@prod"
+    );
 }
 
 #[test]
@@ -753,18 +755,6 @@ fn a_mode_request_names_the_connection_it_comes_from() {
     assert_eq!(origins(&mut session), [Some("me@prod".into())]);
 }
 
-#[test]
-fn an_announced_host_has_no_invisible_character() {
-    let mut session = connecting();
-    let host = "me@\u{202e}pr\u{200b}o\u{2066}d\u{feff}\u{7}";
-    session.feed(&announce(TOKEN, 1, host, TOKEN_A));
-    let events = session.timeline.take_ssh_events();
-    let [SshEvent::ModeRequest { host, .. }] = &events[..] else {
-        panic!("{events:?}");
-    };
-    assert_eq!(host, "me@prod");
-}
-
 /// The `remote_output` of the finished blocks.
 fn marks(session: &Session) -> Vec<bool> {
     session
@@ -785,6 +775,11 @@ fn an_announce_marks_the_block_running_ssh() {
     session.feed(&format!("{}{}$ ", end(0), prompt()));
     assert_eq!(marks(&session), [true]);
     assert!(!session.timeline.current().remote_output);
+
+    // An announce without token marks it too.
+    let mut session = connecting();
+    session.feed(&signal(&format!("ssh-mode;1;{}", b64("me@prod"))));
+    assert!(session.timeline.current().remote_output);
 }
 
 #[test]
@@ -795,13 +790,6 @@ fn only_the_block_running_ssh_is_marked_around_a_session() {
     session.command("ls", &["a"], 0);
     // The blocks of the host are told apart by their host.
     assert_eq!(marks(&session), [true, false, false, false]);
-}
-
-#[test]
-fn an_announce_without_token_marks_the_block() {
-    let mut session = connecting();
-    session.feed(&signal(&format!("ssh-mode;1;{}", b64("me@prod"))));
-    assert!(session.timeline.current().remote_output);
 }
 
 #[test]

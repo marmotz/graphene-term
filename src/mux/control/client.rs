@@ -29,7 +29,11 @@ const ANSWER_TIMEOUT: Duration = Duration::from_secs(18);
 const OPEN_TIMEOUT: Duration = Duration::from_secs(12);
 /// How long the server has to tell what became of a window whose process ended: it may
 /// still read its last messages.
-const EXIT_GRACE: Duration = Duration::from_secs(1);
+const EXIT_GRACE: Duration = if cfg!(test) {
+    Duration::from_millis(100)
+} else {
+    Duration::from_secs(1)
+};
 
 /// Why `graphene ctl` failed.
 #[derive(Debug)]

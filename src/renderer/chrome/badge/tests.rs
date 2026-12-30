@@ -15,12 +15,8 @@ fn label_counts_up_to_ninety_nine_then_reads_99_plus() {
 }
 
 #[test]
-fn no_pill_at_zero() {
-    assert_eq!(Pill::new(0, 200.0, 6.0, METRICS), None);
-}
-
-#[test]
 fn pill_ends_before_the_close_button_and_holds_its_label() {
+    assert_eq!(Pill::new(0, 200.0, 6.0, METRICS), None);
     let pill = Pill::new(3, 200.0, 6.0, METRICS).unwrap();
     // A single digit and the padding, one line high, 5 px before the button.
     assert_eq!(

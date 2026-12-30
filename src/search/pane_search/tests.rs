@@ -130,14 +130,6 @@ fn the_pane_focus_keys_select_words_when_there_is_one_pane() {
 }
 
 #[test]
-fn a_new_bar_has_the_keyboard_and_finds_nothing() {
-    let state = SearchState::new();
-    assert!(state.focused);
-    assert_eq!(state.counter(), Counter::Empty);
-    assert_eq!(state.current_match(), None);
-}
-
-#[test]
 fn typing_makes_the_most_recent_match_in_the_view_current() {
     let mut session = session();
     let mut state = SearchState::new();
@@ -233,6 +225,10 @@ fn a_refresh_searches_once_per_revision_and_keeps_the_current_match() {
 fn the_view_shows_the_counter_and_the_selector_labels() {
     let mut session = session();
     let mut state = SearchState::new();
+    // A new bar has the keyboard and finds nothing.
+    assert!(state.focused);
+    assert_eq!(state.counter(), Counter::Empty);
+    assert_eq!(state.current_match(), None);
     let view = state.view(true, Lang::EnUs);
     assert_eq!(
         (view.counter.as_str(), view.placeholder.as_str()),

@@ -31,20 +31,18 @@ fn described(workspace: &Workspace<Fake>) -> Vec<TabInfo> {
 #[test]
 fn the_tabs_and_panes_are_described_with_their_ids_and_titles() {
     let mut workspace = Workspace::new();
-    for (id, title, command) in [(1, "vim", Some("vim a.rs")), (2, "~", None)] {
+    for (id, title, command) in [
+        (Some(1), "vim", Some("vim a.rs")),
+        (Some(2), "~", None),
+        // A pane that the server does not know.
+        (None, "local", None),
+    ] {
         let pane = workspace.allocate_id();
-        workspace.new_tab(
-            pane,
-            Fake {
-                id: Some(id),
-                title,
-                command,
-            },
-        );
+        workspace.new_tab(pane, Fake { id, title, command });
     }
     workspace.select(0);
     let tabs = described(&workspace);
-    assert_eq!(tabs.len(), 2);
+    assert_eq!(tabs.len(), 3);
     assert_eq!(tabs[0].id, workspace.tabs()[0].id);
     assert_eq!(tabs[0].title, "vim");
     assert!(tabs[0].active && !tabs[1].active);
@@ -59,6 +57,7 @@ fn the_tabs_and_panes_are_described_with_their_ids_and_titles() {
         }]
     );
     assert_eq!(tabs[1].panes[0].command, None);
+    assert!(tabs[2].panes.is_empty());
 }
 
 #[test]
@@ -197,21 +196,6 @@ fn a_window_closed_remotely_keeps_its_programs_only_when_the_setting_says_so() {
     // No one is there to answer.
     assert!(!keeps_programs(OnClose::Ask, true));
     assert!(!keeps_programs(OnClose::Stop, true));
-}
-
-#[test]
-fn a_pane_unknown_to_the_server_is_left_out() {
-    let mut workspace = Workspace::new();
-    let pane = workspace.allocate_id();
-    workspace.new_tab(
-        pane,
-        Fake {
-            id: None,
-            title: "local",
-            command: None,
-        },
-    );
-    assert!(described(&workspace)[0].panes.is_empty());
 }
 
 #[test]

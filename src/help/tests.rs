@@ -61,16 +61,7 @@ fn the_panel_and_the_panes_never_overlap_wherever_the_tab_bar_is() {
         assert!(!overlap(panes, panel), "{position:?}");
         assert!(panes.x + panes.width <= panel.x, "{position:?}");
     }
-}
-
-#[test]
-fn a_closed_panel_leaves_the_whole_area() {
-    let area = Area {
-        x: 0.0,
-        y: 0.0,
-        width: 800.0,
-        height: 600.0,
-    };
+    // A closed panel leaves the whole area.
     let (left, panel) = beside_panel(area, 0.0);
     assert_eq!(left, area);
     assert_eq!(panel.width, 0.0);
@@ -81,66 +72,71 @@ fn page(page: &'static str) -> HelpTopic {
 }
 
 #[test]
-fn every_setting_opens_on_a_heading_of_the_configuration_page_in_every_language() {
-    for field in SettingsField::ALL {
-        let location = HelpTopic::Setting(field).location();
-        assert_eq!(location.page, CONFIGURATION);
-        for lang in GuideLang::ALL {
-            let anchor = location
-                .anchor(lang)
-                .unwrap_or_else(|| panic!("{field:?} {lang:?}: no heading"));
-            let (_, markdown) = lang.page(CONFIGURATION).unwrap();
-            assert!(
-                guide::with_anchors(markdown).contains(&format!("{{#{anchor}}}")),
-                "{field:?} {lang:?}: {anchor}"
-            );
+fn every_topic_opens_on_a_heading_of_its_page_in_every_language() {
+    let settings = SettingsField::ALL.into_iter().map(HelpTopic::Setting);
+    let actions = Action::ALL
+        .into_iter()
+        .chain([Action::GoToTab(1), Action::CommandPalette, Action::Snippets])
+        .map(HelpTopic::Action);
+    let sections = ["snippet-editor", "the-snippet-form"].map(|anchor| HelpTopic::Section {
+        page: "snippet-editor.md",
+        anchor,
+    });
+    let tips = tips::Tip::ALL.into_iter().map(tips::Tip::topic);
+    // A tip may learn more on a whole page, the others always on a heading.
+    let topics = settings
+        .chain(actions)
+        .chain(sections)
+        .map(|topic| (topic, true))
+        .chain(tips.map(|topic| (topic, false)));
+    // Many topics share their location, and a page is long to anchor: both once.
+    let mut seen: Vec<(Location, bool)> = Vec::new();
+    let mut anchored = std::collections::HashMap::new();
+    for (topic, needs_heading) in topics {
+        let location = topic.location();
+        if matches!(topic, HelpTopic::Setting(_)) {
+            assert_eq!(location.page, CONFIGURATION, "{topic:?}");
         }
-    }
-}
-
-#[test]
-fn every_action_opens_on_a_heading_of_its_page_in_every_language() {
-    let actions = Action::ALL.into_iter().chain([
-        Action::GoToTab(1),
-        Action::CommandPalette,
-        Action::Snippets,
-    ]);
-    for action in actions {
-        let location = HelpTopic::Action(action).location();
+        let checked = (location, needs_heading);
+        if seen.contains(&checked) {
+            continue;
+        }
+        let location = &checked.0;
         for lang in GuideLang::ALL {
             let (_, markdown) = lang
                 .page(location.page)
-                .unwrap_or_else(|| panic!("{action:?} {lang:?}: no page {}", location.page));
-            let anchor = location
-                .anchor(lang)
-                .unwrap_or_else(|| panic!("{action:?} {lang:?}: no heading"));
-            assert!(
-                guide::with_anchors(markdown).contains(&format!("{{#{anchor}}}")),
-                "{action:?} {lang:?}: {anchor}"
-            );
-        }
-    }
-}
-
-#[test]
-fn every_tip_learns_more_on_a_page_or_a_heading_in_every_language() {
-    for tip in tips::Tip::ALL {
-        let location = tip.topic().location();
-        for lang in GuideLang::ALL {
-            let (_, markdown) = lang
-                .page(location.page)
-                .unwrap_or_else(|| panic!("{tip:?} {lang:?}: no page {}", location.page));
-            if location.anchor.is_none() {
+                .unwrap_or_else(|| panic!("{topic:?} {lang:?}: no page {}", location.page));
+            if !needs_heading && location.anchor.is_none() {
                 continue;
             }
             let anchor = location
                 .anchor(lang)
-                .unwrap_or_else(|| panic!("{tip:?} {lang:?}: no heading"));
+                .unwrap_or_else(|| panic!("{topic:?} {lang:?}: no heading"));
+            let text = anchored
+                .entry((lang, location.page))
+                .or_insert_with(|| guide::with_anchors(markdown));
             assert!(
-                guide::with_anchors(markdown).contains(&format!("{{#{anchor}}}")),
-                "{tip:?} {lang:?}: {anchor}"
+                text.contains(&format!("{{#{anchor}}}")),
+                "{topic:?} {lang:?}: {anchor}"
             );
         }
+        seen.push(checked);
+    }
+}
+
+#[test]
+fn the_panel_goes_to_the_location_of_a_topic() {
+    for topic in [
+        HelpTopic::Action(Action::ToggleZoom),
+        HelpTopic::Setting(SettingsField::FontSize),
+        HelpTopic::Section {
+            page: "snippet-editor.md",
+            anchor: "the-snippet-form",
+        },
+    ] {
+        let mut panel = HelpPanel::default();
+        panel.show_topic(&topic);
+        assert_eq!(panel.location(), &topic.location(), "{topic:?}");
     }
 }
 
@@ -156,39 +152,6 @@ fn an_action_opens_on_the_translated_heading_of_its_section() {
         search.anchor(GuideLang::De).as_deref(),
         Some("im-verlauf-suchen")
     );
-    let mut panel = HelpPanel::default();
-    panel.show_topic(&HelpTopic::Action(Action::ToggleZoom));
-    assert_eq!(panel.location(), &zoom);
-}
-
-#[test]
-fn the_snippet_editor_sections_open_on_a_heading_in_every_language() {
-    for anchor in ["snippet-editor", "the-snippet-form"] {
-        let topic = HelpTopic::Section {
-            page: "snippet-editor.md",
-            anchor,
-        };
-        let location = topic.location();
-        for lang in GuideLang::ALL {
-            let (_, markdown) = lang
-                .page(location.page)
-                .unwrap_or_else(|| panic!("{lang:?}: no page {}", location.page));
-            let found = location
-                .anchor(lang)
-                .unwrap_or_else(|| panic!("{lang:?} {anchor}: no heading"));
-            assert!(
-                guide::with_anchors(markdown).contains(&format!("{{#{found}}}")),
-                "{lang:?} {anchor}: {found}"
-            );
-        }
-    }
-    let mut panel = HelpPanel::default();
-    let topic = HelpTopic::Section {
-        page: "snippet-editor.md",
-        anchor: "the-snippet-form",
-    };
-    panel.show_topic(&topic);
-    assert_eq!(panel.location(), &topic.location());
 }
 
 #[test]
@@ -209,9 +172,6 @@ fn a_setting_opens_on_the_heading_of_its_section_in_the_language_of_the_guide() 
     assert_eq!(language.anchor(GuideLang::En).as_deref(), Some("general"));
     assert_eq!(language.anchor(GuideLang::De).as_deref(), Some("allgemein"));
     assert_eq!(language.anchor(GuideLang::It).as_deref(), Some("generale"));
-    let mut panel = HelpPanel::default();
-    panel.show_topic(&HelpTopic::Setting(SettingsField::FontSize));
-    assert_eq!(panel.location(), &font);
 }
 
 #[test]

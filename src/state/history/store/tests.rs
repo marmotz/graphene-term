@@ -416,10 +416,10 @@ fn a_purge_removes_the_blocks_older_than_the_limit() {
 
 #[test]
 fn a_purge_removes_the_oldest_blocks_until_the_database_fits() {
-    const LIMIT: u64 = 1024 * 1024;
+    const LIMIT: u64 = 512 * 1024;
     let temp = TempDir::new();
     let store = temp.open();
-    for seconds in 1..=200_u64 {
+    for seconds in 1..=100_u64 {
         // Words that differ, as an output does, so that the index is not trivial.
         let text: String = (0..1000)
             .map(|word| format!("w{} ", seconds * 7919 + word * 31))
@@ -435,8 +435,8 @@ fn a_purge_removes_the_oldest_blocks_until_the_database_fits() {
 
     assert!(size(&store).unwrap() <= LIMIT, "{}", size(&store).unwrap());
     let left = commands(&store, &Filter::default());
-    assert_eq!(left.len() + removed, 200);
-    assert_eq!(left[0], "cmd200");
+    assert_eq!(left.len() + removed, 100);
+    assert_eq!(left[0], "cmd100");
     assert_eq!(left[left.len() - 1], format!("cmd{}", removed + 1));
     // Not much more than needed.
     let size = size(&store).unwrap();

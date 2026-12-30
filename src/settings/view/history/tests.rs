@@ -107,7 +107,7 @@ impl Drawn {
 }
 
 #[test]
-fn the_switch_heads_the_section_above_the_limits_and_the_state() {
+fn the_switch_heads_the_section_above_the_limits_the_state_and_the_empty_lists() {
     let model = model("", Status::default());
 
     let drawn = Screen::new().draw(&model);
@@ -121,6 +121,14 @@ fn the_switch_heads_the_section_above_the_limits_and_the_state() {
     assert!(size.bottom() < age.top());
     assert!(age.bottom() < state.top());
     assert!(drawn.shows(&text(SettingsMsg::HistorySize { size: 0.0 })));
+    // An empty list says what it means.
+    for message in [
+        SettingsMsg::HistoryHostsEmpty,
+        SettingsMsg::HistoryCommandsEmpty,
+        SettingsMsg::HistoryDirectoriesEmpty,
+    ] {
+        assert!(drawn.shows(&text(message.clone())), "{message:?}");
+    }
 }
 
 #[test]
@@ -149,22 +157,19 @@ fn erasing_everything_asks_for_a_confirmation_first() {
 
     let edits = screen.click(&model, &text(SettingsMsg::HistoryEraseCancel));
     assert!(edits.history_ops.is_empty());
+    // Escape dismisses the confirmation too.
+    screen.click(&model, &text(SettingsMsg::HistoryEraseAsk));
+    assert!(screen.view.escape());
+    assert!(
+        !screen
+            .draw(&model)
+            .shows(&text(SettingsMsg::HistoryEraseConfirm))
+    );
+
     screen.click(&model, &text(SettingsMsg::HistoryEraseAsk));
     let edits = screen.click(&model, &text(SettingsMsg::HistoryEraseAll));
 
     assert_eq!(edits.history_ops, [HistoryOp::EraseAll]);
-}
-
-#[test]
-fn escape_dismisses_the_confirmation() {
-    let model = model("", status(State::Off, 1024));
-    let mut screen = Screen::new();
-    screen.click(&model, &text(SettingsMsg::HistoryEraseAsk));
-
-    assert!(screen.view.escape());
-    let drawn = screen.draw(&model);
-
-    assert!(!drawn.shows(&text(SettingsMsg::HistoryEraseConfirm)));
 }
 
 #[test]
@@ -267,31 +272,6 @@ fn the_lists_follow_the_state_each_in_its_box_with_its_entries() {
 }
 
 #[test]
-fn an_empty_list_says_what_it_means() {
-    let model = model("", Status::default());
-
-    let drawn = Screen::new().draw(&model);
-
-    for message in [
-        SettingsMsg::HistoryHostsEmpty,
-        SettingsMsg::HistoryCommandsEmpty,
-        SettingsMsg::HistoryDirectoriesEmpty,
-    ] {
-        assert!(drawn.shows(&text(message.clone())), "{message:?}");
-    }
-}
-
-#[test]
-fn removing_the_only_entry_of_a_list_removes_its_key() {
-    let model = model("[history]\nhosts = [\"me@box\"]\n", Status::default());
-
-    let edits = Screen::new().click(&model, "\u{00d7}");
-
-    let path = vec!["history".to_owned(), "hosts".to_owned()];
-    assert_eq!(edits.changes, [Change::Remove(path)]);
-}
-
-#[test]
 fn an_added_entry_is_written_once_typed() {
     let model = model("", Status::default());
     let mut screen = Screen::new();
@@ -327,7 +307,7 @@ fn an_entry_which_cannot_be_written_says_why() {
 }
 
 #[test]
-fn the_remove_button_ends_the_row_of_its_field_inside_the_box() {
+fn the_remove_button_ends_the_row_of_its_field_and_removes_the_emptied_list() {
     let model = model("[history]\nhosts = [\"me@box\"]\n", Status::default());
 
     let drawn = Screen::new().draw(&model);
@@ -341,4 +321,9 @@ fn the_remove_button_ends_the_row_of_its_field_inside_the_box() {
         remove.right() < entry.left() + 900.0,
         "{entry:?} {remove:?}"
     );
+
+    let edits = Screen::new().click(&model, "\u{00d7}");
+
+    let path = vec!["history".to_owned(), "hosts".to_owned()];
+    assert_eq!(edits.changes, [Change::Remove(path)]);
 }

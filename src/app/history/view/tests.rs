@@ -286,18 +286,14 @@ fn a_row_tells_when_where_and_how_it_failed() {
     assert!(details.contains("me@box"), "{details}");
     assert!(details.ends_with("2 s"), "{details}");
     assert_eq!(first_line("a\nb"), "a …");
-}
 
-#[test]
-fn a_row_tells_that_its_command_was_interrupted() {
     let mut interrupted = row(1, "make");
     interrupted.exit_code = None;
     interrupted.interrupted = true;
-
-    let told = details(&interrupted, None, Lang::EnUs);
-
+    let told = super::details(&interrupted, None, Lang::EnUs);
     assert!(told.starts_with("interrupted · "), "{told}");
-    assert!(!details(&row(2, "ls"), None, Lang::EnUs).contains("interrupted"));
+    let done = super::details(&row(2, "ls"), None, Lang::EnUs);
+    assert!(!done.contains("interrupted"), "{done}");
 }
 
 #[test]
@@ -430,22 +426,18 @@ fn pieces(texts: &[&str]) -> Vec<Piece> {
 }
 
 #[test]
-fn long_lines_of_the_preview_wrap_and_empty_ones_keep_their_row() {
+fn long_lines_of_the_preview_wrap_without_splitting_a_character_and_empty_ones_keep_their_row() {
+    let text = |lines: &[Vec<Piece>], columns| -> Vec<String> {
+        wrap(lines, columns)
+            .iter()
+            .map(|row| row.iter().map(|piece| piece.text.as_str()).collect())
+            .collect()
+    };
     let lines = [pieces(&["abcde", "fg"]), Vec::new(), pieces(&["ab"])];
-    let rows: Vec<String> = wrap(&lines, 3)
-        .iter()
-        .map(|row| row.iter().map(|piece| piece.text.as_str()).collect())
-        .collect();
-    assert_eq!(rows, ["abc", "def", "g", "", "ab"]);
-}
-
-#[test]
-fn a_wide_character_is_not_split_across_rows() {
-    let rows: Vec<String> = wrap(&[pieces(&["a\u{4e16}\u{754c}"])], 2)
-        .iter()
-        .map(|row| row.iter().map(|piece| piece.text.as_str()).collect())
-        .collect();
-    assert_eq!(rows, ["a", "\u{4e16}", "\u{754c}"]);
+    assert_eq!(text(&lines, 3), ["abc", "def", "g", "", "ab"]);
+    // A wide character is not split across rows.
+    let wide = [pieces(&["a\u{4e16}\u{754c}"])];
+    assert_eq!(text(&wide, 2), ["a", "\u{4e16}", "\u{754c}"]);
 }
 
 #[test]

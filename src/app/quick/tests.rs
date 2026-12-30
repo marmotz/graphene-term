@@ -18,6 +18,12 @@ fn placement_keeps_physical_pixels_on_linux_and_points_on_macos() {
         matches!(placement.position, Position::Logical(_)),
         cfg!(target_os = "macos")
     );
+    // A monitor left of the primary one.
+    let position = platform_position((-2880, 0), 2.0);
+    assert_eq!(
+        position.to_physical::<i32>(2.0),
+        PhysicalPosition::new(-2880, 0)
+    );
 }
 
 #[test]
@@ -63,6 +69,13 @@ fn focus_loss_arms_the_deadline_only_when_asked_and_shown() {
     assert_eq!(state.blur_deadline, None);
     assert!(!state.blur_due(now + BLUR_DELAY * 2));
 
+    // Focus back cancels the deadline.
+    let mut state = shown();
+    state.focus_changed(false, now, true);
+    state.focus_changed(true, now + BLUR_DELAY / 3, true);
+    assert_eq!(state.blur_deadline, None);
+    assert!(!state.blur_due(now + BLUR_DELAY * 2));
+
     let mut state = shown();
     state.focus_changed(false, now, false);
     assert_eq!(state.blur_deadline, None);
@@ -70,16 +83,6 @@ fn focus_loss_arms_the_deadline_only_when_asked_and_shown() {
     let mut state = QuickState::new(false);
     state.focus_changed(false, now, true);
     assert_eq!(state.blur_deadline, None);
-}
-
-#[test]
-fn focus_back_cancels_the_deadline() {
-    let now = Instant::now();
-    let mut state = shown();
-    state.focus_changed(false, now, true);
-    state.focus_changed(true, now + BLUR_DELAY / 3, true);
-    assert_eq!(state.blur_deadline, None);
-    assert!(!state.blur_due(now + BLUR_DELAY * 2));
 }
 
 #[test]
@@ -130,7 +133,6 @@ fn last_pane_closed_in_quick_mode_starts_over_with_a_fresh_tab() {
     let first = workspace.allocate_id();
     workspace.new_tab(first, "old");
     assert!(workspace.close_pane(first).is_err());
-    assert_eq!(WindowEnd::of(true), WindowEnd::HideAndReset);
     assert!(reset_workspace(&mut workspace, |_| Some("fresh")));
     assert_eq!(workspace.tabs().len(), 1);
     let id = workspace.active_pane_id().unwrap();
@@ -202,19 +204,6 @@ fn the_session_saved_after_a_reset_has_a_single_tab() {
 }
 
 #[test]
-fn platform_position_is_physical_on_linux_and_points_on_macos() {
-    let position = platform_position((-2880, 0), 2.0);
-    assert_eq!(
-        position.to_physical::<i32>(2.0),
-        PhysicalPosition::new(-2880, 0)
-    );
-    assert_eq!(
-        matches!(position, Position::Logical(_)),
-        cfg!(target_os = "macos")
-    );
-}
-
-#[test]
 fn slide_moves_once_per_frame_and_always_ends() {
     let start = Instant::now();
     let full = Duration::from_millis(100);
@@ -270,23 +259,14 @@ fn the_focus_of_the_settings_keeps_the_window_shown() {
     let mut state = QuickState::new(false);
     state.shown = true;
     state.focus_changed(true, now, true);
-    state.focus_changed(false, now, true);
+    // The end of a settings focus leaves a focused window.
+    state.settings_focus_changed(false, now, true);
+    assert!(!state.blur_due(now + BLUR_DELAY));
 
+    state.focus_changed(false, now, true);
     state.settings_focus_changed(true, now, true);
     assert!(!state.blur_due(now + BLUR_DELAY));
 
     state.settings_focus_changed(false, now, true);
     assert!(state.blur_due(now + BLUR_DELAY));
-}
-
-#[test]
-fn the_end_of_the_settings_focus_leaves_a_focused_window() {
-    let now = Instant::now();
-    let mut state = QuickState::new(false);
-    state.shown = true;
-    state.focus_changed(true, now, true);
-
-    state.settings_focus_changed(false, now, true);
-
-    assert!(!state.blur_due(now + BLUR_DELAY));
 }

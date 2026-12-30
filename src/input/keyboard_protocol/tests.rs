@@ -441,23 +441,24 @@ fn legacy_ignores_releases_and_repeats_presses() {
 // The legacy encoding, unchanged from `input::key_to_bytes`.
 
 #[test]
-fn plain_text_is_forwarded() {
+fn plain_text_is_forwarded_and_alt_prefixes_escape() {
     let b = key_to_bytes(&ch("é"), Some("é"), NONE, TermMode::empty());
     assert_eq!(b, Some("é".as_bytes().to_vec()));
+    let b = key_to_bytes(&ch("b"), Some("b"), ModifiersState::ALT, TermMode::empty());
+    assert_eq!(b, Some(b"\x1bb".to_vec()));
 }
 
 #[test]
 fn ctrl_letters_produce_control_codes() {
-    let b = key_to_bytes(&ch("c"), None, ModifiersState::CONTROL, TermMode::empty());
-    assert_eq!(b, Some(vec![0x03]));
-    let b = key_to_bytes(&ch("["), None, ModifiersState::CONTROL, TermMode::empty());
-    assert_eq!(b, Some(vec![0x1b]));
-}
-
-#[test]
-fn alt_prefixes_escape() {
-    let b = key_to_bytes(&ch("b"), Some("b"), ModifiersState::ALT, TermMode::empty());
-    assert_eq!(b, Some(b"\x1bb".to_vec()));
+    let ctrl = ModifiersState::CONTROL;
+    for (key, mods, byte) in [
+        ("c", ctrl, 0x03),
+        ("[", ctrl, 0x1b),
+        ("X", ctrl | ModifiersState::SHIFT, 0x18),
+    ] {
+        let b = key_to_bytes(&ch(key), None, mods, TermMode::empty());
+        assert_eq!(b, Some(vec![byte]), "{key} {mods:?}");
+    }
 }
 
 #[test]
@@ -508,19 +509,8 @@ fn special_keys() {
         key_to_bytes(&named(NamedKey::F5), None, ModifiersState::SHIFT, m),
         Some(b"\x1b[15;2~".to_vec())
     );
-}
-
-#[test]
-fn unknown_named_key_is_ignored() {
-    let b = key_to_bytes(&named(NamedKey::Shift), None, NONE, TermMode::empty());
-    assert_eq!(b, None);
-}
-
-#[test]
-fn ctrl_shift_letters_produce_control_codes() {
-    let cs = ModifiersState::CONTROL | ModifiersState::SHIFT;
-    let b = key_to_bytes(&ch("X"), None, cs, TermMode::empty());
-    assert_eq!(b, Some(vec![0x18]));
+    // A modifier alone sends nothing.
+    assert_eq!(key_to_bytes(&named(NamedKey::Shift), None, NONE, m), None);
 }
 
 /// The input of the physical key `code`, as a release or a press.

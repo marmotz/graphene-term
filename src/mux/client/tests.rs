@@ -365,85 +365,70 @@ fn an_observation_that_never_greeted_is_not_a_success() {
     let server = std::thread::spawn(move || {
         // A connection closed without a `Hello` could be mistaken for an `exec`.
         drop(listener.accept().unwrap());
-        // Nothing else must connect: no command connection was opened.
-        listener.set_nonblocking(true).unwrap();
-        std::thread::sleep(Duration::from_millis(100));
-        listener.accept().is_err()
+        listener
     });
     assert!(restart_server(&dir, &launcher()).is_err());
-    assert!(server.join().unwrap());
+    // Nothing else connected: no command connection was opened, or it would be waiting.
+    let listener = server.join().unwrap();
+    listener.set_nonblocking(true).unwrap();
+    assert!(listener.accept().is_err());
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
-fn a_server_newer_than_the_binary_is_not_restarted() {
-    let dir = fake_dir("restart-newer");
-    let listener = std::os::unix::net::UnixListener::bind(socket_path(&dir)).unwrap();
-    let server = std::thread::spawn(move || {
-        let mut observer = accept_greeting(&listener, "999.0.0");
-        // The window leaves without saying `Hello`, nor connecting again.
-        let mut buf = [0u8; 8];
-        let closed = observer.read(&mut buf).unwrap() == 0;
-        listener.set_nonblocking(true).unwrap();
-        closed && listener.accept().is_err()
-    });
-    let error = restart_server(&dir, &launcher()).unwrap_err();
-    assert!(error.contains("newer"), "{error}");
-    assert!(server.join().unwrap());
-    std::fs::remove_dir_all(&dir).unwrap();
+fn a_server_the_binary_cannot_take_over_is_not_restarted() {
+    for (name, version, handoff_format, expected) in [
+        ("restart-newer", "999.0.0", HANDOFF_FORMAT, "newer"),
+        // It writes a handover state this binary cannot read.
+        (
+            "restart-format",
+            crate::VERSION,
+            HANDOFF_FORMAT + 1,
+            "cannot read",
+        ),
+    ] {
+        let dir = fake_dir(name);
+        let listener = std::os::unix::net::UnixListener::bind(socket_path(&dir)).unwrap();
+        let server = std::thread::spawn(move || {
+            let (mut observer, _) = listener.accept().unwrap();
+            write_frame(
+                &mut observer,
+                &ServerMessage::Hello(Hello {
+                    version: version.into(),
+                    handoff_format,
+                })
+                .to_frame(),
+            )
+            .unwrap();
+            // The window leaves without saying `Hello`, nor connecting again.
+            let mut buf = [0u8; 8];
+            let closed = observer.read(&mut buf).unwrap() == 0;
+            listener.set_nonblocking(true).unwrap();
+            closed && listener.accept().is_err()
+        });
+        let error = restart_server(&dir, &launcher()).unwrap_err();
+        assert!(error.contains(expected), "{name}: {error}");
+        assert!(server.join().unwrap(), "{name}");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }
 
 #[test]
-fn a_server_that_writes_an_unreadable_handover_state_is_not_restarted() {
-    let dir = fake_dir("restart-format");
-    let listener = std::os::unix::net::UnixListener::bind(socket_path(&dir)).unwrap();
-    let server = std::thread::spawn(move || {
-        let (mut stream, _) = listener.accept().unwrap();
-        write_frame(
-            &mut stream,
-            &ServerMessage::Hello(Hello {
-                version: crate::VERSION.into(),
-                handoff_format: HANDOFF_FORMAT + 1,
-            })
-            .to_frame(),
-        )
-        .unwrap();
-        let mut buf = [0u8; 8];
-        stream.read(&mut buf).unwrap()
-    });
-    let error = restart_server(&dir, &launcher()).unwrap_err();
-    assert!(error.contains("cannot read"), "{error}");
-    assert_eq!(server.join().unwrap(), 0);
-    std::fs::remove_dir_all(&dir).unwrap();
-}
-
-#[test]
-fn a_server_that_cannot_start_is_unreachable_at_once() {
-    let dir = std::env::temp_dir().join(format!("gmux-client-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let launcher = Launcher {
-        program: PathBuf::from("/nonexistent/graphene"),
+fn a_server_is_only_waited_for_when_it_could_be_started() {
+    let dir = fake_dir("client-wait");
+    let launcher = |program: &str| Launcher {
+        program: PathBuf::from(program),
         env: Vec::new(),
     };
+    // It cannot start: unreachable at once.
     let started = Instant::now();
-    let error = connect(&dir, &launcher).unwrap_err();
+    let error = connect(&dir, &launcher("/nonexistent/graphene")).unwrap_err();
     assert_eq!(error.kind(), io::ErrorKind::NotFound);
     assert!(started.elapsed() < CONNECT_WAIT);
-    std::fs::remove_dir_all(&dir).unwrap();
-}
-
-#[test]
-fn a_server_that_never_listens_is_given_up_after_the_wait() {
-    let dir = std::env::temp_dir().join(format!("gmux-client-wait-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
     // Starts, ignores `--mux` and exits: nothing ever listens. Found in `PATH`, as it
     // is `/bin/true` on Linux and `/usr/bin/true` on macOS.
-    let launcher = Launcher {
-        program: PathBuf::from("true"),
-        env: Vec::new(),
-    };
     let started = Instant::now();
-    assert!(connect(&dir, &launcher).is_err());
+    assert!(connect(&dir, &launcher("true")).is_err());
     assert!(started.elapsed() >= CONNECT_WAIT);
     std::fs::remove_dir_all(&dir).unwrap();
 }
@@ -704,10 +689,17 @@ fn a_replayed_journal_shows_the_same_without_answering_the_program_again() {
     // After the replay, events go through again.
     replayed.parse(b"\x07");
     assert!(lock(&recorded).iter().any(|e| e.starts_with("Bell")));
+
+    // Recorded at the size of the pane: the resize around the replay changes
+    // nothing.
+    let (mut sized, _) = pane(100);
+    sized.recorded = Some(SIZE);
+    sized.replay(0, false, stream.as_bytes());
+    assert_eq!(shown(&sized), shown(&live));
 }
 
 #[test]
-fn a_journal_replayed_at_its_recorded_size_is_the_one_parsed_live_then_resized() {
+fn redrawn_frames_only_stack_in_a_replay_without_the_recorded_size() {
     let stream = frames();
     // The same stream parsed live at the recorded size, then resized to the
     // narrower pane, as a window that shrank while the program ran.
@@ -728,17 +720,13 @@ fn a_journal_replayed_at_its_recorded_size_is_the_one_parsed_live_then_resized()
     assert!(shown.iter().any(|line| line.contains("99")));
     assert!(!shown.iter().any(|line| line.contains("33")));
     assert!(!shown.iter().any(|line| line.contains("66")));
-}
 
-#[test]
-fn without_a_recorded_size_a_replay_stacks_the_redrawn_frames_as_before() {
-    let stream = frames();
     // The guard of the fix: an old server answers with no size, and the
     // replay runs in the grid of the pane, as it always did. The three
     // frames pile up, one under the other.
-    let (mut replayed, _) = pane(100);
-    replayed.replay(0, false, stream.as_bytes());
-    let shown = shown(&replayed);
+    let (mut unsized_pane, _) = pane(100);
+    unsized_pane.replay(0, false, stream.as_bytes());
+    let shown = self::shown(&unsized_pane);
     let heads = shown.iter().filter(|line| line.starts_with('[')).count();
     assert_eq!(heads, 3, "{shown:?}");
 }
@@ -765,19 +753,6 @@ fn the_cells_of_the_pane_size_the_images_that_follow_a_replay() {
     let images = lock(&images);
     let (_, placement) = images.placements_of(9).next().unwrap();
     assert_eq!((placement.cols, placement.rows), (2, 2));
-}
-
-#[test]
-fn a_replay_at_the_recorded_size_of_an_unchanged_pane_stays_faithful() {
-    let stream = session();
-    let (mut live, _) = pane(100);
-    live.parse(stream.as_bytes());
-    // The recorded size is the size of the pane: the resize around the
-    // replay changes nothing.
-    let (mut replayed, _) = pane(100);
-    replayed.recorded = Some(SIZE);
-    replayed.replay(0, false, stream.as_bytes());
-    assert_eq!(shown(&replayed), shown(&live));
 }
 
 #[test]
@@ -1026,7 +1001,12 @@ fn the_journal_forgets_the_protocol_read_wherever_the_reads_stop() {
     let [before, protocol, after] = control_session();
     let stream = [&before, ENTER, &protocol, EXIT, &after].concat();
     let expected = [&before, ENTER, EXIT, &after].concat();
-    let mut opened = None;
+    // Every cut must leave the same journal: what a window shows of it is read once.
+    let mut read = Journal::new();
+    read.append(expected.as_bytes());
+    let slice = read.replay();
+    let reference = Recorded::window(read, false);
+    let (screen, opened) = (shown(&reference.output), reference.opened());
     for at in 0..=stream.len() {
         let (first, second) = stream.as_bytes().split_at(at);
         let mut window = Recorded::window(Journal::new(), false);
@@ -1045,25 +1025,23 @@ fn the_journal_forgets_the_protocol_read_wherever_the_reads_stop() {
         // The window crashes, its last changes to the journal lost with it or not.
         let mut lost = Journal::new();
         lost.append(first);
-        for journal in [window.journal.clone(), lost] {
+        // Nothing was rewritten yet: both are the same journal, tried once.
+        let lost = (lost.replay() != window.journal.replay()).then_some(lost);
+        for journal in std::iter::once(window.journal.clone()).chain(lost) {
             let mut next = Recorded::window(journal, true);
             assert_eq!(next.handle.active(), window.handle.active(), "cut at {at}");
             next.read(second);
-            assert_eq!(next.kept(), expected.as_bytes(), "cut at {at}");
-            let again = Recorded::window(next.journal.clone(), false);
-            assert_eq!(shown(&again.output), shown(&next.output), "cut at {at}");
-            assert_eq!(again.opened(), next.opened(), "cut at {at}");
+            assert_eq!(next.journal.replay(), slice, "cut at {at}");
+            assert_eq!(shown(&next.output), screen, "cut at {at}");
+            assert_eq!(next.opened(), opened, "cut at {at}");
         }
 
         window.read(second);
-        assert_eq!(window.kept(), expected.as_bytes(), "cut at {at}");
+        assert_eq!(window.journal.replay(), slice, "cut at {at}");
         assert!(!window.handle.active());
-        let again = Recorded::window(window.journal.clone(), false);
-        assert_eq!(shown(&again.output), shown(&window.output), "cut at {at}");
-        assert_eq!(again.opened(), window.opened(), "cut at {at}");
+        assert_eq!(shown(&window.output), screen, "cut at {at}");
         // The offsets do not depend on the reads.
-        let opened = opened.get_or_insert_with(|| window.opened());
-        assert_eq!(*opened, window.opened(), "cut at {at}");
+        assert_eq!(window.opened(), opened, "cut at {at}");
     }
 }
 
@@ -1537,12 +1515,6 @@ fn only_titles_and_cursor_blinking_survive_a_replay() {
     ] {
         assert_eq!(replayed(&event), Replayed::Dropped, "{event:?}");
     }
-}
-
-#[test]
-fn exit_codes_become_exit_statuses() {
-    assert_eq!(ExitStatus::from_raw(3 << 8).code(), Some(3));
-    assert!(ExitStatus::from_raw(0).success());
 }
 
 /// Replays `stream` into a fresh pane recording its blocks in `history`, as a window

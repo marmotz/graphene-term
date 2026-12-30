@@ -85,15 +85,12 @@ fn identifiers_and_numbers_are_whole_words() {
     assert_eq!(line(uuid), one(uuid, Kind::Uuid));
     assert_eq!(line("commit 1a2b3c4."), one("1a2b3c4", Kind::Hash));
     assert_eq!(line("pid 4242,"), one("4242", Kind::Number));
+    // A hash needs a letter.
+    assert_eq!(line("1234567"), one("1234567", Kind::Number));
+    assert_eq!(line("defaced"), one("defaced", Kind::Hash));
     assert_eq!(line("xyz4242 x1a2b3c4 1a2b3c4_ 123 1A2B3C4"), []);
     // Longer than a hash: none of its pieces is one.
     assert_eq!(line(&"a1".repeat(25)), []);
-}
-
-#[test]
-fn a_hash_needs_a_letter() {
-    assert_eq!(line("1234567"), one("1234567", Kind::Number));
-    assert_eq!(line("defaced"), one("defaced", Kind::Hash));
 }
 
 #[test]
@@ -253,14 +250,11 @@ fn shown(label: &str, typed: usize, checked: bool) -> (Option<String>, usize, bo
 }
 
 #[test]
-fn labels_are_single_letters_while_there_are_enough() {
+fn the_last_letters_open_two_then_three_letter_labels() {
+    // Single letters while there are enough.
     assert_eq!(labels_of(0, "asdf"), Vec::<String>::new());
     assert_eq!(labels_of(1, "asdf"), ["a"]);
     assert_eq!(labels_of(4, "asdf"), ["a", "s", "d", "f"]);
-}
-
-#[test]
-fn the_last_letters_open_two_then_three_letter_labels() {
     assert_eq!(labels_of(5, "asdf"), ["a", "s", "d", "fa", "fs"]);
     let sixteen = labels_of(16, "asdf");
     assert!(sixteen.iter().all(|label| label.len() == 2));
@@ -394,32 +388,31 @@ fn keys_pressed_while_waiting_are_replayed() {
 }
 
 #[test]
-fn a_header_keeps_only_the_targets_of_its_typed_command() {
-    let mut session = session(80);
-    session.feed(&crate::timeline::testing::prompt());
-    session.feed("~/a 5489 at 12:00 $ echo 1234");
-    session.feed(&start("echo 1234"));
-    session.feed("\r\n5678\r\n");
-    assert_eq!(texts(&found(&session)), ["1234", "5678"]);
-}
-
-#[test]
-fn a_right_prompt_is_left_out_of_the_command_line() {
-    let mut session = session(80);
-    session.feed(&crate::timeline::testing::prompt());
-    session.feed("$ echo 1234      at 5489");
-    session.feed(&start("echo 1234"));
-    session.feed("\r\n");
-    assert_eq!(texts(&found(&session)), ["1234"]);
-}
-
-#[test]
-fn the_prompt_being_edited_has_no_target() {
-    let mut session = session(80);
-    session.feed("5678\r\n");
-    session.feed(&crate::timeline::testing::prompt());
-    session.feed("~/a 5489 $ echo 1234");
-    assert_eq!(texts(&found(&session)), ["5678"]);
+fn only_the_typed_command_of_a_prompt_has_targets() {
+    let prompt = crate::timeline::testing::prompt();
+    let run = start("echo 1234");
+    let cases: [(&str, String, &[&str]); 3] = [
+        (
+            "the header keeps its command only",
+            format!("{prompt}~/a 5489 at 12:00 $ echo 1234{run}\r\n5678\r\n"),
+            &["1234", "5678"],
+        ),
+        (
+            "a right prompt is left out",
+            format!("{prompt}$ echo 1234      at 5489{run}\r\n"),
+            &["1234"],
+        ),
+        (
+            "the prompt being edited has none",
+            format!("5678\r\n{prompt}~/a 5489 $ echo 1234"),
+            &["5678"],
+        ),
+    ];
+    for (name, bytes, expected) in cases {
+        let mut session = session(80);
+        session.feed(&bytes);
+        assert_eq!(texts(&found(&session)), expected, "{name}");
+    }
 }
 
 #[test]

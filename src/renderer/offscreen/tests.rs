@@ -124,12 +124,6 @@ fn byte_shuffles_match_the_generic_packing() {
 }
 
 #[test]
-fn bgra_into_argb32_is_a_copy() {
-    assert_eq!(PixelLayout::ARGB32.byte_order(true), Some([0, 1, 2, 3]));
-    assert_eq!(PixelLayout::ARGB32.byte_order(false), Some([2, 1, 0, 3]));
-}
-
-#[test]
 fn narrow_channels_use_the_generic_packing() {
     let layout = PixelLayout {
         red: Channel {

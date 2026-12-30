@@ -52,7 +52,11 @@ use crate::timeline::Timeline;
 use crate::timeline::ssh::Link;
 
 /// How long a window waits for a server it started to listen.
-pub const CONNECT_WAIT: Duration = Duration::from_secs(1);
+pub const CONNECT_WAIT: Duration = if cfg!(test) {
+    Duration::from_millis(200)
+} else {
+    Duration::from_secs(1)
+};
 /// How long the greeting, the creation of the window or its attachment may take.
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(1);
 /// How long a server handing over to the binary of this window may take to close the
@@ -60,7 +64,11 @@ const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(1);
 const UPGRADE_TIMEOUT: Duration = Duration::from_secs(5);
 /// How long the observation connection of [`restart_server`] may take to show that the
 /// server ran its new binary, once the command connection closed.
-const RESTART_GRACE: Duration = Duration::from_millis(500);
+const RESTART_GRACE: Duration = if cfg!(test) {
+    Duration::from_millis(200)
+} else {
+    Duration::from_millis(500)
+};
 /// The full reset that starts the replay of a journal cut by its size cap.
 const FULL_RESET: &[u8] = b"\x1bc";
 /// Leaves the alternate screen, at the end of a replayed range that did not.

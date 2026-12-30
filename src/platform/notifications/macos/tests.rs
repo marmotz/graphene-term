@@ -1,17 +1,13 @@
 use super::*;
 
 #[test]
-fn each_pane_has_its_own_identifier() {
+fn only_the_identifier_of_a_pane_names_it() {
     assert_eq!(identifier(PaneId(7)), "pane-7");
     assert_eq!(pane_of(&identifier(PaneId(7))), Some(PaneId(7)));
     assert_eq!(
         pane_of(&identifier(PaneId(u64::MAX))),
         Some(PaneId(u64::MAX))
     );
-}
-
-#[test]
-fn foreign_identifiers_belong_to_no_pane() {
     for foreign in [
         "", "pane-", "pane-x", "pane--1", "pane-+1", "pane-1a", "other-1",
     ] {

@@ -110,14 +110,20 @@ fn shader_files_are_relative_to_the_configuration_directory() {
 }
 
 #[test]
-fn a_missing_file_is_an_error_and_leaves_no_effect() {
+fn a_missing_file_is_an_error_of_its_key_and_leaves_no_effect() {
     let dir = Dir::new("missing");
-    let mut effects = Effects::new(Instant::now());
-    let error = load_ok(&mut effects, &user_config(false), &dir).unwrap();
-    assert_eq!(error.file, dir.0.join("shaders/glow.wgsl"));
-    assert_eq!(error.key.as_deref(), Some("effects.cursor"));
-    assert_eq!(error.kind, ConfigErrorKind::Read);
-    assert_eq!(effects.effect(Slot::Cursor), None);
+    let file = EffectSource::File(PathBuf::from("shaders/glow.wgsl"));
+    for (config, slot, key) in [
+        (user_config(false), Slot::Cursor, "effects.cursor"),
+        (window_config(file, false), Slot::Window, "effects.window"),
+    ] {
+        let mut effects = Effects::new(Instant::now());
+        let error = load_ok(&mut effects, &config, &dir).unwrap();
+        assert_eq!(error.file, dir.0.join("shaders/glow.wgsl"), "{key}");
+        assert_eq!(error.key.as_deref(), Some(key));
+        assert_eq!(error.kind, ConfigErrorKind::Read, "{key}");
+        assert_eq!(effects.effect(slot), None, "{key}");
+    }
 }
 
 #[test]
@@ -191,17 +197,6 @@ fn window_config(window: EffectSource, animated: bool) -> EffectsConfig {
         animated,
         ..EffectsConfig::default()
     }
-}
-
-#[test]
-fn a_missing_window_shader_is_an_error_of_the_window_key() {
-    let dir = Dir::new("window-missing");
-    let mut effects = Effects::new(Instant::now());
-    let file = EffectSource::File(PathBuf::from("shaders/none.wgsl"));
-    let error = load_ok(&mut effects, &window_config(file, false), &dir).unwrap();
-    assert_eq!(error.key.as_deref(), Some("effects.window"));
-    assert_eq!(error.kind, ConfigErrorKind::Read);
-    assert_eq!(effects.effect(Slot::Window), None);
 }
 
 #[test]
@@ -281,7 +276,7 @@ fn a_movement_animates_frame_by_frame_then_rests() {
 }
 
 #[test]
-fn without_focus_or_with_reduced_motion_nothing_animates() {
+fn without_focus_a_cursor_or_motion_nothing_animates() {
     let now = Instant::now();
     for (focused, reduced) in [(false, false), (true, true)] {
         let mut effects = configured(&config(reduced), now);
@@ -289,6 +284,9 @@ fn without_focus_or_with_reduced_motion_nothing_animates() {
         assert_eq!(effects.frame(now, focused, cursor(80.0)), None);
         assert_eq!(effects.tick(now, focused, FRAME), (false, None));
     }
+    // A hidden cursor paints nothing.
+    let mut effects = configured(&config(false), now);
+    assert_eq!(effects.frame(now, true, None), None);
 }
 
 fn with_effect(effect: BuiltinEffect, now: Instant) -> Effects {
@@ -326,11 +324,4 @@ fn fade_animates_each_blink() {
     assert_eq!(effects.tick(now, true, FRAME), (true, Some(now + FRAME)));
     let end = now + 450 * MS;
     assert_eq!(effects.frame(end, true, hidden).unwrap().opacity, 0.0);
-}
-
-#[test]
-fn a_hidden_cursor_paints_nothing() {
-    let now = Instant::now();
-    let mut effects = configured(&config(false), now);
-    assert_eq!(effects.frame(now, true, None), None);
 }

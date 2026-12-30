@@ -8,24 +8,16 @@ const EVENTS: TermMode = TermMode::DISAMBIGUATE_ESC_CODES.union(TermMode::REPORT
 const ESCAPE: PhysicalKey = PhysicalKey::Code(KeyCode::Escape);
 
 #[test]
-fn a_field_op_pastes_and_tells_whether_the_field_changed() {
+fn a_field_op_tells_whether_the_field_changed_and_returns_what_it_copied() {
     let mut field = LineEdit::default();
 
     let (changed, copied) = run_field_op(FieldKey::Paste, Some("grep"), |edit| edit(&mut field));
-
     assert!(changed);
     assert_eq!(copied, None);
     assert_eq!(field.text(), "grep");
-}
 
-#[test]
-fn a_field_op_returns_the_text_the_field_copied() {
-    let mut field = LineEdit::default();
-    field.insert("grep");
     run_field_op(FieldKey::SelectAll, None, |edit| edit(&mut field));
-
     let (changed, copied) = run_field_op(FieldKey::Copy, None, |edit| edit(&mut field));
-
     assert!(!changed);
     assert_eq!(copied.as_deref(), Some("grep"));
     assert_eq!(field.text(), "grep");
@@ -97,14 +89,9 @@ fn a_release_goes_to_the_pane_that_got_the_press() {
     both.press(ESCAPE, EVENTS);
     let panes = [(PaneId(1), &first), (PaneId(2), &both)];
     assert_eq!(release_targets(panes, ESCAPE), vec![PaneId(1), PaneId(2)]);
-}
-
-#[test]
-fn losing_the_focus_owes_no_release() {
-    let mut sent = SentKeys::default();
-    sent.press(ESCAPE, EVENTS);
-    sent.clear();
-    assert!(release_targets([(PaneId(1), &sent)], ESCAPE).is_empty());
+    // Losing the focus owes no release.
+    first.clear();
+    assert!(release_targets([(PaneId(1), &first)], ESCAPE).is_empty());
 }
 
 #[test]

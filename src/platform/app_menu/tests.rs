@@ -21,10 +21,8 @@ fn finds_the_quit_entry_of_the_menu_of_winit() {
     ]);
 
     assert_eq!(quit_position(&[application]), Some((0, 7)));
-}
 
-#[test]
-fn finds_the_quit_entry_in_a_later_menu() {
+    // In a later menu.
     let menus = [menu(&[]), menu(&[Some("hide:"), Some("terminate:")])];
 
     assert_eq!(quit_position(&menus), Some((1, 1)));

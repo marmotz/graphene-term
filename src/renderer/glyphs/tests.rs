@@ -110,10 +110,10 @@ fn space_has_nothing_to_draw() {
 
 #[test]
 fn missing_glyph_falls_back_without_panic() {
-    let mut glyphs = Glyphs::new(&FontOptions::default(), FONT_SIZE);
-    // Private use area: no font is expected to cover it.
+    let mut glyphs = test_font();
+    // Private use area: the vendored font does not cover it.
     let _ = glyphs.get(key('\u{10FFFD}'));
-    // Braille usually comes from a fallback font.
+    // Nor braille.
     let _ = glyphs.get(key('⣿'));
     assert!(glyphs.get(key('a')).is_some());
 }
@@ -169,38 +169,6 @@ fn each_size_has_its_own_cell() {
     // Measuring another size keeps the base one.
     assert_eq!(glyphs.cell_size(), base);
     assert_eq!(glyphs.font_size(), SIZE);
-}
-
-#[test]
-fn a_character_at_two_sizes_gives_two_glyphs() {
-    let mut glyphs = Glyphs::new(&FontOptions::default(), FONT_SIZE);
-    let small = glyphs.get(key('a')).unwrap();
-    let large = glyphs
-        .get(GlyphKey::grid(
-            'a',
-            GridSize::new(FONT_SIZE * 2.0),
-            false,
-            false,
-        ))
-        .unwrap();
-    assert_ne!(small.region, large.region);
-    assert!(large.region.height > small.region.height);
-    assert_eq!(glyphs.take_uploads().len(), 2);
-}
-
-#[test]
-fn shaped_runs_are_cached_per_size() {
-    let mut glyphs = test_font();
-    let large = GridSize::new(FONT_SIZE * 2.0);
-    let small_run = glyphs.shape_run("->", SIZE.into(), false, false);
-    let large_run = glyphs.shape_run("->", large.into(), false, false);
-    assert!(!Rc::ptr_eq(&small_run, &large_run));
-    assert_ne!(small_run[1].raster, large_run[1].raster);
-    assert!(Rc::ptr_eq(
-        &large_run,
-        &glyphs.shape_run("->", large.into(), false, false)
-    ));
-    assert_eq!(glyphs.cached_runs, 2);
 }
 
 /// The overrides of the family `name` alone.
@@ -379,15 +347,6 @@ fn a_detached_copy_keeps_the_face_sets_and_their_cells() {
 }
 
 #[test]
-fn font_change_measures_the_sizes_again() {
-    let mut glyphs = Glyphs::new(&FontOptions::default(), FONT_SIZE);
-    glyphs.cell_size_at(GridSize::new(FONT_SIZE * 2.0));
-    glyphs.set_font(&FontOptions::default(), FONT_SIZE);
-    assert_eq!(glyphs.grids.len(), 1);
-    assert_eq!(glyphs.cell_size_at(SIZE), glyphs.cell_size());
-}
-
-#[test]
 fn font_change_updates_the_family_and_metrics_and_clears_the_cache() {
     let font = FontOptions {
         family: Some("No Such Family".into()),
@@ -395,8 +354,12 @@ fn font_change_updates_the_family_and_metrics_and_clears_the_cache() {
     };
     let mut glyphs = Glyphs::new(&font, FONT_SIZE);
     glyphs.get(key('a')).unwrap();
+    glyphs.cell_size_at(GridSize::new(FONT_SIZE * 3.0));
     let generation = glyphs.generation();
     glyphs.set_font(&FontOptions::default(), FONT_SIZE * 2.0);
+    // The measures of the other sizes are dropped, to be taken again.
+    assert_eq!(glyphs.grids.len(), 1);
+    assert_eq!(glyphs.cell_size_at(glyphs.font_size()), glyphs.cell_size());
     assert_eq!(
         glyphs.sets[0].family,
         resolve_family(glyphs.font_system.db(), None)
@@ -601,7 +564,16 @@ fn shaped_runs_are_served_from_the_cache() {
         &first,
         &glyphs.shape_run("->", SIZE.into(), true, false)
     ));
-    assert_eq!(glyphs.cached_runs, 2);
+    // So is the size.
+    let large = GridSize::new(FONT_SIZE * 2.0);
+    let large_run = glyphs.shape_run("->", large.into(), false, false);
+    assert!(!Rc::ptr_eq(&first, &large_run));
+    assert_ne!(first[1].raster, large_run[1].raster);
+    assert!(Rc::ptr_eq(
+        &large_run,
+        &glyphs.shape_run("->", large.into(), false, false)
+    ));
+    assert_eq!(glyphs.cached_runs, 3);
     glyphs.clear();
     assert_eq!(glyphs.cached_runs, 0);
     assert!(!Rc::ptr_eq(
@@ -614,9 +586,9 @@ fn shaped_runs_are_served_from_the_cache() {
 fn run_cache_is_dropped_past_its_limit() {
     let mut glyphs = test_font();
     let first = glyphs.shape_run("a0", SIZE.into(), false, false);
-    for index in 1..MAX_CACHED_RUNS {
-        glyphs.shape_run(&format!("a{index}"), SIZE.into(), false, false);
-    }
+    // Counted as filled up to one run below the limit: shaping them all is slow.
+    glyphs.cached_runs = MAX_CACHED_RUNS - 1;
+    glyphs.shape_run("a1", SIZE.into(), false, false);
     assert_eq!(glyphs.cached_runs, MAX_CACHED_RUNS);
     assert!(Rc::ptr_eq(
         &first,

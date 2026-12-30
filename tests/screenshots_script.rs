@@ -222,6 +222,11 @@ esac
 
     /// The files of `out`, relative to it, sorted.
     fn images(&self) -> Vec<String> {
+        Self::images_of(&self.path("out"))
+    }
+
+    /// The files of `out`, relative to it, sorted.
+    fn images_of(out: &Path) -> Vec<String> {
         fn walk(root: &Path, folder: &Path, files: &mut Vec<String>) {
             for entry in fs::read_dir(folder).into_iter().flatten() {
                 let path = entry.unwrap().path();
@@ -232,9 +237,8 @@ esac
                 }
             }
         }
-        let out = self.path("out");
         let mut files = Vec::new();
-        walk(&out, &out, &mut files);
+        walk(out, out, &mut files);
         files.sort();
         files
     }
@@ -291,58 +295,40 @@ fn expected_images(languages: &[&str]) -> Vec<String> {
     images
 }
 
-#[test]
-fn builds_the_stable_release_and_writes_every_image() {
-    if !node_available() {
-        return;
+/// The configuration, the layout and the files written for every instance.
+fn assert_demo_files(sandbox: &Sandbox) {
+    for (_, language) in LANGUAGES {
+        for (_, theme) in THEMES {
+            let instance = format!("{language}-{theme}");
+            let config: toml::Table =
+                toml::from_str(&sandbox.log(&format!("config-{instance}.toml")))
+                    .expect("the configuration is TOML");
+            assert_eq!(config["language"].as_str(), Some(language));
+            assert_eq!(config["theme"]["name"].as_str(), Some(theme));
+            assert_eq!(config["help"]["tips"].as_bool(), Some(false));
+            assert_eq!(config["updates"]["check"].as_bool(), Some(false));
+            assert_eq!(config["updates"]["whats_new"].as_bool(), Some(false));
+            assert!(config["window"]["width"].as_integer().is_some());
+            assert!(config["window"]["height"].as_integer().is_some());
+
+            let layout: toml::Table =
+                toml::from_str(&sandbox.log(&format!("layout-{instance}.toml")))
+                    .expect("the layout is TOML");
+            let tabs = layout["tab"].as_array().expect("tabs");
+            assert_eq!(tabs.len(), 2);
+            let split = tabs[0].get("split").expect("the first tab is split");
+            for side in ["first", "second"] {
+                assert!(split[side].get("cwd").is_some(), "{side} is a pane");
+            }
+        }
     }
-    let sandbox = Sandbox::new();
-    let output = sandbox.capture(&["--languages", "en,fr,es,de,it"]);
-    assert!(output.status.success(), "{}", stderr(&output));
-    assert_eq!(
-        sandbox.log("cargo").trim(),
-        format!(
-            "{} build --release --bin graphene",
-            env!("CARGO_MANIFEST_DIR")
-        )
-    );
-    assert_eq!(sandbox.log("channel"), "stable\n");
-    let images = sandbox.images();
-    assert_eq!(
-        images,
-        expected_images(&LANGUAGES.map(|(folder, _)| folder))
-    );
-    assert_eq!(images.len(), 130);
-    for name in images {
-        assert_eq!(
-            fs::read_to_string(sandbox.path("out").join(name)).unwrap(),
-            "image\n"
-        );
-    }
-    assert_eq!(sandbox.log("launches"), "--layout demo\n".repeat(10));
-    assert!(String::from_utf8_lossy(&output.stdout).contains("captured 130 images in "));
-    sandbox.assert_cleaned();
+    // The file of the structured view.
+    serde_json::from_str::<serde_json::Value>(&sandbox.log("forecast.json"))
+        .expect("the forecast is JSON");
 }
 
-#[test]
-fn captures_english_only_by_default() {
-    if !node_available() {
-        return;
-    }
-    let sandbox = Sandbox::new();
-    let output = sandbox.capture(&[]);
-    assert!(output.status.success(), "{}", stderr(&output));
-    assert_eq!(sandbox.images(), expected_images(&["en"]));
-}
-
-#[test]
-fn runs_each_window_under_the_demo_user_and_machine() {
-    if !node_available() {
-        return;
-    }
-    let sandbox = Sandbox::new();
-    let output = sandbox.capture(&[]);
-    assert!(output.status.success(), "{}", stderr(&output));
+/// Each window runs under the demo user and machine.
+fn assert_demo_user_and_machine(sandbox: &Sandbox) {
     let launches = sandbox.log("bwrap");
     assert_eq!(launches.lines().count(), THEMES.len(), "{launches}");
     for launch in launches.lines() {
@@ -355,111 +341,8 @@ fn runs_each_window_under_the_demo_user_and_machine() {
     }
 }
 
-#[test]
-fn gives_each_window_an_x_cookie_valid_on_the_demo_machine() {
-    if !node_available() {
-        return;
-    }
-    let sandbox = Sandbox::new();
-    // One entry of the local family: host "pc", display "0", a protocol and its cookie.
-    let entry: &[u8] = b"\x01\x00\x00\x02pc\x00\x010\x00\x01p\x00\x01c";
-    let authority = sandbox.path("user").join(".Xauthority");
-    fs::write(&authority, entry).unwrap();
-    let out = sandbox.path("out");
-    let output = sandbox
-        .command(&["--out", out.to_str().unwrap()])
-        .output()
-        .expect("run screenshots.mjs");
-    assert!(output.status.success(), "{}", stderr(&output));
-    let copy = fs::read(sandbox.path("log").join("xauthority")).expect("the copy");
-    assert_eq!(copy[..2], [0xff, 0xff]);
-    assert_eq!(copy[2..], entry[2..]);
-    assert_eq!(fs::read(authority).unwrap(), entry);
-}
-
-#[test]
-fn passes_the_version_being_released_to_the_build() {
-    if !node_available() {
-        return;
-    }
-    let sandbox = Sandbox::new();
-    let out = sandbox.path("out");
-    let output = sandbox
-        .command(&["--out", out.to_str().unwrap(), "--languages", "en"])
-        .env("GRAPHENE_RELEASE_VERSION", "1.2.3")
-        .output()
-        .expect("run screenshots.mjs");
-    assert!(output.status.success(), "{}", stderr(&output));
-    assert_eq!(sandbox.log("release-version"), "1.2.3\n");
-}
-
-#[test]
-fn writes_to_the_assets_of_the_site_by_default() {
-    if !node_available() {
-        return;
-    }
-    let sandbox = Sandbox::new();
-    // A copy, so the images of the repository are not replaced.
-    let repository = sandbox.path("repository");
-    fs::create_dir_all(repository.join("scripts")).unwrap();
-    let script = repository.join("scripts/screenshots.mjs");
-    fs::copy(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/screenshots.mjs"),
-        &script,
-    )
-    .unwrap();
-    let output = sandbox
-        .command_of(&script, &["--languages", "en"])
-        .output()
-        .expect("run screenshots.mjs");
-    assert!(output.status.success(), "{}", stderr(&output));
-    let written = repository.join("site/src/assets/screenshots/en/overview-dark.png");
-    assert!(written.is_file(), "{}", written.display());
-}
-
-#[test]
-fn replaces_the_language_folders_of_the_output() {
-    if !node_available() {
-        return;
-    }
-    let sandbox = Sandbox::new();
-    for stale in ["en/removed-scene.png", "de/overview-dark.png", "kept.txt"] {
-        let path = sandbox.path("out").join(stale);
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(path, "old").unwrap();
-    }
-    let output = sandbox.capture(&["--languages", "en,fr"]);
-    assert!(output.status.success(), "{}", stderr(&output));
-    let mut expected = expected_images(&["en", "fr"]);
-    expected.push("kept.txt".to_owned());
-    expected.sort();
-    assert_eq!(sandbox.images(), expected);
-    assert_eq!(sandbox.log("launches").lines().count(), 4);
-}
-
-#[test]
-fn refuses_a_wrong_list_of_languages_before_building() {
-    if !node_available() {
-        return;
-    }
-    for (languages, message) in [("en,pt", "unknown language \"pt\""), ("fr", "must hold en")] {
-        let sandbox = Sandbox::new();
-        let output = sandbox.capture(&["--languages", languages]);
-        assert!(!output.status.success(), "{languages}");
-        assert!(stderr(&output).contains(message), "{}", stderr(&output));
-        assert!(sandbox.log("cargo").is_empty(), "{languages}");
-        assert!(!sandbox.path("out").exists(), "{languages}");
-    }
-}
-
-#[test]
-fn captures_the_scenes_in_order_with_the_shortcuts_of_the_window() {
-    if !node_available() {
-        return;
-    }
-    let sandbox = Sandbox::new();
-    let output = sandbox.capture(&["--languages", "en"]);
-    assert!(output.status.success(), "{}", stderr(&output));
+/// The scenes, in order, with the shortcuts of the window.
+fn assert_scenes_in_order(sandbox: &Sandbox) {
     let instance = |appearance: &str| {
         [
             "key ctrl+shift+z".to_owned(),
@@ -501,14 +384,8 @@ fn captures_the_scenes_in_order_with_the_shortcuts_of_the_window() {
     assert_eq!(sandbox.log("events").lines().collect::<Vec<_>>(), expected);
 }
 
-#[test]
-fn each_instance_is_isolated_from_the_user() {
-    if !node_available() {
-        return;
-    }
-    let sandbox = Sandbox::new();
-    let output = sandbox.capture(&["--languages", "en"]);
-    assert!(output.status.success(), "{}", stderr(&output));
+/// Nothing of the user reaches an instance.
+fn assert_isolated_instances(sandbox: &Sandbox) {
     let temporary = sandbox.path("tmp").display().to_string();
     let mut runtime_folders = Vec::new();
     for theme in ["graphene-night", "graphene-day"] {
@@ -547,52 +424,8 @@ fn each_instance_is_isolated_from_the_user() {
     assert_ne!(runtime_folders[0], runtime_folders[1]);
 }
 
-#[test]
-fn writes_the_configuration_and_files_of_the_demo() {
-    if !node_available() {
-        return;
-    }
-    let sandbox = Sandbox::new();
-    let output = sandbox.capture(&["--languages", "en,fr,es,de,it"]);
-    assert!(output.status.success(), "{}", stderr(&output));
-    for (_, language) in LANGUAGES {
-        for (_, theme) in THEMES {
-            let instance = format!("{language}-{theme}");
-            let config: toml::Table =
-                toml::from_str(&sandbox.log(&format!("config-{instance}.toml")))
-                    .expect("the configuration is TOML");
-            assert_eq!(config["language"].as_str(), Some(language));
-            assert_eq!(config["theme"]["name"].as_str(), Some(theme));
-            assert_eq!(config["help"]["tips"].as_bool(), Some(false));
-            assert_eq!(config["updates"]["check"].as_bool(), Some(false));
-            assert_eq!(config["updates"]["whats_new"].as_bool(), Some(false));
-            assert!(config["window"]["width"].as_integer().is_some());
-            assert!(config["window"]["height"].as_integer().is_some());
-
-            let layout: toml::Table =
-                toml::from_str(&sandbox.log(&format!("layout-{instance}.toml")))
-                    .expect("the layout is TOML");
-            let tabs = layout["tab"].as_array().expect("tabs");
-            assert_eq!(tabs.len(), 2);
-            let split = tabs[0].get("split").expect("the first tab is split");
-            for side in ["first", "second"] {
-                assert!(split[side].get("cwd").is_some(), "{side} is a pane");
-            }
-        }
-    }
-    // The file of the structured view.
-    serde_json::from_str::<serde_json::Value>(&sandbox.log("forecast.json"))
-        .expect("the forecast is JSON");
-}
-
-#[test]
-fn folds_the_first_block_with_the_keyboard_of_the_started_window() {
-    if !node_available() {
-        return;
-    }
-    let sandbox = Sandbox::new();
-    let output = sandbox.capture(&["--languages", "en"]);
-    assert!(output.status.success(), "{}", stderr(&output));
+/// The first block is folded with the keyboard of the started window.
+fn assert_fold_in_the_started_window(sandbox: &Sandbox) {
     let typed = sandbox.log("typed");
     assert!(
         typed.starts_with("main ./build.sh\nmain ls\nmain ./test.sh\nside "),
@@ -613,14 +446,8 @@ fn folds_the_first_block_with_the_keyboard_of_the_started_window() {
     assert!(lines.contains(&"windowactivate --sync 4242"));
 }
 
-#[test]
-fn captures_the_settings_in_their_own_window() {
-    if !node_available() {
-        return;
-    }
-    let sandbox = Sandbox::new();
-    let output = sandbox.capture(&[]);
-    assert!(output.status.success(), "{}", stderr(&output));
+/// The settings are captured in their own window.
+fn assert_settings_window(sandbox: &Sandbox) {
     let imports = sandbox.log("import");
     for line in imports.lines() {
         // The settings scene is taken from the second window, the others from the first.
@@ -631,6 +458,112 @@ fn captures_the_settings_in_their_own_window() {
         };
         assert!(line.starts_with(&format!("-window {window} ")), "{line}");
     }
+}
+
+/// One capture of every language: what is built, the images and the configuration of each
+/// instance.
+#[test]
+fn builds_the_stable_release_and_writes_every_image_and_configuration() {
+    if !node_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let output = sandbox.capture(&["--languages", "en,fr,es,de,it"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert_eq!(
+        sandbox.log("cargo").trim(),
+        format!(
+            "{} build --release --bin graphene",
+            env!("CARGO_MANIFEST_DIR")
+        )
+    );
+    assert_eq!(sandbox.log("channel"), "stable\n");
+    let images = sandbox.images();
+    assert_eq!(
+        images,
+        expected_images(&LANGUAGES.map(|(folder, _)| folder))
+    );
+    assert_eq!(images.len(), 130);
+    for name in images {
+        assert_eq!(
+            fs::read_to_string(sandbox.path("out").join(name)).unwrap(),
+            "image\n"
+        );
+    }
+    assert_eq!(sandbox.log("launches"), "--layout demo\n".repeat(10));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("captured 130 images in "));
+    sandbox.assert_cleaned();
+    assert_demo_files(&sandbox);
+}
+
+/// One capture without any option, from a copy of the script so the images of the
+/// repository are not replaced: English only, to the assets of the site.
+#[test]
+fn captures_english_to_the_assets_of_the_site_by_default() {
+    if !node_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let repository = sandbox.path("repository");
+    fs::create_dir_all(repository.join("scripts")).unwrap();
+    let script = repository.join("scripts/screenshots.mjs");
+    fs::copy(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/screenshots.mjs"),
+        &script,
+    )
+    .unwrap();
+    // The language folders are replaced, the other files stay.
+    let out = repository.join("site/src/assets/screenshots");
+    for stale in ["en/removed-scene.png", "de/overview-dark.png", "kept.txt"] {
+        let path = out.join(stale);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, "old").unwrap();
+    }
+    let output = sandbox
+        .command_of(&script, &[])
+        .output()
+        .expect("run screenshots.mjs");
+    assert!(output.status.success(), "{}", stderr(&output));
+    let mut expected = expected_images(&["en"]);
+    expected.push("kept.txt".to_owned());
+    expected.sort();
+    assert_eq!(Sandbox::images_of(&out), expected);
+    assert_eq!(sandbox.log("launches").lines().count(), THEMES.len());
+    assert_demo_user_and_machine(&sandbox);
+    assert_isolated_instances(&sandbox);
+    assert_fold_in_the_started_window(&sandbox);
+    assert_scenes_in_order(&sandbox);
+    assert_settings_window(&sandbox);
+}
+
+#[test]
+fn passes_the_release_version_and_the_x_cookie_of_the_user_on() {
+    if !node_available() {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    // One entry of the local family: host "pc", display "0", a protocol and its cookie.
+    let entry: &[u8] = b"\x01\x00\x00\x02pc\x00\x010\x00\x01p\x00\x01c";
+    let authority = sandbox.path("user").join(".Xauthority");
+    fs::write(&authority, entry).unwrap();
+    let out = sandbox.path("out");
+    // Stopped at the first image: everything checked here happens before.
+    let output = sandbox
+        .command(&["--out", out.to_str().unwrap(), "--languages", "en"])
+        .env("GRAPHENE_RELEASE_VERSION", "1.2.3")
+        .env("FAIL_CAPTURE", "overview")
+        .output()
+        .expect("run screenshots.mjs");
+    assert!(
+        sandbox.log("events").contains("shot overview-dark.png"),
+        "{}",
+        stderr(&output)
+    );
+    assert_eq!(sandbox.log("release-version"), "1.2.3\n");
+    let copy = fs::read(sandbox.path("log").join("xauthority")).expect("the copy");
+    assert_eq!(copy[..2], [0xff, 0xff]);
+    assert_eq!(copy[2..], entry[2..]);
+    assert_eq!(fs::read(authority).unwrap(), entry);
 }
 
 #[test]
@@ -644,8 +577,8 @@ fn keeps_the_previous_images_when_a_capture_fails() {
     fs::write(&previous, "old").unwrap();
     let out = sandbox.path("out");
     let output = sandbox
-        .command(&["--out", out.to_str().unwrap(), "--languages", "en,fr"])
-        .env("FAIL_CAPTURE", "fr/palette-light")
+        .command(&["--out", out.to_str().unwrap(), "--languages", "en"])
+        .env("FAIL_CAPTURE", "en/palette-light")
         .output()
         .expect("run screenshots.mjs");
     assert!(!output.status.success());
@@ -668,19 +601,26 @@ fn keeps_the_previous_images_when_a_capture_fails() {
 }
 
 #[test]
-fn refuses_to_run_without_a_display() {
+fn refuses_to_run_before_building() {
     if !node_available() {
         return;
     }
-    let sandbox = Sandbox::new();
-    let out = sandbox.path("out");
-    let output = sandbox
-        .command(&["--out", out.to_str().unwrap()])
-        .env_remove("DISPLAY")
-        .output()
-        .expect("run screenshots.mjs");
-    assert!(!output.status.success());
-    assert!(stderr(&output).contains("DISPLAY"), "{}", stderr(&output));
-    assert!(sandbox.log("cargo").is_empty());
-    assert!(!sandbox.path("out").exists());
+    for (languages, display, message) in [
+        ("en,pt", true, "unknown language \"pt\""),
+        ("fr", true, "must hold en"),
+        ("en", false, "DISPLAY"),
+    ] {
+        let sandbox = Sandbox::new();
+        let out = sandbox.path("out");
+        let mut command =
+            sandbox.command(&["--out", out.to_str().unwrap(), "--languages", languages]);
+        if !display {
+            command.env_remove("DISPLAY");
+        }
+        let output = command.output().expect("run screenshots.mjs");
+        assert!(!output.status.success(), "{message}");
+        assert!(stderr(&output).contains(message), "{}", stderr(&output));
+        assert!(sandbox.log("cargo").is_empty(), "{message}");
+        assert!(!out.exists(), "{message}");
+    }
 }

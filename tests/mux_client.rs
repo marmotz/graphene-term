@@ -395,6 +395,8 @@ fn a_given_window_is_taken_back_once_after_the_server_is_upgraded() {
     // They know why their panes ended: the server still listens.
     assert!(first.interrupted() && second.interrupted());
     assert!(RemoteShell::server_listens(&dir));
+    // The handover of the same version: the same server for them.
+    assert!(first.same_server(&dir) && second.same_server(&dir));
 
     // Each takes back its own window, whatever the order.
     for (id, text) in ids.into_iter().zip(["first", "second"]) {
@@ -409,20 +411,6 @@ fn a_given_window_is_taken_back_once_after_the_server_is_upgraded() {
         assert!(RemoteShell::attach(&dir, &launcher, id).is_err());
         taken.close_window();
     }
-}
-
-#[test]
-fn a_window_keeps_the_identity_of_the_server_through_a_same_version_handover() {
-    let root = Root::new();
-    let shell = root.start(&["sh", "-c", "echo hi; exec sleep 30"]);
-    let (dir, launcher) = (root.dir(), root.launcher());
-    assert!(shell.same_server(&dir));
-    // The handover is explicit: this binary replaces a server of its own version.
-    RemoteShell::upgrade(&dir, &launcher).unwrap();
-    assert_eq!(shell.wait_exit(TIMEOUT), Ok(None));
-    assert!(shell.interrupted());
-    assert!(RemoteShell::server_listens(&dir));
-    assert!(shell.same_server(&dir));
 }
 
 #[test]

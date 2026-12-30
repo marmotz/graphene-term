@@ -242,7 +242,7 @@ fn a_new_secret_header_needs_a_value_which_can_be_sent() {
 }
 
 #[test]
-fn the_keychain_is_changed_off_the_ui_thread() {
+fn the_keychain_is_changed_off_the_ui_thread_and_a_failure_is_reported() {
     let (replies, receiver) = replies();
     let keychain = FakeKeychain::default();
     let done = |result| Reply::Key {
@@ -267,16 +267,12 @@ fn the_keychain_is_changed_off_the_ui_thread() {
         "work".into(),
         Vec::new(),
         vec!["work/x-a".into(), "work/x-b".into()],
-        Some(replies),
+        Some(replies.clone()),
     );
     assert_eq!(next(&receiver), done(Ok(KeyDone::Removed)));
     assert_eq!(keychain.read("work/x-a"), Err(KeychainError::Missing));
     assert_eq!(keychain.read("work"), Ok(Secret::new("key")));
-}
 
-#[test]
-fn a_keychain_that_fails_is_reported() {
-    let (replies, receiver) = replies();
     change_keychain(
         FakeKeychain::failing(KeychainError::Unavailable),
         "work".into(),
@@ -284,13 +280,7 @@ fn a_keychain_that_fails_is_reported() {
         Vec::new(),
         Some(replies),
     );
-    assert_eq!(
-        next(&receiver),
-        Reply::Key {
-            name: "work".into(),
-            result: Err(KeychainError::Unavailable)
-        }
-    );
+    assert_eq!(next(&receiver), done(Err(KeychainError::Unavailable)));
 }
 
 #[test]
@@ -324,7 +314,7 @@ impl Provider for Fake {
 }
 
 #[test]
-fn a_test_replies_with_its_outcome() {
+fn a_test_replies_with_its_outcome_unless_cancelled() {
     for (end, result) in [
         (Event::Done, Ok(())),
         (Event::Failed(Failure::Refused), Err(Failure::Refused)),
@@ -333,10 +323,7 @@ fn a_test_replies_with_its_outcome() {
         test(Box::new(Fake(end)), 7, Cancel::default(), replies);
         assert_eq!(next(&receiver), Reply::Test { id: 7, result });
     }
-}
 
-#[test]
-fn a_cancelled_test_replies_nothing() {
     let (replies, receiver) = replies();
     let cancel = Cancel::default();
     cancel.cancel();

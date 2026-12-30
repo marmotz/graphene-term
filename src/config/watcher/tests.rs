@@ -4,6 +4,36 @@ use super::*;
 
 const DIR: &str = "/home/user/.config/graphene";
 
+/// Debounce of the watchers started by the tests. macOS polls every 100 ms: keep the
+/// real one there.
+const TEST_DEBOUNCE: Duration = if cfg!(target_os = "macos") {
+    DEBOUNCE
+} else {
+    Duration::from_millis(50)
+};
+/// Time without a report after which no other one is expected.
+const QUIET: Duration = TEST_DEBOUNCE.saturating_mul(3);
+
+/// Starts a watcher on `dir` and waits until it reports a change, so that it has set
+/// its watches.
+fn start_watcher(dir: &Path) -> mpsc::Receiver<()> {
+    let (sender, receiver) = mpsc::channel();
+    spawn_debounced(dir.to_path_buf(), TEST_DEBOUNCE, move || {
+        sender.send(()).unwrap();
+    });
+    let probe = dir.join(KEYBINDINGS_FILE);
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        std::fs::write(&probe, "").unwrap();
+        if receiver.recv_timeout(TEST_DEBOUNCE * 2).is_ok() {
+            break;
+        }
+        assert!(Instant::now() < deadline, "the watcher does not start");
+    }
+    while receiver.recv_timeout(QUIET).is_ok() {}
+    receiver
+}
+
 fn event(kind: EventKind, path: &str) -> Event {
     Event::new(kind).add_path(PathBuf::from(path))
 }
@@ -124,13 +154,7 @@ fn a_rename_over_the_config_file_is_reported_once_and_reads_are_not() {
     let config = dir.join(CONFIG_FILE);
     std::fs::write(&config, "").unwrap();
 
-    let (sender, receiver) = mpsc::channel();
-    spawn(dir.clone(), move || sender.send(()).unwrap());
-    // Let the watcher start before touching the files.
-    #[cfg(target_os = "macos")]
-    std::thread::sleep(Duration::from_millis(500));
-    #[cfg(not(target_os = "macos"))]
-    std::thread::sleep(Duration::from_millis(200));
+    let receiver = start_watcher(&dir);
 
     // What `sed -i` does: a temporary file renamed over the original.
     let temporary = dir.join("sedXyZ");
@@ -138,14 +162,14 @@ fn a_rename_over_the_config_file_is_reported_once_and_reads_are_not() {
     std::fs::rename(&temporary, &config).unwrap();
     receiver.recv_timeout(Duration::from_secs(5)).unwrap();
     assert!(
-        receiver.recv_timeout(DEBOUNCE * 3).is_err(),
+        receiver.recv_timeout(QUIET).is_err(),
         "one burst, one change"
     );
 
     std::fs::read_to_string(&config).unwrap();
     std::fs::write(dir.join("notes.txt"), "x").unwrap();
     assert!(
-        receiver.recv_timeout(DEBOUNCE * 3).is_err(),
+        receiver.recv_timeout(QUIET).is_err(),
         "reads and other files are ignored"
     );
 
@@ -175,15 +199,12 @@ fn changes_to_the_targets_of_links_are_reported() {
     )
     .unwrap();
 
-    let (sender, receiver) = mpsc::channel();
-    spawn(dir.clone(), move || sender.send(()).unwrap());
-    let settle = Duration::from_millis(500);
-    std::thread::sleep(settle);
+    let receiver = start_watcher(&dir);
     let expect_one_change = |what: &str| {
         receiver
             .recv_timeout(Duration::from_secs(5))
             .unwrap_or_else(|_| panic!("{what} is not reported"));
-        while receiver.recv_timeout(DEBOUNCE * 3).is_ok() {}
+        while receiver.recv_timeout(QUIET).is_ok() {}
     };
 
     std::fs::write(dotfiles.join("config.toml"), "[font]\nsize = 12\n").unwrap();
@@ -193,7 +214,7 @@ fn changes_to_the_targets_of_links_are_reported() {
 
     std::fs::write(dotfiles.join("notes.txt"), "x").unwrap();
     assert!(
-        receiver.recv_timeout(DEBOUNCE * 3).is_err(),
+        receiver.recv_timeout(QUIET).is_err(),
         "other files next to a target are ignored"
     );
 
@@ -204,7 +225,6 @@ fn changes_to_the_targets_of_links_are_reported() {
     std::fs::remove_file(dir.join(CONFIG_FILE)).unwrap();
     symlink(other.join("config.toml"), dir.join(CONFIG_FILE)).unwrap();
     expect_one_change("a link pointed elsewhere");
-    std::thread::sleep(settle);
     std::fs::write(other.join("config.toml"), "[font]\nsize = 13\n").unwrap();
     expect_one_change("a write to the new target");
 

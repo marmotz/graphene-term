@@ -38,6 +38,12 @@ fn a_shortcut_label_splits_into_its_keys() {
     assert_eq!(key_caps("+"), ["+"]);
     assert_eq!(key_caps("Escape"), ["Escape"]);
     assert_eq!(key_caps("Ctrl+?"), ["Ctrl", "?"]);
+    // The symbols of macOS, written without separator.
+    assert_eq!(key_caps("⇧⌘T"), ["⇧", "⌘", "T"]);
+    assert_eq!(key_caps("⌃⌥⇧⌘←"), ["⌃", "⌥", "⇧", "⌘", "←"]);
+    assert_eq!(key_caps("⌘+"), ["⌘", "+"]);
+    assert_eq!(key_caps("⇧PageUp"), ["⇧", "PageUp"]);
+    assert_eq!(key_caps("⌘"), ["⌘"]);
 }
 
 #[test]
@@ -213,15 +219,6 @@ fn the_filter_unfolds_the_groups_found_and_clearing_it_gives_back_the_others() {
     sheet.filter = "x".to_owned();
     sheet.reset();
     assert!(sheet.filter.is_empty() && !sheet.is_unfolded(tabs));
-}
-
-#[test]
-fn a_mac_shortcut_splits_into_its_symbols() {
-    assert_eq!(key_caps("⇧⌘T"), ["⇧", "⌘", "T"]);
-    assert_eq!(key_caps("⌃⌥⇧⌘←"), ["⌃", "⌥", "⇧", "⌘", "←"]);
-    assert_eq!(key_caps("⌘+"), ["⌘", "+"]);
-    assert_eq!(key_caps("⇧PageUp"), ["⇧", "PageUp"]);
-    assert_eq!(key_caps("⌘"), ["⌘"]);
 }
 
 /// The table of macOS with its defaults.

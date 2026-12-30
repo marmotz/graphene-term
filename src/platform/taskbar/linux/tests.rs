@@ -5,40 +5,18 @@ fn shown(state: ProgressState, value: u8) -> Option<Shown> {
 }
 
 #[test]
-fn a_percentage_shows_its_fraction() {
-    assert_eq!(
-        progress_properties(shown(ProgressState::Normal, 0)),
-        (0.0, true)
-    );
-    assert_eq!(
-        progress_properties(shown(ProgressState::Normal, 25)),
-        (0.25, true)
-    );
-    assert_eq!(
-        progress_properties(shown(ProgressState::Normal, 100)),
-        (1.0, true)
-    );
-}
-
-#[test]
-fn an_error_or_a_pause_shows_its_value() {
-    assert_eq!(
-        progress_properties(shown(ProgressState::Error, 60)),
-        (0.6, true)
-    );
-    assert_eq!(
-        progress_properties(shown(ProgressState::Paused, 30)),
-        (0.3, true)
-    );
-}
-
-#[test]
-fn an_indeterminate_progress_or_none_hides_the_bar() {
-    assert_eq!(
-        progress_properties(shown(ProgressState::Indeterminate, 0)),
-        (0.0, false)
-    );
-    assert_eq!(progress_properties(None), (0.0, false));
+fn only_a_known_value_shows_the_bar() {
+    for (progress, expected) in [
+        (shown(ProgressState::Normal, 0), (0.0, true)),
+        (shown(ProgressState::Normal, 25), (0.25, true)),
+        (shown(ProgressState::Normal, 100), (1.0, true)),
+        (shown(ProgressState::Error, 60), (0.6, true)),
+        (shown(ProgressState::Paused, 30), (0.3, true)),
+        (shown(ProgressState::Indeterminate, 0), (0.0, false)),
+        (None, (0.0, false)),
+    ] {
+        assert_eq!(progress_properties(progress), expected, "{expected:?}");
+    }
 }
 
 #[test]

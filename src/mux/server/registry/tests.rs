@@ -60,17 +60,14 @@ fn a_window_keeps_its_uuid_when_detached_then_attached() {
 }
 
 #[test]
-fn detaching_drops_an_empty_window() {
+fn detaching_only_drops_the_empty_window_of_the_client() {
     let mut registry = Registry::new();
     let window = registry.create(A, 0);
     registry.detach(A, 42);
     assert_eq!(registry.get(window), None);
     assert!(registry.detached().is_empty());
-}
 
-#[test]
-fn detaching_a_client_without_window_changes_nothing() {
-    let mut registry = Registry::new();
+    // A client without window changes nothing.
     let window = window_with(&mut registry, A, &[1]);
     registry.detach(B, 42);
     assert_eq!(registry.window_of(A), Some(window));
@@ -164,24 +161,14 @@ fn a_layout_needs_an_attached_window() {
 }
 
 #[test]
-fn the_detached_windows_are_counted() {
-    let mut registry = Registry::new();
-    assert_eq!(registry.detached_count(), 0);
-    window_with(&mut registry, A, &[1]);
-    window_with(&mut registry, B, &[2]);
-    assert_eq!(registry.detached_count(), 0);
-    registry.detach(A, 1);
-    assert_eq!(registry.detached_count(), 1);
-    registry.detach(B, 2);
-    assert_eq!(registry.detached_count(), 2);
-}
-
-#[test]
 fn stopping_all_closes_the_detached_windows_only() {
     let mut registry = Registry::new();
+    assert_eq!(registry.detached_count(), 0);
     let kept = window_with(&mut registry, A, &[1]);
     window_with(&mut registry, B, &[2, 3]);
+    assert_eq!(registry.detached_count(), 0);
     registry.detach(B, 1);
+    assert_eq!(registry.detached_count(), 1);
     let other = window_with(&mut registry, ClientId(3), &[4]);
     registry.detach(ClientId(3), 2);
     assert_eq!(registry.detached_count(), 2);
@@ -219,13 +206,9 @@ fn split_off_panes_go_to_a_new_detached_window() {
         registry.get(moved).unwrap().uuid,
         registry.get(source).unwrap().uuid
     );
-}
 
-#[test]
-fn a_window_that_gave_all_its_panes_stays_for_its_client() {
-    let mut registry = Registry::new();
-    let source = window_with(&mut registry, A, &[1]);
-    registry.split_off(A, &[pane(1)], String::new(), 0).unwrap();
+    // A window that gave all its panes stays for its client.
+    registry.split_off(A, &[pane(2)], String::new(), 0).unwrap();
     assert!(registry.get(source).unwrap().panes.is_empty());
     assert_eq!(registry.window_of(A), Some(source));
 }

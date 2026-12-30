@@ -62,6 +62,10 @@ fn the_requests_of_the_settings_are_carried_out() {
             ..HelpRequest::default()
         })
     );
+    assert_eq!(
+        link.take(sent(ToTerminal::ThemePicked)),
+        LinkAction::PickTheme
+    );
     assert_eq!(link.take(LinkIncoming::Connected), LinkAction::Nothing);
 }
 
@@ -75,14 +79,6 @@ fn the_focus_of_the_settings_is_dropped_when_they_leave() {
 
     assert_eq!(link.take(LinkIncoming::Closed), left(false, true));
     assert!(!link.settings_focused());
-}
-
-#[test]
-fn a_picked_theme_is_taken() {
-    let mut link = SettingsLink::default();
-    let picked = LinkIncoming::Message(ToTerminal::ThemePicked);
-
-    assert_eq!(link.take(picked), LinkAction::PickTheme);
 }
 
 #[test]

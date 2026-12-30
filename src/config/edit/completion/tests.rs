@@ -136,17 +136,14 @@ fn keybindings_completion_adds_documentation_and_default_shortcuts() {
             None
         );
     }
-}
 
-#[test]
-fn the_commented_shortcuts_follow_the_platform() {
+    // The commented shortcuts follow the platform.
     let linux = complete_keybindings_for(Platform::Linux, "")
         .unwrap()
         .unwrap();
     let mac = complete_keybindings_for(Platform::Mac, "")
         .unwrap()
         .unwrap();
-
     assert!(linux.contains("# \"Ctrl+Shift+T\" = \"new_tab\"\n"));
     assert!(!linux.contains("\"Cmd+T\""));
     assert!(mac.contains("# \"Cmd+T\" = \"new_tab\"\n"));
@@ -243,20 +240,15 @@ fn missing_options_are_inserted_into_existing_sections_without_duplicate_headers
 }
 
 #[test]
-fn root_options_are_inserted_before_the_first_section() {
+fn missing_root_options_and_sections_are_added_around_an_existing_one() {
     let original = "[window]\nwidth = 900\n";
     let updated = complete_defaults(original).unwrap().unwrap();
 
+    // Root options go before the first section.
     assert!(updated.find("# language = \"auto\"").unwrap() < updated.find("[window]").unwrap());
     assert_eq!(updated.matches("[window]").count(), 1);
     assert!(updated.contains("width = 900"));
-}
-
-#[test]
-fn absent_sections_get_one_commented_header() {
-    let original = "[window]\nwidth = 900\n";
-    let updated = complete_defaults(original).unwrap().unwrap();
-
+    // Each absent section gets one commented header.
     assert_eq!(updated.matches("# [font]").count(), 1);
     assert_eq!(updated.matches("# [updates]").count(), 1);
     assert!(updated.contains("# family = \"\""));

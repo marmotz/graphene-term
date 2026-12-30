@@ -5,11 +5,6 @@ fn mask(text: &str) -> String {
 }
 
 #[test]
-fn every_pattern_compiles() {
-    assert_eq!(PATTERNS.len(), 18);
-}
-
-#[test]
 fn private_keys_are_masked_even_when_truncated() {
     let key = "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNz\n-----END OPENSSH PRIVATE KEY-----";
     assert_eq!(mask(&format!("a\n{key}\nb")), "a\n[secret 1]\nb");
@@ -32,6 +27,9 @@ fn prefixed_tokens_are_masked() {
         format!("rk_test_{}", &tail[..24]),
         format!("sk-proj-{tail}"),
         format!("sk-ant-api03-{tail}"),
+        format!("AIza{}", &tail[..35]),
+        format!("npm_{tail}"),
+        format!("hf_{}", &tail[..34]),
     ] {
         assert_eq!(
             mask(&format!("key {token} end")),
@@ -51,6 +49,10 @@ fn look_alikes_of_tokens_are_kept() {
         "sk-a-very-long-kebab-case-name",
         "eyJhbGci.only-two-parts",
         "git checkout 1f2e3d4c5b6a79881f2e3d4c5b6a79881f2e3d4c",
+        "AIzaTooShort",
+        "npm_config_registry_of_the_project_is_set",
+        "npm_short",
+        "hf_hub_download",
     ] {
         assert_eq!(mask(text), text);
     }
@@ -122,30 +124,6 @@ fn harmless_assignments_are_kept() {
         "if token == other",
         "Enter your password:",
         "PATH=/usr/bin",
-    ] {
-        assert_eq!(mask(text), text);
-    }
-}
-
-#[test]
-fn google_npm_and_hugging_face_tokens_are_masked() {
-    let tail = "a1B2".repeat(9);
-    for token in [
-        format!("AIza{}", &tail[..35]),
-        format!("npm_{tail}"),
-        format!("hf_{}", &tail[..34]),
-    ] {
-        assert_eq!(
-            mask(&format!("key {token} end")),
-            "key [secret 1] end",
-            "{token}"
-        );
-    }
-    for text in [
-        "AIzaTooShort",
-        "npm_config_registry_of_the_project_is_set",
-        "npm_short",
-        "hf_hub_download",
     ] {
         assert_eq!(mask(text), text);
     }

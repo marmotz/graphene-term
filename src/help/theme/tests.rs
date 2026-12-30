@@ -23,13 +23,10 @@ fn contrast(a: Color32, b: Color32) -> f32 {
 const AA: f32 = 4.5;
 
 #[test]
-fn the_contrast_of_black_on_white_is_21() {
+fn every_text_of_both_shades_reads_at_least_at_wcag_aa() {
+    // The measure itself.
     assert!((contrast(Color32::BLACK, Color32::WHITE) - 21.0).abs() < 0.01);
     assert!((contrast(Color32::WHITE, Color32::WHITE) - 1.0).abs() < 0.01);
-}
-
-#[test]
-fn every_text_of_both_shades_reads_at_least_at_wcag_aa() {
     for theme in [&LIGHT, &DARK] {
         let pairs = [
             ("text", theme.text, theme.background),

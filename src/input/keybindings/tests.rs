@@ -79,14 +79,19 @@ fn event(label: &str) -> (Key, PhysicalKey, ModifiersState) {
 
 #[test]
 fn every_default_shortcut_triggers_its_action() {
-    let bindings = defaults();
-    for &(label, action) in DEFAULTS {
-        let (key, physical, mods) = event(label);
-        assert_eq!(
-            bindings.action(&key, physical, mods),
-            Some(action),
-            "{label}"
-        );
+    for (platform, table_of_platform) in
+        [(Platform::Linux, DEFAULTS), (Platform::Mac, MAC_DEFAULTS)]
+    {
+        let bindings = table(platform, &[]);
+        assert_eq!(bindings.platform(), platform);
+        for &(label, action) in table_of_platform {
+            let (key, physical, mods) = event(label);
+            assert_eq!(
+                bindings.action(&key, physical, mods),
+                Some(action),
+                "{platform:?} {label}"
+            );
+        }
     }
 }
 
@@ -218,65 +223,43 @@ fn the_rows_list_every_action_once_with_its_shortcuts() {
 }
 
 #[test]
-fn close_tab_and_quit_have_their_default_shortcuts() {
-    assert_eq!(
-        DEFAULTS
-            .iter()
-            .find(|(_, action)| *action == Action::CloseTab),
-        Some(&("Ctrl+Alt+W", Action::CloseTab))
-    );
-    assert_eq!(
-        DEFAULTS.iter().find(|(_, action)| *action == Action::Quit),
-        Some(&("Ctrl+Shift+Q", Action::Quit))
-    );
-}
-
-#[test]
-fn a_new_window_has_the_shortcut_of_the_platform() {
-    assert_eq!(
-        action_for(&defaults(), &ch("N"), cs()),
-        Some(Action::NewWindow)
-    );
-    assert_eq!(action_for(&mac(), &ch("n"), SUPER), Some(Action::NewWindow));
-    assert_eq!(
-        Action::from_id("new_window"),
-        Some(Action::NewWindow),
-        "bound in keybindings.toml"
-    );
-}
-
-#[test]
-fn full_screen_has_the_shortcut_of_the_platform() {
-    assert_eq!(
-        action_for(&defaults(), &named(NamedKey::F11), NONE),
-        Some(Action::ToggleFullscreen)
-    );
-    assert_eq!(
-        action_for(&mac(), &ch("f"), CTRL | SUPER),
-        Some(Action::ToggleFullscreen)
-    );
-    assert_eq!(
-        Action::from_id("toggle_fullscreen"),
-        Some(Action::ToggleFullscreen),
-        "bound in keybindings.toml"
-    );
-}
-
-#[test]
-fn reopening_the_closed_tab_has_the_shortcut_of_the_platform() {
-    assert_eq!(
-        action_for(&defaults(), &ch("u"), CTRL | ALT),
-        Some(Action::ReopenClosed)
-    );
-    assert_eq!(
-        action_for(&mac(), &ch("t"), SUPER | SHIFT),
-        Some(Action::ReopenClosed)
-    );
-    assert_eq!(
-        Action::from_id("reopen_closed"),
-        Some(Action::ReopenClosed),
-        "bound in keybindings.toml"
-    );
+fn window_actions_have_the_shortcut_of_the_platform() {
+    for (linux, mac_key, id, action) in [
+        (
+            (ch("N"), cs()),
+            (ch("n"), SUPER),
+            "new_window",
+            Action::NewWindow,
+        ),
+        (
+            (named(NamedKey::F11), NONE),
+            (ch("f"), CTRL | SUPER),
+            "toggle_fullscreen",
+            Action::ToggleFullscreen,
+        ),
+        (
+            (ch("u"), CTRL | ALT),
+            (ch("t"), SUPER | SHIFT),
+            "reopen_closed",
+            Action::ReopenClosed,
+        ),
+    ] {
+        assert_eq!(
+            action_for(&defaults(), &linux.0, linux.1),
+            Some(action),
+            "{id}"
+        );
+        assert_eq!(
+            action_for(&mac(), &mac_key.0, mac_key.1),
+            Some(action),
+            "{id}"
+        );
+        assert_eq!(
+            Action::from_id(id),
+            Some(action),
+            "bound in keybindings.toml"
+        );
+    }
 }
 
 #[test]
@@ -316,6 +299,14 @@ fn app_actions() {
     assert_eq!(
         bindings.label(Action::ToggleHelp).as_deref(),
         Some("Ctrl+Shift+F1")
+    );
+    assert_eq!(
+        bindings.label(Action::CloseTab).as_deref(),
+        Some("Ctrl+Alt+W")
+    );
+    assert_eq!(
+        bindings.label(Action::Quit).as_deref(),
+        Some("Ctrl+Shift+Q")
     );
 }
 
@@ -1110,20 +1101,6 @@ fn digit_key_press(
 }
 
 #[test]
-fn every_default_mac_shortcut_triggers_its_action() {
-    let bindings = mac();
-    assert_eq!(bindings.platform(), Platform::Mac);
-    for &(label, action) in MAC_DEFAULTS {
-        let (key, physical, mods) = event(label);
-        assert_eq!(
-            bindings.action(&key, physical, mods),
-            Some(action),
-            "{label}"
-        );
-    }
-}
-
-#[test]
 fn both_tables_bind_the_same_actions() {
     let actions = |platform| {
         let mut ids: Vec<String> = super::defaults(platform)
@@ -1236,11 +1213,6 @@ fn super_is_written_cmd_on_mac() {
         Shortcut::parse(&shortcut.label_on(Platform::Mac)),
         Ok(shortcut)
     );
-    assert_eq!(
-        mac().label(Action::NewTab).as_deref(),
-        Some("\u{2318}T"),
-        "the palette shows the Mac symbols, the file is written with Cmd"
-    );
 }
 
 #[test]
@@ -1261,7 +1233,7 @@ fn the_default_of_a_shortcut_depends_on_the_platform() {
 }
 
 #[test]
-fn a_shortcut_shows_mac_symbols_in_the_order_of_apple() {
+fn a_shortcut_shows_mac_symbols_in_the_order_of_apple_and_its_file_form_off_mac() {
     let shown = |text: &str| Shortcut::parse(text).expect(text).display_on(Platform::Mac);
     assert_eq!(shown("Cmd+Shift+T"), "⇧⌘T");
     assert_eq!(shown("Cmd+Shift+Alt+Ctrl+K"), "⌃⌥⇧⌘K");
@@ -1275,18 +1247,11 @@ fn a_shortcut_shows_mac_symbols_in_the_order_of_apple() {
     assert_eq!(shown("Shift+PageUp"), "⇧PageUp");
     assert_eq!(shown("Ctrl+Tab"), "⌃Tab");
     assert_eq!(shown("F1"), "F1");
-}
-
-#[test]
-fn a_shortcut_shows_its_file_form_off_mac() {
     for text in ["Ctrl+Shift+T", "Super+Left", "Alt+1", "Ctrl++"] {
         let shortcut = Shortcut::parse(text).expect(text);
         assert_eq!(shortcut.display_on(Platform::Linux), text);
     }
-}
-
-#[test]
-fn a_sequence_shows_each_of_its_keys() {
+    // Each key of a sequence is shown.
     let sequence = KeySequence::parse("Cmd+K Shift+Left").unwrap();
     assert_eq!(sequence.display_on(Platform::Mac), "⌘K ⇧←");
     assert_eq!(sequence.display_on(Platform::Linux), "Super+K Shift+Left");

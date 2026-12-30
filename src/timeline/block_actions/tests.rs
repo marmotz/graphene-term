@@ -12,15 +12,6 @@ fn three_blocks() -> Session {
     session
 }
 
-#[test]
-fn target_is_the_last_finished_block_without_selection() {
-    let session = three_blocks();
-    assert_eq!(
-        targets(&session.timeline, &BlockSelection::default()),
-        [BlockId(2)]
-    );
-}
-
 fn selected(ids: &[u64], timeline: &Timeline) -> BlockSelection {
     let mut selection = BlockSelection::default();
     for id in ids {
@@ -47,12 +38,19 @@ fn selected_current_block_is_a_target() {
 #[test]
 fn targets_are_the_selected_blocks_in_terminal_order() {
     let timeline = &three_blocks().timeline;
+    // Without a selection: the last finished block.
+    assert_eq!(targets(timeline, &BlockSelection::default()), [BlockId(2)]);
     assert_eq!(
         targets(timeline, &selected(&[1, 0], timeline)),
         [BlockId(0), BlockId(1)]
     );
     // A block no longer in the timeline is not selected any more.
     assert_eq!(targets(timeline, &selected(&[42], timeline)), [BlockId(2)]);
+
+    // No block at all, no target.
+    let mut session = Session::new(1000);
+    session.feed("plain shell\r\n");
+    assert!(targets(&session.timeline, &BlockSelection::default()).is_empty());
 }
 
 #[test]
@@ -76,27 +74,6 @@ fn copies_of_several_blocks_are_joined_without_empty_texts() {
 }
 
 #[test]
-fn no_target_without_blocks() {
-    let mut session = Session::new(1000);
-    session.feed("plain shell\r\n");
-    assert!(targets(&session.timeline, &BlockSelection::default()).is_empty());
-}
-
-#[test]
-fn first_navigation_selects_the_last_finished_or_the_current_block() {
-    let session = three_blocks();
-    let timeline = &session.timeline;
-    assert_eq!(
-        neighbour(timeline, None, Direction::Previous),
-        Some(BlockId(2))
-    );
-    assert_eq!(
-        neighbour(timeline, None, Direction::Next),
-        Some(timeline.current().id)
-    );
-}
-
-#[test]
 fn without_finished_blocks_navigation_selects_the_current_block() {
     let mut session = Session::new(1000);
     session.feed("plain shell\r\n");
@@ -111,6 +88,15 @@ fn without_finished_blocks_navigation_selects_the_current_block() {
 #[test]
 fn navigation_moves_to_the_neighbours_and_stops_at_the_ends() {
     let timeline = &three_blocks().timeline;
+    // The first navigation selects the last finished or the current block.
+    assert_eq!(
+        neighbour(timeline, None, Direction::Previous),
+        Some(BlockId(2))
+    );
+    assert_eq!(
+        neighbour(timeline, None, Direction::Next),
+        Some(timeline.current().id)
+    );
     let at = |id, direction| neighbour(timeline, Some(BlockId(id)), direction);
     assert_eq!(at(1, Direction::Previous), Some(BlockId(0)));
     assert_eq!(at(1, Direction::Next), Some(BlockId(2)));
@@ -143,6 +129,13 @@ fn navigation_skips_evicted_blocks() {
 #[test]
 fn bookmark_navigation_goes_from_bookmark_to_bookmark_and_stops_at_the_ends() {
     let mut session = three_blocks();
+    // Without bookmarks, nowhere to go.
+    for direction in [Direction::Previous, Direction::Next] {
+        assert_eq!(
+            bookmarked_neighbour(&session.timeline, None, direction),
+            None
+        );
+    }
     session.timeline.add_bookmark(BlockId(0));
     session.timeline.add_bookmark(BlockId(2));
     let timeline = &session.timeline;
@@ -177,14 +170,6 @@ fn bookmark_navigation_reaches_the_running_command() {
 }
 
 #[test]
-fn no_bookmark_navigation_without_bookmarks() {
-    let timeline = &three_blocks().timeline;
-    for direction in [Direction::Previous, Direction::Next] {
-        assert_eq!(bookmarked_neighbour(timeline, None, direction), None);
-    }
-}
-
-#[test]
 fn copied_command_output_and_whole_block() {
     let timeline = &three_blocks().timeline;
     assert_eq!(
@@ -206,20 +191,27 @@ fn copied_command_output_and_whole_block() {
 fn command_falls_back_to_the_last_header_row() {
     let mut session = Session::new(1000);
     session.feed(&format!("~/dev\r\n$ make  \r\n{}", start("")));
+    let command = |session: &Session, id| text(&session.timeline, id, Part::Command);
+    // While the command runs, then once its block is finished.
+    let current = session.timeline.current().id;
+    assert_eq!(command(&session, current).as_deref(), Some("$ make"));
     session.feed(&format!("ok\r\n{}", end(0)));
-    assert_eq!(
-        text(&session.timeline, BlockId(0), Part::Command).as_deref(),
-        Some("$ make")
-    );
+    assert_eq!(command(&session, BlockId(0)).as_deref(), Some("$ make"));
 }
 
 #[test]
-fn empty_parts_have_no_text() {
+fn empty_parts_and_the_prompt_have_no_text() {
     let timeline = &three_blocks().timeline;
     // Block 2 printed nothing.
     assert_eq!(text(timeline, BlockId(2), Part::Output), None);
     // Unknown blocks have no text.
     assert_eq!(block_text(timeline, BlockId(42)), None);
+    // Nor does the prompt.
+    let current = timeline.current().id;
+    for part in [Part::Command, Part::Output] {
+        assert_eq!(text(timeline, current, part), None);
+    }
+    assert_eq!(block_text(timeline, current), None);
 
     // Blank output rows only.
     let mut session = Session::new(1000);
@@ -239,25 +231,4 @@ fn running_block_copies_its_command_but_not_its_output() {
     );
     assert_eq!(text(timeline, current, Part::Output), None);
     assert_eq!(block_text(timeline, current).as_deref(), Some("make"));
-}
-
-#[test]
-fn running_block_command_falls_back_to_the_last_header_row() {
-    let mut session = Session::new(1000);
-    session.feed(&format!("~/dev\r\n$ make  \r\n{}", start("")));
-    let timeline = &session.timeline;
-    assert_eq!(
-        text(timeline, timeline.current().id, Part::Command).as_deref(),
-        Some("$ make")
-    );
-}
-
-#[test]
-fn prompt_has_no_text() {
-    let timeline = &three_blocks().timeline;
-    let current = timeline.current().id;
-    for part in [Part::Command, Part::Output] {
-        assert_eq!(text(timeline, current, part), None);
-    }
-    assert_eq!(block_text(timeline, current), None);
 }

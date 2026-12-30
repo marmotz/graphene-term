@@ -26,49 +26,42 @@ fn only_a_window_whose_programs_stop_leaves_its_tmux_sessions() {
     assert!(stops_programs(Some(&restore), false));
 }
 
-#[test]
-fn a_window_of_the_server_is_attached_by_the_new_process() {
-    let attach = || Reopen::Attach(ServerWindowId(7));
-    assert_eq!(args(&WindowMode::Normal, attach()), ["--attach", "7"]);
-    assert_eq!(args(&quick(true), attach()), ["--quick", "--attach", "7"]);
-    assert_eq!(
-        args(&quick(false), attach()),
-        ["--quick", "--hidden", "--attach", "7"]
-    );
-}
+/// How to build a `Reopen`, and the arguments it gives.
+type ReopenCase = (fn() -> Reopen, [&'static str; 2]);
 
 #[test]
-fn a_window_with_local_programs_is_restored_by_the_new_process() {
+fn the_new_process_takes_back_the_window_as_it_was() {
     let file = "/state/sessions/pending-0.json";
-    let restore = || Reopen::Restore(file.into());
-    assert_eq!(
-        args(&WindowMode::Normal, restore()),
-        ["--restore-session", file]
-    );
-    assert_eq!(
-        args(&quick(true), restore()),
-        ["--quick", "--restore-session", file]
-    );
-    assert_eq!(
-        args(&quick(false), restore()),
-        ["--quick", "--hidden", "--restore-session", file]
-    );
+    let cases: [ReopenCase; 2] = [
+        // A window of the server is attached.
+        (|| Reopen::Attach(ServerWindowId(7)), ["--attach", "7"]),
+        // One with local programs is restored.
+        (
+            || Reopen::Restore("/state/sessions/pending-0.json".into()),
+            ["--restore-session", file],
+        ),
+    ];
+    for (reopen, [option, value]) in cases {
+        assert_eq!(args(&WindowMode::Normal, reopen()), [option, value]);
+        assert_eq!(args(&quick(true), reopen()), ["--quick", option, value]);
+        assert_eq!(
+            args(&quick(false), reopen()),
+            ["--quick", "--hidden", option, value]
+        );
+    }
 }
 
 #[test]
-fn a_window_follows_a_server_that_goes_on_in_a_newer_version() {
+fn a_window_follows_only_a_server_that_goes_on() {
+    // In a newer version.
     assert!(moved(|| true, || true, || unreachable!()));
-    // Closed for another reason: no newer version is installed, another server.
+    // Handed over at the same version.
+    assert!(moved(|| true, || false, || true));
+    // Closed for another reason: no newer version is installed, another server,
+    // for instance one started again after a crash.
     assert!(!moved(|| true, || false, || false));
     // Crashed: neither the installed version nor the socket is looked at.
     assert!(!moved(|| false, || unreachable!(), || unreachable!()));
-}
-
-#[test]
-fn a_window_follows_a_server_that_handed_over_at_the_same_version() {
-    assert!(moved(|| true, || false, || true));
-    // A server started again after a crash listens, but is not the same.
-    assert!(!moved(|| true, || false, || false));
     assert!(!moved(|| false, || false, || unreachable!()));
 }
 

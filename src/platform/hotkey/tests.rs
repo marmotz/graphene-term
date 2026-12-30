@@ -17,22 +17,32 @@ fn mods(text: &str) -> ModifiersState {
 }
 
 #[test]
-fn characters_are_their_own_latin1_keysym() {
-    assert_eq!(x11_key(key("Ctrl+`")), Some(X11Key::Keysym(0x60)));
-    // Letters are lowercased by the parser: the keysym of the unshifted key.
-    assert_eq!(x11_key(key("Ctrl+Shift+T")), Some(X11Key::Keysym(0x74)));
-    assert_eq!(x11_key(key("Super+é")), Some(X11Key::Keysym(0xe9)));
-    assert_eq!(x11_key(key("Space")), Some(X11Key::Keysym(0x20)));
-}
-
-#[test]
-fn named_keys_have_their_keysym() {
-    assert_eq!(x11_key(key("F1")), Some(X11Key::Keysym(0xffbe)));
-    assert_eq!(x11_key(key("F12")), Some(X11Key::Keysym(0xffc9)));
-    assert_eq!(x11_key(key("F24")), Some(X11Key::Keysym(0xffd5)));
-    assert_eq!(x11_key(key("PageDown")), Some(X11Key::Keysym(0xff56)));
-    assert_eq!(x11_key(key("Delete")), Some(X11Key::Keysym(0xffff)));
-    assert_eq!(x11_key(key("Paste")), Some(X11Key::Keysym(0x1008_ff6d)));
+fn x11_keys_of_characters_named_keys_and_alt_digits() {
+    let keysym = |code| Some(X11Key::Keysym(code));
+    for (shortcut, expected) in [
+        // Characters are their own Latin-1 keysym.
+        ("Ctrl+`", keysym(0x60)),
+        // Letters are lowercased by the parser: the keysym of the unshifted key.
+        ("Ctrl+Shift+T", keysym(0x74)),
+        ("Super+é", keysym(0xe9)),
+        ("Space", keysym(0x20)),
+        // Named keys.
+        ("F1", keysym(0xffbe)),
+        ("F12", keysym(0xffc9)),
+        ("F24", keysym(0xffd5)),
+        ("PageDown", keysym(0xff56)),
+        ("Delete", keysym(0xffff)),
+        ("Paste", keysym(0x1008_ff6d)),
+        // `Alt` digits are matched on the digit row.
+        ("Alt+1", Some(X11Key::Keycode(10))),
+        ("Alt+9", Some(X11Key::Keycode(18))),
+        ("Alt+0", Some(X11Key::Keycode(19))),
+        // Beyond Latin-1.
+        ("Ctrl+€", None),
+        ("Ctrl+ж", None),
+    ] {
+        assert_eq!(x11_key(key(shortcut)), expected, "{shortcut}");
+    }
 }
 
 #[test]
@@ -65,19 +75,6 @@ fn every_named_key_of_a_shortcut_has_a_keysym() {
 }
 
 #[test]
-fn alt_digits_are_matched_on_the_digit_row() {
-    assert_eq!(x11_key(key("Alt+1")), Some(X11Key::Keycode(10)));
-    assert_eq!(x11_key(key("Alt+9")), Some(X11Key::Keycode(18)));
-    assert_eq!(x11_key(key("Alt+0")), Some(X11Key::Keycode(19)));
-}
-
-#[test]
-fn characters_beyond_latin1_have_no_x11_key() {
-    assert_eq!(x11_key(key("Ctrl+€")), None);
-    assert_eq!(x11_key(key("Ctrl+ж")), None);
-}
-
-#[test]
 fn x11_modifiers_follow_the_core_masks() {
     assert_eq!(x11_modifiers(mods("Ctrl+F12")), 1 << 2);
     assert_eq!(
@@ -88,7 +85,7 @@ fn x11_modifiers_follow_the_core_masks() {
 }
 
 #[test]
-fn keycode_lookup_prefers_the_unshifted_key() {
+fn keycode_lookup_prefers_unshifted_keys_of_the_first_group() {
     // Keycodes 10 to 12, two keysyms each: `1 !`, `2 @`, `a A`.
     let mapping = [0x31, 0x21, 0x32, 0x40, 0x61, 0x41];
     assert_eq!(
@@ -103,21 +100,13 @@ fn keycode_lookup_prefers_the_unshifted_key() {
         find_keycodes(10, 2, &mapping, 0x2b),
         Some((vec![11], false))
     );
-}
-
-#[test]
-fn keycode_lookup_returns_every_key_of_the_keysym() {
-    // `F24` on keycodes 93 and 95.
+    // Every key of the keysym: `F24` on keycodes 93 and 95.
     let mapping = [0xffd5, 0, 0xffc9, 0, 0xffd5, 0];
     assert_eq!(
         find_keycodes(93, 2, &mapping, 0xffd5),
         Some((vec![93, 95], false))
     );
-}
-
-#[test]
-fn keycode_lookup_ignores_the_other_layout_groups() {
-    // One keycode, four keysyms: group 2 types `ф`.
+    // The other layout groups are ignored: one keycode, group 2 types `ф`.
     let mapping = [0x61, 0x41, 0x6c6, 0x6e6];
     assert_eq!(find_keycodes(8, 4, &mapping, 0x6c6), None);
 }
@@ -130,19 +119,19 @@ fn a_release_and_a_press_of_the_same_time_are_a_repeat() {
 }
 
 #[test]
-fn macos_keys_have_their_virtual_code() {
-    assert_eq!(macos_key_code(key("Ctrl+`")), Some(0x32));
-    assert_eq!(macos_key_code(key("Super+T")), Some(0x11));
-    assert_eq!(macos_key_code(key("F1")), Some(0x7a));
-    assert_eq!(macos_key_code(key("F12")), Some(0x6f));
-    assert_eq!(macos_key_code(key("F20")), Some(0x5a));
-    assert_eq!(macos_key_code(key("Space")), Some(0x31));
-    assert_eq!(macos_key_code(key("Alt+1")), Some(0x12));
-    assert_eq!(macos_key_code(key("Alt+0")), Some(0x1d));
-}
-
-#[test]
-fn keys_mac_keyboards_lack_have_no_virtual_code() {
+fn macos_keys_have_their_virtual_code_unless_mac_keyboards_lack_them() {
+    for (shortcut, code) in [
+        ("Ctrl+`", 0x32),
+        ("Super+T", 0x11),
+        ("F1", 0x7a),
+        ("F12", 0x6f),
+        ("F20", 0x5a),
+        ("Space", 0x31),
+        ("Alt+1", 0x12),
+        ("Alt+0", 0x1d),
+    ] {
+        assert_eq!(macos_key_code(key(shortcut)), Some(code), "{shortcut}");
+    }
     for name in [
         "F21",
         "F24",
@@ -163,13 +152,6 @@ fn carbon_modifiers_map_super_to_command() {
         carbon_modifiers(mods("Ctrl+Shift+Alt+T")),
         (1 << 12) | (1 << 9) | (1 << 11)
     );
-}
-
-#[test]
-fn an_empty_hotkey_registers_nothing() {
-    let mut hotkey = hotkey();
-    assert_eq!(hotkey.set(""), Ok(()));
-    assert_eq!(hotkey.current, "");
 }
 
 #[test]

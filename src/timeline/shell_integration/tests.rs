@@ -1521,7 +1521,8 @@ mod shells {
                 if command_mode {
                     std::thread::sleep(Duration::from_millis(100));
                     session.write("\x1b");
-                    std::thread::sleep(Duration::from_millis(800));
+                    // Well past the escape delay the configuration sets.
+                    std::thread::sleep(Duration::from_millis(200));
                 }
                 let commands = started(&session).len();
                 execute(&mut session, answer);
@@ -1563,7 +1564,7 @@ mod shells {
     /// A continuation line cannot be emptied: the shell does not answer.
     fn check_execute_refused(mut session: Session, shell: &str) {
         type_text(&mut session, "echo \"open\r");
-        std::thread::sleep(Duration::from_millis(500));
+        std::thread::sleep(Duration::from_millis(200));
         let from = session.output.len();
         session.write(std::str::from_utf8(STASH_LINE).unwrap());
         // Not the `BEL` ending an OSC: the one the shell rings.
@@ -1587,7 +1588,8 @@ mod shells {
             let home = TempDir::new(&format!("zsh-execute-{name}"));
             fs::write(
                 home.0.join(".zshrc"),
-                format!("{keymap}\nPS1='%# '\n{ZSH_READY}"),
+                // A short escape delay: a lone Escape is read at once.
+                format!("{keymap}\nKEYTIMEOUT=2\nPS1='%# '\n{ZSH_READY}"),
             )
             .unwrap();
             check_execute(Session::spawn("zsh", &home.0), "zsh", vi);
@@ -1605,7 +1607,11 @@ mod shells {
             let home = TempDir::new(&format!("bash-execute-{name}"));
             fs::write(
                 home.0.join(".bashrc"),
-                format!("{mode}\nbind 'set enable-bracketed-paste on'\nPS1='$ '\n{BASH_READY}"),
+                // A short escape delay: a lone Escape is read at once.
+                format!(
+                    "{mode}\nbind 'set enable-bracketed-paste on'\n\
+                     bind 'set keyseq-timeout 20'\nPS1='$ '\n{BASH_READY}"
+                ),
             )
             .unwrap();
             check_execute(Session::spawn("bash", &home.0), "bash", vi);
@@ -1692,7 +1698,11 @@ mod shells {
             fs::create_dir_all(&dir).unwrap();
             fs::write(
                 dir.join("config.fish"),
-                format!("{bindings}function fish_prompt; echo -n '> '; end\n{FISH_READY}"),
+                // A short escape delay: a lone Escape is read at once.
+                format!(
+                    "{bindings}set -g fish_escape_delay_ms 20\n\
+                     function fish_prompt; echo -n '> '; end\n{FISH_READY}"
+                ),
             )
             .unwrap();
             check_execute(Session::spawn("fish", &home.0), "fish", vi);

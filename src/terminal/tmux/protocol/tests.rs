@@ -18,14 +18,6 @@ fn lines(lines: &[&str]) -> Vec<Vec<u8>> {
 }
 
 #[test]
-fn a_renamed_session_is_told_without_its_name() {
-    assert_eq!(
-        one("%session-renamed $1 new name"),
-        Notification::SessionRenamed
-    );
-}
-
-#[test]
 fn reads_the_output_of_a_pane() {
     assert_eq!(
         one(r"%output %12 a b\033[1m\134\015\012é"),
@@ -98,6 +90,11 @@ fn reads_the_window_and_session_notifications() {
         }
     );
     assert_eq!(one("%pause %7"), Notification::Pause(7));
+    // A renamed session is told without its name.
+    assert_eq!(
+        one("%session-renamed $1 new name"),
+        Notification::SessionRenamed
+    );
 }
 
 #[test]

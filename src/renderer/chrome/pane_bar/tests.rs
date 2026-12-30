@@ -57,10 +57,7 @@ fn split_puts_the_bar_on_top_and_the_content_under_it() {
             height: 276.0
         }
     );
-}
-
-#[test]
-fn a_pane_lower_than_the_bar_is_all_bar() {
+    // A pane lower than the bar is all bar.
     let low = Rect {
         height: 10.0,
         ..pane()
@@ -240,55 +237,32 @@ fn the_bars_of_a_tmux_window_are_one_line_high() {
 }
 
 #[test]
-fn left_press_closes_on_the_button_and_focuses_on_the_title() {
-    assert_eq!(
-        press_action(Button::Left, PaneBarHit::Close, 1, false),
-        Some(PaneBarAction::Close)
-    );
-    assert_eq!(
-        press_action(Button::Left, PaneBarHit::Title, 1, false),
-        Some(PaneBarAction::Focus { zoom: false })
-    );
-}
-
-#[test]
-fn double_click_on_the_title_toggles_the_zoom_only_on_the_second_click() {
-    assert_eq!(
-        press_action(Button::Left, PaneBarHit::Title, 2, false),
-        Some(PaneBarAction::Focus { zoom: true })
-    );
-    assert_eq!(
-        press_action(Button::Left, PaneBarHit::Title, 3, false),
-        Some(PaneBarAction::Focus { zoom: false })
-    );
-}
-
-#[test]
-fn right_press_opens_the_menu_and_middle_press_does_nothing() {
-    for hit in [PaneBarHit::Title, PaneBarHit::Close] {
+fn a_press_acts_by_its_button_target_click_count_and_ctrl() {
+    use Button::{Left, Middle, Right};
+    use PaneBarHit::{Close, Title};
+    let focus = |zoom| Some(PaneBarAction::Focus { zoom });
+    for (button, hit, clicks, ctrl, expected) in [
+        (Left, Close, 1, false, Some(PaneBarAction::Close)),
+        (Left, Title, 1, false, focus(false)),
+        // A double click on the title toggles the zoom, on the second click only.
+        (Left, Title, 2, false, focus(true)),
+        (Left, Title, 3, false, focus(false)),
+        (Right, Title, 1, false, Some(PaneBarAction::Menu)),
+        (Right, Close, 1, false, Some(PaneBarAction::Menu)),
+        (Middle, Title, 1, false, None),
+        (Middle, Close, 1, false, None),
+        // Ctrl toggles the broadcast on the title, the button still closes, and only
+        // the left button changes so that the menu stays reachable.
+        (Left, Title, 1, true, Some(PaneBarAction::Broadcast)),
+        (Left, Close, 1, true, Some(PaneBarAction::Close)),
+        (Right, Title, 1, true, Some(PaneBarAction::Menu)),
+    ] {
         assert_eq!(
-            press_action(Button::Right, hit, 1, false),
-            Some(PaneBarAction::Menu)
+            press_action(button, hit, clicks, ctrl),
+            expected,
+            "{button:?} {hit:?} {clicks} {ctrl}"
         );
-        assert_eq!(press_action(Button::Middle, hit, 1, false), None);
     }
-}
-
-#[test]
-fn ctrl_press_on_the_title_toggles_the_broadcast_and_on_the_button_still_closes() {
-    assert_eq!(
-        press_action(Button::Left, PaneBarHit::Title, 1, true),
-        Some(PaneBarAction::Broadcast)
-    );
-    assert_eq!(
-        press_action(Button::Left, PaneBarHit::Close, 1, true),
-        Some(PaneBarAction::Close)
-    );
-    // Only the left button: the menu stays reachable.
-    assert_eq!(
-        press_action(Button::Right, PaneBarHit::Title, 1, true),
-        Some(PaneBarAction::Menu)
-    );
 }
 
 #[test]

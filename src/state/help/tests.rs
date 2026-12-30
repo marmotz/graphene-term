@@ -33,26 +33,30 @@ fn tips(ids: &[&str]) -> BTreeSet<String> {
 }
 
 #[test]
-fn a_missing_file_remembers_nothing() {
-    let dir = TempDir::new("missing");
+fn a_missing_or_corrupt_file_remembers_nothing() {
+    let dir = TempDir::new("unreadable");
     assert_eq!(HelpState::load(&dir.file()), HelpState::default());
-}
-
-#[test]
-fn a_corrupt_file_remembers_nothing() {
-    let dir = TempDir::new("corrupt");
     let file = dir.write("{ not json");
     assert_eq!(HelpState::load(&file), HelpState::default());
 }
 
 #[test]
-fn missing_keys_take_their_default() {
+fn missing_keys_take_their_default_and_unknown_ones_are_ignored() {
     let dir = TempDir::new("partial");
     let file = dir.write(r#"{ "onboarding_seen": true }"#);
     assert_eq!(
         HelpState::load(&file),
         HelpState {
             onboarding_seen: true,
+            ..HelpState::default()
+        }
+    );
+    // The welcome page key of older versions.
+    let file = dir.write(r#"{ "welcome_seen": true, "tips_seen": ["split"] }"#);
+    assert_eq!(
+        HelpState::load(&file),
+        HelpState {
+            tips_seen: tips(&["split"]),
             ..HelpState::default()
         }
     );
@@ -128,17 +132,4 @@ fn the_shade_chosen_last_wins_and_is_written_in_lowercase() {
     HelpState::default().save(&none.file()).unwrap();
     let text = std::fs::read_to_string(none.file()).unwrap();
     assert!(!text.contains("panel_shade"), "{text}");
-}
-
-#[test]
-fn the_welcome_page_key_of_older_versions_is_ignored() {
-    let dir = TempDir::new("welcome-seen");
-    let file = dir.write(r#"{ "welcome_seen": true, "tips_seen": ["split"] }"#);
-    assert_eq!(
-        HelpState::load(&file),
-        HelpState {
-            tips_seen: tips(&["split"]),
-            ..HelpState::default()
-        }
-    );
 }

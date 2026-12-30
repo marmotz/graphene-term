@@ -26,27 +26,21 @@ fn a_paste_reaches_every_target() {
 }
 
 #[test]
-fn a_line_break_asks_when_a_target_does_not_protect_pastes() {
+fn a_paste_asks_only_for_a_line_break_reaching_an_unprotected_target() {
     for text in ["ls\n", "ls\r", "cd /\nls", "a\r\nb"] {
         assert!(
             needs_confirmation(true, text, [false].into_iter()),
             "{text:?}"
         );
     }
-}
+    // One unprotected target of a broadcast is enough.
+    assert!(needs_confirmation(true, "ls\n", [true, false].into_iter()));
 
-#[test]
-fn a_paste_goes_at_once_without_the_three_conditions() {
     let unprotected = || [false].into_iter();
     assert!(!needs_confirmation(false, "ls\n", unprotected()));
     assert!(!needs_confirmation(true, "ls -la", unprotected()));
     assert!(!needs_confirmation(true, "ls\n", [true, true].into_iter()));
     assert!(!needs_confirmation(true, "ls\n", std::iter::empty()));
-}
-
-#[test]
-fn one_unprotected_target_of_a_broadcast_asks() {
-    assert!(needs_confirmation(true, "ls\n", [true, false].into_iter()));
 }
 
 #[test]

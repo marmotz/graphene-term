@@ -478,10 +478,8 @@ fn a_file_link_of_remote_output_is_blocked_and_no_other_link() {
     ] {
         assert!(blocked(&session, source, "file:///etc/passwd"));
     }
-}
 
-#[test]
-fn a_file_link_of_local_output_is_not_blocked() {
-    let session = session(&format!("{}$ make\r\n{}out\r\n", cwd("/a"), start("make")));
-    assert!(!blocked(&session, RowSource::Live, "file:///etc/passwd"));
+    // Nor is a file link of local output.
+    let local = self::session(&format!("{}$ make\r\n{}out\r\n", cwd("/a"), start("make")));
+    assert!(!blocked(&local, RowSource::Live, "file:///etc/passwd"));
 }

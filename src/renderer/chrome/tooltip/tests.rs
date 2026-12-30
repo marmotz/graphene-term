@@ -41,21 +41,18 @@ fn box_is_below_and_right_of_the_pointer_and_fits_the_text() {
 }
 
 #[test]
-fn box_moves_left_to_stay_inside_the_window() {
+fn box_stays_inside_the_window() {
+    // It moves left at the right edge.
     let tooltip = layout("https://a.b", (790.0, 50.0));
     assert_eq!(tooltip.rect.x, 800.0 - 4.0 - 122.0);
     assert_eq!(tooltip.text_x, tooltip.rect.x + 6.0);
-}
 
-#[test]
-fn box_goes_above_the_pointer_at_the_bottom_of_the_window() {
+    // It goes above the pointer at the bottom.
     let tooltip = layout("https://a.b", (100.0, 580.0));
     assert_eq!(tooltip.rect.y, 580.0 - 18.0 - 26.0);
     assert!(tooltip.rect.y + tooltip.rect.height <= 600.0);
-}
 
-#[test]
-fn box_stays_inside_a_window_too_short_for_above_or_below() {
+    // A window too short for above or below.
     let short = Rect {
         height: 40.0,
         ..WINDOW
@@ -63,6 +60,16 @@ fn box_stays_inside_a_window_too_short_for_above_or_below() {
     let tooltip = TooltipLayout::new("x", (10.0, 20.0), short, METRICS, width).unwrap();
     assert_eq!(tooltip.rect.y, 4.0);
     assert!(tooltip.rect.y + tooltip.rect.height <= 40.0 - 4.0);
+
+    // A window offset from the origin.
+    let window = Rect {
+        x: 100.0,
+        y: 50.0,
+        width: 300.0,
+        height: 200.0,
+    };
+    let tooltip = TooltipLayout::new("ab", (0.0, 0.0), window, METRICS, width).unwrap();
+    assert_eq!((tooltip.rect.x, tooltip.rect.y), (104.0, 54.0));
 }
 
 #[test]
@@ -101,16 +108,4 @@ fn no_tooltip_without_room_or_text() {
     };
     assert!(TooltipLayout::new("x", (0.0, 0.0), flat, METRICS, width).is_none());
     assert!(TooltipLayout::new("", (0.0, 0.0), WINDOW, METRICS, width).is_none());
-}
-
-#[test]
-fn box_inside_a_window_offset_from_the_origin() {
-    let window = Rect {
-        x: 100.0,
-        y: 50.0,
-        width: 300.0,
-        height: 200.0,
-    };
-    let tooltip = TooltipLayout::new("ab", (0.0, 0.0), window, METRICS, width).unwrap();
-    assert_eq!((tooltip.rect.x, tooltip.rect.y), (104.0, 54.0));
 }

@@ -165,14 +165,10 @@ fn a_wrapped_message_is_read_whole() {
 }
 
 #[test]
-fn only_a_failed_command_is_diagnosed() {
+fn only_a_failure_with_a_telling_output_is_diagnosed() {
     let output = ["cat: x: No such file or directory"];
     assert_eq!(run(80, "cat x", &output, 0), None);
     assert!(run(80, "cat x", &output, 1).is_some());
-}
-
-#[test]
-fn an_output_telling_nothing_gives_no_diagnosis() {
     assert_eq!(run(80, "false", &[], 1), None);
     assert_eq!(run(80, "make", &["error: expected `;`"], 2), None);
     assert_eq!(
@@ -289,18 +285,6 @@ fn a_path_read_in_the_output_is_refused_when_it_could_do_more_than_name_a_file()
     assert_eq!(diagnosis.problem, Problem::NoSuchFile { path: None });
 }
 
-#[test]
-fn a_quote_in_a_path_stays_inside_the_quoted_word() {
-    let diagnosis = Diagnosis {
-        problem: missing("it's; reboot/$(x)/f"),
-        remote: false,
-    };
-    assert_eq!(
-        diagnosis.suggestion(linux()).as_deref(),
-        Some(r"ls -la 'it'\''s; reboot/$(x)'")
-    );
-}
-
 /// Every suggestion, run by a shell with the commands replaced, gets the hostile path
 /// back as one argument.
 #[cfg(unix)]
@@ -351,6 +335,11 @@ fn each_problem_suggests_its_command() {
         (missing("/c"), Some("ls -la '/'")),
         (missing("/"), Some("ls -la '/'")),
         (missing("a/b/"), Some("ls -la 'a'")),
+        // A quote in a path stays inside the quoted word.
+        (
+            missing("it's; reboot/$(x)/f"),
+            Some(r"ls -la 'it'\''s; reboot/$(x)'"),
+        ),
         (Problem::NoSuchFile { path: None }, None),
         (
             Problem::PortInUse { port: Some(80) },

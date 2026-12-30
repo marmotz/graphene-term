@@ -354,12 +354,13 @@ fn closing_control_panes_waits_for_tmux_to_leave_them() {
     assert_eq!(a.written(), "detach-client\n");
 
     // A tmux that no longer answers does not hold the window.
+    let timeout = Duration::from_millis(20);
     let start = Instant::now();
-    leave([&b.handle]);
-    assert!(b.handle.active() && start.elapsed() >= LEAVE_TIMEOUT);
+    leave_within([&b.handle], timeout);
+    assert!(b.handle.active() && start.elapsed() >= timeout);
     assert_eq!(b.written(), "detach-client\n");
     // Already asked, by the card for instance.
-    leave([&b.handle]);
+    leave_within([&b.handle], timeout);
     assert_eq!(b.written(), "");
 }
 

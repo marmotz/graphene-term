@@ -997,15 +997,10 @@ fn empty_and_cancelled_lines_have_no_bar() {
 }
 
 #[test]
-fn no_element_shown_means_no_bar() {
+fn the_bar_needs_an_element_to_show_and_the_start_time_is_enough() {
     let mut session = with_bars(session(&[("a", 1)]));
     session.timeline.set_bar(BlocksConfig::default());
     assert_eq!(view(&session, &rows_of(&session, 8)), ["$ a", "a1", "$"]);
-}
-
-#[test]
-fn the_start_time_alone_keeps_the_bar() {
-    let mut session = with_bars(session(&[("a", 1)]));
     session.timeline.set_bar(BlocksConfig {
         show_start_time: true,
         ..BlocksConfig::default()

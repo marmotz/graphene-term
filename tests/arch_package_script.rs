@@ -249,6 +249,12 @@ fn builds_the_requested_version_with_or_without_the_v_prefix() {
             pkgbuild.contains("cd \"graphene-v0.2.0-${CARCH}-linux-gnu\""),
             "{arg}: {pkgbuild}"
         );
+        // The revision is 1 by default.
+        assert!(pkgbuild.contains("pkgrel=1\n"), "{arg}: {pkgbuild}");
+        assert!(
+            !pkgbuild.contains("@PKG"),
+            "unrendered placeholder: {pkgbuild}"
+        );
     }
 }
 
@@ -326,94 +332,28 @@ fn packages_a_release_whose_tarball_has_the_former_name() {
 }
 
 #[test]
-fn fails_when_the_release_has_no_linux_tarball() {
-    let sandbox = Sandbox::new();
-    sandbox.release_with_sums("v0.6.0", "");
-
-    let output = sandbox.run(&["v0.6.0"]);
-    assert!(!output.status.success());
-    assert!(
-        stderr(&output).contains(
-            "graphene-v0.6.0-x86_64-linux-gnu.tar.gz is not listed in the SHA256SUMS of release v0.6.0"
-        ),
-        "{}",
-        stderr(&output)
-    );
-}
-
-#[test]
-fn rejects_an_unexpected_version() {
-    let sandbox = Sandbox::new();
-    let output = sandbox.run(&["0.2"]);
-    assert!(!output.status.success());
-    assert!(
-        stderr(&output).contains("unexpected version"),
-        "{}",
-        stderr(&output)
-    );
-}
-
-#[test]
-fn fails_when_the_release_does_not_exist() {
-    let sandbox = Sandbox::new();
-    let output = sandbox.run(&["v9.9.9"]);
-    assert!(!output.status.success());
-    assert!(
-        stderr(&output).contains("cannot download SHA256SUMS"),
-        "{}",
-        stderr(&output)
-    );
-}
-
-#[test]
-fn fails_when_there_is_no_release() {
+fn fails_with_a_message_when_there_is_nothing_to_package() {
     let sandbox = Sandbox::new();
     sandbox.api(&[]);
-    let output = sandbox.run(&[]);
-    assert!(!output.status.success());
-    assert!(
-        stderr(&output).contains("no release found"),
-        "{}",
-        stderr(&output)
-    );
-}
-
-#[test]
-fn uses_revision_1_by_default() {
-    let sandbox = Sandbox::new();
-    sandbox.release("v0.2.0");
-
-    let output = sandbox.run(&["v0.2.0"]);
-    assert_success(&output);
-
-    let pkgbuild = sandbox.pkgbuild();
-    assert!(pkgbuild.contains("pkgrel=1\n"), "{pkgbuild}");
-    assert!(
-        !pkgbuild.contains("@PKG"),
-        "unrendered placeholder: {pkgbuild}"
-    );
-}
-
-#[test]
-fn uses_the_requested_revision() {
-    let sandbox = Sandbox::new();
-    sandbox.release("v0.2.0");
-
-    let output = sandbox.run(&["v0.2.0", "3"]);
-    assert_success(&output);
-
-    let pkgbuild = sandbox.pkgbuild();
-    assert!(pkgbuild.contains("pkgrel=3\n"), "{pkgbuild}");
-    assert!(
-        sandbox.aur_file(".SRCINFO").contains("\tpkgrel = 3\n"),
-        "{}",
-        sandbox.aur_file(".SRCINFO")
-    );
-    assert!(
-        stderr(&output).contains("building graphene-term-bin 0.2.0-3 from release v0.2.0"),
-        "{}",
-        stderr(&output)
-    );
+    sandbox.release_with_sums("v0.6.0", "");
+    for (args, message) in [
+        (
+            &["v0.6.0"][..],
+            "graphene-v0.6.0-x86_64-linux-gnu.tar.gz is not listed in the SHA256SUMS of release v0.6.0",
+        ),
+        (&["v9.9.9"], "cannot download SHA256SUMS"),
+        (&[], "no release found"),
+        (&["0.2"], "unexpected version"),
+        (&["v0.2.0", "1", "extra"], "usage:"),
+    ] {
+        let output = sandbox.run(args);
+        assert!(!output.status.success(), "{args:?} was accepted");
+        assert!(
+            stderr(&output).contains(message),
+            "{args:?}: {}",
+            stderr(&output)
+        );
+    }
 }
 
 #[test]
@@ -434,39 +374,26 @@ fn rejects_an_invalid_revision() {
 }
 
 #[test]
-fn rejects_extra_arguments() {
-    let sandbox = Sandbox::new();
-    let output = sandbox.run(&["v0.2.0", "1", "extra"]);
-    assert!(!output.status.success());
-    assert!(stderr(&output).contains("usage:"), "{}", stderr(&output));
-}
-
-#[test]
-fn builds_without_checking_the_dependencies() {
+fn writes_the_files_to_publish_on_the_aur_with_the_requested_revision() {
     let sandbox = Sandbox::new();
     sandbox.release("v0.2.0");
-
-    let output = sandbox.run(&["v0.2.0"]);
-    assert_success(&output);
-
-    let log = sandbox.makepkg_log();
-    let build = log
-        .lines()
-        .find(|line| line.contains("--cleanbuild"))
-        .unwrap_or_else(|| panic!("no build in {log}"));
-    assert!(build.split(' ').any(|arg| arg == "--nodeps"), "{log}");
-}
-
-#[test]
-fn writes_the_files_to_publish_on_the_aur() {
-    let sandbox = Sandbox::new();
-    sandbox.release("v0.2.0");
+    // Left by a previous run.
+    let stale = sandbox.dir.join("dist/aur/stale");
+    fs::create_dir_all(stale.parent().unwrap()).unwrap();
+    fs::write(&stale, "").unwrap();
 
     let output = sandbox.run(&["v0.2.0", "2"]);
     assert_success(&output);
 
+    assert!(
+        stderr(&output).contains("building graphene-term-bin 0.2.0-2 from release v0.2.0"),
+        "{}",
+        stderr(&output)
+    );
+    let pkgbuild = sandbox.pkgbuild();
+    assert!(pkgbuild.contains("pkgrel=2\n"), "{pkgbuild}");
     assert_eq!(sandbox.aur_files(), [".SRCINFO", "LICENSE", "PKGBUILD"]);
-    assert_eq!(sandbox.aur_file("PKGBUILD"), sandbox.pkgbuild());
+    assert_eq!(sandbox.aur_file("PKGBUILD"), pkgbuild);
     assert_eq!(
         sandbox.aur_file(".SRCINFO"),
         "pkgbase = graphene-term-bin\n\tpkgver = 0.2.0\n\tpkgrel = 2\n"
@@ -484,21 +411,7 @@ fn writes_the_files_to_publish_on_the_aur() {
 }
 
 #[test]
-fn replaces_the_aur_files_of_a_previous_run() {
-    let sandbox = Sandbox::new();
-    sandbox.release("v0.2.0");
-    let stale = sandbox.dir.join("dist/aur/stale");
-    fs::create_dir_all(stale.parent().unwrap()).unwrap();
-    fs::write(&stale, "").unwrap();
-
-    let output = sandbox.run(&["v0.2.0"]);
-    assert_success(&output);
-
-    assert_eq!(sandbox.aur_files(), [".SRCINFO", "LICENSE", "PKGBUILD"]);
-}
-
-#[test]
-fn declares_the_libraries_loaded_at_run_time() {
+fn declares_the_libraries_loaded_at_run_time_without_checking_them() {
     let sandbox = Sandbox::new();
     sandbox.release("v0.2.0");
 
@@ -516,6 +429,12 @@ fn declares_the_libraries_loaded_at_run_time() {
         pkgbuild.contains("optdepends=('vulkan-icd-loader: Vulkan rendering backend')\n"),
         "{pkgbuild}"
     );
+    let log = sandbox.makepkg_log();
+    let build = log
+        .lines()
+        .find(|line| line.contains("--cleanbuild"))
+        .unwrap_or_else(|| panic!("no build in {log}"));
+    assert!(build.split(' ').any(|arg| arg == "--nodeps"), "{log}");
 }
 
 #[test]
@@ -577,27 +496,16 @@ fn builds_the_source_code() {
 }
 
 #[test]
-fn builds_the_source_code_with_the_requested_revision() {
+fn builds_the_source_code_for_the_architecture_of_the_machine_and_the_revision() {
     let sandbox = Sandbox::new();
     sandbox.cargo_stub("graphene 0.2.0");
 
-    let output = sandbox.run(&["--source", "3"]);
+    let output = sandbox.run_on("aarch64", &["--source", "3"]);
     assert_success(&output);
 
     let pkgbuild = sandbox.pkgbuild();
     assert!(pkgbuild.contains("pkgver=0.2.0\n"), "{pkgbuild}");
     assert!(pkgbuild.contains("pkgrel=3\n"), "{pkgbuild}");
-}
-
-#[test]
-fn builds_the_source_code_for_the_architecture_of_the_machine() {
-    let sandbox = Sandbox::new();
-    sandbox.cargo_stub("graphene 0.2.0");
-
-    let output = sandbox.run_on("aarch64", &["--source"]);
-    assert_success(&output);
-
-    let pkgbuild = sandbox.pkgbuild();
     let archive = "graphene-v0.2.0-aarch64-linux-gnu.tar.gz";
     assert!(sandbox.dir.join(archive).exists());
     assert!(pkgbuild.contains("arch=('aarch64')\n"), "{pkgbuild}");

@@ -25,7 +25,10 @@ fn reply(request: Request, line: &str) -> TmuxEvent {
 
 #[test]
 fn a_supported_version_opens_the_session() {
+    let added = TmuxEvent::Notification(Notification::WindowAdd(1));
     let mut session = ControlSession::default();
+    // Nothing is asked before the version is known.
+    assert!(session.apply(&added).is_empty());
     session.size.want(Some((80, 24)), Instant::now());
     assert_eq!(
         session.apply(&reply(Request::Version, "3.2a")),
@@ -51,7 +54,6 @@ fn a_supported_version_opens_the_session() {
             windows: 3,
         })
     );
-    let added = TmuxEvent::Notification(Notification::WindowAdd(1));
     assert_eq!(session.apply(&added), [ASK, LIST]);
     for change in [
         Notification::WindowClose(1),
@@ -62,12 +64,6 @@ fn a_supported_version_opens_the_session() {
     }
     let other = Notification::WindowPaneChanged { window: 1, pane: 1 };
     assert!(session.apply(&TmuxEvent::Notification(other)).is_empty());
-}
-
-#[test]
-fn nothing_is_asked_before_the_version_is_known() {
-    let added = TmuxEvent::Notification(Notification::WindowAdd(1));
-    assert!(ControlSession::default().apply(&added).is_empty());
 }
 
 #[test]

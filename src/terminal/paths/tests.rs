@@ -30,14 +30,11 @@ fn has(text: &str, needle: &str, path: &str, line: Option<u32>, column: Option<u
 }
 
 #[test]
-fn a_path_alone_with_a_line_or_with_a_column() {
+fn a_path_is_found_alone_with_a_line_or_with_a_column() {
     has("see src/a.rs now", "a.rs", "src/a.rs", None, None);
     has("src/a.rs:12", "a.rs", "src/a.rs", Some(12), None);
     has("--> src/a.rs:12:5", "a.rs", "src/a.rs", Some(12), Some(5));
-}
-
-#[test]
-fn grep_and_compiler_outputs() {
+    // Grep and compiler outputs.
     has("src/a.rs:12:5:", "src", "src/a.rs", Some(12), Some(5));
     has("src/a.rs:12:let x = 1;", "src", "src/a.rs", Some(12), None);
     has("src/a.rs:12:5: error", "src", "src/a.rs", Some(12), Some(5));

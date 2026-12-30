@@ -159,6 +159,7 @@ fn grids_are_searched_top_to_bottom_without_the_edited_prompt() {
         ]
     );
     assert_eq!(matches.list[1].block, BlockId(1));
+    assert!(!matches.capped, "under the cap, nothing is left out");
 }
 
 #[test]
@@ -335,12 +336,6 @@ fn collection_stops_at_the_cap_keeping_the_most_recent() {
     assert!(matches.list.iter().all(|m| m.source == RowSource::Live));
     // The oldest live line (line 0) is the one left out.
     assert_eq!(matches.list[0].range.start().line, Line(1));
-}
-
-#[test]
-fn under_the_cap_nothing_is_left_out() {
-    let session = blocks();
-    assert!(!search(&session, query("foo")).capped);
 }
 
 #[test]

@@ -81,7 +81,7 @@ fn test_modules_of_the_sources_live_in_their_own_files() {
 }
 
 #[test]
-fn inline_test_modules_are_found() {
+fn only_inline_test_modules_are_found() {
     let gated = "#[cfg(test)]\nmod tests {\n}\n";
     let helpers = "/// Helpers.\n#[cfg(all(test, unix))]\npub(crate) mod fake {\n}\n";
     let unnamed_gate = "pub mod testing {\n}\n";
@@ -91,10 +91,8 @@ fn inline_test_modules_are_found() {
     assert_eq!(inline_test_modules(helpers), [3]);
     assert_eq!(inline_test_modules(unnamed_gate), [1]);
     assert_eq!(inline_test_modules(nested), [3]);
-}
 
-#[test]
-fn declarations_and_other_modules_are_accepted() {
+    // Declarations and other modules are accepted.
     let declared = "#[cfg(test)]\nmod tests;\n";
     let code = "#[cfg(target_os = \"linux\")]\nmod system {\n}\n";
     let feature = "#[cfg(feature = \"latest\")]\nmod latest {\n}\n";

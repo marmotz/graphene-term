@@ -76,6 +76,15 @@ fn active_screen_is_the_one_under_the_cursor() {
         pick_monitor(&active, &monitors, Some(0), Some((1920, 0))),
         Some(1)
     );
+    // Over a panel, outside the work areas, it is still that screen.
+    assert_eq!(
+        pick_monitor(&active, &monitors, Some(1), Some((100, 1060))),
+        Some(0)
+    );
+    assert_eq!(
+        pick_monitor(&active, &monitors, Some(0), Some((3000, 1430))),
+        Some(1)
+    );
 }
 
 #[test]
@@ -153,8 +162,16 @@ fn frame_sticks_to_each_edge() {
 #[test]
 fn frame_at_the_size_bounds() {
     let screen = rect(0, 0, 1366, 768);
-    assert_eq!(frame(screen, QuickTerminalEdge::Top, 100), screen);
-    assert_eq!(frame(screen, QuickTerminalEdge::Right, 100), screen);
+    // At full size, the whole work area for each edge, wherever it is.
+    let work_area = rect(2560, 32, 2560, 1368);
+    for edge in [
+        QuickTerminalEdge::Top,
+        QuickTerminalEdge::Bottom,
+        QuickTerminalEdge::Left,
+        QuickTerminalEdge::Right,
+    ] {
+        assert_eq!(frame(work_area, edge, 100), work_area, "{edge:?}");
+    }
     // Rounded to the nearest pixel.
     assert_eq!(
         frame(screen, QuickTerminalEdge::Bottom, 10),
@@ -190,34 +207,6 @@ fn insets_shrink_the_screen() {
         ..Insets::default()
     };
     assert_eq!(screen.inset(huge).height, 1);
-}
-
-#[test]
-fn active_screen_under_a_panel_is_still_that_screen() {
-    let monitors = monitors();
-    let active = QuickTerminalScreen::Active;
-    // The cursor over the bottom panel, outside the work areas.
-    assert_eq!(
-        pick_monitor(&active, &monitors, Some(1), Some((100, 1060))),
-        Some(0)
-    );
-    assert_eq!(
-        pick_monitor(&active, &monitors, Some(0), Some((3000, 1430))),
-        Some(1)
-    );
-}
-
-#[test]
-fn frame_at_full_size_fills_the_work_area_for_each_edge() {
-    let work_area = rect(2560, 32, 2560, 1368);
-    for edge in [
-        QuickTerminalEdge::Top,
-        QuickTerminalEdge::Bottom,
-        QuickTerminalEdge::Left,
-        QuickTerminalEdge::Right,
-    ] {
-        assert_eq!(frame(work_area, edge, 100), work_area, "{edge:?}");
-    }
 }
 
 #[test]

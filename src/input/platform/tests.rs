@@ -31,10 +31,8 @@ fn option_looks_up_the_unmodified_key_on_mac_only() {
         Platform::Linux.shortcut_key(&composed, &plain, ModifiersState::ALT),
         &composed
     );
-}
 
-#[test]
-fn keys_without_option_keep_their_logical_value() {
+    // Without Option, the logical value stays.
     let (shifted, plain) = (ch("}"), ch("]"));
     let mods = ModifiersState::SUPER | ModifiersState::SHIFT;
 

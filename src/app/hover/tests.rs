@@ -41,20 +41,18 @@ fn looking_up(pane: u64) -> Hover {
 }
 
 #[test]
-fn the_answer_of_the_hovered_lookup_is_kept() {
-    let mut hover = looking_up(1);
-
-    assert!(hover.answer_path(&key(1), Some(found())));
-    assert_eq!(hover.path.and_then(|path| path.found), Some(found()));
-}
-
-#[test]
-fn the_answer_of_another_lookup_is_dropped() {
+fn only_the_answer_of_the_hovered_lookup_is_kept() {
     let mut hover = looking_up(1);
 
     assert!(!hover.answer_path(&key(2), Some(found())));
-    assert_eq!(hover.path.and_then(|path| path.found), None);
+    assert_eq!(
+        hover.path.as_ref().and_then(|path| path.found.clone()),
+        None
+    );
     assert!(!Hover::default().answer_path(&key(1), Some(found())));
+
+    assert!(hover.answer_path(&key(1), Some(found())));
+    assert_eq!(hover.path.and_then(|path| path.found), Some(found()));
 }
 
 #[test]

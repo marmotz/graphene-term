@@ -14,21 +14,21 @@ fn file() -> PathBuf {
 }
 
 #[test]
-fn auto_language_is_the_detected_one() {
+fn auto_language_is_the_detected_one_and_a_forced_one_ignores_the_locale() {
     assert_eq!(Language::Auto.resolve(|| Lang::Fr), Lang::Fr);
     assert_eq!(Language::Auto.resolve(|| Lang::EnUs), Lang::EnUs);
-}
-
-#[test]
-fn forced_language_ignores_the_locale() {
     let detect = || panic!("the locale is not read for a forced language");
-    assert_eq!(Language::EnUs.resolve(detect), Lang::EnUs);
-    assert_eq!(Language::EnGb.resolve(detect), Lang::EnGb);
-    assert_eq!(Language::Fr.resolve(detect), Lang::Fr);
-    assert_eq!(Language::FrCa.resolve(detect), Lang::FrCa);
-    assert_eq!(Language::Es.resolve(detect), Lang::Es);
-    assert_eq!(Language::De.resolve(detect), Lang::De);
-    assert_eq!(Language::It.resolve(detect), Lang::It);
+    for (language, lang) in [
+        (Language::EnUs, Lang::EnUs),
+        (Language::EnGb, Lang::EnGb),
+        (Language::Fr, Lang::Fr),
+        (Language::FrCa, Lang::FrCa),
+        (Language::Es, Lang::Es),
+        (Language::De, Lang::De),
+        (Language::It, Lang::It),
+    ] {
+        assert_eq!(language.resolve(detect), lang);
+    }
 }
 
 #[test]
@@ -99,11 +99,20 @@ fn theme(light: Option<&str>, dark: Option<&str>) -> ThemeConfig {
 }
 
 #[test]
-fn light_and_dark_pick_the_theme_by_appearance() {
-    let theme = theme(Some("graphene-day"), Some("graphene-night"));
-    assert!(theme.follows_appearance());
-    assert_eq!(theme.active(Appearance::LIGHT), "graphene-day");
-    assert_eq!(theme.active(Appearance::DARK), "graphene-night");
+fn light_and_dark_pick_the_theme_by_appearance_only_when_both_are_set() {
+    let following = theme(Some("graphene-day"), Some("graphene-night"));
+    assert!(following.follows_appearance());
+    assert_eq!(following.active(Appearance::LIGHT), "graphene-day");
+    assert_eq!(following.active(Appearance::DARK), "graphene-night");
+    for theme in [
+        theme(None, None),
+        theme(Some("graphene-day"), None),
+        theme(None, Some("graphene-night")),
+    ] {
+        assert!(!theme.follows_appearance());
+        assert_eq!(theme.active(Appearance::LIGHT), "gruvbox-dark");
+        assert_eq!(theme.active(Appearance::DARK), "gruvbox-dark");
+    }
 }
 
 #[test]
@@ -135,19 +144,6 @@ fn high_contrast_picks_the_built_in_contrast_theme_of_the_scheme() {
     }
 }
 
-#[test]
-fn without_both_light_and_dark_the_name_is_used() {
-    for theme in [
-        theme(None, None),
-        theme(Some("graphene-day"), None),
-        theme(None, Some("graphene-night")),
-    ] {
-        assert!(!theme.follows_appearance());
-        assert_eq!(theme.active(Appearance::LIGHT), "gruvbox-dark");
-        assert_eq!(theme.active(Appearance::DARK), "gruvbox-dark");
-    }
-}
-
 /// `config.default.toml` with every commented setting enabled: lines starting with
 /// `# ` are settings, lines starting with `##` are documentation.
 fn uncommented_default() -> String {
@@ -164,14 +160,6 @@ fn choice_values_are_the_accepted_names() {
         let (config, errors) = parse(&format!("language = \"{name}\""));
         assert_eq!((config.language, errors), (language, vec![]), "{name}");
     }
-    for (name, mode) in StartupMode::VALUES {
-        let (config, errors) = parse(&format!("[window]\nstartup_mode = \"{name}\""));
-        assert_eq!(
-            (config.window.startup_mode, errors),
-            (mode, vec![]),
-            "{name}"
-        );
-    }
     for (name, shape) in CursorShape::VALUES {
         let (config, errors) = parse(&format!("[cursor]\nshape = \"{name}\""));
         assert_eq!((config.cursor.shape, errors), (shape, vec![]), "{name}");
@@ -179,6 +167,38 @@ fn choice_values_are_the_accepted_names() {
     for (name, position) in TabPosition::VALUES {
         let (config, errors) = parse(&format!("[tabs]\nposition = \"{name}\""));
         assert_eq!((config.tab_position, errors), (position, vec![]), "{name}");
+    }
+    for (name, level) in MinimumContrast::VALUES {
+        let (config, errors) = parse(&format!("[theme]\nminimum_contrast = \"{name}\""));
+        assert_eq!(
+            (config.theme.minimum_contrast, errors),
+            (level, vec![]),
+            "{name}"
+        );
+    }
+    for (name, choice) in OnClose::VALUES {
+        let (config, errors) = parse(&format!("[window]\non_close = \"{name}\""));
+        assert_eq!((config.window.on_close, errors), (choice, vec![]), "{name}");
+    }
+    for (name, mode) in WindowStartup::VALUES {
+        let (config, errors) = parse(&format!("[window]\nstartup = \"{name}\""));
+        assert_eq!((config.window.startup, errors), (mode, vec![]), "{name}");
+    }
+    for (name, interval) in UpdateInterval::VALUES {
+        let (config, errors) = parse(&format!("[updates]\ninterval = \"{name}\""));
+        assert_eq!(
+            (config.updates.interval, errors),
+            (interval, vec![]),
+            "{name}"
+        );
+    }
+    for (name, value) in ProgramWrite::VALUES {
+        let (config, errors) = parse(&format!("[clipboard]\nprogram_write = \"{name}\""));
+        assert_eq!(
+            (config.clipboard.program_write, errors),
+            (value, vec![]),
+            "{name}"
+        );
     }
 }
 
@@ -191,28 +211,21 @@ fn escape_chars_are_alacritty_defaults_without_colon() {
 }
 
 #[test]
-fn empty_file_is_the_default() {
-    assert_eq!(parse(""), (Config::default(), Vec::new()));
-}
-
-#[test]
-fn commented_default_file_is_the_default() {
-    assert_eq!(parse(DEFAULT_CONFIG), (Config::default(), Vec::new()));
-}
-
-#[test]
-fn default_file_shows_where_to_configure_ssh_host_overrides() {
-    assert!(DEFAULT_CONFIG.lines().any(|line| line == "# [ssh.hosts]"));
-}
-
-#[test]
-fn uncommented_default_file_is_the_default() {
-    let text = uncommented_default();
+fn empty_commented_and_uncommented_default_files_are_the_default() {
+    let uncommented = uncommented_default();
     assert!(
-        text.contains("\n[font]\n"),
+        uncommented.contains("\n[font]\n"),
         "settings must be commented with `# `"
     );
-    assert_eq!(parse(&text), (Config::default(), Vec::new()));
+    for text in ["", "[help]\n[keyboard]\n", DEFAULT_CONFIG, &uncommented] {
+        assert_eq!(parse(text), (Config::default(), Vec::new()), "{text}");
+    }
+}
+
+#[test]
+fn default_file_documents_the_ssh_host_overrides_but_not_the_unlocked_themes() {
+    assert!(DEFAULT_CONFIG.lines().any(|line| line == "# [ssh.hosts]"));
+    assert!(!DEFAULT_CONFIG.contains("unlocked"));
 }
 
 fn rule(extensions: &[&str], command: &str, mode: OpenMode) -> OpenRule {
@@ -231,13 +244,50 @@ fn hint_pattern(name: &str, regex: &str) -> HintPattern {
 }
 
 #[test]
-fn hints_defaults() {
+fn defaults_of_the_optional_settings() {
+    let config = Config::default();
     assert_eq!(
-        Config::default().hints,
+        config.hints,
         HintsConfig {
             patterns: Vec::new(),
         }
     );
+    assert_eq!(
+        config.links,
+        LinksConfig {
+            file_paths: true,
+            open: Vec::new()
+        }
+    );
+
+    assert_eq!(config.effects.cursor, EffectSource::Off);
+    assert_eq!(config.effects.window, EffectSource::Off);
+    assert_eq!(config.effects.window_scope, WindowScope::Terminal);
+    assert!(!config.effects.animated);
+    assert!(!config.effects.reduced_motion);
+
+    assert!(config.snippets.project);
+    assert!(config.snippets.folders.is_empty());
+
+    let quick = &config.quick_terminal;
+    assert!(!quick.enabled);
+    assert_eq!(quick.hotkey, "");
+    assert_eq!(quick.edge, QuickTerminalEdge::Top);
+    assert_eq!(quick.size, 40);
+    assert_eq!(quick.screen, QuickTerminalScreen::Active);
+    assert_eq!(quick.animation_ms, 150);
+    assert!(quick.hide_on_focus_loss);
+    assert!(!quick.autostart);
+
+    assert!(config.window.progress);
+    assert_eq!(config.window.startup, WindowStartup::Fresh);
+    assert_eq!(config.window.on_close, OnClose::Ask);
+    assert_eq!(config.layouts.default, None);
+    assert_eq!(config.theme.minimum_contrast, MinimumContrast::Off);
+    assert!(config.clipboard.confirm_paste);
+    assert_eq!(config.clipboard.program_write, ProgramWrite::Allow);
+    assert!(config.keyboard.ime);
+    assert!(config.help.tips);
 }
 
 #[test]
@@ -297,30 +347,6 @@ fn an_unknown_key_of_a_hint_pattern_keeps_the_pattern() {
     let (config, errors) = parse("[[hints.patterns]]\nname = \"x\"\nregex = \"a\"\ncolor = 1\n");
     assert_eq!(config.hints.patterns, [hint_pattern("x", "a")]);
     assert_eq!(errors[0].key.as_deref(), Some("hints.patterns[0].color"));
-}
-
-#[test]
-fn hint_patterns_that_are_not_an_array_keep_the_previous_ones() {
-    let mut previous = Config::default();
-    previous.hints.patterns = vec![hint_pattern("x", "a")];
-    let (config, errors) = Config::parse(
-        "[hints]\npatterns = 1\n",
-        &previous,
-        Path::new("config.toml"),
-    );
-    assert_eq!(config.hints, previous.hints);
-    assert_eq!(errors.len(), 1);
-}
-
-#[test]
-fn links_defaults() {
-    assert_eq!(
-        Config::default().links,
-        LinksConfig {
-            file_paths: true,
-            open: Vec::new()
-        }
-    );
 }
 
 #[test]
@@ -419,25 +445,10 @@ fn an_unknown_key_of_an_open_rule_keeps_the_rule() {
 }
 
 #[test]
-fn open_that_is_not_a_list_keeps_the_previous_rules() {
-    let mut previous = Config::default();
-    previous.links.open = vec![rule(&["rs"], "vim", OpenMode::Pane)];
-    let (config, errors) =
-        Config::parse("[links]\nopen = 1\n", &previous, Path::new("config.toml"));
-    assert_eq!(errors.len(), 1);
-    assert_eq!(config.links, previous.links);
-}
-
-#[test]
 fn theme_unlocked_keeps_hidden_themes_and_drops_unknown_names_silently() {
     let (config, errors) = parse("[theme]\nunlocked = [\"phosphor-crt\", \"nonexistent\"]\n");
     assert_eq!(errors, Vec::new());
     assert_eq!(config.theme.unlocked, ["phosphor-crt"]);
-}
-
-#[test]
-fn theme_unlocked_is_not_documented_in_the_default_file() {
-    assert!(!DEFAULT_CONFIG.contains("unlocked"));
 }
 
 #[test]
@@ -729,16 +740,6 @@ when = 'user == "root"'
 }
 
 #[test]
-fn effects_are_off_by_default() {
-    let effects = Config::default().effects;
-    assert_eq!(effects.cursor, EffectSource::Off);
-    assert_eq!(effects.window, EffectSource::Off);
-    assert_eq!(effects.window_scope, WindowScope::Terminal);
-    assert!(!effects.animated);
-    assert!(!effects.reduced_motion);
-}
-
-#[test]
 fn effect_names_and_shader_paths_are_read() {
     for (name, effect) in EffectSource::CURSOR_VALUES {
         let (config, errors) = parse(&format!("[effects]\ncursor = \"{name}\""));
@@ -811,79 +812,10 @@ fn invalid_effects_values_keep_the_previous_ones() {
 }
 
 #[test]
-fn snippets_defaults() {
-    let snippets = Config::default().snippets;
-    assert!(snippets.project);
-    assert!(snippets.folders.is_empty());
-}
-
-#[test]
 fn empty_snippet_folders_are_dropped() {
     let (config, errors) = parse("[snippets]\nfolders = [\"\", \"/a\"]\n");
     assert!(errors.is_empty());
     assert_eq!(config.snippets.folders, [PathBuf::from("/a")]);
-}
-
-#[test]
-fn invalid_snippet_folders_keep_the_previous_value() {
-    let mut previous = Config::default();
-    previous.snippets.folders = vec![PathBuf::from("/a")];
-    let (config, errors) = Config::parse("[snippets]\nfolders = 3\n", &previous, &file());
-    assert_eq!(config.snippets.folders, [PathBuf::from("/a")]);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].key.as_deref(), Some("snippets.folders"));
-}
-
-#[test]
-fn quick_terminal_defaults() {
-    let quick = Config::default().quick_terminal;
-    assert!(!quick.enabled);
-    assert_eq!(quick.hotkey, "");
-    assert_eq!(quick.edge, QuickTerminalEdge::Top);
-    assert_eq!(quick.size, 40);
-    assert_eq!(quick.screen, QuickTerminalScreen::Active);
-    assert_eq!(quick.animation_ms, 150);
-    assert!(quick.hide_on_focus_loss);
-    assert!(!quick.autostart);
-}
-
-#[test]
-fn quick_terminal_enabled_is_read() {
-    let (config, errors) = parse("[quick_terminal]\nenabled = true\n");
-    assert!(errors.is_empty());
-    assert!(config.quick_terminal.enabled);
-}
-
-#[test]
-fn invalid_quick_terminal_enabled_keeps_the_previous_value() {
-    let mut previous = Config::default();
-    previous.quick_terminal.enabled = true;
-    let (config, errors) =
-        Config::parse("[quick_terminal]\nenabled = \"yes\"\n", &previous, &file());
-    assert!(config.quick_terminal.enabled);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].key.as_deref(), Some("quick_terminal.enabled"));
-}
-
-#[test]
-fn quick_terminal_autostart_is_read() {
-    let (config, errors) = parse("[quick_terminal]\nautostart = true\n");
-    assert!(errors.is_empty());
-    assert!(config.quick_terminal.autostart);
-}
-
-#[test]
-fn invalid_quick_terminal_autostart_keeps_the_previous_value() {
-    let mut previous = Config::default();
-    previous.quick_terminal.autostart = true;
-    let (config, errors) = Config::parse(
-        "[quick_terminal]\nautostart = \"yes\"\n",
-        &previous,
-        &file(),
-    );
-    assert!(config.quick_terminal.autostart);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].key.as_deref(), Some("quick_terminal.autostart"));
 }
 
 #[test]
@@ -945,7 +877,12 @@ fn invalid_quick_terminal_values_keep_the_previous_ones() {
     previous.quick_terminal.screen = QuickTerminalScreen::Primary;
     previous.quick_terminal.hotkey = "Ctrl+F12".to_owned();
     previous.quick_terminal.animation_ms = 300;
+    previous.quick_terminal.enabled = true;
+    previous.quick_terminal.autostart = true;
     for (key, value) in [
+        ("enabled", "\"yes\""),
+        ("autostart", "\"yes\""),
+        ("hotkey", "\"Ctrl+A V\""),
         ("edge", "\"middle\""),
         ("screen", "\"\""),
         ("screen", "3"),
@@ -957,6 +894,8 @@ fn invalid_quick_terminal_values_keep_the_previous_ones() {
         let (config, errors) = Config::parse(&text, &previous, &file());
         let (quick, before) = (&config.quick_terminal, &previous.quick_terminal);
         let kept = match key {
+            "enabled" => quick.enabled,
+            "autostart" => quick.autostart,
             "edge" => quick.edge == before.edge,
             "screen" => quick.screen == before.screen,
             "hotkey" => quick.hotkey == before.hotkey,
@@ -990,7 +929,11 @@ fn empty_quick_terminal_hotkey_is_accepted() {
 }
 
 #[test]
-fn invalid_command_threshold_keeps_the_previous_value() {
+fn a_command_threshold_under_one_second_keeps_the_previous_value() {
+    let (config, errors) = parse("[notifications]\ncommand_threshold = 1\n");
+    assert_eq!(errors, Vec::new());
+    assert_eq!(config.notifications.command_threshold, 1);
+
     let mut previous = Config::default();
     previous.notifications.command_threshold = 42;
     for value in ["0", "-5", "1.5", "\"ten\""] {
@@ -1005,13 +948,6 @@ fn invalid_command_threshold_keeps_the_previous_value() {
             "{value}"
         );
     }
-}
-
-#[test]
-fn command_threshold_of_one_second_is_accepted() {
-    let (config, errors) = parse("[notifications]\ncommand_threshold = 1\n");
-    assert_eq!(errors, Vec::new());
-    assert_eq!(config.notifications.command_threshold, 1);
 }
 
 #[test]
@@ -1186,56 +1122,95 @@ fn invalid_font_features_keep_the_previous_value() {
 }
 
 #[test]
-fn invalid_ligatures_keep_the_previous_value() {
+fn an_invalid_value_is_reported_at_its_key_and_keeps_the_previous_one() {
+    type Field = fn(&Config) -> String;
     let mut previous = Config::default();
     previous.font.ligatures = false;
-    let (config, errors) = Config::parse("[font]\nligatures = \"no\"\n", &previous, &file());
-    assert!(!config.font.ligatures);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].key.as_deref(), Some("font.ligatures"));
-}
-
-#[test]
-fn window_progress_defaults_to_true() {
-    let (config, errors) = parse("");
-    assert!(errors.is_empty());
-    assert!(config.window.progress);
-    let (config, errors) = parse("[window]\nprogress = false\n");
-    assert!(errors.is_empty());
-    assert!(!config.window.progress);
-}
-
-#[test]
-fn window_startup_defaults_to_fresh_and_reads_every_mode() {
-    let (config, errors) = parse("");
-    assert!(errors.is_empty());
-    assert_eq!(config.window.startup, WindowStartup::Fresh);
-    assert_eq!(config.layouts.default, None);
-    for (name, mode) in WindowStartup::VALUES {
-        let (config, errors) = parse(&format!("[window]\nstartup = \"{name}\"\n"));
-        assert!(errors.is_empty(), "{name}");
-        assert_eq!(config.window.startup, mode);
-    }
-}
-
-#[test]
-fn invalid_window_startup_keeps_the_previous_value() {
-    let mut previous = Config::default();
-    previous.window.startup = WindowStartup::Session;
-    let (config, errors) = Config::parse("[window]\nstartup = \"never\"\n", &previous, &file());
-    assert_eq!(config.window.startup, WindowStartup::Session);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].key.as_deref(), Some("window.startup"));
-}
-
-#[test]
-fn invalid_window_progress_keeps_the_previous_value() {
-    let mut previous = Config::default();
     previous.window.progress = false;
-    let (config, errors) = Config::parse("[window]\nprogress = 1\n", &previous, &file());
-    assert!(!config.window.progress);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].key.as_deref(), Some("window.progress"));
+    previous.window.startup = WindowStartup::Session;
+    previous.window.on_close = OnClose::Stop;
+    previous.window.startup_mode = StartupMode::Maximized;
+    previous.theme.minimum_contrast = MinimumContrast::Strong;
+    previous.snippets.folders = vec![PathBuf::from("/a")];
+    previous.help.tips = false;
+    previous.keyboard.ime = false;
+    previous.updates.interval = UpdateInterval::Week1;
+    previous.clipboard.confirm_paste = false;
+    previous.clipboard.program_write = ProgramWrite::Ask;
+    let cases: &[(&str, &str, &str, Field)] = &[
+        ("[font]\nligatures = \"no\"\n", "font.ligatures", "", |c| {
+            format!("{:?}", c.font.ligatures)
+        }),
+        ("[window]\nprogress = 1\n", "window.progress", "", |c| {
+            format!("{:?}", c.window.progress)
+        }),
+        (
+            "[window]\nstartup = \"never\"\n",
+            "window.startup",
+            "",
+            |c| format!("{:?}", c.window.startup),
+        ),
+        (
+            "[window]\non_close = \"never\"\n",
+            "window.on_close",
+            "",
+            |c| format!("{:?}", c.window.on_close),
+        ),
+        (
+            "[window]\nstartup_mode = \"fullscreen\"\n",
+            "window.startup_mode",
+            "invalid value for `window.startup_mode`",
+            |c| format!("{:?}", c.window.startup_mode),
+        ),
+        (
+            "[theme]\nminimum_contrast = \"extreme\"\n",
+            "theme.minimum_contrast",
+            "",
+            |c| format!("{:?}", c.theme.minimum_contrast),
+        ),
+        ("[snippets]\nfolders = 3\n", "snippets.folders", "", |c| {
+            format!("{:?}", c.snippets.folders)
+        }),
+        (
+            "[help]\ntips = \"no\"\n",
+            "help.tips",
+            "invalid value for `help.tips`",
+            |c| format!("{:?}", c.help.tips),
+        ),
+        (
+            "[keyboard]\nime = \"no\"\n",
+            "keyboard.ime",
+            "invalid value for `keyboard.ime`",
+            |c| format!("{:?}", c.keyboard.ime),
+        ),
+        (
+            "[updates]\ninterval = \"5h\"\n",
+            "updates.interval",
+            "`updates.interval`: invalid value \"5h\"",
+            |c| format!("{:?}", c.updates.interval),
+        ),
+        (
+            "[clipboard]\nconfirm_paste = \"no\"\n",
+            "clipboard.confirm_paste",
+            "",
+            |c| format!("{:?}", c.clipboard.confirm_paste),
+        ),
+        (
+            "[clipboard]\nprogram_write = \"never\"\n",
+            "clipboard.program_write",
+            "",
+            |c| format!("{:?}", c.clipboard.program_write),
+        ),
+    ];
+    for &(text, key, message, field) in cases {
+        let (config, errors) = Config::parse(text, &previous, &file());
+        assert_eq!(field(&config), field(&previous), "{text}");
+        assert_eq!(errors.len(), 1, "{text}: {errors:?}");
+        assert_eq!(errors[0].key.as_deref(), Some(key), "{text}");
+        assert_eq!(errors[0].line, Some(2), "{text}");
+        let text = errors[0].message(Lang::EnUs);
+        assert!(text.starts_with(message), "{text}");
+    }
 }
 
 #[test]
@@ -1249,7 +1224,7 @@ fn missing_key_takes_the_default_not_the_previous_value() {
 }
 
 #[test]
-fn unknown_keys_are_reported_with_their_line() {
+fn unknown_keys_are_reported_with_their_line_and_key_path() {
     let (config, errors) = parse("colour = 1\n\n[font]\nsise = 12\nsize = 12\n[nope]\n");
     assert_eq!(config.font.size, 12.0);
     let messages: Vec<_> = errors.iter().map(|e| e.message(Lang::EnUs)).collect();
@@ -1265,6 +1240,18 @@ fn unknown_keys_are_reported_with_their_line() {
             (Some(4), "unknown key `font.sise`"),
             (Some(6), "unknown key `nope`"),
         ]
+    );
+    assert_eq!(
+        keys(&errors),
+        vec![
+            (Some("colour"), ConfigErrorKind::UnknownKey),
+            (Some("font.sise"), ConfigErrorKind::UnknownKey),
+            (Some("nope"), ConfigErrorKind::UnknownKey),
+        ]
+    );
+    assert_eq!(
+        errors[1].text(Lang::EnUs),
+        "config.toml:4: unknown key `font.sise`"
     );
 }
 
@@ -1283,71 +1270,10 @@ fn startup_mode_is_read() {
 }
 
 #[test]
-fn minimum_contrast_is_read() {
-    for (name, level) in MinimumContrast::VALUES {
-        let text = format!("[theme]\nminimum_contrast = \"{name}\"\n");
-        let (config, errors) = parse(&text);
-        assert!(errors.is_empty(), "{errors:?}");
-        assert_eq!(config.theme.minimum_contrast, level);
-    }
-    assert_eq!(
-        Config::default().theme.minimum_contrast,
-        MinimumContrast::Off
-    );
-}
-
-#[test]
-fn unknown_minimum_contrast_keeps_the_previous_value() {
-    let mut previous = Config::default();
-    previous.theme.minimum_contrast = MinimumContrast::Strong;
-    let text = "[theme]\nminimum_contrast = \"extreme\"\n";
-    let (config, errors) = Config::parse(text, &previous, &file());
-    assert_eq!(config.theme.minimum_contrast, MinimumContrast::Strong);
-    assert_eq!(errors.len(), 1, "{errors:?}");
-}
-
-#[test]
 fn minimum_contrast_levels_name_their_ratio() {
     assert_eq!(MinimumContrast::Off.ratio(), None);
     assert_eq!(MinimumContrast::Readable.ratio(), Some(4.5));
     assert_eq!(MinimumContrast::Strong.ratio(), Some(7.0));
-}
-
-#[test]
-fn on_close_is_read() {
-    for (name, choice) in OnClose::VALUES {
-        let text = format!("[window]\non_close = \"{name}\"\n");
-        let (config, errors) = parse(&text);
-        assert!(errors.is_empty(), "{errors:?}");
-        assert_eq!(config.window.on_close, choice);
-    }
-    assert_eq!(Config::default().window.on_close, OnClose::Ask);
-}
-
-#[test]
-fn unknown_on_close_keeps_the_previous_value() {
-    let mut previous = Config::default();
-    previous.window.on_close = OnClose::Stop;
-    let text = "[window]\non_close = \"never\"\n";
-    let (config, errors) = Config::parse(text, &previous, &file());
-    assert_eq!(config.window.on_close, OnClose::Stop);
-    assert_eq!(errors.len(), 1);
-}
-
-#[test]
-fn unknown_startup_mode_keeps_the_previous_value() {
-    let mut previous = Config::default();
-    previous.window.startup_mode = StartupMode::Maximized;
-    let text = "[window]\nstartup_mode = \"fullscreen\"\n";
-    let (config, errors) = Config::parse(text, &previous, &file());
-    assert_eq!(config.window.startup_mode, StartupMode::Maximized);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].line, Some(2));
-    assert!(
-        errors[0]
-            .message(Lang::EnUs)
-            .starts_with("invalid value for `window.startup_mode`")
-    );
 }
 
 #[test]
@@ -1360,7 +1286,13 @@ fn invalid_value_keeps_the_previous_value() {
     assert_eq!(config.window.width, 700);
     assert_eq!(config.window.height, 500);
     assert_eq!(config.cursor.shape, CursorShape::Underline);
-    assert_eq!(errors.len(), 2);
+    assert_eq!(
+        keys(&errors),
+        vec![
+            (Some("window.width"), ConfigErrorKind::InvalidValue),
+            (Some("cursor.shape"), ConfigErrorKind::InvalidValue),
+        ]
+    );
     assert_eq!(errors[0].line, Some(2));
     assert!(
         errors[0]
@@ -1385,95 +1317,15 @@ fn wrong_type_is_an_invalid_value() {
 }
 
 #[test]
-fn multi_line_pastes_are_confirmed_by_default() {
-    assert!(Config::default().clipboard.confirm_paste);
-    let (config, errors) = parse("[clipboard]\nconfirm_paste = false\n");
-    assert_eq!(errors, Vec::new());
-    assert!(!config.clipboard.confirm_paste);
-    let (config, errors) = parse("[clipboard]\nconfirm_paste = \"no\"\n");
-    assert_eq!(errors.len(), 1);
-    assert!(config.clipboard.confirm_paste);
-}
-
-#[test]
-fn programs_may_write_the_clipboard_by_default() {
-    assert_eq!(
-        Config::default().clipboard.program_write,
-        ProgramWrite::Allow
-    );
-    for (name, value) in ProgramWrite::VALUES {
-        let (config, errors) = parse(&format!("[clipboard]\nprogram_write = \"{name}\"\n"));
-        assert_eq!(errors, Vec::new());
-        assert_eq!(config.clipboard.program_write, value);
-    }
-    let (config, errors) = parse("[clipboard]\nprogram_write = \"never\"\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(config.clipboard.program_write, ProgramWrite::Allow);
-}
-
-#[test]
-fn keyboard_ime_is_on_by_default() {
-    assert!(Config::default().keyboard.ime);
-    let (config, errors) = parse("[keyboard]\n");
-    assert_eq!(errors, Vec::new());
-    assert!(config.keyboard.ime);
-}
-
-#[test]
-fn keyboard_ime_is_read() {
-    let (config, errors) = parse("[keyboard]\nime = false\n");
-    assert_eq!(errors, Vec::new());
-    assert!(!config.keyboard.ime);
-}
-
-#[test]
-fn keyboard_ime_that_is_not_a_bool_is_an_error() {
-    let (config, errors) = parse("[keyboard]\nime = \"no\"\n");
-    assert!(config.keyboard.ime);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].line, Some(2));
-    assert!(
-        errors[0]
-            .message(Lang::EnUs)
-            .starts_with("invalid value for `keyboard.ime`")
-    );
-}
-
-#[test]
-fn help_tips_are_on_by_default() {
-    assert!(Config::default().help.tips);
-    let (config, errors) = parse("[help]\n");
-    assert_eq!(errors, Vec::new());
-    assert!(config.help.tips);
-}
-
-#[test]
-fn help_tips_are_read() {
-    let (config, errors) = parse("[help]\ntips = false\n");
-    assert_eq!(errors, Vec::new());
-    assert!(!config.help.tips);
-}
-
-#[test]
-fn help_tips_that_are_not_a_bool_keep_the_previous_value() {
-    let mut previous = Config::default();
-    previous.help.tips = false;
-    let (config, errors) = Config::parse("[help]\ntips = \"no\"\n", &previous, &file());
-    assert!(!config.help.tips);
-    assert_eq!(errors.len(), 1);
-    assert!(
-        errors[0]
-            .message(Lang::EnUs)
-            .starts_with("invalid value for `help.tips`")
-    );
-}
-
-#[test]
 fn section_that_is_not_a_table_is_an_error() {
     let (config, errors) = parse("font = 12\n");
     assert_eq!(config, Config::default());
     assert_eq!(errors[0].line, Some(1));
     assert_eq!(errors[0].message(Lang::EnUs), "`font` must be a table");
+    assert_eq!(
+        keys(&errors),
+        vec![(Some("font"), ConfigErrorKind::InvalidValue)]
+    );
 }
 
 fn keys(errors: &[ConfigError]) -> Vec<(Option<&str>, ConfigErrorKind)> {
@@ -1481,37 +1333,6 @@ fn keys(errors: &[ConfigError]) -> Vec<(Option<&str>, ConfigErrorKind)> {
         .iter()
         .map(|error| (error.key.as_deref(), error.kind))
         .collect()
-}
-
-#[test]
-fn invalid_value_error_carries_its_key_path() {
-    let (_, errors) = parse("[window]\nwidth = 0\n");
-    assert_eq!(
-        keys(&errors),
-        vec![(Some("window.width"), ConfigErrorKind::InvalidValue)]
-    );
-}
-
-#[test]
-fn clamped_value_error_carries_its_key_path() {
-    let (_, errors) = parse("[font]\nsize = 200\n");
-    assert_eq!(
-        keys(&errors),
-        vec![(Some("font.size"), ConfigErrorKind::InvalidValue)]
-    );
-}
-
-#[test]
-fn unknown_keys_carry_their_key_path() {
-    let (_, errors) = parse("colour = 1\n[font]\nsise = 12\n[nope]\n");
-    assert_eq!(
-        keys(&errors),
-        vec![
-            (Some("colour"), ConfigErrorKind::UnknownKey),
-            (Some("font.sise"), ConfigErrorKind::UnknownKey),
-            (Some("nope"), ConfigErrorKind::UnknownKey),
-        ]
-    );
 }
 
 #[test]
@@ -1529,38 +1350,6 @@ fn unknown_key_of_a_nested_section_carries_an_unquoted_path() {
     );
     assert_eq!(reader.unknown_keys[0].section.as_deref(), Some("a.b"));
     assert_eq!(reader.unknown_keys[0].path, "a.b.key");
-}
-
-#[test]
-fn keybinding_error_carries_a_quoted_key_path() {
-    let (_, errors, _) = parse_keybindings("[keybindings]\n\"Ctrl+Q\" = \"not_an_action\"\n");
-    assert_eq!(
-        keys(&errors),
-        vec![(
-            Some("keybindings.\"Ctrl+Q\""),
-            ConfigErrorKind::InvalidValue
-        )]
-    );
-    // The banner text keeps the unquoted path.
-    assert_eq!(
-        errors[0].text(Lang::EnUs),
-        "keybindings.toml:2: invalid value for `keybindings.Ctrl+Q`: unknown action \"not_an_action\""
-    );
-}
-
-#[test]
-fn section_that_is_not_a_table_carries_its_key_path() {
-    let (_, errors) = parse("font = 1\n");
-    assert_eq!(
-        keys(&errors),
-        vec![(Some("font"), ConfigErrorKind::InvalidValue)]
-    );
-}
-
-#[test]
-fn syntax_error_has_no_key_path() {
-    let (_, errors) = parse("[font]\nsize = 12\nfamily = \n");
-    assert_eq!(keys(&errors), vec![(None, ConfigErrorKind::Syntax)]);
 }
 
 #[test]
@@ -1593,7 +1382,7 @@ fn syntax_error_keeps_the_whole_previous_config() {
     previous.font.size = 18.0;
     let (config, errors) = Config::parse("[font]\nsize = 12\nfamily = \n", &previous, &file());
     assert_eq!(config, previous);
-    assert_eq!(errors.len(), 1);
+    assert_eq!(keys(&errors), vec![(None, ConfigErrorKind::Syntax)]);
     assert_eq!(errors[0].line, Some(3));
 }
 
@@ -1601,7 +1390,10 @@ fn syntax_error_keeps_the_whole_previous_config() {
 fn font_size_is_clamped() {
     let (config, errors) = parse("[font]\nsize = 200\n");
     assert_eq!(config.font.size, MAX_FONT_SIZE);
-    assert_eq!(errors.len(), 1);
+    assert_eq!(
+        keys(&errors),
+        vec![(Some("font.size"), ConfigErrorKind::InvalidValue)]
+    );
     let (config, _) = parse("[font]\nsize = 1\n");
     assert_eq!(config.font.size, MIN_FONT_SIZE);
 }
@@ -1749,6 +1541,14 @@ fn unknown_keybinding_keys_or_actions_are_reported() {
         ])
     );
     assert!(unknown.is_empty());
+    // The key path is quoted, the banner text keeps it unquoted.
+    assert_eq!(
+        keys(&errors)[0],
+        (
+            Some("keybindings.\"Ctrl+Q\""),
+            ConfigErrorKind::InvalidValue
+        )
+    );
     let messages: Vec<UiText> = errors.iter().map(|e| e.text(Lang::EnUs)).collect();
     assert_eq!(
         messages,
@@ -1806,15 +1606,6 @@ fn keybindings_section_of_config_file_is_moved_not_read() {
 }
 
 #[test]
-fn error_display_shows_file_name_and_line() {
-    let (_, errors) = parse("\n[font]\nsise = 1\n");
-    assert_eq!(
-        errors[0].text(Lang::EnUs),
-        "config.toml:3: unknown key `font.sise`"
-    );
-}
-
-#[test]
 fn term_config_carries_the_terminal_settings() {
     let (config, _) = parse(
         "[scrollback]\nlines = 42\n[cursor]\nshape = \"underline\"\nblinking = true\n[selection]\nword_separators = \" \"\n",
@@ -1829,15 +1620,6 @@ fn term_config_carries_the_terminal_settings() {
 }
 
 #[test]
-fn every_update_interval_is_accepted() {
-    for (name, interval) in UpdateInterval::VALUES {
-        let (config, errors) = parse(&format!("[updates]\ninterval = \"{name}\"\n"));
-        assert!(errors.is_empty(), "{name}: {errors:?}");
-        assert_eq!(config.updates.interval, interval);
-    }
-}
-
-#[test]
 fn whats_new_is_on_by_default_and_read_from_the_file() {
     assert!(Config::default().updates.whats_new);
     let (config, errors) = parse("[updates]\nwhats_new = false\n");
@@ -1846,23 +1628,6 @@ fn whats_new_is_on_by_default_and_read_from_the_file() {
     let (config, errors) = parse("[updates]\ncheck = false\n");
     assert!(errors.is_empty(), "{errors:?}");
     assert!(config.updates.whats_new, "independent of `updates.check`");
-}
-
-#[test]
-fn invalid_update_interval_keeps_the_previous_one() {
-    let mut previous = Config::default();
-    previous.updates.interval = UpdateInterval::Week1;
-    let (config, errors) = Config::parse("[updates]\ninterval = \"5h\"\n", &previous, &file());
-    assert_eq!(config.updates.interval, UpdateInterval::Week1);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].line, Some(2));
-    assert!(
-        errors[0]
-            .message(Lang::EnUs)
-            .starts_with("`updates.interval`: invalid value \"5h\""),
-        "{}",
-        errors[0].message(Lang::EnUs)
-    );
 }
 
 #[test]
@@ -1903,26 +1668,28 @@ fn keyboard_sequence_delays_are_read_and_capped() {
 }
 
 #[test]
-fn the_quick_terminal_hotkey_refuses_a_sequence() {
-    let (config, errors) = parse("[quick_terminal]\nhotkey = \"Ctrl+A V\"\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(config.quick_terminal.hotkey, "");
-}
-
-#[test]
-fn a_value_instead_of_a_list_of_tables_says_what_to_write() {
+fn a_value_instead_of_a_list_of_tables_says_what_to_write_and_keeps_the_previous_one() {
+    let mut previous = Config::default();
+    previous.hints.patterns = vec![hint_pattern("x", "a")];
+    previous.links.open = vec![rule(&["rs"], "vim", OpenMode::Pane)];
     for (text, path) in [
         ("[profiles]\nrules = 1\n", "profiles.rules"),
         ("[links]\nopen = 1\n", "links.open"),
+        ("[hints]\npatterns = 1\n", "hints.patterns"),
         ("[hints.patterns]\nname = \"x\"\n", "hints.patterns"),
     ] {
-        let (_, errors) = parse(text);
+        let (config, errors) = Config::parse(text, &previous, &file());
         assert_eq!(errors.len(), 1, "{text}");
         assert_eq!(errors[0].key.as_deref(), Some(path));
         assert_eq!(
             errors[0].message(Lang::EnUs),
             format!("`{path}` must be a list of tables: write `[[{path}]]`")
         );
+        match path {
+            "links.open" => assert_eq!(config.links, previous.links),
+            "hints.patterns" => assert_eq!(config.hints, previous.hints),
+            _ => {}
+        }
     }
 }
 

@@ -66,33 +66,22 @@ fn typing_replaces_a_selected_default() {
 }
 
 #[test]
-fn backspace_and_delete_replace_a_selected_value() {
-    for key in [NamedKey::Backspace, NamedKey::Delete] {
+fn editing_keys_on_a_selected_value_erase_it_or_drop_the_selection() {
+    // Key, value and caret after it, result after typing ">".
+    let cases = [
+        (NamedKey::Backspace, "", 0, ">"),
+        (NamedKey::Delete, "", 0, ">"),
+        (NamedKey::ArrowLeft, "dev", 0, ">dev"),
+        (NamedKey::Home, "dev", 0, ">dev"),
+        (NamedKey::ArrowRight, "dev", 3, "dev>"),
+        (NamedKey::End, "dev", 3, "dev>"),
+    ];
+    for (key, text, caret, typed) in cases {
         let mut fill = SnippetFill::new(&snippet("{{x}}", &[("x", "dev")]));
         named(&mut fill, key);
-        assert_eq!(value(&fill), ("", 0, false));
-    }
-}
-
-#[test]
-fn left_and_home_go_to_the_start_of_a_selected_value() {
-    for key in [NamedKey::ArrowLeft, NamedKey::Home] {
-        let mut fill = SnippetFill::new(&snippet("{{x}}", &[("x", "dev")]));
-        named(&mut fill, key);
-        assert_eq!(value(&fill), ("dev", 0, false));
+        assert_eq!(value(&fill), (text, caret, false), "{key:?}");
         type_text(&mut fill, ">");
-        assert_eq!(fill.filled(), ">dev");
-    }
-}
-
-#[test]
-fn right_and_end_go_to_the_end_of_a_selected_value() {
-    for key in [NamedKey::ArrowRight, NamedKey::End] {
-        let mut fill = SnippetFill::new(&snippet("{{x}}", &[("x", "dev")]));
-        named(&mut fill, key);
-        assert_eq!(value(&fill), ("dev", 3, false));
-        type_text(&mut fill, "!");
-        assert_eq!(fill.filled(), "dev!");
+        assert_eq!(fill.filled(), typed, "{key:?}");
     }
 }
 

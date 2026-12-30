@@ -16,6 +16,7 @@ fn named(rename: &mut NameBox, key: NamedKey) -> Option<NameOutcome> {
 #[test]
 fn enter_renames_with_the_trimmed_text() {
     let mut rename = NameBox::new(PaneId(2), "~/dev");
+    assert_eq!(i18n::text(Lang::EnUs, &rename.heading()), "Rename the tab");
     assert_eq!(typed(&mut rename, " build"), None);
     assert_eq!(typed(&mut rename, " "), None);
     assert_eq!(
@@ -78,10 +79,4 @@ fn escape_cancels() {
         named(&mut rename, NamedKey::Escape),
         Some(NameOutcome::Cancel)
     );
-}
-
-#[test]
-fn the_box_renaming_a_tab_is_headed_so() {
-    let rename = NameBox::new(PaneId(0), "~/dev");
-    assert_eq!(i18n::text(Lang::EnUs, &rename.heading()), "Rename the tab");
 }

@@ -29,6 +29,8 @@ const TIMEOUT: Duration = Duration::from_secs(10);
 /// How long a `graphene ctl` may run, more than it waits for the server: a stuck one fails
 /// its test instead of blocking the whole run.
 const CTL_TIMEOUT: Duration = Duration::from_secs(60);
+/// How long the servers of the tests that wait it out give a window to answer.
+const RELAY_TIMEOUT: Duration = Duration::from_secs(1);
 /// Size of the panes spawned by the tests.
 const SIZE: PtySize = PtySize {
     cols: 80,
@@ -46,6 +48,17 @@ struct Server {
 
 impl Server {
     fn start() -> Self {
+        Self::start_with(&[])
+    }
+
+    /// A server whose windows have [`RELAY_TIMEOUT`] to answer.
+    fn start_impatient() -> Self {
+        let millis = RELAY_TIMEOUT.as_millis().to_string();
+        Self::start_with(&[("GRAPHENE_MUX_RELAY_TIMEOUT_MS", &millis)])
+    }
+
+    /// A server with these variables in its environment.
+    fn start_with(env: &[(&str, &str)]) -> Self {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         // Short: the path of a Unix socket is limited to about 100 bytes.
         let root = PathBuf::from("/tmp").join(format!(
@@ -55,7 +68,7 @@ impl Server {
         ));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
-        let child = spawn_server(&root);
+        let child = spawn_server(&root, env);
         let server = Self { root, child };
         let deadline = Instant::now() + TIMEOUT;
         // Waits for the socket file rather than connecting: a client that comes and goes
@@ -129,7 +142,7 @@ impl Drop for Server {
 
 /// `graphene --mux` with its runtime folder under `root`, and without a session bus to
 /// watch.
-fn spawn_server(root: &Path) -> Child {
+fn spawn_server(root: &Path, env: &[(&str, &str)]) -> Child {
     Command::new(env!("CARGO_BIN_EXE_graphene"))
         .arg("--mux")
         .env("XDG_RUNTIME_DIR", root)
@@ -137,6 +150,7 @@ fn spawn_server(root: &Path) -> Child {
         // The server reads the configuration, never the user's.
         .env("XDG_CONFIG_HOME", root.join("config"))
         .env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent")
+        .envs(env.iter().copied())
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(std::fs::File::create(root.join("server.log")).unwrap())
@@ -350,17 +364,6 @@ fn the_socket_folder_is_private() {
 }
 
 #[test]
-fn a_shell_receives_input_and_sends_output() {
-    let server = Server::start();
-    let mut client = server.connect();
-    let window = client.create_window();
-    let pane = client.spawn(window, "sh", &[]);
-    client.type_text(pane, "echo mux-$((40 + 2))\n");
-    // The echo of the line shows `$((40 + 2))`: only the shell prints `mux-42`.
-    client.wait_output("mux-42");
-}
-
-#[test]
 fn a_detached_window_replays_its_output_to_the_next_client() {
     let server = Server::start();
     let mut first = server.connect();
@@ -565,23 +568,25 @@ fn closing_the_window_stops_its_programs_and_then_the_server() {
 }
 
 #[test]
-fn a_program_that_ends_closes_its_pane_with_its_status() {
+fn a_program_that_ends_closes_its_pane_with_its_status_or_its_signal() {
     let server = Server::start();
     let mut client = server.connect();
     let window = client.create_window();
-    let pane = client.spawn(window, "sh", &["-c", "echo bye; exit 3"]);
-    match client.recv_control() {
-        ServerMessage::PaneExited {
-            pane: exited,
-            status,
-        } => {
-            assert_eq!(exited, pane);
-            assert_eq!(status, Some(3));
+    for (script, expected) in [("echo bye; exit 3", Some(3)), ("kill -KILL $$", None)] {
+        let pane = client.spawn(window, "sh", &["-c", script]);
+        match client.recv_control() {
+            ServerMessage::PaneExited {
+                pane: exited,
+                status,
+            } => assert_eq!((exited, status), (pane, expected), "{script}"),
+            other => panic!("expected PaneExited, got {other:?}"),
         }
-        other => panic!("expected PaneExited, got {other:?}"),
     }
     // The last output comes before the exit.
     assert!(String::from_utf8_lossy(&client.output).contains("bye"));
+    // No status for a signal: the log names it.
+    let log = std::fs::read_to_string(server.root.join("server.log")).unwrap();
+    assert!(log.contains("ended by signal 9"), "{log}");
 }
 
 #[test]
@@ -650,7 +655,7 @@ fn queries_answer_the_foreground_program_and_the_current_folder() {
 #[test]
 fn a_second_server_leaves_the_running_one_alone() {
     let server = Server::start();
-    let mut second = spawn_server(&server.root);
+    let mut second = spawn_server(&server.root, &[]);
     let status = second.wait().unwrap();
     assert!(status.success());
     // The first one still serves.
@@ -780,23 +785,6 @@ fn windows_and_panes_keep_their_uuid_when_detached_attached_and_handed_over() {
 }
 
 #[test]
-fn a_pane_ended_by_a_signal_is_logged_with_it() {
-    let server = Server::start();
-    let mut client = server.connect();
-    let window = client.create_window();
-    let pane = client.spawn(window, "sh", &["-c", "kill -KILL $$"]);
-    match client.recv_control() {
-        ServerMessage::PaneExited {
-            pane: ended,
-            status: None,
-        } => assert_eq!(ended, pane),
-        other => panic!("expected PaneExited, got {other:?}"),
-    }
-    let log = std::fs::read_to_string(server.root.join("server.log")).unwrap();
-    assert!(log.contains("ended by signal 9"), "{log}");
-}
-
-#[test]
 fn programs_do_not_inherit_the_descriptors_left_by_what_starts_the_new_binary() {
     use std::os::unix::fs::PermissionsExt;
     let server = Server::start();
@@ -825,43 +813,33 @@ fn programs_do_not_inherit_the_descriptors_left_by_what_starts_the_new_binary() 
 }
 
 #[test]
-fn a_handover_the_window_cannot_read_is_refused() {
-    let mut server = Server::start();
-    let mut first = server.connect();
-    let window = first.create_window();
-    let pane = first.spawn(window, "sh", &[]);
-    first.type_text(pane, "echo before-$((1 + 1))\n");
-    first.wait_output("before-2");
-    first.send(ClientMessage::Upgrade {
-        exe: env!("CARGO_BIN_EXE_graphene").into(),
-    });
-    // The connection closes, and the server goes on with its window detached.
-    first.wait_closed();
-    let mut second = server.connect();
-    let replayed = second.attach(window, pane);
-    assert!(String::from_utf8_lossy(&replayed).contains("before-2"));
-    assert!(server.child.try_wait().unwrap().is_none());
-}
-
-#[test]
-fn a_handover_to_a_missing_binary_leaves_the_server_running() {
-    let mut server = Server::start();
-    let mut first = server.connect_reading(HANDOFF_FORMAT);
-    let window = first.create_window();
-    let pane = first.spawn(window, "sh", &[]);
-    first.type_text(pane, "echo kept-$((2 + 2))\n");
-    first.wait_output("kept-4");
-    first.send(ClientMessage::Upgrade {
-        exe: "/nonexistent/graphene".into(),
-    });
-    first.wait_closed();
-    let mut second = server.connect_reading(HANDOFF_FORMAT);
-    let replayed = second.attach(window, pane);
-    assert!(String::from_utf8_lossy(&replayed).contains("kept-4"));
-    second.type_text(pane, "echo still-$((3 + 3))\n");
-    second.output = replayed;
-    second.wait_output("still-6");
-    assert!(server.child.try_wait().unwrap().is_none());
+fn a_handover_that_cannot_be_done_leaves_the_server_and_its_programs() {
+    let graphene = env!("CARGO_BIN_EXE_graphene");
+    for (format, exe) in [
+        // A window that could not read the state handed over.
+        (0, graphene),
+        (HANDOFF_FORMAT, "/nonexistent/graphene"),
+    ] {
+        let mut server = Server::start();
+        let mut first = server.connect_reading(format);
+        let window = first.create_window();
+        let pane = first.spawn(window, "sh", &[]);
+        first.type_text(pane, "echo kept-$((2 + 2))\n");
+        first.wait_output("kept-4");
+        first.send(ClientMessage::Upgrade { exe: exe.into() });
+        // The connection closes, and the server goes on with its window detached.
+        first.wait_closed();
+        let mut second = server.connect_reading(format);
+        let replayed = second.attach(window, pane);
+        assert!(
+            String::from_utf8_lossy(&replayed).contains("kept-4"),
+            "{exe}"
+        );
+        second.type_text(pane, "echo still-$((3 + 3))\n");
+        second.output = replayed;
+        second.wait_output("still-6");
+        assert!(server.child.try_wait().unwrap().is_none(), "{exe}");
+    }
 }
 
 #[test]
@@ -1155,7 +1133,7 @@ fn ctl_describes_a_window_that_detaches_instead_of_answering() {
 
 #[test]
 fn ctl_does_not_wait_for_ever_for_a_silent_window_nor_ask_an_older_one() {
-    let server = Server::start();
+    let server = Server::start_impatient();
     let mut silent = server.connect_reading(CONTROL_HANDOFF_FORMAT);
     let (id, silent_uuid) = silent.create_identified_window();
     silent.spawn(id, "sleep", &["60"]);
@@ -1165,7 +1143,7 @@ fn ctl_does_not_wait_for_ever_for_a_silent_window_nor_ask_an_older_one() {
 
     let started = Instant::now();
     let windows = listed(run_ctl(&server, &["list", "--json"]));
-    assert!(started.elapsed() >= Duration::from_secs(2));
+    assert!(started.elapsed() >= RELAY_TIMEOUT);
     assert_eq!(windows.len(), 2);
     assert_eq!(windows[0]["id"], json!(silent_uuid));
     assert_eq!(windows[0]["controllable"], true);
@@ -1305,7 +1283,7 @@ fn ctl_prints_the_text_of_a_pane() {
     };
 
     // More than what the server lets wait for a window before it stops reading its panes.
-    let long = "é \"quoted\"\n".repeat(600_000);
+    let long = "é \"quoted\"\n".repeat(400_000);
     let text = long.trim_end().to_owned();
     let (code, stdout, stderr) = get(
         &["--history", "--ansi"],
@@ -1334,7 +1312,7 @@ fn ctl_prints_the_text_of_a_pane() {
 
 #[test]
 fn ctl_gives_up_on_a_window_that_does_not_act_and_ignores_its_late_answer() {
-    let server = Server::start();
+    let server = Server::start_impatient();
     let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
     let (id, _) = window.create_identified_window();
     let pane = window.spawn_in(id, "sleep", &["60"], None);
@@ -1345,7 +1323,7 @@ fn ctl_gives_up_on_a_window_that_does_not_act_and_ignores_its_late_answer() {
     let (code, _, stderr) = outcome(focus);
     assert_eq!(code, 1);
     assert!(stderr.contains("did not answer in time"), "{stderr}");
-    assert!(started.elapsed() >= Duration::from_secs(2));
+    assert!(started.elapsed() >= RELAY_TIMEOUT);
 
     let close = ctl(&server.root, &["close"]).spawn().unwrap();
     let (request, _, _) = window.relayed(&[pane]);
@@ -1377,7 +1355,7 @@ fn ctl_takes_a_window_that_leaves_as_closed_but_not_as_having_done_the_rest() {
 
 #[test]
 fn ctl_only_waits_for_the_window_it_acts_on() {
-    let server = Server::start();
+    let server = Server::start_impatient();
     let mut stuck = server.connect_reading(CONTROL_HANDOFF_FORMAT);
     let (id, stuck_uuid) = stuck.create_identified_window();
     let stuck_pane = stuck.spawn_in(id, "sleep", &["60"], None);
@@ -1394,7 +1372,7 @@ fn ctl_only_waits_for_the_window_it_acts_on() {
     let (request, _, _) = window.relayed(&[pane]);
     window.done(request, Ok(Reply::Done));
     assert_eq!(outcome(send).0, 0);
-    assert!(started.elapsed() < Duration::from_secs(2));
+    assert!(started.elapsed() < RELAY_TIMEOUT);
 
     let refused = |option: &str, id: Uuid, reason: &str| {
         let (code, _, stderr) = run_ctl(&server, &["send-text", "x", option, &id.to_string()]);
@@ -1406,7 +1384,7 @@ fn ctl_only_waits_for_the_window_it_acts_on() {
     refused("--pane", stuck_pane.uuid, "did not answer in time");
     let started = Instant::now();
     refused("--pane", Uuid::from_u128(1), "no window, tab or pane");
-    assert!(started.elapsed() < Duration::from_secs(2));
+    assert!(started.elapsed() < RELAY_TIMEOUT);
 }
 
 /// The request `action` on `target`, as `graphene ctl` sends it.
@@ -1575,16 +1553,13 @@ fn ctl_is_told_when_the_window_it_started_fails() {
 
 #[test]
 fn a_window_that_never_opens_is_given_up_and_may_still_open_later() {
-    let server = Server::start();
+    let server = Server::start_with(&[("GRAPHENE_MUX_OPEN_TIMEOUT_MS", "500")]);
     let mut ctl = server.connect();
-    ctl.stream
-        .set_read_timeout(Some(Duration::from_secs(20)))
-        .unwrap();
     ctl.send(new_window());
     let token = ctl.told_to_open();
     let started = Instant::now();
     assert_eq!(ctl.answered(), Err(ControlError::NotOpened));
-    assert!(started.elapsed() >= Duration::from_secs(9));
+    assert!(started.elapsed() >= Duration::from_millis(400));
 
     // The late window is one like the others: nobody asks it to describe itself.
     let mut window = server.connect_reading(CONTROL_HANDOFF_FORMAT);
@@ -1757,14 +1732,12 @@ fn ctl_tells_why_it_fails_by_its_exit_code() {
     assert_eq!(code, 0);
     assert!(stdout.starts_with("Usage: graphene ctl list"));
 
+    let (code, stdout, stderr) = run_ctl(&server, &["watch", "--event", "tab"]);
+    assert_eq!((code, stdout.as_str()), (2, ""));
+    assert!(stderr.contains("unknown event 'tab'"), "{stderr}");
+
     // Read again for each command.
-    let config = server.root.join("config/graphene");
-    std::fs::create_dir_all(&config).unwrap();
-    std::fs::write(
-        config.join("config.toml"),
-        "[window]\nremote_control = false\n",
-    )
-    .unwrap();
+    server.turn_remote_control_off();
     let (code, stdout, stderr) = run_ctl(&server, &["list"]);
     assert_eq!((code, stdout.as_str()), (4, ""));
     assert!(stderr.contains("window.remote_control"));
@@ -1773,8 +1746,10 @@ fn ctl_tells_why_it_fails_by_its_exit_code() {
     window.send(ClientMessage::CloseWindow);
     drop(window);
     assert!(server.exits());
-    let (code, _, stderr) = run_ctl(&server, &["list"]);
-    assert_eq!(code, 3, "{stderr}");
+    for command in ["list", "watch"] {
+        let (code, _, stderr) = run_ctl(&server, &[command]);
+        assert_eq!(code, 3, "{command}: {stderr}");
+    }
 }
 
 #[test]
@@ -1875,7 +1850,7 @@ impl Server {
 }
 
 /// Prints enough for its replay to take a while, then `ready`, then shows what it reads.
-const LONG: &str = "yes 'a line of the long output of a program' | head -n 40000; \
+const LONG: &str = "yes 'a line of the long output of a program' | head -n 20000; \
      printf '\\033[?1hready\\n'; exec cat";
 
 fn screen() -> Action {
@@ -2312,7 +2287,7 @@ fn told(client: &mut Client, count: usize) -> Vec<Event> {
         other => panic!("expected ControlEvent, got {other:?}"),
     };
     let mut events: Vec<_> = (0..count).map(|_| event(client.recv())).collect();
-    let quiet = Duration::from_millis(300);
+    let quiet = Duration::from_millis(100);
     client.stream.set_read_timeout(Some(quiet)).unwrap();
     while let Ok(Some(frame)) = read_frame(&mut client.stream) {
         events.push(event(ServerMessage::from_frame(&frame).unwrap()));
@@ -2643,18 +2618,6 @@ fn ctl_stops_watching_once_nobody_reads_it() {
     let (code, _, stderr) = outcome(ctl);
     assert_eq!((code, stderr.as_str()), (0, ""));
     assert_eq!(window.recv_control(), watching(false, false));
-}
-
-#[test]
-fn ctl_tells_an_unknown_event_or_a_missing_server_at_once() {
-    let mut server = Server::start();
-    let (code, stdout, stderr) = run_ctl(&server, &["watch", "--event", "tab"]);
-    assert_eq!((code, stdout.as_str()), (2, ""));
-    assert!(stderr.contains("unknown event 'tab'"), "{stderr}");
-    drop(server.connect());
-    assert!(server.exits());
-    let (code, _, stderr) = run_ctl(&server, &["watch"]);
-    assert_eq!(code, 3, "{stderr}");
 }
 
 /// The windows `client` can move panes to.

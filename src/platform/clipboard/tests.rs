@@ -19,9 +19,15 @@ fn decode(png: &[u8]) -> (u32, u32, Vec<u8>) {
 }
 
 #[test]
-fn text_alone_takes_the_text_path() {
-    let content = content(Some("hello".into()), &[], |_, _| panic!("no image"));
-    assert_eq!(content, Some(Content::Text("hello".into())));
+fn text_is_copied_alone_without_a_single_image_to_offer() {
+    let alone = content(Some("hello".into()), &[], |_, _| panic!("no image"));
+    assert_eq!(alone, Some(Content::Text("hello".into())));
+    let several = content(Some("hi".into()), &[(7, 3), (9, 1)], |_, _| {
+        panic!("no image")
+    });
+    assert_eq!(several, Some(Content::Text("hi".into())));
+    let not_encoded = content(Some("hi".into()), &[(7, 3)], |_, _| None);
+    assert_eq!(not_encoded, Some(Content::Text("hi".into())));
 }
 
 #[test]
@@ -52,33 +58,15 @@ fn an_image_alone_offers_no_text() {
 }
 
 #[test]
-fn several_images_copy_the_text_only() {
-    let content = content(Some("hi".into()), &[(7, 3), (9, 1)], |_, _| {
-        panic!("no image")
-    });
-    assert_eq!(content, Some(Content::Text("hi".into())));
-}
-
-#[test]
-fn an_image_that_cannot_be_encoded_falls_back_to_the_text() {
-    let content = content(Some("hi".into()), &[(7, 3)], |_, _| None);
-    assert_eq!(content, Some(Content::Text("hi".into())));
-}
-
-#[test]
 fn nothing_to_copy_is_none() {
     assert_eq!(content(Some(String::new()), &[], |_, _| None), None);
     assert_eq!(content(None, &[(7, 3), (9, 1)], |_, _| None), None);
 }
 
 #[test]
-fn the_text_read_is_returned() {
+fn only_a_read_text_is_returned() {
     let text = text_or_log(Ok("hello".into()), log::Level::Warn);
     assert_eq!(text.as_deref(), Some("hello"));
-}
-
-#[test]
-fn a_read_error_gives_no_text() {
     for error in [
         arboard::Error::ContentNotAvailable,
         arboard::Error::ClipboardOccupied,
@@ -98,34 +86,29 @@ fn only_a_missing_text_is_not_a_read_failure() {
 }
 
 #[test]
-fn png_holds_the_whole_frame() {
+fn png_holds_the_whole_frame_or_only_the_shown_part() {
     let png = encode_png(&pixels(3, 2), None).unwrap();
     let (width, height, rgba) = decode(&png);
     assert_eq!((width, height), (3, 2));
     assert_eq!(rgba, pixels(3, 2).rgba);
-}
 
-#[test]
-fn png_holds_only_the_shown_part() {
-    let source = SourceRect {
+    let part = SourceRect {
         x: 1,
         y: 1,
         width: 2,
         height: 1,
     };
-    let png = encode_png(&pixels(3, 2), Some(source)).unwrap();
+    let png = encode_png(&pixels(3, 2), Some(part)).unwrap();
     let (width, height, rgba) = decode(&png);
     assert_eq!((width, height), (2, 1));
     assert_eq!(rgba, [4, 0, 0, 255, 5, 0, 0, 255]);
-}
 
-#[test]
-fn png_of_an_empty_part_is_none() {
-    let source = SourceRect {
+    // An empty part.
+    let outside = SourceRect {
         x: 5,
         y: 0,
         width: 2,
         height: 1,
     };
-    assert_eq!(encode_png(&pixels(3, 2), Some(source)), None);
+    assert_eq!(encode_png(&pixels(3, 2), Some(outside)), None);
 }

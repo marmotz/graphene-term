@@ -5,17 +5,14 @@ fn read(text: &str) -> Parsed {
 }
 
 #[test]
-fn root_form_takes_the_file_name() {
+fn root_form_is_named_after_the_file_unless_it_has_a_name() {
     let parsed = read("command = \"ls\"\n");
     assert_eq!(parsed.problems, []);
     assert_eq!(parsed.snippets.len(), 1);
     assert_eq!(parsed.snippets[0].name, "exec");
     assert_eq!(parsed.snippets[0].command, "ls");
     assert_eq!(parsed.snippets[0].origin, Origin::Global);
-}
 
-#[test]
-fn root_form_name_overrides_the_file_name() {
     let parsed = read("name = \"shell\"\ncommand = \"ls\"\n");
     assert_eq!(parsed.snippets[0].name, "shell");
 }
@@ -83,10 +80,8 @@ fn several_snippets_need_a_name_each() {
     assert_eq!(names, ["a", "c"]);
     assert_eq!(parsed.problems, [Problem::MissingName { index: 1 }]);
     assert_eq!(parsed.snippets[1].params[0].default, "3");
-}
 
-#[test]
-fn a_lone_snippets_entry_without_a_name_is_ignored() {
+    // A lone entry without a name leaves nothing.
     let parsed = read("[[snippets]]\ncommand = \"1\"\n");
     assert_eq!(parsed.snippets, []);
     assert_eq!(parsed.problems, [Problem::MissingName { index: 0 }]);

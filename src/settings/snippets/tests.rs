@@ -304,9 +304,10 @@ fn roots_are_labelled_by_kind_and_folder_name_and_told_apart_by_path() {
 }
 
 #[test]
-fn the_search_matches_name_command_description_and_tags_without_case() {
+fn the_search_matches_the_snippets_without_case_and_drops_the_folders_without_a_result() {
     let temp = Temp::new("filter");
     let tree = model_tree(&temp);
+    // Name, command, description and tags are searched.
     let found = |query: &str| snippet_names(&filter(&tree, query));
     assert_eq!(found("UP"), ["up"]);
     assert_eq!(found("docker ps"), ["ps"]);
@@ -314,12 +315,7 @@ fn the_search_matches_name_command_description_and_tags_without_case() {
     assert_eq!(found("containers"), ["up"]);
     assert_eq!(found("nothing here"), Vec::<String>::new());
     assert_eq!(snippet_names(&filter(&tree, "  ")).len(), 4);
-}
 
-#[test]
-fn the_search_drops_the_folders_without_a_result_and_keeps_the_others() {
-    let temp = Temp::new("filter-folders");
-    let tree = model_tree(&temp);
     let result = filter(&tree, "compose");
     assert_eq!(result.path, tree.path);
     assert!(result.files.is_empty());

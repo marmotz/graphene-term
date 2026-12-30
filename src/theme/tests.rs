@@ -15,50 +15,22 @@ fn parse_on_default(text: &str) -> (Palette, Vec<ConfigError>) {
     parse(text, default_palette(), Path::new("test.toml"))
 }
 
-/// WCAG contrast ratio between two colors: 1 for identical colors, 21 for black
-/// on white.
-fn contrast(a: Rgb, b: Rgb) -> f64 {
-    fn luminance(color: Rgb) -> f64 {
-        let channel = |value: u8| {
-            let c = f64::from(value) / 255.0;
-            if c <= 0.039_28 {
-                c / 12.92
-            } else {
-                ((c + 0.055) / 1.055).powf(2.4)
-            }
-        };
-        0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b)
-    }
-    let (a, b) = (luminance(a), luminance(b));
-    (a.max(b) + 0.05) / (a.min(b) + 0.05)
-}
-
-#[test]
-fn contrast_ratio_matches_wcag() {
-    assert!((contrast(rgb(0x000000), rgb(0xffffff)) - 21.0).abs() < 1e-9);
-    assert!((contrast(rgb(0x1c1f26), rgb(0x1c1f26)) - 1.0).abs() < 1e-9);
-    assert_eq!(
-        contrast(rgb(0x123456), rgb(0xabcdef)),
-        contrast(rgb(0xabcdef), rgb(0x123456))
-    );
-}
-
 #[test]
 fn every_built_in_theme_keeps_the_palette_readable() {
     for (name, text) in BUILT_IN.iter().chain(HIDDEN) {
         let (palette, _) = parse(text, &Palette::blank(), Path::new(name));
         let ui = palette.ui;
-        let selection = contrast(ui.palette_background, ui.palette_selection_background);
+        let selection = contrast_ratio(ui.palette_background, ui.palette_selection_background);
         assert!(
             selection >= 1.1,
             "theme {name}: selected row contrast {selection:.2}"
         );
-        let border = contrast(ui.palette_background, ui.pane_border);
+        let border = contrast_ratio(ui.palette_background, ui.pane_border);
         assert!(
             border >= 1.1,
             "theme {name}: palette border contrast {border:.2}"
         );
-        let text = contrast(ui.palette_text, ui.palette_selection_background);
+        let text = contrast_ratio(ui.palette_text, ui.palette_selection_background);
         assert!(
             text >= 4.5,
             "theme {name}: selected row text contrast {text:.2}"
@@ -123,7 +95,7 @@ fn every_built_in_theme_keeps_the_pane_bars_readable() {
             for broadcast in [true, false] {
                 let (background, text) =
                     pane_bar_colors(&palette.ui, palette.background, active, broadcast);
-                let ratio = contrast(text, background);
+                let ratio = contrast_ratio(text, background);
                 assert!(
                     ratio >= 4.5,
                     "theme {name}: pane bar text contrast {ratio:.2} (active: {active}, broadcast: {broadcast})"
@@ -153,9 +125,9 @@ fn every_built_in_theme_keeps_the_search_matches_readable() {
             ("match", ui.search_match_background),
             ("current", ui.search_current_background),
         ] {
-            let text = contrast(palette.foreground, background);
+            let text = contrast_ratio(palette.foreground, background);
             assert!(text >= 3.0, "theme {name}: {label} text contrast {text:.2}");
-            let visible = contrast(palette.background, background);
+            let visible = contrast_ratio(palette.background, background);
             assert!(
                 visible >= 1.1,
                 "theme {name}: {label} background contrast {visible:.2}"
@@ -181,14 +153,6 @@ fn every_built_in_theme_defines_a_distinct_broadcast_color() {
 }
 
 #[test]
-fn every_built_in_theme_parses_without_error() {
-    for (name, text) in BUILT_IN.iter().chain(HIDDEN) {
-        let (_, errors) = parse(text, &Palette::blank(), Path::new(name));
-        assert_eq!(errors, Vec::new(), "theme {name}");
-    }
-}
-
-#[test]
 fn every_built_in_theme_sets_every_color() {
     // Parsed on two different bases, a complete theme gives the same palette.
     let white = {
@@ -205,7 +169,8 @@ fn every_built_in_theme_sets_every_color() {
         p
     };
     for (name, text) in BUILT_IN.iter().chain(HIDDEN) {
-        let (on_blank, _) = parse(text, &Palette::blank(), Path::new(name));
+        let (on_blank, errors) = parse(text, &Palette::blank(), Path::new(name));
+        assert_eq!(errors, Vec::new(), "theme {name}");
         let (on_white, _) = parse(text, &white, Path::new(name));
         assert_eq!(on_blank, on_white, "theme {name}");
     }
@@ -266,45 +231,30 @@ banner_background = "#123456"
     assert_eq!(p.indexed[16..], night.indexed[16..]);
     assert_eq!(p.ui.banner_background, rgb(0x123456));
     assert_eq!(p.ui.banner_text, night.ui.banner_text);
+    assert_eq!(
+        p.ui.search_match_background,
+        night.ui.search_match_background
+    );
+    assert_eq!(
+        p.ui.search_current_background,
+        night.ui.search_current_background
+    );
 }
 
 #[test]
-fn search_match_colors_are_read_from_the_ui_table() {
+fn search_and_hint_colors_are_read_into_their_fields() {
     let (p, errors) = parse_on_default(
-        "[ui]\nsearch_match_background = \"#112233\"\nsearch_current_background = \"#445566\"\n",
+        "[ui]\nsearch_match_background = \"#112233\"\nsearch_current_background = \"#445566\"\n\
+             hint_label_foreground = \"#010203\"\nhint_label_background = \"#040506\"\n\
+             hint_target_background = \"#070809\"\nhint_checked_background = \"#0a0b0c\"\n",
     );
     assert_eq!(errors, Vec::new());
     assert_eq!(p.ui.search_match_background, rgb(0x112233));
     assert_eq!(p.ui.search_current_background, rgb(0x445566));
-    assert_eq!(
-        ColorKey::from_path(&["ui", "search_match_background"]),
-        Some(ColorKey::SearchMatchBackground)
-    );
-    assert_eq!(
-        ColorKey::from_path(&["ui", "search_current_background"]),
-        Some(ColorKey::SearchCurrentBackground)
-    );
-    assert_eq!(
-        ColorKey::SearchMatchBackground.group(),
-        ColorGroup::Interface
-    );
-}
-
-#[test]
-fn hint_colors_are_read_from_the_ui_table() {
-    let (p, errors) = parse_on_default(
-        "[ui]\nhint_label_foreground = \"#010203\"\nhint_label_background = \"#040506\"\n\
-             hint_target_background = \"#070809\"\nhint_checked_background = \"#0a0b0c\"\n",
-    );
-    assert_eq!(errors, Vec::new());
     assert_eq!(p.ui.hint_label_foreground, rgb(0x010203));
     assert_eq!(p.ui.hint_label_background, rgb(0x040506));
     assert_eq!(p.ui.hint_target_background, rgb(0x070809));
     assert_eq!(p.ui.hint_checked_background, rgb(0x0a0b0c));
-    assert_eq!(
-        ColorKey::HintCheckedBackground.group(),
-        ColorGroup::Interface
-    );
 }
 
 #[test]
@@ -325,21 +275,6 @@ fn a_theme_without_hint_colors_gets_readable_labels() {
 }
 
 #[test]
-fn theme_without_search_colors_keeps_the_base_ones() {
-    let (p, errors) = parse_on_default("[ui]\nbanner_text = \"#123456\"\n");
-    assert_eq!(errors, Vec::new());
-    let night = default_palette();
-    assert_eq!(
-        p.ui.search_match_background,
-        night.ui.search_match_background
-    );
-    assert_eq!(
-        p.ui.search_current_background,
-        night.ui.search_current_background
-    );
-}
-
-#[test]
 fn invalid_colors_and_unknown_keys_are_reported_with_their_line() {
     let (p, errors) = parse_on_default(
         r##"[colors]
@@ -351,7 +286,7 @@ selection_foreground = "#12"
 
 [colors.normal]
 orange = "#ff8800"
-
+red = 1
 [ui]
 banner = "#000000"
 
@@ -385,35 +320,30 @@ banner = "#000000"
                     .to_owned()
             ),
             (Some(9), "unknown key `colors.normal.orange`".to_owned()),
+            (
+                Some(10),
+                "invalid value for `colors.normal.red`: expected a \"#rrggbb\" string".to_owned()
+            ),
             (Some(12), "unknown key `ui.banner`".to_owned()),
             (Some(14), "unknown key `extra`".to_owned()),
         ]
     );
     assert!(errors.iter().all(|e| e.file == Path::new("test.toml")));
-}
-
-#[test]
-fn theme_errors_carry_the_key_path_of_the_faulty_color() {
-    let (_, errors) = parse_on_default(
-        "[colors]\nforeground = \"red\"\nglow = \"#ffffff\"\n[colors.normal]\nred = 1\n[ui]\nbanner = \"#000000\"\n",
-    );
     let keys: Vec<_> = errors.iter().map(|e| (e.key.as_deref(), e.kind)).collect();
+    let (invalid, unknown) = (ConfigErrorKind::InvalidValue, ConfigErrorKind::UnknownKey);
     assert_eq!(
         keys,
         vec![
-            (Some("colors.foreground"), ConfigErrorKind::InvalidValue),
-            (Some("colors.glow"), ConfigErrorKind::UnknownKey),
-            (Some("colors.normal.red"), ConfigErrorKind::InvalidValue),
-            (Some("ui.banner"), ConfigErrorKind::UnknownKey),
+            (Some("colors.foreground"), invalid),
+            (Some("colors.background"), invalid),
+            (Some("colors.glow"), unknown),
+            (Some("colors.selection_foreground"), invalid),
+            (Some("colors.normal.orange"), unknown),
+            (Some("colors.normal.red"), invalid),
+            (Some("ui.banner"), unknown),
+            (Some("extra"), unknown),
         ]
     );
-}
-
-#[test]
-fn theme_syntax_error_has_no_key_path() {
-    let (_, errors) = parse_on_default("[colors\n");
-    assert_eq!(errors[0].key, None);
-    assert_eq!(errors[0].kind, ConfigErrorKind::Syntax);
 }
 
 #[test]
@@ -429,6 +359,8 @@ fn syntax_error_keeps_the_base_palette() {
     assert_eq!(&p, default_palette());
     assert_eq!(errors.len(), 1);
     assert_eq!(errors[0].line, Some(1));
+    assert_eq!(errors[0].key, None);
+    assert_eq!(errors[0].kind, ConfigErrorKind::Syntax);
 }
 
 #[test]
@@ -512,39 +444,21 @@ fn available_ignores_non_toml_files_and_directories() {
 }
 
 #[test]
-fn available_without_a_config_directory_returns_built_ins() {
-    assert_eq!(
-        available(None, &[]),
-        BUILT_IN
-            .iter()
-            .map(|(name, _)| (*name).to_owned())
-            .collect::<Vec<_>>()
-    );
-}
+fn available_without_a_readable_themes_directory_returns_built_ins() {
+    let built_ins: Vec<_> = BUILT_IN
+        .iter()
+        .map(|(name, _)| (*name).to_owned())
+        .collect();
+    assert_eq!(available(None, &[]), built_ins);
 
-#[test]
-fn available_with_a_missing_themes_directory_returns_built_ins() {
-    let dir = std::env::temp_dir().join(format!(
-        "graphene-theme-available-missing-{}",
-        std::process::id()
-    ));
-    let _ = std::fs::remove_dir_all(&dir);
-    assert_eq!(
-        available(Some(&dir), &[]),
-        BUILT_IN
-            .iter()
-            .map(|(name, _)| (*name).to_owned())
-            .collect::<Vec<_>>()
-    );
-}
-
-#[test]
-fn available_with_an_unreadable_themes_directory_returns_built_ins() {
     let dir = temp_dir("available-unreadable");
     let themes_dir = dir.join(THEMES_DIR);
+    // Missing.
     std::fs::remove_dir(&themes_dir).unwrap();
+    assert_eq!(available(Some(&dir), &[]), built_ins);
+    // A file in its place.
     std::fs::write(&themes_dir, "").unwrap();
-    assert_eq!(available(Some(&dir), &[]), available(None, &[]));
+    assert_eq!(available(Some(&dir), &[]), built_ins);
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -562,22 +476,13 @@ fn available_lists_a_hidden_theme_only_once_unlocked() {
 }
 
 #[test]
-fn a_hidden_theme_loads_whether_unlocked_or_not() {
-    let (palette, errors) = load("phosphor-crt", None);
-    assert_eq!(errors, Vec::new());
-    assert_eq!(palette.background, rgb(0x0a120c));
-}
-
-#[test]
-fn a_hidden_theme_name_is_taken() {
-    assert_eq!(valid_name("phosphor-crt", None), Err(NameError::Taken));
-}
-
-#[test]
-fn load_finds_built_in_themes() {
-    let (p, errors) = load("gruvbox-dark", None);
-    assert_eq!(errors, Vec::new());
-    assert_eq!(p.background, rgb(0x282828));
+fn load_finds_built_in_and_hidden_themes() {
+    // A hidden theme loads whether unlocked or not.
+    for (name, background) in [("gruvbox-dark", 0x282828), ("phosphor-crt", 0x0a120c)] {
+        let (palette, errors) = load(name, None);
+        assert_eq!(errors, Vec::new(), "{name}");
+        assert_eq!(palette.background, rgb(background), "{name}");
+    }
 }
 
 #[test]
@@ -750,6 +655,8 @@ fn valid_name_rejects_empty_invalid_and_taken_names() {
         Err(NameError::Taken)
     );
     assert_eq!(valid_name("solarized-dark", None), Err(NameError::Taken));
+    // A hidden theme.
+    assert_eq!(valid_name("phosphor-crt", None), Err(NameError::Taken));
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

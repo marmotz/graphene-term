@@ -37,13 +37,9 @@ fn each_format_is_recognized() {
     ] {
         assert_eq!(format(text), Some(expected), "{text:?}");
     }
-}
-
-#[test]
-fn the_parsed_data_comes_with_the_format() {
-    let detected = detect("name,age\nada,36\n");
+    // The parsed data comes with the format.
     assert!(matches!(
-        detected,
+        detect("name,age\nada,36\n"),
         Some((Format::Csv, Data::Table(table))) if table.columns == ["name", "age"]
     ));
 }

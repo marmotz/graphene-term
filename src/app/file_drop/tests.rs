@@ -3,53 +3,57 @@ use std::path::Path;
 use super::{DropContext, DropRoute, insertion, route, shown_name};
 
 #[test]
-fn a_file_dropped_on_the_terminal_is_pasted() {
-    assert_eq!(route(DropContext::default()), DropRoute::Paste);
-}
-
-#[test]
-fn the_focused_assistant_takes_the_file() {
-    let context = DropContext {
+fn a_dropped_file_goes_where_the_keyboard_is() {
+    let default = DropContext::default();
+    let assistant = DropContext {
         assistant: true,
-        ..DropContext::default()
+        ..default
     };
-    assert_eq!(route(context), DropRoute::Attach);
-    // A search bar left focused behind the assistant does not have the keyboard.
-    let context = DropContext {
+    let pane_field = DropContext {
         pane_field: true,
-        ..context
+        ..default
     };
-    assert_eq!(route(context), DropRoute::Attach);
-}
-
-#[test]
-fn an_overlay_or_a_pane_field_ignore_the_file() {
-    let blocked = [
-        DropContext {
-            overlay: true,
-            ..DropContext::default()
-        },
-        DropContext {
-            pane_field: true,
-            ..DropContext::default()
-        },
-        DropContext {
-            overlay: true,
-            assistant: true,
-            ..DropContext::default()
-        },
-    ];
-    for context in blocked {
-        assert_eq!(route(context), DropRoute::Ignore, "{context:?}");
+    let overlay = DropContext {
+        overlay: true,
+        ..default
+    };
+    for (context, expected) in [
+        (default, DropRoute::Paste),
+        (assistant, DropRoute::Attach),
+        // A search bar left focused behind the assistant does not have the keyboard.
+        (
+            DropContext {
+                pane_field: true,
+                ..assistant
+            },
+            DropRoute::Attach,
+        ),
+        (overlay, DropRoute::Ignore),
+        (pane_field, DropRoute::Ignore),
+        (
+            DropContext {
+                assistant: true,
+                ..overlay
+            },
+            DropRoute::Ignore,
+        ),
+    ] {
+        assert_eq!(route(context), expected, "{context:?}");
     }
 }
 
 #[test]
-fn a_plain_path_is_left_as_is_and_followed_by_a_space() {
+fn each_path_is_followed_by_a_space_so_that_several_stay_apart() {
+    // A plain path is left as is.
     assert_eq!(
         insertion(Path::new("/home/me/notes.txt")).as_deref(),
         Some("/home/me/notes.txt ")
     );
+    let text: String = ["/tmp/a", "/tmp/b c"]
+        .iter()
+        .filter_map(|path| insertion(Path::new(path)))
+        .collect();
+    assert_eq!(text, "/tmp/a '/tmp/b c' ");
 }
 
 #[test]
@@ -66,15 +70,6 @@ fn a_path_with_special_characters_is_read_back_by_the_shell_as_one_word() {
         assert_ne!(text.trim_end(), path, "not quoted");
         assert_eq!(shlex::split(&text), Some(vec![path.to_owned()]), "{text:?}");
     }
-}
-
-#[test]
-fn several_files_give_paths_separated_by_a_space() {
-    let text: String = ["/tmp/a", "/tmp/b c"]
-        .iter()
-        .filter_map(|path| insertion(Path::new(path)))
-        .collect();
-    assert_eq!(text, "/tmp/a '/tmp/b c' ");
 }
 
 #[test]

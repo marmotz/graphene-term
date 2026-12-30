@@ -180,13 +180,6 @@ fn an_export_carries_the_images_of_the_output() {
 }
 
 #[test]
-fn dimmed_by_zero_is_the_identity() {
-    let session = session_with("\x1b[31;44mR\x1b[0m plain");
-    let frame = capture(&session, &Palette::default(), true);
-    assert_eq!(frame.clone().dimmed(0.0), frame);
-}
-
-#[test]
 fn dimmed_moves_colors_toward_the_background() {
     let session = session_with("\x1b[31;44mR\x1b[0m plain");
     let mut frame = capture(&session, &Palette::default(), true);
@@ -201,6 +194,8 @@ fn dimmed_moves_colors_toward_the_background() {
         },
     });
     let background = frame.background;
+    // Dimming by zero changes nothing.
+    assert_eq!(frame.clone().dimmed(0.0), frame);
     let toward = |color: Rgb| blend(color, background, 0.3);
     let dimmed = frame.clone().dimmed(0.3);
 
@@ -242,22 +237,18 @@ fn captures_text_and_dimensions() {
 #[test]
 fn applies_sgr_attributes() {
     let p = Palette::default();
-    let frame = capture(&session_with("\x1b[1;31mR\x1b[0m\x1b[4mU"), &p, true);
+    let frame = capture(
+        &session_with("\x1b[1;31mR\x1b[0m\x1b[4mU\x1b[0m\x1b[48;2;1;2;3mX"),
+        &p,
+        true,
+    );
     let r = frame.rows[0][0];
     assert!(r.bold);
     assert_eq!(r.fg, p.indexed[1]);
     assert!(frame.rows[0][1].underline);
     assert!(!frame.rows[0][1].bold);
-}
-
-#[test]
-fn truecolor_background() {
-    let frame = capture(
-        &session_with("\x1b[48;2;1;2;3mX"),
-        &Palette::default(),
-        true,
-    );
-    assert_eq!(frame.rows[0][0].bg, Rgb { r: 1, g: 2, b: 3 });
+    // Truecolor background.
+    assert_eq!(frame.rows[0][2].bg, Rgb { r: 1, g: 2, b: 3 });
 }
 
 #[test]
@@ -267,14 +258,6 @@ fn block_cursor_is_baked_into_cell() {
     assert_eq!(frame.cursor, None);
     assert_eq!(frame.rows[0][2].bg, p.cursor);
     assert_eq!(frame.rows[0][2].fg, p.cursor_text);
-}
-
-#[test]
-fn unfocused_cursor_is_hollow() {
-    let frame = capture(&session_with("ab"), &Palette::default(), false);
-    let cursor = frame.cursor.expect("cursor visible");
-    assert_eq!((cursor.column, cursor.line), (2, 0));
-    assert_eq!(cursor.shape, CursorShape::HollowBlock);
 }
 
 #[test]
@@ -299,7 +282,7 @@ fn capture_blink(session: &Session, focused: bool, cursor_visible: bool) -> Fram
 }
 
 #[test]
-fn hidden_blink_phase_hides_the_cursor() {
+fn the_blink_phase_hides_the_cursor_of_a_focused_pane_only() {
     let p = Palette::default();
     let block = capture_blink(&session_with("ab"), true, false);
     assert_eq!(block.cursor, None);
@@ -307,24 +290,19 @@ fn hidden_blink_phase_hides_the_cursor() {
 
     let beam = capture_blink(&session_with("ab\x1b[5 q"), true, false);
     assert_eq!(beam.cursor, None);
-}
-
-#[test]
-fn visible_blink_phase_draws_the_cursor() {
     let beam = capture_blink(&session_with("ab\x1b[5 q"), true, true);
     assert_eq!(
         beam.cursor.expect("cursor visible").shape,
         CursorShape::Beam
     );
-}
 
-#[test]
-fn unfocused_cursor_ignores_the_blink_phase() {
-    let frame = capture_blink(&session_with("ab"), false, false);
-    assert_eq!(
-        frame.cursor.expect("cursor visible").shape,
-        CursorShape::HollowBlock
-    );
+    // Unfocused, the cursor is hollow in both phases.
+    for cursor_visible in [true, false] {
+        let frame = capture_blink(&session_with("ab"), false, cursor_visible);
+        let cursor = frame.cursor.expect("cursor visible");
+        assert_eq!((cursor.column, cursor.line), (2, 0), "{cursor_visible}");
+        assert_eq!(cursor.shape, CursorShape::HollowBlock, "{cursor_visible}");
+    }
 }
 
 #[test]
@@ -376,19 +354,17 @@ fn selected_cells_use_the_selection_background() {
     for column in [0, 3] {
         assert_eq!(frame.rows[0][column].bg, p.background);
     }
-}
 
-#[test]
-fn selection_foreground_overrides_the_cell_foreground() {
-    let mut p = Palette::default();
+    // A selection foreground overrides the one of the selected cells only.
     let white = Rgb {
         r: 255,
         g: 255,
         b: 255,
     };
-    p.selection_foreground = Some(white);
-    let mut session = session_with("\x1b[31mhello\r\n");
-    select(&mut session.term, (0, 1), (0, 2));
+    let p = Palette {
+        selection_foreground: Some(white),
+        ..p
+    };
     let frame = capture(&session, &p, true);
     assert_eq!(frame.rows[0][1].fg, white);
     assert_eq!(frame.rows[0][0].fg, p.indexed[1]);
@@ -708,7 +684,6 @@ fn checking_a_target_leaves_its_label_in_place() {
         assert_eq!(badges(&plain), [(column, "a".to_owned())], "{text}");
         label.checked = true;
         label.marked = true;
-        label.marked = true;
         let checked = with_labels(text, vec![label]);
         assert_eq!(badges(&checked), [(column - 1, "✓a".to_owned())], "{text}");
     }
@@ -1001,19 +976,29 @@ fn scroll_indicator_on_the_live_output_of_a_tall_current_block() {
 }
 
 #[test]
-fn block_selection_marks_the_card() {
+fn block_selection_marks_the_card_of_the_selected_block() {
     let session = two_blocks();
-    let frame = capture_selected(&session, Some(BlockId(0)));
-    let selected: Vec<_> = frame.cards.iter().map(|card| card.selected).collect();
-    assert_eq!(selected, [true, false, false]);
     let p = Palette::default();
-    assert!(
-        frame
-            .rows
-            .iter()
-            .flatten()
-            .all(|cell| cell.bg != p.selection_background)
-    );
+    for (id, expected) in [
+        (BlockId(0), [true, false, false]),
+        // The current block.
+        (session.timeline.current().id, [false, false, true]),
+        // A block no longer in the timeline.
+        (BlockId(7), [false, false, false]),
+    ] {
+        let frame = capture_selected(&session, Some(id));
+        let selected: Vec<_> = frame.cards.iter().map(|card| card.selected).collect();
+        assert_eq!(selected, expected, "{id:?}");
+        // Its cells are not highlighted.
+        assert!(
+            frame
+                .rows
+                .iter()
+                .flatten()
+                .all(|cell| cell.bg != p.selection_background),
+            "{id:?}"
+        );
+    }
 }
 
 #[test]
@@ -1030,21 +1015,6 @@ fn every_block_of_the_selection_has_a_selected_card() {
     let frame = capture_selection(&session, &selection);
     let selected: Vec<bool> = frame.cards.iter().map(|card| card.selected).collect();
     assert_eq!(selected, [true, false, true, false]);
-}
-
-#[test]
-fn selected_block_no_longer_in_the_timeline_marks_no_card() {
-    let session = two_blocks();
-    let frame = capture_selected(&session, Some(BlockId(7)));
-    assert!(frame.cards.iter().all(|card| !card.selected));
-}
-
-#[test]
-fn selected_current_block_marks_its_card() {
-    let session = two_blocks();
-    let frame = capture_selected(&session, Some(session.timeline.current().id));
-    let selected: Vec<_> = frame.cards.iter().map(|card| card.selected).collect();
-    assert_eq!(selected, [false, false, true]);
 }
 
 #[test]
@@ -1169,10 +1139,8 @@ fn progress_goes_on_the_card_of_the_running_block() {
         .collect();
     assert_eq!(running, [(Some(Status::Running), true)]);
     assert_eq!(frame.progress_thickness, 3.0);
-}
 
-#[test]
-fn progress_is_not_shown_without_a_running_block() {
+    // Without a running block, nothing is shown.
     let mut frame = capture(&two_blocks(), &Palette::default(), true);
     frame.show_progress(indeterminate(), 3.0);
     assert!(frame.cards.iter().all(|card| card.progress.is_none()));

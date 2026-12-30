@@ -72,7 +72,7 @@ fn name_overlay() -> Overlay {
 }
 
 #[test]
-fn the_name_box_shows_its_heading_above_its_field() {
+fn the_name_box_shows_its_heading_above_its_field_then_the_composition() {
     let ctx = egui::Context::default();
     let mut overlay = name_overlay();
     let texts = settle(&ctx, &mut overlay);
@@ -90,30 +90,12 @@ fn the_name_box_shows_its_heading_above_its_field() {
             .ime_area
             .is_some_and(|area| screen().contains_rect(area))
     );
-}
-
-#[test]
-fn the_name_box_shows_the_composition() {
-    let ctx = egui::Context::default();
-    let mut overlay = name_overlay();
-    settle(&ctx, &mut overlay);
     let (_, texts) = frame(&ctx, &mut overlay, Some("é"), Vec::new());
     assert_eq!(texts[1].1, "é");
 }
 
 #[test]
-fn a_click_beside_the_name_box_cancels_it() {
-    let ctx = egui::Context::default();
-    let mut overlay = name_overlay();
-    settle(&ctx, &mut overlay);
-    assert_eq!(
-        click(&ctx, &mut overlay, pos2(10.0, 550.0)),
-        Some(OverlayAsked::Name(NameAsked::Cancel))
-    );
-}
-
-#[test]
-fn a_click_in_the_field_of_the_name_box_places_the_caret() {
+fn a_click_in_the_name_box_places_the_caret_and_one_beside_it_cancels() {
     let ctx = egui::Context::default();
     let mut overlay = name_overlay();
     let texts = settle(&ctx, &mut overlay);
@@ -121,6 +103,10 @@ fn a_click_in_the_field_of_the_name_box_places_the_caret() {
     assert_eq!(
         click(&ctx, &mut overlay, pos2(field.left(), field.center().y)),
         Some(OverlayAsked::Name(NameAsked::Caret(0)))
+    );
+    assert_eq!(
+        click(&ctx, &mut overlay, pos2(10.0, 550.0)),
+        Some(OverlayAsked::Name(NameAsked::Cancel))
     );
 }
 
@@ -238,7 +224,7 @@ fn palette_overlay() -> Overlay {
 }
 
 #[test]
-fn the_palette_dims_the_window_and_reports_the_clicked_row() {
+fn the_palette_reports_the_clicked_row_and_closes_on_a_click_beside_it() {
     let ctx = context();
     let mut overlay = palette_overlay();
     let texts = settle(&ctx, &mut overlay);
@@ -257,13 +243,6 @@ fn the_palette_dims_the_window_and_reports_the_clicked_row() {
         )))
     );
     assert!(overlay.is_modal());
-}
-
-#[test]
-fn a_click_beside_the_palette_closes_it() {
-    let ctx = context();
-    let mut overlay = palette_overlay();
-    settle(&ctx, &mut overlay);
     assert_eq!(
         click(&ctx, &mut overlay, pos2(10.0, 550.0)),
         Some(OverlayAsked::Palette(PaletteAsked::Close))

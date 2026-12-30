@@ -308,7 +308,7 @@ fn a_private_pane_draws_its_lock_on_the_accent() {
 }
 
 #[test]
-fn a_private_pane_has_a_faint_padlock_in_its_middle() {
+fn only_a_private_pane_has_a_faint_padlock_in_its_middle() {
     let pane = LayoutRect {
         x: 100.0,
         y: 50.0,
@@ -331,15 +331,10 @@ fn a_private_pane_has_a_faint_padlock_in_its_middle() {
     assert!(egui_rect(pane).contains_rect(bounds), "{bounds:?}");
     assert!((bounds.center().x - 300.0).abs() < 1.0, "{bounds:?}");
     assert!(bounds.height() > 100.0, "large: {bounds:?}");
-}
 
-#[test]
-fn a_pane_that_is_not_private_has_no_padlock() {
-    let ctx = Context::default();
-    let mut marks = Vec::new();
     let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
-        marks = private_marks(ui.ctx(), &[], &colors(), 1.0);
+        marks = private_marks(ui.ctx(), &[], &colors, 1.0);
     });
     output.textures_delta.clear();
-    assert!(marks.is_empty());
+    assert!(marks.is_empty(), "no private pane");
 }

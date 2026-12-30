@@ -11,10 +11,12 @@ fn keybindings() -> Keybindings {
 }
 
 #[test]
-fn next_and_previous_walk_through_the_steps_and_the_last_next_closes() {
+fn requests_walk_through_the_steps_close_the_window_or_open_the_help() {
     let mut window = Onboarding::new(&THREE, &keybindings());
     assert_eq!(window.apply(Request::Previous), Outcome::Stay);
     assert_eq!(window.current, 0);
+    assert_eq!(window.apply(Request::Skip), Outcome::Close);
+    assert_eq!(window.apply(Request::Welcome), Outcome::Welcome);
     assert_eq!(window.apply(Request::Next), Outcome::Stay);
     assert_eq!(window.apply(Request::Next), Outcome::Stay);
     assert_eq!(window.current, 2);
@@ -22,14 +24,8 @@ fn next_and_previous_walk_through_the_steps_and_the_last_next_closes() {
     assert_eq!(window.apply(Request::Previous), Outcome::Stay);
     assert_eq!(window.current, 1);
     assert_eq!(window.apply(Request::Next), Outcome::Stay);
+    // The last next closes.
     assert_eq!(window.apply(Request::Next), Outcome::Close);
-}
-
-#[test]
-fn skip_closes_from_any_step_and_the_link_opens_the_help() {
-    let mut window = Onboarding::new(&THREE, &keybindings());
-    assert_eq!(window.apply(Request::Skip), Outcome::Close);
-    assert_eq!(window.apply(Request::Welcome), Outcome::Welcome);
 }
 
 #[test]

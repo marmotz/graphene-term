@@ -30,38 +30,11 @@ fn changes_are_written_in_one_write_keeping_the_file() {
         "# mine\n[theme]\nname = \"gruvbox-dark\"\nlight = \"x\"\n",
     )
     .unwrap();
-    let path = |segments: &[&str]| segments.iter().map(|s| (*s).to_owned()).collect();
     write_changes(
         &dir,
         &[
             Change::Set(path(&["font", "size"]), Value::Float(16.0)),
             Change::Remove(path(&["theme", "light"])),
-        ],
-    )
-    .unwrap();
-    let text = std::fs::read_to_string(&file).unwrap();
-    assert!(text.starts_with("# mine\n"), "{text}");
-    assert!(!text.contains("light"), "{text}");
-    let (config, errors) = Config::parse(&text, &Config::default(), &file);
-    assert_eq!(errors, vec![]);
-    assert_eq!(config.font.size, 16.0);
-    assert_eq!(config.theme.name, "gruvbox-dark");
-    std::fs::remove_dir_all(&dir).unwrap();
-}
-
-#[test]
-fn font_ligatures_and_features_are_written_to_the_file() {
-    let dir = std::env::temp_dir().join(format!(
-        "graphene-settings-font-features-{}",
-        std::process::id()
-    ));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join(config::CONFIG_FILE);
-    let path = |segments: &[&str]| segments.iter().map(|s| (*s).to_owned()).collect();
-    write_changes(
-        &dir,
-        &[
             Change::Set(path(&["font", "ligatures"]), Value::Bool(false)),
             Change::Set(
                 path(&["font", "features"]),
@@ -71,10 +44,14 @@ fn font_ligatures_and_features_are_written_to_the_file() {
     )
     .unwrap();
     let text = std::fs::read_to_string(&file).unwrap();
+    assert!(text.starts_with("# mine\n"), "{text}");
+    assert!(!text.contains("light"), "{text}");
     let (config, errors) = Config::parse(&text, &Config::default(), &file);
     assert_eq!(errors, vec![]);
+    assert_eq!(config.font.size, 16.0);
     assert!(!config.font.ligatures);
     assert_eq!(config.font.features.to_string(), "ss01 -calt");
+    assert_eq!(config.theme.name, "gruvbox-dark");
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -127,23 +104,40 @@ fn escape_alone_pressed_leaves_the_tab() {
 }
 
 #[test]
-fn a_change_that_fails_is_an_error() {
-    let dir = std::env::temp_dir().join(format!("graphene-settings-fail-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join(config::CONFIG_FILE);
-    std::fs::write(&file, "font = 3\n").unwrap();
-    let error = write_changes(
-        &dir,
-        &[Change::Set(
-            vec!["font".into(), "size".into()],
+fn a_change_that_fails_is_an_error_and_leaves_its_file_untouched() {
+    for (name, file, content, key, value, at, kind) in [
+        (
+            "fail",
+            config::CONFIG_FILE,
+            "font = 3\n",
+            ["font", "size"],
             Value::Float(16.0),
-        )],
-    )
-    .unwrap_err();
-    assert_eq!(error.key.as_deref(), Some("font"));
-    assert_eq!(std::fs::read_to_string(&file).unwrap(), "font = 3\n");
-    std::fs::remove_dir_all(&dir).unwrap();
+            Some("font"),
+            None,
+        ),
+        (
+            "invalid-keybindings",
+            config::KEYBINDINGS_FILE,
+            "[keybindings\n",
+            ["keybindings", "Ctrl+Alt+T"],
+            Value::Text("new_tab".into()),
+            None,
+            Some(crate::config::ConfigErrorKind::Syntax),
+        ),
+    ] {
+        let dir = temporary_dir(name);
+        let file = dir.join(file);
+        std::fs::write(&file, content).unwrap();
+        let error = write_changes(&dir, &[Change::Set(path(&key), value)]).unwrap_err();
+        if let Some(at) = at {
+            assert_eq!(error.key.as_deref(), Some(at), "{name}");
+        }
+        if let Some(kind) = kind {
+            assert_eq!(error.kind, kind, "{name}");
+        }
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), content);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }
 
 fn temporary_dir(name: &str) -> PathBuf {
@@ -406,26 +400,6 @@ fn a_theme_file_that_cannot_be_written_leaves_the_configuration_alone() {
     assert_eq!(
         std::fs::read_to_string(dir.join(config::CONFIG_FILE)).unwrap(),
         "# mine\n"
-    );
-    std::fs::remove_dir_all(&dir).unwrap();
-}
-
-#[test]
-fn an_invalid_shortcuts_file_is_left_untouched() {
-    let dir = temporary_dir("invalid-keybindings");
-    std::fs::write(dir.join(config::KEYBINDINGS_FILE), "[keybindings\n").unwrap();
-    let error = write_changes(
-        &dir,
-        &[Change::Set(
-            path(&["keybindings", "Ctrl+Alt+T"]),
-            Value::Text("new_tab".into()),
-        )],
-    )
-    .unwrap_err();
-    assert_eq!(error.kind, crate::config::ConfigErrorKind::Syntax);
-    assert_eq!(
-        std::fs::read_to_string(dir.join(config::KEYBINDINGS_FILE)).unwrap(),
-        "[keybindings\n"
     );
     std::fs::remove_dir_all(&dir).unwrap();
 }

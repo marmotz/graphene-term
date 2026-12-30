@@ -92,14 +92,15 @@ fn nothing_is_notified_at_the_prompt_nor_on_the_alternate_screen() {
 }
 
 #[test]
-fn replayed_matches_use_up_their_trigger_without_a_notice() {
-    let mut session = session(BOOM);
+fn replayed_matches_use_up_their_trigger_without_a_notice_nor_a_bookmark() {
+    let mut session = session(&format!("{BOOM}bookmark = true\n"));
     session.timeline.set_replaying(true);
     read(&mut session, &start("a"));
     read(&mut session, "boom\r\n");
     session.timeline.set_replaying(false);
     read(&mut session, "boom\r\n");
     assert_eq!(lines(&mut session), [""; 0]);
+    assert_eq!(mark(&session), None);
 }
 
 const MARK: &str = "[[trigger]]\nname = \"mark\"\npattern = \"boom\"\nbookmark = true\n";
@@ -165,17 +166,6 @@ fn a_removed_bookmark_is_not_set_again() {
     assert_eq!(mark(&session), None);
     read(&mut session, &end(0));
     assert_eq!(session.timeline.bookmark(id), None);
-}
-
-#[test]
-fn replayed_output_is_not_bookmarked() {
-    let mut session = session(MARK);
-    session.timeline.set_replaying(true);
-    read(&mut session, &start("a"));
-    read(&mut session, "boom\r\n");
-    session.timeline.set_replaying(false);
-    read(&mut session, "boom\r\n");
-    assert_eq!(mark(&session), None);
 }
 
 #[test]

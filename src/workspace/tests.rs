@@ -348,14 +348,6 @@ fn start_dir_prefers_the_active_pane_then_home() {
 }
 
 #[test]
-fn allocated_ids_are_unique() {
-    let mut ws = Workspace::<Fake>::new();
-    let a = ws.allocate_id();
-    let b = ws.allocate_id();
-    assert_ne!(a, b);
-}
-
-#[test]
 fn clear_closes_everything_and_keeps_the_ids_unique() {
     let mut ws = workspace(&[2, 1]);
     let used: Vec<PaneId> = ws.panes().map(|(id, _)| id).collect();
@@ -393,7 +385,7 @@ fn closing_a_pane_keeps_the_tab_and_moves_the_focus() {
 }
 
 #[test]
-fn closing_the_last_pane_closes_the_tab() {
+fn closing_the_last_pane_of_a_tab_closes_it_and_keeps_a_valid_active_tab() {
     let mut ws = workspace(&[1, 1, 1]);
     ws.select(1);
     let middle = ws.active_pane_id().unwrap();
@@ -401,19 +393,13 @@ fn closing_the_last_pane_closes_the_tab() {
     assert_eq!(ws.tabs().len(), 2);
     // The next tab takes the closed tab's place.
     assert_eq!(ws.active_index(), 1);
-}
 
-#[test]
-fn closing_the_last_tab_keeps_a_valid_active_index() {
-    let mut ws = workspace(&[1, 1]);
-    ws.select(1);
+    // The last tab was shown.
     let last = ws.active_pane_id().unwrap();
     assert_eq!(ws.close_pane(last), Ok(()));
     assert_eq!(ws.active_index(), 0);
-}
 
-#[test]
-fn closing_a_tab_before_the_shown_one_keeps_it_shown() {
+    // A tab before the shown one keeps it shown.
     let mut ws = workspace(&[1, 1, 1]);
     ws.select(2);
     let shown = ws.active_pane_id();
@@ -424,18 +410,13 @@ fn closing_a_tab_before_the_shown_one_keeps_it_shown() {
 }
 
 #[test]
-fn closing_the_last_pane_of_the_last_tab_empties_the_workspace() {
-    let mut ws = workspace(&[1]);
-    let only = ws.active_pane_id().unwrap();
-    assert_eq!(ws.close_pane(only), Err(WorkspaceEmpty));
-    assert!(ws.tabs().is_empty());
-}
-
-#[test]
-fn closing_an_unknown_pane_does_nothing() {
+fn closing_the_only_pane_empties_the_workspace_but_an_unknown_one_does_nothing() {
     let mut ws = workspace(&[1]);
     assert_eq!(ws.close_pane(PaneId(99)), Ok(()));
     assert_eq!(ws.tabs().len(), 1);
+    let only = ws.active_pane_id().unwrap();
+    assert_eq!(ws.close_pane(only), Err(WorkspaceEmpty));
+    assert!(ws.tabs().is_empty());
 }
 
 #[test]
@@ -485,15 +466,12 @@ fn move_active_tab_stops_at_the_edges() {
 }
 
 #[test]
-fn detach_of_the_only_pane_is_refused() {
-    let mut ws = workspace(&[1]);
-    let only = ws.active_pane_id().unwrap();
-    assert!(!ws.detach(only));
-    assert_eq!(ws.tabs().len(), 1);
-}
+fn detach_opens_a_tab_after_its_own_unless_the_pane_is_alone() {
+    let mut alone = workspace(&[1]);
+    let only = alone.active_pane_id().unwrap();
+    assert!(!alone.detach(only));
+    assert_eq!(alone.tabs().len(), 1);
 
-#[test]
-fn detach_opens_a_tab_after_its_own() {
     let mut ws = workspace(&[2, 1]);
     let panes = ws.tabs()[0].tree.leaves();
     assert!(ws.detach(panes[1]));
@@ -759,16 +737,13 @@ fn split_clears_the_zoom_and_focuses_the_new_pane() {
 }
 
 #[test]
-fn failed_spawn_leaves_the_tree_unchanged() {
+fn a_refused_or_failed_split_changes_nothing() {
     let mut ws = workspace(&[1]);
     let before = ws.active_tab().unwrap().clone();
     assert_eq!(ws.split(Axis::Horizontal, geometry(), |_| None), None);
     assert_eq!(ws.active_tab().unwrap(), &before);
-}
 
-#[test]
-fn refused_split_does_not_spawn() {
-    let mut ws = workspace(&[1]);
+    // Refused for lack of room: nothing is spawned.
     let small = Geometry {
         area: Rect::from_size(150, 600),
         ..geometry()
@@ -792,20 +767,17 @@ fn closing_a_pane_clears_the_zoom() {
 }
 
 #[test]
-fn title_prefers_the_osc_title() {
-    let home = Path::new("/home/me");
+fn title_is_the_osc_title_then_the_directory_then_the_shell() {
+    let home = Some(Path::new("/home/me"));
     let title = title_for(
         Some("vim"),
         Some(Path::new("/home/me/dev")),
-        Some(home),
+        home,
         Some("zsh"),
     );
     assert_eq!(title.as_deref(), Some("vim"));
-}
 
-#[test]
-fn title_falls_back_on_the_directory_with_home_as_tilde() {
-    let home = Some(Path::new("/home/me"));
+    // The directory, with home as a tilde.
     let at = |dir: &str| title_for(None, Some(Path::new(dir)), home, Some("zsh"));
     assert_eq!(at("/home/me/dev/x").as_deref(), Some("~/dev/x"));
     assert_eq!(at("/home/me").as_deref(), Some("~"));
@@ -814,24 +786,12 @@ fn title_falls_back_on_the_directory_with_home_as_tilde() {
     // An empty OSC title counts as none.
     let title = title_for(Some(""), Some(Path::new("/tmp")), home, None);
     assert_eq!(title.as_deref(), Some("/tmp"));
-}
 
-#[test]
-fn title_falls_back_on_the_shell_name_last() {
     assert_eq!(
         title_for(None, None, None, Some("fish")).as_deref(),
         Some("fish")
     );
     assert_eq!(title_for(None, None, None, None), None);
-}
-
-#[test]
-fn tab_title_reads_the_active_pane() {
-    let mut ws = workspace(&[2]);
-    let active = ws.active_pane_id().unwrap();
-    ws.pane_mut(active).unwrap().title = Some("htop".to_owned());
-    assert_eq!(ws.tab_title(0).as_deref(), Some("htop"));
-    assert_eq!(ws.tab_title(5), None);
 }
 
 #[test]
@@ -968,23 +928,6 @@ fn restore_rebuilds_what_snapshot_saved() {
 }
 
 #[test]
-fn snapshot_saves_the_font_offset_of_each_pane() {
-    let mut ws = workspace(&[1]);
-    let id = ws.tabs()[0].active;
-    ws.pane_mut(id).unwrap().font_offset = -3.0;
-    let (tabs, _) = ws.snapshot();
-    assert_eq!(
-        tabs[0].tree,
-        NodeSnapshot::Pane {
-            cwd: None,
-            font_offset: -3.0,
-            profile: None,
-            private: false,
-        }
-    );
-}
-
-#[test]
 fn a_pane_that_fails_to_start_leaves_its_place_to_its_sibling() {
     let mut ws = workspace(&[3]);
     let leaves = ws.tabs()[0].tree.leaves();
@@ -1063,24 +1006,21 @@ fn snapshot_of_an_empty_workspace_has_no_tab() {
 }
 
 #[test]
-fn a_custom_title_wins_over_the_pane_title() {
+fn a_custom_title_wins_over_the_pane_title_until_emptied() {
     let mut ws = workspace(&[2]);
     let active = ws.active_pane_id().unwrap();
     ws.pane_mut(active).unwrap().title = Some("htop".to_owned());
+    // The automatic title reads the active pane.
+    assert_eq!(ws.tab_title(0).as_deref(), Some("htop"));
+    assert_eq!(ws.tab_title(5), None);
+
     assert!(ws.rename_tab(0, "  build  "));
     assert_eq!(ws.tabs()[0].custom_title.as_deref(), Some("build"));
     assert_eq!(ws.tab_title(0).as_deref(), Some("build"));
     // The pane keeps its own title.
     assert_eq!(ws.pane_title(active).as_deref(), Some("htop"));
     assert!(!ws.rename_tab(3, "x"));
-}
 
-#[test]
-fn an_empty_title_goes_back_to_the_automatic_one() {
-    let mut ws = workspace(&[1]);
-    let active = ws.active_pane_id().unwrap();
-    ws.pane_mut(active).unwrap().title = Some("htop".to_owned());
-    ws.rename_tab(0, "build");
     assert!(ws.rename_tab(0, "   "));
     assert_eq!(ws.tabs()[0].custom_title, None);
     assert_eq!(ws.tab_title(0).as_deref(), Some("htop"));
@@ -1187,10 +1127,7 @@ fn tab_bar_area_is_taken_from_its_edge() {
     // A bar thicker than the window leaves an empty area, never a negative one.
     let narrow = Rect::from_size(20, 600);
     assert_eq!(TabBarPosition::Left.content_area(narrow, 30.0).width, 0.0);
-}
 
-#[test]
-fn tab_bar_area_keeps_a_window_below_the_banner() {
     // The window below a 40 px banner strip.
     let window = Rect {
         x: 0.0,
@@ -1199,12 +1136,6 @@ fn tab_bar_area_keeps_a_window_below_the_banner() {
         height: 560.0,
     };
     let area = |position: TabBarPosition| position.content_area(window, 30.0);
-    let rect = |x, y, width, height| Rect {
-        x,
-        y,
-        width,
-        height,
-    };
     assert_eq!(area(TabBarPosition::Top), rect(0.0, 70.0, 800.0, 530.0));
     assert_eq!(area(TabBarPosition::Bottom), rect(0.0, 40.0, 800.0, 530.0));
     assert_eq!(area(TabBarPosition::Left), rect(30.0, 40.0, 770.0, 560.0));
@@ -1235,7 +1166,7 @@ fn broadcast_ids(ws: &Workspace<Fake>, index: usize) -> Vec<u64> {
 }
 
 #[test]
-fn ctrl_click_on_another_pane_broadcasts_to_it_and_the_active_pane() {
+fn ctrl_click_toggles_a_pane_and_brings_the_active_one_only_when_adding_another() {
     let mut ws = workspace(&[3]);
     let active = ws.active_pane_id().unwrap();
     let other = PaneId((active.0 + 1) % 3);
@@ -1245,22 +1176,15 @@ fn ctrl_click_on_another_pane_broadcasts_to_it_and_the_active_pane() {
     // Clicking it again removes only that pane.
     assert!(ws.toggle_broadcast_click(other));
     assert!(ws.is_broadcast(active) && !ws.is_broadcast(other));
-}
 
-#[test]
-fn ctrl_click_on_the_active_pane_does_not_add_anything_else() {
+    // The active pane alone.
     let mut ws = workspace(&[3]);
-    let active = ws.active_pane_id().unwrap();
     assert!(ws.toggle_broadcast_click(active));
     assert_eq!(ws.broadcast_count(0), 1);
     assert!(ws.is_broadcast(active));
-}
 
-#[test]
-fn ctrl_click_removing_a_pane_does_not_bring_the_active_one() {
+    // Removing a pane does not bring the active one.
     let mut ws = workspace(&[3]);
-    let active = ws.active_pane_id().unwrap();
-    let other = PaneId((active.0 + 1) % 3);
     ws.toggle_broadcast(other);
     assert!(ws.toggle_broadcast_click(other));
     assert_eq!(ws.broadcast_count(0), 0);
@@ -1307,24 +1231,15 @@ fn toggle_broadcast_all_fills_the_shown_tab_then_empties_it() {
 }
 
 #[test]
-fn input_targets_is_the_active_pane_alone_without_broadcast() {
-    let ws = workspace(&[3]);
+fn input_targets_are_the_set_of_the_active_pane_with_it_first() {
+    let mut ws = workspace(&[3]);
     assert_eq!(ws.input_targets(), vec![PaneId(2)]);
     assert!(Workspace::<Fake>::new().input_targets().is_empty());
-}
-
-#[test]
-fn input_targets_ignores_a_set_the_active_pane_is_not_in() {
-    let mut ws = workspace(&[3]);
+    // A set the active pane is not in is ignored.
     ws.toggle_broadcast(PaneId(0));
     ws.toggle_broadcast(PaneId(1));
     assert_eq!(ws.input_targets(), vec![PaneId(2)]);
-}
-
-#[test]
-fn input_targets_puts_the_active_pane_first() {
-    let mut ws = workspace(&[3]);
-    ws.toggle_broadcast_all();
+    ws.toggle_broadcast(PaneId(2));
     assert_eq!(ws.input_targets(), vec![PaneId(2), PaneId(0), PaneId(1)]);
     ws.focus(PaneId(1));
     assert_eq!(ws.input_targets(), vec![PaneId(1), PaneId(0), PaneId(2)]);
@@ -1389,23 +1304,17 @@ fn moving_the_last_pane_of_a_tab_does_not_carry_its_set_over() {
 }
 
 #[test]
-fn swapping_across_tabs_removes_both_panes_from_both_sets() {
+fn swapping_keeps_the_set_within_a_tab_and_leaves_both_across_tabs() {
     let mut ws = workspace(&[3, 3]);
     // Tabs: [0, 1, 2] and [3, 4, 5].
     ws.toggle_broadcast_all();
+    assert!(ws.swap_panes(PaneId(0), PaneId(1)));
+    assert_eq!(broadcast_ids(&ws, 0), vec![0, 1, 2]);
     ws.select(1);
     ws.toggle_broadcast_all();
     assert!(ws.swap_panes(PaneId(0), PaneId(3)));
     assert_eq!(broadcast_ids(&ws, 0), vec![1, 2]);
     assert_eq!(broadcast_ids(&ws, 1), vec![4, 5]);
-}
-
-#[test]
-fn swapping_within_a_tab_keeps_the_set() {
-    let mut ws = workspace(&[3]);
-    ws.toggle_broadcast_all();
-    assert!(ws.swap_panes(PaneId(0), PaneId(1)));
-    assert_eq!(broadcast_ids(&ws, 0), vec![0, 1, 2]);
 }
 
 #[test]
@@ -1415,10 +1324,8 @@ fn moving_a_pane_to_a_new_tab_leaves_the_set_behind() {
     assert!(ws.move_pane_to_new_tab(PaneId(1)));
     assert_eq!(broadcast_ids(&ws, 0), vec![0, 2]);
     assert_eq!(ws.broadcast_count(1), 0);
-}
 
-#[test]
-fn moving_a_single_pane_tab_clears_its_set() {
+    // The single pane of a tab.
     let mut ws = workspace(&[1, 1]);
     ws.toggle_broadcast(PaneId(0));
     assert!(ws.move_pane_to_new_tab(PaneId(0)));

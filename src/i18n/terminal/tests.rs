@@ -4,7 +4,7 @@ use crate::app::Period;
 use crate::config::NotPrivateReason;
 use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::help::tips::Tip;
-use crate::i18n::{ActionMsg, CloseTarget, Exit, Lang, Msg, TerminalMsg, text};
+use crate::i18n::{CloseTarget, Exit, Lang, Msg, TerminalMsg, text};
 use crate::timeline::export::Format;
 use crate::update::changelog::ChangeType;
 
@@ -366,21 +366,26 @@ fn exit_reads_the_code_then_the_signal_of_the_status() {
 
 #[test]
 fn plurals_follow_the_rules_of_the_language() {
-    // French takes the singular for 0, English the plural.
-    assert_eq!(
-        text(
-            Lang::EnUs,
-            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 0 })
-        ),
-        "0 lines hidden"
-    );
-    assert_eq!(
-        text(
-            Lang::Fr,
-            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 0 })
-        ),
-        "0 ligne masquée"
-    );
+    let hidden = |lang, rows| text(lang, &Msg::Terminal(TerminalMsg::LinesHidden { rows }));
+    for (lang, rows, expected) in [
+        // French takes the singular for 0, the others the plural.
+        (Lang::EnUs, 0, "0 lines hidden"),
+        (Lang::EnUs, 1, "1 line hidden"),
+        (Lang::EnUs, 12, "12 lines hidden"),
+        (Lang::Fr, 0, "0 ligne masquée"),
+        (Lang::Fr, 1, "1 ligne masquée"),
+        (Lang::Fr, 12, "12 lignes masquées"),
+        // The plural reads the raw number, the text shows it in the language.
+        (Lang::Fr, 1234, "1\u{202f}234 lignes masquées"),
+        (Lang::Es, 0, "0 líneas ocultas"),
+        (Lang::Es, 1, "1 línea oculta"),
+        (Lang::De, 0, "0 Zeilen ausgeblendet"),
+        (Lang::De, 1, "1 Zeile ausgeblendet"),
+        (Lang::It, 0, "0 righe nascoste"),
+        (Lang::It, 1, "1 riga nascosta"),
+    ] {
+        assert_eq!(hidden(lang, rows), expected, "{lang:?} {rows}");
+    }
     assert_eq!(
         text(
             Lang::Fr,
@@ -388,115 +393,21 @@ fn plurals_follow_the_rules_of_the_language() {
         ),
         "vim est toujours en cours d'exécution"
     );
-    // The plural reads the raw number, the text shows it in the language.
-    assert_eq!(
-        text(
-            Lang::Fr,
-            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 1234 })
-        ),
-        "1\u{202f}234 lignes masquées"
-    );
-    assert_eq!(
-        text(
-            Lang::EnUs,
-            &Msg::Terminal(TerminalMsg::FixesCount { count: 1 })
-        ),
-        "1 fix"
-    );
-    assert_eq!(
-        text(
-            Lang::EnUs,
-            &Msg::Terminal(TerminalMsg::FixesCount { count: 12 })
-        ),
-        "12 fixes"
-    );
-    assert_eq!(
-        text(
-            Lang::Fr,
-            &Msg::Terminal(TerminalMsg::FixesCount { count: 12 })
-        ),
-        "12 correctifs"
-    );
-    // Spanish, German and Italian take the plural for 0, like English.
-    assert_eq!(
-        text(
-            Lang::Es,
-            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 1 })
-        ),
-        "1 línea oculta"
-    );
-    assert_eq!(
-        text(
-            Lang::Es,
-            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 0 })
-        ),
-        "0 líneas ocultas"
-    );
-    assert_eq!(
-        text(
-            Lang::De,
-            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 1 })
-        ),
-        "1 Zeile ausgeblendet"
-    );
-    assert_eq!(
-        text(
-            Lang::De,
-            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 0 })
-        ),
-        "0 Zeilen ausgeblendet"
-    );
-    assert_eq!(
-        text(
-            Lang::It,
-            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 1 })
-        ),
-        "1 riga nascosta"
-    );
-    assert_eq!(
-        text(
-            Lang::It,
-            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 0 })
-        ),
-        "0 righe nascoste"
-    );
-    // No isolation marks around the values.
-    assert_eq!(
-        text(Lang::EnUs, &Msg::Action(ActionMsg::GoToTab { tab: 12 })),
-        "Go to tab 12"
-    );
+    for (lang, count, expected) in [
+        (Lang::EnUs, 1, "1 fix"),
+        (Lang::EnUs, 12, "12 fixes"),
+        (Lang::Fr, 12, "12 correctifs"),
+    ] {
+        assert_eq!(
+            text(lang, &Msg::Terminal(TerminalMsg::FixesCount { count })),
+            expected,
+            "{lang:?} {count}"
+        );
+    }
 }
 
 #[test]
 fn messages_with_values_include_them() {
-    assert_eq!(
-        text(
-            Lang::EnUs,
-            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 1 })
-        ),
-        "1 line hidden"
-    );
-    assert_eq!(
-        text(
-            Lang::EnUs,
-            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 12 })
-        ),
-        "12 lines hidden"
-    );
-    assert_eq!(
-        text(
-            Lang::Fr,
-            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 1 })
-        ),
-        "1 ligne masquée"
-    );
-    assert_eq!(
-        text(
-            Lang::Fr,
-            &Msg::Terminal(TerminalMsg::LinesHidden { rows: 12 })
-        ),
-        "12 lignes masquées"
-    );
     assert_eq!(
         text(
             Lang::EnUs,

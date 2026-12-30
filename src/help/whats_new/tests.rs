@@ -518,12 +518,13 @@ fn a_version_without_a_summary_still_links_to_its_release() {
 }
 
 #[test]
-fn the_release_link_fits_a_narrow_column_in_every_language() {
+fn the_page_is_drawn_and_its_release_link_fits_a_narrow_column_in_every_language() {
     for lang in [Lang::EnUs, Lang::Fr, Lang::Es, Lang::De, Lang::It] {
         let mut bench = Bench::new(journal(&[("0.7.0", SEVEN)]), 232.0);
         bench.lang = lang;
         bench.page.open(&bench.journal, None, &bench.current);
         bench.frame(Vec::new());
+        assert_eq!(bench.parts(Part::Group).len(), 4, "{lang:?}");
         let link = bench.parts(Part::Release)[0];
         assert!(link.right() <= 232.0, "{lang:?}: {link:?}");
     }
@@ -633,17 +634,6 @@ fn the_counts_of_a_folded_line_never_cross_its_date() {
         if width <= 150.0 {
             assert!(counts.len() < 8);
         }
-    }
-}
-
-#[test]
-fn the_page_is_drawn_in_every_language_and_in_both_shades() {
-    for lang in [Lang::EnUs, Lang::Fr, Lang::Es, Lang::De, Lang::It] {
-        let mut bench = Bench::new(journal(&[("0.7.0", SEVEN)]), 420.0);
-        bench.lang = lang;
-        bench.page.open(&bench.journal, None, &bench.current);
-        bench.frame(Vec::new());
-        assert_eq!(bench.parts(Part::Group).len(), 4, "{lang:?}");
     }
 }
 

@@ -53,13 +53,9 @@ fn reads_nested_splits() {
 }
 
 #[test]
-fn refuses_a_wrong_checksum() {
+fn refuses_an_invalid_layout() {
     assert_eq!(parse("b25e,80x24,0,0,2"), Err(LayoutError::Checksum));
     assert_eq!(parse("b25f,80x25,0,0,2"), Err(LayoutError::Checksum));
-}
-
-#[test]
-fn refuses_a_broken_layout() {
     for cells in [
         "",
         "80x24",
@@ -76,20 +72,12 @@ fn refuses_a_broken_layout() {
     }
     assert_eq!(parse("b25f"), Err(LayoutError::Syntax));
     assert_eq!(parse("zz,80x24,0,0,2"), Err(LayoutError::Syntax));
-}
-
-#[test]
-fn refuses_a_pane_present_twice() {
     assert_eq!(
         parse(&summed("81x24,0,0{40x24,0,0,1,40x24,41,0,1}")),
         Err(LayoutError::DuplicatePane)
     );
-}
-
-#[test]
-fn refuses_a_layout_too_deep() {
-    let cells = "1x1,0,0{".repeat(MAX_CELLS + 1);
-    assert_eq!(parse(&summed(&cells)), Err(LayoutError::TooManyCells));
+    let too_deep = "1x1,0,0{".repeat(MAX_CELLS + 1);
+    assert_eq!(parse(&summed(&too_deep)), Err(LayoutError::TooManyCells));
 }
 
 #[test]

@@ -46,16 +46,6 @@ fn named(k: NamedKey) -> Key {
 
 const NONE: ModifiersState = ModifiersState::empty();
 
-#[test]
-fn broadcast_action_has_its_stable_id() {
-    assert_eq!(Action::ToggleBroadcastAll.id(), "toggle_broadcast_all");
-    assert_eq!(
-        Action::from_id("toggle_broadcast_all"),
-        Some(Action::ToggleBroadcastAll)
-    );
-    assert!(Action::ALL.contains(&Action::ToggleBroadcastAll));
-}
-
 fn resolve(key: &Key, rich: bool, mode: TermMode, is_shortcut: bool) -> Delivery {
     resolve_key(
         &KeyInput::new(key.clone(), None, NONE),
@@ -71,12 +61,15 @@ fn resolve(key: &Key, rich: bool, mode: TermMode, is_shortcut: bool) -> Delivery
 const KITTY: TermMode = TermMode::DISAMBIGUATE_ESC_CODES;
 
 #[test]
-fn a_shortcut_is_never_typed() {
+fn a_shortcut_is_never_typed_even_in_a_kitty_mode() {
     let key = named(NamedKey::ScrollLock);
-    assert_eq!(
-        resolve(&key, false, TermMode::empty(), true),
-        Delivery::Shortcut
-    );
+    for mode in [TermMode::empty(), KITTY, TermMode::REPORT_ALL_KEYS_AS_ESC] {
+        assert_eq!(
+            resolve(&key, false, mode, true),
+            Delivery::Shortcut,
+            "{mode:?}"
+        );
+    }
 }
 
 #[test]
@@ -93,6 +86,11 @@ fn an_editor_command_wins_over_a_shortcut_at_the_prompt() {
         resolve_key(&input, false, TermMode::empty(), 0, true, Platform::Linux),
         Delivery::Shortcut
     );
+    // The editor command is still run in a kitty mode.
+    assert!(matches!(
+        resolve_key(&input, true, KITTY, 0, false, Platform::Linux),
+        Delivery::Editor(_)
+    ));
 }
 
 #[test]
@@ -133,25 +131,6 @@ fn the_same_key_gives_different_bytes_in_two_modes() {
             bytes: Some(b"\x1bOA".to_vec())
         }
     );
-}
-
-#[test]
-fn a_shortcut_is_still_captured_in_a_kitty_mode() {
-    let key = named(NamedKey::ScrollLock);
-    assert_eq!(resolve(&key, false, KITTY, true), Delivery::Shortcut);
-    assert_eq!(
-        resolve(&key, false, TermMode::REPORT_ALL_KEYS_AS_ESC, true),
-        Delivery::Shortcut
-    );
-}
-
-#[test]
-fn an_editor_command_is_still_run_in_a_kitty_mode() {
-    let input = KeyInput::new(named(NamedKey::Home), None, ModifiersState::SHIFT);
-    assert!(matches!(
-        resolve_key(&input, true, KITTY, 0, false, Platform::Linux),
-        Delivery::Editor(_)
-    ));
 }
 
 #[test]
@@ -217,6 +196,12 @@ fn action_ids_are_unique_snake_case() {
     assert_eq!(Action::Quit.id(), "quit");
     assert_eq!(Action::QuitQuickTerminal.id(), "quit_quick_terminal");
     assert_eq!(Action::Restart.id(), "restart");
+    assert_eq!(Action::ToggleBroadcastAll.id(), "toggle_broadcast_all");
+    assert_eq!(
+        Action::from_id("toggle_broadcast_all"),
+        Some(Action::ToggleBroadcastAll)
+    );
+    assert!(Action::ALL.contains(&Action::ToggleBroadcastAll));
     assert_eq!(Action::from_id("restart"), Some(Action::Restart));
     assert_eq!(Action::from_id("close_tab"), Some(Action::CloseTab));
     assert_eq!(Action::from_id("quit"), Some(Action::Quit));
@@ -263,16 +248,6 @@ fn the_palette_lists_every_action_but_itself_and_the_tab_numbers() {
     labels.sort();
     labels.dedup();
     assert_eq!(labels.len(), Action::ALL.len());
-}
-
-#[test]
-fn paste_is_bracketed_when_requested() {
-    let paste = paste_bytes("a\nb", TermMode::BRACKETED_PASTE);
-    assert_eq!(paste.bytes, b"\x1b[200~a\nb\x1b[201~");
-    assert!(!paste.removed);
-    let paste = paste_bytes("a\nb", TermMode::empty());
-    assert_eq!(paste.bytes, b"a\rb");
-    assert!(!paste.removed);
 }
 
 /// What `paste_bytes` writes for `text`, with and without bracketed paste.

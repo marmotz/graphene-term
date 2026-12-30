@@ -60,29 +60,19 @@ fn round_trip() {
 }
 
 #[test]
-fn missing_file_is_nothing_remembered() {
-    let dir = TempDir::new("missing");
+fn a_missing_corrupt_or_zero_sized_file_is_nothing_remembered() {
+    let dir = TempDir::new("unusable");
     assert_eq!(WindowState::load(&dir.file()), None);
-}
-
-#[test]
-fn corrupt_file_is_nothing_remembered() {
-    let dir = TempDir::new("corrupt");
-    let file = dir.write("{ \"width\": ");
-    assert_eq!(WindowState::load(&file), None);
-    let file = dir.write("{ \"width\": \"wide\", \"height\": 600, \"maximized\": false }");
-    assert_eq!(WindowState::load(&file), None);
-    let file = dir.write("{ \"width\": 800 }");
-    assert_eq!(WindowState::load(&file), None);
-}
-
-#[test]
-fn zero_size_is_nothing_remembered() {
-    let dir = TempDir::new("zero");
-    let file = dir.write("{ \"width\": 0, \"height\": 600, \"maximized\": false }");
-    assert_eq!(WindowState::load(&file), None);
-    let file = dir.write("{ \"width\": 800, \"height\": 0, \"maximized\": true }");
-    assert_eq!(WindowState::load(&file), None);
+    for text in [
+        "{ \"width\": ",
+        "{ \"width\": \"wide\", \"height\": 600, \"maximized\": false }",
+        "{ \"width\": 800 }",
+        "{ \"width\": 0, \"height\": 600, \"maximized\": false }",
+        "{ \"width\": 800, \"height\": 0, \"maximized\": true }",
+    ] {
+        let file = dir.write(text);
+        assert_eq!(WindowState::load(&file), None, "{text}");
+    }
 }
 
 fn followed() -> WindowState {

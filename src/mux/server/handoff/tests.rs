@@ -157,31 +157,16 @@ const FORMAT_4: &[u8] = include_bytes!(concat!(
 ));
 
 #[test]
-fn a_state_reads_back_as_written() {
-    let state = reference_3();
-    assert_eq!(read(&mut encode(&state).as_slice()).unwrap(), state);
-}
-
-#[test]
-fn the_frozen_state_of_format_1_is_still_read() {
-    let state = read(&mut &FORMAT_1[..]).unwrap();
-    assert_eq!(without_uuids(state), reference());
-}
-
-#[test]
-fn the_frozen_state_of_format_2_is_still_read() {
-    let state = read(&mut &FORMAT_2[..]).unwrap();
-    assert_eq!(without_uuids(state), reference_2());
-}
-
-#[test]
-fn the_frozen_state_of_format_3_is_still_read() {
-    assert_eq!(read(&mut &FORMAT_3[..]).unwrap(), reference_3());
-}
-
-#[test]
-fn the_frozen_state_of_format_4_is_still_read() {
-    assert_eq!(read(&mut &FORMAT_4[..]).unwrap(), reference_3());
+fn the_frozen_states_of_every_format_are_still_read() {
+    // Formats without UUID give new ones.
+    for (format, frozen, expected) in [(1, FORMAT_1, reference()), (2, FORMAT_2, reference_2())] {
+        let state = read(&mut &frozen[..]).unwrap();
+        assert_eq!(without_uuids(state), expected, "format {format}");
+    }
+    for (format, frozen) in [(3, FORMAT_3), (4, FORMAT_4)] {
+        let state = read(&mut &frozen[..]).unwrap();
+        assert_eq!(state, reference_3(), "format {format}");
+    }
 }
 
 #[test]

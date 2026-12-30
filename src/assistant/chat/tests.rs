@@ -36,7 +36,7 @@ fn cancelling_or_dropping_stops_the_request() {
 }
 
 #[test]
-fn the_history_is_shown_after_a_change_of_provider() {
+fn the_history_is_shown_after_a_change_of_provider_or_model() {
     let mut chat = Chat::default();
     assert!(!chat.shows_history(&Choice::of("a")));
     ask(&mut chat, "why?");
@@ -45,6 +45,11 @@ fn the_history_is_shown_after_a_change_of_provider() {
     chat.receive(sending.id, Event::Done);
     assert!(!chat.shows_history(&Choice::of("a")));
     assert!(chat.shows_history(&Choice::of("b")));
+    let other = Choice {
+        model: Some("big".into()),
+        ..Choice::of("a")
+    };
+    assert!(chat.shows_history(&other));
 }
 
 #[test]
@@ -74,19 +79,4 @@ fn a_failure_is_kept() {
     let sending = chat.start(&Choice::of("a")).expect("sent");
     chat.receive(sending.id, Event::Failed(Failure::Refused));
     assert_eq!(chat.conversation.state(), &State::Failed(Failure::Refused));
-}
-
-#[test]
-fn the_history_is_shown_after_a_change_of_model() {
-    let mut chat = Chat::default();
-    ask(&mut chat, "why?");
-    let sending = chat.start(&Choice::of("a")).expect("sent");
-    chat.receive(sending.id, Event::Text("because".into()));
-    chat.receive(sending.id, Event::Done);
-    let other = Choice {
-        model: Some("big".into()),
-        ..Choice::of("a")
-    };
-    assert!(chat.shows_history(&other));
-    assert!(!chat.shows_history(&Choice::of("a")));
 }

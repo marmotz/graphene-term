@@ -51,8 +51,11 @@ fn never_checked_checks_at_once() {
 }
 
 #[test]
-fn a_check_in_the_future_is_caught_up_at_once() {
-    let mut state = poisoned();
+fn a_check_in_the_future_is_caught_up_at_once_and_keeps_the_ignored_tag() {
+    let mut state = State {
+        ignored: Some("v0.2.0".to_owned()),
+        ..poisoned()
+    };
     let tick = tick(
         &mut state,
         REPORTED,
@@ -70,22 +73,6 @@ fn a_check_in_the_future_is_caught_up_at_once() {
     );
     assert_eq!(state.last_check, REPORTED);
     assert_eq!(state.latest, Some(release("v0.6.0")));
-}
-
-#[test]
-fn a_check_in_the_future_keeps_the_ignored_tag() {
-    let mut state = State {
-        ignored: Some("v0.2.0".to_owned()),
-        ..poisoned()
-    };
-    let tick = tick(
-        &mut state,
-        REPORTED,
-        SIX_HOURS,
-        &Version::parse("0.5.1").unwrap(),
-        || Ok(Some(release("v0.6.0"))),
-    );
-    assert_eq!(tick.notice, Some(release("v0.6.0")));
     assert_eq!(state.ignored, Some("v0.2.0".to_owned()));
 }
 

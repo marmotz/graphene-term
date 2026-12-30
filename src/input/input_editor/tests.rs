@@ -364,17 +364,10 @@ fn prompt_commands_only_in_rich_mode() {
     );
     assert_eq!(prompt_command(&home, SHIFT, false, Platform::Linux), None);
     assert_eq!(prompt_command(&home, NONE, false, Platform::Linux), None);
-    assert_eq!(
-        prompt_command(&character("a"), CTRL, false, Platform::Linux),
-        None
-    );
-}
 
-#[test]
-fn ctrl_a_still_sends_0x01_outside_rich_mode() {
+    // Outside rich mode `Ctrl+A` still sends 0x01; in rich mode it selects the input.
     let key = character("a");
     assert_eq!(prompt_command(&key, CTRL, false, Platform::Linux), None);
-    // In rich mode it selects the input instead.
     assert_eq!(
         prompt_command(&key, CTRL, true, Platform::Linux),
         Some(EditorCommand::SelectAll)
@@ -422,7 +415,7 @@ fn command_bytes_write_the_private_sequences() {
 }
 
 #[test]
-fn click_after_the_cursor_moves_right() {
+fn a_click_moves_the_cursor_towards_it() {
     // Cursor after "$ echo hello" at column 12, back at column 7 ("hello" start).
     let term = term_with(20, 3, "$ echo hello\x1b[8G");
     let cursor = term.grid().cursor.point;
@@ -431,10 +424,7 @@ fn click_after_the_cursor_moves_right() {
         click_moves(&term, cursor, point(0, 10), Some(point(0, 0))),
         repeat(Forward, 3)
     );
-}
-
-#[test]
-fn click_before_the_cursor_moves_left() {
+    // Cursor at the end.
     let term = term_with(20, 3, "$ echo hello");
     let cursor = term.grid().cursor.point;
     assert_eq!(
@@ -752,70 +742,35 @@ fn expected(moves: isize, erased: usize, typed: &[u8]) -> Vec<u8> {
     bytes
 }
 
-#[test]
-fn typing_over_a_selection_before_the_cursor() {
-    // "$ echo hello", cursor at the end, "hello" selected.
-    let mut session = editing("echo hello");
-    let selection = select_in(
-        &mut session,
-        SelectionType::Simple,
-        live(1, 7, Side::Left),
-        live(1, 12, Side::Left),
-    );
-    assert_eq!(selected(&session).as_deref(), Some("hello"));
-    assert_eq!(
-        replace(&session, &selection, b"X"),
-        Some(expected(0, 5, b"X"))
-    );
-}
+/// Typed command, selected columns of its line, typed text, moves, erased cells.
+type SelectionCase = (&'static str, (usize, usize), &'static [u8], isize, usize);
 
 #[test]
-fn typing_over_a_selection_after_the_cursor() {
-    // Cursor on "e" of "echo", "hello" selected: move right to its end first.
-    let mut session = editing("echo hello\x1b[10D");
-    assert_eq!(session.term.grid().cursor.point, point(1, 2));
-    let selection = select_in(
-        &mut session,
-        SelectionType::Simple,
-        live(1, 7, Side::Left),
-        live(1, 12, Side::Left),
-    );
-    assert_eq!(
-        replace(&session, &selection, b"world"),
-        Some(expected(10, 5, b"world"))
-    );
-}
-
-#[test]
-fn typing_over_a_selection_holding_the_cursor() {
-    // Cursor on the second "l" of "hello", "hello" selected.
-    let mut session = editing("echo hello\x1b[3D");
-    let selection = select_in(
-        &mut session,
-        SelectionType::Simple,
-        live(1, 12, Side::Left),
-        live(1, 7, Side::Left),
-    );
-    assert_eq!(
-        replace(&session, &selection, b"a"),
-        Some(expected(3, 5, b"a"))
-    );
-}
-
-#[test]
-fn backspace_over_a_selection_erases_it_only() {
-    let mut session = editing("echo hello\x1b[3D");
-    let selection = select_in(
-        &mut session,
-        SelectionType::Simple,
-        live(1, 2, Side::Left),
-        live(1, 6, Side::Left),
-    );
-    // Back left to the end of "echo", then four backspaces.
-    assert_eq!(
-        replace(&session, &selection, b""),
-        Some(expected(-3, 4, b""))
-    );
+fn typing_over_a_selection_moves_to_it_and_erases_it() {
+    let cases: [SelectionCase; 4] = [
+        // Selection before the cursor, at the end of "$ echo hello".
+        ("echo hello", (7, 12), b"X", 0, 5),
+        // Cursor on "e" of "echo": move right to the end of "hello" first.
+        ("echo hello\x1b[10D", (7, 12), b"world", 10, 5),
+        // Cursor on the second "l" of "hello", inside the selection, dragged back.
+        ("echo hello\x1b[3D", (12, 7), b"a", 3, 5),
+        // `Backspace` erases only: back left to the end of "echo".
+        ("echo hello\x1b[3D", (2, 6), b"", -3, 4),
+    ];
+    for (command, (from, to), typed, moves, erased) in cases {
+        let mut session = editing(command);
+        let selection = select_in(
+            &mut session,
+            SelectionType::Simple,
+            live(1, from, Side::Left),
+            live(1, to, Side::Left),
+        );
+        assert_eq!(
+            replace(&session, &selection, typed),
+            Some(expected(moves, erased, typed)),
+            "{command:?} {from}..{to}"
+        );
+    }
 }
 
 #[test]

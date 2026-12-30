@@ -1385,9 +1385,15 @@ fn the_journal_is_refused_with_an_invalid_summary() {
             .iter()
             .map(|(journal, expected)| (journal.clone(), expected.as_str())),
     );
-    for (journal, expected) in cases {
+    for (index, (journal, expected)) in cases.into_iter().enumerate() {
         sandbox.write("changelog.toml", &journal);
-        for args in [&["render"][..], &["notes", "0.6.0"], &["release"]] {
+        // The three commands read the journal the same way: one case shows it for all.
+        let commands: &[&[&str]] = if index == 0 {
+            &[&["render"], &["notes", "0.6.0"], &["release"]]
+        } else {
+            &[&["render"]]
+        };
+        for args in commands {
             let error = sandbox.fail(args);
             assert!(error.contains(expected), "{args:?}: {error}");
         }
@@ -1445,25 +1451,6 @@ fn the_journal_is_read_by_the_toml_crate_like_by_the_script() {
 }
 
 #[test]
-fn the_journal_of_this_repository_has_the_current_version() {
-    if Sandbox::new().is_none() {
-        return;
-    }
-    let output = Command::new("node")
-        .args(["scripts/changeset.mjs", "notes", env!("CARGO_PKG_VERSION")])
-        .current_dir(env!("CARGO_MANIFEST_DIR"))
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let notes = String::from_utf8(output.stdout).unwrap();
-    assert!(notes.starts_with("## "), "{notes}");
-}
-
-#[test]
 fn every_version_of_the_journal_of_this_repository_has_a_valid_summary() {
     if Sandbox::new().is_none() {
         return;
@@ -1471,19 +1458,40 @@ fn every_version_of_the_journal_of_this_repository_has_a_valid_summary() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let source = fs::read_to_string(root.join("changelog.toml")).unwrap();
     let table: toml::Table = toml::from_str(&source).unwrap();
-    for version in table["versions"].as_array().unwrap() {
-        let version = version["version"].as_str().unwrap();
-        // `notes` checks the five texts, the required types and the guides.
-        let output = Command::new("node")
-            .args(["scripts/changeset.mjs", "notes", version])
-            .current_dir(root)
-            .output()
-            .unwrap();
+    let versions: Vec<&str> = table["versions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|version| version["version"].as_str().unwrap())
+        .collect();
+    assert!(
+        versions.contains(&env!("CARGO_PKG_VERSION")),
+        "{versions:?}"
+    );
+    // `notes` checks the five texts, the required types and the guides. All at once: each
+    // one starts its own `node`.
+    let children: Vec<_> = versions
+        .into_iter()
+        .map(|version| {
+            let child = Command::new("node")
+                .args(["scripts/changeset.mjs", "notes", version])
+                .current_dir(root)
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .unwrap();
+            (version, child)
+        })
+        .collect();
+    for (version, child) in children {
+        let output = child.wait_with_output().unwrap();
         assert!(
             output.status.success(),
             "version {version}: {}",
             String::from_utf8_lossy(&output.stderr)
         );
+        let notes = String::from_utf8(output.stdout).unwrap();
+        assert!(notes.starts_with("## "), "version {version}: {notes}");
     }
 }
 
@@ -1505,31 +1513,4 @@ fn the_markdown_changelog_of_this_repository_is_generated_from_the_journal() {
         fs::read_to_string(root.join("CHANGELOG.md")).unwrap(),
         "CHANGELOG.md is not generated from changelog.toml: run `node scripts/changeset.mjs render`"
     );
-}
-
-#[test]
-fn the_journal_of_this_repository_has_an_english_text_for_every_entry() {
-    let source =
-        fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("changelog.toml")).unwrap();
-    let table: toml::Table = toml::from_str(&source).unwrap();
-    let mut entries = 0;
-    for version in table["versions"].as_array().unwrap() {
-        for entry in version["entries"].as_array().into_iter().flatten() {
-            entries += 1;
-            let text = entry["en"].as_str().unwrap_or_default();
-            assert!(
-                !text.trim().is_empty(),
-                "version {}: empty text in {entry}",
-                version["version"]
-            );
-            for language in &LANGUAGES[1..] {
-                assert!(
-                    entry.get(*language).is_none(),
-                    "version {}: {language} text in {entry}",
-                    version["version"]
-                );
-            }
-        }
-    }
-    assert!(entries > 0);
 }

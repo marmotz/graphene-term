@@ -51,19 +51,9 @@ fn a_repeated_key_keeps_its_place_and_its_last_value() {
 }
 
 #[test]
-fn numbers_keep_their_text() {
-    let node = parse_json("[18446744073709551615, -9223372036854775808, 2.0]");
-    let expected = Node::Array(vec![
-        number("18446744073709551615"),
-        number("-9223372036854775808"),
-        number("2.0"),
-    ]);
-    assert_eq!(node, Some(expected));
-}
-
-#[test]
 fn serialization_keeps_the_order_and_the_types() {
-    let text = r#"{"z":1,"a":[true,null,2.0,18446744073709551615,"1"]}"#;
+    // Numbers keep their text.
+    let text = r#"{"z":1,"a":[true,null,2.0,18446744073709551615,-9223372036854775808,"1"]}"#;
     let written = parse_json(text).and_then(|node| serde_json::to_string(&node).ok());
     assert_eq!(written.as_deref(), Some(text));
 }

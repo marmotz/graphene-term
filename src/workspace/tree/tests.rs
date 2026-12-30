@@ -127,17 +127,12 @@ fn swap_exchanges_two_panes_and_keeps_the_ratios() {
     assert!(tree.swap(id(1), id(3)));
     assert_eq!(tree.leaves(), vec![id(3), id(2), id(1)]);
     assert_eq!(ratio(&tree), before);
-}
-
-#[test]
-fn swap_is_refused_for_a_missing_or_the_same_pane() {
-    let g = geometry(1001.0, 601.0);
-    let mut tree = l_shape(g);
-    let before = tree.clone();
+    // Refused for a missing or the same pane.
+    let swapped = tree.clone();
     assert!(!tree.swap(id(1), id(9)));
     assert!(!tree.swap(id(9), id(1)));
     assert!(!tree.swap(id(2), id(2)));
-    assert_eq!(tree, before);
+    assert_eq!(tree, swapped);
 }
 
 #[test]
@@ -158,13 +153,6 @@ fn a_split_gives_the_new_pane_its_share() {
 }
 
 #[test]
-fn split_of_a_missing_pane_is_refused() {
-    let mut tree = Node::Leaf(id(1));
-    assert!(!tree.split(id(9), Axis::Horizontal, id(2), geometry(1001.0, 601.0)));
-    assert_eq!(tree, Node::Leaf(id(1)));
-}
-
-#[test]
 fn remove_puts_the_sibling_in_place_of_the_parent() {
     let mut tree = l_shape(geometry(1001.0, 601.0));
     assert!(tree.remove(id(2)));
@@ -176,14 +164,10 @@ fn remove_puts_the_sibling_in_place_of_the_parent() {
     ));
     assert!(tree.remove(id(1)));
     assert_eq!(tree, Node::Leaf(id(3)));
-}
-
-#[test]
-fn remove_of_the_only_or_a_missing_pane_is_refused() {
-    let mut tree = Node::Leaf(id(1));
-    assert!(!tree.remove(id(1)));
+    // Neither the only pane nor a missing one.
+    assert!(!tree.remove(id(3)));
     assert!(!tree.remove(id(2)));
-    assert_eq!(tree, Node::Leaf(id(1)));
+    assert_eq!(tree, Node::Leaf(id(3)));
 }
 
 #[test]
@@ -200,6 +184,9 @@ fn split_is_refused_under_the_minimum_size() {
     assert!(tree.split(id(1), Axis::Vertical, id(2), geometry(1001.0, 121.0)));
     let mut tree = Node::Leaf(id(1));
     assert!(!tree.split(id(1), Axis::Vertical, id(2), geometry(1001.0, 120.0)));
+    // A missing pane, with room enough.
+    assert!(!tree.split(id(9), Axis::Horizontal, id(2), geometry(1001.0, 601.0)));
+    assert_eq!(tree, Node::Leaf(id(1)));
 }
 
 #[test]
@@ -373,43 +360,34 @@ fn resize_moves_the_nearest_ancestor_on_its_axis() {
 #[test]
 fn resize_uses_the_opposite_edge_at_the_window_boundary() {
     let g = geometry(1001.0, 601.0);
-    let mut tree = Node::Leaf(id(1));
-    assert!(tree.split(id(1), Axis::Horizontal, id(2), g));
-    let before = tree.layout(g);
-    let first_width = rect(&before, 1).width;
-    let second_width = rect(&before, 2).width;
+    // Axis, towards the start, towards the end, two cells along the axis.
+    let cases = [
+        (Axis::Horizontal, Direction::Left, Direction::Right, 20.0),
+        (Axis::Vertical, Direction::Up, Direction::Down, 40.0),
+    ];
+    for (axis, back, forth, step) in cases {
+        let size = |r: Rect| match axis {
+            Axis::Horizontal => r.width,
+            Axis::Vertical => r.height,
+        };
+        let mut tree = Node::Leaf(id(1));
+        assert!(tree.split(id(1), axis, id(2), g));
+        let before = tree.layout(g);
+        let first = size(rect(&before, 1));
+        let second = size(rect(&before, 2));
 
-    // The outside edge cannot move; the divider at the other edge moves in the
-    // requested direction, shrinking the active pane.
-    assert!(tree.resize(id(1), Direction::Left, 2, g));
-    let after = tree.layout(g);
-    assert_eq!(rect(&after, 1).width, first_width - 20.0);
-    assert_eq!(rect(&after, 2).width, second_width + 20.0);
+        // The outside edge cannot move; the divider at the other edge moves in the
+        // requested direction, shrinking the active pane.
+        assert!(tree.resize(id(1), back, 2, g));
+        let after = tree.layout(g);
+        assert_eq!(size(rect(&after, 1)), first - step, "{axis:?}");
+        assert_eq!(size(rect(&after, 2)), second + step, "{axis:?}");
 
-    assert!(tree.resize(id(2), Direction::Right, 2, g));
-    let after = tree.layout(g);
-    assert_eq!(rect(&after, 1).width, first_width);
-    assert_eq!(rect(&after, 2).width, second_width);
-}
-
-#[test]
-fn resize_uses_the_opposite_edge_at_the_top_and_bottom_boundaries() {
-    let g = geometry(1001.0, 601.0);
-    let mut tree = Node::Leaf(id(1));
-    assert!(tree.split(id(1), Axis::Vertical, id(2), g));
-    let before = tree.layout(g);
-    let first_height = rect(&before, 1).height;
-    let second_height = rect(&before, 2).height;
-
-    assert!(tree.resize(id(1), Direction::Up, 2, g));
-    let after = tree.layout(g);
-    assert_eq!(rect(&after, 1).height, first_height - 40.0);
-    assert_eq!(rect(&after, 2).height, second_height + 40.0);
-
-    assert!(tree.resize(id(2), Direction::Down, 2, g));
-    let after = tree.layout(g);
-    assert_eq!(rect(&after, 1).height, first_height);
-    assert_eq!(rect(&after, 2).height, second_height);
+        assert!(tree.resize(id(2), forth, 2, g));
+        let after = tree.layout(g);
+        assert_eq!(size(rect(&after, 1)), first, "{axis:?}");
+        assert_eq!(size(rect(&after, 2)), second, "{axis:?}");
+    }
 }
 
 #[test]

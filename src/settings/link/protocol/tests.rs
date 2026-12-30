@@ -4,21 +4,6 @@ use super::*;
 use crate::settings::link::GUIDE_SECTIONS;
 
 #[test]
-fn colors_keep_the_whole_palette() {
-    let mut palette = Palette::blank();
-    palette.indexed[255].r = 7;
-    palette.ui.hint_checked_background.b = 9;
-    let message = ToTerminal::Colors {
-        palette: Box::new(palette),
-    };
-
-    let sent = line(&message);
-
-    assert!(sent.ends_with('\n') && sent.lines().count() == 1);
-    assert_eq!(serde_json::from_str::<ToTerminal>(&sent).unwrap(), message);
-}
-
-#[test]
 fn unknown_messages_and_fields_are_ignored() {
     let (mut sender, receiver) = UnixStream::pair().unwrap();
     sender
@@ -62,8 +47,15 @@ fn a_socket_name_gives_its_process() {
 }
 
 #[test]
-fn the_requests_to_a_terminal_come_back_as_sent() {
+fn the_requests_to_a_terminal_come_back_as_sent_on_one_line() {
+    // The whole palette crosses.
+    let mut palette = Palette::blank();
+    palette.indexed[255].r = 7;
+    palette.ui.hint_checked_background.b = 9;
     let messages = [
+        ToTerminal::Colors {
+            palette: Box::new(palette),
+        },
         ToTerminal::PreviewTriggers {
             query: TriggerQuery {
                 pattern: "err".to_owned(),
@@ -83,6 +75,7 @@ fn the_requests_to_a_terminal_come_back_as_sent() {
 
     for message in messages {
         let sent = line(&message);
+        assert!(sent.ends_with('\n') && sent.lines().count() == 1);
         assert_eq!(serde_json::from_str::<ToTerminal>(&sent).unwrap(), message);
     }
 }

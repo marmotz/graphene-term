@@ -186,33 +186,32 @@ fn toast_layout(level: ToastLevel) -> ToastLayout {
 }
 
 #[test]
-fn a_toast_is_a_card_with_its_icon_and_message_bordered_in_the_accent_while_hovered() {
-    let mut layout = toast_layout(ToastLevel::Info);
-    let drawn = draw(Bubble::Toast(&layout));
-    let fills = drawn.fills();
-    assert_eq!(fills[1], (rect_of(layout.rect), color(BORDER)));
-    assert_eq!(fills[2].1, color(BOX));
-    assert_eq!(drawn.texts(), ["\u{e2ce}", "Characters removed"]);
-    assert_eq!(drawn.text_color("\u{e2ce}"), color(ACCENT));
-    assert_eq!(drawn.text_color("Characters removed"), color(TEXT));
+fn a_toast_is_a_card_with_the_icon_and_colors_of_its_level() {
+    for (level, icon, face, icon_color, text_color, hovered) in [
+        (ToastLevel::Info, "\u{e2ce}", BOX, ACCENT, TEXT, ACCENT),
+        (
+            ToastLevel::Error,
+            "\u{e4e2}",
+            ERROR_BOX,
+            ERROR_TEXT,
+            ERROR_TEXT,
+            ERROR_TEXT,
+        ),
+    ] {
+        let mut layout = toast_layout(level);
+        let drawn = draw(Bubble::Toast(&layout));
+        let fills = drawn.fills();
+        assert_eq!(fills[1], (rect_of(layout.rect), color(BORDER)), "{level:?}");
+        assert_eq!(fills[2].1, color(face), "{level:?}");
+        assert_eq!(drawn.texts(), [icon, "Characters removed"]);
+        assert_eq!(drawn.text_color(icon), color(icon_color), "{level:?}");
+        assert_eq!(drawn.text_color("Characters removed"), color(text_color));
 
-    layout.hovered = true;
-    assert_eq!(draw(Bubble::Toast(&layout)).fills()[1].1, color(ACCENT));
-}
-
-#[test]
-fn an_error_toast_has_its_own_icon_and_the_error_colors() {
-    let mut layout = toast_layout(ToastLevel::Error);
-    let drawn = draw(Bubble::Toast(&layout));
-    let fills = drawn.fills();
-    assert_eq!(fills[1], (rect_of(layout.rect), color(BORDER)));
-    assert_eq!(fills[2].1, color(ERROR_BOX));
-    assert_eq!(drawn.texts(), ["\u{e4e2}", "Characters removed"]);
-    assert_eq!(drawn.text_color("\u{e4e2}"), color(ERROR_TEXT));
-    assert_eq!(drawn.text_color("Characters removed"), color(ERROR_TEXT));
-
-    layout.hovered = true;
-    assert_eq!(draw(Bubble::Toast(&layout)).fills()[1].1, color(ERROR_TEXT));
+        // Its border takes another color while hovered.
+        layout.hovered = true;
+        let border = draw(Bubble::Toast(&layout)).fills()[1].1;
+        assert_eq!(border, color(hovered), "{level:?}");
+    }
 }
 
 #[test]

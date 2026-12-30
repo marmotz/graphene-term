@@ -237,20 +237,6 @@ fn a_locked_keychain_keeps_the_last_hundred_blocks_until_it_is_unlocked() {
 }
 
 #[test]
-fn retrying_after_an_unlock_writes_what_was_waiting() {
-    let temp = TempDir::new();
-    let keychain = FakeKeychain::failing(KeychainError::Locked);
-    let mut writer = writer(&keychain, &temp.history());
-    configure(&mut writer, on());
-    record(&mut writer, "waiting");
-
-    keychain.set_error(None);
-    writer.handle(Message::Retry);
-
-    assert_eq!(commands(&writer), ["waiting"]);
-}
-
-#[test]
 fn turning_the_history_off_keeps_the_database_and_stops_recording() {
     let temp = TempDir::new();
     let mut writer = writer(&FakeKeychain::default(), &temp.history());

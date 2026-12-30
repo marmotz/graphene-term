@@ -36,10 +36,8 @@ fn osc8_range_covers_the_adjacent_cells_of_the_link() {
     );
     assert_eq!(link_at(&s.term, p(0, 2)), None);
     assert_eq!(link_at(&s.term, p(0, 7)), None);
-}
 
-#[test]
-fn osc8_with_any_scheme_is_kept_as_given() {
+    // Any scheme is kept as given.
     let s = term(20, &osc8("", "ssh://host", "x"));
     assert_eq!(
         link_at(&s.term, p(0, 0)).expect("link").uri().expect("uri"),
@@ -99,10 +97,17 @@ fn each_scheme_is_detected() {
 }
 
 #[test]
-fn other_schemes_are_not_detected() {
-    let s = term(40, "ftp://example.com ssh://host");
-    assert_eq!(link_at(&s.term, p(0, 2)), None);
-    assert_eq!(link_at(&s.term, p(0, 20)), None);
+fn other_schemes_bare_schemes_and_plain_text_are_no_link() {
+    for text in [
+        "ftp://example.com ssh://host",
+        "https://. mailto:",
+        "hello world",
+    ] {
+        let s = term(40, text);
+        for column in 0..40 {
+            assert_eq!(link_at(&s.term, p(0, column)), None, "{text} at {column}");
+        }
+    }
 }
 
 #[test]
@@ -126,20 +131,10 @@ fn trailing_punctuation_is_trimmed() {
             "{text}"
         );
     }
-}
-
-#[test]
-fn a_trimmed_character_is_not_part_of_the_link() {
+    // A trimmed character is not part of the link.
     let s = term(40, "https://a.io/x.");
     assert!(link_at(&s.term, p(0, 13)).is_some());
     assert_eq!(link_at(&s.term, p(0, 14)), None);
-}
-
-#[test]
-fn a_bare_scheme_is_no_link() {
-    let s = term(40, "https://. mailto:");
-    assert_eq!(link_at(&s.term, p(0, 2)), None);
-    assert_eq!(link_at(&s.term, p(0, 11)), None);
 }
 
 #[test]
@@ -162,14 +157,6 @@ fn the_url_under_the_point_is_chosen_among_several() {
         "https://a.io"
     );
     assert_eq!(link_at(&s.term, p(0, 14)), None);
-}
-
-#[test]
-fn plain_text_has_no_link() {
-    let s = term(20, "hello world");
-    for column in 0..20 {
-        assert_eq!(link_at(&s.term, p(0, column)), None);
-    }
 }
 
 #[test]
@@ -203,66 +190,65 @@ fn press(clicks: u8, mods: ModifiersState, captured: bool) -> Press<u8> {
 fn click_decision_table() {
     let ctrl = ModifiersState::CONTROL;
     let shift = ModifiersState::SHIFT;
-    // (press, release cell, same link, opens)
+    let cmd = ModifiersState::SUPER;
+    let (linux, mac) = (Platform::Linux, Platform::Mac);
+    // (platform, press, release cell, same link, opens)
     let table = [
-        (press(1, NONE, false), 1, true, true),
-        (press(1, ctrl, false), 1, true, true),
+        (linux, press(1, NONE, false), 1, true, true),
+        (linux, press(1, ctrl, false), 1, true, true),
         // Drag.
-        (press(1, NONE, false), 2, true, false),
+        (linux, press(1, NONE, false), 2, true, false),
         // Double and triple-click select.
-        (press(2, NONE, false), 1, true, false),
-        (press(3, NONE, false), 1, true, false),
+        (linux, press(2, NONE, false), 1, true, false),
+        (linux, press(3, NONE, false), 1, true, false),
         // Shift extends the selection.
-        (press(1, shift, false), 1, true, false),
+        (linux, press(1, shift, false), 1, true, false),
         // The link changed under the pointer.
-        (press(1, NONE, false), 1, false, false),
-        // Mouse captured by the application: Ctrl + click only.
-        (press(1, ctrl, true), 1, true, true),
-        (press(1, NONE, true), 1, true, false),
-        (press(1, ctrl, true), 2, true, false),
-        (press(1, ctrl, true), 1, false, false),
+        (linux, press(1, NONE, false), 1, false, false),
+        // Mouse captured by the application: Ctrl + click only, Cmd on macOS.
+        (linux, press(1, ctrl, true), 1, true, true),
+        (linux, press(1, NONE, true), 1, true, false),
+        (linux, press(1, ctrl, true), 2, true, false),
+        (linux, press(1, ctrl, true), 1, false, false),
+        (mac, press(1, cmd, true), 1, true, true),
+        (linux, press(1, cmd, true), 1, true, false),
+        (mac, press(1, ctrl, true), 1, true, false),
     ];
-    for (press, release, same, opens) in table {
+    for (platform, press, release, same, opens) in table {
         assert_eq!(
-            click_opens(&press, &release, same, Platform::Linux),
+            click_opens(&press, &release, same, platform),
             opens,
-            "{press:?} -> {release}"
+            "{platform:?} {press:?} -> {release}"
         );
     }
 }
 
 #[test]
-fn a_link_is_active_unless_captured_without_ctrl() {
-    let linux = Platform::Linux;
-    assert!(active(false, NONE, linux));
-    assert!(active(false, ModifiersState::CONTROL, linux));
-    assert!(!active(true, NONE, linux));
-    assert!(!active(true, ModifiersState::SHIFT, linux));
-    assert!(!active(true, ModifiersState::SUPER, linux));
-    assert!(active(true, ModifiersState::CONTROL, linux));
-}
-
-#[test]
-fn on_mac_a_captured_link_is_active_with_cmd() {
-    assert!(active(false, NONE, Platform::Mac));
-    assert!(!active(true, ModifiersState::CONTROL, Platform::Mac));
-    assert!(!active(true, ModifiersState::ALT, Platform::Mac));
-    assert!(active(true, ModifiersState::SUPER, Platform::Mac));
-}
-
-#[test]
-fn on_mac_a_captured_link_opens_on_cmd_click() {
-    let press = |mods| Press {
-        cell: 1,
-        clicks: 1,
-        mods,
-        captured: true,
-    };
-    let cmd = press(ModifiersState::SUPER);
-    assert!(click_opens(&cmd, &1, true, Platform::Mac));
-    assert!(!click_opens(&cmd, &1, true, Platform::Linux));
-    let ctrl = press(ModifiersState::CONTROL);
-    assert!(!click_opens(&ctrl, &1, true, Platform::Mac));
+fn a_link_is_active_unless_captured_without_the_platform_modifier() {
+    let ctrl = ModifiersState::CONTROL;
+    let shift = ModifiersState::SHIFT;
+    let cmd = ModifiersState::SUPER;
+    let (linux, mac) = (Platform::Linux, Platform::Mac);
+    // (platform, captured, modifiers, active)
+    let table = [
+        (linux, false, NONE, true),
+        (linux, false, ctrl, true),
+        (linux, true, NONE, false),
+        (linux, true, shift, false),
+        (linux, true, cmd, false),
+        (linux, true, ctrl, true),
+        (mac, false, NONE, true),
+        (mac, true, ctrl, false),
+        (mac, true, ModifiersState::ALT, false),
+        (mac, true, cmd, true),
+    ];
+    for (platform, captured, mods, expected) in table {
+        assert_eq!(
+            active(captured, mods, platform),
+            expected,
+            "{platform:?} captured={captured} {mods:?}"
+        );
+    }
 }
 
 fn link(uri: &str, explicit: bool) -> Link {

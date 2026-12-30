@@ -1,28 +1,20 @@
 use super::*;
 
 #[test]
-fn days_to_civil_epoch_zero() {
-    assert_eq!(days_to_civil(0), (1970, 1, 1));
-}
-
-#[test]
-fn days_to_civil_leap_day() {
-    // 2024-02-29 is day 19782 since the epoch.
-    assert_eq!(days_to_civil(19_782), (2024, 2, 29));
-    assert_eq!(days_to_civil(19_783), (2024, 3, 1));
-    // 2000 is a leap year (divisible by 400).
-    assert_eq!(days_to_civil(11_016), (2000, 2, 29));
-}
-
-#[test]
-fn days_to_civil_end_of_year() {
-    assert_eq!(days_to_civil(20_088), (2024, 12, 31));
-    assert_eq!(days_to_civil(20_089), (2025, 1, 1));
-}
-
-#[test]
-fn days_to_civil_before_epoch() {
-    assert_eq!(days_to_civil(-1), (1969, 12, 31));
+fn days_to_civil_gives_the_date_of_a_day_since_the_epoch() {
+    for (days, date) in [
+        (0, (1970, 1, 1)),
+        (-1, (1969, 12, 31)),
+        // Leap days, 2000 being divisible by 400.
+        (19_782, (2024, 2, 29)),
+        (19_783, (2024, 3, 1)),
+        (11_016, (2000, 2, 29)),
+        // End of a year.
+        (20_088, (2024, 12, 31)),
+        (20_089, (2025, 1, 1)),
+    ] {
+        assert_eq!(days_to_civil(days), date, "{days}");
+    }
 }
 
 #[test]
@@ -35,15 +27,11 @@ fn utc_timestamp_formats_date_and_time() {
 }
 
 #[test]
-fn build_version_dev_channel() {
+fn only_a_dev_build_has_a_dated_version() {
     assert_eq!(
         build_version("0.1.0", BuildChannel::Dev, 1_794_501_169),
         "0.1.0-dev.20261112163249"
     );
-}
-
-#[test]
-fn build_version_stable_channel() {
     assert_eq!(
         build_version("0.1.0", BuildChannel::Stable, 1_794_501_169),
         "0.1.0"
@@ -63,13 +51,9 @@ fn channel_parse() {
 }
 
 #[test]
-fn package_version_is_the_one_of_the_manifest_by_default() {
+fn package_version_is_the_one_being_released_or_that_of_the_manifest() {
     assert_eq!(package_version("0.5.0", None), Ok("0.5.0"));
     assert_eq!(package_version("0.5.0", Some("")), Ok("0.5.0"));
-}
-
-#[test]
-fn package_version_takes_the_one_being_released() {
     assert_eq!(package_version("0.5.0", Some("0.6.0")), Ok("0.6.0"));
     assert_eq!(package_version("0.5.0", Some("10.0.12")), Ok("10.0.12"));
     for invalid in ["0.6", "0.6.0.1", "v0.6.0", "0.06.0", "0.+6.0", "0.6.0-rc1"] {

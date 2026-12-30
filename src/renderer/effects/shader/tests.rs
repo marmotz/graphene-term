@@ -1,24 +1,44 @@
+use std::sync::OnceLock;
+
 use super::*;
 
+/// One device for all the tests, `None` without GPU. Error scopes are per thread, so the
+/// tests share it safely.
+fn device() -> Option<&'static wgpu::Device> {
+    static DEVICE: OnceLock<Option<wgpu::Device>> = OnceLock::new();
+    DEVICE
+        .get_or_init(|| {
+            let instance = wgpu::Instance::default();
+            let adapter = pollster::block_on(instance.request_adapter(&Default::default()));
+            let Ok(adapter) = adapter else {
+                eprintln!("no GPU adapter available, skipped");
+                return None;
+            };
+            let (device, _) = pollster::block_on(adapter.request_device(&Default::default()))
+                .expect("a device of the adapter");
+            Some(device)
+        })
+        .as_ref()
+}
+
 fn compile_body(body: &str) -> Option<Result<(), ShaderError>> {
-    let instance = wgpu::Instance::default();
-    let adapter = pollster::block_on(instance.request_adapter(&Default::default()));
-    let Ok(adapter) = adapter else {
-        eprintln!("no GPU adapter available, skipped");
-        return None;
-    };
-    let (device, _) = pollster::block_on(adapter.request_device(&Default::default())).ok()?;
-    Some(compile(&device, wgpu::TextureFormat::Rgba8Unorm, body).map(drop))
+    let device = device()?;
+    Some(compile(device, wgpu::TextureFormat::Rgba8Unorm, body).map(drop))
 }
 
 const VALID: &str = "fn effect(uv: vec2<f32>) -> vec4<f32> {\n    return fx.cursor_color;\n}\n";
 
 #[test]
-fn a_valid_effect_compiles() {
-    let Some(result) = compile_body(VALID) else {
-        return;
-    };
-    assert_eq!(result, Ok(()));
+fn valid_effects_compile() {
+    let guide = include_str!("../../../../docs/en/effects.md");
+    let example = guide.split("```wgsl\n").nth(1).unwrap();
+    let example = example.split("```").next().unwrap();
+    for body in [VALID, example] {
+        let Some(result) = compile_body(body) else {
+            return;
+        };
+        assert_eq!(result, Ok(()), "{body}");
+    }
 }
 
 #[test]
@@ -54,27 +74,12 @@ fn a_broken_contract_is_an_error() {
 }
 
 #[test]
-fn the_example_of_the_guide_compiles() {
-    let guide = include_str!("../../../../docs/en/effects.md");
-    let example = guide.split("```wgsl\n").nth(1).unwrap();
-    let example = example.split("```").next().unwrap();
-    let Some(result) = compile_body(example) else {
-        return;
-    };
-    assert_eq!(result, Ok(()));
-}
-
-#[test]
 fn a_window_effect_reads_the_scene_and_reports_its_lines() {
-    let instance = wgpu::Instance::default();
-    let adapter = pollster::block_on(instance.request_adapter(&Default::default()));
-    let Ok(adapter) = adapter else {
-        eprintln!("no GPU adapter available, skipped");
+    let Some(device) = device() else {
         return;
     };
-    let (device, _) = pollster::block_on(adapter.request_device(&Default::default())).unwrap();
     let compile =
-        |body: &str| compile_window(&device, wgpu::TextureFormat::Rgba8Unorm, body).map(drop);
+        |body: &str| compile_window(device, wgpu::TextureFormat::Rgba8Unorm, body).map(drop);
     assert_eq!(
         compile("fn effect(uv: vec2<f32>) -> vec4<f32> {\n    return sample_scene(uv);\n}\n"),
         Ok(())

@@ -16,7 +16,7 @@ fn snippet(command: &str) -> Snippet {
 }
 
 #[test]
-fn a_snippet_without_parameter_is_inserted_as_written() {
+fn only_a_snippet_without_parameter_is_inserted_without_the_form() {
     assert_eq!(
         snippet("ls -la\ndf").insertion().as_deref(),
         Some("ls -la\ndf")
@@ -25,9 +25,5 @@ fn a_snippet_without_parameter_is_inserted_as_written() {
         snippet("echo {{ }}").insertion().as_deref(),
         Some("echo {{ }}")
     );
-}
-
-#[test]
-fn a_snippet_with_parameters_waits_for_the_form() {
     assert_eq!(snippet("git checkout {{branch}}").insertion(), None);
 }

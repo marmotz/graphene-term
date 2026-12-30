@@ -10,6 +10,9 @@ fn special_days_have_their_decoration() {
         Some(Decoration::Suffix("May the fourth..."))
     );
     assert_eq!(decoration(10, 31), Some(Decoration::Prefix("🎃")));
+    // Ordinary days.
+    assert_eq!(decoration(6, 15), None);
+    assert_eq!(decoration(4, 5), None);
 }
 
 #[test]
@@ -22,27 +25,17 @@ fn the_whole_of_december_is_decorated() {
 }
 
 #[test]
-fn an_ordinary_day_has_no_decoration() {
-    assert_eq!(decoration(6, 15), None);
-    assert_eq!(decoration(4, 5), None);
-}
-
-#[test]
-fn a_prefix_goes_before_the_title() {
-    assert_eq!(titled(Some(&Decoration::Prefix("🎄")), "vim"), "🎄 vim");
-}
-
-#[test]
-fn a_suffix_goes_after_the_title() {
-    assert_eq!(
-        titled(Some(&Decoration::Suffix("May the fourth...")), "vim"),
-        "vim - May the fourth..."
-    );
-}
-
-#[test]
-fn no_decoration_keeps_the_title() {
-    assert_eq!(titled(None, "vim"), "vim");
+fn the_decoration_goes_around_the_title() {
+    for (decoration, title) in [
+        (Some(Decoration::Prefix("🎄")), "🎄 vim"),
+        (
+            Some(Decoration::Suffix("May the fourth...")),
+            "vim - May the fourth...",
+        ),
+        (None, "vim"),
+    ] {
+        assert_eq!(titled(decoration.as_ref(), "vim"), title);
+    }
 }
 
 #[test]

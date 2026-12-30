@@ -86,63 +86,32 @@ fn toggle_starts_the_quick_terminal_when_nothing_listens() {
 }
 
 #[test]
-fn toggle_reports_wayland_from_the_exit_code() {
-    let dir = runtime("wayland");
+fn toggle_reports_what_the_exit_code_tells() {
+    let dir = runtime("exit-code");
     let socket = socket_path(&dir);
-    assert_eq!(
+    let toggle = |script: &str| {
         reach(
             &socket,
             QuickCommand::Toggle,
-            || shell("exit 3"),
-            STARTUP_WAIT
-        ),
-        Err(ToggleError::Wayland)
-    );
+            || shell(script),
+            STARTUP_WAIT,
+        )
+    };
+    assert_eq!(toggle("exit 3"), Err(ToggleError::Wayland));
     assert_eq!(
         ToggleError::Wayland.to_string(),
         "the quick terminal needs XWayland under Wayland, and no X server is available \
          (DISPLAY is empty)"
     );
-    assert!(matches!(
-        reach(
-            &socket,
-            QuickCommand::Toggle,
-            || shell("exit 1"),
-            STARTUP_WAIT
-        ),
-        Err(ToggleError::Failed(_))
-    ));
-    // A second process that handed `toggle` to the first.
-    assert_eq!(
-        reach(
-            &socket,
-            QuickCommand::Toggle,
-            || shell("exit 0"),
-            STARTUP_WAIT
-        ),
-        Ok(())
-    );
-    std::fs::remove_dir_all(&dir).unwrap();
-}
-
-#[test]
-fn toggle_reports_disabled_from_the_exit_code() {
-    let dir = runtime("disabled");
-    let socket = socket_path(&dir);
-    assert_eq!(
-        reach(
-            &socket,
-            QuickCommand::Toggle,
-            || shell("exit 4"),
-            STARTUP_WAIT
-        ),
-        Err(ToggleError::Disabled)
-    );
+    assert_eq!(toggle("exit 4"), Err(ToggleError::Disabled));
     assert_eq!(
         ToggleError::Disabled.to_string(),
         "the quick terminal is disabled, set enabled = true in the [quick_terminal] \
              section of config.toml, or turn it on in the settings"
     );
+    assert!(matches!(toggle("exit 1"), Err(ToggleError::Failed(_))));
+    // A second process that handed `toggle` to the first.
+    assert_eq!(toggle("exit 0"), Ok(()));
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

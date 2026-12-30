@@ -41,11 +41,32 @@ const TEXT_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long a new window may take to open: its process starts, then the GPU.
 const OPEN_TIMEOUT: Duration = Duration::from_secs(10);
 
+/// `default`, unless `variable` holds a number of milliseconds: the tests shorten the
+/// delays they wait out. Release builds do not read it.
+fn delay(variable: &str, default: Duration) -> Duration {
+    if !cfg!(debug_assertions) {
+        return default;
+    }
+    // Unset or unreadable means no override.
+    std::env::var(variable)
+        .ok()
+        .and_then(|millis| millis.parse().ok())
+        .map_or(default, Duration::from_millis)
+}
+
+fn relay_timeout() -> Duration {
+    delay("GRAPHENE_MUX_RELAY_TIMEOUT_MS", RELAY_TIMEOUT)
+}
+
+fn open_timeout() -> Duration {
+    delay("GRAPHENE_MUX_OPEN_TIMEOUT_MS", OPEN_TIMEOUT)
+}
+
 /// How long a window may take to answer `action`.
 fn answer_timeout(action: &Action) -> Duration {
     match action {
         Action::GetText { .. } => TEXT_TIMEOUT,
-        _ => RELAY_TIMEOUT,
+        _ => relay_timeout(),
     }
 }
 
@@ -340,7 +361,7 @@ impl Server {
             opened: None,
             command: None,
             result: None,
-            deadline: Instant::now() + OPEN_TIMEOUT,
+            deadline: Instant::now() + open_timeout(),
         });
         self.answer(id, request, Ok(Reply::Open { token }));
     }
@@ -447,7 +468,7 @@ impl Server {
             owner,
             waiting,
             described: BTreeMap::new(),
-            deadline: Instant::now() + RELAY_TIMEOUT,
+            deadline: Instant::now() + relay_timeout(),
         });
     }
 
@@ -697,7 +718,7 @@ impl Server {
                     client,
                     request,
                     window,
-                    deadline: now + OPEN_TIMEOUT,
+                    deadline: now + open_timeout(),
                 });
                 let window = window.0;
                 self.answer(client, request, Ok(Reply::Attach { window, kind }));

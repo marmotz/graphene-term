@@ -52,15 +52,11 @@ fn a_frame_is_captured_again_only_when_its_key_changes() {
     // Each pane has its own frame.
     assert!(cache.update(2, Some(11), || frame(4)));
     assert_eq!(cache.get(1).unwrap().background.r, 3);
-}
-
-#[test]
-fn a_frame_without_key_is_captured_every_time() {
-    let mut cache = FrameCache::default();
-    assert!(cache.update(1, None, || frame(1)));
-    assert!(cache.update(1, None, || frame(2)));
-    assert!(cache.update(1, Some(5), || frame(3)));
-    assert!(!cache.update(1, Some(5), || frame(4)));
+    // Without a key, a frame is captured every time, and the next key starts over.
+    assert!(cache.update(1, None, || frame(5)));
+    assert!(cache.update(1, None, || frame(6)));
+    assert!(cache.update(1, Some(5), || frame(7)));
+    assert!(!cache.update(1, Some(5), || frame(8)));
 }
 
 #[test]

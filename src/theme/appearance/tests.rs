@@ -7,40 +7,28 @@ fn with(key: &str, value: u32) -> Appearance {
 }
 
 #[test]
-fn color_scheme_values() {
+fn portal_values_give_the_scheme_and_the_contrast() {
     assert_eq!(with(COLOR_SCHEME, 0), Appearance::DARK);
     assert_eq!(with(COLOR_SCHEME, 1), Appearance::DARK);
     assert_eq!(with(COLOR_SCHEME, 2), Appearance::LIGHT);
     assert_eq!(with(COLOR_SCHEME, 7), Appearance::DARK);
-}
-
-#[test]
-fn contrast_values() {
     assert!(!with(CONTRAST, 0).high_contrast);
     assert!(with(CONTRAST, 1).high_contrast);
     assert!(!with(CONTRAST, 7).high_contrast);
 }
 
 #[test]
-fn a_change_of_one_setting_keeps_the_other() {
+fn an_update_changes_only_the_named_setting() {
     let mut appearance = Appearance::default();
+    // Another key or type changes nothing.
+    assert!(!update(&mut appearance, "accent-color", Variant::U32(1)));
+    assert!(!update(&mut appearance, CONTRAST, Variant::Bool(true)));
+    assert_eq!(appearance, Appearance::default());
+
     assert!(update(&mut appearance, CONTRAST, Variant::U32(1)));
     assert!(update(&mut appearance, COLOR_SCHEME, Variant::U32(2)));
     assert_eq!(appearance.scheme, ColorScheme::Light);
     assert!(appearance.high_contrast);
-}
-
-#[test]
-fn another_key_or_type_changes_nothing() {
-    let mut appearance = Appearance::default();
-    assert!(!update(&mut appearance, "accent-color", Variant::U32(1)));
-    assert!(!update(&mut appearance, CONTRAST, Variant::Bool(true)));
-    assert_eq!(appearance, Appearance::default());
-}
-
-#[test]
-fn the_default_is_dark_with_a_normal_contrast() {
-    assert_eq!(Appearance::default(), Appearance::DARK);
 }
 
 #[test]

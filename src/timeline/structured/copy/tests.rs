@@ -108,7 +108,6 @@ fn a_sorted_and_filtered_table_gives_what_shows_or_everything() {
 fn a_filtered_tree_keeps_matches_their_parents_and_what_is_below() {
     let source = r#"{"keep": {"x": 1}, "list": [{"id": "needle"}, {"id": "other"}], "no": 2}"#;
     let mut narrowed = job(source, Extract::Export(Target::Json, Scope::Shown));
-    narrowed.state.filter = LineEdit::new("e");
     narrowed.state.filter = LineEdit::new("needle");
     assert_eq!(
         narrowed

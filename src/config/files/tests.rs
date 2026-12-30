@@ -514,34 +514,16 @@ fn reload_reads_both_files_and_keeps_shortcuts_on_a_syntax_error() {
 }
 
 #[test]
-fn reload_does_not_write_keybindings_file() {
-    let dir = temp_dir("reload-keybindings-read-only");
-    let original = "# keep me\n[keybindings]\n\"F7\" = \"copy\"\n";
-    std::fs::write(dir.join(KEYBINDINGS_FILE), original).unwrap();
+fn reload_does_not_complete_or_write_the_files() {
+    let dir = temp_dir("reload-read-only");
+    let config = "# keep me\n[font]\nsize = 9\n";
+    let shortcuts = "# keep me\n[keybindings]\n\"F7\" = \"copy\"\n";
+    std::fs::write(dir.join(CONFIG_FILE), config).unwrap();
+    std::fs::write(dir.join(KEYBINDINGS_FILE), shortcuts).unwrap();
 
     let _ = reload_from(&dir, &Config::default());
-    assert_eq!(
-        std::fs::read_to_string(dir.join(KEYBINDINGS_FILE)).unwrap(),
-        original
-    );
-
-    std::fs::remove_dir_all(&dir).unwrap();
-}
-
-#[test]
-fn reload_does_not_complete_or_write_the_file() {
-    let dir = std::env::temp_dir().join(format!(
-        "graphene-config-reload-read-only-{}",
-        std::process::id()
-    ));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join(CONFIG_FILE);
-    let original = "# keep me\n[font]\nsize = 9\n";
-    std::fs::write(&path, original).unwrap();
-
-    let _ = reload_from(&dir, &Config::default());
-    assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
+    assert_eq!(read(&dir, CONFIG_FILE), config);
+    assert_eq!(read(&dir, KEYBINDINGS_FILE), shortcuts);
 
     std::fs::remove_dir_all(&dir).unwrap();
 }

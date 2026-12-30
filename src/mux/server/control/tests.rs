@@ -109,13 +109,12 @@ fn a_detached_window_is_described_from_its_layout() {
 }
 
 #[test]
-fn a_pane_that_ended_is_left_out_with_the_tab_it_leaves_empty() {
+fn the_tabs_of_a_detached_window_follow_the_panes_that_run() {
+    // A pane that ended is left out, with the tab it leaves empty.
     let window = described(Some(&layout()), &[1]);
     assert_eq!(shape(&window), [(10, true, vec![(1, true)])]);
-}
 
-#[test]
-fn a_pane_out_of_the_layout_has_a_tab_of_its_own() {
+    // A pane out of the layout has a tab of its own.
     let window = described(Some(&layout()), &[3, 4]);
     assert_eq!(
         shape(&window),
