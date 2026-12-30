@@ -338,7 +338,9 @@ fn from_messages(lines: &[&str]) -> Option<Problem> {
         if let Some(found) = find_any(line, PERMISSION_DENIED) {
             // The refusal of a server (`Permission denied (publickey)` of ssh) is not
             // about the permissions of a file.
-            if line[found.1..].starts_with(" (") {
+            // Rust programs (`bat`, `rg`) add the error number the same way.
+            let after = &line[found.1..];
+            if after.starts_with(" (") && !after.starts_with(" (os error ") {
                 continue;
             }
             // fish names the file of a redirection on the line before.

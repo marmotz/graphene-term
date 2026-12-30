@@ -460,3 +460,20 @@ fn a_port_is_read_from_an_address_and_not_from_a_time() {
         assert_eq!(port_of(line), port, "{line}");
     }
 }
+
+#[test]
+fn an_os_error_number_after_the_message_keeps_the_diagnosis() {
+    for line in [
+        "[bat error]: '/etc/shadow': Permission denied (os error 13)",
+        "rg: /etc/shadow: Permission denied (os error 13)",
+    ] {
+        assert_eq!(
+            Diagnosis::of(1, "cat /etc/shadow", line, false).map(|found| found.problem),
+            Some(Problem::PermissionDenied {
+                path: Some("/etc/shadow".to_owned()),
+                script: false,
+            }),
+            "{line}"
+        );
+    }
+}
