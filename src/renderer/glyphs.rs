@@ -19,7 +19,10 @@ use cosmic_text::{
     SwashCache, SwashContent, Weight, fontdb,
 };
 
+use unicode_width::UnicodeWidthChar;
+
 use super::atlas::{Atlas, Page, Region};
+use crate::config::{DEFAULT_LETTER_SPACING, DEFAULT_LINE_HEIGHT};
 use crate::terminal::layout::CellSize;
 
 /// Side of each atlas page, in pixels.
@@ -61,9 +64,9 @@ impl UiFont {
     }
 }
 
-/// Line height of a font of `font_size` pixels, for the grid and the interface alike.
-fn line_height(font_size: f32) -> f32 {
-    (font_size * 1.3).ceil()
+/// Line height of a font of `font_size` pixels, `factor` times its size.
+fn line_height(font_size: f32, factor: f32) -> f32 {
+    (font_size * factor).ceil()
 }
 
 /// Size of a grid font, in physical pixels. Stored as the bits of the `f32`, so that it
@@ -82,27 +85,50 @@ impl GridSize {
     }
 }
 
-/// Index of a grid font family in [`Glyphs`].
+/// Index of a face set in [`Glyphs`], see [`Glyphs::face_set`]. An id is only valid
+/// until the next change of the configured font or of the window scale, which empties
+/// the registry: ask for it again rather than keeping it.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
-pub struct FamilyId(u16);
+pub struct FaceSetId(u16);
 
-impl FamilyId {
-    /// The family of `config.toml`.
+impl FaceSetId {
+    /// The face set of `config.toml`.
     pub const CONFIGURED: Self = Self(0);
+}
+
+/// What the glyphs and the cells of a grid font are made of, besides its size.
+#[derive(Debug, Clone, PartialEq)]
+struct FaceSet {
+    /// Name as given to the font system, see [`resolve_family`]; `None` uses
+    /// cosmic-text's monospace lookup.
+    family: Option<String>,
+    /// Height of a cell, as a multiple of the font size.
+    line_height: f32,
+    /// Added to the width of a cell, in physical pixels.
+    letter_spacing: f32,
+}
+
+/// What a pane changes of the configured face set; `None` keeps the configured value.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct FaceOverrides<'a> {
+    pub family: Option<&'a str>,
+    pub line_height: Option<f32>,
+    /// In logical pixels, scaled to the window by [`Glyphs::face_set`].
+    pub letter_spacing: Option<f32>,
 }
 
 /// A grid font: what its metrics and glyphs depend on, besides the style.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct GridFont {
-    pub family: FamilyId,
+    pub faces: FaceSetId,
     pub size: GridSize,
 }
 
 impl GridFont {
-    /// The family of `config.toml` at `size`.
+    /// The face set of `config.toml` at `size`.
     pub const fn new(size: GridSize) -> Self {
         Self {
-            family: FamilyId::CONFIGURED,
+            faces: FaceSetId::CONFIGURED,
             size,
         }
     }
@@ -192,11 +218,15 @@ pub struct Upload {
     pub data: Vec<u8>,
 }
 
-/// The grid font: family and OpenType options.
+/// The grid font: family, cell spacing and OpenType options.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FontOptions {
     /// `None` uses the system monospace font.
     pub family: Option<String>,
+    /// Height of a cell, as a multiple of the font size.
+    pub line_height: f32,
+    /// Added to the width of a cell, in logical pixels.
+    pub letter_spacing: f32,
     /// Shows the ligatures of the fonts that have some.
     pub ligatures: bool,
     /// OpenType features applied to the grid text, not to the interface text.
@@ -207,6 +237,8 @@ impl Default for FontOptions {
     fn default() -> Self {
         Self {
             family: None,
+            line_height: DEFAULT_LINE_HEIGHT,
+            letter_spacing: DEFAULT_LETTER_SPACING,
             ligatures: true,
             features: FontFeatures::new(),
         }
@@ -216,10 +248,11 @@ impl Default for FontOptions {
 pub struct Glyphs {
     font_system: FontSystem,
     swash_cache: SwashCache,
-    /// Grid font families by [`FamilyId`], the configured one first, then those the panes
-    /// asked for. Names as given to the font system, see [`resolve_family`]; `None` uses
-    /// cosmic-text's monospace lookup.
-    families: Vec<Option<String>>,
+    /// Face sets by [`FaceSetId`], the configured one first, then those the panes asked
+    /// for.
+    sets: Vec<FaceSet>,
+    /// `font.letter_spacing`, in logical pixels.
+    letter_spacing: f32,
     ligatures: bool,
     /// OpenType features of the grid text, see [`Self::grid_attrs`].
     features: FontFeatures,
@@ -332,19 +365,23 @@ impl Glyphs {
     }
 
     /// The same fonts with nothing cached, to draw outside the window: the font
-    /// database is shared rather than scanned again, and [`FamilyId`]s keep their
+    /// database is shared rather than scanned again, and [`FaceSetId`]s keep their
     /// meaning.
     pub(super) fn detached(&self) -> Self {
         let font_system = self.font_system();
         let font = FontOptions {
-            family: self.families[0].clone(),
+            family: self.sets[0].family.clone(),
+            line_height: self.sets[0].line_height,
+            letter_spacing: self.letter_spacing,
             ligatures: self.ligatures,
             features: self.features.clone(),
         };
         let size = self.base.pixels();
         let mut copy = Self::with_font_system(font_system, &font, size, self.atlas_size());
-        copy.families.clone_from(&self.families);
         copy.ui_scale = self.ui_scale;
+        copy.sets.clone_from(&self.sets);
+        copy.grids.clear();
+        copy.grid(GridFont::new(copy.base));
         copy
     }
 
@@ -355,13 +392,18 @@ impl Glyphs {
         atlas_size: u32,
     ) -> Self {
         let mut font_system = font_system;
-        let family = resolve_family(font_system.db(), font.family.clone());
+        let set = FaceSet {
+            family: resolve_family(font_system.db(), font.family.clone()),
+            line_height: font.line_height,
+            letter_spacing: font.letter_spacing,
+        };
         let base = GridSize::new(font_size);
-        let grid = Self::measure(&mut font_system, &family, font_size);
+        let grid = Self::measure(&mut font_system, &set, font_size);
         Self {
             font_system,
             swash_cache: SwashCache::new(),
-            families: vec![family],
+            sets: vec![set],
+            letter_spacing: font.letter_spacing,
             ligatures: font.ligatures,
             features: font.features.clone(),
             base,
@@ -378,28 +420,24 @@ impl Glyphs {
     }
 
     /// Computes the cell size from the advance of a reference glyph.
-    fn measure(
-        font_system: &mut FontSystem,
-        name: &Option<String>,
-        font_size: f32,
-    ) -> (Metrics, CellSize) {
-        let line_height = line_height(font_size);
+    fn measure(font_system: &mut FontSystem, set: &FaceSet, font_size: f32) -> (Metrics, CellSize) {
+        let line_height = line_height(font_size, set.line_height);
         let metrics = Metrics::new(font_size, line_height);
         let mut buffer = Buffer::new(font_system, metrics);
         buffer.set_text(
             "M",
-            &Attrs::new().family(family(name)),
+            &Attrs::new().family(family(&set.family)),
             Shaping::Advanced,
             None,
         );
         buffer.shape_until_scroll(font_system, false);
         // Keep the exact advance: rounding it would make text drift off the grid.
-        let width = buffer
+        let advance = buffer
             .layout_runs()
             .next()
             .and_then(|run| run.glyphs.first().map(|g| g.w))
-            .unwrap_or(font_size * 0.6)
-            .max(1.0);
+            .unwrap_or(font_size * 0.6);
+        let width = (advance + set.letter_spacing).max(1.0);
         (
             metrics,
             CellSize {
@@ -425,22 +463,41 @@ impl Glyphs {
         self.base
     }
 
-    /// The id of the grid font family `name`, registering it on first use. `None` is
-    /// the configured family.
-    pub fn family_id(&mut self, name: Option<&str>) -> FamilyId {
-        let Some(name) = name else {
-            return FamilyId::CONFIGURED;
+    /// The id of the configured face set changed by `overrides`, registering it on first
+    /// use.
+    pub fn face_set(&mut self, overrides: FaceOverrides<'_>) -> FaceSetId {
+        let configured = &self.sets[0];
+        let set = FaceSet {
+            family: overrides
+                .family
+                .map(str::to_owned)
+                .or_else(|| configured.family.clone()),
+            line_height: overrides.line_height.unwrap_or(configured.line_height),
+            letter_spacing: overrides
+                .letter_spacing
+                .map_or(configured.letter_spacing, |spacing| spacing * self.ui_scale),
         };
-        let known = self.families.iter().skip(1);
-        let index = match known.map(Option::as_deref).position(|f| f == Some(name)) {
-            Some(index) => index + 1,
+        let index = match self.sets.iter().position(|known| *known == set) {
+            Some(index) => index,
             None => {
-                self.families.push(Some(name.to_owned()));
-                self.families.len() - 1
+                self.sets.push(set);
+                self.sets.len() - 1
             }
         };
-        // Past `u16::MAX` families, which no set of profiles reaches.
-        u16::try_from(index).map_or(FamilyId::CONFIGURED, FamilyId)
+        // Past `u16::MAX` sets, which no set of profiles reaches.
+        u16::try_from(index).map_or(FaceSetId::CONFIGURED, FaceSetId)
+    }
+
+    /// The face set `id`, the configured one for an id no longer registered.
+    fn set(&self, id: FaceSetId) -> &FaceSet {
+        self.sets.get(usize::from(id.0)).unwrap_or(&self.sets[0])
+    }
+
+    /// Empties the registry but for `configured`, with every metric and glyph.
+    fn reset_sets(&mut self, configured: FaceSet) {
+        self.sets = vec![configured];
+        self.grids.clear();
+        self.clear();
     }
 
     /// Cell of the grid font `font`, measured on first use.
@@ -453,8 +510,12 @@ impl Glyphs {
         if let Some(&grid) = self.grids.get(&font) {
             return grid;
         }
-        let name = &self.families[usize::from(font.family.0)];
-        let grid = Self::measure(&mut self.font_system, name, font.size.pixels());
+        // Borrowed apart from the font system.
+        let set = self
+            .sets
+            .get(usize::from(font.faces.0))
+            .unwrap_or(&self.sets[0]);
+        let grid = Self::measure(&mut self.font_system, set, font.size.pixels());
         self.grids.insert(font, grid);
         grid
     }
@@ -466,14 +527,17 @@ impl Glyphs {
         self.grid(GridFont::new(self.base));
     }
 
-    /// Changes the font (family, ligatures, features) and base size: new metrics, and
-    /// every cached glyph is dropped.
+    /// Changes the font (family, spacing, ligatures, features) and base size: new
+    /// metrics, and every face set and cached glyph is dropped.
     pub fn set_font(&mut self, font: &FontOptions, font_size: f32) {
-        self.families[0] = resolve_family(self.font_system.db(), font.family.clone());
+        self.letter_spacing = font.letter_spacing;
         self.ligatures = font.ligatures;
         self.features = font.features.clone();
-        self.grids.clear();
-        self.clear();
+        self.reset_sets(FaceSet {
+            family: resolve_family(self.font_system.db(), font.family.clone()),
+            line_height: font.line_height,
+            letter_spacing: font.letter_spacing * self.ui_scale,
+        });
         self.set_font_size(font_size);
     }
 
@@ -484,19 +548,22 @@ impl Glyphs {
 
     /// Attributes the grid text is shaped with: its family, style and OpenType features.
     /// Owned, so that the font system can be borrowed while shaping with them.
-    fn grid_attrs(&self, id: FamilyId, bold: bool, italic: bool) -> AttrsOwned {
+    fn grid_attrs(&self, id: FaceSetId, bold: bool, italic: bool) -> AttrsOwned {
         let attrs = Attrs::new()
-            .family(family(&self.families[usize::from(id.0)]))
+            .family(family(&self.set(id).family))
             .font_features(self.features.clone());
         AttrsOwned::new(&styled(attrs, bold, italic))
     }
 
-    /// Scales the interface font to a window of scale factor `scale`; the cache is
-    /// dropped when its size changes.
+    /// Scales the interface font and the letter spacing of the grid to a window of scale
+    /// factor `scale`; when it changes, every face set and cached glyph is dropped.
     pub fn set_ui_scale(&mut self, scale: f32) {
         if scale != self.ui_scale {
             self.ui_scale = scale;
-            self.clear();
+            let mut configured = self.sets[0].clone();
+            configured.letter_spacing = self.letter_spacing * scale;
+            self.reset_sets(configured);
+            self.grid(GridFont::new(self.base));
         }
     }
 
@@ -518,12 +585,12 @@ impl Glyphs {
     /// Metrics of the interface font `font`, scaled to the window.
     fn ui_metrics(&self, font: UiFont) -> Metrics {
         let font_size = font.size() * self.ui_scale;
-        Metrics::new(font_size, line_height(font_size))
+        Metrics::new(font_size, line_height(font_size, DEFAULT_LINE_HEIGHT))
     }
 
     /// The family the grid is shaped with, `None` for the monospace family of the system.
     pub fn grid_family(&self) -> Option<&str> {
-        self.families[0].as_deref()
+        self.sets[0].family.as_deref()
     }
 
     /// Width of `text` on one line in the interface font `font`, in pixels.
@@ -532,7 +599,7 @@ impl Glyphs {
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
         buffer.set_text(
             text,
-            &Attrs::new().family(ui_family(font, &self.families[0])),
+            &Attrs::new().family(ui_family(font, &self.sets[0].family)),
             Shaping::Advanced,
             None,
         );
@@ -577,7 +644,7 @@ impl Glyphs {
     fn text_system(&mut self) -> (&mut FontSystem, Attrs<'_>) {
         (
             &mut self.font_system,
-            Attrs::new().family(family(&self.families[0])),
+            Attrs::new().family(family(&self.sets[0].family)),
         )
     }
 
@@ -606,7 +673,7 @@ impl Glyphs {
     }
 
     fn shape_char(&mut self, key: GlyphKey) -> Option<Shaped> {
-        let attrs = self.grid_attrs(key.font.family, key.bold, key.italic);
+        let attrs = self.grid_attrs(key.font.faces, key.bold, key.italic);
         let metrics = self.grid(key.font).0;
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
         let mut text = [0; 4];
@@ -619,7 +686,10 @@ impl Glyphs {
         );
         buffer.shape_until_scroll(&mut self.font_system, false);
         let run = buffer.layout_runs().next()?;
-        let physical = run.glyphs.first()?.physical((0.0, 0.0), 1.0);
+        // Centered in the columns the character covers, spacing included.
+        let columns = key.c.width().unwrap_or(1).max(1);
+        let shift = self.spacing_shift(key.font.faces, columns);
+        let physical = run.glyphs.first()?.physical((shift, 0.0), 1.0);
         let line_y = run.line_y.round() as i32;
         Some(Shaped {
             raster: physical.cache_key,
@@ -661,7 +731,7 @@ impl Glyphs {
         bold: bool,
         italic: bool,
     ) -> Vec<RunGlyph> {
-        let attrs = self.grid_attrs(font.family, bold, italic);
+        let attrs = self.grid_attrs(font.faces, bold, italic);
         let metrics = self.grid(font).0;
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
         buffer.set_text(text, &attrs.as_attrs(), Shaping::Advanced, None);
@@ -685,7 +755,10 @@ impl Glyphs {
             let (Some(&(_, c)), Ok(index)) = (chars.get(cell), u16::try_from(cell)) else {
                 continue;
             };
-            let physical = glyph.physical((-cluster.1, 0.0), 1.0);
+            // A ligature is centered in all the cells of its cluster.
+            let cells = cell_of(glyph.end) - cell;
+            let shift = self.spacing_shift(font.faces, cells);
+            let physical = glyph.physical((shift - cluster.1, 0.0), 1.0);
             let alone = self.shaped(GlyphKey::grid(c, font, bold, italic));
             let same_glyph = alone.is_some_and(|alone| {
                 (alone.raster.font_id, alone.raster.glyph_id)
@@ -695,10 +768,16 @@ impl Glyphs {
                 cell: index,
                 raster: physical.cache_key,
                 offset: [physical.x, line_y + physical.y],
-                ligated: cell_of(glyph.end) - cell > 1 || !same_glyph,
+                ligated: cells > 1 || !same_glyph,
             });
         }
         glyphs
+    }
+
+    /// Moves a glyph covering `cells` cells of the face set `id` by half their letter
+    /// spacing, in pixels.
+    fn spacing_shift(&self, id: FaceSetId, cells: usize) -> f32 {
+        self.set(id).letter_spacing * cells as f32 / 2.0
     }
 
     /// The glyph `key` rasterized and placed in the atlas on first use, its offset taken

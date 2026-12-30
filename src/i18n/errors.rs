@@ -267,6 +267,11 @@ pub enum ValueError {
         min: f64,
         max: f64,
     },
+    /// A number of a profile: from `min` to `max`.
+    NumberRange {
+        min: f64,
+        max: f64,
+    },
     /// The `direction` of a split of a layout.
     Direction,
     /// The `ratio` of a split of a layout.
@@ -635,6 +640,11 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
             args.set("min", *min);
             args.set("max", *max);
             "font-size"
+        }
+        ValueError::NumberRange { min, max } => {
+            args.set("min", *min);
+            args.set("max", *max);
+            "number-range"
         }
     }
 }

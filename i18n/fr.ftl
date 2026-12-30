@@ -273,6 +273,8 @@ settings-field = { $field ->
     [language] Langue
     [font-family] Famille
     [font-size] Taille
+    [font-line-height] Interligne
+    [font-letter-spacing] Espacement des caractères
     [font-ligatures] Ligatures
     [font-features] Fonctionnalités OpenType
     [startup-mode] Taille de la fenêtre
@@ -374,6 +376,8 @@ settings-field-hint = { $field ->
     [language] Langue des menus, de la palette et des réglages. Par défaut : celle du système.
     [font-family] Police du texte du terminal. Par défaut : la police monospace du système.
     [font-size] Taille du texte du terminal, en points. Par défaut : { $default }.
+    [font-line-height] Hauteur d'une ligne, en multiple de la taille de police, de 1 à 2. Par défaut : { $default }.
+    [font-letter-spacing] Pixels ajoutés entre les caractères, ou retirés si négatif, de -2 à 10. Par défaut : { $default }.
     [font-ligatures] -> ou === en un seul symbole, si la police le permet. Par défaut : activé.
     [font-features] Fonctionnalités OpenType de la police, comme zero ou ss01. Par défaut : aucune.
     [startup-mode] Taille d'une nouvelle fenêtre. Par défaut : taille configurée.
@@ -1082,6 +1086,7 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [model-twice] ce modèle est déjà dans la liste
     [header-list] une liste de noms d’en-têtes est attendue
     [font-size] une taille de { $min } à { $max }, ou une chaîne signée comme "+2"
+    [number-range] un nombre de { $min } à { $max }
     [not-one-of] valeur invalide « { $value } », valeurs possibles : { $expected }
     [provider-name] un nom de fournisseur ne contient que des lettres sans accent, des chiffres, « - » et « _ »
     [base-url] une adresse https:// sans nom d'utilisateur, « ? » ni « # » attendue
@@ -1301,6 +1306,12 @@ profile-editor = { $label ->
     [font-family] Police
     [global-font] Police des réglages
     [font-size] Taille de police
+    [line-height] Interligne
+    [letter-spacing] Espacement des caractères
+    [global-value] Valeur des réglages
+    [custom-value] Personnalisé
+    [line-height-invalid] Saisissez un nombre de 1 à 2
+    [letter-spacing-invalid] Saisissez un nombre de -2 à 10
     [global-size] Taille des réglages
     [points] Points
     [relative] Relative à la taille

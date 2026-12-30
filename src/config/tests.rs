@@ -449,6 +449,8 @@ language = "fr"
 [font]
 family = "JetBrains Mono"
 size = 11.5
+line_height = 1.5
+letter_spacing = -1
 ligatures = false
 features = "ss01 -calt cv05=2"
 
@@ -575,6 +577,8 @@ when = 'user == "root"'
             font: FontConfig {
                 family: Some("JetBrains Mono".to_owned()),
                 size: 11.5,
+                line_height: 1.5,
+                letter_spacing: -1.0,
                 ligatures: false,
                 features: FontFeatureList(vec![
                     (FeatureTag::new(b"ss01"), 1),
@@ -1597,6 +1601,24 @@ fn font_size_is_clamped() {
     assert_eq!(errors.len(), 1);
     let (config, _) = parse("[font]\nsize = 1\n");
     assert_eq!(config.font.size, MIN_FONT_SIZE);
+}
+
+#[test]
+fn line_height_and_letter_spacing_are_clamped_and_reported() {
+    let (config, errors) = parse("[font]\nline_height = 3\nletter_spacing = -5\n");
+    assert_eq!(config.font.line_height, MAX_LINE_HEIGHT);
+    assert_eq!(config.font.letter_spacing, MIN_LETTER_SPACING);
+    let messages: Vec<_> = errors.iter().map(|e| e.message(Lang::EnUs)).collect();
+    assert_eq!(
+        messages,
+        [
+            "`font.line_height`: 3 is out of 1 to 2, using 2",
+            "`font.letter_spacing`: -5 is out of -2 to 10, using -2",
+        ]
+    );
+    let (config, _) = parse("[font]\nline_height = 0.5\nletter_spacing = 40\n");
+    assert_eq!(config.font.line_height, MIN_LINE_HEIGHT);
+    assert_eq!(config.font.letter_spacing, MAX_LETTER_SPACING);
 }
 
 #[test]

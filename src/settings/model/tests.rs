@@ -320,6 +320,8 @@ fn font_section_has_the_ligature_toggle_and_the_features_field() {
         &[
             Field::FontFamily,
             Field::FontSize,
+            Field::FontLineHeight,
+            Field::FontLetterSpacing,
             Field::FontLigatures,
             Field::FontFeatures,
         ]
@@ -2201,4 +2203,23 @@ fn a_mac_model_writes_cmd_and_compares_with_the_mac_defaults() {
     assert_eq!(changes, set(&["keybindings", "Cmd+T"], text("none")));
     let changes = m.replace_shortcut(Action::NewTab, shortcut("Super+F7"));
     assert_eq!(changes, set(&["keybindings", "Cmd+F7"], text("new_tab")));
+}
+
+#[test]
+fn line_height_and_letter_spacing_show_and_write_their_key() {
+    let m = model("");
+    assert_eq!(m.text(Field::FontLineHeight), "1.3");
+    assert_eq!(m.text(Field::FontLetterSpacing), "0");
+    assert_eq!(
+        m.edit(Field::FontLineHeight, Input::Text("1.5".into())),
+        Ok(set(&["font", "line_height"], Value::Float(1.5)))
+    );
+    assert_eq!(
+        m.edit(Field::FontLetterSpacing, Input::Text("-1".into())),
+        Ok(set(&["font", "letter_spacing"], Value::Float(-1.0)))
+    );
+    assert_eq!(
+        m.edit(Field::FontLetterSpacing, Input::Text("11".into())),
+        Err(InputError::AtMost(10.0))
+    );
 }

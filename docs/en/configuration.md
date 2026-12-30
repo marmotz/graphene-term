@@ -237,6 +237,8 @@ This is the complete list. Values shown are the defaults.
 |----------|---------|--------------------------------------------------------------------------------------------|
 | `family` | `""`    | Font family name. Empty uses the system monospace font. On Linux, `fc-list : family` lists installed fonts. |
 | `size`   | `14.0`  | Size in points, from 6 to 72.                                                              |
+| `line_height` | `1.3` | Height of a line, as a multiple of the size, from 1.0 to 2.0. |
+| `letter_spacing` | `0.0` | Logical pixels added between characters, from -2 to 10; a negative value brings them closer. |
 | `ligatures` | `true` | Shows the ligatures of the fonts that have some (Fira Code, JetBrains Mono...): `->`, `===` and the like are drawn as one symbol. |
 | `features` | `""`   | OpenType features of the terminal text, separated by spaces or commas: `"ss01"` or `"+ss01"` enables a feature, `"-calt"` disables it, `"cv05=2"` sets a value. A tag is 4 characters; when a tag is repeated, the last one wins. Example: `"zero ss01"`. |
 

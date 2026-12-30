@@ -504,6 +504,8 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
         Section::Font => &[
             Field::FontFamily,
             Field::FontSize,
+            Field::FontLineHeight,
+            Field::FontLetterSpacing,
             Field::FontLigatures,
             Field::FontFeatures,
         ],
@@ -1340,6 +1342,8 @@ impl SettingsModel {
                         ProfileMsg::Theme,
                         ProfileMsg::FontFamily,
                         ProfileMsg::FontSize,
+                        ProfileMsg::LineHeight,
+                        ProfileMsg::LetterSpacing,
                         ProfileMsg::Colors,
                     ]
                     .map(|value| Msg::Settings(SettingsMsg::ProfileEditor(value))),

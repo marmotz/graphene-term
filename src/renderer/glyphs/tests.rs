@@ -203,22 +203,58 @@ fn shaped_runs_are_cached_per_size() {
     assert_eq!(glyphs.cached_runs, 2);
 }
 
-#[test]
-fn a_family_is_registered_once_and_none_is_the_configured_one() {
-    let mut glyphs = test_font();
-    assert_eq!(glyphs.family_id(None), FamilyId::CONFIGURED);
-    let first = glyphs.family_id(Some("First"));
-    let second = glyphs.family_id(Some("Second"));
-    assert_ne!(first, FamilyId::CONFIGURED);
-    assert_ne!(first, second);
-    assert_eq!(glyphs.family_id(Some("First")), first);
+/// The overrides of the family `name` alone.
+fn named(name: &str) -> FaceOverrides<'_> {
+    FaceOverrides {
+        family: Some(name),
+        ..FaceOverrides::default()
+    }
+}
+
+fn spaced(line_height: f32, letter_spacing: f32) -> FontOptions {
+    FontOptions {
+        line_height,
+        letter_spacing,
+        ..FontOptions::default()
+    }
 }
 
 #[test]
-fn each_family_has_its_own_cached_glyphs_and_runs() {
+fn a_face_set_is_registered_once_and_no_override_is_the_configured_one() {
+    let mut glyphs = test_font();
+    assert_eq!(
+        glyphs.face_set(FaceOverrides::default()),
+        FaceSetId::CONFIGURED
+    );
+    // Writing the configured values changes nothing.
+    let same = FaceOverrides {
+        family: Some(TEST_FONT_FAMILY),
+        line_height: Some(DEFAULT_LINE_HEIGHT),
+        letter_spacing: Some(0.0),
+    };
+    assert_eq!(glyphs.face_set(same), FaceSetId::CONFIGURED);
+    let first = glyphs.face_set(named("First"));
+    let second = glyphs.face_set(named("Second"));
+    let taller = glyphs.face_set(FaceOverrides {
+        line_height: Some(1.5),
+        ..FaceOverrides::default()
+    });
+    let wider = glyphs.face_set(FaceOverrides {
+        letter_spacing: Some(2.0),
+        ..FaceOverrides::default()
+    });
+    let ids = [FaceSetId::CONFIGURED, first, second, taller, wider];
+    for (index, id) in ids.iter().enumerate() {
+        assert!(!ids[index + 1..].contains(id), "{ids:?}");
+    }
+    assert_eq!(glyphs.face_set(named("First")), first);
+}
+
+#[test]
+fn each_face_set_has_its_own_cached_glyphs_and_runs() {
     let mut glyphs = test_font();
     let other = GridFont {
-        family: glyphs.family_id(Some("No Such Family")),
+        faces: glyphs.face_set(named("No Such Family")),
         size: SIZE,
     };
     glyphs.cell_size_at(other);
@@ -237,11 +273,17 @@ fn each_family_has_its_own_cached_glyphs_and_runs() {
 }
 
 #[test]
-fn a_font_change_keeps_the_ids_of_the_other_families() {
+fn a_font_change_empties_the_registry() {
     let mut glyphs = test_font();
-    let id = glyphs.family_id(Some("Other"));
+    glyphs.face_set(named("Other"));
     glyphs.set_font(&FontOptions::default(), FONT_SIZE);
-    assert_eq!(glyphs.family_id(Some("Other")), id);
+    assert_eq!(glyphs.sets.len(), 1);
+    // A stale id draws with the configured set.
+    let stale = GridFont {
+        faces: FaceSetId(7),
+        size: SIZE,
+    };
+    assert_eq!(glyphs.cell_size_at(stale), glyphs.cell_size());
 }
 
 #[test]
@@ -251,12 +293,87 @@ fn a_pane_changing_font_gets_a_new_grid_in_the_same_rectangle() {
     let grid = |cell| crate::terminal::layout::GridLayout::new(rect, cell, 0.0);
     let before = grid(glyphs.cell_size_at(SIZE));
     let larger = GridFont {
-        family: glyphs.family_id(Some("No Such Family")),
+        faces: glyphs.face_set(named("No Such Family")),
         size: GridSize::new(FONT_SIZE * 2.0),
     };
     let after = grid(glyphs.cell_size_at(larger));
     assert!(after.window_size().num_cols < before.window_size().num_cols);
     assert!(after.window_size().num_lines < before.window_size().num_lines);
+}
+
+#[test]
+fn the_default_cell_is_the_advance_by_1_3_times_the_size() {
+    let mut glyphs = test_font();
+    let advance = glyphs.ui_text_width(UiFont::Mono, "M") / PALETTE_FONT_SIZE * FONT_SIZE;
+    let cell = glyphs.cell_size();
+    assert!((cell.width - advance).abs() < 0.01, "{cell:?} {advance}");
+    assert_eq!(cell.height, (FONT_SIZE * 1.3).ceil());
+}
+
+#[test]
+fn line_height_and_letter_spacing_change_the_cell() {
+    let plain = test_font().cell_size();
+    let cell = Glyphs::with_test_font(&spaced(2.0, 3.0), FONT_SIZE).cell_size();
+    assert_eq!(cell.height, FONT_SIZE * 2.0);
+    assert_eq!(cell.width, plain.width + 3.0);
+    let cell = Glyphs::with_test_font(&spaced(1.0, -2.0), FONT_SIZE).cell_size();
+    assert_eq!(cell.height, FONT_SIZE);
+    assert_eq!(cell.width, plain.width - 2.0);
+    // A cell stays at least one pixel wide.
+    let tiny = Glyphs::with_test_font(&spaced(1.3, -2.0), 1.0).cell_size();
+    assert_eq!(tiny.width, 1.0);
+}
+
+#[test]
+fn letter_spacing_is_scaled_with_the_window() {
+    let plain = test_font().cell_size();
+    let mut glyphs = Glyphs::with_test_font(&spaced(1.3, 2.0), FONT_SIZE);
+    let pane = FaceOverrides {
+        letter_spacing: Some(4.0),
+        ..FaceOverrides::default()
+    };
+    glyphs.face_set(pane);
+    glyphs.set_ui_scale(2.0);
+    assert_eq!(glyphs.sets.len(), 1);
+    assert_eq!(glyphs.cell_size().width, plain.width + 4.0);
+    let font = GridFont {
+        faces: glyphs.face_set(pane),
+        size: SIZE,
+    };
+    assert_eq!(glyphs.cell_size_at(font).width, plain.width + 8.0);
+}
+
+#[test]
+fn glyphs_are_shifted_by_half_the_letter_spacing() {
+    let mut plain = test_font();
+    let mut spread = Glyphs::with_test_font(&spaced(1.3, 4.0), FONT_SIZE);
+    let left = |glyphs: &mut Glyphs, c| glyphs.get(key(c)).unwrap().left;
+    assert_eq!(left(&mut spread, 'a'), left(&mut plain, 'a') + 2);
+    let run_lefts = |glyphs: &mut Glyphs| {
+        let run = glyphs.shape_run("->", SIZE.into(), false, false);
+        run.iter()
+            .filter_map(|glyph| Some(glyphs.run_glyph(glyph)?.left))
+            .collect::<Vec<_>>()
+    };
+    let expected: Vec<_> = run_lefts(&mut plain).iter().map(|x| x + 2).collect();
+    assert_eq!(run_lefts(&mut spread), expected);
+}
+
+#[test]
+fn a_detached_copy_keeps_the_face_sets_and_their_cells() {
+    let mut glyphs = Glyphs::with_test_font(&spaced(1.5, 2.0), FONT_SIZE);
+    glyphs.set_ui_scale(2.0);
+    let font = GridFont {
+        faces: glyphs.face_set(FaceOverrides {
+            line_height: Some(1.8),
+            ..FaceOverrides::default()
+        }),
+        size: SIZE,
+    };
+    let cell = glyphs.cell_size_at(font);
+    let mut copy = glyphs.detached();
+    assert_eq!(copy.cell_size(), glyphs.cell_size());
+    assert_eq!(copy.cell_size_at(font), cell);
 }
 
 #[test]
@@ -279,7 +396,7 @@ fn font_change_updates_the_family_and_metrics_and_clears_the_cache() {
     let generation = glyphs.generation();
     glyphs.set_font(&FontOptions::default(), FONT_SIZE * 2.0);
     assert_eq!(
-        glyphs.families[0],
+        glyphs.sets[0].family,
         resolve_family(glyphs.font_system.db(), None)
     );
     assert_eq!(glyphs.cell_size().height, (FONT_SIZE * 2.0 * 1.3).ceil());
@@ -310,7 +427,7 @@ fn pixels(glyphs: &mut Glyphs, key: GlyphKey) -> Vec<u8> {
 #[test]
 fn test_font_is_the_only_font_loaded() {
     let glyphs = Glyphs::with_test_font(&FontOptions::default(), FONT_SIZE);
-    assert_eq!(glyphs.families[0].as_deref(), Some(TEST_FONT_FAMILY));
+    assert_eq!(glyphs.sets[0].family.as_deref(), Some(TEST_FONT_FAMILY));
     let families: Vec<_> = glyphs
         .font_system
         .db()

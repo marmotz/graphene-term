@@ -254,6 +254,8 @@ Questo è l'elenco completo. I valori mostrati sono quelli predefiniti.
 |--------------|-------------|-------------------------------------------------------------------------------------|
 | `family` | `""`    | Nome della famiglia di caratteri. Vuoto usa il carattere a spaziatura fissa del sistema. Su Linux, `fc-list : family` elenca i caratteri installati. |
 | `size`   | `14.0`  | Dimensione in punti, da 6 a 72.                                                         |
+| `line_height` | `1.3` | Altezza di una riga, come multiplo della dimensione, da 1,0 a 2,0. |
+| `letter_spacing` | `0.0` | Pixel logici aggiunti tra i caratteri, da -2 a 10; un valore negativo li avvicina. |
 | `ligatures` | `true` | Mostra le legature dei caratteri che ne hanno (Fira Code, JetBrains Mono...): `->`, `===` e simili sono disegnati come un unico simbolo. |
 | `features` | `""`   | Funzionalità OpenType del testo del terminale, separate da spazi o virgole: `"ss01"` o `"+ss01"` attiva una funzionalità, `"-calt"` la disattiva, `"cv05=2"` imposta un valore. Un tag ha 4 caratteri; quando un tag è ripetuto, vince l'ultimo. Esempio: `"zero ss01"`. |
 

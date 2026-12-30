@@ -173,3 +173,21 @@ fn reset_reads_profiles_and_themes_again() {
     assert_eq!(palette.background, RED);
     assert_eq!(palette.foreground, RED);
 }
+
+#[test]
+fn line_height_and_letter_spacing_come_from_the_first_profile_that_has_them() {
+    let dir = temp_dir("spacing");
+    write_profile(&dir, "wide", "[font]\nletter_spacing = 3\n");
+    write_profile(
+        &dir,
+        "tall",
+        "[font]\nline_height = 1.8\nletter_spacing = 1\n",
+    );
+    let appearances = appearances(&dir);
+    let appearance = appearances.of_layers(&["wide".to_owned()], Some("tall"));
+    let faces = appearance.font.faces();
+    assert_eq!(faces.family, None);
+    assert_eq!(faces.line_height, Some(1.8));
+    assert_eq!(faces.letter_spacing, Some(3.0));
+    assert_eq!(appearances.of(None).font.faces(), Default::default());
+}

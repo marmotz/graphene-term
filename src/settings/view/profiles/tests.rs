@@ -350,3 +350,36 @@ fn font_sizes_are_written_as_points_or_as_a_change() {
     );
     assert_eq!(size_value("big", true), None);
 }
+
+#[test]
+fn line_height_and_letter_spacing_are_read_from_the_typed_text() {
+    let line = FontNumber::LineHeight;
+    assert_eq!(line.value("1,4"), Some(ProfileValue::Float(1.4)));
+    assert_eq!(line.value("3"), None);
+    let spacing = FontNumber::LetterSpacing;
+    assert_eq!(spacing.value("-1.5"), Some(ProfileValue::Float(-1.5)));
+    assert_eq!(spacing.value("11"), None);
+    assert_eq!(spacing.value("wide"), None);
+}
+
+#[test]
+fn the_profile_editor_shows_the_spacing_of_the_profile() {
+    let dir = directory("spacing");
+    std::fs::write(
+        dir.join("profiles/prod.toml"),
+        "[font]\nline_height = 1.6\n",
+    )
+    .unwrap();
+    let mut window = Window::open(model(&dir));
+    window.click("prod");
+    let texts: Vec<&str> = window.texts.iter().map(|(text, _)| text.as_str()).collect();
+    for expected in [
+        "Line height",
+        "Letter spacing",
+        "Custom",
+        "1.6",
+        "Value of the settings",
+    ] {
+        assert!(texts.contains(&expected), "{expected} not in {texts:?}");
+    }
+}

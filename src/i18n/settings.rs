@@ -620,6 +620,8 @@ pub enum SettingsField {
     Language,
     FontFamily,
     FontSize,
+    FontLineHeight,
+    FontLetterSpacing,
     FontLigatures,
     FontFeatures,
     StartupMode,
@@ -693,10 +695,12 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 70] = [
+    pub const ALL: [SettingsField; 72] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
+        SettingsField::FontLineHeight,
+        SettingsField::FontLetterSpacing,
         SettingsField::FontLigatures,
         SettingsField::FontFeatures,
         SettingsField::StartupMode,
@@ -863,6 +867,12 @@ pub enum ProfileMsg {
     Points,
     Relative,
     SizeInvalid,
+    LineHeight,
+    LetterSpacing,
+    GlobalValue,
+    CustomValue,
+    LineHeightInvalid,
+    LetterSpacingInvalid,
     Colors,
     AddColor,
     RemoveValue,
@@ -882,7 +892,7 @@ pub enum ProfileMsg {
 
 impl ProfileMsg {
     #[cfg(test)]
-    pub const ALL: [ProfileMsg; 32] = [
+    pub const ALL: [ProfileMsg; 38] = [
         ProfileMsg::Command,
         ProfileMsg::CommandExample,
         ProfileMsg::CommandUnterminated,
@@ -900,6 +910,12 @@ impl ProfileMsg {
         ProfileMsg::Points,
         ProfileMsg::Relative,
         ProfileMsg::SizeInvalid,
+        ProfileMsg::LineHeight,
+        ProfileMsg::LetterSpacing,
+        ProfileMsg::GlobalValue,
+        ProfileMsg::CustomValue,
+        ProfileMsg::LineHeightInvalid,
+        ProfileMsg::LetterSpacingInvalid,
         ProfileMsg::Colors,
         ProfileMsg::AddColor,
         ProfileMsg::RemoveValue,
@@ -936,6 +952,12 @@ impl ProfileMsg {
             Self::Points => "points",
             Self::Relative => "relative",
             Self::SizeInvalid => "size-invalid",
+            Self::LineHeight => "line-height",
+            Self::LetterSpacing => "letter-spacing",
+            Self::GlobalValue => "global-value",
+            Self::CustomValue => "custom-value",
+            Self::LineHeightInvalid => "line-height-invalid",
+            Self::LetterSpacingInvalid => "letter-spacing-invalid",
             Self::Colors => "colors",
             Self::AddColor => "add-color",
             Self::RemoveValue => "remove",
@@ -1483,6 +1505,8 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::Language => "language",
         SettingsField::FontFamily => "font-family",
         SettingsField::FontSize => "font-size",
+        SettingsField::FontLineHeight => "font-line-height",
+        SettingsField::FontLetterSpacing => "font-letter-spacing",
         SettingsField::FontLigatures => "font-ligatures",
         SettingsField::FontFeatures => "font-features",
         SettingsField::StartupMode => "startup-mode",

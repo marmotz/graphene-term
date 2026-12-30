@@ -91,6 +91,14 @@ pub const SEMANTIC_ESCAPE_CHARS: &str = ",│`|\"' ()[]{}<>\t";
 pub const DEFAULT_FONT_SIZE: f32 = 14.0;
 pub const MIN_FONT_SIZE: f32 = 6.0;
 pub const MAX_FONT_SIZE: f32 = 72.0;
+/// `font.line_height`, a multiple of the font size.
+pub const DEFAULT_LINE_HEIGHT: f32 = 1.3;
+pub const MIN_LINE_HEIGHT: f32 = 1.0;
+pub const MAX_LINE_HEIGHT: f32 = 2.0;
+/// `font.letter_spacing`, in logical pixels.
+pub const DEFAULT_LETTER_SPACING: f32 = 0.0;
+pub const MIN_LETTER_SPACING: f32 = -2.0;
+pub const MAX_LETTER_SPACING: f32 = 10.0;
 /// Upper bound of `scrollback.lines`.
 pub const MAX_SCROLLBACK_LINES: usize = 100_000;
 /// Bounds of `quick_terminal.size`, in percent of the screen.
@@ -150,6 +158,8 @@ impl Default for Config {
             font: FontConfig {
                 family: None,
                 size: DEFAULT_FONT_SIZE,
+                line_height: DEFAULT_LINE_HEIGHT,
+                letter_spacing: DEFAULT_LETTER_SPACING,
                 ligatures: true,
                 features: FontFeatureList::default(),
             },

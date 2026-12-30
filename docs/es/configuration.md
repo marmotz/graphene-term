@@ -249,6 +249,8 @@ Esta es la lista completa. Los valores mostrados son los de por defecto.
 |----------|-------------|-----------------------------------------------------------------------------------------|
 | `family` | `""`    | Nombre de la familia tipográfica. Vacío usa la fuente monoespaciada del sistema. En Linux, `fc-list : family` lista las fuentes instaladas. |
 | `size`   | `14.0`  | Tamaño en puntos, de 6 a 72.                                                            |
+| `line_height` | `1.3` | Altura de una línea, como múltiplo del tamaño, de 1,0 a 2,0. |
+| `letter_spacing` | `0.0` | Píxeles lógicos añadidos entre caracteres, de -2 a 10; un valor negativo los acerca. |
 | `ligatures` | `true` | Muestra las ligaduras de las fuentes que las tienen (Fira Code, JetBrains Mono...): `->`, `===` y similares se dibujan como un solo símbolo. |
 | `features` | `""`   | Características OpenType del texto del terminal, separadas por espacios o comas: `"ss01"` o `"+ss01"` activa una característica, `"-calt"` la desactiva, `"cv05=2"` fija un valor. Una etiqueta tiene 4 caracteres; cuando una etiqueta se repite, gana la última. Ejemplo: `"zero ss01"`. |
 

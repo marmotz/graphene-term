@@ -283,6 +283,8 @@ settings-field = { $field ->
     [language] Language
     [font-family] Family
     [font-size] Size
+    [font-line-height] Line height
+    [font-letter-spacing] Letter spacing
     [font-ligatures] Ligatures
     [font-features] OpenType features
     [startup-mode] Window size
@@ -384,6 +386,8 @@ settings-field-hint = { $field ->
     [language] Language of the menus, the palette and the settings. Default: the system's.
     [font-family] Font of the terminal text. Default: the system monospace font.
     [font-size] Size of the terminal text, in points. Default: { $default }.
+    [font-line-height] Height of a line, as a multiple of the font size, from 1 to 2. Default: { $default }.
+    [font-letter-spacing] Pixels added between characters, or removed when negative, from -2 to 10. Default: { $default }.
     [font-ligatures] Draws -> or === as one symbol, with the fonts that have ligatures. Default: on.
     [font-features] OpenType features of the font, such as zero or ss01. Default: none.
     [startup-mode] Size of a new window. Default: configured size.
@@ -1142,6 +1146,7 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [model-twice] this model is already listed
     [header-list] expected a list of header names
     [font-size] a size from { $min } to { $max }, or a signed string such as "+2"
+    [number-range] a number from { $min } to { $max }
     [not-one-of] invalid value "{ $value }", expected one of { $expected }
     [provider-name] a provider name only has unaccented letters, digits, "-" and "_"
     [base-url] expected an https:// address without a user name, "?" nor "#"
@@ -1364,6 +1369,12 @@ profile-editor = { $label ->
     [font-family] Font family
     [global-font] Font of the settings
     [font-size] Font size
+    [line-height] Line height
+    [letter-spacing] Letter spacing
+    [global-value] Value of the settings
+    [custom-value] Custom
+    [line-height-invalid] Enter a number from 1 to 2
+    [letter-spacing-invalid] Enter a number from -2 to 10
     [global-size] Size of the settings
     [points] Points
     [relative] Relative to the size

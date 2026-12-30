@@ -214,6 +214,10 @@ pub struct FontConfig {
     /// `None` uses the system monospace font.
     pub family: Option<String>,
     pub size: f32,
+    /// Height of a cell, as a multiple of the font size.
+    pub line_height: f32,
+    /// Added to the width of a cell, in logical pixels.
+    pub letter_spacing: f32,
     /// Shows the ligatures of the fonts that have some.
     pub ligatures: bool,
     /// OpenType features applied to the grid text.

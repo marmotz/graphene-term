@@ -198,3 +198,19 @@ fn check_reports_an_unknown_theme_and_the_errors_of_a_theme_once() {
     assert_eq!(errors[1].file, dir.join("themes/mine.toml"));
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn line_height_and_letter_spacing_are_read_within_their_bounds() {
+    let (profile, errors) = parse_text("[font]\nline_height = 1.5\nletter_spacing = -2");
+    assert!(errors.is_empty(), "{errors:?}");
+    assert_eq!(profile.font.line_height, Some(1.5));
+    assert_eq!(profile.font.letter_spacing, Some(-2.0));
+    let (profile, errors) = parse_text("[font]\nline_height = 3\nletter_spacing = \"wide\"");
+    assert_eq!(profile.font.line_height, None);
+    assert_eq!(profile.font.letter_spacing, None);
+    assert_eq!(keys(&errors), ["font.line_height", "font.letter_spacing"]);
+    assert_eq!(
+        errors[0].message(Lang::EnUs).to_string(),
+        "invalid value for `font.line_height`: a number from 1 to 2"
+    );
+}

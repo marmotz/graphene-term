@@ -8,7 +8,7 @@ use crate::i18n::Lang;
 use crate::input::keybindings::Keybindings;
 use crate::renderer::banner::Banner;
 use crate::renderer::chrome::pane_bar;
-use crate::renderer::{self, FamilyId, UiFont, graphics};
+use crate::renderer::{self, FaceSetId, UiFont, graphics};
 use crate::state::history::writer::History;
 use crate::terminal::PaneId;
 use crate::terminal::layout::GridLayout;
@@ -56,7 +56,7 @@ impl Session {
         self.window.request_redraw();
     }
 
-    /// Grid font of the pane `id`: the family and size of its profile, its zoom on top,
+    /// Grid font of the pane `id`: the font of its profile, its zoom on top,
     /// at the scale of the window. The panes of tmux share the one of their session: their
     /// sizes are in cells of the same size.
     pub(super) fn pane_font(&mut self, id: PaneId) -> Option<renderer::GridFont> {
@@ -69,7 +69,7 @@ impl Session {
             .of_layers(&pane.rule_profiles, pane.profile.as_deref())
             .font;
         Some(renderer::GridFont {
-            family: self.renderer.family_id(font.family.as_deref()),
+            faces: self.renderer.face_set(font.faces()),
             size: grid_size(
                 font.base_size(self.font_size),
                 pane.font_offset,
@@ -81,7 +81,7 @@ impl Session {
     /// Grid font of the panes of a tmux session, `offset` points from the configured size.
     fn tmux_font(&self, offset: f32) -> renderer::GridFont {
         renderer::GridFont {
-            family: FamilyId::CONFIGURED,
+            faces: FaceSetId::CONFIGURED,
             size: grid_size(self.font_size, offset, self.window.scale_factor() as f32),
         }
     }

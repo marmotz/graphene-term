@@ -11,7 +11,10 @@ use serde::Deserialize;
 
 use super::error::{ConfigError, ConfigErrorKind, key_path};
 use super::reader::{Reader, parse_root};
-use super::{MAX_FONT_SIZE, MIN_FONT_SIZE};
+use super::{
+    MAX_FONT_SIZE, MAX_LETTER_SPACING, MAX_LINE_HEIGHT, MIN_FONT_SIZE, MIN_LETTER_SPACING,
+    MIN_LINE_HEIGHT,
+};
 use crate::i18n::{ConfigMsg, ValueError};
 use crate::theme::{self, ColorKey};
 
@@ -32,6 +35,9 @@ pub enum FontSize {
 pub struct ProfileFont {
     pub family: Option<String>,
     pub size: Option<FontSize>,
+    pub line_height: Option<f32>,
+    /// In logical pixels.
+    pub letter_spacing: Option<f32>,
 }
 
 /// A profile. Every key is optional: what it leaves out keeps the global behaviour.
@@ -332,6 +338,14 @@ fn read_font(reader: &mut Reader<'_>, table: &DeTable<'_>, font: &mut ProfileFon
                 font.family = string(reader, value, &segments).filter(|family| !family.is_empty());
             }
             "size" => font.size = read_size(reader, value),
+            "line_height" => {
+                let bounds = (MIN_LINE_HEIGHT, MAX_LINE_HEIGHT);
+                font.line_height = read_number(reader, value, &segments, bounds);
+            }
+            "letter_spacing" => {
+                let bounds = (MIN_LETTER_SPACING, MAX_LETTER_SPACING);
+                font.letter_spacing = read_number(reader, value, &segments, bounds);
+            }
             _ => reader.unknown_key(
                 Some("font"),
                 name,
@@ -340,6 +354,29 @@ fn read_font(reader: &mut Reader<'_>, table: &DeTable<'_>, font: &mut ProfileFon
             ),
         }
     }
+}
+
+/// The number of the key `segments`, refused outside the bounds of `config.toml`.
+fn read_number(
+    reader: &mut Reader<'_>,
+    value: &Spanned<DeValue<'_>>,
+    segments: &[&str],
+    (min, max): (f32, f32),
+) -> Option<f32> {
+    let number = f32::deserialize(ValueDeserializer::from(value.clone()))
+        .ok()
+        .filter(|number| (min..=max).contains(number));
+    if number.is_none() {
+        let detail = ConfigMsg::InvalidValue {
+            path: segments.join("."),
+            reason: ValueError::NumberRange {
+                min: super::reader::number(min),
+                max: super::reader::number(max),
+            },
+        };
+        invalid(reader, value, segments, detail);
+    }
+    number
 }
 
 /// `font.size`: a number of points in the bounds of `config.toml`, or a signed string

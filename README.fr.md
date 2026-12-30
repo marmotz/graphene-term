@@ -135,6 +135,8 @@ panneaux.
   [raccourcis clavier](docs/fr/keybindings.md#défilement-et-taille-de-police).
 - **Ligatures** et fonctionnalités OpenType des polices :
   [paramètres de police](docs/fr/configuration.md#font).
+- **Interligne et espacement des caractères**, à régler selon sa vue, son écran et sa
+  police, aussi par profil : [paramètres de police](docs/fr/configuration.md#font).
 - **Palette de commandes** avec recherche approximative sur toutes les actions, rangées
   en groupes titrés avec leurs icônes et vos actions récentes en tête, ce que fait celle
   sélectionnée, et `F1` pour ouvrir son aide :

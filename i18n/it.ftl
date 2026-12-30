@@ -273,6 +273,8 @@ settings-field = { $field ->
     [language] Lingua
     [font-family] Famiglia
     [font-size] Dimensione
+    [font-line-height] Interlinea
+    [font-letter-spacing] Spaziatura dei caratteri
     [font-ligatures] Legature
     [font-features] Funzionalità OpenType
     [startup-mode] Dimensione della finestra
@@ -374,6 +376,8 @@ settings-field-hint = { $field ->
     [language] Lingua dei menu, della palette e delle impostazioni. Predefinito: quella del sistema.
     [font-family] Carattere del testo del terminale. Predefinito: il carattere a spaziatura fissa del sistema.
     [font-size] Dimensione del testo del terminale, in punti. Predefinito: { $default }.
+    [font-line-height] Altezza di una riga, come multiplo della dimensione del carattere, da 1 a 2. Predefinito: { $default }.
+    [font-letter-spacing] Pixel aggiunti tra i caratteri, o tolti se negativo, da -2 a 10. Predefinito: { $default }.
     [font-ligatures] -> o === come un solo simbolo, se il carattere lo permette. Predefinito: attivo.
     [font-features] Funzionalità OpenType del carattere, come zero o ss01. Predefinito: nessuna.
     [startup-mode] Dimensione di una nuova finestra. Predefinito: dimensione configurata.
@@ -1082,6 +1086,7 @@ config-invalid-value = valore non valido per `{ $path }`: { $reason ->
     [model-twice] questo modello è già nell’elenco
     [header-list] è richiesto un elenco di nomi di intestazioni
     [font-size] una dimensione da { $min } a { $max }, o una stringa con segno come "+2"
+    [number-range] un numero da { $min } a { $max }
     [not-one-of] valore non valido «{ $value }», valori possibili: { $expected }
     [provider-name] il nome di un provider contiene solo lettere senza accenti, cifre, «-» e «_»
     [base-url] previsto un indirizzo https:// senza nome utente, «?» né «#»
@@ -1301,6 +1306,12 @@ profile-editor = { $label ->
     [font-family] Carattere
     [global-font] Carattere delle impostazioni
     [font-size] Dimensione del carattere
+    [line-height] Interlinea
+    [letter-spacing] Spaziatura dei caratteri
+    [global-value] Valore delle impostazioni
+    [custom-value] Personalizzato
+    [line-height-invalid] Inserisci un numero da 1 a 2
+    [letter-spacing-invalid] Inserisci un numero da -2 a 10
     [global-size] Dimensione delle impostazioni
     [points] Punti
     [relative] Relativa alla dimensione

@@ -217,6 +217,16 @@ fn font_is_reloaded_when_family_ligatures_or_features_change() {
         ..base.clone()
     };
     assert!(font_changed(&base, &features));
+    let taller = FontConfig {
+        line_height: 1.5,
+        ..base.clone()
+    };
+    assert!(font_changed(&base, &taller));
+    let wider = FontConfig {
+        letter_spacing: 2.0,
+        ..base.clone()
+    };
+    assert!(font_changed(&base, &wider));
 }
 
 #[test]
@@ -225,11 +235,15 @@ fn font_options_carry_the_configured_font() {
         family: Some("Fira Code".to_owned()),
         ligatures: false,
         features: FontFeatureList::parse("ss01 -calt").unwrap(),
+        line_height: 1.6,
+        letter_spacing: -1.0,
         ..Config::default().font
     };
     let options = font_options(&config);
     assert_eq!(options.family.as_deref(), Some("Fira Code"));
     assert!(!options.ligatures);
+    assert_eq!(options.line_height, 1.6);
+    assert_eq!(options.letter_spacing, -1.0);
     assert_eq!(options.features, config.features.font_features());
 }
 

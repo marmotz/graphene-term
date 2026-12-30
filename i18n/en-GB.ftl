@@ -82,6 +82,7 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [model-twice] this model is already listed
     [header-list] expected a list of header names
     [font-size] a size from { $min } to { $max }, or a signed string such as "+2"
+    [number-range] a number from { $min } to { $max }
     [not-one-of] invalid value "{ $value }", expected one of { $expected }
     [provider-name] a provider name only has unaccented letters, digits, "-" and "_"
     [base-url] expected an https:// address without a user name, "?" nor "#"

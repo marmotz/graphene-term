@@ -14,6 +14,8 @@ const PREVIOUS: &[(&str, &str)] = &[
     ("language", r#""fr""#),
     ("font.family", r#""Hack""#),
     ("font.size", "20.0"),
+    ("font.line_height", "1.5"),
+    ("font.letter_spacing", "2.0"),
     ("font.ligatures", "false"),
     ("font.features", r#""ss01""#),
     ("window.startup_mode", r#""maximized""#),
@@ -95,6 +97,30 @@ use Held::{Previous, Value};
 
 /// A key, a value written for it, what the option holds then and the message reported.
 const REFUSED: &[(&str, &str, Held, &str)] = &[
+    (
+        "font.line_height",
+        "3",
+        Value(r#"2.0"#),
+        "`font.line_height`: 3 is out of 1 to 2, using 2",
+    ),
+    (
+        "font.line_height",
+        "nan",
+        Previous,
+        "invalid value for `font.line_height`: not a number",
+    ),
+    (
+        "font.letter_spacing",
+        "-3",
+        Value(r#"-2.0"#),
+        "`font.letter_spacing`: -3 is out of -2 to 10, using -2",
+    ),
+    (
+        "font.letter_spacing",
+        "\"wide\"",
+        Previous,
+        "invalid value for `font.letter_spacing`: invalid type: string \"wide\", expected f32",
+    ),
     (
         "language",
         r#""xx""#,

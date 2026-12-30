@@ -273,6 +273,8 @@ settings-field = { $field ->
     [language] Idioma
     [font-family] Familia
     [font-size] Tamaño
+    [font-line-height] Interlineado
+    [font-letter-spacing] Espaciado de caracteres
     [font-ligatures] Ligaduras
     [font-features] Funciones OpenType
     [startup-mode] Tamaño de la ventana
@@ -374,6 +376,8 @@ settings-field-hint = { $field ->
     [language] Idioma de los menús, la paleta y los ajustes. Predeterminado: el del sistema.
     [font-family] Fuente del texto del terminal. Predeterminado: la fuente monoespaciada del sistema.
     [font-size] Tamaño del texto del terminal, en puntos. Predeterminado: { $default }.
+    [font-line-height] Altura de una línea, como múltiplo del tamaño de fuente, de 1 a 2. Predeterminado: { $default }.
+    [font-letter-spacing] Píxeles añadidos entre caracteres, o quitados si es negativo, de -2 a 10. Predeterminado: { $default }.
     [font-ligatures] -> o === como un solo símbolo, si la fuente lo permite. Predeterminado: activado.
     [font-features] Funciones OpenType de la fuente, como zero o ss01. Predeterminado: ninguna.
     [startup-mode] Tamaño de una ventana nueva. Predeterminado: tamaño configurado.
@@ -1082,6 +1086,7 @@ config-invalid-value = valor no válido para `{ $path }`: { $reason ->
     [model-twice] este modelo ya está en la lista
     [header-list] se esperaba una lista de nombres de cabeceras
     [font-size] un tamaño de { $min } a { $max }, o una cadena con signo como "+2"
+    [number-range] un número de { $min } a { $max }
     [not-one-of] valor no válido «{ $value }», valores posibles: { $expected }
     [provider-name] el nombre de un proveedor solo admite letras sin acento, cifras, «-» y «_»
     [base-url] se espera una dirección https:// sin nombre de usuario, «?» ni «#»
@@ -1298,6 +1303,12 @@ profile-editor = { $label ->
     [font-family] Fuente
     [global-font] Fuente de los ajustes
     [font-size] Tamaño de fuente
+    [line-height] Interlineado
+    [letter-spacing] Espaciado de caracteres
+    [global-value] Valor de los ajustes
+    [custom-value] Personalizado
+    [line-height-invalid] Introduce un número de 1 a 2
+    [letter-spacing-invalid] Introduce un número de -2 a 10
     [global-size] Tamaño de los ajustes
     [points] Puntos
     [relative] Relativo al tamaño

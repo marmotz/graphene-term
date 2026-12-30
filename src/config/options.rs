@@ -8,10 +8,11 @@ use toml::de::DeValue;
 use super::reader::{Checked, Clamp, Reader, effect, non_empty, number, positive_size};
 use super::{
     Config, CursorShape, EffectSource, FontFeatureList, Language, MAX_FONT_SIZE,
-    MAX_KEY_HINTS_DELAY_MS, MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE,
-    MAX_SCROLLBACK_LINES, MAX_SEQUENCE_TIMEOUT_MS, MIN_FONT_SIZE, MIN_QUICK_TERMINAL_SIZE,
-    MinimumContrast, OnClose, ProgramWrite, QuickTerminalEdge, QuickTerminalScreen, SshMode,
-    StartupMode, TabPosition, UpdateInterval, WindowScope, WindowStartup,
+    MAX_KEY_HINTS_DELAY_MS, MAX_LETTER_SPACING, MAX_LINE_HEIGHT, MAX_QUICK_TERMINAL_ANIMATION_MS,
+    MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES, MAX_SEQUENCE_TIMEOUT_MS, MIN_FONT_SIZE,
+    MIN_LETTER_SPACING, MIN_LINE_HEIGHT, MIN_QUICK_TERMINAL_SIZE, MinimumContrast, OnClose,
+    ProgramWrite, QuickTerminalEdge, QuickTerminalScreen, SshMode, StartupMode, TabPosition,
+    UpdateInterval, WindowScope, WindowStartup,
 };
 use crate::i18n::{ChoiceMsg, SettingsField as Field, ValueError};
 use crate::input::keybindings;
@@ -138,6 +139,8 @@ pub(crate) fn spec(field: Field) -> Option<&'static OptionSpec> {
         Field::Language => &LANGUAGE,
         Field::FontFamily => &FONT_FAMILY,
         Field::FontSize => &FONT_SIZE,
+        Field::FontLineHeight => &FONT_LINE_HEIGHT,
+        Field::FontLetterSpacing => &FONT_LETTER_SPACING,
         Field::FontLigatures => &FONT_LIGATURES,
         Field::FontFeatures => &FONT_FEATURES,
         Field::StartupMode => &STARTUP_MODE,
@@ -255,22 +258,60 @@ const FONT_SIZE: OptionSpec = OptionSpec {
             path,
             &mut config.font.size,
             &previous.font.size,
-            |size: f32| {
-                if !size.is_finite() {
-                    Checked::Invalid(ValueError::NotANumber)
-                } else if (MIN_FONT_SIZE..=MAX_FONT_SIZE).contains(&size) {
-                    Checked::Valid(size)
-                } else {
-                    let clamped = size.clamp(MIN_FONT_SIZE, MAX_FONT_SIZE);
-                    let clamp = Clamp::out_of_range(
-                        number(size),
-                        number(MIN_FONT_SIZE),
-                        number(MAX_FONT_SIZE),
-                        number(clamped),
-                    );
-                    Checked::Clamped(clamped, clamp)
-                }
-            },
+            |size| within(size, MIN_FONT_SIZE, MAX_FONT_SIZE),
+        );
+    },
+};
+
+/// A number from `min` to `max`, brought back to the nearest bound when outside.
+fn within(value: f32, min: f32, max: f32) -> Checked<f32> {
+    if !value.is_finite() {
+        Checked::Invalid(ValueError::NotANumber)
+    } else if (min..=max).contains(&value) {
+        Checked::Valid(value)
+    } else {
+        let clamped = value.clamp(min, max);
+        let clamp = Clamp::out_of_range(number(value), number(min), number(max), number(clamped));
+        Checked::Clamped(clamped, clamp)
+    }
+}
+
+const FONT_LINE_HEIGHT: OptionSpec = OptionSpec {
+    path: &["font", "line_height"],
+    control: Control::Number(NumberRange {
+        min: MIN_LINE_HEIGHT as f64,
+        max: Some(MAX_LINE_HEIGHT as f64),
+        integer: false,
+    }),
+    get: |config| Scalar::Float(number(config.font.line_height)),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.font.line_height,
+            &previous.font.line_height,
+            |height| within(height, MIN_LINE_HEIGHT, MAX_LINE_HEIGHT),
+        );
+    },
+};
+
+const FONT_LETTER_SPACING: OptionSpec = OptionSpec {
+    path: &["font", "letter_spacing"],
+    control: Control::Number(NumberRange {
+        min: MIN_LETTER_SPACING as f64,
+        max: Some(MAX_LETTER_SPACING as f64),
+        integer: false,
+    }),
+    get: |config| Scalar::Float(number(config.font.letter_spacing)),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.font.letter_spacing,
+            &previous.font.letter_spacing,
+            |spacing| within(spacing, MIN_LETTER_SPACING, MAX_LETTER_SPACING),
         );
     },
 };

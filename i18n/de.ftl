@@ -273,6 +273,8 @@ settings-field = { $field ->
     [language] Sprache
     [font-family] Familie
     [font-size] Größe
+    [font-line-height] Zeilenhöhe
+    [font-letter-spacing] Zeichenabstand
     [font-ligatures] Ligaturen
     [font-features] OpenType-Funktionen
     [startup-mode] Fenstergröße
@@ -374,6 +376,8 @@ settings-field-hint = { $field ->
     [language] Sprache der Menüs, der Palette und der Einstellungen. Standard: die des Systems.
     [font-family] Schrift des Terminaltexts. Standard: die Monospace-Schrift des Systems.
     [font-size] Größe des Terminaltexts, in Punkt. Standard: { $default }.
+    [font-line-height] Höhe einer Zeile als Vielfaches der Schriftgröße, von 1 bis 2. Standard: { $default }.
+    [font-letter-spacing] Pixel, die zwischen Zeichen hinzugefügt oder bei negativem Wert entfernt werden, von -2 bis 10. Standard: { $default }.
     [font-ligatures] Zeichnet -> oder === als ein Symbol, bei Schriften mit Ligaturen. Standard: an.
     [font-features] OpenType-Features der Schrift, etwa zero oder ss01. Standard: keine.
     [startup-mode] Größe eines neuen Fensters. Standard: konfigurierte Größe.
@@ -1082,6 +1086,7 @@ config-invalid-value = ungültiger Wert für `{ $path }`: { $reason ->
     [model-twice] dieses Modell steht schon in der Liste
     [header-list] eine Liste von Header-Namen wird erwartet
     [font-size] eine Größe von { $min } bis { $max } oder eine Zeichenkette mit Vorzeichen wie "+2"
+    [number-range] eine Zahl von { $min } bis { $max }
     [not-one-of] ungültiger Wert „{ $value }“, möglich sind { $expected }
     [provider-name] ein Anbietername enthält nur Buchstaben ohne Akzente, Ziffern, „-“ und „_“
     [base-url] eine https://-Adresse ohne Benutzernamen, „?“ und „#“ erwartet
@@ -1301,6 +1306,12 @@ profile-editor = { $label ->
     [font-family] Schriftart
     [global-font] Schrift der Einstellungen
     [font-size] Schriftgröße
+    [line-height] Zeilenhöhe
+    [letter-spacing] Zeichenabstand
+    [global-value] Wert aus den Einstellungen
+    [custom-value] Eigener Wert
+    [line-height-invalid] Gib eine Zahl von 1 bis 2 ein
+    [letter-spacing-invalid] Gib eine Zahl von -2 bis 10 ein
     [global-size] Größe der Einstellungen
     [points] Punkte
     [relative] Relativ zur Größe

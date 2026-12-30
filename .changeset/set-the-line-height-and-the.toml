@@ -1,0 +1,6 @@
+type = "feature"
+guide = "configuration.md#font"
+
+en = """
+Set the line height and the letter spacing of the terminal text, in the settings window, in `config.toml` (`font.line_height`, `font.letter_spacing`) or per profile.
+"""

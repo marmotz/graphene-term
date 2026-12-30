@@ -12,9 +12,12 @@ use super::{
     square_button,
 };
 use crate::config::edit::profiles::{ProfileOp, ProfileValue, RuleEntry};
-use crate::config::profiles::{FontSize, Profile};
+use crate::config::profiles::{FontSize, Profile, ProfileFont};
 use crate::config::rules::Expr;
-use crate::config::{ConfigError, ConfigErrorKind, MAX_FONT_SIZE, MIN_FONT_SIZE};
+use crate::config::{
+    Config, ConfigError, ConfigErrorKind, MAX_FONT_SIZE, MAX_LETTER_SPACING, MAX_LINE_HEIGHT,
+    MIN_FONT_SIZE, MIN_LETTER_SPACING, MIN_LINE_HEIGHT,
+};
 use crate::i18n::{
     self, ConfigMsg, Lang, Msg, ProfileMsg, SettingsGroup, SettingsMsg, TerminalMsg, UiText,
 };
@@ -339,6 +342,14 @@ impl View {
                 ui.vertical(|ui| self.size_field(ui, lang, model, name, profile, ops));
                 ui.end_row();
 
+                for field in FontNumber::ALL {
+                    self.marks.label(ui, self.marks.text(label(field.label())));
+                    ui.vertical(|ui| {
+                        self.number_field(ui, lang, model, name, profile, field, ops);
+                    });
+                    ui.end_row();
+                }
+
                 self.marks
                     .label(ui, self.marks.text(label(ProfileMsg::Colors)));
                 ui.vertical(|ui| self.colors(ui, lang, model, name, profile, ops));
@@ -467,6 +478,67 @@ impl View {
             && size_value(self.profiles.shown("size", &number), relative).is_none()
         {
             error_label(ui, label(ProfileMsg::SizeInvalid));
+        }
+    }
+
+    /// Whether the profile changes `field`, then its number.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "one row of the profile editor, like the other fields"
+    )]
+    fn number_field(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        name: &str,
+        profile: &Profile,
+        field: FontNumber,
+        ops: &mut Vec<ProfileOp>,
+    ) {
+        let label =
+            |msg: ProfileMsg| i18n::text(lang, &Msg::Settings(SettingsMsg::ProfileEditor(msg)));
+        let value = field.of(&profile.font);
+        let current = match value {
+            None => ProfileMsg::GlobalValue,
+            Some(_) => ProfileMsg::CustomValue,
+        };
+        let key = field.key();
+        let path = ["font", key];
+        let typed = ui
+            .horizontal(|ui| {
+                let mut picked = current;
+                ComboBox::from_id_salt(("profile_number_mode", key))
+                    .width(FIELD_WIDTH - SIZE_WIDTH)
+                    .selected_text(label(current))
+                    .show_ui(ui, |ui| {
+                        for mode in [ProfileMsg::GlobalValue, ProfileMsg::CustomValue] {
+                            if ui.show_selectable(mode == picked, label(mode)).clicked() {
+                                picked = mode;
+                            }
+                        }
+                    });
+                if picked != current {
+                    self.profiles.texts.remove(key);
+                    let global = number(field.configured(model.config()));
+                    let value =
+                        (picked == ProfileMsg::CustomValue).then_some(ProfileValue::Float(global));
+                    ops.push(set(name, &path, value));
+                }
+                let shown = number(value?).to_string();
+                let typed = self
+                    .profiles
+                    .text(ui, key, &shown, UiText::default(), SIZE_WIDTH);
+                if let Some(value) = typed.as_deref().and_then(|text| field.value(text)) {
+                    ops.push(set(name, &path, Some(value)));
+                }
+                Some(shown)
+            })
+            .inner;
+        if let Some(shown) = typed
+            && field.value(self.profiles.shown(key, &shown)).is_none()
+        {
+            error_label(ui, label(field.invalid()));
         }
     }
 
@@ -925,6 +997,70 @@ fn set_color(name: String, key: ColorKey, color: Option<Rgb>) -> ProfileOp {
 
 fn color_id(key: ColorKey) -> String {
     format!("color.{}", key.path().join("."))
+}
+
+/// A number of `[font]` a profile can change, besides the size.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FontNumber {
+    LineHeight,
+    LetterSpacing,
+}
+
+impl FontNumber {
+    const ALL: [Self; 2] = [Self::LineHeight, Self::LetterSpacing];
+
+    /// Its key in `[font]`.
+    fn key(self) -> &'static str {
+        match self {
+            Self::LineHeight => "line_height",
+            Self::LetterSpacing => "letter_spacing",
+        }
+    }
+
+    fn label(self) -> ProfileMsg {
+        match self {
+            Self::LineHeight => ProfileMsg::LineHeight,
+            Self::LetterSpacing => ProfileMsg::LetterSpacing,
+        }
+    }
+
+    fn invalid(self) -> ProfileMsg {
+        match self {
+            Self::LineHeight => ProfileMsg::LineHeightInvalid,
+            Self::LetterSpacing => ProfileMsg::LetterSpacingInvalid,
+        }
+    }
+
+    fn of(self, font: &ProfileFont) -> Option<f32> {
+        match self {
+            Self::LineHeight => font.line_height,
+            Self::LetterSpacing => font.letter_spacing,
+        }
+    }
+
+    fn configured(self, config: &Config) -> f32 {
+        match self {
+            Self::LineHeight => config.font.line_height,
+            Self::LetterSpacing => config.font.letter_spacing,
+        }
+    }
+
+    /// The typed number as written in a profile; `None` out of bounds.
+    fn value(self, text: &str) -> Option<ProfileValue> {
+        let (min, max) = match self {
+            Self::LineHeight => (MIN_LINE_HEIGHT, MAX_LINE_HEIGHT),
+            Self::LetterSpacing => (MIN_LETTER_SPACING, MAX_LETTER_SPACING),
+        };
+        let typed: f32 = text.trim().replace(',', ".").parse().ok()?;
+        (min..=max)
+            .contains(&typed)
+            .then(|| ProfileValue::Float(number(typed)))
+    }
+}
+
+/// `value` as typed, without the digits an `f32` gains as an `f64`.
+fn number(value: f32) -> f64 {
+    value.to_string().parse().unwrap_or(f64::from(value))
 }
 
 /// `text` as a value, an empty one removing the key.

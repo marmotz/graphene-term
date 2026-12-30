@@ -256,6 +256,8 @@ Das ist die vollständige Liste. Die angegebenen Werte sind die Standardwerte.
 |-------------|----------|----------------------------------------------------------------------------------------|
 | `family` | `""`    | Name der Schriftfamilie. Leer verwendet die Festbreitenschrift des Systems. Unter Linux listet `fc-list : family` die installierten Schriften auf. |
 | `size`   | `14.0`  | Größe in Punkt, von 6 bis 72.                                                           |
+| `line_height` | `1.3` | Höhe einer Zeile als Vielfaches der Größe, von 1,0 bis 2,0. |
+| `letter_spacing` | `0.0` | Logische Pixel zwischen den Zeichen, von -2 bis 10; ein negativer Wert rückt sie zusammen. |
 | `ligatures` | `true` | Zeigt die Ligaturen der Schriften, die welche haben (Fira Code, JetBrains Mono...): `->`, `===` und Ähnliches werden als ein Symbol gezeichnet. |
 | `features` | `""`   | OpenType-Features des Terminaltexts, durch Leerzeichen oder Kommas getrennt: `"ss01"` oder `"+ss01"` schaltet ein Feature ein, `"-calt"` schaltet es aus, `"cv05=2"` setzt einen Wert. Ein Tag hat 4 Zeichen; wird ein Tag wiederholt, gewinnt das letzte. Beispiel: `"zero ss01"`. |
 

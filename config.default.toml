@@ -12,6 +12,10 @@
 # family = ""
 ## Size in points, from 6 to 72.
 # size = 14.0
+## Height of a line, as a multiple of the size, from 1.0 to 2.0.
+# line_height = 1.3
+## Logical pixels added between characters, from -2 to 10 (negative brings them closer).
+# letter_spacing = 0.0
 ## Show the ligatures of fonts that have some (Fira Code, JetBrains Mono...).
 # ligatures = true
 ## OpenType features, separated by spaces: "ss01" enables, "-calt" disables, "cv05=2" sets a value.
