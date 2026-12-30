@@ -1108,7 +1108,9 @@ regional variants `en-GB.ftl` and `fr-CA.ftl`, then `es.ftl`, `de.ftl` and `it.f
 translated by AI and marked `unreviewed`, see `i18n/CONTRIBUTING.md`),
 embedded by `include_str!` and parsed once into `fluent_bundle::concurrent::FluentBundle`s
 (`Sync`: notifications are formatted on another thread), with Unicode isolation marks
-turned off since the interface has no right-to-left text. One exhaustive `match`
+turned off since the interface has no right-to-left text. A bundle is parsed the first
+time a text is looked up in its language, so that the languages the user does not read
+cost no memory: a test parses every file instead. One exhaustive `match`
 (`i18n::fluent`) gives the identifier and the arguments of each variant, so a new variant
 does not compile until it has an identifier. A domain has its own enum, held by a variant
 of `Msg` (`Msg::Assistant(AssistantMsg)`) and declared in its module of `i18n` with the

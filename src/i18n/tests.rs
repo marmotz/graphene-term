@@ -770,3 +770,35 @@ fn detect_falls_back_to_english() {
         Lang::EnUs
     );
 }
+
+/// Languages whose bundle was parsed.
+fn parsed(bundles: &Bundles) -> Vec<Lang> {
+    LANGS
+        .into_iter()
+        .filter(|&lang| bundles.0[lang as usize].get().is_some())
+        .collect()
+}
+
+#[test]
+fn a_language_is_parsed_the_first_time_a_text_is_asked_in_it() {
+    let bundles = Bundles::new();
+    let msg = Msg::Duration(DurationMsg::Seconds { s: 3 });
+    assert_eq!(parsed(&bundles), []);
+
+    assert_eq!(bundles.text(Lang::Fr, &msg), text(Lang::Fr, &msg));
+    assert_eq!(parsed(&bundles), [Lang::Fr]);
+
+    bundles.text(Lang::De, &msg);
+    assert_eq!(parsed(&bundles), [Lang::Fr, Lang::De]);
+}
+
+#[test]
+fn a_fallback_is_parsed_only_for_a_message_the_variant_lacks() {
+    let msg = Msg::Duration(DurationMsg::Seconds { s: 3 });
+    assert!(!message_ids(Lang::FrCa).contains(&fluent(&msg).0));
+    let bundles = Bundles::new();
+
+    assert_eq!(bundles.text(Lang::FrCa, &msg), text(Lang::Fr, &msg));
+
+    assert_eq!(parsed(&bundles), [Lang::Fr, Lang::FrCa]);
+}

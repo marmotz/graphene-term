@@ -12,7 +12,7 @@
 //! numbers of the Fluent messages ([`text`]), the number fields of the settings
 //! ([`format_number`], [`parse_number`]) and the dates ([`format_date`]).
 
-use std::sync::LazyLock;
+use std::sync::OnceLock;
 
 use fluent_bundle::concurrent::FluentBundle;
 use fluent_bundle::{FluentArgs, FluentError, FluentResource};
@@ -224,9 +224,43 @@ impl Lang {
 
 type Bundle = FluentBundle<FluentResource>;
 
-/// The bundle of every language, in [`Lang`] order, parsed on first use. The
-/// concurrent bundle is `Sync`: notifications are formatted on another thread.
-static BUNDLES: LazyLock<[Bundle; LANGS.len()]> = LazyLock::new(|| LANGS.map(bundle));
+/// The bundles of the languages, each parsed the first time a text is looked up in it:
+/// an interface usually reads one language, two with a regional variant.
+struct Bundles([OnceLock<Bundle>; LANGS.len()]);
+
+impl Bundles {
+    const fn new() -> Self {
+        Self([const { OnceLock::new() }; LANGS.len()])
+    }
+
+    fn get(&self, lang: Lang) -> &Bundle {
+        self.0[lang as usize].get_or_init(|| bundle(lang))
+    }
+
+    /// Text of `msg` in `lang`, or in the first of its [fallbacks](Lang::fallbacks)
+    /// that defines it. A fallback is only parsed when the languages before it lack
+    /// the message.
+    fn text(&self, lang: Lang, msg: &Msg) -> UiText {
+        let (id, args) = fluent(msg);
+        let found = lang
+            .fallbacks()
+            .find_map(|lang| format(self.get(lang), id, &args).map(|formatted| (lang, formatted)));
+        match found {
+            Some((lang, (text, errors))) => {
+                if !errors.is_empty() {
+                    log::warn!("i18n: {id} in {}: {errors:?}", lang.tag());
+                }
+                UiText(text)
+            }
+            // The tests check that every message exists in every base language.
+            None => UiText(id.to_owned()),
+        }
+    }
+}
+
+/// The bundles of the interface. The concurrent bundle is `Sync`: notifications are
+/// formatted on another thread.
+static BUNDLES: Bundles = Bundles::new();
 
 /// Bundle of `lang`, from its embedded file. A file that does not parse panics: the
 /// tests parse every file, so it cannot ship.
@@ -355,20 +389,7 @@ impl PartialEq<String> for UiText {
 /// Text of `msg` in `lang`, or in the first of its [fallbacks](Lang::fallbacks) that
 /// defines it.
 pub fn text(lang: Lang, msg: &Msg) -> UiText {
-    let (id, args) = fluent(msg);
-    let found = lang.fallbacks().find_map(|lang| {
-        format(&BUNDLES[lang as usize], id, &args).map(|formatted| (lang, formatted))
-    });
-    match found {
-        Some((lang, (text, errors))) => {
-            if !errors.is_empty() {
-                log::warn!("i18n: {id} in {}: {errors:?}", lang.tag());
-            }
-            UiText(text)
-        }
-        // The tests check that every message exists in every base language.
-        None => UiText(id.to_owned()),
-    }
+    BUNDLES.text(lang, msg)
 }
 
 /// Fluent identifier of `msg` and its arguments. Exhaustive: a new [`Msg`] variant

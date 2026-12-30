@@ -188,7 +188,7 @@ The hypotheses drawn from the code before measuring, checked against the profile
 | Track | Verdict | Evidence |
 |---|---|---|
 | `MemoryHints::MemoryUsage` on the GPU device | Applied, the largest gain | [Memory hints](#memory-hints): 56 MiB less at rest, no measured loss of frames per second |
-| Parse a language on demand | Confirmed, small | Fluent bundles: 3.7 MiB of heap, 7 languages parsed at once |
+| Parse a language on demand | Applied, small | [Fluent bundles](#fluent-bundles): 3.7 MiB of heap in the profile, 7 languages parsed at once |
 | ICU formatters on demand | Ruled out for memory | No ICU allocation seen by heaptrack in these runs (the formatters are only built to show a date or a number) |
 | Load only the useful GPU backend | Ruled out on X11 | Vulkan alone is initialised: an opaque surface is enough there, and no GL or EGL library is mapped but those of the Vulkan driver. Not checked on Wayland |
 | Reuse the font database | Ruled out | egui gets a copy of the database (`Glyphs::font_system`), without a second scan. Fonts take 1.8 MiB of heap in all |
@@ -257,6 +257,26 @@ is under it).
 The first trial, on an older build, had lost 7 % of the DOOM-fire frames per second
 (4108 to 3825 fps). This run does not reproduce it; the floor of 3700 fps holds in both.
 Measured on this GPU and driver only.
+
+### Fluent bundles
+
+Each language is parsed the first time a text is looked up in it (`Bundles` in
+`src/i18n.rs`), instead of the seven together. A French or English interface parses one
+bundle, a regional variant (`en-GB`, `fr-CA`) its own and, for the messages it lacks, that
+of its parent.
+
+Heap taken by the bundles, read with `mallinfo2` around each parse in a temporary test (a
+dev build, glibc allocator, rustc 1.99.1):
+
+| Bundles parsed | Heap (MiB) |
+|---|---|
+| Before: the 7 languages | 4.38 |
+| After: `fr` | 0.87 |
+| After: `fr` and `fr-CA` | 0.88 |
+
+That is about 3.5 MiB less in the window. The effect on the PSS of the whole window, on the
+first frame and on the DOOM-fire frames per second was not measured with the benchmark
+script: the session was locked.
 
 ## Not measured
 
