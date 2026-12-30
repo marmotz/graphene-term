@@ -149,8 +149,11 @@ sulla prima riga del comando.
 
 Quando uno degli errori più comuni interrompe un comando, una o due frasi sotto il suo
 blocco dicono che cosa è successo, senza l'assistente e senza inviare nulla da nessuna
-parte. Quando un comando aiuta a capire, è scritto sotto con un pulsante **Inserisci**,
-che lo mette nel prompt: nulla viene eseguito finché non premi `Invio`.
+parte. Quando un comando aiuta a capire, è scritto sotto con due pulsanti:
+**Inserisci** lo mette nel prompt, dove nulla viene eseguito finché non premi `Invio`, e
+**Esegui** lo avvia subito; ciò che avevi digitato viene messo da parte e torna al prompt
+successivo. **Esegui** manca quando il comando non sta nel riquadro o contiene caratteri
+nascosti, e quando la shell non può mettere da parte la riga digitata.
 
 | Errore                         | Comando suggerito                                            |
 |--------------------------------|--------------------------------------------------------------|
@@ -164,7 +167,7 @@ La spiegazione compare solo sotto l'ultimo comando fallito e scompare quando ne 
 eseguito un altro (una riga vuota o `Ctrl+C` la lasciano). È nascosta finché il suo blocco
 è [compresso](#compressione) e sotto i programmi a schermo intero. Il suo testo non fa
 parte dell'output: non si può selezionare, e copie, esportazioni e `graphene ctl` lo
-escludono. Il pulsante si può premere solo nel prompt.
+escludono. I pulsanti si possono premere solo nel prompt.
 
 - Gli errori sono riconosciuti dal codice di uscita e dai messaggi della shell e del
   sistema in inglese, francese, spagnolo, tedesco e italiano. Senza certezza, non viene
@@ -172,7 +175,7 @@ escludono. Il pulsante si può premere solo nel prompt.
 - Dopo un comando eseguito su un [host remoto](#sessioni-ssh), non vengono proposti né la
   ricerca di pacchetti né il comando per le porte, perché quel sistema è sconosciuto.
 - Serve l'[integrazione con la shell](#integrazione-con-la-shell), come per i blocchi stessi.
-- `help.tips = false`, o **Primi passi, suggerimenti e spiegazioni** nelle impostazioni, le
+- `help.tips = false`, o **Suggerimenti e spiegazioni** nelle impostazioni, le
   disattiva (vedi [Configurazione](configuration.md#help)).
 
 ## Selezionare un blocco

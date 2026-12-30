@@ -1,5 +1,5 @@
 //! The explanation shown under the last failed command: which block has one, its text
-//! wrapped for the columns, and the place of the suggested command and of its button.
+//! wrapped for the columns, and the place of the suggested command and of its buttons.
 //! The diagnosis itself is that of [`diagnosis`](crate::timeline::diagnosis).
 
 use unicode_width::UnicodeWidthChar;
@@ -11,8 +11,10 @@ use crate::timeline::{Block, BlockId, Phase, Status, Timeline};
 
 /// Columns left of the text and of the command, under the accent bar of the panel.
 pub const INDENT: usize = 2;
-/// Columns between the command and its button.
+/// Columns between the command and its buttons.
 const GAP: usize = 2;
+/// Columns between two buttons.
+const BUTTON_GAP: usize = 1;
 /// Columns of the button around its label.
 const BUTTON_PADDING: usize = 2;
 /// Most rows the text takes: a very long path is cut.
@@ -25,7 +27,7 @@ pub struct Explanation {
     pub block: BlockId,
     /// The sentences, wrapped for the columns of the pane.
     pub lines: Vec<String>,
-    /// The suggested command and its button, on the row after the text.
+    /// The suggested command and its buttons, on the row after the text.
     pub command: Option<CommandRow>,
 }
 
@@ -36,45 +38,86 @@ impl Explanation {
     }
 }
 
-/// The row of the suggested command.
+/// What a button of the suggested command does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ButtonKind {
+    /// Puts the command at the prompt, without running it.
+    Insert,
+    /// Runs the command at once.
+    Run,
+}
+
+/// A button after the suggested command.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CommandRow {
-    /// The line the button inserts, with no line break.
-    pub command: String,
-    /// The command as shown from column [`INDENT`]: hidden characters written out, cut
-    /// to leave room for the button.
-    pub shown: String,
+pub struct Button {
+    pub kind: ButtonKind,
     /// First column of the button.
-    pub button: usize,
+    pub column: usize,
     /// Columns of the button.
     pub width: usize,
-    /// Label of the button.
     pub label: String,
 }
 
-impl CommandRow {
-    /// The row of `command` with a button labelled `label`, in `columns` cells; `None`
-    /// when there is no room for any of the command beside the button.
-    fn new(command: String, label: String, columns: usize) -> Option<Self> {
+impl Button {
+    fn new(kind: ButtonKind, column: usize, label: String) -> Self {
         let width = text_width(&label) + BUTTON_PADDING;
+        Self {
+            kind,
+            column,
+            width,
+            label,
+        }
+    }
+}
+
+/// The row of the suggested command.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommandRow {
+    /// The line the buttons send, with no line break.
+    pub command: String,
+    /// The command as shown from column [`INDENT`]: hidden characters written out, cut
+    /// to leave room for the buttons.
+    pub shown: String,
+    pub buttons: Vec<Button>,
+}
+
+impl CommandRow {
+    /// The row of `command` with a button inserting it, labelled `insert`, and one
+    /// running it, labelled `run`, in `columns` cells. The command is only run when it
+    /// is shown as a whole and as it is: with `run` at `None`, or without room for
+    /// that, only the first button shows. `None` when there is no room for any of the
+    /// command beside it.
+    fn new(command: String, insert: String, run: Option<String>, columns: usize) -> Option<Self> {
+        let insert_width = text_width(&insert) + BUTTON_PADDING;
         // At least one column of the command.
         let room = columns
-            .checked_sub(INDENT + GAP + width)
+            .checked_sub(INDENT + GAP + insert_width)
             .filter(|room| *room > 0)?;
-        let shown = cut(&hidden::reveal(&command), room);
-        let button = INDENT + text_width(&shown) + GAP;
+        let revealed = hidden::reveal(&command);
+        let run = run.filter(|run| {
+            let needed = text_width(&revealed) + BUTTON_GAP + text_width(run) + BUTTON_PADDING;
+            revealed == command.as_str() && needed <= room
+        });
+        let shown = cut(&revealed, room);
+        let column = INDENT + text_width(&shown) + GAP;
+        let mut buttons = vec![Button::new(ButtonKind::Insert, column, insert)];
+        if let Some(run) = run {
+            let column = column + insert_width + BUTTON_GAP;
+            buttons.push(Button::new(ButtonKind::Run, column, run));
+        }
         Some(Self {
             command,
             shown,
-            button,
-            width,
-            label,
+            buttons,
         })
     }
 
-    /// Whether column `column` is on the button.
-    pub fn on_button(&self, column: usize) -> bool {
-        (self.button..self.button + self.width).contains(&column)
+    /// The button column `column` is on, if any.
+    pub fn button_at(&self, column: usize) -> Option<ButtonKind> {
+        self.buttons
+            .iter()
+            .find(|button| (button.column..button.column + button.width).contains(&column))
+            .map(|button| button.kind)
     }
 }
 
@@ -108,8 +151,13 @@ impl Timeline {
         let room = columns.checked_sub(INDENT).filter(|room| *room > 0)?;
         let text = i18n::text(lang, &Msg::Terminal(message(&diagnosis.problem)));
         let command = diagnosis.suggestion(system).and_then(|command| {
-            let label = i18n::text(lang, &Msg::Terminal(TerminalMsg::FailureInsert));
-            CommandRow::new(command, label.to_string(), columns)
+            let label = |msg| i18n::text(lang, &Msg::Terminal(msg)).to_string();
+            // Without a way to put the typed line aside, it would run with the command.
+            let run = self
+                .current()
+                .runnable
+                .then(|| label(TerminalMsg::FailureRun));
+            CommandRow::new(command, label(TerminalMsg::FailureInsert), run, columns)
         });
         Some(Explanation {
             block: block.id,
@@ -118,29 +166,30 @@ impl Timeline {
         })
     }
 
-    /// Whether the suggested command can be inserted: the shell is at its prompt.
-    pub fn can_insert_suggestion(&self) -> bool {
+    /// Whether the suggested command can be inserted or run: the shell is at its prompt.
+    pub fn can_use_suggestion(&self) -> bool {
         self.current().phase == Phase::Prompt
     }
 
-    /// The command inserted by a press on column `column` of row `line` of the
-    /// explanation of `block`, in a pane of `columns` cells: `None` off the button, or
-    /// while the command cannot be inserted.
-    pub fn insertion_at(
+    /// What a press on column `column` of row `line` of the explanation of `block` does,
+    /// with the command it sends, in a pane of `columns` cells: `None` off the buttons,
+    /// or while the shell is not at its prompt.
+    pub fn suggestion_at(
         &self,
         block: BlockId,
         line: usize,
         column: usize,
         columns: usize,
-    ) -> Option<String> {
-        if !self.can_insert_suggestion() {
+    ) -> Option<(ButtonKind, String)> {
+        if !self.can_use_suggestion() {
             return None;
         }
         let explanation = self
             .explanation(columns)
             .filter(|explanation| explanation.block == block && explanation.lines.len() == line)?;
         let command = explanation.command?;
-        command.on_button(column).then_some(command.command)
+        let kind = command.button_at(column)?;
+        Some((kind, command.command))
     }
 }
 

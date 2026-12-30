@@ -150,8 +150,12 @@ des Befehls.
 
 Stoppt einer der häufigsten Fehler einen Befehl, sagen ein oder zwei Sätze unter seinem
 Block, was passiert ist, ohne den Assistenten und ohne etwas irgendwohin zu senden. Hilft
-ein Befehl bei der Suche nach der Ursache, steht er darunter mit einer Schaltfläche
-**Einfügen**, die ihn an die Eingabezeile setzt: Nichts läuft, bevor Sie `Enter` drücken.
+ein Befehl bei der Suche nach der Ursache, steht er darunter mit zwei Schaltflächen:
+**Einfügen** setzt ihn an die Eingabezeile, wo nichts läuft, bevor Sie `Enter` drücken, und
+**Ausführen** startet ihn sofort; das bereits Getippte wird beiseitegelegt und kehrt an der
+nächsten Eingabezeile zurück. **Ausführen** fehlt, wenn der Befehl nicht in den Bereich
+passt oder verborgene Zeichen enthält und wenn die Shell die getippte Zeile nicht
+beiseitelegen kann.
 
 | Fehler                           | Vorgeschlagener Befehl                                     |
 |----------------------------------|------------------------------------------------------------|
@@ -165,8 +169,7 @@ Die Erklärung erscheint nur unter dem letzten fehlgeschlagenen Befehl und versc
 sobald ein weiterer Befehl gelaufen ist (eine leere Zeile oder `Ctrl+C` lassen sie
 stehen). Sie ist ausgeblendet, solange ihr Block [eingeklappt](#einklappen) ist, und unter
 Vollbildprogrammen. Ihr Text gehört nicht zur Ausgabe: Er lässt sich nicht auswählen, und
-Kopien, Exporte und `graphene ctl` lassen ihn weg. Die Schaltfläche lässt sich nur an der
-Eingabezeile betätigen.
+Kopien, Exporte und `graphene ctl` lassen ihn weg. Die Schaltflächen lassen sich nur an der Eingabezeile betätigen.
 
 - Fehler werden am Exit-Status und an den Meldungen der Shell und des Systems auf Englisch,
   Französisch, Spanisch, Deutsch und Italienisch erkannt. Ohne Gewissheit wird nichts
@@ -174,7 +177,7 @@ Eingabezeile betätigen.
 - Nach einem Befehl auf einem [entfernten Host](#ssh-sitzungen) werden weder Paketsuche
   noch Port-Befehl angeboten, da dieses System unbekannt ist.
 - Nötig ist die [Shell-Integration](#shell-integration), wie für die Blöcke selbst.
-- `help.tips = false` oder **Erste Schritte, Tipps und Erklärungen** in den Einstellungen
+- `help.tips = false` oder **Tipps und Erklärungen** in den Einstellungen
   schaltet sie aus (siehe [Konfiguration](configuration.md#help)).
 
 ## Einen Block auswählen

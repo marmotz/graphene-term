@@ -85,6 +85,7 @@ failure-port-in-use = Port { $port } is already used by another program. Stop th
 failure-port-in-use-unknown = The network port is already used by another program. Stop that program, or choose another port.
 failure-disk-full = The disk is full. Free some space, then run the command again.
 failure-insert = Insert
+failure-run = Run
 
 ## Search bar
 

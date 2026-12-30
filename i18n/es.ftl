@@ -83,6 +83,7 @@ failure-port-in-use = Otro programa ya usa el puerto { $port }. Deténgalo o eli
 failure-port-in-use-unknown = Otro programa ya usa el puerto de red. Deténgalo o elija otro puerto.
 failure-disk-full = El disco está lleno. Libere espacio y vuelva a ejecutar el comando.
 failure-insert = Insertar
+failure-run = Ejecutar
 
 ## Search bar
 

@@ -83,6 +83,7 @@ failure-port-in-use = Port { $port } wird bereits von einem anderen Programm ben
 failure-port-in-use-unknown = Der Netzwerkport wird bereits von einem anderen Programm benutzt. Beenden Sie es oder wählen Sie einen anderen Port.
 failure-disk-full = Der Datenträger ist voll. Schaffen Sie Platz und führen Sie den Befehl erneut aus.
 failure-insert = Einfügen
+failure-run = Ausführen
 
 ## Search bar
 

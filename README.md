@@ -30,7 +30,7 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   [command blocks](docs/en/command-blocks.md).
 - **Failures explained**: under a command that was not found, was refused, missed a file,
   found its port taken or its disk full, a sentence says what happened, without AI, with a
-  command to look into it that a button inserts at the prompt:
+  command to look into it that a button inserts at the prompt or runs:
   [failed commands](docs/en/command-blocks.md#failed-commands).
 - **Block bookmarks**: mark a block with its icon or `Ctrl+Shift+M`, move between marked
   blocks, name them, list them (`Ctrl+Alt+B`), and keep them when the history is full:

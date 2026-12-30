@@ -1811,12 +1811,12 @@ fn the_explanation_rows_of_a_frame_say_whether_its_command_can_be_inserted() {
     };
     let mut frame = capture(&session, &Palette::default(), true);
     assert_eq!(frame.explanations.len(), 3);
-    assert_eq!(inserts(&frame), [(4, true, false)]);
+    assert_eq!(inserts(&frame), [(4, true, None)]);
     assert!(frame.rows[2].iter().all(|cell| cell.c == ' '));
-    frame.hover_insert();
-    assert_eq!(inserts(&frame), [(4, true, true)]);
+    frame.hover_suggestion(ButtonKind::Run);
+    assert_eq!(inserts(&frame), [(4, true, Some(ButtonKind::Run))]);
 
     session.feed(&format!("sleep 9\r\n{}", start("sleep 9")));
     let frame = capture(&session, &Palette::default(), true);
-    assert!(matches!(inserts(&frame)[..], [(_, false, false)]));
+    assert!(matches!(inserts(&frame)[..], [(_, false, None)]));
 }

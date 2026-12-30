@@ -29,7 +29,7 @@ use crate::terminal::layout::{BUTTON_COLUMNS, BarButton, BarButtons};
 use crate::terminal::progress::{ProgressColors, ProgressView};
 use crate::theme::palette::{Palette, UiColors};
 use crate::timeline::block_selection::BlockSelection;
-use crate::timeline::explanation::CommandRow;
+use crate::timeline::explanation::{ButtonKind, CommandRow};
 use crate::timeline::export::{Document, ExportBlock};
 use crate::timeline::structured::{Detection, Format, WARN_SIZE};
 use crate::timeline::triggers::highlights::Highlight;
@@ -326,12 +326,13 @@ pub struct ExplanationRow {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExplanationContent {
     Text(String),
-    /// The suggested command and its Insert button.
+    /// The suggested command and its buttons.
     Command {
         command: CommandRow,
-        /// The shell is at its prompt: the button can be pressed.
+        /// The shell is at its prompt: the buttons can be pressed.
         enabled: bool,
-        hovered: bool,
+        /// The button under the pointer.
+        hovered: Option<ButtonKind>,
     },
 }
 
@@ -352,8 +353,8 @@ fn explanation_rows(timeline: &Timeline, view: &[ViewRow], columns: usize) -> Ve
                 Some(text) => ExplanationContent::Text(text.clone()),
                 None => ExplanationContent::Command {
                     command: explanation.command.clone()?,
-                    enabled: timeline.can_insert_suggestion(),
-                    hovered: false,
+                    enabled: timeline.can_use_suggestion(),
+                    hovered: None,
                 },
             };
             Some(ExplanationRow {
@@ -849,11 +850,11 @@ impl Frame {
         Some((anchor.line, row))
     }
 
-    /// Marks the Insert button of the explanation as under the pointer.
-    pub fn hover_insert(&mut self) {
+    /// Marks the button `kind` of the explanation as under the pointer.
+    pub fn hover_suggestion(&mut self, kind: ButtonKind) {
         for row in &mut self.explanations {
             if let ExplanationContent::Command { hovered, .. } = &mut row.content {
-                *hovered = true;
+                *hovered = Some(kind);
             }
         }
     }

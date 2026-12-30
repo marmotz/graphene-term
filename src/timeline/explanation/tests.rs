@@ -52,14 +52,15 @@ fn a_failure_is_explained_with_its_command_and_button() {
         (command.command.as_str(), command.shown.as_str()),
         ("df -h", "df -h")
     );
+    let insert = &command.buttons[0];
     assert_eq!(
-        (command.button, command.width, command.label.as_str()),
+        (insert.column, insert.width, insert.label.as_str()),
         (9, 8, "Insert")
     );
-    assert!(!command.on_button(8));
-    assert!(command.on_button(9));
-    assert!(command.on_button(16));
-    assert!(!command.on_button(17));
+    assert_eq!(command.button_at(8), None);
+    assert_eq!(command.button_at(9), Some(ButtonKind::Insert));
+    assert_eq!(command.button_at(16), Some(ButtonKind::Insert));
+    assert_eq!(command.button_at(17), None);
 }
 
 #[test]
@@ -156,24 +157,66 @@ fn the_alternate_screen_shows_no_explanation() {
 }
 
 #[test]
-fn the_command_is_inserted_from_its_button_at_the_prompt_only() {
+fn the_command_is_sent_from_its_button_at_the_prompt_only() {
     let mut session = full_disk();
     let id = BlockId(0);
     let at =
-        |session: &Session, line, column| session.timeline.insertion_at(id, line, column, COLUMNS);
-    assert_eq!(at(&session, 2, 10), Some("df -h".to_owned()));
+        |session: &Session, line, column| session.timeline.suggestion_at(id, line, column, COLUMNS);
+    let insert = Some((ButtonKind::Insert, "df -h".to_owned()));
+    assert_eq!(at(&session, 2, 10), insert);
     assert_eq!(at(&session, 1, 10), None);
     assert_eq!(at(&session, 2, 3), None);
     assert_eq!(
-        session.timeline.insertion_at(BlockId(7), 2, 10, COLUMNS),
+        session.timeline.suggestion_at(BlockId(7), 2, 10, COLUMNS),
         None
     );
 
     session.feed(&format!("sleep 9\r\n{}", start("sleep 9")));
-    assert!(!session.timeline.can_insert_suggestion());
+    assert!(!session.timeline.can_use_suggestion());
     assert_eq!(at(&session, 2, 10), None);
     // Still explained until that command ends.
     assert!(explanation(&session).is_some());
+}
+
+fn kinds(row: &CommandRow) -> Vec<ButtonKind> {
+    row.buttons.iter().map(|button| button.kind).collect()
+}
+
+fn row_of(command: &str, columns: usize) -> Option<CommandRow> {
+    CommandRow::new(
+        command.to_owned(),
+        "Insert".to_owned(),
+        Some("Run".to_owned()),
+        columns,
+    )
+}
+
+#[test]
+fn the_run_button_follows_the_insert_button() {
+    let row = row_of("df -h", 30).expect("row");
+    assert_eq!(kinds(&row), [ButtonKind::Insert, ButtonKind::Run]);
+    let (insert, run) = (&row.buttons[0], &row.buttons[1]);
+    assert_eq!(run.column, insert.column + insert.width + 1);
+    assert_eq!(row.button_at(insert.column), Some(ButtonKind::Insert));
+    assert_eq!(row.button_at(run.column), Some(ButtonKind::Run));
+    assert_eq!(row.button_at(run.column - 1), None);
+}
+
+#[test]
+fn a_command_not_shown_as_it_is_cannot_be_run() {
+    let hidden = row_of("ls -la 'a\u{202e}b'", 60).expect("row");
+    assert_eq!(kinds(&hidden), [ButtonKind::Insert]);
+    let cut = row_of("ls -la '/a/very/long/path'", 24).expect("row");
+    assert_eq!(kinds(&cut), [ButtonKind::Insert]);
+}
+
+#[test]
+fn a_command_wider_than_the_pane_is_cut_before_the_button() {
+    let row = row_of("ls -la '/a/very/long/path'", 24).expect("row");
+    assert_eq!(row.shown, "ls -la '/a/…");
+    assert_eq!(row.buttons[0].column + row.buttons[0].width, 24);
+    assert_eq!(row.command, "ls -la '/a/very/long/path'");
+    assert_eq!(row_of("df -h", 12), None);
 }
 
 #[test]
@@ -185,23 +228,6 @@ fn a_name_from_the_output_is_shown_without_hidden_characters() {
     assert!(text.contains("a<U+202E>b"), "{text}");
     let command = explanation.command.expect("command");
     assert_eq!(command.shown, "ls -la '.'");
-}
-
-#[test]
-fn a_command_wider_than_the_pane_is_cut_before_the_button() {
-    let row = CommandRow::new(
-        "ls -la '/a/very/long/path'".to_owned(),
-        "Insert".to_owned(),
-        24,
-    )
-    .expect("row");
-    assert_eq!(row.shown, "ls -la '/a/…");
-    assert_eq!(row.button + row.width, 24);
-    assert_eq!(row.command, "ls -la '/a/very/long/path'");
-    assert_eq!(
-        CommandRow::new("df -h".to_owned(), "Insert".to_owned(), 12),
-        None
-    );
 }
 
 #[test]

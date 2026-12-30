@@ -82,6 +82,7 @@ failure-port-in-use = Le port { $port } est déjà utilisé par un autre program
 failure-port-in-use-unknown = Le port réseau est déjà utilisé par un autre programme. Arrêtez-le, ou choisissez un autre port.
 failure-disk-full = Le disque est plein. Libérez de la place, puis relancez la commande.
 failure-insert = Insérer
+failure-run = Exécuter
 
 ## Search bar
 

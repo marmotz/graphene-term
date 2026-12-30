@@ -11,6 +11,7 @@ use super::glyphs::{GlyphKey, GridFont, GridSize};
 use super::progress_bar::progress_rects;
 use crate::i18n::{self, Msg, TerminalMsg};
 use crate::platform::notifications::format_duration;
+use crate::renderer::chrome::scene::luminance;
 use crate::renderer::frame::{
     self, BookmarkMark, CARD_ALPHA, CARD_SELECTED_ALPHA, Card, ExplanationContent, Frame,
     FrameImage, HeaderBar, ScrollBar,
@@ -656,17 +657,21 @@ fn assistant_buttons(
     (discs, marks)
 }
 
-/// Opacity of the panel behind a failure explanation, in the failure color.
+/// Opacity of the panel behind a failure explanation, in the failure color, on a dark
+/// and on a light background: a pale tint all but vanishes into a light one.
 const EXPLANATION_ALPHA: f32 = 0.035;
-/// Opacity of the Insert button, in the foreground color: at rest, under the pointer,
-/// and while it cannot be pressed.
-const INSERT_ALPHA: f32 = 0.14;
-const INSERT_HOVER_ALPHA: f32 = 0.3;
-const INSERT_DISABLED_ALPHA: f32 = 0.06;
+const EXPLANATION_LIGHT_ALPHA: f32 = 0.1;
+/// Below this luminance the foreground is dark: the background is light.
+const DARK_FOREGROUND_LUMINANCE: f64 = 0.18;
+/// Opacity of the buttons of an explanation, in the foreground color: at rest, under
+/// the pointer, and while they cannot be pressed.
+const PILL_ALPHA: f32 = 0.14;
+const PILL_HOVER_ALPHA: f32 = 0.3;
+const PILL_DISABLED_ALPHA: f32 = 0.06;
 
 /// The failure explanation: a tinted panel with an accent bar on its left, the text and
-/// the suggested command in the foreground color, and the Insert button as a pill,
-/// faint and dim while it cannot be pressed.
+/// the suggested command in the foreground color, and its buttons as pills, faint and
+/// dim while they cannot be pressed.
 fn explanations(
     frame: &Frame,
     layout: &GridLayout,
@@ -688,7 +693,11 @@ fn explanations(
         RectInstance::new([layout.grid_left(), top], [accent, bottom - top], panel)
             .with_radius(accent / 2.0),
     );
-    panel[3] = EXPLANATION_ALPHA;
+    panel[3] = if luminance(frame.block_colors.card_tint) < DARK_FOREGROUND_LUMINANCE {
+        EXPLANATION_LIGHT_ALPHA
+    } else {
+        EXPLANATION_ALPHA
+    };
     rects.push(
         RectInstance::new(
             [layout.grid_left(), top],
@@ -724,28 +733,30 @@ fn explanations(
                 hovered,
             } => {
                 write(&command.shown, INDENT, y, true, foreground);
-                let mut pill = foreground;
-                pill[3] = match (*enabled, *hovered) {
-                    (false, _) => INSERT_DISABLED_ALPHA,
-                    (true, false) => INSERT_ALPHA,
-                    (true, true) => INSERT_HOVER_ALPHA,
-                };
-                rects.push(
-                    RectInstance::new(
-                        [layout.cell_x(command.button), y + 1.0],
-                        [command.width as f32 * cell.width, cell.height - 2.0],
-                        pill,
-                    )
-                    .with_radius(radius),
-                );
-                // One column of padding inside the pill.
-                write(
-                    &command.label,
-                    command.button + 1,
-                    y,
-                    false,
-                    if *enabled { foreground } else { dim },
-                );
+                for button in &command.buttons {
+                    let mut pill = foreground;
+                    pill[3] = match (*enabled, *hovered == Some(button.kind)) {
+                        (false, _) => PILL_DISABLED_ALPHA,
+                        (true, false) => PILL_ALPHA,
+                        (true, true) => PILL_HOVER_ALPHA,
+                    };
+                    rects.push(
+                        RectInstance::new(
+                            [layout.cell_x(button.column), y + 1.0],
+                            [button.width as f32 * cell.width, cell.height - 2.0],
+                            pill,
+                        )
+                        .with_radius(radius),
+                    );
+                    // One column of padding inside the pill.
+                    write(
+                        &button.label,
+                        button.column + 1,
+                        y,
+                        false,
+                        if *enabled { foreground } else { dim },
+                    );
+                }
             }
         }
     }

@@ -312,6 +312,8 @@ messages! {
         FailureDiskFull => "failure-disk-full",
         /// Button inserting the suggested command at the prompt, without running it.
         FailureInsert => "failure-insert",
+        /// Button running the suggested command at once.
+        FailureRun => "failure-run",
         // Desktop notifications.
         /// Title of the notification of a command that succeeded, or whose status is
         /// unknown.

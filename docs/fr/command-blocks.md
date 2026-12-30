@@ -149,8 +149,12 @@ ligne de la commande.
 
 Quand une des erreurs les plus courantes arrête une commande, une ou deux phrases sous
 son bloc disent ce qui s'est passé, sans l'assistant et sans rien envoyer nulle part.
-Quand une commande aide à comprendre, elle est écrite dessous avec un bouton **Insérer**,
-qui la place à l'invite : rien ne s'exécute tant que vous n'appuyez pas sur `Entrée`.
+Quand une commande aide à comprendre, elle est écrite dessous avec deux boutons :
+**Insérer** la place à l'invite, où rien ne s'exécute tant que vous n'appuyez pas sur
+`Entrée`, et **Exécuter** la lance aussitôt ; ce que vous aviez saisi est mis de côté et
+revient à l'invite suivante. **Exécuter** n'est pas proposé quand la commande ne tient pas
+dans le panneau ou contient des caractères cachés, ni quand le shell ne peut pas mettre la
+ligne saisie de côté.
 
 | Erreur                        | Commande suggérée                                              |
 |-------------------------------|----------------------------------------------------------------|
@@ -164,14 +168,14 @@ L'explication ne s'affiche que sous la dernière commande en échec, et dispara�
 autre commande a été exécutée (une ligne vide ou `Ctrl+C` la laissent). Elle est masquée
 tant que son bloc est [replié](#replier) et sous les programmes en plein écran. Son texte
 ne fait pas partie de la sortie : il n'est pas sélectionnable, et les copies, les exports
-et `graphene ctl` l'ignorent. Le bouton n'est actif qu'à l'invite.
+et `graphene ctl` l'ignorent. Les boutons ne sont actifs qu'à l'invite.
 
 - Les erreurs sont reconnues au code de retour et aux messages du shell et du système en
   anglais, français, espagnol, allemand et italien. Sans certitude, rien ne s'affiche.
 - Après une commande exécutée sur un [hôte distant](#sessions-ssh), ni recherche de paquet
   ni commande de port ne sont proposées, ce système étant inconnu.
 - Il faut l'[intégration shell](#intégration-shell), comme pour les blocs eux-mêmes.
-- `help.tips = false`, ou **Premiers pas, astuces et explications** dans les paramètres,
+- `help.tips = false`, ou **Astuces et explications** dans les paramètres,
   les désactive (voir [Configuration](configuration.md#help)).
 
 ## Sélectionner un bloc

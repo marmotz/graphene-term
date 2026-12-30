@@ -52,6 +52,7 @@ use crate::timeline::ShellEnv;
 use crate::timeline::block_actions::{self, Direction, Part};
 use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::bookmarks::BookmarkedBlock;
+use crate::timeline::explanation::ButtonKind;
 use crate::timeline::export;
 use crate::timeline::fold_animation::FoldAnimations;
 use crate::timeline::stopwatch::Stopwatch;
@@ -720,9 +721,12 @@ impl Pane {
             .map(|(_, id)| id)
     }
 
-    /// The suggested command whose Insert button is under the pixel `position`; `None`
-    /// while it cannot be inserted.
-    pub fn insert_button_at(&self, position: PhysicalPosition<f64>) -> Option<String> {
+    /// The button of an explanation under the pixel `position`, with the command it
+    /// sends; `None` while it cannot be pressed.
+    pub fn suggestion_button_at(
+        &self,
+        position: PhysicalPosition<f64>,
+    ) -> Option<(ButtonKind, String)> {
         let term = self.terminal.term.lock();
         let mut timeline = lock(&self.terminal.timeline);
         let rows = shown_rows(&self.anchor, &term, &mut timeline);
@@ -741,7 +745,7 @@ impl Pane {
             return None;
         }
         let line = usize::try_from(line.0).ok()?;
-        timeline.insertion_at(block, line, column, term.columns())
+        timeline.suggestion_at(block, line, column, term.columns())
     }
 
     /// Block of the card under the pixel `position`, `None` off the cards.

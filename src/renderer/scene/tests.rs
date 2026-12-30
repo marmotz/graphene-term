@@ -12,7 +12,7 @@ use crate::terminal::progress::{
     PROGRESS_TRACK_OPACITY, ProgressColors, ProgressState, ProgressView,
 };
 use crate::timeline::Status;
-use crate::timeline::explanation::CommandRow;
+use crate::timeline::explanation::{Button, ButtonKind, CommandRow};
 use crate::timeline::structured::Format;
 use std::time::Duration;
 
@@ -1433,7 +1433,7 @@ fn the_bookmark_name_and_the_header_bar_leave_room_for_the_buttons() {
 }
 
 /// A frame of two explanation rows, a sentence then `df -h`, in a 30-column pane.
-fn explanation_frame(enabled: bool, hovered: bool) -> Frame {
+fn explanation_frame(enabled: bool, hovered: Option<ButtonKind>) -> Frame {
     let mut f = frame(vec![vec![cell(' '); 30]; 2]);
     f.cards = vec![card(0..2, Some(Status::Failure(1)))];
     f.explanations = vec![
@@ -1447,9 +1447,12 @@ fn explanation_frame(enabled: bool, hovered: bool) -> Frame {
                 command: CommandRow {
                     command: "df -h".into(),
                     shown: "df -h".into(),
-                    button: 9,
-                    width: 8,
-                    label: "Insert".into(),
+                    buttons: vec![Button {
+                        kind: ButtonKind::Insert,
+                        column: 9,
+                        width: 8,
+                        label: "Insert".into(),
+                    }],
                 },
                 enabled,
                 hovered,
@@ -1462,7 +1465,7 @@ fn explanation_frame(enabled: bool, hovered: bool) -> Frame {
 #[test]
 fn an_explanation_is_drawn_in_a_panel_with_its_button() {
     let l = buttons_layout();
-    let scene = build_base(&explanation_frame(true, false), &l, false, false);
+    let scene = build_base(&explanation_frame(true, None), &l, false, false);
     let height = 2.0 * l.cell.height;
     let panel = scene
         .under
@@ -1514,9 +1517,9 @@ fn the_insert_button_shows_whether_it_can_be_pressed() {
             .expect("label");
         (pill.color[3], label.color)
     };
-    let (rest, text) = look(true, false);
-    let (under_pointer, _) = look(true, true);
-    let (disabled, dim) = look(false, false);
+    let (rest, text) = look(true, None);
+    let (under_pointer, _) = look(true, Some(ButtonKind::Insert));
+    let (disabled, dim) = look(false, None);
     assert!(under_pointer > rest);
     assert!(disabled < rest);
     assert_ne!(dim, text);

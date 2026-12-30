@@ -31,7 +31,7 @@ panneaux.
   [blocs de commande](docs/fr/command-blocks.md).
 - **Erreurs expliquées** : sous une commande introuvable, refusée, à laquelle il manque un
   fichier, dont le port est pris ou le disque plein, une phrase dit ce qui s'est passé,
-  sans IA, avec une commande pour comprendre qu'un bouton insère à l'invite :
+  sans IA, avec une commande pour comprendre qu'un bouton insère à l'invite ou exécute :
   [commandes en échec](docs/fr/command-blocks.md#commandes-en-échec).
 - **Signets sur des blocs** : marquez un bloc par son icône ou `Ctrl+Shift+M`, allez d'un
   bloc marqué à l'autre, nommez-les, listez-les (`Ctrl+Alt+B`) et gardez-les quand

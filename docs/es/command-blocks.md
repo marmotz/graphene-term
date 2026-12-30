@@ -149,8 +149,11 @@ en la primera línea del comando.
 
 Cuando uno de los errores más comunes detiene un comando, una o dos frases bajo su bloque
 dicen qué ha pasado, sin el asistente y sin enviar nada a ninguna parte. Cuando un comando
-ayuda a investigarlo, aparece debajo con un botón **Insertar**, que lo coloca en el
-prompt: nada se ejecuta hasta que pulse `Intro`.
+ayuda a investigarlo, aparece debajo con dos botones: **Insertar** lo coloca en el prompt,
+donde nada se ejecuta hasta que pulse `Intro`, y **Ejecutar** lo lanza enseguida; lo que
+había escrito se aparta y vuelve en el siguiente prompt. **Ejecutar** no se ofrece cuando
+el comando no cabe en el panel o contiene caracteres ocultos, ni cuando el shell no puede
+apartar la línea escrita.
 
 | Error                              | Comando sugerido                                           |
 |------------------------------------|------------------------------------------------------------|
@@ -164,14 +167,14 @@ La explicación solo aparece bajo el último comando fallido, y desaparece cuand
 ejecutado otro (una línea vacía o `Ctrl+C` la dejan). Se oculta mientras su bloque está
 [plegado](#plegado) y bajo los programas a pantalla completa. Su texto no forma parte de
 la salida: no se puede seleccionar, y las copias, las exportaciones y `graphene ctl` lo
-omiten. El botón solo se puede pulsar en el prompt.
+omiten. Los botones solo se pueden pulsar en el prompt.
 
 - Los errores se reconocen por el código de salida y por los mensajes del shell y del
   sistema en inglés, francés, español, alemán e italiano. Sin certeza, no se muestra nada.
 - Tras un comando ejecutado en un [host remoto](#sesiones-ssh), no se ofrece búsqueda de
   paquete ni comando de puerto, al desconocerse ese sistema.
 - Necesita la [integración con el shell](#integración-con-el-shell), como los propios bloques.
-- `help.tips = false`, o **Primeros pasos, consejos y explicaciones** en los ajustes, las
+- `help.tips = false`, o **Consejos y explicaciones** en los ajustes, las
   desactiva (consulte [Configuración](configuration.md#help)).
 
 ## Seleccionar un bloque

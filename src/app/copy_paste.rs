@@ -110,6 +110,22 @@ impl Session {
         }
     }
 
+    /// Runs `command`, suggested under a failed block, at the prompt of `target`. What
+    /// is typed there is put aside and comes back at the next prompt.
+    pub(super) fn run_suggestion(&mut self, command: &str, target: PaneId) {
+        let Some(pane) = self.workspace.pane_mut(target) else {
+            return;
+        };
+        match pane.execute_command(command) {
+            Ok(()) => self.reset_blink(),
+            Err(refusal) => {
+                log::warn!("the command was not run: {refusal:?}");
+                self.show_toast(ToastNotice::CommandNotRun(refusal));
+            }
+        }
+        self.window.request_redraw();
+    }
+
     /// Whether `text`, which the user did not type (a snippet, a hint), may be pasted:
     /// one holding hidden characters reaches no pane, and a toast shows it.
     pub(super) fn accept_untyped(&mut self, text: &str) -> bool {
