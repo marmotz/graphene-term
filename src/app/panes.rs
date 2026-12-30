@@ -482,6 +482,20 @@ impl Session {
         }
     }
 
+    /// Asks the history again for the previous output of the reopened panes among
+    /// `ids`, just taken back from another window: their journal does not hold it.
+    pub(super) fn fetch_restored(&mut self, ids: impl IntoIterator<Item = PaneId>) {
+        for id in ids {
+            let Some(pane) = self.workspace.pane(id) else {
+                continue;
+            };
+            let fingerprints = pane.restored_fingerprints();
+            if !fingerprints.is_empty() {
+                self.restoring.push((id, self.history.fetch(fingerprints)));
+            }
+        }
+    }
+
     /// Shows the previous output which came from the block history.
     pub(super) fn show_restored(&mut self) {
         let separator = i18n::text(self.lang, &Msg::Terminal(TerminalMsg::RestoredOutput));

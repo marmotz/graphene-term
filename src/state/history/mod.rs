@@ -15,6 +15,7 @@ pub mod writer;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::config;
@@ -26,7 +27,7 @@ const HISTORY_DIR: &str = "history";
 
 /// Identifies a finished command, so that the same one, read again from the journal of a
 /// pane, is not recorded twice.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Fingerprint(pub [u8; 32]);
 
 /// A finished block, as the history keeps it.

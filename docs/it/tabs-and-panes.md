@@ -351,6 +351,11 @@ vengono mostrati i blocchi più recenti entro il limite dello
 [scrollback](configuration.md#scrollback). Blocchi compressi e segnalibri non vengono
 ripristinati. Finché il portachiavi è bloccato non viene mostrato né chiesto nulla.
 
+L'output ripristinato resta in un riquadro il cui programma continua a girare: dopo che la sua
+finestra è stata [staccata](#chiusura-e-conferma) e ripresa, la sua scheda spostata in un'altra finestra o Graphene
+[riavviato](configuration.md#riavvio-dopo-un-aggiornamento). Viene allora riletto dalla cronologia, alle stesse condizioni: ciò che nel frattempo
+è stato cancellato o eliminato non torna.
+
 Con la cronologia disattivata, come per impostazione predefinita, il riquadro parte vuoto, con
 una riga che dice che attivarla conserverebbe l'output.
 

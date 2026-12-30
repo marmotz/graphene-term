@@ -362,6 +362,11 @@ Geheimnisse bleiben verdeckt, und angezeigt werden die neuesten Blöcke bis zur 
 wiederhergestellt. Solange der Schlüsselbund gesperrt ist, wird nichts angezeigt und nichts
 erfragt.
 
+Die wiederhergestellte Ausgabe bleibt bei einem Bereich, dessen Programm weiterläuft: nachdem
+sein Fenster [abgetrennt](#schließen-und-bestätigung) und zurückgeholt, sein Tab in ein anderes Fenster verschoben oder
+Graphene [neu gestartet](configuration.md#neustart-nach-einer-aktualisierung) wurde. Sie wird dann unter denselben Bedingungen erneut aus dem Verlauf
+gelesen: Was inzwischen gelöscht oder bereinigt wurde, kommt nicht zurück.
+
 Ist der Verlauf aus, wie standardmäßig, beginnt der Bereich leer, mit einer Zeile, die sagt,
 dass das Einschalten die Ausgabe aufbewahren würde.
 

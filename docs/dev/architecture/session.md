@@ -76,6 +76,11 @@ Part of the [architecture](../architecture.md).
   them first, with a separator. They are `BlockKind::Restored`, without a position in the
   output of the pane: left out of saved folds and bookmarks and of the kept journal ranges.
   The separator, and the hint shown with the history off, are `BlockKind::Note`.
+- The journal of a reopened pane does not hold those blocks, so the window layout keeps their
+  fingerprints (`PaneLayout.restored`, from `Timeline::saved_restored`: the list given to
+  `reopen`, without the blocks of the pane's own shell, which the replay gives back). A window
+  taking the pane back (`--attach`, restart, moved tab) passes it to `reopen` before the
+  replay, then asks the history again (`Session::fetch_restored`).
 - The command running in a pane about to close is recorded first: `panes.rs` calls
   `Pane::interrupt_command` on the panes of `Workspace::reopenable_panes` (none when the
   window ends with the closure, never a pane of tmux) before their fingerprints are read.

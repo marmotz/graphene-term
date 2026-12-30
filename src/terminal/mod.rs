@@ -37,16 +37,14 @@ use crate::config::profiles::Profile;
 use crate::input::keyboard_protocol::ModifyOtherKeys;
 use crate::mux::client::{self, Connection, DirCache, Launcher, PaneOutput, ReplayGate};
 use crate::mux::control::PANE_ID_VAR;
-use crate::mux::layout::{BookmarkLayout, Layout};
+use crate::mux::layout::{BookmarkLayout, Layout, PaneLayout};
 use crate::mux::protocol::{DetachedWindow, ServerPaneId, WindowId};
 use crate::renderer::graphics::ImageStore;
 use crate::state::session::{WindowKind, nearest_existing_dir};
 use crate::terminal::pty::{Msg, OutputReader, PtyLoop};
 use crate::terminal::tmux::{Gateway, GatewayHandle, TmuxEvent};
 use crate::timeline::Timeline;
-use crate::timeline::private::PrivateSpan;
 use crate::timeline::shell_integration;
-use crate::timeline::ssh::Link;
 
 /// Identifies a pane, and so the terminal running in it, for the whole session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -740,15 +738,10 @@ impl Terminal {
         proxy: EventProxy,
         size: WindowSize,
         config: Config,
-        saved: &crate::mux::layout::PaneLayout,
+        saved: &PaneLayout,
     ) -> Self {
         let dims = TermSize::new(size.num_cols as usize, size.num_lines as usize);
-        let timeline = session_timeline(config.scrolling_history, &saved.token);
-        // Before the replay, which must not record the private commands.
-        timeline
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .restore_private(saved.private.clone());
+        let timeline = attached_timeline(config.scrolling_history, saved);
         let wakeup = proxy.wakeup.clone();
         let term = Arc::new(FairMutex::new(Term::new(config, &dims, proxy.clone())));
         let images = Arc::new(Mutex::new(ImageStore::new()));
@@ -945,7 +938,7 @@ impl Terminal {
 
     /// What the window layout keeps of this terminal to take it back once detached:
     /// `None` when it runs in this process.
-    pub fn layout(&self) -> Option<crate::mux::layout::PaneLayout> {
+    pub fn layout(&self) -> Option<PaneLayout> {
         match &self.backend {
             Backend::Local { .. } | Backend::Tmux { .. } => None,
             Backend::Remote {
@@ -954,19 +947,15 @@ impl Terminal {
                 token,
                 ..
             } => {
-                let (folded, bookmarks, links, private) = saved_state(&self.timeline);
-                Some(crate::mux::layout::PaneLayout {
+                Some(PaneLayout {
                     pane: *pane,
                     token: token.clone(),
                     shell_name: shell_name.clone(),
-                    folded,
-                    bookmarks,
                     editor: self.editor.clone(),
                     tmux_control: self.tmux.active(),
                     // Of the session of the pane, not of its terminal.
                     tmux_font_offset: 0.0,
-                    links,
-                    private,
+                    ..saved_state(&self.timeline)
                 })
             }
         }
@@ -1210,11 +1199,9 @@ fn shell_name(launch: &Launch, user: &ShellUser) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// The folded blocks, the bookmarks and the `ssh` connections to save in the window
-/// layout, read under one lock.
-fn saved_state(
-    timeline: &Mutex<Timeline>,
-) -> (Vec<u64>, Vec<BookmarkLayout>, Vec<Link>, Vec<PrivateSpan>) {
+/// What the layout of a window keeps of the timeline of a pane, the rest left to its
+/// default. The timeline is locked once.
+fn saved_state(timeline: &Mutex<Timeline>) -> PaneLayout {
     let timeline = timeline
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -1223,12 +1210,29 @@ fn saved_state(
         .into_iter()
         .map(|(opened, name)| BookmarkLayout { opened, name })
         .collect();
-    (
-        timeline.folded_offsets(),
+    PaneLayout {
+        folded: timeline.folded_offsets(),
         bookmarks,
-        timeline.saved_links(),
-        timeline.saved_private(),
-    )
+        links: timeline.saved_links(),
+        private: timeline.saved_private(),
+        restored: timeline.saved_restored().to_vec(),
+        ..PaneLayout::default()
+    }
+}
+
+/// The timeline of a pane taken back, given what the layout `saved` of it, before its
+/// output is replayed: the replay must not record the private commands, and the output
+/// read back from the history goes above the replayed blocks.
+fn attached_timeline(scrollback: usize, saved: &PaneLayout) -> Arc<Mutex<Timeline>> {
+    let timeline = session_timeline(scrollback, &saved.token);
+    {
+        let mut timeline = timeline
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        timeline.restore_private(saved.private.clone());
+        timeline.reopen(&saved.restored);
+    }
+    timeline
 }
 
 /// The environment of a remote pane: this window's (`vars`), as a local PTY inherits

@@ -277,6 +277,7 @@ impl Session {
         {
             pane.terminal.resend_size(pane.layout.window_size());
         }
+        self.fetch_restored(new.iter().map(|&(id, _)| id));
         #[cfg(target_os = "linux")]
         if let Some(slot) = slot {
             self.workspace.move_tab(first, slot);

@@ -230,6 +230,8 @@ impl Session {
                 if !empty {
                     perf::mark("detached window attached");
                     self.relayout();
+                    let panes: Vec<PaneId> = self.workspace.panes().map(|(id, _)| id).collect();
+                    self.fetch_restored(panes);
                     return Ok(());
                 }
                 log::warn!("no pane left in the detached window");

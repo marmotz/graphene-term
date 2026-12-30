@@ -351,6 +351,11 @@ les secrets restent masqués, et les blocs les plus récents sont affichés dans
 l'[historique du terminal](configuration.md#scrollback). Les replis et les signets ne sont pas
 restaurés. Rien n'est affiché, ni demandé, tant que le trousseau est verrouillé.
 
+La sortie réaffichée reste avec un panneau dont le programme continue de tourner : après que sa
+fenêtre a été [détachée](#fermeture-et-confirmation) puis reprise, que son onglet a été déplacé vers une autre fenêtre ou que
+Graphene a [redémarré](configuration.md#redémarrer-après-une-mise-à-jour). Elle est alors relue dans l'historique, aux mêmes conditions : ce qui a été
+effacé ou purgé entre-temps ne revient pas.
+
 Historique désactivé, comme par défaut, le panneau démarre vide, avec une ligne qui dit que
 l'activer conserverait la sortie.
 

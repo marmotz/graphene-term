@@ -347,6 +347,12 @@ impl Pane {
         history && !fingerprints.is_empty()
     }
 
+    /// The fingerprints of the output the pane got back when reopened, none for
+    /// another pane.
+    pub fn restored_fingerprints(&self) -> Vec<Fingerprint> {
+        lock(&self.terminal.timeline).saved_restored().to_vec()
+    }
+
     /// Shows the blocks of `records` above those of the reopened pane, then `separator`.
     pub fn show_restored(&self, records: &[Record], separator: &str) {
         let columns = self.terminal.term.lock().columns();

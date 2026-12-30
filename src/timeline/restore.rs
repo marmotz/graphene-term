@@ -29,6 +29,8 @@ impl Timeline {
         self.current.id.0 += count;
         self.next_id += count;
         self.reserved = count;
+        let oldest = fingerprints.len().saturating_sub(FINGERPRINTS_MAX);
+        self.restored = fingerprints[oldest..].to_vec();
         for &fingerprint in fingerprints.iter().rev() {
             if self.fingerprints.len() == FINGERPRINTS_MAX {
                 break;

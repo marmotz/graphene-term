@@ -347,6 +347,11 @@ los bloques más recientes hasta el límite del [scrollback](configuration.md#sc
 plegados y los marcadores no se restauran. Mientras el llavero está bloqueado no se muestra ni
 se pide nada.
 
+La salida recuperada permanece en un panel cuyo programa sigue en marcha: después de [desacoplar](#cierre-y-confirmación)
+su ventana y recuperarla, de mover su pestaña a otra ventana o de [reiniciar](configuration.md#reinicio-tras-una-actualización) Graphene. En ese
+caso se vuelve a leer del historial, en las mismas condiciones: lo que se haya borrado o purgado
+entretanto no vuelve.
+
 Con el historial desactivado, como de forma predeterminada, el panel empieza vacío, con una
 línea que dice que activarlo conservaría la salida.
 

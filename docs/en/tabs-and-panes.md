@@ -326,6 +326,11 @@ SSH host do not come back, secrets stay masked, and the newest blocks up to the
 [scrollback](configuration.md#scrollback) are shown. Folds and bookmarks are not restored.
 Nothing is shown, and nothing asked, while the keychain is locked.
 
+The restored output stays with a pane whose program keeps running: after its window was
+[detached](#closing-and-confirmation) and taken back, its tab moved to another window or Graphene
+[restarted](configuration.md#restart-after-an-update). It is then read from the history again, under
+the same conditions: what was erased or purged meanwhile does not come back.
+
 With the history off, as by default, the pane starts empty, with a line saying that turning it
 on would keep the output.
 

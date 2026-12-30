@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::mux::protocol::ServerPaneId;
+use crate::state::history::Fingerprint;
 use crate::state::session::{
     NodeSnapshot, SESSION_VERSION, TabSnapshot, WindowKind, WindowSnapshot,
 };
@@ -43,6 +44,9 @@ pub struct PaneLayout {
     /// The stretches of the output run in private mode, the last one open while the
     /// mode is on: their commands are never recorded, replayed or not.
     pub private: Vec<PrivateSpan>,
+    /// The history fingerprints of the output a reopened pane got back: it is not in
+    /// the journal of the pane, so the window taking it back reads it again.
+    pub restored: Vec<Fingerprint>,
 }
 
 /// A bookmarked block of a pane.

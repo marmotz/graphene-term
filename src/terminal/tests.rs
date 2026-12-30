@@ -10,7 +10,20 @@ fn saving_the_marks_of_a_pane_does_not_deadlock() {
     let marks = receiver
         .recv_timeout(std::time::Duration::from_secs(5))
         .expect("the timeline must be locked once");
-    assert_eq!(marks, (Vec::new(), Vec::new(), Vec::new(), Vec::new()));
+    assert_eq!(marks, PaneLayout::default());
+}
+
+#[test]
+fn a_pane_taken_back_keeps_what_its_layout_saved_of_its_timeline() {
+    let saved = PaneLayout {
+        token: "token".to_owned(),
+        restored: vec![crate::state::history::Fingerprint([7; 32])],
+        ..PaneLayout::default()
+    };
+
+    let timeline = attached_timeline(100, &saved);
+
+    assert_eq!(saved_state(&timeline).restored, saved.restored);
 }
 
 #[test]

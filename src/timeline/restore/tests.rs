@@ -178,6 +178,59 @@ fn the_fingerprints_stay_with_the_reopened_pane() {
 }
 
 #[test]
+fn a_window_taking_the_pane_back_reads_only_the_restored_blocks_again() {
+    let mut first = reopened(&["a"]);
+    let (sink, history) = Captured::sink(true);
+    first.timeline.set_token(TOKEN);
+    first.timeline.set_history(sink);
+    first.command("live", &[], 0);
+    let saved = first.timeline.saved_restored().to_vec();
+    assert_eq!(saved, [fingerprint("a")]);
+    assert_eq!(history.blocks().len(), 1);
+
+    // The new window replays the journal, then the history answers.
+    let mut second = Session::new(100);
+    second.timeline.reopen(&saved);
+    second.timeline.set_replaying(true);
+    second.command("live", &[], 0);
+    second.command("detached", &[], 0);
+    second.timeline.set_replaying(false);
+    restore(&mut second, &[record("a", "1", Some(0))]);
+
+    assert_eq!(headers(&second), ["$ a", SEPARATOR, "$ live", "$ detached"]);
+    assert_increasing(&second);
+    // It can be taken back once more.
+    assert_eq!(second.timeline.saved_restored(), saved);
+}
+
+#[test]
+fn a_replay_still_running_drops_the_restored_blocks_first() {
+    let mut session = reopened(&["a"]);
+    session.timeline.set_scrollback(8);
+    session.timeline.set_replaying(true);
+    restore(&mut session, &[record("a", "1", Some(0))]);
+    for name in ["b", "c", "d", "e"] {
+        session.command(name, &["out"], 0);
+    }
+    session.timeline.set_replaying(false);
+
+    assert_eq!(headers(&session).last().map(String::as_str), Some("$ e"));
+    assert!(!headers(&session).contains(&"$ a".to_owned()));
+    assert_increasing(&session);
+}
+
+#[test]
+fn the_restored_fingerprints_saved_are_the_newest_the_pane_keeps() {
+    let mut session = Session::new(100);
+    let mut fingerprints = vec![fingerprint("old")];
+    fingerprints.resize(FINGERPRINTS_MAX + 1, fingerprint("a"));
+
+    session.timeline.reopen(&fingerprints);
+
+    assert_eq!(session.timeline.saved_restored(), &fingerprints[1..]);
+}
+
+#[test]
 fn restored_blocks_have_no_place_in_the_output_of_the_pane() {
     let mut session = reopened(&["a"]);
     restore(&mut session, &[record("a", "1", Some(0))]);

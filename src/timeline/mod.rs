@@ -437,6 +437,8 @@ pub struct Timeline {
     history: Option<Sink>,
     /// See [`Timeline::fingerprints`].
     fingerprints: VecDeque<Fingerprint>,
+    /// See [`Timeline::saved_restored`].
+    restored: Vec<Fingerprint>,
     /// See [`Timeline::program_ended`].
     ended: bool,
     /// The private mode of the pane, see [`Timeline::set_private`].
@@ -477,6 +479,7 @@ impl Timeline {
             token: String::new(),
             history: None,
             fingerprints: VecDeque::new(),
+            restored: Vec::new(),
             ended: false,
             privacy: Privacy::default(),
         }
@@ -514,6 +517,13 @@ impl Timeline {
     /// excluded, erased or purged.
     pub fn fingerprints(&self) -> impl Iterator<Item = Fingerprint> {
         self.fingerprints.iter().copied()
+    }
+
+    /// The fingerprints [`Timeline::reopen`] was given: the output of a closed pane,
+    /// which a window taking this one back must read from the history again. Those of
+    /// the commands of this pane are left out, a replay giving their blocks back.
+    pub fn saved_restored(&self) -> &[Fingerprint] {
+        &self.restored
     }
 
     /// The program of the pane ended: no command runs in it any more, even one whose
