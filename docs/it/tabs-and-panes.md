@@ -204,6 +204,10 @@ che scorre lungo la barra. Scompare quando il programma la cancella, quando il c
 termina, o dopo 15 secondi senza novità. `[window] progress = false` (vedi
 [Configurazione](configuration.md)) nasconde tutte le barre di avanzamento.
 
+Un errore e una pausa si distinguono anche senza i colori: dopo un errore la parte
+riempita è tratteggiata, e in pausa due tacche la interrompono vicino alla fine (una
+parte molto corta resta piena).
+
 Su Linux, l'avanzamento della scheda attiva compare anche sull'icona di Graphene nella
 barra delle applicazioni o nel dock, dove il desktop lo supporta (KDE Plasma, Ubuntu
 Dock, Dash to Dock, Plank, e Cinnamon su X11). Un errore o una pausa vi mostrano il loro

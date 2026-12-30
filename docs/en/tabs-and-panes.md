@@ -190,6 +190,10 @@ shows a segment sliding along the bar. It disappears when the program clears it,
 the command ends, or after 15 seconds without news. `[window] progress = false` (see
 [Configuration](configuration.md)) hides every progress bar.
 
+An error and a pause can also be told apart without colors: after an error the filled
+part is dashed, and while paused two notches cut it near its end (a very short one stays
+full).
+
 On Linux, the progress of the active tab also shows on the Graphene icon of the taskbar
 or dock, where the desktop supports it (KDE Plasma, Ubuntu Dock, Dash to Dock, Plank,
 and Cinnamon on X11). An error or a pause shows its value there; an unknown progress

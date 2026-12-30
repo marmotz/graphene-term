@@ -180,7 +180,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   them (Neovim, Helix, fish 4, Vim), Graphene shortcuts kept:
   [keyboard protocols](docs/en/keybindings.md#keyboard-protocols).
 - **Desktop notifications** for long commands, programs (OSC 9, OSC 777) and the bell,
-  and a **progress indicator** (OSC 9;4): [notifications](docs/en/configuration.md#notifications),
+  and a **progress indicator** (OSC 9;4), its errors and pauses told apart without colors:
+  [notifications](docs/en/configuration.md#notifications),
   [progress](docs/en/tabs-and-panes.md#progress).
 - **Quick terminal** attached to a screen edge, opt-in (`enabled`), shown and hidden by
   `graphene --quick-toggle` (macOS, X11, and Wayland through XWayland), started and

@@ -200,6 +200,10 @@ glisse le long de la barre. Elle disparaît quand le programme l'efface, à la f
 commande, ou après 15 secondes sans nouvelles. `[window] progress = false` (voir
 [Configuration](configuration.md)) masque toutes les barres de progression.
 
+Une erreur et une pause se reconnaissent aussi sans les couleurs : après une erreur, la
+partie remplie est en tirets, et pendant une pause deux entailles la coupent près de sa
+fin (une partie très courte reste pleine).
+
 Sous Linux, la progression de l'onglet actif s'affiche aussi sur l'icône de Graphene dans
 la barre des tâches ou le dock, quand le bureau le permet (KDE Plasma, Ubuntu Dock, Dash
 to Dock, Plank, et Cinnamon sous X11). Une erreur ou une pause y affiche sa valeur ; une progression inconnue

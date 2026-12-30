@@ -228,6 +228,35 @@ fn a_progress_runs_along_the_bottom_of_its_bar() {
 }
 
 #[test]
+fn a_failed_progress_is_dashed_on_its_bar() {
+    let metrics = UiMetrics {
+        line_height: LINE,
+        scale: 1.0,
+    };
+    let view = ProgressView {
+        state: ProgressState::Error,
+        value: 100,
+        offset: 0.0,
+    };
+    let progress = ProgressColors {
+        normal: ACCENT,
+        error: WARM,
+        paused: WARM,
+        track: INACTIVE_TEXT,
+    };
+    let bars = bars().map(|bar| bar.with_progress(Some(view), progress, metrics));
+    let track = bars[0].progress.unwrap().rect;
+    let dashes: Vec<_> = rects(&draw(&bars, 1.0))
+        .into_iter()
+        .filter(|(rect, fill)| {
+            *fill == color(WARM) && rect.top() == track.y && rect.left() < track.x + track.width
+        })
+        .collect();
+    assert!(dashes.len() > 1);
+    assert!(dashes[0].0.right() < dashes[1].0.left());
+}
+
+#[test]
 fn an_error_keeps_its_color_on_a_bar_filled_with_the_accent() {
     let progress = ProgressColors {
         normal: ACCENT,

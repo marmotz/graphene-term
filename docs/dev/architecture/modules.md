@@ -352,7 +352,7 @@ src/
     offscreen.rs     offscreen target read back without waiting, pixel packing for X11
     pipeline.rs      shared pipeline building blocks; screen uniform and instance buffers that skip
                      the upload of unchanged contents
-    progress_bar.rs  progress bar track and fill rects, shared by tabs, pane bars and cards (pure)
+    progress_bar.rs  progress bar track and fill rects of the cards (pure), the fill cut by `terminal/progress.rs`
     rect.wgsl        shader for rectangles
     rects.rs         instanced solid rectangle pipeline
     scene.rs         Frame -> rects + glyph instances (pure, no GPU)

@@ -194,7 +194,8 @@ panneaux.
   demandent (Neovim, Helix, fish 4, Vim), raccourcis de Graphene conservés :
   [protocoles clavier](docs/fr/keybindings.md#protocoles-clavier).
 - **Notifications de bureau** pour les commandes longues, les programmes (OSC 9, OSC 777)
-  et la cloche, et un **indicateur de progression** (OSC 9;4) :
+  et la cloche, et un **indicateur de progression** (OSC 9;4), dont les erreurs et les
+  pauses se reconnaissent sans les couleurs :
   [notifications](docs/fr/configuration.md#notifications),
   [progression](docs/fr/tabs-and-panes.md#progression).
 - **Quick terminal** attaché à un bord de l'écran, à activer (`enabled`), affiché et

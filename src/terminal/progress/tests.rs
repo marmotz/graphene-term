@@ -323,3 +323,58 @@ fn expire_keeps_a_newer_timeline_progress() {
     assert!(expire(&mut seen, &mut timeline, old.expires_at()));
     assert_eq!((seen, timeline), (None, Some(newer)));
 }
+
+#[test]
+fn error_pieces_are_dashes_cut_at_the_end_of_the_fill() {
+    let error = view(ProgressState::Error, 25, 0.0);
+    // 50 filled pixels: dashes of 4 thicknesses, gaps of 2.
+    assert_eq!(
+        filled_pieces(10.0, 200.0, 2.0, error),
+        [
+            (10.0, 8.0),
+            (22.0, 8.0),
+            (34.0, 8.0),
+            (46.0, 8.0),
+            (58.0, 2.0)
+        ]
+    );
+    assert_eq!(
+        filled_pieces(10.0, 200.0, 2.0, view(ProgressState::Error, 0, 0.0)),
+        []
+    );
+}
+
+#[test]
+fn paused_pieces_leave_two_notches_near_the_end() {
+    let paused = view(ProgressState::Paused, 25, 0.0);
+    // Notches of 2 thicknesses at 48 and 56, 2 thicknesses apart.
+    assert_eq!(
+        filled_pieces(10.0, 200.0, 2.0, paused),
+        [(10.0, 34.0), (48.0, 4.0), (56.0, 4.0)]
+    );
+}
+
+#[test]
+fn paused_fill_too_short_for_its_notches_stays_full() {
+    let paused = view(ProgressState::Paused, 19, 0.0);
+    assert_eq!(filled_pieces(0.0, 100.0, 2.0, paused), [(0.0, 19.0)]);
+    let paused = view(ProgressState::Paused, 20, 0.0);
+    assert_eq!(filled_pieces(0.0, 100.0, 2.0, paused).len(), 3);
+}
+
+#[test]
+fn other_fills_and_bars_without_thickness_stay_in_one_piece() {
+    for state in [ProgressState::Normal, ProgressState::Indeterminate] {
+        let view = view(state, 50, 0.5);
+        assert_eq!(
+            filled_pieces(0.0, 100.0, 2.0, view),
+            [filled_span(0.0, 100.0, view)]
+        );
+    }
+    for state in [ProgressState::Error, ProgressState::Paused] {
+        assert_eq!(
+            filled_pieces(0.0, 100.0, 0.0, view(state, 50, 0.0)),
+            [(0.0, 50.0)]
+        );
+    }
+}

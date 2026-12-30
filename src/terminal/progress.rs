@@ -259,6 +259,51 @@ pub fn filled_span(x: f32, width: f32, view: ProgressView) -> (f32, f32) {
     }
 }
 
+/// Length of a dash of the fill of an error, and of the gap after it, in bar thicknesses.
+const ERROR_DASH: f32 = 4.0;
+const ERROR_GAP: f32 = 2.0;
+
+/// Width of a notch of a paused fill, and of the filled parts around the notches, in
+/// bar thicknesses.
+const PAUSE_NOTCH: f32 = 2.0;
+
+/// The pieces drawn for the filled part of a bar `thickness` pixels thick, as left edge
+/// and width, from left to right: the [`filled_span`], dashed after an error and cut by
+/// two notches near its end while paused, so that both are told apart without color.
+pub fn filled_pieces(x: f32, width: f32, thickness: f32, view: ProgressView) -> Vec<(f32, f32)> {
+    let (left, filled) = filled_span(x, width, view);
+    let whole = vec![(left, filled)];
+    // A bar without thickness has no pattern to repeat.
+    if thickness <= 0.0 {
+        return whole;
+    }
+    let end = left + filled;
+    match view.state {
+        ProgressState::Error => {
+            let dash = ERROR_DASH * thickness;
+            let step = dash + ERROR_GAP * thickness;
+            (0..)
+                .map(|index| left + index as f32 * step)
+                .take_while(|&start| start < end)
+                .map(|start| (start, dash.min(end - start)))
+                .collect()
+        }
+        ProgressState::Paused => {
+            let notch = PAUSE_NOTCH * thickness;
+            // Before, between and after the notches, each as wide as a notch at least.
+            if filled < 5.0 * notch {
+                return whole;
+            }
+            vec![
+                (left, end - 4.0 * notch - left),
+                (end - 3.0 * notch, notch),
+                (end - notch, notch),
+            ]
+        }
+        ProgressState::Normal | ProgressState::Indeterminate => whole,
+    }
+}
+
 /// Start of the indeterminate segment, from 0 to 1, `elapsed` after the animation's
 /// origin: it crosses the bar once per [`INDETERMINATE_PERIOD`], then starts over.
 pub fn indeterminate_offset(elapsed: Duration) -> f32 {

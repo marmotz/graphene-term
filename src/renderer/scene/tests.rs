@@ -803,7 +803,7 @@ fn running_card_shows_its_progress_on_its_bottom_edge() {
     let inner = l.grid_right() + 39.0 - 5.0 - 10.0;
     let [r, g, b, _] = gpu_color(FG, false);
     assert_eq!(
-        shapes(&scene.under[2..]),
+        shapes(&scene.under[2..4]),
         vec![
             (
                 [10.0, 38.0],
@@ -812,15 +812,14 @@ fn running_card_shows_its_progress_on_its_bottom_edge() {
                 0.0,
                 0
             ),
-            (
-                [10.0, 38.0],
-                [inner / 2.0, 2.0],
-                gpu_color(RED, false),
-                0.0,
-                0
-            ),
+            // The first dash of the failed fill.
+            ([10.0, 38.0], [8.0, 2.0], gpu_color(RED, false), 0.0, 0),
         ]
     );
+    let dashes = &scene.under[3..];
+    assert!(dashes.len() > 1);
+    let last = dashes.last().unwrap();
+    assert!(last.position[0] + last.size[0] <= 10.0 + inner / 2.0);
 }
 
 #[test]
