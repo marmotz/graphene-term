@@ -1,6 +1,6 @@
 # Sortie conservée à la réouverture
 
-**Statut** : en discussion
+**Statut** : conception technique, voir [technical.md](technical.md)
 
 ## Contexte
 
@@ -25,10 +25,9 @@ Retrouver, dans l'onglet ou le panneau rouvert, ce qu'il affichait à sa fermetu
 - Historique désactivé (le défaut) : shell neuf sans sortie, comme aujourd'hui, avec une
   ligne discrète qui dit qu'activer l'historique la conserverait.
 - Aucun nouveau réglage : `history.enabled` commande la fonction.
-
-## Contrainte pour la conception technique
-
-L'historique ne relie pas aujourd'hui un bloc à son panneau : il faudra l'ajouter.
+- Les blocs réaffichés sont de vrais blocs (copie, repli, export, relance).
+- La commande en cours n'est enregistrée que pour les fermetures rouvrables, pas à la
+  fermeture de la fenêtre ni du dernier panneau.
 
 ## Dépend de
 
