@@ -69,3 +69,32 @@ fn a_light_background_gives_light_visuals() {
     };
     assert!(!visuals(&palette).dark_mode);
 }
+
+#[test]
+fn a_selection_as_strong_as_the_accent_is_replaced_under_selected_controls() {
+    let mut palette = Palette {
+        selection_background: rgb(0xff, 0xd7, 0),
+        ..Palette::default()
+    };
+    palette.ui.palette_match = rgb(0xff, 0xd7, 0);
+    palette.ui.palette_selection_background = rgb(0x33, 0x33, 0x33);
+    assert_eq!(
+        visuals(&palette).selection.bg_fill,
+        Color32::from_rgb(0x33, 0x33, 0x33)
+    );
+}
+
+#[test]
+fn the_high_contrast_themes_keep_selected_controls_readable() {
+    for name in ["graphene-contrast-dark", "graphene-contrast-light"] {
+        let palette = crate::theme::load(name, None).0;
+        let visuals = visuals(&palette);
+        let fill = visuals.selection.bg_fill;
+        let fill = rgb(fill.r(), fill.g(), fill.b());
+        // The accent writes the selected entries, the text the filled buttons.
+        for text in [palette.ui.palette_match, palette.foreground] {
+            let ratio = contrast_ratio(text, fill);
+            assert!(ratio >= 4.5, "{name}: {ratio}");
+        }
+    }
+}

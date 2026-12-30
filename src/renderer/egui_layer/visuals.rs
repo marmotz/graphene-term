@@ -4,7 +4,11 @@ use alacritty_terminal::vte::ansi::Rgb;
 use egui::{Color32, Context, Id, Stroke, Theme, Ui, Visuals};
 
 use crate::renderer::frame::blend;
+use crate::theme::contrast::contrast_ratio;
 use crate::theme::palette::Palette;
+
+/// Least contrast of the accent on the fill of a selected control, whose text it colors.
+const SELECTED_TEXT_CONTRAST: f64 = 1.5;
 
 /// egui theme matching a background: dark when its luminance is below half.
 pub fn theme(background: Rgb) -> Theme {
@@ -43,7 +47,16 @@ pub fn visuals(palette: &Palette) -> Visuals {
     visuals.faint_bg_color = color(ui.tab_bar_background);
     visuals.extreme_bg_color = color(ui.tab_bar_background);
     visuals.hyperlink_color = accent;
-    visuals.selection.bg_fill = color(palette.selection_background);
+    // egui writes the text of a selected control in the accent. A theme whose selection
+    // is as strong as its accent takes the quieter background of the palette instead.
+    let selected = if contrast_ratio(ui.palette_match, palette.selection_background)
+        < SELECTED_TEXT_CONTRAST
+    {
+        ui.palette_selection_background
+    } else {
+        palette.selection_background
+    };
+    visuals.selection.bg_fill = color(selected);
     visuals.selection.stroke = Stroke::new(1.0, accent);
 
     let widgets = &mut visuals.widgets;
