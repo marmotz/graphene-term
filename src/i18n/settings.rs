@@ -672,7 +672,6 @@ pub enum SettingsField {
     BlocksCopyOutputButton,
     BlocksMenuButton,
     BlocksFailureDashes,
-    BlocksFailureSymbol,
     CursorShape,
     CursorBlinking,
     EffectsCursor,
@@ -725,7 +724,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 78] = [
+    pub const ALL: [SettingsField; 77] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -757,7 +756,6 @@ impl SettingsField {
         SettingsField::BlocksCopyOutputButton,
         SettingsField::BlocksMenuButton,
         SettingsField::BlocksFailureDashes,
-        SettingsField::BlocksFailureSymbol,
         SettingsField::CursorShape,
         SettingsField::CursorBlinking,
         SettingsField::EffectsCursor,
@@ -1574,7 +1572,6 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::BlocksCopyOutputButton => "blocks-copy-output-button",
         SettingsField::BlocksMenuButton => "blocks-menu-button",
         SettingsField::BlocksFailureDashes => "blocks-failure-dashes",
-        SettingsField::BlocksFailureSymbol => "blocks-failure-symbol",
         SettingsField::CursorShape => "cursor-shape",
         SettingsField::CursorBlinking => "cursor-blinking",
         SettingsField::EffectsCursor => "effects-cursor",

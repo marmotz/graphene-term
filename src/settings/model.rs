@@ -450,7 +450,7 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
             ),
             (
                 Some(SettingsGroup::FailedBlocks),
-                &[Field::BlocksFailureDashes, Field::BlocksFailureSymbol],
+                &[Field::BlocksFailureDashes],
             ),
         ],
         Section::History => &[
@@ -589,7 +589,6 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::BlocksCopyOutputButton,
             Field::BlocksMenuButton,
             Field::BlocksFailureDashes,
-            Field::BlocksFailureSymbol,
         ],
         Section::Cursor => &[
             Field::CursorShape,

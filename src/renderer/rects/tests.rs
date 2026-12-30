@@ -207,20 +207,3 @@ fn plain_rect_covers_whole_pixels_without_antialiasing() {
         assert_eq!(red(&pixels, x, 11), 0);
     }
 }
-
-#[test]
-fn a_cross_lights_its_two_diagonals_only() {
-    // A 36 x 36 box at (14, 14): strokes end a sixth of the box (6 px) from its edges.
-    let cross = RectInstance::new([14.0, 14.0], [36.0, 36.0], WHITE).cross(4.0);
-    assert_eq!((cross.radius, cross.shape), (2.0, Shape::Cross as u32));
-    let Some(pixels) = draw(&[cross]) else {
-        eprintln!("no GPU adapter available, skipped");
-        return;
-    };
-    for (x, y) in [(32, 32), (22, 22), (42, 42), (22, 42), (42, 22)] {
-        assert_eq!(red(&pixels, x, y), 255, "stroke ({x}, {y})");
-    }
-    for (x, y) in [(32, 22), (32, 42), (22, 32), (42, 32), (15, 15), (48, 48)] {
-        assert_eq!(red(&pixels, x, y), 0, "background ({x}, {y})");
-    }
-}

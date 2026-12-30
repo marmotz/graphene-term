@@ -31,7 +31,6 @@ const SHAPE_HEXAGON: u32 = 2u;
 const SHAPE_BOOKMARK: u32 = 4u;
 const SHAPE_COPY_COMMAND: u32 = 5u;
 const SHAPE_COPY_OUTPUT: u32 = 6u;
-const SHAPE_CROSS: u32 = 7u;
 
 @vertex
 fn vs_main(@builtin(vertex_index) index: u32, instance: Instance) -> VertexOutput {
@@ -113,16 +112,6 @@ fn sd_bookmark(p: vec2<f32>, size: vec2<f32>) -> f32 {
     return max(sd_rounded_box(q, half, 0.0), cut);
 }
 
-// Signed distance to a cross filling a box of size `size`: its two diagonals, a sixth
-// of the box away from its edges, strokes of half width `half_stroke`.
-fn sd_cross(p: vec2<f32>, size: vec2<f32>, half_stroke: f32) -> f32 {
-    let inset = max(size / 6.0, vec2<f32>(half_stroke));
-    let far = size - inset;
-    let down = sd_segment(p, inset, far);
-    let up = sd_segment(p, vec2<f32>(inset.x, far.y), vec2<f32>(far.x, inset.y));
-    return min(down, up) - half_stroke;
-}
-
 // Signed distance to a copy icon filling a box of side `size.x`: the outline of a front
 // sheet at the bottom right, the two edges of the sheet behind it showing above and on
 // its left, and on the front sheet a prompt (`command`) or lines of text.
@@ -171,8 +160,6 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         }
     } else if in.shape == SHAPE_COPY_COMMAND || in.shape == SHAPE_COPY_OUTPUT {
         d = sd_copy(in.local, size, in.radius, in.shape == SHAPE_COPY_COMMAND);
-    } else if in.shape == SHAPE_CROSS {
-        d = sd_cross(in.local, size, in.radius);
     } else {
         let half = size * 0.5;
         d = sd_rounded_box(in.local - half, half, in.radius);

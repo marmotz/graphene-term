@@ -304,7 +304,6 @@ settings-field = { $field ->
     [blocks-copy-output-button] Botón de copiar la salida
     [blocks-menu-button] Botón del menú
     [blocks-failure-dashes] Barra discontinua
-    [blocks-failure-symbol] Cruz en el margen
     [cursor-shape] Forma
     [cursor-blinking] Parpadeo
     [effects-cursor] Efecto del cursor
@@ -415,7 +414,6 @@ settings-field-hint = { $field ->
     [blocks-copy-output-button] Copia la salida del bloque bajo el puntero. Predeterminado: sí.
     [blocks-menu-button] Abre el menú del bloque bajo el puntero. Predeterminado: sí.
     [blocks-failure-dashes] Dibuja discontinua la barra de estado de un comando fallido. Predeterminado: sí.
-    [blocks-failure-symbol] Marca con una cruz un comando fallido. Predeterminado: sí.
     [cursor-shape] Forma del cursor; los programas pueden cambiarla. Predeterminado: bloque.
     [cursor-blinking] Hace parpadear el cursor; los programas pueden cambiarlo. Predeterminado: desactivado.
     [effects-cursor] Anima el cursor de texto. Predeterminado: desactivado.

@@ -27,7 +27,7 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   and a header line with when it started, how long it ran and its exit code;
   select one or several, copy, fold and unfold them, or use the buttons of the block
   under the pointer to copy its command or its output and open its menu; a failed one
-  also has a dashed stripe and a cross, told apart without colors:
+  also has a dashed stripe, told apart without colors:
   [command blocks](docs/en/command-blocks.md).
 - **Failures explained**: under a command that was not found, was refused, missed a file,
   found its port taken or its disk full, a sentence says what happened, without AI, with a

@@ -96,10 +96,9 @@ The bar in its left margin shows its status:
 | Green     | It ended successfully (exit status 0) |
 | Red       | It failed (any other exit status) |
 
-A failed command can also be told apart without colors: its bar is dashed, and a cross
-stands in the margin on the first line of its card (not while that line is above the
-view). Each mark has a switch under **Failed blocks** in the **Blocks** section of the
-[settings window](configuration.md#settings-window), also in the
+A failed command can also be told apart without colors: its bar is dashed. A switch under
+**Failed blocks** in the **Blocks** section of the
+[settings window](configuration.md#settings-window) turns the dashes off, as does the
 [`[blocks]` section](configuration.md#blocks) of the configuration.
 
 While the command runs, a progress it reports (see

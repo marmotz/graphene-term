@@ -37,7 +37,7 @@ fn frame(background: u8) -> Frame {
             track: color,
         },
         progress_thickness: 0.0,
-        failure_marks: Default::default(),
+        failure_dashes: false,
     }
 }
 

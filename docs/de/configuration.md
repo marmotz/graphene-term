@@ -296,7 +296,6 @@ Mosaikzeichen kommen weiterhin aus der Schriftart.
 | `copy_output_button` | `true` | `true` oder `false`. Zeigt dort eine Schaltfläche, die die Ausgabe kopiert; fehlt, solange der Befehl läuft. |
 | `menu_button` | `true` | `true` oder `false`. Zeigt dort eine Schaltfläche, die das Menü des Blocks öffnet. Sind alle sechs aus, haben die Blöcke keine Kopfzeile. |
 | `failure_dashes` | `true` | `true` oder `false`. Strichelt den Statusbalken eines [fehlgeschlagenen Befehls](command-blocks.md#blöcke). |
-| `failure_symbol` | `true` | `true` oder `false`. Zeigt ein Kreuz im Rand eines fehlgeschlagenen Befehls. |
 
 ### `[history]`
 

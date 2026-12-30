@@ -288,7 +288,6 @@ fn blocks_section_has_one_toggle_per_header_element_and_failure_mark() {
             Field::BlocksCopyOutputButton,
             Field::BlocksMenuButton,
             Field::BlocksFailureDashes,
-            Field::BlocksFailureSymbol,
         ]
     );
     for (field, key) in [
@@ -299,7 +298,6 @@ fn blocks_section_has_one_toggle_per_header_element_and_failure_mark() {
         (Field::BlocksCopyOutputButton, "copy_output_button"),
         (Field::BlocksMenuButton, "menu_button"),
         (Field::BlocksFailureDashes, "failure_dashes"),
-        (Field::BlocksFailureSymbol, "failure_symbol"),
     ] {
         assert_eq!(widget(field), Widget::Toggle);
         assert_eq!(path(field), Some(&["blocks", key][..]));

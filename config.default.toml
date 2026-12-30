@@ -74,8 +74,6 @@
 # menu_button = true
 ## The status stripe of a failed command is dashed (true or false).
 # failure_dashes = true
-## A cross in the margin of a failed command (true or false).
-# failure_symbol = true
 
 # [history]
 ## Record the finished commands and their output in an encrypted history, its key kept in the system keychain (true or false). Nothing is written while off.

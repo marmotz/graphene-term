@@ -100,11 +100,10 @@ output. La barra nel suo margine sinistro ne mostra lo stato:
 | Verde              | È terminato con successo (codice di uscita 0) |
 | Rosso              | È fallito (qualsiasi altro codice di uscita) |
 
-Un comando fallito si riconosce anche senza i colori: la sua barra è tratteggiata e nel
-margine, sulla prima riga della sua card, compare una croce (non mentre quella riga è al di
-sopra della vista). Ogni segno ha un interruttore sotto **Blocchi falliti**, nella sezione
-**Blocchi** della [finestra delle impostazioni](configuration.md#finestra-delle-impostazioni), e
-nella [sezione `[blocks]`](configuration.md#blocks) della configurazione.
+Un comando fallito si riconosce anche senza i colori: la sua barra è tratteggiata. Un
+interruttore sotto **Blocchi falliti**, nella sezione **Blocchi** della
+[finestra delle impostazioni](configuration.md#finestra-delle-impostazioni), disattiva il
+tratteggio, così come la [sezione `[blocks]`](configuration.md#blocks) della configurazione.
 
 Mentre il comando è in esecuzione, l'avanzamento che comunica (vedi
 [Schede e riquadri](tabs-and-panes.md#avanzamento)) viene disegnato anche sul bordo

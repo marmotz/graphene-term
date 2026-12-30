@@ -304,7 +304,6 @@ settings-field = { $field ->
     [blocks-copy-output-button] Schaltfläche „Ausgabe kopieren“
     [blocks-menu-button] Menü-Schaltfläche
     [blocks-failure-dashes] Gestrichelter Balken
-    [blocks-failure-symbol] Kreuz im Rand
     [cursor-shape] Form
     [cursor-blinking] Blinken
     [effects-cursor] Cursor-Effekt
@@ -415,7 +414,6 @@ settings-field-hint = { $field ->
     [blocks-copy-output-button] Kopiert die Ausgabe des Blocks unter dem Zeiger. Standard: an.
     [blocks-menu-button] Öffnet das Menü des Blocks unter dem Zeiger. Standard: an.
     [blocks-failure-dashes] Strichelt den Statusbalken eines fehlgeschlagenen Befehls. Standard: an.
-    [blocks-failure-symbol] Markiert einen fehlgeschlagenen Befehl mit einem Kreuz. Standard: an.
     [cursor-shape] Form des Cursors; Programme können sie ändern. Standard: Block.
     [cursor-blinking] Lässt den Cursor blinken; Programme können das ändern. Standard: aus.
     [effects-cursor] Animiert den Textcursor. Standard: aus.

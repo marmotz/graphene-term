@@ -55,9 +55,6 @@ pub enum Shape {
     /// The icon copying an output: the two sheets of [`Shape::CopyCommand`], lines of
     /// text on the front one.
     CopyOutput = 6,
-    /// Two diagonal strokes with round ends crossing in the middle of the box, inset
-    /// from its edges. The stroke is twice the instance's radius.
-    Cross = 7,
 }
 
 impl RectInstance {
@@ -103,14 +100,6 @@ impl RectInstance {
         Self {
             radius: stroke / 2.0,
             ..self.with_shape(Shape::Bookmark)
-        }
-    }
-
-    /// The same box drawing a [`Shape::Cross`], its strokes `stroke` pixels wide.
-    pub fn cross(self, stroke: f32) -> Self {
-        Self {
-            radius: stroke / 2.0,
-            ..self.with_shape(Shape::Cross)
         }
     }
 

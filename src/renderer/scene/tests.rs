@@ -1,10 +1,10 @@
 use super::*;
 use crate::platform::clock::{LocalDate, LocalDateTime};
+use crate::renderer::frame::HintBadge;
 use crate::renderer::frame::{
     AssistantButton, BakedBlock, BlockColors, Card, CardButtons, CursorAnchor, ExplanationContent,
     ExplanationRow, Fold, FrameCell, FrameCursor, HeaderBar, RowDecoration, ScrollBar, StartTime,
 };
-use crate::renderer::frame::{FailureMarks, HintBadge};
 use crate::renderer::rects::Shape;
 use crate::terminal::layout::CellSize;
 use crate::terminal::layout::{BarButton, BarButtons};
@@ -153,7 +153,7 @@ fn frame(rows: Vec<Vec<FrameCell>>) -> Frame {
         images: Vec::new(),
         progress_colors: PROGRESS_COLORS,
         progress_thickness: 2.0,
-        failure_marks: FailureMarks::default(),
+        failure_dashes: false,
     }
 }
 
@@ -1517,43 +1517,29 @@ fn status_marks_of(frame: &Frame, layout: &GridLayout) -> Vec<([f32; 2], [f32; 2
         .collect()
 }
 
-/// A frame of one card of `status` over two rows, with both failure marks.
+/// A frame of one card of `status` over two rows, with dashes on failures.
 fn marked_frame(status: Status) -> Frame {
     let mut f = frame(vec![vec![cell('a')]; 2]);
     f.cards = vec![card(0..2, Some(status))];
-    f.failure_marks = FailureMarks {
-        dashes: true,
-        symbol: true,
-    };
+    f.failure_dashes = true;
     f
 }
 
 const RECT: u32 = Shape::Rect as u32;
 
 #[test]
-fn a_failed_card_has_a_cross_and_a_dashed_stripe_below_it() {
+fn a_failed_card_has_a_dashed_stripe() {
     let scene = build_base(
         &marked_frame(Status::Failure(1)),
         &margin_layout(),
         false,
         false,
     );
-    // A one cell (10 px) square over the margin and the card padding, centred on the
-    // first row, then 7 px dashes 3 px apart, cut at the card's bottom (40 px).
+    // 7 px dashes 3 px apart over the whole card (40 px), nothing else in the margin.
+    let dash = |top| ([2.0, top], [2.0, 7.0], gpu_color(RED, false), 1.0, RECT);
     assert_eq!(
         shapes(&scene.under[1..]),
-        vec![
-            (
-                [0.0, 5.0],
-                [10.0, 10.0],
-                gpu_color(RED, false),
-                1.0,
-                Shape::Cross as u32
-            ),
-            ([2.0, 15.0], [2.0, 7.0], gpu_color(RED, false), 1.0, RECT),
-            ([2.0, 25.0], [2.0, 7.0], gpu_color(RED, false), 1.0, RECT),
-            ([2.0, 35.0], [2.0, 5.0], gpu_color(RED, false), 1.0, RECT),
-        ]
+        vec![dash(0.0), dash(10.0), dash(20.0), dash(30.0)]
     );
     // The grid does not move.
     assert_eq!(placed(&scene.glyphs)[0], ([10.0, 0.0], 'a'));
@@ -1571,49 +1557,11 @@ fn only_failed_cards_are_marked() {
 }
 
 #[test]
-fn each_failure_mark_is_turned_off_on_its_own() {
+fn the_dashes_can_be_turned_off() {
     let mut f = marked_frame(Status::Failure(1));
-    f.failure_marks.symbol = false;
-    let dashes: Vec<_> = status_marks_of(&f, &margin_layout())
-        .iter()
-        .map(|&(position, size, shape)| (position[1], size[1], shape))
-        .collect();
-    assert_eq!(
-        dashes,
-        [
-            (0.0, 7.0, RECT),
-            (10.0, 7.0, RECT),
-            (20.0, 7.0, RECT),
-            (30.0, 7.0, RECT)
-        ]
-    );
-
-    f.failure_marks = FailureMarks {
-        dashes: false,
-        symbol: true,
-    };
+    f.failure_dashes = false;
     assert_eq!(
         status_marks_of(&f, &margin_layout()),
-        [
-            ([0.0, 5.0], [10.0, 10.0], Shape::Cross as u32),
-            ([2.0, 15.0], [2.0, 25.0], RECT),
-        ]
-    );
-}
-
-#[test]
-fn no_cross_without_the_first_row_or_a_margin() {
-    let mut f = marked_frame(Status::Failure(1));
-    f.failure_marks.dashes = false;
-    // A tmux pane has no margin.
-    let exact = GridLayout::exact(Rect::from_size(100, 100), margin_layout().cell, 10, 5);
-    assert_eq!(
-        status_marks_of(&f, &exact),
-        [([0.0, 0.0], [2.0, 40.0], RECT)]
-    );
-    f.cards[0].clipped_top = true;
-    assert_eq!(
-        status_marks_of(&f, &margin_layout()),
-        [([2.0, -5.0], [2.0, 45.0], RECT)]
+        [([2.0, 0.0], [2.0, 40.0], RECT)]
     );
 }

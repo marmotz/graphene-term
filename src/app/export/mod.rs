@@ -430,7 +430,7 @@ impl Session {
                     lang,
                     &graphics::lock(&pane.terminal.images),
                 );
-                frame.failure_marks = self.blocks.into();
+                frame.failure_dashes = self.blocks.failure_dashes;
                 frame
             });
             ExportWindow::new(document, palette, overrides, frame, font, max_side)
@@ -474,7 +474,7 @@ impl Session {
                 // The history records no image.
                 &ImageStore::default(),
             );
-            frame.failure_marks = self.blocks.into();
+            frame.failure_dashes = self.blocks.failure_dashes;
             frame
         });
         let window = ExportWindow::new(document, palette, overrides, frame, font, max_side);

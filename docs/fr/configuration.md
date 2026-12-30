@@ -294,7 +294,6 @@ les sextants et les autres mosaïques viennent toujours de la police.
 | `copy_output_button` | `true` | `true` ou `false`. Y affiche un bouton qui copie la sortie ; absent pendant l'exécution. |
 | `menu_button` | `true` | `true` ou `false`. Y affiche un bouton qui ouvre le menu du bloc. Les six désactivés, les blocs n'ont pas de ligne d'en-tête. |
 | `failure_dashes` | `true` | `true` ou `false`. Met en tirets la barre d'état d'une [commande en échec](command-blocks.md#blocs). |
-| `failure_symbol` | `true` | `true` ou `false`. Affiche une croix dans la marge d'une commande en échec. |
 
 ### `[history]`
 

@@ -314,7 +314,6 @@ settings-field = { $field ->
     [blocks-copy-output-button] Copy output button
     [blocks-menu-button] Menu button
     [blocks-failure-dashes] Dashed stripe
-    [blocks-failure-symbol] Cross in the margin
     [cursor-shape] Shape
     [cursor-blinking] Blinking
     [effects-cursor] Cursor effect
@@ -425,7 +424,6 @@ settings-field-hint = { $field ->
     [blocks-copy-output-button] Copies the output of the hovered block. Default: on.
     [blocks-menu-button] Opens the menu of the hovered block. Default: on.
     [blocks-failure-dashes] Dashes the status stripe of a failed command. Default: on.
-    [blocks-failure-symbol] Marks a failed command with a cross. Default: on.
     [cursor-shape] Shape of the cursor; programs can change it. Default: block.
     [cursor-blinking] Makes the cursor blink; programs can change it. Default: off.
     [effects-cursor] Animates the text cursor. Default: off.

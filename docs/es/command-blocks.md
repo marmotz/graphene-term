@@ -100,10 +100,9 @@ salida. La barra de su margen izquierdo muestra su estado:
 | Verde             | Terminó con éxito (código de salida 0) |
 | Rojo              | Falló (cualquier otro código de salida) |
 
-Un comando fallido también se distingue sin los colores: su barra es discontinua y aparece
-una cruz en el margen, en la primera línea de su tarjeta (no mientras esa línea queda por
-encima de la vista). Cada marca tiene su interruptor bajo **Bloques fallidos**, en la
-sección **Bloques** de la [ventana de ajustes](configuration.md#ventana-de-ajustes), y en la
+Un comando fallido también se distingue sin los colores: su barra es discontinua. Un
+interruptor bajo **Bloques fallidos**, en la sección **Bloques** de la
+[ventana de ajustes](configuration.md#ventana-de-ajustes), desactiva los trazos, igual que la
 [sección `[blocks]`](configuration.md#blocks) de la configuración.
 
 Mientras el comando se ejecuta, el progreso que comunica (consulte

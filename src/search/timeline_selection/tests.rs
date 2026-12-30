@@ -426,7 +426,6 @@ fn a_selection_from_a_header_bar_copies_nothing_of_it() {
         copy_output_button: false,
         menu_button: false,
         failure_dashes: false,
-        failure_symbol: false,
     });
     let id = session.timeline.blocks()[1].id;
     let bar = |column| at(RowSource::Bar(id), 0, column, Side::Right);

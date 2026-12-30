@@ -424,8 +424,6 @@ pub struct BlocksConfig {
     pub menu_button: bool,
     /// The status stripe of a failed block is dashed.
     pub failure_dashes: bool,
-    /// A cross stands in the margin of a failed block.
-    pub failure_symbol: bool,
 }
 
 impl BlocksConfig {

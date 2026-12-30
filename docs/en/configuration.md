@@ -276,7 +276,6 @@ sextants and the other mosaics still come from the font.
 | `copy_output_button` | `true` | `true` or `false`. Show a button copying the output there; not shown while the command runs. |
 | `menu_button` | `true` | `true` or `false`. Show a button opening the menu of the block there. With all six off, the blocks have no header line. |
 | `failure_dashes` | `true` | `true` or `false`. Dash the status bar of a [failed command](command-blocks.md#blocks). |
-| `failure_symbol` | `true` | `true` or `false`. Show a cross in the margin of a failed command. |
 
 ### `[history]`
 
