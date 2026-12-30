@@ -89,6 +89,28 @@ failure-run = Exécuter
 open-search = Rechercher dans l'historique du panneau
 open-history = Rechercher dans l'historique des blocs
 hints = Étiqueter les cibles à l'écran
+copy-mode = Mode copie
+copy-left = Curseur à gauche
+copy-right = Curseur à droite
+copy-up = Curseur vers le haut
+copy-down = Curseur vers le bas
+copy-word-next = Mot suivant
+copy-word-previous = Mot précédent
+copy-word-end = Fin du mot
+copy-line-start = Début de la ligne
+copy-line-end = Fin de la ligne
+copy-first-non-blank = Premier caractère de la ligne
+copy-page-up = Curseur une page plus haut
+copy-page-down = Curseur une page plus bas
+copy-block-start = Début du bloc
+copy-block-end = Fin du bloc
+copy-select = Sélectionner des caractères
+copy-select-lines = Sélectionner des lignes
+copy-select-block = Sélectionner un rectangle
+copy-extend-left = Étendre la sélection à gauche
+copy-extend-right = Étendre la sélection à droite
+copy-extend-up = Étendre la sélection vers le haut
+copy-extend-down = Étendre la sélection vers le bas
 hint-open = Ouvrir
 hint-insert = Insérer
 # Name of the global shortcut, shown by the desktop under Wayland.
@@ -656,6 +678,28 @@ action-description = { $action ->
     [open-search] Cherche un texte dans l'historique du panneau.
     [open-history] Retrouve les anciennes commandes et leur sortie dans l’historique des blocs.
     [hints] Étiquette les URL, identifiants et nombres à l'écran, pour les copier, les ouvrir ou les insérer.
+    [copy-mode] Déplace un curseur dans l’historique au clavier.
+    [copy-left] Mode copie : déplace le curseur d’un caractère à gauche.
+    [copy-right] Mode copie : déplace le curseur d’un caractère à droite.
+    [copy-up] Mode copie : déplace le curseur d’une ligne vers le haut.
+    [copy-down] Mode copie : déplace le curseur d’une ligne vers le bas.
+    [copy-word-next] Mode copie : déplace le curseur au mot suivant.
+    [copy-word-previous] Mode copie : déplace le curseur au mot précédent.
+    [copy-word-end] Mode copie : déplace le curseur à la fin du mot.
+    [copy-line-start] Mode copie : déplace le curseur au début de la ligne.
+    [copy-line-end] Mode copie : déplace le curseur à la fin de la ligne.
+    [copy-first-non-blank] Mode copie : déplace le curseur au premier caractère de la ligne.
+    [copy-page-up] Mode copie : déplace le curseur d’une page vers le haut dans son bloc.
+    [copy-page-down] Mode copie : déplace le curseur d’une page vers le bas dans son bloc.
+    [copy-block-start] Mode copie : déplace le curseur au début de son bloc.
+    [copy-block-end] Mode copie : déplace le curseur à la fin de son bloc.
+    [copy-select] Mode copie : commence ou abandonne une sélection de caractères.
+    [copy-select-lines] Mode copie : commence ou abandonne une sélection de lignes entières.
+    [copy-select-block] Mode copie : commence ou abandonne une sélection en rectangle.
+    [copy-extend-left] Mode copie : sélectionne en se déplaçant d'un caractère à gauche.
+    [copy-extend-right] Mode copie : sélectionne en se déplaçant d'un caractère à droite.
+    [copy-extend-up] Mode copie : sélectionne en montant d'une ligne.
+    [copy-extend-down] Mode copie : sélectionne en descendant d'une ligne.
     [create-trigger] Crée un trigger depuis le texte sélectionné, avec sa première ligne comme motif.
     [scroll-page-up] Remonte d'une page, dans le bloc sélectionné ou l'historique.
     [scroll-page-down] Descend d'une page, dans le bloc sélectionné ou l'historique.
@@ -690,6 +734,7 @@ mode-resize = Redimensionner
 mode-panes = Panneaux
 mode-tabs = Onglets
 mode-scroll = Défilement
+mode-copy = Copie
 switch-to-mode = Mode : { $name }
 enter-mode = Entrer dans le mode { $name }
 exit-mode = Quitter le mode

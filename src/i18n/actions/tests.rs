@@ -109,6 +109,7 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
         ActionMsg::ModePanes,
         ActionMsg::ModeTabs,
         ActionMsg::ModeScroll,
+        ActionMsg::ModeCopy,
         ActionMsg::ExitMode,
         ActionMsg::ExportBlock,
         ActionMsg::PalettePlaceholder,
@@ -163,6 +164,13 @@ pub(in crate::i18n) fn all_messages() -> Vec<ActionMsg> {
     messages.extend(directions.map(ActionMsg::ResizePane));
     messages.extend(ActionGroup::ALL.map(ActionMsg::ActionGroup));
     messages.extend(Action::ALL.map(ActionMsg::ActionDescription));
+    messages.push(ActionMsg::CopyMode);
+    messages.extend(Action::ALL.iter().filter_map(|action| match action {
+        Action::CopyMove(motion) => Some(ActionMsg::CopyMove(*motion)),
+        Action::CopySelect(kind) => Some(ActionMsg::CopySelect(*kind)),
+        Action::CopyExtend(arrow) => Some(ActionMsg::CopyExtend(*arrow)),
+        _ => None,
+    }));
     messages
 }
 

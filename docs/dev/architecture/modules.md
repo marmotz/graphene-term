@@ -74,6 +74,7 @@ src/
     control.rs       remote control: the actions the server asks for `graphene ctl` (open, split,
                      close, focus, type, read), the window described with the ids of its tabs and panes,
                      its events told while `graphene ctl watch` runs
+    copy_mode.rs     the copy mode of the pane with the keyboard, following the active key mode
     copy_paste.rs    clipboard and primary selection, paste fan-out to the broadcast targets,
                      paste held for the user's answer
     effects.rs       Effects: what the cursor effect paints and when its next frame is due
@@ -552,6 +553,8 @@ src/
                      timeline and session token, event proxy to the UI thread
     layout.rs        pixels <-> grid geometry, card margins, rows in half-lines, hit-testing
     links.rs         OSC 8 and detected URL under a point, hover / click / open rules (pure)
+    copy_mode.rs     cursor and selection of the copy mode over the frozen view: starting row,
+                     movements in its block, block jumps and folding (pure)
     hints.rs         targets of the hint mode on the visible lines: OSC 8, URL, identifiers, numbers, user patterns (pure)
     paths.rs         file paths that may cover a cell, with their line and column, and
                      commands that open a remote session (pure)
@@ -636,6 +639,8 @@ src/
       html.rs        HTML with inline styles, colors of the active theme
       ansi.rs        text with SGR sequences, from the colors the program set
     fold_animation.rs  fold chevron animations, per pane (pure, time passed in)
+    frozen_view.rs   history view held still while output arrives: copy of the current block,
+                     later blocks ignored by view.rs (pure)
     run.rs           command run for the user (**Execute** of the assistant): the typed line put
                      aside by the shell, the command and the restore written after its answers (pure)
     shell_integration.rs  zsh / bash / fish integration: scripts written at startup, injection env

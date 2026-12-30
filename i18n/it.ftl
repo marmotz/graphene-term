@@ -90,6 +90,28 @@ failure-run = Esegui
 open-search = Cerca nella cronologia del riquadro
 open-history = Cerca nella cronologia dei blocchi
 hints = Etichetta gli elementi a schermo
+copy-mode = Modalità copia
+copy-left = Cursore a sinistra
+copy-right = Cursore a destra
+copy-up = Cursore in alto
+copy-down = Cursore in basso
+copy-word-next = Parola successiva
+copy-word-previous = Parola precedente
+copy-word-end = Fine della parola
+copy-line-start = Inizio della riga
+copy-line-end = Fine della riga
+copy-first-non-blank = Primo carattere della riga
+copy-page-up = Cursore di una pagina in su
+copy-page-down = Cursore di una pagina in giù
+copy-block-start = Inizio del blocco
+copy-block-end = Fine del blocco
+copy-select = Seleziona caratteri
+copy-select-lines = Seleziona righe
+copy-select-block = Seleziona un rettangolo
+copy-extend-left = Estendi la selezione a sinistra
+copy-extend-right = Estendi la selezione a destra
+copy-extend-up = Estendi la selezione in alto
+copy-extend-down = Estendi la selezione in basso
 hint-open = Apri
 hint-insert = Inserisci
 # Name of the global shortcut, shown by the desktop under Wayland.
@@ -656,6 +678,28 @@ action-description = { $action ->
     [open-search] Cerca un testo nella cronologia del riquadro.
     [open-history] Trova i comandi passati e il loro output nella cronologia dei blocchi.
     [hints] Etichetta URL, identificatori e numeri a schermo, per copiarli, aprirli o inserirli.
+    [copy-mode] Sposta un cursore nella cronologia con la tastiera.
+    [copy-left] Modalità copia: sposta il cursore di un carattere a sinistra.
+    [copy-right] Modalità copia: sposta il cursore di un carattere a destra.
+    [copy-up] Modalità copia: sposta il cursore di una riga in alto.
+    [copy-down] Modalità copia: sposta il cursore di una riga in basso.
+    [copy-word-next] Modalità copia: sposta il cursore alla parola successiva.
+    [copy-word-previous] Modalità copia: sposta il cursore alla parola precedente.
+    [copy-word-end] Modalità copia: sposta il cursore alla fine della parola.
+    [copy-line-start] Modalità copia: sposta il cursore all’inizio della riga.
+    [copy-line-end] Modalità copia: sposta il cursore alla fine della riga.
+    [copy-first-non-blank] Modalità copia: sposta il cursore al primo carattere della riga.
+    [copy-page-up] Modalità copia: sposta il cursore di una pagina in su nel suo blocco.
+    [copy-page-down] Modalità copia: sposta il cursore di una pagina in giù nel suo blocco.
+    [copy-block-start] Modalità copia: sposta il cursore all’inizio del suo blocco.
+    [copy-block-end] Modalità copia: sposta il cursore alla fine del suo blocco.
+    [copy-select] Modalità copia: inizia o abbandona una selezione di caratteri.
+    [copy-select-lines] Modalità copia: inizia o abbandona una selezione di righe intere.
+    [copy-select-block] Modalità copia: inizia o abbandona una selezione a rettangolo.
+    [copy-extend-left] Modalità copia: seleziona spostandosi di un carattere a sinistra.
+    [copy-extend-right] Modalità copia: seleziona spostandosi di un carattere a destra.
+    [copy-extend-up] Modalità copia: seleziona salendo di una riga.
+    [copy-extend-down] Modalità copia: seleziona scendendo di una riga.
     [create-trigger] Crea un trigger dal testo selezionato, con la sua prima riga come modello.
     [scroll-page-up] Scorre su di una pagina, nel blocco selezionato o nella cronologia.
     [scroll-page-down] Scorre giù di una pagina, nel blocco selezionato o nella cronologia.
@@ -690,6 +734,7 @@ mode-resize = Ridimensiona
 mode-panes = Riquadri
 mode-tabs = Schede
 mode-scroll = Scorrimento
+mode-copy = Copia
 switch-to-mode = Modalità: { $name }
 enter-mode = Entra nella modalità { $name }
 exit-mode = Esci dalla modalità

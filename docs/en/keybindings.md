@@ -32,6 +32,7 @@ These are the shortcuts of Linux; macOS has [its own](#macos-shortcuts).
 | `Ctrl+Shift+C`, `Copy` key            | Copy the selection to the clipboard        |
 | `Ctrl+Shift+V`, `Shift+Insert`, `Paste` key | Paste                                |
 | `Ctrl+Shift+Space`                    | Label the targets on screen ([hints](hints.md)) |
+| `Ctrl+Shift+Y`                        | Enter the [copy mode](selection-and-clipboard.md#copy-mode) |
 
 ### Scrolling and font size
 
@@ -137,6 +138,7 @@ On macOS the `Cmd` shortcuts replace the `Ctrl` ones: the `Ctrl` keys they used 
 | `Cmd+C`, `Copy` | Copy the selection to the clipboard |
 | `Cmd+V`, `Shift+Insert`, `Paste` | Paste |
 | `Cmd+Shift+Space` | Label the targets on screen ([hints](hints.md)) |
+| `Cmd+Shift+Y` | Enter the [copy mode](selection-and-clipboard.md#copy-mode) |
 | `Shift+PageUp` / `Shift+PageDown`, `Shift+Home` / `Shift+End` | Scroll a page, or to the top / bottom of the history |
 | `Cmd+=` / `Cmd++`, `Cmd+-` / `Cmd+_` | Bigger / smaller font in the active pane |
 | `Cmd+0`, `Cmd+Shift+0` | Active pane / every pane back to the configured font size |
@@ -312,7 +314,7 @@ A shortcut can also be a **sequence**: several shortcuts typed one after the oth
 
 ## Modes
 
-A **mode** replaces the shortcuts with single keys until you leave it, to resize or move several times without repeating a prefix. Enter one with `switch_mode:<name>`, bound to a shortcut or a sequence. No key is bound to a mode by default.
+A **mode** replaces the shortcuts with single keys until you leave it, to resize or move several times without repeating a prefix. Enter one with `switch_mode:<name>`, bound to a shortcut or a sequence. Only the `copy` mode is bound by default, to `Ctrl+Shift+Y`.
 
 | Mode | Keys |
 |---|---|
@@ -320,6 +322,7 @@ A **mode** replaces the shortcuts with single keys until you leave it, to resize
 | `panes` | Arrows or `H` `J` `K` `L`: focus; `V` / `S`: split right / down; `X`: close; `Z`: zoom; `Tab`: next pane; `R`: resize mode; `Enter`: leave |
 | `tabs` | `Left` `Right` or `H` `L`: previous / next; `Shift+Left` / `Shift+Right`: move; `T`: new; `W`: close; `N`: rename and leave; `1` to `9`: go to the tab and leave; `Enter`: leave |
 | `scroll` | Arrows or `K` `J`: one line; `PageUp` `PageDown`: one page; `Home` `End`: top / bottom; `[` `]`: previous / next block; `Enter`: leave |
+| `copy` | Arrows or `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: move the cursor of the [copy mode](selection-and-clipboard.md#copy-mode); `[`, `]`: jump to the previous or next block; `Z`: fold or unfold it; `/`, `Ctrl+Shift+F`: search, to jump to a result; `V`, `Shift+V`, `Ctrl+V`, `Shift` + arrows: select; `Y`, `Enter`: copy and leave |
 
 The **Keyboard** section of the settings tab lists the modes under the shortcuts. Unfold a
 mode to add a key (**+**, or **Add a key for…** for something it does not run yet),
@@ -393,6 +396,10 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `copy`                                   | Copy the selection to the clipboard               |
 | `paste`                                  | Paste from the clipboard                          |
 | `hints`                                  | Label the targets on screen                       |
+| `copy_mode`                              | Enter the copy mode |
+| `copy_left`, `copy_right`, `copy_up`, `copy_down`, `copy_word_next`, `copy_word_previous`, `copy_word_end`, `copy_line_start`, `copy_line_end`, `copy_first_non_blank`, `copy_page_up`, `copy_page_down`, `copy_block_start`, `copy_block_end` | Move the cursor of the copy mode (in the `copy` mode) |
+| `copy_select`, `copy_select_lines`, `copy_select_block` | Start or drop a selection of characters, lines or a rectangle in the copy mode |
+| `copy_extend_left`, `copy_extend_right`, `copy_extend_up`, `copy_extend_down` | Move the cursor of the copy mode, selecting |
 | `create_trigger`                         | Open the trigger editor on the selected text (no default shortcut) |
 | `scroll_page_up`, `scroll_page_down`     | Scroll a page                                     |
 | `scroll_line_up`, `scroll_line_down`     | Scroll one line |

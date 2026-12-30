@@ -156,6 +156,10 @@ impl Session {
             Action::ListBookmarks => self.open_bookmarks(),
             Action::Copy => self.copy(),
             Action::Hints => self.open_hints(),
+            Action::CopyMode => self.open_copy_mode(),
+            Action::CopyMove(motion) => self.move_copy_cursor(motion),
+            Action::CopySelect(kind) => self.select_copy(kind),
+            Action::CopyExtend(arrow) => self.extend_copy_selection(arrow),
             Action::Paste => self.paste(),
             Action::FontSizeIncrease => self.step_active_pane_font(1.0),
             Action::FontSizeDecrease => self.step_active_pane_font(-1.0),
@@ -335,7 +339,8 @@ impl Session {
         }
         // Sequences and modes: what they take never reaches the search bar, the editor
         // or the program, so it is not broadcast and owes no release.
-        if self.route_key(event, event_loop) {
+        // In copy mode, the search bar it opened has the keys first.
+        if !self.copy_search_focused() && self.route_key(event, event_loop) {
             return;
         }
         if self.search_key(event, event_loop) {
@@ -399,7 +404,11 @@ impl Session {
         }
         match routed {
             Routed::Pass => false,
-            Routed::Swallow => true,
+            Routed::Swallow => {
+                // `Escape` leaves the copy mode.
+                self.sync_copy_mode();
+                true
+            }
             Routed::Run(command) => {
                 self.run_command(command, event_loop);
                 true
@@ -414,6 +423,7 @@ impl Session {
             Command::SwitchMode(id) => self.keys.enter(id, Instant::now()),
             Command::ExitMode => self.keys.reset(),
         }
+        self.sync_copy_mode();
         self.window.request_redraw();
     }
 
@@ -433,6 +443,7 @@ impl Session {
             self.keys.reset();
             self.window.request_redraw();
         }
+        self.sync_copy_mode();
     }
 
     /// Leaves the sequence or the mode once something else has the keyboard (an overlay,
@@ -443,6 +454,7 @@ impl Session {
             self.reset_keys();
         }
         let before = self.keys.clone();
+        self.sync_copy_mode();
         let abandon = self.keys.expire(now, self.sequence_timeout_ms);
         let hints = self.keys.show_hints(now, self.key_hints_delay_ms);
         let deadline = abandon.into_iter().chain(hints).min();
@@ -640,7 +652,10 @@ impl Session {
             return;
         }
         // A sequence or a mode takes the keys: what the input method commits is dropped.
-        if self.overlay.is_some() || self.pane_dragging() || !self.keys.is_normal() {
+        if self.overlay.is_some()
+            || self.pane_dragging()
+            || (!self.keys.is_normal() && !self.copy_search_focused())
+        {
             return;
         }
         if let ImeTarget::Search(id) = self.ime_target() {
@@ -1063,6 +1078,10 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         Action::Copy
         | Action::Paste
         | Action::Hints
+        | Action::CopyMode
+        | Action::CopyMove(_)
+        | Action::CopySelect(_)
+        | Action::CopyExtend(_)
         | Action::FontSizeIncrease
         | Action::FontSizeDecrease
         | Action::FontSizeReset

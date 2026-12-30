@@ -7,6 +7,7 @@ Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous m
 - [Sélectionner à la souris](#sélectionner-à-la-souris)
 - [Copier](#copier)
 - [Ce qui est copié](#ce-qui-est-copié)
+- [Mode copie](#mode-copie)
 - [Coller](#coller)
 - [Déposer des fichiers](#déposer-des-fichiers)
 - [Quand un programme utilise la souris](#quand-un-programme-utilise-la-souris)
@@ -102,6 +103,61 @@ Le texte copié est nettoyé pour bien se coller :
 Une sélection qui contient une image (voir [Images et liens](images-and-links.md))
 place aussi l'image dans le presse-papiers, à côté du texte : coller dans un éditeur
 d'images ou une messagerie donne l'image.
+
+## Mode copie
+
+Appuyez sur `Ctrl+Shift+Y` (`Cmd+Shift+Y` sur macOS), ou choisissez **Mode copie** dans la
+palette de commandes, pour déplacer un curseur dans la sortie au clavier. Le curseur part
+de la dernière ligne visible, ou de la première ligne du [bloc](command-blocks.md#sélectionner-un-bloc) sélectionné.
+
+| Touches                                | Déplacer le curseur                 |
+|----------------------------------------|-------------------------------------|
+| Flèches, ou `H` `J` `K` `L`            | D'une case ou d'une ligne           |
+| `W` / `B` / `E`                        | Mot suivant / précédent / fin du mot |
+| `0` ou `Home`, `$` ou `End`, `^`       | Début / fin de la ligne, premier caractère |
+| `PageUp` / `PageDown`                  | D'une page                          |
+| `G` / `Shift+G`                        | Début / fin du bloc                 |
+| `[` / `]`                              | Bloc précédent / suivant, sur sa première ligne |
+| `/` ou `Ctrl+Shift+F`                  | [Rechercher](command-blocks.md#rechercher-dans-lhistorique), pour aller à un résultat |
+
+| Touches                 | Sélectionner et copier                                 |
+|-------------------------|--------------------------------------------------------|
+| `V`                     | Sélectionner des caractères depuis le curseur, ou arrêter |
+| `Shift+V`               | Sélectionner des lignes entières                       |
+| `Ctrl+V`                | Sélectionner un rectangle                              |
+| `Shift` + flèches       | Sélectionner en se déplaçant                           |
+| `Y` ou `Enter`          | Copier la sélection et sortir                          |
+
+- Une sélection va de son départ au curseur, les deux compris, et reste dans le bloc. Les
+  autres déplacements l'étendent. `Shift+V` ou `Ctrl+V` change le type d'une sélection déjà
+  commencée.
+- La ligne de résumé d'un bloc replié vaut pour toute sa sortie masquée.
+- Le texte copié va dans le presse-papiers, [nettoyé](#ce-qui-est-copié) comme une
+  sélection à la souris, et le panneau revient en bas. Sans sélection, `Y` et `Enter`
+  sortent sans rien copier.
+
+- Le curseur reste dans son bloc : sa ligne de commande, puis sa sortie. `[` et `]` sautent
+  au bloc précédent ou suivant, ce qui abandonne la sélection.
+- `Z` [replie](command-blocks.md#replier) ou déplie le bloc du curseur et garde la
+  sélection. Un bloc replié se réduit à sa ligne de commande et à sa ligne de résumé.
+- `/`, `Ctrl+Shift+F` (`Cmd+F` sur macOS) ouvrent la
+  [barre de recherche](command-blocks.md#rechercher-dans-lhistorique), qui a alors le clavier. Elle
+  cherche dans ce que contient l'écran figé, et le curseur va sur le résultat courant :
+  `Enter` et `Shift+Enter` le font passer de l'un à l'autre. Un résultat dans un autre bloc
+  abandonne la sélection, un résultat dans une sortie repliée est sur sa ligne de résumé.
+  `Esc` ferme la barre et laisse le curseur sur le résultat, toujours en mode copie. Si une
+  recherche est déjà ouverte à l'entrée dans le mode, le curseur part de son résultat
+  courant. Il n'y a pas de recherche dans un programme plein écran.
+- L'écran est figé : ce que le programme écrit entre-temps s'affiche quand vous sortez.
+- Dans un programme plein écran (`vim`, `less`...), le curseur ne parcourt que l'écran
+  visible : il n'y a ni bloc à atteindre ni à replier. Il n'y en a pas non plus sans
+  intégration du shell, où tout l'historique forme un seul bloc.
+- La molette fait défiler sans sortir ; le déplacement suivant revient au curseur.
+- Pour sortir : `Esc`, un clic, un autre panneau ou onglet, un redimensionnement du
+  panneau, un menu, une boîte de dialogue ou une autre fenêtre. Le panneau revient en bas.
+
+La sélection à la souris est effacée à l'entrée dans le mode. Les touches se changent,
+comme celles des autres [modes](keybindings.md#modes), dans le mode `copy`.
 
 ## Coller
 

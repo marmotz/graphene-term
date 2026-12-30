@@ -37,12 +37,12 @@ use crate::renderer::chrome::command_palette::PaneContext;
 use crate::renderer::chrome::context_menu::{BlockState, BlockTarget};
 use crate::renderer::frame;
 use crate::renderer::graphics;
-use crate::search;
-use crate::search::pane_search::{self, SearchState};
+use crate::search::pane_search::SearchState;
 use crate::search::selection::{self, ClickTracker, SelectionSnapshot};
 use crate::search::timeline_selection::{self, End, TimelineSelection};
 use crate::state::history::{Fingerprint, Record};
 use crate::terminal::context::RuleContext;
+use crate::terminal::copy_mode::{CopyArrow, CopyMode, CopyMotion, CopySelect};
 use crate::terminal::hints::HintMode;
 use crate::terminal::layout::{BarButton, GridLayout, Hit};
 use crate::terminal::links::{self, Link};
@@ -190,6 +190,8 @@ pub struct Pane {
     pub search: Option<SearchState>,
     /// The hint mode, `None` while it is off.
     pub hints: Option<HintMode>,
+    /// The copy mode, `None` while it is off: see [`Pane::enter_copy_mode`].
+    pub copy: Option<CopyMode>,
     /// The keys whose press was written to the program, which owe it their release.
     sent_keys: SentKeys,
     /// Generation of the triggers the timeline was last given.
@@ -306,6 +308,7 @@ impl Pane {
             tmux_font_offset: 0.0,
             search: None,
             hints: None,
+            copy: None,
             sent_keys: SentKeys::default(),
             trigger_generation: Cell::new(0),
             records_history: Cell::new(false),
@@ -498,6 +501,7 @@ impl Pane {
         // The frozen screen of the hint mode no longer fits.
         if layout != self.layout {
             self.hints = None;
+            self.leave_copy_mode();
         }
         self.layout = layout;
         if changed {
@@ -832,6 +836,10 @@ impl Pane {
     /// Grid cell under the pixel `position`: the grid shown there and the point in it.
     /// `None` off the cells (margin, chevron, gap, blank space).
     pub fn cell_under(&self, position: PhysicalPosition<f64>) -> Option<(RowSource, Point)> {
+        // The copy mode shows a frozen screen: nothing on it is read from the program.
+        if self.copy.is_some() {
+            return None;
+        }
         match self.pointer_hit(position).0 {
             Hit::Cell {
                 source,
@@ -1012,18 +1020,30 @@ impl Pane {
         self.request_redraw();
     }
 
-    /// Folds the target blocks when one of them is unfolded, otherwise unfolds them.
+    /// Folds the target blocks when one of them is unfolded, otherwise unfolds them. In
+    /// copy mode, the target is the block of its cursor.
     pub fn toggle_fold(&mut self) {
+        if self.copy.is_some() {
+            self.change_copy(|mode, timeline, term| mode.toggle_fold(timeline, term));
+            return;
+        }
         self.change_folds(|timeline, selection| {
             timeline.toggle_fold_blocks(&block_actions::targets(timeline, selection));
         });
+    }
+
+    /// Whether the view shows a full-screen application: what it showed on entry while
+    /// in copy mode.
+    fn shows_full_screen(&self) -> bool {
+        let term = self.terminal.term.lock();
+        view::alternate(&lock(&self.terminal.timeline), &term)
     }
 
     /// Opens the search bar, or gives an open one the keyboard back with its text
     /// selected. Nothing while a full-screen application shows: the search only covers
     /// the history. Returns whether the bar is open.
     pub fn open_search(&mut self) -> bool {
-        if self.mode().contains(TermMode::ALT_SCREEN) {
+        if self.shows_full_screen() {
             return false;
         }
         self.blur_filter();
@@ -1056,9 +1076,7 @@ impl Pane {
             };
             let rows = shown_rows(&self.anchor, &term, &mut timeline);
             search.requery(&timeline, &*term, &rows, revision);
-            if let Some(current) = search.current_match() {
-                reveal_match(&mut timeline, &term, current);
-            }
+            show_match(search, &mut self.copy, &mut timeline, &term);
         }
         self.request_redraw();
     }
@@ -1072,8 +1090,8 @@ impl Pane {
             let Some(search) = self.search.as_mut() else {
                 return;
             };
-            if let Some(current) = search.step(older) {
-                reveal_match(&mut timeline, &term, current);
+            if search.step(older).is_some() {
+                show_match(search, &mut self.copy, &mut timeline, &term);
             }
         }
         self.request_redraw();
@@ -1086,7 +1104,7 @@ impl Pane {
         if self.search.is_none() {
             return false;
         }
-        if self.mode().contains(TermMode::ALT_SCREEN) {
+        if self.shows_full_screen() {
             self.search = None;
             return true;
         }
@@ -1160,6 +1178,10 @@ impl Pane {
     pub fn selected_text(&self) -> Option<String> {
         let term = self.terminal.term.lock();
         let timeline = lock(&self.terminal.timeline);
+        // The selection of the copy mode is on the grids its frozen view shows.
+        if self.copy.is_some() {
+            return timeline_selection::shown_text(&timeline);
+        }
         let blocks = self.block_selection.present(&timeline);
         if !blocks.is_empty() {
             return block_actions::blocks_text(&timeline, &blocks);
@@ -1184,7 +1206,9 @@ impl Pane {
     /// exactly one (see [`clipboard::content`]). Selected blocks copy their text only.
     pub fn copy_content(&self) -> Option<Content> {
         let text = self.selected_text();
-        let images = if self.block_selection.is_empty() && self.selection.is_some() {
+        let images = if self.copy.is_some() {
+            timeline_selection::shown_images(&lock(&self.terminal.timeline))
+        } else if self.block_selection.is_empty() && self.selection.is_some() {
             let term = self.terminal.term.lock();
             let timeline = lock(&self.terminal.timeline);
             timeline_selection::images(&*term, &timeline)
@@ -1301,8 +1325,13 @@ impl Pane {
     }
 
     /// Selects the neighbour, in `direction`, of the last block targeted, alone, and
-    /// scrolls it into view.
+    /// scrolls it into view. In copy mode, moves its cursor to the neighbour of its block
+    /// instead.
     pub fn navigate_block(&mut self, direction: Direction) {
+        if self.copy.is_some() {
+            self.change_copy(|mode, timeline, term| mode.jump(timeline, term, direction));
+            return;
+        }
         let selected = {
             let term = self.terminal.term.lock();
             let mut timeline = lock(&self.terminal.timeline);
@@ -1949,7 +1978,8 @@ impl Pane {
         self.scroll_accumulator -= whole as f64;
 
         let (hit, _) = self.pointer_hit(position);
-        if self.reports_at(&hit) {
+        // The copy mode keeps the wheel: it scrolls its view.
+        if self.copy.is_none() && self.reports_at(&hit) {
             let mode = self.mode();
             let (column, line) = self.mouse_cell(position);
             if let Some(bytes) = mouse::wheel_bytes(whole, column, line, modifiers, mode) {
@@ -1965,6 +1995,98 @@ impl Pane {
         };
         self.scroll(target, whole as isize);
         whole as isize
+    }
+
+    /// Enters the copy mode: clears the selections, freezes the view and puts the
+    /// cursor on the current search result, else on the selected block, or else on the
+    /// last visible row. Returns whether the mode is on.
+    pub fn enter_copy_mode(&mut self) -> bool {
+        let selected = self.block_selection.focus(&lock(&self.terminal.timeline));
+        self.clear_selection();
+        self.blur_search();
+        self.blur_filter();
+        {
+            let term = self.terminal.term.lock();
+            let mut timeline = lock(&self.terminal.timeline);
+            let rows = shown_rows(&self.anchor, &term, &mut timeline);
+            timeline.freeze_view(&term);
+            self.copy = CopyMode::start(&mut timeline, &term, &rows, selected);
+            match &self.copy {
+                Some(mode) => reveal_cursor(&mut timeline, &term, mode),
+                None => timeline.unfreeze_view(),
+            }
+            // An open search now covers the frozen content only.
+            if self.copy.is_some()
+                && let Some(search) = &mut self.search
+            {
+                search.research(&timeline, &*term);
+                show_match(search, &mut self.copy, &mut timeline, &term);
+            }
+        }
+        self.request_redraw();
+        self.copy.is_some()
+    }
+
+    /// Leaves the copy mode, clears its selection and goes back to the bottom.
+    pub fn leave_copy_mode(&mut self) {
+        if self.copy.take().is_none() {
+            return;
+        }
+        self.clear_selection();
+        {
+            let mut term = self.terminal.term.lock();
+            let mut timeline = lock(&self.terminal.timeline);
+            timeline_selection::clear(&mut *term, &mut timeline);
+            timeline.unfreeze_view();
+            // The search covers what arrived meanwhile again.
+            if let Some(search) = &mut self.search {
+                search.research(&timeline, &*term);
+            }
+        }
+        self.scroll_to_bottom();
+    }
+
+    /// Moves the cursor of the copy mode, extending its selection, and scrolls to it.
+    pub fn move_copy_cursor(&mut self, motion: CopyMotion) {
+        self.change_copy(|mode, timeline, term| mode.motion(timeline, term, motion));
+    }
+
+    /// Starts, changes or drops the selection of the copy mode.
+    pub fn select_copy(&mut self, kind: CopySelect) {
+        self.change_copy(|mode, timeline, term| mode.select(timeline, term, kind));
+    }
+
+    /// Moves the cursor of the copy mode, selecting from where it was.
+    pub fn extend_copy_selection(&mut self, arrow: CopyArrow) {
+        self.change_copy(|mode, timeline, term| mode.extend(timeline, term, arrow));
+    }
+
+    fn change_copy(
+        &mut self,
+        change: impl FnOnce(&mut CopyMode, &mut Timeline, &term::Term<EventProxy>),
+    ) {
+        let Some(mode) = &mut self.copy else {
+            return;
+        };
+        let term = self.terminal.term.lock();
+        let mut timeline = lock(&self.terminal.timeline);
+        change(mode, &mut timeline, &term);
+        mode.apply_selection(&mut timeline, &*term);
+        reveal_cursor(&mut timeline, &term, mode);
+        drop(timeline);
+        drop(term);
+        self.request_redraw();
+    }
+
+    /// Keeps the cursor of the copy mode on a row shown once output evicted its block.
+    pub fn settle_copy_cursor(&mut self) {
+        let Some(mode) = &mut self.copy else {
+            return;
+        };
+        let term = self.terminal.term.lock();
+        let mut timeline = lock(&self.terminal.timeline);
+        mode.settle(&mut timeline, &*term);
+        mode.apply_selection(&mut timeline, &*term);
     }
 
     /// Rows of a page of the view, for the tips counting how far it is scrolled.
@@ -2097,10 +2219,44 @@ pub fn lock(timeline: &Mutex<Timeline>) -> MutexGuard<'_, Timeline> {
     timeline.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Makes the search match `m` visible (see [`view::reveal_line`]).
-fn reveal_match(timeline: &mut Timeline, term: &term::Term<EventProxy>, m: &search::Match) {
-    let line = pane_search::start_line(m, term);
-    view::reveal_line(timeline, term, term.screen_lines(), m.source, line);
+/// Scrolls so that the cursor of the copy mode is in the view.
+fn reveal_cursor(timeline: &mut Timeline, term: &term::Term<EventProxy>, mode: &CopyMode) {
+    let cursor = mode.cursor();
+    view::reveal_line(
+        timeline,
+        term,
+        term.screen_lines(),
+        cursor.source,
+        cursor.point.line,
+    );
+}
+
+/// Makes the current match of `search` visible (see [`view::reveal_line`]). In copy mode,
+/// its cursor goes to the match.
+fn show_match(
+    search: &mut SearchState,
+    copy: &mut Option<CopyMode>,
+    timeline: &mut Timeline,
+    term: &term::Term<EventProxy>,
+) {
+    let Some(block) = search.current_match().map(|m| m.block) else {
+        return;
+    };
+    // The cursor needs the columns shown: a block out of view may not be reflowed yet.
+    if copy.is_some() && timeline.reflow(block, term.columns()) {
+        search.research(timeline, term);
+    }
+    let Some(m) = search.current_match() else {
+        return;
+    };
+    let start = *m.shown_range(timeline, term).start();
+    let Some(mode) = copy else {
+        view::reveal_line(timeline, term, term.screen_lines(), m.source, start.line);
+        return;
+    };
+    mode.go_to(timeline, term, m.block, m.source, start);
+    mode.apply_selection(timeline, term);
+    reveal_cursor(timeline, term, mode);
 }
 
 /// Rows of the view over `timeline`, whose current block lives in `term`, kept still

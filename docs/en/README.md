@@ -19,7 +19,7 @@ is called `graphene`.
 | [Input editor](input-editor.md)                       | Editing the command line with the mouse and editor shortcuts, input methods (IME) |
 | [Tabs and panes](tabs-and-panes.md)                   | Tabs, split panes, zoom, drag to rearrange, broadcast, progress, command palette |
 | [Profiles and layouts](profiles-and-layouts.md) | Profiles: command, directory and environment of a pane, default profile; arrangements of tabs and splits |
-| [Selection and clipboard](selection-and-clipboard.md) | Mouse selection, rectangular selection, copy, paste                |
+| [Selection and clipboard](selection-and-clipboard.md) | Mouse selection, rectangular selection, copy, paste, keyboard copy mode |
 | [Images and links](images-and-links.md)               | Inline images (kitty graphics, sixel), clickable links and file paths |
 | [Hints](hints.md)                                     | Label URLs, identifiers and numbers on screen to copy, open or insert them |
 | [Triggers](triggers.md)                               | Patterns looked for in the output of commands: highlight, notify, bookmark |

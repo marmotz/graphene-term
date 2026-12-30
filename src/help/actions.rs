@@ -61,6 +61,9 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
         Action::OpenSearch => ("command-blocks.md", "searching-the-history"),
         Action::OpenHistory => ("command-blocks.md", "history-window"),
         Action::Hints => ("hints.md", "entering-the-mode"),
+        Action::CopyMode | Action::CopyMove(_) | Action::CopySelect(_) | Action::CopyExtend(_) => {
+            ("selection-and-clipboard.md", "copy-mode")
+        }
         Action::FontSizeIncrease
         | Action::FontSizeDecrease
         | Action::FontSizeReset

@@ -113,7 +113,8 @@ impl SettingsModel {
     ) -> Vec<Change> {
         let label = shortcut.label_on(self.keybindings.platform());
         let mut changes = self.remove_mode_entries(name, shortcut, &label);
-        if default_mode_binding(name, shortcut) == Some((target.clone(), exit)) {
+        let platform = self.keybindings.platform();
+        if default_mode_binding(platform, name, shortcut) == Some((target.clone(), exit)) {
             if self.has_mode_entry(name, &label) {
                 changes.push(Change::Remove(mode_key(name, &label)));
             }
@@ -128,7 +129,7 @@ impl SettingsModel {
     pub fn remove_mode_key(&self, name: &str, shortcut: Shortcut) -> Vec<Change> {
         let label = shortcut.label_on(self.keybindings.platform());
         let mut changes = self.remove_mode_entries(name, shortcut, &label);
-        if default_mode_binding(name, shortcut).is_some() {
+        if default_mode_binding(self.keybindings.platform(), name, shortcut).is_some() {
             let value = Value::Text(NONE_ACTION.to_owned());
             changes.push(Change::Set(mode_key(name, &label), value));
         } else if self.has_mode_entry(name, &label) {

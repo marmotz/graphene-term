@@ -18,12 +18,16 @@
 //! adds to it.
 //!
 //! On the alternate screen the view is the live screen, full window, with no card.
+//!
+//! While the view is frozen ([`Timeline::freeze_view`]), it ends with the block which
+//! was current then, read from its copy, and the live grid is not looked at.
 
 use alacritty_terminal::event::VoidListener;
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Line, Point};
 use alacritty_terminal::term::{Term, TermMode};
 
+use crate::timeline::frozen_view::FrozenView;
 use crate::timeline::{BlockId, Phase, Timeline, content_rows, leading_blank_rows};
 
 /// Where a view row takes its cells from.
@@ -136,8 +140,12 @@ impl Shape {
     }
 
     /// Folded only with a header to show above the summary and output to hide.
+    fn foldable(&self) -> bool {
+        self.header.is_some() && self.body_rows() > 0
+    }
+
     fn is_folded(&self) -> bool {
-        self.folded && self.header.is_some() && self.body_rows() > 0
+        self.folded && self.foldable()
     }
 
     /// Body rows shown under `cap`, and the most the body can scroll.
@@ -246,10 +254,15 @@ pub fn live_rows<L>(live: &Term<L>) -> usize {
 /// the command runs, the blank rows above the prompt are left out, as in its frozen
 /// header ([`leading_blank_rows`]); the cursor row always shows.
 pub fn live_part<L>(timeline: &Timeline, live: &Term<L>) -> (Line, usize) {
+    current_part(timeline.current().phase, live)
+}
+
+/// [`live_part`] of the grid of `live` for a current block in `phase`.
+fn current_part<L>(phase: Phase, live: &Term<L>) -> (Line, usize) {
     let grid = live.grid();
     let top = -(grid.history_size() as i32);
     let rows = live_rows(live);
-    let lead = match timeline.current().phase {
+    let lead = match phase {
         Phase::Prompt => {
             let cursor = (grid.cursor.point.line.0 - top).max(0) as usize;
             leading_blank_rows(grid, cursor.min(rows - 1))
@@ -259,12 +272,23 @@ pub fn live_part<L>(timeline: &Timeline, live: &Term<L>) -> (Line, usize) {
     (Line(top + lead as i32), rows - lead)
 }
 
-/// The blocks, oldest first, the current one last.
+/// [`live_part`] of the grid the view reads its live rows from: the copy while frozen.
+pub fn shown_live_part<L>(timeline: &Timeline, live: &Term<L>) -> (Line, usize) {
+    timeline.frozen_view.as_ref().map_or_else(
+        || live_part(timeline, live),
+        |frozen| current_part(frozen.phase, &frozen.live),
+    )
+}
+
+/// The blocks, oldest first, the current one last. A frozen view stops at the block
+/// which was current when it was frozen.
 fn shapes<L>(timeline: &Timeline, live: &Term<L>) -> Vec<Shape> {
     let explanation = timeline.explanation(live.columns());
+    let limit = timeline.frozen_view.as_ref().map(|frozen| frozen.id);
     let mut shapes: Vec<Shape> = timeline
         .blocks()
         .iter()
+        .take_while(|block| limit.is_none_or(|limit| block.id < limit))
         .map(|block| Shape {
             id: block.id,
             bar: timeline.has_bar(block.id),
@@ -293,6 +317,10 @@ fn shapes<L>(timeline: &Timeline, live: &Term<L>) -> Vec<Shape> {
                 .map_or(0, |explanation| explanation.rows()),
         })
         .collect();
+    if let Some(frozen) = &timeline.frozen_view {
+        shapes.push(frozen_shape(timeline, frozen));
+        return shapes;
+    }
     let current = timeline.current();
     let (first, rows) = live_part(timeline, live);
     let header = match current.phase {
@@ -324,6 +352,59 @@ fn shapes<L>(timeline: &Timeline, live: &Term<L>) -> Vec<Shape> {
         explanation: 0,
     });
     shapes
+}
+
+/// The block which was current when the view was frozen, from its copy. Its fold and
+/// scroll are still those of the block while it is in the timeline.
+fn frozen_shape(timeline: &Timeline, frozen: &FrozenView) -> Shape {
+    let id = frozen.id;
+    let whole = |source, term: &Term<VoidListener>| Part {
+        source,
+        first: Line(0),
+        rows: term.screen_lines(),
+    };
+    let header = match frozen.phase {
+        Phase::Prompt => None,
+        Phase::Running => frozen
+            .header
+            .as_ref()
+            .map(|header| whole(RowSource::Header(id), header)),
+    };
+    let body = match &frozen.structured {
+        Some(view) => whole(RowSource::Structured(id), view),
+        None => {
+            let (first, rows) = current_part(frozen.phase, &frozen.live);
+            Part {
+                source: RowSource::Live,
+                first,
+                rows,
+            }
+        }
+    };
+    let scroll = if id == timeline.current().id {
+        timeline.current().scroll
+    } else {
+        timeline
+            .block(id)
+            .map_or(frozen.scroll, |block| block.scroll)
+    };
+    Shape {
+        id,
+        bar: frozen.bar,
+        header,
+        body: Some(body),
+        folded: timeline.is_folded(id),
+        scroll,
+        explanation: 0,
+    }
+}
+
+/// The block the view shows at its top after a screen clear.
+fn pinned(timeline: &Timeline) -> Option<BlockId> {
+    timeline
+        .frozen_view
+        .as_ref()
+        .map_or_else(|| timeline.pinned(), |frozen| frozen.pinned)
 }
 
 /// Heights of the timeline for a view of `lines` lines.
@@ -369,15 +450,19 @@ fn tail_units(shapes: &[Shape], from: Option<BlockId>, cap: usize) -> usize {
     tail.map(|shape| shape.units(cap)).sum::<usize>() + count.saturating_sub(1) * GAP_UNITS
 }
 
-fn alternate<L>(live: &Term<L>) -> bool {
-    live.mode().contains(TermMode::ALT_SCREEN)
+/// Whether the view shows the alternate screen.
+pub fn alternate<L>(timeline: &Timeline, live: &Term<L>) -> bool {
+    timeline.frozen_view.as_ref().map_or_else(
+        || live.mode().contains(TermMode::ALT_SCREEN),
+        |frozen| frozen.alternate,
+    )
 }
 
 /// Rows of the view, top to bottom, for a view of `lines` lines over `timeline`, whose
 /// current block lives in `live`. Blank space is left out: below the cards when they
 /// do not fill the view, and in the gaps.
 pub fn rows<L>(timeline: &Timeline, live: &Term<L>, lines: usize) -> Vec<ViewRow> {
-    if alternate(live) {
+    if alternate(timeline, live) {
         return (0..live.screen_lines())
             .map(|index| ViewRow {
                 source: RowSource::Live,
@@ -390,7 +475,7 @@ pub fn rows<L>(timeline: &Timeline, live: &Term<L>, lines: usize) -> Vec<ViewRow
             .collect();
     }
     let shapes = shapes(timeline, live);
-    let geometry = Geometry::new(&shapes, timeline.pinned(), lines);
+    let geometry = Geometry::new(&shapes, pinned(timeline), lines);
     let view_top = geometry.rest_top + timeline.scroll.min(geometry.max_scroll());
     let view_bottom = view_top as isize - geometry.budget as isize;
 
@@ -455,8 +540,9 @@ pub struct Anchor {
 /// new frame: when scrolled up, the timeline scroll grows by the half-lines added below
 /// the view since the last call; when the current block is scrolled up, its scroll
 /// grows by the rows its output gained. Both scrolls are clamped to their range.
+/// Nothing moves while the view is frozen.
 pub fn follow<L>(timeline: &mut Timeline, live: &Term<L>, lines: usize, anchor: &mut Anchor) {
-    if alternate(live) {
+    if timeline.frozen_view.is_some() || alternate(timeline, live) {
         return;
     }
     let shapes = shapes(timeline, live);
@@ -465,7 +551,7 @@ pub fn follow<L>(timeline: &mut Timeline, live: &Term<L>, lines: usize, anchor: 
         reason = "`shapes` always ends with the current block"
     )]
     let current = *shapes.last().expect("the current block is always there");
-    let geometry = Geometry::new(&shapes, timeline.pinned(), lines);
+    let geometry = Geometry::new(&shapes, pinned(timeline), lines);
     let phase = timeline.current().phase;
 
     // The current block first: its scroll does not change its height.
@@ -527,10 +613,84 @@ fn shape<L>(timeline: &Timeline, live: &Term<L>, id: BlockId) -> Option<Shape> {
         .find(|shape| shape.id == id)
 }
 
+/// The blocks the view can show, oldest first.
+pub fn block_ids<L>(timeline: &Timeline, live: &Term<L>) -> Vec<BlockId> {
+    shapes(timeline, live)
+        .iter()
+        .map(|shape| shape.id)
+        .collect()
+}
+
+/// Consecutive rows with text, or the summary row, of a block.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Span {
+    pub source: RowSource,
+    /// Line of the first row in its grid, 0 on a summary row.
+    pub first: Line,
+    /// At least 1.
+    pub rows: usize,
+}
+
+impl Span {
+    pub fn last(&self) -> Line {
+        Line(self.first.0 + self.rows as i32 - 1)
+    }
+}
+
+/// The rows of block `id` scrolling can bring into view, top to bottom: its header rows
+/// (those the cap leaves), then its whole output, or the summary row once folded. On the
+/// alternate screen, the screen alone. Empty for a block no longer in the view.
+pub fn block_spans<L>(timeline: &Timeline, live: &Term<L>, id: BlockId) -> Vec<Span> {
+    if alternate(timeline, live) {
+        return vec![Span {
+            source: RowSource::Live,
+            first: Line(0),
+            rows: live.screen_lines(),
+        }];
+    }
+    let Some(shape) = shape(timeline, live, id) else {
+        return Vec::new();
+    };
+    let mut spans = Vec::new();
+    if let Some(header) = shape.header {
+        let shown = shape.header_shown(cap(live.screen_lines()));
+        spans.push(Span {
+            source: header.source,
+            first: header.line(header.rows - shown),
+            rows: shown,
+        });
+    }
+    if shape.is_folded() {
+        spans.push(Span {
+            source: RowSource::Summary(id),
+            first: Line(0),
+            rows: 1,
+        });
+    } else if let Some(body) = shape.body {
+        spans.push(Span {
+            source: body.source,
+            first: body.first,
+            rows: body.rows,
+        });
+    }
+    spans.retain(|span| span.rows > 0);
+    spans
+}
+
+/// Whether block `id` has output a fold can hide, under its command line.
+pub fn can_fold<L>(timeline: &Timeline, live: &Term<L>, id: BlockId) -> bool {
+    shape(timeline, live, id).is_some_and(|shape| shape.foldable())
+}
+
+/// Output rows of block `id` as the view shows it, and how many of them its own scroll
+/// hides below.
+pub fn body_scroll<L>(timeline: &Timeline, live: &Term<L>, id: BlockId) -> Option<(usize, usize)> {
+    shape(timeline, live, id).map(|shape| (shape.body_rows(), shape.scroll))
+}
+
 /// Whether the card of block `id` starts with a header bar in a view of `lines` lines.
 pub fn bar_shown<L>(timeline: &Timeline, live: &Term<L>, id: BlockId, lines: usize) -> bool {
-    timeline.has_bar(id)
-        && shape(timeline, live, id).is_some_and(|shape| shape.bar_shown(cap(lines)))
+    shape(timeline, live, id).is_some_and(|shape| shape.bar_shown(cap(lines)))
 }
 
 /// Most body rows block `id` can hide below: 0 when its output fits under its cap, or
@@ -581,11 +741,7 @@ fn scroll_output<L>(
     delta: isize,
 ) -> isize {
     let max = max_block_scroll(timeline, live, id, lines);
-    let scroll = if id == timeline.current().id {
-        &mut timeline.current_mut().scroll
-    } else if let Some(block) = timeline.block_mut(id) {
-        &mut block.scroll
-    } else {
+    let Some(scroll) = timeline.block_scroll_mut(id) else {
         return 0;
     };
     let before = (*scroll).min(max);
@@ -616,11 +772,11 @@ pub fn page_target(
 
 /// Most half-lines the timeline can scroll up from rest.
 pub fn max_timeline_scroll<L>(timeline: &Timeline, live: &Term<L>, lines: usize) -> usize {
-    if alternate(live) {
+    if alternate(timeline, live) {
         return 0;
     }
     let shapes = shapes(timeline, live);
-    Geometry::new(&shapes, timeline.pinned(), lines).max_scroll()
+    Geometry::new(&shapes, pinned(timeline), lines).max_scroll()
 }
 
 /// Scrolls the timeline by `delta` half-lines (positive shows older blocks), stopping at
@@ -666,14 +822,14 @@ pub fn prepare<L>(
 
 /// Scrolls the timeline the least so that block `id` is in the view, its top first.
 pub fn reveal<L>(timeline: &mut Timeline, live: &Term<L>, lines: usize, id: BlockId) {
-    if alternate(live) {
+    if alternate(timeline, live) {
         return;
     }
     let shapes = shapes(timeline, live);
     let Some(shape) = shapes.iter().find(|shape| shape.id == id) else {
         return;
     };
-    let geometry = Geometry::new(&shapes, timeline.pinned(), lines);
+    let geometry = Geometry::new(&shapes, pinned(timeline), lines);
     let top = tail_units(&shapes, Some(id), geometry.cap);
     let bottom = top - shape.units(geometry.cap);
     let view_top = geometry.rest_top + timeline.scroll.min(geometry.max_scroll());
@@ -691,12 +847,20 @@ pub fn reveal<L>(timeline: &mut Timeline, live: &Term<L>, lines: usize, id: Bloc
 }
 
 /// Block of the cards shown by `source`: the current block for the live grid; `None`
-/// for a bar, summary or explanation row.
+/// for a bar or explanation row.
 fn source_block(timeline: &Timeline, source: RowSource) -> Option<BlockId> {
     match source {
-        RowSource::Header(id) | RowSource::Output(id) | RowSource::Structured(id) => Some(id),
-        RowSource::Live => Some(timeline.current().id),
-        RowSource::Bar(_) | RowSource::Summary(_) | RowSource::Explanation(_) => None,
+        RowSource::Header(id)
+        | RowSource::Output(id)
+        | RowSource::Structured(id)
+        | RowSource::Summary(id) => Some(id),
+        RowSource::Live => Some(
+            timeline
+                .frozen_view
+                .as_ref()
+                .map_or(timeline.current().id, |frozen| frozen.id),
+        ),
+        RowSource::Bar(_) | RowSource::Explanation(_) => None,
     }
 }
 
@@ -731,7 +895,7 @@ pub fn reveal_line<L>(
     source: RowSource,
     line: Line,
 ) {
-    if alternate(live) {
+    if alternate(timeline, live) {
         return;
     }
     let Some(id) = source_block(timeline, source) else {
@@ -752,10 +916,8 @@ pub fn reveal_line<L>(
             timeline.toggle_fold(id);
         }
         let scroll = scroll_to_body_row(&shape, cap, index);
-        if id == timeline.current().id {
-            timeline.current_mut().scroll = scroll;
-        } else if let Some(block) = timeline.block_mut(id) {
-            block.scroll = scroll;
+        if let Some(block_scroll) = timeline.block_scroll_mut(id) {
+            *block_scroll = scroll;
         }
     }
     reveal(timeline, live, lines, id);
@@ -766,7 +928,7 @@ pub fn reveal_line<L>(
     let Some(shape) = shapes.iter().find(|shape| shape.id == id) else {
         return;
     };
-    let geometry = Geometry::new(&shapes, timeline.pinned(), lines);
+    let geometry = Geometry::new(&shapes, pinned(timeline), lines);
     let Some(index) = shape
         .row_sources(geometry.cap)
         .iter()
@@ -791,8 +953,16 @@ pub fn reveal_line<L>(
 
 /// Frozen terminal shown by `source`: a block's header, output or structured view.
 /// `None` for the live grid, bar, summary and explanation rows, or a block no longer in
-/// the timeline.
+/// the timeline. While the view is frozen, the header and structured view of the block
+/// which was current come from their copies.
 pub fn frozen_term(timeline: &Timeline, source: RowSource) -> Option<&Term<VoidListener>> {
+    if let Some(copy) = timeline
+        .frozen_view
+        .as_ref()
+        .and_then(|frozen| frozen.term(source))
+    {
+        return copy;
+    }
     match source {
         RowSource::Header(id) => match timeline.block(id) {
             Some(block) => Some(&block.header),
@@ -815,7 +985,7 @@ pub fn frozen_term(timeline: &Timeline, source: RowSource) -> Option<&Term<VoidL
 /// Grids shown by the view, top to bottom: each block's header, then its output when
 /// it is not empty, the live grid last. Only the live grid on the alternate screen.
 pub fn sources<L>(timeline: &Timeline, live: &Term<L>) -> Vec<RowSource> {
-    if alternate(live) {
+    if alternate(timeline, live) {
         return vec![RowSource::Live];
     }
     shapes(timeline, live)

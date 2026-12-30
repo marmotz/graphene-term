@@ -438,3 +438,49 @@ fn alternate_screen_finds_nothing() {
     session.feed("\x1b[?1049hfoo");
     assert!(search(&session, query("foo")).list.is_empty());
 }
+
+/// The rows of the matches of `text`: their block and source.
+fn found_in(session: &Session, text: &str) -> Vec<(BlockId, RowSource)> {
+    search(session, query(text))
+        .list
+        .iter()
+        .map(|m| (m.block, m.source))
+        .collect()
+}
+
+#[test]
+fn a_frozen_view_is_searched_without_what_came_after() {
+    let mut session = Session::sized(20, 10, 100);
+    session.command("a", &["needle 1"], 0);
+    session.feed(&format!("$ make\r\n{}needle 2\r\n", start("make")));
+    let id = session.timeline.current().id;
+    session.timeline.freeze_view(&session.term);
+    let before = found_in(&session, "needle");
+    assert_eq!(
+        before,
+        [
+            (BlockId(0), RowSource::Output(BlockId(0))),
+            (id, RowSource::Live)
+        ]
+    );
+
+    // The running command goes on, ends, and others follow.
+    session.feed("needle 3\r\n");
+    session.feed(&end(0));
+    session.command("needle", &["needle 4"], 0);
+    session.feed("needle 5\r\n");
+    assert_eq!(found_in(&session, "needle"), before);
+
+    session.timeline.unfreeze_view();
+    assert!(found_in(&session, "needle").len() > before.len());
+}
+
+#[test]
+fn a_frozen_view_of_a_full_screen_program_is_not_searched() {
+    let mut session = Session::sized(20, 10, 100);
+    session.command("a", &["needle"], 0);
+    session.feed("\x1b[?1049h");
+    session.timeline.freeze_view(&session.term);
+    session.feed("\x1b[?1049l");
+    assert!(found_in(&session, "needle").is_empty());
+}

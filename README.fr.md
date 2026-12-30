@@ -181,6 +181,11 @@ panneaux.
   motifs à l'écran, pour en copier, ouvrir ou insérer un ou plusieurs au clavier (jamais un
   texte contenant des caractères cachés) :
   [hints](docs/fr/hints.md).
+- **Mode copie** : `Ctrl+Shift+Y` déplace un curseur dans la sortie au clavier, sur un
+  écran figé pendant que la commande continue, pour sélectionner des caractères, des lignes
+  ou un rectangle et les copier sans la souris, en sautant de commande en commande, en les
+  repliant et en cherchant dans l'historique pour atteindre un résultat :
+  [mode copie](docs/fr/selection-and-clipboard.md#mode-copie).
 - **Sélection à la souris**, y compris rectangulaire, et transmission de la souris aux
   applications : [sélection et presse-papiers](docs/fr/selection-and-clipboard.md).
 - **Raccourcis reconfigurables**, avec des raccourcis `Cmd` par défaut sous macOS,
@@ -272,6 +277,7 @@ Graphene comparé à d'autres terminaux Linux, chacun dans sa configuration par 
 | Liens cliquables (OSC 8 et URL détectées)                                                   | ✅        | ✅                | ✅            | ✅             | ✅                        | ✅                | ✅                     |
 | Hints au clavier : étiquettes sur les URL à l'écran pour les copier ou les ouvrir           | ✅        | ✅                | ✅            | ❌             | ✅                        | ❌                | ❌                     |
 | Ouvrir d'un clic un chemin de fichier à sa ligne dans l'éditeur                             | ✅        | ❌                | ⚠️¹⁹         | ❌             | ❌                        | ❌                | ❌                     |
+| Sélectionner et copier n'importe quel texte au clavier                                     | ✅        | ✅                | ❌            | ⚠️²⁶           | ✅                        | ❌                | ❌                     |
 | Sélection rectangulaire                                                                     | ✅        | ✅                | ✅            | ✅             | ✅                        | ✅                | ✅                     |
 | Transmission de la souris aux applications                                                  | ✅        | ✅                | ✅            | ✅             | ✅                        | ✅                | ✅                     |
 | Raccourcis clavier modifiables                                                              | ✅        | ✅                | ✅            | ✅             | ✅                        | ✅                | ✅                     |
@@ -320,6 +326,8 @@ Graphene comparé à d'autres terminaux Linux, chacun dans sa configuration par 
     approximative.
 25. WezTerm : certains paquets (Fedora, Debian, Arch) activent son intégration shell pour
     bash et zsh ; sinon il faut l'ajouter à vos fichiers de configuration.
+26. Ghostty : le clavier ne fait qu'ajuster une sélection faite à la souris ou avec tout
+    sélectionner.
 
 ## Installation
 

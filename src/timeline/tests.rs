@@ -1486,3 +1486,216 @@ fn a_command_which_ended_its_shell_is_not_interrupted() {
 
     assert!(history.blocks().is_empty());
 }
+
+/// Text of each row of a view of 20 lines, the live rows of a frozen view read from
+/// its copy.
+fn shown(session: &Session) -> Vec<String> {
+    let timeline = &session.timeline;
+    view::rows(timeline, &session.term, 20)
+        .iter()
+        .map(|row| {
+            let term = match row.source {
+                RowSource::Live => timeline.frozen_live().unwrap_or(&session.term),
+                RowSource::Bar(_) => return "[bar]".to_owned(),
+                RowSource::Summary(_) => return format!("[folded] {}", row.hidden),
+                RowSource::Explanation(_) => return "[why]".to_owned(),
+                source => match view::frozen_term(timeline, source) {
+                    Some(term) => term,
+                    None => {
+                        &timeline
+                            .block(row.block.expect("a card"))
+                            .expect("block")
+                            .output
+                    }
+                },
+            };
+            let top = -(term.grid().history_size() as i32);
+            texts(term)[(row.line.0 - top) as usize].clone()
+        })
+        .collect()
+}
+
+/// A session where `make` runs, with one command done before it.
+fn running_session(scrollback: usize) -> Session {
+    let mut session = Session::new(scrollback);
+    session.command("a", &["a1"], 0);
+    session.feed(&format!("$ make\r\n{}", start("make")));
+    session.feed("one\r\n");
+    session
+}
+
+#[test]
+fn a_frozen_view_ignores_what_comes_after_the_current_block() {
+    let mut session = running_session(1000);
+    let current = session.timeline.current().id;
+    session.timeline.freeze_view(&session.term);
+    let frozen = shown(&session);
+    assert_eq!(frozen, ["$ a", "a1", "$ make", "one", ""]);
+    let sources = view::sources(&session.timeline, &session.term);
+
+    session.feed("two\r\n");
+    assert_eq!(shown(&session), frozen);
+    session.feed(&end(0));
+    session.command("b", &["b1"], 0);
+
+    assert_eq!(shown(&session), frozen);
+    // Same sources as before: the finished block is still read from the copy.
+    assert_eq!(view::sources(&session.timeline, &session.term), sources);
+    assert_eq!(sources.last(), Some(&RowSource::Live));
+    assert_eq!(sources[sources.len() - 2], RowSource::Header(current));
+
+    session.timeline.unfreeze_view();
+    assert!(session.timeline.frozen_live().is_none());
+    assert_eq!(
+        shown(&session),
+        ["$ a", "a1", "$ make", "one", "two", "$ b", "b1", ""]
+    );
+}
+
+#[test]
+fn a_view_frozen_at_the_prompt_keeps_the_typed_line() {
+    let mut session = Session::new(1000);
+    session.feed("$ ma");
+    session.timeline.freeze_view(&session.term);
+
+    session.feed(&format!("ke\r\n{}one\r\n{}", start("make"), end(0)));
+
+    assert_eq!(shown(&session), ["$ ma"]);
+}
+
+#[test]
+fn a_frozen_view_keeps_its_scroll_and_still_scrolls_and_folds() {
+    let mut session = running_session(1000);
+    let id = session.timeline.current().id;
+    session.feed("two\r\nthree\r\nfour\r\n");
+    let lines = 4;
+    view::scroll_block(&mut session.timeline, &session.term, id, lines, 1);
+    session.timeline.freeze_view(&session.term);
+    let mut anchor = view::Anchor::default();
+    let rows = view::prepare(&mut session.timeline, &session.term, lines, &mut anchor);
+    let scroll = session.timeline.scroll;
+
+    session.feed("five\r\n");
+    session.feed(&end(0));
+    session.command("b", &["b1", "b2"], 0);
+    assert_eq!(
+        view::prepare(&mut session.timeline, &session.term, lines, &mut anchor),
+        rows
+    );
+    assert_eq!(session.timeline.scroll, scroll);
+
+    // The finished block still scrolls and folds, and the history above it shows.
+    assert_eq!(
+        view::scroll_block(&mut session.timeline, &session.term, id, lines, 1),
+        1
+    );
+    session.timeline.toggle_fold(id);
+    assert!(
+        view::rows(&session.timeline, &session.term, lines)
+            .iter()
+            .any(|row| row.source == RowSource::Summary(id))
+    );
+}
+
+#[test]
+fn a_frozen_view_stays_on_the_screen_it_was_frozen_on() {
+    let mut session = running_session(1000);
+    session.timeline.freeze_view(&session.term);
+    let frozen = shown(&session);
+
+    session.feed("\x1b[?1049hfull screen");
+
+    assert_eq!(shown(&session), frozen);
+}
+
+#[test]
+fn a_block_evicted_leaves_the_frozen_view() {
+    let mut session = running_session(5);
+    let id = session.timeline.current().id;
+    session.timeline.freeze_view(&session.term);
+
+    session.feed(&end(0));
+    session.command("b", &["b1", "b2"], 0);
+
+    // The first block is gone, the frozen one stays.
+    assert!(session.timeline.block(BlockId(0)).is_none());
+    assert!(session.timeline.block(id).is_some());
+    assert_eq!(shown(&session), ["$ make", "one", ""]);
+
+    // Evicted in turn, it is still read from its copies, and still folds.
+    session.command("c", &["c1", "c2", "c3"], 0);
+    assert!(session.timeline.block(id).is_none());
+    assert_eq!(shown(&session), ["$ make", "one", ""]);
+    session.timeline.toggle_fold(id);
+    assert_eq!(shown(&session), ["$ make", "[folded] 2"]);
+}
+
+#[test]
+fn a_frozen_view_keeps_the_block_shown_at_its_top_by_a_clear() {
+    let mut session = Session::new(1000);
+    session.command("a", &["a1"], 0);
+    session.feed("\x1b[H\x1b[2J$ ");
+    session.timeline.freeze_view(&session.term);
+    let mut anchor = view::Anchor::default();
+    let rows = view::prepare(&mut session.timeline, &session.term, 20, &mut anchor);
+    let frozen = shown(&session);
+
+    session.feed(&format!("b\r\n{}b1\r\n{}", start("b"), end(0)));
+    session.feed("\x1b[H\x1b[2J$ ");
+
+    assert_eq!(shown(&session), frozen);
+    assert_eq!(view::rows(&session.timeline, &session.term, 20), rows);
+}
+
+#[test]
+fn the_spans_of_a_block_are_its_header_then_its_output_or_summary() {
+    let mut session = Session::sized(20, 10, 100);
+    session.command("ls", &["a", "b"], 0);
+    let id = BlockId(0);
+    let spans = |session: &Session| view::block_spans(&session.timeline, &session.term, id);
+    let span = |source, rows| view::Span {
+        source,
+        first: Line(0),
+        rows,
+    };
+
+    assert_eq!(
+        spans(&session),
+        [
+            span(RowSource::Header(id), 1),
+            span(RowSource::Output(id), 2)
+        ]
+    );
+    session.timeline.toggle_fold(id);
+    assert_eq!(
+        spans(&session),
+        [
+            span(RowSource::Header(id), 1),
+            span(RowSource::Summary(id), 1)
+        ]
+    );
+    assert_eq!(
+        view::block_ids(&session.timeline, &session.term),
+        [id, session.timeline.current().id]
+    );
+}
+
+#[test]
+fn revealing_a_summary_row_scrolls_to_it() {
+    let mut session = Session::sized(20, 5, 100);
+    session.command("ls", &["a"], 0);
+    let id = BlockId(0);
+    session.timeline.toggle_fold(id);
+    session.command("seq", &["1", "2", "3", "4", "5", "6"], 0);
+
+    view::reveal_line(
+        &mut session.timeline,
+        &session.term,
+        5,
+        RowSource::Summary(id),
+        Line(0),
+    );
+
+    let rows = view::rows(&session.timeline, &session.term, 5);
+    assert!(rows.iter().any(|row| row.source == RowSource::Summary(id)));
+}

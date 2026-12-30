@@ -32,7 +32,8 @@ Part of the [architecture](../architecture.md).
 - History search: `Ctrl+Shift+F` (`open_search`) opens the search bar of the active
   pane (`Pane::search`, a `pane_search::SearchState`), or gives it the keyboard back with
   its text selected; it does nothing while a full-screen application shows, and an open
-  bar closes once one does. While the bar has the keyboard, `key_press` hands it every
+  bar closes once one does (in copy mode, what counts is what the frozen view shows, and
+  the search covers that view alone: see [input](input.md)). While the bar has the keyboard, `key_press` hands it every
   key after the overlays (`pane_search::bar_key`): `Enter` / `Shift+Enter` go to the
   older / more recent match through `view::reveal_line`, `Escape` closes it (the view
   stays), the paste shortcut pastes into the field, the other shortcuts run as usual,

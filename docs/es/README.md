@@ -26,7 +26,7 @@ son las de la interfaz en español: consulte el ajuste `language` en
 | [Editor de entrada](input-editor.md)                      | Editar la línea de comandos con el ratón y con atajos de editor, métodos de entrada (IME) |
 | [Pestañas y paneles](tabs-and-panes.md)                   | Pestañas, paneles divididos, zoom, reorganizar arrastrando, difusión, progreso, paleta de comandos |
 | [Perfiles y disposiciones](profiles-and-layouts.md) | Perfiles: orden, directorio y entorno de un panel, perfil predeterminado; disposiciones de pestañas y divisiones |
-| [Selección y portapapeles](selection-and-clipboard.md)    | Selección con el ratón, selección rectangular, copiar, pegar               |
+| [Selección y portapapeles](selection-and-clipboard.md)    | Selección con el ratón, selección rectangular, copiar, pegar, modo copia con el teclado |
 | [Imágenes y enlaces](images-and-links.md)                 | Imágenes en el terminal (kitty graphics, sixel), enlaces clicables y rutas de archivos |
 | [Hints](hints.md)                                         | Etiquetar URL, identificadores y números para copiarlos, abrirlos o insertarlos |
 | [Disparadores](triggers.md)                               | Patrones buscados en la salida de los comandos: resaltar, notificar, marcar |

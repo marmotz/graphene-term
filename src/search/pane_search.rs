@@ -198,7 +198,7 @@ impl SearchState {
         self.matches = self.searcher.search(timeline, live);
         let bottom = bottom_key(rows);
         self.current = search::initial(&self.matches.list, |m| {
-            bottom.is_some_and(|bottom| match_key(m, live) <= bottom)
+            bottom.is_some_and(|bottom| match_key(m, timeline, live) <= bottom)
         });
         self.seen = Some(revision);
         self.revision += 1;
@@ -217,6 +217,14 @@ impl SearchState {
         if self.seen == Some(revision) {
             return false;
         }
+        self.research(timeline, live);
+        self.seen = Some(revision);
+        true
+    }
+
+    /// Searches again now, what is searched having changed: the view was frozen, let go,
+    /// or a block reflowed. The current match stays on its text, as in [`Self::refresh`].
+    pub fn research<L>(&mut self, timeline: &crate::timeline::Timeline, live: &Term<L>) {
         let old = self.current_match().cloned();
         self.invalid = self.searcher.set_query(self.query()).is_err();
         self.matches = self.searcher.search(timeline, live);
@@ -224,9 +232,7 @@ impl SearchState {
             Some(old) => search::retain(&old, &self.matches.list),
             None => None,
         };
-        self.seen = Some(revision);
         self.revision += 1;
-        true
     }
 
     /// Searches again at the next refresh, whatever the revision: what is shown changed
@@ -314,20 +320,17 @@ impl SearchState {
     }
 }
 
-/// The line of `live` or of a frozen grid where `m` starts, in the lines of the view
-/// rows (live history lines are negative).
-pub fn start_line<L>(m: &Match, live: &Term<L>) -> Line {
-    match m.source {
-        RowSource::Live => m.grid_range(live).start().line,
-        _ => m.range.start().line,
-    }
+/// The line of the live grid or of a frozen grid where `m` starts, in the lines of the
+/// view rows (live history lines are negative). See [`Match::shown_range`].
+pub fn start_line<L>(m: &Match, timeline: &crate::timeline::Timeline, live: &Term<L>) -> Line {
+    m.shown_range(timeline, live).start().line
 }
 
 /// Order of a place in the timeline, top to bottom: block, part, line.
 type Place = (crate::timeline::BlockId, u8, Line);
 
-fn match_key<L>(m: &Match, live: &Term<L>) -> Place {
-    (m.block, part(m.source), start_line(m, live))
+fn match_key<L>(m: &Match, timeline: &crate::timeline::Timeline, live: &Term<L>) -> Place {
+    (m.block, part(m.source), start_line(m, timeline, live))
 }
 
 /// The place of the last row of the view, `None` without row of a block.

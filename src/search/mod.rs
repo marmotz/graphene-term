@@ -4,6 +4,8 @@
 //! Pure: it reads the timeline and the live grid, never changes them. The grids are
 //! searched top to bottom: each finished block's header then output, the current
 //! block's header, then the live grid unless it holds the command line being edited.
+//! While the view is frozen, only what it shows is searched, the current block being
+//! read from its copy.
 //! Matches are kept oldest first; they are numbered from the bottom, 1 being the most
 //! recent.
 
@@ -21,7 +23,7 @@ use alacritty_terminal::term::Term;
 use alacritty_terminal::term::cell::Flags;
 use alacritty_terminal::term::search::{RegexIter, RegexSearch};
 
-use crate::timeline::view::RowSource;
+use crate::timeline::view::{self, RowSource};
 use crate::timeline::{BlockId, Phase, Status, Timeline, content_rows};
 
 /// Most matches collected: past it the collection stops, keeping the most recent ones.
@@ -143,6 +145,17 @@ impl Match {
         shift(*self.range.start())..=shift(*self.range.end())
     }
 
+    /// [`Match::range`] in the lines of the view rows over `timeline`, whose current
+    /// block lives in `live`: a live match is read from the copy while the view is
+    /// frozen.
+    pub fn shown_range<L>(&self, timeline: &Timeline, live: &Term<L>) -> RangeInclusive<Point> {
+        match (self.source, timeline.frozen_live()) {
+            (RowSource::Live, Some(copy)) => self.grid_range(copy),
+            (RowSource::Live, None) => self.grid_range(live),
+            _ => self.range.clone(),
+        }
+    }
+
     /// Order of the matches in the timeline, top to bottom.
     fn key(&self) -> (BlockId, u8, Point) {
         let part = match self.source {
@@ -218,15 +231,24 @@ impl Searcher {
         }
     }
 
-    /// The matches of the query in `timeline` and `live`, the session's terminal.
-    /// Nothing on the alternate screen, whose screen is not part of the history.
+    /// The matches of the query in `timeline` and `live`, the session's terminal, or in
+    /// what the view shows while it is frozen. Nothing on the alternate screen, whose
+    /// screen is not part of the history.
     pub fn search<L>(&mut self, timeline: &Timeline, live: &Term<L>) -> Matches {
         self.cache.retain(|(id, _), _| known_block(timeline, *id));
-        if self.regex.is_none() || alternate(live) {
+        if self.regex.is_none() || view::alternate(timeline, live) {
             return Matches::default();
         }
+        match timeline.frozen_live() {
+            Some(copy) => self.collect(timeline, copy),
+            None => self.collect(timeline, live),
+        }
+    }
+
+    /// The matches of the blocks of the view, `live` being the grid of its live rows.
+    fn collect<L>(&mut self, timeline: &Timeline, live: &Term<L>) -> Matches {
         let query = self.query.clone();
-        let current = timeline.current();
+        let current = timeline.shown_current();
         let status_on = query.status != StatusFilter::All;
         // Grids bottom to top, so that the cap keeps the most recent matches.
         let mut collector = Collector::default();
@@ -239,10 +261,10 @@ impl Searcher {
                 Zone::Output => current.phase == Phase::Running,
             };
         // An open structured view shows in place of the live output.
-        if let Some(view) = &current.structured.view {
+        if let Some(grid) = current.structured {
             if !status_on
                 && query.zone != Zone::Command
-                && collector.push(self.found(current.id, &view.grid))
+                && collector.push(self.found(current.id, grid))
             {
                 return collector.finish();
             }
@@ -256,17 +278,19 @@ impl Searcher {
             }
         }
 
-        if let Some(header) = current.header.as_ref()
+        if let Some(header) = current.header
             && !status_on
             && query.zone != Zone::Output
         {
-            let matches = self.cached(current.id, Part::Header, header, &current.command);
+            let matches = self.cached(current.id, Part::Header, header, current.command);
             if collector.push(matches) {
                 return collector.finish();
             }
         }
 
-        for block in timeline.blocks().iter().rev() {
+        // A frozen view stops at the block which was current.
+        let blocks = timeline.blocks().iter().rev();
+        for block in blocks.skip_while(|block| block.id >= current.id) {
             if !query.status.accepts(block.status) {
                 continue;
             }
@@ -404,11 +428,6 @@ pub fn retain(old: &Match, matches: &[Match]) -> Option<usize> {
 
 fn known_block(timeline: &Timeline, id: BlockId) -> bool {
     timeline.contains(id)
-}
-
-fn alternate<L>(term: &Term<L>) -> bool {
-    term.mode()
-        .contains(alacritty_terminal::term::TermMode::ALT_SCREEN)
 }
 
 /// Matches gathered grid by grid, bottom to top, up to [`CAP`].

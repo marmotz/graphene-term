@@ -138,6 +138,7 @@ const DEFAULTS: &[(&str, Action)] = &[
     ("Ctrl+Alt+P", Action::TogglePanePrivate),
     ("Ctrl+Shift+Alt+P", Action::ToggleTabPrivate),
     ("Ctrl+Shift+Space", Action::Hints),
+    ("Ctrl+Shift+Y", Action::CopyMode),
     ("Ctrl+Shift+E", Action::SplitRight),
     ("Ctrl+Shift+O", Action::SplitDown),
     ("Ctrl+Shift+W", Action::ClosePane),
@@ -223,6 +224,7 @@ const MAC_DEFAULTS: &[(&str, Action)] = &[
     ("Cmd+Alt+P", Action::TogglePanePrivate),
     ("Cmd+Shift+Alt+P", Action::ToggleTabPrivate),
     ("Cmd+Shift+Space", Action::Hints),
+    ("Cmd+Shift+Y", Action::CopyMode),
     ("Cmd+D", Action::SplitRight),
     ("Cmd+Shift+D", Action::SplitDown),
     ("Cmd+W", Action::ClosePane),
@@ -615,7 +617,11 @@ pub struct Mode {
 /// The key and value pairs of a mode table.
 type ModeEntries = &'static [(&'static str, &'static str)];
 
-/// The modes shipped with Graphene, written as in the file. None has a key to enter it.
+/// The name of the built-in copy mode.
+pub const COPY_MODE: &str = "copy";
+
+/// The modes shipped with Graphene, written as in the file. Only [`COPY_MODE`] has a key
+/// to enter it, through its action.
 pub(crate) const DEFAULT_MODES: &[(&str, ModeEntries)] = &[
     (
         "resize",
@@ -692,7 +698,65 @@ pub(crate) const DEFAULT_MODES: &[(&str, ModeEntries)] = &[
             ("Enter", "exit_mode"),
         ],
     ),
+    (
+        COPY_MODE,
+        &[
+            ("Left", "copy_left"),
+            ("Right", "copy_right"),
+            ("Up", "copy_up"),
+            ("Down", "copy_down"),
+            ("H", "copy_left"),
+            ("J", "copy_down"),
+            ("K", "copy_up"),
+            ("L", "copy_right"),
+            ("W", "copy_word_next"),
+            ("B", "copy_word_previous"),
+            ("E", "copy_word_end"),
+            ("0", "copy_line_start"),
+            ("$", "copy_line_end"),
+            ("^", "copy_first_non_blank"),
+            ("Home", "copy_line_start"),
+            ("End", "copy_line_end"),
+            ("PageUp", "copy_page_up"),
+            ("PageDown", "copy_page_down"),
+            ("G", "copy_block_start"),
+            ("Shift+G", "copy_block_end"),
+            ("[", "previous_block"),
+            ("]", "next_block"),
+            ("Z", "toggle_fold"),
+            ("Shift+Left", "copy_extend_left"),
+            ("Shift+Right", "copy_extend_right"),
+            ("Shift+Up", "copy_extend_up"),
+            ("Shift+Down", "copy_extend_down"),
+            ("V", "copy_select"),
+            ("Shift+V", "copy_select_lines"),
+            ("Ctrl+V", "copy_select_block"),
+            ("/", "open_search"),
+            ("Ctrl+Shift+F", "open_search"),
+            ("Y", "copy, exit"),
+            ("Enter", "copy, exit"),
+        ],
+    ),
 ];
+
+/// The keys the copy mode also has on macOS, where the search shortcut is another one.
+const MAC_COPY_MODE: ModeEntries = &[("Cmd+F", "open_search")];
+
+/// The shipped keys of the mode `name` on `platform`, none for a mode of the user.
+pub(crate) fn default_mode_entries(
+    platform: Platform,
+    name: &str,
+) -> impl Iterator<Item = (&'static str, &'static str)> {
+    let entries = DEFAULT_MODES
+        .iter()
+        .find(|(mode, _)| *mode == name)
+        .map_or(&[][..], |(_, entries)| *entries);
+    let extra = match platform {
+        Platform::Mac if name == COPY_MODE => MAC_COPY_MODE,
+        _ => &[],
+    };
+    entries.iter().chain(extra).copied()
+}
 
 /// Whether `name` can name a mode.
 pub fn is_mode_name(name: &str) -> bool {
@@ -858,10 +922,14 @@ pub fn mode_value(target: &Target, exit: bool) -> String {
     }
 }
 
-/// What `shortcut` runs in the shipped mode `name`, and whether it leaves it.
-pub fn default_mode_binding(name: &str, shortcut: Shortcut) -> Option<(Target, bool)> {
-    let (_, entries) = DEFAULT_MODES.iter().find(|(mode, _)| *mode == name)?;
-    entries.iter().find_map(|&(keys, value)| {
+/// What `shortcut` runs in the shipped mode `name` on `platform`, and whether it leaves
+/// it.
+pub fn default_mode_binding(
+    platform: Platform,
+    name: &str,
+    shortcut: Shortcut,
+) -> Option<(Target, bool)> {
+    default_mode_entries(platform, name).find_map(|(keys, value)| {
         let (key, binding) = parse_mode_binding(keys, value).ok()?;
         binding.filter(|_| key == shortcut)
     })
@@ -1134,10 +1202,9 @@ impl Keybindings {
         configured.append(&mut defaults);
         table.order = configured;
 
-        for &(name, keys) in DEFAULT_MODES {
-            let entries = keys
-                .iter()
-                .map(|&(key, value)| (key.to_owned(), value.to_owned()));
+        for &(name, _) in DEFAULT_MODES {
+            let entries = default_mode_entries(platform, name)
+                .map(|(key, value)| (key.to_owned(), value.to_owned()));
             table.fill_mode(name, entries, &mut rejected);
         }
         for (name, keys) in modes {
@@ -1507,6 +1574,7 @@ impl Mode {
             "panes" if self.builtin => Msg::Action(ActionMsg::ModePanes),
             "tabs" if self.builtin => Msg::Action(ActionMsg::ModeTabs),
             "scroll" if self.builtin => Msg::Action(ActionMsg::ModeScroll),
+            COPY_MODE if self.builtin => Msg::Action(ActionMsg::ModeCopy),
             _ => return UiText::user(&self.name),
         };
         i18n::text(lang, &msg)

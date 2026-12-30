@@ -108,6 +108,9 @@ fn labels_are_the_first_default_shortcut() {
                         | Action::OpenHistory
                         | Action::ToggleTabPrivate
                         | Action::RenameTab
+                        | Action::CopyMove(_)
+                        | Action::CopySelect(_)
+                        | Action::CopyExtend(_)
                         | Action::NameBookmark
                         | Action::ListBookmarks
                         | Action::AssistantExplain
@@ -1035,7 +1038,8 @@ fn the_shipped_modes_are_modified_entry_by_entry() {
             ("resize", true),
             ("panes", true),
             ("tabs", true),
-            ("scroll", true)
+            ("scroll", true),
+            ("copy", true)
         ]
     );
 }
@@ -1044,10 +1048,12 @@ fn the_shipped_modes_are_modified_entry_by_entry() {
 fn every_shipped_mode_is_valid_and_keeps_its_order() {
     let (keys, rejected) = Keybindings::build(&BTreeMap::new(), &ModeTables::new());
     assert!(rejected.is_empty(), "{:?}", reasons(&rejected));
-    for ((_, mode), (name, table)) in keys.modes().zip(DEFAULT_MODES) {
+    for ((_, mode), (name, _)) in keys.modes().zip(DEFAULT_MODES) {
         assert_eq!(mode.name, *name);
         let listed: Vec<String> = mode.bindings().map(|(key, _)| key.label()).collect();
-        let expected: Vec<String> = table.iter().map(|&(key, _)| key.to_owned()).collect();
+        let expected: Vec<String> = default_mode_entries(Platform::current(), name)
+            .map(|(key, _)| key.to_owned())
+            .collect();
         assert_eq!(listed, expected, "{name}");
     }
 }
@@ -1298,4 +1304,117 @@ fn the_mac_table_shows_symbols_to_the_palette_the_hints_and_the_menus() {
         .map(|(key, _)| key)
         .collect();
     assert_eq!(next, ["V"]);
+}
+
+#[test]
+fn copy_mode_has_its_shortcut_on_each_platform() {
+    for (platform, label) in [
+        (Platform::Linux, "Ctrl+Shift+Y"),
+        (Platform::Mac, "Cmd+Shift+Y"),
+    ] {
+        let shortcuts = table(platform, &[]).shortcuts(Action::CopyMode);
+        let labels: Vec<String> = shortcuts.iter().map(|s| s.label_on(platform)).collect();
+        assert_eq!(labels, [label]);
+    }
+}
+
+#[test]
+fn the_keys_of_the_copy_mode_move_its_cursor() {
+    use crate::terminal::copy_mode::CopyMotion;
+    let bindings = defaults();
+    let mode = bindings.mode_id(COPY_MODE).expect("built in");
+    let motion = |key: Key, mods| {
+        let binding = bindings.mode_step(mode, &key, UNIDENTIFIED, mods)?;
+        match binding.command {
+            Command::Binding(Binding::Action(Action::CopyMove(motion))) => Some(motion),
+            _ => None,
+        }
+    };
+    for (key, expected) in [
+        ("h", CopyMotion::Left),
+        ("j", CopyMotion::Down),
+        ("k", CopyMotion::Up),
+        ("l", CopyMotion::Right),
+        ("w", CopyMotion::WordNext),
+        ("b", CopyMotion::WordPrevious),
+        ("e", CopyMotion::WordEnd),
+        ("0", CopyMotion::LineStart),
+        ("g", CopyMotion::BlockStart),
+    ] {
+        assert_eq!(motion(ch(key), NONE), Some(expected), "{key}");
+    }
+    assert_eq!(motion(ch("G"), SHIFT), Some(CopyMotion::BlockEnd));
+    assert_eq!(motion(ch("$"), SHIFT), Some(CopyMotion::LineEnd));
+    assert_eq!(motion(ch("^"), SHIFT), Some(CopyMotion::FirstNonBlank));
+    for (key, expected) in [
+        (NamedKey::ArrowLeft, CopyMotion::Left),
+        (NamedKey::ArrowRight, CopyMotion::Right),
+        (NamedKey::ArrowUp, CopyMotion::Up),
+        (NamedKey::ArrowDown, CopyMotion::Down),
+        (NamedKey::Home, CopyMotion::LineStart),
+        (NamedKey::End, CopyMotion::LineEnd),
+        (NamedKey::PageUp, CopyMotion::PageUp),
+        (NamedKey::PageDown, CopyMotion::PageDown),
+    ] {
+        assert_eq!(motion(named(key), NONE), Some(expected), "{key:?}");
+    }
+}
+
+#[test]
+fn the_keys_of_the_copy_mode_select_and_copy() {
+    use crate::terminal::copy_mode::{CopyArrow, CopySelect};
+    let bindings = defaults();
+    let mode = bindings.mode_id(COPY_MODE).expect("built in");
+    let bound = |key: Key, mods| {
+        bindings
+            .mode_step(mode, &key, UNIDENTIFIED, mods)
+            .map(|binding| (binding.command.clone(), binding.exit))
+    };
+    let stays = |action| Some((Command::Binding(Binding::Action(action)), false));
+    for (key, mods, kind) in [
+        ("v", NONE, CopySelect::Chars),
+        ("V", SHIFT, CopySelect::Lines),
+        ("v", CTRL, CopySelect::Block),
+    ] {
+        assert_eq!(bound(ch(key), mods), stays(Action::CopySelect(kind)));
+    }
+    for (key, arrow) in [
+        (NamedKey::ArrowLeft, CopyArrow::Left),
+        (NamedKey::ArrowRight, CopyArrow::Right),
+        (NamedKey::ArrowUp, CopyArrow::Up),
+        (NamedKey::ArrowDown, CopyArrow::Down),
+    ] {
+        assert_eq!(bound(named(key), SHIFT), stays(Action::CopyExtend(arrow)));
+    }
+    for (key, action) in [
+        ("[", Action::PreviousBlock),
+        ("]", Action::NextBlock),
+        ("z", Action::ToggleFold),
+    ] {
+        assert_eq!(bound(ch(key), NONE), stays(action), "{key}");
+    }
+    let copies = Some((Command::Binding(Binding::Action(Action::Copy)), true));
+    assert_eq!(bound(ch("y"), NONE), copies);
+    assert_eq!(bound(named(NamedKey::Enter), NONE), copies);
+}
+
+#[test]
+fn the_copy_mode_opens_the_search_with_slash_and_the_search_shortcut() {
+    for (platform, mac) in [(Platform::Linux, false), (Platform::Mac, true)] {
+        let bindings = table(platform, &[]);
+        let mode = bindings.mode_id(COPY_MODE).expect("built in");
+        let opens = |key: &str, mods| {
+            bindings
+                .mode_step(mode, &ch(key), UNIDENTIFIED, mods)
+                .is_some_and(|binding| {
+                    !binding.exit
+                        && binding.command == Command::Binding(Binding::Action(Action::OpenSearch))
+                })
+        };
+        assert!(opens("/", NONE));
+        // Some layouts type it with `Shift`.
+        assert!(opens("/", SHIFT));
+        assert!(opens("F", CTRL.union(SHIFT)));
+        assert_eq!(opens("f", ModifiersState::SUPER), mac);
+    }
 }

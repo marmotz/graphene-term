@@ -41,6 +41,10 @@ struct Columns {
 pub(super) fn grouped(rows: Vec<Row>) -> Vec<(Group, Vec<Row>)> {
     let mut groups: Vec<_> = Group::all().map(|group| (group, Vec::new())).collect();
     for row in rows {
+        // The movements of the copy mode are keys of the mode, listed with the modes.
+        if matches!(row.0, Binding::Action(action) if action.is_copy_mode_key()) {
+            continue;
+        }
         // Every group is in `ActionGroup::ALL` (tested in `input`): no row is lost.
         let of_row = Group::of(&row.0);
         if let Some((_, group_rows)) = groups.iter_mut().find(|(group, _)| *group == of_row) {

@@ -409,6 +409,9 @@ pub fn available<P>(
         Action::ScrollToBottom => pane.scroll_to_bottom,
         Action::OpenSearch => pane.search,
         Action::Hints => context.pane.is_some(),
+        Action::CopyMode => context.pane.is_some() && !context.settings,
+        // Keys of the mode only: they do nothing from the palette.
+        Action::CopyMove(_) | Action::CopySelect(_) | Action::CopyExtend(_) => false,
         Action::CreateTrigger => pane.create_trigger,
     }
 }

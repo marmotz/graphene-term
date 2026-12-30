@@ -18,6 +18,7 @@ use crate::renderer::{UiFont, graphics};
 use crate::search::pane_search::SearchState;
 use crate::terminal::EventProxy;
 use crate::terminal::PaneId;
+use crate::terminal::copy_mode::CopyMode;
 use crate::terminal::layout::BarButton;
 use crate::terminal::pane::{self, Hold, Pane};
 use crate::terminal::progress::{self, ProgressView};
@@ -64,6 +65,8 @@ pub(in crate::app) struct FrameKey {
     preedit: Option<(Preedit, bool)>,
     /// Revision of the hint mode of the pane, drawn over its frozen screen.
     hints: Option<u64>,
+    /// The copy mode of the pane: its cursor and its selection.
+    copy: Option<CopyMode>,
     /// Generation of the triggers, whose matches are highlighted.
     triggers: u64,
     /// What the header bars show.
@@ -81,6 +84,7 @@ pub(in crate::app) struct FrameKey {
 pub(in crate::app) fn search_highlights<L>(
     search: &SearchState,
     view: &[ViewRow],
+    timeline: &Timeline,
     live: &Term<L>,
 ) -> (Vec<(RowSource, RangeInclusive<Point>)>, Option<usize>) {
     let current = search.current_match();
@@ -93,11 +97,7 @@ pub(in crate::app) fn search_highlights<L>(
         if current.is_some_and(|current| std::ptr::eq(current, m)) {
             index = Some(matches.len());
         }
-        let range = match m.source {
-            RowSource::Live => m.grid_range(live),
-            _ => m.range.clone(),
-        };
-        matches.push((m.source, range));
+        matches.push((m.source, m.shown_range(timeline, live)));
     }
     (matches, index)
 }
@@ -163,6 +163,11 @@ impl Session {
                 self.workspace.touch(id);
             }
         }
+        for &id in shown {
+            if let Some(pane) = self.workspace.pane_mut(id) {
+                pane.settle_copy_cursor();
+            }
+        }
         // The search bars follow their pane: new output, a reflow, a full-screen
         // application.
         for &id in shown {
@@ -205,6 +210,7 @@ impl Session {
             search: None,
             preedit: None,
             hints: Some(mode.revision()),
+            copy: None,
             triggers: 0,
             bar: BlocksConfig::default(),
             elapsed: None,
@@ -309,6 +315,7 @@ impl Session {
             search: pane.search.as_ref().map(SearchState::revision),
             preedit,
             hints: None,
+            copy: pane.copy,
             triggers: timeline.triggers_generation(),
             bar: timeline.bar(),
             elapsed: stopwatch.map(Stopwatch::reading),
@@ -376,7 +383,7 @@ fn live_frame(
         .borrow_mut()
         .apply(&mut frame.cards, rows, now);
     if let Some(search) = &pane.search {
-        let (matches, current) = search_highlights(search, rows, term);
+        let (matches, current) = search_highlights(search, rows, timeline, term);
         frame.highlight_matches(rows, &matches, current, &palette.ui);
     }
     if let Some((source, range)) = &key.link {
@@ -384,6 +391,9 @@ fn live_frame(
     }
     if let Some((preedit, shift)) = &key.preedit {
         frame.with_preedit(preedit, *shift);
+    }
+    if let Some(cursor) = key.copy.map(|mode| mode.cursor()) {
+        frame.with_copy_cursor(rows, cursor.source, cursor.point, palette, term.colors());
     }
     frame.lang = key.lang;
     // Before the dimming: an inactive pane is faded on purpose.

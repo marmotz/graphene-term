@@ -182,7 +182,8 @@ impl Session {
             let found = highlights::highlights(&mut timeline, &rows, &term);
             frame.highlight_triggers(&rows, &found, &palette);
             if let Some(search) = &pane.search {
-                let (matches, current) = redraw::search_highlights(search, &rows, &*term);
+                let (matches, current) =
+                    redraw::search_highlights(search, &rows, &timeline, &*term);
                 frame.highlight_matches(&rows, &matches, current, &palette.ui);
             }
             // Before the hint mode dims the text out of its targets.

@@ -9,6 +9,7 @@ Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. U
 - [Mit der Maus auswählen](#mit-der-maus-auswählen)
 - [Kopieren](#kopieren)
 - [Was kopiert wird](#was-kopiert-wird)
+- [Kopiermodus](#kopiermodus)
 - [Einfügen](#einfügen)
 - [Dateien ablegen](#dateien-ablegen)
 - [Wenn ein Programm die Maus verwendet](#wenn-ein-programm-die-maus-verwendet)
@@ -106,6 +107,65 @@ Kopierter Text wird bereinigt, damit er sich gut einfügen lässt:
 Eine Auswahl, die ein Bild enthält (siehe [Bilder und Links](images-and-links.md)), legt
 das Bild ebenfalls in die Zwischenablage, neben den Text: Das Einfügen in ein
 Bildbearbeitungsprogramm oder einen Chat ergibt das Bild.
+
+## Kopiermodus
+
+Drücken Sie `Ctrl+Shift+Y` (`Cmd+Shift+Y` unter macOS) oder wählen Sie **Kopiermodus** in
+der Befehlspalette, um mit der Tastatur einen Cursor durch die Ausgabe zu bewegen. Der
+Cursor beginnt in der letzten sichtbaren Zeile oder in der ersten Zeile des ausgewählten
+[Blocks](command-blocks.md#einen-block-auswählen).
+
+| Tasten                                 | Cursor bewegen                      |
+|----------------------------------------|-------------------------------------|
+| Pfeile oder `H` `J` `K` `L`            | Eine Zelle oder eine Zeile          |
+| `W` / `B` / `E`                        | Nächstes / voriges Wort / Wortende  |
+| `0` oder `Home`, `$` oder `End`, `^`   | Zeilenanfang / Zeilenende, erstes Zeichen |
+| `PageUp` / `PageDown`                  | Eine Seite                          |
+| `G` / `Shift+G`                        | Anfang / Ende des Blocks            |
+| `[` / `]`                              | Voriger / nächster Block, auf seiner ersten Zeile |
+| `/` oder `Ctrl+Shift+F`                | [Suchen](command-blocks.md#im-verlauf-suchen), um zu einem Treffer zu springen |
+
+| Tasten                  | Auswählen und kopieren                                 |
+|-------------------------|--------------------------------------------------------|
+| `V`                     | Zeichen ab dem Cursor auswählen oder damit aufhören    |
+| `Shift+V`               | Ganze Zeilen auswählen                                 |
+| `Ctrl+V`                | Ein Rechteck auswählen                                 |
+| `Shift` + Pfeile        | Beim Bewegen auswählen                                 |
+| `Y` oder `Enter`        | Die Auswahl kopieren und den Modus verlassen           |
+
+- Eine Auswahl reicht von ihrem Anfang bis zum Cursor, beide eingeschlossen, und bleibt im
+  Block. Die anderen Bewegungen erweitern sie. `Shift+V` oder `Ctrl+V` ändert die Art einer
+  schon begonnenen Auswahl.
+- Die Zusammenfassungszeile eines eingeklappten Blocks steht für seine ganze verborgene
+  Ausgabe.
+- Der kopierte Text geht in die Zwischenablage, [bereinigt](#was-kopiert-wird) wie bei
+  einer Mausauswahl, und der Bereich springt ans Ende. Ohne Auswahl verlassen `Y` und
+  `Enter` den Modus, ohne zu kopieren.
+
+- Der Cursor bleibt in seinem Block: dessen Befehlszeile, dann dessen Ausgabe. `[` und `]`
+  springen zum vorigen oder nächsten Block, wobei die Auswahl verfällt.
+- `Z` [klappt](command-blocks.md#einklappen) den Block des Cursors ein oder aus und behält die
+  Auswahl. Ein eingeklappter Block besteht aus Befehlszeile und Zusammenfassungszeile.
+- `/`, `Ctrl+Shift+F` (`Cmd+F` unter macOS) öffnen die
+  [Suchleiste](command-blocks.md#im-verlauf-suchen), die dann die Tastatur hat. Sie durchsucht,
+  was der eingefrorene Bildschirm enthält, und der Cursor geht zum aktuellen Treffer:
+  `Enter` und `Shift+Enter` führen ihn von einem zum nächsten. Ein Treffer in einem anderen
+  Block verwirft die Auswahl, ein Treffer in einer eingeklappten Ausgabe liegt auf deren
+  Zusammenfassungszeile. `Esc` schließt die Leiste und lässt den Cursor auf dem Treffer,
+  weiterhin im Kopiermodus. Ist beim Betreten des Modus schon eine Suche offen, beginnt der
+  Cursor bei ihrem aktuellen Treffer. In einem Vollbildprogramm gibt es keine Suche.
+- Der Bildschirm ist eingefroren: Was das Programm währenddessen ausgibt, erscheint beim
+  Verlassen.
+- In einem Vollbildprogramm (`vim`, `less`...) bewegt sich der Cursor nur über den
+  sichtbaren Bildschirm: Es gibt keinen Block zum Anspringen oder Einklappen. Ohne
+  Shell-Integration auch nicht, dort ist der ganze Verlauf ein einziger Block.
+- Das Mausrad scrollt, ohne den Modus zu verlassen; die nächste Bewegung kehrt zum Cursor
+  zurück.
+- Verlassen: `Esc`, ein Klick, ein anderer Bereich oder Tab, eine Größenänderung des
+  Bereichs, ein Menü, ein Dialog oder ein anderes Fenster. Der Bereich springt ans Ende.
+
+Die Mausauswahl wird beim Betreten des Modus aufgehoben. Die Tasten lassen sich wie die der
+anderen [Modi](keybindings.md#modi) im Modus `copy` ändern.
 
 ## Einfügen
 

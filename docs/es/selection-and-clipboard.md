@@ -9,6 +9,7 @@ Los atajos de la aplicación que cita esta página son los de Linux. En macOS us
 - [Seleccionar con el ratón](#seleccionar-con-el-ratón)
 - [Copiar](#copiar)
 - [Qué se copia](#qué-se-copia)
+- [Modo copia](#modo-copia)
 - [Pegar](#pegar)
 - [Soltar archivos](#soltar-archivos)
 - [Cuando un programa usa el ratón](#cuando-un-programa-usa-el-ratón)
@@ -104,6 +105,60 @@ El texto copiado se limpia para que se pegue bien:
 Una selección que contiene una imagen (consulte [Imágenes y enlaces](images-and-links.md))
 también pone la imagen en el portapapeles, junto al texto: pegar en un editor de
 imágenes o en un chat da la imagen.
+
+## Modo copia
+
+Pulse `Ctrl+Shift+Y` (`Cmd+Shift+Y` en macOS), o elija **Modo copia** en la paleta de
+comandos, para mover un cursor por la salida con el teclado. El cursor empieza en la
+última línea visible, o en la primera línea del [bloque](command-blocks.md#seleccionar-un-bloque) seleccionado.
+
+| Teclas                                 | Mover el cursor                     |
+|----------------------------------------|-------------------------------------|
+| Flechas, o `H` `J` `K` `L`             | Una celda o una línea               |
+| `W` / `B` / `E`                        | Palabra siguiente / anterior / final de palabra |
+| `0` o `Home`, `$` o `End`, `^`         | Principio / final de la línea, primer carácter |
+| `PageUp` / `PageDown`                  | Una página                          |
+| `G` / `Shift+G`                        | Principio / final del bloque        |
+| `[` / `]`                              | Bloque anterior / siguiente, en su primera línea |
+| `/` o `Ctrl+Shift+F`                   | [Buscar](command-blocks.md#buscar-en-el-historial), para saltar a un resultado |
+
+| Teclas                  | Seleccionar y copiar                                   |
+|-------------------------|--------------------------------------------------------|
+| `V`                     | Seleccionar caracteres desde el cursor, o dejar de hacerlo |
+| `Shift+V`               | Seleccionar líneas enteras                             |
+| `Ctrl+V`                | Seleccionar un rectángulo                              |
+| `Shift` + flechas       | Seleccionar al moverse                                 |
+| `Y` o `Enter`           | Copiar la selección y salir                            |
+
+- Una selección va desde donde empezó hasta el cursor, ambos incluidos, y se queda en el
+  bloque. Los demás movimientos la amplían. `Shift+V` o `Ctrl+V` cambia el tipo de una
+  selección ya empezada.
+- La línea de resumen de un bloque plegado representa toda su salida oculta.
+- El texto copiado va al portapapeles, [limpiado](#qué-se-copia) como una selección con el
+  ratón, y el panel vuelve al final. Sin selección, `Y` y `Enter` salen sin copiar nada.
+
+- El cursor se queda en su bloque: su línea de comando y después su salida. `[` y `]`
+  saltan al bloque anterior o siguiente, lo que descarta la selección.
+- `Z` [pliega](command-blocks.md#plegado) o despliega el bloque del cursor y conserva la
+  selección. Un bloque plegado es su línea de comando y su línea de resumen.
+- `/`, `Ctrl+Shift+F` (`Cmd+F` en macOS) abren la
+  [barra de búsqueda](command-blocks.md#buscar-en-el-historial), que pasa a tener el teclado.
+  Busca en lo que contiene la pantalla congelada, y el cursor va al resultado actual:
+  `Enter` y `Shift+Enter` lo llevan de uno a otro. Un resultado en otro bloque descarta la
+  selección, un resultado en una salida plegada queda en su línea de resumen. `Esc` cierra
+  la barra y deja el cursor en el resultado, aún en el modo copia. Si ya hay una búsqueda
+  abierta al entrar en el modo, el cursor parte de su resultado actual. No hay búsqueda en
+  un programa a pantalla completa.
+- La pantalla queda congelada: lo que el programa escribe mientras tanto aparece al salir.
+- En un programa a pantalla completa (`vim`, `less`...), el cursor solo recorre la
+  pantalla visible: no hay bloque al que saltar ni que plegar. Tampoco lo hay sin la
+  integración del shell, donde todo el historial es un solo bloque.
+- La rueda desplaza sin salir; el siguiente movimiento vuelve al cursor.
+- Para salir: `Esc`, un clic, otro panel u otra pestaña, redimensionar el panel, un menú,
+  un diálogo u otra ventana. El panel vuelve al final.
+
+La selección con el ratón se borra al entrar en el modo. Las teclas se cambian, como las
+de los demás [modos](keybindings.md#modos), en el modo `copy`.
 
 ## Pegar
 

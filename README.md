@@ -167,6 +167,11 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   patterns on screen, to copy, open or insert one or several from the keyboard (never a text
   holding hidden characters):
   [hints](docs/en/hints.md).
+- **Copy mode**: `Ctrl+Shift+Y` moves a cursor over the output from the keyboard, on a
+  screen frozen while the command keeps running, to select characters, lines or a
+  rectangle and copy them without the mouse, jumping from command to command, folding
+  them and searching the history to reach a result:
+  [copy mode](docs/en/selection-and-clipboard.md#copy-mode).
 - **Mouse selection**, including rectangular selection, and mouse reporting to
   applications: [selection and clipboard](docs/en/selection-and-clipboard.md).
 - **Remappable keybindings**, with `Cmd` shortcuts by default on macOS, shown with the
@@ -256,6 +261,7 @@ Graphene compared with other Linux terminals, each with its default configuratio
 | Clickable links (OSC 8 and detected URLs) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Keyboard hints: label URLs on screen to copy or open them | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
 | Open a file path in the editor at its line, with a click | ✅ | ❌ | ⚠️¹⁹ | ❌ | ❌ | ❌ | ❌ |
+| Select and copy any text from the keyboard | ✅ | ✅ | ❌ | ⚠️²⁶ | ✅ | ❌ | ❌ |
 | Rectangular selection | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Mouse reporting to applications | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Remappable keybindings | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -301,6 +307,8 @@ Graphene compared with other Linux terminals, each with its default configuratio
 24. Ghostty: the command palette searches for the text as typed, not fuzzily.
 25. WezTerm: some packages (Fedora, Debian, Arch) turn its shell integration on for bash
     and zsh; otherwise you add it to your dotfiles.
+26. Ghostty: the keyboard only adjusts a selection made with the mouse or by selecting
+    everything.
 
 ## Install
 

@@ -5,6 +5,7 @@
 
 use std::collections::HashMap;
 
+use alacritty_terminal::event::VoidListener;
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Line, Point, Side};
 use alacritty_terminal::selection::{Selection, SelectionType};
@@ -232,6 +233,8 @@ fn grid_of(timeline: &Timeline, source: RowSource) -> RowSource {
             _ if timeline.structured(id).is_some_and(|s| s.view.is_some()) => {
                 RowSource::Structured(id)
             }
+            // A frozen view reads the current block from its copy, even once finished.
+            _ if timeline.is_frozen_on(id) => RowSource::Live,
             Some(_) => RowSource::Output(id),
             None => RowSource::Live,
         },
@@ -338,7 +341,18 @@ pub fn text<L>(term: &Term<L>, timeline: &Timeline) -> Option<String> {
         }
     });
     parts.extend(live);
-    (!parts.is_empty()).then(|| clean_copied_text(&parts.join("\n")))
+    joined(&parts)
+}
+
+/// The cleaned text of the parts of a selection, one below the other. `None` without
+/// part.
+fn joined(parts: &[String]) -> Option<String> {
+    // The text of whole lines ends with the line break which then separates the parts.
+    let lines: Vec<&str> = parts
+        .iter()
+        .map(|part| part.strip_suffix('\n').unwrap_or(part))
+        .collect();
+    (!lines.is_empty()).then(|| clean_copied_text(&lines.join("\n")))
 }
 
 /// Width of the blanks the shell draws before the lines after the first one of the
@@ -369,20 +383,84 @@ fn strip_continuation_indent(text: &str, width: usize) -> String {
     stripped
 }
 
-/// Distinct image placements selected in the grids, top to bottom (see
-/// [`selection::selected_images`]).
-pub fn images<L>(term: &Term<L>, timeline: &Timeline) -> Vec<(u32, u32)> {
+/// Sets the parts of `selection` on the grids a frozen view shows, its copies among
+/// them, and clears every other grid's selection.
+pub fn apply_shown(selection: Option<&TimelineSelection>, timeline: &mut Timeline) {
+    let parts = selection
+        .zip(timeline.frozen_live())
+        .map(|(selection, copy)| selection.parts(timeline, copy))
+        .unwrap_or_default();
+    for (_, frozen) in timeline.frozen_mut() {
+        frozen.selection = None;
+    }
+    for copy in timeline.copies_mut() {
+        copy.selection = None;
+    }
+    for (source, part) in parts {
+        if let Some(term) = timeline.shown_term_mut(source) {
+            term.selection = Some(part);
+        }
+    }
+}
+
+/// The grids a frozen view shows, top to bottom.
+fn shown_grids(timeline: &Timeline) -> impl Iterator<Item = (RowSource, &Term<VoidListener>)> {
+    let sources = timeline
+        .frozen_live()
+        .map(|copy| view::sources(timeline, copy))
+        .unwrap_or_default();
+    sources
+        .into_iter()
+        .filter_map(|source| Some((source, timeline.shown_term(source)?)))
+}
+
+/// [`text`] of the selection set on the grids a frozen view shows.
+pub fn shown_text(timeline: &Timeline) -> Option<String> {
+    let selected: Vec<(RowSource, String)> = shown_grids(timeline)
+        .filter_map(|(source, term)| Some((source, term.selection_to_string()?)))
+        .collect();
+    // The indentation the shell draws is removed from a selection in the input, while
+    // the copy still holds the block which was current.
+    let indent = match (selected.as_slice(), timeline.frozen_live()) {
+        ([(RowSource::Live, _)], Some(copy)) if timeline.is_frozen_on(timeline.current().id) => {
+            continuation_indent(copy, timeline)
+        }
+        _ => None,
+    };
+    let parts: Vec<String> = selected
+        .into_iter()
+        .map(|(_, part)| match indent {
+            Some(width) => strip_continuation_indent(&part, width),
+            None => part,
+        })
+        .collect();
+    joined(&parts)
+}
+
+/// [`images`] of the selection set on the grids a frozen view shows.
+pub fn shown_images(timeline: &Timeline) -> Vec<(u32, u32)> {
+    distinct(shown_grids(timeline).flat_map(|(_, term)| selection::selected_images(term)))
+}
+
+fn distinct(found: impl Iterator<Item = (u32, u32)>) -> Vec<(u32, u32)> {
     let mut images = Vec::new();
-    let found = timeline
-        .frozen()
-        .flat_map(|(_, frozen)| selection::selected_images(frozen))
-        .chain(selection::selected_images(term));
     for ids in found {
         if !images.contains(&ids) {
             images.push(ids);
         }
     }
     images
+}
+
+/// Distinct image placements selected in the grids, top to bottom (see
+/// [`selection::selected_images`]).
+pub fn images<L>(term: &Term<L>, timeline: &Timeline) -> Vec<(u32, u32)> {
+    distinct(
+        timeline
+            .frozen()
+            .flat_map(|(_, frozen)| selection::selected_images(frozen))
+            .chain(selection::selected_images(term)),
+    )
 }
 
 #[cfg(test)]

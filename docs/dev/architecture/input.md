@@ -50,6 +50,29 @@ Part of the [architecture](../architecture.md).
   on screen, the labels wait for the `PathsFound` of the entry (`BatchKey`) at most
   150 ms (`Session::hint_tick`, `ControlFlow::WaitUntil`), keys being kept and replayed;
   a late or stale answer is dropped.
+- Copy mode: `Ctrl+Shift+Y` (`copy_mode`) enters the built-in key mode `copy`, whose keys
+  are ordinary actions (`copy_*`, `terminal::copy_mode::CopyMotion`) run by
+  `Session::run_action`. `Session::sync_copy_mode` (`app::copy_mode`, after each key press
+  and at each draw) makes the pane with the keyboard follow the active mode: on entry
+  `Pane::enter_copy_mode` clears the selections, freezes the view
+  (`Timeline::freeze_view`) and puts the cursor (`CopyMode`, a `RowSource` and a grid
+  point kept in one block, moved by alacritty's `ViModeCursor::motion`); leaving unfreezes
+  it and scrolls to the bottom. Another pane or tab, a resize, a press of the mouse, a
+  menu, a dialog or the loss of the focus end both the mode and the pane state. The wheel
+  scrolls without leaving and is not reported to the program. The cursor is baked in the
+  captured frame (`Frame::with_copy_cursor`). The selection is an anchor in `CopyMode`;
+  after each change it becomes a `TimelineSelection` set on the grids the frozen view
+  shows, its copies included (`timeline_selection::apply_shown`), which the frame draws
+  and `Y` / `Enter` (`copy, exit`) read (`timeline_selection::shown_text`). The mode also
+  binds `previous_block`, `next_block` and `toggle_fold`: while the pane is in it,
+  `Pane::navigate_block` and `Pane::toggle_fold` act on the block of the cursor
+  (`CopyMode::jump`, `CopyMode::toggle_fold`) instead of the block selection. It binds
+  `open_search` too (`/`, `Ctrl+Shift+F`, plus `Cmd+F` on macOS): while that bar has the
+  keyboard, `key_press` skips the mode (`Session::copy_search_focused`), so `Escape` only
+  closes the bar. `Searcher::search` reads what the frozen view shows
+  (`Timeline::shown_current`, the blocks before it), the bar being searched again on entry
+  and on leaving, and each current match moves the cursor (`CopyMode::go_to`), its
+  highlights being drawn over the frozen rows.
 - Any input scrolls the view back to the bottom.
 - Rich input editor (`input_editor`): active while the current block is at an editing
   prompt (`timeline::Current::editing`, set by the `prompt` signal, cleared when the

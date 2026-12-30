@@ -26,7 +26,7 @@ in [Configurazione](configuration.md#generale).
 | [Editor di input](input-editor.md)                         | Modificare la riga di comando con il mouse e con le scorciatoie da editor, metodi di input (IME) |
 | [Schede e riquadri](tabs-and-panes.md)                     | Schede, riquadri divisi, zoom, riordino trascinando, broadcast, avanzamento, tavolozza dei comandi |
 | [Profili e layout](profiles-and-layouts.md) | Profili: comando, cartella e ambiente di un riquadro, profilo predefinito; disposizioni di schede e divisioni |
-| [Selezione e appunti](selection-and-clipboard.md)          | Selezione con il mouse, selezione rettangolare, copia, incolla             |
+| [Selezione e appunti](selection-and-clipboard.md)          | Selezione con il mouse, selezione rettangolare, copia, incolla, modalità copia da tastiera |
 | [Immagini e link](images-and-links.md)                     | Immagini nel terminale (kitty graphics, sixel), link cliccabili e percorsi di file |
 | [Hints](hints.md)                                          | Etichettare URL, identificatori e numeri per copiarli, aprirli o inserirli |
 | [Trigger](triggers.md)                                     | Modelli cercati nell'output dei comandi: evidenziare, notificare, segnare |

@@ -54,7 +54,6 @@ impl KeyState {
     }
 
     /// The active mode.
-    #[cfg(test)]
     pub(super) fn mode(&self) -> Option<ModeId> {
         match self.phase {
             Phase::Mode { id, .. } => Some(id),

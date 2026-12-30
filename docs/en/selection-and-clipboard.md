@@ -7,6 +7,7 @@ The application shortcuts on this page are those of Linux. On macOS they use `Cm
 - [Selecting with the mouse](#selecting-with-the-mouse)
 - [Copying](#copying)
 - [What gets copied](#what-gets-copied)
+- [Copy mode](#copy-mode)
 - [Pasting](#pasting)
 - [Dropping files](#dropping-files)
 - [When a program uses the mouse](#when-a-program-uses-the-mouse)
@@ -98,6 +99,61 @@ Copied text is cleaned up so it pastes well:
 A selection holding one image (see [Images and links](images-and-links.md)) also puts
 the image on the clipboard, next to the text: pasting into an image editor or a chat
 gives the image.
+
+## Copy mode
+
+Press `Ctrl+Shift+Y` (`Cmd+Shift+Y` on macOS), or pick **Copy mode** in the command
+palette, to move a cursor over the output with the keyboard. The cursor starts on the
+last visible line, or on the first line of the selected [block](command-blocks.md#selecting-a-block).
+
+| Keys                                   | Move the cursor                     |
+|----------------------------------------|-------------------------------------|
+| Arrows, or `H` `J` `K` `L`             | One cell or one line                |
+| `W` / `B` / `E`                        | Next word / previous word / end of word |
+| `0` or `Home`, `$` or `End`, `^`       | Start / end of the line, first character |
+| `PageUp` / `PageDown`                  | One page                            |
+| `G` / `Shift+G`                        | Start / end of the block            |
+| `[` / `]`                              | Previous / next block, on its first line |
+| `/` or `Ctrl+Shift+F`                  | [Search](command-blocks.md#searching-the-history), to jump to a result |
+
+| Keys                    | Select and copy                                        |
+|-------------------------|--------------------------------------------------------|
+| `V`                     | Select characters from the cursor, or stop selecting   |
+| `Shift+V`               | Select whole lines                                     |
+| `Ctrl+V`                | Select a rectangle                                     |
+| `Shift` + arrows        | Select while moving                                    |
+| `Y` or `Enter`          | Copy the selection and leave                           |
+
+- A selection goes from where it started to the cursor, both included, and stays in the
+  block. The other movements extend it. `Shift+V` or `Ctrl+V` changes the kind of a
+  selection already started.
+- A folded block's summary line stands for its whole hidden output.
+- The copied text goes to the clipboard, [cleaned up](#what-gets-copied) like a mouse
+  selection, and the pane goes back to the bottom. Without a selection, `Y` and `Enter`
+  leave without copying.
+
+- The cursor stays in its block: its command line, then its output. `[` and `]` jump to
+  the previous or next block, which drops the selection.
+- `Z` [folds](command-blocks.md#folding) or unfolds the block of the cursor and keeps the
+  selection. A folded block is its command line and its summary line.
+- `/`, `Ctrl+Shift+F` (`Cmd+F` on macOS) open the
+  [search bar](command-blocks.md#searching-the-history), which then has the keyboard. It
+  searches what the frozen screen holds, and the cursor goes to the current result: `Enter`
+  and `Shift+Enter` move it from one to the next. A result in another block drops the
+  selection, a result in a folded output is on its summary line. `Esc` closes the bar and
+  leaves the cursor on the result, still in copy mode. If a search is already open when you
+  enter the mode, the cursor starts on its current result. There is no search in a
+  full-screen program.
+- The screen is frozen: what the program prints meanwhile is shown when you leave.
+- In a full-screen program (`vim`, `less`...), the cursor moves over the visible screen
+  only: there is no block to jump to or to fold. Neither is there without shell
+  integration, where the whole history is one block.
+- The wheel scrolls without leaving; the next movement comes back to the cursor.
+- To leave: `Esc`, a click, another pane or tab, resizing the pane, a menu, a dialog or
+  another window. The pane goes back to the bottom.
+
+The mouse selection is cleared when you enter the mode. The keys can be changed, like
+those of the other [modes](keybindings.md#modes), in the `copy` mode.
 
 ## Pasting
 

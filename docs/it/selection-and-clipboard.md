@@ -9,6 +9,7 @@ Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. S
 - [Selezionare con il mouse](#selezionare-con-il-mouse)
 - [Copiare](#copiare)
 - [Cosa viene copiato](#cosa-viene-copiato)
+- [Modalità copia](#modalità-copia)
 - [Incollare](#incollare)
 - [Rilasciare file](#rilasciare-file)
 - [Quando un programma usa il mouse](#quando-un-programma-usa-il-mouse)
@@ -104,6 +105,61 @@ Il testo copiato viene ripulito perché si incolli bene:
 Una selezione che contiene un'immagine (vedi [Immagini e link](images-and-links.md))
 mette anche l'immagine negli appunti, accanto al testo: incollare in un editor di
 immagini o in una chat dà l'immagine.
+
+## Modalità copia
+
+Premi `Ctrl+Shift+Y` (`Cmd+Shift+Y` su macOS), o scegli **Modalità copia** nella tavolozza
+dei comandi, per spostare un cursore nell'output con la tastiera. Il cursore parte
+dall'ultima riga visibile, o dalla prima riga del [blocco](command-blocks.md#selezionare-un-blocco) selezionato.
+
+| Tasti                                  | Spostare il cursore                 |
+|----------------------------------------|-------------------------------------|
+| Frecce, o `H` `J` `K` `L`              | Di una cella o di una riga          |
+| `W` / `B` / `E`                        | Parola successiva / precedente / fine della parola |
+| `0` o `Home`, `$` o `End`, `^`         | Inizio / fine della riga, primo carattere |
+| `PageUp` / `PageDown`                  | Di una pagina                       |
+| `G` / `Shift+G`                        | Inizio / fine del blocco            |
+| `[` / `]`                              | Blocco precedente / successivo, sulla sua prima riga |
+| `/` o `Ctrl+Shift+F`                   | [Cercare](command-blocks.md#cercare-nella-cronologia), per saltare a un risultato |
+
+| Tasti                   | Selezionare e copiare                                  |
+|-------------------------|--------------------------------------------------------|
+| `V`                     | Selezionare caratteri dal cursore, o smettere          |
+| `Shift+V`               | Selezionare righe intere                               |
+| `Ctrl+V`                | Selezionare un rettangolo                              |
+| `Shift` + frecce        | Selezionare spostandosi                                |
+| `Y` o `Enter`           | Copiare la selezione e uscire                          |
+
+- Una selezione va dal suo inizio al cursore, entrambi compresi, e resta nel blocco. Gli
+  altri spostamenti la estendono. `Shift+V` o `Ctrl+V` cambia il tipo di una selezione già
+  iniziata.
+- La riga di riepilogo di un blocco compresso vale per tutto il suo output nascosto.
+- Il testo copiato va negli appunti, [ripulito](#cosa-viene-copiato) come una selezione con
+  il mouse, e il riquadro torna in fondo. Senza selezione, `Y` e `Enter` escono senza
+  copiare nulla.
+
+- Il cursore resta nel suo blocco: la riga del comando, poi il suo output. `[` e `]`
+  saltano al blocco precedente o successivo, il che annulla la selezione.
+- `Z` [comprime](command-blocks.md#compressione) o espande il blocco del cursore e conserva la
+  selezione. Un blocco compresso è la riga del comando e la riga di riepilogo.
+- `/`, `Ctrl+Shift+F` (`Cmd+F` su macOS) aprono la
+  [barra di ricerca](command-blocks.md#cercare-nella-cronologia), che passa ad avere la tastiera.
+  Cerca in ciò che contiene lo schermo congelato, e il cursore va sul risultato corrente:
+  `Enter` e `Shift+Enter` lo portano da uno all'altro. Un risultato in un altro blocco
+  annulla la selezione, un risultato in un output compresso si trova sulla sua riga di
+  riepilogo. `Esc` chiude la barra e lascia il cursore sul risultato, sempre in modalità
+  copia. Se una ricerca è già aperta quando entri nella modalità, il cursore parte dal suo
+  risultato corrente. Non c'è ricerca in un programma a schermo intero.
+- Lo schermo è congelato: ciò che il programma scrive nel frattempo compare quando esci.
+- In un programma a schermo intero (`vim`, `less`...), il cursore percorre solo lo schermo
+  visibile: non c'è alcun blocco a cui saltare o da comprimere. Non ce n'è neanche senza
+  l'integrazione della shell, dove tutta la cronologia è un unico blocco.
+- La rotellina scorre senza uscire; lo spostamento successivo torna al cursore.
+- Per uscire: `Esc`, un clic, un altro riquadro o scheda, il ridimensionamento del
+  riquadro, un menu, una finestra di dialogo o un'altra finestra. Il riquadro torna in fondo.
+
+La selezione con il mouse viene cancellata entrando nella modalità. I tasti si cambiano,
+come quelli delle altre [modalità](keybindings.md#modalità), nella modalità `copy`.
 
 ## Incollare
 
