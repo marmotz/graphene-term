@@ -139,7 +139,7 @@ La barra laterale presenta le sezioni per gruppi:
 | Gruppo | Sezioni |
 |---|---|
 | Aspetto | **Tema**, **Carattere**, **Cursore**, **Effetti**, **Finestra**, **Schede** |
-| Terminale | **Cronologia**, **Blocchi**, **Selezione**, **Collegamenti**, **Hints**, **Notifiche** |
+| Terminale | **Cronologia**, **Blocchi**, **Cronologia dei blocchi**, **Selezione**, **Collegamenti**, **Hints**, **Notifiche** |
 | Tastiera e automazione | **Tastiera**, **Snippet**, **Trigger**, **Quick terminal** |
 | Sessioni | **Profili**, **Layout**, **SSH** |
 | Applicazione | **Lingua**, **Aggiornamenti**, **Aiuto** |
@@ -287,6 +287,19 @@ Questo è l'elenco completo. I valori mostrati sono quelli predefiniti.
 | `copy_command_button` | `true` | `true` o `false`. Mostra nella riga di intestazione del blocco sotto il puntatore un pulsante che copia il comando. |
 | `copy_output_button` | `true` | `true` o `false`. Vi mostra un pulsante che copia l'output; assente mentre il comando è in esecuzione. |
 | `menu_button` | `true` | `true` o `false`. Vi mostra un pulsante che apre il menu del blocco. Con tutti e sei disattivati, i blocchi non hanno riga di intestazione. |
+
+### `[history]`
+
+La [cronologia dei blocchi terminati](command-blocks.md#cronologia-dei-blocchi), disattivata per impostazione predefinita.
+
+| Chiave | Predefinito | Significato |
+| --- | --- | --- |
+| `enabled` | `false` | Registra i comandi terminati e il loro output in un database cifrato, con la chiave nel portachiavi del sistema. |
+| `max_size_mb` | `500` | Dimensione in MiB oltre la quale vengono rimossi i blocchi più vecchi, almeno 1. |
+| `max_age_days` | `90` | Età in giorni oltre la quale un blocco viene rimosso, almeno 1. |
+| `hosts` | `[]` | Host remoti di cui si registrano anche i blocchi, ciascuno come `user@host`. |
+| `exclude_commands` | `[]` | Righe di comando non registrate, dove `*` sta per qualsiasi testo. |
+| `exclude_directories` | `[]` | Cartelle i cui comandi, sottocartelle comprese, non vengono registrati: percorsi completi, o che iniziano con `~`. |
 
 ### `[cursor]`
 

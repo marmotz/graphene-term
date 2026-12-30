@@ -67,6 +67,8 @@ Al prompt, `Shift+Home` e `Shift+End` selezionano invece nella riga di comando (
 | `Ctrl+Shift+J` | Mostrare la vista strutturata del blocco selezionato (o dell'ultimo), o il suo testo |
 | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown`   | Selezionare il blocco contrassegnato precedente / successivo |
 | Elencare i blocchi contrassegnati del riquadro | `Ctrl+Alt+B`                                                 |
+| Cerca nella cronologia dei blocchi             | `Ctrl+Alt+F`                                                 |
+| Riquadro privato, scheda privata: non registrare nulla nella cronologia dei blocchi, o riprendere| `Ctrl+Alt+P`, `Ctrl+Shift+Alt+P`                             |
 | `Ctrl+Shift+Alt+Z`                        | Comprimere tutti i blocchi terminati, o espanderli tutti |
 
 Vedi [Blocchi di comando](command-blocks.md).
@@ -147,9 +149,10 @@ Su macOS le scorciatoie con `Cmd` sostituiscono quelle con `Ctrl`: i tasti `Ctrl
 | `Cmd+Alt+S` | Esportare i blocchi |
 | `Cmd+Shift+Z`, `Cmd+Alt+Z` | Comprimere / espandere i blocchi, o tutti quelli conclusi |
 | `Cmd+Shift+M`, `Cmd+Alt+B` | Segnare un blocco; elencare i blocchi segnati |
+| `Cmd+Alt+F`, `Cmd+Alt+P`, `Cmd+Shift+Alt+P` | Cerca nella cronologia dei blocchi; riquadro privato; scheda privata |
 | `Cmd+Shift+Alt+Up` / `Cmd+Shift+Alt+Down` | Selezionare il blocco segnato precedente / successivo |
 | `Cmd+Shift+J` | Vista strutturata di un blocco, o il suo testo |
-| `Cmd+F` | Cercare nella cronologia |
+| `Cmd+F` | Cerca nella cronologia del riquadro |
 | `Cmd+D`, `Cmd+Shift+D` | Dividere il pannello, nuovo pannello a destra / sotto |
 | `Cmd+W`, `Cmd+Alt+W` | Chiudere il pannello / la scheda |
 | `Cmd+Alt+Left` / `Right` / `Up` / `Down` | Dare il focus al pannello in quella direzione |
@@ -419,6 +422,7 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Contrassegnare un blocco / passare tra i segnalibri |
 | `name_bookmark` | Dare un nome a un segnalibro (nessuna scorciatoia predefinita) |
 | `open_search`                            | Aprire la barra di ricerca nella cronologia       |
+| `open_history`                           | Cercare nella [cronologia dei blocchi](command-blocks.md#finestra-della-cronologia) |
 | `split_right`, `split_down`              | Dividere il riquadro                              |
 | `close_pane`                             | Chiudere il riquadro                              |
 | `focus_pane_left`, `focus_pane_right`, `focus_pane_up`, `focus_pane_down` | Dare il focus a un riquadro vicino |
@@ -426,6 +430,8 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `next_pane`, `previous_pane`             | Scorrere i riquadri della scheda                  |
 | `toggle_zoom`                            | Ingrandire il riquadro, o tornare indietro        |
 | `toggle_broadcast_all`                   | Trasmettere l'input a tutti i riquadri della scheda, o interrompere |
+| `toggle_pane_private`                    | Non registrare nulla del riquadro nella cronologia dei blocchi, o interrompere |
+| `toggle_tab_private`                     | Non registrare nulla della scheda nella cronologia dei blocchi, o interrompere |
 | `equalise_panes`                         | Dare a tutti i riquadri della scheda la stessa dimensione (nessuna scorciatoia predefinita) |
 | `detach_pane`                            | Spostare il riquadro in una nuova scheda (nessuna scorciatoia predefinita) |
 | `move_tab_to_new_window`                 | Spostare la scheda in una nuova finestra (nessuna scorciatoia predefinita) |

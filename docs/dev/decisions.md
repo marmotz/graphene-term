@@ -33,6 +33,10 @@ Each entry states a technical choice and the reasons behind it. How the code wor
   - [Gaps between cards keep the PTY size](#gaps-between-cards-keep-the-pty-size)
   - [Bookmarked blocks have a scrollback cap of their own](#bookmarked-blocks-have-a-scrollback-cap-of-their-own)
   - [Scroll positions owned by Graphene](#scroll-positions-owned-by-graphene)
+  - [Block history: SQLCipher through `rusqlite`](#block-history-sqlcipher-through-rusqlite)
+  - [Block history: written by a thread of the window, from the timeline](#block-history-written-by-a-thread-of-the-window-from-the-timeline)
+  - [Block history: private panes are filtered by the timeline, from output offsets](#block-history-private-panes-are-filtered-by-the-timeline-from-output-offsets)
+  - [Block history: the window reads on a thread of its own](#block-history-the-window-reads-on-a-thread-of-its-own)
 - [Rendering](#rendering)
   - [Own glyph pipeline on `cosmic-text` (glyphon dropped)](#own-glyph-pipeline-on-cosmic-text-glyphon-dropped)
   - [Exact cell width, glyphs anchored per cell](#exact-cell-width-glyphs-anchored-per-cell)
@@ -531,6 +535,111 @@ are Graphene's: one for the timeline (half-lines from its bottom) and one per bl
 up, the timeline offset grows by what was added below (`view::follow`), so the view
 stays still while output arrives, which alacritty used to do for its viewport. Folding
 a block replaces its output with one summary row; the grids are untouched.
+
+### Block history: SQLCipher through `rusqlite`
+
+The history of the blocks is searched weeks later, written by several window processes at
+once and purged: a database does all of it, where an encrypted format of our own would
+have to write the index, the search and the concurrent writes. SQLCipher encrypts the
+whole database, its index and its WAL included, with 32 random bytes kept in the system
+keychain (a raw key, with no key derivation). Nothing is written without it: opening fails
+when the SQLite in use answers no `cipher_version`.
+
+SQLCipher is compiled with the binary, so that every package has the same one:
+`bundled-sqlcipher-vendored-openssl` on Linux, which compiles OpenSSL too (Perl and `make`
+at build time) rather than depend on the `libcrypto` of the distribution, and
+`bundled-sqlcipher` on macOS, which encrypts with CommonCrypto. Its license
+(`packaging/LICENSE-SQLCIPHER`) is shipped in the packages.
+
+The bundled SQLCipher has FTS5 and its trigram tokenizer (the tests of the store use
+them), which finds a text anywhere in a command or an output, whatever the case. A search
+shorter than a trigram uses `LIKE`.
+
+Removed content must not stay in the file: `secure_delete` blanks the freed pages, the
+index is rewritten (`optimize`) after an erasure or a purge, `incremental_vacuum` gives
+the pages back and the WAL is truncated. Since the rewrite costs as much as the index is
+big, a purge for the size goes a tenth below the limit.
+
+### Block history: written by a thread of the window, from the timeline
+
+`Timeline` hands each finished block to the `history` thread with its styled lines, so that
+what is filtered or changed works on the text before it becomes SGR sequences and plain
+text. Rejected: going through `PaneNotice::CommandFinished`, dropped during a replay and
+without the output.
+
+A block is identified by the SHA-256 of the session token of its pane and of what its shell
+said (time, command, status, duration): replaying the journal of a pane gives the same one.
+Rejected: its position in the journal (moved by `Patch`) and its output (depends on the
+width).
+
+The setting is only written once the key and the database are ready, so that a system
+without keychain leaves it off.
+
+The timeline leaves out what can never be recorded (empty and abandoned commands, replayed
+ones without a shell time or a session token); the listed hosts and the exclusions are applied by the thread, which holds the
+`[history]` section, on the command and directory as the shell said them, before masking.
+So the blocks waiting for the keychain follow a change of the settings too. A remote host is
+matched exactly against the `user@host` announced by the `ssh` wrapper; there is no list of
+excluded hosts. A leading `~` of an excluded directory is the home of this computer: the
+timeline does not keep the home of a remote block.
+
+Secrets are masked with the `Masker` of the assistant, a new one per block, so that the
+numbers say nothing about other blocks. It reads the text of the command, header and
+output (a private key spans several lines), twice, so that a value recognised in one place
+is masked in the others, and the ranges are then replaced in the styled lines. Rejected:
+masking the SGR text, where a sequence may cut a secret. Detection is not exhaustive, which
+the guide says. The fingerprint is taken on the command before masking, from what the shell
+said, so that a replayed command stays the same whatever the detection recognises.
+
+### Block history: replayed blocks are dated by the shell, checked by the writer
+
+The commands finished while no window watched are read again from the journal when a window
+takes the pane back, and go the same way as live ones, with `Finished::replayed` set. The
+writer records such a block only if its shell time is after the last activation and the last
+full erasure (both kept in the database, hence on the `history` thread, the blocks waiting
+for the keychain included) and within the age limit, so that what a purge removed does not
+come back. The fingerprint then ignores a command already recorded or erased. Without a
+shell time nothing can date the command, and its fingerprint would use the date of the
+window: it is dropped. Without the session token (a layout lost, `Layout::fallback`), so is
+it, since which commands were private is lost too. The `Sink` is given to the timeline of an
+attached pane before the server is asked for its journal (`append_attached`), the replay
+running on the reader thread. Rejected: giving it only when the window is idle
+(`sync_history`), which may come after the replay. The shell time of a remote block is the
+clock of its host: a host ahead of this computer may bring back blocks erased by **Erase
+all**.
+
+### Block history: private panes are filtered by the timeline, from output offsets
+
+The private mode of a pane is kept as stretches of its output, in absolute offsets
+(`timeline/private.rs`), saved in the `PaneLayout` of the pane. A command is private when a
+stretch meets the range from its `start` signal to its `end` signal; the timeline then
+never hands it to the history. A later window gets the stretches back before it replays the
+journal, so that the commands run in private mode, the ones finished while no window was
+attached included, stay out. A mode changed while the replay is pending is applied at its
+end, since the timeline is not at the present yet. Rejected: a flag alone, which would
+record on replay the commands of a mode since left, and removing the history sink from the
+pane, which says nothing to a replay. A new shell restored from a saved session or reopened
+from a closed pane keeps the mode through `NodeSnapshot`; saved layouts do not.
+
+### Block history: the window reads on a thread of its own
+
+The history window asks a `history-reader` thread of its own rather than the `history`
+thread, so that a long search never delays the recording, nor a recording the typing in the
+window. WAL lets it read while any window writes. It lists the `limit` most recent blocks
+again, rather than the next page by offset: a command recorded late (on reattach) or
+erased by another window would shift the pages. The preview replays the stored SGR text into
+a terminal as wide as it needs, so that wrapped rows are joined into the recorded lines.
+
+The window keeps the keyboard and edits its search field itself (`LineEdit`), like the
+command palette; egui only takes the pointer.
+
+Its erasures go to the `history` thread, the only writer. **Erasing a period** erases what
+the filters keep, not the whole period: nothing goes that the list did not show.
+**Reinsert** uses the insertion of the assistant (`Pane::insert_command`) rather than a
+plain paste, which turns line breaks into Enter without bracketed paste. **Export** builds
+a `Document` from the replayed text and, for the picture, replays it again into a screen
+at the width of the active pane (`ExportOutputs`, which a `Timeline` implements too),
+rather than adding recorded blocks to a timeline.
 
 ## Rendering
 

@@ -350,7 +350,7 @@ time, without opening the search.
 
 | Do this                                | With                                                |
 |----------------------------------------|-----------------------------------------------------|
-| Open the search bar, or give it the keyboard back | `Ctrl+Shift+F`, or **Search the history** in the command palette |
+| Open the search bar, or give it the keyboard back | `Ctrl+Shift+F`, or **Search the pane's history** in the command palette |
 | Go to the older / more recent match    | `Enter` / `Shift+Enter`, or the `↑` / `↓` buttons   |
 | Close the bar                          | `Escape`, or the `×` button                         |
 | Give the keyboard back to the shell, bar left open | Click in the pane content             |
@@ -403,3 +403,153 @@ program (`vim`, `less`, `htop`...). While such a program runs, `Ctrl+Shift+F` do
 nothing, and an open bar closes.
 
 Shortcuts can be changed: see [Keyboard shortcuts](keybindings.md).
+
+## Block history
+
+Graphene can keep the finished commands and their output after their pane is closed. The
+history is **off by default**: nothing is written to disk before you turn it on, with
+**Record the history** in the **Block history** section of the
+[settings tab](configuration.md#settings-tab), or `enabled` in
+[`[history]`](configuration.md#history).
+
+It records, for each command which ran and finished: the command line, its prompt and its
+whole output with its colors, its exit status, when it started, how long it ran and its
+directory. The output is what the block still holds when the command ends, at most the
+[scrollback](configuration.md#scrollback) lines; images are left out.
+
+**A command still running when its pane is closed** is recorded too, as **interrupted**: its
+output so far, how long it had run and no exit status, with the same masking and exclusions.
+This concerns the closings which can be [undone](tabs-and-panes.md#reopening-closed-tabs-and-panes); closing the window
+or its last pane records nothing more, nor does a command which ends its shell (`exit`).
+
+**A tab or pane reopened** gets its previous output back from the history: see
+[reopening closed tabs and panes](tabs-and-panes.md#reopening-closed-tabs-and-panes). A command which was
+still running is marked **interrupted** on its block.
+
+**Recognized secrets are masked before anything is written.** Keys, tokens and passwords
+that Graphene recognizes, in the command line, its prompt and the output, are recorded as
+`[secret 1]`, `[secret 2]`..., the same number for the same value in one block. They are the
+ones the [assistant masks](assistant.md#what-is-sent).
+
+**Detection is not exhaustive**: a secret written in a way Graphene does not recognize is
+recorded as it is.
+
+Not recorded:
+
+- empty and abandoned command lines;
+- the commands of a remote host, in an [SSH session](#ssh-sessions), unless it is listed
+  (the `ssh` command typed on your machine is recorded);
+- the commands you exclude, see below;
+- commands finished while no window was open, when the shell gives no start time (Bash older
+  than 4.2);
+- the commands of a [private pane or tab](#private-panes-and-tabs);
+- commands of a shell without [shell integration](#shell-integration).
+
+**Commands finished while no window was open** (a window left running in the
+[multiplexing server](tabs-and-panes.md#closing-and-confirmation)) are recorded when the
+window is taken back, with the same exclusions, if they started after the history was last
+turned on and after the last **Erase all**, and within the age limit. Each command is
+recorded once, however many times its window is taken back; an erased one does not come
+back, and those of a private pane stay out. Only what Graphene still keeps of the output of
+the pane can be recorded, and nothing when it lost what the window had saved about the
+pane.
+
+**Remote hosts are added one by one.** Under **Recorded SSH hosts**, or in `hosts`, write
+each one as `user@host`, exactly as the [header line](#header-line) of its blocks shows it
+(the user and host `ssh` resolves from its configuration, not an alias). Only blocks run in
+an [SSH session](#ssh-sessions) with the integration have a host.
+
+**Exclusions** keep some commands out:
+
+- **Excluded commands** (`exclude_commands`): patterns matched against the whole command
+  line, `*` standing for any text. `vault *` excludes `vault kv get api` but not
+  `sudo vault status`; `*--password*` excludes every line holding `--password`.
+- **Excluded folders** (`exclude_directories`): the commands run in these folders or their
+  subfolders. Write a full path, or one starting with `~/`; `~` is your home folder on this
+  computer, so write the full path for a folder of a remote host.
+
+Without the integration (`command ssh host`, a host with another shell, **Disable** in the
+dialog), everything an `ssh` session prints stays in one **local** block, that of the `ssh`
+command, which is recorded. Exclude `ssh *` to keep it out.
+
+Exclusions and hosts apply to the commands finished from then on: what is already recorded
+stays.
+
+The database is `history/history.db` in the state folder of Graphene
+(`~/.local/state/graphene/`, or `$XDG_STATE_HOME/graphene/`), readable by you alone and
+encrypted. Its key is kept in the keychain of your system (GNOME Keyring, KWallet,
+KeePassXC, the macOS Keychain). Without a keychain, the history cannot be turned on:
+nothing is ever written in clear.
+
+The **Block history** section of the settings shows whether it records, or why not, and the size
+it takes:
+
+- **Paused**: the keychain is locked. The last 100 commands wait in memory and are written
+  once it is unlocked (**Unlock**); closing the window loses them.
+- **Unavailable**: no keychain, or the keychain no longer has the key of the recorded
+  history. **Erase all** then deletes it and starts again.
+
+The oldest blocks are removed once they are older than 90 days or the history takes more
+than 500 MiB; both limits can be changed. **Erase all…** removes every recorded block, after
+a confirmation. Turning the history off stops recording and keeps what is there.
+
+### History window
+
+**Search the block history** (`open_history`) in the
+[command palette](tabs-and-panes.md#command-palette) opens the recorded blocks over the
+window; its [shortcut](keybindings.md) is `Ctrl+Alt+F` (`Cmd+Alt+F` on macOS). The list shows the most recent blocks
+first, each with its command, when and where it ran, how long it took, its exit code when
+it failed and **interrupted** when its pane was closed while it ran. The preview beside it shows the selected block: its prompt, command and output, in
+the colors of the theme. A line longer than the preview goes on on the next one. Drag the bottom right corner of the window to resize it, which widens the preview; a double click there gives its first size back.
+
+- **Search** looks for a text in the commands and their output, whatever the case. Masked
+  secrets are not found: they are not recorded.
+- **Failed only** keeps the commands which exited with a non-zero code.
+- **This folder only** keeps those run in the directory of the pane you opened the window
+  from.
+- **All hosts** restricts the list to local commands or to one remote host, once remote
+  blocks are recorded.
+- **Any time** restricts it to the past 24 hours, 7, 30 or 90 days.
+
+`Up` and `Down` move the selection, `PageUp` and `PageDown` by ten blocks, `Enter` reinserts
+the command and `Escape` closes the window. Older blocks are loaded as you reach the end of
+the list.
+
+The buttons under the list act on the selected block:
+
+- **Reinsert** puts its command at the prompt of the active pane, without running it: what is
+  already typed there stays. The shell must be waiting at its prompt, with
+  [shell integration](#shell-integration). A command of several lines needs a shell with
+  bracketed paste; without it, its line breaks would run it, so it is refused. Commands with
+  hidden or control characters are refused too. The window says why.
+- **Copy** puts the command, its output, or both, in the clipboard, as plain text.
+- **Export…** opens the [export window](#exporting-blocks) on the block, drawn in the colors
+  of the theme and at the width of the active pane, to copy or save it as Markdown, HTML,
+  ANSI text or PNG.
+- **Erase** removes this block, the blocks of the period chosen in the filters (only those
+  which also match the search and the other filters), or everything. Each asks for a
+  confirmation, and cannot be undone. An erased block does not come back when its window is
+  taken back.
+
+**Masked secrets stay masked**: what is copied, reinserted or exported holds `[secret 1]` in
+their place, since the value was never recorded. Replace it before running the command.
+
+When nothing can be read or recorded, the window says why and offers the way out: **Turn on**
+when the history is off (the recorded blocks stay readable), **Unlock** when the keychain is
+locked, **Try again** when it is unavailable, and **Erase and start over** when the keychain
+no longer has the key of the history.
+
+### Private panes and tabs
+
+A private pane records nothing in the history. **Private pane** (`toggle_pane_private`)
+turns it on or off for the active pane, and **Private tab** (`toggle_tab_private`) for every
+pane of the tab: it makes them all private, or none when they all are. Both are in the
+[command palette](tabs-and-panes.md#command-palette), with the [shortcuts](keybindings.md) `Ctrl+Alt+P` for the pane and `Ctrl+Shift+Alt+P` for the tab (`Cmd` in place of `Ctrl` on macOS). A large faint padlock shows behind the text of a private pane, and a small one on its title bar and on the tab holding it.
+
+A command is not recorded when its pane was private at any time while it ran, even if the
+mode was turned off before it ended. A pane split from a private one is private too; a new
+tab or window is not. The mode is kept when the window is detached and reattached, when the
+last session is restored and when a closed tab or pane is reopened.
+
+Private mode only concerns the block history: the screen, the scrollback, the blocks of the
+pane and the history of your shell are not changed.

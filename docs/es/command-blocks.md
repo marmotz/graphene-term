@@ -359,7 +359,7 @@ salida, sin abrir la búsqueda.
 
 | Hacer esto                             | Con                                                 |
 |----------------------------------------|-----------------------------------------------------|
-| Abrir la barra de búsqueda, o devolverle el teclado | `Ctrl+Shift+F`, o **Buscar en el historial** en la paleta de comandos |
+| Abrir la barra de búsqueda, o devolverle el teclado | `Ctrl+Shift+F`, o **Buscar en el historial del panel** en la paleta de comandos |
 | Ir a la coincidencia más antigua / más reciente | `Enter` / `Shift+Enter`, o los botones `↑` / `↓` |
 | Cerrar la barra                        | `Escape`, o el botón `×`                            |
 | Devolver el teclado al shell, con la barra abierta | Clic en el contenido del panel           |
@@ -414,3 +414,162 @@ programa a pantalla completa (`vim`, `less`, `htop`...). Mientras se ejecuta uno
 programas, `Ctrl+Shift+F` no hace nada, y una barra abierta se cierra.
 
 Los atajos se pueden cambiar: consulte [Atajos de teclado](keybindings.md).
+
+## Historial de bloques
+
+Graphene puede conservar los comandos terminados y su salida después de cerrar su panel. El
+historial está **desactivado de forma predeterminada**: no se escribe nada en el disco antes
+de que lo active, con **Guardar el historial** en la sección **Historial de bloques** de la
+[pestaña de ajustes](configuration.md#pestaña-de-ajustes), o con `enabled` en
+[`[history]`](configuration.md#history).
+
+De cada comando ejecutado y terminado se guardan: la línea de comandos, su prompt y toda su
+salida con sus colores, su código de salida, cuándo empezó, cuánto duró y su directorio. La
+salida es la que el bloque aún contiene cuando el comando termina, como mucho las líneas del
+[scrollback](configuration.md#scrollback); las imágenes se omiten.
+
+**Un comando que sigue en ejecución al cerrar su panel** también se guarda, como
+**interrumpido**: su salida hasta ese momento, el tiempo transcurrido y ningún código de
+salida, con el mismo ocultado y las mismas exclusiones. Esto afecta a los cierres que se
+pueden [deshacer](tabs-and-panes.md#reabrir-pestañas-y-paneles-cerrados); cerrar la ventana o su último panel no guarda nada
+más, como tampoco un comando que termina su shell (`exit`).
+
+**Una pestaña o un panel reabierto** recupera su salida anterior desde el historial: consulte
+[reabrir pestañas y paneles cerrados](tabs-and-panes.md#reabrir-pestañas-y-paneles-cerrados). Un comando que seguía
+en ejecución aparece marcado como **interrumpido** en su bloque.
+
+**Los secretos reconocidos se ocultan antes de escribir nada.** Las claves, tokens y
+contraseñas que Graphene reconoce, en la línea de comandos, su prompt y la salida, se
+guardan como `[secret 1]`, `[secret 2]`..., con el mismo número para el mismo valor dentro
+de un bloque. Son los que [oculta el asistente](assistant.md#qué-se-envía).
+
+**La detección no es exhaustiva**: un secreto escrito de una forma que Graphene no reconoce
+se guarda tal cual.
+
+No se guardan:
+
+- las líneas de comandos vacías o abandonadas;
+- los comandos de un host remoto, en una [sesión SSH](#sesiones-ssh), salvo que esté en la
+  lista (el comando `ssh` escrito en su equipo sí se guarda);
+- los comandos que excluya, véase más abajo;
+- los comandos terminados cuando ninguna ventana estaba abierta, si el shell no da la hora de
+  inicio (Bash anterior a 4.2);
+- los comandos de un [panel o una pestaña privados](#paneles-y-pestañas-privados);
+- los comandos de un shell sin [integración](#integración-con-el-shell).
+
+**Los comandos terminados cuando ninguna ventana estaba abierta** (una ventana que sigue en
+el [servidor multiplexor](tabs-and-panes.md#cierre-y-confirmación)) se guardan al recuperar
+la ventana, con las mismas exclusiones, si empezaron después de la última activación del
+historial y del último **Borrar todo**, y dentro del límite de antigüedad. Cada comando se
+guarda una sola vez, por muchas veces que se recupere su ventana; un comando borrado no
+vuelve, y los de un panel privado siguen fuera. Solo puede guardarse lo que Graphene aún
+conserva de la salida del panel, y nada si ha perdido lo que la ventana había guardado sobre
+el panel.
+
+**Los hosts remotos se añaden uno a uno.** En **Hosts SSH registrados**, o en `hosts`, escriba
+cada uno como `user@host`, exactamente como lo muestra la
+[línea de cabecera](#línea-de-cabecera) de sus bloques (el usuario y el host que `ssh`
+obtiene de su configuración, no un alias). Solo tienen host los bloques ejecutados en una
+[sesión SSH](#sesiones-ssh) con la integración.
+
+**Las exclusiones** dejan fuera algunos comandos:
+
+- **Comandos excluidos** (`exclude_commands`): patrones comparados con toda la línea de
+  comandos, donde `*` sustituye cualquier texto. `vault *` excluye `vault kv get api` pero no
+  `sudo vault status`; `*--password*` excluye toda línea que contenga `--password`.
+- **Carpetas excluidas** (`exclude_directories`): los comandos ejecutados en estas carpetas o
+  sus subcarpetas. Escriba una ruta completa, o que empiece por `~/`; `~` es su carpeta
+  personal en este equipo, así que para una carpeta de un host remoto escriba la ruta
+  completa.
+
+Sin la integración (`command ssh host`, un host con otro shell, **Desactivar** en el cuadro
+de diálogo), todo lo que muestra una sesión `ssh` queda en un único bloque **local**, el del
+comando `ssh`, que se guarda. Excluya `ssh *` para dejarlo fuera.
+
+Las exclusiones y los hosts se aplican a los comandos terminados a partir de entonces: lo ya
+guardado permanece.
+
+La base de datos es `history/history.db` en la carpeta de estado de Graphene
+(`~/.local/state/graphene/`, o `$XDG_STATE_HOME/graphene/`), legible solo por usted y
+cifrada. Su clave se guarda en el llavero del sistema (GNOME Keyring, KWallet, KeePassXC,
+el Llavero de macOS). Sin llavero, el historial no se puede activar: nunca se escribe nada
+en claro.
+
+La sección **Historial de bloques** de los ajustes indica si se está guardando, o por qué
+no, y el tamaño que ocupa:
+
+- **En pausa**: el llavero está bloqueado. Los últimos 100 comandos esperan en memoria y se
+  escriben cuando se desbloquea (**Desbloquear**); al cerrar la ventana se pierden.
+- **No disponible**: no hay llavero, o el llavero ya no tiene la clave del historial
+  guardado. **Borrar todo** lo elimina entonces y empieza de nuevo.
+
+Los bloques más antiguos se eliminan cuando superan los 90 días o el historial ocupa más de
+500 MiB; ambos límites se pueden cambiar. **Borrar todo…** elimina todos los bloques
+guardados, tras una confirmación. Desactivar el historial detiene el guardado y conserva lo
+que hay.
+
+### Ventana del historial
+
+**Buscar en el historial de bloques** (`open_history`), en la
+[paleta de comandos](tabs-and-panes.md#paleta-de-comandos), abre los bloques guardados sobre la
+ventana; su [atajo](keybindings.md) es `Ctrl+Alt+F` (`Cmd+Alt+F` en macOS). La lista muestra primero los bloques
+más recientes, cada uno con su comando, cuándo y dónde se ejecutó, cuánto duró, su código
+de salida si falló e **interrumpido** si su panel se cerró mientras se ejecutaba. La vista previa de al lado muestra el bloque seleccionado: su prompt, su
+comando y su salida, con los colores del tema. Una línea más larga que la vista previa continúa en la siguiente. Arrastre la esquina inferior derecha de la ventana para cambiar su tamaño, lo que ensancha la vista previa; un doble clic ahí le devuelve el tamaño inicial.
+
+- La **búsqueda** encuentra un texto en los comandos y su salida, sin distinguir mayúsculas.
+  Los secretos ocultados no se encuentran: no se guardan.
+- **Solo fallidos** conserva los comandos que terminaron con un código distinto de cero.
+- **Solo esta carpeta** conserva los ejecutados en la carpeta del panel desde el que se abrió
+  la ventana.
+- **Todos los hosts** permite limitarse a los comandos locales o a un host remoto, cuando hay
+  bloques remotos guardados.
+- **Cualquier fecha** permite limitarse a las últimas 24 horas o a los últimos 7, 30 o 90
+  días.
+
+`Arriba` y `Abajo` mueven la selección, `RePág` y `AvPág` diez bloques, `Intro` reinserta el
+comando y `Esc` cierra la ventana. Los bloques más antiguos se cargan al llegar al final de
+la lista.
+
+Los botones bajo la lista actúan sobre el bloque seleccionado:
+
+- **Reinsertar** pone su comando en el prompt del panel activo, sin ejecutarlo: lo que ya
+  está escrito se conserva. El shell debe estar esperando en su prompt, con la
+  [integración del shell](#integración-con-el-shell). Un comando de varias líneas necesita un
+  shell con pegado entre corchetes (bracketed paste); sin él, sus saltos de línea lo
+  ejecutarían, por lo que se rechaza. También se rechazan los comandos con caracteres ocultos
+  o de control. La ventana explica por qué.
+- **Copiar** pone el comando, su salida o ambos en el portapapeles, como texto sin formato.
+- **Exportar…** abre la [ventana de exportación](#exportar-bloques) con el bloque, dibujado
+  con los colores del tema y el ancho del panel activo, para copiarlo o guardarlo como
+  Markdown, HTML, texto ANSI o PNG.
+- **Borrar** elimina este bloque, los bloques del periodo elegido en los filtros (solo los que
+  también coinciden con la búsqueda y los demás filtros) o todo. Cada borrado pide
+  confirmación y no se puede deshacer. Un bloque borrado no vuelve cuando se recupera su
+  ventana.
+
+**Los secretos ocultados siguen ocultos**: lo que se copia, reinserta o exporta contiene
+`[secret 1]` en su lugar, ya que el valor nunca se guardó. Sustitúyalo antes de ejecutar el
+comando.
+
+Cuando no se puede leer ni guardar nada, la ventana explica por qué y ofrece la salida:
+**Activar** cuando el historial está desactivado (los bloques guardados se siguen pudiendo
+leer), **Desbloquear** cuando el llavero está bloqueado, **Reintentar** cuando no está
+disponible, y **Borrar y empezar de nuevo** cuando el llavero ya no tiene la clave del
+historial.
+
+### Paneles y pestañas privados
+
+Un panel privado no registra nada en el historial. **Panel privado**
+(`toggle_pane_private`) activa o detiene este modo en el panel activo, y **Pestaña privada**
+(`toggle_tab_private`) en todos los paneles de la pestaña: todos pasan a ser privados, o
+ninguno si ya lo eran todos. Ambos están en la
+[paleta de comandos](tabs-and-panes.md#paleta-de-comandos), con los [atajos](keybindings.md) `Ctrl+Alt+P` para el panel y `Ctrl+Shift+Alt+P` para la pestaña (`Cmd` en lugar de `Ctrl` en macOS). Un candado grande y tenue aparece detrás del texto de un panel privado, y otro pequeño en su barra de título y en la pestaña que lo contiene.
+
+Un comando no se registra si su panel fue privado en algún momento de su ejecución, aunque
+el modo se detuviera antes de que terminara. Un panel obtenido al dividir uno privado también
+es privado; una pestaña o ventana nueva no. El modo se conserva al separar y volver a abrir
+la ventana, al restaurar la última sesión y al reabrir una pestaña o un panel cerrados.
+
+El modo privado solo afecta al historial de bloques: la pantalla, el desplazamiento, los
+bloques del panel y el historial de su shell no cambian.

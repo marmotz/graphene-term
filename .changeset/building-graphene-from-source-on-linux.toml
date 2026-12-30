@@ -1,0 +1,6 @@
+type = "change"
+guide = "installation.md#build-from-source"
+
+en = """
+Building Graphene from source on Linux now also needs Perl and `make`.
+"""

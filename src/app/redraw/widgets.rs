@@ -185,6 +185,7 @@ impl Session {
         match asked.overlay {
             Some(OverlayAsked::Export(request)) => self.export_request(request),
             Some(OverlayAsked::Onboarding(request)) => self.onboarding_request(request),
+            Some(OverlayAsked::History(ask)) => self.history_ask(ask),
             Some(OverlayAsked::Name(NameAsked::Cancel)) => {
                 self.name_box_outcome(NameOutcome::Cancel);
             }
@@ -368,6 +369,12 @@ fn chrome_shapes(
 ) -> (Vec<ClippedShape>, Option<egui::Rect>) {
     let line = chrome.line_height;
     let mut shapes = tab_bar::tab_bar(ctx, chrome.tab_bar, colors, line, scale);
+    shapes.extend(pane_bar::private_marks(
+        ctx,
+        &chrome.bars.private,
+        colors,
+        scale,
+    ));
     shapes.extend(pane_bar::pane_bars(
         ctx,
         &chrome.bars.panes,
@@ -431,7 +438,12 @@ pub(super) fn show_widgets(
         !fields
             || matches!(
                 overlay,
-                Some(Overlay::Name(_) | Overlay::Palette { .. } | Overlay::SnippetPopup(_))
+                Some(
+                    Overlay::Name(_)
+                        | Overlay::Palette { .. }
+                        | Overlay::SnippetPopup(_)
+                        | Overlay::History(_)
+                )
             ),
     );
     let mut asked = Asked::default();

@@ -5,7 +5,7 @@ pub mod ansi;
 pub mod html;
 pub mod markdown;
 
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use serde::{Deserialize, Serialize};
 
@@ -18,6 +18,7 @@ use alacritty_terminal::vte::ansi::{Color, NamedColor};
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::platform::notifications::format_duration;
 use crate::renderer::graphics::placeholder::PLACEHOLDER;
+use crate::state::history::Finished;
 use crate::timeline::{Block, BlockId, Status, Timeline};
 
 /// Attributes of a cell an export keeps.
@@ -125,18 +126,49 @@ impl Document {
 
 impl ExportBlock {
     fn capture(block: &Block) -> Self {
+        Self::new(
+            block.id,
+            &block.command,
+            block.status,
+            block.duration,
+            lines(&block.output),
+        )
+    }
+
+    /// A block of the history, `lines` being its stored output replayed. Its identifier
+    /// is that of no block of a timeline.
+    pub fn recorded(
+        command: &str,
+        exit_code: Option<i32>,
+        duration: Option<Duration>,
+        lines: Vec<Vec<Span>>,
+    ) -> Self {
+        let status = match exit_code {
+            Some(0) => Status::Success,
+            Some(code) => Status::Failure(code),
+            None => Status::Unknown,
+        };
+        Self::new(BlockId(0), command, status, duration, lines)
+    }
+
+    fn new(
+        id: BlockId,
+        command: &str,
+        status: Status,
+        duration: Option<Duration>,
+        lines: Vec<Vec<Span>>,
+    ) -> Self {
         // Control characters typed in a command must not reach a terminal or a page.
-        let command: String = block
-            .command
+        let command: String = command
             .chars()
             .filter(|&c| c == '\n' || c == '\t' || !c.is_control())
             .collect();
         ExportBlock {
-            id: block.id,
+            id,
             command: Some(command).filter(|command| !command.is_empty()),
-            status: block.status,
-            duration: block.duration,
-            lines: lines(&block.output),
+            status,
+            duration,
+            lines,
         }
     }
 
@@ -176,6 +208,37 @@ impl ExportBlock {
             .map(String::from)
             .collect();
         (!parts.is_empty()).then(|| parts.join(" · "))
+    }
+}
+
+/// The finished `block` of the pane of session `token`, as the history takes it: a copy
+/// of its styled lines, with what the shell said of the command.
+pub(crate) fn finished_block(
+    block: &Block,
+    token: String,
+    shell_time: Option<SystemTime>,
+    shell_duration: Option<Duration>,
+    replayed: bool,
+) -> Finished {
+    Finished {
+        token,
+        replayed,
+        interrupted: false,
+        shell_time,
+        shell_duration,
+        // A command whose start was replayed without a time, ended live: now.
+        date: block.started_at.unwrap_or_else(SystemTime::now),
+        duration: block.duration,
+        exit_code: match block.status {
+            Status::Success => Some(0),
+            Status::Failure(code) => Some(code),
+            _ => None,
+        },
+        command: block.command.clone(),
+        directory: block.directory.clone(),
+        host: block.host.as_deref().map(str::to_owned),
+        header: lines(&block.header),
+        output: lines(&block.output),
     }
 }
 

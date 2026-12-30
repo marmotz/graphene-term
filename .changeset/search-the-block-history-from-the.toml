@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#history-window"
+
+en = """
+Search the block history from the command palette: a window lists the recorded commands with a preview of their output, and filters them by text, failure, folder, host and period.
+"""

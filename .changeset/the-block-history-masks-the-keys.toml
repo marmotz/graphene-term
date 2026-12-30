@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#block-history"
+
+en = """
+The block history masks the keys, tokens and passwords it recognizes before writing anything. Detection is not exhaustive.
+"""

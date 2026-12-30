@@ -8,7 +8,7 @@ use alacritty_terminal::term::Term;
 
 use crate::search::selection::clean_copied_text;
 use crate::timeline::block_selection::BlockSelection;
-use crate::timeline::{BlockId, Phase, Timeline};
+use crate::timeline::{BlockId, BlockKind, Phase, Timeline};
 
 /// Direction of a block navigation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,7 +30,9 @@ fn selectable(timeline: &Timeline, selected: Option<BlockId>) -> Option<BlockId>
 }
 
 fn last_finished(timeline: &Timeline) -> Option<BlockId> {
-    timeline.blocks().back().map(|block| block.id)
+    let mut blocks = timeline.blocks().iter().rev();
+    let last = blocks.find(|block| block.kind != BlockKind::Note);
+    last.map(|block| block.id)
 }
 
 /// Blocks an action applies to, in terminal order: the selected blocks still there (the
@@ -150,6 +152,10 @@ pub fn text(timeline: &Timeline, id: BlockId, part: Part) -> Option<String> {
         (&current.command, current.header.as_ref()?, None)
     } else {
         let block = timeline.block(id)?;
+        // The line of a note is no command of the user.
+        if block.kind == BlockKind::Note {
+            return None;
+        }
         (&block.command, &block.header, Some(&block.output))
     };
     let text = match part {

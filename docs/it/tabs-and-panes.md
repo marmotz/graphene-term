@@ -153,6 +153,9 @@ anche di copiarne il comando o l'output, di esportarlo e di comprimerlo, per tut
 [Selezione e appunti](selection-and-clipboard.md#quando-un-programma-usa-il-mouse)),
 tieni premuto `Shift` facendo clic destro dentro il riquadro.
 
+Un lucchetto su una barra del titolo segnala un [riquadro privato](command-blocks.md#riquadri-e-schede-privati), i cui
+comandi non vengono registrati nella cronologia dei blocchi.
+
 ## Spostare i riquadri con il mouse
 
 Trascina un riquadro dalla sua barra del titolo e rilascialo:
@@ -337,7 +340,24 @@ macOS la scorciatoia è `Cmd+Shift+T`. Funziona in qualunque modo la scheda o il
 sparito: un pulsante o una scorciatoia di chiusura, `exit`, `Ctrl+D` o `graphene ctl close`.
 
 Torna con la sua disposizione, le cartelle, i profili, le dimensioni del carattere e il nome, con
-nuove shell: la chiusura ha fermato i suoi programmi, e la loro cronologia è persa.
+nuove shell: la chiusura ha fermato i suoi programmi.
+
+Con la [cronologia dei blocchi](command-blocks.md#cronologia-dei-blocchi) attiva, ciò che ogni
+riquadro mostrava torna sopra la sua nuova shell, come veri blocchi che si possono copiare,
+comprimere ed esportare: i comandi terminati, poi quello in esecuzione alla chiusura, seguiti
+da una riga di separazione. È ciò che contiene la cronologia: i comandi di un riquadro privato,
+quelli esclusi e quelli di un host SSH non elencato non tornano, i segreti restano nascosti e
+vengono mostrati i blocchi più recenti entro il limite dello
+[scrollback](configuration.md#scrollback). Blocchi compressi e segnalibri non vengono
+ripristinati. Finché il portachiavi è bloccato non viene mostrato né chiesto nulla.
+
+L'output ripristinato resta in un riquadro il cui programma continua a girare: dopo che la sua
+finestra è stata [staccata](#chiusura-e-conferma) e ripresa, la sua scheda spostata in un'altra finestra o Graphene
+[riavviato](configuration.md#riavvio-dopo-un-aggiornamento). Viene allora riletto dalla cronologia, alle stesse condizioni: ciò che nel frattempo
+è stato cancellato o eliminato non torna.
+
+Con la cronologia disattivata, come per impostazione predefinita, il riquadro parte vuoto, con
+una riga che dice che attivarla conserverebbe l'output.
 
 - Una scheda riprende il suo posto nella barra delle schede.
 - Un riquadro riprende il suo posto nella sua scheda. Si apre in una nuova scheda quando quella

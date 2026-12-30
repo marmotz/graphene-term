@@ -8,20 +8,26 @@ use super::{Keychain, KeychainError, Secret};
 pub struct FakeKeychain {
     secrets: Arc<Mutex<HashMap<String, Secret>>>,
     /// What every call answers, when set.
-    error: Option<KeychainError>,
+    error: Arc<Mutex<Option<KeychainError>>>,
 }
 
 impl FakeKeychain {
     /// A keychain whose every call fails with `error`.
     pub fn failing(error: KeychainError) -> Self {
         Self {
-            error: Some(error),
+            error: Arc::new(Mutex::new(Some(error))),
             ..Self::default()
         }
     }
 
+    /// Makes every call of this keychain and its clones fail with `error`, or work
+    /// again with `None`.
+    pub fn set_error(&self, error: Option<KeychainError>) {
+        *self.error.lock().unwrap() = error;
+    }
+
     fn check(&self) -> Result<(), KeychainError> {
-        self.error.clone().map_or(Ok(()), Err)
+        self.error.lock().unwrap().clone().map_or(Ok(()), Err)
     }
 }
 
@@ -43,5 +49,9 @@ impl Keychain for FakeKeychain {
         self.check()?;
         let removed = self.secrets.lock().unwrap().remove(account);
         removed.map(drop).ok_or(KeychainError::Missing)
+    }
+
+    fn readable_without_prompt(&self, account: &str) -> bool {
+        self.read(account).is_ok()
     }
 }

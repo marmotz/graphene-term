@@ -666,6 +666,7 @@ fn row_of(glyphs: &[(usize, char, [f32; 4])]) -> String {
 
 const FAILED: HeaderBar = HeaderBar {
     exit_code: Some(127),
+    interrupted: false,
     duration: Some(Duration::from_secs(72)),
     start: None,
     buttons: 0,
@@ -678,6 +679,20 @@ fn the_header_bar_shows_the_exit_code_then_the_duration_from_the_left() {
     let color = |column| glyphs.iter().find(|g| g.0 == column).unwrap().2;
     assert_eq!(color(0), gpu_color(RED, false));
     assert_eq!(color(7), gpu_color(GREY, false));
+}
+
+#[test]
+fn the_header_bar_of_an_interrupted_command_says_so_before_its_duration() {
+    let bar = HeaderBar {
+        exit_code: None,
+        interrupted: true,
+        ..FAILED
+    };
+    let glyphs = bar_row(bar, None, 30);
+    assert_eq!(row_of(&glyphs), "interrupted  1 min 12 s");
+    let color = |column| glyphs.iter().find(|g| g.0 == column).unwrap().2;
+    assert_eq!(color(0), gpu_color(RED, false));
+    assert_eq!(color(13), gpu_color(GREY, false));
 }
 
 #[test]

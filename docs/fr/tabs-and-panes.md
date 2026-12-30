@@ -152,6 +152,9 @@ programme utilise la souris (voir
 [Sélection et presse-papiers](selection-and-clipboard.md#quand-un-programme-utilise-la-souris)),
 maintenez `Shift` pendant le clic droit dans le panneau.
 
+Un cadenas sur une barre de titre signale un [panneau privé](command-blocks.md#panneaux-et-onglets-privés), dont les
+commandes ne sont pas enregistrées dans l'historique des blocs.
+
 ## Déplacer les panneaux à la souris
 
 Faites glisser un panneau par sa barre de titre et déposez-le :
@@ -337,7 +340,24 @@ macOS, le raccourci est `Cmd+Shift+T`. Cela fonctionne quelle que soit la façon
 panneau a disparu : bouton ou raccourci de fermeture, `exit`, `Ctrl+D` ou `graphene ctl close`.
 
 Il revient avec sa disposition, ses dossiers, ses profils, ses tailles de police et son nom, avec
-des shells neufs : la fermeture a arrêté ses programmes, et leur historique est perdu.
+des shells neufs : la fermeture a arrêté ses programmes.
+
+Avec l'[historique des blocs](command-blocks.md#historique-des-blocs) activé, ce qu'affichait
+chaque panneau revient au-dessus de son nouveau shell, sous forme de vrais blocs que l'on peut
+copier, replier et exporter : les commandes terminées, puis celle qui était en cours à la
+fermeture, suivies d'une ligne de séparation. C'est ce que contient l'historique : les commandes
+d'un panneau privé, les commandes exclues et celles d'un hôte SSH non listé ne reviennent pas,
+les secrets restent masqués, et les blocs les plus récents sont affichés dans la limite de
+l'[historique du terminal](configuration.md#scrollback). Les replis et les signets ne sont pas
+restaurés. Rien n'est affiché, ni demandé, tant que le trousseau est verrouillé.
+
+La sortie réaffichée reste avec un panneau dont le programme continue de tourner : après que sa
+fenêtre a été [détachée](#fermeture-et-confirmation) puis reprise, que son onglet a été déplacé vers une autre fenêtre ou que
+Graphene a [redémarré](configuration.md#redémarrer-après-une-mise-à-jour). Elle est alors relue dans l'historique, aux mêmes conditions : ce qui a été
+effacé ou purgé entre-temps ne revient pas.
+
+Historique désactivé, comme par défaut, le panneau démarre vide, avec une ligne qui dit que
+l'activer conserverait la sortie.
 
 - Un onglet reprend sa place dans la barre d'onglets.
 - Un panneau reprend sa place dans son onglet. Il s'ouvre dans un nouvel onglet quand cet onglet

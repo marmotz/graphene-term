@@ -1,12 +1,14 @@
 //! Panes and tabs of a session: focus, split, creation and closing.
 
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::TryRecvError;
 use std::time::Instant;
 
 use winit::event_loop::ActiveEventLoop;
 use winit::window::Fullscreen;
 
 use crate::config::{self, profiles};
+use crate::i18n::{self, Msg, TerminalMsg};
 use crate::input::mouse;
 use crate::mux::control::PaneLaunch;
 use crate::platform::editor::Launch;
@@ -17,6 +19,7 @@ use crate::terminal::layout::GridLayout;
 use crate::terminal::pane::Pane;
 use crate::terminal::tmux;
 use crate::terminal::{EventProxy, PaneId, SpawnSpec, Terminal};
+use crate::workspace::closed::PaneBlocks;
 use crate::workspace::tree::Axis;
 use crate::workspace::{self, Workspace};
 
@@ -157,6 +160,7 @@ impl Session {
         let id = self
             .workspace
             .split_at(axis, share, self.geometry(), spawn)?;
+        self.inherit_private(old, id);
         self.focus_changed(old);
         self.tips_split();
         Some(id)
@@ -202,11 +206,8 @@ impl Session {
         };
         let old = self.workspace.active_pane_id();
         let geometry = self.geometry();
-        if self
-            .workspace
-            .open_beside(beside, geometry, spawn)
-            .is_some()
-        {
+        if let Some(id) = self.workspace.open_beside(beside, geometry, spawn) {
+            self.inherit_private(Some(beside), id);
             self.focus_changed(old);
         }
         if let Some(error) = failure {
@@ -354,6 +355,9 @@ impl Session {
             return;
         }
         let panes = target.panes(&self.workspace);
+        if let Target::Tab(_) = target {
+            self.interrupt_commands(&panes);
+        }
         // A tab closed at once is one entry, not one per pane.
         let tab = match target {
             Target::Tab(_) => self.workspace.closed_whole_tab(&panes),
@@ -406,6 +410,7 @@ impl Session {
             _ => {}
         }
         if record {
+            self.interrupt_commands(&[id]);
             self.closed.push(self.workspace.closed_pane(id));
         }
         let old = self.workspace.active_pane_id();
@@ -416,6 +421,17 @@ impl Session {
         self.forget_closed_panes();
         // The new active pane gets the focus-in; the closed one is gone.
         self.focus_changed(old);
+    }
+
+    /// Records the commands still running in the panes `closing` which can be opened
+    /// again, before what the closed stack keeps of them is read.
+    fn interrupt_commands(&self, closing: &[PaneId]) {
+        let now = Instant::now();
+        for id in self.workspace.reopenable_panes(closing) {
+            if let Some(pane) = self.workspace.pane(id) {
+                pane.interrupt_command(now);
+            }
+        }
     }
 
     /// Opens the last closed tab or pane again, with new shells.
@@ -445,9 +461,57 @@ impl Session {
                 saved,
             )
         };
-        if self.closed.reopen(&mut self.workspace, geometry, spawn) {
+        if let Some(blocks) = self.closed.reopen(&mut self.workspace, geometry, spawn) {
             self.focus_changed(old);
+            self.restore_output(blocks);
         }
+    }
+
+    /// Gives the reopened panes their previous output back from the block history, or
+    /// says that turning it on would keep it.
+    fn restore_output(&mut self, blocks: PaneBlocks) {
+        let enabled = self.history.sink().enabled();
+        let hint = i18n::text(self.lang, &Msg::Terminal(TerminalMsg::RestoredOutputHint));
+        for (id, fingerprints) in blocks {
+            let Some(pane) = self.workspace.pane(id) else {
+                continue;
+            };
+            if pane.reopen_output(&fingerprints, enabled, &hint) {
+                self.restoring.push((id, self.history.fetch(fingerprints)));
+            }
+        }
+    }
+
+    /// Asks the history again for the previous output of the reopened panes among
+    /// `ids`, just taken back from another window: their journal does not hold it.
+    pub(super) fn fetch_restored(&mut self, ids: impl IntoIterator<Item = PaneId>) {
+        for id in ids {
+            let Some(pane) = self.workspace.pane(id) else {
+                continue;
+            };
+            let fingerprints = pane.restored_fingerprints();
+            if !fingerprints.is_empty() {
+                self.restoring.push((id, self.history.fetch(fingerprints)));
+            }
+        }
+    }
+
+    /// Shows the previous output which came from the block history.
+    pub(super) fn show_restored(&mut self) {
+        let separator = i18n::text(self.lang, &Msg::Terminal(TerminalMsg::RestoredOutput));
+        let workspace = &self.workspace;
+        self.restoring
+            .retain(|(id, replies)| match replies.try_recv() {
+                Ok(records) => {
+                    if let Some(pane) = workspace.pane(*id) {
+                        pane.show_restored(&records, &separator);
+                    }
+                    false
+                }
+                Err(TryRecvError::Empty) => true,
+                Err(TryRecvError::Disconnected) => false,
+            });
+        self.window.request_redraw();
     }
 
     /// Drops what the window still does with panes that are gone.

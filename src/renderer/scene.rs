@@ -362,6 +362,11 @@ fn bar_glyphs(
             push(0, &code, frame.block_colors.failure);
             column = bar.reserved() + BAR_GAP;
         }
+        // In place of the exit code it does not have.
+        let interrupted = bar.interrupted.then(|| {
+            let msg = Msg::Terminal(TerminalMsg::HistoryWindowInterrupted);
+            i18n::text(frame.lang, &msg).into_string()
+        });
         let name = names
             .iter()
             .find(|tag| tag.line == line)
@@ -381,12 +386,15 @@ fn bar_glyphs(
             .start
             .and_then(|start| i18n::format_start_time(frame.lang, start.at, start.today));
         // Most important first: what does not fit is left out with all that follows.
-        for text in [duration, start].into_iter().flatten() {
+        let interrupted = interrupted.map(|text| (text, frame.block_colors.failure));
+        let dim = [duration, start].into_iter().flatten();
+        let dim = dim.map(|text| (text, frame.block_colors.dim));
+        for (text, color) in interrupted.into_iter().chain(dim) {
             let width: usize = text.chars().filter_map(UnicodeWidthChar::width).sum();
             if column + width > limit {
                 break;
             }
-            push(column, &text, frame.block_colors.dim);
+            push(column, &text, color);
             column += width + BAR_GAP;
         }
     }

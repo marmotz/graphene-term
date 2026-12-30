@@ -87,7 +87,8 @@ failure-run = Esegui
 
 ## Search bar
 
-open-search = Cerca nella cronologia
+open-search = Cerca nella cronologia del riquadro
+open-history = Cerca nella cronologia dei blocchi
 hints = Etichetta gli elementi a schermo
 hint-open = Apri
 hint-insert = Inserisci
@@ -134,6 +135,8 @@ next-pane = Riquadro successivo
 previous-pane = Riquadro precedente
 toggle-zoom = Ingrandisci / riduci il riquadro
 toggle-broadcast-all = Trasmetti l'input a tutti i riquadri / interrompi
+toggle-pane-private = Riquadro privato: non registrare nulla / interrompi
+toggle-tab-private = Scheda privata: non registrare nulla / interrompi
 zoom-pane = Ingrandisci il riquadro
 unzoom-pane = Riduci il riquadro
 split-vertical = Dividi verticalmente
@@ -217,6 +220,7 @@ settings-section = { $section ->
     [window] Finestra
     [scrollback] Cronologia
     [blocks] Blocchi
+    [history] Cronologia dei blocchi
     [cursor] Cursore
     [effects] Effetti
     [selection] Selezione
@@ -260,6 +264,9 @@ settings-field = { $field ->
     [on-close] Alla chiusura di una finestra
     [remote-control] Consenti il controllo remoto
     [scrollback-lines] Righe conservate
+    [history-enabled] Registra la cronologia
+    [history-max-size-mb] Dimensione massima (MiB)
+    [history-max-age-days] Età massima (giorni)
     [blocks-show-duration] Durata
     [blocks-show-exit-code] Codice di uscita
     [blocks-show-start-time] Ora di avvio
@@ -326,6 +333,10 @@ settings-group = { $group ->
     [limits] Limiti
     [display] Visualizzazione
     [hosts] Host
+    [history-state] Stato
+    [history-hosts] Host SSH registrati
+    [history-commands] Comandi esclusi
+    [history-directories] Cartelle escluse
     [open-rules] Regole di apertura
     [hint-patterns] Modelli personalizzati
    *[behavior] Comportamento
@@ -350,6 +361,9 @@ settings-field-hint = { $field ->
     [on-close] Cosa fa la chiusura di una finestra ai programmi ancora in esecuzione. Predefinito: chiedi.
     [remote-control] Il comando graphene ctl può elencare finestre, schede e riquadri. Predefinito: attivo.
     [scrollback-lines] Righe di cronologia tenute da ogni riquadro. Predefinito: { $default }.
+    [history-enabled] Comandi e output, cifrati su questo computer, segreti riconosciuti nascosti. Predefinito: no.
+    [history-max-size-mb] Oltre questa vengono rimossi i blocchi più vecchi. Predefinito: { $default }.
+    [history-max-age-days] I blocchi più vecchi vengono rimossi. Predefinito: { $default }.
     [blocks-show-duration] Durata del comando nell'intestazione del blocco, da 1 s. Predefinito: sì.
     [blocks-show-exit-code] Codice di uscita di un comando fallito nell'intestazione. Predefinito: sì.
     [blocks-show-start-time] Avvio del comando, con la data se non è oggi. Predefinito: sì.
@@ -613,6 +627,8 @@ action-description = { $action ->
     [resize-pane-down] Sposta il bordo del riquadro verso il basso.
     [toggle-zoom] Mostra il riquadro su tutta la scheda, o lo rimette al suo posto.
     [toggle-broadcast-all] Invia ciò che scrivi a tutti i riquadri della scheda, o smette.
+    [toggle-pane-private] Tiene i comandi del riquadro fuori dalla cronologia dei blocchi, o smette.
+    [toggle-tab-private] Tiene i comandi di tutti i riquadri della scheda fuori dalla cronologia dei blocchi, o smette.
     [equalise-panes] Dà la stessa dimensione a tutti i riquadri della scheda.
     [detach-pane] Sposta il riquadro in una scheda tutta sua.
     [copy] Copia la selezione, o il blocco selezionato, negli appunti.
@@ -631,6 +647,7 @@ action-description = { $action ->
     [next-bookmark] Seleziona il blocco contrassegnato sotto.
     [list-bookmarks] Elenca i blocchi con segnalibro del pannello, per saltare a uno.
     [open-search] Cerca un testo nella cronologia del riquadro.
+    [open-history] Trova i comandi passati e il loro output nella cronologia dei blocchi.
     [hints] Etichetta URL, identificatori e numeri a schermo, per copiarli, aprirli o inserirli.
     [create-trigger] Crea un trigger dal testo selezionato, con la sua prima riga come modello.
     [scroll-page-up] Scorre su di una pagina, nel blocco selezionato o nella cronologia.
@@ -914,6 +931,51 @@ export-copy-failed = Copia non riuscita: { $error }
 export-save = Salva…
 export-save-failed = Impossibile salvare il file: { $error }
 
+## History window
+history-window-title = Cronologia dei blocchi
+history-window-search = Cerca nei comandi e negli output
+history-window-failed-only = Solo falliti
+history-window-this-folder = Solo questa cartella
+history-window-all-hosts = Tutti gli host
+history-window-local-host = Questo computer
+history-window-period = { $period ->
+    [day] Ultime 24 ore
+    [week] Ultimi 7 giorni
+    [month] Ultimi 30 giorni
+    [quarter] Ultimi 90 giorni
+   *[any] Qualsiasi data
+}
+history-window-count = { $count ->
+    [one] { $count } blocco
+   *[other] { $count } blocchi
+}
+history-window-count-more = I { $count } blocchi più recenti
+history-window-loading = Lettura della cronologia…
+history-window-empty = Ancora nulla di registrato.
+history-window-no-match = Nessun blocco corrisponde.
+history-window-exit = codice { $code }
+history-window-interrupted = interrotto
+restored-output = ── Output precedente alla chiusura del riquadro ──
+restored-output-hint = Attiva la cronologia dei blocchi per conservare l'output delle schede e dei riquadri riaperti.
+history-window-turn-on = Attiva
+history-window-locked = Il portachiavi è bloccato: la cronologia non può essere letta.
+history-window-start-over = Cancella e ricomincia…
+history-window-start-over-confirm = Cancella e ricomincia
+history-window-reinsert = Reinserisci
+history-window-reinsert-hint = Mette il comando al prompt senza eseguirlo (Invio)
+history-window-copy = Copia
+history-window-copy-command = Comando
+history-window-copy-output = Output
+history-window-copy-both = Comando e output
+history-window-export = Esporta…
+history-window-erase = Cancella
+history-window-erase-block = Questo blocco…
+history-window-erase-period = Blocchi di questo periodo…
+history-window-erase-block-ask = Cancellare questo blocco? L'operazione non si può annullare.
+history-window-erase-period-ask = Cancellare i blocchi di questo periodo che corrispondono alla ricerca e ai filtri? L'operazione non si può annullare.
+history-window-erase-confirm = Cancella
+history-window-erase-failed = Impossibile cancellare i blocchi.
+
 ## Program run by -E
 
 program-exited = { $exit ->
@@ -1053,6 +1115,36 @@ ssh-host-add = Aggiungi
 ssh-host-remove = Rimuovi questa eccezione
 ssh-hosts-empty = Nessuna eccezione: tutti gli host seguono la modalità qui sopra.
 ssh-hosts-hint = Eccezioni alla modalità qui sopra. utente@host prevale su host.
+history-state-off = Disattivata: non viene registrato nulla.
+history-state-starting = Apertura della cronologia…
+history-state-active = Attivo: i comandi terminati vengono registrati.
+history-state-paused = In pausa: il portachiavi è bloccato. { $count ->
+    [one] { $count } blocco attende
+   *[other] { $count } blocchi attendono
+} in memoria.
+history-no-keychain = Non disponibile: nessun portachiavi di sistema (GNOME Keyring, KWallet, KeePassXC…). Senza, non viene scritto nulla.
+history-locked = Non attivata: il portachiavi è rimasto bloccato.
+history-key-missing = Non disponibile: il portachiavi non ha la chiave della cronologia registrata. Cancella tutto per ricominciare.
+history-failed = Non disponibile: { $detail }
+history-size = Spazio occupato: { $size } MiB
+history-unlock = Sblocca
+history-retry = Riprova
+history-erase-ask = Cancella tutto…
+history-erase-all = Cancella tutto
+history-erase-confirm = Cancellare tutti i blocchi registrati? L'operazione non si può annullare.
+history-erase-cancel = Annulla
+history-hosts-hint = I comandi locali vengono registrati. Aggiungi un host remoto per registrare anche i suoi, scritto come lo mostrano i suoi blocchi.
+history-hosts-empty = Nessun host: non viene registrato nulla di una shell remota.
+history-host-add = Aggiungi un host
+history-host-invalid = Non salvato: scrivilo come user@host.
+history-commands-hint = Righe di comando da non registrare. * sta per qualsiasi testo.
+history-commands-empty = Nessun comando escluso.
+history-command-add = Aggiungi un comando
+history-directories-hint = I comandi eseguiti in queste cartelle, sottocartelle comprese, non vengono registrati. ~ è la tua cartella personale.
+history-directories-empty = Nessuna cartella esclusa.
+history-directory-add = Aggiungi una cartella
+history-directory-invalid = Non salvato: inserisci un percorso completo, o che inizia con ~/.
+history-entry-remove = Rimuovi questa voce
 open-rules-hint = Comando che apre un file in base all’estensione; vince la prima regola corrispondente. {"{file}"}, {"{line}"} e {"{column}"} vengono sostituiti.
 open-rules-empty = Nessuna regola: Graphene sceglie l’applicazione.
 open-rule-extensions = Estensioni

@@ -35,6 +35,20 @@ pub struct Piece {
     pub strikethrough: bool,
 }
 
+impl Piece {
+    /// The part of the run at `range`, a range of bytes of its text, drawn alike.
+    pub fn cut(&self, range: std::ops::Range<usize>) -> Self {
+        Self {
+            text: self.text[range].to_owned(),
+            fg: self.fg,
+            bg: self.bg,
+            italic: self.italic,
+            underline: self.underline,
+            strikethrough: self.strikethrough,
+        }
+    }
+}
+
 /// What the preview shows.
 pub enum Preview {
     /// Text without any style.
@@ -230,7 +244,7 @@ fn line_of(ui: &mut Ui, mut job: LayoutJob, row: f32) {
     }
 }
 
-fn job(pieces: &[Piece], font: &FontId) -> LayoutJob {
+pub(crate) fn job(pieces: &[Piece], font: &FontId) -> LayoutJob {
     let mut job = LayoutJob::default();
     for piece in pieces {
         let line = |drawn: bool| {

@@ -1584,6 +1584,7 @@ fn the_header_bar_holds_the_controls_of_the_card() {
         card.bar,
         Some(HeaderBar {
             exit_code: Some(2),
+            interrupted: false,
             duration: Some(Duration::from_secs(3)),
             start: None,
             buttons: 0,
@@ -1603,6 +1604,7 @@ fn the_header_bar_shows_only_the_elements_turned_on() {
         bar_of(0, BARS),
         Some(HeaderBar {
             exit_code: Some(2),
+            interrupted: false,
             duration: None,
             start: None,
             buttons: 0,
@@ -1616,6 +1618,7 @@ fn the_header_bar_shows_only_the_elements_turned_on() {
         bar_of(1, duration_only),
         Some(HeaderBar {
             exit_code: None,
+            interrupted: false,
             duration: Some(Duration::from_secs(1)),
             start: None,
             buttons: 0,

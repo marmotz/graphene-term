@@ -8,7 +8,7 @@
 
 use alacritty_terminal::vte::ansi::Rgb;
 
-use super::badge::Pill;
+use super::badge::{Pill, lock_before};
 use super::tab_bar::UiMetrics;
 use crate::input::mouse::Button;
 use crate::terminal::PaneId;
@@ -85,6 +85,8 @@ pub struct PaneBarLayout {
     pub close_hovered: bool,
     /// Size of the broadcast set when the pane is part of it.
     pub broadcast: Option<usize>,
+    /// The lock before the title of a private pane, see [`PaneBarLayout::with_private`].
+    pub private: Option<Rect>,
     /// Unseen notifications of the pane.
     pub badge: u32,
     /// The badge counting them, before the close button; `None` at 0.
@@ -139,6 +141,7 @@ impl PaneBarLayout {
             active,
             close_hovered: false,
             broadcast: None,
+            private: None,
             badge: 0,
             pill: None,
             progress: None,
@@ -173,6 +176,19 @@ impl PaneBarLayout {
         let room = self.pill.as_ref().map_or(0.0, |pill| pill.room(metrics));
         self.title_width = title_width(self.close, self.title_x, room, metrics);
         self.badge = badge;
+        self
+    }
+
+    /// The same bar with a lock before the title when the pane is `private`: it takes
+    /// its room from the title. To call after [`PaneBarLayout::with_badge`].
+    pub fn with_private(mut self, private: bool, metrics: UiMetrics) -> Self {
+        if private {
+            let middle = self.rect.y + self.rect.height / 2.0;
+            let (lock, room) = lock_before(self.title_x, self.title_width, middle, metrics);
+            self.private = Some(lock);
+            self.title_x += room;
+            self.title_width -= room;
+        }
         self
     }
 

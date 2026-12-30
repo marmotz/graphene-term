@@ -22,7 +22,7 @@ Einstellungen) sind die der deutschen Oberfläche: siehe die Einstellung `langua
 
 | Seite                                                      | Inhalt                                                                     |
 |------------------------------------------------------------|----------------------------------------------------------------------------|
-| [Befehlsblöcke](command-blocks.md)                         | Shell-Integration, SSH-Sitzungen, Befehlsblöcke, Statusfarben, Kopfzeile, Kopieren, Einklappen, Suche im Verlauf |
+| [Befehlsblöcke](command-blocks.md)                         | Shell-Integration, SSH-Sitzungen, Befehlsblöcke, Statusfarben, Kopfzeile, Kopieren, Einklappen, Suche im Verlauf, Blockverlauf |
 | [Eingabeeditor](input-editor.md)                           | Die Befehlszeile mit der Maus und mit Editor-Tastenkürzeln bearbeiten, Eingabemethoden (IME) |
 | [Tabs und Bereiche](tabs-and-panes.md)                     | Tabs, geteilte Bereiche, Zoom, Umordnen per Ziehen, Broadcast, Fortschritt, Befehlspalette |
 | [Profile und Layouts](profiles-and-layouts.md) | Profile: Befehl, Verzeichnis und Umgebung eines Bereichs, Standardprofil; Anordnungen von Tabs und Teilungen |

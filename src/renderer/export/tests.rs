@@ -7,6 +7,7 @@ use crate::renderer::Headless;
 use crate::renderer::graphics::ImageStore;
 use crate::theme::palette::Palette;
 use crate::timeline::export::testing::document;
+use crate::timeline::export::{Document, ExportBlock};
 use crate::timeline::testing::Session;
 
 const CELL: CellSize = CellSize {
@@ -178,4 +179,36 @@ fn the_picture_is_an_opaque_png_of_the_layout_size() {
             .iter()
             .any(|pixel| pixel[..3] != [10, 20, 30])
     );
+}
+
+#[test]
+fn a_block_of_the_history_is_drawn_from_its_replayed_output() {
+    let output = "first\n\x1b[31msecond\x1b[0m";
+    let document = Document {
+        blocks: vec![ExportBlock::recorded(
+            "make",
+            Some(0),
+            None,
+            crate::state::history::replay::lines(output),
+        )],
+    };
+
+    let frame = Frame::export(
+        &mut crate::state::history::replay::screen(output, 20),
+        &document,
+        &Palette::default(),
+        &Colors::default(),
+        20,
+        Lang::EnUs,
+        &ImageStore::default(),
+    );
+
+    let rows: Vec<String> = frame
+        .rows
+        .iter()
+        .map(|row| row.iter().map(|cell| cell.c).collect::<String>())
+        .map(|row| row.trim_end().to_owned())
+        .collect();
+    assert_eq!(rows[..3], ["$ make", "first", "second"]);
+    assert_eq!(rows.len(), 4, "{rows:?}");
 }

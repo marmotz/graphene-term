@@ -41,6 +41,7 @@ use crate::search;
 use crate::search::pane_search::{self, SearchState};
 use crate::search::selection::{self, ClickTracker, SelectionSnapshot};
 use crate::search::timeline_selection::{self, End, TimelineSelection};
+use crate::state::history::{Fingerprint, Record};
 use crate::terminal::context::RuleContext;
 use crate::terminal::hints::HintMode;
 use crate::terminal::layout::{BarButton, GridLayout, Hit};
@@ -193,6 +194,10 @@ pub struct Pane {
     sent_keys: SentKeys,
     /// Generation of the triggers the timeline was last given.
     pub trigger_generation: Cell<u64>,
+    /// Whether the timeline knows where to record its blocks.
+    pub records_history: Cell<bool>,
+    /// Whether the pane is private, see [`Pane::set_private`].
+    private: bool,
     /// What the timeline was last told to show in the header bars.
     pub bar: Cell<BlocksConfig>,
     /// Language of the failure explanations given to the timeline, `None` for none.
@@ -243,6 +248,14 @@ impl TitleSource for Pane {
 }
 
 impl ProfileSource for Pane {
+    fn fingerprints(&self) -> Vec<Fingerprint> {
+        lock(&self.terminal.timeline).fingerprints().collect()
+    }
+
+    fn private(&self) -> bool {
+        self.private
+    }
+
     fn profile(&self) -> Option<&str> {
         self.profile.as_deref()
     }
@@ -295,10 +308,60 @@ impl Pane {
             hints: None,
             sent_keys: SentKeys::default(),
             trigger_generation: Cell::new(0),
+            records_history: Cell::new(false),
+            private: false,
             bar: Cell::default(),
             explanations: Cell::default(),
             stopwatch: Cell::default(),
         }
+    }
+
+    /// Whether nothing of the pane goes to the block history.
+    pub fn private(&self) -> bool {
+        self.private
+    }
+
+    /// Turns the private mode of the pane on or off.
+    pub fn set_private(&mut self, private: bool) {
+        self.private = private;
+        lock(&self.terminal.timeline).set_private(private);
+    }
+
+    /// Records the command still running as interrupted, the pane being about to close
+    /// (see [`Timeline::interrupt`]).
+    pub fn interrupt_command(&self, now: Instant) {
+        let mut term = self.terminal.term.lock();
+        lock(&self.terminal.timeline).interrupt(&mut *term, now);
+    }
+
+    /// Prepares the pane, just reopened, for the output of the closed one, found by
+    /// `fingerprints`. With the history off, `hint` says what turning it on would keep.
+    /// Returns whether the blocks are to be asked to the history.
+    pub fn reopen_output(&self, fingerprints: &[Fingerprint], history: bool, hint: &str) -> bool {
+        let columns = self.terminal.term.lock().columns();
+        let mut timeline = lock(&self.terminal.timeline);
+        timeline.reopen(fingerprints);
+        if !history {
+            timeline.restore_hint(hint, columns);
+        }
+        history && !fingerprints.is_empty()
+    }
+
+    /// The fingerprints of the output the pane got back when reopened, none for
+    /// another pane.
+    pub fn restored_fingerprints(&self) -> Vec<Fingerprint> {
+        lock(&self.terminal.timeline).saved_restored().to_vec()
+    }
+
+    /// Shows the blocks of `records` above those of the reopened pane, then `separator`.
+    pub fn show_restored(&self, records: &[Record], separator: &str) {
+        let columns = self.terminal.term.lock().columns();
+        lock(&self.terminal.timeline).restore(records, separator, columns);
+    }
+
+    /// The pane's program ended (see [`Timeline::program_ended`]).
+    pub fn mark_ended(&self) {
+        lock(&self.terminal.timeline).program_ended();
     }
 
     /// The program that closing the pane ends, `None` when it only runs its shell or goes on

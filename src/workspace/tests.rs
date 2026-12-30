@@ -1,4 +1,5 @@
 use super::*;
+use crate::state::history::Fingerprint;
 use crate::terminal::layout::CellSize;
 
 #[test]
@@ -113,6 +114,8 @@ pub(super) struct Fake {
     pub(super) shell: Option<String>,
     pub(super) progress: Option<Progress>,
     pub(super) font_offset: f32,
+    pub(super) private: bool,
+    pub(super) fingerprints: Vec<Fingerprint>,
 }
 
 impl ProgressSource for Fake {
@@ -121,7 +124,15 @@ impl ProgressSource for Fake {
     }
 }
 
-impl ProfileSource for Fake {}
+impl ProfileSource for Fake {
+    fn fingerprints(&self) -> Vec<Fingerprint> {
+        self.fingerprints.clone()
+    }
+
+    fn private(&self) -> bool {
+        self.private
+    }
+}
 
 impl FontOffsetSource for Fake {
     fn font_offset(&self) -> f32 {
@@ -844,6 +855,7 @@ fn snapshot_keeps_trees_titles_focus_and_directories() {
         cwd: Some(PathBuf::from(dir)),
         font_offset: 0.0,
         profile: None,
+        private: false,
     };
     let Node::Split {
         ratio: outer,
@@ -879,6 +891,7 @@ fn snapshot_keeps_trees_titles_focus_and_directories() {
                 cwd: None,
                 font_offset: 0.0,
                 profile: None,
+                private: false,
             },
             active: 0,
             zoomed: false,
@@ -966,6 +979,7 @@ fn snapshot_saves_the_font_offset_of_each_pane() {
             cwd: None,
             font_offset: -3.0,
             profile: None,
+            private: false,
         }
     );
 }
@@ -1411,4 +1425,22 @@ fn moving_a_single_pane_tab_clears_its_set() {
     assert_eq!(ws.broadcast_count(0), 0);
     assert_eq!(ws.broadcast_count(1), 0);
     assert!(!ws.is_broadcast(PaneId(0)));
+}
+
+#[test]
+fn a_private_pane_is_saved_and_restored_as_such() {
+    let mut ws = workspace(&[1]);
+    let id = ws.tabs()[0].active;
+    ws.pane_mut(id).unwrap().private = true;
+    let (tabs, _) = ws.snapshot();
+    assert!(matches!(
+        tabs[0].tree,
+        NodeSnapshot::Pane { private: true, .. }
+    ));
+    let mut spawned = Vec::new();
+    ws.append(&tabs, 0, |_, saved| {
+        spawned.push(saved.private);
+        Some(Fake::default())
+    });
+    assert_eq!(spawned, [true]);
 }

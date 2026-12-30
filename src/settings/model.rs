@@ -32,6 +32,7 @@ use crate::input::keybindings::{
 };
 use crate::input::platform::Platform;
 use crate::input::{Action, ActionGroup};
+use crate::state::history::writer as history;
 use crate::theme::appearance::Appearance;
 use crate::theme::palette::Palette;
 use crate::theme::{self, ColorGroup, ColorKey, NameError};
@@ -122,6 +123,37 @@ pub enum Input {
 
 /// Entry of an effect list opening the path field of a user shader; never written.
 pub const FILE_CHOICE: &str = "file";
+
+/// A list of the `[history]` section, edited row by row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HistoryList {
+    Hosts,
+    Commands,
+    Directories,
+}
+
+impl HistoryList {
+    /// In the order of the settings window.
+    pub const ALL: [Self; 3] = [Self::Hosts, Self::Commands, Self::Directories];
+
+    /// Its key in the section.
+    fn key(self) -> &'static str {
+        match self {
+            Self::Hosts => "hosts",
+            Self::Commands => "exclude_commands",
+            Self::Directories => "exclude_directories",
+        }
+    }
+
+    /// What it does, at the top of its box.
+    pub fn hint(self) -> SettingsMsg {
+        match self {
+            Self::Hosts => SettingsMsg::HistoryHostsHint,
+            Self::Commands => SettingsMsg::HistoryCommandsHint,
+            Self::Directories => SettingsMsg::HistoryDirectoriesHint,
+        }
+    }
+}
 
 /// A value written to the file.
 #[derive(Debug, Clone, PartialEq)]
@@ -291,12 +323,13 @@ impl InputError {
 }
 
 /// Section of the file holding the keys of each settings section.
-const SECTION_KEYS: [(&str, Section); 24] = [
+const SECTION_KEYS: [(&str, Section); 25] = [
     ("language", Section::Language),
     ("font", Section::Font),
     ("window", Section::Window),
     ("scrollback", Section::Scrollback),
     ("blocks", Section::Blocks),
+    ("history", Section::History),
     ("cursor", Section::Cursor),
     ("effects", Section::Effects),
     ("selection", Section::Selection),
@@ -324,6 +357,7 @@ pub type FieldGroup = (Option<SettingsGroup>, &'static [Field]);
 /// The boxes of `section`, in display order: one after the other, their fields are
 /// [`section_fields`]. The quick terminal switch is alone in the first one of its
 /// section, which the view draws without a box.
+#[expect(clippy::too_many_lines, reason = "one table of the sections")]
 pub fn section_groups(section: Section) -> &'static [FieldGroup] {
     match section {
         Section::Layouts => &[(None, &[Field::DefaultLayout])],
@@ -400,6 +434,13 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
         Section::Scrollback => const { &[(None, section_fields(Section::Scrollback))] },
         Section::Effects => const { &[(None, section_fields(Section::Effects))] },
         Section::Blocks => const { &[(None, section_fields(Section::Blocks))] },
+        Section::History => &[
+            (None, &[Field::HistoryEnabled]),
+            (
+                Some(SettingsGroup::Limits),
+                &[Field::HistoryMaxSizeMb, Field::HistoryMaxAgeDays],
+            ),
+        ],
         Section::Selection => &[
             (None, &[Field::WordSeparators]),
             (
@@ -427,6 +468,12 @@ fn own_boxes(section: Section) -> &'static [SettingsGroup] {
         Section::Links => &[SettingsGroup::OpenRules],
         Section::Hints => &[SettingsGroup::HintPatterns],
         Section::Ssh => &[SettingsGroup::Hosts],
+        Section::History => &[
+            SettingsGroup::HistoryState,
+            SettingsGroup::HistoryHosts,
+            SettingsGroup::HistoryCommands,
+            SettingsGroup::HistoryDirectories,
+        ],
         Section::Assistant => &[SettingsGroup::Providers],
         Section::Profiles => &[SettingsGroup::ProfileList, SettingsGroup::Rules],
         Section::Layouts => &[SettingsGroup::LayoutList],
@@ -460,6 +507,11 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::RemoteControl,
         ],
         Section::Scrollback => &[Field::ScrollbackLines],
+        Section::History => &[
+            Field::HistoryEnabled,
+            Field::HistoryMaxSizeMb,
+            Field::HistoryMaxAgeDays,
+        ],
         Section::Blocks => &[
             Field::BlocksShowDuration,
             Field::BlocksShowExitCode,
@@ -657,6 +709,8 @@ fn same(current: &Value, new: &Value) -> bool {
 #[derive(Debug, Clone)]
 pub struct SettingsModel {
     config: Config,
+    /// Where the block history stands, as its thread last told.
+    history: history::Status,
     errors: LoadErrors,
     /// Error of the last write, cleared by the next write or reload.
     write_error: Option<ConfigError>,
@@ -708,6 +762,7 @@ impl SettingsModel {
     ) -> Self {
         let edited_theme = config.theme.active(appearance).to_owned();
         let mut model = Self {
+            history: history::Status::default(),
             config: config.clone(),
             errors: errors.clone(),
             write_error: None,
@@ -1122,6 +1177,19 @@ impl SettingsModel {
     }
 
     /// Records whether the quick terminal can run ([`crate::quick_terminal::supported`]).
+    pub fn set_history(&mut self, status: history::Status) {
+        self.history = status;
+    }
+
+    pub fn history(&self) -> &history::Status {
+        &self.history
+    }
+
+    /// Whether the configuration turns the history on.
+    pub fn history_enabled(&self) -> bool {
+        self.config.history.enabled
+    }
+
     pub fn set_quick_supported(&mut self, supported: bool) {
         self.quick_unsupported = !supported;
     }
@@ -1195,6 +1263,9 @@ impl SettingsModel {
                 Msg::Settings(SettingsMsg::SshHostNew),
             ],
             Section::Assistant => self.assistant_texts(),
+            Section::History => HistoryList::ALL
+                .map(|list| Msg::Settings(list.hint()))
+                .to_vec(),
             Section::Links => {
                 let mut texts = vec![Msg::Settings(SettingsMsg::OpenRulesHint)];
                 texts.extend(columns(
@@ -1411,6 +1482,30 @@ impl SettingsModel {
     /// Removes the exception of `host`, which then follows `ssh.integration`.
     pub fn remove_ssh_host(&self, host: &str) -> Change {
         Change::Remove(owned(&["ssh", "hosts", host]))
+    }
+
+    /// The entries of a list of the `[history]` section, in the order of the file.
+    pub fn history_list(&self, list: HistoryList) -> &[String] {
+        let history = &self.config.history;
+        match list {
+            HistoryList::Hosts => &history.hosts,
+            HistoryList::Commands => &history.exclude_commands,
+            HistoryList::Directories => &history.exclude_directories,
+        }
+    }
+
+    /// The change writing `entries` as `list`, `None` when they are the current ones. An
+    /// empty list removes the key.
+    pub fn set_history_list(&self, list: HistoryList, entries: &[String]) -> Option<Change> {
+        if self.history_list(list) == entries {
+            return None;
+        }
+        let path = owned(&["history", list.key()]);
+        Some(if entries.is_empty() {
+            Change::Remove(path)
+        } else {
+            Change::Set(path, Value::List(entries.to_vec()))
+        })
     }
 
     /// The valid rules of `links.open`, in the order of the file.

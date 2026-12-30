@@ -364,7 +364,7 @@ ohne die Suche zu öffnen.
 
 | Aktion                                 | Mit                                                 |
 |----------------------------------------|-----------------------------------------------------|
-| Die Suchleiste öffnen oder ihr die Tastatur zurückgeben | `Ctrl+Shift+F` oder **Im Verlauf suchen** in der Befehlspalette |
+| Die Suchleiste öffnen oder ihr die Tastatur zurückgeben | `Ctrl+Shift+F` oder **Im Verlauf des Bereichs suchen** in der Befehlspalette |
 | Zum älteren / neueren Treffer gehen    | `Enter` / `Shift+Enter` oder die Schaltflächen `↑` / `↓` |
 | Die Leiste schließen                   | `Escape` oder die Schaltfläche `×`                  |
 | Die Tastatur der Shell zurückgeben, Leiste bleibt offen | Klick in den Inhalt des Bereichs    |
@@ -419,3 +419,169 @@ eines Vollbildprogramms (`vim`, `less`, `htop`...). Solange ein solches Programm
 tut `Ctrl+Shift+F` nichts, und eine offene Leiste schließt sich.
 
 Tastenkürzel können geändert werden: siehe [Tastenkürzel](keybindings.md).
+
+## Blockverlauf
+
+Graphene kann die beendeten Befehle und ihre Ausgabe aufbewahren, nachdem ihr Bereich
+geschlossen wurde. Der Verlauf ist **standardmäßig aus**: Nichts wird auf die Festplatte
+geschrieben, bevor Sie ihn einschalten, mit **Verlauf aufzeichnen** im Abschnitt
+**Blockverlauf** des [Einstellungs-Tabs](configuration.md#einstellungs-tab) oder mit
+`enabled` in [`[history]`](configuration.md#history).
+
+Für jeden ausgeführten und beendeten Befehl werden aufgezeichnet: die Befehlszeile, ihr
+Prompt und ihre ganze Ausgabe mit Farben, der Exit-Code, die Startzeit, die Dauer und das
+Verzeichnis. Die Ausgabe ist die, die der Block am Ende des Befehls noch enthält, höchstens
+die Zeilen des [Scrollbacks](configuration.md#scrollback); Bilder werden ausgelassen.
+
+**Ein Befehl, der beim Schließen seines Bereichs noch läuft,** wird ebenfalls aufgezeichnet,
+als **unterbrochen**: seine bisherige Ausgabe, die bis dahin verstrichene Zeit und kein
+Exit-Code, mit derselben Verdeckung und denselben Ausschlüssen. Das betrifft die
+Schließvorgänge, die sich [rückgängig machen](tabs-and-panes.md#geschlossene-tabs-und-bereiche-wieder-öffnen) lassen; das Schließen des
+Fensters oder seines letzten Bereichs zeichnet nichts weiter auf, ebenso wenig ein Befehl, der
+seine Shell beendet (`exit`).
+
+**Ein wieder geöffneter Tab oder Bereich** bekommt seine frühere Ausgabe aus dem Verlauf
+zurück: siehe
+[geschlossene Tabs und Bereiche wieder öffnen](tabs-and-panes.md#geschlossene-tabs-und-bereiche-wieder-öffnen). Ein Befehl, der noch
+lief, ist an seinem Block als **unterbrochen** markiert.
+
+**Erkannte Geheimnisse werden vor dem Schreiben verdeckt.** Schlüssel, Token und
+Passwörter, die Graphene in der Befehlszeile, ihrem Prompt und der Ausgabe erkennt, werden
+als `[secret 1]`, `[secret 2]`... aufgezeichnet, mit derselben Nummer für denselben Wert in
+einem Block. Es sind dieselben, die der [Assistent verdeckt](assistant.md#was-gesendet-wird).
+
+**Die Erkennung ist nicht vollständig**: Ein Geheimnis in einer Form, die Graphene nicht
+erkennt, wird unverändert aufgezeichnet.
+
+Nicht aufgezeichnet werden:
+
+- leere und abgebrochene Befehlszeilen;
+- die Befehle eines entfernten Hosts in einer [SSH-Sitzung](#ssh-sitzungen), sofern er nicht
+  aufgeführt ist (der auf Ihrem Rechner getippte Befehl `ssh` wird aufgezeichnet);
+- die Befehle, die Sie ausschließen, siehe unten;
+- Befehle, die endeten, während kein Fenster offen war, wenn die Shell keine Startzeit liefert
+  (Bash älter als 4.2);
+- die Befehle eines [privaten Bereichs oder Tabs](#private-bereiche-und-tabs);
+- Befehle einer Shell ohne [Shell-Integration](#shell-integration).
+
+**Befehle, die endeten, während kein Fenster offen war** (ein Fenster, das im
+[Multiplexer-Server](tabs-and-panes.md#schließen-und-bestätigung) weiterläuft), werden beim
+Zurückholen des Fensters aufgezeichnet, mit denselben Ausschlüssen, wenn sie nach dem
+letzten Einschalten des Verlaufs und nach dem letzten **Alles löschen** gestartet wurden und
+innerhalb der Altersgrenze liegen. Jeder Befehl wird nur einmal aufgezeichnet, wie oft sein
+Fenster auch zurückgeholt wird; ein gelöschter Befehl kommt nicht wieder, und die eines
+privaten Bereichs bleiben außen vor. Aufgezeichnet werden kann nur, was Graphene von der
+Ausgabe des Bereichs noch behält, und nichts, wenn verloren ging, was sich das Fenster zu
+dem Bereich gemerkt hatte.
+
+**Entfernte Hosts werden einzeln hinzugefügt.** Schreiben Sie unter **Aufgezeichnete
+SSH-Hosts** oder in `hosts` jeden als `user@host`, genau so, wie die
+[Kopfzeile](#kopfzeile) seiner Blöcke ihn zeigt (Benutzer und Host, die `ssh` aus seiner
+Konfiguration auflöst, kein Alias). Nur Blöcke einer [SSH-Sitzung](#ssh-sitzungen) mit
+Integration haben einen Host.
+
+**Ausschlüsse** halten bestimmte Befehle heraus:
+
+- **Ausgeschlossene Befehle** (`exclude_commands`): Muster, die mit der ganzen Befehlszeile
+  verglichen werden, `*` steht für beliebigen Text. `vault *` schließt `vault kv get api` aus,
+  aber nicht `sudo vault status`; `*--password*` schließt jede Zeile mit `--password` aus.
+- **Ausgeschlossene Ordner** (`exclude_directories`): die in diesen Ordnern oder ihren
+  Unterordnern ausgeführten Befehle. Schreiben Sie einen vollständigen Pfad oder einen, der
+  mit `~/` beginnt; `~` ist Ihr persönlicher Ordner auf diesem Rechner, schreiben Sie für
+  einen Ordner eines entfernten Hosts also den vollständigen Pfad.
+
+Ohne Integration (`command ssh host`, ein Host mit einer anderen Shell, **Deaktivieren** im
+Dialog) bleibt alles, was eine `ssh`-Sitzung ausgibt, in einem einzigen **lokalen** Block, dem
+des Befehls `ssh`, der aufgezeichnet wird. Schließen Sie `ssh *` aus, um ihn herauszuhalten.
+
+Ausschlüsse und Hosts gelten für die ab dann beendeten Befehle: Bereits Aufgezeichnetes
+bleibt erhalten.
+
+Die Datenbank ist `history/history.db` im Zustandsordner von Graphene
+(`~/.local/state/graphene/` oder `$XDG_STATE_HOME/graphene/`), nur für Sie lesbar und
+verschlüsselt. Ihr Schlüssel liegt im Schlüsselbund Ihres Systems (GNOME Keyring, KWallet,
+KeePassXC, der Schlüsselbund von macOS). Ohne Schlüsselbund lässt sich der Verlauf nicht
+einschalten: Nichts wird je im Klartext geschrieben.
+
+Der Abschnitt **Blockverlauf** der Einstellungen zeigt, ob aufgezeichnet wird oder warum
+nicht, und wie viel Platz belegt ist:
+
+- **Angehalten**: Der Schlüsselbund ist gesperrt. Die letzten 100 Befehle warten im
+  Speicher und werden geschrieben, sobald er entsperrt ist (**Entsperren**); wird das
+  Fenster geschlossen, gehen sie verloren.
+- **Nicht verfügbar**: Es gibt keinen Schlüsselbund, oder er hat den Schlüssel des
+  aufgezeichneten Verlaufs nicht mehr. **Alles löschen** entfernt ihn dann und beginnt neu.
+
+Die ältesten Blöcke werden entfernt, sobald sie älter als 90 Tage sind oder der Verlauf
+mehr als 500 MiB belegt; beide Grenzen lassen sich ändern. **Alles löschen…** entfernt nach
+einer Bestätigung alle aufgezeichneten Blöcke. Das Ausschalten beendet die Aufzeichnung und
+behält den Bestand.
+
+### Verlaufsfenster
+
+**Im Blockverlauf suchen** (`open_history`) in der
+[Befehlspalette](tabs-and-panes.md#befehlspalette) öffnet die aufgezeichneten Blöcke über dem
+Fenster; die [Tastenkombination](keybindings.md) ist `Ctrl+Alt+F` (`Cmd+Alt+F` unter macOS). Die Liste zeigt die
+neuesten Blöcke zuerst, jeden mit seinem Befehl, wann und wo er lief, wie lange er dauerte
+mit dem Exit-Status, wenn er fehlschlug, und mit **unterbrochen**, wenn sein Bereich geschlossen wurde, während er lief. Die Vorschau daneben zeigt den ausgewählten
+Block: Prompt, Befehl und Ausgabe in den Farben des Themes. Eine Zeile, die länger als die Vorschau ist, wird in der nächsten fortgesetzt. Ziehen Sie an der rechten unteren Ecke des Fensters, um seine Größe zu ändern und so die Vorschau zu verbreitern; ein Doppelklick dort stellt die ursprüngliche Größe wieder her.
+
+- Die **Suche** findet einen Text in Befehlen und Ausgaben, unabhängig von der
+  Groß- und Kleinschreibung. Maskierte Geheimnisse werden nicht gefunden: Sie werden nicht
+  aufgezeichnet.
+- **Nur fehlgeschlagene** behält die Befehle, die mit einem Status ungleich null endeten.
+- **Nur dieser Ordner** behält die Befehle aus dem Ordner des Bereichs, aus dem das Fenster
+  geöffnet wurde.
+- **Alle Hosts** beschränkt auf lokale Befehle oder auf einen entfernten Host, sobald entfernte
+  Blöcke aufgezeichnet sind.
+- **Jederzeit** beschränkt auf die letzten 24 Stunden oder die letzten 7, 30 oder 90 Tage.
+
+`Auf` und `Ab` verschieben die Auswahl, `Bild auf` und `Bild ab` um zehn Blöcke, die
+`Eingabetaste` fügt den Befehl erneut ein und `Esc` schließt das Fenster. Ältere Blöcke
+werden geladen, wenn Sie das Ende der Liste erreichen.
+
+Die Schaltflächen unter der Liste wirken auf den ausgewählten Block:
+
+- **Erneut einfügen** setzt seinen Befehl an den Prompt des aktiven Bereichs, ohne ihn
+  auszuführen: Bereits Getipptes bleibt stehen. Die Shell muss an ihrem Prompt warten, mit
+  [Shell-Integration](#shell-integration). Ein mehrzeiliger Befehl braucht eine Shell mit
+  Bracketed Paste; ohne sie würden seine Zeilenumbrüche ihn ausführen, daher wird er
+  abgelehnt. Befehle mit verborgenen Zeichen oder Steuerzeichen werden ebenfalls abgelehnt.
+  Das Fenster sagt warum.
+- **Kopieren** legt den Befehl, seine Ausgabe oder beides als reinen Text in die
+  Zwischenablage.
+- **Exportieren…** öffnet das [Exportfenster](#blöcke-exportieren) für den Block, gezeichnet
+  in den Farben des Themes und in der Breite des aktiven Bereichs, um ihn als Markdown, HTML,
+  ANSI-Text oder PNG zu kopieren oder zu speichern.
+- **Löschen** entfernt diesen Block, die Blöcke des in den Filtern gewählten Zeitraums (nur
+  die, die auch zur Suche und den anderen Filtern passen) oder alles. Jedes Löschen verlangt
+  eine Bestätigung und lässt sich nicht rückgängig machen. Ein gelöschter Block kommt nicht
+  zurück, wenn sein Fenster wieder übernommen wird.
+
+**Maskierte Geheimnisse bleiben maskiert**: Was kopiert, erneut eingefügt oder exportiert
+wird, enthält an ihrer Stelle `[secret 1]`, da der Wert nie aufgezeichnet wurde. Ersetzen Sie
+ihn, bevor Sie den Befehl ausführen.
+
+Wenn nichts gelesen oder aufgezeichnet werden kann, sagt das Fenster warum und bietet den
+Ausweg an: **Einschalten**, wenn der Verlauf aus ist (die aufgezeichneten Blöcke bleiben
+lesbar), **Entsperren**, wenn der Schlüsselbund gesperrt ist, **Erneut versuchen**, wenn er
+nicht verfügbar ist, und **Löschen und neu beginnen**, wenn der Schlüsselbund den Schlüssel
+des Verlaufs nicht mehr hat.
+
+### Private Bereiche und Tabs
+
+Ein privater Bereich zeichnet nichts im Verlauf auf. **Privater Bereich**
+(`toggle_pane_private`) schaltet diesen Modus für den aktiven Bereich ein oder aus, und
+**Privater Tab** (`toggle_tab_private`) für alle Bereiche des Tabs: Alle werden privat, oder
+keiner mehr, wenn es alle schon waren. Beide stehen in der
+[Befehlspalette](tabs-and-panes.md#befehlspalette), mit den [Tastenkombinationen](keybindings.md) `Ctrl+Alt+P` für den Bereich und `Ctrl+Shift+Alt+P` für den Tab (unter macOS `Cmd` statt `Ctrl`). Ein großes, blasses Schloss erscheint hinter dem Text eines privaten Bereichs, und ein kleines auf seiner Titelleiste und auf dem Tab, der ihn enthält.
+
+Ein Befehl wird nicht aufgezeichnet, wenn sein Bereich zu irgendeinem Zeitpunkt seiner
+Ausführung privat war, auch wenn der Modus vor seinem Ende beendet wurde. Ein Bereich, der
+durch Teilen eines privaten entsteht, ist ebenfalls privat; ein neuer Tab oder ein neues
+Fenster nicht. Der Modus bleibt erhalten, wenn das Fenster abgelöst und wieder geöffnet wird,
+wenn die letzte Sitzung wiederhergestellt wird und wenn ein geschlossener Tab oder Bereich
+wieder geöffnet wird.
+
+Der private Modus betrifft nur den Blockverlauf: Bildschirm, Zurückblättern, die Blöcke des
+Bereichs und der Verlauf Ihrer Shell ändern sich nicht.

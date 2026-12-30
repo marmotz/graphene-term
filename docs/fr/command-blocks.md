@@ -360,7 +360,7 @@ sortie, sans ouvrir la recherche.
 
 | Pour                                   | Utilisez                                            |
 |----------------------------------------|-----------------------------------------------------|
-| Ouvrir la barre de recherche, ou lui redonner le clavier | `Ctrl+Shift+F`, ou **Rechercher dans l'historique** dans la palette de commandes |
+| Ouvrir la barre de recherche, ou lui redonner le clavier | `Ctrl+Shift+F`, ou **Rechercher dans l'historique du panneau** dans la palette de commandes |
 | Aller à l'occurrence plus ancienne / plus récente | `Enter` / `Shift+Enter`, ou les boutons `↑` / `↓` |
 | Fermer la barre                        | `Escape`, ou le bouton `×`                           |
 | Rendre le clavier au shell, barre ouverte | Cliquez dans le contenu du pane                  |
@@ -415,3 +415,165 @@ plein écran (`vim`, `less`, `htop`...). Pendant qu'un tel programme tourne,
 `Ctrl+Shift+F` ne fait rien, et une barre ouverte se ferme.
 
 Les raccourcis sont modifiables : voir [Raccourcis clavier](keybindings.md).
+
+## Historique des blocs
+
+Graphene peut conserver les commandes terminées et leur sortie après la fermeture de leur
+panneau. L'historique est **désactivé par défaut** : rien n'est écrit sur le disque avant
+que vous ne l'activiez, avec **Enregistrer l'historique** dans la section
+**Historique des blocs** de l'[onglet des réglages](configuration.md#onglet-des-paramètres), ou
+`enabled` dans [`[history]`](configuration.md#history).
+
+Il enregistre, pour chaque commande exécutée et terminée : la ligne de commande, son
+prompt et toute sa sortie avec ses couleurs, son code de retour, son heure de lancement,
+sa durée et son dossier. La sortie est celle que le bloc contient encore à la fin de la
+commande, au plus le nombre de lignes de l'[historique du terminal](configuration.md#scrollback) ;
+les images sont laissées de côté.
+
+**Une commande encore en cours à la fermeture de son panneau** est aussi enregistrée, comme
+**interrompue** : sa sortie jusque-là, le temps écoulé et aucun code de retour, avec les mêmes
+masquages et exclusions. Cela concerne les fermetures qui peuvent être
+[annulées](tabs-and-panes.md#rouvrir-les-onglets-et-panneaux-fermés) ; fermer la fenêtre ou son dernier panneau n'enregistre rien
+de plus, pas plus qu'une commande qui termine son shell (`exit`).
+
+**Un onglet ou un panneau rouvert** retrouve sa sortie précédente depuis l'historique : voir
+[rouvrir les onglets et panneaux fermés](tabs-and-panes.md#rouvrir-les-onglets-et-panneaux-fermés). Une commande encore en
+cours est marquée **interrompue** sur son bloc.
+
+**Les secrets reconnus sont masqués avant toute écriture.** Les clés, jetons et mots de
+passe que Graphene reconnaît, dans la ligne de commande, son prompt et la sortie, sont
+enregistrés sous la forme `[secret 1]`, `[secret 2]`..., avec le même numéro pour la même
+valeur dans un bloc. Ce sont ceux que l'[assistant masque](assistant.md#ce-qui-est-envoyé).
+
+**La détection n'est pas exhaustive** : un secret écrit d'une façon que Graphene ne
+reconnaît pas est enregistré tel quel.
+
+Ne sont pas enregistrés :
+
+- les lignes de commande vides ou abandonnées ;
+- les commandes d'un hôte distant, dans une [session SSH](#sessions-ssh), sauf s'il est listé
+  (la commande `ssh` tapée sur votre machine est enregistrée) ;
+- les commandes que vous excluez, voir ci-dessous ;
+- les commandes terminées alors qu'aucune fenêtre n'était ouverte, quand le shell ne donne pas
+  d'heure de lancement (Bash antérieur à 4.2) ;
+- les commandes d'un [panneau ou onglet privé](#panneaux-et-onglets-privés) ;
+- les commandes d'un shell sans [intégration](#intégration-shell).
+
+**Les commandes terminées alors qu'aucune fenêtre n'était ouverte** (une fenêtre laissée au
+[serveur multiplexeur](tabs-and-panes.md#fermeture-et-confirmation)) sont enregistrées à la
+reprise de la fenêtre, avec les mêmes exclusions, si elles ont été lancées après la dernière
+activation de l'historique et après le dernier **Tout effacer**, et dans la limite d'âge.
+Chaque commande est enregistrée une seule fois, quel que soit le nombre de reprises de sa
+fenêtre ; une commande effacée ne revient pas, et celles d'un panneau privé restent écartées.
+Seul ce que Graphene conserve encore de la sortie du panneau peut être enregistré, et rien
+quand il a perdu ce que la fenêtre avait retenu du panneau.
+
+**Les hôtes distants s'ajoutent un par un.** Sous **Hôtes SSH enregistrés**, ou dans `hosts`,
+écrivez chacun sous la forme `user@host`, exactement comme la
+[ligne d'en-tête](#ligne-den-tête) de ses blocs le montre (l'utilisateur et l'hôte que `ssh`
+tire de sa configuration, pas un alias). Seuls les blocs lancés dans une
+[session SSH](#sessions-ssh) avec l'intégration ont un hôte.
+
+**Les exclusions** écartent certaines commandes :
+
+- **Commandes exclues** (`exclude_commands`) : motifs comparés à toute la ligne de commande,
+  `*` remplaçant n'importe quel texte. `vault *` exclut `vault kv get api` mais pas
+  `sudo vault status` ; `*--password*` exclut toute ligne contenant `--password`.
+- **Dossiers exclus** (`exclude_directories`) : les commandes lancées dans ces dossiers ou
+  leurs sous-dossiers. Écrivez un chemin complet, ou commençant par `~/` ; `~` est votre
+  dossier personnel sur cet ordinateur : pour un dossier d'un hôte distant, écrivez le chemin
+  complet.
+
+Sans l'intégration (`command ssh host`, un hôte avec un autre shell, **Désactiver** dans la
+boîte de dialogue), tout ce qu'une session `ssh` affiche reste dans un seul bloc **local**,
+celui de la commande `ssh`, qui est enregistré. Excluez `ssh *` pour l'écarter.
+
+Les exclusions et les hôtes s'appliquent aux commandes terminées à partir de ce moment : ce
+qui est déjà enregistré reste.
+
+La base est `history/history.db` dans le dossier d'état de Graphene
+(`~/.local/state/graphene/`, ou `$XDG_STATE_HOME/graphene/`), lisible par vous seul et
+chiffrée. Sa clé est gardée dans le trousseau de votre système (GNOME Keyring, KWallet,
+KeePassXC, le Trousseau de macOS). Sans trousseau, l'historique ne peut pas être activé :
+rien n'est jamais écrit en clair.
+
+La section **Historique des blocs** des réglages indique s'il enregistre, sinon pourquoi,
+et la taille qu'il occupe :
+
+- **En pause** : le trousseau est verrouillé. Les 100 dernières commandes attendent en
+  mémoire et sont écrites une fois qu'il est déverrouillé (**Déverrouiller**) ; fermer la
+  fenêtre les perd.
+- **Indisponible** : pas de trousseau, ou le trousseau n'a plus la clé de l'historique
+  enregistré. **Tout effacer** le supprime alors et repart de zéro.
+
+Les blocs les plus anciens sont supprimés dès qu'ils ont plus de 90 jours ou que
+l'historique dépasse 500 Mio ; les deux limites sont réglables. **Tout effacer…** supprime
+tous les blocs enregistrés, après confirmation. Désactiver l'historique arrête
+l'enregistrement et conserve ce qu'il contient.
+
+### Fenêtre de l'historique
+
+**Rechercher dans l’historique des blocs** (`open_history`), dans la
+[palette de commandes](tabs-and-panes.md#palette-de-commandes), ouvre les blocs enregistrés par-dessus
+la fenêtre ; son [raccourci](keybindings.md) est `Ctrl+Alt+F` (`Cmd+Alt+F` sous macOS). La liste montre les blocs
+les plus récents d'abord, chacun avec sa commande, le moment et le lieu de son exécution, sa
+durée, son code de retour s'il a échoué et **interrompue** si son panneau a été fermé pendant
+son exécution. L'aperçu à côté montre le bloc sélectionné : son
+invite, sa commande et sa sortie, aux couleurs du thème. Une ligne plus longue que l'aperçu continue à la ligne. Tirez le coin inférieur droit de la fenêtre pour la redimensionner, ce qui élargit l'aperçu ; un double-clic à cet endroit lui rend sa taille d'origine.
+
+- La **recherche** trouve un texte dans les commandes et leur sortie, sans tenir compte de la
+  casse. Les secrets masqués sont introuvables : ils ne sont pas enregistrés.
+- **En échec seulement** garde les commandes sorties avec un code non nul.
+- **Ce dossier seulement** garde celles lancées dans le dossier du panneau d'où la fenêtre a
+  été ouverte.
+- **Tous les hôtes** permet de se limiter aux commandes locales ou à un hôte distant, une fois
+  des blocs distants enregistrés.
+- **Toute période** permet de se limiter aux dernières 24 heures, ou aux 7, 30 ou 90 derniers
+  jours.
+
+`Haut` et `Bas` déplacent la sélection, `PageHaut` et `PageBas` de dix blocs, `Entrée`
+réinsère la commande et `Échap` ferme la fenêtre. Les blocs plus anciens sont chargés quand
+vous atteignez la fin de la liste.
+
+Les boutons sous la liste agissent sur le bloc sélectionné :
+
+- **Réinsérer** place sa commande à l'invite du panneau actif, sans l'exécuter : ce qui est
+  déjà tapé reste. Le shell doit attendre à son invite, avec
+  l'[intégration shell](#intégration-shell). Une commande de plusieurs lignes demande un shell
+  avec le collage encadré (bracketed paste) ; sans lui, ses retours à la ligne
+  l'exécuteraient, elle est donc refusée. Les commandes contenant des caractères cachés ou de
+  contrôle sont refusées aussi. La fenêtre dit pourquoi.
+- **Copier** met la commande, sa sortie ou les deux dans le presse-papiers, en texte brut.
+- **Exporter…** ouvre la [fenêtre d'export](#exporter-des-blocs) sur le bloc, dessiné aux
+  couleurs du thème et à la largeur du panneau actif, pour le copier ou l'enregistrer en
+  Markdown, HTML, texte ANSI ou PNG.
+- **Effacer** retire ce bloc, les blocs de la période choisie dans les filtres (seulement
+  ceux qui correspondent aussi à la recherche et aux autres filtres), ou tout. Chaque
+  effacement demande une confirmation et est irréversible. Un bloc effacé ne revient pas
+  quand sa fenêtre est reprise.
+
+**Les secrets masqués restent masqués** : ce qui est copié, réinséré ou exporté contient
+`[secret 1]` à leur place, puisque la valeur n'a jamais été enregistrée. Remplacez-le avant
+d'exécuter la commande.
+
+Quand rien ne peut être lu ou enregistré, la fenêtre dit pourquoi et propose la sortie :
+**Activer** quand l'historique est désactivé (les blocs enregistrés restent lisibles),
+**Déverrouiller** quand le trousseau est verrouillé, **Réessayer** quand il est indisponible,
+et **Effacer et repartir** quand le trousseau n'a plus la clé de l'historique.
+
+### Panneaux et onglets privés
+
+Un panneau privé n'enregistre rien dans l'historique. **Panneau privé**
+(`toggle_pane_private`) active ou arrête ce mode pour le panneau actif, et **Onglet privé**
+(`toggle_tab_private`) pour tous les panneaux de l'onglet : ils deviennent tous privés, ou
+plus aucun s'ils l'étaient tous. Les deux sont dans la
+[palette de commandes](tabs-and-panes.md#palette-de-commandes), avec les [raccourcis](keybindings.md) `Ctrl+Alt+P` pour le panneau et `Ctrl+Shift+Alt+P` pour l'onglet (`Cmd` à la place de `Ctrl` sous macOS). Un grand cadenas discret apparaît derrière le texte d'un panneau privé, et un petit sur sa barre de titre et sur l'onglet qui le contient.
+
+Une commande n'est pas enregistrée si son panneau était privé à un moment de son exécution,
+même si le mode a été arrêté avant sa fin. Un panneau obtenu en divisant un panneau privé
+est privé aussi ; un nouvel onglet ou une nouvelle fenêtre ne l'est pas. Le mode est gardé
+quand la fenêtre est détachée puis rouverte, quand la dernière session est restaurée et
+quand un onglet ou un panneau fermé est rouvert.
+
+Le mode privé ne concerne que l'historique des blocs : l'écran, le défilement, les blocs du
+panneau et l'historique de votre shell ne changent pas.

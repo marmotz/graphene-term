@@ -520,3 +520,28 @@ fn unknown_keys_are_deleted_from_their_files_and_a_failure_is_shown() {
     assert!(model.write_error().is_some());
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn turning_the_history_on_waits_for_it_to_be_able_to_record() {
+    let other = Change::Set(path(&["history", "max_age_days"]), model::Value::Integer(7));
+    let off = Change::Set(path(&["history", "enabled"]), model::Value::Bool(false));
+    let mut changes = vec![other.clone(), off.clone()];
+    assert!(!take_history_activation(&mut changes));
+    assert_eq!(changes, [other.clone(), off]);
+
+    let mut changes = vec![history_activation(), other.clone()];
+    assert!(take_history_activation(&mut changes));
+    assert_eq!(changes, [other]);
+}
+
+#[test]
+fn the_history_is_turned_on_in_config_toml() {
+    let dir = temporary_dir("history-on");
+
+    enable_history(&dir).unwrap();
+
+    let (config, errors) = config::reload_from(&dir, &Config::default());
+    assert!(errors.is_empty(), "{errors:?}");
+    assert!(config.history.enabled);
+    std::fs::remove_dir_all(&dir).unwrap();
+}

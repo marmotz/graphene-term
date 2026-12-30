@@ -8,7 +8,7 @@
 //! high each, in a bar as wide as that maximum. Titles are truncated by the interface
 //! text.
 
-use super::badge::Pill;
+use super::badge::{Pill, lock_before};
 use crate::terminal::layout::Rect;
 use crate::terminal::progress::{self, ProgressBar, ProgressColors, ProgressView};
 use crate::workspace::TabBarPosition;
@@ -105,9 +105,20 @@ pub struct TabSlot {
     pub progress: Option<ProgressBar>,
     /// The icon of a tmux tab, before its title; `None` for a local tab.
     pub tmux_icon: Option<Rect>,
+    /// The lock before the title of a tab holding a private pane.
+    pub private: Option<Rect>,
 }
 
 impl TabSlot {
+    /// Puts the lock of a private tab before the title.
+    fn add_lock(&mut self, metrics: UiMetrics) {
+        let middle = self.rect.y + self.rect.height / 2.0;
+        let (lock, room) = lock_before(self.title_x, self.title_width, middle, metrics);
+        self.private = Some(lock);
+        self.title_x += room;
+        self.title_width -= room;
+    }
+
     /// Puts the tmux icon before the title. A tab too narrow for both has no icon drawn
     /// over its button.
     fn add_tmux_icon(&mut self, metrics: UiMetrics) {
@@ -319,6 +330,19 @@ impl TabBarLayout {
         }
     }
 
+    /// Marks the tabs holding a private pane, those `true` in order, with a lock: the
+    /// title gives it its room. To call after [`TabBarLayout::set_tmux`].
+    pub fn set_private(&mut self, private: &[bool]) {
+        for (tab, _) in self
+            .tabs
+            .iter_mut()
+            .zip(private)
+            .filter(|(_, private)| **private)
+        {
+            tab.add_lock(self.metrics);
+        }
+    }
+
     /// Shows on each tab, in order, its progress from `progress` (`None`: no bar), on
     /// its bottom edge, along a horizontal bar as along a side one.
     pub fn set_progress(&mut self, progress: &[Option<ProgressView>], colors: ProgressColors) {
@@ -338,6 +362,9 @@ impl TabBarLayout {
         let mut slot = TabSlot { progress, ..slot };
         if tab.tmux_icon.is_some() {
             slot.add_tmux_icon(self.metrics);
+        }
+        if tab.private.is_some() {
+            slot.add_lock(self.metrics);
         }
         slot
     }
@@ -377,6 +404,7 @@ impl TabBarLayout {
             pill,
             progress: None,
             tmux_icon: None,
+            private: None,
         }
     }
 

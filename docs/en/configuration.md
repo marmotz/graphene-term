@@ -131,7 +131,7 @@ The sidebar lists the sections in groups:
 | Group | Sections |
 |---|---|
 | Appearance | **Theme**, **Font**, **Cursor**, **Effects**, **Window**, **Tabs** |
-| Terminal | **Scrollback**, **Blocks**, **Selection**, **Links**, **Hints**, **Notifications** |
+| Terminal | **Scrollback**, **Blocks**, **Block history**, **Selection**, **Links**, **Hints**, **Notifications** |
 | Keyboard and automation | **Keyboard**, **Snippets**, **Triggers**, **Quick terminal** |
 | Sessions | **Profiles**, **Layouts**, **SSH** |
 | Application | **Language**, **Updates**, **Help** |
@@ -270,6 +270,19 @@ This is the complete list. Values shown are the defaults.
 | `copy_command_button` | `true` | `true` or `false`. Show a button copying the command in the header line of the block under the pointer. |
 | `copy_output_button` | `true` | `true` or `false`. Show a button copying the output there; not shown while the command runs. |
 | `menu_button` | `true` | `true` or `false`. Show a button opening the menu of the block there. With all six off, the blocks have no header line. |
+
+### `[history]`
+
+The [history of the finished blocks](command-blocks.md#block-history), off by default.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `enabled` | `false` | Records the finished commands and their output in an encrypted database, its key in the system keychain. |
+| `max_size_mb` | `500` | Size in MiB above which the oldest blocks are removed, at least 1. |
+| `max_age_days` | `90` | Age in days above which a block is removed, at least 1. |
+| `hosts` | `[]` | Remote hosts whose blocks are recorded too, each as `user@host`. |
+| `exclude_commands` | `[]` | Command lines which are not recorded, `*` standing for any text. |
+| `exclude_directories` | `[]` | Folders whose commands, subfolders included, are not recorded: full paths, or starting with `~`. |
 
 ### `[cursor]`
 

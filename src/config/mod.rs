@@ -32,11 +32,11 @@ pub use self::ai::{
 pub use self::error::{ConfigError, ConfigErrorKind, key_path};
 pub(crate) use self::files::reload_from;
 pub use self::files::{load, reload};
-pub(crate) use self::paths::config_file;
 pub use self::paths::{
     NotPrivateDir, NotPrivateReason, config_dir, release_runtime_dir, runtime_dir,
     runtime_dir_refusal, state_dir,
 };
+pub(crate) use self::paths::{config_file, create_private_dir};
 use self::reader::Reader;
 pub(crate) use self::reader::{UnknownConfigKey, check_hint_pattern, parse_root};
 pub use self::ssh::write_ssh_host;
@@ -48,9 +48,10 @@ pub use self::values::LinksConfig;
 pub use self::values::WindowScope;
 pub use self::values::{
     BlocksConfig, ClipboardConfig, CursorShape, EffectsConfig, FontConfig, FontFeatureList,
-    HelpConfig, Language, NotificationsConfig, OnClose, ProgramWrite, QuickTerminalConfig,
-    QuickTerminalEdge, QuickTerminalScreen, RateLimit, SnippetsConfig, StartupMode, TabPosition,
-    ThemeConfig, UpdateInterval, UpdatesConfig, WindowConfig, WindowStartup,
+    HelpConfig, HistoryConfig, Language, NotificationsConfig, OnClose, ProgramWrite,
+    QuickTerminalConfig, QuickTerminalEdge, QuickTerminalScreen, RateLimit, SnippetsConfig,
+    StartupMode, TabPosition, ThemeConfig, UpdateInterval, UpdatesConfig, WindowConfig,
+    WindowStartup,
 };
 pub use self::values::{BuiltinEffect, EffectSource};
 use self::values::{CursorConfig, KeyboardConfig};
@@ -129,6 +130,7 @@ pub struct Config {
     pub quick_terminal: QuickTerminalConfig,
     pub help: HelpConfig,
     pub blocks: BlocksConfig,
+    pub history: HistoryConfig,
     pub snippets: SnippetsConfig,
     pub effects: EffectsConfig,
     pub ssh: SshConfig,
@@ -220,6 +222,7 @@ impl Default for Config {
                 copy_output_button: true,
                 menu_button: true,
             },
+            history: HistoryConfig::default(),
             snippets: SnippetsConfig {
                 project: true,
                 folders: Vec::new(),
@@ -283,7 +286,7 @@ impl Config {
                 "font" | "window" | "scrollback" | "cursor" | "keyboard" | "selection" | "tabs"
                 | "clipboard" | "theme" | "updates" | "notifications" | "quick_terminal"
                 | "help" | "snippets" | "effects" | "ssh" | "profiles" | "layouts" | "links"
-                | "hints" | "ai" | "blocks" => {
+                | "hints" | "ai" | "blocks" | "history" => {
                     let DeValue::Table(table) = value.get_ref() else {
                         reader.error(
                             Some(value.span()),

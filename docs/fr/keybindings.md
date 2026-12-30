@@ -69,6 +69,8 @@ commande (voir [Éditeur de saisie](input-editor.md)).
 | `Ctrl+Shift+J` | Afficher la vue structurée du bloc sélectionné (ou du dernier), ou son texte |
 | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown`   | Sélectionner le bloc marqué précédent / suivant |
 | Lister les blocs marqués du panneau       | `Ctrl+Alt+B`                                    |
+| Rechercher dans l'historique des blocs    | `Ctrl+Alt+F`                                    |
+| Panneau privé, onglet privé : ne rien enregistrer dans l'historique des blocs, ou reprendre| `Ctrl+Alt+P`, `Ctrl+Shift+Alt+P`                |
 | `Ctrl+Shift+Alt+Z`                          | Replier tous les blocs terminés, ou tous les déplier    |
 
 Voir [Blocs de commande](command-blocks.md).
@@ -148,9 +150,10 @@ Sous macOS, les raccourcis `Cmd` remplacent ceux avec `Ctrl` : les touches `Ctrl
 | `Cmd+Alt+S` | Exporter les blocs |
 | `Cmd+Shift+Z`, `Cmd+Alt+Z` | Replier / déplier les blocs, ou tous les blocs terminés |
 | `Cmd+Shift+M`, `Cmd+Alt+B` | Marquer un bloc ; lister les blocs marqués |
+| `Cmd+Alt+F`, `Cmd+Alt+P`, `Cmd+Shift+Alt+P` | Rechercher dans l'historique des blocs ; panneau privé ; onglet privé |
 | `Cmd+Shift+Alt+Up` / `Cmd+Shift+Alt+Down` | Sélectionner le bloc marqué précédent / suivant |
 | `Cmd+Shift+J` | Vue structurée d'un bloc, ou son texte |
-| `Cmd+F` | Rechercher dans l'historique |
+| `Cmd+F` | Rechercher dans l'historique du panneau |
 | `Cmd+D`, `Cmd+Shift+D` | Diviser le pane, nouveau pane à droite / en dessous |
 | `Cmd+W`, `Cmd+Alt+W` | Fermer le pane / l'onglet |
 | `Cmd+Alt+Left` / `Right` / `Up` / `Down` | Donner le focus au pane dans cette direction |
@@ -426,6 +429,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Marquer un bloc / aller de signet en signet |
 | `name_bookmark` | Nommer un signet (aucun raccourci par défaut) |
 | `open_search`                            | Ouvrir la barre de recherche dans l'historique    |
+| `open_history`                           | Rechercher dans l’[historique des blocs](command-blocks.md#fenêtre-de-lhistorique) |
 | `split_right`, `split_down`              | Diviser le panneau                                |
 | `close_pane`                             | Fermer le panneau                                 |
 | `focus_pane_left`, `focus_pane_right`, `focus_pane_up`, `focus_pane_down` | Aller à un panneau voisin |
@@ -433,6 +437,8 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `next_pane`, `previous_pane`             | Parcourir les panneaux de l'onglet                |
 | `toggle_zoom`                            | Agrandir le panneau, ou le réduire                |
 | `toggle_broadcast_all`                   | Diffuser la saisie à tous les panneaux de l'onglet, ou arrêter |
+| `toggle_pane_private`                    | Ne rien enregistrer du panneau dans l'historique des blocs, ou arrêter |
+| `toggle_tab_private`                     | Ne rien enregistrer de l'onglet dans l'historique des blocs, ou arrêter |
 | `equalise_panes`                         | Donner la même taille à tous les panneaux de l'onglet (pas de raccourci par défaut) |
 | `detach_pane`                            | Déplacer le panneau dans un nouvel onglet (pas de raccourci par défaut) |
 | `move_tab_to_new_window`                 | Déplacer l'onglet vers une nouvelle fenêtre (sans raccourci par défaut) |

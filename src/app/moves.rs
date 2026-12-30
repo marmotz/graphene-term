@@ -8,6 +8,7 @@ use crate::mux::layout::{Layout, PaneLayout};
 use crate::mux::protocol::{DetachedWindow, ServerPaneId, WindowId as ServerWindowId};
 use crate::renderer::chrome::command_palette::{self, CommandPalette};
 use crate::renderer::chrome::context_menu::MoveTargets;
+use crate::state::history::writer::History;
 use crate::state::session::{WindowKind, WindowSnapshot};
 use crate::terminal::PaneId;
 use crate::terminal::pane::Pane;
@@ -205,7 +206,7 @@ impl Session {
     /// Merges the tab of `window`, which another window offers, into this one, shows it
     /// and brings the window to the front. When it cannot, the tab stays in the
     /// detached window.
-    pub(super) fn take_offered(&mut self, window: DetachedWindow) {
+    pub(super) fn take_offered(&mut self, window: DetachedWindow, history: &History) {
         let Some(connection) = self.host.connection().cloned() else {
             return;
         };
@@ -235,6 +236,7 @@ impl Session {
             &attaching,
             layout,
             &self.term_config,
+            history,
         ) {
             log::warn!("no pane left in the offered window");
             self.show_toast(ToastNotice::TabLeftDetached);
@@ -275,6 +277,7 @@ impl Session {
         {
             pane.terminal.resend_size(pane.layout.window_size());
         }
+        self.fetch_restored(new.iter().map(|&(id, _)| id));
         #[cfg(target_os = "linux")]
         if let Some(slot) = slot {
             self.workspace.move_tab(first, slot);

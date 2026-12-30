@@ -87,7 +87,8 @@ failure-run = Ejecutar
 
 ## Search bar
 
-open-search = Buscar en el historial
+open-search = Buscar en el historial del panel
+open-history = Buscar en el historial de bloques
 hints = Etiquetar los objetivos en pantalla
 hint-open = Abrir
 hint-insert = Insertar
@@ -134,6 +135,8 @@ next-pane = Panel siguiente
 previous-pane = Panel anterior
 toggle-zoom = Ampliar / reducir el panel
 toggle-broadcast-all = Difundir la entrada a todos los paneles / detener
+toggle-pane-private = Panel privado: no registrar nada / detener
+toggle-tab-private = Pestaña privada: no registrar nada / detener
 zoom-pane = Ampliar el panel
 unzoom-pane = Reducir el panel
 split-vertical = Dividir verticalmente
@@ -217,6 +220,7 @@ settings-section = { $section ->
     [window] Ventana
     [scrollback] Historial
     [blocks] Bloques
+    [history] Historial de bloques
     [cursor] Cursor
     [effects] Efectos
     [selection] Selección
@@ -260,6 +264,9 @@ settings-field = { $field ->
     [on-close] Al cerrar una ventana
     [remote-control] Permitir el control remoto
     [scrollback-lines] Líneas conservadas
+    [history-enabled] Guardar el historial
+    [history-max-size-mb] Tamaño máximo (MiB)
+    [history-max-age-days] Antigüedad máxima (días)
     [blocks-show-duration] Duración
     [blocks-show-exit-code] Código de salida
     [blocks-show-start-time] Hora de inicio
@@ -326,6 +333,10 @@ settings-group = { $group ->
     [limits] Límites
     [display] Visualización
     [hosts] Hosts
+    [history-state] Estado
+    [history-hosts] Hosts SSH registrados
+    [history-commands] Comandos excluidos
+    [history-directories] Carpetas excluidas
     [open-rules] Reglas de apertura
     [hint-patterns] Patrones propios
    *[behavior] Comportamiento
@@ -350,6 +361,9 @@ settings-field-hint = { $field ->
     [on-close] Qué hace el cierre de una ventana con los programas aún en marcha. Predeterminado: preguntar.
     [remote-control] El comando graphene ctl puede listar las ventanas, pestañas y paneles. Predeterminado: activado.
     [scrollback-lines] Líneas de historial que guarda cada panel. Predeterminado: { $default }.
+    [history-enabled] Comandos y salidas, cifrados en este equipo, secretos reconocidos ocultos. Predeterminado: no.
+    [history-max-size-mb] Al superarlo se eliminan los bloques más antiguos. Predeterminado: { $default }.
+    [history-max-age-days] Se eliminan los bloques más antiguos. Predeterminado: { $default }.
     [blocks-show-duration] Duración del comando en la cabecera del bloque, desde 1 s. Predeterminado: sí.
     [blocks-show-exit-code] Código de salida de un comando fallido en la cabecera. Predeterminado: sí.
     [blocks-show-start-time] Inicio del comando, con la fecha si no fue hoy. Predeterminado: sí.
@@ -613,6 +627,8 @@ action-description = { $action ->
     [resize-pane-down] Mueve el borde del panel hacia abajo.
     [toggle-zoom] Muestra el panel en toda la pestaña, o lo devuelve a su sitio.
     [toggle-broadcast-all] Envía lo que escribe a todos los paneles de la pestaña, o se detiene.
+    [toggle-pane-private] Deja las órdenes del panel fuera del historial de bloques, o se detiene.
+    [toggle-tab-private] Deja las órdenes de todos los paneles de la pestaña fuera del historial de bloques, o se detiene.
     [equalise-panes] Da el mismo tamaño a todos los paneles de la pestaña.
     [detach-pane] Mueve el panel a una pestaña propia.
     [copy] Copia la selección, o el bloque seleccionado, al portapapeles.
@@ -631,6 +647,7 @@ action-description = { $action ->
     [next-bookmark] Selecciona el bloque marcado de abajo.
     [list-bookmarks] Lista los bloques marcados del panel para saltar a uno.
     [open-search] Busca un texto en el historial del panel.
+    [open-history] Encuentra comandos pasados y su salida en el historial de bloques.
     [hints] Etiqueta las URL, identificadores y números en pantalla, para copiarlos, abrirlos o insertarlos.
     [create-trigger] Crea un disparador a partir del texto seleccionado, con su primera línea como patrón.
     [scroll-page-up] Sube una página, en el bloque seleccionado o el historial.
@@ -914,6 +931,51 @@ export-copy-failed = Error al copiar: { $error }
 export-save = Guardar…
 export-save-failed = No se pudo guardar el archivo: { $error }
 
+## History window
+history-window-title = Historial de bloques
+history-window-search = Buscar en comandos y salidas
+history-window-failed-only = Solo fallidos
+history-window-this-folder = Solo esta carpeta
+history-window-all-hosts = Todos los hosts
+history-window-local-host = Este equipo
+history-window-period = { $period ->
+    [day] Últimas 24 horas
+    [week] Últimos 7 días
+    [month] Últimos 30 días
+    [quarter] Últimos 90 días
+   *[any] Cualquier fecha
+}
+history-window-count = { $count ->
+    [one] { $count } bloque
+   *[other] { $count } bloques
+}
+history-window-count-more = Los { $count } bloques más recientes
+history-window-loading = Leyendo el historial…
+history-window-empty = Todavía no hay nada guardado.
+history-window-no-match = Ningún bloque coincide.
+history-window-exit = código { $code }
+history-window-interrupted = interrumpido
+restored-output = ── Salida anterior al cierre del panel ──
+restored-output-hint = Active el historial de bloques para conservar la salida de las pestañas y paneles reabiertos.
+history-window-turn-on = Activar
+history-window-locked = El llavero está bloqueado: no se puede leer el historial.
+history-window-start-over = Borrar y empezar de nuevo…
+history-window-start-over-confirm = Borrar y empezar de nuevo
+history-window-reinsert = Reinsertar
+history-window-reinsert-hint = Pone el comando en el prompt sin ejecutarlo (Intro)
+history-window-copy = Copiar
+history-window-copy-command = Comando
+history-window-copy-output = Salida
+history-window-copy-both = Comando y salida
+history-window-export = Exportar…
+history-window-erase = Borrar
+history-window-erase-block = Este bloque…
+history-window-erase-period = Bloques de este periodo…
+history-window-erase-block-ask = ¿Borrar este bloque? No se puede deshacer.
+history-window-erase-period-ask = ¿Borrar los bloques de este periodo que coinciden con la búsqueda y los filtros? No se puede deshacer.
+history-window-erase-confirm = Borrar
+history-window-erase-failed = No se han podido borrar los bloques.
+
 ## Program run by -E
 
 program-exited = { $exit ->
@@ -1050,6 +1112,36 @@ ssh-host-add = Añadir
 ssh-host-remove = Eliminar esta excepción
 ssh-hosts-empty = Ninguna excepción: todos los hosts siguen el modo de arriba.
 ssh-hosts-hint = Excepciones al modo de arriba. usuario@host prevalece sobre host.
+history-state-off = Desactivado: no se guarda nada.
+history-state-starting = Abriendo el historial…
+history-state-active = Activado: se registran los comandos terminados.
+history-state-paused = En pausa: el llavero está bloqueado. { $count ->
+    [one] { $count } bloque espera
+   *[other] { $count } bloques esperan
+} en memoria.
+history-no-keychain = No disponible: no hay llavero del sistema (GNOME Keyring, KWallet, KeePassXC…). Sin él no se escribe nada.
+history-locked = No activado: el llavero siguió bloqueado.
+history-key-missing = No disponible: el llavero no tiene la clave del historial guardado. Borra todo para empezar de nuevo.
+history-failed = No disponible: { $detail }
+history-size = Tamaño ocupado: { $size } MiB
+history-unlock = Desbloquear
+history-retry = Reintentar
+history-erase-ask = Borrar todo…
+history-erase-all = Borrar todo
+history-erase-confirm = ¿Borrar todos los bloques guardados? No se puede deshacer.
+history-erase-cancel = Cancelar
+history-hosts-hint = Se registran los comandos locales. Añade un host remoto para registrar también los suyos, escrito como aparece en sus bloques.
+history-hosts-empty = Ningún host: no se registra nada de un shell remoto.
+history-host-add = Añadir un host
+history-host-invalid = Sin guardar: escríbelo como user@host.
+history-commands-hint = Líneas de comando que no se registran. * sustituye cualquier texto.
+history-commands-empty = Ningún comando excluido.
+history-command-add = Añadir un comando
+history-directories-hint = Los comandos ejecutados en estas carpetas, incluidas sus subcarpetas, no se registran. ~ es tu carpeta personal.
+history-directories-empty = Ninguna carpeta excluida.
+history-directory-add = Añadir una carpeta
+history-directory-invalid = Sin guardar: escribe una ruta completa, o que empiece por ~/.
+history-entry-remove = Quitar esta entrada
 open-rules-hint = Comando que abre un archivo según su extensión; gana la primera regla que coincide. Se sustituyen {"{file}"}, {"{line}"} y {"{column}"}.
 open-rules-empty = Sin reglas: Graphene elige la aplicación.
 open-rule-extensions = Extensiones

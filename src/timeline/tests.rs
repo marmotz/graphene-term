@@ -1,6 +1,9 @@
 use super::testing::*;
 use super::*;
+use crate::state::history::Fingerprint;
+use crate::state::history::writer::Captured;
 use crate::terminal::progress::ProgressState;
+use crate::timeline::private::PrivateSpan;
 use alacritty_terminal::vte::ansi::NamedColor;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -1017,4 +1020,469 @@ fn the_stopwatch_of_a_replayed_command_without_start_time_shows_nothing() {
     session.feed(&start("sleep"));
     session.timeline.set_replaying(false);
     assert_eq!(stopwatch_of(&session, 3), None);
+}
+
+/// A session whose finished blocks are sent to a history.
+fn recorded_session() -> (Session, Captured) {
+    let mut session = Session::new(100);
+    let (sink, captured) = Captured::sink(true);
+    session.timeline.set_token(TOKEN);
+    session.timeline.set_history(sink);
+    (session, captured)
+}
+
+#[test]
+fn a_finished_command_is_handed_to_the_history() {
+    let (mut session, history) = recorded_session();
+    session.feed(&signal("cwd;L3RtcA=="));
+    session.feed(&signal("time;1700000000"));
+    session.feed(&format!("$ false\r\n{}", start("false")));
+    session.feed("nope\r\n");
+    session.feed(&signal("duration;12"));
+    session.feed(&end(1));
+
+    let blocks = history.blocks();
+
+    assert_eq!(blocks.len(), 1);
+    let block = &blocks[0];
+    assert_eq!(block.token, TOKEN);
+    assert_eq!(block.command, "false");
+    assert_eq!(block.exit_code, Some(1));
+    let shell_time = UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+    assert_eq!(block.shell_time, Some(shell_time));
+    assert_eq!(block.date, shell_time);
+    assert_eq!(block.shell_duration, Some(Duration::from_millis(12)));
+    assert_eq!(block.host, None);
+    let record = block.clone().into_record();
+    assert_eq!(record.header, "$ false");
+    assert_eq!(record.text, "nope");
+}
+
+#[test]
+fn a_command_without_shell_clock_gives_no_shell_time_nor_duration() {
+    let (mut session, history) = recorded_session();
+    session.command("ls", &["file"], 0);
+
+    let blocks = history.blocks();
+
+    assert_eq!(blocks[0].shell_time, None);
+    assert_eq!(blocks[0].shell_duration, None);
+    // Graphene's own measure.
+    assert!(blocks[0].duration.is_some());
+}
+
+#[test]
+fn a_replayed_command_without_shell_time_is_not_handed_to_the_history() {
+    let (mut session, history) = recorded_session();
+    session.timeline.set_replaying(true);
+    session.command("ls", &["file"], 0);
+    session.feed(&format!("$ sleep 9\r\n{}", start("sleep 9")));
+    session.timeline.set_replaying(false);
+    // Started while no window watched, ended live.
+    session.feed(&end(0));
+
+    let blocks = history.blocks();
+
+    assert_eq!(blocks.len(), 1);
+    assert_eq!(blocks[0].command, "sleep 9");
+    assert!(!blocks[0].replayed);
+}
+
+#[test]
+fn a_replayed_command_with_its_shell_time_is_handed_to_the_history() {
+    let (mut session, history) = recorded_session();
+    session.timeline.set_replaying(true);
+    session.feed(&signal("time;1700000000"));
+    session.command("ls", &["file"], 0);
+    session.timeline.set_replaying(false);
+
+    let blocks = history.blocks();
+
+    assert_eq!(blocks.len(), 1);
+    assert!(blocks[0].replayed);
+    let started = UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+    assert_eq!(blocks[0].date, started);
+}
+
+#[test]
+fn nothing_replayed_is_handed_to_the_history_without_the_token_of_the_pane() {
+    let (mut session, history) = recorded_session();
+    session.timeline.set_token("");
+    session.timeline.set_replaying(true);
+    session.feed(&signal("time;1700000000"));
+    session.command("ls", &["file"], 0);
+    session.timeline.set_replaying(false);
+
+    assert_eq!(session.timeline.blocks().len(), 1);
+    assert!(history.blocks().is_empty());
+}
+
+#[test]
+fn a_replayed_private_command_is_not_handed_to_the_history() {
+    let (mut session, history) = recorded_session();
+    let secret = format!(
+        "{}$ secret\r\n{}",
+        signal("time;1700000000"),
+        start("secret")
+    );
+    session.timeline.restore_private(vec![PrivateSpan {
+        from: 0,
+        to: Some(secret.len() as u64),
+    }]);
+    let mut offset = 0;
+    session.timeline.set_replaying(true);
+    feed_counted(&mut session, &mut offset, &secret);
+    feed_counted(&mut session, &mut offset, &end(0));
+    feed_counted(&mut session, &mut offset, &signal("time;1700000001"));
+    run_counted(&mut session, &mut offset, "after");
+    session.timeline.set_replaying(false);
+
+    assert_eq!(recorded(&history), ["after"]);
+}
+
+#[test]
+fn empty_and_cancelled_lines_are_not_handed_to_the_history() {
+    let (mut session, history) = recorded_session();
+    session.feed(&prompt());
+    session.feed("$ \r\n");
+    session.feed(&prompt());
+    session.feed("$ gone");
+    session.feed(&signal("cancel"));
+
+    assert_eq!(session.timeline.blocks().len(), 2);
+    assert!(history.blocks().is_empty());
+}
+
+#[test]
+fn the_blocks_of_an_ssh_session_are_handed_to_the_history_with_their_host() {
+    let (mut session, history) = recorded_session();
+    session.feed(&format!("$ ssh me@box\r\n{}", start("ssh me@box")));
+    session.feed(&enter(1, "me@box"));
+    session.command("uptime", &[], 0);
+
+    let blocks: Vec<(String, Option<String>)> = history
+        .blocks()
+        .into_iter()
+        .map(|b| (b.command, b.host))
+        .collect();
+
+    // The history thread keeps only the listed hosts.
+    assert_eq!(
+        blocks,
+        [
+            ("ssh me@box".to_owned(), None),
+            ("uptime".to_owned(), Some("me@box".to_owned())),
+        ]
+    );
+}
+
+#[test]
+fn nothing_is_handed_to_a_history_which_is_off() {
+    let mut session = Session::new(100);
+    let (sink, history) = Captured::sink(false);
+    session.timeline.set_history(sink);
+    session.command("ls", &[], 0);
+
+    assert!(history.blocks().is_empty());
+}
+
+#[test]
+fn a_block_too_long_to_stay_is_still_recorded() {
+    let (mut session, history) = recorded_session();
+    session.timeline.set_scrollback(1);
+    session.command("seq", &["1", "2", "3"], 0);
+
+    assert!(session.timeline.blocks().is_empty());
+    assert_eq!(history.blocks().len(), 1);
+}
+
+/// Feeds `bytes`, counting the output as the reader of a pane does.
+fn feed_counted(session: &mut Session, offset: &mut u64, bytes: &str) {
+    *offset += bytes.len() as u64;
+    session.timeline.set_offset(*offset);
+    session.feed(bytes);
+}
+
+/// A whole command, its start, output and end counted apart.
+fn run_counted(session: &mut Session, offset: &mut u64, name: &str) {
+    feed_counted(session, offset, &format!("$ {name}\r\n{}", start(name)));
+    feed_counted(session, offset, "out\r\n");
+    feed_counted(session, offset, &end(0));
+}
+
+fn recorded(history: &Captured) -> Vec<String> {
+    history.blocks().into_iter().map(|b| b.command).collect()
+}
+
+#[test]
+fn the_commands_of_a_private_pane_are_not_handed_to_the_history() {
+    let (mut session, history) = recorded_session();
+    let mut offset = 0;
+    run_counted(&mut session, &mut offset, "before");
+    session.timeline.set_private(true);
+    run_counted(&mut session, &mut offset, "secret");
+    session.timeline.set_private(false);
+    run_counted(&mut session, &mut offset, "after");
+
+    assert_eq!(recorded(&history), ["before", "after"]);
+}
+
+#[test]
+fn a_command_private_at_any_time_while_it_ran_is_not_recorded() {
+    let (mut session, history) = recorded_session();
+    let mut offset = 0;
+    // Turned on while it runs.
+    feed_counted(&mut session, &mut offset, &start("on"));
+    session.timeline.set_private(true);
+    feed_counted(&mut session, &mut offset, &end(0));
+    // Turned off while it runs.
+    feed_counted(&mut session, &mut offset, &start("off"));
+    session.timeline.set_private(false);
+    feed_counted(&mut session, &mut offset, &end(0));
+    // Both while a silent command runs.
+    feed_counted(&mut session, &mut offset, &start("both"));
+    session.timeline.set_private(true);
+    session.timeline.set_private(false);
+    feed_counted(&mut session, &mut offset, &end(0));
+    run_counted(&mut session, &mut offset, "next");
+
+    assert_eq!(recorded(&history), ["next"]);
+}
+
+#[test]
+fn a_mode_left_at_the_prompt_does_not_hide_the_next_command() {
+    let (mut session, history) = recorded_session();
+    let mut offset = 0;
+    session.timeline.set_private(true);
+    feed_counted(&mut session, &mut offset, &prompt());
+    session.timeline.set_private(false);
+    run_counted(&mut session, &mut offset, "ls");
+
+    assert_eq!(recorded(&history), ["ls"]);
+}
+
+#[test]
+fn the_ssh_command_of_a_private_pane_is_not_recorded() {
+    let (mut session, history) = recorded_session();
+    let mut offset = 0;
+    session.timeline.set_private(true);
+    feed_counted(&mut session, &mut offset, &start("ssh me@box"));
+    feed_counted(&mut session, &mut offset, &enter(1, "me@box"));
+
+    assert!(history.blocks().is_empty());
+}
+
+#[test]
+fn saved_private_spans_hide_the_replayed_commands_from_a_later_window() {
+    let (mut first, _) = recorded_session();
+    let mut offset = 0;
+    let shown = |session: &mut Session, offset: &mut u64| {
+        run_counted(session, offset, "before");
+        session.timeline.set_private(true);
+        run_counted(session, offset, "secret");
+    };
+    shown(&mut first, &mut offset);
+    let saved = first.timeline.saved_private();
+
+    // A window replaying the same output, then watching it go on.
+    let (mut second, history) = recorded_session();
+    second.timeline.restore_private(saved);
+    let mut offset = 0;
+    second.timeline.set_replaying(true);
+    run_counted(&mut second, &mut offset, "before");
+    run_counted(&mut second, &mut offset, "secret");
+    // Left before the replay ends: it must not uncover what was replayed.
+    second.timeline.set_private(false);
+    run_counted(&mut second, &mut offset, "detached");
+    second.timeline.set_replaying(false);
+    run_counted(&mut second, &mut offset, "live");
+
+    assert_eq!(recorded(&history), ["live"]);
+    let spans = second.timeline.saved_private();
+    assert_eq!(spans.len(), 1);
+    assert!(spans[0].to.is_some());
+}
+
+/// The fingerprints of the blocks `history` got, as it computes them itself.
+fn sent(history: &Captured) -> Vec<Fingerprint> {
+    history.blocks().iter().map(|b| b.fingerprint()).collect()
+}
+
+fn kept(session: &Session) -> Vec<Fingerprint> {
+    session.timeline.fingerprints().collect()
+}
+
+#[test]
+fn the_pane_keeps_the_fingerprints_of_the_blocks_sent_to_the_history() {
+    let (mut session, history) = recorded_session();
+    let mut offset = 0;
+    run_counted(&mut session, &mut offset, "before");
+    session.timeline.set_private(true);
+    run_counted(&mut session, &mut offset, "secret");
+    session.timeline.set_private(false);
+    run_counted(&mut session, &mut offset, "after");
+
+    let sent = sent(&history);
+    assert_eq!(sent.len(), 2);
+    assert_eq!(kept(&session), sent);
+}
+
+#[test]
+fn no_fingerprint_is_kept_while_the_history_is_off() {
+    let mut session = Session::new(100);
+    let (sink, _history) = Captured::sink(false);
+    session.timeline.set_token(TOKEN);
+    session.timeline.set_history(sink);
+    session.command("ls", &[], 0);
+
+    assert!(kept(&session).is_empty());
+}
+
+#[test]
+fn only_the_newest_fingerprints_are_kept() {
+    let (mut session, history) = recorded_session();
+    for number in 0..=FINGERPRINTS_MAX {
+        session.command(&format!("echo {number}"), &[], 0);
+    }
+
+    let sent = sent(&history);
+    assert_eq!(sent.len(), FINGERPRINTS_MAX + 1);
+    assert_eq!(kept(&session), sent[1..]);
+}
+
+/// Starts `name` with the output `working`, and leaves it running.
+fn run_unfinished(session: &mut Session, name: &str) {
+    session.feed(&format!("$ {name}\r\n{}working\r\n", start(name)));
+}
+
+fn interrupt(session: &mut Session) {
+    session.timeline.interrupt(&mut session.term, session.now);
+}
+
+#[test]
+fn a_command_interrupted_by_the_closure_of_its_pane_is_recorded() {
+    let (mut session, history) = recorded_session();
+    session.feed(&signal("time;1700000000"));
+    run_unfinished(&mut session, "make");
+    session.now += Duration::from_secs(30);
+
+    interrupt(&mut session);
+
+    assert_eq!(kept(&session).len(), 1);
+    let blocks = history.blocks();
+    assert_eq!(blocks.len(), 1);
+    assert_eq!(blocks[0].command, "make");
+    assert!(blocks[0].interrupted);
+    assert!(!blocks[0].replayed);
+    assert_eq!(blocks[0].exit_code, None);
+    assert_eq!(blocks[0].duration, Some(Duration::from_secs(30)));
+    assert_eq!(blocks[0].fingerprint(), kept(&session)[0]);
+    let record = blocks[0].clone().into_record();
+    assert!(record.interrupted);
+    assert_eq!(record.header, "$ make");
+    assert_eq!(record.text, "working");
+    assert_eq!(session.timeline.blocks()[0].status, Status::Unknown);
+    assert_eq!(session.timeline.current().phase, Phase::Prompt);
+    // Once: the next closure of the same pane finds nothing running.
+    interrupt(&mut session);
+    assert!(history.blocks().is_empty());
+}
+
+#[test]
+fn a_finished_command_is_not_interrupted() {
+    let (mut session, history) = recorded_session();
+    session.command("ls", &["file"], 0);
+
+    interrupt(&mut session);
+
+    let blocks = history.blocks();
+    assert_eq!(blocks.len(), 1);
+    assert!(!blocks[0].interrupted);
+    assert_eq!(session.timeline.blocks().len(), 1);
+}
+
+#[test]
+fn nothing_is_interrupted_at_the_prompt() {
+    let (mut session, history) = recorded_session();
+    session.feed(&format!("{}$ typed", prompt()));
+
+    interrupt(&mut session);
+
+    assert!(history.blocks().is_empty());
+    assert!(session.timeline.blocks().is_empty());
+}
+
+#[test]
+fn an_interrupted_full_screen_program_gives_the_output_of_the_main_screen() {
+    let (mut session, history) = recorded_session();
+    run_unfinished(&mut session, "vim");
+    session.feed("\x1b[?1049h\x1b[2Jfull screen");
+
+    interrupt(&mut session);
+
+    assert!(!session.term.mode().contains(TermMode::ALT_SCREEN));
+    let record = history.blocks()[0].clone().into_record();
+    assert_eq!(record.text, "working");
+}
+
+#[test]
+fn a_command_which_ended_on_the_alternate_screen_is_not_interrupted() {
+    let (mut session, history) = recorded_session();
+    run_unfinished(&mut session, "editor");
+    session.feed("\x1b[?1049h");
+    session.feed(&end(0));
+
+    interrupt(&mut session);
+
+    let blocks = history.blocks();
+    assert_eq!(blocks.len(), 1);
+    assert!(!blocks[0].interrupted);
+    assert_eq!(blocks[0].exit_code, Some(0));
+    assert_eq!(kept(&session).len(), 1);
+}
+
+#[test]
+fn an_interrupted_command_of_a_private_pane_is_not_recorded() {
+    let (mut session, history) = recorded_session();
+    let mut offset = 0;
+    session.timeline.set_private(true);
+    feed_counted(&mut session, &mut offset, &start("secret"));
+    interrupt(&mut session);
+    session.timeline.set_private(false);
+    // Turned on while it runs, with no output since.
+    feed_counted(&mut session, &mut offset, &start("silent"));
+    session.timeline.set_private(true);
+    interrupt(&mut session);
+
+    assert!(history.blocks().is_empty());
+    assert!(kept(&session).is_empty());
+}
+
+#[test]
+fn an_interrupted_command_follows_the_history_being_off_and_the_replay() {
+    let mut off = Session::new(100);
+    let (sink, history) = Captured::sink(false);
+    off.timeline.set_history(sink);
+    run_unfinished(&mut off, "make");
+    interrupt(&mut off);
+    assert!(history.blocks().is_empty());
+
+    // Its end may only not be read yet.
+    let (mut replaying, history) = recorded_session();
+    replaying.timeline.set_replaying(true);
+    run_unfinished(&mut replaying, "make");
+    interrupt(&mut replaying);
+    assert!(history.blocks().is_empty());
+    assert_eq!(replaying.timeline.current().phase, Phase::Running);
+}
+
+#[test]
+fn a_command_which_ended_its_shell_is_not_interrupted() {
+    let (mut session, history) = recorded_session();
+    run_unfinished(&mut session, "exit");
+    session.timeline.program_ended();
+
+    interrupt(&mut session);
+
+    assert!(history.blocks().is_empty());
 }

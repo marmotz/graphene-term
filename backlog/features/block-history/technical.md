@@ -43,8 +43,10 @@ L'en-tête et la sortie sont stockés comme le produit
 [ansi.rs](../../../src/timeline/export/ansi.rs). À la lecture, ils sont rejoués dans un
 `Term` : l'aperçu et l'export (texte, Markdown, HTML, PNG) réutilisent le code existant.
 
-Recherche : index FTS5 à trigrammes sur la commande et le texte brut. À vérifier dès la
-première tâche : FTS5 est-il compilé dans le SQLCipher embarqué ? Sinon, `LIKE`.
+Recherche : index FTS5 à trigrammes sur la commande et le texte brut. Vérifié
+([#623](https://github.com/marmotz/graphene-term/issues/623)) : FTS5 et son découpage en
+trigrammes sont compilés dans le SQLCipher embarqué par `rusqlite` 0.44. `LIKE` ne sert
+qu'aux recherches de moins de trois caractères.
 
 ### Clé
 
@@ -85,6 +87,9 @@ L'insertion ignore une empreinte déjà présente.
 - Un bloc rejoué n'est enregistré que s'il porte une heure du shell postérieure à
   l'activation et au dernier effacement total. Sans heure (bash < 4.2), les commandes
   terminées sans fenêtre sont perdues.
+- Ni sans jeton de session (mise en page perdue : l'état privé est inconnu), ni plus vieux
+  que la limite d'âge (un bloc purgé ne revient pas). Le filtre par date est appliqué par le
+  thread d'écriture, qui seul connaît les dates de la base.
 - Un bloc effacé garde une ligne `deleted` avec sa seule empreinte, pour ne pas réapparaître
   à la réouverture.
 
@@ -102,7 +107,8 @@ L'insertion ignore une empreinte déjà présente.
 - **Mode privé** : actions « panneau privé » et « onglet privé », badge visible, drapeau
   gardé dans `PaneLayout` ([layout.rs](../../../src/mux/layout.rs), l. 24-42) pour que la
   relecture ne l'ignore pas. Un bloc est privé si le mode l'est à sa fin ou l'a été
-  pendant son exécution.
+  pendant son exécution. `PaneLayout::private` garde les intervalles de sortie passés en
+  mode privé (`timeline/private.rs`), pour que la relecture n'enregistre aucun bloc privé.
 
 ## Configuration et réglages
 

@@ -227,6 +227,9 @@ Ti servono:
   la toolchain stabile, quindi rustup la sceglie automaticamente.
 - **Git** e un **compilatore C**: `build-essential` su Debian e Ubuntu, `gcc` su
   Fedora, gli Xcode Command Line Tools su macOS (`xcode-select --install`).
+- **Perl** e **make**, solo su Linux, per compilare l'OpenSSL incluso in Graphene:
+  `perl` su Debian e Ubuntu (`build-essential` include `make`), `perl-core` e `make` su
+  Fedora.
 
 Poi:
 

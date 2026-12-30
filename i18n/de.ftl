@@ -87,7 +87,8 @@ failure-run = Ausführen
 
 ## Search bar
 
-open-search = Im Verlauf suchen
+open-search = Im Verlauf des Bereichs suchen
+open-history = Im Blockverlauf suchen
 hints = Ziele auf dem Bildschirm beschriften
 hint-open = Öffnen
 hint-insert = Einfügen
@@ -134,6 +135,8 @@ next-pane = Nächster Bereich
 previous-pane = Vorheriger Bereich
 toggle-zoom = Bereich maximieren / wiederherstellen
 toggle-broadcast-all = Eingabe an alle Bereiche senden / beenden
+toggle-pane-private = Privater Bereich: nichts aufzeichnen / beenden
+toggle-tab-private = Privater Tab: nichts aufzeichnen / beenden
 zoom-pane = Bereich maximieren
 unzoom-pane = Bereich wiederherstellen
 split-vertical = Vertikal teilen
@@ -217,6 +220,7 @@ settings-section = { $section ->
     [window] Fenster
     [scrollback] Verlauf
     [blocks] Blöcke
+    [history] Blockverlauf
     [cursor] Cursor
     [effects] Effekte
     [selection] Auswahl
@@ -260,6 +264,9 @@ settings-field = { $field ->
     [on-close] Beim Schließen eines Fensters
     [remote-control] Fernsteuerung erlauben
     [scrollback-lines] Behaltene Zeilen
+    [history-enabled] Verlauf aufzeichnen
+    [history-max-size-mb] Maximale Größe (MiB)
+    [history-max-age-days] Maximales Alter (Tage)
     [blocks-show-duration] Dauer
     [blocks-show-exit-code] Exit-Code
     [blocks-show-start-time] Startzeit
@@ -326,6 +333,10 @@ settings-group = { $group ->
     [limits] Grenzen
     [display] Anzeige
     [hosts] Hosts
+    [history-state] Zustand
+    [history-hosts] Aufgezeichnete SSH-Hosts
+    [history-commands] Ausgeschlossene Befehle
+    [history-directories] Ausgeschlossene Ordner
     [open-rules] Öffnungsregeln
     [hint-patterns] Eigene Muster
    *[behavior] Verhalten
@@ -350,6 +361,9 @@ settings-field-hint = { $field ->
     [on-close] Was das Schließen eines Fensters mit noch laufenden Programmen macht. Standard: fragen.
     [remote-control] Der Befehl graphene ctl kann Fenster, Tabs und Bereiche auflisten. Standard: an.
     [scrollback-lines] Verlaufszeilen, die jeder Bereich behält. Standard: { $default }.
+    [history-enabled] Befehle und Ausgaben, auf diesem Rechner verschlüsselt, erkannte Geheimnisse verdeckt. Standard: aus.
+    [history-max-size-mb] Darüber werden die ältesten Blöcke entfernt. Standard: { $default }.
+    [history-max-age-days] Ältere Blöcke werden entfernt. Standard: { $default }.
     [blocks-show-duration] Laufzeit in der Kopfzeile des Blocks, ab 1 s. Standard: an.
     [blocks-show-exit-code] Exit-Code eines fehlgeschlagenen Befehls in der Kopfzeile. Standard: an.
     [blocks-show-start-time] Start des Befehls, mit Datum, wenn nicht heute. Standard: an.
@@ -613,6 +627,8 @@ action-description = { $action ->
     [resize-pane-down] Verschiebt den Rand des Bereichs nach unten.
     [toggle-zoom] Zeigt den Bereich über den ganzen Tab, oder stellt ihn wieder her.
     [toggle-broadcast-all] Sendet Ihre Eingabe an alle Bereiche des Tabs, oder hört damit auf.
+    [toggle-pane-private] Hält die Befehle des Bereichs aus dem Blockverlauf heraus, oder hört damit auf.
+    [toggle-tab-private] Hält die Befehle aller Bereiche des Tabs aus dem Blockverlauf heraus, oder hört damit auf.
     [equalise-panes] Gibt allen Bereichen des Tabs dieselbe Größe.
     [detach-pane] Verschiebt den Bereich in einen eigenen Tab.
     [copy] Kopiert die Auswahl, oder den ausgewählten Block, in die Zwischenablage.
@@ -631,6 +647,7 @@ action-description = { $action ->
     [next-bookmark] Wählt den markierten Block darunter aus.
     [list-bookmarks] Listet die markierten Blöcke des Bereichs auf, um zu einem zu springen.
     [open-search] Sucht einen Text im Verlauf des Bereichs.
+    [open-history] Findet frühere Befehle und ihre Ausgabe im Blockverlauf.
     [hints] Beschriftet URLs, Kennungen und Zahlen auf dem Bildschirm, um sie zu kopieren, zu öffnen oder einzufügen.
     [create-trigger] Erstellt aus dem ausgewählten Text einen Trigger mit dessen erster Zeile als Muster.
     [scroll-page-up] Blättert eine Seite nach oben, im ausgewählten Block oder im Verlauf.
@@ -914,6 +931,51 @@ export-copy-failed = Kopieren fehlgeschlagen: { $error }
 export-save = Speichern…
 export-save-failed = Die Datei konnte nicht gespeichert werden: { $error }
 
+## History window
+history-window-title = Blockverlauf
+history-window-search = Befehle und Ausgaben durchsuchen
+history-window-failed-only = Nur fehlgeschlagene
+history-window-this-folder = Nur dieser Ordner
+history-window-all-hosts = Alle Hosts
+history-window-local-host = Dieser Rechner
+history-window-period = { $period ->
+    [day] Letzte 24 Stunden
+    [week] Letzte 7 Tage
+    [month] Letzte 30 Tage
+    [quarter] Letzte 90 Tage
+   *[any] Jederzeit
+}
+history-window-count = { $count ->
+    [one] { $count } Block
+   *[other] { $count } Blöcke
+}
+history-window-count-more = Die { $count } neuesten Blöcke
+history-window-loading = Der Verlauf wird gelesen…
+history-window-empty = Noch nichts aufgezeichnet.
+history-window-no-match = Kein Block passt.
+history-window-exit = Exit-Status { $code }
+history-window-interrupted = unterbrochen
+restored-output = ── Ausgabe von vor dem Schließen des Bereichs ──
+restored-output-hint = Schalten Sie den Blockverlauf ein, um die Ausgabe wieder geöffneter Tabs und Bereiche aufzubewahren.
+history-window-turn-on = Einschalten
+history-window-locked = Der Schlüsselbund ist gesperrt: Der Verlauf kann nicht gelesen werden.
+history-window-start-over = Löschen und neu beginnen…
+history-window-start-over-confirm = Löschen und neu beginnen
+history-window-reinsert = Erneut einfügen
+history-window-reinsert-hint = Setzt den Befehl an den Prompt, ohne ihn auszuführen (Eingabetaste)
+history-window-copy = Kopieren
+history-window-copy-command = Befehl
+history-window-copy-output = Ausgabe
+history-window-copy-both = Befehl und Ausgabe
+history-window-export = Exportieren…
+history-window-erase = Löschen
+history-window-erase-block = Diesen Block…
+history-window-erase-period = Blöcke dieses Zeitraums…
+history-window-erase-block-ask = Diesen Block löschen? Das lässt sich nicht rückgängig machen.
+history-window-erase-period-ask = Die Blöcke dieses Zeitraums löschen, die zur Suche und den Filtern passen? Das lässt sich nicht rückgängig machen.
+history-window-erase-confirm = Löschen
+history-window-erase-failed = Die Blöcke konnten nicht gelöscht werden.
+
 ## Program run by -E
 
 program-exited = { $exit ->
@@ -1053,6 +1115,36 @@ ssh-host-add = Hinzufügen
 ssh-host-remove = Diese Ausnahme entfernen
 ssh-hosts-empty = Keine Ausnahme: Alle Hosts folgen dem Modus oben.
 ssh-hosts-hint = Ausnahmen vom Modus oben. benutzer@host hat Vorrang vor host.
+history-state-off = Aus: Es wird nichts aufgezeichnet.
+history-state-starting = Verlauf wird geöffnet…
+history-state-active = Ein: abgeschlossene Befehle werden aufgezeichnet.
+history-state-paused = Angehalten: Der Schlüsselbund ist gesperrt. { $count ->
+    [one] { $count } Block wartet
+   *[other] { $count } Blöcke warten
+} im Speicher.
+history-no-keychain = Nicht verfügbar: kein Schlüsselbund des Systems (GNOME Keyring, KWallet, KeePassXC…). Ohne ihn wird nichts geschrieben.
+history-locked = Nicht eingeschaltet: Der Schlüsselbund blieb gesperrt.
+history-key-missing = Nicht verfügbar: Der Schlüsselbund hat keinen Schlüssel für den aufgezeichneten Verlauf. Alles löschen, um neu zu beginnen.
+history-failed = Nicht verfügbar: { $detail }
+history-size = Belegte Größe: { $size } MiB
+history-unlock = Entsperren
+history-retry = Erneut versuchen
+history-erase-ask = Alles löschen…
+history-erase-all = Alles löschen
+history-erase-confirm = Alle aufgezeichneten Blöcke löschen? Das lässt sich nicht rückgängig machen.
+history-erase-cancel = Abbrechen
+history-hosts-hint = Lokale Befehle werden aufgezeichnet. Füge einen entfernten Host hinzu, um auch seine aufzuzeichnen, so geschrieben, wie seine Blöcke ihn zeigen.
+history-hosts-empty = Kein Host: aus einer entfernten Shell wird nichts aufgezeichnet.
+history-host-add = Host hinzufügen
+history-host-invalid = Nicht gespeichert: schreibe ihn als user@host.
+history-commands-hint = Befehlszeilen, die nicht aufgezeichnet werden. * steht für beliebigen Text.
+history-commands-empty = Kein Befehl ist ausgeschlossen.
+history-command-add = Befehl hinzufügen
+history-directories-hint = In diesen Ordnern samt Unterordnern ausgeführte Befehle werden nicht aufgezeichnet. ~ ist dein persönlicher Ordner.
+history-directories-empty = Kein Ordner ist ausgeschlossen.
+history-directory-add = Ordner hinzufügen
+history-directory-invalid = Nicht gespeichert: gib einen vollständigen Pfad ein oder einen, der mit ~/ beginnt.
+history-entry-remove = Diesen Eintrag entfernen
 open-rules-hint = Befehl, der eine Datei nach ihrer Endung öffnet; die erste passende Regel gewinnt. {"{file}"}, {"{line}"} und {"{column}"} werden ersetzt.
 open-rules-empty = Keine Regel: Graphene wählt die Anwendung.
 open-rule-extensions = Endungen

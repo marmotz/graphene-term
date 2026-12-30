@@ -14,7 +14,7 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 | `renderer`  | Everything drawn: frame capture, interface (`chrome`), images, effects, GPU   |
 | `search`    | History search and text selection                                             |
 | `snippets`  | Snippet files: format, `{{name}}` parameters, discovery from a directory      |
-| `state`     | State kept between two launches: saved session, window size, help             |
+| `state`     | State kept between two launches: saved session, window size, help, block history |
 | `terminal`  | A shell and its pane: PTY, processes, progress, grid geometry, links, hints   |
 | `theme`     | Theme files, palette, system appearance                                       |
 | `timeline`  | Command blocks: block signals, shell integration, view rows, block actions    |
@@ -90,6 +90,10 @@ src/
                      the menu does
     assistant_panel.rs  assistant panel: opened and closed, keyboard focus, locality asked off
                      the UI thread, requests sent and their events, configuration applied
+    history/         history window (`Overlay::History`): search, filters, selection, copy,
+                     reinsertion, erasure, export and the way out of the states which record
+                     nothing (mod.rs, filled by the reader thread);
+                     drawing in the egui layer (view.rs, pure)
     help_panel.rs    help panel: placed right of the window below the banner, opened and
                      closed, keyboard focus and keys (pure), links clicked, width and shade saved to help.json
     hotkey.rs        global hotkey of the quick terminal process, its hidden start and autostart
@@ -110,6 +114,7 @@ src/
     overlays.rs      dialog, command palette and context menus
     rules.rs         automatic profile switching: reads the pane contexts, applies the rules
     pane_drag.rs     dragging a pane to another place of the workspace
+    private.rs       private panes and tabs: toggles, inherited by a split
     panes.rs         panes and tabs: focus, split, creation, closing
     pointer.rs       mouse buttons, moves and wheel
     quick.rs         window of the quick terminal: placement, shown and hidden on the commands of
@@ -276,6 +281,7 @@ src/
     clock.rs         local date (`LocalDate`) and time left until midnight, from `localtime_r`
     editor.rs        application opening a file (rule, desktop, VISUAL/EDITOR) and its command line,
                      syntax of the known editors
+    file_lock.rs     exclusive `flock` on a file, held until it is closed
     keychain.rs      secrets kept by the system (`Secret`, `Keychain`, `SystemKeychain`): Secret
                      Service on Linux, Keychain on macOS, blocking calls run `in_background`
     opener.rs        opens a URI with xdg-open (open on macOS) from a detached thread
@@ -499,6 +505,8 @@ src/
         models.rs           model used, models offered, and the list asked from the server
         connection_test.rs  save, test and delete, and where the test stands
       ssh.rs           SSH section: the [ssh.hosts] exceptions, under the mode field
+      history.rs       history section: where the block history stands, its size, "Erase all"
+      history/lists.rs its lists: recorded SSH hosts, excluded commands and folders
       naming.rs        naming row and remembered text field shared by the profiles and layouts
                        sections
       profiles.rs      profiles section: list of profiles, their fields, the ordered rules
@@ -520,6 +528,25 @@ src/
     assistant.rs     assistant.json state file: the provider used last
     help.rs          help.json state file: help panel width and shade, first steps window and tips seen,
                      merged with the file on each save (the quick terminal writes it too)
+    history/
+      mod.rs           history of the finished blocks: `Record`, `Fingerprint`, the block as
+                       the timeline hands it over (`Finished`), its folder
+                       `<state_dir>/history/`
+      policy.rs        which blocks are recorded: by their status in the timeline, then by the
+                       listed hosts, the exclusions and, for a replayed one, its date on the
+                       writer thread (pure)
+      mask.rs          secrets of the command, header and output replaced before they are
+                       written (`assistant::secrets::Masker`, one per block; pure)
+      reader.rs        the `history-reader` thread of the history window: listings and previews
+      replay.rs        the stored SGR text replayed into a terminal, for the previews and the
+                       exported picture (pure)
+      writer.rs        the `history` thread: state, activation, insertion, purge, erasure;
+                       `History` drives it, a `Sink` feeds it
+      key.rs           key of the database: read from the keychain, else created under a
+                       file lock; `KeyError` (no keychain, locked, key missing)
+      store.rs         encrypted database `history.db`: schema, insertion ignoring a known
+                       fingerprint, listing and search (`Filter`), erasure keeping the
+                       fingerprint, purge by age then size, deletion
   terminal/
     mod.rs           Host (multiplexing server or this process), PTY spawn on it, live Term,
                      timeline and session token, event proxy to the UI thread
@@ -594,6 +621,10 @@ src/
     block_actions.rs  target blocks, block navigation, copied block / command / output (pure)
     block_selection.rs  selected blocks of a pane: range anchor and last block targeted (pure)
     bookmarks.rs     bookmarks of the blocks: mark, unmark, name (pure)
+    restore.rs       previous output of a reopened pane: the blocks read back from the block
+                     history, the separator line or the hint (pure)
+    private.rs       private mode of a pane: the stretches of its output kept out of the block
+                     history (pure)
     pane_text.rs     text of a pane read by a program: screen, history, one block, plain or with
                      its SGR sequences (pure)
     export/          exported blocks (pure)
@@ -641,7 +672,8 @@ src/
     mod.rs           Workspace: tabs, panes by PaneId, active tab and pane, zoom, per-tab broadcast
                      set, title fallback, pane moves (pure)
     closed.rs        closed tabs and panes of a window (`ClosedStack`, 10 entries, never on disk):
-                     what a closure records and where it comes back (pure)
+                     what a closure records (history fingerprints included)
+                     and where it comes back (pure)
     drop.rs          drop targets of a dragged pane: edge or center of a pane, tab, new tab,
                      highlight (pure)
     tmux.rs          tabs of the tmux windows: origin, rectangles from the cells of tmux, size of the
@@ -669,6 +701,7 @@ Pure modules (`config/ai`, `config/mod`, `config/reader`, `config/values`, `i18n
 `search/pane_search`, `search/selection`, `settings/model`, `settings/search`, `renderer/egui_layer/visuals`,
 `terminal/layout`, `terminal/links`, `terminal/tmux` but its gateway, `theme/mod`, `theme/palette`,
 `timeline/block_actions`, `timeline/fold_animation`, `timeline/mod`, `timeline/pane_text`,
+`timeline/private`,
 `timeline/signals`,
 `timeline/view`, `timeline/export`, `timeline/structured`, `update`, `workspace`) hold the logic and are unit tested. GPU, window
 and HTTP code (`update::fetch_latest`) stay thin.

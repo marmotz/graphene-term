@@ -16,6 +16,8 @@ pub mod explanation;
 pub mod export;
 pub mod fold_animation;
 pub mod pane_text;
+pub mod private;
+pub mod restore;
 pub mod run;
 pub mod shell_integration;
 pub mod signals;
@@ -36,14 +38,18 @@ use alacritty_terminal::grid::{Dimensions, Grid};
 use alacritty_terminal::index::{Column, Line, Point};
 use alacritty_terminal::term::cell::Cell;
 use alacritty_terminal::term::{Config, Term, TermMode};
-use alacritty_terminal::vte::ansi::Color;
+use alacritty_terminal::vte::ansi::{Color, Processor, StdSyncHandler};
 
 use crate::config::BlocksConfig;
 use crate::i18n::Lang;
 use crate::search::selection::clean_copied_text;
+use crate::state::history::Fingerprint;
+use crate::state::history::policy::{self, Candidate};
+use crate::state::history::writer::Sink;
 use crate::terminal::progress::Progress;
 use crate::timeline::bookmarks::Bookmark;
 use crate::timeline::diagnosis::Diagnosis;
+use crate::timeline::private::{Privacy, PrivateSpan};
 use crate::timeline::signals::{Chunk, EnvName, Notice, Origin, Signal};
 use crate::timeline::ssh::{Level, Link, SshEvent};
 use crate::timeline::stopwatch::Stopwatch;
@@ -52,6 +58,30 @@ use crate::timeline::structured::live::LiveScan;
 use crate::timeline::structured::{Detection, Format, Structured, StructuredView};
 use crate::timeline::triggers::{TriggerId, Triggers};
 use crate::timeline::view::{RowSource, ViewRow};
+
+/// Most fingerprints a pane keeps of the blocks it sent to the history, the oldest
+/// dropped first.
+const FINGERPRINTS_MAX: usize = 1000;
+
+/// Leaves the alternate screen and restores the cursor of the main one.
+const LEAVE_ALTERNATE_SCREEN: &[u8] = b"\x1b[?1049l";
+
+/// How the block handed to the history came to its end.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Ending {
+    /// A signal of the shell, seen as it came.
+    Live,
+    /// A signal of the shell, read again from the journal of the pane.
+    Replayed,
+    /// The pane closed while the command ran.
+    Interrupted,
+}
+
+impl Ending {
+    fn signalled(replayed: bool) -> Self {
+        if replayed { Self::Replayed } else { Self::Live }
+    }
+}
 
 /// Identifier of a command block, increasing with time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -95,9 +125,22 @@ pub enum Phase {
     Running,
 }
 
+/// Where a finished block comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BlockKind {
+    /// A command line of the shell of the pane.
+    Shell,
+    /// Read back from the block history into a reopened pane: it has no position in the
+    /// output of the pane.
+    Restored,
+    /// A line Graphene writes itself, with no command (see [`restore`]).
+    Note,
+}
+
 /// A finished block.
 pub struct Block {
     pub id: BlockId,
+    pub kind: BlockKind,
     /// Prompt and typed command, frozen at `start`.
     pub header: Term<VoidListener>,
     /// The command's output, frozen at `end`.
@@ -111,6 +154,8 @@ pub struct Block {
     /// (`cwd` signal sent before `end`).
     pub end_directory: Option<PathBuf>,
     pub status: Status,
+    /// Restored from the history, where its pane closed while the command ran.
+    pub interrupted: bool,
     /// When the command started: by the clock of the shell (`time` signal), else by
     /// Graphene's. `None` when no command ran, or when it started during a replay and
     /// the shell gave no time.
@@ -199,8 +244,12 @@ pub struct Current {
     pub started_at: Option<SystemTime>,
     /// The command started during a replay: `started` says nothing about it.
     replayed: bool,
+    /// Absolute offset in the pane's output of the `start` signal.
+    ran_from: u64,
     /// Duration sent by the shell (`duration` signal).
     duration: Option<Duration>,
+    /// Time sent by the shell (`time` signal).
+    shell_time: Option<SystemTime>,
     /// Absolute offset in the pane's output where the block opened (see
     /// [`Block::opened`]).
     pub opened: u64,
@@ -240,7 +289,9 @@ impl Current {
             started: None,
             started_at: None,
             replayed: false,
+            ran_from: 0,
             duration: None,
+            shell_time: None,
             opened,
             bookmark: None,
             host: None,
@@ -329,6 +380,8 @@ pub struct Timeline {
     blocks: VecDeque<Block>,
     current: Current,
     next_id: u64,
+    /// Ids left free before every block of a reopened pane, see [`Timeline::reopen`].
+    reserved: u64,
     /// View offset from the bottom of the timeline, in half lines.
     pub scroll: usize,
     /// What the header bar of the blocks shows: nothing (no bar) until
@@ -380,6 +433,18 @@ pub struct Timeline {
     triggers: Triggers,
     /// The command Graphene runs for the user, and the typed line to put back.
     pub line_run: run::LineRun,
+    /// Session token of the pane, see [`Timeline::set_token`].
+    token: String,
+    /// Where the finished blocks are recorded.
+    history: Option<Sink>,
+    /// See [`Timeline::fingerprints`].
+    fingerprints: VecDeque<Fingerprint>,
+    /// See [`Timeline::saved_restored`].
+    restored: Vec<Fingerprint>,
+    /// See [`Timeline::program_ended`].
+    ended: bool,
+    /// The private mode of the pane, see [`Timeline::set_private`].
+    privacy: Privacy,
 }
 
 impl Timeline {
@@ -391,6 +456,7 @@ impl Timeline {
             blocks: VecDeque::new(),
             current: Current::new(BlockId(0), 0),
             next_id: 1,
+            reserved: 0,
             scroll: 0,
             bar: BlocksConfig::default(),
             explanations: None,
@@ -412,6 +478,133 @@ impl Timeline {
             progress: None,
             filter_label: String::new(),
             triggers: Triggers::default(),
+            token: String::new(),
+            history: None,
+            fingerprints: VecDeque::new(),
+            restored: Vec::new(),
+            ended: false,
+            privacy: Privacy::default(),
+        }
+    }
+
+    /// The session token of the pane, part of what identifies its commands in the
+    /// history.
+    pub fn set_token(&mut self, token: &str) {
+        token.clone_into(&mut self.token);
+    }
+
+    /// Where the finished blocks are recorded from now on.
+    pub fn set_history(&mut self, history: Sink) {
+        self.history = Some(history);
+    }
+
+    /// Turns the private mode on or off: the commands run while it is on are not
+    /// recorded in the history.
+    pub fn set_private(&mut self, private: bool) {
+        self.privacy.set(private, self.offset, self.replaying);
+    }
+
+    /// The private stretches saved by an earlier window, to set before the replay.
+    pub fn restore_private(&mut self, spans: Vec<PrivateSpan>) {
+        self.privacy.restore(spans);
+    }
+
+    /// The private stretches, as [`Timeline::restore_private`] takes them.
+    pub fn saved_private(&self) -> Vec<PrivateSpan> {
+        self.privacy.saved(self.offset)
+    }
+
+    /// The fingerprints of the blocks sent to the history, oldest first: what finds the
+    /// output of the pane again once it is closed. The history may still not hold one:
+    /// excluded, erased or purged.
+    pub fn fingerprints(&self) -> impl Iterator<Item = Fingerprint> {
+        self.fingerprints.iter().copied()
+    }
+
+    /// The fingerprints [`Timeline::reopen`] was given: the output of a closed pane,
+    /// which a window taking this one back must read from the history again. Those of
+    /// the commands of this pane are left out, a replay giving their blocks back.
+    pub fn saved_restored(&self) -> &[Fingerprint] {
+        &self.restored
+    }
+
+    /// The program of the pane ended: no command runs in it any more, even one whose
+    /// end was never signalled (`exit`).
+    pub fn program_ended(&mut self) {
+        self.ended = true;
+    }
+
+    /// For a pane about to close: makes a block of the command still running, with no
+    /// status, and hands it to the history as interrupted, under the same rules as a
+    /// finished one. The session and its program are destroyed right after, so `term`
+    /// is first brought back from the alternate screen to the output of the command.
+    pub fn interrupt<L: EventListener>(&mut self, term: &mut Term<L>, now: Instant) {
+        // During a replay, the end of the command may only not be read yet.
+        if self.current.phase != Phase::Running || self.ended || self.replaying {
+            return;
+        }
+        if term.mode().contains(TermMode::ALT_SCREEN) {
+            Processor::<StdSyncHandler>::new().advance(term, LEAVE_ALTERNATE_SCREEN);
+        }
+        // The signals held on the alternate screen: the command may have ended there.
+        self.apply(term, Chunk::Bytes(&[]), now);
+        if self.current.phase != Phase::Running {
+            return;
+        }
+        let shell_duration = self.current.duration;
+        let shell_time = self.current.shell_time;
+        let ran_from = self.current.ran_from;
+        // A command which started before this window is only timed by its date.
+        self.current.duration = shell_duration
+            .or_else(|| self.current.measured(now))
+            .or_else(|| self.current.started_at?.elapsed().ok());
+        self.progress = None;
+        let output = detach(term, self.scrollback);
+        self.finish(term, output, Status::Unknown, self.offset);
+        self.record(ran_from, shell_time, shell_duration, Ending::Interrupted);
+    }
+
+    /// Hands the newest finished block to the history, when it is recorded: not a
+    /// private one, which ran from `ran_from`, the offset of its start.
+    fn record(
+        &mut self,
+        ran_from: u64,
+        shell_time: Option<SystemTime>,
+        shell_duration: Option<Duration>,
+        ending: Ending,
+    ) {
+        let (Some(history), Some(block)) = (&self.history, self.blocks.back()) else {
+            return;
+        };
+        let replayed = ending == Ending::Replayed;
+        let interrupted = ending == Ending::Interrupted;
+        // No signal ends an interrupted command: a mode turned on since the last output
+        // starts where its block ends, and covers it all the same.
+        let ran_to = block.closed + u64::from(interrupted);
+        let candidate = Candidate {
+            status: block.status,
+            command: &block.command,
+            replayed,
+            timed: shell_time.is_some(),
+            known_pane: !self.token.is_empty(),
+        };
+        if history.enabled()
+            && !self.privacy.covers(ran_from, ran_to)
+            && policy::recordable(&candidate)
+        {
+            let mut finished = export::finished_block(
+                block,
+                self.token.clone(),
+                shell_time,
+                shell_duration,
+                replayed,
+            );
+            finished.interrupted = interrupted;
+            if self.fingerprints.len() == FINGERPRINTS_MAX {
+                self.fingerprints.pop_front();
+            }
+            self.fingerprints.push_back(finished.fingerprint());
+            history.send(finished);
         }
     }
 
@@ -504,6 +697,7 @@ impl Timeline {
     pub fn set_replaying(&mut self, replaying: bool) {
         self.replaying = replaying;
         if !replaying {
+            self.privacy.replay_ended(self.offset);
             self.restoring.clear();
             self.end_restore();
             self.keep_changed = true;
@@ -526,7 +720,7 @@ impl Timeline {
     /// folds of a window detached then reattached, whose blocks were replayed.
     pub fn fold_opened(&mut self, offsets: &[u64]) {
         for block in &mut self.blocks {
-            if offsets.contains(&block.opened) {
+            if block.kind == BlockKind::Shell && offsets.contains(&block.opened) {
                 block.folded = true;
             }
         }
@@ -540,7 +734,7 @@ impl Timeline {
     pub fn folded_offsets(&self) -> Vec<u64> {
         self.blocks
             .iter()
-            .filter(|block| block.folded)
+            .filter(|block| block.folded && block.kind == BlockKind::Shell)
             .map(|block| block.opened)
             .chain(self.current.folded.then_some(self.current.opened))
             .collect()
@@ -1030,7 +1224,10 @@ impl Timeline {
             return;
         }
         match (signal, self.current.phase) {
-            (Signal::Time { time }, Phase::Prompt) => self.current.started_at = Some(time),
+            (Signal::Time { time }, Phase::Prompt) => {
+                self.current.started_at = Some(time);
+                self.current.shell_time = Some(time);
+            }
             (Signal::Start { command }, Phase::Prompt) => {
                 self.line_run.new_line(false);
                 self.current.header = Some(detach_header(term, self.scrollback));
@@ -1038,6 +1235,7 @@ impl Timeline {
                 self.current.phase = Phase::Running;
                 self.current.editing = false;
                 self.current.started = Some(now);
+                self.current.ran_from = offset;
                 self.current.replayed = replayed;
                 // Without a `time` signal, Graphene's clock, which says nothing about a
                 // replayed command.
@@ -1051,6 +1249,8 @@ impl Timeline {
             }
             (Signal::End { status }, Phase::Running) => {
                 let status = Status::from_signal(status);
+                let shell_duration = self.current.duration;
+                let shell_time = self.current.shell_time;
                 // The notice of a replayed command is dropped: zero is never shown.
                 let duration = self.current.duration.or_else(|| self.current.measured(now));
                 self.current.duration = duration;
@@ -1065,6 +1265,7 @@ impl Timeline {
                     duration: duration.unwrap_or_default(),
                     triggered: self.current.triggered,
                 });
+                let ran_from = self.current.ran_from;
                 let output = detach(term, self.scrollback);
                 let block = self.finish(term, output, status, offset);
                 // A `clear` command: its block is empty, the next prompt goes on top.
@@ -1072,6 +1273,13 @@ impl Timeline {
                     block.pin_top = false;
                     self.current.pin_top = true;
                 }
+                // Before the block may be evicted.
+                self.record(
+                    ran_from,
+                    shell_time,
+                    shell_duration,
+                    Ending::signalled(replayed),
+                );
                 self.evict();
             }
             (Signal::Cancel, Phase::Prompt) if self.current.editing => {
@@ -1109,7 +1317,13 @@ impl Timeline {
                     home,
                     cwd: String::new(),
                 };
-                self.enter(term, level, offset);
+                let shell_time = self.current.shell_time;
+                let ran_from = self.current.ran_from;
+                if self.enter(term, level, offset) {
+                    // The `ssh` command typed here, before the blocks of its host.
+                    self.record(ran_from, shell_time, None, Ending::signalled(replayed));
+                    self.evict();
+                }
             }
             (Signal::Leave { id, status }, _) => self.leave(term, id, status, offset, now),
             (Signal::Cwd { path }, phase) => {
@@ -1193,12 +1407,14 @@ impl Timeline {
         let index = self.blocks.len();
         self.blocks.push_back(Block {
             id: current.id,
+            kind: BlockKind::Shell,
             header,
             output,
             command: current.command,
             directory: current.directory,
             end_directory: current.end_directory,
             status,
+            interrupted: false,
             started_at: current.started_at,
             duration: current.duration,
             folded: current.folded,
@@ -1258,6 +1474,8 @@ impl Timeline {
         let mut marked_count = self.blocks.iter().filter(marked).count();
         let mut plain_rows = self.frozen_rows() - marked_rows;
         let mut evicted = false;
+        // A block of the output of the pane was dropped, not only a restored one.
+        let mut trimmed = false;
         let mut index = 0;
         while index < self.blocks.len() {
             let block = &self.blocks[index];
@@ -1277,12 +1495,15 @@ impl Timeline {
             } else {
                 plain_rows -= rows;
             }
+            trimmed |= block.kind == BlockKind::Shell;
             self.tail = self.tail.max(block.closed);
             self.blocks.remove(index);
             evicted = true;
         }
         if evicted {
             self.evictions += 1;
+        }
+        if trimmed {
             self.keep_changed = true;
             self.trim = Some(self.tail);
         }

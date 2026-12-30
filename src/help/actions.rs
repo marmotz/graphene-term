@@ -26,6 +26,9 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
         | Action::DetachPane => ("tabs-and-panes.md", "panes"),
         Action::ToggleZoom => ("tabs-and-panes.md", "zoom"),
         Action::ToggleBroadcastAll => ("tabs-and-panes.md", "broadcast"),
+        Action::TogglePanePrivate | Action::ToggleTabPrivate => {
+            ("command-blocks.md", "private-panes-and-tabs")
+        }
         Action::NewWindow
         | Action::ToggleFullscreen
         | Action::MoveTabToNewWindow
@@ -56,6 +59,7 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
         | Action::ScrollToTop
         | Action::ScrollToBottom => ("command-blocks.md", "scrolling"),
         Action::OpenSearch => ("command-blocks.md", "searching-the-history"),
+        Action::OpenHistory => ("command-blocks.md", "history-window"),
         Action::Hints => ("hints.md", "entering-the-mode"),
         Action::FontSizeIncrease
         | Action::FontSizeDecrease

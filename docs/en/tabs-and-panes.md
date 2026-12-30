@@ -144,6 +144,9 @@ output, export it and fold it, for the whole block selection when the clicked bl
 [Selection and clipboard](selection-and-clipboard.md#when-a-program-uses-the-mouse)),
 hold `Shift` while right-clicking inside the pane.
 
+A padlock on a title bar marks a [private pane](command-blocks.md#private-panes-and-tabs), whose commands are not
+recorded in the block history.
+
 ## Moving panes with the mouse
 
 Drag a pane by its title bar and drop it:
@@ -313,7 +316,23 @@ the tab or pane went away: a close button or shortcut, `exit`, `Ctrl+D` or
 `graphene ctl close`.
 
 It comes back with its layout, directories, profiles, font sizes and name, running new
-shells: closing stopped its programs, their scrollback included.
+shells: closing stopped its programs.
+
+With the [block history](command-blocks.md#block-history) on, what each pane showed comes back
+above its new shell, as real blocks that can be copied, folded and exported: the finished
+commands, then the one that was running at the closing, followed by a separator line. It is
+what the history holds: the commands of a private pane, excluded ones and those of an unlisted
+SSH host do not come back, secrets stay masked, and the newest blocks up to the
+[scrollback](configuration.md#scrollback) are shown. Folds and bookmarks are not restored.
+Nothing is shown, and nothing asked, while the keychain is locked.
+
+The restored output stays with a pane whose program keeps running: after its window was
+[detached](#closing-and-confirmation) and taken back, its tab moved to another window or Graphene
+[restarted](configuration.md#restart-after-an-update). It is then read from the history again, under
+the same conditions: what was erased or purged meanwhile does not come back.
+
+With the history off, as by default, the pane starts empty, with a line saying that turning it
+on would keep the output.
 
 - A tab returns to its place in the tab bar.
 - A pane returns to its place in its tab. It opens in a new tab when that tab or all of its

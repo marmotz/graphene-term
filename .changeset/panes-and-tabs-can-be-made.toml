@@ -1,0 +1,6 @@
+type = "feature"
+guide = "command-blocks.md#private-panes-and-tabs"
+
+en = """
+Panes and tabs can be made private (Private pane and Private tab in the command palette): the commands they run are not recorded in the block history.
+"""

@@ -219,6 +219,39 @@ messages! {
         SshHostRemove => "ssh-host-remove",
         SshHostsEmpty => "ssh-hosts-empty",
         SshHostsHint => "ssh-hosts-hint",
+        HistoryStateOff => "history-state-off",
+        HistoryStateStarting => "history-state-starting",
+        HistoryStateActive => "history-state-active",
+        /// Paused by a locked keychain, with the blocks waiting in memory.
+        HistoryStatePaused { count: usize } => "history-state-paused",
+        HistoryNoKeychain => "history-no-keychain",
+        HistoryLocked => "history-locked",
+        HistoryKeyMissing => "history-key-missing",
+        /// Why the history cannot be used, as told by what failed.
+        HistoryFailed { detail: String } => "history-failed",
+        /// Size of the database on disk, in MiB.
+        HistorySize { size: f64 } => "history-size",
+        HistoryUnlock => "history-unlock",
+        HistoryRetry => "history-retry",
+        /// Button asking to erase everything, before its confirmation.
+        HistoryEraseAsk => "history-erase-ask",
+        HistoryEraseAll => "history-erase-all",
+        HistoryEraseConfirm => "history-erase-confirm",
+        HistoryEraseCancel => "history-erase-cancel",
+        HistoryHostsHint => "history-hosts-hint",
+        HistoryHostsEmpty => "history-hosts-empty",
+        HistoryHostAdd => "history-host-add",
+        /// A host entry which is not `user@host`.
+        HistoryHostInvalid => "history-host-invalid",
+        HistoryCommandsHint => "history-commands-hint",
+        HistoryCommandsEmpty => "history-commands-empty",
+        HistoryCommandAdd => "history-command-add",
+        HistoryDirectoriesHint => "history-directories-hint",
+        HistoryDirectoriesEmpty => "history-directories-empty",
+        HistoryDirectoryAdd => "history-directory-add",
+        /// A directory entry which is not a full path.
+        HistoryDirectoryInvalid => "history-directory-invalid",
+        HistoryEntryRemove => "history-entry-remove",
         OpenRulesHint => "open-rules-hint",
         OpenRulesEmpty => "open-rules-empty",
         OpenRuleExtensions => "open-rule-extensions",
@@ -289,6 +322,7 @@ pub enum SettingsSection {
     Tabs,
     Scrollback,
     Blocks,
+    History,
     Selection,
     Links,
     Hints,
@@ -308,7 +342,7 @@ pub enum SettingsSection {
 
 impl SettingsSection {
     /// Every section, in sidebar order.
-    pub const ALL: [SettingsSection; 23] = [
+    pub const ALL: [SettingsSection; 24] = [
         SettingsSection::Theme,
         SettingsSection::Font,
         SettingsSection::Cursor,
@@ -317,6 +351,7 @@ impl SettingsSection {
         SettingsSection::Tabs,
         SettingsSection::Scrollback,
         SettingsSection::Blocks,
+        SettingsSection::History,
         SettingsSection::Selection,
         SettingsSection::Links,
         SettingsSection::Hints,
@@ -369,6 +404,7 @@ impl SidebarGroup {
             SidebarGroup::Terminal => &[
                 SettingsSection::Scrollback,
                 SettingsSection::Blocks,
+                SettingsSection::History,
                 SettingsSection::Selection,
                 SettingsSection::Links,
                 SettingsSection::Hints,
@@ -532,6 +568,10 @@ pub enum SettingsGroup {
     Display,
     Behavior,
     Hosts,
+    HistoryState,
+    HistoryHosts,
+    HistoryCommands,
+    HistoryDirectories,
     OpenRules,
     HintPatterns,
     ProfileList,
@@ -544,7 +584,7 @@ pub enum SettingsGroup {
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 19] = [
+    pub const ALL: [SettingsGroup; 23] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
         SettingsGroup::Effects,
@@ -556,6 +596,10 @@ impl SettingsGroup {
         SettingsGroup::Display,
         SettingsGroup::Behavior,
         SettingsGroup::Hosts,
+        SettingsGroup::HistoryState,
+        SettingsGroup::HistoryHosts,
+        SettingsGroup::HistoryCommands,
+        SettingsGroup::HistoryDirectories,
         SettingsGroup::OpenRules,
         SettingsGroup::HintPatterns,
         SettingsGroup::ProfileList,
@@ -631,6 +675,9 @@ pub enum SettingsField {
     QuickTerminalAnimation,
     QuickTerminalHideOnFocusLoss,
     QuickTerminalAutostart,
+    HistoryEnabled,
+    HistoryMaxSizeMb,
+    HistoryMaxAgeDays,
     SnippetsProject,
     SshIntegration,
     DefaultProfile,
@@ -641,7 +688,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 64] = [
+    pub const ALL: [SettingsField; 67] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -700,6 +747,9 @@ impl SettingsField {
         SettingsField::QuickTerminalAnimation,
         SettingsField::QuickTerminalHideOnFocusLoss,
         SettingsField::QuickTerminalAutostart,
+        SettingsField::HistoryEnabled,
+        SettingsField::HistoryMaxSizeMb,
+        SettingsField::HistoryMaxAgeDays,
         SettingsField::SnippetsProject,
         SettingsField::SshIntegration,
         SettingsField::DefaultProfile,
@@ -1335,6 +1385,10 @@ fn group_key(group: SettingsGroup) -> &'static str {
         SettingsGroup::Display => "display",
         SettingsGroup::Behavior => "behavior",
         SettingsGroup::Hosts => "hosts",
+        SettingsGroup::HistoryState => "history-state",
+        SettingsGroup::HistoryHosts => "history-hosts",
+        SettingsGroup::HistoryCommands => "history-commands",
+        SettingsGroup::HistoryDirectories => "history-directories",
         SettingsGroup::OpenRules => "open-rules",
         SettingsGroup::HintPatterns => "hint-patterns",
         SettingsGroup::ProfileList => "profile-list",
@@ -1364,6 +1418,7 @@ fn section_key(section: SettingsSection) -> &'static str {
         SettingsSection::Window => "window",
         SettingsSection::Scrollback => "scrollback",
         SettingsSection::Blocks => "blocks",
+        SettingsSection::History => "history",
         SettingsSection::Cursor => "cursor",
         SettingsSection::Effects => "effects",
         SettingsSection::Selection => "selection",
@@ -1461,6 +1516,9 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::QuickTerminalAnimation => "quick-terminal-animation",
         SettingsField::QuickTerminalHideOnFocusLoss => "quick-terminal-hide-on-focus-loss",
         SettingsField::QuickTerminalAutostart => "quick-terminal-autostart",
+        SettingsField::HistoryEnabled => "history-enabled",
+        SettingsField::HistoryMaxSizeMb => "history-max-size-mb",
+        SettingsField::HistoryMaxAgeDays => "history-max-age-days",
         SettingsField::SnippetsProject => "snippets-project",
         SettingsField::SshIntegration => "ssh-integration",
         SettingsField::DefaultProfile => "default-profile",

@@ -5,6 +5,7 @@ use alacritty_terminal::vte::ansi::CursorShape as TermCursorShape;
 use cosmic_text::FeatureTag;
 
 use super::*;
+use crate::config::HistoryConfig;
 use crate::i18n::{Lang, UiText, ValueError};
 use crate::theme::appearance::Appearance;
 
@@ -634,6 +635,14 @@ when = 'user == "root"'
                 copy_command_button: false,
                 copy_output_button: false,
                 menu_button: false,
+            },
+            history: HistoryConfig {
+                enabled: false,
+                max_size_mb: 500,
+                max_age_days: 90,
+                hosts: Vec::new(),
+                exclude_commands: Vec::new(),
+                exclude_directories: Vec::new(),
             },
             snippets: SnippetsConfig {
                 project: false,
@@ -1810,4 +1819,25 @@ fn a_value_instead_of_a_list_of_tables_says_what_to_write() {
             format!("`{path}` must be a list of tables: write `[[{path}]]`")
         );
     }
+}
+
+#[test]
+fn the_history_lists_are_read_trimmed_without_blank_entries() {
+    let (config, errors) = parse(
+        "[history]\nhosts = [\"me@box\", \"\"]\nexclude_commands = [\" ssh * \"]\n\
+         exclude_directories = [\"~/private\", \"  \"]\n",
+    );
+
+    assert!(errors.is_empty(), "{errors:?}");
+    assert_eq!(config.history.hosts, ["me@box"]);
+    assert_eq!(config.history.exclude_commands, ["ssh *"]);
+    assert_eq!(config.history.exclude_directories, ["~/private"]);
+}
+
+#[test]
+fn a_history_list_which_is_not_a_list_is_reported() {
+    let (config, errors) = parse("[history]\nhosts = \"me@box\"\n");
+
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert!(config.history.hosts.is_empty());
 }

@@ -89,7 +89,8 @@ failure-run = Run
 
 ## Search bar
 
-open-search = Search the history
+open-search = Search the pane's history
+open-history = Search the block history
 hints = Label the targets on screen
 hint-open = Open
 hint-insert = Insert
@@ -137,6 +138,8 @@ next-pane = Next pane
 previous-pane = Previous pane
 toggle-zoom = Zoom / unzoom pane
 toggle-broadcast-all = Broadcast input to all panes / stop
+toggle-pane-private = Private pane: record nothing / stop
+toggle-tab-private = Private tab: record nothing / stop
 zoom-pane = Zoom the pane
 unzoom-pane = Unzoom the pane
 split-vertical = Split vertically
@@ -226,6 +229,7 @@ settings-section = { $section ->
     [window] Window
     [scrollback] Scrollback
     [blocks] Blocks
+    [history] Block history
     [cursor] Cursor
     [effects] Effects
     [selection] Selection
@@ -270,6 +274,9 @@ settings-field = { $field ->
     [on-close] When a window closes
     [remote-control] Allow remote control
     [scrollback-lines] Lines kept
+    [history-enabled] Record the history
+    [history-max-size-mb] Maximum size (MiB)
+    [history-max-age-days] Maximum age (days)
     [blocks-show-duration] Duration
     [blocks-show-exit-code] Exit code
     [blocks-show-start-time] Start time
@@ -336,6 +343,10 @@ settings-group = { $group ->
     [limits] Limits
     [display] Display
     [hosts] Hosts
+    [history-state] State
+    [history-hosts] Recorded SSH hosts
+    [history-commands] Excluded commands
+    [history-directories] Excluded folders
     [open-rules] Open rules
     [hint-patterns] Custom patterns
    *[behavior] Behavior
@@ -360,6 +371,9 @@ settings-field-hint = { $field ->
     [on-close] What closing a window does to the programs still running. Default: ask.
     [remote-control] The graphene ctl command can list the windows, tabs and panes. Default: on.
     [scrollback-lines] History lines kept by each pane. Default: { $default }.
+    [history-enabled] Commands and their output, encrypted on this computer, recognized secrets masked. Default: off.
+    [history-max-size-mb] The oldest blocks are removed beyond it. Default: { $default }.
+    [history-max-age-days] Older blocks are removed. Default: { $default }.
     [blocks-show-duration] Run time in the block header, from 1 s. Default: on.
     [blocks-show-exit-code] Exit code of a failed command in the header. Default: on.
     [blocks-show-start-time] Start of the command, with the date before today. Default: on.
@@ -631,6 +645,8 @@ action-description = { $action ->
     [resize-pane-down] Moves the edge of the pane downward.
     [toggle-zoom] Shows the pane over the whole tab, or puts it back.
     [toggle-broadcast-all] Sends what you type to every pane of the tab, or stops.
+    [toggle-pane-private] Keeps the commands of the pane out of the block history, or stops.
+    [toggle-tab-private] Keeps the commands of every pane of the tab out of the block history, or stops.
     [equalise-panes] Gives every pane of the tab the same size.
     [detach-pane] Moves the pane to a new tab of its own.
     [copy] Copies the selection, or the selected block, to the clipboard.
@@ -649,6 +665,7 @@ action-description = { $action ->
     [next-bookmark] Selects the bookmarked block below.
     [list-bookmarks] Lists the bookmarked blocks of the pane, to jump to one.
     [open-search] Searches the history of the pane for a text.
+    [open-history] Finds past commands and their output in the block history.
     [hints] Labels the URLs, identifiers and numbers on screen, to copy, open or insert them.
     [create-trigger] Creates a trigger from the selected text, its first line as the pattern.
     [scroll-page-up] Scrolls up a page, in the selected block or the history.
@@ -969,6 +986,51 @@ export-copy-failed = Copy failed: { $error }
 export-save = Save…
 export-save-failed = Could not save the file: { $error }
 
+## History window
+history-window-title = Block history
+history-window-search = Search commands and output
+history-window-failed-only = Failed only
+history-window-this-folder = This folder only
+history-window-all-hosts = All hosts
+history-window-local-host = This computer
+history-window-period = { $period ->
+    [day] Past 24 hours
+    [week] Past 7 days
+    [month] Past 30 days
+    [quarter] Past 90 days
+   *[any] Any time
+}
+history-window-count = { $count ->
+    [one] { $count } block
+   *[other] { $count } blocks
+}
+history-window-count-more = { $count } most recent blocks
+history-window-loading = Reading the history…
+history-window-empty = Nothing recorded yet.
+history-window-no-match = No block matches.
+history-window-exit = exit { $code }
+history-window-interrupted = interrupted
+restored-output = ── Output from before the pane was closed ──
+restored-output-hint = Turn on the block history to keep the output of reopened tabs and panes.
+history-window-turn-on = Turn on
+history-window-locked = The keychain is locked: the history cannot be read.
+history-window-start-over = Erase and start over…
+history-window-start-over-confirm = Erase and start over
+history-window-reinsert = Reinsert
+history-window-reinsert-hint = Put the command at the prompt without running it (Enter)
+history-window-copy = Copy
+history-window-copy-command = Command
+history-window-copy-output = Output
+history-window-copy-both = Command and output
+history-window-export = Export…
+history-window-erase = Erase
+history-window-erase-block = This block…
+history-window-erase-period = Blocks of this period…
+history-window-erase-block-ask = Erase this block? This cannot be undone.
+history-window-erase-period-ask = Erase the blocks of this period which match the search and the filters? This cannot be undone.
+history-window-erase-confirm = Erase
+history-window-erase-failed = The blocks could not be erased.
+
 ## Program run by -E
 
 # $exit: how it ended, $value: its exit code or signal.
@@ -1116,6 +1178,36 @@ ssh-host-add = Add
 ssh-host-remove = Remove this exception
 ssh-hosts-empty = No exception: every host follows the mode above.
 ssh-hosts-hint = Exceptions to the mode above. user@host wins over host.
+history-state-off = Off: nothing is recorded.
+history-state-starting = Opening the history…
+history-state-active = On: finished commands are recorded.
+history-state-paused = Paused: the keychain is locked. { $count ->
+    [one] { $count } block waits
+   *[other] { $count } blocks wait
+} in memory.
+history-no-keychain = Unavailable: no system keychain (GNOME Keyring, KWallet, KeePassXC…). Nothing is written without one.
+history-locked = Not turned on: the keychain stayed locked.
+history-key-missing = Unavailable: the keychain has no key for the recorded history. Erase all to start again.
+history-failed = Unavailable: { $detail }
+history-size = Size used: { $size } MiB
+history-unlock = Unlock
+history-retry = Try again
+history-erase-ask = Erase all…
+history-erase-all = Erase all
+history-erase-confirm = Erase every recorded block? This cannot be undone.
+history-erase-cancel = Cancel
+history-hosts-hint = Local commands are recorded. Add a remote host to record its commands too, written as its blocks show it.
+history-hosts-empty = No host: nothing from a remote shell is recorded.
+history-host-add = Add a host
+history-host-invalid = Not saved: write it as user@host.
+history-commands-hint = Command lines not to record. * stands for any text.
+history-commands-empty = No command is excluded.
+history-command-add = Add a command
+history-directories-hint = Commands run in these folders, subfolders included, are not recorded. ~ is your home folder.
+history-directories-empty = No folder is excluded.
+history-directory-add = Add a folder
+history-directory-invalid = Not saved: enter a full path, or one starting with ~/.
+history-entry-remove = Remove this entry
 open-rules-hint = Command opening a file by its extension, the first match wins. {"{file}"}, {"{line}"} and {"{column}"} are replaced.
 open-rules-empty = No rule: Graphene chooses the application.
 open-rule-extensions = Extensions

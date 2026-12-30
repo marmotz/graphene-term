@@ -276,3 +276,16 @@ fn a_restored_value_is_left_as_is() {
     assert_eq!(masked.text, "TOKEN=aaaaaa SECRET=[secret 2]");
     assert_eq!(masked.found, BTreeSet::from([1, 2]));
 }
+
+#[test]
+fn ranges_give_each_secret_and_its_number() {
+    let mut masker = Masker::default();
+
+    let text = "password=hunter22 token=abcdef99 hunter22";
+
+    assert_eq!(masker.ranges(text), [(9..17, 1), (24..32, 2)]);
+    // Read again, the values are known where nothing tells they are secrets.
+    assert_eq!(masker.ranges(text), [(9..17, 1), (24..32, 2), (33..41, 1)]);
+    assert_eq!(masker.value(2), Some("abcdef99"));
+    assert_eq!(masker.ranges("nothing"), []);
+}

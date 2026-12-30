@@ -196,6 +196,7 @@ fn the_session_saved_after_a_reset_has_a_single_tab() {
             cwd: Some(PathBuf::from("/home")),
             font_offset: 0.0,
             profile: None,
+            private: false,
         }
     );
 }

@@ -67,6 +67,8 @@ Am Prompt wählen `Shift+Home` und `Shift+End` stattdessen in der Befehlszeile a
 | `Ctrl+Shift+J` | Die strukturierte Ansicht des ausgewählten (oder letzten) Blocks oder seinen Text anzeigen |
 | `Ctrl+Alt+PageUp` / `Ctrl+Alt+PageDown`   | Den vorherigen / nächsten markierten Block auswählen |
 | Die markierten Blöcke des Bereichs auflisten | `Ctrl+Alt+B`                                         |
+| Im Blockverlauf suchen                       | `Ctrl+Alt+F`                                         |
+| Privater Bereich, privater Tab: nichts im Blockverlauf aufzeichnen, oder wieder aufzeichnen| `Ctrl+Alt+P`, `Ctrl+Shift+Alt+P`                     |
 | `Ctrl+Shift+Alt+Z`                        | Alle beendeten Blöcke einklappen oder alle ausklappen |
 
 Siehe [Befehlsblöcke](command-blocks.md).
@@ -146,9 +148,10 @@ Unter macOS ersetzen die `Cmd`-Kürzel die `Ctrl`-Kürzel: Die freigewordenen `C
 | `Cmd+Alt+S` | Die Blöcke exportieren |
 | `Cmd+Shift+Z`, `Cmd+Alt+Z` | Blöcke oder alle beendeten Blöcke ein- / ausklappen |
 | `Cmd+Shift+M`, `Cmd+Alt+B` | Block markieren; markierte Blöcke auflisten |
+| `Cmd+Alt+F`, `Cmd+Alt+P`, `Cmd+Shift+Alt+P` | Im Blockverlauf suchen; privater Bereich; privater Tab |
 | `Cmd+Shift+Alt+Up` / `Cmd+Shift+Alt+Down` | Vorherigen / nächsten markierten Block auswählen |
 | `Cmd+Shift+J` | Strukturierte Ansicht eines Blocks oder sein Text |
-| `Cmd+F` | Den Verlauf durchsuchen |
+| `Cmd+F` | Im Verlauf des Bereichs suchen |
 | `Cmd+D`, `Cmd+Shift+D` | Bereich teilen, neuer Bereich rechts / unten |
 | `Cmd+W`, `Cmd+Alt+W` | Bereich / Tab schließen |
 | `Cmd+Alt+Left` / `Right` / `Up` / `Down` | Den Bereich in dieser Richtung fokussieren |
@@ -428,6 +431,7 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `toggle_bookmark`, `previous_bookmark`, `next_bookmark` | Einen Block markieren / zwischen Lesezeichen wechseln |
 | `name_bookmark` | Ein Lesezeichen benennen (kein Standardkürzel) |
 | `open_search`                            | Die Suchleiste des Verlaufs öffnen                |
+| `open_history`                           | Den [Blockverlauf](command-blocks.md#verlaufsfenster) durchsuchen |
 | `split_right`, `split_down`              | Den Bereich teilen                                |
 | `close_pane`                             | Den Bereich schließen                             |
 | `focus_pane_left`, `focus_pane_right`, `focus_pane_up`, `focus_pane_down` | Einen benachbarten Bereich fokussieren |
@@ -435,6 +439,8 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `next_pane`, `previous_pane`             | Durch die Bereiche des Tabs wechseln              |
 | `toggle_zoom`                            | Den Bereich maximieren, oder zurück               |
 | `toggle_broadcast_all`                   | Eingabe an jeden Bereich des Tabs senden, oder beenden |
+| `toggle_pane_private`                    | Nichts vom Bereich im Blockverlauf aufzeichnen, oder beenden |
+| `toggle_tab_private`                     | Nichts vom Tab im Blockverlauf aufzeichnen, oder beenden |
 | `equalise_panes`                         | Allen Bereichen des Tabs dieselbe Größe geben (kein Standard-Tastenkürzel) |
 | `detach_pane`                            | Den Bereich in einen neuen Tab verschieben (kein Standard-Tastenkürzel) |
 | `move_tab_to_new_window`                 | Den Tab in ein neues Fenster verschieben (kein Standard-Tastenkürzel) |

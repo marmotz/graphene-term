@@ -421,6 +421,37 @@ impl BlocksConfig {
     }
 }
 
+/// The `[history]` section: the history of the finished blocks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HistoryConfig {
+    /// Records the finished commands and their output, encrypted: off by default.
+    pub enabled: bool,
+    /// Size of the database above which the oldest blocks are removed, in MiB.
+    pub max_size_mb: u32,
+    /// Age above which a block is removed, in days.
+    pub max_age_days: u32,
+    /// Remote shells whose blocks are recorded, as `user@host`.
+    pub hosts: Vec<String>,
+    /// Command lines which are not recorded, `*` standing for any text.
+    pub exclude_commands: Vec<String>,
+    /// Directories whose commands, and those of their subfolders, are not recorded, as
+    /// written in the file (a leading `~` is the home directory).
+    pub exclude_directories: Vec<String>,
+}
+
+impl Default for HistoryConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            max_size_mb: 500,
+            max_age_days: 90,
+            hosts: Vec::new(),
+            exclude_commands: Vec::new(),
+            exclude_directories: Vec::new(),
+        }
+    }
+}
+
 /// The `[help]` section.
 #[derive(Debug, Clone, PartialEq)]
 pub struct HelpConfig {

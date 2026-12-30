@@ -23,12 +23,13 @@ use crate::renderer::GridFont;
 use crate::renderer::chrome::context_menu::BlockTarget;
 use crate::renderer::export::ExportError;
 use crate::renderer::frame::Frame;
-use crate::renderer::graphics;
+use crate::renderer::graphics::{self, ImageStore};
 use crate::state::export::{self as export_state, ExportState};
+use crate::state::history::replay;
 use crate::terminal::{UserEvent, pane};
 use crate::theme::palette::Palette;
 use crate::timeline::block_actions;
-use crate::timeline::export::{Document, ExportBlock, Format, ansi, html, markdown};
+use crate::timeline::export::{Document, ExportBlock, Format, Span, ansi, html, markdown};
 
 use self::view::{Piece, Preview, Request};
 use super::{Overlay, Session};
@@ -170,7 +171,12 @@ impl ExportWindow {
                 lines.push(Vec::new());
             }
             lines.extend(block.prompted_command().map(plain));
-            lines.extend(self.output(block, background));
+            lines.extend(pieces(
+                &self.palette,
+                &self.overrides,
+                background,
+                &block.lines,
+            ));
             lines.extend(block.status_line(lang).map(plain));
         }
         Preview::Colored {
@@ -178,36 +184,6 @@ impl ExportWindow {
             foreground,
             lines,
         }
-    }
-
-    fn output(&self, block: &ExportBlock, background: Color32) -> Vec<Vec<Piece>> {
-        block
-            .lines
-            .iter()
-            .map(|spans| {
-                spans
-                    .iter()
-                    .map(|span| {
-                        let (fg, bg) =
-                            self.palette
-                                .cell_colors(span.fg, span.bg, span.flags, &self.overrides);
-                        let bg = color32(bg);
-                        Piece {
-                            text: span.text.clone(),
-                            fg: color32(fg),
-                            bg: if bg == background {
-                                Color32::TRANSPARENT
-                            } else {
-                                bg
-                            },
-                            italic: span.flags.contains(Flags::ITALIC),
-                            underline: span.flags.intersects(Flags::ALL_UNDERLINES),
-                            strikethrough: span.flags.contains(Flags::STRIKEOUT),
-                        }
-                    })
-                    .collect()
-            })
-            .collect()
     }
 
     /// What copying the shown format puts in the clipboard; `None` without a picture.
@@ -327,7 +303,40 @@ fn remember(format: Format) {
     }
 }
 
-fn color32(color: Rgb) -> Color32 {
+/// `lines` in the colors of `palette`, a default background left out.
+pub(super) fn pieces(
+    palette: &Palette,
+    overrides: &Colors,
+    background: Color32,
+    lines: &[Vec<Span>],
+) -> Vec<Vec<Piece>> {
+    lines
+        .iter()
+        .map(|spans| {
+            spans
+                .iter()
+                .map(|span| {
+                    let (fg, bg) = palette.cell_colors(span.fg, span.bg, span.flags, overrides);
+                    let bg = color32(bg);
+                    Piece {
+                        text: span.text.clone(),
+                        fg: color32(fg),
+                        bg: if bg == background {
+                            Color32::TRANSPARENT
+                        } else {
+                            bg
+                        },
+                        italic: span.flags.contains(Flags::ITALIC),
+                        underline: span.flags.intersects(Flags::ALL_UNDERLINES),
+                        strikethrough: span.flags.contains(Flags::STRIKEOUT),
+                    }
+                })
+                .collect()
+        })
+        .collect()
+}
+
+pub(super) fn color32(color: Rgb) -> Color32 {
     Color32::from_rgb(color.r, color.g, color.b)
 }
 
@@ -413,7 +422,7 @@ impl Session {
             let fits = document.line_count() as f32 * cell_height <= max_side as f32;
             let frame = fits.then(|| {
                 Frame::export(
-                    &mut timeline,
+                    &mut *timeline,
                     &document,
                     &palette,
                     &overrides,
@@ -424,6 +433,52 @@ impl Session {
             });
             ExportWindow::new(document, palette, overrides, frame, font, max_side)
         };
+        self.show_export(window);
+    }
+
+    /// Opens the export window on a block of the history, `output` being its stored
+    /// output, drawn in the colors of the history window and at the width of the active
+    /// pane.
+    pub(super) fn open_history_export(
+        &mut self,
+        block: ExportBlock,
+        output: &str,
+        palette: Arc<Palette>,
+        overrides: Colors,
+    ) {
+        let Some(id) = self.workspace.active_pane_id() else {
+            return;
+        };
+        let Some(font) = self.pane_font(id) else {
+            return;
+        };
+        let Some(pane) = self.workspace.pane(id) else {
+            return;
+        };
+        let columns = alacritty_terminal::grid::Dimensions::columns(&*pane.terminal.term.lock());
+        let max_side = self.renderer.max_picture_side();
+        let cell_height = self.renderer.cell_size_at(font).height;
+        let document = Document {
+            blocks: vec![block],
+        };
+        let frame = (document.line_count() as f32 * cell_height <= max_side as f32).then(|| {
+            Frame::export(
+                &mut replay::screen(output, columns),
+                &document,
+                &palette,
+                &overrides,
+                columns,
+                self.lang,
+                // The history records no image.
+                &ImageStore::default(),
+            )
+        });
+        let window = ExportWindow::new(document, palette, overrides, frame, font, max_side);
+        self.show_export(window);
+    }
+
+    /// Puts `window` over the window, in the format used last.
+    fn show_export(&mut self, window: ExportWindow) {
         let format = export_state::path()
             .map(|file| ExportState::load(&file).format)
             .unwrap_or_default();

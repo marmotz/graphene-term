@@ -183,6 +183,7 @@ impl Session {
         let Some(pane) = self.workspace.pane_mut(id) else {
             return;
         };
+        pane.mark_ended();
         match pane.hold.program_ended() {
             HoldStep::Close => self.close_pane(id, event_loop),
             HoldStep::ShowExit => {

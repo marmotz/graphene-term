@@ -25,6 +25,10 @@ settings-group = { $group ->
     [limits] Limits
     [display] Display
     [hosts] Hosts
+    [history-state] State
+    [history-hosts] Recorded SSH hosts
+    [history-commands] Excluded commands
+    [history-directories] Excluded folders
    *[behavior] Behaviour
     [providers] Providers
 }

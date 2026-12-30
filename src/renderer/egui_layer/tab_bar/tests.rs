@@ -237,3 +237,19 @@ fn a_dragged_tab_is_drawn_over_the_others() {
     assert!(title_at(&bar.tabs[0].title) < background);
     assert!(background < title_at(&title));
 }
+
+#[test]
+fn a_private_tab_draws_its_lock_on_the_accent() {
+    let mut bar = bar();
+    bar.set_private(&[true]);
+    let shapes = draw(&bar, 1.0);
+    let rects = rects(&shapes);
+    let lock = egui_rect(bar.tabs[0].private.unwrap());
+    assert!(rects.contains(&(lock, color(ACCENT))));
+    // The body of the padlock, inside the badge.
+    assert!(
+        rects
+            .iter()
+            .any(|(rect, _)| *rect != lock && lock.contains_rect(*rect))
+    );
+}

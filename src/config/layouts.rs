@@ -160,6 +160,7 @@ impl LayoutNode {
                     cwd: leaf.cwd.clone(),
                     font_offset: 0.0,
                     profile: leaf.profile.clone(),
+                    private: false,
                 }
             }
             Self::Split {

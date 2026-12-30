@@ -1,0 +1,6 @@
+type = "feature"
+guide = "tabs-and-panes.md#reopening-closed-tabs-and-panes"
+
+en = """
+With the block history on, a reopened tab or pane shows its previous output again, a command which was still running marked interrupted; with it off, a line says that turning it on would keep it.
+"""

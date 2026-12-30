@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use super::*;
+use crate::state::history::Fingerprint;
 use crate::terminal::layout::Rect;
 use crate::workspace::tests::{Fake, geometry, workspace};
 use crate::workspace::tree::{Axis, Node};
@@ -11,6 +12,14 @@ fn close(ws: &mut Workspace<Fake>, stack: &mut ClosedStack, id: PaneId) {
 }
 
 fn reopen(ws: &mut Workspace<Fake>, stack: &mut ClosedStack, geometry: Geometry) -> bool {
+    reopened(ws, stack, geometry).is_some()
+}
+
+fn reopened(
+    ws: &mut Workspace<Fake>,
+    stack: &mut ClosedStack,
+    geometry: Geometry,
+) -> Option<PaneBlocks> {
     stack.reopen(ws, geometry, |_, saved| {
         Some(Fake {
             cwd: saved.cwd,
@@ -18,6 +27,10 @@ fn reopen(ws: &mut Workspace<Fake>, stack: &mut ClosedStack, geometry: Geometry)
             ..Fake::default()
         })
     })
+}
+
+fn print(byte: u8) -> Fingerprint {
+    Fingerprint([byte; 32])
 }
 
 /// The shape of a tree, each pane shown by its directory.
@@ -228,6 +241,9 @@ fn tmux_tabs_are_not_recorded() {
     assert!(ws.insert_tmux_tab((control, 1), "w", layout, id, panes));
     assert!(ws.closed_pane(id).is_none());
     assert!(ws.closed_whole_tab(&[id]).is_none());
+    assert!(ws.reopenable_panes(&[id]).is_empty());
+    // The tabs of tmux go with the pane controlling them: nothing is left.
+    assert!(ws.reopenable_panes(&[control]).is_empty());
 }
 
 #[test]
@@ -251,11 +267,79 @@ fn a_closure_whose_shells_cannot_start_is_kept() {
     let (mut ws, [_, b, c]) = three_panes();
     let mut stack = ClosedStack::default();
     close(&mut ws, &mut stack, b);
-    assert!(!stack.reopen(&mut ws, geometry(), |_, _| None));
+    assert!(stack.reopen(&mut ws, geometry(), |_, _| None).is_none());
     stack.push(ws.closed_pane(c));
     ws.close_pane(c).unwrap();
-    assert!(!stack.reopen(&mut ws, geometry(), |_, _| None));
+    assert!(stack.reopen(&mut ws, geometry(), |_, _| None).is_none());
     assert_eq!(shapes(&ws), ["a"]);
     assert_eq!(stack.entries.len(), 2);
-    assert!(!ClosedStack::default().reopen(&mut ws, geometry(), |_, _| None));
+    assert!(
+        ClosedStack::default()
+            .reopen(&mut ws, geometry(), |_, _| None)
+            .is_none()
+    );
+}
+
+#[test]
+fn a_pane_comes_back_with_its_blocks_under_its_new_id() {
+    let (mut ws, [_, b, _]) = three_panes();
+    ws.pane_mut(b).unwrap().fingerprints = vec![print(1), print(2)];
+    let mut stack = ClosedStack::default();
+    close(&mut ws, &mut stack, b);
+    let blocks = reopened(&mut ws, &mut stack, geometry()).unwrap();
+    let new = ws.active_pane_id().unwrap();
+    assert_eq!(blocks, [(new, vec![print(1), print(2)])]);
+}
+
+#[test]
+fn a_pane_opened_in_a_new_tab_comes_back_with_its_blocks() {
+    let (mut ws, [a, b, c]) = three_panes();
+    let id = ws.allocate_id();
+    ws.new_tab(id, Fake::default());
+    ws.pane_mut(b).unwrap().fingerprints = vec![print(3)];
+    let mut stack = ClosedStack::default();
+    close(&mut ws, &mut stack, b);
+    // Its tab goes without being recorded.
+    ws.close_pane(a).unwrap();
+    ws.close_pane(c).unwrap();
+    let blocks = reopened(&mut ws, &mut stack, geometry()).unwrap();
+    assert_eq!(blocks, [(ws.active_pane_id().unwrap(), vec![print(3)])]);
+}
+
+#[test]
+fn each_pane_of_a_tab_comes_back_with_its_own_blocks() {
+    let (mut ws, [a, b, c]) = three_panes();
+    ws.pane_mut(a).unwrap().fingerprints = vec![print(1)];
+    ws.pane_mut(c).unwrap().fingerprints = vec![print(3)];
+    let id = ws.allocate_id();
+    ws.new_tab(id, Fake::default());
+    let mut stack = ClosedStack::default();
+    stack.push(ws.closed_whole_tab(&[a, b, c]));
+    for id in [a, b, c] {
+        ws.close_pane(id).unwrap();
+    }
+    let blocks = reopened(&mut ws, &mut stack, geometry()).unwrap();
+    let new = ws.tabs()[0].tree.leaves();
+    assert_eq!(
+        blocks,
+        [
+            (new[0], vec![print(1)]),
+            (new[1], Vec::new()),
+            (new[2], vec![print(3)]),
+        ]
+    );
+}
+
+#[test]
+fn the_panes_of_a_closure_which_keeps_the_window_can_be_opened_again() {
+    let (mut ws, [a, b, c]) = three_panes();
+    assert_eq!(ws.reopenable_panes(&[b]), [b]);
+    assert_eq!(ws.reopenable_panes(&[b, c]), [b, c]);
+    // The window ends with them.
+    assert!(ws.reopenable_panes(&[a, b, c]).is_empty());
+
+    let id = ws.allocate_id();
+    ws.new_tab(id, Fake::default());
+    assert_eq!(ws.reopenable_panes(&[a, b, c]), [a, b, c]);
+    assert_eq!(ws.reopenable_panes(&[id]), [id]);
 }

@@ -17,6 +17,7 @@ fn leaf(cwd: Option<&str>) -> NodeSnapshot {
         cwd: cwd.map(PathBuf::from),
         font_offset: 0.0,
         profile: None,
+        private: false,
     }
 }
 

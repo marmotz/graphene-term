@@ -32,6 +32,15 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   found its port taken or its disk full, a sentence says what happened, without AI, with a
   command to look into it that a button inserts at the prompt or runs:
   [failed commands](docs/en/command-blocks.md#failed-commands).
+- **Block history** (off by default): finished commands and their output are kept in an
+  encrypted database, its key in the system keychain, with limits of age and size,
+  recognized secrets masked, commands and folders left out, remote hosts added one by one,
+  private panes and tabs which record nothing, the command running when a pane is closed
+  kept as interrupted, commands finished while no window was open
+  recorded when it is taken back, and a window to search them weeks later (text, failures,
+  folder, host, period) with a preview of their output, to copy, reinsert, export or erase
+  them:
+  [block history](docs/en/command-blocks.md#block-history).
 - **Block bookmarks**: mark a block with its icon or `Ctrl+Shift+M`, move between marked
   blocks, name them, list them (`Ctrl+Alt+B`), and keep them when the history is full:
   [bookmarks](docs/en/command-blocks.md#bookmarks).
@@ -78,7 +87,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **Full screen** with `F11` (`Ctrl+Cmd+F` on macOS) or the command palette:
   [windows](docs/en/tabs-and-panes.md#windows).
 - **Reopen closed tabs and panes** with `Ctrl+Alt+U` (`Cmd+Shift+T` on macOS), layout,
-  directories and name included, with new shells:
+  directories and name included, with new shells, and their previous output when the block
+  history is on:
   [reopening](docs/en/tabs-and-panes.md#reopening-closed-tabs-and-panes).
 - **Profiles**: named sets of command, directory, environment, theme, colors and font for a pane, with a
   default one: [profiles](docs/en/profiles-and-layouts.md). They and their rules are
@@ -316,7 +326,8 @@ Every setting is described in the [configuration guide](docs/en/configuration.md
 
 ## Build from source
 
-You need Rust (stable, through [rustup](https://rustup.rs)), Git and a C compiler.
+You need Rust (stable, through [rustup](https://rustup.rs)), Git and a C compiler, plus
+Perl and `make` on Linux.
 
 ```bash
 git clone https://github.com/marmotz/graphene-term.git

@@ -10,6 +10,7 @@ mod geometry;
 mod hotkey;
 mod notices;
 mod panes;
+mod private;
 mod quick;
 mod refresh;
 mod restart;
@@ -20,6 +21,8 @@ mod copy_paste;
 mod effects;
 mod egui;
 mod export;
+mod history;
+pub(crate) use history::Period;
 mod file_drop;
 mod help_panel;
 mod hints;
@@ -45,6 +48,7 @@ mod tmux_actions;
 mod toast;
 
 use std::sync::Arc;
+use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
 use alacritty_terminal::index::Point;
@@ -86,6 +90,8 @@ use crate::search::selection::ClickTracker;
 use crate::settings::SettingsTab;
 use crate::snippets::Snippet;
 use crate::snippets::fill::SnippetFill;
+use crate::state::history::Record;
+use crate::state::history::writer::History;
 use crate::state::window_state::WindowState;
 use crate::terminal::appearance::Appearances;
 use crate::terminal::layout::Rect;
@@ -199,6 +205,8 @@ enum Overlay {
     Export(Box<export::ExportWindow>),
     /// The first steps window.
     Onboarding(Box<onboarding::Onboarding>),
+    /// The history window.
+    History(Box<history::HistoryWindow>),
 }
 
 impl Overlay {
@@ -263,6 +271,8 @@ struct Session {
     window: Arc<Window>,
     /// Hands the events of new panes' terminals to the event loop.
     proxy: EventLoopProxy<UserEvent>,
+    /// The block history of the process.
+    history: History,
     /// Terminal settings new panes are spawned with.
     term_config: TermConfig,
     /// The compiled triggers, given to the timeline of each pane.
@@ -273,6 +283,8 @@ struct Session {
     workspace: Workspace<Pane>,
     /// The tabs and panes closed in this window, to open again.
     closed: ClosedStack,
+    /// The reopened panes waiting for their previous output from the block history.
+    restoring: Vec<(PaneId, Receiver<Vec<Record>>)>,
     /// Mouse gesture in progress.
     drag: Option<Drag>,
     /// The drag of this window by the window manager, its tab dropped where it ends.

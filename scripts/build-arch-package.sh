@@ -163,7 +163,8 @@ if [[ $from_source ]]; then
   archive="${dirname}.tar.gz"
   mkdir "$builddir/$dirname"
   cp "$binary" packaging/graphene.desktop packaging/graphene.svg \
-    README.md LICENSE-MIT LICENSE-APACHE assets/fonts/LICENSE-PHOSPHOR "$builddir/$dirname/"
+    README.md LICENSE-MIT LICENSE-APACHE assets/fonts/LICENSE-PHOSPHOR \
+    packaging/LICENSE-SQLCIPHER "$builddir/$dirname/"
   tar -C "$builddir" -czf "$builddir/$archive" "$dirname"
   rm -rf "${builddir:?}/$dirname"
   sha256=$(sha256sum "$builddir/$archive")

@@ -104,3 +104,20 @@ fn plain_text_separates_the_blocks() {
         "$ one\n1\nSucceeded\n\n$ two\nFailed (code 1)\n"
     );
 }
+
+#[test]
+fn a_recorded_block_takes_its_status_from_the_exit_code() {
+    for (exit_code, status) in [
+        (Some(0), Status::Success),
+        (Some(2), Status::Failure(2)),
+        (None, Status::Unknown),
+    ] {
+        let block = ExportBlock::recorded("ls\x1b -l", exit_code, None, Vec::new());
+        assert_eq!(block.status, status);
+        assert_eq!(block.command.as_deref(), Some("ls -l"));
+    }
+    assert_eq!(
+        ExportBlock::recorded("", Some(0), None, Vec::new()).command,
+        None
+    );
+}

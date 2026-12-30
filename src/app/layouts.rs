@@ -98,6 +98,7 @@ impl Session {
                     Ok(terminal) => {
                         let mut pane = Pane::new(id, terminal, pane_layout, saved.font_offset);
                         pane.profile = spawn.profile;
+                        pane.set_private(saved.private);
                         pane.startup_line = spawn.line;
                         // Without shell integration nothing tells when the shell reads.
                         pane.type_startup_line();
@@ -343,6 +344,7 @@ pub(super) fn restored_pane(
             let mut pane = Pane::new(id, terminal, layout, saved.font_offset);
             // Kept even without its file, which may come back.
             pane.profile = saved.profile;
+            pane.set_private(saved.private);
             Some(pane)
         }
         Err(error) => {

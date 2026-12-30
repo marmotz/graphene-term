@@ -76,6 +76,30 @@ fn a_tab_too_narrow_hides_its_icon() {
     assert!(bar.tabs[0].title_width >= 0.0);
 }
 
+#[test]
+fn a_tab_with_a_private_pane_has_a_lock_after_its_icon() {
+    let plain = bar_at(TabBarPosition::Top, 3);
+    let mut bar = plain.clone();
+    bar.set_tmux(&[true]);
+    bar.set_private(&[true, false, true]);
+    assert_eq!(bar.tabs[1], plain.tabs[1]);
+    let (icon, lock) = (bar.tabs[0].tmux_icon.unwrap(), bar.tabs[0].private.unwrap());
+    assert!(icon.x + icon.width < lock.x);
+    assert!(lock.x + lock.width < bar.tabs[0].title_x);
+    let tab = &bar.tabs[2];
+    let lock = tab.private.unwrap();
+    assert_eq!(lock.x, plain.tabs[2].title_x);
+    assert!(tab.title_width < plain.tabs[2].title_width);
+    assert_eq!(tab.close, plain.tabs[2].close);
+    // Kept when the tab is laid out again.
+    bar.set_badges(&[3, 0, 0]);
+    bar.dragged(2, 0.0);
+    let moved = bar.tabs.last().unwrap();
+    let lock = moved.private.unwrap();
+    assert!(moved.rect.contains(lock.x, lock.y));
+    assert_eq!(bar.tabs.iter().filter(|t| t.private.is_some()).count(), 2);
+}
+
 fn titles(count: usize) -> Vec<String> {
     (0..count).map(|i| format!("tab {i}")).collect()
 }

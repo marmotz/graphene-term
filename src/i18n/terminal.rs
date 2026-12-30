@@ -3,6 +3,7 @@
 
 use fluent_bundle::FluentArgs;
 
+use crate::app::Period;
 use crate::config::NotPrivateReason;
 use crate::help::shortcuts::{FixedGroup, SheetKey};
 use crate::help::tips::Tip;
@@ -195,6 +196,52 @@ messages! {
         OnboardingFinish => "onboarding-finish",
         /// Button closing the first steps window at any step.
         OnboardingSkip => "onboarding-skip",
+        // The history window.
+        HistoryWindowTitle => "history-window-title",
+        /// Hint of the empty search field.
+        HistoryWindowSearch => "history-window-search",
+        HistoryWindowFailedOnly => "history-window-failed-only",
+        HistoryWindowThisFolder => "history-window-this-folder",
+        HistoryWindowAllHosts => "history-window-all-hosts",
+        HistoryWindowLocalHost => "history-window-local-host",
+        /// A period of the filter.
+        HistoryWindowPeriod(period: Period) => history_period_id,
+        HistoryWindowCount { count: usize } => "history-window-count",
+        /// The count when older blocks are not listed yet.
+        HistoryWindowCountMore { count: usize } => "history-window-count-more",
+        HistoryWindowLoading => "history-window-loading",
+        HistoryWindowEmpty => "history-window-empty",
+        HistoryWindowNoMatch => "history-window-no-match",
+        /// Exit code of a command which failed.
+        HistoryWindowExit { code: i32 } => "history-window-exit",
+        /// A command whose pane was closed while it ran.
+        HistoryWindowInterrupted => "history-window-interrupted",
+        HistoryWindowTurnOn => "history-window-turn-on",
+        /// Line under the output read back into a reopened pane.
+        RestoredOutput => "restored-output",
+        /// Line of a reopened pane when the block history is off.
+        RestoredOutputHint => "restored-output-hint",
+        HistoryWindowLocked => "history-window-locked",
+        /// Button asking to erase a history which cannot be opened.
+        HistoryWindowStartOver => "history-window-start-over",
+        HistoryWindowStartOverConfirm => "history-window-start-over-confirm",
+        /// Button putting the command of a recorded block at the prompt.
+        HistoryWindowReinsert => "history-window-reinsert",
+        HistoryWindowReinsertHint => "history-window-reinsert-hint",
+        /// Menu of the copy actions.
+        HistoryWindowCopy => "history-window-copy",
+        /// Menu of the erasures.
+        HistoryWindowErase => "history-window-erase",
+        HistoryWindowCopyCommand => "history-window-copy-command",
+        HistoryWindowCopyOutput => "history-window-copy-output",
+        HistoryWindowCopyBoth => "history-window-copy-both",
+        HistoryWindowExport => "history-window-export",
+        HistoryWindowEraseBlock => "history-window-erase-block",
+        HistoryWindowErasePeriod => "history-window-erase-period",
+        HistoryWindowEraseBlockAsk => "history-window-erase-block-ask",
+        HistoryWindowErasePeriodAsk => "history-window-erase-period-ask",
+        HistoryWindowEraseConfirm => "history-window-erase-confirm",
+        HistoryWindowEraseFailed => "history-window-erase-failed",
         /// Button binding a captured shortcut over the other action.
         Replace => "replace",
         // Close confirmation dialog.
@@ -372,6 +419,20 @@ fn export_format_id<'a>(format: &Format, args: &mut FluentArgs<'a>) -> &'static 
         },
     );
     "export-format"
+}
+
+fn history_period_id<'a>(period: &Period, args: &mut FluentArgs<'a>) -> &'static str {
+    args.set(
+        "period",
+        match period {
+            Period::Any => "any",
+            Period::Day => "day",
+            Period::Week => "week",
+            Period::Month => "month",
+            Period::Quarter => "quarter",
+        },
+    );
+    "history-window-period"
 }
 
 fn confirm_close_title_id<'a>(target: &CloseTarget, args: &mut FluentArgs<'a>) -> &'static str {

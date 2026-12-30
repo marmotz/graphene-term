@@ -138,6 +138,9 @@ impl Session {
                     self.window.request_redraw();
                 }
             }
+            Action::OpenHistory => self.open_history(),
+            Action::TogglePanePrivate => self.toggle_pane_private(),
+            Action::ToggleTabPrivate => self.toggle_tab_private(),
             Action::EqualisePanes => self.equalise(),
             Action::DetachPane => self.detach_active_pane(),
             Action::RenameTab => self.open_rename_tab(self.workspace.active_index()),
@@ -187,7 +190,12 @@ impl Session {
         // The one line fields of the overlays copy, cut and paste.
         if matches!(
             self.overlay,
-            Some(Overlay::Palette { .. } | Overlay::Name(_) | Overlay::SnippetPopup(_))
+            Some(
+                Overlay::Palette { .. }
+                    | Overlay::Name(_)
+                    | Overlay::SnippetPopup(_)
+                    | Overlay::History(_)
+            )
         ) {
             let key = event_shortcut_key(event, self.modifiers);
             let action = self
@@ -281,6 +289,19 @@ impl Session {
                     Key::Named(NamedKey::Escape | NamedKey::Enter)
                 ) {
                     self.close_art();
+                }
+                return;
+            }
+            Some(Overlay::History(window)) => {
+                let asked = window.key(
+                    &event.logical_key,
+                    event.text.as_deref(),
+                    self.modifiers,
+                    Platform::current(),
+                );
+                match asked {
+                    Some(ask) => self.history_ask(ask),
+                    None => self.window.request_redraw(),
                 }
                 return;
             }
@@ -440,6 +461,9 @@ impl Session {
             Some(Overlay::SnippetPopup(fill)) => {
                 fill.edit(edit);
             }
+            Some(Overlay::History(window)) => {
+                window.edit(edit);
+            }
             _ => {}
         });
         self.window.request_redraw();
@@ -474,6 +498,7 @@ impl Session {
             Some(Overlay::Palette { .. }) => return ImeTarget::Palette,
             Some(Overlay::SnippetPopup(_)) => return ImeTarget::Form,
             Some(Overlay::Name(_)) => return ImeTarget::Name,
+            Some(Overlay::History(_)) => return ImeTarget::History,
             Some(_) => return ImeTarget::Other,
             None => {}
         }
@@ -532,7 +557,7 @@ impl Session {
         let target = self.ime_target();
         let in_box = matches!(
             target,
-            ImeTarget::Palette | ImeTarget::Name | ImeTarget::Form
+            ImeTarget::Palette | ImeTarget::Name | ImeTarget::Form | ImeTarget::History
         );
         if !self.ime_allowed || (self.settings_shown() && !in_box) {
             return;
@@ -543,9 +568,11 @@ impl Session {
                 .get(id)
                 .zip(self.workspace.pane(id))
                 .and_then(|(frame, pane)| ime::CursorArea::of_cursor(frame, &pane.layout)),
-            ImeTarget::Palette | ImeTarget::Name | ImeTarget::Form | ImeTarget::Search(_) => {
-                self.field_ime_area.map(ime::CursorArea::of_rect)
-            }
+            ImeTarget::Palette
+            | ImeTarget::Name
+            | ImeTarget::Form
+            | ImeTarget::History
+            | ImeTarget::Search(_) => self.field_ime_area.map(ime::CursorArea::of_rect),
             ImeTarget::Filter(_) | ImeTarget::Other => None,
         };
         if let Some(area) = area
@@ -604,6 +631,11 @@ impl Session {
         }
         if let Some(Overlay::Name(rename)) = &mut self.overlay {
             rename.edit(|field| field.insert(text));
+            self.window.request_redraw();
+            return;
+        }
+        if let Some(Overlay::History(window)) = &mut self.overlay {
+            window.edit(|field| field.insert(text));
             self.window.request_redraw();
             return;
         }
@@ -968,6 +1000,8 @@ pub(super) enum ImeTarget {
     Form,
     /// The name box.
     Name,
+    /// The search field of the history window.
+    History,
     /// Something that takes no text: a dialog, a menu, the settings tab, no pane.
     Other,
 }
@@ -1045,6 +1079,9 @@ pub(super) fn run_pane_action(pane: &mut Pane, action: Action) {
         | Action::PreviousPane
         | Action::ToggleZoom
         | Action::ToggleBroadcastAll
+        | Action::TogglePanePrivate
+        | Action::OpenHistory
+        | Action::ToggleTabPrivate
         | Action::EqualisePanes
         | Action::DetachPane
         | Action::RenameTab

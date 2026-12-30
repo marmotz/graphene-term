@@ -31,7 +31,7 @@ pub fn read<L>(
         },
         TextRange::Block { number } => {
             let block = pane_text::block(timeline, number).ok_or(ControlError::NoBlock {
-                count: timeline.blocks().len(),
+                count: pane_text::block_count(timeline),
             })?;
             Reply::Block(block_text(timeline, block, style))
         }

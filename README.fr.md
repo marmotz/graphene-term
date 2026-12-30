@@ -33,6 +33,15 @@ panneaux.
   fichier, dont le port est pris ou le disque plein, une phrase dit ce qui s'est passé,
   sans IA, avec une commande pour comprendre qu'un bouton insère à l'invite ou exécute :
   [commandes en échec](docs/fr/command-blocks.md#commandes-en-échec).
+- **Historique des blocs** (désactivé par défaut) : les commandes terminées et leur sortie
+  sont gardées dans une base chiffrée, dont la clé est dans le trousseau du système, avec
+  des limites d'âge et de taille, les secrets reconnus masqués, des commandes et des dossiers
+  écartés, les hôtes distants ajoutés un par un, des panneaux et onglets privés qui
+  n'enregistrent rien, la commande en cours à la fermeture d'un panneau gardée comme
+  interrompue, les commandes terminées sans fenêtre ouverte enregistrées à sa reprise, et une fenêtre pour
+  les retrouver des semaines plus tard (texte, échecs, dossier, hôte, période) avec un aperçu
+  de leur sortie, pour les copier, les réinsérer, les exporter ou les effacer :
+  [historique des blocs](docs/fr/command-blocks.md#historique-des-blocs).
 - **Signets sur des blocs** : marquez un bloc par son icône ou `Ctrl+Shift+M`, allez d'un
   bloc marqué à l'autre, nommez-les, listez-les (`Ctrl+Alt+B`) et gardez-les quand
   l'historique est plein :
@@ -84,7 +93,8 @@ panneaux.
 - **Plein écran** par `F11` (`Ctrl+Cmd+F` sur macOS) ou la palette de commandes :
   [fenêtres](docs/fr/tabs-and-panes.md#fenêtres).
 - **Rouvrir les onglets et panneaux fermés** par `Ctrl+Alt+U` (`Cmd+Shift+T` sur macOS),
-  disposition, dossiers et nom compris, avec des shells neufs :
+  disposition, dossiers et nom compris, avec des shells neufs, et leur sortie précédente
+  quand l'historique des blocs est activé :
   [réouverture](docs/fr/tabs-and-panes.md#rouvrir-les-onglets-et-panneaux-fermés).
 - **Profils** : des jeux nommés (commande, répertoire, environnement, thème, couleurs, police) pour un panneau,
   avec un profil par défaut : [profils](docs/fr/profiles-and-layouts.md). Eux et leurs règles se
@@ -336,7 +346,8 @@ Chaque paramètre est décrit dans le [guide de configuration](docs/fr/configura
 
 ## Compiler depuis les sources
 
-Il faut Rust (stable, via [rustup](https://rustup.rs)), Git et un compilateur C.
+Il faut Rust (stable, via [rustup](https://rustup.rs)), Git et un compilateur C, ainsi
+que Perl et `make` sur Linux.
 
 ```bash
 git clone https://github.com/marmotz/graphene-term.git

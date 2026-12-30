@@ -138,7 +138,7 @@ La barra lateral presenta las secciones por grupos:
 | Grupo | Secciones |
 |---|---|
 | Apariencia | **Tema**, **Fuente**, **Cursor**, **Efectos**, **Ventana**, **Pestañas** |
-| Terminal | **Historial**, **Bloques**, **Selección**, **Enlaces**, **Hints**, **Notificaciones** |
+| Terminal | **Historial**, **Bloques**, **Historial de bloques**, **Selección**, **Enlaces**, **Hints**, **Notificaciones** |
 | Teclado y automatización | **Teclado**, **Snippets**, **Disparadores**, **Quick terminal** |
 | Sesiones | **Perfiles**, **Diseños**, **SSH** |
 | Aplicación | **Idioma**, **Actualizaciones**, **Ayuda** |
@@ -282,6 +282,19 @@ Esta es la lista completa. Los valores mostrados son los de por defecto.
 | `copy_command_button` | `true` | `true` o `false`. Muestra en la línea de cabecera del bloque bajo el puntero un botón que copia el comando. |
 | `copy_output_button` | `true` | `true` o `false`. Muestra allí un botón que copia la salida; no aparece mientras el comando se ejecuta. |
 | `menu_button` | `true` | `true` o `false`. Muestra allí un botón que abre el menú del bloque. Con los seis desactivados, los bloques no tienen línea de cabecera. |
+
+### `[history]`
+
+El [historial de los bloques terminados](command-blocks.md#historial-de-bloques), desactivado de forma predeterminada.
+
+| Clave | Por defecto | Significado |
+| --- | --- | --- |
+| `enabled` | `false` | Guarda los comandos terminados y su salida en una base de datos cifrada, con su clave en el llavero del sistema. |
+| `max_size_mb` | `500` | Tamaño en MiB a partir del cual se eliminan los bloques más antiguos, al menos 1. |
+| `max_age_days` | `90` | Antigüedad en días a partir de la cual se elimina un bloque, al menos 1. |
+| `hosts` | `[]` | Hosts remotos cuyos bloques también se guardan, cada uno como `user@host`. |
+| `exclude_commands` | `[]` | Líneas de comandos que no se guardan, donde `*` sustituye cualquier texto. |
+| `exclude_directories` | `[]` | Carpetas cuyos comandos, incluidas las subcarpetas, no se guardan: rutas completas, o que empiecen por `~`. |
 
 ### `[cursor]`
 

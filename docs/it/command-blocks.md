@@ -360,7 +360,7 @@ senza aprire la ricerca.
 
 | Per fare questo                        | Con                                                 |
 |----------------------------------------|-----------------------------------------------------|
-| Aprire la barra di ricerca, o ridarle la tastiera | `Ctrl+Shift+F`, o **Cerca nella cronologia** nella tavolozza dei comandi |
+| Aprire la barra di ricerca, o ridarle la tastiera | `Ctrl+Shift+F`, o **Cerca nella cronologia del riquadro** nella tavolozza dei comandi |
 | Andare alla corrispondenza più vecchia / più recente | `Enter` / `Shift+Enter`, o i pulsanti `↑` / `↓` |
 | Chiudere la barra                      | `Escape`, o il pulsante `×`                         |
 | Ridare la tastiera alla shell, barra aperta | Clic nel contenuto del riquadro                |
@@ -415,3 +415,162 @@ schermo intero (`vim`, `less`, `htop`...). Mentre è in esecuzione un tale progr
 `Ctrl+Shift+F` non fa nulla, e una barra aperta si chiude.
 
 Le scorciatoie si possono cambiare: vedi [Scorciatoie da tastiera](keybindings.md).
+
+## Cronologia dei blocchi
+
+Graphene può conservare i comandi terminati e il loro output dopo la chiusura del riquadro.
+La cronologia è **disattivata per impostazione predefinita**: nulla viene scritto su disco
+prima che tu la attivi, con **Registra la cronologia** nella sezione
+**Cronologia dei blocchi** della [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni),
+o con `enabled` in [`[history]`](configuration.md#history).
+
+Di ogni comando eseguito e terminato vengono registrati: la riga di comando, il suo prompt
+e tutto il suo output con i colori, il codice di uscita, l'ora di avvio, la durata e la
+cartella. L'output è quello che il blocco contiene ancora alla fine del comando, al massimo
+le righe dello [scrollback](configuration.md#scrollback); le immagini sono escluse.
+
+**Un comando ancora in esecuzione alla chiusura del suo riquadro** viene registrato anch'esso,
+come **interrotto**: l'output fino a quel momento, il tempo trascorso e nessun codice di uscita,
+con lo stesso mascheramento e le stesse esclusioni. Riguarda le chiusure che si possono
+[annullare](tabs-and-panes.md#riaprire-schede-e-riquadri-chiusi); chiudere la finestra o il suo ultimo riquadro non registra
+nient'altro, e nemmeno un comando che termina la sua shell (`exit`).
+
+**Una scheda o un riquadro riaperto** ritrova il suo output precedente dalla cronologia: vedi
+[riaprire schede e riquadri chiusi](tabs-and-panes.md#riaprire-schede-e-riquadri-chiusi). Un comando ancora in
+esecuzione è contrassegnato come **interrotto** nel suo blocco.
+
+**I segreti riconosciuti vengono nascosti prima di scrivere qualsiasi cosa.** Le chiavi, i
+token e le password che Graphene riconosce, nella riga di comando, nel suo prompt e
+nell'output, vengono registrati come `[secret 1]`, `[secret 2]`..., con lo stesso numero
+per lo stesso valore in un blocco. Sono quelli che l'[assistente nasconde](assistant.md#cosa-viene-inviato).
+
+**Il rilevamento non è esaustivo**: un segreto scritto in un modo che Graphene non
+riconosce viene registrato così com'è.
+
+Non vengono registrati:
+
+- le righe di comando vuote o abbandonate;
+- i comandi di un host remoto, in una [sessione SSH](#sessioni-ssh), a meno che sia
+  elencato (il comando `ssh` digitato sul tuo computer viene registrato);
+- i comandi che escludi, vedi sotto;
+- i comandi terminati mentre nessuna finestra era aperta, quando la shell non fornisce l'ora di
+  avvio (Bash precedente alla 4.2);
+- i comandi di un [riquadro o di una scheda privati](#riquadri-e-schede-privati);
+- i comandi di una shell senza [integrazione](#integrazione-con-la-shell).
+
+**I comandi terminati mentre nessuna finestra era aperta** (una finestra lasciata al
+[server multiplexer](tabs-and-panes.md#chiusura-e-conferma)) vengono registrati quando la
+finestra viene ripresa, con le stesse esclusioni, se sono stati avviati dopo l'ultima
+attivazione della cronologia e dopo l'ultimo **Cancella tutto**, ed entro il limite di età.
+Ogni comando viene registrato una sola volta, per quante volte si riprenda la sua finestra;
+uno cancellato non ritorna, e quelli di un riquadro privato restano esclusi. Si può
+registrare solo ciò che Graphene conserva ancora dell'output del riquadro, e nulla se ha
+perso ciò che la finestra aveva salvato sul riquadro.
+
+**Gli host remoti si aggiungono uno alla volta.** In **Host SSH registrati**, o in `hosts`,
+scrivi ciascuno come `user@host`, esattamente come lo mostra la
+[riga di intestazione](#riga-di-intestazione) dei suoi blocchi (l'utente e l'host che `ssh`
+ricava dalla sua configurazione, non un alias). Hanno un host solo i blocchi eseguiti in una
+[sessione SSH](#sessioni-ssh) con l'integrazione.
+
+**Le esclusioni** tengono fuori alcuni comandi:
+
+- **Comandi esclusi** (`exclude_commands`): modelli confrontati con l'intera riga di comando,
+  dove `*` sta per qualsiasi testo. `vault *` esclude `vault kv get api` ma non
+  `sudo vault status`; `*--password*` esclude ogni riga che contiene `--password`.
+- **Cartelle escluse** (`exclude_directories`): i comandi eseguiti in queste cartelle o nelle
+  loro sottocartelle. Scrivi un percorso completo, o che inizia con `~/`; `~` è la tua
+  cartella personale su questo computer: per una cartella di un host remoto scrivi il
+  percorso completo.
+
+Senza l'integrazione (`command ssh host`, un host con un'altra shell, **Disattiva** nella
+finestra di dialogo), tutto ciò che una sessione `ssh` mostra resta in un unico blocco
+**locale**, quello del comando `ssh`, che viene registrato. Escludi `ssh *` per tenerlo fuori.
+
+Esclusioni e host valgono per i comandi terminati da quel momento: ciò che è già registrato
+resta.
+
+Il database è `history/history.db` nella cartella di stato di Graphene
+(`~/.local/state/graphene/`, o `$XDG_STATE_HOME/graphene/`), leggibile solo da te e cifrato.
+La sua chiave è conservata nel portachiavi del sistema (GNOME Keyring, KWallet, KeePassXC,
+il Portachiavi di macOS). Senza portachiavi la cronologia non si può attivare: nulla viene
+mai scritto in chiaro.
+
+La sezione **Cronologia dei blocchi** delle impostazioni mostra se sta registrando, o perché
+no, e lo spazio occupato:
+
+- **In pausa**: il portachiavi è bloccato. Gli ultimi 100 comandi attendono in memoria e
+  vengono scritti quando viene sbloccato (**Sblocca**); chiudendo la finestra si perdono.
+- **Non disponibile**: non c'è un portachiavi, oppure non ha più la chiave della cronologia
+  registrata. **Cancella tutto** la elimina e ricomincia.
+
+I blocchi più vecchi vengono rimossi quando hanno più di 90 giorni o la cronologia supera i
+500 MiB; entrambi i limiti si possono cambiare. **Cancella tutto…** rimuove tutti i blocchi
+registrati, dopo una conferma. Disattivare la cronologia interrompe la registrazione e
+conserva ciò che contiene.
+
+### Finestra della cronologia
+
+**Cerca nella cronologia dei blocchi** (`open_history`), nella
+[tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), apre i blocchi registrati sopra la
+finestra; la sua [scorciatoia](keybindings.md) è `Ctrl+Alt+F` (`Cmd+Alt+F` su macOS). L'elenco mostra prima i
+blocchi più recenti, ognuno con il comando, quando e dove è stato eseguito, quanto è durato e
+il codice di uscita se è fallito e **interrotto** se il suo riquadro è stato chiuso mentre era in esecuzione. L'anteprima accanto mostra il blocco selezionato: prompt,
+comando e output, con i colori del tema. Una riga più lunga dell'anteprima continua sulla successiva. Trascinate l'angolo in basso a destra della finestra per ridimensionarla, il che allarga l'anteprima; un doppio clic lì ripristina la dimensione iniziale.
+
+- La **ricerca** trova un testo nei comandi e nel loro output, senza distinguere maiuscole e
+  minuscole. I segreti mascherati non si trovano: non vengono registrati.
+- **Solo falliti** tiene i comandi usciti con un codice diverso da zero.
+- **Solo questa cartella** tiene quelli eseguiti nella cartella del riquadro da cui è stata
+  aperta la finestra.
+- **Tutti gli host** permette di limitarsi ai comandi locali o a un host remoto, quando ci sono
+  blocchi remoti registrati.
+- **Qualsiasi data** permette di limitarsi alle ultime 24 ore o agli ultimi 7, 30 o 90 giorni.
+
+`Su` e `Giù` spostano la selezione, `PagSu` e `PagGiù` di dieci blocchi, `Invio` reinserisce
+il comando ed `Esc` chiude la finestra. I blocchi più vecchi vengono caricati quando si
+raggiunge la fine dell'elenco.
+
+I pulsanti sotto l'elenco agiscono sul blocco selezionato:
+
+- **Reinserisci** mette il suo comando al prompt del riquadro attivo, senza eseguirlo: ciò che
+  è già digitato resta. La shell deve essere in attesa al prompt, con
+  l'[integrazione della shell](#integrazione-con-la-shell). Un comando su più righe richiede
+  una shell con bracketed paste; senza, i ritorni a capo lo eseguirebbero, quindi viene
+  rifiutato. Sono rifiutati anche i comandi con caratteri nascosti o di controllo. La finestra
+  dice perché.
+- **Copia** mette il comando, il suo output o entrambi negli appunti, come testo semplice.
+- **Esporta…** apre la [finestra di esportazione](#esportare-blocchi) sul blocco, disegnato
+  con i colori del tema e alla larghezza del riquadro attivo, per copiarlo o salvarlo come
+  Markdown, HTML, testo ANSI o PNG.
+- **Cancella** rimuove questo blocco, i blocchi del periodo scelto nei filtri (solo quelli che
+  corrispondono anche alla ricerca e agli altri filtri) o tutto. Ogni cancellazione chiede
+  conferma e non si può annullare. Un blocco cancellato non torna quando la sua finestra
+  viene ripresa.
+
+**I segreti mascherati restano mascherati**: ciò che viene copiato, reinserito o esportato
+contiene `[secret 1]` al loro posto, perché il valore non è mai stato registrato.
+Sostituiscilo prima di eseguire il comando.
+
+Quando non si può leggere né registrare nulla, la finestra spiega perché e offre la via
+d'uscita: **Attiva** quando la cronologia è disattivata (i blocchi registrati restano
+leggibili), **Sblocca** quando il portachiavi è bloccato, **Riprova** quando non è
+disponibile, e **Cancella e ricomincia** quando il portachiavi non ha più la chiave della
+cronologia.
+
+### Riquadri e schede privati
+
+Un riquadro privato non registra nulla nella cronologia. **Riquadro privato**
+(`toggle_pane_private`) attiva o interrompe questa modalità per il riquadro attivo, e
+**Scheda privata** (`toggle_tab_private`) per tutti i riquadri della scheda: diventano tutti
+privati, o nessuno se lo erano già tutti. Entrambi sono nella
+[tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), con le [scorciatoie](keybindings.md) `Ctrl+Alt+P` per il riquadro e `Ctrl+Shift+Alt+P` per la scheda (`Cmd` al posto di `Ctrl` su macOS). Un grande lucchetto tenue compare dietro il testo di un riquadro privato, e uno piccolo sulla sua barra del titolo e sulla scheda che lo contiene.
+
+Un comando non viene registrato se il suo riquadro è stato privato in un momento qualsiasi
+della sua esecuzione, anche se la modalità è stata interrotta prima della fine. Un riquadro
+ottenuto dividendone uno privato è privato anch'esso; una nuova scheda o finestra no. La
+modalità viene mantenuta quando la finestra viene staccata e riaperta, quando si ripristina
+l'ultima sessione e quando si riapre una scheda o un riquadro chiusi.
+
+La modalità privata riguarda solo la cronologia dei blocchi: lo schermo, lo scorrimento, i
+blocchi del riquadro e la cronologia della shell non cambiano.

@@ -3,6 +3,7 @@
 
 mod assistant;
 mod hint_patterns;
+mod history;
 mod layouts;
 mod marks;
 mod modes;
@@ -30,6 +31,8 @@ use egui::{
     Margin, Panel, Pos2, Rect, RichText, ScrollArea, Sense, Slider, TextEdit, TextStyle,
     TextWrapMode, Ui, UiBuilder, Vec2, WidgetInfo, WidgetText,
 };
+
+pub use history::HistoryOp;
 
 use super::assistant::AssistantOp;
 use super::model::{
@@ -98,10 +101,11 @@ const GROUP_GAP: f32 = 12.0;
 /// Switches of the effects section, drawn under its lists.
 const EFFECT_SWITCHES: [Field; 2] = [Field::EffectsAnimated, Field::EffectsReducedMotion];
 /// Switches heading their section, above the rest and outside the boxes.
-const HEAD_SWITCHES: [Field; 3] = [
+const HEAD_SWITCHES: [Field; 4] = [
     Field::QuickTerminalEnabled,
     Field::FilePaths,
     Field::AiEnabled,
+    Field::HistoryEnabled,
 ];
 /// Path shown in the empty field of a user shader.
 const SHADER_EXAMPLE: &str = "shaders/effect.wgsl";
@@ -171,6 +175,9 @@ pub struct View {
     hint_patterns: hint_patterns::HintPatternsUi,
     /// The provider being edited in the assistant section.
     assistant: assistant::AssistantUi,
+    /// Whether "Erase all" of the history section waits for its confirmation.
+    confirm_erase: bool,
+    history_lists: history::lists::HistoryListsUi,
     /// The host exception being added in the SSH section.
     new_host: ssh::NewHost,
     /// What is selected and pending in the profiles section.
@@ -222,6 +229,8 @@ pub struct Edits {
     pub layout_ops: Vec<LayoutOp>,
     /// Changes to `triggers.toml`.
     pub trigger_ops: Vec<TriggerOp>,
+    /// What the history section asks of the recorded blocks.
+    pub history_ops: Vec<HistoryOp>,
     /// Unknown keys to delete, each with the file holding it.
     pub key_removals: Vec<(PathBuf, String)>,
     /// What the assistant section asks of the file, the keychain and the providers.
@@ -249,6 +258,7 @@ impl Edits {
             && self.profile_ops.is_empty()
             && self.layout_ops.is_empty()
             && self.trigger_ops.is_empty()
+            && self.history_ops.is_empty()
             && self.key_removals.is_empty()
             && self.assistant_ops.is_empty()
             && self.save_layout.is_none()
@@ -418,7 +428,8 @@ impl View {
     /// theme name or theme deletion, or else empties the search, and returns `true`; or
     /// returns `false` when there is nothing to dismiss, so the tab is left.
     pub fn escape(&mut self) -> bool {
-        self.conflict.take().is_some()
+        std::mem::take(&mut self.confirm_erase)
+            || self.conflict.take().is_some()
             || self.modes_ui.escape()
             || self.snippets.escape()
             || self.profiles.escape()
@@ -686,6 +697,7 @@ impl View {
         self.modes_ui = modes::ModesUi::default();
         self.naming = None;
         self.confirm_delete = false;
+        self.confirm_erase = false;
         self.hex = None;
         self.snippets.clear();
         self.profiles.clear();
@@ -894,6 +906,10 @@ impl View {
         }
         if self.section == SettingsSection::Ssh {
             self.ssh_hosts(ui, lang, model, changes);
+        }
+        if self.section == SettingsSection::History {
+            self.history_state(ui, lang, model, &mut edits.history_ops);
+            self.history_lists(ui, lang, model, changes);
         }
         if self.section == SettingsSection::Assistant {
             self.assistant_providers(ui, lang, model, &mut edits.assistant_ops);
@@ -1661,6 +1677,7 @@ fn section_icon(section: SettingsSection) -> char {
         SettingsSection::Font => '\u{e6ee}',          // text-aa
         SettingsSection::Window => '\u{e5da}',        // app-window
         SettingsSection::Scrollback => '\u{eb7a}',    // scroll
+        SettingsSection::History => '\u{e1a0}',       // clock-counter-clockwise
         SettingsSection::Blocks => '\u{f001}',        // block, drawn by the subset script
         SettingsSection::Cursor => '\u{e7d8}',        // cursor-text
         SettingsSection::Effects => '\u{e6a2}',       // sparkle

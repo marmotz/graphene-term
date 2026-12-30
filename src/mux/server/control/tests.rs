@@ -21,6 +21,7 @@ fn leaf() -> NodeSnapshot {
         cwd: None,
         font_offset: 0.0,
         profile: None,
+        private: false,
     }
 }
 

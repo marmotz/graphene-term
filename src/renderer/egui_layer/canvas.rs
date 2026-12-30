@@ -5,9 +5,11 @@
 
 use alacritty_terminal::vte::ansi::Rgb;
 use egui::emath::TSTransform;
-use egui::epaint::{ClippedShape, Shadow};
+use egui::epaint::{ClippedShape, RectShape, Shadow};
 use egui::text::{LayoutJob, TextFormat, TextWrapping};
-use egui::{Color32, Context, CornerRadius, FontId, Pos2, Rect, Shape, pos2, vec2};
+use egui::{
+    Color32, Context, CornerRadius, FontId, Pos2, Rect, Shape, Stroke, StrokeKind, pos2, vec2,
+};
 
 use crate::renderer::chrome::badge::Pill;
 use crate::terminal::layout::Rect as LayoutRect;
@@ -186,6 +188,68 @@ impl<'a> Canvas<'a> {
             size,
             label,
         );
+    }
+
+    /// The badge of a private pane or tab: a padlock in `ink` on a rounded square in
+    /// `fill`. Nothing in an empty `rect`.
+    pub(super) fn lock_badge(&mut self, rect: LayoutRect, fill: Color32, ink: Color32) {
+        if rect.width <= 0.0 {
+            return;
+        }
+        self.round(rect, rect.width / 4.0, fill);
+        let part = |x: f32, y: f32, width: f32, height: f32| LayoutRect {
+            x: rect.x + rect.width * x,
+            y: rect.y + rect.height * y,
+            width: rect.width * width,
+            height: rect.height * height,
+        };
+        // The body is drawn over the lower half of the shackle.
+        let shackle = part(0.33, 0.17, 0.34, 0.5);
+        let stroke = (rect.width * 0.1).round().max(1.0);
+        let radius = (shackle.width / 2.0 / self.scale) as u8;
+        let outline = RectShape::stroke(
+            self.rect(shackle),
+            CornerRadius {
+                nw: radius,
+                ne: radius,
+                sw: 0,
+                se: 0,
+            },
+            Stroke::new(stroke / self.scale, ink),
+            StrokeKind::Inside,
+        );
+        self.push(Shape::from(outline));
+        self.round(part(0.23, 0.47, 0.54, 0.37), rect.width * 0.08, ink);
+    }
+
+    /// A padlock in `ink` filling the square `rect`, its parts not overlapping so that a
+    /// translucent `ink` stays even.
+    pub(super) fn padlock(&mut self, rect: LayoutRect, ink: Color32) {
+        if rect.width <= 0.0 {
+            return;
+        }
+        let body = LayoutRect {
+            x: rect.x + rect.width * 0.18,
+            y: rect.y + rect.height * 0.46,
+            width: rect.width * 0.64,
+            height: rect.height * 0.46,
+        };
+        let frame = self.rect(rect);
+        let body_top = self.rect(body).top();
+        let (centre, radius) = (frame.center().x, frame.width() * 0.2);
+        let arc_centre = frame.top() + frame.height() * 0.31;
+        let steps = 24;
+        let mut shackle = vec![pos2(centre - radius, body_top)];
+        shackle.extend((0..=steps).map(|step| {
+            let angle = std::f32::consts::PI * (1.0 + step as f32 / steps as f32);
+            pos2(
+                centre + radius * angle.cos(),
+                arc_centre + radius * angle.sin(),
+            )
+        }));
+        shackle.push(pos2(centre + radius, body_top));
+        self.push(Shape::line(shackle, Stroke::new(frame.width() * 0.09, ink)));
+        self.round(body, rect.width * 0.06, ink);
     }
 
     /// The track of a progress bar, then the part its view fills, in `colors`.

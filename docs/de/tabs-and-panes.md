@@ -157,6 +157,9 @@ die Maus verwendet (siehe
 [Auswahl und Zwischenablage](selection-and-clipboard.md#wenn-ein-programm-die-maus-verwendet)),
 halten Sie beim Rechtsklick in den Bereich `Shift` gedrückt.
 
+Ein Schloss auf einer Titelleiste kennzeichnet einen [privaten Bereich](command-blocks.md#private-bereiche-und-tabs), dessen
+Befehle nicht im Blockverlauf aufgezeichnet werden.
+
 ## Bereiche mit der Maus verschieben
 
 Ziehen Sie einen Bereich an seiner Titelleiste und lassen Sie ihn los:
@@ -347,8 +350,25 @@ Kürzel `Cmd+Shift+T`. Das funktioniert, egal wie der Tab oder Bereich verschwun
 Schließen-Schaltfläche oder ein Kürzel, `exit`, `Ctrl+D` oder `graphene ctl close`.
 
 Er kommt mit seiner Anordnung, seinen Verzeichnissen, Profilen, Schriftgrößen und seinem Namen
-zurück, mit neuen Shells: Beim Schließen wurden seine Programme beendet, und ihr Verlauf ist
-verloren.
+zurück, mit neuen Shells: Beim Schließen wurden seine Programme beendet.
+
+Ist der [Blockverlauf](command-blocks.md#blockverlauf) eingeschaltet, kommt das, was jeder
+Bereich angezeigt hat, über seiner neuen Shell zurück, als echte Blöcke, die sich kopieren,
+einklappen und exportieren lassen: die beendeten Befehle, dann der beim Schließen laufende,
+gefolgt von einer Trennzeile. Es ist das, was der Verlauf enthält: Befehle eines privaten
+Bereichs, ausgeschlossene und die eines nicht eingetragenen SSH-Hosts kommen nicht zurück,
+Geheimnisse bleiben verdeckt, und angezeigt werden die neuesten Blöcke bis zur Grenze des
+[Scrollbacks](configuration.md#scrollback). Eingeklappte Zustände und Lesezeichen werden nicht
+wiederhergestellt. Solange der Schlüsselbund gesperrt ist, wird nichts angezeigt und nichts
+erfragt.
+
+Die wiederhergestellte Ausgabe bleibt bei einem Bereich, dessen Programm weiterläuft: nachdem
+sein Fenster [abgetrennt](#schließen-und-bestätigung) und zurückgeholt, sein Tab in ein anderes Fenster verschoben oder
+Graphene [neu gestartet](configuration.md#neustart-nach-einer-aktualisierung) wurde. Sie wird dann unter denselben Bedingungen erneut aus dem Verlauf
+gelesen: Was inzwischen gelöscht oder bereinigt wurde, kommt nicht zurück.
+
+Ist der Verlauf aus, wie standardmäßig, beginnt der Bereich leer, mit einer Zeile, die sagt,
+dass das Einschalten die Ausgabe aufbewahren würde.
 
 - Ein Tab kehrt an seinen Platz in der Tableiste zurück.
 - Ein Bereich kehrt an seinen Platz in seinem Tab zurück. Er öffnet sich in einem neuen Tab, wenn

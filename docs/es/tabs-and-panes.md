@@ -150,6 +150,9 @@ copiar su comando o su salida, exportarlo y plegarlo, para toda la selección de
 [Selección y portapapeles](selection-and-clipboard.md#cuando-un-programa-usa-el-ratón)),
 mantenga `Shift` al hacer clic derecho dentro del panel.
 
+Un candado en una barra de título señala un [panel privado](command-blocks.md#paneles-y-pestañas-privados), cuyos
+comandos no se registran en el historial de bloques.
+
 ## Mover paneles con el ratón
 
 Arrastre un panel por su barra de título y suéltelo:
@@ -333,7 +336,24 @@ mismo.
 atajo de cierre, `exit`, `Ctrl+D` o `graphene ctl close`.
 
 Vuelve con su disposición, sus directorios, sus perfiles, sus tamaños de fuente y su nombre, con
-shells nuevos: el cierre detuvo sus programas, y su historial se ha perdido.
+shells nuevos: el cierre detuvo sus programas.
+
+Con el [historial de bloques](command-blocks.md#historial-de-bloques) activado, lo que mostraba
+cada panel vuelve encima de su nuevo shell, como bloques de verdad que se pueden copiar, plegar
+y exportar: los comandos terminados y después el que se estaba ejecutando al cerrar, seguidos de
+una línea separadora. Es lo que contiene el historial: los comandos de un panel privado, los
+excluidos y los de un host SSH no incluido no vuelven, los secretos siguen ocultos y se muestran
+los bloques más recientes hasta el límite del [scrollback](configuration.md#scrollback). Los
+plegados y los marcadores no se restauran. Mientras el llavero está bloqueado no se muestra ni
+se pide nada.
+
+La salida recuperada permanece en un panel cuyo programa sigue en marcha: después de [desacoplar](#cierre-y-confirmación)
+su ventana y recuperarla, de mover su pestaña a otra ventana o de [reiniciar](configuration.md#reinicio-tras-una-actualización) Graphene. En ese
+caso se vuelve a leer del historial, en las mismas condiciones: lo que se haya borrado o purgado
+entretanto no vuelve.
+
+Con el historial desactivado, como de forma predeterminada, el panel empieza vacío, con una
+línea que dice que activarlo conservaría la salida.
 
 - Una pestaña recupera su lugar en la barra de pestañas.
 - Un panel recupera su lugar en su pestaña. Se abre en una pestaña nueva cuando esa pestaña o
