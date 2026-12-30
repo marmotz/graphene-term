@@ -422,3 +422,31 @@ fn only_the_signing_step_sees_the_repository_key() {
             .all(|line| !line.contains("npm"))
     );
 }
+
+#[test]
+fn the_tests_run_on_a_dev_build_and_the_binaries_are_stable() {
+    let workflow = workflow();
+    assert!(
+        workflow
+            .lines()
+            .any(|line| line == "  GRAPHENE_CHANNEL: stable")
+    );
+    // The tests expect the folders of a dev build, such as `graphene-dev`.
+    for job in ["linux", "macos"] {
+        let lines = job_lines(&workflow, job);
+        let test = line_of(&lines, "run: cargo test --locked");
+        assert_eq!(
+            lines[test - 2..test],
+            ["env:", "GRAPHENE_CHANNEL: dev"],
+            "{job}"
+        );
+        assert_eq!(
+            lines
+                .iter()
+                .filter(|line| line.starts_with("GRAPHENE_CHANNEL:"))
+                .count(),
+            1,
+            "{job}"
+        );
+    }
+}

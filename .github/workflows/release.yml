@@ -78,6 +78,9 @@ jobs:
             ${{ runner.os }}-${{ runner.arch }}-cargo-
 
       - name: Test
+        # The tests expect a dev build, as in ci.yml; only the binaries are stable.
+        env:
+          GRAPHENE_CHANNEL: dev
         run: cargo test --locked
 
       - name: Release build
@@ -151,6 +154,9 @@ jobs:
             ${{ runner.os }}-${{ matrix.target }}-cargo-
 
       - name: Test
+        # The tests expect a dev build, as in ci.yml; only the binaries are stable.
+        env:
+          GRAPHENE_CHANNEL: dev
         run: cargo test --locked
 
       - name: Release build
