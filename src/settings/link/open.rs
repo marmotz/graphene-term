@@ -3,6 +3,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::i18n::SettingsSection;
+
 /// What to show when the settings open, or come to the front.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -21,6 +23,22 @@ pub struct OpenRequest {
 }
 
 impl OpenRequest {
+    /// Opens the settings on `section`.
+    pub fn section(section: SettingsSection) -> Self {
+        Self {
+            section: Some(section.key().to_owned()),
+            ..Self::default()
+        }
+    }
+
+    /// Opens the trigger editor on a new trigger looking for `pattern`.
+    pub fn new_trigger(pattern: String) -> Self {
+        Self {
+            pattern: Some(pattern),
+            ..Self::default()
+        }
+    }
+
     /// The request of `line`, `None` when it is not one.
     pub fn parse(line: &str) -> Option<Self> {
         serde_json::from_str(line.trim()).ok()

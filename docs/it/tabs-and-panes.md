@@ -38,10 +38,8 @@ Tutte le scorciatoie qui sotto sono quelle predefinite; vedi
 | Spostare la scheda in un'altra finestra | **Sposta scheda** nel suo menu, o la tavolozza dei comandi ([finestre](#finestre)) |
 | Menu della scheda (nuova scheda, chiudi, rinomina, sposta, impostazioni, temi) | Clic destro su una scheda |
 
-La barra delle schede è sempre visibile. Il suo primo posto, un'icona a cursori, è la
-[scheda delle impostazioni](configuration.md#scheda-delle-impostazioni). Le scorciatoie
-delle schede (`Alt+1` a `Alt+9`, successiva, precedente) funzionano anche da lì e contano
-solo le altre schede; **Chiudi la scheda** la lascia.
+La barra delle schede è sempre visibile. Il suo primo posto, un'icona a cursori, non è una scheda: apre la
+[finestra delle impostazioni](configuration.md#finestra-delle-impostazioni).
 Il bordo della barra delle schede è fissato da `position` nella sezione
 `[tabs]` della [configurazione](configuration.md#tabs): `"top"` (predefinito),
 `"bottom"`, `"left"` o `"right"`. A sinistra o a destra, le schede sono impilate.
@@ -245,8 +243,6 @@ di essi. Offre anche «Entra nella modalità …» per ogni
 - L'icona a sinistra di ogni voce indica il suo gruppo.
 - `Ctrl+Shift+S` apre la tavolozza solo con gli [snippet](snippets.md), come la voce
   «Inserisci uno snippet».
-- Aperta dalla [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni),
-  lascia le impostazioni prima di una voce che riguarda il terminale.
 
 Le azioni senza scorciatoia predefinita, come **Uniforma i riquadri** e
 **Sposta il riquadro in una nuova scheda**, si eseguono da qui (o si assegna loro una
@@ -277,7 +273,7 @@ mentre uno di essi è in esecuzione chiede cosa farne:
 
 Spunta **Non chiedere più** (o premi `Space`) per rendere la risposta l'impostazione
 [`window.on_close`](configuration.md#window): le finestre successive lo faranno allora
-senza chiedere. Riportala a `"ask"` nella scheda delle impostazioni per riavere la
+senza chiedere. Riportala a `"ask"` nella finestra delle impostazioni per riavere la
 finestra di dialogo. Quando sono in esecuzione solo shell, la finestra si chiude e si
 fermano, qualunque sia l'impostazione. Chiudere un riquadro o una scheda ferma sempre i
 suoi programmi. Anche il quick terminal li ferma sempre, perché ricomincia da capo o

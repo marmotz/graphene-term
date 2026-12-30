@@ -126,7 +126,7 @@ cifras del teclado numérico son los mismos atajos que la fila de cifras.
 | `Ctrl+Alt+U`    | [Reabrir la pestaña o el panel cerrado](tabs-and-panes.md#reabrir-pestañas-y-paneles-cerrados) |
 | `Ctrl+Shift+P`  | Paleta de comandos         |
 | `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
-| `Ctrl+,`        | Pestaña de ajustes         |
+| `Ctrl+,`        | Ventana de ajustes         |
 | `Ctrl+Shift+F1` | [Panel de ayuda](getting-started.md#el-panel-de-ayuda) |
 | `Ctrl+Shift+A`  | [Panel del asistente](assistant.md#el-panel), si está activado |
 | `Ctrl+Shift+?`  | [Hoja de referencia de los atajos](#hoja-de-referencia) |
@@ -168,7 +168,7 @@ En macOS los atajos con `Cmd` sustituyen a los de `Ctrl`: las teclas `Ctrl` libe
 | `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+Tab` / `Ctrl+Shift+Tab` | Pestaña siguiente / anterior |
 | `Cmd+1` ... `Cmd+9` | Ir a la pestaña 1 a 9 |
 | `Cmd+Shift+P`, `Cmd+Shift+S` | Paleta de comandos; [snippets](snippets.md) |
-| `Cmd+,` | Pestaña de ajustes |
+| `Cmd+,` | Ventana de ajustes |
 | `Cmd+Shift+F1`, `Cmd+?` | Panel de ayuda; hoja de referencia de los atajos |
 | `Cmd+Shift+A` | Panel del asistente, si está activado |
 | `Cmd+Q` | Salir de Graphene |
@@ -225,7 +225,7 @@ indica: ejecútala desde la paleta de comandos.
 - Escribe en el campo de filtro para conservar las filas cuyo nombre o atajo contiene el
   texto, sin tener en cuenta mayúsculas ni acentos: los grupos con un resultado se
   despliegan, los demás quedan plegados con un recuento de 0.
-- **Editar** abre la sección **Teclado** de la pestaña de ajustes, para
+- **Editar** abre la sección **Teclado** de la ventana de ajustes, para
   cambiarlos.
 
 `Ctrl+Shift+?` se escribe `Ctrl+?` en `keybindings.toml` y en la paleta de comandos:
@@ -235,7 +235,7 @@ En macOS la hoja de referencia se abre con `Cmd+?`.
 
 ## Cambiar los atajos
 
-Use la sección **Teclado** de la pestaña de ajustes (`Ctrl+,`): haga clic en
+Use la sección **Teclado** de la ventana de ajustes (`Ctrl+,`): haga clic en
 **+** tras los atajos de una acción teclee sus teclas y pulse `Intro` para añadirlo, o quite uno: una tecla forma un atajo,
 varias una [secuencia](#secuencias-de-teclas), `Esc` cancela. Una secuencia que termina en
 `Intro` solo puede escribirse en el archivo. Si el atajo ya se usa, se ofrece
@@ -336,7 +336,7 @@ Un **modo** sustituye los atajos por teclas simples hasta que salga de él, para
 | `scroll` | Flechas o `K` `J`: una línea; `PageUp` `PageDown`: una página; `Home` `End`: principio / final; `[` `]`: bloque anterior / siguiente; `Enter`: salir |
 | `copy` | Flechas o `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: mover el cursor del [modo copia](selection-and-clipboard.md#modo-copia); `[`, `]`: saltar al bloque anterior o siguiente; `Z`: plegarlo o desplegarlo; `/`, `Ctrl+Shift+F`: buscar, para saltar a un resultado; `V`, `Shift+V`, `Ctrl+V`, `Shift` + flechas: seleccionar; `Y`, `Enter`: copiar y salir |
 
-La sección **Teclado** de la pestaña de ajustes muestra los modos bajo los atajos.
+La sección **Teclado** de la ventana de ajustes muestra los modos bajo los atajos.
 Despliegue un modo para añadir una tecla (**+**, o **Añadir una tecla para…** para lo que
 todavía no ejecuta), quitar una (**×**) o marcar **Salir después**. **Modo nuevo** crea
 uno propio, que puede **Renombrar** (las entradas `switch_mode:` lo siguen) o
@@ -362,7 +362,7 @@ También puede cambiarlos, o declarar los suyos, en `keybindings.toml`:
 - `Escape` siempre sale del modo. Una tecla sin asignación no hace nada y no llega al
   programa.
 - El modo se mantiene al cambiar de panel. Se abandona cuando la ventana pierde el
-  teclado, se abre un diálogo, un menú, la paleta o la pestaña de ajustes, o una recarga
+  teclado, se abre un diálogo, un menú, o la paleta, o una recarga
   lo elimina.
 
 ## Ayuda de teclas
@@ -452,7 +452,7 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `move_tab_left`, `move_tab_right`        | Mover la pestaña un puesto, sin efecto en el extremo (sin atajo por defecto) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Ir a una pestaña por su número                    |
 | `command_palette`                        | Abrir la paleta de comandos                       |
-| `open_settings`                          | Mostrar la pestaña de ajustes                     |
+| `open_settings`                          | Abrir la ventana de ajustes                     |
 | `toggle_help`                            | Abrir o cerrar el panel de ayuda                  |
 | `toggle_assistant`                       | Abrir o cerrar el asistente, si está activado     |
 | `assistant_explain`                      | Pedir al asistente que explique un bloque o la selección |

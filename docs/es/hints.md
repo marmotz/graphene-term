@@ -18,7 +18,7 @@ Mientras tanto, ninguna tecla llega al programa ni activa un atajo.
 
 `Escape` sale del modo. Un clic, un cambio de panel o de pestaña, un cambio de tamaño o
 la pérdida del foco de la ventana también. No ocurre nada si no hay nada que etiquetar,
-ni en la pestaña de ajustes.
+ni en la ventana de ajustes.
 
 ## Elegir un objetivo
 

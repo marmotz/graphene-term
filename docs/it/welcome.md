@@ -41,7 +41,7 @@ Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. S
 
 ## Su misura per te
 
-- [**Impostazioni**](configuration.md#scheda-delle-impostazioni) `Ctrl+,`: carattere,
+- [**Impostazioni**](configuration.md#finestra-delle-impostazioni) `Ctrl+,`: carattere,
   cursore, scorciatoie e altro, applicati subito.
 - [**Temi**](themes.md): clic destro nella finestra, poi **Temi**; oppure segui la
   modalità chiara o scura del sistema.

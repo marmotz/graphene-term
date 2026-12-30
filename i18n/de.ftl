@@ -234,7 +234,7 @@ show-shortcuts = Tastenkürzel
 show-welcome = Willkommensseite
 show-onboarding = Erste Schritte
 
-## Settings tab
+## Settings window
 
 settings-section = { $section ->
     [language] Sprache
@@ -349,7 +349,7 @@ settings-field = { $field ->
     [ai-enabled] Assistenten einschalten
     [ai-provider] Standardanbieter
 }
-# Title of a group of fields in a section of the settings tab.
+# Title of a group of fields in a section of the settings window.
 settings-group = { $group ->
     [layout-list] Layouts
     [profile-list] Profile
@@ -378,7 +378,7 @@ settings-group = { $group ->
     [providers] Anbieter
     [failed-blocks] Fehlgeschlagene Blöcke
 }
-# Zeile unter jedem Feld des Einstellungs-Tabs: seine Wirkung und sein Standardwert.
+# Zeile unter jedem Feld des Einstellungsfensters: seine Wirkung und sein Standardwert.
 # $default: Standardwert eines Zahlenfelds, im Format der Sprache.
 settings-field-hint = { $field ->
     [language] Sprache der Menüs, der Palette und der Einstellungen. Standard: die des Systems.
@@ -733,7 +733,7 @@ action-description = { $action ->
     [font-size-decrease] Verkleinert den Text des Bereichs.
     [font-size-reset] Setzt den Bereich auf die eingestellte Schriftgröße zurück.
     [font-size-reset-all] Setzt alle Bereiche auf die eingestellte Schriftgröße zurück.
-    [open-settings] Stellt Graphene in einem Tab ein, ohne eine Datei zu bearbeiten.
+    [open-settings] Stellt Graphene in einem eigenen Fenster ein, ohne eine Datei zu bearbeiten.
     [toggle-help] Öffnet das Handbuch neben dem Terminal, oder schließt es.
     [toggle-assistant] Öffnet den Assistenten neben dem Terminal oder schließt ihn.
     [assistant-explain] Lässt den Assistenten die Auswahl oder den ausgewählten bzw. letzten Befehl erklären.

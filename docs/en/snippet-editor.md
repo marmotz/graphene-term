@@ -2,7 +2,7 @@
 
 # Snippet editor
 
-The **Snippets** section of the [settings tab](configuration.md#settings-tab) creates and
+The **Snippets** section of the [settings window](configuration.md#settings-window) creates and
 edits the [snippet](snippets.md) files, so you never have to write TOML by hand. Open it
 with `Ctrl+,`, then click **Snippets** in the sidebar.
 

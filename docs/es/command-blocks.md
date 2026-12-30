@@ -80,7 +80,7 @@ Lo que se envía al host depende del modo, definido para todos los hosts o por h
 | Preguntar | `"ask"` | Se abre un diálogo en la primera conexión a un `usuario@host`. |
 | Desactivado | `"off"` | Sin integración: un `ssh` sin más. |
 
-El modo y las excepciones por host también se ajustan en la sección **SSH** de la [pestaña de ajustes](configuration.md#pestaña-de-ajustes).
+El modo y las excepciones por host también se ajustan en la sección **SSH** de la [ventana de ajustes](configuration.md#ventana-de-ajustes).
 
 El diálogo ofrece **Guardar en caché** (`Enter`), **Sin dejar rastro** y **Desactivar**,
 y recuerda la elección en la configuración. `Escape` conecta sin integración y no
@@ -103,7 +103,7 @@ salida. La barra de su margen izquierdo muestra su estado:
 Un comando fallido también se distingue sin los colores: su barra es discontinua y aparece
 una cruz en el margen, en la primera línea de su tarjeta (no mientras esa línea queda por
 encima de la vista). Cada marca tiene su interruptor bajo **Bloques fallidos**, en la
-sección **Bloques** de la [pestaña de ajustes](configuration.md#pestaña-de-ajustes), y en la
+sección **Bloques** de la [ventana de ajustes](configuration.md#ventana-de-ajustes), y en la
 [sección `[blocks]`](configuration.md#blocks) de la configuración.
 
 Mientras el comando se ejecuta, el progreso que comunica (consulte
@@ -146,7 +146,7 @@ host remoto sigue el reloj de ese host. Sin ella (Bash anterior a 4.2), Graphene
 propio reloj, y un comando que sigue en ejecución en una ventana recuperada no muestra duración.
 
 Cada elemento tiene un interruptor en la sección **Bloques** de la
-[pestaña de ajustes](configuration.md#pestaña-de-ajustes), y en la
+[ventana de ajustes](configuration.md#ventana-de-ajustes), y en la
 [sección `[blocks]`](configuration.md#blocks) de la configuración. Con todos
 desactivados, la línea de cabecera desaparece, y el galón, el marcador y el host están
 en la primera línea del comando.
@@ -426,7 +426,7 @@ Los atajos se pueden cambiar: consulte [Atajos de teclado](keybindings.md).
 Graphene puede conservar los comandos terminados y su salida después de cerrar su panel. El
 historial está **desactivado de forma predeterminada**: no se escribe nada en el disco antes
 de que lo active, con **Guardar el historial** en la sección **Historial de bloques** de la
-[pestaña de ajustes](configuration.md#pestaña-de-ajustes), o con `enabled` en
+[ventana de ajustes](configuration.md#ventana-de-ajustes), o con `enabled` en
 [`[history]`](configuration.md#history).
 
 De cada comando ejecutado y terminado se guardan: la línea de comandos, su prompt y toda su

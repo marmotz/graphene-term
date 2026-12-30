@@ -31,7 +31,7 @@ Einstellungen) sind die der deutschen Oberfläche: siehe die Einstellung `langua
 | [Hints](hints.md)                                          | URLs, Kennungen und Zahlen beschriften, um sie zu kopieren, öffnen oder einzufügen |
 | [Trigger](triggers.md)                                     | In der Befehlsausgabe gesuchte Muster: hervorheben, benachrichtigen, markieren |
 | [Snippets](snippets.md)                                    | In Dateien gespeicherte Befehle, über die Befehlspalette eingefügt         |
-| [Snippet-Editor](snippet-editor.md)                        | Snippets im Einstellungs-Tab anlegen und bearbeiten |
+| [Snippet-Editor](snippet-editor.md)                        | Snippets im Einstellungsfenster anlegen und bearbeiten |
 | [Quick terminal](quick-terminal.md)                        | Ein residentes Terminal an einem Bildschirmrand, per Befehl eingeblendet   |
 | [Assistent](assistant.md)                                  | Fragen an ein Modell neben dem Terminal, standardmäßig aus                  |
 | [tmux-Sitzungen](tmux.md)                                  | Die Fenster von `tmux -CC` als Tabs und Bereiche: öffnen, nutzen, verlassen |
@@ -41,7 +41,7 @@ Einstellungen) sind die der deutschen Oberfläche: siehe die Einstellung `langua
 
 | Seite                                    | Inhalt                                                                     |
 |------------------------------------------|----------------------------------------------------------------------------|
-| [Konfiguration](configuration.md)        | Die Konfigurationsdatei, der Einstellungs-Tab, jede Einstellung            |
+| [Konfiguration](configuration.md)        | Die Konfigurationsdatei, das Einstellungsfenster, jede Einstellung            |
 | [Designs](themes.md)                     | Integrierte Designs, eigene Designs, Design-Editor, dem hellen/dunklen Modus des Systems folgen |
 | [Visuelle Effekte](effects.md)           | Animierter Cursor, CRT-Bildschirm, weniger Bewegung |
 | [Tastenkürzel](keybindings.md)           | Alle Standard-Tastenkürzel und wie man sie ändert                          |

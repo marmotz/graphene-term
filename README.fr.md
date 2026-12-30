@@ -151,7 +151,7 @@ panneaux.
   [palette de commandes](docs/fr/tabs-and-panes.md#palette-de-commandes).
 - **Snippets** : des commandes enregistrées dans des fichiers TOML, globaux ou rangés
   dans un projet, listées dans la palette de commandes et insérées au prompt avec
-  `Ctrl+Shift+S`, avec une popup pour remplir leurs paramètres `{{nom}}` dans la commande elle-même, et créés, rangés par catégories et modifiés dans l'onglet
+  `Ctrl+Shift+S`, avec une popup pour remplir leurs paramètres `{{nom}}` dans la commande elle-même, et créés, rangés par catégories et modifiés dans l'fenêtre
   des paramètres ; un snippet contenant des caractères cachés n'est pas inséré :
   [snippets](docs/fr/snippets.md).
 - **Assistant IA** (facultatif, désactivé par défaut) : posez une question dans un panneau à
@@ -219,7 +219,8 @@ panneaux.
   Wayland),
   quitté par `graphene --quick-quit` :
   [quick terminal](docs/fr/quick-terminal.md).
-- **Fenêtre des paramètres** avec un champ de recherche, chaque paramètre expliqué avec un
+- **Fenêtre des paramètres** indépendante, à placer à côté du terminal ou sur un autre
+  écran pour voir chaque changement en direct, avec un champ de recherche, chaque paramètre expliqué avec un
   lien vers son aide, rechargement à chaud de la configuration, paramètres inconnus supprimés en un clic,
   taille de fenêtre mémorisée, notification de
   mise à jour, redémarrage sur la version qui vient d'être installée en gardant onglets

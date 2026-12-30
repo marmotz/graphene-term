@@ -81,7 +81,7 @@ Was an den Host gesendet wird, hängt vom Modus ab, der für alle Hosts oder je 
 | Fragen | `"ask"` | Bei der ersten Verbindung zu einem `benutzer@host` öffnet sich ein Dialog. |
 | Aus | `"off"` | Keine Integration: ein reines `ssh`. |
 
-Der Modus und die Ausnahmen je Host lassen sich auch im Abschnitt **SSH** des [Einstellungs-Tabs](configuration.md#einstellungs-tab) festlegen.
+Der Modus und die Ausnahmen je Host lassen sich auch im Abschnitt **SSH** des [Einstellungsfensters](configuration.md#einstellungsfenster) festlegen.
 
 Der Dialog bietet **Im Cache behalten** (`Enter`), **Ohne Spuren** und **Deaktivieren**
 an und merkt sich die Wahl in der Konfiguration. `Escape` verbindet ohne Integration und
@@ -104,7 +104,7 @@ Ausgabe. Der Balken am linken Rand zeigt seinen Status:
 Ein fehlgeschlagener Befehl ist auch ohne Farben zu erkennen: Sein Balken ist gestrichelt,
 und in der ersten Zeile seiner Karte steht ein Kreuz im Rand (nicht, solange diese Zeile
 oberhalb der Ansicht liegt). Jede Markierung hat einen Schalter unter **Fehlgeschlagene
-Blöcke** im Abschnitt **Blöcke** des [Einstellungs-Tabs](configuration.md#einstellungs-tab),
+Blöcke** im Abschnitt **Blöcke** des [Einstellungsfensters](configuration.md#einstellungsfenster),
 auch im [Abschnitt `[blocks]`](configuration.md#blocks) der Konfiguration.
 
 Während der Befehl läuft, wird ein von ihm gemeldeter Fortschritt (siehe
@@ -147,7 +147,7 @@ wird; auf einem entfernten Host folgt sie dessen Uhr. Ohne sie (Bash älter als 
 verwendet Graphene die eigene Uhr, und ein in einem zurückgeholten Fenster noch laufender Befehl zeigt keine Laufzeit.
 
 Jedes Element hat einen Schalter im Abschnitt **Blöcke** des
-[Einstellungs-Tabs](configuration.md#einstellungs-tab) und im
+[Einstellungsfensters](configuration.md#einstellungsfenster) und im
 [Abschnitt `[blocks]`](configuration.md#blocks) der Konfiguration. Sind alle aus,
 verschwindet die Kopfzeile, und Pfeil, Lesezeichen und Host stehen in der ersten Zeile
 des Befehls.
@@ -431,7 +431,7 @@ Tastenkürzel können geändert werden: siehe [Tastenkürzel](keybindings.md).
 Graphene kann die beendeten Befehle und ihre Ausgabe aufbewahren, nachdem ihr Bereich
 geschlossen wurde. Der Verlauf ist **standardmäßig aus**: Nichts wird auf die Festplatte
 geschrieben, bevor Sie ihn einschalten, mit **Verlauf aufzeichnen** im Abschnitt
-**Blockverlauf** des [Einstellungs-Tabs](configuration.md#einstellungs-tab) oder mit
+**Blockverlauf** des [Einstellungsfensters](configuration.md#einstellungsfenster) oder mit
 `enabled` in [`[history]`](configuration.md#history).
 
 Für jeden ausgeführten und beendeten Befehl werden aufgezeichnet: die Befehlszeile, ihr

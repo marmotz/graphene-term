@@ -233,7 +233,7 @@ show-shortcuts = Raccourcis clavier
 show-welcome = Page d'accueil
 show-onboarding = Premiers pas
 
-## Settings tab
+## Settings window
 
 settings-section = { $section ->
     [language] Langue
@@ -349,7 +349,7 @@ settings-field = { $field ->
     [ai-enabled] Activer l'assistant
     [ai-provider] Fournisseur par défaut
 }
-# Title of a group of fields in a section of the settings tab.
+# Title of a group of fields in a section of the settings window.
 settings-group = { $group ->
     [layout-list] Layouts
     [profile-list] Profils
@@ -378,7 +378,7 @@ settings-group = { $group ->
     [providers] Fournisseurs
     [failed-blocks] Blocs en échec
 }
-# Ligne sous chaque champ de l'onglet réglages : son effet et sa valeur par défaut.
+# Ligne sous chaque champ de la fenêtre des réglages : son effet et sa valeur par défaut.
 # $default : valeur par défaut d'un champ numérique, formatée pour la langue.
 settings-field-hint = { $field ->
     [language] Langue des menus, de la palette et des réglages. Par défaut : celle du système.
@@ -733,7 +733,7 @@ action-description = { $action ->
     [font-size-decrease] Réduit le texte du panneau.
     [font-size-reset] Remet le panneau à la taille de police configurée.
     [font-size-reset-all] Remet tous les panneaux à la taille de police configurée.
-    [open-settings] Règle Graphene dans un onglet, sans éditer de fichier.
+    [open-settings] Règle Graphene dans une fenêtre à part, sans éditer de fichier.
     [toggle-help] Ouvre le guide à côté du terminal, ou le ferme.
     [toggle-assistant] Ouvre l'assistant à côté du terminal, ou le ferme.
     [assistant-explain] Demande à l’assistant d’expliquer la sélection, ou la commande sélectionnée ou la dernière.

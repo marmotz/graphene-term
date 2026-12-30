@@ -35,11 +35,11 @@ werden nicht verändert.
    `Ctrl+Shift+O`, um nach unten zu teilen. Klicken Sie auf einen Bereich oder wechseln
    Sie mit `Ctrl+Shift+Pfeil` zwischen ihnen, und ziehen Sie die Titelleiste eines
    Bereichs, um ihn zu verschieben. Siehe [Tabs und Bereiche](tabs-and-panes.md).
-4. **Der Einstellungs-Tab.** Drücken Sie `Ctrl+,`, um die Schrift, den Cursor, die
+4. **Das Einstellungsfenster.** Drücken Sie `Ctrl+,`, um die Schrift, den Cursor, die
    Tastenkürzel und mehr zu ändern. Änderungen gelten sofort. Siehe
-   [Konfiguration](configuration.md#einstellungs-tab).
+   [Konfiguration](configuration.md#einstellungsfenster).
 5. **Ein Design.** Klicken Sie mit der rechten Maustaste ins Fenster, öffnen Sie
-   **Designs** und wählen Sie eines; oder legen Sie es im Einstellungs-Tab fest. Siehe
+   **Designs** und wählen Sie eines; oder legen Sie es im Einstellungsfenster fest. Siehe
    [Designs](themes.md).
 
 Am Prompt können Sie außerdem in Ihre Befehlszeile klicken, um den Cursor zu bewegen,
@@ -76,7 +76,8 @@ gelesenen Seite, beim ersten Mal auf dem Index.
   das Terminal. Nach dem Klick schließt `Escape` es und gibt die Tastatur an den Bereich
   zurück; ein Klick in einen Bereich gibt sie ebenfalls zurück. Die Tastenkürzel von
   Graphene funktionieren weiter.
-- Es öffnet sich auch neben dem Einstellungs-Tab und im
+- **Mehr erfahren** im [Einstellungsfenster](configuration.md#einstellungsfenster) öffnet
+  es im zuletzt verwendeten Terminal. Es funktioniert auch im
   [Quick terminal](quick-terminal.md).
 - In der [Befehlspalette](tabs-and-panes.md#befehlspalette) öffnet `F1` es beim
   Abschnitt der ausgewählten Aktion.
@@ -104,7 +105,7 @@ Schritten:
   eingestellt sind: die Befehlspalette, das Teilen, einen neuen Tab, die Suche im Verlauf
   und die Hilfe.
 
-Die Schritte zu Thema und Schrift sind dieselben Einstellungen wie im Einstellungs-Tab.
+Die Schritte zu Thema und Schrift sind dieselben Einstellungen wie im Einstellungsfenster.
 Jede Änderung wird sofort in `config.toml` geschrieben und auf das Terminal hinter dem
 Fenster angewendet, und einige Beispielzeilen zeigen die Farben und die Schrift. Wer das
 Fenster überspringt, behält die Änderungen.
@@ -180,8 +181,7 @@ schließen oder seinem Link folgen.
 | Alle Aktionen an einem Ort   | Sie zehn Tastenkürzel benutzen, ohne die Befehlspalette zu öffnen                   |
 | Hinweismodus                 | Sie zum ersten Mal den [Hinweismodus](hints.md) aufrufen                            |
 
-Ein Tipp wartet, solange die Befehlspalette, ein Dialog, das Fenster „Erste Schritte“,
-der Einstellungs-Tab oder die Willkommensseite offen ist, und erscheint, sobald sie
+Ein Tipp wartet, solange die Befehlspalette, ein Dialog, das Fenster „Erste Schritte“ oder die Willkommensseite offen ist, und erscheint, sobald sie
 geschlossen sind. Schalten Sie die Tipps mit `help.tips = false` aus (siehe
 [Konfiguration](configuration.md#help)); das blendet auch die
 [Erklärungen fehlgeschlagener Befehle](command-blocks.md#fehlgeschlagene-befehle) aus.

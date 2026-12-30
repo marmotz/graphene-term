@@ -36,7 +36,7 @@ The application shortcuts on this page are those of Linux. On macOS they use `Cm
 
 ## Make it yours
 
-- [**Settings**](configuration.md#settings-tab) `Ctrl+,`: font, cursor, shortcuts and
+- [**Settings**](configuration.md#settings-window) `Ctrl+,`: font, cursor, shortcuts and
   more, applied at once.
 - [**Themes**](themes.md): right-click in the window, then **Themes**; or follow the
   light and dark mode of the system.

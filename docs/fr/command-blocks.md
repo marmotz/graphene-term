@@ -80,7 +80,7 @@ dans la [section `[ssh]`](configuration.md#ssh) de la configuration :
 | Demander | `"ask"` | Un dialogue s'ouvre à la première connexion vers un `utilisateur@hôte`. |
 | Désactivé | `"off"` | Aucune intégration : un `ssh` brut. |
 
-Le mode et les exceptions par hôte se règlent aussi dans la section **SSH** de l'[onglet des paramètres](configuration.md#onglet-des-paramètres).
+Le mode et les exceptions par hôte se règlent aussi dans la section **SSH** de la [fenêtre des paramètres](configuration.md#fenêtre-des-paramètres).
 
 Le dialogue propose **Garder en cache** (`Enter`), **Sans trace** et **Désactiver**, et
 mémorise le choix dans la configuration. `Escape` connecte sans intégration et ne
@@ -103,7 +103,7 @@ sa sortie. La barre dans sa marge gauche indique son état :
 Une commande en échec se reconnaît aussi sans les couleurs : sa barre est en tirets, et une
 croix figure dans la marge sur la première ligne de sa carte (pas tant que cette ligne est
 au-dessus de la vue). Chaque marque a son interrupteur sous **Blocs en échec**, dans la
-section **Blocs** de l'[onglet des paramètres](configuration.md#onglet-des-paramètres), et dans
+section **Blocs** de la [fenêtre des paramètres](configuration.md#fenêtre-des-paramètres), et dans
 la [section `[blocks]`](configuration.md#blocks) de la configuration.
 
 Pendant l'exécution de la commande, la progression qu'elle signale (voir
@@ -146,7 +146,7 @@ fenêtre est reprise ; sur un hôte distant, elle suit l'horloge de cet hôte. S
 (Bash antérieur à 4.2), Graphene utilise sa propre horloge, et une commande encore en cours dans une fenêtre reprise n'affiche pas de durée.
 
 Chaque élément a un interrupteur dans la section **Blocs** de
-l'[onglet des réglages](configuration.md#onglet-des-paramètres), et dans la
+la [fenêtre des réglages](configuration.md#fenêtre-des-paramètres), et dans la
 [section `[blocks]`](configuration.md#blocks) de la configuration. Tous désactivés,
 la ligne d'en-tête disparaît, et le chevron, le signet et l'hôte sont sur la première
 ligne de la commande.
@@ -427,7 +427,7 @@ Les raccourcis sont modifiables : voir [Raccourcis clavier](keybindings.md).
 Graphene peut conserver les commandes terminées et leur sortie après la fermeture de leur
 panneau. L'historique est **désactivé par défaut** : rien n'est écrit sur le disque avant
 que vous ne l'activiez, avec **Enregistrer l'historique** dans la section
-**Historique des blocs** de l'[onglet des réglages](configuration.md#onglet-des-paramètres), ou
+**Historique des blocs** de la [fenêtre des réglages](configuration.md#fenêtre-des-paramètres), ou
 `enabled` dans [`[history]`](configuration.md#history).
 
 Il enregistre, pour chaque commande exécutée et terminée : la ligne de commande, son

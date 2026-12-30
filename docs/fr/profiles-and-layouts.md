@@ -102,7 +102,7 @@ Enregistrer le profil ou la configuration change aussitôt la police des panneau
 
 `profiles.default` nomme le profil des panneaux ouverts sans profil : le premier
 panneau, les nouveaux onglets et les divisions. Choisissez-le dans la section
-**Profils** de l'[onglet des paramètres](configuration.md#onglet-des-paramètres), ou
+**Profils** de la [fenêtre des paramètres](configuration.md#fenêtre-des-paramètres), ou
 dans `config.toml` :
 
 ```toml
@@ -162,7 +162,7 @@ comme `command`.
 
 ## Modifier dans les réglages
 
-La section **Profils** de l'[onglet des paramètres](configuration.md#onglet-des-paramètres)
+La section **Profils** de la [fenêtre des paramètres](configuration.md#fenêtre-des-paramètres)
 modifie tout ce qui précède sans ouvrir de fichier :
 
 - **Profil par défaut**, en haut.
@@ -244,7 +244,7 @@ est laissé de côté.
 ## Ouverture au lancement
 
 `window.startup` dit ce qu'un lancement ouvre. Choisissez-le dans la section **Fenêtre**
-de l'[onglet des paramètres](configuration.md#onglet-des-paramètres) (le layout par défaut
+de la [fenêtre des paramètres](configuration.md#fenêtre-des-paramètres) (le layout par défaut
 dans sa section **Layouts**), ou dans `config.toml` :
 
 ```toml
@@ -284,7 +284,7 @@ Une fois les profils et les layouts créés, lancez-les depuis :
 - un script, avec [`graphene ctl`](remote-control.md#ouvrir-des-fenêtres-onglets-et-panneaux) :
   `new-tab --profile prod` ou `open-layout dev` ;
 - un raccourci à vous, réglé dans le groupe **Layouts et profils** de la section
-  **Clavier** de l'[onglet des paramètres](configuration.md#onglet-des-paramètres), ou dans
+  **Clavier** de la [fenêtre des paramètres](configuration.md#fenêtre-des-paramètres), ou dans
   [`keybindings.toml`](keybindings.md#noms-des-actions) :
 
 ```toml
@@ -306,7 +306,7 @@ remplacer le fichier.
 
 ## Modifier les layouts dans les réglages
 
-La section **Layouts** de l'[onglet des paramètres](configuration.md#onglet-des-paramètres)
+La section **Layouts** de la [fenêtre des paramètres](configuration.md#fenêtre-des-paramètres)
 modifie les layouts sans ouvrir de fichier :
 
 - **Layout par défaut**, en haut : celui ouvert au lancement avec `window.startup = "layout"`.

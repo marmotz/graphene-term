@@ -1,6 +1,5 @@
 //! Key presses and the actions they run.
 
-use super::SettingsRequest;
 use std::time::Instant;
 
 use winit::dpi::{PhysicalPosition, PhysicalSize};
@@ -20,6 +19,7 @@ use crate::platform::clipboard;
 use crate::renderer::chrome::context_menu::BlockTarget;
 use crate::renderer::chrome::dialog::Target;
 use crate::search::pane_search::{self, BarContext, BarKey};
+use crate::settings::OpenRequest;
 use crate::terminal::PaneId;
 use crate::terminal::pane::{Hold, Pane};
 use crate::timeline::block_actions::{Direction, Part};
@@ -64,11 +64,11 @@ impl Session {
             Action::Restart => self.restart_from_action(event_loop),
             Action::CommandPalette => self.open_palette(),
             Action::Snippets => self.open_snippets(),
-            Action::OpenSettings => self.settings_requested = Some(SettingsRequest::Open),
+            Action::OpenSettings => self.settings_requested = Some(OpenRequest::default()),
             Action::CreateTrigger => {
                 if let Some(pattern) = self.workspace.active_pane().and_then(Pane::trigger_pattern)
                 {
-                    self.settings_requested = Some(SettingsRequest::NewTrigger { pattern });
+                    self.settings_requested = Some(OpenRequest::new_trigger(pattern));
                 }
             }
             Action::ToggleHelp => self.toggle_help(),
@@ -446,11 +446,11 @@ impl Session {
         self.sync_copy_mode();
     }
 
-    /// Leaves the sequence or the mode once something else has the keyboard (an overlay,
-    /// the settings tab), gives up a sequence left unfinished and shows the list of the
+    /// Leaves the sequence or the mode once something else has the keyboard (an
+    /// overlay), gives up a sequence left unfinished and shows the list of the
     /// next keys. Returns when to call again.
     pub(super) fn keys_tick(&mut self, now: Instant) -> Option<Instant> {
-        if self.overlay.is_some() || self.settings_shown() {
+        if self.overlay.is_some() {
             self.reset_keys();
         }
         let before = self.keys.clone();
@@ -514,7 +514,7 @@ impl Session {
             Some(_) => return ImeTarget::Other,
             None => {}
         }
-        if self.settings_shown() || self.assistant.panel.focused {
+        if self.assistant.panel.focused {
             return ImeTarget::Other;
         }
         match self.workspace.active_pane_id() {
@@ -564,14 +564,10 @@ impl Session {
     /// Gives the input method where its composition starts, for its candidate window,
     /// when it changed since it was given last: the cell in the active pane, or the
     /// field of the open palette, snippet form, name box or search bar. Nothing is given while the
-    /// input method is off, the settings tab has it, or something else has the keyboard.
+    /// input method is off, or something else has the keyboard.
     pub(super) fn place_ime_area(&mut self) {
         let target = self.ime_target();
-        let in_box = matches!(
-            target,
-            ImeTarget::Palette | ImeTarget::Name | ImeTarget::Form | ImeTarget::History
-        );
-        if !self.ime_allowed || (self.settings_shown() && !in_box) {
+        if !self.ime_allowed {
             return;
         }
         let area = match target {
@@ -613,12 +609,11 @@ impl Session {
         }
     }
 
-    /// Allows the input method in the terminal or not (`[keyboard] ime`). The settings
-    /// tab, while shown, keeps it until it is left.
+    /// Allows the input method in the terminal or not (`[keyboard] ime`).
     pub(super) fn set_ime_allowed(&mut self, allowed: bool) {
         self.ime_allowed = allowed;
         self.ime_area = None;
-        if !self.settings_shown() && !self.assistant.panel.focused {
+        if !self.assistant.panel.focused {
             self.window.set_ime_allowed(allowed);
         }
         if !allowed {
@@ -1017,7 +1012,7 @@ pub(super) enum ImeTarget {
     Name,
     /// The search field of the history window.
     History,
-    /// Something that takes no text: a dialog, a menu, the settings tab, no pane.
+    /// Something that takes no text: a dialog, a menu, no pane.
     Other,
 }
 

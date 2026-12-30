@@ -11,7 +11,7 @@ too. Saved changes apply without restarting.
 
 ## In the settings
 
-The **Triggers** section of the [settings tab](configuration.md#settings-tab) lists the
+The **Triggers** section of the [settings window](configuration.md#settings-window) lists the
 built-in triggers, each with its switch and what it looks for: turning one on writes its
 entry to `triggers.toml`; turning it off removes the entry, or keeps it with
 `enabled = false` when it changes the actions. Below are your own triggers, in the order of

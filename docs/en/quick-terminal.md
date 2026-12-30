@@ -10,7 +10,7 @@ while it is hidden, and it comes back at once, as you left it.
 
 The quick terminal is disabled by default. Turn it on with **Enable the quick
 terminal**, at the top of the **Quick terminal** section of the
-[settings tab](configuration.md#settings-tab), or with the `enabled` key of the
+[settings window](configuration.md#settings-window), or with the `enabled` key of the
 [`[quick_terminal]`](configuration.md#quick_terminal) section:
 
 ```toml
@@ -64,7 +64,7 @@ The shortcut requires `enabled = true` (see
 While it is set, the first Graphene window you
 open also starts the quick terminal in the background, hidden, so that the shortcut
 works at once, before any `graphene --quick-toggle`. Setting the shortcut in a running
-Graphene, from the configuration file or the settings tab, starts it the same way, and
+Graphene, from the configuration file or the settings window, starts it the same way, and
 so does turning `enabled` on while the shortcut is set.
 Changing it replaces the previous one without a restart.
 
@@ -93,7 +93,7 @@ working with `graphene --quick-toggle`.
 ## Start with the session
 
 With `autostart = true` in the [`[quick_terminal]`](configuration.md#quick_terminal)
-section, or **Start with the session** checked in the settings tab, the quick terminal
+section, or **Start with the session** checked in the settings window, the quick terminal
 starts hidden when you log in, without opening any Graphene window. Graphene creates the
 entry at once and removes it when the setting is turned off, and puts it back at each
 start if it was deleted or if the Graphene executable moved. The entry only exists while
@@ -116,7 +116,8 @@ in 150 ms by default (`animation_ms`, `0` to show and hide it at once). Toggling
 while it slides turns it back from where it is.
 
 When it loses the focus, to another application, it hides after a short delay
-(`hide_on_focus_loss`, on by default).
+(`hide_on_focus_loss`, on by default). It stays shown while the
+[settings window](configuration.md#settings-window) has the focus.
 
 Closing it, by its last pane, by the shell exiting or by the window shortcut, does not
 end the quick terminal: it hides, and the next time it comes back with a single new tab,
@@ -173,12 +174,12 @@ tabs back.
 
 The quick terminal covers a share of the screen against one of its edges, set in the
 [`[quick_terminal]`](configuration.md#quick_terminal) section of the configuration or in
-the **Quick terminal** section of the settings tab:
+the **Quick terminal** section of the settings window:
 
 - `edge`: the edge it is attached to, `top` by default;
 - `size`: the share of the screen it covers, 40% by default;
 - `screen`: the screen it appears on, the one under the mouse cursor by default. The
-  settings tab offers the screen under the cursor, the primary screen and the
+  settings window offers the screen under the cursor, the primary screen and the
   screens connected when it opens.
 
 These settings apply the next time it is shown. It has no title bar, stays above the

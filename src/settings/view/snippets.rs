@@ -170,13 +170,6 @@ impl SnippetsUi {
         }
     }
 
-    /// The folders the user closed, those a search opens included.
-    pub(super) fn closed_by_user(&self) -> &BTreeSet<PathBuf> {
-        self.before_search
-            .as_ref()
-            .map_or(&self.closed, |before| &before.closed)
-    }
-
     /// The place in `roots` of the location shown.
     fn shown_index(&self, roots: &[Root]) -> usize {
         self.selected

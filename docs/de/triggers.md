@@ -15,7 +15,7 @@ ebenfalls an. Gespeicherte Änderungen gelten ohne Neustart.
 
 ## In den Einstellungen
 
-Der Abschnitt **Trigger** des [Einstellungs-Tabs](configuration.md#einstellungs-tab) listet die
+Der Abschnitt **Trigger** des [Einstellungsfensters](configuration.md#einstellungsfenster) listet die
 mitgelieferten Trigger auf, jeden mit seinem Schalter und dem, wonach er sucht:
 Einschalten schreibt seinen Eintrag in `triggers.toml`; Ausschalten entfernt den Eintrag
 oder behält ihn mit `enabled = false`, wenn er die Aktionen ändert. Darunter folgen Ihre

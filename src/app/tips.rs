@@ -62,14 +62,13 @@ impl Session {
         deadline
     }
 
-    /// Shows the tip waiting, unless the palette, a dialog, the settings tab or the
-    /// welcome page is open, or the window is hidden.
+    /// Shows the tip waiting, unless the palette, a dialog or the welcome
+    /// page is open, or the window is hidden.
     fn show_waiting_tip(&mut self) {
         if !self.tips.waiting() {
             return;
         }
         let blocked = self.overlay.is_some()
-            || self.settings_shown()
             || self.help.showing_welcome()
             || self.window.is_visible() == Some(false);
         let file = help_state::path();

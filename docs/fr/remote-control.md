@@ -323,7 +323,7 @@ Les erreurs vont sur la sortie d'erreur, et le code de sortie les distingue :
 
 Seul votre propre utilisateur peut se servir de `graphene ctl` sur vos fenêtres. Pour le
 refuser aussi à vos programmes, désactivez **Autoriser le pilotage** dans la section
-**Fenêtre** de l'[onglet des paramètres](configuration.md#onglet-des-paramètres), ou
+**Fenêtre** de la [fenêtre des paramètres](configuration.md#fenêtre-des-paramètres), ou
 écrivez dans `config.toml` :
 
 ```toml

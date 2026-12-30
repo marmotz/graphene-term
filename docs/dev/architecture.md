@@ -14,7 +14,7 @@ choices are in [decisions.md](decisions.md).
 - [Window startup](architecture/session.md#window-startup)
 - [Context menus](architecture/ui.md#context-menus)
 - [Command palette](architecture/ui.md#command-palette)
-- [Settings tab](architecture/ui.md#settings-tab)
+- [Settings window](architecture/ui.md#settings-window)
 - [Help panel](architecture/ui.md#help-panel)
 - [Threads](architecture/threads.md#threads)
 - [Command blocks](architecture/command-blocks.md#command-blocks)
@@ -50,7 +50,7 @@ choices are in [decisions.md](decisions.md).
 | Command palette fuzzy search      | `nucleo-matcher`                                         | 0.3     |
 | Kitty graphics: PNG, zlib, base64 | `png` + `flate2` + `base64`                              | 0.18, 1, 0.22 |
 | Fuzzing of the output parsers     | `libfuzzer-sys` through `cargo fuzz` (`fuzz/`, nightly)  | 0.4     |
-| Settings tab widgets              | `egui` + `egui-winit` + `egui-wgpu`                      | 0.37    |
+| Settings window widgets            | `egui` + `egui-winit` + `egui-wgpu`                      | 0.37    |
 | PTY thread polling                | `polling`                                                | 3       |
 | Config directory watcher          | `notify`                                                 | 8       |
 | Dropped files under Wayland       | `wayland-client` + `wayland-backend` (`wl_data_device`)  | 0.31, 0.3 |

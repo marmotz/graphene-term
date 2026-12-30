@@ -4,7 +4,7 @@
 
 # Snippet-Editor
 
-Der Abschnitt **Snippets** des [Einstellungs-Tabs](configuration.md#einstellungs-tab)
+Der Abschnitt **Snippets** des [Einstellungsfensters](configuration.md#einstellungsfenster)
 legt die [Snippet](snippets.md)-Dateien an und bearbeitet sie, ohne dass Sie TOML von Hand
 schreiben müssen. Öffnen Sie ihn mit `Ctrl+,` und klicken Sie in der Seitenleiste auf
 **Snippets**.

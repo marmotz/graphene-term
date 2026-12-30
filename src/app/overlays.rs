@@ -1,9 +1,8 @@
 //! Dialog, command palette and context menus of a session.
 
-use super::SettingsRequest;
 use super::panes::PaneStart;
-use super::settings_tab;
 use crate::i18n::ActionMsg;
+use crate::settings::OpenRequest;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -225,7 +224,6 @@ impl Session {
                 .any(|(_, pane)| pane.font_offset != 0.0),
             quick: self.quick,
             assistant: self.assistant.enabled(),
-            settings: self.settings_shown(),
             reopen: !self.closed.is_empty(),
             move_to_new_window: moves.new_window,
             move_to_window: !moves.windows.is_empty(),
@@ -295,10 +293,9 @@ impl Session {
     /// Drops what the box with a text field left behind, once it is closed.
     pub(super) fn text_box_closed(&mut self) {
         self.clear_composition();
-        // The settings tab and the assistant let egui allow it for their fields.
-        self.window.set_ime_allowed(
-            self.ime_allowed && !self.settings_shown() && !self.assistant.panel.focused,
-        );
+        // The assistant lets egui allow it for its fields.
+        self.window
+            .set_ime_allowed(self.ime_allowed && !self.assistant.panel.focused);
         self.ime_area = None;
         self.window.request_redraw();
         self.update_pointer();
@@ -717,17 +714,10 @@ impl Session {
             }
             Outcome::Close => return,
         };
-        if settings_tab::leaves_settings(&command) {
-            self.leave_settings();
-        }
         match command {
             Command::Action(action) => {
                 self.save_recent(&command_palette::remember(palette.recent(), action));
-                if self.settings_shown() {
-                    self.run_from_settings(action, event_loop);
-                } else {
-                    self.run_action(action, event_loop);
-                }
+                self.run_action(action, event_loop);
             }
             Command::Launch(launch) => {
                 self.save_recent(&command_palette::remember(palette.recent(), launch.clone()));
@@ -891,7 +881,7 @@ impl Session {
     ) {
         match (button, hit) {
             (mouse::Button::Left, TabBarHit::Settings) => {
-                self.settings_requested = Some(SettingsRequest::Open);
+                self.settings_requested = Some(OpenRequest::default());
             }
             (mouse::Button::Left, TabBarHit::Tab(index)) => {
                 self.change_tab(|workspace| workspace.select(index));

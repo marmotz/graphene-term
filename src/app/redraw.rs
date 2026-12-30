@@ -179,8 +179,8 @@ impl Session {
                 })
             })
             .collect();
-        // A frame without its panes waits for them, unless it shows the settings tab.
-        if panes.is_empty() && !self.settings_shown() {
+        // A frame without its panes waits for them.
+        if panes.is_empty() {
             drop(panes);
             self.restore_chat(assistant);
             return;
@@ -191,7 +191,6 @@ impl Session {
         let scale = self.window.scale_factor() as f32;
         let lang = self.lang;
         let gpu = self.renderer.gpu().clone();
-        widgets::feed_snippet_dirs(&mut self.settings, &self.workspace);
         let views = self.egui_view_shown();
         let line_height = self.ui_metrics(UiFont::Chrome).line_height;
         let title_line_height = self.ui_metrics(UiFont::Palette).line_height;
@@ -205,7 +204,6 @@ impl Session {
             .as_deref_mut()
             .map(|layer| {
                 let widgets = Widgets {
-                    settings: &mut self.settings,
                     help: &mut self.help,
                     assistant: &mut self.assistant.panel,
                     overlay: &mut self.overlay,

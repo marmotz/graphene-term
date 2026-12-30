@@ -2,7 +2,7 @@
 
 # Éditeur de snippets
 
-La section **Snippets** de l'[onglet des paramètres](configuration.md#onglet-des-paramètres)
+La section **Snippets** de la [fenêtre des paramètres](configuration.md#fenêtre-des-paramètres)
 crée et modifie les fichiers de [snippets](snippets.md), sans écrire de TOML à la main.
 Ouvrez-la avec `Ctrl+,`, puis cliquez sur **Snippets** dans la barre latérale.
 

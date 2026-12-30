@@ -1,5 +1,5 @@
 //! The settings: [`SettingsWindow`], drawn in the egui layer (`renderer::egui_layer`)
-//! of the window hosting it: the settings tab of a terminal window, or the window of
+//! of the window hosting it: the first steps window of a terminal, or the window of
 //! the settings process ([`run_window`]). Each change is
 //! written to `config.toml` at once; the hot reload applies it to the terminal and
 //! refreshes the view. What else goes back to the terminal goes through
@@ -46,7 +46,6 @@ use crate::platform::keychain::header_account;
 use assistant::AssistantOp;
 pub use assistant::{Replies, Reply};
 use keys::closes_settings;
-pub use keys::edits_text;
 use link::Outbound;
 pub use link::listener::{Incoming as LinkIncoming, TerminalListener};
 pub use link::open::OpenRequest;
@@ -58,9 +57,8 @@ use model::{Change, SettingsModel, ThemeOp};
 pub use model::{LoadErrors, reference};
 use snippets::SnippetOp;
 pub use trigger_editor::{Preview, TriggerQuery};
-pub use view::ViewMemory;
 use view::{Edits, HistoryOp, View};
-pub use window::run as run_window;
+pub use window::{open as open_window, run as run_window};
 
 /// What the host does after an event of the settings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -101,8 +99,7 @@ pub struct SettingsWindow {
 impl SettingsWindow {
     /// Opens the settings in `window`, labelled in `lang`, showing `config` and
     /// the `errors` of its last load under the system `appearance`, with the monospaced
-    /// families of `fonts`; changes are written to the files of `dir`. The view comes
-    /// back where `memory` was taken from.
+    /// families of `fonts`; changes are written to the files of `dir`.
     #[allow(clippy::too_many_arguments)]
     pub fn open(
         event_loop: &ActiveEventLoop,
@@ -113,7 +110,6 @@ impl SettingsWindow {
         errors: &LoadErrors,
         appearance: Appearance,
         dir: PathBuf,
-        memory: ViewMemory,
         replies: Replies,
         history: History,
     ) -> Self {
@@ -142,7 +138,7 @@ impl SettingsWindow {
 
         let mut settings = Self {
             window,
-            view: View::restore(memory),
+            view: View::opened(),
             model,
             dir,
             lang,
@@ -160,7 +156,7 @@ impl SettingsWindow {
         settings
     }
 
-    /// Relabels the tab in `lang` and shows `config` and its `errors` under the system
+    /// Relabels the settings in `lang` and shows `config` and its `errors` under the system
     /// `appearance`, after a reload.
     pub fn apply(
         &mut self,
@@ -193,7 +189,7 @@ impl SettingsWindow {
         self.window.request_redraw();
     }
 
-    /// The colors the terminal shows after the last event of the tab, when they changed:
+    /// The colors the terminal shows after the last event of the settings, when they changed:
     /// the active theme with the color being picked, then the active theme as loaded
     /// once the picker closes. The egui layer takes them too, so both follow the picker.
     fn take_preview(&mut self) -> Option<Palette> {
@@ -205,13 +201,8 @@ impl SettingsWindow {
         Some(palette)
     }
 
-    /// Whether a shortcut is being captured: every key press goes to it.
-    pub fn capturing(&self) -> bool {
-        self.view.capturing()
-    }
-
-    /// Handles an event of the window while the tab is shown, handing it to the egui
-    /// `layer` unless the tab takes it (a captured shortcut, `Escape`). The pointer
+    /// Handles an event of the window while the settings are shown, handing it to the egui
+    /// `layer` unless the settings take it (a captured shortcut, `Escape`). The pointer
     /// events over the tab bar and the overlays are the window's, not the tab's.
     pub fn window_event(&mut self, event: &WindowEvent, layer: &mut EguiLayer) -> Outcome {
         match event {
@@ -261,9 +252,9 @@ impl SettingsWindow {
                 self.window.request_redraw();
                 return Outcome::Keep;
             }
-            // Escape alone leaves the tab, unless egui uses it (an open popup, a focused
+            // Escape alone leaves the settings, unless egui uses it (an open popup, a focused
             // field) or it dismisses a shortcut conflict or the search. The search field
-            // has the focus when the tab opens: while empty, it lets Escape through.
+            // has the focus when the settings open: while empty, it lets Escape through.
             WindowEvent::KeyboardInput { event: key, .. }
                 if leaves_on_escape(&key.logical_key, key.state, self.modifiers)
                     && (!layer.uses_escape() || self.view.in_empty_search()) =>
@@ -290,7 +281,7 @@ impl SettingsWindow {
         closes_settings(action, shortcut, layer.text_edit_focused())
     }
 
-    /// Writes the color of a picker still open, before the tab is left.
+    /// Writes the color of a picker still open, before the settings are left.
     pub fn leave(&mut self) {
         let mut edits = Edits::default();
         edits.profile_ops.extend(self.view.finish_profile_color());
@@ -615,11 +606,6 @@ impl SettingsWindow {
         self.model.set_snippet_env(env);
     }
 
-    /// Where the user is, given back to [`Self::open`] the next time.
-    pub fn memory(&self) -> ViewMemory {
-        self.view.memory()
-    }
-
     /// Shows `section`, from its top unless shown already.
     pub fn show_section(&mut self, section: SettingsSection) {
         if let Some(op) = self.view.show_section(section) {
@@ -637,7 +623,7 @@ impl SettingsWindow {
         self.window.request_redraw();
     }
 
-    /// Draws the tab in `ui`, the content area of a pass of the window's egui frame;
+    /// Draws the settings in `ui`, the content area of a pass of the window's egui frame;
     /// [`Self::write_shown`] writes its changes once the frame has run.
     pub fn show(&mut self, ui: &mut egui::Ui) {
         let history = self.view.section == SettingsSection::History;
@@ -661,13 +647,13 @@ impl SettingsWindow {
     /// Draws the providers of the assistant alone, for the first steps window;
     /// [`Self::write_shown`] does what they ask once the frame has run.
     pub fn show_providers(&mut self, ui: &mut egui::Ui, intro: impl FnOnce(&mut egui::Ui)) {
-        // Outside the settings tab there is no switch: saving a provider turns the
+        // Outside the settings sections there is no switch: saving a provider turns the
         // assistant on.
         self.enables_assistant = true;
         self.shown = self.view.show_providers(ui, self.lang, &self.model, intro);
     }
 
-    /// The configuration shown, with the changes written from the tab.
+    /// The configuration shown, with the changes written from the settings.
     pub fn config(&self) -> &Config {
         self.model.config()
     }

@@ -160,7 +160,10 @@ impl Session {
     /// The window below the banner, split between the terminal and the side panels.
     pub(super) fn side_layout(&self) -> Sides {
         let area = self.below_banner();
-        let assistant = (self.assistant.panel.is_open() && !self.settings_shown())
+        let assistant = self
+            .assistant
+            .panel
+            .is_open()
             .then(|| self.assistant.panel.width());
         let help = self.help.is_open().then(|| self.help.width());
         if assistant.is_none() && help.is_none() {
@@ -213,7 +216,7 @@ impl Session {
 
     /// Opens the panel, or brings it to the front, with the keyboard.
     pub(super) fn open_assistant(&mut self) {
-        if !self.assistant.config.enabled || self.settings_shown() {
+        if !self.assistant.config.enabled {
             return;
         }
         self.assistant.panel.open();
@@ -590,7 +593,7 @@ impl Session {
 
     /// Carries out what the panel asked in the last egui frame.
     pub(super) fn after_assistant_frame(&mut self) {
-        if std::mem::take(&mut self.assistant.restore_ime) && !self.settings_shown() {
+        if std::mem::take(&mut self.assistant.restore_ime) {
             self.window.set_ime_allowed(self.ime_allowed);
         }
         let requests = self.assistant.panel.take_requests();

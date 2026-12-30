@@ -31,7 +31,7 @@ The first line of every language file gives its status:
 2. Read every text and fix what sounds wrong, is too long for its place or does not
    follow the usual terms of the system (for example the name of the Settings window).
 3. Try it: set `language = "<tag>"` in the configuration file (`es`, `de`, `it`...) and
-   go through the menus, the command palette, the Settings tab and the dialogs.
+   go through the menus, the command palette, the settings window and the dialogs.
 4. When the whole file has been read, change its first line to `## Status: reviewed`.
 
 ## Fix a translation

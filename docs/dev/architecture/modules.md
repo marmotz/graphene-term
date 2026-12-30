@@ -21,7 +21,7 @@ its family is its `mod.rs` (`terminal::Terminal` is in `src/terminal/mod.rs`).
 
 The other modules each stand for a whole part of the application: `app` (windows and
 events), `workspace` (tabs and splits), `mux` (multiplexing server and its client),
-`settings` (settings tab), `help` (help panel and embedded user guide), `quick_terminal`,
+`settings` (settings window), `help` (help panel and embedded user guide), `quick_terminal`,
 `update`, `easter_eggs`, `i18n`, `perf` and `build_version`.
 
 A new module joins one of these families, not the root of `src/`. Inside a family, a
@@ -129,9 +129,8 @@ src/
                      next process reopens, its arguments, same-server check of `follow_server`
     settings_link.rs terminal side of the settings process: listens for it, tells it whether the
                      window stands and where its panes are, applies what it
-                     sends (colors, picked theme, trigger preview, layout, help, focus)
-    settings_tab.rs  settings tab: shown and left,
-                     quit shortcuts while it has the keyboard
+                     sends (colors, picked theme, trigger preview, layout, help, focus), and asks it
+                     to open on what the window was asked
     terminal_events.rs  events sent by the terminals
     ssh.rs           answers the mode asked by the ssh wrapper: from `[ssh]`, or through
                      the mode dialog, its requests waiting their turn
@@ -387,7 +386,7 @@ src/
       pane_bar.rs      egui painting of the pane title bars from their layouts
       precompile.rs    egui's wgpu renderer built on a thread while the window starts
       search_bar.rs    egui painting of the search bars from their layouts
-      search_box.rs    search field shared by the help panel and the settings tab
+      search_box.rs    search field shared by the help panel and the settings
       snippet_box.rs   egui drawing of the box filling a snippet: texts, command in the
                        terminal colors, clicks on its values; snippet_box/grid.rs puts the
                        command on a grid of columns (wrapping, scrolling, values as tags,
@@ -485,7 +484,7 @@ src/
                      unfolded), badges and their egui-shape icons (icon_shapes, pure)
   settings/
     mod.rs           SettingsWindow: model and view of the settings, drawn in the egui layer of
-                     the window hosting it (the settings tab or the settings window), edits
+                     the window hosting it (the settings window or the first steps window), edits
                      written to the files;
                      `show_fields` draws a few fields alone and `show_providers` the tips switch
                      and the assistant, for the first steps window
@@ -501,7 +500,7 @@ src/
     keys.rs          which keys a focused text field edits its text with, and whether a key
                      press closes the settings (pure)
     window/          the settings process (`graphene --settings`):
-      mod.rs           its event loop, window, configuration and appearance watchers, fonts,
+      mod.rs           asking it from another process (`open`); its event loop, window, configuration and appearance watchers, fonts,
                        block history and egui layer
       control.rs       settings.lock single instance (flock) and settings.sock, where the
                        requests of other processes arrive
@@ -634,7 +633,7 @@ src/
     appearance.rs    appearance thread: system light/dark from the XDG desktop portal (zbus)
     contrast.rs      WCAG luminance and contrast ratio, and the correction of a faint text,
                      shared by the pane bars and `theme.minimum_contrast` (pure)
-    edit.rs          user theme files written by the theme editor of the settings tab
+    edit.rs          user theme files written by the theme editor of the settings
     palette.rs       Palette (terminal, selection and UI colors), 256-color table, color resolution
   timeline/
     mod.rs           command blocks: finished blocks frozen in their own Term, current block (pure)

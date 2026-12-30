@@ -4,7 +4,7 @@
 //! - [`file`] reads one file, in its single-snippet or `[[snippets]]` form;
 //! - [`template`] finds the parameters of a command and fills them;
 //! - [`fill`] holds a snippet being filled in place: values, keys and the pieces to draw;
-//! - [`edit`] writes the folders, the files and the snippets for the settings tab;
+//! - [`edit`] writes the folders, the files and the snippets for the settings window;
 //! - [`tree`] lists the folders, files and snippets of a root for the editor, with the
 //!   problems of each file;
 //! - [`discovery`] lists the folders to load for a directory and resolves the names.

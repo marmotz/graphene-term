@@ -1,4 +1,4 @@
-//! The folders, files and snippets of one root, as the editor of the settings tab shows
+//! The folders, files and snippets of one root, as the editor of the settings window shows
 //! them, with what is wrong near each file.
 //!
 //! Unlike [`discovery`](super::discovery), which resolves the snippets that apply to a

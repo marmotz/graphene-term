@@ -109,7 +109,7 @@ impl Session {
     /// the mouse under the pointer, I-beam otherwise; the window is only updated when the shape changes.
     /// Over a divider, or while dragging one, the resize arrows of its axis. Arrow over
     /// a pane bar, hand over a close button of a tab or a pane bar or over the `+`
-    /// button, which is then drawn hovered. Over the settings tab and the help panel, or
+    /// button, which is then drawn hovered. Over the help panel, or
     /// while the panel's grip is moved, the shape their egui frame asked for.
     pub(super) fn update_pointer(&mut self) {
         let was = std::mem::take(&mut self.hover.slow_view);
@@ -192,13 +192,6 @@ impl Session {
             || !self.geometry().area.contains(x, y)
         {
             self.set_pointer(winit::window::CursorIcon::Default);
-            return;
-        }
-        // The settings tab covers the panes: the shape egui asked for, not theirs.
-        if self.settings_shown() {
-            if let Some(icon) = self.egui.as_ref().and_then(EguiLayer::pointer) {
-                self.set_pointer(icon);
-            }
             return;
         }
         let layout = self.shown_layout();

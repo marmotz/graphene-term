@@ -123,7 +123,7 @@ are the same shortcuts as the digit row.
 | `Ctrl+Alt+U`    | [Reopen the closed tab or pane](tabs-and-panes.md#reopening-closed-tabs-and-panes) |
 | `Ctrl+Shift+P`  | Command palette            |
 | `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
-| `Ctrl+,`        | Settings tab               |
+| `Ctrl+,`        | Settings window            |
 | `Ctrl+Shift+F1` | [Help panel](getting-started.md#the-help-panel) |
 | `Ctrl+Shift+A`  | [Assistant panel](assistant.md#the-panel), when on |
 | `Ctrl+Shift+?`  | [Cheat sheet of the shortcuts](#cheat-sheet) |
@@ -165,7 +165,7 @@ On macOS the `Cmd` shortcuts replace the `Ctrl` ones: the `Ctrl` keys they used 
 | `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
 | `Cmd+1` ... `Cmd+9` | Go to tab 1 to 9 |
 | `Cmd+Shift+P`, `Cmd+Shift+S` | Command palette; [snippets](snippets.md) |
-| `Cmd+,` | Settings tab |
+| `Cmd+,` | Settings window |
 | `Cmd+Shift+F1`, `Cmd+?` | Help panel; cheat sheet of the shortcuts |
 | `Cmd+Shift+A` | Assistant panel, when on |
 | `Cmd+Q` | Quit Graphene |
@@ -219,7 +219,7 @@ it from the command palette.
 - Type in the filter field to keep the rows whose name or shortcut contains the text,
   case and accents aside: the groups with a result unfold, the others stay folded with
   a count of 0.
-- **Edit** opens the **Keyboard** section of the settings tab, to change them.
+- **Edit** opens the **Keyboard** section of the settings window, to change them.
 
 `Ctrl+Shift+?` is written `Ctrl+?` in `keybindings.toml` and in the command palette:
 `Shift` is part of typing `?` (`Shift+/` in QWERTY, `Shift+,` in AZERTY).
@@ -228,7 +228,7 @@ On macOS the cheat sheet opens with `Cmd+?`.
 
 ## Changing shortcuts
 
-Use the **Keyboard** section of the settings tab (`Ctrl+,`): click **+** after
+Use the **Keyboard** section of the settings window (`Ctrl+,`): click **+** after
 an action's shortcuts type its keys, then `Enter`, to add it, or remove one: one key makes a shortcut,
 several make a [sequence](#key-sequences), `Esc` cancels. A sequence ending with `Enter`
 can only be written in the file. A shortcut already used offers to replace it; one that
@@ -324,7 +324,7 @@ A **mode** replaces the shortcuts with single keys until you leave it, to resize
 | `scroll` | Arrows or `K` `J`: one line; `PageUp` `PageDown`: one page; `Home` `End`: top / bottom; `[` `]`: previous / next block; `Enter`: leave |
 | `copy` | Arrows or `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: move the cursor of the [copy mode](selection-and-clipboard.md#copy-mode); `[`, `]`: jump to the previous or next block; `Z`: fold or unfold it; `/`, `Ctrl+Shift+F`: search, to jump to a result; `V`, `Shift+V`, `Ctrl+V`, `Shift` + arrows: select; `Y`, `Enter`: copy and leave |
 
-The **Keyboard** section of the settings tab lists the modes under the shortcuts. Unfold a
+The **Keyboard** section of the settings window lists the modes under the shortcuts. Unfold a
 mode to add a key (**+**, or **Add a key for…** for something it does not run yet),
 remove one (**×**) or tick **Leave after**. **New mode** creates your own, which you can
 **Rename** (the `switch_mode:` entries follow) or **Delete** (the shortcuts and keys
@@ -349,7 +349,7 @@ You can also change them, or declare your own, in `keybindings.toml`:
 - `Escape` always leaves the mode. A key without a binding does nothing and does not
   reach the program.
 - The mode stays when you change pane. It is left when the window loses the keyboard, a
-  dialog, menu, palette or the settings tab opens, or a reload removes it.
+  dialog, menu or palette opens, or a reload removes it.
 
 ## Key help
 
@@ -436,7 +436,7 @@ The state of `Caps Lock` and `Num Lock` is not reported to programs.
 | `move_tab_left`, `move_tab_right`        | Move the tab one place, nothing at the edge (no default shortcut) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Go to a tab by its number                         |
 | `command_palette`                        | Open the command palette                          |
-| `open_settings`                          | Show the settings tab                             |
+| `open_settings`                          | Open the settings window                          |
 | `toggle_help`                            | Open or close the help panel                      |
 | `toggle_assistant`                       | Open or close the assistant panel, when on        |
 | `assistant_explain`                      | Ask the assistant to explain a block or the selection |

@@ -29,7 +29,7 @@ features:
     page: tabs-and-panes.md#befehlspalette
   - id: themes
     title: Nach Ihrem Geschmack, ohne eine Datei zu bearbeiten
-    text: Ein Einstellungsfenster mit Suchfeld, zehn mitgelieferte Designs, ein Design-Editor und Designs, die dem hellen oder dunklen Modus des Systems folgen, und seinem Wunsch nach mehr Kontrast.
+    text: Ein eigenes Einstellungsfenster neben dem Terminal, mit Suchfeld, zehn mitgelieferte Designs, ein Design-Editor und Designs, die dem hellen oder dunklen Modus des Systems folgen, und seinem Wunsch nach mehr Kontrast.
     screenshot:
       scene: settings
       alt: Das Einstellungsfenster im Abschnitt der Designs, mit dem Design-Editor.

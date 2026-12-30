@@ -1,7 +1,6 @@
 //! The application: its windows, their creation from the configuration, and the routing of the event loop to them.
 
 use super::Overlay;
-use super::SettingsRequest;
 use super::assistant_panel::AssistantUi;
 use super::banners::Banners;
 use super::hints::HintState;
@@ -239,7 +238,7 @@ pub struct App {
     /// Banner reporting the errors of the configuration and theme files.
     pub(super) config_banner: Option<Banner>,
     /// Errors of the last load of the configuration and theme files, shown by the
-    /// settings tab.
+    /// settings window.
     pub(super) load_errors: LoadErrors,
     /// System appearance, which picks the theme when following it.
     pub(super) appearance: AppearanceState,
@@ -700,9 +699,6 @@ impl App {
             },
             history: self.history.clone(),
             settings_requested: None,
-            settings_section: None,
-            settings: None,
-            settings_memory: Default::default(),
             egui: None,
             help: HelpPanel::default(),
             assistant: AssistantUi::new(self.config.ai.clone()),
@@ -995,15 +991,15 @@ impl App {
         );
         self.config_banner = banner.clone();
         let appearance = self.appearance.effective();
-        if let Some(session) = self.session.as_mut() {
-            for settings in session.settings_windows_mut() {
-                settings.apply(
-                    self.config.language.resolve(Lang::detect),
-                    &self.config,
-                    &self.load_errors,
-                    appearance,
-                );
-            }
+        if let Some(session) = self.session.as_mut()
+            && let Some(settings) = session.onboarding_settings_mut()
+        {
+            settings.apply(
+                self.config.language.resolve(Lang::detect),
+                &self.config,
+                &self.load_errors,
+                appearance,
+            );
         }
         if let Some(session) = self.session.as_mut() {
             session.appearance = appearance;
@@ -1083,7 +1079,7 @@ impl App {
     }
 
     /// Writes the setting turning the history on once it can be, and shows where it
-    /// stands in the settings tab.
+    /// stands in the settings window.
     fn history_event(&mut self, event: history::Event) {
         if event == history::Event::Activated
             && let Some(dir) = config::config_dir()
@@ -1096,29 +1092,6 @@ impl App {
         }
     }
 
-    /// Shows the settings tab of the window; it does nothing more when already shown.
-    pub(super) fn open_settings(&mut self, event_loop: &ActiveEventLoop) {
-        let Some(session) = self.session.as_mut() else {
-            return;
-        };
-        if session.settings.is_some() {
-            return;
-        }
-        // Never both on screen.
-        session.close_export();
-        session.close_onboarding();
-        session.close_history();
-        let Some(dir) = config::config_dir() else {
-            log::warn!("neither XDG_CONFIG_HOME nor HOME is set: no settings tab");
-            return;
-        };
-        let memory = session.settings_memory.clone();
-        let settings = self.settings_window(event_loop, dir, memory);
-        if let (Some(settings), Some(session)) = (settings, self.session.as_mut()) {
-            session.show_settings(settings);
-        }
-    }
-
     /// Gives the first steps window, once open, the settings drawing its fields.
     pub(super) fn equip_onboarding(&mut self, event_loop: &ActiveEventLoop) {
         let wanted = self.session.as_ref().is_some_and(|session| {
@@ -1127,7 +1100,7 @@ impl App {
         let Some(dir) = config::config_dir().filter(|_| wanted) else {
             return;
         };
-        let settings = self.settings_window(event_loop, dir, Default::default());
+        let settings = self.settings_window(event_loop, dir);
         if let (Some(settings), Some(session)) = (settings, self.session.as_mut())
             && let Some(Overlay::Onboarding(window)) = &mut session.overlay
         {
@@ -1141,7 +1114,6 @@ impl App {
         &self,
         event_loop: &ActiveEventLoop,
         dir: PathBuf,
-        memory: crate::settings::ViewMemory,
     ) -> Option<SettingsWindow> {
         let session = self.session.as_ref()?;
         let proxy = self.proxy.clone();
@@ -1163,41 +1135,9 @@ impl App {
             &self.load_errors,
             self.appearance.effective(),
             dir,
-            memory,
             replies,
             self.history.clone(),
         ))
-    }
-
-    /// Shows the settings tab when the last event asked for it.
-    pub(super) fn open_requested_settings(&mut self, event_loop: &ActiveEventLoop) {
-        let request = self
-            .session
-            .as_mut()
-            .and_then(|session| session.settings_requested.take());
-        let mut asked = request.is_some();
-        if let Some(request) = request {
-            self.open_settings(event_loop);
-            if let SettingsRequest::NewTrigger { pattern } = request
-                && let Some(settings) = self
-                    .session
-                    .as_mut()
-                    .and_then(|session| session.settings.as_mut())
-            {
-                settings.new_trigger(pattern);
-            }
-        }
-        if let Some(session) = self.session.as_mut()
-            && let Some(section) = session.settings_section.take()
-            && let Some(settings) = session.settings.as_mut()
-        {
-            settings.show_section(section);
-            asked = true;
-        }
-        // Showing a section or a new trigger may ask something of the window.
-        if let Some(session) = self.session.as_mut().filter(|_| asked) {
-            session.follow_settings();
-        }
     }
 
     pub(super) fn fail(&mut self, event_loop: &ActiveEventLoop, error: anyhow::Error) {
@@ -1472,7 +1412,7 @@ impl ApplicationHandler<UserEvent> for App {
             | UserEvent::SettingsLink(_) => {}
         }
         session.flush_panes();
-        self.open_requested_settings(event_loop);
+        self.open_requested_settings();
         self.reset_closed_quick(event_loop);
     }
 
@@ -1489,6 +1429,9 @@ impl ApplicationHandler<UserEvent> for App {
                         self.check_installed();
                     }
                 }
+                if let WindowEvent::ActivationTokenDone { ref token, .. } = event {
+                    self.settings_token(token.clone());
+                }
                 if let WindowEvent::MouseInput {
                     state: winit::event::ElementState::Pressed,
                     ..
@@ -1497,7 +1440,7 @@ impl ApplicationHandler<UserEvent> for App {
                     self.quick_clicked();
                 }
                 self.session_window_event(event_loop, event);
-                self.open_requested_settings(event_loop);
+                self.open_requested_settings();
                 self.reset_closed_quick(event_loop);
             }
             Route::Unknown => {}

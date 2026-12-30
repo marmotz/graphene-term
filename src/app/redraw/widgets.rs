@@ -23,7 +23,7 @@ use crate::renderer::egui_layer::{
     EguiLayer, Painted, banner, bubbles, modal, pane_bar, rect_in_points, search_bar, tab_bar,
     tmux_card,
 };
-use crate::settings::{Requests, SettingsWindow};
+use crate::settings::Requests;
 use crate::snippets::fill::FillOutcome;
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
@@ -58,7 +58,6 @@ pub(super) struct AssistantData {
 
 /// Where the egui panels are drawn, in window pixels.
 pub(super) struct Areas {
-    settings: Option<Rect>,
     help: Option<Rect>,
     assistant: Option<Rect>,
     tabs: Option<Rect>,
@@ -69,7 +68,6 @@ pub(super) struct Areas {
 
 /// The state the egui panels change.
 pub(super) struct Widgets<'a> {
-    pub(super) settings: &'a mut Option<SettingsWindow>,
     pub(super) help: &'a mut HelpPanel,
     pub(super) assistant: &'a mut AssistantPanel,
     pub(super) overlay: &'a mut Option<Overlay>,
@@ -142,17 +140,14 @@ impl Session {
     }
 
     pub(super) fn egui_areas(&self) -> Areas {
-        let settings = self.settings_shown().then(|| self.settings_area());
         let sides = self.side_layout();
         // A modal box is drawn over everything.
         let overlay = self.egui_overlay_open().then(|| {
             let size = self.window.inner_size();
             Rect::from_size(size.width, size.height)
         });
-        let area = overlay
-            .unwrap_or_else(|| egui_area(&[settings, sides.help, sides.assistant, sides.tabs]));
+        let area = overlay.unwrap_or_else(|| egui_area(&[sides.help, sides.assistant, sides.tabs]));
         Areas {
-            settings,
             help: sides.help,
             assistant: sides.assistant,
             tabs: sides.tabs,
@@ -213,11 +208,7 @@ impl Session {
         // After the box it may come from.
         self.apply_settings_requests(asked.settings);
         // The egui frame gave the pointer shape it wants.
-        if self.settings_shown()
-            || self.help.is_open()
-            || self.assistant.panel.is_open()
-            || self.egui_overlay_open()
-        {
+        if self.help.is_open() || self.assistant.panel.is_open() || self.egui_overlay_open() {
             self.update_pointer();
         }
     }
@@ -249,19 +240,6 @@ impl Session {
             Some(outcome) => self.palette_outcome(outcome, event_loop),
             None => self.window.request_redraw(),
         }
-    }
-}
-
-/// Gives the settings tab, when it asks for them, the folders the panes are in.
-pub(super) fn feed_snippet_dirs(
-    settings: &mut Option<SettingsWindow>,
-    workspace: &Workspace<Pane>,
-) {
-    if let Some(settings) = settings.as_mut()
-        && settings.wants_snippet_dirs()
-    {
-        let (dirs, active) = pane_dirs(workspace);
-        settings.set_snippet_dirs(dirs, active);
     }
 }
 
@@ -419,7 +397,6 @@ pub(super) fn show_widgets(
     scale: f32,
 ) -> Asked {
     let Widgets {
-        settings,
         help,
         assistant,
         overlay,
@@ -429,8 +406,7 @@ pub(super) fn show_widgets(
     } = widgets;
     // The window edits the text of these boxes itself, and of the terminal while no view
     // has a text field.
-    let fields = settings.is_some()
-        || help.is_open()
+    let fields = help.is_open()
         || assistant.is_open()
         || overlay.as_ref().is_some_and(Overlay::takes_keyboard);
     layer.leave_ime_to_window(
@@ -460,14 +436,6 @@ pub(super) fn show_widgets(
         }
     };
     asked.links = layer.prepare(gpu, areas.area, chrome.views, base, |ui| {
-        if let Some(settings) = settings.as_mut()
-            && let Some(rect) = areas.settings
-        {
-            let rect = rect_in_points(rect, scale);
-            ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
-                settings.show(ui);
-            });
-        }
         if let Some(rect) = areas.tabs {
             let rect = rect_in_points(rect, scale);
             asked.picked = asked
@@ -512,10 +480,6 @@ pub(super) fn show_widgets(
         if let Some(settings) = window.settings_mut() {
             settings.send(&mut asked.settings);
         }
-    }
-    if let Some(settings) = settings.as_mut() {
-        settings.write_shown();
-        settings.send(&mut asked.settings);
     }
     asked
 }

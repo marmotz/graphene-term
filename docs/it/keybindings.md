@@ -127,7 +127,7 @@ delle cifre.
 | `Ctrl+Alt+U`    | [Riapri la scheda o il riquadro chiuso](tabs-and-panes.md#riaprire-schede-e-riquadri-chiusi) |
 | `Ctrl+Shift+P`  | Tavolozza dei comandi      |
 | `Ctrl+Shift+S`  | [Snippet](snippets.md)     |
-| `Ctrl+,`        | Scheda delle impostazioni  |
+| `Ctrl+,`        | Finestra delle impostazioni  |
 | `Ctrl+Shift+F1` | [Pannello di aiuto](getting-started.md#il-pannello-di-aiuto) |
 | `Ctrl+Shift+A`  | [Pannello dell'assistente](assistant.md#il-pannello), se attivo |
 | `Ctrl+Shift+?`  | [Promemoria delle scorciatoie](#promemoria) |
@@ -169,7 +169,7 @@ Su macOS le scorciatoie con `Cmd` sostituiscono quelle con `Ctrl`: i tasti `Ctrl
 | `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+Tab` / `Ctrl+Shift+Tab` | Scheda successiva / precedente |
 | `Cmd+1` ... `Cmd+9` | Andare alla scheda da 1 a 9 |
 | `Cmd+Shift+P`, `Cmd+Shift+S` | Tavolozza dei comandi; [snippet](snippets.md) |
-| `Cmd+,` | Scheda delle impostazioni |
+| `Cmd+,` | Finestra delle impostazioni |
 | `Cmd+Shift+F1`, `Cmd+?` | Pannello di aiuto; promemoria delle scorciatoie |
 | `Cmd+Shift+A` | Pannello dell'assistente, se attivo |
 | `Cmd+Q` | Uscire da Graphene |
@@ -225,7 +225,7 @@ scorciatoia lo indica: avviala dalla tavolozza dei comandi.
 - Scrivi nel campo filtro per tenere solo le righe il cui nome o una scorciatoia contiene
   il testo, senza badare a maiuscole e accenti: i gruppi con un risultato si espandono,
   gli altri restano compressi con un conteggio di 0.
-- **Modifica** apre la sezione **Tastiera** della scheda impostazioni, per
+- **Modifica** apre la sezione **Tastiera** della finestra delle impostazioni, per
   cambiarle.
 
 `Ctrl+Shift+?` si scrive `Ctrl+?` in `keybindings.toml` e nella tavolozza dei comandi:
@@ -235,7 +235,7 @@ Su macOS il promemoria si apre con `Cmd+?`.
 
 ## Cambiare le scorciatoie
 
-Usa la sezione **Tastiera** della scheda delle impostazioni (`Ctrl+,`):
+Usa la sezione **Tastiera** della finestra delle impostazioni (`Ctrl+,`):
 fai clic su **+** dopo le scorciatoie di un'azione digita i suoi tasti e poi `Invio` per aggiungerla, o
 rimuovine una: un tasto forma una scorciatoia, più tasti una
 [sequenza](#sequenze-di-tasti), `Esc` annulla. Una sequenza che termina con `Invio` si può
@@ -336,7 +336,7 @@ Una **modalità** sostituisce le scorciatoie con tasti singoli finché non ne es
 | `scroll` | Frecce o `K` `J`: una riga; `PageUp` `PageDown`: una pagina; `Home` `End`: inizio / fine; `[` `]`: blocco precedente / successivo; `Enter`: esci |
 | `copy` | Frecce o `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: spostare il cursore della [modalità copia](selection-and-clipboard.md#modalità-copia); `[`, `]`: saltare al blocco precedente o successivo; `Z`: comprimerlo o espanderlo; `/`, `Ctrl+Shift+F`: cercare, per saltare a un risultato; `V`, `Shift+V`, `Ctrl+V`, `Shift` + frecce: selezionare; `Y`, `Enter`: copiare e uscire |
 
-La sezione **Tastiera** della scheda delle impostazioni elenca le modalità sotto le
+La sezione **Tastiera** della finestra delle impostazioni elenca le modalità sotto le
 scorciatoie. Espandi una modalità per aggiungere un tasto (**+**, o **Aggiungi un tasto
 per…** per ciò che non esegue ancora), rimuoverne uno (**×**) o spuntare **Esci dopo**.
 **Nuova modalità** ne crea una tua, che puoi **Rinominare** (le voci `switch_mode:` la
@@ -362,7 +362,7 @@ Puoi anche modificarle, o dichiararne di tue, in `keybindings.toml`:
 - `Escape` esce sempre dalla modalità. Un tasto senza assegnazione non fa nulla e non
   arriva al programma.
 - La modalità resta quando cambi riquadro. Si esce quando la finestra perde la tastiera,
-  si apre una finestra di dialogo, un menu, la tavolozza o la scheda delle impostazioni,
+  si apre una finestra di dialogo, un menu o la tavolozza,
   oppure un ricaricamento la rimuove.
 
 ## Aiuto sui tasti
@@ -452,7 +452,7 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `move_tab_left`, `move_tab_right`        | Spostare la scheda di un posto, senza effetto al bordo (nessuna scorciatoia predefinita) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Andare a una scheda tramite il suo numero         |
 | `command_palette`                        | Aprire la tavolozza dei comandi                   |
-| `open_settings`                          | Mostrare la scheda delle impostazioni             |
+| `open_settings`                          | Aprire la finestra delle impostazioni             |
 | `toggle_help`                            | Aprire o chiudere il pannello di aiuto            |
 | `toggle_assistant`                       | Aprire o chiudere l'assistente, se attivo         |
 | `assistant_explain`                      | Chiedere all'assistente di spiegare un blocco o la selezione |

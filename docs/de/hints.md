@@ -18,7 +18,7 @@ Bis dahin erreicht keine Taste das Programm oder löst ein Tastenkürzel aus.
 
 `Escape` verlässt den Modus. Ein Klick, ein Wechsel des Bereichs oder Tabs, eine
 Größenänderung oder der Verlust des Fensterfokus ebenso. Ohne etwas zu beschriften oder
-im Einstellungs-Tab geschieht nichts.
+im Einstellungsfenster geschieht nichts.
 
 ## Ein Ziel wählen
 

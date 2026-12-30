@@ -8,7 +8,7 @@ Graphene può animare il cursore di testo e cambiare l'aspetto della finestra. G
 predefinita: il terminale disegna allora esattamente come senza di essi e non si risveglia
 mai per loro.
 
-Gli effetti si scelgono anche nella [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni), sezione
+Gli effetti si scelgono anche nella [finestra delle impostazioni](configuration.md#finestra-delle-impostazioni), sezione
 **Effetti**: i due elenchi offrono gli effetti integrati e **File…** per il tuo shader.
 L'elenco del cursore è anche nella sezione **Cursore**, quello della finestra e la sua
 area in **Finestra**.

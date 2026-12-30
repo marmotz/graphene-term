@@ -1213,7 +1213,7 @@ the rule that keeps the latest.
 
 ### One egui layer per window
 
-The egui views of a window (the settings tab, and the help panel shown next to it) share
+The egui views of a window (the help panel, the assistant panel, the boxes) share
 one egui context: `renderer::egui_layer::EguiLayer` holds the `egui_winit::State`, the
 `egui_wgpu::Renderer` and the frame, and runs one frame over the area the shown views
 cover, each view drawing in the `Ui` it is given. Two contexts on the same window were
@@ -1325,7 +1325,7 @@ The help panel is read for long stretches, so it gets the colors of a document r
 than those of the terminal: two palettes of its own (`help::theme::LIGHT` and `DARK`),
 warm off-white and blue-gray, set on the panel's `Ui` only. Taking the terminal's egui
 visuals would tie the reading comfort to a color scheme chosen for a shell; letting the
-panel change the whole window would change the settings tab and the dialogs too. By
+panel change the whole window would change the dialogs too. By
 default the panel follows the terminal's appearance; a button of its header switches
 it, and the choice is kept in `help.json` (`panel_shade`) rather than `config.toml`:
 it is a state of the panel, like its width, not a setting to write by hand. A test

@@ -35,9 +35,8 @@ them.
 | Move the tab to another window         | **Move tab** in its menu, or the command palette ([windows](#windows)) |
 | Tab menu (new tab, close, rename, move, settings, themes) | Right click on a tab          |
 
-The tab bar is always shown. Its first slot, a sliders icon, is the
-[settings tab](configuration.md#settings-tab). The tab shortcuts (`Alt+1` to `Alt+9`,
-next, previous) work from it too and only count the other tabs; **Close tab** leaves it.
+The tab bar is always shown. Its first slot, a sliders icon, is not a tab: it opens the
+[settings window](configuration.md#settings-window).
 The tab bar's edge is set by `position` in the
 `[tabs]` section of the [configuration](configuration.md#tabs): `"top"` (default),
 `"bottom"`, `"left"` or `"right"`. On the left or right, the tabs are stacked.
@@ -230,8 +229,6 @@ the [layouts and profiles](profiles-and-layouts.md#shortcuts-palette-and-menu), 
 - The icon left of each entry gives its group.
 - `Ctrl+Shift+S` opens the palette on the [snippets](snippets.md) only, like the
   **Insert a snippet** entry.
-- Opened from the [settings tab](configuration.md#settings-tab), it leaves the settings
-  before an entry that targets the terminal.
 
 Actions without a default shortcut, such as **Equalise panes** and
 **Move pane to a new tab**, are run from here (or given a shortcut, see
@@ -260,7 +257,7 @@ asks what to do with them:
 
 Check **Don't ask again** (or press `Space`) to make the answer the
 [`window.on_close`](configuration.md#window) setting: the next windows then do it
-without asking. Set it back to `"ask"` in the settings tab to get the dialog again.
+without asking. Set it back to `"ask"` in the settings window to get the dialog again.
 When only shells are running, the window closes and they stop, whatever the setting.
 Closing a pane or a tab always stops its programs. The quick terminal always stops
 them too, since it starts over or quits.

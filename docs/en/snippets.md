@@ -129,7 +129,7 @@ default = "3"
 
 ## Editing snippets
 
-The **Snippets** section of the [settings tab](configuration.md#settings-tab) (`Ctrl+,`)
+The **Snippets** section of the [settings window](configuration.md#settings-window) (`Ctrl+,`)
 creates and edits the snippet files, so you never have to write TOML by hand. The
 [snippet editor](snippet-editor.md) page describes the tree, the form, the parameters and
 the warnings.

@@ -33,11 +33,11 @@ configuration du shell ne sont pas modifiés.
    `Ctrl+Shift+O` pour diviser en bas. Cliquez dans un panneau ou utilisez
    `Ctrl+Shift+Flèche` pour passer de l'un à l'autre, et faites glisser la barre de
    titre d'un panneau pour le déplacer. Voir [Onglets et panneaux](tabs-and-panes.md).
-4. **L'onglet des paramètres.** Appuyez sur `Ctrl+,` pour changer la police, le
+4. **La fenêtre des paramètres.** Appuyez sur `Ctrl+,` pour changer la police, le
    curseur, les raccourcis clavier et plus encore. Les changements s'appliquent
-   aussitôt. Voir [Configuration](configuration.md#onglet-des-paramètres).
+   aussitôt. Voir [Configuration](configuration.md#fenêtre-des-paramètres).
 5. **Un thème.** Faites un clic droit dans la fenêtre, ouvrez **Thèmes** et choisissez-en
-   un ; ou réglez-le dans l'onglet des paramètres. Voir [Thèmes](themes.md).
+   un ; ou réglez-le dans la fenêtre des paramètres. Voir [Thèmes](themes.md).
 
 À l'invite du shell, vous pouvez aussi cliquer dans votre ligne de commande pour y
 déplacer le curseur, et sélectionner du texte avec `Shift+Flèche` comme dans un
@@ -72,7 +72,8 @@ première fois.
 - Le panneau ne prend le clavier qu'une fois cliqué : le terminal le garde jusque-là.
   Cliqué, `Échap` le ferme et rend le clavier au panneau du terminal ; un clic dans un
   panneau du terminal le lui rend aussi. Les raccourcis de Graphene restent actifs.
-- Il s'ouvre aussi à côté de l'onglet des paramètres, et dans le
+- **En savoir plus** dans la [fenêtre des paramètres](configuration.md#fenêtre-des-paramètres)
+  l'ouvre dans le dernier terminal utilisé. Il fonctionne aussi dans le
   [quick terminal](quick-terminal.md).
 - Dans la [palette de commandes](tabs-and-panes.md#palette-de-commandes), `F1` l'ouvre
   à la section de l'action sélectionnée.
@@ -99,7 +100,7 @@ Au premier lancement, une fenêtre **Premiers pas** s'ouvre sur le terminal, en 
   machine : la palette de commandes, le partage, un nouvel onglet, la recherche dans
   l'historique et l'aide.
 
-Les étapes du thème et de la police sont les mêmes réglages que dans l'onglet des
+Les étapes du thème et de la police sont les mêmes réglages que dans la fenêtre des
 paramètres. Chaque changement est écrit aussitôt dans `config.toml` et appliqué au
 terminal derrière la fenêtre, et quelques lignes d'exemple montrent les couleurs et la
 police. Passer la fenêtre garde ce que vous avez changé.
@@ -173,7 +174,7 @@ vous la fermiez avec **×** ou suiviez son lien.
 | Mode hints                         | vous entrez dans le [mode hints](hints.md) pour la première fois                      |
 
 Une astuce attend tant que la palette de commandes, un dialogue, la fenêtre des premiers
-pas, l'onglet des paramètres ou la page d'accueil est ouvert, et s'affiche une fois fermé.
+pas ou la page d'accueil est ouvert, et s'affiche une fois fermé.
 Désactivez les astuces avec `help.tips = false` (voir [Configuration](configuration.md#help)),
 ce qui masque aussi les [explications des commandes en échec](command-blocks.md#commandes-en-échec).
 

@@ -128,7 +128,7 @@ disposition (en AZERTY aussi, sans `Shift`). `Ctrl+0` et `Ctrl+Shift+0` aussi ; 
 | `Ctrl+Alt+U`    | [Rouvrir l'onglet ou le panneau fermé](tabs-and-panes.md#rouvrir-les-onglets-et-panneaux-fermés) |
 | `Ctrl+Shift+P`  | Palette de commandes       |
 | `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
-| `Ctrl+,`        | Onglet des paramètres      |
+| `Ctrl+,`        | Fenêtre des paramètres      |
 | `Ctrl+Shift+F1` | [Panneau d'aide](getting-started.md#le-panneau-daide) |
 | `Ctrl+Shift+A`  | [Panneau de l'assistant](assistant.md#le-panneau), s'il est activé |
 | `Ctrl+Shift+?`  | [Aide-mémoire des raccourcis](#aide-mémoire) |
@@ -170,7 +170,7 @@ Sous macOS, les raccourcis `Cmd` remplacent ceux avec `Ctrl` : les touches `Ctrl
 | `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+Tab` / `Ctrl+Shift+Tab` | Onglet suivant / précédent |
 | `Cmd+1` ... `Cmd+9` | Aller à l'onglet 1 à 9 |
 | `Cmd+Shift+P`, `Cmd+Shift+S` | Palette de commandes ; [snippets](snippets.md) |
-| `Cmd+,` | Onglet des paramètres |
+| `Cmd+,` | Fenêtre des paramètres |
 | `Cmd+Shift+F1`, `Cmd+?` | Panneau d'aide ; aide-mémoire des raccourcis |
 | `Cmd+Shift+A` | Panneau de l'assistant, s'il est activé |
 | `Cmd+Q` | Quitter Graphene |
@@ -237,7 +237,7 @@ Sous macOS, l'aide-mémoire s'ouvre avec `Cmd+?`.
 
 ## Modifier les raccourcis
 
-Utilisez la section **Clavier** de l'onglet des paramètres (`Ctrl+,`) :
+Utilisez la section **Clavier** de la fenêtre des paramètres (`Ctrl+,`) :
 cliquez sur **+** après les raccourcis d'une action tapez ses touches puis `Entrée` pour
 l'ajouter, ou supprimez-en un : une touche donne un raccourci, plusieurs une
 [séquence](#séquences-de-touches), `Échap` annule. Une séquence qui finit par `Entrée` ne
@@ -344,7 +344,7 @@ Un **mode** remplace les raccourcis par des touches simples jusqu'à ce que vous
 | `scroll` | Flèches ou `K` `J` : une ligne ; `PageUp` `PageDown` : une page ; `Home` `End` : début / fin ; `[` `]` : bloc précédent / suivant ; `Enter` : sortir |
 | `copy` | Flèches ou `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G` : déplacer le curseur du [mode copie](selection-and-clipboard.md#mode-copie) ; `[`, `]` : sauter au bloc précédent ou suivant ; `Z` : le replier ou le déplier ; `/`, `Ctrl+Shift+F` : rechercher, pour aller à un résultat ; `V`, `Shift+V`, `Ctrl+V`, `Shift` + flèches : sélectionner ; `Y`, `Enter` : copier et sortir |
 
-La section **Clavier** de l'onglet des paramètres liste les modes sous les raccourcis.
+La section **Clavier** de la fenêtre des paramètres liste les modes sous les raccourcis.
 Dépliez un mode pour ajouter une touche (**+**, ou **Ajouter une touche pour…** pour ce
 qu'il n'exécute pas encore), en retirer une (**×**) ou cocher **Quitter ensuite**.
 **Nouveau mode** crée le vôtre, que vous pouvez **Renommer** (les entrées `switch_mode:`
@@ -370,7 +370,7 @@ Vous pouvez aussi les modifier, ou déclarer les vôtres, dans `keybindings.toml
 - `Escape` sort toujours du mode. Une touche sans liaison ne fait rien et n'atteint pas le
   programme.
 - Le mode reste quand vous changez de panneau. Il est quitté quand la fenêtre perd le
-  clavier, qu'un dialogue, un menu, la palette ou l'onglet des paramètres s'ouvre, ou
+  clavier, qu'un dialogue, un menu, ou la palette s'ouvre, ou
   qu'un rechargement le supprime.
 
 ## Aide des touches
@@ -459,7 +459,7 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `move_tab_left`, `move_tab_right`        | Déplacer l'onglet d'un cran, sans effet au bord (aucun raccourci par défaut) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Aller à un onglet par son numéro                  |
 | `command_palette`                        | Ouvrir la palette de commandes                    |
-| `open_settings`                          | Afficher l'onglet des paramètres                  |
+| `open_settings`                          | Ouvrir la fenêtre des paramètres                  |
 | `toggle_help`                            | Ouvrir ou fermer le panneau d'aide                |
 | `toggle_assistant`                       | Ouvrir ou fermer l'assistant, s'il est activé     |
 | `assistant_explain`                      | Demander à l'assistant d'expliquer un bloc ou la sélection |

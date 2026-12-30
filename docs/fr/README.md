@@ -29,7 +29,7 @@ paramètres) sont ceux de l'interface en français : voir le paramètre `languag
 | [Hints](hints.md)                                          | Étiqueter URL, identifiants et nombres à l'écran pour les copier, ouvrir ou insérer |
 | [Triggers](triggers.md)                                    | Motifs cherchés dans la sortie des commandes : surligner, notifier, marquer |
 | [Snippets](snippets.md)                                     | Commandes enregistrées dans des fichiers, insérées depuis la palette de commandes |
-| [Éditeur de snippets](snippet-editor.md)                    | Créer et modifier les snippets dans l'onglet des paramètres |
+| [Éditeur de snippets](snippet-editor.md)                    | Créer et modifier les snippets dans la fenêtre des paramètres |
 | [Quick terminal](quick-terminal.md)                        | Un terminal résident attaché à un bord de l'écran, affiché par une commande |
 | [Assistant](assistant.md)                                  | Des questions à un modèle à côté du terminal, désactivé par défaut            |
 | [Sessions tmux](tmux.md)                                   | Les fenêtres de `tmux -CC` en onglets et panneaux : ouvrir, utiliser, quitter |
@@ -39,7 +39,7 @@ paramètres) sont ceux de l'interface en français : voir le paramètre `languag
 
 | Page                                     | Contenu                                                                  |
 |------------------------------------------|--------------------------------------------------------------------------|
-| [Configuration](configuration.md)        | Le fichier de configuration, l'onglet des paramètres, chaque paramètre |
+| [Configuration](configuration.md)        | Le fichier de configuration, la fenêtre des paramètres, chaque paramètre |
 | [Thèmes](themes.md)                      | Thèmes intégrés, vos propres thèmes, éditeur de thème, suivi du mode clair/sombre du système |
 | [Effets visuels](effects.md)             | Curseur animé, écran CRT, réduction des animations |
 | [Raccourcis clavier](keybindings.md)     | Tous les raccourcis par défaut et comment les modifier                   |

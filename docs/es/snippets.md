@@ -137,7 +137,7 @@ default = "3"
 
 ## Editar los snippets
 
-La sección **Snippets** de la [pestaña de ajustes](configuration.md#pestaña-de-ajustes)
+La sección **Snippets** de la [ventana de ajustes](configuration.md#ventana-de-ajustes)
 (`Ctrl+,`) crea y edita los archivos de snippets, sin escribir TOML a mano. La página
 [editor de snippets](snippet-editor.md) describe el árbol, el formulario, los parámetros y
 los avisos.

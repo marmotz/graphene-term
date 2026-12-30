@@ -23,14 +23,10 @@ fn the_focused_assistant_takes_the_file() {
 }
 
 #[test]
-fn an_overlay_the_settings_or_a_pane_field_ignore_the_file() {
+fn an_overlay_or_a_pane_field_ignore_the_file() {
     let blocked = [
         DropContext {
             overlay: true,
-            ..DropContext::default()
-        },
-        DropContext {
-            settings: true,
             ..DropContext::default()
         },
         DropContext {
@@ -39,11 +35,6 @@ fn an_overlay_the_settings_or_a_pane_field_ignore_the_file() {
         },
         DropContext {
             overlay: true,
-            assistant: true,
-            ..DropContext::default()
-        },
-        DropContext {
-            settings: true,
             assistant: true,
             ..DropContext::default()
         },

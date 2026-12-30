@@ -2,6 +2,7 @@ use std::time::{Duration, SystemTime};
 
 use super::*;
 use crate::app::quick::QuickState;
+use crate::i18n::SettingsSection;
 use crate::settings::HelpMessage;
 
 fn colors() -> LinkIncoming {
@@ -97,4 +98,22 @@ fn only_a_hidden_quick_terminal_is_not_visible() {
     assert!(!link.state(&WindowMode::Quick(quick)).visible);
     quick.shown = true;
     assert!(link.state(&WindowMode::Quick(quick)).visible);
+}
+
+#[test]
+fn a_request_waits_for_its_activation_token() {
+    let mut link = SettingsLink::default();
+    assert_eq!(link.take_opening("early".to_owned()), None);
+
+    link.await_token(OpenRequest::default());
+    // The latest one is the one wanted.
+    link.await_token(OpenRequest::section(SettingsSection::Keyboard));
+
+    let request = link.take_opening("token".to_owned()).unwrap_or_default();
+    assert_eq!(request.token.as_deref(), Some("token"));
+    assert_eq!(
+        request.section,
+        OpenRequest::section(SettingsSection::Keyboard).section
+    );
+    assert_eq!(link.take_opening("again".to_owned()), None);
 }

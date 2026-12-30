@@ -12,7 +12,7 @@ ejecutándose mientras está oculto, y vuelve al instante, tal como lo dejó.
 
 El quick terminal está desactivado por defecto. Actívelo con **Activar el quick
 terminal**, arriba de la sección **Quick terminal** de la
-[pestaña de ajustes](configuration.md#pestaña-de-ajustes), o con la clave `enabled` de
+[ventana de ajustes](configuration.md#ventana-de-ajustes), o con la clave `enabled` de
 la sección [`[quick_terminal]`](configuration.md#quick_terminal):
 
 ```toml
@@ -66,7 +66,7 @@ El atajo requiere `enabled = true` (consulte
 aplicación. Mientras está definido, la primera ventana de Graphene que abra
 también inicia el quick terminal en segundo plano, oculto, para que el atajo funcione al
 instante, antes de cualquier `graphene --quick-toggle`. Definir el atajo en un Graphene
-en ejecución, desde el archivo de configuración o la pestaña de ajustes, lo inicia de
+en ejecución, desde el archivo de configuración o la ventana de ajustes, lo inicia de
 la misma manera, y también activar `enabled` mientras el atajo está definido.
 Cambiarlo sustituye al anterior sin reiniciar.
 
@@ -94,7 +94,7 @@ funcionando con `graphene --quick-toggle`.
 ## Iniciar con la sesión
 
 Con `autostart = true` en la sección [`[quick_terminal]`](configuration.md#quick_terminal),
-o **Iniciar con la sesión** marcado en la pestaña de ajustes, el quick terminal se
+o **Iniciar con la sesión** marcado en la ventana de ajustes, el quick terminal se
 inicia oculto al iniciar sesión, sin abrir ninguna ventana de Graphene. Graphene crea la
 entrada al instante y la elimina cuando el ajuste se desactiva, y la vuelve a poner en
 cada inicio si se borró o si el ejecutable de Graphene se movió. La entrada solo existe
@@ -116,7 +116,8 @@ en 150 ms por defecto (`animation_ms`, `0` para mostrarlo y ocultarlo de golpe).
 a alternarlo mientras se desliza lo hace volver desde donde está.
 
 Cuando pierde el foco, en favor de otra aplicación, se oculta tras un breve retardo
-(`hide_on_focus_loss`, activado por defecto).
+(`hide_on_focus_loss`, activado por defecto). Sigue visible mientras la
+[ventana de ajustes](configuration.md#ventana-de-ajustes) tiene el foco.
 
 Cerrarlo, con su último panel, con la salida del shell o con el atajo de la ventana, no
 termina el quick terminal: se oculta, y la próxima vez vuelve con una sola pestaña
@@ -175,12 +176,12 @@ reinicio no trae de vuelta las pestañas cerradas.
 
 El quick terminal cubre una parte de la pantalla contra uno de sus bordes, fijada en la
 sección [`[quick_terminal]`](configuration.md#quick_terminal) de la configuración o en
-la sección **Quick terminal** de la pestaña de ajustes:
+la sección **Quick terminal** de la ventana de ajustes:
 
 - `edge`: el borde al que está anclado, `top` por defecto;
 - `size`: la parte de la pantalla que cubre, 40% por defecto;
 - `screen`: la pantalla en la que aparece, la que está bajo el cursor del ratón por
-  defecto. La pestaña de ajustes ofrece la pantalla bajo el cursor, la pantalla
+  defecto. La ventana de ajustes ofrece la pantalla bajo el cursor, la pantalla
   principal y las pantallas conectadas cuando se abre.
 
 Estos ajustes se aplican la próxima vez que se muestra. No tiene barra de título, se

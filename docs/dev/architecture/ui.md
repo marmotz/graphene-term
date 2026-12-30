@@ -98,7 +98,6 @@ Part of the [architecture](../architecture.md).
   headings), or for a tab, a pane or no match on the palette's own section.
 - `Action::Changelog` (no default key, always available; label `whats-new-title`) calls
   `Session::show_changelog(event_loop, None)`: the help panel on the whole version log.
-  Pressed in the settings tab it reaches the window (`settings_tab::window_shortcut`).
 - Running an action goes through `Session::run_action`, so closing a pane still asks
   for confirmation. The action's id (`Action::id`, snake_case) is then written first in
   `$XDG_STATE_HOME/graphene/palette-recent` (default `~/.local/state/graphene/`), one id
@@ -129,39 +128,34 @@ Part of the [architecture](../architecture.md).
   so egui's zoom shortcuts are turned off.
 
 - The tab bar is always shown, even for a single tab: its first slot, a sliders icon
-  (`TabBarLayout::settings`, `TabBarHit::Settings`), is the settings tab. It is never
-  closed, takes no split, and the tab shortcuts (next, previous, tab N) only count the
-  terminal tabs. A dragged tab or pane never lands on it.
-- `Ctrl+,` (`Action::OpenSettings`, also in the palette and the context menu) and a
-  click on the icon show it. Not `Ctrl+Shift+,`: Shift is dropped for a symbol
-  (`Shortcut::character`), so it would never match. The action sets
-  `Session.settings_requested`, read by `App` after each window and user event
-  (`App::open_settings`): `App` holds the configuration the tab is opened with. Shown,
-  it lives in `Session.settings` (`settings::SettingsWindow`); the workspace keeps its
-  active tab, the one shown again when the settings tab is left.
-- What goes back to the terminal goes through one interface,
-  `settings::TerminalLink` (`settings/link/`): the colors of a picker still open, a theme
-  picked, the layout to save, the help to show and the trigger preview. The host calls
-  `SettingsWindow::send` after each event and frame; in the terminal it collects them in
+  (`TabBarLayout::settings`, `TabBarHit::Settings`), is a button which opens the settings
+  window. It is never active, takes no split, and the tab shortcuts (next, previous, tab N)
+  only count the terminal tabs. A dragged tab or pane never lands on it.
+
+## Settings window
+
+- Every way of opening the settings (`Ctrl+,` or `Action::OpenSettings`, also in the palette
+  and the context menu; the tab bar button; the cheat sheet's **Edit**; **View** of the
+  banner of unknown keys; `Action::CreateTrigger`) sets `Session.settings_requested` to an
+  `OpenRequest` (section, pattern of a new trigger), read by `App` after each window and user
+  event (`App::open_requested_settings`, `app::settings_link`). Not `Ctrl+Shift+,`: Shift is
+  dropped for a symbol (`Shortcut::character`), so it would never match.
+- Under Wayland the terminal first asks the compositor for an activation token
+  (`request_activation_token`), so that the settings may come to the front; the request
+  is sent when `WindowEvent::ActivationTokenDone` delivers it.
+- `settings::open_window` writes the request to `settings.sock`; with no process listening,
+  it starts `graphene --settings <json>` as other windows are started (`spawn_window`).
+- What goes back to the terminal goes through one interface, `settings::TerminalLink`
+  (`settings/link/`): the colors of a picker still open, a theme picked, the layout to save,
+  the help to show and the trigger preview. The settings process sends them over the link
+  below; the first steps window, which lives in the terminal, collects them in
   `settings::Requests`, which `Session::apply_settings_requests` carries out.
-- Shortcuts while shown: `Session::settings_shortcut` reads them before egui.
-  `settings_tab::window_shortcut` passes the tab shortcuts, the command palette,
-  quitting and the help, none while a shortcut is captured; the tab shortcuts and the
-  palette stay with a focused text field (`EguiLayer::text_edit_focused`) when the
-  combination types or edits text (`settings::edits_text`). They run through
-  `Session::run_from_settings`, whose rule is `settings_tab::settings_effect`: close tab
-  only leaves the settings, next and previous show the first and last terminal tab, the
-  moves and a missing tab number do nothing. An action chosen in the palette opened over
-  the tab goes through `run_from_settings` too; before a launch, mode, pane, snippet,
-  bookmark or startup entry (`settings_tab::leaves_settings`), `palette_outcome` leaves
-  the tab. `command_palette::Context::settings` offers next and previous tab from one
-  terminal tab on and leaves the tab moves out.
-- The settings also run in a window of their own, in a process of their own
-  (`graphene --settings [<json>]`, `settings/window/`), which nothing in the interface
-  opens yet. The JSON is an `OpenRequest`: section, pattern of a new trigger, activation
+- The settings run in a window of their own, in a process of their own
+  (`graphene --settings [<json>]`, `settings/window/`). The JSON is an `OpenRequest`: section, pattern of a new trigger, activation
   token. A second process sends its request to the first through `settings.sock` and ends
   (`window::control`); the first comes to the front and shows what is asked. `Escape`
-  (same exceptions as in the tab), the close tab shortcut and the close button close it;
+  (unless egui uses it), the close tab shortcut (unless a focused field uses those keys,
+  `settings::keys`) and the close button close it;
   the other actions of the terminal do nothing there. Its size and place come back from
   `settings-window.json` (the place only when its screen is still there, and never under
   Wayland).
@@ -182,28 +176,22 @@ Part of the [architecture](../architecture.md).
   also says the folders of its panes, which the snippet projects are found from.
   The settings close when no visible terminal remains, once they have seen one: opened with
   no terminal, or a hidden quick terminal only, they stay.
-- Left by `Escape` alone (unless egui uses it), a click on a terminal tab, a new tab
-  (`Session::change_tab`, `Session::new_tab`): `Session::leave_settings` writes a color
-  being picked, gives the terminal the theme's colors back and drops the tab, rebuilt
-  when shown again. Closing the last terminal tab closes the window as before.
-- Drawn in the terminal window's frame: `Session::shown_layout` has no pane while it is
-  shown, and `Renderer::render_with` paints the egui frame (`EguiLayer::prepare`, which
-  draws the tab bar and runs `SettingsWindow::show` in the content area) in two parts, each
-  in a pass of its own, on the GPU surface as on the X11 offscreen target: the tab bar
-  after the panes and under the rest of the interface (`EguiLayer::paint_chrome`), the
-  views after the interface and the bubbles (`EguiLayer::paint_bubbles`, `EguiLayer::paint`).
-  egui lays it out
-  in the content area (`RawInput::screen_rect`); `egui_wgpu::Renderer` draws in the
-  renderer's format and picks its shader for an sRGB one. It is drawn on demand: when
-  egui says an event needs a repaint, or after the delay egui asks for
-  (`repaint_delay`, folded into `about_to_wait`'s deadline).
+- The tab bar and the views of a terminal window are painted by the same egui frame:
+  `Renderer::render_with` paints it (`EguiLayer::prepare`) in two parts, each in a pass of
+  its own, on the GPU surface as on the X11 offscreen target: the tab bar after the panes
+  and under the rest of the interface (`EguiLayer::paint_chrome`), the views after the
+  interface and the bubbles (`EguiLayer::paint_bubbles`, `EguiLayer::paint`). egui lays it
+  out in the window (`RawInput::screen_rect`); `egui_wgpu::Renderer` draws in the
+  renderer's format and picks its shader for an sRGB one. It is drawn on demand: when egui
+  says an event needs a repaint, or after the delay egui asks for (`repaint_delay`, folded
+  into `about_to_wait`'s deadline).
 - One egui layer per window (`renderer::egui_layer::EguiLayer`, `Session.egui`): created
   with the window, for the chrome (tab bar, pane title bars, search bars, tmux cards),
   and dropped when it exits (its clipboard uses the
   display connection). Its fonts come from the database the glyphs scanned
-  (`Renderer::font_system`), installed again when the font configuration changes. The tab
+  (`Renderer::font_system`), installed again when the font configuration changes. Each view
   keeps its model and view and draws in the `Ui` the layer gives it.
-- A view is shown while the settings tab, the help panel, the assistant panel or an
+- A view is shown while the help panel, the assistant panel or an
   overlay is open (`Session::egui_view_shown`). Without one, egui asks for no frame of
   its own, leaves the pointer shape and the input method to the window, and the window's
   events only keep its pointer, modifiers and focus up to date (`EguiLayer::observe`), so
@@ -211,10 +199,10 @@ Part of the [architecture](../architecture.md).
   `Session::release_egui_views` drops the focus of its widgets and gives the input method
   back to the window.
 - Events while a view is shown (`Session::egui_window_event`, `egui::egui_route`): the keyboard goes to egui
-  when it has it (the settings tab is shown, or one of its widgets has the focus), to the
+  when it has it (a box it drives, or one of its widgets has the focus), to the
   window while an overlay is open (a modal box of egui takes every press and wheel turn,
-  see below); presses and the wheel over an area egui draws (the
-  content area while the tab is shown) go to egui, the others (tab bar, banner, an
+  see below); presses and the wheel over an area egui draws go to
+  egui, the others (tab bar, banner, an
   overlay) to the window; moves, releases, focus, size and modifiers go to both.
   `egui_winit::State` applies the platform output (cursor, clipboard, IME).
 - Modal boxes: every overlay is drawn by egui, over the whole window; all but the context
@@ -290,15 +278,15 @@ Part of the [architecture](../architecture.md).
 - Writes: combo and toggle on change, text and number on `Enter` or focus loss (a
   number out of range is shown under its field, not written), slider when the drag ends
   and on each click or keyboard step. Each edit is one `config::edit::write`; the file
-  read back is parsed at once so the tab shows the result before the reload. The
-  watcher sees the rename and `UserEvent::ConfigChanged` applies it to the terminal
-  and refreshes the settings tab (`SettingsWindow::apply`), as for a hand edit.
+  read back is parsed at once so the settings show the result before the reload. The
+  watchers of the settings process and of each terminal see the rename and apply it, as
+  for a hand edit (`SettingsWindow::apply`).
 - Keyboard section: its fields, then the shortcuts list under its own title. The fields
   follow `config.toml` (`SettingsModel::locked`) and the list `keybindings.toml`
   (`shortcuts_locked`), so a broken file only disables its own block. The list has one row per action (`Action::ALL`, the palette, tabs 1 to
   9, then any other action the file binds), with its effective shortcuts
   (`Keybindings::shortcuts`: its defaults, then the configured ones; the ones added in
-  the tab come last, in the order added). Labels, shortcut slots of equal width and
+  the settings come last, in the order added). Labels, shortcut slots of equal width and
   the right-aligned "Add" button line up across rows; the row under the pointer, or
   being captured or in conflict, is highlighted. Removing a configured shortcut
   deletes its `[keybindings]` entries (every spelling that parses to it); removing a
@@ -386,19 +374,18 @@ Part of the [architecture](../architecture.md).
 - `Ctrl+Shift+F1` (`Action::ToggleHelp`, also in the palette) opens or closes
   `Session.help` (`help::HelpPanel`), on the page seen last (the index the first time).
   Not `F1` alone: a shortcut comes before the program, and htop or Midnight Commander use
-  it. It passes through the settings tab (`settings_tab::window_shortcut`) like quitting.
+  it.
 - Place: right of the window, below the banner. `Session::chrome_area` is the window
   below the banner minus the panel (`help::beside_panel`), so the tab bar, wherever it
   is, and the panes move left of it, and `Session::relayout` resizes the PTYs as for a
-  window resize. The settings tab follows: its area derives from the same one.
+  window resize.
 - Width: `help::panel_width`, the points wanted (at least 280) in pixels, at most 60 %
   of the window and never over what leaves 20 columns (plus padding and a side tab
   bar) to the terminal. A 4-point grip on the left edge (egui drag, `ResizeColumn`
   pointer) changes it; the width shown is written to `help.json` (`state::help`) when
   the grip is released and read again at each opening.
-- Drawn in the window's egui layer, created when the panel opens if the settings tab
-  did not already, dropped when the last of the two closes. The egui frame covers both
-  areas (`app::egui::egui_area`); the settings tab and the panel each draw in a child
+- Drawn in the window's egui layer, which the tab bar already uses. The egui frame covers both
+  areas (`app::egui::egui_area`); each panel draws in a child
   `Ui` of their own rectangle. Header (back and forward, then menu of the page titles,
   shade switch and close, icons drawn rather than written since the interface font may
   lack the symbols; then the search field), body (the page in a vertical `ScrollArea`,
@@ -468,9 +455,8 @@ Part of the [architecture](../architecture.md).
   `editor_command`). Each shortcut is drawn in key caps, on the line of its name when
   both fit, else under it, each line ending on the right. The groups open folded; the
   filter (name or shortcut, folded like the search) unfolds those it finds. **Edit**
-  sets `PanelRequests::edit_shortcuts`: the session asks for the settings tab and
-  `App::open_requested_settings` shows its `KeyboardShortcuts` section
-  (`SettingsWindow::show_section`).
+  sets `PanelRequests::edit_shortcuts`: the session asks the settings window for its
+  `Keyboard` section.
 - Version log (`help::whats_new`): `HelpTopic::WhatsNew(Option<update::Range>)`, a page
   drawn by code like the cheat sheet (the page `whats_new`, in the menu of the pages after
   the cheat sheet, its footer link going to `CHANGELOG.md`, `guide::changelog_online`).
@@ -506,8 +492,7 @@ Part of the [architecture](../architecture.md).
   returns a `Request`, carried out by `Session::onboarding_request`. The theme, font and
   assistant steps draw settings through the window's own `SettingsWindow` (`show_fields`,
   `show_providers`), which writes them after each frame and takes the config reloads and
-  the assistant replies like the settings tab. A click beside the box does nothing. The settings tab is left before it opens, and opening the settings
-  tab closes it.
+  the assistant replies. A click beside the box does nothing.
 - Tips (`help::tips`, `app::tips`, `renderer::chrome::tip`): `Session.tips` follows what
   the user does: a split (`Session::split`, which also cancels the tip on splits), a third
   tab (`Session::new_tab`), a command ended after `notifications.command_threshold` (the
@@ -516,11 +501,10 @@ Part of the [architecture](../architecture.md).
   `ScrollPageUp`), ten shortcuts without the palette (`key_press`; `open_palette`
   cancels it), and five minutes with a single pane in each tab, from the first
   appearance (`Tips::appear` in `Session::appear`, the deadline in `about_to_wait`).
-  `Session::tips_tick` shows the first tip waiting unless an overlay, the settings tab,
+  `Session::tips_tick` shows the first tip waiting unless an overlay,
   the welcome page or a hidden window is in the way; it reads `tips_seen` from
   `help.json` then (another process may have shown it) and writes it back merged. The
   bubble (`TipLayout`) is laid out at each redraw in `geometry().area`, so it follows the
-  help panel, and painted by egui (`egui_layer::bubbles`) unless an overlay or
-  the settings tab is shown; the last one drawn (`Session.tip_drawn`) answers the mouse:
+  help panel, and painted by egui (`egui_layer::bubbles`) unless an overlay is shown; the last one drawn (`Session.tip_drawn`) answers the mouse:
   hover state, a press on × or **Learn more** (`Session::tip_press`), the card taking
   every other press.

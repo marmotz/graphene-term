@@ -1,6 +1,6 @@
 //! The egui layer of a session (`renderer::egui_layer`): created with the window, it
-//! draws the tab bar, and, while one of its views is shown (the settings tab, the help
-//! panel, a modal box), is given the events of the window that fall on them.
+//! draws the tab bar, and, while one of its views is shown (the help panel, the
+//! assistant panel, a modal box), is given the events of the window that fall on them.
 
 use std::sync::Arc;
 
@@ -13,7 +13,6 @@ use winit::window::Window;
 use crate::input::Action;
 use crate::renderer::Renderer;
 use crate::renderer::egui_layer::EguiLayer;
-use crate::settings;
 use crate::terminal::layout::Rect;
 use crate::theme::palette::Palette;
 
@@ -70,10 +69,10 @@ pub(super) struct EguiState {
     /// and the wheel of the whole window, the window keeps the keyboard and the input
     /// method.
     pub modal: bool,
-    /// The pointer is over an area egui draws (the settings tab's content area, the
-    /// help panel).
+    /// The pointer is over an area egui draws (the help panel, the
+    /// assistant panel).
     pub over_egui: bool,
-    /// egui has the keyboard: the settings tab is shown, the help panel was clicked, or
+    /// egui has the keyboard: a box takes it, the help panel was clicked, or
     /// one of its widgets has the focus.
     pub keyboard: bool,
 }
@@ -98,7 +97,7 @@ pub(super) fn egui_route(kind: EventKind, state: EguiState) -> EguiRoute {
 }
 
 /// The area the egui frame is laid out in: the smallest rectangle holding the views
-/// shown (the settings tab, the side panels and their tabs). Each view is laid out in its
+/// shown (the side panels and their tabs). Each view is laid out in its
 /// own part of it.
 pub(super) fn egui_area(views: &[Option<Rect>]) -> Rect {
     views
@@ -131,10 +130,7 @@ impl Session {
 
     /// Whether an egui view besides the tab bar is shown.
     pub(super) fn egui_view_shown(&self) -> bool {
-        self.settings_shown()
-            || self.help.is_open()
-            || self.assistant.panel.is_open()
-            || self.egui_overlay_open()
+        self.help.is_open() || self.assistant.panel.is_open() || self.egui_overlay_open()
     }
 
     /// The egui layer of the window, which lives as long as the window: the tab bar is
@@ -211,10 +207,6 @@ impl Session {
             self.close_onboarding();
             return false;
         }
-        if let Some(action) = self.settings_shortcut(event) {
-            self.run_from_settings(action, event_loop);
-            return false;
-        }
         match self.assistant_key(event) {
             Some(HelpKey::Close) => {
                 self.unfocus_assistant();
@@ -229,7 +221,7 @@ impl Session {
                 self.paste_in_assistant();
                 return false;
             }
-            Some(HelpKey::Shortcut(action)) if !self.settings_shown() => {
+            Some(HelpKey::Shortcut(action)) => {
                 self.run_action(action, event_loop);
                 return false;
             }
@@ -240,8 +232,7 @@ impl Session {
                 self.close_help();
                 return false;
             }
-            // The settings tab keeps its keys while shown.
-            Some(HelpKey::Shortcut(action)) if !self.settings_shown() => {
+            Some(HelpKey::Shortcut(action)) => {
                 self.run_action(action, event_loop);
                 return false;
             }
@@ -258,41 +249,20 @@ impl Session {
         let state = EguiState {
             overlay: self.egui_overlay_open() && !self.modal_open(),
             modal,
-            over_egui: driven
-                || (self.settings_shown() && self.settings_area().contains(x, y))
-                || self.over_side(x, y),
+            over_egui: driven || self.over_side(x, y),
             keyboard: driven
-                || self.settings_shown()
                 || self.help.focused
                 || self.assistant.panel.focused
                 || layer.has_focus(),
         };
         let route = egui_route(EventKind::of(event), state);
-        if route.egui {
-            self.egui_event(event);
+        if route.egui
+            && let Some(layer) = self.egui.as_mut()
+        {
+            layer.on_window_event(event);
         }
         // A key held when the box opened still owes the program its release.
         route.window || (driven && is_key_release(event))
-    }
-
-    /// Hands `event` to the settings tab when shown, which gives the egui layer what it
-    /// does not take, or else to the layer.
-    fn egui_event(&mut self, event: &WindowEvent) {
-        // The settings tab is under the modal box: the presses and the wheel are the box's.
-        let covered = self.modal_open()
-            && matches!(EventKind::of(event), EventKind::Press | EventKind::Wheel);
-        let Some(layer) = self.egui.as_mut() else {
-            return;
-        };
-        let Some(settings) = self.settings.as_mut().filter(|_| !covered) else {
-            layer.on_window_event(event);
-            return;
-        };
-        let outcome = settings.window_event(event, layer);
-        self.follow_settings();
-        if outcome == settings::Outcome::Leave {
-            self.leave_settings();
-        }
     }
 }
 

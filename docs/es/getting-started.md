@@ -33,11 +33,11 @@ se modifican.
    `Ctrl+Shift+O` para dividir hacia abajo. Haga clic en un panel o use
    `Ctrl+Shift+Flecha` para moverse entre ellos, y arrastre la barra de título de un
    panel para moverlo. Consulte [Pestañas y paneles](tabs-and-panes.md).
-4. **La pestaña de ajustes.** Pulse `Ctrl+,` para cambiar la fuente, el cursor, los
+4. **La ventana de ajustes.** Pulse `Ctrl+,` para cambiar la fuente, el cursor, los
    atajos de teclado y más. Los cambios se aplican al instante. Consulte
-   [Configuración](configuration.md#pestaña-de-ajustes).
+   [Configuración](configuration.md#ventana-de-ajustes).
 5. **Un tema.** Haga clic derecho en la ventana, abra **Temas** y elija uno; o
-   elíjalo en la pestaña de ajustes. Consulte [Temas](themes.md).
+   elíjalo en la ventana de ajustes. Consulte [Temas](themes.md).
 
 En el prompt, también puede hacer clic en la línea de comandos para mover el cursor, y
 seleccionar texto con `Shift+Flecha` como en un editor: consulte
@@ -75,7 +75,8 @@ primera vez.
   terminal. Tras el clic, `Escape` lo cierra y devuelve el teclado al panel del
   terminal; un clic en un panel del terminal también se lo devuelve. Los atajos de
   Graphene siguen funcionando.
-- También se abre junto a la pestaña de ajustes, y en el
+- **Más información** en la [ventana de ajustes](configuration.md#ventana-de-ajustes) lo
+  abre en el último terminal usado. También funciona en el
   [quick terminal](quick-terminal.md).
 - En la [paleta de comandos](tabs-and-panes.md#paleta-de-comandos), `F1` lo abre en la
   sección de la acción seleccionada.
@@ -102,7 +103,7 @@ pasos:
   equipo: la paleta de comandos, la división, una pestaña nueva, la búsqueda en el
   historial y la ayuda.
 
-Los pasos del tema y de la fuente son los mismos ajustes que en la pestaña de ajustes.
+Los pasos del tema y de la fuente son los mismos ajustes que en la ventana de ajustes.
 Cada cambio se escribe enseguida en `config.toml` y se aplica al terminal que hay detrás
 de la ventana, y unas líneas de ejemplo muestran los colores y la fuente. Omitir la
 ventana conserva lo que ha cambiado.
@@ -176,7 +177,7 @@ sola vez, para todas las ventanas y el quick terminal; se queda hasta que lo cie
 | Modo de etiquetas                   | entra en el [modo de etiquetas](hints.md) por primera vez                      |
 
 Un consejo espera mientras la paleta de comandos, un diálogo, la ventana de primeros
-pasos, la pestaña de ajustes o la página de bienvenida está abierta, y aparece al
+pasos o la página de bienvenida está abierta, y aparece al
 cerrarla. Desactive los consejos con `help.tips = false` (consulte
 [Configuración](configuration.md#help)), lo que también oculta las
 [explicaciones de los comandos fallidos](command-blocks.md#comandos-fallidos).

@@ -307,8 +307,6 @@ pub struct Context {
     pub quick: bool,
     /// The assistant is on.
     pub assistant: bool,
-    /// The settings tab is shown, outside the terminal tabs.
-    pub settings: bool,
     /// A closed tab or pane can be opened again.
     pub reopen: bool,
     /// The active tab can move to a window of its own.
@@ -345,9 +343,8 @@ pub fn available<P>(
         | Action::OpenHistory => true,
         Action::QuitQuickTerminal => context.quick,
         Action::ReopenClosed => context.reopen,
-        // The settings tab does not move.
-        Action::MoveTabToNewWindow => context.move_to_new_window && !context.settings,
-        Action::MoveTabToWindow => context.move_to_window && !context.settings,
+        Action::MoveTabToNewWindow => context.move_to_new_window,
+        Action::MoveTabToWindow => context.move_to_window,
         Action::ToggleAssistant => context.assistant,
         Action::AssistantExplain => context.assistant && pane.assistant_explain,
         Action::AssistantFix => context.assistant && pane.assistant_fix,
@@ -357,14 +354,12 @@ pub fn available<P>(
         Action::SplitRight => workspace.can_split(Axis::Horizontal, geometry),
         Action::SplitDown => workspace.can_split(Axis::Vertical, geometry),
         Action::ClosePane => workspace.active_pane_id().is_some(),
-        // From the settings tab, any terminal tab is another one.
         Action::NextTab | Action::PreviousTab => {
-            workspace.tabs().len() > usize::from(!context.settings)
+            workspace.tabs().len() > 1
         }
-        // The settings tab does not move.
-        Action::MoveTabLeft => !context.settings && workspace.active_index() > 0,
+        Action::MoveTabLeft => workspace.active_index() > 0,
         Action::MoveTabRight => {
-            !context.settings && workspace.active_index() + 1 < workspace.tabs().len()
+            workspace.active_index() + 1 < workspace.tabs().len()
         }
         Action::NextPane => workspace.next_pane().is_some(),
         Action::PreviousPane => workspace.previous_pane().is_some(),
@@ -409,7 +404,7 @@ pub fn available<P>(
         Action::ScrollToBottom => pane.scroll_to_bottom,
         Action::OpenSearch => pane.search,
         Action::Hints => context.pane.is_some(),
-        Action::CopyMode => context.pane.is_some() && !context.settings,
+        Action::CopyMode => context.pane.is_some(),
         // Keys of the mode only: they do nothing from the palette.
         Action::CopyMove(_) | Action::CopySelect(_) | Action::CopyExtend(_) => false,
         Action::CreateTrigger => pane.create_trigger,

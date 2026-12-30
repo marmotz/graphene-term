@@ -234,7 +234,7 @@ show-shortcuts = Scorciatoie da tastiera
 show-welcome = Pagina di benvenuto
 show-onboarding = Primi passi
 
-## Settings tab
+## Settings window
 
 settings-section = { $section ->
     [language] Lingua
@@ -349,7 +349,7 @@ settings-field = { $field ->
     [ai-enabled] Attiva l'assistente
     [ai-provider] Fornitore predefinito
 }
-# Title of a group of fields in a section of the settings tab.
+# Title of a group of fields in a section of the settings window.
 settings-group = { $group ->
     [layout-list] Layout
     [profile-list] Profili
@@ -378,7 +378,7 @@ settings-group = { $group ->
     [providers] Fornitori
     [failed-blocks] Blocchi falliti
 }
-# Riga sotto ogni campo della scheda impostazioni: il suo effetto e il suo valore predefinito.
+# Riga sotto ogni campo della finestra delle impostazioni: il suo effetto e il suo valore predefinito.
 # $default: valore predefinito di un campo numerico, nel formato della lingua.
 settings-field-hint = { $field ->
     [language] Lingua dei menu, della palette e delle impostazioni. Predefinito: quella del sistema.
@@ -733,7 +733,7 @@ action-description = { $action ->
     [font-size-decrease] Riduce il testo del riquadro.
     [font-size-reset] Riporta il riquadro alla dimensione del carattere configurata.
     [font-size-reset-all] Riporta tutti i riquadri alla dimensione del carattere configurata.
-    [open-settings] Regola Graphene in una scheda, senza modificare alcun file.
+    [open-settings] Regola Graphene in una finestra a parte, senza modificare alcun file.
     [toggle-help] Apre la guida accanto al terminale, o la chiude.
     [toggle-assistant] Apre l'assistente accanto al terminale, o lo chiude.
     [assistant-explain] Chiede all’assistente di spiegare la selezione, o il comando selezionato o l’ultimo.

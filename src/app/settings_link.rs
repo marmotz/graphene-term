@@ -1,19 +1,23 @@
 //! The terminal side of the settings process: tells it where the window stands, and
 //! applies what it sends (see `settings::link`).
 
+use std::ffi::OsString;
+use std::io;
 use std::time::SystemTime;
+
+use winit::window::{ActivationToken, Window};
 
 use crate::config;
 use crate::help::HelpTopic;
 use crate::settings::{
-    HelpRequest, LinkIncoming, Preview, TerminalListener, TerminalState, ToSettings, ToTerminal,
-    TriggerQuery,
+    HelpRequest, LinkIncoming, OpenRequest, Preview, TerminalListener, TerminalState, ToSettings,
+    ToTerminal, TriggerQuery,
 };
 use crate::terminal::UserEvent;
 use crate::theme::palette::Palette;
 
 use super::Session;
-use super::application::App;
+use super::application::{App, spawn_window};
 use super::quick::WindowMode;
 use super::redraw::pane_dirs;
 
@@ -27,6 +31,8 @@ pub(super) struct SettingsLink {
     previewing: bool,
     /// Whether the settings window has the focus, this window being the last focused.
     settings_focused: bool,
+    /// What to ask the settings window once the activation token asked for comes.
+    opening: Option<OpenRequest>,
 }
 
 /// What the window does of what the settings sent.
@@ -84,6 +90,18 @@ impl SettingsLink {
         }
     }
 
+    /// Keeps `request` until its activation token comes; a later one replaces it.
+    fn await_token(&mut self, request: OpenRequest) {
+        self.opening = Some(request);
+    }
+
+    /// The request waiting for `token`, holding it.
+    fn take_opening(&mut self, token: String) -> Option<OpenRequest> {
+        let mut request = self.opening.take()?;
+        request.token = Some(token);
+        Some(request)
+    }
+
     pub(super) fn settings_focused(&self) -> bool {
         self.settings_focused
     }
@@ -120,6 +138,29 @@ impl App {
         match listener {
             Ok(listener) => self.settings_link.listener = Some(listener),
             Err(error) => log::warn!("cannot listen for the settings: {error}"),
+        }
+    }
+
+    /// Asks the settings window what the last event asked for. Under Wayland, only once
+    /// the token letting it come to the front is there.
+    pub(super) fn open_requested_settings(&mut self) {
+        let Some(session) = self.session.as_mut() else {
+            return;
+        };
+        let Some(request) = session.settings_requested.take() else {
+            return;
+        };
+        if request_token(&session.window) {
+            self.settings_link.await_token(request);
+        } else {
+            ask_settings(&request, spawn_window);
+        }
+    }
+
+    /// The activation token asked by [`Self::open_requested_settings`].
+    pub(super) fn settings_token(&mut self, token: ActivationToken) {
+        if let Some(request) = self.settings_link.take_opening(token.into_raw()) {
+            ask_settings(&request, spawn_window);
         }
     }
 
@@ -186,6 +227,35 @@ impl App {
         if let Some((reply, listener)) = reply.zip(self.settings_link.listener.as_ref()) {
             listener.send(&reply);
         }
+    }
+}
+
+/// Asks a Wayland compositor for an activation token of `window`, delivered by a
+/// `WindowEvent::ActivationTokenDone`; `false` when there is none to wait for.
+#[cfg(target_os = "linux")]
+fn request_token(window: &Window) -> bool {
+    use winit::platform::startup_notify::WindowExtStartupNotify;
+    use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    let wayland = window
+        .window_handle()
+        .is_ok_and(|handle| matches!(handle.as_raw(), RawWindowHandle::Wayland(_)));
+    // X11 window managers are asked by the settings process itself.
+    wayland
+        && window
+            .request_activation_token()
+            .inspect_err(|error| log::debug!("no activation token: {error}"))
+            .is_ok()
+}
+
+#[cfg(not(target_os = "linux"))]
+fn request_token(_: &Window) -> bool {
+    false
+}
+
+/// Asks the settings window `request`, starting it with `spawn` when none runs.
+fn ask_settings(request: &OpenRequest, spawn: impl FnOnce(&[OsString]) -> io::Result<()>) {
+    if let Err(error) = crate::settings::open_window(request, spawn) {
+        log::warn!("cannot open the settings: {error}");
     }
 }
 

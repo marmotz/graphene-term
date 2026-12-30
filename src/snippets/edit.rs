@@ -1,4 +1,4 @@
-//! Writes of the snippet editor of the settings tab: folders, then the snippets
+//! Writes of the snippet editor of the settings window: folders, then the snippets
 //! of a file. A file is edited in its text with `toml_edit`, so comments, whitespace and
 //! the keys left alone are kept, and lands atomically, so the reader sees one change.
 //!

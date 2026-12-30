@@ -58,7 +58,7 @@ Part of the [architecture](../architecture.md).
    `ui.tab_bar_background` otherwise, and its text starts with `»<count>`),
    the interface layer the dividers (`ui.pane_border`) and a 2 px border inside the active pane (`ui.palette_match`, the accent color) when
    the tab shows several panes, and the tab bar (`chrome::tab_bar::TabBarLayout`), always
-   shown with the settings tab first, on the edge of `tabs.position` (`TabBarPosition`): side by
+   shown with the settings button first, on the edge of `tabs.position` (`TabBarPosition`): side by
    side along the top or bottom edge, stacked in a bar `TAB_MAX_WIDTH` wide (at most a
    third of the window) on the left or right. The panes area is the window minus the
    bar (`TabBarPosition::content_area`); each grid is centred in its pane under its
@@ -154,7 +154,7 @@ plural), in the interface language; every error is also logged, in English. It i
 `Error`, and any click hides it, unless every error is an unknown key listed by the
 settings (not one of a layout file): it is then of tone `Info`, says that the key is
 ignored (`ErrorMsg::ConfigKeyIgnored`) and only its actions take a click (`ConfigAction`, run
-from `Banner::config_press`): **View** asks for the settings tab and hides it, "×" hides
+from `Banner::config_press`): **View** asks for the settings window and hides it, "×" hides
 it.
 
 `Shown::all` returns the banners to stack, top to bottom: configuration errors, the one of

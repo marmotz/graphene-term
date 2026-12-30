@@ -18,7 +18,7 @@ frattempo nessun tasto raggiunge il programma né attiva una scorciatoia.
 
 `Escape` esce dalla modalità. Anche un clic, un cambio di riquadro o di scheda, un
 ridimensionamento o la perdita del focus della finestra. Non succede nulla se non c'è
-niente da etichettare, né nella scheda delle impostazioni.
+niente da etichettare, né nella finestra delle impostazioni.
 
 ## Scegliere un elemento
 

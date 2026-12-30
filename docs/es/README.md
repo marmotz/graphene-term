@@ -31,7 +31,7 @@ son las de la interfaz en español: consulte el ajuste `language` en
 | [Hints](hints.md)                                         | Etiquetar URL, identificadores y números para copiarlos, abrirlos o insertarlos |
 | [Disparadores](triggers.md)                               | Patrones buscados en la salida de los comandos: resaltar, notificar, marcar |
 | [Snippets](snippets.md)                                   | Comandos guardados en archivos, insertados desde la paleta de comandos |
-| [Editor de snippets](snippet-editor.md)                   | Crear y editar snippets en la pestaña de ajustes |
+| [Editor de snippets](snippet-editor.md)                   | Crear y editar snippets en la ventana de ajustes |
 | [Quick terminal](quick-terminal.md)                       | Un terminal residente anclado a un borde de la pantalla, mostrado con un comando |
 | [Asistente](assistant.md)                                 | Preguntas a un modelo junto al terminal, desactivado de forma predeterminada|
 | [Sesiones de tmux](tmux.md)                               | Las ventanas de `tmux -CC` como pestañas y paneles: abrir, usar, dejar |
@@ -41,7 +41,7 @@ son las de la interfaz en español: consulte el ajuste `language` en
 
 | Página                                   | Contenido                                                                  |
 |------------------------------------------|----------------------------------------------------------------------------|
-| [Configuración](configuration.md)        | El archivo de configuración, la pestaña de ajustes, cada ajuste            |
+| [Configuración](configuration.md)        | El archivo de configuración, la ventana de ajustes, cada ajuste            |
 | [Temas](themes.md)                       | Temas integrados, sus propios temas, editor de temas, seguir el modo claro/oscuro del sistema |
 | [Efectos visuales](effects.md)           | Cursor animado, pantalla CRT, movimiento reducido |
 | [Atajos de teclado](keybindings.md)      | Todos los atajos por defecto y cómo cambiarlos                             |

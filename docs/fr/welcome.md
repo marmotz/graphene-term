@@ -39,7 +39,7 @@ Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous m
 
 ## L'adapter à vos goûts
 
-- [**Paramètres**](configuration.md#onglet-des-paramètres) `Ctrl+,` : police, curseur,
+- [**Paramètres**](configuration.md#fenêtre-des-paramètres) `Ctrl+,` : police, curseur,
   raccourcis et plus encore, appliqués tout de suite.
 - [**Thèmes**](themes.md) : clic droit dans la fenêtre, puis **Thèmes** ; ou suivez le
   mode clair ou sombre du système.

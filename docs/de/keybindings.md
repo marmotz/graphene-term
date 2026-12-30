@@ -126,7 +126,7 @@ Ziffern des Ziffernblocks dieselben Tastenkürzel wie die Ziffernreihe.
 | `Ctrl+Alt+U`    | [Geschlossenen Tab oder Bereich wieder öffnen](tabs-and-panes.md#geschlossene-tabs-und-bereiche-wieder-öffnen) |
 | `Ctrl+Shift+P`  | Befehlspalette             |
 | `Ctrl+Shift+S`  | [Snippets](snippets.md)    |
-| `Ctrl+,`        | Einstellungs-Tab           |
+| `Ctrl+,`        | Einstellungsfenster           |
 | `Ctrl+Shift+F1` | [Hilfe-Panel](getting-started.md#das-hilfe-panel) |
 | `Ctrl+Shift+A`  | [Assistenten-Panel](assistant.md#das-panel), wenn eingeschaltet |
 | `Ctrl+Shift+?`  | [Spickzettel der Tastenkürzel](#spickzettel) |
@@ -168,7 +168,7 @@ Unter macOS ersetzen die `Cmd`-Kürzel die `Ctrl`-Kürzel: Die freigewordenen `C
 | `Cmd+Shift+]` / `Cmd+Shift+[`, `Ctrl+Tab` / `Ctrl+Shift+Tab` | Nächster / vorheriger Tab |
 | `Cmd+1` ... `Cmd+9` | Zu Tab 1 bis 9 gehen |
 | `Cmd+Shift+P`, `Cmd+Shift+S` | Befehlspalette; [Snippets](snippets.md) |
-| `Cmd+,` | Einstellungs-Tab |
+| `Cmd+,` | Einstellungsfenster |
 | `Cmd+Shift+F1`, `Cmd+?` | Hilfebereich; Spickzettel der Tastenkürzel |
 | `Cmd+Shift+A` | Assistentenbereich, wenn aktiviert |
 | `Cmd+Q` | Graphene beenden |
@@ -229,7 +229,7 @@ Befehlspalette.
   Tastenkürzel den Text enthält, ohne Rücksicht auf Groß- und Kleinschreibung oder
   Akzente: Die Gruppen mit einem Treffer klappen aus, die anderen bleiben mit dem Zähler 0
   eingeklappt.
-- **Bearbeiten** öffnet den Abschnitt **Tastatur** des Einstellungs-Tabs, um sie zu
+- **Bearbeiten** öffnet den Abschnitt **Tastatur** des Einstellungsfensters, um sie zu
   ändern.
 
 `Ctrl+Shift+?` wird in `keybindings.toml` und in der Befehlspalette `Ctrl+?` geschrieben:
@@ -239,7 +239,7 @@ Unter macOS öffnet `Cmd+?` den Spickzettel.
 
 ## Tastenkürzel ändern
 
-Verwenden Sie den Abschnitt **Tastatur** des Einstellungs-Tabs (`Ctrl+,`): Klicken
+Verwenden Sie den Abschnitt **Tastatur** des Einstellungsfensters (`Ctrl+,`): Klicken
 Sie auf **+** nach den Tastenkürzeln einer Aktion tippen Sie seine Tasten und dann `Eingabe`, um es
 hinzuzufügen, oder entfernen Sie eines: Eine Taste ergibt ein Tastenkürzel, mehrere eine
 [Tastenfolge](#tastenfolgen), `Esc` bricht ab. Eine Sequenz, die auf `Eingabe` endet, lässt
@@ -344,7 +344,7 @@ Ein **Modus** ersetzt die Kürzel durch einzelne Tasten, bis Sie ihn verlassen, 
 | `scroll` | Pfeile oder `K` `J`: eine Zeile; `PageUp` `PageDown`: eine Seite; `Home` `End`: Anfang / Ende; `[` `]`: vorheriger / nächster Block; `Enter`: verlassen |
 | `copy` | Pfeile oder `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: den Cursor des [Kopiermodus](selection-and-clipboard.md#kopiermodus) bewegen; `[`, `]`: zum vorigen oder nächsten Block springen; `Z`: ihn ein- oder ausklappen; `/`, `Ctrl+Shift+F`: suchen, um zu einem Treffer zu springen; `V`, `Shift+V`, `Ctrl+V`, `Shift` + Pfeile: auswählen; `Y`, `Enter`: kopieren und verlassen |
 
-Der Abschnitt **Tastatur** des Einstellungs-Tabs listet die Modi unter den
+Der Abschnitt **Tastatur** des Einstellungsfensters listet die Modi unter den
 Tastenkürzeln auf. Klappen Sie einen Modus auf, um eine Taste hinzuzufügen (**+**, oder
 **Taste hinzufügen für…** für das, was er noch nicht ausführt), eine zu entfernen (**×**)
 oder **Danach verlassen** anzukreuzen. **Neuer Modus** legt einen eigenen an, den Sie
@@ -371,7 +371,7 @@ Sie können sie auch in `keybindings.toml` ändern oder eigene deklarieren:
 - `Escape` verlässt den Modus immer. Eine nicht belegte Taste tut nichts und erreicht das
   Programm nicht.
 - Der Modus bleibt beim Wechsel des Bereichs erhalten. Er endet, wenn das Fenster die
-  Tastatur verliert, ein Dialog, ein Menü, die Palette oder der Einstellungen-Tab sich
+  Tastatur verliert, ein Dialog, ein Menü oder die Palette sich
   öffnet oder ein Neuladen ihn entfernt.
 
 ## Tastenhilfe
@@ -461,7 +461,7 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `move_tab_left`, `move_tab_right`        | Den Tab um eine Stelle verschieben, am Rand wirkungslos (keine Standardbelegung) |
 | `go_to_tab_1` ... `go_to_tab_255`        | Über seine Nummer zu einem Tab gehen              |
 | `command_palette`                        | Die Befehlspalette öffnen                         |
-| `open_settings`                          | Den Einstellungs-Tab anzeigen                     |
+| `open_settings`                          | Das Einstellungsfenster öffnen                     |
 | `toggle_help`                            | Das Hilfe-Panel öffnen oder schließen             |
 | `toggle_assistant`                       | Den Assistenten öffnen oder schließen, wenn eingeschaltet|
 | `assistant_explain`                      | Den Assistenten einen Block oder die Auswahl erklären lassen |

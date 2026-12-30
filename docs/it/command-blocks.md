@@ -80,7 +80,7 @@ host per host nella [sezione `[ssh]`](configuration.md#ssh) della configurazione
 | Chiedi | `"ask"` | Si apre una finestra di dialogo alla prima connessione a un `utente@host`. |
 | Disattivata | `"off"` | Nessuna integrazione: un `ssh` semplice. |
 
-La modalità e le eccezioni per host si impostano anche nella sezione **SSH** della [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni).
+La modalità e le eccezioni per host si impostano anche nella sezione **SSH** della [finestra delle impostazioni](configuration.md#finestra-delle-impostazioni).
 
 La finestra di dialogo offre **Conserva in cache** (`Enter`), **Senza tracce** e
 **Disattiva**, e ricorda la scelta nella configurazione. `Escape` connette senza
@@ -103,7 +103,7 @@ output. La barra nel suo margine sinistro ne mostra lo stato:
 Un comando fallito si riconosce anche senza i colori: la sua barra è tratteggiata e nel
 margine, sulla prima riga della sua card, compare una croce (non mentre quella riga è al di
 sopra della vista). Ogni segno ha un interruttore sotto **Blocchi falliti**, nella sezione
-**Blocchi** della [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni), e
+**Blocchi** della [finestra delle impostazioni](configuration.md#finestra-delle-impostazioni), e
 nella [sezione `[blocks]`](configuration.md#blocks) della configurazione.
 
 Mentre il comando è in esecuzione, l'avanzamento che comunica (vedi
@@ -146,7 +146,7 @@ host remoto segue l'orologio di quell'host. Senza di essa (Bash precedente alla 
 Graphene usa il proprio orologio, e un comando ancora in esecuzione in una finestra ripresa non mostra la durata.
 
 Ogni elemento ha un interruttore nella sezione **Blocchi** della
-[scheda delle impostazioni](configuration.md#scheda-delle-impostazioni), e nella
+[finestra delle impostazioni](configuration.md#finestra-delle-impostazioni), e nella
 [sezione `[blocks]`](configuration.md#blocks) della configurazione. Con tutti
 disattivati, la riga di intestazione scompare, e la freccia, il segnalibro e l'host sono
 sulla prima riga del comando.
@@ -427,7 +427,7 @@ Le scorciatoie si possono cambiare: vedi [Scorciatoie da tastiera](keybindings.m
 Graphene può conservare i comandi terminati e il loro output dopo la chiusura del riquadro.
 La cronologia è **disattivata per impostazione predefinita**: nulla viene scritto su disco
 prima che tu la attivi, con **Registra la cronologia** nella sezione
-**Cronologia dei blocchi** della [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni),
+**Cronologia dei blocchi** della [finestra delle impostazioni](configuration.md#finestra-delle-impostazioni),
 o con `enabled` in [`[history]`](configuration.md#history).
 
 Di ogni comando eseguito e terminato vengono registrati: la riga di comando, il suo prompt

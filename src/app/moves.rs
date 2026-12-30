@@ -219,7 +219,6 @@ impl Session {
         if self.picker_open() {
             self.overlay = None;
         }
-        self.leave_settings();
         self.drop_tab_gestures();
         let (old, shown) = (
             self.workspace.active_pane_id(),

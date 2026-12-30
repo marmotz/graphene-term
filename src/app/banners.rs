@@ -9,8 +9,9 @@ use crate::renderer::UiFont;
 use crate::renderer::banner::{
     Banner, BannerHit, BannerLayout, ConfigAction, RestartBanner, Shown, UpdateBanner, UpdateEffect,
 };
+use crate::settings::OpenRequest;
 
-use super::{Session, SettingsRequest};
+use super::Session;
 
 #[cfg(test)]
 mod tests;
@@ -110,7 +111,7 @@ impl Session {
         };
         match self.banners.press(shown, hit) {
             Some(PressEffect::OpenSettings) => {
-                self.settings_requested = Some(SettingsRequest::Open);
+                self.settings_requested = Some(OpenRequest::default());
             }
             Some(PressEffect::Restart) => self.restart(event_loop),
             Some(PressEffect::Open(url)) => opener::open(&url),

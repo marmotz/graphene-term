@@ -440,7 +440,7 @@ The language folders of the output are replaced as a whole: a language left out 
 `--languages` loses its folder, and the site shows the English image instead. The README
 files point to `en/overview-*.png`.
 
-It runs `cargo build --release` with `GRAPHENE_CHANNEL=stable`, so the settings tab shows
+It runs `cargo build --release` with `GRAPHENE_CHANNEL=stable`, so the settings window shows
 the version without the stamp of a development build. Then, for each language and theme,
 it starts that binary with its own temporary `HOME` and XDG folders and no access to the
 session bus: the instance sees neither your configuration, your session nor your
@@ -448,8 +448,9 @@ background process. `bwrap` runs it as the user `demo` on the machine `demo`, so
 shows your user name nor your machine name. Each scene waits for what it shows, and fails
 rather than capture something else.
 The demo (layout, project, commands) is in the constants at the top of the script. No
-scene looks for a translated text: the settings tab of a new window opens on the theme
-section. The SSH scene uses a fake `ssh` whose "host" is a folder of the sandbox, the
+scene looks for a translated text: the settings window opens on the theme section, and the
+script finds it as the second visible window of the instance, sized like the first by a
+`settings-window.json`. The SSH scene uses a fake `ssh` whose "host" is a folder of the sandbox, the
 assistant scene a fake model served by the script on the loopback address, and the tmux
 scene its own tmux server (`TMUX_TMPDIR`). Each instance and its programs are stopped and
 its folders removed, on failure too. The images are written only when every capture
@@ -462,7 +463,7 @@ makes it fail too. Check the images by eye before committing them;
 `xdotool` and `import`.
 
 `node scripts/release.mjs` runs this script into a temporary folder before the version
-changes (see [Releases](#releases)). So that the settings tab shows the version being
+changes (see [Releases](#releases)). So that the settings window shows the version being
 released, it sets `GRAPHENE_RELEASE_VERSION=X.Y.Z`, which `build.rs` then embeds instead
 of the version of `Cargo.toml`. `tests/release_script.rs` covers it in a temporary
 repository, with a fake `screenshots.mjs`: never try it on your checkout, it prepares a
@@ -492,8 +493,8 @@ sources on macOS. With a Chinese (pinyin) or Japanese engine:
 5. History search field: committed text goes into the field.
 6. Moving the focus or leaving the window drops the composition; no stale text is left
    at the cursor.
-7. Settings tab text fields: the input method works there (egui's own support).
-8. `[keyboard] ime = false`, then the switch back on in the settings tab: the input
+7. Settings window text fields: the input method works there (egui's own support).
+8. `[keyboard] ime = false`, then the switch back on in the settings window: the input
    method stops and comes back without a restart. On macOS, check that dead keys no
    longer combine while it is off.
 

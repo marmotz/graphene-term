@@ -116,7 +116,7 @@ pub fn target(
         return match bar.hit(x, y) {
             Some(TabBarHit::Tab(index) | TabBarHit::Close(index)) => Some(DropTarget::Tab(index)),
             Some(TabBarHit::NewTab | TabBarHit::NewTabMenu) | None => Some(DropTarget::NewTab),
-            // A pane has no place in the settings tab.
+            // A pane has no place on the settings button.
             Some(TabBarHit::Settings) => None,
         };
     }

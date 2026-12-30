@@ -132,7 +132,7 @@ default = "3"
 
 ## Modificare gli snippet
 
-La sezione **Snippets** della [scheda delle impostazioni](configuration.md#scheda-delle-impostazioni)
+La sezione **Snippets** della [finestra delle impostazioni](configuration.md#finestra-delle-impostazioni)
 (`Ctrl+,`) crea e modifica i file degli snippet, senza scrivere TOML a mano. La pagina
 [editor degli snippet](snippet-editor.md) descrive l'albero, il modulo, i parametri e gli
 avvisi.

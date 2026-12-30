@@ -103,7 +103,7 @@ Guardar el perfil o la configuración cambia al momento la fuente de los paneles
 
 `profiles.default` indica el perfil de los paneles abiertos sin ninguno: el primer
 panel, las pestañas nuevas y las divisiones. Elíjalo en la sección **Perfiles** de la
-[pestaña de ajustes](configuration.md#pestaña-de-ajustes) (la disposición predeterminada en
+[ventana de ajustes](configuration.md#ventana-de-ajustes) (la disposición predeterminada en
 su sección **Diseños**), o en `config.toml`:
 
 ```toml
@@ -161,7 +161,7 @@ segundo. En macOS, un panel que no pasa por el servidor en segundo plano da su s
 
 ## Editar en los ajustes
 
-La sección **Perfiles** de la [pestaña de ajustes](configuration.md#pestaña-de-ajustes) edita todo lo
+La sección **Perfiles** de la [ventana de ajustes](configuration.md#ventana-de-ajustes) edita todo lo
 anterior sin abrir ningún archivo:
 
 - **Perfil predeterminado**, arriba.
@@ -242,7 +242,7 @@ se cierra nada ni se detiene ningún programa. Un panel que no puede iniciarse s
 ## Apertura al iniciar
 
 `window.startup` indica qué abre un inicio. Elíjalo en la sección **Ventana** de la
-[pestaña de ajustes](configuration.md#pestaña-de-ajustes), o en `config.toml`:
+[ventana de ajustes](configuration.md#ventana-de-ajustes), o en `config.toml`:
 
 ```toml
 [window]
@@ -281,7 +281,7 @@ Una vez creados los perfiles y las disposiciones, ejecútelos desde:
 - un script, con [`graphene ctl`](remote-control.md#abrir-ventanas-pestañas-y-paneles):
   `new-tab --profile prod` u `open-layout dev`;
 - un atajo propio, definido en el grupo **Disposiciones y perfiles** de la sección
-  **Teclado** de la [pestaña de ajustes](configuration.md#pestaña-de-ajustes), o en
+  **Teclado** de la [ventana de ajustes](configuration.md#ventana-de-ajustes), o en
   [`keybindings.toml`](keybindings.md#nombres-de-las-acciones):
 
 ```toml
@@ -302,7 +302,7 @@ Un nombre ya usado pide confirmación antes de reemplazar el archivo.
 
 ## Editar las disposiciones en los ajustes
 
-La sección **Diseños** de la [pestaña de ajustes](configuration.md#pestaña-de-ajustes)
+La sección **Diseños** de la [ventana de ajustes](configuration.md#ventana-de-ajustes)
 edita las disposiciones sin abrir ningún archivo:
 
 - **Disposición predeterminada**, arriba: la que se abre al iniciar con

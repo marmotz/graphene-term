@@ -69,7 +69,7 @@ pub fn section(action: Action) -> (&'static str, &'static str) {
         | Action::FontSizeReset
         | Action::FontSizeResetAll => ("keybindings.md", "scrolling-and-font-size"),
         Action::ShowShortcuts => ("keybindings.md", "cheat-sheet"),
-        Action::OpenSettings => ("configuration.md", "settings-tab"),
+        Action::OpenSettings => ("configuration.md", "settings-window"),
         Action::ToggleHelp => ("getting-started.md", "the-help-panel"),
         Action::ToggleAssistant => ("assistant.md", "the-panel"),
         Action::AssistantExplain | Action::AssistantFix | Action::AssistantSuggest => {

@@ -13,7 +13,7 @@ disparadores también se crean allí. Los cambios guardados se aplican sin reini
 
 ## En los ajustes
 
-La sección **Disparadores** de la [pestaña de ajustes](configuration.md#pestaña-de-ajustes) enumera
+La sección **Disparadores** de la [ventana de ajustes](configuration.md#ventana-de-ajustes) enumera
 los disparadores incluidos, cada uno con su interruptor y lo que busca: activar uno escribe
 su entrada en `triggers.toml`; desactivarlo quita la entrada, o la conserva con
 `enabled = false` cuando cambia las acciones. Debajo están sus disparadores, en el orden del

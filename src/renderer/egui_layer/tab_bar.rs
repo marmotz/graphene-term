@@ -17,7 +17,7 @@ const CLOSE: &str = "\u{d7}";
 
 /// Thickness of the strokes of the `+` button, relative to the bar height.
 const PLUS_STROKE: f32 = 1.0 / 15.0;
-/// Side of the settings tab's sliders icon, as a fraction of the smaller side of its
+/// Side of the settings button's sliders icon, as a fraction of the smaller side of its
 /// slot.
 const ICON_SIZE: f32 = 0.6;
 
@@ -39,7 +39,7 @@ pub fn tab_bar(
     painter
         .canvas
         .fill(bar.rect, color(colors.tab_bar_background));
-    painter.settings_tab(bar);
+    painter.settings_button(bar);
     let lifted = bar.tabs.len().checked_sub(1).filter(|_| bar.lifted);
     for (index, tab) in bar.tabs.iter().enumerate() {
         painter.tab(tab, lifted == Some(index));
@@ -61,18 +61,13 @@ impl Painter<'_> {
         self.canvas.fill(rect, faded(text, BUTTON_HOVER));
     }
 
-    /// The settings tab, first in the bar: a sliders icon, on the shown tab's background
-    /// when it is the one shown.
-    fn settings_tab(&mut self, bar: &TabBarLayout) {
+    /// The settings button, first in the bar: a sliders icon.
+    fn settings_button(&mut self, bar: &TabBarLayout) {
         let colors = self.colors;
         let slot = bar.settings;
-        let (text, mut behind) = if bar.settings_active {
-            self.canvas.fill(slot, color(colors.tab_active_background));
-            (colors.tab_active_text, color(colors.tab_active_background))
-        } else {
-            (colors.tab_inactive_text, color(colors.tab_bar_background))
-        };
-        if bar.settings_hovered && !bar.settings_active {
+        let text = colors.tab_inactive_text;
+        let mut behind = color(colors.tab_bar_background);
+        if bar.settings_hovered {
             self.hover(slot, text);
             behind = behind.blend(faded(text, BUTTON_HOVER));
         }

@@ -4,8 +4,8 @@
 
 # Konfiguration
 
-Graphene funktioniert ohne jede Konfiguration. Um sie zu ändern, verwenden Sie den
-[Einstellungs-Tab](#einstellungs-tab) (`Ctrl+,`) oder bearbeiten Sie die
+Graphene funktioniert ohne jede Konfiguration. Um sie zu ändern, verwenden Sie das
+[Einstellungsfenster](#einstellungsfenster) (`Ctrl+,`) oder bearbeiten Sie die
 Konfigurationsdatei von Hand: Beide schreiben dieselbe Datei, und jede Änderung gilt
 sofort für das offene Fenster.
 
@@ -14,7 +14,7 @@ Die auf dieser Seite genannten Tastenkürzel der Anwendung sind die von Linux. U
 - [Speicherorte der Dateien](#speicherorte-der-dateien)
 - [Die Konfigurationsdatei](#die-konfigurationsdatei)
 - [Live-Neuladen und Fehler](#live-neuladen-und-fehler)
-- [Einstellungs-Tab](#einstellungs-tab)
+- [Einstellungsfenster](#einstellungsfenster)
 - [Unbekannte Einstellungen entfernen](#unbekannte-einstellungen-entfernen)
 - [Referenz der Einstellungen](#referenz-der-einstellungen)
 - [Suche nach Aktualisierungen](#suche-nach-aktualisierungen)
@@ -87,53 +87,48 @@ Probleme unbekannte Einstellungen sind):
 
 Sind die einzigen Probleme unbekannte Einstellungen, nimmt der Hinweis stattdessen die
 neutralen Farben der Befehlspalette an: Er sagt, dass die Einstellung ignoriert wird, und
-bietet **Anzeigen**, das den [Einstellungs-Tab](#einstellungs-tab) öffnet, in dem Sie sie
+bietet **Anzeigen**, das das [Einstellungsfenster](#einstellungsfenster) öffnet, in dem Sie sie
 [entfernen](#unbekannte-einstellungen-entfernen) können, und **×**, das den Hinweis
 ausblendet. Ein Klick an anderer Stelle des Hinweises bewirkt nichts. Er erscheint bei
 jedem Start wieder, solange die Einstellung in ihrer Datei bleibt. Eine unbekannte
 Einstellung in einer Layout-Datei behält den Fehlerhinweis.
 
-Der Hinweis und der Einstellungs-Tab schreiben diese Fehler in der Sprache der
+Der Hinweis und das Einstellungsfenster schreiben diese Fehler in der Sprache der
 Oberfläche (`language`). Das Detail eines TOML-Syntaxfehlers und der Text eines
 Systemfehlers (eine Datei, die nicht gelesen oder geschrieben werden kann) bleiben auf
 Englisch, nach einem übersetzten Präfix.
 
-## Einstellungs-Tab
+## Einstellungsfenster
 
-Die Einstellungen sind der erste Tab des Fensters, das Schieberegler-Symbol am Anfang der
-Tableiste. Zeigen Sie ihn mit einem Klick auf das Symbol, `Ctrl+,`, **Einstellungen**
-in der [Befehlspalette](tabs-and-panes.md#befehlspalette) oder dem Kontextmenü an;
-verlassen Sie ihn mit einem Klick auf einen anderen Tab, mit `Escape` oder mit einem
-[Tab-Tastenkürzel](tabs-and-panes.md#tabs). Jede Änderung wird sofort in `config.toml`
-geschrieben, oder in `keybindings.toml` für die Tastenkürzel, unter Beibehaltung der
-Kommentare der Dateien, und dann wie eine Bearbeitung von Hand angewendet.
+Die Einstellungen haben ein eigenes Fenster, das Sie neben das Terminal oder auf einen
+anderen Bildschirm legen können. Öffnen Sie es mit `Ctrl+,`, dem Schieberegler-Symbol am
+Anfang der Tableiste, **Einstellungen** in der
+[Befehlspalette](tabs-and-panes.md#befehlspalette) oder im Kontextmenü. Jede Änderung wird
+sofort in `config.toml` geschrieben, oder in `keybindings.toml` für die Tastenkürzel,
+unter Beibehaltung der Kommentare der Dateien, und dann wie eine Bearbeitung von Hand
+angewendet: Alle Terminalfenster zeigen sie, während die Einstellungen offen bleiben.
 
-Aus dem Einstellungs-Tab wirken die Tab-Tastenkürzel wie aus einem Terminal:
+Es gibt ein einziges Einstellungsfenster für alle Terminalfenster: Die Einstellungen erneut
+zu öffnen holt es in den Vordergrund. Es öffnet sich wieder mit seiner letzten Größe und
+Position (unter Wayland nur mit der Größe). Es schließt mit `Escape`, dem Tastenkürzel zum
+Schließen eines Tabs oder seiner Schließen-Schaltfläche, und mit Ihrem letzten sichtbaren
+Terminalfenster: Ein minimiertes Fenster zählt, ein ausgeblendetes
+[Quick terminal](quick-terminal.md) nicht. Beim Schließen werden Abschnitt, Suche und
+Aufgeklapptes vergessen: Es öffnet sich wieder beim Abschnitt **Design**.
 
-| Tastenkürzel für | Aus dem Einstellungs-Tab |
-|---|---|
-| Zu Tab 1 bis 9 gehen | Zeigt diesen Terminal-Tab; nichts, wenn es ihn nicht gibt |
-| Nächster / vorheriger Tab | Zeigt den ersten / letzten Terminal-Tab |
-| Neuer Tab | Öffnet einen Tab und zeigt ihn |
-| Tab schließen | Verlässt die Einstellungen, ohne ein Terminal zu schließen |
-| Tab nach links, rechts verschieben | Tut nichts |
-| Befehlspalette | Öffnet die Palette über den Einstellungen (siehe unten) |
+Was ein Terminal braucht, geht an das zuletzt verwendete: das aus den Einstellungen
+gespeicherte Layout (dort wird vor dem Ersetzen nachgefragt), das mit **Mehr erfahren**
+geöffnete Hilfe-Panel, die Live-Vorschau eines Triggers und die Projektordner der
+Snippets. Die gerade gewählten Farben und das gewählte Design erscheinen in allen
+Terminalfenstern.
 
-Solange ein Textfeld die Tastatur hat, bleiben die Tasten, die seinen Text eingeben oder
-bearbeiten, bei ihm, auch wenn sie ein Tab-Tastenkürzel sind: Tasten ohne `Ctrl`, `Alt`
+Die anderen Tastenkürzel des Terminals tun in diesem Fenster nichts. Solange ein Textfeld
+die Tastatur hat, bleiben die Tasten, die seinen Text eingeben oder bearbeiten, bei ihm,
+auch wenn sie das Tastenkürzel zum Schließen eines Tabs sind: Tasten ohne `Ctrl`, `Alt`
 oder `Super` außer den Funktionstasten, `Ctrl` oder `Super` mit `A`, `C`, `X`, `V`, `Z`
 oder `Y`, sowie `Ctrl`, `Alt` oder `Super` mit den Pfeiltasten, `Home`, `End`, der
 Rücktaste oder `Delete`. Während ein Tastenkürzel aufgenommen wird, gehen alle Tasten an
-die Aufnahme. Die anderen Tastenkürzel (Bereiche, Kopieren, Scrollen) tun im
-Einstellungs-Tab nichts.
-
-In der aus den Einstellungen geöffneten
-[Befehlspalette](tabs-and-panes.md#befehlspalette) verlässt ein Eintrag, der sich auf das
-Terminal bezieht (eine Aktion wie **Einfügen** oder **Rechts teilen**, ein Bereich,
-ein Snippet, ein Layout, ein Profil oder ein Modus), die Einstellungen und wird dann
-ausgeführt. Die Tab-Aktionen verhalten sich wie ihre Tastenkürzel; nächster und
-vorheriger Tab werden schon bei nur einem Terminal-Tab angeboten, das Verschieben eines
-Tabs nicht.
+die Aufnahme.
 
 Die Seitenleiste zeigt die Abschnitte in Gruppen:
 
@@ -152,9 +147,9 @@ Rücksicht auf Groß- und Kleinschreibung oder Akzente. Die Seitenleiste zeigt d
 Abschnitte, die ihn enthalten, und der erste öffnet sich, wenn der angezeigte Abschnitt
 nicht dazugehört. Das Gefundene wird auf der Seite hervorgehoben, die zum ersten Treffer
 rollt; enthält nur der Schlüssel der Einstellung den Text, wird die ganze Beschriftung
-hervorgehoben. Die anderen Einstellungen bleiben stehen. Das Feld hat beim Öffnen des Tabs
+hervorgehoben. Die anderen Einstellungen bleiben stehen. Das Feld hat beim Öffnen des Fensters
 die Tastatur, und `Ctrl+Shift+F` gibt sie ihm zurück. Das Kreuz im Feld oder `Escape` löscht
-die Suche; ist das Feld leer, verlässt `Escape` den Tab.
+die Suche; ist das Feld leer, schließt `Escape` das Fenster.
 
 Die Suche umfasst auch den Abschnitt **Tastatur**: die Namen der Aktionen, ihrer Gruppen und
 der [Modi](keybindings.md#modi), die Tasten der Modi und was sie ausführen, aber nicht die
@@ -171,18 +166,13 @@ seiner Felder (**Befehl**, **Umgebungsvariablen**...) gefunden. Ein gefundenes S
 erscheint an seinem Speicherort mit geöffneten Ordnern; das Löschen der Suche stellt den
 Speicherort und die vorher eingeklappten Ordner wieder her.
 
-Wenn Sie zum Tab zurückkehren, finden Sie den Abschnitt, die Suche, die Bildlaufposition, den
-Filter der Tastenkürzel und die aufgeklappten Gruppen und Modi so vor, wie Sie sie verlassen
-haben, und eingeklappte Snippet-Ordner bleiben eingeklappt. Jedes Fenster behält seine
-eigene Position, bis es geschlossen wird.
-
 - Die Einstellungen stehen in Rahmen. **Fenster**, **Cursor**, **Benachrichtigungen**
   und **Quick terminal** haben mehrere, mit Titeln, ebenso **Auswahl**.
 - Der Cursor-Effekt steht auch unter **Cursor**, der Fenster-Effekt und sein Bereich auch
   unter **Fenster**: Es sind dieselben Einstellungen wie unter **Effekte**.
 - Unter jeder Einstellung sagt eine kurze Zeile, was sie bewirkt, und nennt ihren
   Standardwert. **Mehr erfahren** öffnet das [Hilfe-Panel](getting-started.md#das-hilfe-panel)
-  neben dem Tab, bei der Einstellung in der [Referenz](#referenz-der-einstellungen) unten.
+  des zuletzt verwendeten Terminals, bei der Einstellung in der [Referenz](#referenz-der-einstellungen) unten.
 - **Tastatur**: die Einstellungen der Tastatur, dann unter **Tastenkürzel** jede Aktion
   mit ihren Tastenkürzeln. Klicken Sie auf
   **+** nach den Tastenkürzeln einer Aktion und drücken Sie das neue, um es
@@ -206,7 +196,7 @@ eigene Position, bis es geschlossen wird.
 - Probleme in der Datei werden unter der betroffenen Einstellung angezeigt; unbekannte
   Einstellungen werden oben aufgelistet, jede mit ihrer Datei, ihrer Zeile und einer
   Schaltfläche **Löschen** (siehe [Unbekannte Einstellungen entfernen](#unbekannte-einstellungen-entfernen)).
-- Solange eine Datei einen Syntaxfehler hat, zeigt der Tab ihn und sperrt, was von
+- Solange eine Datei einen Syntaxfehler hat, zeigt das Fenster ihn und sperrt, was von
   dieser Datei abhängt (die Liste der Tastenkürzel für `keybindings.toml`, die anderen
   Einstellungen, auch die des Abschnitts **Tastatur**, für `config.toml`), bis Sie die Datei von Hand korrigieren.
 
@@ -215,7 +205,7 @@ eigene Position, bis es geschlossen wird.
 Einstellungen, die Graphene nicht kennt (ein Tippfehler oder eine Einstellung einer
 älteren Version), werden ignoriert und in der Datei behalten, bis Sie sie entfernen.
 
-Der [Einstellungs-Tab](#einstellungs-tab) listet die von `config.toml`,
+Das [Einstellungsfenster](#einstellungsfenster) listet die von `config.toml`,
 `keybindings.toml`, `triggers.toml`, dem verwendeten Design und Ihren Profilen auf.
 **Löschen** entfernt eine davon sofort aus ihrer Datei und behält die Kommentare und die
 Formatierung des Rests bei.
@@ -453,7 +443,7 @@ Benachrichtigungen hintereinander werden alle angezeigt, dann werden sie gestrec
 | `per_second`  | `1.0`   | Zahl, null oder größer. Benachrichtigungen pro Sekunde, sobald der Schub aufgebraucht ist: `0.2` ist eine alle 5 Sekunden. `0` schaltet die Begrenzung aus. |
 
 Beide stehen auch im Abschnitt **Benachrichtigungen** des
-[Einstellungs-Tabs](#einstellungs-tab). Ein ungültiger Wert wird abgelehnt und der
+[Einstellungsfensters](#einstellungsfenster). Ein ungültiger Wert wird abgelehnt und der
 vorherige behalten. Zum Beispiel, um 3 Benachrichtigungen hintereinander zu erlauben,
 dann eine alle 5 Sekunden:
 

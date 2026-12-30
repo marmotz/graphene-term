@@ -3,7 +3,7 @@
 # Configuration
 
 Graphene fonctionne sans aucune configuration. Pour la modifier, utilisez la
-[onglet des paramètres](#onglet-des-paramètres) (`Ctrl+,`) ou modifiez le fichier de
+[fenêtre des paramètres](#fenêtre-des-paramètres) (`Ctrl+,`) ou modifiez le fichier de
 configuration à la main : les deux écrivent le même fichier, et chaque changement
 s'applique aussitôt à la fenêtre ouverte.
 
@@ -12,7 +12,7 @@ Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous m
 - [Emplacement des fichiers](#emplacement-des-fichiers)
 - [Le fichier de configuration](#le-fichier-de-configuration)
 - [Rechargement à chaud et erreurs](#rechargement-à-chaud-et-erreurs)
-- [Onglet des paramètres](#onglet-des-paramètres)
+- [Fenêtre des paramètres](#fenêtre-des-paramètres)
 - [Retirer les paramètres inconnus](#retirer-les-paramètres-inconnus)
 - [Liste des paramètres](#liste-des-paramètres)
 - [Recherche de mises à jour](#recherche-de-mises-à-jour)
@@ -87,53 +87,47 @@ problèmes sont des paramètres inconnus) :
 
 Quand les seuls problèmes sont des paramètres inconnus, le bandeau prend à la place les
 couleurs neutres de la palette de commandes : il dit que le paramètre est ignoré, et
-propose **Voir**, qui ouvre l'[onglet des paramètres](#onglet-des-paramètres) où vous
+propose **Voir**, qui ouvre la [fenêtre des paramètres](#fenêtre-des-paramètres) où vous
 pouvez [le supprimer](#retirer-les-paramètres-inconnus), et **×**, qui masque le bandeau.
 Un clic ailleurs sur le bandeau ne fait rien. Il revient à chaque lancement tant que le
 paramètre reste dans son fichier. Un paramètre inconnu dans un fichier de layout garde le
 bandeau d'erreur.
 
-Le bandeau et l'onglet Paramètres écrivent ces erreurs dans la langue de l'interface
+Le bandeau et la fenêtre des paramètres écrivent ces erreurs dans la langue de l'interface
 (`language`). Le détail d'une erreur de syntaxe TOML et le texte d'une erreur du système
 (un fichier illisible ou impossible à écrire) restent en anglais, après un préfixe
 traduit.
 
-## Onglet des paramètres
+## Fenêtre des paramètres
 
-Les paramètres sont le premier onglet de la fenêtre, l'icône de réglages au début de la
-barre d'onglets. Affichez-le d'un clic sur l'icône, avec `Ctrl+,`, avec **Paramètres**
-dans la [palette de commandes](tabs-and-panes.md#palette-de-commandes), ou depuis le
-menu du clic droit ; quittez-le d'un clic sur un autre onglet, avec `Échap` ou avec un
-[raccourci d'onglets](tabs-and-panes.md#onglets). Chaque changement est écrit aussitôt
-dans `config.toml`, ou dans `keybindings.toml` pour les raccourcis clavier, en conservant
-les commentaires des fichiers, puis appliqué comme une modification à la main.
+Les paramètres ont leur propre fenêtre, à placer à côté du terminal ou sur un autre écran.
+Ouvrez-la avec `Ctrl+,`, l'icône de réglages au début de la barre d'onglets,
+**Paramètres** dans la [palette de commandes](tabs-and-panes.md#palette-de-commandes) ou
+dans le menu du clic droit. Chaque changement est écrit aussitôt dans `config.toml`, ou
+dans `keybindings.toml` pour les raccourcis clavier, en conservant les commentaires des
+fichiers, puis appliqué comme une modification à la main : toutes les fenêtres de
+terminal le montrent pendant que les paramètres restent ouverts.
 
-Depuis l'onglet des paramètres, les raccourcis d'onglets agissent comme depuis un
-terminal :
+Il y a une seule fenêtre des paramètres pour toutes les fenêtres de terminal : rouvrir les
+paramètres la remet au premier plan. Elle rouvre à sa dernière taille et à sa dernière
+position (sous Wayland, la taille seulement). Elle se ferme avec `Échap`, le raccourci qui
+ferme un onglet ou son bouton de fermeture, et avec votre dernière fenêtre de terminal
+visible : une fenêtre réduite compte, un [quick terminal](quick-terminal.md) masqué non.
+La fermer oublie la section, la recherche et ce qui était déplié : elle rouvre sur la
+section **Thème**.
 
-| Raccourci de | Depuis l'onglet des paramètres |
-|---|---|
-| Aller à l'onglet 1 à 9 | Affiche cet onglet de terminal ; rien s'il n'existe pas |
-| Onglet suivant / précédent | Affiche le premier / dernier onglet de terminal |
-| Nouvel onglet | Ouvre un onglet et l'affiche |
-| Fermer l'onglet | Quitte les paramètres, sans fermer de terminal |
-| Déplacer l'onglet à gauche, à droite | Ne fait rien |
-| Palette de commandes | Ouvre la palette par-dessus les paramètres (voir plus bas) |
+Ce qui a besoin d'un terminal va à celui que vous avez utilisé en dernier : le layout
+enregistré depuis les paramètres (la confirmation de remplacement s'y affiche), le panneau
+d'aide ouvert par **En savoir plus**, l'aperçu en direct d'un trigger et les dossiers de
+projet des snippets. Les couleurs en cours de choix et le thème choisi s'affichent dans
+toutes les fenêtres de terminal.
 
-Tant qu'un champ de texte a le clavier, les touches qui saisissent ou modifient son texte
-lui restent, même si elles sont un raccourci d'onglets : les touches sans `Ctrl`, `Alt`
-ni `Super` hors touches de fonction, `Ctrl` ou `Super` avec `A`, `C`, `X`, `V`, `Z` ou
-`Y`, et `Ctrl`, `Alt` ou `Super` avec les flèches, `Home`, `End`, `Retour arrière` ou
-`Suppr`. Pendant la capture d'un raccourci, toutes les touches vont à la capture. Les
-autres raccourcis (panneaux, copie, défilement) n'ont pas d'effet dans l'onglet des
-paramètres.
-
-Dans la [palette de commandes](tabs-and-panes.md#palette-de-commandes) ouverte depuis les
-paramètres, une entrée qui vise le terminal (une action comme **Coller** ou **Scinder à
-droite**, un panneau, un snippet, un layout, un profil ou un mode) quitte les paramètres,
-puis s'exécute. Les actions d'onglets font comme leurs raccourcis ; onglet suivant et
-précédent sont proposés même avec un seul onglet de terminal, et le déplacement d'onglet
-n'est pas proposé.
+Les autres raccourcis du terminal n'ont pas d'effet dans cette fenêtre. Tant qu'un champ
+de texte a le clavier, les touches qui saisissent ou modifient son texte lui restent, même
+si elles sont le raccourci qui ferme un onglet : les touches sans `Ctrl`, `Alt` ni `Super`
+hors touches de fonction, `Ctrl` ou `Super` avec `A`, `C`, `X`, `V`, `Z` ou `Y`, et
+`Ctrl`, `Alt` ou `Super` avec les flèches, `Home`, `End`, `Retour arrière` ou `Suppr`.
+Pendant la capture d'un raccourci, toutes les touches vont à la capture.
 
 La barre latérale présente les sections par groupes :
 
@@ -152,8 +146,8 @@ accents. La barre latérale ne présente alors que les sections qui la contienne
 première s'ouvre si la section affichée n'en fait pas partie. Ce qui est trouvé est surligné
 dans la page, qui défile jusqu'à la première correspondance ; le libellé entier est surligné
 quand seule la clé du paramètre contient le texte. Les autres paramètres restent en place.
-Le champ a le clavier à l'ouverture de l'onglet, et `Ctrl+Shift+F` le lui redonne. La croix
-du champ ou `Échap` efface la recherche ; une fois le champ vide, `Échap` quitte l'onglet.
+Le champ a le clavier à l'ouverture de la fenêtre, et `Ctrl+Shift+F` le lui redonne. La croix
+du champ ou `Échap` efface la recherche ; une fois le champ vide, `Échap` ferme la fenêtre.
 
 La recherche couvre aussi la section **Clavier** : les noms des actions, de leurs groupes et
 des [modes](keybindings.md#modes), les touches des modes et ce qu'elles lancent, mais pas
@@ -169,11 +163,6 @@ des règles de profil. Dès que vous avez un profil ou un layout, les libellés 
 s'affiche dans son emplacement, ses dossiers ouverts ; effacer la recherche rend l'emplacement
 et les dossiers repliés avant.
 
-En revenant sur l'onglet, vous retrouvez la section, la recherche, la position de défilement, le
-filtre des raccourcis, les groupes et les modes dépliés tels que vous les avez laissés, et les
-dossiers de snippets repliés le restent. Chaque fenêtre garde sa propre position jusqu'à
-sa fermeture.
-
 - Les paramètres sont présentés dans des cadres. **Fenêtre**, **Curseur**,
   **Notifications** et **Quick terminal** en ont plusieurs, avec des titres, tout comme
   **Sélection**.
@@ -181,7 +170,7 @@ sa fermeture.
   dans **Fenêtre** : ce sont les mêmes paramètres que dans **Effets**.
 - Sous chaque paramètre, une ligne courte dit ce qu'il fait et donne sa valeur par
   défaut. **En savoir plus** ouvre le [panneau d'aide](getting-started.md#le-panneau-daide)
-  à côté de l'onglet, sur le paramètre dans la [liste](#liste-des-paramètres) plus bas.
+  du dernier terminal utilisé, sur le paramètre dans la [liste](#liste-des-paramètres) plus bas.
 - **Clavier** : les paramètres du clavier, puis, sous **Raccourcis clavier**, chaque
   action avec ses raccourcis. Cliquez sur **+**
   après les raccourcis d'une action puis appuyez sur le nouveau pour l'ajouter (`Échap`
@@ -205,7 +194,7 @@ sa fermeture.
 - Les problèmes du fichier s'affichent sous le paramètre concerné ; les paramètres
   inconnus sont listés en haut, chacun avec son fichier, sa ligne et un bouton
   **Supprimer** (voir [Retirer les paramètres inconnus](#retirer-les-paramètres-inconnus)).
-- Tant qu'un fichier contient une erreur de syntaxe, l'onglet l'affiche et verrouille
+- Tant qu'un fichier contient une erreur de syntaxe, la fenêtre l'affiche et verrouille
   ce qui en dépend (la liste des raccourcis clavier pour `keybindings.toml`, les autres
   paramètres, ceux de la section **Clavier** compris, pour `config.toml`) jusqu'à ce que vous corrigiez le fichier à la main.
 
@@ -215,7 +204,7 @@ Les paramètres que Graphene ne connaît pas (une faute de frappe, ou un paramè
 ancienne version) sont ignorés et conservés dans le fichier jusqu'à ce que vous les
 retiriez.
 
-L'[onglet des paramètres](#onglet-des-paramètres) liste ceux de `config.toml`,
+La [fenêtre des paramètres](#fenêtre-des-paramètres) liste ceux de `config.toml`,
 `keybindings.toml`, `triggers.toml`, du thème utilisé et de vos profils. **Supprimer**
 en retire un de son fichier immédiatement, en conservant les commentaires et la mise en
 forme du reste.
@@ -453,7 +442,7 @@ s'affichent toutes, puis elles sont espacées.
 | `per_second`  | `1.0`   | Nombre, zéro ou plus. Notifications par seconde une fois la rafale épuisée : `0.2` en donne une toutes les 5 secondes. `0` désactive la limite. |
 
 Les deux sont aussi dans la section **Notifications** de
-l'[onglet des paramètres](#onglet-des-paramètres). Une valeur invalide est refusée et la
+la [fenêtre des paramètres](#fenêtre-des-paramètres). Une valeur invalide est refusée et la
 précédente conservée. Par exemple, pour permettre 3 notifications d'affilée,
 puis une toutes les 5 secondes :
 

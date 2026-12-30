@@ -137,7 +137,7 @@ default = "3"
 
 ## Snippets bearbeiten
 
-Der Abschnitt **Snippets** des [Einstellungs-Tabs](configuration.md#einstellungs-tab)
+Der Abschnitt **Snippets** des [Einstellungsfensters](configuration.md#einstellungsfenster)
 (`Ctrl+,`) legt die Snippet-Dateien an und bearbeitet sie, ohne dass Sie TOML von Hand
 schreiben müssen. Die Seite [Snippet-Editor](snippet-editor.md) beschreibt den Baum, das
 Formular, die Parameter und die Warnungen.

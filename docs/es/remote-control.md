@@ -323,7 +323,7 @@ Los errores van a la salida de error, y el código de salida los distingue:
 
 Solo su propio usuario puede usar `graphene ctl` con sus ventanas. Para negarlo también a
 sus programas, desactive **Permitir el control remoto** en la sección **Ventana** de la
-[pestaña de ajustes](configuration.md#pestaña-de-ajustes), o escriba en `config.toml`:
+[ventana de ajustes](configuration.md#ventana-de-ajustes), o escriba en `config.toml`:
 
 ```toml
 [window]

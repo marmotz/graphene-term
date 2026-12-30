@@ -35,3 +35,20 @@ fn what_is_not_a_request_is_refused() {
         assert_eq!(OpenRequest::parse(line), None, "{line:?}");
     }
 }
+
+#[test]
+fn a_section_is_asked_by_the_name_the_settings_process_reads_back() {
+    for section in SettingsSection::ALL {
+        let request = OpenRequest::section(section);
+
+        let key = request.section.unwrap_or_default();
+        assert_eq!(SettingsSection::from_key(&key), Some(section));
+    }
+}
+
+#[test]
+fn a_new_trigger_is_asked_with_its_pattern_alone() {
+    let request = OpenRequest::new_trigger("error: .*".to_owned());
+
+    assert_eq!(request.line(), "{\"pattern\":\"error: .*\"}\n");
+}

@@ -1,4 +1,4 @@
-//! The changes the settings tab makes to `triggers.toml`: one `[[trigger]]` entry added,
+//! The changes the settings window makes to `triggers.toml`: one `[[trigger]]` entry added,
 //! replaced or removed by its place in the file. Comments of the other entries are kept.
 
 use std::path::Path;

@@ -35,11 +35,11 @@ dotfile non vengono modificati.
    `Ctrl+Shift+O` per dividere in basso. Fai clic su un riquadro o usa
    `Ctrl+Shift+Freccia` per spostarti tra loro, e trascina la barra del titolo di un
    riquadro per spostarlo. Vedi [Schede e riquadri](tabs-and-panes.md).
-4. **La scheda delle impostazioni.** Premi `Ctrl+,` per cambiare il carattere, il
+4. **La finestra delle impostazioni.** Premi `Ctrl+,` per cambiare il carattere, il
    cursore, le scorciatoie da tastiera e altro. Le modifiche si applicano subito. Vedi
-   [Configurazione](configuration.md#scheda-delle-impostazioni).
+   [Configurazione](configuration.md#finestra-delle-impostazioni).
 5. **Un tema.** Fai clic destro nella finestra, apri **Temi** e scegline uno; oppure
-   impostalo nella scheda delle impostazioni. Vedi [Temi](themes.md).
+   impostalo nella finestra delle impostazioni. Vedi [Temi](themes.md).
 
 Al prompt puoi anche fare clic nella riga di comando per spostare il cursore, e
 selezionare il testo con `Shift+Freccia` come in un editor: vedi
@@ -75,7 +75,8 @@ volta.
   terminale. Dopo il clic, `Escape` lo chiude e restituisce la tastiera al riquadro; anche
   un clic in un riquadro la restituisce. Le scorciatoie di Graphene continuano a
   funzionare.
-- Si apre anche accanto alla scheda delle impostazioni, e nel
+- **Scopri di più** nella [finestra delle impostazioni](configuration.md#finestra-delle-impostazioni)
+  lo apre nell'ultimo terminale usato. Funziona anche nel
   [quick terminal](quick-terminal.md).
 - Nella [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), `F1` lo apre
   alla sezione dell'azione selezionata.
@@ -101,7 +102,7 @@ Al primo avvio, una finestra **Primi passi** si apre sopra il terminale, in quat
   computer: la tavolozza dei comandi, la divisione, una nuova scheda, la ricerca nella
   cronologia e l'aiuto.
 
-I passi del tema e del carattere sono le stesse impostazioni della scheda delle
+I passi del tema e del carattere sono le stesse impostazioni della finestra delle
 impostazioni. Ogni modifica viene scritta subito in `config.toml` e applicata al
 terminale dietro la finestra, e alcune righe di esempio mostrano i colori e il carattere.
 Saltare la finestra conserva ciò che hai cambiato.
@@ -175,7 +176,7 @@ chiudi con **×** o ne segui il link.
 | Modalità etichette               | entri nella [modalità etichette](hints.md) per la prima volta                       |
 
 Un suggerimento attende finché la tavolozza dei comandi, una finestra di dialogo, la
-finestra dei primi passi, la scheda delle impostazioni o la pagina di benvenuto è aperta,
+finestra dei primi passi o la pagina di benvenuto è aperta,
 e appare quando viene chiusa. Disattiva i suggerimenti con `help.tips = false` (vedi
 [Configurazione](configuration.md#help)), che nasconde anche le
 [spiegazioni dei comandi falliti](command-blocks.md#comandi-falliti).

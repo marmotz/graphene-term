@@ -182,7 +182,7 @@ pub enum Msg {
     Duration(DurationMsg),
     /// The texts of the configuration errors.
     Error(ErrorMsg),
-    /// The texts of the settings tab.
+    /// The texts of the settings window.
     Settings(SettingsMsg),
     /// The texts of the terminal: its banners, panels, dialogs, blocks and tmux.
     Terminal(TerminalMsg),

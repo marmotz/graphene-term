@@ -183,7 +183,6 @@ impl Session {
         else {
             return;
         };
-        self.leave_settings();
         let (proxy, config) = (self.proxy.clone(), self.term_config.clone());
         let host = self.host.clone();
         let mut failure = None;
@@ -219,7 +218,6 @@ impl Session {
     /// session.
     pub(super) fn new_tab(&mut self) {
         if let Some(id) = self.active_tmux_pane() {
-            self.leave_settings();
             self.act_on_tmux(id, &TmuxAction::NewWindow(id));
             return;
         }
@@ -229,7 +227,6 @@ impl Session {
     /// [`Self::new_tab`], its pane started as `start` asks. The new pane, `None` when it
     /// did not open.
     pub(super) fn new_tab_with(&mut self, start: PaneStart<'_>) -> Option<PaneId> {
-        self.leave_settings();
         let (cwd, layout, font_offset) = self.new_pane_start(NewPane::Tab)?;
         let old = self.workspace.active_pane_id();
         let id = self.workspace.allocate_id();
@@ -240,10 +237,8 @@ impl Session {
         Some(id)
     }
 
-    /// Shows the tab chosen by `select` on the workspace, when it changes the shown tab;
-    /// the settings tab is left for it in any case.
+    /// Shows the tab chosen by `select` on the workspace, when it changes the shown tab.
     pub(super) fn change_tab(&mut self, select: impl FnOnce(&mut Workspace<Pane>) -> bool) {
-        self.leave_settings();
         let (old, index) = (
             self.workspace.active_pane_id(),
             self.workspace.active_index(),
@@ -436,7 +431,6 @@ impl Session {
 
     /// Opens the last closed tab or pane again, with new shells.
     pub(super) fn reopen_closed(&mut self) {
-        self.leave_settings();
         let Some((_, layout, _)) = self.new_pane_start(NewPane::Tab) else {
             return;
         };

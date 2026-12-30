@@ -6,8 +6,10 @@
 mod control;
 mod geometry;
 
+use std::ffi::OsString;
 use std::fs::File;
-use std::path::PathBuf;
+use std::io;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -53,6 +55,31 @@ enum Event {
     Reply(Reply),
     /// News of a terminal.
     Terminal(TerminalEvent),
+}
+
+/// Asks the settings window to show `request`, from another process: the one running
+/// takes it on its socket, else `spawn` starts `graphene` with the arguments given.
+pub fn open(
+    request: &OpenRequest,
+    spawn: impl FnOnce(&[OsString]) -> io::Result<()>,
+) -> io::Result<()> {
+    open_in(&config::runtime_dir()?, request, spawn)
+}
+
+/// [`open`] with the runtime folder `runtime`.
+fn open_in(
+    runtime: &Path,
+    request: &OpenRequest,
+    spawn: impl FnOnce(&[OsString]) -> io::Result<()>,
+) -> io::Result<()> {
+    match control::send(&control::socket_path(runtime), request) {
+        Ok(()) => Ok(()),
+        // No process, or one which ends: the new one waits for its turn.
+        Err(error) => {
+            log::debug!("no settings process to ask: {error}");
+            spawn(&["--settings".into(), request.line().trim_end().into()])
+        }
+    }
 }
 
 /// Runs the settings process until its window closes, or hands `request` to the one
@@ -279,7 +306,6 @@ impl Host {
             &self.load_errors,
             self.appearance.effective(),
             self.dir.clone(),
-            Default::default(),
             replies,
             self.history.clone(),
         );
