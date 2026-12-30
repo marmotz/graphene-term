@@ -15,6 +15,7 @@ mod private;
 mod quick;
 mod refresh;
 mod restart;
+mod settings_link;
 mod terminal_events;
 pub(crate) use self::application::with_theme;
 pub use self::application::{GridSize, LaunchOptions, NewWindow, Program, run, run_quick};

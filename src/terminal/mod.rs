@@ -55,6 +55,8 @@ pub struct PaneId(pub u64);
 /// thread.
 #[derive(Debug)]
 pub enum UserEvent {
+    /// The settings process sent something, or left.
+    SettingsLink(crate::settings::LinkIncoming),
     /// An event from the terminal of a pane.
     Terminal(PaneId, Event),
     /// The tmux control mode of a pane, the one `tmux -CC` runs in.

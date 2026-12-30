@@ -21,6 +21,8 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy}
 use winit::window::{Window, WindowId};
 
 use super::link::open::OpenRequest;
+use super::link::protocol::ToTerminal;
+use super::link::terminals::{self, TerminalEvent, Terminals};
 use super::{HelpRequest, LoadErrors, Outcome, Replies, Reply, Requests, SettingsWindow};
 use crate::app::{APPEARANCE_STARTUP_WAIT, with_theme};
 use crate::config::{self, Config, watcher};
@@ -49,6 +51,8 @@ enum Event {
     History(writer::Event),
     /// A thread of the assistant section replied.
     Reply(Reply),
+    /// News of a terminal.
+    Terminal(TerminalEvent),
 }
 
 /// Runs the settings process until its window closes, or hands `request` to the one
@@ -68,6 +72,12 @@ pub fn run(mut request: OpenRequest) -> anyhow::Result<()> {
     control::serve(listener, move |request| {
         proxy.send_event(Event::Open(request)).is_ok()
     })?;
+    let proxy = event_loop.create_proxy();
+    if let Err(error) = terminals::watch(&runtime, move |event| {
+        proxy.send_event(Event::Terminal(event)).is_ok()
+    }) {
+        log::warn!("cannot look for the terminals: {error}");
+    }
     let proxy = event_loop.create_proxy();
     watcher::spawn(dir.clone(), move || post(&proxy, Event::ConfigChanged));
     let mut host = Host::new(&event_loop, dir, runtime, lock, request);
@@ -119,6 +129,8 @@ struct Host {
     /// What the window shows once open.
     request: Option<OpenRequest>,
     shown: Option<Shown>,
+    /// The terminals the settings apply to.
+    terminals: Terminals,
     /// The runtime folder, holding the socket.
     runtime: PathBuf,
     /// Held until the process ends.
@@ -163,6 +175,7 @@ impl Host {
             proxy: event_loop.create_proxy(),
             request: Some(request),
             shown: None,
+            terminals: Terminals::default(),
             runtime,
             _lock: lock,
             error: None,
@@ -295,26 +308,27 @@ impl Host {
         self.follow_settings();
     }
 
-    /// Does what the settings asked since the last call. No terminal is linked yet:
-    /// only what concerns this window is done.
+    /// Does what the settings asked since the last call.
     fn follow_settings(&mut self) {
         let Some(shown) = self.shown.as_mut() else {
             return;
         };
         let mut requests = Requests::default();
         shown.settings.send(&mut requests);
-        if let Some(palette) = requests.colors {
-            self.palette = palette;
-            shown.layer.recolor(&self.palette);
-        }
         if requests.save_layout.is_some()
             || requests.help != HelpRequest::default()
             || requests.trigger_query.is_some()
         {
-            log::debug!("no terminal is linked to the settings: a request is dropped");
+            log::debug!("the terminals do not take this request yet: it is dropped");
         }
+        if let Some(palette) = &requests.colors {
+            self.palette = palette.clone();
+            shown.layer.recolor(&self.palette);
+        }
+        let picked = requests.theme_picked;
+        forward(&self.terminals, requests);
         // A picked theme replaces the high contrast one, here too.
-        if requests.theme_picked && self.appearance.pick_theme() {
+        if picked && self.appearance.pick_theme() {
             self.reload();
         }
     }
@@ -390,6 +404,10 @@ impl Host {
         // First: a new request starts a new process rather than reaching this one.
         control::close(&self.runtime);
         shown.settings.leave();
+        // The terminals get the theme's colors back.
+        let mut requests = Requests::default();
+        shown.settings.send(&mut requests);
+        forward(&self.terminals, requests);
         if let Some(file) = geometry::path()
             && let Err(error) = shown.geometry.save(&file)
         {
@@ -437,7 +455,7 @@ impl ApplicationHandler<Event> for Host {
         }
     }
 
-    fn user_event(&mut self, _: &ActiveEventLoop, event: Event) {
+    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: Event) {
         match event {
             // Before the window: shown once it opens.
             Event::Open(request) if self.shown.is_none() => self.request = Some(request),
@@ -451,6 +469,13 @@ impl ApplicationHandler<Event> for Host {
             Event::Reply(reply) => {
                 if let Some(shown) = self.shown.as_mut() {
                     shown.settings.assistant_reply(reply);
+                }
+            }
+            Event::Terminal(event) => {
+                self.terminals.handle(event);
+                if self.terminals.none_visible_left() {
+                    self.shut_down();
+                    event_loop.exit();
                 }
             }
         }
@@ -494,6 +519,17 @@ impl ApplicationHandler<Event> for Host {
     fn exiting(&mut self, _: &ActiveEventLoop) {
         // Quitting from the macOS menu does not go through the window.
         self.shut_down();
+    }
+}
+
+/// Sends the terminals what concerns all of them.
+fn forward(terminals: &Terminals, requests: Requests) {
+    if let Some(palette) = requests.colors {
+        let palette = Box::new(palette);
+        terminals.broadcast(&ToTerminal::Colors { palette });
+    }
+    if requests.theme_picked {
+        terminals.broadcast(&ToTerminal::ThemePicked);
     }
 }
 

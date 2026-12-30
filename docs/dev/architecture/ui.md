@@ -164,8 +164,17 @@ Part of the [architecture](../architecture.md).
   (same exceptions as in the tab), the close tab shortcut and the close button close it;
   the other actions of the terminal do nothing there. Its size and place come back from
   `settings-window.json` (the place only when its screen is still there, and never under
-  Wayland). No terminal is linked to it: the help, the layout to save and the trigger
-  preview do nothing.
+  Wayland).
+- The settings process is linked to every terminal (`settings/link/`): each listens on
+  `<runtime>/windows/term-<pid>.sock` and holds `term-<pid>.lock`, the settings connect to
+  all of them, those opened later included, and remove the files of those which died.
+  Messages are one JSON line each, unknown messages and fields ignored. A terminal says
+  whether it is visible (a hidden quick terminal is not, a minimized window is) and when it
+  last had the focus; the settings send the color being picked and the picked theme to all.
+  A terminal shows its theme again when the settings leave while their colors are shown.
+  The settings close when no visible terminal remains, once they have seen one: opened with
+  no terminal, or a hidden quick terminal only, they stay. The help, the layout to save
+  and the trigger preview do nothing there yet.
 - Left by `Escape` alone (unless egui uses it), a click on a terminal tab, a new tab
   (`Session::change_tab`, `Session::new_tab`): `Session::leave_settings` writes a color
   being picked, gives the terminal the theme's colors back and drops the tab, rebuilt

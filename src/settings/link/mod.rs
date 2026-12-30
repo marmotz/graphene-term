@@ -1,7 +1,10 @@
 //! What goes back from the settings to the terminal: one interface, implemented by what
 //! hosts a [`SettingsWindow`](super::SettingsWindow) or listens to it.
 
+pub mod listener;
 pub mod open;
+pub mod protocol;
+pub mod terminals;
 
 use crate::i18n::SettingsField as Field;
 use crate::theme::palette::Palette;

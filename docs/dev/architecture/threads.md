@@ -268,7 +268,12 @@ Renderer::render(pane frames, interface rects)
   `config-watcher`, `appearance`, `history`, `keychain` and `assistant-*` threads work as
   in a window process, each posting to its event loop. The system fonts are scanned on a
   thread while the GPU starts (in turn on macOS). Closing waits up to five seconds for the
-  history, so that an erase asked just before is not lost.
+  history, so that an erase asked just before is not lost. Its `settings-terminals` thread
+  looks every half second for the sockets of new terminals, and a `settings-terminal`
+  thread per terminal reads what it says.
+- In a window process, the `settings-link` thread accepts the connections of the settings
+  process and a `settings-link-read` thread per connection reads them; both post
+  `UserEvent::SettingsLink`. The UI thread writes the state of the window to them.
 - The `history` thread (`state::history::writer`), one per window or settings process, is the only one
   to write the database of the block history. It gets the finished blocks
   from the timelines through a `Sink` (a channel, silent while the history is off), drops

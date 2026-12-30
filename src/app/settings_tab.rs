@@ -11,7 +11,7 @@ use crate::input::keybindings::Shortcut;
 use crate::input::platform::event_shortcut_key;
 use crate::renderer::chrome::command_palette::Command;
 use crate::renderer::egui_layer::EguiLayer;
-use crate::settings::{Preview, Requests, SettingsWindow, edits_text};
+use crate::settings::{Preview, Reply, Requests, SettingsWindow, edits_text};
 use crate::terminal::layout::Rect;
 
 use super::Session;
@@ -196,6 +196,14 @@ impl Session {
                 self.leave_settings();
                 self.run_action(action, event_loop);
             }
+        }
+    }
+
+    /// Hands a reply of the assistant section to the settings which asked: the one
+    /// holding its identifier keeps it.
+    pub(super) fn settings_reply(&mut self, reply: &Reply) {
+        for settings in self.settings_windows_mut() {
+            settings.assistant_reply(reply.clone());
         }
     }
 

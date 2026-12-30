@@ -127,6 +127,8 @@ src/
     refresh.rs       configuration, font size, animations, cursor blink and title kept up to date
     restart.rs       restart on a newer version installed or on demand (palette action): what the
                      next process reopens, its arguments, same-server check of `follow_server`
+    settings_link.rs terminal side of the settings process: listens for it, tells it whether the
+                     window is visible, applies the colors and picked theme it sends
     settings_tab.rs  settings tab: shown and left,
                      quit shortcuts while it has the keyboard
     terminal_events.rs  events sent by the terminals
@@ -490,6 +492,11 @@ src/
                      the Requests a host in the terminal collects
     link/open.rs     OpenRequest: what another process asks the settings window to show, one
                      JSON line (pure)
+    link/protocol.rs the messages between the settings process and the terminals, one JSON line
+                     each, the files of a terminal in <runtime>/windows/
+    link/listener.rs terminal side: term-<pid>.sock and its lock, state sent to each connection
+    link/terminals.rs settings side: finds and connects to the terminals, tells when the last
+                     visible one is gone
     keys.rs          which keys a focused text field edits its text with, and whether a key
                      press closes the settings (pure)
     window/          the settings process (`graphene --settings`):

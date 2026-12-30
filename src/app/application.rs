@@ -6,6 +6,7 @@ use super::assistant_panel::AssistantUi;
 use super::banners::Banners;
 use super::hints::HintState;
 use super::hover::Hover;
+use super::settings_link::SettingsLink;
 use super::tmux::TmuxUi;
 use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
@@ -230,6 +231,8 @@ pub struct App {
     pub(super) update_checker: Checker,
     /// The thread recording the finished blocks.
     pub(super) history: History,
+    /// The link to the settings process.
+    pub(super) settings_link: SettingsLink,
     /// Tells when a newer version is installed; `None` without a path to the executable.
     installed: Option<installed::Monitor>,
     pub(super) error: Option<anyhow::Error>,
@@ -1367,6 +1370,7 @@ impl ApplicationHandler<UserEvent> for App {
         );
         self.equip_onboarding(event_loop);
         self.take_theme_pick();
+        self.publish_state();
         event_loop.set_control_flow(deadline.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
     }
 
@@ -1378,6 +1382,7 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::HotkeyFailed(id, error) => return self.hotkey_failed(id, error),
             UserEvent::Installed(version) => return self.show_installed(version),
             UserEvent::History(event) => return self.history_event(event),
+            UserEvent::SettingsLink(incoming) => return self.follow_settings_link(incoming),
             UserEvent::Terminal(..)
             | UserEvent::Tmux(..)
             | UserEvent::Assistant(..)
@@ -1422,12 +1427,7 @@ impl ApplicationHandler<UserEvent> for App {
             }
             UserEvent::Tmux(pane, event) => session.handle_tmux_event(pane, &event),
             UserEvent::Assistant(pane, id, event) => session.assistant_event(pane, id, event),
-            UserEvent::AssistantSettings(reply) => {
-                // The one which asked keeps the reply, by the identifier it holds.
-                for settings in session.settings_windows_mut() {
-                    settings.assistant_reply(reply.clone());
-                }
-            }
+            UserEvent::AssistantSettings(reply) => session.settings_reply(&reply),
             UserEvent::AssistantLocality(name, generation, locality) => {
                 session.set_locality(name, generation, locality);
             }
@@ -1468,7 +1468,8 @@ impl ApplicationHandler<UserEvent> for App {
             | UserEvent::Quick(_)
             | UserEvent::HotkeyFailed(..)
             | UserEvent::Installed(_)
-            | UserEvent::History(_) => {}
+            | UserEvent::History(_)
+            | UserEvent::SettingsLink(_) => {}
         }
         session.flush_panes();
         self.open_requested_settings(event_loop);
@@ -1484,6 +1485,7 @@ impl ApplicationHandler<UserEvent> for App {
                 if let WindowEvent::Focused(focused) = event {
                     self.quick_focus_changed(focused);
                     if focused {
+                        self.settings_link.focused(SystemTime::now());
                         self.check_installed();
                     }
                 }
@@ -2094,6 +2096,7 @@ fn build_app(
             let _ = update_proxy.send_event(UserEvent::Update(release));
         }),
         history,
+        settings_link: SettingsLink::default(),
         proxy: event_loop.create_proxy(),
         config,
         palette,
@@ -2156,6 +2159,7 @@ fn run_app(
         session,
     );
     app.follow_pointer = restore.follow_pointer;
+    app.listen_settings();
     if let Some(first) = app.watch_appearance()
         && let Ok(appearance) = first.recv_timeout(APPEARANCE_STARTUP_WAIT)
     {
