@@ -169,7 +169,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   [hints](docs/en/hints.md).
 - **Copy mode**: `Ctrl+Shift+Y` moves a cursor over the output from the keyboard, on a
   screen frozen while the command keeps running, to select characters, lines or a
-  rectangle and copy them without the mouse:
+  rectangle and copy them without the mouse, jumping from command to command and folding
+  them:
   [copy mode](docs/en/selection-and-clipboard.md#copy-mode).
 - **Mouse selection**, including rectangular selection, and mouse reporting to
   applications: [selection and clipboard](docs/en/selection-and-clipboard.md).

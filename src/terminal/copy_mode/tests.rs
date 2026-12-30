@@ -4,6 +4,7 @@ use alacritty_terminal::index::{Column, Line, Point};
 use super::*;
 use crate::renderer::frame::Frame;
 use crate::theme::palette::Palette;
+use crate::timeline::block_actions::Direction;
 use crate::timeline::block_selection::BlockSelection;
 use crate::timeline::testing::{Session, end, start};
 
@@ -523,4 +524,143 @@ fn the_selection_is_drawn_on_the_header_and_on_the_output() {
         selected,
         [RowSource::Header(FIRST), RowSource::Output(FIRST)]
     );
+}
+
+fn jump(session: &mut Session, mode: &mut CopyMode, direction: Direction) {
+    mode.jump(&mut session.timeline, &session.term, direction);
+}
+
+fn fold(session: &mut Session, mode: &mut CopyMode) {
+    mode.toggle_fold(&mut session.timeline, &session.term);
+}
+
+/// Commands `a` and `b`, then a prompt.
+fn two_commands() -> (Session, BlockId) {
+    let mut session = Session::sized(20, 10, 100);
+    session.command("a", &["a1", "a2"], 0);
+    session.command("b", &["b1"], 0);
+    session.feed("$ ");
+    let second = session.timeline.blocks()[1].id;
+    (session, second)
+}
+
+#[test]
+fn jumps_go_to_the_first_row_of_the_neighbouring_block() {
+    let (mut session, second) = two_commands();
+    let prompt = session.timeline.current().id;
+    let mut mode = enter(&mut session, None);
+
+    jump(&mut session, &mut mode, Direction::Previous);
+    assert_eq!(mode.block(), second);
+    assert_eq!(mode.cursor(), at(RowSource::Header(second), 0, 0));
+    jump(&mut session, &mut mode, Direction::Previous);
+    assert_eq!(mode.cursor(), header(0, 0));
+    jump(&mut session, &mut mode, Direction::Previous);
+    assert_eq!(mode.cursor(), header(0, 0));
+    jump(&mut session, &mut mode, Direction::Next);
+    jump(&mut session, &mut mode, Direction::Next);
+    assert_eq!(mode.block(), prompt);
+    jump(&mut session, &mut mode, Direction::Next);
+    assert_eq!(mode.cursor(), at(RowSource::Live, 0, 0));
+}
+
+#[test]
+fn a_jump_drops_the_selection_and_one_without_a_neighbour_keeps_it() {
+    let (mut session, _) = two_commands();
+    let mut mode = enter(&mut session, Some(FIRST));
+    select(&mut session, &mut mode, CopySelect::Lines);
+
+    jump(&mut session, &mut mode, Direction::Previous);
+    assert_eq!(selected(&mut session, &mode).as_deref(), Some("$ a"));
+    jump(&mut session, &mut mode, Direction::Next);
+    assert_eq!(selected(&mut session, &mode), None);
+}
+
+#[test]
+fn a_jump_does_not_see_the_blocks_which_came_after_the_freeze() {
+    let (mut session, _) = two_commands();
+    let prompt = session.timeline.current().id;
+    let mut mode = enter(&mut session, None);
+    session.feed(&format!("{}c1\r\n{}$ ", start("c"), end(0)));
+
+    jump(&mut session, &mut mode, Direction::Next);
+
+    assert_eq!(mode.block(), prompt);
+}
+
+#[test]
+fn there_is_no_jump_without_shell_integration_nor_on_the_alternate_screen() {
+    let mut session = Session::sized(20, 3, 100);
+    session.feed("one\r\ntwo");
+    let mut mode = enter(&mut session, None);
+    let before = mode.cursor();
+    jump(&mut session, &mut mode, Direction::Previous);
+    jump(&mut session, &mut mode, Direction::Next);
+    assert_eq!(mode.cursor(), before);
+
+    let (mut session, _) = two_commands();
+    session.feed("\x1b[?1049h\x1b[2J\x1b[Htop");
+    let mut mode = enter(&mut session, None);
+    let (block, cursor) = (mode.block(), mode.cursor());
+    jump(&mut session, &mut mode, Direction::Previous);
+    fold(&mut session, &mut mode);
+    assert_eq!((mode.block(), mode.cursor()), (block, cursor));
+}
+
+#[test]
+fn the_block_of_the_cursor_folds_and_unfolds() {
+    let (mut session, second) = two_commands();
+    let mut mode = enter(&mut session, Some(FIRST));
+    press(&mut session, &mut mode, &[Down, Down]);
+
+    fold(&mut session, &mut mode);
+    assert!(session.timeline.is_folded(FIRST));
+    assert!(!session.timeline.is_folded(second));
+    assert_eq!(mode.cursor(), at(RowSource::Summary(FIRST), 0, 0));
+
+    fold(&mut session, &mut mode);
+    assert!(!session.timeline.is_folded(FIRST));
+    assert_eq!(mode.cursor(), output(0, 0));
+}
+
+#[test]
+fn a_block_without_output_does_not_fold() {
+    let (mut session, _) = two_commands();
+    let prompt = session.timeline.current().id;
+    let mut mode = enter(&mut session, None);
+
+    fold(&mut session, &mut mode);
+
+    assert!(!session.timeline.is_folded(prompt));
+}
+
+#[test]
+fn unfolding_keeps_the_whole_output_selected() {
+    let whole = Some("ab 12\ncd 34\nef 56");
+    // Both ends on the summary row.
+    let mut session = table();
+    session.timeline.toggle_fold(FIRST);
+    let mut mode = enter(&mut session, Some(FIRST));
+    press(&mut session, &mut mode, &[Down]);
+    select(&mut session, &mut mode, CopySelect::Chars);
+    fold(&mut session, &mut mode);
+    assert_eq!(selected(&mut session, &mode).as_deref(), whole);
+    assert_eq!(mode.cursor().point.line, Line(2));
+
+    // From the command line down to the summary row, in either direction.
+    for (from, to) in [(Up, Down), (Down, Up)] {
+        let mut session = table();
+        session.timeline.toggle_fold(FIRST);
+        let mut mode = enter(&mut session, Some(FIRST));
+        if from == Down {
+            press(&mut session, &mut mode, &[Down]);
+        }
+        select(&mut session, &mut mode, CopySelect::Chars);
+        press(&mut session, &mut mode, &[to]);
+        fold(&mut session, &mut mode);
+        assert_eq!(
+            selected(&mut session, &mode).as_deref(),
+            Some("$ ls\nab 12\ncd 34\nef 56")
+        );
+    }
 }

@@ -140,8 +140,12 @@ impl Shape {
     }
 
     /// Folded only with a header to show above the summary and output to hide.
+    fn foldable(&self) -> bool {
+        self.header.is_some() && self.body_rows() > 0
+    }
+
     fn is_folded(&self) -> bool {
-        self.folded && self.header.is_some() && self.body_rows() > 0
+        self.folded && self.foldable()
     }
 
     /// Body rows shown under `cap`, and the most the body can scroll.
@@ -671,6 +675,11 @@ pub fn block_spans<L>(timeline: &Timeline, live: &Term<L>, id: BlockId) -> Vec<S
     }
     spans.retain(|span| span.rows > 0);
     spans
+}
+
+/// Whether block `id` has output a fold can hide, under its command line.
+pub fn can_fold<L>(timeline: &Timeline, live: &Term<L>, id: BlockId) -> bool {
+    shape(timeline, live, id).is_some_and(|shape| shape.foldable())
 }
 
 /// Output rows of block `id` as the view shows it, and how many of them its own scroll

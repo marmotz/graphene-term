@@ -122,6 +122,7 @@ Cursor beginnt in der letzten sichtbaren Zeile oder in der ersten Zeile des ausg
 | `0` oder `Home`, `$` oder `End`, `^`   | Zeilenanfang / Zeilenende, erstes Zeichen |
 | `PageUp` / `PageDown`                  | Eine Seite                          |
 | `G` / `Shift+G`                        | Anfang / Ende des Blocks            |
+| `[` / `]`                              | Voriger / nächster Block, auf seiner ersten Zeile |
 
 | Tasten                  | Auswählen und kopieren                                 |
 |-------------------------|--------------------------------------------------------|
@@ -140,12 +141,15 @@ Cursor beginnt in der letzten sichtbaren Zeile oder in der ersten Zeile des ausg
   einer Mausauswahl, und der Bereich springt ans Ende. Ohne Auswahl verlassen `Y` und
   `Enter` den Modus, ohne zu kopieren.
 
-- Der Cursor bleibt in seinem Block: dessen Befehlszeile, dann dessen Ausgabe. Ein
-  eingeklappter Block besteht aus Befehlszeile und Zusammenfassungszeile.
+- Der Cursor bleibt in seinem Block: dessen Befehlszeile, dann dessen Ausgabe. `[` und `]`
+  springen zum vorigen oder nächsten Block, wobei die Auswahl verfällt.
+- `Z` [klappt](command-blocks.md#einklappen) den Block des Cursors ein oder aus und behält die
+  Auswahl. Ein eingeklappter Block besteht aus Befehlszeile und Zusammenfassungszeile.
 - Der Bildschirm ist eingefroren: Was das Programm währenddessen ausgibt, erscheint beim
   Verlassen.
 - In einem Vollbildprogramm (`vim`, `less`...) bewegt sich der Cursor nur über den
-  sichtbaren Bildschirm.
+  sichtbaren Bildschirm: Es gibt keinen Block zum Anspringen oder Einklappen. Ohne
+  Shell-Integration auch nicht, dort ist der ganze Verlauf ein einziger Block.
 - Das Mausrad scrollt, ohne den Modus zu verlassen; die nächste Bewegung kehrt zum Cursor
   zurück.
 - Verlassen: `Esc`, ein Klick, ein anderer Bereich oder Tab, eine Größenänderung des

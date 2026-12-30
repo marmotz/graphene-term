@@ -1021,8 +1021,13 @@ impl Pane {
         self.request_redraw();
     }
 
-    /// Folds the target blocks when one of them is unfolded, otherwise unfolds them.
+    /// Folds the target blocks when one of them is unfolded, otherwise unfolds them. In
+    /// copy mode, the target is the block of its cursor.
     pub fn toggle_fold(&mut self) {
+        if self.copy.is_some() {
+            self.change_copy(|mode, timeline, term| mode.toggle_fold(timeline, term));
+            return;
+        }
         self.change_folds(|timeline, selection| {
             timeline.toggle_fold_blocks(&block_actions::targets(timeline, selection));
         });
@@ -1316,8 +1321,13 @@ impl Pane {
     }
 
     /// Selects the neighbour, in `direction`, of the last block targeted, alone, and
-    /// scrolls it into view.
+    /// scrolls it into view. In copy mode, moves its cursor to the neighbour of its block
+    /// instead.
     pub fn navigate_block(&mut self, direction: Direction) {
+        if self.copy.is_some() {
+            self.change_copy(|mode, timeline, term| mode.jump(timeline, term, direction));
+            return;
+        }
         let selected = {
             let term = self.terminal.term.lock();
             let mut timeline = lock(&self.terminal.timeline);

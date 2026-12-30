@@ -1,6 +1,7 @@
 //! Copy mode: a keyboard cursor over the history, its movements and where it starts.
-//! It never leaves its block, whose rows are its header, then its output (or the summary
-//! row which stands for the hidden output of a folded block). The selection goes from the
+//! It moves within its block, whose rows are its header, then its output (or the summary
+//! row which stands for the hidden output of a folded block), and jumps to the
+//! neighbouring block on demand. The selection goes from the
 //! cell where it started to the cursor, both in that block.
 //!
 //! The view must be frozen ([`Timeline::freeze_view`]): live rows are read from the
@@ -14,6 +15,7 @@ use alacritty_terminal::term::cell::{Cell, Flags};
 use alacritty_terminal::vi_mode::{ViModeCursor, ViMotion};
 
 use crate::search::timeline_selection::{self, End, TimelineSelection};
+use crate::timeline::block_actions::Direction;
 use crate::timeline::view::{self, RowSource, Span, ViewRow};
 use crate::timeline::{BlockId, Timeline};
 
@@ -142,12 +144,62 @@ impl CopyMode {
     }
 
     /// The block the cursor is in.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by the block jumps and folding (#643)")
-    )]
+    #[cfg(test)]
     pub fn block(&self) -> BlockId {
         self.block
+    }
+
+    /// Puts the cursor on the first row of the neighbouring block in `direction`, which
+    /// drops the selection. Nothing changes without such a block, nor on the alternate
+    /// screen, which shows no block.
+    pub fn jump<L>(&mut self, timeline: &mut Timeline, live: &Term<L>, direction: Direction) {
+        self.settle(timeline, live);
+        if view::alternate(timeline, live) {
+            return;
+        }
+        let mut blocks = view::block_ids(timeline, live);
+        if direction == Direction::Previous {
+            blocks.reverse();
+        }
+        for id in blocks
+            .into_iter()
+            .skip_while(|&id| id != self.block)
+            .skip(1)
+        {
+            timeline.reflow(id, live.columns());
+            if let Some(cursor) = start_of(&view::block_spans(timeline, live, id)) {
+                self.block = id;
+                self.cursor = cursor;
+                self.anchor = None;
+                return;
+            }
+        }
+    }
+
+    /// Folds the block of the cursor, or unfolds it; nothing for a block without output
+    /// to hide. The selection is kept: an end on the summary row, which stands for the
+    /// whole output, goes back to the matching end of that output.
+    pub fn toggle_fold<L>(&mut self, timeline: &mut Timeline, live: &Term<L>) {
+        self.settle(timeline, live);
+        if view::alternate(timeline, live) || !view::can_fold(timeline, live, self.block) {
+            return;
+        }
+        let summary = RowSource::Summary(self.block);
+        let cursor_on_summary = self.cursor.source == summary;
+        let anchor_on_summary = self.anchor.is_some_and(|a| a.at.source == summary);
+        timeline.toggle_fold(self.block);
+        self.settle(timeline, live);
+        let spans = view::block_spans(timeline, live, self.block);
+        let (Some(anchor), Some(&output)) = (&mut self.anchor, spans.last()) else {
+            return;
+        };
+        // Both ends were on the summary row: the anchor is at the start of the output.
+        let end = || at(timeline, output, output.last(), Column(usize::MAX));
+        if cursor_on_summary {
+            self.cursor = end();
+        } else if anchor_on_summary {
+            anchor.at = end();
+        }
     }
 
     /// Starts a selection of kind `kind` at the cursor. A selection of another kind

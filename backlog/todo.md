@@ -77,14 +77,14 @@ _terminé — voir [technical.md](features/high-contrast/technical.md)_ — 5/5 
 
 ## Sélection au clavier ·  [overview](features/keyboard-selection/overview.md)
 
-_tâches créées, voir [technical.md](features/keyboard-selection/technical.md)_ — 3/5 tasks done
+_tâches créées, voir [technical.md](features/keyboard-selection/technical.md)_ — 4/5 tasks done
 
 | Done | Issue                                                       | Title                                                            | Blocked by |
 |------|-------------------------------------------------------------|------------------------------------------------------------------|------------|
 | [x]  | [#631](https://github.com/marmotz/graphene-term/issues/631) | feat(timeline): freeze the history view while new output arrives | —          |
 | [x]  | [#635](https://github.com/marmotz/graphene-term/issues/635) | feat: enter a keyboard copy mode and move its cursor             | #631       |
 | [x]  | [#639](https://github.com/marmotz/graphene-term/issues/639) | feat: select and copy text in copy mode                          | #635       |
-| [ ]  | [#643](https://github.com/marmotz/graphene-term/issues/643) | feat: jump between blocks and fold them in copy mode             | #639       |
+| [x]  | [#643](https://github.com/marmotz/graphene-term/issues/643) | feat: jump between blocks and fold them in copy mode             | #639       |
 | [ ]  | [#647](https://github.com/marmotz/graphene-term/issues/647) | feat: put the copy mode cursor on search results                 | #639       |
 
 ## Filtrer une sortie sans relancer la commande ·  [overview](features/output-filters/overview.md)

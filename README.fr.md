@@ -183,7 +183,8 @@ panneaux.
   [hints](docs/fr/hints.md).
 - **Mode copie** : `Ctrl+Shift+Y` déplace un curseur dans la sortie au clavier, sur un
   écran figé pendant que la commande continue, pour sélectionner des caractères, des lignes
-  ou un rectangle et les copier sans la souris :
+  ou un rectangle et les copier sans la souris, en sautant de commande en commande et en les
+  repliant :
   [mode copie](docs/fr/selection-and-clipboard.md#mode-copie).
 - **Sélection à la souris**, y compris rectangulaire, et transmission de la souris aux
   applications : [sélection et presse-papiers](docs/fr/selection-and-clipboard.md).

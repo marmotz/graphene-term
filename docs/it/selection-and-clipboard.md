@@ -119,6 +119,7 @@ dall'ultima riga visibile, o dalla prima riga del [blocco](command-blocks.md#sel
 | `0` o `Home`, `$` o `End`, `^`         | Inizio / fine della riga, primo carattere |
 | `PageUp` / `PageDown`                  | Di una pagina                       |
 | `G` / `Shift+G`                        | Inizio / fine del blocco            |
+| `[` / `]`                              | Blocco precedente / successivo, sulla sua prima riga |
 
 | Tasti                   | Selezionare e copiare                                  |
 |-------------------------|--------------------------------------------------------|
@@ -136,11 +137,14 @@ dall'ultima riga visibile, o dalla prima riga del [blocco](command-blocks.md#sel
   il mouse, e il riquadro torna in fondo. Senza selezione, `Y` e `Enter` escono senza
   copiare nulla.
 
-- Il cursore resta nel suo blocco: la riga del comando, poi il suo output. Un blocco
-  compresso è la riga del comando e la riga di riepilogo.
+- Il cursore resta nel suo blocco: la riga del comando, poi il suo output. `[` e `]`
+  saltano al blocco precedente o successivo, il che annulla la selezione.
+- `Z` [comprime](command-blocks.md#compressione) o espande il blocco del cursore e conserva la
+  selezione. Un blocco compresso è la riga del comando e la riga di riepilogo.
 - Lo schermo è congelato: ciò che il programma scrive nel frattempo compare quando esci.
 - In un programma a schermo intero (`vim`, `less`...), il cursore percorre solo lo schermo
-  visibile.
+  visibile: non c'è alcun blocco a cui saltare o da comprimere. Non ce n'è neanche senza
+  l'integrazione della shell, dove tutta la cronologia è un unico blocco.
 - La rotellina scorre senza uscire; lo spostamento successivo torna al cursore.
 - Per uscire: `Esc`, un clic, un altro riquadro o scheda, il ridimensionamento del
   riquadro, un menu, una finestra di dialogo o un'altra finestra. Il riquadro torna in fondo.

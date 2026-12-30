@@ -63,7 +63,10 @@ Part of the [architecture](../architecture.md).
   captured frame (`Frame::with_copy_cursor`). The selection is an anchor in `CopyMode`;
   after each change it becomes a `TimelineSelection` set on the grids the frozen view
   shows, its copies included (`timeline_selection::apply_shown`), which the frame draws
-  and `Y` / `Enter` (`copy, exit`) read (`timeline_selection::shown_text`).
+  and `Y` / `Enter` (`copy, exit`) read (`timeline_selection::shown_text`). The mode also
+  binds `previous_block`, `next_block` and `toggle_fold`: while the pane is in it,
+  `Pane::navigate_block` and `Pane::toggle_fold` act on the block of the cursor
+  (`CopyMode::jump`, `CopyMode::toggle_fold`) instead of the block selection.
 - Any input scrolls the view back to the bottom.
 - Rich input editor (`input_editor`): active while the current block is at an editing
   prompt (`timeline::Current::editing`, set by the `prompt` signal, cleared when the

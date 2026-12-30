@@ -113,6 +113,7 @@ last visible line, or on the first line of the selected [block](command-blocks.m
 | `0` or `Home`, `$` or `End`, `^`       | Start / end of the line, first character |
 | `PageUp` / `PageDown`                  | One page                            |
 | `G` / `Shift+G`                        | Start / end of the block            |
+| `[` / `]`                              | Previous / next block, on its first line |
 
 | Keys                    | Select and copy                                        |
 |-------------------------|--------------------------------------------------------|
@@ -130,11 +131,14 @@ last visible line, or on the first line of the selected [block](command-blocks.m
   selection, and the pane goes back to the bottom. Without a selection, `Y` and `Enter`
   leave without copying.
 
-- The cursor stays in its block: its command line, then its output. A folded block is
-  its command line and its summary line.
+- The cursor stays in its block: its command line, then its output. `[` and `]` jump to
+  the previous or next block, which drops the selection.
+- `Z` [folds](command-blocks.md#folding) or unfolds the block of the cursor and keeps the
+  selection. A folded block is its command line and its summary line.
 - The screen is frozen: what the program prints meanwhile is shown when you leave.
 - In a full-screen program (`vim`, `less`...), the cursor moves over the visible screen
-  only.
+  only: there is no block to jump to or to fold. Neither is there without shell
+  integration, where the whole history is one block.
 - The wheel scrolls without leaving; the next movement comes back to the cursor.
 - To leave: `Esc`, a click, another pane or tab, resizing the pane, a menu, a dialog or
   another window. The pane goes back to the bottom.

@@ -342,7 +342,7 @@ Ein **Modus** ersetzt die Kürzel durch einzelne Tasten, bis Sie ihn verlassen, 
 | `panes` | Pfeile oder `H` `J` `K` `L`: Fokus; `V` / `S`: nach rechts / unten teilen; `X`: schließen; `Z`: Zoom; `Tab`: nächster Bereich; `R`: Größenmodus; `Enter`: verlassen |
 | `tabs` | `Left` `Right` oder `H` `L`: vorheriger / nächster; `Shift+Left` / `Shift+Right`: verschieben; `T`: neu; `W`: schließen; `N`: umbenennen und verlassen; `1` bis `9`: zum Tab und verlassen; `Enter`: verlassen |
 | `scroll` | Pfeile oder `K` `J`: eine Zeile; `PageUp` `PageDown`: eine Seite; `Home` `End`: Anfang / Ende; `[` `]`: vorheriger / nächster Block; `Enter`: verlassen |
-| `copy` | Pfeile oder `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: den Cursor des [Kopiermodus](selection-and-clipboard.md#kopiermodus) bewegen; `V`, `Shift+V`, `Ctrl+V`, `Shift` + Pfeile: auswählen; `Y`, `Enter`: kopieren und verlassen |
+| `copy` | Pfeile oder `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: den Cursor des [Kopiermodus](selection-and-clipboard.md#kopiermodus) bewegen; `[`, `]`: zum vorigen oder nächsten Block springen; `Z`: ihn ein- oder ausklappen; `V`, `Shift+V`, `Ctrl+V`, `Shift` + Pfeile: auswählen; `Y`, `Enter`: kopieren und verlassen |
 
 Der Abschnitt **Tastatur** des Einstellungs-Tabs listet die Modi unter den
 Tastenkürzeln auf. Klappen Sie einen Modus auf, um eine Taste hinzuzufügen (**+**, oder

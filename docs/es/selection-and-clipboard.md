@@ -119,6 +119,7 @@ comandos, para mover un cursor por la salida con el teclado. El cursor empieza e
 | `0` o `Home`, `$` o `End`, `^`         | Principio / final de la línea, primer carácter |
 | `PageUp` / `PageDown`                  | Una página                          |
 | `G` / `Shift+G`                        | Principio / final del bloque        |
+| `[` / `]`                              | Bloque anterior / siguiente, en su primera línea |
 
 | Teclas                  | Seleccionar y copiar                                   |
 |-------------------------|--------------------------------------------------------|
@@ -135,11 +136,14 @@ comandos, para mover un cursor por la salida con el teclado. El cursor empieza e
 - El texto copiado va al portapapeles, [limpiado](#qué-se-copia) como una selección con el
   ratón, y el panel vuelve al final. Sin selección, `Y` y `Enter` salen sin copiar nada.
 
-- El cursor se queda en su bloque: su línea de comando y después su salida. Un bloque
-  plegado es su línea de comando y su línea de resumen.
+- El cursor se queda en su bloque: su línea de comando y después su salida. `[` y `]`
+  saltan al bloque anterior o siguiente, lo que descarta la selección.
+- `Z` [pliega](command-blocks.md#plegado) o despliega el bloque del cursor y conserva la
+  selección. Un bloque plegado es su línea de comando y su línea de resumen.
 - La pantalla queda congelada: lo que el programa escribe mientras tanto aparece al salir.
 - En un programa a pantalla completa (`vim`, `less`...), el cursor solo recorre la
-  pantalla visible.
+  pantalla visible: no hay bloque al que saltar ni que plegar. Tampoco lo hay sin la
+  integración del shell, donde todo el historial es un solo bloque.
 - La rueda desplaza sin salir; el siguiente movimiento vuelve al cursor.
 - Para salir: `Esc`, un clic, otro panel u otra pestaña, redimensionar el panel, un menú,
   un diálogo u otra ventana. El panel vuelve al final.

@@ -1384,6 +1384,13 @@ fn the_keys_of_the_copy_mode_select_and_copy() {
     ] {
         assert_eq!(bound(named(key), SHIFT), stays(Action::CopyExtend(arrow)));
     }
+    for (key, action) in [
+        ("[", Action::PreviousBlock),
+        ("]", Action::NextBlock),
+        ("z", Action::ToggleFold),
+    ] {
+        assert_eq!(bound(ch(key), NONE), stays(action), "{key}");
+    }
     let copies = Some((Command::Binding(Binding::Action(Action::Copy)), true));
     assert_eq!(bound(ch("y"), NONE), copies);
     assert_eq!(bound(named(NamedKey::Enter), NONE), copies);

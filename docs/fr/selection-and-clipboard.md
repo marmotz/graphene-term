@@ -117,6 +117,7 @@ de la dernière ligne visible, ou de la première ligne du [bloc](command-blocks
 | `0` ou `Home`, `$` ou `End`, `^`       | Début / fin de la ligne, premier caractère |
 | `PageUp` / `PageDown`                  | D'une page                          |
 | `G` / `Shift+G`                        | Début / fin du bloc                 |
+| `[` / `]`                              | Bloc précédent / suivant, sur sa première ligne |
 
 | Touches                 | Sélectionner et copier                                 |
 |-------------------------|--------------------------------------------------------|
@@ -134,11 +135,14 @@ de la dernière ligne visible, ou de la première ligne du [bloc](command-blocks
   sélection à la souris, et le panneau revient en bas. Sans sélection, `Y` et `Enter`
   sortent sans rien copier.
 
-- Le curseur reste dans son bloc : sa ligne de commande, puis sa sortie. Un bloc replié
-  se réduit à sa ligne de commande et à sa ligne de résumé.
+- Le curseur reste dans son bloc : sa ligne de commande, puis sa sortie. `[` et `]` sautent
+  au bloc précédent ou suivant, ce qui abandonne la sélection.
+- `Z` [replie](command-blocks.md#replier) ou déplie le bloc du curseur et garde la
+  sélection. Un bloc replié se réduit à sa ligne de commande et à sa ligne de résumé.
 - L'écran est figé : ce que le programme écrit entre-temps s'affiche quand vous sortez.
 - Dans un programme plein écran (`vim`, `less`...), le curseur ne parcourt que l'écran
-  visible.
+  visible : il n'y a ni bloc à atteindre ni à replier. Il n'y en a pas non plus sans
+  intégration du shell, où tout l'historique forme un seul bloc.
 - La molette fait défiler sans sortir ; le déplacement suivant revient au curseur.
 - Pour sortir : `Esc`, un clic, un autre panneau ou onglet, un redimensionnement du
   panneau, un menu, une boîte de dialogue ou une autre fenêtre. Le panneau revient en bas.
