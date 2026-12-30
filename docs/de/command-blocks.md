@@ -512,7 +512,7 @@ behält den Bestand.
 Fenster; die [Tastenkombination](keybindings.md) ist `Ctrl+Alt+F` (`Cmd+Alt+F` unter macOS). Die Liste zeigt die
 neuesten Blöcke zuerst, jeden mit seinem Befehl, wann und wo er lief, wie lange er dauerte
 und mit dem Exit-Status, wenn er fehlschlug. Die Vorschau daneben zeigt den ausgewählten
-Block: Prompt, Befehl und Ausgabe in den Farben des Themes. Eine Zeile, die länger als die Vorschau ist, wird in der nächsten fortgesetzt.
+Block: Prompt, Befehl und Ausgabe in den Farben des Themes. Eine Zeile, die länger als die Vorschau ist, wird in der nächsten fortgesetzt. Ziehen Sie an der rechten unteren Ecke des Fensters, um seine Größe zu ändern und so die Vorschau zu verbreitern; ein Doppelklick dort stellt die ursprüngliche Größe wieder her.
 
 - Die **Suche** findet einen Text in Befehlen und Ausgaben, unabhängig von der
   Groß- und Kleinschreibung. Maskierte Geheimnisse werden nicht gefunden: Sie werden nicht

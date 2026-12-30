@@ -7,8 +7,8 @@ use std::path::PathBuf;
 use crate::app::export::view::Piece;
 use egui::text::{LayoutJob, TextFormat, TextWrapping};
 use egui::{
-    Align, ComboBox, CornerRadius, Label, Layout, Popup, Rect, Response, ScrollArea, Sense,
-    TextStyle, Ui, UiBuilder, Vec2, WidgetText, vec2,
+    Align, ComboBox, CornerRadius, CursorIcon, Id, Label, Layout, Popup, Pos2, Rect, Response,
+    ScrollArea, Sense, Stroke, TextStyle, Ui, UiBuilder, Vec2, WidgetText, pos2, vec2,
 };
 use unicode_width::UnicodeWidthChar;
 
@@ -26,8 +26,12 @@ use crate::state::history::writer::{Erasure, Problem, State};
 use super::{HistoryWindow, Period};
 use crate::app::export::view::job;
 
-/// Largest size of the box, in points.
+/// Size of the box in points until the user drags its corner.
 const SIZE: Vec2 = vec2(980.0, 660.0);
+/// Smallest size of the box, in points.
+const MIN_SIZE: Vec2 = vec2(320.0, 240.0);
+/// Side of the corner dragged to resize the box, in points; it sits in the padding.
+const GRIP: f32 = 16.0;
 /// Room left around the box, in points.
 const MARGIN: f32 = 24.0;
 /// Room between the edges of the box and what it holds, in points.
@@ -195,7 +199,10 @@ pub fn show(ui: &mut Ui, window: &mut HistoryWindow, lang: Lang, preedit: Option
     }
     let mut frame = Frame::default();
     let room = ui.ctx().content_rect().size() - vec2(2.0 * MARGIN, 2.0 * MARGIN);
-    let size = room.min(SIZE).max(vec2(320.0, 240.0));
+    // Kept by egui for the next time the window opens.
+    let chosen = Id::unique("history size");
+    let size = ui.ctx().data(|data| data.get_temp::<Vec2>(chosen));
+    let size = size.unwrap_or(SIZE).min(room).max(MIN_SIZE);
     let modal = ModalBox {
         id: "history",
         width: size.x,
@@ -244,6 +251,12 @@ pub fn show(ui: &mut Ui, window: &mut HistoryWindow, lang: Lang, preedit: Option
         show_actions(ui, window, lang, &mut frame.asked);
         ui.add_space(8.0);
         show_footer(ui, window, lang, &mut frame.asked);
+        let corner = pos2(ui.max_rect().right(), top + height);
+        if let Some(to) = show_grip(ui, corner, size) {
+            let to = to.min(room).max(MIN_SIZE);
+            ui.ctx().data_mut(|data| data.insert_temp(chosen, to));
+            ui.ctx().request_repaint();
+        }
         let bottom = ui.min_rect().bottom() - below;
         if (bottom - window.bottom).abs() > 0.5 {
             window.bottom = bottom;
@@ -255,6 +268,38 @@ pub fn show(ui: &mut Ui, window: &mut HistoryWindow, lang: Lang, preedit: Option
         frame.asked = Some(Ask::Close);
     }
     frame
+}
+
+/// The bottom right corner of the box, past `corner`, the one of its content: the size
+/// a drag asks for, the box being `size`, or the first one after a double click.
+fn show_grip(ui: &mut Ui, corner: Pos2, size: Vec2) -> Option<Vec2> {
+    let rect = Rect::from_min_size(corner + vec2(2.0, 2.0), Vec2::splat(GRIP));
+    let response = ui.interact(rect, Id::unique("history grip"), Sense::click_and_drag());
+    if response.hovered() || response.dragged() {
+        ui.ctx().set_cursor_icon(CursorIcon::ResizeNwSe);
+    }
+    let visuals = ui.visuals();
+    let color = if response.hovered() || response.dragged() {
+        visuals.text_color()
+    } else {
+        visuals.weak_text_color()
+    };
+    // Three strokes across the corner.
+    for step in [4.0, 8.0, 12.0] {
+        ui.painter().line_segment(
+            [
+                pos2(rect.right() - step, rect.bottom()),
+                pos2(rect.right(), rect.bottom() - step),
+            ],
+            Stroke::new(1.0, color),
+        );
+    }
+    if response.double_clicked() {
+        return Some(SIZE);
+    }
+    let delta = response.drag_delta();
+    // The box stays centered: it grows on both sides for its corner to follow the pointer.
+    (response.dragged() && delta != Vec2::ZERO).then(|| size + 2.0 * delta)
 }
 
 fn show_notice(

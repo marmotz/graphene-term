@@ -505,7 +505,7 @@ que hay.
 ventana; su [atajo](keybindings.md) es `Ctrl+Alt+F` (`Cmd+Alt+F` en macOS). La lista muestra primero los bloques
 más recientes, cada uno con su comando, cuándo y dónde se ejecutó, cuánto duró y su código
 de salida si falló. La vista previa de al lado muestra el bloque seleccionado: su prompt, su
-comando y su salida, con los colores del tema. Una línea más larga que la vista previa continúa en la siguiente.
+comando y su salida, con los colores del tema. Una línea más larga que la vista previa continúa en la siguiente. Arrastre la esquina inferior derecha de la ventana para cambiar su tamaño, lo que ensancha la vista previa; un doble clic ahí le devuelve el tamaño inicial.
 
 - La **búsqueda** encuentra un texto en los comandos y su salida, sin distinguir mayúsculas.
   Los secretos ocultados no se encuentran: no se guardan.

@@ -427,3 +427,81 @@ fn a_long_output_line_stays_inside_the_preview() {
     assert!(shown.wrapped.1.len() > 1, "{}", shown.wrapped.1.len());
     check_inside(&ctx, SCREEN, &mut window);
 }
+
+/// Right and bottom edges of what is drawn, the dimming of the window aside.
+fn box_of(drawn: &Drawn, screen: egui::Vec2) -> Rect {
+    drawn
+        .bounds
+        .iter()
+        .filter(|rect| rect.width() < screen.x)
+        .fold(Rect::NOTHING, |all, &rect| all.union(rect))
+}
+
+/// Drags the corner of the box by `delta` and returns the box then drawn.
+fn drag_corner(
+    ctx: &egui::Context,
+    screen: egui::Vec2,
+    window: &mut HistoryWindow,
+    delta: egui::Vec2,
+) -> Rect {
+    settled(ctx, screen, window);
+    let grip = ctx.read_response(egui::Id::unique("history grip"));
+    let from = grip.expect("the grip").rect.center();
+    let button = |pos, pressed| Event::PointerButton {
+        pos,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Default::default(),
+    };
+    for events in [
+        vec![Event::PointerMoved(from)],
+        vec![button(from, true)],
+        vec![Event::PointerMoved(from + delta)],
+        vec![button(from + delta, false)],
+    ] {
+        frame(ctx, screen, events, window);
+    }
+    box_of(&settled(ctx, screen, window), screen)
+}
+
+#[test]
+fn dragging_the_corner_resizes_the_box_and_the_size_is_kept() {
+    let ctx = egui::Context::default();
+    let screen = egui::vec2(1600.0, 1000.0);
+    let mut window = listed(3, false);
+    let before = box_of(&settled(&ctx, screen, &mut window), screen);
+    let after = drag_corner(&ctx, screen, &mut window, egui::vec2(100.0, 50.0));
+    assert!(
+        (after.width() - before.width() - 200.0).abs() < 3.0,
+        "{before:?} {after:?}"
+    );
+    assert!(
+        (after.height() - before.height() - 100.0).abs() < 3.0,
+        "{before:?} {after:?}"
+    );
+
+    // Another opening of the window, in the same egui context.
+    let mut again = listed(3, false);
+    let reopened = box_of(&settled(&ctx, screen, &mut again), screen);
+    assert!(
+        (reopened.width() - after.width()).abs() < 1.0,
+        "{reopened:?}"
+    );
+}
+
+#[test]
+fn the_box_cannot_be_dragged_past_the_window_or_below_its_smallest_size() {
+    let ctx = egui::Context::default();
+    let mut window = listed(3, false);
+    let big = drag_corner(&ctx, SCREEN, &mut window, egui::vec2(900.0, 900.0));
+    assert!(
+        Rect::from_min_size(Pos2::ZERO, SCREEN).contains_rect(big),
+        "{big:?}"
+    );
+    let small = drag_corner(&ctx, SCREEN, &mut window, egui::vec2(-900.0, -900.0));
+    assert!(
+        small.width() >= 300.0 && small.height() >= 220.0,
+        "{small:?}"
+    );
+    check_inside(&ctx, SCREEN, &mut window);
+}

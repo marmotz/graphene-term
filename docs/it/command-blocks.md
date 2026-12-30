@@ -506,7 +506,7 @@ conserva ciò che contiene.
 finestra; la sua [scorciatoia](keybindings.md) è `Ctrl+Alt+F` (`Cmd+Alt+F` su macOS). L'elenco mostra prima i
 blocchi più recenti, ognuno con il comando, quando e dove è stato eseguito, quanto è durato e
 il codice di uscita se è fallito. L'anteprima accanto mostra il blocco selezionato: prompt,
-comando e output, con i colori del tema. Una riga più lunga dell'anteprima continua sulla successiva.
+comando e output, con i colori del tema. Una riga più lunga dell'anteprima continua sulla successiva. Trascinate l'angolo in basso a destra della finestra per ridimensionarla, il che allarga l'anteprima; un doppio clic lì ripristina la dimensione iniziale.
 
 - La **ricerca** trova un testo nei comandi e nel loro output, senza distinguere maiuscole e
   minuscole. I segreti mascherati non si trovano: non vengono registrati.

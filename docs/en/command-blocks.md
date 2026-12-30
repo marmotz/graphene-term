@@ -491,7 +491,7 @@ a confirmation. Turning the history off stops recording and keeps what is there.
 window; its [shortcut](keybindings.md) is `Ctrl+Alt+F` (`Cmd+Alt+F` on macOS). The list shows the most recent blocks
 first, each with its command, when and where it ran, how long it took and its exit code when
 it failed. The preview beside it shows the selected block: its prompt, command and output, in
-the colors of the theme. A line longer than the preview goes on on the next one.
+the colors of the theme. A line longer than the preview goes on on the next one. Drag the bottom right corner of the window to resize it, which widens the preview; a double click there gives its first size back.
 
 - **Search** looks for a text in the commands and their output, whatever the case. Masked
   secrets are not found: they are not recorded.

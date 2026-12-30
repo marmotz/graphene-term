@@ -508,7 +508,7 @@ l'enregistrement et conserve ce qu'il contient.
 la fenêtre ; son [raccourci](keybindings.md) est `Ctrl+Alt+F` (`Cmd+Alt+F` sous macOS). La liste montre les blocs
 les plus récents d'abord, chacun avec sa commande, le moment et le lieu de son exécution, sa
 durée et son code de retour s'il a échoué. L'aperçu à côté montre le bloc sélectionné : son
-invite, sa commande et sa sortie, aux couleurs du thème. Une ligne plus longue que l'aperçu continue à la ligne.
+invite, sa commande et sa sortie, aux couleurs du thème. Une ligne plus longue que l'aperçu continue à la ligne. Tirez le coin inférieur droit de la fenêtre pour la redimensionner, ce qui élargit l'aperçu ; un double-clic à cet endroit lui rend sa taille d'origine.
 
 - La **recherche** trouve un texte dans les commandes et leur sortie, sans tenir compte de la
   casse. Les secrets masqués sont introuvables : ils ne sont pas enregistrés.
