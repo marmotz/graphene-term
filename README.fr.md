@@ -140,6 +140,8 @@ panneaux.
 - **Polices de secours** de votre choix, dans l'ordre, pour les symboles, icônes ou
   écritures absents de votre police, aussi par profil :
   [paramètres de police](docs/fr/configuration.md#font).
+- **Polices du gras et de l'italique** : une famille et un style pour le gras, l'italique et
+  le gras italique, aussi par profil : [paramètres de police](docs/fr/configuration.md#font).
 - **Cadres et séparateurs Powerline jointifs** : les caractères de cadre, de bloc et
   Powerline sont tracés par le terminal, sans raccord visible quels que soient la police et
   l'interligne : [paramètres de police](docs/fr/configuration.md#font).

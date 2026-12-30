@@ -20,8 +20,8 @@ use crate::config::options::{self, Choices, Control, Scalar};
 use crate::config::profiles;
 use crate::config::profiles::Profile;
 use crate::config::{
-    self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, EffectSource, HintPattern, OpenMode,
-    OpenRule, QuickTerminalScreen, SshMode, TriggerConfig,
+    self, BuiltinEffect, Config, ConfigError, ConfigErrorKind, EffectSource, FaceStyle, FontFace,
+    HintPattern, OpenMode, OpenRule, QuickTerminalScreen, Slant, SshMode, TriggerConfig,
 };
 use crate::i18n::{
     self, AiText, ChoiceMsg, HintPatternError, Lang, LayoutMsg, Msg, ProfileMsg,
@@ -430,7 +430,10 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
             ),
         ],
         Section::Language => const { &[(None, section_fields(Section::Language))] },
-        Section::Font => const { &[(None, section_fields(Section::Font))] },
+        Section::Font => &[
+            (None, &FONT_FIELDS),
+            (Some(SettingsGroup::FontFaces), &FACE_FIELDS),
+        ],
         Section::Scrollback => const { &[(None, section_fields(Section::Scrollback))] },
         Section::Effects => const { &[(None, section_fields(Section::Effects))] },
         Section::Blocks => &[
@@ -519,7 +522,28 @@ fn theme_editor_texts() -> Vec<Msg> {
     .collect()
 }
 
+/// The fields of the first box of the font section.
+const FONT_FIELDS: [Field; 6] = [
+    Field::FontFamily,
+    Field::FontSize,
+    Field::FontLineHeight,
+    Field::FontLetterSpacing,
+    Field::FontLigatures,
+    Field::FontFeatures,
+];
+
+/// The fields of the bold and italic fonts, which the profile editor shows too.
+pub const FACE_FIELDS: [Field; 6] = [
+    Field::FontBoldFamily,
+    Field::FontBoldStyle,
+    Field::FontItalicFamily,
+    Field::FontItalicStyle,
+    Field::FontBoldItalicFamily,
+    Field::FontBoldItalicStyle,
+];
+
 /// Fields of `section`, in display order.
+#[expect(clippy::too_many_lines, reason = "one table of the sections")]
 pub const fn section_fields(section: Section) -> &'static [Field] {
     match section {
         Section::Font => &[
@@ -529,6 +553,12 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::FontLetterSpacing,
             Field::FontLigatures,
             Field::FontFeatures,
+            Field::FontBoldFamily,
+            Field::FontBoldStyle,
+            Field::FontItalicFamily,
+            Field::FontItalicStyle,
+            Field::FontBoldItalicFamily,
+            Field::FontBoldItalicStyle,
         ],
         Section::Layouts => &[Field::DefaultLayout],
         Section::Assistant => &[Field::AiEnabled, Field::AiProvider],
@@ -723,6 +753,60 @@ pub fn monospace_families(db: &fontdb::Database) -> Vec<String> {
     sorted_families(db.faces().filter(|face| face.monospaced))
 }
 
+/// The styles of each monospace family of `db`, lightest first, upright before slanted.
+/// A variable font has every weight of its range.
+pub fn monospace_styles(db: &fontdb::Database) -> BTreeMap<String, Vec<FaceStyle>> {
+    let mut styles = BTreeMap::<String, Vec<FaceStyle>>::new();
+    for face in db.faces().filter(|face| face.monospaced) {
+        let Some((family, _)) = face.families.first() else {
+            continue;
+        };
+        let slant = match face.style {
+            fontdb::Style::Normal => Slant::Upright,
+            fontdb::Style::Italic => Slant::Italic,
+            fontdb::Style::Oblique => Slant::Oblique,
+        };
+        let weights = db.with_face_data(face.id, weight_range).flatten();
+        let known = styles.entry(family.clone()).or_default();
+        match weights {
+            Some((lightest, boldest)) => known.extend(
+                (1..=9)
+                    .map(|hundred| hundred * 100)
+                    .filter(|weight| (lightest..=boldest).contains(&f32::from(*weight)))
+                    .map(|weight| FaceStyle { weight, slant }),
+            ),
+            None => known.push(FaceStyle::nearest(face.weight.0, slant)),
+        }
+    }
+    for list in styles.values_mut() {
+        list.sort();
+        list.dedup();
+    }
+    styles
+}
+
+/// The range of the weight axis of a variable font.
+fn weight_range(data: &[u8], index: u32) -> Option<(f32, f32)> {
+    let face = ttf_parser::Face::parse(data, index).ok()?;
+    face.variation_axes()
+        .into_iter()
+        .find(|axis| axis.tag == ttf_parser::Tag::from_bytes(b"wght"))
+        .map(|axis| (axis.min_value, axis.max_value))
+}
+
+/// The face a field of the bold and italic fonts edits, and whether it is its style.
+pub fn face_field(field: Field) -> Option<(FontFace, bool)> {
+    Some(match field {
+        Field::FontBoldFamily => (FontFace::Bold, false),
+        Field::FontBoldStyle => (FontFace::Bold, true),
+        Field::FontItalicFamily => (FontFace::Italic, false),
+        Field::FontItalicStyle => (FontFace::Italic, true),
+        Field::FontBoldItalicFamily => (FontFace::BoldItalic, false),
+        Field::FontBoldItalicStyle => (FontFace::BoldItalic, true),
+        _ => return None,
+    })
+}
+
 /// Parses a number of `range` typed in `lang`: its decimal separator or a point, its
 /// group separator ignored ([`i18n::parse_number`]).
 fn parse_number(text: &str, range: NumberRange, lang: Lang) -> Result<Value, InputError> {
@@ -777,6 +861,10 @@ pub struct SettingsModel {
     /// The layouts of those files, each with the errors of its file.
     layout_files: BTreeMap<String, (LayoutFile, Vec<ConfigError>)>,
     font_families: Vec<String>,
+    /// The styles of the monospace families.
+    font_styles: BTreeMap<String, Vec<FaceStyle>>,
+    /// The monospace family of the system.
+    system_monospace: Option<String>,
     installed_families: Vec<String>,
     /// Names of the connected screens, offered by `quick_terminal.screen`.
     screens: Vec<String>,
@@ -825,6 +913,8 @@ impl SettingsModel {
             layout_choices: Vec::new(),
             layout_files: BTreeMap::new(),
             font_families: Vec::new(),
+            font_styles: BTreeMap::new(),
+            system_monospace: None,
             installed_families: Vec::new(),
             screens: Vec::new(),
             keybindings: Keybindings::with_modes(&config.keybindings, &config.modes),
@@ -1184,6 +1274,27 @@ impl SettingsModel {
         self.font_families = families;
     }
 
+    /// Sets the styles of the monospace families and the name of that of the system.
+    pub fn set_font_styles(
+        &mut self,
+        styles: BTreeMap<String, Vec<FaceStyle>>,
+        system_monospace: Option<String>,
+    ) {
+        self.font_styles = styles;
+        self.system_monospace = system_monospace;
+    }
+
+    /// The styles of `family`, of `font.family` without one, else of the monospace
+    /// family of the system.
+    pub fn face_styles(&self, family: Option<&str>) -> Vec<String> {
+        family
+            .or(self.config.font.family.as_deref())
+            .or(self.system_monospace.as_deref())
+            .and_then(|family| self.font_styles.get(family))
+            .map(|styles| styles.iter().map(ToString::to_string).collect())
+            .unwrap_or_default()
+    }
+
     /// Sets the names of the connected screens, without duplicates nor the reserved
     /// `active` and `primary` values.
     pub fn set_screens(&mut self, screens: Vec<String>) {
@@ -1404,6 +1515,10 @@ impl SettingsModel {
                         ProfileMsg::Colors,
                     ]
                     .map(|value| Msg::Settings(SettingsMsg::ProfileEditor(value))),
+                ));
+                texts.extend(columns(
+                    !self.profile_files.is_empty(),
+                    &FACE_FIELDS.map(|field| Msg::Settings(SettingsMsg::Field(field))),
                 ));
                 texts
             }
@@ -1687,6 +1802,7 @@ impl SettingsModel {
                 choices.extend(named(&self.font_families));
                 choices
             }
+            _ if let Some((face, style)) = face_field(field) => self.face_choices(face, style),
             Field::DefaultLayout => {
                 let mut choices = vec![Choice {
                     value: String::new(),
@@ -1746,6 +1862,29 @@ impl SettingsModel {
             });
         }
         choices
+    }
+
+    /// The entries of the family, or of the `style`, of `face`.
+    fn face_choices(&self, face: FontFace, style: bool) -> Vec<Choice> {
+        let (unset, names) = if style {
+            let default = SettingsMsg::DefaultStyle {
+                style: face.default_style().to_string(),
+            };
+            let family = self.config.font.faces[face].family.as_deref();
+            (default, self.face_styles(family))
+        } else {
+            (SettingsMsg::TerminalFont, self.font_families.clone())
+        };
+        let unset = Choice {
+            value: String::new(),
+            label: Some(Msg::Settings(unset)),
+        };
+        std::iter::once(unset)
+            .chain(names.into_iter().map(|name| Choice {
+                value: name,
+                label: None,
+            }))
+            .collect()
     }
 
     /// The changes `input` makes to the file; empty when it changes nothing.

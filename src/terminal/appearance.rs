@@ -9,7 +9,7 @@ use std::sync::Arc;
 use alacritty_terminal::vte::ansi::Rgb;
 
 use crate::config::profiles::{self, FontSize, ProfileFont};
-use crate::config::{MAX_FONT_SIZE, MIN_FONT_SIZE};
+use crate::config::{FaceChoices, MAX_FONT_SIZE, MIN_FONT_SIZE};
 use crate::renderer::FaceOverrides;
 use crate::theme::palette::Palette;
 use crate::theme::{self, ColorKey};
@@ -35,6 +35,8 @@ pub struct PaneFont {
     letter_spacing: Option<f32>,
     /// `None` is `font.fallback`.
     fallback: Option<Arc<[String]>>,
+    /// The keys of the bold and italic faces set over those of `config.toml`.
+    styled: Option<Arc<FaceChoices>>,
 }
 
 impl PaneFont {
@@ -45,6 +47,7 @@ impl PaneFont {
             line_height: self.line_height,
             letter_spacing: self.letter_spacing,
             fallback: self.fallback.as_deref(),
+            styled: self.styled.as_deref(),
         }
     }
 
@@ -68,6 +71,7 @@ impl From<ProfileFont> for PaneFont {
             line_height: font.line_height,
             letter_spacing: font.letter_spacing,
             fallback: font.fallback.map(Arc::from),
+            styled: (font.faces != FaceChoices::default()).then(|| Arc::new(font.faces)),
         }
     }
 }
@@ -190,6 +194,7 @@ impl Appearances {
             font.line_height = font.line_height.or(profile.font.line_height);
             font.letter_spacing = font.letter_spacing.or(profile.font.letter_spacing);
             font.fallback = font.fallback.or(profile.font.fallback);
+            font.faces = font.faces.or(&profile.font.faces);
         }
         Appearance {
             palette: resolve(&self.global, theme.as_ref(), &colors),

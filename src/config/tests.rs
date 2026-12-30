@@ -581,6 +581,7 @@ when = 'user == "root"'
                 line_height: 1.5,
                 letter_spacing: -1.0,
                 fallback: vec!["Symbols".to_owned(), "Noto Color Emoji".to_owned()],
+                faces: FaceChoices::default(),
                 ligatures: false,
                 features: FontFeatureList(vec![
                     (FeatureTag::new(b"ss01"), 1),
@@ -1944,4 +1945,21 @@ fn a_history_list_which_is_not_a_list_is_reported() {
 
     assert_eq!(errors.len(), 1, "{errors:?}");
     assert!(config.history.hosts.is_empty());
+}
+
+#[test]
+fn bold_and_italic_faces_are_read_key_by_key() {
+    let (config, errors) = parse(
+        "[font]\nbold_family = \"Hack\"\nitalic_style = \"light italic\"\nbold_italic_family = \"\"\nbold_style = \"\"\n",
+    );
+    assert!(errors.is_empty(), "{errors:?}");
+    let faces = &config.font.faces;
+    assert_eq!(faces[FontFace::Bold].family.as_deref(), Some("Hack"));
+    assert_eq!(faces[FontFace::Bold].style, None);
+    assert_eq!(faces[FontFace::Italic].family, None);
+    assert_eq!(
+        faces[FontFace::Italic].style,
+        FaceStyle::parse("Light Italic")
+    );
+    assert_eq!(faces[FontFace::BoldItalic], FaceChoice::default());
 }

@@ -220,6 +220,8 @@ pub struct FontConfig {
     pub letter_spacing: f32,
     /// Families tried, in order, for the characters `family` lacks.
     pub fallback: Vec<String>,
+    /// Family and style of the bold, italic and bold italic text.
+    pub faces: super::faces::FaceChoices,
     /// Shows the ligatures of the fonts that have some.
     pub ligatures: bool,
     /// OpenType features applied to the grid text.

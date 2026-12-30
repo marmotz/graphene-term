@@ -277,6 +277,12 @@ settings-field = { $field ->
     [font-letter-spacing] Espaciado de caracteres
     [font-ligatures] Ligaduras
     [font-features] Funciones OpenType
+    [font-bold-family] Fuente de la negrita
+    [font-bold-style] Estilo de la negrita
+    [font-italic-family] Fuente de la cursiva
+    [font-italic-style] Estilo de la cursiva
+    [font-bold-italic-family] Fuente de la negrita cursiva
+    [font-bold-italic-style] Estilo de la negrita cursiva
     [startup-mode] Tamaño de la ventana
     [window-startup] Al iniciar
     [default-layout] Disposición predeterminada
@@ -361,6 +367,7 @@ settings-group = { $group ->
     [display] Visualización
     [hosts] Hosts
     [history-state] Estado
+    [font-faces] Negrita y cursiva
     [font-fallback] Fuentes de respaldo
     [history-hosts] Hosts SSH registrados
     [history-commands] Comandos excluidos
@@ -381,6 +388,12 @@ settings-field-hint = { $field ->
     [font-letter-spacing] Píxeles añadidos entre caracteres, o quitados si es negativo, de -2 a 10. Predeterminado: { $default }.
     [font-ligatures] -> o === como un solo símbolo, si la fuente lo permite. Predeterminado: activado.
     [font-features] Funciones OpenType de la fuente, como zero o ss01. Predeterminado: ninguna.
+    [font-bold-family] Fuente del texto en negrita. Predeterminado: la fuente del terminal.
+    [font-bold-style] Grosor e inclinación del texto en negrita. Predeterminado: Bold.
+    [font-italic-family] Fuente del texto en cursiva. Predeterminado: la fuente del terminal.
+    [font-italic-style] Grosor e inclinación del texto en cursiva. Predeterminado: Italic.
+    [font-bold-italic-family] Fuente del texto en negrita cursiva. Predeterminado: la fuente del terminal.
+    [font-bold-italic-style] Grosor e inclinación del texto en negrita cursiva. Predeterminado: Bold Italic.
     [startup-mode] Tamaño de una ventana nueva. Predeterminado: tamaño configurado.
     [window-startup] Lo que abre Graphene al iniciarse. Predeterminado: ventana vacía.
     [default-layout] Diseño que se abre al iniciar si Ventana › Al iniciar pide un diseño. Predeterminado: ninguno.
@@ -1065,6 +1078,7 @@ config-invalid-value = valor no válido para `{ $path }`: { $reason ->
     [ratio] se esperaba un número entre 0 y 1
     [tab-tables] se esperaban tablas [[tab]]
     [invalid-feature] función no válida "{ $item }", se espera "tag", "+tag", "-tag" o "tag=N" con un tag de 4 caracteres ASCII
+    [font-style] estilo "{ $style }" desconocido, se espera un grosor como "Regular" o "Bold", seguido o no de "Italic" u "Oblique"
     [empty-screen] no debe estar vacío, se espera "active", "primary" o un nombre de pantalla
     [unknown-modifier] modificador desconocido "{ $modifier }" en "{ $shortcut }"
     [missing-key] falta la tecla en "{ $shortcut }"
@@ -1193,6 +1207,8 @@ history-erase-ask = Borrar todo…
 history-erase-all = Borrar todo
 history-erase-confirm = ¿Borrar todos los bloques guardados? No se puede deshacer.
 history-erase-cancel = Cancelar
+terminal-font = Fuente del terminal
+default-style = Predeterminado ({ $style })
 font-fallback-hint = Se prueban en este orden para los caracteres que no tiene la fuente del terminal, antes que las fuentes del sistema.
 font-fallback-empty = Sin fuente de respaldo: el sistema elige una para los caracteres que faltan.
 font-fallback-add = Añadir una fuente

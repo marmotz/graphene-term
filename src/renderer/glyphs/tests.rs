@@ -1,4 +1,5 @@
 use super::*;
+use crate::config::FaceStyle;
 
 const FONT_SIZE: f32 = 14.0;
 const SIZE: GridSize = GridSize::new(FONT_SIZE);
@@ -231,6 +232,7 @@ fn a_face_set_is_registered_once_and_no_override_is_the_configured_one() {
         line_height: Some(DEFAULT_LINE_HEIGHT),
         letter_spacing: Some(0.0),
         fallback: Some(&[]),
+        styled: Some(&FaceChoices::default()),
     };
     assert_eq!(glyphs.face_set(same), FaceSetId::CONFIGURED);
     let first = glyphs.face_set(named("First"));
@@ -897,4 +899,141 @@ fn a_new_font_forgets_which_family_draws_a_character() {
     };
     glyphs.set_font(&font, FONT_SIZE);
     assert_eq!(family_of(&mut glyphs, key(IN_BOTH)), "Ubuntu");
+}
+
+/// The choice of the family and style of one face.
+fn choice(face: FontFace, family: Option<&str>, style: Option<&str>) -> FaceChoices {
+    let mut faces = FaceChoices::default();
+    faces[face] = FaceChoice {
+        family: family.map(str::to_owned),
+        style: style.map(|style| FaceStyle::parse(style).expect("a style")),
+    };
+    faces
+}
+
+/// [`with_fallback`] with the face choices `faces`.
+fn with_faces(faces: FaceChoices, fallback: &[&str]) -> Glyphs {
+    let mut glyphs = with_fallback(fallback);
+    let font = FontOptions {
+        family: Some(TEST_FONT_FAMILY.to_owned()),
+        fallback: list(fallback),
+        faces,
+        ..FontOptions::default()
+    };
+    glyphs.set_font(&font, FONT_SIZE);
+    glyphs
+}
+
+/// The family drawing `c` in bold and/or italic, and whether it is slanted by hand.
+fn drawn(glyphs: &mut Glyphs, c: char, bold: bool, italic: bool) -> (String, bool) {
+    let shaped = glyphs
+        .shaped(GlyphKey::grid(c, SIZE, bold, italic))
+        .expect("a glyph");
+    let slanted = shaped.raster.flags.contains(CacheKeyFlags::FAKE_ITALIC);
+    (drawn_with(glyphs, shaped.raster), slanted)
+}
+
+#[test]
+fn each_face_is_drawn_with_its_own_family() {
+    for (face, bold, italic) in [
+        (FontFace::Bold, true, false),
+        (FontFace::Italic, false, true),
+        (FontFace::BoldItalic, true, true),
+    ] {
+        // Hack has no bold nor italic face, which does not pass it over.
+        let mut glyphs = with_faces(choice(face, Some("Hack"), None), &[]);
+        assert_eq!(
+            drawn(&mut glyphs, 'a', bold, italic),
+            ("Hack".to_owned(), italic),
+            "{face:?}"
+        );
+        assert_eq!(
+            drawn(&mut glyphs, 'a', false, false).0,
+            TEST_FONT_FAMILY,
+            "{face:?}"
+        );
+        let run = glyphs.shape_run("ab", SIZE.into(), bold, italic);
+        assert_eq!(drawn_with(&glyphs, run[1].raster), "Hack", "{face:?}");
+    }
+    // The bold italic face takes nothing from the two others.
+    let mut glyphs = with_faces(choice(FontFace::Bold, Some("Hack"), None), &[]);
+    assert_eq!(drawn(&mut glyphs, 'a', true, true).0, TEST_FONT_FAMILY);
+}
+
+#[test]
+fn an_upright_style_is_not_slanted() {
+    let mut glyphs = with_faces(choice(FontFace::Italic, Some("Hack"), Some("Regular")), &[]);
+    assert_eq!(
+        drawn(&mut glyphs, 'a', false, true),
+        ("Hack".to_owned(), false)
+    );
+}
+
+#[test]
+fn a_style_picks_the_face_of_the_family() {
+    let mut glyphs = with_fallback(&[]);
+    // A second face of the test font, told to be its black one.
+    let db = glyphs.font_system.db_mut();
+    let regular = db
+        .faces()
+        .find(|face| face.families[0].0 == TEST_FONT_FAMILY)
+        .expect("the test font")
+        .clone();
+    let black = db.push_face_info(fontdb::FaceInfo {
+        weight: Weight::BLACK,
+        ..regular.clone()
+    });
+    for (style, wanted) in [("Black", black), ("Medium", regular.id)] {
+        let font = FontOptions {
+            family: Some(TEST_FONT_FAMILY.to_owned()),
+            faces: choice(FontFace::Bold, None, Some(style)),
+            ..FontOptions::default()
+        };
+        glyphs.set_font(&font, FONT_SIZE);
+        let shaped = glyphs
+            .shaped(GlyphKey::grid('a', SIZE, true, false))
+            .expect("a glyph");
+        assert_eq!(shaped.raster.font_id, wanted, "{style}");
+    }
+}
+
+#[test]
+fn a_missing_family_still_draws_the_text() {
+    let mut glyphs = with_faces(choice(FontFace::Bold, Some("Not Installed"), None), &[]);
+    assert!(
+        glyphs
+            .shaped(GlyphKey::grid('a', SIZE, true, false))
+            .is_some()
+    );
+}
+
+#[test]
+fn the_fallback_list_is_asked_for_the_chosen_face() {
+    // Ubuntu has the character, the bold family does not: the list is used.
+    let mut glyphs = with_faces(choice(FontFace::Bold, Some("Hack"), None), &["Ubuntu"]);
+    assert_eq!(drawn(&mut glyphs, UBUNTU_ONLY, true, false).0, "Ubuntu");
+    assert_eq!(
+        glyphs.fallback_face(FaceSetId::CONFIGURED, IN_BOTH, true, false),
+        None
+    );
+    // The regular face lacks it: the list serves it, the bold family is not involved.
+    assert_eq!(drawn(&mut glyphs, IN_BOTH, false, false).0, "Ubuntu");
+    assert_eq!(drawn(&mut glyphs, IN_BOTH, true, false).0, "Hack");
+}
+
+#[test]
+fn a_pane_face_applies_over_the_configured_one_key_by_key() {
+    let mut glyphs = with_faces(choice(FontFace::Bold, Some("Hack"), None), &[]);
+    let styled = choice(FontFace::Bold, None, Some("Black"));
+    let faces = glyphs.face_set(FaceOverrides {
+        styled: Some(&styled),
+        ..FaceOverrides::default()
+    });
+    assert_ne!(faces, FaceSetId::CONFIGURED);
+    assert_eq!(
+        glyphs.set(faces).styled,
+        choice(FontFace::Bold, Some("Hack"), Some("Black"))
+    );
+    let copy = glyphs.detached();
+    assert_eq!(copy.sets, glyphs.sets);
 }

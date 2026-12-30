@@ -277,6 +277,12 @@ settings-field = { $field ->
     [font-letter-spacing] Zeichenabstand
     [font-ligatures] Ligaturen
     [font-features] OpenType-Funktionen
+    [font-bold-family] Schrift für Fettdruck
+    [font-bold-style] Stil für Fettdruck
+    [font-italic-family] Schrift für Kursiv
+    [font-italic-style] Stil für Kursiv
+    [font-bold-italic-family] Schrift für Fett-Kursiv
+    [font-bold-italic-style] Stil für Fett-Kursiv
     [startup-mode] Fenstergröße
     [window-startup] Beim Start
     [default-layout] Standardlayout
@@ -361,6 +367,7 @@ settings-group = { $group ->
     [display] Anzeige
     [hosts] Hosts
     [history-state] Zustand
+    [font-faces] Fett und kursiv
     [font-fallback] Ersatzschriften
     [history-hosts] Aufgezeichnete SSH-Hosts
     [history-commands] Ausgeschlossene Befehle
@@ -381,6 +388,12 @@ settings-field-hint = { $field ->
     [font-letter-spacing] Pixel, die zwischen Zeichen hinzugefügt oder bei negativem Wert entfernt werden, von -2 bis 10. Standard: { $default }.
     [font-ligatures] Zeichnet -> oder === als ein Symbol, bei Schriften mit Ligaturen. Standard: an.
     [font-features] OpenType-Features der Schrift, etwa zero oder ss01. Standard: keine.
+    [font-bold-family] Schrift des fetten Texts. Standard: die Terminalschrift.
+    [font-bold-style] Stärke und Neigung des fetten Texts. Standard: Bold.
+    [font-italic-family] Schrift des kursiven Texts. Standard: die Terminalschrift.
+    [font-italic-style] Stärke und Neigung des kursiven Texts. Standard: Italic.
+    [font-bold-italic-family] Schrift des fett-kursiven Texts. Standard: die Terminalschrift.
+    [font-bold-italic-style] Stärke und Neigung des fett-kursiven Texts. Standard: Bold Italic.
     [startup-mode] Größe eines neuen Fensters. Standard: konfigurierte Größe.
     [window-startup] Was Graphene beim Start öffnet. Standard: leeres Fenster.
     [default-layout] Layout, das beim Start geöffnet wird, wenn Fenster › Beim Start ein Layout verlangt. Standard: keines.
@@ -1065,6 +1078,7 @@ config-invalid-value = ungültiger Wert für `{ $path }`: { $reason ->
     [ratio] Zahl zwischen 0 und 1 erwartet
     [tab-tables] [[tab]]-Tabellen erwartet
     [invalid-feature] ungültige Funktion "{ $item }", erwartet "tag", "+tag", "-tag" oder "tag=N" mit einem Tag aus 4 ASCII-Zeichen
+    [font-style] unbekannter Stil „{ $style }“, erwartet eine Stärke wie „Regular“ oder „Bold“, gefolgt oder nicht von „Italic“ oder „Oblique“
     [empty-screen] darf nicht leer sein, erwartet "active", "primary" oder einen Bildschirmnamen
     [unknown-modifier] unbekannte Modifikatortaste "{ $modifier }" in "{ $shortcut }"
     [missing-key] fehlende Taste in "{ $shortcut }"
@@ -1196,6 +1210,8 @@ history-erase-ask = Alles löschen…
 history-erase-all = Alles löschen
 history-erase-confirm = Alle aufgezeichneten Blöcke löschen? Das lässt sich nicht rückgängig machen.
 history-erase-cancel = Abbrechen
+terminal-font = Terminalschrift
+default-style = Standard ({ $style })
 font-fallback-hint = Werden in dieser Reihenfolge für die Zeichen versucht, die der Terminalschrift fehlen, vor den Schriften des Systems.
 font-fallback-empty = Keine Ersatzschrift: Das System wählt eine für fehlende Zeichen.
 font-fallback-add = Schrift hinzufügen

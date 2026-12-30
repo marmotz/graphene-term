@@ -239,6 +239,12 @@ This is the complete list. Values shown are the defaults.
 | `size`   | `14.0`  | Size in points, from 6 to 72.                                                              |
 | `line_height` | `1.3` | Height of a line, as a multiple of the size, from 1.0 to 2.0. |
 | `letter_spacing` | `0.0` | Logical pixels added between characters, from -2 to 10; a negative value brings them closer. |
+| `bold_family` | `""` | Font family of bold text. Empty uses `family`. |
+| `bold_style` | `""` | Style of bold text: a weight (`Thin`, `ExtraLight`, `Light`, `Regular`, `Medium`, `SemiBold`, `Bold`, `ExtraBold`, `Black`), followed or not by `Italic` or `Oblique`. Empty is `Bold`. |
+| `italic_family` | `""` | Font family of italic text. Empty uses `family`. |
+| `italic_style` | `""` | Style of italic text: a weight (`Thin`, `ExtraLight`, `Light`, `Regular`, `Medium`, `SemiBold`, `Bold`, `ExtraBold`, `Black`), followed or not by `Italic` or `Oblique`. Empty is `Italic`. |
+| `bold_italic_family` | `""` | Font family of bold italic text. Empty uses `family`. |
+| `bold_italic_style` | `""` | Style of bold italic text: a weight (`Thin`, `ExtraLight`, `Light`, `Regular`, `Medium`, `SemiBold`, `Bold`, `ExtraBold`, `Black`), followed or not by `Italic` or `Oblique`. Empty is `Bold Italic`. |
 | `fallback` | `[]` | Families tried, in this order, for the characters `family` lacks, such as `["Symbols Nerd Font", "Noto Color Emoji"]`. A character none of them has goes to the fonts of the system, as without a list. A family which is not installed is skipped. These characters are not part of ligatures. |
 | `ligatures` | `true` | Shows the ligatures of the fonts that have some (Fira Code, JetBrains Mono...): `->`, `===` and the like are drawn as one symbol. |
 | `features` | `""`   | OpenType features of the terminal text, separated by spaces or commas: `"ss01"` or `"+ss01"` enables a feature, `"-calt"` disables it, `"cv05=2"` sets a value. A tag is 4 characters; when a tag is repeated, the last one wins. Example: `"zero ss01"`. |

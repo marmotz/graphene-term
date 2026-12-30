@@ -1,4 +1,5 @@
 use super::*;
+use crate::config::{FaceStyle, FontFace};
 use std::path::Path;
 
 const RED: Rgb = Rgb { r: 200, g: 0, b: 0 };
@@ -203,5 +204,23 @@ fn the_fallback_list_of_the_first_profile_replaces_the_others() {
         appearance.font.faces().fallback,
         Some(["Symbols".to_owned()].as_slice())
     );
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn the_bold_and_italic_keys_of_profiles_are_merged_key_by_key() {
+    let dir = temp_dir("faces");
+    write_profile(&dir, "rule", "[font]\nbold_family = \"Hack\"\n");
+    write_profile(
+        &dir,
+        "base",
+        "[font]\nbold_family = \"Other\"\nbold_style = \"Black\"\n",
+    );
+    let appearances = appearances(&dir);
+    let appearance = appearances.of_layers(&["rule".to_owned()], Some("base"));
+    let styled = appearance.font.faces().styled.expect("bold keys");
+    assert_eq!(styled[FontFace::Bold].family.as_deref(), Some("Hack"));
+    assert_eq!(styled[FontFace::Bold].style, FaceStyle::parse("Black"));
+    assert_eq!(appearances.of(None).font.faces().styled, None);
     std::fs::remove_dir_all(dir).unwrap();
 }

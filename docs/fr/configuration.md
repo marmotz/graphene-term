@@ -257,6 +257,12 @@ Voici la liste complète. Les valeurs indiquées sont les valeurs par défaut.
 | `size`    | `14.0` | Taille en points, de 6 à 72.                                                               |
 | `line_height` | `1.3` | Hauteur d'une ligne, en multiple de la taille, de 1,0 à 2,0. |
 | `letter_spacing` | `0.0` | Pixels logiques ajoutés entre les caractères, de -2 à 10 ; une valeur négative les rapproche. |
+| `bold_family` | `""` | Famille de la police du texte en gras. Vide : `family`. |
+| `bold_style` | `""` | Style du texte en gras : une graisse (`Thin`, `ExtraLight`, `Light`, `Regular`, `Medium`, `SemiBold`, `Bold`, `ExtraBold`, `Black`), suivie ou non de `Italic` ou `Oblique`. Vide : `Bold`. |
+| `italic_family` | `""` | Famille de la police du texte en italique. Vide : `family`. |
+| `italic_style` | `""` | Style du texte en italique : une graisse (`Thin`, `ExtraLight`, `Light`, `Regular`, `Medium`, `SemiBold`, `Bold`, `ExtraBold`, `Black`), suivie ou non de `Italic` ou `Oblique`. Vide : `Italic`. |
+| `bold_italic_family` | `""` | Famille de la police du texte en gras italique. Vide : `family`. |
+| `bold_italic_style` | `""` | Style du texte en gras italique : une graisse (`Thin`, `ExtraLight`, `Light`, `Regular`, `Medium`, `SemiBold`, `Bold`, `ExtraBold`, `Black`), suivie ou non de `Italic` ou `Oblique`. Vide : `Bold Italic`. |
 | `fallback` | `[]` | Familles essayées, dans cet ordre, pour les caractères absents de `family`, par exemple `["Symbols Nerd Font", "Noto Color Emoji"]`. Un caractère qu'aucune n'a revient aux polices du système, comme sans liste. Une famille non installée est ignorée. Ces caractères n'entrent pas dans les ligatures. |
 | `ligatures` | `true` | Affiche les ligatures des polices qui en ont (Fira Code, JetBrains Mono...) : `->`, `===` et autres sont dessinés comme un seul symbole. |
 | `features` | `""`  | Features OpenType du texte du terminal, séparées par des espaces ou des virgules : `"ss01"` ou `"+ss01"` active une feature, `"-calt"` la désactive, `"cv05=2"` fixe une valeur. Un tag fait 4 caractères ; si un tag est répété, le dernier l'emporte. Exemple : `"zero ss01"`. |

@@ -112,6 +112,10 @@ messages! {
         FieldHint(field: SettingsField) => field_hint_id,
         /// Font family choice that leaves `font.family` empty.
         SystemMonospace => "system-monospace",
+        /// Family choice of a bold or italic face that leaves it to the terminal font.
+        TerminalFont => "terminal-font",
+        /// Style choice that leaves the key of a face empty, with the style it then is.
+        DefaultStyle { style: String } => "default-style",
         /// Screen choice under the mouse cursor (`quick_terminal.screen = "active"`).
         ActiveScreen => "active-screen",
         /// Primary screen choice (`quick_terminal.screen = "primary"`).
@@ -578,6 +582,7 @@ pub enum SettingsGroup {
     HistoryDirectories,
     OpenRules,
     HintPatterns,
+    FontFaces,
     FontFallback,
     ProfileList,
     Rules,
@@ -590,7 +595,7 @@ pub enum SettingsGroup {
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 25] = [
+    pub const ALL: [SettingsGroup; 26] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
         SettingsGroup::Effects,
@@ -608,6 +613,7 @@ impl SettingsGroup {
         SettingsGroup::HistoryDirectories,
         SettingsGroup::OpenRules,
         SettingsGroup::HintPatterns,
+        SettingsGroup::FontFaces,
         SettingsGroup::FontFallback,
         SettingsGroup::ProfileList,
         SettingsGroup::Rules,
@@ -630,6 +636,12 @@ pub enum SettingsField {
     FontLetterSpacing,
     FontLigatures,
     FontFeatures,
+    FontBoldFamily,
+    FontBoldStyle,
+    FontItalicFamily,
+    FontItalicStyle,
+    FontBoldItalicFamily,
+    FontBoldItalicStyle,
     StartupMode,
     WindowWidth,
     WindowHeight,
@@ -701,7 +713,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 72] = [
+    pub const ALL: [SettingsField; 78] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -709,6 +721,12 @@ impl SettingsField {
         SettingsField::FontLetterSpacing,
         SettingsField::FontLigatures,
         SettingsField::FontFeatures,
+        SettingsField::FontBoldFamily,
+        SettingsField::FontBoldStyle,
+        SettingsField::FontItalicFamily,
+        SettingsField::FontItalicStyle,
+        SettingsField::FontBoldItalicFamily,
+        SettingsField::FontBoldItalicStyle,
         SettingsField::StartupMode,
         SettingsField::WindowWidth,
         SettingsField::WindowHeight,
@@ -1443,6 +1461,7 @@ fn group_key(group: SettingsGroup) -> &'static str {
         SettingsGroup::HistoryDirectories => "history-directories",
         SettingsGroup::OpenRules => "open-rules",
         SettingsGroup::HintPatterns => "hint-patterns",
+        SettingsGroup::FontFaces => "font-faces",
         SettingsGroup::FontFallback => "font-fallback",
         SettingsGroup::ProfileList => "profile-list",
         SettingsGroup::Rules => "rules",
@@ -1519,6 +1538,12 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::FontLetterSpacing => "font-letter-spacing",
         SettingsField::FontLigatures => "font-ligatures",
         SettingsField::FontFeatures => "font-features",
+        SettingsField::FontBoldFamily => "font-bold-family",
+        SettingsField::FontBoldStyle => "font-bold-style",
+        SettingsField::FontItalicFamily => "font-italic-family",
+        SettingsField::FontItalicStyle => "font-italic-style",
+        SettingsField::FontBoldItalicFamily => "font-bold-italic-family",
+        SettingsField::FontBoldItalicStyle => "font-bold-italic-style",
         SettingsField::StartupMode => "startup-mode",
         SettingsField::WindowWidth => "window-width",
         SettingsField::WindowHeight => "window-height",

@@ -55,7 +55,7 @@ background = "#3b0000"
 | `cwd` | Startverzeichnis, `~` für Ihren persönlichen Ordner. Ohne diesen Schlüssel das Verzeichnis des aktiven Bereichs. Ein nicht mehr vorhandenes Verzeichnis ergibt das nächste übergeordnete. |
 | `[env]` | Variablen, die der Umgebung des Programms hinzugefügt werden. |
 | `theme` | Design des Bereichs, nach Name: siehe [Farben eines Bereichs](#farben-eines-bereichs). |
-| `[font]` | `family`, `size` (Punkte von 6 bis 72 oder `"+2"` / `"-1"` relativ zu `font.size`), `line_height`, `letter_spacing` und `fallback`. Siehe [Schrift eines Bereichs](#schrift-eines-bereichs). |
+| `[font]` | `family`, `size` (Punkte von 6 bis 72 oder `"+2"` / `"-1"` relativ zu `font.size`), `line_height`, `letter_spacing`, `fallback` sowie Familie und Stil `bold_*`, `italic_*` und `bold_italic_*`. Siehe [Schrift eines Bereichs](#schrift-eines-bereichs). |
 | `[colors]`, `[ui]` | Farben, die die des Designs ersetzen, mit den Schlüsseln einer [Designdatei](themes.md). |
 
 Eine Datei wird Schlüssel für Schlüssel gelesen: Ein Fehler wird im Banner oben im
@@ -92,6 +92,10 @@ Bereiche sofort neu eingefärbt.
 - `fallback` nennt die Familien, die für die Zeichen versucht werden, die der Schrift
   fehlen. Die Liste ersetzt `font.fallback`, sie ergänzt es nicht; `[]` entfernt sie für
   den Bereich.
+- `bold_family`, `bold_style`, `italic_family`, `italic_style`, `bold_italic_family` und
+  `bold_italic_style` wählen die Schriften für fetten und kursiven Text. Jeder Schlüssel
+  ersetzt für sich den aus [`[font]`](configuration.md#font); ein fehlender oder leerer
+  Schlüssel behält ihn.
 - Der [Zoom des Bereichs](keybindings.md#blättern-und-schriftgröße) kommt obendrauf, und
   das Zurücksetzen führt zur Größe des Profils zurück.
 - Ligaturen und `font.features` gelten aus `config.toml` für alle Bereiche.

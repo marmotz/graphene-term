@@ -251,6 +251,12 @@ Esta es la lista completa. Los valores mostrados son los de por defecto.
 | `size`   | `14.0`  | Tamaño en puntos, de 6 a 72.                                                            |
 | `line_height` | `1.3` | Altura de una línea, como múltiplo del tamaño, de 1,0 a 2,0. |
 | `letter_spacing` | `0.0` | Píxeles lógicos añadidos entre caracteres, de -2 a 10; un valor negativo los acerca. |
+| `bold_family` | `""` | Familia de la fuente del texto en negrita. Vacío: `family`. |
+| `bold_style` | `""` | Estilo del texto en negrita: un grosor (`Thin`, `ExtraLight`, `Light`, `Regular`, `Medium`, `SemiBold`, `Bold`, `ExtraBold`, `Black`), seguido o no de `Italic` u `Oblique`. Vacío: `Bold`. |
+| `italic_family` | `""` | Familia de la fuente del texto en cursiva. Vacío: `family`. |
+| `italic_style` | `""` | Estilo del texto en cursiva: un grosor (`Thin`, `ExtraLight`, `Light`, `Regular`, `Medium`, `SemiBold`, `Bold`, `ExtraBold`, `Black`), seguido o no de `Italic` u `Oblique`. Vacío: `Italic`. |
+| `bold_italic_family` | `""` | Familia de la fuente del texto en negrita cursiva. Vacío: `family`. |
+| `bold_italic_style` | `""` | Estilo del texto en negrita cursiva: un grosor (`Thin`, `ExtraLight`, `Light`, `Regular`, `Medium`, `SemiBold`, `Bold`, `ExtraBold`, `Black`), seguido o no de `Italic` u `Oblique`. Vacío: `Bold Italic`. |
 | `fallback` | `[]` | Familias que se prueban, en este orden, para los caracteres que no tiene `family`, por ejemplo `["Symbols Nerd Font", "Noto Color Emoji"]`. Un carácter que ninguna tiene pasa a las fuentes del sistema, como sin lista. Una familia no instalada se omite. Estos caracteres no forman parte de las ligaduras. |
 | `ligatures` | `true` | Muestra las ligaduras de las fuentes que las tienen (Fira Code, JetBrains Mono...): `->`, `===` y similares se dibujan como un solo símbolo. |
 | `features` | `""`   | Características OpenType del texto del terminal, separadas por espacios o comas: `"ss01"` o `"+ss01"` activa una característica, `"-calt"` la desactiva, `"cv05=2"` fija un valor. Una etiqueta tiene 4 caracteres; cuando una etiqueta se repite, gana la última. Ejemplo: `"zero ss01"`. |

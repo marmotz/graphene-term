@@ -54,14 +54,14 @@ _terminé, voir [technical.md](features/first-steps/technical.md)_ — 5/5 tasks
 
 ## Réglages de police ·  [overview](features/font-settings/overview.md)
 
-_tâches créées, voir [technical.md](features/font-settings/technical.md)_ — 3/4 tasks done
+_terminé, voir [technical.md](features/font-settings/technical.md)_ — 4/4 tasks done
 
 | Done | Issue                                                       | Title                                                           | Blocked by |
 |------|-------------------------------------------------------------|-----------------------------------------------------------------|------------|
 | [x]  | [#633](https://github.com/marmotz/graphene-term/issues/633) | feat: set the line height and letter spacing                    | —          |
 | [x]  | [#637](https://github.com/marmotz/graphene-term/issues/637) | feat: draw box, block and Powerline characters without the font | —          |
 | [x]  | [#640](https://github.com/marmotz/graphene-term/issues/640) | feat: choose fallback fonts                                     | #633       |
-| [ ]  | [#644](https://github.com/marmotz/graphene-term/issues/644) | feat: choose the fonts of bold and italic text                  | #633       |
+| [x]  | [#644](https://github.com/marmotz/graphene-term/issues/644) | feat: choose the fonts of bold and italic text                  | #633       |
 
 ## Contraste et information sans la couleur ·  [overview](features/high-contrast/overview.md)
 

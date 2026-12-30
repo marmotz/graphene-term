@@ -16,6 +16,18 @@
 # line_height = 1.3
 ## Logical pixels added between characters, from -2 to 10 (negative brings them closer).
 # letter_spacing = 0.0
+## Font of bold text. Empty: the font above.
+# bold_family = ""
+## Style of bold text, a weight and Italic or Oblique, such as "SemiBold". Empty: "Bold".
+# bold_style = ""
+## Font of italic text. Empty: the font above.
+# italic_family = ""
+## Style of italic text, such as "Light Italic". Empty: "Italic".
+# italic_style = ""
+## Font of bold italic text. Empty: the font above.
+# bold_italic_family = ""
+## Style of bold italic text, such as "Black Oblique". Empty: "Bold Italic".
+# bold_italic_style = ""
 ## Families tried in order for the characters the font above lacks, before the system ones.
 # fallback = []
 ## Show the ligatures of fonts that have some (Fira Code, JetBrains Mono...).

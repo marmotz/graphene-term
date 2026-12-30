@@ -171,6 +171,7 @@ src/
     mod.rs           Config: the model of config.toml, key-by-key parsing and validation
     ai.rs            the [ai] section: assistant and [ai.providers.<name>] tables, their checks (pure)
     error.rs         errors found in the files, with their place and key path
+    faces.rs         family and style of the bold, italic and bold italic text (FaceChoices, pure)
     files.rs         loading and reloading of the files: creation, completion, migration
     options.rs       the table of the simple options: key, control, value and reading, shared by the
                      reader and the settings (pure)

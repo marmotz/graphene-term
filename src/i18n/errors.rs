@@ -212,6 +212,8 @@ pub enum ValueError {
     /// The detail of the `toml` crate: wrong type, unknown variant.
     Detail(String),
     NotANumber,
+    /// Not a weight name followed or not by `Italic` or `Oblique`.
+    FontStyle(String),
     NotNegative,
     AtLeast(f64),
     GreaterThanZero,
@@ -591,6 +593,10 @@ fn reason_fluent<'a>(reason: &'a ValueError, args: &mut FluentArgs<'a>) -> &'sta
         ValueError::InvalidFeature(item) => {
             args.set("item", item.as_str());
             "invalid-feature"
+        }
+        ValueError::FontStyle(style) => {
+            args.set("style", style.as_str());
+            "font-style"
         }
         ValueError::EmptyScreen => "empty-screen",
         ValueError::UnknownModifier { modifier, shortcut } => {

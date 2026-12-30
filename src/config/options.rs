@@ -7,12 +7,13 @@ use toml::de::DeValue;
 
 use super::reader::{Checked, Clamp, Reader, effect, non_empty, number, positive_size};
 use super::{
-    Config, CursorShape, EffectSource, FontFeatureList, Language, MAX_FONT_SIZE,
-    MAX_KEY_HINTS_DELAY_MS, MAX_LETTER_SPACING, MAX_LINE_HEIGHT, MAX_QUICK_TERMINAL_ANIMATION_MS,
-    MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES, MAX_SEQUENCE_TIMEOUT_MS, MIN_FONT_SIZE,
-    MIN_LETTER_SPACING, MIN_LINE_HEIGHT, MIN_QUICK_TERMINAL_SIZE, MinimumContrast, OnClose,
-    ProgramWrite, QuickTerminalEdge, QuickTerminalScreen, SshMode, StartupMode, TabPosition,
-    UpdateInterval, WindowScope, WindowStartup,
+    Config, CursorShape, EffectSource, FaceStyle, FontFace, FontFeatureList, Language,
+    MAX_FONT_SIZE, MAX_KEY_HINTS_DELAY_MS, MAX_LETTER_SPACING, MAX_LINE_HEIGHT,
+    MAX_QUICK_TERMINAL_ANIMATION_MS, MAX_QUICK_TERMINAL_SIZE, MAX_SCROLLBACK_LINES,
+    MAX_SEQUENCE_TIMEOUT_MS, MIN_FONT_SIZE, MIN_LETTER_SPACING, MIN_LINE_HEIGHT,
+    MIN_QUICK_TERMINAL_SIZE, MinimumContrast, OnClose, ProgramWrite, QuickTerminalEdge,
+    QuickTerminalScreen, SshMode, StartupMode, TabPosition, UpdateInterval, WindowScope,
+    WindowStartup,
 };
 use crate::i18n::{ChoiceMsg, SettingsField as Field, ValueError};
 use crate::input::keybindings;
@@ -143,6 +144,12 @@ pub(crate) fn spec(field: Field) -> Option<&'static OptionSpec> {
         Field::FontLetterSpacing => &FONT_LETTER_SPACING,
         Field::FontLigatures => &FONT_LIGATURES,
         Field::FontFeatures => &FONT_FEATURES,
+        Field::FontBoldFamily => &FONT_BOLD_FAMILY,
+        Field::FontBoldStyle => &FONT_BOLD_STYLE,
+        Field::FontItalicFamily => &FONT_ITALIC_FAMILY,
+        Field::FontItalicStyle => &FONT_ITALIC_STYLE,
+        Field::FontBoldItalicFamily => &FONT_BOLD_ITALIC_FAMILY,
+        Field::FontBoldItalicStyle => &FONT_BOLD_ITALIC_STYLE,
         Field::StartupMode => &STARTUP_MODE,
         Field::WindowWidth => &WINDOW_WIDTH,
         Field::WindowHeight => &WINDOW_HEIGHT,
@@ -315,6 +322,118 @@ const FONT_LETTER_SPACING: OptionSpec = OptionSpec {
         );
     },
 };
+
+const FONT_BOLD_FAMILY: OptionSpec = OptionSpec {
+    path: &["font", "bold_family"],
+    control: Control::Choice(Choices::Dynamic),
+    get: |config| optional(config.font.faces[FontFace::Bold].family.as_deref()),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.font.faces[FontFace::Bold].family,
+            &previous.font.faces[FontFace::Bold].family,
+            |family: String| Checked::Valid(Some(family).filter(|f| !f.is_empty())),
+        );
+    },
+};
+
+const FONT_BOLD_STYLE: OptionSpec = OptionSpec {
+    path: &["font", "bold_style"],
+    control: Control::Choice(Choices::Dynamic),
+    get: |config| face_style(config.font.faces[FontFace::Bold].style),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.font.faces[FontFace::Bold].style,
+            &previous.font.faces[FontFace::Bold].style,
+            read_face_style,
+        );
+    },
+};
+
+const FONT_ITALIC_FAMILY: OptionSpec = OptionSpec {
+    path: &["font", "italic_family"],
+    control: Control::Choice(Choices::Dynamic),
+    get: |config| optional(config.font.faces[FontFace::Italic].family.as_deref()),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.font.faces[FontFace::Italic].family,
+            &previous.font.faces[FontFace::Italic].family,
+            |family: String| Checked::Valid(Some(family).filter(|f| !f.is_empty())),
+        );
+    },
+};
+
+const FONT_ITALIC_STYLE: OptionSpec = OptionSpec {
+    path: &["font", "italic_style"],
+    control: Control::Choice(Choices::Dynamic),
+    get: |config| face_style(config.font.faces[FontFace::Italic].style),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.font.faces[FontFace::Italic].style,
+            &previous.font.faces[FontFace::Italic].style,
+            read_face_style,
+        );
+    },
+};
+
+const FONT_BOLD_ITALIC_FAMILY: OptionSpec = OptionSpec {
+    path: &["font", "bold_italic_family"],
+    control: Control::Choice(Choices::Dynamic),
+    get: |config| optional(config.font.faces[FontFace::BoldItalic].family.as_deref()),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.font.faces[FontFace::BoldItalic].family,
+            &previous.font.faces[FontFace::BoldItalic].family,
+            |family: String| Checked::Valid(Some(family).filter(|f| !f.is_empty())),
+        );
+    },
+};
+
+const FONT_BOLD_ITALIC_STYLE: OptionSpec = OptionSpec {
+    path: &["font", "bold_italic_style"],
+    control: Control::Choice(Choices::Dynamic),
+    get: |config| face_style(config.font.faces[FontFace::BoldItalic].style),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.font.faces[FontFace::BoldItalic].style,
+            &previous.font.faces[FontFace::BoldItalic].style,
+            read_face_style,
+        );
+    },
+};
+
+/// A style of a face as written in the file, empty when unset.
+fn face_style(style: Option<FaceStyle>) -> Scalar {
+    Scalar::Text(style.map(|style| style.to_string()).unwrap_or_default())
+}
+
+/// A style of a face: empty is unset.
+pub(super) fn read_face_style(text: String) -> Checked<Option<FaceStyle>> {
+    if text.is_empty() {
+        return Checked::Valid(None);
+    }
+    match FaceStyle::parse(&text) {
+        Some(style) => Checked::Valid(Some(style)),
+        None => Checked::Invalid(ValueError::FontStyle(text)),
+    }
+}
 
 const FONT_LIGATURES: OptionSpec = OptionSpec {
     path: &["font", "ligatures"],

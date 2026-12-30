@@ -12,8 +12,8 @@ use serde::Deserialize;
 use super::error::{ConfigError, ConfigErrorKind, key_path};
 use super::reader::{Reader, parse_root};
 use super::{
-    MAX_FONT_SIZE, MAX_LETTER_SPACING, MAX_LINE_HEIGHT, MIN_FONT_SIZE, MIN_LETTER_SPACING,
-    MIN_LINE_HEIGHT,
+    FaceChoices, FontFace, MAX_FONT_SIZE, MAX_LETTER_SPACING, MAX_LINE_HEIGHT, MIN_FONT_SIZE,
+    MIN_LETTER_SPACING, MIN_LINE_HEIGHT,
 };
 use crate::i18n::{ConfigMsg, ValueError};
 use crate::theme::{self, ColorKey};
@@ -40,6 +40,8 @@ pub struct ProfileFont {
     pub letter_spacing: Option<f32>,
     /// Replaces `font.fallback`, never adds to it.
     pub fallback: Option<Vec<String>>,
+    /// The keys of the bold, italic and bold italic faces the profile sets.
+    pub faces: FaceChoices,
 }
 
 /// A profile. Every key is optional: what it leaves out keeps the global behaviour.
@@ -358,6 +360,25 @@ fn read_font(reader: &mut Reader<'_>, table: &DeTable<'_>, font: &mut ProfileFon
                     super::reader::Checked::Valid(Some(super::values::family_list(families)))
                 },
             ),
+            "bold_family" | "italic_family" | "bold_italic_family" => {
+                let face = FontFace::ALL.into_iter().find(|f| f.family_key() == name);
+                if let Some(face) = face {
+                    font.faces[face].family =
+                        string(reader, value, &segments).filter(|family| !family.is_empty());
+                }
+            }
+            "bold_style" | "italic_style" | "bold_italic_style" => {
+                if let Some(face) = FontFace::ALL.into_iter().find(|f| f.style_key() == name) {
+                    reader.set(
+                        value,
+                        &segments,
+                        &format!("font.{name}"),
+                        &mut font.faces[face].style,
+                        &None,
+                        super::options::read_face_style,
+                    );
+                }
+            }
             _ => reader.unknown_key(
                 Some("font"),
                 name,

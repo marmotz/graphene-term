@@ -20,10 +20,11 @@ use crate::config::{
     MIN_FONT_SIZE, MIN_LETTER_SPACING, MIN_LINE_HEIGHT,
 };
 use crate::i18n::{
-    self, ConfigMsg, Lang, Msg, ProfileMsg, SettingsGroup, SettingsMsg, TerminalMsg, UiText,
+    self, ConfigMsg, Lang, Msg, ProfileMsg, SettingsField as Field, SettingsGroup, SettingsMsg,
+    TerminalMsg, UiText,
 };
 use crate::renderer::egui_layer::text::{Style, Texts};
-use crate::settings::model::SettingsModel;
+use crate::settings::model::{self, SettingsModel};
 use crate::theme::{ColorKey, NameError, format_color};
 
 /// Width of the list of profiles, beside the fields of the selected one.
@@ -348,6 +349,12 @@ impl View {
                     ui.vertical(|ui| {
                         self.number_field(ui, lang, model, name, profile, field, ops);
                     });
+                    ui.end_row();
+                }
+
+                for field in model::FACE_FIELDS {
+                    self.marks.label(ui, self.marks.field(lang, field));
+                    face_list(ui, lang, model, name, profile, field, ops);
                     ui.end_row();
                 }
 
@@ -910,6 +917,46 @@ fn family_list(
     let current = profile.font.family.as_deref().unwrap_or_default();
     if let Some(picked) = name_list(ui, "profile_family", current, global, model.font_families()) {
         ops.push(set(name, &["font", "family"], non_empty(picked)));
+    }
+}
+
+/// The family or the style of a bold or italic face the profile sets, or the one of the
+/// settings.
+fn face_list(
+    ui: &mut Ui,
+    lang: Lang,
+    model: &SettingsModel,
+    name: &str,
+    profile: &Profile,
+    field: Field,
+    ops: &mut Vec<ProfileOp>,
+) {
+    let Some((face, style)) = model::face_field(field) else {
+        return;
+    };
+    let choice = &profile.font.faces[face];
+    let (key, current, names) = if style {
+        // The styles of the family the face has in the panes of the profile.
+        let family = choice
+            .family
+            .as_deref()
+            .or(model.config().font.faces[face].family.as_deref())
+            .or(profile.font.family.as_deref());
+        let current = choice.style.map(|style| style.to_string());
+        (face.style_key(), current, model.face_styles(family))
+    } else {
+        let names = model.font_families().to_vec();
+        (face.family_key(), choice.family.clone(), names)
+    };
+    let global = || {
+        i18n::text(
+            lang,
+            &Msg::Settings(SettingsMsg::ProfileEditor(ProfileMsg::GlobalValue)),
+        )
+    };
+    let current = current.unwrap_or_default();
+    if let Some(picked) = name_list(ui, key, &current, global, &names) {
+        ops.push(set(name, &["font", key], non_empty(picked)));
     }
 }
 

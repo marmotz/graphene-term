@@ -123,9 +123,10 @@ fn reason_index(reason: &ValueError) -> usize {
         ValueError::ModelTwice => 36,
         ValueError::HeaderList => 34,
         ValueError::NumberRange { .. } => 37,
+        ValueError::FontStyle(_) => 38,
     }
 }
-const REASON_COUNT: usize = 38;
+const REASON_COUNT: usize = 39;
 
 /// Every reason of a rejected value.
 pub(in crate::i18n) fn reasons() -> Vec<ValueError> {
@@ -133,6 +134,7 @@ pub(in crate::i18n) fn reasons() -> Vec<ValueError> {
         ValueError::Detail("invalid type: string, expected a boolean".into()),
         ValueError::Direction,
         ValueError::Ratio,
+        ValueError::FontStyle("Heavy".into()),
         ValueError::TabTables,
         ValueError::NotOneOf {
             value: "gemini".into(),

@@ -287,6 +287,12 @@ settings-field = { $field ->
     [font-letter-spacing] Letter spacing
     [font-ligatures] Ligatures
     [font-features] OpenType features
+    [font-bold-family] Bold font
+    [font-bold-style] Bold style
+    [font-italic-family] Italic font
+    [font-italic-style] Italic style
+    [font-bold-italic-family] Bold italic font
+    [font-bold-italic-style] Bold italic style
     [startup-mode] Window size
     [window-startup] At launch
     [default-layout] Default layout
@@ -371,6 +377,7 @@ settings-group = { $group ->
     [display] Display
     [hosts] Hosts
     [history-state] State
+    [font-faces] Bold and italic
     [font-fallback] Fallback fonts
     [history-hosts] Recorded SSH hosts
     [history-commands] Excluded commands
@@ -391,6 +398,12 @@ settings-field-hint = { $field ->
     [font-letter-spacing] Pixels added between characters, or removed when negative, from -2 to 10. Default: { $default }.
     [font-ligatures] Draws -> or === as one symbol, with the fonts that have ligatures. Default: on.
     [font-features] OpenType features of the font, such as zero or ss01. Default: none.
+    [font-bold-family] Font of bold text. Default: the terminal font.
+    [font-bold-style] Weight and slant of bold text. Default: Bold.
+    [font-italic-family] Font of italic text. Default: the terminal font.
+    [font-italic-style] Weight and slant of italic text. Default: Italic.
+    [font-bold-italic-family] Font of bold italic text. Default: the terminal font.
+    [font-bold-italic-style] Weight and slant of bold italic text. Default: Bold Italic.
     [startup-mode] Size of a new window. Default: configured size.
     [window-startup] What Graphene opens when it starts. Default: empty window.
     [default-layout] Layout opened at launch when Window › At startup is set to a layout. Default: none.
@@ -1125,6 +1138,7 @@ config-invalid-value = invalid value for `{ $path }`: { $reason ->
     [ratio] expected a number between 0 and 1
     [tab-tables] expected [[tab]] tables
     [invalid-feature] invalid feature "{ $item }", expected "tag", "+tag", "-tag" or "tag=N" with a tag of 4 ASCII characters
+    [font-style] unknown style "{ $style }", expected a weight such as "Regular" or "Bold", followed or not by "Italic" or "Oblique"
     [empty-screen] must not be empty, expected "active", "primary" or a screen name
     [unknown-modifier] unknown modifier "{ $modifier }" in "{ $shortcut }"
     [missing-key] missing key in "{ $shortcut }"
@@ -1259,6 +1273,8 @@ history-erase-ask = Erase all…
 history-erase-all = Erase all
 history-erase-confirm = Erase every recorded block? This cannot be undone.
 history-erase-cancel = Cancel
+terminal-font = Terminal font
+default-style = Default ({ $style })
 font-fallback-hint = Tried in this order for the characters the terminal font lacks, before the fonts of the system.
 font-fallback-empty = No fallback font: the system chooses one for missing characters.
 font-fallback-add = Add a font

@@ -277,6 +277,12 @@ settings-field = { $field ->
     [font-letter-spacing] Espacement des caractères
     [font-ligatures] Ligatures
     [font-features] Fonctionnalités OpenType
+    [font-bold-family] Police du gras
+    [font-bold-style] Style du gras
+    [font-italic-family] Police de l'italique
+    [font-italic-style] Style de l'italique
+    [font-bold-italic-family] Police du gras italique
+    [font-bold-italic-style] Style du gras italique
     [startup-mode] Taille de la fenêtre
     [window-startup] Au démarrage
     [default-layout] Layout par défaut
@@ -361,6 +367,7 @@ settings-group = { $group ->
     [display] Affichage
     [hosts] Hôtes
     [history-state] État
+    [font-faces] Gras et italique
     [font-fallback] Polices de secours
     [history-hosts] Hôtes SSH enregistrés
     [history-commands] Commandes exclues
@@ -381,6 +388,12 @@ settings-field-hint = { $field ->
     [font-letter-spacing] Pixels ajoutés entre les caractères, ou retirés si négatif, de -2 à 10. Par défaut : { $default }.
     [font-ligatures] -> ou === en un seul symbole, si la police le permet. Par défaut : activé.
     [font-features] Fonctionnalités OpenType de la police, comme zero ou ss01. Par défaut : aucune.
+    [font-bold-family] Police du texte en gras. Par défaut : la police du terminal.
+    [font-bold-style] Graisse et pente du texte en gras. Par défaut : Bold.
+    [font-italic-family] Police du texte en italique. Par défaut : la police du terminal.
+    [font-italic-style] Graisse et pente du texte en italique. Par défaut : Italic.
+    [font-bold-italic-family] Police du texte en gras italique. Par défaut : la police du terminal.
+    [font-bold-italic-style] Graisse et pente du texte en gras italique. Par défaut : Bold Italic.
     [startup-mode] Taille d'une nouvelle fenêtre. Par défaut : taille configurée.
     [window-startup] Ce que Graphene ouvre à son lancement. Par défaut : fenêtre vide.
     [default-layout] Layout ouvert au lancement si Fenêtre › Au démarrage demande un layout. Par défaut : aucun.
@@ -1065,6 +1078,7 @@ config-invalid-value = valeur invalide pour `{ $path }` : { $reason ->
     [ratio] un nombre entre 0 et 1 attendu
     [tab-tables] des tables [[tab]] attendues
     [invalid-feature] fonctionnalité invalide "{ $item }", attendu "tag", "+tag", "-tag" ou "tag=N" avec un tag de 4 caractères ASCII
+    [font-style] style « { $style } » inconnu, attendu une graisse comme « Regular » ou « Bold », suivie ou non de « Italic » ou « Oblique »
     [empty-screen] ne doit pas être vide, attendu "active", "primary" ou un nom d'écran
     [unknown-modifier] modificateur inconnu "{ $modifier }" dans "{ $shortcut }"
     [missing-key] touche manquante dans "{ $shortcut }"
@@ -1196,6 +1210,8 @@ history-erase-ask = Tout effacer…
 history-erase-all = Tout effacer
 history-erase-confirm = Effacer tous les blocs enregistrés ? Cette action est irréversible.
 history-erase-cancel = Annuler
+terminal-font = Police du terminal
+default-style = Par défaut ({ $style })
 font-fallback-hint = Essayées dans cet ordre pour les caractères absents de la police du terminal, avant les polices du système.
 font-fallback-empty = Aucune police de secours : le système en choisit une pour les caractères absents.
 font-fallback-add = Ajouter une police

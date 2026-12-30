@@ -13,6 +13,7 @@ use crate::i18n::ConfigMsg;
 mod ai;
 pub mod edit;
 mod error;
+pub mod faces;
 mod files;
 pub mod layouts;
 pub(crate) mod options;
@@ -30,6 +31,7 @@ pub use self::ai::{
     is_provider_name, is_variable_name,
 };
 pub use self::error::{ConfigError, ConfigErrorKind, key_path};
+pub use self::faces::{FaceChoice, FaceChoices, FaceStyle, FontFace, Slant};
 pub(crate) use self::files::reload_from;
 pub use self::files::{load, reload};
 pub use self::paths::{
@@ -161,6 +163,7 @@ impl Default for Config {
                 line_height: DEFAULT_LINE_HEIGHT,
                 letter_spacing: DEFAULT_LETTER_SPACING,
                 fallback: Vec::new(),
+                faces: FaceChoices::default(),
                 ligatures: true,
                 features: FontFeatureList::default(),
             },

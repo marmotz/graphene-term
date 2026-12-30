@@ -1,4 +1,5 @@
 use super::*;
+use crate::config::{FaceChoice, FaceStyle, FontFace};
 use crate::i18n::Lang;
 
 fn parse_text(text: &str) -> (Profile, Vec<ConfigError>) {
@@ -228,4 +229,19 @@ fn a_fallback_list_is_read_and_may_be_empty() {
     let (profile, errors) = parse_text("[font]\nfallback = 3");
     assert_eq!(profile.font.fallback, None);
     assert_eq!(keys(&errors), ["font.fallback"]);
+}
+
+#[test]
+fn a_profile_reads_the_bold_and_italic_keys_and_ignores_an_unreadable_style() {
+    let (profile, errors) = parse_text(
+        "[font]\nbold_family = \"Hack\"\nitalic_style = \"Heavy\"\nbold_italic_style = \"Black Italic\"",
+    );
+    assert_eq!(keys(&errors), ["font.italic_style"]);
+    let faces = &profile.font.faces;
+    assert_eq!(faces[FontFace::Bold].family.as_deref(), Some("Hack"));
+    assert_eq!(faces[FontFace::Italic], FaceChoice::default());
+    assert_eq!(
+        faces[FontFace::BoldItalic].style,
+        FaceStyle::parse("Black Italic")
+    );
 }
