@@ -98,22 +98,6 @@ _tâches créées — voir [technical.md](features/standard-shell-marks/technica
 | [ ]  | [#674](https://github.com/marmotz/graphene-term/issues/674) | feat: split blocks in shells run inside an integrated shell       | #673       |
 | [ ]  | [#676](https://github.com/marmotz/graphene-term/issues/676) | feat: take the current directory from OSC 7                       | #674       |
 
-## startup-and-memory
-
-9/9 tasks done
-
-| Done | Issue                                                       | Title                                                               | Blocked by |
-|------|-------------------------------------------------------------|---------------------------------------------------------------------|------------|
-| [x]  | [#776](https://github.com/marmotz/graphene-term/issues/776) | perf(renderer): request the GPU device with memory-saving hints     | #634       |
-| [x]  | [#777](https://github.com/marmotz/graphene-term/issues/777) | perf(i18n): parse a language bundle on first use                    | #634       |
-| [x]  | [#778](https://github.com/marmotz/graphene-term/issues/778) | perf(mux): release the client output queue once drained             | #634       |
-| [x]  | [#779](https://github.com/marmotz/graphene-term/issues/779) | build: tune the release profile (LTO, one codegen unit, strip)      | #634       |
-| [x]  | [#780](https://github.com/marmotz/graphene-term/issues/780) | perf(terminal): reduce the synchronized update buffer of each pane  | #634       |
-| [x]  | [#626](https://github.com/marmotz/graphene-term/issues/626) | fix(benchmark): count the multiplexing server in the memory figures | —          |
-| [x]  | [#628](https://github.com/marmotz/graphene-term/issues/628) | feat(benchmark): record the startup steps of Graphene               | #626       |
-| [x]  | [#630](https://github.com/marmotz/graphene-term/issues/630) | feat(benchmark): compare two results and track them at each release | #626, #628 |
-| [x]  | [#634](https://github.com/marmotz/graphene-term/issues/634) | perf: profile startup and memory and set the targets                | #626, #628 |
-
 ## Historique plus long et compressé ·  [overview](features/compressed-scrollback/overview.md)
 
 _tâches créées, voir [technical.md](features/compressed-scrollback/technical.md)_ — 0/6 tasks done
