@@ -1,6 +1,0 @@
-type = "feature"
-guide = "themes.md#built-in-themes"
-
-en = """
-Two high contrast themes, graphene-contrast-dark and graphene-contrast-light, are built in: text and ANSI colors reach 7:1 on the background.
-"""

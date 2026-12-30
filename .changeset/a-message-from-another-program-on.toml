@@ -1,5 +1,0 @@
-type = "security"
-
-en = """
-A message from another program on D-Bus can no longer make Graphene use up memory or lose its connection to the bus (RUSTSEC-2026-0740).
-"""

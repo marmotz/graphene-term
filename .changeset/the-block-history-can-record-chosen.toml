@@ -1,6 +1,0 @@
-type = "feature"
-guide = "command-blocks.md#block-history"
-
-en = """
-The block history can record chosen SSH hosts (user@host) and leave out command lines (with * wildcards) and folders, from the Block history section of the settings.
-"""

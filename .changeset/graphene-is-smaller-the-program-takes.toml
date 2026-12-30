@@ -1,5 +1,0 @@
-type = "performance"
-
-en = """
-Graphene is smaller: the program takes about a fifth less disk space, the packages are smaller to download, and it uses a little less memory. Building it from the source now takes about twice as long.
-"""

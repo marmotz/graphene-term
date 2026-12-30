@@ -2,6 +2,108 @@
 
 _This file is generated from `changelog.toml`: do not edit it by hand._
 
+## 0.11.0 - 2026-12-30
+
+### Features
+
+- Block history: keep finished commands and their output in an encrypted history on this computer, then search it, copy from it, rerun from it or erase it. Off by default, it masks the secrets it recognizes (detection is not exhaustive), and panes and tabs can be made private.
+- Copy mode (`Ctrl+Shift+Y`, `Cmd+Shift+Y` on macOS): move through commands and their output, search, select and copy with the keyboard, while the program keeps running.
+- The settings open in a window of their own, which replaces the settings tab: place it beside the terminal and see the changes in every terminal window.
+- A **First steps** window opens at the first launch (once after this update too) to pick the theme and the font, choose whether to keep tips and explanations, set up the optional assistant and see the keys worth knowing.
+- Common command failures (not found, permission denied, missing file, port in use, full disk) are explained under the block, with a command to look into it that you can insert or run. Turn it off with `help.tips`.
+- More font settings: fallback fonts, fonts for bold and italic text, line height and letter spacing. Box drawing and Powerline characters now stay joined at any size.
+- Readability: two high contrast themes, used when the system asks for more contrast, a minimum contrast setting for faint text, and failures, errors and pauses that can be told apart without colors.
+
+### Changes
+
+- A more consistent interface: dialogs and lists dim the window behind them, errors show as notes in the corner of the panes, and the command palette groups its entries, your latest actions first.
+
+### Performance
+
+- Graphene takes about a fifth less disk space and uses less memory. Building it from source takes about twice as long, and on Linux now also needs Perl and `make`.
+
+### Security
+
+- A message from another program on D-Bus can no longer make Graphene use up memory or lose its connection to the bus (RUSTSEC-2026-0740).
+
+### Fixes
+
+- Chinese, Japanese, Korean and other characters missing from the interface fonts are no longer empty boxes, and input methods work in the history search and name fields.
+
+<details>
+<summary>All changes</summary>
+
+### Features
+
+- The command palette lists its entries in titled groups, your five latest actions first, and shows the icon of its group beside each entry. ([#769](https://github.com/marmotz/graphene-term/pull/769))
+- A command that fails for a common reason (not found, permission denied, missing file, port in use, full disk) is now explained under its block, with a command to look into it that the **Insert** button puts at the prompt and the **Run** button runs. Turn it off with `help.tips`. ([#771](https://github.com/marmotz/graphene-term/pull/771))
+- A **First steps** window opens at the first launch (once after this update too) with the keys worth knowing and a link to the help, whose welcome page no longer opens by itself. Open it again from the command palette. ([#771](https://github.com/marmotz/graphene-term/pull/771))
+- The **First steps** window has a step to keep the tips and explanations or not and to set up a provider of the optional assistant: saving one turns the assistant on. ([#771](https://github.com/marmotz/graphene-term/pull/771))
+- The **First steps** window now starts with two steps to pick the theme and the font with its size, with a sample of the result. ([#771](https://github.com/marmotz/graphene-term/pull/771))
+- In the block history window, copy a command, its output or both, put a command back at the prompt without running it, export a block, and erase one block, a period or everything. ([#781](https://github.com/marmotz/graphene-term/pull/781))
+- Keep the finished commands and their output in an encrypted history on this computer, with limits of age and size. Off by default: turn it on in the Block history section of the settings. ([#781](https://github.com/marmotz/graphene-term/pull/781))
+- Panes and tabs can be made private (Private pane and Private tab in the command palette): the commands they run are not recorded in the block history. ([#781](https://github.com/marmotz/graphene-term/pull/781))
+- Search the block history from the command palette: a window lists the recorded commands with a preview of their output, and filters them by text, failure, folder, host and period. ([#781](https://github.com/marmotz/graphene-term/pull/781))
+- The block history also keeps the command still running when you close its pane or tab, with its output so far, marked as interrupted. ([#781](https://github.com/marmotz/graphene-term/pull/781))
+- The block history also records the commands finished while no window was open, when their window is taken back. ([#781](https://github.com/marmotz/graphene-term/pull/781))
+- The block history can record chosen SSH hosts (user@host) and leave out command lines (with * wildcards) and folders, from the Block history section of the settings. ([#781](https://github.com/marmotz/graphene-term/pull/781))
+- The block history masks the keys, tokens and passwords it recognizes before writing anything. Detection is not exhaustive. ([#781](https://github.com/marmotz/graphene-term/pull/781))
+- The previous output of a reopened tab or pane stays after its window is detached and taken back, its tab moved to another window or Graphene restarted. ([#781](https://github.com/marmotz/graphene-term/pull/781))
+- With the block history on, a reopened tab or pane shows its previous output again, a command which was still running marked interrupted; with it off, a line says that turning it on would keep it. ([#781](https://github.com/marmotz/graphene-term/pull/781))
+- A failed command can now be told apart without colors: its status bar is dashed. Turn the dashes off in the **Blocks** section of the settings, or with `blocks.failure_dashes`. ([#783](https://github.com/marmotz/graphene-term/pull/783))
+- A new theme.minimum_contrast setting corrects terminal text too faint to read on its background: readable (4.5:1) or strong (7:1). It is off by default and only changes what is shown on screen. ([#783](https://github.com/marmotz/graphene-term/pull/783))
+- Themes following the system now switch to the high contrast themes when the system asks for more contrast. A theme picked in the menu or the settings wins until the next change of the system appearance. ([#783](https://github.com/marmotz/graphene-term/pull/783))
+- Two high contrast themes, graphene-contrast-dark and graphene-contrast-light, are built in: text and ANSI colors reach 7:1 on the background. ([#783](https://github.com/marmotz/graphene-term/pull/783))
+- Copy mode: Ctrl+Shift+Y (Cmd+Shift+Y on macOS) moves a cursor over a command and its output with the keyboard, on a screen frozen while the program keeps running. A key mode of your own already named copy is merged with it. ([#785](https://github.com/marmotz/graphene-term/pull/785))
+- In copy mode, `[` and `]` jump to the previous or next command block and `Z` folds or unfolds the block of the cursor. ([#785](https://github.com/marmotz/graphene-term/pull/785))
+- In copy mode, / or Ctrl+Shift+F searches the frozen history and puts the cursor on the current result, so that you can select from there. ([#785](https://github.com/marmotz/graphene-term/pull/785))
+- Select text in the copy mode with the keyboard: `V` for characters, `Shift+V` for lines, `Ctrl+V` for a rectangle, or `Shift` with the arrows, then `Y` or `Enter` to copy and leave. ([#785](https://github.com/marmotz/graphene-term/pull/785))
+- Choose the fallback fonts: an ordered list of families tried for the characters the terminal font lacks, in the settings, config.toml and profiles. ([#784](https://github.com/marmotz/graphene-term/pull/784))
+- Choose the fonts of bold and italic text: a family and a style for bold, italic and bold italic, in the settings, config.toml and profiles. ([#784](https://github.com/marmotz/graphene-term/pull/784))
+- Set the line height and the letter spacing of the terminal text, in the settings window, in `config.toml` (`font.line_height`, `font.letter_spacing`) or per profile. ([#784](https://github.com/marmotz/graphene-term/pull/784))
+- The settings open in a window of their own, to place beside the terminal or on another screen, and every terminal window shows the changes while it stays open. One settings window serves all terminal windows, reopens at its last size and position, and closes with the last visible terminal window. It replaces the settings tab. ([#791](https://github.com/marmotz/graphene-term/pull/791))
+
+### Changes
+
+- Banners, tips, notices, tooltips and key hints have the look of the rest of the interface, banners now using its font, and stay readable above the dimmed window of an open box. ([#769](https://github.com/marmotz/graphene-term/pull/769))
+- Failures that were only logged, such as a refused copy, a shell or an editor that does not start or an address not opened, are now reported by error notes in the corner of the panes. ([#769](https://github.com/marmotz/graphene-term/pull/769))
+- Notes in the corner of the panes now stack, three at most, each with an icon; errors close after 10 seconds, and a note under the mouse stays. ([#769](https://github.com/marmotz/graphene-term/pull/769))
+- Text refused for hidden characters, an SSH host without command blocks and a too old tmux are now reported by error notes in the corner of the panes, which no longer move the panes. ([#769](https://github.com/marmotz/graphene-term/pull/769))
+- The box asking for a name (tab, bookmark, layout) now dims the window behind it. ([#769](https://github.com/marmotz/graphene-term/pull/769))
+- The command palette, and the lists of snippets, bookmarks and layouts, now dim the window behind them, the help panel included. ([#769](https://github.com/marmotz/graphene-term/pull/769))
+- The confirmation dialogs (closing, SSH integration, paste, links, replacing a layout) now dim the window behind them. ([#769](https://github.com/marmotz/graphene-term/pull/769))
+- The context menus have a new look, with rounded corners and a shadow like the other boxes of the window. ([#769](https://github.com/marmotz/graphene-term/pull/769))
+- The popup filling the parameters of a snippet now dims the window behind it. ([#769](https://github.com/marmotz/graphene-term/pull/769))
+- The changelog and the GitHub releases show a short summary of each version first, with all its changes below. ([#770](https://github.com/marmotz/graphene-term/pull/770))
+- The detailed changelog, with every change, is now in English only: `CHANGELOG.md`. The version summaries shown in the application stay in your language. ([#770](https://github.com/marmotz/graphene-term/pull/770))
+- The version log shows a short summary of each version, with a link to its release on GitHub for every change. The link at the bottom of the page opens the English journal in every language. ([#770](https://github.com/marmotz/graphene-term/pull/770))
+- Building Graphene from source on Linux now also needs Perl and `make`. ([#781](https://github.com/marmotz/graphene-term/pull/781))
+- The command palette now names the two searches "Search the pane's history" and "Search the block history". The latter has a shortcut (Ctrl+Alt+F), as do private panes (Ctrl+Alt+P) and private tabs (Ctrl+Shift+Alt+P), and a private pane shows a large faint padlock. ([#781](https://github.com/marmotz/graphene-term/pull/781))
+- A progress bar now tells an error and a pause apart without colors: its filled part is dashed after an error, and cut by two notches while paused. ([#783](https://github.com/marmotz/graphene-term/pull/783))
+- Box drawing, block and Powerline characters are now drawn by the terminal instead of the font: frames and prompt separators stay joined at any size, line height and letter spacing. ([#784](https://github.com/marmotz/graphene-term/pull/784))
+
+### Performance
+
+- The command palette, the dialogs, the menus and the settings tab open faster: they no longer scan the system fonts again. ([#769](https://github.com/marmotz/graphene-term/pull/769))
+- Graphene is smaller: the program takes about a fifth less disk space, the packages are smaller to download, and it uses a little less memory. Building it from the source now takes about twice as long. ([#792](https://github.com/marmotz/graphene-term/pull/792))
+- Use a few MiB less memory after a burst of output: the multiplexing server now releases the queue of the output sent to a window. ([#792](https://github.com/marmotz/graphene-term/pull/792))
+- Use a few MiB less memory: only the translations of the interface language are now loaded. ([#792](https://github.com/marmotz/graphene-term/pull/792))
+- Use tens of MiB less memory: the GPU driver is now asked to favour memory use. ([#792](https://github.com/marmotz/graphene-term/pull/792))
+
+### Security
+
+- A message from another program on D-Bus can no longer make Graphene use up memory or lose its connection to the bus (RUSTSEC-2026-0740). ([#771](https://github.com/marmotz/graphene-term/pull/771))
+
+### Fixes
+
+- Chinese, Japanese, Korean and other characters missing from the interface fonts are drawn with a font of the system instead of empty boxes. ([#769](https://github.com/marmotz/graphene-term/pull/769))
+- Reading a long history with `graphene ctl get-text` no longer fails after two seconds on a slow machine. ([#769](https://github.com/marmotz/graphene-term/pull/769))
+- Text being composed with an input method now shows in the history search field, with the candidate window next to it. ([#769](https://github.com/marmotz/graphene-term/pull/769))
+- Text composed with an input method can be typed into the box asking for a name (tab, bookmark, layout). ([#769](https://github.com/marmotz/graphene-term/pull/769))
+- A selection of whole lines which goes from a command line into its output, or over several commands, no longer copies an extra blank line between them. ([#785](https://github.com/marmotz/graphene-term/pull/785))
+
+</details>
+
 ## 0.10.0 - 2026-12-28
 
 ### Breaking changes

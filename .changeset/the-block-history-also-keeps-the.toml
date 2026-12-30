@@ -1,6 +1,0 @@
-type = "feature"
-guide = "command-blocks.md#block-history"
-
-en = """
-The block history also keeps the command still running when you close its pane or tab, with its output so far, marked as interrupted.
-"""

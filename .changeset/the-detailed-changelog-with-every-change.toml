@@ -1,5 +1,0 @@
-type = "change"
-
-en = """
-The detailed changelog, with every change, is now in English only: `CHANGELOG.md`. The version summaries shown in the application stay in your language.
-"""

@@ -1,6 +1,0 @@
-type = "change"
-guide = "selection-and-clipboard.md#programs-which-copy-text"
-
-en = """
-Notes in the corner of the panes now stack, three at most, each with an icon; errors close after 10 seconds, and a note under the mouse stays.
-"""

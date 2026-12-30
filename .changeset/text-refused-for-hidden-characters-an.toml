@@ -1,6 +1,0 @@
-type = "change"
-guide = "snippets.md#hidden-characters"
-
-en = """
-Text refused for hidden characters, an SSH host without command blocks and a too old tmux are now reported by error notes in the corner of the panes, which no longer move the panes.
-"""

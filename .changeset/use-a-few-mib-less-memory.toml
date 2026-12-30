@@ -1,5 +1,0 @@
-type = "performance"
-
-en = """
-Use a few MiB less memory: only the translations of the interface language are now loaded.
-"""

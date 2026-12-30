@@ -1,6 +1,0 @@
-type = "feature"
-guide = "selection-and-clipboard.md#copy-mode"
-
-en = """
-Copy mode: Ctrl+Shift+Y (Cmd+Shift+Y on macOS) moves a cursor over a command and its output with the keyboard, on a screen frozen while the program keeps running. A key mode of your own already named copy is merged with it.
-"""

@@ -1,6 +1,0 @@
-type = "change"
-guide = "snippets.md#filling-the-parameters"
-
-en = """
-The popup filling the parameters of a snippet now dims the window behind it.
-"""

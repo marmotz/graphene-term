@@ -1,6 +1,0 @@
-type = "fix"
-guide = "input-editor.md#input-methods-ime"
-
-en = """
-Text composed with an input method can be typed into the box asking for a name (tab, bookmark, layout).
-"""

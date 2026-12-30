@@ -1,5 +1,0 @@
-type = "change"
-
-en = """
-The confirmation dialogs (closing, SSH integration, paste, links, replacing a layout) now dim the window behind them.
-"""

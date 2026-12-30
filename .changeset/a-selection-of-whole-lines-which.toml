@@ -1,6 +1,0 @@
-type = "fix"
-guide = "selection-and-clipboard.md#what-gets-copied"
-
-en = """
-A selection of whole lines which goes from a command line into its output, or over several commands, no longer copies an extra blank line between them.
-"""

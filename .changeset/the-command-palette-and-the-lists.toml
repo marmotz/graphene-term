@@ -1,6 +1,0 @@
-type = "change"
-guide = "tabs-and-panes.md#command-palette"
-
-en = """
-The command palette, and the lists of snippets, bookmarks and layouts, now dim the window behind them, the help panel included.
-"""

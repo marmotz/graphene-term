@@ -1,6 +1,0 @@
-type = "feature"
-guide = "selection-and-clipboard.md#copy-mode"
-
-en = """
-In copy mode, `[` and `]` jump to the previous or next command block and `Z` folds or unfolds the block of the cursor.
-"""

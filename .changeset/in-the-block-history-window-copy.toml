@@ -1,6 +1,0 @@
-type = "feature"
-guide = "command-blocks.md#history-window"
-
-en = """
-In the block history window, copy a command, its output or both, put a command back at the prompt without running it, export a block, and erase one block, a period or everything.
-"""

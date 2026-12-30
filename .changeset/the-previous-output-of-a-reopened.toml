@@ -1,6 +1,0 @@
-type = "feature"
-guide = "tabs-and-panes.md#reopening-closed-tabs-and-panes"
-
-en = """
-The previous output of a reopened tab or pane stays after its window is detached and taken back, its tab moved to another window or Graphene restarted.
-"""

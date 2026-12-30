@@ -1,5 +1,0 @@
-type = "change"
-
-en = """
-Banners, tips, notices, tooltips and key hints have the look of the rest of the interface, banners now using its font, and stay readable above the dimmed window of an open box.
-"""

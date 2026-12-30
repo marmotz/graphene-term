@@ -1,6 +1,0 @@
-type = "feature"
-guide = "command-blocks.md#blocks"
-
-en = """
-A failed command can now be told apart without colors: its status bar is dashed and a cross stands in the margin. Turn each mark off in the **Blocks** section of the settings, or with `blocks.failure_dashes` and `blocks.failure_symbol`.
-"""

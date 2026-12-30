@@ -1,6 +1,0 @@
-type = "fix"
-guide = "input-editor.md#input-methods-ime"
-
-en = """
-Text being composed with an input method now shows in the history search field, with the candidate window next to it.
-"""

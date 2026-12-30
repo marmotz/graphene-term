@@ -1,6 +1,0 @@
-type = "feature"
-guide = "configuration.md#settings-window"
-
-en = """
-The settings open in a window of their own, to place beside the terminal or on another screen, and every terminal window shows the changes while it stays open. One settings window serves all terminal windows, reopens at its last size and position, and closes with the last visible terminal window. It replaces the settings tab.
-"""

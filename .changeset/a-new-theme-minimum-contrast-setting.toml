@@ -1,6 +1,0 @@
-type = "feature"
-guide = "themes.md#minimum-contrast"
-
-en = """
-A new theme.minimum_contrast setting corrects terminal text too faint to read on its background: readable (4.5:1) or strong (7:1). It is off by default and only changes what is shown on screen.
-"""

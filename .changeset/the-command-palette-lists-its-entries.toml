@@ -1,6 +1,0 @@
-type = "feature"
-guide = "tabs-and-panes.md#command-palette"
-
-en = """
-The command palette lists its entries in titled groups, your five latest actions first, and shows the icon of its group beside each entry.
-"""

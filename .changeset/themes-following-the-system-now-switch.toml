@@ -1,6 +1,0 @@
-type = "feature"
-guide = "themes.md#following-the-system-lightdark-mode"
-
-en = """
-Themes following the system now switch to the high contrast themes when the system asks for more contrast. A theme picked in the menu or the settings wins until the next change of the system appearance.
-"""

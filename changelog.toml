@@ -1,4 +1,413 @@
 [[versions]]
+version = "0.11.0"
+date = "2026-12-30"
+
+[[versions.summary]]
+type = "feature"
+guide = "command-blocks.md#block-history"
+en = "Block history: keep finished commands and their output in an encrypted history on this computer, then search it, copy from it, rerun from it or erase it. Off by default, it masks the secrets it recognizes (detection is not exhaustive), and panes and tabs can be made private."
+fr = "Historique des blocs : conservez les commandes terminées et leurs sorties dans un historique chiffré sur ce poste, puis cherchez-y, copiez, reprenez une commande ou effacez. Désactivé par défaut, il masque les secrets qu'il reconnaît (la détection n'est pas exhaustive), et les panneaux et onglets peuvent être rendus privés."
+es = "Historial de bloques: conserve los comandos terminados y su salida en un historial cifrado en este equipo, y después busque en él, copie, recupere un comando o borre. Desactivado por defecto, oculta los secretos que reconoce (la detección no es exhaustiva), y los paneles y las pestañas se pueden hacer privados."
+de = "Blockverlauf: Bewahren Sie beendete Befehle und ihre Ausgabe in einem verschlüsselten Verlauf auf diesem Rechner auf und durchsuchen Sie ihn, kopieren Sie daraus, holen Sie Befehle zurück oder löschen Sie Einträge. Standardmäßig ist er aus, er verbirgt die Geheimnisse, die er erkennt (die Erkennung ist nicht vollständig), und Bereiche und Tabs lassen sich privat schalten."
+it = "Cronologia dei blocchi: conserva i comandi terminati e il loro output in una cronologia cifrata su questo computer, poi cercaci, copia, riprendi un comando o cancella. Disattivata per impostazione predefinita, nasconde i segreti che riconosce (il rilevamento non è esaustivo), e riquadri e schede si possono rendere privati."
+
+[[versions.summary]]
+type = "feature"
+guide = "selection-and-clipboard.md#copy-mode"
+en = "Copy mode (`Ctrl+Shift+Y`, `Cmd+Shift+Y` on macOS): move through commands and their output, search, select and copy with the keyboard, while the program keeps running."
+fr = "Mode copie (`Ctrl+Shift+Y`, `Cmd+Shift+Y` sous macOS) : parcourez les commandes et leurs sorties, cherchez, sélectionnez et copiez au clavier, pendant que le programme continue de tourner."
+es = "Modo copia (`Ctrl+Shift+Y`, `Cmd+Shift+Y` en macOS): recorra los comandos y su salida, busque, seleccione y copie con el teclado, mientras el programa sigue en ejecución."
+de = "Kopiermodus (`Ctrl+Shift+Y`, unter macOS `Cmd+Shift+Y`): Mit der Tastatur durch Befehle und ihre Ausgabe gehen, suchen, auswählen und kopieren, während das Programm weiterläuft."
+it = "Modalità copia (`Ctrl+Shift+Y`, `Cmd+Shift+Y` su macOS): scorri i comandi e il loro output, cerca, seleziona e copia con la tastiera, mentre il programma continua a girare."
+
+[[versions.summary]]
+type = "feature"
+guide = "configuration.md#settings-window"
+en = "The settings open in a window of their own, which replaces the settings tab: place it beside the terminal and see the changes in every terminal window."
+fr = "Les paramètres s'ouvrent dans leur propre fenêtre, qui remplace l'onglet des paramètres : placez-la à côté du terminal et voyez les changements dans toutes les fenêtres de terminal."
+es = "Los ajustes se abren en una ventana propia, que sustituye a la pestaña de ajustes: colóquela junto a la terminal y vea los cambios en todas las ventanas de terminal."
+de = "Die Einstellungen öffnen sich in einem eigenen Fenster, das den Einstellungs-Tab ersetzt: Stellen Sie es neben das Terminal und sehen Sie die Änderungen in jedem Terminalfenster."
+it = "Le impostazioni si aprono in una finestra propria, che sostituisce la scheda delle impostazioni: affiancala al terminale e vedi le modifiche in tutte le finestre del terminale."
+
+[[versions.summary]]
+type = "feature"
+guide = "getting-started.md#the-first-steps-window"
+en = "A **First steps** window opens at the first launch (once after this update too) to pick the theme and the font, choose whether to keep tips and explanations, set up the optional assistant and see the keys worth knowing."
+fr = "Une fenêtre **Premiers pas** s'ouvre au premier lancement (et une fois après cette mise à jour) pour choisir le thème et la police, garder ou non les astuces et les explications, configurer l'assistant facultatif et découvrir les touches à connaître."
+es = "Una ventana de **Primeros pasos** se abre en el primer inicio (y una vez tras esta actualización) para elegir el tema y la fuente, decidir si se mantienen los consejos y las explicaciones, configurar el asistente opcional y ver las teclas que conviene conocer."
+de = "Beim ersten Start (und einmal nach diesem Update) öffnet sich das Fenster **Erste Schritte**: Thema und Schrift wählen, Tipps und Erklärungen behalten oder nicht, den optionalen Assistenten einrichten und die wichtigsten Tasten kennenlernen."
+it = "Al primo avvio (e una volta dopo questo aggiornamento) si apre la finestra **Primi passi** per scegliere il tema e il carattere, decidere se tenere suggerimenti e spiegazioni, configurare l'assistente facoltativo e vedere i tasti da conoscere."
+
+[[versions.summary]]
+type = "feature"
+guide = "command-blocks.md#failed-commands"
+en = "Common command failures (not found, permission denied, missing file, port in use, full disk) are explained under the block, with a command to look into it that you can insert or run. Turn it off with `help.tips`."
+fr = "Les échecs de commande courants (commande introuvable, permission refusée, fichier manquant, port occupé, disque plein) sont expliqués sous le bloc, avec une commande de diagnostic à insérer ou à exécuter. Désactivable avec `help.tips`."
+es = "Los fallos de comando habituales (no encontrado, permiso denegado, archivo ausente, puerto en uso, disco lleno) se explican bajo el bloque, con un comando de diagnóstico que puede insertar o ejecutar. Se desactiva con `help.tips`."
+de = "Häufige Fehlschläge von Befehlen (nicht gefunden, Zugriff verweigert, fehlende Datei, belegter Port, voller Datenträger) werden unter dem Block erklärt, mit einem Befehl zur Untersuchung, den Sie einfügen oder ausführen können. Abschalten mit `help.tips`."
+it = "I fallimenti comuni dei comandi (non trovato, permesso negato, file mancante, porta occupata, disco pieno) sono spiegati sotto il blocco, con un comando di diagnosi da inserire o eseguire. Si disattiva con `help.tips`."
+
+[[versions.summary]]
+type = "feature"
+guide = "configuration.md#font"
+en = "More font settings: fallback fonts, fonts for bold and italic text, line height and letter spacing. Box drawing and Powerline characters now stay joined at any size."
+fr = "Plus de réglages de police : polices de secours, polices du gras et de l'italique, interligne et espacement des caractères. Les caractères de cadre et Powerline restent jointifs à toutes les tailles."
+es = "Más ajustes de fuente: fuentes de respaldo, fuentes para negrita y cursiva, interlineado y espaciado de caracteres. Los caracteres de recuadro y Powerline quedan unidos en cualquier tamaño."
+de = "Mehr Schrifteinstellungen: Ersatzschriften, Schriften für fetten und kursiven Text, Zeilenhöhe und Zeichenabstand. Rahmen- und Powerline-Zeichen bleiben in jeder Größe verbunden."
+it = "Più impostazioni per i caratteri: caratteri di riserva, caratteri per grassetto e corsivo, interlinea e spaziatura. I caratteri per riquadri e Powerline restano uniti a qualsiasi dimensione."
+
+[[versions.summary]]
+type = "feature"
+guide = "themes.md#minimum-contrast"
+en = "Readability: two high contrast themes, used when the system asks for more contrast, a minimum contrast setting for faint text, and failures, errors and pauses that can be told apart without colors."
+fr = "Lisibilité : deux thèmes à fort contraste, utilisés quand le système demande plus de contraste, un réglage de contraste minimal pour le texte trop pâle, et des échecs, erreurs et pauses reconnaissables sans les couleurs."
+es = "Legibilidad: dos temas de alto contraste, usados cuando el sistema pide más contraste, un ajuste de contraste mínimo para el texto tenue, y fallos, errores y pausas que se distinguen sin colores."
+de = "Lesbarkeit: zwei kontrastreiche Themen, die verwendet werden, wenn das System mehr Kontrast verlangt, ein Mindestkontrast für zu blassen Text sowie Fehlschläge, Fehler und Pausen, die auch ohne Farben erkennbar sind."
+it = "Leggibilità: due temi ad alto contrasto, usati quando il sistema richiede più contrasto, un contrasto minimo per il testo troppo tenue, e fallimenti, errori e pause riconoscibili senza i colori."
+
+[[versions.summary]]
+type = "change"
+en = "A more consistent interface: dialogs and lists dim the window behind them, errors show as notes in the corner of the panes, and the command palette groups its entries, your latest actions first."
+fr = "Une interface plus cohérente : les dialogues et les listes assombrissent la fenêtre derrière eux, les erreurs s'affichent en notes dans le coin des panneaux, et la palette de commandes regroupe ses entrées, vos dernières actions en tête."
+es = "Una interfaz más coherente: los diálogos y las listas atenúan la ventana de detrás, los errores aparecen como notas en la esquina de los paneles y la paleta de comandos agrupa sus entradas, con sus últimas acciones primero."
+de = "Eine einheitlichere Oberfläche: Dialoge und Listen dunkeln das Fenster dahinter ab, Fehler erscheinen als Hinweise in der Ecke der Bereiche, und die Befehlspalette gruppiert ihre Einträge, Ihre letzten Aktionen zuerst."
+it = "Un'interfaccia più coerente: finestre di dialogo ed elenchi oscurano la finestra sottostante, gli errori compaiono come note nell'angolo dei riquadri e la palette dei comandi raggruppa le voci, con le ultime azioni in testa."
+
+[[versions.summary]]
+type = "performance"
+en = "Graphene takes about a fifth less disk space and uses less memory. Building it from source takes about twice as long, and on Linux now also needs Perl and `make`."
+fr = "Graphene occupe environ un cinquième d'espace disque en moins et consomme moins de mémoire. Le compiler depuis les sources prend environ deux fois plus de temps et nécessite désormais aussi Perl et `make` sous Linux."
+es = "Graphene ocupa cerca de una quinta parte menos de disco y usa menos memoria. Compilarlo desde el código fuente tarda aproximadamente el doble y en Linux ahora también requiere Perl y `make`."
+de = "Graphene belegt etwa ein Fünftel weniger Speicherplatz und braucht weniger Arbeitsspeicher. Das Bauen aus dem Quellcode dauert etwa doppelt so lange und benötigt unter Linux nun auch Perl und `make`."
+it = "Graphene occupa circa un quinto di spazio su disco in meno e usa meno memoria. Compilarlo dai sorgenti richiede circa il doppio del tempo e su Linux ora servono anche Perl e `make`."
+
+[[versions.summary]]
+type = "security"
+en = "A message from another program on D-Bus can no longer make Graphene use up memory or lose its connection to the bus (RUSTSEC-2026-0740)."
+fr = "Un message d'un autre programme sur D-Bus ne peut plus épuiser la mémoire de Graphene ni lui faire perdre sa connexion au bus (RUSTSEC-2026-0740)."
+es = "Un mensaje de otro programa en D-Bus ya no puede hacer que Graphene agote la memoria ni pierda su conexión con el bus (RUSTSEC-2026-0740)."
+de = "Eine Nachricht eines anderen Programms auf D-Bus kann Graphene nicht mehr dazu bringen, den Speicher aufzubrauchen oder die Verbindung zum Bus zu verlieren (RUSTSEC-2026-0740)."
+it = "Un messaggio di un altro programma su D-Bus non può più far esaurire la memoria a Graphene né fargli perdere la connessione al bus (RUSTSEC-2026-0740)."
+
+[[versions.summary]]
+type = "fix"
+en = "Chinese, Japanese, Korean and other characters missing from the interface fonts are no longer empty boxes, and input methods work in the history search and name fields."
+fr = "Les caractères chinois, japonais, coréens et autres absents des polices de l'interface ne sont plus des carrés vides, et les méthodes de saisie fonctionnent dans la recherche dans l'historique et les champs de nom."
+es = "Los caracteres chinos, japoneses, coreanos y otros que faltan en las fuentes de la interfaz ya no son cuadros vacíos, y los métodos de entrada funcionan en la búsqueda del historial y en los campos de nombre."
+de = "Chinesische, japanische, koreanische und andere in den Oberflächenschriften fehlende Zeichen sind keine leeren Kästchen mehr, und Eingabemethoden funktionieren in der Verlaufssuche und in Namensfeldern."
+it = "I caratteri cinesi, giapponesi, coreani e altri assenti dai caratteri dell'interfaccia non sono più riquadri vuoti, e i metodi di input funzionano nella ricerca nella cronologia e nei campi del nome."
+
+[[versions.entries]]
+type = "change"
+pr = 769
+en = "Banners, tips, notices, tooltips and key hints have the look of the rest of the interface, banners now using its font, and stay readable above the dimmed window of an open box."
+
+[[versions.entries]]
+type = "fix"
+pr = 769
+en = "Chinese, Japanese, Korean and other characters missing from the interface fonts are drawn with a font of the system instead of empty boxes."
+
+[[versions.entries]]
+type = "change"
+pr = 769
+guide = "selection-and-clipboard.md#programs-which-copy-text"
+en = "Failures that were only logged, such as a refused copy, a shell or an editor that does not start or an address not opened, are now reported by error notes in the corner of the panes."
+
+[[versions.entries]]
+type = "change"
+pr = 769
+guide = "selection-and-clipboard.md#programs-which-copy-text"
+en = "Notes in the corner of the panes now stack, three at most, each with an icon; errors close after 10 seconds, and a note under the mouse stays."
+
+[[versions.entries]]
+type = "fix"
+pr = 769
+guide = "remote-control.md#limits"
+en = "Reading a long history with `graphene ctl get-text` no longer fails after two seconds on a slow machine."
+
+[[versions.entries]]
+type = "fix"
+pr = 769
+guide = "input-editor.md#input-methods-ime"
+en = "Text being composed with an input method now shows in the history search field, with the candidate window next to it."
+
+[[versions.entries]]
+type = "fix"
+pr = 769
+guide = "input-editor.md#input-methods-ime"
+en = "Text composed with an input method can be typed into the box asking for a name (tab, bookmark, layout)."
+
+[[versions.entries]]
+type = "change"
+pr = 769
+guide = "snippets.md#hidden-characters"
+en = "Text refused for hidden characters, an SSH host without command blocks and a too old tmux are now reported by error notes in the corner of the panes, which no longer move the panes."
+
+[[versions.entries]]
+type = "change"
+pr = 769
+en = "The box asking for a name (tab, bookmark, layout) now dims the window behind it."
+
+[[versions.entries]]
+type = "change"
+pr = 769
+guide = "tabs-and-panes.md#command-palette"
+en = "The command palette, and the lists of snippets, bookmarks and layouts, now dim the window behind them, the help panel included."
+
+[[versions.entries]]
+type = "feature"
+pr = 769
+guide = "tabs-and-panes.md#command-palette"
+en = "The command palette lists its entries in titled groups, your five latest actions first, and shows the icon of its group beside each entry."
+
+[[versions.entries]]
+type = "performance"
+pr = 769
+en = "The command palette, the dialogs, the menus and the settings tab open faster: they no longer scan the system fonts again."
+
+[[versions.entries]]
+type = "change"
+pr = 769
+en = "The confirmation dialogs (closing, SSH integration, paste, links, replacing a layout) now dim the window behind them."
+
+[[versions.entries]]
+type = "change"
+pr = 769
+en = "The context menus have a new look, with rounded corners and a shadow like the other boxes of the window."
+
+[[versions.entries]]
+type = "change"
+pr = 769
+guide = "snippets.md#filling-the-parameters"
+en = "The popup filling the parameters of a snippet now dims the window behind it."
+
+[[versions.entries]]
+type = "change"
+pr = 770
+en = "The changelog and the GitHub releases show a short summary of each version first, with all its changes below."
+
+[[versions.entries]]
+type = "change"
+pr = 770
+en = "The detailed changelog, with every change, is now in English only: `CHANGELOG.md`. The version summaries shown in the application stay in your language."
+
+[[versions.entries]]
+type = "change"
+pr = 770
+guide = "getting-started.md#the-version-log"
+en = "The version log shows a short summary of each version, with a link to its release on GitHub for every change. The link at the bottom of the page opens the English journal in every language."
+
+[[versions.entries]]
+type = "feature"
+pr = 771
+guide = "command-blocks.md#failed-commands"
+en = "A command that fails for a common reason (not found, permission denied, missing file, port in use, full disk) is now explained under its block, with a command to look into it that the **Insert** button puts at the prompt and the **Run** button runs. Turn it off with `help.tips`."
+
+[[versions.entries]]
+type = "feature"
+pr = 771
+guide = "getting-started.md#the-first-steps-window"
+en = "A **First steps** window opens at the first launch (once after this update too) with the keys worth knowing and a link to the help, whose welcome page no longer opens by itself. Open it again from the command palette."
+
+[[versions.entries]]
+type = "security"
+pr = 771
+en = "A message from another program on D-Bus can no longer make Graphene use up memory or lose its connection to the bus (RUSTSEC-2026-0740)."
+
+[[versions.entries]]
+type = "feature"
+pr = 771
+guide = "getting-started.md#the-first-steps-window"
+en = "The **First steps** window has a step to keep the tips and explanations or not and to set up a provider of the optional assistant: saving one turns the assistant on."
+
+[[versions.entries]]
+type = "feature"
+pr = 771
+guide = "getting-started.md#the-first-steps-window"
+en = "The **First steps** window now starts with two steps to pick the theme and the font with its size, with a sample of the result."
+
+[[versions.entries]]
+type = "change"
+pr = 781
+guide = "installation.md#build-from-source"
+en = "Building Graphene from source on Linux now also needs Perl and `make`."
+
+[[versions.entries]]
+type = "feature"
+pr = 781
+guide = "command-blocks.md#history-window"
+en = "In the block history window, copy a command, its output or both, put a command back at the prompt without running it, export a block, and erase one block, a period or everything."
+
+[[versions.entries]]
+type = "feature"
+pr = 781
+guide = "command-blocks.md#block-history"
+en = "Keep the finished commands and their output in an encrypted history on this computer, with limits of age and size. Off by default: turn it on in the Block history section of the settings."
+
+[[versions.entries]]
+type = "feature"
+pr = 781
+guide = "command-blocks.md#private-panes-and-tabs"
+en = "Panes and tabs can be made private (Private pane and Private tab in the command palette): the commands they run are not recorded in the block history."
+
+[[versions.entries]]
+type = "feature"
+pr = 781
+guide = "command-blocks.md#history-window"
+en = "Search the block history from the command palette: a window lists the recorded commands with a preview of their output, and filters them by text, failure, folder, host and period."
+
+[[versions.entries]]
+type = "feature"
+pr = 781
+guide = "command-blocks.md#block-history"
+en = "The block history also keeps the command still running when you close its pane or tab, with its output so far, marked as interrupted."
+
+[[versions.entries]]
+type = "feature"
+pr = 781
+guide = "command-blocks.md#block-history"
+en = "The block history also records the commands finished while no window was open, when their window is taken back."
+
+[[versions.entries]]
+type = "feature"
+pr = 781
+guide = "command-blocks.md#block-history"
+en = "The block history can record chosen SSH hosts (user@host) and leave out command lines (with * wildcards) and folders, from the Block history section of the settings."
+
+[[versions.entries]]
+type = "feature"
+pr = 781
+guide = "command-blocks.md#block-history"
+en = "The block history masks the keys, tokens and passwords it recognizes before writing anything. Detection is not exhaustive."
+
+[[versions.entries]]
+type = "change"
+pr = 781
+en = "The command palette now names the two searches \"Search the pane's history\" and \"Search the block history\". The latter has a shortcut (Ctrl+Alt+F), as do private panes (Ctrl+Alt+P) and private tabs (Ctrl+Shift+Alt+P), and a private pane shows a large faint padlock."
+
+[[versions.entries]]
+type = "feature"
+pr = 781
+guide = "tabs-and-panes.md#reopening-closed-tabs-and-panes"
+en = "The previous output of a reopened tab or pane stays after its window is detached and taken back, its tab moved to another window or Graphene restarted."
+
+[[versions.entries]]
+type = "feature"
+pr = 781
+guide = "tabs-and-panes.md#reopening-closed-tabs-and-panes"
+en = "With the block history on, a reopened tab or pane shows its previous output again, a command which was still running marked interrupted; with it off, a line says that turning it on would keep it."
+
+[[versions.entries]]
+type = "feature"
+pr = 783
+guide = "command-blocks.md#blocks"
+en = "A failed command can now be told apart without colors: its status bar is dashed. Turn the dashes off in the **Blocks** section of the settings, or with `blocks.failure_dashes`."
+
+[[versions.entries]]
+type = "feature"
+pr = 783
+guide = "themes.md#minimum-contrast"
+en = "A new theme.minimum_contrast setting corrects terminal text too faint to read on its background: readable (4.5:1) or strong (7:1). It is off by default and only changes what is shown on screen."
+
+[[versions.entries]]
+type = "change"
+pr = 783
+guide = "tabs-and-panes.md#progress"
+en = "A progress bar now tells an error and a pause apart without colors: its filled part is dashed after an error, and cut by two notches while paused."
+
+[[versions.entries]]
+type = "feature"
+pr = 783
+guide = "themes.md#following-the-system-lightdark-mode"
+en = "Themes following the system now switch to the high contrast themes when the system asks for more contrast. A theme picked in the menu or the settings wins until the next change of the system appearance."
+
+[[versions.entries]]
+type = "feature"
+pr = 783
+guide = "themes.md#built-in-themes"
+en = "Two high contrast themes, graphene-contrast-dark and graphene-contrast-light, are built in: text and ANSI colors reach 7:1 on the background."
+
+[[versions.entries]]
+type = "fix"
+pr = 785
+guide = "selection-and-clipboard.md#what-gets-copied"
+en = "A selection of whole lines which goes from a command line into its output, or over several commands, no longer copies an extra blank line between them."
+
+[[versions.entries]]
+type = "feature"
+pr = 785
+guide = "selection-and-clipboard.md#copy-mode"
+en = "Copy mode: Ctrl+Shift+Y (Cmd+Shift+Y on macOS) moves a cursor over a command and its output with the keyboard, on a screen frozen while the program keeps running. A key mode of your own already named copy is merged with it."
+
+[[versions.entries]]
+type = "feature"
+pr = 785
+guide = "selection-and-clipboard.md#copy-mode"
+en = "In copy mode, `[` and `]` jump to the previous or next command block and `Z` folds or unfolds the block of the cursor."
+
+[[versions.entries]]
+type = "feature"
+pr = 785
+guide = "selection-and-clipboard.md#copy-mode"
+en = "In copy mode, / or Ctrl+Shift+F searches the frozen history and puts the cursor on the current result, so that you can select from there."
+
+[[versions.entries]]
+type = "feature"
+pr = 785
+guide = "selection-and-clipboard.md#copy-mode"
+en = "Select text in the copy mode with the keyboard: `V` for characters, `Shift+V` for lines, `Ctrl+V` for a rectangle, or `Shift` with the arrows, then `Y` or `Enter` to copy and leave."
+
+[[versions.entries]]
+type = "change"
+pr = 784
+guide = "configuration.md#font"
+en = "Box drawing, block and Powerline characters are now drawn by the terminal instead of the font: frames and prompt separators stay joined at any size, line height and letter spacing."
+
+[[versions.entries]]
+type = "feature"
+pr = 784
+guide = "configuration.md#font"
+en = "Choose the fallback fonts: an ordered list of families tried for the characters the terminal font lacks, in the settings, config.toml and profiles."
+
+[[versions.entries]]
+type = "feature"
+pr = 784
+guide = "configuration.md#font"
+en = "Choose the fonts of bold and italic text: a family and a style for bold, italic and bold italic, in the settings, config.toml and profiles."
+
+[[versions.entries]]
+type = "feature"
+pr = 784
+guide = "configuration.md#font"
+en = "Set the line height and the letter spacing of the terminal text, in the settings window, in `config.toml` (`font.line_height`, `font.letter_spacing`) or per profile."
+
+[[versions.entries]]
+type = "feature"
+pr = 791
+guide = "configuration.md#settings-window"
+en = "The settings open in a window of their own, to place beside the terminal or on another screen, and every terminal window shows the changes while it stays open. One settings window serves all terminal windows, reopens at its last size and position, and closes with the last visible terminal window. It replaces the settings tab."
+
+[[versions.entries]]
+type = "performance"
+pr = 792
+en = "Graphene is smaller: the program takes about a fifth less disk space, the packages are smaller to download, and it uses a little less memory. Building it from the source now takes about twice as long."
+
+[[versions.entries]]
+type = "performance"
+pr = 792
+en = "Use a few MiB less memory after a burst of output: the multiplexing server now releases the queue of the output sent to a window."
+
+[[versions.entries]]
+type = "performance"
+pr = 792
+en = "Use a few MiB less memory: only the translations of the interface language are now loaded."
+
+[[versions.entries]]
+type = "performance"
+pr = 792
+en = "Use tens of MiB less memory: the GPU driver is now asked to favour memory use."
+
+[[versions]]
 version = "0.10.0"
 date = "2026-12-28"
 

@@ -1,6 +1,0 @@
-type = "change"
-guide = "selection-and-clipboard.md#programs-which-copy-text"
-
-en = """
-Failures that were only logged, such as a refused copy, a shell or an editor that does not start or an address not opened, are now reported by error notes in the corner of the panes.
-"""

@@ -1,5 +1,0 @@
-type = "performance"
-
-en = """
-The command palette, the dialogs, the menus and the settings tab open faster: they no longer scan the system fonts again.
-"""

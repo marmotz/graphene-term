@@ -1,5 +1,0 @@
-type = "fix"
-
-en = """
-Chinese, Japanese, Korean and other characters missing from the interface fonts are drawn with a font of the system instead of empty boxes.
-"""

@@ -1,5 +1,0 @@
-type = "change"
-
-en = """
-The box asking for a name (tab, bookmark, layout) now dims the window behind it.
-"""

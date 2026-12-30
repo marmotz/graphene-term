@@ -1,5 +1,0 @@
-type = "performance"
-
-en = """
-Use tens of MiB less memory: the GPU driver is now asked to favour memory use.
-"""

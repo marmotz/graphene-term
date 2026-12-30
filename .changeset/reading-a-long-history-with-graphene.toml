@@ -1,6 +1,0 @@
-type = "fix"
-guide = "remote-control.md#limits"
-
-en = """
-Reading a long history with `graphene ctl get-text` no longer fails after two seconds on a slow machine.
-"""

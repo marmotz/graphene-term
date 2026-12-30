@@ -1,6 +1,0 @@
-type = "change"
-guide = "tabs-and-panes.md#progress"
-
-en = """
-A progress bar now tells an error and a pause apart without colors: its filled part is dashed after an error, and cut by two notches while paused.
-"""
