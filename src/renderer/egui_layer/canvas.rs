@@ -222,6 +222,36 @@ impl<'a> Canvas<'a> {
         self.round(part(0.23, 0.47, 0.54, 0.37), rect.width * 0.08, ink);
     }
 
+    /// A padlock in `ink` filling the square `rect`, its parts not overlapping so that a
+    /// translucent `ink` stays even.
+    pub(super) fn padlock(&mut self, rect: LayoutRect, ink: Color32) {
+        if rect.width <= 0.0 {
+            return;
+        }
+        let body = LayoutRect {
+            x: rect.x + rect.width * 0.18,
+            y: rect.y + rect.height * 0.46,
+            width: rect.width * 0.64,
+            height: rect.height * 0.46,
+        };
+        let frame = self.rect(rect);
+        let body_top = self.rect(body).top();
+        let (centre, radius) = (frame.center().x, frame.width() * 0.2);
+        let arc_centre = frame.top() + frame.height() * 0.31;
+        let steps = 24;
+        let mut shackle = vec![pos2(centre - radius, body_top)];
+        shackle.extend((0..=steps).map(|step| {
+            let angle = std::f32::consts::PI * (1.0 + step as f32 / steps as f32);
+            pos2(
+                centre + radius * angle.cos(),
+                arc_centre + radius * angle.sin(),
+            )
+        }));
+        shackle.push(pos2(centre + radius, body_top));
+        self.push(Shape::line(shackle, Stroke::new(frame.width() * 0.09, ink)));
+        self.round(body, rect.width * 0.06, ink);
+    }
+
     /// The track of a progress bar, then the part its view fills, in `colors`.
     pub(super) fn progress(&mut self, bar: &ProgressBar, colors: ProgressColors) {
         self.fill(bar.rect, faded(colors.track, PROGRESS_TRACK_OPACITY));

@@ -2,14 +2,15 @@
 
 use std::time::Instant;
 
-use crate::renderer::chrome::pane_bar::PaneBarLayout;
+use crate::renderer::chrome::pane_bar::{self, PaneBarLayout};
 use crate::renderer::chrome::search_bar::SearchBarLayout;
 use crate::renderer::chrome::tab_bar::TabBarLayout;
 use crate::renderer::chrome::tmux_card::TmuxCardLayout;
 use crate::renderer::scene::gpu_color;
-use crate::renderer::{UiLayer, chrome};
+use crate::renderer::{UiFont, UiLayer, chrome};
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
+use crate::terminal::pane::Pane;
 use crate::workspace::drop;
 use crate::workspace::tree::Layout;
 
@@ -20,6 +21,8 @@ pub(super) struct Bars {
     pub(super) panes: Vec<PaneBarLayout>,
     pub(super) search: Vec<SearchBarLayout>,
     pub(super) tmux_cards: Vec<TmuxCardLayout>,
+    /// Contents of the private panes, marked with a padlock behind their text.
+    pub(super) private: Vec<Rect>,
     pub(super) tab_bar_rect: Rect,
     pub(super) hint_help: Option<(Vec<String>, f32)>,
 }
@@ -32,12 +35,20 @@ impl Session {
         hover_pane_button(self.hover.button, &mut panes);
         let search = self.search_bars(layout);
         let tmux_cards = self.tmux_cards(layout);
+        let height = pane_bar::height_in(layout, self.ui_metrics(UiFont::Chrome));
+        let private = layout
+            .panes
+            .iter()
+            .filter(|&&(id, _)| self.workspace.pane(id).is_some_and(Pane::private))
+            .map(|&(_, rect)| pane_bar::split(rect, height).1)
+            .collect();
         let tab_bar_rect = self.tab_bar().rect;
         let hint_help = self.hint_help(tab_bar_rect);
         Bars {
             panes,
             search,
             tmux_cards,
+            private,
             tab_bar_rect,
             hint_help,
         }

@@ -369,6 +369,12 @@ fn chrome_shapes(
 ) -> (Vec<ClippedShape>, Option<egui::Rect>) {
     let line = chrome.line_height;
     let mut shapes = tab_bar::tab_bar(ctx, chrome.tab_bar, colors, line, scale);
+    shapes.extend(pane_bar::private_marks(
+        ctx,
+        &chrome.bars.private,
+        colors,
+        scale,
+    ));
     shapes.extend(pane_bar::pane_bars(
         ctx,
         &chrome.bars.panes,

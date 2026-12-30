@@ -270,3 +270,40 @@ fn a_private_pane_draws_its_lock_on_the_accent() {
         );
     }
 }
+
+#[test]
+fn a_private_pane_has_a_faint_padlock_in_its_middle() {
+    let pane = LayoutRect {
+        x: 100.0,
+        y: 50.0,
+        width: 400.0,
+        height: 300.0,
+    };
+    let ctx = Context::default();
+    let mut colors = colors();
+    colors.tab_active_text = neutral();
+    let mut marks = Vec::new();
+    let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+        marks = private_marks(ui.ctx(), &[pane], &colors, 1.0);
+    });
+    output.textures_delta.clear();
+    let bounds = marks.iter().fold(Rect::NOTHING, |all, shape| {
+        all.union(shape.shape.visual_bounding_rect())
+    });
+
+    assert_eq!(marks.len(), 2, "the shackle and the body");
+    assert!(egui_rect(pane).contains_rect(bounds), "{bounds:?}");
+    assert!((bounds.center().x - 300.0).abs() < 1.0, "{bounds:?}");
+    assert!(bounds.height() > 100.0, "large: {bounds:?}");
+}
+
+#[test]
+fn a_pane_that_is_not_private_has_no_padlock() {
+    let ctx = Context::default();
+    let mut marks = Vec::new();
+    let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+        marks = private_marks(ui.ctx(), &[], &colors(), 1.0);
+    });
+    output.textures_delta.clear();
+    assert!(marks.is_empty());
+}

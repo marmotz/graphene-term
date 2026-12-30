@@ -13,6 +13,7 @@ use crate::renderer::chrome::scene::{
     BUTTON_HOVER, badge_colors, pane_badge_fill, pane_bar_colors, pane_bar_text,
     pane_progress_colors,
 };
+use crate::terminal::layout::Rect;
 use crate::theme::palette::UiColors;
 
 /// Character of the close buttons.
@@ -35,6 +36,35 @@ pub fn pane_bars(
             bar.colors.as_ref().unwrap_or(colors),
             line_height,
         );
+    }
+    canvas.finish()
+}
+
+/// Opacity of the padlock of a private pane: seen at a glance, and the text over it stays
+/// readable.
+const PRIVATE_MARK_OPACITY: f32 = 0.1;
+
+/// Side of that padlock, relative to the shorter side of the pane.
+const PRIVATE_MARK_SIZE: f32 = 0.6;
+
+/// A large faint padlock in the middle of each of `panes`, the contents of the private
+/// panes, in physical pixels.
+pub fn private_marks(
+    ctx: &Context,
+    panes: &[Rect],
+    colors: &UiColors,
+    scale: f32,
+) -> Vec<ClippedShape> {
+    let mut canvas = Canvas::new(ctx, scale);
+    for pane in panes {
+        let side = pane.width.min(pane.height) * PRIVATE_MARK_SIZE;
+        let square = Rect {
+            x: pane.x + (pane.width - side) / 2.0,
+            y: pane.y + (pane.height - side) / 2.0,
+            width: side,
+            height: side,
+        };
+        canvas.padlock(square, faded(colors.tab_active_text, PRIVATE_MARK_OPACITY));
     }
     canvas.finish()
 }
