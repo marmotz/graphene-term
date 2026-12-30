@@ -192,7 +192,7 @@ The hypotheses drawn from the code before measuring, checked against the profile
 | ICU formatters on demand | Ruled out for memory | No ICU allocation seen by heaptrack in these runs (the formatters are only built to show a date or a number) |
 | Load only the useful GPU backend | Ruled out on X11 | Vulkan alone is initialised: an opaque surface is enough there, and no GL or EGL library is mapped but those of the Vulkan driver. Not checked on Wayland |
 | Reuse the font database | Ruled out | egui gets a copy of the database (`Glyphs::font_system`), without a second scan. Fonts take 1.8 MiB of heap in all |
-| Buffers of the server under load | Confirmed | Journal 12.4 MiB, queue of the window 6.2 MiB kept after it is drained |
+| Buffers of the server under load | Confirmed; queue released | Journal 12.4 MiB, queue of the window 6.2 MiB kept after it is drained, now [released](#output-queue-of-the-server) |
 | Buffers of the window under load | Scrollback only | 23.5 MiB of grid for 10 000 lines, the only heap that grows: it belongs to the compressed scrollback work |
 | VTE synchronized update buffer (not expected) | Found by the profile | 2.0 MiB of heap per pane, allocated by `OutputReader::new` |
 | Release profile (LTO, one codegen unit, `strip`) | Confirmed for the size, small for memory | Trial below |
@@ -277,6 +277,30 @@ dev build, glibc allocator, rustc 1.99.1):
 That is about 3.5 MiB less in the window. The effect on the PSS of the whole window, on the
 first frame and on the DOOM-fire frames per second was not measured with the benchmark
 script: the session was locked.
+
+### Output queue of the server
+
+The queue of a window (`Client` in `src/mux/server/mod.rs`) is released once drained when
+its capacity is over 256 KiB (`CLIENT_QUEUE_KEPT`). A smaller one is kept, not to allocate
+again at each echo of a key.
+
+The session was locked, so no window was opened and the benchmark script was not run. A
+temporary script spoke the protocol to a release build of the server alone, with a runtime
+folder of its own and the isolated configuration: it spawns a `cat` of `shakespeare.txt`,
+reads nothing for 2 s so that the queue fills, then reads everything. PSS of the server
+after that, medians of 5 runs, rustc 1.99.1:
+
+| Metric | Before | After |
+|---|---|---|
+| Server at rest (MiB) | 9.5 | 9.5 |
+| Server, queue full (MiB) | 18.0 | 18.1 |
+| Server, queue drained (MiB) | 25.7 (25.6 to 25.9) | 21.3 (21.1 to 21.4) |
+| `cat` of the file ten times, read as it comes (s) | 1.30 | 1.30 |
+
+That is about 4.4 MiB less in the server after a burst of output. The last row is the time
+until this client, a slower reader than a window, received all the output: it shows no
+cost in the server, but it is not the `cat` throughput of the benchmark, which was not
+measured.
 
 ## Not measured
 

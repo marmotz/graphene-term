@@ -75,6 +75,51 @@ fn assert_reads_all_then_closes(mut client: Client, sent: &[ClientMessage]) {
     assert_eq!(received, sent);
 }
 
+/// Flushes `client` while its window reads, until nothing is queued.
+fn drain(client: &mut Client, window: &mut UnixStream) {
+    window.set_nonblocking(true).unwrap();
+    let mut buf = vec![0u8; 64 * 1024];
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !client.out.is_empty() {
+        assert!(Instant::now() < deadline, "the queue is not drained");
+        client.flush();
+        while window.read(&mut buf).is_ok_and(|read| read > 0) {}
+    }
+}
+
+fn large_output() -> ServerMessage {
+    ServerMessage::Output {
+        pane: ServerPaneId(1),
+        bytes: vec![b'x'; 4 * CLIENT_QUEUE_KEPT],
+    }
+}
+
+#[test]
+fn a_large_queue_is_released_once_drained() {
+    let (mut client, mut window) = client_and_window();
+    client.send(&large_output());
+    client.flush();
+    assert!(!client.out.is_empty(), "the socket took it all at once");
+    assert!(
+        client.out.capacity() > CLIENT_QUEUE_KEPT,
+        "released too early"
+    );
+
+    drain(&mut client, &mut window);
+    assert_eq!(client.out.capacity(), 0);
+}
+
+#[test]
+fn a_small_queue_is_kept_once_drained() {
+    let (mut client, mut window) = client_and_window();
+    client.send(&output());
+    let capacity = client.out.capacity();
+
+    drain(&mut client, &mut window);
+    assert!(capacity > 0);
+    assert_eq!(client.out.capacity(), capacity);
+}
+
 #[test]
 fn a_turn_reads_no_more_than_its_buffer_from_a_window() {
     let (mut client, mut window) = client_and_window();
