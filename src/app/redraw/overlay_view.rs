@@ -5,8 +5,8 @@
 use egui::{Rect, Ui};
 
 use crate::app::export::view::Request;
-use crate::app::onboarding::view::Request as OnboardingRequest;
 use crate::app::history;
+use crate::app::onboarding::view::Request as OnboardingRequest;
 use crate::i18n::{self, Lang};
 use crate::renderer::chrome::command_palette::{CommandPalette, MAX_WIDTH, PADDING};
 use crate::renderer::chrome::dialog::DialogContent;
