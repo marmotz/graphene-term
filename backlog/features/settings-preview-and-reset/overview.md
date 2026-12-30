@@ -14,8 +14,8 @@ Essayer un réglage sans risque et revenir en arrière facilement.
 
 ## Décisions actées
 
-- Aperçu : un terminal factice à contenu fixe (invite, couleurs ANSI, sélection,
-  curseur), visible dans les réglages de thème, de police et de curseur.
+- Pas de terminal factice d'aperçu : abandonné au profit de la
+  [fenêtre de réglages indépendante](../settings-window/overview.md).
 - Un réglage est « modifié » quand sa valeur diffère du défaut. Une clé écrite avec la
   valeur par défaut n'est pas marquée.
 - Sur chaque réglage modifié : une marque et un bouton « Rétablir la valeur par défaut ».

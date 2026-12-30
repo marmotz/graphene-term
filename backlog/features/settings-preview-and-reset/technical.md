@@ -12,8 +12,6 @@ Suite de [overview.md](overview.md). Implémentation après
 - Affichage d'un champ : `field_rows` (grille) et `switch` (interrupteurs hors grille),
   `src/settings/view/mod.rs:969`, `:1004`.
 - Recherche : `search::matches` (`src/settings/search.rs:115`).
-- Dessin hors écran : `renderer::export` (`src/renderer/export.rs`), avec ses propres
-  `Layers` et `Glyphs::detached` (`src/renderer/glyphs.rs:354`).
 - L'onglet Réglages est dessiné par egui ; `widgets::show_widgets` précède
   `submit::submit` (`src/app/redraw.rs`, `draw`).
 
@@ -62,69 +60,21 @@ Ce correctif vient avant le bouton.
   répondent aussi à la recherche s'il y en a une.
 - Les sections sans résultat disparaissent de la barre latérale. Dans une section, seuls
   les champs modifiés sont dessinés : ni listes, ni éditeur de thème, ni raccourcis.
-  L'aperçu reste.
 - Sans aucun réglage modifié, la page le dit en une ligne.
-
-## Aperçu
-
-Sections Thème, Police et Curseur : un bloc fixe entre le titre et la zone défilante
-(`View::show`).
-
-### Contenu
-
-`src/settings/sample.rs` : un `Term` alimenté une fois par une suite d'octets fixe (invite,
-16 couleurs ANSI, gras, italique, `-> => != >=` pour les ligatures, une ligne
-sélectionnée, curseur). La `Frame` vient de `Frame::capture`
-(`src/renderer/frame.rs:509`) avec un `Timeline` vide. Ce texte de terminal n'est pas
-traduit.
-
-### Dessin
-
-`src/renderer/preview.rs`, à côté de `export.rs` (les `Layers` sont privées au module) :
-
-- garde ses `Layers` et sa texture ; les reconstruit seulement si la police, la taille,
-  la palette, le curseur, sa phase, l'échelle ou la largeur changent ;
-- texture `Rgba8UnormSrgb` avec `view_formats: [Rgba8Unorm]` : dessin par la vue sRGB,
-  enregistrement de la vue linéaire par `egui_wgpu::Renderer::register_native_texture`,
-  qui exige `Rgba8Unorm` ;
-- l'identifiant de texture est alloué avant la trame egui et reste le même
-  (`update_egui_texture_from_wgpu_texture` après un redimensionnement). La vue réserve le
-  rectangle, puis le dessin est soumis avant la trame de la fenêtre.
-
-La hauteur vaut le nombre de lignes du contenu, plafonnée à un tiers de la page ; au-delà
-(très grande police) le contenu est coupé.
-
-### Ce qui est montré
-
-- Police, taille et curseur de la configuration globale, sans profil ni zoom.
-- Palette : le thème édité dans la section Thème, le thème actif ailleurs ; la couleur en
-  cours de choix s'applique aussi.
-- Clignotement calculé sur le temps egui, avec `request_repaint_after`. Aucun effet
-  visuel (shader).
 
 ## Alternatives écartées
 
-- Aperçu en texte egui : sans ligatures ni `font.features`.
-- Réutiliser un vrai panneau : contenu variable, et lié à la disposition de la fenêtre.
 - Écrire la valeur par défaut au lieu de retirer la clé : écarté au niveau produit.
-
-## Risques
-
-- Vues sRGB et linéaire d'une même texture : à vérifier sur le backend GL.
-- La première construction des `Layers` coûte la création des pipelines, à l'ouverture
-  d'une des trois sections.
 
 ## Tests
 
 - `config/edit` : les commentaires au-dessus d'une clé retirée restent.
 - `settings/model` : `is_modified` et `reset` pour chaque champ, apparence, section.
 - `settings/view` : marque et bouton, confirmation, filtre, sur les formes dessinées.
-- `settings/sample` : contenu de la `Frame` (sélection, curseur selon la phase).
-- `renderer/preview` : reconstruction seulement quand la clé de cache change.
 
 ## Documentation
 
-Page de configuration des cinq langues (marque, rétablissement, filtre, aperçu), liste
+Page de configuration des cinq langues (marque, rétablissement, filtre), liste
 **Features** des deux README, `docs/dev/architecture/modules.md`. Changeset `feature`.
 Aucune clé de configuration nouvelle.
 
@@ -134,4 +84,3 @@ Aucune clé de configuration nouvelle.
 - [#664](https://github.com/marmotz/graphene-term/issues/664) : marque « modifié » et rétablissement par réglage (après #591 et #663).
 - [#665](https://github.com/marmotz/graphene-term/issues/665) : rétablissement d'une section (après #664).
 - [#666](https://github.com/marmotz/graphene-term/issues/666) : filtre « Modifiés seulement » (après #664).
-- [#667](https://github.com/marmotz/graphene-term/issues/667) : aperçu d'un terminal factice.
