@@ -1,6 +1,7 @@
 use egui::{Event, PointerButton, Pos2, Rect, pos2};
 
 use super::*;
+use crate::app::export::view::Piece;
 use crate::app::history::Shown;
 use crate::app::history::tests::{preview, row, window};
 use crate::state::history::reader::Listing;
@@ -117,7 +118,11 @@ fn listed(count: i64, more: bool) -> HistoryWindow {
                     .collect()
             })
             .collect();
-        Shown { preview, lines }
+        Shown {
+            preview,
+            lines,
+            wrapped: Default::default(),
+        }
     });
     window.listing = Listing {
         rows,
@@ -376,4 +381,49 @@ fn why_an_action_failed_shows_in_the_footer() {
 
     let why = find(&drawn, "waiting at its prompt");
     assert!(why.right() < find(&drawn, "Close").left());
+}
+
+fn pieces(texts: &[&str]) -> Vec<Piece> {
+    texts
+        .iter()
+        .map(|text| Piece {
+            text: (*text).to_owned(),
+            fg: egui::Color32::WHITE,
+            bg: egui::Color32::TRANSPARENT,
+            italic: false,
+            underline: false,
+            strikethrough: false,
+        })
+        .collect()
+}
+
+#[test]
+fn long_lines_of_the_preview_wrap_and_empty_ones_keep_their_row() {
+    let lines = [pieces(&["abcde", "fg"]), Vec::new(), pieces(&["ab"])];
+    let rows: Vec<String> = wrap(&lines, 3)
+        .iter()
+        .map(|row| row.iter().map(|piece| piece.text.as_str()).collect())
+        .collect();
+    assert_eq!(rows, ["abc", "def", "g", "", "ab"]);
+}
+
+#[test]
+fn a_wide_character_is_not_split_across_rows() {
+    let rows: Vec<String> = wrap(&[pieces(&["a\u{4e16}\u{754c}"])], 2)
+        .iter()
+        .map(|row| row.iter().map(|piece| piece.text.as_str()).collect())
+        .collect();
+    assert_eq!(rows, ["a", "\u{4e16}", "\u{754c}"]);
+}
+
+#[test]
+fn a_long_output_line_stays_inside_the_preview() {
+    let ctx = egui::Context::default();
+    let mut window = listed(1, false);
+    let long = "x".repeat(2000);
+    window.shown.as_mut().unwrap().lines = vec![pieces(&[&long])];
+    settled(&ctx, SCREEN, &mut window);
+    let shown = window.shown.as_ref().unwrap();
+    assert!(shown.wrapped.1.len() > 1, "{}", shown.wrapped.1.len());
+    check_inside(&ctx, SCREEN, &mut window);
 }

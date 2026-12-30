@@ -92,6 +92,9 @@ struct Shown {
     preview: Box<Preview>,
     /// Header then output, in the colors of the theme.
     lines: Vec<Vec<Piece>>,
+    /// `lines` wrapped to the width of the preview, and that width in terminal cells:
+    /// computed again only when the width changes.
+    wrapped: (usize, Vec<Vec<Piece>>),
 }
 
 /// The open history window.
@@ -327,7 +330,11 @@ impl HistoryWindow {
             background,
             &lines,
         );
-        Shown { preview, lines }
+        Shown {
+            preview,
+            lines,
+            wrapped: Default::default(),
+        }
     }
 
     /// Keeps the selected block selected, else selects the first one, and asks for its

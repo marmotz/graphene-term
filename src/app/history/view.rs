@@ -4,11 +4,13 @@
 
 use std::path::PathBuf;
 
+use crate::app::export::view::Piece;
 use egui::text::{LayoutJob, TextFormat, TextWrapping};
 use egui::{
     Align, ComboBox, CornerRadius, Label, Layout, Popup, Rect, Response, ScrollArea, Sense,
     TextStyle, Ui, UiBuilder, Vec2, WidgetText, vec2,
 };
+use unicode_width::UnicodeWidthChar;
 
 use crate::i18n::format_start_time;
 use crate::i18n::{self, Lang, Msg, SettingsMsg, TerminalMsg, UiText};
@@ -527,7 +529,39 @@ fn show_list(ui: &mut Ui, window: &mut HistoryWindow, lang: Lang, asked: &mut Op
     window.list_offset = output.state.clamped_offset().y;
 }
 
-fn show_preview(ui: &mut Ui, window: &HistoryWindow, lang: Lang) {
+/// `lines` cut into rows of at most `columns` terminal cells, so that the preview never
+/// scrolls sideways. An empty line keeps its row.
+fn wrap(lines: &[Vec<Piece>], columns: usize) -> Vec<Vec<Piece>> {
+    let columns = columns.max(1);
+    let mut rows = Vec::with_capacity(lines.len());
+    for line in lines {
+        let mut row = Vec::new();
+        let mut used = 0;
+        for piece in line {
+            let mut start = 0;
+            for (at, c) in piece.text.char_indices() {
+                let width = c.width().unwrap_or(0);
+                // A character wider than the row still takes one.
+                if used + width > columns && used > 0 {
+                    if at > start {
+                        row.push(piece.cut(start..at));
+                    }
+                    rows.push(std::mem::take(&mut row));
+                    start = at;
+                    used = 0;
+                }
+                used += width;
+            }
+            if start < piece.text.len() {
+                row.push(piece.cut(start..piece.text.len()));
+            }
+        }
+        rows.push(row);
+    }
+    rows
+}
+
+fn show_preview(ui: &mut Ui, window: &mut HistoryWindow, lang: Lang) {
     let background = window
         .theme
         .color(alacritty_terminal::vte::ansi::NamedColor::Background);
@@ -569,11 +603,23 @@ fn show_preview(ui: &mut Ui, window: &HistoryWindow, lang: Lang) {
     let font = TextStyle::Monospace.resolve(ui.style());
     let row = ui.fonts_mut(|fonts| fonts.row_height(&font));
     ui.spacing_mut().item_spacing.y = 0.0;
-    ScrollArea::both()
-        .id_salt(("history_output", window.selected))
+    let glyph = ui.fonts_mut(|fonts| fonts.glyph_width(&font, 'M'));
+    let width = ui.available_width() - ui.spacing().scroll.bar_width;
+    // Rounded down: a row that fits must not be cut by the edge.
+    let columns = (width / glyph).floor().max(1.0) as usize;
+    let selected = window.selected;
+    let Some(shown) = &mut window.shown else {
+        return;
+    };
+    if shown.wrapped.0 != columns {
+        shown.wrapped = (columns, wrap(&shown.lines, columns));
+    }
+    let rows = &shown.wrapped.1;
+    ScrollArea::vertical()
+        .id_salt(("history_output", selected))
         .auto_shrink([false, false])
-        .show_rows(&mut ui, row, shown.lines.len(), |ui, range| {
-            for line in &shown.lines[range] {
+        .show_rows(&mut ui, row, rows.len(), |ui, range| {
+            for line in &rows[range] {
                 let mut line = job(line, &font);
                 line.wrap.max_width = f32::INFINITY;
                 // An empty line takes its row too.
