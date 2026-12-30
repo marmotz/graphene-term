@@ -442,7 +442,8 @@ seine Shell beendet (`exit`).
 
 **Ein wieder geöffneter Tab oder Bereich** bekommt seine frühere Ausgabe aus dem Verlauf
 zurück: siehe
-[geschlossene Tabs und Bereiche wieder öffnen](tabs-and-panes.md#geschlossene-tabs-und-bereiche-wieder-öffnen).
+[geschlossene Tabs und Bereiche wieder öffnen](tabs-and-panes.md#geschlossene-tabs-und-bereiche-wieder-öffnen). Ein Befehl, der noch
+lief, ist an seinem Block als **unterbrochen** markiert.
 
 **Erkannte Geheimnisse werden vor dem Schreiben verdeckt.** Schlüssel, Token und
 Passwörter, die Graphene in der Befehlszeile, ihrem Prompt und der Ausgabe erkennt, werden

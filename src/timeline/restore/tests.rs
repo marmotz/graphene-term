@@ -99,6 +99,8 @@ fn restored_blocks_come_before_those_of_the_new_shell_in_order() {
     assert_eq!(blocks[0].duration, Some(Duration::from_millis(40)));
     assert_eq!(line(&blocks[0].output), "nope");
     assert_eq!(blocks[1].status, Status::Unknown);
+    assert!(!blocks[0].interrupted);
+    assert!(blocks[1].interrupted);
     assert_eq!(blocks[2].kind, BlockKind::Note);
     assert_eq!(blocks[2].status, Status::Empty);
     let id = blocks[0].id;

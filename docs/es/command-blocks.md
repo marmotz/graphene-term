@@ -435,7 +435,8 @@ pueden [deshacer](tabs-and-panes.md#reabrir-pestañas-y-paneles-cerrados); cerra
 más, como tampoco un comando que termina su shell (`exit`).
 
 **Una pestaña o un panel reabierto** recupera su salida anterior desde el historial: consulte
-[reabrir pestañas y paneles cerrados](tabs-and-panes.md#reabrir-pestañas-y-paneles-cerrados).
+[reabrir pestañas y paneles cerrados](tabs-and-panes.md#reabrir-pestañas-y-paneles-cerrados). Un comando que seguía
+en ejecución aparece marcado como **interrumpido** en su bloque.
 
 **Los secretos reconocidos se ocultan antes de escribir nada.** Las claves, tokens y
 contraseñas que Graphene reconoce, en la línea de comandos, su prompt y la salida, se

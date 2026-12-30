@@ -436,7 +436,8 @@ con lo stesso mascheramento e le stesse esclusioni. Riguarda le chiusure che si 
 nient'altro, e nemmeno un comando che termina la sua shell (`exit`).
 
 **Una scheda o un riquadro riaperto** ritrova il suo output precedente dalla cronologia: vedi
-[riaprire schede e riquadri chiusi](tabs-and-panes.md#riaprire-schede-e-riquadri-chiusi).
+[riaprire schede e riquadri chiusi](tabs-and-panes.md#riaprire-schede-e-riquadri-chiusi). Un comando ancora in
+esecuzione è contrassegnato come **interrotto** nel suo blocco.
 
 **I segreti riconosciuti vengono nascosti prima di scrivere qualsiasi cosa.** Le chiavi, i
 token e le password che Graphene riconosce, nella riga di comando, nel suo prompt e

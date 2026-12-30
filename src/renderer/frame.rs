@@ -373,6 +373,8 @@ const SHOWN_DURATION: Duration = Duration::from_secs(1);
 pub struct HeaderBar {
     /// Exit code of a failed command.
     pub exit_code: Option<i32>,
+    /// A restored command which its pane closed on.
+    pub interrupted: bool,
     /// How long the command ran, or has been running, one second or more.
     pub duration: Option<Duration>,
     /// When the command started.
@@ -1414,6 +1416,9 @@ fn header_bar(timeline: &Timeline, id: BlockId) -> HeaderBar {
                 Status::Failure(code) => Some(code),
                 _ => None,
             }),
+        interrupted: block
+            .filter(|_| shown.show_exit_code)
+            .is_some_and(|block| block.interrupted),
         duration: block
             .filter(|_| shown.show_duration)
             .and_then(|block| block.duration)

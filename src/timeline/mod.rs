@@ -154,6 +154,8 @@ pub struct Block {
     /// (`cwd` signal sent before `end`).
     pub end_directory: Option<PathBuf>,
     pub status: Status,
+    /// Restored from the history, where its pane closed while the command ran.
+    pub interrupted: bool,
     /// When the command started: by the clock of the shell (`time` signal), else by
     /// Graphene's. `None` when no command ran, or when it started during a replay and
     /// the shell gave no time.
@@ -1412,6 +1414,7 @@ impl Timeline {
             directory: current.directory,
             end_directory: current.end_directory,
             status,
+            interrupted: false,
             started_at: current.started_at,
             duration: current.duration,
             folded: current.folded,
