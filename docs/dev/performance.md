@@ -198,7 +198,7 @@ The hypotheses drawn from the code before measuring, checked against the profile
 | Reuse the font database | Ruled out | egui gets a copy of the database (`Glyphs::font_system`), without a second scan. Fonts take 1.8 MiB of heap in all |
 | Buffers of the server under load | Confirmed; queue released | Journal 12.4 MiB, queue of the window 6.2 MiB kept after it is drained, now [released](#output-queue-of-the-server) |
 | Buffers of the window under load | Scrollback only | 23.5 MiB of grid for 10 000 lines, the only heap that grows: it belongs to the compressed scrollback work |
-| VTE synchronized update buffer (not expected) | Found by the profile | 2.0 MiB of heap per pane, allocated by `OutputReader::new` |
+| VTE synchronized update buffer (not expected) | Found by the profile, [kept](#synchronized-update-buffer) | 2.0 MiB of heap per pane, allocated by `OutputReader::new`, resident only once written |
 | Release profile (LTO, one codegen unit, `strip`) | Applied: size, a little memory | [Release profile](#release-profile) |
 | Server launch at startup | Ruled out | Off the critical path: connected at 25 ms, the GPU is ready at 116 ms |
 | System font scan at startup | Ruled out | Off the critical path: glyphs ready at 66 ms |
@@ -306,6 +306,31 @@ until this client, a slower reader than a window, received all the output: it sh
 cost in the server, but it is not the `cat` throughput of the benchmark, which was not
 measured.
 
+### Synchronized update buffer
+
+Not reduced: `vte` 0.15.0, the latest release, gives no way to. The buffer of synchronized
+updates (`CSI ? 2026 h`) of `ansi::Processor` is created with
+`Vec::with_capacity(SYNC_BUFFER_SIZE)`, a private constant of 2 MiB. No parameter, feature
+or method changes it: the `Timeout` type given to the processor only drives the delay. The
+development branch of `vte` had the same code when this was checked. A smaller buffer
+needs a change in `vte` itself; Graphene neither forks nor vendors it for this.
+
+It costs much less than the 2.0 MiB per pane seen by heaptrack, which counts allocations:
+the pages of the reservation are only resident once written. A temporary program created
+processors and gave each one synchronized update, then read its private memory
+(`/proc/self/smaps_rollup`), with `vte` 0.15.0, rustc 1.99.1 and the glibc allocator:
+
+| Private memory added (KiB)          | 1 pane | 8 panes | 32 panes |
+|-------------------------------------|--------|---------|----------|
+| Processors created                  | 4      | 36      | 140      |
+| After an update of 64 KiB in each   | 68     | 612     | 2192     |
+| After an update of 1 MiB in each    | 1028   | 8228    | 32912    |
+| After an update of 2040 KiB in each | 2044   | 16356   | 65424    |
+
+A pane costs a few KiB until its program uses synchronized updates, then about the size of
+its largest one, up to 2 MiB, kept until the pane closes. The window itself was not
+measured with several panes.
+
 ### Release profile
 
 `[profile.release]` in `Cargo.toml` sets `lto = "fat"`, `codegen-units = 1` and
@@ -344,6 +369,14 @@ the Arch package built from the source is byte for byte the one of `cargo build 
 (`--no-strip` in `scripts/package.sh`, `!strip` in the AUR package). The AppImage copies
 the same file into its folder; `appimagetool` itself was not run. The macOS package was not
 built.
+
+### All reductions together
+
+Not measured on the window: the session was still locked after the last change, so the
+[targets](#targets) have no figure for the reductions taken together. The last window
+figures are those [after the memory hints](#memory-hints) (idle 106.2 MiB, under load
+140.3 MiB, first frame 203 ms, DOOM-fire 3934 fps), taken before the language bundles, the
+output queue and the release profile.
 
 ## Not measured
 
