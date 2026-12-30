@@ -118,6 +118,7 @@ de la dernière ligne visible, ou de la première ligne du [bloc](command-blocks
 | `PageUp` / `PageDown`                  | D'une page                          |
 | `G` / `Shift+G`                        | Début / fin du bloc                 |
 | `[` / `]`                              | Bloc précédent / suivant, sur sa première ligne |
+| `/` ou `Ctrl+Shift+F`                  | [Rechercher](command-blocks.md#rechercher-dans-lhistorique), pour aller à un résultat |
 
 | Touches                 | Sélectionner et copier                                 |
 |-------------------------|--------------------------------------------------------|
@@ -139,6 +140,14 @@ de la dernière ligne visible, ou de la première ligne du [bloc](command-blocks
   au bloc précédent ou suivant, ce qui abandonne la sélection.
 - `Z` [replie](command-blocks.md#replier) ou déplie le bloc du curseur et garde la
   sélection. Un bloc replié se réduit à sa ligne de commande et à sa ligne de résumé.
+- `/`, `Ctrl+Shift+F` (`Cmd+F` sur macOS) ouvrent la
+  [barre de recherche](command-blocks.md#rechercher-dans-lhistorique), qui a alors le clavier. Elle
+  cherche dans ce que contient l'écran figé, et le curseur va sur le résultat courant :
+  `Enter` et `Shift+Enter` le font passer de l'un à l'autre. Un résultat dans un autre bloc
+  abandonne la sélection, un résultat dans une sortie repliée est sur sa ligne de résumé.
+  `Esc` ferme la barre et laisse le curseur sur le résultat, toujours en mode copie. Si une
+  recherche est déjà ouverte à l'entrée dans le mode, le curseur part de son résultat
+  courant. Il n'y a pas de recherche dans un programme plein écran.
 - L'écran est figé : ce que le programme écrit entre-temps s'affiche quand vous sortez.
 - Dans un programme plein écran (`vim`, `less`...), le curseur ne parcourt que l'écran
   visible : il n'y a ni bloc à atteindre ni à replier. Il n'y en a pas non plus sans

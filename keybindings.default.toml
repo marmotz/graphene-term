@@ -119,5 +119,7 @@
 # "V" = "copy_select"
 # "Shift+V" = "copy_select_lines"
 # "Ctrl+V" = "copy_select_block"
+# "/" = "open_search"
+# "Ctrl+Shift+F" = "open_search"
 # "Y" = "copy, exit"
 # "Enter" = "copy, exit"

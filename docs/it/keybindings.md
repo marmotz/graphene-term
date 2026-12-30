@@ -334,7 +334,7 @@ Una **modalità** sostituisce le scorciatoie con tasti singoli finché non ne es
 | `panes` | Frecce o `H` `J` `K` `L`: sposta il focus; `V` / `S`: dividi a destra / in basso; `X`: chiudi; `Z`: zoom; `Tab`: riquadro successivo; `R`: modalità ridimensionamento; `Enter`: esci |
 | `tabs` | `Left` `Right` o `H` `L`: precedente / successiva; `Shift+Left` / `Shift+Right`: sposta; `T`: nuova; `W`: chiudi; `N`: rinomina ed esci; `1` a `9`: vai alla scheda ed esci; `Enter`: esci |
 | `scroll` | Frecce o `K` `J`: una riga; `PageUp` `PageDown`: una pagina; `Home` `End`: inizio / fine; `[` `]`: blocco precedente / successivo; `Enter`: esci |
-| `copy` | Frecce o `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: spostare il cursore della [modalità copia](selection-and-clipboard.md#modalità-copia); `[`, `]`: saltare al blocco precedente o successivo; `Z`: comprimerlo o espanderlo; `V`, `Shift+V`, `Ctrl+V`, `Shift` + frecce: selezionare; `Y`, `Enter`: copiare e uscire |
+| `copy` | Frecce o `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: spostare il cursore della [modalità copia](selection-and-clipboard.md#modalità-copia); `[`, `]`: saltare al blocco precedente o successivo; `Z`: comprimerlo o espanderlo; `/`, `Ctrl+Shift+F`: cercare, per saltare a un risultato; `V`, `Shift+V`, `Ctrl+V`, `Shift` + frecce: selezionare; `Y`, `Enter`: copiare e uscire |
 
 La sezione **Tastiera** della scheda delle impostazioni elenca le modalità sotto le
 scorciatoie. Espandi una modalità per aggiungere un tasto (**+**, o **Aggiungi un tasto

@@ -114,6 +114,7 @@ last visible line, or on the first line of the selected [block](command-blocks.m
 | `PageUp` / `PageDown`                  | One page                            |
 | `G` / `Shift+G`                        | Start / end of the block            |
 | `[` / `]`                              | Previous / next block, on its first line |
+| `/` or `Ctrl+Shift+F`                  | [Search](command-blocks.md#searching-the-history), to jump to a result |
 
 | Keys                    | Select and copy                                        |
 |-------------------------|--------------------------------------------------------|
@@ -135,6 +136,14 @@ last visible line, or on the first line of the selected [block](command-blocks.m
   the previous or next block, which drops the selection.
 - `Z` [folds](command-blocks.md#folding) or unfolds the block of the cursor and keeps the
   selection. A folded block is its command line and its summary line.
+- `/`, `Ctrl+Shift+F` (`Cmd+F` on macOS) open the
+  [search bar](command-blocks.md#searching-the-history), which then has the keyboard. It
+  searches what the frozen screen holds, and the cursor goes to the current result: `Enter`
+  and `Shift+Enter` move it from one to the next. A result in another block drops the
+  selection, a result in a folded output is on its summary line. `Esc` closes the bar and
+  leaves the cursor on the result, still in copy mode. If a search is already open when you
+  enter the mode, the cursor starts on its current result. There is no search in a
+  full-screen program.
 - The screen is frozen: what the program prints meanwhile is shown when you leave.
 - In a full-screen program (`vim`, `less`...), the cursor moves over the visible screen
   only: there is no block to jump to or to fold. Neither is there without shell

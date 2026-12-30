@@ -66,7 +66,13 @@ Part of the [architecture](../architecture.md).
   and `Y` / `Enter` (`copy, exit`) read (`timeline_selection::shown_text`). The mode also
   binds `previous_block`, `next_block` and `toggle_fold`: while the pane is in it,
   `Pane::navigate_block` and `Pane::toggle_fold` act on the block of the cursor
-  (`CopyMode::jump`, `CopyMode::toggle_fold`) instead of the block selection.
+  (`CopyMode::jump`, `CopyMode::toggle_fold`) instead of the block selection. It binds
+  `open_search` too (`/`, `Ctrl+Shift+F`, plus `Cmd+F` on macOS): while that bar has the
+  keyboard, `key_press` skips the mode (`Session::copy_search_focused`), so `Escape` only
+  closes the bar. `Searcher::search` reads what the frozen view shows
+  (`Timeline::shown_current`, the blocks before it), the bar being searched again on entry
+  and on leaving, and each current match moves the cursor (`CopyMode::go_to`), its
+  highlights being drawn over the frozen rows.
 - Any input scrolls the view back to the bottom.
 - Rich input editor (`input_editor`): active while the current block is at an editing
   prompt (`timeline::Current::editing`, set by the `prompt` signal, cleared when the

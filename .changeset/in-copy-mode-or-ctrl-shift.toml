@@ -1,0 +1,6 @@
+type = "feature"
+guide = "selection-and-clipboard.md#copy-mode"
+
+en = """
+In copy mode, / or Ctrl+Shift+F searches the frozen history and puts the cursor on the current result, so that you can select from there.
+"""

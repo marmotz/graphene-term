@@ -48,6 +48,14 @@ impl Session {
         }
     }
 
+    /// Whether the search bar of the pane in copy mode has the keyboard: its keys are
+    /// not given to the mode.
+    pub(super) fn copy_search_focused(&self) -> bool {
+        self.copy_pane
+            .and_then(|id| self.workspace.pane(id))
+            .is_some_and(Pane::search_focused)
+    }
+
     pub(super) fn move_copy_cursor(&mut self, motion: CopyMotion) {
         self.with_copy_pane(|pane| pane.move_copy_cursor(motion));
     }

@@ -120,6 +120,7 @@ comandos, para mover un cursor por la salida con el teclado. El cursor empieza e
 | `PageUp` / `PageDown`                  | Una página                          |
 | `G` / `Shift+G`                        | Principio / final del bloque        |
 | `[` / `]`                              | Bloque anterior / siguiente, en su primera línea |
+| `/` o `Ctrl+Shift+F`                   | [Buscar](command-blocks.md#buscar-en-el-historial), para saltar a un resultado |
 
 | Teclas                  | Seleccionar y copiar                                   |
 |-------------------------|--------------------------------------------------------|
@@ -140,6 +141,14 @@ comandos, para mover un cursor por la salida con el teclado. El cursor empieza e
   saltan al bloque anterior o siguiente, lo que descarta la selección.
 - `Z` [pliega](command-blocks.md#plegado) o despliega el bloque del cursor y conserva la
   selección. Un bloque plegado es su línea de comando y su línea de resumen.
+- `/`, `Ctrl+Shift+F` (`Cmd+F` en macOS) abren la
+  [barra de búsqueda](command-blocks.md#buscar-en-el-historial), que pasa a tener el teclado.
+  Busca en lo que contiene la pantalla congelada, y el cursor va al resultado actual:
+  `Enter` y `Shift+Enter` lo llevan de uno a otro. Un resultado en otro bloque descarta la
+  selección, un resultado en una salida plegada queda en su línea de resumen. `Esc` cierra
+  la barra y deja el cursor en el resultado, aún en el modo copia. Si ya hay una búsqueda
+  abierta al entrar en el modo, el cursor parte de su resultado actual. No hay búsqueda en
+  un programa a pantalla completa.
 - La pantalla queda congelada: lo que el programa escribe mientras tanto aparece al salir.
 - En un programa a pantalla completa (`vim`, `less`...), el cursor solo recorre la
   pantalla visible: no hay bloque al que saltar ni que plegar. Tampoco lo hay sin la

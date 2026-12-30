@@ -342,7 +342,7 @@ Un **mode** remplace les raccourcis par des touches simples jusqu'à ce que vous
 | `panes` | Flèches ou `H` `J` `K` `L` : donner le focus ; `V` / `S` : diviser à droite / en bas ; `X` : fermer ; `Z` : zoom ; `Tab` : panneau suivant ; `R` : mode de redimensionnement ; `Enter` : sortir |
 | `tabs` | `Left` `Right` ou `H` `L` : précédent / suivant ; `Shift+Left` / `Shift+Right` : déplacer ; `T` : nouveau ; `W` : fermer ; `N` : renommer et sortir ; `1` à `9` : aller à l'onglet et sortir ; `Enter` : sortir |
 | `scroll` | Flèches ou `K` `J` : une ligne ; `PageUp` `PageDown` : une page ; `Home` `End` : début / fin ; `[` `]` : bloc précédent / suivant ; `Enter` : sortir |
-| `copy` | Flèches ou `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G` : déplacer le curseur du [mode copie](selection-and-clipboard.md#mode-copie) ; `[`, `]` : sauter au bloc précédent ou suivant ; `Z` : le replier ou le déplier ; `V`, `Shift+V`, `Ctrl+V`, `Shift` + flèches : sélectionner ; `Y`, `Enter` : copier et sortir |
+| `copy` | Flèches ou `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G` : déplacer le curseur du [mode copie](selection-and-clipboard.md#mode-copie) ; `[`, `]` : sauter au bloc précédent ou suivant ; `Z` : le replier ou le déplier ; `/`, `Ctrl+Shift+F` : rechercher, pour aller à un résultat ; `V`, `Shift+V`, `Ctrl+V`, `Shift` + flèches : sélectionner ; `Y`, `Enter` : copier et sortir |
 
 La section **Clavier** de l'onglet des paramètres liste les modes sous les raccourcis.
 Dépliez un mode pour ajouter une touche (**+**, ou **Ajouter une touche pour…** pour ce

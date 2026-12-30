@@ -3,6 +3,7 @@ use alacritty_terminal::index::{Column, Line, Point};
 
 use super::*;
 use crate::renderer::frame::Frame;
+use crate::search::{Match, Query, Searcher};
 use crate::theme::palette::Palette;
 use crate::timeline::block_actions::Direction;
 use crate::timeline::block_selection::BlockSelection;
@@ -663,4 +664,95 @@ fn unfolding_keeps_the_whole_output_selected() {
             Some("$ ls\nab 12\ncd 34\nef 56")
         );
     }
+}
+
+/// The matches of `text` in the frozen view, oldest first.
+fn matches(session: &Session, text: &str) -> Vec<Match> {
+    let mut searcher = Searcher::new();
+    let query = Query {
+        text: text.to_owned(),
+        ..Query::default()
+    };
+    searcher.set_query(query).expect("a valid query");
+    searcher.search(&session.timeline, &session.term).list
+}
+
+fn go_to(session: &mut Session, mode: &mut CopyMode, found: &Match) {
+    let start = *found.shown_range(&session.timeline, &session.term).start();
+    mode.go_to(
+        &mut session.timeline,
+        &session.term,
+        found.block,
+        found.source,
+        start,
+    );
+}
+
+#[test]
+fn a_search_result_takes_the_cursor_and_drops_the_selection_of_another_block() {
+    let (mut session, second) = two_commands();
+    let mut mode = enter(&mut session, Some(second));
+    select(&mut session, &mut mode, CopySelect::Chars);
+    let found = matches(&session, "a1");
+    go_to(&mut session, &mut mode, &found[0]);
+
+    assert_eq!(mode.block(), FIRST);
+    assert_eq!(mode.cursor(), output(0, 0));
+    assert_eq!(selected(&mut session, &mode), None);
+}
+
+#[test]
+fn a_search_result_of_the_same_block_keeps_the_selection() {
+    let mut session = finished();
+    let mut mode = enter(&mut session, Some(FIRST));
+    select(&mut session, &mut mode, CopySelect::Chars);
+    let found = matches(&session, "foo");
+    go_to(&mut session, &mut mode, &found[0]);
+
+    assert_eq!(mode.cursor(), output(0, 2));
+    assert_eq!(
+        selected(&mut session, &mode).as_deref(),
+        Some("$ cat notes\n  f")
+    );
+}
+
+#[test]
+fn a_search_result_in_a_folded_output_is_on_the_summary_row() {
+    let mut session = finished();
+    session.timeline.toggle_fold(FIRST);
+    let mut mode = enter(&mut session, None);
+    let found = matches(&session, "last");
+    go_to(&mut session, &mut mode, &found[0]);
+
+    assert_eq!(mode.cursor(), at(RowSource::Summary(FIRST), 0, 0));
+}
+
+#[test]
+fn a_search_result_in_the_live_grid_keeps_its_line_as_output_scrolls() {
+    let mut session = Session::sized(20, 3, 100);
+    session.feed("needle\r\ntwo\r\nthree\r\nfour");
+    let mut mode = enter(&mut session, None);
+    session.feed("\r\nfive\r\nsix");
+    let found = matches(&session, "needle");
+    go_to(&mut session, &mut mode, &found[0]);
+
+    assert_eq!(mode.cursor(), at(RowSource::Live, -1, 0));
+}
+
+#[test]
+fn a_full_screen_program_keeps_its_cursor_on_a_search() {
+    let mut session = finished();
+    session.feed("\x1b[?1049h\x1b[2J\x1b[Htop");
+    let mut mode = enter(&mut session, None);
+    let before = mode.cursor();
+    assert!(matches(&session, "top").is_empty());
+    mode.go_to(
+        &mut session.timeline,
+        &session.term,
+        FIRST,
+        RowSource::Output(FIRST),
+        Point::new(Line(0), Column(0)),
+    );
+
+    assert_eq!(mode.cursor(), before);
 }

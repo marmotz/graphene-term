@@ -84,6 +84,7 @@ pub(in crate::app) struct FrameKey {
 pub(in crate::app) fn search_highlights<L>(
     search: &SearchState,
     view: &[ViewRow],
+    timeline: &Timeline,
     live: &Term<L>,
 ) -> (Vec<(RowSource, RangeInclusive<Point>)>, Option<usize>) {
     let current = search.current_match();
@@ -96,11 +97,7 @@ pub(in crate::app) fn search_highlights<L>(
         if current.is_some_and(|current| std::ptr::eq(current, m)) {
             index = Some(matches.len());
         }
-        let range = match m.source {
-            RowSource::Live => m.grid_range(live),
-            _ => m.range.clone(),
-        };
-        matches.push((m.source, range));
+        matches.push((m.source, m.shown_range(timeline, live)));
     }
     (matches, index)
 }
@@ -385,9 +382,8 @@ fn live_frame(
     pane.fold_animations
         .borrow_mut()
         .apply(&mut frame.cards, rows, now);
-    // The matches are those of the live content, not of the copy the copy mode shows.
-    if let Some(search) = pane.search.as_ref().filter(|_| key.copy.is_none()) {
-        let (matches, current) = search_highlights(search, rows, term);
+    if let Some(search) = &pane.search {
+        let (matches, current) = search_highlights(search, rows, timeline, term);
         frame.highlight_matches(rows, &matches, current, &palette.ui);
     }
     if let Some((source, range)) = &key.link {

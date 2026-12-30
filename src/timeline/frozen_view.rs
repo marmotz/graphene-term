@@ -20,6 +20,10 @@ pub(super) struct FrozenView {
     /// The block which was current: the last one the view shows.
     pub(super) id: BlockId,
     pub(super) phase: Phase,
+    /// The command line of the block was being edited.
+    editing: bool,
+    /// The command of the block.
+    command: String,
     /// The alternate screen was active: the view shows the copied screen alone.
     pub(super) alternate: bool,
     /// The block had a header bar.
@@ -52,6 +56,18 @@ impl FrozenView {
     }
 }
 
+/// The current block as the view shows it: read from the copy while frozen. Its live
+/// grid is not held here: see [`Timeline::frozen_live`].
+pub(crate) struct ShownCurrent<'a> {
+    pub(crate) id: BlockId,
+    pub(crate) phase: Phase,
+    pub(crate) editing: bool,
+    pub(crate) command: &'a str,
+    pub(crate) header: Option<&'a Term<VoidListener>>,
+    /// The grid of the open structured view.
+    pub(crate) structured: Option<&'a Term<VoidListener>>,
+}
+
 /// A terminal holding a copy of `grid`.
 fn copy(grid: &Grid<Cell>) -> Term<VoidListener> {
     let mut term = empty_term_sized(grid.columns(), grid.screen_lines());
@@ -70,6 +86,8 @@ impl Timeline {
         self.frozen_view = Some(Box::new(FrozenView {
             id,
             phase: current.phase,
+            editing: current.editing,
+            command: current.command.clone(),
             alternate: live.mode().contains(TermMode::ALT_SCREEN),
             bar: self.has_bar(id),
             pinned: self.pinned(),
@@ -95,6 +113,30 @@ impl Timeline {
     /// what [`RowSource::Live`] rows are read from.
     pub fn frozen_live(&self) -> Option<&Term<VoidListener>> {
         self.frozen_view.as_ref().map(|frozen| &frozen.live)
+    }
+
+    /// The current block of the view: the one which was current when it was frozen. The
+    /// view shows the blocks before it, and none which came after.
+    pub(crate) fn shown_current(&self) -> ShownCurrent<'_> {
+        if let Some(frozen) = &self.frozen_view {
+            return ShownCurrent {
+                id: frozen.id,
+                phase: frozen.phase,
+                editing: frozen.editing,
+                command: &frozen.command,
+                header: frozen.header.as_ref(),
+                structured: frozen.structured.as_ref(),
+            };
+        }
+        let current = &self.current;
+        ShownCurrent {
+            id: current.id,
+            phase: current.phase,
+            editing: current.editing,
+            command: &current.command,
+            header: current.header.as_ref(),
+            structured: current.structured.view.as_ref().map(|view| &view.grid),
+        }
     }
 
     /// The terminal the view reads the rows of `source` from: the copies while frozen.

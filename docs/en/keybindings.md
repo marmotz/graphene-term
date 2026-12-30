@@ -322,7 +322,7 @@ A **mode** replaces the shortcuts with single keys until you leave it, to resize
 | `panes` | Arrows or `H` `J` `K` `L`: focus; `V` / `S`: split right / down; `X`: close; `Z`: zoom; `Tab`: next pane; `R`: resize mode; `Enter`: leave |
 | `tabs` | `Left` `Right` or `H` `L`: previous / next; `Shift+Left` / `Shift+Right`: move; `T`: new; `W`: close; `N`: rename and leave; `1` to `9`: go to the tab and leave; `Enter`: leave |
 | `scroll` | Arrows or `K` `J`: one line; `PageUp` `PageDown`: one page; `Home` `End`: top / bottom; `[` `]`: previous / next block; `Enter`: leave |
-| `copy` | Arrows or `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: move the cursor of the [copy mode](selection-and-clipboard.md#copy-mode); `[`, `]`: jump to the previous or next block; `Z`: fold or unfold it; `V`, `Shift+V`, `Ctrl+V`, `Shift` + arrows: select; `Y`, `Enter`: copy and leave |
+| `copy` | Arrows or `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: move the cursor of the [copy mode](selection-and-clipboard.md#copy-mode); `[`, `]`: jump to the previous or next block; `Z`: fold or unfold it; `/`, `Ctrl+Shift+F`: search, to jump to a result; `V`, `Shift+V`, `Ctrl+V`, `Shift` + arrows: select; `Y`, `Enter`: copy and leave |
 
 The **Keyboard** section of the settings tab lists the modes under the shortcuts. Unfold a
 mode to add a key (**+**, or **Add a key for…** for something it does not run yet),

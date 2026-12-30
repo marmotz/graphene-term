@@ -731,11 +731,32 @@ pub(crate) const DEFAULT_MODES: &[(&str, ModeEntries)] = &[
             ("V", "copy_select"),
             ("Shift+V", "copy_select_lines"),
             ("Ctrl+V", "copy_select_block"),
+            ("/", "open_search"),
+            ("Ctrl+Shift+F", "open_search"),
             ("Y", "copy, exit"),
             ("Enter", "copy, exit"),
         ],
     ),
 ];
+
+/// The keys the copy mode also has on macOS, where the search shortcut is another one.
+const MAC_COPY_MODE: ModeEntries = &[("Cmd+F", "open_search")];
+
+/// The shipped keys of the mode `name` on `platform`, none for a mode of the user.
+pub(crate) fn default_mode_entries(
+    platform: Platform,
+    name: &str,
+) -> impl Iterator<Item = (&'static str, &'static str)> {
+    let entries = DEFAULT_MODES
+        .iter()
+        .find(|(mode, _)| *mode == name)
+        .map_or(&[][..], |(_, entries)| *entries);
+    let extra = match platform {
+        Platform::Mac if name == COPY_MODE => MAC_COPY_MODE,
+        _ => &[],
+    };
+    entries.iter().chain(extra).copied()
+}
 
 /// Whether `name` can name a mode.
 pub fn is_mode_name(name: &str) -> bool {
@@ -901,10 +922,14 @@ pub fn mode_value(target: &Target, exit: bool) -> String {
     }
 }
 
-/// What `shortcut` runs in the shipped mode `name`, and whether it leaves it.
-pub fn default_mode_binding(name: &str, shortcut: Shortcut) -> Option<(Target, bool)> {
-    let (_, entries) = DEFAULT_MODES.iter().find(|(mode, _)| *mode == name)?;
-    entries.iter().find_map(|&(keys, value)| {
+/// What `shortcut` runs in the shipped mode `name` on `platform`, and whether it leaves
+/// it.
+pub fn default_mode_binding(
+    platform: Platform,
+    name: &str,
+    shortcut: Shortcut,
+) -> Option<(Target, bool)> {
+    default_mode_entries(platform, name).find_map(|(keys, value)| {
         let (key, binding) = parse_mode_binding(keys, value).ok()?;
         binding.filter(|_| key == shortcut)
     })
@@ -1177,10 +1202,9 @@ impl Keybindings {
         configured.append(&mut defaults);
         table.order = configured;
 
-        for &(name, keys) in DEFAULT_MODES {
-            let entries = keys
-                .iter()
-                .map(|&(key, value)| (key.to_owned(), value.to_owned()));
+        for &(name, _) in DEFAULT_MODES {
+            let entries = default_mode_entries(platform, name)
+                .map(|(key, value)| (key.to_owned(), value.to_owned()));
             table.fill_mode(name, entries, &mut rejected);
         }
         for (name, keys) in modes {

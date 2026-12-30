@@ -176,6 +176,32 @@ impl CopyMode {
         }
     }
 
+    /// Puts the cursor on `point` of the grid `source` of block `id`, a search result: on
+    /// the summary row when the output holding it is folded. Another block drops the
+    /// selection. Nothing changes without such a block, nor on the alternate screen.
+    pub fn go_to<L>(
+        &mut self,
+        timeline: &mut Timeline,
+        live: &Term<L>,
+        id: BlockId,
+        source: RowSource,
+        point: Point,
+    ) {
+        self.settle(timeline, live);
+        if view::alternate(timeline, live) {
+            return;
+        }
+        let spans = view::block_spans(timeline, live, id);
+        let Some(cursor) = kept(timeline, &spans, CopyCursor { source, point }) else {
+            return;
+        };
+        if id != self.block {
+            self.block = id;
+            self.anchor = None;
+        }
+        self.cursor = cursor;
+    }
+
     /// Folds the block of the cursor, or unfolds it; nothing for a block without output
     /// to hide. The selection is kept: an end on the summary row, which stands for the
     /// whole output, goes back to the matching end of that output.

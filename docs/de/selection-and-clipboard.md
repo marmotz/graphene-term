@@ -123,6 +123,7 @@ Cursor beginnt in der letzten sichtbaren Zeile oder in der ersten Zeile des ausg
 | `PageUp` / `PageDown`                  | Eine Seite                          |
 | `G` / `Shift+G`                        | Anfang / Ende des Blocks            |
 | `[` / `]`                              | Voriger / nächster Block, auf seiner ersten Zeile |
+| `/` oder `Ctrl+Shift+F`                | [Suchen](command-blocks.md#im-verlauf-suchen), um zu einem Treffer zu springen |
 
 | Tasten                  | Auswählen und kopieren                                 |
 |-------------------------|--------------------------------------------------------|
@@ -145,6 +146,14 @@ Cursor beginnt in der letzten sichtbaren Zeile oder in der ersten Zeile des ausg
   springen zum vorigen oder nächsten Block, wobei die Auswahl verfällt.
 - `Z` [klappt](command-blocks.md#einklappen) den Block des Cursors ein oder aus und behält die
   Auswahl. Ein eingeklappter Block besteht aus Befehlszeile und Zusammenfassungszeile.
+- `/`, `Ctrl+Shift+F` (`Cmd+F` unter macOS) öffnen die
+  [Suchleiste](command-blocks.md#im-verlauf-suchen), die dann die Tastatur hat. Sie durchsucht,
+  was der eingefrorene Bildschirm enthält, und der Cursor geht zum aktuellen Treffer:
+  `Enter` und `Shift+Enter` führen ihn von einem zum nächsten. Ein Treffer in einem anderen
+  Block verwirft die Auswahl, ein Treffer in einer eingeklappten Ausgabe liegt auf deren
+  Zusammenfassungszeile. `Esc` schließt die Leiste und lässt den Cursor auf dem Treffer,
+  weiterhin im Kopiermodus. Ist beim Betreten des Modus schon eine Suche offen, beginnt der
+  Cursor bei ihrem aktuellen Treffer. In einem Vollbildprogramm gibt es keine Suche.
 - Der Bildschirm ist eingefroren: Was das Programm währenddessen ausgibt, erscheint beim
   Verlassen.
 - In einem Vollbildprogramm (`vim`, `less`...) bewegt sich der Cursor nur über den

@@ -120,6 +120,7 @@ dall'ultima riga visibile, o dalla prima riga del [blocco](command-blocks.md#sel
 | `PageUp` / `PageDown`                  | Di una pagina                       |
 | `G` / `Shift+G`                        | Inizio / fine del blocco            |
 | `[` / `]`                              | Blocco precedente / successivo, sulla sua prima riga |
+| `/` o `Ctrl+Shift+F`                   | [Cercare](command-blocks.md#cercare-nella-cronologia), per saltare a un risultato |
 
 | Tasti                   | Selezionare e copiare                                  |
 |-------------------------|--------------------------------------------------------|
@@ -141,6 +142,14 @@ dall'ultima riga visibile, o dalla prima riga del [blocco](command-blocks.md#sel
   saltano al blocco precedente o successivo, il che annulla la selezione.
 - `Z` [comprime](command-blocks.md#compressione) o espande il blocco del cursore e conserva la
   selezione. Un blocco compresso è la riga del comando e la riga di riepilogo.
+- `/`, `Ctrl+Shift+F` (`Cmd+F` su macOS) aprono la
+  [barra di ricerca](command-blocks.md#cercare-nella-cronologia), che passa ad avere la tastiera.
+  Cerca in ciò che contiene lo schermo congelato, e il cursore va sul risultato corrente:
+  `Enter` e `Shift+Enter` lo portano da uno all'altro. Un risultato in un altro blocco
+  annulla la selezione, un risultato in un output compresso si trova sulla sua riga di
+  riepilogo. `Esc` chiude la barra e lascia il cursore sul risultato, sempre in modalità
+  copia. Se una ricerca è già aperta quando entri nella modalità, il cursore parte dal suo
+  risultato corrente. Non c'è ricerca in un programma a schermo intero.
 - Lo schermo è congelato: ciò che il programma scrive nel frattempo compare quando esci.
 - In un programma a schermo intero (`vim`, `less`...), il cursore percorre solo lo schermo
   visibile: non c'è alcun blocco a cui saltare o da comprimere. Non ce n'è neanche senza

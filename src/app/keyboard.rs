@@ -339,7 +339,8 @@ impl Session {
         }
         // Sequences and modes: what they take never reaches the search bar, the editor
         // or the program, so it is not broadcast and owes no release.
-        if self.route_key(event, event_loop) {
+        // In copy mode, the search bar it opened has the keys first.
+        if !self.copy_search_focused() && self.route_key(event, event_loop) {
             return;
         }
         if self.search_key(event, event_loop) {
@@ -651,7 +652,10 @@ impl Session {
             return;
         }
         // A sequence or a mode takes the keys: what the input method commits is dropped.
-        if self.overlay.is_some() || self.pane_dragging() || !self.keys.is_normal() {
+        if self.overlay.is_some()
+            || self.pane_dragging()
+            || (!self.keys.is_normal() && !self.copy_search_focused())
+        {
             return;
         }
         if let ImeTarget::Search(id) = self.ime_target() {
