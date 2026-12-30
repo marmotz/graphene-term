@@ -371,6 +371,7 @@ settings-group = { $group ->
     [display] Display
     [hosts] Hosts
     [history-state] State
+    [font-fallback] Fallback fonts
     [history-hosts] Recorded SSH hosts
     [history-commands] Excluded commands
     [history-directories] Excluded folders
@@ -1258,6 +1259,10 @@ history-erase-ask = Erase all…
 history-erase-all = Erase all
 history-erase-confirm = Erase every recorded block? This cannot be undone.
 history-erase-cancel = Cancel
+font-fallback-hint = Tried in this order for the characters the terminal font lacks, before the fonts of the system.
+font-fallback-empty = No fallback font: the system chooses one for missing characters.
+font-fallback-add = Add a font
+font-fallback-remove = Remove this font
 history-hosts-hint = Local commands are recorded. Add a remote host to record its commands too, written as its blocks show it.
 history-hosts-empty = No host: nothing from a remote shell is recorded.
 history-host-add = Add a host
@@ -1371,6 +1376,7 @@ profile-editor = { $label ->
     [font-size] Font size
     [line-height] Line height
     [letter-spacing] Letter spacing
+    [fallback-fonts] Fallback fonts
     [global-value] Value of the settings
     [custom-value] Custom
     [line-height-invalid] Enter a number from 1 to 2

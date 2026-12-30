@@ -137,6 +137,9 @@ panneaux.
   [paramètres de police](docs/fr/configuration.md#font).
 - **Interligne et espacement des caractères**, à régler selon sa vue, son écran et sa
   police, aussi par profil : [paramètres de police](docs/fr/configuration.md#font).
+- **Polices de secours** de votre choix, dans l'ordre, pour les symboles, icônes ou
+  écritures absents de votre police, aussi par profil :
+  [paramètres de police](docs/fr/configuration.md#font).
 - **Cadres et séparateurs Powerline jointifs** : les caractères de cadre, de bloc et
   Powerline sont tracés par le terminal, sans raccord visible quels que soient la police et
   l'interligne : [paramètres de police](docs/fr/configuration.md#font).

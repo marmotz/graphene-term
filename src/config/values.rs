@@ -218,10 +218,24 @@ pub struct FontConfig {
     pub line_height: f32,
     /// Added to the width of a cell, in logical pixels.
     pub letter_spacing: f32,
+    /// Families tried, in order, for the characters `family` lacks.
+    pub fallback: Vec<String>,
     /// Shows the ligatures of the fonts that have some.
     pub ligatures: bool,
     /// OpenType features applied to the grid text.
     pub features: FontFeatureList,
+}
+
+/// `families` as a fallback list: trimmed, without blank entries nor repetitions.
+pub(super) fn family_list(families: Vec<String>) -> Vec<String> {
+    let mut list: Vec<String> = Vec::new();
+    for family in families {
+        let family = family.trim();
+        if !family.is_empty() && !list.iter().any(|known| known == family) {
+            list.push(family.to_owned());
+        }
+    }
+    list
 }
 
 /// `font.features`: OpenType features and their values, each tag at most once.

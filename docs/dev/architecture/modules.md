@@ -507,6 +507,8 @@ src/
         models.rs           model used, models offered, and the list asked from the server
         connection_test.rs  save, test and delete, and where the test stands
       ssh.rs           SSH section: the [ssh.hosts] exceptions, under the mode field
+      font_list.rs     ordered list of the fallback fonts, in the font section and the profile
+                       editor
       history.rs       history section: where the block history stands, its size, "Erase all"
       history/lists.rs its lists: recorded SSH hosts, excluded commands and folders
       naming.rs        naming row and remembered text field shared by the profiles and layouts

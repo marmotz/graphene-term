@@ -361,6 +361,7 @@ settings-group = { $group ->
     [display] Visualización
     [hosts] Hosts
     [history-state] Estado
+    [font-fallback] Fuentes de respaldo
     [history-hosts] Hosts SSH registrados
     [history-commands] Comandos excluidos
     [history-directories] Carpetas excluidas
@@ -1192,6 +1193,10 @@ history-erase-ask = Borrar todo…
 history-erase-all = Borrar todo
 history-erase-confirm = ¿Borrar todos los bloques guardados? No se puede deshacer.
 history-erase-cancel = Cancelar
+font-fallback-hint = Se prueban en este orden para los caracteres que no tiene la fuente del terminal, antes que las fuentes del sistema.
+font-fallback-empty = Sin fuente de respaldo: el sistema elige una para los caracteres que faltan.
+font-fallback-add = Añadir una fuente
+font-fallback-remove = Quitar esta fuente
 history-hosts-hint = Se registran los comandos locales. Añade un host remoto para registrar también los suyos, escrito como aparece en sus bloques.
 history-hosts-empty = Ningún host: no se registra nada de un shell remoto.
 history-host-add = Añadir un host
@@ -1305,6 +1310,7 @@ profile-editor = { $label ->
     [font-size] Tamaño de fuente
     [line-height] Interlineado
     [letter-spacing] Espaciado de caracteres
+    [fallback-fonts] Fuentes de respaldo
     [global-value] Valor de los ajustes
     [custom-value] Personalizado
     [line-height-invalid] Introduce un número de 1 a 2

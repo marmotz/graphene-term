@@ -361,6 +361,7 @@ settings-group = { $group ->
     [display] Affichage
     [hosts] Hôtes
     [history-state] État
+    [font-fallback] Polices de secours
     [history-hosts] Hôtes SSH enregistrés
     [history-commands] Commandes exclues
     [history-directories] Dossiers exclus
@@ -1195,6 +1196,10 @@ history-erase-ask = Tout effacer…
 history-erase-all = Tout effacer
 history-erase-confirm = Effacer tous les blocs enregistrés ? Cette action est irréversible.
 history-erase-cancel = Annuler
+font-fallback-hint = Essayées dans cet ordre pour les caractères absents de la police du terminal, avant les polices du système.
+font-fallback-empty = Aucune police de secours : le système en choisit une pour les caractères absents.
+font-fallback-add = Ajouter une police
+font-fallback-remove = Retirer cette police
 history-hosts-hint = Les commandes locales sont enregistrées. Ajoutez un hôte distant pour enregistrer aussi les siennes, écrit comme dans ses blocs.
 history-hosts-empty = Aucun hôte : rien d'un shell distant n'est enregistré.
 history-host-add = Ajouter un hôte
@@ -1308,6 +1313,7 @@ profile-editor = { $label ->
     [font-size] Taille de police
     [line-height] Interligne
     [letter-spacing] Espacement des caractères
+    [fallback-fonts] Polices de secours
     [global-value] Valeur des réglages
     [custom-value] Personnalisé
     [line-height-invalid] Saisissez un nombre de 1 à 2

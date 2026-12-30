@@ -481,6 +481,7 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
 /// The titles of the boxes of `section` under its fields, which have a view of their own.
 fn own_boxes(section: Section) -> &'static [SettingsGroup] {
     match section {
+        Section::Font => &[SettingsGroup::FontFallback],
         Section::Links => &[SettingsGroup::OpenRules],
         Section::Hints => &[SettingsGroup::HintPatterns],
         Section::Ssh => &[SettingsGroup::Hosts],
@@ -496,6 +497,26 @@ fn own_boxes(section: Section) -> &'static [SettingsGroup] {
         Section::Triggers => &[SettingsGroup::BuiltInTriggers, SettingsGroup::OwnTriggers],
         _ => &[],
     }
+}
+
+/// The fixed texts of the theme editor.
+fn theme_editor_texts() -> Vec<Msg> {
+    let colors = ColorGroup::ALL.into_iter().flat_map(|group| {
+        let names = group
+            .keys()
+            .map(|value| Msg::Settings(SettingsMsg::ThemeColor(value)));
+        std::iter::once(Msg::Settings(SettingsMsg::ThemeColorGroup(group))).chain(names)
+    });
+    [
+        Msg::Settings(SettingsMsg::ThemeEditor),
+        Msg::Settings(SettingsMsg::ThemeEditorIntro),
+        Msg::Settings(SettingsMsg::EditedTheme),
+        Msg::Settings(SettingsMsg::ThemeColorsHint),
+        Msg::Settings(SettingsMsg::KeepTextColor),
+    ]
+    .into_iter()
+    .chain(colors)
+    .collect()
 }
 
 /// Fields of `section`, in display order.
@@ -681,16 +702,25 @@ fn effect_choices(values: &[(&str, EffectSource)]) -> Vec<Choice> {
     choices
 }
 
-/// Monospace families of `db`, sorted, each once.
-pub fn monospace_families(db: &fontdb::Database) -> Vec<String> {
-    let mut families: Vec<String> = db
-        .faces()
-        .filter(|face| face.monospaced)
+/// Every family of `db`, sorted, each once: a fallback font does not need to be
+/// monospace.
+pub fn installed_families(db: &fontdb::Database) -> Vec<String> {
+    sorted_families(db.faces())
+}
+
+/// The first name of each of `faces`, sorted, each once.
+fn sorted_families<'a>(faces: impl Iterator<Item = &'a fontdb::FaceInfo>) -> Vec<String> {
+    let mut families: Vec<String> = faces
         .filter_map(|face| face.families.first().map(|(name, _)| name.clone()))
         .collect();
     families.sort();
     families.dedup();
     families
+}
+
+/// Monospace families of `db`, sorted, each once.
+pub fn monospace_families(db: &fontdb::Database) -> Vec<String> {
+    sorted_families(db.faces().filter(|face| face.monospaced))
 }
 
 /// Parses a number of `range` typed in `lang`: its decimal separator or a point, its
@@ -747,6 +777,7 @@ pub struct SettingsModel {
     /// The layouts of those files, each with the errors of its file.
     layout_files: BTreeMap<String, (LayoutFile, Vec<ConfigError>)>,
     font_families: Vec<String>,
+    installed_families: Vec<String>,
     /// Names of the connected screens, offered by `quick_terminal.screen`.
     screens: Vec<String>,
     /// The shortcut table of `config`.
@@ -794,6 +825,7 @@ impl SettingsModel {
             layout_choices: Vec::new(),
             layout_files: BTreeMap::new(),
             font_families: Vec::new(),
+            installed_families: Vec::new(),
             screens: Vec::new(),
             keybindings: Keybindings::with_modes(&config.keybindings, &config.modes),
             dir,
@@ -1125,6 +1157,29 @@ impl SettingsModel {
         self.theme_choices = choices;
     }
 
+    /// Every installed family, offered to the fallback list.
+    pub fn installed_families(&self) -> &[String] {
+        &self.installed_families
+    }
+
+    pub fn set_installed_families(&mut self, families: Vec<String>) {
+        self.installed_families = families;
+    }
+
+    /// The change writing `families` as `font.fallback`, `None` when they are the
+    /// current ones. An empty list removes the key.
+    pub fn set_fallback(&self, families: &[String]) -> Option<Change> {
+        if self.config.font.fallback == families {
+            return None;
+        }
+        let path = owned(&["font", "fallback"]);
+        Some(if families.is_empty() {
+            Change::Remove(path)
+        } else {
+            Change::Set(path, Value::List(families.to_vec()))
+        })
+    }
+
     pub fn set_font_families(&mut self, families: Vec<String>) {
         self.font_families = families;
     }
@@ -1298,6 +1353,7 @@ impl SettingsModel {
             shown.to_vec()
         };
         match section {
+            Section::Font => vec![Msg::Settings(SettingsMsg::FontFallbackHint)],
             Section::Ssh => vec![
                 Msg::Settings(SettingsMsg::SshHostsHint),
                 Msg::Settings(SettingsMsg::SshHostNew),
@@ -1344,6 +1400,7 @@ impl SettingsModel {
                         ProfileMsg::FontSize,
                         ProfileMsg::LineHeight,
                         ProfileMsg::LetterSpacing,
+                        ProfileMsg::FallbackFonts,
                         ProfileMsg::Colors,
                     ]
                     .map(|value| Msg::Settings(SettingsMsg::ProfileEditor(value))),
@@ -1372,24 +1429,7 @@ impl SettingsModel {
                     ]
                 })
                 .collect(),
-            Section::Theme => {
-                let colors = ColorGroup::ALL.into_iter().flat_map(|group| {
-                    let names = group
-                        .keys()
-                        .map(|value| Msg::Settings(SettingsMsg::ThemeColor(value)));
-                    std::iter::once(Msg::Settings(SettingsMsg::ThemeColorGroup(group))).chain(names)
-                });
-                [
-                    Msg::Settings(SettingsMsg::ThemeEditor),
-                    Msg::Settings(SettingsMsg::ThemeEditorIntro),
-                    Msg::Settings(SettingsMsg::EditedTheme),
-                    Msg::Settings(SettingsMsg::ThemeColorsHint),
-                    Msg::Settings(SettingsMsg::KeepTextColor),
-                ]
-                .into_iter()
-                .chain(colors)
-                .collect()
-            }
+            Section::Theme => theme_editor_texts(),
             _ => Vec::new(),
         }
     }

@@ -227,6 +227,11 @@ fn font_is_reloaded_when_family_ligatures_or_features_change() {
         ..base.clone()
     };
     assert!(font_changed(&base, &wider));
+    let fallback = FontConfig {
+        fallback: vec!["Symbols".to_owned()],
+        ..base.clone()
+    };
+    assert!(font_changed(&base, &fallback));
 }
 
 #[test]
@@ -237,6 +242,7 @@ fn font_options_carry_the_configured_font() {
         features: FontFeatureList::parse("ss01 -calt").unwrap(),
         line_height: 1.6,
         letter_spacing: -1.0,
+        fallback: vec!["Symbols".to_owned()],
         ..Config::default().font
     };
     let options = font_options(&config);
@@ -244,6 +250,7 @@ fn font_options_carry_the_configured_font() {
     assert!(!options.ligatures);
     assert_eq!(options.line_height, 1.6);
     assert_eq!(options.letter_spacing, -1.0);
+    assert_eq!(options.fallback, ["Symbols"]);
     assert_eq!(options.features, config.features.font_features());
 }
 

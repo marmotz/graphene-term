@@ -160,6 +160,7 @@ impl Default for Config {
                 size: DEFAULT_FONT_SIZE,
                 line_height: DEFAULT_LINE_HEIGHT,
                 letter_spacing: DEFAULT_LETTER_SPACING,
+                fallback: Vec::new(),
                 ligatures: true,
                 features: FontFeatureList::default(),
             },

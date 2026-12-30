@@ -383,3 +383,32 @@ fn the_profile_editor_shows_the_spacing_of_the_profile() {
         assert!(texts.contains(&expected), "{expected} not in {texts:?}");
     }
 }
+
+#[test]
+fn a_profile_edits_its_own_fallback_list() {
+    let dir = directory("fallback");
+    std::fs::write(
+        dir.join("profiles/prod.toml"),
+        "[font]\nfallback = [\"Alpha\", \"Beta\"]\n",
+    )
+    .unwrap();
+    let mut model = model(&dir);
+    model.set_installed_families(vec!["Alpha".to_owned(), "Beta".to_owned()]);
+    let mut window = Window::open(model);
+    let label = window.label(ProfileMsg::FallbackFonts);
+    let (alpha, beta) = (window.rect("Alpha"), window.rect("Beta"));
+    assert!(label.right() < alpha.left(), "{label:?} vs {alpha:?}");
+    assert!(alpha.bottom() < beta.top());
+    assert!(beta.bottom() < window.label(ProfileMsg::Colors).top());
+    let down = window.arrow(false);
+    let list = vec!["Beta".to_owned(), "Alpha".to_owned()];
+    assert_eq!(
+        window.click_at(down),
+        [set(
+            "prod",
+            &["font", "fallback"],
+            Some(ProfileValue::List(list))
+        )]
+    );
+    std::fs::remove_dir_all(dir).unwrap();
+}

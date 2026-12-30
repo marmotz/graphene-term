@@ -361,6 +361,7 @@ settings-group = { $group ->
     [display] Anzeige
     [hosts] Hosts
     [history-state] Zustand
+    [font-fallback] Ersatzschriften
     [history-hosts] Aufgezeichnete SSH-Hosts
     [history-commands] Ausgeschlossene Befehle
     [history-directories] Ausgeschlossene Ordner
@@ -1195,6 +1196,10 @@ history-erase-ask = Alles löschen…
 history-erase-all = Alles löschen
 history-erase-confirm = Alle aufgezeichneten Blöcke löschen? Das lässt sich nicht rückgängig machen.
 history-erase-cancel = Abbrechen
+font-fallback-hint = Werden in dieser Reihenfolge für die Zeichen versucht, die der Terminalschrift fehlen, vor den Schriften des Systems.
+font-fallback-empty = Keine Ersatzschrift: Das System wählt eine für fehlende Zeichen.
+font-fallback-add = Schrift hinzufügen
+font-fallback-remove = Diese Schrift entfernen
 history-hosts-hint = Lokale Befehle werden aufgezeichnet. Füge einen entfernten Host hinzu, um auch seine aufzuzeichnen, so geschrieben, wie seine Blöcke ihn zeigen.
 history-hosts-empty = Kein Host: aus einer entfernten Shell wird nichts aufgezeichnet.
 history-host-add = Host hinzufügen
@@ -1308,6 +1313,7 @@ profile-editor = { $label ->
     [font-size] Schriftgröße
     [line-height] Zeilenhöhe
     [letter-spacing] Zeichenabstand
+    [fallback-fonts] Ersatzschriften
     [global-value] Wert aus den Einstellungen
     [custom-value] Eigener Wert
     [line-height-invalid] Gib eine Zahl von 1 bis 2 ein

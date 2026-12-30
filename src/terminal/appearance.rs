@@ -33,6 +33,8 @@ pub struct PaneFont {
     line_height: Option<f32>,
     /// `None` is `font.letter_spacing`.
     letter_spacing: Option<f32>,
+    /// `None` is `font.fallback`.
+    fallback: Option<Arc<[String]>>,
 }
 
 impl PaneFont {
@@ -42,6 +44,7 @@ impl PaneFont {
             family: self.family.as_deref(),
             line_height: self.line_height,
             letter_spacing: self.letter_spacing,
+            fallback: self.fallback.as_deref(),
         }
     }
 
@@ -64,6 +67,7 @@ impl From<ProfileFont> for PaneFont {
             size: font.size,
             line_height: font.line_height,
             letter_spacing: font.letter_spacing,
+            fallback: font.fallback.map(Arc::from),
         }
     }
 }
@@ -185,6 +189,7 @@ impl Appearances {
             font.size = font.size.or(profile.font.size);
             font.line_height = font.line_height.or(profile.font.line_height);
             font.letter_spacing = font.letter_spacing.or(profile.font.letter_spacing);
+            font.fallback = font.fallback.or(profile.font.fallback);
         }
         Appearance {
             palette: resolve(&self.global, theme.as_ref(), &colors),

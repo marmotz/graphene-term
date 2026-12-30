@@ -705,12 +705,13 @@ needed.
 
 ### `GridFont` rather than one `Glyphs` per family
 
-A profile can give its panes a font family, a line height and a letter spacing. `Glyphs`
-keeps a registry of face sets (family, line height, letter spacing in physical pixels) and
+A profile can give its panes a font family, a line height, a letter spacing and a fallback
+list. `Glyphs` keeps a registry of face sets (family, line height, letter spacing in
+physical pixels, fallback list) and
 its caches are keyed by `GridFont { faces, size }`, `FaceSetId(0)` being the set of
 `config.toml`. One `Glyphs` per family would multiply the atlas textures in GPU memory and
 duplicate the glyphs of the interface. The values do not go into `GridFont` itself, which
-is `Copy` and `Hash` and will have to designate lists of families. A change of the
+is `Copy` and `Hash` and cannot carry a list of families. A change of the
 configured font or of the window scale empties the registry, so ids are asked for again
 rather than kept. Ligatures and `font.features` stay global.
 

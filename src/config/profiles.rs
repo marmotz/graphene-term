@@ -38,6 +38,8 @@ pub struct ProfileFont {
     pub line_height: Option<f32>,
     /// In logical pixels.
     pub letter_spacing: Option<f32>,
+    /// Replaces `font.fallback`, never adds to it.
+    pub fallback: Option<Vec<String>>,
 }
 
 /// A profile. Every key is optional: what it leaves out keeps the global behaviour.
@@ -346,6 +348,16 @@ fn read_font(reader: &mut Reader<'_>, table: &DeTable<'_>, font: &mut ProfileFon
                 let bounds = (MIN_LETTER_SPACING, MAX_LETTER_SPACING);
                 font.letter_spacing = read_number(reader, value, &segments, bounds);
             }
+            "fallback" => reader.set(
+                value,
+                &segments,
+                "font.fallback",
+                &mut font.fallback,
+                &None,
+                |families: Vec<String>| {
+                    super::reader::Checked::Valid(Some(super::values::family_list(families)))
+                },
+            ),
             _ => reader.unknown_key(
                 Some("font"),
                 name,

@@ -451,6 +451,7 @@ family = "JetBrains Mono"
 size = 11.5
 line_height = 1.5
 letter_spacing = -1
+fallback = ["Symbols", "Noto Color Emoji"]
 ligatures = false
 features = "ss01 -calt cv05=2"
 
@@ -579,6 +580,7 @@ when = 'user == "root"'
                 size: 11.5,
                 line_height: 1.5,
                 letter_spacing: -1.0,
+                fallback: vec!["Symbols".to_owned(), "Noto Color Emoji".to_owned()],
                 ligatures: false,
                 features: FontFeatureList(vec![
                     (FeatureTag::new(b"ss01"), 1),
@@ -1619,6 +1621,19 @@ fn line_height_and_letter_spacing_are_clamped_and_reported() {
     let (config, _) = parse("[font]\nline_height = 0.5\nletter_spacing = 40\n");
     assert_eq!(config.font.line_height, MIN_LINE_HEIGHT);
     assert_eq!(config.font.letter_spacing, MAX_LETTER_SPACING);
+}
+
+#[test]
+fn the_fallback_list_keeps_its_order_without_blanks_nor_repetitions() {
+    let (config, errors) = parse("[font]\nfallback = [\" B \", \"\", \"A\", \"B\"]\n");
+    assert!(errors.is_empty(), "{errors:?}");
+    assert_eq!(config.font.fallback, ["B", "A"]);
+    let (config, errors) = parse("[font]\nfallback = \"A\"\n");
+    assert!(config.font.fallback.is_empty());
+    assert_eq!(
+        keys(&errors),
+        [(Some("font.fallback"), ConfigErrorKind::InvalidValue)]
+    );
 }
 
 #[test]

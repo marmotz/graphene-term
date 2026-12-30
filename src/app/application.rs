@@ -186,6 +186,7 @@ pub(super) fn font_options(font: &FontConfig) -> FontOptions {
         family: font.family.clone(),
         line_height: font.line_height,
         letter_spacing: font.letter_spacing,
+        fallback: font.fallback.clone(),
         ligatures: font.ligatures,
         features: font.features.font_features(),
     }
@@ -197,6 +198,7 @@ pub(super) fn font_changed(old: &FontConfig, new: &FontConfig) -> bool {
     new.family != old.family
         || new.line_height != old.line_height
         || new.letter_spacing != old.letter_spacing
+        || new.fallback != old.fallback
         || new.ligatures != old.ligatures
         || new.features != old.features
 }

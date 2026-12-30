@@ -361,6 +361,7 @@ settings-group = { $group ->
     [display] Visualizzazione
     [hosts] Host
     [history-state] Stato
+    [font-fallback] Caratteri di riserva
     [history-hosts] Host SSH registrati
     [history-commands] Comandi esclusi
     [history-directories] Cartelle escluse
@@ -1195,6 +1196,10 @@ history-erase-ask = Cancella tutto…
 history-erase-all = Cancella tutto
 history-erase-confirm = Cancellare tutti i blocchi registrati? L'operazione non si può annullare.
 history-erase-cancel = Annulla
+font-fallback-hint = Provati in quest'ordine per i caratteri che mancano al carattere del terminale, prima di quelli del sistema.
+font-fallback-empty = Nessun carattere di riserva: il sistema ne sceglie uno per i caratteri mancanti.
+font-fallback-add = Aggiungi un carattere
+font-fallback-remove = Rimuovi questo carattere
 history-hosts-hint = I comandi locali vengono registrati. Aggiungi un host remoto per registrare anche i suoi, scritto come lo mostrano i suoi blocchi.
 history-hosts-empty = Nessun host: non viene registrato nulla di una shell remota.
 history-host-add = Aggiungi un host
@@ -1308,6 +1313,7 @@ profile-editor = { $label ->
     [font-size] Dimensione del carattere
     [line-height] Interlinea
     [letter-spacing] Spaziatura dei caratteri
+    [fallback-fonts] Caratteri di riserva
     [global-value] Valore delle impostazioni
     [custom-value] Personalizzato
     [line-height-invalid] Inserisci un numero da 1 a 2

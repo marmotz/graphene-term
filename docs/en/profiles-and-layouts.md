@@ -53,7 +53,7 @@ background = "#3b0000"
 | `cwd` | Starting directory, `~` for your home folder. Without it, the directory of the active pane. A directory that no longer exists gives its nearest parent. |
 | `[env]` | Variables added to the environment of the program. |
 | `theme` | Theme of the pane, by name: see [colors of a pane](#colors-of-a-pane). |
-| `[font]` | `family`, `size` (points from 6 to 72, or `"+2"` / `"-1"` relative to `font.size`), `line_height` and `letter_spacing`. See [font of a pane](#font-of-a-pane). |
+| `[font]` | `family`, `size` (points from 6 to 72, or `"+2"` / `"-1"` relative to `font.size`), `line_height`, `letter_spacing` and `fallback`. See [font of a pane](#font-of-a-pane). |
 | `[colors]`, `[ui]` | Colors replacing those of the theme, with the keys of a [theme file](themes.md). |
 
 A file is read key by key: a mistake is described in the banner at the top of the
@@ -86,6 +86,8 @@ rest of the interface keep their font.
 - `line_height` (1.0 to 2.0) and `letter_spacing` (-2 to 10 logical pixels) set the space
   between lines and between characters. Without them, the pane uses those of
   [`[font]`](configuration.md#font).
+- `fallback` lists the families tried for the characters the font lacks. It replaces
+  `font.fallback`, it does not add to it; `[]` removes the list for the pane.
 - The [zoom of the pane](keybindings.md#scrolling-and-font-size) applies on top, and
   resetting it comes back to the size of the profile.
 - Ligatures and `font.features` are those of `config.toml` for every pane.

@@ -26,6 +26,7 @@ settings-group = { $group ->
     [display] Display
     [hosts] Hosts
     [history-state] State
+    [font-fallback] Fallback fonts
     [history-hosts] Recorded SSH hosts
     [history-commands] Excluded commands
     [history-directories] Excluded folders

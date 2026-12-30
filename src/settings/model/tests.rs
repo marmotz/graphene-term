@@ -2223,3 +2223,23 @@ fn line_height_and_letter_spacing_show_and_write_their_key() {
         Err(InputError::AtMost(10.0))
     );
 }
+
+#[test]
+fn the_fallback_list_is_written_whole_and_removed_when_empty() {
+    let list = ["Symbols".to_owned(), "Emoji".to_owned()];
+    let model = model("");
+    assert_eq!(model.set_fallback(&[]), None);
+    assert_eq!(
+        model.set_fallback(&list),
+        Some(Change::Set(
+            owned(&["font", "fallback"]),
+            Value::List(list.to_vec())
+        ))
+    );
+    let model = self::model("[font]\nfallback = [\"Symbols\", \"Emoji\"]\n");
+    assert_eq!(model.set_fallback(&list), None);
+    assert_eq!(
+        model.set_fallback(&[]),
+        Some(Change::Remove(owned(&["font", "fallback"])))
+    );
+}

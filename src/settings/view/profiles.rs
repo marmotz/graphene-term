@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use alacritty_terminal::vte::ansi::Rgb;
 use egui::{Button, ComboBox, Grid, Popup, Response, Shape, Stroke, TextEdit, TextStyle, Ui, vec2};
 
+use super::font_list::font_list;
 use super::naming::{Choice, naming_row, remembered_field};
 use super::{
     Edits, FIELD_WIDTH, HEX_CHARS, HINT_GAP, ROW_GAP, View, error_label, group, parse_hex,
@@ -349,6 +350,11 @@ impl View {
                     });
                     ui.end_row();
                 }
+
+                self.marks
+                    .label(ui, self.marks.text(label(ProfileMsg::FallbackFonts)));
+                ui.vertical(|ui| fallback_field(ui, lang, model, name, profile, ops));
+                ui.end_row();
 
                 self.marks
                     .label(ui, self.marks.text(label(ProfileMsg::Colors)));
@@ -904,6 +910,46 @@ fn family_list(
     let current = profile.font.family.as_deref().unwrap_or_default();
     if let Some(picked) = name_list(ui, "profile_family", current, global, model.font_families()) {
         ops.push(set(name, &["font", "family"], non_empty(picked)));
+    }
+}
+
+/// Whether the profile replaces the fallback list, then its own list.
+fn fallback_field(
+    ui: &mut Ui,
+    lang: Lang,
+    model: &SettingsModel,
+    name: &str,
+    profile: &Profile,
+    ops: &mut Vec<ProfileOp>,
+) {
+    let label = |msg: ProfileMsg| i18n::text(lang, &Msg::Settings(SettingsMsg::ProfileEditor(msg)));
+    let path = ["font", "fallback"];
+    let families = profile.font.fallback.as_deref();
+    let current = match families {
+        None => ProfileMsg::GlobalValue,
+        Some(_) => ProfileMsg::CustomValue,
+    };
+    let mut picked = current;
+    ComboBox::from_id_salt("profile_fallback_mode")
+        .width(FIELD_WIDTH)
+        .selected_text(label(current))
+        .show_ui(ui, |ui| {
+            for mode in [ProfileMsg::GlobalValue, ProfileMsg::CustomValue] {
+                if ui.show_selectable(mode == picked, label(mode)).clicked() {
+                    picked = mode;
+                }
+            }
+        });
+    if picked != current {
+        // It starts from the list of the settings, to be changed.
+        let value = (picked == ProfileMsg::CustomValue)
+            .then(|| ProfileValue::List(model.config().font.fallback.clone()));
+        ops.push(set(name, &path, value));
+    }
+    if let Some(families) = families
+        && let Some(edited) = font_list(ui, lang, families, model.installed_families())
+    {
+        ops.push(set(name, &path, Some(ProfileValue::List(edited))));
     }
 }
 

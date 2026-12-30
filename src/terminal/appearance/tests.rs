@@ -191,3 +191,17 @@ fn line_height_and_letter_spacing_come_from_the_first_profile_that_has_them() {
     assert_eq!(faces.letter_spacing, Some(3.0));
     assert_eq!(appearances.of(None).font.faces(), Default::default());
 }
+
+#[test]
+fn the_fallback_list_of_the_first_profile_replaces_the_others() {
+    let dir = temp_dir("fallback");
+    write_profile(&dir, "symbols", "[font]\nfallback = [\"Symbols\"]\n");
+    write_profile(&dir, "emoji", "[font]\nfallback = [\"Emoji\"]\n");
+    let appearances = appearances(&dir);
+    let appearance = appearances.of_layers(&["symbols".to_owned()], Some("emoji"));
+    assert_eq!(
+        appearance.font.faces().fallback,
+        Some(["Symbols".to_owned()].as_slice())
+    );
+    std::fs::remove_dir_all(dir).unwrap();
+}

@@ -256,6 +256,7 @@ Questo è l'elenco completo. I valori mostrati sono quelli predefiniti.
 | `size`   | `14.0`  | Dimensione in punti, da 6 a 72.                                                         |
 | `line_height` | `1.3` | Altezza di una riga, come multiplo della dimensione, da 1,0 a 2,0. |
 | `letter_spacing` | `0.0` | Pixel logici aggiunti tra i caratteri, da -2 a 10; un valore negativo li avvicina. |
+| `fallback` | `[]` | Famiglie provate, in quest'ordine, per i caratteri che mancano a `family`, per esempio `["Symbols Nerd Font", "Noto Color Emoji"]`. Un carattere che nessuna di esse ha passa ai caratteri del sistema, come senza elenco. Una famiglia non installata viene saltata. Questi caratteri non entrano nelle legature. |
 | `ligatures` | `true` | Mostra le legature dei caratteri che ne hanno (Fira Code, JetBrains Mono...): `->`, `===` e simili sono disegnati come un unico simbolo. |
 | `features` | `""`   | Funzionalità OpenType del testo del terminale, separate da spazi o virgole: `"ss01"` o `"+ss01"` attiva una funzionalità, `"-calt"` la disattiva, `"cv05=2"` imposta un valore. Un tag ha 4 caratteri; quando un tag è ripetuto, vince l'ultimo. Esempio: `"zero ss01"`. |
 

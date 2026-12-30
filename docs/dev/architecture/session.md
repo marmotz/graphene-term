@@ -119,7 +119,7 @@ Part of the [architecture](../architecture.md).
   else that of the window, under its `[colors]`. A pane that changes nothing shares the
   `Arc` of the window. Profiles and themes are read once; a reload of the configuration
   or a theme preview calls `reset`.
-- `Appearance.font` (`PaneFont`) holds the family, size, line height and letter spacing of
+- `Appearance.font` (`PaneFont`) holds the family, size, line height, letter spacing and fallback list of
   the profile.
   `Session::pane_font` turns them into the `GridFont` of the pane (`font.size`, then the
   profile, then the zoom of the pane, at the window scale), used by `relayout` for the

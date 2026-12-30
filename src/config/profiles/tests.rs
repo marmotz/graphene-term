@@ -214,3 +214,18 @@ fn line_height_and_letter_spacing_are_read_within_their_bounds() {
         "invalid value for `font.line_height`: a number from 1 to 2"
     );
 }
+
+#[test]
+fn a_fallback_list_is_read_and_may_be_empty() {
+    let (profile, errors) = parse_text("[font]\nfallback = [\"A\", \" \", \"B\"]");
+    assert!(errors.is_empty(), "{errors:?}");
+    assert_eq!(
+        profile.font.fallback,
+        Some(vec!["A".to_owned(), "B".to_owned()])
+    );
+    let (profile, _) = parse_text("[font]\nfallback = []");
+    assert_eq!(profile.font.fallback, Some(Vec::new()));
+    let (profile, errors) = parse_text("[font]\nfallback = 3");
+    assert_eq!(profile.font.fallback, None);
+    assert_eq!(keys(&errors), ["font.fallback"]);
+}

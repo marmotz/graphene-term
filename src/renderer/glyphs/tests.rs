@@ -230,6 +230,7 @@ fn a_face_set_is_registered_once_and_no_override_is_the_configured_one() {
         family: Some(TEST_FONT_FAMILY),
         line_height: Some(DEFAULT_LINE_HEIGHT),
         letter_spacing: Some(0.0),
+        fallback: Some(&[]),
     };
     assert_eq!(glyphs.face_set(same), FaceSetId::CONFIGURED);
     let first = glyphs.face_set(named("First"));
@@ -761,4 +762,139 @@ fn box_masks_are_dropped_with_the_atlas() {
     glyphs.take_uploads();
     glyphs.get(key('─')).unwrap();
     assert_eq!(glyphs.take_uploads().len(), 1);
+}
+
+/// Glyphs knowing the test font, then egui's Hack and Ubuntu Light (one upright face
+/// each, the second one not even of regular weight), with `fallback`.
+fn with_fallback(fallback: &[&str]) -> Glyphs {
+    let mut db = fontdb::Database::new();
+    db.load_font_file(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/assets/fonts/JetBrainsMono-Regular.ttf"
+    ))
+    .expect("test font is vendored");
+    let egui_fonts = egui::FontDefinitions::default().font_data;
+    for name in ["Hack", "Ubuntu-Light"] {
+        db.load_font_data((*egui_fonts[name].font).as_ref().to_vec());
+    }
+    let font = FontOptions {
+        family: Some(TEST_FONT_FAMILY.to_owned()),
+        fallback: list(fallback),
+        ..FontOptions::default()
+    };
+    let font_system = FontSystem::new_with_locale_and_db("en-US".to_owned(), db);
+    Glyphs::with_font_system(font_system, &font, FONT_SIZE, ATLAS_SIZE)
+}
+
+fn list(families: &[&str]) -> Vec<String> {
+    families.iter().map(|name| (*name).to_owned()).collect()
+}
+
+/// The family of the font `raster` comes from.
+fn drawn_with(glyphs: &Glyphs, raster: CacheKey) -> String {
+    let face = glyphs.font_system.db().face(raster.font_id).unwrap();
+    face.families[0].0.clone()
+}
+
+fn family_of(glyphs: &mut Glyphs, key: GlyphKey) -> String {
+    let shaped = glyphs.shaped(key).expect("a glyph");
+    drawn_with(glyphs, shaped.raster)
+}
+
+/// In Hack and Ubuntu, not in the test font.
+const IN_BOTH: char = '\u{0132}';
+/// In Ubuntu only.
+const UBUNTU_ONLY: char = '\u{0180}';
+
+#[test]
+fn the_first_family_of_the_list_with_the_character_draws_it() {
+    for (order, expected) in [
+        (["Hack", "Ubuntu"], "Hack"),
+        (["Ubuntu", "Hack"], "Ubuntu"),
+        (["Not Installed", "Hack"], "Hack"),
+    ] {
+        let mut glyphs = with_fallback(&order);
+        assert_eq!(family_of(&mut glyphs, key(IN_BOTH)), expected, "{order:?}");
+    }
+}
+
+#[test]
+fn the_list_leaves_the_characters_of_the_requested_face_alone() {
+    let mut glyphs = with_fallback(&["Hack"]);
+    assert_eq!(family_of(&mut glyphs, key('a')), TEST_FONT_FAMILY);
+}
+
+#[test]
+fn a_character_the_whole_list_lacks_goes_to_the_system_fallback() {
+    let mut glyphs = with_fallback(&["Hack"]);
+    assert_eq!(family_of(&mut glyphs, key(UBUNTU_ONLY)), "Ubuntu");
+    assert_eq!(
+        glyphs.fallback_face(FaceSetId::CONFIGURED, UBUNTU_ONLY, false, false),
+        None
+    );
+}
+
+#[test]
+fn a_family_without_bold_nor_italic_face_still_draws_styled_text() {
+    let mut glyphs = with_fallback(&["Hack"]);
+    for (bold, italic) in [(true, false), (false, true), (true, true)] {
+        let key = GlyphKey::grid(IN_BOTH, SIZE, bold, italic);
+        let shaped = glyphs.shaped(key).expect("a glyph");
+        assert_eq!(
+            drawn_with(&glyphs, shaped.raster),
+            "Hack",
+            "{bold} {italic}"
+        );
+        let slanted = shaped.raster.flags.contains(CacheKeyFlags::FAKE_ITALIC);
+        assert_eq!(slanted, italic, "{bold} {italic}");
+    }
+}
+
+#[test]
+fn a_pane_list_replaces_the_configured_one() {
+    let mut glyphs = with_fallback(&["Hack"]);
+    let ubuntu = list(&["Ubuntu"]);
+    let faces = glyphs.face_set(FaceOverrides {
+        fallback: Some(&ubuntu),
+        ..FaceOverrides::default()
+    });
+    assert_ne!(faces, FaceSetId::CONFIGURED);
+    let font = GridFont { faces, size: SIZE };
+    assert_eq!(
+        family_of(&mut glyphs, GlyphKey::grid(IN_BOTH, font, false, false)),
+        "Ubuntu"
+    );
+    assert_eq!(family_of(&mut glyphs, key(IN_BOTH)), "Hack");
+    // The copy drawing outside the window has the same lists.
+    let mut copy = glyphs.detached();
+    assert_eq!(copy.sets, glyphs.sets);
+    assert_eq!(family_of(&mut copy, key(IN_BOTH)), "Hack");
+}
+
+#[test]
+fn characters_of_the_list_stay_out_of_ligatures() {
+    let mut glyphs = with_fallback(&["Hack"]);
+    let text = format!("->{IN_BOTH}->");
+    let run = glyphs.shape_run(&text, SIZE.into(), false, false);
+    assert_eq!(
+        ligated(&run),
+        [(0, true), (1, true), (2, false), (3, true), (4, true)]
+    );
+    assert_eq!(drawn_with(&glyphs, run[2].raster), "Hack");
+    assert_eq!(drawn_with(&glyphs, run[3].raster), TEST_FONT_FAMILY);
+    let alone = glyphs.shaped(key(IN_BOTH)).unwrap();
+    assert_eq!((run[2].raster, run[2].offset), (alone.raster, alone.offset));
+}
+
+#[test]
+fn a_new_font_forgets_which_family_draws_a_character() {
+    let mut glyphs = with_fallback(&["Hack"]);
+    assert_eq!(family_of(&mut glyphs, key(IN_BOTH)), "Hack");
+    let font = FontOptions {
+        family: Some(TEST_FONT_FAMILY.to_owned()),
+        fallback: list(&["Ubuntu"]),
+        ..FontOptions::default()
+    };
+    glyphs.set_font(&font, FONT_SIZE);
+    assert_eq!(family_of(&mut glyphs, key(IN_BOTH)), "Ubuntu");
 }

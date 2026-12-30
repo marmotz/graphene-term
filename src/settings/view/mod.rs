@@ -2,6 +2,7 @@
 //! top and the selected section's fields.
 
 mod assistant;
+mod font_list;
 mod hint_patterns;
 mod history;
 mod layouts;
@@ -898,6 +899,9 @@ impl View {
             return;
         }
         self.field_groups(ui, lang, model, changes, help);
+        if self.section == SettingsSection::Font {
+            self.font_fallback(ui, lang, model, changes);
+        }
         if self.section == SettingsSection::Links {
             self.open_rules(ui, lang, model, changes);
         }
@@ -1433,8 +1437,6 @@ fn label_width(ui: &Ui, lang: Lang, model: &SettingsModel, fields: &[Field]) -> 
 }
 
 /// A combo box of the field's choices; returns the picked value when it changed.
-/// While it is open, typing the start of a choice highlights it and scrolls to it, and
-/// `Enter` picks it.
 fn choice(
     ui: &mut Ui,
     lang: Lang,
@@ -1449,14 +1451,25 @@ fn choice(
         None => UiText::user(choice.value.clone()),
     };
     let labels: Vec<UiText> = choices.iter().map(label_of).collect();
-    let selected = choices
-        .iter()
-        .position(|choice| choice.value == current)
-        .map(|index| labels[index].clone())
-        .unwrap_or_default();
-    let search_id = ui.make_persistent_id(("settings_choice_search", field));
+    let index = choices.iter().position(|choice| choice.value == current);
+    let selected = index.map(|index| labels[index].clone()).unwrap_or_default();
+    search_combo(ui, ("settings_choice", field), selected, &labels, index)
+        .map(|index| choices[index].value.clone())
+}
+
+/// A combo box of `labels` showing `selected`, `current` being its entry; returns the
+/// entry picked when it is another one. While it is open, typing the start of an entry
+/// highlights it and scrolls to it, and `Enter` picks it.
+fn search_combo(
+    ui: &mut Ui,
+    salt: impl std::hash::Hash + Copy + std::fmt::Debug,
+    selected: UiText,
+    labels: &[UiText],
+    current: Option<usize>,
+) -> Option<usize> {
+    let search_id = ui.make_persistent_id((salt, "search"));
     let mut picked = None;
-    let popup = ComboBox::from_id_salt(("settings_choice", field))
+    let popup = ComboBox::from_id_salt(salt)
         .width(FIELD_WIDTH)
         .selected_text(selected)
         .show_ui(ui, |ui| {
@@ -1472,16 +1485,16 @@ fn choice(
                     .collect();
                 (typed, input.time, input.key_pressed(egui::Key::Enter))
             });
-            let moved = search.type_text(&typed, now, &labels);
-            for (index, choice) in choices.iter().enumerate() {
+            let moved = search.type_text(&typed, now, labels);
+            for (index, label) in labels.iter().enumerate() {
                 let found = search.found == Some(index);
-                let response =
-                    ui.show_selectable(choice.value == current || found, labels[index].clone());
+                let is_current = current == Some(index);
+                let response = ui.show_selectable(is_current || found, label.clone());
                 if found && moved {
                     response.scroll_to_me(Some(Align::Center));
                 }
-                if (response.clicked() || (found && enter)) && choice.value != current {
-                    picked = Some(choice.value.clone());
+                if (response.clicked() || (found && enter)) && !is_current {
+                    picked = Some(index);
                 }
                 if found && enter {
                     ui.close();

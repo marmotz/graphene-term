@@ -238,6 +238,10 @@ messages! {
         HistoryEraseAll => "history-erase-all",
         HistoryEraseConfirm => "history-erase-confirm",
         HistoryEraseCancel => "history-erase-cancel",
+        FontFallbackHint => "font-fallback-hint",
+        FontFallbackEmpty => "font-fallback-empty",
+        FontFallbackAdd => "font-fallback-add",
+        FontFallbackRemove => "font-fallback-remove",
         HistoryHostsHint => "history-hosts-hint",
         HistoryHostsEmpty => "history-hosts-empty",
         HistoryHostAdd => "history-host-add",
@@ -574,6 +578,7 @@ pub enum SettingsGroup {
     HistoryDirectories,
     OpenRules,
     HintPatterns,
+    FontFallback,
     ProfileList,
     Rules,
     LayoutList,
@@ -585,7 +590,7 @@ pub enum SettingsGroup {
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 24] = [
+    pub const ALL: [SettingsGroup; 25] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
         SettingsGroup::Effects,
@@ -603,6 +608,7 @@ impl SettingsGroup {
         SettingsGroup::HistoryDirectories,
         SettingsGroup::OpenRules,
         SettingsGroup::HintPatterns,
+        SettingsGroup::FontFallback,
         SettingsGroup::ProfileList,
         SettingsGroup::Rules,
         SettingsGroup::LayoutList,
@@ -869,6 +875,7 @@ pub enum ProfileMsg {
     SizeInvalid,
     LineHeight,
     LetterSpacing,
+    FallbackFonts,
     GlobalValue,
     CustomValue,
     LineHeightInvalid,
@@ -892,7 +899,7 @@ pub enum ProfileMsg {
 
 impl ProfileMsg {
     #[cfg(test)]
-    pub const ALL: [ProfileMsg; 38] = [
+    pub const ALL: [ProfileMsg; 39] = [
         ProfileMsg::Command,
         ProfileMsg::CommandExample,
         ProfileMsg::CommandUnterminated,
@@ -912,6 +919,7 @@ impl ProfileMsg {
         ProfileMsg::SizeInvalid,
         ProfileMsg::LineHeight,
         ProfileMsg::LetterSpacing,
+        ProfileMsg::FallbackFonts,
         ProfileMsg::GlobalValue,
         ProfileMsg::CustomValue,
         ProfileMsg::LineHeightInvalid,
@@ -954,6 +962,7 @@ impl ProfileMsg {
             Self::SizeInvalid => "size-invalid",
             Self::LineHeight => "line-height",
             Self::LetterSpacing => "letter-spacing",
+            Self::FallbackFonts => "fallback-fonts",
             Self::GlobalValue => "global-value",
             Self::CustomValue => "custom-value",
             Self::LineHeightInvalid => "line-height-invalid",
@@ -1434,6 +1443,7 @@ fn group_key(group: SettingsGroup) -> &'static str {
         SettingsGroup::HistoryDirectories => "history-directories",
         SettingsGroup::OpenRules => "open-rules",
         SettingsGroup::HintPatterns => "hint-patterns",
+        SettingsGroup::FontFallback => "font-fallback",
         SettingsGroup::ProfileList => "profile-list",
         SettingsGroup::Rules => "rules",
         SettingsGroup::LayoutList => "layout-list",

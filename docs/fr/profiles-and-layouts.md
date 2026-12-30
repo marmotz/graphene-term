@@ -53,7 +53,7 @@ background = "#3b0000"
 | `cwd` | Répertoire de départ, `~` pour votre dossier personnel. Sans elle, le répertoire du panneau actif. Un répertoire disparu donne son parent le plus proche. |
 | `[env]` | Variables ajoutées à l'environnement du programme. |
 | `theme` | Thème du panneau, par son nom : voir [couleurs d'un panneau](#couleurs-dun-panneau). |
-| `[font]` | `family`, `size` (des points de 6 à 72, ou `"+2"` / `"-1"` par rapport à `font.size`), `line_height` et `letter_spacing`. Voir [police d'un panneau](#police-dun-panneau). |
+| `[font]` | `family`, `size` (des points de 6 à 72, ou `"+2"` / `"-1"` par rapport à `font.size`), `line_height`, `letter_spacing` et `fallback`. Voir [police d'un panneau](#police-dun-panneau). |
 | `[colors]`, `[ui]` | Couleurs remplaçant celles du thème, avec les clés d'un [fichier de thème](themes.md). |
 
 Un fichier est lu clé par clé : une erreur est décrite dans la bannière en haut de la
@@ -87,6 +87,8 @@ reste de l'interface gardent la leur.
 - `line_height` (1,0 à 2,0) et `letter_spacing` (-2 à 10 pixels logiques) règlent l'espace entre
   les lignes et entre les caractères. Sans elles, le panneau utilise celles de
   [`[font]`](configuration.md#font).
+- `fallback` liste les familles essayées pour les caractères absents de la police. Elle
+  remplace `font.fallback`, sans s'y ajouter ; `[]` retire la liste pour le panneau.
 - Le [zoom du panneau](keybindings.md#défilement-et-taille-de-police) s'ajoute par-dessus, et
   le réinitialiser revient à la taille du profil.
 - Les ligatures et `font.features` sont ceux de `config.toml` pour tous les panneaux.

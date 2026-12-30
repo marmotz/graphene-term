@@ -266,12 +266,19 @@ resolves each `(char, bold, italic)` once per `GridFont` (face set and size), by
 `Shaping::Advanced` (font fallback included), rasterizes it once and places it in the
 atlas (`atlas.rs`: an `R8Unorm` mask page and an RGBA color page for emoji).
 
-A face set (`FaceSetId`) is a family, a line height and a letter spacing, registered by
+A face set (`FaceSetId`) is a family, a line height, a letter spacing and a fallback list, registered by
 `Glyphs::face_set` from what a pane changes of the configuration. The cell is
 `ceil(size × line_height)` high and `max(1, advance + spacing)` wide, and each glyph is
 moved by half the spacing of the columns it covers. The interface fonts keep their own
 line height. A change of the configured font or of the window scale empties the registry:
 an id is asked for again, not kept.
+
+cosmic-text only takes a `'static` fallback list for the whole font system, so `Glyphs`
+picks the family of the fallback list itself: when the requested face lacks a character, the
+first family of the list whose closest face has it shapes it, asked at the weight and style
+of that face (with a synthetic slant for italics), else the system fallback applies. The
+choice is cached by `(set, char, bold, italic)`. In a ligature run, these characters are
+shaped alone and the stretches between them together.
 
 Box drawing, block elements and Powerline separators (U+2500 to U+259F, U+E0B0 to
 U+E0B3, `glyphs::is_builtin`) are not shaped: `glyphs/builtin.rs` draws their alpha mask at
