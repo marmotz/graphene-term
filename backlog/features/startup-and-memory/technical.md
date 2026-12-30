@@ -110,5 +110,8 @@ compressé reste hors de cette feature.
 2. [#628](https://github.com/marmotz/graphene-term/issues/628) : Enregistrer les étapes du démarrage.
 3. [#630](https://github.com/marmotz/graphene-term/issues/630) : Comparer deux résultats et suivre chaque release.
 4. [#634](https://github.com/marmotz/graphene-term/issues/634) : Profiler et fixer les objectifs.
-
-Les tâches de réduction (partie 3) sont créées à la fin de #634, une par piste confirmée.
+5. [#776](https://github.com/marmotz/graphene-term/issues/776) : Demander des indications mémoire économes au périphérique GPU.
+6. [#777](https://github.com/marmotz/graphene-term/issues/777) : Analyser une langue à sa première utilisation.
+7. [#778](https://github.com/marmotz/graphene-term/issues/778) : Libérer la file de sortie du serveur une fois vidée.
+8. [#779](https://github.com/marmotz/graphene-term/issues/779) : Régler le profil release.
+9. [#780](https://github.com/marmotz/graphene-term/issues/780) : Réduire le tampon de mise à jour synchronisée de chaque panneau.

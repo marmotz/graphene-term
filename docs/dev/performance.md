@@ -80,6 +80,17 @@ of 5 runs gave the same medians within 5 ms for the first frame. A first series,
 while the load of builds was still decaying, gave 493 ms and 270 ms: measure on a quiet
 machine.
 
+## Targets
+
+On the machine above, with an empty configuration. The memory at rest comes first.
+
+| Metric                           | Reference | Target |
+|----------------------------------|-----------|--------|
+| Memory idle (MiB)                | 154.7     | ≤ 100  |
+| Memory under load (MiB)          | 190.2     | ≤ 130  |
+| First frame after PTY output (ms)| 219       | ≤ 220  |
+| DOOM-fire (fps)                  | 4108      | ≥ 3700 |
+
 ## Memory
 
 ### Resident memory of the window
