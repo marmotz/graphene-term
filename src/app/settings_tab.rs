@@ -6,12 +6,13 @@ use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{ModifiersState, NamedKey};
 
+use crate::help::HelpTopic;
 use crate::input::Action;
 use crate::input::keybindings::{KeyId, Shortcut};
 use crate::input::platform::event_shortcut_key;
 use crate::renderer::chrome::command_palette::Command;
 use crate::renderer::egui_layer::EguiLayer;
-use crate::settings::SettingsTab;
+use crate::settings::{Preview, Requests, SettingsWindow};
 use crate::terminal::layout::Rect;
 
 use super::Session;
@@ -174,7 +175,7 @@ impl Session {
     }
 
     /// Shows the settings tab `settings`, opened by [`App`](super::application::App).
-    pub(super) fn show_settings(&mut self, settings: SettingsTab) {
+    pub(super) fn show_settings(&mut self, settings: SettingsWindow) {
         self.unfocus_assistant();
         self.settings = Some(settings);
         // egui allows the input method while one of its text fields has the keyboard.
@@ -198,9 +199,9 @@ impl Session {
         self.release_egui_views();
         self.window.set_ime_allowed(self.ime_allowed);
         self.ime_area = None;
-        if let Some(palette) = settings.take_preview() {
-            self.preview_palette(&palette);
-        }
+        let mut requests = Requests::default();
+        settings.send(&mut requests);
+        self.apply_settings_requests(requests);
         // The assistant panel is back: the panes leave it its place.
         if self.assistant.panel.is_open() {
             self.relayout();
@@ -228,7 +229,10 @@ impl Session {
         let action = self
             .keybindings
             .action(&shortcut_key, key.physical_key, self.modifiers);
-        let capturing = self.settings.as_ref().is_some_and(SettingsTab::capturing);
+        let capturing = self
+            .settings
+            .as_ref()
+            .is_some_and(SettingsWindow::capturing);
         let field_edit = self.egui.as_ref().is_some_and(EguiLayer::text_edit_focused)
             && Shortcut::from_event(&shortcut_key, key.physical_key, self.modifiers)
                 .is_some_and(|shortcut| edits_text(shortcut.key(), shortcut.mods()));
@@ -247,6 +251,57 @@ impl Session {
             SettingsEffect::LeaveAndRun => {
                 self.leave_settings();
                 self.run_action(action, event_loop);
+            }
+        }
+    }
+
+    /// Does what the settings asked since the last call.
+    pub(super) fn follow_settings(&mut self) {
+        let mut requests = Requests::default();
+        for settings in self.settings_windows_mut() {
+            settings.send(&mut requests);
+        }
+        self.apply_settings_requests(requests);
+    }
+
+    /// Does in the window what the settings asked of their terminal.
+    pub(super) fn apply_settings_requests(&mut self, requests: Requests) {
+        let Requests {
+            colors,
+            theme_picked,
+            save_layout,
+            help,
+            trigger_query,
+        } = requests;
+        if let Some(palette) = colors {
+            self.preview_palette(&palette);
+        }
+        // Taken after the event (see `App::take_theme_pick`).
+        self.theme_picked |= theme_picked;
+        if let Some(name) = save_layout {
+            self.write_layout(&name);
+            if let Some(settings) = self.settings.as_mut() {
+                settings.layouts_saved();
+            }
+        }
+        if let Some(field) = help.setting {
+            self.show_help_topic(&HelpTopic::Setting(field));
+        }
+        if let Some((page, anchor)) = help.section {
+            self.show_help_topic(&HelpTopic::Section { page, anchor });
+        }
+        if help.changelog {
+            self.show_help_topic(&HelpTopic::WhatsNew(None));
+        }
+        if let Some(query) = trigger_query {
+            let preview = self
+                .workspace
+                .active_pane()
+                .map_or_else(Preview::default, |pane| {
+                    query.search(&pane.terminal.term, &pane.terminal.timeline)
+                });
+            if let Some(settings) = self.settings.as_mut() {
+                settings.show_trigger_preview(preview);
             }
         }
     }

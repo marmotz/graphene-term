@@ -47,7 +47,7 @@ use crate::renderer::cursor_blink::CursorBlink;
 use crate::renderer::frame_cache::FrameCache;
 use crate::renderer::{FontOptions, Glyphs, Gpu, Renderer, UiFont};
 use crate::search::selection::ClickTracker;
-use crate::settings::{LoadErrors, SettingsTab};
+use crate::settings::{LoadErrors, SettingsWindow};
 use crate::state::help::{self as help_state, HelpState};
 use crate::state::history::history_dir;
 use crate::state::history::writer::{self as history, History};
@@ -993,7 +993,7 @@ impl App {
         self.config_banner = banner.clone();
         let appearance = self.appearance.effective();
         if let Some(session) = self.session.as_mut() {
-            for settings in session.settings_tabs_mut() {
+            for settings in session.settings_windows_mut() {
                 settings.apply(
                     self.config.language.resolve(Lang::detect),
                     &self.config,
@@ -1067,11 +1067,7 @@ impl App {
         let Some(session) = self.session.as_mut() else {
             return;
         };
-        let mut picked = std::mem::take(&mut session.theme_picked);
-        for settings in session.settings_tabs_mut() {
-            picked |= settings.take_theme_picked();
-        }
-        if picked && self.appearance.pick_theme() {
+        if std::mem::take(&mut session.theme_picked) && self.appearance.pick_theme() {
             self.reload_config();
         }
     }
@@ -1113,20 +1109,14 @@ impl App {
             log::warn!("neither XDG_CONFIG_HOME nor HOME is set: no settings tab");
             return;
         };
-        let preview = session.workspace.active_pane().map(|pane| {
-            crate::settings::PreviewSource::new(
-                pane.terminal.term.clone(),
-                pane.terminal.timeline.clone(),
-            )
-        });
         let memory = session.settings_memory.clone();
-        let settings = self.settings_tab(event_loop, dir, memory, preview);
+        let settings = self.settings_window(event_loop, dir, memory);
         if let (Some(settings), Some(session)) = (settings, self.session.as_mut()) {
             session.show_settings(settings);
         }
     }
 
-    /// Gives the first steps window, once open, the settings tab drawing its settings.
+    /// Gives the first steps window, once open, the settings drawing its fields.
     pub(super) fn equip_onboarding(&mut self, event_loop: &ActiveEventLoop) {
         let wanted = self.session.as_ref().is_some_and(|session| {
             matches!(&session.overlay, Some(Overlay::Onboarding(window)) if window.wants_settings())
@@ -1134,7 +1124,7 @@ impl App {
         let Some(dir) = config::config_dir().filter(|_| wanted) else {
             return;
         };
-        let settings = self.settings_tab(event_loop, dir, Default::default(), None);
+        let settings = self.settings_window(event_loop, dir, Default::default());
         if let (Some(settings), Some(session)) = (settings, self.session.as_mut())
             && let Some(Overlay::Onboarding(window)) = &mut session.overlay
         {
@@ -1143,14 +1133,13 @@ impl App {
         }
     }
 
-    /// A settings tab drawn in the window of the session, editing the files of `dir`.
-    fn settings_tab(
+    /// The settings drawn in the window of the session, editing the files of `dir`.
+    fn settings_window(
         &self,
         event_loop: &ActiveEventLoop,
         dir: PathBuf,
         memory: crate::settings::ViewMemory,
-        preview: Option<crate::settings::PreviewSource>,
-    ) -> Option<SettingsTab> {
+    ) -> Option<SettingsWindow> {
         let session = self.session.as_ref()?;
         let proxy = self.proxy.clone();
         let replies: crate::settings::Replies = std::sync::Arc::new(move |reply| {
@@ -1162,7 +1151,7 @@ impl App {
         });
         // The egui text is in the sans-serif family of this database, the font field
         // lists its monospaced ones.
-        Some(SettingsTab::open(
+        Some(SettingsWindow::open(
             event_loop,
             session.window.clone(),
             session.renderer.font_database(),
@@ -1172,7 +1161,6 @@ impl App {
             self.appearance.effective(),
             dir,
             memory,
-            preview,
             replies,
             self.history.clone(),
         ))
@@ -1184,6 +1172,7 @@ impl App {
             .session
             .as_mut()
             .and_then(|session| session.settings_requested.take());
+        let mut asked = request.is_some();
         if let Some(request) = request {
             self.open_settings(event_loop);
             if let SettingsRequest::NewTrigger { pattern } = request
@@ -1200,6 +1189,11 @@ impl App {
             && let Some(settings) = session.settings.as_mut()
         {
             settings.show_section(section);
+            asked = true;
+        }
+        // Showing a section or a new trigger may ask something of the window.
+        if let Some(session) = self.session.as_mut().filter(|_| asked) {
+            session.follow_settings();
         }
     }
 
@@ -1430,7 +1424,7 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::Assistant(pane, id, event) => session.assistant_event(pane, id, event),
             UserEvent::AssistantSettings(reply) => {
                 // The one which asked keeps the reply, by the identifier it holds.
-                for settings in session.settings_tabs_mut() {
+                for settings in session.settings_windows_mut() {
                     settings.assistant_reply(reply.clone());
                 }
             }

@@ -2,7 +2,7 @@
 //! walking through the steps, opened by itself once (see
 //! [`help::onboarding`](crate::help::onboarding)) or from the command palette. Drawn by
 //! [`view`] in the egui layer. The theme, font and help steps show settings, written
-//! by a [`SettingsTab`] of the window's own.
+//! by a [`SettingsWindow`] of its own.
 
 pub mod view;
 
@@ -10,7 +10,7 @@ use crate::config;
 use crate::i18n::{SettingsField, SettingsSection};
 use crate::input::Action;
 use crate::input::keybindings::Keybindings;
-use crate::settings::SettingsTab;
+use crate::settings::SettingsWindow;
 use crate::state::help::{self as help_state, HelpState};
 
 use self::view::Request;
@@ -86,7 +86,7 @@ pub struct Onboarding {
     shortcuts: Vec<(Action, Option<String>)>,
     /// Draws and writes the settings of the steps, given by
     /// [`App`](super::application::App) right after the opening.
-    settings: Option<SettingsTab>,
+    settings: Option<SettingsWindow>,
 }
 
 impl Onboarding {
@@ -107,18 +107,17 @@ impl Onboarding {
         self.settings.is_none() && self.steps.iter().any(|step| step.settings().is_some())
     }
 
-    pub(super) fn set_settings(&mut self, settings: SettingsTab) {
+    pub(super) fn set_settings(&mut self, settings: SettingsWindow) {
         self.settings = Some(settings);
     }
 
-    pub(super) fn settings_mut(&mut self) -> Option<&mut SettingsTab> {
+    pub(super) fn settings_mut(&mut self) -> Option<&mut SettingsWindow> {
         self.settings.as_mut()
     }
 
     /// Writes what was changed in the last egui frame.
     pub(super) fn write_shown(&mut self) {
         if let Some(settings) = self.settings.as_mut() {
-            // The fields have no link to the help panel: nothing to ask of it.
             settings.write_shown();
         }
     }
@@ -214,9 +213,10 @@ impl Session {
         }
     }
 
-    /// The settings tabs alive, the one shown and the one of the first steps window:
-    /// both take the reloads and the replies of the assistant.
-    pub(super) fn settings_tabs_mut(&mut self) -> impl Iterator<Item = &mut SettingsTab> {
+    /// The settings alive, those of the tab shown and of the first steps window: both
+    /// take the reloads and the replies of the assistant, and send through
+    /// [`Session::follow_settings`].
+    pub(super) fn settings_windows_mut(&mut self) -> impl Iterator<Item = &mut SettingsWindow> {
         let onboarding = match &mut self.overlay {
             Some(Overlay::Onboarding(window)) => window.settings_mut(),
             _ => None,

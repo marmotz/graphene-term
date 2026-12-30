@@ -451,12 +451,6 @@ impl View {
         self.search_focused && self.search.is_empty()
     }
 
-    /// The view previewing the triggers on the output of `source`.
-    pub fn with_preview(mut self, source: Option<super::PreviewSource>) -> Self {
-        self.triggers.source = source;
-        self
-    }
-
     /// Draws one frame; returns what to write.
     pub fn show(&mut self, ui: &mut Ui, lang: Lang, model: &SettingsModel) -> Edits {
         let label = |msg: Msg| i18n::text(lang, &msg);

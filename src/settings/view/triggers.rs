@@ -9,7 +9,7 @@ use crate::config::edit::triggers::TriggerOp;
 use crate::i18n::{self, Lang, Msg, SettingsGroup, SettingsMsg, TerminalMsg, UiText};
 use crate::renderer::egui_layer::text::{Style, Texts};
 use crate::settings::model::SettingsModel;
-use crate::settings::trigger_editor::{PreviewSource, TriggerEditor};
+use crate::settings::trigger_editor::{Preview, TriggerEditor, TriggerQuery};
 use crate::timeline::triggers::{HighlightMode, TriggerPreset};
 
 /// Anchor of the guide page of the triggers file.
@@ -23,8 +23,6 @@ pub(super) struct TriggersUi {
     pub(super) deleting: Option<usize>,
     /// The editor, shown in place of the lists.
     pub(super) editor: Option<TriggerEditor>,
-    /// The output the editor previews its pattern on.
-    pub(super) source: Option<PreviewSource>,
 }
 
 impl TriggersUi {
@@ -45,6 +43,18 @@ impl TriggersUi {
 }
 
 impl View {
+    /// The query the trigger editor has to ask the terminal for its preview.
+    pub(in crate::settings) fn take_trigger_query(&mut self) -> Option<TriggerQuery> {
+        self.triggers.editor.as_mut()?.take_query()
+    }
+
+    /// Gives the trigger editor, when still open, the answer to its query.
+    pub(in crate::settings) fn show_trigger_preview(&mut self, preview: Preview) {
+        if let Some(editor) = self.triggers.editor.as_mut() {
+            editor.show_preview(preview);
+        }
+    }
+
     /// Opens the editor on a new trigger looking for `pattern`, literal text. The
     /// section must be shown already, as showing one closes the editor.
     pub(in crate::settings) fn new_trigger(&mut self, pattern: String) {

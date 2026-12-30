@@ -1,9 +1,11 @@
-//! The settings tab: the first tab of the terminal window, drawn in the window's egui
-//! layer (`renderer::egui_layer`) over the content area. Each change is written to
-//! `config.toml` at once; the hot reload applies it to the terminal and refreshes the
-//! tab.
+//! The settings: [`SettingsWindow`], drawn in the egui layer (`renderer::egui_layer`)
+//! of the window hosting it, today the settings tab of a terminal window. Each change is
+//! written to `config.toml` at once; the hot reload applies it to the terminal and
+//! refreshes the view. What else goes back to the terminal goes through
+//! [`TerminalLink`].
 
 mod assistant;
+mod link;
 mod model;
 mod search;
 mod snippets;
@@ -39,14 +41,16 @@ use crate::theme::palette::Palette;
 use crate::platform::keychain::header_account;
 use assistant::AssistantOp;
 pub use assistant::{Replies, Reply};
+use link::Outbound;
+pub use link::{HelpRequest, Requests, TerminalLink};
 use model::{Change, SettingsModel, ThemeOp};
 pub use model::{LoadErrors, reference};
 use snippets::SnippetOp;
-pub use trigger_editor::PreviewSource;
+pub use trigger_editor::Preview;
 pub use view::ViewMemory;
 use view::{Edits, HistoryOp, View};
 
-/// What the window does after an event of the settings tab.
+/// What the host does after an event of the settings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
     Keep,
@@ -54,8 +58,8 @@ pub enum Outcome {
     Leave,
 }
 
-pub struct SettingsTab {
-    /// The terminal window the tab is drawn in.
+pub struct SettingsWindow {
+    /// The window the settings are drawn in.
     window: Arc<Window>,
     view: View,
     model: SettingsModel,
@@ -78,14 +82,12 @@ pub struct SettingsTab {
     history: History,
     /// Whether the history section was shown at the last frame.
     history_shown: bool,
-    /// The layout name the window has to be saved under.
-    save_layout: Option<String>,
-    /// A theme was picked for the current appearance, not yet taken by the window.
-    theme_picked: bool,
+    /// What is yet to be sent to the terminal.
+    outbound: Outbound,
 }
 
-impl SettingsTab {
-    /// Opens the tab in the terminal `window`, labelled in `lang`, showing `config` and
+impl SettingsWindow {
+    /// Opens the settings in `window`, labelled in `lang`, showing `config` and
     /// the `errors` of its last load under the system `appearance`, with the monospaced
     /// families of `fonts`; changes are written to the files of `dir`. The view comes
     /// back where `memory` was taken from.
@@ -100,7 +102,6 @@ impl SettingsTab {
         appearance: Appearance,
         dir: PathBuf,
         memory: ViewMemory,
-        preview: Option<PreviewSource>,
         replies: Replies,
         history: History,
     ) -> Self {
@@ -129,7 +130,7 @@ impl SettingsTab {
 
         let mut settings = Self {
             window,
-            view: View::restore(memory).with_preview(preview),
+            view: View::restore(memory),
             model,
             dir,
             lang,
@@ -141,8 +142,7 @@ impl SettingsTab {
             snippets_shown: false,
             history,
             history_shown: false,
-            save_layout: None,
-            theme_picked: false,
+            outbound: Outbound::default(),
         };
         settings.apply(lang, config, errors, appearance);
         settings
@@ -166,11 +166,25 @@ impl SettingsTab {
         self.window.request_redraw();
     }
 
+    /// Sends the terminal what it has to do since the last call. To call after each event
+    /// and each frame, leaving the settings included.
+    pub fn send(&mut self, link: &mut dyn TerminalLink) {
+        let colors = self.take_preview();
+        let query = self.view.take_trigger_query();
+        self.outbound.send(colors, query, link);
+    }
+
+    /// Shows what the pattern of the trigger editor finds, asked through
+    /// [`TerminalLink::preview_triggers`].
+    pub fn show_trigger_preview(&mut self, preview: Preview) {
+        self.view.show_trigger_preview(preview);
+        self.window.request_redraw();
+    }
+
     /// The colors the terminal shows after the last event of the tab, when they changed:
     /// the active theme with the color being picked, then the active theme as loaded
     /// once the picker closes. The egui layer takes them too, so both follow the picker.
-    /// Read after each event, leaving the tab included.
-    pub fn take_preview(&mut self) -> Option<Palette> {
+    fn take_preview(&mut self) -> Option<Palette> {
         let wanted = self.model.live_preview(self.view.picked());
         let palette = self
             .preview
@@ -287,7 +301,7 @@ impl SettingsTab {
                 self.model.edit_theme(&name);
             }
             match result {
-                Ok(()) => self.theme_picked |= picks,
+                Ok(()) => self.outbound.theme_picked |= picks,
                 Err(error) => {
                     log::warn!("{}", error.text(Lang::EnUs));
                     self.model.write_failed(&error);
@@ -304,7 +318,7 @@ impl SettingsTab {
             self.enable_assistant(&edits.assistant_ops);
         }
         if let Some(name) = &edits.save_layout {
-            self.save_layout = Some(name.clone());
+            self.outbound.save_layout = Some(name.clone());
         }
         if let Some(name) = &edits.edit_theme {
             self.model.edit_theme(name);
@@ -534,16 +548,6 @@ impl SettingsTab {
         self.window.request_redraw();
     }
 
-    /// Whether a theme was picked for the current appearance since the last call.
-    pub fn take_theme_picked(&mut self) -> bool {
-        std::mem::take(&mut self.theme_picked)
-    }
-
-    /// The name the window is to be saved under, as asked by the layouts section.
-    pub fn take_layout_capture(&mut self) -> Option<String> {
-        self.save_layout.take()
-    }
-
     /// Reads the layouts again: after the window was saved as one.
     pub fn layouts_saved(&mut self) {
         self.model.read_layouts();
@@ -638,11 +642,11 @@ impl SettingsTab {
         self.model.config()
     }
 
-    /// Writes the changes made in the last pass of the egui frame. Gives back what the
-    /// tab asks of the help panel.
-    pub fn write_shown(&mut self) -> HelpRequest {
+    /// Writes the changes made in the last pass of the egui frame; what it asks of the
+    /// terminal is sent by [`Self::send`].
+    pub fn write_shown(&mut self) {
         let mut edits = std::mem::take(&mut self.shown);
-        let request = HelpRequest {
+        self.outbound.help = HelpRequest {
             setting: edits.help.take(),
             changelog: std::mem::take(&mut edits.open_changelog),
             section: edits.guide.take(),
@@ -650,7 +654,6 @@ impl SettingsTab {
         if !edits.is_empty() {
             self.write(&edits);
         }
-        request
     }
 }
 
@@ -676,17 +679,6 @@ fn remove_unknown_keys(dir: &Path, model: &mut SettingsModel, removals: &[(PathB
     if let Some(error) = failed {
         model.write_failed(&error);
     }
-}
-
-/// What a frame of the settings tab asks of the help panel.
-#[derive(Debug, Default, PartialEq, Eq)]
-pub struct HelpRequest {
-    /// The setting whose help to show.
-    pub setting: Option<Field>,
-    /// Whether to show the version log, the whole history.
-    pub changelog: bool,
-    /// The section of the guide to show: its page and its anchor.
-    pub section: Option<(&'static str, &'static str)>,
 }
 
 /// The colors last sent to the terminal window as a preview.

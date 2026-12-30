@@ -10,7 +10,7 @@ use crate::config::Config;
 use crate::i18n::{Lang, SettingsField, SettingsSection};
 use crate::theme::appearance::Appearance;
 
-/// What [`super::SettingsTab`] shows of its fields, on a configuration in memory.
+/// What [`super::SettingsWindow`] shows of its fields, on a configuration in memory.
 pub(crate) struct Fields {
     view: View,
     model: SettingsModel,

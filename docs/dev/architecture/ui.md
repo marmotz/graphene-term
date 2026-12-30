@@ -137,8 +137,13 @@ Part of the [architecture](../architecture.md).
   (`Shortcut::character`), so it would never match. The action sets
   `Session.settings_requested`, read by `App` after each window and user event
   (`App::open_settings`): `App` holds the configuration the tab is opened with. Shown,
-  it lives in `Session.settings` (`settings::SettingsTab`); the workspace keeps its
+  it lives in `Session.settings` (`settings::SettingsWindow`); the workspace keeps its
   active tab, the one shown again when the settings tab is left.
+- What goes back to the terminal goes through one interface,
+  `settings::TerminalLink` (`settings/link/`): the colors of a picker still open, a theme
+  picked, the layout to save, the help to show and the trigger preview. The host calls
+  `SettingsWindow::send` after each event and frame; in the terminal it collects them in
+  `settings::Requests`, which `Session::apply_settings_requests` carries out.
 - Shortcuts while shown: `Session::settings_shortcut` reads them before egui.
   `settings_tab::window_shortcut` passes the tab shortcuts, the command palette,
   quitting and the help, none while a shortcut is captured; the tab shortcuts and the
@@ -157,7 +162,7 @@ Part of the [architecture](../architecture.md).
   when shown again. Closing the last terminal tab closes the window as before.
 - Drawn in the terminal window's frame: `Session::shown_layout` has no pane while it is
   shown, and `Renderer::render_with` paints the egui frame (`EguiLayer::prepare`, which
-  draws the tab bar and runs `SettingsTab::show` in the content area) in two parts, each
+  draws the tab bar and runs `SettingsWindow::show` in the content area) in two parts, each
   in a pass of its own, on the GPU surface as on the X11 offscreen target: the tab bar
   after the panes and under the rest of the interface (`EguiLayer::paint_chrome`), the
   views after the interface and the bubbles (`EguiLayer::paint_bubbles`, `EguiLayer::paint`).
@@ -225,7 +230,7 @@ Part of the [architecture](../architecture.md).
   other sections; when the text changes and the section shown is not found, the first one
   found opens. The text is kept in `ViewMemory`. The field is the help panel's
   (`renderer/egui_layer/search_box.rs`); it takes the focus when the tab opens and on the shortcut of
-  `Action::OpenSearch`, read by `SettingsTab::window_event` with the shortcuts of the
+  `Action::OpenSearch`, read by `SettingsWindow::window_event` with the shortcuts of the
   model. `Escape` clears it, and leaves the tab from the empty field.
 - What a search changes in a section, to show what it finds, is done by `View::adapt`, before
   the page is drawn and only when the search changes. In the keyboard section
@@ -261,7 +266,7 @@ Part of the [architecture](../architecture.md).
   and on each click or keyboard step. Each edit is one `config::edit::write`; the file
   read back is parsed at once so the tab shows the result before the reload. The
   watcher sees the rename and `UserEvent::ConfigChanged` applies it to the terminal
-  and refreshes the settings tab (`SettingsTab::apply`), as for a hand edit.
+  and refreshes the settings tab (`SettingsWindow::apply`), as for a hand edit.
 - Keyboard section: its fields, then the shortcuts list under its own title. The fields
   follow `config.toml` (`SettingsModel::locked`) and the list `keybindings.toml`
   (`shortcuts_locked`), so a broken file only disables its own block. The list has one row per action (`Action::ALL`, the palette, tabs 1 to
@@ -272,7 +277,7 @@ Part of the [architecture](../architecture.md).
   being captured or in conflict, is highlighted. Removing a configured shortcut
   deletes its `[keybindings]` entries (every spelling that parses to it); removing a
   default one writes `"<keys>" = "none"`. "Add" captures the next key press: the winit
-  `KeyEvent` is taken by `SettingsTab::window_event` before egui sees it and turned
+  `KeyEvent` is taken by `SettingsWindow::window_event` before egui sees it and turned
   into a shortcut by `Shortcut::from_event`, the inverse of `Keybindings::action`; its
   label is the key written (`"<label>" = "<action id>"`, or the `none` entry removed
   when it restores a default). `Escape` alone cancels, a modifier alone keeps waiting. A
@@ -284,11 +289,11 @@ Part of the [architecture](../architecture.md).
   then one box per root of the tree (`snippets::roots`): the global folder
   (`<config dir>/snippets`), the projects found from the current directory of the panes
   (`Terminal::title_dir`, given each frame by `Session::redraw` through
-  `SettingsTab::set_snippet_dirs` while the section is shown), then the added folders. The
+  `SettingsWindow::set_snippet_dirs` while the section is shown), then the added folders. The
   tree (`snippets::tree::scan`) is held by `SettingsModel` and read again after each write,
   each reload and when the section opens. The view only draws: folders, files, snippet
   rows, naming rows, deletion confirmations and the form (`Draft`) become `SnippetOp`s in
-  `Edits`; `SettingsTab::write` runs them with `snippets::edit` (in order, up to the first
+  `Edits`; `SettingsWindow::write` runs them with `snippets::edit` (in order, up to the first
   failure, which is shown like any failed write) and reads the tree again. The deletion of
   a folder asks to confirm; the file watcher is not involved, the section reads the disk
   itself. Each file is a framed row (title, `.toml`, buttons on the right) holding its
@@ -301,7 +306,7 @@ Part of the [architecture](../architecture.md).
   holds the profiles (paths as written) and the rules read from `config.toml`, faulty ones
   included, so that their indices are those of the file (`Config.profiles.rules` drops
   some). The view only draws and fills `Edits.profile_ops` (`config::edit::profiles::
-  ProfileOp`), which `SettingsTab::write` runs in order up to the first failure, then
+  ProfileOp`), which `SettingsWindow::write` runs in order up to the first failure, then
   reloads the configuration and reads the profiles again. A condition is parsed on each
   frame with `config::rules::Expr::parse`; the rule being added is written only once it
   parses. Command lines are split and joined by the view (quotes, no shell).
@@ -313,7 +318,7 @@ Part of the [architecture](../architecture.md).
   which belong to the pane selected before them. `LayoutOp::Write` regenerates the file
   with `toml_edit` and carries the comments over, each tab remembering which one it comes
   from; renaming also follows `layouts.default` and `keybindings.toml`. A file with errors
-  is not edited. Saving the window is asked to the app (`take_layout_capture`), which holds
+  is not edited. Saving the window is asked to the app (`TerminalLink::save_layout`), which holds
   the workspace.
 - Links section (`settings/view/open_rules.rs`): under the `links.file_paths` switch, a
   table of the rules of `links.open`. The view keeps the typed rows: a row is written once
@@ -344,9 +349,10 @@ Part of the [architecture](../architecture.md).
   configuration is read again. A syntax error of that file locks this section only
   (`SettingsModel::triggers_locked`), and those of the other files do not lock it.
   Its editor (`trigger_editor.rs`, `view/trigger_editor.rs`) replaces the lists while
-  open; `SettingsTab::open` gives it a `PreviewSource` holding the `Term` and timeline
-  of the active pane, searched with a `Searcher` in `Zone::Output` at each change of the
-  query (lock order: `term`, then `timeline`). "Customize" writes the copy and turns the
+  open; at each change of the query it asks for a preview (`TriggerQuery`, through
+  `TerminalLink::preview_triggers`), which the terminal computes on the active pane
+  (`TriggerQuery::search`, `Zone::Output`, lock order: `term`, then `timeline`) and gives
+  back to `SettingsWindow::show_trigger_preview`. "Customize" writes the copy and turns the
   built-in trigger off only on save, so that cancelling changes nothing.
 
 ## Help panel
@@ -420,8 +426,8 @@ Part of the [architecture](../architecture.md).
   panel go to egui (`EguiState::over_egui`), and so does the pointer shape.
 - Help of a setting: the settings grid gives each field a second row, its hint
   (`settings-field-hint`, the default of a number field from `Config::default`) and a
-  **Learn more** link. A click sets `Edits::help`; `SettingsTab::write_shown` gives the
-  field back and `Session::show_help_topic` opens the panel beside the tab on
+  **Learn more** link. A click sets `Edits::help`; `SettingsWindow::write_shown` keeps
+  the field, sent by `TerminalLink::open_help`, and `Session::show_help_topic` opens the panel beside the tab on
   `HelpTopic::Setting`. Its heading is found in the configuration page of each language
   (`guide::setting_anchor`): the heading of its table (`` `[font]` ``, the same
   everywhere), or for a key outside any table (`language`) the heading above its first
@@ -438,7 +444,7 @@ Part of the [architecture](../architecture.md).
   filter (name or shortcut, folded like the search) unfolds those it finds. **Edit**
   sets `PanelRequests::edit_shortcuts`: the session asks for the settings tab and
   `App::open_requested_settings` shows its `KeyboardShortcuts` section
-  (`SettingsTab::show_section`).
+  (`SettingsWindow::show_section`).
 - Version log (`help::whats_new`): `HelpTopic::WhatsNew(Option<update::Range>)`, a page
   drawn by code like the cheat sheet (the page `whats_new`, in the menu of the pages after
   the cheat sheet, its footer link going to `CHANGELOG.md`, `guide::changelog_online`).
@@ -472,7 +478,7 @@ Part of the [architecture](../architecture.md).
   (`Overlay::takes_keyboard`) and `Escape` closes it. `Onboarding` holds the steps
   (`Step::ALL`) and the keys of the shortcuts step as they were at opening; its view
   returns a `Request`, carried out by `Session::onboarding_request`. The theme, font and
-  assistant steps draw settings through the window's own `SettingsTab` (`show_fields`,
+  assistant steps draw settings through the window's own `SettingsWindow` (`show_fields`,
   `show_providers`), which writes them after each frame and takes the config reloads and
   the assistant replies like the settings tab. A click beside the box does nothing. The settings tab is left before it opens, and opening the settings
   tab closes it.

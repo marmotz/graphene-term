@@ -289,9 +289,7 @@ impl Session {
             return;
         };
         let outcome = settings.window_event(event, layer);
-        if let Some(palette) = settings.take_preview() {
-            self.preview_palette(&palette);
-        }
+        self.follow_settings();
         if outcome == settings::Outcome::Leave {
             self.leave_settings();
         }

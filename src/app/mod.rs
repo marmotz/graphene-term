@@ -88,7 +88,7 @@ use crate::renderer::cursor_blink::CursorBlink;
 use crate::renderer::egui_layer::EguiLayer;
 use crate::renderer::frame_cache::FrameCache;
 use crate::search::selection::ClickTracker;
-use crate::settings::SettingsTab;
+use crate::settings::SettingsWindow;
 use crate::snippets::Snippet;
 use crate::snippets::fill::SnippetFill;
 use crate::state::history::Record;
@@ -389,7 +389,7 @@ struct Session {
     settings_section: Option<crate::i18n::SettingsSection>,
     /// The settings tab, while it is the one shown; the active tab of the workspace is
     /// the terminal tab shown again once it is left.
-    settings: Option<SettingsTab>,
+    settings: Option<SettingsWindow>,
     /// Where the user was in the settings tab when it was left last, for the next
     /// opening; never written to disk.
     settings_memory: crate::settings::ViewMemory,

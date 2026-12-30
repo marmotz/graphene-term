@@ -3,7 +3,7 @@
 
 use std::fmt;
 use std::ops::Range;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Mutex, PoisonError};
 
 use alacritty_terminal::event::EventListener;
 use alacritty_terminal::grid::Dimensions;
@@ -11,6 +11,7 @@ use alacritty_terminal::index::{Column, Point};
 use alacritty_terminal::sync::FairMutex;
 use alacritty_terminal::term::Term;
 use alacritty_terminal::term::cell::Flags;
+use serde::{Deserialize, Serialize};
 
 use crate::config::TriggerConfig;
 use crate::config::edit::triggers::TriggerOp;
@@ -51,10 +52,10 @@ pub struct TriggerEditor {
     pub notify: bool,
     pub bookmark: bool,
     enabled: bool,
-    searcher: Searcher,
-    /// The query of `shown`, searched again when it changes.
-    searched: Option<Query>,
-    shown: Preview,
+    /// The last query asked of the terminal, asked again when it changes.
+    asked: Option<TriggerQuery>,
+    /// What the terminal answered, `None` until its first answer.
+    shown: Option<Preview>,
     /// The colors of the preview, read once from the theme.
     pub palette: Option<Palette>,
 }
@@ -83,9 +84,8 @@ impl TriggerEditor {
             notify: config.notify,
             bookmark: config.bookmark,
             enabled: config.enabled,
-            searcher: Searcher::new(),
-            searched: None,
-            shown: Preview::default(),
+            asked: None,
+            shown: None,
             palette: None,
         }
     }
@@ -123,19 +123,17 @@ impl TriggerEditor {
         editor
     }
 
-    fn query(&self) -> Query {
-        Query {
-            text: self.pattern.clone(),
+    fn query(&self) -> TriggerQuery {
+        TriggerQuery {
+            pattern: self.pattern.clone(),
             regex: self.regex,
             case_sensitive: self.case_sensitive,
-            zone: Zone::Output,
-            ..Query::default()
         }
     }
 
     /// Whether the pattern is a regular expression that does not compile.
     pub fn invalid_regex(&self) -> bool {
-        crate::search::regex(&self.query()).is_err()
+        crate::search::regex(&self.query().search_query()).is_err()
     }
 
     /// Whether the trigger can be written: a name, and a pattern that compiles.
@@ -181,31 +179,36 @@ impl TriggerEditor {
         }
     }
 
-    /// What the pattern finds in `source`, searched again when the query changed.
-    pub fn preview(&mut self, source: &PreviewSource) -> &Preview {
+    /// The query to ask the terminal, `None` while the last one asked still holds.
+    pub fn take_query(&mut self) -> Option<TriggerQuery> {
         let query = self.query();
-        if self.searched.as_ref() != Some(&query) {
-            #[expect(
-                clippy::let_underscore_must_use,
-                reason = "an invalid regex finds nothing, the editor says why"
-            )]
-            let _ = self.searcher.set_query(query.clone());
-            self.shown = (source.0)(&mut self.searcher);
-            self.searched = Some(query);
+        if self.asked.as_ref() == Some(&query) {
+            return None;
         }
-        &self.shown
+        self.asked = Some(query.clone());
+        Some(query)
+    }
+
+    /// Takes the answer of the terminal.
+    pub fn show_preview(&mut self, preview: Preview) {
+        self.shown = Some(preview);
+    }
+
+    /// What the pattern finds in the pane, `None` until the terminal answered.
+    pub fn preview(&self) -> Option<&Preview> {
+        self.shown.as_ref()
     }
 }
 
 /// A line of the preview, with the bytes of its matches.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PreviewLine {
     pub text: String,
     pub matches: Vec<Range<usize>>,
 }
 
 /// What a pattern finds in the output of a pane.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Preview {
     /// Whether the pane has any command output.
     pub output: bool,
@@ -217,27 +220,41 @@ pub struct Preview {
     pub lines: Vec<PreviewLine>,
 }
 
-/// The output of the pane the preview searches.
-#[derive(Clone)]
-pub struct PreviewSource(Arc<dyn Fn(&mut Searcher) -> Preview>);
-
-impl fmt::Debug for PreviewSource {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("PreviewSource")
-    }
+/// The pattern of the editor, as asked of the terminal for its preview.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TriggerQuery {
+    pub pattern: String,
+    pub regex: bool,
+    pub case_sensitive: bool,
 }
 
-impl PreviewSource {
-    /// Searches the terminal `term` and the blocks of `timeline`, locked in that order.
-    pub fn new<L: EventListener + 'static>(
-        term: Arc<FairMutex<Term<L>>>,
-        timeline: Arc<Mutex<Timeline>>,
-    ) -> Self {
-        Self(Arc::new(move |searcher| {
-            let term = term.lock();
-            let timeline = timeline.lock().unwrap_or_else(PoisonError::into_inner);
-            preview(searcher, &timeline, &term)
-        }))
+impl TriggerQuery {
+    fn search_query(&self) -> Query {
+        Query {
+            text: self.pattern.clone(),
+            regex: self.regex,
+            case_sensitive: self.case_sensitive,
+            zone: Zone::Output,
+            ..Query::default()
+        }
+    }
+
+    /// What the pattern finds in the terminal `term` and the blocks of `timeline`,
+    /// locked in that order.
+    pub fn search<L: EventListener>(
+        &self,
+        term: &FairMutex<Term<L>>,
+        timeline: &Mutex<Timeline>,
+    ) -> Preview {
+        let mut searcher = Searcher::new();
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "an invalid regex finds nothing, the editor says why"
+        )]
+        let _ = searcher.set_query(self.search_query());
+        let term = term.lock();
+        let timeline = timeline.lock().unwrap_or_else(PoisonError::into_inner);
+        preview(&mut searcher, &timeline, &term)
     }
 }
 

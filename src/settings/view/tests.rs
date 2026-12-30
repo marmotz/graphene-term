@@ -14,11 +14,11 @@ use super::model::{LoadErrors, Value};
 use crate::config::Config;
 use crate::i18n::{SettingsGroup, SettingsMsg, SnippetHint, SnippetLabel, TerminalMsg};
 use crate::renderer::egui_layer::visuals;
-use crate::settings::trigger_editor::{PreviewSource, Target, TriggerEditor};
+use crate::settings::trigger_editor::{Preview, Target, TriggerEditor, TriggerQuery};
 use crate::theme::appearance::Appearance;
 use crate::timeline::triggers::TriggerPreset;
 use alacritty_terminal::sync::FairMutex;
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 
 fn model(text: &str) -> SettingsModel {
     let file = std::path::PathBuf::from("/tmp/config.toml");
@@ -5253,14 +5253,15 @@ fn editor_view(editor: TriggerEditor) -> View {
     view
 }
 
-/// A pane whose last command printed `output`.
-fn preview_source(output: &str) -> PreviewSource {
+/// What a pane whose last command printed `output` answers for `pattern`.
+fn preview_of(output: &str, pattern: &str) -> Preview {
     let mut session = crate::timeline::testing::Session::new(100);
     session.command("make", &[output], 0);
-    PreviewSource::new(
-        Arc::new(FairMutex::new(session.term)),
-        Arc::new(Mutex::new(session.timeline)),
-    )
+    let query = TriggerQuery {
+        pattern: pattern.to_owned(),
+        ..TriggerQuery::default()
+    };
+    query.search(&FairMutex::new(session.term), &Mutex::new(session.timeline))
 }
 
 #[test]
@@ -5286,7 +5287,8 @@ fn the_editor_shows_its_fields_actions_and_preview_in_order() {
     let mut editor = TriggerEditor::edit(&triggers_model(TRIGGERS).triggers()[1]);
     editor.pattern = "deployed".to_owned();
     let mut view = editor_view(editor);
-    view.triggers.source = Some(preview_source("app deployed"));
+    assert!(view.take_trigger_query().is_some());
+    view.show_trigger_preview(preview_of("app deployed", "deployed"));
     let texts = triggers_texts(view, &triggers_model(TRIGGERS));
 
     let name = rect_of(&texts, "Nom");
@@ -5328,6 +5330,7 @@ fn pasted_line_breaks_leave_the_pattern() {
 fn highlight_choices_hide_while_off_and_errors_show() {
     let mut editor = TriggerEditor::new("(".to_owned());
     editor.regex = true;
+    editor.show_preview(Preview::default());
     let texts = triggers_texts(editor_view(editor), &triggers_model(""));
     assert_eq!(count(&texts, "Ligne"), 0, "{texts:?}");
     assert_eq!(count(&texts, "Expression régulière invalide"), 1);

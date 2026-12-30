@@ -106,7 +106,7 @@ src/
     layouts.rs       opening a layout in new tabs, saving the window as one
     onboarding/      first steps window (`Overlay::Onboarding`): its steps, opening and requests
                      (mod.rs); drawing in the egui layer (view.rs, pure). The theme, font and
-                     assistant steps show the settings of a SettingsTab of its own, given by
+                     assistant steps show the settings of a SettingsWindow of its own, given by
                      `App` after the opening
     moves.rs         a tab moved to another window: whether it can, what the source lets go of
                      and how the target takes it
@@ -476,9 +476,12 @@ src/
     whats_new.rs     the version log page: WhatsNewPage (mode, versions and fixes
                      unfolded), badges and their egui-shape icons (icon_shapes, pure)
   settings/
-    mod.rs           SettingsTab: model and view of the tab, drawn in the window's egui layer
-                     over the content area, edits written to the files; `show_fields` draws a
-                     few fields alone and `show_providers` the tips switch and the assistant, for the first steps window
+    mod.rs           SettingsWindow: model and view of the settings, drawn in the egui layer of
+                     the window hosting it (the settings tab), edits written to the files;
+                     `show_fields` draws a few fields alone and `show_providers` the tips switch
+                     and the assistant, for the first steps window
+    link/            what goes back to the terminal: the TerminalLink interface, HelpRequest,
+                     the Requests a host in the terminal collects
     testing.rs       those fields without a window, for the tests of the views showing them
     model.rs         SettingsModel: field values from Config, errors by key, locked state, edits ->
                      changes to write (pure)
@@ -487,8 +490,9 @@ src/
     assistant.rs     assistant section: the provider being edited and its problems (pure), the
                      keychain writes, the test request and the list of models, each on its own thread
     model/modes.rs   the modes of the keyboard section: rows and changes of keybindings.toml (pure)
-    trigger_editor.rs  the trigger being edited (pure but for the locks of PreviewSource):
-                     validity, the TriggerOps saving it, the preview of its pattern
+    trigger_editor.rs  the trigger being edited (pure but for the locks of TriggerQuery::search):
+                     validity, the TriggerOps saving it, the preview of its pattern, asked
+                     of the terminal (TriggerQuery) and answered (Preview), both serializable
     snippets.rs      model of the snippets section (pure): roots of the tree (global folder, projects
                      found from the panes, `snippets.folders`) and their labels, the changes of
                      `snippets.folders`, the categories (the folders of a root) and the destinations

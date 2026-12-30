@@ -7,7 +7,7 @@ use crate::assistant::panel as assistant_panel;
 use crate::assistant::panel::AssistantPanel;
 use crate::assistant::panel::layout::Side;
 use crate::assistant::provider::{Addition, Locality};
-use crate::help::{HelpPanel, HelpTopic};
+use crate::help::HelpPanel;
 use crate::i18n::Lang;
 use crate::input::ime::Preedit;
 use crate::input::keybindings::Keybindings;
@@ -23,7 +23,7 @@ use crate::renderer::egui_layer::{
     EguiLayer, Painted, banner, bubbles, modal, pane_bar, rect_in_points, search_bar, tab_bar,
     tmux_card,
 };
-use crate::settings::{HelpRequest, SettingsTab};
+use crate::settings::{Requests, SettingsWindow};
 use crate::snippets::fill::FillOutcome;
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
@@ -68,7 +68,7 @@ pub(super) struct Areas {
 
 /// The state the egui panels change.
 pub(super) struct Widgets<'a> {
-    pub(super) settings: &'a mut Option<SettingsTab>,
+    pub(super) settings: &'a mut Option<SettingsWindow>,
     pub(super) help: &'a mut HelpPanel,
     pub(super) assistant: &'a mut AssistantPanel,
     pub(super) overlay: &'a mut Option<Overlay>,
@@ -81,8 +81,7 @@ pub(super) struct Widgets<'a> {
 #[derive(Default)]
 pub(super) struct Asked {
     links: Vec<String>,
-    settings: HelpRequest,
-    capture: Option<String>,
+    settings: Requests,
     overlay: Option<OverlayAsked>,
     /// Where the input method places its candidate window in the field of a box (see
     /// [`overlay_view::OverlayFrame::ime_area`]) or of a search bar.
@@ -164,12 +163,6 @@ impl Session {
     /// Applies what the user asked in the egui panels, once the frame is drawn.
     pub(super) fn apply_asked(&mut self, asked: Asked, event_loop: &ActiveEventLoop) {
         self.open_links(asked.links);
-        if let Some(name) = asked.capture {
-            self.write_layout(&name);
-            if let Some(settings) = self.settings.as_mut() {
-                settings.layouts_saved();
-            }
-        }
         self.after_help_frame();
         self.after_assistant_frame();
         if let Some(side) = asked.picked {
@@ -216,15 +209,8 @@ impl Session {
             Some(OverlayAsked::CloseArt) => self.close_art(),
             None => {}
         }
-        if let Some(field) = asked.settings.setting {
-            self.show_help_topic(&HelpTopic::Setting(field));
-        }
-        if let Some((page, anchor)) = asked.settings.section {
-            self.show_help_topic(&HelpTopic::Section { page, anchor });
-        }
-        if asked.settings.changelog {
-            self.show_help_topic(&HelpTopic::WhatsNew(None));
-        }
+        // After the box it may come from.
+        self.apply_settings_requests(asked.settings);
         // The egui frame gave the pointer shape it wants.
         if self.settings_shown()
             || self.help.is_open()
@@ -266,7 +252,10 @@ impl Session {
 }
 
 /// Gives the settings tab, when it asks for them, the folders the panes are in.
-pub(super) fn feed_snippet_dirs(settings: &mut Option<SettingsTab>, workspace: &Workspace<Pane>) {
+pub(super) fn feed_snippet_dirs(
+    settings: &mut Option<SettingsWindow>,
+    workspace: &Workspace<Pane>,
+) {
     if let Some(settings) = settings.as_mut()
         && settings.wants_snippet_dirs()
     {
@@ -510,10 +499,13 @@ pub(super) fn show_widgets(
     asked.ime_area = asked.ime_area.or(search_ime_area);
     if let Some(Overlay::Onboarding(window)) = overlay.as_mut() {
         window.write_shown();
+        if let Some(settings) = window.settings_mut() {
+            settings.send(&mut asked.settings);
+        }
     }
     if let Some(settings) = settings.as_mut() {
-        asked.settings = settings.write_shown();
-        asked.capture = settings.take_layout_capture();
+        settings.write_shown();
+        settings.send(&mut asked.settings);
     }
     asked
 }
