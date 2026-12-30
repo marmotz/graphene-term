@@ -218,7 +218,8 @@ fn the_final_job_reports_every_tested_area() {
     for line in [
         "needs: [changes, site, check-linux, check-macos]",
         "if: always()",
-        "if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')",
+        // Without always(), the step is skipped when a needed job failed.
+        "if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))",
         "run: exit 1",
     ] {
         assert!(lines.iter().any(|other| other.trim() == line), "{line}");
