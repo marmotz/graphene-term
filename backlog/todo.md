@@ -15,21 +15,6 @@ _tâches créées, voir [technical.md](features/bidi-text/technical.md)_ — 0/6
 | [ ]  | [#719](https://github.com/marmotz/graphene-term/issues/719) | feat: let programs control the text direction     | #716, #718 |
 | [ ]  | [#720](https://github.com/marmotz/graphene-term/issues/720) | feat: join Arabic letters                         | #713, #716 |
 
-## Historique de blocs persistant ·  [overview](features/block-history/overview.md)
-
-_terminé, voir [technical.md](features/block-history/technical.md)_ — 8/8 tasks done
-
-| Done | Issue                                                       | Title                                                    | Blocked by       |
-|------|-------------------------------------------------------------|----------------------------------------------------------|------------------|
-| [x]  | [#623](https://github.com/marmotz/graphene-term/issues/623) | Add the encrypted block history store                    | —                |
-| [x]  | [#625](https://github.com/marmotz/graphene-term/issues/625) | Record finished blocks in the history, opt-in            | #623, #595       |
-| [x]  | [#627](https://github.com/marmotz/graphene-term/issues/627) | Mask secrets before writing blocks to the history        | #625             |
-| [x]  | [#629](https://github.com/marmotz/graphene-term/issues/629) | History exclusions and SSH host allow list               | #625             |
-| [x]  | [#632](https://github.com/marmotz/graphene-term/issues/632) | Private panes and tabs not recorded in the history       | #625             |
-| [x]  | [#636](https://github.com/marmotz/graphene-term/issues/636) | Record commands finished while no window was attached    | #625, #632, #595 |
-| [x]  | [#641](https://github.com/marmotz/graphene-term/issues/641) | Block history search window                              | #625             |
-| [x]  | [#645](https://github.com/marmotz/graphene-term/issues/645) | Copy, reinsert, erase and export from the history window | #641             |
-
 ## Comparer deux blocs ·  [overview](features/block-diff/overview.md)
 
 _tâches créées, voir [technical.md](features/block-diff/technical.md)_ — 0/7 tasks done
