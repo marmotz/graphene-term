@@ -210,8 +210,9 @@ panneaux.
   mise à jour, redémarrage sur la version qui vient d'être installée en gardant onglets
   et programmes, ou à la demande avec `graphene --restart` ou la palette de commandes :
   [configuration](docs/fr/configuration.md).
-- **Huit thèmes intégrés**, vos propres fichiers de thème, un éditeur de thème, et des
-  thèmes qui suivent le mode clair/sombre du système : [thèmes](docs/fr/themes.md).
+- **Dix thèmes intégrés**, dont deux à fort contraste, vos propres fichiers de thème, un
+  éditeur de thème, et des thèmes qui suivent le mode clair/sombre du système :
+  [thèmes](docs/fr/themes.md).
 - **Contraste minimal** (à activer) : un texte trop peu lisible sur son fond est corrigé
   à l'affichage, à 4,5:1 ou 7:1 : [thèmes](docs/fr/themes.md#contraste-minimal).
 - **Curseur animé** (à activer) : un glissement

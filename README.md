@@ -195,8 +195,9 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   installed with the tabs and programs kept, or on demand with
   `graphene --restart` or the command palette:
   [configuration](docs/en/configuration.md).
-- **Eight built-in themes**, your own theme files, a theme editor, and themes that follow
-  the system light/dark mode: [themes](docs/en/themes.md).
+- **Ten built-in themes**, two of them high contrast, your own theme files, a theme
+  editor, and themes that follow the system light/dark mode:
+  [themes](docs/en/themes.md).
 - **Minimum contrast** (opt-in): a text too faint to read on its background is corrected
   on screen, to 4.5:1 or 7:1: [themes](docs/en/themes.md#minimum-contrast).
 - **Animated cursor** (opt-in): a smooth glide or a

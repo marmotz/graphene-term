@@ -1,5 +1,6 @@
 use super::*;
 use crate::i18n::Lang;
+use crate::theme::contrast::{STRONG, contrast_ratio};
 use crate::theme::palette::UiColors;
 
 fn rgb(hex: u32) -> Rgb {
@@ -62,6 +63,54 @@ fn every_built_in_theme_keeps_the_palette_readable() {
             text >= 4.5,
             "theme {name}: selected row text contrast {text:.2}"
         );
+    }
+}
+
+#[test]
+fn the_high_contrast_themes_reach_the_strong_ratio() {
+    // Programs draw black on a dark theme, and white on a light one, as backgrounds.
+    for (name, exempt) in [
+        ("graphene-contrast-dark", [ColorKey::NormalBlack].as_slice()),
+        (
+            "graphene-contrast-light",
+            [ColorKey::NormalWhite, ColorKey::BrightWhite].as_slice(),
+        ),
+    ] {
+        let text = built_in(name).expect(name);
+        let (palette, errors) = parse(text, &Palette::blank(), Path::new(name));
+        assert_eq!(errors, Vec::new(), "theme {name}");
+        let checked = [ColorKey::Foreground]
+            .into_iter()
+            .chain(ColorGroup::Normal.keys())
+            .chain(ColorGroup::Bright.keys())
+            .filter(|key| !exempt.contains(key));
+        for key in checked {
+            let color = key.get(&palette).expect("a color is set");
+            let ratio = contrast_ratio(color, palette.background);
+            assert!(ratio >= STRONG, "theme {name}: {key:?} contrast {ratio:.2}");
+        }
+    }
+}
+
+#[test]
+fn the_high_contrast_themes_keep_selected_and_matched_text_contrasted() {
+    for name in ["graphene-contrast-dark", "graphene-contrast-light"] {
+        let text = built_in(name).expect(name);
+        let (palette, _) = parse(text, &Palette::blank(), Path::new(name));
+        let ui = palette.ui;
+        let selected = palette.selection_foreground.expect("a selected text color");
+        for (label, text, background) in [
+            ("selection", selected, palette.selection_background),
+            ("match", palette.foreground, ui.search_match_background),
+            ("current", palette.foreground, ui.search_current_background),
+            ("palette", ui.palette_text, ui.palette_background),
+            ("banner", ui.banner_text, ui.banner_background),
+            ("active tab", ui.tab_active_text, ui.tab_active_background),
+            ("inactive tab", ui.tab_inactive_text, ui.tab_bar_background),
+        ] {
+            let ratio = contrast_ratio(text, background);
+            assert!(ratio >= STRONG, "theme {name}: {label} contrast {ratio:.2}");
+        }
     }
 }
 

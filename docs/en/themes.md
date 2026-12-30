@@ -40,16 +40,22 @@ their own.
 
 ## Built-in themes
 
-| Name               | Kind  |
-|--------------------|-------|
-| `graphene-night`   | dark (the default) |
-| `graphene-day`     | light |
-| `solarized-dark`   | dark  |
-| `solarized-light`  | light |
-| `gruvbox-dark`     | dark  |
-| `gruvbox-light`    | light |
-| `catppuccin-mocha` | dark  |
-| `catppuccin-latte` | light |
+| Name                      | Kind                 |
+|---------------------------|----------------------|
+| `graphene-night`          | dark (the default)   |
+| `graphene-day`            | light                |
+| `graphene-contrast-dark`  | dark, high contrast  |
+| `graphene-contrast-light` | light, high contrast |
+| `solarized-dark`          | dark                 |
+| `solarized-light`         | light                |
+| `gruvbox-dark`            | dark                 |
+| `gruvbox-light`           | light                |
+| `catppuccin-mocha`        | dark                 |
+| `catppuccin-latte`        | light                |
+
+In the two high contrast themes, the text and the ANSI colors reach at least 7:1 on the
+background, except black in the dark one and white in the light one, which programs
+mostly draw as backgrounds.
 
 Their files are in the [themes/](../../themes/) folder of the repository, a good
 starting point for your own.

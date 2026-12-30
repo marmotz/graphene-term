@@ -43,16 +43,22 @@ ein eigenes Design geben.
 
 ## Integrierte Designs
 
-| Name               | Art    |
-|--------------------|--------|
-| `graphene-night`   | dunkel (Standard) |
-| `graphene-day`     | hell   |
-| `solarized-dark`   | dunkel |
-| `solarized-light`  | hell   |
-| `gruvbox-dark`     | dunkel |
-| `gruvbox-light`    | hell   |
-| `catppuccin-mocha` | dunkel |
-| `catppuccin-latte` | hell   |
+| Name                      | Art                    |
+|---------------------------|------------------------|
+| `graphene-night`          | dunkel (Standard)      |
+| `graphene-day`            | hell                   |
+| `graphene-contrast-dark`  | dunkel, hoher Kontrast |
+| `graphene-contrast-light` | hell, hoher Kontrast   |
+| `solarized-dark`          | dunkel                 |
+| `solarized-light`         | hell                   |
+| `gruvbox-dark`            | dunkel                 |
+| `gruvbox-light`           | hell                   |
+| `catppuccin-mocha`        | dunkel                 |
+| `catppuccin-latte`        | hell                   |
+
+In den beiden Designs mit hohem Kontrast erreichen der Text und die ANSI-Farben
+mindestens 7:1 auf dem Hintergrund, außer Schwarz im dunklen und Weiß im hellen, die
+Programme meist als Hintergrund zeichnen.
 
 Ihre Dateien liegen im Ordner [themes/](../../themes/) des Repositorys, ein guter
 Ausgangspunkt für eigene.

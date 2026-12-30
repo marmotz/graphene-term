@@ -31,7 +31,7 @@ features:
     page: tabs-and-panes.md#command-palette
   - id: themes
     title: Make it yours, without editing a file
-    text: A settings window with a search field, eight built-in themes, a theme editor and themes that follow the light or dark mode of your system.
+    text: A settings window with a search field, ten built-in themes, a theme editor and themes that follow the light or dark mode of your system.
     screenshot:
       scene: settings
       alt: The settings window on the theme section, with the theme editor.

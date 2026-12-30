@@ -40,6 +40,14 @@ pub const BUILT_IN: &[(&str, &str)] = &[
         include_str!("../../themes/graphene-day.toml"),
     ),
     (
+        "graphene-contrast-dark",
+        include_str!("../../themes/graphene-contrast-dark.toml"),
+    ),
+    (
+        "graphene-contrast-light",
+        include_str!("../../themes/graphene-contrast-light.toml"),
+    ),
+    (
         "solarized-dark",
         include_str!("../../themes/solarized-dark.toml"),
     ),

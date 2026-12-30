@@ -42,16 +42,22 @@ un tema propio.
 
 ## Temas integrados
 
-| Nombre             | Tipo   |
-|--------------------|--------|
-| `graphene-night`   | oscuro (por defecto) |
-| `graphene-day`     | claro  |
-| `solarized-dark`   | oscuro |
-| `solarized-light`  | claro  |
-| `gruvbox-dark`     | oscuro |
-| `gruvbox-light`    | claro  |
-| `catppuccin-mocha` | oscuro |
-| `catppuccin-latte` | claro  |
+| Nombre                    | Tipo                   |
+|---------------------------|------------------------|
+| `graphene-night`          | oscuro (por defecto)   |
+| `graphene-day`            | claro                  |
+| `graphene-contrast-dark`  | oscuro, alto contraste |
+| `graphene-contrast-light` | claro, alto contraste  |
+| `solarized-dark`          | oscuro                 |
+| `solarized-light`         | claro                  |
+| `gruvbox-dark`            | oscuro                 |
+| `gruvbox-light`           | claro                  |
+| `catppuccin-mocha`        | oscuro                 |
+| `catppuccin-latte`        | claro                  |
+
+En los dos temas de alto contraste, el texto y los colores ANSI alcanzan al menos 7:1
+sobre el fondo, salvo el negro en el oscuro y el blanco en el claro, que los programas
+dibujan sobre todo como fondos.
 
 Sus archivos están en la carpeta [themes/](../../themes/) del repositorio, un buen punto
 de partida para los suyos.

@@ -43,16 +43,22 @@ riquadri un tema proprio.
 
 ## Temi integrati
 
-| Nome               | Tipo   |
-|--------------------|--------|
-| `graphene-night`   | scuro (predefinito) |
-| `graphene-day`     | chiaro |
-| `solarized-dark`   | scuro  |
-| `solarized-light`  | chiaro |
-| `gruvbox-dark`     | scuro  |
-| `gruvbox-light`    | chiaro |
-| `catppuccin-mocha` | scuro  |
-| `catppuccin-latte` | chiaro |
+| Nome                      | Tipo                   |
+|---------------------------|------------------------|
+| `graphene-night`          | scuro (predefinito)    |
+| `graphene-day`            | chiaro                 |
+| `graphene-contrast-dark`  | scuro, alto contrasto  |
+| `graphene-contrast-light` | chiaro, alto contrasto |
+| `solarized-dark`          | scuro                  |
+| `solarized-light`         | chiaro                 |
+| `gruvbox-dark`            | scuro                  |
+| `gruvbox-light`           | chiaro                 |
+| `catppuccin-mocha`        | scuro                  |
+| `catppuccin-latte`        | chiaro                 |
+
+Nei due temi ad alto contrasto, il testo e i colori ANSI raggiungono almeno 7:1 sullo
+sfondo, tranne il nero in quello scuro e il bianco in quello chiaro, che i programmi
+disegnano per lo più come sfondi.
 
 I loro file sono nella cartella [themes/](../../themes/) del repository, un buon punto
 di partenza per i tuoi.

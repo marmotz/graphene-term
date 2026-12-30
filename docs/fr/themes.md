@@ -41,16 +41,22 @@ panneaux un thème à eux.
 
 ## Thèmes intégrés
 
-| Nom                | Type   |
-|--------------------|--------|
-| `graphene-night`   | sombre (par défaut) |
-| `graphene-day`     | clair  |
-| `solarized-dark`   | sombre |
-| `solarized-light`  | clair  |
-| `gruvbox-dark`     | sombre |
-| `gruvbox-light`    | clair  |
-| `catppuccin-mocha` | sombre |
-| `catppuccin-latte` | clair  |
+| Nom                       | Type                   |
+|---------------------------|------------------------|
+| `graphene-night`          | sombre (par défaut)    |
+| `graphene-day`            | clair                  |
+| `graphene-contrast-dark`  | sombre, fort contraste |
+| `graphene-contrast-light` | clair, fort contraste  |
+| `solarized-dark`          | sombre                 |
+| `solarized-light`         | clair                  |
+| `gruvbox-dark`            | sombre                 |
+| `gruvbox-light`           | clair                  |
+| `catppuccin-mocha`        | sombre                 |
+| `catppuccin-latte`        | clair                  |
+
+Dans les deux thèmes à fort contraste, le texte et les couleurs ANSI atteignent au
+moins 7:1 sur le fond, sauf le noir dans le sombre et le blanc dans le clair, que les
+programmes dessinent surtout comme des fonds.
 
 Leurs fichiers sont dans le dossier [themes/](../../themes/) du dépôt, un bon point de
 départ pour créer le vôtre.
