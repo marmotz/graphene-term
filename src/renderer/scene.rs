@@ -660,7 +660,7 @@ fn assistant_buttons(
 /// Opacity of the panel behind a failure explanation, in the failure color, on a dark
 /// and on a light background: a pale tint all but vanishes into a light one.
 const EXPLANATION_ALPHA: f32 = 0.035;
-const EXPLANATION_LIGHT_ALPHA: f32 = 0.1;
+const EXPLANATION_LIGHT_ALPHA: f32 = 0.28;
 /// Below this luminance the foreground is dark: the background is light.
 const DARK_FOREGROUND_LUMINANCE: f64 = 0.18;
 /// Opacity of the buttons of an explanation, in the foreground color: at rest, under
