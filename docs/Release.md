@@ -63,7 +63,9 @@ A language left out of `--languages` loses its images.
 ## Measure the version
 
 On Linux, on the same machine as the previous release, unlocked and idle, with the dev
-builds of Graphene closed, before the commit and the tag:
+builds of Graphene closed, before the commit and the tag, with the
+[empty configuration and state](dev/performance.md#isolated-configuration-and-state) of the
+previous results:
 
 ```
 scripts/benchmark-terminals.py run --terminals graphene --out docs/dev/benchmarks/x.x.x.json

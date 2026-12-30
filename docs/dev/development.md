@@ -376,7 +376,10 @@ scripts/benchmark-terminals.py compare old.json new.json  # changes between two 
   one file only, and when only one result counts the multiplexing server in the memory.
   There is no threshold: the reader judges.
 - The results followed from release to release are in `docs/dev/benchmarks/<version>.json`,
-  Graphene alone (see [Releases](#releases)). `run` creates the folder of `--out`.
+  Graphene alone (see [Releases](#releases)). `run` creates the folder of `--out`. They are
+  measured with an empty configuration and state (see
+  [performance.md](performance.md#isolated-configuration-and-state)). The profile of the
+  memory and of the startup is there too.
 - Missing terminals are skipped and listed on stderr. GNOME Terminal is skipped while
   another `gnome-terminal-server` runs: the script never kills the user's terminals.
 - A payload that does not report within 60 s gives `n/a`; only the process the script
@@ -521,7 +524,9 @@ Intel macOS. To release:
    (`changeset.mjs release`) and replaces the images. A failed capture changes no file.
 2. Write the summary of the version with the `release-notes` skill and proofread it.
 3. Measure the version, on Linux and on the same machine as the previous one, idle and
-   unlocked, then read the changes (see [Comparing terminals](#comparing-terminals)):
+   unlocked, with the
+   [empty configuration and state](performance.md#isolated-configuration-and-state), then
+   read the changes (see [Comparing terminals](#comparing-terminals)):
    ```bash
    scripts/benchmark-terminals.py run --terminals graphene --out docs/dev/benchmarks/X.Y.Z.json
    scripts/benchmark-terminals.py compare docs/dev/benchmarks/<previous>.json docs/dev/benchmarks/X.Y.Z.json
