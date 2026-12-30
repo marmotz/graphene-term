@@ -288,6 +288,8 @@ Voici la liste complète. Les valeurs indiquées sont les valeurs par défaut.
 | `copy_command_button` | `true` | `true` ou `false`. Affiche un bouton qui copie la commande dans la ligne d'en-tête du bloc survolé. |
 | `copy_output_button` | `true` | `true` ou `false`. Y affiche un bouton qui copie la sortie ; absent pendant l'exécution. |
 | `menu_button` | `true` | `true` ou `false`. Y affiche un bouton qui ouvre le menu du bloc. Les six désactivés, les blocs n'ont pas de ligne d'en-tête. |
+| `failure_dashes` | `true` | `true` ou `false`. Met en tirets la barre d'état d'une [commande en échec](command-blocks.md#blocs). |
+| `failure_symbol` | `true` | `true` ou `false`. Affiche une croix dans la marge d'une commande en échec. |
 
 ### `[history]`
 

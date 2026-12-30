@@ -384,8 +384,8 @@ pub struct QuickTerminalConfig {
     pub autostart: bool,
 }
 
-/// `[blocks]`: what the header bar of the command blocks shows. With everything off,
-/// the blocks have no bar.
+/// `[blocks]`: what the header bar of the command blocks shows, and how a failed block
+/// is marked besides its color. With every bar element off, the blocks have no bar.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct BlocksConfig {
     /// How long the command ran, from one second.
@@ -400,6 +400,10 @@ pub struct BlocksConfig {
     pub copy_output_button: bool,
     /// The button opening the block menu, on the hovered block.
     pub menu_button: bool,
+    /// The status stripe of a failed block is dashed.
+    pub failure_dashes: bool,
+    /// A cross stands in the margin of a failed block.
+    pub failure_symbol: bool,
 }
 
 impl BlocksConfig {

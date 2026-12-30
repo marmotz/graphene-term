@@ -73,6 +73,8 @@ const PREVIOUS: &[(&str, &str)] = &[
     ("blocks.copy_command_button", "false"),
     ("blocks.copy_output_button", "false"),
     ("blocks.menu_button", "false"),
+    ("blocks.failure_dashes", "false"),
+    ("blocks.failure_symbol", "false"),
     ("ssh.integration", r#""off""#),
     ("profiles.default", r#""work""#),
     ("ai.enabled", "true"),
@@ -991,6 +993,18 @@ const REFUSED: &[(&str, &str, Held, &str)] = &[
         r#""off""#,
         Previous,
         "invalid value for `blocks.menu_button`: invalid type: string \"off\", expected a boolean",
+    ),
+    (
+        "blocks.failure_dashes",
+        r#""off""#,
+        Previous,
+        "invalid value for `blocks.failure_dashes`: invalid type: string \"off\", expected a boolean",
+    ),
+    (
+        "blocks.failure_symbol",
+        r#""off""#,
+        Previous,
+        "invalid value for `blocks.failure_symbol`: invalid type: string \"off\", expected a boolean",
     ),
     (
         "ai.enabled",

@@ -287,6 +287,8 @@ Questo è l'elenco completo. I valori mostrati sono quelli predefiniti.
 | `copy_command_button` | `true` | `true` o `false`. Mostra nella riga di intestazione del blocco sotto il puntatore un pulsante che copia il comando. |
 | `copy_output_button` | `true` | `true` o `false`. Vi mostra un pulsante che copia l'output; assente mentre il comando è in esecuzione. |
 | `menu_button` | `true` | `true` o `false`. Vi mostra un pulsante che apre il menu del blocco. Con tutti e sei disattivati, i blocchi non hanno riga di intestazione. |
+| `failure_dashes` | `true` | `true` o `false`. Tratteggia la barra di stato di un [comando fallito](command-blocks.md#blocchi). |
+| `failure_symbol` | `true` | `true` o `false`. Mostra una croce nel margine di un comando fallito. |
 
 ### `[history]`
 

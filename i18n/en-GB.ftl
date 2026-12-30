@@ -31,6 +31,7 @@ settings-group = { $group ->
     [history-directories] Excluded folders
    *[behavior] Behaviour
     [providers] Providers
+    [failed-blocks] Failed blocks
 }
 
 ## Theme editor

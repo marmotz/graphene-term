@@ -289,6 +289,8 @@ Das ist die vollständige Liste. Die angegebenen Werte sind die Standardwerte.
 | `copy_command_button` | `true` | `true` oder `false`. Zeigt in der Kopfzeile des Blocks unter dem Zeiger eine Schaltfläche, die den Befehl kopiert. |
 | `copy_output_button` | `true` | `true` oder `false`. Zeigt dort eine Schaltfläche, die die Ausgabe kopiert; fehlt, solange der Befehl läuft. |
 | `menu_button` | `true` | `true` oder `false`. Zeigt dort eine Schaltfläche, die das Menü des Blocks öffnet. Sind alle sechs aus, haben die Blöcke keine Kopfzeile. |
+| `failure_dashes` | `true` | `true` oder `false`. Strichelt den Statusbalken eines [fehlgeschlagenen Befehls](command-blocks.md#blöcke). |
+| `failure_symbol` | `true` | `true` oder `false`. Zeigt ein Kreuz im Rand eines fehlgeschlagenen Befehls. |
 
 ### `[history]`
 

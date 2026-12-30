@@ -528,6 +528,8 @@ show_start_time = false
 copy_command_button = false
 copy_output_button = false
 menu_button = false
+failure_dashes = false
+failure_symbol = false
 
 [[profiles.rules]]
 profile = "danger"
@@ -635,6 +637,8 @@ when = 'user == "root"'
                 copy_command_button: false,
                 copy_output_button: false,
                 menu_button: false,
+                failure_dashes: false,
+                failure_symbol: false,
             },
             history: HistoryConfig {
                 enabled: false,

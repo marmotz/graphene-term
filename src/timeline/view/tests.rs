@@ -935,6 +935,8 @@ const BARS: BlocksConfig = BlocksConfig {
     copy_command_button: false,
     copy_output_button: false,
     menu_button: false,
+    failure_dashes: false,
+    failure_symbol: false,
 };
 
 fn with_bars(mut session: Session) -> Session {

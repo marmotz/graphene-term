@@ -1568,6 +1568,8 @@ const BARS: BlocksConfig = BlocksConfig {
     copy_command_button: false,
     copy_output_button: false,
     menu_button: false,
+    failure_dashes: false,
+    failure_symbol: false,
 };
 
 #[test]
@@ -1822,4 +1824,20 @@ fn the_explanation_rows_of_a_frame_say_whether_its_command_can_be_inserted() {
     session.feed(&format!("sleep 9\r\n{}", start("sleep 9")));
     let frame = capture(&session, &Palette::default(), true);
     assert!(matches!(inserts(&frame)[..], [(_, false, None)]));
+}
+
+#[test]
+fn a_capture_takes_the_failure_marks_of_the_configuration() {
+    let marks = BlocksConfig {
+        failure_symbol: true,
+        ..BARS
+    };
+    let session = failed_command(3, marks);
+    assert_eq!(
+        capture_selected(&session, None).failure_marks,
+        FailureMarks {
+            dashes: false,
+            symbol: true,
+        }
+    );
 }

@@ -27,7 +27,8 @@ panneaux.
 - **Blocs de commande** : chaque commande et sa sortie forment un bloc avec son code de
   retour, et une ligne d'en-tête avec son heure de lancement, sa durée et ce code ; sélectionnez-en un ou
   plusieurs, copiez-les, repliez-les et dépliez-les, ou utilisez les boutons du bloc survolé
-  pour copier sa commande ou sa sortie et ouvrir son menu :
+  pour copier sa commande ou sa sortie et ouvrir son menu ; un bloc en échec a aussi une
+  bande en tirets et une croix, reconnaissables sans les couleurs :
   [blocs de commande](docs/fr/command-blocks.md).
 - **Erreurs expliquées** : sous une commande introuvable, refusée, à laquelle il manque un
   fichier, dont le port est pris ou le disque plein, une phrase dit ce qui s'est passé,

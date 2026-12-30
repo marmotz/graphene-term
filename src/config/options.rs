@@ -197,6 +197,8 @@ pub(crate) fn spec(field: Field) -> Option<&'static OptionSpec> {
         Field::BlocksCopyCommandButton => &BLOCKS_COPY_COMMAND_BUTTON,
         Field::BlocksCopyOutputButton => &BLOCKS_COPY_OUTPUT_BUTTON,
         Field::BlocksMenuButton => &BLOCKS_MENU_BUTTON,
+        Field::BlocksFailureDashes => &BLOCKS_FAILURE_DASHES,
+        Field::BlocksFailureSymbol => &BLOCKS_FAILURE_SYMBOL,
         Field::SshIntegration => &SSH_INTEGRATION,
         Field::DefaultProfile => &DEFAULT_PROFILE,
         Field::AiEnabled => &AI_ENABLED,
@@ -1351,6 +1353,38 @@ const BLOCKS_MENU_BUTTON: OptionSpec = OptionSpec {
             path,
             &mut config.blocks.menu_button,
             &previous.blocks.menu_button,
+            Checked::Valid,
+        );
+    },
+};
+
+const BLOCKS_FAILURE_DASHES: OptionSpec = OptionSpec {
+    path: &["blocks", "failure_dashes"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.blocks.failure_dashes),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.blocks.failure_dashes,
+            &previous.blocks.failure_dashes,
+            Checked::Valid,
+        );
+    },
+};
+
+const BLOCKS_FAILURE_SYMBOL: OptionSpec = OptionSpec {
+    path: &["blocks", "failure_symbol"],
+    control: Control::Toggle,
+    get: |config| Scalar::Bool(config.blocks.failure_symbol),
+    read: |reader, value, key, path, config, previous| {
+        reader.set(
+            value,
+            key,
+            path,
+            &mut config.blocks.failure_symbol,
+            &previous.blocks.failure_symbol,
             Checked::Valid,
         );
     },

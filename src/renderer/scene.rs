@@ -173,15 +173,14 @@ fn cards_under(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<Rec
         rects
             .push(RectInstance::new([left, top], [width, bottom - top], color).with_radius(radius));
         if let Some(status) = card.status {
-            // Centered in the margin, with round ends.
-            let x = layout.content_left() + ((layout.margin - stripe) / 2.0).max(0.0).round();
-            rects.push(
-                RectInstance::new(
-                    [x, top],
-                    [stripe, bottom - top],
-                    gpu_color(frame.block_colors.status(status), srgb_target),
-                )
-                .with_radius(stripe / 2.0),
+            status_marks(
+                &mut rects,
+                frame,
+                layout,
+                card,
+                (status, stripe),
+                (top, bottom),
+                srgb_target,
             );
         }
         if let Some(bar) = &card.scroll {
@@ -207,6 +206,49 @@ fn cards_under(frame: &Frame, layout: &GridLayout, srgb_target: bool) -> Vec<Rec
         }
     }
     rects
+}
+
+/// The status stripe of `card`, `stripe` pixels wide from `top` to `bottom`, and what
+/// else marks its failure (see [`FailureMarks`](frame::FailureMarks)): the dashes of the
+/// stripe and the cross of the first row.
+fn status_marks(
+    rects: &mut Vec<RectInstance>,
+    frame: &Frame,
+    layout: &GridLayout,
+    card: &Card,
+    (status, stripe): (Status, f32),
+    (mut top, bottom): (f32, f32),
+    srgb_target: bool,
+) {
+    let cell = layout.cell;
+    let color = gpu_color(frame.block_colors.status(status), srgb_target);
+    let failed = matches!(status, Status::Failure(_));
+    // Without a margin (a tmux pane) or a first row on screen, there is no room for it.
+    let zone = layout.margin + layout.card_pad;
+    if failed && frame.failure_marks.symbol && !card.clipped_top && layout.margin > 0.0 {
+        let side = cell.width.round();
+        let x = layout.content_left() + ((zone - side) / 2.0).round();
+        let row = layout.row_top(frame.row_tops[card.rows.start]);
+        let y = row + ((cell.height - side) / 2.0).round();
+        rects.push(RectInstance::new([x, y], [side, side], color).cross(stripe));
+        // The stripe starts below the cross, not through it.
+        top = y + side;
+    }
+    // Centered in the margin, with round ends.
+    let x = layout.content_left() + ((layout.margin - stripe) / 2.0).max(0.0).round();
+    let segment = |top: f32, height: f32| {
+        RectInstance::new([x, top], [stripe, height], color).with_radius(stripe / 2.0)
+    };
+    if !(failed && frame.failure_marks.dashes) {
+        rects.push(segment(top, bottom - top));
+        return;
+    }
+    let dash = (cell.height / 3.0).round().max(1.0);
+    let gap = (cell.height / 6.0).round().max(1.0);
+    while top < bottom {
+        rects.push(segment(top, dash.min(bottom - top)));
+        top += dash + gap;
+    }
 }
 
 /// Scroll indicator of a card: a thin bar with round ends in the card's right padding,

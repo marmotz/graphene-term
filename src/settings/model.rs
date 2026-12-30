@@ -433,7 +433,23 @@ pub fn section_groups(section: Section) -> &'static [FieldGroup] {
         Section::Font => const { &[(None, section_fields(Section::Font))] },
         Section::Scrollback => const { &[(None, section_fields(Section::Scrollback))] },
         Section::Effects => const { &[(None, section_fields(Section::Effects))] },
-        Section::Blocks => const { &[(None, section_fields(Section::Blocks))] },
+        Section::Blocks => &[
+            (
+                None,
+                &[
+                    Field::BlocksShowDuration,
+                    Field::BlocksShowExitCode,
+                    Field::BlocksShowStartTime,
+                    Field::BlocksCopyCommandButton,
+                    Field::BlocksCopyOutputButton,
+                    Field::BlocksMenuButton,
+                ],
+            ),
+            (
+                Some(SettingsGroup::FailedBlocks),
+                &[Field::BlocksFailureDashes, Field::BlocksFailureSymbol],
+            ),
+        ],
         Section::History => &[
             (None, &[Field::HistoryEnabled]),
             (
@@ -519,6 +535,8 @@ pub const fn section_fields(section: Section) -> &'static [Field] {
             Field::BlocksCopyCommandButton,
             Field::BlocksCopyOutputButton,
             Field::BlocksMenuButton,
+            Field::BlocksFailureDashes,
+            Field::BlocksFailureSymbol,
         ],
         Section::Cursor => &[
             Field::CursorShape,

@@ -65,11 +65,11 @@ _tâches créées, voir [technical.md](features/font-settings/technical.md)_ —
 
 ## Contraste et information sans la couleur ·  [overview](features/high-contrast/overview.md)
 
-_tâches créées — voir [technical.md](features/high-contrast/technical.md)_ — 0/5 tasks done
+_tâches créées — voir [technical.md](features/high-contrast/technical.md)_ — 1/5 tasks done
 
 | Done | Issue                                                       | Title                                                               | Blocked by |
 |------|-------------------------------------------------------------|---------------------------------------------------------------------|------------|
-| [ ]  | [#638](https://github.com/marmotz/graphene-term/issues/638) | Mark failed blocks with a dashed stripe and a cross                 | —          |
+| [x]  | [#638](https://github.com/marmotz/graphene-term/issues/638) | Mark failed blocks with a dashed stripe and a cross                 | —          |
 | [ ]  | [#642](https://github.com/marmotz/graphene-term/issues/642) | Tell failed and paused progress bars apart without color            | —          |
 | [ ]  | [#646](https://github.com/marmotz/graphene-term/issues/646) | Add a minimum contrast setting for terminal text                    | —          |
 | [ ]  | [#648](https://github.com/marmotz/graphene-term/issues/648) | Add high contrast dark and light themes                             | —          |

@@ -221,6 +221,8 @@ impl Default for Config {
                 copy_command_button: true,
                 copy_output_button: true,
                 menu_button: true,
+                failure_dashes: true,
+                failure_symbol: true,
             },
             history: HistoryConfig::default(),
             snippets: SnippetsConfig {

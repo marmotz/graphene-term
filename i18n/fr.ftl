@@ -273,6 +273,8 @@ settings-field = { $field ->
     [blocks-copy-command-button] Bouton « Copier la commande »
     [blocks-copy-output-button] Bouton « Copier la sortie »
     [blocks-menu-button] Bouton du menu
+    [blocks-failure-dashes] Bande en tirets
+    [blocks-failure-symbol] Croix dans la marge
     [cursor-shape] Forme
     [cursor-blinking] Clignotement
     [effects-cursor] Effet du curseur
@@ -341,6 +343,7 @@ settings-group = { $group ->
     [hint-patterns] Motifs personnalisés
    *[behavior] Comportement
     [providers] Fournisseurs
+    [failed-blocks] Blocs en échec
 }
 # Ligne sous chaque champ de l'onglet réglages : son effet et sa valeur par défaut.
 # $default : valeur par défaut d'un champ numérique, formatée pour la langue.
@@ -370,6 +373,8 @@ settings-field-hint = { $field ->
     [blocks-copy-command-button] Copie la commande du bloc survolé. Par défaut : activé.
     [blocks-copy-output-button] Copie la sortie du bloc survolé. Par défaut : activé.
     [blocks-menu-button] Ouvre le menu du bloc survolé. Par défaut : activé.
+    [blocks-failure-dashes] Met en tirets la bande d'une commande en échec. Par défaut : activé.
+    [blocks-failure-symbol] Marque d'une croix une commande en échec. Par défaut : activé.
     [cursor-shape] Forme du curseur ; les programmes peuvent la changer. Par défaut : bloc.
     [cursor-blinking] Fait clignoter le curseur ; les programmes peuvent le changer. Par défaut : désactivé.
     [effects-cursor] Anime le curseur du texte. Par défaut : désactivé.

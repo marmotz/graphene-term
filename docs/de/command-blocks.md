@@ -101,6 +101,12 @@ Ausgabe. Der Balken am linken Rand zeigt seinen Status:
 | Grün        | Er endete erfolgreich (Exit-Status 0) |
 | Rot         | Er schlug fehl (jeder andere Exit-Status) |
 
+Ein fehlgeschlagener Befehl ist auch ohne Farben zu erkennen: Sein Balken ist gestrichelt,
+und in der ersten Zeile seiner Karte steht ein Kreuz im Rand (nicht, solange diese Zeile
+oberhalb der Ansicht liegt). Jede Markierung hat einen Schalter unter **Fehlgeschlagene
+Blöcke** im Abschnitt **Blöcke** des [Einstellungs-Tabs](configuration.md#einstellungs-tab),
+auch im [Abschnitt `[blocks]`](configuration.md#blocks) der Konfiguration.
+
 Während der Befehl läuft, wird ein von ihm gemeldeter Fortschritt (siehe
 [Tabs und Bereiche](tabs-and-panes.md#fortschritt)) auch am unteren Rand seiner Karte
 gezeichnet.

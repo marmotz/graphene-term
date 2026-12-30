@@ -282,6 +282,8 @@ Esta es la lista completa. Los valores mostrados son los de por defecto.
 | `copy_command_button` | `true` | `true` o `false`. Muestra en la línea de cabecera del bloque bajo el puntero un botón que copia el comando. |
 | `copy_output_button` | `true` | `true` o `false`. Muestra allí un botón que copia la salida; no aparece mientras el comando se ejecuta. |
 | `menu_button` | `true` | `true` o `false`. Muestra allí un botón que abre el menú del bloque. Con los seis desactivados, los bloques no tienen línea de cabecera. |
+| `failure_dashes` | `true` | `true` o `false`. Dibuja discontinua la barra de estado de un [comando fallido](command-blocks.md#bloques). |
+| `failure_symbol` | `true` | `true` o `false`. Muestra una cruz en el margen de un comando fallido. |
 
 ### `[history]`
 

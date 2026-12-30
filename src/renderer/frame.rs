@@ -19,6 +19,7 @@ use alacritty_terminal::vte::ansi::{Color, CursorShape, NamedColor, Rgb};
 
 use unicode_width::UnicodeWidthChar;
 
+use crate::config::BlocksConfig;
 use crate::i18n::{self, Lang, Msg, TerminalMsg};
 use crate::input::ime::Preedit;
 use crate::platform::clock::{self, LocalDate, LocalDateTime};
@@ -438,6 +439,24 @@ pub struct CardButtons {
     pub hovered: Option<BarButton>,
 }
 
+/// What marks a failed card besides its color.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct FailureMarks {
+    /// The status stripe is dashed.
+    pub dashes: bool,
+    /// A cross stands in the margin, on the card's first row.
+    pub symbol: bool,
+}
+
+impl From<BlocksConfig> for FailureMarks {
+    fn from(config: BlocksConfig) -> Self {
+        Self {
+            dashes: config.failure_dashes,
+            symbol: config.failure_symbol,
+        }
+    }
+}
+
 /// Card drawn behind the consecutive view rows of one block.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Card {
@@ -628,6 +647,8 @@ pub struct Frame {
     pub progress_colors: ProgressColors,
     /// Thickness of the progress bar of a card, in physical pixels.
     pub progress_thickness: f32,
+    /// How the cards of failed blocks are marked.
+    pub failure_marks: FailureMarks,
 }
 
 impl Frame {
@@ -755,6 +776,7 @@ impl Frame {
             images: Vec::new(),
             progress_colors: ProgressColors::resolve(palette, overrides),
             progress_thickness: 0.0,
+            failure_marks: timeline.bar().into(),
         }
     }
 
@@ -831,6 +853,7 @@ impl Frame {
             images: Vec::new(),
             progress_colors: ProgressColors::resolve(palette, overrides),
             progress_thickness: 0.0,
+            failure_marks: FailureMarks::default(),
         };
         frame.attach_images(images);
         frame

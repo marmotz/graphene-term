@@ -263,7 +263,7 @@ fn window_section_has_the_remote_control_toggle_in_a_group_of_its_own() {
 }
 
 #[test]
-fn blocks_section_has_one_toggle_per_header_element() {
+fn blocks_section_has_one_toggle_per_header_element_and_failure_mark() {
     assert_eq!(
         section_fields(Section::Blocks),
         &[
@@ -273,6 +273,8 @@ fn blocks_section_has_one_toggle_per_header_element() {
             Field::BlocksCopyCommandButton,
             Field::BlocksCopyOutputButton,
             Field::BlocksMenuButton,
+            Field::BlocksFailureDashes,
+            Field::BlocksFailureSymbol,
         ]
     );
     for (field, key) in [
@@ -282,6 +284,8 @@ fn blocks_section_has_one_toggle_per_header_element() {
         (Field::BlocksCopyCommandButton, "copy_command_button"),
         (Field::BlocksCopyOutputButton, "copy_output_button"),
         (Field::BlocksMenuButton, "menu_button"),
+        (Field::BlocksFailureDashes, "failure_dashes"),
+        (Field::BlocksFailureSymbol, "failure_symbol"),
     ] {
         assert_eq!(widget(field), Widget::Toggle);
         assert_eq!(path(field), Some(&["blocks", key][..]));

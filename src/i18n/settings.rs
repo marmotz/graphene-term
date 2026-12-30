@@ -580,11 +580,12 @@ pub enum SettingsGroup {
     BuiltInTriggers,
     OwnTriggers,
     Providers,
+    FailedBlocks,
 }
 
 impl SettingsGroup {
     #[cfg(test)]
-    pub const ALL: [SettingsGroup; 23] = [
+    pub const ALL: [SettingsGroup; 24] = [
         SettingsGroup::Startup,
         SettingsGroup::Appearance,
         SettingsGroup::Effects,
@@ -608,6 +609,7 @@ impl SettingsGroup {
         SettingsGroup::BuiltInTriggers,
         SettingsGroup::OwnTriggers,
         SettingsGroup::Providers,
+        SettingsGroup::FailedBlocks,
     ];
 }
 
@@ -637,6 +639,8 @@ pub enum SettingsField {
     BlocksCopyCommandButton,
     BlocksCopyOutputButton,
     BlocksMenuButton,
+    BlocksFailureDashes,
+    BlocksFailureSymbol,
     CursorShape,
     CursorBlinking,
     EffectsCursor,
@@ -688,7 +692,7 @@ pub enum SettingsField {
 
 impl SettingsField {
     /// Every field.
-    pub const ALL: [SettingsField; 67] = [
+    pub const ALL: [SettingsField; 69] = [
         SettingsField::Language,
         SettingsField::FontFamily,
         SettingsField::FontSize,
@@ -711,6 +715,8 @@ impl SettingsField {
         SettingsField::BlocksCopyCommandButton,
         SettingsField::BlocksCopyOutputButton,
         SettingsField::BlocksMenuButton,
+        SettingsField::BlocksFailureDashes,
+        SettingsField::BlocksFailureSymbol,
         SettingsField::CursorShape,
         SettingsField::CursorBlinking,
         SettingsField::EffectsCursor,
@@ -1397,6 +1403,7 @@ fn group_key(group: SettingsGroup) -> &'static str {
         SettingsGroup::BuiltInTriggers => "built-in-triggers",
         SettingsGroup::OwnTriggers => "own-triggers",
         SettingsGroup::Providers => "providers",
+        SettingsGroup::FailedBlocks => "failed-blocks",
     }
 }
 
@@ -1480,6 +1487,8 @@ fn field_key(field: SettingsField) -> &'static str {
         SettingsField::BlocksCopyCommandButton => "blocks-copy-command-button",
         SettingsField::BlocksCopyOutputButton => "blocks-copy-output-button",
         SettingsField::BlocksMenuButton => "blocks-menu-button",
+        SettingsField::BlocksFailureDashes => "blocks-failure-dashes",
+        SettingsField::BlocksFailureSymbol => "blocks-failure-symbol",
         SettingsField::CursorShape => "cursor-shape",
         SettingsField::CursorBlinking => "cursor-blinking",
         SettingsField::EffectsCursor => "effects-cursor",

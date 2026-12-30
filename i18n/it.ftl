@@ -273,6 +273,8 @@ settings-field = { $field ->
     [blocks-copy-command-button] Pulsante copia comando
     [blocks-copy-output-button] Pulsante copia output
     [blocks-menu-button] Pulsante del menu
+    [blocks-failure-dashes] Barra tratteggiata
+    [blocks-failure-symbol] Croce nel margine
     [cursor-shape] Forma
     [cursor-blinking] Lampeggio
     [effects-cursor] Effetto del cursore
@@ -341,6 +343,7 @@ settings-group = { $group ->
     [hint-patterns] Modelli personalizzati
    *[behavior] Comportamento
     [providers] Fornitori
+    [failed-blocks] Blocchi falliti
 }
 # Riga sotto ogni campo della scheda impostazioni: il suo effetto e il suo valore predefinito.
 # $default: valore predefinito di un campo numerico, nel formato della lingua.
@@ -370,6 +373,8 @@ settings-field-hint = { $field ->
     [blocks-copy-command-button] Copia il comando del blocco sotto il puntatore. Predefinito: sì.
     [blocks-copy-output-button] Copia l'output del blocco sotto il puntatore. Predefinito: sì.
     [blocks-menu-button] Apre il menu del blocco sotto il puntatore. Predefinito: sì.
+    [blocks-failure-dashes] Tratteggia la barra di stato di un comando fallito. Predefinito: sì.
+    [blocks-failure-symbol] Segna con una croce un comando fallito. Predefinito: sì.
     [cursor-shape] Forma del cursore; i programmi possono cambiarla. Predefinito: blocco.
     [cursor-blinking] Fa lampeggiare il cursore; i programmi possono cambiarlo. Predefinito: disattivo.
     [effects-cursor] Anima il cursore del testo. Predefinito: disattivato.
