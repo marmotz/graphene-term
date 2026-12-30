@@ -279,8 +279,8 @@ dev build, glibc allocator, rustc 1.99.1):
 | After: `fr` and `fr-CA` | 0.88 |
 
 That is about 3.5 MiB less in the window. The effect on the PSS of the whole window, on the
-first frame and on the DOOM-fire frames per second was not measured with the benchmark
-script: the session was locked.
+first frame and on the DOOM-fire frames per second was not measured separately: the session
+was locked. See [all reductions together](#all-reductions-together).
 
 ### Output queue of the server
 
@@ -356,7 +356,8 @@ The server rows are medians of 5 runs (7 for the last one), measured as for the
 The session was locked, so no window was opened: the memory of the window, idle and under
 load, the startup, the first frame, `cat` and the DOOM-fire frames per second were not
 measured with this profile. The [trial](#trial-release-profile), on an older build, gave
-4.5 MiB less at rest and an unchanged first frame.
+4.5 MiB less at rest and an unchanged first frame. See
+[all reductions together](#all-reductions-together).
 
 `strip = "debuginfo"` keeps the function names, so that a backtrace stays readable;
 `strip = "symbols"` would make this binary 5.8 MB smaller. Cargo already leaves debug
@@ -372,11 +373,22 @@ built.
 
 ### All reductions together
 
-Not measured on the window: the session was still locked after the last change, so the
-[targets](#targets) have no figure for the reductions taken together. The last window
-figures are those [after the memory hints](#memory-hints) (idle 106.2 MiB, under load
-140.3 MiB, first frame 203 ms, DOOM-fire 3934 fps), taken before the language bundles, the
-output queue and the release profile.
+The build with every reduction above, measured with the benchmark script once the session
+was unlocked, medians of 5 runs, one campaign. "Before" is the build just before the
+[memory hints](#memory-hints).
+
+| Metric | Before | After the memory hints | All | Target |
+|---|---|---|---|---|
+| Memory idle (MiB) | 162.5 | 106.2 | 98.9 | ≤ 100 |
+| Idle: window / server (MiB) | 155.2 / 7.3 | 99.0 / 7.2 | 92.8 / 6.1 | |
+| Memory under load (MiB) | 196.4 | 140.3 | 133.6 | ≤ 130 |
+| Under load: window / server (MiB) | 173.6 / 22.9 | 117.4 / 23.0 | 110.6 / 23.2 | |
+| First frame after PTY output (ms) | 217 | 203 | 212 | ≤ 220 |
+| DOOM-fire (fps) | 3902 | 3934 | 4225 | ≥ 3700 |
+| Throughput, `cat` (s) | 0.15 | 0.16 | 0.15 | |
+| Startup, `graphene -e true` (ms) | 379 | 379 | 381 | |
+
+Three targets are met. The memory under load is still 3.6 MiB above its own.
 
 ## Not measured
 
