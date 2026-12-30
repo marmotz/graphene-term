@@ -1646,3 +1646,56 @@ fn a_frozen_view_keeps_the_block_shown_at_its_top_by_a_clear() {
     assert_eq!(shown(&session), frozen);
     assert_eq!(view::rows(&session.timeline, &session.term, 20), rows);
 }
+
+#[test]
+fn the_spans_of_a_block_are_its_header_then_its_output_or_summary() {
+    let mut session = Session::sized(20, 10, 100);
+    session.command("ls", &["a", "b"], 0);
+    let id = BlockId(0);
+    let spans = |session: &Session| view::block_spans(&session.timeline, &session.term, id);
+    let span = |source, rows| view::Span {
+        source,
+        first: Line(0),
+        rows,
+    };
+
+    assert_eq!(
+        spans(&session),
+        [
+            span(RowSource::Header(id), 1),
+            span(RowSource::Output(id), 2)
+        ]
+    );
+    session.timeline.toggle_fold(id);
+    assert_eq!(
+        spans(&session),
+        [
+            span(RowSource::Header(id), 1),
+            span(RowSource::Summary(id), 1)
+        ]
+    );
+    assert_eq!(
+        view::block_ids(&session.timeline, &session.term),
+        [id, session.timeline.current().id]
+    );
+}
+
+#[test]
+fn revealing_a_summary_row_scrolls_to_it() {
+    let mut session = Session::sized(20, 5, 100);
+    session.command("ls", &["a"], 0);
+    let id = BlockId(0);
+    session.timeline.toggle_fold(id);
+    session.command("seq", &["1", "2", "3", "4", "5", "6"], 0);
+
+    view::reveal_line(
+        &mut session.timeline,
+        &session.term,
+        5,
+        RowSource::Summary(id),
+        Line(0),
+    );
+
+    let rows = view::rows(&session.timeline, &session.term, 5);
+    assert!(rows.iter().any(|row| row.source == RowSource::Summary(id)));
+}

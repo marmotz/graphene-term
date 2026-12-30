@@ -6,10 +6,11 @@ use std::ops::RangeInclusive;
 
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Line, Point};
-use alacritty_terminal::term::{Term, TermMode};
+use alacritty_terminal::term::Term;
 
 use super::{HighlightMode, Trigger, TriggerColor};
 use crate::search;
+use crate::timeline::view;
 use crate::timeline::view::{RowSource, ViewRow};
 use crate::timeline::{Phase, Timeline};
 
@@ -42,10 +43,13 @@ pub fn highlights<L>(timeline: &mut Timeline, view: &[ViewRow], live: &Term<L>) 
                         search_lines(&block.output, &mut highlighting, first, last)
                     }),
                     RowSource::Live
-                        if timeline.current().phase == Phase::Running
-                            && !live.mode().contains(TermMode::ALT_SCREEN) =>
+                        if timeline.shown_phase() == Phase::Running
+                            && !view::alternate(timeline, live) =>
                     {
-                        search_lines(live, &mut highlighting, first, last)
+                        match timeline.frozen_live() {
+                            Some(frozen) => search_lines(frozen, &mut highlighting, first, last),
+                            None => search_lines(live, &mut highlighting, first, last),
+                        }
                     }
                     _ => Vec::new(),
                 };

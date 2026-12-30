@@ -90,6 +90,21 @@ failure-run = Ausführen
 open-search = Im Verlauf des Bereichs suchen
 open-history = Im Blockverlauf suchen
 hints = Ziele auf dem Bildschirm beschriften
+copy-mode = Kopiermodus
+copy-left = Cursor nach links
+copy-right = Cursor nach rechts
+copy-up = Cursor nach oben
+copy-down = Cursor nach unten
+copy-word-next = Nächstes Wort
+copy-word-previous = Voriges Wort
+copy-word-end = Wortende
+copy-line-start = Zeilenanfang
+copy-line-end = Zeilenende
+copy-first-non-blank = Erstes Zeichen der Zeile
+copy-page-up = Cursor eine Seite nach oben
+copy-page-down = Cursor eine Seite nach unten
+copy-block-start = Blockanfang
+copy-block-end = Blockende
 hint-open = Öffnen
 hint-insert = Einfügen
 # Name of the global shortcut, shown by the desktop under Wayland.
@@ -656,6 +671,21 @@ action-description = { $action ->
     [open-search] Sucht einen Text im Verlauf des Bereichs.
     [open-history] Findet frühere Befehle und ihre Ausgabe im Blockverlauf.
     [hints] Beschriftet URLs, Kennungen und Zahlen auf dem Bildschirm, um sie zu kopieren, zu öffnen oder einzufügen.
+    [copy-mode] Bewegt mit der Tastatur einen Cursor durch den Verlauf.
+    [copy-left] Kopiermodus: bewegt den Cursor ein Zeichen nach links.
+    [copy-right] Kopiermodus: bewegt den Cursor ein Zeichen nach rechts.
+    [copy-up] Kopiermodus: bewegt den Cursor eine Zeile nach oben.
+    [copy-down] Kopiermodus: bewegt den Cursor eine Zeile nach unten.
+    [copy-word-next] Kopiermodus: bewegt den Cursor zum nächsten Wort.
+    [copy-word-previous] Kopiermodus: bewegt den Cursor zum vorigen Wort.
+    [copy-word-end] Kopiermodus: bewegt den Cursor ans Wortende.
+    [copy-line-start] Kopiermodus: bewegt den Cursor an den Zeilenanfang.
+    [copy-line-end] Kopiermodus: bewegt den Cursor ans Zeilenende.
+    [copy-first-non-blank] Kopiermodus: bewegt den Cursor zum ersten Zeichen der Zeile.
+    [copy-page-up] Kopiermodus: bewegt den Cursor in seinem Block eine Seite nach oben.
+    [copy-page-down] Kopiermodus: bewegt den Cursor in seinem Block eine Seite nach unten.
+    [copy-block-start] Kopiermodus: bewegt den Cursor an den Anfang seines Blocks.
+    [copy-block-end] Kopiermodus: bewegt den Cursor ans Ende seines Blocks.
     [create-trigger] Erstellt aus dem ausgewählten Text einen Trigger mit dessen erster Zeile als Muster.
     [scroll-page-up] Blättert eine Seite nach oben, im ausgewählten Block oder im Verlauf.
     [scroll-page-down] Blättert eine Seite nach unten, im ausgewählten Block oder im Verlauf.
@@ -690,6 +720,7 @@ mode-resize = Größe ändern
 mode-panes = Bereiche
 mode-tabs = Tabs
 mode-scroll = Blättern
+mode-copy = Kopieren
 switch-to-mode = Modus: { $name }
 enter-mode = In den Modus { $name } wechseln
 exit-mode = Modus verlassen

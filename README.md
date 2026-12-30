@@ -167,6 +167,9 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   patterns on screen, to copy, open or insert one or several from the keyboard (never a text
   holding hidden characters):
   [hints](docs/en/hints.md).
+- **Copy mode**: `Ctrl+Shift+Y` moves a cursor over the output from the keyboard, on a
+  screen frozen while the command keeps running:
+  [copy mode](docs/en/selection-and-clipboard.md#copy-mode).
 - **Mouse selection**, including rectangular selection, and mouse reporting to
   applications: [selection and clipboard](docs/en/selection-and-clipboard.md).
 - **Remappable keybindings**, with `Cmd` shortcuts by default on macOS, shown with the

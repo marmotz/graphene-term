@@ -35,6 +35,7 @@ Estos son los atajos de Linux; macOS tiene [los suyos](#atajos-de-macos).
 | `Ctrl+Shift+C`, tecla `Copy`          | Copiar la selección al portapapeles        |
 | `Ctrl+Shift+V`, `Shift+Insert`, tecla `Paste` | Pegar                              |
 | `Ctrl+Shift+Space`                    | Etiquetar los objetivos en pantalla ([hints](hints.md)) |
+| `Ctrl+Shift+Y`                        | Entrar en el [modo copia](selection-and-clipboard.md#modo-copia) |
 
 ### Desplazamiento y tamaño de fuente
 
@@ -140,6 +141,7 @@ En macOS los atajos con `Cmd` sustituyen a los de `Ctrl`: las teclas `Ctrl` libe
 | `Cmd+C`, `Copy` | Copiar la selección al portapapeles |
 | `Cmd+V`, `Shift+Insert`, `Paste` | Pegar |
 | `Cmd+Shift+Space` | Etiquetar los objetivos en pantalla ([hints](hints.md)) |
+| `Cmd+Shift+Y` | Entrar en el [modo copia](selection-and-clipboard.md#modo-copia) |
 | `Shift+PageUp` / `Shift+PageDown`, `Shift+Home` / `Shift+End` | Desplazar una página, o ir arriba / abajo del historial |
 | `Cmd+=` / `Cmd++`, `Cmd+-` / `Cmd+_` | Fuente más grande / más pequeña en el panel activo |
 | `Cmd+0`, `Cmd+Shift+0` | Panel activo / todos los paneles al tamaño configurado |
@@ -324,7 +326,7 @@ Un atajo también puede ser una **secuencia**: varios atajos tecleados uno tras 
 
 ## Modos
 
-Un **modo** sustituye los atajos por teclas simples hasta que salga de él, para redimensionar o moverse varias veces sin repetir un prefijo. Se entra con `switch_mode:<nombre>`, asignado a un atajo o a una secuencia. Ninguna tecla está asignada a un modo por defecto.
+Un **modo** sustituye los atajos por teclas simples hasta que salga de él, para redimensionar o moverse varias veces sin repetir un prefijo. Se entra con `switch_mode:<nombre>`, asignado a un atajo o a una secuencia. Solo el modo `copy` tiene un atajo por defecto, `Ctrl+Shift+Y`.
 
 | Modo | Teclas |
 |---|---|
@@ -332,6 +334,7 @@ Un **modo** sustituye los atajos por teclas simples hasta que salga de él, para
 | `panes` | Flechas o `H` `J` `K` `L`: dar el foco; `V` / `S`: dividir a la derecha / abajo; `X`: cerrar; `Z`: zoom; `Tab`: panel siguiente; `R`: modo de redimensionado; `Enter`: salir |
 | `tabs` | `Left` `Right` o `H` `L`: anterior / siguiente; `Shift+Left` / `Shift+Right`: mover; `T`: nueva; `W`: cerrar; `N`: renombrar y salir; `1` a `9`: ir a la pestaña y salir; `Enter`: salir |
 | `scroll` | Flechas o `K` `J`: una línea; `PageUp` `PageDown`: una página; `Home` `End`: principio / final; `[` `]`: bloque anterior / siguiente; `Enter`: salir |
+| `copy` | Flechas o `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: mover el cursor del [modo copia](selection-and-clipboard.md#modo-copia) |
 
 La sección **Teclado** de la pestaña de ajustes muestra los modos bajo los atajos.
 Despliegue un modo para añadir una tecla (**+**, o **Añadir una tecla para…** para lo que
@@ -409,6 +412,8 @@ El estado de `Caps Lock` y `Num Lock` no se comunica a los programas.
 | `copy`                                   | Copiar la selección al portapapeles               |
 | `paste`                                  | Pegar desde el portapapeles                       |
 | `hints`                                  | Etiquetar los objetivos en pantalla               |
+| `copy_mode`                              | Entrar en el modo copia |
+| `copy_left`, `copy_right`, `copy_up`, `copy_down`, `copy_word_next`, `copy_word_previous`, `copy_word_end`, `copy_line_start`, `copy_line_end`, `copy_first_non_blank`, `copy_page_up`, `copy_page_down`, `copy_block_start`, `copy_block_end` | Mover el cursor del modo copia (en el modo `copy`) |
 | `create_trigger`                         | Abrir el editor de disparadores con el texto seleccionado (sin atajo por defecto) |
 | `scroll_page_up`, `scroll_page_down`     | Desplazar una página                              |
 | `scroll_line_up`, `scroll_line_down`     | Desplazar una línea |

@@ -43,6 +43,7 @@ use crate::search::selection::{self, ClickTracker, SelectionSnapshot};
 use crate::search::timeline_selection::{self, End, TimelineSelection};
 use crate::state::history::{Fingerprint, Record};
 use crate::terminal::context::RuleContext;
+use crate::terminal::copy_mode::{CopyMode, CopyMotion};
 use crate::terminal::hints::HintMode;
 use crate::terminal::layout::{BarButton, GridLayout, Hit};
 use crate::terminal::links::{self, Link};
@@ -190,6 +191,8 @@ pub struct Pane {
     pub search: Option<SearchState>,
     /// The hint mode, `None` while it is off.
     pub hints: Option<HintMode>,
+    /// The copy mode, `None` while it is off: see [`Pane::enter_copy_mode`].
+    pub copy: Option<CopyMode>,
     /// The keys whose press was written to the program, which owe it their release.
     sent_keys: SentKeys,
     /// Generation of the triggers the timeline was last given.
@@ -306,6 +309,7 @@ impl Pane {
             tmux_font_offset: 0.0,
             search: None,
             hints: None,
+            copy: None,
             sent_keys: SentKeys::default(),
             trigger_generation: Cell::new(0),
             records_history: Cell::new(false),
@@ -498,6 +502,7 @@ impl Pane {
         // The frozen screen of the hint mode no longer fits.
         if layout != self.layout {
             self.hints = None;
+            self.leave_copy_mode();
         }
         self.layout = layout;
         if changed {
@@ -832,6 +837,10 @@ impl Pane {
     /// Grid cell under the pixel `position`: the grid shown there and the point in it.
     /// `None` off the cells (margin, chevron, gap, blank space).
     pub fn cell_under(&self, position: PhysicalPosition<f64>) -> Option<(RowSource, Point)> {
+        // The copy mode shows a frozen screen: nothing on it is read from the program.
+        if self.copy.is_some() {
+            return None;
+        }
         match self.pointer_hit(position).0 {
             Hit::Cell {
                 source,
@@ -1949,7 +1958,8 @@ impl Pane {
         self.scroll_accumulator -= whole as f64;
 
         let (hit, _) = self.pointer_hit(position);
-        if self.reports_at(&hit) {
+        // The copy mode keeps the wheel: it scrolls its view.
+        if self.copy.is_none() && self.reports_at(&hit) {
             let mode = self.mode();
             let (column, line) = self.mouse_cell(position);
             if let Some(bytes) = mouse::wheel_bytes(whole, column, line, modifiers, mode) {
@@ -1965,6 +1975,63 @@ impl Pane {
         };
         self.scroll(target, whole as isize);
         whole as isize
+    }
+
+    /// Enters the copy mode: clears the selections, freezes the view and puts the
+    /// cursor on the selected block, or else on the last visible row. Returns whether
+    /// the mode is on.
+    pub fn enter_copy_mode(&mut self) -> bool {
+        let selected = self.block_selection.focus(&lock(&self.terminal.timeline));
+        self.clear_selection();
+        self.blur_search();
+        self.blur_filter();
+        {
+            let term = self.terminal.term.lock();
+            let mut timeline = lock(&self.terminal.timeline);
+            let rows = shown_rows(&self.anchor, &term, &mut timeline);
+            timeline.freeze_view(&term);
+            self.copy = CopyMode::start(&mut timeline, &term, &rows, selected);
+            match &self.copy {
+                Some(mode) => reveal_cursor(&mut timeline, &term, mode),
+                None => timeline.unfreeze_view(),
+            }
+        }
+        self.request_redraw();
+        self.copy.is_some()
+    }
+
+    /// Leaves the copy mode, clears its selection and goes back to the bottom.
+    pub fn leave_copy_mode(&mut self) {
+        if self.copy.take().is_none() {
+            return;
+        }
+        self.clear_selection();
+        lock(&self.terminal.timeline).unfreeze_view();
+        self.scroll_to_bottom();
+    }
+
+    /// Moves the cursor of the copy mode and scrolls to it.
+    pub fn move_copy_cursor(&mut self, motion: CopyMotion) {
+        let Some(mode) = &mut self.copy else {
+            return;
+        };
+        let term = self.terminal.term.lock();
+        let mut timeline = lock(&self.terminal.timeline);
+        mode.motion(&mut timeline, &*term, motion);
+        reveal_cursor(&mut timeline, &term, mode);
+        drop(timeline);
+        drop(term);
+        self.request_redraw();
+    }
+
+    /// Keeps the cursor of the copy mode on a row shown once output evicted its block.
+    pub fn settle_copy_cursor(&mut self) {
+        let Some(mode) = &mut self.copy else {
+            return;
+        };
+        let term = self.terminal.term.lock();
+        let mut timeline = lock(&self.terminal.timeline);
+        mode.settle(&mut timeline, &*term);
     }
 
     /// Rows of a page of the view, for the tips counting how far it is scrolled.
@@ -2095,6 +2162,18 @@ pub fn write_exit<L: EventListener>(term: &mut Term<L>, text: &str) {
 
 pub fn lock(timeline: &Mutex<Timeline>) -> MutexGuard<'_, Timeline> {
     timeline.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Scrolls so that the cursor of the copy mode is in the view.
+fn reveal_cursor(timeline: &mut Timeline, term: &term::Term<EventProxy>, mode: &CopyMode) {
+    let cursor = mode.cursor();
+    view::reveal_line(
+        timeline,
+        term,
+        term.screen_lines(),
+        cursor.source,
+        cursor.point.line,
+    );
 }
 
 /// Makes the search match `m` visible (see [`view::reveal_line`]).

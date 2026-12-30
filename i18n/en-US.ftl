@@ -92,6 +92,21 @@ failure-run = Run
 open-search = Search the pane's history
 open-history = Search the block history
 hints = Label the targets on screen
+copy-mode = Copy mode
+copy-left = Cursor left
+copy-right = Cursor right
+copy-up = Cursor up
+copy-down = Cursor down
+copy-word-next = Next word
+copy-word-previous = Previous word
+copy-word-end = End of word
+copy-line-start = Start of line
+copy-line-end = End of line
+copy-first-non-blank = First character of the line
+copy-page-up = Cursor one page up
+copy-page-down = Cursor one page down
+copy-block-start = Start of block
+copy-block-end = End of block
 hint-open = Open
 hint-insert = Insert
 # Name of the global shortcut, shown by the desktop under Wayland.
@@ -674,6 +689,21 @@ action-description = { $action ->
     [open-search] Searches the history of the pane for a text.
     [open-history] Finds past commands and their output in the block history.
     [hints] Labels the URLs, identifiers and numbers on screen, to copy, open or insert them.
+    [copy-mode] Moves a cursor over the history with the keyboard.
+    [copy-left] Copy mode: moves the cursor one character left.
+    [copy-right] Copy mode: moves the cursor one character right.
+    [copy-up] Copy mode: moves the cursor one line up.
+    [copy-down] Copy mode: moves the cursor one line down.
+    [copy-word-next] Copy mode: moves the cursor to the next word.
+    [copy-word-previous] Copy mode: moves the cursor to the previous word.
+    [copy-word-end] Copy mode: moves the cursor to the end of the word.
+    [copy-line-start] Copy mode: moves the cursor to the start of the line.
+    [copy-line-end] Copy mode: moves the cursor to the end of the line.
+    [copy-first-non-blank] Copy mode: moves the cursor to the first character of the line.
+    [copy-page-up] Copy mode: moves the cursor one page up in its block.
+    [copy-page-down] Copy mode: moves the cursor one page down in its block.
+    [copy-block-start] Copy mode: moves the cursor to the start of its block.
+    [copy-block-end] Copy mode: moves the cursor to the end of its block.
     [create-trigger] Creates a trigger from the selected text, its first line as the pattern.
     [scroll-page-up] Scrolls up a page, in the selected block or the history.
     [scroll-page-down] Scrolls down a page, in the selected block or the history.
@@ -709,6 +739,7 @@ mode-resize = Resize
 mode-panes = Panes
 mode-tabs = Tabs
 mode-scroll = Scroll
+mode-copy = Copy
 switch-to-mode = Mode: { $name }
 enter-mode = Enter { $name } mode
 exit-mode = Exit mode

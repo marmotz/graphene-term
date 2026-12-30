@@ -181,6 +181,9 @@ panneaux.
   motifs à l'écran, pour en copier, ouvrir ou insérer un ou plusieurs au clavier (jamais un
   texte contenant des caractères cachés) :
   [hints](docs/fr/hints.md).
+- **Mode copie** : `Ctrl+Shift+Y` déplace un curseur dans la sortie au clavier, sur un
+  écran figé pendant que la commande continue :
+  [mode copie](docs/fr/selection-and-clipboard.md#mode-copie).
 - **Sélection à la souris**, y compris rectangulaire, et transmission de la souris aux
   applications : [sélection et presse-papiers](docs/fr/selection-and-clipboard.md).
 - **Raccourcis reconfigurables**, avec des raccourcis `Cmd` par défaut sous macOS,

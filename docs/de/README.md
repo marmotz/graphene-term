@@ -26,7 +26,7 @@ Einstellungen) sind die der deutschen Oberfläche: siehe die Einstellung `langua
 | [Eingabeeditor](input-editor.md)                           | Die Befehlszeile mit der Maus und mit Editor-Tastenkürzeln bearbeiten, Eingabemethoden (IME) |
 | [Tabs und Bereiche](tabs-and-panes.md)                     | Tabs, geteilte Bereiche, Zoom, Umordnen per Ziehen, Broadcast, Fortschritt, Befehlspalette |
 | [Profile und Layouts](profiles-and-layouts.md) | Profile: Befehl, Verzeichnis und Umgebung eines Bereichs, Standardprofil; Anordnungen von Tabs und Teilungen |
-| [Auswahl und Zwischenablage](selection-and-clipboard.md)   | Auswahl mit der Maus, rechteckige Auswahl, Kopieren, Einfügen              |
+| [Auswahl und Zwischenablage](selection-and-clipboard.md)   | Auswahl mit der Maus, rechteckige Auswahl, Kopieren, Einfügen, Kopiermodus mit der Tastatur |
 | [Bilder und Links](images-and-links.md)                    | Bilder im Terminal (kitty graphics, sixel), anklickbare Links und Dateipfade |
 | [Hints](hints.md)                                          | URLs, Kennungen und Zahlen beschriften, um sie zu kopieren, öffnen oder einzufügen |
 | [Trigger](triggers.md)                                     | In der Befehlsausgabe gesuchte Muster: hervorheben, benachrichtigen, markieren |

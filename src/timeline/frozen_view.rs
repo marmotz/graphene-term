@@ -97,6 +97,53 @@ impl Timeline {
         self.frozen_view.as_ref().map(|frozen| &frozen.live)
     }
 
+    /// The phase of the current block the view shows: at the time of the copy while
+    /// frozen.
+    pub(crate) fn shown_phase(&self) -> Phase {
+        self.frozen_view
+            .as_ref()
+            .map_or(self.current.phase, |frozen| frozen.phase)
+    }
+
+    /// The terminal the view reads the rows of `source` from, to move a vi cursor in
+    /// its grid; `None` for the rows without grid, and for the live grid while the view
+    /// is not frozen.
+    pub(crate) fn shown_term_mut(&mut self, source: RowSource) -> Option<&mut Term<VoidListener>> {
+        if let Some(frozen) = &mut self.frozen_view {
+            match source {
+                RowSource::Live => return Some(&mut frozen.live),
+                RowSource::Header(id) if id == frozen.id => return frozen.header.as_mut(),
+                RowSource::Structured(id) if id == frozen.id => return frozen.structured.as_mut(),
+                _ => {}
+            }
+        }
+        let current = &mut self.current;
+        let finished = &mut self.blocks;
+        match source {
+            RowSource::Header(id) if id == current.id => current.header.as_mut(),
+            RowSource::Header(id) => finished
+                .iter_mut()
+                .find(|block| block.id == id)
+                .map(|block| &mut block.header),
+            RowSource::Output(id) => finished
+                .iter_mut()
+                .find(|block| block.id == id)
+                .map(|block| &mut block.output),
+            RowSource::Structured(id) if id == current.id => {
+                current.structured.view.as_mut().map(|view| &mut view.grid)
+            }
+            RowSource::Structured(id) => finished
+                .iter_mut()
+                .find(|block| block.id == id)
+                .and_then(|block| block.structured.view.as_mut())
+                .map(|view| &mut view.grid),
+            RowSource::Live
+            | RowSource::Bar(_)
+            | RowSource::Summary(_)
+            | RowSource::Explanation(_) => None,
+        }
+    }
+
     /// Whether the view is frozen on block `id` as its current one.
     pub(super) fn is_frozen_on(&self, id: BlockId) -> bool {
         self.frozen_view

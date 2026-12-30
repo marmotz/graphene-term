@@ -250,3 +250,11 @@ fn the_mac_sheet_filter_finds_a_shortcut_written_either_way() {
         assert!(found.contains(&"New tab"), "{query}: {found:?}");
     }
 }
+
+#[test]
+fn the_sheet_lists_the_copy_mode_but_not_the_keys_of_the_mode() {
+    let groups = sheet(&linux_keys(&[]), Lang::EnUs);
+    assert_eq!(row(&groups, "Copy mode").shortcuts, ["Ctrl+Shift+Y"]);
+    let names = groups.iter().flat_map(|(_, rows)| rows);
+    assert!(names.into_iter().all(|row| row.name != "Cursor left"));
+}

@@ -671,6 +671,7 @@ impl App {
             tab_position: self.config.tab_position.into(),
             keybindings: Keybindings::for_window(&self.config),
             keys: Default::default(),
+            copy_pane: None,
             sequence_timeout_ms: self.config.keyboard.sequence_timeout_ms,
             key_hints_delay_ms: self.config.keyboard.key_hints_delay_ms,
             snippets: self.config.snippets.clone(),

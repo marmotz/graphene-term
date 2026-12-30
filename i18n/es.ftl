@@ -90,6 +90,21 @@ failure-run = Ejecutar
 open-search = Buscar en el historial del panel
 open-history = Buscar en el historial de bloques
 hints = Etiquetar los objetivos en pantalla
+copy-mode = Modo copia
+copy-left = Cursor a la izquierda
+copy-right = Cursor a la derecha
+copy-up = Cursor arriba
+copy-down = Cursor abajo
+copy-word-next = Palabra siguiente
+copy-word-previous = Palabra anterior
+copy-word-end = Final de la palabra
+copy-line-start = Principio de la línea
+copy-line-end = Final de la línea
+copy-first-non-blank = Primer carácter de la línea
+copy-page-up = Cursor una página arriba
+copy-page-down = Cursor una página abajo
+copy-block-start = Principio del bloque
+copy-block-end = Final del bloque
 hint-open = Abrir
 hint-insert = Insertar
 # Name of the global shortcut, shown by the desktop under Wayland.
@@ -656,6 +671,21 @@ action-description = { $action ->
     [open-search] Busca un texto en el historial del panel.
     [open-history] Encuentra comandos pasados y su salida en el historial de bloques.
     [hints] Etiqueta las URL, identificadores y números en pantalla, para copiarlos, abrirlos o insertarlos.
+    [copy-mode] Mueve un cursor por el historial con el teclado.
+    [copy-left] Modo copia: mueve el cursor un carácter a la izquierda.
+    [copy-right] Modo copia: mueve el cursor un carácter a la derecha.
+    [copy-up] Modo copia: mueve el cursor una línea arriba.
+    [copy-down] Modo copia: mueve el cursor una línea abajo.
+    [copy-word-next] Modo copia: mueve el cursor a la palabra siguiente.
+    [copy-word-previous] Modo copia: mueve el cursor a la palabra anterior.
+    [copy-word-end] Modo copia: mueve el cursor al final de la palabra.
+    [copy-line-start] Modo copia: mueve el cursor al principio de la línea.
+    [copy-line-end] Modo copia: mueve el cursor al final de la línea.
+    [copy-first-non-blank] Modo copia: mueve el cursor al primer carácter de la línea.
+    [copy-page-up] Modo copia: mueve el cursor una página arriba en su bloque.
+    [copy-page-down] Modo copia: mueve el cursor una página abajo en su bloque.
+    [copy-block-start] Modo copia: mueve el cursor al principio de su bloque.
+    [copy-block-end] Modo copia: mueve el cursor al final de su bloque.
     [create-trigger] Crea un disparador a partir del texto seleccionado, con su primera línea como patrón.
     [scroll-page-up] Sube una página, en el bloque seleccionado o el historial.
     [scroll-page-down] Baja una página, en el bloque seleccionado o el historial.
@@ -690,6 +720,7 @@ mode-resize = Redimensionar
 mode-panes = Paneles
 mode-tabs = Pestañas
 mode-scroll = Desplazamiento
+mode-copy = Copia
 switch-to-mode = Modo: { $name }
 enter-mode = Entrar en el modo { $name }
 exit-mode = Salir del modo

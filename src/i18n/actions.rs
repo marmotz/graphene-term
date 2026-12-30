@@ -1,5 +1,6 @@
 //! The names of the actions, and the entries of the menus and of the command palette.
 
+use crate::terminal::copy_mode::CopyMotion;
 use fluent_bundle::FluentArgs;
 
 use super::{Direction, action_group_key};
@@ -35,6 +36,8 @@ messages! {
         /// The action opening the search bar of a pane.
         OpenSearch => "open-search",
         Hints => "hints",
+        CopyMode => "copy-mode",
+        CopyMove(motion: CopyMotion) => copy_move_id,
         HintOpen => "hint-open",
         HintCheck => "hint-check",
         HintInsert => "hint-insert",
@@ -156,6 +159,7 @@ messages! {
         ModePanes => "mode-panes",
         ModeTabs => "mode-tabs",
         ModeScroll => "mode-scroll",
+        ModeCopy => "mode-copy",
         /// What a key switching to the mode of that title runs.
         SwitchToMode { name: String } => "switch-to-mode",
         /// The palette entry entering the mode of that title.
@@ -217,6 +221,25 @@ fn action_group_id<'a>(group: &ActionGroup, args: &mut FluentArgs<'a>) -> &'stat
 fn action_description_id<'a>(action: &Action, args: &mut FluentArgs<'a>) -> &'static str {
     args.set("action", action.id().replace('_', "-"));
     "action-description"
+}
+
+fn copy_move_id<'a>(motion: &CopyMotion, _: &mut FluentArgs<'a>) -> &'static str {
+    match motion {
+        CopyMotion::Left => "copy-left",
+        CopyMotion::Right => "copy-right",
+        CopyMotion::Up => "copy-up",
+        CopyMotion::Down => "copy-down",
+        CopyMotion::WordNext => "copy-word-next",
+        CopyMotion::WordPrevious => "copy-word-previous",
+        CopyMotion::WordEnd => "copy-word-end",
+        CopyMotion::LineStart => "copy-line-start",
+        CopyMotion::LineEnd => "copy-line-end",
+        CopyMotion::FirstNonBlank => "copy-first-non-blank",
+        CopyMotion::PageUp => "copy-page-up",
+        CopyMotion::PageDown => "copy-page-down",
+        CopyMotion::BlockStart => "copy-block-start",
+        CopyMotion::BlockEnd => "copy-block-end",
+    }
 }
 
 /// Selector key of a direction in the Fluent files.

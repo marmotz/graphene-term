@@ -4,6 +4,7 @@
 
 pub mod appearance;
 pub mod context;
+pub mod copy_mode;
 pub mod hints;
 pub mod layout;
 pub mod links;

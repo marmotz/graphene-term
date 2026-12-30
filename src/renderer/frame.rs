@@ -167,7 +167,7 @@ pub fn bookmark_name_under<T>(
         Some(bar) => bar.reserved(),
         None => {
             let grid = match shown.source {
-                RowSource::Live => live.grid(),
+                RowSource::Live => timeline.frozen_live().map_or(live.grid(), Term::grid),
                 source => view::frozen_term(timeline, source)?.grid(),
             };
             let cells = &grid[shown.line];
@@ -670,7 +670,10 @@ impl Frame {
         let content = live.renderable_content();
         let overrides = content.colors;
         let columns = live.columns();
-        let live_selection = content.selection;
+        // A frozen view shows the copy of the live grid, without its cursor.
+        let frozen = timeline.frozen_live();
+        let live_grid = frozen.map_or(live.grid(), Term::grid);
+        let live_selection = content.selection.filter(|_| frozen.is_none());
 
         let background = palette.resolve(Color::Named(NamedColor::Background), overrides);
         let foreground = palette.resolve(Color::Named(NamedColor::Foreground), overrides);
@@ -687,7 +690,11 @@ impl Frame {
         for view_row in view {
             let row = match view_row.source {
                 RowSource::Live => {
-                    style.row(&live.grid()[view_row.line], view_row.line, live_selection)
+                    // The selection of a frozen view is set on the copy.
+                    let selection = live_selection.or_else(|| {
+                        frozen.and_then(|term| term.selection.as_ref()?.to_range(term))
+                    });
+                    style.row(&live_grid[view_row.line], view_row.line, selection)
                 }
                 source => match view::frozen_term(timeline, source) {
                     Some(term) => {
@@ -713,7 +720,8 @@ impl Frame {
         let cursor_point = content.cursor.point;
         let cursor_line = view
             .iter()
-            .position(|row| row.source == RowSource::Live && row.line == cursor_point.line);
+            .position(|row| row.source == RowSource::Live && row.line == cursor_point.line)
+            .filter(|_| frozen.is_none());
         let cursor_column = cursor_point.column.0;
         let mut shape = content.cursor.shape;
         let ligature_break = cursor_line
@@ -1186,7 +1194,7 @@ pub fn marks<T>(
             },
         })
         .collect();
-    let live_top = view::live_part(timeline, live).0;
+    let live_top = view::shown_live_part(timeline, live).0;
     let mut cards: Vec<Card> = Vec::new();
     for (index, row) in view.iter().enumerate() {
         let Some(id) = row.block else {
@@ -1207,7 +1215,7 @@ pub fn marks<T>(
                             && !view::bar_shown(timeline, live, id, live.screen_lines())
                     }
                     RowSource::Live => {
-                        timeline.current().phase == Phase::Prompt && row.line == live_top
+                        timeline.shown_phase() == Phase::Prompt && row.line == live_top
                     }
                     RowSource::Output(_)
                     | RowSource::Summary(_)
@@ -1258,7 +1266,7 @@ fn scroll_bar<T>(
     }
     let output = |row: &ViewRow| match row.source {
         RowSource::Output(of) | RowSource::Structured(of) => of == id,
-        RowSource::Live => timeline.current().id == id,
+        RowSource::Live => row.block == Some(id),
         RowSource::Bar(_)
         | RowSource::Header(_)
         | RowSource::Summary(_)
@@ -1266,20 +1274,7 @@ fn scroll_bar<T>(
     };
     let first = rows.clone().find(|&row| output(&view[row]))?;
     let last = rows.clone().rev().find(|&row| output(&view[row]))?;
-    let shown = timeline.structured(id).and_then(|s| s.view.as_ref());
-    let (total, scroll) = match timeline.block(id) {
-        Some(block) => {
-            let grid = shown.map_or(&block.output, |view| &view.grid);
-            (grid.screen_lines(), block.scroll)
-        }
-        None => (
-            shown.map_or_else(
-                || view::live_part(timeline, live).1,
-                |view| view.grid.screen_lines(),
-            ),
-            timeline.current().scroll,
-        ),
-    };
+    let (total, scroll) = view::body_scroll(timeline, live, id)?;
     let shown = total - max;
     let start = total - shown - scroll.min(max);
     Some(ScrollBar {
@@ -1719,6 +1714,38 @@ impl Frame {
             }
         }
         self.badges = badges;
+    }
+
+    /// Draws the block cursor of the copy mode on the cell `point` of the grid of
+    /// `source`, in the cursor colors of the theme, or on the summary row `source` is.
+    /// Nothing while that cell is out of the view. `view` is the view the frame was
+    /// captured from.
+    pub fn with_copy_cursor(
+        &mut self,
+        view: &[ViewRow],
+        source: RowSource,
+        point: Point,
+        palette: &Palette,
+        overrides: &Colors,
+    ) {
+        self.cursor = None;
+        self.anchor = None;
+        self.ligature_break = None;
+        let summary = matches!(source, RowSource::Summary(_));
+        let line = view
+            .iter()
+            .position(|row| row.source == source && (summary || row.line == point.line));
+        let Some(index) = line else {
+            return;
+        };
+        let column = point.column.0;
+        let Some(row) = self.rows.get_mut(index).filter(|row| column < row.len()) else {
+            return;
+        };
+        let color = palette.resolve(Color::Named(NamedColor::Cursor), overrides);
+        bake_block(row, column, color, palette.cursor_text);
+        // A ligature would hide which of its characters the cursor is on.
+        self.ligature_break = Some((index, column));
     }
 
     /// Draws `preedit`, the text being composed by the input method, from the cell of

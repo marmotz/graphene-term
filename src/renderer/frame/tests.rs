@@ -1893,3 +1893,90 @@ fn ensure_contrast_keeps_hidden_text_shapes_and_images() {
     }
     assert_ne!(frame.rows[0][5].fg, before.rows[0][5].fg);
 }
+
+fn capture_copy_cursor(
+    session: &Session,
+    source: RowSource,
+    line: i32,
+    column: usize,
+) -> (Frame, Palette) {
+    let palette = Palette::default();
+    let mut frame = capture(session, &palette, true);
+    frame.with_copy_cursor(
+        &view_rows(session),
+        source,
+        Point::new(Line(line), Column(column)),
+        &palette,
+        session.term.colors(),
+    );
+    (frame, palette)
+}
+
+#[test]
+fn a_frozen_view_is_drawn_from_its_copy_without_the_terminal_cursor() {
+    let mut session = Session::sized(10, 4, 100);
+    session.feed("one\r\ntwo");
+    session.timeline.freeze_view(&session.term);
+    session.feed("\x1b[2J\x1b[Hnew");
+
+    let frame = capture(&session, &Palette::default(), true);
+
+    assert_eq!(texts(&frame), ["one", "two"]);
+    assert!(frame.cursor.is_none());
+    assert!(frame.anchor.is_none());
+}
+
+#[test]
+fn the_copy_cursor_is_a_block_on_a_live_row_and_on_a_finished_one() {
+    let mut session = Session::sized(10, 6, 100);
+    session.command("ls", &["ab"], 0);
+    session.feed("$ ");
+    session.timeline.freeze_view(&session.term);
+    let id = session.timeline.blocks()[0].id;
+
+    for (source, row) in [(RowSource::Output(id), 1), (RowSource::Live, 2)] {
+        let (frame, palette) = capture_copy_cursor(&session, source, 0, 1);
+        let cursor = palette.resolve(Color::Named(NamedColor::Cursor), session.term.colors());
+        assert_eq!(frame.rows[row][1].bg, cursor, "{source:?}");
+        assert_eq!(frame.rows[row][1].fg, palette.cursor_text, "{source:?}");
+        assert_ne!(frame.rows[row][0].bg, cursor, "{source:?}");
+        assert!(frame.cursor.is_none());
+    }
+}
+
+#[test]
+fn the_copy_cursor_is_drawn_on_a_summary_row_and_not_on_a_row_out_of_view() {
+    let mut session = Session::sized(10, 6, 100);
+    session.command("ls", &["ab"], 0);
+    let id = session.timeline.blocks()[0].id;
+    session.timeline.toggle_fold(id);
+    session.timeline.freeze_view(&session.term);
+
+    let (frame, palette) = capture_copy_cursor(&session, RowSource::Summary(id), 0, 0);
+    let cursor = palette.resolve(Color::Named(NamedColor::Cursor), session.term.colors());
+    assert_eq!(frame.rows[1][0].bg, cursor);
+
+    let (frame, _) = capture_copy_cursor(&session, RowSource::Output(id), 0, 0);
+    assert!(frame.rows.iter().flatten().all(|cell| cell.bg != cursor));
+}
+
+#[test]
+fn a_tall_block_frozen_while_running_keeps_its_scroll_bar_once_finished() {
+    let mut session = Session::sized(10, 5, 100);
+    session.feed(&format!("$ make\r\n{}", start("make")));
+    session.feed("1\r\n2\r\n3\r\n4\r\n5\r\n6\r\n7\r\n8");
+    session.timeline.freeze_view(&session.term);
+    let palette = Palette::default();
+    let frozen = capture(&session, &palette, true);
+    let bar = frozen.cards.last().and_then(|card| card.scroll.clone());
+    assert!(bar.is_some());
+
+    session.feed(&end(0));
+    let finished = capture(&session, &palette, true);
+
+    assert_eq!(
+        finished.cards.last().and_then(|card| card.scroll.clone()),
+        bar
+    );
+    assert_eq!(texts(&finished), texts(&frozen));
+}

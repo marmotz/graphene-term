@@ -9,6 +9,7 @@ Le scorciatoie dell'applicazione citate in questa pagina sono quelle di Linux. S
 - [Selezionare con il mouse](#selezionare-con-il-mouse)
 - [Copiare](#copiare)
 - [Cosa viene copiato](#cosa-viene-copiato)
+- [Modalità copia](#modalità-copia)
 - [Incollare](#incollare)
 - [Rilasciare file](#rilasciare-file)
 - [Quando un programma usa il mouse](#quando-un-programma-usa-il-mouse)
@@ -104,6 +105,32 @@ Il testo copiato viene ripulito perché si incolli bene:
 Una selezione che contiene un'immagine (vedi [Immagini e link](images-and-links.md))
 mette anche l'immagine negli appunti, accanto al testo: incollare in un editor di
 immagini o in una chat dà l'immagine.
+
+## Modalità copia
+
+Premi `Ctrl+Shift+Y` (`Cmd+Shift+Y` su macOS), o scegli **Modalità copia** nella tavolozza
+dei comandi, per spostare un cursore nell'output con la tastiera. Il cursore parte
+dall'ultima riga visibile, o dalla prima riga del [blocco](command-blocks.md#selezionare-un-blocco) selezionato.
+
+| Tasti                                  | Spostare il cursore                 |
+|----------------------------------------|-------------------------------------|
+| Frecce, o `H` `J` `K` `L`              | Di una cella o di una riga          |
+| `W` / `B` / `E`                        | Parola successiva / precedente / fine della parola |
+| `0` o `Home`, `$` o `End`, `^`         | Inizio / fine della riga, primo carattere |
+| `PageUp` / `PageDown`                  | Di una pagina                       |
+| `G` / `Shift+G`                        | Inizio / fine del blocco            |
+
+- Il cursore resta nel suo blocco: la riga del comando, poi il suo output. Un blocco
+  compresso è la riga del comando e la riga di riepilogo.
+- Lo schermo è congelato: ciò che il programma scrive nel frattempo compare quando esci.
+- In un programma a schermo intero (`vim`, `less`...), il cursore percorre solo lo schermo
+  visibile.
+- La rotellina scorre senza uscire; lo spostamento successivo torna al cursore.
+- Per uscire: `Esc`, un clic, un altro riquadro o scheda, il ridimensionamento del
+  riquadro, un menu, una finestra di dialogo o un'altra finestra. Il riquadro torna in fondo.
+
+La selezione con il mouse viene cancellata entrando nella modalità. I tasti si cambiano,
+come quelli delle altre [modalità](keybindings.md#modalità), nella modalità `copy`.
 
 ## Incollare
 

@@ -6,6 +6,7 @@ mod attach;
 mod banners;
 mod clipboard_policy;
 mod control;
+mod copy_mode;
 mod geometry;
 mod hotkey;
 mod notices;
@@ -360,6 +361,8 @@ struct Session {
     keybindings: Keybindings,
     /// Sequence being typed or mode being active.
     keys: key_state::KeyState,
+    /// The pane in copy mode, while the mode is active.
+    copy_pane: Option<PaneId>,
     /// `[keyboard] key_hints_delay_ms`.
     key_hints_delay_ms: u32,
     /// `[keyboard] sequence_timeout_ms`.

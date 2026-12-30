@@ -9,6 +9,7 @@ Los atajos de la aplicación que cita esta página son los de Linux. En macOS us
 - [Seleccionar con el ratón](#seleccionar-con-el-ratón)
 - [Copiar](#copiar)
 - [Qué se copia](#qué-se-copia)
+- [Modo copia](#modo-copia)
 - [Pegar](#pegar)
 - [Soltar archivos](#soltar-archivos)
 - [Cuando un programa usa el ratón](#cuando-un-programa-usa-el-ratón)
@@ -104,6 +105,32 @@ El texto copiado se limpia para que se pegue bien:
 Una selección que contiene una imagen (consulte [Imágenes y enlaces](images-and-links.md))
 también pone la imagen en el portapapeles, junto al texto: pegar en un editor de
 imágenes o en un chat da la imagen.
+
+## Modo copia
+
+Pulse `Ctrl+Shift+Y` (`Cmd+Shift+Y` en macOS), o elija **Modo copia** en la paleta de
+comandos, para mover un cursor por la salida con el teclado. El cursor empieza en la
+última línea visible, o en la primera línea del [bloque](command-blocks.md#seleccionar-un-bloque) seleccionado.
+
+| Teclas                                 | Mover el cursor                     |
+|----------------------------------------|-------------------------------------|
+| Flechas, o `H` `J` `K` `L`             | Una celda o una línea               |
+| `W` / `B` / `E`                        | Palabra siguiente / anterior / final de palabra |
+| `0` o `Home`, `$` o `End`, `^`         | Principio / final de la línea, primer carácter |
+| `PageUp` / `PageDown`                  | Una página                          |
+| `G` / `Shift+G`                        | Principio / final del bloque        |
+
+- El cursor se queda en su bloque: su línea de comando y después su salida. Un bloque
+  plegado es su línea de comando y su línea de resumen.
+- La pantalla queda congelada: lo que el programa escribe mientras tanto aparece al salir.
+- En un programa a pantalla completa (`vim`, `less`...), el cursor solo recorre la
+  pantalla visible.
+- La rueda desplaza sin salir; el siguiente movimiento vuelve al cursor.
+- Para salir: `Esc`, un clic, otro panel u otra pestaña, redimensionar el panel, un menú,
+  un diálogo u otra ventana. El panel vuelve al final.
+
+La selección con el ratón se borra al entrar en el modo. Las teclas se cambian, como las
+de los demás [modos](keybindings.md#modos), en el modo `copy`.
 
 ## Pegar
 

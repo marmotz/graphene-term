@@ -268,6 +268,14 @@ fn current_part<L>(phase: Phase, live: &Term<L>) -> (Line, usize) {
     (Line(top + lead as i32), rows - lead)
 }
 
+/// [`live_part`] of the grid the view reads its live rows from: the copy while frozen.
+pub fn shown_live_part<L>(timeline: &Timeline, live: &Term<L>) -> (Line, usize) {
+    timeline.frozen_view.as_ref().map_or_else(
+        || live_part(timeline, live),
+        |frozen| current_part(frozen.phase, &frozen.live),
+    )
+}
+
 /// The blocks, oldest first, the current one last. A frozen view stops at the block
 /// which was current when it was frozen.
 fn shapes<L>(timeline: &Timeline, live: &Term<L>) -> Vec<Shape> {
@@ -439,7 +447,7 @@ fn tail_units(shapes: &[Shape], from: Option<BlockId>, cap: usize) -> usize {
 }
 
 /// Whether the view shows the alternate screen.
-fn alternate<L>(timeline: &Timeline, live: &Term<L>) -> bool {
+pub fn alternate<L>(timeline: &Timeline, live: &Term<L>) -> bool {
     timeline.frozen_view.as_ref().map_or_else(
         || live.mode().contains(TermMode::ALT_SCREEN),
         |frozen| frozen.alternate,
@@ -601,6 +609,76 @@ fn shape<L>(timeline: &Timeline, live: &Term<L>, id: BlockId) -> Option<Shape> {
         .find(|shape| shape.id == id)
 }
 
+/// The blocks the view can show, oldest first.
+pub fn block_ids<L>(timeline: &Timeline, live: &Term<L>) -> Vec<BlockId> {
+    shapes(timeline, live)
+        .iter()
+        .map(|shape| shape.id)
+        .collect()
+}
+
+/// Consecutive rows with text, or the summary row, of a block.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Span {
+    pub source: RowSource,
+    /// Line of the first row in its grid, 0 on a summary row.
+    pub first: Line,
+    /// At least 1.
+    pub rows: usize,
+}
+
+impl Span {
+    pub fn last(&self) -> Line {
+        Line(self.first.0 + self.rows as i32 - 1)
+    }
+}
+
+/// The rows of block `id` scrolling can bring into view, top to bottom: its header rows
+/// (those the cap leaves), then its whole output, or the summary row once folded. On the
+/// alternate screen, the screen alone. Empty for a block no longer in the view.
+pub fn block_spans<L>(timeline: &Timeline, live: &Term<L>, id: BlockId) -> Vec<Span> {
+    if alternate(timeline, live) {
+        return vec![Span {
+            source: RowSource::Live,
+            first: Line(0),
+            rows: live.screen_lines(),
+        }];
+    }
+    let Some(shape) = shape(timeline, live, id) else {
+        return Vec::new();
+    };
+    let mut spans = Vec::new();
+    if let Some(header) = shape.header {
+        let shown = shape.header_shown(cap(live.screen_lines()));
+        spans.push(Span {
+            source: header.source,
+            first: header.line(header.rows - shown),
+            rows: shown,
+        });
+    }
+    if shape.is_folded() {
+        spans.push(Span {
+            source: RowSource::Summary(id),
+            first: Line(0),
+            rows: 1,
+        });
+    } else if let Some(body) = shape.body {
+        spans.push(Span {
+            source: body.source,
+            first: body.first,
+            rows: body.rows,
+        });
+    }
+    spans.retain(|span| span.rows > 0);
+    spans
+}
+
+/// Output rows of block `id` as the view shows it, and how many of them its own scroll
+/// hides below.
+pub fn body_scroll<L>(timeline: &Timeline, live: &Term<L>, id: BlockId) -> Option<(usize, usize)> {
+    shape(timeline, live, id).map(|shape| (shape.body_rows(), shape.scroll))
+}
+
 /// Whether the card of block `id` starts with a header bar in a view of `lines` lines.
 pub fn bar_shown<L>(timeline: &Timeline, live: &Term<L>, id: BlockId, lines: usize) -> bool {
     shape(timeline, live, id).is_some_and(|shape| shape.bar_shown(cap(lines)))
@@ -760,17 +838,20 @@ pub fn reveal<L>(timeline: &mut Timeline, live: &Term<L>, lines: usize, id: Bloc
 }
 
 /// Block of the cards shown by `source`: the current block for the live grid; `None`
-/// for a bar, summary or explanation row.
+/// for a bar or explanation row.
 fn source_block(timeline: &Timeline, source: RowSource) -> Option<BlockId> {
     match source {
-        RowSource::Header(id) | RowSource::Output(id) | RowSource::Structured(id) => Some(id),
+        RowSource::Header(id)
+        | RowSource::Output(id)
+        | RowSource::Structured(id)
+        | RowSource::Summary(id) => Some(id),
         RowSource::Live => Some(
             timeline
                 .frozen_view
                 .as_ref()
                 .map_or(timeline.current().id, |frozen| frozen.id),
         ),
-        RowSource::Bar(_) | RowSource::Summary(_) | RowSource::Explanation(_) => None,
+        RowSource::Bar(_) | RowSource::Explanation(_) => None,
     }
 }
 

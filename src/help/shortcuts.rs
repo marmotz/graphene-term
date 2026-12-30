@@ -219,7 +219,10 @@ pub fn sheet(keys: &Keybindings, lang: Lang) -> Vec<(SheetGroup, Vec<SheetRow>)>
         .map(|group| {
             let rows = rows
                 .iter()
-                .filter(|(action, _)| action.group() == group)
+                // The movements of the copy mode are keys of the mode, not shortcuts.
+                .filter(|(action, _)| {
+                    action.group() == group && !matches!(action, Action::CopyMove(_))
+                })
                 .map(|(action, shortcuts)| action_row(*action, shortcuts))
                 .collect();
             (SheetGroup::Actions(group), rows)

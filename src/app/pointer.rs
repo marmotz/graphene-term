@@ -75,6 +75,7 @@ impl Session {
         }
         // Any other press leaves the hint mode, then acts as usual.
         self.close_hints();
+        let left_copy = self.close_copy_mode();
         let (x, y) = self.mouse_pixel();
         let bar = self.tab_bar();
         if bar.rect.contains(x, y) {
@@ -133,6 +134,11 @@ impl Session {
         }
         if self.workspace.active_pane_id() != Some(target) {
             self.focus_pane(target);
+        }
+        // Leaving the copy mode moved the view to the bottom: the press must not act on
+        // the rows now under the pointer.
+        if left_copy == Some(target) {
+            return;
         }
         let (position, modifiers, lang) = (self.mouse_position, self.modifiers, self.lang);
         let Some(pane) = self.workspace.pane_mut(target) else {

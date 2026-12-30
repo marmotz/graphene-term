@@ -7,6 +7,7 @@ The application shortcuts on this page are those of Linux. On macOS they use `Cm
 - [Selecting with the mouse](#selecting-with-the-mouse)
 - [Copying](#copying)
 - [What gets copied](#what-gets-copied)
+- [Copy mode](#copy-mode)
 - [Pasting](#pasting)
 - [Dropping files](#dropping-files)
 - [When a program uses the mouse](#when-a-program-uses-the-mouse)
@@ -98,6 +99,32 @@ Copied text is cleaned up so it pastes well:
 A selection holding one image (see [Images and links](images-and-links.md)) also puts
 the image on the clipboard, next to the text: pasting into an image editor or a chat
 gives the image.
+
+## Copy mode
+
+Press `Ctrl+Shift+Y` (`Cmd+Shift+Y` on macOS), or pick **Copy mode** in the command
+palette, to move a cursor over the output with the keyboard. The cursor starts on the
+last visible line, or on the first line of the selected [block](command-blocks.md#selecting-a-block).
+
+| Keys                                   | Move the cursor                     |
+|----------------------------------------|-------------------------------------|
+| Arrows, or `H` `J` `K` `L`             | One cell or one line                |
+| `W` / `B` / `E`                        | Next word / previous word / end of word |
+| `0` or `Home`, `$` or `End`, `^`       | Start / end of the line, first character |
+| `PageUp` / `PageDown`                  | One page                            |
+| `G` / `Shift+G`                        | Start / end of the block            |
+
+- The cursor stays in its block: its command line, then its output. A folded block is
+  its command line and its summary line.
+- The screen is frozen: what the program prints meanwhile is shown when you leave.
+- In a full-screen program (`vim`, `less`...), the cursor moves over the visible screen
+  only.
+- The wheel scrolls without leaving; the next movement comes back to the cursor.
+- To leave: `Esc`, a click, another pane or tab, resizing the pane, a menu, a dialog or
+  another window. The pane goes back to the bottom.
+
+The mouse selection is cleared when you enter the mode. The keys can be changed, like
+those of the other [modes](keybindings.md#modes), in the `copy` mode.
 
 ## Pasting
 

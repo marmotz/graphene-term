@@ -7,6 +7,7 @@ Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous m
 - [Sélectionner à la souris](#sélectionner-à-la-souris)
 - [Copier](#copier)
 - [Ce qui est copié](#ce-qui-est-copié)
+- [Mode copie](#mode-copie)
 - [Coller](#coller)
 - [Déposer des fichiers](#déposer-des-fichiers)
 - [Quand un programme utilise la souris](#quand-un-programme-utilise-la-souris)
@@ -102,6 +103,32 @@ Le texte copié est nettoyé pour bien se coller :
 Une sélection qui contient une image (voir [Images et liens](images-and-links.md))
 place aussi l'image dans le presse-papiers, à côté du texte : coller dans un éditeur
 d'images ou une messagerie donne l'image.
+
+## Mode copie
+
+Appuyez sur `Ctrl+Shift+Y` (`Cmd+Shift+Y` sur macOS), ou choisissez **Mode copie** dans la
+palette de commandes, pour déplacer un curseur dans la sortie au clavier. Le curseur part
+de la dernière ligne visible, ou de la première ligne du [bloc](command-blocks.md#sélectionner-un-bloc) sélectionné.
+
+| Touches                                | Déplacer le curseur                 |
+|----------------------------------------|-------------------------------------|
+| Flèches, ou `H` `J` `K` `L`            | D'une case ou d'une ligne           |
+| `W` / `B` / `E`                        | Mot suivant / précédent / fin du mot |
+| `0` ou `Home`, `$` ou `End`, `^`       | Début / fin de la ligne, premier caractère |
+| `PageUp` / `PageDown`                  | D'une page                          |
+| `G` / `Shift+G`                        | Début / fin du bloc                 |
+
+- Le curseur reste dans son bloc : sa ligne de commande, puis sa sortie. Un bloc replié
+  se réduit à sa ligne de commande et à sa ligne de résumé.
+- L'écran est figé : ce que le programme écrit entre-temps s'affiche quand vous sortez.
+- Dans un programme plein écran (`vim`, `less`...), le curseur ne parcourt que l'écran
+  visible.
+- La molette fait défiler sans sortir ; le déplacement suivant revient au curseur.
+- Pour sortir : `Esc`, un clic, un autre panneau ou onglet, un redimensionnement du
+  panneau, un menu, une boîte de dialogue ou une autre fenêtre. Le panneau revient en bas.
+
+La sélection à la souris est effacée à l'entrée dans le mode. Les touches se changent,
+comme celles des autres [modes](keybindings.md#modes), dans le mode `copy`.
 
 ## Coller
 

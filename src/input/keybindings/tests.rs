@@ -108,6 +108,7 @@ fn labels_are_the_first_default_shortcut() {
                         | Action::OpenHistory
                         | Action::ToggleTabPrivate
                         | Action::RenameTab
+                        | Action::CopyMove(_)
                         | Action::NameBookmark
                         | Action::ListBookmarks
                         | Action::AssistantExplain
@@ -1035,7 +1036,8 @@ fn the_shipped_modes_are_modified_entry_by_entry() {
             ("resize", true),
             ("panes", true),
             ("tabs", true),
-            ("scroll", true)
+            ("scroll", true),
+            ("copy", true)
         ]
     );
 }
@@ -1298,4 +1300,58 @@ fn the_mac_table_shows_symbols_to_the_palette_the_hints_and_the_menus() {
         .map(|(key, _)| key)
         .collect();
     assert_eq!(next, ["V"]);
+}
+
+#[test]
+fn copy_mode_has_its_shortcut_on_each_platform() {
+    for (platform, label) in [
+        (Platform::Linux, "Ctrl+Shift+Y"),
+        (Platform::Mac, "Cmd+Shift+Y"),
+    ] {
+        let shortcuts = table(platform, &[]).shortcuts(Action::CopyMode);
+        let labels: Vec<String> = shortcuts.iter().map(|s| s.label_on(platform)).collect();
+        assert_eq!(labels, [label]);
+    }
+}
+
+#[test]
+fn the_keys_of_the_copy_mode_move_its_cursor() {
+    use crate::terminal::copy_mode::CopyMotion;
+    let bindings = defaults();
+    let mode = bindings.mode_id(COPY_MODE).expect("built in");
+    let motion = |key: Key, mods| {
+        let binding = bindings.mode_step(mode, &key, UNIDENTIFIED, mods)?;
+        match binding.command {
+            Command::Binding(Binding::Action(Action::CopyMove(motion))) => Some(motion),
+            _ => None,
+        }
+    };
+    for (key, expected) in [
+        ("h", CopyMotion::Left),
+        ("j", CopyMotion::Down),
+        ("k", CopyMotion::Up),
+        ("l", CopyMotion::Right),
+        ("w", CopyMotion::WordNext),
+        ("b", CopyMotion::WordPrevious),
+        ("e", CopyMotion::WordEnd),
+        ("0", CopyMotion::LineStart),
+        ("g", CopyMotion::BlockStart),
+    ] {
+        assert_eq!(motion(ch(key), NONE), Some(expected), "{key}");
+    }
+    assert_eq!(motion(ch("G"), SHIFT), Some(CopyMotion::BlockEnd));
+    assert_eq!(motion(ch("$"), SHIFT), Some(CopyMotion::LineEnd));
+    assert_eq!(motion(ch("^"), SHIFT), Some(CopyMotion::FirstNonBlank));
+    for (key, expected) in [
+        (NamedKey::ArrowLeft, CopyMotion::Left),
+        (NamedKey::ArrowRight, CopyMotion::Right),
+        (NamedKey::ArrowUp, CopyMotion::Up),
+        (NamedKey::ArrowDown, CopyMotion::Down),
+        (NamedKey::Home, CopyMotion::LineStart),
+        (NamedKey::End, CopyMotion::LineEnd),
+        (NamedKey::PageUp, CopyMotion::PageUp),
+        (NamedKey::PageDown, CopyMotion::PageDown),
+    ] {
+        assert_eq!(motion(named(key), NONE), Some(expected), "{key:?}");
+    }
 }

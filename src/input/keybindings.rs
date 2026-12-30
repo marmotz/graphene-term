@@ -138,6 +138,7 @@ const DEFAULTS: &[(&str, Action)] = &[
     ("Ctrl+Alt+P", Action::TogglePanePrivate),
     ("Ctrl+Shift+Alt+P", Action::ToggleTabPrivate),
     ("Ctrl+Shift+Space", Action::Hints),
+    ("Ctrl+Shift+Y", Action::CopyMode),
     ("Ctrl+Shift+E", Action::SplitRight),
     ("Ctrl+Shift+O", Action::SplitDown),
     ("Ctrl+Shift+W", Action::ClosePane),
@@ -223,6 +224,7 @@ const MAC_DEFAULTS: &[(&str, Action)] = &[
     ("Cmd+Alt+P", Action::TogglePanePrivate),
     ("Cmd+Shift+Alt+P", Action::ToggleTabPrivate),
     ("Cmd+Shift+Space", Action::Hints),
+    ("Cmd+Shift+Y", Action::CopyMode),
     ("Cmd+D", Action::SplitRight),
     ("Cmd+Shift+D", Action::SplitDown),
     ("Cmd+W", Action::ClosePane),
@@ -615,7 +617,11 @@ pub struct Mode {
 /// The key and value pairs of a mode table.
 type ModeEntries = &'static [(&'static str, &'static str)];
 
-/// The modes shipped with Graphene, written as in the file. None has a key to enter it.
+/// The name of the built-in copy mode.
+pub const COPY_MODE: &str = "copy";
+
+/// The modes shipped with Graphene, written as in the file. Only [`COPY_MODE`] has a key
+/// to enter it, through its action.
 pub(crate) const DEFAULT_MODES: &[(&str, ModeEntries)] = &[
     (
         "resize",
@@ -690,6 +696,31 @@ pub(crate) const DEFAULT_MODES: &[(&str, ModeEntries)] = &[
             ("[", "previous_block"),
             ("]", "next_block"),
             ("Enter", "exit_mode"),
+        ],
+    ),
+    (
+        COPY_MODE,
+        &[
+            ("Left", "copy_left"),
+            ("Right", "copy_right"),
+            ("Up", "copy_up"),
+            ("Down", "copy_down"),
+            ("H", "copy_left"),
+            ("J", "copy_down"),
+            ("K", "copy_up"),
+            ("L", "copy_right"),
+            ("W", "copy_word_next"),
+            ("B", "copy_word_previous"),
+            ("E", "copy_word_end"),
+            ("0", "copy_line_start"),
+            ("$", "copy_line_end"),
+            ("^", "copy_first_non_blank"),
+            ("Home", "copy_line_start"),
+            ("End", "copy_line_end"),
+            ("PageUp", "copy_page_up"),
+            ("PageDown", "copy_page_down"),
+            ("G", "copy_block_start"),
+            ("Shift+G", "copy_block_end"),
         ],
     ),
 ];
@@ -1507,6 +1538,7 @@ impl Mode {
             "panes" if self.builtin => Msg::Action(ActionMsg::ModePanes),
             "tabs" if self.builtin => Msg::Action(ActionMsg::ModeTabs),
             "scroll" if self.builtin => Msg::Action(ActionMsg::ModeScroll),
+            COPY_MODE if self.builtin => Msg::Action(ActionMsg::ModeCopy),
             _ => return UiText::user(&self.name),
         };
         i18n::text(lang, &msg)

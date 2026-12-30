@@ -35,6 +35,7 @@ Dies sind die Tastenkürzel unter Linux; macOS hat [eigene](#tastenkürzel-unter
 | `Ctrl+Shift+C`, Taste `Copy`          | Die Auswahl in die Zwischenablage kopieren |
 | `Ctrl+Shift+V`, `Shift+Insert`, Taste `Paste` | Einfügen                           |
 | `Ctrl+Shift+Space`                    | Ziele auf dem Bildschirm beschriften ([Hints](hints.md)) |
+| `Ctrl+Shift+Y`                        | [Kopiermodus](selection-and-clipboard.md#kopiermodus) betreten |
 
 ### Blättern und Schriftgröße
 
@@ -140,6 +141,7 @@ Unter macOS ersetzen die `Cmd`-Kürzel die `Ctrl`-Kürzel: Die freigewordenen `C
 | `Cmd+C`, `Copy` | Die Auswahl in die Zwischenablage kopieren |
 | `Cmd+V`, `Shift+Insert`, `Paste` | Einfügen |
 | `Cmd+Shift+Space` | Die Ziele auf dem Bildschirm beschriften ([Hints](hints.md)) |
+| `Cmd+Shift+Y` | [Kopiermodus](selection-and-clipboard.md#kopiermodus) betreten |
 | `Shift+PageUp` / `Shift+PageDown`, `Shift+Home` / `Shift+End` | Eine Seite blättern oder zum Anfang / Ende des Verlaufs |
 | `Cmd+=` / `Cmd++`, `Cmd+-` / `Cmd+_` | Größere / kleinere Schrift im aktiven Bereich |
 | `Cmd+0`, `Cmd+Shift+0` | Aktiven Bereich / alle Bereiche auf die eingestellte Schriftgröße |
@@ -332,7 +334,7 @@ Ein Tastenkürzel kann auch eine **Folge** sein: mehrere Kürzel nacheinander, d
 
 ## Modi
 
-Ein **Modus** ersetzt die Kürzel durch einzelne Tasten, bis Sie ihn verlassen, um mehrmals die Größe zu ändern oder zu wechseln, ohne ein Präfix zu wiederholen. Sie betreten ihn mit `switch_mode:<Name>`, gebunden an ein Kürzel oder eine Folge. Standardmäßig ist keine Taste an einen Modus gebunden.
+Ein **Modus** ersetzt die Kürzel durch einzelne Tasten, bis Sie ihn verlassen, um mehrmals die Größe zu ändern oder zu wechseln, ohne ein Präfix zu wiederholen. Sie betreten ihn mit `switch_mode:<Name>`, gebunden an ein Kürzel oder eine Folge. Standardmäßig ist nur der Modus `copy` belegt, mit `Ctrl+Shift+Y`.
 
 | Modus | Tasten |
 |---|---|
@@ -340,6 +342,7 @@ Ein **Modus** ersetzt die Kürzel durch einzelne Tasten, bis Sie ihn verlassen, 
 | `panes` | Pfeile oder `H` `J` `K` `L`: Fokus; `V` / `S`: nach rechts / unten teilen; `X`: schließen; `Z`: Zoom; `Tab`: nächster Bereich; `R`: Größenmodus; `Enter`: verlassen |
 | `tabs` | `Left` `Right` oder `H` `L`: vorheriger / nächster; `Shift+Left` / `Shift+Right`: verschieben; `T`: neu; `W`: schließen; `N`: umbenennen und verlassen; `1` bis `9`: zum Tab und verlassen; `Enter`: verlassen |
 | `scroll` | Pfeile oder `K` `J`: eine Zeile; `PageUp` `PageDown`: eine Seite; `Home` `End`: Anfang / Ende; `[` `]`: vorheriger / nächster Block; `Enter`: verlassen |
+| `copy` | Pfeile oder `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: den Cursor des [Kopiermodus](selection-and-clipboard.md#kopiermodus) bewegen |
 
 Der Abschnitt **Tastatur** des Einstellungs-Tabs listet die Modi unter den
 Tastenkürzeln auf. Klappen Sie einen Modus auf, um eine Taste hinzuzufügen (**+**, oder
@@ -418,6 +421,8 @@ Der Zustand von `Caps Lock` und `Num Lock` wird den Programmen nicht gemeldet.
 | `copy`                                   | Die Auswahl in die Zwischenablage kopieren        |
 | `paste`                                  | Aus der Zwischenablage einfügen                   |
 | `hints`                                  | Ziele auf dem Bildschirm beschriften              |
+| `copy_mode`                              | Den Kopiermodus betreten |
+| `copy_left`, `copy_right`, `copy_up`, `copy_down`, `copy_word_next`, `copy_word_previous`, `copy_word_end`, `copy_line_start`, `copy_line_end`, `copy_first_non_blank`, `copy_page_up`, `copy_page_down`, `copy_block_start`, `copy_block_end` | Den Cursor des Kopiermodus bewegen (im Modus `copy`) |
 | `create_trigger`                         | Den Trigger-Editor mit dem ausgewählten Text öffnen (kein Standard-Tastaturbefehl) |
 | `scroll_page_up`, `scroll_page_down`     | Eine Seite blättern                               |
 | `scroll_line_up`, `scroll_line_down`     | Eine Zeile blättern |

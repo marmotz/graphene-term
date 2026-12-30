@@ -37,6 +37,7 @@ Ce sont les raccourcis de Linux ; macOS a [les siens](#raccourcis-macos).
 | `Ctrl+Shift+C`, touche `Copy`         | Copier la sélection dans le presse-papiers |
 | `Ctrl+Shift+V`, `Shift+Insert`, touche `Paste` | Coller                            |
 | `Ctrl+Shift+Space`                    | Étiqueter les cibles à l'écran ([hints](hints.md)) |
+| `Ctrl+Shift+Y`                        | Entrer dans le [mode copie](selection-and-clipboard.md#mode-copie) |
 
 ### Défilement et taille de police
 
@@ -142,6 +143,7 @@ Sous macOS, les raccourcis `Cmd` remplacent ceux avec `Ctrl` : les touches `Ctrl
 | `Cmd+C`, `Copy` | Copier la sélection dans le presse-papiers |
 | `Cmd+V`, `Shift+Insert`, `Paste` | Coller |
 | `Cmd+Shift+Space` | Étiqueter les cibles à l'écran ([hints](hints.md)) |
+| `Cmd+Shift+Y` | Entrer dans le [mode copie](selection-and-clipboard.md#mode-copie) |
 | `Shift+PageUp` / `Shift+PageDown`, `Shift+Home` / `Shift+End` | Défiler d'une page, ou aller en haut / en bas de l'historique |
 | `Cmd+=` / `Cmd++`, `Cmd+-` / `Cmd+_` | Agrandir / réduire la police du pane actif |
 | `Cmd+0`, `Cmd+Shift+0` | Pane actif / tous les panes à la taille configurée |
@@ -332,7 +334,7 @@ Un raccourci peut aussi être une **séquence** : plusieurs raccourcis tapés l'
 
 ## Modes
 
-Un **mode** remplace les raccourcis par des touches simples jusqu'à ce que vous en sortiez, pour redimensionner ou vous déplacer plusieurs fois sans répéter de préfixe. On y entre avec `switch_mode:<nom>`, lié à un raccourci ou à une séquence. Aucune touche n'est liée à un mode par défaut.
+Un **mode** remplace les raccourcis par des touches simples jusqu'à ce que vous en sortiez, pour redimensionner ou vous déplacer plusieurs fois sans répéter de préfixe. On y entre avec `switch_mode:<nom>`, lié à un raccourci ou à une séquence. Seul le mode `copy` est lié par défaut, à `Ctrl+Shift+Y`.
 
 | Mode | Touches |
 |---|---|
@@ -340,6 +342,7 @@ Un **mode** remplace les raccourcis par des touches simples jusqu'à ce que vous
 | `panes` | Flèches ou `H` `J` `K` `L` : donner le focus ; `V` / `S` : diviser à droite / en bas ; `X` : fermer ; `Z` : zoom ; `Tab` : panneau suivant ; `R` : mode de redimensionnement ; `Enter` : sortir |
 | `tabs` | `Left` `Right` ou `H` `L` : précédent / suivant ; `Shift+Left` / `Shift+Right` : déplacer ; `T` : nouveau ; `W` : fermer ; `N` : renommer et sortir ; `1` à `9` : aller à l'onglet et sortir ; `Enter` : sortir |
 | `scroll` | Flèches ou `K` `J` : une ligne ; `PageUp` `PageDown` : une page ; `Home` `End` : début / fin ; `[` `]` : bloc précédent / suivant ; `Enter` : sortir |
+| `copy` | Flèches ou `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G` : déplacer le curseur du [mode copie](selection-and-clipboard.md#mode-copie) |
 
 La section **Clavier** de l'onglet des paramètres liste les modes sous les raccourcis.
 Dépliez un mode pour ajouter une touche (**+**, ou **Ajouter une touche pour…** pour ce
@@ -416,6 +419,8 @@ L'état de `Caps Lock` et `Num Lock` n'est pas transmis aux programmes.
 | `copy`                                   | Copier la sélection dans le presse-papiers        |
 | `paste`                                  | Coller depuis le presse-papiers                   |
 | `hints`                                  | Étiqueter les cibles à l'écran                    |
+| `copy_mode`                              | Entrer dans le mode copie |
+| `copy_left`, `copy_right`, `copy_up`, `copy_down`, `copy_word_next`, `copy_word_previous`, `copy_word_end`, `copy_line_start`, `copy_line_end`, `copy_first_non_blank`, `copy_page_up`, `copy_page_down`, `copy_block_start`, `copy_block_end` | Déplacer le curseur du mode copie (dans le mode `copy`) |
 | `create_trigger`                         | Ouvrir l'éditeur de trigger sur le texte sélectionné (aucun raccourci par défaut) |
 | `scroll_page_up`, `scroll_page_down`     | Défiler d'une page                                |
 | `scroll_line_up`, `scroll_line_down`     | Défiler d'une ligne |

@@ -533,10 +533,10 @@ fn reveal_line_scrolls_the_live_grid_of_a_running_command() {
 }
 
 #[test]
-fn reveal_line_changes_nothing_on_the_alternate_screen_or_for_a_summary() {
+fn reveal_line_changes_nothing_on_the_alternate_screen_or_for_an_unknown_block() {
     let mut session = session(&[("a", 10), ("b", 1)]);
     let (timeline, live) = (&mut session.timeline, &session.term);
-    reveal_line(timeline, live, 5, RowSource::Summary(BlockId(0)), Line(0));
+    reveal_line(timeline, live, 5, RowSource::Summary(BlockId(42)), Line(0));
     reveal_line(timeline, live, 5, RowSource::Output(BlockId(42)), Line(0));
     assert_eq!(
         (

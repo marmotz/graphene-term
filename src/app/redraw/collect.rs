@@ -23,6 +23,7 @@ impl Session {
     pub(super) fn collect_boxes(&mut self) -> Boxes {
         self.release_egui_views();
         self.sync_hints();
+        self.sync_copy_mode();
         self.sync_menu_theme();
         // A request that waited behind another overlay.
         self.open_ssh_dialog();

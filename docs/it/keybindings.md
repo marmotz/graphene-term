@@ -35,6 +35,7 @@ Queste sono le scorciatoie di Linux; macOS ha [le sue](#scorciatoie-su-macos).
 | `Ctrl+Shift+C`, tasto `Copy`          | Copiare la selezione negli appunti         |
 | `Ctrl+Shift+V`, `Shift+Insert`, tasto `Paste` | Incollare                          |
 | `Ctrl+Shift+Space`                    | Etichettare gli elementi a schermo ([hints](hints.md)) |
+| `Ctrl+Shift+Y`                        | Entrare nella [modalità copia](selection-and-clipboard.md#modalità-copia) |
 
 ### Scorrimento e dimensione del carattere
 
@@ -141,6 +142,7 @@ Su macOS le scorciatoie con `Cmd` sostituiscono quelle con `Ctrl`: i tasti `Ctrl
 | `Cmd+C`, `Copy` | Copiare la selezione negli appunti |
 | `Cmd+V`, `Shift+Insert`, `Paste` | Incollare |
 | `Cmd+Shift+Space` | Etichettare gli obiettivi sullo schermo ([hints](hints.md)) |
+| `Cmd+Shift+Y` | Entrare nella [modalità copia](selection-and-clipboard.md#modalità-copia) |
 | `Shift+PageUp` / `Shift+PageDown`, `Shift+Home` / `Shift+End` | Scorrere di una pagina, o andare all'inizio / alla fine della cronologia |
 | `Cmd+=` / `Cmd++`, `Cmd+-` / `Cmd+_` | Carattere più grande / più piccolo nel pannello attivo |
 | `Cmd+0`, `Cmd+Shift+0` | Pannello attivo / tutti i pannelli alla dimensione configurata |
@@ -324,7 +326,7 @@ Una scorciatoia può anche essere una **sequenza**: più scorciatoie digitate un
 
 ## Modalità
 
-Una **modalità** sostituisce le scorciatoie con tasti singoli finché non ne esci, per ridimensionare o spostarti più volte senza ripetere un prefisso. Si entra con `switch_mode:<nome>`, assegnato a una scorciatoia o a una sequenza. Per impostazione predefinita nessun tasto è assegnato a una modalità.
+Una **modalità** sostituisce le scorciatoie con tasti singoli finché non ne esci, per ridimensionare o spostarti più volte senza ripetere un prefisso. Si entra con `switch_mode:<nome>`, assegnato a una scorciatoia o a una sequenza. Per impostazione predefinita è assegnata solo la modalità `copy`, a `Ctrl+Shift+Y`.
 
 | Modalità | Tasti |
 |---|---|
@@ -332,6 +334,7 @@ Una **modalità** sostituisce le scorciatoie con tasti singoli finché non ne es
 | `panes` | Frecce o `H` `J` `K` `L`: sposta il focus; `V` / `S`: dividi a destra / in basso; `X`: chiudi; `Z`: zoom; `Tab`: riquadro successivo; `R`: modalità ridimensionamento; `Enter`: esci |
 | `tabs` | `Left` `Right` o `H` `L`: precedente / successiva; `Shift+Left` / `Shift+Right`: sposta; `T`: nuova; `W`: chiudi; `N`: rinomina ed esci; `1` a `9`: vai alla scheda ed esci; `Enter`: esci |
 | `scroll` | Frecce o `K` `J`: una riga; `PageUp` `PageDown`: una pagina; `Home` `End`: inizio / fine; `[` `]`: blocco precedente / successivo; `Enter`: esci |
+| `copy` | Frecce o `H` `J` `K` `L`, `W` `B` `E`, `0` `$` `^`, `Home` `End`, `PageUp` `PageDown`, `G` `Shift+G`: spostare il cursore della [modalità copia](selection-and-clipboard.md#modalità-copia) |
 
 La sezione **Tastiera** della scheda delle impostazioni elenca le modalità sotto le
 scorciatoie. Espandi una modalità per aggiungere un tasto (**+**, o **Aggiungi un tasto
@@ -409,6 +412,8 @@ Lo stato di `Caps Lock` e `Num Lock` non viene segnalato ai programmi.
 | `copy`                                   | Copiare la selezione negli appunti                |
 | `paste`                                  | Incollare dagli appunti                           |
 | `hints`                                  | Etichettare gli elementi a schermo                |
+| `copy_mode`                              | Entrare nella modalità copia |
+| `copy_left`, `copy_right`, `copy_up`, `copy_down`, `copy_word_next`, `copy_word_previous`, `copy_word_end`, `copy_line_start`, `copy_line_end`, `copy_first_non_blank`, `copy_page_up`, `copy_page_down`, `copy_block_start`, `copy_block_end` | Spostare il cursore della modalità copia (nella modalità `copy`) |
 | `create_trigger`                         | Aprire l'editor dei trigger sul testo selezionato (nessuna scorciatoia predefinita) |
 | `scroll_page_up`, `scroll_page_down`     | Scorrere di una pagina                            |
 | `scroll_line_up`, `scroll_line_down`     | Scorrere di una riga |

@@ -230,3 +230,25 @@ fn a_reload_keeps_the_mode_by_name() {
     assert!(state.reload(&new, &table(&[], &[])));
     assert!(state.is_normal());
 }
+
+#[test]
+fn the_copy_mode_keeps_the_keys_until_escape() {
+    let mut keys = Keys::new();
+    let copy = keys.table.mode_id("copy").expect("built in");
+    keys.state.enter(copy, keys.now);
+
+    assert_eq!(
+        keys.letter("j", KeyCode::KeyJ),
+        Routed::Run(Command::Binding(Binding::Action(Action::CopyMove(
+            crate::terminal::copy_mode::CopyMotion::Down
+        ))))
+    );
+    assert_eq!(keys.letter("q", KeyCode::KeyQ), Routed::Swallow);
+    assert_eq!(keys.state.mode(), Some(copy));
+
+    assert_eq!(
+        keys.named(NamedKey::Escape, KeyCode::Escape),
+        Routed::Swallow
+    );
+    assert!(keys.state.is_normal());
+}

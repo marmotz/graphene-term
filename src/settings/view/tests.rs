@@ -5,6 +5,7 @@ use crate::i18n::AiText;
 use crate::input::platform::Platform;
 use crate::platform::keychain::KeychainError;
 use crate::settings::assistant::Reply;
+use crate::terminal::copy_mode::CopyMotion;
 
 use egui::Shape;
 use winit::keyboard::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey};
@@ -286,7 +287,9 @@ fn the_actions_of_a_new_mode_key_are_filtered_by_name() {
 #[test]
 fn the_modes_are_listed_with_their_keys_once_unfolded() {
     let folded = mode_texts(View::default(), "");
-    for title in ["Modes", "New mode", "Resize", "Panes", "Tabs", "Scroll"] {
+    for title in [
+        "Modes", "New mode", "Resize", "Panes", "Tabs", "Scroll", "Copy",
+    ] {
         assert!(count(&folded, title) >= 1, "{title}: {folded:?}");
     }
     assert_eq!(count(&folded, "Leave after"), 0);
@@ -690,6 +693,8 @@ fn grouped_rows_follow_the_groups_then_the_list_order() {
         let expected: Vec<_> = rows
             .iter()
             .filter(|(binding, _)| Group::of(binding) == *group)
+            // Listed with the modes.
+            .filter(|(binding, _)| !matches!(binding, Binding::Action(Action::CopyMove(_))))
             .cloned()
             .collect();
         assert!(!group_rows.is_empty(), "{group:?}");
@@ -5823,4 +5828,23 @@ fn the_shortcuts_list_shows_the_mac_symbols() {
 #[test]
 fn a_new_view_shows_the_theme_section() {
     assert_eq!(View::default().section, SettingsSection::Theme);
+}
+
+#[test]
+fn the_movements_of_the_copy_mode_are_listed_with_the_modes_only() {
+    let model = model("");
+    let listed: Vec<Binding> = shortcuts::grouped(model.binding_rows())
+        .into_iter()
+        .flat_map(|(_, rows)| rows)
+        .map(|(binding, _)| binding)
+        .collect();
+    let left = Binding::Action(Action::CopyMove(CopyMotion::Left));
+    assert!(listed.contains(&Action::CopyMode.into()));
+    assert!(!listed.contains(&left));
+    // Still offered to the keys of a mode.
+    assert!(
+        model
+            .mode_targets()
+            .contains(&crate::input::keybindings::Target::Binding(left))
+    );
 }

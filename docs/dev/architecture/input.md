@@ -50,6 +50,17 @@ Part of the [architecture](../architecture.md).
   on screen, the labels wait for the `PathsFound` of the entry (`BatchKey`) at most
   150 ms (`Session::hint_tick`, `ControlFlow::WaitUntil`), keys being kept and replayed;
   a late or stale answer is dropped.
+- Copy mode: `Ctrl+Shift+Y` (`copy_mode`) enters the built-in key mode `copy`, whose keys
+  are ordinary actions (`copy_*`, `terminal::copy_mode::CopyMotion`) run by
+  `Session::run_action`. `Session::sync_copy_mode` (`app::copy_mode`, after each key press
+  and at each draw) makes the pane with the keyboard follow the active mode: on entry
+  `Pane::enter_copy_mode` clears the selections, freezes the view
+  (`Timeline::freeze_view`) and puts the cursor (`CopyMode`, a `RowSource` and a grid
+  point kept in one block, moved by alacritty's `ViModeCursor::motion`); leaving unfreezes
+  it and scrolls to the bottom. Another pane or tab, a resize, a press of the mouse, a
+  menu, a dialog or the loss of the focus end both the mode and the pane state. The wheel
+  scrolls without leaving and is not reported to the program. The cursor is baked in the
+  captured frame (`Frame::with_copy_cursor`).
 - Any input scrolls the view back to the bottom.
 - Rich input editor (`input_editor`): active while the current block is at an editing
   prompt (`timeline::Current::editing`, set by the `prompt` signal, cleared when the

@@ -1,0 +1,404 @@
+//! Copy mode: a keyboard cursor over the history, its movements and where it starts.
+//! It never leaves its block, whose rows are its header, then its output (or the summary
+//! row which stands for the hidden output of a folded block).
+//!
+//! The view must be frozen ([`Timeline::freeze_view`]): live rows are read from the
+//! copy, and the blocks which came after it are not seen.
+
+use alacritty_terminal::grid::{Dimensions, Grid, Scroll};
+use alacritty_terminal::index::{Column, Line, Point};
+use alacritty_terminal::term::Term;
+use alacritty_terminal::term::cell::{Cell, Flags};
+use alacritty_terminal::vi_mode::{ViModeCursor, ViMotion};
+
+use crate::timeline::view::{self, RowSource, Span, ViewRow};
+use crate::timeline::{BlockId, Timeline};
+
+/// A movement of the cursor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CopyMotion {
+    Left,
+    Right,
+    Up,
+    Down,
+    WordNext,
+    WordPrevious,
+    WordEnd,
+    LineStart,
+    LineEnd,
+    FirstNonBlank,
+    PageUp,
+    PageDown,
+    BlockStart,
+    BlockEnd,
+}
+
+/// Where the cursor is: a cell of the grid shown by `source`. On a summary row, which
+/// has no grid, the point is the first cell of line 0.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CopyCursor {
+    pub source: RowSource,
+    pub point: Point,
+}
+
+/// The copy mode of a pane.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CopyMode {
+    /// The block the cursor is in.
+    block: BlockId,
+    cursor: CopyCursor,
+}
+
+impl CopyMode {
+    /// The cursor on the first row of the block `selected` (not on the alternate screen,
+    /// which shows no block), or else on the last of the
+    /// view rows `rows` holding text or a summary. `None` when there is no such row.
+    pub fn start<L>(
+        timeline: &mut Timeline,
+        live: &Term<L>,
+        rows: &[ViewRow],
+        selected: Option<BlockId>,
+    ) -> Option<Self> {
+        let blocks = view::block_ids(timeline, live);
+        let selected =
+            selected.filter(|id| blocks.contains(id) && !view::alternate(timeline, live));
+        if let Some(id) = selected {
+            timeline.reflow(id, live.columns());
+            if let Some(cursor) = start_of(&view::block_spans(timeline, live, id)) {
+                return Some(Self { block: id, cursor });
+            }
+        }
+        let row = rows
+            .iter()
+            .rev()
+            .find(|row| !matches!(row.source, RowSource::Bar(_) | RowSource::Explanation(_)))?;
+        let line = match row.source {
+            RowSource::Summary(_) => Line(0),
+            _ => row.line,
+        };
+        // The alternate screen has no card: its rows are of the current block.
+        let block = row.block.or_else(|| blocks.last().copied())?;
+        let mut mode = Self {
+            block,
+            cursor: CopyCursor {
+                source: row.source,
+                point: Point::new(line, Column(0)),
+            },
+        };
+        mode.settle(timeline, live);
+        Some(mode)
+    }
+
+    pub fn cursor(&self) -> CopyCursor {
+        self.cursor
+    }
+
+    /// The block the cursor is in.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used by the block jumps and folding (#643)")
+    )]
+    pub fn block(&self) -> BlockId {
+        self.block
+    }
+
+    /// Puts the cursor back on a row of its block after the rows changed, or on the
+    /// oldest block left once its own was evicted. Returns whether it changed block.
+    pub fn settle<L>(&mut self, timeline: &mut Timeline, live: &Term<L>) -> bool {
+        let blocks = view::block_ids(timeline, live);
+        if !blocks.contains(&self.block) {
+            let Some(&oldest) = blocks.first() else {
+                return false;
+            };
+            timeline.reflow(oldest, live.columns());
+            if let Some(cursor) = start_of(&view::block_spans(timeline, live, oldest)) {
+                self.block = oldest;
+                self.cursor = cursor;
+            }
+            return true;
+        }
+        let spans = view::block_spans(timeline, live, self.block);
+        let source = self.cursor.source;
+        let span = spans
+            .iter()
+            .find(|span| span.source == source)
+            // The output was folded, or replaced by its structured view.
+            .or_else(|| spans.last());
+        let Some(&span) = span else {
+            return false;
+        };
+        let line = if span.source == source {
+            self.cursor.point.line.clamp(span.first, span.last())
+        } else {
+            span.first
+        };
+        self.cursor = at(timeline, span, line, self.cursor.point.column);
+        false
+    }
+
+    /// Moves the cursor by `motion`, within its block.
+    pub fn motion<L>(&mut self, timeline: &mut Timeline, live: &Term<L>, motion: CopyMotion) {
+        self.settle(timeline, live);
+        let spans = view::block_spans(timeline, live, self.block);
+        let Some(index) = spans.iter().position(|s| s.source == self.cursor.source) else {
+            return;
+        };
+        let mut block = Block {
+            timeline,
+            spans: &spans,
+        };
+        let page = live.screen_lines() as isize;
+        let here = Place {
+            span: index,
+            point: self.cursor.point,
+        };
+        let place = match motion {
+            CopyMotion::Up => block.vertical(here, -1),
+            CopyMotion::Down => block.vertical(here, 1),
+            CopyMotion::PageUp => block.vertical(here, -page),
+            CopyMotion::PageDown => block.vertical(here, page),
+            CopyMotion::Left => block.within(here, ViMotion::Left),
+            CopyMotion::Right => block.within(here, ViMotion::Right),
+            CopyMotion::LineStart => block.line_end(here, ViMotion::First),
+            CopyMotion::LineEnd => block.line_end(here, ViMotion::Last),
+            CopyMotion::FirstNonBlank => block.line_end(here, ViMotion::FirstOccupied),
+            CopyMotion::WordNext => block.next_word(here),
+            CopyMotion::WordPrevious => block.previous_word(here),
+            CopyMotion::WordEnd => block.word_end(here),
+            CopyMotion::BlockStart => block.first_occupied(0, spans[0].first),
+            CopyMotion::BlockEnd => {
+                let last = spans.len() - 1;
+                block.first_occupied(last, spans[last].last())
+            }
+        };
+        if let Some(&span) = spans.get(place.span) {
+            self.cursor = at(timeline, span, place.point.line, place.point.column);
+        }
+    }
+}
+
+/// The first cell of the first row of `spans`.
+fn start_of(spans: &[Span]) -> Option<CopyCursor> {
+    spans.first().map(|span| CopyCursor {
+        source: span.source,
+        point: Point::new(span.first, Column(0)),
+    })
+}
+
+/// The grid shown by `source`, `None` for a summary row.
+fn grid(timeline: &Timeline, source: RowSource) -> Option<&Grid<Cell>> {
+    match source {
+        RowSource::Live => timeline.frozen_live().map(Term::grid),
+        _ => view::frozen_term(timeline, source).map(Term::grid),
+    }
+}
+
+/// The cursor on `line` of `span`, the column kept inside its grid and out of the second
+/// half of a wide character.
+fn at(timeline: &Timeline, span: Span, line: Line, column: Column) -> CopyCursor {
+    let column = grid(timeline, span.source).map_or(Column(0), |grid| {
+        let mut column = column.min(Column(grid.columns().saturating_sub(1)));
+        while column.0 > 0 && grid[line][column].flags.contains(Flags::WIDE_CHAR_SPACER) {
+            column -= 1;
+        }
+        column
+    });
+    CopyCursor {
+        source: span.source,
+        point: Point::new(line, column),
+    }
+}
+
+fn is_blank(cell: &Cell) -> bool {
+    matches!(cell.c, ' ' | '\t')
+        && !cell
+            .flags
+            .intersects(Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER)
+}
+
+/// A cell of the block: a point of one of its spans.
+#[derive(Debug, Clone, Copy)]
+struct Place {
+    span: usize,
+    point: Point,
+}
+
+/// The block the cursor moves in.
+struct Block<'a> {
+    timeline: &'a mut Timeline,
+    spans: &'a [Span],
+}
+
+impl Block<'_> {
+    /// `delta` rows down, stopping at the ends of the block.
+    fn vertical(&self, from: Place, delta: isize) -> Place {
+        let before: usize = self.spans.iter().take(from.span).map(|s| s.rows).sum();
+        let offset = (from.point.line.0 - self.spans[from.span].first.0).max(0) as usize;
+        let total: usize = self.spans.iter().map(|s| s.rows).sum();
+        let mut row = (before + offset)
+            .saturating_add_signed(delta)
+            .min(total.saturating_sub(1));
+        for (index, span) in self.spans.iter().enumerate() {
+            if row < span.rows {
+                return Place {
+                    span: index,
+                    point: Point::new(Line(span.first.0 + row as i32), from.point.column),
+                };
+            }
+            row -= span.rows;
+        }
+        from
+    }
+
+    /// Where `motion` of vi takes `from` in its grid, `None` on a summary row or when it
+    /// leaves the rows of its span.
+    fn vi(&mut self, from: Place, motion: ViMotion) -> Option<Place> {
+        let span = self.spans[from.span];
+        let term = self.timeline.shown_term_mut(span.source)?;
+        let point = ViModeCursor::new(from.point).motion(term, motion).point;
+        // The motion scrolls the grid to its cursor; the rows are read from the bottom.
+        term.scroll_display(Scroll::Bottom);
+        (span.first..=span.last())
+            .contains(&point.line)
+            .then_some(Place { point, ..from })
+    }
+
+    fn within(&mut self, from: Place, motion: ViMotion) -> Place {
+        self.vi(from, motion).unwrap_or(from)
+    }
+
+    /// The start, the first character or the end of the line, the column 0 of a blank
+    /// one.
+    fn line_end(&mut self, from: Place, motion: ViMotion) -> Place {
+        if self.occupied(from.span, from.point.line).next().is_none() {
+            return Place {
+                point: Point::new(from.point.line, Column(0)),
+                ..from
+            };
+        }
+        // A wrapped line may start above the rows shown.
+        self.vi(from, motion).unwrap_or(Place {
+            point: Point::new(self.spans[from.span].first, Column(0)),
+            ..from
+        })
+    }
+
+    /// The columns of `line` of span `index` holding a character.
+    fn occupied(&self, index: usize, line: Line) -> impl DoubleEndedIterator<Item = usize> {
+        let cells = grid(self.timeline, self.spans[index].source).map(|grid| &grid[line]);
+        let columns = cells.map_or(0, |row| row.len());
+        (0..columns).filter(move |&column| cells.is_some_and(|row| !is_blank(&row[Column(column)])))
+    }
+
+    fn blank_at(&self, place: Place) -> bool {
+        grid(self.timeline, self.spans[place.span].source)
+            .is_some_and(|grid| is_blank(&grid[place.point]))
+    }
+
+    /// The first character of `line` of span `index`, or its first column.
+    fn first_occupied(&self, index: usize, line: Line) -> Place {
+        let column = self.occupied(index, line).next().unwrap_or(0);
+        Place {
+            span: index,
+            point: Point::new(line, Column(column)),
+        }
+    }
+
+    /// The first character of the spans from `index` on; a summary row counts as one.
+    fn first_of_spans(&self, index: usize) -> Option<Place> {
+        (index..self.spans.len()).find_map(|index| {
+            let span = self.spans[index];
+            if matches!(span.source, RowSource::Summary(_)) {
+                return Some(Place {
+                    span: index,
+                    point: Point::new(span.first, Column(0)),
+                });
+            }
+            (span.first.0..=span.last().0).find_map(|line| {
+                let column = self.occupied(index, Line(line)).next()?;
+                Some(Place {
+                    span: index,
+                    point: Point::new(Line(line), Column(column)),
+                })
+            })
+        })
+    }
+
+    /// The last character of the spans before `index`; a summary row counts as one.
+    fn last_of_spans(&self, index: usize) -> Option<Place> {
+        (0..index).rev().find_map(|index| {
+            let span = self.spans[index];
+            if matches!(span.source, RowSource::Summary(_)) {
+                return Some(Place {
+                    span: index,
+                    point: Point::new(span.first, Column(0)),
+                });
+            }
+            (span.first.0..=span.last().0).rev().find_map(|line| {
+                let column = self.occupied(index, Line(line)).next_back()?;
+                Some(Place {
+                    span: index,
+                    point: Point::new(Line(line), Column(column)),
+                })
+            })
+        })
+    }
+
+    /// Where `motion` takes `from`, when it lands on a character further on (`forward`)
+    /// or back.
+    fn word(&mut self, from: Place, motion: ViMotion, forward: bool) -> Option<Place> {
+        let to = self.vi(from, motion)?;
+        let moved = if forward {
+            to.point > from.point
+        } else {
+            to.point < from.point
+        };
+        (moved && !self.blank_at(to)).then_some(to)
+    }
+
+    fn next_word(&mut self, from: Place) -> Place {
+        self.word(from, ViMotion::SemanticRight, true)
+            .or_else(|| self.first_of_spans(from.span + 1))
+            .unwrap_or(from)
+    }
+
+    fn previous_word(&mut self, from: Place) -> Place {
+        if let Some(to) = self.word(from, ViMotion::SemanticLeft, false) {
+            return to;
+        }
+        let Some(last) = self.last_of_spans(from.span) else {
+            return from;
+        };
+        // The start of the word holding that last character, unless it is alone.
+        match self.word(last, ViMotion::SemanticLeft, false) {
+            Some(start) if self.same_word(start, last) => start,
+            _ => last,
+        }
+    }
+
+    fn word_end(&mut self, from: Place) -> Place {
+        if let Some(to) = self.word(from, ViMotion::SemanticRightEnd, true) {
+            return to;
+        }
+        let Some(first) = self.first_of_spans(from.span + 1) else {
+            return from;
+        };
+        match self.word(first, ViMotion::SemanticRightEnd, true) {
+            Some(end) if self.same_word(first, end) => end,
+            _ => first,
+        }
+    }
+
+    /// Whether no blank lies between `start` and `end` on their line.
+    fn same_word(&self, start: Place, end: Place) -> bool {
+        start.point.line == end.point.line
+            && grid(self.timeline, self.spans[start.span].source).is_some_and(|grid| {
+                let row = &grid[start.point.line];
+                (start.point.column.0..=end.point.column.0)
+                    .all(|column| !is_blank(&row[Column(column)]))
+            })
+    }
+}
+
+#[cfg(test)]
+mod tests;
