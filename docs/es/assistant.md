@@ -19,8 +19,8 @@ Los atajos de la aplicación que cita esta página son los de Linux. En macOS us
 
 ## Activarlo
 
-El último paso de la [ventana de primeros pasos](getting-started.md#la-ventana-de-primeros-pasos)
-ofrece el mismo interruptor y el mismo formulario. Si no, abra los ajustes, sección
+El tercer paso de la [ventana de primeros pasos](getting-started.md#la-ventana-de-primeros-pasos)
+ofrece el mismo formulario, y guardar allí un proveedor activa el asistente. Si no, abra los ajustes, sección
 **Asistente de IA** (en *Automatización*), y:
 
 1. Active **Activar el asistente**.

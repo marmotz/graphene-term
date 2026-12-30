@@ -89,13 +89,15 @@ Au premier lancement, une fenêtre **Premiers pas** s'ouvre sur le terminal, en 
 - **Thème** : suivre ou non l'apparence du système, et choisir le thème, ou les thèmes
   clair et sombre.
 - **Police** : la famille de police et sa taille.
+- **Astuces et assistant** : garder ou non les [astuces](#astuces) et les
+  [explications des commandes en échec](command-blocks.md#commandes-en-échec), et, si
+  vous voulez l'[assistant](assistant.md), configurer un fournisseur avec le même
+  formulaire que dans la section **Assistant IA** des réglages. Cliquez sur **Tester**,
+  puis sur **Enregistrer** : enregistrer un fournisseur active l'assistant, et ce qui est
+  saisi sans être enregistré est perdu à la fermeture de la fenêtre.
 - **Raccourcis clés** : les touches à connaître, telles qu'elles sont réglées sur votre
   machine : la palette de commandes, le partage, un nouvel onglet, la recherche dans
   l'historique et l'aide.
-- **Assistant (facultatif)** : activer l'[assistant](assistant.md) et configurer un
-  fournisseur, avec le même interrupteur et le même formulaire que dans la section
-  **Assistant IA** des réglages. Cliquez sur **Tester**, puis sur **Enregistrer** : ce qui
-  est saisi sans être enregistré est perdu à la fermeture de la fenêtre.
 
 Les étapes du thème et de la police sont les mêmes réglages que dans l'onglet des
 paramètres. Chaque changement est écrit aussitôt dans `config.toml` et appliqué au
@@ -104,18 +106,16 @@ police. Passer la fenêtre garde ce que vous avez changé.
 
 - **Précédent** et **Suivant** parcourent les étapes, et **Terminer** ferme la fenêtre à
   la dernière. **Passer** ou `Échap` la ferment à n'importe quelle étape.
-- **Lire la page d'accueil** la ferme et ouvre la [page d'accueil](welcome.md) dans le
-  panneau d'aide.
+- **Ouvrir l'aide**, à la dernière étape, ferme la fenêtre et ouvre la
+  [page d'accueil](welcome.md) dans le panneau d'aide.
 
 Elle s'ouvre une seule fois, dans la première fenêtre ou à la première apparition du
 [quick terminal](quick-terminal.md), pas quand le quick terminal démarre caché. Si une
 boîte est déjà ouverte, comme le choix d'une disposition au lancement, elle attend sa
 fermeture. Après la mise à jour qui l'apporte, elle s'ouvre aussi une fois pour vous.
 
-Rouvrez-la avec **Premiers pas** dans la palette de commandes. Désactivez-la avec
-`help.tips = false`, ou **Premiers pas, astuces et explications** dans la section **Aide**
-des paramètres (voir [Configuration](configuration.md#help)), ce qui masque aussi les
-[explications des commandes en échec](command-blocks.md#commandes-en-échec).
+Tout le monde la voit une fois, et aucun réglage ne la désactive. Rouvrez-la avec
+**Premiers pas** dans la palette de commandes.
 
 ## La page d'accueil
 
@@ -175,8 +175,7 @@ vous la fermiez avec **×** ou suiviez son lien.
 Une astuce attend tant que la palette de commandes, un dialogue, la fenêtre des premiers
 pas, l'onglet des paramètres ou la page d'accueil est ouvert, et s'affiche une fois fermé.
 Désactivez les astuces avec `help.tips = false` (voir [Configuration](configuration.md#help)),
-ce qui empêche aussi la fenêtre des premiers pas de s'ouvrir seule et masque les
-[explications des commandes en échec](command-blocks.md#commandes-en-échec).
+ce qui masque aussi les [explications des commandes en échec](command-blocks.md#commandes-en-échec).
 
 ## Options de la ligne de commande
 

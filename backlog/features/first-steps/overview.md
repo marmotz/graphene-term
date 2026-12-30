@@ -20,8 +20,10 @@ Deux volets dans la même feature, réalisables indépendamment.
 ### Assistant de démarrage
 
 - Il remplace l'ouverture automatique de la page d'accueil, et renvoie vers elle par un lien.
-- Étapes : thème, police et taille, raccourcis clés, assistant IA (facultatif, formulaire
-  du fournisseur intégré). On peut le passer.
+- Étapes : thème, police et taille, astuces et assistant IA (facultatif, formulaire du
+  fournisseur intégré), raccourcis clés avec le lien vers l'aide. On peut le passer.
+- Enregistrer un fournisseur active l'assistant, sans interrupteur dans la fenêtre.
+- Aucun réglage ne désactive la fenêtre.
 - Affiché tant qu'il n'a jamais été vu, y compris aux utilisateurs existants après la mise
   à jour. Relançable depuis la palette de commandes.
 
@@ -29,7 +31,8 @@ Deux volets dans la même feature, réalisables indépendamment.
 
 - Sous un bloc en échec, une explication locale, sans IA : commande introuvable, droits
   refusés, fichier absent, port occupé, disque plein.
-- Une ou deux phrases et une commande suggérée, insérée dans la saisie sans être exécutée.
+- Une ou deux phrases et une commande suggérée, avec un bouton pour l'insérer dans la
+  saisie et un autre pour l'exécuter.
   Pour une commande introuvable : une recherche de paquet.
 - Affichée sous la dernière commande en échec seulement.
 - Reconnaissance par le code de sortie (126, 127), complétée par le texte des messages en

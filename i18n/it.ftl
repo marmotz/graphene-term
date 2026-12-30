@@ -300,7 +300,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Schermo
     [quick-terminal-animation] Durata dello scorrimento (ms)
     [quick-terminal-hide-on-focus-loss] Nascondi alla perdita del focus
-    [help-tips] Primi passi, suggerimenti e spiegazioni
+    [help-tips] Suggerimenti e spiegazioni
     [snippets-project] Carica gli snippet dei progetti
     [ssh-integration] Integrazione
     [default-profile] Profilo predefinito
@@ -390,7 +390,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Schermo su cui appare. Predefinito: lo schermo sotto il puntatore del mouse.
     [quick-terminal-animation] Durata dello scorrimento; 0 per nessuno. Predefinito: { $default }.
     [quick-terminal-hide-on-focus-loss] Lo nasconde quando un'altra finestra prende il focus. Predefinito: attivo.
-    [help-tips] Primi passi al primo avvio, suggerimenti occasionali e spiegazioni dei comandi falliti. Predefinito: attivo.
+    [help-tips] Qualche suggerimento e la spiegazione dei comandi non riusciti. Predefinito: attivo.
     [snippets-project] Legge .graphene/snippets qui e più in alto. Predefinito: attivo.
     [ssh-integration] Blocchi dei comandi sugli host raggiunti con ssh. Predefinito: in cache.
     [default-profile] Profilo dei riquadri aperti senza profilo, preso dalla cartella profiles. Predefinito: nessuno.
@@ -772,9 +772,11 @@ onboarding-font = Carattere
 onboarding-font-hint = Il carattere del terminale e la sua dimensione.
 onboarding-shortcuts = Scorciatoie principali
 onboarding-shortcuts-hint = Quanto basta per orientarsi. La tavolozza dei comandi trova tutto il resto.
+onboarding-help = Suggerimenti e assistente
+onboarding-help-hint = Ciò che ti aiuta mentre lavori.
 onboarding-assistant = Assistente (facoltativo)
 onboarding-assistant-hint = Chiedi a un modello dei tuoi comandi, in un pannello accanto al terminale. Prova il tuo fornitore, poi salvalo per conservarlo.
-onboarding-welcome = Leggi la pagina di benvenuto
+onboarding-open-help = Apri la guida
 onboarding-previous = Indietro
 onboarding-next = Avanti
 onboarding-finish = Fine

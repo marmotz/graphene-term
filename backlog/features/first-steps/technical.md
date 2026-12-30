@@ -129,3 +129,12 @@ sortie ni texte sous le bloc).
 - [#670](https://github.com/marmotz/graphene-term/issues/670) : Étape fournisseur de l'assistant (après #669)
 - [#671](https://github.com/marmotz/graphene-term/issues/671) : Diagnostic des échecs courants
 - [#672](https://github.com/marmotz/graphene-term/issues/672) : Affichage des explications (après #671)
+
+## Retours de revue (après #672)
+
+- Ordre des étapes : thème, police, astuces et assistant, raccourcis (avec « Ouvrir l'aide »).
+- `help.tips` ne conditionne plus la fenêtre ; son interrupteur est dans l'étape assistant.
+- Pas d'interrupteur `ai.enabled` dans la fenêtre : enregistrer un fournisseur l'active.
+- Bouton **Exécuter** à côté d'**Insérer** (`Pane::execute_command`), omis si la commande
+  n'est pas affichée telle quelle.
+- Les messages suivis de `(os error N)` (`bat`, `rg`) sont diagnostiqués.

@@ -969,10 +969,16 @@ impl View {
         edits
     }
 
-    /// The assistant outside the settings tab (the first steps window): the problems of
-    /// the files, the switch turning it on, then its providers, without the links to the
-    /// help panel. Returns what to do.
-    pub fn show_providers(&mut self, ui: &mut Ui, lang: Lang, model: &SettingsModel) -> Edits {
+    /// The help of the first steps window: the problems of the files, the switch of the
+    /// tips and explanations, what `intro` says of the assistant, then its providers,
+    /// without the links to the help panel. Returns what to do.
+    pub fn show_providers(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        model: &SettingsModel,
+        intro: impl FnOnce(&mut Ui),
+    ) -> Edits {
         let section = SettingsSection::Assistant;
         let mut edits = Edits::default();
         file_problems(ui, lang, model, section, &mut edits);
@@ -982,8 +988,9 @@ impl View {
         self.help_links_hidden = true;
         ui.add_enabled_ui(model.locked().is_none(), |ui| {
             let (changes, help) = (&mut edits.changes, &mut edits.help);
-            self.switch(ui, lang, model, Field::AiEnabled, changes, help);
-            ui.add_space(GROUP_GAP);
+            self.switch(ui, lang, model, Field::HelpTips, changes, help);
+            ui.add_space(2.0 * GROUP_GAP);
+            intro(ui);
             self.assistant_providers(ui, lang, model, &mut edits.assistant_ops);
         });
         edits
@@ -1198,6 +1205,13 @@ impl View {
     }
 
     /// Adds the changes `input` makes to `field`, or keeps why it was refused.
+    /// The changes turning on the switch `field`.
+    pub fn turn_on(&mut self, model: &SettingsModel, field: Field) -> Vec<Change> {
+        let mut changes = Vec::new();
+        self.write_input(model, field, Input::Toggle(true), &mut changes);
+        changes
+    }
+
     fn write_input(
         &mut self,
         model: &SettingsModel,

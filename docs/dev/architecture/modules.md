@@ -469,7 +469,7 @@ src/
   settings/
     mod.rs           SettingsTab: model and view of the tab, drawn in the window's egui layer
                      over the content area, edits written to the files; `show_fields` draws a
-                     few fields alone and `show_providers` the assistant, for the first steps window
+                     few fields alone and `show_providers` the tips switch and the assistant, for the first steps window
     testing.rs       those fields without a window, for the tests of the views showing them
     model.rs         SettingsModel: field values from Config, errors by key, locked state, edits ->
                      changes to write (pure)

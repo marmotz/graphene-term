@@ -17,8 +17,8 @@ The application shortcuts on this page are those of Linux. On macOS they use `Cm
 
 ## Turning it on
 
-The last step of the [first steps window](getting-started.md#the-first-steps-window) offers
-the same switch and form. Otherwise open the settings, section **Assistant** (under
+The third step of the [first steps window](getting-started.md#the-first-steps-window) offers
+the same form, and saving a provider there turns the assistant on. Otherwise open the settings, section **Assistant** (under
 *Automation*), and:
 
 1. Turn **Turn the assistant on** on.

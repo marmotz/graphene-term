@@ -137,8 +137,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
   [cheat sheet](docs/en/keybindings.md#cheat-sheet), and a short
   [welcome page](docs/en/welcome.md) of the key features.
 - **First steps**: at the first launch, a window lets you pick the theme and the font,
-  shows the keys worth knowing, as they are set on your machine, links to the welcome
-  page, and offers to set up the optional assistant
+  offers the tips and the optional assistant, shows the keys worth knowing, as they are
+  set on your machine, and links to the help
   ([first steps](docs/en/getting-started.md#the-first-steps-window)); then a
   [tip](docs/en/getting-started.md#tips) shows once when a feature becomes useful.
 - **Version log**: after an update, a summary of the changes since the version you last ran

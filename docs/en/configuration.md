@@ -455,7 +455,7 @@ shown.
 
 | Setting | Default | Values                                                                                          |
 |---------|---------|-------------------------------------------------------------------------------------------------|
-| `tips`  | `true`  | `true` or `false`. Open the [first steps window](getting-started.md#the-first-steps-window) once, at the first launch, and show each [tip](getting-started.md#tips) once, when its feature becomes useful. Also shows the [explanations of failed commands](command-blocks.md#failed-commands). `false` turns all of them off. |
+| `tips`  | `true`  | `true` or `false`. Show each [tip](getting-started.md#tips) once, when its feature becomes useful, and the [explanations of failed commands](command-blocks.md#failed-commands). `false` turns both off. The [first steps window](getting-started.md#the-first-steps-window) opens once either way. |
 
 ### `[snippets]`
 

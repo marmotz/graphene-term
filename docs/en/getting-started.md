@@ -81,11 +81,13 @@ At the first launch, a **First steps** window opens over the terminal, in four s
 - **Theme**: follow the system appearance or not, and pick the theme, or the light and
   dark ones.
 - **Font**: the font family and its size.
+- **Tips and assistant**: keep the [tips](#tips) and the
+  [explanations of failed commands](command-blocks.md#failed-commands) or not, and, if
+  you want the [assistant](assistant.md), set up a provider with the same form as in the
+  **Assistant** section of the settings. Press **Test**, then **Save**: saving a provider
+  turns the assistant on, and what is typed and not saved is lost when the window closes.
 - **Key shortcuts**: the keys worth knowing, as they are set on your machine: the command
   palette, splitting, a new tab, the history search and the help.
-- **Assistant (optional)**: turn the [assistant](assistant.md) on and set up a provider,
-  with the same switch and form as in the **Assistant** section of the settings. Press
-  **Test**, then **Save**: what is typed and not saved is lost when the window closes.
 
 The theme and font steps are the same settings as in the settings tab. Each change is
 written to `config.toml` at once and applied to the terminal behind the window, and a few
@@ -93,18 +95,16 @@ sample lines show the colors and the font. Skipping the window keeps what you ch
 
 - **Previous** and **Next** walk through the steps, and **Finish** closes the window on
   the last one. **Skip** or `Escape` close it at any step.
-- **Read the welcome page** closes it and opens the [welcome page](welcome.md) in the
-  help panel.
+- **Open the help**, on the last step, closes the window and opens the
+  [welcome page](welcome.md) in the help panel.
 
 It opens once, in the first window or the first time the
 [quick terminal](quick-terminal.md) shows, not when the quick terminal starts hidden.
 If a box is already open, such as the choice of a layout at launch, it waits for it to
 close. After an update that brings it, it opens once for you too.
 
-Open it again with **First steps** in the command palette. Turn it off with
-`help.tips = false`, or **First steps, tips and explanations** in the **Help** section of
-the settings (see [Configuration](configuration.md#help)), which also hides the
-[explanations of failed commands](command-blocks.md#failed-commands).
+Everyone goes through it once, and no setting turns it off. Open it again with **First
+steps** in the command palette.
 
 ## The welcome page
 
@@ -159,9 +159,8 @@ quick terminal; it stays until you close it with **×** or follow its link.
 
 A tip waits while the command palette, a dialog, the first steps window, the settings tab
 or the welcome page is open, and shows once it is closed. Turn the tips off with
-`help.tips = false` (see [Configuration](configuration.md#help)), which keeps the first
-steps window from opening by itself and hides the
-[explanations of failed commands](command-blocks.md#failed-commands) too.
+`help.tips = false` (see [Configuration](configuration.md#help)), which also hides the
+[explanations of failed commands](command-blocks.md#failed-commands).
 
 ## Command line options
 

@@ -1176,7 +1176,7 @@ impl ApplicationHandler<UserEvent> for App {
                 session.update_pointer();
                 // The quick terminal appears when it is shown, hidden or not at launch.
                 let visible = !session.quick;
-                session.appear(visible, self.config.help.tips);
+                session.appear(visible);
                 self.session = Some(session);
                 if visible {
                     self.show_pending_whats_new();

@@ -300,7 +300,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Bildschirm
     [quick-terminal-animation] Dauer des Einblendens (ms)
     [quick-terminal-hide-on-focus-loss] Bei Fokusverlust ausblenden
-    [help-tips] Erste Schritte, Tipps und Erklärungen
+    [help-tips] Tipps und Erklärungen
     [snippets-project] Snippets der Projekte laden
     [ssh-integration] Integration
     [default-profile] Standardprofil
@@ -390,7 +390,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Bildschirm, auf dem es erscheint. Standard: der Bildschirm unter dem Mauszeiger.
     [quick-terminal-animation] Dauer des Gleitens; 0 für keines. Standard: { $default }.
     [quick-terminal-hide-on-focus-loss] Verbirgt es, wenn ein anderes Fenster den Fokus nimmt. Standard: an.
-    [help-tips] Erste Schritte beim ersten Start, gelegentlich Tipps und Erklärungen zu fehlgeschlagenen Befehlen. Standard: an.
+    [help-tips] Gelegentliche Tipps und Erklärungen zu fehlgeschlagenen Befehlen. Standard: ein.
     [snippets-project] Liest .graphene/snippets hier und darüber. Standard: an.
     [ssh-integration] Befehlsblöcke auf den per ssh erreichten Hosts. Standard: im Cache.
     [default-profile] Profil der Bereiche, die ohne Profil geöffnet werden, aus dem Ordner profiles. Standard: keines.
@@ -772,9 +772,11 @@ onboarding-font = Schrift
 onboarding-font-hint = Die Schrift des Terminals und ihre Größe.
 onboarding-shortcuts = Wichtige Tastenkürzel
 onboarding-shortcuts-hint = Genug, um sich zurechtzufinden. Alles Weitere findet die Befehlspalette.
+onboarding-help = Tipps und Assistent
+onboarding-help-hint = Was Ihnen bei der Arbeit hilft.
 onboarding-assistant = Assistent (optional)
 onboarding-assistant-hint = Fragen Sie ein Modell zu Ihren Befehlen, in einem Panel neben dem Terminal. Testen Sie Ihren Anbieter und speichern Sie ihn dann, um ihn zu behalten.
-onboarding-welcome = Willkommensseite lesen
+onboarding-open-help = Hilfe öffnen
 onboarding-previous = Zurück
 onboarding-next = Weiter
 onboarding-finish = Fertig

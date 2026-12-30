@@ -1,7 +1,7 @@
 //! The first steps window of a session (`show_onboarding`): a box over the whole window
 //! walking through the steps, opened by itself once (see
 //! [`help::onboarding`](crate::help::onboarding)) or from the command palette. Drawn by
-//! [`view`] in the egui layer. The theme, font and assistant steps show settings, written
+//! [`view`] in the egui layer. The theme, font and help steps show settings, written
 //! by a [`SettingsTab`] of the window's own.
 
 pub mod view;
@@ -33,15 +33,15 @@ pub enum Step {
     Theme,
     /// The font and its size.
     Font,
-    /// The keys worth knowing.
-    Shortcuts,
-    /// The providers of the assistant, which is optional.
+    /// The tips and explanations, and the providers of the assistant, which is optional.
     Assistant,
+    /// The keys worth knowing: last, its link leaving for the help.
+    Shortcuts,
 }
 
 impl Step {
     /// Every step, in the order shown.
-    pub const ALL: [Step; 4] = [Step::Theme, Step::Font, Step::Shortcuts, Step::Assistant];
+    pub const ALL: [Step; 4] = [Step::Theme, Step::Font, Step::Assistant, Step::Shortcuts];
 
     /// The settings the step shows, with their section; `None` for a step holding none.
     pub fn settings(self) -> Option<(SettingsSection, &'static [SettingsField])> {
@@ -59,9 +59,9 @@ impl Step {
                 SettingsSection::Font,
                 &[SettingsField::FontFamily, SettingsField::FontSize],
             )),
-            Step::Shortcuts => None,
             // With the list and the form of the providers, which are no fields.
-            Step::Assistant => Some((SettingsSection::Assistant, &[SettingsField::AiEnabled])),
+            Step::Assistant => Some((SettingsSection::Assistant, &[SettingsField::HelpTips])),
+            Step::Shortcuts => None,
         }
     }
 }
@@ -150,16 +150,15 @@ impl Onboarding {
 impl Session {
     /// Notes that the window appeared, `visible` or still hidden: the tips count from
     /// then, and the first steps window may open (see [`Session::offer_onboarding`]).
-    pub(super) fn appear(&mut self, visible: bool, tips: bool) {
+    pub(super) fn appear(&mut self, visible: bool) {
         if visible {
             self.tips.appear(std::time::Instant::now());
         }
-        self.onboarding.appear(visible, tips);
+        self.onboarding.appear(visible);
         self.offer_onboarding();
     }
 
-    /// Opens the first steps window when it is due, once for every window, unless the
-    /// tips are off; it waits while another box is open over the window.
+    /// Opens the first steps window when it is due, once for every window; it waits while another box is open over the window.
     pub(super) fn offer_onboarding(&mut self) {
         let covered = self.overlay.is_some();
         let seen = || help_state::path().is_some_and(|file| HelpState::load(&file).onboarding_seen);

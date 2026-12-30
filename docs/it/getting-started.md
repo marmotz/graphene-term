@@ -91,13 +91,15 @@ Al primo avvio, una finestra **Primi passi** si apre sopra il terminale, in quat
 - **Tema**: seguire o no l'aspetto del sistema, e scegliere il tema, oppure quelli chiaro
   e scuro.
 - **Carattere**: la famiglia di caratteri e la dimensione.
+- **Suggerimenti e assistente**: tenere o no i [suggerimenti](#suggerimenti) e le
+  [spiegazioni dei comandi falliti](command-blocks.md#comandi-falliti) e, se vuoi
+  l'[assistente](assistant.md), configurare un fornitore con lo stesso modulo della sezione
+  **Assistente IA** delle impostazioni. Premere **Prova**, poi **Salva**: salvare un
+  fornitore attiva l'assistente, e ciò che è digitato e non salvato va perso alla chiusura
+  della finestra.
 - **Scorciatoie principali**: i tasti da conoscere, così come sono impostati sul tuo
   computer: la tavolozza dei comandi, la divisione, una nuova scheda, la ricerca nella
   cronologia e l'aiuto.
-- **Assistente (facoltativo)**: attivare l'[assistente](assistant.md) e configurare un
-  fornitore, con lo stesso interruttore e lo stesso modulo della sezione **Assistente IA**
-  delle impostazioni. Premere **Prova**, poi **Salva**: ciò che è digitato e non salvato va
-  perso alla chiusura della finestra.
 
 I passi del tema e del carattere sono le stesse impostazioni della scheda delle
 impostazioni. Ogni modifica viene scritta subito in `config.toml` e applicata al
@@ -106,7 +108,7 @@ Saltare la finestra conserva ciò che hai cambiato.
 
 - **Indietro** e **Avanti** percorrono i passi, e **Fine** chiude la finestra all'ultimo.
   **Salta** o `Escape` la chiudono a qualsiasi passo.
-- **Leggi la pagina di benvenuto** la chiude e apre la
+- **Apri la guida**, nell'ultimo passo, chiude la finestra e apre la
   [pagina di benvenuto](welcome.md) nel pannello di aiuto.
 
 Si apre una sola volta, nella prima finestra o alla prima comparsa del
@@ -114,10 +116,8 @@ Si apre una sola volta, nella prima finestra o alla prima comparsa del
 già aperta una finestra di dialogo, come la scelta di una disposizione all'avvio, attende
 che si chiuda. Dopo l'aggiornamento che la introduce, si apre una volta anche per te.
 
-Riaprila con **Primi passi** nella tavolozza dei comandi. Disattivala con
-`help.tips = false`, o con **Primi passi, suggerimenti e spiegazioni** nella sezione
-**Aiuto** delle impostazioni (vedi [Configurazione](configuration.md#help)), che nasconde
-anche le [spiegazioni dei comandi falliti](command-blocks.md#comandi-falliti).
+Tutti la vedono una volta, e nessuna impostazione la disattiva. Riaprila con
+**Primi passi** nella tavolozza dei comandi.
 
 ## La pagina di benvenuto
 
@@ -177,8 +177,7 @@ chiudi con **×** o ne segui il link.
 Un suggerimento attende finché la tavolozza dei comandi, una finestra di dialogo, la
 finestra dei primi passi, la scheda delle impostazioni o la pagina di benvenuto è aperta,
 e appare quando viene chiusa. Disattiva i suggerimenti con `help.tips = false` (vedi
-[Configurazione](configuration.md#help)), che impedisce anche alla finestra dei primi
-passi di aprirsi da sola e nasconde le
+[Configurazione](configuration.md#help)), che nasconde anche le
 [spiegazioni dei comandi falliti](command-blocks.md#comandi-falliti).
 
 ## Opzioni della riga di comando

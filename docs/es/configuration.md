@@ -474,7 +474,7 @@ quick terminal.
 
 | Ajuste | Por defecto | Valores                                                                                   |
 |--------|-------------|-------------------------------------------------------------------------------------------|
-| `tips` | `true`      | `true` o `false`. Abrir la [ventana de primeros pasos](getting-started.md#la-ventana-de-primeros-pasos) una vez, en el primer inicio, y mostrar cada [consejo](getting-started.md#consejos) una vez, cuando su función se vuelve útil. Muestra también las [explicaciones de los comandos fallidos](command-blocks.md#comandos-fallidos). `false` lo desactiva todo. |
+| `tips` | `true`      | `true` o `false`. Mostrar cada [consejo](getting-started.md#consejos) una vez, cuando su función se vuelve útil, y las [explicaciones de los comandos fallidos](command-blocks.md#comandos-fallidos). `false` desactiva ambos. La [ventana de primeros pasos](getting-started.md#la-ventana-de-primeros-pasos) se abre una vez en cualquier caso. |
 
 ### `[snippets]`
 

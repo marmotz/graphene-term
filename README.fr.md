@@ -149,8 +149,8 @@ panneaux.
   [aide-mémoire](docs/fr/keybindings.md#aide-mémoire), et une courte
   [page d'accueil](docs/fr/welcome.md) des fonctions clés.
 - **Premiers pas** : au premier lancement, une fenêtre propose de choisir le thème et la
-  police, montre les touches à connaître, telles qu'elles sont réglées sur votre machine,
-  renvoie vers la page d'accueil et propose de configurer l'assistant, facultatif
+  police, les astuces et l'assistant, facultatif, montre les touches à connaître, telles
+  qu'elles sont réglées sur votre machine, et renvoie vers l'aide
   ([premiers pas](docs/fr/getting-started.md#la-fenêtre-des-premiers-pas)) ; puis une
   [astuce](docs/fr/getting-started.md#astuces) s'affiche une fois quand une fonction
   devient utile.

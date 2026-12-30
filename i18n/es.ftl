@@ -300,7 +300,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Pantalla
     [quick-terminal-animation] Duración del deslizamiento (ms)
     [quick-terminal-hide-on-focus-loss] Ocultar al perder el foco
-    [help-tips] Primeros pasos, consejos y explicaciones
+    [help-tips] Consejos y explicaciones
     [snippets-project] Cargar los snippets de los proyectos
     [ssh-integration] Integración
     [default-profile] Perfil predeterminado
@@ -390,7 +390,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Pantalla en la que aparece. Predeterminado: la pantalla bajo el puntero del ratón.
     [quick-terminal-animation] Duración del deslizamiento; 0 para ninguno. Predeterminado: { $default }.
     [quick-terminal-hide-on-focus-loss] Lo oculta cuando otra ventana toma el foco. Predeterminado: activado.
-    [help-tips] Primeros pasos en el primer inicio, consejos ocasionales y explicaciones de los comandos fallidos. Predeterminado: activado.
+    [help-tips] Algunos consejos y la explicación de los comandos fallidos. Predeterminado: activado.
     [snippets-project] Lee .graphene/snippets aquí y más arriba. Por defecto: activado.
     [ssh-integration] Bloques de comandos en los hosts alcanzados por ssh. Predeterminado: en caché.
     [default-profile] Perfil de los paneles abiertos sin ninguno, de la carpeta profiles. Predeterminado: ninguno.
@@ -772,9 +772,11 @@ onboarding-font = Fuente
 onboarding-font-hint = La fuente del terminal y su tamaño.
 onboarding-shortcuts = Atajos clave
 onboarding-shortcuts-hint = Lo suficiente para orientarse. La paleta de comandos encuentra todo lo demás.
+onboarding-help = Consejos y asistente
+onboarding-help-hint = Lo que te ayuda mientras trabajas.
 onboarding-assistant = Asistente (opcional)
 onboarding-assistant-hint = Pregunte a un modelo sobre sus comandos, en un panel junto al terminal. Pruebe su proveedor y guárdelo para conservarlo.
-onboarding-welcome = Leer la página de bienvenida
+onboarding-open-help = Abrir la ayuda
 onboarding-previous = Anterior
 onboarding-next = Siguiente
 onboarding-finish = Finalizar

@@ -3,8 +3,8 @@
 
 use egui::text::LayoutJob;
 use egui::{
-    Align, Color32, CornerRadius, FontFamily, FontId, Frame, Layout, ScrollArea, Sense, TextFormat,
-    Ui, vec2,
+    Align, Color32, CornerRadius, FontFamily, FontId, Frame, Layout, ScrollArea, Sense, Stroke,
+    TextFormat, TextStyle, Ui, vec2,
 };
 
 use crate::config::{Config, MAX_FONT_SIZE, MIN_FONT_SIZE};
@@ -19,11 +19,18 @@ use crate::theme::palette::Palette;
 use super::{Onboarding, Step};
 
 /// Width of the box, in points.
-const WIDTH: f32 = 580.0;
+const WIDTH: f32 = 660.0;
 /// Room between the edges of the box and what it holds, in points.
-const PADDING: i8 = 20;
+const PADDING: i8 = 32;
 /// Room left around the box and taken by its title and buttons, in points.
-const CHROME: f32 = 160.0;
+const CHROME: f32 = 200.0;
+/// Least height of a step, in points, on a window high enough: the short steps have the
+/// same one, so that the buttons stay put.
+const BODY_HEIGHT: f32 = 460.0;
+/// Smallest size of the buttons, in points.
+const BUTTON_SIZE: egui::Vec2 = egui::vec2(104.0, 32.0);
+/// Diameter of the dot of a step, in points.
+const DOT: f32 = 8.0;
 
 /// What a frame of the window asked for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,7 +63,7 @@ impl Onboarding {
                 return;
             };
             if section == SettingsSection::Assistant {
-                settings.show_providers(ui);
+                settings.show_providers(ui, |ui| assistant_heading(ui, lang));
             } else {
                 settings.show_fields(ui, section, fields);
             }
@@ -83,8 +90,15 @@ impl Onboarding {
             placement: Placement::Center,
         };
         modal.show(ui.ctx(), |ui| {
-            ui.show_heading(text(TerminalMsg::OnboardingTitle));
-            ui.add_space(8.0);
+            let spacing = ui.spacing_mut();
+            spacing.item_spacing = vec2(10.0, 8.0);
+            spacing.button_padding = vec2(12.0, 6.0);
+            spacing.interact_size.y = 28.0;
+            ui.horizontal(|ui| {
+                ui.show_label(text(TerminalMsg::OnboardingTitle).weak());
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| self.dots(ui));
+            });
+            ui.add_space(16.0);
             ScrollArea::vertical()
                 // Each step starts from its top.
                 .id_salt(("onboarding-step", self.current))
@@ -92,34 +106,39 @@ impl Onboarding {
                 // A long step takes its height at once, not a little more each frame.
                 .min_scrolled_height(height)
                 .auto_shrink([false, true])
-                .show(ui, |ui| match self.step() {
-                    Step::Theme => self.settings_step(
-                        ui,
-                        lang,
-                        (
-                            TerminalMsg::OnboardingTheme,
-                            TerminalMsg::OnboardingThemeHint,
+                .show(ui, |ui| {
+                    ui.set_min_height(height.min(BODY_HEIGHT));
+                    match self.step() {
+                        Step::Theme => self.settings_step(
+                            ui,
+                            lang,
+                            (
+                                TerminalMsg::OnboardingTheme,
+                                TerminalMsg::OnboardingThemeHint,
+                            ),
+                            sample,
+                            form,
                         ),
-                        sample,
-                        form,
-                    ),
-                    Step::Font => self.settings_step(
-                        ui,
-                        lang,
-                        (TerminalMsg::OnboardingFont, TerminalMsg::OnboardingFontHint),
-                        sample,
-                        form,
-                    ),
-                    Step::Shortcuts => {
-                        if self.shortcuts_step(ui, lang) {
-                            request = Some(Request::Welcome);
+                        Step::Font => self.settings_step(
+                            ui,
+                            lang,
+                            (TerminalMsg::OnboardingFont, TerminalMsg::OnboardingFontHint),
+                            sample,
+                            form,
+                        ),
+                        Step::Shortcuts => {
+                            if self.shortcuts_step(ui, lang) {
+                                request = Some(Request::Welcome);
+                            }
                         }
+                        Step::Assistant => self.help_step(ui, lang, form),
                     }
-                    Step::Assistant => self.assistant_step(ui, lang, form),
                 });
-            ui.add_space(16.0);
+            ui.add_space(12.0);
+            ui.separator();
+            ui.add_space(8.0);
             ui.allocate_ui_with_layout(
-                vec2(ui.available_width(), ui.spacing().interact_size.y),
+                vec2(ui.available_width(), BUTTON_SIZE.y),
                 Layout::right_to_left(Align::Center),
                 |ui| {
                     let next = if self.is_last() {
@@ -127,19 +146,23 @@ impl Onboarding {
                     } else {
                         TerminalMsg::OnboardingNext
                     };
-                    if ui.show_button(text(next)).clicked() {
+                    // The way forward stands out.
+                    let accent = ui.visuals().hyperlink_color;
+                    let label = text(next).strong().into_widget_text(ui, TextStyle::Button);
+                    let primary = egui::Button::new(label)
+                        .min_size(BUTTON_SIZE)
+                        .fill(accent.gamma_multiply(0.25))
+                        .stroke(Stroke::new(1.0, accent));
+                    if ui.add(primary).clicked() {
                         request = Some(Request::Next);
                     }
                     ui.add_enabled_ui(self.current > 0, |ui| {
-                        if ui
-                            .show_button(text(TerminalMsg::OnboardingPrevious))
-                            .clicked()
-                        {
+                        if button(ui, text(TerminalMsg::OnboardingPrevious)).clicked() {
                             request = Some(Request::Previous);
                         }
                     });
                     ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                        if ui.show_button(text(TerminalMsg::OnboardingSkip)).clicked() {
+                        if button(ui, text(TerminalMsg::OnboardingSkip)).clicked() {
                             request = Some(Request::Skip);
                         }
                     });
@@ -161,22 +184,37 @@ impl Onboarding {
     ) {
         step_heading(ui, lang, (title, hint));
         self.step_settings(ui, form);
+        ui.add_space(8.0);
         sample.show(ui);
     }
 
-    /// The assistant, which can be left out: the switch turning it on, then its providers.
-    fn assistant_step(
+    /// What helps while working: the tips and explanations, then the assistant, which
+    /// can be left out.
+    fn help_step(
         &self,
         ui: &mut Ui,
         lang: Lang,
         form: &mut dyn FnMut(&mut Ui, SettingsSection, &'static [SettingsField]),
     ) {
-        let heading = (
-            TerminalMsg::OnboardingAssistant,
-            TerminalMsg::OnboardingAssistantHint,
-        );
+        let heading = (TerminalMsg::OnboardingHelp, TerminalMsg::OnboardingHelpHint);
         step_heading(ui, lang, heading);
         self.step_settings(ui, form);
+    }
+
+    /// One dot per step, the one shown in the accent color.
+    fn dots(&self, ui: &mut Ui) {
+        let gap = DOT;
+        let count = self.steps.len() as f32;
+        let size = vec2(count * DOT + (count - 1.0) * gap, DOT);
+        let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+        let accent = ui.visuals().hyperlink_color;
+        let rest = ui.visuals().weak_text_color().gamma_multiply(0.5);
+        for index in 0..self.steps.len() {
+            let x = rect.left() + index as f32 * (DOT + gap) + DOT / 2.0;
+            let color = if index == self.current { accent } else { rest };
+            ui.painter()
+                .circle_filled(egui::pos2(x, rect.center().y), DOT / 2.0, color);
+        }
     }
 
     /// The settings of the step, drawn by `form`.
@@ -201,14 +239,12 @@ impl Onboarding {
         step_heading(ui, lang, heading);
         egui::Grid::new("onboarding-shortcuts")
             .num_columns(2)
-            .spacing(vec2(24.0, 6.0))
+            .spacing(vec2(32.0, 14.0))
             .show(ui, |ui| {
                 for (action, keys) in &self.shortcuts {
                     ui.show_label(i18n::text(lang, &Action::label(*action)));
                     match keys {
-                        Some(keys) => {
-                            ui.show_label(i18n::UiText::user(keys).strong());
-                        }
+                        Some(keys) => keycap(ui, keys),
                         None => {
                             ui.show_label(text(TerminalMsg::HelpNoShortcut).weak());
                         }
@@ -216,17 +252,44 @@ impl Onboarding {
                     ui.end_row();
                 }
             });
-        ui.add_space(8.0);
-        ui.show_link(text(TerminalMsg::OnboardingWelcome)).clicked()
+        ui.add_space(20.0);
+        ui.show_link(text(TerminalMsg::OnboardingOpenHelp))
+            .clicked()
     }
+}
+
+/// A button of the foot of the window.
+fn button(ui: &mut Ui, text: i18n::UiText) -> egui::Response {
+    ui.add(egui::Button::new(text.into_string()).min_size(BUTTON_SIZE))
+}
+
+/// A shortcut as a key: framed.
+fn keycap(ui: &mut Ui, keys: &str) {
+    let style = ui.visuals().widgets.inactive;
+    Frame::new()
+        .fill(style.weak_bg_fill)
+        .stroke(style.bg_stroke)
+        .corner_radius(style.corner_radius)
+        .inner_margin(egui::Margin::symmetric(8, 3))
+        .show(ui, |ui| {
+            ui.show_label(i18n::UiText::user(keys).strong());
+        });
+}
+
+/// The title of what the help step says of the assistant.
+fn assistant_heading(ui: &mut Ui, lang: Lang) {
+    let text = |msg| i18n::text(lang, &Msg::Terminal(msg));
+    ui.show_label(text(TerminalMsg::OnboardingAssistant).strong());
+    ui.show_label(text(TerminalMsg::OnboardingAssistantHint).weak());
+    ui.add_space(8.0);
 }
 
 /// The title of a step and what it is for.
 fn step_heading(ui: &mut Ui, lang: Lang, (title, hint): (TerminalMsg, TerminalMsg)) {
     let text = |msg| i18n::text(lang, &Msg::Terminal(msg));
-    ui.show_label(text(title).strong());
-    ui.show_label(text(hint).weak().small());
-    ui.add_space(8.0);
+    ui.show_heading(text(title));
+    ui.show_label(text(hint).weak());
+    ui.add_space(20.0);
 }
 
 /// Lines of the sample of a terminal: texts, each in an ANSI color or in the foreground.
@@ -271,7 +334,7 @@ impl Sample<'_> {
             .fill(color32(self.palette.background))
             .stroke(style.bg_stroke)
             .corner_radius(style.corner_radius)
-            .inner_margin(10)
+            .inner_margin(16)
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 for line in SAMPLE {

@@ -26,7 +26,7 @@ fn next_and_previous_walk_through_the_steps_and_the_last_next_closes() {
 }
 
 #[test]
-fn skip_closes_from_any_step_and_the_link_opens_the_welcome_page() {
+fn skip_closes_from_any_step_and_the_link_opens_the_help() {
     let mut window = Onboarding::new(&THREE, &keybindings());
     assert_eq!(window.apply(Request::Skip), Outcome::Close);
     assert_eq!(window.apply(Request::Welcome), Outcome::Welcome);
@@ -60,10 +60,10 @@ fn the_shortcuts_step_shows_a_changed_shortcut() {
 }
 
 #[test]
-fn the_theme_and_the_font_come_before_the_shortcuts() {
+fn the_shortcuts_come_last_so_that_the_help_link_leaves_nothing_behind() {
     assert_eq!(
         Step::ALL,
-        [Step::Theme, Step::Font, Step::Shortcuts, Step::Assistant]
+        [Step::Theme, Step::Font, Step::Assistant, Step::Shortcuts]
     );
     assert_eq!(
         Step::Theme.settings(),
@@ -90,7 +90,7 @@ fn the_theme_and_the_font_come_before_the_shortcuts() {
         Step::Assistant.settings(),
         Some((
             SettingsSection::Assistant,
-            [SettingsField::AiEnabled].as_slice()
+            [SettingsField::HelpTips].as_slice()
         ))
     );
 }

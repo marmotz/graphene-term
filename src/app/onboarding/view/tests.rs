@@ -139,7 +139,7 @@ fn the_shortcuts_step_lists_each_action_beside_its_keys() {
             "{action:?}"
         );
     }
-    let link = find(&texts, "Read the welcome page");
+    let link = find(&texts, "Open the help");
     assert!(link.bottom() < find(&texts, "Finish").top());
 }
 
@@ -157,10 +157,7 @@ fn the_buttons_and_the_link_ask_for_what_they_say() {
         (skip, Request::Skip),
         (previous, Request::Previous),
         (next, Request::Next),
-        (
-            find(&texts, "Read the welcome page").center(),
-            Request::Welcome,
-        ),
+        (find(&texts, "Open the help").center(), Request::Welcome),
     ] {
         assert_eq!(click(&ctx, &window, SCREEN, at), Some(request));
     }
@@ -390,10 +387,10 @@ fn a_config_file_with_a_syntax_error_is_reported_and_not_edited() {
     assert!(fields.shown.is_empty());
 }
 
-/// The assistant step, the last one.
+/// The help step, the third one.
 fn assistant_window() -> Onboarding {
     let mut window = Onboarding::new(&Step::ALL, &keybindings());
-    window.current = Step::ALL.len() - 1;
+    window.current = 2;
     window
 }
 
@@ -406,22 +403,25 @@ fn ai(text: AiText) -> String {
 }
 
 #[test]
-fn the_assistant_step_shows_the_switch_above_the_providers() {
+fn the_help_step_shows_the_tips_switch_above_the_assistant_providers() {
     let ctx = context();
     let window = assistant_window();
     let mut fields = Fields::new("");
     let texts = texts(&settle_with(&ctx, &window, &mut fields));
-    let heading = find(&texts, "Assistant (optional)");
-    let switch = find(
+    let heading = find(&texts, "Tips and assistant");
+    let tips = find(
         &texts,
-        &settings_text(SettingsMsg::Field(SettingsField::AiEnabled)),
+        &settings_text(SettingsMsg::Field(SettingsField::HelpTips)),
     );
     let none = find(&texts, &ai(AiText::NoProviders));
     let add = find(&texts, &ai(AiText::NewProvider));
-    assert!(heading.bottom() < switch.top());
-    assert!(switch.bottom() < none.top());
+    assert!(heading.bottom() < tips.top());
+    assert!(tips.bottom() < none.top());
     assert!(none.bottom() < add.top());
-    assert!(add.bottom() < find(&texts, "Finish").top());
+    assert!(add.bottom() < find(&texts, "Next").top());
+    // Saving a provider turns the assistant on: no switch of its own.
+    let enable = settings_text(SettingsMsg::Field(SettingsField::AiEnabled));
+    assert!(texts.iter().all(|(text, _)| *text != enable));
     // No link to the help panel, hidden under this window.
     assert!(texts.iter().all(|(text, _)| text != "Learn more"));
     assert_inside_the_box(&texts, WIDTH);

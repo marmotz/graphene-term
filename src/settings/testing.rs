@@ -47,7 +47,9 @@ impl Fields {
     }
 
     pub(crate) fn show_providers(&mut self, ui: &mut egui::Ui) {
-        let edits = self.view.show_providers(ui, Lang::EnUs, &self.model);
+        let edits = self
+            .view
+            .show_providers(ui, Lang::EnUs, &self.model, |_| {});
         self.keep(edits);
     }
 

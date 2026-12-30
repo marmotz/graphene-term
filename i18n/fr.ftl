@@ -300,7 +300,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Écran
     [quick-terminal-animation] Durée du glissement (ms)
     [quick-terminal-hide-on-focus-loss] Masquer à la perte du focus
-    [help-tips] Premiers pas, astuces et explications
+    [help-tips] Astuces et explications
     [snippets-project] Charger les snippets des projets
     [ssh-integration] Intégration
     [default-profile] Profil par défaut
@@ -390,7 +390,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Écran où il s'affiche. Par défaut : l'écran sous le pointeur de la souris.
     [quick-terminal-animation] Durée du glissement ; 0 pour aucun. Par défaut : { $default }.
     [quick-terminal-hide-on-focus-loss] Le masque quand une autre fenêtre prend le focus. Par défaut : activé.
-    [help-tips] Premiers pas au premier lancement, quelques astuces, et les commandes en échec expliquées. Par défaut : activé.
+    [help-tips] Quelques astuces, et les commandes en échec expliquées. Par défaut : activé.
     [snippets-project] Lit .graphene/snippets ici et au-dessus. Par défaut : activé.
     [ssh-integration] Blocs de commande sur les hôtes joints par ssh. Par défaut : en cache.
     [default-profile] Profil des panes ouverts sans profil, pris dans le dossier profiles. Par défaut : aucun.
@@ -772,9 +772,11 @@ onboarding-font = Police
 onboarding-font-hint = La police du terminal et sa taille.
 onboarding-shortcuts = Raccourcis clés
 onboarding-shortcuts-hint = De quoi s'y retrouver. La palette de commandes trouve tout le reste.
+onboarding-help = Astuces et assistant
+onboarding-help-hint = Ce qui vous aide pendant que vous travaillez.
 onboarding-assistant = Assistant (facultatif)
 onboarding-assistant-hint = Interrogez un modèle sur vos commandes, dans un panneau à côté du terminal. Testez votre fournisseur, puis enregistrez-le pour le garder.
-onboarding-welcome = Lire la page d'accueil
+onboarding-open-help = Ouvrir l'aide
 onboarding-previous = Précédent
 onboarding-next = Suivant
 onboarding-finish = Terminer

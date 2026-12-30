@@ -463,7 +463,7 @@ Part of the [architecture](../architecture.md).
 - First steps window (`help::onboarding`, `app::onboarding`): when a window first appears
   (`App::resumed` after creating the session; the quick terminal in `App::show_quick`
   only, so a hidden launch does not count), `Session::appear` tells its `OnboardingGate`,
-  with `help.tips` as it is then. `Session::offer_onboarding`, called there and in
+  whatever the configuration. `Session::offer_onboarding`, called there and in
   `about_to_wait`, opens the window once no other overlay covers it, when
   `onboarding_seen` is false in `help.json` (read only then). Opening it
   (`Session::open_onboarding`, also `Action::ShowOnboarding` from the palette) writes

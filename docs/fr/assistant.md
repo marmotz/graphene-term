@@ -17,8 +17,8 @@ Les raccourcis de l'application cités sur cette page sont ceux de Linux. Sous m
 
 ## L'activer
 
-La dernière étape de la [fenêtre des premiers pas](getting-started.md#la-fenêtre-des-premiers-pas)
-propose le même interrupteur et le même formulaire. Sinon, ouvrez les réglages, section
+La troisième étape de la [fenêtre des premiers pas](getting-started.md#la-fenêtre-des-premiers-pas)
+propose le même formulaire, et y enregistrer un fournisseur active l'assistant. Sinon, ouvrez les réglages, section
 **Assistant IA** (sous *Automatisation*), puis :
 
 1. Activez **Activer l'assistant**.

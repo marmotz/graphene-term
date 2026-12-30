@@ -310,7 +310,7 @@ settings-field = { $field ->
     [quick-terminal-screen] Screen
     [quick-terminal-animation] Slide duration (ms)
     [quick-terminal-hide-on-focus-loss] Hide when the focus is lost
-    [help-tips] First steps, tips and explanations
+    [help-tips] Tips and explanations
     [snippets-project] Load the snippets of projects
     [ssh-integration] Integration
     [default-profile] Default profile
@@ -400,7 +400,7 @@ settings-field-hint = { $field ->
     [quick-terminal-screen] Screen it shows on. Default: the screen under the mouse cursor.
     [quick-terminal-animation] Duration of the slide; 0 for none. Default: { $default }.
     [quick-terminal-hide-on-focus-loss] Hides it when another window takes the focus. Default: on.
-    [help-tips] First steps at the first launch, occasional tips, and failed commands explained. Default: on.
+    [help-tips] Occasional tips, and failed commands explained. Default: on.
     [snippets-project] Reads .graphene/snippets here and above. Default: on.
     [ssh-integration] Command blocks on the hosts reached with ssh. Default: cached.
     [default-profile] Profile of the panes opened without one, from the profiles folder. Default: none.
@@ -805,9 +805,11 @@ onboarding-font = Font
 onboarding-font-hint = The font of the terminal and its size.
 onboarding-shortcuts = Key shortcuts
 onboarding-shortcuts-hint = Enough to get around. The command palette finds everything else.
+onboarding-help = Tips and assistant
+onboarding-help-hint = What helps you while you work.
 onboarding-assistant = Assistant (optional)
 onboarding-assistant-hint = Ask a model about your commands, in a panel beside the terminal. Test your provider, then save it to keep it.
-onboarding-welcome = Read the welcome page
+onboarding-open-help = Open the help
 onboarding-previous = Previous
 onboarding-next = Next
 onboarding-finish = Finish
