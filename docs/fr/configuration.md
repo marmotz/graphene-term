@@ -260,6 +260,13 @@ Voici la liste complète. Les valeurs indiquées sont les valeurs par défaut.
 | `ligatures` | `true` | Affiche les ligatures des polices qui en ont (Fira Code, JetBrains Mono...) : `->`, `===` et autres sont dessinés comme un seul symbole. |
 | `features` | `""`  | Features OpenType du texte du terminal, séparées par des espaces ou des virgules : `"ss01"` ou `"+ss01"` active une feature, `"-calt"` la désactive, `"cv05=2"` fixe une valeur. Un tag fait 4 caractères ; si un tag est répété, le dernier l'emporte. Exemple : `"zero ss01"`. |
 
+Les caractères de cadre et les éléments de bloc (U+2500 à U+259F) ainsi que les
+séparateurs Powerline (U+E0B0 à U+E0B3) ne viennent pas de la police : Graphene les trace
+à la taille de la cellule, pour que les cadres et les séparateurs de l'invite restent
+jointifs quels que soient la taille, l'interligne et l'espacement des caractères. Le gras,
+l'italique et les paramètres de police ci-dessus ne changent pas leur forme. Le braille,
+les sextants et les autres mosaïques viennent toujours de la police.
+
 ### `[window]`
 
 | Paramètre            | Défaut      | Valeurs                                                                                    |

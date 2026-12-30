@@ -70,7 +70,7 @@ fn quad(glyph: Glyph, origin: [f32; 2], color: [f32; 4]) -> CellInstance {
 /// skipped.
 pub fn resolve(glyphs: &mut Glyphs, items: &[GlyphInstance], out: &mut Vec<CellInstance>) {
     out.extend(items.iter().filter_map(|item| {
-        let glyph = glyphs.get(item.key)?;
+        let glyph = glyphs.get_at(item.key, item.origin[0])?;
         Some(quad(glyph, item.origin, item.color))
     }));
 }

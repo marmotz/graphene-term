@@ -273,6 +273,13 @@ moved by half the spacing of the columns it covers. The interface fonts keep the
 line height. A change of the configured font or of the window scale empties the registry:
 an id is asked for again, not kept.
 
+Box drawing, block elements and Powerline separators (U+2500 to U+259F, U+E0B0 to
+U+E0B3, `glyphs::is_builtin`) are not shaped: `glyphs/builtin.rs` draws their alpha mask at
+the size of the cell, cached by `(char, width, height)` and dropped with the atlas. Bold,
+italic and the letter spacing shift do not apply. `Glyphs::get_at` takes the left edge of
+the cell and ends the mask where the next cell starts, so that with a fractional cell width
+the masks tile without gap nor overlap. These characters stay out of the ligature runs.
+
 `CellRenderer` (`cells.rs`) turns each glyph instance into one quad at the cell origin
 plus the glyph placement, rounded to whole pixels, and copies the pixels of new glyphs
 into the atlas textures. A glyph wider than its cell (fallback fonts, CJK, symbols)

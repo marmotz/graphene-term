@@ -242,6 +242,12 @@ This is the complete list. Values shown are the defaults.
 | `ligatures` | `true` | Shows the ligatures of the fonts that have some (Fira Code, JetBrains Mono...): `->`, `===` and the like are drawn as one symbol. |
 | `features` | `""`   | OpenType features of the terminal text, separated by spaces or commas: `"ss01"` or `"+ss01"` enables a feature, `"-calt"` disables it, `"cv05=2"` sets a value. A tag is 4 characters; when a tag is repeated, the last one wins. Example: `"zero ss01"`. |
 
+The box drawing characters and block elements (U+2500 to U+259F) and the Powerline
+separators (U+E0B0 to U+E0B3) do not come from the font: Graphene draws them at the size
+of the cell, so that frames and prompt separators stay joined at any size, line height and
+letter spacing. Bold, italic and the font settings above do not change their shape. Braille,
+sextants and the other mosaics still come from the font.
+
 ### `[window]`
 
 | Setting              | Default     | Values                                                                                     |

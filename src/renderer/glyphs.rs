@@ -11,6 +11,10 @@
 //! the interface, which egui draws: they use a sans-serif font at a fixed size per
 //! [`UiFont`], independent of the terminal font and its zoom.
 
+mod builtin;
+
+pub use builtin::is_builtin;
+
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -272,6 +276,9 @@ pub struct Glyphs {
     /// Rasterized glyphs, shared by characters and runs; `None` for glyphs with nothing
     /// to draw (space, empty bitmap). Dropped with the atlas.
     raster: HashMap<CacheKey, Option<Glyph>>,
+    /// Masks drawn by the terminal, see [`is_builtin`], by `(char, width, height)`.
+    /// Dropped with the atlas.
+    builtin: HashMap<(char, u32, u32), Option<Glyph>>,
     atlas: Atlas,
     uploads: Vec<Upload>,
     /// Bumped each time the atlas is reset: glyphs obtained before are stale.
@@ -413,6 +420,7 @@ impl Glyphs {
             runs: HashMap::new(),
             cached_runs: 0,
             raster: HashMap::new(),
+            builtin: HashMap::new(),
             atlas: Atlas::new(atlas_size),
             uploads: Vec::new(),
             generation: 0,
@@ -618,6 +626,7 @@ impl Glyphs {
     /// Frees the atlas and drops the rasterized glyphs, keeping the shaping.
     fn reset_atlas(&mut self) {
         self.raster.clear();
+        self.builtin.clear();
         self.atlas.reset();
         self.uploads.clear();
         self.generation += 1;
@@ -651,8 +660,48 @@ impl Glyphs {
     /// The glyph of `key`, rasterized and placed in the atlas on first use. `None` when
     /// there is nothing to draw.
     pub fn get(&mut self, key: GlyphKey) -> Option<Glyph> {
+        self.get_at(key, 0.0)
+    }
+
+    /// [`Self::get`] for a cell whose left edge is at the pixel `x`, which the
+    /// characters drawn by the terminal need: their mask ends where the next cell
+    /// starts.
+    pub fn get_at(&mut self, key: GlyphKey, x: f32) -> Option<Glyph> {
+        if is_builtin(key.c) {
+            return self.builtin_glyph(key, x);
+        }
         let shaped = self.shaped(key)?;
         Some(self.raster(shaped.raster)?.offset_by(shaped.offset))
+    }
+
+    /// The mask of `key`, a character of [`is_builtin`], filling the cell at `x`.
+    /// Bold and italic do not change it.
+    fn builtin_glyph(&mut self, key: GlyphKey, x: f32) -> Option<Glyph> {
+        let cell = self.grid(key.font).1;
+        // With a fractional cell width, cells are rounded to whole pixels, so their
+        // widths differ by one. The bias makes two masks overlap rather than leave a
+        // gap should the sum round apart from the origin of the next cell.
+        let right = (x + cell.width + 1.0 / 64.0).round();
+        let width = (right - x.round()).max(1.0) as u32;
+        let height = cell.height as u32;
+        if let Some(glyph) = self.builtin.get(&(key.c, width, height)) {
+            return *glyph;
+        }
+        let glyph = self.allocate(Page::Mask, width, height).map(|region| {
+            self.uploads.push(Upload {
+                page: Page::Mask,
+                region,
+                data: builtin::mask(key.c, width, height),
+            });
+            Glyph {
+                page: Page::Mask,
+                region,
+                left: 0,
+                top: 0,
+            }
+        });
+        self.builtin.insert((key.c, width, height), glyph);
+        glyph
     }
 
     /// The glyph of `glyph`, a glyph of a shaped run, rasterized and placed in the atlas

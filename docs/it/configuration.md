@@ -259,6 +259,13 @@ Questo è l'elenco completo. I valori mostrati sono quelli predefiniti.
 | `ligatures` | `true` | Mostra le legature dei caratteri che ne hanno (Fira Code, JetBrains Mono...): `->`, `===` e simili sono disegnati come un unico simbolo. |
 | `features` | `""`   | Funzionalità OpenType del testo del terminale, separate da spazi o virgole: `"ss01"` o `"+ss01"` attiva una funzionalità, `"-calt"` la disattiva, `"cv05=2"` imposta un valore. Un tag ha 4 caratteri; quando un tag è ripetuto, vince l'ultimo. Esempio: `"zero ss01"`. |
 
+I caratteri per riquadri e gli elementi a blocco (da U+2500 a U+259F) e i separatori
+Powerline (da U+E0B0 a U+E0B3) non provengono dal font: Graphene li disegna alla
+dimensione della cella, così cornici e separatori del prompt restano uniti con qualsiasi
+dimensione, interlinea e spaziatura tra i caratteri. Grassetto, corsivo e le impostazioni
+del font qui sopra non ne cambiano la forma. Il braille, i sestanti e gli altri mosaici
+provengono ancora dal font.
+
 ### `[window]`
 
 | Impostazione         | Predefinito | Valori                                                                              |

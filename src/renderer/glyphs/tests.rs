@@ -112,8 +112,7 @@ fn missing_glyph_falls_back_without_panic() {
     let mut glyphs = Glyphs::new(&FontOptions::default(), FONT_SIZE);
     // Private use area: no font is expected to cover it.
     let _ = glyphs.get(key('\u{10FFFD}'));
-    // Box drawing and braille usually come from a fallback font.
-    let _ = glyphs.get(key('─'));
+    // Braille usually comes from a fallback font.
     let _ = glyphs.get(key('⣿'));
     assert!(glyphs.get(key('a')).is_some());
 }
@@ -694,4 +693,72 @@ fn another_font_system_reads_the_database_already_scanned() {
     let other = glyphs.font_system();
     assert_eq!(ids(other.db()), ids(glyphs.font_database()));
     assert_eq!(ids(glyphs.font_database()).len(), 1);
+}
+
+#[test]
+fn box_characters_fill_the_cell_without_the_font() {
+    let font = FontOptions {
+        line_height: 1.7,
+        letter_spacing: 3.0,
+        ..FontOptions::default()
+    };
+    let mut glyphs = Glyphs::with_test_font(&font, FONT_SIZE);
+    let cell = glyphs.cell_size();
+    for c in ['─', '█', '╭', '\u{E0B0}'] {
+        let glyph = glyphs.get(key(c)).expect("drawn by the terminal");
+        // No shift for the letter spacing: neighbor cells touch.
+        assert_eq!((glyph.left, glyph.top), (0, 0), "{c}");
+        assert_eq!(glyph.page, Page::Mask);
+        assert_eq!(glyph.region.width, cell.width.round() as u32, "{c}");
+        assert_eq!(glyph.region.height, cell.height as u32, "{c}");
+    }
+    assert!(glyphs.chars.is_empty(), "nothing is shaped");
+    let uploads = glyphs.take_uploads();
+    assert_eq!(uploads.len(), 4);
+    let full = &uploads[1];
+    assert!(full.data.iter().all(|&alpha| alpha == 255));
+}
+
+#[test]
+fn box_characters_ignore_bold_and_italic() {
+    let mut glyphs = test_font();
+    let regular = glyphs.get(key('┼')).unwrap();
+    for (bold, italic) in [(true, false), (false, true), (true, true)] {
+        let styled = GlyphKey::grid('┼', SIZE, bold, italic);
+        assert_eq!(glyphs.get(styled), Some(regular));
+    }
+    assert_eq!(glyphs.take_uploads().len(), 1);
+}
+
+/// With a fractional cell width, the masks of a row end where the next one starts.
+#[test]
+fn box_masks_tile_a_row_of_fractional_cells() {
+    let mut glyphs = test_font();
+    let cell = glyphs.cell_size();
+    assert_ne!(
+        cell.width.fract(),
+        0.0,
+        "the test font has a fractional advance"
+    );
+    for left in [0.0_f32, 7.5, 12.3] {
+        let origin = |column: u16| left + f32::from(column) * cell.width;
+        for column in 0..80 {
+            let glyph = glyphs.get_at(key('█'), origin(column)).unwrap();
+            let end = origin(column).round() + glyph.region.width as f32;
+            assert_eq!(end, origin(column + 1).round(), "column {column} at {left}");
+        }
+    }
+    // One mask per width, not per cell.
+    assert_eq!(glyphs.builtin.len(), 2);
+}
+
+#[test]
+fn box_masks_are_dropped_with_the_atlas() {
+    let mut glyphs = test_font();
+    glyphs.get(key('─')).unwrap();
+    glyphs.clear();
+    assert!(glyphs.builtin.is_empty());
+    glyphs.take_uploads();
+    glyphs.get(key('─')).unwrap();
+    assert_eq!(glyphs.take_uploads().len(), 1);
 }

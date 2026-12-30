@@ -1148,6 +1148,16 @@ fn row(text: &str) -> Vec<FrameCell> {
 }
 
 #[test]
+fn characters_drawn_by_the_terminal_are_left_out_of_ligature_runs() {
+    let row = "ab──cd\u{E0B0}█ef".chars().map(cell).collect();
+    let scene = build_base(&frame(vec![row]), &layout(), false, true);
+    let shaped: Vec<_> = runs(&scene).into_iter().map(|run| run.1).collect();
+    assert_eq!(shaped, ["ab", "cd", "ef"]);
+    let alone: String = scene.glyphs.iter().map(|g| g.key.c).collect();
+    assert_eq!(alone, "──\u{E0B0}█");
+}
+
+#[test]
 fn without_ligatures_every_cell_is_drawn_on_its_own() {
     let scene = build_base(&frame(vec![row("a->b")]), &layout(), false, false);
     assert!(scene.runs.is_empty());

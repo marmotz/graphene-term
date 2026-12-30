@@ -254,6 +254,13 @@ Esta es la lista completa. Los valores mostrados son los de por defecto.
 | `ligatures` | `true` | Muestra las ligaduras de las fuentes que las tienen (Fira Code, JetBrains Mono...): `->`, `===` y similares se dibujan como un solo símbolo. |
 | `features` | `""`   | Características OpenType del texto del terminal, separadas por espacios o comas: `"ss01"` o `"+ss01"` activa una característica, `"-calt"` la desactiva, `"cv05=2"` fija un valor. Una etiqueta tiene 4 caracteres; cuando una etiqueta se repite, gana la última. Ejemplo: `"zero ss01"`. |
 
+Los caracteres de recuadro y los elementos de bloque (U+2500 a U+259F) y los
+separadores Powerline (U+E0B0 a U+E0B3) no vienen de la fuente: Graphene los dibuja al
+tamaño de la celda, para que los marcos y los separadores del prompt queden unidos con
+cualquier tamaño, interlineado y espaciado entre caracteres. La negrita, la cursiva y los
+ajustes de fuente anteriores no cambian su forma. El braille, los sextantes y los demás
+mosaicos siguen viniendo de la fuente.
+
 ### `[window]`
 
 | Ajuste               | Por defecto | Valores                                                                                 |

@@ -40,6 +40,7 @@ Each entry states a technical choice and the reasons behind it. How the code wor
 - [Rendering](#rendering)
   - [Own glyph pipeline on `cosmic-text` (glyphon dropped)](#own-glyph-pipeline-on-cosmic-text-glyphon-dropped)
   - [Exact cell width, glyphs anchored per cell](#exact-cell-width-glyphs-anchored-per-cell)
+  - [Box drawing and Powerline drawn without the font](#box-drawing-and-powerline-drawn-without-the-font)
   - [Block cursor baked into cells](#block-cursor-baked-into-cells)
   - [Inactive panes dimmed in the frame](#inactive-panes-dimmed-in-the-frame)
   - [Interface font separate from the terminal font](#interface-font-separate-from-the-terminal-font)
@@ -664,6 +665,21 @@ Fix:
 
 - the cell width is the exact advance of `M`, not rounded;
 - each glyph is positioned at its own cell origin (see [architecture.md](architecture/rendering.md#glyphs)).
+
+### Box drawing and Powerline drawn without the font
+
+Font glyphs of frames rarely fill a cell once the line height or the letter spacing
+changes, and fallback fonts have other metrics. `renderer/glyphs/builtin.rs` draws them as
+alpha masks in the glyph atlas. Instead of rectangles in `renderer/rects.rs`, which would
+need new shapes for arcs, diagonals and shades in the shader and a second drawing path,
+they go through the same quads as the other glyphs.
+
+- A mask is as wide as the pixels between the rounded edges of its cell and of the next
+  one, not the cell width rounded up: an overlap of one pixel would show as stripes in
+  the shades.
+- The thickness of the strokes follows the cell height alone, as the widths of the cells
+  of one row differ by a pixel.
+- Shades are an even alpha rather than a dot pattern, which would not tile across cells.
 
 ### Block cursor baked into cells
 

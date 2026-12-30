@@ -347,6 +347,7 @@ src/
     frame_cache.rs   frame of each shown pane, drawn again while its key is unchanged
     glyphs.rs        font system, cell metrics, glyph cache (char, bold, italic, ui) -> atlas slot,
                      interface font shaping
+      builtin.rs     masks of the box drawing, block and Powerline characters (pure)
     image.wgsl       shader for images
     export.rs        PNG of exported blocks, drawn off screen on the window's GPU
     images.rs        textured image quad pipeline, one texture per image frame
