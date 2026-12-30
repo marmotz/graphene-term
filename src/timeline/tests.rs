@@ -1,5 +1,6 @@
 use super::testing::*;
 use super::*;
+use crate::state::history::Fingerprint;
 use crate::state::history::writer::Captured;
 use crate::terminal::progress::ProgressState;
 use crate::timeline::private::PrivateSpan;
@@ -1300,4 +1301,51 @@ fn saved_private_spans_hide_the_replayed_commands_from_a_later_window() {
     let spans = second.timeline.saved_private();
     assert_eq!(spans.len(), 1);
     assert!(spans[0].to.is_some());
+}
+
+/// The fingerprints of the blocks `history` got, as it computes them itself.
+fn sent(history: &Captured) -> Vec<Fingerprint> {
+    history.blocks().iter().map(|b| b.fingerprint()).collect()
+}
+
+fn kept(session: &Session) -> Vec<Fingerprint> {
+    session.timeline.fingerprints().collect()
+}
+
+#[test]
+fn the_pane_keeps_the_fingerprints_of_the_blocks_sent_to_the_history() {
+    let (mut session, history) = recorded_session();
+    let mut offset = 0;
+    run_counted(&mut session, &mut offset, "before");
+    session.timeline.set_private(true);
+    run_counted(&mut session, &mut offset, "secret");
+    session.timeline.set_private(false);
+    run_counted(&mut session, &mut offset, "after");
+
+    let sent = sent(&history);
+    assert_eq!(sent.len(), 2);
+    assert_eq!(kept(&session), sent);
+}
+
+#[test]
+fn no_fingerprint_is_kept_while_the_history_is_off() {
+    let mut session = Session::new(100);
+    let (sink, _history) = Captured::sink(false);
+    session.timeline.set_token(TOKEN);
+    session.timeline.set_history(sink);
+    session.command("ls", &[], 0);
+
+    assert!(kept(&session).is_empty());
+}
+
+#[test]
+fn only_the_newest_fingerprints_are_kept() {
+    let (mut session, history) = recorded_session();
+    for number in 0..=FINGERPRINTS_MAX {
+        session.command(&format!("echo {number}"), &[], 0);
+    }
+
+    let sent = sent(&history);
+    assert_eq!(sent.len(), FINGERPRINTS_MAX + 1);
+    assert_eq!(kept(&session), sent[1..]);
 }

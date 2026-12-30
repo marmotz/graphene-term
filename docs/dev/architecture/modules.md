@@ -670,7 +670,8 @@ src/
     mod.rs           Workspace: tabs, panes by PaneId, active tab and pane, zoom, per-tab broadcast
                      set, title fallback, pane moves (pure)
     closed.rs        closed tabs and panes of a window (`ClosedStack`, 10 entries, never on disk):
-                     what a closure records and where it comes back (pure)
+                     what a closure records (history fingerprints included)
+                     and where it comes back (pure)
     drop.rs          drop targets of a dragged pane: edge or center of a pane, tab, new tab,
                      highlight (pure)
     tmux.rs          tabs of the tmux windows: origin, rectangles from the cells of tmux, size of the

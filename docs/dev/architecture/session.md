@@ -61,6 +61,12 @@ Part of the [architecture](../architecture.md).
   beside the smallest subtree holding what is left of its former sibling (`Node::insert_beside`,
   refused when the panes would not fit the window: it then gets a new tab), with a new shell
   from `layouts::restored_pane`. `Pane` keeps the last directory read, for a shell that ended.
+- Each closure also keeps, per pane, the history fingerprints of its blocks (`Closed.blocks`).
+  `Timeline::record` adds the fingerprint of every block it sends to the block history, the
+  1000 newest of a pane, and `ProfileSource::fingerprints` reads them when the pane closes.
+  `ClosedStack::reopen` returns them under the new pane ids. Kept in memory only, rather than
+  as a pane column in the database: each new shell has a new token, and the stack is never
+  written to disk. A fingerprint may match no row (excluded, erased or purged block).
 - `graphene -e <program> [args]` stores the program in `App.first_program`; the first
   pane takes it (`Option::take`) and `Terminal::spawn` starts it instead of the shell,
   without shell integration (`terminal::launch`). Every later pane starts the shell.

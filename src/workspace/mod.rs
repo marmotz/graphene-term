@@ -15,6 +15,7 @@ use uuid::Uuid;
 
 use crate::config::TabPosition;
 use crate::i18n::Direction;
+use crate::state::history::Fingerprint;
 use crate::state::session::{NodeSnapshot, TabSnapshot};
 use crate::terminal::PaneId;
 use crate::terminal::layout::Rect;
@@ -174,6 +175,12 @@ pub trait TitleSource {
 
 /// What a pane was opened with or set to, saved with it.
 pub trait ProfileSource {
+    /// The blocks of the pane sent to the block history, oldest first, kept with it once
+    /// it is closed.
+    fn fingerprints(&self) -> Vec<Fingerprint> {
+        Vec::new()
+    }
+
     fn profile(&self) -> Option<&str> {
         None
     }

@@ -42,6 +42,7 @@ use alacritty_terminal::vte::ansi::Color;
 use crate::config::BlocksConfig;
 use crate::i18n::Lang;
 use crate::search::selection::clean_copied_text;
+use crate::state::history::Fingerprint;
 use crate::state::history::policy::{self, Candidate};
 use crate::state::history::writer::Sink;
 use crate::terminal::progress::Progress;
@@ -56,6 +57,10 @@ use crate::timeline::structured::live::LiveScan;
 use crate::timeline::structured::{Detection, Format, Structured, StructuredView};
 use crate::timeline::triggers::{TriggerId, Triggers};
 use crate::timeline::view::{RowSource, ViewRow};
+
+/// Most fingerprints a pane keeps of the blocks it sent to the history, the oldest
+/// dropped first.
+const FINGERPRINTS_MAX: usize = 1000;
 
 /// Identifier of a command block, increasing with time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -394,6 +399,8 @@ pub struct Timeline {
     token: String,
     /// Where the finished blocks are recorded.
     history: Option<Sink>,
+    /// See [`Timeline::fingerprints`].
+    fingerprints: VecDeque<Fingerprint>,
     /// The private mode of the pane, see [`Timeline::set_private`].
     privacy: Privacy,
 }
@@ -430,6 +437,7 @@ impl Timeline {
             triggers: Triggers::default(),
             token: String::new(),
             history: None,
+            fingerprints: VecDeque::new(),
             privacy: Privacy::default(),
         }
     }
@@ -461,10 +469,17 @@ impl Timeline {
         self.privacy.saved(self.offset)
     }
 
+    /// The fingerprints of the blocks sent to the history, oldest first: what finds the
+    /// output of the pane again once it is closed. The history may still not hold one:
+    /// excluded, erased or purged.
+    pub fn fingerprints(&self) -> impl Iterator<Item = Fingerprint> {
+        self.fingerprints.iter().copied()
+    }
+
     /// Hands the newest finished block to the history, when it is recorded: not a
     /// private one, which ran from `ran_from`, the offset of its start.
     fn record(
-        &self,
+        &mut self,
         ran_from: u64,
         shell_time: Option<SystemTime>,
         shell_duration: Option<Duration>,
@@ -484,13 +499,18 @@ impl Timeline {
             && !self.privacy.covers(ran_from, block.closed)
             && policy::recordable(&candidate)
         {
-            history.send(export::finished_block(
+            let finished = export::finished_block(
                 block,
                 self.token.clone(),
                 shell_time,
                 shell_duration,
                 replayed,
-            ));
+            );
+            if self.fingerprints.len() == FINGERPRINTS_MAX {
+                self.fingerprints.pop_front();
+            }
+            self.fingerprints.push_back(finished.fingerprint());
+            history.send(finished);
         }
     }
 

@@ -1,4 +1,5 @@
 use super::*;
+use crate::state::history::Fingerprint;
 use crate::terminal::layout::CellSize;
 
 #[test]
@@ -114,6 +115,7 @@ pub(super) struct Fake {
     pub(super) progress: Option<Progress>,
     pub(super) font_offset: f32,
     pub(super) private: bool,
+    pub(super) fingerprints: Vec<Fingerprint>,
 }
 
 impl ProgressSource for Fake {
@@ -123,6 +125,10 @@ impl ProgressSource for Fake {
 }
 
 impl ProfileSource for Fake {
+    fn fingerprints(&self) -> Vec<Fingerprint> {
+        self.fingerprints.clone()
+    }
+
     fn private(&self) -> bool {
         self.private
     }

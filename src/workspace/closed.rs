@@ -5,6 +5,7 @@ use std::collections::VecDeque;
 
 use uuid::Uuid;
 
+use crate::state::history::Fingerprint;
 use crate::state::session::{NodeSnapshot, TabSnapshot};
 use crate::terminal::PaneId;
 
@@ -13,6 +14,9 @@ use super::{FontOffsetSource, ProfileSource, SavedPane, TitleSource, Workspace};
 
 /// Closures kept, the oldest dropped first.
 pub const CAPACITY: usize = 10;
+
+/// The blocks each pane sent to the block history, see [`ProfileSource::fingerprints`].
+pub type PaneBlocks = Vec<(PaneId, Vec<Fingerprint>)>;
 
 /// What a closure took away.
 #[derive(Debug, Clone)]
@@ -23,6 +27,8 @@ pub enum Closed {
         index: usize,
         /// The ids its panes had, in the order of the leaves of the snapshot.
         panes: Vec<PaneId>,
+        /// The blocks of those panes.
+        blocks: PaneBlocks,
     },
     Pane {
         /// The id it had.
@@ -34,6 +40,8 @@ pub enum Closed {
         /// Where it was in the split tree.
         place: Place,
         pane: SavedPane,
+        /// The blocks of the pane.
+        blocks: PaneBlocks,
     },
 }
 
@@ -64,27 +72,32 @@ impl ClosedStack {
     }
 
     /// Opens the last closure again in `workspace`, laid out in `geometry`, its panes
-    /// created by `spawn` under new ids, and shows it. `false` with nothing to open, or
-    /// when no pane could be created, the closure then being kept.
+    /// created by `spawn` under new ids, and shows it. The new id of each pane opened,
+    /// with the blocks of the one it stands for; `None` with nothing to open, or when no
+    /// pane could be created, the closure then being kept.
     pub fn reopen<P>(
         &mut self,
         workspace: &mut Workspace<P>,
         geometry: Geometry,
         spawn: impl FnMut(PaneId, SavedPane) -> Option<P>,
-    ) -> bool {
-        let Some(entry) = self.entries.pop_back() else {
-            return false;
+    ) -> Option<PaneBlocks> {
+        let entry = self.entries.pop_back()?;
+        let Some(renamed) = workspace.reopen(&entry, geometry, spawn) else {
+            self.entries.push_back(entry);
+            return None;
         };
-        match workspace.reopen(&entry, geometry, spawn) {
-            Some(renamed) => {
-                self.rename(&renamed);
-                true
-            }
-            None => {
-                self.entries.push_back(entry);
-                false
-            }
-        }
+        self.rename(&renamed);
+        let (Closed::Tab { blocks, .. } | Closed::Pane { blocks, .. }) = entry;
+        let blocks_of = |old| {
+            let found = blocks.iter().find(|(id, _)| *id == old);
+            found.map_or_else(Vec::new, |(_, blocks)| blocks.clone())
+        };
+        Some(
+            renamed
+                .into_iter()
+                .map(|(old, new)| (new, blocks_of(old)))
+                .collect(),
+        )
     }
 
     /// The panes opened again have new ids, which the older closures refer to from now
@@ -97,7 +110,10 @@ impl ClosedStack {
         };
         for entry in &mut self.entries {
             match entry {
-                Closed::Tab { panes, .. } => panes.iter_mut().for_each(new_of),
+                Closed::Tab { panes, blocks, .. } => {
+                    panes.iter_mut().for_each(new_of);
+                    blocks.iter_mut().for_each(|(id, _)| new_of(id));
+                }
                 Closed::Pane { place, .. } => place.neighbours.iter_mut().for_each(new_of),
             }
         }
@@ -128,6 +144,7 @@ impl<P: TitleSource + FontOffsetSource + ProfileSource> Workspace<P> {
                 profile: pane.profile().map(str::to_owned),
                 private: pane.private(),
             },
+            blocks: vec![(id, pane.fingerprints())],
         })
     }
 
@@ -143,10 +160,16 @@ impl<P: TitleSource + FontOffsetSource + ProfileSource> Workspace<P> {
 
     fn closed_tab(&self, index: usize) -> Option<Closed> {
         let tab = self.tabs.get(index).filter(|tab| !tab.is_tmux())?;
+        let panes = tab.tree.leaves();
+        let blocks = panes
+            .iter()
+            .filter_map(|&id| Some((id, self.pane(id)?.fingerprints())))
+            .collect();
         Some(Closed::Tab {
             snapshot: self.tab_snapshot(tab),
             index,
-            panes: tab.tree.leaves(),
+            panes,
+            blocks,
         })
     }
 }
@@ -166,6 +189,7 @@ impl<P> Workspace<P> {
                 snapshot,
                 index,
                 panes,
+                ..
             } => {
                 let mut old = panes.iter();
                 let mut renamed = Vec::new();
@@ -188,6 +212,7 @@ impl<P> Workspace<P> {
                 title,
                 place,
                 pane,
+                ..
             } => {
                 let id = self.allocate_id();
                 if let Some((index, tree)) = self.tree_with(*tab, place, id, geometry) {

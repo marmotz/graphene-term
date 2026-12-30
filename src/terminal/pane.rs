@@ -41,6 +41,7 @@ use crate::search;
 use crate::search::pane_search::{self, SearchState};
 use crate::search::selection::{self, ClickTracker, SelectionSnapshot};
 use crate::search::timeline_selection::{self, End, TimelineSelection};
+use crate::state::history::Fingerprint;
 use crate::terminal::context::RuleContext;
 use crate::terminal::hints::HintMode;
 use crate::terminal::layout::{BarButton, GridLayout, Hit};
@@ -247,6 +248,10 @@ impl TitleSource for Pane {
 }
 
 impl ProfileSource for Pane {
+    fn fingerprints(&self) -> Vec<Fingerprint> {
+        lock(&self.terminal.timeline).fingerprints().collect()
+    }
+
     fn private(&self) -> bool {
         self.private
     }

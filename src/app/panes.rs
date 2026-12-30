@@ -443,7 +443,11 @@ impl Session {
                 saved,
             )
         };
-        if self.closed.reopen(&mut self.workspace, geometry, spawn) {
+        if self
+            .closed
+            .reopen(&mut self.workspace, geometry, spawn)
+            .is_some()
+        {
             self.focus_changed(old);
         }
     }
