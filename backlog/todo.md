@@ -1,4 +1,4 @@
-<!-- backlog-sync 2026-12-29T08:38Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
+<!-- backlog-sync 2026-12-30T09:17Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
 
 # Backlog
 
@@ -125,16 +125,28 @@ _tâches créées — voir [technical.md](features/redacted-export/technical.md)
 | [ ]  | [#661](https://github.com/marmotz/graphene-term/issues/661) | feat: hide the user, host and home directory in block exports | #660       |
 | [ ]  | [#662](https://github.com/marmotz/graphene-term/issues/662) | feat: restore or add redactions in the export preview         | #660       |
 
-## Résumé des notes de version  ·  [overview](features/release-notes-summary/overview.md)
+## Mode présentation ·  [overview](features/presentation-mode/overview.md)
 
-_terminé, voir [technical.md](features/release-notes-summary/technical.md)_ — 4/4 tasks done
+_tâches créées, voir [technical.md](features/presentation-mode/technical.md)_ — 0/5 tasks done
 
-| Done | Issue                                                       | Title                                                       | Blocked by |
-|------|-------------------------------------------------------------|-------------------------------------------------------------|------------|
-| [x]  | [#765](https://github.com/marmotz/graphene-term/issues/765) | Release script: per-version summary in changelog.toml       | —          |
-| [x]  | [#766](https://github.com/marmotz/graphene-term/issues/766) | Release-notes skill and summaries of the published versions | #765       |
-| [x]  | [#767](https://github.com/marmotz/graphene-term/issues/767) | What's new: show the version summary and a link to GitHub   | #766       |
-| [x]  | [#768](https://github.com/marmotz/graphene-term/issues/768) | Changesets and full changelog in English only               | #767       |
+| Done | Issue                                                       | Title                                                | Blocked by |
+|------|-------------------------------------------------------------|------------------------------------------------------|------------|
+| [ ]  | [#735](https://github.com/marmotz/graphene-term/issues/735) | Add presentation mode with enlarged pane text        | #712       |
+| [ ]  | [#737](https://github.com/marmotz/graphene-term/issues/737) | Mute notifications in presentation mode              | #735       |
+| [ ]  | [#739](https://github.com/marmotz/graphene-term/issues/739) | Show shortcuts and special keys in presentation mode | #735, #703 |
+| [ ]  | [#741](https://github.com/marmotz/graphene-term/issues/741) | Redact recognized secrets in terminal frames         | #658       |
+| [ ]  | [#743](https://github.com/marmotz/graphene-term/issues/743) | Mask secrets on screen in presentation mode          | #735, #741 |
+
+## Sortie conservée à la réouverture ·  [overview](features/reopen-output/overview.md)
+
+_tâches créées, voir [technical.md](features/reopen-output/technical.md)_ — 0/4 tasks done
+
+| Done | Issue                                                       | Title                                                            | Blocked by       |
+|------|-------------------------------------------------------------|------------------------------------------------------------------|------------------|
+| [ ]  | [#772](https://github.com/marmotz/graphene-term/issues/772) | Keep each pane's history fingerprints with closed tabs and panes | #625, #636       |
+| [ ]  | [#773](https://github.com/marmotz/graphene-term/issues/773) | Record the running command when a pane is closed                 | #632, #641, #772 |
+| [ ]  | [#774](https://github.com/marmotz/graphene-term/issues/774) | Show the previous output in reopened tabs and panes              | #772             |
+| [ ]  | [#775](https://github.com/marmotz/graphene-term/issues/775) | Keep restored blocks when a window is detached or restarted      | #774             |
 
 ## Runbooks : des blocs rejouables en Markdown ·  [overview](features/runbooks/overview.md)
 
@@ -244,46 +256,3 @@ _tâches créées, voir [technical.md](features/translations-workflow/technical.
 |------|-------------------------------------------------------------|----------------------------------------------------------------|------------|
 | [ ]  | [#622](https://github.com/marmotz/graphene-term/issues/622) | Add a script listing and checking the translations of a branch | —          |
 | [ ]  | [#624](https://github.com/marmotz/graphene-term/issues/624) | Drop the review status of translations                         | —          |
-
-## Interface cohérente et palette plus lisible ·  [overview](features/ui-consistency/overview.md)
-
-_terminé — voir [technical.md](features/ui-consistency/technical.md)_ — 14/14 tasks done
-
-| Done | Issue                                                       | Title                                                   | Blocked by             |
-|------|-------------------------------------------------------------|---------------------------------------------------------|------------------------|
-| [x]  | [#695](https://github.com/marmotz/graphene-term/issues/695) | Common egui modal, first used by the name box           | —                      |
-| [x]  | [#696](https://github.com/marmotz/graphene-term/issues/696) | Draw the command palette in egui                        | #695                   |
-| [x]  | [#697](https://github.com/marmotz/graphene-term/issues/697) | Command palette: groups and an icon per group           | #696                   |
-| [x]  | [#698](https://github.com/marmotz/graphene-term/issues/698) | Draw the snippet parameters box in egui                 | #695                   |
-| [x]  | [#699](https://github.com/marmotz/graphene-term/issues/699) | Draw the dialogs in egui                                | #695                   |
-| [x]  | [#700](https://github.com/marmotz/graphene-term/issues/700) | Draw the context menus in egui                          | #695                   |
-| [x]  | [#701](https://github.com/marmotz/graphene-term/issues/701) | Permanent egui layer and tab bar in egui                | #697, #698, #699, #700 |
-| [x]  | [#702](https://github.com/marmotz/graphene-term/issues/702) | Draw pane title bars, search bar and tmux cards in egui | #701                   |
-| [x]  | [#703](https://github.com/marmotz/graphene-term/issues/703) | Draw banners, bubbles and key hints in egui             | #701                   |
-| [x]  | [#704](https://github.com/marmotz/graphene-term/issues/704) | Share the naming row and text field of the settings     | —                      |
-| [x]  | [#705](https://github.com/marmotz/graphene-term/issues/705) | Split the assistant provider form of the settings       | —                      |
-| [x]  | [#712](https://github.com/marmotz/graphene-term/issues/712) | Stack toasts with information and error levels          | #703                   |
-| [x]  | [#715](https://github.com/marmotz/graphene-term/issues/715) | Show one-off banners as toasts                          | #712                   |
-| [x]  | [#717](https://github.com/marmotz/graphene-term/issues/717) | Report silent failures in a toast                       | #712                   |
-
-## Mode présentation ·  [overview](features/presentation-mode/overview.md)
-
-_tâches créées, voir [technical.md](features/presentation-mode/technical.md)_ — 0/5 tasks done
-
-| Done | Issue                                                       | Title                                                | Blocked by |
-|------|-------------------------------------------------------------|------------------------------------------------------|------------|
-| [ ]  | [#735](https://github.com/marmotz/graphene-term/issues/735) | Add presentation mode with enlarged pane text        | #712       |
-| [ ]  | [#737](https://github.com/marmotz/graphene-term/issues/737) | Mute notifications in presentation mode              | #735       |
-| [ ]  | [#739](https://github.com/marmotz/graphene-term/issues/739) | Show shortcuts and special keys in presentation mode | #735, #703 |
-| [ ]  | [#741](https://github.com/marmotz/graphene-term/issues/741) | Redact recognized secrets in terminal frames         | #658       |
-| [ ]  | [#743](https://github.com/marmotz/graphene-term/issues/743) | Mask secrets on screen in presentation mode          | #735, #741 |
-
-## Bugs
-
-### Aperçu vide lors du partage du site (balises Open Graph manquantes)  ·  [overview](bugs/site-open-graph-tags/overview.md)
-
-_terminé, voir [technical.md](bugs/site-open-graph-tags/technical.md)_ — 1/1 tasks done
-
-| Done | Issue       | Title                                     | Blocked by |
-|------|-------------|-------------------------------------------|------------|
-| [x]  | [#761](https://github.com/marmotz/graphene-term/issues/761) | fix(site): add the Open Graph preview image | —          |

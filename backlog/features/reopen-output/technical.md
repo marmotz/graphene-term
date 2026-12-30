@@ -105,4 +105,7 @@ désactivé.
 
 ## Découpage en tâches d'implémentation
 
-Pas encore créées.
+- [#772](https://github.com/marmotz/graphene-term/issues/772) : Keep each pane's history fingerprints with closed tabs and panes
+- [#773](https://github.com/marmotz/graphene-term/issues/773) : Record the running command when a pane is closed
+- [#774](https://github.com/marmotz/graphene-term/issues/774) : Show the previous output in reopened tabs and panes
+- [#775](https://github.com/marmotz/graphene-term/issues/775) : Keep restored blocks when a window is detached or restarted

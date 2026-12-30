@@ -1,6 +1,6 @@
 # Sortie conservée à la réouverture
 
-**Statut** : conception technique, voir [technical.md](technical.md)
+**Statut** : tâches créées, voir [technical.md](technical.md)
 
 ## Contexte
 
