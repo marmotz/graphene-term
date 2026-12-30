@@ -4,6 +4,14 @@ use alacritty_terminal::vte::ansi::{CursorShape, Rgb};
 use super::*;
 
 #[test]
+fn the_gpu_device_is_asked_to_save_memory() {
+    assert!(matches!(
+        device_descriptor().memory_hints,
+        wgpu::MemoryHints::MemoryUsage
+    ));
+}
+
+#[test]
 fn frame_interval_is_the_monitor_refresh_period() {
     assert_eq!(
         frame_interval(Some(120_000)),

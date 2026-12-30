@@ -187,7 +187,7 @@ The hypotheses drawn from the code before measuring, checked against the profile
 
 | Track | Verdict | Evidence |
 |---|---|---|
-| `MemoryHints::MemoryUsage` on the GPU device | Confirmed, the largest gain | Trial below: 56 MiB less, 7 % fewer frames per second |
+| `MemoryHints::MemoryUsage` on the GPU device | Applied, the largest gain | [Memory hints](#memory-hints): 56 MiB less at rest, no measured loss of frames per second |
 | Parse a language on demand | Confirmed, small | Fluent bundles: 3.7 MiB of heap, 7 languages parsed at once |
 | ICU formatters on demand | Ruled out for memory | No ICU allocation seen by heaptrack in these runs (the formatters are only built to show a date or a number) |
 | Load only the useful GPU backend | Ruled out on X11 | Vulkan alone is initialised: an opaque surface is enough there, and no GL or EGL library is mapped but those of the Vulkan driver. Not checked on Wayland |
@@ -199,24 +199,6 @@ The hypotheses drawn from the code before measuring, checked against the profile
 | Server launch at startup | Ruled out | Off the critical path: connected at 25 ms, the GPU is ready at 116 ms |
 | System font scan at startup | Ruled out | Off the critical path: glyphs ready at 66 ms |
 | GPU initialisation | Confirmed as the critical path, no fix identified | 106 ms from "window created" to "GPU device ready", in the driver |
-
-### Trial: memory hints
-
-`memory_hints: wgpu::MemoryHints::MemoryUsage` in the `DeviceDescriptor` of `Gpu::new`,
-not committed. 5 runs against the reference:
-
-| Metric | Reference | Memory hints |
-|---|---|---|
-| Memory idle (MiB) | 154.7 | 98.6 |
-| Memory under load (MiB) | 190.2 | 134.9 |
-| `/dev/nvidiactl`, idle (MiB) | 77.9 | 21.9 |
-| DOOM-fire (fps) | 4108 | 3825 (3802 to 3850) |
-| Throughput, `cat` (s) | 0.15 | 0.16 |
-| Startup, `graphene -e true` (ms) | 378 | 378 |
-| First frame after PTY output (ms) | 219 | 200 |
-
-The frame rate loss is a trade-off to decide. It was measured on this GPU and driver only,
-and `cargo bench -- gpu_prepare present` was not run.
 
 ### Trial: release profile
 
@@ -237,6 +219,44 @@ was not timed the same way.
 Stripping alone takes the binary from 52.2 to 40.0 MB. Symbols are not mapped, so it only
 shrinks the packages, which ship unstripped today (`--no-strip` in `scripts/package.sh`,
 `!strip` in the AUR package), and makes the backtraces unreadable.
+
+## Reductions applied
+
+Each one is measured before and after on the machine above, with the same
+[isolated configuration](#isolated-configuration-and-state), medians of 5 runs. The
+baseline is the build just before the change, so it does not match the
+[reference figures](#reference-figures): Graphene gained features in between.
+
+### Memory hints
+
+The GPU device is requested with `wgpu::MemoryHints::MemoryUsage` instead of the default
+`Performance` (`device_descriptor` in `src/renderer/mod.rs`, also used by the headless
+renderer of the benchmarks). rustc 1.99.1, driver 620.85.02.
+
+| Metric | Before | After |
+|---|---|---|
+| Memory idle (MiB) | 162.5 | 106.2 |
+| Idle: window / server (MiB) | 155.2 / 7.3 | 99.0 / 7.2 |
+| Memory under load (MiB) | 196.4 | 140.3 |
+| Under load: window / server (MiB) | 173.6 / 22.9 | 117.4 / 23.0 |
+| DOOM-fire (fps) | 3902 | 3934 |
+| Throughput, `cat` (s) | 0.15 | 0.16 |
+| Startup, `graphene -e true` (ms) | 379 | 379 |
+| First frame after PTY output (ms) | 217 | 203 |
+
+Idle memory is still above the [target](#targets) of 100 MiB by 6 MiB (the window alone
+is under it).
+
+`cargo bench -- '^(gpu_prepare|present)'` against a baseline of the build before:
+
+- `gpu_prepare` (10 cases): no change beyond the noise (within 1.5 %).
+- `present/x11`, `x11_async` and `x11_pack`, the X11 presentation: no change detected.
+- `present/direct`, a frame drawn and waited for: 224 us before, 240 to 258 us over three
+  runs after (3 to 10 % slower, about 20 to 30 us per frame).
+
+The first trial, on an older build, had lost 7 % of the DOOM-fire frames per second
+(4108 to 3825 fps). This run does not reproduce it; the floor of 3700 fps holds in both.
+Measured on this GPU and driver only.
 
 ## Not measured
 

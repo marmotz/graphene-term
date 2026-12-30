@@ -100,11 +100,11 @@ _tâches créées — voir [technical.md](features/standard-shell-marks/technica
 
 ## startup-and-memory
 
-4/9 tasks done
+5/9 tasks done
 
 | Done | Issue                                                       | Title                                                               | Blocked by |
 |------|-------------------------------------------------------------|---------------------------------------------------------------------|------------|
-| [ ]  | [#776](https://github.com/marmotz/graphene-term/issues/776) | perf(renderer): request the GPU device with memory-saving hints     | #634       |
+| [x]  | [#776](https://github.com/marmotz/graphene-term/issues/776) | perf(renderer): request the GPU device with memory-saving hints     | #634       |
 | [ ]  | [#777](https://github.com/marmotz/graphene-term/issues/777) | perf(i18n): parse a language bundle on first use                    | #634       |
 | [ ]  | [#778](https://github.com/marmotz/graphene-term/issues/778) | perf(mux): release the client output queue once drained             | #634       |
 | [ ]  | [#779](https://github.com/marmotz/graphene-term/issues/779) | build: tune the release profile (LTO, one codegen unit, strip)      | #634       |
