@@ -3,7 +3,7 @@
 //! never evicts anything, so a bookmark removed by mistake can be put back.
 
 use crate::timeline::block_actions::{self, Part};
-use crate::timeline::{BlockId, Phase, Status, Timeline};
+use crate::timeline::{BlockId, BlockKind, Phase, Status, Timeline};
 
 /// The mark of a block.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -115,6 +115,7 @@ impl Timeline {
         let finished = self
             .blocks
             .iter()
+            .filter(|block| block.kind == BlockKind::Shell)
             .map(|block| (block.opened, &block.bookmark));
         finished
             .chain([(self.current.opened, &self.current.bookmark)])
@@ -132,6 +133,7 @@ impl Timeline {
         let ranges = self
             .blocks
             .iter()
+            .filter(|block| block.kind == BlockKind::Shell)
             .filter(|block| block.bookmark.is_some() || block.opened < self.tail)
             .map(|block| (block.opened, block.closed))
             .collect();

@@ -422,6 +422,9 @@ output so far, how long it had run and no exit status, with the same masking and
 This concerns the closings which can be [undone](tabs-and-panes.md#reopening-closed-tabs-and-panes); closing the window
 or its last pane records nothing more, nor does a command which ends its shell (`exit`).
 
+**A tab or pane reopened** gets its previous output back from the history: see
+[reopening closed tabs and panes](tabs-and-panes.md#reopening-closed-tabs-and-panes).
+
 **Recognized secrets are masked before anything is written.** Keys, tokens and passwords
 that Graphene recognizes, in the command line, its prompt and the output, are recorded as
 `[secret 1]`, `[secret 2]`..., the same number for the same value in one block. They are the

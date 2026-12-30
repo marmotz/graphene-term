@@ -614,6 +614,9 @@ impl Session {
     /// Takes in what the threads of the history tell the history window: the reader
     /// answered, or the writer recorded, erased or changed state.
     pub(super) fn history_event(&mut self, event: Event) {
+        if event == Event::Restored {
+            self.show_restored();
+        }
         let status = self.history.status();
         let enabled = self.history.sink().enabled();
         if let Some(Overlay::History(window)) = &mut self.overlay {
@@ -622,6 +625,7 @@ impl Session {
                 Event::Erased => window.erased(status, true),
                 Event::EraseFailed => window.erased(status, false),
                 Event::Changed | Event::Activated => window.set_status(status, enabled),
+                Event::Restored => {}
             }
         }
         self.window.request_redraw();

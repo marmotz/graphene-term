@@ -13,10 +13,10 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::config::HistoryConfig;
 use crate::platform::keychain::Keychain;
-use crate::state::history::Finished;
 use crate::state::history::key::{self, KeyError};
 use crate::state::history::policy;
 use crate::state::history::store::{self, Filter, Store, StoreError};
+use crate::state::history::{Fingerprint, Finished, Record};
 
 /// Most blocks kept in memory while the keychain is locked; the oldest go first.
 const PENDING_MAX: usize = 100;
@@ -95,6 +95,8 @@ pub enum Event {
     Erased,
     /// Blocks could not be erased.
     EraseFailed,
+    /// The blocks a [`History::fetch`] asked for were sent.
+    Restored,
 }
 
 /// The blocks to erase.
@@ -117,6 +119,11 @@ enum Message {
     Retry,
     Erase(Erasure),
     Refresh,
+    /// Answered with the recorded blocks of these fingerprints, in their order.
+    Fetch {
+        fingerprints: Vec<Fingerprint>,
+        reply: Sender<Vec<Record>>,
+    },
     /// Answered once every message before it is handled.
     Flush(Sender<()>),
 }
@@ -279,6 +286,21 @@ impl History {
         send(&self.sink.sender, Message::Refresh);
     }
 
+    /// Asks for the blocks of `fingerprints` the database holds, after those already
+    /// sent were written; [`Event::Restored`] tells that they came. Nothing comes back
+    /// from a locked keychain: the user is not asked to unlock it.
+    pub fn fetch(&self, fingerprints: Vec<Fingerprint>) -> Receiver<Vec<Record>> {
+        let (reply, records) = mpsc::channel();
+        send(
+            &self.sink.sender,
+            Message::Fetch {
+                fingerprints,
+                reply,
+            },
+        );
+        records
+    }
+
     /// Waits for the blocks already sent to be written, `timeout` at most: the keychain
     /// may be asking the user something.
     pub fn flush(&self, timeout: Duration) {
@@ -384,6 +406,15 @@ impl Writer {
                 }
             }
             Message::Erase(erasure) => return Some(self.erase(&erasure)),
+            Message::Fetch {
+                fingerprints,
+                reply,
+            } => {
+                if reply.send(self.fetch(&fingerprints)).is_err() {
+                    log::debug!("nothing waits for the blocks of a reopened pane");
+                }
+                return Some(Event::Restored);
+            }
             Message::Refresh | Message::Flush(_) => {}
         }
         None
@@ -490,6 +521,26 @@ impl Writer {
             }
             self.pending.push_back(block);
         }
+    }
+
+    fn fetch(&mut self, fingerprints: &[Fingerprint]) -> Vec<Record> {
+        if !self.config.enabled {
+            return Vec::new();
+        }
+        let replaced = self.store.as_ref().is_some_and(Store::replaced);
+        if (replaced || self.store.is_none())
+            && key::readable_without_prompt(self.keychain.as_ref())
+        {
+            self.start();
+        }
+        // A database another process replaced is not read: its blocks were erased.
+        let Some(store) = self.store.as_ref().filter(|store| !store.replaced()) else {
+            return Vec::new();
+        };
+        store.fetch(fingerprints).unwrap_or_else(|error| {
+            log::warn!("cannot read the blocks of a reopened pane: {error}");
+            Vec::new()
+        })
     }
 
     fn insert(&mut self, block: Finished) {

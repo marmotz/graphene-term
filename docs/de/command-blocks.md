@@ -440,6 +440,10 @@ Schließvorgänge, die sich [rückgängig machen](tabs-and-panes.md#geschlossene
 Fensters oder seines letzten Bereichs zeichnet nichts weiter auf, ebenso wenig ein Befehl, der
 seine Shell beendet (`exit`).
 
+**Ein wieder geöffneter Tab oder Bereich** bekommt seine frühere Ausgabe aus dem Verlauf
+zurück: siehe
+[geschlossene Tabs und Bereiche wieder öffnen](tabs-and-panes.md#geschlossene-tabs-und-bereiche-wieder-öffnen).
+
 **Erkannte Geheimnisse werden vor dem Schreiben verdeckt.** Schlüssel, Token und
 Passwörter, die Graphene in der Befehlszeile, ihrem Prompt und der Ausgabe erkennt, werden
 als `[secret 1]`, `[secret 2]`... aufgezeichnet, mit derselben Nummer für denselben Wert in

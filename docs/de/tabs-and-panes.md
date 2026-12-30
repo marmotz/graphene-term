@@ -350,8 +350,20 @@ Kürzel `Cmd+Shift+T`. Das funktioniert, egal wie der Tab oder Bereich verschwun
 Schließen-Schaltfläche oder ein Kürzel, `exit`, `Ctrl+D` oder `graphene ctl close`.
 
 Er kommt mit seiner Anordnung, seinen Verzeichnissen, Profilen, Schriftgrößen und seinem Namen
-zurück, mit neuen Shells: Beim Schließen wurden seine Programme beendet, und ihr Verlauf ist
-verloren.
+zurück, mit neuen Shells: Beim Schließen wurden seine Programme beendet.
+
+Ist der [Blockverlauf](command-blocks.md#blockverlauf) eingeschaltet, kommt das, was jeder
+Bereich angezeigt hat, über seiner neuen Shell zurück, als echte Blöcke, die sich kopieren,
+einklappen und exportieren lassen: die beendeten Befehle, dann der beim Schließen laufende,
+gefolgt von einer Trennzeile. Es ist das, was der Verlauf enthält: Befehle eines privaten
+Bereichs, ausgeschlossene und die eines nicht eingetragenen SSH-Hosts kommen nicht zurück,
+Geheimnisse bleiben verdeckt, und angezeigt werden die neuesten Blöcke bis zur Grenze des
+[Scrollbacks](configuration.md#scrollback). Eingeklappte Zustände und Lesezeichen werden nicht
+wiederhergestellt. Solange der Schlüsselbund gesperrt ist, wird nichts angezeigt und nichts
+erfragt.
+
+Ist der Verlauf aus, wie standardmäßig, beginnt der Bereich leer, mit einer Zeile, die sagt,
+dass das Einschalten die Ausgabe aufbewahren würde.
 
 - Ein Tab kehrt an seinen Platz in der Tableiste zurück.
 - Ein Bereich kehrt an seinen Platz in seinem Tab zurück. Er öffnet sich in einem neuen Tab, wenn

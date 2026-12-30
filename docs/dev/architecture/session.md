@@ -67,6 +67,15 @@ Part of the [architecture](../architecture.md).
   `ClosedStack::reopen` returns them under the new pane ids. Kept in memory only, rather than
   as a pane column in the database: each new shell has a new token, and the stack is never
   written to disk. A fingerprint may match no row (excluded, erased or purged block).
+- Reopening reads those blocks back (`Session::restore_output`). `Timeline::reopen` keeps the
+  fingerprints for the next closure and leaves free ids before the blocks of the new shell,
+  which already runs. `History::fetch` asks the writer thread (`Message::Fetch`), which
+  answers after what was sent to it before, the interrupted block included, then sends
+  `Event::Restored`; it never unlocks the keychain. `Timeline::restore` replays the newest
+  records the scrollback has room for (`replay::screen`, at the width of the pane) and puts
+  them first, with a separator. They are `BlockKind::Restored`, without a position in the
+  output of the pane: left out of saved folds and bookmarks and of the kept journal ranges.
+  The separator, and the hint shown with the history off, are `BlockKind::Note`.
 - The command running in a pane about to close is recorded first: `panes.rs` calls
   `Pane::interrupt_command` on the panes of `Workspace::reopenable_panes` (none when the
   window ends with the closure, never a pane of tmux) before their fingerprints are read.

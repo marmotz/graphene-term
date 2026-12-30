@@ -721,6 +721,7 @@ impl App {
             quick,
             quick_closed: false,
             closed: Default::default(),
+            restoring: Vec::new(),
             ime_allowed: self.config.keyboard.ime,
             ime: Composition::default(),
             ime_area: None,

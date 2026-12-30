@@ -621,6 +621,8 @@ src/
     block_actions.rs  target blocks, block navigation, copied block / command / output (pure)
     block_selection.rs  selected blocks of a pane: range anchor and last block targeted (pure)
     bookmarks.rs     bookmarks of the blocks: mark, unmark, name (pure)
+    restore.rs       previous output of a reopened pane: the blocks read back from the block
+                     history, the separator line or the hint (pure)
     private.rs       private mode of a pane: the stretches of its output kept out of the block
                      history (pure)
     pane_text.rs     text of a pane read by a program: screen, history, one block, plain or with

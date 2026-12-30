@@ -473,3 +473,29 @@ fn an_interrupted_block_says_so_until_it_is_erased() {
     store.erase(id).unwrap();
     assert_eq!(store.get(id).unwrap(), None);
 }
+
+#[test]
+fn fetching_follows_the_fingerprints_and_leaves_out_the_missing_ones() {
+    let temp = TempDir::new();
+    let store = temp.open();
+    let first = record(1, "make", "built");
+    let erased = record(2, "cat secret", "gone");
+    let last = record(3, "ls", "file");
+    for block in [&last, &erased, &first] {
+        store.insert(block).unwrap();
+    }
+    let listed = store.list(&Filter::default(), 0, 10).unwrap();
+    store.erase(listed[1].id).unwrap();
+    let never = record(4, "excluded", "");
+
+    let fetched = store
+        .fetch(&[
+            first.fingerprint,
+            erased.fingerprint,
+            never.fingerprint,
+            last.fingerprint,
+        ])
+        .unwrap();
+
+    assert_eq!(fetched, [first, last]);
+}

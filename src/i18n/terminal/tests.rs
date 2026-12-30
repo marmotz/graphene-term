@@ -199,6 +199,8 @@ pub(in crate::i18n) fn all_messages() -> Vec<TerminalMsg> {
         TerminalMsg::HistoryWindowNoMatch,
         TerminalMsg::HistoryWindowExit { code: 2 },
         TerminalMsg::HistoryWindowInterrupted,
+        TerminalMsg::RestoredOutput,
+        TerminalMsg::RestoredOutputHint,
         TerminalMsg::HistoryWindowTurnOn,
         TerminalMsg::HistoryWindowLocked,
         TerminalMsg::HistoryWindowStartOver,

@@ -1,12 +1,14 @@
 //! Panes and tabs of a session: focus, split, creation and closing.
 
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::TryRecvError;
 use std::time::Instant;
 
 use winit::event_loop::ActiveEventLoop;
 use winit::window::Fullscreen;
 
 use crate::config::{self, profiles};
+use crate::i18n::{self, Msg, TerminalMsg};
 use crate::input::mouse;
 use crate::mux::control::PaneLaunch;
 use crate::platform::editor::Launch;
@@ -17,6 +19,7 @@ use crate::terminal::layout::GridLayout;
 use crate::terminal::pane::Pane;
 use crate::terminal::tmux;
 use crate::terminal::{EventProxy, PaneId, SpawnSpec, Terminal};
+use crate::workspace::closed::PaneBlocks;
 use crate::workspace::tree::Axis;
 use crate::workspace::{self, Workspace};
 
@@ -458,13 +461,43 @@ impl Session {
                 saved,
             )
         };
-        if self
-            .closed
-            .reopen(&mut self.workspace, geometry, spawn)
-            .is_some()
-        {
+        if let Some(blocks) = self.closed.reopen(&mut self.workspace, geometry, spawn) {
             self.focus_changed(old);
+            self.restore_output(blocks);
         }
+    }
+
+    /// Gives the reopened panes their previous output back from the block history, or
+    /// says that turning it on would keep it.
+    fn restore_output(&mut self, blocks: PaneBlocks) {
+        let enabled = self.history.sink().enabled();
+        let hint = i18n::text(self.lang, &Msg::Terminal(TerminalMsg::RestoredOutputHint));
+        for (id, fingerprints) in blocks {
+            let Some(pane) = self.workspace.pane(id) else {
+                continue;
+            };
+            if pane.reopen_output(&fingerprints, enabled, &hint) {
+                self.restoring.push((id, self.history.fetch(fingerprints)));
+            }
+        }
+    }
+
+    /// Shows the previous output which came from the block history.
+    pub(super) fn show_restored(&mut self) {
+        let separator = i18n::text(self.lang, &Msg::Terminal(TerminalMsg::RestoredOutput));
+        let workspace = &self.workspace;
+        self.restoring
+            .retain(|(id, replies)| match replies.try_recv() {
+                Ok(records) => {
+                    if let Some(pane) = workspace.pane(*id) {
+                        pane.show_restored(&records, &separator);
+                    }
+                    false
+                }
+                Err(TryRecvError::Empty) => true,
+                Err(TryRecvError::Disconnected) => false,
+            });
+        self.window.request_redraw();
     }
 
     /// Drops what the window still does with panes that are gone.

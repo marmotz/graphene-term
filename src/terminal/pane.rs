@@ -41,7 +41,7 @@ use crate::search;
 use crate::search::pane_search::{self, SearchState};
 use crate::search::selection::{self, ClickTracker, SelectionSnapshot};
 use crate::search::timeline_selection::{self, End, TimelineSelection};
-use crate::state::history::Fingerprint;
+use crate::state::history::{Fingerprint, Record};
 use crate::terminal::context::RuleContext;
 use crate::terminal::hints::HintMode;
 use crate::terminal::layout::{BarButton, GridLayout, Hit};
@@ -332,6 +332,25 @@ impl Pane {
     pub fn interrupt_command(&self, now: Instant) {
         let mut term = self.terminal.term.lock();
         lock(&self.terminal.timeline).interrupt(&mut *term, now);
+    }
+
+    /// Prepares the pane, just reopened, for the output of the closed one, found by
+    /// `fingerprints`. With the history off, `hint` says what turning it on would keep.
+    /// Returns whether the blocks are to be asked to the history.
+    pub fn reopen_output(&self, fingerprints: &[Fingerprint], history: bool, hint: &str) -> bool {
+        let columns = self.terminal.term.lock().columns();
+        let mut timeline = lock(&self.terminal.timeline);
+        timeline.reopen(fingerprints);
+        if !history {
+            timeline.restore_hint(hint, columns);
+        }
+        history && !fingerprints.is_empty()
+    }
+
+    /// Shows the blocks of `records` above those of the reopened pane, then `separator`.
+    pub fn show_restored(&self, records: &[Record], separator: &str) {
+        let columns = self.terminal.term.lock().columns();
+        lock(&self.terminal.timeline).restore(records, separator, columns);
     }
 
     /// The pane's program ended (see [`Timeline::program_ended`]).

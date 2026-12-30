@@ -434,6 +434,9 @@ salida, con el mismo ocultado y las mismas exclusiones. Esto afecta a los cierre
 pueden [deshacer](tabs-and-panes.md#reabrir-pestañas-y-paneles-cerrados); cerrar la ventana o su último panel no guarda nada
 más, como tampoco un comando que termina su shell (`exit`).
 
+**Una pestaña o un panel reabierto** recupera su salida anterior desde el historial: consulte
+[reabrir pestañas y paneles cerrados](tabs-and-panes.md#reabrir-pestañas-y-paneles-cerrados).
+
 **Los secretos reconocidos se ocultan antes de escribir nada.** Las claves, tokens y
 contraseñas que Graphene reconoce, en la línea de comandos, su prompt y la salida, se
 guardan como `[secret 1]`, `[secret 2]`..., con el mismo número para el mismo valor dentro

@@ -316,7 +316,18 @@ the tab or pane went away: a close button or shortcut, `exit`, `Ctrl+D` or
 `graphene ctl close`.
 
 It comes back with its layout, directories, profiles, font sizes and name, running new
-shells: closing stopped its programs, their scrollback included.
+shells: closing stopped its programs.
+
+With the [block history](command-blocks.md#block-history) on, what each pane showed comes back
+above its new shell, as real blocks that can be copied, folded and exported: the finished
+commands, then the one that was running at the closing, followed by a separator line. It is
+what the history holds: the commands of a private pane, excluded ones and those of an unlisted
+SSH host do not come back, secrets stay masked, and the newest blocks up to the
+[scrollback](configuration.md#scrollback) are shown. Folds and bookmarks are not restored.
+Nothing is shown, and nothing asked, while the keychain is locked.
+
+With the history off, as by default, the pane starts empty, with a line saying that turning it
+on would keep the output.
 
 - A tab returns to its place in the tab bar.
 - A pane returns to its place in its tab. It opens in a new tab when that tab or all of its

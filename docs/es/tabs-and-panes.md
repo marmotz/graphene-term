@@ -336,7 +336,19 @@ mismo.
 atajo de cierre, `exit`, `Ctrl+D` o `graphene ctl close`.
 
 Vuelve con su disposición, sus directorios, sus perfiles, sus tamaños de fuente y su nombre, con
-shells nuevos: el cierre detuvo sus programas, y su historial se ha perdido.
+shells nuevos: el cierre detuvo sus programas.
+
+Con el [historial de bloques](command-blocks.md#historial-de-bloques) activado, lo que mostraba
+cada panel vuelve encima de su nuevo shell, como bloques de verdad que se pueden copiar, plegar
+y exportar: los comandos terminados y después el que se estaba ejecutando al cerrar, seguidos de
+una línea separadora. Es lo que contiene el historial: los comandos de un panel privado, los
+excluidos y los de un host SSH no incluido no vuelven, los secretos siguen ocultos y se muestran
+los bloques más recientes hasta el límite del [scrollback](configuration.md#scrollback). Los
+plegados y los marcadores no se restauran. Mientras el llavero está bloqueado no se muestra ni
+se pide nada.
+
+Con el historial desactivado, como de forma predeterminada, el panel empieza vacío, con una
+línea que dice que activarlo conservaría la salida.
 
 - Una pestaña recupera su lugar en la barra de pestañas.
 - Un panel recupera su lugar en su pestaña. Se abre en una pestaña nueva cuando esa pestaña o

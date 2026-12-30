@@ -17,6 +17,7 @@ pub mod export;
 pub mod fold_animation;
 pub mod pane_text;
 pub mod private;
+pub mod restore;
 pub mod run;
 pub mod shell_integration;
 pub mod signals;
@@ -124,9 +125,22 @@ pub enum Phase {
     Running,
 }
 
+/// Where a finished block comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BlockKind {
+    /// A command line of the shell of the pane.
+    Shell,
+    /// Read back from the block history into a reopened pane: it has no position in the
+    /// output of the pane.
+    Restored,
+    /// A line Graphene writes itself, with no command (see [`restore`]).
+    Note,
+}
+
 /// A finished block.
 pub struct Block {
     pub id: BlockId,
+    pub kind: BlockKind,
     /// Prompt and typed command, frozen at `start`.
     pub header: Term<VoidListener>,
     /// The command's output, frozen at `end`.
@@ -364,6 +378,8 @@ pub struct Timeline {
     blocks: VecDeque<Block>,
     current: Current,
     next_id: u64,
+    /// Ids left free before every block of a reopened pane, see [`Timeline::reopen`].
+    reserved: u64,
     /// View offset from the bottom of the timeline, in half lines.
     pub scroll: usize,
     /// What the header bar of the blocks shows: nothing (no bar) until
@@ -436,6 +452,7 @@ impl Timeline {
             blocks: VecDeque::new(),
             current: Current::new(BlockId(0), 0),
             next_id: 1,
+            reserved: 0,
             scroll: 0,
             bar: BlocksConfig::default(),
             explanations: None,
@@ -691,7 +708,7 @@ impl Timeline {
     /// folds of a window detached then reattached, whose blocks were replayed.
     pub fn fold_opened(&mut self, offsets: &[u64]) {
         for block in &mut self.blocks {
-            if offsets.contains(&block.opened) {
+            if block.kind == BlockKind::Shell && offsets.contains(&block.opened) {
                 block.folded = true;
             }
         }
@@ -705,7 +722,7 @@ impl Timeline {
     pub fn folded_offsets(&self) -> Vec<u64> {
         self.blocks
             .iter()
-            .filter(|block| block.folded)
+            .filter(|block| block.folded && block.kind == BlockKind::Shell)
             .map(|block| block.opened)
             .chain(self.current.folded.then_some(self.current.opened))
             .collect()
@@ -1378,6 +1395,7 @@ impl Timeline {
         let index = self.blocks.len();
         self.blocks.push_back(Block {
             id: current.id,
+            kind: BlockKind::Shell,
             header,
             output,
             command: current.command,
@@ -1443,6 +1461,8 @@ impl Timeline {
         let mut marked_count = self.blocks.iter().filter(marked).count();
         let mut plain_rows = self.frozen_rows() - marked_rows;
         let mut evicted = false;
+        // A block of the output of the pane was dropped, not only a restored one.
+        let mut trimmed = false;
         let mut index = 0;
         while index < self.blocks.len() {
             let block = &self.blocks[index];
@@ -1462,12 +1482,15 @@ impl Timeline {
             } else {
                 plain_rows -= rows;
             }
+            trimmed |= block.kind == BlockKind::Shell;
             self.tail = self.tail.max(block.closed);
             self.blocks.remove(index);
             evicted = true;
         }
         if evicted {
             self.evictions += 1;
+        }
+        if trimmed {
             self.keep_changed = true;
             self.trim = Some(self.tail);
         }

@@ -93,7 +93,8 @@ panneaux.
 - **Plein écran** par `F11` (`Ctrl+Cmd+F` sur macOS) ou la palette de commandes :
   [fenêtres](docs/fr/tabs-and-panes.md#fenêtres).
 - **Rouvrir les onglets et panneaux fermés** par `Ctrl+Alt+U` (`Cmd+Shift+T` sur macOS),
-  disposition, dossiers et nom compris, avec des shells neufs :
+  disposition, dossiers et nom compris, avec des shells neufs, et leur sortie précédente
+  quand l'historique des blocs est activé :
   [réouverture](docs/fr/tabs-and-panes.md#rouvrir-les-onglets-et-panneaux-fermés).
 - **Profils** : des jeux nommés (commande, répertoire, environnement, thème, couleurs, police) pour un panneau,
   avec un profil par défaut : [profils](docs/fr/profiles-and-layouts.md). Eux et leurs règles se

@@ -572,3 +572,80 @@ fn erasing_a_period_takes_the_blocks_waiting_for_the_keychain_too() {
     assert_eq!(writer.status().state, State::Active);
     assert!(commands(&writer).is_empty());
 }
+
+fn fetch(writer: &mut Writer, commands: &[&str]) -> Vec<String> {
+    let fingerprints = commands
+        .iter()
+        .map(|command| fingerprint_of(command))
+        .collect();
+    let (reply, records) = mpsc::channel();
+    let event = writer.handle(Message::Fetch {
+        fingerprints,
+        reply,
+    });
+    assert_eq!(event, Some(Event::Restored));
+    let records = records.try_recv().unwrap();
+    records.into_iter().map(|record| record.command).collect()
+}
+
+/// The fingerprint of [`block`], the same at any date.
+fn fingerprint_of(command: &str) -> Fingerprint {
+    Finished {
+        date: UNIX_EPOCH,
+        ..timed(command)
+    }
+    .fingerprint()
+}
+
+fn timed(command: &str) -> Finished {
+    Finished {
+        shell_time: Some(UNIX_EPOCH + Duration::from_secs(1)),
+        ..block(command)
+    }
+}
+
+#[test]
+fn a_fetch_reads_what_was_sent_before_it_without_excluded_or_erased_blocks() {
+    let temp = TempDir::new();
+    let mut writer = writer(&FakeKeychain::default(), &temp.history());
+    configure(
+        &mut writer,
+        HistoryConfig {
+            exclude_commands: vec!["ssh *".to_owned()],
+            ..on()
+        },
+    );
+    for command in ["make", "ssh box", "pwd", "ls"] {
+        writer.handle(Message::Record(Box::new(timed(command))));
+    }
+    let store = writer.store.as_ref().unwrap();
+    let listed = store.list(&Filter::default(), 0, 10).unwrap();
+    let pwd = listed.iter().find(|block| block.command == "pwd").unwrap();
+    writer.handle(Message::Erase(Erasure::Block(pwd.id)));
+
+    let fetched = fetch(&mut writer, &["make", "ssh box", "pwd", "ls"]);
+
+    assert_eq!(fetched, ["make", "ls"]);
+}
+
+#[test]
+fn a_fetch_from_a_locked_keychain_or_a_history_off_gives_nothing() {
+    let temp = TempDir::new();
+    let keychain = FakeKeychain::default();
+    let mut earlier = writer(&keychain, &temp.history());
+    configure(&mut earlier, on());
+    earlier.handle(Message::Record(Box::new(timed("ls"))));
+    drop(earlier);
+    keychain.set_error(Some(KeychainError::Locked));
+    let mut writer = writer(&keychain, &temp.history());
+    configure(&mut writer, on());
+
+    assert!(fetch(&mut writer, &["ls"]).is_empty());
+    assert_eq!(writer.status().state, State::Paused);
+
+    keychain.set_error(None);
+    assert_eq!(fetch(&mut writer, &["ls"]), ["ls"]);
+
+    configure(&mut writer, HistoryConfig::default());
+    assert!(fetch(&mut writer, &["ls"]).is_empty());
+}

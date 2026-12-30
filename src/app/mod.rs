@@ -48,6 +48,7 @@ mod tmux_actions;
 mod toast;
 
 use std::sync::Arc;
+use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
 use alacritty_terminal::index::Point;
@@ -89,6 +90,7 @@ use crate::search::selection::ClickTracker;
 use crate::settings::SettingsTab;
 use crate::snippets::Snippet;
 use crate::snippets::fill::SnippetFill;
+use crate::state::history::Record;
 use crate::state::history::writer::History;
 use crate::state::window_state::WindowState;
 use crate::terminal::appearance::Appearances;
@@ -281,6 +283,8 @@ struct Session {
     workspace: Workspace<Pane>,
     /// The tabs and panes closed in this window, to open again.
     closed: ClosedStack,
+    /// The reopened panes waiting for their previous output from the block history.
+    restoring: Vec<(PaneId, Receiver<Vec<Record>>)>,
     /// Mouse gesture in progress.
     drag: Option<Drag>,
     /// The drag of this window by the window manager, its tab dropped where it ends.

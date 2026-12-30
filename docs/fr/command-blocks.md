@@ -436,6 +436,9 @@ masquages et exclusions. Cela concerne les fermetures qui peuvent être
 [annulées](tabs-and-panes.md#rouvrir-les-onglets-et-panneaux-fermés) ; fermer la fenêtre ou son dernier panneau n'enregistre rien
 de plus, pas plus qu'une commande qui termine son shell (`exit`).
 
+**Un onglet ou un panneau rouvert** retrouve sa sortie précédente depuis l'historique : voir
+[rouvrir les onglets et panneaux fermés](tabs-and-panes.md#rouvrir-les-onglets-et-panneaux-fermés).
+
 **Les secrets reconnus sont masqués avant toute écriture.** Les clés, jetons et mots de
 passe que Graphene reconnaît, dans la ligne de commande, son prompt et la sortie, sont
 enregistrés sous la forme `[secret 1]`, `[secret 2]`..., avec le même numéro pour la même

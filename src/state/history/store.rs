@@ -72,6 +72,10 @@ CREATE TRIGGER IF NOT EXISTS blocks_updated AFTER UPDATE ON blocks BEGIN
 END;
 ";
 
+/// The columns [`record`] reads, those of [`summary`] first.
+const SELECT_RECORD: &str = "SELECT id, date, duration, exit_code, command, directory, host, \
+     interrupted, fingerprint, header, output, text FROM blocks";
+
 /// What an erased block keeps: its fingerprint alone.
 const ERASE: &str = "UPDATE blocks SET deleted = 1, date = NULL, duration = NULL, \
      exit_code = NULL, interrupted = 0, command = NULL, directory = NULL, host = NULL, header = NULL, \
@@ -366,28 +370,24 @@ impl Store {
         Ok(self
             .connection
             .query_row(
-                "SELECT id, date, duration, exit_code, command, directory, host, interrupted,
-                        fingerprint, header, output, text
-                 FROM blocks WHERE id = ?1 AND deleted = 0",
+                &format!("{SELECT_RECORD} WHERE id = ?1 AND deleted = 0"),
                 [id],
-                |row| {
-                    let block = summary(row)?;
-                    Ok(Record {
-                        fingerprint: Fingerprint(row.get(8)?),
-                        date: block.date,
-                        duration: block.duration,
-                        exit_code: block.exit_code,
-                        interrupted: block.interrupted,
-                        command: block.command,
-                        directory: block.directory,
-                        host: block.host,
-                        header: row.get(9)?,
-                        output: row.get(10)?,
-                        text: row.get(11)?,
-                    })
-                },
+                record,
             )
             .optional()?)
+    }
+
+    /// The blocks of `fingerprints`, in their order, those never recorded or erased left
+    /// out.
+    pub fn fetch(&self, fingerprints: &[Fingerprint]) -> Result<Vec<Record>, StoreError> {
+        let mut statement = self.connection.prepare(&format!(
+            "{SELECT_RECORD} WHERE fingerprint = ?1 AND deleted = 0"
+        ))?;
+        let mut records = Vec::new();
+        for fingerprint in fingerprints {
+            records.extend(statement.query_row([fingerprint.0], record).optional()?);
+        }
+        Ok(records)
     }
 
     /// The remote hosts that have blocks, sorted.
@@ -572,6 +572,24 @@ pub fn delete(dir: &Path) -> Result<(), StoreError> {
         }
     }
     Ok(())
+}
+
+/// Reads a row of [`SELECT_RECORD`].
+fn record(row: &Row<'_>) -> rusqlite::Result<Record> {
+    let block = summary(row)?;
+    Ok(Record {
+        fingerprint: Fingerprint(row.get(8)?),
+        date: block.date,
+        duration: block.duration,
+        exit_code: block.exit_code,
+        interrupted: block.interrupted,
+        command: block.command,
+        directory: block.directory,
+        host: block.host,
+        header: row.get(9)?,
+        output: row.get(10)?,
+        text: row.get(11)?,
+    })
 }
 
 /// Reads the first columns of a row of `blocks`.

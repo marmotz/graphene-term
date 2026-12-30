@@ -340,7 +340,19 @@ macOS la scorciatoia è `Cmd+Shift+T`. Funziona in qualunque modo la scheda o il
 sparito: un pulsante o una scorciatoia di chiusura, `exit`, `Ctrl+D` o `graphene ctl close`.
 
 Torna con la sua disposizione, le cartelle, i profili, le dimensioni del carattere e il nome, con
-nuove shell: la chiusura ha fermato i suoi programmi, e la loro cronologia è persa.
+nuove shell: la chiusura ha fermato i suoi programmi.
+
+Con la [cronologia dei blocchi](command-blocks.md#cronologia-dei-blocchi) attiva, ciò che ogni
+riquadro mostrava torna sopra la sua nuova shell, come veri blocchi che si possono copiare,
+comprimere ed esportare: i comandi terminati, poi quello in esecuzione alla chiusura, seguiti
+da una riga di separazione. È ciò che contiene la cronologia: i comandi di un riquadro privato,
+quelli esclusi e quelli di un host SSH non elencato non tornano, i segreti restano nascosti e
+vengono mostrati i blocchi più recenti entro il limite dello
+[scrollback](configuration.md#scrollback). Blocchi compressi e segnalibri non vengono
+ripristinati. Finché il portachiavi è bloccato non viene mostrato né chiesto nulla.
+
+Con la cronologia disattivata, come per impostazione predefinita, il riquadro parte vuoto, con
+una riga che dice che attivarla conserverebbe l'output.
 
 - Una scheda riprende il suo posto nella barra delle schede.
 - Un riquadro riprende il suo posto nella sua scheda. Si apre in una nuova scheda quando quella

@@ -217,6 +217,10 @@ messages! {
         /// A command whose pane was closed while it ran.
         HistoryWindowInterrupted => "history-window-interrupted",
         HistoryWindowTurnOn => "history-window-turn-on",
+        /// Line under the output read back into a reopened pane.
+        RestoredOutput => "restored-output",
+        /// Line of a reopened pane when the block history is off.
+        RestoredOutputHint => "restored-output-hint",
         HistoryWindowLocked => "history-window-locked",
         /// Button asking to erase a history which cannot be opened.
         HistoryWindowStartOver => "history-window-start-over",

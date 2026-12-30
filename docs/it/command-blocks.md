@@ -435,6 +435,9 @@ con lo stesso mascheramento e le stesse esclusioni. Riguarda le chiusure che si 
 [annullare](tabs-and-panes.md#riaprire-schede-e-riquadri-chiusi); chiudere la finestra o il suo ultimo riquadro non registra
 nient'altro, e nemmeno un comando che termina la sua shell (`exit`).
 
+**Una scheda o un riquadro riaperto** ritrova il suo output precedente dalla cronologia: vedi
+[riaprire schede e riquadri chiusi](tabs-and-panes.md#riaprire-schede-e-riquadri-chiusi).
+
 **I segreti riconosciuti vengono nascosti prima di scrivere qualsiasi cosa.** Le chiavi, i
 token e le password che Graphene riconosce, nella riga di comando, nel suo prompt e
 nell'output, vengono registrati come `[secret 1]`, `[secret 2]`..., con lo stesso numero

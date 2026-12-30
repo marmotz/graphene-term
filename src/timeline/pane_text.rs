@@ -15,7 +15,7 @@ use crate::search::selection::trim_copied_text;
 use crate::timeline::block_actions::{self, Part};
 use crate::timeline::export::{Span, ansi, styled_lines};
 use crate::timeline::view::{RowSource, frozen_term, live_part};
-use crate::timeline::{Block, Timeline};
+use crate::timeline::{Block, BlockKind, Timeline};
 
 /// What a text keeps of the cells.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -77,8 +77,17 @@ pub fn history<L>(timeline: &Timeline, live: &Term<L>, style: Style) -> String {
 
 /// The finished block of rank `number` from the end, 1 being the last one.
 pub fn block(timeline: &Timeline, number: usize) -> Option<&Block> {
-    let index = timeline.blocks().len().checked_sub(number)?;
-    timeline.blocks().get(index)
+    commands(timeline).rev().nth(number.checked_sub(1)?)
+}
+
+/// Number of finished blocks [`block`] ranks: the notes of Graphene are none of them.
+pub fn block_count(timeline: &Timeline) -> usize {
+    commands(timeline).count()
+}
+
+fn commands(timeline: &Timeline) -> impl DoubleEndedIterator<Item = &Block> {
+    let blocks = timeline.blocks().iter();
+    blocks.filter(|block| block.kind != BlockKind::Note)
 }
 
 /// The command of `block` as copying gives it, without the control characters typed in
