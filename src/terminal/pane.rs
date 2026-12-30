@@ -327,6 +327,18 @@ impl Pane {
         lock(&self.terminal.timeline).set_private(private);
     }
 
+    /// Records the command still running as interrupted, the pane being about to close
+    /// (see [`Timeline::interrupt`]).
+    pub fn interrupt_command(&self, now: Instant) {
+        let mut term = self.terminal.term.lock();
+        lock(&self.terminal.timeline).interrupt(&mut *term, now);
+    }
+
+    /// The pane's program ended (see [`Timeline::program_ended`]).
+    pub fn mark_ended(&self) {
+        lock(&self.terminal.timeline).program_ended();
+    }
+
     /// The program that closing the pane ends, `None` when it only runs its shell or goes on
     /// in tmux.
     pub fn program_to_end(&self) -> Option<String> {

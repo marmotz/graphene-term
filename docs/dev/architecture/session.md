@@ -67,6 +67,13 @@ Part of the [architecture](../architecture.md).
   `ClosedStack::reopen` returns them under the new pane ids. Kept in memory only, rather than
   as a pane column in the database: each new shell has a new token, and the stack is never
   written to disk. A fingerprint may match no row (excluded, erased or purged block).
+- The command running in a pane about to close is recorded first: `panes.rs` calls
+  `Pane::interrupt_command` on the panes of `Workspace::reopenable_panes` (none when the
+  window ends with the closure, never a pane of tmux) before their fingerprints are read.
+  `Timeline::interrupt` leaves the alternate screen, makes a block of the running command
+  and records it through `Timeline::record` with `interrupted` set (column of `history.db`).
+  It does nothing once the pane's program ended (`Timeline::program_ended`: an `exit` is not
+  an interrupted command) or during a replay.
 - `graphene -e <program> [args]` stores the program in `App.first_program`; the first
   pane takes it (`Option::take`) and `Terminal::spawn` starts it instead of the shell,
   without shell integration (`terminal::launch`). Every later pane starts the shell.

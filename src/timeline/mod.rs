@@ -37,7 +37,7 @@ use alacritty_terminal::grid::{Dimensions, Grid};
 use alacritty_terminal::index::{Column, Line, Point};
 use alacritty_terminal::term::cell::Cell;
 use alacritty_terminal::term::{Config, Term, TermMode};
-use alacritty_terminal::vte::ansi::Color;
+use alacritty_terminal::vte::ansi::{Color, Processor, StdSyncHandler};
 
 use crate::config::BlocksConfig;
 use crate::i18n::Lang;
@@ -61,6 +61,26 @@ use crate::timeline::view::{RowSource, ViewRow};
 /// Most fingerprints a pane keeps of the blocks it sent to the history, the oldest
 /// dropped first.
 const FINGERPRINTS_MAX: usize = 1000;
+
+/// Leaves the alternate screen and restores the cursor of the main one.
+const LEAVE_ALTERNATE_SCREEN: &[u8] = b"\x1b[?1049l";
+
+/// How the block handed to the history came to its end.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Ending {
+    /// A signal of the shell, seen as it came.
+    Live,
+    /// A signal of the shell, read again from the journal of the pane.
+    Replayed,
+    /// The pane closed while the command ran.
+    Interrupted,
+}
+
+impl Ending {
+    fn signalled(replayed: bool) -> Self {
+        if replayed { Self::Replayed } else { Self::Live }
+    }
+}
 
 /// Identifier of a command block, increasing with time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -401,6 +421,8 @@ pub struct Timeline {
     history: Option<Sink>,
     /// See [`Timeline::fingerprints`].
     fingerprints: VecDeque<Fingerprint>,
+    /// See [`Timeline::program_ended`].
+    ended: bool,
     /// The private mode of the pane, see [`Timeline::set_private`].
     privacy: Privacy,
 }
@@ -438,6 +460,7 @@ impl Timeline {
             token: String::new(),
             history: None,
             fingerprints: VecDeque::new(),
+            ended: false,
             privacy: Privacy::default(),
         }
     }
@@ -476,6 +499,42 @@ impl Timeline {
         self.fingerprints.iter().copied()
     }
 
+    /// The program of the pane ended: no command runs in it any more, even one whose
+    /// end was never signalled (`exit`).
+    pub fn program_ended(&mut self) {
+        self.ended = true;
+    }
+
+    /// For a pane about to close: makes a block of the command still running, with no
+    /// status, and hands it to the history as interrupted, under the same rules as a
+    /// finished one. The session and its program are destroyed right after, so `term`
+    /// is first brought back from the alternate screen to the output of the command.
+    pub fn interrupt<L: EventListener>(&mut self, term: &mut Term<L>, now: Instant) {
+        // During a replay, the end of the command may only not be read yet.
+        if self.current.phase != Phase::Running || self.ended || self.replaying {
+            return;
+        }
+        if term.mode().contains(TermMode::ALT_SCREEN) {
+            Processor::<StdSyncHandler>::new().advance(term, LEAVE_ALTERNATE_SCREEN);
+        }
+        // The signals held on the alternate screen: the command may have ended there.
+        self.apply(term, Chunk::Bytes(&[]), now);
+        if self.current.phase != Phase::Running {
+            return;
+        }
+        let shell_duration = self.current.duration;
+        let shell_time = self.current.shell_time;
+        let ran_from = self.current.ran_from;
+        // A command which started before this window is only timed by its date.
+        self.current.duration = shell_duration
+            .or_else(|| self.current.measured(now))
+            .or_else(|| self.current.started_at?.elapsed().ok());
+        self.progress = None;
+        let output = detach(term, self.scrollback);
+        self.finish(term, output, Status::Unknown, self.offset);
+        self.record(ran_from, shell_time, shell_duration, Ending::Interrupted);
+    }
+
     /// Hands the newest finished block to the history, when it is recorded: not a
     /// private one, which ran from `ran_from`, the offset of its start.
     fn record(
@@ -483,11 +542,16 @@ impl Timeline {
         ran_from: u64,
         shell_time: Option<SystemTime>,
         shell_duration: Option<Duration>,
-        replayed: bool,
+        ending: Ending,
     ) {
         let (Some(history), Some(block)) = (&self.history, self.blocks.back()) else {
             return;
         };
+        let replayed = ending == Ending::Replayed;
+        let interrupted = ending == Ending::Interrupted;
+        // No signal ends an interrupted command: a mode turned on since the last output
+        // starts where its block ends, and covers it all the same.
+        let ran_to = block.closed + u64::from(interrupted);
         let candidate = Candidate {
             status: block.status,
             command: &block.command,
@@ -496,16 +560,17 @@ impl Timeline {
             known_pane: !self.token.is_empty(),
         };
         if history.enabled()
-            && !self.privacy.covers(ran_from, block.closed)
+            && !self.privacy.covers(ran_from, ran_to)
             && policy::recordable(&candidate)
         {
-            let finished = export::finished_block(
+            let mut finished = export::finished_block(
                 block,
                 self.token.clone(),
                 shell_time,
                 shell_duration,
                 replayed,
             );
+            finished.interrupted = interrupted;
             if self.fingerprints.len() == FINGERPRINTS_MAX {
                 self.fingerprints.pop_front();
             }
@@ -1180,7 +1245,12 @@ impl Timeline {
                     self.current.pin_top = true;
                 }
                 // Before the block may be evicted.
-                self.record(ran_from, shell_time, shell_duration, replayed);
+                self.record(
+                    ran_from,
+                    shell_time,
+                    shell_duration,
+                    Ending::signalled(replayed),
+                );
                 self.evict();
             }
             (Signal::Cancel, Phase::Prompt) if self.current.editing => {
@@ -1222,7 +1292,7 @@ impl Timeline {
                 let ran_from = self.current.ran_from;
                 if self.enter(term, level, offset) {
                     // The `ssh` command typed here, before the blocks of its host.
-                    self.record(ran_from, shell_time, None, replayed);
+                    self.record(ran_from, shell_time, None, Ending::signalled(replayed));
                     self.evict();
                 }
             }

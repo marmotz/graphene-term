@@ -289,6 +289,38 @@ fn a_row_tells_when_where_and_how_it_failed() {
 }
 
 #[test]
+fn a_row_tells_that_its_command_was_interrupted() {
+    let mut interrupted = row(1, "make");
+    interrupted.exit_code = None;
+    interrupted.interrupted = true;
+
+    let told = details(&interrupted, None, Lang::EnUs);
+
+    assert!(told.starts_with("interrupted · "), "{told}");
+    assert!(!details(&row(2, "ls"), None, Lang::EnUs).contains("interrupted"));
+}
+
+#[test]
+fn the_list_and_the_preview_show_an_interrupted_command() {
+    let ctx = egui::Context::default();
+    let mut window = listed(3, false);
+    window.listing.rows[0].interrupted = true;
+    let Some(shown) = &mut window.shown else {
+        panic!("no preview");
+    };
+    shown.preview.record.interrupted = true;
+
+    let drawn = settled(&ctx, SCREEN, &mut window);
+
+    let told = drawn
+        .texts
+        .iter()
+        .filter(|(text, ..)| text.starts_with("interrupted · "))
+        .count();
+    assert_eq!(told, 2);
+}
+
+#[test]
 fn the_actions_sit_between_the_preview_and_the_footer() {
     let ctx = egui::Context::default();
     let mut window = listed(3, false);

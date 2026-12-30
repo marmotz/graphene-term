@@ -954,6 +954,7 @@ history-window-loading = Lecture de l’historique…
 history-window-empty = Rien d’enregistré pour l’instant.
 history-window-no-match = Aucun bloc ne correspond.
 history-window-exit = code { $code }
+history-window-interrupted = interrompue
 history-window-turn-on = Activer
 history-window-locked = Le trousseau est verrouillé : l’historique ne peut pas être lu.
 history-window-start-over = Effacer et repartir…

@@ -214,6 +214,8 @@ messages! {
         HistoryWindowNoMatch => "history-window-no-match",
         /// Exit code of a command which failed.
         HistoryWindowExit { code: i32 } => "history-window-exit",
+        /// A command whose pane was closed while it ran.
+        HistoryWindowInterrupted => "history-window-interrupted",
         HistoryWindowTurnOn => "history-window-turn-on",
         HistoryWindowLocked => "history-window-locked",
         /// Button asking to erase a history which cannot be opened.

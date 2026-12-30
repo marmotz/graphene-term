@@ -430,6 +430,12 @@ sa durée et son dossier. La sortie est celle que le bloc contient encore à la 
 commande, au plus le nombre de lignes de l'[historique du terminal](configuration.md#scrollback) ;
 les images sont laissées de côté.
 
+**Une commande encore en cours à la fermeture de son panneau** est aussi enregistrée, comme
+**interrompue** : sa sortie jusque-là, le temps écoulé et aucun code de retour, avec les mêmes
+masquages et exclusions. Cela concerne les fermetures qui peuvent être
+[annulées](tabs-and-panes.md#rouvrir-les-onglets-et-panneaux-fermés) ; fermer la fenêtre ou son dernier panneau n'enregistre rien
+de plus, pas plus qu'une commande qui termine son shell (`exit`).
+
 **Les secrets reconnus sont masqués avant toute écriture.** Les clés, jetons et mots de
 passe que Graphene reconnaît, dans la ligne de commande, son prompt et la sortie, sont
 enregistrés sous la forme `[secret 1]`, `[secret 2]`..., avec le même numéro pour la même
@@ -507,7 +513,8 @@ l'enregistrement et conserve ce qu'il contient.
 [palette de commandes](tabs-and-panes.md#palette-de-commandes), ouvre les blocs enregistrés par-dessus
 la fenêtre ; son [raccourci](keybindings.md) est `Ctrl+Alt+F` (`Cmd+Alt+F` sous macOS). La liste montre les blocs
 les plus récents d'abord, chacun avec sa commande, le moment et le lieu de son exécution, sa
-durée et son code de retour s'il a échoué. L'aperçu à côté montre le bloc sélectionné : son
+durée, son code de retour s'il a échoué et **interrompue** si son panneau a été fermé pendant
+son exécution. L'aperçu à côté montre le bloc sélectionné : son
 invite, sa commande et sa sortie, aux couleurs du thème. Une ligne plus longue que l'aperçu continue à la ligne. Tirez le coin inférieur droit de la fenêtre pour la redimensionner, ce qui élargit l'aperçu ; un double-clic à cet endroit lui rend sa taille d'origine.
 
 - La **recherche** trouve un texte dans les commandes et leur sortie, sans tenir compte de la

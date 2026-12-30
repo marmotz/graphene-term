@@ -139,12 +139,12 @@ _tâches créées, voir [technical.md](features/presentation-mode/technical.md)_
 
 ## Sortie conservée à la réouverture ·  [overview](features/reopen-output/overview.md)
 
-_tâches créées, voir [technical.md](features/reopen-output/technical.md)_ — 1/4 tasks done
+_tâches créées, voir [technical.md](features/reopen-output/technical.md)_ — 2/4 tasks done
 
 | Done | Issue                                                       | Title                                                            | Blocked by       |
 |------|-------------------------------------------------------------|------------------------------------------------------------------|------------------|
 | [x]  | [#772](https://github.com/marmotz/graphene-term/issues/772) | Keep each pane's history fingerprints with closed tabs and panes | #625, #636       |
-| [ ]  | [#773](https://github.com/marmotz/graphene-term/issues/773) | Record the running command when a pane is closed                 | #632, #641, #772 |
+| [x]  | [#773](https://github.com/marmotz/graphene-term/issues/773) | Record the running command when a pane is closed                 | #632, #641, #772 |
 | [ ]  | [#774](https://github.com/marmotz/graphene-term/issues/774) | Show the previous output in reopened tabs and panes              | #772             |
 | [ ]  | [#775](https://github.com/marmotz/graphene-term/issues/775) | Keep restored blocks when a window is detached or restarted      | #774             |
 

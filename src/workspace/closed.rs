@@ -175,6 +175,20 @@ impl<P: TitleSource + FontOffsetSource + ProfileSource> Workspace<P> {
 }
 
 impl<P> Workspace<P> {
+    /// Those of the panes `closing` together which can be opened again: none when the
+    /// window ends with them, and never a pane of tmux.
+    pub fn reopenable_panes(&self, closing: &[PaneId]) -> Vec<PaneId> {
+        // The tabs of tmux go with the pane which controls them.
+        let outlived = self
+            .panes()
+            .any(|(id, _)| !closing.contains(&id) && !self.is_tmux_pane(id));
+        closing
+            .iter()
+            .copied()
+            .filter(|&id| outlived && !self.is_tmux_pane(id))
+            .collect()
+    }
+
     /// Opens `closed` again and shows it: a tab at its place in the bar, a pane beside
     /// what is left of its neighbours, else in a new tab. The old and new ids of the
     /// panes opened; `None`, nothing changed, when none could be.

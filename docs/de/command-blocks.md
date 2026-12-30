@@ -433,6 +433,13 @@ Prompt und ihre ganze Ausgabe mit Farben, der Exit-Code, die Startzeit, die Daue
 Verzeichnis. Die Ausgabe ist die, die der Block am Ende des Befehls noch enthält, höchstens
 die Zeilen des [Scrollbacks](configuration.md#scrollback); Bilder werden ausgelassen.
 
+**Ein Befehl, der beim Schließen seines Bereichs noch läuft,** wird ebenfalls aufgezeichnet,
+als **unterbrochen**: seine bisherige Ausgabe, die bis dahin verstrichene Zeit und kein
+Exit-Code, mit derselben Verdeckung und denselben Ausschlüssen. Das betrifft die
+Schließvorgänge, die sich [rückgängig machen](tabs-and-panes.md#geschlossene-tabs-und-bereiche-wieder-öffnen) lassen; das Schließen des
+Fensters oder seines letzten Bereichs zeichnet nichts weiter auf, ebenso wenig ein Befehl, der
+seine Shell beendet (`exit`).
+
 **Erkannte Geheimnisse werden vor dem Schreiben verdeckt.** Schlüssel, Token und
 Passwörter, die Graphene in der Befehlszeile, ihrem Prompt und der Ausgabe erkennt, werden
 als `[secret 1]`, `[secret 2]`... aufgezeichnet, mit derselben Nummer für denselben Wert in
@@ -511,7 +518,7 @@ behält den Bestand.
 [Befehlspalette](tabs-and-panes.md#befehlspalette) öffnet die aufgezeichneten Blöcke über dem
 Fenster; die [Tastenkombination](keybindings.md) ist `Ctrl+Alt+F` (`Cmd+Alt+F` unter macOS). Die Liste zeigt die
 neuesten Blöcke zuerst, jeden mit seinem Befehl, wann und wo er lief, wie lange er dauerte
-und mit dem Exit-Status, wenn er fehlschlug. Die Vorschau daneben zeigt den ausgewählten
+mit dem Exit-Status, wenn er fehlschlug, und mit **unterbrochen**, wenn sein Bereich geschlossen wurde, während er lief. Die Vorschau daneben zeigt den ausgewählten
 Block: Prompt, Befehl und Ausgabe in den Farben des Themes. Eine Zeile, die länger als die Vorschau ist, wird in der nächsten fortgesetzt. Ziehen Sie an der rechten unteren Ecke des Fensters, um seine Größe zu ändern und so die Vorschau zu verbreitern; ein Doppelklick dort stellt die ursprüngliche Größe wieder her.
 
 - Die **Suche** findet einen Text in Befehlen und Ausgaben, unabhängig von der

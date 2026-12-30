@@ -428,6 +428,12 @@ salida con sus colores, su código de salida, cuándo empezó, cuánto duró y s
 salida es la que el bloque aún contiene cuando el comando termina, como mucho las líneas del
 [scrollback](configuration.md#scrollback); las imágenes se omiten.
 
+**Un comando que sigue en ejecución al cerrar su panel** también se guarda, como
+**interrumpido**: su salida hasta ese momento, el tiempo transcurrido y ningún código de
+salida, con el mismo ocultado y las mismas exclusiones. Esto afecta a los cierres que se
+pueden [deshacer](tabs-and-panes.md#reabrir-pestañas-y-paneles-cerrados); cerrar la ventana o su último panel no guarda nada
+más, como tampoco un comando que termina su shell (`exit`).
+
 **Los secretos reconocidos se ocultan antes de escribir nada.** Las claves, tokens y
 contraseñas que Graphene reconoce, en la línea de comandos, su prompt y la salida, se
 guardan como `[secret 1]`, `[secret 2]`..., con el mismo número para el mismo valor dentro
@@ -503,8 +509,8 @@ que hay.
 **Buscar en el historial de bloques** (`open_history`), en la
 [paleta de comandos](tabs-and-panes.md#paleta-de-comandos), abre los bloques guardados sobre la
 ventana; su [atajo](keybindings.md) es `Ctrl+Alt+F` (`Cmd+Alt+F` en macOS). La lista muestra primero los bloques
-más recientes, cada uno con su comando, cuándo y dónde se ejecutó, cuánto duró y su código
-de salida si falló. La vista previa de al lado muestra el bloque seleccionado: su prompt, su
+más recientes, cada uno con su comando, cuándo y dónde se ejecutó, cuánto duró, su código
+de salida si falló e **interrumpido** si su panel se cerró mientras se ejecutaba. La vista previa de al lado muestra el bloque seleccionado: su prompt, su
 comando y su salida, con los colores del tema. Una línea más larga que la vista previa continúa en la siguiente. Arrastre la esquina inferior derecha de la ventana para cambiar su tamaño, lo que ensancha la vista previa; un doble clic ahí le devuelve el tamaño inicial.
 
 - La **búsqueda** encuentra un texto en los comandos y su salida, sin distinguir mayúsculas.

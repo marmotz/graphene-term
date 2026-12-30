@@ -49,6 +49,7 @@ fn record(seconds: u64, command: &str, text: &str) -> Record {
         date: at(seconds),
         duration: Some(Duration::from_millis(1500)),
         exit_code: Some(0),
+        interrupted: false,
         command: command.to_owned(),
         directory: Some(PathBuf::from("/home/user/project")),
         host: None,
@@ -451,4 +452,24 @@ fn a_limit_smaller_than_an_empty_database_removes_every_block_and_stops() {
     store.insert(&record(1, "one", "")).unwrap();
 
     assert_eq!(store.purge(Duration::MAX, 0, at(2)).unwrap(), 1);
+}
+
+#[test]
+fn an_interrupted_block_says_so_until_it_is_erased() {
+    let temp = TempDir::new();
+    let store = temp.open();
+    let mut interrupted = record(1, "make", "working");
+    interrupted.exit_code = None;
+    interrupted.interrupted = true;
+    store.insert(&interrupted).unwrap();
+    store.insert(&record(2, "ls", "file")).unwrap();
+
+    let listed = store.list(&Filter::default(), 0, 10).unwrap();
+
+    let flags: Vec<bool> = listed.iter().map(|block| block.interrupted).collect();
+    assert_eq!(flags, [false, true]);
+    let id = listed[1].id;
+    assert_eq!(store.get(id).unwrap(), Some(interrupted));
+    store.erase(id).unwrap();
+    assert_eq!(store.get(id).unwrap(), None);
 }

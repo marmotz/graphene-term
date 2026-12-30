@@ -429,6 +429,12 @@ e tutto il suo output con i colori, il codice di uscita, l'ora di avvio, la dura
 cartella. L'output è quello che il blocco contiene ancora alla fine del comando, al massimo
 le righe dello [scrollback](configuration.md#scrollback); le immagini sono escluse.
 
+**Un comando ancora in esecuzione alla chiusura del suo riquadro** viene registrato anch'esso,
+come **interrotto**: l'output fino a quel momento, il tempo trascorso e nessun codice di uscita,
+con lo stesso mascheramento e le stesse esclusioni. Riguarda le chiusure che si possono
+[annullare](tabs-and-panes.md#riaprire-schede-e-riquadri-chiusi); chiudere la finestra o il suo ultimo riquadro non registra
+nient'altro, e nemmeno un comando che termina la sua shell (`exit`).
+
 **I segreti riconosciuti vengono nascosti prima di scrivere qualsiasi cosa.** Le chiavi, i
 token e le password che Graphene riconosce, nella riga di comando, nel suo prompt e
 nell'output, vengono registrati come `[secret 1]`, `[secret 2]`..., con lo stesso numero
@@ -505,7 +511,7 @@ conserva ciò che contiene.
 [tavolozza dei comandi](tabs-and-panes.md#tavolozza-dei-comandi), apre i blocchi registrati sopra la
 finestra; la sua [scorciatoia](keybindings.md) è `Ctrl+Alt+F` (`Cmd+Alt+F` su macOS). L'elenco mostra prima i
 blocchi più recenti, ognuno con il comando, quando e dove è stato eseguito, quanto è durato e
-il codice di uscita se è fallito. L'anteprima accanto mostra il blocco selezionato: prompt,
+il codice di uscita se è fallito e **interrotto** se il suo riquadro è stato chiuso mentre era in esecuzione. L'anteprima accanto mostra il blocco selezionato: prompt,
 comando e output, con i colori del tema. Una riga più lunga dell'anteprima continua sulla successiva. Trascinate l'angolo in basso a destra della finestra per ridimensionarla, il che allarga l'anteprima; un doppio clic lì ripristina la dimensione iniziale.
 
 - La **ricerca** trova un testo nei comandi e nel loro output, senza distinguere maiuscole e

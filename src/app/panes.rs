@@ -352,6 +352,9 @@ impl Session {
             return;
         }
         let panes = target.panes(&self.workspace);
+        if let Target::Tab(_) = target {
+            self.interrupt_commands(&panes);
+        }
         // A tab closed at once is one entry, not one per pane.
         let tab = match target {
             Target::Tab(_) => self.workspace.closed_whole_tab(&panes),
@@ -404,6 +407,7 @@ impl Session {
             _ => {}
         }
         if record {
+            self.interrupt_commands(&[id]);
             self.closed.push(self.workspace.closed_pane(id));
         }
         let old = self.workspace.active_pane_id();
@@ -414,6 +418,17 @@ impl Session {
         self.forget_closed_panes();
         // The new active pane gets the focus-in; the closed one is gone.
         self.focus_changed(old);
+    }
+
+    /// Records the commands still running in the panes `closing` which can be opened
+    /// again, before what the closed stack keeps of them is read.
+    fn interrupt_commands(&self, closing: &[PaneId]) {
+        let now = Instant::now();
+        for id in self.workspace.reopenable_panes(closing) {
+            if let Some(pane) = self.workspace.pane(id) {
+                pane.interrupt_command(now);
+            }
+        }
     }
 
     /// Opens the last closed tab or pane again, with new shells.

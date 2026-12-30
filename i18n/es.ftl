@@ -954,6 +954,7 @@ history-window-loading = Leyendo el historial…
 history-window-empty = Todavía no hay nada guardado.
 history-window-no-match = Ningún bloque coincide.
 history-window-exit = código { $code }
+history-window-interrupted = interrumpido
 history-window-turn-on = Activar
 history-window-locked = El llavero está bloqueado: no se puede leer el historial.
 history-window-start-over = Borrar y empezar de nuevo…

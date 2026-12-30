@@ -954,6 +954,7 @@ history-window-loading = Der Verlauf wird gelesen…
 history-window-empty = Noch nichts aufgezeichnet.
 history-window-no-match = Kein Block passt.
 history-window-exit = Exit-Status { $code }
+history-window-interrupted = unterbrochen
 history-window-turn-on = Einschalten
 history-window-locked = Der Schlüsselbund ist gesperrt: Der Verlauf kann nicht gelesen werden.
 history-window-start-over = Löschen und neu beginnen…

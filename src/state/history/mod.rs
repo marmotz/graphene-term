@@ -39,6 +39,8 @@ pub struct Record {
     pub duration: Option<Duration>,
     /// `None` when the shell gave no status.
     pub exit_code: Option<i32>,
+    /// The pane closed while the command ran: it has no status.
+    pub interrupted: bool,
     pub command: String,
     pub directory: Option<PathBuf>,
     /// `user@host` of a remote shell, `None` for a local one.
@@ -60,6 +62,8 @@ pub struct Finished {
     /// Its end was read again from the journal of the pane: recorded only when new, see
     /// [`policy::replay_admitted`].
     pub replayed: bool,
+    /// See [`Record::interrupted`].
+    pub interrupted: bool,
     /// The `time` signal of the shell, `None` when it cannot read its clock.
     pub shell_time: Option<SystemTime>,
     /// The `duration` signal of the shell.
@@ -120,6 +124,7 @@ impl Finished {
             date: self.date,
             duration: self.duration,
             exit_code: self.exit_code,
+            interrupted: self.interrupted,
             command: self.command,
             directory: self.directory,
             host: self.host,

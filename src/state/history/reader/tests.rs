@@ -38,6 +38,7 @@ fn record(n: u8, command: &str) -> Record {
         date: UNIX_EPOCH + Duration::from_secs(u64::from(n)),
         duration: None,
         exit_code: Some(0),
+        interrupted: false,
         command: command.to_owned(),
         directory: None,
         host: (n == 2).then(|| "me@box".to_owned()),

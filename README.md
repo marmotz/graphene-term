@@ -35,7 +35,8 @@ command blocks, a mouse-friendly prompt, tabs and split panes.
 - **Block history** (off by default): finished commands and their output are kept in an
   encrypted database, its key in the system keychain, with limits of age and size,
   recognized secrets masked, commands and folders left out, remote hosts added one by one,
-  private panes and tabs which record nothing, commands finished while no window was open
+  private panes and tabs which record nothing, the command running when a pane is closed
+  kept as interrupted, commands finished while no window was open
   recorded when it is taken back, and a window to search them weeks later (text, failures,
   folder, host, period) with a preview of their output, to copy, reinsert, export or erase
   them:

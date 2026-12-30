@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS blocks (
     date INTEGER,
     duration INTEGER,
     exit_code INTEGER,
+    interrupted INTEGER NOT NULL DEFAULT 0,
     command TEXT,
     directory BLOB,
     host TEXT,
@@ -73,7 +74,7 @@ END;
 
 /// What an erased block keeps: its fingerprint alone.
 const ERASE: &str = "UPDATE blocks SET deleted = 1, date = NULL, duration = NULL, \
-     exit_code = NULL, command = NULL, directory = NULL, host = NULL, header = NULL, \
+     exit_code = NULL, interrupted = 0, command = NULL, directory = NULL, host = NULL, header = NULL, \
      output = NULL, text = NULL";
 
 /// Why the database did not answer.
@@ -201,6 +202,8 @@ pub struct Summary {
     pub date: SystemTime,
     pub duration: Option<Duration>,
     pub exit_code: Option<i32>,
+    /// See [`Record::interrupted`].
+    pub interrupted: bool,
     pub command: String,
     pub directory: Option<PathBuf>,
     pub host: Option<String>,
@@ -315,8 +318,8 @@ impl Store {
     pub fn insert(&self, record: &Record) -> Result<bool, StoreError> {
         let added = self.connection.execute(
             "INSERT INTO blocks (fingerprint, date, duration, exit_code, command, directory,
-                                 host, header, output, text)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+                                 host, header, output, text, interrupted)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
              ON CONFLICT (fingerprint) DO NOTHING",
             params![
                 record.fingerprint.0,
@@ -332,6 +335,7 @@ impl Store {
                 record.header,
                 record.output,
                 record.text,
+                record.interrupted,
             ],
         )?;
         Ok(added > 0)
@@ -349,7 +353,8 @@ impl Store {
         values.push(Value::Integer(i64::try_from(limit).unwrap_or(i64::MAX)));
         values.push(Value::Integer(i64::try_from(offset).unwrap_or(i64::MAX)));
         let mut statement = self.connection.prepare(&format!(
-            "SELECT id, date, duration, exit_code, command, directory, host FROM blocks
+            "SELECT id, date, duration, exit_code, command, directory, host, interrupted
+             FROM blocks
              {clause} ORDER BY date DESC, id DESC LIMIT ? OFFSET ?"
         ))?;
         let rows = statement.query_map(params_from_iter(values), summary)?;
@@ -361,23 +366,24 @@ impl Store {
         Ok(self
             .connection
             .query_row(
-                "SELECT id, date, duration, exit_code, command, directory, host,
+                "SELECT id, date, duration, exit_code, command, directory, host, interrupted,
                         fingerprint, header, output, text
                  FROM blocks WHERE id = ?1 AND deleted = 0",
                 [id],
                 |row| {
                     let block = summary(row)?;
                     Ok(Record {
-                        fingerprint: Fingerprint(row.get(7)?),
+                        fingerprint: Fingerprint(row.get(8)?),
                         date: block.date,
                         duration: block.duration,
                         exit_code: block.exit_code,
+                        interrupted: block.interrupted,
                         command: block.command,
                         directory: block.directory,
                         host: block.host,
-                        header: row.get(8)?,
-                        output: row.get(9)?,
-                        text: row.get(10)?,
+                        header: row.get(9)?,
+                        output: row.get(10)?,
+                        text: row.get(11)?,
                     })
                 },
             )
@@ -582,6 +588,7 @@ fn summary(row: &Row<'_>) -> rusqlite::Result<Summary> {
             .get::<_, Option<Vec<u8>>>(5)?
             .map(|bytes| PathBuf::from(std::ffi::OsString::from_vec(bytes))),
         host: row.get(6)?,
+        interrupted: row.get(7)?,
     })
 }
 

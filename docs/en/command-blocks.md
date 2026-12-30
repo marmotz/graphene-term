@@ -417,6 +417,11 @@ whole output with its colors, its exit status, when it started, how long it ran 
 directory. The output is what the block still holds when the command ends, at most the
 [scrollback](configuration.md#scrollback) lines; images are left out.
 
+**A command still running when its pane is closed** is recorded too, as **interrupted**: its
+output so far, how long it had run and no exit status, with the same masking and exclusions.
+This concerns the closings which can be [undone](tabs-and-panes.md#reopening-closed-tabs-and-panes); closing the window
+or its last pane records nothing more, nor does a command which ends its shell (`exit`).
+
 **Recognized secrets are masked before anything is written.** Keys, tokens and passwords
 that Graphene recognizes, in the command line, its prompt and the output, are recorded as
 `[secret 1]`, `[secret 2]`..., the same number for the same value in one block. They are the
@@ -489,8 +494,8 @@ a confirmation. Turning the history off stops recording and keeps what is there.
 **Search the block history** (`open_history`) in the
 [command palette](tabs-and-panes.md#command-palette) opens the recorded blocks over the
 window; its [shortcut](keybindings.md) is `Ctrl+Alt+F` (`Cmd+Alt+F` on macOS). The list shows the most recent blocks
-first, each with its command, when and where it ran, how long it took and its exit code when
-it failed. The preview beside it shows the selected block: its prompt, command and output, in
+first, each with its command, when and where it ran, how long it took, its exit code when
+it failed and **interrupted** when its pane was closed while it ran. The preview beside it shows the selected block: its prompt, command and output, in
 the colors of the theme. A line longer than the preview goes on on the next one. Drag the bottom right corner of the window to resize it, which widens the preview; a double click there gives its first size back.
 
 - **Search** looks for a text in the commands and their output, whatever the case. Masked

@@ -1009,6 +1009,7 @@ history-window-loading = Reading the history…
 history-window-empty = Nothing recorded yet.
 history-window-no-match = No block matches.
 history-window-exit = exit { $code }
+history-window-interrupted = interrupted
 history-window-turn-on = Turn on
 history-window-locked = The keychain is locked: the history cannot be read.
 history-window-start-over = Erase and start over…

@@ -954,6 +954,7 @@ history-window-loading = Lettura della cronologia…
 history-window-empty = Ancora nulla di registrato.
 history-window-no-match = Nessun blocco corrisponde.
 history-window-exit = codice { $code }
+history-window-interrupted = interrotto
 history-window-turn-on = Attiva
 history-window-locked = Il portachiavi è bloccato: la cronologia non può essere letta.
 history-window-start-over = Cancella e ricomincia…

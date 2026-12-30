@@ -223,6 +223,7 @@ pub(crate) fn finished_block(
     Finished {
         token,
         replayed,
+        interrupted: false,
         shell_time,
         shell_duration,
         // A command whose start was replayed without a time, ended live: now.

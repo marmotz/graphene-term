@@ -1349,3 +1349,140 @@ fn only_the_newest_fingerprints_are_kept() {
     assert_eq!(sent.len(), FINGERPRINTS_MAX + 1);
     assert_eq!(kept(&session), sent[1..]);
 }
+
+/// Starts `name` with the output `working`, and leaves it running.
+fn run_unfinished(session: &mut Session, name: &str) {
+    session.feed(&format!("$ {name}\r\n{}working\r\n", start(name)));
+}
+
+fn interrupt(session: &mut Session) {
+    session.timeline.interrupt(&mut session.term, session.now);
+}
+
+#[test]
+fn a_command_interrupted_by_the_closure_of_its_pane_is_recorded() {
+    let (mut session, history) = recorded_session();
+    session.feed(&signal("time;1700000000"));
+    run_unfinished(&mut session, "make");
+    session.now += Duration::from_secs(30);
+
+    interrupt(&mut session);
+
+    assert_eq!(kept(&session).len(), 1);
+    let blocks = history.blocks();
+    assert_eq!(blocks.len(), 1);
+    assert_eq!(blocks[0].command, "make");
+    assert!(blocks[0].interrupted);
+    assert!(!blocks[0].replayed);
+    assert_eq!(blocks[0].exit_code, None);
+    assert_eq!(blocks[0].duration, Some(Duration::from_secs(30)));
+    assert_eq!(blocks[0].fingerprint(), kept(&session)[0]);
+    let record = blocks[0].clone().into_record();
+    assert!(record.interrupted);
+    assert_eq!(record.header, "$ make");
+    assert_eq!(record.text, "working");
+    assert_eq!(session.timeline.blocks()[0].status, Status::Unknown);
+    assert_eq!(session.timeline.current().phase, Phase::Prompt);
+    // Once: the next closure of the same pane finds nothing running.
+    interrupt(&mut session);
+    assert!(history.blocks().is_empty());
+}
+
+#[test]
+fn a_finished_command_is_not_interrupted() {
+    let (mut session, history) = recorded_session();
+    session.command("ls", &["file"], 0);
+
+    interrupt(&mut session);
+
+    let blocks = history.blocks();
+    assert_eq!(blocks.len(), 1);
+    assert!(!blocks[0].interrupted);
+    assert_eq!(session.timeline.blocks().len(), 1);
+}
+
+#[test]
+fn nothing_is_interrupted_at_the_prompt() {
+    let (mut session, history) = recorded_session();
+    session.feed(&format!("{}$ typed", prompt()));
+
+    interrupt(&mut session);
+
+    assert!(history.blocks().is_empty());
+    assert!(session.timeline.blocks().is_empty());
+}
+
+#[test]
+fn an_interrupted_full_screen_program_gives_the_output_of_the_main_screen() {
+    let (mut session, history) = recorded_session();
+    run_unfinished(&mut session, "vim");
+    session.feed("\x1b[?1049h\x1b[2Jfull screen");
+
+    interrupt(&mut session);
+
+    assert!(!session.term.mode().contains(TermMode::ALT_SCREEN));
+    let record = history.blocks()[0].clone().into_record();
+    assert_eq!(record.text, "working");
+}
+
+#[test]
+fn a_command_which_ended_on_the_alternate_screen_is_not_interrupted() {
+    let (mut session, history) = recorded_session();
+    run_unfinished(&mut session, "editor");
+    session.feed("\x1b[?1049h");
+    session.feed(&end(0));
+
+    interrupt(&mut session);
+
+    let blocks = history.blocks();
+    assert_eq!(blocks.len(), 1);
+    assert!(!blocks[0].interrupted);
+    assert_eq!(blocks[0].exit_code, Some(0));
+    assert_eq!(kept(&session).len(), 1);
+}
+
+#[test]
+fn an_interrupted_command_of_a_private_pane_is_not_recorded() {
+    let (mut session, history) = recorded_session();
+    let mut offset = 0;
+    session.timeline.set_private(true);
+    feed_counted(&mut session, &mut offset, &start("secret"));
+    interrupt(&mut session);
+    session.timeline.set_private(false);
+    // Turned on while it runs, with no output since.
+    feed_counted(&mut session, &mut offset, &start("silent"));
+    session.timeline.set_private(true);
+    interrupt(&mut session);
+
+    assert!(history.blocks().is_empty());
+    assert!(kept(&session).is_empty());
+}
+
+#[test]
+fn an_interrupted_command_follows_the_history_being_off_and_the_replay() {
+    let mut off = Session::new(100);
+    let (sink, history) = Captured::sink(false);
+    off.timeline.set_history(sink);
+    run_unfinished(&mut off, "make");
+    interrupt(&mut off);
+    assert!(history.blocks().is_empty());
+
+    // Its end may only not be read yet.
+    let (mut replaying, history) = recorded_session();
+    replaying.timeline.set_replaying(true);
+    run_unfinished(&mut replaying, "make");
+    interrupt(&mut replaying);
+    assert!(history.blocks().is_empty());
+    assert_eq!(replaying.timeline.current().phase, Phase::Running);
+}
+
+#[test]
+fn a_command_which_ended_its_shell_is_not_interrupted() {
+    let (mut session, history) = recorded_session();
+    run_unfinished(&mut session, "exit");
+    session.timeline.program_ended();
+
+    interrupt(&mut session);
+
+    assert!(history.blocks().is_empty());
+}

@@ -470,7 +470,8 @@ fn home_relative(directory: PathBuf) -> String {
     abbreviate(&directory, home.as_deref())
 }
 
-/// When, where and on which host a block ran, how long, and its exit code when not 0.
+/// When, where and on which host a block ran, how long, and how it ended when not well:
+/// its exit code when not 0, or that it was interrupted.
 fn details(row: &Summary, today: Option<LocalDate>, lang: Lang) -> String {
     let date = clock::local_datetime(row.date)
         .and_then(|at| format_start_time(lang, at, Some(at.date) == today));
@@ -478,8 +479,12 @@ fn details(row: &Summary, today: Option<LocalDate>, lang: Lang) -> String {
         .exit_code
         .filter(|&code| code != 0)
         .map(|code| text(lang, TerminalMsg::HistoryWindowExit { code }).into_string());
+    let interrupted = row
+        .interrupted
+        .then(|| text(lang, TerminalMsg::HistoryWindowInterrupted).into_string());
     let parts = [
         exit,
+        interrupted,
         date,
         row.host.clone(),
         row.directory.clone().map(home_relative),
@@ -631,6 +636,7 @@ fn show_preview(ui: &mut Ui, window: &mut HistoryWindow, lang: Lang) {
         date: record.date,
         duration: record.duration,
         exit_code: record.exit_code,
+        interrupted: record.interrupted,
         command: String::new(),
         directory: record.directory.clone(),
         host: record.host.clone(),

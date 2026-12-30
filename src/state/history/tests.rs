@@ -18,6 +18,7 @@ fn finished() -> Finished {
         date: UNIX_EPOCH + Duration::from_secs(100),
         duration: Some(Duration::from_millis(20)),
         exit_code: Some(0),
+        interrupted: false,
         command: "ls".to_owned(),
         directory: None,
         host: None,
@@ -68,10 +69,12 @@ fn a_fingerprint_tells_two_commands_apart() {
         },
         Finished {
             exit_code: Some(1),
+            interrupted: false,
             ..finished()
         },
         Finished {
             exit_code: None,
+            interrupted: false,
             ..finished()
         },
         Finished {

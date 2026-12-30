@@ -49,6 +49,7 @@ fn block(command: &str) -> Finished {
         date: SystemTime::now(),
         duration: None,
         exit_code: Some(0),
+        interrupted: false,
         command: command.to_owned(),
         directory: None,
         host: None,

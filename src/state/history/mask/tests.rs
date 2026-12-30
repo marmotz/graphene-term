@@ -27,6 +27,7 @@ fn block(command: &str, header: Vec<Vec<Span>>, output: Vec<Vec<Span>>) -> Finis
         date: UNIX_EPOCH + Duration::from_secs(1),
         duration: None,
         exit_code: Some(0),
+        interrupted: false,
         command: command.to_owned(),
         directory: None,
         host: None,
